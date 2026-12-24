@@ -10,6 +10,7 @@ import { toast } from '@/components/common/Toaster'
 import { AlertTriangle, Download, ExternalLink, RefreshCw, ShieldCheck } from 'lucide-react'
 
 import { Button, Input, NativeSelect } from '@ihui/ui-react'
+import { useTranslations } from 'next-intl'
 import { apiOrThrow as api, fetchApi } from '@/lib/api'
 import { localDayKey } from '@/lib/date-utils'
 import { openEmbeddedBrowser } from '@/lib/tauri-bridge'
@@ -172,6 +173,7 @@ export function PersonalOfficialPanel({
   onChanged?: () => Promise<void>
   onOfficialSessionLoggedIn?: () => void | Promise<void>
 }) {
+  const t = useTranslations('socialInsurancePersonal')
   const [jobs, setJobs] = React.useState<JobRow[]>([])
   const [session, setSession] = React.useState<SessionState | null>(null)
   const [meta, setMeta] = React.useState<StopMetaItem[]>([])
@@ -220,7 +222,7 @@ export function PersonalOfficialPanel({
       })
     } catch (err) {
       if (id !== requestId.current) return
-      setError(toFriendlyOr(err, '读取官方停保代办状态失败'))
+      setError(toFriendlyOr(err, t('readStatusFail')))
     } finally {
       if (id === requestId.current) setLoading(false)
     }
@@ -306,7 +308,7 @@ export function PersonalOfficialPanel({
 
   const openPortal = async (portal: (typeof PORTALS)['hrss']) => {
     const err = await openEmbeddedBrowser(portal.url, portal.label)
-    if (err) toast.error(`打开内置浏览器失败：${err}`)
+    if (err) toast.error(t('openBrowserFail', { msg: err }))
   }
 
   // 登录失效时自动打开网厅并等待扫码；登录成功后只自动继续一次，不循环重试。
@@ -325,9 +327,9 @@ export function PersonalOfficialPanel({
         }
       }
       if (openFailed) {
-        toast.error('自动打开官方网厅失败，请手动点“打开网厅”并登录，登录成功后会自动继续办理')
+        toast.error(t('autoOpenFail'))
       } else {
-        toast.info('已自动打开官方网厅，请在右侧扫码登录，登录成功后会自动继续办理')
+        toast.info(t('autoOpened'))
       }
       return true
     },
@@ -340,7 +342,7 @@ export function PersonalOfficialPanel({
       if (needed.length === 0) return true
       const fresh = await refreshSession()
       if (!fresh) {
-        toast.error('读取官方网厅登录状态失败，请稍后重试')
+        toast.error(t('readLoginFail'))
         return false
       }
       if (arePortalChannelsLoggedIn(fresh, needed)) return true
@@ -382,7 +384,7 @@ export function PersonalOfficialPanel({
         `${OFFICIAL}/jobs/${jobId}/material`,
         { method: 'POST', body: formData, timeoutMs: 60_000 },
       )
-      if (!res.success) throw new Error(res.error ?? `材料上传失败：${file.name}`)
+      if (!res.success) throw new Error(res.error ?? t('uploadFail', { name: file.name }))
     }
   }
 
@@ -390,12 +392,12 @@ export function PersonalOfficialPanel({
     jobType: string,
     files: File[],
   ): Promise<{ job: JobRow; reason: string }> => {
-    if (!profile) throw new Error('请先在上方保存参保档案')
-    if (!period) throw new Error('请先选择账期')
+    if (!profile) throw new Error(t('saveProfileFirst'))
+    if (!period) throw new Error(t('choosePeriod'))
     const itemMeta = metaByType[jobType]
     const reason = reasons[jobType] ?? itemMeta?.defaultReason ?? ''
     if (itemMeta?.reasonRequired && !reason.trim()) {
-      throw new Error(`请选择「${itemMeta.label}」的停保原因`)
+      throw new Error(t('chooseReason', { label: itemMeta.label }))
     }
     const created = await api<{ job: JobRow }>(`${OFFICIAL}/jobs`, {
       method: 'POST',
@@ -425,26 +427,26 @@ export function PersonalOfficialPanel({
       method: 'PUT',
       body: JSON.stringify({ steps: res.script.steps, note: res.script.note }),
     })
-    toast.success(`「${label}」步骤已自动预检校准，正在正式办理`)
+    toast.success(t('precheckDone', { label }))
   }
 
   const createAndRunStop = async (jobType: string, options: { autoResumed?: boolean } = {}) => {
     if (busyKey) return
     if (!profile) {
-      toast.error('请先在上方保存参保档案')
+      toast.error(t('saveProfileFirst'))
       return
     }
     if (!profile.insuredIdCard?.trim()) {
-      toast.error('参保档案缺少身份证号，请先在上方补全并保存')
+      toast.error(t('missingIdCard'))
       return
     }
     if (!stopDate) {
-      toast.error('请选择停保日期')
+      toast.error(t('chooseStopDate'))
       return
     }
     const item = stopItems.find((entry) => entry.jobType === jobType)
     if (!item) {
-      toast.error('未找到对应的停保事项，请刷新页面后重试')
+      toast.error(t('itemNotFound'))
       return
     }
     const channel = item.channel
@@ -462,10 +464,10 @@ export function PersonalOfficialPanel({
         setMaterials([])
         setFileInputKey((key) => key + 1)
       }
-      await ensureCalibrated(jobType, item.label ?? '停保', job.id)
+      await ensureCalibrated(jobType, item.label ?? t('stopDefault'), job.id)
       const result = await api<RunResult>(`${OFFICIAL}/jobs/${job.id}/run`, { method: 'POST' })
       toast.success(
-        `「${item.label ?? '停保'}」已完成${result.officialRef ? `，官方编号：${result.officialRef}` : ''}${result.hasEvidence ? '，官方页面已留痕' : ''}`,
+        t('itemDone', { label: item.label ?? t('stopDefault'), official: result.officialRef ? t('officialNo', { ref: result.officialRef }) : '', evidence: result.hasEvidence ? t('evidenceSaved') : '' }),
       )
       await load()
       await onChanged?.()
@@ -480,7 +482,7 @@ export function PersonalOfficialPanel({
           return
         }
       }
-      toast.error(toFriendlyOr(err, '停保没有完成'))
+      toast.error(toFriendlyOr(err, t('stopNotDone')))
       await load()
       await onChanged?.()
     } finally {
@@ -491,22 +493,22 @@ export function PersonalOfficialPanel({
   const runAllStops = async (options: { autoResumed?: boolean } = {}) => {
     if (busyKey || !profile) return
     if (!profile.insuredIdCard?.trim()) {
-      toast.error('参保档案缺少身份证号，请先在上方补全并保存')
+      toast.error(t('missingIdCard'))
       return
     }
     if (!stopDate) {
-      toast.error('请选择停保日期')
+      toast.error(t('chooseStopDate'))
       return
     }
     if (!activeStopItems.length) {
-      toast.error('当前没有在缴险种需要停保')
+      toast.error(t('noActive'))
       return
     }
     const fileList = [...materials]
     for (const item of activeStopItems) {
       const itemMeta = metaByType[item.jobType]
       if (itemMeta?.reasonRequired && !(reasons[item.jobType] ?? '').trim()) {
-        toast.error(`请选择「${itemMeta.label}」的停保原因`)
+        toast.error(t('chooseReason', { label: itemMeta.label }))
         return
       }
     }
@@ -529,7 +531,7 @@ export function PersonalOfficialPanel({
       for (const item of activeStopItems) {
         const itemMeta = metaByType[item.jobType]
         if (itemMeta?.reasonRequired && !(reasons[item.jobType] ?? '').trim()) {
-          throw new Error(`请选择「${itemMeta.label}」的停保原因`)
+          throw new Error(t('chooseReason', { label: itemMeta.label }))
         }
         let job = jobs.find(
           (entry) => entry.jobType === item.jobType && entry.status !== 'succeeded',
@@ -576,8 +578,8 @@ export function PersonalOfficialPanel({
           return
         }
       }
-      if (res.status === 'succeeded') toast.success(`全部停保已完成：${lines}`)
-      else toast.error(`停保结果：${lines}`)
+      if (res.status === 'succeeded') toast.success(t('allStopped', { lines }))
+      else toast.error(t('stopResult', { lines }))
       await load()
       await onChanged?.()
     } catch (err) {
@@ -589,7 +591,7 @@ export function PersonalOfficialPanel({
           return
         }
       }
-      toast.error(toFriendlyOr(err, '一键停保没有完成'))
+      toast.error(toFriendlyOr(err, t('batchNotDone')))
       await load()
       await onChanged?.()
     } finally {
@@ -620,7 +622,7 @@ export function PersonalOfficialPanel({
       await ensureCalibrated(job.jobType, job.jobLabel, job.id)
       const result = await api<RunResult>(`${OFFICIAL}/jobs/${job.id}/run`, { method: 'POST' })
       toast.success(
-        `「${job.jobLabel}」已完成${result.officialRef ? `，官方编号：${result.officialRef}` : ''}${result.hasEvidence ? '，官方页面已留痕' : ''}`,
+        t('jobDone', { label: job.jobLabel, official: result.officialRef ? t('officialNo', { ref: result.officialRef }) : '', evidence: result.hasEvidence ? t('evidenceSaved') : '' }),
       )
       await load()
       await onChanged?.()
@@ -638,7 +640,7 @@ export function PersonalOfficialPanel({
           return
         }
       }
-      toast.error(toFriendlyOr(err, '代办没有完成'))
+      toast.error(toFriendlyOr(err, t('jobNotDone')))
       await load()
       await onChanged?.()
     } finally {
@@ -660,21 +662,21 @@ export function PersonalOfficialPanel({
       }>(`${OFFICIAL}/jobs/${job.id}/refresh`, { method: 'POST' })
       if (res.state === 'approved') {
         toast.success(
-          `「${job.jobLabel}」官方审核已通过${res.evidenceUpdated ? '，已保存结果页留痕' : ''}`,
+          t('approved', { label: job.jobLabel, evidence: res.evidenceUpdated ? t('resultEvidence') : '' }),
         )
       } else if (res.state === 'rejected') {
         toast.error(
-          `「${job.jobLabel}」被官方退回：${res.reason ?? res.statusText ?? '请查看官方结果'}`,
+          t('rejected', { label: job.jobLabel, reason: res.reason ?? res.statusText ?? t('viewOfficialResult') }),
         )
       } else if (res.state === 'pending') {
-        if (!silent) toast.info(`「${job.jobLabel}」官方还在办理中：${res.statusText ?? '审核中'}`)
+        if (!silent) toast.info(t('stillProcessing', { label: job.jobLabel, text: res.statusText ?? t('reviewing') }))
       } else if (!silent) {
-        toast.info(res.message || '官方网厅暂未查到该办件的审核结果')
+        toast.info(res.message || t('noResultYet'))
       }
       await load()
       await onChanged?.()
     } catch (err) {
-      if (!silent) toast.error(toFriendlyOr(err, '回查办理结果失败'))
+      if (!silent) toast.error(toFriendlyOr(err, t('reviewFail')))
     } finally {
       setBusyKey(null)
     }
@@ -999,19 +1001,19 @@ export function PersonalOfficialPanel({
                           const picked = Array.from(e.target.files ?? [])
                           const max = itemMeta?.maxMaterials ?? 3
                           if (picked.length > max) {
-                            toast.error(`最多选择 ${max} 份参保材料`)
+                            toast.error(t('maxMaterials', { count: max }))
                             setFileInputKey((key) => key + 1)
                             return
                           }
                           for (const f of picked) {
                             const extName = (f.name.split('.').pop() ?? '').toLowerCase()
                             if (!MATERIAL_EXT.includes(extName)) {
-                              toast.error(`材料「${f.name}」格式不支持，只支持 PDF、PNG、JPG`)
+                              toast.error(t('materialFormat', { name: f.name }))
                               setFileInputKey((key) => key + 1)
                               return
                             }
                             if (f.size > 10 * 1024 * 1024) {
-                              toast.error(`材料「${f.name}」超过 10MB`)
+                              toast.error(t('materialTooLarge', { name: f.name }))
                               setFileInputKey((key) => key + 1)
                               return
                             }

@@ -91,6 +91,14 @@ export interface DocxTablePatch {
   readonly tables?: readonly DocxTableEdit[]
 }
 
+/** 图片四边裁剪比例，取值 0–1（相对原图）。 */
+export interface DocxImageCrop {
+  readonly left: number
+  readonly top: number
+  readonly right: number
+  readonly bottom: number
+}
+
 export interface DocxEditableImage {
   /** 在 document.xml 全部 `<w:drawing>` 中的顺序号。 */
   readonly sourceIndex: number
@@ -99,6 +107,8 @@ export interface DocxEditableImage {
   readonly src: string
   readonly widthCm: number
   readonly heightCm: number
+  readonly rotation: number
+  readonly crop: DocxImageCrop
 }
 
 export interface DocxImageEdit {
@@ -108,8 +118,10 @@ export interface DocxImageEdit {
 
 export interface DocxImageSizeEdit {
   readonly sourceIndex: number
-  readonly widthCm: number
-  readonly heightCm: number
+  readonly widthCm?: number
+  readonly heightCm?: number
+  readonly rotation?: number
+  readonly crop?: DocxImageCrop
 }
 
 export interface DocxNewImage {
@@ -117,6 +129,8 @@ export interface DocxNewImage {
   readonly dataUrl: string
   readonly widthCm?: number
   readonly heightCm?: number
+  readonly rotation?: number
+  readonly crop?: DocxImageCrop
 }
 
 export interface DocxImagePatch {
@@ -320,6 +334,61 @@ async function readDocxImageRelationships(zip: JSZip): Promise<Map<string, strin
   return result
 }
 
+/** 图片旋转角度归一化到 0–359.9 度（顺时针）。 */
+export function normalizeDocxImageRotation(value: number): number {
+  if (!Number.isFinite(value)) return 0
+  const wrapped = ((value % 360) + 360) % 360
+  return Math.round(wrapped * 10) / 10
+}
+
+/** 图片四边裁剪比例归一化：每边 0–0.98，左右/上下合计不超过 0.98。 */
+export function normalizeDocxImageCrop(crop: DocxImageCrop): DocxImageCrop {
+  const clamp = (value: number): number =>
+    Number.isFinite(value) ? Math.round(Math.min(0.98, Math.max(0, value)) * 1000) / 1000 : 0
+  let left = clamp(crop.left)
+  let right = clamp(crop.right)
+  let top = clamp(crop.top)
+  let bottom = clamp(crop.bottom)
+  if (left + right > 0.98) {
+    const scale = 0.98 / (left + right)
+    left = Math.round(left * scale * 1000) / 1000
+    right = Math.round(right * scale * 1000) / 1000
+  }
+  if (top + bottom > 0.98) {
+    const scale = 0.98 / (top + bottom)
+    top = Math.round(top * scale * 1000) / 1000
+    bottom = Math.round(bottom * scale * 1000) / 1000
+  }
+  return { left, top, right, bottom }
+}
+
+export function docxImageCropIsEmpty(crop: DocxImageCrop): boolean {
+  return crop.left === 0 && crop.top === 0 && crop.right === 0 && crop.bottom === 0
+}
+
+function docxDrawingRotation(drawingXml: string): number {
+  const xfrmTag = /<a:xfrm\b[^>]*>/.exec(drawingXml)?.[0]
+  const raw = xfrmTag ? xmlAttr(xfrmTag, 'rot') : undefined
+  const value = raw !== undefined ? Number(raw) : 0
+  return Number.isFinite(value) ? normalizeDocxImageRotation(value / 60000) : 0
+}
+
+function docxDrawingCrop(drawingXml: string): DocxImageCrop {
+  const tag = /<a:srcRect\b[^>]*\/?>/.exec(drawingXml)?.[0]
+  if (!tag) return { left: 0, top: 0, right: 0, bottom: 0 }
+  const part = (name: string): number => {
+    const raw = xmlAttr(tag, name)
+    const value = raw !== undefined ? Number(raw) : 0
+    return Number.isFinite(value) ? value / 100000 : 0
+  }
+  return normalizeDocxImageCrop({
+    left: part('l'),
+    top: part('t'),
+    right: part('r'),
+    bottom: part('b'),
+  })
+}
+
 async function extractDocxImages(zip: JSZip, xml: string): Promise<DocxEditableImage[]> {
   const relationships = await readDocxImageRelationships(zip)
   const images: DocxEditableImage[] = []
@@ -356,6 +425,8 @@ async function extractDocxImages(zip: JSZip, xml: string): Promise<DocxEditableI
       src: `data:${media.mime};base64,${base64}`,
       widthCm,
       heightCm,
+      rotation: docxDrawingRotation(drawing.xml),
+      crop: docxDrawingCrop(drawing.xml),
     })
   }
   return images
@@ -493,6 +564,36 @@ function applyDocxImageSizeToDrawing(
     .replace(/<a:ext\b[^>]*>/g, (tag) => setCxCyAttributes(tag, cx, cy))
 }
 
+function applyDocxImageStyleToDrawing(
+  drawingXml: string,
+  style: { readonly rotation?: number; readonly crop?: DocxImageCrop },
+): string {
+  let next = drawingXml
+  if (style.rotation !== undefined) {
+    const rotation = normalizeDocxImageRotation(style.rotation)
+    next = next.replace(/<a:xfrm\b[^>]*>/, (tag) => {
+      if (rotation === 0) return tag.replace(/\s+rot="[^"]*"/, '')
+      const raw = String(Math.round(rotation * 60000))
+      return /\brot="[^"]*"/.test(tag)
+        ? tag.replace(/\brot="[^"]*"/, `rot="${raw}"`)
+        : insertTagAttribute(tag, 'rot', raw)
+    })
+  }
+  if (style.crop) {
+    const crop = normalizeDocxImageCrop(style.crop)
+    const empty = docxImageCropIsEmpty(crop)
+    const srcRect = empty
+      ? ''
+      : `<a:srcRect l="${Math.round(crop.left * 100000)}" t="${Math.round(crop.top * 100000)}" r="${Math.round(crop.right * 100000)}" b="${Math.round(crop.bottom * 100000)}"/>`
+    if (/<a:srcRect\b[^>]*\/?>/.test(next)) {
+      next = next.replace(/<a:srcRect\b[^>]*\/?>/, srcRect)
+    } else if (!empty) {
+      next = next.replace(/<a:blip\b[^>]*\/?>/, (tag) => `${tag}${srcRect}`)
+    }
+  }
+  return next
+}
+
 function replaceDocxBlipEmbed(drawingXml: string, rid: string): string | null {
   const blipRe = /<a:blip\b[^>]*>/
   const blipTag = blipRe.exec(drawingXml)?.[0]
@@ -566,10 +667,17 @@ function buildDocxImageParagraphXml(
   docPrId: number,
   name: string,
   size: { readonly widthCm: number; readonly heightCm: number },
+  style: { readonly rotation?: number; readonly crop?: DocxImageCrop } = {},
 ): string {
   const cx = Math.max(1, Math.round(size.widthCm * DOCX_EMU_PER_CM))
   const cy = Math.max(1, Math.round(size.heightCm * DOCX_EMU_PER_CM))
   const safeName = escapeXmlAttr(name)
+  const rotation = normalizeDocxImageRotation(style.rotation ?? 0)
+  const rotAttr = rotation === 0 ? '' : ` rot="${Math.round(rotation * 60000)}"`
+  const crop = normalizeDocxImageCrop(style.crop ?? { left: 0, top: 0, right: 0, bottom: 0 })
+  const srcRect = docxImageCropIsEmpty(crop)
+    ? ''
+    : `<a:srcRect l="${Math.round(crop.left * 100000)}" t="${Math.round(crop.top * 100000)}" r="${Math.round(crop.right * 100000)}" b="${Math.round(crop.bottom * 100000)}"/>`
   return (
     `<w:p><w:r><w:drawing>` +
     `<wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" distT="0" distB="0" distL="0" distR="0">` +
@@ -581,8 +689,8 @@ function buildDocxImageParagraphXml(
     `<a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">` +
     `<pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">` +
     `<pic:nvPicPr><pic:cNvPr id="${docPrId}" name="${safeName}"/><pic:cNvPicPr/></pic:nvPicPr>` +
-    `<pic:blipFill><a:blip xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>` +
-    `<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr>` +
+    `<pic:blipFill><a:blip xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:embed="${rid}"/>${srcRect}<a:stretch><a:fillRect/></a:stretch></pic:blipFill>` +
+    `<pic:spPr><a:xfrm${rotAttr}><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr>` +
     `</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`
   )
 }
@@ -649,17 +757,45 @@ async function applyDocxImagePatch(
     if (!parsed) return { bytes: null, reason: 'image-invalid' }
     parsedEdits.set(edit.sourceIndex, parsed)
   }
-  const sizeEdits = new Map<number, { readonly widthCm: number; readonly heightCm: number }>()
+  const sizeEdits = new Map<
+    number,
+    {
+      readonly widthCm?: number
+      readonly heightCm?: number
+      readonly rotation?: number
+      readonly crop?: DocxImageCrop
+    }
+  >()
   for (const edit of rawSizes) {
-    const widthCm = clampDocxImageCm(edit.widthCm)
-    const heightCm = clampDocxImageCm(edit.heightCm)
-    if (widthCm === null || heightCm === null) return { bytes: null, reason: 'image-invalid' }
-    sizeEdits.set(edit.sourceIndex, { widthCm, heightCm })
+    if (!Number.isInteger(edit.sourceIndex) || !hasPicture(edit.sourceIndex)) {
+      return { bytes: null, reason: 'image-missing' }
+    }
+    if (deleted.has(edit.sourceIndex)) return { bytes: null, reason: 'image-missing' }
+    const widthCm = edit.widthCm === undefined ? undefined : clampDocxImageCm(edit.widthCm)
+    const heightCm = edit.heightCm === undefined ? undefined : clampDocxImageCm(edit.heightCm)
+    if (
+      (edit.widthCm !== undefined && widthCm === null) ||
+      (edit.heightCm !== undefined && heightCm === null)
+    ) {
+      return { bytes: null, reason: 'image-invalid' }
+    }
+    if (edit.rotation !== undefined && edit.rotation !== null && !Number.isFinite(edit.rotation)) {
+      return { bytes: null, reason: 'image-invalid' }
+    }
+    sizeEdits.set(edit.sourceIndex, {
+      ...(widthCm !== undefined && widthCm !== null ? { widthCm } : {}),
+      ...(heightCm !== undefined && heightCm !== null ? { heightCm } : {}),
+      ...(edit.rotation !== undefined && edit.rotation !== null
+        ? { rotation: normalizeDocxImageRotation(edit.rotation) }
+        : {}),
+      ...(edit.crop ? { crop: normalizeDocxImageCrop(edit.crop) } : {}),
+    })
   }
   const parsedAdds: Array<{
     readonly parsed: ParsedOfficeImage
     readonly name?: string
     readonly size: { readonly widthCm: number; readonly heightCm: number }
+    readonly style: { readonly rotation?: number; readonly crop?: DocxImageCrop }
   }> = []
   for (const item of rawAdds) {
     const parsed = parseOfficeImageDataUrl(item.dataUrl)
@@ -668,7 +804,23 @@ async function applyDocxImagePatch(
     const widthCm = clampDocxImageCm(item.widthCm ?? fallback.widthCm)
     const heightCm = clampDocxImageCm(item.heightCm ?? fallback.heightCm)
     if (widthCm === null || heightCm === null) return { bytes: null, reason: 'image-invalid' }
-    parsedAdds.push({ parsed, name: item.name, size: { widthCm, heightCm } })
+    if (
+      item.rotation !== undefined &&
+      (item.rotation === null || !Number.isFinite(item.rotation))
+    ) {
+      return { bytes: null, reason: 'image-invalid' }
+    }
+    parsedAdds.push({
+      parsed,
+      name: item.name,
+      size: { widthCm, heightCm },
+      style: {
+        ...(item.rotation !== undefined
+          ? { rotation: normalizeDocxImageRotation(item.rotation) }
+          : {}),
+        ...(item.crop ? { crop: normalizeDocxImageCrop(item.crop) } : {}),
+      },
+    })
   }
 
   let relsXml: string | undefined
@@ -698,11 +850,12 @@ async function applyDocxImagePatch(
     readonly rid: string
     readonly name?: string
     readonly size: { readonly widthCm: number; readonly heightCm: number }
+    readonly style: { readonly rotation?: number; readonly crop?: DocxImageCrop }
   }> = []
   for (const item of parsedAdds) {
     const rid = storeAndRelate(item.parsed)
     if (!rid) return { bytes: null, reason: 'xml-failed' }
-    addedPrepared.push({ rid, name: item.name, size: item.size })
+    addedPrepared.push({ rid, name: item.name, size: item.size, style: item.style })
   }
 
   interface SpanEdit {
@@ -726,7 +879,18 @@ async function applyDocxImagePatch(
       if (!replaced) return { bytes: null, reason: 'xml-failed' }
       next = replaced
     }
-    if (size) next = applyDocxImageSizeToDrawing(next, size)
+    if (size) {
+      if (size.widthCm !== undefined && size.heightCm !== undefined) {
+        next = applyDocxImageSizeToDrawing(next, {
+          widthCm: size.widthCm,
+          heightCm: size.heightCm,
+        })
+      }
+      next = applyDocxImageStyleToDrawing(next, {
+        ...(size.rotation !== undefined ? { rotation: size.rotation } : {}),
+        ...(size.crop ? { crop: size.crop } : {}),
+      })
+    }
     spanEdits.push({ start: drawing.start, end: drawing.end, replacement: next })
   }
   spanEdits.sort((a, b) => b.start - a.start)
@@ -749,7 +913,7 @@ async function applyDocxImagePatch(
         const requested = item.name?.trim()
         const name = requested && !names.has(requested) ? requested : nextDocxImageName(names)
         names.add(name)
-        return buildDocxImageParagraphXml(item.rid, nextId, name, item.size)
+        return buildDocxImageParagraphXml(item.rid, nextId, name, item.size, item.style)
       })
       .join('')
     nextXml = `${nextXml.slice(0, insertAt)}${paragraphsXml}${nextXml.slice(insertAt)}`

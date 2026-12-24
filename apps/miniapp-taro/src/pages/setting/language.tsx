@@ -2,11 +2,11 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+// 对齐目标(RN 共享屏): packages/app/src/features/settings/SettingsScreen.tsx
 import { useI18n, type TtFn, type Locale } from '@/i18n'
 import { LOCALE_ENGLISH_NAMES, LOCALE_NATIVE_NAMES } from '@ihui/types'
 import { SETTINGS_LOCALE_ORDER } from '@/lib/settings-options'
 import { logger } from '@/utils/logger'
-import { View, Text } from '@tarojs/components'
 import { useDidShow } from '@tarojs/taro'
 import { useState, useCallback, useEffect } from 'react'
 import { setLanguage } from '@/api'
@@ -15,7 +15,7 @@ import { setLanguage } from '@/api'
 import { getCachedAiLanguage, saveAiLanguage } from '@/lib/ai-style'
 import ThemeRoot from '@/components/ThemeRoot'
 import { onToast } from '@/host/on-toast'
-import { SettingsLanguageSection } from '@ihui/rn-app/features/settings/SettingsScreen'
+import { SettingsChoicePage } from '@ihui/rn-app/features/settings/SettingsScreen'
 import { useAppTheme } from '@/lib/theme'
 
 type LangItem = {
@@ -119,47 +119,35 @@ export default function LanguagePage() {
 
   return (
     <ThemeRoot>
-      {/* 根容器背景对齐 RN SettingsScreen container(pageBg=surface.bg → --color-background);
-          上下留白对齐 body paddingTop 12dp→24rpx / paddingBottom 24dp→48rpx */}
-      <View className="min-h-screen bg-background pt-[24rpx] pb-[48rpx]">
-        {/* 语言分段(标题 + 5 行 + ✓)已抽成共享件:
-            packages/app/src/features/settings/SettingsScreen.tsx 的 SettingsLanguageSection,
-            RN 大设置页与本页同一段;本页只保留小程序端的副行英文名与底部说明 */}
-        <View className="mx-[20rpx] mt-[32rpx]">
-          <SettingsLanguageSection
-            title={tt('setting.language.chooseHint', '选择应用语言')}
-            items={items}
-            selected={current}
-            onSelect={onSelect}
-            colorScheme={resolved}
-          />
-        </View>
-
-        {/* AI 回答语言(2026-12-05):与"应用语言"并列的第二段 —— 界面语言决定按钮
-            看不看得懂,它决定回答读不读得懂。选项复用上面这组语言名,最前面补"自动"。 */}
-        <View className="mx-[20rpx] mt-[32rpx]">
-          <SettingsLanguageSection
-            title={tt('setting.aiAnswerLanguage', 'AI 回答语言')}
-            items={[
+      <SettingsChoicePage
+        colorScheme={resolved}
+        sections={[
+          {
+            kind: 'language',
+            title: tt('setting.language.chooseHint', '选择应用语言'),
+            items,
+            selected: current,
+            onSelect,
+          },
+          {
+            kind: 'language',
+            title: tt('setting.aiAnswerLanguage', 'AI 回答语言'),
+            items: [
               { value: 'auto', label: tt('setting.aiAnswerLanguageAuto', '自动（跟随界面语言）') },
               ...items,
-            ]}
-            selected={aiLang}
-            onSelect={onSelectAi}
-            colorScheme={resolved}
-          />
-        </View>
-
-        {/* 底部说明对齐 RN versionText: 12dp→24rpx + text.tertiary;marginTop 4dp→8rpx */}
-        <View className="mx-[20rpx] mt-[32rpx]">
-          <Text className="block text-center text-label leading-[1.6] text-[color:var(--color-text-tertiary)]">
-            {tt('setting.language.tip', '切换语言后将自动保存并生效')}
-          </Text>
-          <Text className="mt-[8rpx] block text-center text-label leading-[1.6] text-[color:var(--color-text-tertiary)]">
-            {tt('setting.language.note', '部分内容可能仍以原文显示,我们正在持续完善多语言支持。')}
-          </Text>
-        </View>
-      </View>
+            ],
+            selected: aiLang,
+            onSelect: onSelectAi,
+          },
+        ]}
+        footerLines={[
+          tt('setting.language.tip', '切换语言后将自动保存并生效'),
+          tt(
+            'setting.language.note',
+            '部分内容可能仍以原文显示,我们正在持续完善多语言支持。',
+          ),
+        ]}
+      />
     </ThemeRoot>
   )
 }

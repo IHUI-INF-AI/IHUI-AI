@@ -57,6 +57,27 @@ interface SettingsThemeSectionProps {
   colorScheme?: 'light' | 'dark'
 }
 
+/** 设置子页分段(语言/主题共用;由 SettingsChoicePage 统一渲染) */
+export interface SettingsChoiceSection {
+  kind: 'language' | 'theme'
+  title: string
+  items: Array<{
+    value: string
+    label: string
+    description?: string
+    icon?: 'auto' | 'light' | 'dark'
+  }>
+  selected: string
+  onSelect: (value: string) => void
+}
+
+/** 设置子页 props(小程序语言/主题页薄壳;RN 不传不受影响) */
+export interface SettingsChoicePageProps {
+  sections: SettingsChoiceSection[]
+  footerLines?: string[]
+  colorScheme?: 'light' | 'dark'
+}
+
 /** 主题行首字形(仅小程序主题页传 icon 时渲染;RN 不传 ⇒ 零可见变化) */
 const THEME_GLYPHS = { auto: RefreshCw, light: Sun, dark: Moon }
 
@@ -398,6 +419,57 @@ export function SettingsThemeSection({
   )
 }
 
+/**
+ * 设置选择子页 — 小程序「语言」「主题」两页的共享薄壳承载面:
+ * 统一页面背景/内边距 + 一个或多个共享选择分段 + 底部说明行,端内只注入数据与回调。
+ */
+export function SettingsChoicePage({
+  sections,
+  footerLines = [],
+  colorScheme = 'light',
+}: SettingsChoicePageProps) {
+  const tk = getTokens(colorScheme)
+  const styles = useMemo(() => createStyles(tk, colorScheme), [tk, colorScheme])
+  return (
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.body}
+      showsVerticalScrollIndicator={false}
+    >
+      {sections.map((section, index) =>
+        section.kind === 'theme' ? (
+          <SettingsThemeSection
+            key={`${section.kind}:${index}`}
+            title={section.title}
+            items={section.items}
+            selected={section.selected}
+            onSelect={section.onSelect}
+            colorScheme={colorScheme}
+          />
+        ) : (
+          <SettingsLanguageSection
+            key={`${section.kind}:${index}`}
+            title={section.title}
+            items={section.items}
+            selected={section.selected}
+            onSelect={section.onSelect}
+            colorScheme={colorScheme}
+          />
+        ),
+      )}
+      {footerLines.length > 0 ? (
+        <View style={styles.choiceFooter}>
+          {footerLines.map((line, index) => (
+            <Text key={index} style={styles.choiceFooterText}>
+              {line}
+            </Text>
+          ))}
+        </View>
+      ) : null}
+    </ScrollView>
+  )
+}
+
 function SelectRow({
   label,
   description,
@@ -549,6 +621,16 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       lineHeight: rnType.label.lineHeight,
       color: tk.text.medium,
       marginTop: rnSpacing.xs,
+    },
+    choiceFooter: {
+      gap: rnSpacing.xs,
+      marginTop: rnSpacing.md,
+    },
+    choiceFooterText: {
+      textAlign: 'center',
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
     },
     modalOverlay: {
       flex: 1,
