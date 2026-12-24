@@ -15,7 +15,10 @@
       --accent-soft: rgba(56, 189, 248, 0.3);
       --accent-strong: #eaf7ff;
       --label-border: rgba(125, 211, 252, 0.42);
-      /* 与 packages/design-tokens/src/elevation.ts 的 ELEVATION_CSS.xl（--shadow-elevation-xl）同值 */
+      /* 与 packages/design-tokens/src/elevation.ts 的 ELEVATION_CSS 各档（--shadow-elevation-*）同值 */
+      --shadow-elevation-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+      --shadow-elevation-md: 0 2px 8px rgba(0, 0, 0, 0.08);
+      --shadow-elevation-lg: 0 4px 16px rgba(0, 0, 0, 0.12);
       --shadow-elevation-xl: 0 8px 24px rgba(0, 0, 0, 0.16);
     }
     * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -49,8 +52,12 @@
       width: 44px;
       height: 44px;
       transform-origin: 4px 4px;
-      /* 非模态悬浮控件统一投影:取 --shadow-elevation-xl */
-      filter: drop-shadow(var(--shadow-elevation-xl));
+      /* 非模态悬浮控件统一投影：44px 指针上单档 xl 几乎看不见，按四档 sm+md+lg+xl 叠出悬浮感 */
+      filter:
+        drop-shadow(var(--shadow-elevation-sm))
+        drop-shadow(var(--shadow-elevation-md))
+        drop-shadow(var(--shadow-elevation-lg))
+        drop-shadow(var(--shadow-elevation-xl));
     }
     .label {
       position: absolute;
