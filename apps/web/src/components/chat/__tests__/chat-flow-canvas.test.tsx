@@ -316,6 +316,8 @@ describe('ChatFlowCanvas · 无限画布渲染与交互', () => {
 
     fireEvent.change(search, { target: { value: '不存在的关键词' } })
     expect(screen.getByText('没有匹配的节点')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('flow-directory-empty-reset'))
+    expect(screen.getByRole('button', { name: /跳转到第 1 个框/ })).toBeTruthy()
 
     fireEvent.change(search, { target: { value: '' } })
     expect(screen.getByRole('button', { name: /跳转到第 1 个框/ })).toBeTruthy()
@@ -369,6 +371,8 @@ describe('ChatFlowCanvas · 无限画布渲染与交互', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '错误' }))
     expect(screen.getByText('没有匹配的节点')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('flow-directory-empty-reset'))
+    expect(screen.getByRole('button', { name: /跳转到第 1 个框/ })).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: '全部' }))
     expect(screen.getByRole('button', { name: /跳转到第 1 个框/ })).toBeTruthy()

@@ -26,7 +26,7 @@ export interface SpreadsheetCellStyle {
   readonly fontFamily?: string
   readonly color?: string
   readonly fill?: string
-  readonly align?: 'left' | 'center' | 'right'
+  readonly align?: 'left' | 'center' | 'right' | 'justify'
   readonly vertical?: 'top' | 'center' | 'bottom'
   readonly wrap?: boolean
   /** 单元格文字缩进级别（0–3）。 */
@@ -206,6 +206,10 @@ function styleFromSheetCell(cell: XlsxTypes.CellObject | undefined): Spreadsheet
   const horizontal = raw?.alignment?.horizontal
   if (horizontal === 'left' || horizontal === 'center' || horizontal === 'right') {
     style.align = horizontal
+  } else if (horizontal === 'justify' || horizontal === 'distributed') {
+    style.align = 'justify'
+  } else if (horizontal === 'justify' || horizontal === 'distributed') {
+    style.align = 'justify'
   }
   const vertical = raw?.alignment?.vertical
   if (vertical === 'top' || vertical === 'center' || vertical === 'bottom') {

@@ -814,7 +814,7 @@ export function ChatFlowCanvas({
                 variant="ghost"
                 data-testid="flow-directory-order"
                 onClick={() =>
-                  setOutlineOrder((prev: FlowDirectoryOrder) => (prev === 'newest' ? 'oldest' : 'newest'))
+                  setOutlineOrder((prev) => (prev === 'newest' ? 'oldest' : 'newest'))
                 }
               >
                 {outlineOrder === 'newest' ? t('flow.orderNewest') : t('flow.orderOldest')}
@@ -890,9 +890,24 @@ export function ChatFlowCanvas({
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto p-1" ref={outlineListRef}>
             {outlineHits.length === 0 ? (
-              <p className="px-2 py-6 text-center text-size-caption text-muted-foreground">
-                {t('flow.searchEmpty')}
-              </p>
+              <div className="px-2 py-4 text-center">
+                <p className="text-size-caption text-muted-foreground">{t('flow.searchEmpty')}</p>
+                {outlineFiltered && (
+                  <Button
+                    type="button"
+                    size="2xs"
+                    variant="outline"
+                    className="mt-2"
+                    data-testid="flow-directory-empty-reset"
+                    onClick={() => {
+                      setOutlineQuery('')
+                      setOutlineKind('all')
+                    }}
+                  >
+                    {outlineQuery.trim() ? t('flow.clearSearch') : t('voiceNote.groupAll')}
+                  </Button>
+                )}
+              </div>
             ) : (
               outlineHits.map(({ node, index }) => {
                 const copied = copiedId === node.id

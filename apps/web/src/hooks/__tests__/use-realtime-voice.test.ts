@@ -36,6 +36,7 @@ vi.mock('@/lib/desktop-hud-voice', () => ({
       if (quickHandlerRef.current === handler) quickHandlerRef.current = null
     }
   }),
+  onDesktopHudToggleMute: vi.fn(async () => () => undefined),
 }))
 
 vi.mock('@/lib/api', () => ({
@@ -154,6 +155,20 @@ describe('useRealtimeVoice', () => {
 
     act(() => sock.emit({ type: 'ready', sessionId: 'vsl_test', sampleRate: 16000, frameMs: 100, frameBytes: 3200 }))
     expect(result.current.state).toBe('listening')
+  })
+
+  it('静音开关只切换本地上行状态，不关闭语音连接', async () => {
+    const { result } = renderHook(() => useRealtimeVoice())
+    await act(async () => {
+      await result.current.start()
+    })
+    const sock = FakeSocket.instances[0]!
+    expect(result.current.muted).toBe(false)
+    act(() => result.current.toggleMute())
+    expect(result.current.muted).toBe(true)
+    expect(sock.readyState).toBe(1)
+    act(() => result.current.toggleMute())
+    expect(result.current.muted).toBe(false)
   })
 
   it('stt / final / turn_end 依次落到状态、正文与指标', async () => {

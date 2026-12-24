@@ -630,9 +630,6 @@ function MessageInputImpl(props: MessageInputProps) {
               )}
               <span>{tMarking('chatQuickPrompt')}</span>
             </button>
-            <span className="hidden text-size-caption text-muted-foreground sm:inline">
-              {tMarking('chatQuickPromptHint')}
-            </span>
           </div>
         ) : null}
         <div ref={inputAreaRef} className="relative">

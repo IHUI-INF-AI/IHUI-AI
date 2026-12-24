@@ -7,6 +7,7 @@
 import * as React from 'react'
 import {
   AlignCenter,
+  AlignJustify,
   AlignLeft,
   AlignRight,
   Bold,
@@ -3006,6 +3007,15 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
               active={currentStyle?.align === 'right'}
             >
               <AlignRight className="h-3.5 w-3.5" />
+            </ToolButton>
+            <ToolButton
+              title={t('alignJustify')}
+              aria-label={t('alignJustify')}
+              onClick={() => applyStylePatchFromSelection({ align: 'justify' })}
+              disabled={!stylesSupported || !activeSheet}
+              active={currentStyle?.align === 'justify'}
+            >
+              <AlignJustify className="h-3.5 w-3.5" />
             </ToolButton>
             <ToolButton
               title={t('wrap')}

@@ -26,7 +26,7 @@ import * as React from 'react'
 import { Button } from '@ihui/ui-react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
-import { AudioLines, FileAudio, Mic, Square, X } from 'lucide-react'
+import { AudioLines, FileAudio, Mic, MicOff, Square, X } from 'lucide-react'
 import { useRealtimeVoice, type RealtimeVoiceState } from '@/hooks/use-realtime-voice'
 import { cn } from '@/lib/utils'
 
@@ -178,6 +178,23 @@ export function RealtimeVoiceDialog({ open, onClose, anchorRef }: RealtimeVoiceD
             ))}
           </div>
         </div>
+
+        {active ? (
+          <Button
+            size="icon-sm"
+            variant="icon-muted"
+            type="button"
+            aria-label={voice.muted ? '取消静音' : '静音麦克风'}
+            aria-pressed={voice.muted}
+            className={cn(
+              'shrink-0 hover:bg-background/10 hover:text-background',
+              voice.muted ? 'text-red-400' : 'text-background/70',
+            )}
+            onClick={voice.toggleMute}
+          >
+            {voice.muted ? <MicOff className="h-4 w-4" aria-hidden /> : <Mic className="h-4 w-4" aria-hidden />}
+          </Button>
+        ) : null}
 
         {active ? (
           <Button

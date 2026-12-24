@@ -4,6 +4,7 @@
 
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { CheckCircle2, Check, X } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -29,10 +30,11 @@ export function AlertTable({
   onAck,
   onResolve,
 }: Props) {
+  const t = useTranslations('admin.monitorAlerts')
   const columns: Column<(typeof list)[number]>[] = [
     {
       key: 'c1',
-      title: '级别',
+      title: t('colSeverity'),
       render: (a) => {
         const sev = monitorAlertSeverityMeta(a.severity)
         const Icon = sev.icon
@@ -54,7 +56,7 @@ export function AlertTable({
     },
     {
       key: 'c2',
-      title: '标题',
+      title: t('colTitle'),
       render: (a) => (
         <>
           <div className="font-medium">{a.name}</div>
@@ -66,12 +68,12 @@ export function AlertTable({
     },
     {
       key: 'c3',
-      title: '来源',
+      title: t('colSource'),
       render: (a) => <>{a.source}</>,
     },
     {
       key: 'c4',
-      title: '状态',
+      title: t('colStatus'),
       render: (a) => {
         const st = monitorAlertStatusMeta(a.status)
         return (
@@ -92,12 +94,12 @@ export function AlertTable({
     },
     {
       key: 'c5',
-      title: '时间',
+      title: t('colTime'),
       render: (a) => <>{formatDate(a.firedAt)}</>,
     },
     {
       key: 'c6',
-      title: '操作',
+      title: t('colActions'),
       align: 'right',
       render: (a) => (
         <>
@@ -111,7 +113,7 @@ export function AlertTable({
                 className="shrink-0 whitespace-nowrap"
               >
                 <Check className="h-3.5 w-3.5" />
-                确认
+                {t('ack')}
               </Button>
             )}
             {a.status !== 'resolved' && (
@@ -123,7 +125,7 @@ export function AlertTable({
                 className="shrink-0 whitespace-nowrap"
               >
                 <X className="h-3.5 w-3.5" />
-                解决
+                {t('resolve')}
               </Button>
             )}
           </div>
@@ -141,7 +143,7 @@ export function AlertTable({
       emptyState={
         <>
           <CheckCircle2 className="mx-auto mb-2 h-8 w-8 text-success-deep-text" />
-          暂无告警
+          {t('empty')}
         </>
       }
       rowClassName="hover:bg-muted/30"

@@ -187,8 +187,17 @@ describe('RN 原生流式无限画布 ChatFlowCanvas', () => {
     expect(view.getByTestId('chat-flow-canvas').textContent).toContain(
       'chat.flowCanvas.searchEmpty',
     )
+    expect(view.getByTestId('flow-directory-empty-reset').textContent).toContain(
+      'chat.voiceNote.groupAll',
+    )
+    fireEvent.click(view.getByTestId('flow-directory-empty-reset'))
+    expect(view.getByTestId('flow-directory-item-u1-u-0')).toBeTruthy()
 
-    fireEvent.click(view.getByTestId('flow-directory-kind-all'))
+    fireEvent.change(view.getByTestId('flow-directory-search'), { target: { value: '找不到' } })
+    expect(view.getByTestId('flow-directory-empty-reset').textContent).toContain(
+      'chat.flowCanvas.clearSearch',
+    )
+    fireEvent.click(view.getByTestId('flow-directory-empty-reset'))
     expect(view.getByTestId('flow-directory-item-u1-u-0')).toBeTruthy()
   })
 
@@ -233,6 +242,12 @@ describe('RN 原生流式无限画布 ChatFlowCanvas', () => {
 
     const view = within(r.container)
     fireEvent.click(view.getByTestId('flow-directory-button'))
+    expect(view.getByTestId('flow-directory-copy-a1-c-1').textContent).toContain(
+      'chat.flowCanvas.copy',
+    )
+    expect(view.getByTestId('flow-directory-quote-u1-u-0').textContent).toContain(
+      'chat.flowCanvas.quote',
+    )
     fireEvent.click(view.getByTestId('flow-directory-copy-a1-c-1'))
     expect(onCopy).toHaveBeenCalledWith('第二段')
     expect(view.getByTestId('flow-directory-search')).toBeTruthy()
