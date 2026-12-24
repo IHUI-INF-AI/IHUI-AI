@@ -7334,6 +7334,28 @@
       "statusAria": "Status",
       "allStatuses": "All statuses",
       "empty": "No authorization records"
+    },
+    "oauthTokens": {
+      "updatedSuccess": "Updated",
+      "createdSuccess": "Created",
+      "requiredField": "{field} is required",
+      "exportFilename": "User tokens",
+      "exportFailed": "Export failed",
+      "title": "User tokens",
+      "export": "Export",
+      "add": "Add",
+      "summary": "{total} total · {page}/{totalPages}",
+      "prev": "Previous",
+      "next": "Next",
+      "editTitle": "Edit user token",
+      "createTitle": "Add user token",
+      "editDesc": "Update the user token",
+      "createDesc": "Add a new user token",
+      "cancel": "Cancel",
+      "save": "Save",
+      "deleteTitle": "Confirm deletion",
+      "deleteDesc": "Delete this record? This action cannot be undone.",
+      "delete": "Delete"
     }
   },
   "connectors": {
