@@ -494,6 +494,140 @@ describe('pptx-revision', () => {
     expect(noCol.reason).toBe('cell-missing')
   })
 
+  it('表格支持插入删除行列并同步更新网格、外框尺寸与单元格编辑', async () => {
+    const original = await makeTablePptx()
+    const added = await patchPptxEdits(original, {
+      tableStructures: [
+        {
+          slideIndex: 1,
+          sourceIndex: 0,
+          ops: [
+            { kind: 'insertRow', index: 2 },
+            { kind: 'insertCol', index: 1 },
+          ],
+        },
+      ],
+      cellEdits: [{ slideIndex: 1, sourceIndex: 0, row: 2, col: 2, text: '新增合计' }],
+    })
+    expect(added.reason).toBeUndefined()
+    expect(added.changed).toBe(3)
+    const seed = await extractPptxEditorSeed(added.bytes!.buffer as ArrayBuffer)
+    const table = seed.slides[0]?.tables[0]
+    expect(table?.rowCount).toBe(3)
+    expect(table?.colCount).toBe(3)
+    expect(table?.cells.map((cell) => cell.text)).toEqual([
+      '季度',
+      '',
+      '销售额',
+      '一季度',
+      '',
+      '1200',
+      '',
+      '',
+      '新增合计',
+    ])
+    const zip = await JSZip.loadAsync(added.bytes!)
+    const slideXml = await zip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(slideXml).toContain(
+      '<a:gridCol w="3000000"/><a:gridCol w="3000000"/><a:gridCol w="3000000"/>',
+    )
+    expect(slideXml).toContain('cx="9000000" cy="3000000"')
+
+    const removed = await patchPptxEdits(original, {
+      tableStructures: [
+        {
+          slideIndex: 1,
+          sourceIndex: 0,
+          ops: [
+            { kind: 'deleteRow', index: 0 },
+            { kind: 'deleteCol', index: 0 },
+          ],
+        },
+      ],
+    })
+    expect(removed.reason).toBeUndefined()
+    expect(removed.changed).toBe(2)
+    const removedSeed = await extractPptxEditorSeed(removed.bytes!.buffer as ArrayBuffer)
+    const shrunk = removedSeed.slides[0]?.tables[0]
+    expect(shrunk?.rowCount).toBe(1)
+    expect(shrunk?.colCount).toBe(1)
+    expect(shrunk?.cells.map((cell) => cell.text)).toEqual(['1200'])
+    const removedZip = await JSZip.loadAsync(removed.bytes!)
+    const removedXml = await removedZip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(removedXml).toContain('<a:gridCol w="3000000"/>')
+    expect(removedXml).toContain('cx="3000000" cy="1000000"')
+  })
+
+  it('写回表格单元格加粗斜体下划线、对齐、字号、文字色与底纹', async () => {
+    const original = await makeTablePptx()
+    const result = await patchPptxEdits(original, {
+      cellStyleEdits: [
+        {
+          slideIndex: 1,
+          sourceIndex: 0,
+          row: 0,
+          col: 1,
+          style: {
+            fontSizePt: 16,
+            bold: true,
+            italic: true,
+            underline: true,
+            color: '#C00000',
+            align: 'center',
+            fill: '#FDE68A',
+          },
+        },
+      ],
+    })
+    expect(result.reason).toBeUndefined()
+    expect(result.changed).toBe(1)
+    const deck = await parsePptxVisual(result.bytes!.buffer as ArrayBuffer)
+    const table = deck.slides[0]?.shapes.find((shape) => shape.kind === 'table')
+    expect(table?.kind).toBe('table')
+    if (table?.kind !== 'table') return
+    expect(table.cellStyles?.[0]?.[1]).toEqual({
+      fontSizePt: 16,
+      bold: true,
+      italic: true,
+      underline: true,
+      color: '#C00000',
+      align: 'center',
+      fill: '#FDE68A',
+    })
+    expect(table.cellStyles?.[1]?.[0]).toMatchObject({ fontSizePt: 14, bold: false, fill: null })
+    const zip = await JSZip.loadAsync(result.bytes!)
+    const slideXml = await zip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(slideXml).toContain('val="FDE68A"')
+    expect(slideXml).toContain('sz="1600"')
+    expect(slideXml).toContain('b="1"')
+    expect(slideXml).toContain('i="1"')
+    expect(slideXml).toContain('u="sng"')
+    expect(slideXml).toContain('algn="ctr"')
+    expect(slideXml).toContain('val="C00000"')
+  })
+
+  it('表格至少保留一行一列，越界结构操作返回可读原因', async () => {
+    const original = await makeTablePptx()
+    const tooFew = await patchPptxEdits(original, {
+      tableStructures: [
+        {
+          slideIndex: 1,
+          sourceIndex: 0,
+          ops: [
+            { kind: 'deleteRow', index: 0 },
+            { kind: 'deleteRow', index: 0 },
+          ],
+        },
+      ],
+    })
+    expect(tooFew.reason).toBe('table-last-cell')
+    expect(tooFew.bytes).toBeUndefined()
+    const badCol = await patchPptxEdits(original, {
+      tableStructures: [{ slideIndex: 1, sourceIndex: 0, ops: [{ kind: 'deleteCol', index: 9 }] }],
+    })
+    expect(badCol.reason).toBe('cell-missing')
+  })
+
   it('复制幻灯片并调整顺序，复制页可单独改名与改样式且保留版式关系', async () => {
     const original = await makeStructuralPptx()
     const result = await patchPptxEdits(original, {

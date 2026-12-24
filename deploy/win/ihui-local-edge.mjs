@@ -5917,6 +5917,15 @@ async function discoverFullPublicContentRoutes() {
   })().catch(() => fullPublicContentRoutes).finally(() => { fullPublicContentDiscoveryPromise = null })
   return fullPublicContentDiscoveryPromise
 }
+function publicCacheEntryNeedsBundleRefresh(key, entry) {
+  if (!entry || !entry.raw) return false
+  const publicEntry = publicPageRouteOfKey(key)
+  const routePath = publicEntry ? publicEntry.path : ''
+  const matched = routePath ? resolveBundleRouteKey(routePath) : null
+  const route = matched && jsBundleManifest && jsBundleManifest.routes ? jsBundleManifest.routes[matched] : null
+  if (!route || !route.head || !route.tail) return false
+  return !entry.raw.includes('/__edge/js/')
+}
 function prewarmPublicPages() {
   if (!(LOGIN_CACHE_TTL_MS > 0)) return Promise.resolve()
   if (publicPrewarmPromise) return publicPrewarmPromise
@@ -5960,7 +5969,8 @@ function prewarmPublicPages() {
     const alive = existing && existing.staleUntil > now
     // 刚切流预水合/刚启动补齐的优先页仍在新鲜期时不再立刻重渲染，避免切流后几十秒白白重复压上游。
     const priorityFresh = existing && existing.expiresAt > now + Math.floor(PUBLIC_CACHE_TTL_MS * 0.5)
-    if (!alive || (isPriorityKey(key) && !priorityFresh)) {
+    const needsBundleRefresh = existing && publicCacheEntryNeedsBundleRefresh(key, existing)
+    if (!alive || needsBundleRefresh || (isPriorityKey(key) && !priorityFresh)) {
       if (!alive) addedKeys += 1
       if (isPriorityKey(key)) prioritySelected.push(key)
       else normalSelected.push(key)
@@ -8472,6 +8482,11 @@ function restorePreparedSnapshotForActiveBuild() {
     if (!item || !item.key) continue
     const raw = blobs[item.rawRef]
     if (!raw) continue
+    // 快照里带合并包标记、正文却仍是上游原始脚本的条目（旧构建残留的 /download/android-apk、/download/desktop
+// 默认中文桶曾出现）：重启恢复时丢弃，交给启动预热重新拉取合并后的 HTML，避免首访下载页退回 55+ 个独立分片。
+if (item.headers && item.headers['x-ihui-edge-jsbundle'] === '1' && raw && !raw.includes('/__edge/js/')) {
+      continue
+    }
     const variants = new Map()
     for (const variant of Array.isArray(item.variants) ? item.variants : []) {
       if (!variant || !variant.enc) continue

@@ -109,5 +109,15 @@ describe('后台工作台标签解析', () => {
     }
     expect(missing).toEqual([])
   })
+
+  it('网关枢纽页的全部分区来自页签单一来源，运行总览与参数运维不再漏链', () => {
+    const dataSrc = readFileSync(join(here, '../admin-workspace-tabs-data.ts'), 'utf8')
+    expect(dataSrc).toContain('export const ADMIN_RELAY_SUB_TABS')
+    expect(dataSrc).toContain("href: '/admin/relay/overview'")
+    expect(dataSrc).toContain("href: '/admin/relay-param-ops'")
+    const pageSrc = readFileSync(join(APP, 'admin/relay/page.tsx'), 'utf8')
+    expect(pageSrc).not.toContain('RELAY_SUB_PAGES')
+    expect(pageSrc).toContain('ADMIN_RELAY_SUB_TABS')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

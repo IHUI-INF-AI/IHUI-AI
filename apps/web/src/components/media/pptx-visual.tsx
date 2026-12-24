@@ -212,15 +212,27 @@ function TableShapeView({ shape }: { shape: PptxTableShape }) {
         <tbody>
           {shape.rows.map((row, ri) => (
             <tr key={ri}>
-              {row.map((cell, ci) => (
-                <td
-                  key={ci}
-                  className="overflow-hidden border border-line-container-strong px-[0.5cqw] py-[0.3cqw] align-top"
-                  style={{ fontSize: `${(12 * 100) / SLIDE_BASE_PX}cqw`, lineHeight: 1.2 }}
-                >
-                  {cell}
-                </td>
-              ))}
+              {row.map((cell, ci) => {
+                const cellStyle = shape.cellStyles?.[ri]?.[ci]
+                return (
+                  <td
+                    key={ci}
+                    className="overflow-hidden border border-line-container-strong px-[0.5cqw] py-[0.3cqw] align-top"
+                    style={{
+                      fontSize: `${((cellStyle?.fontSizePt ?? 18) * 100) / SLIDE_BASE_PX}cqw`,
+                      lineHeight: 1.2,
+                      fontWeight: cellStyle?.bold ? 700 : undefined,
+                      fontStyle: cellStyle?.italic ? 'italic' : undefined,
+                      textDecoration: cellStyle?.underline ? 'underline' : undefined,
+                      color: cellStyle?.color,
+                      backgroundColor: cellStyle?.fill ?? undefined,
+                      textAlign: cellStyle?.align,
+                    }}
+                  >
+                    {cell}
+                  </td>
+                )
+              })}
             </tr>
           ))}
         </tbody>
