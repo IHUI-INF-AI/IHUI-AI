@@ -309,6 +309,243 @@ test('model wires / model wire 调用模型映射管理接口并支持重置', a
   )
 })
 
+test('artifacts 列表与 pin/rename/folder/archive/duplicate/clear 对齐管理接口', async () => {
+  await withServer(
+    ({ method, url, body }) => {
+      if (method === 'GET' && url === '/api/admin/relay/artifacts') {
+        return {
+          body: {
+            success: true,
+            data: {
+              artifacts: [
+                {
+                  id: 'a1',
+                  title: 'Alpha',
+                  pinned: true,
+                  archived: false,
+                  folder: 'work',
+                  shared: 'https://example.test/s/1',
+                  sharedVersion: 2,
+                  latestVersion: 3,
+                  totalBytes: 2048,
+                },
+              ],
+              broken: [],
+            },
+          },
+        }
+      }
+      if (method === 'POST' && url === '/api/admin/relay/artifacts/meta') {
+        return {
+          body: {
+            success: true,
+            data: {
+              id: body.id,
+              title: body.title ?? 'Alpha',
+              pinned: body.pinned ?? false,
+              archived: body.archived ?? false,
+              folder: body.folder ?? '',
+            },
+          },
+        }
+      }
+      if (method === 'POST' && url === '/api/admin/relay/artifacts/duplicate') {
+        return {
+          body: {
+            success: true,
+            data: { id: 'a1-copy', title: 'Alpha (copy)', url: 'http://x/a/a1-copy/' },
+          },
+        }
+      }
+      if (method === 'POST' && url === '/api/admin/relay/artifacts/clear') {
+        return { body: { success: true, data: { cleared: 2, stats: { totalBytes: 0 } } } }
+      }
+      return { status: 404, body: { success: false, error: 'not found' } }
+    },
+    async (api, calls) => {
+      const env = baseEnv(api)
+      const list = await runCli(['artifacts'], env)
+      assert.equal(list.code, 0, list.stderr)
+      assert.match(list.stdout, /Alpha/)
+      assert.match(list.stdout, /置顶/)
+      assert.match(list.stdout, /已分享\(v2\)/)
+      assert.match(list.stdout, /文件夹=work/)
+      assert.match(list.stdout, /2\.0 KB/)
+
+      const json = await runCli(['artifacts', 'list', '--json'], env)
+      assert.equal(json.code, 0, json.stderr)
+      assert.match(json.stdout, /"sharedVersion": 2/)
+
+      const pin = await runCli(['artifacts', 'pin', 'a1'], env)
+      assert.equal(pin.code, 0, pin.stderr)
+      assert.deepEqual(calls.at(-1).body, { id: 'a1', pinned: true })
+
+      const unpin = await runCli(['artifacts', 'unpin', 'a1'], env)
+      assert.equal(unpin.code, 0, unpin.stderr)
+      assert.deepEqual(calls.at(-1).body, { id: 'a1', pinned: false })
+
+      const archive = await runCli(['artifacts', 'archive', 'a1'], env)
+      assert.equal(archive.code, 0, archive.stderr)
+      assert.deepEqual(calls.at(-1).body, { id: 'a1', archived: true })
+
+      const unarchive = await runCli(['artifacts', 'unarchive', 'a1'], env)
+      assert.equal(unarchive.code, 0, unarchive.stderr)
+      assert.deepEqual(calls.at(-1).body, { id: 'a1', archived: false })
+
+      const rename = await runCli(['artifacts', 'rename', 'a1', 'New', 'Name'], env)
+      assert.equal(rename.code, 0, rename.stderr)
+      assert.deepEqual(calls.at(-1).body, { id: 'a1', title: 'New Name' })
+
+      const folder = await runCli(['artifacts', 'folder', 'a1', 'reports'], env)
+      assert.equal(folder.code, 0, folder.stderr)
+      assert.deepEqual(calls.at(-1).body, { id: 'a1', folder: 'reports' })
+
+      const root = await runCli(['artifacts', 'folder', 'a1'], env)
+      assert.equal(root.code, 0, root.stderr)
+      assert.deepEqual(calls.at(-1).body, { id: 'a1', folder: '' })
+
+      const dup = await runCli(['artifacts', 'duplicate', 'a1'], env)
+      assert.equal(dup.code, 0, dup.stderr)
+      assert.match(dup.stdout, /a1-copy/)
+
+      const clearDb = await runCli(['artifacts', 'clear', 'a1', 'db'], env)
+      assert.equal(clearDb.code, 0, clearDb.stderr)
+      assert.deepEqual(calls.at(-1).body, { id: 'a1', what: 'db' })
+      assert.match(clearDb.stdout, /数据文档 2 项/)
+
+      const clearAssets = await runCli(['artifacts', 'clear', 'a1', 'assets'], env)
+      assert.equal(clearAssets.code, 0, clearAssets.stderr)
+      assert.deepEqual(calls.at(-1).body, { id: 'a1', what: 'assets' })
+      assert.match(clearAssets.stdout, /上传资产 2 项/)
+
+      const bad = await runCli(['artifacts', 'clear', 'a1', 'all'], env)
+      assert.equal(bad.code, 1)
+      assert.match(bad.stderr, /用法: artifacts clear/)
+    },
+  )
+})
+
+test('artifacts share-site / types / new / import 对齐管理接口', async () => {
+  await withServer(
+    ({ method, url, body }) => {
+      if (method === 'GET' && url === '/api/admin/relay/artifacts/share-site') {
+        return {
+          body: {
+            success: true,
+            data: {
+              site: 'https://share.example.com',
+              configured: 'https://share.example.com',
+              envOverride: false,
+            },
+          },
+        }
+      }
+      if (method === 'POST' && url === '/api/admin/relay/artifacts/share-site') {
+        const saved = body.site
+        return {
+          body: {
+            success: true,
+            data: {
+              site: saved || 'http://127.0.0.1:8802',
+              configured: saved,
+              envOverride: false,
+            },
+          },
+        }
+      }
+      if (method === 'GET' && url === '/api/admin/relay/artifacts/types') {
+        return {
+          body: {
+            success: true,
+            data: { types: [{ id: 'docs' }, { id: 'slides' }], guide: 'docs - Document\n' },
+          },
+        }
+      }
+      if (method === 'GET' && url === '/api/admin/relay/artifacts/types?type=docs') {
+        return {
+          body: { success: true, data: { types: [{ id: 'docs' }], guide: 'docs only\n' } },
+        }
+      }
+      if (method === 'POST' && url === '/api/admin/relay/artifacts/new') {
+        return {
+          body: {
+            success: true,
+            data: {
+              id: 'n1',
+              title: body.title || 'Document',
+              version: 1,
+              url: 'http://x/a/n1/',
+            },
+          },
+        }
+      }
+      if (method === 'POST' && url === '/api/admin/relay/artifacts/import') {
+        return {
+          body: {
+            success: true,
+            data: {
+              imported: true,
+              id: 'i1',
+              title: 'Imported',
+              version: 3,
+              url: 'http://x/a/i1/',
+            },
+          },
+        }
+      }
+      return { status: 404, body: { success: false, error: 'not found' } }
+    },
+    async (api, calls) => {
+      const env = baseEnv(api)
+      const site = await runCli(['artifacts', 'share-site'], env)
+      assert.equal(site.code, 0, site.stderr)
+      assert.match(site.stdout, /分享站点：https:\/\/share\.example\.com/)
+
+      const setSite = await runCli(['artifacts', 'share-site', 'https://share.example.com/'], env)
+      assert.equal(setSite.code, 0, setSite.stderr)
+      assert.deepEqual(calls.at(-1).body, { site: 'https://share.example.com/' })
+      assert.match(setSite.stdout, /已保存分享站点/)
+
+      const clearSite = await runCli(['artifacts', 'share-site', '--clear'], env)
+      assert.equal(clearSite.code, 0, clearSite.stderr)
+      assert.deepEqual(calls.at(-1).body, { site: '' })
+      assert.match(clearSite.stdout, /已清除保存的分享站点/)
+
+      const types = await runCli(['artifacts', 'types'], env)
+      assert.equal(types.code, 0, types.stderr)
+      assert.match(types.stdout, /docs - Document/)
+
+      const typesJson = await runCli(['artifacts', 'types', 'docs', '--json'], env)
+      assert.equal(typesJson.code, 0, typesJson.stderr)
+      assert.match(typesJson.stdout, /"guide": "docs only/)
+      assert.equal(calls.at(-1).url, '/api/admin/relay/artifacts/types?type=docs')
+
+      const created = await runCli(['artifacts', 'new', 'docs', 'My', 'Doc'], env)
+      assert.equal(created.code, 0, created.stderr)
+      assert.deepEqual(calls.at(-1).body, { type: 'docs', title: 'My Doc' })
+      assert.match(created.stdout, /已创建制品 n1：My Doc/)
+
+      const imported = await runCli(
+        ['artifacts', 'import', 'https://share.example.com/s/abcdefghijklmnop'],
+        env,
+      )
+      assert.equal(imported.code, 0, imported.stderr)
+      assert.deepEqual(calls.at(-1).body, {
+        url: 'https://share.example.com/s/abcdefghijklmnop',
+      })
+      assert.match(imported.stdout, /已导入制品 i1：Imported  v3/)
+
+      const missingNew = await runCli(['artifacts', 'new'], env)
+      assert.equal(missingNew.code, 1)
+      assert.match(missingNew.stderr, /用法: artifacts new/)
+
+      const missingImport = await runCli(['artifacts', 'import'], env)
+      assert.equal(missingImport.code, 1)
+      assert.match(missingImport.stderr, /用法: artifacts import/)
+    },
+  )
+})
+
 test('缺失令牌退出码 2，网关错误透传中文提示且不含令牌', async () => {
   await withServer(
     () => ({ status: 403, body: { success: false, error: '仅管理员可访问' } }),

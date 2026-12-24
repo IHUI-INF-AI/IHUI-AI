@@ -3778,3 +3778,14 @@
 - **验证读数**：`relay-magpie-artifacts-admin-gui.test.ts` **4/4**、`relay-magpie-artifacts-admin-route.test.ts` **1/1**、`relay-magpie-artifacts-manage.test.ts` **3/3**，合计 **8/8** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有运营洞察页的面板槽位与 Agent Library 面板同款 `Card`/`Button`/`useConfirm`/`toast` 交互；后端复用 `/api/admin/relay/artifacts` 系列接口与 `relay-magpie-artifacts-manage.ts`，无新增存储、无第二套制品接口。本面板为管理员运维后台，平台独占：Web 管理端。
 - **边界说明**：未做真实浏览器/真机截图验收（当前批次沿用本机禁止另起 Chromium/Playwright 内核的约束），生产独立服务器尚未部署本批。
+
+### 第 506 批（2026-12-24）：`artifacts` CLI 补齐分享站点、内置类型模板、新建与导入
+
+- **缺口与目标**：上游 Artifacts 文档要求 `magpie artifacts share-site` 查看/设置自定义分享基础地址（`POST /api/artifacts/share-site`），以及 `types`/`new` 使用内置类型模板创建制品、`import` 导入分享链接（`POST /api/artifacts/import`）；我方第 504 批已有管理员制品接口与 CLI 主体，但尚未暴露分享站点、类型模板和导入能力，管理员接口也只能列表/改元信息/复制/清空。
+- **实现**：
+  - `routes/admin/relay-artifacts.ts`：新增 `GET /api/admin/relay/artifacts/share-site`（返回当前生效地址、保存值与环境变量覆盖标记）、`POST /api/admin/relay/artifacts/share-site`（复用 `SetShareSite`，空串清除保存值）、`GET /api/admin/relay/artifacts/types`（支持 `?type=` 过滤并复用 `formatTypesGuide`）、`POST /api/admin/relay/artifacts/new`（复用 `createFromType` 生成模板制品）、`POST /api/admin/relay/artifacts/import`（复用 `importSharedArtifact` 下载分享包并写入本地，自动识别链接里的 `#invite=` 令牌）；全部沿用 `no-store` 响应头与统一错误映射。
+  - `scripts/relay-gateway-cli.mjs`：新增 `artifacts share-site [地址] [--clear]`（无参数查看、带地址保存、`--clear` 清除）、`artifacts types [类型]`（默认打印指南全文，`--json` 输出结构化结果）、`artifacts new <类型> [标题...]`、`artifacts import <分享链接>`，并补充用法说明。
+  - 测试：`apps/api/tests/relay-magpie-artifacts-admin-route.test.ts` 新增分享站点读写/清除/非法 http 地址 400、类型清单与单类型过滤/未知类型 400、模板新建与未知类型 400、模拟分享包导入成功与缺链接 400；`scripts/tests/relay-gateway-cli.test.mjs` 新增四组 CLI 调用断言与缺参用法错误断言。
+- **验证读数**：`relay-magpie-artifacts-admin-route.test.ts` **2/2**、`scripts/tests/relay-gateway-cli.test.mjs` **7/7** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有 `relay-magpie-artifacts-share.ts` 的 `SetShareSite`/`ConfiguredShareSite`/`EffectiveShareSite`/`importSharedArtifact`、`relay-magpie-artifacts-types.ts` 的 `createFromType`/`formatTypesGuide`/`artifactTypes`/`artifactTypeByID` 与 `artifactPageUrl`，未新增第二套分享站点存储、模板渲染或导入解析；CLI 复用既有 `callApi` 与 `artifacts` 命令分发。
+- **边界说明**：Web 管理面板暂未加入分享站点/类型模板/导入控件；导入流程当前只做链接与邀请令牌传递，不额外提供按邮箱发邀请邮件；未做真实浏览器/真机截图验收，生产独立服务器尚未部署本批。
