@@ -4464,17 +4464,34 @@ function primeContentTemplateSeeds() {
       }
     }
     if (!needed.size) return
+    const fetchSeedJson = async (path) => {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          const payload = await fetchLocalJsonForPrewarm(path)
+          if (payload && payload.data) return payload
+        } catch {}
+        await new Promise((r) => setTimeout(r, 150 + attempt * 200))
+      }
+      return null
+    }
     const [stories, articles] = await Promise.all([
-      fetchLocalJsonForPrewarm('/api/news/stories?limit=1'),
-      fetchLocalJsonForPrewarm('/api/news/articles?pageSize=1'),
+      fetchSeedJson('/api/news/stories?limit=5'),
+      fetchSeedJson('/api/news/articles?pageSize=5'),
     ])
     const routes = []
     const storyEntries = stories && stories.data && Array.isArray(stories.data.entries) ? stories.data.entries : []
-    const storyId = storyEntries.length && typeof storyEntries[0].publicId === 'string' ? storyEntries[0].publicId.trim() : ''
-    if (/^[A-Za-z0-9_-]{8,64}$/.test(storyId)) routes.push(['news/story', `/news/story/${encodeURIComponent(storyId)}`])
+    const storyId = storyEntries
+      .map((entry) => entry && typeof entry.publicId === 'string' ? entry.publicId.trim() : '')
+      .find((id) => /^[A-Za-z0-9_-]{8,64}$/.test(id)) || ''
+    if (storyId) routes.push(['news/story', `/news/story/${encodeURIComponent(storyId)}`])
     const articleList = articles && articles.data && Array.isArray(articles.data.list) ? articles.data.list : []
-    const articleId = articleList.length && typeof articleList[0].id === 'string' ? articleList[0].id.trim() : ''
-    if (/^[A-Za-z0-9_-]{8,64}$/.test(articleId)) routes.push(['news/articles', `/news/articles/${encodeURIComponent(articleId)}`])
+    const articleId = articleList
+      .map((article) => article && typeof article.id === 'string' ? article.id.trim() : '')
+      .find((id) => /^[A-Za-z0-9_-]{8,64}$/.test(id)) || ''
+    if (articleId) routes.push(['news/articles', `/news/articles/${encodeURIComponent(articleId)}`])
+    if (!storyId || !articleId) {
+      console.log(`${new Date().toISOString()} prime content page templates missing seed route story=${storyId ? 'ok' : 'missing'} article=${articleId ? 'ok' : 'missing'}`)
+    }
     const tasks = []
     for (const [kind, route] of routes) {
       for (const variantSuffix of variants) {
@@ -4491,21 +4508,31 @@ function primeContentTemplateSeeds() {
     }
     if (!tasks.length) return
     const startedAt = Date.now()
-    let cursor = 0
     let ok = 0
-    const worker = async () => {
-      while (cursor < tasks.length && epoch === prewarmEpoch) {
-        const key = tasks[cursor++]
-        try {
-          const result = await runPrewarmPageJob(() => refreshLogin(key, prewarmHeadersForKey(key), { lowPriority: true, deriveCurrency: false }), epoch)
-          if (result && result.entry) {
-            ok++
-            rememberContentTemplateEntry(key, loginCache.get(key) || result.entry)
+    const runSeedTasks = async (list) => {
+      let cursor = 0
+      const failed = []
+      const worker = async () => {
+        while (cursor < list.length && epoch === prewarmEpoch) {
+          const key = list[cursor++]
+          try {
+            const result = await runPrewarmPageJob(() => refreshLogin(key, prewarmHeadersForKey(key), { lowPriority: true, deriveCurrency: false }), epoch)
+            if (result && result.entry) {
+              ok++
+              rememberContentTemplateEntry(key, loginCache.get(key) || result.entry)
+            } else {
+              failed.push(key)
+            }
+          } catch {
+            failed.push(key)
           }
-        } catch {}
+        }
       }
+      await Promise.all(Array.from({ length: Math.min(8, list.length) }, () => worker()))
+      return failed
     }
-    await Promise.all(Array.from({ length: Math.min(4, tasks.length) }, () => worker()))
+    const failed = await runSeedTasks(tasks)
+    if (failed.length && epoch === prewarmEpoch) await runSeedTasks(failed)
     console.log(`${new Date().toISOString()} primed content page templates ${ok}/${tasks.length} ${Date.now() - startedAt}ms`)
   })().catch(() => {}).finally(() => {
     if (contentTemplatePrimePromise === p) contentTemplatePrimePromise = null
@@ -6002,6 +6029,8 @@ function prewarmHotDynamicPages(opts = {}) {
     // 先给每条热门路由铺默认中文桶（访客最常用），再铺其余外语/英文桶，避免新上榜文章排在长尾桶后面。
     for (const variant of variants) {
       for (const route of routes) {
+        // 故事/文章详情页走内容 ID 模板克隆，热门榜里的其余同模板路由不再逐条预热，只有模板种子由 primeContentTemplateSeeds 补齐。
+        if (isContentTemplateRoutePath(route)) continue
         const key = `${PUBLIC_PAGE_CACHE_PREFIX}${route}|${variant}|${PREWARM_HOST_TAG}`
         const existing = loginCache.get(key)
         if (existing && existing.expiresAt > freshUntil) continue
@@ -7774,17 +7803,20 @@ function startHeavyWarmIfIdle() {
       // 再铺公开页长尾（241条已随部署预水合落盘）；真实访客空闲闸生效时都让路给访客。
       prewarmDesktopLegRedirectPaths(DESKTOP_LEG_PREWARM_PATHS).catch(() => {})
       const apis = prewarmPublicApis().catch(() => {})
-      // 先补齐所有公开页（访客首屏与长尾页面）与随内容变化的热门详情页；
-      // 热门详情页独立成 15 秒节拍并在失败后自动重试，不再等 8 分钟一轮的全量公开页预热。
+      // 先补齐所有公开页（访客首屏与长尾页面）、随内容变化的热门详情页与内容模板种子；
+      // 应用外壳（含全量语言/币种桶）与公开页并行补齐，不再排在几千条公开页队列之后，
+      // 否则快照缺桶时登录后工作页会在重启/切流后持续几十秒冷回源。
+      const appShellPrewarmP = (async () => {
+        await prewarmAppShellCoreFirst()
+        await prewarmAppShells()
+      })().catch(() => {})
       await Promise.all([
         prewarmPublicPages().catch(() => {}),
         prewarmHotDynamicPages({ force: true }).catch(() => {}),
         primeContentTemplateSeeds().catch(() => {}),
+        appShellPrewarmP,
       ])
       prewarmDesktopLegRedirectsFromCache().catch(() => {})
-      const coreShells = prewarmAppShellCoreFirst().catch(() => {})
-      await coreShells
-      await prewarmAppShells().catch(() => {})
       startupCorePrewarmDone = true
       prewarmLongTailPublicPages({ force: true }).catch(() => {})
       // 多语言消息与静态资源改按需回源入缓存：此前重启后全量扫描数百页 HTML 再批量高质压缩，
@@ -7864,16 +7896,13 @@ function inactiveTargetWarmRoutes() {
     ordered.push(route)
   }
   for (const route of INACTIVE_TARGET_CORE_PUBLIC_ROUTES) push(route)
-  // 高频应用外壳紧跟核心公开页，切流前 14~20 秒窗口内先保它们被渲染并暂存，长尾内容页排后。
+  // 高频应用外壳紧跟核心公开页，切流前先保它们被渲染并暂存，长尾内容页排后。
   for (const route of INACTIVE_TARGET_APP_SHELL_CORE_ROUTES) push(route)
-  // 公开动态详情页（资讯/故事/分类/文章/标签）随内容更新，不能只靠写死名单：
-  // 把当前全部公开内容路由一并纳入切流前预热，切流瞬间不再出现详情页冷回源 0.3~2.7 秒。
-  if (!discoveredDynamicContentRoutesAt) {
-    discoverHotDynamicPrewarmRoutes().catch(() => {})
-    return ordered
-  }
-  for (const route of discoveredDynamicContentRoutes) push(route)
-  for (const route of fullPublicContentRoutes) push(route)
+  // 全部应用外壳路由都纳入切流预热：241 条路由 × 11 个语言/币种桶 = 2651 条，
+  // 此前默认只截前 96 条路由，其余应用外壳切流后首访只能现场 SSR（实测 0.8~1.7 秒）。
+  for (const route of APP_SHELL_PREWARM_ROUTES) push(route)
+  // 全部静态公开页（含文档/对比/用例/外语官网）的 10 个语言桶都提前铺满：
+  // 它们无法靠内容模板派生，漏一桶切流/重启后首访就是 0.4~0.6 秒冷回源。
   const contentPriority = (route) => /^(\/docs\/|\/compare\/|\/use-cases\/|\/community\/(asks|circles)$|\/members$)/.test(route)
   for (const route of PUBLIC_EXTRA_STATIC_ROUTES) {
     if (contentPriority(route)) push(route)
@@ -7884,7 +7913,30 @@ function inactiveTargetWarmRoutes() {
     if (route.startsWith('/download/')) push(route)
   }
   for (const [route] of PUBLIC_PREWARM_ROUTES) push(route)
-  for (const route of APP_SHELL_PREWARM_ROUTES) push(route)
+  // 公开动态详情页：可模板克隆的故事/文章只保留每类 1 条作为模板种子（同一路由铺满 10 个语言桶），
+  // 其余数千条长尾详情页走模板克隆，不再在切流前逐条渲染占满部署窗口；
+  // 分类/标签/资讯等无法模板派生的少量动态页仍全部纳入预热。
+  if (!discoveredDynamicContentRoutesAt) {
+    discoverHotDynamicPrewarmRoutes().catch(() => {})
+    return ordered
+  }
+  let storySeedAdded = false
+  let articleSeedAdded = false
+  const pushDynamic = (route) => {
+    if (isContentTemplateRoutePath(route)) {
+      if (!storySeedAdded && /^\/news\/story\//.test(route)) {
+        storySeedAdded = true
+        push(route)
+      } else if (!articleSeedAdded && /^\/news\/articles\//.test(route)) {
+        articleSeedAdded = true
+        push(route)
+      }
+      return
+    }
+    push(route)
+  }
+  for (const route of discoveredDynamicContentRoutes) pushDynamic(route)
+  for (const route of fullPublicContentRoutes) pushDynamic(route)
   return ordered
 }
 const STAGED_INACTIVE_HTML_MAX_ROUTES = Number(process.env.IHUI_LOCAL_EDGE_STAGED_HTML_MAX_ROUTES || 20000)
@@ -9217,11 +9269,12 @@ function prewarmInactiveWebTarget() {
   }
   // 换槽后原活跃色变成“非活跃”，它上面还是刚下线的旧构建：标记早于切流时刻就不再预热。
   if (lastActiveWebColorChangeAt && mtimeMs < lastActiveWebColorChangeAt - 5000) return
-  // 切流前先拿到当前全部公开内容详情路由，避免备色只暖静态页而把详情页留给切流后的首位访客。
-  if (!discoveredDynamicContentRoutesAt || !fullPublicContentRoutesAt) {
+  // 切流前先拿到当前公开动态路由，补齐分类/标签/资讯等无法模板派生的少量动态页，并取故事/文章各一条做模板种子；
+  // 数千条可模板克隆的长尾详情页不再等待全量分页发现，避免白白拖慢切流前预热启动。
+  if (!discoveredDynamicContentRoutesAt) {
     if (!inactiveContentDiscoveryStarted) {
       inactiveContentDiscoveryStarted = true
-      Promise.all([discoverHotDynamicPrewarmRoutes(), discoverFullPublicContentRoutes()])
+      discoverHotDynamicPrewarmRoutes()
         .catch(() => {}).finally(() => { inactiveContentDiscoveryStarted = false })
     }
     return
@@ -9237,23 +9290,20 @@ function prewarmInactiveWebTarget() {
   const generation = inactiveTargetWarmGeneration
   const isCancelled = () => activeWebColor !== active ? true : inactiveTargetWarmGeneration !== generation
   const startActive = active
-  // 备色切流前预热只铺核心公开页 + 高频应用外壳 + 前若干内容页，避免全量 10k+ 路由 × 10 语言桶
-  // 同时驻留内存把公网边缘进程顶到默认 4GB 堆上限而 OOM 重启（实测 3880MB heap out of memory，
-  // 重启后预热进度清零、切流等待门必然超时）；其余长尾页切流后由活跃色按需/后台继续补齐。
-  const warmRoutesRaw = Number(process.env.IHUI_LOCAL_EDGE_INACTIVE_PREWARM_MAX_ROUTES || 96)
+  // 备色切流前预热：内容长尾已由模板克隆接管，这里只铺全部静态公开页 × 10 语言桶 + 全部应用外壳 × 11 语言/币种桶
+  // 与少量非模板动态页，合计约 5000 个桶（远低于此前 10k+ 内容路由 × 10 语言导致 OOM 的量级）。
+  // 不再默认截前 96 条路由：截断会把应用外壳和大量静态外语桶留给切流后首访，实测拖出 0.6~1.7 秒冷回源。
+  const warmRoutesRaw = Number(process.env.IHUI_LOCAL_EDGE_INACTIVE_PREWARM_MAX_ROUTES || 0)
   const warmRoutesMax = warmRoutesRaw > 0 ? Math.floor(warmRoutesRaw) : 0
   const allWarmRoutes = inactiveTargetWarmRoutes()
   const routes = warmRoutesMax > 0 ? allWarmRoutes.slice(0, warmRoutesMax) : allWarmRoutes
-  const hotContentRouteSet = new Set(discoveredDynamicContentRoutes)
   const routeTasks = []
   for (const route of routes) {
     const stagePlan = inactiveStagedPlan(route)
     const tasks = []
     if (stagePlan && stagePlan.kind === 'public') {
-      // 历史长尾全量路由在备色里只铺默认中文桶，避免数千页 × 10 语言 SSR 撑爆切流等待和内存；
-      // 当前热门内容路由仍铺满 10 个 auto 桶，长尾外语桶由切流后按需派生并留在持久快照里。
-      const longTailOnly = fullPublicContentRouteSet.has(route) && !hotContentRouteSet.has(route)
-      const variantPlans = longTailOnly ? [] : inactiveStagedPublicVariantPlans(route, stagePlan)
+      // 静态公开页（含每类内容模板种子）全部铺满 10 个 auto 语言桶，切流/重启瞬间任意语言首访都直接命中。
+      const variantPlans = inactiveStagedPublicVariantPlans(route, stagePlan)
       for (const plan of [stagePlan, ...variantPlans]) {
         tasks.push({ route, kind: 'public', key: plan.key, headers: plan.headers })
       }

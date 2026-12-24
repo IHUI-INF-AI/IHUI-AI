@@ -40552,6 +40552,20 @@
     "textColorAria": "{name} の文字色",
     "textColorShort": "文字色",
     "textAria": "{number} 枚目 {name} のテキスト",
-    "textPlaceholder": "テキストボックスの内容を入力（改行で段落分け）"
+    "textPlaceholder": "テキストボックスの内容を入力（改行で段落分け）",
+    "newSlideTitle": "新しいスライド",
+    "imagePickError": "PNG、JPEG、GIF 画像を選択してください。",
+    "imageName": "画像 {index}",
+    "textBoxName": "テキストボックス {index}",
+    "newTextBox": "新しいテキストボックス",
+    "blankSlideLocked": "空白スライド付属のタイトルと本文は残してください。内容は空にできます。",
+    "keepOneSlide": "スライドは少なくとも 1 枚必要です。",
+    "titlePlaceholderName": "タイトル 1",
+    "bodyPlaceholderName": "本文 1",
+    "tableRowsCols": "{rows} 行 × {cols} 列",
+    "restoreTableAria": "{name} の元のテキストに戻す",
+    "restoreTableText": "表のテキストを元に戻す",
+    "cellAria": "{number} 枚目 {name} {cell}",
+    "cellPlaceholder": "内容を入力"
   }
 }

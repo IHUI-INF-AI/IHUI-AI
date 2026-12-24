@@ -40563,6 +40563,20 @@
     "textColorAria": "{name} 文字颜色",
     "textColorShort": "字色",
     "textAria": "{number} 页 {name} 文本",
-    "textPlaceholder": "输入文本框内容，换行可分段"
+    "textPlaceholder": "输入文本框内容，换行可分段",
+    "newSlideTitle": "新幻灯片",
+    "imagePickError": "请选择 PNG、JPEG 或 GIF 图片。",
+    "imageName": "图片 {index}",
+    "textBoxName": "文本框 {index}",
+    "newTextBox": "新文本框",
+    "blankSlideLocked": "空白幻灯片自带的标题和正文请保留，可直接清空内容。",
+    "keepOneSlide": "至少需要保留一张幻灯片。",
+    "titlePlaceholderName": "标题 1",
+    "bodyPlaceholderName": "正文 1",
+    "tableRowsCols": "{rows} 行 × {cols} 列",
+    "restoreTableAria": "恢复 {name} 原文",
+    "restoreTableText": "恢复表格原文",
+    "cellAria": "{number} 页 {name} {cell}",
+    "cellPlaceholder": "输入内容"
   }
 }
