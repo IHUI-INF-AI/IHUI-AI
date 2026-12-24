@@ -47,6 +47,7 @@ import {
 } from '../services/fin-accounting/filing-history-reconcile-service.js'
 import { filingPrepBoard } from '../services/fin-accounting/filing-prep-board.js'
 import { checkFilingCoverage } from '../services/fin-accounting/filing-coverage-service.js'
+import { runFinTaxAutomationOnce } from '../services/fin-accounting/filing-automation-service.js'
 import { deriveFilingTask, markZeroFiling, markZeroFilingBulk } from '../services/fin-accounting/filing-derive-service.js'
 import { remindFilingDeadlinesNow } from '../services/fin-filing-watch.js'
 
@@ -377,6 +378,26 @@ export const finTaxRoutes: FastifyPluginAsync = async (server) => {
         clientId: parsed.data.clientId,
         ownerUserId: finOwnerId(request),
         dryRun: parsed.data.dryRun,
+      }),
+    )
+  })
+
+  // ==================== 报税自动化按需执行(2026-12-24:与后台守护同一实现) ====================
+  // 补齐未来 3 个月日历,并把到期窗口内未编表任务推到草稿(零申报优先、按税种依赖排序)。
+  // 只生成草稿,不自动提交、不自动缴款。
+  server.post('/filing/automation/run', async (request, reply) => {
+    const parsed = z
+      .object({
+        clientId: z.string().uuid().optional(),
+        withinDays: z.number().int().min(1).max(30).optional(),
+      })
+      .safeParse(request.body ?? {})
+    if (!parsed.success) return badRequest(reply, parsed.error.issues[0]?.message ?? '参数错误')
+    await guard(reply, () =>
+      runFinTaxAutomationOnce(request.log, {
+        clientId: parsed.data.clientId,
+        withinDays: parsed.data.withinDays,
+        ownerUserId: finOwnerId(request),
       }),
     )
   })

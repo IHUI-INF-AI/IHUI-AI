@@ -118,6 +118,7 @@ FINANCE_TAX_ROUTES: dict[str, tuple[str, str]] = {
     "filing.historyReconcile": ("GET", "/api/fin-accounting/filing/history-reconcile"),
     "filing.closeLoopFromHistory": ("POST", "/api/fin-accounting/filing/history-reconcile/close-loop"),
     "filing.coverageCheck": ("GET", "/api/fin-accounting/filing/coverage-check"),
+    "filing.runAutomation": ("POST", "/api/fin-accounting/filing/automation/run"),
     "filing.prepBoard": ("GET", "/api/fin-accounting/filing/prep-board"),
     "filing.return.list": ("GET", "/api/fin-accounting/filing/returns"),
     "filing.return.summary": ("GET", "/api/fin-accounting/filing/returns/summary"),
@@ -160,6 +161,9 @@ FINANCE_TAX_DESCRIPTION = (
     "filing.closeLoopFromHistory(仅金额一致的自动回填 accepted,歧义/差额不动交人工);"
     "要查「有没有该报没报」跑 filing.coverageCheck(只读体检:按生效税种核定展开已过截止日的期间,"
     "对照税局申报历史与平台已受理任务,列出疑似漏报及证据,不改任何数据);"
+    "要现在就把到期的申报一次备好跑 filing.runAutomation(payload 可传 clientId、withinDays 默认 7 天):"
+    "补齐未来 3 个月申报日历,对窗口内未编表任务按 VAT→IIT→CIT→STAMP→SURTAX 依赖顺序"
+    "先核零申报再取数编表,逐任务返回 zero_filed/derived/skipped 与原因;只生成草稿,不自动提交、不自动缴款;"
     "④ 申报表 = filing.return.generate(按任务编表,草稿可重编)→ filing.return.get / "
     "filing.return.patch(看表改表体)→ filing.return.submit(提交复核)→ filing.return.review"
     "(approve=true/false 复核;编表人与复核人按表级规则校验);filing.return.list / "
@@ -174,5 +178,10 @@ async def finance_ledger_ops(arguments: Any) -> dict[str, Any]:  # noqa: ARG001
 
 async def finance_tax_ops(arguments: Any) -> dict[str, Any]:  # noqa: ARG001
     """发票/银行对账/税种核定/申报日历动作。"""
-    return await dispatch("finance_tax_ops", arguments, FINANCE_TAX_ROUTES)
+    return await dispatch(
+        "finance_tax_ops",
+        arguments,
+        FINANCE_TAX_ROUTES,
+        timeouts={"filing.runAutomation": 120.0},
+    )
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
