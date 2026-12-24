@@ -4057,6 +4057,13 @@
       "when": 1798128000000,
       "tag": "20261224250000_fix_personal_pool_price_margin",
       "breakpoints": true
+    },
+    {
+      "version": "7",
+      "idx": 582,
+      "when": 1798131600000,
+      "tag": "20261224260000_mark_system_admin_calls_internal_test",
+      "breakpoints": true
     }
   ]
 }
