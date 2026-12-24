@@ -500,7 +500,8 @@ export function DockAiTimelineModal({
         actions: newestFirst,
       }
       const fileName = `ihui-ai-timeline-${stamp}.json`
-      const saver = saveExport ?? saveDockJsonFile
+      const saver =
+        saveExport ?? ((name: string, data: string) => saveDockJsonFile(name, data, t('netExportFailed')))
       const err = await saver(fileName, JSON.stringify(payload, null, 2))
       if (err === 'canceled') return
       if (err) {

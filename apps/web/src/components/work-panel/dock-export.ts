@@ -11,7 +11,7 @@ import { isTauri, pickSavePath, saveDockedBrowserBase64 } from '@/lib/tauri-brid
 export async function saveDockJsonFile(
   fileName: string,
   json: string,
-  exportErrorMessage = '导出失败',
+  exportErrorMessage: string,
 ): Promise<string | null> {
   if (!isTauri()) {
     try {

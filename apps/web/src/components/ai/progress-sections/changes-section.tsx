@@ -108,7 +108,9 @@ const ChangeItem = React.memo(function ChangeItem({ change }: { change: AgentCha
                     />
                   </div>
                   <pre className="mt-0.5 max-h-16 overflow-auto whitespace-pre-wrap break-all rounded-md bg-red-500/10 p-1 font-mono text-size-badge text-red-500/80">
-                    {truncateForDisplay(change.diffInfo.old_content)}
+                    {truncateForDisplay(change.diffInfo.old_content, 500, (total) =>
+                      t('terminal.truncated', { total }),
+                    )}
                   </pre>
                 </div>
               )}
@@ -125,7 +127,9 @@ const ChangeItem = React.memo(function ChangeItem({ change }: { change: AgentCha
                     />
                   </div>
                   <pre className="mt-0.5 max-h-16 overflow-auto whitespace-pre-wrap break-all rounded-md bg-emerald-500/10 p-1 font-mono text-size-badge text-emerald-500/80">
-                    {truncateForDisplay(change.diffInfo.new_content)}
+                    {truncateForDisplay(change.diffInfo.new_content, 500, (total) =>
+                      t('terminal.truncated', { total }),
+                    )}
                   </pre>
                 </div>
               )}
