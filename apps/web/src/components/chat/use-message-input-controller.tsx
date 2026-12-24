@@ -14,6 +14,7 @@ import type { ChatAttachmentInput } from '@ihui/types'
 
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { appendHudAsk, takePendingHudAsk } from '@/lib/desktop-hud-ask'
+import { VOICE_DRAFT_QUERY_EVENT, type VoiceDraftQueryDetail } from '@/lib/realtime-voice-draft'
 import { MENU_ITEM_CLASS, MENU_ITEM_ICON_CLASS } from '@/lib/menu-item'
 
 import { readHandsFree } from '@/components/chat/voice-stream-speaker'
@@ -433,6 +434,19 @@ export function useMessageInputController(props: MessageInputProps) {
     if (pending) applyHudAsk(pending)
     return () => window.removeEventListener('ihui:hud-ask', onHudAsk as EventListener)
   }, [paneId])
+
+  // 语音胶囊把主输入框草稿带进语音会话:只读回填,不清空、不自动发送。
+  React.useEffect(() => {
+    const onVoiceDraftQuery = (event: Event) => {
+      const detail = (event as CustomEvent<VoiceDraftQueryDetail>).detail
+      if (!matchesPaneEvent(detail?.paneId, paneId)) return
+      const next = value.trim()
+      if (next) detail?.onDraft?.(next)
+    }
+    window.addEventListener(VOICE_DRAFT_QUERY_EVENT, onVoiceDraftQuery as EventListener)
+    return () =>
+      window.removeEventListener(VOICE_DRAFT_QUERY_EVENT, onVoiceDraftQuery as EventListener)
+  }, [paneId, value])
 
   React.useEffect(() => {
     if (!focusOnMount) return

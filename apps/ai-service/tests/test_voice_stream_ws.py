@@ -165,6 +165,109 @@ def test_happy_path_commit_and_stream(client):
         assert metrics["frames"] == 2  # 两帧音频都过了审计并落账
 
 
+def test_text_turn_skips_stt_and_streams_reply(client, monkeypatch):
+    """文字回合:跳过转写,文字直接进引擎,回复照常分句语音下发并收 turn_end。"""
+    seen_texts: list[str] = []
+
+    async def _boom_stt(*_args, **_kwargs):
+        raise AssertionError("文字回合不应调用 STT")
+
+    async def _capture_direct(thread_id: str, text: str, user_id: str, role_id: int):
+        seen_texts.append(text)
+        yield "收到文字，马上回复。"
+
+    monkeypatch.setattr(voice_stream, "_stt", _boom_stt)
+    monkeypatch.setattr(voice_stream, "_direct_stream", _capture_direct)
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        ws.receive_json()  # ready
+        ws.send_json({"type": "start"})
+        ws.receive_json()  # started
+        ws.send_json({"type": "text", "text": "  把这句话变成一轮对话  "})
+        stt = ws.receive_json()
+        assert stt["type"] == "stt"
+        assert stt["text"] == "把这句话变成一轮对话"
+        assert stt["sttMs"] < 100
+
+        seen: list[dict] = []
+        audio_count = 0
+        while True:
+            msg = ws.receive()
+            assert msg.get("type") == "websocket.send", f"连接提前关闭: {msg}"
+            if msg.get("text"):
+                ev = json.loads(msg["text"])
+                seen.append(ev)
+                if ev["type"] == "turn_end":
+                    break
+            elif msg.get("bytes"):
+                audio_count += 1
+        assert seen[-1]["type"] == "turn_end"
+        assert seen[-1]["metrics"]["sttMs"] < 100
+        finals = [e for e in seen if e["type"] == "final"]
+        assert len(finals) == 1 and "收到文字" in finals[0]["text"]
+        assert audio_count >= 1
+    assert seen_texts == ["把这句话变成一轮对话"]
+
+
+def test_text_turn_interrupts_running_voice_turn(client, monkeypatch):
+    """语音回合还在生成时改打字:旧回合被取消,发 interrupted(reason=text),再开新文字回合。"""
+
+    async def _slow_then_fast(thread_id: str, text: str, user_id: str, role_id: int):
+        if text == "改用打字打断":
+            yield "好的，改用文字回复。"
+            return
+        await asyncio.sleep(5)
+        yield "迟到的回复"
+
+    monkeypatch.setattr(voice_stream, "_direct_stream", _slow_then_fast)
+
+    def _recv_type(ws, wanted: set[str], limit: int = 30) -> dict:
+        for _ in range(limit):
+            msg = ws.receive()
+            if not msg.get("text"):
+                continue
+            ev = json.loads(msg["text"])
+            if ev["type"] in wanted:
+                return ev
+        raise AssertionError(f"未收到 {wanted}")
+
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        ws.receive_json()  # ready
+        ws.send_json({"type": "start"})
+        ws.receive_json()  # started
+        ws.send_bytes(b"\xff\x7f" * 1600)
+        ws.send_json({"type": "commit"})
+        assert _recv_type(ws, {"stt"})["text"] == "你好"
+        ws.send_json({"type": "text", "text": "改用打字打断"})
+        interrupted = _recv_type(ws, {"interrupted"})
+        assert interrupted["reason"] == "text"
+        typed_stt = _recv_type(ws, {"stt"})
+        assert typed_stt["text"] == "改用打字打断"
+        final = _recv_type(ws, {"final"})
+        assert "好的，改用文字回复" in final["text"]
+        assert _recv_type(ws, {"turn_end"})["type"] == "turn_end"
+
+
+def test_text_turn_rejects_before_start_and_invalid_text(client):
+    """文字帧校验:未开始/空文字/超长都回 error(stage=text),连接保持存活。"""
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        ws.receive_json()  # ready
+        ws.send_json({"type": "text", "text": "还没开始"})
+        early = ws.receive_json()
+        assert early["type"] == "error" and early["stage"] == "text"
+
+        ws.send_json({"type": "start"})
+        ws.receive_json()  # started
+        ws.send_json({"type": "text", "text": "   "})
+        empty = ws.receive_json()
+        assert empty["type"] == "error" and empty["stage"] == "text"
+        ws.send_json({"type": "text", "text": "字" * (voice_stream._MAX_TEXT_TURN_CHARS + 1)})
+        too_long = ws.receive_json()
+        assert too_long["type"] == "error" and too_long["stage"] == "text"
+
+        ws.send_json({"type": "close"})
+        assert ws.receive_json()["type"] == "closed"
+
+
 def test_filler_audio_while_waiting(client, monkeypatch):
     """首字迟迟不来时先补一声"嗯":体感首响靠它,不是靠假装模型变快。
 

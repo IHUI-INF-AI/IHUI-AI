@@ -26,9 +26,21 @@ import * as React from 'react'
 import { Button } from '@ihui/ui-react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
-import { AudioLines, FileAudio, Mic, MicOff, PenLine, Square, X } from 'lucide-react'
+import {
+  AudioLines,
+  ClipboardPaste,
+  CornerDownLeft,
+  FileAudio,
+  Keyboard,
+  Mic,
+  MicOff,
+  PenLine,
+  Square,
+  X,
+} from 'lucide-react'
 import { useRealtimeVoice, type RealtimeVoiceState } from '@/hooks/use-realtime-voice'
 import { requestHudAskDraft } from '@/lib/desktop-hud-ask'
+import { requestVoiceDraft } from '@/lib/realtime-voice-draft'
 import { cn } from '@/lib/utils'
 
 const STATE_TEXT_KEY: Record<RealtimeVoiceState, string> = {
@@ -69,19 +81,50 @@ export interface RealtimeVoiceDialogProps {
   onClose: () => void
   /** 说话人/语音按钮的位置锚点:胶囊贴着入口上方弹出,不再固定屏幕正中去盖别的面板。 */
   anchorRef?: React.RefObject<HTMLElement | null>
+  /** 当前输入区窗格:读取主输入框草稿时按它门控,多窗格不串稿 */
+  paneId?: string | null
 }
 
-export function RealtimeVoiceDialog({ open, onClose, anchorRef }: RealtimeVoiceDialogProps) {
+export function RealtimeVoiceDialog({
+  open,
+  onClose,
+  anchorRef,
+  paneId,
+}: RealtimeVoiceDialogProps) {
   const t = useTranslations('chat')
   const voice = useRealtimeVoice()
   const fileRef = React.useRef<HTMLInputElement | null>(null)
+  const textInputRef = React.useRef<HTMLInputElement | null>(null)
   const [busy, setBusy] = React.useState(false)
+  const [typing, setTyping] = React.useState(false)
+  const [typedText, setTypedText] = React.useState('')
+  const [draftNotice, setDraftNotice] = React.useState('')
   const [pos, setPos] = React.useState<{ left: number; bottom: number; width: number } | null>(null)
 
   React.useEffect(() => {
     if (!open) voice.stop()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
+
+  React.useEffect(() => {
+    if (open) return
+    setTyping(false)
+    setTypedText('')
+    setDraftNotice('')
+  }, [open])
+
+  React.useEffect(() => {
+    if (voice.state === 'idle' || voice.state === 'error') {
+      setTyping(false)
+      setDraftNotice('')
+    }
+  }, [voice.state])
+
+  React.useEffect(() => {
+    if (!typing) return
+    const frame = window.requestAnimationFrame(() => textInputRef.current?.focus())
+    return () => window.cancelAnimationFrame(frame)
+  }, [typing])
 
   React.useLayoutEffect(() => {
     if (!open) return
@@ -116,13 +159,35 @@ export function RealtimeVoiceDialog({ open, onClose, anchorRef }: RealtimeVoiceD
   const firstAudio = voice.metrics?.firstAudioMs
   const tone = STATE_TONE[voice.state]
   const level = voice.state === 'speaking' ? 0.55 + voice.volume * 0.45 : 0.18 + voice.volume * 0.82
-  const waveEnergy = voice.state === 'speaking' || voice.state === 'listening' ? Math.max(0.12, level) : 0.14
+  const waveEnergy =
+    voice.state === 'speaking' || voice.state === 'listening' ? Math.max(0.12, level) : 0.14
   const heardText = voice.transcript
   const transferHeardToDraft = () => {
     if (!heardText.trim()) return
     requestHudAskDraft(heardText)
     if (active) voice.stop()
     onClose()
+  }
+  const sendTyped = () => {
+    const next = typedText.trim()
+    if (!next || voice.state === 'connecting') return
+    if (voice.sendText(next)) {
+      setTypedText('')
+      setDraftNotice('')
+    }
+  }
+  const loadComposerDraft = () => {
+    const draft = requestVoiceDraft(paneId)
+    if (!draft) {
+      setDraftNotice(t('realtimeVoiceNoDraft'))
+      return
+    }
+    setTypedText(draft)
+    setDraftNotice('')
+    window.requestAnimationFrame(() => {
+      textInputRef.current?.focus()
+      textInputRef.current?.setSelectionRange(draft.length, draft.length)
+    })
   }
   const saidText = voice.speakingText || voice.reply
   const secondary =
@@ -147,146 +212,235 @@ export function RealtimeVoiceDialog({ open, onClose, anchorRef }: RealtimeVoiceD
       <div
         role="region"
         aria-label={t('realtimeVoiceAria')}
-        className="pointer-events-auto flex w-full items-center gap-2 rounded-2xl bg-foreground px-2.5 py-2 text-background shadow-elevation-xl ring-1 ring-line-inverse"
+        className="pointer-events-auto flex w-full flex-col gap-1.5 rounded-2xl bg-foreground px-2.5 py-2 text-background shadow-elevation-xl ring-1 ring-line-inverse"
       >
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-background/10 text-emerald-400">
-          <AudioLines className="h-4 w-4" aria-hidden />
-        </span>
-
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5">
-            <span
-              aria-hidden
-              className={cn(
-                'h-1.5 w-1.5 shrink-0 rounded-full',
-                tone.dot,
-                (voice.state === 'listening' || voice.state === 'connecting') && 'animate-pulse',
-              )}
-            />
-            <span className="shrink-0 text-size-label font-semibold text-background">{t(STATE_TEXT_KEY[voice.state])}</span>
-            <span className={cn('truncate text-size-caption', voice.errorText ? 'text-red-400' : 'text-background/65')}>
-              {secondary}
-            </span>
-          </div>
-          <div className="mt-1 flex h-4 items-center gap-[3px]" aria-hidden>
-            {WAVE_WEIGHTS.map((weight, index) => (
-              <span
-                key={index}
-                className={cn(
-                  'w-[3px] rounded-xs transition-[height] duration-150 ease-out',
-                  tone.wave,
-                  voice.state === 'thinking' && 'animate-pulse',
-                )}
-                style={{
-                  height: `${4 + waveEnergy * 12 * weight}px`,
-                  animationDelay: voice.state === 'thinking' ? `${index * 90}ms` : undefined,
-                }}
-              />
-            ))}
-          </div>
-        </div>
-
-        {heardText.trim() ? (
-          <Button
-            size="icon-sm"
-            variant="icon-muted"
-            type="button"
-            aria-label={t('realtimeVoiceToDraft')}
-            data-testid="realtime-voice-to-draft"
-            className="shrink-0 text-background/70 hover:bg-background/10 hover:text-background"
-            onClick={transferHeardToDraft}
-          >
-            <PenLine className="h-4 w-4" aria-hidden />
-          </Button>
-        ) : null}
-
-        {active ? (
-          <Button
-            size="icon-sm"
-            variant="icon-muted"
-            type="button"
-            aria-label={voice.muted ? '取消静音' : '静音麦克风'}
-            aria-pressed={voice.muted}
-            className={cn(
-              'shrink-0 hover:bg-background/10 hover:text-background',
-              voice.muted ? 'text-red-400' : 'text-background/70',
-            )}
-            onClick={voice.toggleMute}
-          >
-            {voice.muted ? <MicOff className="h-4 w-4" aria-hidden /> : <Mic className="h-4 w-4" aria-hidden />}
-          </Button>
-        ) : null}
-
-        {active ? (
-          <Button
-            size="icon-sm"
-            variant="icon-muted"
-            type="button"
-            aria-label={t('realtimeVoiceInterrupt')}
-            className="shrink-0 text-background/70 hover:bg-background/10 hover:text-background"
-            onClick={voice.interrupt}
-          >
+        <div className="flex w-full items-center gap-2">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-background/10 text-emerald-400">
             <AudioLines className="h-4 w-4" aria-hidden />
-          </Button>
-        ) : null}
+          </span>
 
-        <Button
-          size="icon-sm"
-          variant="default"
-          type="button"
-          aria-label={active ? t('realtimeVoiceEnd') : t('realtimeVoiceStart')}
-          disabled={voice.state === 'connecting'}
-          className="shrink-0 rounded-2xl bg-background text-foreground hover:bg-background/90 disabled:opacity-40"
-          onClick={() => {
-            if (active) voice.stop()
-            else void voice.start()
-          }}
-        >
-          {active ? <Square className="h-3.5 w-3.5" fill="currentColor" strokeWidth={0} /> : <Mic className="h-4 w-4" />}
-        </Button>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5">
+              <span
+                aria-hidden
+                className={cn(
+                  'h-1.5 w-1.5 shrink-0 rounded-full',
+                  tone.dot,
+                  (voice.state === 'listening' || voice.state === 'connecting') && 'animate-pulse',
+                )}
+              />
+              <span className="shrink-0 text-size-label font-semibold text-background">
+                {t(STATE_TEXT_KEY[voice.state])}
+              </span>
+              <span
+                className={cn(
+                  'truncate text-size-caption',
+                  voice.errorText ? 'text-red-400' : 'text-background/65',
+                )}
+              >
+                {secondary}
+              </span>
+            </div>
+            <div className="mt-1 flex h-4 items-center gap-[3px]" aria-hidden>
+              {WAVE_WEIGHTS.map((weight, index) => (
+                <span
+                  key={index}
+                  className={cn(
+                    'w-[3px] rounded-xs transition-[height] duration-150 ease-out',
+                    tone.wave,
+                    voice.state === 'thinking' && 'animate-pulse',
+                  )}
+                  style={{
+                    height: `${4 + waveEnergy * 12 * weight}px`,
+                    animationDelay: voice.state === 'thinking' ? `${index * 90}ms` : undefined,
+                  }}
+                />
+              ))}
+            </div>
+          </div>
 
-        {active ? (
-          <>
+          {heardText.trim() ? (
             <Button
               size="icon-sm"
               variant="icon-muted"
               type="button"
-              aria-label={t('realtimeVoiceFileTest')}
-              disabled={busy}
-              className="shrink-0 text-background/70 hover:bg-background/10 hover:text-background disabled:opacity-40"
-              onClick={() => fileRef.current?.click()}
+              aria-label={t('realtimeVoiceToDraft')}
+              data-testid="realtime-voice-to-draft"
+              className="shrink-0 text-background/70 hover:bg-background/10 hover:text-background"
+              onClick={transferHeardToDraft}
             >
-              <FileAudio className="h-4 w-4" aria-hidden />
+              <PenLine className="h-4 w-4" aria-hidden />
+            </Button>
+          ) : null}
+
+          {active ? (
+            <Button
+              size="icon-sm"
+              variant="icon-muted"
+              type="button"
+              aria-label={t('realtimeVoiceType')}
+              aria-pressed={typing}
+              data-testid="realtime-voice-type-toggle"
+              disabled={voice.state === 'connecting'}
+              className={cn(
+                'shrink-0 hover:bg-background/10 hover:text-background disabled:opacity-40',
+                typing ? 'bg-background/15 text-background' : 'text-background/70',
+              )}
+              onClick={() => {
+                setDraftNotice('')
+                setTyping((prev) => !prev)
+              }}
+            >
+              <Keyboard className="h-4 w-4" aria-hidden />
+            </Button>
+          ) : null}
+
+          {active ? (
+            <Button
+              size="icon-sm"
+              variant="icon-muted"
+              type="button"
+              aria-label={voice.muted ? '取消静音' : '静音麦克风'}
+              aria-pressed={voice.muted}
+              className={cn(
+                'shrink-0 hover:bg-background/10 hover:text-background',
+                voice.muted ? 'text-red-400' : 'text-background/70',
+              )}
+              onClick={voice.toggleMute}
+            >
+              {voice.muted ? (
+                <MicOff className="h-4 w-4" aria-hidden />
+              ) : (
+                <Mic className="h-4 w-4" aria-hidden />
+              )}
+            </Button>
+          ) : null}
+
+          {active ? (
+            <Button
+              size="icon-sm"
+              variant="icon-muted"
+              type="button"
+              aria-label={t('realtimeVoiceInterrupt')}
+              className="shrink-0 text-background/70 hover:bg-background/10 hover:text-background"
+              onClick={voice.interrupt}
+            >
+              <AudioLines className="h-4 w-4" aria-hidden />
+            </Button>
+          ) : null}
+
+          <Button
+            size="icon-sm"
+            variant="default"
+            type="button"
+            aria-label={active ? t('realtimeVoiceEnd') : t('realtimeVoiceStart')}
+            disabled={voice.state === 'connecting'}
+            className="shrink-0 rounded-2xl bg-background text-foreground hover:bg-background/90 disabled:opacity-40"
+            onClick={() => {
+              if (active) voice.stop()
+              else void voice.start()
+            }}
+          >
+            {active ? (
+              <Square className="h-3.5 w-3.5" fill="currentColor" strokeWidth={0} />
+            ) : (
+              <Mic className="h-4 w-4" />
+            )}
+          </Button>
+
+          {active ? (
+            <>
+              <Button
+                size="icon-sm"
+                variant="icon-muted"
+                type="button"
+                aria-label={t('realtimeVoiceFileTest')}
+                disabled={busy}
+                className="shrink-0 text-background/70 hover:bg-background/10 hover:text-background disabled:opacity-40"
+                onClick={() => fileRef.current?.click()}
+              >
+                <FileAudio className="h-4 w-4" aria-hidden />
+              </Button>
+              <input
+                ref={fileRef}
+                type="file"
+                accept="audio/*"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0]
+                  e.target.value = ''
+                  if (!file) return
+                  setBusy(true)
+                  void voice.feedAudioBlob(file).finally(() => setBusy(false))
+                }}
+              />
+            </>
+          ) : null}
+
+          <Button
+            size="icon-sm"
+            variant="icon-muted"
+            type="button"
+            aria-label={t('realtimeVoiceClose')}
+            className="shrink-0 text-background/70 hover:bg-background/10 hover:text-background"
+            onClick={() => {
+              voice.stop()
+              onClose()
+            }}
+          >
+            <X className="h-4 w-4" aria-hidden />
+          </Button>
+        </div>
+
+        {active && typing ? (
+          <div
+            className="flex w-full items-center gap-1.5 border-t border-background/10 pt-1.5"
+            data-testid="realtime-voice-type-row"
+          >
+            <Button
+              size="icon-sm"
+              variant="icon-muted"
+              type="button"
+              aria-label={t('realtimeVoiceLoadDraft')}
+              data-testid="realtime-voice-draft-load"
+              className="shrink-0 text-background/70 hover:bg-background/10 hover:text-background"
+              onClick={loadComposerDraft}
+            >
+              <ClipboardPaste className="h-4 w-4" aria-hidden />
             </Button>
             <input
-              ref={fileRef}
-              type="file"
-              accept="audio/*"
-              className="hidden"
+              ref={textInputRef}
+              type="text"
+              value={typedText}
+              enterKeyHint="send"
               onChange={(e) => {
-                const file = e.target.files?.[0]
-                e.target.value = ''
-                if (!file) return
-                setBusy(true)
-                void voice.feedAudioBlob(file).finally(() => setBusy(false))
+                setTypedText(e.target.value)
+                if (draftNotice) setDraftNotice('')
               }}
+              onKeyDown={(e) => {
+                if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
+                e.preventDefault()
+                sendTyped()
+              }}
+              placeholder={draftNotice || t('realtimeVoiceTypePlaceholder')}
+              aria-label={t('realtimeVoiceTypePlaceholder')}
+              data-testid="realtime-voice-text-input"
+              className="h-8 min-w-0 flex-1 bg-transparent px-1 text-size-label text-background outline-none placeholder:text-background/45"
             />
-          </>
+            <Button
+              size="icon-sm"
+              variant="icon-muted"
+              type="button"
+              aria-label={t('realtimeVoiceSendText')}
+              data-testid="realtime-voice-send-text"
+              disabled={!typedText.trim() || voice.state === 'connecting'}
+              className="shrink-0 text-background/80 hover:bg-background/10 hover:text-background disabled:opacity-40"
+              onClick={sendTyped}
+            >
+              <CornerDownLeft className="h-4 w-4" aria-hidden />
+            </Button>
+          </div>
         ) : null}
-
-        <Button
-          size="icon-sm"
-          variant="icon-muted"
-          type="button"
-          aria-label={t('realtimeVoiceClose')}
-          className="shrink-0 text-background/70 hover:bg-background/10 hover:text-background"
-          onClick={() => {
-            voice.stop()
-            onClose()
-          }}
-        >
-          <X className="h-4 w-4" aria-hidden />
-        </Button>
       </div>
     </div>,
     document.body,

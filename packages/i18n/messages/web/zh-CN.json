@@ -15017,6 +15017,11 @@
     "realtimeVoiceFileTest": "用音频文件测试",
     "realtimeVoiceClose": "关闭实时语音",
     "realtimeVoiceToDraft": "转成文字草稿",
+    "realtimeVoiceType": "打字说一句",
+    "realtimeVoiceTypePlaceholder": "打字发给语音助手，回车发送",
+    "realtimeVoiceSendText": "发送文字",
+    "realtimeVoiceLoadDraft": "把输入框草稿带进来",
+    "realtimeVoiceNoDraft": "输入框里还没有草稿",
     "resizeComposerAria": "调整输入框高度",
     "flow": {
       "canvasAria": "对话无限画布",

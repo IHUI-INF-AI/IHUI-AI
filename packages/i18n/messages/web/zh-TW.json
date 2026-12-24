@@ -15007,6 +15007,11 @@
     "realtimeVoiceFileTest": "用音訊檔測試",
     "realtimeVoiceClose": "關閉即時語音",
     "realtimeVoiceToDraft": "轉成文字草稿",
+    "realtimeVoiceType": "打字說一句",
+    "realtimeVoiceTypePlaceholder": "打字發給語音助理，Enter 送出",
+    "realtimeVoiceSendText": "傳送文字",
+    "realtimeVoiceLoadDraft": "把輸入框草稿帶進來",
+    "realtimeVoiceNoDraft": "輸入框裡還沒有草稿",
     "resizeComposerAria": "調整輸入框高度",
     "flow": {
       "canvasAria": "對話無限畫布",

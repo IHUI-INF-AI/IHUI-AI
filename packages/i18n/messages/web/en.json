@@ -15007,6 +15007,11 @@
     "realtimeVoiceFileTest": "Test with an audio file",
     "realtimeVoiceClose": "Close realtime voice",
     "realtimeVoiceToDraft": "Turn into text draft",
+    "realtimeVoiceType": "Type a message",
+    "realtimeVoiceTypePlaceholder": "Type to the voice assistant, Enter to send",
+    "realtimeVoiceSendText": "Send text",
+    "realtimeVoiceLoadDraft": "Bring in composer draft",
+    "realtimeVoiceNoDraft": "No draft in the composer",
     "resizeComposerAria": "Resize input box height",
     "flow": {
       "canvasAria": "Infinite conversation canvas",

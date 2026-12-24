@@ -35,6 +35,7 @@
 
 协议(客户端 ↔ 服务端):
     上行文本: {"type":"start","threadId":null,"sttLanguage":"zh","ttsVoice":"zh-CN-XiaoxiaoNeural","autoCommit":true}
+              {"type":"text","text":"把会议纪要整理成三条要点"}(文字回合:跳过 STT,直接进引擎并语音回复)
               {"type":"commit"} / {"type":"interrupt"} / {"type":"close"}
     上行二进制: PCM 16kHz 单声道 16bit 小端(每次 100ms = 3200 字节为佳,不强制)
     下行文本: ready / frame / stt / final / segment_start / segment_end / turn_end /
@@ -94,6 +95,7 @@ _ZERO_FP = "0" * 64  # 合法指纹占位(合型即可,不进真账)
 
 _MAX_FRAMES = 100_000  # ttl(以帧序号为量纲)
 _MAX_UTTERANCE_BYTES = SAMPLE_RATE * SAMPLE_WIDTH * 60  # 单次发言上限 60s
+_MAX_TEXT_TURN_CHARS = 4000  # 单次文字回合上限,避免把引擎输入挤爆
 _VOICE_WHITELIST_FALLBACK = "zh-CN-XiaoxiaoNeural"
 # 语音流的默认转写语言。固定语言省掉每轮的语种判别(实测 39ms);
 # 需要别的语种时前端在 start 帧传 sttLanguage 覆盖。
@@ -657,19 +659,27 @@ async def voice_stream_ws(ws: WebSocket) -> None:
         pre_stt = (snap, asyncio.ensure_future(_stt(wav, stt_language)))
 
     async def _run_turn(
-        pcm: bytes, pre: tuple[bytes, asyncio.Task[str]] | None = None
+        pcm: bytes,
+        pre: tuple[bytes, asyncio.Task[str]] | None = None,
+        *,
+        typed_text: str | None = None,
     ) -> None:
-        """一次发言:WAV → STT → 引擎 → 分句 TTS 逐段下发。"""
+        """一次发言:WAV → STT → 引擎 → 分句 TTS 逐段下发;typed_text 非空时跳过 STT。"""
         t0 = time.perf_counter()
-        if not pcm:
+        transcript = ""
+        stt_hit = False
+        is_text_turn = typed_text is not None
+        if is_text_turn:
+            transcript = (typed_text or "").strip()
+            if not transcript:
+                return
+        elif not pcm:
             return
 
         # 先看能不能复用边说边转写的结果(2026-12-03):命中就不用再编码 WAV、
         # 不用再排一次模型。判据是"commit 音频 = 快照 + 最多 400ms 尾巴",
         # 多出来的只会是尾部静音,对文本没有影响。
-        transcript = ""
-        stt_hit = False
-        if pre is not None:
+        if not is_text_turn and pre is not None:
             snap, task = pre
             if pcm.startswith(snap) and (len(pcm) - len(snap)) <= _PRE_STT_SLACK_BYTES:
                 try:
@@ -680,7 +690,7 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                 except Exception:  # noqa: BLE001 - 预转失败就老实重转一次
                     stt_hit = False
 
-        if not stt_hit:
+        if not is_text_turn and not stt_hit:
             try:
                 wav = _pcm_to_wav(pcm)
             except Exception as e:  # noqa: BLE001 - 编码失败回错误帧
@@ -987,6 +997,33 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                 pre_stt = None
                 if pcm_all:
                     turn = asyncio.ensure_future(_run_turn(pcm_all, grabbed))
+                continue
+
+            if kind == "text":
+                if not thread_id:
+                    await conn.text({"type": "error", "stage": "text", "message": "会话尚未开始"})
+                    continue
+                raw_text = payload_obj.get("text")
+                typed = raw_text.strip() if isinstance(raw_text, str) else ""
+                if not typed:
+                    await conn.text({"type": "error", "stage": "text", "message": "文字不能为空"})
+                    continue
+                if len(typed) > _MAX_TEXT_TURN_CHARS:
+                    await conn.text(
+                        {
+                            "type": "error",
+                            "stage": "text",
+                            "message": f"文字不能超过 {_MAX_TEXT_TURN_CHARS} 字",
+                        }
+                    )
+                    continue
+                if turn is not None and not turn.done():
+                    await _cancel_turn()
+                    await conn.text({"type": "interrupted", "reason": "text"})
+                _cancel_pre_stt()
+                buffer.clear()
+                silent_ms = 0
+                turn = asyncio.ensure_future(_run_turn(b"", None, typed_text=typed))
                 continue
 
             if kind == "interrupt":

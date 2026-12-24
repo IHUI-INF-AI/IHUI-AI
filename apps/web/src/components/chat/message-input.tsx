@@ -79,6 +79,7 @@ import { refillDraftAfterWithdraw } from '@ihui/shared/chat/steer-admission'
 import { type FollowUpMode } from '@ihui/shared/chat/queue-interactions'
 
 import { useChatDocRevisionStore } from '@/stores/chat-doc-revision'
+import { useOptionalPaneId } from '@/stores/chat-pane-context'
 // AI 修订对话框只在附件卡点魔棒后打开，连同其修订面板按需加载，不占全站首屏核心包。
 const ChatRevisionDialog = dynamic(
   () => import('@/components/chat/chat-revision-dialog').then((m) => m.ChatRevisionDialog),
@@ -348,6 +349,8 @@ function MessageInputImpl(props: MessageInputProps) {
     value,
     voiceCompanionId,
   } = useMessageInputController(props)
+  // 语音胶囊读取本窗格草稿时按窗格门控,多窗格互不串稿
+  const paneId = useOptionalPaneId()
 
   // 2026-12-23:主输入框「作业拍照批改」快捷提示词按钮。
   // 有已上传作业图 ⇒ 一键直接发送「帮我批改这份作业」；没图 ⇒ 一键打开选图，上传完成后自动发送。
@@ -767,8 +770,16 @@ function MessageInputImpl(props: MessageInputProps) {
                   type="button"
                   data-testid="workspace-context-attach"
                   disabled={isStreaming}
-                  aria-label={workspaceContext ? tChat('workspaceContextUpdate') : tChat('workspaceContextQuote')}
-                  title={workspaceContext ? tChat('workspaceContextUpdate') : tChat('workspaceContextQuote')}
+                  aria-label={
+                    workspaceContext
+                      ? tChat('workspaceContextUpdate')
+                      : tChat('workspaceContextQuote')
+                  }
+                  title={
+                    workspaceContext
+                      ? tChat('workspaceContextUpdate')
+                      : tChat('workspaceContextQuote')
+                  }
                   onClick={() => {
                     if (isStreaming) return
                     const context = captureWorkspaceContext()
@@ -1034,7 +1045,7 @@ function MessageInputImpl(props: MessageInputProps) {
                 <div className="ai-input-toolbar-actions flex min-w-0 flex-wrap items-center justify-end gap-1">
                   {/* 实时语音对话(2026-12-03):一击直达,与「+ 菜单」的抽屉生命周期解耦。
                       原路要 4 击且藏在条件挂载的抽屉里,说到一半鼠标移开就断线。 */}
-                  <MemoRealtimeVoiceButton disabled={isStreaming} />
+                  <MemoRealtimeVoiceButton disabled={isStreaming} paneId={paneId} />
                   {/* 模型选择器 + 顶部推理强度卡片(2026-11-20 用户定档):D130 第三轴由弹层
                     **底栏**上移到弹层**顶部**,样式为"模型名 + 当前档位 + 紫色滑轨"一枚卡片。
                     D130 守门判据要求 <ReasoningEffortInputAxis model={model} 挂载行留在本文件,

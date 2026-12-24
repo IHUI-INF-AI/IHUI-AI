@@ -38,9 +38,11 @@ const RealtimeVoiceDialog = dynamic(
 interface RealtimeVoiceButtonProps {
   disabled?: boolean
   className?: string
+  /** 当前输入区窗格;语音胶囊读取草稿时按它门控,避免多窗格串稿 */
+  paneId?: string | null
 }
 
-export function RealtimeVoiceButton({ disabled, className }: RealtimeVoiceButtonProps) {
+export function RealtimeVoiceButton({ disabled, className, paneId }: RealtimeVoiceButtonProps) {
   const t = useTranslations('chat')
   const [open, setOpen] = React.useState(false)
   const entryRef = React.useRef<HTMLButtonElement | null>(null)
@@ -65,7 +67,14 @@ export function RealtimeVoiceButton({ disabled, className }: RealtimeVoiceButton
           <AudioLines className="h-4 w-4" />
         </button>
       </Tooltip>
-      {open && <RealtimeVoiceDialog open anchorRef={entryRef} onClose={() => setOpen(false)} />}
+      {open && (
+        <RealtimeVoiceDialog
+          open
+          anchorRef={entryRef}
+          paneId={paneId}
+          onClose={() => setOpen(false)}
+        />
+      )}
     </>
   )
 }
