@@ -9,12 +9,14 @@
  * 按截止日排序,每条带上建议开始准备日、紧急度与对应税种的备料清单。
  */
 
-import { and, asc, eq, gte, inArray, lte, type SQL } from 'drizzle-orm'
+import { and, asc, eq, gte, inArray, lte, or, type SQL } from 'drizzle-orm'
 
 import { db } from '../../db/index.js'
 import { finClient, finFilingReturn, finFilingTask } from '@ihui/database'
 import { AppError } from '../../errors/AppError.js'
 import { autoCheckReturn, type ReturnAutoCheckResult } from './filing-return-auto-check.js'
+import { publicCertificateMeta, readTaxCertificateMeta } from './filing-certificate-service.js'
+import { fromCents, toCents } from './money.js'
 import { readReconcile } from './filing-reconcile-service.js'
 import {
   cycleOfPeriod,
@@ -48,6 +50,10 @@ export type PrepNextAction =
   | 'submit_review'
   | 'review_return'
   | 'report_and_register'
+  | 'pay_tax'
+  | 'reconcile_payment'
+  | 'fetch_certificate'
+  | 'completed'
   | 'wait'
 
 export const PREP_NEXT_ACTION_LABELS: Record<PrepNextAction, string> = {
@@ -58,7 +64,17 @@ export const PREP_NEXT_ACTION_LABELS: Record<PrepNextAction, string> = {
   submit_review: '提交复核',
   review_return: '复核通过/驳回',
   report_and_register: '在电子税务局自动填报报送并登记回执',
+  pay_tax: '在电子税务局自动缴款',
+  reconcile_payment: '核对缴款金额与到账状态',
+  fetch_certificate: '自动取回完税凭证并归档',
+  completed: '已完成申报缴款与凭证归档',
   wait: '等待后续流转',
+}
+
+export interface PrepTaxContext {
+  taxAmount?: string | null
+  paidAmount?: string | null
+  certificateArchived?: boolean
 }
 
 export interface PrepReturnLite {
@@ -68,8 +84,32 @@ export interface PrepReturnLite {
   reconcile: 'passed' | 'failed' | 'pending'
 }
 
-/** 按「先除阻断,再补录/比对,最后提审/复核/报送」给出下一步动作;纯函数便于单测。 */
-export function derivePrepNextAction(taskStatus: string, returns: PrepReturnLite[]): PrepNextAction {
+function safeCents(value: string | null | undefined): number {
+  try {
+    return toCents(value)
+  } catch {
+    return 0
+  }
+}
+
+/**
+ * 按「先除阻断,再补录/比对,最后提审/复核/报送」给出下一步动作;纯函数便于单测。
+ * 已受理(accepted)任务传入缴款与凭证上下文时,继续给出缴款、核对、取回凭证或已完成动作;
+ * 不传上下文保持旧口径(等待后续流转)。
+ */
+export function derivePrepNextAction(
+  taskStatus: string,
+  returns: PrepReturnLite[],
+  tax?: PrepTaxContext,
+): PrepNextAction {
+  if (taskStatus === 'accepted' && tax) {
+    const taxCents = safeCents(tax.taxAmount)
+    const paidCents = safeCents(tax.paidAmount)
+    if (taxCents <= 0) return 'completed'
+    if (paidCents < taxCents) return paidCents === 0 ? 'pay_tax' : 'reconcile_payment'
+    if (paidCents > taxCents) return 'reconcile_payment'
+    return tax.certificateArchived ? 'completed' : 'fetch_certificate'
+  }
   if (returns.length === 0) return taskStatus === 'drafted' ? 'wait' : 'generate_return'
   if (returns.some((r) => !r.autoCheckOk)) return 'fix_blockers'
   const active = returns.filter((r) => r.status !== 'approved' && r.status !== 'filed')
@@ -137,6 +177,11 @@ export interface FilingPrepSummary {
   tasks: number
   overdue: number
   blocked: number
+  accepted: number
+  unpaid: number
+  unpaidAmount: string
+  certificatePending: number
+  completed: number
   byNextAction: Record<PrepNextAction, number>
 }
 
@@ -160,6 +205,11 @@ interface FilingPrepItem {
   materials: string[]
   returns: PrepReturnBrief[]
   returnSummary: PrepReturnSummary
+  taxAmount: string | null
+  paidAmount: string | null
+  unpaidAmount: string | null
+  certificateArchived: boolean
+  certificateDownloadPath: string | null
   nextAction: PrepNextAction
   nextActionLabel: string
   blockers: string[]
@@ -187,7 +237,10 @@ export async function filingPrepBoard(params?: {
   const floor = addDays(today, -30)
 
   const where: SQL[] = [
-    inArray(finFilingTask.status, ['pending', 'computed', 'drafted']),
+    or(
+      inArray(finFilingTask.status, ['pending', 'computed', 'drafted']),
+      eq(finFilingTask.status, 'accepted'),
+    )!,
     gte(finFilingTask.dueDate, floor),
     lte(finFilingTask.dueDate, horizon),
   ]
@@ -205,6 +258,8 @@ export async function filingPrepBoard(params?: {
       status: finFilingTask.status,
       taxableBase: finFilingTask.taxableBase,
       taxAmount: finFilingTask.taxAmount,
+      paidAmount: finFilingTask.paidAmount,
+      receiptPayload: finFilingTask.receiptPayload,
     })
     .from(finFilingTask)
     .innerJoin(finClient, eq(finFilingTask.clientId, finClient.id))
@@ -276,6 +331,11 @@ export async function filingPrepBoard(params?: {
     })
     const returnSummary = summarizePrepReturns(returns)
     const blockers = [...new Set(returns.flatMap((ret) => ret.blockers))]
+    const taxCents = safeCents(r.taxAmount)
+    const paidCents = safeCents(r.paidAmount)
+    const unpaidCents = Math.max(0, taxCents - paidCents)
+    const certMeta = readTaxCertificateMeta(r.receiptPayload)
+    const certificateArchived = Boolean(certMeta)
     const nextAction = derivePrepNextAction(
       r.status,
       returns.map((ret) => ({
@@ -284,6 +344,9 @@ export async function filingPrepBoard(params?: {
         manualPending: ret.manualPending,
         reconcile: ret.reconcile,
       })),
+      r.status === 'accepted'
+        ? { taxAmount: r.taxAmount, paidAmount: r.paidAmount, certificateArchived }
+        : undefined,
     )
     return {
       taskId: r.taskId,
@@ -302,6 +365,14 @@ export async function filingPrepBoard(params?: {
       materials: guide.materials,
       returns,
       returnSummary,
+      taxAmount: r.taxAmount ?? null,
+      paidAmount: r.paidAmount ?? null,
+      unpaidAmount: r.status === 'accepted' ? fromCents(unpaidCents) : null,
+      certificateArchived,
+      certificateDownloadPath:
+        certMeta && r.status === 'accepted'
+          ? publicCertificateMeta(r.taskId, certMeta).downloadPath
+          : null,
       nextAction,
       nextActionLabel: PREP_NEXT_ACTION_LABELS[nextAction],
       blockers,
@@ -339,6 +410,14 @@ export async function filingPrepBoard(params?: {
     tasks: items.length,
     overdue: items.filter((i) => i.urgency === 'overdue').length,
     blocked: items.filter((i) => i.blockerCount > 0).length,
+    accepted: items.filter((i) => i.status === 'accepted').length,
+    unpaid: items.filter((i) => i.nextAction === 'pay_tax' || i.nextAction === 'reconcile_payment')
+      .length,
+    unpaidAmount: fromCents(
+      items.reduce((sum, i) => sum + (i.unpaidAmount ? safeCents(i.unpaidAmount) : 0), 0),
+    ),
+    certificatePending: items.filter((i) => i.nextAction === 'fetch_certificate').length,
+    completed: items.filter((i) => i.nextAction === 'completed').length,
     byNextAction,
   }
 

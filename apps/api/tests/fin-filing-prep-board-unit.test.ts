@@ -113,6 +113,55 @@ describe('办税总控:下一步动作优先级', () => {
     expect(derivePrepNextAction('drafted', [lite(approved), lite(draft)])).toBe('submit_review')
   })
 
+  it('已受理任务:未缴->自动缴款,部分/超额->核对,已缴未归档->取回凭证,归档后->已完成', () => {
+    expect(
+      derivePrepNextAction('accepted', [], {
+        taxAmount: '100.00',
+        paidAmount: '0',
+        certificateArchived: false,
+      }),
+    ).toBe('pay_tax')
+    expect(
+      derivePrepNextAction('accepted', [], {
+        taxAmount: '100.00',
+        paidAmount: '40.00',
+        certificateArchived: false,
+      }),
+    ).toBe('reconcile_payment')
+    expect(
+      derivePrepNextAction('accepted', [], {
+        taxAmount: '100.00',
+        paidAmount: '120.00',
+        certificateArchived: false,
+      }),
+    ).toBe('reconcile_payment')
+    expect(
+      derivePrepNextAction('accepted', [], {
+        taxAmount: '100.00',
+        paidAmount: '100.00',
+        certificateArchived: false,
+      }),
+    ).toBe('fetch_certificate')
+    expect(
+      derivePrepNextAction('accepted', [], {
+        taxAmount: '100.00',
+        paidAmount: '100.00',
+        certificateArchived: true,
+      }),
+    ).toBe('completed')
+    expect(
+      derivePrepNextAction('accepted', [], {
+        taxAmount: '0.00',
+        paidAmount: '0.00',
+        certificateArchived: false,
+      }),
+    ).toBe('completed')
+  })
+
+  it('已受理任务不传缴款上下文时保持旧口径等待后续流转', () => {
+    expect(derivePrepNextAction('accepted', [lite(ret({ status: 'approved' }))])).toBe('wait')
+  })
+
   it('每个动作都有中文标签,供总控列表直接展示', () => {
     for (const label of Object.values(PREP_NEXT_ACTION_LABELS)) {
       expect(label.length).toBeGreaterThan(1)
