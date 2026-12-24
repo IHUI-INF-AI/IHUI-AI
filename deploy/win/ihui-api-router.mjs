@@ -512,7 +512,13 @@ fs.watchFile(STATE_FILE, { interval: 1000 }, () => {
       to: `${next.active}:${next[next.active]}`,
     })
     state = next
+    // 2026-12-24 根治切流瞬间仍打旧色:新活跃色身上可能还留着切流前的旧失败探测记录,
+    // 旧色却仍是 ok;只按健康排序会把流量压回刚被排空/重启的待命旧色,直接造成 503。
+    // 切色即作废旧裁决并立即重探,配合 upstreams() 的「活跃色优先」兜底。
+    const nextActivePort = next[next.active]
+    if (nextActivePort) upstreamHealth.delete(nextActivePort)
     syncRemotePin({ force: true })
+    void probeUpstreams().catch(() => {})
   }
 })
 
@@ -543,7 +549,17 @@ function upstreams() {
     if (h.ok) return 0
     return Date.now() - h.checkedAt <= staleAfter ? 2 : 1
   }
-  return [...candidates].sort((a, b) => rank(a) - rank(b))
+  const activePort = state[state.active]
+  const secondaryPort = candidates.find((p) => p !== activePort)
+  if (!activePort || !secondaryPort) return candidates
+  // 2026-12-24 根治(20:42:29 实测切流 503):活跃色必须优先,只有活跃色在最近探测窗内
+  // 被明确判死(rank=2)时才让健康备色先上。旧实现直接按 rank 排序,「未知/陈旧记录」
+  // (rank=1)甚至切流前遗留的失败记录(rank=2)都会把流量压向仍标 ok 的待命旧色;
+  // 旧色随后排空重启,用户就吃到 503。
+  const activeRank = rank(activePort)
+  const secondaryRank = rank(secondaryPort)
+  if (activeRank === 2 && secondaryRank < 2) return [secondaryPort, activePort]
+  return [activePort, secondaryPort]
 }
 
 // 远控单实例钉子（2026-12-22）：/ws/remote 与 /api/remote/* 全走 remotePin.port。
@@ -1409,6 +1425,22 @@ function proxyHttp(
       // 随后 upReq 的 error 仍会尝试补 502,在已关闭的 res 上再写一次头。
       settled = true
       upRes.resume()
+      return
+    }
+    // 2026-12-24:活跃色在切流/重启边缘偶发 502/503/504 时,幂等 GET/HEAD 立即补打另一色,
+    // 不再把瞬时 503 原样甩给用户(20:42:29 实测 /api/health 503 两轮)。仅一次、仅无副作用方法。
+    const upStatus = upRes.statusCode || 0
+    const idempotent = req.method === 'GET' || req.method === 'HEAD'
+    if (!fixed && attempt === 0 && idempotent && (upStatus === 502 || upStatus === 503 || upStatus === 504)) {
+      log('warn', 'primary upstream 5xx, retrying secondary', {
+        primary: ports[0],
+        secondary: ports[1],
+        status: upStatus,
+        url: req.url,
+      })
+      settled = true
+      upRes.resume()
+      proxyHttp(req, res, 1, edgeReason, replay, bodyScanner, fixed)
       return
     }
     settled = true
