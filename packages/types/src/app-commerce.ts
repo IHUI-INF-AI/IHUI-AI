@@ -487,7 +487,47 @@ export interface ModelIncomeSummary {
   day: number
 }
 
-/** ModelIncomeScreen props */
+/** 提现明细行(可选;仅小程序开发者收入页的提现明细视图使用) */
+export interface ModelIncomeCashDetailItem {
+  id: string
+  /** 已格式化的金额文案(如 -¥10) */
+  amountText: string
+  /** 已格式化的时间文案 */
+  time: string
+  /** 已格式化的状态文案 */
+  status: string
+}
+
+/** 提现明细视图(可选;缺省不渲染,RN 端零变化) */
+export interface ModelIncomeCashDetail {
+  title: string
+  loading: boolean
+  loadingText: string
+  backLabel: string
+  items: ModelIncomeCashDetailItem[]
+  emptyTitle: string
+  emptyAiPrompt?: string
+  onBack: () => void
+}
+
+/** 提现金额输入弹层(可选;缺省不渲染,RN 端零变化) */
+export interface ModelIncomeWithdrawAmountModal {
+  visible: boolean
+  title: string
+  availableLabel: string
+  amountValue: string
+  onAmountChange: (value: string) => void
+  placeholder: string
+  allLabel: string
+  onAll: () => void
+  cancelLabel: string
+  confirmLabel: string
+  submitting?: boolean
+  onCancel: () => void
+  onConfirm: () => void
+}
+
+/** 模型收入屏 props */
 export interface ModelIncomeScreenProps {
   t: TFunction
   items: ModelIncomeItem[]
@@ -511,6 +551,14 @@ export interface ModelIncomeScreenProps {
   hasMore?: boolean
   /** 触底回调:壳负责向后端取下一页并追加 */
   onLoadMore?: () => void
+  /** 顶部费用提示(可选;缺省不渲染) */
+  feeTip?: string
+  /** 提现明细入口(可选;缺省不渲染) */
+  cashEntry?: { label: string; onPress: () => void }
+  /** 提现明细视图(可选;传入时整屏切换到明细,缺省不渲染) */
+  cashDetail?: ModelIncomeCashDetail
+  /** 提现金额输入弹层(可选;缺省不渲染) */
+  withdrawAmountModal?: ModelIncomeWithdrawAmountModal
   onBack: () => void
   colorScheme?: 'light' | 'dark'
 }
