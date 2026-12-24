@@ -1777,6 +1777,10 @@ export interface ArtifactDataStoreScope {
   channel: string
   skipCapabilityCheck?: boolean
   readOnly?: boolean
+  /** 分享页显式指定规则来源（分享版本的 capabilities.db），不读制品最新版本。 */
+  dbCapabilities?: unknown
+  /** 分享页/端点里的查看者身份，按 db 规则过滤读与拒绝写。 */
+  viewer?: ArtifactDbViewer | null
 }
 
 export async function artifactData(
@@ -1808,8 +1812,9 @@ export async function artifactData(
   return withArtifactLock(async () => {
     const lock = await acquireFileLock(join(artifactsDir(env), '.lock'))
     try {
+      const scopedViewer = viewer === undefined ? (scope?.viewer ?? null) : viewer
       let latestCapabilities: Record<string, unknown> | undefined
-      if (!scope?.skipCapabilityCheck || viewer) {
+      if (!scope?.skipCapabilityCheck || (scopedViewer && scope?.dbCapabilities === undefined)) {
         const meta = await readArtifactMeta(ref.id, env)
         const latest = meta.versions[meta.versions.length - 1]!
         latestCapabilities = latest.capabilities
@@ -1820,11 +1825,15 @@ export async function artifactData(
           )
         }
       }
-      const dbRules = viewer ? compileArtifactDbRuleSet(latestCapabilities?.db) : null
+      const dbRules = scopedViewer
+        ? compileArtifactDbRuleSet(
+            scope?.dbCapabilities !== undefined ? scope.dbCapabilities : latestCapabilities?.db,
+          )
+        : null
       const viewerCanRead = (path: string): boolean =>
-        !viewer || !dbRules || dbRules.can(viewer, path.split('/'), false)
+        !scopedViewer || !dbRules || dbRules.can(scopedViewer, path.split('/'), false)
       const viewerCanWrite = (path: string): boolean =>
-        !viewer || !dbRules || dbRules.can(viewer, path.split('/'), true)
+        !scopedViewer || !dbRules || dbRules.can(scopedViewer, path.split('/'), true)
       const denyWrite = (path: string): never => {
         throw new ArtifactError('invalid_argument', `this viewer can't write ${path}`)
       }
@@ -1923,11 +1932,11 @@ export async function artifactData(
               'bad_path',
               'acquire needs a document path (an even number of segments)',
             )
-          if (!viewerCanWrite(p)) denyWrite(p)
           const holder = typeof args.holder === 'string' ? args.holder.trim() : ''
           if (!holder || Buffer.byteLength(holder, 'utf8') > 200) {
             throw new ArtifactError('bad_data', 'acquire names its holder, at most 200 bytes')
           }
+          if (!viewerCanWrite(p)) denyWrite(p)
           const rawTtl = Number(args.ttlMs)
           const ttlMs =
             Number.isFinite(rawTtl) && rawTtl > 0

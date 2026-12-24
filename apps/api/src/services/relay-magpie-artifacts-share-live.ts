@@ -52,12 +52,49 @@ import {
   shareCommentEventsOffset,
 } from './relay-magpie-artifacts-share-comments.js'
 import { shareDataStoreScope, shareServerStoreScope } from './relay-magpie-artifacts-share-store.js'
+import {
+  compileArtifactDbRuleSet,
+  type ArtifactDbLevelName,
+  type ArtifactDbViewer,
+} from './relay-magpie-artifacts-db-rules.js'
 
 const VISITOR_RE = /^[A-Za-z0-9_-]{16,64}$/
 const WRITE_ROLES = new Set(['interact', 'edit', 'admin', 'owner'])
 
 export function shareRoleCanWrite(role: string): boolean {
   return WRITE_ROLES.has(role)
+}
+
+/** 分享角色到 db 访问等级：view/comment 只读，interact 可写，edit/admin 为 admin，owner 为 owner。 */
+export function shareRoleLevel(role: string): ArtifactDbLevelName {
+  switch (role) {
+    case 'owner':
+      return 'owner'
+    case 'edit':
+    case 'admin':
+      return 'admin'
+    case 'interact':
+      return 'interact'
+    default:
+      return 'view'
+  }
+}
+
+/** 店主访客沿用本地制品页的 owner id，其它访客使用 v-<visitor>，与 {self} 规则一致。 */
+export function shareRuntimeViewerId(share: ArtifactShareRecord, visitorId: string): string {
+  return shareVisitorIsOwner(share, visitorId) ? 'owner' : `v-${visitorId}`
+}
+
+export function shareDbViewer(
+  share: ArtifactShareRecord,
+  inviteToken: string,
+  visitorId: string,
+): ArtifactDbViewer {
+  return {
+    id: shareRuntimeViewerId(share, visitorId),
+    level: shareRoleLevel(shareWriterRole(share, inviteToken, visitorId)),
+    agent: false,
+  }
 }
 
 function visitorCookieName(shareId: string): string {
@@ -255,12 +292,14 @@ export async function sharedPageRuntimeConfig(
     caps,
     version: version?.n ?? share.version,
     pinned: false,
+    shared: true,
     home: `/s/${share.id}/`,
     viewer: {
-      id: `v-${visitorId}`,
+      id: shareRuntimeViewerId(share, visitorId),
       name: owner ? 'Owner' : (asked?.name ?? ''),
       owner,
       guest: !owner && !share.visitorEmails?.[visitorId],
+      level: shareRoleLevel(owner ? 'owner' : role),
       canEdit: owner || shareRoleCanWrite(role),
       canComment,
       role: owner ? 'owner' : role,
@@ -350,7 +389,7 @@ export async function handleShareCommentsPost(
         : shareWriterRole(share, readCookie(request, `magpie_share_${shareId}`), visitorId)
       const asked = share.requests.find((r) => r.visitor === visitorId)
       viewer = {
-        id: `v-${visitorId}`,
+        id: shareRuntimeViewerId(share, visitorId),
         name: owner ? 'Owner' : (asked?.name ?? ''),
         owner,
         role,
@@ -387,14 +426,27 @@ export async function handleShareRuntimePost(
     const visitorId = await verifyShareRuntimeToken(shareId, strField(body.t))
     if (!visitorId) throw new ArtifactRuntimeError('not_granted', 'invalid visitor token', 403)
     if (call === 'endpoints') {
-      const { share } = await loadLiveShare(shareId, 'endpoints')
+      const { share, meta } = await loadLiveShare(shareId, 'endpoints')
       assertLiveShareAccess(share, request, visitorId)
-      const writable = shareRoleCanWrite(
-        shareWriterRole(share, readCookie(request, `magpie_share_${shareId}`), visitorId),
-      )
+      const role = shareWriterRole(share, readCookie(request, `magpie_share_${shareId}`), visitorId)
+      const writable = shareRoleCanWrite(role)
+      const method =
+        typeof body.method === 'string' && body.method ? body.method.toUpperCase() : 'GET'
+      if (method !== 'GET' && !writable) {
+        throw new ArtifactRuntimeError('not_permitted', 'sign in to call mutating endpoints', 403)
+      }
+      const owner = shareVisitorIsOwner(share, visitorId)
+      const version = shareVersionOf(share, meta) ?? meta.versions[meta.versions.length - 1]
+      const dbViewer: ArtifactDbViewer = {
+        id: shareRuntimeViewerId(share, visitorId),
+        level: shareRoleLevel(role),
+        agent: false,
+      }
       const endpointDataScope = {
         ...shareDataStoreScope(share.artifactId, shareId),
         readOnly: !writable,
+        dbCapabilities: version?.capabilities?.db ?? {},
+        viewer: dbViewer,
       }
       const res = await invokeArtifactEndpoint(
         share.artifactId,
@@ -409,9 +461,9 @@ export async function handleShareRuntimePost(
           body: body.body,
         },
         {
-          id: `v-${visitorId}`,
-          level: writable ? 'interact' : 'view',
-          isOwner: false,
+          id: dbViewer.id,
+          level: dbViewer.level,
+          isOwner: owner,
         },
         endpointDataScope,
       )
@@ -455,7 +507,7 @@ export async function handleShareRuntimePost(
           sinceSeq,
           body.ops,
           {
-            id: `v-${visitorId}`,
+            id: shareRuntimeViewerId(share, visitorId),
           },
           process.env,
           serverScope,
@@ -495,21 +547,16 @@ export async function handleShareRuntimePost(
         .header('X-Content-Type-Options', 'nosniff')
         .send(JSON.stringify(out))
     }
-    const { share } = await loadLiveShare(shareId, 'db')
+    const { share, meta } = await loadLiveShare(shareId, 'db')
     assertLiveShareAccess(share, request, visitorId)
-    const dataScope = shareDataStoreScope(share.artifactId, shareId)
-    const op = strField(body.op)
-    const writable = shareRoleCanWrite(
-      shareWriterRole(share, readCookie(request, `magpie_share_${shareId}`), visitorId),
-    )
-    const writeOps = new Set(['set', 'update', 'delete', 'acquire'])
-    if (writeOps.has(op) && !writable) {
-      throw new ArtifactRuntimeError(
-        'not_granted',
-        'this share gives visitors view access only',
-        403,
-      )
+    const version = shareVersionOf(share, meta) ?? meta.versions[meta.versions.length - 1]
+    const dbViewer = shareDbViewer(share, readCookie(request, `magpie_share_${shareId}`), visitorId)
+    const dataScope = {
+      ...shareDataStoreScope(share.artifactId, shareId),
+      dbCapabilities: version?.capabilities?.db ?? {},
+      viewer: dbViewer,
     }
+    const op = strField(body.op)
     const id = share.artifactId
     let out: unknown = {}
     const docMeta: Record<string, { version?: number; updated?: number }> = {}
@@ -686,9 +733,12 @@ export async function serveShareEvents(
     const query = request.query as { t?: string }
     const visitorId = await verifyShareRuntimeToken(shareId, strField(query.t))
     if (!visitorId) throw new ArtifactRuntimeError('not_granted', 'invalid visitor token', 403)
-    const { share } = await loadLiveShare(shareId, 'db')
+    const { share, meta } = await loadLiveShare(shareId, 'db')
     assertLiveShareAccess(share, request, visitorId)
     const dataScope = shareDataStoreScope(share.artifactId, shareId)
+    const version = shareVersionOf(share, meta) ?? meta.versions[meta.versions.length - 1]
+    const dbViewer = shareDbViewer(share, readCookie(request, `magpie_share_${shareId}`), visitorId)
+    const dbRules = compileArtifactDbRuleSet(version?.capabilities?.db ?? {})
     reply.hijack()
     const raw = reply.raw
     raw.writeHead(200, {
@@ -720,8 +770,12 @@ export async function serveShareEvents(
         }
         return
       }
-      if (event.paths) send({ paths: event.paths })
-      else send({})
+      if (event.paths) {
+        const visible = event.paths.filter((path) =>
+          dbRules.can(dbViewer, String(path).split('/'), false),
+        )
+        if (visible.length) send({ paths: visible })
+      } else send({})
     })
     const endStream = () => {
       cleanup()
