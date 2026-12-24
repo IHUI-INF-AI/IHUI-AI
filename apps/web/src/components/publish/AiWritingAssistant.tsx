@@ -28,6 +28,7 @@ import {
 import type { SeoReport, AiAnalyzeAllResult } from '@ihui/api-client'
 import { Button, Collapsible, CollapsibleTrigger, CollapsibleContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
+import { loadDesktopCustomInstructionsDirective } from '@/lib/desktop-custom-instructions'
 import { useChatStore } from '@/stores/chat'
 const MagicIcon = semanticIconComponent('aiMagic')
 
@@ -163,12 +164,18 @@ export function AiWritingAssistant({
 
       let raw = ''
       try {
+        // 2026-12-24(官方 Skydive 对齐第六批):工具型写作调用同样读取桌面端自定义长期指令,
+        // 与实时语音/网页文字对话共用同一份设置;非桌面端返回空串,请求体保持原样。
+        const desktopCustomInstructions = await loadDesktopCustomInstructionsDirective()
         await streamChat({
           model: model || 'gpt-4o-mini',
           // 2026-12-03:写作助手也用当前模型,必须跟随同一通道;未选模型/auto 恒走平台。
           channel: model && model !== 'auto' ? modelChannel : 'platform',
           messages: [{ role: 'user', content: buildPrompt(fn, content, platform ?? '') }],
           signal: controller.signal,
+          ...(desktopCustomInstructions
+            ? { extraBody: { systemPrompt: desktopCustomInstructions } }
+            : {}),
           // 2026-08-16 修复:显式声明流式,避免后端/中间件对 request.stream 做严格字段检测时关闭 SSE。
           stream: true,
           onDelta: (delta) => {
@@ -201,19 +208,21 @@ export function AiWritingAssistant({
       }))
       setOpenFn(fn)
       try {
+        const desktopCustomInstructions = await loadDesktopCustomInstructionsDirective()
+        const systemPrompt = desktopCustomInstructions || undefined
         const title = extractTitle(content)
         const plat = platform ?? ''
         let data: AiEndpointData | undefined
         if (fn === 'seo') {
-          const res = await analyzePublishSeo(title, content, plat)
+          const res = await analyzePublishSeo(title, content, plat, systemPrompt)
           if (!res.success) throw new Error(res.error)
           data = res.data.seo
         } else if (fn === 'cover') {
-          const res = await suggestPublishCovers(content)
+          const res = await suggestPublishCovers(content, systemPrompt)
           if (!res.success) throw new Error(res.error)
           data = res.data.covers
         } else if (fn === 'analyzeAll') {
-          const res = await analyzePublishAll(content, title, plat)
+          const res = await analyzePublishAll(content, title, plat, systemPrompt)
           if (!res.success) throw new Error(res.error)
           data = res.data
         }

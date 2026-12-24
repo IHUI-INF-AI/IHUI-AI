@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   buildDesktopCustomInstructionsDirective,
@@ -24,5 +26,30 @@ describe('desktop custom instructions directive', () => {
     const text = buildDesktopCustomInstructionsDirective('字'.repeat(1400))
     const body = text.split('<<<CUSTOM_INSTRUCTIONS\n')[1]?.split('\nCUSTOM_INSTRUCTIONS>>>')[0]
     expect(Array.from(body ?? '')).toHaveLength(DESKTOP_CUSTOM_INSTRUCTIONS_MAX_CHARS)
+  })
+
+  it('写作助手与 IDE 行内改写都接入桌面自定义长期指令', () => {
+    const assistant = readFileSync(
+      resolve(process.cwd(), 'src/components/publish/AiWritingAssistant.tsx'),
+      'utf8',
+    )
+    expect(assistant).toContain('loadDesktopCustomInstructionsDirective')
+    expect(assistant).toContain('extraBody: { systemPrompt: desktopCustomInstructions }')
+    expect(assistant).toContain('analyzePublishSeo(title, content, plat, systemPrompt)')
+    expect(assistant).toContain('suggestPublishCovers(content, systemPrompt)')
+    expect(assistant).toContain('analyzePublishAll(content, title, plat, systemPrompt)')
+
+    const inlineEdit = readFileSync(
+      resolve(process.cwd(), 'src/hooks/use-inline-edit.ts'),
+      'utf8',
+    )
+    expect(inlineEdit).toContain('loadDesktopCustomInstructionsDirective')
+    expect(inlineEdit).toContain('extraBody: { systemPrompt: desktopCustomInstructions }')
+
+    const api = readFileSync(
+      resolve(process.cwd(), '../../packages/api-client/src/endpoints/publish.ts'),
+      'utf8',
+    )
+    expect(api.match(/system_prompt/g)?.length ?? 0).toBeGreaterThanOrEqual(3)
   })
 })

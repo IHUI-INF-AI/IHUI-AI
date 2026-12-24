@@ -149,6 +149,21 @@ class TestComplete:
     """AiWritingService._complete 非流式 LLM 调用。"""
 
     @pytest.mark.asyncio
+    async def test_whitespace_system_prompt_not_sent(self) -> None:
+        """空白 system 不生成空 system 消息。"""
+        svc = AiWritingService()
+        captured: list[dict[str, str]] = []
+
+        async def fake_complete(messages: list[dict[str, str]], model: str) -> dict[str, str]:
+            captured.extend(messages)
+            return {"content": "ok"}
+
+        with patch.object(ai_assistant, "llm_gateway") as mock_gw:
+            mock_gw.complete = fake_complete
+            await svc._complete("user input", system="  \n  ")
+            assert captured == [{"role": "user", "content": "user input"}]
+
+    @pytest.mark.asyncio
     async def test_success_returns_content(self) -> None:
         """成功调用返回 stripped 内容。"""
         svc = AiWritingService()
@@ -651,6 +666,27 @@ class TestAnalyzeAll:
             assert result["seo"] is not None
             assert result["seo"]["score"] == 80
             assert result["covers"] == ["cover1"]
+
+    @pytest.mark.asyncio
+    async def test_forwards_system_prompt_to_all_subcalls(self) -> None:
+        """桌面端自定义长期指令要透传到批量分析里的 5 个子调用。"""
+        svc = AiWritingService()
+        m_titles = AsyncMock(return_value=["t1"])
+        m_tags = AsyncMock(return_value=["tag1"])
+        m_summary = AsyncMock(return_value="sum")
+        m_seo = AsyncMock(return_value=SeoReport(score=80, title_score=80, content_score=80))
+        m_cover = AsyncMock(return_value=["cover1"])
+        with patch.object(svc, "generate_titles", m_titles), \
+             patch.object(svc, "recommend_tags", m_tags), \
+             patch.object(svc, "generate_summary", m_summary), \
+             patch.object(svc, "analyze_seo", m_seo), \
+             patch.object(svc, "suggest_cover", m_cover):
+            await svc.analyze_all("content", "title", "wechat", system_prompt="偏好补充")
+            m_titles.assert_awaited_once_with("content", "wechat", system_prompt="偏好补充")
+            m_tags.assert_awaited_once_with("content", "wechat", system_prompt="偏好补充")
+            m_summary.assert_awaited_once_with("content", system_prompt="偏好补充")
+            m_seo.assert_awaited_once_with("title", "content", "wechat", system_prompt="偏好补充")
+            m_cover.assert_awaited_once_with("content", system_prompt="偏好补充")
 
     @pytest.mark.asyncio
     async def test_seo_none_when_analyze_fails(self) -> None:

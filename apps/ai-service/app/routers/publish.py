@@ -1998,38 +1998,45 @@ class AiTitlesRequest(BaseModel):
     content: str
     platform: str = ""
     count: int = Field(default=5, ge=1, le=20)
+    system_prompt: str = Field(default="", max_length=4000)
 
 
 class AiPolishRequest(BaseModel):
     content: str
     style: str = "professional"
+    system_prompt: str = Field(default="", max_length=4000)
 
 
 class AiTagsRequest(BaseModel):
     content: str
     platform: str = ""
     count: int = Field(default=8, ge=1, le=30)
+    system_prompt: str = Field(default="", max_length=4000)
 
 
 class AiSummaryRequest(BaseModel):
     content: str
     max_length: int = Field(default=100, ge=10, le=500)
+    system_prompt: str = Field(default="", max_length=4000)
 
 
 class AiSeoRequest(BaseModel):
     title: str
     content: str
     platform: str = ""
+    system_prompt: str = Field(default="", max_length=4000)
 
 
 class AiCoverRequest(BaseModel):
     content: str
+    system_prompt: str = Field(default="", max_length=4000)
 
 
 class AiAnalyzeAllRequest(BaseModel):
     content: str
     title: str
     platform: str = ""
+    system_prompt: str = Field(default="", max_length=4000)
 
 
 @router.post("/ai/titles", response_model=None)
@@ -2040,7 +2047,7 @@ async def ai_generate_titles(
     _get_user_id(request)
     try:
         titles = await ai_writing_service.generate_titles(
-            body.content, body.platform, body.count
+            body.content, body.platform, body.count, system_prompt=body.system_prompt
         )
         return {"code": 0, "message": "success", "data": {"titles": titles}}
     except Exception as e:
@@ -2055,7 +2062,9 @@ async def ai_polish_content(
     """AI 正文润色。"""
     _get_user_id(request)
     try:
-        polished = await ai_writing_service.polish_content(body.content, body.style)
+        polished = await ai_writing_service.polish_content(
+            body.content, body.style, system_prompt=body.system_prompt
+        )
         return {"code": 0, "message": "success", "data": {"content": polished}}
     except Exception as e:
         logger.warning("[publish.ai/polish] failed: %s", e)
@@ -2070,7 +2079,7 @@ async def ai_recommend_tags(
     _get_user_id(request)
     try:
         tags = await ai_writing_service.recommend_tags(
-            body.content, body.platform, body.count
+            body.content, body.platform, body.count, system_prompt=body.system_prompt
         )
         return {"code": 0, "message": "success", "data": {"tags": tags}}
     except Exception as e:
@@ -2085,7 +2094,9 @@ async def ai_generate_summary(
     """AI 生成 SEO 摘要。"""
     _get_user_id(request)
     try:
-        summary = await ai_writing_service.generate_summary(body.content, body.max_length)
+        summary = await ai_writing_service.generate_summary(
+            body.content, body.max_length, system_prompt=body.system_prompt
+        )
         return {"code": 0, "message": "success", "data": {"summary": summary}}
     except Exception as e:
         logger.warning("[publish.ai/summary] failed: %s", e)
@@ -2099,7 +2110,9 @@ async def ai_analyze_seo(
     """AI SEO 分析(评分 + 建议)。"""
     _get_user_id(request)
     try:
-        seo = await ai_writing_service.analyze_seo(body.title, body.content, body.platform)
+        seo = await ai_writing_service.analyze_seo(
+            body.title, body.content, body.platform, system_prompt=body.system_prompt
+        )
         return {
             "code": 0,
             "message": "success",
@@ -2117,7 +2130,9 @@ async def ai_suggest_cover(
     """AI 封面设计建议。"""
     _get_user_id(request)
     try:
-        covers = await ai_writing_service.suggest_cover(body.content)
+        covers = await ai_writing_service.suggest_cover(
+            body.content, system_prompt=body.system_prompt
+        )
         return {"code": 0, "message": "success", "data": {"covers": covers}}
     except Exception as e:
         logger.warning("[publish.ai/cover] failed: %s", e)
@@ -2132,7 +2147,7 @@ async def ai_analyze_all(
     _get_user_id(request)
     try:
         result = await ai_writing_service.analyze_all(
-            body.content, body.title, body.platform
+            body.content, body.title, body.platform, system_prompt=body.system_prompt
         )
         return {"code": 0, "message": "success", "data": result}
     except Exception as e:

@@ -705,6 +705,17 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **验证(2026-12-24 现读)**:Rust `desktop_annotation_overlay` **7 passed**(新增“自由画笔校验轨迹点并带出坐标与id”“悬停命中按缩放半径选中最近的删除按钮”)、`desktop_computer` **48 passed, 2 ignored**(含自由画笔摘要断言)、`desktop_hud_window` **13 passed**;AI 服务 `test_desktop_act_routes_overlay_clear_and_persist_schema` **1 passed**(因并发会话改坏 `tests/conftest.py`,用 `--noconftest` 单跑,不声称整套 AI 测试通过);`node --check desktop-annotation.js` 通过;内置浏览器真实打开 `desktop-annotation.html?preview=freehand` 确认平滑橙色曲线+目标按钮框+悬停小 ×,点击 × 后只剩按钮框,截图 `annotation-freehand-delete.png` 与 `annotation-single-delete-after.png`。真实 Tauri 窗口的鼠标 hover 端到端尚未实机跑过。
 - **复用说明**:自由画笔/悬停/单删全部扩展现有 `desktop_annotation_overlay.rs`、`desktop-annotation.js/html` 与 `desktop_hud_window.rs` 的 `desktop_hud_action`,未新建第二套标注窗、未新增 Tauri 命令/权限条目到桥清单(仍 37 项、摘要 `c41bdf85`、预算 37);仅新增标注页专属本地能力文件复用既有命令权限。平台独占:Windows 桌面端。
 
+### 8.57 官方 Skydive 对齐第六批:自定义长期指令覆盖写作助手与行内改写(平台独占:Windows 桌面端设置来源)
+
+沿官方对照表第 10 项原地扩展,复用现有 `loadDesktopCustomInstructionsDirective` 与 `streamChat`/发布端点通道,不新增设置存储或第二套指令构造:
+
+- **写作助手流式四项**:`AiWritingAssistant.tsx` 的标题/润色/标签/摘要继续走既有 `streamChat`,执行前读取 `loadDesktopCustomInstructionsDirective()`,非空时以 `extraBody.systemPrompt` 附加;空指令不写该字段,普通浏览器/旧桌面壳请求体保持原样。
+- **写作助手端点三项**:`AiWritingAssistant.tsx` 的 SEO/封面/批量分析把同一指令作为可选第四参数传给 `analyzePublishSeo` / `suggestPublishCovers` / `analyzePublishAll`;`packages/api-client/src/endpoints/publish.ts` 仅在非空时向请求体写 `system_prompt`,不传不写 key、旧调用方零变化。
+- **IDE 行内改写**:`use-inline-edit.ts` 在调用 `streamChat` 前读取同一 helper,非空时以 `extraBody.systemPrompt` 附加;多轮上下文消息与 `metadata/workspacePath` 不变。
+- **AI 服务透传**:`app/routers/publish.py` 的 7 个 `Ai*Request` 模型新增 `system_prompt: str = Field(default="", max_length=4000)`,路由把其传给 `AiWritingService` 对应方法;`ai_assistant.py` 各公开方法(含 `astream_*` 与 `analyze_all` 的 5 个子调用)新增可选 `system_prompt`,统一走 `_complete/_astream` 的 `_normalized_system_prompt`(去空白、空串不发 system 消息、最长 4000 字)。
+- **验证(2026-12-24 现读)**:`tests/test_ai_assistant.py` **59 passed**(含新增批量分析 system_prompt 透传 5 子调用与空白 system 不发消息);`py_compile` 通过;因并发会话改坏 `tests/conftest.py`,`test_publish_ai_endpoints.py` 无法整文件运行,改为直调 7 个路由处理函数确认 `system_prompt` 全部透传且超 4000 字被 Pydantic 拒绝(退出码 0);Web `desktop-custom-instructions.test.ts` **4 passed**(含新增写作助手/行内改写接线断言)。
+- **复用说明**:复用既有 `loadDesktopCustomInstructionsDirective`(同一份 `skydive-settings.json` 读取)、`streamChat` 的 `extraBody` 通道、`api-client` 发布端点和 `AiWritingService._complete/_astream` 的 system 参数;未新增设置存储、第二套指令文案或模型工具名。平台独占:Windows 桌面端设置来源;Web 文字对话/写作助手链路仍在 Web 端运行,RN 端不读取本机桌面设置。
+
 ## 9. 验证
 
 ```powershell

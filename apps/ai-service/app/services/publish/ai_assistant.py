@@ -61,6 +61,19 @@ def _truncate(content: str, max_chars: int = 3000) -> str:
     return content[:max_chars] + "\n...(内容已截断)"
 
 
+_SYSTEM_PROMPT_MAX_CHARS = 4000
+
+
+def _normalized_system_prompt(system: str | None) -> str | None:
+    """归一化调用方可选的 system 补充(桌面端自定义长期指令等);空串不写 system 消息。"""
+    if not isinstance(system, str):
+        return None
+    cleaned = system.strip()
+    if not cleaned:
+        return None
+    return cleaned[:_SYSTEM_PROMPT_MAX_CHARS]
+
+
 class SeoReport(BaseModel):
     """SEO 分析报告。"""
 
@@ -81,8 +94,9 @@ class AiWritingService:
     async def _complete(self, prompt: str, system: str | None = None) -> str:
         """非流式 LLM 调用,返回完整文本。失败返回空串。"""
         messages: list[dict[str, str]] = []
-        if system:
-            messages.append({"role": "system", "content": system})
+        normalized_system = _normalized_system_prompt(system)
+        if normalized_system:
+            messages.append({"role": "system", "content": normalized_system})
         messages.append({"role": "user", "content": prompt})
         try:
             result = await llm_gateway.complete(messages, model=self._model)
@@ -95,8 +109,9 @@ class AiWritingService:
     async def _astream(self, prompt: str, system: str | None = None) -> AsyncIterator[str]:
         """流式 LLM 调用,yield 逐字 chunk。失败静默结束。"""
         messages: list[dict[str, str]] = []
-        if system:
-            messages.append({"role": "system", "content": system})
+        normalized_system = _normalized_system_prompt(system)
+        if normalized_system:
+            messages.append({"role": "system", "content": normalized_system})
         messages.append({"role": "user", "content": prompt})
         # 借来的异步生成器:被弃路径(消费者提前收流 / 循环中途抛错)必须显式 aclose,
         # 否则其内部 finally 要等 GC + loop.shutdown_asyncgens 才跑,上游连接会停在
@@ -119,7 +134,11 @@ class AiWritingService:
     # ===== 标题生成 =====
 
     async def generate_titles(
-        self, content: str, platform: str = "", count: int = 5
+        self,
+        content: str,
+        platform: str = "",
+        count: int = 5,
+        system_prompt: str = "",
     ) -> list[str]:
         """生成标题候选(基于正文 + 平台风格)。"""
         if not content.strip():
@@ -130,7 +149,7 @@ class AiWritingService:
             "每个标题单独一行,只输出标题文本,不要编号和解释。\n\n"
             f"正文:\n{_truncate(content)}"
         )
-        result = await self._complete(prompt)
+        result = await self._complete(prompt, system=system_prompt)
         if not result:
             return []
         titles = [
@@ -141,7 +160,11 @@ class AiWritingService:
         return [t for t in titles if t][:count]
 
     async def astream_titles(
-        self, content: str, platform: str = "", count: int = 5
+        self,
+        content: str,
+        platform: str = "",
+        count: int = 5,
+        system_prompt: str = "",
     ) -> AsyncIterator[str]:
         hint = _platform_hint(platform)
         prompt = (
@@ -149,12 +172,17 @@ class AiWritingService:
             "每个标题单独一行,只输出标题文本,不要编号和解释。\n\n"
             f"正文:\n{_truncate(content)}"
         )
-        async for chunk in self._astream(prompt):
+        async for chunk in self._astream(prompt, system=system_prompt):
             yield chunk
 
     # ===== 正文润色 =====
 
-    async def polish_content(self, content: str, style: str = "professional") -> str:
+    async def polish_content(
+        self,
+        content: str,
+        style: str = "professional",
+        system_prompt: str = "",
+    ) -> str:
         """正文润色(更通顺/更吸引人)。style: professional/casual/technical。"""
         if not content.strip():
             return ""
@@ -167,10 +195,13 @@ class AiWritingService:
             f"你是中文润色专家。请润色以下正文,使其更通顺、更吸引人,"
             f"风格:{style_hint}。保持原意不变,直接输出润色后的完整正文,不要解释:\n\n{content}"
         )
-        return await self._complete(prompt)
+        return await self._complete(prompt, system=system_prompt)
 
     async def astream_polish(
-        self, content: str, style: str = "professional"
+        self,
+        content: str,
+        style: str = "professional",
+        system_prompt: str = "",
     ) -> AsyncIterator[str]:
         style_hint = {
             "professional": "专业、正式",
@@ -181,13 +212,17 @@ class AiWritingService:
             f"你是中文润色专家。请润色以下正文,使其更通顺、更吸引人,"
             f"风格:{style_hint}。保持原意不变,直接输出润色后的完整正文,不要解释:\n\n{content}"
         )
-        async for chunk in self._astream(prompt):
+        async for chunk in self._astream(prompt, system=system_prompt):
             yield chunk
 
     # ===== 标签推荐 =====
 
     async def recommend_tags(
-        self, content: str, platform: str = "", count: int = 8
+        self,
+        content: str,
+        platform: str = "",
+        count: int = 8,
+        system_prompt: str = "",
     ) -> list[str]:
         """推荐标签(基于正文 + 平台)。"""
         if not content.strip():
@@ -198,7 +233,7 @@ class AiWritingService:
             "每个标签用逗号分隔,只输出标签,不要解释:\n\n"
             f"{_truncate(content)}"
         )
-        result = await self._complete(prompt)
+        result = await self._complete(prompt, system=system_prompt)
         if not result:
             return []
         tags = [t.strip().lstrip("#") for t in result.replace("，", ",").split(",")]
@@ -206,7 +241,12 @@ class AiWritingService:
 
     # ===== 摘要生成 =====
 
-    async def generate_summary(self, content: str, max_length: int = 100) -> str:
+    async def generate_summary(
+        self,
+        content: str,
+        max_length: int = 100,
+        system_prompt: str = "",
+    ) -> str:
         """生成摘要(SEO 用)。"""
         if not content.strip():
             return ""
@@ -215,21 +255,30 @@ class AiWritingService:
             "直接输出摘要文本,不要解释:\n\n"
             f"{_truncate(content)}"
         )
-        return await self._complete(prompt)
+        return await self._complete(prompt, system=system_prompt)
 
-    async def astream_summary(self, content: str, max_length: int = 100) -> AsyncIterator[str]:
+    async def astream_summary(
+        self,
+        content: str,
+        max_length: int = 100,
+        system_prompt: str = "",
+    ) -> AsyncIterator[str]:
         prompt = (
             f"你是摘要生成专家。请为以下正文生成一段 {max_length} 字以内的摘要,用于 SEO。"
             "直接输出摘要文本,不要解释:\n\n"
             f"{_truncate(content)}"
         )
-        async for chunk in self._astream(prompt):
+        async for chunk in self._astream(prompt, system=system_prompt):
             yield chunk
 
     # ===== SEO 分析 =====
 
     async def analyze_seo(
-        self, title: str, content: str, platform: str = ""
+        self,
+        title: str,
+        content: str,
+        platform: str = "",
+        system_prompt: str = "",
     ) -> SeoReport | None:
         """SEO 分析(标题评分/正文评分/关键词密度/建议)。返回 None 表示失败。"""
         if not content.strip():
@@ -242,7 +291,7 @@ class AiWritingService:
             "只输出 JSON,不要其他文字:\n\n"
             f"标题:{title or '(无)'}\n\n正文:\n{_truncate(content)}"
         )
-        result = await self._complete(prompt)
+        result = await self._complete(prompt, system=system_prompt)
         if not result:
             return None
         # 提取 JSON(容错:AI 可能包裹 ```json)
@@ -277,7 +326,7 @@ class AiWritingService:
 
     # ===== 封面建议 =====
 
-    async def suggest_cover(self, content: str) -> list[str]:
+    async def suggest_cover(self, content: str, system_prompt: str = "") -> list[str]:
         """封面设计建议(风格/配色/元素)。"""
         if not content.strip():
             return []
@@ -286,7 +335,7 @@ class AiWritingService:
             "(风格/配色/元素)。每个方案一行,简洁描述:\n\n"
             f"{_truncate(content)}"
         )
-        result = await self._complete(prompt)
+        result = await self._complete(prompt, system=system_prompt)
         if not result:
             return []
         return [line.strip() for line in result.split("\n") if line.strip()][:3]
@@ -294,15 +343,19 @@ class AiWritingService:
     # ===== 批量分析(一次调用返回多个结果,减少 LLM 往返) =====
 
     async def analyze_all(
-        self, content: str, title: str, platform: str = ""
+        self,
+        content: str,
+        title: str,
+        platform: str = "",
+        system_prompt: str = "",
     ) -> dict[str, Any]:
         """一次性返回标题候选 + 标签 + 摘要 + SEO + 封面建议。"""
         titles, tags, summary, seo, covers = await asyncio_gather(
-            self.generate_titles(content, platform),
-            self.recommend_tags(content, platform),
-            self.generate_summary(content),
-            self.analyze_seo(title, content, platform),
-            self.suggest_cover(content),
+            self.generate_titles(content, platform, system_prompt=system_prompt),
+            self.recommend_tags(content, platform, system_prompt=system_prompt),
+            self.generate_summary(content, system_prompt=system_prompt),
+            self.analyze_seo(title, content, platform, system_prompt=system_prompt),
+            self.suggest_cover(content, system_prompt=system_prompt),
         )
         return {
             "titles": titles,
