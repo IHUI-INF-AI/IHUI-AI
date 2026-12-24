@@ -582,6 +582,20 @@ export function flowSearchNodeFocus(
 }
 
 /**
+ * 搜索导航条步进下标(Web / RN 单一真相源):
+ *  - 上一处 / 下一处 / 回车与方向键都走同一判据,两端不再各写一份取模;
+ *  - 越界自动首尾循环,非法下标或负数结果归一到 [0, total);
+ *  - total 非正时返回 0,由调用方决定是否禁用切换。
+ */
+export function stepFlowSearchIndex(index: number, total: number, delta: number): number {
+  const size = Number.isFinite(total) ? Math.trunc(total) : 0
+  if (size <= 0) return 0
+  const base = Number.isFinite(index) ? Math.trunc(index) : 0
+  const step = Number.isFinite(delta) ? Math.trunc(delta) : 0
+  return ((base + step) % size + size) % size
+}
+
+/**
  * 引用内容写入输入框草稿(Web / RN 单一真相源):
  *  - 草稿为空:直接填入引用正文(保持「引用到输入框」原行为);
  *  - 草稿已有内容:换行追加,不覆盖用户正在写的问题,可连续引用多个节点;

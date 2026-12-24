@@ -633,6 +633,54 @@ describe('ChatFlowCanvas · 无限画布渲染与交互', () => {
     expect(screen.getByTestId('flow-directory-current-u1-u-0')).toBeTruthy()
     expect(screen.queryByTestId('flow-directory-current-u2-u-0')).toBeNull()
   })
+
+  it('搜索导航条支持回车与方向键逐条切换、Esc 退出和点击位置回到当前命中', () => {
+    render(
+      <ChatFlowCanvas
+        messages={[
+          { id: 'u1', role: 'user', content: '请帮我查苹果的价格', createdAt: 1 } as ChatMessage,
+          assistantMessage({ id: 'a1', content: '第一段苹果很甜\n\n第二段没有' }),
+          assistantMessage({ id: 'a2', content: '第三段苹果很脆' }),
+        ]}
+        isStreaming={false}
+      />,
+    )
+    const node = (id: string) => document.querySelector(`[data-flow-node="${id}"]`)
+    fireEvent.click(screen.getByRole('button', { name: '节点目录' }))
+    fireEvent.change(screen.getByPlaceholderText('搜索节点内容…'), {
+      target: { value: '苹果' },
+    })
+    fireEvent.click(screen.getByTestId('flow-directory-item-a2-c-0'))
+
+    const position = screen.getByTestId('flow-search-position')
+    expect(position.tagName).toBe('BUTTON')
+    expect(position.getAttribute('aria-label')).toBe('定位当前命中')
+    expect(position.textContent).toBe('第 1 / 3 个')
+
+    fireEvent.keyDown(document.body, { key: 'Enter' })
+    expect(screen.getByTestId('flow-search-position').textContent).toBe('第 2 / 3 个')
+    expect(node('a1-c-0')?.getAttribute('data-flow-highlighted')).toBe('1')
+
+    fireEvent.keyDown(document.body, { key: 'ArrowDown' })
+    expect(screen.getByTestId('flow-search-position').textContent).toBe('第 3 / 3 个')
+    expect(node('u1-u-0')?.getAttribute('data-flow-highlighted')).toBe('1')
+
+    fireEvent.keyDown(document.body, { key: 'ArrowUp' })
+    expect(screen.getByTestId('flow-search-position').textContent).toBe('第 2 / 3 个')
+
+    fireEvent.keyDown(document.body, { key: 'Enter', shiftKey: true })
+    expect(screen.getByTestId('flow-search-position').textContent).toBe('第 1 / 3 个')
+    expect(node('a2-c-0')?.getAttribute('data-flow-highlighted')).toBe('1')
+
+    // 点击位置文本不会改变当前序号，只是把当前命中重新居中并恢复高亮
+    fireEvent.click(screen.getByTestId('flow-search-position'))
+    expect(screen.getByTestId('flow-search-position').textContent).toBe('第 1 / 3 个')
+    expect(node('a2-c-0')?.getAttribute('data-flow-highlighted')).toBe('1')
+
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(screen.queryByTestId('flow-search-position')).toBeNull()
+    expect(node('a2-c-0')?.getAttribute('data-flow-highlighted')).toBeNull()
+  })
 })
 
 describe('流式画布性能 · 节点复用(2026-12-17 对标 Chrome)', () => {

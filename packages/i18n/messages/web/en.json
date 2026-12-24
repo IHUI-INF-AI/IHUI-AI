@@ -15055,6 +15055,7 @@
       "searchEmpty": "No matching nodes",
       "searchMatches": "{count} matches",
       "searchPosition": "{current} of {total}",
+      "searchRecenter": "Locate current match",
       "searchPrev": "Previous",
       "searchNext": "Next",
       "searchResults": "Results",

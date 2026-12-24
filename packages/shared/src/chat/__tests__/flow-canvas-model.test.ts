@@ -13,6 +13,7 @@ import {
   flowSearchNodeFocus,
   reuseFlowNodes,
   searchFlowNodes,
+  stepFlowSearchIndex,
   splitFlowContentBlocks,
   type FlowBuildCache,
   type FlowMessageLike,
@@ -169,6 +170,17 @@ describe('shared flow canvas model', () => {
     expect(flowSearchNodeFocus('a2-c-0', null, '', null, '苹果')).toEqual({
       highlighted: false,
     })
+  })
+
+  it('stepFlowSearchIndex 首尾循环且对非法输入安全归一', () => {
+    expect(stepFlowSearchIndex(0, 3, 1)).toBe(1)
+    expect(stepFlowSearchIndex(2, 3, 1)).toBe(0)
+    expect(stepFlowSearchIndex(0, 3, -1)).toBe(2)
+    expect(stepFlowSearchIndex(1, 3, -5)).toBe(2)
+    expect(stepFlowSearchIndex(-1, 3, 0)).toBe(2)
+    expect(stepFlowSearchIndex(0, 0, 1)).toBe(0)
+    expect(stepFlowSearchIndex(0, -2, 1)).toBe(0)
+    expect(stepFlowSearchIndex(Number.NaN, 3, 1)).toBe(1)
   })
 
   it('appendFlowQuote 空草稿直接填入,已有草稿换行追加且不重复追加同一引用', () => {
