@@ -190,6 +190,18 @@ export const FlowNodeCard = React.memo(function FlowNodeCard({
                 {collapsed ? ta('expand') : ta('collapse')}
               </Button>
             )}
+            {node.kind === 'output' && onRetry && node.messageId && (
+              <Button
+                type="button"
+                size="2xs"
+                variant="ghost"
+                className="shrink-0"
+                data-testid={`flow-node-regenerate-${node.id}`}
+                onClick={() => onRetry(node.messageId as string)}
+              >
+                {t('message.regenerate')}
+              </Button>
+            )}
             {onQuote &&
               (node.kind === 'user' || node.kind === 'output' || node.kind === 'reasoning') && (
                 <Button

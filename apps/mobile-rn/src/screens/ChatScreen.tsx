@@ -2545,7 +2545,7 @@ export function ChatScreen() {
     (messageId: string): void => {
       const targetIdx = messages.findIndex((m) => m.id === messageId)
       const target = targetIdx >= 0 ? messages[targetIdx] : undefined
-      if (!target || target.role !== 'assistant' || !target.error) return
+      if (!target || target.role !== 'assistant') return
       let userIdx = targetIdx - 1
       while (userIdx >= 0 && messages[userIdx]?.role !== 'user') userIdx -= 1
       if (userIdx < 0) return

@@ -662,5 +662,38 @@ describe('RN 原生流式无限画布 ChatFlowCanvas', () => {
     )
     expect(r.queryByTestId('flow-node-error-retry-a1-e')).toBeNull()
   })
+
+  it('最新 AI 输出支持一键重新生成，旧输出和流式期间不显示', () => {
+    const onRetry = vi.fn()
+    const messages = [
+      { id: 'u1', role: 'user' as const, content: '第一问' },
+      { id: 'a1', role: 'assistant' as const, content: '旧回答' },
+      { id: 'u2', role: 'user' as const, content: '第二问' },
+      { id: 'a2', role: 'assistant' as const, content: '最新回答' },
+    ]
+    const r = render(
+      createElement(ChatFlowCanvas, {
+        t,
+        messages,
+        isStreaming: false,
+        onRetry,
+      }),
+    )
+    expect(r.queryByTestId('flow-node-regenerate-a1-c-0')).toBeNull()
+    const btn = r.getByTestId('flow-node-regenerate-a2-c-0')
+    expect(btn.textContent).toContain('chat.flowCanvas.regenerate')
+    fireEvent.click(btn)
+    expect(onRetry).toHaveBeenCalledWith('a2')
+
+    r.rerender(
+      createElement(ChatFlowCanvas, {
+        t,
+        messages,
+        isStreaming: true,
+        onRetry,
+      }),
+    )
+    expect(r.queryByTestId('flow-node-regenerate-a2-c-0')).toBeNull()
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

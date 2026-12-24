@@ -64,6 +64,7 @@ import {
   flowNodeCollapsible,
   flowNodeSnippet,
   flowSearchNodeFocus,
+  lastFlowOutputNodeId,
   searchFlowNodes,
   stepFlowSearchIndex,
   toolStatusLabel,
@@ -106,7 +107,7 @@ export interface ChatFlowCanvasProps {
   onQuote?: (text: string) => void
   /** 复制节点文字;不传则隐藏「复制」 */
   onCopy?: (text: string) => void
-  /** 错误节点一键重试(传了才显示重试按钮) */
+  /** 错误节点一键重试 / 最新回答重新生成(传了才显示对应按钮) */
   onRetry?: (messageId: string) => void
   /** 切换到经典消息列表(保留气泡模式全部既有功能入口) */
   onShowClassic?: () => void
@@ -540,7 +541,11 @@ const FlowNodeCard = memo(function FlowNodeCard({
             <Text style={[cardStyles.toolStatus, { color: metaColor }]}>{toolStatus}</Text>
           ) : null}
 
-          {(canQuote || canCopy || collapsible) && node.text ? (
+          {(canQuote ||
+        canCopy ||
+        collapsible ||
+        (node.kind === 'output' && Boolean(onRetryPress))) &&
+      node.text ? (
             <View style={cardStyles.actionRow}>
               {collapsible ? (
                 <Button
@@ -561,6 +566,18 @@ const FlowNodeCard = memo(function FlowNodeCard({
                       {collapsed ? t('chat.msg.expand') : t('chat.msg.collapse')}
                     </Text>
                   </View>
+                </Button>
+              ) : null}
+              {node.kind === 'output' && onRetryPress ? (
+                <Button
+                  variant="ghost"
+                  size="mini"
+                  onPress={onRetryPress}
+                  testID={`flow-node-regenerate-${node.id}`}
+                >
+                  <Text style={[cardStyles.actionText, { color: metaColor }]}>
+                    {t('chat.flowCanvas.regenerate')}
+                  </Text>
                 </Button>
               ) : null}
               {canQuote ? (
@@ -623,6 +640,7 @@ export function ChatFlowCanvas({
     () => buildFlowNodes(messages, isStreaming, cacheRef.current),
     [messages, isStreaming],
   )
+  const latestOutputNodeId = useMemo(() => lastFlowOutputNodeId(nodes), [nodes])
 
   const [canvasSize, setCanvasSize] = useState({ width: 0, height: 0 })
   const canvasSizeRef = useRef(canvasSize)
@@ -1415,7 +1433,10 @@ export function ChatFlowCanvas({
               onQuote={handleQuote}
               onCopy={handleCopy}
               onRetryPress={
-                onRetry && !isStreaming && item.node.messageId
+                onRetry &&
+                !isStreaming &&
+                item.node.messageId &&
+                (item.node.kind === 'error' || item.node.id === latestOutputNodeId)
                   ? () => onRetry(item.node.messageId as string)
                   : undefined
               }

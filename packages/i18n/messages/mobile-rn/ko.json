@@ -741,6 +741,7 @@
       "searchPosition": "{current} / {total}번째",
       "errorShowDetail": "상세 보기",
       "errorHideDetail": "상세 숨기기",
+      "regenerate": "다시 생성",
       "errorGuide": {
         "modelNotConfigured": {
           "title": "현재 모델이 아직 설정되지 않았습니다",
