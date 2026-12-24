@@ -1230,35 +1230,7 @@
     "storyP1": "2024年、私たちは企業が AI を導入する際に普遍的に直面する「4つの難題」を発見しました: モデル選定の難しさ、ナレッジベース連携の難しさ、クロスプラットフォーム配信の難しさ、チーム協業と課金の難しさ。市販の製品は1つだけ解決するか、クローズドソースでロックインされるか、高すぎて使えないかのいずれかです。",
     "storyP2": "そこで私たちは智匯 AI を作りました: オープンソース、統合、クロスプラットフォーム、セルフホスト可能。12〜18ヶ月の自社開発時間を30分のアカウント開設に圧縮しました。",
     "storyTitle": "なぜ智匯 AI を作ったのか?",
-    "version": "バージョン",
-    "platformAgentsDesc": "ビジュアルドラッグ&ドロップで AI Agent を構築、200+ テンプレート、プラグイン/MCP ツール、ワンクリックで全クライアントに公開。",
-    "platformAgentsTitle": "Agent マーケット & オーケストレーション",
-    "platformCollabDesc": "マルチテナントワークスペース、ロール権限、クレジット共有、監査ログ、SSO/OAuth。",
-    "platformCollabTitle": "チーム協業",
-    "platformMcpDesc": "ネイティブ Model Context Protocol 対応、任意の MCP Server 接続、ツールマーケット 100+ 標準搭載。",
-    "platformMcpTitle": "MCP ツールプロトコル",
-    "platformModelsDesc": "OpenAI/Claude/Qwen/DeepSeek/Zhipu/ERNIE/Doubao/Kimi/Ollama ワンクリック切替、自動フォールバック、コストルーティング。",
-    "platformModelsTitle": "マルチモデル統合スケジューリング",
-    "platformRagDesc": "PDF/Word/Markdown/Web 解析、ベクトル+BM25 ハイブリッド検索、中国語対応、ナレッジグラフ。",
-    "platformRagTitle": "ナレッジベース RAG",
-    "platformWorkflowDesc": "ビジュアルノードキャンバス、トリガー+LLM+ツール+条件分岐+ヒューマンインザループ。",
-    "platformWorkflowTitle": "ワークフローオーケストレーション",
-    "statAgents": "200+",
-    "statAgentsDesc": "Agent テンプレート",
-    "statLanguages": "5",
-    "statLanguagesDesc": "UI 言語",
-    "statOpensource": "100%",
-    "statOpensourceDesc": "コアオープンソース",
-    "statUsers": "25+",
-    "statUsersDesc": "エンタープライズユーザー",
-    "valueCrossDesc": "Web / デスクトップ / ミニプログラム / ブラウザ拡張 / React Native / CLI、1コードベース、1回リリース、全プラットフォーム対応。",
-    "valueCrossTitle": "6クライアント1コード",
-    "valueEnterpriseDesc": "SSO/OAuth、監査ログ、ロール権限、セルフホスト展開、複数の上場企業にサービス提供。",
-    "valueEnterpriseTitle": "エンタープライズ級セキュリティ",
-    "valueFreeDesc": "毎月1,000クレジット、全モデル利用可能、6クライアント同時リリース。Pro版 ¥49/月〜、Enterprise版はセルフホスト対応。",
-    "valueFreeTitle": "個人版永久無料",
-    "valueOpenDesc": "Apache 2.0 ライセンス、コアコード公開、商用利用可、セルフホストコストゼロ。",
-    "valueOpenTitle": "完全オープンソース"
+    "version": "バージョン"
   },
   "accounts": {
     "add": "アカウントを追加",
@@ -8107,9 +8079,6 @@
     "unknownTool": "不明",
     "executeFailed": "実行に失敗しました"
   },
-  "agentCanvas": {
-    "title": "エージェントキャンバス"
-  },
   "agentSwarm": {
     "listViewAriaLabel": "リストビュー",
     "topologyViewAriaLabel": "トポロジービュー"
@@ -12542,16 +12511,7 @@
     "createdLabel": "公開日",
     "updatedLabel": "更新日時",
     "favorited": "お気に入り済み",
-    "favoriteFailed": "操作に失敗しました。後でもう一度お試しください",
-    "officialUrl": "公式サイト",
-    "source": "出典",
-    "language": "言語 / 技術スタック",
-    "license": "ライセンス",
-    "intro": "詳細紹介",
-    "aiReview": "AI クイック評価",
-    "viewStory": "出来事の流れを見る",
-    "relatedNews": "関連ニュース",
-    "relatedSimilar": "類似おすすめ"
+    "favoriteFailed": "操作に失敗しました。後でもう一度お試しください"
   },
   "aiWorldEditPage": {
     "back": "戻る",
@@ -15814,36 +15774,6 @@
     "fallbackPhoneLabel": "電話番号",
     "fallbackQqLabel": "QQ 相談"
   },
-  "contractManager": {
-    "actions": {
-      "cancel": "解約"
-    },
-    "cancelDialog": {
-      "cancelText": "キャンセル",
-      "confirmText": "解約を確認",
-      "content": "解約後は自動引き落としされません。現在の VIP 権益は期限まで有効です。解約しますか?",
-      "title": "自動継続を解約"
-    },
-    "chargeStatus": {
-      "failed": "失敗",
-      "processing": "処理中",
-      "success": "成功"
-    },
-    "empty": "自動継続契約なし",
-    "fields": {
-      "chargeStatus": "引き落とし状態",
-      "lastCharge": "前回引き落とし",
-      "nextCharge": "次回引き落とし",
-      "signedAt": "契約日時"
-    },
-    "planName": "月額サブスクリプション",
-    "title": "契約管理",
-    "status": {
-      "active": "有効",
-      "pending": "契約中",
-      "unknown": "不明"
-    }
-  },
   "course": {
     "studentCount": "{count} 人の受講生",
     "empty": "コースはありません",
@@ -17266,26 +17196,6 @@
       "title": "ショートドラマエディタ"
     }
   },
-  "aiApprovedRules": {
-    "title": "コマンド許可ルール",
-    "description": "承認時に生成されるコマンド接頭辞とネットワーク先の許可ルール。期限で自動失効し、いつでも取り消せます",
-    "empty": "許可ルールはありません",
-    "prefixHeader": "コマンドプレフィックス",
-    "createdAtHeader": "作成日時",
-    "expiresAtHeader": "失効日時",
-    "neverExpires": "無期限",
-    "revoke": "取り消す",
-    "revokeConfirmTitle": "このルールを取り消しますか?",
-    "revokeConfirmContent": "取り消すと、プレフィックス「{prefix}」のコマンドは再度手動承認が必要になります。",
-    "revokeFailed": "取り消しに失敗しました。再試行してください",
-    "loadFailed": "許可ルールの読み込みに失敗しました",
-    "refresh": "更新",
-    "scopeAlways": "長期有効",
-    "scopeSession": "このセッション",
-    "sectionCommands": "コマンド接頭辞",
-    "sectionNetwork": "ネットワーク先",
-    "revokeConfirmContentNetwork": "取り消すと、「{target}」へのアクセスは再び手動承認が必要になります。"
-  },
   "editor": {
     "toolApproval": {
       "grantRuleToggle": "承認してこの種のコマンドを許可に追加",
@@ -17415,8 +17325,7 @@
       "checkingAuth": "ログイン状態を確認中...",
       "loginRequired": "ログインすると質疑応答を確認できます",
       "loadFailed": "質疑応答の読み込みに失敗しました"
-    },
-    "ai": "AI 教育"
+    }
   },
   "eduAi": {
     "a2a": {
@@ -18908,7 +18817,6 @@
   },
   "fields": {
     "applyTime": "申請時間",
-    "chargeStatus": "課金ステータス",
     "cidList": {
       "available": "利用可能なカテゴリ",
       "label": "カテゴリ",
@@ -18939,9 +18847,7 @@
       "placeholder": "紹介を入力"
     },
     "languageDifficulty": "言語難易度",
-    "lastCharge": "前回の課金",
     "learningObstacle": "学習障害",
-    "nextCharge": "次回の課金",
     "orderNo": "注文番号",
     "orderType": "注文タイプ",
     "paidAt": "支払日時",
@@ -18963,7 +18869,6 @@
     "scienceCharacteristicsPlaceholder": "学科特技を入力",
     "scoreRange": "スコア範囲",
     "scoreRangePlaceholder": "スコア範囲を入力(例:80-100)",
-    "signedAt": "契約日時",
     "tagIdList": {
       "label": "タグ",
       "placeholder": "タグを選択"
@@ -22553,30 +22458,6 @@
     "generating": "レポートを生成中…",
     "startFailed": "開始に失敗しました"
   },
-  "memoryManager": {
-    "title": "長期記憶管理",
-    "extract": "このセッションを抽出",
-    "add": "記憶を追加",
-    "subtitle": "セッションをまたいで蓄積するユーザー好み・プロジェクト規約・失敗の教訓。タイプと重要度でフィルタ、手動追加・削除・重要度アップに対応。",
-    "type": "タイプ",
-    "importance": "重要度",
-    "all": "すべて",
-    "totalCount": "全 {count} 件",
-    "contentPlaceholder": "記憶内容を入力してください(例:ユーザーはシンプルで最小限のダークテーマを好む)",
-    "cancel": "キャンセル",
-    "save": "保存",
-    "needLogin": "長期記憶を管理するにはログインしてください(ログイン時のみ)",
-    "extractDone": "抽出完了: {imported} 件をインポート(追加 {added} / 統合 {merged})",
-    "empty": "長期記憶はまだありません。右上の「このセッションを抽出」か手動追加をお試しください",
-    "importanceValue": "重要度 {value}",
-    "boostImportance": "重要度アップ",
-    "delete": "削除",
-    "loading": "読み込み中…",
-    "extractFailed": "抽出に失敗",
-    "addFailed": "追加に失敗",
-    "opFailed": "操作に失敗",
-    "loadFailed": "長期記憶の読み込みに失敗"
-  },
   "computerUse": {
     "title": "Computer Use 可視化コックピット",
     "statusClosed": "ブラウザが未起動",
@@ -25245,7 +25126,6 @@
       "example6Schedule": "毎日 07:00 に実行",
       "example6Output": "AI業界の日刊ニュースレターを作成・配信"
     },
-    "koubo": "ナレーション",
     "kouboPage": {
       "articleNumber": "第 {n} 本",
       "articleUnit": "本",
@@ -25276,9 +25156,7 @@
       "validate": "二重ゲート検証",
       "validateFailedPrefix": "validate 失敗:"
     },
-    "subtitle": "WeChat公式アカウント記事 + ナレーション原稿生成 skill、AIダイアログボックスから直接呼び出し可能",
     "title": "セルフメディアワークベンチ",
-    "wechat": "WeChat",
     "wechatPage": {
       "coverLabel": "カバー画像パス",
       "coverPlaceholder": "output/images/cover.jpg(任意)",
@@ -27955,25 +27833,8 @@
     "emptyStepsHint": "ステップがありません。下の「ステップを追加」から計画を始めましょう。"
   },
   "subagent": {
-    "toolCallsTitle": "{n} 回のツール呼び出し",
     "toolCallsCount": "ツール呼び出し {n} 回",
-    "state": "状態",
-    "role": "役割",
-    "pendingApproval": "承認待ち",
-    "startedAt": "開始時刻",
-    "endedAt": "終了時刻",
-    "duration": "所要時間",
-    "copyThreadId": "スレッド ID をコピー",
-    "toolsCount": "ツール {n} 個",
-    "active": "実行中 {n}",
-    "done": "完了 {n}",
-    "failed": "失敗 {n}",
-    "title": "サブエージェント"
-  },
-  "chargeStatus": {
-    "success": "成功",
-    "failed": "失敗",
-    "processing": "処理中"
+    "pendingApproval": "承認待ち"
   },
   "commandArg": {
     "goalFixTs": {
@@ -28424,9 +28285,6 @@
     "failed": "失敗",
     "skipped": "スキップ"
   },
-  "actions": {
-    "cancel": "キャンセル"
-  },
   "applications": {
     "typeTerminal": "ターミナル",
     "justNow": "たった今",
@@ -28666,8 +28524,6 @@
     "instructor": "講師",
     "rating": "評価",
     "free": "無料",
-    "enrolled": "登録済み",
-    "enroll": "登録",
     "pay": "¥{amount} で購入",
     "lessons": "レッスン",
     "completed": "完了"
@@ -28898,12 +28754,6 @@
     "cancelled": "キャンセル済み",
     "preempted": "プリエンプト済み",
     "quota_exceeded": "上限超過"
-  },
-  "cancelDialog": {
-    "title": "自動更新を解約",
-    "content": "解約後は自動引落が停止しますが、現在の VIP 特典は有効期限まで継続されます。解約しますか？",
-    "confirmText": "解約する",
-    "cancelText": "キャンセル"
   },
   "skillLibrary": {
     "title": "スキルライブラリ"
@@ -29459,7 +29309,6 @@
     "creator": "作成者",
     "uses": "利用回数",
     "rating": "評価",
-    "price": "価格",
     "free": "無料",
     "startChat": "会話を開始"
   },
@@ -29760,15 +29609,6 @@
     "duration": "期間",
     "days": "日",
     "benefits": "会員特典"
-  },
-  "knowledgePlanet": {
-    "title": "ナレッジプラネット",
-    "memberCount": "{count} 人のメンバー",
-    "latestNews": "最新ニュース",
-    "loading": "読み込み中...",
-    "loadFailed": "ニュースの読み込みに失敗しました",
-    "retry": "再試行",
-    "empty": "ニュースはありません"
   },
   "businessLicense": {
     "title": "会社情報",
@@ -32206,12 +32046,6 @@
     "openExternal": "外部ブラウザで開く",
     "idlePlaceholder": "URL を入力するか、AI メッセージ内のリンクをクリックして開いてください"
   },
-  "conversationDetailMode": {
-    "label": "表示レベル",
-    "steps": "ステップ",
-    "commands": "コマンド",
-    "narrative": "説明文"
-  },
   "ambientSuggestions": {
     "title": "次のアクションの候補",
     "suggestionResumeTask": "未完了のタスクを続行",
@@ -32409,14 +32243,6 @@
   "adminHub": {
     "title": "管理",
     "subtitle": "サイト設定・運用・監査"
-  },
-  "domainHub": {
-    "functionCount": "全 {count} 機能",
-    "searchPlaceholder": "機能を検索",
-    "empty": "一致する機能がありません",
-    "subItems": "子項目 {count} 件",
-    "quickAccess": "よく使う機能",
-    "recentlyUsed": "最近使った機能"
   },
   "pwaInstall": {
     "title": "ホーム画面に追加",
@@ -34914,9 +34740,6 @@
     "loginTitle": "ログインして投稿",
     "loginHint": "投稿する前にアカウントへログインしてください"
   },
-  "settingsHub": {
-    "title": "設定"
-  },
   "memberSettings": {
     "title": "環境設定",
     "saving": "保存中…",
@@ -34996,8 +34819,7 @@
     "serviceRating": "サービス評価",
     "ratingCommentPlaceholder": "評価コメント（任意）",
     "submitRating": "評価を送信",
-    "ratingFailed": "評価の送信に失敗しました",
-    "subtitle": "チケット送信、進捗確認、サービス評価"
+    "ratingFailed": "評価の送信に失敗しました"
   },
   "teamsPage": {
     "title": "チーム",
@@ -35085,9 +34907,6 @@
     "ratingCount": "{count} 件の評価",
     "noRatings": "評価はまだありません",
     "installs": "{count} 回インストール",
-    "prevPage": "前へ",
-    "nextPage": "次へ",
-    "pageIndicator": "{page}/{total} ページ",
     "myPurchases": "購入履歴"
   },
   "masterGlobal": {
@@ -39397,13 +39216,6 @@
     "noMatchingAudit": "一致する監査イベントはありません。",
     "noServerEvents": "サーバー側のイベントはまだありません。次回のパブリッシュ/ロールバックが書き込まれます。"
   },
-  "knowledgeList": {
-    "searchPlaceholder": "ナレッジベースのコンテンツを検索…",
-    "searchAriaLabel": "ナレッジベースを検索する",
-    "searchHint": "キーワードを入力して Enter キーを押して検索します",
-    "empty": "一致するコンテンツはまだありません",
-    "resultCount": "合計 {count} 件の結果"
-  },
   "telecomLicense": {
     "licenseTitle": "付加価値電気通信業務経営許可証",
     "licenseSubtitle": "吉林省通信管理局発行・工信部システムで公開照会可能",
@@ -40108,14 +39920,6 @@
     "replies": "コメント {count}",
     "anonymous": "匿名"
   },
-  "taskMonitor": {
-    "sections": {
-      "progress": "進捗とコンテキスト",
-      "activity": "実行アクティビティ",
-      "results": "結果とソース",
-      "auxiliary": "補助機能"
-    }
-  },
   "browseHistory": {
     "title": "閲覧履歴",
     "subtitle": "最近閲覧したコンテンツ",
@@ -40245,21 +40049,6 @@
     "empty": "お気に入りがありません",
     "fetchFailed": "お気に入りの読み込みに失敗しました",
     "loginRequired": "ログイン後にお気に入りの項目を表示できます"
-  },
-  "capabilityAppDetail": {
-    "missingId": "アプリ ID がありません",
-    "loadFailed": "アプリが見つからないか読み込みに失敗しました",
-    "back": "マイアプリに戻る",
-    "loading": "アプリを読み込み中…",
-    "aiGenerated": "AI 生成",
-    "manualCreated": "手動作成"
-  },
-  "newsStoryTrace": {
-    "title": "出来事の流れ",
-    "hotRank": "注目ランキング第 {rank} 位",
-    "sources": "{count} 社の情報源",
-    "participants": "{count} 人が参加",
-    "viewOriginal": "原文を見る"
   },
   "workspaceError": {
     "title": "このページは現在正しく表示されていません",
