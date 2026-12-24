@@ -8659,7 +8659,13 @@ function prewarmInactiveWebTarget() {
   const generation = inactiveTargetWarmGeneration
   const isCancelled = () => activeWebColor !== active ? true : inactiveTargetWarmGeneration !== generation
   const startActive = active
-  const routes = inactiveTargetWarmRoutes()
+  // 备色切流前预热只铺核心公开页 + 高频应用外壳 + 前若干内容页，避免全量 10k+ 路由 × 10 语言桶
+  // 同时驻留内存把公网边缘进程顶到默认 4GB 堆上限而 OOM 重启（实测 3880MB heap out of memory，
+  // 重启后预热进度清零、切流等待门必然超时）；其余长尾页切流后由活跃色按需/后台继续补齐。
+  const warmRoutesRaw = Number(process.env.IHUI_LOCAL_EDGE_INACTIVE_PREWARM_MAX_ROUTES || 96)
+  const warmRoutesMax = warmRoutesRaw > 0 ? Math.floor(warmRoutesRaw) : 0
+  const allWarmRoutes = inactiveTargetWarmRoutes()
+  const routes = warmRoutesMax > 0 ? allWarmRoutes.slice(0, warmRoutesMax) : allWarmRoutes
   const hotContentRouteSet = new Set(discoveredDynamicContentRoutes)
   const routeTasks = []
   for (const route of routes) {
