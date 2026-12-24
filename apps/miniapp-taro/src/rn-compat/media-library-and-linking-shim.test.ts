@@ -36,5 +36,19 @@ describe('XUI-052/053:rn-compat 垫片如实回吐/补齐成员', () => {
     expect(apis).toContain('openSettings: async () =>')
     expect(apis).toContain('Taro.openSetting()')
   })
+
+  it('RN 壳引用的 Asset / LegacyFs / 设备内存成员到垫片有真实出口', () => {
+    expect(platform).toContain('export class Asset')
+    expect(read('src/platform/fs.ts')).toContain(
+      "export * as LegacyFs from '../rn-compat/native-extras'",
+    )
+    const device = read('src/platform/device.ts')
+    expect(device).toContain('export const totalMemory = DeviceImpl.totalMemory')
+    expect(device).toContain('export const getMaxMemoryAsync = DeviceImpl.getMaxMemoryAsync')
+    expect(read('src/platform/linking.ts')).toContain(
+      'export const WebBrowserResultType = WebBrowserImpl.WebBrowserResultType',
+    )
+    expect(read('src/rn-compat/i18n.ts')).toContain('export function tGlobal(')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
