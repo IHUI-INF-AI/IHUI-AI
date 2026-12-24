@@ -6,6 +6,7 @@
 
 /** 加密备份操作按钮排（2026-12-21）：导出 / 导入文件 / 测连通 / 上传 / 从远端还原。 */
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { CloudUpload, Download, Upload } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 
@@ -24,16 +25,17 @@ export function BackupActionButtons({
   onDownload: () => void
   onFile: (file: File) => void
 }) {
+  const t = useTranslations('admin.relayBackupForm')
   const fileRef = React.useRef<HTMLInputElement>(null)
   return (
     <div className="flex flex-wrap gap-2">
       <Button size="sm" variant="outline" disabled={busy} onClick={onExport}>
         <Download className="h-4 w-4" aria-hidden />
-        导出加密备份
+        {t('exportBackup')}
       </Button>
       <Button size="sm" variant="outline" disabled={busy} onClick={() => fileRef.current?.click()}>
         <Upload className="h-4 w-4" aria-hidden />
-        导入备份文件
+        {t('importFile')}
       </Button>
       <input
         ref={fileRef}
@@ -47,14 +49,14 @@ export function BackupActionButtons({
         }}
       />
       <Button size="sm" variant="outline" disabled={busy} onClick={onTest}>
-        测试远端连通
+        {t('test')}
       </Button>
       <Button size="sm" variant="outline" disabled={busy} onClick={onUpload}>
         <CloudUpload className="h-4 w-4" aria-hidden />
-        上传到远端
+        {t('upload')}
       </Button>
       <Button size="sm" variant="outline" disabled={busy} onClick={onDownload}>
-        从远端还原
+        {t('download')}
       </Button>
     </div>
   )
