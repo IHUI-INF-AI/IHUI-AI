@@ -11006,6 +11006,27 @@
       "copyEdit": "複製編輯",
       "applied": "已套用",
       "apply": "套用"
+    },
+    "siteMapPage": {
+      "bucketAll": "全部頁面",
+      "bucketAdmin": "管理後台",
+      "bucketCompany": "我的公司",
+      "bucketUser": "其他使用者頁",
+      "dynamicPages": "動態頁面",
+      "depth1": "一級頁面",
+      "depth2": "二級頁面",
+      "depth3": "三級頁面",
+      "depth4": "深層頁面",
+      "backToAdmin": "返回管理後台",
+      "pageTitle": "全站頁面索引",
+      "intro": "只登記已有頁面，不複製、不移動、不改 URL。按路徑深度分組，搜尋中文頁名或路徑都能直接跳到原頁面；動態頁需要實際業務 ID，所以只展示、不掛連結。",
+      "searchPlaceholder": "搜尋頁面名稱或路徑，例如 人事、/admin/edu",
+      "searchAria": "搜尋頁面名稱或路徑",
+      "dynamicHint": "動態頁，需要實際業務 ID",
+      "dynamicBadge": "動態",
+      "open": "開啟",
+      "emptyTitle": "沒有符合的頁面",
+      "emptyHint": "換個中文頁名或路徑關鍵字，或切回「全部頁面」。"
     }
   },
   "connectors": {
