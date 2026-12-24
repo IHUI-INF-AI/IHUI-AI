@@ -88,6 +88,15 @@ export interface DocxTableCellStyle {
 
 export type DocxTableAlign = 'left' | 'center' | 'right'
 
+export interface DocxTableBorders {
+  readonly top: boolean
+  readonly right: boolean
+  readonly bottom: boolean
+  readonly left: boolean
+  readonly insideH: boolean
+  readonly insideV: boolean
+}
+
 export interface DocxEditableTable {
   /** 在 document.xml 全部顶层 `<w:tbl>` 中的顺序号。 */
   readonly sourceIndex: number
@@ -105,6 +114,10 @@ export interface DocxEditableTable {
   readonly tableAlign: DocxTableAlign | null
   /** 首行是否在跨页时重复作为标题行。 */
   readonly repeatHeader: boolean
+  /** 表格四边统一单元格内边距（单位：缇）；null 表示使用表格默认值。 */
+  readonly cellPadding: number | null
+  /** 整表边框设置；null 表示不显式覆盖表格边框。 */
+  readonly tableBorders: DocxTableBorders | null
 }
 
 export interface DocxTableEdit {
@@ -125,6 +138,10 @@ export interface DocxTableEdit {
   readonly tableAlign?: DocxTableAlign | null
   /** 首行是否跨页重复作为标题行；不传时保留原设置。 */
   readonly repeatHeader?: boolean
+  /** 表格四边统一单元格内边距（单位：缇）；null 表示清除自定义边距，undefined 表示不改动。 */
+  readonly cellPadding?: number | null
+  /** 整表边框；null 表示清除表格级边框覆盖，undefined 表示不改动。 */
+  readonly tableBorders?: DocxTableBorders | null
 }
 
 export interface DocxTablePatch {
@@ -1498,6 +1515,57 @@ function docxRowRepeatHeaderOf(rowXml: string): boolean {
   return !value || !['false', '0', 'off'].includes(value)
 }
 
+function docxTableCellPaddingOf(tableXml: string): number | null {
+  const tblPr = /<w:tblPr>[\s\S]*?<\/w:tblPr>/.exec(tableXml)?.[0] ?? ''
+  const block = /<w:tblCellMar>([\s\S]*?)<\/w:tblCellMar>/.exec(tblPr)?.[1]
+  if (!block) return null
+  const sideOf = (names: readonly string[]): number | null => {
+    for (const name of names) {
+      const tag = new RegExp(`<w:${name}\\b[^>]*/>`).exec(block)?.[0]
+      if (!tag) continue
+      const width = Number(/w:w="(\d+)"/.exec(tag)?.[1])
+      return Number.isFinite(width) && width >= 0 ? width : null
+    }
+    return null
+  }
+  const top = sideOf(['top'])
+  const left = sideOf(['left', 'start'])
+  const bottom = sideOf(['bottom'])
+  const right = sideOf(['right', 'end'])
+  if (top === null || left === null || bottom === null || right === null) return null
+  return top === left && left === bottom && bottom === right ? top : null
+}
+
+function docxTableBordersOf(tableXml: string): DocxTableBorders | null {
+  const tblPr = /<w:tblPr>[\s\S]*?<\/w:tblPr>/.exec(tableXml)?.[0] ?? ''
+  const block = /<w:tblBorders>([\s\S]*?)<\/w:tblBorders>/.exec(tblPr)?.[1]
+  if (!block) return null
+  const sideOf = (name: string): boolean | undefined => {
+    const tag = new RegExp(`<w:${name}\\b[^>]*/>`).exec(block)?.[0]
+    if (!tag) return undefined
+    if (/w:val="(?:nil|none)"/i.test(tag)) return false
+    if (/w:val="single"/i.test(tag)) return true
+    return undefined
+  }
+  const top = sideOf('top')
+  const right = sideOf('right')
+  const bottom = sideOf('bottom')
+  const left = sideOf('left')
+  const insideH = sideOf('insideH')
+  const insideV = sideOf('insideV')
+  if (
+    top === undefined ||
+    right === undefined ||
+    bottom === undefined ||
+    left === undefined ||
+    insideH === undefined ||
+    insideV === undefined
+  ) {
+    return null
+  }
+  return { top, right, bottom, left, insideH, insideV }
+}
+
 function extractDocxTables(xml: string): DocxEditableTable[] {
   const tables: DocxEditableTable[] = []
   for (const table of parseDocxTableNodes(xml)) {
@@ -1519,6 +1587,8 @@ function extractDocxTables(xml: string): DocxEditableTable[] {
       rowHeights: table.rows.map((row) => docxRowHeightOf(row.xml)),
       tableAlign: docxTableAlignOf(table.xml),
       repeatHeader: docxRowRepeatHeaderOf(table.rows[0]!.xml),
+      cellPadding: docxTableCellPaddingOf(table.xml),
+      tableBorders: docxTableBordersOf(table.xml),
     })
   }
   return tables
@@ -1646,7 +1716,7 @@ function applyDocxCellVertical(cellXml: string, vertical: DocxTableCellVertical 
   return `${openMatch[0]}${nextPr}${cellXml.slice(openMatch[0].length)}`
 }
 
-function docxBorderTag(side: 'top' | 'right' | 'bottom' | 'left', enabled: boolean): string {
+function docxBorderTag(side: string, enabled: boolean): string {
   return enabled
     ? `<w:${side} w:val="single" w:sz="4" w:space="0" w:color="000000"/>`
     : `<w:${side} w:val="nil"/>`
@@ -1740,6 +1810,58 @@ function applyDocxTableAlign(prefix: string, align: DocxTableAlign | null | unde
     )
     inner =
       insertAt >= 0 ? `${base.slice(0, insertAt)}${jc}${base.slice(insertAt)}` : `${base}${jc}`
+  }
+  const nextPr = inner ? `<w:tblPr>${inner}</w:tblPr>` : ''
+  if (match) return prefix.replace(match[0], nextPr)
+  if (!nextPr) return prefix
+  return `${nextPr}${prefix}`
+}
+
+function applyDocxTableBorders(
+  prefix: string,
+  borders: DocxTableBorders | null | undefined,
+): string {
+  if (borders === undefined) return prefix
+  const match = /<w:tblPr>([\s\S]*?)<\/w:tblPr>/.exec(prefix)
+  const base = match ? removeWordTag(match[1]!, 'tblBorders') : ''
+  let inner = base
+  if (borders !== null) {
+    const borderXml = `<w:tblBorders>${docxBorderTag('top', borders.top)}${docxBorderTag(
+      'left',
+      borders.left,
+    )}${docxBorderTag('bottom', borders.bottom)}${docxBorderTag(
+      'right',
+      borders.right,
+    )}${docxBorderTag('insideH', borders.insideH)}${docxBorderTag(
+      'insideV',
+      borders.insideV,
+    )}</w:tblBorders>`
+    const insertAt = base.search(
+      /<w:(?:shd|tblLayout|tblCellMar|tblLook|tblCaption|tblDescription)\b/,
+    )
+    inner =
+      insertAt >= 0
+        ? `${base.slice(0, insertAt)}${borderXml}${base.slice(insertAt)}`
+        : `${base}${borderXml}`
+  }
+  const nextPr = inner ? `<w:tblPr>${inner}</w:tblPr>` : ''
+  if (match) return prefix.replace(match[0], nextPr)
+  if (!nextPr) return prefix
+  return `${nextPr}${prefix}`
+}
+
+function applyDocxTableCellPadding(prefix: string, padding: number | null | undefined): string {
+  if (padding === undefined) return prefix
+  const match = /<w:tblPr>([\s\S]*?)<\/w:tblPr>/.exec(prefix)
+  const base = match ? removeWordTag(match[1]!, 'tblCellMar') : ''
+  let inner = base
+  if (padding !== null) {
+    const marXml = `<w:tblCellMar><w:top w:w="${padding}" w:type="dxa"/><w:left w:w="${padding}" w:type="dxa"/><w:bottom w:w="${padding}" w:type="dxa"/><w:right w:w="${padding}" w:type="dxa"/></w:tblCellMar>`
+    const insertAt = base.search(/<w:(?:tblLook|tblCaption|tblDescription)\b/)
+    inner =
+      insertAt >= 0
+        ? `${base.slice(0, insertAt)}${marXml}${base.slice(insertAt)}`
+        : `${base}${marXml}`
   }
   const nextPr = inner ? `<w:tblPr>${inner}</w:tblPr>` : ''
   if (match) return prefix.replace(match[0], nextPr)
@@ -1862,6 +1984,8 @@ function transformDocxTableXml(
   rowHeights?: readonly (number | null)[],
   tableAlign?: DocxTableAlign | null,
   repeatHeader?: boolean,
+  cellPadding?: number | null,
+  tableBorders?: DocxTableBorders | null,
 ): string | null {
   const openMatch = /^<w:tbl(?:\s[^>]*)?>/.exec(tableXml)
   const closeIndex = tableXml.lastIndexOf('</w:tbl>')
@@ -1907,6 +2031,8 @@ function transformDocxTableXml(
     colWidths,
   )
   prefix = applyDocxTableAlign(prefix, tableAlign)
+  prefix = applyDocxTableBorders(prefix, tableBorders)
+  prefix = applyDocxTableCellPadding(prefix, cellPadding)
   const suffix = tableXml.slice(lastRow.end, closeIndex)
   const rebuiltRows: string[] = []
 
@@ -2148,6 +2274,32 @@ export async function patchDocxTables(
     if (edit.repeatHeader !== undefined && typeof edit.repeatHeader !== 'boolean') {
       return { bytes: null, reason: 'table-invalid' }
     }
+    if (
+      edit.cellPadding !== undefined &&
+      edit.cellPadding !== null &&
+      (typeof edit.cellPadding !== 'number' ||
+        !Number.isInteger(edit.cellPadding) ||
+        edit.cellPadding < 0 ||
+        edit.cellPadding > 100000)
+    ) {
+      return { bytes: null, reason: 'table-invalid' }
+    }
+    if (edit.tableBorders !== undefined && edit.tableBorders !== null) {
+      if (typeof edit.tableBorders !== 'object' || Array.isArray(edit.tableBorders)) {
+        return { bytes: null, reason: 'table-invalid' }
+      }
+      const borders = edit.tableBorders
+      if (
+        typeof borders.top !== 'boolean' ||
+        typeof borders.right !== 'boolean' ||
+        typeof borders.bottom !== 'boolean' ||
+        typeof borders.left !== 'boolean' ||
+        typeof borders.insideH !== 'boolean' ||
+        typeof borders.insideV !== 'boolean'
+      ) {
+        return { bytes: null, reason: 'table-invalid' }
+      }
+    }
   }
 
   let nextXml = xml
@@ -2166,6 +2318,8 @@ export async function patchDocxTables(
       edit.rowHeights,
       edit.tableAlign,
       edit.repeatHeader,
+      edit.cellPadding,
+      edit.tableBorders,
     )
     if (nextTable === null) return { bytes: null, reason: 'table-invalid' }
     if (nextTable === tableXml) continue
