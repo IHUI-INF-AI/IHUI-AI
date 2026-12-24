@@ -6,6 +6,7 @@
 
 import * as React from 'react'
 import { Loader2 } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import {
   Dialog,
   DialogContent,
@@ -39,6 +40,7 @@ export function OauthAppCreateDialog({
   onSubmit,
   onClose,
 }: CreateDialogProps) {
+  const t = useTranslations('admin.oauthApps')
   return (
     <Dialog
       open={open}
@@ -49,12 +51,12 @@ export function OauthAppCreateDialog({
       <DialogContent>
         <form onSubmit={onSubmit} className="space-y-4">
           <DialogHeader>
-            <DialogTitle>新建 OAuth 应用</DialogTitle>
-            <DialogDescription>创建开放平台 OAuth 应用</DialogDescription>
+            <DialogTitle>{t('createTitle')}</DialogTitle>
+            <DialogDescription>{t('createDesc')}</DialogDescription>
           </DialogHeader>
           {err && <div className="form-error">{err}</div>}
           <div className="space-y-2">
-            <Label htmlFor="oa-name">应用名称</Label>
+            <Label htmlFor="oa-name">{t('colName')}</Label>
             <Input
               id="oa-name"
               value={form.name}
@@ -62,7 +64,7 @@ export function OauthAppCreateDialog({
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="oa-owner">所属用户ID</Label>
+            <Label htmlFor="oa-owner">{t('colOwner')}</Label>
             <Input
               id="oa-owner"
               value={form.ownerId}
@@ -70,7 +72,7 @@ export function OauthAppCreateDialog({
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="oa-redirect">回调地址（逗号分隔）</Label>
+            <Label htmlFor="oa-redirect">{t('fieldRedirect')}</Label>
             <Input
               id="oa-redirect"
               value={form.redirectUris}
@@ -79,7 +81,7 @@ export function OauthAppCreateDialog({
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="oa-scopes">权限（逗号分隔）</Label>
+            <Label htmlFor="oa-scopes">{t('fieldScopes')}</Label>
             <Input
               id="oa-scopes"
               value={form.scopes}
@@ -90,8 +92,8 @@ export function OauthAppCreateDialog({
           <FormDialogFooter
             pending={savePending}
             onCancel={onClose}
-            cancelLabel="取消"
-            submitLabel="创建"
+            cancelLabel={t('cancel')}
+            submitLabel={t('createSubmit')}
             pendingIconClassName="mr-1 h-4 w-4 animate-spin"
           />
         </form>
@@ -115,6 +117,7 @@ export function OauthAppDeleteDialog({
   onConfirm,
   onClose,
 }: DeleteDialogProps) {
+  const t = useTranslations('admin.oauthApps')
   return (
     <Dialog
       open={!!target}
@@ -124,8 +127,8 @@ export function OauthAppDeleteDialog({
     >
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>删除应用</DialogTitle>
-          <DialogDescription>该操作不可恢复</DialogDescription>
+          <DialogTitle>{t('deleteApp')}</DialogTitle>
+          <DialogDescription>{t('deleteDesc')}</DialogDescription>
         </DialogHeader>
         {err && <div className="form-error">{err}</div>}
         <div className="rounded-md bg-muted/50 px-3 py-2 text-body">
@@ -133,11 +136,11 @@ export function OauthAppDeleteDialog({
         </div>
         <DialogFooter>
           <Button type="button" variant="tertiary" onClick={onClose} disabled={deletePending}>
-            取消
+            {t('cancel')}
           </Button>
           <Button type="button" variant="destructive" disabled={deletePending} onClick={onConfirm}>
             {deletePending && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
-            删除
+            {t('deleteConfirm')}
           </Button>
         </DialogFooter>
       </DialogContent>
