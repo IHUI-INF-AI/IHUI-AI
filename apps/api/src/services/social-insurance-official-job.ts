@@ -473,6 +473,45 @@ export async function loadOfficialScript(jobType: string) {
   }
 }
 
+export interface OfficialScriptState {
+  calibrated: boolean
+  stepsCount: number
+  note: string | null
+  calibratedAt: Date | null
+  version: number
+}
+
+/** 批量读取官方页面脚本校准状态(申报/缴款/凭证总控共用,一次查询,缺行视为未校准) */
+export async function loadOfficialScriptStates(
+  jobTypes: readonly string[],
+): Promise<Record<string, OfficialScriptState>> {
+  const keys = [...new Set(jobTypes.map((key) => String(key || '').trim()).filter(Boolean))]
+  const states: Record<string, OfficialScriptState> = {}
+  if (keys.length === 0) return states
+  const rows = await db
+    .select({
+      jobType: socialInsuranceOfficialScript.jobType,
+      calibrated: socialInsuranceOfficialScript.calibrated,
+      steps: socialInsuranceOfficialScript.steps,
+      note: socialInsuranceOfficialScript.note,
+      calibratedAt: socialInsuranceOfficialScript.calibratedAt,
+      version: socialInsuranceOfficialScript.version,
+    })
+    .from(socialInsuranceOfficialScript)
+    .where(inArray(socialInsuranceOfficialScript.jobType, keys))
+  for (const row of rows) {
+    const steps = Array.isArray(row.steps) ? row.steps : []
+    states[row.jobType] = {
+      calibrated: Boolean(row.calibrated) && steps.length > 0,
+      stepsCount: steps.length,
+      note: row.note ?? null,
+      calibratedAt: row.calibratedAt ?? null,
+      version: row.version ?? 0,
+    }
+  }
+  return states
+}
+
 export async function saveOfficialScript(input: {
   jobType: string
   steps: unknown
