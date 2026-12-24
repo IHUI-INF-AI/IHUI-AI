@@ -421,6 +421,8 @@ describe('Magpie Artifacts desktop capability', () => {
     expect(await okValue({ module: 'install', method: 'state' })).toBe('available')
     expect(await okValue({ module: 'install', method: 'request' })).toBe('installed')
     expect(await okValue({ module: 'install', method: 'state' })).toBe('installed')
+    expect(await okValue({ module: 'install', method: 'uninstall' })).toBe('available')
+    expect(await okValue({ module: 'install', method: 'state' })).toBe('available')
     expect((await call({ module: 'bogus', method: 'x' })).statusCode).toBe(400)
     expect((await call({ module: 'fs', method: 'bogus' })).statusCode).toBe(200)
   })
@@ -469,6 +471,7 @@ describe('Magpie Artifacts desktop capability', () => {
         readImage: () => Promise<string>
       }
       permissions: { request: (tier: string) => Promise<unknown> }
+      install: { state: () => Promise<string>; uninstall: () => Promise<string> }
     }
     expect(desktop).toBeTruthy()
     const platformP = desktop.os.platform()
@@ -504,6 +507,12 @@ describe('Magpie Artifacts desktop capability', () => {
     expect(calls[5]).toMatchObject({ module: 'clipboard', method: 'readImage', args: [] })
     shellResponders.shift()!('data:image/png;base64,AA==')
     await expect(imageP).resolves.toBe('data:image/png;base64,AA==')
+
+    expect(Object.keys(desktop.install)).toEqual(['state', 'request'])
+    const uninstallP = desktop.install.uninstall()
+    expect(calls[6]).toMatchObject({ module: 'install', method: 'uninstall', args: [] })
+    shellResponders.shift()!('available')
+    await expect(uninstallP).resolves.toBe('available')
   })
 
   it('streams PTY output and exits with a process tree kill on reset', async () => {
