@@ -12,6 +12,7 @@
 
 import Link from 'next/link'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
+import { useTranslations } from 'next-intl'
 import { useMemo, useState } from 'react'
 import { Button } from '@ihui/ui-react'
 import { useMutation, useQuery } from '@tanstack/react-query'
@@ -76,37 +77,38 @@ interface DriftPatrolStatus {
   last: DriftPatrolState | null
 }
 
-const STATUS_META: Record<DriftStatus, { label: string; className: string; dotClassName: string }> =
+const STATUS_META: Record<DriftStatus, { labelKey: string; className: string; dotClassName: string }> =
   {
     ok: {
-      label: '一致',
+      labelKey: 'statusOk',
       className: 'bg-emerald-50 text-emerald-700',
       dotClassName: 'bg-emerald-500',
     },
     warning: {
-      label: '有警告',
+      labelKey: 'statusWarning',
       className: 'bg-amber-50 text-amber-700',
       dotClassName: 'bg-amber-500',
     },
     error: {
-      label: '阻断',
+      labelKey: 'statusError',
       className: 'border-line-danger bg-red-50 text-red-700',
       dotClassName: 'bg-red-500',
     },
     unavailable: {
-      label: '读取失败',
+      labelKey: 'statusUnavailable',
       className: 'bg-orange-50 text-orange-700',
       dotClassName: 'bg-orange-500',
     },
   }
 
 export default function GenUiDriftPage() {
+  const t = useTranslations('admin.genUiDrift')
   const [issuesOnly, setIssuesOnly] = useState(false)
   const patrolQuery = useQuery({
     queryKey: ['gen-ui-drift-patrol'],
     queryFn: () =>
       apiOrThrow<DriftPatrolStatus>('/api/gen-ui/drift/patrol', {
-        fallbackError: '读取表结构巡检状态失败',
+        fallbackError: t('fetchError'),
       }),
     refetchInterval: 30_000,
     refetchOnWindowFocus: true,
@@ -115,7 +117,7 @@ export default function GenUiDriftPage() {
     mutationFn: () =>
       apiOrThrow<DriftPatrolState>('/api/gen-ui/drift/patrol/run', {
         method: 'POST',
-        fallbackError: '手动巡检失败',
+        fallbackError: t('runError'),
       }),
     onSuccess: () => {
       void patrolQuery.refetch()
@@ -141,14 +143,14 @@ export default function GenUiDriftPage() {
     },
     {
       key: 'table',
-      title: '来源表',
+      title: t('colTable'),
       render: (item) => (
         <span className="text-label text-muted-foreground">{item.table ?? '—'}</span>
       ),
     },
     {
       key: 'status',
-      title: '状态',
+      title: t('colStatus'),
       render: (item) => {
         const meta = STATUS_META[item.status]
         return (
@@ -160,34 +162,34 @@ export default function GenUiDriftPage() {
             )}
           >
             <span className={cn('h-1.5 w-1.5 rounded-full', meta.dotClassName)} />
-            {meta.label}
+            {t(meta.labelKey)}
           </span>
         )
       },
     },
     {
       key: 'blocking',
-      title: '阻断',
+      title: t('colBlocking'),
       render: (item) =>
         item.blocking ? (
-          <span className="text-label font-medium text-red-700">阻断</span>
+          <span className="text-label font-medium text-red-700">{t('blockingYes')}</span>
         ) : (
           <span className="text-label text-muted-foreground">—</span>
         ),
     },
     {
       key: 'issueCount',
-      title: '问题数',
+      title: t('colIssueCount'),
       render: (item) => <span className="text-label text-muted-foreground">{item.issueCount}</span>,
     },
     {
       key: 'message',
-      title: '说明',
+      title: t('colMessage'),
       render: (item) => (
         <span className="block max-w-[420px] text-label leading-5 text-muted-foreground">
           {item.message}
           {item.issueCount > 1 && (
-            <span className="ml-1 text-muted-foreground/80">（另 {item.issueCount - 1} 条）</span>
+            <span className="ml-1 text-muted-foreground/80">{t('moreIssues', { count: item.issueCount - 1 })}</span>
           )}
         </span>
       ),
@@ -203,12 +205,11 @@ export default function GenUiDriftPage() {
             className="font-[weight:inherit] mb-2 inline-flex items-center gap-1 text-label text-muted-foreground hover:text-foreground"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            返回生成式 UI 管理台
+            {t('backAdmin')}
           </Link>
-          <AdminPageTitle>表结构巡检</AdminPageTitle>
+          <AdminPageTitle>{t('title')}</AdminPageTitle>
           <p className="text-body text-muted-foreground">
-            跨页面检查已发布 spec 与来源表的列/主键/只读/类型/默认值/字典是否仍然匹配；只读，不会改
-            spec 或表结构。
+            {t('subtitle')}
           </p>
         </div>
         <Button
@@ -223,7 +224,7 @@ export default function GenUiDriftPage() {
           ) : (
             <RefreshCw className="h-4 w-4" />
           )}
-          刷新
+          {t('refresh')}
         </Button>
       </div>
 
@@ -243,18 +244,18 @@ export default function GenUiDriftPage() {
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="flex items-center gap-2 section-title-sm">
                 <Clock className="h-4 w-4 text-muted-foreground" />
-                自动巡检
+                {t('autoPatrol')}
               </h2>
               <span className="inline-flex rounded-md border border-line-container bg-muted px-2 py-0.5 text-caption text-muted-foreground">
                 {patrolQuery.isLoading
-                  ? '读取中'
+                  ? t('reading')
                   : patrol?.enabled
-                    ? `每 ${intervalLabel(patrol.intervalMs)}`
-                    : '未启用'}
+                    ? t('everyInterval', { interval: intervalLabel(patrol.intervalMs) })
+                    : t('disabled')}
               </span>
             </div>
             <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">
-              服务端定时读取已发布 spec 与来源表真实结构，结果写入 configs；本页只读展示。
+              {t('autoPatrolHint')}
             </p>
           </div>
           <Button
@@ -270,7 +271,7 @@ export default function GenUiDriftPage() {
             ) : (
               <Play className="h-4 w-4" />
             )}
-            {runPatrol.isPending ? '巡检中…' : '立即巡检'}
+            {runPatrol.isPending ? t('patrolling') : t('runNow')}
           </Button>
         </div>
 
@@ -279,23 +280,22 @@ export default function GenUiDriftPage() {
             data-testid="gen-ui-drift-patrol-last"
             className="font-[weight:inherit] mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 pt-3 text-label text-muted-foreground"
           >
-            <span>上次巡检 {formatTime(last.checkedAt)}</span>
-            <span>{last.trigger === 'manual' ? '手动' : '定时'}触发</span>
-            <span>用时 {durationLabel(last.durationMs)}</span>
+            <span>{t('lastChecked', { time: formatTime(last.checkedAt) })}</span>
+            <span>{t(last.trigger === 'manual' ? 'triggerManual' : 'triggerScheduled')}</span>
+            <span>{t('duration', { duration: durationLabel(last.durationMs) })}</span>
             <span className="text-foreground">
-              已发布 {last.databasePages} / 适用 {last.applicable} / 通过 {last.okCount} / 阻断{' '}
-              {last.blockingCount} / 警告 {last.warningCount} / 读取失败 {last.unavailableCount}
+              {t('statsLine', { pages: last.databasePages, applicable: last.applicable, ok: last.okCount, blocking: last.blockingCount, warning: last.warningCount, unavailable: last.unavailableCount })}
             </span>
           </div>
         ) : (
           <p className="font-[weight:inherit] mt-3 pt-3 text-label text-muted-foreground">
-            还没有巡检记录。可以点「立即巡检」先跑一次；未启用自动巡检不影响手动检查。
+            {t('noRecord')}
           </p>
         )}
 
         {last?.error && (
           <p className="font-[weight:inherit] mt-3 rounded-md border border-line-danger bg-red-50 px-3 py-2 text-label text-red-700">
-            巡检执行失败：{last.error}
+            {t('patrolFailed', { error: last.error })}
           </p>
         )}
 
@@ -306,10 +306,10 @@ export default function GenUiDriftPage() {
           >
             <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
             <div>
-              <p className="font-medium">发现 {last.blockingCount} 个阻断项，页面可能已经不可用</p>
+              <p className="font-medium">{t('blockingAlert', { count: last.blockingCount })}</p>
               {firstBlocking && (
                 <p className="mt-0.5 leading-5">
-                  {firstBlocking.specId} · {firstBlocking.table ?? '来源表缺失'}：
+                  {firstBlocking.specId} · {firstBlocking.table ?? t('tableMissing')}：
                   {firstBlocking.message}
                 </p>
               )}
@@ -324,7 +324,7 @@ export default function GenUiDriftPage() {
           >
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
             <div>
-              <p className="font-medium">有 {last.unavailableCount} 个页面读取不到来源表结构</p>
+              <p className="font-medium">{t('unavailableAlert', { count: last.unavailableCount })}</p>
               {firstUnavailable && (
                 <p className="mt-0.5 leading-5">
                   {firstUnavailable.specId} · {firstUnavailable.message}
@@ -344,23 +344,20 @@ export default function GenUiDriftPage() {
               className="font-[weight:inherit] mt-3 flex items-start gap-2 rounded-md bg-amber-50 px-3 py-2 text-label text-amber-700"
             >
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-              <p>
-                发现 {last.warningCount}{' '}
-                个页面有非阻断警告（新增列、类型族、默认值/字典候选等），不影响当前发布，但建议同步。
-              </p>
+              <p>{t('warningAlert', { count: last.warningCount })}</p>
             </div>
           )}
 
         {runPatrol.isError && (
           <p className="font-[weight:inherit] mt-3 rounded-md border border-line-danger bg-red-50 px-3 py-2 text-label text-red-700">
-            手动巡检失败：{toFriendlyOr(runPatrol.error, '未知错误')}
+            {t('manualRunFailed', { error: toFriendlyOr(runPatrol.error, t('unknownError')) })}
           </p>
         )}
       </section>
 
       {patrolQuery.isError && (
         <div className="font-[weight:inherit] rounded-lg border border-line-danger bg-red-50 px-4 py-6 text-body text-red-700">
-          读取失败：{toFriendlyOr(patrolQuery.error, '未知错误')}
+          {t('loadFailed', { error: toFriendlyOr(patrolQuery.error, t('unknownError')) })}
         </div>
       )}
 
@@ -370,21 +367,21 @@ export default function GenUiDriftPage() {
             <div className="rounded-lg bg-shell-panel p-4">
               <div className="font-[weight:inherit] flex items-center gap-2 text-label text-muted-foreground">
                 <Database className="h-3.5 w-3.5" />
-                已发布页面
+                {t('cardPublished')}
               </div>
               <p className="mt-2 text-display font-semibold">{last.databasePages}</p>
             </div>
             <div className="rounded-lg bg-shell-panel p-4">
               <div className="font-[weight:inherit] flex items-center gap-2 text-label text-muted-foreground">
                 <Table2 className="h-3.5 w-3.5" />
-                适用页面
+                {t('cardApplicable')}
               </div>
               <p className="mt-2 text-display font-semibold">{last.applicable}</p>
             </div>
             <div className="rounded-lg bg-emerald-50 p-4">
               <div className="font-[weight:inherit] flex items-center gap-2 text-label text-emerald-700">
                 <CheckCircle2 className="h-3.5 w-3.5" />
-                通过
+                {t('cardPassed')}
               </div>
               <p className="mt-2 text-display font-semibold text-emerald-700">{last.okCount}</p>
             </div>
@@ -409,7 +406,7 @@ export default function GenUiDriftPage() {
                 )}
               >
                 <AlertTriangle className="h-3.5 w-3.5" />
-                需关注
+                {t('cardAttention')}
               </div>
               <p
                 className={cn(
@@ -429,9 +426,9 @@ export default function GenUiDriftPage() {
           <section className="rounded-lg border border-line-container bg-shell-panel">
             <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
               <div>
-                <h2 className="section-title-sm">页面明细</h2>
+                <h2 className="section-title-sm">{t('detailTitle')}</h2>
                 <p className="font-[weight:inherit] mt-0.5 text-label text-muted-foreground">
-                  生成于 {formatTime(last.checkedAt)} · 共 {last.items.length} 个适用页面
+                  {t('detailMeta', { time: formatTime(last.checkedAt), count: last.items.length })}
                 </p>
               </div>
               <label className="font-[weight:inherit] inline-flex items-center gap-2 text-label text-muted-foreground">
@@ -441,14 +438,14 @@ export default function GenUiDriftPage() {
                   onChange={(event) => setIssuesOnly(event.target.checked)}
                   className="h-3.5 w-3.5"
                 />
-                只看问题
+                {t('issuesOnly')}
               </label>
             </div>
             <DataTable<DriftPatrolItem>
               columns={columns}
               data={items}
               rowKey={(item) => item.specId}
-              emptyState="没有符合筛选条件的页面。"
+              emptyState={t('emptyFiltered')}
               rowClassName="even:bg-muted/30"
             />
           </section>
@@ -457,8 +454,9 @@ export default function GenUiDriftPage() {
         !patrolQuery.isLoading &&
         !patrolQuery.isError && (
           <div className="font-[weight:inherit] rounded-lg bg-shell-panel px-4 py-8 text-body text-muted-foreground">
-            还没有可展示的巡检结果。已发布页面里没有{' '}
-            <code className="font-mono">gen.&lt;table&gt;.list</code> 形态的 spec，或尚未运行巡检。
+            {t('emptyResultA')}{' '}
+            <code className="font-mono">gen.&lt;table&gt;.list</code>
+            {t('emptyResultB')}
           </div>
         )
       )}
