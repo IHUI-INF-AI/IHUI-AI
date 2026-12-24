@@ -12007,6 +12007,29 @@
       "rescan": "Rescan",
       "pluginWarn": "Plugin {plugin} load warning: {error}",
       "emptyPi": "No pi packages in the plugin directory yet (package.json with pi manifest, pi-package keyword or @earendil-works/pi-coding-agent dependency)."
+    },
+    "relayLibraryCheck": {
+      "title": "Plugin Directory Check (Plugins)",
+      "webOnly": "Platform exclusive: Web Admin",
+      "desc": "Scans plugin packages under Library plugins (.claude-plugin/plugin.json, SKILL.md, hooks and scripts) with local static rules only; files are not read when the security check above is off.",
+      "recheck": "Recheck",
+      "checking": "Checking plugin directory…",
+      "checkFailed": "Plugin directory check failed",
+      "emptyPlugins": "No plugins in the plugins directory yet.",
+      "summary": "{files} files · {warnings} warnings · {notes} notes",
+      "missingSkillSuffix": " · Missing SKILL.md"
+    },
+    "magpieUsagePanel": {
+      "title": "Usage Ledger › Request Details",
+      "desc": "Gateway calls and reported/session-direct ledger (read-only, desensitized, no original conversation): requests over time with each retry candidate attempt (source, anonymous account, model, status, latency, error summary).",
+      "refreshLedger": "Refresh Ledger",
+      "requestsTitle": "Requests",
+      "loadedSummary": "Loaded {loaded} / {total}",
+      "loadingRequests": "Loading request ledger...",
+      "loadFailed": "Failed to load request ledger: {reason}",
+      "emptyFiltered": "No requests match the current filters. Try another period or clear the keyword.",
+      "loadMore": "Load More",
+      "loadNextFailed": "Failed to load next page, please retry."
     }
   },
   "connectors": {
