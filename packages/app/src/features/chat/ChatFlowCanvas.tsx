@@ -1,6 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍‌​​‌​​‌‍‍​​‌​‌‌​‌‍​‌​​‌​‌‍‍​‌​​‌​​‌‍‍‌‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​‌​​​‌‍‍‌‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‍‌​‌​‌​‌​‍‌​‌‌​‌‌‌‍‍​‌​‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​​‌​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​​​​‌‌‍‍‌​‌‌‌​‌​‍‍​‌​‌​‌‌​‍‍​​‌​‌‌‌​‍‍​‌​​‌​‌‍‍​​‌‌​​‌​‍‍​​‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
  * RN 原生流式无限画布 —— 与 Web `ChatFlowCanvas` 共用 @ihui/shared/chat 的节点拆框模型。
@@ -62,7 +62,8 @@ import {
   type CanvasPoint,
 } from '@ihui/shared/canvas'
 import { stripInlineMarkdown } from '@ihui/shared/utils/strip-inline-markdown'
-import { AppModal, Button, Input, Tappable } from '@ihui/ui-native'
+import { AppModal, Button, CloseButton, Input, Tappable, badgeBox, badgeTextStyle } from '@ihui/ui-native'
+import { EmptyState } from '../../components/ScreenStates'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 
@@ -325,8 +326,8 @@ const FlowNodeCard = memo(function FlowNodeCard({
           ]}
         >
           <View style={cardStyles.head}>
-            <View style={[cardStyles.badge, { backgroundColor: badgeBg }]}>
-              <Text style={[cardStyles.badgeText, { color: badgeText }]}>
+            <View style={[badgeBox, { backgroundColor: badgeBg }]}>
+              <Text style={[badgeTextStyle, { color: badgeText }]}>
                 {KIND_LABEL[node.kind]}
               </Text>
             </View>
@@ -854,30 +855,25 @@ export function ChatFlowCanvas({
       ) : null}
 
       {empty ? (
-        <View style={stylesStatic.emptyWrap} pointerEvents="none">
+        <View style={stylesStatic.canvasHint} pointerEvents="none">
           <View
             style={[
-              stylesStatic.emptyCard,
+              stylesStatic.canvasHintCard,
               { backgroundColor: tk.surface.card, borderColor: tk.line.container },
             ]}
           >
-            <Text
-              style={[
-                stylesStatic.emptyBadge,
-                { backgroundColor: tk.surface.muted, color: tk.text.secondary },
-              ]}
-            >
-              {t('chat.flowCanvas.emptyBadge')}
-            </Text>
-            <Text style={[stylesStatic.emptyTitle, { color: tk.text.primary }]}>
-              {t('chat.flowCanvas.emptyTitle')}
-            </Text>
-            <Text style={[stylesStatic.emptyHint, { color: tk.text.secondary }]}>
-              {t('chat.flowCanvas.emptyHint')}
-            </Text>
-            <Text style={[stylesStatic.emptyGesture, { color: tk.text.tertiary }]}>
-              {t('chat.flowCanvas.gestureHint')}
-            </Text>
+            <View style={[badgeBox, { backgroundColor: tk.surface.muted }]}>
+              <Text style={[badgeTextStyle, { color: tk.text.secondary }]}>
+                {t('chat.flowCanvas.emptyBadge')}
+              </Text>
+            </View>
+            <EmptyState
+              dense
+              title={t('chat.flowCanvas.emptyTitle')}
+              desc={t('chat.flowCanvas.emptyHint') + '
+' + t('chat.flowCanvas.gestureHint')}
+              colorScheme={colorScheme}
+            />
             <ArrowDown size={ICON_SIZES.md} color={tk.text.tertiary} strokeWidth={1.6} />
           </View>
         </View>
@@ -970,30 +966,24 @@ export function ChatFlowCanvas({
 
       {nodes.length > 0 ? (
         <View style={stylesStatic.zoomControls} pointerEvents="box-none">
-          <Tappable
-            accessibilityRole="button"
+          <Button
+            variant="secondary"
+            size="icon-xl"
             accessibilityLabel={t('chat.flowCanvas.zoomIn')}
             testID="flow-zoom-in"
             onPress={() => zoomAroundCenter(viewportRef.current.zoom * 1.2)}
-            style={[
-              stylesStatic.zoomBtn,
-              { backgroundColor: tk.surface.card, borderColor: tk.line.container },
-            ]}
           >
             <Plus size={ICON_SIZES.sm} color={tk.text.primary} strokeWidth={2} />
-          </Tappable>
-          <Tappable
-            accessibilityRole="button"
+          </Button>
+          <Button
+            variant="secondary"
+            size="icon-xl"
             accessibilityLabel={t('chat.flowCanvas.zoomOut')}
             testID="flow-zoom-out"
             onPress={() => zoomAroundCenter(viewportRef.current.zoom / 1.2)}
-            style={[
-              stylesStatic.zoomBtn,
-              { backgroundColor: tk.surface.card, borderColor: tk.line.container },
-            ]}
           >
             <Minus size={ICON_SIZES.sm} color={tk.text.primary} strokeWidth={2} />
-          </Tappable>
+          </Button>
         </View>
       ) : null}
 
@@ -1072,15 +1062,13 @@ export function ChatFlowCanvas({
                     </View>
                   </Button>
                 ) : null}
-                <Button
-                  variant="ghost"
-                  size="mini"
+                <CloseButton
+                  size="sm"
+                  tone="muted"
                   onPress={closeDirectory}
                   accessibilityLabel={t('common.close')}
                   testID="flow-directory-close"
-                >
-                  <X size={ICON_SIZES.sm} color={tk.text.secondary} />
-                </Button>
+                />
               </View>
             </View>
             <View style={[stylesStatic.dirSearchRow, { borderBottomColor: tk.line.divider }]}>
@@ -1116,11 +1104,15 @@ export function ChatFlowCanvas({
               keyboardShouldPersistTaps="handled"
             >
               {directoryHits.length === 0 ? (
-                <Text style={[stylesStatic.dirEmpty, { color: tk.text.secondary }]}>
-                  {dirQuery.trim()
-                    ? t('chat.flowCanvas.searchEmpty')
-                    : t('chat.flowCanvas.directoryEmpty')}
-                </Text>
+                <EmptyState
+                  dense
+                  title={
+                    dirQuery.trim()
+                      ? t('chat.flowCanvas.searchEmpty')
+                      : t('chat.flowCanvas.directoryEmpty')
+                  }
+                  colorScheme={colorScheme}
+                />
               ) : (
                 directoryHits.map(({ node, index }) => {
                   const tone = kindTone(node.kind, tk)
@@ -1135,11 +1127,11 @@ export function ChatFlowCanvas({
                     >
                       <View
                         style={[
-                          stylesStatic.dirBadge,
-                          { backgroundColor: tone.bg, borderColor: tone.border },
+                          badgeBox,
+                          { backgroundColor: tone.bg, borderColor: tone.border, borderWidth: 1 },
                         ]}
                       >
-                        <Text style={[stylesStatic.dirBadgeText, { color: tone.fg }]}>
+                        <Text style={[badgeTextStyle, { color: tone.fg }]}>
                           {KIND_LABEL[node.kind]}
                         </Text>
                       </View>
@@ -1179,7 +1171,7 @@ const stylesStatic = StyleSheet.create({
     flex: 1,
     overflow: 'hidden',
   },
-  emptyWrap: {
+  canvasHint: {
     position: 'absolute',
     top: 0,
     right: 0,
@@ -1189,7 +1181,7 @@ const stylesStatic = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: rnSpacingFor.pagePadX,
   },
-  emptyCard: {
+  canvasHintCard: {
     width: '100%',
     maxWidth: CARD_MAX_WIDTH,
     alignItems: 'center',
@@ -1198,31 +1190,6 @@ const stylesStatic = StyleSheet.create({
     borderRadius: rnRadius['2xl'],
     borderWidth: 1,
     borderStyle: 'dashed',
-  },
-  emptyBadge: {
-    overflow: 'hidden',
-    paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rnSpacing['2xs'],
-    borderRadius: rnRadius.md,
-    fontSize: rnType.label.size,
-    lineHeight: rnType.label.lineHeight,
-    fontWeight: FONT_WEIGHTS.medium,
-  },
-  emptyTitle: {
-    fontSize: rnType.heading.size,
-    lineHeight: rnType.heading.lineHeight,
-    fontWeight: FONT_WEIGHTS.semibold,
-    textAlign: 'center',
-  },
-  emptyHint: {
-    fontSize: rnType.bodySm.size,
-    lineHeight: rnType.bodySm.lineHeight,
-    textAlign: 'center',
-  },
-  emptyGesture: {
-    fontSize: rnType.label.size,
-    lineHeight: rnType.label.lineHeight,
-    textAlign: 'center',
   },
   liveDot: {
     width: ICON_SIZES.xs,
@@ -1262,14 +1229,6 @@ const stylesStatic = StyleSheet.create({
     left: rnSpacingFor.pagePadX,
     bottom: rnSpacing.xl,
     gap: rnSpacingFor.cardGap,
-  },
-  zoomBtn: {
-    width: rnSpacing['3xl'],
-    height: rnSpacing['3xl'],
-    borderRadius: rnRadius['2xl'],
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   followBtn: {
     position: 'absolute',
@@ -1356,29 +1315,12 @@ const stylesStatic = StyleSheet.create({
     paddingHorizontal: rnSpacingFor.pagePadX,
     paddingBottom: rnSpacingFor.pageBottom,
   },
-  dirEmpty: {
-    paddingVertical: rnSpacing['3xl'],
-    textAlign: 'center',
-    fontSize: rnType.body.size,
-    lineHeight: rnType.body.lineHeight,
-  },
   dirItem: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: rnSpacing.md,
     paddingVertical: rnSpacing.md,
     borderBottomWidth: 1,
-  },
-  dirBadge: {
-    borderWidth: 1,
-    borderRadius: rnRadius.md,
-    paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rnSpacing['2xs'],
-  },
-  dirBadgeText: {
-    fontSize: rnType.label.size,
-    lineHeight: rnType.label.lineHeight,
-    fontWeight: FONT_WEIGHTS.medium,
   },
   dirItemBody: {
     flex: 1,
@@ -1417,16 +1359,6 @@ function createCardStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacingFor.gapTight,
-    },
-    badge: {
-      borderRadius: rnRadius.md,
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing['2xs'],
-    },
-    badgeText: {
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.lineHeight,
-      fontWeight: FONT_WEIGHTS.medium,
     },
     title: {
       flex: 1,
@@ -1487,3 +1419,4 @@ function createCardStyles(tk: AppThemeTokens) {
     },
   })
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

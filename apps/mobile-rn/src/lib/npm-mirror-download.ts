@@ -34,6 +34,7 @@
  *   4. 传输层可注入:单测用假传输钉住映射/回退/对账,不碰真网络。
  */
 
+import { log } from '@ihui/ui-native'
 import { sleep } from '@ihui/shared/utils/async'
 import { File, FileMode } from '@/platform/fs'
 import {
@@ -562,7 +563,7 @@ export async function downloadApkFromNpmMirror(
           cancellation: external,
           onProgress: opts.onProgress,
         })
-        console.log('[npm-mirror] native ok probeMs=' + probeMs + ' nativeMs=' + (Date.now() - nativeStartedAt))
+        log.info('[npm-mirror] native ok probeMs=' + probeMs + ' nativeMs=' + (Date.now() - nativeStartedAt))
         const actualTotal = result.bytes > 0 ? result.bytes : totalBytes
         const size = new File(opts.uri).size
         if (size === null || actualTotal <= 0 || size !== actualTotal) {
