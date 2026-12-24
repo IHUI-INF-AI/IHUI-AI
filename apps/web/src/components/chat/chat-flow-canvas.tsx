@@ -23,6 +23,7 @@ import {
   flowHighlightSegments,
   flowNodeCollapsible,
   flowNodeSnippet,
+  flowSearchNodeFocus,
   searchFlowNodes,
 } from './chat-flow-canvas-model'
 import type {
@@ -766,6 +767,13 @@ export function ChatFlowCanvas({
           {visibleNodes.map((node, index) => {
             const collapsible = flowNodeCollapsible(node)
             const collapsed = collapsible && !expandedIds.has(node.id)
+            const focus = flowSearchNodeFocus(
+              node.id,
+              highlightedId,
+              highlightQuery,
+              activeSearchNodeId,
+              searchNav?.query ?? '',
+            )
             return (
               <div key={node.id} className="relative">
                 {(index > 0 || hiddenNodeCount > 0) && (
@@ -777,10 +785,10 @@ export function ChatFlowCanvas({
                 <FlowNodeCard
                   node={node}
                   copied={copiedId === node.id}
-                  highlighted={highlightedId === node.id}
+                  highlighted={focus.highlighted}
                   collapsed={collapsed}
                   collapsible={collapsible}
-                  matchQuery={highlightedId === node.id ? highlightQuery : undefined}
+                  matchQuery={focus.matchQuery}
                   onToggleCollapse={toggleNodeCollapsed}
                   onCopy={handleCopy}
                   onQuote={onQuote}

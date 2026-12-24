@@ -37,6 +37,7 @@ export {
   flowNodeCollapsible,
   flowNodeExcerpt,
   flowNodeSnippet,
+  flowSearchNodeFocus,
   formatClock,
   safePreview,
   searchFlowNodes,
