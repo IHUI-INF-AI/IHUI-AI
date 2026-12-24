@@ -1274,7 +1274,9 @@
       "reloadPluginsCommandList": "Available commands",
       "reloadPluginsNoCommand": "No commands available"
     },
-    "workbenchBackToChat": "Back to standard chat"
+    "workbenchBackToChat": "Back to standard chat",
+    "steer": "Steer now (applies after current tool finishes)",
+    "steerFailed": "Steering failed (queue full or stream ended), please try again later"
   },
   "richAnchorProbe": {
     "flow": "<action>Injecting</action> <detail>{target}</detail>"
@@ -4003,6 +4005,14 @@
               "controlCommand": "Control commands can't be injected into a running turn; the message stays queued",
               "awaitingApproval": "A risky action is awaiting approval; interjection waits until you decide"
             }
+          },
+          "blocked": {
+            "runtimeNoInterject": "This runtime does not support interjection, so it cannot be injected into a running turn",
+            "noRunningTurn": "No turn is currently running, so there is nothing to interject into",
+            "waitingRequestFirst": "Waiting requests must be handled first; please try again later",
+            "controlCommandNoInterject": "Control commands cannot be inserted into a running turn; send it after the current turn ends",
+            "queueChanged": "The queue has changed; review the latest state before acting",
+            "sourceMismatch": "Source mismatch: this action is only available for voice-delegated tasks"
           }
         }
       },

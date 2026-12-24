@@ -77,6 +77,7 @@ import { queueInteractionPerms } from '@ihui/shared/chat/input-notices'
 // G-171a:审批待决事实源(turn-status-line 的 waitingConfirm 同一位,不另取数)
 import { refillDraftAfterWithdraw } from '@ihui/shared/chat/steer-admission'
 import { type FollowUpMode } from '@ihui/shared/chat/queue-interactions'
+import { MASTER_COMPOSER_STREAM_SLOTS } from '@ihui/shared/ui/master-composer-spec'
 
 import { useChatDocRevisionStore } from '@/stores/chat-doc-revision'
 import { useOptionalPaneId } from '@/stores/chat-pane-context'
@@ -1094,6 +1095,7 @@ function MessageInputImpl(props: MessageInputProps) {
                                 : ICON_BUTTON_ACTION_DISABLED_CLASS,
                             )}
                             aria-label={t('steer')}
+                            data-stream-slot={MASTER_COMPOSER_STREAM_SLOTS[0]}
                             data-testid="steer-button"
                           >
                             <Zap className="h-4 w-4" />
@@ -1113,6 +1115,7 @@ function MessageInputImpl(props: MessageInputProps) {
                                 : ICON_BUTTON_ACTION_DISABLED_CLASS,
                             )}
                             aria-label={tq('interruptAndRun')}
+                            data-stream-slot={MASTER_COMPOSER_STREAM_SLOTS[1]}
                             data-testid="interrupt-and-send-button"
                           >
                             <ArrowUp className="h-4 w-4" />
@@ -1129,6 +1132,7 @@ function MessageInputImpl(props: MessageInputProps) {
                             'relative bg-sky-500 text-white hover:bg-sky-600',
                           )}
                           aria-label={stopLabel ?? t('stop')}
+                          data-stream-slot={MASTER_COMPOSER_STREAM_SLOTS[2]}
                           data-testid="stop-button"
                         >
                           <Square className="h-4 w-4" fill="currentColor" />

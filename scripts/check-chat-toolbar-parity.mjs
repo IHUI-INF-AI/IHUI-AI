@@ -121,6 +121,41 @@ function extractRnComposerTokens(raw) {
   return seq.length === 3 ? seq : null
 }
 
+/** Web 流式发送簇:必须按共享契约顺序渲染 Steer → 打断并发送 → Stop 三枚 */
+function extractWebStreamTokens(raw) {
+  const src = stripComments(raw)
+  const steer = src.indexOf('data-testid="steer-button"')
+  const interrupt = src.indexOf('data-testid="interrupt-and-send-button"')
+  const stop = src.indexOf('data-testid="stop-button"')
+  const seq = orderedTokens([
+    ['steer', steer],
+    ['interrupt', interrupt],
+    ['stop', stop],
+  ])
+  return seq.length === 3 ? seq : null
+}
+
+/** RN 流式发送簇:sendCluster 内按契约顺序渲染 Steer → 打断并发送 → Stop 三枚 */
+function extractRnStreamTokens(raw) {
+  const src = stripComments(raw)
+  if (
+    src.indexOf('testID="steer-button"') < 0 ||
+    src.indexOf('testID="interrupt-and-send-button"') < 0 ||
+    src.indexOf('testID="stop-button"') < 0
+  ) {
+    return null
+  }
+  const clusterStart = src.indexOf('<View style={styles.sendCluster}>')
+  if (clusterStart < 0) return null
+  const cluster = src.slice(clusterStart, clusterStart + 400)
+  const seq = orderedTokens([
+    ['steer', cluster.indexOf('{steerButtonNode}')],
+    ['interrupt', cluster.indexOf('{interruptButtonNode}')],
+    ['stop', cluster.indexOf('{stopButtonNode}')],
+  ])
+  return seq.length === 3 ? seq : null
+}
+
 /** Web 画布顶栏右簇:zoom-out → zoom-reset → zoom-in → fit */
 function extractWebFlowTokens(raw) {
   const src = stripComments(raw)
@@ -204,9 +239,51 @@ export function evaluateToolbarParity(sources) {
     violations.push('RN ChatInputBar 未把 onInterruptAndSend 透传给 InputArea(流式三按钮缺一)')
   }
   if (
-    !/onInterruptAndSend=\{[\s\S]{0,180}void send\(\)[\s\S]{0,80}stop\(\)/.test(s.rnChatScreen)
+    !/onInterruptAndSend=\{[\s\S]{0,180}void send\([\s\S]{0,120}stop\(\)/.test(s.rnChatScreen)
   ) {
-    violations.push('RN ChatScreen 未接线「打断并执行」(输入框有草稿时的琥珀按钮退化为停止)')
+    violations.push('RN ChatScreen 未接线「打断并执行」(输入框有草稿时的紫罗兰按钮退化为停止)')
+  }
+
+  // 流式发送簇:共享 MASTER_COMPOSER_STREAM_SLOTS 是唯一真相源,两端三按钮同序同能力
+  const streamMatch = s.spec.match(/MASTER_COMPOSER_STREAM_SLOTS\s*=\s*\[([^\]]+)\]/)
+  const expectedStream = streamMatch
+    ? [...streamMatch[1].matchAll(/['"]([a-z]+)['"]/g)].map((m) => m[1])
+    : []
+  if (expectedStream.join('>') !== 'steer>interrupt>stop') {
+    violations.push('共享契约 MASTER_COMPOSER_STREAM_SLOTS 缺失或不是 steer > interrupt > stop')
+  }
+  const webStream = extractWebStreamTokens(s.webInput)
+  const rnStream = extractRnStreamTokens(s.rnInput)
+  if (!webStream) violations.push('Web 流式发送簇锚点缺失(需同时存在 steer/interrupt/stop 三个按钮)')
+  if (!rnStream) violations.push('RN 流式发送簇锚点缺失(需同时存在 steer/interrupt/stop 三个按钮)')
+  if (webStream && expectedStream.length > 0 && webStream.join('>') !== expectedStream.join('>')) {
+    violations.push(
+      `Web 流式发送簇未跟上共享契约:契约=${expectedStream.join(' > ')} / Web=${webStream.join(' > ')}`,
+    )
+  }
+  if (rnStream && expectedStream.length > 0 && rnStream.join('>') !== expectedStream.join('>')) {
+    violations.push(
+      `RN 流式发送簇未跟上共享契约:契约=${expectedStream.join(' > ')} / RN=${rnStream.join(' > ')}`,
+    )
+  }
+  if (webStream && rnStream && webStream.join('>') !== rnStream.join('>')) {
+    violations.push(`流式发送簇漂移:Web=${webStream.join(' > ')} / RN=${rnStream.join(' > ')}`)
+  }
+  if (!/onSteer=\{props\.onSteer\}/.test(s.rnChatBar)) {
+    violations.push('RN ChatInputBar 未把 onSteer 透传给 InputArea(流式三按钮缺 Steer)')
+  }
+  if (!/onSteer=\{/.test(s.rnChatScreen)) {
+    violations.push('RN ChatScreen 未把 onSteer 传给 ChatInputBar(Steer 按钮不会出现)')
+  }
+  if (
+    !/dispatchRunningSteer/.test(s.rnChatScreen) ||
+    !/steerChatStream\(/.test(s.rnChatScreen) ||
+    !/messageId:\s*streamingAssistantId/.test(s.rnChatScreen)
+  ) {
+    violations.push('RN ChatScreen 未真实接线 Steer(缺 dispatchRunningSteer / steerChatStream / messageId 寻址)')
+  }
+  if (!/messageId:\s*aiMsg\.id/.test(s.rnChatScreen)) {
+    violations.push('RN 流请求 metadata 未携带 messageId:aiMsg.id(服务端 replayKey 无法定位 Steer 流)')
   }
 
   // + 面板必须提供语音笔记入口,且不得用常驻触发钮
@@ -331,13 +408,17 @@ function stagedFiles() {
 
 function selfTest() {
   const base = {
-    spec: `export const MASTER_COMPOSER_TOOLBAR_SLOTS = { left: ['plus'], right: ['voice', 'model', 'send'] } as const`,
+    spec: `export const MASTER_COMPOSER_TOOLBAR_SLOTS = { left: ['plus'], right: ['voice', 'model', 'send'] } as const
+      export const MASTER_COMPOSER_STREAM_SLOTS = ['steer', 'interrupt', 'stop'] as const`,
     webInput: `
       const toolsMenuItems = <div><VoiceNote conversationId={conversationId} variant="row" /></div>
       <div className="ai-input-toolbar-actions">
         <MemoRealtimeVoiceButton disabled={isStreaming} />
         <MemoModelSelector value={model} />
       </div>
+      <button onClick={() => void steer()} data-testid="steer-button" />
+      <button onClick={() => void interruptAndSend()} data-testid="interrupt-and-send-button" />
+      <button onClick={onStop} data-testid="stop-button" />
       <div className="ai-input-toolbar-send"><button data-testid="send" /></div>`,
     rnInput: `
       // toolbarRow
@@ -347,9 +428,13 @@ function selfTest() {
         {resolvedModelButtonNode}
         {sendInShellNode}
       </View>
+      <Button testID="steer-button" />
+      <Button testID="interrupt-and-send-button" />
+      <Button testID="stop-button" />
+      <View style={styles.sendCluster}>{steerButtonNode}{interruptButtonNode}{stopButtonNode}</View>
       const catChip = { maxWidth: 160 };`,
-    rnChatBar: `const item = { key: 'voice-note' }; <VoiceNote hideTrigger visible={voiceNoteVisible} /><InputArea onInterruptAndSend={props.onInterruptAndSend} />`,
-    rnChatScreen: `const p = <ChatInputBar onInterruptAndSend={isStreaming ? () => { void send(); stop() } : undefined} />`,
+    rnChatBar: `const item = { key: 'voice-note' }; <VoiceNote hideTrigger visible={voiceNoteVisible} /><InputArea onInterruptAndSend={props.onInterruptAndSend} onSteer={props.onSteer} />`,
+    rnChatScreen: `const p = <ChatInputBar onInterruptAndSend={isStreaming ? () => { void send(undefined, undefined, true); stop() } : undefined} onSteer={isStreaming ? () => void dispatchRunningSteer(prompt.trim()) : undefined} />; const sendSteer = () => steerChatStream({ conversationId, messageId: streamingAssistantId, text }); metadata: { conversationId, messageId: aiMsg.id }`,
     rnHome: `const item = { key: 'voice-note' }; <VoiceNote hideTrigger />`,
     rnAgentChat: `const item = { key: 'voice-note' }; <VoiceNote hideTrigger />`,
     rnVoiceNote: `interface P { visible?: boolean; hideTrigger?: boolean }`,
@@ -416,6 +501,27 @@ function selfTest() {
       1,
     ],
     ['RN ChatScreen 漏接「打断并执行」', { ...base, rnChatScreen: `const stop = () => {}` }, 1],
+    [
+      'RN 流式发送簇漏掉 Steer',
+      { ...base, rnInput: base.rnInput.replace('      <Button testID="steer-button" />\n', '') },
+      1,
+    ],
+    [
+      'Web 流式发送簇顺序漂移(打断并发送跑到 Steer 前)',
+      {
+        ...base,
+        webInput: base.webInput.replace(
+          '      <button onClick={() => void steer()} data-testid="steer-button" />\n      <button onClick={() => void interruptAndSend()} data-testid="interrupt-and-send-button" />',
+          '      <button onClick={() => void interruptAndSend()} data-testid="interrupt-and-send-button" />\n      <button onClick={() => void steer()} data-testid="steer-button" />',
+        ),
+      },
+      1,
+    ],
+    [
+      'RN ChatScreen 未接线 Steer',
+      { ...base, rnChatScreen: base.rnChatScreen.replace(/steerChatStream\(/, 'fakeSteer(') },
+      1,
+    ],
     ['两端同批改', { files: [...WEB_BATCH_ANCHORS, ...RN_BATCH_ANCHORS] }, 0],
   ]
   let failed = 0
