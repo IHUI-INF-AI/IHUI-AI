@@ -40548,6 +40548,20 @@
     "textColorAria": "Text color for {name}",
     "textColorShort": "Color",
     "textAria": "Slide {number}: {name} text",
-    "textPlaceholder": "Enter text box content. Use line breaks for paragraphs."
+    "textPlaceholder": "Enter text box content. Use line breaks for paragraphs.",
+    "newSlideTitle": "New slide",
+    "imagePickError": "Choose a PNG, JPEG, or GIF image.",
+    "imageName": "Image {index}",
+    "textBoxName": "Text box {index}",
+    "newTextBox": "New text box",
+    "blankSlideLocked": "Keep the title and body that come with a blank slide. You can clear their content instead.",
+    "keepOneSlide": "Keep at least one slide.",
+    "titlePlaceholderName": "Title 1",
+    "bodyPlaceholderName": "Body 1",
+    "tableRowsCols": "{rows} rows × {cols} columns",
+    "restoreTableAria": "Restore original text of {name}",
+    "restoreTableText": "Restore table text",
+    "cellAria": "Slide {number}: {name} {cell}",
+    "cellPlaceholder": "Enter content"
   }
 }

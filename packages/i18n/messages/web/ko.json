@@ -40552,6 +40552,20 @@
     "textColorAria": "{name} 글자색",
     "textColorShort": "글자색",
     "textAria": "{number}번 {name} 텍스트",
-    "textPlaceholder": "텍스트 상자 내용을 입력하세요. 줄바꿈으로 단락을 나눌 수 있습니다."
+    "textPlaceholder": "텍스트 상자 내용을 입력하세요. 줄바꿈으로 단락을 나눌 수 있습니다.",
+    "newSlideTitle": "새 슬라이드",
+    "imagePickError": "PNG, JPEG 또는 GIF 이미지를 선택하세요.",
+    "imageName": "이미지 {index}",
+    "textBoxName": "텍스트 상자 {index}",
+    "newTextBox": "새 텍스트 상자",
+    "blankSlideLocked": "빈 슬라이드의 기본 제목과 본문은 유지해야 합니다. 내용만 비울 수 있습니다.",
+    "keepOneSlide": "슬라이드는 최소 한 장 이상 유지해야 합니다.",
+    "titlePlaceholderName": "제목 1",
+    "bodyPlaceholderName": "본문 1",
+    "tableRowsCols": "{rows}행 × {cols}열",
+    "restoreTableAria": "{name} 원본 텍스트 복원",
+    "restoreTableText": "표 원본 텍스트 복원",
+    "cellAria": "{number}번 {name} {cell}",
+    "cellPlaceholder": "내용 입력"
   }
 }

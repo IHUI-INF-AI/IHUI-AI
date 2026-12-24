@@ -491,7 +491,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       .split('\n')
       .find((item) => item.trim())
       ?.trim()
-    return line || (slide.blank ? '新幻灯片' : slide.title)
+    return line || (slide.blank ? t('newSlideTitle') : slide.title)
   }
 
   const slideIsModified = (slide: UiSlide): boolean => {
@@ -654,7 +654,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     const targetImage = targetId ? active.images.find((item) => item.id === targetId) : null
     const dataUrl = await readImageFileAsDataUrl(file)
     if (!dataUrl) {
-      toast.error('请选择 PNG、JPEG 或 GIF 图片。')
+      toast.error(t('imagePickError'))
       return
     }
     if (targetId) {
@@ -680,14 +680,14 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     }
     const usedNames = new Set(active.images.map((image) => image.name))
     let ordinal = 1
-    while (usedNames.has(`图片 ${ordinal}`)) ordinal += 1
+    while (usedNames.has(t('imageName', { index: ordinal }))) ordinal += 1
     const sourceIndex = nextImageSource.current++
     const box = defaultPptxImageBox(dataUrl, seed?.cx ?? 12192000, seed?.cy ?? 6858000)
     const image: UiImage = {
       id: `${slideKey}:image:${sourceIndex}`,
       slideIndex: slideIndex || 1,
       sourceIndex,
-      name: `图片 ${ordinal}`,
+      name: t('imageName', { index: ordinal }),
       src: dataUrl,
       box,
       patchSrc: dataUrl,
@@ -704,15 +704,15 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     if (!active) return
     const usedNames = new Set(active.blocks.map((block) => block.name))
     let ordinal = 1
-    while (usedNames.has(`文本框 ${ordinal}`)) ordinal += 1
+    while (usedNames.has(t('textBoxName', { index: ordinal }))) ordinal += 1
     const sourceIndex = nextBlockSource.current++
     const addedCount = active.blocks.filter((block) => block.added).length
     const block: UiTextBlock = {
       id: `${active.key}:added:${sourceIndex}`,
       slideIndex: activeNumber,
       sourceIndex,
-      name: `文本框 ${ordinal}`,
-      text: '新文本框',
+      name: t('textBoxName', { index: ordinal }),
+      text: t('newTextBox'),
       paragraphCount: 1,
       style: BLANK_BODY_STYLE,
       box: defaultAddedTextBoxBox(addedCount, addedCount + 1),
@@ -730,7 +730,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
   const deleteBlock = (block: UiTextBlock) => {
     if (!active) return
     if (active.blank && !block.added) {
-      toast.error('空白幻灯片自带的标题和正文请保留，可直接清空内容。')
+      toast.error(t('blankSlideLocked'))
       return
     }
     setSlides((prev) =>
@@ -772,7 +772,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     const nextSlide: UiSlide = {
       key,
       blank: true,
-      title: '新幻灯片',
+      title: t('newSlideTitle'),
       notes: null,
       otherShapeCount: 0,
       blocks: [
@@ -780,8 +780,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           id: `${key}:0`,
           slideIndex: activeNumber,
           sourceIndex: 0,
-          name: '标题 1',
-          text: '新幻灯片',
+          name: t('titlePlaceholderName'),
+          text: t('newSlideTitle'),
           paragraphCount: 1,
           style: BLANK_TITLE_STYLE,
           box: { x: 0.07, y: 0.08, w: 0.86, h: 0.18 },
@@ -792,7 +792,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           id: `${key}:1`,
           slideIndex: activeNumber,
           sourceIndex: 1,
-          name: '正文 1',
+          name: t('bodyPlaceholderName'),
           text: '',
           paragraphCount: 1,
           style: BLANK_BODY_STYLE,
@@ -880,7 +880,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
   const deleteSlide = () => {
     if (!active) return
     if (slides.length <= 1) {
-      toast.error('至少需要保留一张幻灯片。')
+      toast.error(t('keepOneSlide'))
       return
     }
     const index = slides.findIndex((slide) => slide.key === active.key)
@@ -1453,7 +1453,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                   </span>
                                 ) : modified ? (
                                   <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
-                                    已修改
+                                    {t('modifiedLabel')}
                                   </span>
                                 ) : null}
                               </div>
@@ -1565,7 +1565,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                   </span>
                                 ) : modified ? (
                                   <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
-                                    已修改
+                                    {t('modifiedLabel')}
                                   </span>
                                 ) : null}
                               </div>
@@ -1751,11 +1751,11 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                   {table.name}
                                 </span>
                                 <span className="shrink-0 text-size-badge text-muted-foreground">
-                                  {table.rowCount} 行 × {table.colCount} 列
+                                  {t('tableRowsCols', { rows: table.rowCount, cols: table.colCount })}
                                 </span>
                                 {tableModified ? (
                                   <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
-                                    已修改
+                                    {t('modifiedLabel')}
                                   </span>
                                 ) : null}
                               </div>
@@ -1765,10 +1765,10 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                   size="sm"
                                   onClick={() => resetTable(table)}
                                   className="gap-1"
-                                  aria-label={`恢复 ${table.name} 原文`}
+                                  aria-label={t('restoreTableAria', { name: table.name })}
                                 >
                                   <RotateCcw className="h-3.5 w-3.5" />
-                                  恢复表格原文
+                                  {t('restoreTableText')}
                                 </Button>
                               ) : null}
                             </div>
@@ -1817,8 +1817,12 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                                   4,
                                                   Math.max(1, current.split('\n').length),
                                                 )}
-                                                aria-label={`${activeNumber} 页 ${table.name} ${cell.name}`}
-                                                placeholder="输入内容"
+                                                aria-label={t('cellAria', {
+                                                  number: activeNumber,
+                                                  name: table.name,
+                                                  cell: cell.name,
+                                                })}
+                                                placeholder={t('cellPlaceholder')}
                                                 data-testid={`pptx-edit-cell-${activeNumber}-${cell.sourceIndex}-${cell.row}-${cell.col}`}
                                                 className="min-h-8 resize-y px-2 py-1 text-label leading-5"
                                               />
