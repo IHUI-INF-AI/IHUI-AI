@@ -3,10 +3,12 @@
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 """实时语音回合的桌面看屏与快判执行桥(2026-12-25 第十九批)。
 
-只做三件事:
+只做四件事:
   ① 判断一句话像不像桌面操作指令,或是否需要参考当前窗口;
   ② 通过既有 MCP 桌面观察读取前台窗口标题、应用名与可见控件,折成有界文字摘要;
-  ③ 对桌面指令直接调用既有 `desktop_act(goal=...)` 流式快判与安全门,把结果折成口语回复。
+  ③ 对桌面指令直接调用既有 `desktop_act(goal=...)` 流式快判与安全门,把结果折成口语回复;
+  ④ 对“看看所有屏幕/同时看两块屏”这类明确多屏口令,复用既有 `desktop_observe(allDisplays)`
+     与 `vision_analyze` 逐屏概括,只把口语摘要交给文本语音模型。
 
 刻意不新建动作、不新开桌面通道、不把截图 base64 送进文本语音模型:
 `desktop_act(goal)` 本来就负责快判、逐条过安全门、本机确认与错误分类;本模块只把
@@ -28,6 +30,30 @@ MAX_VISIBLE_CONTROLS = 12
 MAX_GOAL_CHARS = 500
 SCREEN_CONTEXT_TTL_S = 4.0
 SCREEN_WATCH_INTERVAL_S = 2.0
+SCREEN_VIEW_OBSERVE_TIMEOUT_S = 6.0
+SCREEN_VIEW_VISION_TIMEOUT_S = 8.0
+SCREEN_VIEW_SUMMARY_MAX_CHARS = 80
+_MULTI_SCREEN_SCOPE_RE = re.compile(
+    r"(?:所有|全部|每个|每块|多块|几块|两块|三块|四块|双屏|多屏|分屏|两屏|三屏|四屏|[234二三四]块)"
+)
+_MULTI_SCREEN_NOUNS = ("屏幕", "显示器", "屏")
+_MULTI_SCREEN_VIEW_HINTS = (
+    "看看",
+    "看一下",
+    "看一遍",
+    "看一看",
+    "看下",
+    "看一眼",
+    "查看",
+    "瞅瞅",
+    "瞧瞧",
+    "看",
+)
+_SCREEN_VIEW_VISION_TASK = (
+    "这是一张 Windows 电脑屏幕截图。请用不超过 70 个字的中文口语,直接说这块屏幕上"
+    "最主要打开的是什么应用或窗口、当前显示的大致内容;只描述看得见的内容,不要猜"
+    "屏幕外的信息,不要分点,不要用 Markdown。"
+)
 _READ_WINDOW_TIMEOUT_S = 2.6
 _CONTROL_STATUS_TIMEOUT_S = 1.2
 _CONTROL_STOP_TIMEOUT_S = 3.0
@@ -619,6 +645,190 @@ def desktop_watch_command(text: str) -> str | None:
     if folded in _WATCH_STOP_PHRASES:
         return "stop"
     return None
+
+
+def desktop_screen_view_command(text: str) -> str | None:
+    """只认“看看所有屏幕/同时看两块屏”这类明确多屏查看口令,单屏问句仍走原流程。"""
+    clean = _normalize_text(text)
+    if not clean or len(clean) > MAX_GOAL_CHARS:
+        return None
+    compact = clean.replace(" ", "").rstrip("。！!，,；;~～?？")
+    stripped = _strip_polite_prefixes(compact).rstrip("。！!，,；;~～?？")
+    if not stripped:
+        return None
+    if any(verb in stripped for verb in _DESKTOP_VERBS):
+        return None
+    if not any(noun in stripped for noun in _MULTI_SCREEN_NOUNS):
+        return None
+    if not _MULTI_SCREEN_SCOPE_RE.search(stripped):
+        return None
+    if not any(hint in stripped for hint in _MULTI_SCREEN_VIEW_HINTS):
+        return None
+    return "all"
+
+
+def _screen_view_number(entry: dict[str, Any], order: int) -> int:
+    raw = entry.get("displayIndex")
+    if isinstance(raw, int) and not isinstance(raw, bool) and raw >= 0:
+        return raw + 1
+    return order
+
+
+def _compose_screen_view_reply(
+    entries: list[dict[str, Any]],
+    results: list[dict[str, Any]],
+    *,
+    single_fallback: bool,
+) -> str:
+    total = len(entries)
+    successes = [item for item in results if item.get("ok")]
+    if not successes:
+        codes = {str(item.get("errorCode") or "") for item in results}
+        if "PRIVACY_SHIELDED" in codes:
+            return _FAILURE_REPLIES["PRIVACY_SHIELDED"]
+        if "TARGET_NOT_CONNECTED" in codes:
+            return _FAILURE_REPLIES["TARGET_NOT_CONNECTED"]
+        if "COMPUTER_CONTROL_REQUIRED" in codes:
+            return _FAILURE_REPLIES["COMPUTER_CONTROL_REQUIRED"]
+        if total == 1:
+            code = str(entries[0].get("errorCode") or "")
+            if code in _FAILURE_REPLIES:
+                return _FAILURE_REPLIES[code]
+        return "这次没看清屏幕里的内容，再说一次“看看所有屏幕”，我重试。"
+    if total == 1:
+        summary = str(successes[0].get("summary") or "")
+        if single_fallback:
+            return f"现在只能看到当前这一块屏幕：{summary}。"
+        return f"现在看到 1 块屏：{summary}。"
+    parts: list[str] = []
+    for order, entry in enumerate(entries, start=1):
+        result = results[order - 1]
+        number = _screen_view_number(entry, order)
+        if result.get("ok"):
+            parts.append(f"第{number}块屏：{result.get('summary')}")
+            continue
+        if str(result.get("errorCode") or "") == "PRIVACY_SHIELDED":
+            parts.append(f"第{number}块屏有隐私保护，没看")
+        else:
+            parts.append(f"第{number}块屏没看清")
+    prefix = (
+        f"现在看到 {total} 块屏。"
+        if len(successes) == total
+        else f"一共 {total} 块屏，看清了 {len(successes)} 块。"
+    )
+    return prefix + "；".join(parts) + "。"
+
+
+async def run_desktop_screen_view(user_id: str) -> str | None:
+    """语音里一次看清多块屏并逐块概括;复用 desktop_observe(allDisplays) 与 vision_analyze。"""
+    if not str(user_id or "").strip():
+        return None
+    from . import mcp_server
+    from .agent_security_prefs import security_principal_scope
+    from .tool_image_delivery import take_images_with_report
+
+    observe = getattr(mcp_server, "_tool_desktop_observe", None)
+    vision_tool = getattr(mcp_server, "_tool_vision_analyze", None)
+    if not callable(observe) or not callable(vision_tool):
+        return "现在这个环境没法同时看多块屏幕，先只问当前屏幕吧。"
+    try:
+        with security_principal_scope(user_id):
+            result = await asyncio.wait_for(
+                observe(
+                    {"allDisplays": True, "includeWindow": False, "timeout": 4000}
+                ),
+                timeout=SCREEN_VIEW_OBSERVE_TIMEOUT_S,
+            )
+    except asyncio.CancelledError:
+        raise
+    except asyncio.TimeoutError:
+        return "看多块屏幕等太久了，这次没看完，再说一次“看看所有屏幕”，我重试。"
+    except Exception as exc:  # noqa: BLE001 - 看屏失败要给用户可重试的人话
+        logger.info("[voice-desktop] 多屏看屏调用失败: %s", exc)
+        return "看多块屏幕出了点问题，这次没看到，再说一次“看看所有屏幕”，我重试。"
+    if not isinstance(result, dict):
+        return "看多块屏幕没拿到画面，再说一次“看看所有屏幕”，我重试。"
+    raw_screens = result.get("screens")
+    if isinstance(raw_screens, list) and raw_screens:
+        entries = [dict(item) for item in raw_screens if isinstance(item, dict)]
+        single_fallback = False
+    else:
+        single_image = result.get("image")
+        entries = [
+            {
+                "displayIndex": result.get("displayIndex")
+                if isinstance(result.get("displayIndex"), int)
+                else 0,
+                "ok": bool(result.get("ok")),
+                "errorCode": result.get("errorCode"),
+                "error": result.get("error"),
+                "image": single_image if isinstance(single_image, dict) else None,
+            }
+        ]
+        single_fallback = True
+    if not entries:
+        return "这次没等到屏幕画面，再说一次“看看所有屏幕”，我重试。"
+
+    taken: dict[str, dict[str, Any]] = {}
+    seen_ids: set[str] = set()
+    for entry in entries:
+        image = entry.get("image")
+        content_id = image.get("content_id") if isinstance(image, dict) else None
+        if not isinstance(content_id, str) or not content_id or content_id in seen_ids:
+            continue
+        seen_ids.add(content_id)
+        items, _missing = take_images_with_report([content_id])
+        if items:
+            taken[content_id] = items[0]
+
+    async def analyze(entry: dict[str, Any]) -> dict[str, Any]:
+        if not entry.get("ok"):
+            return {
+                "ok": False,
+                "errorCode": entry.get("errorCode") or "SCREENSHOT_FAILED",
+            }
+        image = entry.get("image")
+        data_url = ""
+        if isinstance(image, dict):
+            direct = image.get("data_url")
+            if isinstance(direct, str) and direct.startswith("data:"):
+                data_url = direct
+            content_id = image.get("content_id")
+            item = taken.get(content_id) if isinstance(content_id, str) else None
+            if not data_url and isinstance(item, dict):
+                stashed = item.get("data_url")
+                if isinstance(stashed, str) and stashed.startswith("data:"):
+                    data_url = stashed
+        if not data_url:
+            return {"ok": False, "errorCode": "IMAGE_MISSING"}
+        try:
+            with security_principal_scope(user_id):
+                vision = await asyncio.wait_for(
+                    vision_tool(
+                        {"image_url": data_url, "task": _SCREEN_VIEW_VISION_TASK}
+                    ),
+                    timeout=SCREEN_VIEW_VISION_TIMEOUT_S,
+                )
+        except asyncio.CancelledError:
+            raise
+        except asyncio.TimeoutError:
+            return {"ok": False, "errorCode": "VISION_TIMEOUT"}
+        except Exception as exc:  # noqa: BLE001 - 单块屏失败不拖垮整轮口语回复
+            logger.info("[voice-desktop] 多屏看图调用失败: %s", exc)
+            return {"ok": False, "errorCode": "VISION_FAILED"}
+        if not isinstance(vision, dict) or not vision.get("ok"):
+            code = vision.get("errorCode") if isinstance(vision, dict) else ""
+            return {"ok": False, "errorCode": str(code or "VISION_FAILED")}
+        summary = _clip(vision.get("analysis"), SCREEN_VIEW_SUMMARY_MAX_CHARS)
+        summary = summary.rstrip("。！？!?；;，, ")
+        if not summary:
+            return {"ok": False, "errorCode": "VISION_EMPTY"}
+        return {"ok": True, "summary": summary}
+
+    results = await asyncio.gather(*(analyze(entry) for entry in entries))
+    return _compose_screen_view_reply(
+        entries, list(results), single_fallback=single_fallback
+    )
 
 
 async def run_desktop_watch(command: str, *, watcher: ScreenWatcher | None) -> str | None:
