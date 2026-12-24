@@ -5,14 +5,18 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  TAX_PAGE_SCAN_EXPRESSION,
   buildFilingOfficialVars,
+  buildOfficialScanGuidance,
   evaluateFilingOfficialPreflight,
   evaluateFilingOfficialReadiness,
   filingScriptKey,
   findForbiddenFilingStep,
   isUncertainOfficialRun,
+  normalizeTaxPageScan,
   resolveOfficialReceipt,
   type FilingOfficialVarsRow,
+  type TaxPageScan,
 } from '../src/services/fin-accounting/filing-official-service.js'
 import type { OfficialStep } from '../src/services/official-channel/step-runner.js'
 
@@ -199,6 +203,116 @@ describe('官方回执与不确定状态识别', () => {
     expect(isUncertainOfficialRun({ officialRun: { ok: true, committed: true } })).toBe(false)
     expect(isUncertainOfficialRun({})).toBe(false)
     expect(isUncertainOfficialRun(null)).toBe(false)
+  })
+})
+
+describe('电子税务局页面扫描与 AI 校准提示', () => {
+  it('页面扫描表达式语法合法', () => {
+    expect(() => new Function(`return ${TAX_PAGE_SCAN_EXPRESSION}`)).not.toThrow()
+  })
+
+  it('规整扫描结果:裁剪、去重、过滤密码框与不完整数据', () => {
+    const scan = normalizeTaxPageScan({
+      url: ' https://etax.chinatax.gov.cn/declare ',
+      title: '  增值税申报  ',
+      buttons: [
+        { text: '我要申报', tag: 'button' },
+        { text: '我要申报', tag: 'a' },
+        { text: '   ', tag: 'button' },
+        null,
+      ],
+      inputs: [
+        { label: '销售额', type: 'TEXT', placeholder: '请输入', hasValue: true },
+        { label: '销售额', type: 'text' },
+        { label: '密码', type: 'password' },
+        { label: '', type: 'text' },
+      ],
+      selects: [
+        {
+          label: '申报类型',
+          options: [{ text: '正常申报', selected: true }, { text: '作废申报' }],
+        },
+        { label: '申报类型', options: [] },
+      ],
+      frames: [{ src: 'https://etax.chinatax.gov.cn/frame', title: '嵌套页', blocked: true }],
+    })
+    expect(scan.url).toBe('https://etax.chinatax.gov.cn/declare')
+    expect(scan.title).toBe('增值税申报')
+    expect(scan.buttons).toEqual([{ text: '我要申报', tag: 'button', disabled: false }])
+    expect(scan.inputs).toEqual([
+      {
+        label: '销售额',
+        type: 'text',
+        placeholder: '请输入',
+        hasValue: true,
+        disabled: false,
+        readonly: false,
+      },
+    ])
+    expect(scan.selects).toHaveLength(1)
+    expect(scan.selects[0]?.options[0]).toEqual({
+      text: '正常申报',
+      selected: true,
+      disabled: false,
+    })
+    expect(scan.frames[0]).toEqual({
+      src: 'https://etax.chinatax.gov.cn/frame',
+      title: '嵌套页',
+      blocked: true,
+    })
+    expect(normalizeTaxPageScan(null)).toMatchObject({
+      url: '',
+      title: '',
+      text: '',
+      buttons: [],
+      inputs: [],
+      selects: [],
+      frames: [],
+    })
+  })
+
+  it('生成按钮/输入/下拉定位提示并提醒缴款作废与跨域 iframe 风险', () => {
+    const scan: TaxPageScan = {
+      url: 'https://etax.chinatax.gov.cn/declare',
+      title: '增值税及附加税费申报',
+      text: '申报表',
+      buttons: [
+        { text: '我要申报', tag: 'button', disabled: false },
+        { text: '提交申报', tag: 'button', disabled: false },
+        { text: '立即缴款', tag: 'button', disabled: false },
+      ],
+      inputs: [
+        {
+          label: '销售额',
+          type: 'text',
+          placeholder: '',
+          hasValue: false,
+          disabled: false,
+          readonly: false,
+        },
+      ],
+      selects: [
+        {
+          label: '申报类型',
+          disabled: false,
+          options: [{ text: '正常申报', selected: true, disabled: false }],
+        },
+      ],
+      frames: [{ src: 'https://other.example/embed', title: '外部框架', blocked: true }],
+    }
+    const guidance = buildOfficialScanGuidance(scan)
+    expect(guidance.summary).toContain('按钮 3 个')
+    expect(guidance.stepHints.join('\n')).toContain('clickText')
+    expect(guidance.stepHints.join('\n')).toContain('销售额')
+    expect(guidance.stepHints.join('\n')).toContain('申报类型')
+    expect(guidance.warnings.join('\n')).toContain('跨域 iframe')
+    expect(guidance.warnings.join('\n')).toContain('立即缴款')
+    expect(guidance.warnings.join('\n')).toContain('禁止点击')
+  })
+
+  it('页面没有任何可操作元素时明确提醒等待加载或进入具体申报表', () => {
+    const guidance = buildOfficialScanGuidance(normalizeTaxPageScan({ title: '加载中' }))
+    expect(guidance.warnings.join('\n')).toContain('未识别到可操作元素')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
