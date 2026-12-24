@@ -30,6 +30,8 @@ vi.mock('next-intl', () => ({
   useLocale: () => 'zh-CN',
 }))
 vi.mock('@/components/common', () => ({
+  PageShell: ({ children }: { children?: React.ReactNode }) =>
+    React.createElement('div', null, children),
   BackButton: () => React.createElement('div', { 'data-testid': 'back' }),
   AuthGatePrompt: ({ message }: { message: string }) =>
     React.createElement('div', { 'data-testid': 'auth-gate' }, message),

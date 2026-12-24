@@ -28,6 +28,7 @@ vi.mock('@/hooks/use-theme', () => ({ useTheme: () => ({ resolvedTheme: 'light' 
 vi.mock('@/hooks/use-auth-gate', () => ({ useAuthGate: () => ({ allow: true }) }))
 vi.mock('@/components/common', () => ({
   AuthGatePrompt: ({ message }: { message: string }) => <div data-testid="gate">{message}</div>,
+  PageShell: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
 }))
 vi.mock('@/lib/date-utils', () => ({ formatDate: (v: string) => (v ? v.slice(0, 10) : '') }))
 
@@ -55,7 +56,11 @@ vi.mock('@tanstack/react-query', async () => {
       error: null,
       refetch,
     }),
-    useMutation: ({ mutationFn, onSuccess, onError }: {
+    useMutation: ({
+      mutationFn,
+      onSuccess,
+      onError,
+    }: {
       mutationFn: (input: unknown) => Promise<unknown>
       onSuccess?: (data: unknown) => void
       onError?: (e: Error) => void

@@ -21,7 +21,8 @@ const mocks = vi.hoisted(() => ({
     content: '/invite/abc',
     url: '/invite/abc',
     inviteCode: 'AB12CD',
-    qrSvg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 37 37"><path d="M0 0h37v37H0z"/></svg>',
+    qrSvg:
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 37 37"><path d="M0 0h37v37H0z"/></svg>',
   } as QrData,
   toasts: [] as string[],
   copied: [] as string[],
@@ -39,6 +40,8 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/hooks/use-auth-gate', () => ({ useAuthGate: () => ({ allow: mocks.allow }) }))
 
 vi.mock('@/components/common', () => ({
+  PageShell: ({ children }: { children?: React.ReactNode }) =>
+    React.createElement('div', null, children),
   BackButton: () => React.createElement('div', { 'data-testid': 'back' }),
   AuthGatePrompt: () => React.createElement('div', { 'data-testid': 'auth-gate' }),
 }))
@@ -71,7 +74,8 @@ beforeEach(() => {
     content: '/invite/abc',
     url: '/invite/abc',
     inviteCode: 'AB12CD',
-    qrSvg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 37 37"><path d="M0 0h37v37H0z"/></svg>',
+    qrSvg:
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 37 37"><path d="M0 0h37v37H0z"/></svg>',
   }
   mocks.toasts.length = 0
   mocks.copied.length = 0

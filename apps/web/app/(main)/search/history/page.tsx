@@ -12,7 +12,7 @@ import { useTranslations, useLocale } from 'next-intl'
 import { History, Clock, Loader2, Search } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
-import { AuthGatePrompt, BackButton } from '@/components/common'
+import { AuthGatePrompt, PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { toast } from '@/components/common/Toaster'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -92,8 +92,7 @@ export default function HistoryPage() {
   const deletingId = deleteOneMutation.isPending ? deleteOneMutation.variables : null
 
   return (
-    <div className="px-4 py-4 mx-auto max-w-3xl space-y-4">
-      <BackButton />
+    <PageShell className="mx-auto max-w-3xl">
       <div className="flex items-center justify-between gap-4">
         <div>
           <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
@@ -178,6 +177,6 @@ export default function HistoryPage() {
         </ul>
       )}
       <ConfirmDialogRenderer />
-    </div>
+    </PageShell>
   )
 }

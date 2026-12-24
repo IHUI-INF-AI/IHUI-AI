@@ -11,7 +11,7 @@ import { useTranslations, useLocale } from 'next-intl'
 import { Loader2, Link2, Unlink } from 'lucide-react'
 
 import { Card, CardHeader, CardTitle, CardContent, Button } from '@ihui/ui-react'
-import { BackButton, AuthGatePrompt } from '@/components/common'
+import { PageShell, AuthGatePrompt } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { toast } from '@/components/common/Toaster'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -67,7 +67,8 @@ export default function ConnectedAccountsPage() {
         toast.error(res.error || t('connectedAccountsUnbindFail'))
       }
     },
-    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('connectedAccountsUnbindFail')),
+    onError: (e: Error) =>
+      toast.error(toUserFriendlyMessage(e) || t('connectedAccountsUnbindFail')),
   })
 
   const bindings = data ?? []
@@ -128,8 +129,7 @@ export default function ConnectedAccountsPage() {
   }
 
   return (
-    <div className="px-4 space-y-4 py-4">
-      <BackButton />
+    <PageShell>
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
@@ -187,6 +187,6 @@ export default function ConnectedAccountsPage() {
           if (!unbindMut.isPending) setConfirmId(null)
         }}
       />
-    </div>
+    </PageShell>
   )
 }

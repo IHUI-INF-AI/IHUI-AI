@@ -17,7 +17,7 @@ import { copyTextToClipboard } from '@/lib/clipboard'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { Avatar } from '@/components/data/Avatar'
-import { AuthGatePrompt, BackButton } from '@/components/common'
+import { AuthGatePrompt, PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { buildInvitationCodeRegisterUrl } from '@ihui/shared'
@@ -100,19 +100,20 @@ export default function InvitationsPage() {
 
   if (!ready) {
     return (
-      <div className="mx-auto flex w-full max-w-5xl items-center justify-center px-4 py-12 text-muted-foreground">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-        {tc('loading')}
-      </div>
+      <PageShell className="mx-auto w-full max-w-5xl">
+        <div className="flex items-center justify-center py-8 text-muted-foreground">
+          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          {tc('loading')}
+        </div>
+      </PageShell>
     )
   }
 
   if (!allow) {
     return (
-      <div className="px-4 py-4 mx-auto w-full max-w-5xl space-y-4">
-        <BackButton />
+      <PageShell className="mx-auto w-full max-w-5xl">
         <AuthGatePrompt message={t('loginRequired')} actionLabel={tc('login')} />
-      </div>
+      </PageShell>
     )
   }
 
@@ -122,8 +123,7 @@ export default function InvitationsPage() {
   const invitees = inviteesQ.data ?? []
 
   return (
-    <div className="px-4 py-4 mx-auto w-full max-w-5xl space-y-4">
-      <BackButton />
+    <PageShell className="mx-auto w-full max-w-5xl">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
@@ -317,6 +317,6 @@ export default function InvitationsPage() {
           </div>
         )}
       </section>
-    </div>
+    </PageShell>
   )
 }

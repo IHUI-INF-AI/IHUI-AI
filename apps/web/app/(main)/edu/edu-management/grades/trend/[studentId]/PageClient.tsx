@@ -33,7 +33,6 @@ import {
   CHART_CYAN,
   CHART_ORANGE,
 } from '@ihui/design-tokens'
-import { BackButton } from '@/components/common'
 import { ChartTip } from '@/components/charts/ChartTip'
 import { FeaturePageShell } from '@/components/layout'
 import {
@@ -154,13 +153,17 @@ export default function TrendPage() {
   /* ── Loading / Error ── */
   if (trendLoading || weaknessLoading) {
     return (
-      <div className="space-y-4">
-        <BackButton />
+      <FeaturePageShell
+        title={t('trendTitle')}
+        description={t('trendSubtitle', { studentId: studentId?.slice(0, 8) ?? '' })}
+        icon={TrendingUp}
+        domain="edu"
+      >
         <div className="flex items-center justify-center py-12 text-muted-foreground">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           <span>{t('loading')}</span>
         </div>
-      </div>
+      </FeaturePageShell>
     )
   }
 
@@ -169,7 +172,6 @@ export default function TrendPage() {
     // 自动带上「教育」返回 chip(取 eduHub.title,与导航域标题恒等)。
     // registry 的 href 索引只登记各域首页入口(/learn、/models 等)、/dashboard,不含
     // /edu-management/* 路由前缀,自动解析会返回 null,故显式传 domain="edu"。
-    // 主分支已带壳,早退分支(loading)保留裸 BackButton 以免壳依赖未就绪的数据。
     <FeaturePageShell
       title={t('trendTitle')}
       description={t('trendSubtitle', { studentId: studentId?.slice(0, 8) ?? '' })}
