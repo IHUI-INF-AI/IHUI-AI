@@ -11614,6 +11614,23 @@
       "endpointMissing": "レポート API が設定されていません",
       "loadFailed": "コース学習レポートの読み込みに失敗しました",
       "noData": "データなし"
+    },
+    "adapterConfigForm": {
+      "mustEnable": "{label} を有効にする必要があります",
+      "requiredField": "{label} は必須項目です",
+      "saved": "{name} アダプターを保存しました",
+      "saveFailed": "保存に失敗しました",
+      "testSent": "テストメッセージを {name} に送信しました",
+      "testSendFailedPrefix": "テスト送信に失敗しました:{reason}",
+      "unknownError": "不明なエラー",
+      "testSendFailed": "テスト送信に失敗しました",
+      "inbound": "受信:{type}",
+      "signatureVerify": " · 署名検証 {header}({encoding})",
+      "noSignature": " · 署名検証なし",
+      "enable": "有効",
+      "enableName": "{name} を有効化",
+      "saveConfig": "設定を保存",
+      "testSend": "テスト送信"
     }
   },
   "connectors": {
