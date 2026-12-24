@@ -12,8 +12,8 @@
  *     改成贴着输入区上方的紧凑胶囊,谁在说话就在界面上显示声纹动效。
  */
 
-import { render } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, render } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('next-intl', async () => {
   const { default: zh } = await import('@ihui/i18n/messages/web/zh-CN.json')
   const lookup = (ns: string, key: string) => {
@@ -34,22 +34,45 @@ vi.mock('next-intl', async () => {
 import { RealtimeVoiceDialog } from '../realtime-voice-dialog'
 
 // 浮层只管展示,把会连 WebSocket 的引擎整体替掉
+const voiceMock = vi.hoisted(() => ({
+  state: 'idle' as 'idle' | 'connecting' | 'listening' | 'thinking' | 'speaking' | 'error',
+  transcript: '',
+  muted: false,
+  start: vi.fn(),
+  stop: vi.fn(),
+  interrupt: vi.fn(),
+  toggleMute: vi.fn(),
+  feedAudioBlob: vi.fn(),
+}))
 vi.mock('@/hooks/use-realtime-voice', () => ({
   useRealtimeVoice: () => ({
-    state: 'idle',
+    state: voiceMock.state,
     volume: 0,
-    transcript: '',
+    transcript: voiceMock.transcript,
     speakingText: '',
     reply: '',
     metrics: null,
-    start: vi.fn(),
-    stop: vi.fn(),
-    interrupt: vi.fn(),
-    feedAudioBlob: vi.fn(),
+    muted: voiceMock.muted,
+    start: voiceMock.start,
+    stop: voiceMock.stop,
+    interrupt: voiceMock.interrupt,
+    toggleMute: voiceMock.toggleMute,
+    feedAudioBlob: voiceMock.feedAudioBlob,
   }),
 }))
 
 const hosts: HTMLElement[] = []
+
+beforeEach(() => {
+  voiceMock.state = 'idle'
+  voiceMock.transcript = ''
+  voiceMock.muted = false
+  voiceMock.start.mockClear()
+  voiceMock.stop.mockClear()
+  voiceMock.interrupt.mockClear()
+  voiceMock.toggleMute.mockClear()
+  voiceMock.feedAudioBlob.mockClear()
+})
 
 afterEach(() => {
   for (const h of hosts.splice(0)) h.remove()
@@ -92,6 +115,41 @@ describe('实时语音胶囊 / Portal 宿主', () => {
     const host = makeContainerHost()
     render(<RealtimeVoiceDialog open={false} onClose={vi.fn()} />, { container: host })
     expect(document.querySelector('[data-testid="realtime-voice-root"]')).toBeNull()
+  })
+
+  it('有语音转写时可一键变成对话框草稿,并结束本轮语音', () => {
+    voiceMock.state = 'thinking'
+    voiceMock.transcript = '把会议纪要整理成三条要点'
+    const onClose = vi.fn()
+    const received: string[] = []
+    const onAsk = (event: Event) => {
+      received.push((event as CustomEvent<{ text: string }>).detail.text)
+    }
+    window.addEventListener('ihui:hud-ask', onAsk)
+    const host = makeContainerHost()
+    const { unmount } = render(<RealtimeVoiceDialog open onClose={onClose} />, {
+      container: host,
+    })
+    try {
+      const button = document.querySelector('[data-testid="realtime-voice-to-draft"]')
+      expect(button).not.toBeNull()
+      fireEvent.click(button as Element)
+    } finally {
+      window.removeEventListener('ihui:hud-ask', onAsk)
+    }
+    expect(received).toEqual(['把会议纪要整理成三条要点'])
+    expect(voiceMock.stop).toHaveBeenCalledTimes(1)
+    expect(onClose).toHaveBeenCalledTimes(1)
+    unmount()
+  })
+
+  it('没有转写文字时不显示转草稿按钮', () => {
+    const host = makeContainerHost()
+    const { unmount } = render(<RealtimeVoiceDialog open onClose={vi.fn()} />, {
+      container: host,
+    })
+    expect(document.querySelector('[data-testid="realtime-voice-to-draft"]')).toBeNull()
+    unmount()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

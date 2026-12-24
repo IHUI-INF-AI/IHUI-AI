@@ -14824,6 +14824,7 @@
     "realtimeVoiceStart": "대화 시작",
     "realtimeVoiceFileTest": "오디오 파일로 테스트",
     "realtimeVoiceClose": "실시간 음성 닫기",
+    "realtimeVoiceToDraft": "텍스트 초안으로 전환",
     "resizeComposerAria": "입력창 높이 조절",
     "flow": {
       "canvasAria": "대화 무한 캔버스",

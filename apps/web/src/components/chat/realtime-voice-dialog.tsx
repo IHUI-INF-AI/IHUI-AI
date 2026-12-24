@@ -26,8 +26,9 @@ import * as React from 'react'
 import { Button } from '@ihui/ui-react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
-import { AudioLines, FileAudio, Mic, MicOff, Square, X } from 'lucide-react'
+import { AudioLines, FileAudio, Mic, MicOff, PenLine, Square, X } from 'lucide-react'
 import { useRealtimeVoice, type RealtimeVoiceState } from '@/hooks/use-realtime-voice'
+import { requestHudAskDraft } from '@/lib/desktop-hud-ask'
 import { cn } from '@/lib/utils'
 
 const STATE_TEXT_KEY: Record<RealtimeVoiceState, string> = {
@@ -117,6 +118,12 @@ export function RealtimeVoiceDialog({ open, onClose, anchorRef }: RealtimeVoiceD
   const level = voice.state === 'speaking' ? 0.55 + voice.volume * 0.45 : 0.18 + voice.volume * 0.82
   const waveEnergy = voice.state === 'speaking' || voice.state === 'listening' ? Math.max(0.12, level) : 0.14
   const heardText = voice.transcript
+  const transferHeardToDraft = () => {
+    if (!heardText.trim()) return
+    requestHudAskDraft(heardText)
+    if (active) voice.stop()
+    onClose()
+  }
   const saidText = voice.speakingText || voice.reply
   const secondary =
     voice.errorText ||
@@ -178,6 +185,20 @@ export function RealtimeVoiceDialog({ open, onClose, anchorRef }: RealtimeVoiceD
             ))}
           </div>
         </div>
+
+        {heardText.trim() ? (
+          <Button
+            size="icon-sm"
+            variant="icon-muted"
+            type="button"
+            aria-label={t('realtimeVoiceToDraft')}
+            data-testid="realtime-voice-to-draft"
+            className="shrink-0 text-background/70 hover:bg-background/10 hover:text-background"
+            onClick={transferHeardToDraft}
+          >
+            <PenLine className="h-4 w-4" aria-hidden />
+          </Button>
+        ) : null}
 
         {active ? (
           <Button

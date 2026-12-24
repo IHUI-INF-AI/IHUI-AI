@@ -296,6 +296,21 @@
       border-color: var(--accent);
       box-shadow: 0 0 0 2px var(--accent-soft);
     }
+    .command-draft {
+      flex: 0 0 auto;
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 650;
+      white-space: nowrap;
+      color: #0e1116;
+      background: linear-gradient(180deg, #ffffff, #dce3ee);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+      transition: transform 120ms ease, filter 120ms ease;
+    }
+    .command-draft:hover { filter: brightness(1.05); }
+    .command-draft:active { transform: scale(0.95); }
   </style>
 </head>
 <body>
@@ -315,6 +330,7 @@
     <div class="command-bar" id="command-bar">
       <span class="command-prompt" aria-hidden="true">口令</span>
       <input class="command-input" id="command-input" type="text" maxlength="48" autocomplete="off" spellcheck="false" placeholder="打开记事本，然后输入 你好" aria-label="输入本地快捷口令" />
+      <button class="command-draft" id="command-draft" type="button" aria-label="放进对话框草稿" title="把这里的话或刚才的语音转写放进对话框草稿（Ctrl+Enter）">转草稿</button>
     </div>
     <div class="wave" id="wave" aria-hidden="true"></div>
     <div class="actions">

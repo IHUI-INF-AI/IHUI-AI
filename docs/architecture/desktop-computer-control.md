@@ -736,6 +736,16 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **验证(2026-12-24 现读)**:新增 `tests/test_self_media_custom_instructions.py` **9 passed**;`py_compile` 通过;回归 `test_koubo_workflow.py` **114 passed**(另 1 条既有跨盘临时目录用例失败,与本次改动无关),`test_ai_assistant.py` **59 passed**;因并发会话改坏 `tests/conftest.py`,AI 测试用 `--noconftest` 运行。Web `self-media-slash-custom-instructions.test.ts` **2 passed**、`desktop-custom-instructions.test.ts` **6 passed**,合计 **8 passed**;改动与新测试三文件 ESLint 通过。
 - **复用说明**:复用既有 `loadDesktopCustomInstructionsDirective`、`tryHandleSelfMediaSlash` 与两个自媒体端点;新增 `app/services/prompt_supplement.py` 作为可选 `system_prompt` 归一化/拼接的单一来源,未新增工具名、设置存储或第二套斜杠分发。平台独占:Windows 桌面端设置来源。
 
+### 8.60 语音/文字转草稿一键进对话框(平台独占:Windows 桌面端 HUD + Web 语音胶囊)
+
+沿官方对照表第 2 项继续缩小“语音与文字切换”差距,复用既有 `ihui:hud-ask` 事件与 `desktop_hud_ask` 窄桥,不新增 Tauri 命令或权限:
+
+- **Web 语音胶囊转草稿**:`apps/web/src/components/chat/realtime-voice-dialog.tsx` 在 `voice.transcript` 非空时显示「转成文字草稿」按钮(`PenLine` 图标,`aria-label` 走五语 `chat.realtimeVoiceToDraft`);点击后调用 `requestHudAskDraft(heardText)` 派发既有 `ihui:hud-ask` 事件把原文追加到对话框输入框草稿(不自动发送),若语音仍在进行则 `voice.stop()` 并 `onClose()` 收起胶囊;不在对话页时由既有 `GlobalHooksProvider` 存待填草稿并跳转 `/chat`。
+- **HUD 口令栏转草稿**:`apps/desktop/src-tauri/shell/desktop-hud.html/js` 在口令输入框右侧新增「转草稿」按钮(`#command-draft`),支持 `Ctrl+Enter`;`currentDraftSource()` 优先取命令框已输入文字,否则取 `voiceTranscript` 或 `listening/connecting` 阶段字幕(不读 AI 回答字幕);复用 `desktop_hud_ask` 放进主窗对话框草稿,空内容只提示先输入/说话,成功清空并提示“已放进对话框草稿”,失败保留提示重试;新增 `?preview=draft` 真实预览态。
+- **共用窄桥**:`apps/web/src/lib/desktop-hud-ask.ts` 新增 `HUD_ASK_EVENT` 常量与 `requestHudAskDraft(text)`(空串/无 window 返回 false,不派发),作为事件名与派发的单一来源;五语 `web/*.json` 补 `chat.realtimeVoiceToDraft`。
+- **验证(2026-12-24 现读)**:`desktop-hud-ask.test.ts` **3 passed**、`realtime-voice-portal.test.tsx` **4 passed**;四文件 ESLint 通过;`node --check apps/desktop/src-tauri/shell/desktop-hud.js` 与五语 JSON 解析通过;内置浏览器真实打开 `desktop-hud.html?preview=draft` 核对「转草稿」按钮和点击后“已放进对话框草稿”占位提示,截图 `hud-draft-before.png` / `hud-draft-after.png`。
+- **复用说明**:复用既有 `ihui:hud-ask` → `appendHudAsk` 输入框草稿链与 Rust `desktop_hud_ask`;未新增 Tauri 命令/权限、未新增第二套输入框写入或自动发送逻辑。平台独占:Windows 桌面端 HUD(Web 胶囊按钮为 Web 端通用,普通浏览器无语音流时不显示转写入口)。
+
 ## 9. 验证
 
 ```powershell
