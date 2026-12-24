@@ -10150,6 +10150,22 @@
       "backendIlink": "iLink 公式",
       "backendBridge": "ローカルブリッジ",
       "backendMock": "Mock"
+    },
+    "wechatBridgeStatus": {
+      "probing": "ヘルスチェック中",
+      "unreachable": "ブリッジに到達できません",
+      "onlineNoWechat": "ブリッジはオンラインですが WeChat に未接続です",
+      "online": "ブリッジはオンライン",
+      "title": "ブリッジ診断",
+      "probingBtn": "チェック中…",
+      "reprobe": "再チェック",
+      "address": "アドレス",
+      "driver": "ドライバー",
+      "driverStatus": "ドライバー状態",
+      "queue": "取得待ちキュー",
+      "queueCount": "{count} 件",
+      "latency": "応答時間",
+      "probeFailed": "チェックに失敗しました"
     }
   },
   "connectors": {
