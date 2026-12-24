@@ -592,7 +592,7 @@ function downloadExport(format){
     });
   }).catch(function(e){setStatus(e.message||String(e))});
 }
-var moreBtn=document.getElementById("moreBtn"),moreMenu=document.getElementById("moreMenu"),storageDlg=document.getElementById("storage"),storageStats=document.getElementById("storageStats"),storagePerm=document.getElementById("storagePerm");
+var moreBtn=document.getElementById("moreBtn"),moreMenu=document.getElementById("moreMenu"),storageDlg=document.getElementById("storage"),storageStats=document.getElementById("storageStats"),storagePerm=document.getElementById("storagePerm"),shareInviteLinks=[];
 function renameArtifact(){
   var cur=S.title||"",next=window.prompt("Rename artifact",cur);
   if(next===null)return;next=next.trim();
@@ -613,14 +613,16 @@ function renderStorageStats(st){
   var s=(st&&st.stats)||{};
   storageStats.textContent="Versions: "+(st.versions||0)+" · Files: "+(s.files||0)+" ("+fmtBytes(s.file_bytes||0)+") · DB documents: "+(s.db_docs||0)+" ("+fmtBytes(s.db_bytes||0)+") · Assets: "+(s.assets||0)+" ("+fmtBytes(s.asset_bytes||0)+")";
 }
-function renderStoragePerm(st){
+function renderStoragePerm(st,links){
   if(!storagePerm)return;storagePerm.textContent="";
+  if(Array.isArray(links))shareInviteLinks=links;
   if(!st||!st.shared){
+    shareInviteLinks=[];
     storagePerm.appendChild(el("div","tmeta","Not shared."));
     var shareBtn=el("button","","Create share link");shareBtn.type="button";
     shareBtn.addEventListener("click",function(){
       shareBtn.disabled=true;
-      api("share",{}).then(function(j){renderStoragePerm(j);setStatus("Share link created")}).catch(function(e){shareBtn.disabled=false;setStatus(e.message||String(e))});
+      api("share",{}).then(function(j){renderStoragePerm(j,[]);setStatus("Share link created")}).catch(function(e){shareBtn.disabled=false;setStatus(e.message||String(e))});
     });
     var createRow=el("div","trow");createRow.appendChild(shareBtn);storagePerm.appendChild(createRow);
     return;
@@ -666,14 +668,47 @@ function renderStoragePerm(st){
   var stopBtn=el("button","","Stop sharing");stopBtn.type="button";
   stopBtn.addEventListener("click",function(){
     if(!window.confirm("Stop sharing this artifact?"))return;
-    api("unshare",{}).then(function(j){renderStoragePerm(j);setStatus("Sharing stopped")}).catch(function(e){setStatus(e.message||String(e))});
+    api("unshare",{}).then(function(j){renderStoragePerm(j,[]);setStatus("Sharing stopped")}).catch(function(e){setStatus(e.message||String(e))});
   });
   acts.appendChild(copyBtn);acts.appendChild(updBtn);acts.appendChild(stopBtn);storagePerm.appendChild(acts);
+  storagePerm.appendChild(el("div","tmeta","Invite links"));
+  var invRow=el("div","trow");
+  var invRole=document.createElement("select");invRole.setAttribute("aria-label","Invite link role");
+  ["view","comment","interact","edit","admin"].forEach(function(v){var o=document.createElement("option");o.value=v;o.textContent=v;invRole.appendChild(o)});
+  invRole.value="interact";
+  var invMax=document.createElement("input");invMax.type="number";invMax.min="1";invMax.value="1";invMax.setAttribute("aria-label","Max uses");invMax.style.width="58px";
+  var invTtl=document.createElement("input");invTtl.type="number";invTtl.min="0";invTtl.value="0";invTtl.setAttribute("aria-label","Expires in hours");invTtl.style.width="58px";
+  var invBtn=el("button","","Create invite link");invBtn.type="button";
+  invBtn.addEventListener("click",function(){
+    invBtn.disabled=true;
+    api("link-create",{role:invRole.value,maxUses:Number(invMax.value),ttlHours:Number(invTtl.value)}).then(function(j){renderStoragePerm(st,j.links||[]);setStatus("Invite link created")}).catch(function(e){invBtn.disabled=false;setStatus(e.message||String(e))});
+  });
+  invRow.appendChild(invRole);invRow.appendChild(invMax);invRow.appendChild(el("span","tmeta","max"));invRow.appendChild(invTtl);invRow.appendChild(el("span","tmeta","hours"));invRow.appendChild(invBtn);
+  storagePerm.appendChild(invRow);
+  if(!shareInviteLinks.length){storagePerm.appendChild(el("div","tmeta","No invite links yet."));return}
+  shareInviteLinks.forEach(function(l){
+    var row=el("div","trow");
+    var linkUrl=el("span","tmeta",l.url||"");linkUrl.style.flex="1";linkUrl.style.minWidth="0";linkUrl.style.wordBreak="break-all";
+    var cp=el("button","","Copy");cp.type="button";
+    cp.addEventListener("click",function(){
+      if(navigator.clipboard&&navigator.clipboard.writeText){
+        navigator.clipboard.writeText(l.url||"").then(function(){setStatus("Invite link copied")}).catch(function(e){setStatus(e.message||String(e))});
+      }else{setStatus(l.url||"")}
+    });
+    var rv=el("button","","Revoke");rv.type="button";
+    rv.addEventListener("click",function(){
+      if(!window.confirm("Revoke this invite link?"))return;
+      api("link-revoke",{linkId:l.id}).then(function(j){renderStoragePerm(st,j.links||[]);setStatus("Invite link revoked")}).catch(function(e){setStatus(e.message||String(e))});
+    });
+    row.appendChild(linkUrl);row.appendChild(cp);row.appendChild(rv);storagePerm.appendChild(row);
+    var meta=(l.role||"")+" · "+(l.uses||0)+"/"+(l.maxUses||0)+" uses · "+(l.exp?("expires "+new Date(l.exp).toLocaleString()):"never expires");
+    storagePerm.appendChild(el("div","tmeta",meta));
+  });
 }
 function openStorageDialog(){
   if(!storageDlg)return;storageDlg.hidden=false;storageStats.textContent="Loading…";if(storagePerm)storagePerm.textContent="Loading…";
   api("stats",{}).then(function(st){if(!storageDlg.hidden)renderStorageStats(st)}).catch(function(e){if(!storageDlg.hidden)storageStats.textContent=e.message||String(e)});
-  api("invite",{}).then(function(st){if(storageDlg&&!storageDlg.hidden)renderStoragePerm(st)}).catch(function(e){if(storageDlg&&!storageDlg.hidden)storagePerm.textContent=e.message||String(e)});
+  Promise.all([api("invite",{}),api("links",{})]).then(function(r){if(storageDlg&&!storageDlg.hidden)renderStoragePerm(r[0],(r[1]&&r[1].links)||[])}).catch(function(e){if(storageDlg&&!storageDlg.hidden)storagePerm.textContent=e.message||String(e)});
 }
 function clearStorage(what){
   if(!window.confirm("Clear "+what+"? This cannot be undone."))return;
