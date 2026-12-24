@@ -18,11 +18,9 @@ import { listConversations } from '@ihui/api-client';
 
 import { useEffect, useState, type CSSProperties } from 'react';
 
-import LineIcon from '@/components/LineIcon';
+import LineIcon, { isIconName } from '@/components/LineIcon';
 
 import EmptyState from '@/components/EmptyState';
-
-import { ICONS } from '@/components/LineIcon/icons';
 
 import ScrollEdgeFades from '@/components/ScrollEdgeFades';
 
@@ -250,10 +248,10 @@ export default function DrawerComponent(props: DrawerComponentProps) {
 
   // 菜单/标签图标渲染:LineIcon 名 → 主题着色;否则视为图片路径
   const renderIcon = (icon: string, size: number, extraStyle?: CSSProperties) => {
-    if ((ICONS as Record<string, unknown>)[icon]) {
+    if (isIconName(icon)) {
       return (
         <LineIcon
-          name={icon as never}
+          name={icon}
           size={size}
           color="var(--color-muted-foreground)"
           style={extraStyle}
@@ -324,7 +322,7 @@ export default function DrawerComponent(props: DrawerComponentProps) {
               由 500rpx 收到 320rpx 后,扣掉左右各 28rpx 内边距只剩 264rpx,而 5×60rpx = 300rpx
               仅图标就放不下 ⇒ 横排必然挤压重叠。改竖排后每行 = 36rpx 图标 + 12rpx 间距 + 标签,
               与下方 3 个标签项同一形态;行高取 tapBox 档保证可点面积。 */}
-          <View className="flex flex-col" style={{ padding: '8rpx 28rpx 16rpx' }}>
+          <View className="flex flex-col" style={{ padding: 'var(--spacing-xs) var(--spacing-md-loose) var(--spacing-sm)' }}>
             {menuItems.map((item) => (
               <View
                 key={item.key}

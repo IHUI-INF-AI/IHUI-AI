@@ -972,11 +972,6 @@
       "miniapp": "pkg-mirror3/self-media/index"
     },
     {
-      "shared": "packages/app/src/features/set-need/SetNeedScreen.tsx",
-      "rn": "apps/mobile-rn/src/screens/SetNeedScreen.tsx",
-      "miniapp": "pkg-content/plaza/set-need/index"
-    },
-    {
       "shared": "packages/app/src/features/settings-account/SettingsAccountScreen.tsx",
       "rn": "apps/mobile-rn/src/screens/SettingsAccountScreen.tsx",
       "miniapp": "pkg-mirror3/settings-account/index"
@@ -1255,6 +1250,166 @@
       "shared": "packages/app/src/features/referral-center/ReferralCenterScreen.tsx",
       "rn": "apps/mobile-rn/src/screens/ReferralCenterScreen.tsx",
       "miniapp": "pkg-user/referral-center/index"
+    },
+    {
+      "shared": "packages/app/src/features/circle-post-detail/CirclePostDetailScreen.tsx",
+      "rn": "apps/mobile-rn/src/screens/CirclePostDetailScreen.tsx",
+      "miniapp": "pkg-user/circle-post-detail/index"
+    },
+    {
+      "shared": "packages/app/src/features/point-history/PointHistoryScreen.tsx",
+      "rn": "apps/mobile-rn/src/screens/PointHistoryScreen.tsx",
+      "miniapp": "pkg-user/point-history/index"
+    },
+    {
+      "shared": "packages/app/src/features/points-record/PointsRecordScreen.tsx",
+      "rn": "apps/mobile-rn/src/screens/PointsRecordScreen.tsx",
+      "miniapp": "pkg-mirror3/points-record/index"
+    },
+    {
+      "shared": "packages/app/src/features/token-value/TokenValueScreen.tsx",
+      "rn": "apps/mobile-rn/src/screens/TokenValueScreen.tsx",
+      "miniapp": "pkg-user/token-value/index"
+    },
+    {
+      "shared": "packages/app/src/features/marketing/AffiliatesScreen.tsx",
+      "rn": "apps/mobile-rn/src/screens/AffiliatesScreen.tsx",
+      "miniapp": "pkg-user/affiliates/index"
+    },
+    {
+      "shared": "packages/app/src/features/agent-teams/AgentTeamsScreen.tsx",
+      "rn": "apps/mobile-rn/src/screens/MasterTeamsScreen.tsx",
+      "miniapp": "pkg-user/agent-teams/index"
+    },
+    {
+      "shared": "packages/app/src/features/company/CompanyCapabilitiesScreen.tsx",
+      "rn": "apps/mobile-rn/src/screens/CompanyCapabilitiesScreen.tsx",
+      "miniapp": "pages/distribution/company-capabilities/index"
+    },
+    {
+      "shared": "packages/app/src/features/company/CompanyDepartmentScreen.tsx",
+      "rn": "apps/mobile-rn/src/screens/CompanyDepartmentScreen.tsx",
+      "miniapp": "pages/distribution/company-department/index"
+    },
+    {
+      "shared": "packages/app/src/features/compare/CompareScreen.tsx",
+      "rn": "apps/mobile-rn/src/screens/CompareScreen.tsx",
+      "miniapp": "pkg-user/compare/index"
+    },
+    {
+      "shared": "packages/app/src/features/download/DownloadHubScreen.tsx",
+      "rn": "apps/mobile-rn/src/screens/DownloadHubScreen.tsx",
+      "miniapp": "pkg-user/download-hub/index"
+    },
+    {
+      "shared": "packages/app/src/features/edu-ai/EduAiMarkingScreen.tsx",
+      "rn": "apps/mobile-rn/src/screens/EduAiMarkingScreen.tsx",
+      "miniapp": "pkg-user/edu-ai-marking/index"
+    },
+    {
+      "shared": "packages/app/src/features/growth/FreeAiScreen.tsx",
+      "rn": "apps/mobile-rn/src/screens/FreeAiScreen.tsx",
+      "miniapp": "pkg-user/free-ai/index"
+    },
+    {
+      "shared": "packages/app/src/features/function-catalog/FunctionCatalogScreen.tsx",
+      "rn": "apps/mobile-rn/src/screens/FunctionCatalogScreen.tsx",
+      "miniapp": "pkg-user/function-catalog/index"
+    },
+    {
+      "shared": "packages/app/src/features/gen-ui-audit/GenUiAuditVerifyScreen.tsx",
+      "rn": "apps/mobile-rn/src/screens/GenUiAuditVerifyScreen.tsx",
+      "miniapp": "pkg-user/gen-ui-audit-verify/index"
+    },
+    {
+      "shared": "packages/app/src/features/master/MasterApprovalsScreen.tsx",
+      "rn": "apps/mobile-rn/src/screens/MasterApprovalsScreen.tsx",
+      "miniapp": "pkg-user/master-approvals/index"
+    },
+    {
+      "shared": "packages/app/src/features/master/MasterArtifactsScreen.tsx",
+      "rn": "apps/mobile-rn/src/screens/MasterArtifactsScreen.tsx",
+      "miniapp": "pkg-user/master-artifacts/index"
+    },
+    {
+      "shared": "packages/app/src/features/master/MasterExpandScreen.tsx",
+      "rn": "apps/mobile-rn/src/screens/MasterExpandScreen.tsx",
+      "miniapp": "pkg-mirror/master-expand/index"
+    },
+    {
+      "shared": "packages/app/src/features/master/MasterHealthScreen.tsx",
+      "rn": "apps/mobile-rn/src/screens/MasterHealthScreen.tsx",
+      "miniapp": "pkg-mirror/master-health/index"
+    },
+    {
+      "shared": "packages/app/src/features/master/MasterLedgerScreen.tsx",
+      "rn": "apps/mobile-rn/src/screens/MasterLedgerScreen.tsx",
+      "miniapp": "pkg-mirror/master-ledger/index"
+    },
+    {
+      "shared": "packages/app/src/features/master/MasterMonetizeScreen.tsx",
+      "rn": "apps/mobile-rn/src/screens/MasterMonetizeScreen.tsx",
+      "miniapp": "pkg-mirror/master-monetize/index"
+    },
+    {
+      "shared": "packages/app/src/features/master/MasterOrgScreen.tsx",
+      "rn": "apps/mobile-rn/src/screens/MasterOrgScreen.tsx",
+      "miniapp": "pkg-mirror/master-org/index"
+    },
+    {
+      "shared": "packages/app/src/features/master/MasterScheduleScreen.tsx",
+      "rn": "apps/mobile-rn/src/screens/MasterScheduleScreen.tsx",
+      "miniapp": "pkg-mirror/master-schedule/index"
+    },
+    {
+      "shared": "packages/app/src/features/master/MasterTasksScreen.tsx",
+      "rn": "apps/mobile-rn/src/screens/MasterTasksScreen.tsx",
+      "miniapp": "pkg-user/master-tasks/index"
+    },
+    {
+      "shared": "packages/app/src/features/growth/NewsletterScreen.tsx",
+      "rn": "apps/mobile-rn/src/screens/NewsletterScreen.tsx",
+      "miniapp": "pkg-user/newsletter/index"
+    },
+    {
+      "shared": "packages/app/src/features/models/OpenClawScreen.tsx",
+      "rn": "apps/mobile-rn/src/screens/OpenClawScreen.tsx",
+      "miniapp": "pkg-user/open-claw/index"
+    },
+    {
+      "shared": "packages/app/src/features/marketing/ProductsScreen.tsx",
+      "rn": "apps/mobile-rn/src/screens/ProductsScreen.tsx",
+      "miniapp": "pkg-user/products/index"
+    },
+    {
+      "shared": "packages/app/src/features/resources/ResourceEditScreen.tsx",
+      "rn": "apps/mobile-rn/src/screens/ResourceEditScreen.tsx",
+      "miniapp": "pkg-user/resource-edit/index"
+    },
+    {
+      "shared": "packages/app/src/features/marketing/ServicesScreen.tsx",
+      "rn": "apps/mobile-rn/src/screens/ServicesScreen.tsx",
+      "miniapp": "pkg-user/services/index"
+    },
+    {
+      "shared": "packages/app/src/features/site-coverage/SiteCoverageScreen.tsx",
+      "rn": "apps/mobile-rn/src/screens/SiteCoverageScreen.tsx",
+      "miniapp": "pkg-user/site-coverage/index"
+    },
+    {
+      "shared": "packages/app/src/features/marketing/SponsorScreen.tsx",
+      "rn": "apps/mobile-rn/src/screens/SponsorScreen.tsx",
+      "miniapp": "pkg-user/sponsor/index"
+    },
+    {
+      "shared": "packages/app/src/features/traders/TraderScreen.tsx",
+      "rn": "apps/mobile-rn/src/screens/TradersScreen.tsx",
+      "miniapp": "pkg-user/trader/index"
+    },
+    {
+      "shared": "packages/app/src/features/use-cases/UseCaseScreen.tsx",
+      "rn": "apps/mobile-rn/src/screens/UseCaseScreen.tsx",
+      "miniapp": "pkg-user/use-case/index"
     }
   ],
   "dropNote": "2026-12-09 摘除:以下条目的共享屏文件已不存在(功能整份下线 n8n 集成后残留),R1 恒判红 —— packages/app/src/features/n8n-model/N8nModelScreen.tsx ↔ pkg-ai/dev-enter/n8n-model/index。按 README「只登记标记链完整的三元组」口径摘除,不补假声明。 2026-12-16 摘除:提交 f95960959「七张孤儿屏随 web 页同批删除」后,以下三条三元组的 shared 与 rn 两侧文件均已不存在(全仓 grep 仅数据库 schema 与类型定义命中,无屏引用),R1 判红 3 处 —— edu-dashboard/EduDashboardScreen.tsx ↔ pkg-user/edu-dashboard/index、points-mall/PointsMallScreen.tsx ↔ pkg-mirror3/points-mall/index、security-audit/SecurityAuditScreen.tsx ↔ pkg-user/security-audit/index。同口径摘除;小程序侧页面文件保留但不维护(李总 2026-12-15 定档:小程序端不再使用、不做回归),不为其补假声明。"

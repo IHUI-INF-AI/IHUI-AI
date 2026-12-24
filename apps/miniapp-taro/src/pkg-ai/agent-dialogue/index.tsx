@@ -7,7 +7,7 @@
 import { toFriendlyOr } from '@ihui/shared/utils'
 import { useI18n } from '@/i18n'
 import { logger } from '@/utils/logger'
-import { BASE_URL } from '@/utils/api-config'
+import { BASE_URL, chatRoomWsUrl } from '@/utils/api-config'
 import {
   markDirectAvailable,
   markDirectUnavailable,
@@ -315,11 +315,8 @@ export default function AgentDialogue() {
 
   const connectWebSocket = useCallback(() => {
     if (!userUuidRef.current || wsTaskRef.current) return
-    // ws URL 直连 API 端口(8802),与 H5 dev server proxy 区分;按端动态取 BASE_URL
-    // 与全局 API 配置一致:非 H5 端取 BASE_URL(部署时统一改 api-config 即可)
-    const apiOriginHttp = process.env.TARO_ENV === 'h5' ? '/api' : BASE_URL
-    const apiOriginWs = apiOriginHttp.replace(/^http/, 'ws').replace(/\/api$/, '')
-    const rawWsUrl = `${apiOriginWs}/api/chat-room/ws`
+    // ws URL 直连 API 端口(8802),与 H5 dev server proxy 区分;按端动态取配置。
+    const rawWsUrl = chatRoomWsUrl()
     // 2026-12-18 全端自动直连:已确认直连可达时先连 fast 入口,握手前失败自动回退原 www 地址。
     const directWsUrl = shouldUseDirect(BASE_URL, Date.now(), true)
       ? rewriteWsUrlToDirect(rawWsUrl)

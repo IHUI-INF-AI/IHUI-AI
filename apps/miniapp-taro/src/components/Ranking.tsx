@@ -70,7 +70,7 @@ export default function Ranking({ list, title, unit = '', loading = false }: Ran
           >
             <View className="flex items-center justify-center w-2xl mr-md">
               {idx < 3 ? (
-                <LineIcon name={MEDALS[idx]!} size={36} color="var(--color-warning)" />
+                <LineIcon name={MEDALS[idx] ?? 'medal'} size={36} color="var(--color-warning)" />
               ) : (
                 <Text className="text-body font-medium text-muted-foreground">{idx + 1}</Text>
               )}
