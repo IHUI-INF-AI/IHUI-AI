@@ -32,6 +32,7 @@ import { useEffect, useRef } from 'react'
 import { scaleText } from '@ihui/rn-app'
 import { Animated, Easing, StyleSheet, Text, View } from 'react-native'
 import type { TextStyle, ViewStyle } from 'react-native'
+import { MoneyNumberText } from '@ihui/rn-app'
 import { AppModal } from './common/AppModal'
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg'
 import { Gift, Sparkles, UserPlus } from 'lucide-react-native'
@@ -81,6 +82,13 @@ interface ShareRewardDialogProps {
   secondaryLabel?: string
   /** 次操作回调(缺省时退化为 onClose) */
   onSecondaryPress?: () => void
+}
+
+function formatRewardValue(value: number | undefined): string {
+  return value === undefined ? '+' : `+${value}`
+}
+function formatRewardCount(value: number): string {
+  return `+${Math.round(value)}`
 }
 
 export function ShareRewardDialog(props: ShareRewardDialogProps): React.JSX.Element | null {
@@ -219,10 +227,18 @@ export function ShareRewardDialog(props: ShareRewardDialogProps): React.JSX.Elem
             </View>
           </View>
 
-          <Text style={styles.rewardNum}>
-            +{reward}
+          <View style={styles.rewardNumRow}>
+            <MoneyNumberText
+              value={reward}
+              format={formatRewardValue}
+              formatCount={formatRewardCount}
+              textStyle={styles.rewardNum}
+              lineHeight={REWARD_FONT_SIZE + 8}
+              baseColor={tokens.text.primary}
+              tone="neutral"
+            />
             <Text style={styles.rewardUnit}>{t('sr.rewardUnit')}</Text>
-          </Text>
+          </View>
           <Text style={styles.title}>{t('chat.sharePoints')}</Text>
 
           {/* 权益行(原整段说明结构化) */}
@@ -326,6 +342,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   } as ViewStyle,
+  rewardNumRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'center',
+  },
   rewardNum: {
     fontSize: REWARD_FONT_SIZE,
     lineHeight: REWARD_FONT_SIZE + 8,
