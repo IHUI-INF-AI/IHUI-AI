@@ -89,6 +89,9 @@ import {
 } from './relay-magpie-artifacts-comments-mcp.js'
 import { CommentError, listCommentThreads } from './relay-magpie-artifacts-comments.js'
 import {
+  ConfiguredShareSite,
+  EffectiveShareSite,
+  SetShareSite,
   createShareInviteLink,
   createShareOwnerLink,
   getShareAccess,
@@ -563,7 +566,7 @@ export const ARTIFACTS_MCP_TOOLS = [
     name: 'share_artifact',
     title: 'Share artifact',
     description:
-      'Shares an artifact at a public link on this deployment, stops sharing, manages ACL roles & invite links, or imports/remixes a shared link locally. Only when the user asks: action "share" (default), "unshare" (or stop:true), "access" (read ACL/requests/links), "set_access" (access: anyone|invited, default_role, invite_email/invite_visitor/deny_visitor/invite_role, request_id+decision (approve|deny) to decide an access request by its id, remove), "invite_link" (role, max_uses, ttl_hours), "revoke_link" (link_id or invite_token), or "import" (url, invite_token).',
+      'Shares an artifact at a public link on this deployment, stops sharing, manages ACL roles & invite links, imports/remixes a shared link locally, or configures the sharing base URL. Only when the user asks: action "share" (default), "unshare" (or stop:true), "access" (read ACL/requests/links), "set_access" (access: anyone|invited, default_role, invite_email/invite_visitor/deny_visitor/invite_role, request_id+decision (approve|deny) to decide an access request by its id, remove), "invite_link" (role, max_uses, ttl_hours), "revoke_link" (link_id or invite_token), "import" (url, invite_token), "share_site" (read the effective share base URL, persisted config and env override), or "set_share_site" (site: http(s) base URL to persist for new links; empty clears it).',
     inputSchema: {
       type: 'object',
       properties: {
@@ -579,7 +582,14 @@ export const ARTIFACTS_MCP_TOOLS = [
             'owner_link',
             'revoke_link',
             'import',
+            'share_site',
+            'set_share_site',
           ],
+        },
+        site: {
+          type: 'string',
+          description:
+            'For action "set_share_site": custom http(s) base URL used in new share links (empty clears it); https, or http only for localhost and private networks',
         },
         stop: { type: 'boolean', description: 'Stop sharing it: the link no longer opens' },
         comments: {
@@ -2196,6 +2206,30 @@ async function runShare(args: Record<string, unknown>, caller: ArtifactsCaller =
   let act = str(args, 'action').trim().toLowerCase()
   if (args.stop === true && !act) act = 'unshare'
   if (!act) act = 'share'
+  if (act === 'share_site' || act === 'set_share_site') {
+    if (act === 'set_share_site') {
+      const saved = await SetShareSite(str(args, 'site'))
+      const effective = EffectiveShareSite()
+      return textResult(
+        saved
+          ? `Share site saved: ${saved}${effective !== saved ? ` (current effective base is ${effective})` : ''}`
+          : `Share site cleared; current effective base is ${effective}.`,
+        {
+          site: effective,
+          configured: saved,
+          envOverride: Boolean(String(process.env.MAGPIE_SHARE_SITE ?? '').trim()),
+        },
+      )
+    }
+    const site = EffectiveShareSite()
+    const configured = ConfiguredShareSite()
+    const out = {
+      site,
+      configured,
+      envOverride: Boolean(String(process.env.MAGPIE_SHARE_SITE ?? '').trim()),
+    }
+    return textResult(`Share site: ${site}`, out)
+  }
   if (act === 'import') {
     const urlArg = str(args, 'url').trim()
     if (!urlArg) throw new ArtifactError('bad_request', 'import requires url')
