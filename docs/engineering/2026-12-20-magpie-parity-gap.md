@@ -3486,3 +3486,13 @@
 - **验证读数**：`relay-magpie-artifacts-share-comments.test.ts` **7/7** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：直接复用现有评论 SSE 路由、查询令牌鉴权与事件广播 `emitShareComments`，没有新增事件流或第二套实时通道；轮询降级逻辑沿用面板既有 `load`。
 - **边界说明**：`EventSource` 不可用或评论被关闭时只能依赖 5 秒轮询，重连固定 7 秒且未做指数退避；SSE 只触发刷新不直接合并增量补丁；未做真实浏览器/真机截图验收。
+
+### 第 479 批（2026-12-24）：评论线程一键回到页面锚点
+
+- **缺口与目标**：第 476 批已保存评论锚点并展示引用，但线程卡片没有定位入口，访客无法从评论跳回被评论的文字或元素；上游运行时具备 `reveal(path)` 滚动定位能力。
+- **实现**：
+  - `services/relay-magpie-artifacts-share-live.ts`：新增 `findAnchor(path)`（安全 `querySelector`，异常返回空）与 `revealAnchor(path)`（滚动到视口中央并加 `msc-flash` 描边高亮 1.6 秒，找不到元素行内提示）；线程带 `anchor.path` 时对所有访客显示 `Show in page` 按钮，即使无管理权限也能定位。
+  - `tests/relay-magpie-artifacts-share-comments.test.ts`：第 7 个用例补充断言脚本包含 `revealAnchor`、`scrollIntoView` 与 `msc-flash`。
+- **验证读数**：`relay-magpie-artifacts-share-comments.test.ts` **7/7** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：沿用第 476 批保存的 `anchor.path` 字段与线程视图，不新增接口或锚点格式；高亮只临时加样式类并在 1.6 秒后移除。
+- **边界说明**：面板仍不在页面内持续绘制定位图钉或区域框，线程跳转依赖锚点元素仍存在且 CSS 选择器可解析；高亮可能被页面自身 `outline` 样式或更高优先级样式覆盖；未做真实浏览器/真机截图验收。
