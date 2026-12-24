@@ -236,6 +236,15 @@ export const ARTIFACTS_MCP_TOOLS = [
           type: 'boolean',
           description: 'Pin or unpin the artifact',
         },
+        folder: {
+          type: 'string',
+          description:
+            'Folder name for organizing the artifact (metadata-only update; pass "" to clear)',
+        },
+        archived: {
+          type: 'boolean',
+          description: 'Archive or unarchive the artifact (metadata-only update)',
+        },
         asset: {
           type: 'boolean',
           description: 'Upload file_path/file_paths or copy from_id/asset_ids to /_blob/',
@@ -384,10 +393,10 @@ export const ARTIFACTS_MCP_TOOLS = [
         },
         scope: {
           type: 'string',
-          enum: ['all', 'mine', 'shared', 'public', 'pinned', 'files', 'assets'],
+          enum: ['all', 'mine', 'shared', 'public', 'pinned', 'archived', 'files', 'assets'],
           default: 'all',
           description:
-            'all (default), mine, shared/public, pinned, files (with id: files of that artifact), or assets (with id: assets of that artifact)',
+            'all (default), mine, shared/public, pinned, archived, files (with id: files of that artifact), or assets (with id: assets of that artifact)',
         },
         id: {
           type: 'string',
@@ -983,6 +992,8 @@ async function runPublish(args: Record<string, unknown>, caller: ArtifactsCaller
   const iconProvided = args.icon !== undefined && args.icon !== null
   const sessionProvided = args.session_context !== undefined && args.session_context !== null
   const pinned = parseBool(args, 'pin')
+  const folderProvided = args.folder !== undefined && args.folder !== null
+  const archived = parseBool(args, 'archived')
   const force = parseBool(args, 'force')
   const overwriteUnread = parseBool(args, 'overwrite_unread')
   const hasExistingId = str(args, 'id').trim() !== ''
@@ -996,7 +1007,13 @@ async function runPublish(args: Record<string, unknown>, caller: ArtifactsCaller
     !hasCaps &&
     !hasLabel &&
     !hasContract &&
-    (iconProvided || sessionProvided || pinned !== undefined || titleArg !== '' || descArg !== '')
+    (iconProvided ||
+      sessionProvided ||
+      pinned !== undefined ||
+      folderProvided ||
+      archived !== undefined ||
+      titleArg !== '' ||
+      descArg !== '')
   ) {
     const patch: ArtifactMetaPatch = {
       ...(titleArg !== '' ? { title: titleArg } : {}),
@@ -1004,11 +1021,18 @@ async function runPublish(args: Record<string, unknown>, caller: ArtifactsCaller
       ...(iconProvided ? { icon: str(args, 'icon') } : {}),
       ...(sessionProvided ? { sessionContext: str(args, 'session_context') } : {}),
       ...(pinned !== undefined ? { pinned } : {}),
+      ...(folderProvided ? { folder: str(args, 'folder') } : {}),
+      ...(archived !== undefined ? { archived } : {}),
     }
     const meta = await setArtifactMeta(str(args, 'id'), patch)
     const url = artifactPageUrl(meta.id, 0)
     const ver = meta.versions[meta.versions.length - 1]
-    const tail = [...(meta.pinned ? ['pinned'] : []), ...(meta.icon ? [`icon ${meta.icon}`] : [])]
+    const tail = [
+      ...(meta.pinned ? ['pinned'] : []),
+      ...(meta.folder ? [`folder ${meta.folder}`] : []),
+      ...(meta.archived ? ['archived'] : []),
+      ...(meta.icon ? [`icon ${meta.icon}`] : []),
+    ]
     return textResult(
       `Updated metadata for "${meta.title}": ${url}\nid: ${meta.id}, version ${ver?.n ?? 0}${tail.length ? `, ${tail.join(', ')}` : ''}.`,
       {
@@ -1019,6 +1043,8 @@ async function runPublish(args: Record<string, unknown>, caller: ArtifactsCaller
         metadataOnly: true,
         ...(meta.icon ? { icon: meta.icon } : {}),
         ...(meta.pinned ? { pinned: true } : {}),
+        ...(meta.folder ? { folder: meta.folder } : {}),
+        ...(meta.archived ? { archived: true } : {}),
         ...(meta.sessionContext ? { sessionContext: meta.sessionContext } : {}),
       },
     )
@@ -1398,6 +1424,8 @@ function readHeadLines(
     ...(r.artifact.description ? [`description: ${r.artifact.description}`] : []),
     ...(r.artifact.icon ? [`icon: ${r.artifact.icon}`] : []),
     ...(r.artifact.pinned ? ['pinned: true'] : []),
+    ...(r.artifact.folder ? [`folder: ${r.artifact.folder}`] : []),
+    ...(r.artifact.archived ? ['archived: true'] : []),
     ...(r.artifact.sessionContext ? [`session_context: ${r.artifact.sessionContext}`] : []),
     ...(r.version.contract ? [`contract: ${r.version.contract}`] : []),
     `version: ${r.version.n} of ${r.artifact.versions.length} (${r.version.time})${r.version.label ? ` — ${r.version.label}` : ''}`,
@@ -1666,10 +1694,10 @@ async function runList(args: Record<string, unknown>) {
   const query = str(args, 'query').trim().toLowerCase()
   const scopeRaw = str(args, 'scope').trim().toLowerCase() || 'all'
   const scope = scopeRaw === 'public' ? 'shared' : scopeRaw
-  if (!['all', 'mine', 'shared', 'pinned', 'files', 'assets'].includes(scope)) {
+  if (!['all', 'mine', 'shared', 'pinned', 'archived', 'files', 'assets'].includes(scope)) {
     throw new ArtifactError(
       'bad_request',
-      'scope must be one of all, mine, public, pinned, files, assets',
+      'scope must be one of all, mine, public, pinned, archived, files, assets',
     )
   }
   let limit = optInt(args, 'limit') ?? 25
@@ -1702,11 +1730,12 @@ async function runList(args: Record<string, unknown>) {
   const words = query.split(/\s+/).filter(Boolean)
   const matched = artifacts.filter((m) => {
     if (words.length === 0) return true
-    const hay = `${m.title} ${m.description ?? ''} ${m.icon ?? ''}`.toLowerCase()
+    const hay = `${m.title} ${m.description ?? ''} ${m.icon ?? ''} ${m.folder ?? ''}`.toLowerCase()
     return words.every((w) => hay.includes(w))
   })
   let scoped = matched
   if (scope === 'pinned') scoped = matched.filter((m) => m.pinned === true)
+  else if (scope === 'archived') scoped = matched.filter((m) => m.archived === true)
   else if (scope === 'files')
     scoped = matched.filter((m) => (m.versions[m.versions.length - 1]?.files.length ?? 0) > 0)
   else if (scope === 'shared') {
@@ -1732,7 +1761,8 @@ async function runList(args: Record<string, unknown>) {
       : info.shareError
         ? ` — shared: unreadable (${info.shareError})`
         : ''
-    return `- ${m.id} — ${m.title} (v${v.n}, updated ${m.updated}) — ${artifactPageUrl(m.id, 0)}${shareSuffix}`
+    const metaSuffix = `${m.folder ? ` — folder: ${m.folder}` : ''}${m.archived ? ' — archived' : ''}`
+    return `- ${m.id} — ${m.title} (v${v.n}, updated ${m.updated}) — ${artifactPageUrl(m.id, 0)}${shareSuffix}${metaSuffix}`
   })
   const brokenNote = broken.length
     ? `\n\n${broken.length} artifact folder(s) could not be read: ${broken.map((b) => `${b.folder}: ${b.error}`).join('; ')}`
