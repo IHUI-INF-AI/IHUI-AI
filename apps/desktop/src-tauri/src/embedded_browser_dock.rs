@@ -14201,6 +14201,16 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect, container: &str) -> Res
             // 会把刚拿到的登录票烧掉 ⇒ 用户看到“扫码成功但仍是未登录”。回调页一律不探。
             let sso_callback = url.contains("/tpass/code") || url.contains("code=");
             if matches!(payload.event(), PageLoadEvent::Started) && !sso_callback {
+                // 在导航一开始就挂好 ServiceWorker 自动附加，避免站点在文档解析阶段（早于
+                // Finished）就同步注册 SW、抢在自动附加开启前启动顶层脚本。
+                #[cfg(target_os = "windows")]
+                {
+                    let app_auto = app.clone();
+                    let tab_auto = id;
+                    tauri::async_runtime::spawn(async move {
+                        ensure_service_worker_autoattach(app_auto, tab_auto).await;
+                    });
+                }
                 let app_stall = app.clone();
                 let url_stall = url.clone();
                 tauri::async_runtime::spawn(async move {
