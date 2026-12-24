@@ -10768,6 +10768,31 @@
       "summaryOff": "{host} · 模型 {count} 個 · 自有搜尋未開啟",
       "disableSearch": "關閉自有搜尋",
       "enableSearch": "開啟自有搜尋"
+    },
+    "relayImportPreview": {
+      "preset": "預設",
+      "keyProvided": "已提供",
+      "keyWithValue": "API Key {masked}",
+      "keyMissing": "缺少 API Key",
+      "primaryEndpoint": "主端點：",
+      "baseUrl": "位址：",
+      "allEndpoints": "全部端點：",
+      "models": "模型：",
+      "listSeparator": "、",
+      "notSpecified": "未指定",
+      "catalog": "模型目錄：",
+      "balance": "餘額查詢：",
+      "pathLabel": "路徑",
+      "website": "官網",
+      "applyKey": "申請 API Key",
+      "addedProvider": "已新增 provider：{name}（{code}）",
+      "primaryLine": "主端點 {format} · {baseUrl}",
+      "keyPoolRegistered": "Key 池已登記（遮罩 {prefix}）",
+      "modelsWritten": "模型寫入 {inserted} / {requested}",
+      "publishRequired": "尚未公開上架，補齊價格後再上架",
+      "iconSaved": "圖示已安全下載到本機目錄",
+      "iconNotSaved": "圖示未儲存：{error}",
+      "iconDownloadFailed": "下載失敗（不影響新增 provider）"
     }
   },
   "connectors": {

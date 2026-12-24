@@ -10798,6 +10798,31 @@
       "summaryOff": "{host} · モデル {count} 件 · 内蔵検索オフ",
       "disableSearch": "内蔵検索をオフ",
       "enableSearch": "内蔵検索をオン"
+    },
+    "relayImportPreview": {
+      "preset": "プリセット",
+      "keyProvided": "提供済み",
+      "keyWithValue": "API Key {masked}",
+      "keyMissing": "API Key がありません",
+      "primaryEndpoint": "メインエンドポイント：",
+      "baseUrl": "URL：",
+      "allEndpoints": "すべてのエンドポイント：",
+      "models": "モデル：",
+      "listSeparator": "、",
+      "notSpecified": "未指定",
+      "catalog": "モデルカタログ：",
+      "balance": "残高照会：",
+      "pathLabel": "パス",
+      "website": "公式サイト",
+      "applyKey": "API Key を申請",
+      "addedProvider": "provider を追加しました：{name}（{code}）",
+      "primaryLine": "メインエンドポイント {format} · {baseUrl}",
+      "keyPoolRegistered": "Key プールに登録済み（マスク {prefix}）",
+      "modelsWritten": "モデル書き込み {inserted} / {requested}",
+      "publishRequired": "まだ公開されていません。価格を入力してから公開してください",
+      "iconSaved": "アイコンをローカルディレクトリに安全にダウンロードしました",
+      "iconNotSaved": "アイコンを保存できませんでした：{error}",
+      "iconDownloadFailed": "ダウンロード失敗（provider の追加には影響しません）"
     }
   },
   "connectors": {

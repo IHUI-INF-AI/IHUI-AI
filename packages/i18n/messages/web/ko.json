@@ -10798,6 +10798,31 @@
       "summaryOff": "{host} · 모델 {count}개 · 내장 검색 꺼짐",
       "disableSearch": "내장 검색 끄기",
       "enableSearch": "내장 검색 켜기"
+    },
+    "relayImportPreview": {
+      "preset": "프리셋",
+      "keyProvided": "제공됨",
+      "keyWithValue": "API Key {masked}",
+      "keyMissing": "API Key 없음",
+      "primaryEndpoint": "기본 엔드포인트:",
+      "baseUrl": "주소:",
+      "allEndpoints": "전체 엔드포인트:",
+      "models": "모델:",
+      "listSeparator": ", ",
+      "notSpecified": "지정되지 않음",
+      "catalog": "모델 카탈로그:",
+      "balance": "잔액 조회:",
+      "pathLabel": "경로",
+      "website": "공식 사이트",
+      "applyKey": "API Key 신청",
+      "addedProvider": "provider 추가됨: {name}({code})",
+      "primaryLine": "기본 엔드포인트 {format} · {baseUrl}",
+      "keyPoolRegistered": "Key 풀 등록됨(마스크 {prefix})",
+      "modelsWritten": "모델 기록 {inserted} / {requested}",
+      "publishRequired": "아직 공개되지 않았습니다. 가격을 입력한 후 공개하세요",
+      "iconSaved": "아이콘이 로컬 디렉터리에 안전하게 다운로드되었습니다",
+      "iconNotSaved": "아이콘 미저장: {error}",
+      "iconDownloadFailed": "다운로드 실패(provider 추가에는 영향 없음)"
     }
   },
   "connectors": {

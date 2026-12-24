@@ -10768,6 +10768,31 @@
       "summaryOff": "{host} · {count} models · Built-in search off",
       "disableSearch": "Disable built-in search",
       "enableSearch": "Enable built-in search"
+    },
+    "relayImportPreview": {
+      "preset": "Preset",
+      "keyProvided": "provided",
+      "keyWithValue": "API Key {masked}",
+      "keyMissing": "Missing API Key",
+      "primaryEndpoint": "Primary endpoint:",
+      "baseUrl": "URL:",
+      "allEndpoints": "All endpoints:",
+      "models": "Models:",
+      "listSeparator": ", ",
+      "notSpecified": "Not specified",
+      "catalog": "Model catalog:",
+      "balance": "Balance query:",
+      "pathLabel": "path",
+      "website": "Website",
+      "applyKey": "Get an API Key",
+      "addedProvider": "Provider added: {name} ({code})",
+      "primaryLine": "Primary endpoint {format} · {baseUrl}",
+      "keyPoolRegistered": "Key pool registered (mask {prefix})",
+      "modelsWritten": "Models written {inserted} / {requested}",
+      "publishRequired": "Not published yet; fill in pricing before publishing",
+      "iconSaved": "Icon safely downloaded to the local directory",
+      "iconNotSaved": "Icon not saved: {error}",
+      "iconDownloadFailed": "download failed (does not affect adding the provider)"
     }
   },
   "connectors": {
