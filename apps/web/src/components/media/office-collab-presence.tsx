@@ -1,6 +1,5 @@
 'use client'
 
-import * as React from 'react'
 import { useTranslations } from 'next-intl'
 
 import type { OfficeCollabPeer } from '@/hooks/use-office-collab'
