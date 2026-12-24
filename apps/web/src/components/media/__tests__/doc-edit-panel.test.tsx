@@ -934,5 +934,33 @@ describe('DocEditPanel 合并单元格与文档附加能力', () => {
     expect(evenFooterContent).toContain('PAGE')
     expect(footerContents.every((content) => content.includes('PAGE'))).toBe(true)
   })
+
+  it('支持设置页面垂直对齐与对称页边距并写回', async () => {
+    const bytes = await makeImageDocx({ paragraphs: ['正文'] })
+    const saved: { blob: Blob; name: string }[] = []
+    render(
+      <DocEditPanel
+        file={docxBlob(bytes)}
+        name="页面垂直对齐.docx"
+        onClose={() => {}}
+        onSaved={(blob, name) => saved.push({ blob, name })}
+      />,
+    )
+
+    await screen.findByTestId('doc-edit-vertical-alignment')
+    fireEvent.change(screen.getByTestId('doc-edit-vertical-alignment'), {
+      target: { value: 'both' },
+    })
+    fireEvent.click(screen.getByTestId('doc-edit-mirror-margins'))
+    fireEvent.click(screen.getByText('保存为 Word'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    const buffer = await saved[0]!.blob.arrayBuffer()
+    const zip = await JSZip.loadAsync(buffer)
+    const xml = await zip.file('word/document.xml')!.async('string')
+    expect(xml).toContain('<w:vAlign w:val="both"/>')
+    expect(await zip.file('word/settings.xml')?.async('string')).toContain('<w:mirrorMargins/>')
+    const relsXml = await zip.file('word/_rels/document.xml.rels')?.async('string')
+    expect(relsXml).toContain('settings.xml')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
