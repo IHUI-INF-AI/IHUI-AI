@@ -31,9 +31,11 @@ export const MAX_CACHED_APK_BYTES = 300 * 1024 * 1024
 /** 缓存最近几个版本：当前包 + 回退包，足够覆盖灰度/回滚，不把内存吃光。 */
 export const MAX_CACHED_APK_ENTRIES = 3
 const APK_ASSET_RE = /^(?:ihui-ai-[0-9A-Za-z._+-]+\.(?:apk|ipa))$/
+const EXTENSION_ASSET_RE = /^(?:IHUI-AI-Extension-chrome-[0-9A-Za-z._+-]+\.zip)$/
 const CONTENT_TYPES = {
   '.apk': 'application/vnd.android.package-archive',
   '.ipa': 'application/octet-stream',
+  '.zip': 'application/zip',
 }
 
 /** 取 URL 的 pathname（只看路径，不走网络；去掉 query/hash）。 */
@@ -60,21 +62,37 @@ export function isDirectDownloadPath(rawUrl) {
 }
 
 /**
- * 提取可走内存缓存的安装包文件名；不是 .apk/.ipa 或名字不安全则返回 null。
- * 旧别名 `/remote-images/download/<name>` 与 `/downloads/mobile/<name>` 指向同一份 server-root 文件。
+ * 解析可走边缘内存缓存的静态下载资产：移动端 APK/IPA 与 Chrome 扩展 ZIP。
+ * 旧别名 `/remote-images/download/<name>` 与 `/downloads/mobile/<name>` 指向同一份文件。
  */
-export function cacheableApkFileName(rawUrl) {
+export function cacheableDownloadAsset(rawUrl) {
   const pathname = downloadPathname(rawUrl)
   if (!pathname) return null
+  let dir = ''
   let name = ''
-  if (pathname.startsWith('/downloads/mobile/')) name = pathname.slice('/downloads/mobile/'.length)
-  else if (pathname.startsWith('/remote-images/download/'))
+  if (pathname.startsWith('/downloads/mobile/')) {
+    dir = 'mobile'
+    name = pathname.slice('/downloads/mobile/'.length)
+  } else if (pathname.startsWith('/remote-images/download/')) {
+    dir = 'mobile'
     name = pathname.slice('/remote-images/download/'.length)
-  else if (pathname === LEGACY_PUBLIC_APK_PATH) name = 'ihui-ai-latest.apk'
-  else return null
+  } else if (pathname === LEGACY_PUBLIC_APK_PATH) {
+    dir = 'mobile'
+    name = 'ihui-ai-latest.apk'
+  } else if (pathname.startsWith('/downloads/extension/')) {
+    dir = 'extension'
+    name = pathname.slice('/downloads/extension/'.length)
+  } else return null
   if (!name || name.includes('/')) return null
-  if (!APK_ASSET_RE.test(name)) return null
-  return name
+  if (dir === 'mobile' && !APK_ASSET_RE.test(name)) return null
+  if (dir === 'extension' && !EXTENSION_ASSET_RE.test(name)) return null
+  return { dir, name }
+}
+
+/** 提取可走内存缓存的移动端安装包文件名；不是 .apk/.ipa 或名字不安全则返回 null。 */
+export function cacheableApkFileName(rawUrl) {
+  const asset = cacheableDownloadAsset(rawUrl)
+  return asset && asset.dir === 'mobile' ? asset.name : null
 }
 
 /** 解析固定的 latest 指针（<name>.apk.redirect.json），与 cdn-server 同一口径。 */
@@ -213,9 +231,10 @@ export async function serveEdgeApkDownload(req, res, opts = {}) {
   const method = String(req.method || 'GET').toUpperCase()
   if (method !== 'GET' && method !== 'HEAD') return false
   if (!isDirectDownloadPath(req.url)) return false
-  const fileName = cacheableApkFileName(req.url)
-  if (!fileName) return false
-  const filePath = join(rootDir, 'downloads', 'mobile', fileName)
+  const asset = cacheableDownloadAsset(req.url)
+  if (!asset) return false
+  const fileName = asset.name
+  const filePath = join(rootDir, 'downloads', asset.dir, fileName)
   const pointerPath = `${filePath}.redirect.json`
   const log = typeof opts.log === 'function' ? opts.log : null
   const readFileImpl = opts.readFile || defaultReadFile
@@ -308,3 +327,46 @@ export async function serveEdgeApkDownload(req, res, opts = {}) {
 
 /** 边缘进程共用的一个缓存实例（由调用方持有，避免每请求新建）。 */
 export const defaultCache = createApkBufferCache()
+
+/**
+ * 启动/定时预载移动端最新版安装包进内存缓存：
+ * 首个 HEAD/Range 请求不必等 68MB 磁盘整读（实测重启后首次 HEAD 要 953ms）。
+ * 只读指针 JSON 定位版本化文件，缺文件/指针不合法时安静跳过，不影响请求链路。
+ */
+export async function prewarmLatestMobileDownloads(opts = {}) {
+  const rootDir = opts.rootDir
+  if (!rootDir) return []
+  const cache = opts.cache || defaultCache
+  const readFileImpl = opts.readFile || defaultReadFile
+  const statImpl = opts.stat || defaultStat
+  const log = typeof opts.log === 'function' ? opts.log : null
+  const names = ['ihui-ai-latest.apk', 'ihui-ai-latest.ipa']
+  const loaded = []
+  await Promise.all(names.map(async (pointerName) => {
+    try {
+      const pointerRaw = await readFileImpl(
+        join(rootDir, 'downloads', 'mobile', `${pointerName}.redirect.json`),
+        'utf8',
+      ).catch(() => null)
+      if (pointerRaw === null) return
+      const ptr = parseReleasePointer(pointerRaw)
+      if (!ptr) return
+      const fileName = basename(new URL(ptr.url).pathname)
+      if (!APK_ASSET_RE.test(fileName)) return
+      const filePath = join(rootDir, 'downloads', 'mobile', fileName)
+      const st = await statImpl(filePath)
+      if (
+        !st ||
+        !st.isFile() ||
+        !(st.size > 0) ||
+        st.size > (opts.maxCachedBytes || MAX_CACHED_APK_BYTES)
+      ) return
+      const buf = await cache.get(filePath, st)
+      if (!buf || buf.length !== st.size) return
+      loaded.push({ name: fileName, size: st.size })
+    } catch (err) {
+      if (log) log(`${new Date().toISOString()} prewarm mobile download failed ${pointerName}: ${err && err.message}`)
+    }
+  }))
+  return loaded
+}

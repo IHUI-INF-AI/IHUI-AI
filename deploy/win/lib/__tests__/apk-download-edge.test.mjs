@@ -10,10 +10,12 @@ import { join } from 'node:path'
 import {
   buildApkHeaders,
   cacheableApkFileName,
+  cacheableDownloadAsset,
   createApkBufferCache,
   isDirectDownloadPath,
   parseRangeHeader,
   parseReleasePointer,
+  prewarmLatestMobileDownloads,
   serveEdgeApkDownload,
 } from '../apk-download-edge.mjs'
 
@@ -61,6 +63,17 @@ test('缓存文件名白名单：版本化 APK/IPA 可缓存，越界/多级路�
   assert.equal(cacheableApkFileName('/downloads/mobile/ihui-ai-1.0.apk/../x'), null)
   assert.equal(cacheableApkFileName('/downloads/mobile/sub/ihui-ai-1.0.apk'), null)
   assert.equal(cacheableApkFileName('/downloads/mobile/ihui-ai-1.0.apk.txt'), null)
+  assert.equal(cacheableApkFileName('/downloads/extension/IHUI-AI-Extension-chrome-v1.38.4.zip'), null)
+})
+
+test('扩展包资产白名单：只接管版本化 Chrome 扩展 ZIP', () => {
+  assert.deepEqual(
+    cacheableDownloadAsset('/downloads/extension/IHUI-AI-Extension-chrome-v1.38.4.zip'),
+    { dir: 'extension', name: 'IHUI-AI-Extension-chrome-v1.38.4.zip' },
+  )
+  assert.equal(cacheableDownloadAsset('/downloads/extension/other.zip'), null)
+  assert.equal(cacheableDownloadAsset('/downloads/extension/IHUI-AI-Extension-chrome-v1.38.4.zip/x'), null)
+  assert.equal(cacheableDownloadAsset('/downloads/manifest.json'), null)
 })
 
 test('Range 解析：常规/开尾/后缀/截断/越界与多段全部有确定口径', () => {
@@ -191,6 +204,68 @@ test('内存直出：整包/分片/HEAD/指针/文件替换后重读，全部字
       headers: {},
     }
     assert.equal(await serveEdgeApkDownload(reqMissing, fakeRes(), { rootDir: root, cache }), false)
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('扩展包内存直出：Content-Type 与 Range 分片正确', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'ihui-ext-edge-'))
+  try {
+    const dir = join(root, 'downloads', 'extension')
+    await mkdir(dir, { recursive: true })
+    const name = 'IHUI-AI-Extension-chrome-v1.38.4.zip'
+    const buf = Buffer.from('PK\x03\x04-ext-zip-content')
+    await writeFile(join(dir, name), buf)
+    const cache = createApkBufferCache({ maxEntries: 2, maxTotalBytes: 1024 * 1024 })
+    const req = { method: 'GET', url: `/downloads/extension/${name}`, headers: { range: 'bytes=4-9' } }
+    const res = fakeRes()
+    assert.equal(await serveEdgeApkDownload(req, res, { rootDir: root, cache }), true)
+    assert.equal(res.status, 206)
+    assert.equal(res.headers['Content-Type'], 'application/zip')
+    assert.equal(res.headers['X-Ihui-Edge-Download'], 'memory')
+    assert.equal(res.headers['Content-Range'], `bytes 4-9/${buf.length}`)
+    assert.deepEqual(res.body, buf.subarray(4, 10))
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('latest 安装包预载：按指针预热 APK/IPA 到内存，首个 HEAD 不再触发磁盘读取', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'ihui-preload-edge-'))
+  try {
+    const dir = join(root, 'downloads', 'mobile')
+    await mkdir(dir, { recursive: true })
+    const apkName = 'ihui-ai-1.38.4-103804000.apk'
+    const ipaName = 'ihui-ai-1.34.8-103408000.ipa'
+    const apk = Buffer.alloc(4096, 7)
+    const ipa = Buffer.alloc(2048, 9)
+    await writeFile(join(dir, apkName), apk)
+    await writeFile(join(dir, ipaName), ipa)
+    await writeFile(
+      join(dir, 'ihui-ai-latest.apk.redirect.json'),
+      JSON.stringify({ url: `https://fast.aizhs.top:8443/downloads/mobile/${apkName}` }),
+    )
+    await writeFile(
+      join(dir, 'ihui-ai-latest.ipa.redirect.json'),
+      JSON.stringify({ url: `https://www.aizhs.top/downloads/mobile/${ipaName}` }),
+    )
+    const cache = createApkBufferCache({ maxEntries: 3, maxTotalBytes: 1024 * 1024 })
+    const loaded = await prewarmLatestMobileDownloads({ rootDir: root, cache })
+    assert.deepEqual(loaded.map((x) => x.name).sort(), [apkName, ipaName].sort())
+    assert.equal(cache.size(), 2)
+    const res = fakeRes()
+    assert.equal(
+      await serveEdgeApkDownload(
+        { method: 'HEAD', url: `/downloads/mobile/${apkName}`, headers: {} },
+        res,
+        { rootDir: root, cache },
+      ),
+      true,
+    )
+    assert.equal(res.status, 200)
+    assert.equal(res.headers['Content-Length'], String(apk.length))
+    assert.equal(res.headers['X-Ihui-Edge-Download'], 'memory')
   } finally {
     await rm(root, { recursive: true, force: true })
   }
