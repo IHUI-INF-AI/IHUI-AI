@@ -195,12 +195,12 @@ describe('InputArea 模型按钮族', () => {
     // 不再用旧灰框;「有边框」在这一格等于跨端不同形。
     expect(chip.style.borderColor).toBe('')
     expect(chip.style.borderWidth || '').toBe('')
-    // 共享 Button ghost 变体显式写 backgroundColor:'transparent'(透明 = 无底色),旧手写 Pressable 省略该键。
-    expect(['', 'transparent']).toContain(chip.style.backgroundColor)
+    // ghost 的无底色在 RN 替身里序列化为空串或 transparent,两者都表示没有可见填充
+    expect(['', 'transparent']).toContain(chip.style.backgroundColor || '')
     expect(chip.style.height).toBe('32px')
-    // 2026-12-07:自动路由统一显示「自动」,具体模型名按 128 截断;原 200 会把
-    // 加号/语音笔记/发送挤出 360dp 工具条。128 的取值依据见 InputArea.catChip 注释。
-    expect(chip.style.maxWidth).toBe('128px')
+    // 2026-12-07:自动路由统一显示「自动」,具体模型名按 160 截断(与 Web max-w-40 同值);
+    // 语音笔记已按 Web 收进 + 面板,工具条只余 加号/语音/模型/发送,360dp 宽足够放下。
+    expect(chip.style.maxWidth).toBe('160px')
     // 墨档禁入描边(AGENTS §4「描边不得取墨档」)
     for (const ink of [tokens.brand.DEFAULT, tokens.brand.foreground, tokens.text.primary]) {
       expect(chip.style.borderColor).not.toBe(cssColor(ink))

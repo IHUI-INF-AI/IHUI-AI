@@ -47,6 +47,57 @@ def _png_base64(image) -> tuple[str, int, int]:
     return base64.b64encode(buffer.getvalue()).decode("ascii"), image.width, image.height
 
 
+def _foreground_window_rect() -> tuple[int, int, int, int] | None:
+    """返回前台窗口在虚拟桌面上的 (x, y, width, height);拿不到或最小化时返回 None。"""
+    try:
+        from ctypes import wintypes
+
+        user32 = ctypes.windll.user32
+        hwnd = int(user32.GetForegroundWindow() or 0)
+        if not hwnd or int(user32.IsIconic(hwnd) or 0):
+            return None
+        rect = wintypes.RECT()
+        if not user32.GetWindowRect(hwnd, ctypes.byref(rect)):
+            return None
+        width = int(rect.right - rect.left)
+        height = int(rect.bottom - rect.top)
+        if width <= 0 or height <= 0:
+            return None
+        return int(rect.left), int(rect.top), width, height
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _select_local_monitor(
+    monitors: list[dict[str, Any]],
+    display_index: int | None,
+    foreground_rect: tuple[int, int, int, int] | None,
+) -> tuple[int | None, str]:
+    """mss.monitors[0] 是全部屏幕的并集，真实显示器从第 1 项开始。
+
+    显式 displayIndex 按序号；不填时跟随前台窗口中心所在屏幕，找不到或离屏回落主屏(序号 0)。
+    返回 (选中序号, 来源)；显式序号越界时返回 (None, "explicit")。
+    """
+    actual = monitors[1:]
+    if not actual:
+        return None, "primary"
+    if display_index is not None:
+        if display_index < 0 or display_index >= len(actual):
+            return None, "explicit"
+        return display_index, "explicit"
+    if foreground_rect:
+        cx = foreground_rect[0] + foreground_rect[2] // 2
+        cy = foreground_rect[1] + foreground_rect[3] // 2
+        for idx, monitor in enumerate(actual):
+            left = int(monitor.get("left", 0))
+            top = int(monitor.get("top", 0))
+            width = int(monitor.get("width", 0))
+            height = int(monitor.get("height", 0))
+            if left <= cx < left + width and top <= cy < top + height:
+                return idx, "foreground"
+    return 0, "primary"
+
+
 def _screenshot(params: dict[str, Any]) -> dict[str, Any]:
     try:
         import mss
@@ -54,16 +105,28 @@ def _screenshot(params: dict[str, Any]) -> dict[str, Any]:
     except ImportError:
         return _fail("LOCAL_COMPUTER_UNAVAILABLE", "本机缺少 mss/Pillow，无法截图")
 
-    display_index = int(params.get("displayIndex") or 0)
+    raw_display = params.get("displayIndex")
+    display_index: int | None = None
+    if raw_display is not None and raw_display != "":
+        try:
+            display_index = int(raw_display)
+        except (TypeError, ValueError):
+            return _fail("BAD_PARAMS", "displayIndex 必须是整数")
     region = params.get("region")
     try:
         with mss.mss() as sct:
             monitors = sct.monitors
-            if display_index < 0 or display_index >= len(monitors) - 1:
+            foreground = _foreground_window_rect() if display_index is None else None
+            selected_index, selection = _select_local_monitor(
+                monitors, display_index, foreground
+            )
+            if selected_index is None:
+                shown = display_index if display_index is not None else 0
                 return _fail(
                     "BAD_PARAMS",
-                    f"displayIndex={display_index} 不存在；可用 0..{max(0, len(monitors) - 2)}",
+                    f"displayIndex={shown} 不存在；可用 0..{max(0, len(monitors) - 2)}",
                 )
+            display_index = selected_index
             monitor = monitors[display_index + 1]
             bbox = {
                 "left": monitor["left"],
@@ -92,6 +155,7 @@ def _screenshot(params: dict[str, Any]) -> dict[str, Any]:
         width=width,
         height=height,
         displayIndex=display_index,
+        displaySelection=selection,
         screenshot=b64,
         executedBy="local-python",
     )

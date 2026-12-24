@@ -411,6 +411,29 @@ if (!process.env.HUSKY_SKIP_RN_UI_SINGLE_SOURCE) {
   }
 }
 
+// 0e0b. 对话输入框 / 画布工具栏跨端同步守门(2026-12-24 李总定规)──────────
+// 病根:Web 与 RN 各写一套工具条,R51 只锁 RN 内部锚点、管不到 Web 改动不同步;
+// 结果底栏语音笔记/语音图标、画布缩放簇位置反复漂移。本门做两件事:
+// ① 两端源码结构对账(Web↔RN 同序、同槽位、同信息架构);
+// ② 单端改锚点文件而另一端没同批改 → 直接拒提交。
+// 判据单源 scripts/check-chat-toolbar-parity.mjs(自测 --self-test)。
+// 应急:HUSKY_SKIP_CHAT_TOOLBAR_PARITY=1(须在提交信息写「跨端:仅Web/仅RN(原因)」)。
+if (!process.env.HUSKY_SKIP_CHAT_TOOLBAR_PARITY) {
+  try {
+    execSync('node scripts/check-chat-toolbar-parity.mjs --staged', {
+      stdio: 'inherit',
+      cwd: process.cwd(),
+      windowsHide: true,
+    })
+  } catch {
+    console.error(
+      '❌ Pre-commit 对话工具条跨端同步守门失败:Web 与 RN 的输入框底栏/画布工具栏必须同批同步。' +
+        '按提示对齐两端后重试;确属单端兼容修复请在提交信息写「跨端:仅Web/仅RN(原因)」并设 HUSKY_SKIP_CHAT_TOOLBAR_PARITY=1。',
+    )
+    process.exit(1)
+  }
+}
+
 // 0e0b. Web 弹层取消键禁描边(2026-12-19 李总定规,与 RN R47 同源)──────────
 // 弹层固定底栏 / 成对动作行的取消、关闭、次操作一律 tertiary(灰底无框)或 ghost,禁止 outline 描边。
 // 判据单源 scripts/check-web-dialog-outline.mjs(AST,零存量,新增即红)。

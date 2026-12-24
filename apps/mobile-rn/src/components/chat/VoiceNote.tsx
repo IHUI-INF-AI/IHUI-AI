@@ -89,20 +89,34 @@ const STT_LANGUAGE: Record<string, string> = {
   ko: 'ko',
 }
 
-interface VoiceNoteProps {
+export interface VoiceNoteProps {
   /** 所属会话(随笔记落库;无会话上下文传 null,与 web 组件默认一致) */
   conversationId?: string | null
   /** 转写端点开关:false = 显式降级(转写占位相可达但停留 pending,不崩) */
   sttEnabled?: boolean
   /** 「插入对话」出口:调用方把文本写进输入框(HomeScreen 走 onChangeText 追加通道) */
   onInsert: (text: string) => void
+  /** 受控展开(输入框「+」面板等外部入口使用;不传则由内置触发钮控制) */
+  visible?: boolean
+  /** 面板关闭回调(受控/非受控都会通知) */
+  onClose?: () => void
+  /** 隐藏自带触发钮(入口已收进「+」面板时使用;对齐 Web 把语音笔记放进 + 菜单) */
+  hideTrigger?: boolean
 }
 
-export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }: VoiceNoteProps) {
+export function VoiceNote({
+  conversationId = null,
+  sttEnabled = true,
+  onInsert,
+  visible,
+  onClose,
+  hideTrigger = false,
+}: VoiceNoteProps) {
   // 面板高度档由 BottomPops 底座按 heightRatio 承接(standard),件内不再自持 hook
   const { t, locale } = useI18n()
 
-  const [open, setOpen] = useState(false)
+  const [openInternal, setOpenInternal] = useState(false)
+  const open = visible ?? openInternal
   const [phase, setPhase] = useState<VoiceNotePhase>('ready')
   const [errorCode, setErrorCode] = useState<
     'permission' | 'startFailed' | 'saveFailed' | 'recognitionFailed' | null
@@ -345,26 +359,35 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
 
   const closePanel = useCallback(() => {
     if (recording) stopRecording()
-    setOpen(false)
-  }, [recording, stopRecording])
+    if (visible === undefined) setOpenInternal(false)
+    onClose?.()
+  }, [onClose, recording, stopRecording, visible])
 
   const busy = !isVoiceNotePhaseTerminal(phase) && phase !== 'ready'
   const showPhaseLabel = busy || isVoiceNotePhaseTerminal(phase)
 
   return (
     <View>
-      <Button
-        variant="icon-muted"
-        size="icon-3xs"
-        onPress={() => setOpen((v) => !v)}
-        hitSlop={4}
-        accessibilityLabel={t('chat.voiceNote.title')}
-        testID="voice-note-trigger"
-      >
-        {/* 触发图标用 AudioLines 而非 Mic(2026-11-23):输入条已有长按麦克风(发语音消息),
-            同排再放一枚 Mic 会被读成同一个功能;语音笔记是独立入口,图标必须可区分。 */}
-        <AudioLines size={ICON_SIZES.sm} color={tokens.text.secondary} />
-      </Button>
+      {hideTrigger ? null : (
+        <Button
+          variant="icon-muted"
+          size="icon-3xs"
+          onPress={() => {
+            if (visible === undefined) {
+              setOpenInternal((v) => !v)
+            } else {
+              onClose?.()
+            }
+          }}
+          hitSlop={4}
+          accessibilityLabel={t('chat.voiceNote.title')}
+          testID="voice-note-trigger"
+        >
+          {/* 触发图标用 AudioLines 而非 Mic(2026-11-23):输入条已有长按麦克风(发语音消息),
+              同排再放一枚 Mic 会被读成同一个功能;语音笔记是独立入口,图标必须可区分。 */}
+          <AudioLines size={ICON_SIZES.sm} color={tokens.text.secondary} />
+        </Button>
+      )}
 
       <BottomPops
         visible={open}
@@ -784,6 +807,11 @@ const styles = StyleSheet.create({
   },
   groupInput: {
     flex: 1,
+    borderWidth: STROKE_WIDTH.base,
+    borderColor: tokens.line.containerStrong,
+    borderRadius: rnRadiusFor.control, // control 档 sm(4)
+    paddingHorizontal: rnSpacing['xs-loose'],
+    paddingVertical: rnSpacing.xs,
     fontSize: rnType.label.size,
     lineHeight: rnType.label.lineHeight,
     color: tokens.text.primary,

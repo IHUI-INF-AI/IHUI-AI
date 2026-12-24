@@ -154,6 +154,8 @@
     "check:nav-dead-links": "node scripts/check-nav-dead-links.mjs",
     "check:popover-trigger-data-state": "node scripts/check-popover-trigger-data-state.mjs",
     "check:rn-parity": "node scripts/check-mobile-rn-style-parity.mjs",
+    "check:chat-toolbar-parity": "node scripts/check-chat-toolbar-parity.mjs --worktree",
+    "check:chat-toolbar-parity:self-test": "node scripts/check-chat-toolbar-parity.mjs --self-test",
     "check:a11y": "node scripts/check-a11y-suite.mjs",
     "check:rn-accent-surface": "node scripts/check-rn-accent-surface.mjs",
     "check:rn-surface-layers": "node scripts/check-rn-surface-layers.mjs",

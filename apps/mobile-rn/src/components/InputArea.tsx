@@ -234,9 +234,6 @@ export interface InputAreaProps {
   onPlusToggle?: () => void
   /** 「+」按钮激活态(底部菜单展开时高亮 + 旋转 45°) */
   plusActive?: boolean
-  /** D43 语音笔记入口节点(2026-10-23 RN 腿接线):调用方传入 <VoiceNote/> 触发钮,
-   *  渲染在大输入框「+」与发送钮之间;不传不渲染(其余调用方零影响,契约同「可选 props 降级」) */
-  voiceNoteNode?: ReactNode
 
   // ── 框内模型选择(2026-10-15 用户定:对齐 web 输入卡 ModelSelector 形态 ──
   /** 模型选择触发钮(「+」左侧):显示当前模型名(未选时兜底「自动」),点击回调;
@@ -357,7 +354,6 @@ export function InputArea({
   micHoldToTalk = false,
   onPlusToggle,
   plusActive = false,
-  voiceNoteNode,
   onOpenModelSelect,
   selectedModelName = null,
   onClearModel,
@@ -577,7 +573,7 @@ export function InputArea({
     )
 
   // 模型触发钮:与 web ModelSelector 触发钮同形(ghost:无边框无底色,hover 才换 accent)。
-  // 品牌图标 16 + 模型名(截断 128) + ChevronDown 14;未选/自动路由时 Sparkles + 「自动」。
+  // 品牌图标 16 + 模型名(截断 160,对齐 Web max-w-40) + ChevronDown 14;未选/自动路由时 Sparkles + 「自动」。
   // 「× 清除」与触发钮同级并列,不嵌进钮内(防触摸冒泡,2026-10-18 事故)。
   const modelVendor = inferVendor(selectedModelName)
   // 工具条只展示模型的“短名”,且自动路由统一显示「自动」:展示口径唯一源在
@@ -811,7 +807,8 @@ export function InputArea({
               )}
             </View>
 
-            {/* 下行工具条(与 web 同序):左侧 + / 语音笔记，右侧 语音 / 模型 / 发送。
+            {/* 下行工具条(逐枚对齐 Web `.ai-input-toolbar`):左侧「+」,右侧「实时语音 / 模型 / 发送」。
+                语音笔记已按 Web 信息架构收进「+」面板,不再常驻工具条造成两个语音图标。
                 录音/转写态整行移出文档流且透明挂载（不占高度、不留底排空间），
                 仅保留麦克风按钮接住松手事件。 */}
             <View
@@ -820,12 +817,11 @@ export function InputArea({
               accessibilityElementsHidden={voiceUiActive}
               importantForAccessibility={voiceUiActive ? 'no-hide-descendants' : 'auto'}
             >
-              {/* 工具条与 web 同序:左侧「+」(及语音笔记),中间弹性留白,
+              {/* 工具条与 web 同序:左侧「+」,中间弹性留白,
                   右侧「语音 / 模型 / 发送」;各钮统一 32 高、gap 4、无边框 ghost。 */}
               {voiceUiActive || onPlusToggle === undefined ? null : (
                 <PlusButton active={plusActive} onPress={onPlusToggle} />
               )}
-              {voiceUiActive || !voiceNoteNode ? null : voiceNoteNode}
 
               {voiceUiActive ? null : <View style={styles.toolbarSpacer} />}
 
@@ -936,7 +932,7 @@ export function InputArea({
               ) : (
                 <Button
                   variant={micActive ? 'tertiary' : 'icon-muted'}
-                  size="icon-lg"
+                  size="icon-sm"
                   onPress={onMicPress}
                   onLongPress={() => {
                     longPressStartedRef.current = true
@@ -956,9 +952,8 @@ export function InputArea({
                   {voiceTranscribing ? (
                     <Loading size={ICON_SIZES.md} color={tokens.text.secondary} />
                   ) : (
-                    <Mic
+                    <AudioLines
                       size={ICON_SIZES.md}
-                      // 2026-10-16 黑白定档:录音中麦克风随主题取墨档(原红色 danger)
                       color={voiceRecording ? tokens.text.primary : tokens.text.secondary}
                     />
                   )}
@@ -1304,7 +1299,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: rnSpacing.xs,
-    // 工具条只有一行,模型组必须可压缩:固定件(麦克风/配置/加号/语音笔记/发送)先占位,
+    // 工具条只有一行,模型组必须可压缩:固定件(加号/语音/发送)先占位,
     // 余量交给模型名;否则 360dp 真机发送键会被顶出屏幕(2026-12-06 真机实拍)。
     flexShrink: 1,
     minWidth: 0,
@@ -1313,9 +1308,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: rnSpacing.xs,
-    // 128 = 图标 16 + 约 5 个全角字 + 下拉 12 + 内距/间隔;自动路由只占「自动」两字,
-    // 具体模型名超出时由 catChipText 省略。比旧的 200 短 72,给加号/语音笔记/发送留固定宽度。
-    maxWidth: 128,
+    // 160 = Web 模型触发钮 max-w-40(160px)同值;语音笔记已移入 + 面板后
+    // 工具条只余 加号/语音/模型/发送,360dp 宽仍放得下,常见模型名不必过早省略。
+    maxWidth: 160,
     minWidth: 84,
     // 余量不足时允许模型钮先缩,内部 Text 省略;固定操作键不参与压缩。
     flexShrink: 1,
