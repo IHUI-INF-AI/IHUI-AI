@@ -53,6 +53,7 @@ import {
 import {
   getFilingTaskPaymentOfficialScript,
   preflightFilingTaskPaymentOfficial,
+  runFilingPaymentBatch,
   runFilingTaskPaymentOfficial,
   saveFilingTaskPaymentOfficialScript,
   scanFilingTaskPaymentPage,
@@ -737,6 +738,32 @@ export const finTaxRoutes: FastifyPluginAsync = async (server) => {
           confirm: parsed.data.confirm === true,
           expectedTaxAmount: parsed.data.expectedTaxAmount ?? '',
           userId,
+        }),
+      )
+    },
+  )
+
+  server.post(
+    '/filing-tasks/payment-official/batch-run',
+    async (request, reply) => {
+      const parsed = z
+        .object({
+          clientId: z.string().uuid().optional(),
+          period: PERIOD.optional(),
+          confirm: z.boolean().optional(),
+          expectedTotalTaxAmount: money.optional(),
+        })
+        .safeParse(request.body ?? {})
+      if (!parsed.success) return badRequest(reply, parsed.error.issues[0]?.message ?? '参数错误')
+      const userId = userIdOf(request) ?? undefined
+      await guard(reply, () =>
+        runFilingPaymentBatch({
+          clientId: parsed.data.clientId,
+          period: parsed.data.period,
+          confirm: parsed.data.confirm === true,
+          expectedTotalTaxAmount: parsed.data.expectedTotalTaxAmount,
+          userId,
+          ownerUserId: finOwnerId(request),
         }),
       )
     },

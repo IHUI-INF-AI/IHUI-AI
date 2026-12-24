@@ -5,12 +5,13 @@
 
 # 常驻循环：每 120 秒调用一次登录链路健康哨兵。
 # 由 NSSM 服务 IHUI-LOGIN-WATCH 托管，进程挂了由服务管理器自动拉起。
+$logPath = if ($env:IHUI_LOGS_DIR) { Join-Path $env:IHUI_LOGS_DIR 'login-health-watch.log' } else { Join-Path (Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))) 'logs\login-health-watch.log' }
 while ($true) {
   try {
     & "$PSScriptRoot\login-health-watch.ps1"
   } catch {
     $line = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + ' LOOP-ERROR ' + $_.Exception.Message
-    Add-Content -LiteralPath 'D:\DevEnv\logs\login-health-watch.log' -Value $line -Encoding utf8
+    try { Add-Content -LiteralPath $logPath -Value $line -Encoding utf8 } catch {}
   }
   Start-Sleep -Seconds 120
 }
