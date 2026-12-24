@@ -3922,6 +3922,10 @@ mod tests {
         assert_eq!(parse_vk("VolumeMute").unwrap(), (0xAD, true));
         assert_eq!(parse_vk("VolumeUp").unwrap(), (0xAF, true));
         assert_eq!(parse_vk("VolumeDown").unwrap(), (0xAE, true));
+        assert_eq!(parse_vk("Up").unwrap(), (0x26, true));
+        assert_eq!(parse_vk("Down").unwrap(), (0x28, true));
+        assert_eq!(parse_vk("Left").unwrap(), (0x25, true));
+        assert_eq!(parse_vk("Right").unwrap(), (0x27, true));
         assert!(parse_vk("NotAKey").is_err());
     }
 

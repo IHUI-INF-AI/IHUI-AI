@@ -843,6 +843,19 @@ fn parse_shortcut_alias(s: &str) -> Option<QuickCommand> {
         "新建" | "new" => return Some(hotkey_command(&["Ctrl", "N"])),
         "查找" | "find" => return Some(hotkey_command(&["Ctrl", "F"])),
         "打印" | "print" => return Some(hotkey_command(&["Ctrl", "P"])),
+        "另存为" | "保存为" | "save as" => return Some(hotkey_command(&["Ctrl", "Shift", "S"])),
+        "粘贴纯文本" | "粘贴为纯文本" | "纯文本粘贴" | "paste as plain text" | "paste plain text" => {
+            return Some(hotkey_command(&["Ctrl", "Shift", "V"]))
+        }
+        "新标签页" | "新建标签页" | "打开新标签页" | "new tab" => {
+            return Some(hotkey_command(&["Ctrl", "T"]))
+        }
+        "历史记录" | "浏览历史" | "history" => {
+            return Some(hotkey_command(&["Ctrl", "H"]))
+        }
+        "强制刷新" | "硬刷新" | "hard refresh" | "force reload" => {
+            return Some(hotkey_command(&["Ctrl", "Shift", "R"]))
+        }
         "刷新" | "刷新页面" | "重新加载" | "refresh" | "reload" => {
             return Some(QuickCommand::PressKey {
                 key: "F5".to_string(),
@@ -918,6 +931,10 @@ fn parse_shortcut_alias(s: &str) -> Option<QuickCommand> {
         "制表符" | "tab" => "Tab",
         "上一页" | "向上翻页" | "往上翻一页" | "往前翻一页" | "page up" | "pgup" => "PageUp",
         "下一页" | "向下翻页" | "往下翻一页" | "往后翻一页" | "page down" | "pgdn" => "PageDown",
+        "上箭头" | "向上箭头" | "上方向键" | "向上方向键" | "up arrow" | "arrow up" => "Up",
+        "下箭头" | "向下箭头" | "下方向键" | "向下方向键" | "down arrow" | "arrow down" => "Down",
+        "左箭头" | "向左箭头" | "左方向键" | "向左方向键" | "left arrow" | "arrow left" => "Left",
+        "右箭头" | "向右箭头" | "右方向键" | "向右方向键" | "right arrow" | "arrow right" => "Right",
         "回到顶部" | "到顶部" | "滚到顶部" | "去顶部" | "顶部" | "top" => "Home",
         "回到底部" | "到底部" | "滚到底部" | "去底部" | "底部" | "bottom" => "End",
         _ => return None,
@@ -1828,6 +1845,54 @@ mod tests {
     }
 
     #[test]
+    fn parses_arrow_keys_and_browser_shortcuts() {
+        let press = |key: &str| QuickCommand::PressKey {
+            key: key.to_string(),
+        };
+        assert_eq!(parse("上箭头").unwrap(), press("Up"));
+        assert_eq!(parse("下方向键").unwrap(), press("Down"));
+        assert_eq!(parse("向左箭头").unwrap(), press("Left"));
+        assert_eq!(parse("right arrow").unwrap(), press("Right"));
+        assert_eq!(
+            parse("新标签页").unwrap(),
+            QuickCommand::Hotkey {
+                keys: vec!["Ctrl".to_string(), "T".to_string()]
+            }
+        );
+        assert_eq!(
+            parse("粘贴纯文本").unwrap(),
+            QuickCommand::Hotkey {
+                keys: vec!["Ctrl".to_string(), "Shift".to_string(), "V".to_string()]
+            }
+        );
+        assert_eq!(
+            parse("另存为").unwrap(),
+            QuickCommand::Hotkey {
+                keys: vec!["Ctrl".to_string(), "Shift".to_string(), "S".to_string()]
+            }
+        );
+        assert_eq!(
+            parse("强制刷新").unwrap(),
+            QuickCommand::Hotkey {
+                keys: vec!["Ctrl".to_string(), "Shift".to_string(), "R".to_string()]
+            }
+        );
+        // 普通「刷新」仍是 F5,不被强制刷新抢走。
+        assert_eq!(parse("刷新").unwrap(), press("F5"));
+        assert_eq!(
+            parse_chain("新标签页，然后粘贴纯文本").unwrap(),
+            vec![
+                QuickCommand::Hotkey {
+                    keys: vec!["Ctrl".to_string(), "T".to_string()]
+                },
+                QuickCommand::Hotkey {
+                    keys: vec!["Ctrl".to_string(), "Shift".to_string(), "V".to_string()]
+                },
+            ]
+        );
+    }
+
+    #[test]
     fn parses_mouse_move_and_window_snap_aliases() {
         assert_eq!(
             parse("移动鼠标到 100 200").unwrap(),
@@ -2065,6 +2130,9 @@ mod tests {
             ("按回车", "keyboard_press"),
             ("回车", "keyboard_press"),
             ("上一页", "keyboard_press"),
+            ("上箭头", "keyboard_press"),
+            ("新标签页", "keyboard_hotkey"),
+            ("粘贴纯文本", "keyboard_hotkey"),
             ("向下翻页", "keyboard_press"),
             ("回到顶部", "keyboard_press"),
             ("到底部", "keyboard_press"),
