@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   PREP_NEXT_ACTION_LABELS,
+  buildPrepScriptReadiness,
   derivePrepNextAction,
   summarizePrepReturns,
   type PrepReturnBrief,
@@ -205,6 +206,86 @@ describe('办税总控:下一步动作优先级', () => {
     for (const label of Object.values(PREP_NEXT_ACTION_LABELS)) {
       expect(label.length).toBeGreaterThan(1)
     }
+  })
+
+  it('官方页面脚本未校准:在真正自动操作前先给出对应脚本校准动作', () => {
+    const uncalibrated = {
+      filing: { key: 'tx_VAT', calibrated: false },
+      payment: { key: 'pay_VAT', calibrated: false },
+      certificate: { key: 'cert_VAT', calibrated: false },
+    }
+    const calibrated = {
+      filing: { key: 'tx_VAT', calibrated: true },
+      payment: { key: 'pay_VAT', calibrated: true },
+      certificate: { key: 'cert_VAT', calibrated: true },
+    }
+    const approved = lite(ret({ status: 'approved' }))
+    expect(derivePrepNextAction('drafted', [approved], undefined, uncalibrated)).toBe(
+      'calibrate_filing_script',
+    )
+    expect(derivePrepNextAction('drafted', [approved], undefined, calibrated)).toBe(
+      'report_and_register',
+    )
+    const unpaidTax = { taxAmount: '100.00', paidAmount: '0', certificateArchived: false }
+    expect(derivePrepNextAction('accepted', [], unpaidTax, uncalibrated)).toBe(
+      'calibrate_payment_script',
+    )
+    expect(derivePrepNextAction('accepted', [], unpaidTax, calibrated)).toBe('pay_tax')
+    const paidTax = { taxAmount: '100.00', paidAmount: '100.00', certificateArchived: false }
+    expect(derivePrepNextAction('accepted', [], paidTax, uncalibrated)).toBe(
+      'calibrate_certificate_script',
+    )
+    expect(derivePrepNextAction('accepted', [], paidTax, calibrated)).toBe('fetch_certificate')
+  })
+
+  it('不传脚本状态时保持原有动作口径', () => {
+    expect(derivePrepNextAction('drafted', [lite(ret({ status: 'approved' }))])).toBe(
+      'report_and_register',
+    )
+    expect(
+      derivePrepNextAction('accepted', [], {
+        taxAmount: '100.00',
+        paidAmount: '0',
+        certificateArchived: false,
+      }),
+    ).toBe('pay_tax')
+  })
+})
+
+describe('办税总控:官方页面脚本校准状态', () => {
+  it('三类脚本均缺行时给出脚本键与业务中文校准缺口', () => {
+    const { view, blockers } = buildPrepScriptReadiness('VAT', {})
+    expect(view.filing).toEqual({
+      key: 'tx_VAT',
+      calibrated: false,
+      version: 0,
+      calibratedAt: null,
+    })
+    expect(view.payment.key).toBe('pay_VAT')
+    expect(view.certificate.key).toBe('cert_VAT')
+    expect(blockers).toHaveLength(3)
+    expect(blockers[0]).toContain('tx_VAT')
+    expect(blockers[1]).toContain('pay_VAT')
+    expect(blockers[2]).toContain('cert_VAT')
+  })
+
+  it('已校准脚本回传版本与校准时间,且不再列入缺口', () => {
+    const at = new Date('2026-12-25T03:00:00.000Z')
+    const { view, blockers } = buildPrepScriptReadiness('CIT', {
+      tx_CIT: { calibrated: true, version: 2, calibratedAt: at },
+      pay_CIT: { calibrated: true, version: 1, calibratedAt: at.toISOString() },
+      cert_CIT: { calibrated: false, version: 0, calibratedAt: null },
+    })
+    expect(view.filing).toEqual({
+      key: 'tx_CIT',
+      calibrated: true,
+      version: 2,
+      calibratedAt: at.toISOString(),
+    })
+    expect(view.payment.calibrated).toBe(true)
+    expect(view.certificate.calibrated).toBe(false)
+    expect(blockers).toHaveLength(1)
+    expect(blockers[0]).toContain('cert_CIT')
   })
 })
 

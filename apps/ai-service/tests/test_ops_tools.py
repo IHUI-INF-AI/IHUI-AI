@@ -197,6 +197,12 @@ def test_tool_descriptions_mention_all_actions():
     assert "fetch_certificate" in FINANCE_TAX_DESCRIPTION
     assert "certificatePending" in FINANCE_TAX_DESCRIPTION
     assert "book_payment_voucher" in FINANCE_TAX_DESCRIPTION
+    assert "calibrate_filing_script" in FINANCE_TAX_DESCRIPTION
+    assert "calibrate_payment_script" in FINANCE_TAX_DESCRIPTION
+    assert "calibrate_certificate_script" in FINANCE_TAX_DESCRIPTION
+    assert "scriptReadiness" in FINANCE_TAX_DESCRIPTION
+    assert "scriptBlockers" in FINANCE_TAX_DESCRIPTION
+    assert "scriptPending" in FINANCE_TAX_DESCRIPTION
     assert "voucherPending" in FINANCE_TAX_DESCRIPTION
     assert "postFiling" in FINANCE_TAX_DESCRIPTION
     assert "accrualBackfill" in FINANCE_TAX_DESCRIPTION
