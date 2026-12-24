@@ -10967,6 +10967,25 @@
       "confirmTitle": "Confirm deletion",
       "confirmDesc": "Delete this group? This cannot be undone.",
       "cancel": "Cancel"
+    },
+    "companyTypesPage": {
+      "updateSuccess": "Updated",
+      "createSuccess": "Created",
+      "deleteSuccess": "Deleted",
+      "nameRequired": "Name cannot be empty",
+      "confirmDelete": "Delete \"{name}\"?",
+      "colName": "Name",
+      "colDesc": "Description",
+      "colSort": "Order",
+      "colStatus": "Status",
+      "active": "Enabled",
+      "disabled": "Disabled",
+      "colCreatedAt": "Created at",
+      "actions": "Actions",
+      "edit": "Edit",
+      "delete": "Delete",
+      "loadFailed": "Failed to load organization types",
+      "empty": "No data"
     }
   },
   "connectors": {
