@@ -37,13 +37,15 @@ import {
   deleteArtifact,
   dumpArtifactDocs,
   openArtifactFile,
-  publishArtifact,
   readArtifactMeta,
   setArtifactMeta,
 } from './relay-magpie-artifacts.js'
 import {
+  clearManagedArtifactStorage,
+  duplicateManagedArtifact,
+} from './relay-magpie-artifacts-manage.js'
+import {
   ArtifactRuntimeError,
-  deleteArtifactAsset,
   listArtifactAssets,
   verifyArtifactPageToken,
   verifyArtifactShellToken,
@@ -683,38 +685,11 @@ export async function handleArtifactComments(
       })
     }
     if (op === 'duplicate') {
-      const latestV = meta.versions[meta.versions.length - 1]
-      if (!latestV) throw new ArtifactRuntimeError('not_found', 'no such version', 404)
-      const page = await openArtifactFile(resolved.id, latestV.n)
-      const html = await fs.readFile(page.absolutePath, 'utf8')
-      const files: Record<string, { base64: string }> = {}
-      for (const entry of latestV.files ?? []) {
-        const file = await openArtifactFile(resolved.id, latestV.n, entry.path)
-        files[entry.path] = {
-          base64: (await fs.readFile(file.absolutePath)).toString('base64'),
-        }
-      }
-      const title = `${Array.from(meta.title).slice(0, 110).join('')} (copy)`
-      const created = await publishArtifact({
-        title,
-        description: meta.description ?? '',
-        icon: meta.icon,
-        html,
-        ...(Object.keys(files).length ? { files } : {}),
-        ...(latestV.capabilities ? { capabilities: latestV.capabilities } : {}),
-        ...(latestV.contract ? { contract: latestV.contract } : {}),
-        label: 'duplicate',
-      })
-      // 新制品标题默认取页面 <title>，复制后用原元信息标题覆盖成可区分的“(copy)”。
-      const dupMeta = await setArtifactMeta(created.meta.id, {
-        title,
-        ...(meta.folder ? { folder: meta.folder } : {}),
-        ...(meta.archived ? { archived: true } : {}),
-      })
+      const dup = await duplicateManagedArtifact(resolved.id)
       return jsonReply(reply, 200, {
-        id: dupMeta.id,
-        title: dupMeta.title,
-        url: `/a/${dupMeta.id}/`,
+        id: dup.id,
+        title: dup.title,
+        url: `/a/${dup.id}/`,
       })
     }
     if (op === 'stats') {
@@ -749,34 +724,14 @@ export async function handleArtifactComments(
       if (what !== 'db' && what !== 'assets') {
         throw new ArtifactRuntimeError('invalid_argument', 'what must be db or assets', 400)
       }
-      let cleared = 0
-      if (what === 'db') {
-        for (const doc of await dumpArtifactDocs(resolved.id)) {
-          await artifactData(resolved.id, 'delete', { path: doc.path }, process.env, {
-            skipCapabilityCheck: true,
-            folder: artifactFolder(resolved.id),
-            channel: resolved.id,
-          })
-          cleared++
-        }
-      } else {
-        const listed = await listArtifactAssets(resolved.id)
-        for (const asset of listed.assets) {
-          const out = await deleteArtifactAsset(resolved.id, asset.id)
-          if (out.deleted) cleared++
-        }
-      }
-      const [db, assets] = await Promise.all([
-        artifactDataStats(resolved.id),
-        listArtifactAssets(resolved.id),
-      ])
+      const out = await clearManagedArtifactStorage(resolved.id, what)
       return jsonReply(reply, 200, {
-        cleared,
+        cleared: out.cleared,
         stats: {
-          db_docs: db.docs,
-          db_bytes: db.bytes,
-          assets: assets.usage.count,
-          asset_bytes: assets.usage.bytes,
+          db_docs: out.stats.dbDocs,
+          db_bytes: out.stats.dbBytes,
+          assets: out.stats.assetFiles,
+          asset_bytes: out.stats.assetBytes,
         },
       })
     }
