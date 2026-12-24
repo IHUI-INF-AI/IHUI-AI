@@ -389,6 +389,7 @@ export interface TaxScanButton {
   text: string
   tag: string
   disabled: boolean
+  selector?: string
 }
 
 export interface TaxScanInput {
@@ -398,6 +399,7 @@ export interface TaxScanInput {
   hasValue: boolean
   disabled: boolean
   readonly: boolean
+  selector?: string
 }
 
 export interface TaxScanSelectOption {
@@ -410,6 +412,7 @@ export interface TaxScanSelect {
   label: string
   disabled: boolean
   options: TaxScanSelectOption[]
+  selector?: string
 }
 
 export interface TaxScanFrame {
@@ -479,6 +482,41 @@ export const TAX_PAGE_SCAN_EXPRESSION = String.raw`(() => {
       return '';
     }
   };
+  const cssEscape = function (value) {
+    const raw = String(value == null ? '' : value);
+    try {
+      if (window.CSS && typeof window.CSS.escape === 'function') return window.CSS.escape(raw);
+    } catch (err) {}
+    return raw.replace(/[^a-zA-Z0-9_-]/g, function (ch) { return '\\' + ch; });
+  };
+  const selectorOf = function (el) {
+    try {
+      const doc = el.ownerDocument || document;
+      const tag = String(el.tagName || '').toLowerCase();
+      const id = el.id || '';
+      if (id) {
+        const sel = '#' + cssEscape(id);
+        if (doc.querySelectorAll(sel).length === 1) return sel.slice(0, 200);
+      }
+      const attr = function (name) {
+        const value = String(el.getAttribute(name) || '').trim();
+        if (!value) return '';
+        const escaped = value.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+        return '[' + name + '="' + escaped + '"]';
+      };
+      const name = attr('name');
+      if (name) {
+        const sel = tag + name;
+        if (doc.querySelectorAll(sel).length === 1) return sel.slice(0, 200);
+      }
+      const testId = attr('data-testid');
+      if (testId) {
+        const sel = tag + testId;
+        if (doc.querySelectorAll(sel).length === 1) return sel.slice(0, 200);
+      }
+    } catch (err) {}
+    return '';
+  };
   const collectDoc = function (doc, depth) {
     const text = cleanText(doc.body ? doc.body.innerText : '').slice(0, 6000);
     const buttons = [];
@@ -487,7 +525,7 @@ export const TAX_PAGE_SCAN_EXPRESSION = String.raw`(() => {
       if (!textValue || textValue.length > 80) return;
       if (buttons.length >= 80) return;
       for (let i = 0; i < buttons.length; i++) if (buttons[i].text === textValue) return;
-      buttons.push({ text: textValue, tag: tag, disabled: disabled === true });
+      buttons.push({ text: textValue, tag: tag, disabled: disabled === true, selector: selectorOf(el) });
     };
     const clickables = doc.querySelectorAll('button, a, [role="button"], input[type="button"], input[type="submit"], input[type="reset"], .btn, [class*="button"]');
     for (let i = 0; i < clickables.length && buttons.length < 80; i++) {
@@ -508,7 +546,7 @@ export const TAX_PAGE_SCAN_EXPRESSION = String.raw`(() => {
       let dup = false;
       for (let j = 0; j < inputs.length; j++) if (inputs[j].label === label && inputs[j].type === type) dup = true;
       if (dup) continue;
-      inputs.push({ label: label, type: type, placeholder: cleanText(el.placeholder).slice(0, 80), hasValue: Boolean((type === 'checkbox' || type === 'radio') ? el.checked : el.value), disabled: el.disabled === true, readonly: el.readOnly === true });
+      inputs.push({ label: label, type: type, placeholder: cleanText(el.placeholder).slice(0, 80), hasValue: Boolean((type === 'checkbox' || type === 'radio') ? el.checked : el.value), disabled: el.disabled === true, readonly: el.readOnly === true, selector: selectorOf(el) });
     }
     const selects = [];
     const selectEls = doc.querySelectorAll('select');
@@ -526,7 +564,7 @@ export const TAX_PAGE_SCAN_EXPRESSION = String.raw`(() => {
         const opt = optionEls[k];
         options.push({ text: cleanText(opt.textContent || opt.value).slice(0, 80), selected: opt.selected === true, disabled: opt.disabled === true });
       }
-      selects.push({ label: label, disabled: el.disabled === true, options: options });
+      selects.push({ label: label, disabled: el.disabled === true, options: options, selector: selectorOf(el) });
     }
     const frames = [];
     if (depth === 0) {
@@ -569,10 +607,12 @@ function normalizeScan(raw: unknown, depth: number): TaxPageScan {
     const row = item as Record<string, unknown>
     const text = scanText(row['text'], 80)
     if (!text || buttons.some((b) => b.text === text)) continue
+    const selector = scanText(row['selector'], 200)
     buttons.push({
       text,
       tag: scanText(row['tag'], 20) || 'button',
       disabled: row['disabled'] === true,
+      ...(selector ? { selector } : {}),
     })
   }
   const inputs: TaxScanInput[] = []
@@ -584,6 +624,7 @@ function normalizeScan(raw: unknown, depth: number): TaxPageScan {
     const type = scanText(row['type'], 20).toLowerCase() || 'text'
     if (type === 'hidden' || type === 'file' || type === 'password' || !label) continue
     if (inputs.some((i) => i.label === label && i.type === type)) continue
+    const selector = scanText(row['selector'], 200)
     inputs.push({
       label,
       type,
@@ -591,6 +632,7 @@ function normalizeScan(raw: unknown, depth: number): TaxPageScan {
       hasValue: row['hasValue'] === true,
       disabled: row['disabled'] === true,
       readonly: row['readonly'] === true,
+      ...(selector ? { selector } : {}),
     })
   }
   const selects: TaxScanSelect[] = []
@@ -609,7 +651,8 @@ function normalizeScan(raw: unknown, depth: number): TaxPageScan {
       if (!text) continue
       options.push({ text, selected: o['selected'] === true, disabled: o['disabled'] === true })
     }
-    selects.push({ label, disabled: row['disabled'] === true, options })
+    const selector = scanText(row['selector'], 200)
+    selects.push({ label, disabled: row['disabled'] === true, options, ...(selector ? { selector } : {}) })
   }
   const frames: TaxScanFrame[] = []
   for (const item of Array.isArray(obj['frames']) ? obj['frames'] : []) {
@@ -681,6 +724,15 @@ export function buildOfficialScanGuidance(
       `可用 clickText（文字完全匹配）或 clickAnyText（候选文字）定位按钮：${buttonTexts.map((t) => `「${t}」`).join('、')}`,
     )
   }
+  const buttonSelectors = scan.buttons
+    .filter((b) => !b.disabled && b.selector)
+    .slice(0, 5)
+    .map((b) => `${b.text}=${b.selector}`)
+  if (buttonSelectors.length) {
+    stepHints.push(
+      `部分按钮带稳定定位器，可用 click（页面元素定位）精确点击：${buttonSelectors.join('、')}`,
+    )
+  }
   const inputLabels = scan.inputs
     .filter((i) => !i.disabled && !i.readonly)
     .map((i) => i.label)
@@ -693,6 +745,15 @@ export function buildOfficialScanGuidance(
         : '{{taxAmount}}、{{taxableBase}}、{{line_xxx}} 等变量'
     stepHints.push(
       `可用 typeByLabel / typeOptionalByLabel 填写输入项，标签：${inputLabels.map((t) => `「${t}」`).join('、')}；值可引用 ${varsHint}`,
+    )
+  }
+  const inputSelectors = scan.inputs
+    .filter((i) => !i.disabled && !i.readonly && i.selector)
+    .slice(0, 5)
+    .map((i) => `${i.label}=${i.selector}`)
+  if (inputSelectors.length) {
+    stepHints.push(
+      `部分输入项带稳定定位器，可用 type（页面元素定位 + 填写内容）精确填写：${inputSelectors.join('、')}`,
     )
   }
   const selectLabels = scan.selects
