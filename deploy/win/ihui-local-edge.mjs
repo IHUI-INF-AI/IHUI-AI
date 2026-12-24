@@ -7874,8 +7874,12 @@ function readPreparedSnapshotFileSync() {
     let offset = 0
     let head = null
     let nl = -1
-    while (offset < totalBytes && collected < 128 * 1024 * 1024) {
-      const want = Math.min(8 * 1024 * 1024, totalBytes - offset)
+    // 头部随公开/语言桶扩容线性增长（1.6 万条已约 180MB）：旧 128MB 扫描上限会把 4GB 快照误判为损坏，
+// 每次重启都退回旧暂存快照从零预热；上限放宽到 512MB 且按真实换行截断解析。
+    const HEADER_SCAN_LIMIT = Math.min(totalBytes, 512 * 1024 * 1024)
+    while (offset < totalBytes && collected < HEADER_SCAN_LIMIT) {
+      const want = Math.min(8 * 1024 * 1024, totalBytes - offset, HEADER_SCAN_LIMIT - collected)
+      if (want <= 0) break
       const chunk = Buffer.allocUnsafe(want)
       readFully(chunk, 0, want, offset)
       const searchFrom = chunks.length === 0 ? magicLen : 0
@@ -7893,6 +7897,9 @@ function readPreparedSnapshotFileSync() {
     if (head.subarray(0, magicLen).toString('utf8') !== PREPARED_SNAPSHOT_MAGIC) return null
     let header
     try { header = JSON.parse(head.subarray(magicLen, nl).toString('utf8')) } catch { return null }
+    // 及时释放 180MB 头部原始缓冲，避免紧接着分配数 GB 正文 slab 时同时占住双份内存。
+    chunks = null
+    head = null
     const lens = Array.isArray(header && header.blobLens) ? header.blobLens : []
     let expected = nl + 1
     for (const rawLen of lens) {
@@ -8652,13 +8659,7 @@ function prewarmInactiveWebTarget() {
   const generation = inactiveTargetWarmGeneration
   const isCancelled = () => activeWebColor !== active ? true : inactiveTargetWarmGeneration !== generation
   const startActive = active
-  // 备色切流前预热只铺核心公开页 + 高频应用外壳 + 前若干内容页，避免全量 10k+ 路由 × 10 语言桶
-  // 同时驻留内存把公网边缘进程顶到默认 4GB 堆上限而 OOM 重启（实测 3880MB heap out of memory，
-  // 重启后预热进度清零、切流等待门必然超时）；其余长尾页切流后由活跃色按需/后台继续补齐。
-  const warmRoutesRaw = Number(process.env.IHUI_LOCAL_EDGE_INACTIVE_PREWARM_MAX_ROUTES || 96)
-  const warmRoutesMax = warmRoutesRaw > 0 ? Math.floor(warmRoutesRaw) : 0
-  const allWarmRoutes = inactiveTargetWarmRoutes()
-  const routes = warmRoutesMax > 0 ? allWarmRoutes.slice(0, warmRoutesMax) : allWarmRoutes
+  const routes = inactiveTargetWarmRoutes()
   const hotContentRouteSet = new Set(discoveredDynamicContentRoutes)
   const routeTasks = []
   for (const route of routes) {
