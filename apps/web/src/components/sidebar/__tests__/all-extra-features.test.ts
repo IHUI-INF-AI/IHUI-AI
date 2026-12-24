@@ -38,7 +38,8 @@ describe('全部功能 · 补录清单（ALL_EXTRA_FEATURE_GROUPS）', () => {
 
   it('每个 href 都是真实页面路由（不存在死链）', () => {
     const routes = new Set(UI_ROUTES.map((r) => r.path))
-    for (const item of items) expect(routes.has(item.href), `${item.href} 不存在于 UI_ROUTES`).toBe(true)
+    for (const item of items)
+      expect(routes.has(item.href), `${item.href} 不存在于 UI_ROUTES`).toBe(true)
   })
 
   it('资源中心与全屏对话工作台在全部功能可搜到，发布资源仅管理员可见', () => {
@@ -47,5 +48,18 @@ describe('全部功能 · 补录清单（ALL_EXTRA_FEATURE_GROUPS）', () => {
     expect(byHref.get('/chat/workbench')?.dynamicLabel).toBe('全屏对话工作台')
     expect(byHref.get('/resources/edit')?.dynamicLabel).toBe('发布资源')
     expect(byHref.get('/resources/edit')?.adminOnly).toBe(true)
+  })
+
+  it('教育总览与学员个人页补齐进全部功能目录（G5+G7）', () => {
+    const byHref = new Map(items.map((item) => [item.href, item]))
+    expect(byHref.get('/edu')?.dynamicLabel).toBe('教育')
+    for (const [href, label] of [
+      ['/student/certificates', '我的证书'],
+      ['/student/papers', '我的试卷'],
+      ['/student/my-articles', '我的文章'],
+      ['/student/offline-records', '线下记录'],
+    ] as const) {
+      expect(byHref.get(href)?.dynamicLabel, href).toBe(label)
+    }
   })
 })
