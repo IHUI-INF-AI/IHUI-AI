@@ -262,7 +262,7 @@ export const PAGE_NAMES: Record<string, string> = {
   '/enterprise': '企业服务',
   '/business-license': '营业执照',
   '/certificate/verify': '证书验证',
-  '/student': '学员中心',
+  '/learn/me': '学员中心',
   '/lecturers': '讲师',
   '/recruitment': '招聘',
   '/edu-ai/certification': '教师 AI 认证',

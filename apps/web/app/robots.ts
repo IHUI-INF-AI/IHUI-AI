@@ -30,7 +30,7 @@ const SITE_URL = SITE_ORIGIN
 // - /orders/        订单详情
 // - /member/        会员私有面板(地址/优惠券/历史)
 // - /user/          用户私有资料(fans/follow/exam/profile)
-// - /student/       学生私有数据(笔记/错题/证书)
+// - /learn/me/       学生私有数据(笔记/错题/证书)
 // - /messages/      私信
 // - /notifications/ 通知
 // - /sso/           单点登录回调
@@ -59,7 +59,7 @@ const DISALLOWED_PATHS = [
   '/orders/',
   '/member/',
   '/user/',
-  '/student/',
+  '/learn/me/',
   '/notifications/',
   '/sso/',
   '/oauth/',

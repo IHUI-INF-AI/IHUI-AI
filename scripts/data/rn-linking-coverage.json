@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-24T14:49:44.681Z",
+  "generatedAt": "2026-12-24T17:12:29.564Z",
   "inputSha256": {
-    "contract": "18107eae0111906d1a703d1af73b3e4c5c143971a44760b32feaafcd0a58b0db",
+    "contract": "2a09d032de384f13179e4799b7b4ca0f8f3d68b6f9cf28de42dff3f65d4cdafe",
     "navigator": "14d434814be87e33760ee0bff29fe4c627d7b54034ad6a38d7077ef6a21313c4",
-    "overrides": "e4e0ecb4570fc7cfd74f045d4843e504ac335975b06a703b37b451432dfd15d4"
+    "overrides": "58912e59fc69c494448dfe8a5541ca11f58accc1e38585c7a9e83f1669daba86"
   },
   "contractRowsWithRn": 688,
   "coveredRows": 688,
@@ -19,9 +19,7 @@
     "About": "about",
     "AccountPool": {
       "path": "account-pool",
-      "alias": [
-        "publish/account-pool"
-      ]
+      "alias": ["publish/account-pool"]
     },
     "Activity": "activities",
     "ActivityDetail": "activities/:slug",
@@ -256,30 +254,22 @@
     },
     "Plan": {
       "path": "plan",
-      "alias": [
-        "agent-plan"
-      ]
+      "alias": ["agent-plan"]
     },
     "AgentPlanProgress": "agent-plan/progress",
     "AgentRuntime": {
       "path": "agent-runtime",
-      "alias": [
-        "models/trajectory"
-      ]
+      "alias": ["models/trajectory"]
     },
     "AgentTimeline": "agent-timeline",
     "MyAgents": {
       "path": "agents/my",
-      "alias": [
-        "agent-workbench"
-      ]
+      "alias": ["agent-workbench"]
     },
     "AgentDetail": "agents/:id",
     "AgentCategories": {
       "path": "agents/categories",
-      "alias": [
-        "agents/categories/:id"
-      ]
+      "alias": ["agents/categories/:id"]
     },
     "AgentCreate": "agents/create",
     "AgentEdit": "agents/edit/:id",
@@ -296,16 +286,12 @@
     "AppSquare": "app-square",
     "UserPublic": {
       "path": "user/:userId",
-      "alias": [
-        "app-square/authors/:userId"
-      ]
+      "alias": ["app-square/authors/:userId"]
     },
     "MyApps": "apps",
     "GenAppView": {
       "path": "s/:code/[[...pagePath]]",
-      "alias": [
-        "apps/:appId/[[...pagePath]]"
-      ]
+      "alias": ["apps/:appId/[[...pagePath]]"]
     },
     "GenAppData": "apps/:appId/data/:collectionKey",
     "GenAppSettings": "apps/:appId/settings",
@@ -318,17 +304,12 @@
     "AvailableChannels": "available-channels",
     "BusinessCard": {
       "path": "business-card",
-      "alias": [
-        "business-card/share/:id"
-      ]
+      "alias": ["business-card/share/:id"]
     },
     "BusinessCardEdit": "business-card/edit",
     "Favorites": {
       "path": "favorites",
-      "alias": [
-        "business-card/favorites",
-        "chat/favorites"
-      ]
+      "alias": ["business-card/favorites", "chat/favorites"]
     },
     "BusinessLicense": "business-license",
     "CapabilityAppView": "capability-apps/:appId",
@@ -340,9 +321,7 @@
     "ChannelStatus": "channel-status",
     "Chat": {
       "path": "chat",
-      "alias": [
-        "chat/history"
-      ]
+      "alias": ["chat/history"]
     },
     "ChatSettings": "chat/settings",
     "ChatShare": "chat/share/:id",
@@ -353,16 +332,12 @@
     "MyComments": "comments",
     "Invite": {
       "path": "commission/plan",
-      "alias": [
-        "distribution/team/:id"
-      ]
+      "alias": ["distribution/team/:id"]
     },
     "Community": "community",
     "AskList": {
       "path": "community/asks",
-      "alias": [
-        "student/my-asks"
-      ]
+      "alias": ["learn/me/my-asks"]
     },
     "AskDetail": "community/asks/:id",
     "AskCreate": "community/asks/edit",
@@ -420,25 +395,17 @@
     "Connectors": "connectors",
     "CustomerService": {
       "path": "contact",
-      "alias": [
-        "enterprise/inquiry"
-      ]
+      "alias": ["enterprise/inquiry"]
     },
     "Context": {
       "path": "context",
-      "alias": [
-        "context/compression",
-        "context/mentions",
-        "context/visualization"
-      ]
+      "alias": ["context/compression", "context/mentions", "context/visualization"]
     },
     "Home": "dashboard",
     "DeepResearch": "deep-research",
     "Developer": {
       "path": "developer",
-      "alias": [
-        "developers"
-      ]
+      "alias": ["developers"]
     },
     "DeveloperConsole": {
       "path": "developer/ide",
@@ -460,25 +427,19 @@
     "DeveloperConversations": "developer/conversations",
     "VipEnterprise": {
       "path": "vip/enterprise",
-      "alias": [
-        "developer/enterprise"
-      ]
+      "alias": ["developer/enterprise"]
     },
     "DeveloperLimits": "developer/limits",
     "DeveloperNotifications": "developer/notifications",
     "DeveloperSettings": "developer/settings",
     "Team": {
       "path": "developer/team",
-      "alias": [
-        "distribution/team"
-      ]
+      "alias": ["distribution/team"]
     },
     "Distribution": "distribution",
     "DistributionCompany": {
       "path": "distribution/company",
-      "alias": [
-        "distribution/commission"
-      ]
+      "alias": ["distribution/commission"]
     },
     "DistributionOrderList": "distribution/orders",
     "Referrer": "distribution/referrer",
@@ -511,11 +472,7 @@
     "EarningsHub": "earnings",
     "EduAi": {
       "path": "edu-ai/policy",
-      "alias": [
-        "edu-ai/aigc-tools",
-        "edu-ai/certification",
-        "edu-ai/courses"
-      ]
+      "alias": ["edu-ai/aigc-tools", "edu-ai/certification", "edu-ai/courses"]
     },
     "LearnMap": "edu-ai/map",
     "EduAiMarking": "edu-ai/marking",
@@ -536,9 +493,7 @@
     "EduCanteenProcurement": "edu/edu-management/procurement",
     "EduSchedule": {
       "path": "edu/schedule",
-      "alias": [
-        "edu/edu-management/schedule"
-      ]
+      "alias": ["edu/edu-management/schedule"]
     },
     "EduScheduling": "edu/edu-management/scheduling",
     "EduTeacherStudyPlan": "edu/edu-management/study-plan",
@@ -554,19 +509,12 @@
     "WrongQuestions": "exam/wrong-questions",
     "Help": {
       "path": "faq",
-      "alias": [
-        "help",
-        "help/:slug"
-      ]
+      "alias": ["help", "help/:slug"]
     },
     "FeatureCenter": "feature-center",
     "FeatureCenterList": {
       "path": "feature-center/apis",
-      "alias": [
-        "feature-center/agents",
-        "feature-center/documents",
-        "feature-center/sdks"
-      ]
+      "alias": ["feature-center/agents", "feature-center/documents", "feature-center/sdks"]
     },
     "Feedback": "feedback",
     "FeedbackDetail": "feedback/:id",
@@ -586,19 +534,12 @@
     "HrAttendance": "hr/my-attendance",
     "HrSelfService": {
       "path": "hr/my-perf",
-      "alias": [
-        "hr/my-expense",
-        "hr/my-leave",
-        "hr/my-payroll",
-        "hr/my-training"
-      ]
+      "alias": ["hr/my-expense", "hr/my-leave", "hr/my-payroll", "hr/my-training"]
     },
     "ImageGenCreate": "image-gen",
     "ImageGenHistory": {
       "path": "image-gen/history",
-      "alias": [
-        "image-gen/favorites"
-      ]
+      "alias": ["image-gen/favorites"]
     },
     "ImageGenGallery": "image-gen/gallery",
     "ImageGenTemplates": "image-gen/templates",
@@ -607,24 +548,18 @@
     "KnowledgeEntryReading": "knowledge-base/:id",
     "KnowledgeBaseEdit": {
       "path": "knowledge-base/edit",
-      "alias": [
-        "knowledge-base/edit/:id"
-      ]
+      "alias": ["knowledge-base/edit/:id"]
     },
     "Search": {
       "path": "search",
-      "alias": [
-        "knowledge-base/search"
-      ]
+      "alias": ["knowledge-base/search"]
     },
     "KnowledgeRagManage": "knowledge-cards",
     "KnowledgeGraph": "knowledge-graph",
     "KnowledgeRag": "knowledge-rag",
     "KnowledgeDoc": {
       "path": "knowledge-rag/:id",
-      "alias": [
-        "knowledge-rag/:id/chunks"
-      ]
+      "alias": ["knowledge-rag/:id/chunks"]
     },
     "KnowledgeBase": "knowledge-rag/manage",
     "Learn": "learn",
@@ -633,9 +568,7 @@
     "CourseComment": "learn/:courseId/rate",
     "Purchase": {
       "path": "purchase",
-      "alias": [
-        "learn/buyconfirm"
-      ]
+      "alias": ["learn/buyconfirm"]
     },
     "Payment": "learn/payment/confirm",
     "LearnReview": "learn/review",
@@ -645,11 +578,7 @@
     "LecturerProfile": "lecturers/:id",
     "LegalDoc": {
       "path": "legal/terms",
-      "alias": [
-        "legal/service-specific-terms",
-        "legal/supported-regions",
-        "legal/usage-policy"
-      ]
+      "alias": ["legal/service-specific-terms", "legal/supported-regions", "legal/usage-policy"]
     },
     "Letters": "letters",
     "Live": "live",
@@ -659,18 +588,13 @@
     "Login": "login",
     "Master": {
       "path": "master",
-      "alias": [
-        "m/master",
-        "super-agent"
-      ]
+      "alias": ["m/master", "super-agent"]
     },
     "MasterApprovals": "master/approvals",
     "McpProjects": "mcp-projects",
     "McpStore": {
       "path": "registry",
-      "alias": [
-        "mcp-store"
-      ]
+      "alias": ["mcp-store"]
     },
     "TaskCenter": "media-tasks",
     "Addresses": "member/addresses",
@@ -680,19 +604,14 @@
     "History": "member/history",
     "Memory": {
       "path": "memory",
-      "alias": [
-        "memory/scope/:scope"
-      ]
+      "alias": ["memory/scope/:scope"]
     },
     "MemoryDetail": "memory/:id",
     "MemoryNew": "memory/new",
     "ModelPlaza": "models",
     "LlmSettings": {
       "path": "settings/llm",
-      "alias": [
-        "models/channels",
-        "settings/gateway"
-      ]
+      "alias": ["models/channels", "settings/gateway"]
     },
     "ModelsEval": "models/eval",
     "OpenClaw": "models/openclaw",
@@ -702,15 +621,11 @@
     "NewsArticle": "news/:id",
     "AiWorld": {
       "path": "news/ai-news",
-      "alias": [
-        "news/ai-world"
-      ]
+      "alias": ["news/ai-world"]
     },
     "AiWorldDetail": {
       "path": "news/ai-world/:id",
-      "alias": [
-        "news/ai-world/share/:id"
-      ]
+      "alias": ["news/ai-world/share/:id"]
     },
     "AiWorldCreate": "news/ai-world/create",
     "AiWorldEdit": "news/ai-world/edit/:id",
@@ -719,15 +634,11 @@
     "AnnouncementDetail": "news/announcements/:id",
     "ArticleList": {
       "path": "news/blog",
-      "alias": [
-        "news/articles"
-      ]
+      "alias": ["news/articles"]
     },
     "ArticleDetail": {
       "path": "news/blog/:id",
-      "alias": [
-        "news/articles/:id"
-      ]
+      "alias": ["news/articles/:id"]
     },
     "ArticleEdit": "news/articles/edit",
     "ArticleHot": "news/articles/hot",
@@ -736,9 +647,7 @@
     "NotificationList": "notifications",
     "ConnectedAccounts": {
       "path": "oauth/my-authorized",
-      "alias": [
-        "settings/connected-accounts"
-      ]
+      "alias": ["settings/connected-accounts"]
     },
     "OauthPlatform": "oauth/platform",
     "Onboarding": "onboarding",
@@ -753,10 +662,7 @@
     "PluginMarket": "plugins",
     "Vip": {
       "path": "vip",
-      "alias": [
-        "pricing",
-        "vip/details"
-      ]
+      "alias": ["pricing", "vip/details"]
     },
     "Products": "products",
     "PublishAccounts": "publish/accounts",
@@ -776,9 +682,7 @@
     "RepoWiki": "repo-wiki",
     "Resources": {
       "path": "resources",
-      "alias": [
-        "resources/:id"
-      ]
+      "alias": ["resources/:id"]
     },
     "Affiliates": "resources/affiliates",
     "ResourceEdit": "resources/edit",
@@ -788,37 +692,27 @@
     "SearchHistory": "search/history",
     "SelfMedia": {
       "path": "publish/koubo",
-      "alias": [
-        "publish/wechat"
-      ]
+      "alias": ["publish/wechat"]
     },
     "Services": "services",
     "Settings": {
       "path": "settings",
-      "alias": [
-        "settings/preferences"
-      ]
+      "alias": ["settings/preferences"]
     },
     "AccountCancel": "settings/account-deletion",
     "SecuritySettings": {
       "path": "settings/agent-security",
-      "alias": [
-        "settings/login-security"
-      ]
+      "alias": ["settings/login-security"]
     },
     "ApiKeys": "settings/api-keys",
     "SecurityCenter": {
       "path": "settings/security-log",
-      "alias": [
-        "settings/authorizations"
-      ]
+      "alias": ["settings/authorizations"]
     },
     "Invoices": "settings/billing",
     "DataRights": {
       "path": "settings/data-export",
-      "alias": [
-        "settings/data-rights"
-      ]
+      "alias": ["settings/data-rights"]
     },
     "Devices": "settings/devices",
     "IcpRecord": "settings/icp-record",
@@ -832,29 +726,23 @@
     "SkillMarketPurchases": "skills/market/purchases",
     "Spec": {
       "path": "spec",
-      "alias": [
-        "spec/:id",
-        "spec/generate",
-        "spec/templates"
-      ]
+      "alias": ["spec/:id", "spec/generate", "spec/templates"]
     },
     "Sponsor": "sponsor",
     "Status": "status",
     "StockAnalysis": "stock",
-    "Student": "student",
-    "CertList": "student/certificates",
-    "UserArticles": "student/my-articles",
-    "CircleMember": "student/my-circles",
-    "MyLessons": "student/my-lessons",
-    "MyResources": "student/my-resources",
-    "NoteList": "student/notes",
-    "OfflineRecords": "student/offline-records",
-    "MyPapers": "student/papers",
+    "Student": "learn/me",
+    "CertList": "learn/me/certificates",
+    "UserArticles": "learn/me/my-articles",
+    "CircleMember": "learn/me/my-circles",
+    "MyLessons": "learn/me/my-lessons",
+    "MyResources": "learn/me/my-resources",
+    "NoteList": "learn/me/notes",
+    "OfflineRecords": "learn/me/offline-records",
+    "MyPapers": "learn/me/papers",
     "Subagents": {
       "path": "subagents",
-      "alias": [
-        "subagents/topology"
-      ]
+      "alias": ["subagents/topology"]
     },
     "SubagentDispatchDetail": "subagents/detail",
     "SubagentDispatchCreate": "subagents/dispatch",
@@ -868,18 +756,13 @@
     "TeamWorkspace": "teams/:teamId",
     "Tools": {
       "path": "tools",
-      "alias": [
-        "web-tools"
-      ]
+      "alias": ["web-tools"]
     },
     "ExchangeRates": "tools/exchange-rates",
     "PdfTools": "tools/pdf",
     "PdfToolsHub": {
       "path": "tools/pdf/merge",
-      "alias": [
-        "tools/pdf/split",
-        "tools/pdf/watermark"
-      ]
+      "alias": ["tools/pdf/split", "tools/pdf/watermark"]
     },
     "VoiceStt": "tools/voice-stt",
     "Traders": "traders",
@@ -915,9 +798,7 @@
     "WorkflowInstanceDetail": "workflows/instances/:id",
     "Workspace": {
       "path": "workspace",
-      "alias": [
-        "workspace/permissions"
-      ]
+      "alias": ["workspace/permissions"]
     },
     "AiWorkspaceProject": "workspace/:id"
   }
