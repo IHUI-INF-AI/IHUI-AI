@@ -1172,6 +1172,12 @@ export default defineConfig(async (merge) => {
           'apps/mobile-rn/src/',
         ])
         chain.plugin('expoNativeBoundary').use(ExpoNativeBoundaryPlugin)
+        // Taro H5 是 SPA:入口同时含 React/Taro 运行时、RN 兼容层与设计令牌,约 1.5 MiB,
+        // Webpack 默认 244 KiB 的通用网页阈值对本品不可达,会长期产生无行动价值的体积告警。
+        // 改为 4 MiB 回归预算:仍在新增大块突破预算时响,同时不把框架基线当错误刷屏。
+        chain.performance.hints('warning')
+        chain.performance.maxAssetSize(4 * 1024 * 1024)
+        chain.performance.maxEntrypointSize(4 * 1024 * 1024)
         chain.optimization.runtimeChunk('single')
         chain.optimization.splitChunks({
           chunks: 'async',
