@@ -16,14 +16,16 @@
  *       印花税 STAMP    借 5403 税金及附加 / 贷 222110 应交税费—印花税
  *       企业所得税 CIT  借 5701 所得税费用 / 贷 222111 应交税费—企业所得税
  *     附加税(城建/教育/地方教育按纳税人所在地 7/5/1 与 3/2 分摊,不猜)、
- *     增值税(价外税,月末转出未交增值税另有结账流程)、个税(工资自动制单已贷 222112)
- *     等一律不在这里生成,避免重复或错分。
+ *     个税(工资自动制单已贷 222112)等一律不在这里生成,避免重复或错分。
+ *   · 增值税月末结转(2026-12-24):VAT 任务算出应纳税额且 > 0 时自动落「结转未交增值税」
+ *     草稿凭证(sourceRef = tax-vat-transfer:<taskId>,借 222105 / 贷 222106),
+ *     留抵/零税额不生成;缴款后由缴税凭证冲减 222106。
  *   · 计提期间归属:按月/季/年任务取「所属期最后一个月」作为计提月(如 2026-Q1 → 2026-03,
  *     2025 年度 → 2025-12),凭证日期取该月最后一天;
  *     只在任务状态为 computed/drafted/submitted/accepted 且应纳税额 > 0 时生成;
  *     已结账期间由 createVoucher 拒绝,调用方拿到明确错误而不是硬写。
  *   · 缴税凭证:任务已提交/已受理,且已缴税额 > 0 并等于应纳税额时生成
- *     (借 222110/222111/222112 应交税费,贷 1002 银行存款);部分缴款、含滞纳金
+ *     (借 222106/222110/222111/222112 应交税费,贷 1002 银行存款);部分缴款、含滞纳金
  *     导致已缴 ≠ 应纳税额时拒绝自动制单交人工;缴款日期由调用方给(缺省取当天)。
  */
 
@@ -264,9 +266,162 @@ export async function tryAccrualAfterDerive(
   }
 }
 
+// ==================== 增值税月末结转未交增值税(2026-12-24) ====================
+
+/** 结转未交增值税:借 222105 转出未交增值税 / 贷 222106 未交增值税。 */
+const VAT_TRANSFER_DEBIT = '222105'
+const VAT_TRANSFER_CREDIT = '222106'
+
+export interface TaxVatTransferTaskLike {
+  id: string
+  taxType: string
+  period: string
+  status: string
+  taxAmount: string | null
+}
+
+export function taxVatTransferSourceRef(taskId: string): string {
+  return `tax-vat-transfer:${taskId}`
+}
+
+/**
+ * 纯函数:增值税申报任务 → 结转未交增值税草稿凭证。零 IO,单测直接钉口径。
+ * 只认 VAT 任务且已算出正税额;留抵/零税额无需结转,非增值税任务一律拒绝。
+ */
+export function buildVatTransferDraft(task: TaxVatTransferTaskLike): TaxAccrualDraft {
+  if (task.taxType !== 'VAT') {
+    throw new AppError(
+      `${task.taxType} 不是增值税任务,不能生成结转未交增值税凭证`,
+      409,
+      'TAX_VAT_TRANSFER_UNSUPPORTED',
+    )
+  }
+  if (!ELIGIBLE_STATUSES.has(task.status)) {
+    throw new AppError(
+      `申报任务状态为 ${task.status},尚未算出应纳税额,不能结转未交增值税`,
+      409,
+      'TAX_VAT_TRANSFER_TASK_NOT_READY',
+    )
+  }
+  const cents = toCents(task.taxAmount, '应纳税额')
+  if (cents <= 0) {
+    throw new AppError(
+      '增值税应纳税额为 0(或未填,如留抵),无需结转未交增值税',
+      409,
+      'TAX_VAT_TRANSFER_AMOUNT_EMPTY',
+    )
+  }
+  const voucherPeriod = periodLastMonth(task.period)
+  assertPeriod(voucherPeriod, 'voucherPeriod')
+  const amount = fromCents(cents)
+  const voucherDate = `${voucherPeriod}-${lastDayOf(voucherPeriod)}`
+  const summary = `${voucherPeriod} 结转未交增值税(所属期 ${task.period})`
+  const aux: Record<string, string> = {
+    source: 'tax-vat-transfer',
+    taskId: task.id,
+    taxType: task.taxType,
+    taskPeriod: task.period,
+  }
+  return {
+    taxType: task.taxType,
+    taxLabel: '增值税',
+    voucherPeriod,
+    voucherDate,
+    amount,
+    summary,
+    lines: [
+      { accountCode: VAT_TRANSFER_DEBIT, direction: 'debit', amount, summary, aux },
+      { accountCode: VAT_TRANSFER_CREDIT, direction: 'credit', amount, summary, aux },
+    ],
+  }
+}
+
+/**
+ * 为指定账套里的增值税申报任务生成结转未交增值税草稿凭证。幂等:
+ * 已有同任务结转凭证直接返回(created=false),不重复结转。
+ */
+export async function autoVoucherForFilingTaskVatTransfer(
+  ledgerId: string,
+  taskId: string,
+  userId?: string | null,
+): Promise<TaxAccrualVoucherResult> {
+  const [task] = await db
+    .select({
+      id: finFilingTask.id,
+      ledgerId: finFilingTask.ledgerId,
+      taxType: finFilingTask.taxType,
+      period: finFilingTask.period,
+      status: finFilingTask.status,
+      taxAmount: finFilingTask.taxAmount,
+    })
+    .from(finFilingTask)
+    .where(eq(finFilingTask.id, taskId))
+  if (!task) throw new AppError('申报任务不存在', 404, 'FIN_FILING_TASK_NOT_FOUND')
+  if (task.ledgerId !== ledgerId) {
+    throw new AppError(
+      '该申报任务未绑定到此账套,不能在当前账套结转未交增值税(先给客户绑定账套或重选任务)',
+      409,
+      'TAX_VAT_TRANSFER_LEDGER_MISMATCH',
+    )
+  }
+
+  const sourceRef = taxVatTransferSourceRef(task.id)
+  const existing = await findAccrualVoucher(ledgerId, sourceRef)
+  if (existing) return toResult(false, existing, task, 0)
+
+  const draft = buildVatTransferDraft(task)
+  try {
+    const voucher = await createVoucher(
+      ledgerId,
+      {
+        period: draft.voucherPeriod,
+        voucherDate: draft.voucherDate,
+        summary: draft.summary,
+        source: 'auto',
+        sourceRef,
+        post: false,
+        lines: draft.lines,
+      },
+      userId ?? null,
+    )
+    return toResult(true, voucher, task, draft.lines.length)
+  } catch (err) {
+    // 并发双击:另一路已把同任务结转凭证落下 → 返回那张,不报错也不重造
+    const again = await findAccrualVoucher(ledgerId, sourceRef)
+    if (again) return toResult(false, again, task, 0)
+    throw err
+  }
+}
+
+/**
+ * 增值税取数后的挂接入口:不因结转失败回滚取数结果。
+ * 返回 null 表示无需结转(非增值税/未绑账套/留抵零税额/状态未到);其余失败写入 warning。
+ */
+export async function tryVatTransferAfterDerive(
+  task: TaxVatTransferTaskLike & { ledgerId: string | null },
+  userId?: string | null,
+): Promise<{ voucher: TaxAccrualVoucherResult | null; warning: string | null }> {
+  if (!task.ledgerId || task.taxType !== 'VAT') return { voucher: null, warning: null }
+  try {
+    const voucher = await autoVoucherForFilingTaskVatTransfer(task.ledgerId, task.id, userId ?? null)
+    return { voucher, warning: null }
+  } catch (err) {
+    if (
+      err instanceof AppError &&
+      (err.errorCode === 'TAX_VAT_TRANSFER_UNSUPPORTED' ||
+        err.errorCode === 'TAX_VAT_TRANSFER_AMOUNT_EMPTY' ||
+        err.errorCode === 'TAX_VAT_TRANSFER_TASK_NOT_READY')
+    ) {
+      return { voucher: null, warning: null }
+    }
+    return { voucher: null, warning: `增值税结转凭证未生成:${errorMessage(err)}` }
+  }
+}
+
 // ==================== 税金缴纳自动制单(2026-12-24) ====================
 
 const PAYMENT_RULES: Record<string, { label: string; payable: string }> = {
+  VAT: { label: '增值税', payable: '222106' },
   STAMP: { label: '印花税', payable: '222110' },
   CIT: { label: '企业所得税', payable: '222111' },
   IIT: { label: '个人所得税', payable: '222112' },
@@ -311,7 +466,7 @@ export function buildTaxPaymentDraft(task: TaxPaymentTaskLike, paidDate: string)
   const rule = PAYMENT_RULES[task.taxType]
   if (!rule) {
     throw new AppError(
-      `${task.taxType} 暂不支持自动生成缴税凭证(仅印花税、企业所得税、个人所得税有确定应交科目口径)`,
+      `${task.taxType} 暂不支持自动生成缴税凭证(仅增值税、印花税、企业所得税、个人所得税有确定应交科目口径)`,
       409,
       'TAX_PAYMENT_UNSUPPORTED',
     )

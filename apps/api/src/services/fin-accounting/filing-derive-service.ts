@@ -30,7 +30,7 @@ import {
 import { AppError } from '../../errors/AppError.js'
 import { fromCents, toCents } from './money.js'
 import { buildIncomeStatement, computeTrialBalance } from './balance-service.js'
-import { tryAccrualAfterDerive } from './tax-accrual-voucher.js'
+import { tryAccrualAfterDerive, tryVatTransferAfterDerive } from './tax-accrual-voucher.js'
 
 type PeriodKind = 'monthly' | 'quarterly' | 'annual'
 
@@ -546,6 +546,11 @@ export async function deriveFilingTask(taskId: string, userId?: string | null) {
   const accrual = await tryAccrualAfterDerive(updated!, userId ?? null)
   if (accrual.warning) result.warnings.push(accrual.warning)
 
+  // 增值税算出正税额后自动落一张「结转未交增值税」草稿凭证(借 222105/贷 222106;幂等、不过账);
+  // 留抵/零税额不生成;失败只进 warnings,不回滚取数结果。
+  const vatTransfer = await tryVatTransferAfterDerive(updated!, userId ?? null)
+  if (vatTransfer.warning) result.warnings.push(vatTransfer.warning)
+
   return {
     task: updated!,
     derivation: {
@@ -562,6 +567,15 @@ export async function deriveFilingTask(taskId: string, userId?: string | null) {
           voucherNo: accrual.voucher.voucherNo,
           period: accrual.voucher.period,
           totalDebit: accrual.voucher.totalDebit,
+        }
+      : null,
+    vatTransferVoucher: vatTransfer.voucher
+      ? {
+          created: vatTransfer.voucher.created,
+          voucherId: vatTransfer.voucher.voucherId,
+          voucherNo: vatTransfer.voucher.voucherNo,
+          period: vatTransfer.voucher.period,
+          totalDebit: vatTransfer.voucher.totalDebit,
         }
       : null,
   }

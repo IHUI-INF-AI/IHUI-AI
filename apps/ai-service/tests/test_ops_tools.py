@@ -126,6 +126,7 @@ def test_route_tables_cover_key_actions():
     assert "review.approve" in FINANCE_LEDGER_ROUTES
     assert "period.close" in FINANCE_LEDGER_ROUTES
     assert "tax.paymentVoucher" in FINANCE_LEDGER_ROUTES
+    assert "tax.vatTransferVoucher" in FINANCE_LEDGER_ROUTES
     assert "tax.profile.upsert" in FINANCE_TAX_ROUTES
     assert "filing.task.update" in FINANCE_TAX_ROUTES
     assert "filing.return.generate" in FINANCE_TAX_ROUTES

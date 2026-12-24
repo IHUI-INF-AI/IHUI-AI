@@ -95,6 +95,10 @@ describe('Magpie Artifacts shell tools: version diff and DB browser', () => {
     expect(ARTIFACT_SHELL_JS).toContain('api("share"')
     expect(ARTIFACT_SHELL_JS).toContain('api("link-update"')
     expect(ARTIFACT_SHELL_JS).toContain('api("unshare"')
+    expect(ARTIFACT_SHELL_JS).toContain('Share access')
+    expect(ARTIFACT_SHELL_JS).toContain('Default role')
+    expect(ARTIFACT_SHELL_JS).toContain('Invited people only')
+    expect(ARTIFACT_SHELL_JS).toContain('api("access"')
     expect(ARTIFACT_SHELL_JS).toContain('openDiffDrawer')
     expect(ARTIFACT_SHELL_JS).toContain('openDBBrowser')
     expect(ARTIFACT_SHELL_JS).toContain('Compare versions')
@@ -471,6 +475,32 @@ describe('Magpie Artifacts shell tools: version diff and DB browser', () => {
         access: 'anyone',
       })
       expect(String(sharedByShell.json.url)).toContain('/s/')
+      const pageAccess = await postJson(base, {
+        t: pageToken,
+        op: 'access',
+        access: 'invited',
+      })
+      expect(pageAccess.status).toBe(403)
+      const accessUpdated = await postJson(base, {
+        t: shellToken,
+        op: 'access',
+        access: 'invited',
+        defaultRole: 'comment',
+      })
+      expect(accessUpdated.status).toBe(200)
+      expect(accessUpdated.json).toMatchObject({
+        shared: true,
+        access: 'invited',
+        defaultRole: 'comment',
+      })
+      const badAccess = await postJson(base, {
+        t: shellToken,
+        op: 'access',
+        access: 'nobody',
+      })
+      expect(badAccess.status).toBe(400)
+      const emptyAccess = await postJson(base, { t: shellToken, op: 'access' })
+      expect(emptyAccess.status).toBe(400)
     } finally {
       await app.close()
     }
