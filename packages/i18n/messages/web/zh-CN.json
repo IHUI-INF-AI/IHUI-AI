@@ -29911,7 +29911,8 @@
       "project": "当前项目范围",
       "session": "当前会话范围",
       "user": "用户级别偏好"
-    }
+    },
+    "edit": "编辑"
   },
   "agentPlan": {
     "title": "Agent 计划模式",

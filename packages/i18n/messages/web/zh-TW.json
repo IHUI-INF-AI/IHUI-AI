@@ -29901,7 +29901,8 @@
       "project": "目前專案範圍",
       "session": "目前會話範圍",
       "user": "使用者層級偏好"
-    }
+    },
+    "edit": "編輯"
   },
   "agentPlan": {
     "title": "Agent 計畫模式",
