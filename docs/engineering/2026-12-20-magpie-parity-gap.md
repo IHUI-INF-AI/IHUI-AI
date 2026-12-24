@@ -3570,3 +3570,13 @@
 - **验证读数**：`relay-magpie-artifacts-shell-tools.test.ts` 与 `relay-magpie-artifacts-publish-meta.test.ts` **9/9** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有 `setArtifactMeta` 原子写入与 `ArtifactMeta` 持久化、外壳 `meta`/`stats`/`duplicate` 分支，只在原元信息模型上增加可选字段，没有新增元信息存储。
 - **边界说明**：列表与 MCP 列表暂未按 `archived`/`folder` 过滤或分组，仍全部返回并携带字段，调用方需自行判断；外壳界面尚未增加文件夹/归档按钮；未做真实浏览器/真机截图验收，生产独立服务器尚未部署本批。
+
+### 第 487 批（2026-12-24）：制品 MCP 支持文件夹、归档与归档筛选
+
+- **缺口与目标**：第 486 批已让制品元信息支持 `folder`/`archived`，但 MCP `publish_artifact` 仍不能设置这两个字段，`list_artifacts` 不能按归档筛选，读取详情与列表文本也不展示文件夹/归档状态。
+- **实现**：
+  - `services/relay-magpie-artifacts-mcp.ts`：`publish_artifact` 输入 schema 增加 `folder`（传空串清空）与 `archived`；元信息专用更新分支识别两字段并复用 `setArtifactMeta` 落盘，返回文本与结构化结果携带 `folder`/`archived`。`list_artifacts` 的 `scope` 增加 `archived`，查询词匹配范围加入文件夹名，列表文本与结构化结果展示文件夹/归档状态；`read_artifact` 头部行展示 `folder:`/`archived: true`。
+  - `tests/relay-magpie-artifacts-mcp.test.ts`：在列表筛选用例中补充元信息专用更新设置文件夹与归档、归档范围筛选、按文件夹名查询及结构化字段断言。
+- **验证读数**：`relay-magpie-artifacts-mcp.test.ts` **10/10** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用第 486 批 `ArtifactMetaPatch.folder/archived` 与 `setArtifactMeta` 原子写入、既有 `publish_artifact` 元信息专用分支、`list_artifacts` 分页/筛选框架和 `readHeadLines`，只在原工具 schema 与分支上扩展，没有新增 MCP 工具或独立元信息存储。
+- **边界说明**：`folder`/`archived` 只走元信息专用更新（带页面或文件发布时不会同时写入这两个字段）；Work › Artifacts 管理 HTTP 端点与 CLI 子命令仍未实现；未做真实浏览器/真机截图验收，生产独立服务器尚未部署本批。

@@ -638,6 +638,19 @@ describe('artifact page route', () => {
       caller,
     )
     expect(uploaded.isError).not.toBe(true)
+    const organized = await callArtifactsMcpTool(
+      'publish_artifact',
+      { id: alphaId, folder: 'work', archived: true },
+      caller,
+    )
+    expect(organized.isError).not.toBe(true)
+    expect(organized.structuredContent).toMatchObject({
+      metadataOnly: true,
+      folder: 'work',
+      archived: true,
+    })
+    expect(String(organized.content?.[0]?.text ?? '')).toContain('folder work')
+    expect(String(organized.content?.[0]?.text ?? '')).toContain('archived')
     const betaId = await pub({
       title: 'Scope Beta',
       html: '<!doctype html><title>Scope Beta</title><p>b</p>',
@@ -656,6 +669,13 @@ describe('artifact page route', () => {
 
     const pinned = await callArtifactsMcpTool('list_artifacts', { scope: 'pinned' }, caller)
     expect(idsOf(pinned)).toEqual([alphaId])
+    const archived = await callArtifactsMcpTool('list_artifacts', { scope: 'archived' }, caller)
+    expect(idsOf(archived)).toEqual([alphaId])
+    expect(
+      (archived.structuredContent as { artifacts: Array<Record<string, unknown>> }).artifacts[0],
+    ).toMatchObject({ folder: 'work', archived: true })
+    const byFolder = await callArtifactsMcpTool('list_artifacts', { query: 'work' }, caller)
+    expect(idsOf(byFolder)).toEqual([alphaId])
     const withFiles = await callArtifactsMcpTool('list_artifacts', { scope: 'files' }, caller)
     expect(idsOf(withFiles)).toEqual([alphaId])
     const withAssets = await callArtifactsMcpTool('list_artifacts', { scope: 'assets' }, caller)
