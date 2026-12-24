@@ -3426,7 +3426,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       return out;
     }, function () { return { quota: QUOTA, usage: 0 }; });
   };
-  try { Object.defineProperty(wrapped, 'toString', { configurable: true, value: Function.prototype.toString.bind(orig) }); } catch (e) {}
+  __ihuiMarkNative(wrapped, 'estimate');
   try { Object.defineProperty(SM, 'estimate', { configurable: true, writable: true, value: wrapped }); } catch (e) {}
 })();
 "#
@@ -4430,20 +4430,86 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   }
   if (Object.keys(OVERRIDES).length) {
     try {
+      const statusProto = (window.PermissionStatus && window.PermissionStatus.prototype) ? window.PermissionStatus.prototype : null;
+      const statusStore = new WeakMap();
+      const statusState = new WeakMap();
+      if (statusProto && !__ihuiGuard['__ihuiPermissionStatusPatched']) {
+        __ihuiGuard['__ihuiPermissionStatusPatched'] = true;
+        ['name', 'state'].forEach(function (key) {
+          try {
+            const desc = Object.getOwnPropertyDescriptor(statusProto, key);
+            const origGet = desc && typeof desc.get === 'function' ? desc.get : null;
+            Object.defineProperty(statusProto, key, {
+              get: function () {
+                const stored = statusStore.get(this);
+                if (stored) return stored[key];
+                return origGet ? origGet.call(this) : undefined;
+              },
+              enumerable: desc ? !!desc.enumerable : true,
+              configurable: true
+            });
+          } catch (e) {}
+        });
+        try {
+          const desc = Object.getOwnPropertyDescriptor(statusProto, 'onchange');
+          const origSet = desc && typeof desc.set === 'function' ? desc.set : null;
+          const ensureState = function (self) {
+            let state = statusState.get(self);
+            if (!state) { state = { handler: null, wrapper: null }; statusState.set(self, state); }
+            return state;
+          };
+          Object.defineProperty(statusProto, 'onchange', {
+            get: function () {
+              const stored = statusStore.get(this);
+              if (!stored) return desc && typeof desc.get === 'function' ? desc.get.call(this) : null;
+              const state = statusState.get(this);
+              return state && typeof state.handler === 'function' ? state.handler : null;
+            },
+            set: function (value) {
+              const stored = statusStore.get(this);
+              if (!stored) { if (origSet) origSet.call(this, value); return; }
+              const state = ensureState(this);
+              if (state.wrapper) { try { this.removeEventListener('change', state.wrapper); } catch (e) {} state.wrapper = null; }
+              const next = typeof value === 'function' ? value : null;
+              state.handler = next;
+              if (next) {
+                const wrapper = function (event) {
+                  const current = state.handler;
+                  if (typeof current === 'function') { try { current.call(this, event); } catch (e) {} }
+                };
+                state.wrapper = wrapper;
+                try { this.addEventListener('change', wrapper); } catch (e) { state.wrapper = null; }
+              }
+            },
+            enumerable: desc ? !!desc.enumerable : true,
+            configurable: true
+          });
+        } catch (e) {}
+      }
       const makeStatus = function (name, state) {
-        return tag({
-          name: name,
-          state: state,
-          onchange: null,
-          addEventListener: function () {},
-          removeEventListener: function () {},
-          dispatchEvent: function () { return true; }
-        }, 'PermissionStatus');
+        if (!statusProto) {
+          return tag({
+            name: name,
+            state: state,
+            onchange: null,
+            addEventListener: function () {},
+            removeEventListener: function () {},
+            dispatchEvent: function () { return true; }
+          }, 'PermissionStatus');
+        }
+        const status = typeof EventTarget !== 'undefined' ? new EventTarget() : {};
+        try {
+          if (Object.getPrototypeOf(status) !== statusProto) Object.setPrototypeOf(status, statusProto);
+        } catch (e) {}
+        statusStore.set(status, { name: name, state: state });
+        return status;
       };
       const PermissionsCtor = window.Permissions;
       let origQuery = null;
+      let permissionsProto = null;
       if (PermissionsCtor && PermissionsCtor.prototype && typeof PermissionsCtor.prototype.query === 'function') {
-        origQuery = PermissionsCtor.prototype.query;
+        permissionsProto = PermissionsCtor.prototype;
+        origQuery = permissionsProto.query;
       } else if (navigator.permissions && typeof navigator.permissions.query === 'function') {
         origQuery = navigator.permissions.query.bind(navigator.permissions);
       }
@@ -4456,8 +4522,16 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
           return origQuery.apply(this, arguments);
         };
         __ihuiMarkNative(query, 'query');
-        if (PermissionsCtor && PermissionsCtor.prototype && typeof PermissionsCtor.prototype.query === 'function') {
-          PermissionsCtor.prototype.query = query;
+        if (permissionsProto) {
+          try {
+            const qdesc = Object.getOwnPropertyDescriptor(permissionsProto, 'query');
+            Object.defineProperty(permissionsProto, 'query', {
+              value: query,
+              writable: qdesc ? !!qdesc.writable : true,
+              configurable: true,
+              enumerable: qdesc ? !!qdesc.enumerable : true
+            });
+          } catch (e) {}
         } else {
           try { Object.defineProperty(navigator.permissions, 'query', { value: query, configurable: true, writable: true }); }
           catch (e) { navigator.permissions.query = query; }
@@ -4466,27 +4540,93 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     } catch (e) {}
   }
   if (LAT !== null && LON !== null) {
-    const makeCoords = function () {
-      return tag({
-        latitude: LAT,
-        longitude: LON,
-        accuracy: ACC,
-        altitude: null,
-        altitudeAccuracy: null,
-        heading: null,
-        speed: null,
-        toJSON: function () {
-          return {
-            latitude: LAT, longitude: LON, accuracy: ACC,
-            altitude: null, altitudeAccuracy: null, heading: null, speed: null
-          };
-        }
-      }, 'GeolocationCoordinates');
+    const coordsProto = (window.GeolocationCoordinates && window.GeolocationCoordinates.prototype) ? window.GeolocationCoordinates.prototype : null;
+    const positionProto = (window.GeolocationPosition && window.GeolocationPosition.prototype) ? window.GeolocationPosition.prototype : null;
+    const geoProto = (window.Geolocation && window.Geolocation.prototype) ? window.Geolocation.prototype : null;
+    const coordsStore = new WeakMap();
+    const positionStore = new WeakMap();
+    const geoStore = new WeakMap();
+    const coordValues = {
+      latitude: LAT, longitude: LON, accuracy: ACC,
+      altitude: null, altitudeAccuracy: null, heading: null, speed: null
     };
-    const makePosition = function () { return { coords: makeCoords(), timestamp: Date.now() }; };
+    if (coordsProto && !__ihuiGuard['__ihuiGeoCoordsPatched']) {
+      __ihuiGuard['__ihuiGeoCoordsPatched'] = true;
+      ['latitude', 'longitude', 'accuracy', 'altitude', 'altitudeAccuracy', 'heading', 'speed'].forEach(function (key) {
+        try {
+          const desc = Object.getOwnPropertyDescriptor(coordsProto, key);
+          const origGet = desc && typeof desc.get === 'function' ? desc.get : null;
+          Object.defineProperty(coordsProto, key, {
+            get: function () {
+              const stored = coordsStore.get(this);
+              if (stored) return stored[key];
+              return origGet ? origGet.call(this) : undefined;
+            },
+            enumerable: desc ? !!desc.enumerable : true,
+            configurable: true
+          });
+        } catch (e) {}
+      });
+      try {
+        const desc = Object.getOwnPropertyDescriptor(coordsProto, 'toJSON');
+        const origToJSON = desc && typeof desc.value === 'function' ? desc.value : (typeof coordsProto.toJSON === 'function' ? coordsProto.toJSON : null);
+        const toJSON = function () {
+          const stored = coordsStore.get(this);
+          if (!stored) return origToJSON ? origToJSON.apply(this, arguments) : {};
+          return {
+            latitude: stored.latitude, longitude: stored.longitude, accuracy: stored.accuracy,
+            altitude: stored.altitude, altitudeAccuracy: stored.altitudeAccuracy, heading: stored.heading, speed: stored.speed
+          };
+        };
+        Object.defineProperty(coordsProto, 'toJSON', { value: toJSON, writable: desc ? !!desc.writable : true, configurable: true, enumerable: desc ? !!desc.enumerable : true });
+      } catch (e) {}
+    }
+    if (positionProto && !__ihuiGuard['__ihuiGeoPositionPatched']) {
+      __ihuiGuard['__ihuiGeoPositionPatched'] = true;
+      ['coords', 'timestamp'].forEach(function (key) {
+        try {
+          const desc = Object.getOwnPropertyDescriptor(positionProto, key);
+          const origGet = desc && typeof desc.get === 'function' ? desc.get : null;
+          Object.defineProperty(positionProto, key, {
+            get: function () {
+              const stored = positionStore.get(this);
+              if (stored) return stored[key];
+              return origGet ? origGet.call(this) : undefined;
+            },
+            enumerable: desc ? !!desc.enumerable : true,
+            configurable: true
+          });
+        } catch (e) {}
+      });
+    }
+    const makeCoords = function () {
+      if (!coordsProto) {
+        return tag({
+          latitude: LAT, longitude: LON, accuracy: ACC,
+          altitude: null, altitudeAccuracy: null, heading: null, speed: null,
+          toJSON: function () {
+            return {
+              latitude: LAT, longitude: LON, accuracy: ACC,
+              altitude: null, altitudeAccuracy: null, heading: null, speed: null
+            };
+          }
+        }, 'GeolocationCoordinates');
+      }
+      const coords = Object.create(coordsProto);
+      coordsStore.set(coords, coordValues);
+      return coords;
+    };
+    const makePosition = function () {
+      const coords = makeCoords();
+      const timestamp = Date.now();
+      if (!positionProto) return { coords: coords, timestamp: timestamp };
+      const position = Object.create(positionProto);
+      positionStore.set(position, { coords: coords, timestamp: timestamp });
+      return position;
+    };
     let watchSeq = 0;
     const timers = Object.create(null);
-    const geo = tag({
+    const geoMethods = {
       getCurrentPosition: function (success, error) {
         if (typeof success === 'function') {
           setTimeout(function () { try { success(makePosition()); } catch (e) {} }, 0);
@@ -4503,9 +4643,50 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       clearWatch: function (id) {
         if (timers[id]) { clearTimeout(timers[id]); delete timers[id]; }
       }
-    }, 'Geolocation');
-    try { Object.defineProperty(Navigator.prototype, 'geolocation', { get: function () { return geo; }, configurable: true }); }
-    catch (e) { try { Object.defineProperty(navigator, 'geolocation', { get: function () { return geo; }, configurable: true }); } catch (e2) {} }
+    };
+    let geo;
+    if (geoProto) {
+      geo = Object.create(geoProto);
+      geoStore.set(geo, geoMethods);
+      if (!__ihuiGuard['__ihuiGeolocationPatched']) {
+        __ihuiGuard['__ihuiGeolocationPatched'] = true;
+        ['getCurrentPosition', 'watchPosition', 'clearWatch'].forEach(function (key) {
+          try {
+            const desc = Object.getOwnPropertyDescriptor(geoProto, key);
+            const orig = desc && typeof desc.value === 'function' ? desc.value : (typeof geoProto[key] === 'function' ? geoProto[key] : null);
+            const method = function () {
+              const stored = geoStore.get(this);
+              if (stored && typeof stored[key] === 'function') return stored[key].apply(this, arguments);
+              return orig ? orig.apply(this, arguments) : undefined;
+            };
+            Object.defineProperty(geoProto, key, { value: method, writable: desc ? !!desc.writable : true, configurable: true, enumerable: desc ? !!desc.enumerable : true });
+          } catch (e) {}
+        });
+      }
+    } else {
+      geo = tag({
+        getCurrentPosition: geoMethods.getCurrentPosition,
+        watchPosition: geoMethods.watchPosition,
+        clearWatch: geoMethods.clearWatch
+      }, 'Geolocation');
+    }
+    try {
+      const desc = Object.getOwnPropertyDescriptor(Navigator.prototype, 'geolocation');
+      Object.defineProperty(Navigator.prototype, 'geolocation', {
+        get: function () { return geo; },
+        configurable: true,
+        enumerable: desc ? !!desc.enumerable : true
+      });
+    } catch (e) {
+      try {
+        const desc = Object.getOwnPropertyDescriptor(navigator, 'geolocation');
+        Object.defineProperty(navigator, 'geolocation', {
+          get: function () { return geo; },
+          configurable: true,
+          enumerable: desc ? !!desc.enumerable : true
+        });
+      } catch (e2) {}
+    }
   }
   if (BATT_LEVEL !== null) {
     const ratio = Math.max(0, Math.min(1, BATT_LEVEL / 100));
@@ -5697,7 +5878,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
             return out;
           }, function () { return { quota: WORKER_QUOTA, usage: 0 }; });
         };
-        try { Object.defineProperty(wrappedEst, 'toString', { configurable: true, value: Function.prototype.toString.bind(origEst) }); } catch (e) {}
+        __ihuiMarkNative(wrappedEst, 'estimate');
         try { Object.defineProperty(sp, 'estimate', { configurable: true, writable: true, value: wrappedEst }); } catch (e) {}
       }
     } catch (e) {}
@@ -17715,6 +17896,9 @@ mod tests {
         let quota_js = container_fingerprint_script(&quota_only).unwrap();
         assert!(quota_js.contains("const QUOTA = 1073741824"));
         assert!(quota_js.contains("__ihuiStorageQuotaPatched"));
+        assert!(quota_js.contains("__ihuiMarkNative(wrapped, 'estimate');"));
+        assert!(quota_js.contains("__ihuiMarkNative(wrappedEst, 'estimate');"));
+        assert!(!quota_js.contains("Function.prototype.toString.bind(orig"));
         assert!(quota_js.contains("StorageManager"));
         assert!(quota_js.contains("estimate"));
         assert!(quota_js.contains("WORKER_QUOTA"));
@@ -18098,6 +18282,18 @@ mod tests {
         assert!(js.contains("clearWatch"));
         assert!(js.contains("'geolocation'"));
         assert!(js.contains("'Geolocation'"));
+        assert!(js.contains("__ihuiPermissionStatusPatched"));
+        assert!(js.contains("const statusProto = (window.PermissionStatus && window.PermissionStatus.prototype) ? window.PermissionStatus.prototype : null;"));
+        assert!(js.contains("statusStore.set(status, { name: name, state: state });"));
+        assert!(js.contains("__ihuiGeoCoordsPatched"));
+        assert!(js.contains("__ihuiGeoPositionPatched"));
+        assert!(js.contains("__ihuiGeolocationPatched"));
+        assert!(js.contains("const coordsProto = (window.GeolocationCoordinates && window.GeolocationCoordinates.prototype) ? window.GeolocationCoordinates.prototype : null;"));
+        assert!(js.contains("const positionProto = (window.GeolocationPosition && window.GeolocationPosition.prototype) ? window.GeolocationPosition.prototype : null;"));
+        assert!(js.contains("const geoProto = (window.Geolocation && window.Geolocation.prototype) ? window.Geolocation.prototype : null;"));
+        assert!(js.contains("coordsStore.set(coords, coordValues);"));
+        assert!(js.contains("positionStore.set(position, { coords: coords, timestamp: timestamp });"));
+        assert!(js.contains("geoStore.set(geo, geoMethods);"));
         assert!(js.contains("getBattery"));
         assert!(js.contains("'BatteryManager'"));
         assert!(js.contains("__ihuiBatteryPatched"));
