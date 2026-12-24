@@ -113,6 +113,8 @@ FINANCE_TAX_ROUTES: dict[str, tuple[str, str]] = {
     "filing.markZero": ("POST", "/api/fin-accounting/filing-tasks/:id/mark-zero"),
     "filing.zeroBulk": ("POST", "/api/fin-accounting/filing-tasks/bulk-mark-zero"),
     "filing.remindNow": ("POST", "/api/fin-accounting/filing/deadlines/remind"),
+    "filing.historyReconcile": ("GET", "/api/fin-accounting/filing/history-reconcile"),
+    "filing.closeLoopFromHistory": ("POST", "/api/fin-accounting/filing/history-reconcile/close-loop"),
 }
 
 FINANCE_LEDGER_DESCRIPTION = (
@@ -137,7 +139,9 @@ FINANCE_TAX_DESCRIPTION = (
     "bank.statement.match / ignore → bank.reconcile;"
     "③ 申报 = tax.profile.upsert(税种核定,同税种新建自动停用旧档)→ filing.calendar.ensure"
     "(按月/季/年生成申报任务)→ filing.task.list(到期日)→ filing.task.update(状态推进:"
-    "pending→computed→drafted→submitted→accepted)。"
+    "pending→computed→drafted→submitted→accepted);税局取到已申报历史后跑 "
+    "filing.historyReconcile(看哪些任务可自动闭环/金额不一致/税局查无记录)→ "
+    "filing.closeLoopFromHistory(仅金额一致的自动回填 accepted,歧义/差额不动交人工)。"
 )
 
 

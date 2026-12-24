@@ -13,8 +13,9 @@
  *   - 会话失效(业务码 9999) → 把会话标成 reauth_required,提醒去重新登录;
  *   - 网关拦截 / 网络异常 → 只记日志跳过,不动会话状态(不是会话过期的证据)。
  *
- * 边界:只备台账(核定/日历/草稿),不代提交、不代缴款。
- * 开关:FIN_ETAX_SYNC=0 关闭;FIN_ETAX_SYNC_INTERVAL_MS 调间隔(默认 6 小时)。
+ * 边界:只备台账(核定/日历/草稿),不代提交、不代缴款;申报历史落库后按税局已申报事实
+ * 把金额一致的平台任务自动回填为 accepted(对账闭环在 filing-history-reconcile-service)。
+ * 开关:FIN_ETAX_SYNC=0 关闭;FIN_ETAX_AUTO_CLOSE=0 关闭自动闭环;FIN_ETAX_SYNC_INTERVAL_MS 调间隔(默认 6 小时)。
  */
 
 import type { FastifyBaseLogger } from 'fastify'
@@ -30,6 +31,7 @@ import {
   syncEtaxFilingHistory,
   syncEtaxTaxProfiles,
 } from '../services/fin-accounting/etax-sync-service.js'
+import { autoCloseFilingTasksFromHistory } from '../services/fin-accounting/filing-history-reconcile-service.js'
 import {
   listTaxSessions,
   markTaxSessionState,
@@ -49,6 +51,8 @@ interface EtaxSyncRunSummary {
   unchanged: number
   historyFetched: number
   historyInserted: number
+  /** 按税局申报历史自动回填为已受理(accepted)的平台任务数 */
+  autoClosed: number
   needReauth: number
   skipped: number
 }
@@ -62,6 +66,7 @@ async function runFinEtaxSyncOnce(log: FastifyBaseLogger): Promise<EtaxSyncRunSu
     unchanged: 0,
     historyFetched: 0,
     historyInserted: 0,
+    autoClosed: 0,
     needReauth: 0,
     skipped: 0,
   }
@@ -159,6 +164,31 @@ async function runFinEtaxSyncOnce(log: FastifyBaseLogger): Promise<EtaxSyncRunSu
           { accountKey: s.accountKey, reason: hist.reason, message: hist.message },
           'fin etax sync: 申报历史拉取未成功',
         )
+      }
+
+      // 税局已申报事实 → 平台任务自动闭环:仅在金额一致(容差 1 分)时回填 accepted,
+      // 金额对不上 / 口径不唯一 / 税局查无记录一律不自动改状态。FIN_ETAX_AUTO_CLOSE=0 可关。
+      if (process.env.FIN_ETAX_AUTO_CLOSE !== '0') {
+        try {
+          const closed = await autoCloseFilingTasksFromHistory({ clientId: target.clientId })
+          summary.autoClosed += closed.closed
+          if (closed.closed > 0 || closed.mismatched > 0 || closed.missingInTax > 0) {
+            log.info(
+              {
+                accountKey: s.accountKey,
+                clientId: target.clientId,
+                closed: closed.closed,
+                closeable: closed.closeable,
+                mismatched: closed.mismatched,
+                ambiguous: closed.ambiguous,
+                missingInTax: closed.missingInTax,
+              },
+              'fin etax sync: 申报任务自动闭环完成',
+            )
+          }
+        } catch (err) {
+          log.warn({ err, accountKey: s.accountKey }, 'fin etax sync: 申报任务自动闭环异常,跳过')
+        }
       }
     } catch (err) {
       summary.skipped += 1

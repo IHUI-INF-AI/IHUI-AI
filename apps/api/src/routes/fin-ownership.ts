@@ -311,9 +311,17 @@ async function enforceFinRouteOwnership(request: FastifyRequest): Promise<void> 
     path === '/filing/summary' ||
     path === '/filing/returns' ||
     path === '/tax/filing-history' ||
-    path === '/filing/prep-board'
+    path === '/filing/prep-board' ||
+    path === '/filing/history-reconcile'
   ) {
     return // 列表/看板：handler 把 finOwnerId 传进服务层过滤
+  }
+  if (path === '/filing/history-reconcile/close-loop') {
+    // 指定客户必须归属本人;不指定时 handler 只处理本人名下客户(ownerUserId 过滤)
+    if (typeof body.clientId === 'string' && body.clientId) {
+      await assertClientOwned(ownerId, body.clientId)
+    }
+    return
   }
   if (path === '/filing-tasks/bulk-mark-zero' || path === '/filing-tasks/bulk-derive') {
     await assertFilingTaskIdsOwned(ownerId, stringList(body.taskIds))
