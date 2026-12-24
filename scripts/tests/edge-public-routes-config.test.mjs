@@ -151,6 +151,11 @@ test('边缘切流与热重载必须释放旧快照缓存并暴露内存诊断',
     /scheduleEdgeAsyncMajorGc\('prehydrate-checkpoint'\)/,
     '预水合必须周期性并发整堆回收，避免临时 HTML 字符串堆到阶段结束才回收把边缘顶到堆上限',
   )
+  assert.match(
+    edge,
+    /runEdgeMajorGcSync\('prehydrate-checkpoint'\)/,
+    '预水合堆内存超阈值且访客空闲时必须同步整堆回收，压住临时字符串造成的 5GB 级内存峰值',
+  )
   assert.match(edge, /edgeAsyncMajorGcInFlight/, '异步整堆回收必须互斥，避免并发回收叠加抢占主线程')
   assert.match(
     edge,
