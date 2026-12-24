@@ -40766,5 +40766,24 @@
     "blankValue": "(빈 값)",
     "clearCol": "이 열 지우기",
     "confirm": "확인"
+  },
+  "socialInsuranceAssist": {
+    "registerRef": "접수번호 등록",
+    "refPlaceholder": "공식 접수번호",
+    "save": "저장",
+    "cancel": "취소",
+    "cryptoUnsupported": "현재 환경은 로컬 암호화를 지원하지 않습니다. HTTPS 또는 IHUI AI 데스크톱 앱을 사용하세요",
+    "enterAccount": "국가 의료보험 계정을 입력하세요(휴대폰, 신분증 번호 또는 이메일)",
+    "enterPassword": "국가 의료보험 계정 비밀번호를 입력하세요",
+    "loginSuccess": "의료보험 계정에 로그인했습니다. 세션을 풀에 추가하고 내장 브라우저에 동기화했습니다",
+    "loginFail": "의료보험 계정 로그인에 실패했습니다. 계정과 비밀번호를 확인하세요",
+    "loginMode": "계정으로 로그인(스캔 불가 시)",
+    "loginHint": "국가 의료보험 서비스 플랫폼 계정으로 로그인합니다. 비밀번호는 로컬에서만 암호화되며 저장하거나 평문으로 전송하지 않습니다.",
+    "accountAria": "국가 의료보험 계정",
+    "accountPlaceholder": "국가 의료보험 계정(휴대폰/신분증/이메일)",
+    "passwordAria": "국가 의료보험 비밀번호",
+    "passwordPlaceholder": "국가 의료보험 계정 비밀번호",
+    "loggingIn": "로그인 중…",
+    "loginSubmit": "로그인 및 세션 저장"
   }
 }

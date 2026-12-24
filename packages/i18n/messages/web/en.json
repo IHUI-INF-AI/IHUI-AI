@@ -40762,5 +40762,24 @@
     "blankValue": "(Blank)",
     "clearCol": "Clear column",
     "confirm": "OK"
+  },
+  "socialInsuranceAssist": {
+    "registerRef": "Register receipt no.",
+    "refPlaceholder": "Official receipt number",
+    "save": "Save",
+    "cancel": "Cancel",
+    "cryptoUnsupported": "Local encryption is not supported here. Use HTTPS or the IHUI AI desktop app",
+    "enterAccount": "Enter your national medical insurance account (phone, ID number, or email)",
+    "enterPassword": "Enter your national medical insurance password",
+    "loginSuccess": "Medical insurance account signed in. The session was added to the pool and synced to the built-in browser",
+    "loginFail": "Medical insurance sign-in failed. Check your account and password",
+    "loginMode": "Sign in with account (when scanning is unavailable)",
+    "loginHint": "Sign in with your National Medical Insurance Platform account. The password is encrypted locally only and never stored or sent in plain text.",
+    "accountAria": "National medical insurance account",
+    "accountPlaceholder": "National medical insurance account (phone/ID/email)",
+    "passwordAria": "National medical insurance password",
+    "passwordPlaceholder": "National medical insurance password",
+    "loggingIn": "Signing in…",
+    "loginSubmit": "Sign in and save session"
   }
 }

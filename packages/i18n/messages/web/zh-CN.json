@@ -40777,5 +40777,24 @@
     "blankValue": "（空白）",
     "clearCol": "清除本列",
     "confirm": "确定"
+  },
+  "socialInsuranceAssist": {
+    "registerRef": "登记受理号",
+    "refPlaceholder": "官方受理编号",
+    "save": "保存",
+    "cancel": "取消",
+    "cryptoUnsupported": "当前环境不支持本地加密，请使用 HTTPS 或智汇AI桌面客户端",
+    "enterAccount": "请输入国家医保账号（手机号、证件号码或邮箱）",
+    "enterPassword": "请输入国家医保账号密码",
+    "loginSuccess": "医保账号登录成功，登录会话已自动入池并同步内置浏览器",
+    "loginFail": "医保账号登录失败，请核对账号和密码",
+    "loginMode": "账号密码登录（扫码不可用）",
+    "loginHint": "使用国家医保服务平台账号密码登录；密码仅在本机加密，不会保存或发送明文。",
+    "accountAria": "国家医保账号",
+    "accountPlaceholder": "国家医保账号（手机号/证件号/邮箱）",
+    "passwordAria": "国家医保账号密码",
+    "passwordPlaceholder": "国家医保账号密码",
+    "loggingIn": "登录中…",
+    "loginSubmit": "登录并保存会话"
   }
 }

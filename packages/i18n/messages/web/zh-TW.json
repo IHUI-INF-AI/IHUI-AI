@@ -40777,5 +40777,24 @@
     "blankValue": "（空白）",
     "clearCol": "清除本欄",
     "confirm": "確定"
+  },
+  "socialInsuranceAssist": {
+    "registerRef": "登記受理號",
+    "refPlaceholder": "官方受理編號",
+    "save": "儲存",
+    "cancel": "取消",
+    "cryptoUnsupported": "目前環境不支援本機加密，請使用 HTTPS 或智匯AI桌面用戶端",
+    "enterAccount": "請輸入國家醫保帳號（手機號、證件號碼或信箱）",
+    "enterPassword": "請輸入國家醫保帳號密碼",
+    "loginSuccess": "醫保帳號登入成功，登入工作階段已自動入池並同步內建瀏覽器",
+    "loginFail": "醫保帳號登入失敗，請核對帳號和密碼",
+    "loginMode": "帳號密碼登入（掃碼不可用）",
+    "loginHint": "使用國家醫保服務平台帳號密碼登入；密碼僅在本機加密，不會儲存或傳送明文。",
+    "accountAria": "國家醫保帳號",
+    "accountPlaceholder": "國家醫保帳號（手機號/證件號/信箱）",
+    "passwordAria": "國家醫保帳號密碼",
+    "passwordPlaceholder": "國家醫保帳號密碼",
+    "loggingIn": "登入中…",
+    "loginSubmit": "登入並儲存工作階段"
   }
 }

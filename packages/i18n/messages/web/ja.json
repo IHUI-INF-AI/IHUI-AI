@@ -40766,5 +40766,24 @@
     "blankValue": "（空白）",
     "clearCol": "この列をクリア",
     "confirm": "OK"
+  },
+  "socialInsuranceAssist": {
+    "registerRef": "受理番号を登録",
+    "refPlaceholder": "公式受理番号",
+    "save": "保存",
+    "cancel": "キャンセル",
+    "cryptoUnsupported": "この環境はローカル暗号化に対応していません。HTTPS または IHUI AI デスクトップアプリを使用してください",
+    "enterAccount": "国家医療保険アカウントを入力してください（電話番号、身分証番号、メール）",
+    "enterPassword": "国家医療保険アカウントのパスワードを入力してください",
+    "loginSuccess": "医療保険アカウントでログインしました。セッションをプールに追加し、内蔵ブラウザに同期しました",
+    "loginFail": "医療保険アカウントのログインに失敗しました。アカウントとパスワードを確認してください",
+    "loginMode": "アカウントでログイン（スキャン不可時）",
+    "loginHint": "国家医療保険サービスプラットフォームのアカウントでログインします。パスワードはローカルでのみ暗号化され、保存や平文送信はされません。",
+    "accountAria": "国家医療保険アカウント",
+    "accountPlaceholder": "国家医療保険アカウント（電話番号/身分証番号/メール）",
+    "passwordAria": "国家医療保険パスワード",
+    "passwordPlaceholder": "国家医療保険アカウントのパスワード",
+    "loggingIn": "ログイン中…",
+    "loginSubmit": "ログインしてセッションを保存"
   }
 }
