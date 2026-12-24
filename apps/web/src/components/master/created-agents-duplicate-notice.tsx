@@ -37,7 +37,8 @@ export function CreatedAgentsDuplicateNotice({ ctx }: { ctx: CreatedAgentsCtx })
         <strong className="font-semibold text-master-ink">
           {t('duplicateTitle', { count: summary.groupCount })}
         </strong>
-        <span className="ml-1.5">{t('duplicateHint', { count: summary.extraIds.length })}</span>
+        <span aria-hidden className="mx-1 text-master-ink-faint">·</span>
+        <span>{t('duplicateHint', { count: summary.extraIds.length })}</span>
       </span>
       <MasterButton
         data-testid="created-agents-duplicate-select"

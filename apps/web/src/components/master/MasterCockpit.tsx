@@ -234,7 +234,7 @@ export function MasterCockpit({
     // 待办、项目档案、记忆、偏好等弹层仍是 fixed + z-modal，必须直接和右侧全局面板的
     // z-sticky/按钮比层级；一旦被驾驶舱根节点圈进局部堆叠上下文，面板里的按钮就会
     // 穿透弹层浮在上面。总管工作区本身已固定在页面内容槽内，不再是全屏抽屉。
-    <div className="relative flex h-full min-h-0 flex-col overflow-hidden bg-master-soft-2 text-master-ink">
+    <div className="relative flex h-full min-h-[640px] flex-col overflow-hidden bg-master-soft-2 text-master-ink">
       {/* 2026-12-16：原页底两团 blur-3xl 装饰光斑移除 —— 驾驶舱只留纯色画布。
           2026-12-18 李总定档：页底回归纯白（亮）/ 纯黑（暗），由 master-soft-2 令牌承载，
           视觉重心交给白/黑页头与卡片描边，不再有墨色顶栏与暖米底色。 */}
