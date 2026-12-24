@@ -68,6 +68,16 @@ export interface DocxTableCellBorders {
 export interface DocxTableCellStyle {
   readonly align?: DocxTableCellAlign
   readonly bold?: boolean
+  /** 单元格内文字是否斜体。 */
+  readonly italic?: boolean
+  /** 单元格内文字是否加下划线。 */
+  readonly underline?: boolean
+  /** 单元格内文字是否加删除线。 */
+  readonly strike?: boolean
+  /** 单元格内文字字号（磅，步进 0.5）；null 表示清除显式字号。 */
+  readonly fontSize?: number | null
+  /** 单元格内文字颜色（六位十六进制）；null 表示清除显式颜色。 */
+  readonly color?: string | null
   /** 六位十六进制底纹色；null 表示清除底纹，undefined 表示不改动。 */
   readonly shade?: string | null
   /** 单元格垂直对齐；null 表示清除，undefined 表示不改动。 */
@@ -1322,23 +1332,63 @@ function docxCellAlignOf(cellXml: string): DocxTableCellAlign | undefined {
   return undefined
 }
 
-function docxCellBoldOf(cellXml: string): boolean | undefined {
+function docxCellMarkOf(cellXml: string, tag: string): boolean | undefined {
   const scrubbed = stripNestedDocxTables(cellXml)
   const runs = scrubbed.match(/<w:r(?:\s+[^>]*)?>[\s\S]*?<\/w:r>/g) ?? []
   let sawTextRun = false
-  let allBold = true
+  let allMarked = true
+  const pattern = new RegExp(`<w:${tag}(?:\\s+[^>]*)?/>`)
   for (const run of runs) {
-    if (!/<w:t(?:\s[^>]*)?>/.test(run)) continue
+    if (!/<w:t(?:\s+[^>]*)?>/.test(run)) continue
     sawTextRun = true
     const rPr = /<w:rPr>[\s\S]*?<\/w:rPr>/.exec(run)?.[0] ?? ''
-    const b = /<w:b(?:\s+[^>]*)?\/>/.exec(rPr)
-    const bold = !!b && !/w:val="(?:0|false|off)"/i.test(b[0])
-    if (!bold) {
-      allBold = false
+    const mark = pattern.exec(rPr)
+    const marked = !!mark && !/w:val="(?:0|false|off|none)"/i.test(mark[0])
+    if (!marked) {
+      allMarked = false
       break
     }
   }
-  return sawTextRun && allBold ? true : undefined
+  return sawTextRun && allMarked ? true : undefined
+}
+
+function docxCellBoldOf(cellXml: string): boolean | undefined {
+  return docxCellMarkOf(cellXml, 'b')
+}
+
+function docxCellFontSizeOf(cellXml: string): number | undefined {
+  const scrubbed = stripNestedDocxTables(cellXml)
+  const runs = scrubbed.match(/<w:r(?:\s+[^>]*)?>[\s\S]*?<\/w:r>/g) ?? []
+  let sawTextRun = false
+  let value: number | undefined
+  for (const run of runs) {
+    if (!/<w:t(?:\s+[^>]*)?>/.test(run)) continue
+    const rPr = /<w:rPr>[\s\S]*?<\/w:rPr>/.exec(run)?.[0] ?? ''
+    const halfPoints = Number(/<w:sz\b[^>]*w:val="(\d+)"/.exec(rPr)?.[1])
+    if (!Number.isFinite(halfPoints) || halfPoints <= 0) return undefined
+    const size = halfPoints / 2
+    if (!sawTextRun) value = size
+    else if (value !== size) return undefined
+    sawTextRun = true
+  }
+  return sawTextRun ? value : undefined
+}
+
+function docxCellColorOf(cellXml: string): string | undefined {
+  const scrubbed = stripNestedDocxTables(cellXml)
+  const runs = scrubbed.match(/<w:r(?:\s+[^>]*)?>[\s\S]*?<\/w:r>/g) ?? []
+  let sawTextRun = false
+  let value: string | undefined
+  for (const run of runs) {
+    if (!/<w:t(?:\s+[^>]*)?>/.test(run)) continue
+    const rPr = /<w:rPr>[\s\S]*?<\/w:rPr>/.exec(run)?.[0] ?? ''
+    const color = /<w:color\b[^>]*w:val="([0-9A-Fa-f]{6})"/.exec(rPr)?.[1]?.toUpperCase()
+    if (!color) return undefined
+    if (!sawTextRun) value = color
+    else if (value !== color) return undefined
+    sawTextRun = true
+  }
+  return sawTextRun ? value : undefined
 }
 
 function docxCellShadeOf(cellXml: string): string | undefined {
@@ -1383,17 +1433,32 @@ function docxCellStyleOf(cellXml: string): DocxTableCellStyle | null {
   const style: {
     align?: DocxTableCellAlign
     bold?: boolean
+    italic?: boolean
+    underline?: boolean
+    strike?: boolean
+    fontSize?: number
+    color?: string
     shade?: string
     vertical?: DocxTableCellVertical
     borders?: DocxTableCellBorders
   } = {}
   const align = docxCellAlignOf(cellXml)
   const bold = docxCellBoldOf(cellXml)
+  const italic = docxCellMarkOf(cellXml, 'i')
+  const underline = docxCellMarkOf(cellXml, 'u')
+  const strike = docxCellMarkOf(cellXml, 'strike')
+  const fontSize = docxCellFontSizeOf(cellXml)
+  const color = docxCellColorOf(cellXml)
   const shade = docxCellShadeOf(cellXml)
   const vertical = docxCellVerticalOf(cellXml)
   const borders = docxCellBordersOf(cellXml)
   if (align) style.align = align
   if (bold) style.bold = bold
+  if (italic) style.italic = italic
+  if (underline) style.underline = underline
+  if (strike) style.strike = strike
+  if (fontSize !== undefined) style.fontSize = fontSize
+  if (color) style.color = color
   if (shade) style.shade = shade
   if (vertical) style.vertical = vertical
   if (borders) style.borders = borders
@@ -1498,18 +1563,59 @@ function setDocxParagraphAlign(paragraphXml: string, align: DocxTableCellAlign):
   return `${openMatch[0]}${nextPPr}${paragraphXml.slice(openMatch[0].length)}`
 }
 
-function applyDocxCellBold(cellXml: string, bold: boolean): string {
+function applyDocxCellMark(cellXml: string, tag: string, enabled: boolean, extra = ''): string {
   return cellXml.replace(/<w:r(?:\s+[^>]*)?>[\s\S]*?<\/w:r>/g, (run) => {
     const rPrMatch = /<w:rPr>([\s\S]*?)<\/w:rPr>/.exec(run)
     if (rPrMatch) {
-      const nextRPr = applyMark(rPrMatch[1]!, 'b', bold)
+      const nextRPr = applyMark(rPrMatch[1]!, tag, enabled, extra)
       const nextXml = nextRPr ? `<w:rPr>${nextRPr}</w:rPr>` : ''
       return run.replace(rPrMatch[0], nextXml)
     }
-    if (!bold) return run
+    if (!enabled) return run
     const openMatch = /^<w:r(?:\s+[^>]*)?>/.exec(run)
     if (!openMatch) return run
-    return `${openMatch[0]}<w:rPr><w:b/></w:rPr>${run.slice(openMatch[0].length)}`
+    return `${openMatch[0]}<w:rPr><w:${tag}${extra}/></w:rPr>${run.slice(openMatch[0].length)}`
+  })
+}
+
+function applyDocxCellBold(cellXml: string, bold: boolean): string {
+  return applyDocxCellMark(cellXml, 'b', bold)
+}
+
+function applyDocxCellFontSize(cellXml: string, fontSize: number | null): string {
+  const halfPoints = fontSize === null ? null : Math.round(fontSize * 2)
+  return cellXml.replace(/<w:r(?:\s+[^>]*)?>[\s\S]*?<\/w:r>/g, (run) => {
+    const rPrMatch = /<w:rPr>([\s\S]*?)<\/w:rPr>/.exec(run)
+    if (rPrMatch) {
+      const cleaned = removeWordTag(removeWordTag(rPrMatch[1]!, 'sz'), 'szCs')
+      const nextRPr =
+        halfPoints === null
+          ? cleaned
+          : `${cleaned}<w:sz w:val="${halfPoints}"/><w:szCs w:val="${halfPoints}"/>`
+      const nextXml = nextRPr ? `<w:rPr>${nextRPr}</w:rPr>` : ''
+      return run.replace(rPrMatch[0], nextXml)
+    }
+    if (halfPoints === null) return run
+    const openMatch = /^<w:r(?:\s+[^>]*)?>/.exec(run)
+    if (!openMatch) return run
+    return `${openMatch[0]}<w:rPr><w:sz w:val="${halfPoints}"/><w:szCs w:val="${halfPoints}"/></w:rPr>${run.slice(openMatch[0].length)}`
+  })
+}
+
+function applyDocxCellColor(cellXml: string, color: string | null): string {
+  const normalized = color === null ? null : color.toUpperCase()
+  return cellXml.replace(/<w:r(?:\s+[^>]*)?>[\s\S]*?<\/w:r>/g, (run) => {
+    const rPrMatch = /<w:rPr>([\s\S]*?)<\/w:rPr>/.exec(run)
+    if (rPrMatch) {
+      const cleaned = removeWordTag(rPrMatch[1]!, 'color')
+      const nextRPr = normalized === null ? cleaned : `${cleaned}<w:color w:val="${normalized}"/>`
+      const nextXml = nextRPr ? `<w:rPr>${nextRPr}</w:rPr>` : ''
+      return run.replace(rPrMatch[0], nextXml)
+    }
+    if (normalized === null) return run
+    const openMatch = /^<w:r(?:\s+[^>]*)?>/.exec(run)
+    if (!openMatch) return run
+    return `${openMatch[0]}<w:rPr><w:color w:val="${normalized}"/></w:rPr>${run.slice(openMatch[0].length)}`
   })
 }
 
@@ -1579,6 +1685,12 @@ function applyDocxCellStyle(cellXml: string, style: DocxTableCellStyle): string 
     )
   }
   if (style.bold !== undefined) next = applyDocxCellBold(next, style.bold)
+  if (style.italic !== undefined) next = applyDocxCellMark(next, 'i', style.italic)
+  if (style.underline !== undefined)
+    next = applyDocxCellMark(next, 'u', style.underline, ' w:val="single"')
+  if (style.strike !== undefined) next = applyDocxCellMark(next, 'strike', style.strike)
+  if (style.fontSize !== undefined) next = applyDocxCellFontSize(next, style.fontSize)
+  if (style.color !== undefined) next = applyDocxCellColor(next, style.color)
   if (style.shade !== undefined) next = applyDocxCellShade(next, style.shade)
   if (style.vertical !== undefined) next = applyDocxCellVertical(next, style.vertical)
   if (style.borders !== undefined) next = applyDocxCellBorders(next, style.borders)
@@ -1913,6 +2025,26 @@ function validTableCellStyles(
         return false
       }
       if (style.bold !== undefined && typeof style.bold !== 'boolean') return false
+      if (style.italic !== undefined && typeof style.italic !== 'boolean') return false
+      if (style.underline !== undefined && typeof style.underline !== 'boolean') return false
+      if (style.strike !== undefined && typeof style.strike !== 'boolean') return false
+      if (
+        style.fontSize !== undefined &&
+        style.fontSize !== null &&
+        (typeof style.fontSize !== 'number' ||
+          !Number.isFinite(style.fontSize) ||
+          style.fontSize < 6 ||
+          style.fontSize > 96)
+      ) {
+        return false
+      }
+      if (
+        style.color !== undefined &&
+        style.color !== null &&
+        (typeof style.color !== 'string' || !/^[0-9A-Fa-f]{6}$/.test(style.color))
+      ) {
+        return false
+      }
       if (
         style.shade !== undefined &&
         style.shade !== null &&
