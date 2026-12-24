@@ -126,46 +126,33 @@ function extractRnComposerTokens(raw) {
   return seq.length === 3 ? seq : null
 }
 
-/** Web 流式发送簇:草稿非空才出现的 Send → 恒常驻 Stop(唯一顺序见共享契约);禁止常驻 Steer/打断并发送 */
-function extractWebStreamTokens(raw) {
+/** Web 流式态分支:只允许 {isStreaming ? ( ... ) : ( ... )} 内的一枚 Stop;取不到返回空串 */
+function extractWebStreamBlock(raw) {
   const src = stripComments(raw)
-  if (
-    src.includes('data-testid="steer-button"') ||
-    src.includes('data-testid="interrupt-and-send-button"')
-  ) {
-    return null
-  }
-  const send = src.indexOf('data-testid="send-button"')
-  const stop = src.indexOf('data-testid="stop-button"', send)
-  const seq = orderedTokens([
-    ['send', send],
-    ['stop', stop],
-  ])
-  return seq.length === 2 ? seq : null
+  const stop = src.indexOf('data-testid="stop-button"')
+  if (stop < 0) return ''
+  const open = src.lastIndexOf('{isStreaming ? (', stop)
+  if (open < 0) return ''
+  const close = src.indexOf(') : (', stop)
+  return close > open ? src.slice(open, close) : ''
 }
 
-/** RN 流式发送簇:sendCluster 内按契约顺序 Send → Stop,且空草稿不渲染发送 */
-function extractRnStreamTokens(raw) {
+/** RN 流式主操作位绑定:sendInShellNode 只能二选一(停止 or 发送),不能再渲染发送簇 */
+function extractRnStreamBinding(raw) {
   const src = stripComments(raw)
-  if (
-    src.includes('testID="steer-button"') ||
-    src.includes('testID="interrupt-and-send-button"') ||
-    /\bonSteer\b/.test(src) ||
-    /\bonInterruptAndSend\b/.test(src)
-  ) {
-    return null
-  }
-  const clusterStart = src.indexOf('<View style={styles.sendCluster}>')
-  if (clusterStart < 0) return null
-  const clusterEnd = src.indexOf('</View>', clusterStart)
-  if (clusterEnd < 0) return null
-  const cluster = src.slice(clusterStart, clusterEnd)
-  if (!cluster.includes('hasDraft ? sendButtonNode : null')) return null
-  const seq = orderedTokens([
-    ['send', cluster.indexOf('sendButtonNode')],
-    ['stop', cluster.indexOf('stopButtonNode')],
-  ])
-  return seq.length === 2 ? seq : null
+  const m = src.match(/const sendInShellNode = streamingControllable \? stopButtonNode : sendButtonNode/)
+  return m ? m[0] : ''
+}
+
+/** Web 总管流式分支:只允许一枚 master-composer-stop */
+function extractMasterWebStreamBlock(raw) {
+  const src = stripComments(raw)
+  const stop = src.indexOf('data-testid="master-composer-stop"')
+  if (stop < 0) return ''
+  const open = src.lastIndexOf('{isStreaming ? (', stop)
+  if (open < 0) return ''
+  const close = src.indexOf(') : (', stop)
+  return close > open ? src.slice(open, close) : ''
 }
 
 /** Web 流式按钮开标签(按 data-testid 定位,用于核对底色类与无障碍标签) */
@@ -277,45 +264,49 @@ export function evaluateToolbarParity(sources) {
     violations.push('RN ChatInputBar 重新透传 onInterruptAndSend/onSteer(旧三色三按钮已收口,只允许发送 + 停止)')
   }
 
-  // 流式发送簇:共享 MASTER_COMPOSER_STREAM_SLOTS 是唯一真相源(参照豆包/Trae/Qoder):
-  // 主操作位只有 Send(草稿非空才出现) → Stop(恒常驻);不再有常驻 Steer / 打断并发送。
+  // 流式主操作位(2026-12-25 李总二次收口,对齐豆包/Trae/Qoder):
+  // 主操作位永远只有一枚 Stop(共享 MASTER_COMPOSER_STREAM_SLOTS 唯一源);同一排并列 Send+Stop 直接拒。
+  // 草稿跟进/插话走键盘发送键或队列条,不再靠第二枚发送按钮。
   const streamMatch = s.spec.match(/MASTER_COMPOSER_STREAM_SLOTS\s*=\s*\[([^\]]+)\]/)
   const expectedStream = streamMatch
     ? [...streamMatch[1].matchAll(/['"]([a-z]+)['"]/g)].map((m) => m[1])
     : []
-  if (expectedStream.join('>') !== 'send>stop') {
-    violations.push('共享契约 MASTER_COMPOSER_STREAM_SLOTS 缺失或不是 send > stop')
-  }
-  const webStream = extractWebStreamTokens(s.webInput)
-  const rnStream = extractRnStreamTokens(s.rnInput)
-  if (!webStream) violations.push('Web 流式发送簇锚点缺失(只允许 send/stop 两枚,不得常驻 steer/interrupt)')
-  if (!rnStream) violations.push('RN 流式发送簇锚点缺失(只允许 send/stop 两枚,且 send 仅草稿非空时渲染)')
-  if (webStream && expectedStream.length > 0 && webStream.join('>') !== expectedStream.join('>')) {
-    violations.push(
-      `Web 流式发送簇未跟上共享契约:契约=${expectedStream.join(' > ')} / Web=${webStream.join(' > ')}`,
-    )
-  }
-  if (rnStream && expectedStream.length > 0 && rnStream.join('>') !== expectedStream.join('>')) {
-    violations.push(
-      `RN 流式发送簇未跟上共享契约:契约=${expectedStream.join(' > ')} / RN=${rnStream.join(' > ')}`,
-    )
-  }
-  if (webStream && rnStream && webStream.join('>') !== rnStream.join('>')) {
-    violations.push(`流式发送簇漂移:Web=${webStream.join(' > ')} / RN=${rnStream.join(' > ')}`)
+  if (expectedStream.join('>') !== 'stop') {
+    violations.push('共享契约 MASTER_COMPOSER_STREAM_SLOTS 缺失或不是单槽 stop')
   }
 
-  // 主操作位配色与无障碍:只走品牌 CTA + 中性次级停止,禁止回潮三色状态按钮。
-  const webSend = extractWebStreamButton(s.webInput, 'send-button')
-  const webStop = extractWebStreamButton(s.webInput, 'stop-button')
-  if (!webSend || !webSend.includes('bg-cta')) {
-    violations.push('Web 流式发送钮未使用主 CTA 底色 bg-cta')
+  const webStreamBlock = extractWebStreamBlock(s.webInput)
+  if (!webStreamBlock) {
+    violations.push('Web 流式分支锚点缺失(找不到 {isStreaming ? ( ... ) : ( 内的停止钮)')
+  } else {
+    if (!webStreamBlock.includes('data-testid="stop-button"')) {
+      violations.push('Web 流式分支缺少停止钮')
+    }
+    if (webStreamBlock.includes('data-testid="send-button"')) {
+      violations.push('Web 流式分支重新并排出现发送钮(Send+Stop 同排,李总已否决)')
+    }
+    if (webStreamBlock.includes('value.trim()')) {
+      violations.push('Web 流式停止钮重新按草稿非空切换形态(应恒为唯一主操作)')
+    }
   }
+  if (s.webInput.includes('MASTER_COMPOSER_STREAM_SLOTS[1]')) {
+    violations.push('Web 重新出现流式第二槽(MasterComposerStreamSlots 只允许 stop 单槽)')
+  }
+  const webIdleSend = extractWebStreamButton(s.webInput, 'send-button')
+  if (!webIdleSend || !webIdleSend.includes('bg-cta')) {
+    violations.push('Web 空闲态发送钮缺失或未使用主 CTA 底色 bg-cta')
+  }
+  const webStop = extractWebStreamButton(s.webInput, 'stop-button')
   if (
     !webStop ||
     !webStop.includes('onClick={onStop}') ||
-    !webStop.includes("aria-label={stopLabel ?? t('stop')}")
+    !webStop.includes("aria-label={stopLabel ?? t('stop')}") ||
+    !webStop.includes('data-stream-slot={MASTER_COMPOSER_STREAM_SLOTS[0]}') ||
+    !webStop.includes('bg-cta') ||
+    webStop.includes('bg-secondary') ||
+    webStop.includes('border-line-container')
   ) {
-    violations.push('Web 停止钮缺失 onStop 或无共享 i18n 无障碍标签')
+    violations.push('Web 停止钮未绑定 onStop/共享 i18n/唯一流式槽位/品牌 CTA 主色')
   }
   if (
     /bg-amber-500|bg-violet-500|bg-sky-500|data-testid="steer-button"|data-testid="interrupt-and-send-button"/.test(
@@ -332,32 +323,46 @@ export function evaluateToolbarParity(sources) {
     violations.push('Web 输入框上方队列条(queue bar)或跟进行为模式切换缺失')
   }
 
+  const rnStreamBinding = extractRnStreamBinding(s.rnInput)
+  if (!rnStreamBinding) {
+    violations.push('RN 流式主操作位未二选一(必须 sendInShellNode = streamingControllable ? stopButtonNode : sendButtonNode)')
+  }
+  if (/styles\.sendCluster|hasDraft \? sendButtonNode/.test(s.rnInput)) {
+    violations.push('RN 流式发送簇回潮(禁止 sendCluster / 草稿非空追加第二枚发送钮)')
+  }
+  if (
+    !/returnKeyType=\{streamingControllable \? 'send' : 'default'\}/.test(s.rnInput) ||
+    !/submitBehavior=\{streamingControllable \? 'submit' : 'newline'\}/.test(s.rnInput) ||
+    !/onSubmitEditing=\{streamingControllable \? handleSubmit : undefined\}/.test(s.rnInput)
+  ) {
+    violations.push('RN 流式态未把草稿跟进接到键盘发送键(returnKeyType/submitBehavior/onSubmitEditing 缺失)')
+  }
   const rnSendBtn = extractRnStreamButton(s.rnInput, 'send-button')
   const rnStopBtn = extractRnStreamButton(s.rnInput, 'stop-button')
   const rnStopStyle = extractRnStyle(s.rnInput, 'stopInShell')
-  const rnStopSecondaryStyle = extractRnStyle(s.rnInput, 'stopSecondaryInShell')
   if (
     !rnSendBtn ||
     !rnSendBtn.includes('onPress={handleSubmit}') ||
     !rnSendBtn.includes('tokens.brand.ctaForeground')
   ) {
-    violations.push('RN 流式发送钮缺失(需 onPress={handleSubmit} + 品牌 CTA 前景色)')
+    violations.push('RN 空闲发送钮缺失(需 onPress={handleSubmit} + 品牌 CTA 前景色)')
   }
   if (
     !rnStopBtn ||
     !rnStopBtn.includes('onPress={onStop}') ||
     !rnStopBtn.includes('styles.stopInShell') ||
-    !rnStopBtn.includes('styles.stopSecondaryInShell')
+    !rnStopBtn.includes('tokens.brand.ctaForeground') ||
+    rnStopBtn.includes('hasDraft') ||
+    rnStopBtn.includes('stopSecondaryInShell') ||
+    rnStopBtn.includes('surface.muted')
   ) {
-    violations.push('RN 停止钮未绑定独立 onStop 或 stopInShell/stopSecondaryInShell 双态样式')
+    violations.push('RN 停止钮未绑定 onStop 或改回草稿双态/非品牌主色(流式只允许一枚品牌 CTA 停止钮)')
   }
-  for (const [label, styleSrc, need] of [
-    ['Stop(空草稿)', rnStopStyle, 'tokens.brand.cta'],
-    ['Stop(有草稿次级)', rnStopSecondaryStyle, 'tokens.surface.muted'],
-  ]) {
-    if (!styleSrc || !styleSrc.includes(need)) {
-      violations.push(`RN 流式${label}样式未对齐 ${need}`)
-    }
+  if (!rnStopStyle || !rnStopStyle.includes('tokens.brand.cta')) {
+    violations.push('RN 流式停止钮样式未对齐 tokens.brand.cta')
+  }
+  if (s.rnInput.includes('stopSecondaryInShell')) {
+    violations.push('RN 输入框残留流式次级停止形态(stopSecondaryInShell/surface.muted)')
   }
   if (
     /rnHue\.sky\.dot|tokens\.aiInputGlow\.DEFAULT|tokens\.warning\.amber|tokens\.brandAccent|steerInShell|interruptInShell|streamActionDisabledInShell|steer-button|interrupt-and-send-button|onInterruptAndSend|onSteer/.test(
@@ -398,23 +403,68 @@ export function evaluateToolbarParity(sources) {
     violations.push("RN ChatScreen 未按 followUpMode='steer' 让流式发送走插话(其余入队)")
   }
 
-  // 总管输入卡同族收口:Web/RN 共用同一契约(草稿发送排队 → 恒常驻停止),不得再回退紫罗兰打断钮
+  // 总管输入卡同族收口(2026-12-25 李总二次收口):流式主操作位同样只允许一枚 Stop;
+  // 跟进排队走 Enter/键盘发送键(Web:submitOrQueue;RN:queueFollowUpNow),不得再并排第二枚发送钮。
+  const masterWebStream = extractMasterWebStreamBlock(s.masterWeb)
+  if (!masterWebStream) {
+    violations.push('Web 总管输入卡流式分支锚点缺失(找不到 {isStreaming ? ( ... ) : ( 内的停止钮)')
+  } else {
+    if (!masterWebStream.includes('data-testid="master-composer-stop"')) {
+      violations.push('Web 总管流式分支缺少停止钮')
+    }
+    if (
+      masterWebStream.includes('master-composer-send') ||
+      masterWebStream.includes('master-composer-interrupt') ||
+      masterWebStream.includes('value.trim()')
+    ) {
+      violations.push('Web 总管流式分支重新并排出现发送/打断按钮或按草稿双态切换')
+    }
+  }
   if (
     /master-composer-interrupt|打断并发送/.test(s.masterWeb) ||
     !/onQueueFollowUp/.test(s.masterWeb) ||
-    !/handleQueueFollowUp/.test(s.masterWeb)
+    !/handleQueueFollowUp/.test(s.masterWeb) ||
+    !/submitOrQueue/.test(s.masterWeb) ||
+    !/isStreaming && value\.trim\(\)\.length > 0 && onQueueFollowUp/.test(s.masterWeb)
   ) {
-    violations.push('Web 总管输入卡重新出现「打断并发送」或未接队列跟进(onQueueFollowUp)')
+    violations.push('Web 总管输入卡重新出现「打断并发送」或流式 Enter 未接队列跟进(submitOrQueue)')
+  }
+  const masterRnStream = /const sendInShellNode = streamingControllable \? stopButtonNode : sendButtonNode/.test(
+    s.masterRn,
+  )
+  if (!masterRnStream) {
+    violations.push('RN 总管流式主操作位未二选一(必须 sendInShellNode = streamingControllable ? stopButtonNode : sendButtonNode)')
+  }
+  if (/styles\.sendCluster|\{hasDraft && onQueueFollowUp/.test(s.masterRn)) {
+    violations.push('RN 总管输入卡重新并排出现草稿发送钮(sendCluster/hasDraft && onQueueFollowUp)')
+  }
+  if (
+    !/queueFollowUpNow/.test(s.masterRn) ||
+    !/onSubmitEditing=\{loading && hasDraft && onQueueFollowUp \? queueFollowUpNow : undefined\}/.test(
+      s.masterRn,
+    ) ||
+    !/submitBehavior=\{loading && hasDraft && onQueueFollowUp \? 'submit' : 'newline'\}/.test(s.masterRn)
+  ) {
+    violations.push('RN 总管输入卡未把流式草稿跟进接到键盘发送键(onSubmitEditing/submitBehavior 缺失)')
+  }
+  const masterRnStop = extractRnStreamButton(s.masterRn, 'master-composer-stop')
+  if (
+    !masterRnStop ||
+    !masterRnStop.includes('onPress={onStop}') ||
+    !masterRnStop.includes('tk.brand.cta') ||
+    masterRnStop.includes('hasDraft') ||
+    masterRnStop.includes('tk.surface.muted')
+  ) {
+    violations.push('RN 总管停止钮未绑定 onStop 或改回草稿双态/中性次级样式(应恒为品牌 CTA 唯一主操作)')
   }
   if (
     /master-composer-interrupt|onInterruptAndSend|interruptInShell|rnCssLight\.info|brandAccent\.deep/.test(
       s.masterRn,
     ) ||
-    !/queueFollowUpNow/.test(s.masterRn) ||
-    !/hasDraft && onQueueFollowUp/.test(s.masterRn) ||
-    !/tk\.surface\.muted/.test(s.masterRn)
+    !/onPress=\{\(\) => submitNow\(\)\}/.test(s.masterRn) ||
+    !/testID="master-composer-send"/.test(s.masterRn)
   ) {
-    violations.push('RN 总管输入卡重新出现紫罗兰/天蓝旧按钮或停止钮未走双态中性样式')
+    violations.push('RN 总管输入卡重新出现紫罗兰/天蓝旧按钮或空闲发送钮接线缺失')
   }
   if (
     /onInterruptAndSend/.test(s.masterWebPanel) ||
@@ -560,7 +610,7 @@ function stagedFiles() {
 function selfTest() {
   const base = {
     spec: `export const MASTER_COMPOSER_TOOLBAR_SLOTS = { left: ['plus'], right: ['voice', 'model', 'send'] } as const
-      export const MASTER_COMPOSER_STREAM_SLOTS = ['send', 'stop'] as const`,
+      export const MASTER_COMPOSER_STREAM_SLOTS = ['stop'] as const`,
     webInput: `
       const toolsMenuItems = <div><VoiceNote conversationId={conversationId} variant="row" /></div>
       <div className="ai-input-toolbar-actions">
@@ -568,12 +618,13 @@ function selfTest() {
         <MemoModelSelector value={model} />
       </div>
       <QueueInteractionBar onModeChange={(mode) => setMode(mode)} />
-      {value.trim() ? (
-        <button onClick={() => void submitAndDismissLinkPreview()} className="bg-cta text-cta-foreground" aria-label={t('send')} data-testid="send-button" />
-      ) : null}
-      <button onClick={onStop} className="relative bg-cta text-cta-foreground" aria-label={stopLabel ?? t('stop')} data-testid="stop-button">
-        <Square /><LaserHaloRing active />
-      </button>
+      {isStreaming ? (
+        <button onClick={onStop} className="relative bg-cta text-cta-foreground hover:bg-cta/90" aria-label={stopLabel ?? t('stop')} data-stream-slot={MASTER_COMPOSER_STREAM_SLOTS[0]} data-testid="stop-button">
+          <Square /><LaserHaloRing active />
+        </button>
+      ) : (
+        <button onClick={() => void submit()} className="bg-cta" data-testid="send-button" />
+      )}
       <div className="ai-input-toolbar-send"><button onClick={() => void submit()} className="bg-cta" data-testid="send-button" /></div>`,
     rnInput: `
       // toolbarRow
@@ -584,12 +635,16 @@ function selfTest() {
         {sendInShellNode}
       </View>
       const sendButtonNode = <Button testID="send-button" style={styles.sendInShell} onPress={handleSubmit}><ArrowUp color={tokens.brand.ctaForeground} /></Button>
-      const stopButtonNode = <Button testID="stop-button" style={[styles.sendInShell, hasDraft ? styles.stopSecondaryInShell : styles.stopInShell]} onPress={onStop}><Square /></Button>
-      <View style={styles.sendCluster}>{hasDraft ? sendButtonNode : null}{stopButtonNode}</View>
+      const stopButtonNode = streamingControllable ? (
+        <Button testID="stop-button" style={[styles.sendInShell, styles.stopInShell]} onPress={onStop}><Square color={tokens.brand.ctaForeground} fill={tokens.brand.ctaForeground} /></Button>
+      ) : null
+      const sendInShellNode = streamingControllable ? stopButtonNode : sendButtonNode
+      returnKeyType={streamingControllable ? 'send' : 'default'}
+      submitBehavior={streamingControllable ? 'submit' : 'newline'}
+      onSubmitEditing={streamingControllable ? handleSubmit : undefined}
       const catChip = { maxWidth: 160 };
       const styles = {
         stopInShell: { backgroundColor: tokens.brand.cta },
-        stopSecondaryInShell: { backgroundColor: tokens.surface.muted },
       };`,
     rnChatBar: `const item = { key: 'voice-note' }; <VoiceNote hideTrigger visible={voiceNoteVisible} /><InputArea onStop={props.onStop} />`,
     rnChatScreen: `const p = <ChatInputBar onStop={stop} onSend={() => send()} />; const q = <QueueInteractionBar onModeChange={setMode} onInterruptAndRun={run} />; if (followUpMode === 'steer') dispatchRunningSteer(text); const sendSteer = () => steerChatStream({ conversationId, messageId: streamingAssistantId, text }); metadata: { conversationId, messageId: aiMsg.id }`,
@@ -603,8 +658,10 @@ function selfTest() {
       <Button testID="flow-zoom-in" />
       <Button testID="flow-fit-button" />
       const styles = { followBar: { position: 'absolute', alignItems: 'center' } };`,
-    masterWeb: `const h = handleQueueFollowUp; const a = onQueueFollowUp; <button data-testid="master-composer-send" onClick={h} /><button data-testid="master-composer-stop" onClick={() => onStop?.()} />`,
-    masterRn: `const queueFollowUpNow = () => onQueueFollowUp(); const x = hasDraft && onQueueFollowUp && !sendBlocked ? sendButtonNode : null; const c = tk.surface.muted; const d = tk.brand.cta;`,
+    masterWeb: `const handleQueueFollowUp = () => {}; const submitOrQueue = () => { if (isStreaming && value.trim().length > 0 && onQueueFollowUp) { handleQueueFollowUp(); return } submit() }; const a = onQueueFollowUp; {isStreaming ? (<button data-testid="master-composer-stop" onClick={() => onStop?.()} className="bg-primary text-primary-foreground" />) : (<button data-testid="master-composer-send" onClick={submit} />)}`,
+    masterRn: `const queueFollowUpNow = () => onQueueFollowUp(); const stopButtonNode = streamingControllable ? (
+      <Button testID="master-composer-stop" style={[styles.sendInShell, { backgroundColor: tk.brand.cta }]} onPress={onStop}><Square color={tk.brand.ctaForeground} /></Button>
+    ) : null; const sendButtonNode = <Button testID="master-composer-send" onPress={() => submitNow()} />; const sendInShellNode = streamingControllable ? stopButtonNode : sendButtonNode; const d = tk.brand.cta; onSubmitEditing={loading && hasDraft && onQueueFollowUp ? queueFollowUpNow : undefined} submitBehavior={loading && hasDraft && onQueueFollowUp ? 'submit' : 'newline'}`,
     masterWebPanel: `const p = <WebMasterComposer onStop={stop} onQueueFollowUp={queueFollowUp} />`,
     masterRnScreen: `const p = <SharedMasterScreen onStop={() => chat.stop()} onQueueFollowUp={(text) => { pendingFollowUpRef.current = text }} />`,
     masterMiniapp: `const p = <SharedMasterScreen onStop={() => chat.stop()} onQueueFollowUp={(text) => { pendingFollowUpRef.current = text }} />`,
@@ -686,20 +743,45 @@ function selfTest() {
       1,
     ],
     [
-      'RN 流式发送簇漏掉 stopButtonNode',
+      'RN 流式主操作位漏掉 stopButtonNode',
       {
         ...base,
-        rnInput: base.rnInput.replace('{stopButtonNode}', ''),
+        rnInput: base.rnInput.replace(
+          'const sendInShellNode = streamingControllable ? stopButtonNode : sendButtonNode',
+          'const sendInShellNode = streamingControllable ? null : sendButtonNode',
+        ),
       },
       1,
     ],
     [
-      'Web 流式发送簇缺失 Send(只剩 Stop)',
+      'Web 流式分支重新并排出现发送按钮',
       {
         ...base,
         webInput: base.webInput.replace(
-          'className="bg-cta text-cta-foreground" aria-label={t(\'send\')} data-testid="send-button"',
-          'className="bg-cta text-cta-foreground" aria-label={t(\'send\')} data-testid="draft-send-missing"',
+          '<button onClick={onStop}',
+          '<button onClick={() => void submit()} data-testid="send-button" />\n        <button onClick={onStop}',
+        ),
+      },
+      1,
+    ],
+    [
+      'RN 流式态重新用 sendCluster 并排发送+停止',
+      {
+        ...base,
+        rnInput: base.rnInput.replace(
+          'const sendInShellNode = streamingControllable ? stopButtonNode : sendButtonNode',
+          'const sendInShellNode = streamingControllable ? (<View style={styles.sendCluster}>{hasDraft ? sendButtonNode : null}{stopButtonNode}</View>) : sendButtonNode',
+        ),
+      },
+      1,
+    ],
+    [
+      'RN 流式态漏掉键盘发送接线',
+      {
+        ...base,
+        rnInput: base.rnInput.replace(
+          "      submitBehavior={streamingControllable ? 'submit' : 'newline'}\n",
+          '',
         ),
       },
       1,
@@ -739,12 +821,42 @@ function selfTest() {
       1,
     ],
     [
-      '总管输入卡(Web)回退打断并发送按钮',
+      'Web 总管流式分支重新并排发送按钮',
       {
         ...base,
         masterWeb: base.masterWeb.replace(
-          'data-testid="master-composer-send"',
-          'data-testid="master-composer-interrupt"',
+          '<button data-testid="master-composer-stop"',
+          '<button data-testid="master-composer-send" /><button data-testid="master-composer-stop"',
+        ),
+      },
+      1,
+    ],
+    [
+      'Web 总管流式 Enter 未接队列(删 submitOrQueue)',
+      {
+        ...base,
+        masterWeb: base.masterWeb.replace(/submitOrQueue/g, 'submitNowOnly'),
+      },
+      1,
+    ],
+    [
+      'RN 总管停止钮回退草稿双态/中性次级',
+      {
+        ...base,
+        masterRn: base.masterRn.replace(
+          '{ backgroundColor: tk.brand.cta }',
+          '{ backgroundColor: loading && hasDraft ? tk.surface.muted : tk.brand.cta }',
+        ),
+      },
+      1,
+    ],
+    [
+      'RN 总管流式键盘排队接线缺失',
+      {
+        ...base,
+        masterRn: base.masterRn.replace(
+          'onSubmitEditing={loading && hasDraft && onQueueFollowUp ? queueFollowUpNow : undefined} ',
+          '',
         ),
       },
       1,

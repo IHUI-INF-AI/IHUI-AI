@@ -89,11 +89,13 @@ describe('行为面:下翻按钮随流式亮灭', () => {
 describe('接线面:停止键 + 单源动画', () => {
   it('message-input 的停止键 relative + 真挂 LaserHaloRing', () => {
     const face = readFace('components/chat/message-input.tsx')
-    // 2026-12-25 主操作位收口:停止键不再借用天蓝等状态色,空草稿独占用 bg-cta,
-    // 有草稿与发送并排时退为中性描边次级;relative 仍保留给光带贴边。
+    // 2026-12-25 李总二次收口:流式主操作位只保留一枚停止键,恒走品牌 CTA,
+    // 不再随草稿非空退为中性描边次级;relative 仍保留给光带贴边。
     expect(face).not.toMatch(/bg-sky-500/)
-    expect(face).toMatch(/'relative'[\s\S]{0,520}bg-cta text-cta-foreground/)
-    expect(face).toContain('border border-line-container bg-card text-foreground hover:bg-secondary')
+    expect(face).toMatch(/'relative bg-cta text-cta-foreground hover:bg-cta\/90'/)
+    expect(face).not.toContain(
+      'border border-line-container bg-card text-foreground hover:bg-secondary',
+    )
     // 窗口 120 → 400:停止键里 data-testid 与 <LaserHaloRing/> 之间还隔着
     // <Square className="h-4 w-4" fill="currentColor" /> 这枚图标,120 字符窗口装不下
     // (2026-11-21 实测恰好越过边界),断言意图不变(同一按钮内真挂光带)。

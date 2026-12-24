@@ -1069,58 +1069,27 @@ function MessageInputImpl(props: MessageInputProps) {
                 </div>
                 {/* 主操作独立成组且 shrink-0:发送/停止在任何宽度下都不参与收缩,永远可见可点 */}
                 <div className="ai-input-toolbar-send flex shrink-0 items-center gap-1">
-                  {/* 主操作位(2026-12-25 参照豆包 / Trae / Qoder 收口):
-                    发送/停止共用一个主操作位,不再三色三按钮并排。
-                    - 空闲:发送(空输入灰禁用,有内容 bg-cta 主色 + ArrowUp);
-                    - 流式中:草稿非空才出现发送(走既有 followUpMode:默认排队,插话优先时 steer),
-                      停止恒常驻且独立(不把停止和发送混成一个动作);
-                    - 流式草稿为空时只留停止一枚;跟进行为在输入框上方队列条里处理。 */}
+                  {/* 主操作位(2026-12-25 李总二次收口,对齐豆包 / Trae / Qoder):
+                    流式态主操作位永远只保留一枚停止钮(独立终止),不再因草稿非空并排长出第二枚发送钮;
+                    跟进排队/插话走 Enter 提交或输入框上方队列条;空闲态仍只渲染发送钮。 */}
                   {isStreaming ? (
-                    <>
-                      {value.trim() ? (
-                        <Tooltip content={sendLabel ?? t('send')}>
-                          <span className="inline-flex">
-                            <button
-                              type="button"
-                              // 包一层避免把 MouseEvent 传成 submit 的 overrideValue(TS2322)
-                              onClick={() => void submitAndDismissLinkPreview()}
-                              disabled={!canSend}
-                              className={cn(
-                                ICON_BUTTON_ACTION_BASE_CLASS,
-                                canSend
-                                  ? 'bg-cta text-cta-foreground hover:bg-cta/90'
-                                  : ICON_BUTTON_ACTION_DISABLED_CLASS,
-                              )}
-                              aria-label={sendLabel ?? t('send')}
-                              data-stream-slot={MASTER_COMPOSER_STREAM_SLOTS[0]}
-                              data-testid="send-button"
-                            >
-                              <ArrowUp className="h-4 w-4" />
-                            </button>
-                          </span>
-                        </Tooltip>
-                      ) : null}
-                      <Tooltip content={stopLabel ?? t('stop')}>
-                        <button
-                          type="button"
-                          onClick={onStop}
-                          className={cn(
-                            ICON_BUTTON_ACTION_BASE_CLASS,
-                            // relative:让「任务进行中」激光光带贴住本按钮四边;流式结束本键消失,光带随之卸载
-                            'relative',
-                            value.trim()
-                              ? 'border border-line-container bg-card text-foreground hover:bg-secondary'
-                              : 'bg-cta text-cta-foreground hover:bg-cta/90',
-                          )}
-                          aria-label={stopLabel ?? t('stop')}
-                          data-stream-slot={MASTER_COMPOSER_STREAM_SLOTS[1]}
-                          data-testid="stop-button"
-                        >
-                          <Square className="h-4 w-4" fill="currentColor" />
-                          <LaserHaloRing active />
-                        </button>
-                      </Tooltip>
-                    </>
+                    <Tooltip content={stopLabel ?? t('stop')}>
+                      <button
+                        type="button"
+                        onClick={onStop}
+                        className={cn(
+                          ICON_BUTTON_ACTION_BASE_CLASS,
+                          // relative:让「任务进行中」激光光带贴住本按钮四边;流式结束本键消失,光带随之卸载
+                          'relative bg-cta text-cta-foreground hover:bg-cta/90',
+                        )}
+                        aria-label={stopLabel ?? t('stop')}
+                        data-stream-slot={MASTER_COMPOSER_STREAM_SLOTS[0]}
+                        data-testid="stop-button"
+                      >
+                        <Square className="h-4 w-4" fill="currentColor" />
+                        <LaserHaloRing active />
+                      </button>
+                    </Tooltip>
                   ) : (
                     <Tooltip content={sendLabel ?? t('send')}>
                       <span className="inline-flex">

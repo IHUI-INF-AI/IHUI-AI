@@ -518,11 +518,10 @@ export function InputArea({
   }
 
   // 框内发送钮(单行/两行两种布局同一渲染,提取一次避免重复 JSX)。
-  // 2026-12-25 参照豆包 / Trae / Qoder 收口主操作位(唯一顺序见 MASTER_COMPOSER_STREAM_SLOTS):
-  // 发送 ArrowUp(草稿非空才出现,走既有 followUpMode:默认排队,插话优先时 steer) +
-  // 停止 Square(恒常驻,独立终止)。不再常驻 Steer / 打断并发送两枚额外按钮,
-  // 跟进行为与打断由输入框上方队列条(QUEUE INTERACTION)承担。
-  const hasDraft = value.trim().length > 0
+  // 2026-12-25 李总二次收口(对齐豆包 / Trae / Qoder):
+  // 流式态主操作位永远只保留一枚停止钮(品牌 CTA,独立终止),不再因草稿非空并排长出第二枚发送钮;
+  // 跟进排队/插话走键盘发送键(下方 TextField 流式 submitBehavior='submit')或队列条 QueueInteractionBar;
+  // 空闲态主操作位仍只有发送钮。
   const sendButtonNode = (
     <Button
       variant="default"
@@ -534,7 +533,7 @@ export function InputArea({
       accessibilityRole="button"
       accessibilityLabel={sendLabel ?? 'send'}
     >
-      {!streamingControllable && loading ? (
+      {loading ? (
         <Loading size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
       ) : (
         <ArrowUp size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
@@ -546,26 +545,19 @@ export function InputArea({
       variant="default"
       size="sm"
       testID="stop-button"
-      style={[styles.sendInShell, hasDraft ? styles.stopSecondaryInShell : styles.stopInShell]}
+      style={[styles.sendInShell, styles.stopInShell]}
       onPress={onStop}
       accessibilityRole="button"
       accessibilityLabel={stopLabel ?? t('iaa.stop')}
     >
       <Square
         size={ICON_SIZES.md}
-        color={hasDraft ? tokens.text.primary : tokens.brand.ctaForeground}
-        fill={hasDraft ? tokens.text.primary : tokens.brand.ctaForeground}
+        color={tokens.brand.ctaForeground}
+        fill={tokens.brand.ctaForeground}
       />
     </Button>
   ) : null
-  const sendInShellNode = streamingControllable ? (
-    <View style={styles.sendCluster}>
-      {hasDraft ? sendButtonNode : null}
-      {stopButtonNode}
-    </View>
-  ) : (
-    sendButtonNode
-  )
+  const sendInShellNode = streamingControllable ? stopButtonNode : sendButtonNode
 
   // 模型触发钮:与 web ModelSelector 触发钮同形(ghost:无边框无底色,hover 才换 accent)。
   // 品牌图标 16 + 模型名(截断 160,对齐 Web max-w-40) + ChevronDown 14;未选/自动路由时 Sparkles + 「自动」。
@@ -771,6 +763,9 @@ export function InputArea({
                             MASTER_COMPOSER_SPEC.input.placeholderOpacity,
                           )}
                           multiline
+                          returnKeyType={streamingControllable ? 'send' : 'default'}
+                          submitBehavior={streamingControllable ? 'submit' : 'newline'}
+                          onSubmitEditing={streamingControllable ? handleSubmit : undefined}
                           textAlignVertical="top"
                           editable={!disabled}
                         />
@@ -988,6 +983,9 @@ export function InputArea({
                   MASTER_COMPOSER_SPEC.input.placeholderOpacity,
                 )}
                 multiline
+                returnKeyType={streamingControllable ? 'send' : 'default'}
+                submitBehavior={streamingControllable ? 'submit' : 'newline'}
+                onSubmitEditing={streamingControllable ? handleSubmit : undefined}
                 textAlignVertical="top"
                 editable={!disabled}
               />
@@ -1347,19 +1345,9 @@ const styles = StyleSheet.create({
     height: MASTER_COMPOSER_SPEC.toolbar.control,
     paddingHorizontal: 0,
   },
-  /** 流式态发送簇唯一顺序(见 MASTER_COMPOSER_STREAM_SLOTS):发送(草稿非空才出现) → 停止(恒常驻)。 */
-  sendCluster: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: MASTER_COMPOSER_SPEC.toolbar.clusterGap,
-  },
-  /** 停止钮:草稿为空时独占主操作位,走品牌 CTA(不再用天蓝等额外状态色)。 */
+  /** 停止钮:流式态唯一主操作(见 MASTER_COMPOSER_STREAM_SLOTS),走品牌 CTA(不再用天蓝等额外状态色)。 */
   stopInShell: {
     backgroundColor: tokens.brand.cta,
-  },
-  /** 草稿非空时与发送钮并排:发送为主 CTA,停止退为中性次级(墨色图标 + 浅底),不抢主操作。 */
-  stopSecondaryInShell: {
-    backgroundColor: tokens.surface.muted,
   },
 
   inputColumn: {

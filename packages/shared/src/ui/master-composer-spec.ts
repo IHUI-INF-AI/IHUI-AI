@@ -30,11 +30,11 @@ export const MASTER_COMPOSER_TOOLBAR_SLOTS = {
 } as const
 
 /**
- * 流式态发送簇唯一顺序(对齐 Web message-input / RN InputArea,参照豆包/Trae/Qoder):
- * Send(草稿非空才出现,走既有 followUpMode 排队或插话) → Stop(恒常驻,独立终止)。
- * 不再有常驻 Steer / 打断并发送 按钮:跟进行为在输入框上方的队列条里处理。
+ * 流式态主操作位唯一槽位(2026-12-25 李总二次收口,对齐豆包/Trae/Qoder):
+ * 回复中主操作位永远只允许一枚 Stop;草稿发送/排队/插话走键盘发送键(Enter)
+ * 或输入框上方队列条,不得再在同一排并列 Send + Stop 两枚按钮。
  */
-export const MASTER_COMPOSER_STREAM_SLOTS = ['send', 'stop'] as const
+export const MASTER_COMPOSER_STREAM_SLOTS = ['stop'] as const
 
 export const MASTER_COMPOSER_SPEC = {
   shell: {
@@ -90,8 +90,6 @@ export const MASTER_COMPOSER_SPEC = {
     gap: rnSpacing.xs,
     control: GEOMETRY_PX.controlBox,
     icon: ICON_SIZES.md,
-    /** 流式态操作钮之间与普通控件同 gap（Web send cluster gap-1）。 */
-    clusterGap: rnSpacing.xs,
   },
   /** 模型档位选择器：web 端与 RN 端共用 `MasterTierPicker` 的唯一规格。 */
   tierPicker: {
