@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 
 import {
   Input,
@@ -22,6 +23,7 @@ import {
 } from '@ihui/ui-react'
 import { inputCls, textareaCls } from './helpers'
 import type { PostForm } from './types'
+type TFn = (key: string, values?: Record<string, string | number>) => string
 import { FormDialogFooter } from '@/components/common/form-dialog-footer'
 
 interface PostDialogProps {
@@ -45,35 +47,36 @@ export function PostDialog({
   onClose,
   onSubmit,
 }: PostDialogProps) {
+  const t = useTranslations('admin.postPage') as unknown as TFn
   return (
     <Dialog open={open} onOpenChange={(o) => (o ? null : onClose())}>
       <DialogContent>
         <form onSubmit={onSubmit} className="space-y-4">
           <DialogHeader>
-            <DialogTitle>{editing ? '编辑岗位' : '新增岗位'}</DialogTitle>
+            <DialogTitle>{editing ? t('editPost') : t('newPost')}</DialogTitle>
           </DialogHeader>
           {err && <div className="form-error">{err}</div>}
           <div className="space-y-2">
-            <Label htmlFor="p-name">岗位名称</Label>
+            <Label htmlFor="p-name">{t('postName')}</Label>
             <Input
               id="p-name"
               value={form.postName}
               onChange={(e) => onFormChange({ ...form, postName: e.target.value })}
-              placeholder="岗位名称"
+              placeholder={t('postName')}
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="p-code">岗位编码</Label>
+            <Label htmlFor="p-code">{t('postCode')}</Label>
             <Input
               id="p-code"
               value={form.postCode}
               onChange={(e) => onFormChange({ ...form, postCode: e.target.value })}
-              placeholder="岗位编码"
+              placeholder={t('postCode')}
               disabled={editing}
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="p-sort">排序</Label>
+            <Label htmlFor="p-sort">{t('sort')}</Label>
             <Input
               id="p-sort"
               type="number"
@@ -82,7 +85,7 @@ export function PostDialog({
             />
           </div>
           <div className="space-y-2">
-            <Label>状态</Label>
+            <Label>{t('status')}</Label>
             <Select
               value={String(form.status)}
               onValueChange={(v) => onFormChange({ ...form, status: Number(v) })}
@@ -91,13 +94,13 @@ export function PostDialog({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="0">正常</SelectItem>
-                <SelectItem value="1">停用</SelectItem>
+                <SelectItem value="0">{t('normal')}</SelectItem>
+                <SelectItem value="1">{t('disabled')}</SelectItem>
               </SelectContent>
             </Select>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="p-remark">备注</Label>
+            <Label htmlFor="p-remark">{t('remark')}</Label>
             <Textarea
               id="p-remark"
               value={form.remark}
@@ -109,8 +112,8 @@ export function PostDialog({
           <FormDialogFooter
             pending={isPending}
             onCancel={onClose}
-            cancelLabel="取消"
-            submitLabel="保存"
+            cancelLabel={t('cancel')}
+            submitLabel={t('save')}
             pendingIconClassName="mr-1 h-4 w-4 animate-spin"
           />
         </form>

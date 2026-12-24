@@ -5,6 +5,7 @@
 'use client'
 
 import { Pencil } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 import { cn } from '@/lib/utils'
@@ -14,6 +15,7 @@ import { TruncatedText } from '@/components/common'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import type { Post } from './types'
 import { formatDate } from '@/lib/date-utils'
+type TFn = (key: string, values?: Record<string, string | number>) => string
 import { useConfirm } from '@/hooks/use-confirm'
 
 interface PostTableProps {
@@ -33,6 +35,7 @@ export function PostTable({
   onEdit,
   onDelete,
 }: PostTableProps) {
+  const t = useTranslations('admin.postPage') as unknown as TFn
   const { confirm, ConfirmDialogRenderer } = useConfirm()
 
   const columns: Column<Post>[] = [
@@ -43,22 +46,22 @@ export function PostTable({
     },
     {
       key: 'postCode',
-      title: '岗位编码',
+      title: t('postCode'),
       render: (p) => <span className="font-mono text-label">{p.postCode}</span>,
     },
     {
       key: 'postName',
-      title: '岗位名称',
+      title: t('postName'),
       render: (p) => <span className="font-medium">{p.postName}</span>,
     },
     {
       key: 'postSort',
-      title: '排序',
+      title: t('sort'),
       render: (p) => <span className="text-muted-foreground">{p.postSort}</span>,
     },
     {
       key: 'status',
-      title: '状态',
+      title: t('status'),
       render: (p) => (
         <span
           className={cn(
@@ -68,13 +71,13 @@ export function PostTable({
               : 'bg-muted text-muted-foreground',
           )}
         >
-          {p.status === 0 ? '正常' : '停用'}
+          {p.status === 0 ? t('normal') : t('disabled')}
         </span>
       ),
     },
     {
       key: 'remark',
-      title: '备注',
+      title: t('remark'),
       render: (p) => (
         <span className="block text-label text-muted-foreground">
           <TruncatedText value={p.remark || '-'} className="max-w-[160px]" />
@@ -83,7 +86,7 @@ export function PostTable({
     },
     {
       key: 'createdAt',
-      title: '创建时间',
+      title: t('createdAt'),
       render: (p) => (
         <span className="whitespace-nowrap text-label text-muted-foreground">
           {p.createdAt ? formatDate(p.createdAt) : '-'}
@@ -92,22 +95,22 @@ export function PostTable({
     },
     {
       key: 'actions',
-      title: '操作',
+      title: t('actions'),
       render: (p) => (
         <div className="flex gap-1">
           <HasPermi code="system:post:edit">
-            <Button aria-label="编辑岗位" size="sm" variant="ghost" onClick={() => onEdit(p)}>
+            <Button aria-label={t('editPost')} size="sm" variant="ghost" onClick={() => onEdit(p)}>
               <Pencil className="h-3.5 w-3.5" />
             </Button>
           </HasPermi>
           <HasPermi code="system:post:remove">
             <RowDeleteButton
-              aria-label="删除岗位"
+              aria-label={t('deletePost')}
               size="sm"
               variant="ghost"
               className="text-destructive"
               onClick={() => {
-                void confirm({ title: '确认删除？', variant: 'destructive' }).then((ok) => {
+                void confirm({ title: t('confirmDelete'), variant: 'destructive' }).then((ok) => {
                   if (ok) onDelete(p.id)
                 })
               }}
@@ -130,7 +133,7 @@ export function PostTable({
         selectable
         selectedKeys={[...selected]}
         onSelectionChange={(keys) => onSelectionChange(keys.map(String))}
-        emptyState="暂无数据"
+        emptyState={t('noData')}
       />
       <ConfirmDialogRenderer />
     </>
