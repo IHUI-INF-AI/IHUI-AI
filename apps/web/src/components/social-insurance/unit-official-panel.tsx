@@ -310,7 +310,7 @@ export function UnitOfficialPanel({
             查看步骤
           </Button>
           {row.hasEvidence ? (
-            <button className={btnGhost} onClick={() => void downloadOfficialEvidence(row)}>
+            <button className={btnGhost} onClick={() => void downloadOfficialEvidence(row, t as unknown as import('./official-evidence').EvidenceTranslator)}>
               <Download className="mr-1 h-3.5 w-3.5" />
               下载凭据
             </button>

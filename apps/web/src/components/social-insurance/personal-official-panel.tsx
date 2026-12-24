@@ -727,7 +727,7 @@ export function PersonalOfficialPanel({
       title: '官方凭据',
       render: (row) =>
         row.hasEvidence ? (
-          <Button size="sm" variant="outline" onClick={() => void downloadOfficialEvidence(row)}>
+          <Button size="sm" variant="outline" onClick={() => void downloadOfficialEvidence(row, ta as unknown as import('./official-evidence').EvidenceTranslator)}>
             <Download className="mr-1 h-3.5 w-3.5" />
             下载凭据
           </Button>
