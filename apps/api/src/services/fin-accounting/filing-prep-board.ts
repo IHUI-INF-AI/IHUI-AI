@@ -12,8 +12,10 @@
 import { and, asc, eq, gte, inArray, lte, type SQL } from 'drizzle-orm'
 
 import { db } from '../../db/index.js'
-import { finClient, finFilingTask } from '@ihui/database'
+import { finClient, finFilingReturn, finFilingTask } from '@ihui/database'
 import { AppError } from '../../errors/AppError.js'
+import { autoCheckReturn, type ReturnAutoCheckResult } from './filing-return-auto-check.js'
+import { readReconcile } from './filing-reconcile-service.js'
 import {
   cycleOfPeriod,
   prepareLeadDays,
@@ -38,6 +40,106 @@ function diffDays(fromIso: string, toIso: string): number {
 
 type PrepUrgency = 'overdue' | 'urgent' | 'soon' | 'normal'
 
+export type PrepNextAction =
+  | 'generate_return'
+  | 'fix_blockers'
+  | 'fill_manual_lines'
+  | 'prefill_compare'
+  | 'submit_review'
+  | 'review_return'
+  | 'report_and_register'
+  | 'wait'
+
+export const PREP_NEXT_ACTION_LABELS: Record<PrepNextAction, string> = {
+  generate_return: '取数并生成申报表',
+  fix_blockers: '处理自动复核阻断项',
+  fill_manual_lines: '补录表样人工行',
+  prefill_compare: '做税局预填数比对',
+  submit_review: '提交复核',
+  review_return: '复核通过/驳回',
+  report_and_register: '到电子税务局报送并登记受理',
+  wait: '等待后续流转',
+}
+
+export interface PrepReturnLite {
+  status: string
+  autoCheckOk: boolean
+  manualPending: number
+  reconcile: 'passed' | 'failed' | 'pending'
+}
+
+/** 按「先除阻断,再补录/比对,最后提审/复核/报送」给出下一步动作;纯函数便于单测。 */
+export function derivePrepNextAction(taskStatus: string, returns: PrepReturnLite[]): PrepNextAction {
+  if (returns.length === 0) return taskStatus === 'drafted' ? 'wait' : 'generate_return'
+  if (returns.some((r) => !r.autoCheckOk)) return 'fix_blockers'
+  const active = returns.filter((r) => r.status !== 'approved' && r.status !== 'filed')
+  if (active.length === 0) {
+    if (returns.every((r) => r.status === 'filed')) return 'wait'
+    if (taskStatus === 'accepted' || taskStatus === 'submitted') return 'wait'
+    return 'report_and_register'
+  }
+  const drafts = active.filter((r) => r.status === 'draft' || r.status === 'rejected')
+  if (drafts.some((r) => r.manualPending > 0)) return 'fill_manual_lines'
+  if (active.some((r) => r.reconcile === 'pending')) return 'prefill_compare'
+  if (drafts.length > 0) return 'submit_review'
+  if (active.some((r) => r.status === 'submitted')) return 'review_return'
+  return 'wait'
+}
+
+export interface PrepReturnBrief {
+  id: string
+  formCode: string
+  formName: string
+  status: string
+  version: number
+  autoCheckOk: boolean
+  errorCount: number
+  warningCount: number
+  manualPending: number
+  reconcile: 'passed' | 'failed' | 'pending'
+  blockers: string[]
+}
+
+export interface PrepReturnSummary {
+  total: number
+  draft: number
+  submitted: number
+  approved: number
+  rejected: number
+  blocked: number
+  manualPending: number
+  prefillPending: number
+}
+
+export function summarizePrepReturns(returns: PrepReturnBrief[]): PrepReturnSummary {
+  return {
+    total: returns.length,
+    draft: returns.filter((r) => r.status === 'draft').length,
+    submitted: returns.filter((r) => r.status === 'submitted').length,
+    approved: returns.filter((r) => r.status === 'approved' || r.status === 'filed').length,
+    rejected: returns.filter((r) => r.status === 'rejected').length,
+    blocked: returns.filter((r) => !r.autoCheckOk).length,
+    manualPending: returns.reduce((sum, r) => sum + r.manualPending, 0),
+    prefillPending: returns.filter((r) => r.reconcile === 'pending').length,
+  }
+}
+
+export interface FilingPrepClientSummary {
+  clientId: string
+  clientName: string
+  tasks: number
+  overdue: number
+  blocked: number
+}
+
+export interface FilingPrepSummary {
+  clients: number
+  tasks: number
+  overdue: number
+  blocked: number
+  byNextAction: Record<PrepNextAction, number>
+}
+
 interface FilingPrepItem {
   taskId: string
   clientId: string
@@ -56,11 +158,19 @@ interface FilingPrepItem {
   inPrepareWindow: boolean
   prepareLeadDays: number
   materials: string[]
+  returns: PrepReturnBrief[]
+  returnSummary: PrepReturnSummary
+  nextAction: PrepNextAction
+  nextActionLabel: string
+  blockers: string[]
+  blockerCount: number
 }
 
 interface FilingPrepBoard {
   today: string
   horizon: string
+  summary: FilingPrepSummary
+  clients: FilingPrepClientSummary[]
   items: FilingPrepItem[]
 }
 
@@ -93,11 +203,41 @@ export async function filingPrepBoard(params?: {
       period: finFilingTask.period,
       dueDate: finFilingTask.dueDate,
       status: finFilingTask.status,
+      taxableBase: finFilingTask.taxableBase,
+      taxAmount: finFilingTask.taxAmount,
     })
     .from(finFilingTask)
     .innerJoin(finClient, eq(finFilingTask.clientId, finClient.id))
     .where(and(...where))
     .orderBy(asc(finFilingTask.dueDate))
+
+  const taskIds = rows.map((r) => r.taskId)
+  const returnRows =
+    taskIds.length === 0
+      ? []
+      : await db
+          .select({
+            id: finFilingReturn.id,
+            taskId: finFilingReturn.taskId,
+            taxType: finFilingReturn.taxType,
+            period: finFilingReturn.period,
+            formCode: finFilingReturn.formCode,
+            formName: finFilingReturn.formName,
+            status: finFilingReturn.status,
+            version: finFilingReturn.version,
+            taxableBase: finFilingReturn.taxableBase,
+            taxAmount: finFilingReturn.taxAmount,
+            payload: finFilingReturn.payload,
+          })
+          .from(finFilingReturn)
+          .where(inArray(finFilingReturn.taskId, taskIds))
+
+  const returnsByTask = new Map<string, typeof returnRows>()
+  for (const ret of returnRows) {
+    const list = returnsByTask.get(ret.taskId) ?? []
+    list.push(ret)
+    returnsByTask.set(ret.taskId, list)
+  }
 
   const items: FilingPrepItem[] = rows.map((r) => {
     const dueDate = r.dueDate.slice(0, 10)
@@ -108,6 +248,43 @@ export async function filingPrepBoard(params?: {
     const lead = prepareLeadDays(taxType, cycle)
     const urgency: PrepUrgency =
       daysLeft < 0 ? 'overdue' : daysLeft <= 3 ? 'urgent' : daysLeft <= lead ? 'soon' : 'normal'
+    const returns: PrepReturnBrief[] = (returnsByTask.get(r.taskId) ?? []).map((ret) => {
+      const check: ReturnAutoCheckResult = autoCheckReturn({
+        formCode: ret.formCode,
+        taxType: ret.taxType,
+        period: ret.period,
+        taxableBase: ret.taxableBase,
+        taxAmount: ret.taxAmount,
+        payload: ret.payload,
+        task: { taxableBase: r.taxableBase, taxAmount: r.taxAmount },
+      })
+      const reconcile = readReconcile(ret.payload)
+      const errorFindings = check.findings.filter((f) => f.severity === 'error')
+      return {
+        id: ret.id,
+        formCode: ret.formCode,
+        formName: ret.formName,
+        status: ret.status,
+        version: ret.version,
+        autoCheckOk: check.ok,
+        errorCount: check.errorCount,
+        warningCount: check.warningCount,
+        manualPending: Math.max(0, check.manualTotal - check.manualFilled),
+        reconcile: reconcile ? (reconcile.ok ? 'passed' : 'failed') : 'pending',
+        blockers: errorFindings.map((f) => f.message),
+      }
+    })
+    const returnSummary = summarizePrepReturns(returns)
+    const blockers = [...new Set(returns.flatMap((ret) => ret.blockers))]
+    const nextAction = derivePrepNextAction(
+      r.status,
+      returns.map((ret) => ({
+        status: ret.status,
+        autoCheckOk: ret.autoCheckOk,
+        manualPending: ret.manualPending,
+        reconcile: ret.reconcile,
+      })),
+    )
     return {
       taskId: r.taskId,
       clientId: r.clientId,
@@ -123,9 +300,48 @@ export async function filingPrepBoard(params?: {
       inPrepareWindow: daysLeft <= lead,
       prepareLeadDays: lead,
       materials: guide.materials,
+      returns,
+      returnSummary,
+      nextAction,
+      nextActionLabel: PREP_NEXT_ACTION_LABELS[nextAction],
+      blockers,
+      blockerCount: returns.reduce((sum, ret) => sum + ret.errorCount, 0),
     }
   })
 
-  return { today, horizon, items }
+  const byNextAction = Object.fromEntries(
+    (Object.keys(PREP_NEXT_ACTION_LABELS) as PrepNextAction[]).map((action) => [action, 0]),
+  ) as Record<PrepNextAction, number>
+  const clientMap = new Map<string, FilingPrepClientSummary>()
+  for (const item of items) {
+    byNextAction[item.nextAction] += 1
+    const client = clientMap.get(item.clientId) ?? {
+      clientId: item.clientId,
+      clientName: item.clientName,
+      tasks: 0,
+      overdue: 0,
+      blocked: 0,
+    }
+    client.tasks += 1
+    if (item.urgency === 'overdue') client.overdue += 1
+    if (item.blockerCount > 0) client.blocked += 1
+    clientMap.set(item.clientId, client)
+  }
+  const clients = [...clientMap.values()].sort(
+    (a, b) =>
+      b.overdue - a.overdue ||
+      b.blocked - a.blocked ||
+      b.tasks - a.tasks ||
+      a.clientName.localeCompare(b.clientName, 'zh-CN'),
+  )
+  const summary: FilingPrepSummary = {
+    clients: clients.length,
+    tasks: items.length,
+    overdue: items.filter((i) => i.urgency === 'overdue').length,
+    blocked: items.filter((i) => i.blockerCount > 0).length,
+    byNextAction,
+  }
+
+  return { today, horizon, summary, clients, items }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
