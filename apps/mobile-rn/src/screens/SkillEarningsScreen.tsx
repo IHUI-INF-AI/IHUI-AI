@@ -7,10 +7,11 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { getTokens, PageShell } from '@ihui/rn-app'
+import { getTokens, MoneyNumberText, PageShell } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { Button, cardSurface } from '@ihui/ui-native'
 import { formatPrice } from '@ihui/shared/utils/format'
+import { moneyNumberFormatMoney, moneyNumberFormatMoneyCount } from '@ihui/shared/ui'
 
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
@@ -98,9 +99,15 @@ export function SkillEarningsScreen() {
               <Text style={[styles.meta, { color: tk.text.secondary }]}>
                 {t('earningsScreen.net')}
               </Text>
-              <Text style={[styles.amount, { color: tk.text.primary }]}>
-                ¥{formatPrice(earnings?.netAuthorShareCents ?? 0)}
-              </Text>
+              <MoneyNumberText
+                value={earnings?.netAuthorShareCents ?? 0}
+                format={moneyNumberFormatMoney}
+                formatCount={moneyNumberFormatMoneyCount}
+                textStyle={[styles.amount, { color: tk.text.primary }]}
+                lineHeight={rnType.body.lineHeight}
+                baseColor={tk.text.primary}
+                tone="money"
+              />
               <Text style={[styles.meta, { color: tk.text.secondary }]}>
                 {t('earningsScreen.available')}: ¥{formatPrice(available)}
               </Text>
