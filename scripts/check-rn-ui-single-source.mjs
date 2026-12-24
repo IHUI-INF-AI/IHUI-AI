@@ -705,6 +705,17 @@ const RULES = [
     count: countCompositeInputShellWithoutProvider,
     fix: '外层容器画输入壳(描边+底色+圆角+flexDirection row / alignItems center / height / minHeight 特征)时,用 <InputShellProvider> 包住内部 TextField/LabeledField/PasswordField,由外层壳独占描边与聚焦、内层清零边框底色;或删掉外层壳改由共享输入框自画;非输入壳卡片勿套 provider;特例写 input-exempt: 原因 留痕',
   },
+  // R51:对话输入框底栏 / 画布工具栏跨端漂移回潮(2026-12-24 李总「底部的按钮跟 Web 一致吗/彻底根治」)。
+  // 病根:Web 早已把语音笔记收进「+ → 更多工具」、底栏右簇固定为实时语音(AudioLines 32)→模型
+  // (上限 160)→发送;画布缩放簇固定在顶栏右簇(- → 100% → + → 适配),底部只悬浮回到最新。RN 各写
+  // 一套导致真机底栏多出波形/Mic 偏大、画布底部多出 + - 两个缩放钮。唯一规范:与 Web 同架构同序,
+  // 复用共享组件,禁止再为底栏加 voiceNoteNode 插槽或在画布底部另起缩放条。
+  {
+    id: 'R51',
+    label: '对话底栏 / 画布工具栏与 Web 基准漂移回潮',
+    count: countComposerToolbarDrift,
+    fix: 'RN 底栏只保留「+ … 实时语音(AudioLines 32×32、icon-sm) → 模型(maxWidth 160) → 发送」,语音笔记从 + 面板进入,禁止 voiceNoteNode / 40px Mic 回退;画布顶栏右簇按 Web 顺序 缩小→100%→放大→适配,底部只留居中悬浮的回到最新,禁止 bottomBar/zoomControls;对照 apps/mobile-rn/tests/composer-toolbar-web-parity.test.ts',
+  },
 ]
 
 /**
@@ -4034,6 +4045,56 @@ function countCompositeInputShellWithoutProvider(text, rel, raw, allTexts) {
   return n
 }
 
+/**
+ * R51 专用计数:对话输入框底栏 / 画布工具栏跨端漂移回潮。
+ * 判据与唯一规范见 RULES.R51 注释;只审四个锚点文件,跨端真实源码对照锁在
+ * apps/mobile-rn/tests/composer-toolbar-web-parity.test.ts。
+ */
+function countComposerToolbarDrift(text, rel) {
+  rel = rel || ''
+  let n = 0
+  if (/(?:^|\/)apps\/mobile-rn\/src\/components\/InputArea\.tsx$/.test(rel)) {
+    if (/\bvoiceNoteNode\b/.test(text)) n += 1
+    if (/icon-lg/.test(text)) n += 1
+    if (!/maxWidth:\s*160\b/.test(text)) n += 1
+    const modelIdx = text.indexOf('resolvedModelButtonNode')
+    const sendIdx = text.indexOf('sendInShellNode}')
+    if (modelIdx < 0 || sendIdx < 0 || sendIdx < modelIdx) n += 1
+    if (!/variant=\{micActive \? 'tertiary' : 'icon-muted'\}[\s\S]{0,160}size="icon-sm"/.test(text)) n += 1
+    return n
+  }
+  if (/(?:^|\/)apps\/mobile-rn\/src\/components\/chat\/ChatInputBar\.tsx$/.test(rel)) {
+    if (/\bvoiceNoteNode\b/.test(text)) n += 1
+    if (!/micIconOnly/.test(text)) n += 1
+    return n
+  }
+  if (/(?:^|\/)apps\/mobile-rn\/src\/screens\/(?:HomeScreen|AgentChatScreen)\.tsx$/.test(rel)) {
+    if (/\bvoiceNoteNode\b/.test(text)) n += 1
+    if (!/micIconOnly/.test(text)) n += 1
+    return n
+  }
+  if (/(?:^|\/)packages\/app\/src\/features\/chat\/ChatFlowCanvas\.tsx$/.test(rel)) {
+    if (/\b(?:bottomBar|zoomControls)\b/.test(text)) n += 1
+    const zoomOut = text.indexOf('testID="flow-zoom-out"')
+    const reset = text.indexOf('testID="flow-reset-zoom"')
+    const zoomIn = text.indexOf('testID="flow-zoom-in"')
+    const fit = text.indexOf('testID="flow-fit-button"')
+    if (
+      zoomOut < 0 ||
+      reset <= zoomOut ||
+      zoomIn <= reset ||
+      fit <= zoomIn ||
+      text.match(/testID="flow-zoom-out"/g)?.length !== 1 ||
+      text.match(/testID="flow-zoom-in"/g)?.length !== 1
+    ) {
+      n += 1
+    }
+    if (!/followBar:\s*\{[\s\S]{0,160}position:\s*'absolute'/.test(text)) n += 1
+    return n
+  }
+  return 0
+}
+
 function countInText(text, rule, rel, allTexts) {
   const clean = stripComments(text)
   if (typeof rule.count === 'function') return rule.count(clean, rel, text, allTexts)
@@ -5989,6 +6050,31 @@ function selfTest() {
         'apps/mobile-rn/src/screens/x-styles.ts':
           "export const inputStyles = { shell: { flexDirection: 'row', alignItems: 'center', minHeight: 44, borderWidth: 1, borderColor: '#ddd', borderRadius: 12, backgroundColor: '#fff' } }",
       },
+    },
+    // R51 四例:底栏多出 voiceNoteNode 拦下 / 合规底栏放行 / 画布底部缩放条拦下 / 合规画布放行
+    {
+      text: "const catChip = { maxWidth: 160 }; const a = 'resolvedModelButtonNode'; const b = 'sendInShellNode}'; const c = 'voiceNoteNode'; <Button variant={micActive ? 'tertiary' : 'icon-muted'} size=\"icon-sm\" />",
+      id: 'R51',
+      want: 1,
+      rel: 'apps/mobile-rn/src/components/InputArea.tsx',
+    },
+    {
+      text: "const catChip = { maxWidth: 160 }; const a = 'resolvedModelButtonNode'; const b = 'sendInShellNode}'; <Button variant={micActive ? 'tertiary' : 'icon-muted'} size=\"icon-sm\" />",
+      id: 'R51',
+      want: 0,
+      rel: 'apps/mobile-rn/src/components/InputArea.tsx',
+    },
+    {
+      text: "testID=\"flow-zoom-out\" testID=\"flow-reset-zoom\" testID=\"flow-zoom-in\" testID=\"flow-fit-button\" const styles = { followBar: { position: 'absolute' } }; const old = 'bottomBar';",
+      id: 'R51',
+      want: 1,
+      rel: 'packages/app/src/features/chat/ChatFlowCanvas.tsx',
+    },
+    {
+      text: "testID=\"flow-zoom-out\" testID=\"flow-reset-zoom\" testID=\"flow-zoom-in\" testID=\"flow-fit-button\" const styles = { followBar: { position: 'absolute' } };",
+      id: 'R51',
+      want: 0,
+      rel: 'packages/app/src/features/chat/ChatFlowCanvas.tsx',
     },
   ]
   let bad = 0

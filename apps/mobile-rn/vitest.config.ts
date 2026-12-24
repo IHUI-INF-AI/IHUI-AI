@@ -58,7 +58,7 @@ function svgAsReactComponent(): Plugin {
  */
 const SHARED_UI_SPEC_ALIASES = Object.fromEntries(
   readdirSync(SHARED_UI_DIR)
-    .filter((f) => f.endsWith('.ts') && f !== 'index.ts')
+    .filter((f) => f.endsWith('-spec.ts'))
     .map((f) => [`@ihui/shared/ui/${f.replace(/\.ts$/, '')}`, resolve(SHARED_UI_DIR, f)]),
 )
 
@@ -238,6 +238,8 @@ export default defineConfig({
       // react-native-video(2026-11-17 补):同族死法 —— 真包被外部化后由 Node 解析,
       // 源码 TS/Flow 语法当场炸(`Unexpected token 'typeof'`,无堆栈),整套件收集期失败。
       'react-native-video': resolve(__dirname, 'tests/__mocks__/react-native-video.tsx'),
+      // react-native-wechat-lib(2026-12-22 补):同族死法,真包 commonjs 入口带 Flow `typeof`
+      // 语法被外部化后 Node 直接炸 `Unexpected token 'typeof'`,三个套件收集期 0 条。
       'react-native-wechat-lib': resolve(__dirname, 'tests/__mocks__/react-native-wechat-lib.ts'),
       // 2026-09-29 收口(同一族第三格,范本 = 下方 ihui-shared-auth / sso-core 两条 +
       // tests/shared-auth-alias-fidelity.test.ts):'@ihui/api-client' 此前指到端内手写替身
@@ -491,12 +493,6 @@ export default defineConfig({
       // 会把子路径吞进 <mock ihui-shared.ts>/import-analysis 而解析失败
       // (rn-app 的 ImportAnalysisSheet 收集期即炸,与 ui 那次同型)。
       // 指真实源码而非 mock:判据是纯函数(无 DOM/RN 依赖),给它写 mock 测的就是 mock。
-      // 会话导入来源卡片与归一化函数是纯逻辑,直连真实源码;子路径别名必须排在
-      // '@ihui/shared/import-analysis' 父别名之前(父别名按前缀会吞掉子路径)。
-      '@ihui/shared/import-analysis/source-catalog': resolve(
-        __dirname,
-        '../../packages/shared/src/import-analysis/source-catalog.ts',
-      ),
       '@ihui/shared/import-analysis/scenarios': resolve(
         __dirname,
         '../../packages/shared/src/import-analysis/scenarios.ts',
@@ -514,17 +510,22 @@ export default defineConfig({
       // MODULE_NOT_FOUND。该模块只用 React ref/context、零平台依赖 ⇒ 直指真实源码
       // (给它写 mock 测的就是 mock,同 utils/app-control-intent 的规矩)。
       '@ihui/shared/share': resolve(__dirname, '../../packages/shared/src/share/index.ts'),
+      // 画布几何/编排纯逻辑(无 DOM/RN 依赖),与上面纯逻辑子路径同规:必须排在
+      // '@ihui/shared' 兜底 mock 之前,否则被吞成 <mock>/canvas ⇒ 收集期解析失败
+      // (tests/__mocks__/ihui-rn-app.ts 再导出 ChatScreen → ChatFlowCanvas 取用本路径)。
+      '@ihui/shared/canvas': resolve(__dirname, '../../packages/shared/src/canvas/index.ts'),
       // Base alias last so it only catches direct @ihui/shared imports
       '@ihui/shared': resolve(__dirname, 'tests/__mocks__/ihui-shared.ts'),
       '@ihui/types': resolve(__dirname, 'tests/__mocks__/ihui-types.ts'),
       // 具体子路径优先:父别名 '@ihui/rn-app' 指端内 props 捕获替身,按 pattern + '/' 前缀匹配
       // 会把 '@ihui/rn-app/features/...' 吞成 <替身>/features/... ⇒ 收集期 MODULE_NOT_FOUND。
       // RN 新屏按 features 子路径消费共享屏时,测试必须能渲染真身(否则测的是替身)。
+      '@ihui/rn-app/features': resolve(__dirname, '../../packages/app/src/features'),
+      // 波形共享组件已收进 @ihui/rn-app/components/VoiceWaveform;不单独放行会被根替身吞掉。
       '@ihui/rn-app/components/VoiceWaveform': resolve(
         __dirname,
         '../../packages/app/src/components/VoiceWaveform.tsx',
       ),
-      '@ihui/rn-app/features': resolve(__dirname, '../../packages/app/src/features'),
       '@ihui/rn-app': resolve(__dirname, 'tests/__mocks__/ihui-rn-app.ts'),
       '@react-native-clipboard/clipboard': resolve(
         __dirname,

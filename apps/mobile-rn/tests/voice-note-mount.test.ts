@@ -11,10 +11,9 @@ import { describe, expect, it } from 'vitest'
  * D43(G-51)票③ RN 腿装车锁:语音笔记必须在 mobile-rn 生产宿主树里被真实渲染。
  *
  * 判据与 apps/web/src/components/chat/__tests__/voice-note-mount.test.tsx 同尺:
- * 注释式提及不算;「摘掉挂载必红」有阳性对照。RN 侧宿主现为四处 ——
- * HomeScreen 大输入框(InputArea.voiceNoteNode 槽)、ChatScreen 会话屏
- * (ChatInputBar.voiceNoteNode 槽)、AgentChatScreen
- * (智能体会话,同一张 InputArea 卡)。
+ * 注释式提及不算;「摘掉挂载必红」有阳性对照。2026-12-24 起与 Web 信息架构对齐:
+ * 语音笔记收进输入框「+」面板,由唯一 VoiceNote 组件(Pops 自含)承载,不再常驻工具条;
+ * 宿主 = HomeScreen / AgentChatScreen(直挂) + ChatInputBar(ChatScreen 经其挂载)。
  * 另锁 i18n:组件用到的 chat.voiceNote.* 键必须在 mobile-rn 五语包逐包存在,
  * 且 12 相标签全量齐(缺键时 translate 原样吐键名 = 界面漏裸键)。
  */
@@ -39,7 +38,7 @@ function stripComments(src: string): string {
 
 const HOSTS = [
   { rel: '../src/screens/HomeScreen.tsx', label: 'HomeScreen(大输入框)' },
-  { rel: '../src/screens/ChatScreen.tsx', label: 'ChatScreen(会话屏)' },
+  { rel: '../src/components/chat/ChatInputBar.tsx', label: 'ChatInputBar(ChatScreen 输入条)' },
   { rel: '../src/screens/AgentChatScreen.tsx', label: 'AgentChatScreen(智能体会话)' },
 ] as const
 
@@ -47,22 +46,25 @@ describe('D43 语音笔记的 RN 宿主挂载', () => {
   for (const { rel, label } of HOSTS) {
     const code = stripComments(readSource(rel))
 
-    it(`${label}:从 '../components/chat/VoiceNote' 引生产出口`, () => {
+    it(`${label}:从生产出口引 VoiceNote 组件`, () => {
       expect(
-        /import\s*\{\s*VoiceNote\s*\}\s*from\s*'\.\.\/components\/chat\/VoiceNote'/.test(code),
+        /import\s*\{\s*VoiceNote\s*\}\s*from\s*'[^']*VoiceNote'/.test(code),
         `${label} 没有引 VoiceNote 生产出口`,
       ).toBe(true)
     })
 
-    it(`${label}:JSX 里真渲染 <VoiceNote …/> 并经 voiceNoteNode 槽传入宿主`, () => {
-      expect(/voiceNoteNode=\{/.test(code), `${label} 没有 voiceNoteNode 挂载槽`).toBe(true)
-      // 非贪婪到首个 `/>`:props 里的箭头函数含 `>`,[^>]* 会被截断 ⇒ 必须 [\s\S]*?
+    it(`${label}:JSX 里真渲染 <VoiceNote …/> 且经受控 visible 面板承接 + 面板入口`, () => {
       const jsx = /<VoiceNote\b[\s\S]*?\/>/.exec(code)?.[0]
       expect(jsx, `${label} 未取到 JSX 挂载点 ⇒ 未装车`).toBeTruthy()
       expect(jsx, `${label} 挂载点没带 conversationId ⇒ 归档记录无从标注所属会话`).toContain(
         'conversationId',
       )
       expect(jsx, `${label} 挂载点没带 onInsert ⇒ 「插入对话」出口未接`).toContain('onInsert')
+      expect(jsx, `${label} 挂载点没带 visible ⇒ 无法由 + 面板拉起`).toContain('visible')
+      expect(jsx, `${label} 挂载点没带 onClose ⇒ 面板关闭态无法回写`).toContain('onClose')
+      expect(jsx, `${label} 挂载点没带 hideTrigger ⇒ 会在工具条多长出一枚语音笔记图标`).toContain(
+        'hideTrigger',
+      )
     })
 
     it(`${label}:阳性对照 —— 摘掉挂载后同一把尺子必须判红`, () => {
@@ -70,15 +72,30 @@ describe('D43 语音笔记的 RN 宿主挂载', () => {
       expect(withoutMount.length, '摘除动作本身没生效').toBeLessThan(code.length)
       expect(/<VoiceNote\b[\s\S]*?\/>/.test(withoutMount)).toBe(false)
     })
+
+    it(`${label}:+ 面板存在 voice-note 入口项`, () => {
+      expect(code, `${label} 的 + 面板缺 voice-note 入口`).toMatch(/key:\s*'voice-note'/)
+    })
   }
 
-  it('四个宿主的 InputArea / ChatInputBar 槽位都真渲染 voiceNoteNode', () => {
+  it('ChatScreen 经 ChatInputBar 传入语音笔记会话与插入通道,不再自建 voiceNoteNode 槽', () => {
+    const chat = stripComments(readSource('../src/screens/ChatScreen.tsx'))
+    expect(chat).toContain('voiceNoteConversationId={conversationId}')
+    expect(chat).toContain('onVoiceNoteInsert=')
+    expect(chat, 'ChatScreen 不得再通过 voiceNoteNode 把触发钮塞回工具条').not.toContain(
+      'voiceNoteNode',
+    )
+  })
+
+  it('InputArea 工具条不再接受 voiceNoteNode 插槽(语音笔记只从 + 面板进入)', () => {
     for (const rel of [
       '../src/components/InputArea.tsx',
       '../src/components/chat/ChatInputBar.tsx',
+      '../src/screens/HomeScreen.tsx',
+      '../src/screens/AgentChatScreen.tsx',
     ]) {
       const code = stripComments(readSource(rel))
-      expect(/voiceNoteNode\s*\?/.test(code), `${rel} 的 voiceNoteNode 槽没有被渲染消费`).toBe(true)
+      expect(code, `${rel} 仍残留旧 voiceNoteNode 槽`).not.toContain('voiceNoteNode')
     }
   })
 })
