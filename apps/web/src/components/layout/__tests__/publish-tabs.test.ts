@@ -45,8 +45,8 @@ describe('发布中台统一页签', () => {
   it('发布账号池、口播、公众号、短剧四页已进入页签条（防回退）', () => {
     for (const href of [
       '/publish/account-pool',
-      '/self-media/koubo',
-      '/self-media/wechat',
+      '/publish/koubo',
+      '/publish/wechat',
       '/drama',
     ]) {
       expect(hrefs).toContain(href)
@@ -57,7 +57,7 @@ describe('发布中台统一页签', () => {
     const bar = readFileSync(join(APP, 'publish/PublishTabBar.tsx'), 'utf8')
     expect(bar).toContain("from './publish-tabs'")
     expect(bar).toContain('PUBLISH_TABS')
-    for (const rel of ['publish/layout.tsx', 'self-media/layout.tsx', 'drama/page.tsx']) {
+    for (const rel of ['publish/layout.tsx', 'drama/page.tsx']) {
       const src = readFileSync(join(APP, rel), 'utf8')
       expect(src, rel).toContain('PublishTabBar')
       expect(src, rel).toMatch(/<PublishTabBar[\s/>]/)

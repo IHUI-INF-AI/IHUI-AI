@@ -24,7 +24,7 @@
  *     具名 wrapper(`fetchApi` 传输口 / 同文件定义的函数)⇒ 整段不借,落回 ⑥/兜底 GET;
  *     实测现场 edu-attendance.spec.ts:870 借走了已闭合的 probeWriteContract 的 `method:'POST'`。
  *     裸 `fetch`/`page.evaluate` 型调用点不借;经 `run`/`fetchApi` 路由的照旧借 —— ⑤ 的
- *     设计本就是"调用点住在 wrapper 块外",一律不借会把 self-media/wechat/page.tsx:310 判红)
+ *     设计本就是"调用点住在 wrapper 块外",一律不借会把 publish/wechat/page.tsx:310 判红)
  * ⑥ 上下文启发式(**2026-10-24 收窄**,见下)
  * ⑦ 兜底 GET
  *
@@ -317,7 +317,7 @@ export function inferMethodAtLine(lines, idx) {
             //     (use-terminal-session.ts:678/:800 已按 POST 在 BP 基线里;翻成 GET 会给
             //     棘轮添新死调用,那是人定档的事,不归本窄修);
             //   ② 被调词是本文件定义的函数(`run`/`post`/`api` 这类 wrapper)—— ⑤ 的设计
-            //     意图本就是"调用点住在 wrapper 块外"(self-media/wechat/page.tsx:122 的
+            //     意图本就是"调用点住在 wrapper 块外"(publish/wechat/page.tsx:122 的
             //     `const run = async (` 多行参数 funcStartRe 认不出 ⇒ 向上落到已闭合的
             //     runAll;:310/:330/:343 经 run 路由,借 POST 是对的,一律不借会翻红)。
             // 其余(裸 `fetch`、`page.evaluate`、取不到被调词)⇒ 整段不借(落回 ⑥/兜底 GET)。

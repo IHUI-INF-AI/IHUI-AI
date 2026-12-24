@@ -82,8 +82,8 @@ describe('未登录暂存深链：deferDeepLinkForAuth / takeDeferredDeepLink', 
   })
 
   it('记下的深链只返回一次，取完即清', () => {
-    deferDeepLinkForAuth('ihui://self-media/koubo')
-    expect(takeDeferredDeepLink()).toBe('ihui://self-media/koubo')
+    deferDeepLinkForAuth('ihui://publish/koubo')
+    expect(takeDeferredDeepLink()).toBe('ihui://publish/koubo')
     expect(takeDeferredDeepLink()).toBeNull()
   })
 
@@ -96,8 +96,8 @@ describe('未登录暂存深链：deferDeepLinkForAuth / takeDeferredDeepLink', 
 
   it('同一会话连着来两条深链，后一条生效', () => {
     deferDeepLinkForAuth('ihui://admin/live')
-    deferDeepLinkForAuth('ihui://self-media/wechat')
-    expect(takeDeferredDeepLink()).toBe('ihui://self-media/wechat')
+    deferDeepLinkForAuth('ihui://publish/wechat')
+    expect(takeDeferredDeepLink()).toBe('ihui://publish/wechat')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

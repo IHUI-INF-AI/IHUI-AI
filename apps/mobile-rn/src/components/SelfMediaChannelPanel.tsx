@@ -6,7 +6,7 @@
 
 /**
  * 自媒体助手「公众号 / 口播」原生生成、校验、发布面板。
- * 端点与 Web /self-media/wechat 与 /self-media/koubo 完全同源:
+ * 端点与 Web /publish/wechat 与 /publish/koubo 完全同源:
  *  - POST /api/self-media/wechat/{generate,validate,publish}
  *  - POST /api/self-media/koubo/{generate,validate}
  * 发布默认 dryRun(与 Web 一键流水线一致),不会误触发真实群发。

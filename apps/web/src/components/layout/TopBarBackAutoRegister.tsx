@@ -62,7 +62,6 @@ export const FALLBACK_BY_PREFIX: Record<string, string> = {
   member: '/',
   legal: '/',
   certificate: '/',
-  'self-media': '/community/plaza',
   download: '/',
   commission: '/distribution',
   messages: '/notifications',

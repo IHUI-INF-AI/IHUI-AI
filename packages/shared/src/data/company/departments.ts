@@ -330,12 +330,12 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
           {
             name: '公众号创作',
             summary: '选题、写作、排版与公众号群发。',
-            href: '/self-media/wechat',
+            href: '/publish/wechat',
           },
           {
             name: '口播创作',
             summary: '口播脚本、数字人与短视频成片。',
-            href: '/self-media/koubo',
+            href: '/publish/koubo',
           },
           {
             name: '多平台发布',
@@ -483,9 +483,9 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
           {
             name: '自媒体矩阵',
             summary: '公众号、口播、多平台发布与技术博客。',
-            href: '/self-media/wechat',
+            href: '/publish/wechat',
             pages: [
-              p('口播创作', '/self-media/koubo'),
+              p('口播创作', '/publish/koubo'),
               p('多平台发布', '/publish/history'),
               p('技术博客', '/news/blog'),
             ],

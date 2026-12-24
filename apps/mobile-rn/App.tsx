@@ -406,7 +406,7 @@ function ThemedNavigation({ onNavReady }: { onNavReady: () => void }) {
   }, [ready])
   // 未登录时点开的深链:登录成功(令牌无→有)后补落目标屏(见 applyDeepLinkUrl 里的 defer)。
   // 先等 RootNavigator 的 reset-to-main 与导航树切换落地(~350ms),再走 applyDeepLinkUrl 同一套时序;
-  // 同时把 URL 重记一次热链,让 300ms 后才挂载的目标屏还能拿到子段(如 self-media/koubo)。
+  // 同时把 URL 重记一次热链,让 300ms 后才挂载的目标屏还能拿到子段(如 publish/koubo)。
   useEffect(() => {
     if (!token) return
     const url = takeDeferredDeepLink()

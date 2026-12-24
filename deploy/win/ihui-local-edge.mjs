@@ -3949,7 +3949,6 @@ const PUBLIC_EXTRA_STATIC_ROUTES = [
   '/a2a',
   '/app-square',
   '/personas',
-  '/voices',
   '/mcp-store',
   '/resources',
   '/tools/exchange-rates',
@@ -4198,9 +4197,24 @@ function publicDynamicCachePath(url) {
   const canonical = url.includes('?') ? stripTrackingQuery(url) : url
   // 动态详情只接受只剩路径的规范地址；带非追踪 query 的页面仍绕过缓存，避免串页。
   if (!canonical || canonical.includes('?')) return null
-  const key = resolveBundleRouteKey(canonical)
-  if (!key || key === canonical) return null
-  return PUBLIC_DYNAMIC_CACHE_BUNDLE_KEYS.has(key) ? { path: canonical, key } : null
+  const resolved = resolveBundleRouteKey(canonical)
+  let dynamicKey = resolved && resolved !== canonical && PUBLIC_DYNAMIC_CACHE_BUNDLE_KEYS.has(resolved) ? resolved : ''
+  // 清单里若同时存在具体静态路由（如 /download/desktop）和同族动态模板（/download/[platform]），
+  // 精确路由命中会让 publicDynamicCachePath 误判成静态页，绕过 loginCache 预热并落到另一套动态缓存，
+  // 切流后首访重新现场回源 0.8~1 秒。这里以动态模板优先归类，确保与预热/登录态缓存共用同一键。
+  if (!dynamicKey) {
+    const manifest = activeJsBundleManifest()
+    const resolvers = manifest && Array.isArray(manifest.patternResolvers) ? manifest.patternResolvers : null
+    if (resolvers) {
+      for (const item of resolvers) {
+        if (item && PUBLIC_DYNAMIC_CACHE_BUNDLE_KEYS.has(item.key) && item.regex && item.regex.test(canonical)) {
+          dynamicKey = item.key
+          break
+        }
+      }
+    }
+  }
+  return dynamicKey ? { path: canonical, key: dynamicKey } : null
 }
 
 /**
@@ -6030,13 +6044,19 @@ function prewarmPublicPages() {
       console.log(`${new Date().toISOString()} prewarm public failed sample ${failedKeys.slice(0, 8).map((key) => `${key} => ${failedReasons.get(key) || 'unknown'}`).join(' | ')}`)
       // 上游短暂抖动留下的旧原始分片条目不能等到下个 8 分钟节拍才补：20 秒后单独重跑一轮失败项，
       // 成功后立即恢复合并脚本与瘦身 HTML；上游仍不可用时继续按同样节拍重试，不设次数上限。
-      const retryTimer = setTimeout(() => {
-        if (epoch !== prewarmEpoch) return
-        lastPublicPrewarmAt = 0
-        prewarmPublicPages().catch(() => {})
-      }, 20000)
-      retryTimer.unref?.()
-      console.log(`${new Date().toISOString()} prewarm public retry scheduled in 20s for ${failedKeys.length} keys`)
+      // 4xx 确定性不存在/无权限的旧路由不参与重试，否则会每 20 秒空刷上游与日志（5xx/网络错误仍无限重试）。
+      const retryableKeys = failedKeys.filter((key) => !/^upstream-status=(400|401|403|404|410)\b/.test(String(failedReasons.get(key) || '')))
+      if (retryableKeys.length) {
+        const retryTimer = setTimeout(() => {
+          if (epoch !== prewarmEpoch) return
+          lastPublicPrewarmAt = 0
+          prewarmPublicPages().catch(() => {})
+        }, 20000)
+        retryTimer.unref?.()
+        console.log(`${new Date().toISOString()} prewarm public retry scheduled in 20s for ${retryableKeys.length} keys`)
+      } else {
+        console.log(`${new Date().toISOString()} prewarm public deterministic 4xx skipped retry ${failedKeys.length} keys`)
+      }
     }
     // 预热期间派生任务异步压缩落缓存，收尾后再扫一遍缺桶，确保所有显式币种桶都已就绪。
     if (epoch === prewarmEpoch) setTimeout(() => { backfillDerivedCurrencyEntriesFromCache().catch(() => {}) }, 3000).unref?.()
@@ -6374,7 +6394,7 @@ const APP_SHELL_PREWARM_ROUTES = Array.from(new Set([
   '/rea-capabilities', '/recruitment', '/refund', '/registry', '/remote', '/remote-terminal', '/repo-wiki',
   '/resources', '/rules', '/sag2', '/schedule', '/search', '/services', '/spec', '/sponsor', '/stock', '/student',
   '/subagents', '/subscriptions', '/super-agent', '/support', '/tags', '/team-knowledge', '/team-memory', '/teams',
-  '/tools', '/traders', '/use-cases', '/vip', '/voices', '/web-tools', '/workspace',
+  '/tools', '/traders', '/use-cases', '/vip', '/web-tools', '/workspace',
   // 高频二级应用页与内容入口：同样先铺默认匿名外壳，避免从菜单/卡片点进去冷等 SSR。
   '/agent-plan/progress', '/agents/my', '/ai-generation/video-tasks', '/assets/bank-cards',
   '/admin/unauthorized', '/business-card/edit', '/business-card/favorites', '/certificate/download', '/certificate/verify',
@@ -6403,7 +6423,7 @@ const APP_SHELL_PREWARM_ROUTES = Array.from(new Set([
   '/news/blog', '/news/daily', '/news/hot', '/news/leaderboard', '/news/stories', '/news/topics',
   '/plan/new', '/publish/account-pool', '/publish/accounts', '/publish/ai-draft', '/publish/analytics',
   '/publish/calendar', '/publish/history', '/publish/monitor', '/publish/new', '/publish/workspace',
-  '/resources/affiliates', '/resources/edit', '/search/history', '/self-media/koubo', '/self-media/wechat',
+  '/resources/affiliates', '/resources/edit', '/search/history', '/publish/koubo', '/publish/wechat',
   '/settings/account-deletion', '/settings/agent-security', '/settings/api-keys', '/settings/authorizations',
   '/settings/billing', '/settings/connected-accounts', '/settings/data-export', '/settings/data-rights',
   '/settings/devices', '/settings/gateway', '/settings/icp-record', '/settings/import', '/settings/llm',

@@ -8,7 +8,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 
 // 2026-12-24 全站页面体检(G6 第一步：页签互通):发布中台 12 项页签收进共享表 publish-tabs.ts，
-// 由共享组件 PublishTabBar 统一渲染，与 /self-media 布局、/drama 页同源。
+// 由共享组件 PublishTabBar 统一渲染，与 /drama 页同源。
 import { PublishTabBar } from './PublishTabBar'
 
 export default function PublishLayout({ children }: { children: React.ReactNode }) {

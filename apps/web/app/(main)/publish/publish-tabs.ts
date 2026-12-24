@@ -20,20 +20,20 @@ import {
 } from 'lucide-react'
 
 /**
- * 发布中台统一页签（2026-12-24 全站页面体检 G6 第一步：先互通、不搬地址）。
+ * 发布中台统一页签（2026-12-24 全站页面体检 G6 第二步：自媒体两页并入发布中台）。
  *
  * 此前 `/publish` 与 `/self-media` 各挂一条页签条、彼此看不见；`/publish/account-pool`（发布账号池）
  * 与 `/drama`（短剧）两页没有任何页签入口。两条布局共用本表：用户在「多平台一键发布」或
  * 「自媒体工作台」任一页，都能直达发布中台全部 12 个入口。
- * 单一真相源：条目的增删只改这里一处，`publish/layout.tsx` 与 `self-media/layout.tsx` 同源渲染。
+ * 单一真相源：条目的增删只改这里一处，`publish/layout.tsx` 与 `/drama` 页同源渲染。
  */
 export const PUBLISH_TABS = [
   { href: '/publish/accounts', labelKey: 'accounts', icon: Users },
   { href: '/publish/account-pool', labelKey: 'accountPool', icon: KeyRound },
   { href: '/publish/new', labelKey: 'new', icon: Plus },
   { href: '/publish/ai-draft', labelKey: 'aiDraft', icon: Sparkles },
-  { href: '/self-media/koubo', labelKey: 'koubo', icon: Mic },
-  { href: '/self-media/wechat', labelKey: 'wechat', icon: Newspaper },
+  { href: '/publish/koubo', labelKey: 'koubo', icon: Mic },
+  { href: '/publish/wechat', labelKey: 'wechat', icon: Newspaper },
   { href: '/publish/history', labelKey: 'history', icon: History },
   { href: '/publish/calendar', labelKey: 'calendar', icon: Calendar },
   { href: '/publish/analytics', labelKey: 'analytics', icon: BarChart3 },

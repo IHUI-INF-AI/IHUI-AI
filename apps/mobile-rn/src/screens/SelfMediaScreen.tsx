@@ -53,10 +53,10 @@ export function SelfMediaScreen() {
   // 2026-12-15：公司能力库的「公众号 / 口播」两卡要能一键落到对应页签。
   // 此前本屏固定从技能页起，深链进来只能再手点一次 —— 参数读不到就是错页。
   const route = useRoute<RouteProp<Record<'SelfMedia', { tab?: string }>, 'SelfMedia'>>()
-  // 2026-12-16 真机实测补齐：`ihui://self-media/wechat` 在 linking 里命中的是**静态别名**，
+  // 2026-12-16 真机实测补齐：`ihui://publish/wechat` 在 linking 里命中的是**静态别名**，
   // getStateFromPath 不产生路由参数（logcat 里 params=null），只靠 route.params 会停在技能页 ——
   // 与开发控制台 relay/subscriptions 同一型错页。深链段优先，参数兜底。
-  const deepLinkTab = useDeepLinkSubPath('self-media')
+  const deepLinkTab = useDeepLinkSubPath('publish')
   const requestedTab = route.params?.tab ?? deepLinkTab
   const [tab, setTab] = useState<'skills' | 'records' | 'wechat' | 'koubo'>(
     requestedTab === 'records' || requestedTab === 'wechat' || requestedTab === 'koubo'

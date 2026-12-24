@@ -4,10 +4,10 @@
 /**
  * useDeepLinkSubPath 的渲染级回归锁（2026-12-16 真机复验发现热链竞态后补）。
  *
- * 真机实测：登录态下热发 `ihui://self-media/koubo`，App.tsx 收到 url 事件后 ~300ms 才
+ * 真机实测：登录态下热发 `ihui://publish/koubo`，App.tsx 收到 url 事件后 ~300ms 才
  * navigationRef.reset 到 SelfMedia，屏挂载时事件已发完，屏内订阅收不到 ⇒ 停在「技能」页签。
  * 这里的用例钉住四条：
- *   ① 冷启动 initial URL 能被认领一次（`self-media/koubo` → 'koubo'）；
+ *   ① 冷启动 initial URL 能被认领一次（`publish/koubo` → 'koubo'）；
  *   ② 屏已挂载时的 url 事件能立刻生效，窗口期过后自动失效；
  *   ③ 屏挂载前刚发生的热链（recordRuntimeDeepLinkUrl）在窗口期内可被随后挂载的屏补读；
  *   ④ 别的父段的深链不串台，过期热链不再被认领；
@@ -63,15 +63,15 @@ describe('useDeepLinkSubPath：深链子段的新鲜度与竞态', () => {
   })
 
   it('冷启动 initial URL 能被认领一次（koubo）', async () => {
-    initialUrl = 'ihui://self-media/koubo'
+    initialUrl = 'ihui://publish/koubo'
     armInitialDeepLink(initialUrl)
-    const { result, unmount } = renderHook(() => useDeepLinkSubPath('self-media'))
+    const { result, unmount } = renderHook(() => useDeepLinkSubPath('publish'))
     await act(async () => {})
     expect(result.current).toBe('koubo')
     unmount()
 
     // 同一个冷启动参数只认领一次：再次挂载不再拿到旧结果
-    const second = renderHook(() => useDeepLinkSubPath('self-media'))
+    const second = renderHook(() => useDeepLinkSubPath('publish'))
     await act(async () => {})
     expect(second.result.current).toBeNull()
   })
@@ -98,11 +98,11 @@ describe('useDeepLinkSubPath：深链子段的新鲜度与竞态', () => {
   })
 
   it('屏已挂载时收到 url 事件：立刻生效，超过窗口期仍留在本屏实例（不把已认领页面清掉）', async () => {
-    const { result } = renderHook(() => useDeepLinkSubPath('self-media', 8000))
+    const { result } = renderHook(() => useDeepLinkSubPath('publish', 8000))
     await act(async () => {})
     expect(result.current).toBeNull()
 
-    fireUrl('ihui://self-media/koubo')
+    fireUrl('ihui://publish/koubo')
     expect(result.current).toBe('koubo')
 
     // 真机回归（未适配: 3）：8s 计时器把已认领子段清回 null，admin 主题编辑页 8 秒后掉页。
@@ -126,21 +126,21 @@ describe('useDeepLinkSubPath：深链子段的新鲜度与竞态', () => {
 
   it('热链竞态：屏挂载前记下的热链，挂载后窗口期内能补读（真机 koubo 那一型）', async () => {
     // 模拟 App.tsx 先收到 url 事件并记下，300ms 后目标屏才挂载
-    recordRuntimeDeepLinkUrl('ihui://self-media/koubo')
-    const { result } = renderHook(() => useDeepLinkSubPath('self-media'))
+    recordRuntimeDeepLinkUrl('ihui://publish/koubo')
+    const { result } = renderHook(() => useDeepLinkSubPath('publish'))
     await act(async () => {})
     expect(result.current).toBe('koubo')
   })
 
   it('热链补读只认领一次：认领后同一窗口期内再挂载不被旧子段拽走', async () => {
-    recordRuntimeDeepLinkUrl('ihui://self-media/koubo')
-    const first = renderHook(() => useDeepLinkSubPath('self-media'))
+    recordRuntimeDeepLinkUrl('ihui://publish/koubo')
+    const first = renderHook(() => useDeepLinkSubPath('publish'))
     await act(async () => {})
     expect(first.result.current).toBe('koubo')
     first.unmount()
 
     // 窗口期（8s）内再从菜单进同一屏：应是默认页签，不被旧热链拽回
-    const again = renderHook(() => useDeepLinkSubPath('self-media'))
+    const again = renderHook(() => useDeepLinkSubPath('publish'))
     await act(async () => {})
     expect(again.result.current).toBeNull()
   })
@@ -162,7 +162,7 @@ describe('useDeepLinkSubPath：深链子段的新鲜度与竞态', () => {
 
   it('过期热链不再认领；别的父段不串台', async () => {
     recordRuntimeDeepLinkUrl('ihui://admin/live')
-    const other = renderHook(() => useDeepLinkSubPath('self-media'))
+    const other = renderHook(() => useDeepLinkSubPath('publish'))
     await act(async () => {})
     expect(other.result.current).toBeNull()
 

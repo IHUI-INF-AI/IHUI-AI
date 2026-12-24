@@ -364,8 +364,8 @@ export const CONTENT_HUB_ITEMS: NavItem[] = [
   { href: '/tags', labelKey: 'tags', icon: Tag },
   { href: '/oauth/platform', labelKey: 'oauthPlatform', icon: KeyRound },
   // 自媒体创作工具(2026-07-20 从独立分组整合到内容分组,内容创作归属内容大类)
-  { href: '/self-media/wechat', labelKey: 'selfMediaWechat', icon: Newspaper },
-  { href: '/self-media/koubo', labelKey: 'selfMediaKoubo', icon: Mic },
+  { href: '/publish/wechat', labelKey: 'selfMediaWechat', icon: Newspaper },
+  { href: '/publish/koubo', labelKey: 'selfMediaKoubo', icon: Mic },
   // 2026-08-07 feature-connect2:AI 语音转写(上传音频转文字)
   { href: '/tools/voice-stt', labelKey: 'eduAiStt', icon: Mic },
   // PDF 工具台(2026-10-29):/tools/pdf 三路由一直只有页面、没有入口 —— 侧栏与 /tools 都到不了

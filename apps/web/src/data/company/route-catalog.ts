@@ -79,7 +79,6 @@ const TOP_DEPT: Record<string, CompanyDeptId> = {
   news: 'content',
   blog: 'content',
   publish: 'content',
-  'self-media': 'content',
   drama: 'content',
   'image-gen': 'content',
   'ai-generation': 'content',

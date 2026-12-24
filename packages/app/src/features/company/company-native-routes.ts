@@ -315,8 +315,8 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
   'developer/versions': { route: 'DeveloperConsole', params: { section: 'api-docs' } },
   // 自媒体两页（2026-12-15 接原生）：SelfMedia 屏补了「公众号 / 口播」两个页签，
   // 手机端只读历史进度；生成 / 校验 / 发布要长文本与发布凭据，留在桌面端。
-  'self-media/wechat': { route: 'SelfMedia', params: { tab: 'wechat' } },
-  'self-media/koubo': { route: 'SelfMedia', params: { tab: 'koubo' } },
+  'publish/wechat': { route: 'SelfMedia', params: { tab: 'wechat' } },
+  'publish/koubo': { route: 'SelfMedia', params: { tab: 'koubo' } },
   // 企业服务介绍（2026-12-15 接原生）：独立 Enterprise 屏做介绍 + 咨询入口，
   // 价格与服务范围不写死在屏里，报价以顾问确认为准。
   enterprise: { route: 'Enterprise' },

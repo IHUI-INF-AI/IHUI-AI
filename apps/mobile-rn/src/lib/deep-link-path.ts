@@ -89,7 +89,7 @@ export function __resetDeepLinkInitialClaim(): void {
  * 最近一次运行期 url 事件（热链）。为什么要有它（2026-12-16 真机实测）：
  * App.tsx 收到 url 事件后要等 runAfterInteractions + 300ms 才 navigationRef.reset 到目标屏，
  * 目标屏挂载时那个 url 事件早已发完，屏内的 addEventListener 订阅不到 ⇒
- * `ihui://self-media/koubo` 热链进屏后仍停在「技能」页签。
+ * `ihui://publish/koubo` 热链进屏后仍停在「技能」页签。
  * 这里把热链记在模块里，让 300ms 后才挂载的目标屏能在窗口期内补读一次。
  */
 let runtimeDeepLinkHit: { url: string; at: number } | null = null

@@ -1364,7 +1364,6 @@ describe('2026-12-18 后台旧页零保留守卫', () => {
 
 describe('2026-12-19 旧提现页零保留守卫（统一收敛到真钱账户）', () => {
   const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
-  const read = (rel: string) => readFileSync(join(root, rel), 'utf8')
   const retiredPaths = ['/assets/withdraw', '/assets/withdraw/records'] as const
 
   it('旧提现页已物理删除，不在 Web 路由清单与路由词库映射中', () => {
@@ -1430,7 +1429,6 @@ describe('2026-12-19 旧提现页零保留守卫（统一收敛到真钱账户�
 
 describe('2026-12-23 域入口中间页零保留守卫', () => {
   const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
-  const read = (rel: string) => readFileSync(join(root, rel), 'utf8')
 
   it('八个 /domains/* 中间页与 DomainHub 组件已物理删除，路由/词库/台账无残留', () => {
     expect(existsSync(join(root, 'apps/web/app/(main)/domains'))).toBe(false)
@@ -1471,7 +1469,6 @@ describe('2026-12-23 域入口中间页零保留守卫', () => {
 
 describe('2026-12-23 模型定价旧路由与功能中心模型页零保留守卫', () => {
   const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
-  const read = (rel: string) => readFileSync(join(root, rel), 'utf8')
 
   it('旧定价页与功能中心模型页已删除，新定价页 /models/pricing 入路由清单', () => {
     expect(existsSync(join(root, 'apps/web/app/(main)/models-pricing'))).toBe(false)
@@ -1500,5 +1497,58 @@ describe('2026-12-23 模型定价旧路由与功能中心模型页零保留守�
       return src.includes("'/models-pricing'") || src.includes('"/models-pricing"') || src.includes("'/feature-center/models'") || src.includes('"/feature-center/models"')
     })
     expect(stale.map((file) => file.slice(root.length + 1))).toEqual([])
+  })
+})
+
+describe('2026-12-24 旧自媒体口播/公众号两页零保留守卫', () => {
+  const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+  const legacy = ['/self-media/koubo', '/self-media/wechat']
+  const current = ['/publish/koubo', '/publish/wechat']
+
+  it('旧页目录已删除，新地址已进入路由清单，旧地址不再登记', () => {
+    expect(existsSync(join(root, 'apps/web/app/(main)/self-media'))).toBe(false)
+    for (const path of current) {
+      expect(existsSync(join(root, 'apps/web/app/(main)', path.slice(1), 'page.tsx'))).toBe(true)
+      expect(UI_ROUTES.some((r) => r.path === path)).toBe(true)
+    }
+    for (const path of legacy) {
+      expect(UI_ROUTES.some((r) => r.path === path)).toBe(false)
+    }
+    const nsMap = JSON.parse(
+      readFileSync(join(root, 'apps/web/src/i18n/route-ns-map.json'), 'utf8'),
+    ) as Record<string, string[]>
+    for (const path of legacy) expect(Object.prototype.hasOwnProperty.call(nsMap, path)).toBe(false)
+    for (const path of current) expect(Object.prototype.hasOwnProperty.call(nsMap, path)).toBe(true)
+  })
+
+  it('跨端契约、页面映射、深链生成表与业务源码不再指向旧地址', () => {
+    for (const rel of [
+      'scripts/data/cross-end-route-contract.jsonl',
+      'scripts/data/web-rn-screen-map.jsonl',
+      'scripts/data/rn-linking-coverage.json',
+      'apps/mobile-rn/src/navigation/linking.screens.generated.ts',
+    ]) {
+      const src = readFileSync(join(root, rel), 'utf8')
+      expect(src, rel).not.toContain('self-media/koubo')
+      expect(src, rel).not.toContain('self-media/wechat')
+    }
+    const stale: string[] = []
+    const walk = (dir: string) => {
+      if (!existsSync(dir)) return
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        if (entry.name === 'node_modules' || entry.name === '__tests__' || entry.name.includes('.test.')) continue
+        const full = join(dir, entry.name)
+        if (entry.isDirectory()) walk(full)
+        else if (/\.(ts|tsx)$/.test(entry.name)) {
+          const src = readFileSync(full, 'utf8')
+          if (/(?<!api)\/self-media\/(?:koubo|wechat)/.test(src)) stale.push(full.slice(root.length + 1))
+        }
+      }
+    }
+    walk(join(root, 'apps/web/app/(main)'))
+    walk(join(root, 'apps/web/src'))
+    walk(join(root, 'packages/shared/src'))
+    walk(join(root, 'packages/app/src'))
+    expect(stale).toEqual([])
   })
 })

@@ -1,16 +1,16 @@
 {
-  "generatedAt": "2026-12-24T03:06:28.029Z",
+  "generatedAt": "2026-12-24T05:43:31.793Z",
   "inputSha256": {
-    "contract": "b243ffc6e3dc6c954df9ac9878dfbd277fc89246457b1a51f5babc5a19f6078e",
+    "contract": "be3857b1218d3ffe79f62eed91b838b3f1c9a51d26d420899e780db5b450c409",
     "navigator": "14d434814be87e33760ee0bff29fe4c627d7b54034ad6a38d7077ef6a21313c4",
     "overrides": "e4e0ecb4570fc7cfd74f045d4843e504ac335975b06a703b37b451432dfd15d4"
   },
-  "contractRowsWithRn": 691,
-  "coveredRows": 691,
-  "resolvedRows": 690,
+  "contractRowsWithRn": 689,
+  "coveredRows": 689,
+  "resolvedRows": 688,
   "aliasMerged": 1,
   "unresolvedRows": 0,
-  "screenCount": 314,
+  "screenCount": 312,
   "aliasRows": 376,
   "nestedTabs": 3,
   "unresolved": [],
@@ -259,7 +259,6 @@
         "mobile-dashboard"
       ]
     },
-    "AgentCanvas": "agent-canvas",
     "Plan": {
       "path": "plan",
       "alias": [
@@ -684,7 +683,6 @@
     "ExamHistory": "member/exam/record",
     "ExamSignUp": "member/exam/sign-up",
     "History": "member/history",
-    "MemberDashboard": "members",
     "Memory": {
       "path": "memory",
       "alias": [
@@ -794,9 +792,9 @@
     "ScheduleTasks": "schedule",
     "SearchHistory": "search/history",
     "SelfMedia": {
-      "path": "self-media/koubo",
+      "path": "publish/koubo",
       "alias": [
-        "self-media/wechat"
+        "publish/wechat"
       ]
     },
     "Services": "services",
