@@ -438,6 +438,52 @@ describe('DocEditPanel 文档表格编辑', () => {
     expect(xml).toContain('w:tblBorders')
   })
 
+  it('支持设置表格单元格文字斜体、下划线、删除线、字号与颜色并写回', async () => {
+    const bytes = await makeTableDocx()
+    const saved: { blob: Blob; name: string }[] = []
+    render(
+      <DocEditPanel
+        file={docxBlob(bytes)}
+        name="单元格文字样式.docx"
+        onClose={() => {}}
+        onSaved={(blob, name) => saved.push({ blob, name })}
+      />,
+    )
+
+    await screen.findByTestId('doc-edit-table-0')
+    const cell = screen.getByTestId('doc-edit-table-cell-0-0-0') as HTMLTextAreaElement
+    fireEvent.focus(cell)
+    fireEvent.click(screen.getByTestId('doc-edit-table-cell-italic-0'))
+    fireEvent.click(screen.getByTestId('doc-edit-table-cell-underline-0'))
+    fireEvent.click(screen.getByTestId('doc-edit-table-cell-strike-0'))
+    fireEvent.change(screen.getByTestId('doc-edit-table-cell-font-size-0'), {
+      target: { value: '14' },
+    })
+    fireEvent.change(screen.getByTestId('doc-edit-table-cell-color-0'), {
+      target: { value: '#ff0000' },
+    })
+
+    expect(cell.style.fontStyle).toBe('italic')
+    expect(cell.style.textDecorationLine).toContain('underline')
+    expect(cell.style.textDecorationLine).toContain('line-through')
+    expect(cell.style.fontSize).toBe('14pt')
+    expect(cell.style.color).toBe('#FF0000')
+    expect(screen.getByText('已修改 1 张')).toBeTruthy()
+
+    fireEvent.click(screen.getByText('保存为 Word'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    const buffer = await saved[0]!.blob.arrayBuffer()
+    const zip = await JSZip.loadAsync(buffer)
+    const xml = await zip.file('word/document.xml')!.async('string')
+    const cells = xml.match(/<w:tc(?:\s[^>]*)?>[\s\S]*?<\/w:tc>/g) ?? []
+    const headerCell = cells.find((item) => item.includes('项目')) ?? ''
+    expect(headerCell).toContain('<w:i/>')
+    expect(headerCell).toContain('<w:u w:val="single"/>')
+    expect(headerCell).toContain('<w:strike/>')
+    expect(headerCell).toContain('<w:sz w:val="28"/>')
+    expect(headerCell).toContain('<w:color w:val="FF0000"/>')
+  })
+
   it('支持设置表格列宽与行高并写回文档', async () => {
     const bytes = await makeTableDocx()
     const saved: { blob: Blob; name: string }[] = []
