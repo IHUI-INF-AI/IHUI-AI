@@ -7,6 +7,7 @@
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { Loader2, Send } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
 import {
   Button,
@@ -60,6 +61,7 @@ const FIELD_INPUT_TYPE: Record<ImAdapterFieldSchema['type'], 'text' | 'password'
 }
 
 export default function AdapterConfigForm({ platform, adapter, onSaved }: AdapterConfigFormProps) {
+  const t = useTranslations('admin.adapterConfigForm')
   const [enabled, setEnabled] = React.useState<boolean>(adapter?.enabled ?? false)
   const [values, setValues] = React.useState<FormValues>(() => adapterToForm(adapter))
   const [saving, setSaving] = React.useState<boolean>(false)
@@ -97,11 +99,11 @@ export default function AdapterConfigForm({ platform, adapter, onSaved }: Adapte
         const val = values[f.name]
         if (f.type === 'switch') {
           if (!Boolean(val)) {
-            toast.error(`${f.label} 必须开启`)
+            toast.error(t('mustEnable', { label: f.label }))
             return
           }
         } else if (!val || !String(val).trim()) {
-          toast.error(`${f.label} 为必填项`)
+          toast.error(t('requiredField', { label: f.label }))
           return
         }
       }
@@ -109,10 +111,10 @@ export default function AdapterConfigForm({ platform, adapter, onSaved }: Adapte
     setSaving(true)
     try {
       await imChannelsApi.upsertAdapter(buildUpsertInput())
-      toast.success(`${platform.displayName} 适配器已保存`)
+      toast.success(t('saved', { name: platform.displayName }))
       onSaved()
     } catch (err) {
-      toast.error(toFriendlyOr(err, '保存失败'))
+      toast.error(toFriendlyOr(err, t('saveFailed')))
     } finally {
       setSaving(false)
     }
@@ -128,12 +130,12 @@ export default function AdapterConfigForm({ platform, adapter, onSaved }: Adapte
         messageType: 'text',
       })
       if (result.sent) {
-        toast.success(`测试消息已发送到 ${platform.displayName}`)
+        toast.success(t('testSent', { name: platform.displayName }))
       } else {
-        toast.error(`测试发送失败:${result.error ?? '未知错误'}`)
+        toast.error(t('testSendFailedPrefix', { reason: result.error ?? t('unknownError') }))
       }
     } catch (err) {
-      toast.error(toFriendlyOr(err, '测试发送失败'))
+      toast.error(toFriendlyOr(err, t('testSendFailed')))
     } finally {
       setTesting(false)
     }
@@ -153,21 +155,21 @@ export default function AdapterConfigForm({ platform, adapter, onSaved }: Adapte
               <span className="truncate">{platform.displayName}</span>
             </CardTitle>
             <CardDescription className="break-all">
-              入站:{platform.inboundFieldType}
+              {t('inbound', { type: platform.inboundFieldType })}
               {platform.signatureHeader
-                ? ` · 验签 ${platform.signatureHeader}(${platform.signatureEncoding})`
-                : ' · 无验签'}
+                ? t('signatureVerify', { header: platform.signatureHeader, encoding: platform.signatureEncoding })
+                : t('noSignature')}
             </CardDescription>
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <Label htmlFor="adapter-enabled" className="text-label text-muted-foreground">
-              启用
+              {t('enable')}
             </Label>
             <Switch
               id="adapter-enabled"
               checked={enabled}
               onCheckedChange={setEnabled}
-              aria-label={`启用 ${platform.displayName}`}
+              aria-label={t('enableName', { name: platform.displayName })}
             />
           </div>
         </div>
@@ -225,7 +227,7 @@ export default function AdapterConfigForm({ platform, adapter, onSaved }: Adapte
           <div className="flex items-center gap-2 pt-1">
             <Button type="submit" disabled={saving}>
               {saving ? <Loader2 className="mr-1 h-3 w-3 animate-spin" /> : null}
-              保存配置
+              {t('saveConfig')}
             </Button>
             <Button
               type="button"
@@ -239,7 +241,7 @@ export default function AdapterConfigForm({ platform, adapter, onSaved }: Adapte
               ) : (
                 <Send className="mr-1 h-3 w-3" />
               )}
-              测试发送
+              {t('testSend')}
             </Button>
           </div>
         </form>

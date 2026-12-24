@@ -11584,6 +11584,23 @@
       "endpointMissing": "报表接口未配置",
       "loadFailed": "课程学习报表加载失败",
       "noData": "暂无数据"
+    },
+    "adapterConfigForm": {
+      "mustEnable": "{label} 必须开启",
+      "requiredField": "{label} 为必填项",
+      "saved": "{name} 适配器已保存",
+      "saveFailed": "保存失败",
+      "testSent": "测试消息已发送到 {name}",
+      "testSendFailedPrefix": "测试发送失败:{reason}",
+      "unknownError": "未知错误",
+      "testSendFailed": "测试发送失败",
+      "inbound": "入站:{type}",
+      "signatureVerify": " · 验签 {header}({encoding})",
+      "noSignature": " · 无验签",
+      "enable": "启用",
+      "enableName": "启用 {name}",
+      "saveConfig": "保存配置",
+      "testSend": "测试发送"
     }
   },
   "connectors": {
