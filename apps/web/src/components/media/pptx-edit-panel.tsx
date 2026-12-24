@@ -1939,8 +1939,9 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     if (transitionDrafts[active.key] !== undefined) {
       setTransitionDrafts((prev) => ({ ...prev, [key]: transitionDrafts[active.key] ?? null }))
     }
-    if (hiddenDrafts[active.key] !== undefined) {
-      setHiddenDrafts((prev) => ({ ...prev, [key]: hiddenDrafts[active.key] }))
+    const copiedHidden = hiddenDrafts[active.key]
+    if (copiedHidden !== undefined) {
+      setHiddenDrafts((prev) => ({ ...prev, [key]: copiedHidden }))
     }
     insertAfterActive(nextSlide)
   }
