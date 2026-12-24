@@ -2870,7 +2870,7 @@ let prewarmQuietUntil = 0
 // Next 是单进程渲染，之前公开 4 路 + 应用壳 4 路同时打进去，队列里常年排着 8 发冷 SSR，
 // 真实访客点进尚未预热的页面要排在 8 发后面，实测被拖到 1.6~3.7 秒；限到 2 路后
 // 访客最多只需等 1~2 发，同时 4 路工人仍在闸外排队，空闲吞吐不靠单进程硬堆并发。
-const PREWARM_PAGE_MAX_INFLIGHT = Math.max(1, Number(process.env.IHUI_LOCAL_EDGE_PREWARM_PAGE_CONCURRENCY || 4) || 4)
+const PREWARM_PAGE_MAX_INFLIGHT = Math.max(1, Number(process.env.IHUI_LOCAL_EDGE_PREWARM_PAGE_CONCURRENCY || 8) || 8)
 let prewarmPageActive = 0
 const prewarmPageWaiters = []
 function acquirePrewarmPageSlot() {
@@ -3111,6 +3111,7 @@ function flushHtmlCachesForManifestReload(reason) {
   try { prewarmEpoch += 1 } catch {}
   try { loginCacheEpoch += 1 } catch {}
   try { loginCache.clear(); dynamicPublicCacheKeys.clear() } catch {}
+  try { contentTemplateSeeds.clear(); contentTemplatePrimePromise = null } catch {}
   try { loginInflight.clear() } catch {}
   try { rscPrefetchCache.clear() } catch {}
   try { dynamicHtmlCache.clear() } catch {}
@@ -3218,6 +3219,8 @@ function syncActiveWebBuild(force = false) {
   loginCacheEpoch += 1
   loginCache.clear()
   dynamicPublicCacheKeys.clear()
+  contentTemplateSeeds.clear()
+  contentTemplatePrimePromise = null
   loginInflight.clear()
   rscPrefetchCache.clear()
   dynamicHtmlCache.clear()
@@ -4358,6 +4361,159 @@ function countOccurrences(haystack, needle) {
   }
 }
 
+// 资讯故事/文章详情页在 Next 端是同一份通用页面壳：两条不同 ID 的 770KB 原始 HTML
+// 经逐字节比对，唯一差异就是 URL 里的内容 ID（页面正文由客户端水合拉取）。
+// 因此边缘只需为每个语言桶保存一份模板，其余数千条长尾页现场把模板里的旧 ID 替换成目标 ID
+// （HTML 1 处 + 外置 flight 5 处），并重新登记 flight 资产哈希，即可 10~50ms 内生成同字节缓存，
+// 不必为每条内容×8 个语言桶回源预热数万次、占几十 GB 磁盘。
+const contentTemplateSeeds = new Map()
+function contentTemplateInfoOfKey(key) {
+  if (!isPublicPageCacheKey(key)) return null
+  const publicEntry = publicPageRouteOfKey(key)
+  if (!publicEntry) return null
+  const matched = /^\/(news\/(?:story|articles))\/([A-Za-z0-9_-]{8,64})$/.exec(publicEntry.path)
+  if (!matched) return null
+  const parts = publicEntry.suffix.split('|')
+  if (parts.length !== 4 || parts[1] !== 'auto') return null
+  return {
+    kind: matched[1],
+    id: matched[2],
+    mapKey: `${matched[1]}|${publicEntry.suffix}`,
+  }
+}
+function isContentTemplateRoutePath(route) {
+  return /^\/news\/(?:story|articles)\/[A-Za-z0-9_-]{8,64}$/.test(String(route || ''))
+}
+function rememberContentTemplateEntry(key, entry) {
+  if (!entry || !Buffer.isBuffer(entry.raw)) return
+  if (!key || (!key.includes('/news/story/') && !key.includes('/news/articles/'))) return
+  const info = contentTemplateInfoOfKey(key)
+  if (!info || contentTemplateSeeds.has(info.mapKey)) return
+  contentTemplateSeeds.set(info.mapKey, { key, info, entry })
+}
+function cloneContentTemplateEntry(seed, targetInfo) {
+  try {
+    if (!seed || !seed.entry || !seed.info || seed.info.id === targetInfo.id) return null
+    const templateEntry = seed.entry
+    if (!Buffer.isBuffer(templateEntry.raw)) return null
+    restoreFlightAssetRef(templateEntry)
+    const flightRef = templateEntry.flightRef
+    if (!flightRef || !flightRef.name || !flightRef.asset || !Buffer.isBuffer(flightRef.asset.raw)) return null
+    const rawStr = templateEntry.raw.toString('utf8')
+    const flightStr = flightRef.asset.raw.toString('utf8')
+    if (!rawStr.includes(seed.info.id) || !flightStr.includes(seed.info.id)) return null
+    const newFlightRaw = Buffer.from(flightStr.replaceAll(seed.info.id, targetInfo.id), 'utf8')
+    const registered = registerFlightAsset(newFlightRaw.toString('utf8'), Boolean(flightRef.live))
+    const newName = registered.name
+    const newHtml = Buffer.from(
+      rawStr.replaceAll(seed.info.id, targetInfo.id).replaceAll(flightRef.name, newName),
+      'utf8',
+    )
+    const headers = { ...templateEntry.headers }
+    retargetFlightLinkHeader(headers, newHtml)
+    delete headers['content-length']
+    delete headers['date']
+    delete headers['etag']
+    const flightCacheStore = flightRef.live ? flightLiveCache : flightCache
+    const asset = flightCacheStore.get(newName) || null
+    return {
+      status: templateEntry.status || 200,
+      headers,
+      raw: newHtml,
+      variants: new Map(),
+      flightRef: { live: Boolean(flightRef.live), name: newName, asset },
+    }
+  } catch {
+    return null
+  }
+}
+async function deriveContentTemplateEntry(key) {
+  const targetInfo = contentTemplateInfoOfKey(key)
+  if (!targetInfo) return null
+  let seed = contentTemplateSeeds.get(targetInfo.mapKey)
+  if (!seed || seed.info.id === targetInfo.id) {
+    for (const [candidateKey, candidateEntry] of loginCache) {
+      if (!candidateKey.includes('/news/story/') && !candidateKey.includes('/news/articles/')) continue
+      const info = contentTemplateInfoOfKey(candidateKey)
+      if (!info || info.mapKey !== targetInfo.mapKey || info.id === targetInfo.id) continue
+      seed = { key: candidateKey, info, entry: candidateEntry }
+      contentTemplateSeeds.set(targetInfo.mapKey, seed)
+      break
+    }
+  }
+  if (!seed || seed.info.id === targetInfo.id) return null
+  return cloneContentTemplateEntry(seed, targetInfo)
+}
+let contentTemplatePrimePromise = null
+// 蓝绿切流/首次启动后缓存是空的：热门动辄上千个页面预热要一两分钟，但内容页模板只需
+// 「故事 1 条 + 文章 1 条」×10 个语言桶共 20 发就能让全站数千条长尾立即具备毫秒克隆能力。
+// 已有模板种子的桶直接跳过，避免重复压上游。
+function primeContentTemplateSeeds() {
+  if (contentTemplatePrimePromise) return contentTemplatePrimePromise
+  const epoch = prewarmEpoch
+  const p = (async () => {
+    const variants = []
+    for (const locale of ['zh-CN', 'en', 'ja', 'ko', 'zh-TW']) {
+      for (const lang of ['zh', 'en']) variants.push(`${locale}|auto|${lang}`)
+    }
+    const needed = new Set()
+    for (const kind of ['news/story', 'news/articles']) {
+      for (const variantSuffix of variants) {
+        const mapKey = `${kind}|${variantSuffix}|${PREWARM_HOST_TAG}`
+        if (!contentTemplateSeeds.has(mapKey)) needed.add(mapKey)
+      }
+    }
+    if (!needed.size) return
+    const [stories, articles] = await Promise.all([
+      fetchLocalJsonForPrewarm('/api/news/stories?limit=1'),
+      fetchLocalJsonForPrewarm('/api/news/articles?pageSize=1'),
+    ])
+    const routes = []
+    const storyEntries = stories && stories.data && Array.isArray(stories.data.entries) ? stories.data.entries : []
+    const storyId = storyEntries.length && typeof storyEntries[0].publicId === 'string' ? storyEntries[0].publicId.trim() : ''
+    if (/^[A-Za-z0-9_-]{8,64}$/.test(storyId)) routes.push(['news/story', `/news/story/${encodeURIComponent(storyId)}`])
+    const articleList = articles && articles.data && Array.isArray(articles.data.list) ? articles.data.list : []
+    const articleId = articleList.length && typeof articleList[0].id === 'string' ? articleList[0].id.trim() : ''
+    if (/^[A-Za-z0-9_-]{8,64}$/.test(articleId)) routes.push(['news/articles', `/news/articles/${encodeURIComponent(articleId)}`])
+    const tasks = []
+    for (const [kind, route] of routes) {
+      for (const variantSuffix of variants) {
+        const mapKey = `${kind}|${variantSuffix}|${PREWARM_HOST_TAG}`
+        if (!needed.has(mapKey)) continue
+        const key = `${PUBLIC_PAGE_CACHE_PREFIX}${route}|${variantSuffix}|${PREWARM_HOST_TAG}`
+        const existing = loginCache.get(key)
+        if (existing && Buffer.isBuffer(existing.raw)) {
+          rememberContentTemplateEntry(key, existing)
+          continue
+        }
+        tasks.push(key)
+      }
+    }
+    if (!tasks.length) return
+    const startedAt = Date.now()
+    let cursor = 0
+    let ok = 0
+    const worker = async () => {
+      while (cursor < tasks.length && epoch === prewarmEpoch) {
+        const key = tasks[cursor++]
+        try {
+          const result = await runPrewarmPageJob(() => refreshLogin(key, prewarmHeadersForKey(key), { lowPriority: true, deriveCurrency: false }), epoch)
+          if (result && result.entry) {
+            ok++
+            rememberContentTemplateEntry(key, loginCache.get(key) || result.entry)
+          }
+        } catch {}
+      }
+    }
+    await Promise.all(Array.from({ length: Math.min(4, tasks.length) }, () => worker()))
+    console.log(`${new Date().toISOString()} primed content page templates ${ok}/${tasks.length} ${Date.now() - startedAt}ms`)
+  })().catch(() => {}).finally(() => {
+    if (contentTemplatePrimePromise === p) contentTemplatePrimePromise = null
+  })
+  contentTemplatePrimePromise = p
+  return p
+}
+
 function deriveCurrencyHtml(raw, target) {
   try {
     const replacements = [
@@ -4468,6 +4624,7 @@ function activateLoginEntry(key, entry) {
   const existed = loginCache.has(key)
   loginCache.delete(key)
   loginCache.set(key, entry)
+  rememberContentTemplateEntry(key, entry)
   if (!dynamicPublicCacheKeys.has(key) && isDynamicPublicCacheKey(key)) dynamicPublicCacheKeys.add(key)
   if (!existed) notePreparedCacheMutation()
   // 动态详情页数量不可控：单独限量并优先淘汰旧的动态页，绝不把首页/定价页等核心公开页挤出去。
@@ -5362,6 +5519,46 @@ function serveLogin(req, res, key, started) {
             }
           }
         }
+        // 故事/文章详情页与同语言桶模板只差一个内容 ID：现场克隆模板比回源 SSR 快一个数量级，
+        // 任意未预热过的外语长尾首访也直接毫秒级命中，不再依赖数小时后台落盘。
+        const templateBase = explicitCurrencyBaseKey(key)
+        const templateBaseKey = templateBase ? templateBase.key : key
+        const cloned = await deriveContentTemplateEntry(templateBaseKey)
+        if (cloned) {
+          if (templateBase) {
+            restoreFlightAssetRef(cloned)
+            const derivedRaw = deriveCurrencyHtml(cloned.raw, templateBase.target)
+            if (derivedRaw) {
+              const derivedHeaders = { ...cloned.headers }
+              retargetFlightLinkHeader(derivedHeaders, derivedRaw)
+              delete derivedHeaders['content-length']
+              delete derivedHeaders['date']
+              delete derivedHeaders['etag']
+              const derivedEntry = {
+                status: cloned.status || 200,
+                headers: derivedHeaders,
+                raw: derivedRaw,
+                variants: new Map(),
+                etag: '',
+                earlyHints: [],
+                flightRef: cloned.flightRef || null,
+              }
+              await storeLoginEntry(key, derivedEntry, loginCacheEpoch, { lowPriority: true })
+              const saved = loginCache.get(key)
+              if (saved) {
+                sendLoginEntry(req, res, saved, 'TEMPLATE-DERIVED-HIT', started)
+                return
+              }
+            }
+          } else {
+            await storeLoginEntry(key, cloned, loginCacheEpoch, { lowPriority: true })
+            const saved = loginCache.get(key)
+            if (saved) {
+              sendLoginEntry(req, res, saved, 'TEMPLATE-HIT', started)
+              return
+            }
+          }
+        }
       } catch {}
       if (!res.headersSent && !res.writableEnded) serveLoginMissFromUpstream(req, res, key, started)
     })()
@@ -5859,10 +6056,10 @@ const LONG_TAIL_PREWARM_INTERVAL_MS = 30000
 // 自然访问里外语用户常见语言/地区组合（含 USD 派生所需的 en 语言基桶）；
 // 只落盘不常驻内存，覆盖全量公开详情页的外语长尾首访。
 const DISK_LONGTAIL_VARIANTS = [
-  ['en', 'en'], ['en', 'zh'],
-  ['ja', 'zh'], ['ja', 'en'],
-  ['ko', 'zh'], ['ko', 'en'],
-  ['zh-TW', 'zh'], ['zh-TW', 'en'],
+  // 主要实际流量桶优先：英文界面+英文浏览器、日/韩/繁中界面+默认浏览器。
+  // 先按桶做全量路由铺底，再补其余语言组合，任何时刻都已覆盖完整语种的整站内容，而不是每页只有零散变体。
+  ['en', 'en'], ['ja', 'zh'], ['ko', 'zh'], ['zh-TW', 'zh'],
+  ['en', 'zh'], ['ja', 'en'], ['ko', 'en'], ['zh-TW', 'en'],
 ]
 function orderLongTailContentRoutes(routes) {
   const stories = []
@@ -5888,6 +6085,8 @@ function prewarmLongTailPublicPages(opts = {}) {
     const tasks = []
     const freshUntil = Date.now() + Math.max(15000, Math.floor(PUBLIC_CACHE_TTL_MS * 0.5))
     for (const route of routes) {
+      // 故事/文章详情页走内容 ID 模板克隆，不再逐条占内存预热。
+      if (isContentTemplateRoutePath(route)) continue
       const key = `${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|zh|${PREWARM_HOST_TAG}`
       const existing = loginCache.get(key)
       if (existing && existing.expiresAt > freshUntil) continue
@@ -5898,19 +6097,48 @@ function prewarmLongTailPublicPages(opts = {}) {
     let cursor = 0
     let ok = 0
     let fail = 0
+    const failedKeys = []
+    const failedReasons = new Map()
+    const runOne = async (key) => {
+      try {
+        const result = await runPrewarmPageJob(() => refreshLogin(key, prewarmHeadersForKey(key), { lowPriority: true, deriveCurrency: false }), epoch)
+        if (result && result.entry) { ok++; return true }
+        fail++
+        failedReasons.set(key, result ? `upstream-status=${result.status || 0} cacheable=${Boolean(result.cacheable)}` : 'epoch-changed-or-null')
+      } catch (err) {
+        fail++
+        failedReasons.set(key, (err && err.message) || 'error')
+      }
+      return false
+    }
     const worker = async () => {
       while (cursor < tasks.length && epoch === prewarmEpoch) {
         const key = tasks[cursor++]
-        try {
-          const result = await runPrewarmPageJob(() => refreshLogin(key, prewarmHeadersForKey(key), { lowPriority: true, deriveCurrency: false }), epoch)
-          if (result && result.entry) ok++
-          else fail++
-        } catch { fail++ }
+        if (!(await runOne(key)) && epoch === prewarmEpoch) failedKeys.push(key)
+        if ((ok + fail) % 500 === 0) {
+          console.log(`${new Date().toISOString()} prewarm longtail public progress ok=${ok} fail=${fail} cursor=${cursor}/${tasks.length} ${Date.now() - startedAt}ms`)
+        }
       }
     }
     await Promise.all(Array.from({ length: 4 }, () => worker()))
+    // 冷启动/繁忙期上游偶发 502 会把成批长尾页打成失败；同一轮内立即补两遍，
+    // 避免失败页留给真实访客冷回源或拖到十几分钟后的下一轮。
+    for (let round = 0; round < 2 && failedKeys.length && epoch === prewarmEpoch; round++) {
+      const retry = failedKeys.splice(0, failedKeys.length)
+      let retryCursor = 0
+      const retryWorker = async () => {
+        while (retryCursor < retry.length && epoch === prewarmEpoch) {
+          const key = retry[retryCursor++]
+          if (!(await runOne(key)) && epoch === prewarmEpoch) failedKeys.push(key)
+        }
+      }
+      await Promise.all([retryWorker(), retryWorker()])
+    }
     if (epoch !== prewarmEpoch) return
-    console.log(`${new Date().toISOString()} prewarm longtail public done ${routes.length} routes zh ${ok}/${tasks.length} ok fail=${fail} ${Date.now() - startedAt}ms`)
+    console.log(`${new Date().toISOString()} prewarm longtail public done ${routes.length} routes zh ${ok}/${tasks.length} ok fail=${fail} remaining=${failedKeys.length} ${Date.now() - startedAt}ms`)
+    if (failedKeys.length) {
+      console.log(`${new Date().toISOString()} prewarm longtail public failed sample ${failedKeys.slice(0, 8).map((key) => `${key} => ${failedReasons.get(key) || 'unknown'}`).join(' | ')}`)
+    }
   })().catch((err) => {
     console.log(`${new Date().toISOString()} prewarm longtail public error ${(err && err.message) || err}`)
   }).finally(() => {
@@ -5936,8 +6164,12 @@ function prewarmLongTailDiskPages(opts = {}) {
     syncDiskHtmlCacheKnownRevision()
     const now = Date.now()
     const tasks = []
-    for (const route of routes) {
-      for (const [locale, lang] of DISK_LONGTAIL_VARIANTS) {
+    // 按语言桶优先度做外层循环：先把英文/日文/韩文/繁中默认桶的整站长尾全铺完，再补其它组合。
+    // 旧实现按路由外层循环，每条故事只完成 8 个变体后前进，抽样检查时大部分语言桶仍整片空白。
+    for (const [locale, lang] of DISK_LONGTAIL_VARIANTS) {
+      for (const route of routes) {
+        // 故事/文章详情页由内容 ID 模板现场克隆覆盖全量，不再落盘数万份副本。
+        if (isContentTemplateRoutePath(route)) continue
         const key = `${PUBLIC_PAGE_CACHE_PREFIX}${route}|${locale}|auto|${lang}|${PREWARM_HOST_TAG}`
         // 已在内存且新鲜的热门页变体由内存直接服务，跳过落盘，把预热时间留给真正冷门的外语长尾。
         const mem = loginCache.get(key)
@@ -5949,32 +6181,48 @@ function prewarmLongTailDiskPages(opts = {}) {
     }
     if (!tasks.length) return
     const startedAt = Date.now()
+    const workerCount = Math.max(1, Number(process.env.IHUI_LOCAL_EDGE_DISK_PREWARM_WORKERS || 4) || 4)
     let cursor = 0
     let ok = 0
+    let done = 0
     let fail = 0
     let skipped = 0
+    let nextProgressAt = 500
+    const failedReasons = new Map()
     const worker = async () => {
       while (cursor < tasks.length && epoch === prewarmEpoch) {
         const key = tasks[cursor++]
         const savedAt = diskHtmlCacheKnown.get(key) || await diskHtmlCacheEntrySavedAt(key)
         if (savedAt) {
           diskHtmlCacheKnown.set(key, savedAt)
-          if (Date.now() - savedAt < DISK_HTML_CACHE_REFRESH_MS) { skipped++; continue }
+          if (Date.now() - savedAt < DISK_HTML_CACHE_REFRESH_MS) { skipped++; done++; continue }
         }
         try {
           const result = await runPrewarmPageJob(() => refreshLogin(key, prewarmHeadersForKey(key), { lowPriority: true, deriveCurrency: false, diskOnly: true }), epoch)
           if (result && result.entry) {
             ok++
-            if (ok % 500 === 0) {
-              console.log(`${new Date().toISOString()} prewarm longtail disk progress ${ok} ok cursor=${cursor}/${tasks.length} fail=${fail} skipped=${skipped} ${Date.now() - startedAt}ms`)
-            }
-          } else fail++
-        } catch { fail++ }
+          } else {
+            fail++
+            failedReasons.set(key, result ? `upstream-status=${result.status || 0} cacheable=${Boolean(result.cacheable)}` : 'epoch-changed-or-null')
+          }
+        } catch (err) {
+          fail++
+          failedReasons.set(key, (err && err.message) || 'error')
+        }
+        done++
+        if (ok >= nextProgressAt) {
+          nextProgressAt = ok + 500
+          const rate = (ok / Math.max(1, Date.now() - startedAt) * 1000).toFixed(2)
+          console.log(`${new Date().toISOString()} prewarm longtail disk progress ${ok} ok cursor=${cursor}/${tasks.length} fail=${fail} skipped=${skipped} ${rate}/s ${Date.now() - startedAt}ms`)
+        }
       }
     }
-    await Promise.all(Array.from({ length: 2 }, () => worker()))
+    await Promise.all(Array.from({ length: Math.min(workerCount, tasks.length) }, () => worker()))
     if (epoch !== prewarmEpoch) return
     console.log(`${new Date().toISOString()} prewarm longtail disk done ${routes.length} routes disk ${ok}/${tasks.length - skipped} ok fail=${fail} skipped=${skipped} ${Date.now() - startedAt}ms`)
+    if (fail) {
+      console.log(`${new Date().toISOString()} prewarm longtail disk failed sample ${[...failedReasons.entries()].slice(0, 8).map(([key, reason]) => `${key} => ${reason}`).join(' | ')}`)
+    }
   })().catch((err) => {
     console.log(`${new Date().toISOString()} prewarm longtail disk error ${(err && err.message) || err}`)
   }).finally(() => {
@@ -7531,6 +7779,7 @@ function startHeavyWarmIfIdle() {
       await Promise.all([
         prewarmPublicPages().catch(() => {}),
         prewarmHotDynamicPages({ force: true }).catch(() => {}),
+        primeContentTemplateSeeds().catch(() => {}),
       ])
       prewarmDesktopLegRedirectsFromCache().catch(() => {})
       const coreShells = prewarmAppShellCoreFirst().catch(() => {})
@@ -8399,6 +8648,7 @@ async function readDiskHtmlCacheEntry(key) {
       flightI18nAssetCache.set(item.name, { raw: body, br: null, gz: null, brTask: null, gzTask: null, createdAt: now })
     }
   }
+  rememberContentTemplateEntry(key, entry)
   return entry
 }
 // 预热完成后把当前活跃构建的水合缓存写回快照：即使不走蓝绿部署，后续进程重启也能直接接管最新缓存。
