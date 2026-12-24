@@ -4,6 +4,7 @@
 
 'use client'
 
+import { useTranslations } from 'next-intl'
 import {
   Dialog,
   DialogContent,
@@ -31,52 +32,53 @@ interface ArticleDialogProps {
 }
 
 export function ArticleDialog(props: ArticleDialogProps) {
+  const t = useTranslations('admin.articleDialog')
   const { open, setOpen, editing, form, setForm, err, saving, onClose, onSubmit } = props
   return (
     <Dialog open={open} onOpenChange={(o) => (o ? setOpen(true) : onClose())}>
       <DialogContent className="max-w-2xl">
         <form onSubmit={onSubmit} className="space-y-4">
           <DialogHeader>
-            <DialogTitle>{editing ? '编辑文章' : '新建文章'}</DialogTitle>
+            <DialogTitle>{editing ? t('edit') : t('create')}</DialogTitle>
           </DialogHeader>
           {err && <div className="form-error">{err}</div>}
           <div className="space-y-2">
-            <Label htmlFor="art-title">标题</Label>
+            <Label htmlFor="art-title">{t('title')}</Label>
             <Input
               id="art-title"
               value={form.title}
               onChange={(e) => setForm({ ...form, title: e.target.value })}
-              placeholder="请输入文章标题"
+              placeholder={t('titlePlaceholder')}
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
-              <Label htmlFor="art-author">作者</Label>
+              <Label htmlFor="art-author">{t('author')}</Label>
               <Input
                 id="art-author"
                 value={form.authorName}
                 onChange={(e) => setForm({ ...form, authorName: e.target.value })}
-                placeholder="作者名称"
+                placeholder={t('authorPlaceholder')}
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="art-summary">摘要</Label>
+              <Label htmlFor="art-summary">{t('summary')}</Label>
               <Input
                 id="art-summary"
                 value={form.summary}
                 onChange={(e) => setForm({ ...form, summary: e.target.value })}
-                placeholder="文章摘要"
+                placeholder={t('summaryPlaceholder')}
               />
             </div>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="art-content">正文</Label>
+            <Label htmlFor="art-content">{t('content')}</Label>
             <Textarea
               id="art-content"
               className="min-h-[120px]"
               value={form.content}
               onChange={(e) => setForm({ ...form, content: e.target.value })}
-              placeholder="文章正文"
+              placeholder={t('contentPlaceholder')}
             />
           </div>
           <div className="flex items-center gap-2">
@@ -85,16 +87,16 @@ export function ArticleDialog(props: ArticleDialogProps) {
               checked={form.published}
               onCheckedChange={(v) => setForm({ ...form, published: v })}
             />
-            <Label htmlFor="art-published">发布</Label>
+            <Label htmlFor="art-published">{t('publish')}</Label>
             <span className="text-body text-muted-foreground">
-              {form.published ? '已发布' : '草稿'}
+              {form.published ? t('published') : t('draft')}
             </span>
           </div>
           <FormDialogFooter
             pending={saving}
             onCancel={onClose}
-            cancelLabel="取消"
-            submitLabel="保存"
+            cancelLabel={t('cancel')}
+            submitLabel={t('save')}
           />
         </form>
       </DialogContent>
