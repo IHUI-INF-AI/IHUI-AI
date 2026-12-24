@@ -37,6 +37,9 @@ vi.mock('next-intl', async () => {
       untitled: '未命名',
       controlChecked: '已勾选',
       removeControl: '移除',
+      tocUpdate: '更新目录与页码',
+      tocUpdateQueued: '已标记更新（保存后生效）',
+      tocUpdateHint: '按标题样式与分页估算刷新目录条目和页码，Word 打开时自动校正',
     }
     const template = messages.docEdit[key] ?? fallback[key] ?? key
     return template.replace(/\{(\w+)\}/g, (match, name: string) =>
@@ -760,6 +763,39 @@ describe('DocEditPanel 合并单元格与文档附加能力', () => {
     expect(xml).toContain('w:instrText')
     expect(await zip.file('word/comments.xml')?.async('string')).toContain('请核对第二段')
     expect(await zip.file('word/footnotes.xml')?.async('string')).toContain('脚注说明')
+  })
+
+  it('支持对已有目录执行更新目录与页码并写回', async () => {
+    const base = await makeDocx([], {
+      rawParagraphs: [
+        '<w:p><w:pPr><w:pStyle w:val="TOCHeading"/></w:pPr><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> TOC \\o "1-3" \\h \\z \\u </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>目录将在 Word 中更新域后生成</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>',
+        '<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>第一章 总则</w:t></w:r></w:p>',
+        '<w:p><w:r><w:t>正文内容</w:t></w:r></w:p>',
+        '<w:p><w:r><w:br w:type="page"/></w:r></w:p>',
+        '<w:p><w:pPr><w:pStyle w:val="Heading2"/></w:pPr><w:r><w:t>第一节 范围</w:t></w:r></w:p>',
+      ],
+    })
+    const saved: { blob: Blob; name: string }[] = []
+    render(
+      <DocEditPanel
+        file={docxBlob(base)}
+        name="目录文档.docx"
+        onClose={() => {}}
+        onSaved={(blob, name) => saved.push({ blob, name })}
+      />,
+    )
+
+    const updateButton = await screen.findByTestId('doc-edit-toc-update')
+    fireEvent.click(updateButton)
+    expect(screen.getByText('已标记更新（保存后生效）')).toBeTruthy()
+    fireEvent.click(screen.getByText('保存为 Word'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    const buffer = await saved[0]!.blob.arrayBuffer()
+    const zip = await JSZip.loadAsync(buffer)
+    const xml = await zip.file('word/document.xml')!.async('string')
+    expect(xml.match(/<w:instrText\b/g) ?? []).toHaveLength(1)
+    expect(xml).toMatch(/<w:pStyle w:val="TOC1"\/>[\s\S]*?第一章 总则[\s\S]*?<w:t>1<\/w:t>/)
+    expect(xml).toMatch(/<w:pStyle w:val="TOC2"\/>[\s\S]*?第一节 范围[\s\S]*?<w:t>2<\/w:t>/)
   })
 
   it('支持编辑已有批注与脚注并删除脚注', async () => {
