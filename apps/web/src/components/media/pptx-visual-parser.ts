@@ -26,6 +26,8 @@ interface PptxBox {
   readonly name?: string
   /** 形状外部超链接地址（仅 http/https/mailto）。 */
   readonly hyperlink?: string
+  /** OOXML `cNvPr/@id`，动画时间轴按该标识定位形状。 */
+  readonly shapeId?: string
 }
 
 interface PptxRun {
@@ -232,6 +234,35 @@ export interface PptxSlideTransition {
   readonly advanceMs?: number
 }
 
+export type PptxAnimationEffect =
+  | 'appear'
+  | 'fade-in'
+  | 'fly-in'
+  | 'zoom-in'
+  | 'wipe-in'
+  | 'disappear'
+  | 'fade-out'
+  | 'fly-out'
+  | 'zoom-out'
+  | 'wipe-out'
+  | 'pulse'
+
+export type PptxAnimationTrigger = 'click' | 'with' | 'after'
+
+export interface PptxAnimationStep {
+  readonly trigger: PptxAnimationTrigger
+  readonly effect: PptxAnimationEffect
+  /** 目标形状在 `slide.shapes` 中的下标（按 OOXML spid 匹配）。 */
+  readonly shapeIndexes: readonly number[]
+  readonly durationMs: number
+  readonly delayMs: number
+}
+
+/** 同一组内的动画在放映时随同一次点击一起触发。 */
+export interface PptxAnimationGroup {
+  readonly steps: readonly PptxAnimationStep[]
+}
+
 export interface PptxVisualSlide {
   readonly index: number
   /** 幻灯片在 pptx 包内的 XML 路径(编辑写回定位用)。 */
@@ -244,6 +275,8 @@ export interface PptxVisualSlide {
   readonly transition?: PptxSlideTransition | null
   /** 幻灯片是否在放映时隐藏。 */
   readonly hidden?: boolean
+  /** 单击或自动触发的对象动画分组；未设置表示无对象动画。 */
+  readonly animations?: readonly PptxAnimationGroup[]
   readonly shapes: readonly PptxVisualShape[]
   readonly notes: string | null
 }
@@ -920,6 +953,11 @@ function shapeName(el: Element): string | undefined {
   return name || undefined
 }
 
+function shapeIdOf(el: Element): string | undefined {
+  const id = firstDesc(el, 'cNvPr')?.getAttribute('id')?.trim()
+  return id || undefined
+}
+
 async function parseTextShape(
   sp: Element,
   layoutPlaceholders: Map<string, { box: RawBox; fontSize: number | null }>,
@@ -1354,6 +1392,101 @@ function parseSlideTransition(slideDoc: Document): PptxSlideTransition | null {
   return advanceMs ? { effect, speed, advanceMs } : { effect, speed }
 }
 
+function animationEffectOf(cTn: Element): PptxAnimationEffect {
+  const presetClass = cTn.getAttribute('presetClass') ?? ''
+  const presetId = Number(cTn.getAttribute('presetID') ?? '')
+  const animEffect = descendants(cTn, 'animEffect')[0]
+  const filter = (animEffect?.getAttribute('filter') ?? '').toLowerCase()
+  if (presetClass === 'emph') return 'pulse'
+  if (presetClass === 'exit') {
+    if (filter.includes('zoom')) return 'zoom-out'
+    if (filter.includes('wipe')) return 'wipe-out'
+    if (filter.includes('slide') || filter.includes('fly')) return 'fly-out'
+    if (filter.includes('fade') || presetId === 10) return 'fade-out'
+    if (presetId === 1 || !animEffect) return 'disappear'
+    return 'fade-out'
+  }
+  if (filter.includes('zoom') || presetId === 23) return 'zoom-in'
+  if (filter.includes('wipe') || presetId === 22) return 'wipe-in'
+  if (filter.includes('slide') || filter.includes('fly') || presetId === 2) return 'fly-in'
+  if (filter.includes('fade') || presetId === 10) return 'fade-in'
+  if (presetId === 1 && !animEffect) return 'appear'
+  return 'fade-in'
+}
+
+function animationDurationOf(cTn: Element): number {
+  for (const node of [cTn, ...descendants(cTn, 'cTn')]) {
+    const raw = numAttr(node, 'dur')
+    if (raw !== null && raw > 0) return Math.min(10000, Math.round(raw))
+  }
+  return 500
+}
+
+function animationDelayOf(cTn: Element): number {
+  for (const cond of descendants(cTn, 'cond')) {
+    const raw = cond.getAttribute('delay')
+    if (!raw || raw === 'indefinite') continue
+    const value = Number(raw)
+    if (Number.isFinite(value) && value >= 0) return Math.min(60000, Math.round(value))
+  }
+  return 0
+}
+
+function animationTriggerOf(cTn: Element): PptxAnimationTrigger {
+  const nodeType = cTn.getAttribute('nodeType') ?? ''
+  if (nodeType === 'clickEffect') return 'click'
+  if (nodeType === 'withEffect' || nodeType === 'withGroup') return 'with'
+  if (nodeType === 'afterEffect' || nodeType === 'afterGroup') return 'after'
+  let cursor: Element | null = cTn
+  while (cursor) {
+    const ownList = firstKid(cursor, 'stCondLst')
+    const delay = ownList ? kids(ownList, 'cond')[0]?.getAttribute('delay') : undefined
+    if (delay === 'indefinite') return 'click'
+    cursor = cursor.parentElement
+  }
+  return 'with'
+}
+
+function parseSlideAnimations(
+  slideDoc: Document,
+  shapes: readonly PptxVisualShape[],
+): PptxAnimationGroup[] {
+  const timing = firstDesc(slideDoc.documentElement, 'timing')
+  if (!timing) return []
+  const indexByShapeId = new Map<string, number>()
+  shapes.forEach((shape, index) => {
+    if (shape.shapeId) indexByShapeId.set(shape.shapeId, index)
+  })
+  if (indexByShapeId.size === 0) return []
+  const groups: Array<{ steps: PptxAnimationStep[] }> = []
+  for (const cTn of descendants(timing, 'cTn')) {
+    const presetClass = cTn.getAttribute('presetClass') ?? ''
+    if (presetClass !== 'entr' && presetClass !== 'exit' && presetClass !== 'emph') continue
+    const spids = Array.from(
+      new Set(
+        descendants(cTn, 'spTgt')
+          .map((target) => target.getAttribute('spid')?.trim() ?? '')
+          .filter(Boolean),
+      ),
+    )
+    const shapeIndexes = spids
+      .map((spid) => indexByShapeId.get(spid))
+      .filter((index): index is number => index !== undefined)
+    if (shapeIndexes.length === 0) continue
+    const trigger = animationTriggerOf(cTn)
+    const step: PptxAnimationStep = {
+      trigger,
+      effect: animationEffectOf(cTn),
+      shapeIndexes: Array.from(new Set(shapeIndexes)),
+      durationMs: animationDurationOf(cTn),
+      delayMs: animationDelayOf(cTn),
+    }
+    if (trigger === 'click' || groups.length === 0) groups.push({ steps: [step] })
+    else groups[groups.length - 1]?.steps.push(step)
+  }
+  return groups.filter((group) => group.steps.length > 0).map((group) => ({ steps: group.steps }))
+}
+
 export async function parsePptxVisual(buffer: ArrayBuffer): Promise<PptxVisualDeck> {
   const JSZip = await loadZip()
   const zip = await JSZip.loadAsync(buffer)
@@ -1496,10 +1629,12 @@ export async function parsePptxVisual(buffer: ArrayBuffer): Promise<PptxVisualDe
       const textShape = await parseTextShape(sp, placeholderMap, cx, cy, colorContext, zip, rels)
       const shape = textShape ?? (await parseBasicShape(sp, cx, cy, colorContext, zip, rels))
       const hyperlink = shapeHyperlinkOf(sp, rels)
+      const shapeId = shapeIdOf(sp)
       if (shape) {
         shapes.push({
           ...shape,
           sourceIndex: spIndex,
+          ...(shapeId ? { shapeId } : {}),
           ...(hyperlink ? { hyperlink } : {}),
         })
       }
@@ -1510,10 +1645,12 @@ export async function parsePptxVisual(buffer: ArrayBuffer): Promise<PptxVisualDe
       if (!pic) continue
       const shape = await parsePictureShape(zip, pic, rels, cx, cy)
       const hyperlink = shapeHyperlinkOf(pic, rels)
+      const shapeId = shapeIdOf(pic)
       if (shape) {
         shapes.push({
           ...shape,
           sourceIndex: picIndex,
+          ...(shapeId ? { shapeId } : {}),
           ...(hyperlink ? { hyperlink } : {}),
         })
       }
@@ -1527,10 +1664,12 @@ export async function parsePptxVisual(buffer: ArrayBuffer): Promise<PptxVisualDe
         (await parseChartShape(frame, cx, cy, zip, rels)) ??
         (await parseDiagramShape(frame, cx, cy, zip, rels))
       const hyperlink = shapeHyperlinkOf(frame, rels)
+      const shapeId = shapeIdOf(frame)
       if (shape) {
         shapes.push({
           ...shape,
           sourceIndex: frameIndex,
+          ...(shapeId ? { shapeId } : {}),
           ...(shape.kind !== 'chart' && shape.kind !== 'diagram' && hyperlink ? { hyperlink } : {}),
         })
       }
@@ -1557,6 +1696,7 @@ export async function parsePptxVisual(buffer: ArrayBuffer): Promise<PptxVisualDe
       }
     }
 
+    const animations = parseSlideAnimations(slideDoc, shapes)
     slides.push({
       index: i + 1,
       slidePath,
@@ -1566,6 +1706,7 @@ export async function parsePptxVisual(buffer: ArrayBuffer): Promise<PptxVisualDe
       hidden:
         slideDoc.documentElement.getAttribute('show') === '0' ||
         slideDoc.documentElement.getAttribute('show') === 'false',
+      ...(animations.length > 0 ? { animations } : {}),
       backgroundImage,
       shapes,
       notes,
