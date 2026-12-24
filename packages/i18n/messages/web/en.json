@@ -11044,6 +11044,25 @@
       "all": "All",
       "create": "New article",
       "empty": "No articles"
+    },
+    "distributionSettlementsPage": {
+      "stPending": "Pending",
+      "stProcessing": "Settling",
+      "stSettled": "Settled",
+      "stApproved": "Approved",
+      "stFailed": "Settlement failed",
+      "stRejected": "Rejected",
+      "colSettleNo": "Settlement #",
+      "colPeriod": "Period",
+      "colAmount": "Amount",
+      "colStatus": "Status",
+      "colProcessedAt": "Processed at",
+      "back": "Back to distribution center",
+      "title": "Settlement records",
+      "subtitle": "Commission settlements and period records",
+      "loadFailed": "Failed to load settlement records",
+      "retry": "Retry",
+      "empty": "No settlement records"
     }
   },
   "connectors": {

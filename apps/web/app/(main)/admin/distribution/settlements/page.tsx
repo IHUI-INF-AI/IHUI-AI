@@ -9,7 +9,7 @@ import { formatDateTimeYmdHm } from '@/lib/format'
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
-import { useLocale } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 
 import { fetchApiOrThrow as safeFetch } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -48,16 +48,16 @@ const STATUS_CLS: Record<string, string> = {
   rejected: 'bg-red-500/10 text-red-600 dark:text-red-500',
 }
 
-const STATUS_LABEL: Record<string, string> = {
-  pending: '待结算',
-  processing: '结算中',
-  settled: '已结算',
-  approved: '已通过',
-  failed: '结算失败',
-  rejected: '已拒绝',
-}
-
 export default function AdminDistributionSettlementsPage() {
+  const t = useTranslations('admin.distributionSettlementsPage')
+  const statusLabels: Record<string, string> = {
+    pending: t('stPending'),
+    processing: t('stProcessing'),
+    settled: t('stSettled'),
+    approved: t('stApproved'),
+    failed: t('stFailed'),
+    rejected: t('stRejected'),
+  }
   const locale = useLocale()
   const [page, setPage] = React.useState(1)
 
@@ -82,17 +82,17 @@ export default function AdminDistributionSettlementsPage() {
   const columns: Column<Settlement>[] = [
     {
       key: 'settleNo',
-      title: '结算单号',
+      title: t('colSettleNo'),
       render: (it) => <span className="font-medium">{it.settleNo ?? it.id}</span>,
     },
     {
       key: 'period',
-      title: '周期',
+      title: t('colPeriod'),
       render: (it) => <span className="text-muted-foreground">{fmtPeriod(it)}</span>,
     },
     {
       key: 'amount',
-      title: '金额',
+      title: t('colAmount'),
       align: 'right',
       render: (it) => (
         <span
@@ -109,7 +109,7 @@ export default function AdminDistributionSettlementsPage() {
     },
     {
       key: 'status',
-      title: '状态',
+      title: t('colStatus'),
       render: (it) => (
         <span
           className={cn(
@@ -117,13 +117,13 @@ export default function AdminDistributionSettlementsPage() {
             STATUS_CLS[it.status] ?? 'bg-muted text-muted-foreground',
           )}
         >
-          {STATUS_LABEL[it.status] ?? it.status}
+          {statusLabels[it.status] ?? it.status}
         </span>
       ),
     },
     {
       key: 'processedAt',
-      title: '操作时间',
+      title: t('colProcessedAt'),
       render: (it) => (
         <span className="text-muted-foreground">{formatDateTimeYmdHm(it.processedAt ?? it.createdAt, locale)}</span>
       ),
@@ -136,17 +136,17 @@ export default function AdminDistributionSettlementsPage() {
         href="/admin/distribution"
         className="inline-flex items-center gap-1.5 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
-        返回分销中心
+        {t('back')}
       </Link>
 
-      <AdminPageHeading title="结算记录" subtitle="佣金结算单与周期记录" />
+      <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
 
       {listQ.isError && (
         <ErrorState
-          message="结算记录加载失败"
+          message={t('loadFailed')}
           hint={toFriendlyOr(listQ.error, '')}
           onRetry={() => void listQ.refetch()}
-          retryLabel="重试"
+          retryLabel={t('retry')}
         />
       )}
 
@@ -155,7 +155,7 @@ export default function AdminDistributionSettlementsPage() {
         data={items}
         rowKey={(it) => it.id}
         loading={listQ.isLoading}
-        emptyState={<Empty title="暂无结算记录" variant="dense" />}
+        emptyState={<Empty title={t('empty')} variant="dense" />}
         pagination={{ page, pageSize: PAGE_SIZE, total }}
         onPageChange={setPage}
       />

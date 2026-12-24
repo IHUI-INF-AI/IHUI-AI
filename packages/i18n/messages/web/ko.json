@@ -11074,6 +11074,25 @@
       "all": "전체",
       "create": "새 기사",
       "empty": "기사가 없습니다"
+    },
+    "distributionSettlementsPage": {
+      "stPending": "정산 대기",
+      "stProcessing": "정산 중",
+      "stSettled": "정산 완료",
+      "stApproved": "승인됨",
+      "stFailed": "정산 실패",
+      "stRejected": "거부됨",
+      "colSettleNo": "정산 번호",
+      "colPeriod": "기간",
+      "colAmount": "금액",
+      "colStatus": "상태",
+      "colProcessedAt": "처리 시간",
+      "back": "유통 센터로 돌아가기",
+      "title": "정산 기록",
+      "subtitle": "수수료 정산서 및 기간 기록",
+      "loadFailed": "정산 기록을 불러오지 못했습니다",
+      "retry": "다시 시도",
+      "empty": "정산 기록이 없습니다"
     }
   },
   "connectors": {
