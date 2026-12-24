@@ -9,7 +9,27 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { buildAutoPoolCandidates } from '../src/services/chat-auto-resolve.js'
+import {
+  buildAutoPoolCandidates,
+  isKnownGoodAutoCandidate,
+} from '../src/services/chat-auto-resolve.js'
+
+describe('isKnownGoodAutoCandidate(自动模式优先预检 default 行)', () => {
+  it('目录 default 行(裸 id 或带 provider 前缀)命中', () => {
+    expect(isKnownGoodAutoCandidate({ requestModel: 'default', handle: 'cursor/default' })).toBe(true)
+    expect(isKnownGoodAutoCandidate({ requestModel: 'workbuddy/default', handle: 'default' })).toBe(true)
+  })
+
+  it('其他模型不误判', () => {
+    expect(
+      isKnownGoodAutoCandidate({
+        requestModel: 'person-deepseek-v4-1-flash-261017',
+        handle: 'doubao/person-deepseek-v4-1-flash-261017',
+      }),
+    ).toBe(false)
+    expect(isKnownGoodAutoCandidate({ requestModel: 'auto', handle: 'workbuddy/auto' })).toBe(false)
+  })
+})
 
 describe('buildAutoPoolCandidates(自动候选链)', () => {
   it('同一裸模型挂 3 个反代端口 ⇒ 合成 1 条,发裸名让执行层跨端口', () => {
