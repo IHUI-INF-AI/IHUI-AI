@@ -10629,6 +10629,31 @@
       "loading": "Reading remote Magpie…",
       "loadFailed": "Failed to read remote Magpie",
       "empty": "No remote Magpie connected yet."
+    },
+    "pluginPiRow": {
+      "statusDone": "Completed",
+      "statusFailed": "Failed",
+      "statusPrompt": "Input required",
+      "statusPending": "Waiting",
+      "signedIn": "Signed in ({method})",
+      "notSignedIn": "Not signed in",
+      "modelCount": "{count} models",
+      "pluginPrefix": "Plugin ",
+      "gatewayModels": "Gateway models: {models}",
+      "gatewayModelsMore": " and {count} total",
+      "refreshing": "Refreshing…",
+      "refresh": "Refresh models",
+      "testing": "Testing…",
+      "testRequest": "Test request",
+      "logout": "Sign out",
+      "starting": "Starting…",
+      "loginWith": "Sign in ({name})",
+      "login": "Sign in",
+      "loginStatus": "Login status: {status}",
+      "authLink": "Authorization link:",
+      "selectPlaceholder": "Select",
+      "submitting": "Submitting…",
+      "submit": "Submit"
     }
   },
   "connectors": {
