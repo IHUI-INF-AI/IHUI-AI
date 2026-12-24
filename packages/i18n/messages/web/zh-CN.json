@@ -11405,6 +11405,33 @@
         "delete": "删除",
         "noData": "暂无数据"
       }
+    },
+    "crewSessionPage": {
+      "noStreamResponse": "未获得流响应",
+      "userStopped": "⏹ 用户已停止",
+      "loadingSession": "加载会话...",
+      "backToAgents": "返回智能体管理",
+      "loadFailed": "加载失败",
+      "retry": "重试",
+      "back": "返回",
+      "untitledSession": "未命名会话",
+      "stop": "停止",
+      "startStream": "流式执行",
+      "input": "输入",
+      "finalOutput": "最终输出",
+      "createdCompleted": "创建: {createdAt} · 完成: {completedAt}",
+      "tabTasks": "任务 ({count})",
+      "tabMessages": "消息 ({count})",
+      "tabArtifacts": "产物 ({count})",
+      "tabLogs": "实时日志 ({count})",
+      "noTasks": "暂无任务",
+      "noMessages": "暂无消息",
+      "noArtifacts": "暂无产物",
+      "errorPrefix": "错误: {message}",
+      "liveLogs": "实时日志",
+      "running": "运行中...",
+      "idle": "空闲",
+      "clickToStream": "点击「流式执行」开始..."
     }
   },
   "connectors": {

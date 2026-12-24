@@ -11405,6 +11405,33 @@
         "delete": "Delete",
         "noData": "No data"
       }
+    },
+    "crewSessionPage": {
+      "noStreamResponse": "No stream response received",
+      "userStopped": "⏹ Stopped by user",
+      "loadingSession": "Loading session...",
+      "backToAgents": "Back to agent management",
+      "loadFailed": "Load failed",
+      "retry": "Retry",
+      "back": "Back",
+      "untitledSession": "Untitled session",
+      "stop": "Stop",
+      "startStream": "Run stream",
+      "input": "Input",
+      "finalOutput": "Final output",
+      "createdCompleted": "Created: {createdAt} · Completed: {completedAt}",
+      "tabTasks": "Tasks ({count})",
+      "tabMessages": "Messages ({count})",
+      "tabArtifacts": "Artifacts ({count})",
+      "tabLogs": "Live logs ({count})",
+      "noTasks": "No tasks",
+      "noMessages": "No messages",
+      "noArtifacts": "No artifacts",
+      "errorPrefix": "Error: {message}",
+      "liveLogs": "Live logs",
+      "running": "Running...",
+      "idle": "Idle",
+      "clickToStream": "Click \"Run stream\" to start..."
     }
   },
   "connectors": {
