@@ -9,6 +9,7 @@
  * 列表 / 新建 / 编辑（成员、策略、stays、规则、分类器）/ 复制 / 删除。
  */
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Copy, Loader2, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
@@ -27,6 +28,7 @@ import {
 const CLOSED: EditorState = { open: false, mode: 'create', group: null }
 
 export function RoutingGroupsAdminPanel() {
+  const t = useTranslations('admin.routingGroupsAdmin')
   const qc = useQueryClient()
   const { confirm, ConfirmDialogRenderer } = useConfirm()
   const [editor, setEditor] = React.useState<EditorState>(CLOSED)
@@ -51,18 +53,18 @@ export function RoutingGroupsAdminPanel() {
       if (!r.success) throw apiFailureToError(r)
     },
     onSuccess: () => {
-      toast.success('路由组已删除')
+      toast.success(t('deleted'))
       invalidate()
     },
-    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '删除失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : t('deleteFailed')),
   })
 
   const groups = q.data ?? []
 
   const askDelete = async (group: RoutingGroupAdminRow) => {
     const ok = await confirm({
-      title: '删除路由组',
-      description: `确定删除路由组 group/${group.slug}？组内成员会一并删除。`,
+      title: t('deleteTitle'),
+      description: t('deleteDesc', { slug: group.slug }),
       variant: 'destructive',
     })
     if (ok) deleteMut.mutate(group.id)
@@ -73,10 +75,11 @@ export function RoutingGroupsAdminPanel() {
       <ConfirmDialogRenderer />
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 className="text-body font-medium">路由组管理（规则 / 会话保持 / 意图分类器）</h2>
+          <h2 className="text-body font-medium">{t('title')}</h2>
           <p className="text-label text-muted-foreground">
-            对外调用模型名写 <code>group/&lt;slug&gt;</code>
-            。规则按顺序匹配（第一条命中生效），会话保持控制同一轮/同一会话是否换成员，意图判断模型可按意图选模型与推理强度。
+            {t('descPrefix')}
+            <code>group/&lt;slug&gt;</code>
+            {t('descSuffix')}
           </p>
         </div>
         <div className="flex gap-2">
@@ -87,11 +90,11 @@ export function RoutingGroupsAdminPanel() {
             disabled={q.isFetching}
           >
             <RefreshCw className={q.isFetching ? 'h-4 w-4 animate-spin' : 'h-4 w-4'} aria-hidden />
-            刷新
+            {t('refresh')}
           </Button>
           <Button size="sm" onClick={() => setEditor({ open: true, mode: 'create', group: null })}>
             <Plus className="h-4 w-4" aria-hidden />
-            新建路由组
+            {t('create')}
           </Button>
         </div>
       </div>
@@ -99,14 +102,14 @@ export function RoutingGroupsAdminPanel() {
       {q.isLoading ? (
         <div className="flex items-center gap-2 text-label text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-          加载中...
+          {t('loading')}
         </div>
       ) : q.error ? (
         <p className="text-label text-destructive">{toUserFriendlyMessage(q.error)}</p>
       ) : groups.length === 0 ? (
         <Card>
           <CardContent className="min-[640px]:p-3 p-3 py-8 text-center text-label text-muted-foreground">
-            还没有路由组，点「新建路由组」创建第一个。
+            {t('empty')}
           </CardContent>
         </Card>
       ) : (
@@ -132,21 +135,19 @@ export function RoutingGroupsAdminPanel() {
                           : 'shrink-0 rounded-md bg-emerald-500/10 px-2 py-0.5 text-emerald-600 dark:text-emerald-400'
                       }
                     >
-                      {g.enabled === false ? '已停用' : '启用中'}
+                      {g.enabled === false ? t('disabled') : t('enabled')}
                     </span>
                   </div>
                   <div className="space-y-0.5 text-muted-foreground">
                     <div>
-                      策略：{g.strategy} · 会话保持：{g.stays ?? 'auto'} · 成员 {enabledMembers}/
-                      {members.length} 启用
+                      {t('summary', { strategy: g.strategy, stays: g.stays ?? 'auto', enabled: enabledMembers, total: members.length })}
                     </div>
                     <div>
-                      规则 {ruleCount} 条 · 分类器：{g.classifier || '未配置'} · 超时{' '}
-                      {g.classifyTimeout ?? 15}s
+                      {t('rules', { count: ruleCount, classifier: g.classifier || t('unset'), timeout: g.classifyTimeout ?? 15 })}
                     </div>
                     {members.length > 0 ? (
                       <div className="truncate" title={members.map((m) => m.model).join(' → ')}>
-                        成员：{members.map((m) => m.model).join(' → ')}
+                        {t('members', { members: members.map((m) => m.model).join(' → ') })}
                       </div>
                     ) : null}
                     {g.remark ? <div className="truncate">{g.remark}</div> : null}
@@ -158,7 +159,7 @@ export function RoutingGroupsAdminPanel() {
                       onClick={() => setEditor({ open: true, mode: 'edit', group: g })}
                     >
                       <Pencil className="h-3.5 w-3.5" aria-hidden />
-                      编辑
+                      {t('edit')}
                     </Button>
                     <Button
                       size="xs"
@@ -166,7 +167,7 @@ export function RoutingGroupsAdminPanel() {
                       onClick={() => setEditor({ open: true, mode: 'copy', group: g })}
                     >
                       <Copy className="h-3.5 w-3.5" aria-hidden />
-                      复制
+                      {t('copy')}
                     </Button>
                     <Button
                       size="xs"
@@ -175,7 +176,7 @@ export function RoutingGroupsAdminPanel() {
                       onClick={() => void askDelete(g)}
                     >
                       <Trash2 className="h-3.5 w-3.5" aria-hidden />
-                      删除
+                      {t('del')}
                     </Button>
                   </div>
                 </CardContent>

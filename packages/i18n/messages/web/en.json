@@ -10460,6 +10460,28 @@
       "targetsInvalid": "Recipients per action must be an integer from {min} to {max}",
       "actionsInvalid": "Actions per hour must be an integer from {min} to {max}",
       "disabledHint": "Write actions are off by default. When enabled, they are still limited to {maxTargets} recipients per action and {maxActions} actions per hour."
+    },
+    "routingGroupsAdmin": {
+      "deleted": "Routing group deleted",
+      "deleteFailed": "Delete failed",
+      "deleteTitle": "Delete routing group",
+      "deleteDesc": "Delete routing group group/{slug}? Its members will also be deleted.",
+      "title": "Routing groups (rules / session affinity / intent classifier)",
+      "descPrefix": "Use ",
+      "descSuffix": " as the model name for external calls. Rules match in order (the first match wins); session affinity controls whether a turn or conversation switches members; the intent classifier model can pick models and reasoning effort by intent.",
+      "refresh": "Refresh",
+      "create": "New routing group",
+      "loading": "Loading...",
+      "empty": "No routing groups yet. Click \"New routing group\" to create the first one.",
+      "disabled": "Disabled",
+      "enabled": "Active",
+      "summary": "Strategy: {strategy} · Session affinity: {stays} · Members {enabled}/{total} enabled",
+      "rules": "Rules: {count} · Classifier: {classifier} · Timeout {timeout}s",
+      "unset": "Not configured",
+      "members": "Members: {members}",
+      "edit": "Edit",
+      "copy": "Copy",
+      "del": "Delete"
     }
   },
   "connectors": {

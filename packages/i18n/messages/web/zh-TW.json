@@ -10460,6 +10460,28 @@
       "targetsInvalid": "單次人數需為 {min}–{max} 的整數",
       "actionsInvalid": "每小時次數需為 {min}–{max} 的整數",
       "disabledHint": "寫入動作預設關閉，開啟後仍受單次 {maxTargets} 人 / 每小時 {maxActions} 次限制。"
+    },
+    "routingGroupsAdmin": {
+      "deleted": "路由群組已刪除",
+      "deleteFailed": "刪除失敗",
+      "deleteTitle": "刪除路由群組",
+      "deleteDesc": "確定刪除路由群組 group/{slug}？群組內成員會一併刪除。",
+      "title": "路由群組管理（規則 / 會話保持 / 意圖分類器）",
+      "descPrefix": "對外呼叫模型名稱請寫 ",
+      "descSuffix": "。規則依序比對（第一條命中即生效），會話保持控制同一輪/同一會話是否更換成員，意圖判斷模型可依意圖選擇模型與推理強度。",
+      "refresh": "重新整理",
+      "create": "新增路由群組",
+      "loading": "載入中...",
+      "empty": "還沒有路由群組，點「新增路由群組」建立第一個。",
+      "disabled": "已停用",
+      "enabled": "啟用中",
+      "summary": "策略：{strategy} · 會話保持：{stays} · 成員 {enabled}/{total} 啟用",
+      "rules": "規則 {count} 條 · 分類器：{classifier} · 逾時 {timeout}s",
+      "unset": "未設定",
+      "members": "成員：{members}",
+      "edit": "編輯",
+      "copy": "複製",
+      "del": "刪除"
     }
   },
   "connectors": {
