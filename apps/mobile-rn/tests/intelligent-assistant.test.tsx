@@ -84,11 +84,11 @@ describe('IntelligentAssistant (mobile-rn)', () => {
     expect(getByText('都在智汇社区')).toBeTruthy()
   })
 
-  it('renders official xiaofang mascot by default', () => {
+  it('renders official waving xiaofang mascot by default', () => {
     const { container } = render(<IntelligentAssistant />, { wrapper })
     const images = container.querySelectorAll('img')
     expect(images.length).toBe(1)
-    expect(container.innerHTML).toContain('xiaofang-assets/xiaofang.webp')
+    expect(container.innerHTML).toContain('xiaofang-assets/xiaofang-wave-still.webp')
   })
 
   it('uses robotImage override when provided', () => {
