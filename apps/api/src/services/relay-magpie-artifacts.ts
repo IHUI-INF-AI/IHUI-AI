@@ -1456,6 +1456,18 @@ export async function publishArtifact(
         }
         await atomicWrite(join(folder, 'meta.json'), JSON.stringify(meta))
         emitArtifactVersion(id, version.n)
+        // 已分享的制品发布新版本后自动刷新分享记录，避免公开页内容与记录/运行能力版本错位。
+        if (existing) {
+          const { shareArtifactLatest, shareFileExistsCheck } =
+            await import('./relay-magpie-artifacts-share.js')
+          if (shareFileExistsCheck(id, env)) {
+            try {
+              await shareArtifactLatest(id, env)
+            } catch {
+              // 分享刷新失败不回滚已落盘的新版本，也不扩大发布失败面。
+            }
+          }
+        }
         return { meta, version, html }
       } catch (e) {
         await fs.rm(tmpDir, { recursive: true, force: true }).catch(() => {})
