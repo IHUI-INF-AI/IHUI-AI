@@ -3696,3 +3696,14 @@
 - **验证读数**：`relay-magpie-artifacts-shell-tools.test.ts` **3/3** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有 `setShareAccess`、`setShareAccess` 校验逻辑与 `.trow` 控件样式，未新增分享存储或第二套访问控制接口。
 - **边界说明**：对话框仍不提供邀请链接铸造/撤销与访问申请审批；未做真实浏览器/真机截图验收，生产独立服务器尚未部署本批。
+
+### 第 499 批（2026-12-24）：存储与权限对话框补齐邀请链接铸造与撤销
+
+- **缺口与目标**：上游分享 ACL 支持铸造一次性或限次、带有效期的邀请链接并在需要时撤销；我方第 498 批已能切换访问模式，但受邀访问时仍无法在对话框内生成与撤销邀请链接。
+- **实现**：
+  - `services/relay-magpie-artifacts-shell-api.ts`：新增 `links`、`link-create`、`link-revoke` 三个 `shell` 专属动作；`link-create` 复用 `createShareInviteLink` 接收 `role`/`maxUses`/`ttlHours`，`link-revoke` 复用 `revokeShareInviteLink`，均返回脱敏后的链接列表（`id`/`url`/`role`/`maxUses`/`uses`/`exp`）。
+  - `services/relay-magpie-artifacts-shell.ts`：`renderStoragePerm` 新增邀请链接区：`Invite link role` 下拉、最大使用次数、有效小时数（0 为永不过期）与 `Create invite link` 按钮；已铸造链接逐条展示地址、角色、已用/上限次数、过期时间，并提供 `Copy` 与确认后 `Revoke` 按钮；`openStorageDialog` 并行拉取 `invite` 与 `links`。
+  - `tests/relay-magpie-artifacts-shell-tools.test.ts`：静态断言新增邀请链接文案与动作；服务端用例新增 `page` 角色调用 `links` 返回 403、初始列表为空、铸造 2 次 24 小时 `interact` 链接成功并返回邀请地址、非法角色返回 400、撤销后列表清空。
+- **验证读数**：`relay-magpie-artifacts-shell-tools.test.ts` **3/3** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有 `createShareInviteLink`、`revokeShareInviteLink`、`sharedArtifact` 分享存储与 `.trow` 控件样式，未新建邀请链接存储。
+- **边界说明**：对话框仍不提供访问申请审批与访客逐条 ACL 管理；未做真实浏览器/真机截图验收，生产独立服务器尚未部署本批。
