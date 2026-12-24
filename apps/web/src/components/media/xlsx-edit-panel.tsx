@@ -739,6 +739,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
     columns: Record<number, string[]>
   }>({ sheetId: '', columns: {} })
   const [featurePanel, setFeaturePanel] = React.useState<'cond' | 'validate' | null>(null)
+  const [formatPainter, setFormatPainter] = React.useState<SpreadsheetCellStyle | null>(null)
   const [condKind, setCondKind] = React.useState<XlsxConditionalKind>('greaterThan')
   const [condValue, setCondValue] = React.useState('')
   const [condValue2, setCondValue2] = React.useState('')
@@ -868,6 +869,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
     setFilterPopoverCol(null)
     setFilterCriteria({ sheetId: '', columns: {} })
     setFeaturePanel(null)
+    setFormatPainter(null)
     resetEditSession()
 
     void file
@@ -2093,6 +2095,120 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
     }))
   }
 
+  const handleFormatPainter = (): void => {
+    if (!stylesSupported) {
+      toast.error(t('styleUnsupported'))
+      return
+    }
+    const target = selectionAbsRange()
+    if (!target) {
+      toast.error(t('selectStyleCells'))
+      return
+    }
+    if (!formatPainter) {
+      const sheet = activeSheetOf(stateRef.current)
+      const point = selectionRef.current?.anchor
+      if (!sheet || !point) return
+      const style = sheet.styles[cellRefAt(sheet, point.row, point.col)]
+      if (!style || Object.keys(style).length === 0) {
+        toast.error(t('painterEmpty'))
+        return
+      }
+      setFormatPainter(style)
+      toast.success(t('painterCopied'))
+      return
+    }
+    const cleared = mergeStylePatch(undefined, CLEAR_FORMAT_PATCH)
+    const painted = mergeStylePatch(cleared, formatPainter as XlsxStylePatch)
+    const rectNow = rectOfSelection(selectionRef.current, target.sheet)
+    if (!rectNow) return
+    resetEditSession()
+    mutate((state) => ({
+      ...state,
+      sheets: state.sheets.map((item) => {
+        if (item.id !== target.sheet.id) return item
+        const styles = { ...item.styles }
+        for (let r = rectNow.r1; r <= rectNow.r2; r += 1) {
+          for (let c = rectNow.c1; c <= rectNow.c2; c += 1) {
+            const ref = cellRefAt(item, r, c)
+            if (Object.keys(painted).length === 0) delete styles[ref]
+            else styles[ref] = { ...painted }
+          }
+        }
+        return { ...item, styles }
+      }),
+    }))
+    setFormatPainter(null)
+  }
+
+  const fillSelectionSeries = (direction: 'down' | 'right'): void => {
+    const sheet = activeSheetOf(stateRef.current)
+    const rectNow = rectOfSelection(selectionRef.current, sheet)
+    if (!sheet || !rectNow) {
+      toast.error(t('selectStyleCells'))
+      return
+    }
+    if (direction === 'down' ? rectNow.r1 === rectNow.r2 : rectNow.c1 === rectNow.c2) {
+      toast.error(direction === 'down' ? t('fillDownNeedsRange') : t('fillRightNeedsRange'))
+      return
+    }
+    resetEditSession()
+    const numericPattern = (first: string, second: string): number | null => {
+      const a = Number(first.trim())
+      const b = Number(second.trim())
+      if (first.trim() === '' || second.trim() === '') return null
+      if (!Number.isFinite(a) || !Number.isFinite(b)) return null
+      return b - a
+    }
+    mutate((state) => ({
+      ...state,
+      sheets: state.sheets.map((item) => {
+        if (item.id !== sheet.id) return item
+        const raws = item.raws.map((row) => [...row])
+        const rows = item.rows.map((row) => [...row])
+        const writeCell = (r: number, c: number, raw: string): void => {
+          while (raws[r] === undefined) raws.push([])
+          while (rows[r] === undefined) rows.push([])
+          raws[r]![c] = raw
+          const ref = cellRefAt(item, r, c)
+          rows[r]![c] = displayValueFromRaw(raw, item.styles[ref])
+        }
+        if (direction === 'down') {
+          for (let c = rectNow.c1; c <= rectNow.c2; c += 1) {
+            const first = String(item.raws[rectNow.r1]?.[c] ?? '')
+            const second = String(item.raws[rectNow.r1 + 1]?.[c] ?? '')
+            const step = numericPattern(first, second)
+            const base = Number(first.trim())
+            for (let r = rectNow.r1 + 1; r <= rectNow.r2; r += 1) {
+              const offset = r - rectNow.r1
+              const raw =
+                step !== null && Number.isFinite(base)
+                  ? String(Number((base + step * offset).toFixed(10)))
+                  : first
+              writeCell(r, c, raw)
+            }
+          }
+        } else {
+          for (let r = rectNow.r1; r <= rectNow.r2; r += 1) {
+            const first = String(item.raws[r]?.[rectNow.c1] ?? '')
+            const second = String(item.raws[r]?.[rectNow.c1 + 1] ?? '')
+            const step = numericPattern(first, second)
+            const base = Number(first.trim())
+            for (let c = rectNow.c1 + 1; c <= rectNow.c2; c += 1) {
+              const offset = c - rectNow.c1
+              const raw =
+                step !== null && Number.isFinite(base)
+                  ? String(Number((base + step * offset).toFixed(10)))
+                  : first
+              writeCell(r, c, raw)
+            }
+          }
+        }
+        return { ...item, raws, rows }
+      }),
+    }))
+  }
+
   const save = async (): Promise<void> => {
     if (!originalBytes || saving) return
     const state = stateRef.current
@@ -2771,6 +2887,31 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
               disabled={!stylesSupported || !activeSheet}
             >
               {t('clearFormatShort')}
+            </ToolButton>
+            <ToolButton
+              title={formatPainter ? t('painterApplyTitle') : t('painterCopyTitle')}
+              onClick={handleFormatPainter}
+              disabled={!stylesSupported || !activeSheet}
+              active={Boolean(formatPainter)}
+              testId="xlsx-edit-format-painter"
+            >
+              {formatPainter ? t('painterApply') : t('formatPainter')}
+            </ToolButton>
+            <ToolButton
+              title={t('fillDownTitle')}
+              onClick={() => fillSelectionSeries('down')}
+              disabled={!activeSheet || !activePoint}
+              testId="xlsx-edit-fill-down"
+            >
+              {t('fillDown')}
+            </ToolButton>
+            <ToolButton
+              title={t('fillRightTitle')}
+              onClick={() => fillSelectionSeries('right')}
+              disabled={!activeSheet || !activePoint}
+              testId="xlsx-edit-fill-right"
+            >
+              {t('fillRight')}
             </ToolButton>
             <span className="mx-0.5 h-5 w-px bg-border" />
             <ToolButton
