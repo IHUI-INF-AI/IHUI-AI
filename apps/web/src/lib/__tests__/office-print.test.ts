@@ -5,7 +5,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildImagePrintHtml,
+  docxPrintSections,
   formatPageNumberLabel,
+  mapPrintSectionsToCanvas,
   paperSizeMm,
   parsePrintPageRange,
   selectPrintPages,
@@ -87,6 +89,55 @@ describe('办公打印基础能力', () => {
     expect(() => parsePrintPageRange('3-1', 5)).toThrow('起始页不能大于结束页')
     expect(() => parsePrintPageRange('1-9', 5)).toThrow('超出总页数')
     expect(() => parsePrintPageRange('1;3', 5)).toThrow('页码格式不正确')
+  })
+
+  it('Word 打印按独立页面区域分页并映射到截图坐标', () => {
+    const host = document.createElement('div')
+    const page = (top: number, height: number): HTMLElement => {
+      const section = document.createElement('section')
+      section.className = 'docx'
+      section.getBoundingClientRect = () =>
+        ({
+          top,
+          left: 0,
+          right: 800,
+          bottom: top + height,
+          width: 800,
+          height,
+          x: 0,
+          y: top,
+          toJSON: () => ({}),
+        }) as DOMRect
+      host.appendChild(section)
+      return section
+    }
+    host.getBoundingClientRect = () =>
+      ({
+        top: 0,
+        left: 0,
+        right: 800,
+        bottom: 2300,
+        width: 800,
+        height: 2300,
+        x: 0,
+        y: 0,
+        toJSON: () => ({}),
+      }) as DOMRect
+    Object.defineProperty(host, 'scrollTop', { value: 0, writable: true })
+    page(24, 1100)
+    page(1154, 1100)
+    const sections = docxPrintSections(host)
+    expect(sections).toEqual([
+      { top: 24, bottom: 1124 },
+      { top: 1154, bottom: 2254 },
+    ])
+    expect(mapPrintSectionsToCanvas(sections, 2300, 3680)).toEqual([
+      { top: 38, bottom: 1799 },
+      { top: 1846, bottom: 3607 },
+    ])
+    host.innerHTML = ''
+    page(0, 1100)
+    expect(docxPrintSections(host)).toEqual([])
   })
 
   it('按页码筛选打印页面时保持升序并自动去重', () => {

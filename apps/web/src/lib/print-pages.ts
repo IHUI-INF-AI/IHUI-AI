@@ -404,6 +404,37 @@ export async function renderPdfToPageImages(
   }
 }
 
+/** 读取 docx-preview 渲染出的独立页面区域（相对元素内容顶部的 CSS 像素），少于两页时返回空数组沿用连续切片。 */
+export function docxPrintSections(element: HTMLElement): Array<{ top: number; bottom: number }> {
+  const pages = Array.from(element.querySelectorAll<HTMLElement>('section.docx'))
+  if (pages.length <= 1) return []
+  const elementRect = element.getBoundingClientRect()
+  const scrollTop = element.scrollTop || 0
+  const sections = pages
+    .map((page) => {
+      const rect = page.getBoundingClientRect()
+      const top = Math.max(0, rect.top - elementRect.top + scrollTop)
+      return { top, bottom: top + Math.max(0, rect.height) }
+    })
+    .filter((section) => section.bottom - section.top > 1)
+  return sections.length > 1 ? sections : []
+}
+
+/** 把 CSS 像素的分页区域映射到截图 canvas 坐标。 */
+export function mapPrintSectionsToCanvas(
+  sections: readonly { top: number; bottom: number }[],
+  cssHeight: number,
+  canvasHeight: number,
+): Array<{ top: number; bottom: number }> {
+  const ratio = canvasHeight / Math.max(1, cssHeight)
+  return sections
+    .map((section) => ({
+      top: Math.max(0, Math.floor(section.top * ratio)),
+      bottom: Math.max(0, Math.ceil(section.bottom * ratio)),
+    }))
+    .filter((section) => section.bottom - section.top > 1)
+}
+
 /** Word 渲染区按纸张宽度展开后截成整页图；打印完成后恢复原样式。 */
 export async function renderDocxElementToPageImages(
   element: HTMLElement,
@@ -416,6 +447,12 @@ export async function renderDocxElementToPageImages(
   element.style.setProperty('background', '#ffffff', 'important')
   try {
     await waitForDocumentReady(element.ownerDocument)
+    const cssSections = docxPrintSections(element)
+    const cssHeight = Math.max(
+      element.scrollHeight,
+      element.clientHeight,
+      element.getBoundingClientRect().height,
+    )
     const { default: html2canvas } = await import('html2canvas')
     const canvas = await html2canvas(element, {
       backgroundColor: '#ffffff',
@@ -426,11 +463,16 @@ export async function renderDocxElementToPageImages(
       windowHeight: Math.max(element.scrollHeight, element.clientHeight),
     })
     if (canvas.height < 2) throw new Error('Word 内容为空，无法打印')
+    const sections =
+      cssSections.length > 0
+        ? mapPrintSectionsToCanvas(cssSections, cssHeight, canvas.height)
+        : undefined
     return {
       pages: sliceCanvasToPaperPages(canvas, {
         paper: options.paper,
         orientation: options.orientation,
         maxPages: options.maxPages,
+        ...(sections && sections.length > 0 ? { sections } : {}),
       }),
       suggestedOrientation: options.orientation,
     }
