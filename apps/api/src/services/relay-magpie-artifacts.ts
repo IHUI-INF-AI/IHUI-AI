@@ -40,6 +40,11 @@ import {
   acquireFileLock as acquireSharedFileLock,
   FileLockError,
 } from './relay-magpie-file-lock.js'
+import {
+  ARTIFACT_SCRIPT_MAX_SOURCE,
+  isTextScriptBuffer,
+  wrapStandaloneReactArtifact,
+} from './relay-magpie-artifacts-jsx.js'
 
 export const ARTIFACT_ID_BYTES = 16
 export const ARTIFACT_ID_LEN = 26
@@ -1001,6 +1006,22 @@ async function resolvePublishContent(
   }
   if (input.filePath !== undefined) {
     const path = resolveArtifactLocalPath(input.filePath, callerDir)
+    // 独立 React 组件文件：自动包装为离线 React + Tailwind + Lucide 单文件 HTML。
+    if (/\.(jsx|tsx)$/i.test(path)) {
+      const sourceBuf = await readSourceFile(path, ARTIFACT_SCRIPT_MAX_SOURCE)
+      if (!isTextScriptBuffer(path, sourceBuf)) {
+        throw new ArtifactError('bad_request', 'a .jsx/.tsx page must be a UTF-8 text file')
+      }
+      const html = await wrapStandaloneReactArtifact(sourceBuf.toString('utf8'), path)
+      const buffer = Buffer.from(html, 'utf8')
+      if (buffer.length > ARTIFACT_MAX_PAGE) {
+        throw new ArtifactError(
+          'too_large',
+          `the wrapped page is ${buffer.length} bytes, over the ${ARTIFACT_MAX_PAGE} byte limit`,
+        )
+      }
+      return { html, buffer, files: [] }
+    }
     const buf = await readSourceFile(path, ARTIFACT_MAX_PAGE)
     return { html: buf.toString('utf8'), buffer: buf, files: [] }
   }

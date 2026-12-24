@@ -41,6 +41,7 @@ import {
   sharedPageRuntimeConfig,
 } from '../services/relay-magpie-artifacts-share-live.js'
 import { injectShareShell } from '../services/relay-magpie-artifacts-share-shell.js'
+import { readArtifactLib } from '../services/relay-magpie-artifacts-libs.js'
 import {
   ARTIFACT_SCRIPT_MAX_SOURCE,
   compileArtifactScript,
@@ -223,7 +224,11 @@ cf.addEventListener('submit',function(e){e.preventDefault();var b=cf.querySelect
     .send(html)
 }
 function rewriteSharedHtml(html: string, shareId: string): string {
-  return html.split('/_blob/').join(`/s/${shareId}/_blob/`)
+  return html
+    .split('/_blob/')
+    .join(`/s/${shareId}/_blob/`)
+    .split('/a/_libs/')
+    .join(`/s/${shareId}/_libs/`)
 }
 
 /** 分享页 Open Graph：邀请制分享只说 “Shared page”，不泄露标题与描述。 */
@@ -497,6 +502,20 @@ const magpieArtifactsShareRoutes: FastifyPluginAsync = async (server) => {
       return textReply(reply, 400, 'bad path')
     }
     const rel = parts.join('/')
+    // 离线库：分享页只读取捆绑资产，不暴露用户本地覆盖文件。
+    if (rel.startsWith('_libs/')) {
+      const lib = readArtifactLib(rel.slice('_libs/'.length), `/s/${share.id}/_libs/`, false)
+      if (!lib) return textReply(reply, 404, '404 page not found')
+      return reply
+        .status(200)
+        .header('Content-Type', lib.contentType)
+        .header('Content-Length', String(lib.data.length))
+        .header('Content-Security-Policy', sharePageCsp(share))
+        .header('X-Content-Type-Options', 'nosniff')
+        .header('Referrer-Policy', 'no-referrer')
+        .header('Cache-Control', 'public, max-age=3600, no-transform')
+        .send(lib.data)
+    }
     try {
       // index.html 是制品页面本身，openArtifactFile 以空路径打开它；显式带 index.html 时
       // （例如源码查看 ?raw=1）同样回退到空路径，不能把合法文件名判成非法路径。
