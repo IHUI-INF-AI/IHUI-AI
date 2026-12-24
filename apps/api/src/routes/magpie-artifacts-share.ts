@@ -42,6 +42,12 @@ import {
 } from '../services/relay-magpie-artifacts-share-live.js'
 import { injectShareShell } from '../services/relay-magpie-artifacts-share-shell.js'
 import {
+  ARTIFACT_SCRIPT_MAX_SOURCE,
+  compileArtifactScript,
+  isCompilableArtifactScript,
+  isTextScriptBuffer,
+} from '../services/relay-magpie-artifacts-jsx.js'
+import {
   allowShareAddressRate,
   bindShareVisitorAccount,
   createShareAccessRequest,
@@ -533,8 +539,20 @@ const magpieArtifactsShareRoutes: FastifyPluginAsync = async (server) => {
         }
         body = Buffer.from(html, 'utf8')
       }
-      const contentType =
+      let contentType =
         raw && isHtml ? 'text/plain; charset=utf-8' : artifactContentType(file.filePath)
+      if (!raw && isCompilableArtifactScript(file.filePath)) {
+        if (bytes.length > ARTIFACT_SCRIPT_MAX_SOURCE) {
+          throw new ArtifactError('too_large', 'script source is larger than 2 MiB')
+        }
+        if (isTextScriptBuffer(file.filePath, bytes)) {
+          body = Buffer.from(
+            await compileArtifactScript(bytes.toString('utf8'), file.filePath),
+            'utf8',
+          )
+          contentType = 'text/javascript; charset=utf-8'
+        }
+      }
       return (
         reply
           .status(200)
@@ -548,8 +566,15 @@ const magpieArtifactsShareRoutes: FastifyPluginAsync = async (server) => {
           .send(body)
       )
     } catch (e) {
-      if (e instanceof ArtifactError && e.code === 'not_found') {
-        return textReply(reply, 404, 'no such file in this shared artifact')
+      if (e instanceof ArtifactError) {
+        if (e.code === 'not_found') {
+          return textReply(reply, 404, 'no such file in this shared artifact')
+        }
+        if (e.code === 'too_large') return textReply(reply, 413, e.message)
+        if (e.code === 'bad_request') return textReply(reply, 400, e.message)
+        if (e.code === 'busy' || e.code === 'too_many_requests') {
+          return textReply(reply, 429, e.message)
+        }
       }
       return textReply(reply, 500, e instanceof Error ? e.message : String(e))
     }
