@@ -386,8 +386,8 @@ export function applyPromotionToCatalogGroup(
     ) {
       const baseUnit = row.per_unit_price
       const mediaCost =
-        lookupMediaModelPricing(mediaPricing, row.id)?.costUnitPrice ??
-        lookupMediaModelPricing(mediaPricing, row.bare_model)?.costUnitPrice ??
+        lookupMediaModelPricing(mediaPricing, row.id, row.billing_mode)?.costUnitPrice ??
+        lookupMediaModelPricing(mediaPricing, row.bare_model, row.billing_mode)?.costUnitPrice ??
         null
       const effectiveUnit = applyPromotionToUnitPrice(
         baseUnit,

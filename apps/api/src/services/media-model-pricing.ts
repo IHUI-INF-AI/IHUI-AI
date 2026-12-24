@@ -77,15 +77,20 @@ export async function loadMediaModelPricingMap(
         const price = Number(row.perUnitPrice)
         if (!Number.isFinite(price) || price <= 0) continue
         const key = normalizeKey(row.modelId)
-        if (!key || map.has(key)) continue
+        if (!key) continue
         const cost = row.costUnitPrice === null ? null : Number(row.costUnitPrice)
-        map.set(key, {
+        const pricing: MediaModelPricing = {
           billingMode: mode,
           perUnitPrice: price,
           videoUnit: mode === 'per_video' ? (row.videoUnit === 'second' ? 'second' : 'call') : null,
           costUnitPrice:
             typeof cost === 'number' && Number.isFinite(cost) && cost > 0 ? cost : null,
-        })
+        }
+        // 同名模型可同时存在多种计费模式(如可灵 v3 图片按张 + 视频按秒):
+        // 复合键保留每种模式的真实单价/成本,普通键继续给只按模型展示的调用方兜底。
+        const compound = `${key}|${mode}`
+        if (!map.has(compound)) map.set(compound, pricing)
+        if (!map.has(key)) map.set(key, pricing)
       }
       return map
     } catch {
@@ -102,17 +107,36 @@ export async function loadMediaModelPricingMap(
   }
 }
 
-/** 按模型 id 命中媒体计价行;依次试完整 id 与最后一段裸名。 */
+/**
+ * 按模型 id 命中媒体计价行;依次试完整 id 与最后一段裸名。
+ * 传入 billingMode 时只认同模式的行,避免同名模型不同计费模式拿错成本/单价。
+ */
 export function lookupMediaModelPricing(
   map: ReadonlyMap<string, MediaModelPricing> | undefined,
   modelId: string | undefined | null,
+  billingMode?: MediaBillingMode | null,
 ): MediaModelPricing | undefined {
   if (!map || !modelId) return undefined
   const normalized = normalizeKey(modelId)
   if (!normalized) return undefined
-  const exact = map.get(normalized)
-  if (exact) return exact
   const lastSegment = normalized.split('/').pop()
-  return lastSegment ? map.get(lastSegment) : undefined
+  const exactKeys = [normalized, ...(lastSegment ? [lastSegment] : [])]
+  if (billingMode) {
+    for (const base of exactKeys) {
+      const hit = map.get(`${base}|${billingMode}`)
+      if (hit) return hit
+    }
+    // 兼容直接按模型 id 构造的旧映射:仅当模式一致才采用,绝不拿错模式的价格。
+    for (const base of exactKeys) {
+      const hit = map.get(base)
+      if (hit && hit.billingMode === billingMode) return hit
+    }
+    return undefined
+  }
+  for (const key of exactKeys) {
+    const hit = map.get(key)
+    if (hit) return hit
+  }
+  return undefined
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

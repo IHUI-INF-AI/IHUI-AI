@@ -28,6 +28,7 @@ import { getActivePointsPromotions } from '../services/points-promotion-resolver
 import {
   loadMediaModelPricingMap,
   lookupMediaModelPricing,
+  type MediaBillingMode,
 } from '../services/media-model-pricing.js'
 import {
   applyPromotionToMultiplier,
@@ -67,7 +68,9 @@ async function withMultiplierPricing<
       // 非 token 的媒体模型按单位价展示活动价,与 media-billing 实际扣费同源。
       if (item.billingMode && item.billingMode !== 'token') {
         if (typeof item.perUnitPrice !== 'number' || !promo) return item
-        const mediaCost = lookupMediaModelPricing(mediaPricing, item.modelId)?.costUnitPrice ?? null
+        const mediaCost =
+          lookupMediaModelPricing(mediaPricing, item.modelId, item.billingMode as MediaBillingMode)?.costUnitPrice ??
+          null
         const discounted = applyPromotionToUnitPrice(
           item.perUnitPrice,
           promo.discountMultiplier,
