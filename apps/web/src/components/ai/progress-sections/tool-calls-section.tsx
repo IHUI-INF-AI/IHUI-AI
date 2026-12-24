@@ -312,7 +312,9 @@ export const ToolCallItem = React.memo(function ToolCallItem({
                     />
                   </div>
                   <pre className="mt-0.5 max-h-24 overflow-auto whitespace-pre-wrap break-all rounded-md bg-muted/60 p-1 font-mono text-size-caption text-muted-foreground/90">
-                    {truncateForDisplay(formatArgsJson(tool.args))}
+                    {truncateForDisplay(formatArgsJson(tool.args), 500, (total) =>
+                      t('terminal.truncated', { total }),
+                    )}
                   </pre>
                 </div>
               )}
@@ -336,7 +338,9 @@ export const ToolCallItem = React.memo(function ToolCallItem({
                         : 'bg-muted/60 text-muted-foreground/90',
                     )}
                   >
-                    {truncateForDisplay(resultText)}
+                    {truncateForDisplay(resultText, 500, (total) =>
+                      t('terminal.truncated', { total }),
+                    )}
                   </pre>
                 </div>
               )}
