@@ -99,6 +99,12 @@ describe('Magpie Artifacts shell tools: version diff and DB browser', () => {
     expect(ARTIFACT_SHELL_JS).toContain('Default role')
     expect(ARTIFACT_SHELL_JS).toContain('Invited people only')
     expect(ARTIFACT_SHELL_JS).toContain('api("access"')
+    expect(ARTIFACT_SHELL_JS).toContain('Invite links')
+    expect(ARTIFACT_SHELL_JS).toContain('Create invite link')
+    expect(ARTIFACT_SHELL_JS).toContain('Invite link role')
+    expect(ARTIFACT_SHELL_JS).toContain('link-create')
+    expect(ARTIFACT_SHELL_JS).toContain('link-revoke')
+    expect(ARTIFACT_SHELL_JS).toContain('never expires')
     expect(ARTIFACT_SHELL_JS).toContain('openDiffDrawer')
     expect(ARTIFACT_SHELL_JS).toContain('openDBBrowser')
     expect(ARTIFACT_SHELL_JS).toContain('Compare versions')
@@ -501,6 +507,37 @@ describe('Magpie Artifacts shell tools: version diff and DB browser', () => {
       expect(badAccess.status).toBe(400)
       const emptyAccess = await postJson(base, { t: shellToken, op: 'access' })
       expect(emptyAccess.status).toBe(400)
+      const pageLinks = await postJson(base, { t: pageToken, op: 'links' })
+      expect(pageLinks.status).toBe(403)
+      const linksBefore = await postJson(base, { t: shellToken, op: 'links' })
+      expect(linksBefore.status).toBe(200)
+      expect(linksBefore.json).toEqual({ links: [] })
+      const linkCreated = await postJson(base, {
+        t: shellToken,
+        op: 'link-create',
+        role: 'interact',
+        maxUses: 2,
+        ttlHours: 24,
+      })
+      expect(linkCreated.status).toBe(200)
+      const inviteLink = linkCreated.json.link as Record<string, unknown>
+      expect(inviteLink).toMatchObject({ role: 'interact', maxUses: 2, uses: 0 })
+      expect(Number(inviteLink.exp)).toBeGreaterThan(Date.now())
+      expect(String(inviteLink.url)).toContain('?invite=')
+      expect(linkCreated.json.links).toHaveLength(1)
+      const badLinkRole = await postJson(base, {
+        t: shellToken,
+        op: 'link-create',
+        role: 'owner',
+      })
+      expect(badLinkRole.status).toBe(400)
+      const linkRevoked = await postJson(base, {
+        t: shellToken,
+        op: 'link-revoke',
+        linkId: inviteLink.id,
+      })
+      expect(linkRevoked.status).toBe(200)
+      expect(linkRevoked.json).toEqual({ revoked: true, links: [] })
     } finally {
       await app.close()
     }
