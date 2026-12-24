@@ -10,6 +10,7 @@
  * 对公确认后端复用既有支付闭环(completeOrder + activateOrderSubscription,订阅自动激活)。
  */
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { ToneBadge } from '@/components/common/tone-badge'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Building2, Loader2, RefreshCw } from 'lucide-react'
@@ -77,10 +78,10 @@ interface ListResp<T> {
 const yuan = (c: number) => `¥${formatPrice(c)}`
 
 const TABS = [
-  { key: 'profiles', label: '企业认证' },
-  { key: 'invoices', label: '发票开具' },
-  { key: 'contracts', label: '企业合同' },
-  { key: 'corporate', label: '对公结算' },
+  { key: 'profiles', labelKey: 'tabProfiles' },
+  { key: 'invoices', labelKey: 'tabInvoices' },
+  { key: 'contracts', labelKey: 'tabContracts' },
+  { key: 'corporate', labelKey: 'tabCorporate' },
 ] as const
 
 type TabKey = (typeof TABS)[number]['key']
@@ -109,6 +110,7 @@ function Meta({ label, value }: { label: string; value: React.ReactNode }) {
 }
 
 export default function EnterprisePage() {
+  const t = useTranslations('admin.relayEnterprise')
   const [tab, setTab] = React.useState<TabKey>('profiles')
   const [reason, setReason] = React.useState('')
   const [invoiceNo, setInvoiceNo] = React.useState('')
@@ -143,7 +145,7 @@ export default function EnterprisePage() {
         body: body ? JSON.stringify(body) : undefined,
       })
       if (!r.success) throw apiFailureToError(r)
-      setMsg('操作成功')
+      setMsg(t('opSuccess'))
       setReason('')
       setInvoiceNo('')
       void qc.invalidateQueries({ queryKey: ['admin', 'relay', 'enterprise'] })
@@ -164,31 +166,31 @@ export default function EnterprisePage() {
           iconClassName="h-5 w-5"
           iconAriaHidden
           titleClassName="flex items-center gap-2"
-          title="企业合规"
-          subtitle="企业认证 / 发票 / 合同 / 对公结算;对公确认后自动完成订单并激活订阅。"
+          title={t('pageTitle')}
+          subtitle={t('pageSubtitle')}
         />
         <Button size="sm" variant="outline" onClick={() => q.refetch()} disabled={q.isFetching}>
           <RefreshCw className={cn('h-4 w-4', q.isFetching && 'animate-spin')} aria-hidden />
-          <span>刷新</span>
+          <span>{t('refresh')}</span>
         </Button>
       </div>
 
       <div className="flex flex-wrap gap-1.5">
-        {TABS.map((t) => (
+        {TABS.map((tb) => (
           <Button
-            key={t.key}
+            key={tb.key}
             size="sm"
-            variant={tab === t.key ? 'default' : 'outline'}
-            onClick={() => setTab(t.key)}
+            variant={tab === tb.key ? 'default' : 'outline'}
+            onClick={() => setTab(tb.key)}
           >
-            <span>{t.label}</span>
+            <span>{t(tb.labelKey)}</span>
           </Button>
         ))}
       </div>
 
       {tab === 'invoices' && (
         <Input
-          placeholder="发票号(开具时填写)"
+          placeholder={t('invoiceNoPlaceholder')}
           value={invoiceNo}
           onChange={(e) => setInvoiceNo(e.target.value)}
           className="max-w-md"
@@ -196,7 +198,7 @@ export default function EnterprisePage() {
       )}
       {(tab === 'profiles' || tab === 'invoices' || tab === 'corporate') && (
         <Input
-          placeholder="驳回/拒绝原因(操作驳回类动作时使用)"
+          placeholder={t('reasonPlaceholder')}
           value={reason}
           onChange={(e) => setReason(e.target.value)}
           className="max-w-md"
@@ -205,19 +207,19 @@ export default function EnterprisePage() {
       {tab === 'contracts' && (
         <div className="flex flex-wrap gap-2">
           <Input
-            placeholder="用户 ID(uuid)"
+            placeholder={t('userIdPlaceholder')}
             value={newContract.userId}
             onChange={(e) => setNewContract({ ...newContract, userId: e.target.value })}
             className="max-w-xs"
           />
           <Input
-            placeholder="合同标题"
+            placeholder={t('contractTitlePlaceholder')}
             value={newContract.title}
             onChange={(e) => setNewContract({ ...newContract, title: e.target.value })}
             className="max-w-xs"
           />
           <Input
-            placeholder="金额(元)"
+            placeholder={t('amountPlaceholder')}
             value={newContract.amount}
             onChange={(e) => setNewContract({ ...newContract, amount: e.target.value })}
             className="max-w-[120px]"
@@ -234,7 +236,7 @@ export default function EnterprisePage() {
               })
             }
           >
-            <span>建档(须已通过企业认证)</span>
+            <span>{t('createContract')}</span>
           </Button>
         </div>
       )}
@@ -243,10 +245,10 @@ export default function EnterprisePage() {
       {q.isLoading ? (
         <div className="flex items-center justify-center py-12 text-muted-foreground">
           <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
-          加载中...
+          {t('loading')}
         </div>
       ) : rows.length === 0 ? (
-        <p className="py-12 text-center text-body text-muted-foreground">暂无记录</p>
+        <p className="py-12 text-center text-body text-muted-foreground">{t('empty')}</p>
       ) : (
         <div className="space-y-3">
           {tab === 'profiles' &&
@@ -256,10 +258,10 @@ export default function EnterprisePage() {
                   <p className="text-body font-medium">{p.companyName}</p>
                   <ToneBadge status={p.status} tone={BADGE} />
                 </div>
-                <Meta label="信用代码" value={p.creditCode} />
-                <Meta label="联系人" value={`${p.contactName} ${p.contactPhone}`} />
-                <Meta label="userId" value={p.userId} />
-                {p.licenseUrl && <Meta label="执照" value={p.licenseUrl} />}
+                <Meta label={t('metaCreditCode')} value={p.creditCode} />
+                <Meta label={t('metaContact')} value={`${p.contactName} ${p.contactPhone}`} />
+                <Meta label={t('metaUserId')} value={p.userId} />
+                {p.licenseUrl && <Meta label={t('metaLicense')} value={p.licenseUrl} />}
                 <div className="flex gap-2 pt-1">
                   <Button
                     size="xs"
@@ -268,7 +270,7 @@ export default function EnterprisePage() {
                       post(`/api/admin/relay/enterprise/profiles/${p.id}/review`, { approve: true })
                     }
                   >
-                    <span>通过</span>
+                    <span>{t('approve')}</span>
                   </Button>
                   <Button
                     size="xs"
@@ -281,7 +283,7 @@ export default function EnterprisePage() {
                       })
                     }
                   >
-                    <span>驳回</span>
+                    <span>{t('reject')}</span>
                   </Button>
                 </div>
               </Row>
@@ -293,9 +295,9 @@ export default function EnterprisePage() {
                   <p className="text-body font-medium">{v.title}</p>
                   <ToneBadge status={v.status} tone={BADGE} />
                 </div>
-                <Meta label="订单" value={`${v.orderNo}(${yuan(v.amountCents)})`} />
-                <Meta label="税号" value={v.taxId} />
-                <Meta label="接收邮箱" value={v.email} />
+                <Meta label={t('metaOrder')} value={`${v.orderNo}(${yuan(v.amountCents)})`} />
+                <Meta label={t('metaTaxId')} value={v.taxId} />
+                <Meta label={t('metaEmail')} value={v.email} />
                 <div className="flex gap-2 pt-1">
                   <Button
                     size="xs"
@@ -304,7 +306,7 @@ export default function EnterprisePage() {
                       post(`/api/admin/relay/enterprise/invoices/${v.id}/issue`, { invoiceNo })
                     }
                   >
-                    <span>开具</span>
+                    <span>{t('issue')}</span>
                   </Button>
                   <Button
                     size="xs"
@@ -314,7 +316,7 @@ export default function EnterprisePage() {
                       post(`/api/admin/relay/enterprise/invoices/${v.id}/reject`, { reason })
                     }
                   >
-                    <span>驳回</span>
+                    <span>{t('reject')}</span>
                   </Button>
                 </div>
               </Row>
@@ -326,9 +328,9 @@ export default function EnterprisePage() {
                   <p className="text-body font-medium">{c.title}</p>
                   <ToneBadge status={c.status} tone={BADGE} />
                 </div>
-                <Meta label="合同号" value={c.contractNo} />
-                <Meta label="金额" value={yuan(c.amountCents)} />
-                <Meta label="userId" value={c.userId} />
+                <Meta label={t('metaContractNo')} value={c.contractNo} />
+                <Meta label={t('metaAmount')} value={yuan(c.amountCents)} />
+                <Meta label={t('metaUserId')} value={c.userId} />
                 <div className="pt-1">
                   <Button
                     size="xs"
@@ -336,7 +338,7 @@ export default function EnterprisePage() {
                     disabled={busy || (c.status !== 'active' && c.status !== 'pending_sign')}
                     onClick={() => post(`/api/admin/relay/enterprise/contracts/${c.id}/terminate`)}
                   >
-                    <span>终止合同</span>
+                    <span>{t('terminate')}</span>
                   </Button>
                 </div>
               </Row>
@@ -348,8 +350,8 @@ export default function EnterprisePage() {
                   <p className="text-body font-medium">{v.payerCompany}</p>
                   <ToneBadge status={v.status} tone={BADGE} />
                 </div>
-                <Meta label="订单" value={`${v.orderNo}(${yuan(v.amountCents)})`} />
-                {v.voucherUrl && <Meta label="回单" value={v.voucherUrl} />}
+                <Meta label={t('metaOrder')} value={`${v.orderNo}(${yuan(v.amountCents)})`} />
+                {v.voucherUrl && <Meta label={t('metaVoucher')} value={v.voucherUrl} />}
                 <div className="flex gap-2 pt-1">
                   <Button
                     size="xs"
@@ -358,7 +360,7 @@ export default function EnterprisePage() {
                       post(`/api/admin/relay/enterprise/corporate-payments/${v.id}/confirm`)
                     }
                   >
-                    <span>确认到账并激活</span>
+                    <span>{t('confirmPayment')}</span>
                   </Button>
                   <Button
                     size="xs"
@@ -370,7 +372,7 @@ export default function EnterprisePage() {
                       })
                     }
                   >
-                    <span>驳回</span>
+                    <span>{t('reject')}</span>
                   </Button>
                 </div>
               </Row>
