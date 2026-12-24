@@ -13,6 +13,36 @@ vi.mock('@/lib/download', () => ({
 vi.mock('@/components/common', () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }))
+vi.mock('next-intl', async () => {
+  const mod = await import('@ihui/i18n/messages/web/zh-CN.json')
+  const data = (mod.default ?? mod) as Record<string, unknown>
+  const localFallback: Record<string, string> = { 'pptxEdit.editedSuffix': '编辑稿' }
+  const lookup = (ns: string, key: string): string => {
+    let cur: unknown = data
+    for (const part of `${ns}.${key}`.split('.')) {
+      if (cur && typeof cur === 'object' && part in cur)
+        cur = (cur as Record<string, unknown>)[part]
+      else return localFallback[`${ns}.${key}`] ?? `${ns}.${key}`
+    }
+    return typeof cur === 'string' ? cur : (localFallback[`${ns}.${key}`] ?? `${ns}.${key}`)
+  }
+  const cache = new Map<string, (key: string, values?: Record<string, unknown>) => string>()
+  return {
+    useTranslations: (ns: string) => {
+      let cached = cache.get(ns)
+      if (!cached) {
+        cached = (key: string, values?: Record<string, unknown>) => {
+          const tpl = lookup(ns, key)
+          return values
+            ? tpl.replace(/\{(\w+)\}/g, (_, k: string) => String(values[k] ?? `{${k}}`))
+            : tpl
+        }
+        cache.set(ns, cached)
+      }
+      return cached
+    },
+  }
+})
 
 import { parsePptxVisual } from '../pptx-visual-parser'
 import { PptxEditPanel } from '../pptx-edit-panel'
@@ -124,9 +154,11 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     const saved: { blob: Blob; name: string }[] = []
     render(
       <PptxEditPanel
-        file={new Blob([bytes], {
-          type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-        })}
+        file={
+          new Blob([bytes], {
+            type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          })
+        }
         name="结构验证.pptx"
         onClose={() => {}}
         onSaved={(blob, name) => {
@@ -186,9 +218,11 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     const saved: { blob: Blob; name: string }[] = []
     render(
       <PptxEditPanel
-        file={new Blob([bytes], {
-          type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-        })}
+        file={
+          new Blob([bytes], {
+            type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          })
+        }
         name="文本框验证.pptx"
         onClose={() => {}}
         onSaved={(blob, name) => {
@@ -225,9 +259,7 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
       bold: true,
     })
     const untouched = deck.slides[1]?.shapes[0]
-    expect(
-      untouched?.kind === 'text' && untouched.paragraphs[0]?.runs[0]?.text,
-    ).toBe('第二页标题')
+    expect(untouched?.kind === 'text' && untouched.paragraphs[0]?.runs[0]?.text).toBe('第二页标题')
   })
 
   it('支持调整文本框位置与尺寸，并写回新增文本框的自定义位置', async () => {
@@ -235,9 +267,11 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     const saved: { blob: Blob; name: string }[] = []
     render(
       <PptxEditPanel
-        file={new Blob([bytes], {
-          type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-        })}
+        file={
+          new Blob([bytes], {
+            type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          })
+        }
         name="版式验证.pptx"
         onClose={() => {}}
         onSaved={(blob, name) => {
@@ -299,9 +333,11 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     const saved: { blob: Blob; name: string }[] = []
     render(
       <PptxEditPanel
-        file={new Blob([bytes], {
-          type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-        })}
+        file={
+          new Blob([bytes], {
+            type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          })
+        }
         name="备注验证.pptx"
         onClose={() => {}}
         onSaved={(blob, name) => {
@@ -338,9 +374,11 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     const saved: { blob: Blob; name: string }[] = []
     render(
       <PptxEditPanel
-        file={new Blob([bytes], {
-          type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-        })}
+        file={
+          new Blob([bytes], {
+            type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          })
+        }
         name="图片验证.pptx"
         onClose={() => {}}
         onSaved={(blob, name) => {
@@ -371,9 +409,7 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
       target: { files: [pngFile(PNG_B_BASE64, '替换.png')] },
     })
     await waitFor(() =>
-      expect(screen.getByTestId('pptx-edit-image-preview-1-0').getAttribute('src')).toBe(
-        PNG_B_URL,
-      ),
+      expect(screen.getByTestId('pptx-edit-image-preview-1-0').getAttribute('src')).toBe(PNG_B_URL),
     )
 
     fireEvent.click(screen.getByTestId('pptx-edit-save'))
@@ -401,9 +437,11 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     const saved: { blob: Blob; name: string }[] = []
     render(
       <PptxEditPanel
-        file={new Blob([bytes], {
-          type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-        })}
+        file={
+          new Blob([bytes], {
+            type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          })
+        }
         name="插图验证.pptx"
         onClose={() => {}}
         onSaved={(blob, name) => {
@@ -436,13 +474,11 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     const buffer = await saved[0]!.blob.arrayBuffer()
     const deck = await parsePptxVisual(buffer)
     expect(deck.slides).toHaveLength(2)
-    const firstImages =
-      deck.slides[0]?.shapes.filter((shape) => shape.kind === 'image') ?? []
+    const firstImages = deck.slides[0]?.shapes.filter((shape) => shape.kind === 'image') ?? []
     expect(firstImages).toHaveLength(1)
     expect(firstImages[0]?.kind === 'image' && firstImages[0].src).toBe(PNG_B_URL)
     expect(firstImages[0]?.kind === 'image' ? firstImages[0].x : null).toBeCloseTo(0.1, 3)
-    const secondImages =
-      deck.slides[1]?.shapes.filter((shape) => shape.kind === 'image') ?? []
+    const secondImages = deck.slides[1]?.shapes.filter((shape) => shape.kind === 'image') ?? []
     expect(secondImages).toHaveLength(2)
     expect(secondImages.map((shape) => (shape.kind === 'image' ? shape.src : ''))).toEqual([
       PNG_A_URL,
@@ -453,6 +489,85 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     expect(ct.match(/Extension="png"/g)).toHaveLength(1)
     const firstSlide = await zip.file('ppt/slides/slide1.xml')!.async('string')
     expect(firstSlide).not.toContain('原有图')
+  })
+
+  it('支持插入形状、调整类型填充边框旋转与位置，并随页复制和保存', async () => {
+    const bytes = await makePptx()
+    const saved: { blob: Blob; name: string }[] = []
+    render(
+      <PptxEditPanel
+        file={
+          new Blob([bytes], {
+            type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          })
+        }
+        name="形状验证.pptx"
+        onClose={() => {}}
+        onSaved={(blob, name) => {
+          saved.push({ blob, name })
+        }}
+      />,
+    )
+
+    await screen.findByTestId('pptx-edit-slide-2')
+    fireEvent.click(screen.getByTestId('pptx-edit-add-shape'))
+    await screen.findByTestId('pptx-edit-shape-1-1000')
+    expect(screen.getByText('形状 1')).toBeTruthy()
+
+    fireEvent.change(screen.getByTestId('pptx-edit-shape-preset-1-1000'), {
+      target: { value: 'rightArrow' },
+    })
+    fireEvent.change(screen.getByTestId('pptx-edit-shape-fill-1-1000'), {
+      target: { value: '#F59E0B' },
+    })
+    fireEvent.change(screen.getByTestId('pptx-edit-shape-line-1-1000'), {
+      target: { value: '#DC2626' },
+    })
+    fireEvent.change(screen.getByTestId('pptx-edit-shape-width-1-1000'), {
+      target: { value: '4' },
+    })
+    fireEvent.change(screen.getByTestId('pptx-edit-shape-rotation-1-1000'), {
+      target: { value: '25' },
+    })
+    fireEvent.change(screen.getByTestId('pptx-edit-shape-geometry-x-1-1000'), {
+      target: { value: '15' },
+    })
+    fireEvent.change(screen.getByTestId('pptx-edit-shape-geometry-y-1-1000'), {
+      target: { value: '20' },
+    })
+    fireEvent.change(screen.getByTestId('pptx-edit-shape-geometry-w-1-1000'), {
+      target: { value: '30' },
+    })
+    fireEvent.change(screen.getByTestId('pptx-edit-shape-geometry-h-1-1000'), {
+      target: { value: '18' },
+    })
+    fireEvent.click(screen.getByTestId('pptx-edit-duplicate-slide'))
+    expect(screen.getByTestId('pptx-edit-shape-2-1000')).toBeTruthy()
+
+    fireEvent.click(screen.getByTestId('pptx-edit-save'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    expect(saved[0]?.name).toBe('形状验证-编辑稿.pptx')
+
+    const buffer = await saved[0]!.blob.arrayBuffer()
+    const deck = await parsePptxVisual(buffer)
+    expect(deck.slides).toHaveLength(3)
+    for (const slide of deck.slides.slice(0, 2)) {
+      const shapes = slide.shapes.filter((shape) => shape.kind === 'shape')
+      expect(shapes).toHaveLength(1)
+      const shape = shapes[0]
+      expect(shape?.kind).toBe('shape')
+      if (shape?.kind !== 'shape') return
+      expect(shape.name).toBe('形状 1')
+      expect(shape.preset).toBe('rightArrow')
+      expect(shape.fill?.toLowerCase()).toBe('#f59e0b')
+      expect(shape.line?.toLowerCase()).toBe('#dc2626')
+      expect(shape.lineWidth).toBe(4)
+      expect(shape.rotation).toBe(25)
+      expect(shape.x).toBeCloseTo(0.15, 3)
+      expect(shape.y).toBeCloseTo(0.2, 3)
+      expect(shape.w).toBeCloseTo(0.3, 3)
+      expect(shape.h).toBeCloseTo(0.18, 3)
+    }
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

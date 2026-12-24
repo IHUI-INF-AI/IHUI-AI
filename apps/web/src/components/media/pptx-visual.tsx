@@ -24,6 +24,7 @@ import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import {
   SLIDE_BASE_PX,
+  type PptxBasicShape,
   type PptxTextShape,
   type PptxTableShape,
   type PptxVisualShape,
@@ -139,6 +140,58 @@ function TextShapeView({ shape }: { shape: PptxTextShape }) {
           </div>
         ))}
       </div>
+    </div>
+  )
+}
+
+function BasicShapeView({ shape }: { shape: PptxBasicShape }) {
+  const fill = shape.fill ?? 'none'
+  const stroke = shape.line ?? 'none'
+  const strokeWidth = shape.line ? Math.max(1, shape.lineWidth ?? 1) : 0
+  const shapeProps = {
+    fill,
+    stroke,
+    strokeWidth,
+    vectorEffect: 'non-scaling-stroke' as const,
+  }
+  return (
+    <div
+      className="pointer-events-none absolute"
+      style={{
+        left: `${shape.x * 100}%`,
+        top: `${shape.y * 100}%`,
+        width: `${shape.w * 100}%`,
+        height: `${shape.h * 100}%`,
+        transform: shape.rotation ? `rotate(${shape.rotation}deg)` : undefined,
+      }}
+    >
+      <svg
+        className="h-full w-full overflow-visible"
+        viewBox="0 0 100 100"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        {shape.preset === 'ellipse' ? (
+          <ellipse cx="50" cy="50" rx="49" ry="49" {...shapeProps} />
+        ) : shape.preset === 'roundRect' ? (
+          <rect x="1" y="1" width="98" height="98" rx="10" ry="10" {...shapeProps} />
+        ) : shape.preset === 'rightArrow' ? (
+          <polygon points="0,25 55,25 55,5 100,50 55,95 55,75 0,75" {...shapeProps} />
+        ) : shape.preset === 'line' ? (
+          <line
+            x1="0"
+            y1="50"
+            x2="100"
+            y2="50"
+            fill="none"
+            stroke={shape.line ?? '#111827'}
+            strokeWidth={Math.max(1, shape.lineWidth ?? 1)}
+            vectorEffect="non-scaling-stroke"
+          />
+        ) : (
+          <rect x="1" y="1" width="98" height="98" {...shapeProps} />
+        )}
+      </svg>
     </div>
   )
 }
@@ -283,6 +336,7 @@ function VisualSlideView({
       >
         {slide.shapes.map((shape, index) => {
           if (shape.kind === 'text') return <TextShapeView key={index} shape={shape} />
+          if (shape.kind === 'shape') return <BasicShapeView key={index} shape={shape} />
           if (shape.kind === 'table') return <TableShapeView key={index} shape={shape} />
           return (
             // 版式画布里的图片是 PPTX 内联的 data URL,尺寸/位置由 OOXML 决定,next/image 无法优化
@@ -491,9 +545,7 @@ export function PptxPreview({
         }
         onAnnotationsMutated?.()
         toast.success(
-          created > 0
-            ? tv('aiReviewFoundNew', { count: created })
-            : tv('aiReviewDedup'),
+          created > 0 ? tv('aiReviewFoundNew', { count: created }) : tv('aiReviewDedup'),
         )
       } catch (error) {
         toast.error(toFriendlyOr(error, tv('aiReviewFailed')))
