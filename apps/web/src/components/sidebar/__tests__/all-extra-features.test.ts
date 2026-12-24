@@ -62,4 +62,11 @@ describe('全部功能 · 补录清单（ALL_EXTRA_FEATURE_GROUPS）', () => {
       expect(byHref.get(href)?.dynamicLabel, href).toBe(label)
     }
   })
+
+  it('发布中台、人事部与会员中心三个模块总览页补齐进全部功能目录', () => {
+    const byHref = new Map(items.map((item) => [item.href, item]))
+    expect(byHref.get('/publish')?.dynamicLabel).toBe('多平台一键发布')
+    expect(byHref.get('/hr')?.dynamicLabel).toBe('人事部')
+    expect(byHref.get('/member')?.dynamicLabel).toBe('会员中心')
+  })
 })
