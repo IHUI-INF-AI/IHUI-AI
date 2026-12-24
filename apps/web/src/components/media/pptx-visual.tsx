@@ -128,6 +128,13 @@ function TextShapeView({ shape }: { shape: PptxTextShape }) {
                 key={ri}
                 style={{
                   fontSize: `${(run.sizePt * 100) / SLIDE_BASE_PX}cqw`,
+                  fontFamily: run.fontFamily
+                    ? `"${run.fontFamily.replace(/"/g, '')}", "Microsoft YaHei", sans-serif`
+                    : undefined,
+                  letterSpacing:
+                    run.letterSpacingPt && run.letterSpacingPt !== 0
+                      ? `${(run.letterSpacingPt * 100) / SLIDE_BASE_PX}cqw`
+                      : undefined,
                   fontWeight: run.bold ? 700 : 400,
                   fontStyle: run.italic ? 'italic' : undefined,
                   textDecoration:
@@ -267,7 +274,20 @@ function TableShapeView({ shape }: { shape: PptxTableShape }) {
                       lineHeight: 1.2,
                       fontWeight: cellStyle?.bold ? 700 : undefined,
                       fontStyle: cellStyle?.italic ? 'italic' : undefined,
-                      textDecoration: cellStyle?.underline ? 'underline' : undefined,
+                      textDecoration:
+                        [
+                          cellStyle?.underline ? 'underline' : null,
+                          cellStyle?.strike ? 'line-through' : null,
+                        ]
+                          .filter(Boolean)
+                          .join(' ') || undefined,
+                      fontFamily: cellStyle?.fontFamily
+                        ? `"${cellStyle.fontFamily.replace(/"/g, '')}", "Microsoft YaHei", sans-serif`
+                        : undefined,
+                      letterSpacing:
+                        cellStyle?.letterSpacingPt && cellStyle.letterSpacingPt !== 0
+                          ? `${(cellStyle.letterSpacingPt * 100) / SLIDE_BASE_PX}cqw`
+                          : undefined,
                       color: cellStyle?.color,
                       backgroundColor: cellStyle?.fill ?? undefined,
                       textAlign: cellStyle?.align,
@@ -281,7 +301,14 @@ function TableShapeView({ shape }: { shape: PptxTableShape }) {
                             : undefined,
                     }}
                   >
-                    {cell}
+                    <span
+                      style={{
+                        backgroundColor: cellStyle?.highlight ?? undefined,
+                        whiteSpace: 'pre-wrap',
+                      }}
+                    >
+                      {cell}
+                    </span>
                   </td>
                 )
               })}

@@ -365,8 +365,21 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     fireEvent.click(screen.getByTestId('pptx-edit-cell-bold-1-0'))
     fireEvent.click(screen.getByTestId('pptx-edit-cell-italic-1-0'))
     fireEvent.click(screen.getByTestId('pptx-edit-cell-align-center-1-0'))
+    fireEvent.click(screen.getByTestId('pptx-edit-cell-strike-1-0'))
+    expect(screen.getByTestId('pptx-edit-cell-strike-1-0').getAttribute('aria-pressed')).toBe(
+      'true',
+    )
+    fireEvent.change(screen.getByTestId('pptx-edit-cell-highlight-1-0'), {
+      target: { value: '#BBF7D0' },
+    })
     fireEvent.change(screen.getByTestId('pptx-edit-cell-fontsize-1-0'), {
       target: { value: '20' },
+    })
+    fireEvent.change(screen.getByTestId('pptx-edit-cell-fontfamily-1-0'), {
+      target: { value: 'SimSun' },
+    })
+    fireEvent.change(screen.getByTestId('pptx-edit-cell-letterspacing-1-0'), {
+      target: { value: '1' },
     })
     fireEvent.change(screen.getByTestId('pptx-edit-cell-fill-1-0'), {
       target: { value: '#DBEAFE' },
@@ -398,6 +411,10 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
       bold: true,
       italic: true,
       underline: false,
+      strike: true,
+      highlight: '#BBF7D0',
+      fontFamily: 'SimSun',
+      letterSpacingPt: 1,
       color: '#C00000',
       align: 'center',
       fill: '#DBEAFE',
@@ -575,6 +592,12 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     expect(screen.getByTestId('pptx-edit-highlight-clear-1-1000')).toBeTruthy()
     fireEvent.click(screen.getByTestId('pptx-edit-strike-1-1000'))
     expect(screen.getByTestId('pptx-edit-strike-1-1000').getAttribute('aria-pressed')).toBe('true')
+    fireEvent.change(screen.getByTestId('pptx-edit-fontfamily-1-1000'), {
+      target: { value: 'Microsoft YaHei' },
+    })
+    fireEvent.change(screen.getByTestId('pptx-edit-letterspacing-1-1000'), {
+      target: { value: '2' },
+    })
     fireEvent.change(screen.getByTestId('pptx-edit-linespacing-1-1000'), {
       target: { value: '150' },
     })
@@ -601,6 +624,8 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
       bold: true,
       highlight: '#FFF176',
       strike: true,
+      fontFamily: 'Microsoft YaHei',
+      letterSpacingPt: 2,
     })
     expect(added.paragraphs[0]).toMatchObject({
       lineSpacing: 150,
