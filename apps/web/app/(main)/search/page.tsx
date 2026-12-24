@@ -117,15 +117,22 @@ function SearchContent() {
     <PageShell className="mx-auto w-full max-w-5xl space-y-5">
       <SearchBar
         placeholder={tc('search')}
+        query={q}
         onSearch={handleSearch}
         history={history}
         onHistoryClick={handleSearch}
         onClearHistory={handleClearHistory}
       />
-
-      {functionMatches.length > 0 && (
+      {/* 功能直达只在「全部」页签展示：切到用户/项目/文件页签时只看对应内容结果，
+          不把不随页签变化的入口卡片留在上方造成"切了页签却没变化"的错觉。 */}
+      {tab === 'all' && functionMatches.length > 0 && (
         <section className="space-y-2">
-          <h2 className="section-title-sm">{tCommand('functionsGroup')}</h2>
+          <h2 className="section-title-sm flex items-center gap-1.5">
+            {tCommand('functionsGroup')}
+            <span className="text-muted-foreground shrink-0 tabular-nums text-label">
+              ({functionMatches.length})
+            </span>
+          </h2>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {functionMatches.map(({ item, label }) => {
               const Icon = item.icon
@@ -150,7 +157,6 @@ function SearchContent() {
           </div>
         </section>
       )}
-
       {allow ? (
         <>
           {data && total > 0 && (
@@ -174,6 +180,7 @@ function SearchContent() {
             users={users}
             projects={projects}
             files={files}
+            hasFunctionResults={tab === 'all' && functionMatches.length > 0}
           />
         </>
       ) : (

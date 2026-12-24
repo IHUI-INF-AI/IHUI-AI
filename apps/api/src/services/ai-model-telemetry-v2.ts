@@ -21,7 +21,7 @@ import { toSafeCount } from '../utils/safe-count.js'
 import { redactCredentialText } from '../utils/redact-credential-text.js'
 import { gradeRuntime, perSecond, ratio, type RuntimeGrade } from './ai-model-telemetry.js'
 import { toIso } from '../utils/iso-date.js'
-import type { LiveProfitRange } from './model-pricing-admin.js'
+import { LIVE_INTERNAL_TEST_USERNAME_PATTERN, type LiveProfitRange } from './model-pricing-admin.js'
 
 type TelemetryWindow = '1h' | '24h' | '7d'
 
@@ -344,6 +344,18 @@ const telemetryCache = new Map<TelemetryWindow, TelemetryCacheEntry>()
 
 const errorCondition = sql`${llmCallLogs.status} = 'error'`
 const nonTestCall = sql`(${llmCallLogs.metadata} ->> 'isTestCall') is distinct from 'true'`
+// 成本利润监控页的真实业务连通性：与经营账本同源排除管理员/开发测试账号及 internalTest 调用，
+// 内部自用算力单独成账，不再混进对外调用量、成功率与经营转化漏斗。
+const liveExternalCall = sql`(${llmCallLogs.metadata} ->> 'isTestCall') is distinct from 'true'
+  and coalesce(${llmCallLogs.metadata} ->> 'internalTest', '') <> 'true'
+  and not exists (
+    select 1 from users u
+    where u.id = ${llmCallLogs.userId}
+      and (
+        u.is_system_admin = true
+        or lower(coalesce(u.username, '')) ~ ${LIVE_INTERNAL_TEST_USERNAME_PATTERN}
+      )
+  )`
 const timeoutCondition = sql`(
   ${llmCallLogs.httpStatus} = 504
   or coalesce(${llmCallLogs.errorMessage}, '') ilike '%timeout%'
@@ -979,7 +991,7 @@ export async function collectLiveModelConnectivity(
   const baseWhere = and(
     gte(llmCallLogs.createdAt, since),
     lte(llmCallLogs.createdAt, until),
-    nonTestCall,
+    liveExternalCall,
   )
   const sourceExpr = sql<string>`case when ${llmCallLogs.metadata} ->> 'writer' = ${LIVE_CONNECTIVITY_GATEWAY_WRITER} then 'gateway' else 'relay' end`
   const bucketExpr = sql<string>`to_char(date_trunc(${range.bucketTrunc}, ${llmCallLogs.createdAt} at time zone 'Asia/Shanghai'), ${range.bucketFmt})`
@@ -1084,7 +1096,7 @@ export async function collectLiveModelConnectivity(
           and(
             gte(llmCallLogs.createdAt, new Date(twoHourIso)),
             lte(llmCallLogs.createdAt, until),
-            nonTestCall,
+            liveExternalCall,
           ),
         ),
       dbRead
@@ -1099,7 +1111,7 @@ export async function collectLiveModelConnectivity(
           and(
             gte(llmCallLogs.createdAt, new Date(realtimeStartIso)),
             lte(llmCallLogs.createdAt, until),
-            nonTestCall,
+            liveExternalCall,
           ),
         )
         .groupBy(sql`1`),

@@ -3914,3 +3914,15 @@
 - **验证读数**：`relay-magpie-artifacts-desktop.test.ts` **5/5** 通过（本机 ConPTY 启动失败后自动降级 winpty 原生伪终端，验证输入输出与 120×40 resize 成功）；隔离 TypeScript `[api] TOTAL_DIAGS 53 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有 `desktop.pty` 的页面运行时 RPC、`node-pty@1.1.0` 依赖与 `desktop_install`/权限分级链路，只替换底层会话创建与 resize 实现。
 - **边界说明**：Unix PTY 走 `node-pty` 的标准 `/dev/ptmx` 路径，本机为 Windows 未实测 Unix；Windows 若 ConPTY 可用会优先用 ConPTY；未做真实浏览器截图验收，生产独立服务器尚未部署本批。
+
+### 第 518 批（2026-12-25）：页面运行时离线数据库写队列（IndexedDB 持久化、pendingCount / flush 与上线自动重放）
+
+- **缺口与目标**：上游 Phase 7 要求页面运行时在断网时把数据库写入放进 IndexedDB 持久队列，提供 `db.pendingCount()` 与 `db.flush()`，并在 `online` 事件后自动重放；本仓此前 `db` 只有 `FieldValue`/`writeBatch`/`runTransaction`，断网写入直接抛 `DbError unavailable`。
+- **实现**：
+  - `relay-magpie-artifacts-runtime.ts` 新增运行时常驻离线写队列：`doc.set/update/delete` 与 `writeBatch().commit()` 走 `dbWrite`，只有错误码为 `unavailable`（服务不可达）时才入队并返回成功，权限/参数等其它错误照常抛给页面；入队前先深拷贝文档数据，避免页面后续修改污染队列。
+  - 队列记录按制品 `api` 隔离并带时间戳排序，持久化到 IndexedDB 数据库 `magpie-artifact-db-queue` 的对象仓库 `pending`；无 IndexedDB 的环境（如测试 VM）自动使用内存队列。重放严格按入队顺序执行，成功后逐条删除持久记录并通知对应路径的监听者；失败则保留剩余条目。
+  - `db` 新增不可枚举的 `pendingCount()`（返回待发送条数）与 `flush()`（按序重放，返回本次成功条数）；页面启动加载到遗留队列且浏览器在线时自动尝试重放，`online` 事件触发自动重放（若上一次重放仍在失败过程中，会等其结束再重试）。
+  - `relay-magpie-artifacts-runtime.test.ts` 扩展数据库模拟支持断网开关与 `online` 事件，新增两条用例：断网多次写入/批量提交后 `pendingCount` 正确、`flush` 失败保留队列、上线后自动重放并按序写入；以及用模拟 IndexedDB 验证队列跨页面重载仍在、重载后重放成功且不重复发送。
+- **验证读数**：`relay-magpie-artifacts-runtime.test.ts` **11/11** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 53 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用现有 `db` 运行时接口、`callDb`/`post` 错误码、`heardPaths` 监听通知与 `writeBatch`/文档写入链路，在原地扩展队列能力；未新增依赖或另起第二套数据库访问层。
+- **边界说明**：离线队列覆盖文档 `set/update/delete` 与 `writeBatch().commit()`，不覆盖需要先读取一致版本的 `runTransaction`；断网期间仍不提供读缓存，页面读取继续返回不可用错误；IndexedDB 持久化用模拟对象验证，未在真实浏览器做断网切换截图验收，生产独立服务器尚未部署本批。

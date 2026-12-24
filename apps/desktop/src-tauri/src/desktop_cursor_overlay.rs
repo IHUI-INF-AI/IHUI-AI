@@ -41,15 +41,9 @@ const OVERLAY_PROFILE_DIR: &str = "desktop-cursor-overlay-profile";
 static APP: OnceLock<AppHandle> = OnceLock::new();
 static SEQ: AtomicU64 = AtomicU64::new(0);
 
-/// 记录 AppHandle 并预热隐藏窗口(WebView2 建窗约数百毫秒,提前建好首击不迟到)。
+/// 记录 AppHandle；窗口改为首次 `pulse` 时按需创建，避免冷启动同时拉起一个隐藏 WebView2。
 pub fn init(app: AppHandle) {
-    if APP.set(app.clone()).is_err() {
-        return;
-    }
-    let app_for_main = app.clone();
-    let _ = app.run_on_main_thread(move || {
-        let _ = ensure_overlay_window(&app_for_main);
-    });
+    let _ = APP.set(app);
 }
 
 fn overlay_profile_dir(app: &AppHandle) -> Option<std::path::PathBuf> {

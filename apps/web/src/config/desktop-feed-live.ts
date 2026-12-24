@@ -522,12 +522,38 @@ type GiteeParity = 'same' | 'different' | 'undetermined'
 // 以新写法搬回来",会被落地器的行级复活判据点名 —— 那种形状不该开闸(它保的就是真回写)。
 export type { GiteeParity }
 
+// 同一资产的对账告警每 10 分钟最多打一次：此前每次 SSR 都刷一行 warn，
+// 预热/刷页时把 NSSM 日志打到几十 MB，真正有用的日志反而被淹没。
+const GITEE_PARITY_WARN_TTL_MS = 10 * 60 * 1000
+const lastGiteeParityWarnAt = new Map<string, number>()
+function warnGiteeParityThrottled(
+  scope: string,
+  verdict: GiteeParity,
+  expected: number | null,
+  giteeLen: number | null,
+): void {
+  const key = `${scope}:${verdict}:${expected ?? ''}:${giteeLen ?? ''}`
+  const now = Date.now()
+  const last = lastGiteeParityWarnAt.get(key)
+  if (last !== undefined && now - last < GITEE_PARITY_WARN_TTL_MS) return
+  if (lastGiteeParityWarnAt.size > 64) lastGiteeParityWarnAt.clear()
+  lastGiteeParityWarnAt.set(key, now)
+  console.warn(
+    `[desktop-feed] ${scope} 直链保持 GitHub 原生产物:Gitee 字节对账=${verdict}` +
+      `(GH=${expected ?? '量不到'} / Gitee=${giteeLen ?? '量不到'})`,
+  )
+}
+
 async function headContentLength(url: string): Promise<number | null> {
   try {
     const r = await fetch(url, {
       method: 'HEAD',
       redirect: 'follow',
       signal: AbortSignal.timeout(8000),
+      // 2026-12-25：Gitee 字节对账结果按 10 分钟缓存。此前无缓存，每次页面 SSR
+      // 都会对每个资产发一遍外网 HEAD（下载页每次渲染 4~6 个），预热 5000+ 路由时
+      // 放大成成千上万次外部请求 + 每次失败刷 warn，拖慢 SSR 且污染日志。
+      next: { revalidate: 600 },
     })
     if (!r.ok) return null
     const n = Number(r.headers.get('content-length') || 0)
@@ -576,10 +602,7 @@ export async function preferGiteePlatforms(
       const expected = sizes.get(fileName) ?? null
       const { verdict, giteeLen } = await giteeByteParity(tag, fileName, expected)
       if (verdict !== 'same') {
-        console.warn(
-          `[desktop-feed] ${key} 直链保持 GitHub 原生产物:Gitee 字节对账=${verdict}` +
-            `(GH=${expected ?? '量不到'} / Gitee=${giteeLen ?? '量不到'})`,
-        )
+        warnGiteeParityThrottled(key, verdict, expected, giteeLen)
         return null
       }
       return [key, { ...entry, url: giteeDownloadUrl(tag, fileName) }] as const
@@ -697,10 +720,7 @@ async function preferGiteeInAssets(
       const expected = sizes.get(fileName) ?? (a.sizeBytes || null)
       const { verdict, giteeLen } = await giteeByteParity(tag, fileName, expected)
       if (verdict !== 'same') {
-        console.warn(
-          `[desktop-feed] 下载页 ${a.format} 直链保持 GitHub 原生产物:Gitee 字节对账=${verdict}` +
-            `(GH=${expected ?? '量不到'} / Gitee=${giteeLen ?? '量不到'})`,
-        )
+        warnGiteeParityThrottled(`下载页 ${a.format}`, verdict, expected, giteeLen)
         return a
       }
       return { ...a, href: giteeDownloadUrl(tag, fileName) }
