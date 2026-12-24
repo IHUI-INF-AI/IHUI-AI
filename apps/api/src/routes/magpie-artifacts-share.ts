@@ -556,6 +556,7 @@ const magpieArtifactsShareRoutes: FastifyPluginAsync = async (server) => {
             owner: shareVisitorIsOwner(share, visitorId),
           })
         }
+        html = html.split('/a/_libs/').join(`/s/${share.id}/_libs/`)
         body = Buffer.from(html, 'utf8')
       }
       let contentType =

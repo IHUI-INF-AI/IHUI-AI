@@ -3868,3 +3868,14 @@
 - **验证读数**：`jsx.test.ts` 3 + `libs.test.ts` 4 + `files.test.ts` 3 + `share.test.ts` 11 + `share-shell.test.ts` 1 + `share-owner-key.test.ts` 1 + `oembed.test.ts` 1 = **24/24** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 53 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：React/ReactDOM/Lucide 复用现有工作区 `apps/web` 依赖打包为离线 IIFE（未新增运行时依赖）；Tailwind 浏览器版与 Sucrase 来自公开 npm 包的免费 MIT 构建（未付费、未新增仓库依赖）；转译并发/缓存、本地与分享文件路由、离线库清单与 `/a/_libs` 托管均复用既有实现。本能力面向桌面/浏览器与分享页访客，Web 与移动端浏览器同样生效。
 - **边界说明**：Tailwind 为 v4 浏览器运行时（上游为 Twind 1.0.8 的 Tailwind v3 兼容层），少数 v3 专属配置语法可能不同；尚未补页面内 `<script type="text/tsx">` 运行器与 D3/Three/KaTeX 离线库；未做真实浏览器截图验收，生产独立服务器尚未部署本批。
+
+### 第 514 批（2026-12-25）：页面内 `<script type="text/tsx">` 运行器
+
+- **缺口与目标**：上游 runtime.js 支持页面内 `<script type="text/tsx">`，用离线 Sucrase 转译 TSX 并提供 React/Lucide 代理；本仓页面只能通过独立 `.tsx` 外壳或 HTML 引用 `.tsx` 模块运行，内联 TSX 不会被浏览器执行。
+- **实现**：
+  - `relay-magpie-artifacts-runtime.ts`：`injectArtifactRuntime` 检测页面存在 `type="text/tsx"` 脚本时，自动补齐尚未引用的离线 `tailwind.js`/`react.js`/`react-dom.js`/`lucide.js`/`sucrase.js` 脚本，并注入 `ARTIFACT_TSX_RUNNER_JS`；新增运行器用离线 Sucrase 把内联或 `src` 外链 TSX 转成 CommonJS，在自定义 `require` 中把 `react`/`react-dom`/`react-dom/client`/`lucide-react`/`react/jsx-runtime` 映射到离线全局，自动把默认导出、`App` 或首个导出挂载到 `#root`（支持 `data-root`、`data-no-mount`），出错时在控制台、页面相邻 `<pre data-magpie-tsx-error>` 与 `window.__MAGPIE_TSX_ERRORS` 给出诊断，并暴露 `window.__magpieRunInlineTsx`。
+  - `magpie-artifacts-share.ts`：分享页在注入运行时与访客外壳后统一把 `/a/_libs/` 重写为 `/s/<shareId>/_libs/`，确保内联 TSX 运行器在分享页也走分享侧只读离线库。
+  - 新增 `apps/api/tests/relay-magpie-artifacts-tsx-runner.test.ts`：覆盖检测注入与避免重复引用、纯 HTML 不注入、分享页离线库地址重写；在 VM 中加载真实离线 Sucrase 验证内联 TSX 转译并挂载默认导出，以及语法错误产生可见诊断。
+- **验证读数**：`tsx-runner.test.ts` 2 + `runtime.test.ts` 9 + `share.test.ts` 11 + `jsx.test.ts` 3 = **25/25** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 53 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用第 513 批离线 React/Sucrase/Lucide/Tailwind 库与 `/s/<id>/_libs/` 只读路由，复用既有 `injectArtifactRuntime` 注入链路；未另建第二套页面运行时或第二份转译器。本能力面向本地制品页与分享页访客，Web/移动端浏览器通用。
+- **边界说明**：内联 TSX 不支持相对路径模块导入（仅支持 React/ReactDOM/Lucide 全局映射与内联代码），外链 `src` 需同源可访问；未做真实浏览器截图验收，生产独立服务器尚未部署本批。
