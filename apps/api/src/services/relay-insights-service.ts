@@ -6,6 +6,7 @@ import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { sql } from 'drizzle-orm'
 import { dbRead } from '../db/index.js'
 import { logger } from '../utils/logger.js'
+import { LIVE_INTERNAL_TEST_FILTER, notInternalUserSql } from './external-business-scope.js'
 
 /**
  * 运营洞察引擎(2026-09-17 立,补强 62,差异化能力:竞品无 AI/自动化运营分析)。
@@ -24,6 +25,9 @@ import { logger } from '../utils/logger.js'
  * 3. 容量预警:低余额 Key 数 / 号池不可用账号占比
  * 4. 慢调用:近 24h P95 延迟最差的模型 Top 3
  * 5. 空转检测:有调用但成本为 0 的模型(可能定价未配置=免费敞口)
+ *
+ * 口径:所有调用类洞察(错误/成本/慢调用/免费敞口)与低余额 Key 预警统一只统计对外业务，
+ * 排除管理员、开发测试账号及带内部标记的自用调用；内部自用算力单独成账，不参与经营洞察。
  */
 
 type InsightSeverity = 'info' | 'warning' | 'critical'
@@ -69,6 +73,8 @@ async function detectErrorSpike(): Promise<Insight[]> {
       count(*) FILTER (WHERE created_at >= now() - interval '25 hours' AND created_at < now() - interval '1 hour')::int AS base_total,
       count(*) FILTER (WHERE created_at >= now() - interval '25 hours' AND created_at < now() - interval '1 hour' AND status = 'error')::int AS base_failed
     FROM llm_call_logs
+    WHERE created_at >= now() - interval '25 hours'
+      ${LIVE_INTERNAL_TEST_FILTER}
   `)
   const row = ((result as unknown as { rows?: Array<Record<string, number>> }).rows ?? [])[0] ?? {}
   const recentTotal = Number(row.recent_total ?? 0)
@@ -104,6 +110,7 @@ async function detectCostAnomaly(): Promise<Insight[]> {
              max(created_at) AS latest
       FROM llm_call_logs
       WHERE created_at >= now() - interval '8 days'
+        ${LIVE_INTERNAL_TEST_FILTER}
       GROUP BY 1
     ) t
     WHERE d <> to_char(latest AT TIME ZONE 'Asia/Shanghai','YYYY-MM-DD')
@@ -132,6 +139,7 @@ async function detectCapacityWarning(): Promise<Insight[]> {
       count(*) FILTER (WHERE status = 'active')::int AS active_total,
       count(*) FILTER (WHERE status = 'active' AND (token_balance = 0 OR (cost_balance_cents >= 0 AND cost_balance_cents < 1000)))::int AS low_balance
     FROM developer_api_keys
+    WHERE ${notInternalUserSql(sql`developer_api_keys.user_id`)}
   `)
   const kRow =
     ((keyResult as unknown as { rows?: Array<Record<string, number>> }).rows ?? [])[0] ?? {}
@@ -179,6 +187,7 @@ async function detectSlowCalls(): Promise<Insight[]> {
            COALESCE(percentile_cont(0.95) WITHIN GROUP (ORDER BY latency_ms), 0)::float8 AS p95
     FROM llm_call_logs
     WHERE created_at >= now() - interval '24 hours' AND status = 'success'
+      ${LIVE_INTERNAL_TEST_FILTER}
     GROUP BY model
     HAVING count(*) >= 20
     ORDER BY p95 DESC
@@ -214,6 +223,7 @@ async function detectFreeUsage(): Promise<Insight[]> {
     SELECT model, count(*)::int AS calls
     FROM llm_call_logs
     WHERE created_at >= now() - interval '24 hours' AND status = 'success'
+      ${LIVE_INTERNAL_TEST_FILTER}
     GROUP BY model
     HAVING COALESCE(sum(cost_cents), 0) = 0 AND count(*) >= 5
     ORDER BY calls DESC

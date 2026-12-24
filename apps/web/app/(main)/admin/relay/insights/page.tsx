@@ -112,7 +112,7 @@ export default function InsightsPage() {
             )}
           </AdminPageTitle>
           <p className="page-subtitle">
-            基于实测数据自动诊断:错误突增、成本异常、容量预警、慢调用与免费敞口;并汇总额度、路由实时预览、号池策略与隐私脱敏状态。
+            基于对外业务实测数据自动诊断:错误突增、成本异常、容量预警、慢调用与免费敞口;已排除管理员、开发测试及内部自用调用。并汇总额度、路由实时预览、号池策略与隐私脱敏状态。
           </p>
         </div>
         <Button size="sm" variant="outline" onClick={() => refetch()} disabled={isFetching}>

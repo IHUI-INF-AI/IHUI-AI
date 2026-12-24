@@ -1,0 +1,24 @@
+/**
+ * 对外业务口径的统一排除条件。
+ *
+ * 内部自用算力（管理员账号、E2E/探针/压测等测试账号，以及带 internalTest / isTestCall
+ * 标记的调用）与对外经营收入、成本、毛利、转化漏斗完全隔离，统一在这里定义判据，
+ * 避免各监控/洞察查询各写一套导致口径漂移。
+ */
+import { sql, type SQL, type SQLWrapper } from 'drizzle-orm'
+
+export const INTERNAL_TEST_USERNAME_PATTERN = '^(e2e|test_e2e|zz-e2e|vshot|rt-local-bench)'
+
+/** 该用户不是内部账号（系统管理员或开发测试账号）。 */
+export function notInternalUserSql(userIdColumn: SQLWrapper): SQL {
+  return sql`not exists (select 1 from users u where u.id = ${userIdColumn} and (u.is_system_admin = true or lower(coalesce(u.username, '')) ~ ${INTERNAL_TEST_USERNAME_PATTERN}))`
+}
+
+/** llm_call_logs 对外业务调用过滤（带前置 and，用于已有 WHERE 子句之后）。 */
+export const LIVE_INTERNAL_TEST_FILTER = sql`and coalesce(metadata->>'internalTest', '') <> 'true' and (metadata->>'isTestCall') is distinct from 'true' and ${notInternalUserSql(sql`llm_call_logs.user_id`)}`
+
+/** ai_cost_records 对外业务成本记录过滤（带前置 and）。 */
+export const LIVE_COST_RECORD_INTERNAL_TEST_FILTER = sql`and coalesce(metadata::jsonb->>'internalTest', '') <> 'true' and ${notInternalUserSql(sql`ai_cost_records.user_id`)}`
+
+/** 消费端智汇值流水对外业务过滤（带前置 and）。 */
+export const LIVE_CONSUMER_ADMIN_FILTER = sql`and ${notInternalUserSql(sql`zhihui_value_transactions.user_id`)}`

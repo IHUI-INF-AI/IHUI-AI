@@ -21,7 +21,8 @@ import { toSafeCount } from '../utils/safe-count.js'
 import { redactCredentialText } from '../utils/redact-credential-text.js'
 import { gradeRuntime, perSecond, ratio, type RuntimeGrade } from './ai-model-telemetry.js'
 import { toIso } from '../utils/iso-date.js'
-import { LIVE_INTERNAL_TEST_USERNAME_PATTERN, type LiveProfitRange } from './model-pricing-admin.js'
+import { notInternalUserSql } from './external-business-scope.js'
+import type { LiveProfitRange } from './model-pricing-admin.js'
 
 type TelemetryWindow = '1h' | '24h' | '7d'
 
@@ -348,14 +349,7 @@ const nonTestCall = sql`(${llmCallLogs.metadata} ->> 'isTestCall') is distinct f
 // 内部自用算力单独成账，不再混进对外调用量、成功率与经营转化漏斗。
 const liveExternalCall = sql`(${llmCallLogs.metadata} ->> 'isTestCall') is distinct from 'true'
   and coalesce(${llmCallLogs.metadata} ->> 'internalTest', '') <> 'true'
-  and not exists (
-    select 1 from users u
-    where u.id = ${llmCallLogs.userId}
-      and (
-        u.is_system_admin = true
-        or lower(coalesce(u.username, '')) ~ ${LIVE_INTERNAL_TEST_USERNAME_PATTERN}
-      )
-  )`
+  and ${notInternalUserSql(llmCallLogs.userId)}`
 const timeoutCondition = sql`(
   ${llmCallLogs.httpStatus} = 504
   or coalesce(${llmCallLogs.errorMessage}, '') ilike '%timeout%'
