@@ -1474,6 +1474,7 @@ function hydrateStagedDynamicHtmlEntries() {
   if (stagedDynamicEntries.size === 0 && knownRoutes.size === 0) return Promise.resolve()
   const revision = adopted.revision
   const coreRoutes = new Set(APP_SHELL_CORE_ROUTES)
+  const appShellRoutes = new Set(APP_SHELL_PREWARM_ROUTES)
   const tasks = []
   const seenDescriptors = new Set()
   const routeSet = new Set(knownRoutes)
@@ -1497,6 +1498,9 @@ function hydrateStagedDynamicHtmlEntries() {
   // 英文界面+中文浏览器头的自动 CNY 桶由同一份原文精确派生（仅 data-currency/initialCurrency 由显式改 auto）。
   const missingFetchCache = new Map()
   for (const route of routeSet) {
+    // 准备快照的 dynamic 区同时保存了访客命中过的普通动态页；缺桶补齐只处理应用外壳白名单路由，
+    // 否则重启后会把数百条普通动态页按 11 个应用外壳桶重拉数千次，白耗 CPU/上游并在日志刷满失败。
+    if (!appShellRoutes.has(route.split('?')[0])) continue
     const isCore = coreRoutes.has(route.split('?')[0])
     for (const bucket of APP_SHELL_PREWARM_BUCKETS) {
       const descriptor = dynamicStagedDescriptor(HOST, route, bucket.lang, bucket.cookie || '')
