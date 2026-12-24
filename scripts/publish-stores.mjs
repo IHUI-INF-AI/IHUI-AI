@@ -59,6 +59,8 @@ import { resolveCredentials as resolveOppoCredentials } from './submit-store-opp
 import { resolveCredentials as resolveVivoCredentials } from './submit-store-vivo.mjs'
 import { resolveCredentials as resolveYybCredentials } from './submit-store-yyb.mjs'
 import { resolveCredentials as resolveHonorCredentials } from './submit-store-honor.mjs'
+import { resolveCredentials as resolveMeizuCredentials } from './submit-store-meizu.mjs'
+import { resolveCredentials as resolveSamsungCredentials } from './submit-store-samsung.mjs'
 import { mailTransportState } from './submit-store-apkpure.mjs'
 import { readAppVersion, versionToCode } from './app-version-code.mjs'
 import { loadBundle } from './lib/store-uploader-core.mjs'
@@ -89,6 +91,8 @@ export const STORES = Object.freeze([
   { id: 'vivo', label: 'vivo 应用商店', mode: 'auto', artifact: 'apk', capability: 'upload-verified', cli: 'scripts/submit-store-vivo.mjs', success: 'submitted' },
   { id: 'yyb', label: '腾讯应用宝', mode: 'auto', artifact: 'apk', capability: 'upload-verified', cli: 'scripts/submit-store-yyb.mjs', success: 'submitted' },
   { id: 'honor', label: '荣耀应用市场', mode: 'auto', artifact: 'apk', capability: 'upload-verified', cli: 'scripts/submit-store-honor.mjs', success: 'submitted' },
+  { id: 'meizu', label: '魅族应用商店', mode: 'auto', artifact: 'apk', capability: 'upload-documented', cli: 'scripts/submit-store-meizu.mjs', success: 'submitted' },
+  { id: 'samsung', label: '三星 Galaxy Store', mode: 'auto', artifact: 'apk', capability: 'upload-documented', cli: 'scripts/submit-store-samsung.mjs', success: 'submitted' },
 ])
 
 export const STORE_IDS = Object.freeze(STORES.map((s) => s.id))
@@ -102,7 +106,9 @@ export const CEILING = Object.freeze({
   vivo: 'app.upload.apk.app.64 + app.sync.update.app 已核实;更新即提审,审核通过后发布',
   yyb: '3.3 上传 + 3.4 更新已核实;官方政策:API 不支持首包,且 deploy_type=1 仍需审核 ⇒ 不等于已上架',
   honor: 'get-file-upload-url→multipart 上传→update-file-info 绑定→update-language-info 写新版本说明→submit-audit(releaseType=1)→get-app-current-release 回读;auditResult=0 只代表进审核,不等于已上架',
-  apkpure: '官方只提供登录型开发者控制台 developer.apkpure.com(无公开上传 API);support@/business@ 是联系地址,邮件不是官方提交入口。本器可机器直发提交请求函(Resend 回执 id 只证明送达邮箱,不等于受理/上架);收录/上架由 APKPure 侧决定',
+  meizu: '官方开放 API(open.flyme.cn/docs?id=333)客户端已接入:token→按包名查应用→APK/图标/截图上传→publish→列表回读;code=200 只代表受理进审核,不等于已上架;待真实账号首次联调',
+  samsung: '官方 Galaxy Store Content Publish API 客户端已接入:RS256 JWT→accessToken→contentInfo→上传 APK→contentUpdate→v2/binary→contentSubmit;http=204 只代表提审受理,不等于已上架;待真实账号首次联调',
+  apkpure: '官方只提供登录型开发者控制台 developer.apkpure.com(无公开上传 API);官方开发邮箱 developer@apkpure.com(抄送 support@/business@),邮件不是官方提交入口。本器可机器直发提交请求函(Resend 回执 id 只证明送达邮箱,不等于受理/上架);收录/上架由 APKPure 侧决定',
 })
 
 function sh(file, args, { cwd = ROOT, env = {}, timeout = 300000 } = {}) {
@@ -241,6 +247,8 @@ export function gatherFacts({ env = process.env, root = resolveSecretsRoot(), rn
       vivo: resolveVivoCredentials({ env, root }),
       yyb: resolveYybCredentials({ env, root }),
       honor: resolveHonorCredentials({ env, root }),
+      meizu: resolveMeizuCredentials({ env, root }),
+      samsung: resolveSamsungCredentials({ env, root }),
     },
     apkpureMail: mailTransportState({ env }),
     apkpureDownloadUrl,
@@ -429,7 +437,7 @@ export async function executeStores(results, facts, { env = process.env, root = 
       continue
     }
     if (store.id === 'google-play') out.push(await executeGooglePlay(store, facts, { env, fetchImpl }))
-    else if (store.capability === 'upload-verified' && store.cli) out.push(executeDomestic(store, facts, { env, root, run }))
+    else if ((store.capability === 'upload-verified' || store.capability === 'upload-documented') && store.cli) out.push(executeDomestic(store, facts, { env, root, run }))
     else if (store.capability === 'mail-verified' && store.cli) out.push(executeApkpure(store, facts, { env, root, run }))
     else out.push(r)
   }

@@ -11,7 +11,7 @@
  *   **APKPure 没有公开的 REST 上传 API。** 官方提交入口只有登录型开发者控制台
  *     `https://developer.apkpure.com/`(公开提交页 `https://apkpure.com/submit-apk` 也导向它);
  *     `apkpure.com/developer/<name>` 只是公开的开发者主页目录。
- *   `support@apkpure.com`(商务 `business@apkpure.com`)是**联系地址**:邮件可以发提交请求
+ *   官方公开页「Contact Us」写明开发团队邮箱是 `developer@apkpure.com`(支持 `support@apkpure.com`、商务 `business@apkpure.com`);邮件可以发提交请求
  *     (带**应用自己的公网下载直链**,由 APKPure 侧按链拉包),但它**不是官方提交入口**,
  *     是否受理/是否上架由 APKPure 侧决定 —— 本器不把"回执 id"写成"已提交成功"。
  *   ⇒ 本仓 `release-mobile-rn.mjs` 的 site-apk 腿已在往官网固定地址发 APK,材料其实**已在位**;
@@ -57,7 +57,7 @@ import { parseEnvText } from './check-env-drift.mjs'
 
 const CHANNELS = Object.freeze({
   portal: { kind: 'web-form', url: 'https://developer.apkpure.com/', verified: true, automatable: false, note: '官方开发者控制台(登录墙,无公开 API);公开提交页 https://apkpure.com/submit-apk 也导向这里 ⇒ 机器不可代做' },
-  mail: { kind: 'email', to: 'support@apkpure.com', cc: 'business@apkpure.com', verified: true, automatable: true, needs: ['appName', 'packageName', 'packageDownloadUrl(公网可直取 HTTPS)', 'developerContact', 'authorizationStatement'], note: '联系通道(非官方提交入口):--send --execute 经 Resend 投出纯文本提交请求函;What\'s new 官方公开页未列为必填,有则写入、无则省略' },
+  mail: { kind: 'email', to: 'developer@apkpure.com', cc: ['support@apkpure.com', 'business@apkpure.com'], verified: true, automatable: true, needs: ['appName', 'packageName', 'packageDownloadUrl(公网可直取 HTTPS)', 'developerContact', 'authorizationStatement'], note: '官方开发联系邮箱为 developer@apkpure.com(支持 support@ 与商务 business@ 抄送);--send --execute 经 Resend 投出纯文本提交请求函;What\'s new 官方公开页未列为必填,有则写入、无则省略' },
   api: { kind: 'rest-api', url: null, verified: false, automatable: false, note: '公开面核不到任何 REST 上传端点 ⇒ 本器零调用,不猜 URL' },
 })
 
@@ -210,7 +210,8 @@ async function postSubmissionMail({ transport, to = CHANNELS.mail.to, cc = CHANN
   if (brandFromHeader === '') {
     return { status: STATUS.MISSING, detail: '发信凭据里的 From 解析不出邮箱地址 ⇒ 零调用', id: null }
   }
-  const payload = { from: brandFromHeader, to: [to], cc: cc ? [cc] : [], subject, text }
+  const ccList = Array.isArray(cc) ? cc.filter(Boolean) : cc ? [cc] : []
+  const payload = { from: brandFromHeader, to: [to], cc: ccList, subject, text }
   if (replyTo) payload.reply_to = [replyTo]
   let r
   try {
@@ -372,7 +373,8 @@ async function main() {
       console.log(`邮件正文可发(字段齐;本器**不代发**,加 --send 才进入发送判定)\n${mail.body}`)
       states.push(STATUS.FOUND)
     } else {
-      const recipients = `收件人: ${CHANNELS.mail.to}${CHANNELS.mail.cc ? `;抄送: ${CHANNELS.mail.cc}` : ''}`
+      const ccText = Array.isArray(CHANNELS.mail.cc) ? CHANNELS.mail.cc.join(', ') : CHANNELS.mail.cc
+  const recipients = `收件人: ${CHANNELS.mail.to}${ccText ? `;抄送: ${ccText}` : ''}`
       if (sendDisposition({ send: args.send, execute: args.execute }) === 'plan') {
         console.log(`${recipients}\n未发送(dry-run;加 --execute 才真出网)\n${mail.body}`)
         states.push(transport.status)
@@ -391,7 +393,7 @@ async function main() {
 function selfTest() {
   return runSelfTest([
     { name: 'A1 api 通道必须 verified:false 且 url:null(结构上不可能被调用)', fn: () => CHANNELS.api.verified === false && CHANNELS.api.url === null && CHANNELS.api.automatable === false },
-    { name: 'A2 两条真通道都在册:web 表单仍不可自动,邮件通道已机器直发', fn: () => CHANNELS.portal.kind === 'web-form' && CHANNELS.mail.kind === 'email' && CHANNELS.mail.to === 'support@apkpure.com' && CHANNELS.portal.automatable === false && CHANNELS.mail.automatable === true },
+    { name: 'A2 两条真通道都在册:web 表单仍不可自动,邮件通道已机器直发', fn: () => CHANNELS.portal.kind === 'web-form' && CHANNELS.mail.kind === 'email' && CHANNELS.mail.to === 'developer@apkpure.com' && CHANNELS.mail.cc.includes('support@apkpure.com') && CHANNELS.mail.cc.includes('business@apkpure.com') && CHANNELS.portal.automatable === false && CHANNELS.mail.automatable === true },
     { name: 'A3 邮件通道需要的 5 枚字段含"公网可直取下载链"(自托管提交通道本体;What\'s new 不在必填表内)', fn: () => CHANNELS.mail.needs.some((n) => /packageDownloadUrl/.test(n)) && CHANNELS.mail.needs.some((n) => /authorization/i.test(n)) && !CHANNELS.mail.needs.some((n) => /whatsNew/i.test(n)) },
     { name: 'A4 buildMailBody 字段齐 ⇒ sendable 且正文含直链与 sha256', fn: () => { const m = buildMailBody({ listing: { appName: '智汇AI', packageName: 'zh.ai.sq', versionName: '0.0.12', whatsNew: 'x', authorization: 'We are the rights holder.' }, artifact: { bytes: 123, sha256: 'abc' }, downloadUrl: 'https://aizhs.top/dl/app-release.apk', contact: 'dev@aizhs.top', versionNotes: null }); return m.sendable === true && m.gaps.length === 0 && m.body.includes('https://aizhs.top/dl/app-release.apk') && m.body.includes('abc') } },
     { name: 'A5 缺字段 ⇒ 不产出可发正文并逐条点名(不编造)', fn: () => { const m = buildMailBody({ listing: {}, artifact: null, downloadUrl: null, contact: null, versionNotes: null }); return m.sendable === false && m.gaps.includes('APK download URL') && !m.body.includes('undefined') } },
@@ -428,7 +430,7 @@ function selfTest() {
         let captured = null
         const m = buildMailMessage({ listing: { appName: '智汇AI', packageName: 'zh.ai.sq', versionName: '1.0.0', authorization: 'rights holder' }, artifact: { bytes: 1, sha256: 'deadbeef' }, downloadUrl: 'https://x/y.apk', contact: 'dev@aizhs.top', versionNotes: 'notes' })
         await postSubmissionMail({ transport: { status: STATUS.FOUND, value: { apiKey: 'k', from: 'f' } }, subject: m.subject, text: m.text, fetchImpl: async (url, opts) => { captured = { url, opts, body: JSON.parse(opts.body) }; return { status: 200, text: async () => '{"id":"i"}' } } })
-        return captured.url === MAIL_ENDPOINT && captured.body.text.includes('https://x/y.apk') && captured.body.text.includes('deadbeef') && captured.body.to[0] === 'support@apkpure.com' && !('html' in captured.body)
+        return captured.url === MAIL_ENDPOINT && captured.body.text.includes('https://x/y.apk') && captured.body.text.includes('deadbeef') && captured.body.to[0] === 'developer@apkpure.com' && captured.body.cc.includes('support@apkpure.com') && !('html' in captured.body)
       } },
     { name: 'A17 密钥库回退:env 空值不遮蔽 root resend apikey.txt;形态不合规不采用', fn: () => {
         const ok = mailTransportState({ env: {}, envFile: '/x/.env', keyFile: '/k/resend apikey.txt', exists: (p) => p === '/x/.env' || p === '/k/resend apikey.txt', read: (p) => (p === '/x/.env' ? 'RESEND_API_KEY=\nSMTP_FROM=noreply@aizhs.top\n' : 're_filekey_abcdef\n') })
