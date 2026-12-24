@@ -9,6 +9,7 @@
  * 展示最近 10 条网关请求的上下文分桶估算（仅内存快照）+ 按智能体汇总的省油分与标签。
  */
 import { useQuery } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 import { Gauge, Loader2, RefreshCw } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
@@ -78,6 +79,7 @@ function fmtTokens(n: number): string {
 }
 
 export function ContextBreakdownPanel() {
+  const t = useTranslations('admin.contextBreakdownPanel')
   const q = useQuery({
     queryKey: ['admin', 'relay', 'context-breakdown'],
     queryFn: async () => {
@@ -95,12 +97,10 @@ export function ContextBreakdownPanel() {
         <div>
           <h2 className="flex items-center gap-2 text-body font-medium">
             <Gauge className="h-4 w-4" aria-hidden />
-            用量 › 上下文拆解
+            {t('title')}
           </h2>
           <p className="text-label text-muted-foreground">
-            只保留最近 {view?.maxEntries ?? 10}{' '}
-            条网关请求（仅内存估算，不落库全文）：拆出系统提示词、工具定义、指令与技能、文件、其他工具输出、对话各占多少，并按智能体打
-            0-100 省油分。
+            {t('desc', { max: view?.maxEntries ?? 10 })}
           </p>
         </div>
         <Button
@@ -110,14 +110,14 @@ export function ContextBreakdownPanel() {
           disabled={q.isFetching}
         >
           <RefreshCw className={q.isFetching ? 'h-4 w-4 animate-spin' : 'h-4 w-4'} aria-hidden />
-          刷新拆解
+          {t('refresh')}
         </Button>
       </div>
 
       {q.isLoading ? (
         <div className="flex items-center gap-2 text-label text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-          加载中...
+          {t('loading')}
         </div>
       ) : q.error ? (
         <p className="text-label text-destructive">{toUserFriendlyMessage(q.error)}</p>
@@ -125,10 +125,10 @@ export function ContextBreakdownPanel() {
         <>
           <Card>
             <CardContent className="min-[640px]:p-3 space-y-2 p-3">
-              <div className="text-body font-medium">按智能体汇总</div>
+              <div className="text-body font-medium">{t('agentsTitle')}</div>
               {(view?.agents.length ?? 0) === 0 ? (
                 <p className="text-label text-muted-foreground">
-                  还没有网关请求经过，发一条对话或调一次接口后再看。
+                  {t('emptyAgents')}
                 </p>
               ) : (
                 <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
@@ -139,12 +139,11 @@ export function ContextBreakdownPanel() {
                         <span
                           className={`rounded-md px-2 py-0.5 text-label ${scoreClass(a.score)}`}
                         >
-                          省油分 {a.score}
+                          {t('score', { score: a.score })}
                         </span>
                       </div>
                       <div className="text-muted-foreground">
-                        请求 {a.requests} 次 · 平均 {fmtTokens(a.avgTokens)} · 峰值{' '}
-                        {fmtTokens(a.maxTokens)} token
+                        {t('stats', { requests: a.requests, avg: fmtTokens(a.avgTokens), max: fmtTokens(a.maxTokens) })}
                       </div>
                       <div className="flex flex-wrap gap-1">
                         {a.labels.map((l) => (
@@ -166,7 +165,7 @@ export function ContextBreakdownPanel() {
           <Card>
             <CardContent className="min-[640px]:p-3 space-y-2 p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-body font-medium">最近请求</span>
+                <span className="text-body font-medium">{t('recent')}</span>
                 <div className="flex flex-wrap gap-2 text-label text-muted-foreground">
                   {(view?.categories ?? []).map((c) => (
                     <span key={c.key} className="inline-flex items-center gap-1">
@@ -177,7 +176,7 @@ export function ContextBreakdownPanel() {
                 </div>
               </div>
               {(view?.entries.length ?? 0) === 0 ? (
-                <p className="text-label text-muted-foreground">暂无最近请求快照。</p>
+                <p className="text-label text-muted-foreground">{t('emptyEntries')}</p>
               ) : (
                 <div className="space-y-2">
                   {view?.entries.map((e) => (
@@ -195,14 +194,14 @@ export function ContextBreakdownPanel() {
                             {fmtTokens(e.totalTokens)} token
                           </span>
                           <span className={`rounded-md px-2 py-0.5 ${scoreClass(e.score)}`}>
-                            {e.score} 分
+                            {t('points', { score: e.score })}
                           </span>
                         </span>
                       </div>
                       <div
                         className="flex h-2 w-full overflow-hidden rounded-xs bg-background"
                         role="img"
-                        aria-label={`上下文构成：${e.buckets.map((b) => `${labelOf(b.category)} ${b.tokens} token`).join('，')}`}
+                        aria-label={t('ariaComposition', { items: e.buckets.map((b) => `${labelOf(b.category)} ${b.tokens} token`).join(t('separator')) })}
                       >
                         {e.buckets.map((b) =>
                           b.share > 0 ? (
@@ -210,7 +209,7 @@ export function ContextBreakdownPanel() {
                               key={b.category}
                               className={BUCKET_COLOR[b.category]}
                               style={{ width: `${b.share}%` }}
-                              title={`${labelOf(b.category)} ${b.tokens} token（${b.share}%）`}
+                              title={t('bucketTitle', { label: labelOf(b.category), tokens: b.tokens, share: b.share })}
                             />
                           ) : null,
                         )}
@@ -220,13 +219,13 @@ export function ContextBreakdownPanel() {
                           .filter((b) => b.tokens > 0)
                           .map((b) => (
                             <span key={b.category}>
-                              {labelOf(b.category)} {fmtTokens(b.tokens)}（{b.share}%）
+                              {t('bucketItem', { label: labelOf(b.category), tokens: fmtTokens(b.tokens), share: b.share })}
                             </span>
                           ))}
                       </div>
                       {e.topItems.length > 0 ? (
                         <div className="text-muted-foreground">
-                          大头：
+                          {t('topPrefix')}
                           {e.topItems
                             .slice(0, 3)
                             .map((t) => `${t.label} ${fmtTokens(t.tokens)}`)
