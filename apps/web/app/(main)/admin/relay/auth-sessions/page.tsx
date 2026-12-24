@@ -16,6 +16,7 @@
  * 刷新只重读会话列表(数据在库里,蓝绿切流与重启都不丢),页面自身不持任何凭证。
  */
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { useTranslations } from 'next-intl'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Loader2, QrCode, RadioTower, RefreshCw, ShieldAlert, XCircle } from 'lucide-react'
@@ -72,6 +73,7 @@ const STATUS_BADGE: Record<string, 'default' | 'secondary' | 'outline' | 'destru
 }
 
 export default function RelayAuthSessionsPage() {
+  const t = useTranslations('admin.relayAuthSessions')
   const qc = useQueryClient()
   const { confirm, ConfirmDialogRenderer } = useConfirm()
   const [createOpen, setCreateOpen] = React.useState(false)
@@ -115,8 +117,8 @@ export default function RelayAuthSessionsPage() {
 
   React.useEffect(() => {
     if (!tickMs) return
-    const t = setInterval(() => void pollAll().catch(() => undefined), tickMs)
-    return () => clearInterval(t)
+    const timer = setInterval(() => void pollAll().catch(() => undefined), tickMs)
+    return () => clearInterval(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- pollAll 只读列表并失效缓存,引用稳定语义由 queryKey 保证
   }, [tickMs])
 
@@ -125,26 +127,26 @@ export default function RelayAuthSessionsPage() {
       apiOrThrow<Session>(`/api/admin/relay/auth-sessions/${id}/poll`, { method: 'POST' }),
     onSuccess: (s) => {
       void qc.invalidateQueries({ queryKey: ['relay-auth-sessions'] })
-      if (s.status === 'imported') toast.success('已入池(默认停用,请核对通路后启用)')
-      else if (s.status === 'pending') toast.message('上游还在等授权')
+      if (s.status === 'imported') toast.success(t('importedToast'))
+      else if (s.status === 'pending') toast.message(t('pendingToast'))
     },
-    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '轮询失败(会话状态已如实记录)'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('pollFailed')),
   })
 
   const cancel = useMutation({
     mutationFn: (id: string) =>
       apiOrThrow<Session>(`/api/admin/relay/auth-sessions/${id}/cancel`, { method: 'POST' }),
     onSuccess: () => {
-      toast.success('会话已撤销,把手已销毁')
+      toast.success(t('cancelledToast'))
       void qc.invalidateQueries({ queryKey: ['relay-auth-sessions'] })
     },
-    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '撤销失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('cancelFailed')),
   })
 
   const copy = async (text: string) => {
     const ok = await copyTextToClipboard(text)
-    if (ok) toast.success('已复制')
-    else toast.error('复制失败')
+    if (ok) toast.success(t('copied'))
+    else toast.error(t('copyFailed'))
   }
 
   const onCreated = (s: CreatedSession) => {
@@ -159,11 +161,11 @@ export default function RelayAuthSessionsPage() {
           title={
             <>
               <RadioTower aria-hidden="true" />
-              自助授权入池
+              {t('title')}
             </>
           }
           subtitle={
-            '免客户端把上游账号捞进号池:设备授权(扫码/输码)或个人访问令牌直贴。凭证不外显,终局全部留审计。'
+            t('subtitle')
           }
           subtitleClassName="text-body text-muted-foreground"
           titleClassName="flex items-center gap-2"
@@ -180,10 +182,10 @@ export default function RelayAuthSessionsPage() {
             ) : (
               <RefreshCw className="size-4" aria-hidden />
             )}
-            检查一次
+            {t('checkOnce')}
           </Button>
           <Button size="sm" onClick={() => setCreateOpen(true)}>
-            发起授权
+            {t('startAuth')}
           </Button>
         </div>
       </div>
@@ -191,7 +193,7 @@ export default function RelayAuthSessionsPage() {
       <section className="space-y-2">
         <h2 className="flex items-center text-subtitle font-semibold">
           <ShieldAlert aria-hidden="true" />
-          能力声明
+          {t('capabilityTitle')}
         </h2>
         <div className="flex flex-wrap gap-2">
           {(capsQuery.data?.items ?? []).map((c) => (
@@ -200,7 +202,7 @@ export default function RelayAuthSessionsPage() {
             </Badge>
           ))}
           <p className="w-full text-label text-muted-foreground">
-            灰底档位 = 上游端点尚未本机取证,发起会被拒绝并给出出路(不建会话、不让人白扫)。
+            {t('capabilityHint')}
           </p>
         </div>
       </section>
@@ -213,7 +215,7 @@ export default function RelayAuthSessionsPage() {
             <section className="space-y-2 rounded-lg p-4">
               <h2 className="flex items-center text-subtitle font-semibold">
                 <QrCode aria-hidden="true" />
-                待授权:{s.providerCode} · {s.kind}
+                {t('pendingTitle', { provider: s.providerCode, kind: s.kind })}
               </h2>
               <div className="flex gap-4">
                 <div className="flex shrink-0 items-center justify-center self-start rounded-lg bg-white p-3">
@@ -230,11 +232,11 @@ export default function RelayAuthSessionsPage() {
                     {s.userCode}
                   </p>
                   <p className="text-label text-muted-foreground">
-                    在手机或另一台设备打开下面的地址并输入上面这段码;完成后点「检查一次」。
+                    {t('qrHint')}
                   </p>
                   {s.verificationUri && (
                     <Button size="sm" variant="outline" onClick={() => copy(s.qrPayload ?? '')}>
-                      复制完整链接
+                      {t('copyFullLink')}
                     </Button>
                   )}
                 </div>
@@ -244,8 +246,8 @@ export default function RelayAuthSessionsPage() {
         })()}
 
       <section className="space-y-2">
-        <h2 className="text-subtitle font-semibold">会话列表</h2>
-        {sessions.length === 0 && <p className="text-body text-muted-foreground">还没有会话。</p>}
+        <h2 className="text-subtitle font-semibold">{t('sessionList')}</h2>
+        {sessions.length === 0 && <p className="text-body text-muted-foreground">{t('noSessions')}</p>}
         <ul className="space-y-2">
           {sessions.map((s) => (
             <li key={s.id} className="rounded-lg border border-line-container p-3">
@@ -256,10 +258,10 @@ export default function RelayAuthSessionsPage() {
                 </span>
                 {s.userCode && <span className="text-label tabular-nums">{s.userCode}</span>}
                 <span className="text-label text-muted-foreground">
-                  轮询 {s.pollAttempts} 次 · 到期 {new Date(s.expiresAt).toLocaleString()}
+                  {t('pollCount', { count: s.pollAttempts, time: new Date(s.expiresAt).toLocaleString() })}
                 </span>
                 {s.credFingerprint && (
-                  <span className="text-label text-muted-foreground">指纹 {s.credFingerprint}</span>
+                  <span className="text-label text-muted-foreground">{t('fingerprint', { fp: s.credFingerprint })}</span>
                 )}
                 {s.accountId && (
                   <button
@@ -267,14 +269,14 @@ export default function RelayAuthSessionsPage() {
                     className="text-label underline"
                     onClick={() => copy(s.accountId ?? '')}
                   >
-                    号池行 id
+                    {t('poolRowId')}
                   </button>
                 )}
                 <div className="ms-auto flex gap-2">
                   {s.qrPayload && s.status === 'pending' && (
                     <Button size="sm" variant="outline" onClick={() => setQrOf(s.id)}>
                       <QrCode />
-                      出码
+                      {t('showQr')}
                     </Button>
                   )}
                   {(s.status === 'pending' || s.status === 'authorized') && (
@@ -285,16 +287,15 @@ export default function RelayAuthSessionsPage() {
                         disabled={pollOne.isPending}
                       >
                         {pollOne.isPending ? <Loader2 className="animate-spin" /> : <RefreshCw />}
-                        检查
+                        {t('check')}
                       </Button>
                       <Button
                         size="sm"
                         variant="outline"
                         onClick={() =>
                           confirm({
-                            title: '撤销该授权会话?',
-                            description:
-                              '撤销后上游把手立即销毁,需要重新发起。不会动号池里已有的账号。',
+                            title: t('revokeTitle'),
+                            description: t('revokeDesc'),
                             variant: 'destructive',
                           }).then((ok) => {
                             if (ok) cancel.mutate(s.id)
@@ -302,7 +303,7 @@ export default function RelayAuthSessionsPage() {
                         }
                       >
                         <XCircle />
-                        撤销
+                        {t('revoke')}
                       </Button>
                     </>
                   )}
