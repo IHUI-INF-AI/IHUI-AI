@@ -11294,6 +11294,23 @@
       "draft": "초안",
       "cancel": "취소",
       "save": "저장"
+    },
+    "themeExportPage": {
+      "genFailed": "생성 실패",
+      "exportFailed": "내보내기 실패",
+      "invalidJson": "유효하지 않은 JSON 파일",
+      "importFailed": "가져오기 실패",
+      "title": "내보내기 / 가져오기",
+      "subtitle": "테마 설정 내보내기 및 가져오기",
+      "export": "내보내기",
+      "selectTheme": "테마 선택",
+      "format": "형식",
+      "preview": "미리보기",
+      "download": "다운로드",
+      "import": "가져오기",
+      "chooseJson": ".json 파일을 클릭하여 선택",
+      "cancel": "취소",
+      "confirmImport": "가져오기 확인"
     }
   },
   "connectors": {

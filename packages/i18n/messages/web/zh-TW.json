@@ -11264,6 +11264,23 @@
       "draft": "草稿",
       "cancel": "取消",
       "save": "儲存"
+    },
+    "themeExportPage": {
+      "genFailed": "產生失敗",
+      "exportFailed": "匯出失敗",
+      "invalidJson": "無效的 JSON 檔案",
+      "importFailed": "匯入失敗",
+      "title": "匯出 / 匯入",
+      "subtitle": "主題設定的匯出與匯入",
+      "export": "匯出",
+      "selectTheme": "選擇主題",
+      "format": "格式",
+      "preview": "預覽",
+      "download": "下載",
+      "import": "匯入",
+      "chooseJson": "點擊選擇 .json 檔案",
+      "cancel": "取消",
+      "confirmImport": "確認匯入"
     }
   },
   "connectors": {

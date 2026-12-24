@@ -11294,6 +11294,23 @@
       "draft": "下書き",
       "cancel": "キャンセル",
       "save": "保存"
+    },
+    "themeExportPage": {
+      "genFailed": "生成に失敗しました",
+      "exportFailed": "エクスポートに失敗しました",
+      "invalidJson": "無効な JSON ファイルです",
+      "importFailed": "インポートに失敗しました",
+      "title": "エクスポート / インポート",
+      "subtitle": "テーマ設定のエクスポートとインポート",
+      "export": "エクスポート",
+      "selectTheme": "テーマを選択",
+      "format": "形式",
+      "preview": "プレビュー",
+      "download": "ダウンロード",
+      "import": "インポート",
+      "chooseJson": ".json ファイルをクリックして選択",
+      "cancel": "キャンセル",
+      "confirmImport": "インポートを確認"
     }
   },
   "connectors": {
