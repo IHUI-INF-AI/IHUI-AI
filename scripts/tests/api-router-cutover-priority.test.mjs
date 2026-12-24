@@ -55,6 +55,7 @@ test('切色后流量优先走新活跃色,且幂等 GET 遇上游 5xx 自动补
   const hits = { blue: 0, green: 0 }
   const modes = { blue: 200, green: 503 }
   let slowRes = null
+  let greenHealthFailOnce = false
   const makeUpstream = (name, port) => http.createServer((req, res) => {
     hits[name] += 1
     if (name === 'green' && req.url === '/cutover-reset') {
@@ -70,7 +71,21 @@ test('切色后流量优先走新活跃色,且幂等 GET 遇上游 5xx 自动补
       res.end(`${name}-html`)
       return
     }
-    const status = req.url === '/api/health' ? 200 : modes[name]
+    if (req.url === '/_next/static/chunks/legacy-old.js') {
+      if (name === 'blue') {
+        res.writeHead(200, { 'content-type': 'application/javascript' })
+        res.end('legacy-old-chunk')
+      } else {
+        res.writeHead(404, { 'content-type': 'text/plain' })
+        res.end('not found')
+      }
+      return
+    }
+    let status = modes[name]
+    if (req.url === '/api/health' && name === 'green' && greenHealthFailOnce) {
+      greenHealthFailOnce = false
+      status = 503
+    }
     res.writeHead(status, { 'content-type': 'text/plain' })
     res.end(status === 200 ? name : 'unavailable')
   })
@@ -108,6 +123,8 @@ test('切色后流量优先走新活跃色,且幂等 GET 遇上游 5xx 自动补
     await waitFor(() => hits.blue >= 1 && hits.green >= 1)
     // 新活跃色已恢复,但路由器进程内还留着切色前 green 不健康的旧裁决。
     modes.green = 200
+    // 切流后首次探活故意失败一次:连续失败未达 2 次,不得把新活跃色降级回旧色。
+    greenHealthFailOnce = true
     writeState('green')
     // 目录 watch 应毫秒级热切,不能再等 1s 轮询兜底。
     const cutoverStartedAt = Date.now()
@@ -116,11 +133,16 @@ test('切色后流量优先走新活跃色,且幂等 GET 遇上游 5xx 自动补
       return r.status === 200 && r.body.includes('"active":"green"')
     }, 800)
     assert.ok(Date.now() - cutoverStartedAt < 800, `切色热切换耗时过长:${Date.now() - cutoverStartedAt}ms`)
+    await sleep(300) // 等切色触发的首次探活(故意失败一次)落定
     const switched = await request(routerPort, '/cutover-check')
     assert.equal(switched.status, 200, childLog)
     assert.equal(switched.body, 'green', `切色后应走新活跃色,实际=${switched.body}`)
     const greenHtml = await request(routerPort, '/', { host: 'www.aizhs.top' })
     assert.equal(greenHtml.body, 'green-html', `新活跃色首页 HTML 应可缓存,实际=${greenHtml.body}`)
+    // 老页面懒加载旧构建 chunk 名:新活跃色 404 时应回补打待命旧色,不把 404 甩给用户。
+    const legacyChunk = await request(routerPort, '/_next/static/chunks/legacy-old.js')
+    assert.equal(legacyChunk.status, 200, `旧 chunk 应回补打旧色,实际=${legacyChunk.status}`)
+    assert.equal(legacyChunk.body, 'legacy-old-chunk')
 
     // 新活跃色偶发 503:幂等 GET 自动补打另一色,用户拿到 200。
     modes.green = 503
