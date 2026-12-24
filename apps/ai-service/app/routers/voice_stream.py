@@ -325,16 +325,26 @@ async def _direct_prompt(
     return "".join(parts).strip()
 
 
-async def _voice_turn_stream(thread_id: str, text: str, user_id: str, role_id: int):
+async def _voice_turn_stream(
+    thread_id: str,
+    text: str,
+    user_id: str,
+    role_id: int,
+    screen_cache: voice_desktop_actions.ScreenContextCache | None = None,
+):
     """一轮语音/文字输入的回复源:按需看屏,桌面指令走既有快判安全门,否则普通聊天。"""
     screen_context = ""
     if voice_desktop_actions.needs_screen_context(text):
-        screen_context = await voice_desktop_actions.read_screen_context(user_id)
-    if voice_desktop_actions.looks_like_desktop_command(text):
+        screen_context = await voice_desktop_actions.resolve_screen_context(
+            text, user_id, screen_cache
+        )
+    if voice_desktop_actions.looks_like_desktop_command(text, screen_context):
         desktop_reply = await voice_desktop_actions.run_desktop_goal(
             text, user_id=user_id, observation=screen_context
         )
         if desktop_reply is not None:
+            if screen_cache is not None:
+                screen_cache.clear()
             yield desktop_reply
             return
     if screen_context:
@@ -657,6 +667,8 @@ async def voice_stream_ws(ws: WebSocket) -> None:
 
     conn = _Conn(ws)
     session_id = f"vsl_{uuid.uuid4().hex[:12]}"
+    # 同一连接内复用最近一次前台窗口摘要(短 TTL,桌面动作执行后清空),连接结束自然释放
+    screen_cache = voice_desktop_actions.ScreenContextCache()
     # 帧审计账本:每帧一行,可逐行回放(见 realtime_voice_session 模块)
     ledger: list[dict[str, Any]] = []
     audit_session: dict[str, Any] = {
@@ -879,7 +891,9 @@ async def voice_stream_ws(ws: WebSocket) -> None:
         reply_parts: list[str] = []
         error_frame: dict[str, Any] | None = None
         try:
-            async for piece in _voice_turn_stream(thread_id, transcript, user_id, role_id):
+            async for piece in _voice_turn_stream(
+                thread_id, transcript, user_id, role_id, screen_cache
+            ):
                 if first_reply[0] is None:
                     first_reply[0] = round((time.perf_counter() - t0) * 1000, 1)
                 reply_parts.append(piece)

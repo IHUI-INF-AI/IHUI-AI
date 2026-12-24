@@ -66,6 +66,7 @@
   var previewTypingIdle = /(?:\?|&)preview=typing-idle(?:&|$)/.test(window.location.search);
   var previewAsk = /(?:\?|&)preview=ask(?:&|$)/.test(window.location.search);
   var previewVoiceAction = /(?:\?|&)preview=voice-action(?:&|$)/.test(window.location.search);
+  var previewVoiceFollowup = /(?:\?|&)preview=voice-followup(?:&|$)/.test(window.location.search);
   var previewPrivacy = /(?:\?|&)preview=privacy(?:&|$)/.test(window.location.search);
   var previewRollback = /(?:\?|&)preview=rollback(?:&|$)/.test(window.location.search);
   var previewLoop = /(?:\?|&)preview=loop(?:&|$)/.test(window.location.search);
@@ -78,7 +79,7 @@
   var previewModeChip = /(?:\?|&)preview=mode(?:&|$)/.test(window.location.search);
   var previewBargeIn = /(?:\?|&)preview=barge-in(?:&|$)/.test(window.location.search);
   var previewPaused = /(?:\?|&)preview=paused(?:&|$)/.test(window.location.search);
-  var previewMode = previewCommand || previewDraft || previewVoiceText || previewTyping || previewTypingIdle || previewAsk || previewVoiceAction || previewPrivacy || previewPrivacyAction || previewRollback || previewLoop || previewMismatch || previewWait || previewWaitControl || previewLaunch || previewActivate || previewModeChip || previewBargeIn || previewPaused || /(?:\?|&)preview=1(?:&|$)/.test(window.location.search);
+  var previewMode = previewCommand || previewDraft || previewVoiceText || previewTyping || previewTypingIdle || previewAsk || previewVoiceAction || previewVoiceFollowup || previewPrivacy || previewPrivacyAction || previewRollback || previewLoop || previewMismatch || previewWait || previewWaitControl || previewLaunch || previewActivate || previewModeChip || previewBargeIn || previewPaused || /(?:\?|&)preview=1(?:&|$)/.test(window.location.search);
   var commandBusy = false;
   var lastVoiceCommandSeq = 0;
   var voiceQuickBusy = false;
@@ -657,6 +658,25 @@
   });
 
   if (previewMode) {
+    if (previewVoiceFollowup) {
+      applySnapshot({
+        voiceState: 'thinking',
+        volume: 0.18,
+        caption: '再点一下确定',
+        computer: {
+          enabled: true,
+          mode: 'standard',
+          active: true,
+          stopped: false,
+          userTaken: false,
+          lastAction: '点击控件 确定',
+          lastOutcome: '',
+          inFlight: true,
+          focusWindow: '记事本'
+        }
+      });
+      return;
+    }
     if (previewVoiceAction) {
       applySnapshot({
         voiceState: 'thinking',

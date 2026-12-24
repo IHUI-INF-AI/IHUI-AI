@@ -18,13 +18,15 @@ from __future__ import annotations
 import asyncio
 import logging
 import re
-from typing import Any
+import time
+from typing import Any, Callable
 
 logger = logging.getLogger(__name__)
 
 MAX_SCREEN_CONTEXT_CHARS = 700
 MAX_VISIBLE_CONTROLS = 12
 MAX_GOAL_CHARS = 500
+SCREEN_CONTEXT_TTL_S = 4.0
 _READ_WINDOW_TIMEOUT_S = 2.6
 
 # 明确在问知识/方法,不是让 AI 动手。带“吗”的客气祈使句("能帮我打开吗")不在此列。
@@ -79,6 +81,56 @@ _DESKTOP_VERBS = (
     "放大",
     "缩小",
 )
+_CLICK_COMMAND_RE = re.compile(r"^(?:点击|点一下|点|按一下|按|选|选择)(?:一下)?\s*(.+)$")
+_COMMON_BUTTON_LABELS = (
+    "确定",
+    "确认",
+    "取消",
+    "关闭",
+    "打开",
+    "保存",
+    "提交",
+    "发送",
+    "搜索",
+    "登录",
+    "注册",
+    "下一步",
+    "上一步",
+    "返回",
+    "刷新",
+    "继续",
+    "完成",
+    "是",
+    "否",
+    "好",
+    "同意",
+    "拒绝",
+    "允许",
+    "跳过",
+    "下载",
+    "上传",
+    "新建",
+    "删除",
+    "编辑",
+    "复制",
+    "粘贴",
+    "全屏",
+    "退出全屏",
+    "最小化",
+    "最大化",
+    "还原",
+    "播放",
+    "暂停",
+    "停止",
+    "开始",
+    "结束",
+    "重试",
+    "知道了",
+    "好的",
+)
+_PRONOUN_TARGETS = ("它", "这个", "那个", "这里", "那里")
+_ORDINAL_TARGET_RE = re.compile(r"^第?[一二三四五六七八九十两0-9]+(?:个|项|条|按钮)?$")
+_ACTION_CONNECTORS = ("然后", "接着", "最后", "再", "先")
 _SCREEN_HINTS = (
     "屏幕",
     "桌面",
@@ -129,15 +181,7 @@ def _clip(raw: Any, limit: int) -> str:
     return text[: max(1, limit - 1)].rstrip() + "…"
 
 
-def looks_like_desktop_command(text: str) -> bool:
-    """保守判断一句话是否像在让 AI 操作桌面,避免每句闲聊都去调快判模型。"""
-    clean = _normalize_text(text)
-    if not clean or len(clean) > MAX_GOAL_CHARS:
-        return False
-    if "?" in clean or "？" in clean:
-        return False
-    if any(hint in clean for hint in _QUESTION_HINTS):
-        return False
+def _strip_polite_prefixes(clean: str) -> str:
     stripped = clean
     changed = True
     while changed and stripped:
@@ -146,6 +190,50 @@ def looks_like_desktop_command(text: str) -> bool:
             if stripped.startswith(prefix) and len(stripped) > len(prefix):
                 stripped = stripped[len(prefix) :].strip()
                 changed = True
+    return stripped
+
+
+def _strip_action_connectors(stripped: str) -> str:
+    action = stripped
+    changed = True
+    while changed and action:
+        changed = False
+        for prefix in _ACTION_CONNECTORS:
+            if action.startswith(prefix) and len(action) > len(prefix):
+                action = action[len(prefix) :].strip()
+                changed = True
+    return action
+
+
+def _extract_click_target(stripped: str) -> str:
+    """拆出“点/按/选 + 目标”的口语目标;不是这类句式返回空串。"""
+    match = _CLICK_COMMAND_RE.match(stripped)
+    if not match:
+        return ""
+    target = match.group(1).strip().strip("吧呀啊了的")
+    if not target or len(target) > 24:
+        return ""
+    return target
+
+
+def _target_in_visible_controls(target: str, screen_context: str) -> bool:
+    """只看“可见控件”段,不在窗口标题里找词,避免把“点外卖”误当点按钮。"""
+    if not target or "可见控件" not in screen_context:
+        return False
+    controls_part = screen_context.split("可见控件", 1)[1]
+    return f"「{target}" in controls_part
+
+
+def looks_like_desktop_command(text: str, screen_context: str = "") -> bool:
+    """保守判断一句话是否像在让 AI 操作桌面,避免每句闲聊都去调快判模型。"""
+    clean = _normalize_text(text)
+    if not clean or len(clean) > MAX_GOAL_CHARS:
+        return False
+    if "?" in clean or "？" in clean:
+        return False
+    if any(hint in clean for hint in _QUESTION_HINTS):
+        return False
+    stripped = _strip_action_connectors(_strip_polite_prefixes(clean))
     if any(stripped.startswith(verb) for verb in _DESKTOP_VERBS):
         return True
     if stripped.startswith(("把", "在")) and any(verb in stripped for verb in _DESKTOP_VERBS):
@@ -156,6 +244,13 @@ def looks_like_desktop_command(text: str) -> bool:
         return True
     if re.search(r"(?:在|往|对).{0,16}(?:输入|打字|填|粘贴|点击|点一下|滚动|拖)", clean):
         return True
+    target = _extract_click_target(stripped)
+    if target:
+        if target in _PRONOUN_TARGETS or _ORDINAL_TARGET_RE.match(target):
+            return bool(screen_context)
+        if target in _COMMON_BUTTON_LABELS:
+            return True
+        return _target_in_visible_controls(target, screen_context)
     return False
 
 
@@ -165,6 +260,14 @@ def needs_screen_context(text: str) -> bool:
     if not clean:
         return False
     if looks_like_desktop_command(clean):
+        return True
+    stripped = _strip_action_connectors(_strip_polite_prefixes(clean))
+    target = _extract_click_target(stripped)
+    if target and (
+        target in _COMMON_BUTTON_LABELS
+        or target in _PRONOUN_TARGETS
+        or _ORDINAL_TARGET_RE.match(target)
+    ):
         return True
     return any(hint in clean for hint in _SCREEN_HINTS)
 
@@ -247,6 +350,59 @@ async def read_screen_context(user_id: str) -> str:
     if error or not isinstance(window, dict):
         return ""
     return summarize_active_window(window)
+
+
+class ScreenContextCache:
+    """同一场实时语音会话内复用最近一次前台窗口摘要(短 TTL,动作后清空)。"""
+
+    def __init__(
+        self,
+        ttl_s: float = SCREEN_CONTEXT_TTL_S,
+        clock: Callable[[], float] | None = None,
+    ) -> None:
+        self._ttl_s = max(0.0, float(ttl_s))
+        self._clock = clock or time.monotonic
+        self._context = ""
+        self._observed_at = 0.0
+
+    def get(self) -> str:
+        if not self._context:
+            return ""
+        if self._clock() - self._observed_at > self._ttl_s:
+            return ""
+        return self._context
+
+    def set(self, context: str) -> None:
+        clean = str(context or "").strip()
+        if not clean:
+            self.clear()
+            return
+        self._context = clean[:MAX_SCREEN_CONTEXT_CHARS]
+        self._observed_at = self._clock()
+
+    def clear(self) -> None:
+        self._context = ""
+        self._observed_at = 0.0
+
+
+async def resolve_screen_context(
+    text: str,
+    user_id: str,
+    cache: ScreenContextCache | None = None,
+    *,
+    force: bool = False,
+) -> str:
+    """按需读屏并复用短缓存:短时间内的连续追问/连续口令不重复读 UIA。"""
+    if not needs_screen_context(text):
+        return ""
+    if cache is not None and not force:
+        cached = cache.get()
+        if cached:
+            return cached
+    context = await read_screen_context(user_id)
+    if cache is not None:
+        cache.set(context)
+    return context
 
 
 def _extract_detail(step: dict[str, Any]) -> str:

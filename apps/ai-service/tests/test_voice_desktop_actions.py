@@ -501,3 +501,159 @@ def test_ws_desktop_command_waits_on_screen_read_failure_without_crashing(monkey
     assert [e["text"] for e in finals] == ["好了，打开了「记事本」。"]
     assert observed == [""]
     assert events[-1]["type"] == "turn_end"
+
+
+def test_contextual_click_commands_recognize_common_and_visible_targets() -> None:
+    context = (
+        "前台窗口：「无标题 - 记事本」（应用：记事本）\n"
+        "可见控件（序号对应 click_index）：1:按钮「确定」；2:按钮「取消」；3:按钮「提交订单」"
+    )
+    assert voice_desktop_actions.looks_like_desktop_command("点确定")
+    assert voice_desktop_actions.looks_like_desktop_command("再点一下取消")
+    assert voice_desktop_actions.looks_like_desktop_command("点提交订单", context)
+    assert not voice_desktop_actions.looks_like_desktop_command("点提交订单")
+    assert voice_desktop_actions.looks_like_desktop_command("点它", context)
+    assert not voice_desktop_actions.looks_like_desktop_command("点它")
+    assert voice_desktop_actions.looks_like_desktop_command("选第二个", context)
+    assert not voice_desktop_actions.looks_like_desktop_command("选第二个")
+    assert not voice_desktop_actions.looks_like_desktop_command(
+        "点外卖",
+        "前台窗口：「美团外卖」（应用：浏览器）\n可见控件（序号对应 click_index）：1:按钮「买单」",
+    )
+    assert not voice_desktop_actions.looks_like_desktop_command("点外卖")
+    assert voice_desktop_actions.needs_screen_context("点确定")
+    assert voice_desktop_actions.needs_screen_context("点它")
+    assert not voice_desktop_actions.needs_screen_context("点外卖")
+
+
+def test_screen_context_cache_ttl_expiry_and_clear() -> None:
+    now = [100.0]
+    cache = voice_desktop_actions.ScreenContextCache(ttl_s=4.0, clock=lambda: now[0])
+    assert cache.get() == ""
+    cache.set("前台窗口：「记事本」")
+    assert cache.get() == "前台窗口：「记事本」"
+    now[0] = 104.0
+    assert cache.get() == "前台窗口：「记事本」"
+    now[0] = 104.1
+    assert cache.get() == ""
+    cache.set("新摘要")
+    cache.clear()
+    assert cache.get() == ""
+
+
+def test_resolve_screen_context_reuses_cache_and_refreshes_after_clear(monkeypatch) -> None:
+    calls: list[str] = []
+
+    async def fake_read(user_id: str) -> str:
+        calls.append(user_id)
+        return f"屏幕摘要第{len(calls)}次"
+
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_read)
+    now = [0.0]
+    cache = voice_desktop_actions.ScreenContextCache(ttl_s=4.0, clock=lambda: now[0])
+
+    first = asyncio.run(
+        voice_desktop_actions.resolve_screen_context("我屏幕上现在是什么窗口", _USER, cache)
+    )
+    second = asyncio.run(voice_desktop_actions.resolve_screen_context("点确定", _USER, cache))
+    assert first == "屏幕摘要第1次"
+    assert second == first
+    assert calls == [_USER]
+
+    cache.clear()
+    third = asyncio.run(voice_desktop_actions.resolve_screen_context("点取消", _USER, cache))
+    assert third == "屏幕摘要第2次"
+    assert calls == [_USER, _USER]
+
+    now[0] = 20.0
+    fourth = asyncio.run(
+        voice_desktop_actions.resolve_screen_context("再点一下确定", _USER, cache)
+    )
+    assert fourth == "屏幕摘要第3次"
+    assert calls == [_USER, _USER, _USER]
+    assert asyncio.run(voice_desktop_actions.resolve_screen_context("你好", _USER, cache)) == ""
+    assert calls == [_USER, _USER, _USER]
+
+
+def test_resolve_screen_context_empty_read_clears_stale_cache(monkeypatch) -> None:
+    async def empty_read(_user_id: str) -> str:
+        return ""
+
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", empty_read)
+    cache = voice_desktop_actions.ScreenContextCache(ttl_s=30.0)
+    cache.set("旧窗口摘要")
+    assert asyncio.run(voice_desktop_actions.resolve_screen_context("点确定", _USER, cache, force=True)) == ""
+    assert cache.get() == ""
+
+
+def _drive_text_turns(client: TestClient, texts: list[str]) -> list[list[dict]]:
+    turns: list[list[dict]] = []
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        assert ws.receive_json()["type"] == "ready"
+        ws.send_json({"type": "start"})
+        assert ws.receive_json() == {"type": "started", "threadId": "th_voice_desk"}
+        for text in texts:
+            events: list[dict] = []
+            ws.send_json({"type": "text", "text": text})
+            while True:
+                msg = ws.receive()
+                assert msg.get("type") == "websocket.send", f"连接提前关闭: {msg}"
+                if not msg.get("text"):
+                    continue
+                ev = json.loads(msg["text"])
+                events.append(ev)
+                if ev["type"] == "turn_end":
+                    break
+            turns.append(events)
+        ws.send_json({"type": "close"})
+        assert ws.receive_json()["type"] == "closed"
+    return turns
+
+
+def test_ws_reuses_screen_cache_for_followup_and_refreshes_after_action(monkeypatch) -> None:
+    client = _make_ws_client(monkeypatch)
+    contexts = [
+        "前台窗口：「无标题 - 记事本」（应用：记事本）\n"
+        "可见控件（序号对应 click_index）：1:按钮「确定」；2:按钮「取消」",
+        "前台窗口：「另存为」（应用：记事本）\n"
+        "可见控件（序号对应 click_index）：1:按钮「取消」；2:按钮「保存」",
+    ]
+    screen_calls: list[str] = []
+    goal_calls: list[dict] = []
+    direct_calls: list[dict] = []
+
+    async def fake_screen(user_id: str) -> str:
+        screen_calls.append(user_id)
+        return contexts[min(len(screen_calls) - 1, len(contexts) - 1)]
+
+    async def fake_goal(goal: str, *, user_id: str, observation: str = "") -> str:
+        goal_calls.append({"goal": goal, "user_id": user_id, "observation": observation})
+        return "好了，点了按钮。"
+
+    async def fake_direct(thread_id: str, text: str, user_id: str, role_id: int, screen_context: str = ""):
+        direct_calls.append({"text": text, "screen_context": screen_context})
+        yield "现在屏幕上是记事本。"
+
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_screen)
+    monkeypatch.setattr(voice_desktop_actions, "run_desktop_goal", fake_goal)
+    monkeypatch.setattr(voice_stream, "_direct_stream", fake_direct)
+
+    turns = _drive_text_turns(client, ["我屏幕上现在是什么窗口", "点确定", "再点取消"])
+    first_final = [e["text"] for e in turns[0] if e["type"] == "final"]
+    second_final = [e["text"] for e in turns[1] if e["type"] == "final"]
+    third_final = [e["text"] for e in turns[2] if e["type"] == "final"]
+    assert first_final == ["现在屏幕上是记事本。"]
+    assert second_final == ["好了，点了按钮。"]
+    assert third_final == ["好了，点了按钮。"]
+    assert all(turn[-1]["type"] == "turn_end" for turn in turns)
+    assert screen_calls == [_USER, _USER]
+    assert len(direct_calls) == 1
+    assert direct_calls[0]["text"] == "我屏幕上现在是什么窗口"
+    assert "无标题 - 记事本" in direct_calls[0]["screen_context"]
+    assert len(goal_calls) == 2
+    assert goal_calls[0]["goal"] == "点确定"
+    assert "无标题 - 记事本" in goal_calls[0]["observation"]
+    assert "确定" in goal_calls[0]["observation"]
+    assert goal_calls[1]["goal"] == "再点取消"
+    assert "另存为" in goal_calls[1]["observation"]
+    assert "取消" in goal_calls[1]["observation"]
