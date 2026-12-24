@@ -10609,6 +10609,26 @@
       "agentsLabel": "适用 Agent（不选 = 全部）",
       "save": "保存子代理",
       "cancel": "取消编辑"
+    },
+    "relayRemoteMagpiePanel": {
+      "urlRequired": "请填写远程 Magpie 地址",
+      "keyRequired": "请填写远程 Magpie 的网关 Key",
+      "connected": "已连接 {name}，发现 {discovered} 个模型",
+      "connectFailed": "连接远程 Magpie 失败",
+      "title": "Remote magpie 远程网关",
+      "platformOnly": "平台独占：Web 管理端",
+      "desc": "把另一台电脑或实例上的 Magpie 兼容网关接进来：填写地址与网关 Key，自动探测远端 /v1/models 并保存为 Provider。仅本机/局域网允许 http，公网地址必须 https。",
+      "refresh": "刷新列表",
+      "urlLabel": "远程地址",
+      "keyLabel": "网关 Key",
+      "idLabel": "Provider ID（可选）",
+      "nameLabel": "显示名称（可选）",
+      "namePlaceholder": "办公室 Magpie",
+      "connect": "连接并探测模型",
+      "keyHint": "Key 只发往填写的远端地址，不在这里回显。",
+      "loading": "读取远程 Magpie…",
+      "loadFailed": "读取远程 Magpie 失败",
+      "empty": "还没有连接远程 Magpie。"
     }
   },
   "connectors": {
