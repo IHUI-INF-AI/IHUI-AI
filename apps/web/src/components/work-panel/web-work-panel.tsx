@@ -280,6 +280,7 @@ function DockMenuItem({
 import {
   persistDockSessionEntries,
   pickMissingSessionEntries,
+  prioritizeActiveSessionEntry,
   readDockSessionEntries,
 } from './dock-session'
 import type { DockSessionEntry } from './dock-session'
@@ -983,7 +984,14 @@ export function WebWorkPanel() {
       void (async () => {
         try {
           const created: Array<{ entry: DockSessionEntry; id: number }> = []
-          for (const entry of missing) {
+          // 原生“新建标签”会立刻激活并显示新页；先建上次激活页并留出一帧首绘，
+          // 再恢复后台标签，每建一个都切回目标页，避免冷启动首屏等到全部标签建完才可见。
+          const restoreOrder = prioritizeActiveSessionEntry(missing)
+          const savedActiveUrl = saved.find((e) => e.active)?.url
+          let anchorId = dockTabs.find(
+            (t) => t.active && /^https?:/i.test(t.url || ''),
+          )?.id
+          for (const entry of restoreOrder) {
             const err = await dockedBrowserNewTab(entry.url)
             if (err) break
             const latest = await getDockedBrowserTabs()
@@ -994,6 +1002,13 @@ export function WebWorkPanel() {
             created.push({ entry, id: tab.id })
             if (entry.pinned) await dockedBrowserTabAction(tab.id, 'pin')
             if (entry.muted) await dockedBrowserTabAction(tab.id, 'mute')
+            if (!anchorId && entry.url === savedActiveUrl) {
+              anchorId = tab.id
+              // 先让目标页真正显示并完成首绘，再创建其余后台标签。
+              await new Promise<void>((resolve) => setTimeout(resolve, 120))
+            } else if (anchorId && tab.id !== anchorId) {
+              await dockedBrowserSwitchTab(anchorId)
+            }
           }
           if (created.length > 1) {
             // 固定标签会被后端移到最前；按上次保存的顺序重排回来。
