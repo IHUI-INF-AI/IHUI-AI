@@ -414,3 +414,16 @@ Additional offline browser libraries (2026-12-24, 第 513 批)
 - katex.js / katex.css / katex-*.woff2: KaTeX 0.16.21, MIT License,
   Copyright 2013-2024 Khan Academy. CSS font URLs rewritten to flat
   offline woff2 asset names.
+
+--------------------------------------------------------------------------------
+Additional offline browser libraries (2026-12-25, 第 516 批)
+--------------------------------------------------------------------------------
+- recharts.js: Recharts 3.11.3, MIT License, Copyright (c) 2015-present Recharts
+  Group. Distributed as the upstream UMD build (global Recharts) with a bundled
+  react-is 19.3.1 IIFE (MIT License, Copyright (c) Meta Platforms, Inc. and
+  affiliates) prepended as global ReactIs; React/ReactDOM come from the page globals.
+- papaparse.js: Papaparse 5.5.3, MIT License, Copyright (c) 2015 Matthew Holt.
+  Distributed as the unmodified offline UMD build (global Papa).
+- lodash.js: Lodash 4.18.1, MIT License, Copyright OpenJS Foundation and other
+  contributors (https://openjsf.org/). Distributed as the unmodified offline UMD
+  build (global _). License text: https://github.com/lodash/lodash/blob/4.18.1/LICENSE

@@ -111,9 +111,14 @@ const BUILT_IN_TYPES: ArtifactType[] = [
       db: {},
       downloads: {},
     },
-    offlineLibs: ['/a/_libs/grid.js', '/a/_libs/grid.css', '/a/_libs/fonts.css'],
+    offlineLibs: [
+      '/a/_libs/grid.js',
+      '/a/_libs/grid.css',
+      '/a/_libs/papaparse.js',
+      '/a/_libs/fonts.css',
+    ],
     designNotes:
-      'Provide formula evaluation (=SUM/AVG/MIN/MAX/COUNT and cell arithmetic), formula bar, dynamic row/column addition, db autosave, and CSV/JSON export via downloads.save().',
+      'Provide formula evaluation (=SUM/AVG/MIN/MAX/COUNT and cell arithmetic), formula bar, dynamic row/column addition, db autosave, and CSV/JSON export via downloads.save() or /a/_libs/papaparse.js (Papa 5).',
     templateFile: 'templates/sheets.html',
   },
   {
@@ -131,10 +136,13 @@ const BUILT_IN_TYPES: ArtifactType[] = [
       '/a/_libs/grid.js',
       '/a/_libs/grid.css',
       '/a/_libs/d3.js',
+      '/a/_libs/recharts.js',
+      '/a/_libs/papaparse.js',
+      '/a/_libs/lodash.js',
       '/a/_libs/fonts.css',
     ],
     designNotes:
-      'Combine KPI summary tiles, full Chart.js 4.5 charts (/a/_libs/chart.js), D3 7 (/a/_libs/d3.js) for custom visual marks, and sortable/filterable grids (/a/_libs/grid.js + /a/_libs/grid.css); load real data from db or artifact_data.',
+      'Combine KPI summary tiles, full Chart.js 4.5 charts (/a/_libs/chart.js), D3 7 (/a/_libs/d3.js) for custom visual marks, Recharts 3 (/a/_libs/recharts.js after React/ReactDOM), Papa 5 CSV parsing (/a/_libs/papaparse.js), Lodash 4 utilities (/a/_libs/lodash.js), and sortable/filterable grids (/a/_libs/grid.js + /a/_libs/grid.css); load real data from db or artifact_data.',
     templateFile: 'templates/data.html',
   },
   {
