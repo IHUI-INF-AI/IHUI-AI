@@ -195,6 +195,7 @@ export function CommandPalette({
       trimmedQuery,
       (item) => item.dynamicLabel ?? tNav(item.labelKey),
       24,
+      { resolveGroupKey: tNav },
     )
       .filter(({ item }) => !commandHrefs.has(item.href))
       .slice(0, 8)
