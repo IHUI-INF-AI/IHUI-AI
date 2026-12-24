@@ -47,7 +47,7 @@ export function NewsDailyCard({ intelligence, onOpenDaily }: Props) {
       </div>
       {daily ? (
         <>
-          <h3 className="relative mt-2.5 line-clamp-2 text-body font-semibold leading-snug text-white">
+          <h3 className="relative mt-2.5 line-clamp-2 section-title-sm leading-snug text-white">
             {daily.title || feedT('briefTitle')}
           </h3>
           {daily.summary && (

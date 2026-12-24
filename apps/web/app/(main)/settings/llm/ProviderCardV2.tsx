@@ -288,7 +288,7 @@ export function ProviderCardV2({
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
-              <h3 className="truncate text-body font-semibold">{provider.name}</h3>
+              <h3 className="truncate section-title-sm">{provider.name}</h3>
               <Badge
                 variant={provider.enabled ? 'default' : 'secondary'}
                 className="shrink-0 whitespace-nowrap text-label"

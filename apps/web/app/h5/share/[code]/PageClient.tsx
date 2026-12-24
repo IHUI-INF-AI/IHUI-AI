@@ -166,7 +166,7 @@ export default function H5SharePage(): React.JSX.Element {
                       </div>
                     )}
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-body font-semibold">{data.modelName || 'AI'}</p>
+                      <p className="truncate section-title-sm">{data.modelName || 'AI'}</p>
                       {data.createdAt ? (
                         <p className="text-label text-muted-foreground">
                           {formatDate(data.createdAt)}

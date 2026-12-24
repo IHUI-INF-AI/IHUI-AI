@@ -120,7 +120,7 @@ export function NewsEngineSources({ sources }: { sources: NewsEngineSource[] }) 
     <section aria-label={t('newsEngine.sourcesAria')} className="space-y-2.5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
-          <h2 className="text-body font-semibold tracking-tight text-foreground">
+          <h2 className="section-title-sm tracking-tight text-foreground">
             {t('newsEngine.sourcesTitle')}
           </h2>
           <p className="text-caption text-muted-foreground">{t('newsEngine.sourcesDesc')}</p>

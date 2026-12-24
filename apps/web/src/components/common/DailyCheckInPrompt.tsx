@@ -179,7 +179,7 @@ export function DailyCheckInPrompt() {
           <div className="min-w-0 flex-1">
             <h2
               id="daily-checkin-title"
-              className="text-body font-semibold leading-5 text-foreground"
+              className="section-title-sm leading-5 text-foreground"
             >
               {successInfo ? t('successTitle') : t('title')}
             </h2>

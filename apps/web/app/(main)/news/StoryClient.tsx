@@ -260,7 +260,7 @@ export function StoryClient({ storyId }: { storyId?: string } = {}) {
 
             {story.digest && (
               <section className="rounded-2xl bg-card p-5 shadow-elevation-sm">
-                <div className="mb-3 flex items-center gap-1.5 text-body font-semibold">
+                <div className="mb-3 flex items-center gap-1.5 section-title-sm">
                   <Sparkles className="h-4 w-4 text-amber-500" aria-hidden />
                   AI 事件综述
                 </div>
@@ -341,7 +341,7 @@ export function StoryClient({ storyId }: { storyId?: string } = {}) {
                             </span>
                           )}
                         </div>
-                        <h3 className="mt-1.5 text-body font-semibold leading-snug">
+                        <h3 className="mt-1.5 section-title-sm leading-snug">
                           {href ? (
                             <a
                               href={href}

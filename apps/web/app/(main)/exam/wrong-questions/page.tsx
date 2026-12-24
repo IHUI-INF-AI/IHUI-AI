@@ -131,7 +131,7 @@ export default function WrongQuestionsPage() {
   if (!ready) {
     return (
       <FeaturePageShell title={t('title')} description={t('subtitle')} icon={FileText} domain="edu">
-        <div className="flex items-center justify-center py-8 text-muted-foreground">
+        <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {t('checkingAuth')}
         </div>
@@ -250,7 +250,7 @@ export default function WrongQuestionsPage() {
             ) : list.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={5} className="py-10 text-center text-muted-foreground">
-                  <FileText className="mx-auto mb-2 h-8 w-8 opacity-40" />
+                  <FileText className="empty-state-icon" />
                   {t('empty')}
                 </TableCell>
               </TableRow>
@@ -310,7 +310,7 @@ export default function WrongQuestionsPage() {
         <Card>
           <CardContent className="space-y-2 p-4">
             <div className="flex items-center justify-between gap-2">
-              <p className="flex min-w-0 items-center gap-2 text-body font-semibold">
+              <p className="flex min-w-0 items-center gap-2 section-title-sm">
                 <Sparkles className="h-4 w-4 shrink-0 text-primary" />
                 <span className="truncate">
                   {t('aiExplain')} · {explanation.title}

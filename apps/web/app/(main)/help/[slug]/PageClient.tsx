@@ -125,7 +125,7 @@ export default function HelpArticlePage() {
       </Link>
 
       <header className="space-y-2">
-        <h1 className="text-heading font-bold tracking-tight min-[768px]:text-display">
+        <h1 className="page-heading">
           {article.title}
         </h1>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-body text-muted-foreground">

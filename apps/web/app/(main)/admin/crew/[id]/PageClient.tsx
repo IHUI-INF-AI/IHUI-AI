@@ -9,6 +9,7 @@ import { ErrorState } from '@/components/common/ErrorState'
 
 import * as React from 'react'
 import { useParams, useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
@@ -27,6 +28,7 @@ import { fmtTime, parseSseChunk, sseToLogEntry, statusBadgeClass } from '../help
 import type { StreamLogEntry } from '../types'
 
 export default function CrewSessionDetailPage() {
+  const tr = useTranslations('admin.crewSessionPage')
   const params = useParams<{ id: string }>()
   const router = useRouter()
   const sessionId = params.id
@@ -79,7 +81,7 @@ export default function CrewSessionDetailPage() {
     try {
       const body = await streamCrewRun(sessionId)
       if (!body) {
-        toast.error('未获得流响应')
+        toast.error(tr('noStreamResponse'))
         return
       }
       const reader = body.getReader()
@@ -113,7 +115,7 @@ export default function CrewSessionDetailPage() {
   function stopStream() {
     abortRef.current?.abort()
     setStreaming(false)
-    setLogs((prev) => [...prev, { type: 'error', text: '⏹ 用户已停止', ts: Date.now() }])
+    setLogs((prev) => [...prev, { type: 'error', text: tr('userStopped'), ts: Date.now() }])
   }
 
   React.useEffect(() => {
@@ -128,7 +130,7 @@ export default function CrewSessionDetailPage() {
   if (sessionQ.isLoading) {
     return (
       <div className="empty-state-center">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" /> 加载会话...
+        <Loader2 className="mr-2 h-5 w-5 animate-spin" /> {tr('loadingSession')}
       </div>
     )
   }
@@ -136,13 +138,13 @@ export default function CrewSessionDetailPage() {
     return (
       <div className="space-y-sm">
         <Button variant="ghost" size="sm" onClick={() => router.push('/admin/agents')}>
-          返回智能体管理
+          {tr('backToAgents')}
         </Button>
         <ErrorState
-          message="加载失败"
+          message={tr('loadFailed')}
           hint={toUserFriendlyMessage(sessionQ.error)}
           onRetry={() => void sessionQ.refetch()}
-          retryLabel="重试"
+          retryLabel={tr('retry')}
           dense
         />
       </div>
@@ -154,10 +156,10 @@ export default function CrewSessionDetailPage() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Button variant="ghost" size="sm" asChild>
-            <Link href="/admin/agents">返回</Link>
+            <Link href="/admin/agents">{tr('back')}</Link>
           </Button>
           <AdminPageHeading
-            title={session?.title || '未命名会话'}
+            title={session?.title || tr('untitledSession')}
             subtitle={
               <>
                 ID: {sessionId} · {session?.userId}
@@ -174,42 +176,42 @@ export default function CrewSessionDetailPage() {
           </span>
           {streaming ? (
             <Button variant="outline" size="sm" onClick={stopStream}>
-              <StopCircle className="mr-1 h-4 w-4 text-rose-600" /> 停止
+              <StopCircle className="mr-1 h-4 w-4 text-rose-600" /> {tr('stop')}
             </Button>
           ) : (
             <Button size="sm" onClick={startStream}>
-              <Play className="mr-1 h-4 w-4" /> 流式执行
+              <Play className="mr-1 h-4 w-4" /> {tr('startStream')}
             </Button>
           )}
         </div>
       </div>
 
       <div className="rounded-lg bg-card p-3">
-        <p className="text-label font-medium text-muted-foreground">输入</p>
+        <p className="text-label font-medium text-muted-foreground">{tr('input')}</p>
         <p className="mt-1 whitespace-pre-wrap text-body">{session?.inputMessage}</p>
         {session?.outputMessage && (
           <>
-            <p className="mt-3 text-label font-medium text-muted-foreground">最终输出</p>
+            <p className="mt-3 text-label font-medium text-muted-foreground">{tr('finalOutput')}</p>
             <p className="mt-1 whitespace-pre-wrap text-body">{session.outputMessage}</p>
           </>
         )}
         <p className="mt-3 text-label text-muted-foreground">
-          创建: {fmtTime(session?.createdAt)} · 完成: {fmtTime(session?.completedAt)}
+          {tr('createdCompleted', { createdAt: fmtTime(session?.createdAt), completedAt: fmtTime(session?.completedAt) })}
         </p>
       </div>
 
       <Tabs defaultValue="tasks">
         <TabsList className="flex w-full flex-wrap gap-1">
-          <TabsTrigger value="tasks">任务 ({tasks.length})</TabsTrigger>
-          <TabsTrigger value="messages">消息 ({messages.length})</TabsTrigger>
-          <TabsTrigger value="artifacts">产物 ({artifacts.length})</TabsTrigger>
-          <TabsTrigger value="logs">实时日志 ({logs.length})</TabsTrigger>
+          <TabsTrigger value="tasks">{tr('tabTasks', { count: tasks.length })}</TabsTrigger>
+          <TabsTrigger value="messages">{tr('tabMessages', { count: messages.length })}</TabsTrigger>
+          <TabsTrigger value="artifacts">{tr('tabArtifacts', { count: artifacts.length })}</TabsTrigger>
+          <TabsTrigger value="logs">{tr('tabLogs', { count: logs.length })}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="tasks" className="mt-3 space-y-3">
           <div className="rounded-lg bg-card">
             {tasks.length === 0 ? (
-              <div className="py-8 text-center text-body text-muted-foreground">暂无任务</div>
+              <div className="py-8 text-center text-body text-muted-foreground">{tr('noTasks')}</div>
             ) : (
               <div className="space-y-2">
                 {tasks.map((t) => (
@@ -235,7 +237,7 @@ export default function CrewSessionDetailPage() {
                       </pre>
                     )}
                     {t.errorMessage && (
-                      <p className="mt-1 text-label text-rose-600">错误: {t.errorMessage}</p>
+                      <p className="mt-1 text-label text-rose-600">{tr('errorPrefix', { message: t.errorMessage })}</p>
                     )}
                   </div>
                 ))}
@@ -247,7 +249,7 @@ export default function CrewSessionDetailPage() {
         <TabsContent value="messages" className="mt-3 space-y-3">
           <div className="rounded-lg bg-card">
             {messages.length === 0 ? (
-              <div className="py-8 text-center text-body text-muted-foreground">暂无消息</div>
+              <div className="py-8 text-center text-body text-muted-foreground">{tr('noMessages')}</div>
             ) : (
               <div className="space-y-2">
                 {messages.map((m) => (
@@ -274,7 +276,7 @@ export default function CrewSessionDetailPage() {
         <TabsContent value="artifacts" className="mt-3 space-y-3">
           <div className="rounded-lg bg-card">
             {artifacts.length === 0 ? (
-              <div className="py-8 text-center text-body text-muted-foreground">暂无产物</div>
+              <div className="py-8 text-center text-body text-muted-foreground">{tr('noArtifacts')}</div>
             ) : (
               <div className="space-y-2">
                 {artifacts.map((a) => (
@@ -303,15 +305,15 @@ export default function CrewSessionDetailPage() {
           <div className="rounded-lg bg-card">
             <div className="flex items-center justify-between px-3 py-2">
               <span className="flex items-center gap-1.5 text-label font-medium">
-                <Terminal className="h-4 w-4" /> 实时日志
+                <Terminal className="h-4 w-4" /> {tr('liveLogs')}
               </span>
               <span className="text-label text-muted-foreground">
-                {streaming ? '运行中...' : '空闲'}
+                {streaming ? tr('running') : tr('idle')}
               </span>
             </div>
             <div className="max-h-96 overflow-auto p-3 font-mono text-label">
               {logs.length === 0 ? (
-                <p className="text-muted-foreground">点击「流式执行」开始...</p>
+                <p className="text-muted-foreground">{tr('clickToStream')}</p>
               ) : (
                 logs.map((l, i) => (
                   <div key={i} className="py-0.5">

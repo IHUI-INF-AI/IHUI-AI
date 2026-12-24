@@ -44,12 +44,12 @@ export function TicketList({ onSwitchToNew }: { onSwitchToNew: () => void }) {
       {!allow ? (
         <AuthGatePrompt message={tGate('loginRequired')} />
       ) : isLoading ? (
-        <div className="flex items-center justify-center py-8 text-muted-foreground">
+        <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           加载中...
         </div>
       ) : error ? (
-        <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
+        <div className="form-error-box">
           {toUserFriendlyMessage(error)}
         </div>
       ) : list.length === 0 ? (

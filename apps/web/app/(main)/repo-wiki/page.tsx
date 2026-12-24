@@ -309,7 +309,7 @@ export default function RepoWikiPage() {
     <div className="px-4 py-4 mx-auto flex w-full max-w-5xl flex-col gap-6">
       <div>
         <h1 className="text-display font-semibold">{t('title')}</h1>
-        <p className="mt-1 text-body text-muted-foreground">{t('description')}</p>
+        <p className="page-subtitle">{t('description')}</p>
       </div>
 
       {error && (

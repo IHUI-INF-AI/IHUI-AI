@@ -105,7 +105,7 @@ export default function NewsCategoryPageClient() {
       <header className="space-y-1">
         <div className="flex items-center gap-2">
           <FolderOpen className="h-6 w-6 text-primary" />
-          <h1 className="text-heading font-bold tracking-tight min-[768px]:text-display">
+          <h1 className="page-heading">
             {category.name}
           </h1>
         </div>
@@ -149,7 +149,7 @@ export default function NewsCategoryPageClient() {
                       </h2>
                     </div>
                     {item.summary && (
-                      <p className="mt-1 text-body text-muted-foreground">{item.summary}</p>
+                      <p className="page-subtitle">{item.summary}</p>
                     )}
                     <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-2 text-label text-muted-foreground">
                       {item.authorName && <span>{item.authorName}</span>}

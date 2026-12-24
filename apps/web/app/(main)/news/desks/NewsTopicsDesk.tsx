@@ -271,7 +271,7 @@ export function NewsTopicsDesk() {
             {groups.map((group) => (
               <section key={group.id} aria-label={group.label}>
                 <div className="mb-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                  <h2 className="text-body font-semibold tracking-tight text-foreground">
+                  <h2 className="section-title-sm tracking-tight text-foreground">
                     {group.label}
                   </h2>
                   <span className="text-caption text-muted-foreground">{group.description}</span>

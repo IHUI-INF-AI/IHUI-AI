@@ -155,7 +155,7 @@ export function NewsHotCard({ topic, variant = 'featured' }: Props) {
           <RankBadge rank={rank} />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="min-w-0 flex-1 text-body font-semibold leading-snug tracking-tight">
+              <h3 className="min-w-0 flex-1 section-title-sm leading-snug tracking-tight">
                 <Link href={storyHref} className="hover:text-primary">
                   {topic.title}
                 </Link>

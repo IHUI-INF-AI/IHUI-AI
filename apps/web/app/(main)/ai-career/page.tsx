@@ -158,11 +158,11 @@ export default function AICareerPage() {
   return (
     <PageShell className="mx-auto w-full max-w-[672px] space-y-6">
       <div>
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+        <h1 className="flex items-center gap-2 page-title">
           <GraduationCap className="h-7 w-7" />
           {t('title')}
         </h1>
-        <p className="mt-1 text-body text-muted-foreground">{t('subtitle')}</p>
+        <p className="page-subtitle">{t('subtitle')}</p>
       </div>
 
       <Card>

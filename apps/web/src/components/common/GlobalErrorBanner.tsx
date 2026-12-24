@@ -39,7 +39,7 @@ export function GlobalErrorBanner() {
       {errors.map((err) => (
         <div
           key={err.id}
-          className="animate-error-slide-down flex items-start gap-2 rounded-md bg-destructive/10 px-3 py-2 text-body text-destructive"
+          className="animate-error-slide-down flex items-start gap-2 form-error"
           role="alert"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0" />

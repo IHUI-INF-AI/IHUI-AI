@@ -54,7 +54,7 @@ export function NewsEngineCapabilities({
   return (
     <section aria-label={t('newsEngine.capAria')} className="space-y-3">
       <div>
-        <h2 className="text-body font-semibold tracking-tight text-foreground">
+        <h2 className="section-title-sm tracking-tight text-foreground">
           {t('newsEngine.capTitle')}
         </h2>
         <p className="text-caption text-muted-foreground">{t('newsEngine.capDesc')}</p>

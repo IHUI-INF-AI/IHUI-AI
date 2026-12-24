@@ -16,8 +16,8 @@ export default function SupportPage() {
   return (
     <PageShell className="mx-auto w-full max-w-4xl">
       <div>
-        <h1 className="text-heading font-bold tracking-tight min-[768px]:text-display">客服中心</h1>
-        <p className="mt-1 text-body text-muted-foreground">提交工单、查看进度与服务评价</p>
+        <h1 className="page-heading">客服中心</h1>
+        <p className="page-subtitle">提交工单、查看进度与服务评价</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-1 rounded-lg bg-muted/50 p-1">

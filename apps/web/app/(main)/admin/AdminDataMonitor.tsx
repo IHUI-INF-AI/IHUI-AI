@@ -47,20 +47,20 @@ interface BehaviorSummary {
 }
 
 const QUICK_LINKS = [
-  { href: '/admin/visit-tracking', label: '访问统计', desc: 'PV / UV / IP / 明细', icon: Eye },
-  { href: '/admin/visit-trend', label: '访问趋势', desc: '趋势 / 来源 / 热门页', icon: TrendingUp },
+  { href: '/admin/visit-tracking', labelKey: 'quickVisitStats', descKey: 'quickVisitStatsDesc', icon: Eye },
+  { href: '/admin/visit-trend', labelKey: 'quickVisitTrend', descKey: 'quickVisitTrendDesc', icon: TrendingUp },
   {
     href: '/admin/behavior-analytics',
-    label: '行为分析',
-    desc: '点击 / 搜索 / 下载 / 事件',
+    labelKey: 'quickBehavior',
+    descKey: 'quickBehaviorDesc',
     icon: MousePointerClick,
   },
-  { href: '/admin/statistics', label: '统计快照', desc: '运营数据大盘', icon: BarChart3 },
-  { href: '/admin/online-users', label: '在线用户', desc: '实时在线会话', icon: Users },
+  { href: '/admin/statistics', labelKey: 'quickSnapshot', descKey: 'quickSnapshotDesc', icon: BarChart3 },
+  { href: '/admin/online-users', labelKey: 'quickOnline', descKey: 'quickOnlineDesc', icon: Users },
   {
     href: '/admin/monitor/panels?view=wallboard',
-    label: '系统监控',
-    desc: '服务 / 隧道 / 资源',
+    labelKey: 'quickMonitor',
+    descKey: 'quickMonitorDesc',
     icon: Activity,
   },
 ]
@@ -94,6 +94,7 @@ function hotPageLabel(url: string): string {
  */
 export function AdminDataMonitor() {
   const locale = useLocale()
+  const t = useTranslations('admin.adminDataMonitor') as unknown as (key: string) => string
   const adminT = useTranslations('adminWorkspace') as unknown as (key: string) => string
   const numFmt = createNumberFormatter(locale)
   const today = daysAgo(0)
@@ -137,30 +138,30 @@ export function AdminDataMonitor() {
       {(visitQ.isError || behaviorQ.isError) && (
         <p className="flex items-center gap-1.5 text-label text-amber-600 dark:text-amber-500">
           <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden />
-          部分监测数据暂不可用，已用「—」占位，请稍后刷新
+          {t('partialUnavailable')}
         </p>
       )}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
-          title="近 7 天 PV"
+          title={t('pv7d')}
           value={visitQ.isError ? '—' : numFmt.format(visit.totalPv ?? 0)}
           icon={Eye}
           loading={loading}
         />
         <StatCard
-          title="近 7 天 UV"
+          title={t('uv7d')}
           value={visitQ.isError ? '—' : numFmt.format(visit.totalUv ?? 0)}
           icon={Users}
           loading={loading}
         />
         <StatCard
-          title="行为事件总数"
+          title={t('behaviorTotal')}
           value={behaviorQ.isError ? '—' : numFmt.format(behavior.summary?.totalEvents ?? 0)}
           icon={MousePointerClick}
           loading={loading}
         />
         <StatCard
-          title="今日行为事件"
+          title={t('behaviorToday')}
           value={behaviorQ.isError ? '—' : numFmt.format(behavior.todayEvents ?? 0)}
           icon={Activity}
           loading={loading}
@@ -170,12 +171,12 @@ export function AdminDataMonitor() {
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle className="text-body font-medium">热门页面 Top 5</CardTitle>
+            <CardTitle className="text-body font-medium">{t('hotPagesTop5')}</CardTitle>
             <Link
               href="/admin/visit-trend"
               className="flex items-center gap-1 text-label text-primary hover:underline"
             >
-              查看趋势 <ArrowRight className="h-3 w-3" />
+              {t('viewTrend')} <ArrowRight className="h-3 w-3" />
             </Link>
           </CardHeader>
           <CardContent className="space-y-2">
@@ -186,12 +187,12 @@ export function AdminDataMonitor() {
             )}
             {!loading && hotPagesQ.isError && (
               <p className="py-6 text-center text-body text-muted-foreground">
-                访问数据暂不可用，请稍后刷新
+                {t('visitUnavailable')}
               </p>
             )}
             {!loading && !hotPagesQ.isError && hotPages.length === 0 && (
               <p className="py-6 text-center text-body text-muted-foreground">
-                暂无访问数据(埋点自 08-10 起采集)
+                {t('noVisitData')}
               </p>
             )}
             {hotPages.map((p, i) => (
@@ -205,7 +206,7 @@ export function AdminDataMonitor() {
                     <span className="truncate">{hotPageLabel(p.url)}</span>
                   </Tooltip>
                 </span>
-                <span className="shrink-0 text-muted-foreground">{numFmt.format(p.pv)} 次</span>
+                <span className="shrink-0 text-muted-foreground">{t('visitsCount', { count: numFmt.format(p.pv) })}</span>
               </div>
             ))}
           </CardContent>
@@ -213,7 +214,7 @@ export function AdminDataMonitor() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-body font-medium">数据监测快捷入口</CardTitle>
+            <CardTitle className="text-body font-medium">{t('quickEntries')}</CardTitle>
           </CardHeader>
           <CardContent className="grid gap-2 sm:grid-cols-2">
             {QUICK_LINKS.map((link) => (
@@ -226,8 +227,8 @@ export function AdminDataMonitor() {
                   <link.icon className="h-4 w-4" />
                 </div>
                 <div className="min-w-0">
-                  <div className="text-body font-medium">{link.label}</div>
-                  <div className="truncate text-label text-muted-foreground">{link.desc}</div>
+                  <div className="text-body font-medium">{t(link.labelKey)}</div>
+                  <div className="truncate text-label text-muted-foreground">{t(link.descKey)}</div>
                 </div>
               </Link>
             ))}
@@ -237,7 +238,7 @@ export function AdminDataMonitor() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-body font-medium">更多管理模块</CardTitle>
+          <CardTitle className="text-body font-medium">{t('moreModules')}</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
           {ADMIN_DASHBOARD_MODULE_SHORTCUTS.map((item) => {
