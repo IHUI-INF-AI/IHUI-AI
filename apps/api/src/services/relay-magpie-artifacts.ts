@@ -1598,6 +1598,21 @@ export async function artifactDataStats(
   }
 }
 
+/** 供外壳数据库浏览器使用：按路径排序导出全部文档；读取失败按空表处理。 */
+export async function dumpArtifactDocs(
+  id: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<Array<{ path: string; data: Record<string, unknown> }>> {
+  try {
+    const d = await readDataFile(join(artifactsDir(env), id))
+    return Object.keys(d.docs)
+      .sort()
+      .map((path) => ({ path, data: d.docs[path]! }))
+  } catch {
+    return []
+  }
+}
+
 export async function readArtifactDataRev(
   idInput: string,
   env: NodeJS.ProcessEnv = process.env,
