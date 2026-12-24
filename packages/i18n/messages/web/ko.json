@@ -40494,7 +40494,11 @@
     "cancel": "취소",
     "systemPrint": "시스템 인쇄 창",
     "preparing": "인쇄 준비 중…",
-    "localPrint": "로컬 인쇄"
+    "localPrint": "로컬 인쇄",
+    "showSheetTitle": "시트 이름 인쇄",
+    "colorMode": "인쇄 색상",
+    "colorPrint": "컬러",
+    "monoPrint": "흑백"
   },
   "docEdit": {
     "findReplace": "찾기 및 바꾸기",

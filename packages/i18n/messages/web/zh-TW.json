@@ -40505,7 +40505,11 @@
     "cancel": "取消",
     "systemPrint": "系統列印視窗",
     "preparing": "正在準備列印…",
-    "localPrint": "本機列印"
+    "localPrint": "本機列印",
+    "showSheetTitle": "列印工作表名稱",
+    "colorMode": "列印顏色",
+    "colorPrint": "彩色",
+    "monoPrint": "黑白"
   },
   "docEdit": {
     "findReplace": "尋找取代",

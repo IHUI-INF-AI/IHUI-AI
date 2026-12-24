@@ -24,6 +24,10 @@ export interface SpreadsheetPrintOptions {
   readonly scope: 'active' | 'all'
   readonly header: string
   readonly footer: string
+  /** 彩色或黑白打印：黑白时整张打印稿按灰度输出。 */
+  readonly colorMode?: 'color' | 'mono'
+  /** 是否在工作表上方打印工作表名称标题。 */
+  readonly showSheetTitle?: boolean
 }
 
 export const DEFAULT_SPREADSHEET_PRINT_OPTIONS: SpreadsheetPrintOptions = {
@@ -36,6 +40,8 @@ export const DEFAULT_SPREADSHEET_PRINT_OPTIONS: SpreadsheetPrintOptions = {
   scope: 'active',
   header: '{title}',
   footer: '{sheet} · 第 {page} 页',
+  colorMode: 'color',
+  showSheetTitle: true,
 }
 
 export interface SpreadsheetPrintSheet {
@@ -217,13 +223,17 @@ export function buildSpreadsheetPrintHtml(
       return (
         `<section class="sheet" style="${breakStyle}">` +
         (header ? `<div class="print-header">${escapeHtml(header)}</div>` : '') +
-        `<div class="sheet-title">${escapeHtml(sheet.name)}</div>` +
+        (options.showSheetTitle === false
+          ? ''
+          : `<div class="sheet-title">${escapeHtml(sheet.name)}</div>`) +
         renderSheetTable(sheet, options.gridlines, options.repeatHeaderRows ?? 0) +
         (footer ? `<div class="print-footer">${escapeHtml(footer)}</div>` : '') +
         `</section>`
       )
     })
     .join('')
+  const monoCss =
+    options.colorMode === 'mono' ? `body{filter:grayscale(1);-webkit-filter:grayscale(1);}` : ''
   const fitCss = options.fitToWidth
     ? `.sheet-table{width:100%!important;}`
     : `.sheet-table{width:auto;}`
@@ -245,6 +255,7 @@ export function buildSpreadsheetPrintHtml(
     `.sheet-table.gridlines td{border:0.5pt solid #9ca3af;}` +
     `@media print{section.sheet:last-child{page-break-after:auto;}}` +
     fitCss +
+    monoCss +
     `</style></head><body>${sections}</body></html>`
   )
 }

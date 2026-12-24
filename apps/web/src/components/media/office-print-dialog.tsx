@@ -541,7 +541,9 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
                     }
                   >
                     <option value="active">{t('activeSheet')}</option>
-                    <option value="all">{t('allSheets', { count: source.input.sheets.length })}</option>
+                    <option value="all">
+                      {t('allSheets', { count: source.input.sheets.length })}
+                    </option>
                   </NativeSelect>
                 </label>
                 <label className="flex flex-col gap-1">
@@ -581,6 +583,34 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
                   />
                   {t('gridlines')}
                 </label>
+                <label className="inline-flex items-center gap-1.5">
+                  <input
+                    type="checkbox"
+                    checked={sheetOptions.showSheetTitle !== false}
+                    disabled={busyAny}
+                    onChange={(event) => updateSheet('showSheetTitle', event.target.checked)}
+                    data-testid="office-print-sheet-title"
+                  />
+                  {t('showSheetTitle')}
+                </label>
+                <label className="inline-flex items-center gap-1.5">
+                  <span className="text-muted-foreground">{t('colorMode')}</span>
+                  <NativeSelect
+                    className={SELECT_CLASS}
+                    value={sheetOptions.colorMode ?? 'color'}
+                    disabled={busyAny}
+                    onChange={(event) =>
+                      updateSheet(
+                        'colorMode',
+                        event.target.value as NonNullable<SpreadsheetPrintOptions['colorMode']>,
+                      )
+                    }
+                    data-testid="office-print-color-mode"
+                  >
+                    <option value="color">{t('colorPrint')}</option>
+                    <option value="mono">{t('monoPrint')}</option>
+                  </NativeSelect>
+                </label>
               </div>
               <div className="grid gap-2">
                 <label className="flex flex-col gap-1">
@@ -603,9 +633,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
                     placeholder={t.raw('footerPlaceholder')}
                   />
                 </label>
-                <p className="text-size-badge text-muted-foreground">
-                  {t.raw('placeholdersHint')}
-                </p>
+                <p className="text-size-badge text-muted-foreground">{t.raw('placeholdersHint')}</p>
               </div>
             </>
           ) : (

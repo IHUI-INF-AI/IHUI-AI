@@ -116,6 +116,21 @@ describe('表格打印文档生成', () => {
     expect(html).not.toContain('<div class="print-footer">')
   })
 
+  it('黑白打印按灰度输出，并可关闭工作表名称标题', () => {
+    const html = buildSpreadsheetPrintHtml(INPUT, {
+      ...DEFAULT_SPREADSHEET_PRINT_OPTIONS,
+      colorMode: 'mono',
+      showSheetTitle: false,
+      header: '',
+      footer: '',
+    })
+    expect(html).toContain('body{filter:grayscale(1);-webkit-filter:grayscale(1);}')
+    expect(html).not.toContain('class="sheet-title"')
+    const color = buildSpreadsheetPrintHtml(INPUT, DEFAULT_SPREADSHEET_PRINT_OPTIONS)
+    expect(color).not.toContain('grayscale(1)')
+    expect(color).toContain('class="sheet-title"')
+  })
+
   it('默认设置关闭页眉页脚时不留空行，适应页宽可通过选项关闭', () => {
     const html = buildSpreadsheetPrintHtml(INPUT, {
       ...DEFAULT_SPREADSHEET_PRINT_OPTIONS,

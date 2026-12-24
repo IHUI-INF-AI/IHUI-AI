@@ -40490,7 +40490,11 @@
     "cancel": "Cancel",
     "systemPrint": "System print dialog",
     "preparing": "Preparing to print…",
-    "localPrint": "Print locally"
+    "localPrint": "Print locally",
+    "showSheetTitle": "Print sheet name",
+    "colorMode": "Print color",
+    "colorPrint": "Color",
+    "monoPrint": "Black & white"
   },
   "docEdit": {
     "findReplace": "Find & replace",
