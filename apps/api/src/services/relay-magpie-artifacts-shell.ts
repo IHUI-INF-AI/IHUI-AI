@@ -882,7 +882,7 @@ function respond(id,ok,value){
   var m={magpie:"artifact-shell",t:"comments-response",id:id,ok:ok};if(ok)m.result=value;else m.error=value;
   frame.contentWindow.postMessage(m,"*");
 }
-var dict={active:false,stream:null,rec:null,timer:null,gen:0,flushGen:-1,lang:"",send:Promise.resolve(),dwait:null,req:0,guessTimer:null,vadTimer:null,voiced:false,startedAt:0,silenceAt:0,mime:"",analyser:null,abuf:null,actx:null,msrc:null};
+var dict={active:false,pending:null,startSeq:0,stream:null,rec:null,timer:null,gen:0,flushGen:-1,lang:"",send:Promise.resolve(),dwait:null,req:0,guessTimer:null,vadTimer:null,voiced:false,startedAt:0,silenceAt:0,mime:"",analyser:null,abuf:null,actx:null,msrc:null};
 function dictKV(){return "magpie.artifact."+(S.id||"")+".dictation"}
 function dconsent(){try{return localStorage.getItem(dictKV())||"prompt"}catch(_){return "prompt"}}
 function dconsentSet(v){try{localStorage.setItem(dictKV(),v)}catch(_){}permPush()}
@@ -1032,17 +1032,31 @@ function dictStop(reason,msg){
 }
 function handleDictation(d){
   if(!S.dictation){dictPost({req:d.req,event:"idle",reason:"not_granted",message:"this version of the page doesn't declare dictation"});return}
-  if(d.op==="stop"){dictStop("viewer_stopped","");return}
+  if(d.op==="stop"){
+    var reason=d.viewer?"viewer_stopped":"stopped";
+    if(dict.active){dictStop(reason,"");return}
+    if(dict.pending){
+      var p=dict.pending;dict.pending=null;
+      if(dict.dwait){var w=dict.dwait;dict.dwait=null;document.getElementById("dg").hidden=true;w.rej({code:"stopped",message:""})}
+      dictPost({req:p.req,event:"idle",reason:reason,message:""});
+    }
+    return;
+  }
   if(d.op!=="start"){dictPost({req:d.req,event:"idle",reason:"invalid_argument",message:"unknown dictation op"});return}
   if(dict.active){dictPost({req:dict.req||d.req,event:"state",state:"listening"});return}
+  if(dict.pending){dictPost({req:dict.pending.req,event:"state",state:"starting"});return}
   var lang=typeof d.language==="string"?d.language:"";
+  var pending={req:d.req,seq:++dict.startSeq};dict.pending=pending;
   askDictConsent().then(function(){
-    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){dictPost({req:d.req,event:"idle",reason:"unavailable",message:"this browser cannot record audio"});return}
+    if(dict.pending!==pending)return;
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){dict.pending=null;dictPost({req:d.req,event:"idle",reason:"unavailable",message:"this browser cannot record audio"});return}
     return navigator.mediaDevices.getUserMedia({audio:true}).then(function(st){
+      if(dict.pending!==pending){try{st.getTracks().forEach(function(t){t.stop()})}catch(_){};return}
+      dict.pending=null;
       dict.active=true;dict.gen++;dict.flushGen=-1;dict.req=d.req;dict.lang=lang;dict.stream=st;dict.send=Promise.resolve();
       document.getElementById("dictbar").hidden=false;dictPost({req:d.req,event:"state",state:"listening"});dictStartRec(dict.gen);
-    },function(e){dictPost({req:d.req,event:"idle",reason:"not_granted",message:"microphone access was refused: "+(e&&e.message||e)})});
-  },function(e){dictPost({req:d.req,event:"idle",reason:(e&&e.code)||"not_granted",message:(e&&e.message)||"the viewer didn't allow dictation"})});
+    },function(e){if(dict.pending!==pending)return;dict.pending=null;dictPost({req:d.req,event:"idle",reason:"not_granted",message:"microphone access was refused: "+(e&&e.message||e)})});
+  },function(e){if(dict.pending!==pending)return;dict.pending=null;dictPost({req:d.req,event:"idle",reason:(e&&e.code)||"not_granted",message:(e&&e.message)||"the viewer didn't allow dictation"})});
 }
 var tts={state:"idle",soundBtn:null,soundOn:true};
 var TTS_SOUND_ON='<path d="M4.5 9.5h3.5l4.5-3.8v12.6L8 14.5H4.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M15.5 9.2a4 4 0 0 1 0 5.6M18 6.8a7.4 7.4 0 0 1 0 10.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>';
