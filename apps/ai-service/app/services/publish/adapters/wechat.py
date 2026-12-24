@@ -77,6 +77,23 @@ class WechatAdapter(BasePlatformAdapter):
         return True, token
 
     async def verify_credentials(self, credentials: dict[str, Any]) -> tuple[bool, str]:
+        app_id = str(credentials.get("app_id") or "").strip()
+        app_secret = str(credentials.get("app_secret") or "").strip()
+        if not (app_id and app_secret):
+            # 2026-12-24:扫码登录落库的是 mp.weixin.qq.com 网页 cookie,没有开放平台
+            # app_id/app_secret。与快手/百家号同口径,有网页登录态就按创作者后台验活,
+            # 不能把刚扫码成功的公众号账号误判成缺配置。
+            from ..cookie_session import cookie_platform, verify_cookie_session
+            from ..web_fallback import _has_cookie_material
+
+            if cookie_platform("wechat") and _has_cookie_material("wechat", credentials):
+                if self.db_account_id is None:
+                    return False, "cookie 账号缺少 account_id,无法校验网页登录态"
+                return await verify_cookie_session(
+                    account_id=int(self.db_account_id),
+                    platform="wechat",
+                    credentials=credentials,
+                )
         ok, msg_or_token = await self._get_access_token(credentials)
         if not ok:
             return False, msg_or_token

@@ -302,7 +302,7 @@ class CookieRefreshDaemon:
                     )
 
         if alive:
-            msg = f"Cookie 保活成功,访问 {login_url}"
+            msg = f"Cookie 保活成功,访问 {self._visit_url(platform, login_url)}"
             await self._stamp_verified(account_id, msg)
             return RefreshResult(
                 account_id=account_id, platform=platform, success=True,
@@ -310,7 +310,7 @@ class CookieRefreshDaemon:
             )
         return RefreshResult(
             account_id=account_id, platform=platform, success=False,
-            message="Cookie 保活后未检测到目标 cookie,可能已过期", duration_ms=duration,
+            message="Cookie 保活校验未通过,登录态可能已过期", duration_ms=duration,
         )
 
     async def _stamp_verified(self, account_id: int, message: str) -> None:

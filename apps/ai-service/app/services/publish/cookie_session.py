@@ -40,6 +40,14 @@ COOKIE_HOME_URLS: dict[str, str] = {
     "baijiahao": "https://baijiahao.baidu.com/builder/rc/home",
     # 2026-12-05:视频号助手后台(channels.weixin.qq.com/platform),微信扫码登录
     "shipinhao": "https://channels.weixin.qq.com/platform",
+    # 2026-12-24:扫码登录落库的其余平台补真实后台入口,避免保活/体检回落到登录页。
+    "bilibili": "https://member.bilibili.com/platform/home",
+    "csdn": "https://mp.csdn.net/",
+    "juejin": "https://juejin.cn/editor/drafts/new?v=2",
+    "zhihu": "https://www.zhihu.com/",
+    "jianshu": "https://www.jianshu.com/notifications",
+    "xiaohongshu": "https://creator.xiaohongshu.com/creator/home",
+    "wechat": "https://mp.weixin.qq.com/cgi-bin/home?t=home/index&lang=zh_CN",
 }
 
 COOKIE_DEFAULT_DOMAINS: dict[str, str] = {
@@ -50,10 +58,18 @@ COOKIE_DEFAULT_DOMAINS: dict[str, str] = {
     "toutiao": ".toutiao.com",
     "weibo": ".weibo.com",
     "netease": ".163.com",
-    "qq": ".om.qq.com",
+    "qq": ".qq.com",
+    "baijiahao": ".baidu.com",
+    "bilibili": ".bilibili.com",
+    "csdn": ".csdn.net",
+    "juejin": ".juejin.cn",
+    "zhihu": ".zhihu.com",
+    "jianshu": ".jianshu.com",
+    "xiaohongshu": ".xiaohongshu.com",
+    "shipinhao": ".weixin.qq.com",
+    "wechat": ".mp.weixin.qq.com",
     # 掘金没有 __cookie_jar__ 的老账号只有扁平 cookie;补齐默认域后
     # sessionid/signatureId 才能被投递并参与保活(2026-11-26 修复假阴性)。
-    "juejin": ".juejin.cn",
 }
 
 # 同一平台里不同 cookie 的归属域不同;不按名字区分会把 Google 登录 cookie
@@ -130,6 +146,13 @@ LOGIN_URL_MARKERS: dict[str, tuple[str, ...]] = {
     "qq": ("userAuth", "/login", "passport.qq.com"),
     "baijiahao": ("passport.baidu.com", "/login", "signin"),
     "shipinhao": ("login.html", "/login", "passport.weixin"),
+    "wechat": ("loginpage", "/login", "cgi-bin/login"),
+    "bilibili": ("passport.bilibili.com", "/login"),
+    "csdn": ("passport.csdn.net", "/login"),
+    "juejin": ("/login", "passport"),
+    "zhihu": ("/signin", "/login", "passport"),
+    "jianshu": ("/sign_in", "/login"),
+    "xiaohongshu": ("/login", "passport"),
 }
 
 # 2026-11-26:抖音创作者后台未登录也会停在 /creator-micro/home,URL 不跳登录页,
@@ -143,6 +166,9 @@ LOGIN_BODY_MARKERS: dict[str, tuple[str, ...]] = {
     "qq": ("QQ登录", "微信登录", "请登录"),
     "baijiahao": ("登录/注册百家号", "扫码登录", "立即登录"),
     "shipinhao": ("登录视频号助手", "微信扫码登录", "请使用微信扫码"),
+    "wechat": ("请使用微信扫描二维码登录", "扫码登录", "登录超时", "使用微信扫一扫"),
+    "bilibili": ("扫码登录", "密码登录"),
+    "xiaohongshu": ("扫码登录", "手机号登录"),
 }
 
 
