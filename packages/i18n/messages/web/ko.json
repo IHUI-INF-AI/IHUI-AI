@@ -10951,6 +10951,30 @@
       "placeholder": "답장 내용을 입력하세요",
       "send": "보내기",
       "cancel": "취소"
+    },
+    "invoiceTitlesPage": {
+      "updateSuccess": "업데이트되었습니다",
+      "createSuccess": "생성되었습니다",
+      "deleteSuccess": "삭제되었습니다",
+      "titleRequired": "제목 이름을 입력하세요",
+      "confirmDelete": "이 청구서 제목을 삭제하시겠습니까?",
+      "colTitle": "제목 이름",
+      "colType": "유형",
+      "company": "기업",
+      "individual": "개인",
+      "colTaxNo": "세금 번호",
+      "colDefault": "기본",
+      "isDefault": "기본",
+      "colCreatedAt": "생성 시간",
+      "actions": "작업",
+      "edit": "편집",
+      "delete": "삭제",
+      "pageTitle": "청구서 제목 관리",
+      "subtitle": "사용자 및 기업 청구서 제목 정보 관리",
+      "create": "새 제목",
+      "loadFailed": "청구서 제목을 불러오지 못했습니다",
+      "retry": "다시 시도",
+      "empty": "청구서 제목이 없습니다"
     }
   },
   "connectors": {

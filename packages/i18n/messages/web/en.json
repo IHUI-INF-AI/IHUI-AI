@@ -10921,6 +10921,30 @@
       "placeholder": "Type a reply",
       "send": "Send",
       "cancel": "Cancel"
+    },
+    "invoiceTitlesPage": {
+      "updateSuccess": "Updated",
+      "createSuccess": "Created",
+      "deleteSuccess": "Deleted",
+      "titleRequired": "Enter a title name",
+      "confirmDelete": "Delete this invoice title?",
+      "colTitle": "Title name",
+      "colType": "Type",
+      "company": "Company",
+      "individual": "Individual",
+      "colTaxNo": "Tax ID",
+      "colDefault": "Default",
+      "isDefault": "Default",
+      "colCreatedAt": "Created at",
+      "actions": "Actions",
+      "edit": "Edit",
+      "delete": "Delete",
+      "pageTitle": "Invoice titles",
+      "subtitle": "Manage user and company invoice title information",
+      "create": "New title",
+      "loadFailed": "Failed to load invoice titles",
+      "retry": "Retry",
+      "empty": "No invoice titles"
     }
   },
   "connectors": {
