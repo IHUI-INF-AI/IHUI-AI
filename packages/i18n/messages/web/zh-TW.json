@@ -45187,7 +45187,9 @@
     "monoPrint": "黑白",
     "printRange": "列印範圍",
     "printRangePlaceholder": "例如 A1:F20，留空列印全部",
-    "printRangeHint": "填寫起始儲存格和結束儲存格（如 A1:F20）；留空依實際內容範圍列印。"
+    "printRangeHint": "填寫起始儲存格和結束儲存格（如 A1:F20）；留空依實際內容範圍列印。",
+    "slideNotesPrint": "同時列印演講備忘稿",
+    "slideNotesLabel": "備忘稿"
   },
   "docxReview": {
     "title": "審閱與文件比較",

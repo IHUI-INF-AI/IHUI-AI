@@ -45172,7 +45172,9 @@
     "monoPrint": "Black & white",
     "printRange": "Print area",
     "printRangePlaceholder": "e.g. A1:F20, leave blank to print all",
-    "printRangeHint": "Enter start and end cells (e.g. A1:F20); leave blank to print the used range."
+    "printRangeHint": "Enter start and end cells (e.g. A1:F20); leave blank to print the used range.",
+    "slideNotesPrint": "Include speaker notes",
+    "slideNotesLabel": "Notes"
   },
   "docxReview": {
     "title": "Review and compare documents",

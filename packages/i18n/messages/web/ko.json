@@ -45176,7 +45176,9 @@
     "monoPrint": "흑백",
     "printRange": "인쇄 영역",
     "printRangePlaceholder": "예: A1:F20, 비워 두면 전체",
-    "printRangeHint": "시작 및 끝 셀을 입력하세요(예: A1:F20). 비워 두면 사용 범위를 인쇄합니다."
+    "printRangeHint": "시작 및 끝 셀을 입력하세요(예: A1:F20). 비워 두면 사용 범위를 인쇄합니다.",
+    "slideNotesPrint": "발표자 노트도 인쇄",
+    "slideNotesLabel": "노트"
   },
   "docxReview": {
     "title": "문서 검토 및 비교",
