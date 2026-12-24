@@ -70,7 +70,10 @@ import {
   type KeyWindowType,
 } from '../services/key-rate-window-service.js'
 import { isMagpieMcpOnlyKey, magpieMcpOnlyModelError } from '../services/relay-magpie-key-mcp.js'
-import { isBlockedExternalModelAlias } from '../services/external-model-access.js'
+import {
+  isBlockedExternalModelAlias,
+  resolveRequestedExternalModel,
+} from '../services/external-model-access.js'
 
 function unauthorized(message: string): Error {
   const err = new Error(message) as Error & { statusCode: number }
@@ -874,7 +877,7 @@ async function authenticateShareToken(
   if (!ipCheck.ok) throw forbidden(ipCheck.reason!)
 
   const body = request.body as Record<string, unknown> | undefined
-  const bodyModel = typeof body?.model === 'string' ? body.model : undefined
+  const bodyModel = resolveRequestedExternalModel(request.body, request.params) ?? undefined
 
   // scopeModels: null = 继承源 Key allowedModels
   const effectiveModels = share.scopeModels ?? (share.sourceKey.allowedModels as string[] | null)
@@ -1023,9 +1026,9 @@ export async function authenticateApiKey(request: FastifyRequest): Promise<Authe
   )
   if (!ipCheck.ok) throw forbidden(ipCheck.reason!)
 
-  // 3. 模型白名单:仅当 body 含 model 字段时检查(hook 模式,不影响非 LLM 端点)
+  // 3. 模型白名单:仅当请求含模型字段(请求体或路径参数)时检查(hook 模式,不影响非 LLM 端点)
   const body = request.body as Record<string, unknown> | undefined
-  const bodyModel = typeof body?.model === 'string' ? body.model : undefined
+  const bodyModel = resolveRequestedExternalModel(request.body, request.params) ?? undefined
   const modelCheck = checkAllowedModels(row.allowedModels as string[] | null, bodyModel)
   if (!modelCheck.ok) {
     if (
@@ -1189,17 +1192,12 @@ export const requireApiKeyAuth: preHandlerAsyncHookHandler = async (request, rep
   if (!apiKey) return
   // 非公开零价别名（如 workbuddy/auto、qoder/auto、default 等）禁止外部 API Key 调用；
   // 放在统一鉴权入口，一次覆盖 chat/completions、messages、responses、gemini、multimodal 等全部 /v1 路由。
-  const bodyModel = (request.body as { model?: unknown } | undefined)?.model
-  if (
-    apiKey.isAdmin !== true &&
-    typeof bodyModel === 'string' &&
-    bodyModel.trim().length > 0 &&
-    (await isBlockedExternalModelAlias(bodyModel))
-  ) {
+  const model = resolveRequestedExternalModel(request.body, request.params)
+  if (apiKey.isAdmin !== true && model && (await isBlockedExternalModelAlias(model))) {
     return reply.status(403).send({
       code: 403,
       errorCode: 'MODEL_NOT_PUBLIC',
-      message: `模型「${bodyModel}」为内部路由别名，未对外开放 API 调用`,
+      message: `模型「${model}」为内部路由别名，未对外开放 API 调用`,
     })
   }
   const apiKeyId = apiKey.id
@@ -1217,7 +1215,7 @@ export const requireApiKeyAuth: preHandlerAsyncHookHandler = async (request, rep
     // === Key 级窗口计数(O2 2026-09-21)===
     // 带 model 的调用由 relay 计费链路 recordCall 统一 +1(避免双计);
     // 不经计费的非 model 端点在此补计,2xx 才计数。内部自查限额,全 NULL 零写入。
-    const hasModel = typeof (request.body as { model?: unknown } | undefined)?.model === 'string'
+    const hasModel = resolveRequestedExternalModel(request.body, request.params) !== null
     if (!hasModel && reply.statusCode < 400) {
       void incrKeyRateWindows(apiKeyId).catch(() => {})
     }
