@@ -23,8 +23,9 @@ import { fetchApiOrFallback as safeFetch } from '@/lib/api'
 import { Card, CardContent } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import { AdminPageContainer } from '@/components/common'
+import { MoneyNumberText } from '@/components/common/MoneyNumberText'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
-import { formatPriceCny as fmtYuan } from '@ihui/shared/utils/format'
+import { moneyNumberFormatMoney, moneyNumberFormatMoneyCount } from '@ihui/shared/ui'
 
 interface Overview {
   totalCommission?: number
@@ -47,30 +48,34 @@ export default function AdminDistributionPage() {
   // 统计失败时不能再把 0 当成真实佣金展示;统一显示占位符,和下方警告保持同一口径。
   const unavailable = ovQ.isError
   const loading = ovQ.isLoading && !ovQ.data
-  const showValue = (value: string) => (loading || unavailable ? '—' : value)
+  const hideValue = loading || unavailable
 
   const stats = [
     {
       label: '总佣金',
-      value: showValue(fmtYuan(ov.totalCommission ?? ov.availableCommission ?? 0)),
+      value: hideValue ? '—' : undefined,
+      valueCents: hideValue ? undefined : (ov.totalCommission ?? ov.availableCommission ?? 0),
       icon: Wallet,
       tone: 'text-primary',
     },
     {
       label: '已结算',
-      value: showValue(fmtYuan(ov.settledCommission ?? ov.withdrawnCommission ?? 0)),
+      value: hideValue ? '—' : undefined,
+      valueCents: hideValue ? undefined : (ov.settledCommission ?? ov.withdrawnCommission ?? 0),
       icon: TrendingUp,
       tone: 'text-emerald-600 dark:text-emerald-500',
     },
     {
       label: '待结算',
-      value: showValue(fmtYuan(ov.pendingCommission ?? ov.frozenCommission ?? 0)),
+      value: hideValue ? '—' : undefined,
+      valueCents: hideValue ? undefined : (ov.pendingCommission ?? ov.frozenCommission ?? 0),
       icon: Clock,
       tone: 'text-amber-600 dark:text-amber-500',
     },
     {
       label: '本月新增',
-      value: showValue(fmtYuan(ov.monthNew ?? 0)),
+      value: hideValue ? '—' : undefined,
+      valueCents: hideValue ? undefined : (ov.monthNew ?? 0),
       icon: CalendarPlus,
       tone: 'text-purple-600 dark:text-purple-500',
     },
@@ -124,6 +129,13 @@ export default function AdminDistributionPage() {
                 <div className="mt-2 page-title">
                   {loading ? (
                     <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                  ) : s.valueCents !== undefined ? (
+                    <MoneyNumberText
+                      value={s.valueCents}
+                      format={moneyNumberFormatMoney}
+                      formatCount={moneyNumberFormatMoneyCount}
+                      tone="money"
+                    />
                   ) : (
                     s.value
                   )}
