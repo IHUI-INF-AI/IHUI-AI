@@ -21,6 +21,11 @@ import { ICONS, type IconName } from './icons'
 
 export type { IconName } from './icons'
 
+/** 判断任意字符串是否为已注册的图标键，供动态图标名在调用点收窄，避免类型断言。 */
+export function isIconName(value: string): value is IconName {
+  return Object.prototype.hasOwnProperty.call(ICONS, value)
+}
+
 export interface LineIconProps {
   /** 图标名,见 icons.ts */
   name: IconName

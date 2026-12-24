@@ -65,8 +65,7 @@ const downloadIcon = aizhsUrl('remote-images/download.png')
 const yejiaoIcon = aizhsUrl('remote-images/yejiao.png')
 import ThemeRoot from '@/components/ThemeRoot'
 import { useAppTheme } from '@/lib/theme'
-import LineIcon from '@/components/LineIcon'
-import { ICONS } from '@/components/LineIcon/icons'
+import LineIcon, { isIconName } from '@/components/LineIcon'
 import './index.css'
 import { onToast } from '@/host/on-toast'
 import { openDrawerLabel, openDrawerMenu } from '@/utils/drawer-actions'
@@ -98,8 +97,8 @@ function renderIcon(iconStr: string, emojiClass: string, imgClass: string) {
   if (isImagePath(iconStr)) {
     return <Image src={iconStr} className={imgClass} mode="aspectFit" />
   }
-  if ((ICONS as Record<string, unknown>)[iconStr]) {
-    return <LineIcon name={iconStr as never} size={40} color="var(--color-muted-foreground)" />
+  if (isIconName(iconStr)) {
+    return <LineIcon name={iconStr} size={40} color="var(--color-muted-foreground)" />
   }
   return <Text className={emojiClass}>{iconStr}</Text>
 }

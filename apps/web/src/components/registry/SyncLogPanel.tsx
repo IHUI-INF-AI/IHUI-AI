@@ -5,23 +5,24 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatMonthDayTime } from '@/lib/format'
 import type { RegistrySyncLog, RegistrySyncStatus } from '@ihui/types'
 
-const STATUS_STYLE: Record<RegistrySyncStatus, { label: string; cls: string }> = {
+const STATUS_STYLE: Record<RegistrySyncStatus, { labelKey: string; cls: string }> = {
   success: {
-    label: '成功',
+    labelKey: 'syncLogStatusSuccess',
     cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300',
   },
-  fail: { label: '失败', cls: 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300' },
+  fail: { labelKey: 'syncLogStatusFail', cls: 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300' },
   skipped: {
-    label: '跳过',
+    labelKey: 'syncLogStatusSkipped',
     cls: 'bg-slate-100 text-slate-600 dark:bg-slate-900 dark:text-slate-400',
   },
   running: {
-    label: '运行中',
+    labelKey: 'syncLogStatusRunning',
     cls: 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300',
   },
 }
@@ -34,20 +35,21 @@ interface SyncLogPanelProps {
 }
 
 export function SyncLogPanel({ logs, loading }: SyncLogPanelProps) {
+  const t = useTranslations('registryPage')
   const [open, setOpen] = React.useState(false)
 
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
       <CollapsibleTrigger className="w-auto rounded-md border border-line-container bg-background px-3 py-1.5 text-body font-medium shadow-elevation-sm hover:bg-accent hover:text-accent-foreground">
-        {open ? '收起日志' : '查看同步日志'}
+        {open ? t('syncLogCollapse') : t('syncLogExpand')}
       </CollapsibleTrigger>
       <CollapsibleContent className="mt-3">
         <div className="rounded-lg bg-card">
           {loading ? (
-            <div className="font-[weight:inherit] p-3 text-body text-muted-foreground">加载中…</div>
+            <div className="font-[weight:inherit] p-3 text-body text-muted-foreground">{t('loading')}</div>
           ) : logs.length === 0 ? (
             <div className="font-[weight:inherit] p-3 text-body text-muted-foreground">
-              暂无同步记录
+              {t('syncLogEmpty')}
             </div>
           ) : (
             <ul className="space-y-1 p-3">
@@ -59,7 +61,7 @@ export function SyncLogPanel({ logs, loading }: SyncLogPanelProps) {
                     className="font-[weight:inherit] flex items-center gap-3 rounded-md px-2 py-1.5 text-label hover:bg-accent/30"
                   >
                     <span className={cn('shrink-0 rounded-md px-1.5 py-0.5 font-medium', st.cls)}>
-                      {st.label}
+                      {t(st.labelKey)}
                     </span>
                     <span className="w-12 shrink-0 text-muted-foreground">
                       {TYPE_LABEL[log.sourceType] ?? log.sourceType}

@@ -6,7 +6,7 @@ import { aizhsUrl } from '@/constants/icon-urls'
 import { useI18n } from '@/i18n'
 import { Button, Image, Text, Video, View } from '@tarojs/components'
 import type { ReactNode } from 'react'
-import LineIcon, { type LineIconProps } from '@/components/LineIcon'
+import LineIcon, { isIconName } from '@/components/LineIcon'
 import { isErrorTurn } from '@ihui/shared/chat'
 import { StreamActivityCards, SteerNoticeCard } from './cards/ai-cards'
 import { taroPreviewChatImages, taroSaveChatImageToAlbum } from '@/lib/image-preview-pack'
@@ -215,18 +215,20 @@ export default function ChatMessageItem({
         sikao: sikaoIcon,
         share: agentsharePng,
       }}
-      renderIcon={({ name, size, color, className, style, onClick }) => (
-        <LineIcon
-          ariaRole="button"
-          ariaLabel={t('common.actions')}
-          name={name as LineIconProps['name']}
-          size={size}
-          color={color}
-          className={className}
-          style={style}
-          onClick={onClick}
-        />
-      )}
+      renderIcon={({ name, size, color, className, style, onClick }) =>
+        isIconName(name) ? (
+          <LineIcon
+            ariaRole="button"
+            ariaLabel={t('common.actions')}
+            name={name}
+            size={size}
+            color={color}
+            className={className}
+            style={style}
+            onClick={onClick}
+          />
+        ) : null
+      }
       rpx={rpx}
       onCopy={copyText}
       onOpenImage={taroPreviewChatImages}

@@ -78,7 +78,7 @@ export default function SetNeed() {
   }, [selected, level, budget, t])
 
   return (
-    /* 对齐 RN 端 packages/app/src/features/set-need/SetNeedScreen.tsx 视觉语言:
+    /* 视觉语言参考 RN 端需求发布表单（本页是偏好选择，非共享屏镜像，仅沿用其视觉 token）:
        页面底 surface.bg→bg-background / label 16dp→32rpx 600 text.primary→text-foreground /
        区块间距 scrollContent gap 8dp→16rpx,label→选项组 8dp→16rpx /
        选项块按 input 块语言: bg surface.muted→bg-muted 圆角 12dp→24rpx

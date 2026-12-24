@@ -9,6 +9,7 @@ import Image from 'next/image'
 import { cn } from '@/lib/utils'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { CloseButton, Button } from '@ihui/ui-react'
+import { useTranslations } from 'next-intl'
 import { Avatar } from '@/components/data/Avatar'
 import { formatTimeOnly } from '@/lib/date-utils'
 // CSP img-src 收窄后,所有外部 http(s) 图片必须走同源代理 /api/media/image,否则被 CSP 拦
@@ -33,6 +34,8 @@ interface Props {
 }
 
 export function MessageBubble({ message, isSelf }: Props) {
+  const t = useTranslations('customerService')
+  const tc = useTranslations('common')
   const [zoomed, setZoomed] = React.useState(false)
   // 层栈注册:zoomed → 入栈(成为栈顶);close/unmount → 出栈。
   React.useEffect(() => {
@@ -50,7 +53,7 @@ export function MessageBubble({ message, isSelf }: Props) {
   return (
     <div className={cn('group flex items-start gap-2', isSelf ? 'flex-row-reverse' : 'flex-row')}>
       <Avatar
-        name={isSelf ? '客' : message.sender}
+        name={isSelf ? t('guestShort') : message.sender}
         size="sm"
         className={cn(
           'shrink-0',
@@ -67,7 +70,7 @@ export function MessageBubble({ message, isSelf }: Props) {
           >
             <Image
               src={toMediaImageUrl(message.content)}
-              alt={message.content.split('/').pop() || '图片'}
+              alt={message.content.split('/').pop() || t('imageAlt')}
               width={400}
               height={300}
               className="max-h-48 object-cover"
@@ -104,7 +107,7 @@ export function MessageBubble({ message, isSelf }: Props) {
           <CloseButton
             onDark
             floating
-            aria-label="关闭"
+            aria-label={tc('close')}
             onClick={(e) => {
               e.stopPropagation()
               setZoomed(false)

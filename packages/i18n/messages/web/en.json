@@ -15705,7 +15705,9 @@
     "crudDeleteConfirm": "Delete this record? This cannot be undone",
     "selectPlaceholder": "Select",
     "saving": "Saving…",
-    "edit": "Edit"
+    "edit": "Edit",
+    "reset": "Reset",
+    "searchFieldPlaceholder": "Search {field}"
   },
   "contactPage": {
     "addressTitle": "Company address",
@@ -19188,7 +19190,11 @@
     "userAgreement": "User Agreement",
     "workingHours": "Hours: Mon-Fri 9:00-17:00 (UTC+8)",
     "telecomLicense": "Value-Added Telecom Business License",
-    "softwareCopyright": "Software Copyright Registration Certificate"
+    "softwareCopyright": "Software Copyright Registration Certificate",
+    "copiedWechat": "WeChat ID copied: {value}",
+    "copiedWechatDesc": "Open WeChat → paste into the search bar → add to contacts",
+    "copyWechatFailed": "Copy failed. Please enter the WeChat ID manually.",
+    "copyWechatAria": "Click to copy WeChat ID: {value}"
   },
   "forbidden": {
     "backToHome": "Back to Home",
@@ -21126,7 +21132,13 @@
       "recommended": "Recommended",
       "subtitle": "Flexible pricing plans for different needs",
       "title": "Choose Your Plan",
-      "titleEn": "PLANS & PRICING"
+      "titleEn": "PLANS & PRICING",
+      "periodMonth": "/month",
+      "priceNotePrefix": "Pricing and benefits are subject to the",
+      "priceNotePricingLink": "pricing page",
+      "priceNoteMiddle": "; for results, see the",
+      "priceNoteContentLink": "content production package",
+      "priceNoteSuffix": "(results first, pay later; 5 seats per month)."
     },
     "qrAlt": "Mini-program QR code",
     "roi": {
@@ -28258,7 +28270,9 @@
     "offline": "Offline",
     "workingHours": "Working hours",
     "phone": "Phone",
-    "email": "Email"
+    "email": "Email",
+    "guestShort": "G",
+    "imageAlt": "Image"
   },
   "examHistory": {
     "title": "Exam history",
@@ -38249,7 +38263,14 @@
     "workerStatus": "Worker running status",
     "workerProcessed": "Processed: {processed} times | Failed: {failed} times",
     "workerLast": "Recently processed: {time}",
-    "never": "never"
+    "never": "never",
+    "syncLogCollapse": "Collapse log",
+    "syncLogExpand": "View sync log",
+    "syncLogEmpty": "No sync records yet",
+    "syncLogStatusSuccess": "Success",
+    "syncLogStatusFail": "Failed",
+    "syncLogStatusSkipped": "Skipped",
+    "syncLogStatusRunning": "Running"
   },
   "publishAcceptance": {
     "verified": "Verified",

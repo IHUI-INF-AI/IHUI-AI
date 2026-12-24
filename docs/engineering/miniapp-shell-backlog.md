@@ -6,6 +6,8 @@
 
 # 小程序复制页三桶清单（B 方案 · 第一步，纯只读判定）
 
+> **历史快照提示（2026-12-24 标注）**：本清单是 2026-11-05 的阶段性盘点，以下桶①/②/③逐页数字与 LOC 不再作为现行欠账依据。现行真相源为 `node scripts/check-miniapp-shell-form.mjs --worktree --explain` 与 `node scripts/check-web-mp-route-carriers.mjs --worktree`。2026-12-24 现读：小程序在册 490 页 / 映射登记 282 条 / 薄壳 309 / 复制页 0（纯复制 0、本地改动 0）/ not-applicable 16 / 无法判定 0 / 存量台账 16 行 / reds=0 / advisories=0 / undetermined=0；门 301：共享屏 307 / carried 279 / legalAbsence 28 / duplicateAlias 1 / duplicateConflict 0 / 未判定 0 / 新增缺口 0 / 新增合法差异 0。镜像保真：pairs=291 / hosted=288 / section=3 / hand=0 / missing=0 / avgPct=100.0%。样式档位：project 93.2% / defaulted 0.8% / literal 6% / spaceLiteralHittable=0。
+
 - 数据源：门 299 `scripts/check-miniapp-shell-form.mjs --worktree --explain`（2026-11-05 读数）＋ 台账 `scripts/data/miniapp-shell-copy-ledger.jsonl` 93 行（其中 13 行已退休，有效 80 行）。
 - 读数：在册 329 / 映射登记 255 / 薄壳 218 / 复制页 78（纯复制 69、本地改动 9）/ 无法判定 0 / 台账 80。
 - 判定口径（桶①三条必须同时成立）：(a) 共享屏实体存在；(b) 缺口只是少量 props/回调（本表给新增 prop 数）；(c) 新增 prop 至少被 web 或 RN 真消费（给消费点）。0 新增 prop 视为 c 条由既有 props 满足（列既有消费点）。

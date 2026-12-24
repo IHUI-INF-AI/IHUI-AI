@@ -15,12 +15,11 @@ import { useTt, useI18n, t } from '@/i18n'
 import { logger } from '@/utils/logger'
 import { useDidShow, useRouter } from '@tarojs/taro'
 import { useCallback, useState } from 'react'
-import { get } from '@/api'
+import { get, updateAgentBilling } from '@/api'
 import ThemeRoot from '@/components/ThemeRoot'
 import { onToast } from '@/host/on-toast'
 import { useTheme } from '@/rn-compat/theme'
 import { submitModelEdit, toUserFriendlyMessage } from '@ihui/shared/utils'
-import { updateAgentBilling } from '@ihui/api-client'
 import { ModelEditScreen as SharedModelEditScreen } from '@ihui/rn-app/features/model-edit/ModelEditScreen'
 import type {
   ModelEditAudience,

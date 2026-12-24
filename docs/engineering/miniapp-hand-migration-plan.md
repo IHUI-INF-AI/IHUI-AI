@@ -10,11 +10,16 @@
 > 判定来源：`node scripts/check-miniapp-mirror-fidelity.mjs --worktree`（`--json` 取 rows）。
 > 每轮迁完一屏：改页 → `check-miniapp-mirror-fidelity.mjs --worktree` 缺口收敛 → `check-cross-end-screen-coverage.mjs` 无倒退 → miniapp typecheck。
 
-## 现状基线（2026-11-13，本轮更新）
+## 现状基线（2026-12-24 收口，本轮更新）
 
-- fidelity `--worktree`：pairs=262 / hosted=241 / hand=21 / avg=97.5% / broken=0 / regressions=0 / state=ok
-- hand 屏 21 个中 **16 个已零缺口对齐**（复用共享屏 section 或逐键对齐）。
-- 真缺 5 屏，分两类（B=尺子口径 / C=真迁移）。
+- fidelity `--worktree`：pairs=291 / hosted=288 / section=3 / hand=0 / totalShared=3369 / totalMissing=0 / avgPct=100.0% / broken=0 / state=ok。
+- 原 3 个保真冲突页已按「非同一业务对象」收口为 `not-applicable`，均从 registry 撤除强配并补裁决与合法差异台账：
+  - `pkg-ai/business-card/index`：小程序为名片图片上传/保存/分享，不是 RN 电子名片展示屏；
+  - `pages/study/publish/index`：小程序为学习计划发布，不是 RN 课程发布屏；
+  - `pkg-content/plaza/set-need/index`：小程序为偏好选择（类别/等级/预算），不是 RN 需求发布表单。
+- 跨端承载体（门 301 `--worktree --json`）：shared=307 / carried=279 / legalAbsence=28 / duplicateAlias=1 / duplicateConflict=0 / undetermined=0 / newGaps=0 / newLegal=0。
+- 跨端覆盖 `check-cross-end-screen-coverage.mjs --worktree`：共享屏 307 / RN 屏 445 / 小程序页 490 / 登记表 282 / 显式镜像 293/307 / 不承载 14 / 未判定 0 / 真缺口候选 0。
+- hand 屏真缺口已清零，port_all_23 迁移与假配对收口完成。
 
 ## 已迁：developer/cover（C 类第 1 屏，本轮完成）
 
@@ -52,7 +57,7 @@
 **量化确认假绿风险被规避**：language 原 21 缺键里仅 1 键（`settings.language`）属 language section，其余 20 键
 属密码/通知/资料 section —— 若简单判 hosted 会假记 21/21 满还原；sectionScopeKeys 缩分母正是为此。
 
-## C 类：真迁移（剩 1 屏）
+## C 类：真迁移（已清零）
 
 | 页 | 缺口 | 性质 | 迁移路径 |
 |---|---|---|---|
@@ -71,10 +76,19 @@
 2. ~~**study/index**~~（✅ C 类，已撤假配对，missing 8→0）。
 3. ~~**B 类 4 屏**~~（✅ 机主拍板改尺子：加 form='section' + sectionScopeKeys 缩分母，假缺口全部归零）。
 
-## 本轮终态（2026-11-13）
+## 历史终态（2026-11-13）
 
 fidelity `--worktree`：pairs=261 / hosted=241 / section=3 / hand=17（**全部零缺口**）/ broken=0 /
 **missing=0** / **avg=100%** / retractRot=0 / state=ok。coverage 门 257 条无倒退、parity-drift STATE=ok、
 fidelity 自测 41/41、miniapp typecheck exit 0。port_all_23 真缺屏全部处置完毕。
 未提交（工作树有他席在飞）。遗留待机主确认：`pkg-ai/dev-enter/cover/index.css`(10.7KB 孤儿)是否删除。
+
+## 2026-12-24 最终收口读数
+
+- `node scripts/check-miniapp-mirror-fidelity.mjs --worktree --json`：pairs=291 / hosted=288 / section=3 / hand=0 / totalMissing=0 / avgPct=100.0% / broken=0 / state=ok。
+- `node scripts/check-web-mp-route-carriers.mjs --worktree --json`：shared=307 / carried=279 / legalAbsence=28 / duplicateAlias=1 / duplicateConflict=0 / undetermined=0 / newGaps=0 / newLegal=0。
+- `node scripts/check-cross-end-screen-coverage.mjs --worktree`：共享屏 307 / RN 屏 445 / 小程序页 490 / 登记表 282 / 显式镜像 293/307 / 不承载 14 / 未判定 0 / 真缺口候选 0。
+- `node scripts/check-miniapp-shell-form.mjs --worktree --json`：reds=0 / advisories=0 / undetermined=0；pages=490 / declared=324 / shell=309 / copy=0 / localDelta=0 / notApplicable=16 / ledgerRows=16 / registryEntries=282。
+- 样式档位：project 4544/4875=93.2%、defaulted 39=0.8%、literal 292=6%、spaceLiteralHittable=0、textArbitrary=0、radiusLiteral=0。
+- 生成物与资源：8 个零引用资源已收口（6 枚未使用的 lucide 静态 SVG 与 2 枚已退役的 tab-square 导航图；同步从来源台账和导航图生成器移除）；LineIcon 调用点逃逸写法 0 处；G3 图标表与静态 SVG 的 136 项差异属「图片全量外置 CDN」既有事实、门明确永不判红。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

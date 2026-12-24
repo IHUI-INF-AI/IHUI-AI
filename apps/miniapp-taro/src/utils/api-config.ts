@@ -67,6 +67,13 @@ const configuredApiBase = getEnvApiBase()
  */
 export const BASE_URL = configuredApiBase ?? (IS_H5 ? '/api' : PROD_API_BASE_URL)
 
+/** 聊天室 WebSocket 地址(按端取 API 基址,集中在此避免页面直拼 /api 路径)。 */
+export function chatRoomWsUrl(): string {
+  const apiOriginHttp = process.env.TARO_ENV === 'h5' ? '/api' : BASE_URL
+  const apiOriginWs = apiOriginHttp.replace(/^http/, 'ws').replace(/\/api$/, '')
+  return `${apiOriginWs}/api/chat-room/ws`
+}
+
 /**
  * 启动链调用(BUG-41①):小程序生产缺配置直接抛错,绝不静默回落 localhost。
  * 由 app.tsx 在崩溃上报初始化之后调用,错误会被捕获并上报(/api/crash-reports)。

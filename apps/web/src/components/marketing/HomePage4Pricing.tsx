@@ -77,7 +77,7 @@ export function HomePage4Pricing() {
                     })}
                   </span>
                   <span className="text-label text-muted-foreground">
-                    {plan.billingPeriod === 'year' ? '/年' : '/月'}
+                    {plan.billingPeriod === 'year' ? t('period') : t('periodMonth')}
                   </span>
                 </div>
 
@@ -107,19 +107,19 @@ export function HomePage4Pricing() {
       </div>
       {locale.startsWith('zh') && (
         <p className="mt-3 text-center text-label text-muted-foreground">
-          价格与权益以{' '}
+          {t('priceNotePrefix')}{' '}
           <Link href="/pricing" prefetch={false} className="underline underline-offset-2">
-            定价页
+            {t('priceNotePricingLink')}
           </Link>{' '}
-          为准；要结果可直接看{' '}
+          {t('priceNoteMiddle')}{' '}
           <Link
             href="/vip/enterprise?intent=content"
             prefetch={false}
             className="underline underline-offset-2"
           >
-            内容代做包
+            {t('priceNoteContentLink')}
           </Link>
-          （先看结果，再付款，每月限 5 席）。
+          {t('priceNoteSuffix')}
         </p>
       )}
     </section>

@@ -102,6 +102,7 @@ import { rateChatMessage as _rateChatMessage, sendToolApprovalResponse as _sendT
 
 // 门 300 存量 A 类收口(2026-11-05):等级总览 / 帮助文章走共享端点,端内不再直拼路径。
 import { listHelpArticles, getHelpArticle as fetchHelpArticle } from '@ihui/api-client';
+export { updateAgentBilling } from '@ihui/api-client';
 
 // HTTP 方法助手(get/post/put/patch/del)与 unwrapApi 统一来自 api-bridge,
 // 替代原 utils/request.ts,内部走 @ihui/api-client fetchApi + Taro transport。

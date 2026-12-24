@@ -50,7 +50,7 @@
 .pza-nav-btns {
   display: flex;
   align-items: center;
-  gap: 8rpx;
+  gap: var(--spacing-xs);
   margin-left: auto;
 }
 

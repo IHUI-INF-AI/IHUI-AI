@@ -15739,7 +15739,9 @@
     "crudDeleteConfirm": "이 레코드를 삭제하시겠습니까? 삭제 후에는 복구할 수 없습니다",
     "selectPlaceholder": "선택하세요",
     "saving": "저장 중…",
-    "edit": "편집"
+    "edit": "편집",
+    "reset": "초기화",
+    "searchFieldPlaceholder": "{field} 검색"
   },
   "contactPage": {
     "addressTitle": "회사 주소",
@@ -19222,7 +19224,11 @@
     "userAgreement": "이용약관",
     "workingHours": "영업시간: 월~금 9:00-17:00",
     "telecomLicense": "부가가치통신사업 경영허가증",
-    "softwareCopyright": "소프트웨어 저작권 등록증서"
+    "softwareCopyright": "소프트웨어 저작권 등록증서",
+    "copiedWechat": "위챗 ID {value} 복사됨",
+    "copiedWechatDesc": "위챗 열기 → 상단 검색창에 붙여넣기 → 연락처에 추가",
+    "copyWechatFailed": "복사에 실패했습니다. 위챗 ID를 직접 입력해 주세요.",
+    "copyWechatAria": "클릭하여 위챗 ID 복사: {value}"
   },
   "forbidden": {
     "backToHome": "홈으로 돌아가기",
@@ -21160,7 +21166,13 @@
       "recommended": "추천",
       "subtitle": "다양한 요구를 충족하는 유연한 요금제",
       "title": "요금제 선택",
-      "titleEn": "PLANS & PRICING"
+      "titleEn": "PLANS & PRICING",
+      "periodMonth": "/월",
+      "priceNotePrefix": "가격 및 혜택은",
+      "priceNotePricingLink": "가격 페이지",
+      "priceNoteMiddle": "를 기준으로 합니다. 결과물을 원하시면",
+      "priceNoteContentLink": "콘텐츠 제작 패키지",
+      "priceNoteSuffix": "를 확인하세요(결과 확인 후 결제, 월 5석 한정)."
     },
     "qrAlt": "미니프로그램 QR코드",
     "roi": {
@@ -28082,7 +28094,9 @@
     "offline": "오프라인",
     "workingHours": "근무 시간",
     "phone": "전화",
-    "email": "이메일"
+    "email": "이메일",
+    "guestShort": "고객",
+    "imageAlt": "이미지"
   },
   "examHistory": {
     "title": "시험 기록",
@@ -38253,7 +38267,14 @@
     "workerStatus": "작업자 실행 상태",
     "workerProcessed": "처리됨: {processed}회 | 실패: {failed}회",
     "workerLast": "최근 처리됨: {time}",
-    "never": "절대"
+    "never": "절대",
+    "syncLogCollapse": "로그 접기",
+    "syncLogExpand": "동기화 로그 보기",
+    "syncLogEmpty": "동기화 기록 없음",
+    "syncLogStatusSuccess": "성공",
+    "syncLogStatusFail": "실패",
+    "syncLogStatusSkipped": "건너뜀",
+    "syncLogStatusRunning": "실행 중"
   },
   "publishAcceptance": {
     "verified": "확인됨",

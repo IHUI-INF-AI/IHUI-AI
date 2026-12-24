@@ -15720,7 +15720,9 @@
     "crudDeleteConfirm": "確認刪除該筆記錄？刪除後無法復原",
     "selectPlaceholder": "請選擇",
     "saving": "儲存中…",
-    "edit": "編輯"
+    "edit": "編輯",
+    "reset": "重設",
+    "searchFieldPlaceholder": "搜尋{field}"
   },
   "contactPage": {
     "addressTitle": "公司地址",
@@ -19203,7 +19205,11 @@
     "userAgreement": "用戶協議",
     "workingHours": "工作時間: 週一至週五 9:00-17:00",
     "telecomLicense": "增值電信業務經營許可證",
-    "softwareCopyright": "軟體著作權登記證書"
+    "softwareCopyright": "軟體著作權登記證書",
+    "copiedWechat": "已複製微信號 {value}",
+    "copiedWechatDesc": "開啟微信 → 頂部搜尋框貼上 → 加到通訊錄",
+    "copyWechatFailed": "複製失敗，請手動輸入微信號",
+    "copyWechatAria": "點擊複製微信號: {value}"
   },
   "forbidden": {
     "backToHome": "返回首頁",
@@ -21141,7 +21147,13 @@
       "recommended": "推薦",
       "subtitle": "靈活的定價方案,滿足不同需求",
       "title": "選擇適合您的方案",
-      "titleEn": "PLANS & PRICING"
+      "titleEn": "PLANS & PRICING",
+      "periodMonth": "/月",
+      "priceNotePrefix": "價格與權益以",
+      "priceNotePricingLink": "定價頁",
+      "priceNoteMiddle": "為準；要結果可直接看",
+      "priceNoteContentLink": "內容代做包",
+      "priceNoteSuffix": "（先看結果，再付款，每月限 5 席）。"
     },
     "qrAlt": "小程式二維碼",
     "roi": {
@@ -28273,7 +28285,9 @@
     "offline": "離線",
     "workingHours": "工作時間",
     "phone": "電話",
-    "email": "信箱"
+    "email": "信箱",
+    "guestShort": "客",
+    "imageAlt": "圖片"
   },
   "examHistory": {
     "title": "考試記錄",
@@ -38007,7 +38021,14 @@
     "workerStatus": "Worker 執行狀態",
     "workerProcessed": "已處理: {processed} 次 | 失敗: {failed} 次",
     "workerLast": "最近處理: {time}",
-    "never": "從未"
+    "never": "從未",
+    "syncLogCollapse": "收起日誌",
+    "syncLogExpand": "查看同步日誌",
+    "syncLogEmpty": "暫無同步記錄",
+    "syncLogStatusSuccess": "成功",
+    "syncLogStatusFail": "失敗",
+    "syncLogStatusSkipped": "略過",
+    "syncLogStatusRunning": "執行中"
   },
   "publishAcceptance": {
     "verified": "已驗證",
