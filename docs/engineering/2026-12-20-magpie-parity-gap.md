@@ -3879,3 +3879,14 @@
 - **验证读数**：`tsx-runner.test.ts` 2 + `runtime.test.ts` 9 + `share.test.ts` 11 + `jsx.test.ts` 3 = **25/25** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 53 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用第 513 批离线 React/Sucrase/Lucide/Tailwind 库与 `/s/<id>/_libs/` 只读路由，复用既有 `injectArtifactRuntime` 注入链路；未另建第二套页面运行时或第二份转译器。本能力面向本地制品页与分享页访客，Web/移动端浏览器通用。
 - **边界说明**：内联 TSX 不支持相对路径模块导入（仅支持 React/ReactDOM/Lucide 全局映射与内联代码），外链 `src` 需同源可访问；未做真实浏览器截图验收，生产独立服务器尚未部署本批。
+
+### 第 515 批（2026-12-25）：离线 D3 / Three.js / KaTeX 库与类型推荐清单
+
+- **缺口与目标**：上游离线库清单还包括 D3 7.9.0、Three.js r170 与 KaTeX 0.16.21（含样式与字体），对应类型生态的 data/3d/docs/slides 等推荐离线库；本仓此前只有 Chart.js/Grid.js/Mermaid/Marked/字体及第 513 批 React 生态。
+- **实现**：
+  - 离线库目录新增 `d3.js.gz`（D3 7.9.0 UMD，全局 `d3`）、`three.js.gz`（Three.js r170 打包 IIFE，全局 `THREE`）、`katex.js.gz`（KaTeX 0.16.21，全局 `katex`）、`katex.css.gz`（CSS 内字体地址改为平铺 `katex-*.woff2`）以及 20 个 `katex-*.woff2` 字体；`relay-magpie-artifacts-libs.ts` 登记元数据（KaTeX 字体沿用 0.16.21 版本与描述）、许可清单追加第三方说明。
+  - `relay-magpie-artifacts-types.ts` 更新 7 类推荐离线库：docs/slides 增加 KaTeX、design 增加离线 React/Tailwind/Lucide、data 增加 D3、3d 增加 Three.js，并在设计约定中写明对应库地址。
+  - `relay-magpie-artifacts-libs.test.ts` 校验新库与 KaTeX 字体清单/大小/标记/版本，`relay-magpie-artifacts-types.test.ts` 校验类型指南中的新推荐库。
+- **验证读数**：`libs.test.ts` 4 + `types.test.ts` 4 = **8/8** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 53 MY_DIAGS 0`；Prettier 通过；离线 VM 实测 `d3.select`/`d3.version`、`THREE.Scene/WebGLRenderer/PerspectiveCamera`、`katex.renderToString` 均可用。
+- **复用说明**：复用现有离线库目录、清单、`/a/_libs/` 与分享侧 `/s/<id>/_libs/` 托管链路，未另写加载器；离线库来自公开 npm 免费 MIT/ISC 构建（零付费、未新增仓库依赖）。本能力面向本地制品页与分享页访客，Web/移动端浏览器通用。
+- **边界说明**：KaTeX 离线字体只带 woff2（CSS 已移除 woff/ttf 回落，现代浏览器支持 woff2）；未把预置模板本身改为必须依赖这些库（仅在类型建议中推荐）；未做真实浏览器截图验收，生产独立服务器尚未部署本批。

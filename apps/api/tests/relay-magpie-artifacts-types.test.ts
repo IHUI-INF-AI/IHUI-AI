@@ -90,7 +90,11 @@ describe('built-in artifact types and templates', () => {
     expect(slides).toContain('- slides (Slides):')
     expect(slides).not.toContain('- docs (')
     expect(slides).toContain('capabilities: {"comments":{},"db":{},"downloads":{}}')
-    expect(slides).toContain('/a/_libs/chart.js, /a/_libs/mermaid.js, /a/_libs/fonts.css')
+    expect(slides).toContain(
+      '/a/_libs/chart.js, /a/_libs/mermaid.js, /a/_libs/katex.js, /a/_libs/katex.css, /a/_libs/fonts.css',
+    )
+    expect(formatTypesGuide('3d')).toContain('/a/_libs/three.js')
+    expect(formatTypesGuide('data')).toContain('/a/_libs/d3.js')
     expect(() => formatTypesGuide('unknown')).toThrow(ArtifactError)
     expect(() => formatTypesGuide('unknown')).toThrow(/available types are docs, slides/)
     const caps = typeCapabilities(artifactTypeByID('whiteboard')!)

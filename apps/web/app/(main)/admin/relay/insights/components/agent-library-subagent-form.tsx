@@ -5,6 +5,7 @@
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Loader2, Plus } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
@@ -37,6 +38,7 @@ export function AgentLibrarySubagentForm({
   initial: LibrarySubagent | null
   onDone: () => void
 }) {
+  const t = useTranslations('admin.agentLibrarySubagentForm')
   const qc = useQueryClient()
   const [form, setForm] = React.useState(() => ({
     ...EMPTY,
@@ -80,11 +82,11 @@ export function AgentLibrarySubagentForm({
       })
     },
     onSuccess: () => {
-      toast.success('子代理已保存到 Library')
+      toast.success(t('saved'))
       onDone()
       void qc.invalidateQueries({ queryKey: LIBRARY_QUERY_KEY })
     },
-    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '保存子代理失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : t('saveFailed')),
   })
 
   const toggleAgent = (id: string) =>
@@ -96,20 +98,20 @@ export function AgentLibrarySubagentForm({
   return (
     <div className="space-y-2 rounded-lg bg-muted/30 p-3">
       <p className="text-body font-medium">
-        {initial ? `编辑子代理：${initial.name}` : '新建子代理'}
+        {initial ? t('editTitle', { name: initial.name }) : t('newTitle')}
       </p>
       <div className="grid gap-2 min-[640px]:grid-cols-2">
         <div className="space-y-1">
-          <Label htmlFor="lib-subagent-name">名称（小写字母/数字/连字符）</Label>
+          <Label htmlFor="lib-subagent-name">{t('nameLabel')}</Label>
           <Input
             id="lib-subagent-name"
             value={form.name}
             onChange={(e) => set({ name: e.target.value })}
-            placeholder="例如 reviewer"
+            placeholder={t('namePlaceholder')}
           />
         </div>
         <div className="space-y-1">
-          <Label htmlFor="lib-subagent-model">模型（可选）</Label>
+          <Label htmlFor="lib-subagent-model">{t('modelLabel')}</Label>
           <Input
             id="lib-subagent-model"
             value={form.model}
@@ -119,27 +121,27 @@ export function AgentLibrarySubagentForm({
         </div>
       </div>
       <div className="space-y-1">
-        <Label htmlFor="lib-subagent-desc">描述</Label>
+        <Label htmlFor="lib-subagent-desc">{t('descLabel')}</Label>
         <Input
           id="lib-subagent-desc"
           value={form.description}
           onChange={(e) => set({ description: e.target.value })}
-          placeholder="一句话说明这个子代理负责什么"
+          placeholder={t('descPlaceholder')}
         />
       </div>
       <div className="space-y-1">
-        <Label htmlFor="lib-subagent-prompt">提示词</Label>
+        <Label htmlFor="lib-subagent-prompt">{t('promptLabel')}</Label>
         <textarea
           id="lib-subagent-prompt"
           value={form.prompt}
           onChange={(e) => set({ prompt: e.target.value })}
-          placeholder="写下角色、工作步骤与输出要求"
+          placeholder={t('promptPlaceholder')}
           className="min-h-20 w-full rounded-lg border border-line-container bg-background px-3 py-2 text-label"
         />
       </div>
       <div className="grid gap-2 min-[640px]:grid-cols-3">
         <div className="space-y-1">
-          <Label htmlFor="lib-subagent-effort">推理强度</Label>
+          <Label htmlFor="lib-subagent-effort">{t('effortLabel')}</Label>
           <select
             id="lib-subagent-effort"
             value={form.effort}
@@ -148,13 +150,13 @@ export function AgentLibrarySubagentForm({
           >
             {EFFORTS.map((v) => (
               <option key={v} value={v}>
-                {v || '默认'}
+                {v || t('default')}
               </option>
             ))}
           </select>
         </div>
         <div className="space-y-1">
-          <Label htmlFor="lib-subagent-skills">关联技能（逗号分隔）</Label>
+          <Label htmlFor="lib-subagent-skills">{t('skillsLabel')}</Label>
           <Input
             id="lib-subagent-skills"
             value={form.skills}
@@ -163,7 +165,7 @@ export function AgentLibrarySubagentForm({
           />
         </div>
         <div className="space-y-1">
-          <Label htmlFor="lib-subagent-mcp">关联 MCP（逗号分隔）</Label>
+          <Label htmlFor="lib-subagent-mcp">{t('mcpLabel')}</Label>
           <Input
             id="lib-subagent-mcp"
             value={form.mcp}
@@ -173,17 +175,17 @@ export function AgentLibrarySubagentForm({
         </div>
       </div>
       <div className="space-y-1">
-        <Label>适用 Agent（不选 = 全部）</Label>
+                <Label>{t('agentsLabel')}</Label>
         <div className="flex flex-wrap gap-3">
-          {status.targets.map((t) => (
-            <label key={t.id} className="inline-flex items-center gap-1.5 text-label">
+          {status.targets.map((target) => (
+            <label key={target.id} className="inline-flex items-center gap-1.5 text-label">
               <input
                 type="checkbox"
-                checked={form.agents.includes(t.id)}
-                onChange={() => toggleAgent(t.id)}
+                checked={form.agents.includes(target.id)}
+                onChange={() => toggleAgent(target.id)}
                 className="h-3.5 w-3.5"
               />
-              {t.label}
+              {target.label}
             </label>
           ))}
         </div>
@@ -195,11 +197,11 @@ export function AgentLibrarySubagentForm({
           ) : (
             <Plus className="h-4 w-4" aria-hidden />
           )}
-          保存子代理
+          {t('save')}
         </Button>
         {initial && (
           <Button size="sm" variant="outline" onClick={onDone}>
-            取消编辑
+            {t('cancel')}
           </Button>
         )}
       </div>

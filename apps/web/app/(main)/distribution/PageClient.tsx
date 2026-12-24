@@ -23,10 +23,14 @@ import {
 import { apiOrThrow } from '@/lib/api'
 import { AuthGatePrompt, PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
+import { MoneyNumberText } from '@/components/common/MoneyNumberText'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { Card, CardContent } from '@ihui/ui-react'
 import { StatCard } from '@/components/data'
-import { formatYuan as fmtYuan } from '@/lib/display-currency'
+import {
+  formatYuanMoneyNumber,
+  formatYuanMoneyNumberCount,
+} from '@/lib/display-currency'
 
 interface TeamCenterData {
   totalInvitees: number
@@ -86,7 +90,13 @@ export default function DistributionHomePage() {
     void inviteeQ.refetch()
   }
 
-  const stats = [
+  const stats: Array<{
+    label: string
+    value?: string | number
+    valueCents?: number
+    icon: typeof Users
+    tone: string
+  }> = [
     {
       label: t('teamSize'),
       value: teamQ.error ? '—' : (teamQ.data?.totalInvitees ?? 0),
@@ -95,23 +105,28 @@ export default function DistributionHomePage() {
     },
     {
       label: t('totalCommission'),
-      value: summaryQ.error
-        ? teamQ.data?.commissionTotal !== undefined && teamQ.data?.commissionTotal !== null
-          ? fmtYuan(teamQ.data.commissionTotal)
-          : '—'
-        : fmtYuan(summaryQ.data?.totalAmount ?? teamQ.data?.commissionTotal ?? 0),
+      value:
+        summaryQ.error &&
+        (teamQ.data?.commissionTotal === null || teamQ.data?.commissionTotal === undefined)
+          ? '—'
+          : undefined,
+      valueCents: summaryQ.error
+        ? (teamQ.data?.commissionTotal ?? undefined)
+        : (summaryQ.data?.totalAmount ?? teamQ.data?.commissionTotal ?? 0),
       icon: TrendingUp,
       tone: 'text-emerald-600 dark:text-emerald-400',
     },
     {
       label: t('availableCommission'),
-      value: availableQ.error ? '—' : fmtYuan(availableQ.data?.available ?? 0),
+      value: availableQ.error ? '—' : undefined,
+      valueCents: availableQ.error ? undefined : (availableQ.data?.available ?? 0),
       icon: Wallet,
       tone: 'text-amber-600 dark:text-amber-400',
     },
     {
       label: t('withdrawnCommission'),
-      value: teamQ.error ? '—' : fmtYuan(teamQ.data?.withdrawalTotal ?? 0),
+      value: teamQ.error ? '—' : undefined,
+      valueCents: teamQ.error ? undefined : (teamQ.data?.withdrawalTotal ?? 0),
       icon: CheckCircle2,
       tone: 'text-purple-600 dark:text-purple-400',
     },
@@ -173,7 +188,18 @@ export default function DistributionHomePage() {
               <StatCard
                 key={s.label}
                 title={s.label}
-                value={s.value}
+                value={
+                  s.valueCents !== undefined ? (
+                    <MoneyNumberText
+                      value={s.valueCents}
+                      format={formatYuanMoneyNumber}
+                      formatCount={formatYuanMoneyNumberCount}
+                      tone="money"
+                    />
+                  ) : (
+                    (s.value ?? '—')
+                  )
+                }
                 icon={s.icon}
                 loading={loading}
               />

@@ -5,6 +5,7 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 import { Boxes, Loader2, RefreshCw } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
@@ -49,18 +50,18 @@ function compactNumber(n: number): string {
   return String(n)
 }
 
-function modelMeta(m: ModelView): string {
-  const parts: string[] = []
-  if (m.contextLimit) parts.push(`上下文 ${compactNumber(m.contextLimit)}`)
-  if (m.outputLimit) parts.push(`输出 ${compactNumber(m.outputLimit)}`)
-  if (m.reasoning) parts.push('推理')
-  if (m.toolCall) parts.push('工具调用')
-  if (m.free) parts.push('免费')
-  if (m.rate !== undefined) parts.push(`倍率 ${m.rate}`)
-  return parts.join(' · ')
-}
-
 export function PluginRuntimePanel() {
+  const t = useTranslations('admin.pluginRuntimePanel')
+  const modelMeta = (m: ModelView): string => {
+    const parts: string[] = []
+    if (m.contextLimit) parts.push(t('metaContext', { value: compactNumber(m.contextLimit) }))
+    if (m.outputLimit) parts.push(t('metaOutput', { value: compactNumber(m.outputLimit) }))
+    if (m.reasoning) parts.push(t('metaReasoning'))
+    if (m.toolCall) parts.push(t('metaTool'))
+    if (m.free) parts.push(t('metaFree'))
+    if (m.rate !== undefined) parts.push(t('metaRate', { rate: m.rate }))
+    return parts.join(' · ')
+  }
   const q = useQuery({
     queryKey: ['admin', 'relay', 'plugin-runtime-overview'],
     queryFn: async () => {
@@ -90,11 +91,11 @@ export function PluginRuntimePanel() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-body font-medium">
             <Boxes className="h-4 w-4 text-muted-foreground" aria-hidden />
-            插件模型与运行时状态
+            {t('title')}
             <span className="rounded bg-muted px-2 py-0.5 text-label text-muted-foreground">
               {q.isLoading
-                ? '加载中'
-                : `${models.length} 个提供方 · ${runtime.length} 份负载 · ${tools.length} 个工具`}
+                ? t('loading')
+                : t('summary', { providers: models.length, loads: runtime.length, tools: tools.length })}
             </span>
           </div>
           <Button
@@ -108,7 +109,7 @@ export function PluginRuntimePanel() {
             ) : (
               <RefreshCw className="h-3.5 w-3.5" aria-hidden />
             )}
-            刷新模型
+            {t('refresh')}
           </Button>
         </div>
 
@@ -117,7 +118,7 @@ export function PluginRuntimePanel() {
         ) : null}
         {!q.isLoading && !q.error && models.length === 0 && runtime.length === 0 ? (
           <p className="text-label text-muted-foreground">
-            暂无已登录插件提供模型列表，也没有插件上报负载或标签。
+            {t('empty')}
           </p>
         ) : null}
 
@@ -127,10 +128,10 @@ export function PluginRuntimePanel() {
               <span className="font-medium">{row.provider}</span>
               <span className="text-muted-foreground">plugin: {row.plugin}</span>
               <span className="text-muted-foreground">
-                {row.supported ? `${row.models.length} 个模型` : '未提供 provider.models'}
+                {row.supported ? t('modelsCount', { count: row.models.length }) : t('noProviderModels')}
               </span>
             </div>
-            {row.error ? <p className="text-destructive">模型列表读取失败：{row.error}</p> : null}
+            {row.error ? <p className="text-destructive">{t('modelsFailed', { error: row.error })}</p> : null}
             {row.models.length > 0 ? (
               <div className="flex flex-wrap gap-1.5">
                 {row.models.slice(0, 24).map((m) => (
@@ -153,10 +154,10 @@ export function PluginRuntimePanel() {
 
         <div className="space-y-1 rounded-xs bg-background p-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-medium">插件工具 MCP</span>
+            <span className="font-medium">{t('mcpTitle')}</span>
             <span className="text-muted-foreground">{q.data?.endpoint ?? '/mcp/magpie/tools'}</span>
             <span className="text-muted-foreground">
-              {tools.length > 0 ? `${tools.length} 个工具` : '暂无已启用插件工具'}
+              {tools.length > 0 ? t('toolsCount', { count: tools.length }) : t('noTools')}
             </span>
           </div>
           {tools.length > 0 ? (
@@ -177,20 +178,20 @@ export function PluginRuntimePanel() {
             <div key={row.provider} className="space-y-1 rounded-xs bg-background p-2">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-medium">{row.provider}</span>
-                <span className="text-muted-foreground">实时负载</span>
+                <span className="text-muted-foreground">{t('realtimeLoad')}</span>
                 {loads.length === 0 ? (
-                  <span className="text-muted-foreground">暂无上报</span>
+                  <span className="text-muted-foreground">{t('noReport')}</span>
                 ) : (
                   loads.slice(0, 12).map(([model, info]) => (
                     <span key={model} className="rounded bg-muted px-1.5 py-0.5">
-                      {model} · {info.value === null ? '未知' : `${Math.round(info.value)}%`}
+                      {model} · {info.value === null ? t('unknown') : `${Math.round(info.value)}%`}
                     </span>
                   ))
                 )}
               </div>
               {tags.length > 0 ? (
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-muted-foreground">模型标签</span>
+                  <span className="text-muted-foreground">{t('modelTags')}</span>
                   {tags.slice(0, 12).map(([model, tag]) => (
                     <span key={model} className="rounded bg-muted px-1.5 py-0.5">
                       {model} · {tag}

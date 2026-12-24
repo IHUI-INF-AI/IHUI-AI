@@ -219,6 +219,19 @@ export type DocxPageOrientation = 'portrait' | 'landscape'
 export type DocxPageMargin = 'narrow' | 'normal' | 'wide'
 export type DocxPageColumns = 1 | 2 | 3
 
+export type DocxPageBorderStyle = 'single' | 'double' | 'dashed' | 'dotted'
+
+export interface DocxPageBorders {
+  readonly top: boolean
+  readonly right: boolean
+  readonly bottom: boolean
+  readonly left: boolean
+  readonly style: DocxPageBorderStyle
+  /** 边框粗细，单位：八分之一磅（Word 的 w:sz 取值）。 */
+  readonly size: number
+  readonly color: string
+}
+
 export interface DocxPageMargins {
   readonly top: number
   readonly right: number
@@ -235,6 +248,8 @@ export interface DocxPageLayout {
   readonly margins: DocxPageMargins
   /** 文档页面背景色（六位十六进制）；null 表示无背景色。 */
   readonly backgroundColor: string | null
+  /** 页面边框；null 表示无页面边框。 */
+  readonly pageBorders: DocxPageBorders | null
   readonly header: string
   readonly footer: string
   /** 页脚是否追加自动页码域。 */
@@ -254,6 +269,8 @@ export interface DocxPageLayoutPatch {
   readonly margins?: DocxPageMargins
   /** 页面背景色（六位十六进制）；null 表示移除背景色。 */
   readonly backgroundColor?: string | null
+  /** 页面边框；null 表示移除页面边框。 */
+  readonly pageBorders?: DocxPageBorders | null
   readonly header?: string
   readonly footer?: string
   readonly pageNumber?: boolean
@@ -3050,6 +3067,7 @@ const EMPTY_DOCX_PAGE_LAYOUT: DocxPageLayout = {
   margin: 'custom',
   margins: { top: 1440, right: 1800, bottom: 1440, left: 1800 },
   backgroundColor: null,
+  pageBorders: null,
   header: '',
   footer: '',
   pageNumber: false,
@@ -3211,6 +3229,40 @@ async function readDocxPageLayout(zip: JSZip, xml: string): Promise<DocxPageLayo
   const margin = docxMarginOf(margins)
   const backgroundColor =
     /<w:background\b[^>]*w:color="([0-9A-Fa-f]{6})"/.exec(xml)?.[1]?.toUpperCase() ?? null
+  const bordersTag =
+    /<w:pgBorders\b[^>]*\/>|<w:pgBorders\b[^>]*>[\s\S]*?<\/w:pgBorders>/.exec(sect)?.[0] ?? ''
+  const borderSide = (
+    name: string,
+  ): { enabled: boolean; style: string; size: number; color: string } => {
+    const tag = new RegExp(`<w:${name}\\b[^>]*/>`).exec(bordersTag)?.[0] ?? ''
+    const val = xmlAttr(tag, 'w:val')?.toLowerCase() ?? ''
+    const size = Number(xmlAttr(tag, 'w:sz') ?? '4')
+    const color = (xmlAttr(tag, 'w:color') ?? '000000').toUpperCase()
+    return {
+      enabled: !!tag && val !== 'nil' && val !== 'none' && val !== '',
+      style: val,
+      size: Number.isFinite(size) ? size : 4,
+      color: /^[0-9A-F]{6}$/.test(color) ? color : '000000',
+    }
+  }
+  const borderSides = ['top', 'right', 'bottom', 'left'].map((side) => borderSide(side))
+  const hasAnyPageBorder = borderSides.some((side) => side.enabled)
+  const firstBorder = borderSides.find((side) => side.enabled)
+  const styleValue = firstBorder?.style ?? ''
+  const pageBorders: DocxPageBorders | null = hasAnyPageBorder
+    ? {
+        top: borderSides[0]!.enabled,
+        right: borderSides[1]!.enabled,
+        bottom: borderSides[2]!.enabled,
+        left: borderSides[3]!.enabled,
+        style:
+          styleValue === 'double' || styleValue === 'dashed' || styleValue === 'dotted'
+            ? styleValue
+            : 'single',
+        size: firstBorder?.size ?? 4,
+        color: firstBorder?.color ?? '000000',
+      }
+    : null
 
   const rels = new Map<string, { readonly type: string; readonly target: string }>()
   const relsEntry = zip.file('word/_rels/document.xml.rels')
@@ -3241,6 +3293,7 @@ async function readDocxPageLayout(zip: JSZip, xml: string): Promise<DocxPageLayo
     margin,
     margins,
     backgroundColor,
+    pageBorders,
     header: headerPart.text,
     footer: footerPart.text,
     pageNumber: footerPart.pageNumber,
@@ -3439,12 +3492,14 @@ async function patchDocxPageLayout(
   const hasMarginChange = patch.margin !== undefined || patch.margins !== undefined
   const hasColumnsChange = patch.columns !== undefined
   const hasBackgroundChange = patch.backgroundColor !== undefined
+  const hasPageBordersChange = patch.pageBorders !== undefined
   const hasLayoutChange =
     hasPaperChange ||
     hasOrientationChange ||
     hasMarginChange ||
     hasColumnsChange ||
-    hasBackgroundChange
+    hasBackgroundChange ||
+    hasPageBordersChange
   if (!hasHeaderChange && !hasFooterChange && !hasLayoutChange) {
     return { bytes: null }
   }
@@ -3470,6 +3525,29 @@ async function patchDocxPageLayout(
     (typeof patch.backgroundColor !== 'string' || !/^[0-9A-Fa-f]{6}$/.test(patch.backgroundColor))
   ) {
     return { bytes: null, reason: 'xml-failed' }
+  }
+  if (patch.pageBorders !== undefined && patch.pageBorders !== null) {
+    const borders = patch.pageBorders
+    if (typeof borders !== 'object' || Array.isArray(borders)) {
+      return { bytes: null, reason: 'xml-failed' }
+    }
+    if (
+      typeof borders.top !== 'boolean' ||
+      typeof borders.right !== 'boolean' ||
+      typeof borders.bottom !== 'boolean' ||
+      typeof borders.left !== 'boolean' ||
+      (borders.style !== 'single' &&
+        borders.style !== 'double' &&
+        borders.style !== 'dashed' &&
+        borders.style !== 'dotted') ||
+      !Number.isInteger(borders.size) ||
+      borders.size < 2 ||
+      borders.size > 96 ||
+      typeof borders.color !== 'string' ||
+      !/^[0-9A-Fa-f]{6}$/.test(borders.color)
+    ) {
+      return { bytes: null, reason: 'xml-failed' }
+    }
   }
 
   const originalRelsXml = await loadDocumentRelationships(zip)
@@ -3650,6 +3728,37 @@ async function patchDocxPageLayout(
             'docGrid',
             'printerSettings',
           ])
+      }
+
+      if (hasPageBordersChange) {
+        const borders = patch.pageBorders
+        if (!borders || (!borders.top && !borders.right && !borders.bottom && !borders.left)) {
+          inner = inner.replace(
+            /<w:pgBorders\b[^>]*\/>|<w:pgBorders\b[^>]*>[\s\S]*?<\/w:pgBorders>/g,
+            '',
+          )
+        } else {
+          const color = borders.color.toUpperCase()
+          const sideXml = (name: string, enabled: boolean): string =>
+            enabled
+              ? `<w:${name} w:val="${borders.style}" w:sz="${borders.size}" w:space="24" w:color="${color}"/>`
+              : ''
+          const pgBordersXml = `<w:pgBorders w:offsetFrom="page">${sideXml('top', borders.top)}${sideXml('right', borders.right)}${sideXml('bottom', borders.bottom)}${sideXml('left', borders.left)}</w:pgBorders>`
+          inner = insertSectPrElement(inner, 'pgBorders', pgBordersXml, [
+            'lnNumType',
+            'pgNumType',
+            'cols',
+            'formProt',
+            'vAlign',
+            'noEndnote',
+            'titlePg',
+            'textDirection',
+            'bidi',
+            'rtlGutter',
+            'docGrid',
+            'printerSettings',
+          ])
+        }
       }
 
       if (patch.columns !== undefined) {
