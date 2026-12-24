@@ -4498,6 +4498,10 @@ async function storeLoginEntry(key, entry, entryEpoch = loginCacheEpoch, opts = 
   entry = await finalizeLoginEntry(key, entry, opts)
   // 压缩让出事件循环期间可能已经切流并清空缓存：旧构建结果绝不写回。
   if (entryEpoch !== loginCacheEpoch) return
+  if (opts.diskOnly) {
+    await writeDiskHtmlCacheEntry(key, entry)
+    return
+  }
   activateLoginEntry(key, entry)
   const derived = opts.lowPriority && !opts.deriveCurrency ? null : deriveCurrencyTargetForBase(key)
   if (derived) {
@@ -5322,6 +5326,47 @@ function serveLogin(req, res, key, started) {
     })()
     return
   }
+  if (isPublicPageCacheKey(key)) {
+    ;(async () => {
+      try {
+        const diskEntry = await readDiskHtmlCacheEntry(key)
+        if (diskEntry) {
+          sendLoginEntry(req, res, diskEntry, 'DISK-HIT', started)
+          return
+        }
+        // 显式币种桶磁盘缓存按需从已落盘的外语/中文 auto 基桶现场派生，首访无需回源 SSR。
+        const diskBase = explicitCurrencyBaseKey(key)
+        if (diskBase) {
+          const baseEntry = await readDiskHtmlCacheEntry(diskBase.key)
+          if (baseEntry && Buffer.isBuffer(baseEntry.raw)) {
+            restoreFlightAssetRef(baseEntry)
+            const derivedRaw = deriveCurrencyHtml(baseEntry.raw, diskBase.target)
+            if (derivedRaw) {
+              const derivedHeaders = { ...baseEntry.headers }
+              retargetFlightLinkHeader(derivedHeaders, derivedRaw)
+              delete derivedHeaders['content-length']
+              delete derivedHeaders['date']
+              delete derivedHeaders['etag']
+              const derivedEntry = {
+                status: baseEntry.status,
+                headers: derivedHeaders,
+                raw: derivedRaw,
+                variants: new Map(),
+                etag: '',
+                earlyHints: [],
+                flightRef: baseEntry.flightRef || null,
+              }
+              await finalizeLoginEntry(key, derivedEntry, { lowPriority: true })
+              sendLoginEntry(req, res, derivedEntry, 'DISK-DERIVED-HIT', started)
+              return
+            }
+          }
+        }
+      } catch {}
+      if (!res.headersSent && !res.writableEnded) serveLoginMissFromUpstream(req, res, key, started)
+    })()
+    return
+  }
   serveLoginMissFromUpstream(req, res, key, started)
 }
 
@@ -5809,6 +5854,14 @@ const LONG_TAIL_PREWARM_INTERVAL_MS = 30000
 // 全部历史公开详情页（故事两千余条、文章一千余条）默认中文桶的轮转预热：
 // 首屏热门只占全部内容的零头，长尾页经站内翻页/搜索/外链进入时同样不能冷回源；
 // 每条只铺默认中文自动币种桶（不预派生显式币种桶），控制在内存余量内覆盖全量路由。
+// 自然访问里外语用户常见语言/地区组合（含 USD 派生所需的 en 语言基桶）；
+// 只落盘不常驻内存，覆盖全量公开详情页的外语长尾首访。
+const DISK_LONGTAIL_VARIANTS = [
+  ['en', 'en'], ['en', 'zh'],
+  ['ja', 'zh'], ['ja', 'en'],
+  ['ko', 'zh'], ['ko', 'en'],
+  ['zh-TW', 'zh'], ['zh-TW', 'en'],
+]
 function prewarmLongTailPublicPages(opts = {}) {
   if (!(LOGIN_CACHE_TTL_MS > 0) || !(PUBLIC_CACHE_TTL_MS > 0) || !startupCorePrewarmDone) return Promise.resolve()
   if (longTailPrewarmPromise) return longTailPrewarmPromise
@@ -5821,32 +5874,64 @@ function prewarmLongTailPublicPages(opts = {}) {
     let routes = []
     try { routes = await discoverFullPublicContentRoutes() } catch {}
     if (!routes.length || epoch !== prewarmEpoch) return
-    const keys = []
+    syncDiskHtmlCacheKnownRevision()
+    const tasks = []
     const freshUntil = Date.now() + Math.max(15000, Math.floor(PUBLIC_CACHE_TTL_MS * 0.5))
     for (const route of routes) {
       const key = `${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|zh|${PREWARM_HOST_TAG}`
       const existing = loginCache.get(key)
       if (existing && existing.expiresAt > freshUntil) continue
-      keys.push(key)
+      tasks.push({ key, diskOnly: false })
     }
-    if (!keys.length) return
+    const zhTaskCount = tasks.length
+    for (const route of routes) {
+      for (const [locale, lang] of DISK_LONGTAIL_VARIANTS) {
+        const key = `${PUBLIC_PAGE_CACHE_PREFIX}${route}|${locale}|auto|${lang}|${PREWARM_HOST_TAG}`
+        const knownAt = diskHtmlCacheKnown.get(key) || 0
+        if (knownAt && Date.now() - knownAt < DISK_HTML_CACHE_REFRESH_MS) continue
+        tasks.push({ key, diskOnly: true })
+      }
+    }
+    if (!tasks.length) return
     const startedAt = Date.now()
     let cursor = 0
     let ok = 0
     let fail = 0
+    let diskOk = 0
+    let diskFail = 0
+    let diskSkipped = 0
     const worker = async () => {
-      while (cursor < keys.length && epoch === prewarmEpoch) {
-        const key = keys[cursor++]
+      while (cursor < tasks.length && epoch === prewarmEpoch) {
+        const task = tasks[cursor++]
+        if (task.diskOnly) {
+          const savedAt = diskHtmlCacheKnown.get(task.key) || await diskHtmlCacheEntrySavedAt(task.key)
+          if (savedAt) {
+            diskHtmlCacheKnown.set(task.key, savedAt)
+            if (Date.now() - savedAt < DISK_HTML_CACHE_REFRESH_MS) { diskSkipped++; continue }
+          }
+        }
         try {
-          const result = await runPrewarmPageJob(() => refreshLogin(key, prewarmHeadersForKey(key), { lowPriority: true, deriveCurrency: false }), epoch)
-          if (result && result.entry) ok++
+          const refreshOpts = task.diskOnly
+            ? { lowPriority: true, deriveCurrency: false, diskOnly: true }
+            : { lowPriority: true, deriveCurrency: false }
+          const result = await runPrewarmPageJob(() => refreshLogin(task.key, prewarmHeadersForKey(task.key), refreshOpts), epoch)
+          if (result && result.entry) {
+            if (task.diskOnly) diskOk++
+            else ok++
+            if (task.diskOnly && diskOk % 500 === 0) {
+              console.log(`${new Date().toISOString()} prewarm longtail disk progress ${diskOk} ok cursor=${cursor}/${tasks.length} ${Date.now() - startedAt}ms`)
+            }
+          } else if (task.diskOnly) diskFail++
           else fail++
-        } catch { fail++ }
+        } catch {
+          if (task.diskOnly) diskFail++
+          else fail++
+        }
       }
     }
     await Promise.all(Array.from({ length: 4 }, () => worker()))
     if (epoch !== prewarmEpoch) return
-    console.log(`${new Date().toISOString()} prewarm longtail public done ${routes.length} routes ${ok}/${keys.length} ok fail=${fail} ${Date.now() - startedAt}ms`)
+    console.log(`${new Date().toISOString()} prewarm longtail public done ${routes.length} routes zh ${ok}/${zhTaskCount} ok fail=${fail} disk ${diskOk} ok fail=${diskFail} skipped=${diskSkipped} ${Date.now() - startedAt}ms`)
   })().catch((err) => {
     console.log(`${new Date().toISOString()} prewarm longtail public error ${(err && err.message) || err}`)
   }).finally(() => {
@@ -7564,6 +7649,12 @@ const STAGED_SNAPSHOT_MAGIC = 'IHUISTAGE1\n'
 const PREPARED_SNAPSHOT_FILE = process.env.IHUI_LOCAL_EDGE_PREPARED_SNAPSHOT ||
   resolve(INACTIVE_PREWARM_STATE_FILE, '..', `edge-prepared-html-snapshot${SNAPSHOT_ROLE_SUFFIX}.bin`)
 const PREPARED_SNAPSHOT_MAGIC = 'IHUIPREP2\n'
+function preparedSnapshotRevisionFile(revision) {
+  const rev = String(revision || '').slice(0, 12)
+  if (!rev) return ''
+  const idx = PREPARED_SNAPSHOT_FILE.lastIndexOf('.')
+  return idx > 0 ? `${PREPARED_SNAPSHOT_FILE.slice(0, idx)}-${rev}${PREPARED_SNAPSHOT_FILE.slice(idx)}` : `${PREPARED_SNAPSHOT_FILE}-${rev}`
+}
 let stagedSnapshotWritePromise = null
 let preparedSnapshotWritePromise = null
 let lastPreparedSnapshotSavedAt = 0
@@ -7711,7 +7802,9 @@ async function persistPreparedHtmlSnapshot(bucket, manifest) {
       const rawRef = put(asset.raw)
       if (rawRef >= 0) i18n.push({ name, rawRef })
     }
-    const tmp = `${PREPARED_SNAPSHOT_FILE}.tmp-${process.pid}`
+    const revisionFile = preparedSnapshotRevisionFile(bucket.revision)
+    if (!revisionFile) throw new Error('prepared snapshot revision unavailable')
+    const tmp = `${revisionFile}.tmp-${process.pid}`
     let handle = null
     let publicCount = 0
     let dynamicCount = 0
@@ -7831,9 +7924,11 @@ async function persistPreparedHtmlSnapshot(bucket, manifest) {
       if (filled) await flushBatch()
       await handle.close()
       handle = null
-      await fsp.rename(tmp, PREPARED_SNAPSHOT_FILE)
-      lastPreparedSnapshotSavedAt = Date.now()
-      lastPreparedSnapshotPublicCount = publicCount
+      await fsp.rename(tmp, revisionFile)
+      if (webBuildRevision(activeWebBuildSignature) === bucket.revision) {
+        lastPreparedSnapshotSavedAt = Date.now()
+        lastPreparedSnapshotPublicCount = publicCount
+      }
       const bytes = blobLens.reduce((sum, len) => sum + len, 0)
       console.log(`${new Date().toISOString()} prepared snapshot saved ${publicCount} public + ${dynamicCount} app-shell ${bytes} bytes for ${bucket.revision.slice(0, 10)}`)
       return true
@@ -7853,8 +7948,9 @@ async function persistPreparedHtmlSnapshot(bucket, manifest) {
 }
 // 全量多语言快照已超过 2GiB：fs.readFileSync 在 Node 上会报 ERR_FS_FILE_TOO_LARGE，
 // 改为逐块读头部、逐 blob 精确分配读取，既避开单 Buffer 上限，也不再启动时整文件拷贝一份。
-function readPreparedSnapshotFileSync() {
-  const fd = openSync(PREPARED_SNAPSHOT_FILE, 'r')
+function readPreparedSnapshotFileSync(filePath = PREPARED_SNAPSHOT_FILE, expectedRevision = '') {
+  let fd
+  try { fd = openSync(filePath, 'r') } catch { return null }
   const readFully = (target, offset, length, position) => {
     let got = 0
     while (got < length) {
@@ -7897,6 +7993,8 @@ function readPreparedSnapshotFileSync() {
     if (head.subarray(0, magicLen).toString('utf8') !== PREPARED_SNAPSHOT_MAGIC) return null
     let header
     try { header = JSON.parse(head.subarray(magicLen, nl).toString('utf8')) } catch { return null }
+    // 版本不匹配在解析头部后立刻退出，避免把另一构建的 4GB 正文也读进内存再丢弃。
+    if (expectedRevision && header && header.revision !== expectedRevision) return null
     // 及时释放 180MB 头部原始缓冲，避免紧接着分配数 GB 正文 slab 时同时占住双份内存。
     chunks = null
     head = null
@@ -7946,13 +8044,18 @@ function restorePreparedSnapshotForActiveBuild() {
   if (!revision) return 0
   const current = preparedManifestIdentity()
   if (!current.jsBuild || !current.jsBuiltAt) return 0
-  let snapshot
-  try { snapshot = readPreparedSnapshotFileSync() } catch (err) {
+  let snapshot = null
+  const revisionFile = preparedSnapshotRevisionFile(revision)
+  try { snapshot = readPreparedSnapshotFileSync(revisionFile, revision) } catch (err) {
     console.log(`${new Date().toISOString()} prepared snapshot read failed: ${err && err.message}`)
-    return 0
+  }
+  if (!snapshot && revisionFile !== PREPARED_SNAPSHOT_FILE) {
+    try { snapshot = readPreparedSnapshotFileSync(PREPARED_SNAPSHOT_FILE, revision) } catch (err) {
+      console.log(`${new Date().toISOString()} prepared snapshot read failed: ${err && err.message}`)
+    }
   }
   if (!snapshot) {
-    console.log(`${new Date().toISOString()} prepared snapshot unreadable or corrupt`)
+    console.log(`${new Date().toISOString()} prepared snapshot unreadable or missing for ${revision.slice(0, 10)}`)
     return 0
   }
   const header = snapshot.header
@@ -8072,6 +8175,184 @@ function restorePreparedSnapshotForActiveBuild() {
   lastPreparedSnapshotPublicCount = restoredPublic
   console.log(`${new Date().toISOString()} restored prepared snapshot ${restoredPublic} public + ${restoredDynamic} app-shell routes for ${revision.slice(0, 10)} (${totalBytes} bytes ${Date.now() - startedAt}ms)`)
   return restoredPublic + restoredDynamic
+}
+// 外语长尾页磁盘缓存：全量 4000 条内容 × 5 个外语自然桶会额外吃数 GB 常驻内存，
+// 改成每条一个压缩后的小文件落盘（按构建版本分目录，切流自动隔离），命中时按需读盘并直接发送，
+// 内存只保留热区与恢复出的快照，既全量覆盖外语长尾首访又不再把边缘堆到 OOM。
+const DISK_HTML_CACHE_ROOT = process.env.IHUI_LOCAL_EDGE_DISK_HTML_CACHE ||
+  join(dirname(PREPARED_SNAPSHOT_FILE), 'edge-html-disk-cache')
+const DISK_HTML_CACHE_MAGIC = 'IHUIDISK1\n'
+const DISK_HTML_CACHE_REFRESH_MS = Number(process.env.IHUI_LOCAL_EDGE_DISK_HTML_REFRESH_MS || 6 * 60 * 60 * 1000)
+const diskHtmlCacheReadyDirs = new Set()
+const diskHtmlCacheKnown = new Map()
+let diskHtmlCacheKnownRevision = ''
+let diskHtmlCacheWriteSeq = 0
+function diskHtmlCacheRevision() {
+  return webBuildRevision(activeWebBuildSignature)
+}
+function syncDiskHtmlCacheKnownRevision() {
+  const revision = diskHtmlCacheRevision()
+  if (revision !== diskHtmlCacheKnownRevision) {
+    diskHtmlCacheKnown.clear()
+    diskHtmlCacheKnownRevision = revision
+  }
+  return revision
+}
+function diskHtmlCacheFilePath(key, revision = diskHtmlCacheRevision()) {
+  if (!revision || !key) return ''
+  const digest = crypto.createHash('sha256').update(String(key)).digest('hex')
+  return join(DISK_HTML_CACHE_ROOT, revision.slice(0, 10), digest.slice(0, 2), `${digest}.bin`)
+}
+async function diskHtmlCacheEntrySavedAt(key, revision = diskHtmlCacheRevision()) {
+  const file = diskHtmlCacheFilePath(key, revision)
+  if (!file) return 0
+  try { return (await fsp.stat(file)).mtimeMs } catch { return 0 }
+}
+async function writeDiskHtmlCacheEntry(key, entry) {
+  const revision = syncDiskHtmlCacheKnownRevision()
+  if (!revision || !key || !entry || !Buffer.isBuffer(entry.raw) || !entry.variants || !entry.variants.size) return false
+  const file = diskHtmlCacheFilePath(key, revision)
+  if (!file) return false
+  const blobs = []
+  const put = (buf) => {
+    if (!Buffer.isBuffer(buf) || !buf.length) return -1
+    blobs.push(buf)
+    return blobs.length - 1
+  }
+  const rawRef = put(entry.raw)
+  if (rawRef < 0) return false
+  const variants = []
+  for (const [enc, variant] of entry.variants) {
+    if (!variant || !Buffer.isBuffer(variant.body)) continue
+    const bodyRef = enc === 'identity' && (variant.body === entry.raw ||
+      (variant.body.length === entry.raw.length && variant.body.equals(entry.raw)))
+      ? rawRef
+      : put(variant.body)
+    if (bodyRef >= 0) variants.push({ enc, headers: variant.headers || {}, bodyRef })
+  }
+  if (!variants.length) return false
+  let flight = null
+  if (entry.flightRef && entry.flightRef.name && entry.flightRef.asset && Buffer.isBuffer(entry.flightRef.asset.raw)) {
+    const rawFlightRef = put(entry.flightRef.asset.raw)
+    if (rawFlightRef >= 0) flight = { live: Boolean(entry.flightRef.live), name: entry.flightRef.name, rawRef: rawFlightRef }
+  }
+  const i18n = []
+  const seenI18n = new Set()
+  for (const m of entry.raw.toString('utf8').matchAll(/\/__edge\/i18n\/(i18n-[0-9a-f]{12}\.js)/g)) {
+    const name = m[1]
+    if (seenI18n.has(name)) continue
+    seenI18n.add(name)
+    const asset = flightI18nAssetCache.get(name)
+    if (!asset || !Buffer.isBuffer(asset.raw)) continue
+    const rawI18nRef = put(asset.raw)
+    if (rawI18nRef >= 0) i18n.push({ name, rawRef: rawI18nRef })
+  }
+  const header = {
+    v: 1,
+    key,
+    createdAt: Date.now(),
+    status: entry.status || 200,
+    headers: entry.headers || {},
+    etag: entry.etag || '',
+    earlyHints: Array.isArray(entry.earlyHints) ? entry.earlyHints : [],
+    rawRef,
+    variants,
+    flight,
+    i18n,
+    blobLens: blobs.map((b) => b.length),
+  }
+  let payload
+  try {
+    payload = Buffer.concat([Buffer.from(`${JSON.stringify(header)}\n`, 'utf8'), ...blobs])
+  } catch { return false }
+  const dir = dirname(file)
+  try {
+    if (!diskHtmlCacheReadyDirs.has(dir)) {
+      await fsp.mkdir(dir, { recursive: true })
+      diskHtmlCacheReadyDirs.add(dir)
+    }
+    const tmp = `${file}.tmp-${process.pid}-${++diskHtmlCacheWriteSeq}`
+    try {
+      await fsp.writeFile(tmp, payload)
+      await fsp.rename(tmp, file)
+      diskHtmlCacheKnown.set(key, Date.now())
+      return true
+    } catch {
+      await fsp.rm(tmp, { force: true }).catch(() => {})
+      return false
+    }
+  } catch { return false }
+}
+async function readDiskHtmlCacheEntry(key) {
+  const revision = syncDiskHtmlCacheKnownRevision()
+  const file = diskHtmlCacheFilePath(key, revision)
+  if (!file) return null
+  let buf
+  try { buf = await fsp.readFile(file) } catch { return null }
+  const magicLen = Buffer.byteLength(DISK_HTML_CACHE_MAGIC, 'utf8')
+  if (buf.length <= magicLen) return null
+  if (buf.subarray(0, magicLen).toString('utf8') !== DISK_HTML_CACHE_MAGIC) return null
+  const nl = buf.indexOf(0x0a, magicLen)
+  if (nl < magicLen) return null
+  let header
+  try { header = JSON.parse(buf.subarray(magicLen, nl).toString('utf8')) } catch { return null }
+  if (!header || header.v !== 1 || header.key !== key) return null
+  const now = Date.now()
+  const createdAt = Number(header.createdAt) || 0
+  const { ttl, stale } = loginEntryLifetime(key)
+  if (!createdAt || now - createdAt > ttl + stale) return null
+  diskHtmlCacheKnown.set(key, createdAt)
+  const lens = Array.isArray(header.blobLens) ? header.blobLens : []
+  let expected = nl + 1
+  for (const rawLen of lens) {
+    const len = Number(rawLen)
+    if (!Number.isInteger(len) || len <= 0) return null
+    expected += len
+  }
+  if (expected !== buf.length) return null
+  const blobs = []
+  let offset = nl + 1
+  for (const rawLen of lens) {
+    const len = Number(rawLen)
+    blobs.push(buf.subarray(offset, offset + len))
+    offset += len
+  }
+  const raw = blobs[header.rawRef]
+  if (!raw || !raw.length) return null
+  const variants = new Map()
+  for (const item of Array.isArray(header.variants) ? header.variants : []) {
+    if (!item || !item.enc) continue
+    const body = blobs[item.bodyRef]
+    if (body) variants.set(item.enc, { headers: item.headers || {}, body })
+  }
+  if (!variants.size) return null
+  const entry = {
+    status: Number(header.status) || 200,
+    headers: header.headers || {},
+    raw,
+    variants,
+    etag: header.etag || '',
+    earlyHints: Array.isArray(header.earlyHints) ? header.earlyHints : [],
+    expiresAt: createdAt + ttl,
+    staleUntil: createdAt + ttl + stale,
+  }
+  if (header.flight && header.flight.name) {
+    const flightRaw = blobs[header.flight.rawRef]
+    if (flightRaw) {
+      const asset = { raw: flightRaw, br: null, gz: null, brTask: null, gzTask: null, createdAt: now }
+      const cache = header.flight.live ? flightLiveCache : flightCache
+      if (!cache.has(header.flight.name)) cache.set(header.flight.name, asset)
+      entry.flightRef = { live: Boolean(header.flight.live), name: header.flight.name, asset }
+    }
+  }
+  for (const item of Array.isArray(header.i18n) ? header.i18n : []) {
+    if (!item || !item.name) continue
+    const body = blobs[item.rawRef]
+    if (body && !flightI18nAssetCache.has(item.name)) {
+      flightI18nAssetCache.set(item.name, { raw: body, br: null, gz: null, brTask: null, gzTask: null, createdAt: now })
+    }
+  }
+  return entry
 }
 // 预热完成后把当前活跃构建的水合缓存写回快照：即使不走蓝绿部署，后续进程重启也能直接接管最新缓存。
 function persistActivePreparedSnapshot() {
