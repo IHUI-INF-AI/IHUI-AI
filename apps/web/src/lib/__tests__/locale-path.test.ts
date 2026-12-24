@@ -3,7 +3,7 @@ import { stripLocalePrefix } from '../locale-path'
 
 describe('stripLocalePrefix', () => {
   it('剥掉已知语言前缀', () => {
-    expect(stripLocalePrefix('/en/student/notes')).toBe('/student/notes')
+    expect(stripLocalePrefix('/en/learn/me/notes')).toBe('/learn/me/notes')
     expect(stripLocalePrefix('/zh-CN/learn/review')).toBe('/learn/review')
   })
 
@@ -14,7 +14,7 @@ describe('stripLocalePrefix', () => {
 
   it('无语言前缀时原样返回', () => {
     expect(stripLocalePrefix('/learn')).toBe('/learn')
-    expect(stripLocalePrefix('/student/my-asks')).toBe('/student/my-asks')
+    expect(stripLocalePrefix('/learn/me/my-asks')).toBe('/learn/me/my-asks')
   })
 
   it('未知前缀不误剥', () => {

@@ -8,9 +8,7 @@
   "screens": [
     {
       "rn": "apps/mobile-rn/src/screens/A2AConsoleScreen.tsx",
-      "routes": [
-        "a2a"
-      ],
+      "routes": ["a2a"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -260,9 +258,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/AffiliatesScreen.tsx",
-      "routes": [
-        "resources/affiliates"
-      ],
+      "routes": ["resources/affiliates"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -274,10 +270,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/AgentCategoriesScreen.tsx",
-      "routes": [
-        "agents/categories",
-        "agents/categories/[id]"
-      ],
+      "routes": ["agents/categories", "agents/categories/[id]"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -289,9 +282,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/AgentPlanProgressScreen.tsx",
-      "routes": [
-        "agent-plan/progress"
-      ],
+      "routes": ["agent-plan/progress"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -303,10 +294,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/AgentRuntimeScreen.tsx",
-      "routes": [
-        "agent-runtime",
-        "models/trajectory"
-      ],
+      "routes": ["agent-runtime", "models/trajectory"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -318,9 +306,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/AgentTimelineScreen.tsx",
-      "routes": [
-        "agent-timeline"
-      ],
+      "routes": ["agent-timeline"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -332,9 +318,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/AgreementByTypeScreen.tsx",
-      "routes": [
-        "agreement/[type]"
-      ],
+      "routes": ["agreement/[type]"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -346,9 +330,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/AiCareerScreen.tsx",
-      "routes": [
-        "ai-career"
-      ],
+      "routes": ["ai-career"],
       "priorVerdicts": [
         {
           "verdict": "not-applicable",
@@ -361,9 +343,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/AiOrchestrationScreen.tsx",
-      "routes": [
-        "orchestration"
-      ],
+      "routes": ["orchestration"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -375,9 +355,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/AiPersonasScreen.tsx",
-      "routes": [
-        "personas"
-      ],
+      "routes": ["personas"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -389,9 +367,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/AiWorldCreateScreen.tsx",
-      "routes": [
-        "news/ai-world/create"
-      ],
+      "routes": ["news/ai-world/create"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -403,9 +379,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/ApiKeysScreen.tsx",
-      "routes": [
-        "settings/api-keys"
-      ],
+      "routes": ["settings/api-keys"],
       "priorVerdicts": [
         {
           "verdict": "not-applicable",
@@ -418,9 +392,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/AppSquareScreen.tsx",
-      "routes": [
-        "app-square"
-      ],
+      "routes": ["app-square"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -432,9 +404,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/ArticleEditScreen.tsx",
-      "routes": [
-        "news/articles/edit"
-      ],
+      "routes": ["news/articles/edit"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -446,9 +416,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/ArticleHotScreen.tsx",
-      "routes": [
-        "news/articles/hot"
-      ],
+      "routes": ["news/articles/hot"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -460,9 +428,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/ArtifactsScreen.tsx",
-      "routes": [
-        "artifacts"
-      ],
+      "routes": ["artifacts"],
       "priorVerdicts": [
         {
           "verdict": "not-applicable",
@@ -475,9 +441,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/AskEditScreen.tsx",
-      "routes": [
-        "community/asks/edit/[id]"
-      ],
+      "routes": ["community/asks/edit/[id]"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -489,9 +453,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/AssetsScreen.tsx",
-      "routes": [
-        "assets"
-      ],
+      "routes": ["assets"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -503,9 +465,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/AvailableChannelsScreen.tsx",
-      "routes": [
-        "available-channels"
-      ],
+      "routes": ["available-channels"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -517,9 +477,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/BusinessCardEditScreen.tsx",
-      "routes": [
-        "business-card/edit"
-      ],
+      "routes": ["business-card/edit"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -531,9 +489,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/CapabilityAppViewScreen.tsx",
-      "routes": [
-        "capability-apps/[id]"
-      ],
+      "routes": ["capability-apps/[id]"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -545,9 +501,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/CapabilityMarketScreen.tsx",
-      "routes": [
-        "capability-market"
-      ],
+      "routes": ["capability-market"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -559,9 +513,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/ChannelStatusScreen.tsx",
-      "routes": [
-        "channel-status"
-      ],
+      "routes": ["channel-status"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -573,9 +525,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/ChatSettingsScreen.tsx",
-      "routes": [
-        "chat/settings"
-      ],
+      "routes": ["chat/settings"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -587,9 +537,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/ChatShareScreen.tsx",
-      "routes": [
-        "chat/share/[id]"
-      ],
+      "routes": ["chat/share/[id]"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -601,9 +549,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/ChatTemplatesScreen.tsx",
-      "routes": [
-        "chat/templates"
-      ],
+      "routes": ["chat/templates"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -615,9 +561,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/CirclePostDetailScreen.tsx",
-      "routes": [
-        "community/circles/posts/[id]"
-      ],
+      "routes": ["community/circles/posts/[id]"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -629,9 +573,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/CompanyCapabilitiesScreen.tsx",
-      "routes": [
-        "company/capabilities"
-      ],
+      "routes": ["company/capabilities"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -643,9 +585,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/CompanyDepartmentScreen.tsx",
-      "routes": [
-        "company/departments/[dept]"
-      ],
+      "routes": ["company/departments/[dept]"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -657,10 +597,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/CompanyMainScreen.tsx",
-      "routes": [
-        "company",
-        "enterprise"
-      ],
+      "routes": ["company", "enterprise"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -720,9 +657,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/ComputerUseScreen.tsx",
-      "routes": [
-        "computer-use"
-      ],
+      "routes": ["computer-use"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -760,9 +695,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/DeveloperConversationsScreen.tsx",
-      "routes": [
-        "developer/conversations"
-      ],
+      "routes": ["developer/conversations"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -774,9 +707,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/DeveloperLimitsScreen.tsx",
-      "routes": [
-        "developer/limits"
-      ],
+      "routes": ["developer/limits"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -788,9 +719,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/DeveloperNotificationsScreen.tsx",
-      "routes": [
-        "developer/notifications"
-      ],
+      "routes": ["developer/notifications"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -802,9 +731,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/DeveloperSettingsScreen.tsx",
-      "routes": [
-        "developer/settings"
-      ],
+      "routes": ["developer/settings"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -816,9 +743,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/DeveloperWebhooksScreen.tsx",
-      "routes": [
-        "hooks"
-      ],
+      "routes": ["hooks"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -830,10 +755,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/DistributionCompanyScreen.tsx",
-      "routes": [
-        "distribution/commission",
-        "distribution/company"
-      ],
+      "routes": ["distribution/commission", "distribution/company"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -878,9 +800,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/DouyinWorkspaceScreen.tsx",
-      "routes": [
-        "publish/workspace"
-      ],
+      "routes": ["publish/workspace"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -892,9 +812,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/DownloadHubScreen.tsx",
-      "routes": [
-        "download/[platform]"
-      ],
+      "routes": ["download/[platform]"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -906,9 +824,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/DramaScreen.tsx",
-      "routes": [
-        "drama"
-      ],
+      "routes": ["drama"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -920,9 +836,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/EarningsHubScreen.tsx",
-      "routes": [
-        "earnings"
-      ],
+      "routes": ["earnings"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -934,9 +848,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/EduAiMarkingScreen.tsx",
-      "routes": [
-        "edu-ai/marking"
-      ],
+      "routes": ["edu-ai/marking"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -948,9 +860,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/EduAiVoiceScreen.tsx",
-      "routes": [
-        "edu-ai/voice"
-      ],
+      "routes": ["edu-ai/voice"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -962,9 +872,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/EduAttendanceQrScreen.tsx",
-      "routes": [
-        "edu/edu-management/attendance"
-      ],
+      "routes": ["edu/edu-management/attendance"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -976,9 +884,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/EduCanteenProcurementScreen.tsx",
-      "routes": [
-        "edu/edu-management/procurement"
-      ],
+      "routes": ["edu/edu-management/procurement"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -990,9 +896,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/EduEnrollmentScreen.tsx",
-      "routes": [
-        "edu/edu-management/enrollment"
-      ],
+      "routes": ["edu/edu-management/enrollment"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1004,9 +908,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/EduHistoryScreen.tsx",
-      "routes": [
-        "edu/edu-management/history"
-      ],
+      "routes": ["edu/edu-management/history"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1018,9 +920,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/EduHomeworkManagementScreen.tsx",
-      "routes": [
-        "edu/edu-management/homework"
-      ],
+      "routes": ["edu/edu-management/homework"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1032,9 +932,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/EduMealScreen.tsx",
-      "routes": [
-        "edu/edu-management/meal"
-      ],
+      "routes": ["edu/edu-management/meal"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1046,9 +944,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/EduOutboundScreen.tsx",
-      "routes": [
-        "edu-ai/outbound"
-      ],
+      "routes": ["edu-ai/outbound"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1060,9 +956,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/EduParentBindScreen.tsx",
-      "routes": [
-        "edu/parent/bind"
-      ],
+      "routes": ["edu/parent/bind"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1074,10 +968,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/EduScheduleScreen.tsx",
-      "routes": [
-        "edu/edu-management/schedule",
-        "edu/schedule"
-      ],
+      "routes": ["edu/edu-management/schedule", "edu/schedule"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1089,9 +980,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/EduSchedulingScreen.tsx",
-      "routes": [
-        "edu/edu-management/scheduling"
-      ],
+      "routes": ["edu/edu-management/scheduling"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1103,9 +992,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/EduTboxScreen.tsx",
-      "routes": [
-        "edu-ai/tbox"
-      ],
+      "routes": ["edu-ai/tbox"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1117,9 +1004,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/ExamSignUpScreen.tsx",
-      "routes": [
-        "member/exam/sign-up"
-      ],
+      "routes": ["member/exam/sign-up"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1131,9 +1016,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/ExchangeRatesScreen.tsx",
-      "routes": [
-        "tools/exchange-rates"
-      ],
+      "routes": ["tools/exchange-rates"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1162,9 +1045,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/FeatureCenterScreen.tsx",
-      "routes": [
-        "feature-center"
-      ],
+      "routes": ["feature-center"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1176,9 +1057,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/FigmaImportScreen.tsx",
-      "routes": [
-        "figma-import"
-      ],
+      "routes": ["figma-import"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1190,9 +1069,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/ForbiddenScreen.tsx",
-      "routes": [
-        "forbidden"
-      ],
+      "routes": ["forbidden"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1204,9 +1081,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/ForgeScreen.tsx",
-      "routes": [
-        "forge"
-      ],
+      "routes": ["forge"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1218,9 +1093,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/ForgotPasswordScreen.tsx",
-      "routes": [
-        "forgot-password"
-      ],
+      "routes": ["forgot-password"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1232,9 +1105,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/FreeAiScreen.tsx",
-      "routes": [
-        "free-ai"
-      ],
+      "routes": ["free-ai"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1246,9 +1117,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/FundDataScreen.tsx",
-      "routes": [
-        "fund-data"
-      ],
+      "routes": ["fund-data"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1260,9 +1129,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/GenAppDataScreen.tsx",
-      "routes": [
-        "apps/[appId]/data/[collectionKey]"
-      ],
+      "routes": ["apps/[appId]/data/[collectionKey]"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1274,9 +1141,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/GenAppSettingsScreen.tsx",
-      "routes": [
-        "apps/[appId]/settings"
-      ],
+      "routes": ["apps/[appId]/settings"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1288,10 +1153,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/GenAppViewScreen.tsx",
-      "routes": [
-        "apps/[appId]/[[...pagePath]]",
-        "s/[code]/[[...pagePath]]"
-      ],
+      "routes": ["apps/[appId]/[[...pagePath]]", "s/[code]/[[...pagePath]]"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1303,9 +1165,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/GenUiAuditVerifyScreen.tsx",
-      "routes": [
-        "gen-ui-audit-verify"
-      ],
+      "routes": ["gen-ui-audit-verify"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1317,9 +1177,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/GroupsScreen.tsx",
-      "routes": [
-        "groups"
-      ],
+      "routes": ["groups"],
       "priorVerdicts": [
         {
           "verdict": "not-applicable",
@@ -1332,9 +1190,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/HospitalScreen.tsx",
-      "routes": [
-        "hospital"
-      ],
+      "routes": ["hospital"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1346,13 +1202,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/HrSelfServiceScreen.tsx",
-      "routes": [
-        "hr/my-expense",
-        "hr/my-leave",
-        "hr/my-payroll",
-        "hr/my-perf",
-        "hr/my-training"
-      ],
+      "routes": ["hr/my-expense", "hr/my-leave", "hr/my-payroll", "hr/my-perf", "hr/my-training"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1364,9 +1214,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/ImageGenCreateScreen.tsx",
-      "routes": [
-        "image-gen"
-      ],
+      "routes": ["image-gen"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1378,10 +1226,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/KnowledgeBaseEditScreen.tsx",
-      "routes": [
-        "knowledge-base/edit",
-        "knowledge-base/edit/[id]"
-      ],
+      "routes": ["knowledge-base/edit", "knowledge-base/edit/[id]"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1393,9 +1238,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/KnowledgeGraphScreen.tsx",
-      "routes": [
-        "knowledge-graph"
-      ],
+      "routes": ["knowledge-graph"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1407,9 +1250,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/KnowledgeRagManageScreen.tsx",
-      "routes": [
-        "knowledge-cards"
-      ],
+      "routes": ["knowledge-cards"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1421,9 +1262,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/KnowledgeRagScreen.tsx",
-      "routes": [
-        "knowledge-rag"
-      ],
+      "routes": ["knowledge-rag"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1435,9 +1274,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/LearnMapScreen.tsx",
-      "routes": [
-        "edu-ai/map"
-      ],
+      "routes": ["edu-ai/map"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1449,9 +1286,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/LearnReviewScreen.tsx",
-      "routes": [
-        "learn/review"
-      ],
+      "routes": ["learn/review"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1463,9 +1298,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/LearnTopicsScreen.tsx",
-      "routes": [
-        "learn/topic"
-      ],
+      "routes": ["learn/topic"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1477,9 +1310,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/LoginScreen.tsx",
-      "routes": [
-        "login"
-      ],
+      "routes": ["login"],
       "priorVerdicts": [
         {
           "verdict": "not-applicable",
@@ -1492,9 +1323,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/MasterApprovalsScreen.tsx",
-      "routes": [
-        "master/approvals"
-      ],
+      "routes": ["master/approvals"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1506,9 +1335,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/McpProjectsScreen.tsx",
-      "routes": [
-        "mcp-projects"
-      ],
+      "routes": ["mcp-projects"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1520,10 +1347,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/McpStoreScreen.tsx",
-      "routes": [
-        "mcp-store",
-        "registry"
-      ],
+      "routes": ["mcp-store", "registry"],
       "priorVerdicts": [
         {
           "verdict": "not-applicable",
@@ -1536,9 +1360,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/ModelsEvalScreen.tsx",
-      "routes": [
-        "models/eval"
-      ],
+      "routes": ["models/eval"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1550,9 +1372,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/ModelsPricingScreen.tsx",
-      "routes": [
-        "models/pricing"
-      ],
+      "routes": ["models/pricing"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1564,9 +1384,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/MyAppsScreen.tsx",
-      "routes": [
-        "apps"
-      ],
+      "routes": ["apps"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1578,9 +1396,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/NewsletterScreen.tsx",
-      "routes": [
-        "newsletter"
-      ],
+      "routes": ["newsletter"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1592,9 +1408,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/OauthPlatformScreen.tsx",
-      "routes": [
-        "oauth/platform"
-      ],
+      "routes": ["oauth/platform"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1606,9 +1420,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/OnboardingScreen.tsx",
-      "routes": [
-        "onboarding"
-      ],
+      "routes": ["onboarding"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1620,9 +1432,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/OpenClawScreen.tsx",
-      "routes": [
-        "models/openclaw"
-      ],
+      "routes": ["models/openclaw"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1634,9 +1444,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/PdfToolsScreen.tsx",
-      "routes": [
-        "tools/pdf"
-      ],
+      "routes": ["tools/pdf"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1648,9 +1456,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/PlaygroundScreen.tsx",
-      "routes": [
-        "playground"
-      ],
+      "routes": ["playground"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1662,9 +1468,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/PlazaNewScreen.tsx",
-      "routes": [
-        "community/plaza/new"
-      ],
+      "routes": ["community/plaza/new"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1676,9 +1480,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/PluginMarketScreen.tsx",
-      "routes": [
-        "plugins"
-      ],
+      "routes": ["plugins"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1690,9 +1492,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/ProductsScreen.tsx",
-      "routes": [
-        "products"
-      ],
+      "routes": ["products"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1704,9 +1504,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/ProfileAllFunctionsScreen.tsx",
-      "routes": [
-        "all"
-      ],
+      "routes": ["all"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1718,9 +1516,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/PublishAccountsScreen.tsx",
-      "routes": [
-        "publish/accounts"
-      ],
+      "routes": ["publish/accounts"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1732,9 +1528,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/PublishAiDraftScreen.tsx",
-      "routes": [
-        "publish/ai-draft"
-      ],
+      "routes": ["publish/ai-draft"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1746,9 +1540,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/PublishAnalyticsScreen.tsx",
-      "routes": [
-        "publish/analytics"
-      ],
+      "routes": ["publish/analytics"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1760,9 +1552,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/PublishCalendarScreen.tsx",
-      "routes": [
-        "publish/calendar"
-      ],
+      "routes": ["publish/calendar"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1774,9 +1564,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/PublishNewScreen.tsx",
-      "routes": [
-        "publish/new"
-      ],
+      "routes": ["publish/new"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1788,10 +1576,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/PurchaseScreen.tsx",
-      "routes": [
-        "learn/buyconfirm",
-        "purchase"
-      ],
+      "routes": ["learn/buyconfirm", "purchase"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1803,9 +1588,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/ReaCapabilitiesScreen.tsx",
-      "routes": [
-        "rea-capabilities"
-      ],
+      "routes": ["rea-capabilities"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1817,9 +1600,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/RecruitmentDetailScreen.tsx",
-      "routes": [
-        "recruitment/[id]"
-      ],
+      "routes": ["recruitment/[id]"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1831,9 +1612,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/RepoWikiScreen.tsx",
-      "routes": [
-        "repo-wiki"
-      ],
+      "routes": ["repo-wiki"],
       "priorVerdicts": [
         {
           "verdict": "not-applicable",
@@ -1846,9 +1625,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/ResourceEditScreen.tsx",
-      "routes": [
-        "resources/edit"
-      ],
+      "routes": ["resources/edit"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1860,10 +1637,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/ResourcesScreen.tsx",
-      "routes": [
-        "resources",
-        "resources/[id]"
-      ],
+      "routes": ["resources", "resources/[id]"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1875,9 +1649,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/ScheduleTasksScreen.tsx",
-      "routes": [
-        "schedule"
-      ],
+      "routes": ["schedule"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1889,10 +1661,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/SecurityCenterScreen.tsx",
-      "routes": [
-        "settings/authorizations",
-        "settings/security-log"
-      ],
+      "routes": ["settings/authorizations", "settings/security-log"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1904,9 +1673,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/ServicesScreen.tsx",
-      "routes": [
-        "services"
-      ],
+      "routes": ["services"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1918,9 +1685,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/SkillEarningsScreen.tsx",
-      "routes": [
-        "skills/market/earnings"
-      ],
+      "routes": ["skills/market/earnings"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1932,9 +1697,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/SkillMarketPurchasesScreen.tsx",
-      "routes": [
-        "skills/market/purchases"
-      ],
+      "routes": ["skills/market/purchases"],
       "priorVerdicts": [
         {
           "verdict": "not-applicable",
@@ -1947,9 +1710,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/SponsorScreen.tsx",
-      "routes": [
-        "sponsor"
-      ],
+      "routes": ["sponsor"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1961,9 +1722,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/StockAnalysisScreen.tsx",
-      "routes": [
-        "stock"
-      ],
+      "routes": ["stock"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1975,9 +1734,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/SubagentDispatchCreateScreen.tsx",
-      "routes": [
-        "subagents/dispatch"
-      ],
+      "routes": ["subagents/dispatch"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -1989,9 +1746,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/SubagentDispatchDetailScreen.tsx",
-      "routes": [
-        "subagents/detail"
-      ],
+      "routes": ["subagents/detail"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -2003,9 +1758,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/TeamKnowledgeScreen.tsx",
-      "routes": [
-        "team-knowledge"
-      ],
+      "routes": ["team-knowledge"],
       "priorVerdicts": [
         {
           "verdict": "not-applicable",
@@ -2018,9 +1771,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/TeamMemoryScreen.tsx",
-      "routes": [
-        "team-memory"
-      ],
+      "routes": ["team-memory"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -2032,9 +1783,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/TenantAppsScreen.tsx",
-      "routes": [
-        "settings/tenant-apps"
-      ],
+      "routes": ["settings/tenant-apps"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -2046,9 +1795,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/TradersScreen.tsx",
-      "routes": [
-        "traders"
-      ],
+      "routes": ["traders"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -2089,13 +1836,11 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/UserArticlesScreen.tsx",
-      "routes": [
-        "student/my-articles"
-      ],
+      "routes": ["learn/me/my-articles"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
-        "evidence": "2026-11-27 逐屏裁决: 小程序无学生/用户文章列表页；UserArticlesScreen 是 /user/articles 与 /student/my-articles 的文章聚合 ⇒ 平台差。 小程序主包余量仅 237,686 B，不为此再造 42 个原生页；保留 Web/RN 承载并在台账记平台差。",
+        "evidence": "2026-11-27 逐屏裁决: 小程序无学生/用户文章列表页；UserArticlesScreen 是 /user/articles 与 /learn/me/my-articles 的文章聚合 ⇒ 平台差。 小程序主包余量仅 237,686 B，不为此再造 42 个原生页；保留 Web/RN 承载并在台账记平台差。",
         "at": "2026-11-27",
         "source": "cross-end-2026-11-27-closure"
       },
@@ -2103,9 +1848,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/VideoTasksScreen.tsx",
-      "routes": [
-        "ai-generation/video-tasks"
-      ],
+      "routes": ["ai-generation/video-tasks"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -2117,9 +1860,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/VipLicenseScreen.tsx",
-      "routes": [
-        "vip/license"
-      ],
+      "routes": ["vip/license"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -2131,11 +1872,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/VipServiceScreen.tsx",
-      "routes": [
-        "developer/enterprise",
-        "vip/enterprise",
-        "vip/refund"
-      ],
+      "routes": ["developer/enterprise", "vip/enterprise", "vip/refund"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -2147,9 +1884,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/VoiceSttScreen.tsx",
-      "routes": [
-        "tools/voice-stt"
-      ],
+      "routes": ["tools/voice-stt"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
@@ -2161,10 +1896,7 @@
     },
     {
       "rn": "apps/mobile-rn/src/screens/WorkspaceScreen.tsx",
-      "routes": [
-        "workspace",
-        "workspace/permissions"
-      ],
+      "routes": ["workspace", "workspace/permissions"],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",

@@ -173,7 +173,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
             pages: [
               p('学习仪表盘', '/dashboard'),
               p('教育仪表盘', '/edu/attendance'),
-              p('课堂笔记', '/student/notes'),
+              p('课堂笔记', '/learn/me/notes'),
               p('学习问答', '/edu/qa'),
               p('学习进度', '/edu/progress'),
             ],
@@ -710,9 +710,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
             name: '开发者账单',
             summary: 'API 订阅、账单与用量计费。',
             href: '/developer/billing',
-            pages: [
-              p('API 订阅包', '/purchase?tab=subscribe'),
-            ],
+            pages: [p('API 订阅包', '/purchase?tab=subscribe')],
           },
         ],
       },
@@ -976,10 +974,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
             summary: '监控大屏、告警与漏斗。',
             href: '/admin/monitor/panels',
             adminOnly: true,
-            pages: [
-              p('告警', '/admin/monitor/alerts'),
-              p('漏斗', '/admin/monitor/funnel'),
-            ],
+            pages: [p('告警', '/admin/monitor/alerts'), p('漏斗', '/admin/monitor/funnel')],
           },
         ],
       },
@@ -1026,10 +1021,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
             summary: '智能体、分类与审核。',
             href: '/admin/agents',
             adminOnly: true,
-            pages: [
-              p('分类', '/admin/agents/categories'),
-              p('审核', '/admin/agents/examine'),
-            ],
+            pages: [p('分类', '/admin/agents/categories'), p('审核', '/admin/agents/examine')],
           },
           {
             name: '营销活动',
@@ -1221,4 +1213,3 @@ export const COMPANY_PLAN_REGISTERED_PAGES = (() => {
   }
   return set.size
 })()
-

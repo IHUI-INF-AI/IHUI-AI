@@ -79,8 +79,6 @@ export default function MyResourcesPage() {
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
-  
-
   return (
     <div className="px-4 py-4 mx-auto w-full max-w-6xl space-y-4">
       <BackButton />
@@ -151,7 +149,9 @@ export default function MyResourcesPage() {
                         {resource.downloadCount}
                       </span>
                       {resource.fileType && <span>{resource.fileType}</span>}
-                      {resource.fileSize !== null && <span>{formatFileSizeOrDash(resource.fileSize)}</span>}
+                      {resource.fileSize !== null && (
+                        <span>{formatFileSizeOrDash(resource.fileSize)}</span>
+                      )}
                       <span>{fmtDate(resource.createdAt)}</span>
                     </div>
                     <span

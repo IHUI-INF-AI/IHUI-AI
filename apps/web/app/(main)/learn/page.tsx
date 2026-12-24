@@ -98,10 +98,10 @@ export default function LearnPage() {
       >
         {(
           [
-            { href: '/student', labelKey: 'title' },
-            { href: '/student/my-lessons', labelKey: 'myLessons' },
-            { href: '/student/notes', labelKey: 'myNotes' },
-            { href: '/student/certificates', labelKey: 'myCertificates' },
+            { href: '/learn/me', labelKey: 'title' },
+            { href: '/learn/me/my-lessons', labelKey: 'myLessons' },
+            { href: '/learn/me/notes', labelKey: 'myNotes' },
+            { href: '/learn/me/certificates', labelKey: 'myCertificates' },
             { href: '/exam/wrong-questions', labelKey: 'wrongBook' },
           ] as const
         ).map((item) => (
