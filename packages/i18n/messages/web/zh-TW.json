@@ -17524,7 +17524,9 @@
       "redo": "重做",
       "strikethrough": "刪除線",
       "underline": "下劃線",
-      "undo": "撤銷"
+      "undo": "撤銷",
+      "superscript": "上標",
+      "subscript": "下標"
     },
     "image": "插入圖片",
     "wordCount": "{count} 字",

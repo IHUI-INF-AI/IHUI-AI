@@ -136,6 +136,57 @@ describe('docx 富文本编辑写回', () => {
 })
 
 describe('docx 字符与段落格式写回', () => {
+  it('读取并写回上标下标，切回普通文字会清除竖排对齐', async () => {
+    const { extractDocxEditorSeed, parseEditorHtmlToParagraphs, patchDocxRichParagraphs } =
+      await import('../docx-revision')
+    const raw = [
+      '<w:p><w:r><w:t>水分子 H</w:t></w:r>',
+      '<w:r><w:rPr><w:vertAlign w:val="subscript"/></w:rPr><w:t>2</w:t></w:r>',
+      '<w:r><w:t>O，质能方程 E=mc</w:t></w:r>',
+      '<w:r><w:rPr><w:vertAlign w:val="superscript"/></w:rPr><w:t>2</w:t></w:r></w:p>',
+    ].join('')
+    const bytes = await makeDocx([], { rawParagraphs: [raw] })
+    const seed = await extractDocxEditorSeed(bytes)
+    expect(seed.reason).toBeUndefined()
+    expect(seed.html).toContain('<sub>2</sub>')
+    expect(seed.html).toContain('<sup>2</sup>')
+
+    const paragraphs = parseEditorHtmlToParagraphs(
+      '<p>水分子 H<sub>2</sub>O，质能方程 E=mc<sup>2</sup></p>',
+    )
+    expect(paragraphs[0]?.runs.some((run) => run.text === '2' && run.subscript)).toBe(true)
+    expect(paragraphs[0]?.runs.some((run) => run.text === '2' && run.superscript)).toBe(true)
+    const patched = await patchDocxRichParagraphs(bytes, seed.paragraphs.join('\n'), paragraphs)
+    expect(patched.bytes).toBeTruthy()
+    const xml = await readDocumentXml(patched.bytes!)
+    expect(xml).toContain('<w:vertAlign w:val="subscript"/>')
+    expect(xml).toContain('<w:vertAlign w:val="superscript"/>')
+
+    const plain = await patchDocxRichParagraphs(
+      bytes,
+      seed.paragraphs.join('\n'),
+      parseEditorHtmlToParagraphs('<p>水分子 H2O，质能方程 E=mc2</p>'),
+    )
+    expect(plain.bytes).toBeTruthy()
+    expect(await readDocumentXml(plain.bytes!)).not.toContain('vertAlign')
+  })
+
+  it('两端对齐段落可读入并写回 both', async () => {
+    const { extractDocxEditorSeed, parseEditorHtmlToParagraphs, patchDocxRichParagraphs } =
+      await import('../docx-revision')
+    const raw = '<w:p><w:pPr><w:jc w:val="both"/></w:pPr><w:r><w:t>两端对齐正文</w:t></w:r></w:p>'
+    const bytes = await makeDocx([], { rawParagraphs: [raw] })
+    const seed = await extractDocxEditorSeed(bytes)
+    expect(seed.html).toContain('text-align:justify')
+    const paragraphs = parseEditorHtmlToParagraphs(
+      '<p style="text-align:justify">两端对齐正文补充</p>',
+    )
+    expect(paragraphs[0]?.align).toBe('justify')
+    const patched = await patchDocxRichParagraphs(bytes, seed.paragraphs.join('\n'), paragraphs)
+    expect(patched.bytes).toBeTruthy()
+    expect(await readDocumentXml(patched.bytes!)).toContain('<w:jc w:val="both"/>')
+  })
+
   it('提取种子时保留逐 run 字体/字号/颜色/高亮与段落行距、缩进', async () => {
     const { extractDocxEditorSeed } = await import('../docx-revision')
     const raw = [

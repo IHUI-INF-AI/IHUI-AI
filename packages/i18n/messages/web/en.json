@@ -17509,7 +17509,9 @@
       "redo": "Redo",
       "strikethrough": "Strikethrough",
       "underline": "Underline",
-      "undo": "Undo"
+      "undo": "Undo",
+      "superscript": "Superscript",
+      "subscript": "Subscript"
     },
     "image": "Insert image",
     "wordCount": "{count} words",
