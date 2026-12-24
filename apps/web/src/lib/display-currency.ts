@@ -336,6 +336,17 @@ export function formatYuan(cents: number): string {
   return formatCnyCents(cents, { digits: 2 })
 }
 
+/** 供 MoneyNumberText 使用的分金额格式化：未加载显示占位符，并保留展示币种换算。 */
+export function formatYuanMoneyNumber(cents: number | undefined): string {
+  if (cents === undefined || !Number.isFinite(cents)) return '—'
+  return formatYuan(cents)
+}
+
+/** 供 MoneyNumberText 滚动过程使用的分金额格式化（与终值同口径）。 */
+export function formatYuanMoneyNumberCount(cents: number): string {
+  return formatYuan(cents)
+}
+
 /** 美元金额 */
 export function formatUsd(usd: number, opts: MoneyFormatOptions = {}): string {
   return formatFrom(usd, 'USD', opts)
