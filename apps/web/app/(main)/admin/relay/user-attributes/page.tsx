@@ -14,6 +14,7 @@
  * 用途:给用户挂 KV 标签(tier=vip / source=referral / industry=edu),供分组、风控、运营筛选;
  * 避免把业务标签硬编码进代码或塞进 email 等字段。key 仅允许 [a-z0-9_],value ≤ 255。
  */
+import { useTranslations } from 'next-intl'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { formatDate } from '@/lib/date-utils'
 import { unwrapApiResult } from '@/lib/api-result'
@@ -42,6 +43,7 @@ interface UserAttribute {
 const KEY_RE = /^[a-z0-9_]{1,64}$/
 
 export default function UserAttributesPage() {
+  const t = useTranslations('admin.relayUserAttributes')
   const { confirm, ConfirmDialogRenderer } = useConfirm()
   const qc = useQueryClient()
   const [userId, setUserId] = React.useState('')
@@ -71,9 +73,9 @@ export default function UserAttributesPage() {
   const setMut = useMutation({
     mutationFn: async (p: { uid: string; key: string; value: string }) => {
       if (!KEY_RE.test(p.key)) {
-        throw new Error('key 仅允许小写字母/数字/下划线,1-64 位')
+        throw new Error(t('keyInvalidLen'))
       }
-      if (!p.value || p.value.length > 255) throw new Error('value 必填且不超过 255 字符')
+      if (!p.value || p.value.length > 255) throw new Error(t('valueInvalid'))
       const r = await fetchApi(
         `/api/admin/relay/user-attributes/${encodeURIComponent(p.uid)}/${encodeURIComponent(p.key)}`,
         { method: 'PUT', body: JSON.stringify({ value: p.value }) },
@@ -84,7 +86,7 @@ export default function UserAttributesPage() {
       invalidate()
       setNewKey('')
       setNewValue('')
-      toast.success('属性已保存')
+      toast.success(t('saved'))
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
@@ -99,15 +101,15 @@ export default function UserAttributesPage() {
     },
     onSuccess: () => {
       invalidate()
-      toast.success('属性已删除')
+      toast.success(t('deleted'))
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const findMut = useMutation({
     mutationFn: async () => {
-      if (!KEY_RE.test(findKey.trim())) throw new Error('key 仅允许小写字母/数字/下划线')
-      if (!findValue.trim()) throw new Error('value 不能为空')
+      if (!KEY_RE.test(findKey.trim())) throw new Error(t('keyInvalid'))
+      if (!findValue.trim()) throw new Error(t('valueRequired'))
       const qs = new URLSearchParams({ key: findKey.trim(), value: findValue.trim() })
       const r = await fetchApi<{ userIds: string[]; total: number }>(
         `/api/admin/relay/user-attributes/find?${qs.toString()}`,
@@ -117,7 +119,7 @@ export default function UserAttributesPage() {
     },
     onSuccess: (ids) => {
       setFindResult(ids)
-      toast.success(`命中 ${ids.length} 个用户`)
+      toast.success(t('findHit', { count: ids.length }))
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
@@ -125,7 +127,7 @@ export default function UserAttributesPage() {
   const loadUser = () => {
     const uid = userId.trim()
     if (!uid) {
-      toast.error('请输入用户 id')
+      toast.error(t('userIdRequired'))
       return
     }
     setQueryUserId(uid)
@@ -138,39 +140,39 @@ export default function UserAttributesPage() {
   const columns: Column<UserAttribute>[] = [
     {
       key: 'attrKey',
-      title: '属性键',
+      title: t('colKey'),
       render: (attr) => <span className="font-mono">{attr.attrKey}</span>,
     },
     {
       key: 'attrValue',
-      title: '属性值',
+      title: t('colValue'),
       render: (attr) => <TruncatedText value={attr.attrValue} />,
     },
     {
       key: 'updatedBy',
-      title: '最后更新人',
+      title: t('colUpdatedBy'),
       render: (attr) => <span className="text-muted-foreground">{attr.updatedBy ?? '—'}</span>,
     },
     {
       key: 'updatedAt',
-      title: '更新时间',
+      title: t('colUpdatedAt'),
       render: (attr) => (
         <span className="text-muted-foreground">{formatDate(new Date(attr.updatedAt))}</span>
       ),
     },
     {
       key: 'action',
-      title: '操作',
+      title: t('colActions'),
       render: (attr) => (
         <RowDeleteButton
-          aria-label="删除用户属性"
+          aria-label={t('deleteAria')}
           size="xs"
           variant="outline"
           disabled={busy}
           onClick={() => {
             void confirm({
-              title: '确认删除属性',
-              description: `确认删除「${attr.attrKey}」?依赖该标签的分组/筛选会立即失去依据。`,
+              title: t('deleteTitle'),
+              description: t('deleteDesc', { key: attr.attrKey }),
               variant: 'destructive',
             }).then((ok) => {
               if (ok) deleteMut.mutate({ uid: queryUserId, key: attr.attrKey })
@@ -191,16 +193,15 @@ export default function UserAttributesPage() {
         iconClassName="h-5 w-5"
         iconAriaHidden
         titleClassName="flex items-center gap-2"
-        title="用户自定义属性"
-        subtitle="给网关用户挂 KV 标签,供分组 / 风控 /
-          运营筛选使用。同一用户同键只保留一个值,重复保存即覆盖。"
+        title={t('pageTitle')}
+        subtitle={t('pageSubtitle')}
       />
 
       <div className="rounded-lg p-3">
-        <h2 className="text-body font-medium">按用户维护</h2>
+        <h2 className="text-body font-medium">{t('byUserTitle')}</h2>
         <div className="mt-3 flex flex-wrap items-end gap-2">
           <div className="min-w-[240px] flex-1 space-y-1.5">
-            <Label htmlFor="ua-user">用户 id</Label>
+            <Label htmlFor="ua-user">{t('userIdLabel')}</Label>
             <Input
               id="ua-user"
               value={userId}
@@ -210,7 +211,7 @@ export default function UserAttributesPage() {
           </div>
           <Button size="sm" onClick={loadUser}>
             <UserSearch className="h-4 w-4" aria-hidden />
-            <span>查询</span>
+            <span>{t('search')}</span>
           </Button>
         </div>
 
@@ -223,12 +224,12 @@ export default function UserAttributesPage() {
                 rowKey={(attr) => attr.id}
                 loading={attrsQ.isLoading}
                 loadingRows={4}
-                emptyState={<span className="text-muted-foreground">该用户暂无自定义属性</span>}
+                emptyState={<span className="text-muted-foreground">{t('emptyUserAttrs')}</span>}
               />
             </div>
             <div className="mt-3 flex flex-wrap items-end gap-2">
               <div className="min-w-[160px] flex-1 space-y-1.5">
-                <Label htmlFor="ua-new-key">属性键</Label>
+                <Label htmlFor="ua-new-key">{t('attrKeyLabel')}</Label>
                 <Input
                   id="ua-new-key"
                   value={newKey}
@@ -237,7 +238,7 @@ export default function UserAttributesPage() {
                 />
               </div>
               <div className="min-w-[200px] flex-1 space-y-1.5">
-                <Label htmlFor="ua-new-value">属性值</Label>
+                <Label htmlFor="ua-new-value">{t('attrValueLabel')}</Label>
                 <Input
                   id="ua-new-value"
                   value={newValue}
@@ -257,7 +258,7 @@ export default function UserAttributesPage() {
                 ) : (
                   <Plus className="h-4 w-4" aria-hidden />
                 )}
-                <span>保存属性</span>
+                <span>{t('saveAttr')}</span>
               </Button>
             </div>
           </>
@@ -265,13 +266,13 @@ export default function UserAttributesPage() {
       </div>
 
       <div className="rounded-lg p-3">
-        <h2 className="text-body font-medium">按属性反查用户(运营筛选)</h2>
+        <h2 className="text-body font-medium">{t('findByAttrTitle')}</h2>
         <p className="mt-1 text-label text-muted-foreground">
-          例:key = tier、value = vip,查出所有 VIP 用户 id(上限 1000,结果按 id 返回)。
+          {t('findByAttrHint')}
         </p>
         <div className="mt-3 flex flex-wrap items-end gap-2">
           <div className="min-w-[160px] flex-1 space-y-1.5">
-            <Label htmlFor="ua-find-key">属性键</Label>
+            <Label htmlFor="ua-find-key">{t('attrKeyLabel')}</Label>
             <Input
               id="ua-find-key"
               value={findKey}
@@ -280,7 +281,7 @@ export default function UserAttributesPage() {
             />
           </div>
           <div className="min-w-[200px] flex-1 space-y-1.5">
-            <Label htmlFor="ua-find-value">属性值</Label>
+            <Label htmlFor="ua-find-value">{t('attrValueLabel')}</Label>
             <Input
               id="ua-find-value"
               value={findValue}
@@ -299,15 +300,15 @@ export default function UserAttributesPage() {
             ) : (
               <UserSearch className="h-4 w-4" aria-hidden />
             )}
-            <span>反查</span>
+            <span>{t('reverseSearch')}</span>
           </Button>
         </div>
         {findResult !== null && (
           <div className="mt-3 space-y-2">
-            <div className="text-label text-muted-foreground">命中 {findResult.length} 个用户</div>
+            <div className="text-label text-muted-foreground">{t('hitCount', { count: findResult.length })}</div>
             <div className="flex flex-wrap gap-1.5">
               {findResult.length === 0 ? (
-                <span className="text-label text-muted-foreground">无匹配用户</span>
+                <span className="text-label text-muted-foreground">{t('noMatch')}</span>
               ) : (
                 findResult.map((id) => (
                   <Badge key={id} variant="outline">
