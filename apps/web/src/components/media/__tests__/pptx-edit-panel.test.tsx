@@ -955,6 +955,9 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     fireEvent.change(screen.getByTestId('pptx-edit-shape-dash-1-1000'), {
       target: { value: 'dashDot' },
     })
+    fireEvent.change(screen.getByTestId('pptx-edit-shape-shadow-1-1000'), {
+      target: { value: 'outer' },
+    })
     fireEvent.change(screen.getByTestId('pptx-edit-shape-rotation-1-1000'), {
       target: { value: '25' },
     })
@@ -992,6 +995,7 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
       expect(shape.line?.toLowerCase()).toBe('#dc2626')
       expect(shape.lineWidth).toBe(4)
       expect(shape.lineDash).toBe('dashDot')
+      expect(shape.shadow).toBe(true)
       expect(shape.rotation).toBe(25)
       expect(shape.x).toBeCloseTo(0.15, 3)
       expect(shape.y).toBeCloseTo(0.2, 3)

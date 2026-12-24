@@ -164,6 +164,8 @@ export interface PptxBasicShape extends PptxBox {
   readonly lineDash?: PptxShapeLineDash
   /** 形状整体透明度（百分比，100 为不透明）。 */
   readonly opacity?: number
+  /** 是否启用外阴影。 */
+  readonly shadow?: boolean
 }
 
 export type PptxVisualShape = PptxTextShape | PptxImageShape | PptxTableShape | PptxBasicShape
@@ -725,6 +727,11 @@ function shapeOpacity(spPr: Element | undefined): number | undefined {
   return Math.max(0, Math.min(100, Math.round(alpha / 1000)))
 }
 
+function shapeShadow(spPr: Element | undefined): boolean | undefined {
+  if (!firstKid(firstKid(spPr, 'effectLst'), 'outerShdw')) return undefined
+  return true
+}
+
 function shapeRadius(spPr: Element | undefined): number | string | undefined {
   const preset = firstDesc(spPr, 'prstGeom')?.getAttribute('prst')
   if (preset === 'ellipse') return '50%'
@@ -828,6 +835,7 @@ async function parseBasicShape(
     ...lineStyle(spPr, context),
     ...(lineDashOf(spPr) ? { lineDash: lineDashOf(spPr) } : {}),
     ...(shapeOpacity(spPr) !== undefined ? { opacity: shapeOpacity(spPr) } : {}),
+    ...(shapeShadow(spPr) ? { shadow: true } : {}),
   }
 }
 

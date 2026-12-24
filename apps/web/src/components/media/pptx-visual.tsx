@@ -185,6 +185,7 @@ function BasicShapeView({ shape }: { shape: PptxBasicShape }) {
         height: `${shape.h * 100}%`,
         transform: shape.rotation ? `rotate(${shape.rotation}deg)` : undefined,
         opacity: shape.opacity !== undefined ? shape.opacity / 100 : undefined,
+        filter: shape.shadow ? 'drop-shadow(0 2px 4px rgba(0,0,0,0.35))' : undefined,
       }}
     >
       <svg
