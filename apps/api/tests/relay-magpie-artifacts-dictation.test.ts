@@ -144,4 +144,32 @@ describe('Magpie Artifacts dictation endpoint', () => {
     await deleteArtifact(id)
     await deleteArtifact(undeclaredId)
   })
+
+  it('lets a call-only artifact transcribe shell microphone audio for pipeline voice turns', async () => {
+    const pub = await publishArtifact({
+      html: '<!doctype html><html><body>voice call</body></html>',
+      capabilities: { call: {} },
+    })
+    const id = pub.meta.id
+    const shell = await artifactShellToken(id)
+    const app = Fastify()
+    await app.register(magpieArtifactsPageRoutes as never)
+    const res = await app.inject({
+      method: 'POST',
+      url: `/a/${id}/_api/dictation`,
+      headers: {
+        'content-type': 'audio/webm',
+        'x-magpie-token': shell,
+        'x-magpie-version': '1',
+      },
+      payload: Buffer.from([0x1a, 0x45, 0xdf, 0xa3]),
+    })
+    expect(res.statusCode).toBe(200)
+    expect(res.json()).toEqual({ text: 'hello from speech' })
+    expect(ARTIFACT_SHELL_JS).toContain('callMicSync')
+    expect(ARTIFACT_SHELL_JS).toContain('callMicDeliver')
+    expect(ARTIFACT_SHELL_JS).toContain('sendCallTurn')
+    await app.close()
+    await deleteArtifact(id)
+  })
 })

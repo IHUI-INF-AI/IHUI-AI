@@ -1851,6 +1851,136 @@ function callAPI(body){
     return r.json().catch(function(){return {error:{code:"unavailable",message:"status "+r.status}}});
   });
 }
+var callMic={stream:null,rec:null,chunks:[],voiced:false,startedAt:0,silenceAt:0,gen:0,vadTimer:null,timer:null,guessTimer:null,analyser:null,abuf:null,msrc:null,actx:null,opening:false,sending:Promise.resolve()};
+function callMicReleaseAudio(){
+  if(callMic.msrc){try{callMic.msrc.disconnect()}catch(_){}callMic.msrc=null}
+  callMic.analyser=null;callMic.abuf=null;
+}
+function callMicStopRec(){
+  callMic.gen++;
+  if(callMic.vadTimer){clearInterval(callMic.vadTimer);callMic.vadTimer=null}
+  if(callMic.timer){clearTimeout(callMic.timer);callMic.timer=null}
+  if(callMic.guessTimer){clearInterval(callMic.guessTimer);callMic.guessTimer=null}
+  var rec=callMic.rec;callMic.rec=null;
+  if(rec&&rec.state!=="inactive"){rec.onstop=null;try{rec.stop()}catch(_){}}
+  callMicReleaseAudio();
+}
+function callMicStopAll(){
+  callMic.opening=false;
+  callMicStopRec();
+  if(callMic.stream){try{callMic.stream.getTracks().forEach(function(t){t.stop()})}catch(_){}callMic.stream=null}
+  if(callMic.actx){try{callMic.actx.close()}catch(_){}callMic.actx=null}
+}
+function callMicWanted(){
+  return !!(S.call&&callSess&&callSess.id&&!callSess.muted&&!callSess.held&&callSess.state==="listening");
+}
+function callMicFail(message,code){
+  callMicStopAll();
+  if(callSess){callSess.micFailed=true;drawCallBar()}
+  if(callSess)emitCallEv({type:"error",code:code||"not_granted",message:message});
+}
+function sendCallTurn(text,note){
+  if(!callSess||!callSess.id)return Promise.resolve({error:{code:"ended",message:"no active call"}});
+  var pf=callSess.pendingFrame;callSess.pendingFrame=null;
+  setCallState("thinking");
+  return callAPI({op:"turn",callId:callSess.id,text:String(text||""),note:!!note,frameBase64:pf&&pf.data||"",frameMime:pf&&pf.mime||""}).then(function(j){
+    if(j&&j.error){if(callSess)setCallState("listening");return j}
+    if(!note&&callSess)deliverCallReply(j);
+    return j;
+  },function(e){
+    if(callSess)setCallState("listening");
+    return {error:{code:"upstream_error",message:(e&&e.message)||String(e)}};
+  });
+}
+function callMicDeliver(text){
+  if(!callSess||!callMicWanted())return;
+  callMic.sending=callMic.sending.then(function(){
+    if(!callSess||!callMicWanted())return;
+    return sendCallTurn(text,false);
+  }).catch(function(){});
+}
+function callMicStartRec(){
+  if(!callMicWanted()||callMic.rec)return;
+  var stream=callMic.stream;
+  if(!stream)return;
+  var mt=dictPickType(),rec;try{rec=mt?new MediaRecorder(stream,{mimeType:mt}):new MediaRecorder(stream)}catch(e){callMicFail("this browser cannot record audio","unavailable");return}
+  var gen=++callMic.gen;
+  callMic.rec=rec;callMic.chunks=[];callMic.voiced=false;callMic.startedAt=Date.now();callMic.silenceAt=0;
+  var mime=(rec.mimeType||mt||"audio/webm").split(";")[0];
+  rec.ondataavailable=function(e){if(e.data&&e.data.size)callMic.chunks.push(e.data)};
+  rec.onstop=function(){
+    if(callMic.rec===rec)callMic.rec=null;
+    if(callMic.vadTimer){clearInterval(callMic.vadTimer);callMic.vadTimer=null}
+    if(callMic.timer){clearTimeout(callMic.timer);callMic.timer=null}
+    if(callMic.guessTimer){clearInterval(callMic.guessTimer);callMic.guessTimer=null}
+    callMicReleaseAudio();
+    var voiced=callMic.voiced,chunks=callMic.chunks;
+    callMic.chunks=[];
+    if(gen===callMic.gen&&voiced&&chunks.length&&callSess&&callSess.id){
+      var blob=new Blob(chunks,{type:mime}),lang=callSess.lang||"";
+      callMic.sending=callMic.sending.then(function(){
+        return dictFetchPiece(blob,lang).then(function(j){
+          if(j&&j.text)callMicDeliver(j.text);
+        },function(e){
+          if(callSess&&callSess.id&&!callSess.muted&&callSess.state==="listening"){
+            emitCallEv({type:"error",code:(e&&e.code)||"unavailable",message:(e&&e.message)||"dictation failed"});
+          }
+        });
+      }).catch(function(){});
+    }
+    if(gen===callMic.gen&&callMicWanted())callMicStartRec();
+  };
+  rec.start(500);
+  var analyser=null,buf=null;
+  try{
+    var AC=window.AudioContext||window.webkitAudioContext;
+    if(AC&&stream){
+      callMic.actx=callMic.actx||new AC();
+      callMic.msrc=callMic.actx.createMediaStreamSource(stream);
+      analyser=callMic.actx.createAnalyser();analyser.fftSize=1024;
+      callMic.msrc.connect(analyser);buf=new Uint8Array(analyser.fftSize);
+      callMic.analyser=analyser;callMic.abuf=buf;
+    }
+  }catch(_){analyser=null;callMicReleaseAudio()}
+  if(analyser&&buf){
+    callMic.vadTimer=setInterval(function(){
+      if(callMic.rec!==rec||gen!==callMic.gen||!callMic.abuf||!callMic.analyser)return;
+      callMic.analyser.getByteTimeDomainData(callMic.abuf);
+      var sum=0;for(var i=0;i<callMic.abuf.length;i++){var v=(callMic.abuf[i]-128)/128;sum+=v*v}
+      var rms=Math.sqrt(sum/callMic.abuf.length),now=Date.now();
+      if(rms>0.025){callMic.voiced=true;callMic.silenceAt=0}else if(callMic.voiced&&!callMic.silenceAt){callMic.silenceAt=now}
+      var tooLong=now-callMic.startedAt>=6000,silent=callMic.silenceAt&&now-callMic.silenceAt>=900,idle=!callMic.voiced&&now-callMic.startedAt>=8000;
+      if(((tooLong&&callMic.voiced)||silent||idle)&&rec.state==="recording")rec.stop();
+    },250);
+  }else{
+    callMic.timer=setTimeout(function(){if(callMic.rec===rec&&rec.state==="recording")rec.stop()},2500);
+  }
+}
+function callMicSync(){
+  if(!callMicWanted()){
+    callMicStopRec();
+    if(!callSess||callSess.muted||callSess.held)callMicStopAll();
+    return;
+  }
+  if(callMic.rec||callMic.opening)return;
+  if(callMic.stream){callMicStartRec();return}
+  var md=typeof navigator!=="undefined"?navigator.mediaDevices:null;
+  if(!md||!md.getUserMedia||!window.MediaRecorder)return;
+  callMic.opening=true;
+  md.getUserMedia({audio:true}).then(function(st){
+    callMic.opening=false;
+    if(!callMicWanted()){try{st.getTracks().forEach(function(t){t.stop()})}catch(_){};return}
+    callMic.stream=st;
+    try{st.getAudioTracks().forEach(function(tr){
+      if(!tr||typeof tr.addEventListener!=="function")return;
+      tr.addEventListener("ended",function(){if(callMic.stream===st)callMicFail("the microphone went away","unavailable")},{once:true});
+    })}catch(_){}
+    callMicStartRec();
+  },function(e){
+    callMic.opening=false;
+    callMicFail("microphone access was refused"+(e&&e.message?": "+e.message:""),"not_granted");
+  });
+}
 function emitCallEv(ev){toPage({t:"call-ev",ev:ev})}
 function stopCallAudio(){if(callAudio){try{callAudio.pause()}catch(e){}callAudio=null}}
 function drawCallBar(){
@@ -1859,13 +1989,14 @@ function drawCallBar(){
   callBarEl.hidden=false;
   var st=callSess.state;
   callBarEl.classList.toggle("muted",!!callSess.muted);
-  if(callWhatEl)callWhatEl.textContent=st==="speaking"?"Speaking":st==="thinking"?"Thinking":"Voice call";
+  if(callWhatEl)callWhatEl.textContent=st==="speaking"?"Speaking":st==="thinking"?"Thinking":(callSess.micFailed?"Voice call (mic off)":"Voice call");
   if(callMuteEl)callMuteEl.textContent=callSess.muted?"Unmute":"Mute";
 }
 function setCallState(st,reason){
   if(callSess)callSess.state=st;
   emitCallEv(reason?{type:"state",state:st,reason:reason}:{type:"state",state:st});
   drawCallBar();
+  try{callMicSync()}catch(_){}
 }
 function deliverCallReply(j){
   if(!callSess||!j)return;
@@ -1893,6 +2024,7 @@ function deliverCallReply(j){
   if(callSess&&!(Array.isArray(j.toolCalls)&&j.toolCalls.length))setCallState("listening");
 }
 function endCallSess(reason){
+  callMicStopAll();
   stopCallAudio();
   var prev=callSess;
   callSess=null;
@@ -1910,7 +2042,7 @@ function handleCallRPC(d){
     case "start":
       if(callSess)endCallSess("replaced");
       var opts=args[0]||{};
-      callSess={id:"",state:"starting",muted:false,speed:Number(opts.speed)||1,shared:null,pendingFrame:null};
+      callSess={id:"",state:"starting",muted:false,held:false,micFailed:false,lang:typeof opts.language==="string"?opts.language:"",speed:Number(opts.speed)||1,shared:null,pendingFrame:null};
       setCallState("starting");
       var start={op:"start"};
       CALL_OPTS.forEach(function(k){if(opts[k]!==undefined)start[k]=opts[k]});
@@ -1933,11 +2065,15 @@ function handleCallRPC(d){
       done(undefined);
       break;
     case "mute":
-      if(callSess){callSess.muted=args.length?!!args[0]:!callSess.muted;drawCallBar()}
+      if(callSess){callSess.muted=args.length?!!args[0]:!callSess.muted;if(callSess.muted)callMicStopAll();else callMicSync();drawCallBar()}
       done(!!(callSess&&callSess.muted));
       break;
     case "holdTurn":
+      if(callSess){callSess.held=true;callMicStopAll();drawCallBar()}
+      done(undefined);
+      break;
     case "endTurn":
+      if(callSess){callSess.held=false;callMicSync();drawCallBar()}
       done(undefined);
       break;
     case "canShare":
@@ -1954,14 +2090,10 @@ function handleCallRPC(d){
     case "type":
     case "note":
       if(!callSess||!callSess.id)return done(null,{code:"ended",message:"no active call"});
-      if(d.method==="type")setCallState("thinking");
-      var pf=callSess.pendingFrame;
-      callSess.pendingFrame=null;
-      callAPI({op:"turn",callId:callSess.id,text:String(args[0]||""),note:d.method==="note",frameBase64:pf&&pf.data||"",frameMime:pf&&pf.mime||""}).then(function(j){
-        if(j&&j.error){if(callSess)setCallState("listening");return done(null,j.error)}
-        if(d.method==="type")deliverCallReply(j);
+      sendCallTurn(args[0],d.method==="note").then(function(j){
+        if(j&&j.error)return done(null,j.error);
         done(undefined);
-      },function(e){if(callSess)setCallState("listening");done(null,{code:"upstream_error",message:(e&&e.message)||String(e)})});
+      },function(e){done(null,{code:"upstream_error",message:(e&&e.message)||String(e)})});
       break;
     case "toolResult":
       if(!callSess||!callSess.id)return done(undefined);
@@ -1977,7 +2109,7 @@ function handleCallRPC(d){
     case "setSpeed":
       if(!callSess||!callSess.id)return done(undefined);
       var patch={op:"config",callId:callSess.id};
-      if(d.method==="setLanguage")patch.language=String(args[0]||"");
+      if(d.method==="setLanguage"){patch.language=String(args[0]||"");callSess.lang=patch.language}
       if(d.method==="setVoice")patch.voice=String(args[0]||"");
       if(d.method==="setSpeed"){patch.speed=Number(args[0])||1;callSess.speed=patch.speed}
       callAPI(patch).then(function(){done(undefined)},function(){done(undefined)});
@@ -1986,7 +2118,7 @@ function handleCallRPC(d){
       done(undefined);
   }
 }
-if(callMuteEl)callMuteEl.addEventListener("click",function(){if(callSess){callSess.muted=!callSess.muted;drawCallBar()}});
+if(callMuteEl)callMuteEl.addEventListener("click",function(){if(callSess){callSess.muted=!callSess.muted;if(callSess.muted)callMicStopAll();else callMicSync();drawCallBar()}});
 if(callEndEl)callEndEl.addEventListener("click",function(){endCallSess("viewer_ended")});
 window.addEventListener("message",function(e){
   if(!frame.contentWindow||e.source!==frame.contentWindow)return;
