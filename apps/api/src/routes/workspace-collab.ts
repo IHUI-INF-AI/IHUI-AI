@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { eq } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import { projectMembers, projects } from '@ihui/database'
-import { officeCollabEvent } from '@ihui/types'
+import { OFFICE_COLLAB_SCOPES, officeCollabEvent, officeCollabStateEvent } from '@ihui/types'
 import { findFileById } from '../db/workspace-queries.js'
 import { canAccessFile } from '../db/file-queries.js'
 import { success, error } from '../utils/response.js'
@@ -31,6 +31,13 @@ const opBody = z.object({
   // 大小写归一与 A1 地址校验由房间层统一负责(单源),路由层只做长度兜底。
   ref: z.string().trim().min(1).max(16),
   raw: z.string().max(OFFICE_COLLAB_MAX_RAW_LENGTH),
+})
+
+const stateBody = z.object({
+  peerId: z.string().trim().min(1).max(80),
+  name: z.string().trim().max(40).optional(),
+  scope: z.enum(OFFICE_COLLAB_SCOPES),
+  fields: z.record(z.string(), z.unknown()),
 })
 
 const leaveBody = z.object({ peerId: z.string().trim().min(1).max(80) })
@@ -146,6 +153,45 @@ export const workspaceCollabRoutes: FastifyPluginAsync = async (server) => {
     } catch (err) {
       // 广播失败不回滚已落房间的操作:同房间后续心跳快照仍能补齐。
       request.log.warn({ err, fileId: auth.fileId }, 'office collab fan-out failed')
+    }
+    return reply.send(success(applied))
+  })
+
+  server.post('/files/:id/collab/state', { bodyLimit: 6 * 1024 * 1024 }, async (request, reply) => {
+    const auth = await authorize(request, reply)
+    if (!auth) return
+    const parsed = stateBody.safeParse(request.body ?? {})
+    if (!parsed.success) return reply.status(400).send(error(400, '文档状态补丁不合法'))
+    let applied: { seq: number; scope: 'xlsx' | 'docx' | 'pptx'; fields: Record<string, unknown> }
+    try {
+      applied = officeCollabHub.applyState(auth.fileId, parsed.data)
+    } catch (err) {
+      if (err instanceof OfficeCollabRoomFullError) {
+        return reply.status(429).send(error(429, err.message))
+      }
+      if (err instanceof OfficeCollabInvalidOpError) {
+        return reply.status(400).send(error(400, err.message))
+      }
+      throw err
+    }
+    try {
+      const evt = officeCollabStateEvent({
+        fileId: auth.fileId,
+        scope: applied.scope,
+        peerId: parsed.data.peerId,
+        fields: applied.fields,
+        seq: applied.seq,
+      })
+      const recipients = await projectMemberIds(auth.projectId, auth.uploadedBy)
+      for (const userId of recipients) {
+        try {
+          server.broadcastToUser(userId, evt.event, evt.data)
+        } catch (err) {
+          request.log.warn({ err, fileId: auth.fileId }, 'office collab state broadcast failed')
+        }
+      }
+    } catch (err) {
+      request.log.warn({ err, fileId: auth.fileId }, 'office collab state fan-out failed')
     }
     return reply.send(success(applied))
   })

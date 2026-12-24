@@ -1,19 +1,19 @@
 'use client'
 
 /**
- * 工作区表格文件实时协同 hook(2026-12-25 立)。
+ * 工作区办公文件实时协同 hook(2026-12-25 立,同日升级 v2)。
  *
  * 复用设备级 `/ws/broadcast` 单例(`subscribeUserBroadcast`),不新建第二条常连:
  *  - 心跳:`POST /api/workspace/files/:id/collab/heartbeat` 回报本人在线状态并取回快照;
- *  - 增量:服务端把每格改动经 `office:collab` 广播推给项目成员;
+ *  - 单元格增量:服务端把每格改动经 `office:collab`(kind=op)广播推给项目成员;
+ *  - 文档状态补丁:样式/结构/图表、Word 正文、PPT 全套编辑态经同一事件(kind=state)广播;
  *  - 离开:卸载时调用 `leave`,由服务端剔除在线状态。
  *
- * 边界:只同步工作表单元格的原始输入(值/公式),不协同样式、结构增删、图表。
  * 仅在存在 `fileId`(工作区文件)且已登录时启用,普通预览文件不建立协同。
  */
 import * as React from 'react'
 import { subscribeUserBroadcast, type UserBroadcastConfig } from '@ihui/api-client'
-import type { OfficeCollabEvent } from '@ihui/types'
+import type { OfficeCollabEvent, OfficeCollabScope } from '@ihui/types'
 
 import { fetchApi } from '@/lib/api'
 import { resolveWsApiBaseUrl } from '@/lib/api-base-url'
@@ -41,21 +41,28 @@ export interface UseOfficeCollabOptions {
   getLocation?: () => { sheetName: string; ref: string } | null
   /** 收到远端单元格改动或加入房间时的快照 */
   onRemoteCell?: (cell: OfficeCollabRemoteCell) => void
+  /** 收到远端文档状态补丁(加入快照或实时广播) */
+  onRemoteState?: (scope: OfficeCollabScope, fields: Record<string, unknown>) => void
 }
 
 export interface UseOfficeCollabResult {
   /** 是否具备协同条件(工作区文件 + 已登录) */
   active: boolean
   connected: boolean
+  /** 首次心跳快照已同步完成(客户端据此建立本地基线,避免回放旧编辑) */
+  synced: boolean
   peers: OfficeCollabPeer[]
   /** 广播本地单元格改动(未启用协同时为空操作) */
   sendCell: (sheetName: string, ref: string, raw: string) => void
+  /** 广播本地文档状态字段补丁(未启用协同或未同步时为空操作) */
+  sendState: (scope: OfficeCollabScope, fields: Record<string, unknown>) => void
 }
 
 interface HeartbeatSnapshot {
   seq: number
   peers: Array<{ peerId: string; name: string; sheetName: string | null; ref: string | null }>
   cells: Array<{ sheetName: string; ref: string; raw: string; seq: number; peerId: string }>
+  states?: Partial<Record<OfficeCollabScope, Record<string, unknown>>>
 }
 
 const PEER_COLORS = ['#2563eb', '#db2777', '#059669', '#d97706', '#7c3aed', '#0891b2']
@@ -82,6 +89,7 @@ function createPeerId(): string {
 
 const HEARTBEAT_INTERVAL_MS = 4000
 const SEND_DEBOUNCE_MS = 120
+const STATE_SEND_DEBOUNCE_MS = 150
 
 export function useOfficeCollab(
   fileId: string | undefined,
@@ -94,10 +102,13 @@ export function useOfficeCollab(
   const [peerId] = React.useState(createPeerId)
   const [peers, setPeers] = React.useState<OfficeCollabPeer[]>([])
   const [connected, setConnected] = React.useState(false)
+  const [synced, setSynced] = React.useState(false)
   const active = Boolean(fileId && token)
 
   const onRemoteCellRef = React.useRef(options.onRemoteCell)
   onRemoteCellRef.current = options.onRemoteCell
+  const onRemoteStateRef = React.useRef(options.onRemoteState)
+  onRemoteStateRef.current = options.onRemoteState
   const getLocationRef = React.useRef(options.getLocation)
   getLocationRef.current = options.getLocation
   const userNameRef = React.useRef(userName)
@@ -109,6 +120,8 @@ export function useOfficeCollab(
     new Map<string, { sheetName: string; ref: string; raw: string }>(),
   )
   const flushTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
+  const pendingStateRef = React.useRef(new Map<OfficeCollabScope, Record<string, unknown>>())
+  const stateTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
   const fileIdRef = React.useRef(fileId)
   fileIdRef.current = fileId
   const tokenRef = React.useRef(token)
@@ -146,11 +159,46 @@ export function useOfficeCollab(
     [peerId],
   )
 
+  const sendState = React.useCallback(
+    (scope: OfficeCollabScope, fields: Record<string, unknown>) => {
+      if (!fileIdRef.current || !tokenRef.current) return
+      const keys = Object.keys(fields)
+      if (keys.length === 0) return
+      const pending = pendingStateRef.current.get(scope) ?? {}
+      pendingStateRef.current.set(scope, { ...pending, ...fields })
+      if (stateTimerRef.current) return
+      stateTimerRef.current = setTimeout(() => {
+        stateTimerRef.current = null
+        const id = fileIdRef.current
+        if (!id || !tokenRef.current) {
+          pendingStateRef.current.clear()
+          return
+        }
+        const batch = Array.from(pendingStateRef.current.entries())
+        pendingStateRef.current.clear()
+        for (const [targetScope, patch] of batch) {
+          if (Object.keys(patch).length === 0) continue
+          void fetchApi(`/api/workspace/files/${id}/collab/state`, {
+            method: 'POST',
+            body: JSON.stringify({
+              peerId,
+              name: userNameRef.current,
+              scope: targetScope,
+              fields: patch,
+            }),
+          })
+        }
+      }, STATE_SEND_DEBOUNCE_MS)
+    },
+    [peerId],
+  )
+
   // 心跳与初始快照 + 离开通知
   React.useEffect(() => {
     if (!fileId || !token) {
       setPeers([])
       setConnected(false)
+      setSynced(false)
       return
     }
     let cancelled = false
@@ -158,6 +206,26 @@ export function useOfficeCollab(
     initializedRef.current = false
     setPeers([])
     setConnected(false)
+    setSynced(false)
+
+    const applySnapshotStates = (states: HeartbeatSnapshot['states']) => {
+      if (!states) return
+      for (const [scope, fields] of Object.entries(states) as Array<
+        [OfficeCollabScope, Record<string, unknown>]
+      >) {
+        if (!fields || typeof fields !== 'object') continue
+        // 尚未发出的本地字段优先级更高,不让心跳旧快照盖回去。
+        const pending = pendingStateRef.current.get(scope)
+        const filtered: Record<string, unknown> = {}
+        for (const [key, value] of Object.entries(fields)) {
+          if (pending && key in pending) continue
+          filtered[key] = value
+        }
+        if (Object.keys(filtered).length > 0) {
+          onRemoteStateRef.current?.(scope, filtered)
+        }
+      }
+    }
 
     const heartbeat = async () => {
       const location = getLocationRef.current?.() ?? null
@@ -174,7 +242,10 @@ export function useOfficeCollab(
         },
       )
       if (cancelled || !result.success) {
-        if (!cancelled && !result.success) setConnected(false)
+        if (!cancelled && !result.success) {
+          setConnected(false)
+          setSynced(false)
+        }
         return
       }
       setConnected(true)
@@ -201,6 +272,11 @@ export function useOfficeCollab(
           seq: cell.seq,
         })
       }
+      if (first || snapshot.seq > prevSeq) {
+        // 首次加入必应用;后续仅在快照序号前进时补漏(覆盖 WebSocket 断线期间积压)。
+        applySnapshotStates(snapshot.states)
+      }
+      if (first) setSynced(true)
     }
 
     void heartbeat()
@@ -234,6 +310,10 @@ export function useOfficeCollab(
         if (initializedRef.current && data.seq <= lastSeqRef.current) return
         if (data.seq > lastSeqRef.current) lastSeqRef.current = data.seq
         if (data.peerId === peerId) return
+        if (data.kind === 'state') {
+          onRemoteStateRef.current?.(data.scope, data.fields)
+          return
+        }
         onRemoteCellRef.current?.({
           sheetName: data.sheetName,
           ref: data.ref,
@@ -254,8 +334,13 @@ export function useOfficeCollab(
         flushTimerRef.current = null
       }
       pendingRef.current.clear()
+      if (stateTimerRef.current) {
+        clearTimeout(stateTimerRef.current)
+        stateTimerRef.current = null
+      }
+      pendingStateRef.current.clear()
     }
   }, [])
 
-  return { active, connected, peers, sendCell }
+  return { active, connected, synced, peers, sendCell, sendState }
 }

@@ -47257,5 +47257,13 @@
       "results": "结果与来源",
       "auxiliary": "辅助入口"
     }
+  },
+  "officeCollab": {
+    "online": "{count} 人在线",
+    "connected": "协同编辑已连接",
+    "self": "我",
+    "savedToWorkspace": "已保存到工作区（版本 {version}）",
+    "savedToWorkspaceLog": "在线编辑保存",
+    "saveToWorkspaceFailed": "保存到工作区失败，已保留本地编辑稿"
   }
 }

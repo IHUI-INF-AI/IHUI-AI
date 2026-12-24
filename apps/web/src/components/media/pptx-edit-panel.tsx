@@ -33,6 +33,8 @@ import { Button, Textarea } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { toast } from '@/components/common'
 import { downloadBlob } from '@/lib/download'
+import { useOfficeCollabDocument } from '@/hooks/use-office-collab-document'
+import { OfficeCollabPresence } from './office-collab-presence'
 import { readImageFileAsDataUrl } from '@/lib/office-image'
 import {
   defaultPptxImageBox,
@@ -742,6 +744,8 @@ interface PptxEditPanelProps {
   readonly onClose: () => void
   /** 保存成功后把编辑稿交给查看器刷新预览。 */
   readonly onSaved?: (blob: Blob, name: string) => void
+  /** 工作区文件 ID:传入后启用多人实时协同(幻灯片与全部编辑态字段)。 */
+  readonly collabFileId?: string
 }
 
 function editedFileName(name: string, suffix: string): string {
@@ -790,7 +794,7 @@ function patchReasonText(reason: PptxPatchReason | undefined, t: (key: string) =
  * 统一办公系统的演示文稿编辑面板：按幻灯片修改文本框内容、文字样式、位置尺寸、表格单元格内容、图片与演讲备注并写回 .pptx，
  * 保留原文件的版式与未改动的文字样式，导出为编辑稿而不覆盖原文件。
  */
-export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelProps) {
+export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: PptxEditPanelProps) {
   const t = useTranslations('pptxEdit')
   const [seed, setSeed] = React.useState<PptxEditorSeed | null>(null)
   const [originalBytes, setOriginalBytes] = React.useState<ArrayBuffer | null>(null)
@@ -833,6 +837,9 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
   const [loadError, setLoadError] = React.useState('')
   const [saving, setSaving] = React.useState(false)
   const nextSlideKey = React.useRef(1)
+  const slideKeySession = React.useRef(
+    `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+  )
   const nextBlockSource = React.useRef(1000)
   const nextImageSource = React.useRef(1000)
   const nextShapeSource = React.useRef(1000)
@@ -2220,7 +2227,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
   }
 
   const addBlankSlide = () => {
-    const key = `new-${nextSlideKey.current++}`
+    const key = `new-${slideKeySession.current}-${nextSlideKey.current++}`
     const nextSlide: UiSlide = {
       key,
       blank: true,
@@ -2267,7 +2274,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
 
   const duplicateSlide = () => {
     if (!active) return
-    const key = `copy-${nextSlideKey.current++}`
+    const key = `copy-${slideKeySession.current}-${nextSlideKey.current++}`
     const blankCopy = active.blank
     const currentNotes = notesDrafts[active.key] ?? active.notes ?? ''
     const copiedBoxDrafts: Record<string, PptxTextBoxGeometry> = {}
@@ -3020,6 +3027,118 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     }
   }
 
+  const collabFields = React.useMemo(
+    () => ({
+      slides,
+      drafts,
+      tableOpsDrafts,
+      cellStyleDrafts,
+      styleDrafts,
+      boxDrafts,
+      blockLinkDrafts,
+      tableLinkDrafts,
+      imageDrafts,
+      imageBoxDrafts,
+      imageDraftStates,
+      shapeDrafts,
+      chartDrafts,
+      notesDrafts,
+      backgroundDrafts,
+      transitionDrafts,
+      hiddenDrafts,
+      slideSizeDraft,
+    }),
+    [
+      slides,
+      drafts,
+      tableOpsDrafts,
+      cellStyleDrafts,
+      styleDrafts,
+      boxDrafts,
+      blockLinkDrafts,
+      tableLinkDrafts,
+      imageDrafts,
+      imageBoxDrafts,
+      imageDraftStates,
+      shapeDrafts,
+      chartDrafts,
+      notesDrafts,
+      backgroundDrafts,
+      transitionDrafts,
+      hiddenDrafts,
+      slideSizeDraft,
+    ],
+  )
+
+  const applyRemoteFields = React.useCallback((patch: Record<string, unknown>) => {
+    if (Array.isArray(patch.slides)) {
+      const nextSlides = patch.slides as UiSlide[]
+      setSlides(nextSlides)
+      setActiveSlideKey((currentKey) => {
+        if (nextSlides.some((slide) => slide.key === currentKey)) return currentKey
+        return (nextSlides.find((slide) => !slide.hidden) ?? nextSlides[0])?.key ?? ''
+      })
+    }
+    if (typeof patch.drafts === 'object' && patch.drafts !== null) {
+      setDrafts(patch.drafts as Record<string, string>)
+    }
+    if (typeof patch.tableOpsDrafts === 'object' && patch.tableOpsDrafts !== null) {
+      setTableOpsDrafts(patch.tableOpsDrafts as Record<string, PptxTableStructureOp[]>)
+    }
+    if (typeof patch.cellStyleDrafts === 'object' && patch.cellStyleDrafts !== null) {
+      setCellStyleDrafts(patch.cellStyleDrafts as Record<string, PptxTableCellStyle>)
+    }
+    if (typeof patch.styleDrafts === 'object' && patch.styleDrafts !== null) {
+      setStyleDrafts(patch.styleDrafts as Record<string, PptxTextStyleState>)
+    }
+    if (typeof patch.boxDrafts === 'object' && patch.boxDrafts !== null) {
+      setBoxDrafts(patch.boxDrafts as Record<string, PptxTextBoxGeometry>)
+    }
+    if (typeof patch.blockLinkDrafts === 'object' && patch.blockLinkDrafts !== null) {
+      setBlockLinkDrafts(patch.blockLinkDrafts as Record<string, string>)
+    }
+    if (typeof patch.tableLinkDrafts === 'object' && patch.tableLinkDrafts !== null) {
+      setTableLinkDrafts(patch.tableLinkDrafts as Record<string, string>)
+    }
+    if (typeof patch.imageDrafts === 'object' && patch.imageDrafts !== null) {
+      setImageDrafts(patch.imageDrafts as Record<string, string>)
+    }
+    if (typeof patch.imageBoxDrafts === 'object' && patch.imageBoxDrafts !== null) {
+      setImageBoxDrafts(patch.imageBoxDrafts as Record<string, PptxTextBoxGeometry>)
+    }
+    if (typeof patch.imageDraftStates === 'object' && patch.imageDraftStates !== null) {
+      setImageDraftStates(patch.imageDraftStates as Record<string, ImageDraftState>)
+    }
+    if (typeof patch.shapeDrafts === 'object' && patch.shapeDrafts !== null) {
+      setShapeDrafts(patch.shapeDrafts as Record<string, ShapeDraftState>)
+    }
+    if (typeof patch.chartDrafts === 'object' && patch.chartDrafts !== null) {
+      setChartDrafts(patch.chartDrafts as Record<string, PptxChartData>)
+    }
+    if (typeof patch.notesDrafts === 'object' && patch.notesDrafts !== null) {
+      setNotesDrafts(patch.notesDrafts as Record<string, string>)
+    }
+    if (typeof patch.backgroundDrafts === 'object' && patch.backgroundDrafts !== null) {
+      setBackgroundDrafts(patch.backgroundDrafts as Record<string, string | null>)
+    }
+    if (typeof patch.transitionDrafts === 'object' && patch.transitionDrafts !== null) {
+      setTransitionDrafts(patch.transitionDrafts as Record<string, PptxSlideTransition | null>)
+    }
+    if (typeof patch.hiddenDrafts === 'object' && patch.hiddenDrafts !== null) {
+      setHiddenDrafts(patch.hiddenDrafts as Record<string, boolean>)
+    }
+    if (patch.slideSizeDraft === null || typeof patch.slideSizeDraft === 'object') {
+      if ('slideSizeDraft' in patch) setSlideSizeDraft(patch.slideSizeDraft as PptxSlideSize | null)
+    }
+  }, [])
+
+  const collab = useOfficeCollabDocument({
+    fileId: loading || loadError ? undefined : collabFileId,
+    scope: 'pptx',
+    fields: collabFields,
+    onRemoteFields: applyRemoteFields,
+  })
+
   return (
     <div data-testid="pptx-edit-panel" className="flex min-h-0 flex-1 flex-col bg-shell-panel">
       <input
@@ -3042,6 +3161,12 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           ) : null}
         </div>
         <div className="flex shrink-0 items-center gap-1">
+          <OfficeCollabPresence
+            active={collab.active}
+            connected={collab.connected}
+            peers={collab.peers}
+            testIdPrefix="pptx-collab"
+          />
           <Button variant="ghost" size="sm" onClick={onClose} className="gap-1.5">
             <X className="h-4 w-4" />
             {t('exitEditing')}
