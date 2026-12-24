@@ -5,6 +5,7 @@
 'use client'
 
 import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
+import { useTranslations } from 'next-intl'
 
 import * as React from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
@@ -34,9 +35,10 @@ import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
 import { copyTextToClipboard } from '@/lib/clipboard'
 
-const EXAMPLES = ['上周关于预算聊了什么', '最近3天客户投诉了哪些问题', '这个月谁最活跃']
+const EXAMPLE_KEYS = ['ex1', 'ex2', 'ex3'] as const
 
 export default function AskPanel({ accountId }: { accountId: string }) {
+  const t = useTranslations('admin.wechatAskPanel')
   const [question, setQuestion] = React.useState('')
   const [conversationId, setConversationId] = React.useState('all')
   const [useSql, setUseSql] = React.useState(false)
@@ -77,7 +79,7 @@ export default function AskPanel({ accountId }: { accountId: string }) {
     onError: (e) => {
       setResult(null)
       setSqlResult(null)
-      setError(toFriendlyOr(e, '问聊天记录失败'))
+      setError(toFriendlyOr(e, t('askFailed')))
       setRowsOpen(false)
       setCopiedKey(null)
       setCopyError(null)
@@ -98,7 +100,7 @@ export default function AskPanel({ accountId }: { accountId: string }) {
     onError: (e) => {
       setSqlResult(null)
       setResult(null)
-      setError(toFriendlyOr(e, '生成查询失败'))
+      setError(toFriendlyOr(e, t('sqlFailed')))
       setRowsOpen(false)
       setCopiedKey(null)
       setCopyError(null)
@@ -137,7 +139,7 @@ export default function AskPanel({ accountId }: { accountId: string }) {
       }, 2000)
     } else {
       setCopiedKey(null)
-      setCopyError({ key, message: '当前浏览器不允许自动复制，请手动选中' })
+      setCopyError({ key, message: t('copyDenied') })
     }
   }
 
@@ -147,11 +149,10 @@ export default function AskPanel({ accountId }: { accountId: string }) {
         <CardHeader className="pb-2">
           <CardTitle className="flex items-center gap-2 text-body">
             <MessageCircleQuestion className="h-4 w-4 text-primary" />
-            用一句话问聊天记录
+            {t('title')}
           </CardTitle>
           <CardDescription>
-            先把问题解析成时间窗 +
-            关键词检索真实消息，再交给模型归纳；引用都指向具体消息，模型看不到列表以外的内容。
+            {t('desc')}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -159,30 +160,30 @@ export default function AskPanel({ accountId }: { accountId: string }) {
             <AiAlert
               ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
               variant="danger"
-              title="查询失败"
+              title={t('queryFailed')}
               description={error}
             />
           ) : null}
           <div className="grid grid-cols-1 gap-3 min-[900px]:grid-cols-[2fr_1fr]">
             <div className="space-y-1">
-              <Label>问题</Label>
+              <Label>{t('question')}</Label>
               <Input
                 value={question}
                 onChange={(e) => setQuestion(e.target.value)}
-                placeholder="例如：上周关于预算聊了什么"
+                placeholder={t('questionPlaceholder')}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && question.trim().length > 0) submit()
                 }}
               />
             </div>
             <div className="space-y-1">
-              <Label>限定会话</Label>
+              <Label>{t('scope')}</Label>
               <Select value={conversationId} onValueChange={setConversationId}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">全部会话</SelectItem>
+                  <SelectItem value="all">{t('allConversations')}</SelectItem>
                   {conversations.map((conversation) => (
                     <SelectItem key={conversation.id} value={conversation.id}>
                       {conversation.title || conversation.platformChatId}
@@ -200,20 +201,20 @@ export default function AskPanel({ accountId }: { accountId: string }) {
               ) : (
                 <Search className="mr-1.5 h-3.5 w-3.5" />
               )}
-              提问
+              {t('ask')}
             </Button>
-            <Tooltip content={'让模型写一条只读查询：只能读本账号消息，不能写库，最多回 50 行'}>
+            <Tooltip content={t('sqlTip')}>
               <Button
                 variant={useSql ? 'default' : 'outline'}
                 size="sm"
                 onClick={() => setUseSql((value) => !value)}
               >
-                {useSql ? '已开启：让 AI 写查询（只读）' : '让 AI 写查询（只读）'}
+                {useSql ? t('sqlOn') : t('sqlOff')}
               </Button>
             </Tooltip>
-            {EXAMPLES.map((example) => (
-              <Button key={example} variant="ghost" size="sm" onClick={() => setQuestion(example)}>
-                {example}
+            {EXAMPLE_KEYS.map((exampleKey) => (
+              <Button key={exampleKey} variant="ghost" size="sm" onClick={() => setQuestion(t(exampleKey))}>
+                {t(exampleKey)}
               </Button>
             ))}
           </div>
@@ -223,26 +224,26 @@ export default function AskPanel({ accountId }: { accountId: string }) {
               <div className="rounded-md bg-muted/10 p-3">
                 <div className="mb-1 flex flex-wrap items-center gap-2">
                   <span className="text-size-caption text-muted-foreground">
-                    {sqlResult.rowCount > 0 ? `查询返回 ${sqlResult.rowCount} 行` : '查询无结果'}
+                    {sqlResult.rowCount > 0 ? t('rowCount', { count: sqlResult.rowCount }) : t('noResult')}
                   </span>
                 </div>
                 <p className="text-body whitespace-pre-wrap">{sqlResult.answer}</p>
               </div>
               {sqlResult.note ? (
-                <Alert variant="warning" title="这次没走查询" description={sqlResult.note} />
+                <Alert variant="warning" title={t('notSql')} description={sqlResult.note} />
               ) : null}
               {sqlResult.sql ? (
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="text-size-caption text-muted-foreground">
-                      模型写的查询（已由服务端加上本账号隔离与行数上限后执行）
+                      {t('sqlLabel')}
                     </p>
                     <Button
                       variant="ghost"
                       size="sm"
                       onClick={() => runCopy(sqlResult.sql ?? '', 'sql')}
                     >
-                      {copiedKey === 'sql' ? '已复制' : '复制 SQL'}
+                      {copiedKey === 'sql' ? t('copied') : t('copySql')}
                     </Button>
                   </div>
                   <p className="rounded-md border border-line-divider p-2 text-size-label text-muted-foreground whitespace-pre-wrap break-words">
@@ -256,7 +257,7 @@ export default function AskPanel({ accountId }: { accountId: string }) {
               {sqlRows.length > 0 ? (
                 <div className="space-y-1">
                   <Button variant="ghost" size="sm" onClick={() => setRowsOpen((open) => !open)}>
-                    {rowsOpen ? '收起结果明细' : '查看结果明细'}
+                    {rowsOpen ? t('collapseRows') : t('viewRows')}
                   </Button>
                   {rowsOpen ? (
                     <div className="space-y-1">
@@ -266,7 +267,7 @@ export default function AskPanel({ accountId }: { accountId: string }) {
                           size="sm"
                           onClick={() => runCopy(buildResultCsv(sqlColumns, sqlRows), 'csv')}
                         >
-                          {copiedKey === 'csv' ? '已复制' : '复制结果 CSV'}
+                          {copiedKey === 'csv' ? t('copied') : t('copyCsv')}
                         </Button>
                         {copyError?.key === 'csv' ? (
                           <p className="text-size-caption text-muted-foreground">
@@ -276,26 +277,26 @@ export default function AskPanel({ accountId }: { accountId: string }) {
                       </div>
                       {sqlResult.rowCount >= 50 ? (
                         <p className="text-size-caption text-muted-foreground">
-                          已达 50 行上限，结果已截断
+                          {t('limitReached')}
                         </p>
                       ) : null}
                       <DataTable<Record<string, unknown>>
                         columns={resultColumns}
                         data={sqlRows.slice(0, 10)}
                         rowKey={(_, i) => String(i)}
-                        emptyState="无结果明细"
+                        emptyState={t('emptyRows')}
                         rowClassName="even:bg-muted/30"
                       />
                       {sqlRows.length > 10 ? (
                         <p className="text-size-caption text-muted-foreground">
-                          表格仅展示前 10 行
+                          {t('firstTen')}
                         </p>
                       ) : null}
                     </div>
                   ) : null}
                 </div>
               ) : rowsAvailable && sqlRows.length === 0 && sqlResult.sql ? (
-                <p className="text-size-label text-muted-foreground">查询没有返回行</p>
+                <p className="text-size-label text-muted-foreground">{t('noRows')}</p>
               ) : null}
             </div>
           ) : null}
@@ -305,16 +306,16 @@ export default function AskPanel({ accountId }: { accountId: string }) {
               <div className="rounded-md bg-muted/10 p-3">
                 <div className="mb-1 flex flex-wrap items-center gap-2">
                   <span className="text-size-caption text-muted-foreground">
-                    {result.generatedBy === 'llm' ? '模型归纳' : '本地检索（模型不可用）'}
+                    {result.generatedBy === 'llm' ? t('llmSummary') : t('localSearch')}
                   </span>
                   {result.plan.keywords.length > 0 ? (
                     <span className="text-size-caption text-muted-foreground">
-                      关键词：{result.plan.keywords.join('、')}
+                      {t('keywords', { words: result.plan.keywords.join('、') })}
                     </span>
                   ) : null}
                   {result.plan.senderName ? (
                     <span className="text-size-caption text-muted-foreground">
-                      发送人：{result.plan.senderName}
+                      {t('sender', { name: result.plan.senderName })}
                     </span>
                   ) : null}
                 </div>
@@ -324,7 +325,7 @@ export default function AskPanel({ accountId }: { accountId: string }) {
               {result.citations.length > 0 ? (
                 <div className="space-y-1">
                   <p className="text-size-caption text-muted-foreground">
-                    参考了 {result.citations.length} 条消息
+                    {t('cited', { count: result.citations.length })}
                   </p>
                   <ul className="max-h-[280px] space-y-1 overflow-auto rounded-md p-2">
                     {result.citations.slice(0, 20).map((citation) => (
@@ -332,7 +333,7 @@ export default function AskPanel({ accountId }: { accountId: string }) {
                         key={citation.messageId}
                         className="text-size-label text-muted-foreground"
                       >
-                        <span className="text-foreground">{citation.senderName ?? '对方'}</span>
+                        <span className="text-foreground">{citation.senderName ?? t('other')}</span>
                         {' · '}
                         {formatWechatMonthDayTime(citation.sentAt)}
                         {'：'}
