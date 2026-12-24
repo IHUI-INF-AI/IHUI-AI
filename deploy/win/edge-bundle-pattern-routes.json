@@ -75,6 +75,36 @@
     "sample": "/p/test"
   },
   {
+    "key": "/news/blog/[slug]",
+    "regex": "^/news/blog/[^/]+$",
+    "sample": "/news/blog/mcp-protocol-integration"
+  },
+  {
+    "key": "/company/departments/[slug]",
+    "regex": "^/company/departments/[A-Za-z0-9_-]+$",
+    "sample": "/company/departments/gm"
+  },
+  {
+    "key": "/en/use-cases/[slug]",
+    "regex": "^/en/use-cases/[^/]+$",
+    "sample": "/en/use-cases/ai-design"
+  },
+  {
+    "key": "/ja/use-cases/[slug]",
+    "regex": "^/ja/use-cases/[^/]+$",
+    "sample": "/ja/use-cases/ai-design"
+  },
+  {
+    "key": "/ko/use-cases/[slug]",
+    "regex": "^/ko/use-cases/[^/]+$",
+    "sample": "/ko/use-cases/ai-design"
+  },
+  {
+    "key": "/zh-TW/use-cases/[slug]",
+    "regex": "^/zh-TW/use-cases/[^/]+$",
+    "sample": "/zh-TW/use-cases/ai-marketing"
+  },
+  {
     "key": "/download/[platform]",
     "regex": "^/download/[A-Za-z0-9_-]+$",
     "sample": "/download/windows"

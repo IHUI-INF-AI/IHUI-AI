@@ -566,19 +566,15 @@ async function main() {
       continue
     try {
       new RegExp(spec.regex)
-      let scripts = null
-      if (offlineUsed && resolveOfflineScripts) {
-        const off = resolveOfflineScripts(spec.sample)
-        if (off && off.length) scripts = off
+      // 模板样例必须以真实 HTML 的脚本集合为准：同一条 [platform] 模板下不同参数页
+      // （如 /download/android-apk 与 /download/windows）会按 SSR 分支加载不同 chunk，
+      // 离线 page_client-reference-manifest 只给合并后的并集，用来建包会被边缘集合校验拒绝并回退原始 55+ 分片。
+      const res = await request(null, spec.sample, routeFetchHeaders)
+      if (res.status !== 200) {
+        console.log(`SKIP pattern ${spec.key} (sample status ${res.status})`)
+        continue
       }
-      if (!scripts) {
-        const res = await request(null, spec.sample, routeFetchHeaders)
-        if (res.status !== 200) {
-          console.log(`SKIP pattern ${spec.key} (sample status ${res.status})`)
-          continue
-        }
-        scripts = externalChunkScripts(res.body.toString('utf8'))
-      }
+      const scripts = externalChunkScripts(res.body.toString('utf8'))
       const set = new Set(scripts)
       const missing = core.filter((u) => !set.has(u))
       if (scripts.length === 0 || missing.length > 0) {

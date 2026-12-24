@@ -539,13 +539,14 @@ function rewriteBundleScriptsHtml(raw, routePath) {
   const found = publicChunkScripts(html)
   const idleChunks = Array.isArray(jsManifest.idleChunks) ? jsManifest.idleChunks : []
   const expected = [...jsManifest.coreChunks, ...idleChunks, ...(route.extraChunks || [])]
-  if (found.length !== expected.length) return raw
-  const foundSorted = [...found].sort()
-  const expectedSorted = [...expected].sort()
-  for (let i = 0; i < foundSorted.length; i++) {
-    if (foundSorted[i] !== expectedSorted[i]) return raw
-  }
+  // 同一模板的不同 slug/语言可能按内容条件省略某个路由可选分片（实测 /en|ja|ko/use-cases/ai-edu 比样例少 1 个
+  // extraChunks 分片）：只要页面实际加载的分片都包含在本页合并包集合里就是安全子集，照常替换；
+  // 出现合并包里没有的未知分片才回退上游原始 HTML，避免漏模块导致水合异常。
+  if (!found.length) return raw
   const allowed = new Set(expected)
+  for (const src of found) {
+    if (!allowed.has(src)) return raw
+  }
   let inserted = false
   let replaced = 0
   let out = html.replace(/<script\b([^>]*)><\/script>/gi, (tag, attrs) => {
@@ -572,7 +573,7 @@ function rewriteBundleScriptsHtml(raw, routePath) {
     }
     return ''
   })
-  if (replaced !== expected.length) return raw
+  if (replaced !== found.length) return raw
   // R17：现代浏览器不执行 noModule 兜底脚本，直接移除可少传一段无用 HTML；
   // 该旧浏览器兜底路径与合并后的 core 脚本不兼容，保留也没有意义。
   out = out.replace(/<script\b[^>]*\bnoModule\b[^>]*><\/script>/gi, '')
@@ -4056,6 +4057,12 @@ const PUBLIC_DYNAMIC_CACHE_BUNDLE_KEYS = new Set([
   '/tags/[slug]',
   '/help/[slug]',
   '/download/[platform]',
+  '/news/blog/[slug]',
+  '/company/departments/[slug]',
+  '/en/use-cases/[slug]',
+  '/ja/use-cases/[slug]',
+  '/ko/use-cases/[slug]',
+  '/zh-TW/use-cases/[slug]',
 ])
 const PUBLIC_DYNAMIC_CACHE_MAX_ENTRIES = Number(process.env.IHUI_LOCAL_EDGE_PUBLIC_DYNAMIC_CACHE_MAX || 12000)
 // 只剥离明确的投放/分享追踪参数；其余 query 参数原样参与匹配，命中不了名单就绕过缓存，避免串页。
@@ -5924,7 +5931,8 @@ function publicCacheEntryNeedsBundleRefresh(key, entry) {
   const matched = routePath ? resolveBundleRouteKey(routePath) : null
   const route = matched && jsBundleManifest && jsBundleManifest.routes ? jsBundleManifest.routes[matched] : null
   if (!route || !route.head || !route.tail) return false
-  return !entry.raw.includes('/__edge/js/')
+  if (!entry.raw.includes('/__edge/js/')) return true
+  return matched !== routePath && PUBLIC_DYNAMIC_CACHE_BUNDLE_KEYS.has(matched) && !entry.raw.includes('/__edge/flight/')
 }
 function prewarmPublicPages() {
   if (!(LOGIN_CACHE_TTL_MS > 0)) return Promise.resolve()
@@ -6020,6 +6028,15 @@ function prewarmPublicPages() {
     console.log(`${new Date().toISOString()} prewarm public done ${selectedKeys.length}/${allKeys.length} keys ${Date.now() - prewarmStartedAt}ms fail=${failedKeys.length}`)
     if (failedKeys.length) {
       console.log(`${new Date().toISOString()} prewarm public failed sample ${failedKeys.slice(0, 8).map((key) => `${key} => ${failedReasons.get(key) || 'unknown'}`).join(' | ')}`)
+      // 上游短暂抖动留下的旧原始分片条目不能等到下个 8 分钟节拍才补：20 秒后单独重跑一轮失败项，
+      // 成功后立即恢复合并脚本与瘦身 HTML；上游仍不可用时继续按同样节拍重试，不设次数上限。
+      const retryTimer = setTimeout(() => {
+        if (epoch !== prewarmEpoch) return
+        lastPublicPrewarmAt = 0
+        prewarmPublicPages().catch(() => {})
+      }, 20000)
+      retryTimer.unref?.()
+      console.log(`${new Date().toISOString()} prewarm public retry scheduled in 20s for ${failedKeys.length} keys`)
     }
     // 预热期间派生任务异步压缩落缓存，收尾后再扫一遍缺桶，确保所有显式币种桶都已就绪。
     if (epoch === prewarmEpoch) setTimeout(() => { backfillDerivedCurrencyEntriesFromCache().catch(() => {}) }, 3000).unref?.()
@@ -8483,9 +8500,24 @@ function restorePreparedSnapshotForActiveBuild() {
     const raw = blobs[item.rawRef]
     if (!raw) continue
     // 快照里带合并包标记、正文却仍是上游原始脚本的条目（旧构建残留的 /download/android-apk、/download/desktop
-// 默认中文桶曾出现）：重启恢复时丢弃，交给启动预热重新拉取合并后的 HTML，避免首访下载页退回 55+ 个独立分片。
-if (item.headers && item.headers['x-ihui-edge-jsbundle'] === '1' && raw && !raw.includes('/__edge/js/')) {
+// 默认中文桶曾出现），以及新并入的公开动态模板却未外置 Flight 导致 HTML 膨胀到 400~600KB 的旧条目：
+// 重启恢复时丢弃，交给启动预热重新拉取瘦身后的 HTML，避免首访下载页退回 55+ 独立分片或白扛大 HTML。
+    const snapshotHeaders = item.headers || {}
+    if (snapshotHeaders['x-ihui-edge-jsbundle'] === '1' && raw && !raw.includes('/__edge/js/')) {
       continue
+    }
+    if (raw && isPublicPageCacheKey(item.key)) {
+      const snapshotPublic = publicPageRouteOfKey(item.key)
+      const snapshotRoute = snapshotPublic ? snapshotPublic.path : ''
+      const snapshotBundle = snapshotRoute ? resolveBundleRouteKey(snapshotRoute) : null
+      if (
+        snapshotBundle &&
+        snapshotBundle !== snapshotRoute &&
+        PUBLIC_DYNAMIC_CACHE_BUNDLE_KEYS.has(snapshotBundle) &&
+        !raw.includes('/__edge/flight/')
+      ) {
+        continue
+      }
     }
     const variants = new Map()
     for (const variant of Array.isArray(item.variants) ? item.variants : []) {
