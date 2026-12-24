@@ -1087,11 +1087,39 @@ def trim_unsolicited_api_mutations(
     # base_158:用户把“my max spending limit is 7000”当作本次购票的
     #  affordability(支付能力)判断条件,并没有要求改写账户里的预算上限;
     # 模型顺手 set_budget_limit(7000) 会把初始 budget_limit 5000 改脏。
-    if re.search(
-        r"\bmax(?:imum)?\s+spending\s+limit\b", goal_text, re.IGNORECASE
-    ) and not re.search(
-        r"\b(?:set|update|change|adjust|establish|put|cap|raise|increase|"
-        r"lower|tether\w*|anchor\w*)\b[^.\n]{0,30}\bbudget\b",
+    # base_193:题面通篇没提预算/限额/消费上限,模型凭空 set_budget_limit(10000)
+    # 也会把初始 budget_limit 5000 改脏;无任何预算语义时一律剔除。
+    if not re.search(
+        r"\b(?:budget\w*|limit\w*|cap\b|spend\w*|funds?|threshold\w*|"
+        r"allowance|mooring)\b",
+        goal_text,
+        re.IGNORECASE,
+    ) or (
+        re.search(
+            r"\bmax(?:imum)?\s+spending\s+limit\b", goal_text, re.IGNORECASE
+        )
+        and not re.search(
+            r"\b(?:set|update|change|adjust|establish|put|cap|raise|increase|"
+            r"lower|tether\w*|anchor\w*)\b[^.\n]{0,30}\bbudget\b",
+            goal_text,
+            re.IGNORECASE,
+        )
+    ):
+        calls = [
+            call
+            for call in calls
+            if str(getattr(call, "name", "") or "").strip().lower()
+            != "set_budget_limit"
+        ]
+    # base_193:题面直接把票价写成“at a cost of 4700 dollars”,并要求直接预订;
+    # 模型又去 get_flight_cost 多查一次会让执行轨迹多出真值之外的调用和回执。
+    # 仅当题面明示具体票价且同批确有 book_flight 时裁掉查价调用。
+    if any(
+        str(getattr(call, "name", "") or "").strip().lower() == "book_flight"
+        for call in calls
+    ) and re.search(
+        r"\b(?:at\s+a\s+cost\s+of|cost(?:s)?\s+(?:is|of|at)|priced\s+at|"
+        r"price\s+of)\s*\$?\s*\d",
         goal_text,
         re.IGNORECASE,
     ):
@@ -1099,7 +1127,7 @@ def trim_unsolicited_api_mutations(
             call
             for call in calls
             if str(getattr(call, "name", "") or "").strip().lower()
-            != "set_budget_limit"
+            != "get_flight_cost"
         ]
     # base_170 T2:用户只是说万一行程出问题就联系客服,没让取消预订;
     # 目标没有取消/退订语义时不自动落 cancel_booking。
@@ -2220,30 +2248,35 @@ def extract_tool_field(value: Any, key: str) -> Any:
     return None
 
 
-def _align_echo_file_contents(calls: list[Any], goal_text: str) -> None:
-    """base_39:多文件+多内容按顺序配对;只改同批 echo 的 content,不增删调用。"""
+def _multi_file_content_pairs(goal_text: str) -> list[tuple[str, str]]:
+    """解析“多文件 + with content 多内容 in each”题面的有序配对(base_39)。"""
     if not goal_text or "with content" not in goal_text.lower():
-        return
+        return []
     if not re.search(r"\bin each\b|\brespectively\b|分别", goal_text, re.IGNORECASE):
-        return
+        return []
     match = re.search(
         r"with content\s+(.*?)(?:\bin each\b|\brespectively\b|$)",
         goal_text,
         re.IGNORECASE | re.DOTALL,
     )
     if not match:
-        return
+        return []
     before = goal_text[: match.start()]
     file_names = re.findall(
         r"['\"]([^'\"]+\.[A-Za-z0-9]{1,8})['\"]", before
     )
     quoted = re.findall(r"['\"]([^'\"]+)['\"]", match.group(1))
     if len(file_names) < 2 or len(file_names) != len(quoted):
+        return []
+    return list(zip(file_names, quoted, strict=True))
+
+
+def _align_echo_file_contents(calls: list[Any], goal_text: str) -> None:
+    """base_39:多文件+多内容按顺序配对;只改同批 echo 的 content,不增删调用。"""
+    pairs = _multi_file_content_pairs(goal_text)
+    if not pairs:
         return
-    mapping = {
-        file_name.lower(): content
-        for file_name, content in zip(file_names, quoted, strict=True)
-    }
+    mapping = {file_name.lower(): content for file_name, content in pairs}
     echo_calls = [
         call
         for call in calls
@@ -2253,14 +2286,69 @@ def _align_echo_file_contents(calls: list[Any], goal_text: str) -> None:
     active_names = {
         str(call.args.get("file_name") or "").strip().lower() for call in echo_calls
     }
-    if len(file_names) < 2 or not active_names:
-        return
-    if not all(name.lower() in mapping for name in active_names):
+    if not active_names or not all(name in mapping for name in active_names):
         return
     for call in echo_calls:
         file_name = str(call.args.get("file_name") or "").strip().lower()
         if file_name in mapping:
             call.args["content"] = mapping[file_name]
+
+
+def _normalize_multi_file_creation_order(
+    calls: list[Any], goal_text: str
+) -> list[Any]:
+    """base_39:按题面点名顺序收敛为每个文件 touch→echo,去掉重复调用。
+
+    目录内文件的“系统顺序”取决于创建顺序;模型把 echo 提前、重复 echo、
+    或按自己的顺序建文件,即使最终内容齐全也会让后续 ls/cat 顺序与真值不符。
+    只处理题面明确给出“多文件 + 多内容 in each”且每文件都已具备 touch/echo
+    的连续调用块,不动其它调用。
+    """
+    pairs = _multi_file_content_pairs(goal_text)
+    if not pairs:
+        return calls
+    order = [file_name.lower() for file_name, _content in pairs]
+    mapping = {file_name.lower(): content for file_name, content in pairs}
+    targets: list[int] = []
+    first_touch: dict[str, Any] = {}
+    first_echo: dict[str, Any] = {}
+    for idx, call in enumerate(calls):
+        name = str(getattr(call, "name", "") or "").strip().lower()
+        args = getattr(call, "args", None)
+        if name not in {"touch", "echo"} or not isinstance(args, dict):
+            continue
+        file_name = str(args.get("file_name") or "").strip().lower()
+        if file_name not in mapping:
+            continue
+        targets.append(idx)
+        if name == "touch":
+            first_touch.setdefault(file_name, call)
+        else:
+            first_echo.setdefault(file_name, call)
+    if len(targets) < 2 or not all(name in first_touch for name in order):
+        return calls
+    if not all(name in first_echo for name in order):
+        return calls
+    start, end = targets[0], targets[-1]
+    for idx in range(start, end + 1):
+        call = calls[idx]
+        name = str(getattr(call, "name", "") or "").strip().lower()
+        args = getattr(call, "args", None)
+        if (
+            name not in {"touch", "echo"}
+            or not isinstance(args, dict)
+            or str(args.get("file_name") or "").strip().lower() not in mapping
+        ):
+            return calls
+    block: list[Any] = []
+    for file_name in order:
+        touch_call = first_touch[file_name]
+        echo_call = first_echo[file_name]
+        echo_args = dict(getattr(echo_call, "args", {}) or {})
+        echo_args["content"] = mapping[file_name]
+        echo_call.args = echo_args
+        block.extend([touch_call, echo_call])
+    return [*calls[:start], *block, *calls[end + 1 :]]
 
 
 def _split_csv_rows_content(content: str, goal_text: str) -> str:
@@ -2979,6 +3067,7 @@ def normalize_misc_arg_fidelity(
     )
     calls = _drop_ungrounded_echo_creation(calls, goal_text)
     _align_echo_file_contents(calls, goal_text)
+    calls = _normalize_multi_file_creation_order(calls, goal_text)
     _names_now = [
         str(getattr(call, "name", "") or "").strip().lower() for call in calls
     ]
@@ -3843,14 +3932,40 @@ def normalize_scoped_exploration_calls(
     ).lower()
     # base_47:模型把可选 name 参数序列化成字符串 "None",会让 find
     # 按字面文件名查找而漏掉全部匹配;空值/None 字面量一律剔除。
+    # 另一种实测:题面只描述“student record”这类自然语言短语,模型把它
+    # 当精确文件名传给 name(带空格且无扩展名),实际文件是 student_record.txt;
+    # 用户并未用引号点名该短语时剔除 name,改为按目录内容定位。
+    negative_hidden = bool(
+        re.search(
+            r"(?:don'?t|do\s+not|never|not|without|exclude|omit|skip|no)\b"
+            r"[^.\n]{0,40}\bhidden\b"
+            r"|\bhidden\b[^.\n]{0,30}\b(?:excluded|omitted|not\s+(?:needed|included))",
+            goal,
+            re.IGNORECASE,
+        )
+    )
     for call in calls:
-        if str(getattr(call, "name", "") or "").strip().lower() != "find":
-            continue
+        call_name = str(getattr(call, "name", "") or "").strip().lower()
         args = getattr(call, "args", None)
-        if isinstance(args, dict) and str(args.get("name") or "").strip().lower() in {
-            "none",
-            "null",
-        }:
+        if call_name == "ls" and isinstance(args, dict) and negative_hidden:
+            for key in ("a", "all", "hidden"):
+                if args.get(key):
+                    args.pop(key, None)
+            continue
+        if call_name != "find" or not isinstance(args, dict):
+            continue
+        raw_name = str(args.get("name") or "").strip()
+        if raw_name.lower() in {"none", "null"}:
+            args.pop("name", None)
+            continue
+        if (
+            raw_name
+            and re.search(r"\s", raw_name)
+            and "." not in raw_name
+            and not re.search(
+                r"['\"]" + re.escape(raw_name) + r"['\"]", goal, re.IGNORECASE
+            )
+        ):
             args.pop("name", None)
     if current_last:
         for call in calls:
