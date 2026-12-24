@@ -14784,7 +14784,8 @@
     "pptxSlideshowExit": "スライドショーを終了",
     "pptxSlideshowPrev": "前のスライド",
     "pptxSlideshowNext": "次のスライド",
-    "pptxSlideshowHint": "矢印キーで切り替え · Esc で終了"
+    "pptxSlideshowHint": "矢印キーで切り替え · Esc で終了",
+    "viewAnnotation": "コメントを表示：{label}"
   },
   "chatHistory": {
     "selectModeAriaLabel": "タスクの複数選択モードを切り替え",
@@ -15741,7 +15742,9 @@
     "saving": "保存中…",
     "edit": "編集",
     "reset": "リセット",
-    "searchFieldPlaceholder": "{field}を検索"
+    "searchFieldPlaceholder": "{field}を検索",
+    "richTextPlaceholder": "内容を入力...",
+    "richTextAria": "本文エディター"
   },
   "contactPage": {
     "addressTitle": "会社住所",
@@ -21333,7 +21336,10 @@
       "title": "役割から選ぶ",
       "titleEn": "START BY ROLE",
       "subtitle": "どこから始めるか迷ったら、あなたの役割を選んでよく使う機能へ直接移動。"
-    }
+    },
+    "githubStar": "GitHub で Star を付ける",
+    "githubCommunity": "コミュニティ議論",
+    "githubAwesomePr": "awesome PR を応援"
   },
   "mcp": {
     "delete": "削除",
@@ -25865,7 +25871,9 @@
     "billing": {
       "loginRequired": "ログインすると料金ルール、利用量、請求書を確認できます"
     },
-    "operationFailedRetry": "操作に失敗しました。後でもう一度お試しください。"
+    "operationFailedRetry": "操作に失敗しました。後でもう一度お試しください。",
+    "engineModeTitle": "エージェント実行エンジン",
+    "engineModeDesc": "エージェントの実行・編排を行う場所を選択します。「ローカル」はこの PC で編排とツールを実行し、オンラインサーバー資源を使いません。ブラウザーでローカルを選ぶには ai-service（8803）が起動している必要があります。"
   },
   "shareContentPage": {
     "aiGenerated": "Zhihui AI 生成",

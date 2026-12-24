@@ -14764,7 +14764,8 @@
     "pptxSlideshowExit": "退出放映",
     "pptxSlideshowPrev": "上一张",
     "pptxSlideshowNext": "下一张",
-    "pptxSlideshowHint": "方向键切换 · Esc 退出"
+    "pptxSlideshowHint": "方向键切换 · Esc 退出",
+    "viewAnnotation": "查看批注：{label}"
   },
   "chatHistory": {
     "moveToGroup": "移动到分组",
@@ -15732,7 +15733,9 @@
     "saving": "保存中…",
     "edit": "编辑",
     "reset": "重置",
-    "searchFieldPlaceholder": "搜索{field}"
+    "searchFieldPlaceholder": "搜索{field}",
+    "richTextPlaceholder": "请输入内容...",
+    "richTextAria": "正文编辑"
   },
   "contactPage": {
     "addressTitle": "公司地址",
@@ -21324,7 +21327,10 @@
       "title": "按身份选场景",
       "titleEn": "START BY ROLE",
       "subtitle": "不确定从哪开始？找到你的身份，常用功能一键直达。"
-    }
+    },
+    "githubStar": "去 GitHub 点 Star",
+    "githubCommunity": "社区讨论",
+    "githubAwesomePr": "支持 awesome PR"
   },
   "mcp": {
     "addServer": "添加外部工具",
@@ -26066,7 +26072,9 @@
     "billing": {
       "loginRequired": "登录后查看计费规则、用量与发票记录"
     },
-    "operationFailedRetry": "操作失败，请稍后重试"
+    "operationFailedRetry": "操作失败，请稍后重试",
+    "engineModeTitle": "agent 执行引擎",
+    "engineModeDesc": "选择 agent 执行编排所在位置。「本地」在本机跑编排与工具,不占用线上服务器资源;浏览器端选择本地需本机运行 ai-service(8803)。"
   },
   "shareContentPage": {
     "aiGenerated": "智汇 AI 生成",
