@@ -684,7 +684,6 @@ import adminRelayPluginsRoutes from './admin/relay-plugins.js'
 import relayMonitorPublicRoutes from './relay-monitor-public.js'
 // 告警规则引擎管理(2026-09-16,补强 U)
 import adminRelayAlertRulesRoutes from './admin/relay-alert-rules.js'
-import adminMonitorAlertRulesRoutes from './admin/monitor-alert-rules.js'
 import developerApiKeyGroupsRoutes from './developer/api-key-groups.js'
 // P0-7 API Key 安全粒度管理(2026-07-31 立,admin 侧管理用户/租户 API Key + 过期/IP白名单/模型白名单/token上限)
 import relayApiKeysRoutes from './admin/relay-api-keys.js'
@@ -716,6 +715,7 @@ import magpieMailboxMcpRoutes from './magpie-mailbox-mcp.js'
 // 跨 Agent 记忆 MCP（/mcp/magpie/memory，2026-12-23 第 300 批）
 import magpieMemoryMcpRoutes from './magpie-memory-mcp.js'
 // 本机产物页 Artifacts MCP 与沙箱页面读取（/mcp/magpie/artifacts、/a/*，2026-12-23 第 301 批）
+import magpieArtifactsManageRoutes from './magpie-artifacts-manage.js'
 import magpieArtifactsMcpRoutes from './magpie-artifacts-mcp.js'
 import magpieArtifactsPageRoutes from './magpie-artifacts-page.js'
 import v1MidjourneyRoutes from './v1-midjourney.js'
@@ -1018,7 +1018,7 @@ export function registerRoutes(server: FastifyInstance) {
   // AI 厂商 v2 路由：基于 R4 重构的 callVendor(ctx, reply) 新签名（dashscope/doubao/gemini 部分端点）
   // 与原 /api/ai/* 共存，前端可逐步迁移到 /api/ai/v2/*
   server.register(aiVendorV2Routes, { prefix: '/api/ai' })
-  // AI audio 子模块：TTS/ASR/实时语音 WebSocket（R4 补完）
+  // AI audio 子模块：TTS/ASR/声纹/实时语音 WebSocket（R4 补完）
   server.register(aiAudioRoutes, { prefix: '/api/ai' })
 
   // 客服系统：工单 + 实时会话（工单流程：提交→分配→处理→评级→关闭）
@@ -1703,8 +1703,6 @@ export function registerRoutes(server: FastifyInstance) {
   server.register(relayMonitorPublicRoutes, { prefix: '/api' })
   // 告警规则引擎 CRUD + 立即评估(2026-09-16,补强 U)
   server.register(adminRelayAlertRulesRoutes, { prefix: '/api/admin' })
-  // 监控告警静默规则 CRUD(从 oss-files 拆出,日常告警运维面不强制 TOTP)
-  server.register(adminMonitorAlertRulesRoutes, { prefix: '/api/admin' })
   // 备份作业系统(2026-09-16,补强 V)
   server.register(adminBackupJobsRoutes, { prefix: '/api/admin' })
   // 号池调度精细控制(2026-09-16,补强 Y)
@@ -1809,6 +1807,8 @@ export function registerRoutes(server: FastifyInstance) {
   server.register(magpieArtifactsMcpRoutes)
   // 产物页公开只读沙箱地址 /a/<id>/ 与 /a/<id>@<n>/
   server.register(magpieArtifactsPageRoutes)
+  // 本机制品管理 API /api/magpie/artifacts（列表/元信息/复制/清空；不占用 G3 项目制品 /api/artifacts）
+  server.register(magpieArtifactsManageRoutes)
   // /v1/midjourney/*(Midjourney-Proxy 标准接口:imagine/tasks/:taskId/action/upscale,绝对路径字面量注册)
   server.register(v1MidjourneyRoutes)
   // ===== P0 第三批次对外端点(2026-07-31 立,3 个 OpenAI 协议兼容路由)=====
