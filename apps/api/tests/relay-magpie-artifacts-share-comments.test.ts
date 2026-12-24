@@ -936,4 +936,60 @@ describe('comment seal during take-down (batch 434)', () => {
       await server.close()
     }
   })
+
+  it('injects a syntax-valid visitor comments widget only when comments are enabled', async () => {
+    const server = await newServer()
+    try {
+      const caller = { dir: work, agent: 'claude' }
+      const pub = await publishArtifact(
+        {
+          html: '<!doctype html><html><head><title>Widget</title></head><body><p>Page</p></body></html>',
+          capabilities: { comments: {} },
+        },
+        caller,
+      )
+      const shared = await callArtifactsMcpTool('share_artifact', { id: pub.meta.id }, caller)
+      const shareId = (shared.structuredContent as { shareId: string }).shareId
+      await callArtifactsMcpTool(
+        'share_artifact',
+        { id: pub.meta.id, action: 'set_access', comments: true, default_role: 'comment' },
+        caller,
+      )
+      const page = await server.inject({
+        method: 'GET',
+        url: `/s/${shareId}/`,
+        headers: { accept: 'text/html' },
+      })
+      expect(page.statusCode).toBe(200)
+      expect(page.body).toContain('id="magpie-share-comments-style"')
+      expect(page.body).toContain('id="magpie-share-comments"')
+      expect(page.body).toContain('aria-label","Comments')
+      expect(page.body).toContain('op:"list"')
+      const m = /<div id="magpie-share-comments"[^>]*><\/div><script>([\s\S]*?)<\/script>/.exec(
+        page.body,
+      )
+      expect(m).toBeTruthy()
+      expect(() => new Function(m![1]!)).not.toThrow()
+
+      const withoutComments = await publishArtifact(
+        { html: '<!doctype html><html><body><p>No comments</p></body></html>' },
+        caller,
+      )
+      const plainShare = await callArtifactsMcpTool(
+        'share_artifact',
+        { id: withoutComments.meta.id },
+        caller,
+      )
+      const plainId = (plainShare.structuredContent as { shareId: string }).shareId
+      const plainPage = await server.inject({
+        method: 'GET',
+        url: `/s/${plainId}/`,
+        headers: { accept: 'text/html' },
+      })
+      expect(plainPage.statusCode).toBe(200)
+      expect(plainPage.body).not.toContain('id="magpie-share-comments"')
+    } finally {
+      await server.close()
+    }
+  })
 })
