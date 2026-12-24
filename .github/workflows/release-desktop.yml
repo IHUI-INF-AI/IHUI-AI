@@ -359,6 +359,10 @@ jobs:
       - name: Install beforeBuildCommand deps (Windows NSIS assets)
         if: runner.os == 'Windows'
         shell: bash
+        env:
+          # Windows 上 Git Bash 自带 GNU tar 会把 `C:\...` 路径当成远程主机（Cannot connect to C:），
+          # 导致 llama.rn postinstall 解包失败、主安装步直接中断；--force-local 明确按本地路径处理。
+          TAR_OPTIONS: --force-local
         run: |
           set -euo pipefail
           echo "为 beforeBuildCommand 装 workspace 依赖(sharp + CLI 内置产物所需的 @ihui/* dist 构建链) —— pnpm 认 workspace: 协议,且产物落在仓库根 node_modules"
