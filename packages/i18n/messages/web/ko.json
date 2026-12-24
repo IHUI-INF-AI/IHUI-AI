@@ -11435,6 +11435,33 @@
         "delete": "삭제",
         "noData": "데이터 없음"
       }
+    },
+    "crewSessionPage": {
+      "noStreamResponse": "스트림 응답을 받지 못했습니다",
+      "userStopped": "⏹ 사용자가 중지함",
+      "loadingSession": "세션 불러오는 중...",
+      "backToAgents": "에이전트 관리로 돌아가기",
+      "loadFailed": "불러오기 실패",
+      "retry": "다시 시도",
+      "back": "뒤로",
+      "untitledSession": "제목 없는 세션",
+      "stop": "중지",
+      "startStream": "스트림 실행",
+      "input": "입력",
+      "finalOutput": "최종 출력",
+      "createdCompleted": "생성: {createdAt} · 완료: {completedAt}",
+      "tabTasks": "작업 ({count})",
+      "tabMessages": "메시지 ({count})",
+      "tabArtifacts": "산출물 ({count})",
+      "tabLogs": "실시간 로그 ({count})",
+      "noTasks": "작업 없음",
+      "noMessages": "메시지 없음",
+      "noArtifacts": "산출물 없음",
+      "errorPrefix": "오류: {message}",
+      "liveLogs": "실시간 로그",
+      "running": "실행 중...",
+      "idle": "유휴",
+      "clickToStream": "「스트림 실행」을 클릭하여 시작..."
     }
   },
   "connectors": {

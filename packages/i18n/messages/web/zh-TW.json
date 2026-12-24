@@ -11405,6 +11405,33 @@
         "delete": "刪除",
         "noData": "暫無資料"
       }
+    },
+    "crewSessionPage": {
+      "noStreamResponse": "未取得串流回應",
+      "userStopped": "⏹ 使用者已停止",
+      "loadingSession": "載入工作階段...",
+      "backToAgents": "返回智慧體管理",
+      "loadFailed": "載入失敗",
+      "retry": "重試",
+      "back": "返回",
+      "untitledSession": "未命名工作階段",
+      "stop": "停止",
+      "startStream": "串流執行",
+      "input": "輸入",
+      "finalOutput": "最終輸出",
+      "createdCompleted": "建立: {createdAt} · 完成: {completedAt}",
+      "tabTasks": "任務 ({count})",
+      "tabMessages": "訊息 ({count})",
+      "tabArtifacts": "產物 ({count})",
+      "tabLogs": "即時日誌 ({count})",
+      "noTasks": "暫無任務",
+      "noMessages": "暫無訊息",
+      "noArtifacts": "暫無產物",
+      "errorPrefix": "錯誤: {message}",
+      "liveLogs": "即時日誌",
+      "running": "執行中...",
+      "idle": "閒置",
+      "clickToStream": "點擊「串流執行」開始..."
     }
   },
   "connectors": {
