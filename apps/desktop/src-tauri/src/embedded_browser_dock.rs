@@ -3769,8 +3769,13 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     try { Object.defineProperty(window, '__ihuiUaBrandPatched', { value: true, configurable: true }); } catch (e) {}
   } catch (e) {}
   if (!info || !/Chrome\/|Chromium\/|Edg\//.test(ua)) {
-    try { Object.defineProperty(Navigator.prototype, 'userAgentData', { get: function () { return undefined; }, configurable: true }); }
-    catch (e) { try { Object.defineProperty(navigator, 'userAgentData', { get: function () { return undefined; }, configurable: true }); } catch (e2) {} }
+    try { delete window.NavigatorUAData; } catch (e) {}
+    try { if (typeof window.NavigatorUAData !== 'undefined') Object.defineProperty(window, 'NavigatorUAData', { value: undefined, configurable: true, writable: true }); } catch (e) {}
+    try { delete Navigator.prototype.userAgentData; } catch (e) {}
+    if (typeof navigator.userAgentData !== 'undefined') {
+      try { Object.defineProperty(Navigator.prototype, 'userAgentData', { get: function () { return undefined; }, configurable: true }); }
+      catch (e) { try { Object.defineProperty(navigator, 'userAgentData', { get: function () { return undefined; }, configurable: true }); } catch (e2) {} }
+    }
     return;
   }
   const majorMatch = ua.match(/(?:Chrome|Chromium)\/(\d+)/);
@@ -3781,29 +3786,70 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     ? [{ brand: 'Not_A Brand', version: '24' }, { brand: 'Chromium', version: major }, { brand: 'Microsoft Edge', version: major }]
     : [{ brand: 'Not_A Brand', version: '24' }, { brand: 'Chromium', version: major }, { brand: 'Google Chrome', version: major }];
   const mobile = /Mobile|Android|iPhone|iPad/i.test(ua);
+  const brandsValue = (function () {
+    const list = brands.map(function (b) { return { brand: b.brand, version: b.version }; });
+    try { return Object.freeze(list); } catch (e) { return list; }
+  })();
+  const fullVersionValue = function () {
+    return brands.map(function (b) { return { brand: b.brand, version: b.brand === 'Not_A Brand' ? '24.0.0.0' : full }; });
+  };
   const high = function (hints) {
     if (arguments.length === 0) throw new TypeError("Failed to execute 'getHighEntropyValues' on 'NavigatorUAData': 1 argument required, but only 0 present.");
-    const out = { brands: brands.slice(), mobile: mobile, platform: info.os };
+    let list = [];
+    if (hints != null) {
+      if (typeof hints !== 'object' || typeof hints.length !== 'number') {
+        throw new TypeError("Failed to execute 'getHighEntropyValues' on 'NavigatorUAData': The provided value cannot be converted to a sequence.");
+      }
+      list = Array.prototype.slice.call(hints);
+    }
+    const out = { brands: brandsValue, mobile: mobile, platform: info.os };
     const vals = {
       platformVersion: info.ver,
       architecture: info.arch,
       model: '',
       uaFullVersion: full,
-      fullVersionList: brands.map(function (b) { return { brand: b.brand, version: b.brand === 'Not_A Brand' ? '24.0.0.0' : full }; }),
       bitness: '64',
       wow64: false,
       formFactors: mobile ? ['Mobile'] : ['Desktop'],
     };
-    const list = hints && typeof hints.length === 'number' ? Array.prototype.slice.call(hints) : [];
     for (let i = 0; i < list.length; i++) {
       const k = String(list[i]);
-      if (Object.prototype.hasOwnProperty.call(vals, k)) out[k] = vals[k];
+      if (k === 'fullVersionList') out[k] = fullVersionValue();
+      else if (Object.prototype.hasOwnProperty.call(vals, k)) out[k] = vals[k];
     }
     return Promise.resolve(out);
   };
-  const uaData = { brands: brands.slice(), mobile: mobile, platform: info.os, getHighEntropyValues: high, toJSON: function () { return { brands: brands.slice(), mobile: mobile, platform: info.os }; } };
-  try { Object.defineProperty(Navigator.prototype, 'userAgentData', { get: function () { return uaData; }, configurable: true }); }
-  catch (e) { try { Object.defineProperty(navigator, 'userAgentData', { get: function () { return uaData; }, configurable: true }); } catch (e2) {} }
+  __ihuiMarkNative(high, 'getHighEntropyValues');
+  const toJSON = __ihuiMarkNative(function () { return { brands: brandsValue, mobile: mobile, platform: info.os }; }, 'toJSON');
+  let nativeUAData = null;
+  try {
+    const desc = window.Navigator && Navigator.prototype ? Object.getOwnPropertyDescriptor(Navigator.prototype, 'userAgentData') : null;
+    if (desc && typeof desc.get === 'function') nativeUAData = desc.get.call(navigator);
+  } catch (e) {}
+  const NativeUAData = window.NavigatorUAData;
+  const uaProto = (NativeUAData && NativeUAData.prototype) || (nativeUAData && Object.getPrototypeOf(nativeUAData));
+  let patchedProto = false;
+  if (uaProto) {
+    try {
+      Object.defineProperty(uaProto, 'brands', { configurable: true, enumerable: true, get: function () { return brandsValue; } });
+      Object.defineProperty(uaProto, 'mobile', { configurable: true, enumerable: true, get: function () { return mobile; } });
+      Object.defineProperty(uaProto, 'platform', { configurable: true, enumerable: true, get: function () { return info.os; } });
+      Object.defineProperty(uaProto, 'getHighEntropyValues', { configurable: true, enumerable: true, writable: true, value: high });
+      Object.defineProperty(uaProto, 'toJSON', { configurable: true, enumerable: true, writable: true, value: toJSON });
+      patchedProto = true;
+    } catch (e) {}
+  }
+  let uaData = nativeUAData;
+  if (!uaData && uaProto) {
+    try { uaData = Object.create(uaProto); } catch (e) { uaData = null; }
+  }
+  if (!uaData || !patchedProto) {
+    uaData = { brands: brandsValue, mobile: mobile, platform: info.os, getHighEntropyValues: high, toJSON: toJSON };
+  }
+  if (!(nativeUAData && patchedProto)) {
+    try { Object.defineProperty(Navigator.prototype, 'userAgentData', { get: function () { return uaData; }, configurable: true }); }
+    catch (e) { try { Object.defineProperty(navigator, 'userAgentData', { get: function () { return uaData; }, configurable: true }); } catch (e2) {} }
+  }
 })();
 "#
         .replace("__PLATFORM__", &platform_json);
@@ -5208,6 +5254,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         const chromiumUa = /Chrome\/|Chromium\/|Edg\//.test(ua);
         if (!chromiumUa) {
           def('userAgentData', undefined);
+          try { delete self.NavigatorUAData; } catch (e) {}
+          try { if (typeof self.NavigatorUAData !== 'undefined') Object.defineProperty(self, 'NavigatorUAData', { value: undefined, configurable: true, writable: true }); } catch (e) {}
         } else {
           const majorMatch = ua.match(/(?:Chrome|Chromium)\/(\d+)/);
           const major = majorMatch ? majorMatch[1] : '131';
@@ -5223,26 +5271,62 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
             : /Android/i.test(plat) ? { os: 'Android', ver: '14.0.0', arch: 'arm' }
             : /Linux/i.test(plat) ? { os: 'Linux', ver: '6.8.0', arch: 'x86' }
             : { os: '', ver: '', arch: '' };
+          const brandsValue = (function () {
+            const list = brands.map(function (b) { return { brand: b.brand, version: b.version }; });
+            try { return Object.freeze(list); } catch (e) { return list; }
+          })();
+          const fullVersionValue = function () {
+            return brands.map(function (b) { return { brand: b.brand, version: b.brand === 'Not_A Brand' ? '24.0.0.0' : full }; });
+          };
           const high = function (hints) {
             if (arguments.length === 0) throw new TypeError("Failed to execute 'getHighEntropyValues' on 'NavigatorUAData': 1 argument required, but only 0 present.");
-            const out = { brands: brands.slice(), mobile: mobile, platform: osInfo.os };
+            let list = [];
+            if (hints != null) {
+              if (typeof hints !== 'object' || typeof hints.length !== 'number') {
+                throw new TypeError("Failed to execute 'getHighEntropyValues' on 'NavigatorUAData': The provided value cannot be converted to a sequence.");
+              }
+              list = Array.prototype.slice.call(hints);
+            }
+            const out = { brands: brandsValue, mobile: mobile, platform: osInfo.os };
             const vals = {
               platformVersion: osInfo.ver, architecture: osInfo.arch, model: '',
-              uaFullVersion: full, fullVersionList: brands.map(function (b) { return { brand: b.brand, version: b.brand === 'Not_A Brand' ? '24.0.0.0' : full }; }),
-              bitness: '64', wow64: false, formFactors: mobile ? ['Mobile'] : ['Desktop'],
+              uaFullVersion: full, bitness: '64', wow64: false, formFactors: mobile ? ['Mobile'] : ['Desktop'],
             };
-            const list = hints && typeof hints.length === 'number' ? Array.prototype.slice.call(hints) : [];
             for (let i = 0; i < list.length; i++) {
               const k = String(list[i]);
-              if (Object.prototype.hasOwnProperty.call(vals, k)) out[k] = vals[k];
+              if (k === 'fullVersionList') out[k] = fullVersionValue();
+              else if (Object.prototype.hasOwnProperty.call(vals, k)) out[k] = vals[k];
             }
             return Promise.resolve(out);
           };
-          def('userAgentData', {
-            brands: brands.slice(), mobile: mobile, platform: osInfo.os,
-            getHighEntropyValues: high,
-            toJSON: function () { return { brands: brands.slice(), mobile: mobile, platform: osInfo.os }; },
-          });
+          __ihuiMarkNative(high, 'getHighEntropyValues');
+          const toJSON = __ihuiMarkNative(function () { return { brands: brandsValue, mobile: mobile, platform: osInfo.os }; }, 'toJSON');
+          let nativeWorkerUAData = null;
+          try {
+            const wdesc = Object.getOwnPropertyDescriptor(wp, 'userAgentData') || Object.getOwnPropertyDescriptor(Object.getPrototypeOf(wn) || {}, 'userAgentData');
+            if (wdesc && typeof wdesc.get === 'function') nativeWorkerUAData = wdesc.get.call(wn);
+          } catch (e) {}
+          const NativeWorkerUAData = self.NavigatorUAData || (typeof NavigatorUAData !== 'undefined' ? NavigatorUAData : null);
+          const uaProto = (NativeWorkerUAData && NativeWorkerUAData.prototype) || (nativeWorkerUAData && Object.getPrototypeOf(nativeWorkerUAData));
+          let patchedProto = false;
+          if (uaProto) {
+            try {
+              Object.defineProperty(uaProto, 'brands', { configurable: true, enumerable: true, get: function () { return brandsValue; } });
+              Object.defineProperty(uaProto, 'mobile', { configurable: true, enumerable: true, get: function () { return mobile; } });
+              Object.defineProperty(uaProto, 'platform', { configurable: true, enumerable: true, get: function () { return osInfo.os; } });
+              Object.defineProperty(uaProto, 'getHighEntropyValues', { configurable: true, enumerable: true, writable: true, value: high });
+              Object.defineProperty(uaProto, 'toJSON', { configurable: true, enumerable: true, writable: true, value: toJSON });
+              patchedProto = true;
+            } catch (e) {}
+          }
+          if (!(nativeWorkerUAData && patchedProto)) {
+            let uaData = null;
+            if (uaProto) { try { uaData = Object.create(uaProto); } catch (e) { uaData = null; } }
+            if (!uaData || !patchedProto) {
+              uaData = { brands: brandsValue, mobile: mobile, platform: osInfo.os, getHighEntropyValues: high, toJSON: toJSON };
+            }
+            def('userAgentData', uaData);
+          }
         }
       }
       if (WORKER_CONN) {
@@ -17452,6 +17536,13 @@ mod tests {
         assert!(js.contains("userAgentData"));
         assert!(js.contains("getHighEntropyValues"));
         assert!(js.contains("__ihuiUaBrandPatched"));
+        assert!(js.contains("brandsValue"));
+        assert!(js.contains("NativeUAData && NativeUAData.prototype"));
+        assert!(js.contains("Object.create(uaProto)"));
+        assert!(js.contains("__ihuiMarkNative(high, 'getHighEntropyValues')"));
+        assert!(js.contains("delete window.NavigatorUAData"));
+        assert!(js.contains("nativeWorkerUAData"));
+        assert!(js.contains("delete self.NavigatorUAData"));
         assert!(js.contains("productSub"));
         assert!(js.contains("delete window.chrome"));
         assert!(js.contains("Object.defineProperty(window, 'chrome'"));
