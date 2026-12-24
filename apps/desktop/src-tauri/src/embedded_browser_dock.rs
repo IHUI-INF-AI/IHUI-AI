@@ -17065,6 +17065,20 @@ pub async fn embedded_browser_dock_open(
         .parse()
         .map_err(|e| format!("地址解析失败: {e}"))?;
     let rect = clamp_rect(dock_rect_from_frontend(x, y, width, height, radius.is_some()), &app);
+    // 新前端调用 open 时已带 DOM 实测的完整矩形（含底部圆角），这就是首份权威几何：
+    // 直接记为可信并揭幕。此前这里只写 s.rect 不置 trusted，show_only 会把新标签藏住，
+    // 直到 create_tab 里 5 秒兜底线程才揭开——冷启动首屏因此白白多等 5 秒。
+    if radius.is_some()
+        && x.is_finite()
+        && y.is_finite()
+        && width.is_finite()
+        && height.is_finite()
+        && width >= 80.0
+        && height >= 80.0
+    {
+        DOCK_GEOMETRY_TRUSTED.store(true, Ordering::SeqCst);
+        DOCK_HIDDEN.store(false, Ordering::SeqCst);
+    }
     let should_navigate = navigate.unwrap_or(true);
     {
         let mut s = state(&app);
