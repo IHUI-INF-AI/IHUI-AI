@@ -6,11 +6,13 @@
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { AudioLines, Loader2 } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { Alert, Tooltip } from '@/components/feedback'
 import type { WechatVoiceTranscribeBatchResult, WechatVoiceTranscribeResult } from '@ihui/types'
+type TFn = (key: string, values?: Record<string, string | number>) => string
 import { wechatHubApi } from './wechat-hub-api'
 
 /** 单轮扫描条数；单轮后端最长可能跑 180s，分批节奏由前端控制。 */
@@ -43,6 +45,7 @@ type TranscribePayload = BatchSummary | SinglePayload
  * 跑起来」，不写库，必须显式告知，不能让用户以为已经转好了，也绝不把占位文本当转写稿展示。
  */
 export default function VoiceTranscribeButton({ accountId }: { accountId: string }) {
+  const t = useTranslations('admin.wechatHubUi') as unknown as TFn
   const qc = useQueryClient()
   const [notice, setNotice] = React.useState<string | null>(null)
   const [warning, setWarning] = React.useState<string | null>(null)
@@ -119,9 +122,9 @@ export default function VoiceTranscribeButton({ accountId }: { accountId: string
         const result = payload.result
         if (result.stub) {
           setNotice(null)
-          setWarning('转写引擎暂不可用（本地模型未就绪），未写入检索库')
+          setWarning(t('notReady'))
         } else {
-          setNotice(`已转写 ${result.chars} 字`)
+          setNotice(t('transcribedChars', { count: result.chars }))
           setWarning(null)
         }
       } else {
@@ -138,26 +141,26 @@ export default function VoiceTranscribeButton({ accountId }: { accountId: string
         const isEmpty = scanned === 0 && transcribed === 0 && failed === 0 && skipped === 0
         if (isEmpty) {
           // 压根没有待转写语音：单独提示，不拼零值汇总，也不出引擎不可用类 warning。
-          setNotice('该账号暂无待转写的语音')
+          setNotice(t('noPending'))
           setWarning(null)
         } else {
           const lines = [
-            `扫描 ${scanned} 条 · 成功 ${transcribed} · 失败 ${failed} · 跳过 ${skipped}`,
+            t('summary', { scanned, transcribed, failed, skipped }),
           ]
-          if (remaining > 0) lines.push(`还有 ${remaining} 条未转完，再点一次继续`)
-          setNotice(lines.join('；'))
+          if (remaining > 0) lines.push(t('remaining', { count: remaining }))
+          setNotice(lines.join(t('semicolon')))
 
           if (stubStopped) {
             // 服务端权威信号：引擎未就绪，与「没有语音可转」的终态明确区分开。
-            setWarning('转写引擎暂不可用（本地模型未就绪），未写入检索库；装好模型后再点一次')
+            setWarning(t('notReadyRetry'))
           } else if (zeroProgress) {
             // 兜底判据：本轮零成功，提示引擎侧大概率不可用，而不是已全部转完。
-            setWarning('转写引擎暂不可用（本地模型未就绪），未写入检索库')
+            setWarning(t('notReady'))
           } else if (skipped > 0 || failed > 0) {
             setWarning(
               reasons.length > 0
-                ? reasons.join('；')
-                : '转写引擎暂不可用（本地模型未就绪），未写入检索库',
+                ? reasons.join(t('semicolon'))
+                : t('notReady'),
             )
           } else {
             setWarning(null)
@@ -167,10 +170,10 @@ export default function VoiceTranscribeButton({ accountId }: { accountId: string
       void qc.invalidateQueries({ queryKey: ['wechat-hub', 'messages', accountId] })
     },
     onError: (e) => {
-      const errMsg = toFriendlyOr(e, '语音转写失败')
+      const errMsg = toFriendlyOr(e, t('transcribeFailed'))
       const done = progressRef.current.transcribed
       setNotice(null)
-      setWarning(done > 0 ? `已转写 ${done} 条后中断：${errMsg}；再点一次继续` : errMsg)
+      setWarning(done > 0 ? t('interrupted', { done, reason: errMsg }) : errMsg)
       // 中断前成功写库的条目也要刷新到 UI，不能让列表停在旧数据上。
       void qc.invalidateQueries({ queryKey: ['wechat-hub', 'messages', accountId] })
     },
@@ -178,7 +181,7 @@ export default function VoiceTranscribeButton({ accountId }: { accountId: string
 
   return (
     <div className="flex flex-col gap-1">
-      <Tooltip content="把未转写的语音消息批量转成文本；转完就能被问数、分析、导出与自动回复历史引用（知识库 RAG 需另行导入文档）">
+      <Tooltip content={t('tooltip')}>
         <span className="inline-flex">
           <Button
             size="sm"
@@ -191,12 +194,12 @@ export default function VoiceTranscribeButton({ accountId }: { accountId: string
             ) : (
               <AudioLines className="mr-1 h-3 w-3" />
             )}
-            {mutation.isPending ? `转写中 ${round}/${MAX_ROUNDS}` : '转写语音'}
+            {mutation.isPending ? t('transcribing', { round, max: MAX_ROUNDS }) : t('transcribe')}
           </Button>
         </span>
       </Tooltip>
-      {notice ? <Alert variant="info" title="转写结果" description={notice} /> : null}
-      {warning ? <Alert variant="warning" title="注意" description={warning} /> : null}
+      {notice ? <Alert variant="info" title={t('resultTitle')} description={notice} /> : null}
+      {warning ? <Alert variant="warning" title={t('warningTitle')} description={warning} /> : null}
     </div>
   )
 }

@@ -6,6 +6,7 @@
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Loader2, RefreshCw, Users } from 'lucide-react'
 import {
@@ -21,10 +22,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@ihui/ui-react'
+type TFn = (key: string, values?: Record<string, string | number>) => string
 import { wechatHubApi } from './wechat-hub-api'
 
 /** 群成员快照：bridge 后端可主动拉取；iLink 不支持群聊。 */
 export default function GroupMembersCard({ accountId }: { accountId: string }) {
+  const t = useTranslations('admin.wechatHubUi') as unknown as TFn
   const [conversationId, setConversationId] = React.useState('none')
   const queryClient = useQueryClient()
   const conversationsQuery = useQuery({
@@ -60,18 +63,18 @@ export default function GroupMembersCard({ accountId }: { accountId: string }) {
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2 text-body">
           <Users className="h-4 w-4" />
-          群成员
+          {t('groupMembers')}
         </CardTitle>
-        <CardDescription>bridge 后端支持主动拉取成员快照；iLink 不支持群聊。</CardDescription>
+        <CardDescription>{t('groupMembersDesc')}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="flex gap-2">
           <Select value={conversationId} onValueChange={setConversationId}>
             <SelectTrigger>
-              <SelectValue placeholder="选择群聊" />
+              <SelectValue placeholder={t('selectGroup')} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="none">不选择</SelectItem>
+              <SelectItem value="none">{t('noneSelected')}</SelectItem>
               {groups.map((group) => (
                 <SelectItem key={group.id} value={group.id}>
                   {group.title || group.platformChatId}
@@ -91,35 +94,35 @@ export default function GroupMembersCard({ accountId }: { accountId: string }) {
             ) : (
               <RefreshCw className="mr-1 h-4 w-4" />
             )}
-            拉取成员
+            {t('pullMembers')}
           </Button>
         </div>
         {syncMutation.isError ? (
           <p className="font-[weight:inherit] text-body text-destructive">
-            {toFriendlyOr(syncMutation.error, '同步群成员失败')}
+            {toFriendlyOr(syncMutation.error, t('syncFailed'))}
           </p>
         ) : syncMutation.data && !syncMutation.data.result.ok ? (
           <p className="font-[weight:inherit] text-body text-destructive">
             {syncMutation.data.result.reason ||
               (syncMutation.data.result.status === 'unsupported'
-                ? '当前后端不支持主动拉群成员'
-                : '同步群成员失败')}
+                ? t('unsupportedPull')
+                : t('syncFailed'))}
           </p>
         ) : syncMutation.data ? (
           <p className="font-[weight:inherit] text-body text-muted-foreground">
-            已同步 {syncMutation.data.synced} 人，移除 {syncMutation.data.removed} 人。
+            {t('syncedSummary', { synced: syncMutation.data.synced, removed: syncMutation.data.removed })}
           </p>
         ) : null}
         {conversationId === 'none' ? (
-          <p className="font-[weight:inherit] text-body text-muted-foreground">先选择一个群。</p>
+          <p className="font-[weight:inherit] text-body text-muted-foreground">{t('selectFirst')}</p>
         ) : membersQuery.isLoading ? (
           <div className="font-[weight:inherit] flex items-center gap-2 text-body text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" />
-            加载成员…
+            {t('loadingMembers')}
           </div>
         ) : (membersQuery.data ?? []).length === 0 ? (
           <p className="font-[weight:inherit] text-body text-muted-foreground">
-            暂无成员快照。点「拉取成员」从桥同步，或等入站消息自动补。
+            {t('noMembers')}
           </p>
         ) : (
           <div className="max-h-[220px] space-y-1 overflow-y-auto pr-1">
