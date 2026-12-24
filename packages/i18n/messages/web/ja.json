@@ -41279,7 +41279,11 @@
     "lineDashSolid": "実線",
     "lineDashDash": "破線",
     "lineDashDot": "点線",
-    "lineDashDashDot": "一点鎖線"
+    "lineDashDashDot": "一点鎖線",
+    "shapeShadow": "影",
+    "shapeShadowAria": "{name} の影",
+    "shadowNone": "影なし",
+    "shadowOuter": "外側の影"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "スプレッドシートの読み込みに失敗しました。ファイルが破損していないか確認してください。",
