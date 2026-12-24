@@ -658,6 +658,19 @@ fn container_force_color_profile(spec: &DockContainer) -> Option<&'static str> {
     }
 }
 
+/// 供启动期 `--user-agent` 使用的容器浏览器标识。
+/// SharedWorker / ServiceWorker 等上下文发起的 WebSocket 握手不继承页面 CDP 的 UA 覆盖，
+/// 也不经过按标签的 WebResourceRequested 请求拦截，必须在浏览器进程启动参数里固定 UA。
+/// UA 含双引号或反斜杠时不写入命令行，避免破坏 WebView2 参数的引号边界。
+fn container_startup_user_agent(spec: &DockContainer) -> Option<&str> {
+    let ua = spec.user_agent.as_deref()?.trim();
+    if ua.is_empty() || ua.contains('"') || ua.contains('\\') {
+        None
+    } else {
+        Some(ua)
+    }
+}
+
 /// 容器触控/指针 CSS 媒体特征对应的启动期 Blink 设置。
 /// 0 触摸点固定为纯鼠标（fine + hover）；>0 且移动端为触摸优先（coarse + hover:none）；
 /// >0 且桌面端为触屏笔记本形态（主指针 fine，同时可用 coarse，悬浮 hover）。
@@ -6739,6 +6752,7 @@ fn container_browser_args(container: Option<&DockContainer>) -> String {
                 && !token.starts_with("--dns-prefetch-disable")
                 && !token.starts_with("--blink-settings=")
                 && !token.starts_with("--force-color-profile=")
+                && !token.starts_with("--user-agent=")
                 && !matches!(
                     *token,
                     "--disable-gpu"
@@ -6778,6 +6792,11 @@ fn container_browser_args(container: Option<&DockContainer>) -> String {
             // 两者同源同一 locale，页面内 navigator.language 仍由既有注入保持同一值。
             args.push_str(&format!(" --lang={locale} --accept-lang={langs}"));
         }
+    }
+    if let Some(ua) = container.and_then(container_startup_user_agent) {
+        // 启动期全局 UA：让 SharedWorker / ServiceWorker 等独立网络上下文的
+        // WebSocket 握手也使用容器标识，避免露出宿主 Windows Edge UA。
+        args.push_str(&format!(" --user-agent=\"{ua}\""));
     }
     if let Some(profile) = container.and_then(container_force_color_profile) {
         args.push_str(&format!(" --force-color-profile={profile}"));
@@ -17486,6 +17505,7 @@ pub fn embedded_browser_dock_container_update(
     let old_touch_blink = container_touch_media_blink_settings(&old_spec);
     let old_overlay_scrollbar = container_prefers_overlay_scrollbar(&old_spec);
     let old_color_profile = container_force_color_profile(&old_spec);
+    let old_startup_ua = container_startup_user_agent(&old_spec).map(str::to_string);
     let merged_geo_lat = match &geo_lat_patch {
         Some(v) => *v,
         None => old_spec.geo_latitude,
@@ -17784,7 +17804,8 @@ pub fn embedded_browser_dock_container_update(
     let startup_args_changed =
         old_touch_blink != container_touch_media_blink_settings(&spec)
             || old_overlay_scrollbar != container_prefers_overlay_scrollbar(&spec)
-            || old_color_profile != container_force_color_profile(&spec);
+            || old_color_profile != container_force_color_profile(&spec)
+            || old_startup_ua.as_deref() != container_startup_user_agent(&spec);
     if startup_args_changed && !tab_ids.is_empty() {
         // 触摸/指针 CSS 媒体特征由 WebView2 启动期 --blink-settings 决定，平台滚动条
         // 叠加模式由启动参数 --enable-features=OverlayScrollbar 决定，两者都无法在活 WebView
@@ -19845,6 +19866,18 @@ mod tests {
     }
 
     #[test]
+    #[test]
+    fn container_startup_user_agent_follows_custom_ua() {
+        let mut c = default_container();
+        assert!(!container_browser_args(Some(&c)).contains("--user-agent="));
+        c.user_agent = Some("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36".to_string());
+        let args = container_browser_args(Some(&c));
+        assert_eq!(args.matches("--user-agent=\"").count(), 1);
+        assert!(args.contains("--user-agent=\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36\""));
+        c.user_agent = Some("Mozilla/5.0 (\"quoted\") Custom/1".to_string());
+        assert!(!container_browser_args(Some(&c)).contains("--user-agent="));
+    }
+
     fn container_proxy_is_validated_and_builds_browser_args() {
         assert_eq!(normalize_container_proxy_protocol("SOCKS5h").unwrap(), "socks5");
         assert_eq!(normalize_container_proxy_protocol("").unwrap(), "http");
