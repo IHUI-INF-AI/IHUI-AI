@@ -10285,7 +10285,19 @@
       "notDesktop": "当前不是桌面端，内置浏览器登录不可用。",
       "sessionLine": "会话 {id} · 过期时间 {time}",
       "pollHint": "请在弹出的内置浏览器窗口完成登录，页面每 2.5 秒自动检测。",
-      "resultLine": "共 {total} 个：新增 {imported}，更新 {updated}，跳过 {skipped}，失败 {failed}"
+      "resultLine": "共 {total} 个：新增 {imported}，更新 {updated}，跳过 {skipped}，失败 {failed}",
+      "noProbe": "该智能体尚未接入内置浏览器探针",
+      "desktopOnlyError": "内置浏览器登录需在桌面端使用；普通浏览器无法读取登录态。",
+      "writtenPoolUpdated": "已写入号池：新增 {imported}，更新 {updated}",
+      "writtenPoolTotal": "已写入号池：共 {count} 个账号",
+      "windowClosedNotDone": "登录窗已关闭，登录未完成",
+      "platformOnly": "平台独占：Web 管理端",
+      "providerLabel": "智能体",
+      "capUnsupported": "（未接内置浏览器探针）",
+      "cancel": "取消登录",
+      "sessionMeta": "会话 {id} · 过期时间 {time}",
+      "pendingHint": "请在弹出的内置浏览器窗口完成登录，页面每 2.5 秒自动检测。",
+      "resultSummary": "共 {total} 个：新增 {imported}，更新 {updated}，跳过 {skipped}，失败 {failed}"
     },
     "agentLibraryPanel": {
       "unapplyTitle": "撤销 Library 写入",
