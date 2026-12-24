@@ -3,53 +3,56 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 知识库列表页 × 共享屏装配钉桩(2026-12-06)。
+ * 知识库列表页 Web 原生实现回归钉桩。
  *
- * 钉三件事:
- *  ① 挂载取一次列表(20 条/批),条目映射兜底 null 字段、分类映射进 chips;
- *  ② 搜索词变化由共享屏去抖回吐,承载器据此重查(带 search 参数);
- *  ③ 上拉加载更多追加而不是替换。
+ * 当前页面已从旧共享移动屏迁移为 Web 原生列表，测试对齐现实现：
+ *  ① 挂载按第 1 页、每页 10 条取数，分类与条目字段正确展示，总数驱动分页器；
+ *  ② 搜索框输入经去抖后带 search 从第 1 页重查；
+ *  ③ 分页器下一页以 page=2 重查并展示新页条目，而不是本地追加旧数据。
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import React from 'react'
-import { render, cleanup, waitFor } from '@testing-library/react'
+import { render, cleanup, waitFor, fireEvent } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 import KnowledgeBasePageClient from '../PageClient'
 
-interface CapturedProps {
-  t: (key: string) => string
-  titleText?: string
-  subtitleText?: string
-  items: { id: string; title: string; summary: string | null; categoryName: string | null; authorName: string | null; updatedAt: string | null }[]
-  categories: { id: string; name: string; count: number }[]
-  activeCategoryId: string
-  search: string
-  total: number
-  loading: boolean
-  refreshing: boolean
-  loadingMore: boolean
-  hasMore: boolean
-  error: string
-  onSearchChange: (v: string) => void
-  onCategoryChange: (v: string) => void
-  onLoadMore: () => void
-  onRefresh: () => void
-  onRetry: () => void
-  onSelect: (item: { id: string }) => void
+interface ListQuery {
+  page?: number
+  pageSize?: number
+  search?: string
+  categoryId?: string
+}
+
+interface PagerProps {
+  summary: string
+  page: number
+  totalPages: number
+  onPrev: () => void
+  onNext: () => void
 }
 
 const mocks = vi.hoisted(() => ({
-  captured: null as CapturedProps | null,
-  calls: [] as Record<string, unknown>[],
-  pushes: [] as string[],
+  calls: [] as ListQuery[],
 }))
 
-vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }))
-vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: (u: string) => mocks.pushes.push(u), back: vi.fn() }),
+vi.mock('next-intl', () => ({
+  useLocale: () => 'zh-CN',
+  useTranslations: () => (key: string) => key,
 }))
 vi.mock('@/hooks/use-auth-gate', () => ({ useAuthGate: () => ({ ready: true, allow: true }) }))
-vi.mock('@/components/common', () => ({ AuthGatePrompt: () => React.createElement('div') }))
+vi.mock('@/components/common', () => ({
+  AuthGatePrompt: () => React.createElement('div', { 'data-testid': 'auth-gate' }),
+  ListPager: ({ summary, page, totalPages, onPrev, onNext }: PagerProps) =>
+    React.createElement(
+      'div',
+      { 'data-testid': 'kb-pager' },
+      React.createElement('span', null, summary),
+      React.createElement('button', { type: 'button', onClick: onPrev }, '上一页'),
+      React.createElement('button', { type: 'button', onClick: onNext }, '下一页'),
+      React.createElement('span', null, page + '/' + totalPages),
+    ),
+}))
 
 vi.mock('@ihui/api-client', () => ({
   getKnowledgeBaseCategories: () =>
@@ -57,7 +60,7 @@ vi.mock('@ihui/api-client', () => ({
       success: true,
       data: { list: [{ id: 'c1', name: '入门', count: 3 }] },
     }),
-  listKnowledgeBases: (q: Record<string, unknown>) => {
+  listKnowledgeBases: (q: ListQuery) => {
     mocks.calls.push(q)
     const page = Number(q.page ?? 1)
     return Promise.resolve({
@@ -65,11 +68,13 @@ vi.mock('@ihui/api-client', () => ({
       data: {
         list: [
           {
-            id: `a${page}-1`,
-            title: `文章 ${page}`,
+            id: 'a' + page + '-1',
+            title: '文章 ' + page,
             summary: null,
             categoryName: null,
             authorName: '李春川',
+            coverImage: null,
+            viewCount: 0,
             updatedAt: '2026-12-01T00:00:00Z',
           },
         ],
@@ -79,61 +84,52 @@ vi.mock('@ihui/api-client', () => ({
   },
 }))
 
-vi.mock('@ihui/rn-app/pilot', () => ({
-  KnowledgeBaseListScreen: (props: CapturedProps) => {
-    mocks.captured = props
-    return React.createElement('div', { 'data-testid': 'kb-list-screen' })
-  },
-}))
-
-function lastProps(): CapturedProps {
-  if (!mocks.captured) throw new Error('页面没有渲染 KnowledgeBaseListScreen —— 共享屏被绕开了')
-  return mocks.captured
+function renderPage() {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(
+    React.createElement(
+      QueryClientProvider,
+      { client: qc },
+      React.createElement(KnowledgeBasePageClient),
+    ),
+  )
 }
 
 afterEach(cleanup)
 beforeEach(() => {
-  mocks.captured = null
   mocks.calls = []
-  mocks.pushes = []
 })
 
-describe('知识库列表页 × KnowledgeBaseListScreen 装配', () => {
-  it('挂载取一次列表,条目与分类映射进共享屏', async () => {
-    const { getByTestId } = render(React.createElement(KnowledgeBasePageClient))
-    expect(getByTestId('kb-list-screen')).toBeTruthy()
+describe('知识库列表页 Web 原生实现', () => {
+  it('挂载按第 1 页每页 10 条取数，分类、条目与分页器正常渲染', async () => {
+    const { findByText, getByTestId } = renderPage()
     await waitFor(() => expect(mocks.calls.length).toBe(1))
     expect(mocks.calls[0]?.page).toBe(1)
-    expect(mocks.calls[0]?.pageSize).toBe(20)
-    await waitFor(() => expect(lastProps().items.length).toBe(1))
-    const item = lastProps().items[0]
-    expect(item?.summary).toBeNull()
-    expect(item?.authorName).toBe('李春川')
-    await waitFor(() => expect(lastProps().categories.length).toBe(1))
-    expect(lastProps().titleText).toBe('title')
-    expect(lastProps().subtitleText).toBe('subtitle')
-    expect(lastProps().total).toBe(40)
-    expect(lastProps().hasMore).toBe(true)
+    expect(mocks.calls[0]?.pageSize).toBe(10)
+    expect(mocks.calls[0]?.search).toBeUndefined()
+    expect(await findByText('文章 1')).toBeTruthy()
+    expect(await findByText('入门')).toBeTruthy()
+    expect(await findByText('李春川')).toBeTruthy()
+    expect(getByTestId('kb-pager').textContent).toContain('1 / 4')
   })
 
-  it('搜索词回吐后带 search 重查', async () => {
-    render(React.createElement(KnowledgeBasePageClient))
+  it('搜索框输入经去抖后带 search 从第 1 页重查', async () => {
+    const { getByRole } = renderPage()
     await waitFor(() => expect(mocks.calls.length).toBe(1))
-    lastProps().onSearchChange('备案')
-    await waitFor(() => expect(mocks.calls.length).toBe(2))
+    fireEvent.change(getByRole('searchbox'), { target: { value: '备案' } })
+    await waitFor(() => expect(mocks.calls.length).toBe(2), { timeout: 2000 })
     expect(mocks.calls[1]?.search).toBe('备案')
     expect(mocks.calls[1]?.page).toBe(1)
   })
 
-  it('加载更多追加第二页而不是替换', async () => {
-    render(React.createElement(KnowledgeBasePageClient))
+  it('分页器下一页以 page=2 重查并展示新页条目', async () => {
+    const { findByText, getByText } = renderPage()
     await waitFor(() => expect(mocks.calls.length).toBe(1))
-    await waitFor(() => expect(lastProps().items.length).toBe(1))
-    lastProps().onLoadMore()
+    expect(await findByText('文章 1')).toBeTruthy()
+    fireEvent.click(getByText('下一页'))
     await waitFor(() => expect(mocks.calls.length).toBe(2))
     expect(mocks.calls[1]?.page).toBe(2)
-    await waitFor(() => expect(lastProps().items.length).toBe(2))
-    expect(lastProps().items[1]?.id).toBe('a2-1')
+    expect(await findByText('文章 2')).toBeTruthy()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

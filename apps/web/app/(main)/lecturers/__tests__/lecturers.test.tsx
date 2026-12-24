@@ -3,43 +3,43 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 直播讲师列表页 × 共享屏装配钉桩(2026-12-06)。
+ * 直播讲师列表页 Web 原生实现回归钉桩。
  *
- * 钉三件事:
- *  ① 挂载取 /api/live/lecturers,列表原样交给共享屏;
- *  ② 点卡片按讲师 id 跳详情;
- *  ③ 请求失败时把错误文案交给共享屏错误态(不吞成空列表)。
+ * 当前页面已从旧共享移动屏迁移为 Web 原生列表，测试对齐现实现：
+ *  ① 挂载取 /api/live/lecturers，讲师姓名、头衔与简介正常展示；
+ *  ② 讲师卡片链接指向 /lecturers/<id>；
+ *  ③ 请求失败时展示用户可读错误文案（不吞成空列表）。
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import React from 'react'
-import { render, cleanup, waitFor, act } from '@testing-library/react'
+import { render, cleanup, waitFor, fireEvent } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 import LecturersPage from '../page'
 
-interface CapturedProps {
-  t: (key: string) => string
-  items: { id: string; name: string; avatar: string | null; title: string | null; intro: string | null }[]
-  loading: boolean
-  error: string
-  onRefresh: () => void
-  onSelect: (item: { id: string }) => void
-  onBack: () => void
-}
-
 const mocks = vi.hoisted(() => ({
-  captured: null as CapturedProps | null,
   pushes: [] as string[],
+  apiCalls: [] as string[],
   fail: false,
 }))
 
-vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }))
+vi.mock('next-intl', () => ({
+  useLocale: () => 'zh-CN',
+  useTranslations: () => (key: string) => key,
+}))
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: (u: string) => mocks.pushes.push(u), back: vi.fn() }),
+  useRouter: () => ({
+    push: (u: string) => mocks.pushes.push(u),
+    back: vi.fn(),
+    replace: vi.fn(),
+  }),
+  usePathname: () => '/lecturers',
+  useSearchParams: () => new URLSearchParams(),
 }))
 
 vi.mock('@/lib/api', () => ({
-  apiOrThrow: () => {
+  apiOrThrow: (url: string) => {
+    mocks.apiCalls.push(url)
     if (mocks.fail) return Promise.reject(new Error('网络不可用'))
     return Promise.resolve({
       list: [
@@ -49,16 +49,11 @@ vi.mock('@/lib/api', () => ({
           avatar: null,
           title: '高级讲师',
           intro: '十年一线教学',
+          sort: 0,
+          status: 1,
         },
       ],
     })
-  },
-}))
-
-vi.mock('@ihui/rn-app/pilot', () => ({
-  LiveLecturerListScreen: (props: CapturedProps) => {
-    mocks.captured = props
-    return React.createElement('div', { 'data-testid': 'lecturer-list-screen' })
   },
 }))
 
@@ -69,40 +64,42 @@ function renderPage() {
   )
 }
 
-function lastProps(): CapturedProps {
-  if (!mocks.captured) throw new Error('页面没有渲染 LecturerListScreen —— 共享屏被绕开了')
-  return mocks.captured
-}
-
 afterEach(cleanup)
 beforeEach(() => {
-  mocks.captured = null
   mocks.pushes = []
+  mocks.apiCalls = []
   mocks.fail = false
 })
 
-describe('直播讲师列表页 × LecturerListScreen 装配', () => {
-  it('挂载取讲师列表并原样交给共享屏', async () => {
-    const { getByTestId } = renderPage()
-    expect(getByTestId('lecturer-list-screen')).toBeTruthy()
-    await waitFor(() => expect(lastProps().items.length).toBe(1))
-    expect(lastProps().items[0]?.name).toBe('王老师')
-    expect(lastProps().error).toBe('')
-    expect(lastProps().loading).toBe(false)
+describe('直播讲师列表页 Web 原生实现', () => {
+  it('挂载取讲师列表并展示姓名、头衔与简介', async () => {
+    const { findByText } = renderPage()
+    expect(await findByText('王老师')).toBeTruthy()
+    expect(await findByText('高级讲师')).toBeTruthy()
+    expect(await findByText('十年一线教学')).toBeTruthy()
+    expect(mocks.apiCalls).toEqual(['/api/live/lecturers'])
   })
 
-  it('点卡片按讲师 id 跳详情', async () => {
-    renderPage()
-    await waitFor(() => expect(lastProps().items.length).toBe(1))
-    act(() => lastProps().onSelect({ id: 'L1' }))
-    expect(mocks.pushes).toEqual(['/lecturers/L1'])
+  it('讲师卡片链接指向详情页', async () => {
+    const { findByText } = renderPage()
+    const link = (await findByText('王老师')).closest('a')
+    expect(link?.getAttribute('href')).toBe('/lecturers/L1')
   })
 
-  it('请求失败时错误文案进共享屏错误态', async () => {
+  it('请求失败时展示可读错误文案', async () => {
     mocks.fail = true
-    renderPage()
-    await waitFor(() => expect(lastProps().error).toBe('网络不可用'))
-    expect(lastProps().items.length).toBe(0)
+    const { findByText } = renderPage()
+    expect(await findByText('网络不可用')).toBeTruthy()
+  })
+
+  it('搜索框按姓名或简介本地过滤，清空后恢复列表', async () => {
+    const { findByText, getByRole, queryByText } = renderPage()
+    expect(await findByText('王老师')).toBeTruthy()
+    const input = getByRole('searchbox')
+    fireEvent.change(input, { target: { value: '不存在' } })
+    await waitFor(() => expect(queryByText('王老师')).toBeNull())
+    fireEvent.change(input, { target: { value: '' } })
+    expect(await findByText('王老师')).toBeTruthy()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
