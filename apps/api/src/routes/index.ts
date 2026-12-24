@@ -8,6 +8,7 @@ import { healthRoutes } from './health.js'
 import { authRoutes } from './auth.js'
 import { usersRoutes } from './users.js'
 import { workspaceRoutes } from './workspace.js'
+import { workspaceCollabRoutes } from './workspace-collab.js'
 import { workspaceAiRoutes } from './workspace-ai.js'
 import { workspacePermissionRoutes } from './workspace-permissions.js'
 // 行级归因读取面(2026-11-04):GET/PUT /api/workspace/attribution,判据住 @ihui/shared/attribution
@@ -778,6 +779,7 @@ export function registerRoutes(server: FastifyInstance) {
   server.register(authRoutes, { prefix: '/api/auth' })
   server.register(usersRoutes, { prefix: '/api/users' })
   server.register(workspaceRoutes, { prefix: '/api/workspace' })
+  server.register(workspaceCollabRoutes, { prefix: '/api/workspace' })
   // Workspace AI 能力：swarm/subagents/agent_loop/sandbox/computer_use/codebase_index/permissions 等 15 个子模块
   server.register(workspaceAiRoutes, { prefix: '/api/workspace' })
   server.register(workspacePermissionRoutes, { prefix: '/api/workspace' })

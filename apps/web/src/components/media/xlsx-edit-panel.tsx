@@ -125,6 +125,7 @@ import { recalculateSpreadsheetWorkbook } from '@/lib/spreadsheet-formula'
 import { computeAutoSumFormula } from '@/lib/spreadsheet-autosum'
 import { cn } from '@/lib/utils'
 import { xlsxColumnRef } from './office-preview-helpers'
+import { useOfficeCollab, type OfficeCollabRemoteCell } from '@/hooks/use-office-collab'
 import { SpreadsheetPrintDialog } from './spreadsheet-print-dialog'
 import { XlsxChartPreview } from './xlsx-chart-view'
 
@@ -134,6 +135,8 @@ interface XlsxEditPanelProps {
   readonly onClose: () => void
   /** 保存成功后把编辑稿交给查看器刷新预览。 */
   readonly onSaved?: (blob: Blob, name: string) => void
+  /** 工作区文件 ID:传入后启用多人单元格实时协同(仅登录且工作区文件可用)。 */
+  readonly collabFileId?: string
 }
 
 interface OriginSheetSnapshot {
@@ -834,7 +837,7 @@ function formatPivotPreviewValue(value: number | null): string {
   return value.toLocaleString('zh-CN', { maximumFractionDigits: 4 })
 }
 
-export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelProps) {
+export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: XlsxEditPanelProps) {
   const t = useTranslations('xlsxEdit')
   const ext: SpreadsheetEditExt = React.useMemo(() => spreadsheetExtOf(name), [name])
   const stylesSupported = supportsSpreadsheetStyles(ext)
@@ -903,6 +906,9 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
   const [validationPrompt, setValidationPrompt] = React.useState('')
   const draggingRef = React.useRef(false)
   const editSessionRef = React.useRef<string | null>(null)
+  const collabSendRef = React.useRef<
+    ((sheetName: string, ref: string, raw: string) => void) | null
+  >(null)
   const findCursorRef = React.useRef<CellPoint | null>(null)
   const scrollRef = React.useRef<HTMLDivElement | null>(null)
 
@@ -1226,7 +1232,8 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
       if (!sheet) return
       const currentRaw = sheet.raws[rowIndex]?.[colIndex] ?? ''
       if (currentRaw === raw) return
-      const key = `${sheet.id}!${cellRefAt(sheet, rowIndex, colIndex)}`
+      const ref = cellRefAt(sheet, rowIndex, colIndex)
+      const key = `${sheet.id}!${ref}`
       if (editSessionRef.current !== key) {
         pushHistorySnapshot()
         editSessionRef.current = key
@@ -1236,7 +1243,6 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
           ...current,
           sheets: current.sheets.map((item) => {
             if (item.id !== sheet.id) return item
-            const ref = cellRefAt(item, rowIndex, colIndex)
             const display = displayValueFromRaw(raw, item.styles[ref])
             const rows = item.rows.map((row, r) =>
               r === rowIndex ? row.map((value, c) => (c === colIndex ? display : value)) : row,
@@ -1249,9 +1255,57 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
         }),
         { record: false },
       )
+      collabSendRef.current?.(sheet.name, ref, raw)
     },
     [mutate, pushHistorySnapshot],
   )
+
+  const applyRemoteCell = React.useCallback(
+    (cell: OfficeCollabRemoteCell) => {
+      const parsed = parseCellRefAbs(cell.ref)
+      if (!parsed) return
+      const current = stateRef.current
+      const sheet = current.sheets.find((s) => s.name === cell.sheetName)
+      if (!sheet) return
+      // parseCellRefAbs 的 row 是 1 基行号、col 是 0 基列号,换算成工作表内相对下标。
+      const rowIndex = parsed.row - 1 - sheet.startRow
+      const colIndex = parsed.col - sheet.startCol
+      if (rowIndex < 0 || colIndex < 0 || rowIndex >= sheet.raws.length) return
+      if (colIndex >= (sheet.raws[rowIndex]?.length ?? 0)) return
+      if ((sheet.raws[rowIndex]?.[colIndex] ?? '') === cell.raw) return
+      mutate(
+        (stateNow) => ({
+          ...stateNow,
+          sheets: stateNow.sheets.map((item) => {
+            if (item.id !== sheet.id) return item
+            const ref = cellRefAt(item, rowIndex, colIndex)
+            const display = displayValueFromRaw(cell.raw, item.styles[ref])
+            const rows = item.rows.map((row, r) =>
+              r === rowIndex ? row.map((value, c) => (c === colIndex ? display : value)) : row,
+            )
+            const raws = item.raws.map((row, r) =>
+              r === rowIndex ? row.map((value, c) => (c === colIndex ? cell.raw : value)) : row,
+            )
+            return { ...item, rows, raws }
+          }),
+        }),
+        { record: false },
+      )
+    },
+    [mutate],
+  )
+
+  // 文档字节尚未解析完成时不加入房间:否则先到的远端单元格会因为找不到工作表而被丢弃。
+  const collab = useOfficeCollab(loading || loadError ? undefined : collabFileId, {
+    getLocation: () => {
+      const sheet = activeSheetOf(stateRef.current)
+      const point = selectionRef.current?.anchor
+      if (!sheet || !point) return null
+      return { sheetName: sheet.name, ref: cellRefAt(sheet, point.row, point.col) }
+    },
+    onRemoteCell: applyRemoteCell,
+  })
+  collabSendRef.current = collab.sendCell
 
   const applyAutoSum = React.useCallback(() => {
     const sheet = activeSheetOf(stateRef.current)
@@ -2111,6 +2165,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
       return
     }
     let count = 0
+    const changed: Array<{ row: number; col: number; raw: string }> = []
     resetEditSession()
     mutate((current) => ({
       ...current,
@@ -2128,6 +2183,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
             const nextRaw = rawValue.replaceAll(needle, replaceText)
             const nextDisplay = displayValue.replaceAll(needle, replaceText)
             if (nextRaw !== rawValue || nextDisplay !== displayValue) count += 1
+            if (nextRaw !== rawValue) changed.push({ row: r, col: c, raw: nextRaw })
             nextRaws.push(nextRaw)
             nextRows.push(nextDisplay)
           }
@@ -2137,6 +2193,9 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
         return { ...item, rows, raws }
       }),
     }))
+    for (const item of changed) {
+      collabSendRef.current?.(sheet.name, cellRefAt(sheet, item.row, item.col), item.raw)
+    }
     if (count > 0) toast.success(t('replacedCells', { count }))
     else toast.error(t('notFound', { text: needle }))
   }, [findText, mutate, replaceText, resetEditSession])
@@ -2168,6 +2227,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
       if (parsed.length === 0) return
       const pastedCols = parsed.reduce((max, row) => Math.max(max, row.length), 0)
       if (pastedCols === 0) return
+      const pastedChanges: Array<{ row: number; col: number; raw: string }> = []
       resetEditSession()
       mutate((current) => ({
         ...current,
@@ -2198,6 +2258,9 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
               const destCol = point.col + c
               if (destCol >= neededCols) break
               const raw = sourceRow[c] ?? ''
+              if ((item.raws[destRow]?.[destCol] ?? '') !== raw) {
+                pastedChanges.push({ row: destRow, col: destCol, raw })
+              }
               const style =
                 item.styles[
                   `${xlsxColumnRef(item.startCol + destCol)}${item.startRow + destRow + 1}`
@@ -2209,6 +2272,9 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
           return { ...item, rows, raws }
         }),
       }))
+      for (const item of pastedChanges) {
+        collabSendRef.current?.(sheet.name, cellRefAt(sheet, item.row, item.col), item.raw)
+      }
     },
     [mutate, resetEditSession],
   )
@@ -3099,6 +3165,36 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
           ) : null}
         </div>
         <div className="flex shrink-0 items-center gap-1">
+          {collab.active && collab.connected && collab.peers.length > 0 ? (
+            <div
+              className="mr-1 flex items-center gap-1.5"
+              data-testid="xlsx-collab-presence"
+              data-collab-count={collab.peers.length}
+              title={t('collabConnected')}
+            >
+              <div className="flex -space-x-1.5">
+                {collab.peers.slice(0, 5).map((peer) => (
+                  <span
+                    key={peer.peerId}
+                    data-testid="xlsx-collab-peer"
+                    title={peer.isSelf ? `${peer.name} · ${t('collabSelf')}` : peer.name}
+                    className="inline-flex h-6 w-6 items-center justify-center rounded-full border-2 border-background text-[10px] font-semibold text-white"
+                    style={{ backgroundColor: peer.color }}
+                  >
+                    {Array.from(peer.name.trim())[0] ?? '协'}
+                  </span>
+                ))}
+                {collab.peers.length > 5 ? (
+                  <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-background bg-muted px-1 text-[10px] font-semibold text-muted-foreground">
+                    +{collab.peers.length - 5}
+                  </span>
+                ) : null}
+              </div>
+              <span className="text-label text-muted-foreground">
+                {t('collabOnline', { count: collab.peers.length })}
+              </span>
+            </div>
+          ) : null}
           <Button
             variant="ghost"
             size="sm"
@@ -4681,6 +4777,14 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                           isSingleSelection
                         const active =
                           selection?.anchor.row === rowIndex && selection?.anchor.col === colIndex
+                        const remotePeer = activeSheet
+                          ? collab.peers.find(
+                              (peer) =>
+                                !peer.isSelf &&
+                                peer.sheetName === activeSheet.name &&
+                                peer.ref === ref,
+                            )
+                          : undefined
                         const inSelection = Boolean(
                           rect &&
                           rowIndex >= rect.r1 &&
@@ -4707,9 +4811,13 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                         const cellHyperlink = activeSheet?.hyperlinks?.[ref]
                         const condCss = conditionalStyleAt(rowIndex, colIndex)
                         const mergedCss = { ...cellCss, ...condCss }
+                        const peerCss = remotePeer
+                          ? { outline: `2px solid ${remotePeer.color}`, outlineOffset: -2 }
+                          : {}
                         const cellStyle: React.CSSProperties = isFrozenCell
                           ? {
                               ...mergedCss,
+                              ...peerCss,
                               ...(!mergedCss.backgroundColor
                                 ? { backgroundColor: 'var(--color-background, #fff)' }
                                 : {}),
@@ -4718,12 +4826,13 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                               position: 'sticky',
                               zIndex: frozenTop !== undefined || frozenLeft !== undefined ? 20 : 0,
                             }
-                          : mergedCss
+                          : { ...mergedCss, ...peerCss }
                         return (
                           <td
                             key={`cell-${colIndex}`}
                             data-testid="xlsx-edit-cell"
                             data-cell-ref={activeSheet ? `${activeSheet.id}!${ref}` : undefined}
+                            data-remote-peer={remotePeer?.name}
                             rowSpan={span?.rowSpan}
                             colSpan={span?.colSpan}
                             style={cellStyle}

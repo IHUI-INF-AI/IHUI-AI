@@ -46359,7 +46359,10 @@
     "tabColorViolet": "紫色",
     "cannotHideLastSheet": "至少保留一个可见工作表。",
     "hideSheetAria": "隐藏工作表 {name}",
-    "showSheetAria": "取消隐藏工作表 {name}"
+    "showSheetAria": "取消隐藏工作表 {name}",
+    "collabOnline": "{count} 人在线",
+    "collabConnected": "多人实时协同中,单元格改动会即时同步",
+    "collabSelf": "我"
   },
   "socialInsuranceAssist": {
     "registerRef": "登记受理号",

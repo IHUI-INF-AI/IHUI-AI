@@ -46344,7 +46344,10 @@
     "tabColorViolet": "Violet",
     "cannotHideLastSheet": "Keep at least one visible sheet.",
     "hideSheetAria": "Hide sheet {name}",
-    "showSheetAria": "Show sheet {name}"
+    "showSheetAria": "Show sheet {name}",
+    "collabOnline": "{count} online",
+    "collabConnected": "Live collaboration on — cell edits sync instantly",
+    "collabSelf": "you"
   },
   "socialInsuranceAssist": {
     "registerRef": "Register receipt no.",
