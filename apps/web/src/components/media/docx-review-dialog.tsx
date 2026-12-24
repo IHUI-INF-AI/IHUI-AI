@@ -1,0 +1,423 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+import * as React from 'react'
+import { useTranslations } from 'next-intl'
+import { CheckCheck, FileDiff, Loader2, RotateCcw, Upload, X } from 'lucide-react'
+import { Button, Dialog, DialogContent, DialogHeader, DialogTitle } from '@ihui/ui-react'
+import { toast } from '@/components/common'
+import { downloadBlob } from '@/lib/download'
+import {
+  applyAllDocxRevisions,
+  compareDocxDocuments,
+  readDocxRevisions,
+  type DocxCompareResult,
+  type DocxRevisionAction,
+  type DocxRevisionSummary,
+} from '@/lib/docx-track-changes'
+
+const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+
+interface DocxReviewDialogProps {
+  readonly open: boolean
+  readonly onClose: () => void
+  readonly file: Blob
+  readonly name: string
+}
+
+function withSuffix(name: string, suffix: string): string {
+  const base = name.replace(/\.docx$/i, '')
+  return `${base}-${suffix}.docx`
+}
+
+function isDocxName(name: string): boolean {
+  return /\.docx$/i.test(name.trim())
+}
+
+function formatDate(value: string): string {
+  if (!value) return ''
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+  return date.toLocaleString('zh-CN', { hour12: false })
+}
+
+/**
+ * Word 审阅弹窗：列出待处理修订，支持全部接受/拒绝并导出；
+ * 同时可选取另一份 Word 修订稿与当前文档比较，生成带修订标记的比较稿。
+ */
+export function DocxReviewDialog({ open, onClose, file, name }: DocxReviewDialogProps) {
+  const t = useTranslations('docxReview')
+  const [summary, setSummary] = React.useState<DocxRevisionSummary | null>(null)
+  const [checking, setChecking] = React.useState(false)
+  const [loadFailed, setLoadFailed] = React.useState(false)
+  const [busy, setBusy] = React.useState<'accept' | 'reject' | 'compare' | null>(null)
+  const [author, setAuthor] = React.useState('IHUI 文档比较')
+  const [revisedFile, setRevisedFile] = React.useState<File | null>(null)
+  const [compareResult, setCompareResult] = React.useState<DocxCompareResult | null>(null)
+  const [compareError, setCompareError] = React.useState('')
+  const fileInputRef = React.useRef<HTMLInputElement | null>(null)
+
+  React.useEffect(() => {
+    if (!open) return
+    let cancelled = false
+    setSummary(null)
+    setLoadFailed(false)
+    setCompareResult(null)
+    setCompareError('')
+    setRevisedFile(null)
+    if (fileInputRef.current) fileInputRef.current.value = ''
+    setChecking(true)
+    void file
+      .arrayBuffer()
+      .then((buffer) => readDocxRevisions(new Uint8Array(buffer)))
+      .then((result) => {
+        if (!cancelled) setSummary(result)
+      })
+      .catch(() => {
+        if (!cancelled) setLoadFailed(true)
+      })
+      .finally(() => {
+        if (!cancelled) setChecking(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [open, file])
+
+  const applyRevisions = async (action: DocxRevisionAction): Promise<void> => {
+    if (!summary || summary.revisions.length === 0 || busy) return
+    setBusy(action)
+    try {
+      const buffer = await file.arrayBuffer()
+      const result = await applyAllDocxRevisions(new Uint8Array(buffer), action)
+      if (!result.bytes) {
+        toast.error(t('applyFailed'))
+        return
+      }
+      const copy = new Uint8Array(result.bytes.byteLength)
+      copy.set(result.bytes)
+      const outputName = withSuffix(
+        name,
+        t(action === 'accept' ? 'acceptedSuffix' : 'rejectedSuffix'),
+      )
+      downloadBlob(new Blob([copy], { type: DOCX_MIME }), outputName, { revokeDelayMs: 30_000 })
+      toast.success(t('downloadSuccess', { name: outputName }))
+    } catch {
+      toast.error(t('applyFailed'))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const runCompare = async (selected: File): Promise<void> => {
+    setBusy('compare')
+    setCompareError('')
+    setCompareResult(null)
+    try {
+      const [baseBuffer, revisedBuffer] = await Promise.all([
+        file.arrayBuffer(),
+        selected.arrayBuffer(),
+      ])
+      const result = await compareDocxDocuments(
+        new Uint8Array(baseBuffer),
+        new Uint8Array(revisedBuffer),
+        { author: author.trim() || 'IHUI 文档比较' },
+      )
+      if (result.reason) {
+        setCompareError(t('compareFailed'))
+        return
+      }
+      setCompareResult(result)
+    } catch {
+      setCompareError(t('compareFailed'))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const onPickRevised = (event: React.ChangeEvent<HTMLInputElement>): void => {
+    const selected = event.target.files?.[0] ?? null
+    if (!selected) return
+    if (!isDocxName(selected.name)) {
+      toast.error(t('chooseDocx'))
+      event.target.value = ''
+      return
+    }
+    setRevisedFile(selected)
+    void runCompare(selected)
+  }
+
+  const downloadCompare = (): void => {
+    if (!compareResult?.bytes || compareResult.changes.length === 0) return
+    const copy = new Uint8Array(compareResult.bytes.byteLength)
+    copy.set(compareResult.bytes)
+    const outputName = withSuffix(name, t('compareSuffix'))
+    downloadBlob(new Blob([copy], { type: DOCX_MIME }), outputName, { revokeDelayMs: 30_000 })
+    toast.success(t('downloadSuccess', { name: outputName }))
+  }
+
+  const revisions = summary?.revisions ?? []
+  const hasRevisions = revisions.length > 0
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose()
+      }}
+    >
+      <DialogContent
+        className="max-h-[86vh] max-w-2xl overflow-y-auto"
+        data-testid="docx-review-dialog"
+      >
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2 text-title">
+            <FileDiff className="h-4 w-4" />
+            {t('title')}
+          </DialogTitle>
+        </DialogHeader>
+
+        <div className="mt-3 space-y-4 text-label">
+          <section className="space-y-2 rounded-md border border-border bg-muted/30 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="font-medium text-foreground">{t('existingTitle')}</div>
+                <p className="text-muted-foreground">{t('existingHint')}</p>
+              </div>
+              {hasRevisions ? (
+                <span
+                  className="rounded bg-primary/10 px-2 py-0.5 text-size-badge text-foreground"
+                  data-testid="docx-review-count"
+                >
+                  {t('revisionsCount', {
+                    inserts: summary?.insertCount ?? 0,
+                    deletes: summary?.deleteCount ?? 0,
+                  })}
+                </span>
+              ) : null}
+            </div>
+
+            {checking ? (
+              <p className="flex items-center gap-1.5 text-muted-foreground">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                {t('checking')}
+              </p>
+            ) : loadFailed ? (
+              <p className="text-destructive">{t('loadFailed')}</p>
+            ) : !hasRevisions ? (
+              <p className="rounded-md bg-background px-3 py-2 text-muted-foreground">
+                {t('noRevisions')}
+              </p>
+            ) : (
+              <>
+                {summary && summary.authors.length > 0 ? (
+                  <p className="text-muted-foreground">
+                    {t('authors', { authors: summary.authors.join('、') })}
+                  </p>
+                ) : null}
+                <ul
+                  className="max-h-44 space-y-1.5 overflow-y-auto rounded-md bg-background p-2"
+                  data-testid="docx-review-list"
+                >
+                  {revisions.map((revision) => (
+                    <li
+                      key={revision.id}
+                      className="flex items-start gap-2 rounded border border-border/70 px-2 py-1.5"
+                      data-testid={`docx-review-item-${revision.id}`}
+                    >
+                      <span
+                        className={
+                          revision.kind === 'insert'
+                            ? 'shrink-0 rounded bg-emerald-500/15 px-1.5 py-0.5 text-size-badge text-emerald-700'
+                            : 'shrink-0 rounded bg-destructive/10 px-1.5 py-0.5 text-size-badge text-destructive'
+                        }
+                      >
+                        {t(revision.kind === 'insert' ? 'revisionInsert' : 'revisionDelete')}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="break-words text-foreground">{revision.text}</div>
+                        <div className="text-size-badge text-muted-foreground">
+                          {revision.author}
+                          {revision.date ? ` · ${formatDate(revision.date)}` : ''}
+                        </div>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    variant="default"
+                    size="sm"
+                    type="button"
+                    data-testid="docx-review-accept-all"
+                    disabled={busy !== null}
+                    onClick={() => void applyRevisions('accept')}
+                    className="gap-1.5"
+                  >
+                    {busy === 'accept' ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <CheckCheck className="h-3.5 w-3.5" />
+                    )}
+                    {t('acceptAll')}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    type="button"
+                    data-testid="docx-review-reject-all"
+                    disabled={busy !== null}
+                    onClick={() => void applyRevisions('reject')}
+                    className="gap-1.5"
+                  >
+                    {busy === 'reject' ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <RotateCcw className="h-3.5 w-3.5" />
+                    )}
+                    {t('rejectAll')}
+                  </Button>
+                  <span className="text-size-badge text-muted-foreground">{t('applyHint')}</span>
+                </div>
+              </>
+            )}
+          </section>
+
+          <section className="space-y-2 rounded-md border border-border p-3">
+            <div>
+              <div className="font-medium text-foreground">{t('compareTitle')}</div>
+              <p className="text-muted-foreground">{t('compareHint')}</p>
+            </div>
+            <label className="flex flex-col gap-1">
+              <span className="text-muted-foreground">{t('authorLabel')}</span>
+              <input
+                type="text"
+                value={author}
+                onChange={(event) => setAuthor(event.target.value)}
+                data-testid="docx-review-author"
+                className="h-8 w-full rounded-md border border-border bg-background px-2 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected"
+                placeholder={t('authorPlaceholder')}
+              />
+            </label>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                className="hidden"
+                onChange={onPickRevised}
+                data-testid="docx-review-compare-file"
+              />
+              <Button
+                variant="outline"
+                size="sm"
+                type="button"
+                disabled={busy !== null}
+                onClick={() => fileInputRef.current?.click()}
+                data-testid="docx-review-compare-pick"
+                className="gap-1.5"
+              >
+                {busy === 'compare' ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Upload className="h-3.5 w-3.5" />
+                )}
+                {t('chooseRevised')}
+              </Button>
+              {revisedFile ? (
+                <span className="min-w-0 truncate text-muted-foreground" title={revisedFile.name}>
+                  {t('revisedFileLabel', { name: revisedFile.name })}
+                </span>
+              ) : null}
+              {revisedFile && busy !== 'compare' ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  type="button"
+                  onClick={() => void runCompare(revisedFile)}
+                  data-testid="docx-review-recompare"
+                >
+                  {t('compareAgain')}
+                </Button>
+              ) : null}
+            </div>
+            {busy === 'compare' ? (
+              <p className="flex items-center gap-1.5 text-muted-foreground">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                {t('comparing')}
+              </p>
+            ) : null}
+            {compareError ? <p className="text-destructive">{compareError}</p> : null}
+            {compareResult ? (
+              <div className="space-y-2" data-testid="docx-review-compare-result">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted/40 px-2 py-1.5">
+                  <span data-testid="docx-review-compare-summary">
+                    {t('compareSummary', {
+                      inserted: compareResult.inserted,
+                      deleted: compareResult.deleted,
+                      unchanged: compareResult.unchanged,
+                    })}
+                  </span>
+                  {compareResult.changes.length > 0 ? (
+                    <Button
+                      variant="default"
+                      size="sm"
+                      type="button"
+                      onClick={downloadCompare}
+                      data-testid="docx-review-download-compare"
+                      className="gap-1.5"
+                    >
+                      <FileDiff className="h-3.5 w-3.5" />
+                      {t('downloadCompare')}
+                    </Button>
+                  ) : null}
+                </div>
+                {compareResult.changes.length === 0 ? (
+                  <p className="rounded-md bg-muted/30 px-2 py-2 text-muted-foreground">
+                    {t('noChanges')}
+                  </p>
+                ) : (
+                  <ul
+                    className="max-h-44 space-y-1.5 overflow-y-auto rounded-md border border-border/70 p-2"
+                    data-testid="docx-review-compare-list"
+                  >
+                    {compareResult.changes.map((change) => (
+                      <li
+                        key={change.id}
+                        className="flex items-start gap-2 px-1 py-0.5"
+                        data-testid={`docx-review-change-${change.id}`}
+                      >
+                        <span
+                          className={
+                            change.kind === 'insert'
+                              ? 'shrink-0 rounded bg-emerald-500/15 px-1.5 py-0.5 text-size-badge text-emerald-700'
+                              : 'shrink-0 rounded bg-destructive/10 px-1.5 py-0.5 text-size-badge text-destructive'
+                          }
+                        >
+                          {t(change.kind === 'insert' ? 'revisionInsert' : 'revisionDelete')}
+                        </span>
+                        <span className="min-w-0 flex-1 break-words text-foreground">
+                          {change.text}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            ) : null}
+          </section>
+
+          <div className="flex justify-end">
+            <Button variant="ghost" size="sm" type="button" onClick={onClose} className="gap-1.5">
+              <X className="h-3.5 w-3.5" />
+              {t('close')}
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
+}

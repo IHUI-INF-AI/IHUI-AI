@@ -7,6 +7,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import {
+  FileDiff,
   ImagePlus,
   Loader2,
   RotateCcw,
@@ -21,6 +22,7 @@ import { Button } from '@ihui/ui-react'
 import { toast } from '@/components/common'
 import { RichTextEditor, type RichTextEditorHandle } from '@/components/editor/RichTextEditor'
 import { downloadBlob } from '@/lib/download'
+import { DocxReviewDialog } from './docx-review-dialog'
 import { readImageFileAsDataUrl } from '@/lib/office-image'
 import {
   extractDocxExtras,
@@ -574,6 +576,8 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
   const [loadError, setLoadError] = React.useState('')
   const [saving, setSaving] = React.useState(false)
   const [findOpen, setFindOpen] = React.useState(false)
+  const [reviewOpen, setReviewOpen] = React.useState(false)
+  const [trackChanges, setTrackChanges] = React.useState(false)
   const [findText, setFindText] = React.useState('')
   const [replaceText, setReplaceText] = React.useState('')
   const [matchCase, setMatchCase] = React.useState(false)
@@ -1669,6 +1673,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
         hasImagePatch ? imagePatch : undefined,
         tablePatch,
         pageLayoutPatch,
+        trackChanges ? { author: 'IHUI 用户' } : undefined,
       )
       if (!result.bytes) {
         toast.error(reasonText(result.reason, t))
@@ -1725,6 +1730,30 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
           </span>
         </div>
         <div className="flex shrink-0 items-center gap-1">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setReviewOpen(true)}
+            disabled={loading || !!loadError}
+            data-testid="doc-edit-review-toggle"
+            className="gap-1.5"
+          >
+            <FileDiff className="h-4 w-4" />
+            {t('reviewCompare')}
+          </Button>
+          <label
+            className="inline-flex items-center gap-1.5 px-2 text-label text-muted-foreground"
+            title={t('trackChangesHint')}
+          >
+            <input
+              type="checkbox"
+              checked={trackChanges}
+              onChange={(event) => setTrackChanges(event.target.checked)}
+              data-testid="doc-edit-track-changes"
+              className="h-3.5 w-3.5 accent-primary"
+            />
+            {t('trackChanges')}
+          </label>
           <Button
             variant="ghost"
             size="sm"
@@ -3654,6 +3683,12 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
           </div>
         )}
       </div>
+      <DocxReviewDialog
+        open={reviewOpen}
+        onClose={() => setReviewOpen(false)}
+        file={file}
+        name={name}
+      />
     </div>
   )
 }
