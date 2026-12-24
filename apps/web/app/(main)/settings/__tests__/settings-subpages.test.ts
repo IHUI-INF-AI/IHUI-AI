@@ -21,4 +21,11 @@ describe('设置中心「全部设置」分组', () => {
       expect(SUB_PAGES.some((item) => item.groupKey === key)).toBe(true)
     }
   })
+
+  it('管理员专属企业应用凭据标为 tenantApps 命名空间并限管理员可见', () => {
+    const tenantApps = SUB_PAGES.find((item) => item.href === '/settings/tenant-apps')
+    expect(tenantApps).toBeDefined()
+    expect(tenantApps && 'adminOnly' in tenantApps && tenantApps.adminOnly).toBe(true)
+    expect(tenantApps && 'namespace' in tenantApps && tenantApps.namespace).toBe('tenantApps')
+  })
 })

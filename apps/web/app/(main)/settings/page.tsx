@@ -144,7 +144,11 @@ export default function SettingsPage() {
         <TabsContent value="all" className="min-h-0">
           <div className="space-y-5">
             {SUB_PAGE_GROUP_KEYS.map((groupKey) => {
-              const items = SUB_PAGES.filter((item) => item.groupKey === groupKey)
+              const items = SUB_PAGES.filter(
+                (item) =>
+                  item.groupKey === groupKey &&
+                  (!('adminOnly' in item && item.adminOnly) || canManageTenantApps),
+              )
               if (items.length === 0) return null
               return (
                 <section key={groupKey} aria-labelledby={`settings-group-${groupKey}`}>
@@ -154,6 +158,14 @@ export default function SettingsPage() {
                   <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
                     {items.map((item) => {
                       const Icon = item.icon
+                      const isTenantApps = 'namespace' in item && item.namespace === 'tenantApps'
+                      const title = isTenantApps ? tTenantApps(item.titleKey) : t(item.titleKey)
+                      const desc =
+                        'descKey' in item && item.descKey
+                          ? isTenantApps
+                            ? tTenantApps(item.descKey)
+                            : t(item.descKey)
+                          : null
                       return (
                         <Link
                           key={item.href}
@@ -162,10 +174,8 @@ export default function SettingsPage() {
                         >
                           <Icon className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
                           <div className="min-w-0 flex-1">
-                            <div className="text-body font-medium">{t(item.titleKey)}</div>
-                            {'descKey' in item && item.descKey && (
-                              <p className="mt-0.5 line-clamp-2 meta-text">{t(item.descKey)}</p>
-                            )}
+                            <div className="text-body font-medium">{title}</div>
+                            {desc && <p className="mt-0.5 line-clamp-2 meta-text">{desc}</p>}
                           </div>
                           <ChevronRight
                             className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
