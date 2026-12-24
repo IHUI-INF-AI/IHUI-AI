@@ -5,6 +5,7 @@
 'use client'
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { useTranslations } from 'next-intl'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -50,6 +51,7 @@ export function EditAccountDialog({
   account: AccountRow | null
   onOpenChange: (open: boolean) => void
 }) {
+  const t = useTranslations('admin.accountPoolEditDialog')
   const qc = useQueryClient()
   const [form, setForm] = React.useState<EditForm>(EMPTY_FORM)
   const [proxyMode, setProxyMode] = React.useState<'keep' | 'set' | 'clear'>('keep')
@@ -82,18 +84,18 @@ export function EditAccountDialog({
       return unwrapApiResult(r)
     },
     onSuccess: () => {
-      toast.success('已保存')
+      toast.success(t('saved'))
       void qc.invalidateQueries({ queryKey: ['admin', 'relay', 'account-pool'] })
       onOpenChange(false)
     },
-    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '保存失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('saveFailed')),
   })
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
     if (!account) return
     if (!form.name.trim()) {
-      toast.error('名称必填')
+      toast.error(t('nameRequired'))
       return
     }
     const body: Record<string, unknown> = {
@@ -106,11 +108,11 @@ export function EditAccountDialog({
     if (proxyMode === 'set') {
       const proxy = proxyDraft.trim()
       if (!proxy) {
-        toast.error('请输入代理地址')
+        toast.error(t('proxyRequired'))
         return
       }
       if (!isSupportedProxyUrl(proxy)) {
-        toast.error('代理地址必须是 http(s)/socks5 协议')
+        toast.error(t('proxyProtocol'))
         return
       }
       body.proxyUrl = proxy
@@ -125,10 +127,10 @@ export function EditAccountDialog({
       <DialogContent>
         <form onSubmit={submit} className="space-y-4">
           <DialogHeader>
-            <DialogTitle>编辑账号{account ? `:${account.name}` : ''}</DialogTitle>
+            <DialogTitle>{t('title', { name: account ? `:${account.name}` : '' })}</DialogTitle>
           </DialogHeader>
           <div className="space-y-2">
-            <Label htmlFor="a-name">名称</Label>
+            <Label htmlFor="a-name">{t('name')}</Label>
             <Input
               id="a-name"
               value={form.name}
@@ -138,7 +140,7 @@ export function EditAccountDialog({
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
-              <Label htmlFor="a-priority">优先级</Label>
+              <Label htmlFor="a-priority">{t('priority')}</Label>
               <Input
                 id="a-priority"
                 type="number"
@@ -147,7 +149,7 @@ export function EditAccountDialog({
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="a-weight">权重</Label>
+              <Label htmlFor="a-weight">{t('weight')}</Label>
               <Input
                 id="a-weight"
                 type="number"
@@ -164,7 +166,7 @@ export function EditAccountDialog({
               onCheckedChange={(v) => setForm({ ...form, tempUnschedulable: v })}
             />
             <Label htmlFor="a-temp" className="text-body text-muted-foreground">
-              临时摘除(暂不参与调度)
+              {t('tempOff')}
             </Label>
           </div>
           <div className="space-y-3 rounded-lg bg-muted/30 p-3">
@@ -172,9 +174,9 @@ export function EditAccountDialog({
               <div className="flex min-w-0 items-center gap-2">
                 <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
                 <div className="min-w-0">
-                  <div className="text-body font-medium leading-none">账号代理</div>
+                  <div className="text-body font-medium leading-none">{t('proxyTitle')}</div>
                   <p className="mt-1 text-size-caption text-muted-foreground">
-                    仅对该账号生效，不进入共享代理池
+                    {t('proxyHint')}
                   </p>
                 </div>
               </div>
@@ -185,14 +187,14 @@ export function EditAccountDialog({
                     : 'shrink-0 rounded-md border border-line-container px-2 py-0.5 text-size-caption text-muted-foreground'
                 }
               >
-                {account?.hasProxy ? '已配置' : '直连'}
+                {account?.hasProxy ? t('configured') : t('direct')}
               </span>
             </div>
 
             {account?.hasProxy && proxyMode === 'keep' ? (
               <div className="flex items-center gap-2">
                 <code className="min-w-0 flex-1 truncate rounded-md border border-line-container bg-background px-2 py-1.5 font-mono text-label">
-                  {account.proxyUrlMasked ?? '已配置（脱敏）'}
+                  {account.proxyUrlMasked ?? t('masked')}
                 </code>
                 <Button
                   type="button"
@@ -204,7 +206,7 @@ export function EditAccountDialog({
                     setProxyVisible(false)
                   }}
                 >
-                  更换
+                  {t('replace')}
                 </Button>
                 <Button
                   type="button"
@@ -213,7 +215,7 @@ export function EditAccountDialog({
                   className="text-muted-foreground"
                   onClick={() => setProxyMode('clear')}
                 >
-                  清除
+                  {t('clear')}
                 </Button>
               </div>
             ) : null}
@@ -228,7 +230,7 @@ export function EditAccountDialog({
                   setProxyVisible(false)
                 }}
               >
-                设置代理
+                {t('setProxy')}
               </Button>
             ) : null}
 
@@ -238,21 +240,21 @@ export function EditAccountDialog({
                   id="a-proxy"
                   visible={proxyVisible}
                   onVisibleChange={setProxyVisible}
-                  showLabel="显示代理地址"
-                  hideLabel="隐藏代理地址"
+                  showLabel={t('showProxy')}
+                  hideLabel={t('hideProxy')}
                   value={proxyDraft}
                   onChange={(e) => setProxyDraft(e.target.value)}
-                  placeholder="http://user:pass@host:port 或 socks5://host:port"
+                  placeholder={t('proxyPlaceholder')}
                   autoComplete="off"
                   spellCheck={false}
                   className="font-mono text-label"
                 />
                 <p className="text-size-caption text-muted-foreground">
-                  支持 http(s):// 与 socks5://，保存后聊天、换票、巡检都走该出口。
+                  {t('proxySupport')}
                 </p>
                 {account?.hasProxy ? (
                   <p className="text-size-caption text-muted-foreground">
-                    当前：{account.proxyUrlMasked ?? '已配置（脱敏）'}
+                    {t('current', { proxy: account.proxyUrlMasked ?? t('masked') })}
                   </p>
                 ) : null}
                 <div className="flex justify-end">
@@ -266,7 +268,7 @@ export function EditAccountDialog({
                       setProxyVisible(false)
                     }}
                   >
-                    取消
+                    {t('cancel')}
                   </Button>
                 </div>
               </div>
@@ -275,7 +277,7 @@ export function EditAccountDialog({
             {proxyMode === 'clear' ? (
               <div className="space-y-2">
                 <p className="rounded-md bg-amber-500/10 px-2 py-1.5 text-size-caption text-amber-600 dark:text-amber-400">
-                  保存后将移除该账号的代理，回落到共享代理池或直连。
+                  {t('clearWarning')}
                 </p>
                 <div className="flex justify-end">
                   <Button
@@ -284,7 +286,7 @@ export function EditAccountDialog({
                     variant="ghost"
                     onClick={() => setProxyMode('keep')}
                   >
-                    撤销
+                    {t('undo')}
                   </Button>
                 </div>
               </div>
@@ -292,11 +294,11 @@ export function EditAccountDialog({
           </div>
           <DialogFooter>
             <Button type="button" variant="tertiary" onClick={() => onOpenChange(false)}>
-              取消
+              {t('cancel')}
             </Button>
             <Button type="submit" disabled={editMut.isPending}>
               {editMut.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-              保存
+              {t('save')}
             </Button>
           </DialogFooter>
         </form>

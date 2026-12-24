@@ -20,7 +20,13 @@ import {
   ConfiguredShareSite,
   EffectiveShareSite,
   SetShareSite,
+  createShareInviteLink,
+  getShareAccess,
   importSharedArtifact,
+  revokeShareInviteLink,
+  setShareAccess,
+  type CreateInviteOptions,
+  type ShareAccessPatch,
 } from '../../services/relay-magpie-artifacts-share.js'
 import {
   artifactTypeByID,
@@ -70,6 +76,60 @@ function shareSiteState(configured: string) {
     configured,
     envOverride: Boolean(String(process.env.MAGPIE_SHARE_SITE ?? '').trim()),
   }
+}
+
+function pickString(raw: Record<string, unknown>, ...keys: string[]): string {
+  for (const key of keys) {
+    const value = raw[key]
+    if (typeof value === 'string' && value.trim()) return value.trim()
+  }
+  return ''
+}
+
+function optionalNumber(raw: Record<string, unknown>, ...keys: string[]): number | undefined {
+  for (const key of keys) {
+    const value = raw[key]
+    if (value === undefined || value === null || value === '') continue
+    const n = typeof value === 'number' ? value : Number(value)
+    if (!Number.isFinite(n)) throw new ArtifactError('bad_request', `${keys[0]} must be a number`)
+    return n
+  }
+  return undefined
+}
+
+function shareAccessPatch(raw: Record<string, unknown>): ShareAccessPatch {
+  const patch: ShareAccessPatch = {}
+  const access = pickString(raw, 'access')
+  const defaultRole = pickString(raw, 'defaultRole', 'default_role')
+  const inviteEmail = pickString(raw, 'inviteEmail', 'invite_email')
+  const inviteVisitor = pickString(raw, 'inviteVisitor', 'invite_visitor')
+  const denyVisitor = pickString(raw, 'denyVisitor', 'deny_visitor')
+  const decideRequestId = pickString(
+    raw,
+    'decideRequestId',
+    'decide_request_id',
+    'requestId',
+    'request_id',
+  )
+  const decision = pickString(raw, 'decision')
+  const inviteRole = pickString(raw, 'inviteRole', 'invite_role')
+  const remove = pickString(raw, 'remove')
+  if (access) patch.access = access
+  if (defaultRole) patch.defaultRole = defaultRole
+  if (inviteEmail) patch.inviteEmail = inviteEmail
+  if (inviteVisitor) patch.inviteVisitor = inviteVisitor
+  if (denyVisitor) patch.denyVisitor = denyVisitor
+  if (decideRequestId) patch.decideRequestId = decideRequestId
+  if (decision) patch.decision = decision
+  if (inviteRole) patch.inviteRole = inviteRole
+  if (remove) patch.remove = remove
+  if (raw.comments !== undefined) {
+    if (typeof raw.comments !== 'boolean') {
+      throw new ArtifactError('bad_request', 'comments must be true or false')
+    }
+    patch.comments = raw.comments
+  }
+  return patch
 }
 
 const relayArtifactsAdminRoutes: FastifyPluginAsync = async (server) => {
@@ -213,6 +273,59 @@ const relayArtifactsAdminRoutes: FastifyPluginAsync = async (server) => {
           url: artifactPageUrl(imported.meta.id, 0, process.env),
         }),
       )
+    } catch (err) {
+      return sendError(reply, err)
+    }
+  })
+
+  server.get('/relay/artifacts/share-access', async (request, reply) => {
+    setNoStore(reply)
+    try {
+      const query = (request.query ?? {}) as Record<string, unknown>
+      const id = typeof query.id === 'string' ? query.id.trim() : ''
+      if (!id) throw new ArtifactError('bad_request', 'id is required')
+      return reply.send(success({ id, ...(await getShareAccess(id, process.env)) }))
+    } catch (err) {
+      return sendError(reply, err)
+    }
+  })
+
+  server.post('/relay/artifacts/share-access', async (request, reply) => {
+    setNoStore(reply)
+    try {
+      const raw = bodyObject(request)
+      const id = requiredId(raw)
+      const action = pickString(raw, 'action').toLowerCase() || 'set'
+      if (action === 'get' || action === 'state') {
+        return reply.send(success({ id, ...(await getShareAccess(id, process.env)) }))
+      }
+      if (action === 'invite' || action === 'invite-link' || action === 'create-link') {
+        const opts: CreateInviteOptions = {}
+        const role = pickString(raw, 'role', 'invite_role', 'inviteRole')
+        if (role) opts.role = role
+        const maxUses = optionalNumber(raw, 'maxUses', 'max_uses')
+        if (maxUses !== undefined) opts.maxUses = maxUses
+        const ttlHours = optionalNumber(raw, 'ttlHours', 'ttl_hours')
+        if (ttlHours !== undefined) opts.ttlHours = ttlHours
+        return reply.send(
+          success({ id, ...(await createShareInviteLink(id, opts, process.env)), artifactId: id }),
+        )
+      }
+      if (action === 'revoke' || action === 'revoke-link') {
+        const linkId = pickString(raw, 'linkId', 'link_id', 'inviteToken', 'invite_token', 'token')
+        if (!linkId) throw new ArtifactError('bad_request', 'link_id is required')
+        return reply.send(
+          success({ id, ...(await revokeShareInviteLink(id, linkId, process.env)) }),
+        )
+      }
+      if (action !== 'set' && action !== 'update') {
+        throw new ArtifactError(
+          'bad_request',
+          `unknown share-access action ${JSON.stringify(action)}`,
+        )
+      }
+      const state = await setShareAccess(id, shareAccessPatch(raw), process.env)
+      return reply.send(success({ id, ...state }))
     } catch (err) {
       return sendError(reply, err)
     }

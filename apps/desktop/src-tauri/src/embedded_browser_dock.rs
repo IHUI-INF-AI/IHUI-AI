@@ -618,6 +618,34 @@ fn clean_container_webgl_string(raw: &str, label: &str) -> Result<Option<String>
     Ok(Some(trimmed.to_string()))
 }
 
+/// 判断容器配置是否属于移动端形态（UA 或系统平台字段命中移动端关键字）。
+/// 页面注入脚本与浏览器启动参数共用这一判据，避免触控媒体特征两处漂移。
+fn container_spec_is_mobile(spec: &DockContainer) -> bool {
+    let ua = spec.user_agent.as_deref().unwrap_or("").to_ascii_lowercase();
+    let plat = spec.platform.as_deref().unwrap_or("").to_ascii_lowercase();
+    ua.contains("mobile")
+        || ua.contains("android")
+        || ua.contains("iphone")
+        || ua.contains("ipad")
+        || plat.contains("iphone")
+        || plat.contains("ipad")
+        || plat.contains("android")
+}
+
+/// 容器触控/指针 CSS 媒体特征对应的启动期 Blink 设置。
+/// 0 触摸点固定为纯鼠标（fine + hover）；>0 且移动端为触摸优先（coarse + hover:none）；
+/// >0 且桌面端为触屏笔记本形态（主指针 fine，同时可用 coarse，悬浮 hover）。
+fn container_touch_media_blink_settings(spec: &DockContainer) -> Option<&'static str> {
+    let touch = spec.max_touch_points?;
+    if touch == 0 {
+        Some("primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4")
+    } else if container_spec_is_mobile(spec) {
+        Some("primaryHoverType=1,availableHoverTypes=1,primaryPointerType=2,availablePointerTypes=2")
+    } else {
+        Some("primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=6")
+    }
+}
+
 /// 把容器环境配置翻译成 CDP 覆盖调用参数（按需生成，空配置不调用）。
 fn container_screen_cdp_call(spec: &DockContainer) -> Option<(&'static str, String)> {
     if spec.screen_width.is_none() && spec.screen_height.is_none() && spec.device_pixel_ratio.is_none() {
@@ -2828,18 +2856,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
             serde_json::to_string(&dynamic_range).unwrap_or_else(|_| "null".to_string());
         let prefers_reduced_data_json = serde_json::to_string(&prefers_reduced_data)
             .unwrap_or_else(|_| "null".to_string());
-        let mobile_json = {
-            let ua = spec.user_agent.as_deref().unwrap_or("").to_ascii_lowercase();
-            let plat = spec.platform.as_deref().unwrap_or("").to_ascii_lowercase();
-            let mobile = ua.contains("mobile")
-                || ua.contains("android")
-                || ua.contains("iphone")
-                || ua.contains("ipad")
-                || plat.contains("iphone")
-                || plat.contains("ipad")
-                || plat.contains("android");
-            if mobile { "true" } else { "false" }
-        };
+        let mobile_json = if container_spec_is_mobile(spec) { "true" } else { "false" };
         let screen = r#"(function () {
   if (__ihuiGuard['__ihuiScreenPatched']) return;
   __ihuiGuard['__ihuiScreenPatched'] = true;
@@ -6683,6 +6700,7 @@ fn container_browser_args(container: Option<&DockContainer>) -> String {
                 && !token.starts_with("--accept-lang=")
                 && !token.starts_with("--disable-quic")
                 && !token.starts_with("--dns-prefetch-disable")
+                && !token.starts_with("--blink-settings=")
                 && !matches!(
                     *token,
                     "--disable-gpu"
@@ -6722,6 +6740,12 @@ fn container_browser_args(container: Option<&DockContainer>) -> String {
             // 两者同源同一 locale，页面内 navigator.language 仍由既有注入保持同一值。
             args.push_str(&format!(" --lang={locale} --accept-lang={langs}"));
         }
+    }
+    if let Some(touch_media) = container.and_then(container_touch_media_blink_settings) {
+        // 容器配置了触摸点数时把 CSS 真实媒体查询也固定到同一形态：
+        // 0 点隐藏宿主触屏（any-pointer: coarse 不再泄漏宿主硬件），移动端为触摸优先，
+        // 桌面触屏为 fine 主指针 + coarse 可用，与页面内 matchMedia 判据保持同源。
+        args.push_str(&format!(" --blink-settings={touch_media}"));
     }
     args
 }
@@ -17412,6 +17436,7 @@ pub fn embedded_browser_dock_container_update(
     };
     let old_spec = container_spec_by_id(&app, &id)
         .ok_or_else(|| format!("身份容器不存在: {id}"))?;
+    let old_touch_blink = container_touch_media_blink_settings(&old_spec);
     let merged_geo_lat = match &geo_lat_patch {
         Some(v) => *v,
         None => old_spec.geo_latitude,
@@ -17707,6 +17732,75 @@ pub fn embedded_browser_dock_container_update(
             .ok_or_else(|| format!("身份容器不存在: {id}"))?
     };
     let tab_count = tab_ids.len();
+    let touch_blink_changed =
+        old_touch_blink != container_touch_media_blink_settings(&spec);
+    if touch_blink_changed && !tab_ids.is_empty() {
+        // 触摸/指针 CSS 媒体特征由 WebView2 启动期 --blink-settings 决定，无法在活 WebView
+        // 上热改；配置变化时按「休眠标签」既有机制释放旧 webview 并用新参数重建：当前
+        // 活动标签立即恢复，其余标签保持休眠、点击时按原 URL 重建，保证新旧页面 CSS 与
+        // matchMedia 始终同源。
+        let live_ids: Vec<u64> = {
+            let s = state(&app);
+            s.tabs
+                .iter()
+                .filter(|t| t.container == id && !t.discarded)
+                .map(|t| t.id)
+                .collect()
+        };
+        if !live_ids.is_empty() {
+            let active_id = {
+                let s = state(&app);
+                s.active.filter(|a| live_ids.contains(a))
+            };
+            for tab_id in &live_ids {
+                close_host(&app, *tab_id);
+            }
+            {
+                let mut s = state(&app);
+                for tab_id in &live_ids {
+                    if let Some(tab) = s.tabs.iter_mut().find(|t| t.id == *tab_id) {
+                        tab.discarded = true;
+                    }
+                    s.last_used_ms.remove(tab_id);
+                }
+            }
+            emit_tabs(&app);
+            let app_bg = app.clone();
+            tauri::async_runtime::spawn(async move {
+                if let Some(active) = active_id {
+                    let _ = tauri::async_runtime::spawn_blocking(move || {
+                        // 旧宿主窗的异步关闭还没落地就立刻建新 WebView2 会撞
+                        // HRESULT 0x8007139F（组或资源状态不正确），必须等旧窗与
+                        // 旧子 WebView 都被 Tauri 回收后再按新启动参数重建。
+                        let deadline = Instant::now() + Duration::from_secs(5);
+                        loop {
+                            let gone = app_bg.get_window(&host_label(active)).is_none()
+                                && app_bg.get_webview(&tab_label(active)).is_none();
+                            if gone || Instant::now() >= deadline {
+                                break;
+                            }
+                            std::thread::sleep(Duration::from_millis(80));
+                        }
+                        std::thread::sleep(Duration::from_millis(250));
+                        if let Err(e) = switch_tab(&app_bg, active) {
+                            log::warn!(
+                                "[embedded-browser-dock] 触摸媒体参数变更后重建活动标签失败 id={active}: {e}"
+                            );
+                            emit_tabs(&app_bg);
+                        }
+                    })
+                    .await;
+                } else {
+                    emit_tabs(&app_bg);
+                }
+            });
+            log::info!(
+                "[embedded-browser-dock] 触摸媒体参数变更重建容器标签 id={id} tabs={tab_count} active={active_id:?}"
+            );
+            emit_tabs(&app);
+            return Ok(containers_json(&app));
+        }
+    }
     if !tab_ids.is_empty() {
         let app_bg = app.clone();
         let spec_bg = spec.clone();
@@ -19659,6 +19753,24 @@ mod tests {
         assert!(base_args.contains("IsolateOrigins,site-per-process"));
         assert!(base_args.contains("--disable-site-isolation-trials"));
         assert_eq!(base_args.matches("--disable-site-isolation-trials").count(), 1);
+        assert!(!base_args.contains("--blink-settings="));
+        spec.max_touch_points = Some(0);
+        let touch0_args = container_browser_args(Some(&spec));
+        assert!(touch0_args.contains(
+            "--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4"
+        ));
+        spec.max_touch_points = Some(5);
+        let touch5_args = container_browser_args(Some(&spec));
+        assert!(touch5_args.contains("availablePointerTypes=6"));
+        spec.user_agent = Some("Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36".to_string());
+        let mobile_args = container_browser_args(Some(&spec));
+        assert!(mobile_args.contains(
+            "--blink-settings=primaryHoverType=1,availableHoverTypes=1,primaryPointerType=2,availablePointerTypes=2"
+        ));
+        assert_eq!(mobile_args.matches("--blink-settings=").count(), 1);
+        spec.max_touch_points = None;
+        assert!(!container_browser_args(Some(&spec)).contains("--blink-settings="));
+        spec.user_agent = None;
         spec.proxy = Some(DockProxyConfig {
             protocol: "socks5".to_string(),
             host: "2001:db8::1".to_string(),

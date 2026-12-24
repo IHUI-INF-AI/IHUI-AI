@@ -158,4 +158,11 @@ describe('全部功能 · 补录清单（ALL_EXTRA_FEATURE_GROUPS）', () => {
       expect(byHref.get(href)?.dynamicLabel, href).toBe(label)
     }
   })
+
+  it('子智能体派单、协作拓扑与会话收藏补齐进全部功能目录', () => {
+    const byHref = new Map(items.map((item) => [item.href, item]))
+    expect(byHref.get('/subagents/dispatch')?.dynamicLabel).toBe('新建子代理派单')
+    expect(byHref.get('/subagents/topology')?.dynamicLabel).toBe('协作拓扑')
+    expect(byHref.get('/chat/favorites')?.dynamicLabel).toBe('会话收藏')
+  })
 })

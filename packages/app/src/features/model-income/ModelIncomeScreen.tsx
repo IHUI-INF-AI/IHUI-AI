@@ -166,10 +166,19 @@ export function ModelIncomeScreen({
     >
       <View style={styles.summaryCard}>
         <View style={styles.sumTop}>
-          <Text style={styles.sumLabel}>
-            {t('modelIncome.accumulated')}{' '}
-            <Text style={styles.sumAmount}>{accumulated.toFixed(2)}</Text> {t('modelIncome.yuan')}
-          </Text>
+          <View style={styles.sumLeading}>
+            <Text style={styles.sumLabel}>{t('modelIncome.accumulated')}</Text>
+            <MoneyNumberText
+              value={accumulated}
+              format={moneyNumberFormatYuan}
+              formatCount={moneyNumberFormatYuanCount}
+              textStyle={styles.sumAmount}
+              lineHeight={rnType.subtitle.lineHeight}
+              baseColor={tk.text.primary}
+              tone="money"
+            />
+            <Text style={styles.sumLabel}>{t('modelIncome.yuan')}</Text>
+          </View>
           <Button onPress={onOpenWithdraw} disabled={withdrawDisabled}>
             {t('modelIncome.withdrawBtn')}
           </Button>
@@ -446,7 +455,19 @@ function createStyles(tk: AppThemeTokens) {
       ...cardSurface(tk),
       padding: rnSpacing.md,
     },
-    sumTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    sumTop: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: rnSpacing.sm,
+    },
+    sumLeading: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      flexWrap: 'wrap',
+      gap: rnSpacing['2xs'],
+    },
     sumLabel: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,

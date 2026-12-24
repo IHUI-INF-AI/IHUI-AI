@@ -22,12 +22,15 @@ import {
   Database,
   Folder,
   FolderInput,
+  Globe,
   Loader2,
   PackageOpen,
   Pencil,
   Pin,
   PinOff,
+  Plus,
   RefreshCw,
+  Upload,
   X,
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -45,6 +48,11 @@ import {
   type AdminArtifactList,
   type ArtifactFilterChip,
 } from './artifacts-admin-helpers'
+import {
+  ArtifactsImportDialog,
+  ArtifactsNewDialog,
+  ArtifactsShareSiteDialog,
+} from './artifacts-admin-actions'
 
 const GUIDE_STORAGE_KEY = 'ihui.magpie.artifacts.guide.open'
 const CHIPS: Array<{ id: ArtifactFilterChip; label: string }> = [
@@ -97,6 +105,9 @@ export function ArtifactsAdminPanel() {
   const [folderId, setFolderId] = React.useState<string | null>(null)
   const [folderValue, setFolderValue] = React.useState('')
   const [storageId, setStorageId] = React.useState<string | null>(null)
+  const [shareSiteOpen, setShareSiteOpen] = React.useState(false)
+  const [newOpen, setNewOpen] = React.useState(false)
+  const [importOpen, setImportOpen] = React.useState(false)
 
   React.useEffect(() => {
     try {
@@ -177,6 +188,9 @@ export function ArtifactsAdminPanel() {
     setFolderId(null)
     setStorageId(null)
   }, [])
+  const closeShareSite = React.useCallback(() => setShareSiteOpen(false), [])
+  const closeNew = React.useCallback(() => setNewOpen(false), [])
+  const closeImport = React.useCallback(() => setImportOpen(false), [])
 
   React.useEffect(() => {
     if (!renameId && !folderId && !storageId) return
@@ -264,12 +278,40 @@ export function ArtifactsAdminPanel() {
               Artifacts 制品管理
             </h2>
             <p className="page-subtitle">
-              管理本机 Magpie 制品：置顶、归档、文件夹、复制与存储清理；数据与 CLI
+              管理本机 Magpie 制品：置顶、归档、文件夹、复制、模板新建、分享导入与存储清理；数据与
+              CLI
               <code className="mx-1 rounded bg-muted px-1">artifacts</code>
               共用同一套后端实现。
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setShareSiteOpen(true)}
+              data-testid="artifacts-share-site-open"
+            >
+              <Globe className="h-4 w-4" aria-hidden />
+              分享站点
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setNewOpen(true)}
+              data-testid="artifacts-new-open"
+            >
+              <Plus className="h-4 w-4" aria-hidden />
+              新建
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setImportOpen(true)}
+              data-testid="artifacts-import-open"
+            >
+              <Upload className="h-4 w-4" aria-hidden />
+              导入分享
+            </Button>
             <Button
               size="sm"
               variant="outline"
@@ -743,6 +785,10 @@ export function ArtifactsAdminPanel() {
           </div>
         </div>
       )}
+
+      {shareSiteOpen && <ArtifactsShareSiteDialog onClose={closeShareSite} />}
+      {newOpen && <ArtifactsNewDialog onClose={closeNew} />}
+      {importOpen && <ArtifactsImportDialog onClose={closeImport} />}
 
       <ConfirmDialogRenderer />
     </Card>
