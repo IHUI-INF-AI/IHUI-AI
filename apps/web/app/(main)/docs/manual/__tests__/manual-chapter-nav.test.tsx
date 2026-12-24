@@ -19,7 +19,7 @@ vi.mock('next/link', () => ({
 }))
 
 import { ManualChapterBar } from '../_manual-chapter-bar'
-import { MANUAL_CHAPTERS, manualChapterOf } from '../_manual-chapters'
+import { MANUAL_CHAPTERS, manualChapterOf, manualItemListJsonLd } from '../_manual-chapters'
 import { chapters } from '../_manual-nav'
 
 describe('使用说明手册章节导航', () => {
@@ -33,6 +33,16 @@ describe('使用说明手册章节导航', () => {
     for (const ch of MANUAL_CHAPTERS) {
       expect(chapters[ch.num]?.href).toBe(ch.href)
     }
+  })
+
+  it('结构化目录数据覆盖全部 8 章且不再漏章', () => {
+    const items = manualItemListJsonLd('https://www.aizhs.top')
+    expect(items).toHaveLength(8)
+    expect(items[7]).toMatchObject({
+      position: 8,
+      name: '开发者接入',
+      url: 'https://www.aizhs.top/docs/manual/developer-access',
+    })
   })
 
   it('章节页顶部显示全部 8 章并仅高亮当前章', () => {

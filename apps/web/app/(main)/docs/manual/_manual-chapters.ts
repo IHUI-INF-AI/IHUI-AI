@@ -25,3 +25,13 @@ export function manualChapterOf(pathname: string): ManualChapter | undefined {
 export function manualTitleKey(ch: ManualChapter): string {
   return `manual.${ch.href.split('/').pop()}.title`
 }
+
+/** 手册总览结构化数据条目：与章节目录同源，避免新增章节只改页面漏改 JSON-LD */
+export function manualItemListJsonLd(origin: string) {
+  return MANUAL_CHAPTERS.map((ch, index) => ({
+    '@type': 'ListItem',
+    position: index + 1,
+    name: ch.title,
+    url: origin + ch.href,
+  }))
+}
