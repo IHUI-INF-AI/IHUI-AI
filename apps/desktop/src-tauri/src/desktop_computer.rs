@@ -1972,8 +1972,30 @@ async fn execute_mutating(action: &str, params: &Value) -> Result<Value, Compute
         }
         "mouse_drag" => {
             let monitors = crate::remote::capture::list_monitors();
-            let from = resolve_point(params, &monitors)?;
-            let to = resolve_named_point(params, &monitors, "toX", "toY")?;
+            let (from, to) = if params
+                .get("relative")
+                .and_then(Value::as_bool)
+                .unwrap_or(false)
+            {
+                let dx = number(params, "dx")?;
+                let dy = number(params, "dy")?;
+                if dx == 0.0 && dy == 0.0 {
+                    return Err(ComputerError::invalid("dx/dy 不能同时为 0"));
+                }
+                if dx.abs() > 10_000.0 || dy.abs() > 10_000.0 {
+                    return Err(ComputerError::invalid("相对拖拽距离不能超过 10000 像素"));
+                }
+                let cursor = crate::desktop_cursor_overlay::cursor_position().ok_or_else(|| {
+                    ComputerError::new("NO_CURSOR_POSITION", "读取当前鼠标位置失败")
+                })?;
+                let to = relative_drag_target(cursor, dx, dy, &monitors)?;
+                (cursor, to)
+            } else {
+                (
+                    resolve_point(params, &monitors)?,
+                    resolve_named_point(params, &monitors, "toX", "toY")?,
+                )
+            };
             let button = params.get("button").and_then(Value::as_str).unwrap_or("left");
             let duration_ms = drag_duration_ms(params)?;
             drag_pointer(from, to, button, duration_ms)?;
@@ -2709,6 +2731,25 @@ fn resolve_point(
     resolve_named_point(params, monitors, "x", "y")
 }
 
+/// 相对拖拽的终点:从当前鼠标位置加上 (dx, dy),并沿用与绝对坐标相同的屏幕边界校验。
+fn relative_drag_target(
+    from: (f64, f64),
+    dx: f64,
+    dy: f64,
+    monitors: &[MonitorDescriptor],
+) -> Result<(f64, f64), ComputerError> {
+    let to = (from.0 + dx, from.1 + dy);
+    if !to.0.is_finite() || !to.1.is_finite() {
+        return Err(ComputerError::invalid("相对拖拽终点必须是有限坐标"));
+    }
+    if let Some(vs) = virtual_screen_from_monitors(monitors) {
+        validate_point_in(vs, to.0, to.1)?;
+    } else {
+        validate_point(to.0, to.1)?;
+    }
+    Ok(to)
+}
+
 fn resolve_named_point(
     params: &Value,
     monitors: &[MonitorDescriptor],
@@ -3292,13 +3333,27 @@ fn describe_action(action: &str, params: &Value) -> String {
                     .join("+"))
                 .unwrap_or_default()
         ),
-        "mouse_drag" => format!(
-            "拖拽鼠标 从 ({},{}) 到 ({},{})",
-            params.get("x").and_then(Value::as_f64).unwrap_or(0.0),
-            params.get("y").and_then(Value::as_f64).unwrap_or(0.0),
-            params.get("toX").and_then(Value::as_f64).unwrap_or(0.0),
-            params.get("toY").and_then(Value::as_f64).unwrap_or(0.0),
-        ),
+        "mouse_drag" => {
+            if params
+                .get("relative")
+                .and_then(Value::as_bool)
+                .unwrap_or(false)
+            {
+                format!(
+                    "拖拽鼠标 相对位移 横向 {} 像素 / 纵向 {} 像素",
+                    params.get("dx").and_then(Value::as_f64).unwrap_or(0.0),
+                    params.get("dy").and_then(Value::as_f64).unwrap_or(0.0),
+                )
+            } else {
+                format!(
+                    "拖拽鼠标 从 ({},{}) 到 ({},{})",
+                    params.get("x").and_then(Value::as_f64).unwrap_or(0.0),
+                    params.get("y").and_then(Value::as_f64).unwrap_or(0.0),
+                    params.get("toX").and_then(Value::as_f64).unwrap_or(0.0),
+                    params.get("toY").and_then(Value::as_f64).unwrap_or(0.0),
+                )
+            }
+        }
         "mouse_scroll" => {
             let dy = params.get("deltaY").and_then(Value::as_i64).unwrap_or(0);
             let dx = params.get("deltaX").and_then(Value::as_i64).unwrap_or(0);
@@ -4228,6 +4283,18 @@ mod tests {
         assert_eq!(describe_action("restore_window", &json!({})), "还原当前窗口");
         let summary = describe_action("mouse_drag", &json!({"x": 10, "y": 20, "toX": 30, "toY": 40}));
         assert!(summary.contains("拖拽鼠标") && summary.contains("30,40"));
+        assert_eq!(
+            describe_action("mouse_drag", &json!({"dx": 100, "dy": 0, "relative": true})),
+            "拖拽鼠标 相对位移 横向 100 像素 / 纵向 0 像素"
+        );
+        let vs = virtual_screen();
+        let from = (vs.x as f64 + 10.0, vs.y as f64 + 10.0);
+        assert_eq!(
+            relative_drag_target(from, 25.0, -5.0, &[]).unwrap(),
+            (from.0 + 25.0, from.1 - 5.0)
+        );
+        assert!(relative_drag_target(from, 1_000_000.0, 0.0, &[]).is_err());
+        assert!(relative_drag_target(from, f64::NAN, 0.0, &[]).is_err());
         assert_eq!(describe_action("keyboard_press", &json!({"key": "MediaPlayPause"})), "播放/暂停");
         assert_eq!(describe_action("keyboard_press", &json!({"key": "VolumeUp"})), "音量加");
         assert_eq!(describe_action("keyboard_press", &json!({"key": "Enter"})), "按键 Enter");

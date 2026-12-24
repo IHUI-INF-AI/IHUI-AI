@@ -46,6 +46,7 @@ pub enum QuickCommand {
     MouseMoveRelative { dx: i64, dy: i64 },
     ClickAt { x: i64, y: i64, button: String, count: u32 },
     Drag { from_x: i64, from_y: i64, to_x: i64, to_y: i64 },
+    DragRelative { dx: i64, dy: i64 },
     Stop,
 }
 
@@ -71,6 +72,7 @@ impl QuickCommand {
             Self::MouseMoveRelative { .. } => "mouse_move",
             Self::ClickAt { .. } => "click_at",
             Self::Drag { .. } => "drag",
+            Self::DragRelative { .. } => "drag",
             Self::Stop => "stop",
         }
     }
@@ -158,6 +160,12 @@ impl QuickCommand {
                 "toX": to_x,
                 "toY": to_y,
             }),
+            Self::DragRelative { dx, dy } => json!({
+                "kind": "drag",
+                "dx": dx,
+                "dy": dy,
+                "relative": true
+            }),
             Self::Stop => json!({ "kind": "stop" }),
         }
     }
@@ -217,6 +225,10 @@ impl QuickCommand {
             } => Some((
                 "mouse_drag",
                 json!({ "x": from_x, "y": from_y, "toX": to_x, "toY": to_y }),
+            )),
+            Self::DragRelative { dx, dy } => Some((
+                "mouse_drag",
+                json!({ "dx": dx, "dy": dy, "relative": true }),
             )),
             Self::Stop => None,
         }
@@ -505,27 +517,11 @@ fn parse_mouse_move(s: &str) -> Option<QuickCommand> {
 
 /// 「鼠标向右移动 50」/「把指针往左移 30 像素」/「move mouse down 25」:
 /// 单方向相对移动恰好一个像素距离(1..=10000),映射既有 mouse_move 的 absolute:false 模式。
-fn parse_mouse_move_relative(s: &str) -> Option<QuickCommand> {
-    let lower = s.to_ascii_lowercase();
-    let mentions_pointer = s.contains("鼠标")
-        || s.contains("指针")
-        || lower.contains("mouse")
-        || lower.contains("cursor");
-    if !mentions_pointer || !(s.contains("移") || lower.contains("move")) {
-        return None;
-    }
-    if s.contains("拖")
-        || lower.contains("drag")
-        || s.contains("点")
-        || s.contains("击")
-        || lower.contains("click")
-        || s.contains("滚")
-        || lower.contains("scroll")
-    {
-        return None;
-    }
-    // 带「到 / to」的是绝对坐标移动,交给 parse_mouse_move。
-    if s.contains('到') || lower.contains(" to ") {
+/// 从「向右 50 / 往左 30 / up 15」这类单方向相对说法里算出位移;要求方向唯一、
+/// 恰好一个 1..=10000 的正整数距离。鼠标移动与相对拖拽共用这一份解析,避免两套漂移。
+fn relative_offset(s: &str, lower: &str) -> Option<(i64, i64)> {
+    // 「左右 / 右左 / 上下」这类摇摆说法语义不唯一,直接交回模型。
+    if s.contains("左右") || s.contains("右左") || s.contains("上下") || s.contains("下上") {
         return None;
     }
     let mut directions: Vec<char> = Vec::new();
@@ -552,13 +548,39 @@ fn parse_mouse_move_relative(s: &str) -> Option<QuickCommand> {
     if !(1..=10_000).contains(&magnitude) {
         return None;
     }
-    let (dx, dy) = match directions[0] {
-        'R' => (magnitude, 0),
-        'L' => (-magnitude, 0),
-        'U' => (0, -magnitude),
-        'D' => (0, magnitude),
-        _ => return None,
-    };
+    match directions[0] {
+        'R' => Some((magnitude, 0)),
+        'L' => Some((-magnitude, 0)),
+        'U' => Some((0, -magnitude)),
+        'D' => Some((0, magnitude)),
+        _ => None,
+    }
+}
+
+fn parse_mouse_move_relative(s: &str) -> Option<QuickCommand> {
+    let lower = s.to_ascii_lowercase();
+    let mentions_pointer = s.contains("鼠标")
+        || s.contains("指针")
+        || lower.contains("mouse")
+        || lower.contains("cursor");
+    if !mentions_pointer || !(s.contains("移") || lower.contains("move")) {
+        return None;
+    }
+    if s.contains("拖")
+        || lower.contains("drag")
+        || s.contains("点")
+        || s.contains("击")
+        || lower.contains("click")
+        || s.contains("滚")
+        || lower.contains("scroll")
+    {
+        return None;
+    }
+    // 带「到 / to」的是绝对坐标移动,交给 parse_mouse_move。
+    if s.contains('到') || lower.contains(" to ") {
+        return None;
+    }
+    let (dx, dy) = relative_offset(s, &lower)?;
     Some(QuickCommand::MouseMoveRelative { dx, dy })
 }
 
@@ -616,6 +638,25 @@ fn parse_drag(s: &str) -> Option<QuickCommand> {
         to_x,
         to_y,
     })
+}
+
+/// 「把鼠标向右拖 100 像素」/「按住鼠标往左拖动 30 像素」/「drag mouse down 25」:
+/// 相对当前位置拖拽,复用 mouse_drag 的 relative 模式;带「到/to」的仍走绝对坐标。
+fn parse_drag_relative(s: &str) -> Option<QuickCommand> {
+    let lower = s.to_ascii_lowercase();
+    let mentions_pointer = s.contains("鼠标")
+        || s.contains("指针")
+        || s.contains("光标")
+        || lower.contains("mouse")
+        || lower.contains("cursor");
+    if !mentions_pointer || !(s.contains("拖") || lower.contains("drag")) {
+        return None;
+    }
+    if s.contains('到') || lower.contains(" to ") {
+        return None;
+    }
+    let (dx, dy) = relative_offset(s, &lower)?;
+    Some(QuickCommand::DragRelative { dx, dy })
 }
 
 fn parse_click_index(s: &str) -> Option<QuickCommand> {
@@ -1167,6 +1208,9 @@ fn parse_single_normalized(input: &str) -> Option<QuickCommand> {
     if let Some(cmd) = parse_drag(&input) {
         return Some(cmd);
     }
+    if let Some(cmd) = parse_drag_relative(&input) {
+        return Some(cmd);
+    }
     if let Some(cmd) = parse_click_at(&input) {
         return Some(cmd);
     }
@@ -1290,7 +1334,8 @@ pub fn parse_chain(raw: &str) -> Option<Vec<QuickCommand>> {
                 | QuickCommand::ClickAt { .. }
                 | QuickCommand::MouseMove { .. }
                 | QuickCommand::MouseMoveRelative { .. }
-                | QuickCommand::Drag { .. }),
+                | QuickCommand::Drag { .. }
+                | QuickCommand::DragRelative { .. }),
             ) => Some(vec![cmd]),
             _ => None,
         };
@@ -1906,6 +1951,60 @@ mod tests {
     }
 
     #[test]
+    fn parses_relative_mouse_drag() {
+        assert_eq!(
+            parse("把鼠标向右拖 100 像素").unwrap(),
+            QuickCommand::DragRelative { dx: 100, dy: 0 }
+        );
+        assert_eq!(
+            parse("按住鼠标往左拖动 30 像素").unwrap(),
+            QuickCommand::DragRelative { dx: -30, dy: 0 }
+        );
+        assert_eq!(
+            parse("鼠标向上拖 25").unwrap(),
+            QuickCommand::DragRelative { dx: 0, dy: -25 }
+        );
+        assert_eq!(
+            parse("drag mouse down 40").unwrap(),
+            QuickCommand::DragRelative { dx: 0, dy: 40 }
+        );
+        // 带「到」的仍是绝对拖拽,不被相对拖拽吞掉。
+        assert_eq!(
+            parse("从 100 200 拖到 300 400").unwrap(),
+            QuickCommand::Drag {
+                from_x: 100,
+                from_y: 200,
+                to_x: 300,
+                to_y: 400,
+            }
+        );
+        assert_eq!(
+            parse("鼠标向右拖 100").unwrap().to_desktop_action().unwrap(),
+            (
+                "mouse_drag",
+                json!({ "dx": 100, "dy": 0, "relative": true })
+            )
+        );
+        assert_eq!(parse("向右拖 100 像素"), None);
+        assert_eq!(parse("鼠标向右拖"), None);
+        assert_eq!(parse("鼠标向右拖 0"), None);
+        assert_eq!(parse("鼠标向右拖 10001"), None);
+        assert_eq!(parse("鼠标向右左拖 50"), None);
+        assert_eq!(
+            parse_chain("鼠标向右拖动 100 像素，然后点击 100 200").unwrap(),
+            vec![
+                QuickCommand::DragRelative { dx: 100, dy: 0 },
+                QuickCommand::ClickAt {
+                    x: 100,
+                    y: 200,
+                    button: "left".to_string(),
+                    count: 1,
+                },
+            ]
+        );
+    }
+
+    #[test]
     fn parses_window_controls_and_stop() {
         assert_eq!(parse("关掉当前窗口").unwrap(), QuickCommand::CloseWindow);
         assert_eq!(parse("最小化").unwrap(), QuickCommand::MinimizeWindow);
@@ -1996,6 +2095,7 @@ mod tests {
             ("回到桌面", "show_desktop"),
             ("切到窗口 记事本", "activate_window"),
             ("从 100 200 拖到 300 400", "mouse_drag"),
+            ("鼠标向右拖 100 像素", "mouse_drag"),
         ];
         for (text, expected) in cases {
             let (action, params) = parse(text)
