@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   filterOutUnitPricedModels,
   getUsdToCnyRate,
+  indexExistingPricingRows,
   mapLiteLLMEntry,
   resetFxRateCacheForTests,
   resolveUsdToCnyRate,
@@ -172,6 +173,17 @@ describe('litellm-price-sync — mapLiteLLMEntry', () => {
     it('没有按单位计费模型时保持原列表不变', () => {
       const mapped = [{ modelId: 'gpt-4o', inputTokenPrice: 1.8, outputTokenPrice: 7.2 }]
       expect(filterOutUnitPricedModels(mapped, [])).toEqual(mapped)
+    })
+  })
+
+  describe('已有定价行大小写不敏感索引', () => {
+    it('混合大小写存量行归到同一小写键,同步更新不再插入重复行', () => {
+      const ids = indexExistingPricingRows([
+        { id: 'row-1', modelId: 'Qwen/Qwen3.8-27b' },
+        { id: 'row-2', modelId: 'qwen/qwen3.8-27b' },
+      ])
+      expect(ids.get('qwen/qwen3.8-27b')).toBe('row-1')
+      expect(ids.size).toBe(1)
     })
   })
 

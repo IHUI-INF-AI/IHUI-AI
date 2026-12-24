@@ -175,6 +175,22 @@ export function filterOutUnitPricedModels<T extends { modelId: string }>(
 }
 
 /**
+ * 已有定价行按小写模型名建索引(调用方已按 effectiveAt DESC 排序,保留首条)。
+ * 计费/展示查询都是大小写不敏感,同步写入也必须按同一口径匹配,否则会为
+ * `Qwen/Qwen3.8-27b` 与 `qwen/qwen3.8-27b` 等同一模型再插一条重复行。
+ */
+export function indexExistingPricingRows(
+  rows: Array<{ id: string; modelId: string }>,
+): Map<string, string> {
+  const ids = new Map<string, string>()
+  for (const row of rows) {
+    const key = row.modelId.trim().toLowerCase()
+    if (key && !ids.has(key)) ids.set(key, row.id)
+  }
+  return ids
+}
+
+/**
  * 同步 LiteLLM 价表进 ai_pricing。
  * 事务内对每个 modelId 查最新生效行(expiresAt 为空且 effectiveAt 最新):
  * 有则 update(价格 + updatedAt),无则 insert;不删旧行(保留历史价)。
@@ -232,21 +248,21 @@ export async function syncLiteLLMPricing(): Promise<SyncStats> {
         unitPricedRows.map((r) => r.modelId),
       )
       skipped += mapped.length - eligible.length
-      const modelIds = eligible.map((m) => m.modelId)
+      const modelIds = [...new Set(eligible.map((m) => m.modelId.trim().toLowerCase()))]
       if (modelIds.length === 0) return
       // 同一模型可能有多条未过期行(历史重复),按 effectiveAt DESC 取最新一条。
+      // 模型名按小写匹配,与计费/展示的大小写不敏感查表保持同一口径。
       const existingRows = await tx
         .select({ id: aiPricing.id, modelId: aiPricing.modelId })
         .from(aiPricing)
-        .where(and(inArray(aiPricing.modelId, modelIds), isNull(aiPricing.expiresAt)))
+        .where(
+          and(inArray(sql`lower(${aiPricing.modelId})`, modelIds), isNull(aiPricing.expiresAt)),
+        )
         .orderBy(desc(aiPricing.effectiveAt))
-      const existingIds = new Map<string, string>()
-      for (const row of existingRows) {
-        if (!existingIds.has(row.modelId)) existingIds.set(row.modelId, row.id)
-      }
+      const existingIds = indexExistingPricingRows(existingRows)
 
       const inserts = eligible
-        .filter((m) => !existingIds.has(m.modelId))
+        .filter((m) => !existingIds.has(m.modelId.trim().toLowerCase()))
         .map((m) => ({
           modelId: m.modelId,
           inputTokenPrice: m.inputTokenPrice,
@@ -257,7 +273,7 @@ export async function syncLiteLLMPricing(): Promise<SyncStats> {
         }))
       const updates: Array<{ id: string; inputTokenPrice: number; outputTokenPrice: number }> = []
       for (const m of eligible) {
-        const id = existingIds.get(m.modelId)
+        const id = existingIds.get(m.modelId.trim().toLowerCase())
         if (id) {
           updates.push({
             id,
