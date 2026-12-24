@@ -231,6 +231,8 @@ interface MaterializedLine {
   amount: number | null
   /** task=系统取数;manual=待人工补录 */
   source: 'task' | 'manual'
+  /** 锚点口径:base/tax 为硬口径;surtax_* 为按 7%/3%/2% 估算、可按当地税率调整 */
+  anchor: TemplateLine['fill']
 }
 
 /** 把任务数落到表样锚点行;非锚点行 amount=null 且 source=manual */
@@ -246,6 +248,7 @@ export function materializeLines(
       name: line.name,
       amount,
       source: 'task' as const,
+      anchor: line.fill,
     })
     if (line.fill === 'base') return anchor(amounts.base)
     if (line.fill === 'tax') return anchor(amounts.tax)
@@ -264,6 +267,7 @@ export function materializeLines(
       name: line.name,
       amount: null,
       source: 'manual' as const,
+      anchor: null,
     }
   })
 }

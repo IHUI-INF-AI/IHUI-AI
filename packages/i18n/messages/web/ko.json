@@ -9454,6 +9454,33 @@
       "scopeLocalShort": "로컬만",
       "createdPrefix": " · 생성 시각 ",
       "keyAria": "Library Key {id} 삭제"
+    },
+    "relayPluginMarket": {
+      "actionFailed": "작업에 실패했습니다. 잠시 후 다시 시도하세요",
+      "installedNotice": "{target} 설치됨",
+      "uninstalledNotice": "{name} 제거됨",
+      "toggleOn": "{name} 활성화됨",
+      "toggleOff": "{name} 비활성화됨",
+      "optionsSaved": "{name} 설정 저장됨",
+      "refreshNotice": "커뮤니티 플러그인 목록 새로고침됨({count}개)",
+      "title": "플러그인 마켓",
+      "loading": "불러오는 중",
+      "communityCount": "커뮤니티 플러그인 {count}개",
+      "refresh": "커뮤니티 목록 새로고침",
+      "sourceUnavailable": "일부 출처를 사용할 수 없습니다: GitHub {github}, npm {npm}",
+      "ok": "정상",
+      "failed": "실패",
+      "searchPlaceholder": "이름, 설명 또는 키워드로 커뮤니티 플러그인 필터",
+      "search": "검색",
+      "specPlaceholder": "github:owner/repo 또는 npm:패키지명",
+      "installing": "설치 중…",
+      "installFromUrl": "주소에서 설치",
+      "install": "설치",
+      "noMatch": "일치하는 커뮤니티 플러그인이 없습니다.",
+      "noPlugins": "아직 magpie-plugin 태그가 붙은 커뮤니티 플러그인이 없습니다.",
+      "installedTitle": "설치된 플러그인({count})",
+      "updatedNotice": "{name} 업데이트됨",
+      "emptyInstalled": "플러그인 디렉터리에 아직 설치된 플러그인이 없습니다."
     }
   },
   "connectors": {
