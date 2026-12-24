@@ -306,6 +306,162 @@ describe('Magpie Artifacts page mcp capability', () => {
     await expect(mcp.invalidate('demo', 'echo')).resolves.toBeUndefined()
   })
 
+  it('serves artifactServers manifests and forwards fileArgs from listTools', async () => {
+    const posted: Record<string, unknown>[] = []
+    const listeners: Record<string, (e: Record<string, unknown>) => void> = {}
+    const parent = {
+      postMessage(m: Record<string, unknown>) {
+        posted.push(m)
+      },
+    }
+    const win: Record<string, unknown> = {
+      __MAGPIE_ARTIFACT__: {
+        api: '/a/mcpid',
+        token: 'page-tok',
+        caps: { mcp: { artifactServers: [{ server: 'art', tools: ['sum'] }] } },
+        version: 1,
+        pinned: false,
+        home: '/a/mcpid/',
+        viewer: { id: 'owner', name: '', owner: true, guest: false },
+      },
+      parent,
+      addEventListener(type: string, fn: (e: Record<string, unknown>) => void) {
+        listeners[type] = fn
+      },
+      getSelection: () => '',
+    }
+    const ctx = {
+      window: win,
+      document: {
+        addEventListener() {},
+        documentElement: { nodeType: 1, tagName: 'HTML' },
+        querySelectorAll: () => [],
+      },
+      CSS: { escape: (s: string) => s },
+      location: { reload() {} },
+      setTimeout,
+      clearTimeout,
+      Promise,
+      Map,
+      Set,
+      JSON,
+      Object,
+      Error,
+      String,
+      Array,
+      Uint8Array,
+      ArrayBuffer,
+      TextEncoder,
+      TextDecoder,
+      Blob,
+    }
+    runInNewContext(ARTIFACT_RUNTIME_JS, ctx)
+    const claude = win.claude as {
+      use: (name: string) => Promise<{
+        callTool: (
+          server: string,
+          tool: string,
+          input?: unknown,
+          opts?: Record<string, unknown>,
+        ) => Promise<Record<string, unknown>>
+        listTools: (
+          server?: string,
+        ) => Promise<{ servers: Record<string, unknown>[]; fileArgs?: boolean }>
+        invalidate: (server?: string, tool?: string) => Promise<void>
+      }>
+    }
+    // 只有 artifactServers（没有 servers）时 mcp 能力也必须可用。
+    const mcp = await claude.use('mcp')
+    expect(mcp).toBeTruthy()
+    const pendingList = mcp.listTools()
+    await new Promise((r) => setTimeout(r, 0))
+    expect(posted[0]).toMatchObject({ t: 'mcp', op: 'list' })
+    listeners.message!({
+      source: parent,
+      data: {
+        magpie: 'artifact-shell',
+        t: 'mcp-response',
+        req: posted[0]!.req as number,
+        result: {
+          servers: [
+            {
+              server: 'art',
+              authStatus: 'connected',
+              tools: [{ name: 'sum', description: 'Sum' }],
+            },
+          ],
+          fileArgs: true,
+        },
+      },
+    })
+    await expect(pendingList).resolves.toEqual({
+      servers: [
+        {
+          server: 'art',
+          kind: 'connector',
+          authStatus: 'connected',
+          tools: [{ name: 'sum', description: 'Sum' }],
+        },
+      ],
+      fileArgs: true,
+    })
+
+    // 指定 server 查询时不透传 fileArgs（与上游一致）。
+    const pendingOne = mcp.listTools('art')
+    await new Promise((r) => setTimeout(r, 0))
+    expect(posted[1]).toMatchObject({ t: 'mcp', op: 'list', server: 'art' })
+    listeners.message!({
+      source: parent,
+      data: {
+        magpie: 'artifact-shell',
+        t: 'mcp-response',
+        req: posted[1]!.req as number,
+        result: {
+          servers: [
+            {
+              server: 'art',
+              authStatus: 'connected',
+              tools: [{ name: 'sum', description: 'Sum' }],
+            },
+          ],
+          fileArgs: true,
+        },
+      },
+    })
+    await expect(pendingOne).resolves.toEqual({
+      servers: [
+        {
+          server: 'art',
+          kind: 'connector',
+          authStatus: 'connected',
+          tools: [{ name: 'sum', description: 'Sum' }],
+        },
+      ],
+    })
+
+    const pendingCall = mcp.callTool('art', 'sum', { a: 1, b: 2 })
+    await new Promise((r) => setTimeout(r, 0))
+    expect(posted[2]).toMatchObject({
+      source: 'magpie-page',
+      t: 'mcp',
+      op: 'call',
+      server: 'art',
+      tool: 'sum',
+      input: { a: 1, b: 2 },
+    })
+    listeners.message!({
+      source: parent,
+      data: {
+        magpie: 'artifact-shell',
+        t: 'mcp-response',
+        req: posted[2]!.req as number,
+        result: { result: { structuredContent: { total: 3 } } },
+      },
+    })
+    await expect(pendingCall).resolves.toMatchObject({ payload: { total: 3 } })
+    await expect(mcp.invalidate('art', 'sum')).resolves.toBeUndefined()
+  })
+
   it('advertises fileArgs only when the version declares assets or files', async () => {
     const project = realpathSync.native(mkdtempSync(join(root, 'project-')))
     const pub = await publishArtifact({
