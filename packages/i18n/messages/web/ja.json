@@ -12030,6 +12030,45 @@
       "removeAria": "メンバー {n} を削除",
       "priorityTitle": "優先度",
       "weightTitle": "重み"
+    },
+    "pluginAuthUsage": {
+      "planUsage": "プラン利用量",
+      "balance": "残高 {amount}",
+      "until": "期限 {time}",
+      "refreshUsage": "利用量を更新",
+      "pluginReturned": "プラグイン応答：{error}",
+      "notAffectRouting": " · ルーティングに影響なし",
+      "freeQuota": " · 無料枠",
+      "noWindows": "プラグインは利用枠ウィンドウを返しませんでした。",
+      "remaining": "残り {amount}",
+      "resetsAt": "リセット {time}",
+      "resetsIn": "リセットまで {minutes} 分"
+    },
+    "pluginAuthCheckin": {
+      "dailyCheckin": "毎日チェックイン",
+      "claimed": "受取済み",
+      "done": "本日完了",
+      "ineligible": "対象外",
+      "inactive": "アカウント未有効化",
+      "captcha": "認証が必要",
+      "actionRequired": "手動操作が必要",
+      "failed": "チェックイン失敗",
+      "summary": "チェックイン {when} · {label}",
+      "credit": "+{credit} クレジット",
+      "streak": "連続 {days} 日"
+    },
+    "relayImportForm": {
+      "pasteFirst": "先にインポートリンクを貼り付けてください",
+      "parseFailed": "インポートリンクの解析に失敗しました",
+      "providerAdded": "provider を追加しました：{name}",
+      "addFailed": "provider の追加に失敗しました",
+      "linkLabel": "インポートリンクを貼り付け（magpie://import または https://…/import#…）",
+      "keyLabel": "API Key を補足（リンクに key がない場合のみ、任意）",
+      "keyPlaceholder": "sk-…（プレビューと控えには表示されません）",
+      "parsePreview": "解析プレビュー",
+      "confirmAdd": "provider 追加を確定",
+      "hint": "先にプレビューしてから確定します。追加したモデルは既定で非公開で、価格を設定してから公開してください。",
+      "needsKeyWarning": "リンクにも上の欄にも API Key がありません：上で補足してから確定してください。"
     }
   },
   "connectors": {

@@ -2,9 +2,11 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { CalendarCheck, Loader2 } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 
+type TFn = (key: string, values?: Record<string, string | number>) => string
 export interface AuthCheckinView {
   date: string
   outcome: string
@@ -28,29 +30,30 @@ const TIME_FMT = new Intl.DateTimeFormat('zh-CN', {
   hour12: false,
 })
 
-const OUTCOME_LABEL: Record<string, string> = {
-  claimed: '已领取',
-  done: '今日已完成',
-  ineligible: '暂不符合条件',
-  inactive: '账号未激活',
-  captcha: '需要验证码',
-  action_required: '需要手动操作',
-  failed: '签到失败',
+const OUTCOME_KEYS: Record<string, string> = {
+  claimed: 'claimed',
+  done: 'done',
+  ineligible: 'ineligible',
+  inactive: 'inactive',
+  captcha: 'captcha',
+  action_required: 'actionRequired',
+  failed: 'failed',
 }
 
-function checkinSummary(c: AuthCheckinView): string {
+function checkinSummary(c: AuthCheckinView, t: TFn): string {
   const when = Number.isNaN(new Date(c.checkedAt).getTime())
     ? c.date
     : TIME_FMT.format(new Date(c.checkedAt))
-  const label = OUTCOME_LABEL[c.outcome] ?? c.outcome
-  const parts = [`签到 ${when} · ${label}`]
-  if (typeof c.credit === 'number') parts.push(`+${c.credit} 额度`)
-  if (typeof c.streak === 'number') parts.push(`连续 ${c.streak} 天`)
+  const label = OUTCOME_KEYS[c.outcome] ? t(OUTCOME_KEYS[c.outcome]) : c.outcome
+  const parts = [t('summary', { when, label })]
+  if (typeof c.credit === 'number') parts.push(t('credit', { credit: c.credit }))
+  if (typeof c.streak === 'number') parts.push(t('streak', { days: c.streak }))
   if (c.message) parts.push(c.message)
   return parts.join(' · ')
 }
 
 export function PluginAuthCheckinButton({ lastCheckin, busy, onCheckin }: Props) {
+  const t = useTranslations('admin.pluginAuthCheckin') as unknown as TFn
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
       <Button size="sm" variant="outline" onClick={onCheckin} disabled={busy}>
@@ -59,10 +62,10 @@ export function PluginAuthCheckinButton({ lastCheckin, busy, onCheckin }: Props)
         ) : (
           <CalendarCheck className="h-3.5 w-3.5" aria-hidden />
         )}
-        每日签到
+        {t('dailyCheckin')}
       </Button>
       {lastCheckin ? (
-        <span className="text-label text-muted-foreground">{checkinSummary(lastCheckin)}</span>
+        <span className="text-label text-muted-foreground">{checkinSummary(lastCheckin, t)}</span>
       ) : null}
     </span>
   )
