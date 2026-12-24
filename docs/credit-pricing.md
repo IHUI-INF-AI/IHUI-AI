@@ -38,6 +38,7 @@
   - **Qoder**：由自有订阅覆盖，平台采购成本按 **0** 记账；用户侧按上游 credits 的计费仍按 1 积分 = 1 分（智汇值记账单位）执行，不因成本为 0 而免收。
   - **运营池/共享号**：与个人号池同为平台采购账号，同样按上述 0.25 分/积分口径记账，不适用成本 0 例外。
 - **非公开零价别名禁外部调用**：`is_relay_public=false` 且输入/输出价均为 0 的全局模型别名（如 `workbuddy/auto`、`qoder/auto`、`default`、`balanced-model`、`fast-model`、`deep-model` 等）仅限管理员账号与内部账号池链路使用；外部 API Key 在统一鉴权入口直接返回 `403 MODEL_NOT_PUBLIC`（覆盖 `/v1/chat/completions`、`/v1/completions`、`/v1/messages`、`/v1/responses`、Gemini、多模态等全部 API Key 入口）。公开目录中的零价免费模型（`is_relay_public=true`，如 `glm-4-flash`、`openrouter/free` 等）不受影响。
+- **个人号池售价保底**：Trae / WorkBuddy 公开模型的网关输入/输出单价须不低于个人号池保守成本（`points_multiplier × 0.25` 分/千 token）的 3 倍；同步更新 `ai_model_config_models.input_price_per_1k` 与当前生效 `ai_pricing.input_token_price`，避免展示与计费仍走旧价。模型倍率分析同样按个人号池 0.25 分/积分口径计算毛利，不再用官方参照成本误判健康。迁移 `20261224250000_fix_personal_pool_price_margin` 已修复 16 个输入侧不足 3 倍的公开模型（其中 7 个低于成本），当前公开模型售价低于成本/3 倍保底的为 0。
 
 **输出远贵于输入的专用模型（输入/输出分项计费）**：
 

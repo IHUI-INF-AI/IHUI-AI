@@ -4050,6 +4050,13 @@
       "when": 1798124400000,
       "tag": "20261224240000_fix_agnes_video_margin",
       "breakpoints": true
+    },
+    {
+      "version": "7",
+      "idx": 581,
+      "when": 1798128000000,
+      "tag": "20261224250000_fix_personal_pool_price_margin",
+      "breakpoints": true
     }
   ]
 }
