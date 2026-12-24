@@ -1091,6 +1091,8 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
         icon: Package,
         dynamicLabel: 'SDK 集市',
       },
+      // 2026-12-24 体检整改(9.62):云端 IDE 只能从开发者页内进入，补录为独立入口。
+      { href: '/developer/ide', labelKey: 'allFeatures', icon: Code, dynamicLabel: '云端 IDE' },
       { href: '/mcp-projects', labelKey: 'allFeatures', icon: Cable, dynamicLabel: '扩展工作台' },
       { href: '/connectors', labelKey: 'allFeatures', icon: Plug, dynamicLabel: '连接器' },
     ],
@@ -1197,6 +1199,19 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
       { href: '/memory/new', labelKey: 'allFeatures', icon: NotebookPen, dynamicLabel: '新建记忆' },
       // 2026-12-24 体检整改(9.61):新建计划只能从执行计划页内按钮进入，补录到自动化与智能体。
       { href: '/plan/new', labelKey: 'allFeatures', icon: ClipboardList, dynamicLabel: '新建计划' },
+      // 2026-12-24 体检整改(9.62):运行时可视化中心与知识库管理只能在页内进入，补齐入口。
+      {
+        href: '/agent-runtime',
+        labelKey: 'allFeatures',
+        icon: Cpu,
+        dynamicLabel: '运行时可视化中心',
+      },
+      {
+        href: '/knowledge-rag/manage',
+        labelKey: 'allFeatures',
+        icon: Database,
+        dynamicLabel: '知识库管理',
+      },
     ],
   },
   {
@@ -1280,6 +1295,21 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
         labelKey: 'allFeatures',
         icon: Building2,
         dynamicLabel: '企业服务',
+      },
+      // 2026-12-24 体检整改(9.62):渠道状态、使用说明手册与社区发布子页只能从页内进入，补齐入口。
+      { href: '/channel-status', labelKey: 'allFeatures', icon: Globe, dynamicLabel: '渠道状态' },
+      { href: '/docs', labelKey: 'allFeatures', icon: BookOpen, dynamicLabel: '使用说明手册' },
+      {
+        href: '/community/circles/create',
+        labelKey: 'allFeatures',
+        icon: Users,
+        dynamicLabel: '创建圈子',
+      },
+      {
+        href: '/community/plaza/new',
+        labelKey: 'allFeatures',
+        icon: Megaphone,
+        dynamicLabel: '发布需求',
       },
     ],
   },
@@ -1397,6 +1427,13 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
         labelKey: 'allFeatures',
         icon: UserCircle,
         dynamicLabel: '我的二维码',
+      },
+      // 2026-12-24 体检整改(9.62):工作区权限管理页只能在成员页内进入，补录到设置与账户。
+      {
+        href: '/workspace/permissions',
+        labelKey: 'allFeatures',
+        icon: KeyRound,
+        dynamicLabel: '工作区权限管理',
       },
       // 2026-12-24 体检整改(9.60):银行卡管理页仅在资产页内可达，补录为账户设置入口。
       {
