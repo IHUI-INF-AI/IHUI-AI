@@ -224,7 +224,7 @@ export default function BackupJobsPage() {
       render: (job) => (
         <div>
           <Badge variant={job.status === 'failed' ? 'destructive' : 'outline'}>
-            {STATUS_LABEL_KEY[job.status] ? translate(STATUS_LABEL_KEY[job.status]) : job.status}
+            {STATUS_LABEL_KEY[job.status] ? translate(STATUS_LABEL_KEY[job.status] as string) : job.status}
           </Badge>
           {job.status === 'failed' && job.error && (
             <div className="mt-1 text-muted-foreground">
