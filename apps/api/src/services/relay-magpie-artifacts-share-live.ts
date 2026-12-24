@@ -12,6 +12,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify'
 import {
   ArtifactError,
   artifactData,
+  artifactReadsTargets,
   readArtifactDataRev,
   readArtifactMeta,
   type ArtifactMeta,
@@ -42,6 +43,7 @@ import {
   shareInviteUsableForView,
   shareTokenMatches,
   shareVisitorIsOwner,
+  validShareId,
   type ArtifactShareRecord,
 } from './relay-magpie-artifacts-share.js'
 import {
@@ -272,6 +274,84 @@ function shareVersionOf(
   return meta.versions.find((v) => v.n === share.version) ?? null
 }
 
+/**
+ * 分享页的 reads 声明只转发指向「公开分享」的 sources：
+ * 源声明里写私有制品 id、被邀请分享或非法地址的别名一律不暴露给页面运行时。
+ */
+async function sharedReadsCapability(raw: unknown): Promise<Record<string, unknown> | null> {
+  const targets = artifactReadsTargets(raw)
+  const checked = await Promise.all(
+    [...targets.entries()].map(async ([alias, target]) => {
+      if (!validShareId(target)) return null
+      const share = await resolveSharedArtifact(target).catch(() => null)
+      return share && share.access === 'anyone' ? ([alias, target] as const) : null
+    }),
+  )
+  const sources: Record<string, string> = {}
+  for (const item of checked) {
+    if (item) sources[item[0]] = item[1]
+  }
+  return Object.keys(sources).length > 0 ? { sources } : null
+}
+
+interface SharedReadsTarget {
+  share: ArtifactShareRecord
+  artifactId: string
+  scope: ReturnType<typeof shareDataStoreScope>
+  dbCapabilities: unknown
+}
+
+/**
+ * 解析分享页 reads 别名：目标必须仍是公开分享且该分享版本声明 db。
+ * 读取身份固定为「拿到对方链接的匿名访客」，不用当前访客 id，避免同一访客 id
+ * 在别的分享里保留的 data/users/<id> 私有数据被交叉读出。
+ */
+async function resolveShareReadsTarget(
+  share: ArtifactShareRecord,
+  meta: ArtifactMeta,
+  alias: string,
+): Promise<SharedReadsTarget> {
+  const version = shareVersionOf(share, meta) ?? meta.versions[meta.versions.length - 1]
+  const rawTarget = artifactReadsTargets(version?.capabilities?.reads).get(alias)
+  if (!rawTarget || !validShareId(rawTarget)) {
+    throw new ArtifactRuntimeError(
+      'not_granted',
+      `reads alias ${JSON.stringify(alias)} does not point at a public share`,
+      403,
+    )
+  }
+  const targetShare = await resolveSharedArtifact(rawTarget)
+  if (!targetShare || targetShare.access !== 'anyone') {
+    throw new ArtifactRuntimeError(
+      'not_granted',
+      `reads alias ${JSON.stringify(alias)} does not point at a public share`,
+      403,
+    )
+  }
+  let targetMeta: ArtifactMeta
+  try {
+    targetMeta = await readArtifactMeta(targetShare.artifactId)
+  } catch {
+    throw new ArtifactRuntimeError('unavailable', 'the shared reads target does not exist', 404)
+  }
+  const targetVersion = shareVersionOf(targetShare, targetMeta) ?? targetMeta.versions.at(-1)
+  if (!targetVersion?.capabilities?.db) {
+    throw new ArtifactRuntimeError(
+      'not_granted',
+      `reads alias ${JSON.stringify(alias)} points at a share that does not declare db`,
+      403,
+    )
+  }
+  const viewer = shareDbViewer(targetShare, '', '')
+  const base = shareDataStoreScope(targetShare.artifactId, targetShare.id)
+  return {
+    share: targetShare,
+    artifactId: targetShare.artifactId,
+    dbCapabilities: targetVersion.capabilities.db,
+    scope: { ...base, readOnly: true, dbCapabilities: targetVersion.capabilities.db, viewer },
+  }
+}
+
 /** 分享页 window.claude 配置：只暴露 db / room，user 恒由运行时提供且按访客身份返回非 owner。 */
 export async function sharedPageRuntimeConfig(
   share: ArtifactShareRecord,
@@ -291,6 +371,10 @@ export async function sharedPageRuntimeConfig(
   if (declared.endpoints) caps.endpoints = declared.endpoints
   if (declared.server) caps.server = declared.server
   if (declared.sample && (owner || shareRoleCanWrite(role))) caps.sample = declared.sample
+  if (declared.reads) {
+    const reads = await sharedReadsCapability(declared.reads)
+    if (reads) caps.reads = reads
+  }
   const comments = shareCommentsOn(share)
   const canComment = comments && (owner || shareRoleCanComment(role))
   return {
@@ -474,7 +558,7 @@ load(true);
 
 async function loadLiveShare(
   shareId: string,
-  capability: 'db' | 'room' | 'endpoints' | 'server' | 'sample',
+  capability: 'db' | 'room' | 'endpoints' | 'server' | 'sample' | 'reads',
 ): Promise<{ share: ArtifactShareRecord; meta: ArtifactMeta }> {
   const share = await resolveSharedArtifact(shareId)
   if (!share) throw new ArtifactRuntimeError('revoked', 'this shared artifact is gone', 404)
@@ -572,6 +656,226 @@ export async function handleShareCommentsPost(
   }
 }
 
+/** 分享页跨分享只读读取（get / query）：往目标公开分享的副本数据里按匿名访客规则读。 */
+export async function handleShareReadsPost(
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<unknown> {
+  try {
+    const shareId = String((request.params as { shareId?: string }).shareId ?? '')
+    const body = parseBody(request)
+    const visitorId = await verifyShareRuntimeToken(shareId, strField(body.t))
+    if (!visitorId) throw new ArtifactRuntimeError('not_granted', 'invalid visitor token', 403)
+    const { share, meta } = await loadLiveShare(shareId, 'reads')
+    assertLiveShareAccess(share, request, visitorId)
+    const alias = strField(body.alias)
+    const target = await resolveShareReadsTarget(share, meta, alias)
+    const op = strField(body.op)
+    let out: unknown
+    if (op === 'get') {
+      const path = strField(body.path)
+      const info = (await artifactData(
+        target.artifactId,
+        'meta',
+        {},
+        process.env,
+        target.scope,
+      )) as {
+        docs?: Record<string, { version?: number; updated?: number }>
+      }
+      try {
+        const row = (await artifactData(
+          target.artifactId,
+          'get',
+          { path },
+          process.env,
+          target.scope,
+        )) as Record<string, unknown>
+        out = { doc: runtimeDoc(row, path, info.docs?.[path]) }
+      } catch (e) {
+        if (e instanceof ArtifactError && e.code === 'not_found') out = { doc: null }
+        else throw e
+      }
+    } else if (op === 'query') {
+      const info = (await artifactData(
+        target.artifactId,
+        'meta',
+        {},
+        process.env,
+        target.scope,
+      )) as {
+        docs?: Record<string, { version?: number; updated?: number }>
+      }
+      const collection = strField(body.collection)
+      const where = Array.isArray(body.where) ? body.where : []
+      const orderBy = strField(body.orderBy)
+      const desc = body.desc === true
+      const limitRaw = Number(body.limit ?? 0)
+      const limit = Number.isInteger(limitRaw) && limitRaw > 0 ? Math.min(limitRaw, 1000) : 100
+      const rows = (await artifactData(
+        target.artifactId,
+        'query',
+        {
+          path: collection,
+          where,
+          order_by: orderBy,
+          desc,
+          limit,
+        },
+        process.env,
+        target.scope,
+      )) as Array<Record<string, unknown>>
+      out = {
+        docs: rows.map((row) => {
+          const path = `${collection}/${String(row.id ?? '')}`
+          return runtimeDoc(row, path, info.docs?.[path])
+        }),
+        partial: limit > 0 && rows.length >= limit,
+      }
+    } else {
+      throw new ArtifactRuntimeError(
+        'invalid_argument',
+        `reads is read-only: ${JSON.stringify(op)} is not supported`,
+        400,
+      )
+    }
+    return reply
+      .header('Content-Type', 'application/json; charset=utf-8')
+      .header('Cache-Control', 'no-store')
+      .header('X-Content-Type-Options', 'nosniff')
+      .send(JSON.stringify(out))
+  } catch (e) {
+    return apiError(reply, e)
+  }
+}
+
+/** 分享页跨分享只读事件流：目标公开分享副本数据一变化就推 `{alias, paths?}`。 */
+export async function serveShareReadsEvents(
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<void> {
+  try {
+    const shareId = String((request.params as { shareId?: string }).shareId ?? '')
+    const query = request.query as { t?: string; alias?: string }
+    const visitorId = await verifyShareRuntimeToken(shareId, strField(query.t))
+    if (!visitorId) throw new ArtifactRuntimeError('not_granted', 'invalid visitor token', 403)
+    const { share, meta } = await loadLiveShare(shareId, 'reads')
+    assertLiveShareAccess(share, request, visitorId)
+    const alias = strField(query.alias)
+    const target = await resolveShareReadsTarget(share, meta, alias)
+    reply.hijack()
+    const raw = reply.raw
+    raw.writeHead(200, {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-store',
+      Connection: 'keep-alive',
+      'X-Accel-Buffering': 'no',
+      'X-Content-Type-Options': 'nosniff',
+    })
+    raw.write('retry: 2000\n: reads\n\n')
+    let closed = false
+    let unsubscribeTarget = () => {}
+    let unsubscribeSource = () => {}
+    let poll: ReturnType<typeof setInterval> | undefined
+    let beat: ReturnType<typeof setInterval> | undefined
+    const cleanup = () => {
+      if (closed) return
+      closed = true
+      if (poll) clearInterval(poll)
+      if (beat) clearInterval(beat)
+      unsubscribeTarget()
+      unsubscribeSource()
+    }
+    const end = () => {
+      cleanup()
+      try {
+        raw.end()
+      } catch {
+        // 已断开
+      }
+    }
+    const send = (event: unknown) => {
+      if (closed) return
+      try {
+        raw.write(`data: ${JSON.stringify(event)}\n\n`)
+      } catch {
+        cleanup()
+      }
+    }
+    const fail = (code: string, message: string) => {
+      send({ alias, error: { code, message } })
+      end()
+    }
+    const checkTargetStillPublic = () => {
+      void resolveSharedArtifact(target.share.id)
+        .then((cur) => {
+          if (closed) return
+          if (!cur || cur.access !== 'anyone') {
+            fail('not_granted', 'the shared reads target is no longer public')
+          }
+        })
+        .catch(() => {
+          if (!closed) fail('unavailable', 'the shared reads target was deleted')
+        })
+    }
+    unsubscribeTarget = subscribeArtifactEvents(`share:${target.share.id}`, (event) => {
+      if (closed) return
+      if (event.comments || event.version !== undefined) return
+      if (event.deleted) {
+        fail('unavailable', 'the shared reads target was deleted')
+        return
+      }
+      if (event.shareStopped) {
+        fail('not_granted', 'the shared reads target is no longer shared')
+        return
+      }
+      if (event.shareAccessChanged) {
+        checkTargetStillPublic()
+        return
+      }
+      const payload: Record<string, unknown> = { alias }
+      if (event.paths) payload.paths = event.paths
+      send(payload)
+    })
+    unsubscribeSource = subscribeArtifactEvents(share.artifactId, (event) => {
+      if (closed) return
+      if (event.deleted || event.shareStopped) {
+        fail('revoked', 'this shared artifact is gone')
+        return
+      }
+      if (event.shareAccessChanged && !visitorMayAccess(share, request, visitorId)) {
+        fail('not_granted', 'this share no longer lets this visitor in')
+      }
+    })
+    let rev = await readArtifactDataRev(target.artifactId, process.env, target.scope)
+    poll = setInterval(() => {
+      if (closed) return
+      void readArtifactDataRev(target.artifactId, process.env, target.scope)
+        .then((next) => {
+          if (closed || next === rev) return
+          rev = next
+          send({ alias })
+        })
+        .catch(() => {
+          if (!closed) fail('unavailable', 'the shared reads target was deleted')
+        })
+    }, 2000)
+    beat = setInterval(() => {
+      if (closed) return
+      try {
+        raw.write(': beat\n\n')
+      } catch {
+        cleanup()
+      }
+    }, 15000)
+    request.raw.on('close', cleanup)
+    reply.raw.on('close', cleanup)
+    raw.on('error', cleanup)
+  } catch (e) {
+    apiError(reply, e)
+  }
+}
+
 export async function handleShareRuntimePost(
   request: FastifyRequest,
   reply: FastifyReply,
@@ -581,6 +885,7 @@ export async function handleShareRuntimePost(
     const shareId = String(params.shareId ?? '')
     const call = String(params.call ?? '')
     if (call === 'comments') return await handleShareCommentsPost(request, reply)
+    if (call === 'reads') return await handleShareReadsPost(request, reply)
     if (call !== 'db' && call !== 'endpoints' && call !== 'server') {
       throw new ArtifactRuntimeError('not_found', 'no such shared runtime call', 404)
     }

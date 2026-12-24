@@ -3948,3 +3948,16 @@
 - **验证读数**：`relay-magpie-artifacts-dictation.test.ts`、`relay-magpie-artifacts-call.test.ts`、`relay-magpie-artifacts-dictation-runtime.test.ts`、`relay-magpie-artifacts-shell-tools.test.ts` 四文件 **11/11** 通过（新增 call-only 版本可调用听写端点用例）；隔离 TypeScript `[api] TOTAL_DIAGS 53 MY_DIAGS 0`；Prettier 通过；外壳脚本经 `new Function` 解析通过。
 - **复用说明**：复用既有 `dictPickType`/`dictFetchPiece` 听写请求构造、`MediaRecorder` 录音、`handleCallRPC` 的 `mute`/`holdTurn`/`endTurn`/`setLanguage`、`deliverCallReply` 与 `emitCallEv`，只新增外壳内部 `callMic*` 状态机与统一 `sendCallTurn`，未新增后端接口或第二套听写端点。
 - **边界说明**：这是 HTTP 管线语音输入，不是全双工实时 WebSocket（`/a/{ref}/_api/call/ws` 仍未实现）；端点检测是本地能量阈值而非服务端 VAD，嘈杂环境下可能误触发或切段；未在真实浏览器/真机做麦克风授权与语音链路截图验收，生产独立服务器尚未部署本批。
+
+### 第 521 批（2026-12-25）：分享页跨分享只读查询（`reads` 能力 + 公开分享别名 + 只读事件流）
+
+- **缺口与目标**：上游 Live sharing 允许分享页声明 `reads.sources`，对公开的其它分享做只读 `get`/`query` 并订阅变化；本仓此前 `reads` 只在原制品运行时可用，分享页配置里不转发该能力，`/api/shares/<id>/rt/_api/reads` 也会落入未知调用。
+- **实现**：
+  - `sharedPageRuntimeConfig` 新增只转发指向「公开分享（`access: 'anyone'`）」的 `reads.sources`：私有制品 id、受邀分享与非法地址别名直接过滤，不下发给页面。
+  - `handleShareReadsPost`：先校验访客运行令牌与源分享访问权限，再解析别名指向的目标分享；目标必须仍是公开分享且其分享版本声明 `db`。`get`/`query` 复用 `artifactData` 读取目标分享自己的副本数据（`shareDataStoreScope`），按目标分享的 `db` 规则只读过滤；写入类操作一律 400 拒绝。
+  - 读取身份固定为「拿到链接的匿名访客」（`shareDbViewer(target, '', '')`，id 为 `v-`），不复用当前访客 id，避免同一访客在别的分享 `data/users/<id>` 下的私有数据被交叉读出。
+  - `serveShareReadsEvents` 挂到 `GET /api/shares/:shareId/rt/_api/reads/events`：订阅目标分享数据事件 + 2 秒版本轮询兜底，目标被删、取消公开或源分享取消访问时推送错误并结束。
+  - 测试新增 `relay-magpie-artifacts-share-reads.test.ts`：公开别名转发、私有/受邀/非法别名过滤、只读 `get`/`query`、规则隐藏私有数据与访客自留数据、写入拒绝、错误令牌 403、目标改成受邀后 403。
+- **验证读数**：新增测试 1/1 通过；`relay-magpie-artifacts-share-live.test.ts`（13/13）与 `relay-magpie-artifacts-reads.test.ts`（2/2）通过；隔离 TypeScript `[api] TOTAL_DIAGS 53 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用 `artifactReadsTargets` 解析声明、`artifactData` + `shareDataStoreScope` + `shareDbViewer` 做规则过滤与副本隔离、`subscribeArtifactEvents`/`readArtifactDataRev` 做事件流、`loadLiveShare`/`assertLiveShareAccess` 做访问控制；未新增存储或第二套数据通道，`SHARE_CAPABILITIES`（`ImportShared`）保持不变。
+- **边界说明**：只支持公开（`anyone`）分享做目标，不支持受邀分享或私有制品；读取身份固定匿名 `v-`，不读取任何具体访客自己的 `data/users/*` 私有数据；尚未在真实浏览器里跑分享页的跨分享 `reads` 端到端与事件流截图验收，生产独立服务器尚未部署本批。
