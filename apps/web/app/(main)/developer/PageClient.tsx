@@ -34,10 +34,12 @@ import { Button, Card, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatQuotaTokens as formatTokens } from '@/lib/number-format'
 import { AuthGatePrompt, PageShell } from '@/components/common'
+import { MoneyNumberText } from '@/components/common/MoneyNumberText'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { fetchUserSubscriptionStatus } from '@/lib/api-client-subscriptions'
 import { ErrorState } from '@/components/common/ErrorState'
 import { createCurrencyFormatter, createNumberFormatter } from '@/lib/format'
+import { moneyNumberFormatMoney, moneyNumberFormatMoneyCount } from '@ihui/shared/ui'
 
 interface DevSummary {
   callCount?: number
@@ -266,9 +268,16 @@ export default function DeveloperHomePageClient() {
             </span>
           </div>
           <p className="mt-1 text-display font-semibold tabular-nums">
-            {todayUsageQ.isLoading || todayUsageQ.isError
-              ? '—'
-              : `¥${(todayCostCents / 100).toFixed(2)}`}
+            {todayUsageQ.isLoading || todayUsageQ.isError ? (
+              '—'
+            ) : (
+              <MoneyNumberText
+                value={todayCostCents}
+                format={moneyNumberFormatMoney}
+                formatCount={moneyNumberFormatMoneyCount}
+                tone="money"
+              />
+            )}
           </p>
           <p className="mt-1 text-label text-muted-foreground">
             {tDash('dashboard.todayCostHint')}

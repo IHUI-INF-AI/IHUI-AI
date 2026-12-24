@@ -11,9 +11,14 @@ import { Loader2 } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
+import { MoneyNumberText } from '@/components/common/MoneyNumberText'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
-import { formatYuan } from '@/lib/display-currency'
+import {
+  formatYuan,
+  formatYuanMoneyNumber,
+  formatYuanMoneyNumberCount,
+} from '@/lib/display-currency'
 
 interface MarginProduct {
   id: string
@@ -111,7 +116,12 @@ export default function AdminMonetizationMarginPage() {
                 <CardTitle className="text-label text-muted-foreground">价目表年化收入</CardTitle>
               </CardHeader>
               <CardContent className="p-3 pt-0 text-heading font-bold">
-                {formatYuan(data.summary.catalogRevenueCents)}
+                <MoneyNumberText
+                  value={data.summary.catalogRevenueCents}
+                  format={formatYuanMoneyNumber}
+                  formatCount={formatYuanMoneyNumberCount}
+                  tone="money"
+                />
               </CardContent>
             </Card>
             <Card>

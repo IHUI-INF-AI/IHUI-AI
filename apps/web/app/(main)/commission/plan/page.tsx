@@ -16,8 +16,12 @@ import { buildInviteRegisterUrl } from '@ihui/shared'
 import { Button, Card, CardContent, CardHeader, CardTitle, Input } from '@ihui/ui-react'
 import { Avatar, StatCard } from '@/components/data'
 import { AuthGatePrompt } from '@/components/common'
+import { MoneyNumberText } from '@/components/common/MoneyNumberText'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { formatYuan as fmtYuan } from '@/lib/display-currency'
+import {
+  formatYuanMoneyNumber,
+  formatYuanMoneyNumberCount,
+} from '@/lib/display-currency'
 import { formatDateTimeYmdHm } from '@/lib/format'
 import { SITE_ORIGIN } from '@/lib/site-origin'
 import { copyTextToClipboard } from '@/lib/clipboard'
@@ -89,12 +93,14 @@ export default function CommissionPlanPage() {
     },
     {
       label: t('totalEarnings'),
-      value: fmtYuan(overviewQ.data?.totalCommission ?? 0),
+      value: overviewQ.error ? '—' : undefined,
+      valueCents: overviewQ.error ? undefined : (overviewQ.data?.totalCommission ?? 0),
       icon: TrendingUp,
     },
     {
       label: t('pendingSettlement'),
-      value: fmtYuan(overviewQ.data?.pendingCommission ?? 0),
+      value: overviewQ.error ? '—' : undefined,
+      valueCents: overviewQ.error ? undefined : (overviewQ.data?.pendingCommission ?? 0),
       icon: Clock,
     },
   ]
@@ -128,7 +134,18 @@ export default function CommissionPlanPage() {
               <StatCard
                 key={s.label}
                 title={s.label}
-                value={s.value}
+                value={
+                  s.valueCents !== undefined ? (
+                    <MoneyNumberText
+                      value={s.valueCents}
+                      format={formatYuanMoneyNumber}
+                      formatCount={formatYuanMoneyNumberCount}
+                      tone="money"
+                    />
+                  ) : (
+                    s.value
+                  )
+                }
                 icon={s.icon}
                 loading={loading}
               />
