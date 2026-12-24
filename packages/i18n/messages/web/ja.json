@@ -41359,7 +41359,10 @@
     "shapeDownArrow": "下矢印",
     "shapeTriangle": "三角形",
     "shapeDiamond": "ひし形",
-    "shapeStar5": "星"
+    "shapeStar5": "星",
+    "shapeOpacity": "不透明度",
+    "shapeOpacityAria": "{name} の不透明度",
+    "opacityValue": "{value}%"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "スプレッドシートの読み込みに失敗しました。ファイルが破損していないか確認してください。",
