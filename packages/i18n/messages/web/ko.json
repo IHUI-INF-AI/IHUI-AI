@@ -10532,6 +10532,30 @@
       "setTextAria": "지시 세트 {id} 내용",
       "setTextPlaceholder": "이 지시는 선택된 Agent에 추가로 적용됩니다",
       "agentsLabel": "적용 Agent(체크 안 함 = 전체):"
+    },
+    "pluginSearchRow": {
+      "enabled": "사용 중",
+      "disabled": "중지됨",
+      "unconfigured": "미설정",
+      "keyOptional": "Key 선택 사항",
+      "urlRequired": "서비스 주소 필요",
+      "authUsing": "플러그인 로그인 상태 사용: {auth}",
+      "keySaved": "Key 저장됨",
+      "keySavedCount": "Key 저장됨({count}개)",
+      "apiKeyAria": "{name} API Key",
+      "keyPlaceholderSaved": "Key 저장됨(비워 두면 유지)",
+      "keyPlaceholderOptional": "비워 둘 수 있음",
+      "keyPlaceholderInput": "API Key 입력",
+      "urlAria": "{name} 서비스 주소",
+      "saveEnable": "저장 및 사용",
+      "disable": "중지",
+      "enable": "사용",
+      "removeConfig": "설정 제거",
+      "getKey": "Key 받기",
+      "queryAria": "{name} 검색 테스트 키워드",
+      "queryPlaceholder": "검색 테스트 키워드",
+      "test": "테스트 검색",
+      "noResults": "반환된 결과가 없습니다"
     }
   },
   "connectors": {
