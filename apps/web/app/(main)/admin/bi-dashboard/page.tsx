@@ -4,6 +4,7 @@
 
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import { useQuery } from '@tanstack/react-query'
@@ -107,23 +108,23 @@ const EMPTY: BiDashboardData = {
 }
 
 /** UA 家族 → 界面文案。`unknown` 主要是探活/脚本类上报(不带 UA),明写出来免得读成"埋点坏了"。 */
-const BROWSER_LABEL: Record<string, string> = {
-  chrome: 'Chrome',
-  edge: 'Edge',
-  safari: 'Safari',
-  firefox: 'Firefox',
-  opera: 'Opera',
-  wechat: '微信内置浏览器',
-  unknown: '未知(探针/脚本)',
-  other: '其他',
+const BROWSER_LABEL_KEY: Record<string, string> = {
+  chrome: 'browserChrome',
+  edge: 'browserEdge',
+  safari: 'browserSafari',
+  firefox: 'browserFirefox',
+  opera: 'browserOpera',
+  wechat: 'browserWechat',
+  unknown: 'browserUnknown',
+  other: 'browserOther',
 }
 
 /** 端标签与徽章配色:与「访问统计」页同一套分桶语义(web 裸路径 / rn / mp / ex 前缀)。 */
-const PLATFORM_LABEL: Record<'web' | 'rn' | 'mp' | 'ex', string> = {
-  web: '网站',
-  rn: '移动端',
-  mp: '小程序',
-  ex: '浏览器插件',
+const PLATFORM_LABEL_KEY: Record<'web' | 'rn' | 'mp' | 'ex', string> = {
+  web: 'platformWeb',
+  rn: 'platformRn',
+  mp: 'platformMp',
+  ex: 'platformEx',
 }
 const PLATFORM_BADGE_CLASS: Record<'web' | 'rn' | 'mp' | 'ex', string> = {
   web: 'bg-muted text-foreground',
@@ -133,10 +134,10 @@ const PLATFORM_BADGE_CLASS: Record<'web' | 'rn' | 'mp' | 'ex', string> = {
 }
 
 /** 访问面(前台/后台/登录页)——与后端 visitScopeCaseSql 同一套分桶值。 */
-const FACE_LABEL: Record<'public' | 'admin' | 'auth', string> = {
-  public: '前台',
-  admin: '后台',
-  auth: '登录页',
+const FACE_LABEL_KEY: Record<'public' | 'admin' | 'auth', string> = {
+  public: 'facePublic',
+  admin: 'faceAdmin',
+  auth: 'faceAuth',
 }
 const FACE_BADGE_CLASS: Record<'public' | 'admin' | 'auth', string> = {
   public: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
@@ -149,24 +150,26 @@ const FACE_BADGE_CLASS: Record<'public' | 'admin' | 'auth', string> = {
  * 否则每行两个徽章把路径挤到截断。未标即前台(判据来自后端 classifyVisitScope,不是前端猜)。
  */
 function FaceBadge({ scope }: { scope: 'public' | 'admin' | 'auth' }) {
+  const translate = useTranslations('admin.biDashboard')
   if (scope === 'public') return null
   return (
     <span
       className={`inline-flex shrink-0 items-center rounded-md px-1.5 py-0.5 text-label font-medium ${FACE_BADGE_CLASS[scope]}`}
     >
-      {FACE_LABEL[scope]}
+      {translate(FACE_LABEL_KEY[scope])}
     </span>
   )
 }
 
 const STAT_CARDS = [
-  { key: 'totalRevenue' as const, label: '总营收', icon: TrendingUp, color: 'text-emerald-600' },
-  { key: 'totalOrders' as const, label: '总订单', icon: ShoppingCart, color: 'text-teal-600' },
-  { key: 'newUsers' as const, label: '新增用户', icon: Users, color: 'text-purple-600' },
-  { key: 'activeUsers' as const, label: '活跃用户', icon: Activity, color: 'text-orange-600' },
+  { key: 'totalRevenue' as const, labelKey: 'statTotalRevenue', icon: TrendingUp, color: 'text-emerald-600' },
+  { key: 'totalOrders' as const, labelKey: 'statTotalOrders', icon: ShoppingCart, color: 'text-teal-600' },
+  { key: 'newUsers' as const, labelKey: 'statNewUsers', icon: Users, color: 'text-purple-600' },
+  { key: 'activeUsers' as const, labelKey: 'statActiveUsers', icon: Activity, color: 'text-orange-600' },
 ]
 
 export default function BiDashboardPage() {
+  const translate = useTranslations('admin.biDashboard')
   const { data, isLoading, error } = useQuery<BiDashboardData>({
     queryKey: ['bi-dashboard'],
     queryFn: async () => {
@@ -193,7 +196,7 @@ export default function BiDashboardPage() {
 
   const visitTrendOption: EChartsOption = {
     tooltip: { trigger: 'axis' },
-    legend: { data: ['浏览量 PV', '访客数 UV'], top: 0 },
+    legend: { data: [translate('pvLabel'), translate('uvLabel')], top: 0 },
     grid: { left: 50, right: 20, top: 40, bottom: 30 },
     xAxis: {
       type: 'category',
@@ -203,7 +206,7 @@ export default function BiDashboardPage() {
     yAxis: { type: 'value', minInterval: 1 },
     series: [
       {
-        name: '浏览量 PV',
+        name: translate('pvLabel'),
         type: 'line',
         smooth: true,
         data: visitDaily.map((t) => t.pv),
@@ -211,7 +214,7 @@ export default function BiDashboardPage() {
         areaStyle: { opacity: 0.1 },
       },
       {
-        name: '访客数 UV',
+        name: translate('uvLabel'),
         type: 'line',
         smooth: true,
         data: visitDaily.map((t) => t.uv),
@@ -222,16 +225,16 @@ export default function BiDashboardPage() {
 
   const trendOption: EChartsOption = {
     tooltip: { trigger: 'axis' },
-    legend: { data: ['营收', '订单'], top: 0 },
+    legend: { data: [translate('revenue'), translate('orders')], top: 0 },
     grid: { left: 50, right: 50, top: 40, bottom: 30 },
     xAxis: { type: 'category', data: trendRows.map((t) => t.date), boundaryGap: false },
     yAxis: [
-      { type: 'value', name: '营收(元)' },
-      { type: 'value', name: '订单' },
+      { type: 'value', name: translate('revenueAxis') },
+      { type: 'value', name: translate('orders') },
     ],
     series: [
       {
-        name: '营收',
+        name: translate('revenue'),
         type: 'line',
         smooth: true,
         data: trendRows.map((t) => t.revenue),
@@ -239,7 +242,7 @@ export default function BiDashboardPage() {
         areaStyle: { opacity: 0.1 },
       },
       {
-        name: '订单',
+        name: translate('orders'),
         type: 'line',
         yAxisIndex: 1,
         smooth: true,
@@ -282,11 +285,11 @@ export default function BiDashboardPage() {
 
   return (
     <PageShell className="space-y-sm">
-      <AdminPageHeading title="BI 仪表板" subtitle="业务核心指标与趋势可视化" />
+      <AdminPageHeading title={translate('headingTitle')} subtitle={translate('headingSubtitle')} />
 
       {error && (
         <div className="rounded-md bg-destructive/5 p-3 text-body text-destructive">
-          BI 数据加载失败:{toUserFriendlyMessage(error)}
+          {translate('loadFailed', { msg: toUserFriendlyMessage(error) })}
         </div>
       )}
 
@@ -297,7 +300,7 @@ export default function BiDashboardPage() {
             <Card key={c.key}>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-body font-medium text-muted-foreground">
-                  {c.label}
+                  {translate(c.labelKey)}
                 </CardTitle>
                 <Icon className={`h-4 w-4 ${c.color}`} />
               </CardHeader>
@@ -310,8 +313,8 @@ export default function BiDashboardPage() {
           )
         })}
         {[
-          { key: 'pv' as const, label: '近 7 日浏览量', sub: 'UV', icon: Eye },
-          { key: 'uv' as const, label: '近 7 日访客数', sub: 'PV', icon: Users },
+          { key: 'pv' as const, labelKey: 'pv7d', sub: 'UV', icon: Eye },
+          { key: 'uv' as const, labelKey: 'uv7d', sub: 'PV', icon: Users },
         ].map((c) => {
           const Icon = c.icon
           const main = d.visits?.[c.key] ?? 0
@@ -320,7 +323,7 @@ export default function BiDashboardPage() {
             <Card key={c.key}>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-body font-medium text-muted-foreground">
-                  {c.label}
+                  {translate(c.labelKey)}
                 </CardTitle>
                 <Icon className="h-4 w-4 text-sky-600" />
               </CardHeader>
@@ -340,8 +343,8 @@ export default function BiDashboardPage() {
       <div className="grid grid-cols-1 gap-4 min-[1024px]:grid-cols-2">
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-base">7 天趋势</CardTitle>
-            <p className="text-label text-muted-foreground">营收与订单变化</p>
+            <CardTitle className="text-base">{translate('trend7d')}</CardTitle>
+            <p className="text-label text-muted-foreground">{translate('trend7dDesc')}</p>
           </CardHeader>
           <CardContent>
             <EChart option={trendOption} loading={isLoading} height={280} />
@@ -350,9 +353,9 @@ export default function BiDashboardPage() {
 
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-base">近 7 日访问趋势</CardTitle>
+            <CardTitle className="text-base">{translate('visitTrend7d')}</CardTitle>
             <p className="text-label text-muted-foreground">
-              每天被打开多少次（PV）与多少人到访（UV）
+              {translate('visitTrend7dDesc')}
             </p>
           </CardHeader>
           <CardContent>
@@ -364,8 +367,8 @@ export default function BiDashboardPage() {
       <div className="grid grid-cols-1 gap-4 min-[1024px]:grid-cols-2">
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-base">分类对比</CardTitle>
-            <p className="text-label text-muted-foreground">各业务模块营收</p>
+            <CardTitle className="text-base">{translate('categoryCompare')}</CardTitle>
+            <p className="text-label text-muted-foreground">{translate('categoryCompareDesc')}</p>
           </CardHeader>
           <CardContent>
             <EChart option={categoryOption} loading={isLoading} height={280} />
@@ -374,9 +377,9 @@ export default function BiDashboardPage() {
 
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-base">访问来源</CardTitle>
+            <CardTitle className="text-base">{translate('visitSource')}</CardTitle>
             <p className="text-label text-muted-foreground">
-              近 7 日 referer 主机（无来源记 direct）
+              {translate('visitSourceDesc')}
             </p>
           </CardHeader>
           <CardContent>
@@ -387,15 +390,15 @@ export default function BiDashboardPage() {
 
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-base">页面访问排行</CardTitle>
+          <CardTitle className="text-base">{translate('pageRanking')}</CardTitle>
           <p className="text-label text-muted-foreground">
-            近 7 日 · 每个页面被打开了多少次、多少去重访客（后台/登录页另标，未标的即前台）
+            {translate('pageRankingDesc')}
           </p>
         </CardHeader>
         <CardContent>
           {visitPages.length === 0 ? (
             <p className="py-6 text-center text-body text-muted-foreground">
-              {isLoading ? '加载中…' : '暂无访问数据'}
+              {isLoading ? translate('loading') : translate('noVisitData')}
             </p>
           ) : (
             <div className="space-y-1.5">
@@ -407,7 +410,7 @@ export default function BiDashboardPage() {
                     <span
                       className={`inline-flex shrink-0 items-center rounded-md px-1.5 py-0.5 text-label font-medium ${PLATFORM_BADGE_CLASS[p.platform]}`}
                     >
-                      {PLATFORM_LABEL[p.platform]}
+                      {translate(PLATFORM_LABEL_KEY[p.platform])}
                     </span>
                     <FaceBadge scope={p.scope} />
                     <span className="w-[34%] truncate text-label text-foreground">{p.url}</span>
@@ -433,15 +436,15 @@ export default function BiDashboardPage() {
 
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-base">页面停留时长 TOP</CardTitle>
+          <CardTitle className="text-base">{translate('stayRanking')}</CardTitle>
           <p className="text-label text-muted-foreground">
-            近 7 日 · 平均每次停留秒数（括号内为样本数；开着不动的后台页会顶高自己）
+            {translate('stayDesc')}
           </p>
         </CardHeader>
         <CardContent>
           {stays.length === 0 ? (
             <p className="py-6 text-center text-body text-muted-foreground">
-              {isLoading ? '加载中…' : '暂无停留数据'}
+              {isLoading ? translate('loading') : translate('noStayData')}
             </p>
           ) : (
             <div className="space-y-1.5">
@@ -453,7 +456,7 @@ export default function BiDashboardPage() {
                     <span
                       className={`inline-flex shrink-0 items-center rounded-md px-1.5 py-0.5 text-label font-medium ${PLATFORM_BADGE_CLASS[s.platform]}`}
                     >
-                      {PLATFORM_LABEL[s.platform]}
+                      {translate(PLATFORM_LABEL_KEY[s.platform])}
                     </span>
                     <FaceBadge scope={s.scope} />
                     <span className="w-[34%] truncate text-label text-foreground">{s.page}</span>
@@ -479,25 +482,25 @@ export default function BiDashboardPage() {
 
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-base">访客构成</CardTitle>
+          <CardTitle className="text-base">{translate('audienceTitle')}</CardTitle>
           <p className="text-label text-muted-foreground">
-            近 7 日 · 新访客与回访（与访客数同一身份口径）
+            {translate('audienceDesc')}
           </p>
         </CardHeader>
         <CardContent>
           {audience === null ? (
             <p className="py-6 text-center text-body text-muted-foreground">
-              {isLoading ? '加载中…' : '暂无法统计'}
+              {isLoading ? translate('loading') : translate('cannotStats')}
             </p>
           ) : (
             <div className="space-y-2">
               <div className="flex items-baseline gap-2">
                 <span className="text-display font-semibold tabular-nums">{audience.newUv}</span>
-                <span className="text-label text-muted-foreground">新访客</span>
+                <span className="text-label text-muted-foreground">{translate('newVisitor')}</span>
                 <span className="ml-auto text-display font-semibold tabular-nums">
                   {audience.returningUv}
                 </span>
-                <span className="text-label text-muted-foreground">回访</span>
+                <span className="text-label text-muted-foreground">{translate('returning')}</span>
               </div>
               <div className="h-1.5 overflow-hidden rounded-md bg-muted">
                 <div
@@ -511,7 +514,7 @@ export default function BiDashboardPage() {
               </div>
               <div className="flex items-center justify-between text-label text-muted-foreground">
                 <span>
-                  回访率{' '}
+                  {translate('returningRate')}{' '}
                   <span className="font-mono tabular-nums text-foreground">
                     {audience.returningRate === null
                       ? '—'
@@ -519,7 +522,7 @@ export default function BiDashboardPage() {
                   </span>
                 </span>
                 <span>
-                  窗口内访客{' '}
+                  {translate('activeVisitors')}{' '}
                   <span className="font-mono tabular-nums text-foreground">
                     {audience.activeUv}
                   </span>
@@ -532,27 +535,28 @@ export default function BiDashboardPage() {
 
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-base">浏览器分布</CardTitle>
+          <CardTitle className="text-base">{translate('browserTitle')}</CardTitle>
           <p className="text-label text-muted-foreground">
-            近 7 日 · 仅网站裸路径（各端用量另见访问统计）
+            {translate('browserDesc')}
           </p>
         </CardHeader>
         <CardContent>
           {browsers === null ? (
             <p className="py-6 text-center text-body text-muted-foreground">
-              {isLoading ? '加载中…' : '暂无法统计'}
+              {isLoading ? translate('loading') : translate('cannotStats')}
             </p>
           ) : browsers.length === 0 ? (
-            <p className="py-6 text-center text-body text-muted-foreground">暂无浏览器数据</p>
+            <p className="py-6 text-center text-body text-muted-foreground">{translate('noBrowserData')}</p>
           ) : (
             <div className="space-y-1.5">
               {browsers.map((b) => {
                 const max = browsers[0]?.pv || 1
                 const pct = Math.round((b.pv / max) * 100)
+                const labelKey = BROWSER_LABEL_KEY[b.family]
                 return (
                   <div key={b.family} className="flex items-center gap-2">
                     <span className="w-[38%] truncate text-label text-foreground">
-                      {BROWSER_LABEL[b.family] ?? b.family}
+                      {labelKey ? translate(labelKey) : b.family}
                     </span>
                     <div className="h-1.5 flex-1 overflow-hidden rounded-md bg-muted">
                       <div
@@ -564,7 +568,7 @@ export default function BiDashboardPage() {
                       {b.pv}
                     </span>
                     <span className="w-14 text-right text-label tabular-nums text-muted-foreground">
-                      人 {b.uv}
+                      {translate('personCount', { count: b.uv })}
                     </span>
                   </div>
                 )
@@ -576,15 +580,15 @@ export default function BiDashboardPage() {
 
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-base">各端使用量</CardTitle>
+          <CardTitle className="text-base">{translate('platformTitle')}</CardTitle>
           <p className="text-label text-muted-foreground">
-            近 7 日 · 网站 / 移动端 / 小程序 / 浏览器插件（次数 与 人数）
+            {translate('platformDesc')}
           </p>
         </CardHeader>
         <CardContent>
           {platforms.length === 0 ? (
             <p className="py-6 text-center text-body text-muted-foreground">
-              {isLoading ? '加载中…' : '暂无分端数据'}
+              {isLoading ? translate('loading') : translate('noPlatformData')}
             </p>
           ) : (
             <div className="space-y-1.5">
@@ -597,7 +601,7 @@ export default function BiDashboardPage() {
                     <span
                       className={`inline-flex w-[26%] items-center rounded-md px-1.5 py-0.5 text-label font-medium ${PLATFORM_BADGE_CLASS[key]}`}
                     >
-                      {PLATFORM_LABEL[key]}
+                      {translate(PLATFORM_LABEL_KEY[key])}
                     </span>
                     <div className="h-1.5 flex-1 overflow-hidden rounded-md bg-muted">
                       <div
@@ -618,15 +622,15 @@ export default function BiDashboardPage() {
       </Card>
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-base">访问面占比</CardTitle>
+          <CardTitle className="text-base">{translate('faceTitle')}</CardTitle>
           <p className="text-label text-muted-foreground">
-            近 7 日 · 前台 / 后台 / 登录页各被打开多少次
+            {translate('faceDesc')}
           </p>
         </CardHeader>
         <CardContent>
           {faces.length === 0 ? (
             <p className="py-6 text-center text-body text-muted-foreground">
-              {isLoading ? '加载中…' : '暂无访问面数据'}
+              {isLoading ? translate('loading') : translate('noFaceData')}
             </p>
           ) : (
             <div className="space-y-1.5">
@@ -638,7 +642,7 @@ export default function BiDashboardPage() {
                     <span
                       className={`inline-flex w-[22%] shrink-0 items-center rounded-md px-1.5 py-0.5 text-label font-medium ${FACE_BADGE_CLASS[key]}`}
                     >
-                      {FACE_LABEL[key]}
+                      {translate(FACE_LABEL_KEY[key])}
                     </span>
                     <div className="h-1.5 flex-1 overflow-hidden rounded-md bg-muted">
                       <div
@@ -660,15 +664,15 @@ export default function BiDashboardPage() {
 
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-base">地域 TOP</CardTitle>
+          <CardTitle className="text-base">{translate('cityTitle')}</CardTitle>
           <p className="text-label text-muted-foreground">
-            近 7 日 · 服务端按 IP 反查（反查不到记为未知）
+            {translate('cityDesc')}
           </p>
         </CardHeader>
         <CardContent>
           {cities.length === 0 ? (
             <p className="py-6 text-center text-body text-muted-foreground">
-              {isLoading ? '加载中…' : '暂无地域数据'}
+              {isLoading ? translate('loading') : translate('noCityData')}
             </p>
           ) : (
             <div className="space-y-1.5">

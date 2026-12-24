@@ -8,6 +8,7 @@ import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 
 import { CategoryTabBar } from '@/components/layout/CategoryTabBar'
+import { stripLocalePrefix } from '@/lib/locale-path'
 import { PUBLISH_TABS, PUBLISH_TAB_KEY, isPublishTabActive } from './publish-tabs'
 
 /**
@@ -21,6 +22,8 @@ import { PUBLISH_TABS, PUBLISH_TAB_KEY, isPublishTabActive } from './publish-tab
 export function PublishTabBar({ ariaLabel }: { ariaLabel?: string }) {
   const t = useTranslations('publish')
   const pathname = usePathname() ?? '/publish'
+  // 根地址已是卡片总览页，不再重复渲染同内容页签条
+  if (stripLocalePrefix(pathname) === '/publish') return null
 
   return (
     <nav aria-label={ariaLabel ?? t('title')}>

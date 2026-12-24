@@ -237,17 +237,33 @@ function BasicShapeView({ shape }: { shape: PptxBasicShape }) {
             {...shapeProps}
           />
         ) : shape.preset === 'line' ? (
-          <line
-            x1="0"
-            y1="50"
-            x2="100"
-            y2="50"
-            fill="none"
-            stroke={shape.line ?? '#111827'}
-            strokeWidth={Math.max(1, shape.lineWidth ?? 1)}
-            strokeDasharray={strokeDasharray}
-            vectorEffect="non-scaling-stroke"
-          />
+          <g>
+            <line
+              x1="0"
+              y1="50"
+              x2="100"
+              y2="50"
+              fill="none"
+              stroke={shape.line ?? '#111827'}
+              strokeWidth={Math.max(1, shape.lineWidth ?? 1)}
+              strokeDasharray={strokeDasharray}
+              vectorEffect="non-scaling-stroke"
+            />
+            {shape.lineHead === 'dot' ? (
+              <circle cx="0" cy="50" r="4.5" fill={shape.line ?? '#111827'} />
+            ) : shape.lineHead === 'arrow' ? (
+              <polygon points="0,50 14,38 10,50 14,62" fill={shape.line ?? '#111827'} />
+            ) : shape.lineHead === 'triangle' ? (
+              <polygon points="0,50 14,40 14,60" fill={shape.line ?? '#111827'} />
+            ) : null}
+            {shape.lineTail === 'dot' ? (
+              <circle cx="100" cy="50" r="4.5" fill={shape.line ?? '#111827'} />
+            ) : shape.lineTail === 'arrow' ? (
+              <polygon points="100,50 86,38 90,50 86,62" fill={shape.line ?? '#111827'} />
+            ) : shape.lineTail === 'triangle' ? (
+              <polygon points="100,50 86,40 86,60" fill={shape.line ?? '#111827'} />
+            ) : null}
+          </g>
         ) : (
           <rect x="1" y="1" width="98" height="98" {...shapeProps} />
         )}

@@ -8,6 +8,7 @@ import {
   parsePptxVisual,
   type PptxBulletStyle,
   type PptxImageCrop,
+  type PptxLineEnd,
   type PptxShapeGradient,
   type PptxShapeLineDash,
   type PptxShapePreset,
@@ -29,6 +30,7 @@ import {
 export type {
   PptxBulletStyle,
   PptxImageCrop,
+  PptxLineEnd,
   PptxShapeGradient,
   PptxShapeLineDash,
   PptxShapePreset,
@@ -179,6 +181,8 @@ export interface PptxEditableShape {
   readonly line: string | null
   readonly lineWidth: number
   readonly lineDash?: PptxShapeLineDash
+  readonly lineHead?: PptxLineEnd
+  readonly lineTail?: PptxLineEnd
   readonly rotation: number
   readonly opacity?: number
   readonly shadow?: boolean
@@ -195,6 +199,8 @@ export interface PptxSlideShapeEdit {
   readonly line?: string | null
   readonly lineWidth?: number
   readonly lineDash?: PptxShapeLineDash | null
+  readonly lineHead?: PptxLineEnd | null
+  readonly lineTail?: PptxLineEnd | null
   readonly rotation?: number
   readonly opacity?: number | null
   readonly shadow?: boolean | null
@@ -212,6 +218,8 @@ export interface PptxNewShape {
   readonly line?: string | null
   readonly lineWidth?: number
   readonly lineDash?: PptxShapeLineDash
+  readonly lineHead?: PptxLineEnd
+  readonly lineTail?: PptxLineEnd
   readonly rotation?: number
   readonly opacity?: number | null
   readonly shadow?: boolean | null
@@ -1316,6 +1324,8 @@ export async function extractPptxEditorSeed(buffer: ArrayBuffer): Promise<PptxEd
           line: shape.line ?? null,
           lineWidth: Math.max(1, shape.lineWidth ?? 1),
           ...(shape.lineDash ? { lineDash: shape.lineDash } : {}),
+          ...(shape.lineHead ? { lineHead: shape.lineHead } : {}),
+          ...(shape.lineTail ? { lineTail: shape.lineTail } : {}),
           ...(shape.shadow ? { shadow: true } : {}),
           ...(shape.flipH ? { flipH: true } : {}),
           ...(shape.flipV ? { flipV: true } : {}),
@@ -1668,6 +1678,14 @@ function normalizeShapeLineDash(value: PptxShapeLineDash | null | undefined): Pp
   return value === 'dash' || value === 'dot' || value === 'dashDot' ? value : 'solid'
 }
 
+function normalizeShapeLineEnd(value: PptxLineEnd | null | undefined): PptxLineEnd | null {
+  return value === 'arrow' || value === 'triangle' || value === 'dot' ? value : null
+}
+
+function lineEndXmlType(value: PptxLineEnd): string {
+  return value === 'dot' ? 'oval' : value
+}
+
 function currentShapeLineDash(spPr: Element): PptxShapeLineDash {
   const ln = directChildren(spPr, 'ln')[0]
   const value = ln ? directChildren(ln, 'prstDash')[0]?.getAttribute('val') : undefined
@@ -1683,6 +1701,8 @@ function setShapeLine(
   line: string | null,
   lineWidth: number,
   lineDash: PptxShapeLineDash = 'solid',
+  lineHead?: PptxLineEnd | null,
+  lineTail?: PptxLineEnd | null,
 ): void {
   let ln = directChildren(spPr, 'ln')[0]
   if (!ln) {
@@ -1712,6 +1732,18 @@ function setShapeLine(
     dashNode.setAttribute('val', dashStyle)
     ln.insertBefore(dashNode, fillNode.nextSibling)
   }
+  const setEnd = (tag: 'headEnd' | 'tailEnd', value: PptxLineEnd | null | undefined) => {
+    for (const child of Array.from(ln.children)) {
+      if (child.localName === tag) ln.removeChild(child)
+    }
+    const normalized = normalizeShapeLineEnd(value)
+    if (!normalized) return
+    const node = doc.createElementNS(A_NS, `a:${tag}`)
+    node.setAttribute('type', lineEndXmlType(normalized))
+    ln.appendChild(node)
+  }
+  if (lineHead !== undefined) setEnd('headEnd', lineHead)
+  if (lineTail !== undefined) setEnd('tailEnd', lineTail)
 }
 
 function setShapeShadow(doc: Document, spPr: Element, shadow: boolean | null): void {
@@ -1860,7 +1892,13 @@ function applyBasicShapeEdits(
       const gradient = normalizeShapeGradient(edit.fillGradient)
       setShapeFill(doc, spPr, gradient ? null : normalizeShapeColor(edit.fill), gradient)
     }
-    if (edit.line !== undefined || edit.lineWidth !== undefined || edit.lineDash !== undefined) {
+    if (
+      edit.line !== undefined ||
+      edit.lineWidth !== undefined ||
+      edit.lineDash !== undefined ||
+      edit.lineHead !== undefined ||
+      edit.lineTail !== undefined
+    ) {
       const lineColor =
         edit.line !== undefined ? normalizeShapeColor(edit.line) : currentShapeLineColor(spPr)
       const lineWidth = edit.lineWidth ?? currentShapeLineWidth(spPr)
@@ -1868,7 +1906,7 @@ function applyBasicShapeEdits(
         edit.lineDash === undefined
           ? currentShapeLineDash(spPr)
           : normalizeShapeLineDash(edit.lineDash)
-      setShapeLine(doc, spPr, lineColor, lineWidth, lineDash)
+      setShapeLine(doc, spPr, lineColor, lineWidth, lineDash, edit.lineHead, edit.lineTail)
     }
     if (edit.opacity !== undefined) setShapeOpacity(doc, spPr, edit.opacity)
     if (edit.shadow !== undefined) setShapeShadow(doc, spPr, edit.shadow)
@@ -1987,8 +2025,12 @@ function appendBasicShapes(
         : '<a:noFill/>'
     const dashStyle = normalizeShapeLineDash(shape.lineDash)
     const dashXml = dashStyle === 'solid' ? '' : `<a:prstDash val="${dashStyle}"/>`
+    const headEnd = normalizeShapeLineEnd(shape.lineHead)
+    const tailEnd = normalizeShapeLineEnd(shape.lineTail)
+    const headXml = headEnd ? `<a:headEnd type="${lineEndXmlType(headEnd)}"/>` : ''
+    const tailXml = tailEnd ? `<a:tailEnd type="${lineEndXmlType(tailEnd)}"/>` : ''
     const lineXml = line
-      ? `<a:ln w="${Math.round(lineWidth * 12700)}"><a:solidFill><a:srgbClr val="${shapeColorXml(line)}">${alphaXml}</a:srgbClr></a:solidFill>${dashXml}</a:ln>`
+      ? `<a:ln w="${Math.round(lineWidth * 12700)}"><a:solidFill><a:srgbClr val="${shapeColorXml(line)}">${alphaXml}</a:srgbClr></a:solidFill>${dashXml}${headXml}${tailXml}</a:ln>`
       : '<a:ln><a:noFill/></a:ln>'
     const shadowXml = shape.shadow
       ? '<a:effectLst><a:outerShdw blurRad="50800" dist="25400" dir="5400000" algn="ctr" rotWithShape="0"><a:srgbClr val="000000"><a:alpha val="35000"/></a:srgbClr></a:outerShdw></a:effectLst>'

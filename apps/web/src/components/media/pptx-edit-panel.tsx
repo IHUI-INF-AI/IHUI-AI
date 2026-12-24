@@ -46,6 +46,7 @@ import {
   type PptxEditableTableCell,
   type PptxEditableTextBlock,
   type PptxImageCrop,
+  type PptxLineEnd,
   type PptxNewImage,
   type PptxNewShape,
   type PptxNewTable,
@@ -389,6 +390,15 @@ const SHAPE_LINE_DASH_OPTIONS: readonly {
   { value: 'dot', labelKey: 'lineDashDot' },
   { value: 'dashDot', labelKey: 'lineDashDashDot' },
 ]
+const SHAPE_LINE_END_OPTIONS: readonly {
+  readonly value: PptxLineEnd | ''
+  readonly labelKey: string
+}[] = [
+  { value: '', labelKey: 'lineEndNone' },
+  { value: 'arrow', labelKey: 'lineEndArrow' },
+  { value: 'triangle', labelKey: 'lineEndTriangle' },
+  { value: 'dot', labelKey: 'lineEndDot' },
+]
 
 const SHAPE_SHADOW_OPTIONS: readonly { readonly value: string; readonly labelKey: string }[] = [
   { value: 'none', labelKey: 'shadowNone' },
@@ -449,6 +459,8 @@ function shapeDraftBase(shape: UiShape): ShapeDraftState {
     line: shape.line ?? '',
     lineWidth: shape.lineWidth > 0 ? shape.lineWidth : 1,
     lineDash: shape.lineDash ?? 'solid',
+    lineHead: shape.lineHead ?? '',
+    lineTail: shape.lineTail ?? '',
     shadow: shape.shadow ?? false,
     rotation: shape.rotation,
     opacity: shape.opacity ?? 100,
@@ -476,6 +488,8 @@ interface ShapeDraftState {
   readonly line: string
   readonly lineWidth: number
   readonly lineDash: PptxShapeLineDash
+  readonly lineHead: PptxLineEnd | ''
+  readonly lineTail: PptxLineEnd | ''
   readonly shadow: boolean
   readonly rotation: number
   readonly opacity: number
@@ -1087,6 +1101,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           (draft.line || null) !== shape.line ||
           Math.abs(draft.lineWidth - shape.lineWidth) > 0.001 ||
           draft.lineDash !== (shape.lineDash ?? 'solid') ||
+          draft.lineHead !== (shape.lineHead ?? '') ||
+          draft.lineTail !== (shape.lineTail ?? '') ||
           draft.shadow !== (shape.shadow ?? false) ||
           Math.abs(draft.rotation - shape.rotation) > 0.01 ||
           draft.opacity !== (shape.opacity ?? 100) ||
@@ -1195,6 +1211,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
         (draft.line || null) !== shape.line ||
         Math.abs(draft.lineWidth - shape.lineWidth) > 0.001 ||
         draft.lineDash !== (shape.lineDash ?? 'solid') ||
+        draft.lineHead !== (shape.lineHead ?? '') ||
+        draft.lineTail !== (shape.lineTail ?? '') ||
         draft.shadow !== (shape.shadow ?? false) ||
         Math.abs(draft.rotation - shape.rotation) > 0.01 ||
         draft.opacity !== (shape.opacity ?? 100) ||
@@ -2349,6 +2367,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
               line: current.line || null,
               lineWidth: current.lineWidth,
               lineDash: current.lineDash,
+              ...(current.lineHead ? { lineHead: current.lineHead } : {}),
+              ...(current.lineTail ? { lineTail: current.lineTail } : {}),
               shadow: current.shadow,
               rotation: current.rotation,
               opacity: current.opacity,
@@ -2523,6 +2543,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
               line: current.line || null,
               lineWidth: current.lineWidth,
               lineDash: current.lineDash,
+              ...(current.lineHead ? { lineHead: current.lineHead } : {}),
+              ...(current.lineTail ? { lineTail: current.lineTail } : {}),
               shadow: current.shadow,
               rotation: current.rotation,
               opacity: current.opacity,
@@ -2538,6 +2560,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
             (current.line || null) !== shape.line ||
             Math.abs(current.lineWidth - shape.lineWidth) > 0.001 ||
             current.lineDash !== (shape.lineDash ?? 'solid') ||
+            current.lineHead !== (shape.lineHead ?? '') ||
+            current.lineTail !== (shape.lineTail ?? '') ||
             current.shadow !== (shape.shadow ?? false) ||
             Math.abs(current.rotation - shape.rotation) > 0.01 ||
             current.opacity !== (shape.opacity ?? 100) ||
@@ -2553,6 +2577,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
               line: current.line || null,
               lineWidth: current.lineWidth,
               lineDash: current.lineDash,
+              lineHead: current.lineHead || null,
+              lineTail: current.lineTail || null,
               shadow: current.shadow,
               rotation: current.rotation,
               opacity: current.opacity,
@@ -3417,6 +3443,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                 (state.line || null) !== shape.line ||
                                 Math.abs(state.lineWidth - shape.lineWidth) > 0.001 ||
                                 state.lineDash !== (shape.lineDash ?? 'solid') ||
+                                state.lineHead !== (shape.lineHead ?? '') ||
+                                state.lineTail !== (shape.lineTail ?? '') ||
                                 state.shadow !== (shape.shadow ?? false) ||
                                 Math.abs(state.rotation - shape.rotation) > 0.01 ||
                                 state.opacity !== (shape.opacity ?? 100) ||
@@ -3633,6 +3661,54 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                       ))}
                                     </select>
                                   </label>
+                                  {state.preset === 'line' ? (
+                                    <>
+                                      <label className="inline-flex items-center gap-1">
+                                        <span>{t('shapeLineHead')}</span>
+                                        <select
+                                          value={state.lineHead}
+                                          onChange={(event) =>
+                                            patchShapeDraft(shape, {
+                                              lineHead: event.target.value as PptxLineEnd | '',
+                                            })
+                                          }
+                                          aria-label={t('shapeLineHeadAria', {
+                                            name: shape.name,
+                                          })}
+                                          data-testid={`pptx-edit-shape-line-head-${activeNumber}-${shape.sourceIndex}`}
+                                          className={selectClass}
+                                        >
+                                          {SHAPE_LINE_END_OPTIONS.map((option) => (
+                                            <option key={option.value} value={option.value}>
+                                              {t(option.labelKey)}
+                                            </option>
+                                          ))}
+                                        </select>
+                                      </label>
+                                      <label className="inline-flex items-center gap-1">
+                                        <span>{t('shapeLineTail')}</span>
+                                        <select
+                                          value={state.lineTail}
+                                          onChange={(event) =>
+                                            patchShapeDraft(shape, {
+                                              lineTail: event.target.value as PptxLineEnd | '',
+                                            })
+                                          }
+                                          aria-label={t('shapeLineTailAria', {
+                                            name: shape.name,
+                                          })}
+                                          data-testid={`pptx-edit-shape-line-tail-${activeNumber}-${shape.sourceIndex}`}
+                                          className={selectClass}
+                                        >
+                                          {SHAPE_LINE_END_OPTIONS.map((option) => (
+                                            <option key={option.value} value={option.value}>
+                                              {t(option.labelKey)}
+                                            </option>
+                                          ))}
+                                        </select>
+                                      </label>
+                                    </>
+                                  ) : null}
                                   <label className="inline-flex items-center gap-1">
                                     <span>{t('shapeShadow')}</span>
                                     <select

@@ -1742,6 +1742,8 @@ describe('pptx-revision', () => {
               line: '#111827',
               lineWidth: 3,
               lineDash: 'dash',
+              lineHead: 'arrow',
+              lineTail: 'dot',
               shadow: true,
               rotation: -15,
               opacity: 60,
@@ -1759,6 +1761,8 @@ describe('pptx-revision', () => {
               line: '#DC2626',
               lineWidth: 2,
               lineDash: 'dot',
+              lineHead: 'triangle',
+              lineTail: 'arrow',
               shadow: true,
               rotation: 0,
               flipV: true,
@@ -1794,6 +1798,8 @@ describe('pptx-revision', () => {
     expect(edited.line?.toLowerCase()).toBe('#111827')
     expect(edited.lineWidth).toBe(3)
     expect(edited.lineDash).toBe('dash')
+    expect(edited.lineHead).toBe('arrow')
+    expect(edited.lineTail).toBe('dot')
     expect(edited.shadow).toBe(true)
     expect(edited.rotation).toBe(-15)
     expect(edited.opacity).toBe(60)
@@ -1812,6 +1818,8 @@ describe('pptx-revision', () => {
     expect(added.fillGradient).toEqual({ from: '#38BDF8', to: '#1D4ED8', angle: 0 })
     expect(added.line?.toLowerCase()).toBe('#dc2626')
     expect(added.lineDash).toBe('dot')
+    expect(added.lineHead).toBe('triangle')
+    expect(added.lineTail).toBe('arrow')
     expect(added.shadow).toBe(true)
     expect(added.flipH).toBeUndefined()
     expect(added.flipV).toBe(true)
@@ -1834,6 +1842,10 @@ describe('pptx-revision', () => {
     expect(slide.match(/outerShdw\s+blurRad/g)).toHaveLength(2)
     expect(slide.match(/flipH="1"/g)).toHaveLength(1)
     expect(slide.match(/flipV="1"/g)).toHaveLength(2)
+    expect(slide).toMatch(/<a:headEnd type="arrow"\s*\/>/)
+    expect(slide).toMatch(/<(?:a:)?headEnd type="triangle"\s*\/>/)
+    expect(slide).toMatch(/<a:tailEnd type="oval"\s*\/>/)
+    expect(slide).toMatch(/<(?:a:)?tailEnd type="arrow"\s*\/>/)
     expect(slide.indexOf('椭圆色块')).toBeLessThan(slide.indexOf('标题 1'))
     expect(slide.indexOf('标题 1')).toBeLessThan(slide.indexOf('新箭头'))
 
@@ -1865,6 +1877,35 @@ describe('pptx-revision', () => {
     if (unflippedShape?.kind !== 'shape') return
     expect(unflippedShape.flipH).toBeUndefined()
     expect(unflippedShape.flipV).toBeUndefined()
+
+    const withEnds = await patchPptxEdits(original, {
+      deck: [
+        {
+          kind: 'keep',
+          sourceIndex: 1,
+          shapeEdits: [{ sourceIndex: 1, lineHead: 'dot', lineTail: 'arrow' }],
+        },
+      ],
+    })
+    expect(withEnds.reason).toBeUndefined()
+    const clearedEnds = await patchPptxEdits(withEnds.bytes!, {
+      deck: [
+        {
+          kind: 'keep',
+          sourceIndex: 1,
+          shapeEdits: [{ sourceIndex: 1, lineHead: null, lineTail: null }],
+        },
+      ],
+    })
+    expect(clearedEnds.reason).toBeUndefined()
+    const clearedDeck = await parsePptxVisual(clearedEnds.bytes!.buffer as ArrayBuffer)
+    const clearedShape = clearedDeck.slides[0]?.shapes.find(
+      (shape) => shape.kind === 'shape' && shape.name === '椭圆色块',
+    )
+    expect(clearedShape?.kind).toBe('shape')
+    if (clearedShape?.kind !== 'shape') return
+    expect(clearedShape.lineHead).toBeUndefined()
+    expect(clearedShape.lineTail).toBeUndefined()
   })
 
   it('支持给已有形状设置渐变填充并切回纯色', async () => {
