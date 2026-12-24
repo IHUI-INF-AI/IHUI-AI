@@ -32,13 +32,17 @@ import { subscribeArtifactEvents } from './relay-magpie-artifacts-events.js'
 import {
   ArtifactError,
   artifactData,
+  artifactDataStats,
   artifactFolder,
   dumpArtifactDocs,
   openArtifactFile,
   readArtifactMeta,
+  setArtifactMeta,
 } from './relay-magpie-artifacts.js'
 import {
   ArtifactRuntimeError,
+  deleteArtifactAsset,
+  listArtifactAssets,
   verifyArtifactPageToken,
   verifyArtifactShellToken,
 } from './relay-magpie-artifacts-runtime.js'
@@ -273,6 +277,88 @@ async function readVersionSource(
   }
 }
 
+const ZIP_CRC_TABLE = (() => {
+  const table = new Uint32Array(256)
+  for (let i = 0; i < 256; i++) {
+    let c = i
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1
+    table[i] = c >>> 0
+  }
+  return table
+})()
+
+function crc32(buf: Buffer): number {
+  let c = 0xffffffff
+  for (let i = 0; i < buf.length; i++) c = ZIP_CRC_TABLE[(c ^ buf[i]!) & 0xff]! ^ (c >>> 8)
+  return (c ^ 0xffffffff) >>> 0
+}
+
+/** 无压缩 store 形态 ZIP（复用 node:zlib 以外零依赖，解压工具均可直接打开）。 */
+function buildStoreZip(entries: Array<{ name: string; data: Buffer }>): Buffer {
+  const localParts: Buffer[] = []
+  const centralParts: Buffer[] = []
+  let offset = 0
+  for (const entry of entries) {
+    const name = Buffer.from(entry.name, 'utf8')
+    const crc = crc32(entry.data)
+    const local = Buffer.alloc(30)
+    local.writeUInt32LE(0x04034b50, 0)
+    local.writeUInt16LE(20, 4)
+    local.writeUInt16LE(0x0800, 6)
+    local.writeUInt16LE(0, 8)
+    local.writeUInt16LE(0, 10)
+    local.writeUInt16LE(0, 12)
+    local.writeUInt32LE(crc, 14)
+    local.writeUInt32LE(entry.data.length, 18)
+    local.writeUInt32LE(entry.data.length, 22)
+    local.writeUInt16LE(name.length, 26)
+    local.writeUInt16LE(0, 28)
+    localParts.push(local, name, entry.data)
+
+    const central = Buffer.alloc(46)
+    central.writeUInt32LE(0x02014b50, 0)
+    central.writeUInt16LE(20, 4)
+    central.writeUInt16LE(20, 6)
+    central.writeUInt16LE(0x0800, 8)
+    central.writeUInt16LE(0, 10)
+    central.writeUInt16LE(0, 12)
+    central.writeUInt16LE(0, 14)
+    central.writeUInt32LE(crc, 16)
+    central.writeUInt32LE(entry.data.length, 20)
+    central.writeUInt32LE(entry.data.length, 24)
+    central.writeUInt16LE(name.length, 28)
+    central.writeUInt16LE(0, 30)
+    central.writeUInt16LE(0, 32)
+    central.writeUInt16LE(0, 34)
+    central.writeUInt16LE(0, 36)
+    central.writeUInt32LE(0, 38)
+    central.writeUInt32LE(offset, 42)
+    centralParts.push(central, name)
+    offset += local.length + name.length + entry.data.length
+  }
+  const centralBuf = Buffer.concat(centralParts)
+  const eocd = Buffer.alloc(22)
+  eocd.writeUInt32LE(0x06054b50, 0)
+  eocd.writeUInt16LE(0, 4)
+  eocd.writeUInt16LE(0, 6)
+  eocd.writeUInt16LE(entries.length, 8)
+  eocd.writeUInt16LE(entries.length, 10)
+  eocd.writeUInt32LE(centralBuf.length, 12)
+  eocd.writeUInt32LE(offset, 16)
+  eocd.writeUInt16LE(0, 20)
+  return Buffer.concat([...localParts, centralBuf, eocd])
+}
+
+function safeExportName(title: string, ext: string): string {
+  const slug = title
+    .replace(/[^A-Za-z0-9._-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 64)
+  return `${slug || 'artifact'}.${ext}`
+}
+
+const SHELL_MAX_EXPORT_BYTES = 64 << 20
+
 export async function handleArtifactComments(
   request: FastifyRequest,
   reply: FastifyReply,
@@ -441,6 +527,182 @@ export async function handleArtifactComments(
       const target = resolveSendAgent(meta, str(body.agent) || undefined, thread)
       const state = await sendThreadToAgent(resolved.id, tid, target)
       return jsonReply(reply, 200, { ok: true, agent: target, state })
+    }
+    if (op === 'source') {
+      const want = Number(body.version) > 0 ? Number(body.version) : resolved.version || latest
+      const v = meta.versions.find((x) => x.n === want)
+      if (!v) throw new ArtifactRuntimeError('not_found', 'no such version', 404)
+      const paths = ['index.html', ...(v.files ?? []).map((f) => f.path).sort()]
+      const files: Array<{
+        path: string
+        size: number
+        binary?: boolean
+        truncated?: boolean
+        content?: string
+      }> = []
+      for (const path of paths) {
+        try {
+          const file = await openArtifactFile(
+            resolved.id,
+            v.n,
+            path === 'index.html' ? undefined : path,
+          )
+          if (file.size > SHELL_MAX_SOURCE_BYTES) {
+            files.push({ path, size: file.size, truncated: true })
+            continue
+          }
+          const buf = await fs.readFile(file.absolutePath)
+          if (buf.includes(0)) {
+            files.push({ path, size: buf.length, binary: true })
+            continue
+          }
+          try {
+            const content = new TextDecoder('utf-8', { fatal: true }).decode(buf)
+            files.push({ path, size: buf.length, content })
+          } catch {
+            files.push({ path, size: buf.length, binary: true })
+          }
+        } catch (e) {
+          if (e instanceof ArtifactError && e.code === 'not_found') continue
+          throw e
+        }
+      }
+      return jsonReply(reply, 200, { version: v.n, files })
+    }
+    if (op === 'export') {
+      const want = Number(body.version) > 0 ? Number(body.version) : resolved.version || latest
+      const v = meta.versions.find((x) => x.n === want)
+      if (!v) throw new ArtifactRuntimeError('not_found', 'no such version', 404)
+      const format = str(body.format).trim().toLowerCase() === 'zip' ? 'zip' : 'html'
+      if (format === 'html') {
+        const file = await openArtifactFile(resolved.id, v.n)
+        const data = await fs.readFile(file.absolutePath)
+        if (data.length > SHELL_MAX_EXPORT_BYTES) {
+          throw new ArtifactRuntimeError('too_large', 'the export is over 64 MiB', 413)
+        }
+        const filename = safeExportName(meta.title, 'html')
+        return reply
+          .status(200)
+          .header('Content-Type', 'application/octet-stream')
+          .header('Content-Disposition', `attachment; filename="${filename}"`)
+          .header('X-Magpie-Filename', filename)
+          .header('Cache-Control', 'no-store')
+          .header('X-Content-Type-Options', 'nosniff')
+          .send(data)
+      }
+      const names = ['index.html', ...(v.files ?? []).map((f) => f.path).sort()]
+      const entries: Array<{ name: string; data: Buffer }> = []
+      let total = 0
+      for (const name of names) {
+        try {
+          const file = await openArtifactFile(
+            resolved.id,
+            v.n,
+            name === 'index.html' ? undefined : name,
+          )
+          const data = await fs.readFile(file.absolutePath)
+          total += data.length
+          if (total > SHELL_MAX_EXPORT_BYTES) {
+            throw new ArtifactRuntimeError('too_large', 'the export is over 64 MiB', 413)
+          }
+          entries.push({ name, data })
+        } catch (e) {
+          if (e instanceof ArtifactError && e.code === 'not_found') continue
+          throw e
+        }
+      }
+      const zip = buildStoreZip(entries)
+      const filename = safeExportName(meta.title, 'zip')
+      return reply
+        .status(200)
+        .header('Content-Type', 'application/zip')
+        .header('Content-Disposition', `attachment; filename="${filename}"`)
+        .header('X-Magpie-Filename', filename)
+        .header('Cache-Control', 'no-store')
+        .header('X-Content-Type-Options', 'nosniff')
+        .send(zip)
+    }
+    if (op === 'meta') {
+      const patch: { title?: string; description?: string; pinned?: boolean } = {}
+      if (typeof body.title === 'string') patch.title = body.title
+      if (typeof body.description === 'string') patch.description = body.description
+      if (typeof body.pinned === 'boolean') patch.pinned = body.pinned
+      if (body.folder !== undefined || body.archived !== undefined) {
+        throw new ArtifactRuntimeError(
+          'invalid_argument',
+          'folder and archived are not part of the local artifact metadata',
+          400,
+        )
+      }
+      const updated =
+        Object.keys(patch).length > 0 ? await setArtifactMeta(resolved.id, patch) : meta
+      return jsonReply(reply, 200, {
+        title: updated.title,
+        description: updated.description ?? '',
+        pinned: updated.pinned === true,
+        icon: updated.icon ?? '',
+      })
+    }
+    if (op === 'stats') {
+      const [db, assets] = await Promise.all([
+        artifactDataStats(resolved.id),
+        listArtifactAssets(resolved.id),
+      ])
+      let files = 0
+      let fileBytes = 0
+      for (const v of meta.versions) {
+        files += 1 + (v.files?.length ?? 0)
+        for (const f of v.files ?? []) fileBytes += f.size ?? 0
+      }
+      return jsonReply(reply, 200, {
+        title: meta.title,
+        pinned: meta.pinned === true,
+        versions: meta.versions.length,
+        stats: {
+          files,
+          file_bytes: fileBytes,
+          db_docs: db.docs,
+          db_bytes: db.bytes,
+          assets: assets.usage.count,
+          asset_bytes: assets.usage.bytes,
+        },
+      })
+    }
+    if (op === 'clear') {
+      const what = str(body.what).trim().toLowerCase()
+      if (what !== 'db' && what !== 'assets') {
+        throw new ArtifactRuntimeError('invalid_argument', 'what must be db or assets', 400)
+      }
+      let cleared = 0
+      if (what === 'db') {
+        for (const doc of await dumpArtifactDocs(resolved.id)) {
+          await artifactData(resolved.id, 'delete', { path: doc.path }, process.env, {
+            skipCapabilityCheck: true,
+            folder: artifactFolder(resolved.id),
+            channel: resolved.id,
+          })
+          cleared++
+        }
+      } else {
+        const listed = await listArtifactAssets(resolved.id)
+        for (const asset of listed.assets) {
+          const out = await deleteArtifactAsset(resolved.id, asset.id)
+          if (out.deleted) cleared++
+        }
+      }
+      const [db, assets] = await Promise.all([
+        artifactDataStats(resolved.id),
+        listArtifactAssets(resolved.id),
+      ])
+      return jsonReply(reply, 200, {
+        cleared,
+        stats: {
+          db_docs: db.docs,
+          db_bytes: db.bytes,
+          assets: assets.usage.count,
+          asset_bytes: assets.usage.bytes,
+        },
+      })
     }
     if (op === 'diff') {
       const latestV = meta.versions[meta.versions.length - 1]?.n ?? 0

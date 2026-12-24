@@ -12,6 +12,7 @@ import {
 import {
   artifactPageToken,
   artifactShellToken,
+  uploadArtifactAsset,
 } from '../src/services/relay-magpie-artifacts-runtime.js'
 
 let root = ''
@@ -180,6 +181,142 @@ describe('Magpie Artifacts shell tools: version diff and DB browser', () => {
         path: 'items/a',
       })
       expect(delMissing.status).toBe(404)
+    } finally {
+      await app.close()
+    }
+  })
+
+  it('exposes shell source/export/meta/stats/clear and keeps them shell-only', async () => {
+    const html = '<!doctype html><title>Export Demo</title>\n<p>hello</p>'
+    const published = await publishArtifact({
+      title: 'Export Demo',
+      html,
+      capabilities: { comments: {}, db: {} },
+      files: {
+        'style.css': { text: 'body { color: #111; }' },
+        'blob.bin': { base64: Buffer.from('a\u0000b').toString('base64') },
+      },
+    })
+    const id = published.meta.id
+    const pageToken = await artifactPageToken(id)
+    const shellToken = await artifactShellToken(id)
+    const asset = await uploadArtifactAsset(id, Buffer.from('png-data'), 'image/png')
+
+    const app = Fastify()
+    await app.register(magpieArtifactsPageRoutes)
+    await app.ready()
+    const addr = await app.listen({ port: 0, host: '127.0.0.1' })
+    const base = `${addr}/a/${id}/_api/comments`
+    try {
+      const pageSource = await postJson(base, { t: pageToken, op: 'source' })
+      expect(pageSource.status).toBe(403)
+      expect((pageSource.json.error as Record<string, unknown>).code).toBe('not_granted')
+      const pageStats = await postJson(base, { t: pageToken, op: 'stats' })
+      expect(pageStats.status).toBe(403)
+
+      const source = await postJson(base, { t: shellToken, op: 'source' })
+      expect(source.status).toBe(200)
+      expect(source.json.version).toBe(1)
+      const files = source.json.files as Array<Record<string, unknown>>
+      expect(files.map((f) => f.path)).toEqual(['index.html', 'blob.bin', 'style.css'])
+      expect(files[0]!.content).toBe(html)
+      expect(files[1]!.binary).toBe(true)
+      expect(files[2]!.content).toBe('body { color: #111; }')
+      expect(files[2]!.size).toBe(Buffer.byteLength('body { color: #111; }'))
+      const sourceMissing = await postJson(base, { t: shellToken, op: 'source', version: 9 })
+      expect(sourceMissing.status).toBe(404)
+
+      await postJson(base, {
+        t: shellToken,
+        op: 'db_put',
+        path: 'items/a',
+        data: { name: 'Alpha' },
+      })
+      const stats = await postJson(base, { t: shellToken, op: 'stats' })
+      expect(stats.status).toBe(200)
+      expect(stats.json.title).toBe('Export Demo')
+      expect(stats.json.versions).toBe(1)
+      expect(stats.json.stats).toMatchObject({
+        files: 3,
+        db_docs: 1,
+        assets: 1,
+        asset_bytes: 8,
+      })
+
+      const htmlRes = await fetch(base, {
+        method: 'POST',
+        headers: { 'content-type': 'text/plain' },
+        body: JSON.stringify({ t: shellToken, op: 'export', format: 'html' }),
+      })
+      expect(htmlRes.status).toBe(200)
+      expect(htmlRes.headers.get('content-type')).toBe('application/octet-stream')
+      expect(htmlRes.headers.get('content-disposition')).toBe(
+        'attachment; filename="Export-Demo.html"',
+      )
+      expect(htmlRes.headers.get('x-magpie-filename')).toBe('Export-Demo.html')
+      expect(await htmlRes.text()).toBe(html)
+
+      const zipRes = await fetch(base, {
+        method: 'POST',
+        headers: { 'content-type': 'text/plain' },
+        body: JSON.stringify({ t: shellToken, op: 'export', format: 'zip' }),
+      })
+      expect(zipRes.status).toBe(200)
+      expect(zipRes.headers.get('content-type')).toBe('application/zip')
+      expect(zipRes.headers.get('content-disposition')).toBe(
+        'attachment; filename="Export-Demo.zip"',
+      )
+      const zip = Buffer.from(await zipRes.arrayBuffer())
+      expect(zip.subarray(0, 4).toString('hex')).toBe('504b0304')
+      expect(zip.subarray(zip.length - 22, zip.length - 18).toString('hex')).toBe('504b0506')
+      const zipText = zip.toString('latin1')
+      expect(zipText).toContain('index.html')
+      expect(zipText).toContain('style.css')
+      expect(zipText).toContain('blob.bin')
+      expect(zipText).toContain('body { color: #111; }')
+      const pageExport = await postJson(base, { t: pageToken, op: 'export' })
+      expect(pageExport.status).toBe(403)
+
+      const meta = await postJson(base, {
+        t: shellToken,
+        op: 'meta',
+        title: 'Renamed',
+        description: 'Fresh description',
+        pinned: true,
+      })
+      expect(meta.status).toBe(200)
+      expect(meta.json).toMatchObject({
+        title: 'Renamed',
+        description: 'Fresh description',
+        pinned: true,
+      })
+      const unsupported = await postJson(base, {
+        t: shellToken,
+        op: 'meta',
+        folder: 'work',
+      })
+      expect(unsupported.status).toBe(400)
+      const afterMeta = await postJson(base, { t: shellToken, op: 'stats' })
+      expect(afterMeta.json).toMatchObject({ title: 'Renamed', pinned: true })
+
+      const badClear = await postJson(base, { t: shellToken, op: 'clear', what: 'all' })
+      expect(badClear.status).toBe(400)
+      const clearDb = await postJson(base, { t: shellToken, op: 'clear', what: 'db' })
+      expect(clearDb.status).toBe(200)
+      expect(clearDb.json.cleared).toBe(1)
+      expect(clearDb.json.stats).toMatchObject({ db_docs: 0, assets: 1 })
+      const beforeStats = stats.json.stats as Record<string, number>
+      const afterStats = clearDb.json.stats as Record<string, number>
+      expect(afterStats.db_bytes).toBeLessThan(beforeStats.db_bytes!)
+      const clearAssets = await postJson(base, {
+        t: shellToken,
+        op: 'clear',
+        what: 'assets',
+      })
+      expect(clearAssets.status).toBe(200)
+      expect(clearAssets.json.cleared).toBe(1)
+      expect(clearAssets.json.stats).toMatchObject({ assets: 0, asset_bytes: 0 })
+      expect(asset.asset.id).toHaveLength(40)
     } finally {
       await app.close()
     }
