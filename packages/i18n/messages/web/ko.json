@@ -10619,6 +10619,26 @@
       "hitSummary": "{hits}건 적중 / 자리표시자 {distinct}개",
       "warned": "경고",
       "blocked": "차단됨"
+    },
+    "agentLibrarySubagentForm": {
+      "saved": "하위 에이전트가 Library에 저장되었습니다",
+      "saveFailed": "하위 에이전트 저장 실패",
+      "editTitle": "하위 에이전트 편집: {name}",
+      "newTitle": "새 하위 에이전트",
+      "nameLabel": "이름(소문자/숫자/하이픈)",
+      "namePlaceholder": "예: reviewer",
+      "modelLabel": "모델(선택)",
+      "descLabel": "설명",
+      "descPlaceholder": "이 하위 에이전트가 하는 일을 한 문장으로 설명",
+      "promptLabel": "프롬프트",
+      "promptPlaceholder": "역할, 작업 단계, 출력 요구 사항을 작성하세요",
+      "effortLabel": "추론 강도",
+      "default": "기본값",
+      "skillsLabel": "연결 스킬(쉼표 구분)",
+      "mcpLabel": "연결 MCP(쉼표 구분)",
+      "agentsLabel": "적용 Agent(선택 안 함 = 전체)",
+      "save": "하위 에이전트 저장",
+      "cancel": "편집 취소"
     }
   },
   "connectors": {

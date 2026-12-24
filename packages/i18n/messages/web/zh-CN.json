@@ -10589,6 +10589,26 @@
       "hitSummary": "命中 {hits} 处 / {distinct} 个占位符",
       "warned": "告警",
       "blocked": "已拦截"
+    },
+    "agentLibrarySubagentForm": {
+      "saved": "子代理已保存到 Library",
+      "saveFailed": "保存子代理失败",
+      "editTitle": "编辑子代理：{name}",
+      "newTitle": "新建子代理",
+      "nameLabel": "名称（小写字母/数字/连字符）",
+      "namePlaceholder": "例如 reviewer",
+      "modelLabel": "模型（可选）",
+      "descLabel": "描述",
+      "descPlaceholder": "一句话说明这个子代理负责什么",
+      "promptLabel": "提示词",
+      "promptPlaceholder": "写下角色、工作步骤与输出要求",
+      "effortLabel": "推理强度",
+      "default": "默认",
+      "skillsLabel": "关联技能（逗号分隔）",
+      "mcpLabel": "关联 MCP（逗号分隔）",
+      "agentsLabel": "适用 Agent（不选 = 全部）",
+      "save": "保存子代理",
+      "cancel": "取消编辑"
     }
   },
   "connectors": {
