@@ -45178,7 +45178,13 @@
     "printRangePlaceholder": "例：A1:F20（空欄ですべて印刷）",
     "printRangeHint": "開始セルと終了セルを入力（例：A1:F20）。空欄の場合は使用範囲を印刷します。",
     "slideNotesPrint": "発表者ノートも印刷",
-    "slideNotesLabel": "ノート"
+    "slideNotesLabel": "ノート",
+    "slideLayoutLabel": "スライド レイアウト",
+    "slideLayoutStandard": "標準（1 ページ 1 枚）",
+    "slideLayoutNotes": "発表者ノート（1 ページ 1 枚）",
+    "slideLayoutHandout2": "配布資料（1 ページ 2 枚）",
+    "slideLayoutHandout4": "配布資料（1 ページ 4 枚）",
+    "slideLayoutHandout6": "配布資料（1 ページ 6 枚）"
   },
   "docxReview": {
     "title": "文書の校閲と比較",

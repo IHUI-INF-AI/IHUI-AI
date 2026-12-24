@@ -11,6 +11,7 @@ import {
   paperSizeMm,
   parsePrintPageRange,
   selectPrintPages,
+  slideHandoutGrid,
   slideNotesPageLayout,
 } from '../print-pages'
 import { preferredPrinterName, type LocalPrinter } from '../office-print'
@@ -164,6 +165,16 @@ describe('办公打印基础能力', () => {
     expect(portrait.height).toBe(1980)
     expect(portrait.height).toBeGreaterThan(portrait.width)
     expect(landscape.height).toBeLessThan(landscape.width)
+  })
+
+  it('讲义打印按每页张数排布网格', () => {
+    expect(slideHandoutGrid(2)).toEqual({ columns: 1, rows: 2 })
+    expect(slideHandoutGrid(4)).toEqual({ columns: 2, rows: 2 })
+    expect(slideHandoutGrid(6)).toEqual({ columns: 2, rows: 3 })
+    for (const slots of [2, 4, 6] as const) {
+      const grid = slideHandoutGrid(slots)
+      expect(grid.columns * grid.rows).toBe(slots)
+    }
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

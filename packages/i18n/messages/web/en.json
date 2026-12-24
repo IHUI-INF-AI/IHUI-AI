@@ -45174,7 +45174,13 @@
     "printRangePlaceholder": "e.g. A1:F20, leave blank to print all",
     "printRangeHint": "Enter start and end cells (e.g. A1:F20); leave blank to print the used range.",
     "slideNotesPrint": "Include speaker notes",
-    "slideNotesLabel": "Notes"
+    "slideNotesLabel": "Notes",
+    "slideLayoutLabel": "Slide layout",
+    "slideLayoutStandard": "Standard (1 per page)",
+    "slideLayoutNotes": "Speaker notes (1 per page)",
+    "slideLayoutHandout2": "Handout (2 per page)",
+    "slideLayoutHandout4": "Handout (4 per page)",
+    "slideLayoutHandout6": "Handout (6 per page)"
   },
   "docxReview": {
     "title": "Review and compare documents",

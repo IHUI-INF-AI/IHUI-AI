@@ -32,8 +32,16 @@ export interface PrintPageRenderOptions {
 export interface SlidePageRenderOptions extends PrintPageRenderOptions {
   /** 是否在幻灯片下方打印该页演讲备注。 */
   readonly includeNotes?: boolean
+  /** 讲义模式：每页纸张排布的幻灯片数量，2/4/6。 */
+  readonly handoutSlots?: 2 | 4 | 6
   /** 备注区标题，默认“备注”。 */
   readonly notesLabel?: string
+}
+
+export function slideHandoutGrid(slots: 2 | 4 | 6): { columns: number; rows: number } {
+  if (slots === 2) return { columns: 1, rows: 2 }
+  if (slots === 4) return { columns: 2, rows: 2 }
+  return { columns: 2, rows: 3 }
 }
 
 export function slideNotesPageLayout(
@@ -601,6 +609,44 @@ function composeSlideNotesCanvas(
   return page
 }
 
+function composeSlideHandoutCanvas(
+  slides: readonly HTMLCanvasElement[],
+  slots: 2 | 4 | 6,
+  paper: PrintPaper,
+  orientation: PrintOrientation,
+): HTMLCanvasElement {
+  const { width, height, margin } = slideNotesPageLayout(paper, orientation)
+  const page = document.createElement('canvas')
+  page.width = width
+  page.height = height
+  const ctx = page.getContext('2d')
+  if (!ctx) throw new Error('浏览器无法创建打印画布')
+  ctx.fillStyle = '#ffffff'
+  ctx.fillRect(0, 0, width, height)
+  const { columns, rows } = slideHandoutGrid(slots)
+  const gap = Math.round(width * 0.025)
+  const cellWidth = (width - margin * 2 - gap * (columns - 1)) / columns
+  const cellHeight = (height - margin * 2 - gap * (rows - 1)) / rows
+  ctx.imageSmoothingEnabled = true
+  ctx.imageSmoothingQuality = 'high'
+  slides.forEach((slide, index) => {
+    const column = index % columns
+    const row = Math.floor(index / columns)
+    const cellX = margin + column * (cellWidth + gap)
+    const cellY = margin + row * (cellHeight + gap)
+    const scale = Math.min(cellWidth / slide.width, cellHeight / slide.height)
+    const drawWidth = Math.max(1, Math.round(slide.width * scale))
+    const drawHeight = Math.max(1, Math.round(slide.height * scale))
+    const dx = Math.round(cellX + (cellWidth - drawWidth) / 2)
+    const dy = Math.round(cellY + (cellHeight - drawHeight) / 2)
+    ctx.drawImage(slide, dx, dy, drawWidth, drawHeight)
+    ctx.strokeStyle = '#d1d5db'
+    ctx.lineWidth = 1
+    ctx.strokeRect(dx + 0.5, dy + 0.5, drawWidth - 1, drawHeight - 1)
+  })
+  return page
+}
+
 /** 幻灯片每页截成一张图；开启备注时按纸张比例把幻灯片与演讲备注合成同一页。 */
 export async function renderSlideElementsToPageImages(
   elements: readonly HTMLElement[],
@@ -611,6 +657,29 @@ export async function renderSlideElementsToPageImages(
   if (elements.length > maxPages) throw new Error(`幻灯片超过 ${maxPages} 页，请先拆分文件`)
   const { default: html2canvas } = await import('html2canvas')
   const pages: PrintPageImage[] = []
+  const handoutSlots =
+    !options.includeNotes &&
+    (options.handoutSlots === 2 || options.handoutSlots === 4 || options.handoutSlots === 6)
+      ? options.handoutSlots
+      : null
+  const handoutBatch: HTMLCanvasElement[] = []
+  const flushHandout = () => {
+    if (handoutBatch.length === 0 || !handoutSlots) return
+    const page = composeSlideHandoutCanvas(
+      handoutBatch,
+      handoutSlots,
+      options.paper,
+      options.orientation,
+    )
+    pages.push(canvasToPageImage(page))
+    page.width = 0
+    page.height = 0
+    for (const slide of handoutBatch) {
+      slide.width = 0
+      slide.height = 0
+    }
+    handoutBatch.length = 0
+  }
   await waitForDocumentReady(elements[0]!.ownerDocument)
   for (const element of elements) {
     const canvas = await html2canvas(element, {
@@ -624,6 +693,11 @@ export async function renderSlideElementsToPageImages(
           node.getAttribute('data-testid') === 'pptx-annotation-pin' ||
           node.getAttribute('data-testid') === 'pptx-annotation-shape'),
     })
+    if (handoutSlots) {
+      handoutBatch.push(canvas)
+      if (handoutBatch.length === handoutSlots) flushHandout()
+      continue
+    }
     if (!options.includeNotes) {
       pages.push(canvasToPageImage(canvas))
       continue
@@ -639,6 +713,7 @@ export async function renderSlideElementsToPageImages(
     page.width = 0
     page.height = 0
   }
+  flushHandout()
   return { pages, suggestedOrientation: options.orientation }
 }
 
