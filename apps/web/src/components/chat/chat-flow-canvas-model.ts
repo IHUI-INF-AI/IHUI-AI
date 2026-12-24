@@ -40,6 +40,7 @@ export {
   flowNodeSnippet,
   flowSearchNodeFocus,
   formatClock,
+  lastFlowOutputNodeId,
   safePreview,
   searchFlowNodes,
   stepFlowSearchIndex,
@@ -82,7 +83,7 @@ export interface ChatFlowCanvasProps {
   onRejectDiff?: (messageId: string, toolCallId: string) => void
   /** 把某个节点框里的文字引用回输入框(由宿主写入草稿) */
   onQuote?: (text: string) => void
-  /** 重新生成某个失败消息(由宿主接重新生成链路;不传则隐藏重试按钮) */
+  /** 错误消息重试 / 最新回答重新生成(由宿主接重新生成链路;不传则隐藏对应按钮) */
   onRetry?: (messageId: string) => void
 }
 

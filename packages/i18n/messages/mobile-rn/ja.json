@@ -741,6 +741,7 @@
       "searchPosition": "{current} / {total} 件目",
       "errorShowDetail": "詳細を表示",
       "errorHideDetail": "詳細を隠す",
+      "regenerate": "再生成",
       "errorGuide": {
         "modelNotConfigured": {
           "title": "現在のモデルはまだ設定されていません",

@@ -25,6 +25,7 @@ import {
   flowNodeCollapsible,
   flowNodeSnippet,
   flowSearchNodeFocus,
+  lastFlowOutputNodeId,
   searchFlowNodes,
   stepFlowSearchIndex,
 } from './chat-flow-canvas-model'
@@ -97,6 +98,7 @@ export function ChatFlowCanvas({
     () => buildFlowNodes(messages, isStreaming, flowCacheRef.current),
     [messages, isStreaming],
   )
+  const latestOutputNodeId = React.useMemo(() => lastFlowOutputNodeId(nodes), [nodes])
 
   const viewportRef = React.useRef<HTMLDivElement | null>(null)
   const worldRef = React.useRef<HTMLDivElement | null>(null)
@@ -835,7 +837,13 @@ export function ChatFlowCanvas({
                   onToggleCollapse={toggleNodeCollapsed}
                   onCopy={handleCopy}
                   onQuote={onQuote}
-                  onRetry={isStreaming ? undefined : onRetry}
+                  onRetry={
+                    isStreaming || !onRetry
+                      ? undefined
+                      : node.kind === 'error' || node.id === latestOutputNodeId
+                        ? onRetry
+                        : undefined
+                  }
                   onApplyDiff={onApplyDiff}
                   onRejectDiff={onRejectDiff}
                 />

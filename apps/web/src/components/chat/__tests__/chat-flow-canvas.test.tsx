@@ -745,6 +745,27 @@ describe('ChatFlowCanvas · 无限画布渲染与交互', () => {
     rerender(<ChatFlowCanvas messages={[message]} isStreaming onRetry={onRetry} />)
     expect(screen.queryByTestId('flow-node-error-retry-a1-e')).toBeNull()
   })
+
+  it('最新 AI 输出支持一键重新生成，旧输出和流式期间不显示', () => {
+    const onRetry = vi.fn()
+    const messages = [
+      assistantMessage({ id: 'u1', role: 'user', content: '第一问' }),
+      assistantMessage({ id: 'a1', content: '旧回答' }),
+      assistantMessage({ id: 'u2', role: 'user', content: '第二问' }),
+      assistantMessage({ id: 'a2', content: '最新回答' }),
+    ]
+    const { rerender } = render(
+      <ChatFlowCanvas messages={messages} isStreaming={false} onRetry={onRetry} />,
+    )
+    expect(screen.queryByTestId('flow-node-regenerate-a1-c-0')).toBeNull()
+    const regen = screen.getByTestId('flow-node-regenerate-a2-c-0')
+    expect(regen.textContent).toBe('重新生成')
+    fireEvent.click(regen)
+    expect(onRetry).toHaveBeenCalledWith('a2')
+
+    rerender(<ChatFlowCanvas messages={messages} isStreaming onRetry={onRetry} />)
+    expect(screen.queryByTestId('flow-node-regenerate-a2-c-0')).toBeNull()
+  })
 })
 
 describe('流式画布性能 · 节点复用(2026-12-17 对标 Chrome)', () => {

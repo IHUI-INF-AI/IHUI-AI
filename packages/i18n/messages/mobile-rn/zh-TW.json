@@ -741,6 +741,7 @@
       "searchPosition": "第 {current} / {total} 個",
       "errorShowDetail": "查看詳情",
       "errorHideDetail": "收起詳情",
+      "regenerate": "重新生成",
       "errorGuide": {
         "modelNotConfigured": {
           "title": "目前模型尚未設定完成",

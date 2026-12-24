@@ -741,6 +741,7 @@
       "searchPosition": "{current} of {total}",
       "errorShowDetail": "Show details",
       "errorHideDetail": "Hide details",
+      "regenerate": "Regenerate",
       "errorGuide": {
         "modelNotConfigured": {
           "title": "This model isn't set up yet",
