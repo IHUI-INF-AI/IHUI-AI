@@ -36,6 +36,7 @@ import {
   validateSteps,
   type OfficialStep,
 } from '../official-channel/step-runner.js'
+import { resolveOfficialPreflightSteps } from '../official-channel/preflight-steps.js'
 import { loadOfficialScript, saveOfficialScript } from '../social-insurance-official-job.js'
 import {
   buildOfficialScanGuidance,
@@ -663,21 +664,26 @@ async function captureOfficialCertificate(
   }
 }
 
-/** 完税凭证预检:真实下载到内存并通过官方证据闸门,不落盘、不改申报任务数据 */
-export async function preflightFilingTaskCertificate(taskId: string, userId?: string | null) {
+/** 完税凭证预检:真实下载到内存并通过官方证据闸门,不落盘、不改申报任务数据;传候选步骤时不保存直接试跑 */
+export async function preflightFilingTaskCertificate(
+  taskId: string,
+  userId?: string | null,
+  candidateSteps?: unknown,
+) {
   const task = await getTask(taskId)
   const script = await loadCertificateOfficialScript(task.taxType)
+  const selection = resolveOfficialPreflightSteps(script.steps, candidateSteps)
   const readiness = evaluateCertificateReadiness({
     status: task.status,
-    calibrated: script.calibrated,
-    steps: script.steps,
+    calibrated: selection.source === 'candidate' ? true : script.calibrated,
+    steps: selection.steps,
     taxAmountCents: toCents(task.taxAmount, '应纳税额'),
     paidAmountCents: toCents(task.paidAmount, '已缴税额'),
   })
   if (!readiness.ok) throw new AppError(readiness.message, 409, readiness.code)
   const captured = await captureOfficialCertificate(
     task,
-    script.steps,
+    selection.steps,
     'FILING_CERTIFICATE_PREFLIGHT_FAILED',
     userId,
   )
@@ -696,6 +702,7 @@ export async function preflightFilingTaskCertificate(taskId: string, userId?: st
     scriptKey: script.key,
     calibrated: script.calibrated,
     scriptNote: script.note,
+    source: selection.source,
     preview: {
       sourceUrl: captured.file.sourceUrl,
       sha256: captured.inspection.sha256,

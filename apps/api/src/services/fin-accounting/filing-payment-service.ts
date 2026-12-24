@@ -27,6 +27,7 @@ import {
   validateSteps,
   type OfficialStep,
 } from '../official-channel/step-runner.js'
+import { resolveOfficialPreflightSteps } from '../official-channel/preflight-steps.js'
 import { loadOfficialScript, saveOfficialScript } from '../social-insurance-official-job.js'
 import { ymd } from '../../utils/ymd.js'
 import { fromCents, toCents } from './money.js'
@@ -475,15 +476,20 @@ export async function scanFilingTaskPaymentPage(taskId: string, userId?: string 
   }
 }
 
-/** 缴款预检:真实打开缴款页面执行到最终缴款按钮之前停住,绝不点击付款 */
-export async function preflightFilingTaskPaymentOfficial(taskId: string, userId?: string | null) {
+/** 缴款预检:真实打开缴款页面执行到最终缴款按钮之前停住,绝不点击付款;传候选步骤时不保存直接试跑 */
+export async function preflightFilingTaskPaymentOfficial(
+  taskId: string,
+  userId?: string | null,
+  candidateSteps?: unknown,
+) {
   const task = await getPaymentTask(taskId)
   const script = await loadPaymentOfficialScript(task.taxType)
-  const pre = evaluatePaymentPreflight({ status: task.status, steps: script.steps })
+  const selection = resolveOfficialPreflightSteps(script.steps, candidateSteps)
+  const pre = evaluatePaymentPreflight({ status: task.status, steps: selection.steps })
   if (!pre.ok) throw new AppError(pre.message, 409, pre.code)
   const session = await openTaxSession(userId)
   try {
-    const result = await runSteps(session, script.steps, buildPaymentVars(task), {
+    const result = await runSteps(session, selection.steps, buildPaymentVars(task), {
       stopBeforeCommit: true,
     })
     return {
@@ -495,6 +501,7 @@ export async function preflightFilingTaskPaymentOfficial(taskId: string, userId?
       scriptKey: script.key,
       calibrated: script.calibrated,
       scriptNote: script.note,
+      source: selection.source,
       stoppedBeforeCommit: result.stoppedBeforeCommit ?? null,
       logLines: result.log,
     }
