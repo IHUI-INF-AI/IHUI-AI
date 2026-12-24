@@ -15084,6 +15084,50 @@ async fn ensure_service_worker_autoattach(app: AppHandle, tab_id: u64) {
 }
 
 #[cfg(target_os = "windows")]
+fn collect_dock_frame_origins(node: &Value, out: &mut std::collections::HashSet<String>) {
+    if let Some(frame) = node.get("frame") {
+        if let Some(url) = frame.get("url").and_then(Value::as_str) {
+            if let Ok(parsed) = Url::parse(url) {
+                if matches!(parsed.scheme(), "http" | "https") {
+                    out.insert(parsed.origin().ascii_serialization());
+                }
+            }
+        }
+    }
+    if let Some(children) = node.get("childFrames").and_then(Value::as_array) {
+        for child in children {
+            collect_dock_frame_origins(child, out);
+        }
+    }
+}
+
+/// 取当前 WebView 顶层及所有子框架的源（含跨域 iframe）。
+/// 跨域 iframe 在关闭站点隔离后与顶层同进程，它也可以注册自己的 ServiceWorker；
+/// 只按顶层页面源过滤会把这类 ServiceWorker 漏给宿主原生指纹，因此按整棵帧树放行。
+#[cfg(target_os = "windows")]
+async fn dock_frame_origins(
+    wv: &Webview,
+    fallback_url: Option<&str>,
+) -> std::collections::HashSet<String> {
+    let mut origins = std::collections::HashSet::new();
+    if let Ok(tree) = call_dock_cdp_method(wv, "Page.getFrameTree", "{}".to_string()).await {
+        if let Some(root) = tree.get("frameTree") {
+            collect_dock_frame_origins(root, &mut origins);
+        }
+    }
+    if origins.is_empty() {
+        if let Some(origin) = fallback_url
+            .and_then(|u| Url::parse(u).ok())
+            .filter(|u| matches!(u.scheme(), "http" | "https"))
+            .map(|u| u.origin().ascii_serialization())
+        {
+            origins.insert(origin);
+        }
+    }
+    origins
+}
+
+#[cfg(target_os = "windows")]
 async fn handle_service_worker_attached(app: &AppHandle, tab_id: u64, raw: String) {
     let Ok(v) = serde_json::from_str::<Value>(&raw) else {
         return;
@@ -15107,17 +15151,16 @@ async fn handle_service_worker_attached(app: &AppHandle, tab_id: u64, raw: Strin
                 .ok()
                 .and_then(|m| m.get(&spec.id).cloned())
                 .unwrap_or_default();
-            let page_origin = wv
-                .url()
-                .ok()
-                .and_then(|u| Url::parse(u.as_str()).ok())
-                .map(|u| u.origin());
+            let page_url = wv.url().ok().map(|u| u.as_str().to_string());
+            let allowed_origins = dock_frame_origins(&wv, page_url.as_deref()).await;
             let target_origin = info
                 .get("url")
                 .and_then(Value::as_str)
                 .and_then(|u| Url::parse(u).ok())
-                .map(|u| u.origin());
-            let same_origin = page_origin.is_some() && page_origin == target_origin;
+                .map(|u| u.origin().ascii_serialization());
+            let same_origin = target_origin
+                .as_ref()
+                .is_some_and(|origin| allowed_origins.contains(origin));
             if same_origin && !prelude.is_empty() {
                 let message = json!({
                     "id": 7401,
@@ -15168,7 +15211,7 @@ async fn patch_container_service_workers(
     container_id: &str,
     page_url: &str,
 ) -> Result<usize, String> {
-    let page_origin = Url::parse(page_url).ok().map(|u| u.origin());
+    let allowed_origins = dock_frame_origins(wv, Some(page_url)).await;
     let prelude = container_worker_preludes()
         .lock()
         .ok()
@@ -15202,15 +15245,18 @@ async fn patch_container_service_workers(
         let Some(target_id) = info.get("targetId").and_then(Value::as_str) else {
             continue;
         };
-        // 只注入与当前标签页面同源的 ServiceWorker，避免同进程里其他站点/标签的工作线程
-        // 被套上本容器的指纹（ServiceWorker 按同源注册，脚本地址必然与页面同源）。
-        if let Some(expected) = &page_origin {
+        // 只注入属于当前标签帧树（顶层或跨域 iframe）的 ServiceWorker，避免同进程里
+        // 其他站点/标签的工作线程被套上本容器指纹。
+        if !allowed_origins.is_empty() {
             let target_origin = info
                 .get("url")
                 .and_then(Value::as_str)
                 .and_then(|u| Url::parse(u).ok())
-                .map(|u| u.origin());
-            if target_origin.as_ref() != Some(expected) {
+                .map(|u| u.origin().ascii_serialization());
+            if !target_origin
+                .as_ref()
+                .is_some_and(|origin| allowed_origins.contains(origin))
+            {
                 continue;
             }
         }
@@ -19774,6 +19820,22 @@ mod tests {
         assert!(dock_src.contains("Target.setAutoAttach"));
         assert!(dock_src.contains("handle_service_worker_attached"));
         assert!(dock_src.contains("Runtime.runIfWaitingForDebugger"));
+        assert!(dock_src.contains("Page.getFrameTree"));
+        assert!(dock_src.contains("collect_dock_frame_origins"));
+        let mut frame_origins = std::collections::HashSet::new();
+        collect_dock_frame_origins(
+            &json!({
+                "frame": { "url": "https://top.test/app" },
+                "childFrames": [
+                    { "frame": { "url": "https://widget.test/embed" } },
+                    { "frame": { "url": "about:blank" } }
+                ]
+            }),
+            &mut frame_origins,
+        );
+        assert!(frame_origins.contains("https://top.test"));
+        assert!(frame_origins.contains("https://widget.test"));
+        assert_eq!(frame_origins.len(), 2);
         let gen = arm_service_worker_watch(987654);
         assert!(service_worker_watch_alive(987654, gen));
         assert!(!service_worker_watch_alive(987654, gen.saturating_sub(1)));
