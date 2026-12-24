@@ -88,9 +88,20 @@ interface Props {
   users: UserResult[]
   projects: ProjectResult[]
   files: FileResult[]
+  /** 页面顶部已有「功能直达」结果时，零内容结果不再误报成整页「未找到匹配结果」。 */
+  hasFunctionResults?: boolean
 }
 
-export function SearchResultGroups({ q, tab, isLoading, error, users, projects, files }: Props) {
+export function SearchResultGroups({
+  q,
+  tab,
+  isLoading,
+  error,
+  users,
+  projects,
+  files,
+  hasFunctionResults = false,
+}: Props) {
   const t = useTranslations('search')
   const locale = useLocale()
   const dateFmt = createDateFormatter(locale, 'monthDayTime')
@@ -120,7 +131,7 @@ export function SearchResultGroups({ q, tab, isLoading, error, users, projects, 
     return (
       <EmptyState
         icon={Search}
-        text={t('emptyResult')}
+        text={hasFunctionResults ? t('contentEmpty') : t('emptyResult')}
         action={<AiAssistButton ctx={{ channel: 'search', errorCode: 'empty' }} />}
       />
     )
