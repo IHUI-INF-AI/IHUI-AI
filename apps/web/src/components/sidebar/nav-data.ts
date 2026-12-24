@@ -1299,6 +1299,16 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
         dynamicLabel: '模型定价',
       },
       { href: '/contact', labelKey: 'allFeatures', icon: Mail, dynamicLabel: '联系我们' },
+      // 2026-12-24 体检整改(9.65):关于、常见问题、服务状态与营业执照此前只挂在页脚或商务弹层，补录为可搜索公开页。
+      { href: '/about', labelKey: 'allFeatures', icon: BookOpen, dynamicLabel: '关于智汇 AI' },
+      { href: '/faq', labelKey: 'allFeatures', icon: HelpCircle, dynamicLabel: '常见问题' },
+      { href: '/status', labelKey: 'allFeatures', icon: Globe, dynamicLabel: '服务状态' },
+      {
+        href: '/business-license',
+        labelKey: 'allFeatures',
+        icon: ShieldCheck,
+        dynamicLabel: '营业执照公示',
+      },
       // 2026-12-24 体检整改(9.59):客服中心与电子名片族页只能从页内入口进入，
       // 全部功能与站内搜索搜不到，补齐三个公开子页。
       { href: '/support', labelKey: 'allFeatures', icon: PhoneCall, dynamicLabel: '客服中心' },
