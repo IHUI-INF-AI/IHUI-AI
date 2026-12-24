@@ -5,6 +5,7 @@
 
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 import { Loader2, ShieldCheck, ShieldOff } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
@@ -40,16 +41,16 @@ const STATUS_KEY = ['admin', 'relay', 'privacy-status'] as const
 const STATUS_PATH = '/api/admin/relay/privacy-status'
 const PREVIEW_PATH = '/api/admin/relay/privacy-preview'
 
-const ACTION_LABEL: Record<string, string> = {
-  mask: '占位符替换',
-  warn: '仅告警',
-  block: '拦截',
+const ACTION_KEY: Record<string, string> = {
+  mask: 'actionMask',
+  warn: 'actionWarn',
+  block: 'actionBlock',
 }
 
 export function PrivacyMaskPanel() {
-  const [sample, setSample] = React.useState(
-    '我叫张三，住在北京市朝阳区建国路88号，手机 13800138000，密码是 Secret12345',
-  )
+  const t = useTranslations('admin.relayPrivacyMask')
+  const actionLabel = (v: string) => (ACTION_KEY[v] ? t(ACTION_KEY[v]) : v)
+  const [sample, setSample] = React.useState(t('sampleDefault'))
   const [preview, setPreview] = React.useState<PreviewResult | null>(null)
   const [busy, setBusy] = React.useState(false)
   const [err, setErr] = React.useState('')
@@ -74,7 +75,7 @@ export function PrivacyMaskPanel() {
       if (!r.success) throw apiFailureToError(r)
       setPreview(r.data)
     } catch (e) {
-      setErr(toFriendlyOr(e, '操作失败，请稍后重试'))
+      setErr(toFriendlyOr(e, t('loadFailed')))
     } finally {
       setBusy(false)
     }
@@ -91,7 +92,7 @@ export function PrivacyMaskPanel() {
             ) : (
               <ShieldOff className="h-4 w-4 text-muted-foreground" aria-hidden />
             )}
-            隐私脱敏
+            {t('title')}
             <span
               className={
                 s?.enabled
@@ -99,7 +100,7 @@ export function PrivacyMaskPanel() {
                   : 'rounded bg-muted px-2 py-0.5 text-label text-muted-foreground'
               }
             >
-              {q.isLoading ? '加载中' : s?.enabled ? '已开启' : '未开启'}
+              {q.isLoading ? t('loading') : s?.enabled ? t('enabled') : t('disabled')}
             </span>
           </div>
           <Button
@@ -108,7 +109,7 @@ export function PrivacyMaskPanel() {
             onClick={() => void q.refetch()}
             disabled={q.isFetching}
           >
-            刷新状态
+            {t('refreshStatus')}
           </Button>
         </div>
 
@@ -117,75 +118,69 @@ export function PrivacyMaskPanel() {
         ) : s ? (
           <div className="grid gap-2 text-label md:grid-cols-2">
             <div className="rounded-xs bg-muted/40 p-2">
-              <div className="font-medium">内置上下文模型</div>
+              <div className="font-medium">{t('builtinTitle')}</div>
               <div className="text-muted-foreground">
-                {s.builtinModel.enabled ? '已启用' : '已关闭'} · {s.builtinModel.version} · 阈值{' '}
-                {s.builtinModel.threshold}
+                {t(s.builtinModel.enabled ? 'enabledState' : 'disabledState')} · {s.builtinModel.version} ·{' '}
+                {t('threshold', { threshold: s.builtinModel.threshold })}
               </div>
               <div className="text-muted-foreground">
-                覆盖：{s.builtinModel.featureKinds.join(' / ') || '—'}
+                {t('coverage', { kinds: s.builtinModel.featureKinds.join(' / ') || '—' })}
               </div>
             </div>
             <div className="rounded-xs bg-muted/40 p-2">
-              <div className="font-medium">外部本机模型</div>
+              <div className="font-medium">{t('externalTitle')}</div>
               <div className="text-muted-foreground">
                 {s.externalLocalModel.configured
-                  ? `${s.externalLocalModel.model ?? '已配置'} @ ${s.externalLocalModel.urlHost ?? '未知地址'}`
-                  : '未配置（仅走内置模型 + 规则）'}
+                  ? `${s.externalLocalModel.model ?? t('configuredDefault')} @ ${s.externalLocalModel.urlHost ?? t('unknownHost')}`
+                  : t('notConfigured')}
               </div>
               {s.externalLocalModel.error ? (
-                <div className="text-destructive">配置错误：{s.externalLocalModel.error}</div>
+                <div className="text-destructive">{t('configError', { error: s.externalLocalModel.error })}</div>
               ) : null}
             </div>
             <div className="rounded-xs bg-muted/40 p-2 md:col-span-2">
-              <div className="font-medium">脱敏策略</div>
+              <div className="font-medium">{t('policyTitle')}</div>
               {s.policy ? (
                 <div className="text-muted-foreground">
-                  默认动作：{ACTION_LABEL[s.policy.defaultAction] ?? s.policy.defaultAction} ·
-                  自定义规则 {s.policy.customRuleTags.length} 条 · 白名单字面量{' '}
-                  {s.policy.neverLiteralCount} · 白名单正则 {s.policy.neverRegexCount}
+                  {t('policySummary', { action: actionLabel(s.policy.defaultAction), rules: s.policy.customRuleTags.length, literals: s.policy.neverLiteralCount, regexes: s.policy.neverRegexCount })}
                   <div className="mt-1 break-all">
-                    分类动作：
-                    {Object.entries(s.policy.actions)
-                      .map(([k, v]) => `${k}=${ACTION_LABEL[v] ?? v}`)
-                      .join('，')}
+                    {t('categoryActions', { actions: Object.entries(s.policy.actions).map(([k, v]) => `${k}=${actionLabel(v)}`).join(t('listSep')) })}
                   </div>
                 </div>
               ) : (
-                <div className="text-destructive">策略加载失败：{s.policyError ?? '未知错误'}</div>
+                <div className="text-destructive">{t('policyLoadFailed', { error: s.policyError ?? t('unknownError') })}</div>
               )}
             </div>
           </div>
         ) : null}
 
         <div className="space-y-2">
-          <div className="text-label font-medium">试一试（与真实请求走同一套脱敏，不落库）</div>
+          <div className="text-label font-medium">{t('tryTitle')}</div>
           <textarea
             value={sample}
             onChange={(e) => setSample(e.target.value)}
             rows={3}
             maxLength={20000}
-            aria-label="脱敏样例文本"
+            aria-label={t('sampleAria')}
             className="w-full rounded-md bg-background p-2 text-label outline-none ring-1 ring-line-container focus:ring-2 focus:ring-line-focus"
           />
           <div className="flex flex-wrap items-center gap-2">
             <Button size="sm" onClick={() => void runPreview()} disabled={busy || !sample.trim()}>
               {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : null}
-              试一下
+              {t('tryBtn')}
             </Button>
             {err ? <span className="text-label text-destructive">{err}</span> : null}
           </div>
           {preview ? (
             <div className="space-y-1 rounded-md bg-muted/40 p-2 text-label">
               <div className="font-medium">
-                脱敏结果 · 命中 {preview.hits} 处 / {preview.distinct} 个占位符 · 类型{' '}
-                {preview.kinds.join('、') || '无'}
-                {preview.blocked ? ` · 已拦截（${preview.blockedLabels.join('、')}）` : ''}
-                {preview.warnings > 0 ? ` · 告警 ${preview.warnings}` : ''}
-                {preview.roundTripOk ? ' · 还原校验通过' : ' · 还原校验不一致'}
+                {t('resultHead', { hits: preview.hits, distinct: preview.distinct, kinds: preview.kinds.join(t('enumSep')) || t('none') })}
+                {preview.blocked ? t('resultBlocked', { labels: preview.blockedLabels.join(t('enumSep')) }) : ''}
+                {preview.warnings > 0 ? t('resultWarnings', { count: preview.warnings }) : ''}
+                {preview.roundTripOk ? t('resultRoundTripOk') : t('resultRoundTripBad')}
               </div>
               <pre className="overflow-auto whitespace-pre-wrap break-all rounded-xs bg-background p-2 text-label">
-                {preview.masked || '（无内容）'}
+                {preview.masked || t('emptyMasked')}
               </pre>
             </div>
           ) : null}
