@@ -5,6 +5,7 @@
 /** 总管 · 单条派单详情（DAG / 配额 / 消息）（2026-12-10 O76 第十六刀），从抽屉原样抽出。 */
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useState } from 'react'
 import { Clock, Gauge, GitBranch, Loader2, MessagesSquare } from 'lucide-react'
@@ -31,6 +32,7 @@ import type {
 } from '@ihui/shared/subagents'
 
 export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
+  const t = useTranslations('masterDispatch')
   const [dag, setDag] = useState<DagDefinition | null>(null)
   const [quotas, setQuotas] = useState<QuotaUsage | null>(null)
   const [messages, setMessages] = useState<AgentMessage[]>([])
@@ -59,13 +61,13 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
       fetchDispatchMessages(dispatch.id),
     ])
     if (dagResult.status === 'fulfilled') setDag(dagResult.value)
-    else setError(toFriendlyOr(dagResult.reason, 'DAG 读取失败'))
+    else setError(toFriendlyOr(dagResult.reason, t('dagFailed')))
     if (quotaResult.status === 'fulfilled') setQuotas(quotaResult.value)
-    else setQuotaError(toFriendlyOr(quotaResult.reason, '配额读取失败'))
+    else setQuotaError(toFriendlyOr(quotaResult.reason, t('quotaFailed')))
     if (msgResult.status === 'fulfilled') {
       setMessages(msgResult.value.messages ?? [])
     } else {
-      setMsgsError(toFriendlyOr(msgResult.reason, '消息读取失败'))
+      setMsgsError(toFriendlyOr(msgResult.reason, t('msgFailed')))
     }
     setLoading(false)
   }, [dispatch.id])
@@ -121,7 +123,7 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
       const result = await fetchDispatchMessages(dispatch.id)
       setMessages(result.messages ?? [])
     } catch (err) {
-      setMsgsError(toFriendlyOr(err, '消息读取失败'))
+      setMsgsError(toFriendlyOr(err, t('msgFailed')))
     }
   }, [dispatch.id])
 
@@ -132,19 +134,19 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
     <div className="space-y-4 pt-1">
       <section className="rounded-lg bg-master-soft px-3 py-2.5">
         <p className="whitespace-pre-wrap break-words text-size-label leading-5 text-master-ink-muted">
-          {dispatch.goal || '这条派单没有写目标。'}
+          {dispatch.goal || t('noGoal')}
         </p>
       </section>
 
       <section>
         <h3 className="mb-2 flex items-center gap-1.5 text-size-label font-semibold text-master-ink">
           <GitBranch className="h-3.5 w-3.5 text-master-gold" />
-          DAG 可视化
+          {t('dagTitle')}
         </h3>
         {loading ? (
           <p className="flex items-center gap-1.5 py-6 text-size-caption text-master-ink-faint">
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            正在读取…
+            {t('loading')}
           </p>
         ) : error ? (
           <MasterInlineNotice
@@ -155,7 +157,7 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
                 onClick={() => void load()}
                 className="shrink-0 underline underline-offset-2"
               >
-                重新读取
+                {t('reload')}
               </button>
             }
           >
@@ -166,14 +168,14 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
             <DagGraph dag={dag} />
           </div>
         ) : (
-          <p className="text-size-caption text-master-ink-faint">这条派单没有 DAG 配置。</p>
+          <p className="text-size-caption text-master-ink-faint">{t('noDag')}</p>
         )}
       </section>
 
       <section>
         <h3 className="mb-2 flex items-center gap-1.5 text-size-label font-semibold text-master-ink">
           <Gauge className="h-3.5 w-3.5 text-master-gold" />
-          资源配额
+          {t('quotaTitle')}
         </h3>
         {quotaError ? (
           <MasterInlineNotice
@@ -184,7 +186,7 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
                 onClick={() => void load()}
                 className="shrink-0 underline underline-offset-2"
               >
-                重新读取
+                {t('reload')}
               </button>
             }
           >
@@ -193,7 +195,7 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
         ) : quotas ? (
           <div className="space-y-2.5 rounded-lg bg-master-surface px-3 py-2.5 text-size-caption">
             <QuotaBar
-              label="时间"
+              label={t('quotaTime')}
               used={quotas.used.elapsedMs}
               total={quotas.quota.timeoutMs}
               unit="ms"
@@ -205,18 +207,18 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
               unit=""
             />
             <QuotaBar
-              label="重试"
+              label={t('quotaRetries')}
               used={quotas.used.retriesUsed}
               total={quotas.quota.maxRetries}
-              unit="次"
+              unit={t('quotaTimesUnit')}
             />
             {quotas.exceeded && (
-              <p className="text-size-caption font-medium text-master-red">配额已超限</p>
+              <p className="text-size-caption font-medium text-master-red">{t('quotaExceeded')}</p>
             )}
           </div>
         ) : (
           <p className="text-size-caption text-master-ink-faint">
-            {loading ? '正在读取…' : '这条派单没有配额数据。'}
+            {loading ? t('loading') : t('noQuota')}
           </p>
         )}
       </section>
@@ -225,17 +227,17 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
         <div className="mb-2 flex items-center justify-between gap-2">
           <h3 className="flex items-center gap-1.5 text-size-label font-semibold text-master-ink">
             <MessagesSquare className="h-3.5 w-3.5 text-master-gold" />
-            智能体消息
+            {t('messagesTitle')}
           </h3>
           <div
             role="group"
-            aria-label="消息展示方式"
+            aria-label={t('messageViewAria')}
             className="inline-flex shrink-0 rounded-md bg-master-soft p-0.5"
           >
             {(
               [
-                { key: 'list', label: '消息', icon: MessagesSquare },
-                { key: 'timeline', label: '时间线', icon: Clock },
+                { key: 'list', label: t('viewList'), icon: MessagesSquare },
+                { key: 'timeline', label: t('viewTimeline'), icon: Clock },
               ] as const
             ).map((option) => {
               const Icon = option.icon
@@ -268,7 +270,7 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
                 onClick={() => void retryMessages()}
                 className="shrink-0 underline underline-offset-2"
               >
-                重新读取
+                {t('reload')}
               </button>
             }
           >

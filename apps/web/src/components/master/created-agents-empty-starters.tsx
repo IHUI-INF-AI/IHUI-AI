@@ -22,6 +22,7 @@
  *  - 默认只铺前 4 只：空态是入口不是清单，剩下几只给一个「展开」就地铺开（不跳页签）。
  */
 import { useEffect, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { ArrowRight, Sparkles } from 'lucide-react'
 
 import { TapTarget } from '@ihui/ui-react'
@@ -47,6 +48,7 @@ export function CreatedAgentsEmptyStart({
   /** 自己那份清单读失败的原因（限流/断网）。只在空态里给一行淡提示，不再顶一条大红条。 */
   listError?: string
 }) {
+  const t = useTranslations('createdAgents')
   const unified = ctx.unified
   const loading = ctx.unifiedLoading
   const loadUnified = ctx.loadUnified
@@ -100,12 +102,12 @@ export function CreatedAgentsEmptyStart({
           <Sparkles className="h-4 w-4 text-master-gold" />
         </span>
         <div className="min-w-0">
-          <h3 className="text-size-strong font-semibold text-master-ink">还没有你自己的智能体</h3>
+          <h3 className="text-size-strong font-semibold text-master-ink">{t('emptyTitle')}</h3>
           {/* 原来这里是三句说同一件事（怎么建 / 拿现成的 / 有十只），收成一句：先说最省事的，再给数量。 */}
           <p className="mt-0.5 text-size-caption leading-5 text-master-ink-faint">
             {starters.length > 0
-              ? `说一句“帮我建一个…”就能建；不建也能直接派活 —— 现在有 ${starters.length} 只现成的：`
-              : '说一句“帮我建一个…”，总管会照你说的建好，并挂到这一屏。'}
+              ? t('emptyWithStarters', { count: starters.length })
+              : t('emptyNoStarters')}
           </p>
         </div>
       </div>
@@ -114,29 +116,29 @@ export function CreatedAgentsEmptyStart({
         <p className="text-size-caption leading-5 text-master-ink-faint">
           {/* 括号里只会是「原因」（后端中文 / 断网 / 稍后重试），主语留在这一句：
               「你自己那份清单」和下面「现成的清单」是两批数据，不点明会分不清哪批没读到。 */}
-          你自己那份清单这次没读到（{listError}）。
+          {t('listFailedInline', { reason: listError })}
           <TapTarget
             type="button"
             onClick={() => void ctx.load(false)}
             className="ml-1 rounded-md px-1 py-0.5 underline underline-offset-2 transition hover:text-master-ink"
           >
-            重试
+            {t('retry')}
           </TapTarget>
         </p>
       ) : null}
 
       {!unified && loading ? (
-        <p className="text-size-caption text-master-ink-faint">正在看现在有哪些手能干活…</p>
+        <p className="text-size-caption text-master-ink-faint">{t('loadingStarters')}</p>
       ) : !unified && ctx.unifiedError ? (
         // 限流/断网时别装作「没有」，给一句人话＋一个能重试的落点。
         <p className="flex flex-wrap items-center gap-1 text-size-caption text-master-ink-faint">
-          现成的清单这次没取到。
+          {t('startersFailed')}
           <TapTarget
             type="button"
             onClick={() => void loadUnified(false)}
             className="rounded-md px-1 py-0.5 underline underline-offset-2 transition hover:text-master-ink"
           >
-            重试
+            {t('retry')}
           </TapTarget>
         </p>
       ) : starters.length === 0 ? null : (
@@ -177,10 +179,10 @@ export function CreatedAgentsEmptyStart({
                       MasterButton,而这里要的是列表行里一条不抢戏的动作,故收成带下划线的文字链。 */}
                   <MasterDispatchTextTrigger
                     agentName={title}
-                    ariaLabel={`派一件活给${title}`}
+                    ariaLabel={t('dispatchOneAria', { name: title })}
                     className="inline-flex shrink-0 items-center gap-0.5 text-size-caption text-master-gold underline underline-offset-2 transition hover:text-master-ink"
                   >
-                    派一件活
+                    {t('dispatchOne')}
                     <ArrowRight className="h-3 w-3" aria-hidden />
                   </MasterDispatchTextTrigger>
                 </li>
@@ -194,7 +196,7 @@ export function CreatedAgentsEmptyStart({
               aria-expanded={expanded}
               className="mt-1 rounded-md px-1 py-0.5 text-size-caption text-master-ink-subtle underline underline-offset-2 transition hover:text-master-ink"
             >
-              {expanded ? '收起来' : `展开剩下 ${rest} 只`}
+              {expanded ? t('collapse') : t('expandRest', { count: rest })}
             </TapTarget>
           ) : null}
         </div>
@@ -209,7 +211,7 @@ export function CreatedAgentsEmptyStart({
       */}
       <div className="mt-1 flex flex-col gap-1.5">
         <span className="text-size-caption text-master-ink-faint">
-          不知道派给谁？直接跟总管说目标，它会自己挑人。也可以照这三句说（点一下填进对话，不直接发）：
+          {t('starterHint')}
         </span>
         {MASTER_STARTER_PROMPTS.map((text) => (
           <TapTarget

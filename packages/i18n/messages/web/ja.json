@@ -36362,7 +36362,10 @@
     "confirmGoal": "目標：{goal}",
     "confirmPeople": "参加者：{people}",
     "confirmSteps": "分担：{steps}",
-    "confirmStepLine": "{index}. {name}：{goal}"
+    "confirmStepLine": "{index}. {name}：{goal}",
+    "messageViewAria": "メッセージの表示方式",
+    "viewList": "メッセージ",
+    "viewTimeline": "タイムライン"
   },
   "masterExpand": {
     "buildFailed": "作成できませんでした",

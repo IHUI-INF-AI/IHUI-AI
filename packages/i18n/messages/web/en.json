@@ -36358,7 +36358,10 @@
     "confirmGoal": "Goal: {goal}",
     "confirmPeople": "Participants: {people}",
     "confirmSteps": "Assignments: {steps}",
-    "confirmStepLine": "{index}. {name}: {goal}"
+    "confirmStepLine": "{index}. {name}: {goal}",
+    "messageViewAria": "Message view mode",
+    "viewList": "Messages",
+    "viewTimeline": "Timeline"
   },
   "masterExpand": {
     "buildFailed": "Not created",

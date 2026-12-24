@@ -36373,7 +36373,10 @@
     "confirmGoal": "目标：{goal}",
     "confirmPeople": "参与者：{people}",
     "confirmSteps": "分工：{steps}",
-    "confirmStepLine": "{index}. {name}：{goal}"
+    "confirmStepLine": "{index}. {name}：{goal}",
+    "messageViewAria": "消息展示方式",
+    "viewList": "消息",
+    "viewTimeline": "时间线"
   },
   "masterExpand": {
     "buildFailed": "没建成",

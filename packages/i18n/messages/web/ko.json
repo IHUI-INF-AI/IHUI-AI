@@ -36362,7 +36362,10 @@
     "confirmGoal": "목표: {goal}",
     "confirmPeople": "참여자: {people}",
     "confirmSteps": "분담: {steps}",
-    "confirmStepLine": "{index}. {name}: {goal}"
+    "confirmStepLine": "{index}. {name}: {goal}",
+    "messageViewAria": "메시지 보기 방식",
+    "viewList": "메시지",
+    "viewTimeline": "타임라인"
   },
   "masterExpand": {
     "buildFailed": "생성하지 못함",
