@@ -941,6 +941,15 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     expect(screen.getByText('形状 1')).toBeTruthy()
 
     fireEvent.change(screen.getByTestId('pptx-edit-shape-preset-1-1000'), {
+      target: { value: 'line' },
+    })
+    fireEvent.change(screen.getByTestId('pptx-edit-shape-line-head-1-1000'), {
+      target: { value: 'arrow' },
+    })
+    fireEvent.change(screen.getByTestId('pptx-edit-shape-line-tail-1-1000'), {
+      target: { value: 'dot' },
+    })
+    fireEvent.change(screen.getByTestId('pptx-edit-shape-preset-1-1000'), {
       target: { value: 'rightArrow' },
     })
     fireEvent.change(screen.getByTestId('pptx-edit-shape-fill-1-1000'), {
@@ -1001,6 +1010,8 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
       expect(shape.line?.toLowerCase()).toBe('#dc2626')
       expect(shape.lineWidth).toBe(4)
       expect(shape.lineDash).toBe('dashDot')
+      expect(shape.lineHead).toBe('arrow')
+      expect(shape.lineTail).toBe('dot')
       expect(shape.shadow).toBe(true)
       expect(shape.rotation).toBe(25)
       expect(shape.flipH).toBe(true)

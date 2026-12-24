@@ -15055,11 +15055,6 @@
     "realtimeVoiceFileTest": "音声ファイルでテスト",
     "realtimeVoiceClose": "リアルタイム音声を閉じる",
     "realtimeVoiceToDraft": "テキスト草稿に変換",
-    "realtimeVoiceType": "文字で話す",
-    "realtimeVoiceTypePlaceholder": "音声アシスタントに文字を入力、Enter で送信",
-    "realtimeVoiceSendText": "テキストを送信",
-    "realtimeVoiceLoadDraft": "入力欄の下書きを取り込む",
-    "realtimeVoiceNoDraft": "入力欄に下書きがありません",
     "resizeComposerAria": "入力欄の高さを調整",
     "flow": {
       "canvasAria": "会話の無限キャンバス",
@@ -15120,7 +15115,6 @@
       "searchEmpty": "一致するノードはありません",
       "searchMatches": "{count} 件一致",
       "searchPosition": "{current} / {total} 件目",
-      "searchRecenter": "現在の一致を表示",
       "searchPrev": "前へ",
       "searchNext": "次へ",
       "searchResults": "結果一覧",
@@ -41540,7 +41534,15 @@
     "gradientSlate": "グラファイトグレー",
     "gradientCustom": "カスタムグラデーション",
     "flipHorizontal": "左右反転",
-    "flipVertical": "上下反転"
+    "flipVertical": "上下反転",
+    "shapeLineHead": "始点矢印",
+    "shapeLineTail": "終点矢印",
+    "shapeLineHeadAria": "{name} の始点矢印",
+    "shapeLineTailAria": "{name} の終点矢印",
+    "lineEndNone": "なし",
+    "lineEndArrow": "矢印",
+    "lineEndTriangle": "三角形",
+    "lineEndDot": "円"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "スプレッドシートの読み込みに失敗しました。ファイルが破損していないか確認してください。",

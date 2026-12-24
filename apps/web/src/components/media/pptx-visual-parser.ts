@@ -153,6 +153,8 @@ export type PptxShapePreset =
 
 export type PptxShapeLineDash = 'solid' | 'dash' | 'dot' | 'dashDot'
 
+export type PptxLineEnd = 'arrow' | 'triangle' | 'dot'
+
 export interface PptxShapeGradient {
   /** 起始颜色（十六进制）。 */
   readonly from: string
@@ -172,6 +174,10 @@ export interface PptxBasicShape extends PptxBox {
   readonly line?: string
   readonly lineWidth?: number
   readonly lineDash?: PptxShapeLineDash
+  /** 线条起点箭头样式。 */
+  readonly lineHead?: PptxLineEnd
+  /** 线条终点箭头样式。 */
+  readonly lineTail?: PptxLineEnd
   /** 形状整体透明度（百分比，100 为不透明）。 */
   readonly opacity?: number
   /** 是否启用外阴影。 */
@@ -745,6 +751,14 @@ function lineDashOf(spPr: Element | undefined): PptxShapeLineDash | undefined {
   }
 }
 
+function lineEndOf(spPr: Element | undefined, tag: 'headEnd' | 'tailEnd'): PptxLineEnd | undefined {
+  const value = firstKid(firstKid(spPr, 'ln'), tag)?.getAttribute('type')
+  if (value === 'arrow') return 'arrow'
+  if (value === 'triangle' || value === 'stealth') return 'triangle'
+  if (value === 'oval' || value === 'diamond') return 'dot'
+  return undefined
+}
+
 function shapeGradientOf(
   spPr: Element | undefined,
   context: ColorContext = DEFAULT_COLOR_CONTEXT,
@@ -888,6 +902,8 @@ async function parseBasicShape(
     ...(fillGradient ? { fillGradient } : {}),
     ...lineStyle(spPr, context),
     ...(lineDashOf(spPr) ? { lineDash: lineDashOf(spPr) } : {}),
+    ...(lineEndOf(spPr, 'headEnd') ? { lineHead: lineEndOf(spPr, 'headEnd') } : {}),
+    ...(lineEndOf(spPr, 'tailEnd') ? { lineTail: lineEndOf(spPr, 'tailEnd') } : {}),
     ...(shapeOpacity(spPr) !== undefined ? { opacity: shapeOpacity(spPr) } : {}),
     ...(shapeShadow(spPr) ? { shadow: true } : {}),
   }

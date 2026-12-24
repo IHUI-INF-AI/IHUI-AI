@@ -15025,11 +15025,6 @@
     "realtimeVoiceFileTest": "Test with an audio file",
     "realtimeVoiceClose": "Close realtime voice",
     "realtimeVoiceToDraft": "Turn into text draft",
-    "realtimeVoiceType": "Type a message",
-    "realtimeVoiceTypePlaceholder": "Type to the voice assistant, Enter to send",
-    "realtimeVoiceSendText": "Send text",
-    "realtimeVoiceLoadDraft": "Bring in composer draft",
-    "realtimeVoiceNoDraft": "No draft in the composer",
     "resizeComposerAria": "Resize input box height",
     "flow": {
       "canvasAria": "Infinite conversation canvas",
@@ -15090,7 +15085,6 @@
       "searchEmpty": "No matching nodes",
       "searchMatches": "{count} matches",
       "searchPosition": "{current} of {total}",
-      "searchRecenter": "Locate current match",
       "searchPrev": "Previous",
       "searchNext": "Next",
       "searchResults": "Results",
@@ -41536,7 +41530,15 @@
     "gradientSlate": "Graphite gray",
     "gradientCustom": "Custom gradient",
     "flipHorizontal": "Flip horizontal",
-    "flipVertical": "Flip vertical"
+    "flipVertical": "Flip vertical",
+    "shapeLineHead": "Start arrow",
+    "shapeLineTail": "End arrow",
+    "shapeLineHeadAria": "{name} start arrow",
+    "shapeLineTailAria": "{name} end arrow",
+    "lineEndNone": "No arrow",
+    "lineEndArrow": "Arrow",
+    "lineEndTriangle": "Triangle",
+    "lineEndDot": "Dot"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "Failed to read the spreadsheet. Make sure the file is not corrupted.",

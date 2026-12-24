@@ -15055,11 +15055,6 @@
     "realtimeVoiceFileTest": "오디오 파일로 테스트",
     "realtimeVoiceClose": "실시간 음성 닫기",
     "realtimeVoiceToDraft": "텍스트 초안으로 전환",
-    "realtimeVoiceType": "텍스트로 말하기",
-    "realtimeVoiceTypePlaceholder": "음성 도우미에게 입력, Enter로 전송",
-    "realtimeVoiceSendText": "텍스트 보내기",
-    "realtimeVoiceLoadDraft": "입력창 초안 가져오기",
-    "realtimeVoiceNoDraft": "입력창에 초안이 없습니다",
     "resizeComposerAria": "입력창 높이 조절",
     "flow": {
       "canvasAria": "대화 무한 캔버스",
@@ -15120,7 +15115,6 @@
       "searchEmpty": "일치하는 노드가 없습니다",
       "searchMatches": "{count}개 일치",
       "searchPosition": "{current} / {total}번째",
-      "searchRecenter": "현재 일치 항목으로 이동",
       "searchPrev": "이전",
       "searchNext": "다음",
       "searchResults": "결과 목록",
@@ -41540,7 +41534,15 @@
     "gradientSlate": "그래파이트 그레이",
     "gradientCustom": "사용자 지정 그라데이션",
     "flipHorizontal": "가로 뒤집기",
-    "flipVertical": "세로 뒤집기"
+    "flipVertical": "세로 뒤집기",
+    "shapeLineHead": "시작 화살표",
+    "shapeLineTail": "끝 화살표",
+    "shapeLineHeadAria": "{name}의 시작 화살표",
+    "shapeLineTailAria": "{name}의 끝 화살표",
+    "lineEndNone": "없음",
+    "lineEndArrow": "화살표",
+    "lineEndTriangle": "삼각형",
+    "lineEndDot": "점"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "스프레드시트를 읽지 못했습니다. 파일이 손상되지 않았는지 확인하세요.",
