@@ -54,6 +54,7 @@ pub enum QuickCommand {
     },
     MoveWindowToMonitor { monitor: String },
     MoveWindowToDisplay { display: i64 },
+    ResizeWindow { dw: Option<i64>, dh: Option<i64> },
     ShowDesktop,
     ActivateWindow { window: String },
     MouseMove { x: i64, y: i64 },
@@ -92,7 +93,8 @@ impl QuickCommand {
             Self::TopmostWindow { .. } => "topmost_window",
             Self::MoveWindow { .. }
             | Self::MoveWindowToMonitor { .. }
-            | Self::MoveWindowToDisplay { .. } => "move_window",
+            | Self::MoveWindowToDisplay { .. }
+            | Self::ResizeWindow { .. } => "move_window",
             Self::ShowDesktop => "show_desktop",
             Self::ActivateWindow { .. } => "activate_window",
             Self::MouseMove { .. } => "mouse_move",
@@ -209,6 +211,17 @@ impl QuickCommand {
             }
             Self::MoveWindowToDisplay { display } => {
                 json!({ "kind": "move_window", "displayIndex": display })
+            }
+            Self::ResizeWindow { dw, dh } => {
+                let mut map = serde_json::Map::new();
+                map.insert("kind".to_string(), json!("move_window"));
+                if let Some(value) = dw {
+                    map.insert("dw".to_string(), json!(value));
+                }
+                if let Some(value) = dh {
+                    map.insert("dh".to_string(), json!(value));
+                }
+                Value::Object(map)
             }
             Self::ShowDesktop => json!({ "kind": "show_desktop" }),
             Self::ActivateWindow { window } => {
@@ -358,6 +371,16 @@ impl QuickCommand {
             }
             Self::MoveWindowToDisplay { display } => {
                 Some(("move_window", json!({ "displayIndex": display })))
+            }
+            Self::ResizeWindow { dw, dh } => {
+                let mut params = serde_json::Map::new();
+                if let Some(value) = dw {
+                    params.insert("dw".to_string(), json!(value));
+                }
+                if let Some(value) = dh {
+                    params.insert("dh".to_string(), json!(value));
+                }
+                Some(("move_window", Value::Object(params)))
             }
             Self::ShowDesktop => Some(("show_desktop", json!({}))),
             Self::ActivateWindow { window } => {
@@ -2185,6 +2208,206 @@ fn parse_window_relative_move(s: &str) -> Option<QuickCommand> {
     })
 }
 
+const WIDTH_GROW_WORDS: &[&str] = &[
+    "加宽", "变宽", "增宽", "拉宽", "调宽", "拓宽", "放宽",
+    "宽度增加", "宽度增大", "宽度调大", "宽度变大", "宽度加", "宽度增",
+    "宽增加", "宽增大", "宽加",
+];
+const WIDTH_SHRINK_WORDS: &[&str] = &[
+    "变窄", "收窄", "缩窄", "减窄", "调窄",
+    "宽度减少", "宽度减小", "宽度缩小", "宽度调小", "宽度变小", "宽度减",
+    "宽减少", "宽减小", "宽缩小", "宽减",
+];
+const HEIGHT_GROW_WORDS: &[&str] = &[
+    "加高", "变高", "增高", "拉高", "调高",
+    "高度增加", "高度增大", "高度调大", "高度变大", "高度加", "高度增",
+    "高增加", "高增大", "高加",
+];
+const HEIGHT_SHRINK_WORDS: &[&str] = &[
+    "变矮", "变低", "减矮", "缩矮", "调矮", "拉低",
+    "降低高度", "降低窗口高度", "高度减少", "高度减小", "高度缩小", "高度调小",
+    "高度变小", "高度降低", "高度减", "高减少", "高减小", "高缩小", "高减",
+];
+
+fn first_resize_hit(s: &str, words: &[&str]) -> Option<(usize, usize)> {
+    let mut best: Option<(usize, usize)> = None;
+    for word in words {
+        if let Some(pos) = s.find(word) {
+            if best.is_none_or(|(best_pos, best_len)| {
+                pos < best_pos || (pos == best_pos && word.len() > best_len)
+            }) {
+                best = Some((pos, word.len()));
+            }
+        }
+    }
+    best
+}
+
+fn resize_amount_after(s: &str, pos: usize, len: usize) -> Option<i64> {
+    let rest = s
+        .get(pos + len..)?
+        .trim_start_matches(|c: char| c.is_whitespace() || c == '了' || c == ':' || c == '：' || c == '+');
+    if rest.starts_with('-') {
+        return None;
+    }
+    let amount = extract_number_before_unit(rest, 0)? as i64;
+    (1..=10_000).contains(&amount).then_some(amount)
+}
+
+/// 中文相对改大小:同一维度只允许一个方向词且紧跟 1..=10000 的数量(支持「一百」这类中文数字),
+/// 宽高可以在同一句里各给一次(如「把窗口加宽 120，加高 80」),含糊说法返回 None 交回模型。
+fn chinese_resize_delta(
+    s: &str,
+    grow_words: &[&str],
+    shrink_words: &[&str],
+) -> Result<Option<i64>, ()> {
+    let grow = first_resize_hit(s, grow_words);
+    let shrink = first_resize_hit(s, shrink_words);
+    if grow.is_some() && shrink.is_some() {
+        return Err(());
+    }
+    if let Some((pos, len)) = grow {
+        return resize_amount_after(s, pos, len).map(Some).ok_or(());
+    }
+    if let Some((pos, len)) = shrink {
+        return resize_amount_after(s, pos, len).map(|n| Some(-n)).ok_or(());
+    }
+    Ok(None)
+}
+
+fn contains_en_token(lower: &str, token: &str) -> bool {
+    let bytes = lower.as_bytes();
+    let mut start = 0usize;
+    while start < lower.len() {
+        let Some(offset) = lower[start..].find(token) else {
+            break;
+        };
+        let abs = start + offset;
+        let before_ok = abs == 0 || !bytes[abs - 1].is_ascii_alphanumeric();
+        let after = abs + token.len();
+        let after_ok = after >= bytes.len() || !bytes[after].is_ascii_alphanumeric();
+        if before_ok && after_ok {
+            return true;
+        }
+        start = abs + 1;
+    }
+    false
+}
+
+fn has_relative_resize_words(s: &str, lower: &str) -> bool {
+    [WIDTH_GROW_WORDS, WIDTH_SHRINK_WORDS, HEIGHT_GROW_WORDS, HEIGHT_SHRINK_WORDS]
+        .iter()
+        .any(|words| words.iter().any(|word| s.contains(word)))
+        || [
+            "widen", "wider", "narrow", "narrower", "taller", "shorter", "shorten",
+            "shrink", "increase", "decrease", "reduce", "grow", "expand", "enlarge",
+            "smaller", "bigger",
+        ]
+        .iter()
+        .any(|token| contains_en_token(lower, token))
+}
+
+fn english_resize_delta(s: &str, lower: &str) -> Option<QuickCommand> {
+    let width = lower.contains("width")
+        || ["widen", "widens", "widened", "wider", "narrow", "narrows", "narrowed", "narrower"]
+            .iter()
+            .any(|token| contains_en_token(lower, token));
+    let height = lower.contains("height")
+        || ["taller", "shorter", "shorten", "shortest"]
+            .iter()
+            .any(|token| contains_en_token(lower, token));
+    let grow = [
+        "widen", "widens", "widened", "wider", "increase", "grow", "expand",
+        "taller", "enlarge", "bigger",
+    ]
+    .iter()
+    .any(|token| contains_en_token(lower, token));
+    let shrink = [
+        "narrow", "narrows", "narrowed", "narrower", "decrease", "reduce",
+        "shrink", "shorter", "shorten", "shrinks", "smaller",
+    ]
+    .iter()
+    .any(|token| contains_en_token(lower, token));
+    if width == height || grow == shrink {
+        return None;
+    }
+    let nums = extract_signed_numbers(s)?;
+    if nums.len() != 1 {
+        return None;
+    }
+    let amount = nums[0];
+    if !(1..=10_000).contains(&amount) {
+        return None;
+    }
+    let signed = if grow { amount } else { -amount };
+    Some(QuickCommand::ResizeWindow {
+        dw: width.then_some(signed),
+        dh: height.then_some(signed),
+    })
+}
+
+/// 「把窗口加宽 120」/「窗口变窄 80 像素」/「把窗口高度增加 100」/「widen window by 120」:
+/// 只做单维或同句宽高各一次的相对改大小;绝对大小、带「到/设为」、含移动/居中/屏幕/复合动作的句子不接管。
+fn parse_window_resize(s: &str) -> Option<QuickCommand> {
+    let lower = s.to_ascii_lowercase();
+    if !(s.contains("窗口") || lower.contains("window")) {
+        return None;
+    }
+    if s.contains("鼠标")
+        || s.contains("指针")
+        || lower.contains("mouse")
+        || lower.contains("cursor")
+        || s.contains("拖")
+        || lower.contains("drag")
+        || s.contains("点")
+        || s.contains("击")
+        || lower.contains("click")
+        || s.contains("滚")
+        || lower.contains("scroll")
+        || s.contains('到')
+        || s.contains('至')
+        || lower.contains(" to ")
+        || s.contains("设为")
+        || s.contains("设置为")
+        || lower.contains("set ")
+        || s.contains("居中")
+        || lower.contains("center")
+        || s.contains("屏幕")
+        || s.contains("显示器")
+        || lower.contains("monitor")
+        || lower.contains("display")
+        || lower.contains("screen")
+        || s.contains("移")
+        || s.contains("挪")
+        || s.contains("位置")
+        || lower.contains("move")
+        || lower.contains("position")
+        || s.contains("然后")
+        || s.contains('并')
+        || s.contains("同时")
+        || s.contains("接着")
+        || s.contains("最小化")
+        || s.contains("最大化")
+        || s.contains("关闭")
+        || s.contains("置顶")
+        || s.contains("还原")
+    {
+        return None;
+    }
+    let dw = match chinese_resize_delta(s, WIDTH_GROW_WORDS, WIDTH_SHRINK_WORDS) {
+        Ok(value) => value,
+        Err(()) => return None,
+    };
+    let dh = match chinese_resize_delta(s, HEIGHT_GROW_WORDS, HEIGHT_SHRINK_WORDS) {
+        Ok(value) => value,
+        Err(()) => return None,
+    };
+    if dw.is_none() && dh.is_none() {
+        return english_resize_delta(s, &lower);
+    }
+    Some(QuickCommand::ResizeWindow { dw, dh })
+}
+
 /// 「把窗口移到 100 200」/「窗口大小设为 800 600」/「把窗口移到 100 200 大小 800 600」/
 /// 「move window to 100 200」/「resize window to 800 600」:只解析 2 个或 4 个整数,
 /// 仍交给桌面动作的窗口坐标校验与屏幕可见范围约束。
@@ -2217,6 +2440,7 @@ fn parse_window_bounds(s: &str) -> Option<QuickCommand> {
         || lower.contains("left")
         || lower.contains("up ")
         || lower.contains("down")
+        || has_relative_resize_words(s, &lower)
     {
         return None;
     }
@@ -2331,6 +2555,9 @@ fn parse_single_normalized(input: &str) -> Option<QuickCommand> {
         return Some(cmd);
     }
     if let Some(cmd) = parse_window_relative_move(&input) {
+        return Some(cmd);
+    }
+    if let Some(cmd) = parse_window_resize(&input) {
         return Some(cmd);
     }
     if let Some(cmd) = parse_window_bounds(&input) {
@@ -2518,7 +2745,8 @@ pub fn parse_chain(raw: &str) -> Option<Vec<QuickCommand>> {
                 | QuickCommand::DragLabel { .. }
                 | QuickCommand::MoveWindow { .. }
                 | QuickCommand::MoveWindowToMonitor { .. }
-                | QuickCommand::MoveWindowToDisplay { .. }),
+                | QuickCommand::MoveWindowToDisplay { .. }
+                | QuickCommand::ResizeWindow { .. }),
             ) => Some(vec![cmd]),
             _ => None,
         };
@@ -3909,6 +4137,65 @@ mod tests {
         let (_, params) = display.to_desktop_action().unwrap();
         assert_eq!(params["displayIndex"], 1);
         assert!(parse_chain("把窗口移到下一块屏幕").is_some());
+    }
+
+    #[test]
+    fn parses_window_relative_resize_aliases() {
+        for (text, dw, dh) in [
+            ("把窗口加宽 120", Some(120), None),
+            ("窗口加宽 120 像素", Some(120), None),
+            ("窗口变窄 80", Some(-80), None),
+            ("把窗口宽度增加 100", Some(100), None),
+            ("把窗口宽度减少 50 像素", Some(-50), None),
+            ("把窗口变宽一百", Some(100), None),
+            ("把窗口加高 100", None, Some(100)),
+            ("窗口高度增加 80", None, Some(80)),
+            ("窗口变矮 50", None, Some(-50)),
+            ("把窗口高度减少 60", None, Some(-60)),
+            ("把窗口加宽 120，加高 80", Some(120), Some(80)),
+            ("把窗口宽度加 100，高度加 50", Some(100), Some(50)),
+            ("widen window by 120", Some(120), None),
+            ("narrow window by 80", Some(-80), None),
+            ("increase window height by 100", None, Some(100)),
+            ("shrink window height by 40", None, Some(-40)),
+        ] {
+            assert_eq!(
+                parse(text),
+                Some(QuickCommand::ResizeWindow { dw, dh }),
+                "{text}"
+            );
+        }
+        for text in [
+            "把窗口加宽到 800",
+            "把窗口宽度设为 800",
+            "把窗口移到 100 200 加宽 100",
+            "窗口居中并加宽 100",
+            "窗口变宽 100 然后最小化窗口",
+            "窗口变宽 0",
+            "窗口变宽 10001",
+            "把窗口放大 100",
+            "窗口变宽 100 变窄 50",
+            "把窗口加宽一点",
+            "increase window width and height by 100",
+            "用鼠标把窗口加宽 100",
+        ] {
+            assert_eq!(parse(text), None, "{text}");
+        }
+        let combined = QuickCommand::ResizeWindow {
+            dw: Some(120),
+            dh: Some(80),
+        };
+        assert_eq!(combined.kind(), "move_window");
+        let json = combined.to_json();
+        assert_eq!(json["kind"], "move_window");
+        assert_eq!(json["dw"], 120);
+        assert_eq!(json["dh"], 80);
+        let (action, params) = combined.to_desktop_action().unwrap();
+        assert_eq!(action, "move_window");
+        assert_eq!(params["dw"], 120);
+        assert_eq!(params["dh"], 80);
+        assert!(parse_chain("把窗口加宽 120，加高 80").is_some());
+        assert_eq!(parse_chain("窗口变宽 100 然后最小化窗口").unwrap().len(), 2);
     }
 
     #[test]

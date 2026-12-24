@@ -2839,6 +2839,8 @@ struct WindowMoveSpec {
     height: Option<i32>,
     dx: Option<i32>,
     dy: Option<i32>,
+    dw: Option<i32>,
+    dh: Option<i32>,
     center: bool,
     monitor: Option<MonitorMoveTarget>,
     display_index: Option<usize>,
@@ -2941,17 +2943,25 @@ fn parse_window_move_spec(params: &Value) -> Result<WindowMoveSpec, ComputerErro
         height: optional_window_number(params, "height")?,
         dx: optional_relative_window_offset(params, "dx")?,
         dy: optional_relative_window_offset(params, "dy")?,
+        dw: optional_relative_window_offset(params, "dw")?,
+        dh: optional_relative_window_offset(params, "dh")?,
         center: parse_window_center_flag(params)?,
         monitor: parse_monitor_move_target(params)?,
         display_index: optional_display_index(params)?,
     };
     let has_size = spec.width.is_some() || spec.height.is_some();
+    let has_relative_size = spec.dw.is_some() || spec.dh.is_some();
     let has_absolute = spec.x.is_some() || spec.y.is_some();
     let has_relative = spec.dx.is_some() || spec.dy.is_some();
     let has_monitor = spec.monitor.is_some() || spec.display_index.is_some();
     if spec.monitor.is_some() && spec.display_index.is_some() {
         return Err(ComputerError::invalid(
             "monitor 与 displayIndex 只能给一个",
+        ));
+    }
+    if has_relative_size && has_size {
+        return Err(ComputerError::invalid(
+            "width/height 与 dw/dh 只能给一种",
         ));
     }
     if spec.center && has_monitor {
@@ -2980,12 +2990,40 @@ fn parse_window_move_spec(params: &Value) -> Result<WindowMoveSpec, ComputerErro
             "绝对位置 x/y 与相对位移 dx/dy 只能给一种",
         ));
     }
-    if !has_size && !has_absolute && !has_relative {
+    if !has_size && !has_relative_size && !has_absolute && !has_relative {
         return Err(ComputerError::invalid(
-            "x、y、width、height、dx、dy、center、monitor、displayIndex 至少提供一个",
+            "x、y、width、height、dx、dy、dw、dh、center、monitor、displayIndex 至少提供一个",
         ));
     }
     Ok(spec)
+}
+
+/// 把相对尺寸变化量 dw/dh 换算成最终 width/height(在现有窗口尺寸上加减并把结果夹在 100-10000),
+/// 后续沿用同一套居中/跨屏/可见范围收敛逻辑;dw/dh 原值保留在 spec 里供回执与描述使用。
+fn apply_relative_window_size(
+    spec: WindowMoveSpec,
+    current: (i32, i32, i32, i32),
+) -> WindowMoveSpec {
+    if spec.dw.is_none() && spec.dh.is_none() {
+        return spec;
+    }
+    let width = spec.dw.map(|dw| {
+        current
+            .2
+            .saturating_add(dw)
+            .clamp(100, 10_000)
+    });
+    let height = spec.dh.map(|dh| {
+        current
+            .3
+            .saturating_add(dh)
+            .clamp(100, 10_000)
+    });
+    WindowMoveSpec {
+        width,
+        height,
+        ..spec
+    }
 }
 
 /// 单台显示器的工作区矩形(优先取 work_* 避开任务栏,缺失时退回整块显示器矩形)。
@@ -3186,7 +3224,7 @@ fn topmost_window(params: &Value) -> Result<Value, ComputerError> {
 }
 
 fn move_window(params: &Value) -> Result<Value, ComputerError> {
-    let spec = parse_window_move_spec(params)?;
+    let requested = parse_window_move_spec(params)?;
     let Some(raw) = external_foreground_hwnd() else {
         return Err(ComputerError::new(
             "NO_FOREGROUND_WINDOW",
@@ -3208,6 +3246,7 @@ fn move_window(params: &Value) -> Result<Value, ComputerError> {
         (rect.right - rect.left).max(100),
         (rect.bottom - rect.top).max(100),
     );
+    let spec = apply_relative_window_size(requested, current);
     let monitors = crate::remote::capture::list_monitors();
     let screen = virtual_screen_from_monitors(&monitors)
         .map(|vs| (vs.x, vs.y, vs.w, vs.h))
@@ -3271,6 +3310,12 @@ fn move_window(params: &Value) -> Result<Value, ComputerError> {
     }
     if let Some(dy) = spec.dy {
         receipt["dy"] = json!(dy);
+    }
+    if let Some(dw) = spec.dw {
+        receipt["dw"] = json!(dw);
+    }
+    if let Some(dh) = spec.dh {
+        receipt["dh"] = json!(dh);
     }
     Ok(receipt)
 }
@@ -4154,6 +4199,8 @@ fn describe_action(action: &str, params: &Value) -> String {
             let height = params.get("height").and_then(Value::as_f64);
             let dx = params.get("dx").and_then(Value::as_f64);
             let dy = params.get("dy").and_then(Value::as_f64);
+            let dw = params.get("dw").and_then(Value::as_f64);
+            let dh = params.get("dh").and_then(Value::as_f64);
             let center = params.get("center").and_then(Value::as_bool).unwrap_or(false);
             let mut parts = Vec::new();
             if let Some(monitor) = params.get("monitor").and_then(Value::as_str) {
@@ -4185,6 +4232,24 @@ fn describe_action(action: &str, params: &Value) -> String {
                 if dy != 0.0 {
                     let side = if dy > 0.0 { "下" } else { "上" };
                     parts.push(format!("向{side}移 {:.0} 像素", dy.abs()));
+                }
+            }
+            if let Some(dw) = dw {
+                if dw != 0.0 {
+                    if dw > 0.0 {
+                        parts.push(format!("加宽 {dw:.0} 像素"));
+                    } else {
+                        parts.push(format!("变窄 {:.0} 像素", dw.abs()));
+                    }
+                }
+            }
+            if let Some(dh) = dh {
+                if dh != 0.0 {
+                    if dh > 0.0 {
+                        parts.push(format!("加高 {dh:.0} 像素"));
+                    } else {
+                        parts.push(format!("变矮 {:.0} 像素", dh.abs()));
+                    }
                 }
             }
             if width.is_some() || height.is_some() {
@@ -5259,6 +5324,8 @@ mod tests {
                 height: Some(600),
                 dx: None,
                 dy: None,
+                dw: None,
+                dh: None,
                 center: false,
                 monitor: None,
                 display_index: None,
@@ -5530,6 +5597,77 @@ mod tests {
         );
         assert_eq!(monitor_index_for_window(&monitors, (-5000, -5000, 640, 480)), Some(0));
         assert_eq!(monitor_index_for_window(&[], on_zero), None);
+    }
+
+    #[test]
+    fn 窗口相对尺寸调整参数校验与几何计算() {
+        let grow = parse_window_move_spec(&json!({"dw": 100})).unwrap();
+        assert_eq!(grow.dw, Some(100));
+        assert_eq!(grow.width, None);
+        assert_eq!(grow.dh, None);
+        let shrink = parse_window_move_spec(&json!({"dh": -50})).unwrap();
+        assert_eq!(shrink.dh, Some(-50));
+        assert!(parse_window_move_spec(&json!({"dw": 0})).is_err());
+        assert!(parse_window_move_spec(&json!({"dh": 0})).is_err());
+        assert!(parse_window_move_spec(&json!({"dw": 10001})).is_err());
+        assert!(parse_window_move_spec(&json!({"dh": -10001})).is_err());
+        assert!(parse_window_move_spec(&json!({"dw": 1.5})).is_err());
+        assert!(parse_window_move_spec(&json!({"dw": "100"})).is_err());
+        assert!(parse_window_move_spec(&json!({"dw": 100, "width": 800})).is_err());
+        assert!(parse_window_move_spec(&json!({"dh": 100, "height": 600})).is_err());
+        assert!(parse_window_move_spec(&json!({"center": true, "dw": 100, "dh": -50})).is_ok());
+        assert!(parse_window_move_spec(&json!({"monitor": "primary", "dw": 100})).is_ok());
+
+        let current = (100, 100, 640, 480);
+        let grow_eff = apply_relative_window_size(grow, current);
+        assert_eq!((grow_eff.width, grow_eff.height), (Some(740), None));
+        assert_eq!(grow_eff.dw, Some(100));
+        assert_eq!(
+            window_move_bounds(current, grow_eff, (0, 0, 1920, 1080), (0, 0, 1920, 1040)),
+            (100, 100, 740, 480)
+        );
+        let both = parse_window_move_spec(&json!({"dw": -1000, "dh": 500})).unwrap();
+        let both_eff = apply_relative_window_size(both, current);
+        assert_eq!((both_eff.width, both_eff.height), (Some(100), Some(980)));
+        assert_eq!(
+            window_move_bounds(current, both_eff, (0, 0, 1920, 1080), (0, 0, 1920, 1040)),
+            (100, 100, 100, 980)
+        );
+        let capped = parse_window_move_spec(&json!({"dw": 10000, "dh": -1000})).unwrap();
+        let capped_eff = apply_relative_window_size(capped, current);
+        assert_eq!((capped_eff.width, capped_eff.height), (Some(10000), Some(100)));
+        let centered = parse_window_move_spec(&json!({"center": true, "dw": 100})).unwrap();
+        let centered_eff = apply_relative_window_size(centered, current);
+        assert_eq!(
+            window_move_bounds(
+                current,
+                centered_eff,
+                (0, 0, 1920, 1080),
+                (0, 0, 1920, 1040)
+            ),
+            (590, 280, 740, 480)
+        );
+
+        assert_eq!(
+            describe_action("move_window", &json!({"dw": 120})),
+            "把当前窗口加宽 120 像素"
+        );
+        assert_eq!(
+            describe_action("move_window", &json!({"dw": -80})),
+            "把当前窗口变窄 80 像素"
+        );
+        assert_eq!(
+            describe_action("move_window", &json!({"dh": 50})),
+            "把当前窗口加高 50 像素"
+        );
+        assert_eq!(
+            describe_action("move_window", &json!({"dh": -40})),
+            "把当前窗口变矮 40 像素"
+        );
+        assert_eq!(
+            describe_action("move_window", &json!({"dw": 120, "dh": 80})),
+            "把当前窗口加宽 120 像素，加高 80 像素"
+        );
     }
 
     #[test]
@@ -6336,6 +6474,12 @@ $script:watch.Start()
             Some((action, params)) => Some((action, move_window(&params))),
             None => None,
         };
+        let resize_exec = crate::desktop_quick_commands::parse_chain("把窗口加宽 120，加高 80")
+            .and_then(|commands| commands.first().and_then(|cmd| cmd.to_desktop_action()));
+        let resize_exec = match resize_exec {
+            Some((action, params)) => Some((action, move_window(&params))),
+            None => None,
+        };
         let monitors = crate::remote::capture::list_monitors();
         let centered = match &center_result {
             Ok(value) => value.clone(),
@@ -6376,6 +6520,11 @@ $script:watch.Start()
             Some((_, Err(err))) => panic!("移到主屏执行失败:{} {}", err.code, err.message),
             None => panic!("「把窗口移到主屏」未解析成桌面动作"),
         };
+        let (resize_action, resize_receipt) = match resize_exec {
+            Some((action, Ok(value))) => (action, value),
+            Some((_, Err(err))) => panic!("相对改大小执行失败:{} {}", err.code, err.message),
+            None => panic!("「把窗口加宽 120，加高 80」未解析成桌面动作"),
+        };
         let work = work.expect("应能取到窗口所在显示器工作区");
         let expected_x = work.0 + (work.2 - width).max(0) / 2;
         let expected_y = work.1 + (work.3 - height).max(0) / 2;
@@ -6384,7 +6533,7 @@ $script:watch.Start()
         let expected_primary_x = primary_work.0 + (primary_work.2 - width).max(0) / 2;
         let expected_primary_y = primary_work.1 + (primary_work.3 - height).max(0) / 2;
         eprintln!(
-            "window layout e2e center={centered_receipt} relative={relative_receipt} up={up_receipt} primary={primary_receipt} rect={after_rect:?}"
+            "window layout e2e center={centered_receipt} relative={relative_receipt} up={up_receipt} primary={primary_receipt} resize={resize_receipt} rect={after_rect:?}"
         );
         assert_eq!(centered_receipt["center"], true);
         assert_eq!(centered_receipt["x"].as_i64(), Some(expected_x as i64));
@@ -6408,10 +6557,23 @@ $script:watch.Start()
         );
         assert_eq!(primary_receipt["x"].as_i64(), Some(expected_primary_x as i64));
         assert_eq!(primary_receipt["y"].as_i64(), Some(expected_primary_y as i64));
-        // 回读真实窗口矩形,确认 SetWindowPos 确实把窗口放到了主屏居中位置(允许 2px 边框误差)。
-        assert!((after_rect.0 - primary_receipt["x"].as_i64().unwrap() as i32).abs() <= 2);
-        assert!((after_rect.1 - primary_receipt["y"].as_i64().unwrap() as i32).abs() <= 2);
-        assert!((after_rect.2 - centered_receipt["width"].as_i64().unwrap() as i32).abs() <= 2);
-        assert!((after_rect.3 - centered_receipt["height"].as_i64().unwrap() as i32).abs() <= 2);
+        assert_eq!(resize_action, "move_window");
+        assert_eq!(resize_receipt["dw"], 120);
+        assert_eq!(resize_receipt["dh"], 80);
+        assert_eq!(resize_receipt["x"], primary_receipt["x"]);
+        assert_eq!(resize_receipt["y"], primary_receipt["y"]);
+        assert_eq!(
+            resize_receipt["width"].as_i64(),
+            Some(centered_receipt["width"].as_i64().unwrap() + 120)
+        );
+        assert_eq!(
+            resize_receipt["height"].as_i64(),
+            Some(centered_receipt["height"].as_i64().unwrap() + 80)
+        );
+        // 回读真实窗口矩形,确认 SetWindowPos 确实把窗口改到了目标尺寸与位置(允许 2px 边框误差)。
+        assert!((after_rect.0 - resize_receipt["x"].as_i64().unwrap() as i32).abs() <= 2);
+        assert!((after_rect.1 - resize_receipt["y"].as_i64().unwrap() as i32).abs() <= 2);
+        assert!((after_rect.2 - resize_receipt["width"].as_i64().unwrap() as i32).abs() <= 2);
+        assert!((after_rect.3 - resize_receipt["height"].as_i64().unwrap() as i32).abs() <= 2);
     }
 }

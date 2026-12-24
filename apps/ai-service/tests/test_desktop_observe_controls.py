@@ -542,6 +542,60 @@ def test_desktop_act_routes_window_monitor_move_schema(monkeypatch) -> None:
     assert "displayIndex" in description
 
 
+def test_desktop_act_routes_window_relative_resize_schema(monkeypatch) -> None:
+    import app.services.mcp_server as mcp_server
+
+    calls: list[tuple[str, str, dict]] = []
+
+    async def fake_agent_control(category: str, action: str, arguments: dict) -> dict:
+        calls.append((category, action, dict(arguments)))
+        return {"ok": True, "result": {"windowAction": "move_window"}}
+
+    monkeypatch.setattr(mcp_server, "_tool_agent_control", fake_agent_control)
+    widen = asyncio.run(
+        mcp_server._tool_desktop_act({"action": "move_window", "dw": 120})
+    )
+    combined = asyncio.run(
+        mcp_server._tool_desktop_act(
+            {"action": "move_window", "dw": 100, "dh": -50, "center": True}
+        )
+    )
+    plan = asyncio.run(
+        mcp_server._tool_desktop_act(
+            {
+                "steps": [
+                    {"action": "move_window", "dw": 100},
+                    {"action": "move_window", "dh": -50},
+                ]
+            }
+        )
+    )
+    assert calls[0] == ("computer", "move_window", {"dw": 120})
+    assert calls[1] == (
+        "computer",
+        "move_window",
+        {"dw": 100, "dh": -50, "center": True},
+    )
+    assert calls[2] == ("computer", "move_window", {"dw": 100})
+    assert calls[3] == ("computer", "move_window", {"dh": -50})
+    assert widen["ok"] and combined["ok"]
+    assert plan["ok"] and plan["completedSteps"] == 2
+    tool = next(t for t in mcp_server._TOOLS if t.name == "desktop_act")
+    props = tool.input_schema["properties"]
+    step_props = props["steps"]["items"]["properties"]
+    for holder in (props, step_props):
+        assert "dw" in holder
+        assert "dh" in holder
+        assert holder["dw"]["type"] == "number"
+        assert holder["dh"]["type"] == "number"
+        assert "move_window" in holder["dw"]["description"]
+        assert "move_window" in holder["dh"]["description"]
+        assert "width/height" in holder["dw"]["description"]
+        assert "width/height" in holder["dh"]["description"]
+    description = props["action"]["description"]
+    assert "dw/dh" in description
+
+
 def test_desktop_act_routes_drag_label_and_schema(monkeypatch) -> None:
     import app.services.mcp_server as mcp_server
 
