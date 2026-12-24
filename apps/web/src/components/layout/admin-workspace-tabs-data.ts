@@ -5,10 +5,11 @@
 // 后台工作区页签分组数据(纯数据、无 React 依赖):页签条组件与顶栏标签映射(path-labels)共同引用这一份。
 export interface AdminWorkspaceTab {
   href: string
-  /** i18n 键（adminWorkspace 命名空间） */
+  /** i18n 键（默认 adminWorkspace 命名空间；labelNamespace 为 nav 时取主导航词条） */
   labelKey: string
+  /** 复用主导航 nav 词条时可显式指定命名空间，避免为同一页面重复造词条 */
+  labelNamespace?: 'nav'
 }
-
 
 /** 分析中心:经营总览、访问统计、访问趋势、统计快照、AI 成本/指标、用户毛利统一入口。 */
 const ANALYTICS_TABS: AdminWorkspaceTab[] = [
@@ -257,6 +258,12 @@ const CONFIG_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/topup-config', labelKey: 'topupConfig' },
   { href: '/admin/im-channels', labelKey: 'imChannels' },
   { href: '/admin/wechat-hub', labelKey: 'wechatHub' },
+  // 2026-12-24 全站页面体检(G11):菜单管理与存储管理两对页面语义独立、不合并,
+  // 此前只能在侧栏分别点开，收进配置页签让同组四页一键互达；文案直接复用 nav 既有词条。
+  { href: '/admin/menu', labelKey: 'adminNavMenu', labelNamespace: 'nav' },
+  { href: '/admin/menu-permission', labelKey: 'adminNavMenuPermission', labelNamespace: 'nav' },
+  { href: '/admin/oss', labelKey: 'adminNavOss', labelNamespace: 'nav' },
+  { href: '/admin/oss-config', labelKey: 'adminNavOssConfig', labelNamespace: 'nav' },
 ]
 
 /** 客户支持:客服、工单、工单回复与私信统一入口。 */
