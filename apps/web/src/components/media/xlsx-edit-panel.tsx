@@ -2118,7 +2118,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                 className="inline-flex h-6 items-center gap-0.5 rounded-md px-1.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground"
               >
                 <Plus className="h-3 w-3" />
-                工作表
+                {t('sheetLabel')}
               </button>
             ) : null}
             {activeSheet?.truncated ? (
