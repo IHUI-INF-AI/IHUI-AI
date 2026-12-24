@@ -1164,6 +1164,45 @@ describe('pptx-revision', () => {
     expect(result.reason).toBe('cell-missing')
   })
 
+  it('写回表格对象外部超链接，支持读取、清除并拒绝非法地址', async () => {
+    const original = await makeTablePptx()
+    const linked = await patchPptxEdits(original, {
+      tableGeometry: [
+        {
+          slideIndex: 1,
+          sourceIndex: 0,
+          hyperlink: 'https://example.com/table?a=1&b=2',
+        },
+      ],
+    })
+    expect(linked.reason).toBeUndefined()
+    expect(linked.changed).toBe(1)
+    const linkedDeck = await parsePptxVisual(linked.bytes!.buffer as ArrayBuffer)
+    const linkedTable = linkedDeck.slides[0]?.shapes.find((shape) => shape.kind === 'table')
+    expect(linkedTable?.hyperlink).toBe('https://example.com/table?a=1&b=2')
+    const linkedZip = await JSZip.loadAsync(linked.bytes!)
+    const linkedRels = await linkedZip.file('ppt/slides/_rels/slide1.xml.rels')!.async('string')
+    expect(linkedRels).toContain('relationships/hyperlink')
+    const linkedXml = await linkedZip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(linkedXml).toContain('a:hlinkClick')
+
+    const cleared = await patchPptxEdits(linked.bytes!.buffer as ArrayBuffer, {
+      tableGeometry: [{ slideIndex: 1, sourceIndex: 0, hyperlink: null }],
+    })
+    expect(cleared.reason).toBeUndefined()
+    expect(cleared.changed).toBe(1)
+    const clearedDeck = await parsePptxVisual(cleared.bytes!.buffer as ArrayBuffer)
+    expect(clearedDeck.slides[0]?.shapes.find((shape) => shape.kind === 'table')?.hyperlink).toBe(
+      undefined,
+    )
+
+    const invalid = await patchPptxEdits(original, {
+      tableGeometry: [{ slideIndex: 1, sourceIndex: 0, hyperlink: 'javascript:alert(1)' }],
+    })
+    expect(invalid.changed).toBe(0)
+    expect(invalid.reason).toBe('hyperlink-invalid')
+  })
+
   it('表格至少保留一行一列，越界结构操作返回可读原因', async () => {
     const original = await makeTablePptx()
     const tooFew = await patchPptxEdits(original, {
