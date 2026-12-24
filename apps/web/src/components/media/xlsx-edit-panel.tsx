@@ -919,12 +919,12 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
   const applyStyle = React.useCallback(
     (patch: XlsxStylePatch) => {
       if (!stylesSupported) {
-        toast.error('当前格式不支持保存样式，请使用 xlsx 文件编辑样式。')
+        toast.error(t('styleUnsupported'))
         return
       }
       const rectNow = rectOfSelection(selectionRef.current, activeSheetOf(stateRef.current))
       if (!rectNow) {
-        toast.error('请先选择要设置格式的单元格。')
+        toast.error(t('selectStyleCells'))
         return
       }
       resetEditSession()
@@ -954,12 +954,12 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
   const applyBorderPreset = React.useCallback(
     (preset: BorderPreset, color: string) => {
       if (!stylesSupported) {
-        toast.error('当前格式不支持保存样式，请使用 xlsx 文件编辑样式。')
+        toast.error(t('styleUnsupported'))
         return
       }
       const rectNow = rectOfSelection(selectionRef.current, activeSheetOf(stateRef.current))
       if (!rectNow) {
-        toast.error('请先选择要设置边框的单元格。')
+        toast.error(t('selectBorderCells'))
         return
       }
       const thin = borderSide('thin', color)
@@ -1019,14 +1019,14 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
 
   const mergeSelection = React.useCallback(() => {
     if (!mergesSupported) {
-      toast.error('当前格式不支持合并单元格，请使用 Excel 文件。')
+      toast.error(t('mergeUnsupported'))
       return
     }
     const sheet = activeSheetOf(stateRef.current)
     const rectNow = rectOfSelection(selectionRef.current, sheet)
     if (!sheet || !rectNow) return
     if (rectNow.r1 === rectNow.r2 && rectNow.c1 === rectNow.c2) {
-      toast.error('请选择至少两个单元格再合并。')
+      toast.error(t('mergeNeedTwo'))
       return
     }
     const startRef = cellRefAt(sheet, rectNow.r1, rectNow.c1)
@@ -1051,7 +1051,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
 
   const unmergeSelection = React.useCallback(() => {
     if (!mergesSupported) {
-      toast.error('当前格式不支持合并单元格，请使用 Excel 文件。')
+      toast.error(t('mergeUnsupported'))
       return
     }
     const sheet = activeSheetOf(stateRef.current)
@@ -1062,7 +1062,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
     const probe = `${startRef}:${endRef}`
     const remaining = sheet.merges.filter((merge) => !mergeRangesOverlap(merge, probe))
     if (remaining.length === sheet.merges.length) {
-      toast.error('当前选区没有合并单元格。')
+      toast.error(t('noMergedSelection'))
       return
     }
     resetEditSession()
@@ -1132,7 +1132,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
     if (!sheet) return
     const colCount = sheet.rows[0]?.length ?? 0
     if (sheet.rows.length >= SPREADSHEET_MAX_EDIT_ROWS) {
-      toast.error(`最多支持编辑前 ${SPREADSHEET_MAX_EDIT_ROWS} 行。`)
+      toast.error(t('maxRows', { count: SPREADSHEET_MAX_EDIT_ROWS }))
       return
     }
     resetEditSession()
@@ -1155,7 +1155,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
     if (!sheet) return
     const colCount = sheet.rows[0]?.length ?? 0
     if (colCount >= SPREADSHEET_MAX_EDIT_COLS) {
-      toast.error(`最多支持编辑前 ${SPREADSHEET_MAX_EDIT_COLS} 列。`)
+      toast.error(t('maxCols', { count: SPREADSHEET_MAX_EDIT_COLS }))
       return
     }
     resetEditSession()
@@ -1177,16 +1177,16 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
     const sheet = activeSheetOf(stateRef.current)
     const point = selectionRef.current?.anchor
     if (!sheet || !point) {
-      toast.error('请先选择要插入行的位置。')
+      toast.error(t('selectInsertRow'))
       return
     }
     if (sheet.truncated) {
-      toast.error('当前表格超出在线编辑范围，无法插入行。')
+      toast.error(t('insertRowUnsupported'))
       return
     }
     const next = insertSpreadsheetRow(sheet, point.row)
     if (!next) {
-      toast.error(`最多支持编辑前 ${SPREADSHEET_MAX_EDIT_ROWS} 行。`)
+      toast.error(t('maxRows', { count: SPREADSHEET_MAX_EDIT_ROWS }))
       return
     }
     resetEditSession()
@@ -1203,16 +1203,16 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
     const sheet = activeSheetOf(stateRef.current)
     const point = selectionRef.current?.anchor
     if (!sheet || !point) {
-      toast.error('请先选择要删除的行。')
+      toast.error(t('selectDeleteRow'))
       return
     }
     if (sheet.truncated) {
-      toast.error('当前表格超出在线编辑范围，无法删除行。')
+      toast.error(t('deleteRowUnsupported'))
       return
     }
     const next = deleteSpreadsheetRow(sheet, point.row)
     if (!next) {
-      toast.error('至少需要保留一行。')
+      toast.error(t('keepOneRow'))
       return
     }
     resetEditSession()
@@ -1233,16 +1233,16 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
     const sheet = activeSheetOf(stateRef.current)
     const point = selectionRef.current?.anchor
     if (!sheet || !point) {
-      toast.error('请先选择要插入列的位置。')
+      toast.error(t('selectInsertCol'))
       return
     }
     if (sheet.truncated) {
-      toast.error('当前表格超出在线编辑范围，无法插入列。')
+      toast.error(t('insertColUnsupported'))
       return
     }
     const next = insertSpreadsheetColumn(sheet, point.col)
     if (!next) {
-      toast.error(`最多支持编辑前 ${SPREADSHEET_MAX_EDIT_COLS} 列。`)
+      toast.error(t('maxCols', { count: SPREADSHEET_MAX_EDIT_COLS }))
       return
     }
     resetEditSession()
@@ -1259,16 +1259,16 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
     const sheet = activeSheetOf(stateRef.current)
     const point = selectionRef.current?.anchor
     if (!sheet || !point) {
-      toast.error('请先选择要删除的列。')
+      toast.error(t('selectDeleteCol'))
       return
     }
     if (sheet.truncated) {
-      toast.error('当前表格超出在线编辑范围，无法删除列。')
+      toast.error(t('deleteColUnsupported'))
       return
     }
     const next = deleteSpreadsheetColumn(sheet, point.col)
     if (!next) {
-      toast.error('至少需要保留一列。')
+      toast.error(t('keepOneCol'))
       return
     }
     resetEditSession()
@@ -1337,7 +1337,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
     }
     const range = spreadsheetAutoFilterRange(sheet)
     if (!range) {
-      toast.error('至少需要一行表头和一行数据才能开启筛选')
+      toast.error(t('filterNeedsData'))
       return
     }
     setFilterCriteria({ sheetId: sheet.id, columns: {} })
@@ -1409,14 +1409,14 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
     setRenamingId(null)
     if (!target || nextName === target.name) return
     if (!nextName || nextName.length > 31 || /[\\/?*[\]:]/.test(nextName)) {
-      toast.error('工作表名称不能为空、不能超过 31 个字，且不能包含 \\ / ? * [ ] :。')
+      toast.error(t('sheetNameInvalid'))
       return
     }
     const duplicate = workbookState.sheets.some(
       (sheet) => sheet.id !== target.id && sheet.name.toLowerCase() === nextName.toLowerCase(),
     )
     if (duplicate) {
-      toast.error('工作表名称不能重复。')
+      toast.error(t('sheetNameDuplicate'))
       return
     }
     resetEditSession()
@@ -1454,7 +1454,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
       if (!sheetsSupported) return
       const current = stateRef.current
       if (current.sheets.length <= 1) {
-        toast.error('至少需要保留一张工作表。')
+        toast.error(t('keepOneSheet'))
         return
       }
       resetEditSession()
@@ -1515,7 +1515,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
       const sheet = activeSheetOf(stateRef.current)
       const rectNow = rectOfSelection(selectionRef.current, sheet)
       if (!sheet || !rectNow) {
-        toast.error('请先选择要排序的列或区域。')
+        toast.error(t('selectSortRange'))
         return
       }
       const sortCol = rectNow.c1
@@ -1527,7 +1527,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
         while (rowEnd > rowStart && (sheet.raws[rowEnd]?.[sortCol] ?? '') === '') rowEnd -= 1
       }
       if (rowEnd <= rowStart) {
-        toast.error('选区内没有可排序的数据。')
+        toast.error(t('sortNoData'))
         return
       }
       const blocked = sheet.merges.some((merge) => {
@@ -1539,7 +1539,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
         return r1 <= rowEnd && r2 >= rowStart
       })
       if (blocked) {
-        toast.error('选区内含合并单元格，暂不支持排序，请先取消合并。')
+        toast.error(t('sortMerged'))
         return
       }
       resetEditSession()
@@ -1588,7 +1588,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
     const needle = findText.trim().toLowerCase()
     if (!sheet) return
     if (!needle) {
-      toast.error('请输入要查找的内容。')
+      toast.error(t('enterFindText'))
       return
     }
     const colCount = sheet.rows[0]?.length ?? 0
@@ -1608,7 +1608,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
         return
       }
     }
-    toast.error(`未找到“${findText}”。`)
+    toast.error(t('notFound', { text: findText }))
   }, [findText, scrollToCell])
 
   const replaceAll = React.useCallback(() => {
@@ -1616,7 +1616,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
     const needle = findText
     if (!sheet) return
     if (!needle) {
-      toast.error('请输入要查找的内容。')
+      toast.error(t('enterFindText'))
       return
     }
     let count = 0
@@ -1646,8 +1646,8 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
         return { ...item, rows, raws }
       }),
     }))
-    if (count > 0) toast.success(`已替换 ${count} 个单元格。`)
-    else toast.error(`未找到“${needle}”。`)
+    if (count > 0) toast.success(t('replacedCells', { count }))
+    else toast.error(t('notFound', { text: needle }))
   }, [findText, mutate, replaceText, resetEditSession])
 
   const handleCopy = React.useCallback((event: React.ClipboardEvent<HTMLDivElement>) => {
@@ -1800,7 +1800,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
       sizeEdits.length === 0 &&
       !hasStructure
     ) {
-      toast.error('还没有修改任何单元格。')
+      toast.error(t('noCellChanges'))
       return
     }
     setSaving(true)
@@ -1879,13 +1879,13 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
           merges: mergeEdits.map((merge) => ({ sheet: merge.sheet, merges: merge.merges })),
         })
         if (!result) {
-          toast.error('保存失败，请确认文件没有损坏后重试。')
+          toast.error(t('saveFailedCorrupt'))
           return
         }
         outputBytes = result
       }
       if (!outputBytes) {
-        toast.error('保存失败，请稍后重试。')
+        toast.error(t('saveFailed'))
         return
       }
       const copy = new Uint8Array(outputBytes.byteLength)
@@ -1893,10 +1893,10 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
       const output = new Blob([copy], { type: spreadsheetMimeOf(ext) })
       const outputName = editedSpreadsheetName(name, ext)
       downloadBlob(output, outputName, { revokeDelayMs: 30_000 })
-      toast.success(`已生成表格编辑稿：${outputName}`)
+      toast.success(t('generatedCopy', { name: outputName }))
       onSaved?.(output, outputName)
     } catch {
-      toast.error('保存失败，请稍后重试。')
+      toast.error(t('saveFailed'))
     } finally {
       setSaving(false)
     }
