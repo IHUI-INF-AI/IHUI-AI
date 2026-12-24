@@ -10921,6 +10921,30 @@
       "placeholder": "输入回复内容",
       "send": "发送",
       "cancel": "取消"
+    },
+    "invoiceTitlesPage": {
+      "updateSuccess": "更新成功",
+      "createSuccess": "创建成功",
+      "deleteSuccess": "删除成功",
+      "titleRequired": "请输入抬头名称",
+      "confirmDelete": "确认删除该发票抬头?",
+      "colTitle": "抬头名称",
+      "colType": "类型",
+      "company": "企业",
+      "individual": "个人",
+      "colTaxNo": "税号",
+      "colDefault": "默认",
+      "isDefault": "默认",
+      "colCreatedAt": "创建时间",
+      "actions": "操作",
+      "edit": "编辑",
+      "delete": "删除",
+      "pageTitle": "发票抬头管理",
+      "subtitle": "管理用户与企业发票抬头信息",
+      "create": "新建抬头",
+      "loadFailed": "发票抬头加载失败",
+      "retry": "重试",
+      "empty": "暂无发票抬头"
     }
   },
   "connectors": {
