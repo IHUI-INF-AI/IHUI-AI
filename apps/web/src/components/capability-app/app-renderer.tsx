@@ -99,6 +99,7 @@ interface ActionDeps {
   refresh: () => void
   /** 把能力调用结果写回绑定,任何 `from: <key>` 的块随即重渲染 */
   writeBinding: (key: string, value: unknown) => void
+  t: ReturnType<typeof useTranslations>
 }
 
 /**
@@ -112,6 +113,7 @@ async function executeAction(
   values: Record<string, string>,
   deps: ActionDeps,
 ): Promise<void> {
+  const { t } = deps
   switch (action.type) {
     case 'navigate': {
       const target = interpolate(action.path, values)
@@ -733,6 +735,7 @@ function FieldControl({
   value: string
   onChange: (value: string) => void
 }) {
+  const t = useTranslations('apps')
   const inputClass =
     'w-full rounded-md border border-line-container bg-background px-2.5 py-1.5 text-sm focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus'
   if (field.kind === 'textarea') {
@@ -910,8 +913,9 @@ export function CapabilityAppRenderer({ app, className }: CapabilityAppRendererP
         navigate,
         refresh: reload,
         writeBinding,
+        t,
       }),
-    [app.id, navigate, reload, writeBinding],
+    [app.id, navigate, reload, writeBinding, t],
   )
   const sourceCount = app.spec.data ? Object.keys(app.spec.data).length : 0
   const allFailed = failures.length > 0 && sourceCount > 0 && failures.length >= sourceCount
