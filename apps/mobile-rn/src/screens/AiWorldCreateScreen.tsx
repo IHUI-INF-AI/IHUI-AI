@@ -18,7 +18,7 @@ import {
   rnType,
   RN_TEXTAREA_LINE_HEIGHT,
 } from '@ihui/design-tokens'
-import { CategoryMenu, TextField, ErrorState, FieldError } from '@ihui/rn-app'
+import { CategoryMenu, EmptyState, TextField, ErrorState, FieldError } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -195,7 +195,7 @@ export default function AiWorldCreateScreen() {
                   testID="ai-world-create-category-bar"
                 />
                 {categories.length === 0 ? (
-                  <Text style={styles.muted}>{t('aiWorldCreate.categoryEmpty')}</Text>
+                  <EmptyState bare title={t('aiWorldCreate.categoryEmpty')} colorScheme={resolvedTheme} bareSize="caption" barePadding="sm" />
                 ) : null}
               </>
             )}

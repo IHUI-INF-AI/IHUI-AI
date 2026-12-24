@@ -199,7 +199,7 @@ export function TraderScreen({
                     ))}
                   </View>
                 ) : (
-                  <Text style={styles.hint}>{t('trader.empty')}</Text>
+                  <EmptyState bare title={t('trader.empty')} colorScheme={colorScheme} barePadding="sm" />
                 )}
                 {detail.intro ? (
                   <>

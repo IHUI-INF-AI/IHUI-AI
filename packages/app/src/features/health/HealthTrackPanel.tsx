@@ -14,6 +14,7 @@ import { formatLocalDateTime } from '@ihui/shared/utils/date-utils'
 import type { OnToast } from '@ihui/types'
 import { ErrorToast } from '../../components/ErrorToast'
 import { FieldError } from '../../components/FieldError'
+import { EmptyState } from '../../components/ScreenStates'
 import { useAppColorScheme } from '../../theme/color-scheme'
 import type { DeviceHealthNative } from './health-device-sync'
 import { HealthDeviceSyncPanel } from './HealthDeviceSyncPanel'
@@ -152,7 +153,7 @@ export function HealthTrackPanel({
 
       <Text style={styles.subtitle}>{t('health.metricsTitle')}</Text>
       {latestMetrics.length === 0 ? (
-        <Text style={styles.muted}>{t('health.emptyTrack')}</Text>
+        <EmptyState bare title={t('health.emptyTrack')} colorScheme={colorScheme} barePadding="sm" />
       ) : (
         latestMetrics.map((m) => {
           const mdef = HEALTH_METRIC_BY_KEY[m.metric as HealthMetricKey]
@@ -213,7 +214,7 @@ export function HealthTrackPanel({
 
       <Text style={styles.subtitle}>{t('health.recordsTitle')}</Text>
       {recentRecords.length === 0 ? (
-        <Text style={styles.muted}>{t('health.emptyTrack')}</Text>
+        <EmptyState bare title={t('health.emptyTrack')} colorScheme={colorScheme} barePadding="sm" />
       ) : (
         recentRecords.map((r) => (
           <View key={r.id} style={styles.recordRow}>

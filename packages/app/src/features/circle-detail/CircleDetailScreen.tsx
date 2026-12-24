@@ -12,7 +12,7 @@ import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnSpacingFor } from '@ihui
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 
-import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
 import { badgeBox, cardSurface, Button, Loading, Tappable } from '@ihui/ui-native'
 /** 圈子详情/Props 类型 re-export(单一来源 @ihui/types) */
@@ -119,7 +119,7 @@ export function CircleDetailScreen({
           ) : postsError ? (
             <ErrorState message={postsError} colorScheme={colorScheme} dense />
           ) : posts.length === 0 ? (
-            <Text style={styles.postsEmpty}>{t('circle.empty')}</Text>
+            <EmptyState dense title={t('circle.empty')} colorScheme={colorScheme} />
           ) : (
             posts.map((post) => (
               <Tappable

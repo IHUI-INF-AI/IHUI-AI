@@ -33,7 +33,7 @@ import { fetchApi } from '@ihui/api-client'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
-import { ErrorState } from '../../components/ScreenStates'
+import { EmptyState, ErrorState } from '../../components/ScreenStates'
 import { FieldError } from '../../components/FieldError'
 
 /** 校验失败原因码 → 中文解释（与 web REASON_TEXT 同源，逐条同值） */
@@ -249,7 +249,7 @@ export function GenUiAuditVerifyScreen({
           <Text style={styles.cardTitle}>{t('genUiVerify.step2')}</Text>
 
           {!result && !error && !busy ? (
-            <Text style={styles.hint}>{t('genUiVerify.empty')}</Text>
+            <EmptyState bare title={t('genUiVerify.empty')} colorScheme={colorScheme} barePadding="sm" />
           ) : null}
           {busy ? <Text style={styles.hint}>{t('genUiVerify.busy')}</Text> : null}
           {error ? (

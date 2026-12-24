@@ -289,7 +289,7 @@ export function DistributionScreen({
           <View style={styles.ratesCard}>
             <Text style={styles.ratesTitle}>{t('earnCommission.rateTitle')}</Text>
             {rates.length === 0 ? (
-              <Text style={styles.ratesEmpty}>{t('earnCommission.rateEmpty')}</Text>
+              <EmptyState bare title={t('earnCommission.rateEmpty')} colorScheme={colorScheme} barePadding="sm" />
             ) : (
               rates.map((row) => (
                 <View key={row.level} style={styles.rateRow}>

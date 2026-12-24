@@ -526,7 +526,7 @@ function PickerRow({
       {detailsOpen ? (
         <View style={styles.detailPanel}>
           {caps.length === 0 && !priceMeta ? (
-            <Text style={styles.detailMuted}>{t('chat.modelDetailEmpty')}</Text>
+            <EmptyState bare title={t('chat.modelDetailEmpty')} colorScheme={currentRnTheme()} barePadding="sm" />
           ) : (
             <View style={styles.detailCapsRow}>
               {caps.map((cap) => (

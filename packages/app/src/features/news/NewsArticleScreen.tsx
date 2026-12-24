@@ -15,7 +15,7 @@ import {
 } from '@ihui/design-tokens'
 import type { NewsArticleItem, NewsArticleScreenProps } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { htmlToParagraphs } from '../agreement/agreement-type'
 import { sanitizeNewsArticleContent } from '@ihui/shared/news'
 import { PageShell } from '../../components/PageShell'
@@ -242,7 +242,7 @@ export function NewsArticleScreen({
               </Text>
             ))
           ) : (
-            <Text style={styles.contentEmpty}>{t('news.emptyContent')}</Text>
+            <EmptyState bare title={t('news.emptyContent')} colorScheme={colorScheme} barePadding="xl" />
           )}
         </View>
 

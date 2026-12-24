@@ -7,7 +7,9 @@
 import { Text, View } from 'react-native'
 import { Input, OptionChip } from '@ihui/ui-native'
 import type { StructureBrief } from '@ihui/shared/health'
+import { EmptyState } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
+import { useAppColorScheme } from '../../theme/color-scheme'
 import type { HealthStyles } from './health-styles'
 
 export interface HealthChatMessage {
@@ -40,6 +42,7 @@ export function HealthChatPanel({
   onSend,
   onClearSelection,
 }: HealthChatPanelProps) {
+  const colorScheme = useAppColorScheme()
   const suggestions = brief?.questions?.slice(0, 3) ?? []
 
   return (
@@ -59,7 +62,7 @@ export function HealthChatPanel({
       )}
 
       {messages.length === 0 ? (
-        <Text style={styles.muted}>{t('health.emptyChat')}</Text>
+        <EmptyState bare title={t('health.emptyChat')} colorScheme={colorScheme} barePadding="sm" />
       ) : (
         messages.map((msg, index) => (
           <View

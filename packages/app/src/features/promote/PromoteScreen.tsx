@@ -123,7 +123,7 @@ export function PromoteScreen({
             <Text style={styles.sectionTitle}>{t('promote.rules')}</Text>
             <View style={styles.rulesCard}>
               {info.rules.length === 0 ? (
-                <Text style={styles.emptyText}>{t('promote.empty')}</Text>
+                <EmptyState bare title={t('promote.empty')} colorScheme={colorScheme} barePadding="sm" />
               ) : (
                 info.rules.map((rule, idx) => (
                   <Text key={idx} style={styles.ruleText}>

@@ -21,7 +21,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { Button, cardSurface, OptionChip, Tappable, Refreshable } from '@ihui/ui-native'
-import { TextField } from '@ihui/rn-app'
+import { EmptyState, TextField } from '@ihui/rn-app'
 import { rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import { appAlert } from '../components/BottomPops'
 import {
@@ -325,9 +325,7 @@ export function AgentRuntimeScreen() {
             </Button>
           </View>
         ) : sessions.length === 0 ? (
-          <View className="items-center py-12">
-            <Text className="text-sm text-muted-foreground">{t('agentRuntime.empty')}</Text>
-          </View>
+          <EmptyState dense title={t('agentRuntime.empty')} colorScheme={resolvedTheme} />
         ) : (
           sessions.map((session) => {
             const live = liveStatus[session.sessionId]

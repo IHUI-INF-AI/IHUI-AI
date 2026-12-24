@@ -8,7 +8,7 @@ import { useMemo } from 'react'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { FeedbackDetailScreenProps } from '../../types'
-import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { badgeBox } from '@ihui/ui-native'
 
@@ -72,7 +72,7 @@ export function FeedbackDetailScreen({
           {item.reply ? (
             <Text style={styles.reply}>{item.reply}</Text>
           ) : (
-            <Text style={styles.replyEmpty}>{t('common.empty')}</Text>
+            <EmptyState bare title={t('common.empty')} colorScheme={colorScheme} barePadding="sm" />
           )}
         </View>
       </ScrollView>

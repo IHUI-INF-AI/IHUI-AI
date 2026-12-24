@@ -25,7 +25,7 @@ import { useUiTextField } from '../lib/use-ui-text-field'
 import { useTheme } from '../context/ThemeContext'
 import { tokens } from '../theme/active-tokens'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { PageShell, SearchInput } from '@ihui/rn-app'
+import { EmptyState, PageShell, SearchInput } from '@ihui/rn-app'
 import Loading from '../components/common/Loading'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -326,12 +326,12 @@ export function KnowledgeRagScreen() {
                 />
               }
               ListEmptyComponent={
-                <View className="items-center py-16">
-                  <Text className="text-sm text-muted-foreground">{t('knowledgeBase.empty')}</Text>
-                  <Text className="mt-1 text-xs text-muted-foreground">
-                    {t('knowledgeBase.emptyHint')}
-                  </Text>
-                </View>
+                <EmptyState
+                  dense
+                  title={t('knowledgeBase.empty')}
+                  desc={t('knowledgeBase.emptyHint')}
+                  colorScheme={resolvedTheme}
+                />
               }
               contentContainerStyle={{
                 paddingTop: rnSpacingFor.pagePadTop,

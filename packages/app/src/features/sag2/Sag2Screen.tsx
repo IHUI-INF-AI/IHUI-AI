@@ -205,7 +205,7 @@ function SearchPanel({
       ) : null}
 
       {rows.length === 0 ? (
-        <Text style={styles.emptyResult}>{t('sag2Lexical.emptyResult')}</Text>
+        <EmptyState bare title={t('sag2Lexical.emptyResult')} colorScheme={colorScheme} barePadding="xl" />
       ) : (
         <View style={styles.resultList}>
           {rows.map((r) => (

@@ -22,7 +22,7 @@
 import { useMemo } from 'react'
 import { StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { BarChart3 } from 'lucide-react-native'
-import { getTokens, type ConsoleBadgeTone } from '@ihui/rn-app'
+import { EmptyState, getTokens, type ConsoleBadgeTone } from '@ihui/rn-app'
 import { rnSpacingFor, ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { attendanceStatusLabel } from './attendance-status'
 import {
@@ -109,7 +109,7 @@ export function AttendanceStatsPanel({
         </View>
 
         {readout.segments.length === 0 ? (
-          <Text style={styles.dim}>{t('eduAttendance.emptyTrend')}</Text>
+          <EmptyState bare title={t('eduAttendance.emptyTrend')} colorScheme={colorScheme} barePadding="sm" />
         ) : (
           readout.segments.map((seg) => (
             <SegmentBar
@@ -132,7 +132,7 @@ export function AttendanceStatsPanel({
         <Text style={styles.dim}>{t('eduAttendance.trendChartHint')}</Text>
 
         {series.length === 0 ? (
-          <Text style={styles.dim}>{t('eduAttendance.emptyTrend')}</Text>
+          <EmptyState bare title={t('eduAttendance.emptyTrend')} colorScheme={colorScheme} barePadding="sm" />
         ) : (
           series.map((point) => (
             <View key={point.period} style={styles.pointBlock}>

@@ -23,7 +23,7 @@ import {
   rnType,
   RN_TEXTAREA_LINE_HEIGHT,
 } from '@ihui/design-tokens'
-import { CategoryMenu, ErrorState, ErrorToast, FieldError, TextField } from '@ihui/rn-app'
+import { CategoryMenu, EmptyState, ErrorState, ErrorToast, FieldError, TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -258,7 +258,7 @@ export default function KnowledgeBaseEditScreen() {
                     testID="kb-edit-category-bar"
                   />
                   {categories.length === 0 ? (
-                    <Text style={styles.muted}>{t('knowledgeBaseEdit.categoryEmpty')}</Text>
+                    <EmptyState bare title={t('knowledgeBaseEdit.categoryEmpty')} colorScheme={resolvedTheme} bareSize="caption" barePadding="sm" />
                   ) : null}
                 </>
               )}

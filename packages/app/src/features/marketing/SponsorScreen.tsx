@@ -17,6 +17,7 @@ import { Button } from '@ihui/ui-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
+import { EmptyState } from '../../components/ScreenStates'
 import { iconOfMarketing } from './marketing-icons'
 import { createMarketingStyles } from './marketing-styles'
 import { ICON_SIZES } from '@ihui/design-tokens'
@@ -113,7 +114,7 @@ export function SponsorScreen({ t, colorScheme, onBack, onOpenUrl }: SponsorScre
         <View style={styles.card}>
           <Text style={styles.cardTitle}>{t('sponsor.sponsorsTitle')}</Text>
           <Text style={styles.cardDesc}>{t('sponsor.sponsorsDesc')}</Text>
-          <Text style={styles.note}>{t('sponsor.sponsorsEmpty')}</Text>
+          <EmptyState bare title={t('sponsor.sponsorsEmpty')} colorScheme={colorScheme ?? 'light'} barePadding="sm" />
         </View>
 
         <View style={styles.card}>

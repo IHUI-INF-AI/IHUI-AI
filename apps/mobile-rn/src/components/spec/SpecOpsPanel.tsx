@@ -36,6 +36,8 @@ import { toFriendlyOr } from '@ihui/shared/utils'
 import type { TFunction } from '@ihui/types'
 
 import { tokens } from '../../theme/active-tokens'
+import { EmptyState } from '@ihui/rn-app'
+import { useTheme } from '../../context/ThemeContext'
 import { ICON_SIZES } from '@ihui/design-tokens'
 
 interface SpecOpsPanelProps {
@@ -116,6 +118,7 @@ function PipelineResultView({
 }
 
 export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: SpecOpsPanelProps) {
+  const { resolvedTheme } = useTheme()
   const [tool, setTool] = useState<OpsTool>('pipeline')
   // 聚焦态:描边换墨档,几何不变(守门 102 要求有 JSX 站点就带 onFocus/focused)。
   const [autoCommit, setAutoCommit] = useState(false)
@@ -515,7 +518,7 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
               </View>
             ))
           ) : !watchBusy ? (
-            <Text className="mt-2 text-xs text-muted-foreground">{t('spec.watchEmpty')}</Text>
+            <EmptyState bare title={t('spec.watchEmpty')} colorScheme={resolvedTheme} bareSize="caption" barePadding="sm" />
           ) : null}
         </View>
       )}

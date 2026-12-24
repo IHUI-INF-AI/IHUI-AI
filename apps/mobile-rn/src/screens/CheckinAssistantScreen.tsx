@@ -17,7 +17,7 @@ import { CalendarCheck, Check, Plus, Trash2, X } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
 import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
 import { CHECKIN_PLATFORMS } from '@ihui/types'
-import { CategoryMenu, TextField } from '@ihui/rn-app'
+import { CategoryMenu, EmptyState, TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -185,8 +185,12 @@ export default function CheckinAssistantScreen() {
           <BlockLoading />
         ) : list.length === 0 ? (
           <View style={styles.card}>
-            <Text style={styles.cardTitle}>{t('checkinAssistant.empty')}</Text>
-            <Text style={styles.muted}>{t('checkinAssistant.emptyHint')}</Text>
+            <EmptyState
+              dense
+              title={t('checkinAssistant.empty')}
+              desc={t('checkinAssistant.emptyHint')}
+              colorScheme={resolvedTheme}
+            />
           </View>
         ) : (
           list.map((acc) => (

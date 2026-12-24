@@ -15,7 +15,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { Button, cardSurface, Checkbox, Tappable } from '@ihui/ui-native'
-import { CategoryMenu } from '@ihui/rn-app'
+import { CategoryMenu, EmptyState } from '@ihui/rn-app'
 import * as DocumentPicker from '@/platform/document-picker'
 import { fetchApi } from '@ihui/api-client'
 import { toFriendlyOr } from '@ihui/shared/utils'
@@ -339,7 +339,7 @@ export function CliImportPanel() {
       <View className="mb-3 p-4" style={cardSurface(tokens)}>
         <Text className="text-sm font-semibold text-foreground">{t('cliImport.historyTitle')}</Text>
         {history.length === 0 ? (
-          <Text className="mt-2 text-xs text-muted-foreground">{t('cliImport.historyEmpty')}</Text>
+          <EmptyState bare title={t('cliImport.historyEmpty')} colorScheme={resolvedTheme} bareSize="caption" barePadding="sm" />
         ) : (
           history.slice(0, 20).map((item) => (
             <View key={item.id} className="mt-2 border-b border-line-divider pb-2">

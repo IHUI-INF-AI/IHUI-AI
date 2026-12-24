@@ -13,6 +13,7 @@ import {
 } from '@ihui/shared/health'
 import { formatLocalDateTime } from '@ihui/shared/utils/date-utils'
 import { Section } from '../../components/Section'
+import { EmptyState } from '../../components/ScreenStates'
 import type { AppThemeMode } from '../../theme/tokens'
 import type { HealthStyles } from './health-styles'
 
@@ -63,7 +64,7 @@ export function HealthReportCard({
       </View>
 
       {!active ? (
-        <Text style={styles.muted}>{t('health.reportEmpty')}</Text>
+        <EmptyState bare title={t('health.reportEmpty')} colorScheme={colorScheme} barePadding="sm" />
       ) : (
         <>
           <View style={styles.wrap}>

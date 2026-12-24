@@ -9,7 +9,7 @@ import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
-import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { SectionHeader } from '../../components/SectionHeader'
 
@@ -321,7 +321,7 @@ export function PointsScreen({
                     colorScheme={colorScheme}
                   />
                 ) : history.items.length === 0 ? (
-                  <Text style={styles.cardMuted}>{t('points.signIn.empty')}</Text>
+                  <EmptyState bare title={t('points.signIn.empty')} colorScheme={colorScheme} barePadding="sm" />
                 ) : (
                   history.items.map((row) => (
                     <View key={row.signInDate} style={styles.txRow}>
@@ -393,7 +393,7 @@ export function PointsScreen({
                   colorScheme={colorScheme}
                 />
               ) : txs.length === 0 ? (
-                <Text style={styles.cardMuted}>{t('points.empty')}</Text>
+                <EmptyState bare title={t('points.empty')} colorScheme={colorScheme} barePadding="sm" />
               ) : (
                 txs.map((tx) => (
                   <View key={tx.id} style={styles.txRow}>

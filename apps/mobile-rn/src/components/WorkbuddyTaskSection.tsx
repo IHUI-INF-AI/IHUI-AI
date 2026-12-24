@@ -47,7 +47,7 @@ import {
   type WbSweepTone,
 } from '@ihui/shared/utils/workbuddy-sweep-view'
 import { tokens } from '../theme/active-tokens'
-import { CategoryMenu, ErrorToast } from '@ihui/rn-app'
+import { CategoryMenu, EmptyState, ErrorToast } from '@ihui/rn-app'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import { toFriendlyOr } from '@ihui/shared/utils'
@@ -375,7 +375,7 @@ export function WorkbuddyTaskSection({
           {tasks !== null ? (
             <View style={styles.list}>
               {tasks.length === 0 ? (
-                <Text style={styles.muted}>{t('checkinAssistant.taskEmpty')}</Text>
+                <EmptyState bare title={t('checkinAssistant.taskEmpty')} colorScheme={resolvedTheme} barePadding="sm" />
               ) : (
                 tasks.map((task) => (
                   <View key={task.task_code} style={styles.taskRow}>

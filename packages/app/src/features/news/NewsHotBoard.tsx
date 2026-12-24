@@ -9,6 +9,7 @@ import { Button, buttonForeground, cardSurface, openExternal } from '@ihui/ui-na
 import type { TFunction } from '@ihui/types'
 import type { NewsHotTopic } from '@ihui/shared/news'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import { EmptyState } from '../../components/ScreenStates'
 
 export function NewsHotBoard({
   t,
@@ -30,7 +31,7 @@ export function NewsHotBoard({
       {header}
       <Text style={styles.heading}>{t('newsDesk.hotBoard')}</Text>
       {topics.length === 0 ? (
-        <Text style={styles.empty}>{t('newsDesk.hotEmpty')}</Text>
+        <EmptyState bare title={t('newsDesk.hotEmpty')} colorScheme={colorScheme} barePadding="xl" />
       ) : (
         topics.map((item) => (
           <View key={item.id} style={styles.card}>

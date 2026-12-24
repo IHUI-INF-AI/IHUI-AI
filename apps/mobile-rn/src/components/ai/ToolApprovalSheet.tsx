@@ -17,7 +17,7 @@ import type {
 import { postToolApprovalResponse } from '@ihui/api-client'
 import { ICON_SIZES, FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 import type { ToolApprovalScope } from '@ihui/types'
-import { TextField, ErrorToast } from '@ihui/rn-app'
+import { EmptyState, TextField, ErrorToast } from '@ihui/rn-app'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
 import {
   GRANT_RULE_TOKENS,
@@ -445,7 +445,7 @@ export function useToolApprovalQueue(): UseToolApprovalQueueResult {
                 </View>
               </>
             ) : (
-              <Text style={styles.meta}>{t('toolApproval.empty')}</Text>
+              <EmptyState bare title={t('toolApproval.empty')} colorScheme={currentRnTheme()} barePadding="sm" />
             )}
           </ScrollView>
         </KeyboardAware>

@@ -7,7 +7,7 @@ import { Calendar, Eye, Sparkles, Star, Tag } from 'lucide-react-native'
 import { ScrollView, Text, View } from 'react-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
-import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { AiWorldBrandImage } from './AiWorldBrandImage'
 import { createAiWorldDetailStyles } from './ai-world-detail-styles'
@@ -277,7 +277,7 @@ export function AiWorldDetailScreen({
           {world.content ? (
             <Text style={styles.content}>{world.content}</Text>
           ) : (
-            <Text style={styles.contentEmpty}>{t('aiWorld.empty')}</Text>
+            <EmptyState bare title={t('aiWorld.empty')} colorScheme={colorScheme} barePadding="xl" />
           )}
 
           {footer}

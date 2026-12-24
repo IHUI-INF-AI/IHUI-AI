@@ -159,7 +159,7 @@ export function ReferralCenterScreen({
             <Text style={styles.label}>{t('referralCenter.commissionDetails')}</Text>
             {rows.length === 0 ? (
               <View style={styles.emptyBox}>
-                <Text style={styles.empty}>{t('referralCenter.emptyCommissions')}</Text>
+                <EmptyState bare title={t('referralCenter.emptyCommissions')} colorScheme={colorScheme} barePadding="none" />
                 <InlineAiAsk
                   prompt={t('referralCenter.aiPrompt')}
                   label={t('referralCenter.aiLabel')}

@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { getTokens, PageShell, TextField } from '@ihui/rn-app'
+import { EmptyState, getTokens, PageShell, TextField } from '@ihui/rn-app'
 import {
   FONT_WEIGHTS,
   rnSpacing,
@@ -191,7 +191,7 @@ export function EduTboxScreen() {
             {t('common.retry')}
           </Button>
         ) : devices.length === 0 ? (
-          <Text style={[styles.hint, { color: tk.text.secondary }]}>{t('tboxScreen.empty')}</Text>
+          <EmptyState bare title={t('tboxScreen.empty')} colorScheme={resolvedTheme} barePadding="xl" />
         ) : (
           devices.map((device) => (
             <Tappable

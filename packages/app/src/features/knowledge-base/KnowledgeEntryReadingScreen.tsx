@@ -29,7 +29,7 @@ import type {
   KnowledgeEntryTocItem,
 } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
 import { AppImage, cardSurface, Tappable } from '@ihui/ui-native'
@@ -207,7 +207,7 @@ export function KnowledgeEntryReadingScreen({
                 {article.content}
               </Text>
             ) : (
-              <Text style={styles.contentEmpty}>{t('knowledgeBase.readingEmptyContent')}</Text>
+              <EmptyState bare title={t('knowledgeBase.readingEmptyContent')} colorScheme={colorScheme} barePadding="xl" />
             ))}
         </View>
 

@@ -355,7 +355,7 @@ export function StudyIndexScreen({
                 </View>
               ))
             ) : (
-              <Text style={styles.previewEmpty}>{t('studyIndex.emptyModels')}</Text>
+              <EmptyState bare title={t('studyIndex.emptyModels')} colorScheme={colorScheme} barePadding="sm" />
             )}
           </View>
 

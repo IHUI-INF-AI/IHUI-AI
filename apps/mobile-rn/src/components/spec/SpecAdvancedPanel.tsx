@@ -42,7 +42,7 @@ import { parseSpecStatus } from '@ihui/shared/utils/spec-status'
 import type { TFunction } from '@ihui/types'
 
 import { tokens } from '../../theme/active-tokens'
-import { CategoryMenu } from '@ihui/rn-app'
+import { CategoryMenu, EmptyState } from '@ihui/rn-app'
 import { useTheme } from '../../context/ThemeContext'
 import { cardSurface, Input, Loading } from '@ihui/ui-native'
 import { ActionButton } from '../ActionButton'
@@ -753,7 +753,7 @@ export function SpecAdvancedPanel({
             <Text className="mt-1 text-xs text-danger-text">{branchesError}</Text>
           ) : null}
           {!branchesBusy && branches.length === 0 && !branchesError ? (
-            <Text className="mt-1 text-xs text-muted-foreground">{t('spec.branchEmpty')}</Text>
+            <EmptyState bare title={t('spec.branchEmpty')} colorScheme={resolvedTheme} bareSize="caption" barePadding="sm" />
           ) : null}
           {branches.map((branch) => (
             <View key={branch.specId} className="mt-2 border-b border-line-divider pb-2">

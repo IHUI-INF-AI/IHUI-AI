@@ -184,7 +184,7 @@ export default function LearnMapScreen() {
                     <View style={styles.nodesBox}>
                       <Text style={styles.nodesTitle}>{t('learnMap.nodesTitle')}</Text>
                       {nodes.length === 0 ? (
-                        <Text style={styles.muted}>{t('learnMap.emptyNodes')}</Text>
+                        <EmptyState bare title={t('learnMap.emptyNodes')} colorScheme={resolvedTheme} barePadding="sm" />
                       ) : (
                         nodes.map((node, nodeIndex) => (
                           <View key={node.id ?? `${item.id}-${nodeIndex}`} style={styles.nodeRow}>

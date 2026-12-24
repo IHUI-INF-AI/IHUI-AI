@@ -33,7 +33,7 @@ import {
   rnSpacing,
   rnType,
 } from '@ihui/design-tokens'
-import { TextField, ErrorToast } from '@ihui/rn-app'
+import { EmptyState, TextField, ErrorToast } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -312,7 +312,7 @@ export default function DataRightsScreen() {
                   </View>
                 </View>
               ) : !pkgLoading ? (
-                <Text style={styles.muted}>{t('dataRights.exportPackageEmpty')}</Text>
+                <EmptyState bare title={t('dataRights.exportPackageEmpty')} colorScheme={resolvedTheme} barePadding="sm" />
               ) : null}
             </View>
             <View style={styles.card}>

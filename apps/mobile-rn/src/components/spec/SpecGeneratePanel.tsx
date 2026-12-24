@@ -39,6 +39,8 @@ import { toFriendlyOr } from '@ihui/shared/utils'
 import type { TFunction } from '@ihui/types'
 
 import { tokens } from '../../theme/active-tokens'
+import { EmptyState } from '@ihui/rn-app'
+import { useTheme } from '../../context/ThemeContext'
 import { SpecAdvancedPanel } from './SpecAdvancedPanel'
 import { SpecOpsPanel } from './SpecOpsPanel'
 import { Button, cardSurface, Input, Loading, OptionChip, Tappable } from '@ihui/ui-native'
@@ -75,6 +77,7 @@ const TOOLS: Array<{ key: SpecTool; label: string }> = [
 const EMPTY_STATS = { files: 0, symbols: 0, endpoints: 0, schemas: 0 }
 
 export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
+  const { resolvedTheme } = useTheme()
   const [workspacePath, setWorkspacePath] = useState('')
   // 聚焦态:描边换墨档,几何不变(守门 102 要求有 JSX 站点就带 onFocus/focused)。
   const [preparing, setPreparing] = useState(true)
@@ -565,7 +568,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
                 </View>
               ) : null}
               {!historyBusy && history.length === 0 && !historyError ? (
-                <Text className="mt-2 text-xs text-muted-foreground">{t('spec.historyEmpty')}</Text>
+                <EmptyState bare title={t('spec.historyEmpty')} colorScheme={resolvedTheme} bareSize="caption" barePadding="sm" />
               ) : null}
               {history.map((entry) => (
                 <Tappable
@@ -664,7 +667,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
                 <Text className="mt-2 text-xs text-danger-text">{tasksError}</Text>
               ) : null}
               {tasks && tasks.tasks.length === 0 ? (
-                <Text className="mt-2 text-xs text-muted-foreground">{t('spec.tasksEmpty')}</Text>
+                <EmptyState bare title={t('spec.tasksEmpty')} colorScheme={resolvedTheme} bareSize="caption" barePadding="sm" />
               ) : null}
               {tasks?.tasks.map((task, index) => (
                 <View
