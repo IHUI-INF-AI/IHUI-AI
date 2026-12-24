@@ -11238,6 +11238,29 @@
       "searchPlaceholder": "사용자/식별자 검색",
       "allTypes": "모든 유형",
       "empty": "블랙리스트 기록이 없습니다"
+    },
+    "aiPaidPolicyCard": {
+      "savedAllow": "유료 채널 권한이 저장되었습니다",
+      "savedBlocked": "모든 유료 채널이 차단되었습니다",
+      "title": "유료 채널 권한",
+      "authorized": "{count}개 모델 승인됨",
+      "notAuthorized": "미승인 · 모든 유료 모델 차단됨",
+      "collapse": "접기",
+      "configure": "권한 설정",
+      "desc": "플랫폼 유료 채널은 기본적으로 꺼져 있으며, 동의하고 지정 모델을 선택한 경우에만 사용할 수 있습니다. 평가 및 자동 작업은 유료 채널을 사용할 수 없습니다. 무료 모델과 계정 풀은 영향을 받지 않습니다.",
+      "updatedAt": "최근 업데이트: {time}",
+      "loadingChannels": "채널 목록을 불러오는 중…",
+      "loadFailed": "불러오지 못했습니다. 나중에 다시 시도하세요",
+      "enable2fa": "2단계 인증 활성화",
+      "reload": "다시 불러오기",
+      "allowLabel": "플랫폼 유료 채널 사용 허용",
+      "allowHint": "활성화해도 아래에서 선택한 모델만 허용되며, 모델을 선택하지 않으면 모두 차단됩니다.",
+      "searchPlaceholder": "채널 또는 모델 이름 검색…",
+      "selectedCount": "{count}개 선택됨",
+      "noMatch": "일치하는 유료 채널 또는 모델이 없습니다",
+      "cancel": "취소",
+      "saving": "저장 중…",
+      "save": "권한 저장"
     }
   },
   "connectors": {

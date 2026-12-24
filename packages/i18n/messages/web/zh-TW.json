@@ -11208,6 +11208,29 @@
       "searchPlaceholder": "搜尋使用者/識別碼",
       "allTypes": "全部類型",
       "empty": "暫無黑名單記錄"
+    },
+    "aiPaidPolicyCard": {
+      "savedAllow": "付費通道授權已儲存",
+      "savedBlocked": "付費通道已全部攔截",
+      "title": "付費通道授權",
+      "authorized": "已授權 {count} 個模型",
+      "notAuthorized": "未授權 · 全部付費模型已攔截",
+      "collapse": "收起",
+      "configure": "設定授權",
+      "desc": "平台付費通道預設關閉，必須由你同意並勾選指定模型後才能使用；評測、自動化任務永遠不能走付費通道。免費模型與帳號池不受影響。",
+      "updatedAt": "最近更新：{time}",
+      "loadingChannels": "正在載入渠道清單…",
+      "loadFailed": "載入失敗，請稍後重試",
+      "enable2fa": "去開啟兩步驗證",
+      "reload": "重新載入",
+      "allowLabel": "允許使用平台付費通道",
+      "allowHint": "開啟後也只會放行下面勾選的模型；不勾選任何模型仍然全部攔截。",
+      "searchPlaceholder": "搜尋渠道或模型名稱…",
+      "selectedCount": "已選 {count} 個",
+      "noMatch": "沒有符合的付費渠道或模型",
+      "cancel": "取消",
+      "saving": "儲存中…",
+      "save": "儲存授權"
     }
   },
   "connectors": {
