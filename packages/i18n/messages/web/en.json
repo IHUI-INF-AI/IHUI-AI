@@ -10752,6 +10752,22 @@
       "remarkPlaceholder": "Note (optional)",
       "cancel": "Cancel",
       "save": "Save"
+    },
+    "magpieProvidersPanel": {
+      "enabledToast": "Provider built-in search enabled",
+      "disabledToast": "Provider built-in search disabled",
+      "saveFailed": "Save failed",
+      "title": "Provider built-in search",
+      "desc": "When enabled, search requests are forwarded to the provider built-in web search first and fall back to this repository search on failure.",
+      "platformOnly": "Platform-only: Web admin",
+      "loading": "Loading providers…",
+      "empty": "No configurable providers yet.",
+      "disabled": "Disabled",
+      "customProvider": "Custom provider",
+      "summaryOn": "{host} · {count} models · Built-in search on",
+      "summaryOff": "{host} · {count} models · Built-in search off",
+      "disableSearch": "Disable built-in search",
+      "enableSearch": "Enable built-in search"
     }
   },
   "connectors": {
