@@ -2387,6 +2387,26 @@ if (!TOOL_ONLY && process.env.HUSKY_SKIP_CROSS_END_SAME_BATCH !== '1') {
   console.log(`⏭  跨端同批交付守门(${skipCause('HUSKY_SKIP_CROSS_END_SAME_BATCH')}, 跳过)`)
 }
 
+
+// 💰 金额数字动效单一来源 / 金色高亮语义守门(2026-12-24 李总定规,blocking)
+// 全项目金额数字动效只允许共享 spec + 每端一个原生实现；金色扫光仅涉钱场景(tone="money")才启用。
+// 判据单源 scripts/check-money-number-single-source.mjs；应急跳过须提交信息写定向说明。
+if (!TOOL_ONLY && process.env.HUSKY_SKIP_MONEY_NUMBER_SINGLE_SOURCE !== '1') {
+  if (
+    !run(
+      '💰 金额数字动效单一来源守门(统一 MoneyNumberText + 仅涉钱允许金色高亮,2026-12-24 立)...',
+      'node scripts/check-money-number-single-source.mjs',
+    )
+  ) {
+    console.error('❌ 金额数字动效单一来源守门失败,提交已阻止')
+    console.error('   改法:统一改用 @ihui/rn-app 的 MoneyNumberText(tone="money" 才扫金)，禁止另写滚数字/扫金实现')
+    console.error('   紧急跳过: HUSKY_SKIP_MONEY_NUMBER_SINGLE_SOURCE=1 git commit ...(提交信息写定向说明)')
+    process.exit(1)
+  }
+} else {
+  console.log(`⏭  金额数字动效单一来源守门(${skipCause('HUSKY_SKIP_MONEY_NUMBER_SINGLE_SOURCE')}, 跳过)`)
+}
+
 // 🛡️ button 文字换行守门(2026-07-28 立,warn-only 起步,1 周后评估升级 strict)
 // 背景:小高度 button(h-4~h-8)+ 极小字号(text-xs / text-[10px])+ 中文 label 时,
 //      若缺 shrink-0 / whitespace-nowrap,在 flex 父容器窄空间下会被压缩/换行,

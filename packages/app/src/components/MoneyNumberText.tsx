@@ -2,83 +2,49 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 
 /**
- * RollingBalanceText — 小方助手卡余额数字的「滚动入场 + 逐位滚轮刷新」动效。
+ * MoneyNumberText — 全项目金额数字动效的 RN 唯一实现（2026-12-24 李总定稿方案 A）。
  *
- * 2026-12-24 李总定稿方案 A:
- * - 首次进入: 0 滚动到实际余额(约 0.8 秒缓出);
- * - 余额变化: 每一位数字纵向滚轮切换(约 0.6 秒缓出),同时一次轻微金色高亮;
- * - 只换数字动效,不做翻牌;等宽数字(fontVariant: tabular-nums)防抖动;
- * - 系统开启「减少动态效果」时直接落位,不做动画;不新增第三方依赖,复用 RN Animated。
+ * - 首次进入：0 → 实际金额（约 0.8 秒缓出）；
+ * - 金额变化：逐位纵向滚轮切换（约 0.6 秒缓出）+ 一次轻微金色高亮；
+ * - 只有显式 `tone="money"`（余额/充值/奖励金额等涉钱场景）才允许金色高亮；
+ *   默认 neutral，只滚数字不扫金；不接受外部传入任意高亮色，避免普通数字误用金色；
+ * - 不翻牌；系统开启「减少动态效果」直接落位；动效规则/曲线/序列统一取
+ *   `@ihui/shared/ui/money-number-spec`，禁止在业务页面另写第二套滚数字实现。
  */
 import { useEffect, useRef, useState } from 'react'
+import { Animated, Easing, StyleSheet, View, type StyleProp, type TextStyle } from 'react-native'
+import { useReduceMotionEnabled } from '@ihui/ui-native'
 import {
-  AccessibilityInfo,
-  Animated,
-  Easing,
-  StyleSheet,
-  View,
-  type StyleProp,
-  type TextStyle,
-} from 'react-native'
-import { useLaunchRevealed } from '../context/LaunchRevealContext'
+  MONEY_NUMBER_SPEC,
+  moneyNumberCanRollDigitByDigit,
+  moneyNumberEaseOutCubic,
+  moneyNumberHighlightEnabled,
+  moneyNumberIsDigit,
+  moneyNumberRollSequence,
+  type MoneyNumberRollState,
+  type MoneyNumberTone,
+} from '@ihui/shared/ui/money-number-spec'
+import { useAppColorScheme } from '../theme/color-scheme'
+import { getTokens } from '../theme/tokens'
 
-const ENTER_MS = 800
-const ROLL_MS = 600
-const HIGHLIGHT_IN_MS = 220
-const HIGHLIGHT_OUT_MS = 380
-
-type RollState = {
-  from: string
-  to: string
-  direction: 1 | -1
-}
-
-export interface RollingBalanceTextProps {
-  /** 原始余额;undefined 表示尚未加载,显示占位符 */
+export interface MoneyNumberTextProps {
+  /** 原始数值；undefined 表示尚未加载，显示占位符 */
   value?: number
-  /** 最终值格式化(与卡片原 formatTokenValue 同一函数) */
+  /** 最终值格式化 */
   format: (value: number | undefined) => string
-  /** 滚动过程格式化:target>=10000 时按「万」一位小数滚动,避免 0→5000→1.5万 跳变 */
+  /** 数值滚动过程格式化 */
   formatCount: (value: number, target: number) => string
   textStyle: StyleProp<TextStyle>
   lineHeight: number
   baseColor: string
-  highlightColor: string
-}
-
-function easeOutCubic(t: number): number {
-  const clamped = Math.max(0, Math.min(1, t))
-  return 1 - (1 - clamped) ** 3
-}
-
-function isDigit(ch: string): boolean {
-  return ch >= '0' && ch <= '9'
-}
-
-/** 生成从 old 滚到 next 的数字序列(进位/退位按 0-9 环形);方向与余额增减一致。 */
-function rollSequence(from: number, to: number, direction: 1 | -1): number[] {
-  const seq = [from]
-  let cur = from
-  for (let guard = 0; guard < 10 && cur !== to; guard += 1) {
-    cur = (cur + direction + 10) % 10
-    seq.push(cur)
-  }
-  return seq
-}
-
-function canRollDigitByDigit(from: string, to: string): boolean {
-  const a = Array.from(from)
-  const b = Array.from(to)
-  if (a.length !== b.length) return false
-  return a.every((ch, i) => {
-    const next = b[i]
-    if (next === undefined) return false
-    return ch === next || (isDigit(ch) && isDigit(next))
-  })
+  /** 语义档：只有 money 才允许金色高亮；默认 neutral */
+  tone?: MoneyNumberTone
+  /** 启动屏是否已完全退场；false 时停在 0 起跑线，退场后再播入场滚动 */
+  revealed?: boolean
 }
 
 interface RollingRowProps {
-  roll: RollState
+  roll: MoneyNumberRollState
   progress: Animated.Value
   color: Animated.AnimatedInterpolation<string>
   textStyle: StyleProp<TextStyle>
@@ -89,17 +55,17 @@ function RollingRow({ roll, progress, color, textStyle, lineHeight }: RollingRow
   const fromChars = Array.from(roll.from)
   const toChars = Array.from(roll.to)
   return (
-    <View style={[styles.row, { height: lineHeight }]} testID="ia-balance-roll">
+    <View style={[styles.row, { height: lineHeight }]} testID="money-number-roll">
       {toChars.map((ch, index) => {
         const prev = fromChars[index] ?? ch
-        if (prev === ch || !isDigit(prev) || !isDigit(ch)) {
+        if (prev === ch || !moneyNumberIsDigit(prev) || !moneyNumberIsDigit(ch)) {
           return (
             <Animated.Text key={`${index}-${ch}`} style={[textStyle, { color }]}>
               {ch}
             </Animated.Text>
           )
         }
-        const seq = rollSequence(Number(prev), Number(ch), roll.direction)
+        const seq = moneyNumberRollSequence(Number(prev), Number(ch), roll.direction)
         const steps = seq.length - 1
         const digits = roll.direction === 1 ? seq : [...seq].reverse()
         const translateY = progress.interpolate({
@@ -125,28 +91,30 @@ function RollingRow({ roll, progress, color, textStyle, lineHeight }: RollingRow
   )
 }
 
-export default function RollingBalanceText({
+export function MoneyNumberText({
   value,
   format,
   formatCount,
   textStyle,
   lineHeight,
   baseColor,
-  highlightColor,
-}: RollingBalanceTextProps) {
+  tone = 'neutral',
+  revealed = true,
+}: MoneyNumberTextProps) {
   const formatRef = useRef(format)
   formatRef.current = format
   const formatCountRef = useRef(formatCount)
   formatCountRef.current = formatCount
-  // 冷启动时本卡在品牌启动屏下预热,等启动屏完全退场后再播 0→余额入场滚动
-  const launchRevealed = useLaunchRevealed()
+  const reduceMotion = useReduceMotionEnabled()
+  const scheme = useAppColorScheme()
+  const highlightColor = getTokens(scheme === 'dark' ? 'dark' : 'light').vip.goldText
+  const highlightEnabled = moneyNumberHighlightEnabled(tone)
 
-  const [reduceMotion, setReduceMotion] = useState(false)
   const [displayText, setDisplayText] = useState(() => {
     if (value === undefined || value <= 0) return format(value)
     return formatCount(0, value)
   })
-  const [roll, setRoll] = useState<RollState | null>(null)
+  const [roll, setRoll] = useState<MoneyNumberRollState | null>(null)
 
   const settledValueRef = useRef<number | undefined>(undefined)
   const rollProgress = useRef(new Animated.Value(0)).current
@@ -156,25 +124,6 @@ export default function RollingBalanceText({
     inputRange: [0, 1],
     outputRange: [baseColor, highlightColor],
   })
-
-  useEffect(() => {
-    const info = AccessibilityInfo as typeof AccessibilityInfo | undefined
-    if (!info?.isReduceMotionEnabled) return
-    let active = true
-    info
-      .isReduceMotionEnabled()
-      .then((enabled) => {
-        if (active) setReduceMotion(Boolean(enabled))
-      })
-      .catch(() => {})
-    const subscription = info.addEventListener?.('reduceMotionChanged', (enabled) => {
-      setReduceMotion(Boolean(enabled))
-    })
-    return () => {
-      active = false
-      subscription?.remove?.()
-    }
-  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -199,17 +148,19 @@ export default function RollingBalanceText({
     }
 
     const startHighlight = () => {
+      // 只有涉钱语义才允许金色高亮；neutral 只滚数字，tint 恒为 0（保持基色）
+      if (!highlightEnabled) return
       tint.setValue(0)
       tintAnimation = Animated.sequence([
         Animated.timing(tint, {
           toValue: 1,
-          duration: HIGHLIGHT_IN_MS,
+          duration: MONEY_NUMBER_SPEC.highlightInMs,
           easing: Easing.out(Easing.quad),
           useNativeDriver: false,
         }),
         Animated.timing(tint, {
           toValue: 0,
-          duration: HIGHLIGHT_OUT_MS,
+          duration: MONEY_NUMBER_SPEC.highlightOutMs,
           easing: Easing.inOut(Easing.quad),
           useNativeDriver: false,
         }),
@@ -222,6 +173,13 @@ export default function RollingBalanceText({
       if (highlight) startHighlight()
       const startAt = Date.now()
       const unitBasis = Math.max(from, to)
+      const scheduleNext = (fn: () => void) => {
+        if (typeof requestAnimationFrame === 'function') {
+          rafId = requestAnimationFrame(fn)
+        } else {
+          timerId = setTimeout(fn, 16)
+        }
+      }
       const tick = () => {
         if (cancelled) return
         const progress = Math.min(1, (Date.now() - startAt) / duration)
@@ -230,15 +188,8 @@ export default function RollingBalanceText({
           settledValueRef.current = to
           return
         }
-        setDisplayText(fmtCount(from + (to - from) * easeOutCubic(progress), unitBasis))
+        setDisplayText(fmtCount(from + (to - from) * moneyNumberEaseOutCubic(progress), unitBasis))
         scheduleNext(tick)
-      }
-      const scheduleNext = (fn: () => void) => {
-        if (typeof requestAnimationFrame === 'function') {
-          rafId = requestAnimationFrame(fn)
-        } else {
-          timerId = setTimeout(fn, 16)
-        }
       }
       setDisplayText(fmtCount(from, unitBasis))
       scheduleNext(tick)
@@ -249,7 +200,7 @@ export default function RollingBalanceText({
       rollProgress.setValue(0)
       rollAnimation = Animated.timing(rollProgress, {
         toValue: 1,
-        duration: ROLL_MS,
+        duration: MONEY_NUMBER_SPEC.rollMs,
         easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
       })
@@ -262,7 +213,7 @@ export default function RollingBalanceText({
         rollProgress.setValue(0)
         tint.setValue(0)
         settledValueRef.current = nextValue
-      }, ROLL_MS + 30)
+      }, MONEY_NUMBER_SPEC.rollMs + 30)
     }
 
     if (reduceMotion || value === undefined || value <= 0) {
@@ -270,15 +221,15 @@ export default function RollingBalanceText({
       setRoll(null)
       setDisplayText(fmt(value))
       if (!reduceMotion) settledValueRef.current = value
-    } else if (!launchRevealed) {
-      // 启动屏尚在遮挡:先停在 0 起跑线且不记 settled,等退场后释放入场滚动
+    } else if (!revealed) {
+      // 启动屏尚在遮挡：先停在 0 起跑线且不记 settled，等退场后释放入场滚动
       clearPending()
       setRoll(null)
       setDisplayText(fmtCount(0, value))
     } else {
       const settled = settledValueRef.current
       if (settled === undefined) {
-        runCountUp(0, value, ENTER_MS, false)
+        runCountUp(0, value, MONEY_NUMBER_SPEC.enterMs, false)
       } else if (value !== settled) {
         const fromText = fmt(settled)
         const toText = fmt(value)
@@ -286,10 +237,10 @@ export default function RollingBalanceText({
           setRoll(null)
           setDisplayText(toText)
           settledValueRef.current = value
-        } else if (canRollDigitByDigit(fromText, toText)) {
+        } else if (moneyNumberCanRollDigitByDigit(fromText, toText)) {
           runRoll(fromText, toText, value > settled ? 1 : -1, value)
         } else {
-          runCountUp(settled, value, ROLL_MS, true)
+          runCountUp(settled, value, MONEY_NUMBER_SPEC.rollMs, true)
         }
       }
     }
@@ -298,7 +249,7 @@ export default function RollingBalanceText({
       cancelled = true
       clearPending()
     }
-  }, [value, reduceMotion, launchRevealed, rollProgress, tint])
+  }, [value, reduceMotion, revealed, rollProgress, tint, highlightEnabled])
 
   if (roll) {
     return (
