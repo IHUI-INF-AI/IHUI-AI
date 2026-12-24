@@ -75,14 +75,13 @@ export async function seedRelayPricing(): Promise<void> {
   `)
 
   // ── 2.5 多模态计费快照(2026-09-13,同源报价页):
-  //      per_call(按次三档,分/次)+ per_image(按张,分/张)。
+  //      per_image(按张,分/张)。gpt-5.6 / Auto-Model 的旧按次三档已废弃清理,
+  //      不再由种子重建(无真实调用、无成本价，且分/次单价严重偏低)。
   //      幂等单语句:① 已存在但仍是 token 模式的行 → 升级为多模态模式(token 价清零,
   //      避免同模型双配置;不覆盖管理员已设的 per_* 配置);② 不存在的行 → INSERT。
   //      管理员调价走 admin/ai-pricing/upsert。
   const mmSnapshotRes = await db.execute(sql`
     WITH mm(model_id, mode, unit, tiered, vunit) AS (VALUES
-      ('gpt-5.6',   'per_call',  NULL::numeric, '{"le256k":0.01,"mid":0.015,"gt512k":0.02}'::jsonb,  NULL::text),
-      ('Auto-Model','per_call',  NULL::numeric, '{"le256k":0.001,"mid":0.0015,"gt512k":0.002}'::jsonb, NULL::text),
       ('gpt-image-2',          'per_image', 0.02::numeric, NULL::jsonb, NULL::text),
       ('gpt-image-2.5',        'per_image', 0.03::numeric, NULL::jsonb, NULL::text)
     ),
