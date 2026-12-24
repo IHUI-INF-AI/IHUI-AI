@@ -174,7 +174,7 @@ export function AiCursorOverlay() {
               pointerEvents: 'none',
             }}
           />
-          {/* 非模态悬浮控件统一投影：44px 指针上单档 xl 几乎看不见，按 design-tokens 四档 sm+md+lg+xl 叠出悬浮感 */}
+          {/* 非模态悬浮控件统一投影：44px 指针上单档 xl 几乎看不见，用 design-tokens 的 md/lg/xl 叠加出贴近指针的紧致悬浮阴影（线上仅有 md/lg/xl 变量，不引用 sm） */}
           <svg
             width="44"
             height="44"
@@ -182,7 +182,7 @@ export function AiCursorOverlay() {
             aria-hidden="true"
             style={{
               filter:
-                'drop-shadow(var(--shadow-elevation-sm)) drop-shadow(var(--shadow-elevation-md)) drop-shadow(var(--shadow-elevation-lg)) drop-shadow(var(--shadow-elevation-xl))',
+                'drop-shadow(var(--shadow-elevation-md)) drop-shadow(var(--shadow-elevation-md)) drop-shadow(var(--shadow-elevation-md)) drop-shadow(var(--shadow-elevation-lg)) drop-shadow(var(--shadow-elevation-xl))',
             }}
           >
             <defs>
