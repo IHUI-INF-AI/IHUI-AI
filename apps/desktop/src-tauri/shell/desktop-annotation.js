@@ -26,12 +26,42 @@
     return { x: (x - originX) / scale, y: (y - originY) / scale };
   }
 
-  function makeLabel(text, left, top) {
+  /* 自定义配色只认 #RGB / #RRGGBB,与 Rust 侧校验口径一致 */
+  function hexRgb(value) {
+    if (typeof value !== 'string') return null;
+    var hex = value.trim().replace(/^#/, '');
+    if (hex.length === 3) hex = hex[0] + hex[0] + hex[1] + hex[1] + hex[2] + hex[2];
+    if (!/^[0-9a-fA-F]{6}$/.test(hex)) return null;
+    return {
+      r: parseInt(hex.slice(0, 2), 16),
+      g: parseInt(hex.slice(2, 4), 16),
+      b: parseInt(hex.slice(4, 6), 16)
+    };
+  }
+
+  function colorOf(payload, key) {
+    var value = payload && payload[key];
+    return hexRgb(value) ? String(value).trim() : '';
+  }
+
+  function rgbaOf(value, alpha) {
+    var rgb = hexRgb(value);
+    if (!rgb) return '';
+    return 'rgba(' + rgb.r + ', ' + rgb.g + ', ' + rgb.b + ', ' + alpha + ')';
+  }
+
+  function makeLabel(text, left, top, payload) {
     var el = document.createElement('div');
     el.className = 'ann-label';
     el.textContent = text;
     el.style.left = Math.max(4, left) + 'px';
     el.style.top = Math.max(4, top) + 'px';
+    var bg = colorOf(payload, 'backgroundColor');
+    var fg = colorOf(payload, 'textColor');
+    var accent = colorOf(payload, 'accentColor');
+    if (bg) el.style.background = bg;
+    if (fg) el.style.color = fg;
+    if (accent) el.style.borderColor = accent;
     return el;
   }
 
@@ -49,6 +79,7 @@
     var kind = payload.kind || 'box';
     var p = cssPoint(payload, payload.x || 0, payload.y || 0);
     var label = typeof payload.label === 'string' ? payload.label : '';
+    var accent = colorOf(payload, 'accentColor');
     if (kind === 'box' || kind === 'spotlight') {
       var q = cssPoint(payload, (payload.x || 0) + (payload.width || 0), (payload.y || 0) + (payload.height || 0));
       var left = Math.min(p.x, q.x);
@@ -61,8 +92,15 @@
       box.style.top = top + 'px';
       box.style.width = width + 'px';
       box.style.height = height + 'px';
+      if (accent) {
+        box.style.borderColor = accent;
+        box.style.background = rgbaOf(accent, kind === 'spotlight' ? 0.1 : 0.12);
+        box.style.boxShadow = '0 0 0 ' + (kind === 'spotlight' ? '3px' : '2px') + ' ' +
+          rgbaOf(accent, kind === 'spotlight' ? 0.28 : 0.24) + ', 0 0 24px ' +
+          rgbaOf(accent, kind === 'spotlight' ? 0.42 : 0.38);
+      }
       layer.appendChild(box);
-      if (label) layer.appendChild(makeLabel(label, left, top - 30));
+      if (label) layer.appendChild(makeLabel(label, left, top - 30, payload));
       return;
     }
     if (kind === 'arrow') {
@@ -75,6 +113,10 @@
       line.setAttribute('y1', p.y);
       line.setAttribute('x2', end.x);
       line.setAttribute('y2', end.y);
+      if (accent) {
+        line.style.stroke = accent;
+        line.style.filter = 'drop-shadow(0 0 6px ' + rgbaOf(accent, 0.75) + ')';
+      }
       svg.appendChild(line);
       var angle = Math.atan2(end.y - p.y, end.x - p.x);
       var head = 12;
@@ -86,9 +128,13 @@
       ].join(' ');
       var poly = document.createElementNS(svgNS, 'polygon');
       poly.setAttribute('points', pointStr);
+      if (accent) {
+        poly.style.fill = accent;
+        poly.style.filter = 'drop-shadow(0 0 6px ' + rgbaOf(accent, 0.75) + ')';
+      }
       svg.appendChild(poly);
       layer.appendChild(svg);
-      if (label) layer.appendChild(makeLabel(label, end.x + 12, end.y + 10));
+      if (label) layer.appendChild(makeLabel(label, end.x + 12, end.y + 10, payload));
       return;
     }
     if (kind === 'label') {
@@ -96,8 +142,12 @@
       dot.className = 'ann-dot';
       dot.style.left = p.x + 'px';
       dot.style.top = p.y + 'px';
+      if (accent) {
+        dot.style.background = accent;
+        dot.style.boxShadow = '0 0 0 6px ' + rgbaOf(accent, 0.24) + ', 0 0 18px ' + rgbaOf(accent, 0.5);
+      }
       layer.appendChild(dot);
-      layer.appendChild(makeLabel(label || '这里', p.x + 14, p.y - 16));
+      layer.appendChild(makeLabel(label || '这里', p.x + 14, p.y - 16, payload));
     }
   }
 
@@ -150,7 +200,12 @@
       box: { kind: 'box', x: 320, y: 240, width: 360, height: 180, label: '点这里', originX: 0, originY: 0, scale: 1, seq: 1 },
       spotlight: { kind: 'spotlight', x: 360, y: 260, width: 220, height: 90, label: '目标按钮', originX: 0, originY: 0, scale: 1, seq: 1 },
       arrow: { kind: 'arrow', x: 260, y: 420, toX: 610, toY: 300, label: '下一步点这里', originX: 0, originY: 0, scale: 1, seq: 1 },
-      label: { kind: 'label', x: 640, y: 360, label: 'AI 正在看这里', originX: 0, originY: 0, scale: 1, seq: 1 }
+      label: { kind: 'label', x: 640, y: 360, label: 'AI 正在看这里', originX: 0, originY: 0, scale: 1, seq: 1 },
+      custom: {
+        kind: 'box', x: 320, y: 240, width: 360, height: 180, label: '点这里',
+        accentColor: '#f97316', backgroundColor: '#1f2937', textColor: '#fff7ed',
+        originX: 0, originY: 0, scale: 1, seq: 1
+      }
     };
     render(demo[demoKind] || demo.box);
   }
