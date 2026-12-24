@@ -198,6 +198,7 @@ describe('getLiveProfitReport 模型经营实时大屏口径', () => {
     expect(sqlText).toContain("request_type not like 'media_%'")
     expect(sqlText).toContain('refunded = false')
     expect(sqlText).toContain('is_system_admin = true')
+    expect(sqlText).toContain('^(e2e|test_e2e|zz-e2e|vshot|rt-local-bench)')
     expect(sqlText).toContain("not like '%revoke%'")
     // 未传 limit 时不再注入 limit 截断,全量返回所有模型行
     expect(sqlText).not.toContain('limit 40')
