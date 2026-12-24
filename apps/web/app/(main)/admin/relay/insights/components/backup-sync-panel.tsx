@@ -10,6 +10,7 @@
  * 远端支持 WebDAV / S3 / Azure Blob / GitHub，可手动上传、拉取还原、测连通，并设定自动备份周期。
  */
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { FileKey, Loader2 } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
@@ -26,6 +27,7 @@ import {
 } from './backup-sync-config'
 
 export function BackupSyncPanel() {
+  const t = useTranslations('admin.relayBackupSync')
   const qc = useQueryClient()
   const { confirm, ConfirmDialogRenderer } = useConfirm()
   const [provider, setProvider] = React.useState<BackupProviderKey>('none')
@@ -71,18 +73,18 @@ export function BackupSyncPanel() {
       return r.data
     },
     onSuccess: () => {
-      toast.success('同步设置已保存')
+      toast.success(t('saved'))
       void qc.invalidateQueries({ queryKey: BACKUP_SETTINGS_KEY })
     },
-    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '保存失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : t('saveFailed')),
   })
 
   const actionMut = useMutation({
     mutationFn: async (action: 'upload' | 'download' | 'test' | 'export') => {
       if (action === 'download') {
         const ok = await confirm({
-          title: '从远端还原备份',
-          description: '将用远端备份覆盖同名路由组（合并模式），确定继续吗？',
+          title: t('restoreTitle'),
+          description: t('restoreDesc'),
         })
         if (!ok) return null
       }
@@ -101,12 +103,12 @@ export function BackupSyncPanel() {
       void qc.invalidateQueries({ queryKey: ['admin', 'relay', 'routing-groups-admin'] })
       if (res.action === 'test') {
         toast.success(
-          res.data['hasBackup'] ? '远端连通，已有备份文件' : '远端连通，但还没有备份文件',
+          res.data['hasBackup'] ? t('testHas') : t('testNoFile'),
         )
       } else if (res.action === 'upload') {
-        toast.success(`已上传（${String(res.data['bytes'] ?? 0)} 字节）`)
+        toast.success(t('uploaded', { bytes: String(res.data['bytes'] ?? 0) }))
       } else if (res.action === 'download') {
-        toast.success(res.data['remoteEmpty'] ? '远端还没有备份文件' : '已从远端拉取并还原')
+        toast.success(res.data['remoteEmpty'] ? t('remoteEmpty') : t('downloaded'))
       } else if (res.action === 'export' && res.data['envelope']) {
         const blob = new Blob([JSON.stringify(res.data['envelope'], null, 2)], {
           type: 'application/json',
@@ -118,18 +120,18 @@ export function BackupSyncPanel() {
         a.click()
         URL.revokeObjectURL(url)
         toast.success(
-          `加密备份已下载（校验和 ${String(res.data['checksum'] ?? '').slice(0, 12)}…）`,
+          t('exported', { checksum: String(res.data['checksum'] ?? '').slice(0, 12) }),
         )
       }
     },
-    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '操作失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : t('actionFailed')),
   })
 
   const importFile = async (file: File) => {
     try {
       const envelope = JSON.parse(await file.text()) as unknown
       if (!passphrase.trim()) {
-        toast.error('导入前请先填写备份口令')
+        toast.error(t('passphraseRequired'))
         return
       }
       const r = await fetchApi<{
@@ -141,12 +143,12 @@ export function BackupSyncPanel() {
       if (!r.success) throw apiFailureToError(r)
       const skipped = r.data.routingGroups.skipped.length
       toast.success(
-        `已导入：新建 ${r.data.routingGroups.created} 个、更新 ${r.data.routingGroups.updated} 个路由组${skipped ? `，跳过 ${skipped} 个` : ''}`,
+        t('imported', { created: r.data.routingGroups.created, updated: r.data.routingGroups.updated }) + (skipped ? t('skippedSuffix', { count: skipped }) : ''),
       )
       void qc.invalidateQueries({ queryKey: ['admin', 'relay', 'routing-groups-view'] })
       void qc.invalidateQueries({ queryKey: ['admin', 'relay', 'routing-groups-admin'] })
     } catch (e) {
-      toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '导入失败（文件不是有效的加密备份）')
+      toast.error(e instanceof Error ? toUserFriendlyMessage(e) : t('importFailed'))
     }
   }
 
@@ -158,11 +160,10 @@ export function BackupSyncPanel() {
       <div>
         <h2 className="flex items-center gap-2 text-body font-medium">
           <FileKey className="h-4 w-4" aria-hidden />
-          加密备份与多电脑同步
+          {t('title')}
         </h2>
         <p className="text-label text-muted-foreground">
-          把路由组（含规则/会话保持/分类器）与隐藏 auto 组用口令加密（AES-256-GCM）后导出，或同步到
-          WebDAV / S3 / Azure / GitHub，多台电脑可拉取还原。
+          {t('desc')}
         </p>
       </div>
 
@@ -171,7 +172,7 @@ export function BackupSyncPanel() {
           {q.isLoading ? (
             <div className="flex items-center gap-2 text-label text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-              加载中...
+              {t('loading')}
             </div>
           ) : q.error ? (
             <p className="text-label text-destructive">{toUserFriendlyMessage(q.error)}</p>
@@ -189,10 +190,10 @@ export function BackupSyncPanel() {
               <div className="flex flex-wrap items-center gap-4">
                 <label className="flex items-center gap-2 text-label" htmlFor="backup-auto">
                   <Switch id="backup-auto" checked={autoBackup} onCheckedChange={setAutoBackup} />
-                  自动备份
+                  {t('autoBackup')}
                 </label>
                 <div className="flex items-center gap-2 text-label">
-                  <Label htmlFor="backup-interval">周期（分钟）</Label>
+                  <Label htmlFor="backup-interval">{t('interval')}</Label>
                   <Input
                     id="backup-interval"
                     value={interval}
@@ -205,7 +206,7 @@ export function BackupSyncPanel() {
                   {saveMut.isPending ? (
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
                   ) : null}
-                  保存设置
+                  {t('save')}
                 </Button>
               </div>
 
@@ -221,7 +222,7 @@ export function BackupSyncPanel() {
               <div className="rounded-md bg-muted/40 p-2 text-label text-muted-foreground">
                 {q.data?.lastSyncAt ? (
                   <>
-                    最近同步：{new Date(q.data.lastSyncAt).toLocaleString('zh-CN')} ·{' '}
+                    {t('lastSync', { time: new Date(q.data.lastSyncAt).toLocaleString('zh-CN') })}
                     <span
                       className={
                         q.data.lastSyncStatus === 'ok'
@@ -229,12 +230,12 @@ export function BackupSyncPanel() {
                           : 'text-red-600 dark:text-red-400'
                       }
                     >
-                      {q.data.lastSyncStatus === 'ok' ? '成功' : '失败'}
+                      {q.data.lastSyncStatus === 'ok' ? t('ok') : t('fail')}
                     </span>
                     {q.data.lastSyncMessage ? ` · ${q.data.lastSyncMessage}` : ''}
                   </>
                 ) : (
-                  '还没有同步记录。'
+                  t('noRecords')
                 )}
               </div>
             </div>

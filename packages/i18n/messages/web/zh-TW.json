@@ -9479,6 +9479,33 @@
       "lastErrorTitle": "上次錯誤",
       "notSavedTitle": "尚未儲存日報計畫",
       "notSavedDesc": "設定時間與目標後點「儲存計畫」，API 程序內排程會自動執行。"
+    },
+    "relayBackupSync": {
+      "saved": "同步設定已儲存",
+      "saveFailed": "儲存失敗",
+      "restoreTitle": "從遠端還原備份",
+      "restoreDesc": "將用遠端備份覆蓋同名路由組（合併模式），確定繼續嗎？",
+      "testHas": "遠端連線正常，已有備份檔",
+      "testNoFile": "遠端連線正常，但還沒有備份檔",
+      "uploaded": "已上傳（{bytes} 位元組）",
+      "remoteEmpty": "遠端還沒有備份檔",
+      "downloaded": "已從遠端拉取並還原",
+      "exported": "加密備份已下載（校驗碼 {checksum}…）",
+      "actionFailed": "操作失敗",
+      "passphraseRequired": "匯入前請先填寫備份密語",
+      "imported": "已匯入：新建 {created} 個、更新 {updated} 個路由組",
+      "skippedSuffix": "，略過 {count} 個",
+      "importFailed": "匯入失敗（檔案不是有效的加密備份）",
+      "title": "加密備份與多電腦同步",
+      "desc": "把路由組（含規則/工作階段保持/分類器）與隱藏 auto 組用密語加密（AES-256-GCM）後匯出，或同步到 WebDAV / S3 / Azure / GitHub，多台電腦可拉取還原。",
+      "loading": "載入中...",
+      "autoBackup": "自動備份",
+      "interval": "週期（分鐘）",
+      "save": "儲存設定",
+      "lastSync": "最近同步：{time} · ",
+      "ok": "成功",
+      "fail": "失敗",
+      "noRecords": "還沒有同步記錄。"
     }
   },
   "connectors": {
