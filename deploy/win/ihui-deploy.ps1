@@ -3405,7 +3405,9 @@ function Build-Web {
                     $tscProc = Start-Process -FilePath $nodeExe -ArgumentList '--max-old-space-size=8192', 'node_modules/typescript/bin/tsc', '-p', 'tsconfig.build.json', '--noEmit', '--incremental', '--tsBuildInfoFile', $tscBuildInfo, '--pretty', 'false' `
                         -WorkingDirectory $bwd -NoNewWindow -PassThru `
                         -RedirectStandardOutput $tscOut -RedirectStandardError $tscErr
-                    try { $tscProc.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::High } catch { }
+                    # 2026-12-24 稳产优先:构建只提到 AboveNormal(仍高于并发会话的 Normal),不得与线上服务同为 High;
+                    # 实测构建 23 个 High 子进程与生产服务平权抢核时,活跃色 /health 探针偶发 3s 超时。
+                    try { $tscProc.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::AboveNormal } catch { }
                 } catch {
                     Log "[TYPE-PARALLEL] WARN 启动 tsc 失败(回退 Next 内置串行类型检查):$($_.Exception.Message)"
                     $tscProc = $null
@@ -3416,10 +3418,11 @@ function Build-Web {
                 $bldProc = Start-Process -FilePath (Join-Path $DevEnvRoot 'tools\npm-global\pnpm.cmd') -ArgumentList 'build' `
                     -WorkingDirectory $bwd -NoNewWindow -PassThru `
                     -RedirectStandardOutput $bldOut -RedirectStandardError $bldErr
-                try { $bldProc.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::High } catch { }
+                try { $bldProc.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::AboveNormal } catch { }
                 # 2026-12-18 提速:Windows 实测 cmd/pnpm/node 的子进程不会继承父进程 PriorityClass
-                # (父=High 时新起的 node 仍为 Normal,曾让 next build/Turbopack workers 全程被并发会话平权抢核)。
-                # 构建期间沿进程树把全部后代持续补提为 High,让关键路径真正优先;任一查询失败只跳过本轮补齐,不影响构建。
+                # (父=高优先级时新起的 node 仍为 Normal,曾让 next build/Turbopack workers 全程被并发会话平权抢核)。
+                # 2026-12-24 调档:构建树统一 AboveNormal —— 仍高于并发会话的 Normal,但严格低于线上服务的 High,
+                # 生产入口/路由/活跃色/看门可随时抢占 CPU,不再因构建满载导致 /health 超时或 Cloudflare 502。
                 $boostedPids = @{}
                 $boostCount = 0
                 $lastBoostAt = [DateTime]::MinValue
@@ -3490,8 +3493,8 @@ function Build-Web {
                                             $boostedPids[$cid] = $true
                                             try {
                                                 $cp = [System.Diagnostics.Process]::GetProcessById($cid)
-                                                if ($cp.PriorityClass -ne [System.Diagnostics.ProcessPriorityClass]::High) {
-                                                    $cp.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::High
+                                                if ($cp.PriorityClass -ne [System.Diagnostics.ProcessPriorityClass]::AboveNormal) {
+                                                    $cp.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::AboveNormal
                                                     $boostCount++
                                                 }
                                             } catch {}
@@ -3503,7 +3506,7 @@ function Build-Web {
                         } catch {}
                     }
                 }
-                if ($boostCount -gt 0) { Log "[BUILD-TIME] 构建后代进程补提 High 优先级 $boostCount 个(Windows 子进程不继承父优先级)" }
+                if ($boostCount -gt 0) { Log "[BUILD-TIME] 构建后代进程补提 AboveNormal 优先级 $boostCount 个(高于并发会话 Normal、低于线上服务 High)" }
             } catch {
                 Log "Start-Process 构建异常($($_.Exception.Message)),回退直调"
                 & (Join-Path $DevEnvRoot 'tools\npm-global\pnpm.cmd') build
