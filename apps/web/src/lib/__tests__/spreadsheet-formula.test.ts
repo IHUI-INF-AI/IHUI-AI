@@ -141,4 +141,66 @@ describe('表格公式重算', () => {
     )
     expect(errors.rows[0]).toEqual(['#N/A', '#REF!', '10'])
   })
+
+  it('支持统计、文本处理、逻辑判断与数组乘积函数', () => {
+    const result = recalculateSpreadsheetSheet(
+      makeSheet([
+        ['1', '2', '3', ''],
+        [
+          '=IFNA(VLOOKUP("X",A1:C1,2,0),"缺失")',
+          '=IFNA(1/0,"替代")',
+          '=SUMPRODUCT(A1:C1,A1:C1)',
+          '=TEXTJOIN("-",TRUE,A1:C1,D1,"尾")',
+          '=SUBSTITUTE("apple pie apple","apple","pear",2)',
+          '=FIND("b","abc")',
+          '=SEARCH("B","abc")',
+          '=EXACT("A","a")',
+          '=REPT("ab",3)',
+          '=VALUE("1,234.5")',
+          '=MEDIAN(A1:C1)',
+          '=COUNTBLANK(A1:D1)',
+          '=LARGE(A1:C1,2)',
+          '=SMALL(A1:C1,1)',
+          '=VAR.S(A1:C1)',
+          '=VAR.P(A1:C1)',
+          '=STDEV.S(A1:C1)',
+          '=STDEV.P(A1:C1)',
+          '=ISBLANK(D1)',
+          '=ISNUMBER(A1)',
+          '=ISTEXT(A1)',
+          '=ISERROR(1/0)',
+          '=ISERROR(NA())',
+          '=NA()',
+          '=IFNA(NA(),"兜底")',
+        ],
+      ]),
+    )
+    expect(result.rows[1]).toEqual([
+      '缺失',
+      '#DIV/0!',
+      '14',
+      '1-2-3-尾',
+      'apple pie pear',
+      '2',
+      '2',
+      'FALSE',
+      'ababab',
+      '1234.5',
+      '2',
+      '1',
+      '2',
+      '1',
+      '1',
+      '0.666666666667',
+      '1',
+      '0.816496580928',
+      'TRUE',
+      'TRUE',
+      'FALSE',
+      'TRUE',
+      'TRUE',
+      '#N/A',
+      '兜底',
+    ])
+  })
 })
