@@ -4304,6 +4304,16 @@ export function ChatScreen() {
           onSend={isStreaming && !prompt.trim() ? stop : () => send()}
           // 2026-12-05:输入卡内的发送钮在流式中变停止钮(与智能体对话页同一张卡同一套语义)
           onStop={stop}
+          // 对齐 Web 流式三按钮:输入框有草稿时显示琥珀「打断并执行」= 先入队再终止本轮,
+          // 流结束 effect 自动出队补答(复用既有 sideQueue,不新造发送路径)
+          onInterruptAndSend={
+            isStreaming
+              ? () => {
+                  void send()
+                  stop()
+                }
+              : undefined
+          }
           modelName={models.find((m) => m.id === model)?.name}
           onShowModelList={showModelList}
           onShowModelConfig={showModelConfig}

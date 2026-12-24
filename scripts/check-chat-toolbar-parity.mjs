@@ -1,4 +1,8 @@
 #!/usr/bin/env node
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 /* eslint-disable no-console -- 守门脚本为 CLI 工具,需 console 输出诊断信息 */
 /**
  * check-chat-toolbar-parity.mjs — 对话输入框 / 画布工具栏跨端同步守门
@@ -38,6 +42,7 @@ const FILES = {
   rnHome: 'apps/mobile-rn/src/screens/HomeScreen.tsx',
   rnAgentChat: 'apps/mobile-rn/src/screens/AgentChatScreen.tsx',
   rnVoiceNote: 'apps/mobile-rn/src/components/chat/VoiceNote.tsx',
+  rnChatScreen: 'apps/mobile-rn/src/screens/ChatScreen.tsx',
   rnFlow: 'packages/app/src/features/chat/ChatFlowCanvas.tsx',
 }
 
@@ -195,6 +200,14 @@ export function evaluateToolbarParity(sources) {
   if (!/variant=\{micActive \? 'tertiary' : 'icon-muted'\}[\s\S]{0,160}size="icon-sm"/.test(s.rnInput)) {
     violations.push('RN 回退语音钮不再是 32×32 icon-sm AudioLines 分支')
   }
+  if (!/onInterruptAndSend=\{props\.onInterruptAndSend\}/.test(s.rnChatBar)) {
+    violations.push('RN ChatInputBar 未把 onInterruptAndSend 透传给 InputArea(流式三按钮缺一)')
+  }
+  if (
+    !/onInterruptAndSend=\{[\s\S]{0,180}void send\(\)[\s\S]{0,80}stop\(\)/.test(s.rnChatScreen)
+  ) {
+    violations.push('RN ChatScreen 未接线「打断并执行」(输入框有草稿时的琥珀按钮退化为停止)')
+  }
 
   // + 面板必须提供语音笔记入口,且不得用常驻触发钮
   if (!/key:\s*'voice-note'/.test(s.rnChatBar) || !/hideTrigger/.test(s.rnChatBar)) {
@@ -335,7 +348,8 @@ function selfTest() {
         {sendInShellNode}
       </View>
       const catChip = { maxWidth: 160 };`,
-    rnChatBar: `const item = { key: 'voice-note' }; <VoiceNote hideTrigger visible={voiceNoteVisible} />`,
+    rnChatBar: `const item = { key: 'voice-note' }; <VoiceNote hideTrigger visible={voiceNoteVisible} /><InputArea onInterruptAndSend={props.onInterruptAndSend} />`,
+    rnChatScreen: `const p = <ChatInputBar onInterruptAndSend={isStreaming ? () => { void send(); stop() } : undefined} />`,
     rnHome: `const item = { key: 'voice-note' }; <VoiceNote hideTrigger />`,
     rnAgentChat: `const item = { key: 'voice-note' }; <VoiceNote hideTrigger />`,
     rnVoiceNote: `interface P { visible?: boolean; hideTrigger?: boolean }`,
@@ -401,6 +415,7 @@ function selfTest() {
       },
       1,
     ],
+    ['RN ChatScreen 漏接「打断并执行」', { ...base, rnChatScreen: `const stop = () => {}` }, 1],
     ['两端同批改', { files: [...WEB_BATCH_ANCHORS, ...RN_BATCH_ANCHORS] }, 0],
   ]
   let failed = 0
@@ -448,3 +463,4 @@ function main() {
 if (process.argv[1] && normPath(process.argv[1]).endsWith('check-chat-toolbar-parity.mjs')) {
   main()
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

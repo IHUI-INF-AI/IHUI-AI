@@ -232,6 +232,19 @@ describe('全部功能 · 补录清单（ALL_EXTRA_FEATURE_GROUPS）', () => {
     expect(items.find((item) => item.href === '/news/articles/edit')?.dynamicLabel).toBe('发布文章')
   })
 
+  it('VIP 详情与四份法务文档补齐进全部功能目录', () => {
+    const byHref = new Map(items.map((item) => [item.href, item]))
+    for (const [href, label] of [
+      ['/vip/details', 'VIP 详情'],
+      ['/legal/terms', '服务条款'],
+      ['/legal/usage-policy', '使用政策'],
+      ['/legal/supported-regions', '支持地区'],
+      ['/legal/service-specific-terms', '服务特定条款'],
+    ] as const) {
+      expect(byHref.get(href)?.dynamicLabel, href).toBe(label)
+    }
+  })
+
   it('会员考试报名页补齐进全部功能目录', () => {
     expect(items.find((item) => item.href === '/member/exam/sign-up')?.dynamicLabel).toBe(
       '考试报名',
@@ -278,5 +291,53 @@ describe('全部功能 · 补录清单（ALL_EXTRA_FEATURE_GROUPS）', () => {
     expect(byHref.get('/subagents/dispatch')?.dynamicLabel).toBe('新建子代理派单')
     expect(byHref.get('/subagents/topology')?.dynamicLabel).toBe('协作拓扑')
     expect(byHref.get('/chat/favorites')?.dynamicLabel).toBe('会话收藏')
+  })
+
+  it('公司能力库与企业咨询页补齐进全部功能目录', () => {
+    const byHref = new Map(items.map((item) => [item.href, item]))
+    expect(byHref.get('/company/capabilities')?.dynamicLabel).toBe('全公司能力库')
+    expect(byHref.get('/enterprise/inquiry')?.dynamicLabel).toBe('企业咨询')
+  })
+
+  it('新增公开静态页面必须进入全部功能或登记白名单，防止再藏入口', () => {
+    const listed = new Set(collectSearchableNavItems().map((entry) => entry.href))
+    // 允许不进公开目录的首页/流程页/别名页：改这里必须写明原因，新增页面默认必须补目录。
+    const allowlist = new Set([
+      '/', // 首页
+      '/apple/callback', // OAuth 回调
+      '/assets/recharge/fail', // 充值结果页
+      '/assets/recharge/success', // 充值结果页
+      '/browser-pip', // 画中画承接页
+      '/callback', // 登录/认证回调
+      '/company-float', // 浮层壳
+      '/forbidden', // 403 提示页
+      '/forgot-password', // 找回密码流程
+      '/gen-ui-audit-verify', // 内部校验页
+      '/google/callback', // OAuth 回调
+      '/learn/buyconfirm', // 下单确认流程（需 courseId）
+      '/learn/payment/confirm', // 支付确认流程（需 orderNo）
+      '/login', // 登录流程
+      '/m/master', // 移动端别名壳
+      '/master-float', // 桌面浮层
+      '/oauth/authorize', // OAuth 授权页
+      '/search', // 站内搜索自身
+      '/subagents/detail', // 需带 ?id= 的详情页
+    ])
+    const contentSubpagePrefixes = ['/compare/', '/use-cases/', '/docs/']
+    const unlisted = [...new Set(UI_ROUTES.map((route) => route.path))].filter(
+      (path) =>
+        !path.includes(':') &&
+        !path.includes('[') &&
+        !path.startsWith('/admin') &&
+        !/^\/(zh-TW|ja|ko|en)(\/|$)/.test(path) &&
+        !contentSubpagePrefixes.some((prefix) => path.startsWith(prefix)) &&
+        !listed.has(path) &&
+        !allowlist.has(path),
+    )
+    expect(
+      unlisted,
+      '新增静态页面请补录到 ALL_EXTRA_FEATURE_GROUPS，或说明原因后登记白名单：' +
+        unlisted.join(', '),
+    ).toEqual([])
   })
 })
