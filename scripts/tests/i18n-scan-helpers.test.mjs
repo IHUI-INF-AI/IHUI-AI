@@ -48,6 +48,7 @@ import {
   groupByNamespace,
 } from '../_i18n-scan-helpers.mjs'
 import { flowKeysOf } from '../lib/i18n-key-flow.mjs'
+import { TARGETS } from '../lib/i18n-scan-targets.mjs'
 
 // 辅助:对带 g flag 的 regex 执行首次匹配,返回捕获组或 null
 // 注意:g flag 的 regex 有 lastIndex 状态,node --test 并发执行时共享实例会 race condition,
@@ -288,8 +289,12 @@ describe('PROP_KEY_RE — 属性赋值全路径 i18n key 识别(2026-07-26 增�
   })
 
   test("dataKey: 'a.b.c' 非白名单属性 → 不应命中(防 false positive)", () => {
-    // dataKey/idKey/valueKey 等非 i18n 约定属性不命中
+    // dataKey/idKey 等非 i18n 约定属性不命中;valueKey 属 i18n 白名单,由下方正向用例覆盖
     assert.equal(matchFirst(PROP_KEY_RE, "dataKey: 'a.b.c'"), null)
+  })
+
+  test("valueKey: 'a.b.c' i18n 属性 → 命中(关于页统计项/ICP 备案消费)", () => {
+    assert.equal(matchFirst(PROP_KEY_RE, "valueKey: 'a.b.c'"), 'a.b.c')
   })
 
   test("idKey: 'a.b.c' 非白名单属性 → 不应命中", () => {
@@ -1444,6 +1449,23 @@ describe('scanCode — mobile-rn/extension 引用模式集成测试(2026-07-26 �
     assert.ok(staticRefs.has('apps.meTitle'), 'apps.meTitle')
     assert.ok(staticRefs.has('apps.favoritesDesc'), 'apps.favoritesDesc')
     assert.ok(staticRefs.has('chat.compactionNotice'), 'chat.compactionNotice')
+  })
+})
+
+describe('web 关于页共享常量词条漏检回归(9.34 误删 28 枚 about.* 复盘)', () => {
+  test('TARGETS.web.scanTargets 登记 about-sections.ts', () => {
+    assert.ok(TARGETS.web.scanTargets.includes('packages/shared/src/constants/about-sections.ts'))
+  })
+
+  test('scanTexts 识别 about-sections.ts 中全部 28 枚 about.* 键', () => {
+    const file = new URL('../../packages/shared/src/constants/about-sections.ts', import.meta.url)
+    const text = fs.readFileSync(file, 'utf8')
+    const keys = [...new Set(text.match(/'about\.[A-Za-z0-9]+'/g) ?? [])].map((s) => s.slice(1, -1))
+    assert.equal(keys.length, 28, '常量表应含 28 枚 about.* 键')
+    const { staticRefs } = scanTexts([
+      { rel: 'packages/shared/src/constants/about-sections.ts', text },
+    ])
+    for (const key of keys) assert.ok(staticRefs.has(key), `应识别 ${key}`)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
