@@ -169,6 +169,8 @@ describe('pkg-ai/developer/income 薄壳(直载 model-income/ModelIncomeScreen +
     expect(SHARED_SOURCE).toContain('item.orderAmount !== undefined')
     expect(SHARED_SOURCE).toContain('item.rate !== undefined')
     expect(SHARED_SOURCE).toContain('item.commissionAmount !== undefined')
+    expect(SHARED_SOURCE).toContain('value={accumulated}')
+    expect(SHARED_SOURCE).not.toContain('accumulated.toFixed(2)')
     expect(SHARED_SOURCE).toContain("isSettled(item.status ?? '')")
   })
 
