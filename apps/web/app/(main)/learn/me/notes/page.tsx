@@ -94,7 +94,12 @@ export default function MyNotesPage() {
       setOpen,
     })
   }
-  const closeDialog = makeCloseFormHandler({ pending: saveMut.isPending, setOpen, setEditing, setErr })
+  const closeDialog = makeCloseFormHandler({
+    pending: saveMut.isPending,
+    setOpen,
+    setEditing,
+    setErr,
+  })
   function submit(e: React.FormEvent) {
     e.preventDefault()
     setErr(null)

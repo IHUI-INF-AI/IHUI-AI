@@ -129,10 +129,10 @@ describe('CommandPalette 全站功能直达', () => {
 
     expect(getByText('功能直达')).toBeTruthy()
     expect(getByText('我的论文')).toBeTruthy()
-    expect(getByText('/student/papers')).toBeTruthy()
+    expect(getByText('/learn/me/papers')).toBeTruthy()
 
     fireEvent.keyDown(input, { key: 'Enter' })
-    expect(mocks.navigate).toHaveBeenCalledWith('/student/papers')
+    expect(mocks.navigate).toHaveBeenCalledWith('/learn/me/papers')
     expect(mocks.onOpenChange).toHaveBeenCalledWith(false)
   })
 
@@ -158,7 +158,7 @@ describe('CommandPalette 全站功能直达', () => {
 
     expect(getByText('功能直达')).toBeTruthy()
     expect(getByText('我的证书')).toBeTruthy()
-    expect(getByText('/student/certificates')).toBeTruthy()
+    expect(getByText('/learn/me/certificates')).toBeTruthy()
   })
 
   it('没有命中功能页时不渲染功能直达分组，仍保留去搜索页搜', () => {

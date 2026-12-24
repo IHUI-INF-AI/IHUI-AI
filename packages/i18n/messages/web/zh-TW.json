@@ -10986,6 +10986,26 @@
       "delete": "刪除",
       "loadFailed": "單位類型載入失敗",
       "empty": "暫無資料"
+    },
+    "themePresetsPage": {
+      "nameDefault": "預設",
+      "nameOcean": "海洋",
+      "nameForest": "森林",
+      "nameSunset": "日落",
+      "nameAurora": "極光",
+      "nameRetro": "復古",
+      "nameMinimal": "極簡",
+      "nameBusiness": "商務",
+      "nameVibrant": "活力",
+      "nameElegant": "優雅",
+      "applyFailed": "套用失敗",
+      "copyFailed": "複製失敗",
+      "copyName": "{name} (副本)",
+      "pageTitle": "預設主題",
+      "subtitle": "一鍵套用內建主題",
+      "copyEdit": "複製編輯",
+      "applied": "已套用",
+      "apply": "套用"
     }
   },
   "connectors": {

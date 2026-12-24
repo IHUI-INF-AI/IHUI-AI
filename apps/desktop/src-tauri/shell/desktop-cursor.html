@@ -15,6 +15,8 @@
       --accent-soft: rgba(56, 189, 248, 0.3);
       --accent-strong: #eaf7ff;
       --label-border: rgba(125, 211, 252, 0.42);
+      /* 与 packages/design-tokens/src/elevation.ts 的 ELEVATION_CSS.xl（--shadow-elevation-xl）同值 */
+      --shadow-elevation-xl: 0 8px 24px rgba(0, 0, 0, 0.16);
     }
     * { margin: 0; padding: 0; box-sizing: border-box; }
     html, body {
@@ -47,7 +49,8 @@
       width: 44px;
       height: 44px;
       transform-origin: 4px 4px;
-      filter: drop-shadow(0 4px 10px rgba(2, 6, 23, 0.35));
+      /* 非模态悬浮控件统一投影:取 --shadow-elevation-xl */
+      filter: drop-shadow(var(--shadow-elevation-xl));
     }
     .label {
       position: absolute;

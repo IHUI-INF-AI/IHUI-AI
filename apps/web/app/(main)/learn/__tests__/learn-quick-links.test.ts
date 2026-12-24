@@ -9,10 +9,10 @@ const source = readFileSync(resolve(process.cwd(), 'app/(main)/learn/page.tsx'),
 describe('学习中心 · 我的学习直达入口', () => {
   it('提供学员中心、我的课程、学习笔记、我的证书、错题本五个入口', () => {
     for (const item of [
-      "{ href: '/student', labelKey: 'title' }",
-      "{ href: '/student/my-lessons', labelKey: 'myLessons' }",
-      "{ href: '/student/notes', labelKey: 'myNotes' }",
-      "{ href: '/student/certificates', labelKey: 'myCertificates' }",
+      "{ href: '/learn/me', labelKey: 'title' }",
+      "{ href: '/learn/me/my-lessons', labelKey: 'myLessons' }",
+      "{ href: '/learn/me/notes', labelKey: 'myNotes' }",
+      "{ href: '/learn/me/certificates', labelKey: 'myCertificates' }",
       "{ href: '/exam/wrong-questions', labelKey: 'wrongBook' }",
     ]) {
       expect(source).toContain(item)
@@ -26,20 +26,20 @@ describe('学习中心 · 我的学习直达入口', () => {
 })
 
 describe('学员中心 · 十个个人页快捷入口', () => {
-  const studentSource = readFileSync(resolve(process.cwd(), 'app/(main)/student/page.tsx'), 'utf8')
+  const studentSource = readFileSync(resolve(process.cwd(), 'app/(main)/learn/me/page.tsx'), 'utf8')
 
   it('快捷入口覆盖我的课程、笔记、证书、错题本、线下记录、试卷、文章、问答、圈子、资源', () => {
     for (const href of [
-      '/student/my-lessons',
-      '/student/notes',
-      '/student/certificates',
+      '/learn/me/my-lessons',
+      '/learn/me/notes',
+      '/learn/me/certificates',
       '/exam/wrong-questions',
-      '/student/offline-records',
-      '/student/papers',
-      '/student/my-articles',
-      '/student/my-asks',
-      '/student/my-circles',
-      '/student/my-resources',
+      '/learn/me/offline-records',
+      '/learn/me/papers',
+      '/learn/me/my-articles',
+      '/learn/me/my-asks',
+      '/learn/me/my-circles',
+      '/learn/me/my-resources',
     ]) {
       expect(studentSource).toContain(`href: '${href}'`)
     }

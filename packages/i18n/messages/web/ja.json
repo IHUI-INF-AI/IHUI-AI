@@ -11016,6 +11016,26 @@
       "delete": "削除",
       "loadFailed": "組織タイプの読み込みに失敗しました",
       "empty": "データがありません"
+    },
+    "themePresetsPage": {
+      "nameDefault": "デフォルト",
+      "nameOcean": "オーシャン",
+      "nameForest": "フォレスト",
+      "nameSunset": "サンセット",
+      "nameAurora": "オーロラ",
+      "nameRetro": "レトロ",
+      "nameMinimal": "ミニマル",
+      "nameBusiness": "ビジネス",
+      "nameVibrant": "ビビッド",
+      "nameElegant": "エレガント",
+      "applyFailed": "適用に失敗しました",
+      "copyFailed": "コピーに失敗しました",
+      "copyName": "{name}（コピー）",
+      "pageTitle": "プリセットテーマ",
+      "subtitle": "内蔵テーマをワンクリックで適用",
+      "copyEdit": "コピーして編集",
+      "applied": "適用済み",
+      "apply": "適用"
     }
   },
   "connectors": {
