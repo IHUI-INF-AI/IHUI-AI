@@ -90,6 +90,10 @@ export function WalletScreen({
       ]
     : []
   const [primaryCard, ...secondaryCards] = cards
+  const formatPointsValue = (points: number | undefined) =>
+    points === undefined ? '—' : `${formatZhihui(points)} ${t('wallet.points')}`
+  const formatPointsCount = (points: number) =>
+    `${formatZhihui(points)} ${t('wallet.points')}`
 
   return (
     <PageShell
@@ -122,11 +126,17 @@ export function WalletScreen({
                 {secondaryCards.map((c) => (
                   <View key={c.label} style={styles.secondaryCard}>
                     <Text style={styles.overviewLabel}>{c.label}</Text>
-                    <Text style={styles.overviewValue}>
-                      {c.value !== null && c.value !== undefined
-                        ? `${fenToYuan(c.value)} ${t('wallet.points')}`
-                        : '—'}
-                    </Text>
+                    <View style={styles.moneyValueWrap}>
+                      <MoneyNumberText
+                        value={c.value ?? undefined}
+                        format={formatPointsValue}
+                        formatCount={formatPointsCount}
+                        textStyle={[styles.overviewValue, { marginTop: 0 }]}
+                        lineHeight={rnType.title.lineHeight}
+                        baseColor={tk.text.primary}
+                        tone="neutral"
+                      />
+                    </View>
                   </View>
                 ))}
               </View>

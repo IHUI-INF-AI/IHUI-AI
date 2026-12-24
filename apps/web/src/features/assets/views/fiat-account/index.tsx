@@ -106,6 +106,9 @@ const fmt = (cents: number) => `¥${formatYuanPlain(cents / 100)}`
 const fmtMoneyValue = (cents: number | undefined) =>
   cents === undefined ? '—' : fmt(Math.round(cents))
 const fmtMoneyCount = (cents: number) => fmt(Math.round(cents))
+const fmtPointsValue = (points: number | undefined) =>
+  points === undefined ? '—' : formatZhihui(points)
+const fmtPointsCount = (points: number) => formatZhihui(points)
 const toCents = (raw: string) => {
   const value = Number(raw)
   return Number.isFinite(value) ? Math.round(value * 100) : 0
@@ -405,16 +408,13 @@ export default function FiatAccountView() {
   const selectedChannelAvailable = Boolean(selectedChannel?.available)
   const hasAvailableChannel = summary.channels.some((c) => c.available)
   const selectedMethodName = selectedChannel?.name ?? '可用渠道'
-  const summaryCards: Array<{ label: string; cents?: number; text?: string }> = [
+  const summaryCards: Array<{ label: string; cents?: number; points?: number; text?: string }> = [
     { label: '可用真钱', cents: acc.availableCents },
     { label: '充值本金（可原路退回）', cents: acc.principalCents },
     { label: '收益（可提现）', cents: acc.profitCents },
     { label: '赠金（不可提现）', cents: acc.giftCents },
     { label: '提现冻结', cents: acc.frozenCents },
-    {
-      label: '可用智汇值',
-      text: formatZhihui(availableZhihuiCents(summary.zhihuiValue)),
-    },
+    { label: '可用智汇值', points: availableZhihuiCents(summary.zhihuiValue) },
   ]
 
   return (
@@ -444,6 +444,13 @@ export default function FiatAccountView() {
                     format={fmtMoneyValue}
                     formatCount={fmtMoneyCount}
                     tone="money"
+                  />
+                ) : item.points !== undefined ? (
+                  <MoneyNumberText
+                    value={item.points}
+                    format={fmtPointsValue}
+                    formatCount={fmtPointsCount}
+                    tone="neutral"
                   />
                 ) : (
                   item.text
