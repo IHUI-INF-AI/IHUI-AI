@@ -2208,7 +2208,7 @@ export function ConnectivityAnalysisPanel({
                                       : 'bg-muted text-muted-foreground',
                                   )}
                                 >
-                                  {r.source === 'relay' ? '中转计费' : '平台自用'}
+                                  {r.source === 'relay' ? '中转计费' : '平台网关'}
                                 </span>
                                 <span className={cn('shrink-0 rounded px-1 py-0.5', gradeTone)}>
                                   {GRADE_LABEL[r.grade.tier]}
