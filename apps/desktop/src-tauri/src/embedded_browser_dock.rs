@@ -996,6 +996,12 @@ fn arm_service_worker_watch(tab_id: u64) -> u64 {
     next
 }
 
+/// 已经给该标签注册过 CDP 自动附加监听（每个标签只注册一次，跟随 WebView 生命周期）。
+fn service_worker_autoattach_tabs() -> &'static Mutex<std::collections::HashSet<u64>> {
+    static SET: OnceLock<Mutex<std::collections::HashSet<u64>>> = OnceLock::new();
+    SET.get_or_init(|| Mutex::new(std::collections::HashSet::new()))
+}
+
 fn service_worker_watch_alive(tab_id: u64, generation: u64) -> bool {
     service_worker_watch_generation()
         .lock()
@@ -14254,6 +14260,12 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect, container: &str) -> Res
                     let app_sw = app.clone();
                     let url_sw = url.clone();
                     let watch_gen = arm_service_worker_watch(id);
+                    {
+                        let app_auto = app.clone();
+                        tauri::async_runtime::spawn(async move {
+                            ensure_service_worker_autoattach(app_auto, id).await;
+                        });
+                    }
                     tauri::async_runtime::spawn(async move {
                         let mut attempt = 0usize;
                         loop {
@@ -14955,6 +14967,186 @@ async fn call_dock_cdp_method(
     serde_json::from_str(&raw).map_err(|e| format!("{method} 返回无法解析: {e}"))
 }
 
+/// 为停靠标签注册 `Target.setAutoAttach`（waitForDebuggerOnStart=true）：新 ServiceWorker 在脚本
+/// 执行前被暂停并上报 `Target.attachedToTarget`，宿主先投递容器 prelude 再放行，覆盖 top-level /
+/// install 阶段就开始读取设备指纹的站点；非目标或非同源目标一律立即放行，绝不把业务 Worker 卡死。
+#[cfg(target_os = "windows")]
+async fn ensure_service_worker_autoattach(app: AppHandle, tab_id: u64) {
+    use webview2_com::CallDevToolsProtocolMethodCompletedHandler;
+    use webview2_com::DevToolsProtocolEventReceivedEventHandler;
+    use windows_core::HSTRING;
+    {
+        let mut set = service_worker_autoattach_tabs()
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        if !set.insert(tab_id) {
+            return;
+        }
+    }
+    let Some(wv) = app.get_webview(&tab_label(tab_id)) else {
+        service_worker_autoattach_tabs()
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .remove(&tab_id);
+        return;
+    };
+    let app_evt = app.clone();
+    let (tx, rx) = std::sync::mpsc::channel::<Result<(), String>>();
+    let tx_fail = tx.clone();
+    let delivered = wv.with_webview(move |pw| {
+        let outcome = (|| -> windows::core::Result<()> {
+            let core = unsafe { pw.controller().CoreWebView2()? };
+            let handler = DevToolsProtocolEventReceivedEventHandler::create(Box::new(
+                move |_sender, args| {
+                    let Some(args) = args else {
+                        return Ok(());
+                    };
+                    let mut raw = windows_core::PWSTR::null();
+                    if unsafe { args.ParameterObjectAsJson(&mut raw) }.is_ok() {
+                        if let Ok(json) = unsafe { raw.to_string() } {
+                            if json.contains("waitingForDebugger") {
+                                let app_task = app_evt.clone();
+                                tauri::async_runtime::spawn(async move {
+                                    handle_service_worker_attached(&app_task, tab_id, json).await;
+                                });
+                            }
+                        }
+                    }
+                    Ok(())
+                },
+            ));
+            let receiver = unsafe {
+                core.GetDevToolsProtocolEventReceiver(&HSTRING::from(
+                    "Target.attachedToTarget",
+                ))
+            }?;
+            let mut token = 0i64;
+            unsafe {
+                receiver.add_DevToolsProtocolEventReceived(&handler, &mut token)?;
+            }
+            // 事件订阅随 WebView 存续；把接收器留在进程内直到 WebView 销毁，避免刚注册就被释放。
+            std::mem::forget(receiver);
+            std::mem::forget(handler);
+            let tx_ok = tx.clone();
+            let done = CallDevToolsProtocolMethodCompletedHandler::create(Box::new(
+                move |hr, _raw: String| {
+                    let out = match hr {
+                        Ok(()) => Ok(()),
+                        Err(e) => Err(format!("Target.setAutoAttach 失败: {e}")),
+                    };
+                    let _ = tx_ok.send(out);
+                    Ok(())
+                },
+            ));
+            let params = r#"{"autoAttach":true,"waitForDebuggerOnStart":true,"flatten":false}"#;
+            unsafe {
+                core.CallDevToolsProtocolMethod(
+                    &HSTRING::from("Target.setAutoAttach"),
+                    &HSTRING::from(params),
+                    &done,
+                )?;
+            }
+            Ok(())
+        })();
+        if let Err(e) = outcome {
+            let _ = tx_fail.send(Err(format!("注册 ServiceWorker 自动附加失败: {e}")));
+        }
+    });
+    let outcome = if let Err(e) = delivered {
+        Err(format!("注册 ServiceWorker 自动附加失败: {e}"))
+    } else {
+        tauri::async_runtime::spawn_blocking(move || rx.recv_timeout(Duration::from_secs(8)))
+            .await
+            .ok()
+            .and_then(|r| r.ok())
+            .unwrap_or_else(|| Err("注册 ServiceWorker 自动附加超时".to_string()))
+    };
+    match outcome {
+        Ok(()) => log::info!("[embedded-browser-dock] 标签 {tab_id} 已开启 ServiceWorker 自动附加(启动前注入)"),
+        Err(e) => {
+            service_worker_autoattach_tabs()
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .remove(&tab_id);
+            log::debug!("[embedded-browser-dock] 标签 {tab_id} ServiceWorker 自动附加未开启: {e}");
+        }
+    }
+}
+
+#[cfg(target_os = "windows")]
+async fn handle_service_worker_attached(app: &AppHandle, tab_id: u64, raw: String) {
+    let Ok(v) = serde_json::from_str::<Value>(&raw) else {
+        return;
+    };
+    let Some(session_id) = v.get("sessionId").and_then(Value::as_str) else {
+        return;
+    };
+    let info = v.get("targetInfo").cloned().unwrap_or(Value::Null);
+    let target_type = info.get("type").and_then(Value::as_str).unwrap_or("");
+    let waiting = v
+        .get("waitingForDebugger")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    let Some(wv) = app.get_webview(&tab_label(tab_id)) else {
+        return;
+    };
+    if waiting && target_type == "service_worker" {
+        if let Some(spec) = tab_container_spec(app, tab_id) {
+            let prelude = container_worker_preludes()
+                .lock()
+                .ok()
+                .and_then(|m| m.get(&spec.id).cloned())
+                .unwrap_or_default();
+            let page_origin = wv
+                .url()
+                .ok()
+                .and_then(|u| Url::parse(u.as_str()).ok())
+                .map(|u| u.origin());
+            let target_origin = info
+                .get("url")
+                .and_then(Value::as_str)
+                .and_then(|u| Url::parse(u).ok())
+                .map(|u| u.origin());
+            let same_origin = page_origin.is_some() && page_origin == target_origin;
+            if same_origin && !prelude.is_empty() {
+                let message = json!({
+                    "id": 7401,
+                    "method": "Runtime.evaluate",
+                    "params": { "expression": prelude, "returnByValue": false, "awaitPromise": false }
+                })
+                .to_string();
+                let send_params = json!({ "sessionId": session_id, "message": message }).to_string();
+                match call_dock_cdp_method(&wv, "Target.sendMessageToTarget", send_params).await {
+                    Ok(_) => {
+                        if let Some(target_id) = info.get("targetId").and_then(Value::as_str) {
+                            service_worker_prelude_hashes()
+                                .lock()
+                                .unwrap_or_else(|e| e.into_inner())
+                                .insert(target_id.to_string(), worker_prelude_hash(&prelude));
+                        }
+                        log::info!("[embedded-browser-dock] 标签 {tab_id} 已在 ServiceWorker 启动前注入容器指纹");
+                    }
+                    Err(e) => log::debug!(
+                        "[embedded-browser-dock] 标签 {tab_id} ServiceWorker 启动前注入失败: {e}"
+                    ),
+                }
+            }
+        }
+    }
+    if waiting {
+        let resume = json!({
+            "id": 7402,
+            "method": "Runtime.runIfWaitingForDebugger",
+            "params": {}
+        })
+        .to_string();
+        let params = json!({ "sessionId": session_id, "message": resume }).to_string();
+        if let Err(e) = call_dock_cdp_method(&wv, "Target.sendMessageToTarget", params).await {
+            log::debug!("[embedded-browser-dock] 标签 {tab_id} ServiceWorker 放行失败: {e}");
+        }
+    }
+}
+
 /// 通过 WebView2 调试协议把容器 Worker 前置脚本注入该 WebView 下已启动的 ServiceWorker。
 /// WebView2 的 ServiceWorker 脚本下载不经过 per-webview 请求拦截层，因此改用根目标上的
 /// `Target.getTargets` 发现 service_worker 目标，`Target.attachToTarget`（非扁平）拿会话，
@@ -15488,6 +15680,10 @@ pub fn close_tab(app: &AppHandle, id: u64) -> Result<(), String> {
     set_dock_request_ua_identity(id, None);
     set_dock_request_container_id(id, None);
     service_worker_watch_generation()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .remove(&id);
+    service_worker_autoattach_tabs()
         .lock()
         .unwrap_or_else(|e| e.into_inner())
         .remove(&id);
@@ -19565,6 +19761,9 @@ mod tests {
         assert!(dock_src.contains("Target.sendMessageToTarget"));
         assert!(dock_src.contains("patch_container_service_workers"));
         assert!(dock_src.contains("service_worker_watch_alive"));
+        assert!(dock_src.contains("Target.setAutoAttach"));
+        assert!(dock_src.contains("handle_service_worker_attached"));
+        assert!(dock_src.contains("Runtime.runIfWaitingForDebugger"));
         let gen = arm_service_worker_watch(987654);
         assert!(service_worker_watch_alive(987654, gen));
         assert!(!service_worker_watch_alive(987654, gen.saturating_sub(1)));
