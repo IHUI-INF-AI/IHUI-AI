@@ -203,6 +203,8 @@ def test_tool_descriptions_mention_all_actions():
     assert "scriptReadiness" in FINANCE_TAX_DESCRIPTION
     assert "scriptBlockers" in FINANCE_TAX_DESCRIPTION
     assert "scriptPending" in FINANCE_TAX_DESCRIPTION
+    assert "稳定定位器" in FINANCE_TAX_DESCRIPTION
+    assert "selector" in FINANCE_TAX_DESCRIPTION
     assert "voucherPending" in FINANCE_TAX_DESCRIPTION
     assert "postFiling" in FINANCE_TAX_DESCRIPTION
     assert "accrualBackfill" in FINANCE_TAX_DESCRIPTION
