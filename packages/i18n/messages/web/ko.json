@@ -11614,6 +11614,23 @@
       "endpointMissing": "보고서 API가 설정되지 않았습니다",
       "loadFailed": "과정 학습 보고서를 불러오지 못했습니다",
       "noData": "데이터 없음"
+    },
+    "adapterConfigForm": {
+      "mustEnable": "{label}을(를) 활성화해야 합니다",
+      "requiredField": "{label}은(는) 필수 항목입니다",
+      "saved": "{name} 어댑터가 저장되었습니다",
+      "saveFailed": "저장 실패",
+      "testSent": "테스트 메시지를 {name}에 보냈습니다",
+      "testSendFailedPrefix": "테스트 전송 실패:{reason}",
+      "unknownError": "알 수 없는 오류",
+      "testSendFailed": "테스트 전송 실패",
+      "inbound": "수신:{type}",
+      "signatureVerify": " · 서명 검증 {header}({encoding})",
+      "noSignature": " · 서명 검증 없음",
+      "enable": "활성화",
+      "enableName": "{name} 활성화",
+      "saveConfig": "설정 저장",
+      "testSend": "테스트 전송"
     }
   },
   "connectors": {

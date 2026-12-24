@@ -11584,6 +11584,23 @@
       "endpointMissing": "報表介面未設定",
       "loadFailed": "課程學習報表載入失敗",
       "noData": "暫無資料"
+    },
+    "adapterConfigForm": {
+      "mustEnable": "{label} 必須開啟",
+      "requiredField": "{label} 為必填項",
+      "saved": "{name} 適配器已儲存",
+      "saveFailed": "儲存失敗",
+      "testSent": "測試訊息已傳送到 {name}",
+      "testSendFailedPrefix": "測試傳送失敗:{reason}",
+      "unknownError": "未知錯誤",
+      "testSendFailed": "測試傳送失敗",
+      "inbound": "入站:{type}",
+      "signatureVerify": " · 驗簽 {header}({encoding})",
+      "noSignature": " · 無驗簽",
+      "enable": "啟用",
+      "enableName": "啟用 {name}",
+      "saveConfig": "儲存設定",
+      "testSend": "測試傳送"
     }
   },
   "connectors": {
