@@ -177,6 +177,13 @@ test('切色后流量优先走新活跃色,且幂等 GET 遇上游 5xx 自动补
     }, 3000)
     slowClient.destroy()
 
+    // 滚动重载期间旧 worker 仍在服务:新 worker 的状态接口必须汇总旧 worker 上报的在途数。
+    const fakeReport = path.join(tmpDir, 'router-active-99999.json')
+    fs.writeFileSync(fakeReport, JSON.stringify({ pid: 99999, ports: { [greenPort]: 2 }, updatedAt: Date.now() }))
+    const aggJson = JSON.parse((await request(routerPort, '/__bg/status')).body)
+    assert.ok(Number(aggJson.upstreamActive?.[greenPort] || 0) >= 2, `未汇总旧 worker 在途数:${JSON.stringify(aggJson)}`)
+    fs.rmSync(fakeReport, { force: true })
+
     // 再切回 blue:旧构建缓存过的 green 首页 HTML 必须立即作废,不得继续吐出带旧 chunk 引用页面。
     modes.blue = 200
     writeState('blue')

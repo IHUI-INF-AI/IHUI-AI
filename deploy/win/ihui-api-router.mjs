@@ -124,6 +124,57 @@ function upstreamActiveCounts() {
   for (const [port, set] of upstreamSockets) out[port] = set.size
   return out
 }
+// 滚动重载期间新旧 worker 并存, /__bg/status 必须汇总各存活 worker 的在途连接,
+// 否则新 worker 会报 0,排空逻辑会误以为旧色空闲而提前重启,截断旧 worker 仍在送的长流。
+const ACTIVE_REPORT_DIR = path.dirname(STATE_FILE)
+const ACTIVE_REPORT_FILE = path.join(ACTIVE_REPORT_DIR, `router-active-${process.pid}.json`)
+function writeActiveReport() {
+  try {
+    fs.mkdirSync(ACTIVE_REPORT_DIR, { recursive: true })
+    const tmp = `${ACTIVE_REPORT_FILE}.tmp`
+    fs.writeFileSync(
+      tmp,
+      JSON.stringify({ pid: process.pid, ports: upstreamActiveCounts(), updatedAt: Date.now() }),
+      'utf8',
+    )
+    // 原子替换,避免对侧 worker 读到半截 JSON 把非零在途数误判成 0 提前结束排空。
+    fs.renameSync(tmp, ACTIVE_REPORT_FILE)
+  } catch {
+    /* 统计落盘失败不影响主链路,最坏退化为单 worker 口径 */
+  }
+}
+function cleanupActiveReport() {
+  try {
+    fs.unlinkSync(ACTIVE_REPORT_FILE)
+  } catch {
+    /* 已被清理/未写入 */
+  }
+}
+function aggregatedUpstreamActiveCounts() {
+  const out = upstreamActiveCounts()
+  const allowed = new Set([state.blue, state.green].filter(Boolean).map(String))
+  try {
+    for (const name of fs.readdirSync(ACTIVE_REPORT_DIR)) {
+      const m = /^router-active-(\d+)\.json$/.exec(name)
+      if (!m || Number(m[1]) === process.pid) continue
+      try {
+        const data = JSON.parse(fs.readFileSync(path.join(ACTIVE_REPORT_DIR, name), 'utf8'))
+        if (!data || Number(data.pid) !== Number(m[1])) continue
+        if (Date.now() - Number(data.updatedAt || 0) > 5000) continue
+        for (const [port, count] of Object.entries(data.ports || {})) {
+          if (!allowed.has(String(port))) continue
+          const n = Number(count) || 0
+          if (n > 0) out[port] = (Number(out[port]) || 0) + n
+        }
+      } catch {
+        /* 对侧 worker 正在写,跳过本次汇总 */
+      }
+    }
+  } catch {
+    /* 目录不可读时退回本进程计数 */
+  }
+  return out
+}
 
 function probeOnePort(port) {
   return new Promise((resolve) => {
@@ -819,7 +870,7 @@ const server = http.createServer(async (req, res) => {
       ok: true,
       active: state.active,
       upstream: state[state.active],
-      upstreamActive: upstreamActiveCounts(),
+      upstreamActive: aggregatedUpstreamActiveCounts(),
       remotePort: remotePin.port,
       remoteSockets: remotePin.size,
     })
@@ -1807,6 +1858,10 @@ server.prependListener('upgrade', (req, socket) => {
 
 server.listen(LISTEN_PORT, LISTEN_HOST, () => {
   log('info', 'listening', { addr: `${LISTEN_HOST}:${LISTEN_PORT}` })
+  writeActiveReport()
+  const activeReportTimer = setInterval(writeActiveReport, 500)
+  if (activeReportTimer.unref) activeReportTimer.unref()
+  process.once('exit', cleanupActiveReport)
   void reconcileActiveAtBoot()
   // 起手先把远控钉在活跃色；之后随状态切换/健康变化成组迁移。
   syncRemotePin({ force: true })
