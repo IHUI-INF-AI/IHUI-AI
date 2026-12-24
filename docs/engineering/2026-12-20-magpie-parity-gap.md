@@ -3157,3 +3157,13 @@
 - **验证读数**：`relay-magpie-artifacts-share.test.ts` **9/9 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：直接扩展现有访客联网计数状态文件与 `consumeShareVisitorNet` 内部函数、复用 `withShareLock` 跨进程锁，没有另建第二套限流文件或内存计数器。
 - **边界说明**：历史 `codes/checks` 字段与窗口保持不变并兼容旧文件；bundle 被限流时不消耗邀请链接次数（在 `readShareBundle` 之前判断）；共享资产被限流时不读取磁盘文件，也不影响已获邀访客的门禁判定顺序。
+
+### 第 450 批（2026-12-24）：发布清理崩溃遗留版本目录并保证更新时间戳严格递增
+
+- **缺口与目标**：上游要求版本目录先在临时位置写完再改名，未登记的 `v<n>` 目录由后续发布清理，且 `updated` 毫秒时间戳必须严格晚于上次发布，同一毫秒内连续发布也能稳定按发布先后排序。本仓发布已用临时目录和原子改名，但崩溃遗留的 `.v*.tmp` 与未登记 `v<n>` 目录不会清理，可能让同号版本发布报冲突；`updated` 直接取时钟，同一毫秒内两次发布会并列，列表顺序退化为随机 id。
+- **实现**：
+  - `services/relay-magpie-artifacts.ts`：新增 `cleanupAbandonedArtifactVersions`，在持有制品锁后、创建本次临时目录前清掉崩溃遗留的 `.v*.tmp` 与 meta 未登记的 `v<n>` 目录；发布时间戳取 `max(当前毫秒, 上次 updated+1, 上版 time+1)`，版本 `time` 与制品 `updated` 同源。
+  - `tests/relay-magpie-artifacts-publish-meta.test.ts`：冻结时钟连续发布两个新制品与一个续版，断言续版 `updated` 严格递增、列表顺序为最近发布在前；伪造成遗留临时目录与未登记 `v9` 后发布，断言被清理且新版本正常落盘。
+- **验证读数**：`relay-magpie-artifacts-publish-meta.test.ts` **5/5**、`relay-magpie-artifacts-mcp.test.ts` **9/9** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有发布锁、临时目录改名流程与 `listArtifactMetas` 排序，没有另建版本清理任务或第二套时间戳来源。
+- **边界说明**：清理只在持有制品锁时执行，不影响正常已登记版本与上一版文件硬链接；同毫秒发布不再并列，历史制品仍按既有 `updated` 与 id 顺序展示；崩溃后同名版本目录可被下一次发布自动回收，不再需要人工删盘。

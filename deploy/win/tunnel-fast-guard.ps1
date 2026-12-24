@@ -264,7 +264,7 @@ function Invoke-RouterWatch([string]$key, [string]$label, [string]$probeUrl, [st
     $frontAlive = $true
     try {
       $aiPort = ([uri]$AiHealthUrl).Port
-      $frontListeners = @(Get-NetTCPConnection -LocalPort $aiPort -State Listen -ErrorAction Stop)
+      $frontListeners = @([System.Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners() | Where-Object { $_.Port -eq $aiPort })
       $frontProbeOk = $true
       $frontAlive = ($frontListeners.Count -gt 0)
     } catch {}
