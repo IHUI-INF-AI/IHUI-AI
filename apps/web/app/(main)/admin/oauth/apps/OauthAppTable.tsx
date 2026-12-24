@@ -10,7 +10,7 @@ import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'
-import { STATUS_LABEL, STATUS_STYLE } from './helpers'
+import { STATUS_LABEL_KEY, STATUS_STYLE } from './helpers'
 import type { OAuthApp } from './types'
 
 interface Props {
@@ -84,7 +84,7 @@ export function OauthAppTable({ list, isLoading, togglePending, onToggle, onDele
             )}
           >
             <ShieldCheck className="h-3 w-3" />
-            {STATUS_LABEL[a.status]}
+            {t(STATUS_LABEL_KEY[a.status])}
           </span>
         </>
       ),

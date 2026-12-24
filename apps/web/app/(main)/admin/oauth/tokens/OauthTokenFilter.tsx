@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { SearchFilterBar } from '@/components/admin/search-filter-bar'
 import { SEARCH_FIELDS } from './helpers'
 import type { FormState } from './types'
@@ -17,10 +18,11 @@ interface Props {
 }
 
 export function OauthTokenFilter({ search, setSearch, onSearch, onReset }: Props) {
+  const t = useTranslations('admin.oauthTokens')
   return (
     <SearchFilterBar
       search={search}
-      fields={SEARCH_FIELDS}
+      fields={SEARCH_FIELDS.map((f) => ({ key: f.key, label: t(f.label) }))}
       onFieldChange={(key, value) => setSearch((prev) => ({ ...prev, [key]: value }))}
       onSearch={onSearch}
       onReset={onReset}
