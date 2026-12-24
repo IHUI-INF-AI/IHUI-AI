@@ -12120,6 +12120,60 @@
       "severityWarning": "경고",
       "severityNote": "안내",
       "close": "닫기"
+    },
+    "pluginAuthRow": {
+      "servingPlugin": "현재 서비스 플러그인",
+      "usePlugin": "이 플러그인 사용",
+      "signedInWithCred": "로그인됨({cred})",
+      "signedIn": "로그인됨",
+      "notSignedIn": "로그인 안 됨",
+      "logout": "로그아웃",
+      "loginMethod": "로그인 방식",
+      "methodOption": "{label}({type})",
+      "selectPlaceholder": "선택하세요",
+      "login": "로그인",
+      "pendingLogin": "로그인 대기({plugin}):",
+      "openAuthPage": "인증 페이지 열기",
+      "oauthCodeAria": "OAuth 콜백 code",
+      "pasteCode": "인증 code 붙여넣기",
+      "pasteCallback": "필요하면 콜백 파라미터 붙여넣기",
+      "completeLogin": "로그인 완료"
+    },
+    "agentLibraryRemoteItem": {
+      "kindInstructions": "지시",
+      "kindMcp": "MCP",
+      "kindSkills": "스킬",
+      "kindSubagents": "서브에이전트",
+      "warnBadge": "보안 경고 {count}",
+      "noDesc": "(설명 없음)",
+      "anonymous": "익명 작성자",
+      "scanFailed": "사전 검사 실패: {error}",
+      "viewScan": "보안 검사 보기",
+      "install": "다운로드 및 설치"
+    },
+    "agentLibrarySubagents": {
+      "deleted": "Library에서 서브에이전트 삭제됨",
+      "deleteFailed": "서브에이전트 삭제 실패",
+      "title": "서브에이전트 Subagents",
+      "desc": "한 번 작성하면 Claude Code / Codex / OpenCode / Gemini CLI / Qwen Code 각각의 네이티브 형식으로 기록됩니다. 직접 수정한 파일은 덮어쓰거나 삭제하지 않습니다.",
+      "empty": "아직 서브에이전트가 없습니다.",
+      "appliesTo": "적용 대상: {list}",
+      "appliesAll": "적용 대상: 모든 Agent",
+      "listSep": ", ",
+      "edit": "편집",
+      "deleteAria": "서브에이전트 {name} 삭제"
+    },
+    "relayInsightsPage": {
+      "sevCritical": "심각",
+      "sevWarning": "경고",
+      "sevInfo": "안내",
+      "title": "운영 인사이트",
+      "live": "실시간",
+      "subtitle": "외부 업무 실측 데이터로 자동 진단: 오류 급증, 비용 이상, 용량 경고, 느린 호출, 무료 노출. 관리자, 개발 테스트 및 내부 호출은 제외했습니다. 할당량, 라우팅 실시간 미리보기, 계정 풀 정책, 개인정보 마스킹 상태도 요약합니다.",
+      "reanalyze": "다시 분석",
+      "analyzing": "분석 중...",
+      "allNormal": "모두 정상: 오류 급증, 비용 이상 또는 용량 위험이 감지되지 않았습니다.",
+      "suggestion": "제안:"
     }
   },
   "connectors": {

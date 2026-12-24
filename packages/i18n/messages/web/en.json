@@ -12090,6 +12090,60 @@
       "severityWarning": "Warning",
       "severityNote": "Note",
       "close": "Close"
+    },
+    "pluginAuthRow": {
+      "servingPlugin": "Serving Plugin",
+      "usePlugin": "Use This Plugin",
+      "signedInWithCred": "Signed in ({cred})",
+      "signedIn": "Signed in",
+      "notSignedIn": "Not signed in",
+      "logout": "Sign Out",
+      "loginMethod": "Login Method",
+      "methodOption": "{label} ({type})",
+      "selectPlaceholder": "Select",
+      "login": "Sign In",
+      "pendingLogin": "Pending sign-in ({plugin}):",
+      "openAuthPage": "Open Authorization Page",
+      "oauthCodeAria": "OAuth callback code",
+      "pasteCode": "Paste authorization code",
+      "pasteCallback": "Paste callback param if needed",
+      "completeLogin": "Complete Sign-in"
+    },
+    "agentLibraryRemoteItem": {
+      "kindInstructions": "Instructions",
+      "kindMcp": "MCP",
+      "kindSkills": "Skills",
+      "kindSubagents": "Subagents",
+      "warnBadge": "Security warning {count}",
+      "noDesc": "(No description)",
+      "anonymous": "Anonymous author",
+      "scanFailed": "Precheck failed: {error}",
+      "viewScan": "View Security Check",
+      "install": "Download and Install"
+    },
+    "agentLibrarySubagents": {
+      "deleted": "Subagent deleted from Library",
+      "deleteFailed": "Failed to delete subagent",
+      "title": "Subagents",
+      "desc": "Write once; saved in each native format for Claude Code / Codex / OpenCode / Gemini CLI / Qwen Code. Files you edited manually are never overwritten or deleted.",
+      "empty": "No subagents yet.",
+      "appliesTo": "Applies to: {list}",
+      "appliesAll": "Applies to: All Agents",
+      "listSep": ", ",
+      "edit": "Edit",
+      "deleteAria": "Delete subagent {name}"
+    },
+    "relayInsightsPage": {
+      "sevCritical": "Critical",
+      "sevWarning": "Warning",
+      "sevInfo": "Info",
+      "title": "Operations Insights",
+      "live": "Live",
+      "subtitle": "Automatic diagnosis from measured external traffic: error spikes, cost anomalies, capacity warnings, slow calls and free-tier exposure; admin, dev/test and internal calls excluded. Also summarizes quotas, live routing preview, pool policies and privacy masking status.",
+      "reanalyze": "Reanalyze",
+      "analyzing": "Analyzing...",
+      "allNormal": "All normal: no error spikes, cost anomalies or capacity risks detected.",
+      "suggestion": "Suggestion:"
     }
   },
   "connectors": {

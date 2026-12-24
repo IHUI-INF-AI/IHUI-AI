@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Loader2 } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { PluginAuthUsageCard, type AuthUsageView } from './plugin-auth-usage'
@@ -70,6 +71,7 @@ interface Props {
   checkinBusy?: boolean
 }
 
+type TFn = (key: string, values?: Record<string, string | number>) => string
 const FIELD_CLASS =
   'rounded-md bg-background px-2 py-1 text-label outline-none ring-1 ring-line-container focus:ring-2 focus:ring-line-focus'
 
@@ -97,6 +99,7 @@ export function PluginAuthRow({
   onCheckin,
   checkinBusy = false,
 }: Props) {
+  const t = useTranslations('admin.pluginAuthRow') as unknown as TFn
   const method = row.methods.find((m) => m.index === methodIndex) ?? row.methods[0]
   return (
     <div className="space-y-2 rounded-md bg-muted/40 p-2 text-label">
@@ -108,11 +111,11 @@ export function PluginAuthRow({
         <span className="text-muted-foreground">plugin: {row.plugin}</span>
         {row.serves ? (
           <span className="rounded bg-sky-500/10 px-1.5 py-0.5 text-label text-sky-700 dark:text-sky-400">
-            当前服务插件
+            {t('servingPlugin')}
           </span>
         ) : (
           <Button size="sm" variant="outline" onClick={onUse} disabled={busy}>
-            改用此插件
+            {t('usePlugin')}
           </Button>
         )}
         <span
@@ -123,12 +126,14 @@ export function PluginAuthRow({
           }
         >
           {row.signedIn
-            ? `已登录${row.credentialType ? `（${row.credentialType}）` : ''}`
-            : '未登录'}
+            ? row.credentialType
+              ? t('signedInWithCred', { cred: row.credentialType })
+              : t('signedIn')
+            : t('notSignedIn')}
         </span>
         {row.signedIn ? (
           <Button size="sm" variant="outline" onClick={onLogout} disabled={busy}>
-            退出登录
+            {t('logout')}
           </Button>
         ) : null}
         {row.signedIn && (row.supportsCheckin || row.lastCheckin) ? (
@@ -155,7 +160,7 @@ export function PluginAuthRow({
         <div className="flex flex-wrap items-end gap-2">
           {row.methods.length > 1 ? (
             <label className="flex flex-col gap-1">
-              <span className="text-muted-foreground">登录方式</span>
+              <span className="text-muted-foreground">{t('loginMethod')}</span>
               <select
                 value={methodIndex}
                 onChange={(e) => onMethodPick(Number(e.target.value))}
@@ -163,14 +168,14 @@ export function PluginAuthRow({
               >
                 {row.methods.map((m) => (
                   <option key={m.index} value={m.index}>
-                    {m.label}（{m.type}）
+                    {t('methodOption', { label: m.label, type: m.type })}
                   </option>
                 ))}
               </select>
             </label>
           ) : (
             <span className="text-muted-foreground">
-              {method?.label}（{method?.type}）
+              {method ? t('methodOption', { label: method.label, type: method.type }) : ''}
             </span>
           )}
 
@@ -183,7 +188,7 @@ export function PluginAuthRow({
                   onChange={(e) => onInput(prompt.key, e.target.value)}
                   className={`min-w-[160px] ${FIELD_CLASS}`}
                 >
-                  <option value="">请选择</option>
+                  <option value="">{t('selectPlaceholder')}</option>
                   {prompt.options.map((opt) => (
                     <option key={opt.value} value={opt.value}>
                       {opt.label}
@@ -205,7 +210,7 @@ export function PluginAuthRow({
 
           <Button size="sm" onClick={onStart} disabled={busy || !method}>
             {starting ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : null}
-            登录
+            {t('login')}
           </Button>
         </div>
       ) : null}
@@ -213,9 +218,9 @@ export function PluginAuthRow({
       {pending ? (
         <div className="space-y-2 rounded-xs bg-background p-2">
           <p>
-            待完成登录（{pending.plugin}）：
+            {t('pendingLogin', { plugin: pending.plugin })}
             <a href={pending.url} target="_blank" rel="noreferrer" className="break-all underline">
-              打开授权页
+              {t('openAuthPage')}
             </a>
           </p>
           {pending.instructions ? (
@@ -223,8 +228,8 @@ export function PluginAuthRow({
           ) : null}
           <div className="flex flex-wrap items-center gap-2">
             <input
-              aria-label="OAuth 回调 code"
-              placeholder={pending.requiresCode ? '粘贴授权 code' : '若需要，粘贴回调参数'}
+              aria-label={t('oauthCodeAria')}
+              placeholder={pending.requiresCode ? t('pasteCode') : t('pasteCallback')}
               value={code}
               onChange={(e) => onCode(e.target.value)}
               className={`min-w-[200px] ${FIELD_CLASS}`}
@@ -234,7 +239,7 @@ export function PluginAuthRow({
               onClick={onComplete}
               disabled={busy || (pending.requiresCode && !code.trim())}
             >
-              完成登录
+              {t('completeLogin')}
             </Button>
           </div>
         </div>
