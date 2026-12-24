@@ -6,7 +6,8 @@
  * 不依赖 usemagpie.ai 或任何付费服务。
  */
 import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto'
-import { existsSync, promises as fs } from 'node:fs'
+import { existsSync, promises as fs, readFileSync } from 'node:fs'
+import { isIP } from 'node:net'
 import { join } from 'node:path'
 import { acquireFileLock, FileLockError } from './relay-magpie-file-lock.js'
 import {
@@ -37,6 +38,7 @@ import {
 } from './relay-magpie-artifacts.js'
 
 export const SHARE_FILE_NAME = 'share.json'
+export const SHARE_SITE_CONFIG_NAME = 'share_site.json'
 export const SHARE_INDEX_NAME = 'shares-index.json'
 export const SHARE_ACCOUNTS_NAME = 'visitor-accounts.json'
 export const SHARE_VISITOR_NET_NAME = 'share-visitor-net.json'
@@ -160,8 +162,128 @@ export interface ShareBundle {
   assets: ShareBundleAsset[]
 }
 
+function shareSiteConfigPath(env: NodeJS.ProcessEnv): string {
+  return join(artifactsDir(env), SHARE_SITE_CONFIG_NAME)
+}
+
+function isPrivateShareHost(hostname: string): boolean {
+  const host = hostname
+    .toLowerCase()
+    .replace(/^\[|\]$/g, '')
+    .replace(/\.$/, '')
+  if (!host) return false
+  const kind = isIP(host)
+  if (kind === 4) {
+    const parts = host.split('.').map(Number)
+    return (
+      parts[0] === 127 ||
+      parts[0] === 10 ||
+      (parts[0] === 172 && parts[1]! >= 16 && parts[1]! <= 31) ||
+      (parts[0] === 192 && parts[1] === 168) ||
+      (parts[0] === 169 && parts[1] === 254)
+    )
+  }
+  if (kind === 6) return host === '::1' || /^f[cd]/i.test(host) || /^fe[89ab]/i.test(host)
+  if (host === 'localhost' || !host.includes('.')) return true
+  return ['.localhost', '.local', '.lan', '.internal', '.home.arpa'].some((end) =>
+    host.endsWith(end),
+  )
+}
+
+/** 校验并规范化自定义分享基础地址：https，或本机/局域网 http；拒绝凭据、查询串与片段。 */
+export function normalizeShareSite(raw: string): string {
+  const value = raw.trim().replace(/\/+$/, '')
+  if (!value) return ''
+  let url: URL
+  try {
+    url = new URL(value)
+  } catch {
+    throw new ArtifactError(
+      'bad_request',
+      'share site must be an http(s) base URL with a host, e.g. https://share.example.com',
+    )
+  }
+  if (
+    (url.protocol !== 'http:' && url.protocol !== 'https:') ||
+    !url.host ||
+    url.username ||
+    url.password ||
+    url.search ||
+    url.hash
+  ) {
+    throw new ArtifactError(
+      'bad_request',
+      'share site must be an http(s) base URL with a host, e.g. https://share.example.com',
+    )
+  }
+  if (url.protocol === 'http:' && !isPrivateShareHost(url.hostname)) {
+    throw new ArtifactError(
+      'bad_request',
+      'a share site is reached over https; plain http is for this computer and the local network only',
+    )
+  }
+  return `${url.protocol}//${url.host}${url.pathname.replace(/\/+$/, '')}`
+}
+
+/** 读取 share_site.json 中持久化的自定义分享地址；文件缺失或损坏时回落空串。 */
+export function ConfiguredShareSite(env: NodeJS.ProcessEnv = process.env): string {
+  try {
+    const parsed = JSON.parse(readFileSync(shareSiteConfigPath(env), 'utf8')) as {
+      url?: unknown
+    }
+    if (!parsed || typeof parsed.url !== 'string') return ''
+    try {
+      return normalizeShareSite(parsed.url)
+    } catch {
+      return ''
+    }
+  } catch {
+    return ''
+  }
+}
+
+/** 持久化自定义分享基础地址；空串清除配置。只影响之后新建的分享链接，旧链接的 url 不改写。 */
+export async function SetShareSite(
+  raw: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<string> {
+  const clean = normalizeShareSite(raw)
+  const path = shareSiteConfigPath(env)
+  if (!clean) {
+    try {
+      await fs.unlink(path)
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e
+    }
+    return ''
+  }
+  await fs.mkdir(artifactsDir(env), { recursive: true })
+  const tmp = `${path}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`
+  try {
+    await fs.writeFile(tmp, JSON.stringify({ url: clean }, null, 2), 'utf8')
+    await fs.rename(tmp, path)
+  } catch (e) {
+    await fs.rm(tmp, { force: true }).catch(() => undefined)
+    throw e
+  }
+  return clean
+}
+
+/** 当前生效的分享基础地址：MAGPIE_SHARE_SITE 环境变量 > share_site.json > 本部署公共地址。 */
+export function EffectiveShareSite(env: NodeJS.ProcessEnv = process.env): string {
+  const fromEnv = String(env.MAGPIE_SHARE_SITE ?? '').trim()
+  if (fromEnv) {
+    try {
+      return normalizeShareSite(fromEnv)
+    } catch {
+      // 无效环境变量按未配置处理，避免生成打不开的外链
+    }
+  }
+  return ConfiguredShareSite(env) || artifactUrlBase(env).replace(/\/+$/, '')
+}
+
 function shareBase(env: NodeJS.ProcessEnv = process.env): string {
-  return artifactUrlBase(env).replace(/\/+$/, '')
+  return EffectiveShareSite(env)
 }
 
 export function isShareRole(v: unknown): v is ShareRole {

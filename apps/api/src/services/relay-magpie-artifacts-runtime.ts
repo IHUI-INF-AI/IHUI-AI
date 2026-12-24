@@ -1282,7 +1282,7 @@ function serializeLiveDoc(){
     var t=scripts[j].textContent||"";
     if(t.indexOf("window.claude && window.claude.use")>=0||t.indexOf("window.claude&&window.claude.use")>=0||t.indexOf("window.__MAGPIE_ARTIFACT__=")>=0)removeNode(scripts[j]);
   }
-  return "<!doctype html>\n"+clone.outerHTML;
+  return "\x3c!doctype html>\n"+clone.outerHTML;
 }
 function blob64(blob){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){var s=String(r.result||"");res(s.slice(s.indexOf(",")+1))};r.onerror=function(){rej(r.error||new Error("read failed"))};r.readAsDataURL(blob)})}
 function fileEntry(v){
