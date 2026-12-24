@@ -32,3 +32,8 @@ test('活跃色后端端口无监听时跳过连续三次观察阈值立即处�
   assert.match(source, /\$activePortMissing\s*=\s*\(-not\s*\(Test-LocalPortOpen \$activePort\)\)/)
   assert.match(source, /if\s*\(\$activePortMissing\)\s*\{[\s\S]*?\$streak\s*=\s*\$BackendFailThreshold/)
 })
+
+test('cloudflared 计划任务已停止时跳过三次观察阈值立即恢复，运行中异常仍保留阈值', () => {
+  assert.match(source, /function Test-ScheduledTaskNotRunning\(\[string\]\$Name\)\s*\{[\s\S]*?Get-ScheduledTask[\s\S]*?Running[\s\S]*?Queued[\s\S]*?Unknown/)
+  assert.match(source, /if\s*\(Test-ScheduledTaskNotRunning \$task\)\s*\{[\s\S]*?\$streak\s*=\s*\$FailThreshold/)
+})
