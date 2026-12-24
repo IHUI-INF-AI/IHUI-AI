@@ -126,6 +126,9 @@ describe('Magpie Artifacts shell tools: version diff and DB browser', () => {
     expect(ARTIFACT_SHELL_JS).toContain('db_browse')
     expect(ARTIFACT_SHELL_JS).toContain('db_put')
     expect(ARTIFACT_SHELL_JS).toContain('db_delete')
+    expect(ARTIFACT_SHELL_JS).toContain('pinarea')
+    expect(ARTIFACT_SHELL_JS).toContain('w:t.anchor.w')
+    expect(ARTIFACT_SHELL_JS).toContain('p.w=t.anchor.w')
     expect(() => new Function(ARTIFACT_SHELL_JS)).not.toThrow()
   })
 

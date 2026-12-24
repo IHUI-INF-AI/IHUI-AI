@@ -85,6 +85,27 @@ describe('Magpie Artifacts comments store', () => {
     expect(thread.label).toBe('Hero')
     expect(thread.comments).toHaveLength(1)
 
+    const area = await startCommentThread(id, {
+      text: 'area note',
+      anchor: { path: '#hero', x: 0.1, y: 0.2, w: 0.3, h: 0.4 },
+      version: 1,
+    })
+    expect(area.anchor).toEqual({ path: '#hero', x: 0.1, y: 0.2, w: 0.3, h: 0.4 })
+    const areaMoved = await moveCommentThread(id, area.id, { x: 0.2, y: 0.3 })
+    expect(areaMoved.anchor).toEqual({ path: '#hero', x: 0.2, y: 0.3, w: 0.3, h: 0.4 })
+    await expect(
+      startCommentThread(id, {
+        text: 'bad area',
+        anchor: { path: '#hero', x: 0.1, y: 0.2, w: 0.3 },
+      }),
+    ).rejects.toMatchObject({ code: 'invalid' })
+    await expect(
+      startCommentThread(id, {
+        text: 'bad area',
+        anchor: { path: '#hero', x: 0.1, y: 0.2, w: -0.1, h: 0.2 },
+      }),
+    ).rejects.toMatchObject({ code: 'invalid' })
+
     const replied = await replyCommentThread(id, thread.id, { text: 'reply one' })
     expect(replied.thread.comments).toHaveLength(2)
     const resolved = await resolveCommentThread(id, thread.id, true)
@@ -98,7 +119,7 @@ describe('Magpie Artifacts comments store', () => {
     expect(humanReply.thread.resolved).toBe(false)
 
     const all = await listCommentThreads(id)
-    expect(all.map((t) => t.id)).toEqual([thread.id])
+    expect(all.map((t) => t.id)).toEqual([thread.id, area.id])
   })
 })
 
@@ -388,6 +409,13 @@ describe('Magpie Artifacts viewer shell and runtime comments', () => {
         can: () => Promise<{ can: string; role: string }>
         create: (input: Record<string, unknown>) => Promise<Record<string, unknown>>
         anchorFor: (el: unknown, x?: number, y?: number) => Record<string, unknown>
+        anchorAreaFor: (
+          el: unknown,
+          x1?: number,
+          y1?: number,
+          x2?: number,
+          y2?: number,
+        ) => Record<string, unknown>
         sendToClaude: (input?: Record<string, unknown>) => Promise<Record<string, unknown>>
         canSendToClaude: () => Promise<string>
         openComposer: (input?: Record<string, unknown>) => Promise<Record<string, unknown>>
@@ -408,6 +436,18 @@ describe('Magpie Artifacts viewer shell and runtime comments', () => {
       x: 0.25,
       y: 0.75,
     })
+    const areaAnchor = comments.anchorAreaFor(hero, 0.6, 0.7, 0.1, 0.2) as {
+      path: string
+      x: number
+      y: number
+      w: number
+      h: number
+    }
+    expect(areaAnchor.path).toBe('#hero')
+    expect(areaAnchor.x).toBeCloseTo(0.1)
+    expect(areaAnchor.y).toBeCloseTo(0.2)
+    expect(areaAnchor.w).toBeCloseTo(0.5)
+    expect(areaAnchor.h).toBeCloseTo(0.5)
     const out = await comments.create({ text: 'hello shell' })
     expect(out).toEqual({ thread: { id: 't_relay', comments: [{ text: 'relayed' }] } })
     expect(posted[0]).toMatchObject({
@@ -478,6 +518,7 @@ describe('Magpie Artifacts viewer shell and runtime comments', () => {
           { id: 't1', path: '#hero', x: 0.25, y: 0.5 },
           { bad: true },
           { id: 't2', path: '#missing', x: 0.5, y: 0.5 },
+          { id: 't3', path: '#hero', x: 0.1, y: 0.2, w: 0.3, h: 0.4 },
         ],
       },
     })
@@ -485,13 +526,54 @@ describe('Magpie Artifacts viewer shell and runtime comments', () => {
     expect(posted.find((m) => m.t === 'placed')).toMatchObject({
       source: 'magpie-page',
       t: 'placed',
-      map: { t1: { x: 50, y: 50 }, t2: null },
+      map: { t1: { x: 50, y: 50 }, t2: null, t3: { x: 20, y: 20, w: 60, h: 40 } },
     })
     listeners.message?.({
       source: parent,
       data: { magpie: 'artifact-shell', t: 'reveal', path: '#hero' },
     })
     expect(scrolled).toHaveLength(1)
+    const pickEvent = (x: number, y: number) => ({
+      target: hero,
+      button: 0,
+      clientX: x,
+      clientY: y,
+      preventDefault() {},
+      stopPropagation() {},
+    })
+    listeners.message?.({
+      source: parent,
+      data: { magpie: 'artifact-shell', t: 'comment-mode', on: true },
+    })
+    docListeners.pointerdown?.(pickEvent(50, 50))
+    docListeners.pointermove?.(pickEvent(55, 55))
+    docListeners.pointerup?.(pickEvent(55, 55))
+    expect(posted.filter((m) => m.t === 'pick')).toHaveLength(0)
+    docListeners.click?.(pickEvent(50, 50))
+    expect(posted.filter((m) => m.t === 'pick')).toHaveLength(1)
+    expect(posted.filter((m) => m.t === 'pick')[0]).toMatchObject({
+      anchor: { path: '#hero', x: 0.25, y: 0.5 },
+    })
+    listeners.message?.({
+      source: parent,
+      data: { magpie: 'artifact-shell', t: 'comment-mode', on: true },
+    })
+    docListeners.pointerdown?.(pickEvent(20, 10))
+    docListeners.pointermove?.(pickEvent(120, 60))
+    docListeners.pointerup?.(pickEvent(120, 60))
+    docListeners.click?.(pickEvent(120, 60))
+    const picks = posted.filter((m) => m.t === 'pick')
+    expect(picks).toHaveLength(2)
+    const dragged = (
+      picks[1] as {
+        anchor: { path: string; x: number; y: number; w: number; h: number }
+      }
+    ).anchor
+    expect(dragged.path).toBe('#hero')
+    expect(dragged.x).toBeCloseTo(0.1)
+    expect(dragged.y).toBeCloseTo(0.1)
+    expect(dragged.w).toBeCloseTo(0.5)
+    expect(dragged.h).toBeCloseTo(0.5)
     expect(ARTIFACT_SHELL_JS).toContain('__MAGPIE_SHELL__')
     expect(ARTIFACT_SHELL_JS).toContain('pinsEl')
     expect(ARTIFACT_SHELL_JS).toContain('d.t==="placed"')
