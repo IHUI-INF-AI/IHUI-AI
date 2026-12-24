@@ -31,6 +31,7 @@ import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { getTokens } from '../../theme/tokens'
 import { createMasterOpsStyles } from './master-ops-styles'
 import { FieldError } from '../../components/FieldError'
+import { EmptyState } from '../../components/ScreenStates'
 import type { TFunction } from '../../types'
 import { useMasterT } from './master-i18n'
 
@@ -159,7 +160,7 @@ export function MasterLedgerScreen({
 
           {showNumbers && summary.total === 0 ? (
             <View style={styles.section}>
-              <Text style={styles.sectionText}>{t('master.ledger.empty')}</Text>
+              <EmptyState bare title={t('master.ledger.empty')} colorScheme={colorScheme} />
             </View>
           ) : null}
 

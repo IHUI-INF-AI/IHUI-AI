@@ -138,7 +138,7 @@ export function MasterHealthScreen({
             </Text>
 
             {visible.length === 0 ? (
-              <Text style={styles.meta}>{t('masterHealth.filterEmpty')}</Text>
+              <EmptyState bare title={t('masterHealth.filterEmpty')} colorScheme={colorScheme} />
             ) : null}
 
             {visible.map((row) => {

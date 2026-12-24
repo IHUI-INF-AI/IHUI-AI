@@ -59,7 +59,7 @@ import type {
   MasterReportBatchFollowupOutcome,
 } from './use-master-reports'
 import { formatRunTime } from './master-org-meta'
-import { ErrorState } from '../../components/ScreenStates'
+import { EmptyState, ErrorState } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { useMasterT } from './master-i18n'
 
@@ -471,7 +471,7 @@ export function MasterReportsSheet({
           <Text style={styles.reportBodyHint}>{t('master.reports.loading')}</Text>
         ) : null}
         {!errorText && !loading && !hasItems ? (
-          <Text style={styles.reportBodyHint}>{t('master.reports.empty')}</Text>
+          <EmptyState dense title={t('master.reports.empty')} colorScheme={colorScheme} />
         ) : null}
 
         {hasItems ? (

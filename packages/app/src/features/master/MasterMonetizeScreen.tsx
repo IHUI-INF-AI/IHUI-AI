@@ -49,6 +49,7 @@ import { PageShell } from '../../components/PageShell'
 import { ErrorToast } from '../../components/ErrorToast'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { TextField } from '../../components/TextField'
+import { EmptyState } from '../../components/ScreenStates'
 import { getTokens } from '../../theme/tokens'
 import { createMasterOpsStyles } from './master-ops-styles'
 import { useMasterT } from './master-i18n'
@@ -346,7 +347,7 @@ export function MasterMonetizeScreen({
               </Text>
             </View>
             {artifacts.status === 'ok' && artifacts.data.total === 0 ? (
-              <Text style={styles.sectionText}>{t('master.monetize.s1.empty')}</Text>
+              <EmptyState bare title={t('master.monetize.s1.empty')} colorScheme={colorScheme} />
             ) : null}
             {artifactItems.length > 0 ? (
               <View style={styles.mutedBox}>
@@ -425,7 +426,7 @@ export function MasterMonetizeScreen({
                 <Text style={styles.subNote}>{t('master.monetize.draftLoading')}</Text>
               ) : null}
               {draftState.status === 'empty' ? (
-                <Text style={styles.subNote}>{t('master.monetize.draftEmpty')}</Text>
+                <EmptyState dense title={t('master.monetize.draftEmpty')} colorScheme={colorScheme} />
               ) : null}
               {draftState.status === 'error' ? (
                 <ErrorToast message={t('master.monetize.draftError')} />

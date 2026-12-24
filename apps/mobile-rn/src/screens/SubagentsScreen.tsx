@@ -15,7 +15,7 @@
  * - 端点失败时整页错误态 + 重试;支持下拉刷新。
  */
 import { rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
-import { SegmentedTabs } from '@ihui/rn-app'
+import { EmptyState, SegmentedTabs } from '@ihui/rn-app'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { Button, cardSurface, Refreshable } from '@ihui/ui-native'
@@ -258,7 +258,7 @@ export function SubagentsScreen() {
                   {t('subagents.queueTitle')}
                 </Text>
                 {queue.length === 0 ? (
-                  <Text className={`text-sm ${textTertiary}`}>{t('subagents.queueEmpty')}</Text>
+                  <EmptyState bare title={t('subagents.queueEmpty')} colorScheme={resolvedTheme} />
                 ) : (
                   queue.map((entry) => (
                     <View
@@ -295,12 +295,12 @@ export function SubagentsScreen() {
                 {t('subagents.activeTitle')}
               </Text>
               {dispatches.length === 0 ? (
-                <View className="items-center py-16">
-                  <Text className={`text-sm ${textSecondary}`}>{t('common.empty')}</Text>
-                  <Text className={`mt-1 text-xs ${textTertiary}`}>
-                    {t('subagents.activeEmpty')}
-                  </Text>
-                </View>
+                <EmptyState
+                  dense
+                  title={t('common.empty')}
+                  desc={t('subagents.activeEmpty')}
+                  colorScheme={resolvedTheme}
+                />
               ) : (
                 dispatches.map((d) => (
                   // 2026-12-08:详情屏从未落地(路由表里只有 Subagents),原先的 navigate
@@ -353,9 +353,7 @@ export function SubagentsScreen() {
                 {t('subagents.topologyTitle')}
               </Text>
               {!topology || topology.nodes.length === 0 ? (
-                <View className="items-center py-16">
-                  <Text className={`text-sm ${textSecondary}`}>{t('subagents.emptyTopology')}</Text>
-                </View>
+                <EmptyState dense title={t('subagents.emptyTopology')} colorScheme={resolvedTheme} />
               ) : (
                 <>
                   {topology.nodes.map((node) => (

@@ -581,7 +581,7 @@ export function MasterScheduleScreen({
                 {notice ? <Text style={styles.noticeText}>{notice}</Text> : null}
                 {error && items.length > 0 ? <ErrorToast message={error} /> : null}
                 {visible.length === 0 ? (
-                  <Text style={styles.meta}>{t('master.schedule.emptyFilter')}</Text>
+                  <EmptyState bare title={t('master.schedule.emptyFilter')} colorScheme={colorScheme} />
                 ) : (
                   visible.map((item) => {
                     const dispatch = item.kind === 'dispatch'

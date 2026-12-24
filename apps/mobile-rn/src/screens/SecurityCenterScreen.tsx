@@ -43,7 +43,7 @@ import {
   rnRadiusFor,
   DISPLAY_GLYPH_SIZES,
 } from '@ihui/design-tokens'
-import { PasswordField, ScreenSkeleton, TextField } from '@ihui/rn-app'
+import { EmptyState, PasswordField, ScreenSkeleton, TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -462,7 +462,7 @@ export default function SecurityCenterScreen() {
           {sessionsLoading ? (
             <ScreenSkeleton variant="list" count={2} colorScheme={resolvedTheme} />
           ) : sessions.length === 0 ? (
-            <Text style={styles.muted}>{t('settings.noAuthorizations')}</Text>
+            <EmptyState bare title={t('settings.noAuthorizations')} colorScheme={resolvedTheme} />
           ) : (
             sessions.map((s, i) => (
               <View key={s.id} style={[styles.row, i === sessions.length - 1 && styles.rowLast]}>
@@ -494,7 +494,7 @@ export default function SecurityCenterScreen() {
           {logsLoading ? (
             <ScreenSkeleton variant="list" count={2} colorScheme={resolvedTheme} />
           ) : logs.length === 0 ? (
-            <Text style={styles.muted}>{t('securityCenter.logs.empty')}</Text>
+            <EmptyState bare title={t('securityCenter.logs.empty')} colorScheme={resolvedTheme} />
           ) : (
             logs.map((l, i) => (
               <View key={l.id} style={[styles.row, i === logs.length - 1 && styles.rowLast]}>

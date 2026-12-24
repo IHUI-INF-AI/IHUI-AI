@@ -17,6 +17,7 @@ import { Button, CloseButton, Tappable } from '@ihui/ui-native'
 import { Brain, RefreshCw } from 'lucide-react-native'
 import { ICON_SIZES, rnSpacing, rnType } from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import { EmptyState } from '../../components/ScreenStates'
 import type { createMasterStyles } from './master-styles'
 import type { MasterMemoryGroup } from './master-screen-types'
 import { filterMemoryGroups } from './use-master-memory'
@@ -51,6 +52,7 @@ export function MasterMemorySheet({
   const t = useMasterT()
   const resolvedTitleLabel = titleLabel ?? t('master.memory.title')
   const resolvedEmptyLabel = emptyLabel ?? t('master.memory.empty')
+  const sheetColorScheme = tk.surface.bg === getTokens('dark').surface.bg ? 'dark' : 'light'
   // 记忆会越攒越多:只分组不搜索,找一条旧约定要一路翻。搜索在本地做,不再打接口。
   const [keyword, setKeyword] = useState('')
   if (!open) return null
@@ -122,16 +124,14 @@ export function MasterMemorySheet({
           <Text style={styles.sheetHint}>{t('master.memory.loading')}</Text>
         ) : null}
         {!error && !loading && allTotal === 0 ? (
-          <View style={styles.sheetEmpty}>
-            <Text style={styles.sheetEmptyText}>{resolvedEmptyLabel}</Text>
-          </View>
+          <EmptyState dense title={resolvedEmptyLabel} colorScheme={sheetColorScheme} />
         ) : null}
         {!error && allTotal > 0 && total === 0 ? (
-          <View style={styles.sheetEmpty}>
-            <Text style={styles.sheetEmptyText}>
-              {t('master.memory.noMatch', { keyword: keyword.trim() })}
-            </Text>
-          </View>
+          <EmptyState
+            dense
+            title={t('master.memory.noMatch', { keyword: keyword.trim() })}
+            colorScheme={sheetColorScheme}
+          />
         ) : null}
 
         {total > 0 ? (
