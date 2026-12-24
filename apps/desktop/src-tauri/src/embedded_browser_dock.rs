@@ -12213,11 +12213,34 @@ fn tab_emulation_viewport_active(tab_id: u64) -> bool {
         .is_some()
 }
 
-/// 页面模拟视口被清除后，把当前容器的屏幕/DPr 覆盖重新落回 CDP。
-async fn reapply_container_screen_cdp(app: &AppHandle, tab_id: u64, wv: &Webview) {
+/// 容器 CDP 覆盖中尚未被页面模拟状态覆盖的部分：重置/回滚/清空字段后补回到容器基线。
+fn container_emulation_cdp_calls_missing(
+    spec: &DockContainer,
+    state: &DockEmulationState,
+) -> Vec<(&'static str, String)> {
+    container_emulation_cdp_calls(spec)
+        .into_iter()
+        .filter(|(method, _)| match *method {
+            "Emulation.setTimezoneOverride" => state.timezone.is_none(),
+            "Emulation.setLocaleOverride" => state.locale.is_none(),
+            "Emulation.setDeviceMetricsOverride" => state.viewport.is_none(),
+            _ => true,
+        })
+        .collect()
+}
+
+/// 页面模拟清除某类字段后，把容器对应且未被页面模拟覆盖的时区/语言/屏幕 CDP 覆盖重新落回，
+/// 避免 reset / 清空字段 / 应用失败回滚把 CDP 环境留在宿主默认值。
+async fn reapply_container_cdp(
+    app: &AppHandle,
+    tab_id: u64,
+    wv: &Webview,
+    state: &DockEmulationState,
+) {
     if let Some(spec) = tab_container_spec(app, tab_id) {
-        if let Some(call) = container_screen_cdp_call(&spec) {
-            let _ = run_container_cdp_calls(wv, vec![call]).await;
+        let calls = container_emulation_cdp_calls_missing(&spec, state);
+        if !calls.is_empty() {
+            let _ = run_container_cdp_calls(wv, calls).await;
         }
     }
 }
@@ -12592,7 +12615,7 @@ pub async fn embedded_browser_dock_emulate(app: AppHandle, params: Value) -> Res
                 .lock()
                 .unwrap_or_else(|e| e.into_inner())
                 .remove(&tab_id);
-            reapply_container_screen_cdp(&app, tab_id, &wv).await;
+            reapply_container_cdp(&app, tab_id, &wv, &next).await;
             log::info!("[embedded-browser-dock] 已重置页面环境模拟 tab={tab_id}");
             return Ok(json!({
                 "ok": true,
@@ -12668,9 +12691,7 @@ pub async fn embedded_browser_dock_emulate(app: AppHandle, params: Value) -> Res
         .await
         {
             let _ = apply_emulation_fields(&wv, &prev, true, true, true, true, true).await;
-            if prev.viewport.is_none() {
-                reapply_container_screen_cdp(&app, tab_id, &wv).await;
-            }
+            reapply_container_cdp(&app, tab_id, &wv, &prev).await;
             return Err(format!("页面环境模拟失败: {err}"));
         }
         {
@@ -12681,9 +12702,7 @@ pub async fn embedded_browser_dock_emulate(app: AppHandle, params: Value) -> Res
                 store.insert(tab_id, next.clone());
             }
         }
-        if viewport_given && next.viewport.is_none() {
-            reapply_container_screen_cdp(&app, tab_id, &wv).await;
-        }
+        reapply_container_cdp(&app, tab_id, &wv, &next).await;
         log::info!(
             "[embedded-browser-dock] 页面环境模拟 tab={} applied={:?}",
             tab_id,
@@ -19307,6 +19326,53 @@ mod tests {
             serde_json::from_str(&container_screen_cdp_call(&dpr_only).unwrap().1).unwrap();
         assert_eq!(dpr_payload.get("deviceScaleFactor").and_then(Value::as_f64), Some(1.25));
         assert!(dpr_payload.get("screenWidth").is_none());
+    }
+
+    #[test]
+    fn container_cdp_missing_restores_only_unemulated_fields() {
+        let mut spec = default_container();
+        spec.timezone = Some("Asia/Tokyo".to_string());
+        spec.locale = Some("de-DE".to_string());
+        spec.device_pixel_ratio = Some(1.75);
+        spec.screen_width = Some(1440);
+        spec.screen_height = Some(900);
+        let names = |state: &DockEmulationState| -> Vec<&'static str> {
+            container_emulation_cdp_calls_missing(&spec, state)
+                .into_iter()
+                .map(|(method, _)| method)
+                .collect()
+        };
+        let base = names(&DockEmulationState::default());
+        assert!(base.contains(&"Emulation.setTimezoneOverride"));
+        assert!(base.contains(&"Emulation.setLocaleOverride"));
+        assert!(base.contains(&"Emulation.setDeviceMetricsOverride"));
+        let tz = DockEmulationState {
+            timezone: Some("America/New_York".to_string()),
+            ..Default::default()
+        };
+        let tz_names = names(&tz);
+        assert!(!tz_names.contains(&"Emulation.setTimezoneOverride"));
+        assert!(tz_names.contains(&"Emulation.setLocaleOverride"));
+        assert!(tz_names.contains(&"Emulation.setDeviceMetricsOverride"));
+        let vp = DockEmulationState {
+            viewport: Some(DockEmulationViewport {
+                width: 390,
+                height: 844,
+                device_scale_factor: 2.0,
+                mobile: true,
+            }),
+            ..Default::default()
+        };
+        let vp_names = names(&vp);
+        assert!(vp_names.contains(&"Emulation.setTimezoneOverride"));
+        assert!(vp_names.contains(&"Emulation.setLocaleOverride"));
+        assert!(!vp_names.contains(&"Emulation.setDeviceMetricsOverride"));
+        let both = DockEmulationState {
+            locale: Some("fr-FR".to_string()),
+            ..vp
+        };
+        let both_names = names(&both);
+        assert_eq!(both_names, vec!["Emulation.setTimezoneOverride"]);
     }
 
     #[test]
