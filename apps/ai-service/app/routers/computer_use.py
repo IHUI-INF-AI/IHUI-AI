@@ -195,8 +195,10 @@ async def _start_browser(sess: _UserBrowser) -> Any:
             "uv add playwright && uv run playwright install chromium"
         ) from e
 
+    from app.services.own_browser import OwnBrowserAsyncBrowser
+
     sess.playwright = await async_playwright().start()
-    sess.browser = await sess.playwright.chromium.launch(headless=True, args=_LAUNCH_ARGS)
+    sess.browser = OwnBrowserAsyncBrowser(sess.playwright)
     sess.context = await sess.browser.new_context(
         viewport={"width": 1280, "height": 800},
         locale="zh-CN",
@@ -205,7 +207,7 @@ async def _start_browser(sess: _UserBrowser) -> Any:
     sess.page = await sess.context.new_page()
     # AIS-035:打开后的每次网络请求(含重定向与子资源)都过 SSRF 尺子。
     await sess.context.route("**/*", _ssrf_route_guard)
-    logger.info("[computer_use] Chromium 已启动(user=%s)", sess.user_id)
+    logger.info("[computer_use] 已连接项目自有浏览器(user=%s)", sess.user_id)
     return sess.page
 
 

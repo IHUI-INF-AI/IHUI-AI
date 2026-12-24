@@ -12,11 +12,32 @@
 
 from __future__ import annotations
 
+import os
 from typing import Any
 
 from app.core.logging import get_logger
 
 logger = get_logger(__name__)
+
+
+def outbound_proxy_for(platform: str) -> str:
+    """返回平台出网代理(空串=直连)。
+
+    Playwright/Chromium 不读环境变量代理,必须显式传进 launch 选项。国内平台
+    继续直连,避免把账号登录态出口切到海外代理;YouTube/Google 系必须走代理。
+    优先级:PLAYWRIGHT_PROXY_URL > PUBLISH_<平台>_PROXY_URL > (仅 youtube)HTTPS_PROXY/HTTP_PROXY。
+    """
+    p = (platform or "").strip().lower()
+    keys = ["PLAYWRIGHT_PROXY_URL"]
+    if p:
+        keys.append(f"PUBLISH_{p.upper()}_PROXY_URL")
+    if p == "youtube":
+        keys.extend(["HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy"])
+    for key in keys:
+        val = (os.environ.get(key) or "").strip()
+        if val:
+            return val
+    return ""
 
 try:
     from playwright.async_api import async_playwright
@@ -301,9 +322,22 @@ async def verify_cookie_session(
                 platform=platform,
                 playwright_instance=p,
                 headless=True,
+                proxy_url=outbound_proxy_for(platform),
             )
             try:
-                await context.add_cookies(cookies)
+                # 2026-12-24:统一接项目自有浏览器(智汇AI内置浏览器)后,优先使用
+                # 内置浏览器 profile 里的现役登录态;只有现役缺登录 Cookie 时才把
+                # 账号快照补种进去,避免拿旧快照覆盖用户刚在内置浏览器里登录的新会话。
+                live = await context.cookies()
+                live_names = {(c.get("name") or "") for c in (live or [])}
+                if platform == "youtube":
+                    auth_names = {"SID", "HSID", "SSID", "SAPISID", "__Secure-1PSID", "__Secure-3PSID", "LOGIN_INFO"}
+                    should_seed = not bool(auth_names & live_names)
+                else:
+                    expected_names = {(c.get("name") or "") for c in cookies}
+                    should_seed = not bool(expected_names & live_names)
+                if should_seed:
+                    await context.add_cookies(cookies)
                 page = await context.new_page()
                 await page.goto(home, wait_until="domcontentloaded", timeout=25000)
                 await page.wait_for_timeout(4000)
@@ -320,5 +354,9 @@ async def verify_cookie_session(
             finally:
                 await close_stealth_context(browser, context)
     except Exception as e:
+        from app.services.own_browser import OwnBrowserUnavailable
+
+        if isinstance(e, OwnBrowserUnavailable):
+            return False, str(e)
         return False, f"cookie verify failed: {type(e).__name__}: {str(e)[:180]}"
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
