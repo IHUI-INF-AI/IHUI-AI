@@ -135,6 +135,22 @@ describe('后台工作台标签解析', () => {
     expect(dead).toEqual([])
   })
 
+  it('后台总览页有 5 个无入口页签组的落点，点击后由页签条接管同组子页', () => {
+    const dataSrc = readFileSync(join(here, '../admin-workspace-tabs-data.ts'), 'utf8')
+    expect(dataSrc).toContain('export const ADMIN_DASHBOARD_MODULE_SHORTCUTS')
+    const monitorSrc = readFileSync(join(APP, 'admin/AdminDataMonitor.tsx'), 'utf8')
+    expect(monitorSrc).toContain('ADMIN_DASHBOARD_MODULE_SHORTCUTS')
+    for (const href of [
+      '/admin/orders',
+      '/admin/oauth/apps',
+      '/admin/point',
+      '/admin/sms',
+      '/admin/security/anomalies',
+    ]) {
+      expect(monitorSrc).toContain(`'${href}'`)
+    }
+  })
+
   it('网关枢纽页的全部分区来自页签单一来源，运行总览与参数运维不再漏链', () => {
     const dataSrc = readFileSync(join(here, '../admin-workspace-tabs-data.ts'), 'utf8')
     expect(dataSrc).toContain('export const ADMIN_RELAY_SUB_TABS')

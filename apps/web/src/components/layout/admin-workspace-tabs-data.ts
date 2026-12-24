@@ -392,3 +392,18 @@ export const ADMIN_WORKSPACE_GROUPS: AdminWorkspaceTab[][] = [
 export const ADMIN_WORKSPACE_TABS: AdminWorkspaceTab[] = [
   ...new Map(ADMIN_WORKSPACE_GROUPS.flat().map((t) => [t.href, t])).values(),
 ]
+
+/**
+ * 后台总览页「更多管理模块」快捷入口。
+ * 这 5 组页签此前只存在于页签表里,侧栏、后台总览页和任何枢纽页都没有入口,
+ * 组内页面互相跳转却没人能第一次走到它们。这里每组取首页作为落地根,点进去后由
+ * AdminWorkspaceTabs 接管同组全部子页;旧地址与页面本身一个不删。
+ * 守护测试会校验这 5 个根链接确实渲染在总览页上,防止以后再次掉出入。
+ */
+export const ADMIN_DASHBOARD_MODULE_SHORTCUTS: AdminWorkspaceTab[] = [
+  ORDER_TABS[0],
+  OAUTH_TABS[0],
+  POINT_TABS[0],
+  SMS_TABS[0],
+  SECURITY_TABS[0],
+].filter((tab): tab is AdminWorkspaceTab => Boolean(tab))

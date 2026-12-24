@@ -5,9 +5,10 @@
 'use client'
 
 import { bizDaysAgoKey } from '@/lib/biz-day'
+import type { ComponentType } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import Link from 'next/link'
-import { useLocale } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { knownPageNameFromPath } from '@ihui/shared/chat/page-names'
 import {
   Eye,
@@ -19,7 +20,13 @@ import {
   ArrowRight,
   Loader2,
   AlertCircle,
+  ShoppingBag,
+  KeyRound,
+  Coins,
+  MessageSquare,
+  ShieldCheck,
 } from 'lucide-react'
+import { ADMIN_DASHBOARD_MODULE_SHORTCUTS } from '@/components/layout/admin-workspace-tabs-data'
 import { eduApi } from '@/lib/edu'
 import { StatCard } from '@/components/data'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
@@ -58,6 +65,14 @@ const QUICK_LINKS = [
   },
 ]
 
+const MODULE_SHORTCUT_ICONS: Record<string, ComponentType<{ className?: string }>> = {
+  '/admin/orders': ShoppingBag,
+  '/admin/oauth/apps': KeyRound,
+  '/admin/point': Coins,
+  '/admin/sms': MessageSquare,
+  '/admin/security/anomalies': ShieldCheck,
+}
+
 function daysAgo(n: number): string {
   // 业务日(Asia/Shanghai):原实现"本地日减 n 再 toISOString"是两层错叠加,
   // 北京时间 0–8 点整体偏一天。统一走 lib/biz-day 单一源。
@@ -79,6 +94,7 @@ function hotPageLabel(url: string): string {
  */
 export function AdminDataMonitor() {
   const locale = useLocale()
+  const adminT = useTranslations('adminWorkspace') as unknown as (key: string) => string
   const numFmt = createNumberFormatter(locale)
   const today = daysAgo(0)
   const weekAgo = daysAgo(7)
@@ -218,6 +234,32 @@ export function AdminDataMonitor() {
           </CardContent>
         </Card>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-body font-medium">更多管理模块</CardTitle>
+        </CardHeader>
+        <CardContent className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+          {ADMIN_DASHBOARD_MODULE_SHORTCUTS.map((item) => {
+            const Icon = MODULE_SHORTCUT_ICONS[item.href] ?? ArrowRight
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="group flex items-center justify-between gap-2 rounded-lg border border-line-container bg-card p-3 transition-colors hover:bg-primary/5"
+              >
+                <span className="flex min-w-0 items-center gap-2">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                    <Icon className="h-4 w-4" />
+                  </span>
+                  <span className="truncate text-body font-medium">{adminT(item.labelKey)}</span>
+                </span>
+                <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+              </Link>
+            )
+          })}
+        </CardContent>
+      </Card>
     </div>
   )
 }
