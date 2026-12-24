@@ -573,6 +573,8 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
       target: { value: '#FFF176' },
     })
     expect(screen.getByTestId('pptx-edit-highlight-clear-1-1000')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('pptx-edit-strike-1-1000'))
+    expect(screen.getByTestId('pptx-edit-strike-1-1000').getAttribute('aria-pressed')).toBe('true')
     fireEvent.change(screen.getByTestId('pptx-edit-linespacing-1-1000'), {
       target: { value: '150' },
     })
@@ -598,6 +600,7 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
       text: '补充说明',
       bold: true,
       highlight: '#FFF176',
+      strike: true,
     })
     expect(added.paragraphs[0]).toMatchObject({
       lineSpacing: 150,

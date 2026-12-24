@@ -250,6 +250,7 @@ describe('pptx-revision', () => {
       bold: true,
       italic: false,
       underline: false,
+      strike: false,
       color: '#111827',
       highlight: null,
       align: 'left',
@@ -385,6 +386,49 @@ describe('pptx-revision', () => {
     const clearedZip = await JSZip.loadAsync(cleared.bytes!)
     const clearedXml = await clearedZip.file('ppt/slides/slide1.xml')!.async('string')
     expect(clearedXml).not.toContain('<a:highlight')
+  })
+
+  it('写回文本删除线并支持取消删除线', async () => {
+    const original = await makePptx()
+    const struck = await patchPptxEdits(original, {
+      textEdits: [
+        {
+          slideIndex: 1,
+          sourceIndex: 0,
+          text: '删除线标题',
+          style: { strike: true },
+        },
+      ],
+    })
+    expect(struck.reason).toBeUndefined()
+    expect(struck.changed).toBe(1)
+    const struckDeck = await parsePptxVisual(struck.bytes!.buffer as ArrayBuffer)
+    const struckTitle = struckDeck.slides[0]?.shapes[0]
+    expect(struckTitle?.kind).toBe('text')
+    if (struckTitle?.kind !== 'text') return
+    expect(struckTitle.paragraphs[0]?.runs[0]?.strike).toBe(true)
+    const struckZip = await JSZip.loadAsync(struck.bytes!)
+    const struckXml = await struckZip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(struckXml).toContain('strike="sngStrike"')
+
+    const cleared = await patchPptxEdits(struck.bytes!.buffer as ArrayBuffer, {
+      textEdits: [
+        {
+          slideIndex: 1,
+          sourceIndex: 0,
+          text: '删除线标题',
+          style: { strike: false },
+        },
+      ],
+    })
+    expect(cleared.reason).toBeUndefined()
+    expect(cleared.changed).toBe(1)
+    const clearedDeck = await parsePptxVisual(cleared.bytes!.buffer as ArrayBuffer)
+    const clearedTitle = clearedDeck.slides[0]?.shapes[0]
+    expect(clearedTitle?.kind === 'text' && clearedTitle.paragraphs[0]?.runs[0]?.strike).toBe(false)
+    const clearedZip = await JSZip.loadAsync(cleared.bytes!)
+    const clearedXml = await clearedZip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(clearedXml).toContain('strike="noStrike"')
   })
 
   it('调整段落行距与项目符号并写回段落属性', async () => {

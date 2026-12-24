@@ -31,6 +31,8 @@ interface PptxRun {
   readonly bold: boolean
   readonly italic: boolean
   readonly underline: boolean
+  /** 是否带删除线。 */
+  readonly strike?: boolean
   readonly color?: string
   /** 文本高亮底色；未设置表示无高亮。 */
   readonly highlight?: string
@@ -633,6 +635,10 @@ function parseParagraphs(
         underline: (() => {
           const u = rPr?.getAttribute('u')
           return !!u && u !== 'none'
+        })(),
+        strike: (() => {
+          const strike = rPr?.getAttribute('strike')
+          return !!strike && strike !== 'noStrike'
         })(),
         color: solidFillOf(rPr, context),
         ...(highlight ? { highlight } : {}),

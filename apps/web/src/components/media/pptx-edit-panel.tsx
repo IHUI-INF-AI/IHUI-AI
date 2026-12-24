@@ -21,6 +21,7 @@ import {
   Plus,
   RotateCcw,
   Save,
+  Strikethrough,
   Table2,
   Trash2,
   Underline,
@@ -100,6 +101,7 @@ const BLANK_TITLE_STYLE: PptxTextStyleState = {
   bold: true,
   italic: false,
   underline: false,
+  strike: false,
   color: '#111827',
   highlight: null,
   align: 'left',
@@ -111,6 +113,7 @@ const BLANK_BODY_STYLE: PptxTextStyleState = {
   bold: false,
   italic: false,
   underline: false,
+  strike: false,
   color: '#111827',
   highlight: null,
   align: 'left',
@@ -495,6 +498,7 @@ function stylePatchOf(base: PptxTextStyleState, next: PptxTextStyleState): PptxT
   if (next.bold !== base.bold) patch.bold = next.bold
   if (next.italic !== base.italic) patch.italic = next.italic
   if (next.underline !== base.underline) patch.underline = next.underline
+  if (next.strike !== base.strike) patch.strike = next.strike
   if (next.color !== base.color) patch.color = next.color
   if (next.highlight !== base.highlight) patch.highlight = next.highlight
   if (next.align !== base.align) patch.align = next.align
@@ -1935,9 +1939,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     if (transitionDrafts[active.key] !== undefined) {
       setTransitionDrafts((prev) => ({ ...prev, [key]: transitionDrafts[active.key] ?? null }))
     }
-    const copiedHidden = hiddenDrafts[active.key]
-    if (copiedHidden !== undefined) {
-      setHiddenDrafts((prev) => ({ ...prev, [key]: copiedHidden }))
+    if (hiddenDrafts[active.key] !== undefined) {
+      setHiddenDrafts((prev) => ({ ...prev, [key]: hiddenDrafts[active.key] }))
     }
     insertAfterActive(nextSlide)
   }
@@ -3562,6 +3565,17 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                 className={toggleButtonClass(style.underline)}
                               >
                                 <Underline className="h-3.5 w-3.5" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => setBlockStyle(block, { strike: !style.strike })}
+                                aria-label={`${block.name} 删除线`}
+                                aria-pressed={style.strike}
+                                data-testid={`pptx-edit-strike-${activeNumber}-${block.sourceIndex}`}
+                                className={toggleButtonClass(style.strike)}
+                              >
+                                <Strikethrough className="h-3.5 w-3.5" />
                               </Button>
                               <span className="mx-0.5 h-4 w-px bg-border" aria-hidden />
                               {ALIGN_OPTIONS.map((item) => (

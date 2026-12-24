@@ -70,6 +70,8 @@ export interface PptxTextStyle {
   readonly bold?: boolean
   readonly italic?: boolean
   readonly underline?: boolean
+  /** 是否带删除线。 */
+  readonly strike?: boolean
   readonly color?: string
   /** 文本高亮底色；传 null 或空字符串表示清除高亮。 */
   readonly highlight?: string | null
@@ -84,6 +86,7 @@ export interface PptxTextStyleState {
   readonly bold: boolean
   readonly italic: boolean
   readonly underline: boolean
+  readonly strike: boolean
   readonly color: string
   readonly highlight: string | null
   readonly align: PptxTextAlign
@@ -439,6 +442,7 @@ function blockStyle(shape: PptxTextShape): PptxTextStyleState {
     bold: firstRun?.bold ?? false,
     italic: firstRun?.italic ?? false,
     underline: firstRun?.underline ?? false,
+    strike: firstRun?.strike ?? false,
     color: firstRun?.color ?? '#111827',
     highlight: firstRun?.highlight ?? null,
     align: firstParagraph?.align ?? 'left',
@@ -547,6 +551,9 @@ function applyTextStyle(doc: Document, txBody: Element, style: PptxTextStyle): v
       if (typeof style.italic === 'boolean') rPr.setAttribute('i', style.italic ? '1' : '0')
       if (typeof style.underline === 'boolean') {
         rPr.setAttribute('u', style.underline ? 'sng' : 'none')
+      }
+      if (typeof style.strike === 'boolean') {
+        rPr.setAttribute('strike', style.strike ? 'sngStrike' : 'noStrike')
       }
       if (color) {
         for (const child of Array.from(rPr.children)) {

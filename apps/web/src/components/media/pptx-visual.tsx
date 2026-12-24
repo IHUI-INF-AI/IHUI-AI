@@ -130,7 +130,10 @@ function TextShapeView({ shape }: { shape: PptxTextShape }) {
                   fontSize: `${(run.sizePt * 100) / SLIDE_BASE_PX}cqw`,
                   fontWeight: run.bold ? 700 : 400,
                   fontStyle: run.italic ? 'italic' : undefined,
-                  textDecoration: run.underline ? 'underline' : undefined,
+                  textDecoration:
+                    [run.underline ? 'underline' : null, run.strike ? 'line-through' : null]
+                      .filter(Boolean)
+                      .join(' ') || undefined,
                   color: run.color,
                   backgroundColor: run.highlight,
                 }}
