@@ -10549,6 +10549,29 @@
       "mcpPlaceholder": "例如 ihui-magpie-search, ihui-magpie-artifacts/publish_artifact",
       "save": "儲存",
       "configured": "已設定 MCP："
+    },
+    "pluginRuntimePanel": {
+      "title": "外掛模型與執行狀態",
+      "loading": "載入中",
+      "summary": "{providers} 個提供方 · {loads} 份負載 · {tools} 個工具",
+      "refresh": "重新整理模型",
+      "empty": "暫無已登入外掛提供模型列表，也沒有外掛回報負載或標籤。",
+      "modelsCount": "{count} 個模型",
+      "noProviderModels": "未提供 provider.models",
+      "modelsFailed": "模型列表讀取失敗：{error}",
+      "metaContext": "上下文 {value}",
+      "metaOutput": "輸出 {value}",
+      "metaReasoning": "推理",
+      "metaTool": "工具呼叫",
+      "metaFree": "免費",
+      "metaRate": "倍率 {rate}",
+      "mcpTitle": "外掛工具 MCP",
+      "toolsCount": "{count} 個工具",
+      "noTools": "暫無已啟用外掛工具",
+      "realtimeLoad": "即時負載",
+      "noReport": "暫無回報",
+      "unknown": "未知",
+      "modelTags": "模型標籤"
     }
   },
   "connectors": {

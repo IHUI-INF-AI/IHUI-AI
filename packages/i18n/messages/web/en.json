@@ -10549,6 +10549,29 @@
       "mcpPlaceholder": "e.g. ihui-magpie-search, ihui-magpie-artifacts/publish_artifact",
       "save": "Save",
       "configured": "Configured MCP:"
+    },
+    "pluginRuntimePanel": {
+      "title": "Plugin models and runtime status",
+      "loading": "Loading",
+      "summary": "{providers} providers · {loads} loads · {tools} tools",
+      "refresh": "Refresh models",
+      "empty": "No signed-in plugin provides a model list, and no plugin has reported load or tags.",
+      "modelsCount": "{count} models",
+      "noProviderModels": "provider.models not provided",
+      "modelsFailed": "Failed to read model list: {error}",
+      "metaContext": "Context {value}",
+      "metaOutput": "Output {value}",
+      "metaReasoning": "Reasoning",
+      "metaTool": "Tool calls",
+      "metaFree": "Free",
+      "metaRate": "Rate {rate}",
+      "mcpTitle": "Plugin tools MCP",
+      "toolsCount": "{count} tools",
+      "noTools": "No enabled plugin tools yet",
+      "realtimeLoad": "Live load",
+      "noReport": "No reports yet",
+      "unknown": "Unknown",
+      "modelTags": "Model tags"
     }
   },
   "connectors": {
