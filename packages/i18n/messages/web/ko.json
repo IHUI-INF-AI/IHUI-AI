@@ -11790,6 +11790,27 @@
       "roleNormal": "일반 사용자",
       "roleAdmin": "관리자",
       "roleTeacher": "교사"
+    },
+    "memberDialogs": {
+      "editType": "유형 편집",
+      "newType": "새 유형",
+      "name": "이름",
+      "namePlaceholder": "유형 이름을 입력하세요",
+      "desc": "설명",
+      "optional": "선택",
+      "sort": "정렬",
+      "status": "상태",
+      "enabled": "사용",
+      "disabled": "사용 안 함",
+      "cancel": "취소",
+      "save": "저장",
+      "editGroup": "그룹 편집",
+      "newGroup": "새 그룹",
+      "editGroupDesc": "그룹 이름과 설명을 수정합니다.",
+      "newGroupDesc": "새 회원 그룹을 만듭니다.",
+      "nameRequired": "이름 *",
+      "groupNamePlaceholder": "그룹 이름",
+      "create": "생성"
     }
   },
   "connectors": {

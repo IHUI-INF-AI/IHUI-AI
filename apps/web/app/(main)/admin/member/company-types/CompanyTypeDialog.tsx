@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import {
   Dialog,
   DialogContent,
@@ -14,6 +15,7 @@ import {
   Label,
   Switch,
 } from '@ihui/ui-react'
+type TFn = (key: string, values?: Record<string, string | number>) => string
 import type { CompanyType, CompanyTypeForm } from './types'
 import { FormDialogFooter } from '@/components/common/form-dialog-footer'
 
@@ -38,6 +40,7 @@ export function CompanyTypeDialog({
   onSubmit,
   onClose,
 }: Props) {
+  const t = useTranslations('admin.memberDialogs') as unknown as TFn
   return (
     <Dialog
       open={open}
@@ -48,30 +51,30 @@ export function CompanyTypeDialog({
       <DialogContent className="max-w-md">
         <form onSubmit={onSubmit} className="space-y-4">
           <DialogHeader>
-            <DialogTitle>{editing ? '编辑类型' : '新建类型'}</DialogTitle>
+            <DialogTitle>{editing ? t('editType') : t('newType')}</DialogTitle>
           </DialogHeader>
           {err && <div className="form-error">{err}</div>}
           <div className="space-y-2">
-            <Label htmlFor="t-name">名称</Label>
+            <Label htmlFor="t-name">{t('name')}</Label>
             <Input
               id="t-name"
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
-              placeholder="请输入类型名称"
+              placeholder={t('namePlaceholder')}
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="t-desc">描述</Label>
+            <Label htmlFor="t-desc">{t('desc')}</Label>
             <Input
               id="t-desc"
               value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}
-              placeholder="可选"
+              placeholder={t('optional')}
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
-              <Label htmlFor="t-sort">排序</Label>
+              <Label htmlFor="t-sort">{t('sort')}</Label>
               <Input
                 id="t-sort"
                 type="number"
@@ -81,7 +84,7 @@ export function CompanyTypeDialog({
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="t-status">状态</Label>
+              <Label htmlFor="t-status">{t('status')}</Label>
               <div className="flex h-9 items-center gap-2">
                 <Switch
                   id="t-status"
@@ -89,7 +92,7 @@ export function CompanyTypeDialog({
                   onCheckedChange={(v) => setForm({ ...form, status: v })}
                 />
                 <span className="text-body text-muted-foreground">
-                  {form.status ? '启用' : '禁用'}
+                  {form.status ? t('enabled') : t('disabled')}
                 </span>
               </div>
             </div>
@@ -97,8 +100,8 @@ export function CompanyTypeDialog({
           <FormDialogFooter
             pending={savePending}
             onCancel={onClose}
-            cancelLabel="取消"
-            submitLabel="保存"
+            cancelLabel={t('cancel')}
+            submitLabel={t('save')}
           />
         </form>
       </DialogContent>

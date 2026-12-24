@@ -11760,6 +11760,27 @@
       "roleNormal": "普通用户",
       "roleAdmin": "管理员",
       "roleTeacher": "教师"
+    },
+    "memberDialogs": {
+      "editType": "编辑类型",
+      "newType": "新建类型",
+      "name": "名称",
+      "namePlaceholder": "请输入类型名称",
+      "desc": "描述",
+      "optional": "可选",
+      "sort": "排序",
+      "status": "状态",
+      "enabled": "启用",
+      "disabled": "禁用",
+      "cancel": "取消",
+      "save": "保存",
+      "editGroup": "编辑分组",
+      "newGroup": "新建分组",
+      "editGroupDesc": "修改分组的名称与描述。",
+      "newGroupDesc": "创建一个新的会员分组。",
+      "nameRequired": "名称 *",
+      "groupNamePlaceholder": "分组名称",
+      "create": "创建"
     }
   },
   "connectors": {

@@ -11790,6 +11790,27 @@
       "roleNormal": "一般ユーザー",
       "roleAdmin": "管理者",
       "roleTeacher": "教師"
+    },
+    "memberDialogs": {
+      "editType": "種類を編集",
+      "newType": "種類を追加",
+      "name": "名前",
+      "namePlaceholder": "種類名を入力",
+      "desc": "説明",
+      "optional": "任意",
+      "sort": "並び順",
+      "status": "ステータス",
+      "enabled": "有効",
+      "disabled": "無効",
+      "cancel": "キャンセル",
+      "save": "保存",
+      "editGroup": "グループを編集",
+      "newGroup": "グループを作成",
+      "editGroupDesc": "グループの名前と説明を変更します。",
+      "newGroupDesc": "新しい会員グループを作成します。",
+      "nameRequired": "名前 *",
+      "groupNamePlaceholder": "グループ名",
+      "create": "作成"
     }
   },
   "connectors": {
