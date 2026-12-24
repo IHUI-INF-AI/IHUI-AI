@@ -700,12 +700,28 @@ interface LiveProfitReport {
     refundedCostCents: number
   }
   comparison: LiveProfitComparison
+  /** 内部自用/开发算力单独成账：管理员账号、E2E/探针与开发测试调用，不混入对外经营口径 */
+  internalCompute: LiveInternalComputeSummary
   rows: LiveProfitModelRow[]
   /** 成本利润明细总行数（rows 在未指定 limit 时返回全量） */
   rowsTotal: number
   /** 近 30 分钟逐分钟利润序列（用于实时利润曲线） */
   realtimeTrend: LiveProfitMinutePoint[]
   trend: LiveProfitTrendPoint[]
+}
+
+export interface LiveInternalComputeSummary {
+  calls: number
+  costedCalls: number
+  unknownCostCalls: number
+  /** 内部算力总成本（已按人民币分统一口径，含网关 USD→CNY 折算） */
+  costCents: number
+  llmCalls: number
+  llmCostCents: number
+  gatewayCalls: number
+  gatewayCostCents: number
+  mediaCalls: number
+  mediaCostCents: number
 }
 
 export interface LiveProfitMinutePoint {
@@ -972,6 +988,63 @@ function buildLiveProfitTotalsSql(range: { sinceIso: string; untilIso: string })
   `
 }
 
+/**
+ * 内部自用/开发算力单独汇总：只统计管理员账号、E2E/探针与开发测试账号的调用成本，
+ * 与对外经营口径完全隔离；调用方仍按同一窗口、同一成功口径（success/partial 且未退款）统计。
+ */
+export function buildLiveInternalComputeSql(range: Pick<LiveProfitRange, 'sinceIso' | 'untilIso'>) {
+  const { sinceIso, untilIso } = range
+  return sql`
+    with internal_llm as (
+      select
+        count(*) filter (where coalesce(l.metadata->>'writer', '') <> ${LIVE_GATEWAY_WRITER})::int as llm_calls,
+        count(*) filter (where coalesce(l.metadata->>'writer', '') <> ${LIVE_GATEWAY_WRITER} and l.metadata ? 'providerCostCents')::int as llm_costed_calls,
+        coalesce(sum(case when coalesce(l.metadata->>'writer', '') <> ${LIVE_GATEWAY_WRITER} and l.metadata ? 'providerCostCents' then coalesce((l.metadata->>'providerCostCents')::numeric, 0) else 0 end), 0)::numeric as llm_cost_cents,
+        count(*) filter (where l.metadata->>'writer' = ${LIVE_GATEWAY_WRITER})::int as gateway_calls,
+        count(*) filter (where l.metadata->>'writer' = ${LIVE_GATEWAY_WRITER} and l.cost_cents is not null)::int as gateway_costed_calls,
+        coalesce(sum(case when l.metadata->>'writer' = ${LIVE_GATEWAY_WRITER} and l.cost_cents is not null then l.cost_cents else 0 end), 0)::numeric as gateway_cost_cents
+      from llm_call_logs l
+      left join users u on u.id = l.user_id
+      where l.created_at >= ${sinceIso}::timestamptz
+        and l.created_at <= ${untilIso}::timestamptz
+        and l.status in ('success', 'partial')
+        and l.refunded = false
+        and (
+          coalesce(l.metadata->>'internalTest', '') = 'true'
+          or coalesce(u.is_system_admin, false) = true
+          or lower(coalesce(u.username, '')) ~ ${LIVE_INTERNAL_TEST_USERNAME_PATTERN}
+        )
+    ),
+    internal_media as (
+      select
+        count(*)::int as media_calls,
+        count(*) filter (where r.cost is not null and coalesce(r.cost_status, '') <> 'unknown')::int as media_costed_calls,
+        coalesce(sum(case when r.cost is not null and coalesce(r.cost_status, '') <> 'unknown' then r.cost else 0 end), 0)::numeric as media_cost_cents
+      from ai_cost_records r
+      left join users u on u.id = r.user_id
+      where r.created_at >= ${sinceIso}::timestamptz
+        and r.created_at <= ${untilIso}::timestamptz
+        and r.request_type like 'media_%'
+        and (
+          coalesce(r.metadata::jsonb->>'internalTest', '') = 'true'
+          or coalesce(u.is_system_admin, false) = true
+          or lower(coalesce(u.username, '')) ~ ${LIVE_INTERNAL_TEST_USERNAME_PATTERN}
+        )
+    )
+    select
+      internal_llm.llm_calls,
+      internal_llm.llm_costed_calls,
+      internal_llm.llm_cost_cents,
+      internal_llm.gateway_calls,
+      internal_llm.gateway_costed_calls,
+      internal_llm.gateway_cost_cents,
+      internal_media.media_calls,
+      internal_media.media_costed_calls,
+      internal_media.media_cost_cents
+    from internal_llm, internal_media
+  `
+}
+
 export async function getLiveProfitReport(
   args: { window?: LiveProfitWindow; limit?: number; until?: Date } = {},
 ): Promise<LiveProfitReport> {
@@ -1016,9 +1089,10 @@ export async function getLiveProfitReport(
     coalesce(nullif(metadata::jsonb->>'userPricePoints', '')::numeric, 0)
   `
 
-  const [totalsRes, modelRes, trendRes, realtimeRes, previousTotalsRes] = await Promise.all([
-    db.execute(buildLiveProfitTotalsSql(range)),
-    db.execute(sql`
+  const [totalsRes, modelRes, trendRes, realtimeRes, previousTotalsRes, internalRes] =
+    await Promise.all([
+      db.execute(buildLiveProfitTotalsSql(range)),
+      db.execute(sql`
       select * from (
         select
           'relay' as source,
@@ -1065,7 +1139,7 @@ export async function getLiveProfitReport(
       order by (source = 'gateway'), revenue_cents desc, cost_cents desc
       ${limitClause}
     `),
-    db.execute(sql`
+      db.execute(sql`
       select source, bucket, first_at, revenue_cents, costed_revenue_cents, cost_cents
       from (
         select
@@ -1103,7 +1177,7 @@ export async function getLiveProfitReport(
       ) t
       order by first_at asc
     `),
-    db.execute(sql`
+      db.execute(sql`
       select
         to_char(date_trunc('minute', created_at at time zone 'Asia/Shanghai'), 'HH24:MI') as bucket,
         count(*)::int as calls,
@@ -1119,13 +1193,14 @@ export async function getLiveProfitReport(
         ${LIVE_INTERNAL_TEST_FILTER}
       group by 1
     `),
-    db.execute(
-      buildLiveProfitTotalsSql({
-        sinceIso: range.previousSinceIso,
-        untilIso: range.previousUntilIso,
-      }),
-    ),
-  ])
+      db.execute(
+        buildLiveProfitTotalsSql({
+          sinceIso: range.previousSinceIso,
+          untilIso: range.previousUntilIso,
+        }),
+      ),
+      db.execute(buildLiveInternalComputeSql(range)),
+    ])
 
   const t = rowsOf<Record<string, unknown>>(totalsRes)[0] ?? {}
   const relayCalls = asNum(t.relay_calls)
@@ -1158,6 +1233,32 @@ export async function getLiveProfitReport(
   const consumerCostCalls = asNum(t.consumer_cost_calls)
   const consumerCostedCalls = asNum(t.consumer_costed_calls)
   const consumerCost = asNum(t.consumer_cost_cents)
+
+  const internalRaw = rowsOf<Record<string, unknown>>(internalRes)[0] ?? {}
+  const internalLlmCalls = asNum(internalRaw.llm_calls)
+  const internalLlmCostedCalls = asNum(internalRaw.llm_costed_calls)
+  const internalLlmCost = asNum(internalRaw.llm_cost_cents)
+  const internalGatewayCalls = asNum(internalRaw.gateway_calls)
+  const internalGatewayCostedCalls = asNum(internalRaw.gateway_costed_calls)
+  const internalGatewayCost = gatewayToCnyCents(asNum(internalRaw.gateway_cost_cents))
+  const internalMediaCalls = asNum(internalRaw.media_calls)
+  const internalMediaCostedCalls = asNum(internalRaw.media_costed_calls)
+  const internalMediaCost = asNum(internalRaw.media_cost_cents)
+  const internalCalls = internalLlmCalls + internalGatewayCalls + internalMediaCalls
+  const internalCostedCalls =
+    internalLlmCostedCalls + internalGatewayCostedCalls + internalMediaCostedCalls
+  const internalCompute: LiveInternalComputeSummary = {
+    calls: internalCalls,
+    costedCalls: internalCostedCalls,
+    unknownCostCalls: Math.max(0, internalCalls - internalCostedCalls),
+    costCents: internalLlmCost + internalGatewayCost + internalMediaCost,
+    llmCalls: internalLlmCalls,
+    llmCostCents: internalLlmCost,
+    gatewayCalls: internalGatewayCalls,
+    gatewayCostCents: internalGatewayCost,
+    mediaCalls: internalMediaCalls,
+    mediaCostCents: internalMediaCost,
+  }
 
   const calls = relayCalls + mediaCalls
   const costedCalls = relayCostedCalls + mediaCostedCalls
@@ -1319,10 +1420,7 @@ export async function getLiveProfitReport(
 
   const negativeModels = rows.filter(
     (r) =>
-      r.source !== 'gateway' &&
-      r.revenueCents > 0 &&
-      r.profitCents !== null &&
-      r.profitCents < 0,
+      r.source !== 'gateway' && r.revenueCents > 0 && r.profitCents !== null && r.profitCents < 0,
   ).length
 
   return {
@@ -1362,6 +1460,7 @@ export async function getLiveProfitReport(
       refundedRevenueCents,
       refundedCostCents,
     },
+    internalCompute,
     comparison,
     rows,
     rowsTotal: rows.length,
@@ -1559,10 +1658,7 @@ function callModelLookupKey(modelExpr: ReturnType<typeof sql>) {
 }
 
 /** 有效平台：个人号池优先看模型前缀（公开模型也带 workbuddy/ 等前缀），其余回退日志 provider_code。 */
-function callProviderKey(
-  modelExpr: ReturnType<typeof sql>,
-  providerExpr: ReturnType<typeof sql>,
-) {
+function callProviderKey(modelExpr: ReturnType<typeof sql>, providerExpr: ReturnType<typeof sql>) {
   return sql`case
     when lower(${modelExpr}) like 'workbuddy/%' then 'workbuddy'
     when lower(${modelExpr}) like 'trae/%' then 'trae'

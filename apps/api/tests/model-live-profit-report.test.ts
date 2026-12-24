@@ -126,10 +126,24 @@ describe('getLiveProfitReport 模型经营实时大屏口径', () => {
           consumer_cost_cents: '0',
         },
       ])
+      .mockResolvedValueOnce([
+        {
+          llm_calls: 5,
+          llm_costed_calls: 4,
+          llm_cost_cents: '100',
+          gateway_calls: 2,
+          gateway_costed_calls: 2,
+          gateway_cost_cents: '3',
+          media_calls: 1,
+          media_costed_calls: 1,
+          media_cost_cents: '20',
+        },
+      ])
 
     const report = await getLiveProfitReport({ window: 'today' })
     const fx = usdToCny()
     const gatewayCny = Math.round(7 * fx * 1e6) / 1e6
+    const internalGatewayCny = Math.round(3 * fx * 1e6) / 1e6
 
     expect(report.summary).toMatchObject({
       calls: 5,
@@ -159,6 +173,18 @@ describe('getLiveProfitReport 模型经营实时大屏口径', () => {
     expect(report.summary.costCoverage).toBeCloseTo(0.6, 6)
     expect(report.summary.revenueCostCoverage).toBeCloseTo(110 / 180, 6)
     expect(report.summary.margin).toBeCloseTo(60 / 110, 6)
+    expect(report.internalCompute).toMatchObject({
+      calls: 8,
+      costedCalls: 7,
+      unknownCostCalls: 1,
+      llmCalls: 5,
+      llmCostCents: 100,
+      gatewayCalls: 2,
+      gatewayCostCents: internalGatewayCny,
+      mediaCalls: 1,
+      mediaCostCents: 20,
+    })
+    expect(report.internalCompute.costCents).toBeCloseTo(120 + internalGatewayCny, 6)
 
     const gatewayRow = report.rows.find((r) => r.source === 'gateway')
     expect(gatewayRow?.profitCents).toBeNull()
@@ -268,6 +294,7 @@ describe('getLiveProfitReport 模型经营实时大屏口径', () => {
         },
       ])
       .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([])
 
     const report = await getLiveProfitReport({
       window: '1h',
@@ -308,6 +335,7 @@ describe('getLiveProfitReport 模型经营实时大屏口径', () => {
       .mockResolvedValueOnce([])
       .mockResolvedValueOnce([])
       .mockResolvedValueOnce([{}])
+      .mockResolvedValueOnce([{}])
     const report = await getLiveProfitReport({
       window: 'bad' as never,
     })
@@ -315,6 +343,18 @@ describe('getLiveProfitReport 模型经营实时大屏口径', () => {
     expect(report.summary.calls).toBe(0)
     expect(report.summary.profitCents).toBe(0)
     expect(report.summary.revenueCostCoverage).toBe(0)
+    expect(report.internalCompute).toEqual({
+      calls: 0,
+      costedCalls: 0,
+      unknownCostCalls: 0,
+      costCents: 0,
+      llmCalls: 0,
+      llmCostCents: 0,
+      gatewayCalls: 0,
+      gatewayCostCents: 0,
+      mediaCalls: 0,
+      mediaCostCents: 0,
+    })
     expect(report.rows).toEqual([])
     expect(report.trend.length).toBeGreaterThan(0)
     expect(report.comparison.revenueDeltaPct).toBeNull()
