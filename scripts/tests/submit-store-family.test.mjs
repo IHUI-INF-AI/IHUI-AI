@@ -63,7 +63,6 @@ test('F2 §5d 秘密不入 stdout:六家 env 凭据出口的 detail 都不得含
 test('F3 未核实端点结构上零调用;已核实的上传/提审段必须在册', () => {
   const unverified = [
     ['honor.createApp', HO.ENDPOINTS.createApp],
-    ['yyb.auditStatus', YY.ENDPOINTS.auditStatus],
     ['apkpure.api', AP.CHANNELS.api],
   ]
   for (const [name, e] of unverified) {
@@ -76,6 +75,7 @@ test('F3 未核实端点结构上零调用;已核实的上传/提审段必须在
     ['oppo.submit', OP.ENDPOINTS.submit],
     ['yyb.uploadInfo', YY.ENDPOINTS.uploadInfo],
     ['yyb.appUpdate', YY.ENDPOINTS.appUpdate],
+    ['yyb.auditStatus', YY.ENDPOINTS.auditStatus],
     ['honor.uploadPath', HO.ENDPOINTS.uploadPath],
     ['honor.bindFile', HO.ENDPOINTS.bindFile],
     ['honor.updateLanguage', HO.ENDPOINTS.updateLanguage],

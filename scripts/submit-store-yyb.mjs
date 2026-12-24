@@ -43,7 +43,7 @@ import { createHmac } from 'node:crypto'
 import { pathToFileURL } from 'node:url'
 
 import { STATUS, STORE_VENDORS, storeCredential, fp } from './lib/rn-release-credentials.mjs'
-import { channelOf, loadBundle, resolveArtifact, buildDryRun, gateStates, runSelfTest, unverifiedCall } from './lib/store-uploader-core.mjs'
+import { channelOf, loadBundle, resolveArtifact, buildDryRun, gateStates, runSelfTest } from './lib/store-uploader-core.mjs'
 import { resolveSecretsRoot } from './lib/key-dir.mjs'
 
 const VENDOR = STORE_VENDORS.find((v) => v.id === 'yyb')
@@ -62,8 +62,8 @@ const BASE = 'https://p.open.qq.com/open_file/developer_api'
 const ENDPOINTS = Object.freeze({
   queryDetail: { section: '3.2', path: '/query_app_detail', verified: true, doc: YYB_DOC },
   uploadInfo: { section: '3.3', path: '/get_file_upload_info', verified: true, doc: `${YYB_DOC} 3.3 获取文件上传信息(回 pre_sign_url/serial_number)` },
-  appUpdate: { section: '3.4', path: '/update_app', verified: true, doc: `${YYB_DOC} 3.4 应用更新(deploy_type/apk64_file_serial_number)` },
-  auditStatus: { section: '3.5', path: null, verified: false, doc: `${YYB_DOC} 3.5 路径原件未在公开面核到 ⇒ 零调用` },
+  appUpdate: { section: '3.4', path: '/update_app', verified: true, doc: `${YYB_DOC} 3.4 应用更新(deploy_type/apk64_file_serial_number/apk64_file_md5/apk64_flag)` },
+  auditStatus: { section: '3.5', path: '/query_app_update_status', verified: true, doc: `${YYB_DOC} 3.5 查询应用更新审核状态` },
 })
 const UPLOAD_FILE_TYPE = 'apk'
 const DEPLOY_TYPE_IMMEDIATE = 1
@@ -130,14 +130,18 @@ function uploadInfoCall({ creds, packageName = PACKAGE_NAME, appId = null, fileN
   return { status: STATUS.FOUND, url: `${BASE}${ENDPOINTS.uploadInfo.path}`, method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, form: { ...params, sign: s.sign } }
 }
 
-/** 3.4 应用更新:deploy_type=1(立即发布)+ apk64_file_serial_number(3.3 回执) + 版本/说明。 */
-function updateAppCall({ creds, packageName = PACKAGE_NAME, appId = null, serialNumber, versionName = null, versionCode = null, deployType = DEPLOY_TYPE_IMMEDIATE, updateDesc = null, timestamp = Math.floor(Date.now() / 1000) }) {
+/** 3.4 应用更新:deploy_type=1(立即发布)+ apk64_file_serial_number(3.3 回执) + 文件 MD5 + 版本/说明。 */
+function updateAppCall({ creds, packageName = PACKAGE_NAME, appId = null, serialNumber, fileMd5 = null, versionName = null, versionCode = null, deployType = DEPLOY_TYPE_IMMEDIATE, updateDesc = null, timestamp = Math.floor(Date.now() / 1000) }) {
   const params = {
     ...baseParams({ creds, timestamp }),
     pkg_name: packageName,
     app_id: String(appId ?? creds?.appId ?? ''),
     apk64_file_serial_number: String(serialNumber ?? ''),
     deploy_type: String(deployType),
+  }
+  if (fileMd5) {
+    params.apk64_flag = '1'
+    params.apk64_file_md5 = String(fileMd5)
   }
   if (versionName) params.version_name = String(versionName)
   if (versionCode) params.version_code = String(versionCode)
@@ -154,6 +158,16 @@ function queryDetailCall({ creds, packageName = PACKAGE_NAME, appId = null, time
   const s = signYyb({ params, secret: creds?.accessSecret })
   return { status: STATUS.FOUND, url: ch.channel.probe().url, method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, form: { ...params, sign: s.sign ?? '' }, signState: s }
 }
+
+/** 3.5 查询应用更新审核状态:audit_status 1 审核中 / 2 驳回 / 3 通过 / 8 主动撤销。 */
+function auditStatusCall({ creds, packageName = PACKAGE_NAME, appId = null, timestamp = Math.floor(Date.now() / 1000) }) {
+  const params = { ...baseParams({ creds, timestamp }), pkg_name: packageName, app_id: String(appId ?? creds?.appId ?? '') }
+  const s = signYyb({ params, secret: creds?.accessSecret })
+  if (s.status !== STATUS.FOUND) return { status: s.status, detail: s.detail, url: null, form: null }
+  return { status: STATUS.FOUND, url: `${BASE}${ENDPOINTS.auditStatus.path}`, method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, form: { ...params, sign: s.sign }, signState: s }
+}
+
+const AUDIT_STATUS_TEXT = Object.freeze({ 1: '审核中', 2: '审核驳回', 3: '审核通过', 8: '开发者主动撤销' })
 
 /** 应用宝回包:ret/code/result 三形都可能,统一按"结构化才算判得出"。 */
 function classifyYyb(httpStatus, rawBody) {
@@ -184,6 +198,21 @@ async function phaseStatus({ fetchImpl = fetch, creds, packageName = PACKAGE_NAM
     return { phase: 'status', ...classifyYyb(r.status, await r.text()) }
   } catch (e) {
     return { phase: 'status', status: STATUS.UNJUDGED, verdict: 'fetch-error', detail: `p.open.qq.com 不可达(${e?.cause?.code ?? e?.name})⇒ 未判定` }
+  }
+}
+
+async function phaseAudit({ fetchImpl = fetch, creds, packageName = PACKAGE_NAME, appId = null, timeoutMs = 20000 }) {
+  const q = auditStatusCall({ creds, packageName, appId })
+  if (q.status !== STATUS.FOUND) return { phase: 'audit', status: q.status, verdict: 'sign-unavailable', detail: q.detail }
+  try {
+    const r = await fetchImpl(q.url, { method: 'POST', headers: q.headers, body: new URLSearchParams(q.form).toString(), signal: AbortSignal.timeout(timeoutMs) })
+    const c = classifyYyb(r.status, await r.text())
+    if (c.status !== STATUS.FOUND) return { phase: 'audit', ...c }
+    const code = Number(c.data?.audit_status)
+    const label = AUDIT_STATUS_TEXT[code] ?? `未知状态(${code})`
+    return { phase: 'audit', status: STATUS.FOUND, verdict: `audit-${code}`, detail: `audit_status=${code} ${label}${c.data?.audit_reason ? `;原因:${c.data.audit_reason}` : ''}`, auditStatus: code, data: c.data }
+  } catch (e) {
+    return { phase: 'audit', status: STATUS.UNJUDGED, verdict: 'fetch-error', detail: `p.open.qq.com 不可达(${e?.cause?.code ?? e?.name})⇒ 未判定` }
   }
 }
 
@@ -231,7 +260,7 @@ async function phaseSubmit({ fetchImpl = fetch, creds, packageName = PACKAGE_NAM
   if (!upload || upload.status !== STATUS.FOUND || !upload.serialNumber) {
     return { phase: 'submit', status: upload?.status === STATUS.UNJUDGED ? STATUS.UNJUDGED : STATUS.MISSING, verdict: 'no-upload-receipt', detail: '无 3.3 serial_number ⇒ 缺前置,不冒充提审' }
   }
-  const call = updateAppCall({ creds, packageName, appId, serialNumber: upload.serialNumber, versionName, versionCode, updateDesc })
+  const call = updateAppCall({ creds, packageName, appId, serialNumber: upload.serialNumber, fileMd5: upload.fileMd5, versionName, versionCode, updateDesc })
   if (call.status !== STATUS.FOUND) return { phase: 'submit', status: call.status, verdict: 'sign-unavailable', detail: call.detail }
   const r = await fetchImpl(call.url, { method: call.method, headers: call.headers, body: new URLSearchParams(call.form).toString(), signal: AbortSignal.timeout(timeoutMs) })
     .then(async (x) => ({ s: x.status, b: await x.text() }))
@@ -254,9 +283,9 @@ function mergeVerify({ plan, upload, submit = null } = {}) {
   return { phase: 'verify', status: STATUS.FOUND, verdict: 'submitted-for-review', detail: `md5=${plan.fileMd5} ${plan.contentLength}B 已落应用宝(serial=${upload.serialNumber});更新回执 code=0 ⇒ 进入审核;deploy_type=1 审核通过后发布,不等于此刻已上架` }
 }
 
-const HELP = `腾讯应用宝提交器(首包不能由 API 发布;3.3/3.4 上传与更新已核实在册)
+const HELP = `腾讯应用宝提交器(首包不能由 API 发布;3.2/3.3/3.4/3.5 已核实在册)
 用法:
-  node scripts/submit-store-yyb.mjs [--phase status|upload|submit|verify|all] [--file <apk>] [--package <包名>]
+  node scripts/submit-store-yyb.mjs [--phase status|upload|submit|audit|verify|all] [--file <apk>] [--package <包名>]
        [--app-id <id>] [--version-name <名>] [--version-code <码>] [--update-desc <说明>]
        [--execute] [--json] [--assume-first-published]
   node scripts/submit-store-yyb.mjs --self-test
@@ -293,7 +322,7 @@ function parseArgs(argv) {
     else if (a === '--assume-first-published') o.assumeFirstPublished = true
     else throw new Error(`未知参数: ${a}`)
   }
-  if (!['status', 'upload', 'submit', 'verify', 'all'].includes(o.phase)) throw new Error(`--phase 只接受 status|upload|submit|verify|all,收到 ${o.phase}`)
+  if (!['status', 'upload', 'submit', 'audit', 'verify', 'all'].includes(o.phase)) throw new Error(`--phase 只接受 status|upload|submit|audit|verify|all,收到 ${o.phase}`)
   return o
 }
 
@@ -319,7 +348,7 @@ async function main() {
         { verified: ENDPOINTS.uploadInfo.verified, method: 'POST', url: `${BASE}${ENDPOINTS.uploadInfo.path}`, intent: '取 pre_sign_url + serial_number' },
         { verified: false, intent: 'PUT <pre_sign_url>(字节上传形态公开面只证到"地址由对方下发",失败一律判未判定)' },
         { verified: ENDPOINTS.appUpdate.verified, method: 'POST', url: `${BASE}${ENDPOINTS.appUpdate.path}`, intent: `deploy_type=${DEPLOY_TYPE_IMMEDIATE}(立即发布)+ apk64_file_serial_number` },
-        { verified: false, intent: '3.5 查询审核状态 ⇒ 路径未证,零调用' },
+        { verified: ENDPOINTS.auditStatus.verified, method: 'POST', url: `${BASE}${ENDPOINTS.auditStatus.path}`, intent: '查询应用更新审核状态(audit_status 1/2/3/8)' },
         { verified: false, intent: '新应用发布:官方注意事项①明确不支持 ⇒ 首包必须走 app.open.qq.com 后台' },
       ],
     })
@@ -333,6 +362,7 @@ async function main() {
     : null
   const steps = []
   if (args.phase !== 'upload' && args.phase !== 'submit') steps.push(await phaseStatus({ creds: creds.value, packageName: args.packageName }))
+  if (args.phase === 'audit') steps.push(await phaseAudit({ creds: creds.value, packageName: args.packageName, appId: args.appId }))
   if (['upload', 'submit', 'verify', 'all'].includes(args.phase)) {
     const up = await phaseUpload({ creds: creds.value, packageName: args.packageName, appId: args.appId, plan, filePath: artifact.value?.path, assumeFirstPublished: args.assumeFirstPublished })
     steps.push(up)
@@ -350,9 +380,9 @@ async function main() {
 function selfTest() {
   return runSelfTest([
     { name: 'Y1 官方政策写进结构:firstPublishSupportedByApi=false 且子账号不支持', fn: () => POLICY.firstPublishSupportedByApi === false && POLICY.subAccountSupported === false && POLICY.requiresAlreadyOnline === true },
-    { name: 'Y2 端点表:3.2/3.3/3.4 已核实,仅 3.5 未核实且无 path', fn: () => ENDPOINTS.queryDetail.verified === true && ENDPOINTS.uploadInfo.verified === true && ENDPOINTS.appUpdate.verified === true && ENDPOINTS.auditStatus.verified === false && ENDPOINTS.auditStatus.path === null && ENDPOINTS.uploadInfo.path === '/get_file_upload_info' && ENDPOINTS.appUpdate.path === '/update_app' },
+    { name: 'Y2 端点表:3.2/3.3/3.4/3.5 全已核实', fn: () => ENDPOINTS.queryDetail.verified === true && ENDPOINTS.uploadInfo.verified === true && ENDPOINTS.appUpdate.verified === true && ENDPOINTS.auditStatus.verified === true && ENDPOINTS.auditStatus.path === '/query_app_update_status' && ENDPOINTS.uploadInfo.path === '/get_file_upload_info' && ENDPOINTS.appUpdate.path === '/update_app' },
     { name: 'Y3 未声明首包已上线 ⇒ MISSING 并给后台通路(不是"未判定"糊过去)', fn: async () => { const r = await phaseUpload({ assumeFirstPublished: false }); return r.status === STATUS.MISSING && r.verdict === 'first-publish-not-declared' && r.calls.length === 0 && /app\.open\.qq\.com/.test(r.detail) } },
-    { name: 'Y4 已声明首包但无申报单 ⇒ 未判定(不伪造上传);3.5 未核实 ⇒ 零调用', fn: async () => { const r = await phaseUpload({ assumeFirstPublished: true, plan: null }); return r.status === STATUS.UNJUDGED && r.verdict === 'no-plan' && ENDPOINTS.auditStatus.verified === false && unverifiedCall({ phase: 'x', reason: 'r', doc: 'd' }).calls.length === 0 } },
+    { name: 'Y4 已声明首包但无申报单 ⇒ 未判定(不伪造上传)', fn: async () => { const r = await phaseUpload({ assumeFirstPublished: true, plan: null }); return r.status === STATUS.UNJUDGED && r.verdict === 'no-plan' } },
     { name: 'Y5 signYyb 缺 secret ⇒ 未判定不签;有 secret ⇒ 稳定 hex', fn: () => { const bad = signYyb({ params: { a: 1 }, secret: '' }); const a = signYyb({ params: { b: 2, a: 1 }, secret: 'S' }); const b = signYyb({ params: { a: 1, b: 2 }, secret: 'S' }); return bad.status === STATUS.UNJUDGED && /^[0-9a-f]{64}$/.test(a.sign) && a.sign === b.sign } },
     { name: 'Y6 查询请求体永不带 access_secret 原文', fn: () => { const q = queryDetailCall({ creds: { userId: 'U', accessSecret: 'SECRET-DO-NOT-LEAK-0123456789', appId: 'A' }, packageName: PACKAGE_NAME }); const body = new URLSearchParams(q.form).toString(); return q.url === 'https://p.open.qq.com/open_file/developer_api/query_app_detail' && !body.includes('DO-NOT-LEAK') && body.includes('user_id=U') && body.includes('pkg_name=zh.ai.sq') } },
     { name: 'Y7 ret=0 且有明细 ⇒ FOUND;ret=0 无明细 ⇒ FOUND 但点名没解析到', fn: () => { const ok = classifyYyb(200, '{"ret":0,"data":{"appInfo":{"app_id":"9"}}}'); const none = classifyYyb(200, '{"ret":0,"data":{}}'); return ok.status === STATUS.FOUND && ok.verdict === 'app-detail-resolved' && none.status === STATUS.FOUND && none.verdict === 'ok-no-detail-field' } },
@@ -361,16 +391,16 @@ function selfTest() {
     { name: 'Y10 5xx ⇒ 未判定;非签名业务错 ⇒ MISSING 点名 code', fn: () => classifyYyb(502, '{"ret":1}').status === STATUS.UNJUDGED && classifyYyb(200, '{"ret":40002,"msg":"app not online"}').verdict === 'code-40002' },
     { name: 'Y11 凭据三枚缺一 ⇒ MISSING 并分别点名 user_id / access_secret', fn: () => { const p = parseCredentialText('密钥：abc\n应用ID:9'); return p.accessSecret === 'abc' && p.appId === '9' && !p.userId && resolveCredentials({ env: {}, root: 'X:/nope' }).status === STATUS.MISSING } },
     { name: 'Y12 env 齐备优先且不泄露 secret 原文', fn: () => { const r = resolveCredentials({ env: { YYB_USER_ID: 'U1', YYB_ACCESS_SECRET: 'SECRET-DO-NOT-LEAK-0123456789', YYB_APP_ID: 'A1' } }); return r.status === STATUS.FOUND && r.value.appId === 'A1' && !r.detail.includes('DO-NOT-LEAK') } },
-    { name: 'Y13 未核实段(3.5)verified:false ⇒ unverifiedCall 恒零调用', fn: () => ENDPOINTS.auditStatus.verified === false && unverifiedCall({ phase: 'x', reason: 'r', doc: 'd' }).calls.length === 0 },
-    { name: 'Y14 非法 --phase 抛错(不接受 publish/audit)', fn: () => { try { parseArgs(['--phase', 'publish']); return false } catch { return true } } },
+    { name: 'Y13 审核状态接口带 sign 且不含 secret 原文;audit_status 映射中文', fn: async () => { const q = auditStatusCall({ creds: { userId: 'U', accessSecret: 'SECRET-DO-NOT-LEAK-0123456789', appId: 'A' } }); const body = new URLSearchParams(q.form).toString(); const r = await phaseAudit({ fetchImpl: async () => ({ status: 200, text: async () => '{"ret":0,"audit_status":1}' }), creds: { userId: 'U', accessSecret: 'S', appId: 'A' } }); return q.url === 'https://p.open.qq.com/open_file/developer_api/query_app_update_status' && /sign=[0-9a-f]{64}/.test(body) && !body.includes('DO-NOT-LEAK') && r.status === STATUS.FOUND && r.auditStatus === 1 && /审核中/.test(r.detail) } },
+    { name: 'Y14 非法 --phase 抛错(不接受 publish);audit 可解析', fn: () => { let threw = false; try { parseArgs(['--phase', 'publish']) } catch { threw = true } return threw && parseArgs(['--phase', 'audit']).phase === 'audit' } },
     { name: 'Y15 软著+备案这一型法定前置写在射程说明里', fn: () => /软著/.test('应用宝收国内 App 需 App 备案号 + 软著(生态侧实测口径"必须上传软著证书才可通过市场审核") + 承诺函/安评材料 ⇒ 不在册即拒绝报 ready') },
     { name: 'Y16 3.3 → PUT pre_sign_url → serial_number 回执(离线可跑)', fn: async () => { const seen = []; const fetchImpl = async (url, init) => { seen.push({ url, method: init?.method }); if (url.includes('/get_file_upload_info')) return { status: 200, text: async () => '{"ret":0,"data":{"pre_sign_url":"https://cos.example/put","serial_number":"SN-123"}}' }; return { status: 200, text: async () => 'ok' } }; const r = await phaseUpload({ fetchImpl, creds: { userId: 'U', accessSecret: 'S', appId: 'A' }, assumeFirstPublished: true, plan: { fileName: 'zh.ai.sq.apk', path: '/tmp/x.apk', bytes: 3, fileMd5: 'm' }, read: () => Buffer.from('APK') }); return r.status === STATUS.FOUND && r.serialNumber === 'SN-123' && r.verdict === 'file-uploaded-serial-issued' && seen[0].url === 'https://p.open.qq.com/open_file/developer_api/get_file_upload_info' && seen[1].url === 'https://cos.example/put' && seen[1].method === 'PUT' } },
     { name: 'Y17 无 serial 回执 ⇒ 提审 MISSING 且零出网', fn: async () => { let n = 0; const r = await phaseSubmit({ fetchImpl: async () => { n++; throw new Error('不应出网') }, creds: { userId: 'U', accessSecret: 'S' }, upload: null }); return n === 0 && r.status === STATUS.MISSING && r.verdict === 'no-upload-receipt' } },
-    { name: 'Y18 update_app payload 带 serial/deploy_type=1/版本,且明写不等于已上架', fn: async () => { let seen = null; const fetchImpl = async (url, init) => { seen = { url, init }; return { status: 200, text: async () => '{"ret":0}' } }; const r = await phaseSubmit({ fetchImpl, creds: { userId: 'U', accessSecret: 'S', appId: 'A' }, upload: { status: STATUS.FOUND, serialNumber: 'SN-123' }, versionName: '1.2.3', versionCode: '42', updateDesc: '修 bug' }); const body = new URLSearchParams(seen.init.body); return r.status === STATUS.FOUND && r.verdict === 'submitted-for-review' && seen.url === 'https://p.open.qq.com/open_file/developer_api/update_app' && body.get('apk64_file_serial_number') === 'SN-123' && body.get('deploy_type') === '1' && body.get('version_name') === '1.2.3' && body.get('version_code') === '42' && body.get('sign') && /不等于此刻已上架/.test(r.detail) } },
+    { name: 'Y18 update_app payload 带 serial/file_md5/deploy_type=1/版本,且明写不等于已上架', fn: async () => { let seen = null; const fetchImpl = async (url, init) => { seen = { url, init }; return { status: 200, text: async () => '{"ret":0}' } }; const r = await phaseSubmit({ fetchImpl, creds: { userId: 'U', accessSecret: 'S', appId: 'A' }, upload: { status: STATUS.FOUND, serialNumber: 'SN-123', fileMd5: 'm' }, versionName: '1.2.3', versionCode: '42', updateDesc: '修 bug' }); const body = new URLSearchParams(seen.init.body); return r.status === STATUS.FOUND && r.verdict === 'submitted-for-review' && seen.url === 'https://p.open.qq.com/open_file/developer_api/update_app' && body.get('apk64_file_serial_number') === 'SN-123' && body.get('apk64_file_md5') === 'm' && body.get('apk64_flag') === '1' && body.get('deploy_type') === '1' && body.get('version_name') === '1.2.3' && body.get('version_code') === '42' && body.get('sign') && /不等于此刻已上架/.test(r.detail) } },
   ])
 }
 
-export const __test__ = { BASE, PACKAGE_NAME, YYB_DOC, POLICY, ENDPOINTS, UPLOAD_FILE_TYPE, DEPLOY_TYPE_IMMEDIATE, parseCredentialText, resolveCredentials, signYyb, baseParams, uploadInfoCall, updateAppCall, queryDetailCall, classifyYyb, phaseStatus, phaseUpload, phaseSubmit, mergeVerify, parseArgs, STATUS }
+export const __test__ = { BASE, PACKAGE_NAME, YYB_DOC, POLICY, ENDPOINTS, UPLOAD_FILE_TYPE, DEPLOY_TYPE_IMMEDIATE, parseCredentialText, resolveCredentials, signYyb, baseParams, uploadInfoCall, updateAppCall, queryDetailCall, auditStatusCall, classifyYyb, phaseStatus, phaseUpload, phaseSubmit, phaseAudit, mergeVerify, parseArgs, STATUS }
 
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 if (isDirectRun) {
