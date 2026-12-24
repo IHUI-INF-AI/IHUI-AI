@@ -76,20 +76,23 @@ export function draftOf(initial: ScheduleDraft) {
   }
 }
 
+export type ScheduleTranslator = (key: string) => string
+
 /** 把上游 detail.code 翻成能让用户动手的下一步。 */
 export function scheduleErrorHint(
   status: number,
   body: { message?: string; errorCode?: string },
+  t: ScheduleTranslator,
 ): string {
   // 2026-12-12 门 73：请求改走 @ihui/api-client 后，结论码不再需要自己解析 detail——
   // 客户端库已按「顶层 errorCode → detail.errorCode → detail.code」三级派生到 errorCode。
   const code = String(body.errorCode ?? '')
-  if (code === 'SCHEDULE_QUOTA_REACHED') return '每人最多 20 条，先撤销几条旧的再建'
-  if (code === 'SCHEDULER_UNAVAILABLE') return '调度器没起来，任务不会触发；先让服务恢复再建'
-  if (code === 'SCHEDULE_MODE_CONFLICT') return '「指派给某个智能体」和「多智能体工作流」只能二选一'
-  if (code === 'SCHEDULE_TIME_REQUIRED') return '还要选触发时间'
-  if (code === 'SCHEDULE_TIME_INVALID') return '时间格式不对，换一个再试'
-  if (code === 'SCHEDULE_LOGIN_REQUIRED') return '先登录，定时任务按账号归属'
+  if (code === 'SCHEDULE_QUOTA_REACHED') return t('errQuota')
+  if (code === 'SCHEDULER_UNAVAILABLE') return t('errScheduler')
+  if (code === 'SCHEDULE_MODE_CONFLICT') return t('errModeConflict')
+  if (code === 'SCHEDULE_TIME_REQUIRED') return t('errTimeRequired')
+  if (code === 'SCHEDULE_TIME_INVALID') return t('errTimeInvalid')
+  if (code === 'SCHEDULE_LOGIN_REQUIRED') return t('errLogin')
   if (body.message) return body.message
-  return status === 502 ? '定时任务面暂时连不上，稍后再试' : '没建成，稍后再试'
+  return status === 502 ? t('err502') : t('errDefault')
 }

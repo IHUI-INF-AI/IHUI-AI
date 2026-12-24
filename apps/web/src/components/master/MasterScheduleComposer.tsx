@@ -20,6 +20,7 @@
  */
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { Loader2 } from 'lucide-react'
 
 import { toast } from '@/components/common/Toaster'
@@ -35,6 +36,7 @@ import {
   draftOf,
   scheduleErrorHint,
   type ScheduleDraft,
+  type ScheduleTranslator,
   type TriggerKind,
 } from './master-schedule-composer-model'
 
@@ -48,6 +50,8 @@ export function MasterScheduleComposer({
   /** 传了就是「改这一条」，不传是「新建一条」。 */
   initial?: ScheduleDraft | null
 }) {
+  const t = useTranslations('masterSchedule')
+  const tr = t as unknown as ScheduleTranslator
   const seed = React.useMemo(() => (initial ? draftOf(initial) : null), [initial])
   const isEdit = Boolean(initial)
   const textRef = React.useRef<HTMLTextAreaElement>(null)
@@ -93,7 +97,7 @@ export function MasterScheduleComposer({
   const submit = React.useCallback(async () => {
     // 编辑时允许只改时间（文案留空就是「别动原来那句」）；新建必须有内容。
     if (!text.trim() && !isEdit) {
-      toast.error('先写一句要提醒什么')
+      toast.error(t('toastNeedText'))
       return
     }
     const payload: Record<string, unknown> = {}
@@ -101,32 +105,32 @@ export function MasterScheduleComposer({
     if (kind === 'always') {
       const targetAgentForAlways = agent.trim()
       if (!seed?.isWorkflow && !targetAgentForAlways) {
-        toast.error('7×24 常驻要先选一个要干活的智能体')
+        toast.error(t('toastNeedAgentForAlways'))
         return
       }
       payload.everyMinutes = ALWAYS_ON_INTERVAL_MINUTES
       if (!isEdit) payload.startNow = true
     } else if (kind === 'daily') {
       if (!/^\d{1,2}:\d{2}$/.test(dailyAt)) {
-        toast.error('时间填成 HH:mm，比如 09:00')
+        toast.error(t('toastTimeFormat'))
         return
       }
       payload.dailyAt = dailyAt
     } else if (kind === 'interval') {
       const value = Number(minutes)
       if (!Number.isFinite(value) || value < 5 || value > 1440) {
-        toast.error('间隔填 5 到 1440 分钟')
+        toast.error(t('toastIntervalRange'))
         return
       }
       payload.everyMinutes = Math.round(value)
     } else {
       if (!at) {
-        toast.error('还没选具体时刻')
+        toast.error(t('toastNoTime'))
         return
       }
       const parsed = new Date(at)
       if (Number.isNaN(parsed.getTime())) {
-        toast.error('这个时刻读不出来，重新选一下')
+        toast.error(t('toastBadTime'))
         return
       }
       payload.at = parsed.toISOString()
@@ -155,26 +159,34 @@ export function MasterScheduleComposer({
         },
       )
       if (!body.success) {
-        toast.error(isEdit ? '没改成' : '没建成', {
-          description: scheduleErrorHint(body.status ?? 0, {
-            message: body.error,
-            errorCode: body.errorCode,
-          }),
+        toast.error(isEdit ? t('toastEditFail') : t('toastCreateFail'), {
+          description: scheduleErrorHint(
+            body.status ?? 0,
+            {
+              message: body.error,
+              errorCode: body.errorCode,
+            },
+            tr,
+          ),
         })
         return
       }
       if (isEdit) {
-        toast.success('已改好，下次按新规则走')
+        toast.success(t('toastUpdated'))
       } else if (kind === 'always' && targetAgent) {
-        toast.success(`7×24 常驻已开启：「${targetAgent}」现在先跑第一轮`, {
-          description: `之后约每 ${ALWAYS_ON_INTERVAL_MINUTES} 分钟自动接一轮，结果回报到总管对话`,
+        toast.success(t('toastAlwaysStarted', { name: targetAgent }), {
+          description: t('toastAlwaysStartedDesc', { minutes: ALWAYS_ON_INTERVAL_MINUTES }),
         })
       } else {
-        toast.success(targetAgent ? `已排好：到点让「${targetAgent}」干活` : '已排好这条提醒')
+        toast.success(
+          targetAgent ? t('toastScheduledAgent', { name: targetAgent }) : t('toastScheduledRemind'),
+        )
       }
       onCreated()
     } catch {
-      toast.error(isEdit ? '没改成' : '没建成', { description: '网络断了，稍后再试' })
+      toast.error(isEdit ? t('toastEditFail') : t('toastCreateFail'), {
+        description: t('toastNetworkDesc'),
+      })
     } finally {
       setBusy(false)
     }
@@ -184,12 +196,12 @@ export function MasterScheduleComposer({
     <div className="space-y-2.5 px-3 py-3">
       {isEdit && initial ? (
         <p className="truncate text-size-badge text-master-gold">
-          正在改：{initial.text || initial.target || initial.taskId}
+          {t('editing', { label: initial.text || initial.target || initial.taskId })}
         </p>
       ) : null}
       <div className="space-y-1">
         <label className="text-size-badge text-master-ink-subtle" htmlFor="schedule-text">
-          {kind === 'always' ? '常驻要办成什么' : '提醒什么'}
+          {kind === 'always' ? t('labelAlwaysTask') : t('labelRemind')}
         </label>
         <Textarea
           id="schedule-text"
@@ -198,11 +210,7 @@ export function MasterScheduleComposer({
           onChange={(event) => setText(event.target.value)}
           rows={2}
           maxLength={500}
-          placeholder={
-            kind === 'always'
-              ? '比如：围绕账号涨粉，每轮主动找选题、写稿、复盘数据'
-              : '比如：看看昨天的失败复盘，列三条能马上改的'
-          }
+          placeholder={kind === 'always' ? t('placeholderAlways') : t('placeholderRemind')}
           className={cn(SCHEDULE_FIELD_CLASS, 'resize-none leading-5')}
         />
       </div>
@@ -220,8 +228,7 @@ export function MasterScheduleComposer({
 
       {seed?.isWorkflow ? (
         <p className="text-size-badge leading-4 text-master-ink-subtle">
-          这条是多智能体工作流（{initial?.target || '已编排'}
-          ），编排原样保留。这里只改触发时间或文案；要改分工，就在总管对话里说。
+          {t('workflowNote', { target: initial?.target || t('workflowTargetFallback') })}
         </p>
       ) : (
         <ScheduleAgentFields
@@ -242,7 +249,7 @@ export function MasterScheduleComposer({
           disabled={busy}
           className="rounded-md px-2.5 py-1 text-size-label text-master-ink-muted hover:bg-master-soft disabled:opacity-40"
         >
-          取消
+          {t('cancel')}
         </TapTarget>
         <Button
           variant="bare"
@@ -252,7 +259,7 @@ export function MasterScheduleComposer({
           className="h-auto inline-flex items-center gap-1 rounded-md bg-master-gold px-2.5 py-1 text-size-label font-medium text-master-surface hover:opacity-90 disabled:opacity-60"
         >
           {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : null}
-          {isEdit ? '存好' : '建好'}
+          {isEdit ? t('saveEdit') : t('saveCreate')}
         </Button>
       </div>
     </div>
