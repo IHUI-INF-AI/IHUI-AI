@@ -18,6 +18,7 @@ import { toast } from '@/components/common/Toaster'
 import { Download, RefreshCw, Upload, UserPlus } from 'lucide-react'
 
 import { Button, Textarea, NativeSelect, Input } from '@ihui/ui-react'
+import { useTranslations } from 'next-intl'
 import { apiOrThrow as api } from '@/lib/api'
 import { useAuthStore } from '@/stores/auth'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -49,6 +50,7 @@ import { DeclarePanel, VoucherPanel } from './unit-workbench-settle'
 import { UnitOfficialPanel } from './unit-official-panel'
 
 export function UnitWorkbench() {
+  const t = useTranslations('socialInsuranceWorkbench')
   const [period, setPeriod] = React.useState(thisMonth())
   const [tab, setTab] = React.useState<TabKey>('employees')
   const [overview, setOverview] = React.useState<Overview | null>(null)
@@ -60,7 +62,7 @@ export function UnitWorkbench() {
       const data = await api<Overview>(`${BASE}/overview?period=${period}`)
       setOverview(data)
     } catch (err) {
-      toast.error(toFriendlyOr(err, '业务台数据加载失败'))
+      toast.error(toFriendlyOr(err, t('overviewLoadFail')))
     } finally {
       setLoading(false)
     }
@@ -72,7 +74,7 @@ export function UnitWorkbench() {
 
   return (
     <Card
-      title="单位业务台"
+      title={t('workbenchTitle')}
       actions={
         <div className="flex items-center gap-2">
           <input
@@ -82,7 +84,7 @@ export function UnitWorkbench() {
             onChange={(e) => setPeriod(e.target.value || thisMonth())}
           />
           <Button
-            aria-label="刷新单位概览"
+            aria-label={t('refreshOverview')}
             size="sm"
             variant="ghost"
             onClick={() => void loadOverview()}
@@ -95,27 +97,27 @@ export function UnitWorkbench() {
     >
       <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
         <div>
-          <p className="text-label text-muted-foreground">在职 / 停缴</p>
+          <p className="text-label text-muted-foreground">{t('activeStopped')}</p>
           <p className="text-title font-semibold">
             {overview?.activeCount ?? 0} / {overview?.stoppedCount ?? 0}
           </p>
         </div>
         <div>
-          <p className="text-label text-muted-foreground">本期申报</p>
+          <p className="text-label text-muted-foreground">{t('currentDeclare')}</p>
           <p className="text-title font-semibold">
             {overview?.declarations[0]
               ? `¥ ${money(overview.declarations[0].totalAmount)}`
-              : '未生成'}
+              : t('notGenerated')}
           </p>
         </div>
         <div>
-          <p className="text-label text-muted-foreground">本期缴款</p>
+          <p className="text-label text-muted-foreground">{t('currentPayment')}</p>
           <p className="text-title font-semibold">
-            {overview?.payments[0] ? overview.payments[0].statusLabel : '无'}
+            {overview?.payments[0] ? overview.payments[0].statusLabel : t('noneValue')}
           </p>
         </div>
         <div>
-          <p className="text-label text-muted-foreground">有效三方协议</p>
+          <p className="text-label text-muted-foreground">{t('activeAgreements')}</p>
           <p className="text-title font-semibold">{overview?.activeAgreementCount ?? 0}</p>
         </div>
       </div>
@@ -128,7 +130,7 @@ export function UnitWorkbench() {
             variant={tab === item.key ? 'default' : 'outline'}
             onClick={() => setTab(item.key)}
           >
-            {item.label}
+            {t(item.label)}
           </Button>
         ))}
       </div>
@@ -149,6 +151,7 @@ export function UnitWorkbench() {
 /* ── 职工参保 ────────────────────────────────────────────── */
 
 function EmployeePanel({ onChanged }: { onChanged: () => Promise<void> }) {
+  const t = useTranslations('socialInsuranceWorkbench')
   const [rows, setRows] = React.useState<EmployeeRow[]>([])
   const [keyword, setKeyword] = React.useState('')
   const [status, setStatus] = React.useState<'' | 'active' | 'stopped'>('')
@@ -173,7 +176,7 @@ function EmployeePanel({ onChanged }: { onChanged: () => Promise<void> }) {
       const data = await api<EmployeeRow[]>(`${BASE}/employees?${query.toString()}`)
       setRows(data)
     } catch (err) {
-      toast.error(toFriendlyOr(err, '职工档案加载失败'))
+      toast.error(toFriendlyOr(err, t('employeeLoadFail')))
     } finally {
       setLoading(false)
     }
@@ -185,7 +188,7 @@ function EmployeePanel({ onChanged }: { onChanged: () => Promise<void> }) {
 
   const create = async () => {
     if (!form.name.trim()) {
-      toast.error('请填写职工姓名')
+      toast.error(t('nameRequired'))
       return
     }
     try {
@@ -200,12 +203,12 @@ function EmployeePanel({ onChanged }: { onChanged: () => Promise<void> }) {
           insuranceTypes: form.insuranceTypes,
         }),
       })
-      toast.success('已新增职工')
+      toast.success(t('employeeAdded'))
       setForm({ ...form, name: '', employeeNo: '', phone: '', wageBase: '' })
       await load()
       await onChanged()
     } catch (err) {
-      toast.error(toFriendlyOr(err, '新增失败'))
+      toast.error(toFriendlyOr(err, t('addFail')))
     }
   }
 
@@ -215,11 +218,11 @@ function EmployeePanel({ onChanged }: { onChanged: () => Promise<void> }) {
         method: 'POST',
         body: JSON.stringify({ leftMonth: thisMonth() }),
       })
-      toast.success('已标记停缴')
+      toast.success(t('markedStopped'))
       await load()
       await onChanged()
     } catch (err) {
-      toast.error(toFriendlyOr(err, '停缴失败'))
+      toast.error(toFriendlyOr(err, t('stopFail')))
     }
   }
 
@@ -229,7 +232,7 @@ function EmployeePanel({ onChanged }: { onChanged: () => Promise<void> }) {
       .map((line) => line.trim())
       .filter(Boolean)
     if (lines.length === 0) {
-      toast.error('请先粘贴要导入的职工')
+      toast.error(t('pasteFirst'))
       return
     }
     const rowsPayload = lines.map((line) => {
@@ -252,14 +255,14 @@ function EmployeePanel({ onChanged }: { onChanged: () => Promise<void> }) {
         { method: 'POST', body: JSON.stringify({ rows: rowsPayload }) },
       )
       toast.success(
-        `导入完成：新增 ${result.created}，更新 ${result.updated}，跳过 ${result.skipped}`,
+        t('importDone', { created: result.created, updated: result.updated, skipped: result.skipped }),
       )
       setImportText('')
       setImportOpen(false)
       await load()
       await onChanged()
     } catch (err) {
-      toast.error(toFriendlyOr(err, '导入失败'))
+      toast.error(toFriendlyOr(err, t('importFail')))
     }
   }
 
@@ -269,38 +272,38 @@ function EmployeePanel({ onChanged }: { onChanged: () => Promise<void> }) {
       const res = await fetch(`${BASE}/employees/export`, {
         headers: token ? { Authorization: `Bearer ${token}` } : undefined,
       })
-      if (!res.ok) throw new Error('导出失败')
+      if (!res.ok) throw new Error(t('exportFail'))
       const text = await res.text()
-      downloadText(`职工参保档案-${thisMonth()}.tsv`, text, true)
-      toast.success('已导出当前档案')
+      downloadText(t('exportFile', { month: thisMonth() }), text, true)
+      toast.success(t('exported'))
     } catch (err) {
-      toast.error(toFriendlyOr(err, '导出失败'))
+      toast.error(toFriendlyOr(err, t('exportFail')))
     }
   }
 
   const columns: Column<EmployeeRow>[] = [
-    { key: 'name', title: '姓名', render: (row) => row.name },
-    { key: 'employeeNo', title: '人员编号', render: (row) => row.employeeNo || '—' },
-    { key: 'groupName', title: '分组', render: (row) => row.groupName || '—' },
+    { key: 'name', title: t('colName'), render: (row) => row.name },
+    { key: 'employeeNo', title: t('colEmployeeNo'), render: (row) => row.employeeNo || '—' },
+    { key: 'groupName', title: t('colGroup'), render: (row) => row.groupName || '—' },
     {
       key: 'insuranceLabels',
-      title: '险种',
+      title: t('colInsurance'),
       render: (row) => row.insuranceLabels.join('、') || '—',
     },
-    { key: 'wageBase', title: '缴费工资', render: (row) => `¥ ${money(row.wageBase)}` },
-    { key: 'status', title: '状态', render: (row) => <Badge status={row.statusLabel} /> },
-    { key: 'joinedMonth', title: '参保月份', render: (row) => row.joinedMonth ?? '—' },
+    { key: 'wageBase', title: t('colWage'), render: (row) => `¥ ${money(row.wageBase)}` },
+    { key: 'status', title: t('colStatus'), render: (row) => <Badge status={row.statusLabel} /> },
+    { key: 'joinedMonth', title: t('colJoinedMonth'), render: (row) => row.joinedMonth ?? '—' },
     {
       key: 'actions',
-      title: '操作',
+      title: t('colActions'),
       render: (row) => (
         <div className="flex gap-1">
           {row.status === 'active' ? (
             <button className={btnGhost} onClick={() => void stop(row.id)}>
-              停缴
+              {t('stopAction')}
             </button>
           ) : (
-            <span className="text-label text-muted-foreground">已停缴</span>
+            <span className="text-label text-muted-foreground">{t('stoppedStatus')}</span>
           )}
         </div>
       ),
@@ -312,7 +315,7 @@ function EmployeePanel({ onChanged }: { onChanged: () => Promise<void> }) {
       <div className="flex flex-wrap items-center gap-2">
         <Input
           className={`${field} h-8 w-52`}
-          placeholder="姓名 / 人员编号 / 手机号"
+          placeholder={t('searchPlaceholder')}
           value={keyword}
           onChange={(e) => setKeyword(e.target.value)}
         />
@@ -321,12 +324,12 @@ function EmployeePanel({ onChanged }: { onChanged: () => Promise<void> }) {
           value={status}
           onChange={(e) => setStatus(e.target.value as '' | 'active' | 'stopped')}
         >
-          <option value="">全部状态</option>
-          <option value="active">参保中</option>
-          <option value="stopped">停止缴费</option>
+          <option value="">{t('allStatus')}</option>
+          <option value="active">{t('statusActive')}</option>
+          <option value="stopped">{t('statusStopped')}</option>
         </NativeSelect>
         <Button
-          aria-label="刷新单位列表"
+          aria-label={t('refreshEmployees')}
           size="sm"
           variant="ghost"
           onClick={() => void load()}
@@ -336,32 +339,31 @@ function EmployeePanel({ onChanged }: { onChanged: () => Promise<void> }) {
         </Button>
         <Button size="sm" variant="outline" onClick={() => setImportOpen((v) => !v)}>
           <Upload className="mr-1 h-3.5 w-3.5" />
-          批量导入
+          {t('batchImport')}
         </Button>
         <Button size="sm" variant="outline" onClick={() => void exportRows()}>
           <Download className="mr-1 h-3.5 w-3.5" />
-          导出
+          {t('exportBtn')}
         </Button>
       </div>
 
       {importOpen ? (
         <div className="rounded-md bg-surface-muted p-2">
           <p className="text-label text-muted-foreground">
-            每行一名职工，列顺序：姓名、人员编号、分组、手机号、缴费工资、险种（pension/medical
-            等，可用顿号连接）。人员编号相同视为更新。
+            {t('importHint')}
           </p>
           <Textarea
             className={`font-[weight:inherit] ${field} mt-1 h-24 w-full font-mono text-label`}
             value={importText}
             onChange={(e) => setImportText(e.target.value)}
-            placeholder={'张三\t001\t总部\t13800000000\t6000\tpension、medical'}
+            placeholder={t('importPlaceholder')}
           />
           <div className="mt-1 flex gap-2">
             <Button size="sm" onClick={() => void runImport()}>
-              开始导入
+              {t('startImport')}
             </Button>
             <Button size="sm" variant="tertiary" onClick={() => setImportOpen(false)}>
-              取消
+              {t('cancel')}
             </Button>
           </div>
         </div>
@@ -369,7 +371,7 @@ function EmployeePanel({ onChanged }: { onChanged: () => Promise<void> }) {
 
       <div className="flex flex-wrap items-end gap-2 rounded-md bg-surface-muted p-2">
         <label className="text-label">
-          姓名
+          {t('colName')}
           <Input
             className={`${field} mt-1 h-8 w-28`}
             value={form.name}
@@ -377,7 +379,7 @@ function EmployeePanel({ onChanged }: { onChanged: () => Promise<void> }) {
           />
         </label>
         <label className="text-label">
-          人员编号
+          {t('colEmployeeNo')}
           <Input
             className={`${field} mt-1 h-8 w-28`}
             value={form.employeeNo}
@@ -385,7 +387,7 @@ function EmployeePanel({ onChanged }: { onChanged: () => Promise<void> }) {
           />
         </label>
         <label className="text-label">
-          分组
+          {t('colGroup')}
           <Input
             className={`${field} mt-1 h-8 w-24`}
             value={form.groupName}
@@ -393,7 +395,7 @@ function EmployeePanel({ onChanged }: { onChanged: () => Promise<void> }) {
           />
         </label>
         <label className="text-label">
-          手机号
+          {t('fieldPhone')}
           <Input
             className={`${field} mt-1 h-8 w-32`}
             value={form.phone}
@@ -401,7 +403,7 @@ function EmployeePanel({ onChanged }: { onChanged: () => Promise<void> }) {
           />
         </label>
         <label className="text-label">
-          缴费工资
+          {t('colWage')}
           <Input
             className={`${field} mt-1 h-8 w-28`}
             value={form.wageBase}
@@ -425,14 +427,14 @@ function EmployeePanel({ onChanged }: { onChanged: () => Promise<void> }) {
                   }))
                 }
               >
-                {option.label}
+                {t(option.label)}
               </Button>
             )
           })}
         </div>
         <Button size="sm" onClick={() => void create()}>
           <UserPlus className="mr-1 h-3.5 w-3.5" />
-          新增职工
+          {t('addEmployee')}
         </Button>
       </div>
 
@@ -440,7 +442,7 @@ function EmployeePanel({ onChanged }: { onChanged: () => Promise<void> }) {
         columns={columns}
         data={rows}
         rowKey={(row) => row.id}
-        emptyState="还没有职工档案。可先新增一人，或把人事名册按模板批量导入。"
+        emptyState={t('employeeEmpty')}
       />
     </div>
   )
@@ -449,6 +451,7 @@ function EmployeePanel({ onChanged }: { onChanged: () => Promise<void> }) {
 /* ── 缴费工资申报 ────────────────────────────────────────── */
 
 function WagePanel({ period, onChanged }: { period: string; onChanged: () => Promise<void> }) {
+  const t = useTranslations('socialInsuranceWorkbench')
   const [rows, setRows] = React.useState<WageDeclarationRow[]>([])
   const [kind, setKind] = React.useState<'annual' | 'adjust' | 'monthly'>('annual')
   const [detail, setDetail] = React.useState<{ id: string; items: WageItem[] } | null>(null)
@@ -459,7 +462,7 @@ function WagePanel({ period, onChanged }: { period: string; onChanged: () => Pro
       const data = await api<WageDeclarationRow[]>(`${BASE}/wage-declarations?period=${period}`)
       setRows(data)
     } catch (err) {
-      toast.error(toFriendlyOr(err, '申报单加载失败'))
+      toast.error(toFriendlyOr(err, t('wageLoadFail')))
     }
   }, [period])
 
@@ -473,11 +476,11 @@ function WagePanel({ period, onChanged }: { period: string; onChanged: () => Pro
         method: 'POST',
         body: JSON.stringify({ periodMonth: period, kind }),
       })
-      toast.success('已按在职职工生成申报单')
+      toast.success(t('wageGenerated'))
       await load()
       await onChanged()
     } catch (err) {
-      toast.error(toFriendlyOr(err, '生成失败'))
+      toast.error(toFriendlyOr(err, t('generateFail')))
     }
   }
 
@@ -488,7 +491,7 @@ function WagePanel({ period, onChanged }: { period: string; onChanged: () => Pro
       )
       setDetail({ id, items: data.items })
     } catch (err) {
-      toast.error(toFriendlyOr(err, '明细加载失败'))
+      toast.error(toFriendlyOr(err, t('detailLoadFail')))
     }
   }
 
@@ -509,9 +512,9 @@ function WagePanel({ period, onChanged }: { period: string; onChanged: () => Pro
             }
           : prev,
       )
-      toast.success('已保存')
+      toast.success(t('saved'))
     } catch (err) {
-      toast.error(toFriendlyOr(err, '保存失败'))
+      toast.error(toFriendlyOr(err, t('saveFail')))
     } finally {
       setSavingId(null)
     }
@@ -519,7 +522,7 @@ function WagePanel({ period, onChanged }: { period: string; onChanged: () => Pro
 
   const submit = async (id: string, officialRef: string) => {
     if (!officialRef.trim()) {
-      toast.error('请填写官方受理编号')
+      toast.error(t('refRequired'))
       return
     }
     try {
@@ -527,31 +530,31 @@ function WagePanel({ period, onChanged }: { period: string; onChanged: () => Pro
         method: 'POST',
         body: JSON.stringify({ officialRef }),
       })
-      toast.success('已登记受理编号，工资基数写回职工档案')
+      toast.success(t('refRegistered'))
       await load()
       await onChanged()
     } catch (err) {
-      toast.error(toFriendlyOr(err, '登记失败'))
+      toast.error(toFriendlyOr(err, t('registerFail')))
     }
   }
 
   const columns: Column<WageDeclarationRow>[] = [
-    { key: 'periodMonth', title: '账期', render: (row) => row.periodMonth },
-    { key: 'kindLabel', title: '类型', render: (row) => row.kindLabel },
-    { key: 'itemCount', title: '人数', render: (row) => row.itemCount },
+    { key: 'periodMonth', title: t('colPeriod'), render: (row) => row.periodMonth },
+    { key: 'kindLabel', title: t('colKind'), render: (row) => row.kindLabel },
+    { key: 'itemCount', title: t('colCount'), render: (row) => row.itemCount },
     {
       key: 'status',
       title: '状态',
-      render: (row) => <Badge status={row.status === 'submitted' ? '已提交' : '草稿'} />,
+      render: (row) => <Badge status={row.status === 'submitted' ? t('statusSubmitted') : t('statusDraft')} />,
     },
-    { key: 'officialRef', title: '官方受理编号', render: (row) => row.officialRef || '—' },
+    { key: 'officialRef', title: t('colOfficialRef'), render: (row) => row.officialRef || '—' },
     {
       key: 'actions',
-      title: '操作',
+      title: t('colActions'),
       render: (row) => (
         <div className="flex gap-1">
           <button className={btnGhost} onClick={() => void openDetail(row.id)}>
-            查看明细
+            {t('viewDetail')}
           </button>
           {row.status !== 'submitted' ? (
             <InlineRefInput onSubmit={(ref) => void submit(row.id, ref)} />
@@ -571,15 +574,15 @@ function WagePanel({ period, onChanged }: { period: string; onChanged: () => Pro
         >
           {WAGE_KINDS.map((item) => (
             <option key={item.key} value={item.key}>
-              {item.label}
+              {t(item.label)}
             </option>
           ))}
         </NativeSelect>
         <Button size="sm" onClick={() => void create()}>
-          按在职职工生成申报单
+          {t('generateBtn')}
         </Button>
         <span className="text-label text-muted-foreground">
-          生成后逐人核对基数，再到电子税务局提交并回填受理编号。
+          {t('generateHint')}
         </span>
       </div>
 
@@ -587,26 +590,26 @@ function WagePanel({ period, onChanged }: { period: string; onChanged: () => Pro
         columns={columns}
         data={rows}
         rowKey={(row) => row.id}
-        emptyState={`${period} 还没有工资申报单。年度申报一般在一月至二月办理。`}
+        emptyState={t('wageEmpty', { period })}
       />
 
       {detail ? (
         <div className="rounded-md bg-surface-muted p-2">
           <div className="flex items-center justify-between">
-            <p className="text-label font-medium">申报明细（{detail.items.length} 人）</p>
+            <p className="text-label font-medium">{t('detailTitle', { count: detail.items.length })}</p>
             <Button size="sm" variant="ghost" onClick={() => setDetail(null)}>
-              收起
+              {t('collapse')}
             </Button>
           </div>
           <div className="mt-1 max-h-72 overflow-auto">
             <table className="w-full">
               <thead>
                 <tr>
-                  <th className="px-2 py-1 text-left text-size-caption">姓名</th>
-                  <th className="px-2 py-1 text-left text-size-caption">人员编号</th>
-                  <th className="px-2 py-1 text-left text-size-caption">原基数</th>
-                  <th className="px-2 py-1 text-left text-size-caption">申报基数</th>
-                  <th className="px-2 py-1 text-left text-size-caption">操作</th>
+                  <th className="px-2 py-1 text-left text-size-caption">{t('colName')}</th>
+                  <th className="px-2 py-1 text-left text-size-caption">{t('colEmployeeNo')}</th>
+                  <th className="px-2 py-1 text-left text-size-caption">{t('colPrevWage')}</th>
+                  <th className="px-2 py-1 text-left text-size-caption">{t('colDeclareWage')}</th>
+                  <th className="px-2 py-1 text-left text-size-caption">{t('colActions')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -636,6 +639,7 @@ function WageItemRow({
   saving: boolean
   onSave: (value: string) => void
 }) {
+  const t = useTranslations('socialInsuranceWorkbench')
   const [value, setValue] = React.useState(item.wageBase)
   return (
     <tr>
@@ -651,7 +655,7 @@ function WageItemRow({
       </td>
       <td className="font-[weight:inherit] px-2 py-1 text-label">
         <Button size="sm" variant="outline" disabled={saving} onClick={() => onSave(value)}>
-          保存
+          {t('saveBtn')}
         </Button>
       </td>
     </tr>

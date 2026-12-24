@@ -14,19 +14,25 @@ export const BASE = '/api/social-insurance/unit/workbench'
 export type TabKey = 'employees' | 'wage' | 'declare' | 'vouchers' | 'official'
 
 export const TAB_ITEMS: { key: TabKey; label: string }[] = [
-  { key: 'employees', label: '职工参保' },
-  { key: 'wage', label: '缴费工资' },
-  { key: 'declare', label: '申报缴款' },
-  { key: 'vouchers', label: '证明与协议' },
-  { key: 'official', label: '官方代办' },
+  { key: 'employees', label: 'tabEmployees' },
+  { key: 'wage', label: 'tabWage' },
+  { key: 'declare', label: 'tabDeclare' },
+  { key: 'vouchers', label: 'tabVouchers' },
+  { key: 'official', label: 'tabOfficial' },
 ]
 
 export const INSURANCE_OPTIONS = [
-  { key: 'pension', label: '养老' },
-  { key: 'medical', label: '医疗' },
-  { key: 'injury', label: '工伤' },
-  { key: 'unemployment', label: '失业' },
-  { key: 'maternity', label: '生育' },
+  { key: 'pension', label: 'insurancePension' },
+  { key: 'medical', label: 'insuranceMedical' },
+  { key: 'injury', label: 'insuranceInjury' },
+  { key: 'unemployment', label: 'insuranceUnemployment' },
+  { key: 'maternity', label: 'insuranceMaternity' },
+] as const
+
+export const WAGE_KINDS = [
+  { key: 'annual', label: 'wageAnnual' },
+  { key: 'adjust', label: 'wageAdjust' },
+  { key: 'monthly', label: 'wageMonthly' },
 ] as const
 
 export const WAGE_KINDS = [
