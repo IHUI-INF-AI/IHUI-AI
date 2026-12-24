@@ -15,10 +15,13 @@ import { db } from '../../db/index.js'
 import { finClient, finFilingReturn, finFilingTask, finVoucher } from '@ihui/database'
 import { AppError } from '../../errors/AppError.js'
 import { autoCheckReturn, type ReturnAutoCheckResult } from './filing-return-auto-check.js'
-import { publicCertificateMeta, readTaxCertificateMeta } from './filing-certificate-service.js'
+import { publicCertificateMeta, readTaxCertificateMeta, certificateScriptKey } from './filing-certificate-service.js'
 import { taxPaymentSourceRef } from './tax-accrual-voucher.js'
 import { fromCents, toCents } from './money.js'
 import { readReconcile } from './filing-reconcile-service.js'
+import { filingScriptKey } from './filing-official-service.js'
+import { paymentScriptKey } from './filing-payment-service.js'
+import { loadOfficialScriptStates } from '../social-insurance-official-job.js'
 import {
   cycleOfPeriod,
   prepareLeadDays,
@@ -50,9 +53,12 @@ export type PrepNextAction =
   | 'prefill_compare'
   | 'submit_review'
   | 'review_return'
+  | 'calibrate_filing_script'
   | 'report_and_register'
+  | 'calibrate_payment_script'
   | 'pay_tax'
   | 'reconcile_payment'
+  | 'calibrate_certificate_script'
   | 'fetch_certificate'
   | 'bind_ledger'
   | 'book_payment_voucher'
@@ -66,9 +72,12 @@ export const PREP_NEXT_ACTION_LABELS: Record<PrepNextAction, string> = {
   prefill_compare: '做税局预填数比对',
   submit_review: '提交复核',
   review_return: '复核通过/驳回',
+  calibrate_filing_script: '先校准电子税务局申报表页面脚本',
   report_and_register: '在电子税务局自动填报报送并登记回执',
+  calibrate_payment_script: '先校准电子税务局缴款页面脚本',
   pay_tax: '在电子税务局自动缴款',
   reconcile_payment: '核对缴款金额与到账状态',
+  calibrate_certificate_script: '先校准电子税务局完税凭证下载脚本',
   fetch_certificate: '自动取回完税凭证并归档',
   bind_ledger: '绑定账套后生成缴税凭证',
   book_payment_voucher: '生成缴税凭证并挂接完税凭证',
@@ -82,6 +91,28 @@ export interface PrepTaxContext {
   certificateArchived?: boolean
   hasLedger?: boolean
   hasPaymentVoucher?: boolean
+}
+
+export interface PrepScriptGate {
+  key: string
+  calibrated: boolean
+}
+
+export interface PrepScriptReadiness {
+  filing: PrepScriptGate
+  payment: PrepScriptGate
+  certificate: PrepScriptGate
+}
+
+export interface PrepScriptReadinessDetail extends PrepScriptGate {
+  version: number
+  calibratedAt: string | null
+}
+
+export interface PrepScriptReadinessView {
+  filing: PrepScriptReadinessDetail
+  payment: PrepScriptReadinessDetail
+  certificate: PrepScriptReadinessDetail
 }
 
 export interface PrepReturnLite {
@@ -104,18 +135,73 @@ function safeCents(value: string | null | undefined): number {
  * 已受理(accepted)任务传入缴款与凭证上下文时,继续给出缴款、核对、取回凭证或已完成动作;
  * 不传上下文保持旧口径(等待后续流转)。
  */
+export interface PrepScriptStateLike {
+  calibrated: boolean
+  version: number
+  calibratedAt: Date | string | null
+}
+
+/** 汇总某税种的申报/缴款/完税凭证三类官方页面脚本校准状态与缺口说明 */
+export function buildPrepScriptReadiness(
+  taxType: string,
+  states: Record<string, PrepScriptStateLike>,
+): { view: PrepScriptReadinessView; blockers: string[] } {
+  const itemOf = (key: string): PrepScriptReadinessDetail => {
+    const state = states[key]
+    const at = state?.calibratedAt ?? null
+    return {
+      key,
+      calibrated: state?.calibrated === true,
+      version: state?.version ?? 0,
+      calibratedAt: at instanceof Date ? at.toISOString() : typeof at === 'string' ? at : null,
+    }
+  }
+  const view: PrepScriptReadinessView = {
+    filing: itemOf(filingScriptKey(taxType)),
+    payment: itemOf(paymentScriptKey(taxType)),
+    certificate: itemOf(certificateScriptKey(taxType)),
+  }
+  const blockers: string[] = []
+  if (!view.filing.calibrated) {
+    blockers.push(
+      `申报表页面脚本 ${view.filing.key} 尚未校准：先在电子税务局打开真实申报页面做只读扫描，再保存校准步骤并预检`,
+    )
+  }
+  if (!view.payment.calibrated) {
+    blockers.push(
+      `缴款页面脚本 ${view.payment.key} 尚未校准：先在电子税务局打开真实缴款页面做只读扫描，再保存校准步骤并预检`,
+    )
+  }
+  if (!view.certificate.calibrated) {
+    blockers.push(
+      `完税凭证下载脚本 ${view.certificate.key} 尚未校准：先在电子税务局打开真实完税证明页面做只读扫描，再保存校准步骤`,
+    )
+  }
+  return { view, blockers }
+}
+
 export function derivePrepNextAction(
   taskStatus: string,
   returns: PrepReturnLite[],
   tax?: PrepTaxContext,
+  scripts?: PrepScriptReadiness,
 ): PrepNextAction {
   if (taskStatus === 'accepted' && tax) {
     const taxCents = safeCents(tax.taxAmount)
     const paidCents = safeCents(tax.paidAmount)
     if (taxCents <= 0) return 'completed'
-    if (paidCents < taxCents) return paidCents === 0 ? 'pay_tax' : 'reconcile_payment'
+    if (paidCents < taxCents) {
+      if (paidCents === 0) {
+        return scripts && !scripts.payment.calibrated ? 'calibrate_payment_script' : 'pay_tax'
+      }
+      return 'reconcile_payment'
+    }
     if (paidCents > taxCents) return 'reconcile_payment'
-    if (!tax.certificateArchived) return 'fetch_certificate'
+    if (!tax.certificateArchived) {
+      return scripts && !scripts.certificate.calibrated
+        ? 'calibrate_certificate_script'
+        : 'fetch_certificate'
+    }
     if (tax.hasLedger === false) return 'bind_ledger'
     if (tax.hasPaymentVoucher === false) return 'book_payment_voucher'
     return 'completed'
@@ -126,7 +212,7 @@ export function derivePrepNextAction(
   if (active.length === 0) {
     if (returns.every((r) => r.status === 'filed')) return 'wait'
     if (taskStatus === 'accepted' || taskStatus === 'submitted') return 'wait'
-    return 'report_and_register'
+    return scripts && !scripts.filing.calibrated ? 'calibrate_filing_script' : 'report_and_register'
   }
   const drafts = active.filter((r) => r.status === 'draft' || r.status === 'rejected')
   if (drafts.some((r) => r.manualPending > 0)) return 'fill_manual_lines'
@@ -192,6 +278,7 @@ export interface FilingPrepSummary {
   unpaidAmount: string
   certificatePending: number
   voucherPending: number
+  scriptPending: number
   completed: number
   byNextAction: Record<PrepNextAction, number>
 }
@@ -225,6 +312,8 @@ interface FilingPrepItem {
   certificateDownloadPath: string | null
   nextAction: PrepNextAction
   nextActionLabel: string
+  scriptReadiness: PrepScriptReadinessView
+  scriptBlockers: string[]
   blockers: string[]
   blockerCount: number
 }
@@ -326,6 +415,14 @@ export async function filingPrepBoard(params?: {
           )
   const voucherIdBySourceRef = new Map(voucherRows.map((v) => [v.sourceRef, v.id]))
 
+  const scriptKeys = new Set<string>()
+  for (const row of rows) {
+    scriptKeys.add(filingScriptKey(row.taxType))
+    scriptKeys.add(paymentScriptKey(row.taxType))
+    scriptKeys.add(certificateScriptKey(row.taxType))
+  }
+  const scriptStates = await loadOfficialScriptStates([...scriptKeys])
+
   const items: FilingPrepItem[] = rows.map((r) => {
     const dueDate = r.dueDate.slice(0, 10)
     const daysLeft = diffDays(today, dueDate)
@@ -372,6 +469,7 @@ export async function filingPrepBoard(params?: {
       r.status === 'accepted'
         ? (voucherIdBySourceRef.get(taxPaymentSourceRef(r.taskId)) ?? null)
         : null
+    const scriptInfo = buildPrepScriptReadiness(r.taxType, scriptStates)
     const nextAction = derivePrepNextAction(
       r.status,
       returns.map((ret) => ({
@@ -389,6 +487,7 @@ export async function filingPrepBoard(params?: {
             hasPaymentVoucher: Boolean(paymentVoucherId),
           }
         : undefined,
+      scriptInfo.view,
     )
     return {
       taskId: r.taskId,
@@ -419,6 +518,8 @@ export async function filingPrepBoard(params?: {
           : null,
       nextAction,
       nextActionLabel: PREP_NEXT_ACTION_LABELS[nextAction],
+      scriptReadiness: scriptInfo.view,
+      scriptBlockers: scriptInfo.blockers,
       blockers,
       blockerCount: returns.reduce((sum, ret) => sum + ret.errorCount, 0),
     }
@@ -455,15 +556,23 @@ export async function filingPrepBoard(params?: {
     overdue: items.filter((i) => i.urgency === 'overdue').length,
     blocked: items.filter((i) => i.blockerCount > 0).length,
     accepted: items.filter((i) => i.status === 'accepted').length,
-    unpaid: items.filter((i) => i.nextAction === 'pay_tax' || i.nextAction === 'reconcile_payment')
-      .length,
+    unpaid: items.filter(
+      (i) =>
+        i.nextAction === 'pay_tax' ||
+        i.nextAction === 'reconcile_payment' ||
+        i.nextAction === 'calibrate_payment_script',
+    ).length,
     unpaidAmount: fromCents(
       items.reduce((sum, i) => sum + (i.unpaidAmount ? safeCents(i.unpaidAmount) : 0), 0),
     ),
-    certificatePending: items.filter((i) => i.nextAction === 'fetch_certificate').length,
+    certificatePending: items.filter(
+      (i) =>
+        i.nextAction === 'fetch_certificate' || i.nextAction === 'calibrate_certificate_script',
+    ).length,
     voucherPending: items.filter(
       (i) => i.nextAction === 'bind_ledger' || i.nextAction === 'book_payment_voucher',
     ).length,
+    scriptPending: items.filter((i) => i.nextAction.startsWith('calibrate_')).length,
     completed: items.filter((i) => i.nextAction === 'completed').length,
     byNextAction,
   }

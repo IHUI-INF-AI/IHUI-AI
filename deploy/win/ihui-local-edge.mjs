@@ -6541,7 +6541,7 @@ const APP_SHELL_PREWARM_ROUTES = Array.from(new Set([
   '/models', '/news', '/newsletter', '/notifications', '/onboarding', '/openclaw', '/orchestration', '/orders',
   '/personas', '/plan', '/playground', '/plugins', '/pricing', '/products', '/purchase', '/ranking',
   '/rea-capabilities', '/recruitment', '/refund', '/registry', '/remote', '/remote-terminal', '/repo-wiki',
-  '/resources', '/rules', '/sag2', '/schedule', '/search', '/services', '/spec', '/sponsor', '/stock', '/student',
+  '/resources', '/rules', '/sag2', '/schedule', '/search', '/services', '/spec', '/sponsor', '/stock',
   '/subagents', '/subscriptions', '/super-agent', '/support', '/tags', '/team-knowledge', '/team-memory', '/teams',
   '/tools', '/traders', '/use-cases', '/vip', '/web-tools', '/workspace',
   // 高频二级应用页与内容入口：同样先铺默认匿名外壳，避免从菜单/卡片点进去冷等 SSR。
@@ -6578,9 +6578,7 @@ const APP_SHELL_PREWARM_ROUTES = Array.from(new Set([
   '/settings/devices', '/settings/gateway', '/settings/icp-record', '/settings/import', '/settings/llm',
   '/settings/login-security', '/settings/model-record', '/settings/notifications', '/settings/preferences',
   '/settings/privacy', '/settings/security-log', '/settings/tenant-apps',
-  '/spec/generate', '/spec/templates', '/student/certificates', '/student/my-articles', '/student/my-asks',
-  '/student/my-circles', '/student/my-lessons', '/student/my-resources', '/student/notes',
-  '/student/offline-records', '/student/papers', '/subagents/detail', '/subagents/dispatch',
+  '/spec/generate', '/spec/templates', '/subagents/detail', '/subagents/dispatch',
   '/subagents/topology', '/workspace/permissions',
   // 2026-12-24：匿名 200、匿名/登录态 HTML 一致但未进 JS 合并包清单的静态外壳页（/edu 曾 0.37s 冷回源）。
   '/edu', '/hr', '/member', '/publish',
