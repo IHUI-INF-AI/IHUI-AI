@@ -43,14 +43,22 @@ describe('发布中台统一页签', () => {
   })
 
   it('发布账号池、口播、公众号、短剧四页已进入页签条（防回退）', () => {
-    for (const href of [
-      '/publish/account-pool',
-      '/publish/koubo',
-      '/publish/wechat',
-      '/drama',
-    ]) {
+    for (const href of ['/publish/account-pool', '/publish/koubo', '/publish/wechat', '/drama']) {
       expect(hrefs).toContain(href)
     }
+  })
+
+  it('发布中台根地址有总览页且与页签共用 PUBLISH_TABS 单一真相源', () => {
+    const page = readFileSync(join(APP, 'publish/page.tsx'), 'utf8')
+    expect(page).toContain("from './publish-tabs'")
+    expect(page).toContain('PUBLISH_TABS')
+    expect(page).toContain('PUBLISH_TAB_KEY')
+  })
+
+  it('根地址总览页隐藏页签条，避免同一组入口重复出现', () => {
+    const bar = readFileSync(join(APP, 'publish/PublishTabBar.tsx'), 'utf8')
+    expect(bar).toContain("stripLocalePrefix(pathname) === '/publish'")
+    expect(bar).toMatch(/return null/)
   })
 
   it('发布布局、自媒体布局与短剧页共用同一条页签条（防回退：点进短剧后页签条不能消失）', () => {

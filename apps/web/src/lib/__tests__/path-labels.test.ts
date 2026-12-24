@@ -298,6 +298,8 @@ describe('后台页签专属页与前台无标签页(2026-12-24 体检整改第 
 
   it('前台 17 个原无标签页已命名(不再回退英文 slug)', () => {
     expect(resolvePathLabelSpec('/app-square')).toEqual({ ns: 'nav', key: 'appSquare' })
+    expect(resolvePathLabelSpec('/publish')).toEqual({ ns: 'publish', key: 'title' })
+    expect(resolvePathLabelSpec('/en/publish')).toEqual({ ns: 'publish', key: 'title' })
     expect(resolvePathLabelSpec('/publish/account-pool')).toEqual({
       ns: 'publish',
       key: 'tabs.accountPool',

@@ -58,6 +58,7 @@ FINANCE_LEDGER_ROUTES: dict[str, tuple[str, str]] = {
     "period.yearEnd": ("POST", "/api/fin-accounting/ledgers/:id/year-end"),
     "period.yearEnds": ("GET", "/api/fin-accounting/ledgers/:id/year-ends"),
     "tax.accrualVoucher": ("POST", "/api/fin-accounting/ledgers/:id/tax-accrual-voucher"),
+    "tax.paymentVoucher": ("POST", "/api/fin-accounting/ledgers/:id/tax-payment-voucher"),
     "period.list": ("GET", "/api/fin-accounting/ledgers/:id/periods"),
     "period.closeBulk": ("POST", "/api/fin-accounting/bulk/close-period"),
     "asset.list": ("GET", "/api/fin-accounting/ledgers/:id/assets"),
@@ -117,6 +118,14 @@ FINANCE_TAX_ROUTES: dict[str, tuple[str, str]] = {
     "filing.historyReconcile": ("GET", "/api/fin-accounting/filing/history-reconcile"),
     "filing.closeLoopFromHistory": ("POST", "/api/fin-accounting/filing/history-reconcile/close-loop"),
     "filing.coverageCheck": ("GET", "/api/fin-accounting/filing/coverage-check"),
+    "filing.prepBoard": ("GET", "/api/fin-accounting/filing/prep-board"),
+    "filing.return.list": ("GET", "/api/fin-accounting/filing/returns"),
+    "filing.return.summary": ("GET", "/api/fin-accounting/filing/returns/summary"),
+    "filing.return.generate": ("POST", "/api/fin-accounting/filing/returns/generate"),
+    "filing.return.get": ("GET", "/api/fin-accounting/filing/returns/:id"),
+    "filing.return.patch": ("PATCH", "/api/fin-accounting/filing/returns/:id"),
+    "filing.return.submit": ("POST", "/api/fin-accounting/filing/returns/:id/submit"),
+    "filing.return.review": ("POST", "/api/fin-accounting/filing/returns/:id/review"),
 }
 
 FINANCE_LEDGER_DESCRIPTION = (
@@ -129,6 +138,9 @@ FINANCE_LEDGER_DESCRIPTION = (
     "→ opening.set(期初)→ voucher.create/import → voucher.post → period.close;"
     "印花税/企业所得税申报任务算出税额后会自动落税金计提草稿凭证(借 5403/5701,贷 222110/222111,"
     "幂等且不过账);已有税额的任务要补生成计提凭证用 tax.accrualVoucher(taskId)。"
+    "登记已缴税额(filing.task.update 传 paidAmount)且已缴=应纳、任务已提交/受理时,会自动落缴税草稿凭证"
+    "(借 222110/222111/222112,贷 1002 银行存款,幂等且不过账);补生成或指定缴款日期用 "
+    "tax.paymentVoucher(taskId, paidDate 可选 YYYY-MM-DD),部分缴款/含滞纳金不自动制单。"
     "需要复核的账套先 review.submit 再 review.approve(复核人须≠制单人)。"
     "金额一律用「元」字符串(如 \"1234.56\"),不要传浮点数。"
 )
@@ -147,7 +159,11 @@ FINANCE_TAX_DESCRIPTION = (
     "filing.historyReconcile(看哪些任务可自动闭环/金额不一致/税局查无记录)→ "
     "filing.closeLoopFromHistory(仅金额一致的自动回填 accepted,歧义/差额不动交人工);"
     "要查「有没有该报没报」跑 filing.coverageCheck(只读体检:按生效税种核定展开已过截止日的期间,"
-    "对照税局申报历史与平台已受理任务,列出疑似漏报及证据,不改任何数据)。"
+    "对照税局申报历史与平台已受理任务,列出疑似漏报及证据,不改任何数据);"
+    "④ 申报表 = filing.return.generate(按任务编表,草稿可重编)→ filing.return.get / "
+    "filing.return.patch(看表改表体)→ filing.return.submit(提交复核)→ filing.return.review"
+    "(approve=true/false 复核;编表人与复核人按表级规则校验);filing.return.list / "
+    "filing.return.summary 查表清单与审批进度,filing.prepBoard 看到期编表看板。"
 )
 
 

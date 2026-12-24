@@ -3580,3 +3580,36 @@
 - **验证读数**：`relay-magpie-artifacts-mcp.test.ts` **10/10** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用第 486 批 `ArtifactMetaPatch.folder/archived` 与 `setArtifactMeta` 原子写入、既有 `publish_artifact` 元信息专用分支、`list_artifacts` 分页/筛选框架和 `readHeadLines`，只在原工具 schema 与分支上扩展，没有新增 MCP 工具或独立元信息存储。
 - **边界说明**：`folder`/`archived` 只走元信息专用更新（带页面或文件发布时不会同时写入这两个字段）；Work › Artifacts 管理 HTTP 端点与 CLI 子命令仍未实现；未做真实浏览器/真机截图验收，生产独立服务器尚未部署本批。
+
+### 第 488 批（2026-12-24）：制品管理服务与 `/api/magpie/artifacts` 管理 HTTP API
+
+- **缺口与目标**：上游 Work › Artifacts 管理面有列表（含置顶/文件夹/归档/图标与存储统计）、元信息更新、复制、清空数据接口；我方此前只有 MCP 与外壳动作。本批补齐本地管理 HTTP API，并抽出统计/复制/清空的单一实现供外壳与管理 API 共用。
+- **实现**：
+  - `services/relay-magpie-artifacts-manage.ts`（新增）：`artifactStorageFootprint` 统计全部版本页面与辅助文件字节、数据库文档数与字节、上传资产数与字节及总计；`listManagedArtifacts` 支持 `archived`/`pinned`/`folder` 过滤，置顶优先、其余按更新时间倒序，返回版本 URL 与存储字段；`updateManagedArtifactMeta` 严格校验字段类型后复用 `setArtifactMeta`；`duplicateManagedArtifact` 读取最新版页面与全部辅助文件，复用 `publishArtifact` 生成副本并保留描述/图标/能力/契约/文件夹/归档状态；`clearManagedArtifactStorage` 复用 `artifactData` 与 `deleteArtifactAsset` 清空数据库文档或上传资产。
+  - `routes/magpie-artifacts-manage.ts`（新增）：注册 `GET /api/magpie/artifacts`、`POST /api/magpie/artifacts/meta`、`POST /api/magpie/artifacts/duplicate`、`POST /api/magpie/artifacts/clear`。路径避开项目既有 G3 项目制品 `/api/artifacts`，不产生冲突；鉴权复用 `authenticateMagpieAdmin`（管理级别网关 Key、禁浏览器头、回环 Host 防重绑定、local/any 作用域），全部响应 `Cache-Control: no-store`。路由已注册到 `routes/index.ts`。
+  - `services/relay-magpie-artifacts-shell-api.ts`：外壳 `duplicate` 与 `clear` 改为调用 `duplicateManagedArtifact` / `clearManagedArtifactStorage`，删除重复实现；清空数据库仍保留 `skipCapabilityCheck` 与自有通道，保持外壳无 DB 能力声明时也能清空。
+  - `tests/relay-magpie-artifacts-manage.test.ts`（新增 3 条）：覆盖列表统计与过滤、元信息严格校验、复制保留辅助文件/元信息、清空 db/资产、路由拒绝浏览器请求与无 Key 请求且带 `no-store`。
+- **验证读数**：`relay-magpie-artifacts-manage.test.ts` + `relay-magpie-artifacts-shell-tools.test.ts` 合计 **6/6** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用 `listArtifactMetas`、`artifactStorageFootprint` 内的 `artifactDataStats`/`listArtifactAssets`、`publishArtifact`、`setArtifactMeta`、`openArtifactFile`、`artifactData`、`deleteArtifactAsset`、`authenticateMagpieAdmin`；未新增存储、未新增第二套鉴权。新路由路径避开既有 `/api/artifacts`，未改动项目制品流水线。
+- **边界说明**：管理路由无浏览器页面入口（Work › Artifacts GUI 尚未实现），仅提供本机网关 Key 管理 API；CLI `magpie artifacts` 子命令仍未实现；单测只覆盖管理服务的完整行为与路由的拒绝分支，带真实管理 Key 的 HTTP 成功路径未在单测中走库验证；未做真实浏览器/真机截图验收，生产独立服务器尚未部署本批。
+
+### 第 489 批（2026-12-24）：管理列表回显分享链接与 MCP 指南补充
+
+- **缺口与目标**：上游 `magpie artifacts --json` 每行携带 `shared` 与 `sharedVersion`，Work › Artifacts 列表也据此显示已分享状态；第 488 批管理列表只返回存储与元信息。另第 487 批新增的 MCP `folder`/`archived` 字段尚未写进 MCP 内置指南文本。
+- **实现**：
+  - `services/relay-magpie-artifacts-manage.ts`：管理列表每项并行读取 `sharedArtifact`（读取失败降级为未分享），存在分享记录时返回 `shared` 分享地址与 `sharedVersion` 版本号；元信息更新与复制返回仍不带分享字段。
+  - `services/relay-magpie-artifacts-mcp.ts`：`ARTIFACT_GUIDE_TEXT` 的 `publish_artifact` 说明补充 `folder`、`archived` 元信息字段及空串/`false` 的清除语义。
+  - `tests/relay-magpie-artifacts-manage.test.ts`：列表用例在分享后断言 `shared` 等于分享记录地址、`sharedVersion` 为 1。
+- **验证读数**：`relay-magpie-artifacts-manage.test.ts` + `relay-magpie-artifacts-mcp.test.ts` 合计 **13/13** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：直接复用第 484/488 批的 `sharedArtifact` 分享记录读取与 `listManagedArtifacts` 管理列表，不新增分享读取实现；MCP 指南只在既有文本追加字段说明。
+- **边界说明**：分享记录损坏时列表静默视为未分享；管理列表不含分享访问控制明细（评论开关/邀请/访问模式）；CLI 子命令、管理页入口与真实页面截图验收仍未落地，生产独立服务器尚未部署本批。
+
+### 第 490 批（2026-12-24）：外壳工具条视口宽度预览（Full / 1280px / 700px / 400px）
+
+- **缺口与目标**：上游 Viewer Shell UI 工具条提供响应式宽度预览（Full、1280px、700px、400px）；我方第 482–485 批已把外壳后端动作补齐，第 486/487 批补了主题切换联动，但工具条仍缺少宽度预览入口。
+- **实现**：
+  - `services/relay-magpie-artifacts-shell.ts`：工具条在主题下拉旁新增 `viewportSel` 下拉（Width: Full / 1280px / 700px / 400px）；新增 `applyViewport` 按所选宽度收窄/居中预览 iframe，切回 Full 恢复占满，偏好存 `localStorage`（键 `magpie.artifact.<id>.viewport`），并通过 `postMessage` 向页面发送 `{magpie:"artifact-shell",t:"viewport",width}` 事件；新增 `#frame.preview` 左右描边样式。
+  - `tests/relay-magpie-artifacts-shell-tools.test.ts`：外壳工具测试增加 `viewportSel`、三档宽度文案、`applyViewport`/`viewportKey` 与脚本语法解析断言。
+- **验证读数**：`relay-magpie-artifacts-shell-tools.test.ts` **3/3** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：沿用既有 `#themeSel` 的本地偏好与 `postMessage` 机制，复用现有 `#bar` 工具条与 `#frame` 预览区，不新增第二套预览容器。
+- **边界说明**：尚未实现工具条 More 菜单中的重命名/复制/存储对话框/删除按钮与打印、源码抽屉按钮（后端动作已具备）；未做真实浏览器/真机截图验收，生产独立服务器尚未部署本批。
