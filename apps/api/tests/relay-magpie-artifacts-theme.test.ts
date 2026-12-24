@@ -44,6 +44,36 @@ describe('Magpie Artifacts theme sync', () => {
     expect(JSON.parse(cfgRaw!).theme).toBe('dark')
   })
 
+  it('ships find-in-page shell controls bridged to runtime text-node mark highlighting', () => {
+    const html = artifactShellHtml(
+      {
+        id: 'find1',
+        version: 1,
+        pinned: false,
+        api: '/a/find1',
+        base: '/a/',
+        home: '/a/find1/',
+        token: 'shell-token',
+        title: 'Find',
+      },
+      'nonce',
+    )
+    expect(html).toContain('id="findInput"')
+    expect(html).toContain('id="findCount"')
+    expect(html).toContain('id="findPrev"')
+    expect(html).toContain('id="findNext"')
+    expect(html).toContain('Find in page')
+    expect(ARTIFACT_SHELL_JS).toContain('function runFind(')
+    expect(ARTIFACT_SHELL_JS).toContain('find-result')
+    expect(ARTIFACT_SHELL_JS).toContain('toPage({t:"find"')
+    expect(ARTIFACT_SHELL_JS).toContain('e.key==="f"||e.key==="F"')
+    expect(ARTIFACT_RUNTIME_JS).toContain('function findInPage(')
+    expect(ARTIFACT_RUNTIME_JS).toContain('function clearFindMarks(')
+    expect(ARTIFACT_RUNTIME_JS).toContain('data-magpie-find')
+    expect(ARTIFACT_RUNTIME_JS).toContain('if(d.t==="find")')
+    expect(ARTIFACT_RUNTIME_JS).toContain('t:"find-result"')
+  })
+
   it('applies C.theme at startup and forwards shell theme messages to the page root', () => {
     const listeners: Record<string, (e: Record<string, unknown>) => void> = {}
     const parent = { postMessage() {} }

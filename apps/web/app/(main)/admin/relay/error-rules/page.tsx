@@ -14,6 +14,7 @@
  * 规则命中口径:上游返回 upstreamStatus(可叠加 keyword 子串)时,改写为 downstreamStatus +
  * messageTemplate;priority 高者先命中;exposeUpstreamMessage 决定是否把上游原文透给调用方。
  */
+import { useTranslations } from 'next-intl'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { makeOpenFormHandler, openEditFormDialog } from '@/lib/form-dialog'
 import { unwrapApiResult } from '@/lib/api-result'
@@ -59,11 +60,11 @@ interface CoverageGroup {
   count: number
 }
 
-const emptyForm = {
+const baseForm = {
   upstreamStatus: '429',
   keyword: '',
   downstreamStatus: '429',
-  messageTemplate: '上游限流,请稍后重试',
+  messageTemplate: '',
   exposeUpstreamMessage: false,
   priority: 0,
   enabled: true,
@@ -71,6 +72,11 @@ const emptyForm = {
 }
 
 export default function ErrorRulesPage() {
+  const t = useTranslations('admin.errorRulesPage')
+  const emptyForm = React.useMemo(
+    () => ({ ...baseForm, messageTemplate: t('defaultMessage') }),
+    [t],
+  )
   const { confirm, ConfirmDialogRenderer } = useConfirm()
   const qc = useQueryClient()
   const [dialogOpen, setDialogOpen] = React.useState(false)
@@ -103,12 +109,12 @@ export default function ErrorRulesPage() {
       const upstream = Number(form.upstreamStatus)
       const downstream = Number(form.downstreamStatus)
       if (!Number.isInteger(upstream) || upstream < 100 || upstream > 599) {
-        throw new Error('上游状态码需为 100-599 的整数')
+        throw new Error(t('upstreamInvalid'))
       }
       if (!Number.isInteger(downstream) || downstream < 100 || downstream > 599) {
-        throw new Error('下游状态码需为 100-599 的整数')
+        throw new Error(t('downstreamInvalid'))
       }
-      if (!form.messageTemplate.trim()) throw new Error('下游文案不能为空')
+      if (!form.messageTemplate.trim()) throw new Error(t('messageRequired'))
       const body = {
         upstreamStatus: upstream,
         keyword: form.keyword.trim() || null,
@@ -136,8 +142,8 @@ export default function ErrorRulesPage() {
         close: () => setDialogOpen(false),
         edited: Boolean(editing),
         toast,
-        updatedText: '规则已更新',
-        createdText: '规则已创建',
+        updatedText: t('updated'),
+        createdText: t('created'),
       }),
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
@@ -149,7 +155,7 @@ export default function ErrorRulesPage() {
     },
     onSuccess: () => {
       invalidate()
-      toast.success('规则已删除')
+      toast.success(t('deleted'))
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
@@ -192,7 +198,7 @@ export default function ErrorRulesPage() {
   const columns: Column<ErrorRule>[] = [
     {
       key: 'upstreamStatus',
-      title: '上游状态',
+      title: t('colUpstream'),
       render: (rule) => (
         <span className="flex items-center gap-1 tabular-nums">
           <AlertTriangle className="h-3 w-3 text-amber-600" aria-hidden />
@@ -202,7 +208,7 @@ export default function ErrorRulesPage() {
     },
     {
       key: 'keyword',
-      title: '附加关键字',
+      title: t('colKeyword'),
       render: (rule) =>
         rule.keyword ? (
           <TruncatedText value={rule.keyword} />
@@ -212,43 +218,43 @@ export default function ErrorRulesPage() {
     },
     {
       key: 'downstreamStatus',
-      title: '下游状态',
+      title: t('colDownstream'),
       render: (rule) => <span className="tabular-nums font-medium">{rule.downstreamStatus}</span>,
     },
     {
       key: 'messageTemplate',
-      title: '下游文案',
+      title: t('colMessage'),
       render: (rule) => <TruncatedText value={rule.messageTemplate} />,
     },
     {
       key: 'expose',
-      title: '透传原文',
-      render: (rule) => (rule.exposeUpstreamMessage ? '是' : '否'),
+      title: t('colExpose'),
+      render: (rule) => (rule.exposeUpstreamMessage ? t('yes') : t('no')),
     },
     {
       key: 'priority',
-      title: '优先级',
+      title: t('colPriority'),
       render: (rule) => <span className="tabular-nums">{rule.priority}</span>,
     },
     {
       key: 'enabled',
-      title: '启用',
+      title: t('colEnabled'),
       render: (rule) => (
         <Switch
           checked={rule.enabled}
           onCheckedChange={(v) => toggleMut.mutate({ id: rule.id, enabled: v })}
           disabled={busy}
-          aria-label={`启用规则 ${rule.upstreamStatus}`}
+          aria-label={t('enableAria', { status: rule.upstreamStatus })}
         />
       ),
     },
     {
       key: 'action',
-      title: '操作',
+      title: t('colActions'),
       render: (rule) => (
         <div className="flex gap-1">
           <Button size="xs" variant="outline" onClick={() => openEdit(rule)}>
-            <span>编辑</span>
+            <span>{t('edit')}</span>
           </Button>
           <RowDeleteButton
             size="xs"
@@ -256,8 +262,8 @@ export default function ErrorRulesPage() {
             disabled={busy}
             onClick={() => {
               void confirm({
-                title: '确认删除规则',
-                description: `确认删除上游 ${rule.upstreamStatus} 的透传规则?`,
+                title: t('deleteTitle'),
+                description: t('deleteDesc', { status: rule.upstreamStatus }),
                 variant: 'destructive',
               }).then((ok) => {
                 if (ok) deleteMut.mutate(rule.id)
@@ -280,21 +286,21 @@ export default function ErrorRulesPage() {
           iconClassName="h-5 w-5"
           iconAriaHidden
           titleClassName="flex items-center gap-2"
-          title="上游错误透传规则"
-          subtitle="把上游错误改写为对客状态码与文案,避免泄漏上游身份与原始报错;未命中规则时按默认透传口径处理。"
+          title={t('pageTitle')}
+          subtitle={t('pageSubtitle')}
         />
         <Button size="sm" onClick={openCreate}>
           <Plus className="h-4 w-4" aria-hidden />
-          <span>新建规则</span>
+          <span>{t('create')}</span>
         </Button>
       </div>
 
       {coverage.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded-lg p-3">
-          <span className="text-label text-muted-foreground">覆盖度(按上游状态码):</span>
+          <span className="text-label text-muted-foreground">{t('coverageLabel')}</span>
           {coverage.map((g) => (
             <Badge key={g.upstreamStatus} variant="outline">
-              {g.upstreamStatus} · {g.count} 条
+              {t('coverageItem', { status: g.upstreamStatus, count: g.count })}
             </Badge>
           ))}
         </div>
@@ -307,18 +313,18 @@ export default function ErrorRulesPage() {
         loading={rulesQ.isLoading}
         loadingRows={6}
         emptyState={
-          <span className="text-muted-foreground">暂无规则，未命中时按默认口径透传上游错误</span>
+          <span className="text-muted-foreground">{t('empty')}</span>
         }
       />
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{editing ? '编辑透传规则' : '新建透传规则'}</DialogTitle>
+            <DialogTitle>{editing ? t('editTitle') : t('createTitle')}</DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label htmlFor="err-upstream">上游状态码</Label>
+                <Label htmlFor="err-upstream">{t('upstreamLabel')}</Label>
                 <Input
                   id="err-upstream"
                   inputMode="numeric"
@@ -328,7 +334,7 @@ export default function ErrorRulesPage() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="err-downstream">下游状态码</Label>
+                <Label htmlFor="err-downstream">{t('downstreamLabel')}</Label>
                 <Input
                   id="err-downstream"
                   inputMode="numeric"
@@ -339,26 +345,26 @@ export default function ErrorRulesPage() {
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="err-keyword">附加关键字(可选,子串匹配)</Label>
+              <Label htmlFor="err-keyword">{t('keywordLabel')}</Label>
               <Input
                 id="err-keyword"
                 value={form.keyword}
                 onChange={(e) => setForm((f) => ({ ...f, keyword: e.target.value }))}
-                placeholder="留空 = 该状态码全部命中"
+                placeholder={t('keywordPlaceholder')}
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="err-message">下游文案</Label>
+              <Label htmlFor="err-message">{t('messageLabel')}</Label>
               <Input
                 id="err-message"
                 value={form.messageTemplate}
                 onChange={(e) => setForm((f) => ({ ...f, messageTemplate: e.target.value }))}
-                placeholder="上游限流,请稍后重试"
+                placeholder={t('defaultMessage')}
               />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label htmlFor="err-priority">优先级(大者先命中)</Label>
+                <Label htmlFor="err-priority">{t('priorityLabel')}</Label>
                 <Input
                   id="err-priority"
                   inputMode="numeric"
@@ -369,7 +375,7 @@ export default function ErrorRulesPage() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="err-remark">备注(可选)</Label>
+                <Label htmlFor="err-remark">{t('remarkLabel')}</Label>
                 <Input
                   id="err-remark"
                   value={form.remark}
@@ -379,9 +385,9 @@ export default function ErrorRulesPage() {
             </div>
             <div className="flex items-center justify-between">
               <div>
-                <Label htmlFor="err-expose">透传上游原文</Label>
+                <Label htmlFor="err-expose">{t('exposeLabel')}</Label>
                 <p className="text-label text-muted-foreground">
-                  开启后调用方能看到上游原始报错(可能含上游身份信息)
+                  {t('exposeHint')}
                 </p>
               </div>
               <Switch
@@ -391,7 +397,7 @@ export default function ErrorRulesPage() {
               />
             </div>
             <div className="flex items-center justify-between">
-              <Label htmlFor="err-enabled">启用</Label>
+              <Label htmlFor="err-enabled">{t('enabledLabel')}</Label>
               <Switch
                 id="err-enabled"
                 checked={form.enabled}
@@ -405,11 +411,11 @@ export default function ErrorRulesPage() {
               onClick={() => setDialogOpen(false)}
               disabled={saveMut.isPending}
             >
-              <span>取消</span>
+              <span>{t('cancel')}</span>
             </Button>
             <Button onClick={() => saveMut.mutate()} disabled={saveMut.isPending}>
               {saveMut.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
-              <span>保存</span>
+              <span>{t('save')}</span>
             </Button>
           </DialogFooter>
         </DialogContent>
