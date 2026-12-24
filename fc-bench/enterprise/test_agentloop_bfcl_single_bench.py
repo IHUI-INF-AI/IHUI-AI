@@ -204,3 +204,31 @@ def test_score_one_does_not_retry_irrelevance_refusal():
     assert llm.calls == 1
     assert row["providerRefusalRetry"] is False
     assert row["valid"] is True
+
+
+def test_run_once_uses_single_http_attempt_to_avoid_nested_retry_timeout(monkeypatch):
+    captured = {}
+
+    class FakeLLM:
+        def __init__(self, *args, **kwargs):
+            captured.update(kwargs)
+
+    monkeypatch.setattr(sb, "SingleTurnLLM", FakeLLM)
+    run = asyncio.run(
+        sb.run_once(
+            [],
+            model="m",
+            base_url="http://127.0.0.1:1/v1",
+            api_key="k",
+            api_secret="",
+            limit=0,
+            concurrency=1,
+            timeout=7.5,
+            cache_dir=None,
+            cache_mode="off",
+            prompt_profile="contract",
+        )
+    )
+    assert captured["attempts"] == 1
+    assert captured["timeout"] == 7.5
+    assert run["results"] == []
