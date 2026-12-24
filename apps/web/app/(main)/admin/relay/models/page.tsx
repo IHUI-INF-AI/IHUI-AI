@@ -88,6 +88,7 @@ interface EditForm {
 export default function AdminRelayModelsPage() {
   const locale = useLocale()
   const tChat = useTranslations('chat')
+  const t = useTranslations('admin.relayModels')
   const qc = useQueryClient()
   const { copy } = useClipboard()
   const [page, setPage] = React.useState(1)
@@ -127,17 +128,17 @@ export default function AdminRelayModelsPage() {
   const columns: Column<RelayModel>[] = [
     {
       key: 'model',
-      title: '模型',
+      title: t('colModel'),
       render: (m) => (
         <div>
           <div className="font-medium">{m.relayDisplayName || m.displayName || m.modelId}</div>
           <div className="flex items-center gap-1">
             <span className="truncate text-label text-muted-foreground">{m.modelId}</span>
-            <Tooltip content="复制模型名">
+            <Tooltip content={t('copyModelName')}>
               <span className="inline-flex">
                 <Button size="icon-2xs" variant="ghost" onClick={() => void copyModelId(m.modelId)}>
                   <Copy className="h-4 w-4" />
-                  <span className="sr-only">复制模型名</span>
+                  <span className="sr-only">{t('copyModelName')}</span>
                 </Button>
               </span>
             </Tooltip>
@@ -147,14 +148,14 @@ export default function AdminRelayModelsPage() {
     },
     {
       key: 'vendor',
-      title: '厂商',
+      title: t('colVendor'),
       render: (m) => (
         <span className="text-label">{resolveVendorDisplayName(m.providerCode, tChat)}</span>
       ),
     },
     {
       key: 'context',
-      title: '上下文',
+      title: t('colContext'),
       align: 'right',
       render: (m) => (
         <span className="tabular-nums">
@@ -164,13 +165,13 @@ export default function AdminRelayModelsPage() {
     },
     {
       key: 'multiplier',
-      title: '倍率',
+      title: t('colMultiplier'),
       align: 'right',
       render: (m) => <span className="tabular-nums">{m.relayPriceMultiplier ?? '1.0000'}</span>,
     },
     {
       key: 'points',
-      title: '智汇值倍数',
+      title: t('colPoints'),
       align: 'right',
       render: (m) => {
         const effective = Number(m.pointsMultiplier ?? 1)
@@ -185,7 +186,7 @@ export default function AdminRelayModelsPage() {
             </span>
             {hasPromo && daily !== null ? (
               <span className="text-size-badge tabular-nums text-muted-foreground line-through">
-                日常{daily.toFixed(2)}
+                {t('daily')}{daily.toFixed(2)}
               </span>
             ) : null}
             {hasPromo && m.promotion ? (
@@ -199,13 +200,13 @@ export default function AdminRelayModelsPage() {
     },
     {
       key: 'sortOrder',
-      title: '排序',
+      title: t('colSort'),
       align: 'right',
       render: (m) => <span className="tabular-nums">{m.relaySortOrder ?? 0}</span>,
     },
     {
       key: 'isPublic',
-      title: '状态',
+      title: t('colStatus'),
       render: (m) => (
         <span
           className={`rounded-md px-2 py-0.5 text-label ${
@@ -216,13 +217,13 @@ export default function AdminRelayModelsPage() {
                 : 'bg-muted text-muted-foreground'
           }`}
         >
-          {!m.enabled ? '已停用' : m.isRelayPublic ? '已上架' : '未上架'}
+          {!m.enabled ? t('statusDisabled') : m.isRelayPublic ? t('statusPublic') : t('statusPrivate')}
         </span>
       ),
     },
     {
       key: 'updatedAt',
-      title: '更新时间',
+      title: t('colUpdatedAt'),
       render: (m) => (
         <span className="text-label text-muted-foreground">
           {fmt.format(new Date(m.updatedAt))}
@@ -231,16 +232,16 @@ export default function AdminRelayModelsPage() {
     },
     {
       key: 'action',
-      title: '操作',
+      title: t('colActions'),
       align: 'right',
       render: (m) => (
         <div className="flex items-center justify-end gap-1">
-          <Tooltip content="编辑">
+          <Tooltip content={t('editTooltip')}>
             <Button size="sm" variant="ghost" onClick={() => openEdit(m)}>
               <Pencil className="h-4 w-4" />
             </Button>
           </Tooltip>
-          <Tooltip content={m.isRelayPublic ? '下架' : '上架'}>
+          <Tooltip content={m.isRelayPublic ? t('unpublish') : t('publish')}>
             <span className="inline-flex">
               <Button
                 size="sm"
@@ -267,11 +268,11 @@ export default function AdminRelayModelsPage() {
       return unwrapApiResult(r)
     },
     onSuccess: (d) => {
-      toast.success(d.isRelayPublic ? '已上架' : '已下架')
+      toast.success(d.isRelayPublic ? t('toPublished') : t('toUnpublished'))
       qc.invalidateQueries({ queryKey: ['admin', 'relay', 'models'] })
       qc.invalidateQueries({ queryKey: ['admin', 'relay', 'stats'] })
     },
-    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '切换失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('toggleFailed')),
   })
 
   const updateMutation = useMutation({
@@ -284,11 +285,11 @@ export default function AdminRelayModelsPage() {
       return unwrapApiResult(r)
     },
     onSuccess: () => {
-      toast.success('已更新')
+      toast.success(t('updated'))
       setEditTarget(null)
       qc.invalidateQueries({ queryKey: ['admin', 'relay', 'models'] })
     },
-    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '更新失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('updateFailed')),
   })
 
   /**
@@ -299,8 +300,8 @@ export default function AdminRelayModelsPage() {
    */
   const copyModelId = async (modelId: string) => {
     const ok = await copy(modelId)
-    if (ok) toast.success('已复制模型名')
-    else toast.error('复制失败')
+    if (ok) toast.success(t('copiedModelName'))
+    else toast.error(t('copyFailed'))
   }
 
   const openEdit = (m: RelayModel) => {
@@ -333,8 +334,8 @@ export default function AdminRelayModelsPage() {
       <AdminPageHeading
         icon={Package}
         titleClassName="flex items-center gap-2"
-        title="模型管理"
-        subtitle="网关模型上下架、定价倍率、限时活动与展示排序"
+        title={t('title')}
+        subtitle={t('subtitle')}
       />
 
       <PromotionPanel />
@@ -346,7 +347,7 @@ export default function AdminRelayModelsPage() {
             setPage(1)
             setSearch(e.target.value)
           }}
-          placeholder="搜索 modelId / 展示名"
+          placeholder={t('searchPlaceholder')}
           wrapperClassName="max-w-xs flex-1"
         />
         <Select
@@ -356,13 +357,13 @@ export default function AdminRelayModelsPage() {
             setStatus(v as 'all' | 'public' | 'private')
           }}
         >
-          <SelectTrigger className={selectClassCompactAuto} aria-label="状态">
+          <SelectTrigger className={selectClassCompactAuto} aria-label={t('statusAria')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">全部</SelectItem>
-            <SelectItem value="public">已上架</SelectItem>
-            <SelectItem value="private">未上架</SelectItem>
+            <SelectItem value="all">{t('statusAll')}</SelectItem>
+            <SelectItem value="public">{t('statusPublic')}</SelectItem>
+            <SelectItem value="private">{t('statusPrivate')}</SelectItem>
           </SelectContent>
         </Select>
         <Input
@@ -371,7 +372,7 @@ export default function AdminRelayModelsPage() {
             setPage(1)
             setProvider(e.target.value)
           }}
-          placeholder="provider 编码"
+          placeholder={t('providerPlaceholder')}
           className="h-8 w-36 text-label"
         />
       </div>
@@ -382,7 +383,7 @@ export default function AdminRelayModelsPage() {
         rowKey={(m) => m.id}
         loading={isLoading}
         loadingRows={8}
-        emptyState={<span className="text-muted-foreground">暂无数据</span>}
+        emptyState={<span className="text-muted-foreground">{t('empty')}</span>}
         pagination={{ page, pageSize: PAGE_SIZE, total }}
         onPageChange={setPage}
       />
@@ -391,21 +392,21 @@ export default function AdminRelayModelsPage() {
       <Dialog open={editTarget !== null} onOpenChange={(v) => !v && setEditTarget(null)}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>编辑模型{editTarget ? ` · ${editTarget.modelId}` : ''}</DialogTitle>
+            <DialogTitle>{t('editTitle')}{editTarget ? ` · ${editTarget.modelId}` : ''}</DialogTitle>
           </DialogHeader>
           <form onSubmit={submitEdit} className="space-y-3">
             <div className="space-y-1.5">
-              <Label htmlFor="model-display-name">展示名</Label>
+              <Label htmlFor="model-display-name">{t('displayName')}</Label>
               <Input
                 id="model-display-name"
                 value={form.relayDisplayName}
                 onChange={(e) => setForm((f) => ({ ...f, relayDisplayName: e.target.value }))}
-                placeholder="留空则用默认名称"
+                placeholder={t('displayNamePlaceholder')}
               />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label htmlFor="model-points">日常智汇值倍率</Label>
+                <Label htmlFor="model-points">{t('pointsLabel')}</Label>
                 <Input
                   id="model-points"
                   type="number"
@@ -415,11 +416,11 @@ export default function AdminRelayModelsPage() {
                   onChange={(e) => setForm((f) => ({ ...f, pointsMultiplier: e.target.value }))}
                 />
                 <p className="text-label text-muted-foreground">
-                  日常基准按成本×3 固定；限时活动可下调，展示价=实际扣费价
+                  {t('pointsHint')}
                 </p>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="model-price">售价倍率</Label>
+                <Label htmlFor="model-price">{t('priceLabel')}</Label>
                 <Input
                   id="model-price"
                   type="number"
@@ -431,7 +432,7 @@ export default function AdminRelayModelsPage() {
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="model-sort">排序值（小的在前）</Label>
+              <Label htmlFor="model-sort">{t('sortLabel')}</Label>
               <Input
                 id="model-sort"
                 type="number"
@@ -446,11 +447,11 @@ export default function AdminRelayModelsPage() {
                 size="sm"
                 onClick={() => setEditTarget(null)}
               >
-                取消
+                {t('cancel')}
               </Button>
               <Button type="submit" size="sm" disabled={updateMutation.isPending}>
                 {updateMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-                保存
+                {t('save')}
               </Button>
             </DialogFooter>
           </form>
