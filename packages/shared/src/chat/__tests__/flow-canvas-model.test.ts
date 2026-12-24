@@ -4,6 +4,7 @@ import {
   FLOW_DIRECTORY_ORDERS,
   appendFlowQuote,
   buildFlowNodes,
+  classifyFlowError,
   flowConversationMarkdown,
   flowHighlightSegments,
   flowNodeCollapsePreview,
@@ -263,8 +264,35 @@ describe('shared flow canvas model', () => {
     const pending = buildFlowNodes([{ id: 'a4', role: 'assistant', content: '' }], true)
     expect(pending.some((node) => node.kind === 'pending')).toBe(true)
     expect(pending.every((node) => !flowNodeCollapsible(node))).toBe(true)
+    const longError = buildFlowNodes(
+      [{ id: 'a3', role: 'assistant', content: '', error: longText }],
+      false,
+    ).find((node) => node.kind === 'error')!
+    expect(flowNodeCollapsible(longError)).toBe(false)
     expect(flowNodeCollapsePreview('```ts\nconst a = 1\n```')).toBe('const a = 1')
     expect(flowNodeCollapsePreview('普通段落')).toBe('普通段落')
+  })
+
+  it('classifyFlowError 把常见技术报错归为可行动的用户指引档位', () => {
+    expect(
+      classifyFlowError(
+        '模型 llm7/gpt-oss:20b 对应的 provider API key 未配置，请在 .env 或 ai_model_config 表中设置',
+      ),
+    ).toBe('modelNotConfigured')
+    expect(classifyFlowError('MODEL_NOT_CONFIGURED')).toBe('modelNotConfigured')
+    expect(classifyFlowError('MODEL_REFUSED: 当前模型已下线')).toBe('modelUnavailable')
+    expect(classifyFlowError('BUDGET_EXHAUSTED：今日额度已用完')).toBe('quota')
+    expect(classifyFlowError('{"error":{"message":"Rate limit reached","code":429}}')).toBe(
+      'rateLimited',
+    )
+    expect(classifyFlowError('401 Unauthorized: token expired')).toBe('auth')
+    expect(classifyFlowError('网络连接失败，请检查网络后重试')).toBe('network')
+    expect(classifyFlowError('CONTEXT_TOO_LONG: maximum context length exceeded')).toBe(
+      'contextTooLong',
+    )
+    expect(classifyFlowError('本轮生成失败')).toBe('unknown')
+    expect(classifyFlowError('')).toBe('unknown')
+    expect(classifyFlowError(null)).toBe('unknown')
   })
 
   it('flowConversationMarkdown 输出可粘贴的整段对话并跳过空节点', () => {

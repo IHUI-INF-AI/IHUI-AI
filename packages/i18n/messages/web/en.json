@@ -16036,6 +16036,42 @@
       "searchEmpty": "No matching nodes",
       "searchMatches": "{count} matches",
       "searchPosition": "{current} of {total}",
+      "errorShowDetail": "Show details",
+      "errorHideDetail": "Hide details",
+      "errorGuide": {
+        "modelNotConfigured": {
+          "title": "This model isn't set up yet",
+          "hint": "Try another available model. If the problem continues, ask an administrator to check the model configuration."
+        },
+        "modelUnavailable": {
+          "title": "This model is temporarily unavailable",
+          "hint": "Try another model. If it still doesn't work, contact an administrator."
+        },
+        "quota": {
+          "title": "You've reached the current quota",
+          "hint": "Wait for the quota to reset, or switch to another model to continue."
+        },
+        "rateLimited": {
+          "title": "Too many requests right now",
+          "hint": "Wait a moment and send again, or switch to another model."
+        },
+        "auth": {
+          "title": "Your sign-in may have expired",
+          "hint": "Sign in again and retry."
+        },
+        "network": {
+          "title": "The network connection looks unstable",
+          "hint": "Check your connection and send again."
+        },
+        "contextTooLong": {
+          "title": "This message is a little too long",
+          "hint": "It exceeds the current model's capacity. Shorten your input or switch to a model with a larger context."
+        },
+        "unknown": {
+          "title": "This response didn't finish",
+          "hint": "Send it again, or try switching to another model."
+        }
+      },
       "searchPrev": "Previous",
       "searchNext": "Next",
       "searchResults": "Results",
