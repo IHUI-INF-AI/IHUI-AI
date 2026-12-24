@@ -3685,3 +3685,14 @@
 - **验证读数**：`relay-magpie-artifacts-shell-tools.test.ts` **3/3** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：直接复用既有 `shareArtifactLatest`、`shellShareState`、`link-update`、`unshare` 外壳动作与 `.trow` 按钮行样式，未新增分享存储或第二套分享接口。
 - **边界说明**：对话框仍不提供 `access=invited` 访问模式切换与邀请链接管理；未做真实浏览器/真机截图验收，生产独立服务器尚未部署本批。
+
+### 第 498 批（2026-12-24）：存储与权限对话框补齐分享访问模式与默认角色切换
+
+- **缺口与目标**：上游分享 ACL 支持 `access`（`anyone` / `invited`）与 `default_role`（`view` / `comment` / `interact` / `edit` / `admin`）；我方第 497 批对话框已管理分享链接生命周期，但仍无访问模式与默认角色入口。
+- **实现**：
+  - `services/relay-magpie-artifacts-shell-api.ts`：新增仅 `shell` 角色可调用的 `access` 动作，校验至少提供 `access` 或 `defaultRole`，复用 `setShareAccess` 更新分享记录并返回 `shellShareState`。
+  - `services/relay-magpie-artifacts-shell.ts`：`renderStoragePerm` 已分享状态下新增 `Access` 与 `Role` 两个下拉框，分别展示 `Anyone with link` / `Invited people only` 与五种角色；切换时调用 `access` 即时重绘，失败回退原值并提示状态。
+  - `tests/relay-magpie-artifacts-shell-tools.test.ts`：静态断言两个下拉标签与文案存在；服务端用例新增 `page` 角色调用 `access` 返回 403、`shell` 角色切换为受邀访问并设置默认评论角色、非法访问模式与空参数均返回 400。
+- **验证读数**：`relay-magpie-artifacts-shell-tools.test.ts` **3/3** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有 `setShareAccess`、`setShareAccess` 校验逻辑与 `.trow` 控件样式，未新增分享存储或第二套访问控制接口。
+- **边界说明**：对话框仍不提供邀请链接铸造/撤销与访问申请审批；未做真实浏览器/真机截图验收，生产独立服务器尚未部署本批。

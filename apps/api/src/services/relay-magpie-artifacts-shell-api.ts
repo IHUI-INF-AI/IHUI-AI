@@ -739,6 +739,16 @@ export async function handleArtifactComments(
       await shareArtifactLatest(resolved.id, process.env)
       return jsonReply(reply, 200, await shellShareState(resolved.id))
     }
+    if (op === 'access') {
+      const patch: { access?: string; defaultRole?: string } = {}
+      if (typeof body.access === 'string') patch.access = body.access
+      if (typeof body.defaultRole === 'string') patch.defaultRole = body.defaultRole
+      if (Object.keys(patch).length === 0) {
+        throw new ArtifactRuntimeError('invalid_argument', 'access or defaultRole is required', 400)
+      }
+      await setShareAccess(resolved.id, patch)
+      return jsonReply(reply, 200, await shellShareState(resolved.id))
+    }
     if (op === 'invite') {
       return jsonReply(reply, 200, await shellShareState(resolved.id))
     }
