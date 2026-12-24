@@ -6,7 +6,7 @@
  * - `?raw=1` 或二进制 `.ts`（视频分段）不经过本转译器。
  */
 import { createHash } from 'node:crypto'
-import { transform } from 'esbuild'
+import { build, transform } from 'esbuild'
 import { ArtifactError } from './relay-magpie-artifacts.js'
 
 export const ARTIFACT_SCRIPT_MAX_SOURCE = 2 << 20
@@ -148,4 +148,177 @@ export function artifactScriptCacheStats(): { entries: number; bytes: number; ac
 export function clearArtifactScriptCache(): void {
   cache.clear()
   cacheBytes = 0
+}
+
+/** 离线库地址前缀：本地页面走 `/a/_libs/`，分享页由 HTML 重写为 `/s/<id>/_libs/`。 */
+export const ARTIFACT_REACT_LIB_SCRIPTS = [
+  'tailwind.js',
+  'react.js',
+  'react-dom.js',
+  'lucide.js',
+] as const
+
+const REACT_GLOBAL_MODULES = new Set([
+  'react',
+  'react-dom',
+  'react-dom/client',
+  'react/jsx-runtime',
+  'react/jsx-dev-runtime',
+  'lucide-react',
+])
+
+function standaloneReactPlugin(): {
+  name: string
+  setup: (b: {
+    onResolve: (opts: { filter: RegExp }, cb: (args: { path: string }) => unknown) => void
+    onLoad: (
+      opts: { filter: RegExp; namespace: string },
+      cb: (args: { path: string }) => unknown,
+    ) => void
+  }) => void
+} {
+  return {
+    name: 'magpie-standalone-react',
+    setup(b) {
+      b.onResolve({ filter: /.*/ }, (args) => {
+        if (!REACT_GLOBAL_MODULES.has(args.path)) {
+          return {
+            errors: [
+              {
+                text: `standalone React artifact cannot import ${JSON.stringify(args.path)}; inline the code or publish a supporting-files artifact`,
+              },
+            ],
+          }
+        }
+        return { path: args.path, namespace: 'magpie-global' }
+      })
+      b.onLoad({ filter: /.*/, namespace: 'magpie-global' }, (args) => {
+        if (args.path === 'react') {
+          return { contents: 'module.exports = globalThis.React;', loader: 'js' }
+        }
+        if (args.path.startsWith('react-dom')) {
+          return { contents: 'module.exports = globalThis.ReactDOM;', loader: 'js' }
+        }
+        if (args.path === 'lucide-react') {
+          return { contents: 'module.exports = globalThis.LucideReact || {};', loader: 'js' }
+        }
+        return {
+          contents: `
+const R = globalThis.React;
+function jsx(type, props, key) {
+  const p = Object.assign({}, props || {});
+  if (key !== undefined) p.key = key;
+  return R.createElement(type, p);
+}
+exports.Fragment = R.Fragment;
+exports.jsx = jsx;
+exports.jsxs = jsx;
+exports.jsxDEV = jsx;
+`,
+          loader: 'js',
+        }
+      })
+    },
+  }
+}
+
+/**
+ * 独立 React `.jsx`/`.tsx` 文件编译：类型与 JSX 全部去掉，React/ReactDOM/Lucide 绑定到离线全局，
+ * 输出可直接放进 `<script>` 的单文件 IIFE（导出挂在 `__MagpieEntry` 上供外壳挂载）。
+ */
+export async function compileStandaloneReact(source: string, filePath: string): Promise<string> {
+  if (Buffer.byteLength(source, 'utf8') > ARTIFACT_SCRIPT_MAX_SOURCE) {
+    throw new ArtifactError('too_large', 'script source is larger than 2 MiB')
+  }
+  const loader = filePath.toLowerCase().endsWith('.jsx') ? 'jsx' : 'tsx'
+  const key = createHash('sha256')
+    .update('standalone-react\0' + loader)
+    .update('\0')
+    .update(source)
+    .digest('hex')
+  const hit = cache.get(key)
+  if (hit) {
+    cache.delete(key)
+    cache.set(key, hit)
+    return hit.code
+  }
+  const code = await withCompileTurn(async () => {
+    try {
+      const result = await build({
+        stdin: { contents: source, sourcefile: filePath, loader },
+        bundle: true,
+        write: false,
+        format: 'iife',
+        globalName: '__MagpieEntry',
+        platform: 'browser',
+        target: ['es2020'],
+        minify: true,
+        legalComments: 'none',
+        jsx: 'transform',
+        jsxFactory: 'React.createElement',
+        jsxFragment: 'React.Fragment',
+        define: { 'process.env.NODE_ENV': '"production"' },
+        logLevel: 'silent',
+        plugins: [standaloneReactPlugin() as never],
+      })
+      const raw = result.outputFiles[0]?.text ?? ''
+      return raw.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--')
+    } catch (e) {
+      const first =
+        e instanceof Error
+          ? String((e as { errors?: Array<{ text?: string }> }).errors?.[0]?.text || e.message)
+              .split('\n')[0]
+              .slice(0, 300)
+          : String(e)
+      throw new ArtifactError('bad_request', `script compile failed: ${first}`)
+    }
+  })
+  remember(key, code)
+  return code
+}
+
+/** 独立 React 组件的离线 HTML 外壳：React/ReactDOM/Tailwind/Lucide 全部走本地库，无外网 CDN。 */
+export async function wrapStandaloneReactArtifact(
+  source: string,
+  filePath: string,
+): Promise<string> {
+  const code = await compileStandaloneReact(source, filePath)
+  const libs = ARTIFACT_REACT_LIB_SCRIPTS.map(
+    (name) => `<script src="/a/_libs/${name}"></script>`,
+  ).join('\n')
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+${libs}
+<style>html,body{margin:0;padding:0}#root{min-height:100vh}</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+${code}
+(function () {
+  var entry = globalThis.__MagpieEntry || {};
+  var app = entry.default || entry.App;
+  if (!app) {
+    for (var key in entry) {
+      var value = entry[key];
+      if (typeof value === 'function' || (value && typeof value === 'object' && value.$$typeof)) {
+        app = value;
+        break;
+      }
+    }
+  }
+  if (!app || !globalThis.React || !globalThis.ReactDOM) return;
+  var rootEl = document.getElementById('root');
+  if (!rootEl) return;
+  var element = globalThis.React.isValidElement(app)
+    ? app
+    : globalThis.React.createElement(app);
+  globalThis.ReactDOM.createRoot(rootEl).render(element);
+})();
+</script>
+</body>
+</html>`
 }

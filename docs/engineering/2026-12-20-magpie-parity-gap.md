@@ -3856,3 +3856,15 @@
 - **验证读数**：JSX 测试 2 + `files.test.ts` 3 + `share.test.ts` 11 + `share-shell.test.ts` 1 + `share-owner-key.test.ts` 1 + `oembed.test.ts` 1 = **19/19** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 52 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用 API 已声明的 `esbuild`（未新增依赖），复用本地文件路由与分享文件路由的同一文件读取链路；转译能力沉淀为单一服务同时服务本地 `/a/...` 与分享 `/s/...`，未另写第二套编译实现。本能力面向所有打开 JavaScript 制品的浏览器。
 - **边界说明**：本批只做服务端支持文件的请求期转译，尚未自动生成独立 React `.jsx/.tsx` 制品外壳，也未内置离线 React/ReactDOM/Lucide 库与页面内 `<script type="text/tsx">` 运行器；未做真实浏览器截图验收，生产独立服务器尚未部署本批。
+
+### 第 513 批（2026-12-24）：离线 React/ReactDOM/Lucide/Tailwind/Sucrase 库与独立 React 文件自动包装
+
+- **缺口与目标**：上游 Phase 8 要求独立 `.jsx`/`.tsx` 文件经 `file_path` 发布时自动包装为离线 React + Tailwind + Lucide 单文件 HTML，并把 React/ReactDOM/Sucrase/Twind/Lucide 等离线库随网关托管；本仓离线库原先只有 Chart.js/Grid.js/Mermaid/Marked/字体，独立 React 文件会被当 HTML 原文直接落盘。
+- **实现**：
+  - 离线库目录新增 `react.js.gz`（React 19.2.8）、`react-dom.js.gz`（ReactDOM 19.2.8，含 createRoot/createPortal/flushSync）、`lucide.js.gz`（lucide-react 1.37.0，全局 `LucideReact`）、`tailwind.js.gz`（@tailwindcss/browser 4.3.5，离线类名编译）、`sucrase.js.gz`（Sucrase 3.35.0，全局 `Sucrase.transform`）；`relay-magpie-artifacts-libs.ts` 登记清单与全局名，第三方许可清单追加说明。
+  - `relay-magpie-artifacts-jsx.ts` 新增 `compileStandaloneReact` / `wrapStandaloneReactArtifact`：用 esbuild 将独立 `.jsx`/`.tsx` 打包为单文件 IIFE，只允许导入 React/ReactDOM/Lucide 离线全局（相对导入等明确报 `bad_request`），复用统一编译并发队列与 SHA-256 缓存；输出 HTML 引用 `/a/_libs/` 离线脚本并把组件源码中的 `</script>` 转义，自动查找默认导出/`App`/首个组件导出并挂载到 `#root`。
+  - `relay-magpie-artifacts.ts` 的 `resolvePublishContent` 在 `file_path` 指向 `.jsx/.tsx` 时自动包装，2 MiB 源码上限与页面上限校验复用现有错误码；分享路由 `magpie-artifacts-share.ts` 把 `/a/_libs/` 重写为 `/s/<shareId>/_libs/` 并提供分享侧离线库只读路由（只读捆绑资产，不暴露本地覆盖文件）。
+  - 测试：`relay-magpie-artifacts-jsx.test.ts` 新增独立组件包装、内联脚本在 VM 里挂载默认导出、脚本转义、分享页离线库重写与只读访问、非法相对导入拒绝；`relay-magpie-artifacts-libs.test.ts` 扩展新库清单与许可断言。
+- **验证读数**：`jsx.test.ts` 3 + `libs.test.ts` 4 + `files.test.ts` 3 + `share.test.ts` 11 + `share-shell.test.ts` 1 + `share-owner-key.test.ts` 1 + `oembed.test.ts` 1 = **24/24** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 53 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：React/ReactDOM/Lucide 复用现有工作区 `apps/web` 依赖打包为离线 IIFE（未新增运行时依赖）；Tailwind 浏览器版与 Sucrase 来自公开 npm 包的免费 MIT 构建（未付费、未新增仓库依赖）；转译并发/缓存、本地与分享文件路由、离线库清单与 `/a/_libs` 托管均复用既有实现。本能力面向桌面/浏览器与分享页访客，Web 与移动端浏览器同样生效。
+- **边界说明**：Tailwind 为 v4 浏览器运行时（上游为 Twind 1.0.8 的 Tailwind v3 兼容层），少数 v3 专属配置语法可能不同；尚未补页面内 `<script type="text/tsx">` 运行器与 D3/Three/KaTeX 离线库；未做真实浏览器截图验收，生产独立服务器尚未部署本批。
