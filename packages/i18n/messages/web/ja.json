@@ -40463,5 +40463,31 @@
     "bodyAria": "文書本文",
     "emptySaveError": "文書内容が空のため保存できません。",
     "generatedCopy": "編集稿を生成しました：{name}"
+  },
+  "pptxEdit": {
+    "editedSuffix": "編集稿",
+    "loadZip": "プレゼンテーションの読み込みに失敗しました。ファイルが破損している可能性があります。",
+    "loadNoSlides": "このプレゼンテーションには編集できるスライドがありません。",
+    "loadInvalid": "有効な .pptx プレゼンテーションを選択してください。",
+    "patchZip": "プレゼンテーションの書き戻しに失敗しました。再試行してください。",
+    "patchStructure": "プレゼンテーションの構造が元ファイルと一致しないため、書き戻せません。",
+    "patchCell": "表の構造が変更され、書き戻すセルが見つかりません。",
+    "patchImageInvalid": "画像形式に対応していません。PNG、JPEG、GIF 画像を選択してください。",
+    "patchImageMissing": "変更する画像がスライドに見つかりません。開き直して再試行してください。",
+    "patchDeckFailed": "スライド構造の処理に失敗しました。再試行してください。",
+    "patchXmlFailed": "スライド内容の読み込みに失敗したため、書き戻せません。",
+    "saveFailed": "保存に失敗しました。しばらくしてから再試行してください。",
+    "loadFailedRetry": "プレゼンテーションの読み込みに失敗しました。しばらくしてから再試行してください。",
+    "noChanges": "まだ変更はありません。",
+    "summaryBoth": "{edits} か所の内容変更、{adjusted} か所の構造調整",
+    "summaryEdits": "{edits} か所の内容変更",
+    "generatedCopy": "編集稿を生成しました：{name}（{summary}）",
+    "headerTitle": "プレゼンテーションを編集",
+    "supportText": "スライドごとにテキストボックスの内容とスタイル、位置とサイズ、表の内容、画像、発表者ノートを編集し、テキストボックスの追加・削除、画像の挿入/置換/削除、スライドの追加・複製・削除・並べ替えに対応。保存すると PPT 編集稿を書き出し、元ファイルは上書きしません。",
+    "changedCount": "{count} か所変更",
+    "exitEditing": "編集を終了",
+    "generating": "生成中…",
+    "saveAsPpt": "PPT として保存",
+    "preparing": "プレゼンテーション編集を準備中…"
   }
 }

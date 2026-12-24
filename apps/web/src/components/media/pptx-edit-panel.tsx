@@ -26,6 +26,7 @@ import {
   Underline,
   X,
 } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { Button, Textarea } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { toast } from '@/components/common'
@@ -263,42 +264,42 @@ interface PptxEditPanelProps {
   readonly onSaved?: (blob: Blob, name: string) => void
 }
 
-function editedFileName(name: string): string {
+function editedFileName(name: string, suffix: string): string {
   const dot = name.lastIndexOf('.')
-  return dot > 0 ? `${name.slice(0, dot)}-编辑稿${name.slice(dot)}` : `${name}-编辑稿.pptx`
+  return dot > 0 ? `${name.slice(0, dot)}-${suffix}${name.slice(dot)}` : `${name}-${suffix}.pptx`
 }
 
-function loadReasonText(reason: PptxEditorReason | undefined): string {
+function loadReasonText(reason: PptxEditorReason | undefined, t: (key: string) => string): string {
   switch (reason) {
     case 'zip-failed':
-      return '读取演示文稿失败，文件可能已损坏。'
+      return t('loadZip')
     case 'no-slides':
-      return '这份演示文稿没有可编辑的幻灯片。'
+      return t('loadNoSlides')
     default:
-      return '请选择有效的 .pptx 演示文稿。'
+      return t('loadInvalid')
   }
 }
 
-function patchReasonText(reason: PptxPatchReason | undefined): string {
+function patchReasonText(reason: PptxPatchReason | undefined, t: (key: string) => string): string {
   switch (reason) {
     case 'zip-failed':
-      return '写回演示文稿失败，请重试。'
+      return t('patchZip')
     case 'no-slides':
     case 'slide-missing':
-      return '演示文稿结构与原文件对不上，暂时无法写回。'
+      return t('patchStructure')
     case 'table-missing':
     case 'cell-missing':
-      return '表格结构发生变化，找不到要写回的单元格。'
+      return t('patchCell')
     case 'image-invalid':
-      return '图片格式不受支持，请选择 PNG、JPEG 或 GIF 图片。'
+      return t('patchImageInvalid')
     case 'image-missing':
-      return '幻灯片里找不到要修改的图片，请重新打开后再试。'
+      return t('patchImageMissing')
     case 'deck-failed':
-      return '幻灯片结构处理失败，请重试。'
+      return t('patchDeckFailed')
     case 'xml-failed':
-      return '读取幻灯片内容失败，暂时无法写回。'
+      return t('patchXmlFailed')
     default:
-      return '保存失败，请稍后重试。'
+      return t('saveFailed')
   }
 }
 
@@ -307,6 +308,7 @@ function patchReasonText(reason: PptxPatchReason | undefined): string {
  * 保留原文件的版式与未改动的文字样式，导出为编辑稿而不覆盖原文件。
  */
 export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelProps) {
+  const t = useTranslations('pptxEdit')
   const [seed, setSeed] = React.useState<PptxEditorSeed | null>(null)
   const [originalBytes, setOriginalBytes] = React.useState<ArrayBuffer | null>(null)
   const [slides, setSlides] = React.useState<UiSlide[]>([])
@@ -350,7 +352,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
         const result = await extractPptxEditorSeed(buffer)
         if (cancelled) return
         if (result.reason) {
-          setLoadError(loadReasonText(result.reason))
+          setLoadError(loadReasonText(result.reason, t))
           return
         }
         const nextSlides = uiSlidesFromSeed(result)
@@ -360,7 +362,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
         setActiveSlideKey(nextSlides[0]?.key ?? '')
       })
       .catch(() => {
-        if (!cancelled) setLoadError('读取演示文稿失败，请稍后重试。')
+        if (!cancelled) setLoadError(t('loadFailedRetry'))
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -368,7 +370,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     return () => {
       cancelled = true
     }
-  }, [file])
+  }, [file, t])
 
   const active = React.useMemo(
     () => slides.find((slide) => slide.key === activeSlideKey) ?? slides[0] ?? null,
@@ -1120,30 +1122,30 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       imageChanges === 0 &&
       notesChanges === 0
     ) {
-      toast.error('还没有修改任何内容。')
+      toast.error(t('noChanges'))
       return
     }
     setSaving(true)
     try {
       const result = await patchPptxEdits(originalBytes, editsPayload)
       if (!result.bytes) {
-        toast.error(patchReasonText(result.reason))
+        toast.error(patchReasonText(result.reason, t))
         return
       }
       const copy = new Uint8Array(result.bytes.byteLength)
       copy.set(result.bytes)
       const output = new Blob([copy], { type: PPTX_MIME })
-      const outputName = editedFileName(name)
+      const outputName = editedFileName(name, t('editedSuffix'))
       downloadBlob(output, outputName, { revokeDelayMs: 30_000 })
       const adjusted = structuralChanges + shapeChanges
       const summary =
         adjusted > 0
-          ? `修改 ${totalEdits} 处内容、调整 ${adjusted} 处结构`
-          : `修改 ${totalEdits} 处内容`
-      toast.success(`已生成编辑稿：${outputName}（${summary}）`)
+          ? t('summaryBoth', { edits: totalEdits, adjusted })
+          : t('summaryEdits', { edits: totalEdits })
+      toast.success(t('generatedCopy', { name: outputName, summary }))
       onSaved?.(output, outputName)
     } catch {
-      toast.error('保存失败，请稍后重试。')
+      toast.error(t('saveFailed'))
     } finally {
       setSaving(false)
     }
@@ -1161,22 +1163,21 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       />
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2">
         <div className="min-w-0 text-label text-muted-foreground">
-          <span className="font-medium text-foreground">编辑演示文稿</span>
+          <span className="font-medium text-foreground">{t('headerTitle')}</span>
           <span className="mx-1.5">·</span>
           <span>
-            按幻灯片修改文本框内容与样式、位置与尺寸、表格内容、图片与演讲备注，支持新增与删除文本框、插入替换删除图片，以及新增、复制、删除与调整幻灯片顺序；保存后导出为
-            PPT 编辑稿，原文件不被覆盖。
+            {t('supportText')}
           </span>
           {changedCount > 0 ? (
             <span className="ml-2 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
-              已修改 {changedCount} 处
+              {t('changedCount', { count: changedCount })}
             </span>
           ) : null}
         </div>
         <div className="flex shrink-0 items-center gap-1">
           <Button variant="ghost" size="sm" onClick={onClose} className="gap-1.5">
             <X className="h-4 w-4" />
-            退出编辑
+            {t('exitEditing')}
           </Button>
           <Button
             variant="default"
@@ -1187,7 +1188,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
             data-testid="pptx-edit-save"
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-            {saving ? '正在生成…' : '保存为 PPT'}
+            {saving ? t('generating') : t('saveAsPpt')}
           </Button>
         </div>
       </div>
@@ -1196,7 +1197,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
         {loading ? (
           <div className="empty-state-center flex-1">
             <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-            正在准备演示文稿编辑…
+            {t('preparing')}
           </div>
         ) : loadError ? (
           <div className="flex-1 p-4">

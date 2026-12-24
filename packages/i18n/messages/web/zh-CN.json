@@ -40474,5 +40474,31 @@
     "bodyAria": "文档正文",
     "emptySaveError": "文档内容为空，无法保存。",
     "generatedCopy": "已生成编辑稿：{name}"
+  },
+  "pptxEdit": {
+    "editedSuffix": "编辑稿",
+    "loadZip": "读取演示文稿失败，文件可能已损坏。",
+    "loadNoSlides": "这份演示文稿没有可编辑的幻灯片。",
+    "loadInvalid": "请选择有效的 .pptx 演示文稿。",
+    "patchZip": "写回演示文稿失败，请重试。",
+    "patchStructure": "演示文稿结构与原文件对不上，暂时无法写回。",
+    "patchCell": "表格结构发生变化，找不到要写回的单元格。",
+    "patchImageInvalid": "图片格式不受支持，请选择 PNG、JPEG 或 GIF 图片。",
+    "patchImageMissing": "幻灯片里找不到要修改的图片，请重新打开后再试。",
+    "patchDeckFailed": "幻灯片结构处理失败，请重试。",
+    "patchXmlFailed": "读取幻灯片内容失败，暂时无法写回。",
+    "saveFailed": "保存失败，请稍后重试。",
+    "loadFailedRetry": "读取演示文稿失败，请稍后重试。",
+    "noChanges": "还没有修改任何内容。",
+    "summaryBoth": "修改 {edits} 处内容、调整 {adjusted} 处结构",
+    "summaryEdits": "修改 {edits} 处内容",
+    "generatedCopy": "已生成编辑稿：{name}（{summary}）",
+    "headerTitle": "编辑演示文稿",
+    "supportText": "按幻灯片修改文本框内容与样式、位置与尺寸、表格内容、图片与演讲备注，支持新增与删除文本框、插入替换删除图片，以及新增、复制、删除与调整幻灯片顺序；保存后导出为 PPT 编辑稿，原文件不被覆盖。",
+    "changedCount": "已修改 {count} 处",
+    "exitEditing": "退出编辑",
+    "generating": "正在生成…",
+    "saveAsPpt": "保存为 PPT",
+    "preparing": "正在准备演示文稿编辑…"
   }
 }

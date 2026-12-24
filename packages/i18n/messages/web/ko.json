@@ -40463,5 +40463,31 @@
     "bodyAria": "문서 본문",
     "emptySaveError": "문서 내용이 비어 저장할 수 없습니다.",
     "generatedCopy": "편집본 생성됨: {name}"
+  },
+  "pptxEdit": {
+    "editedSuffix": "편집본",
+    "loadZip": "프레젠테이션을 읽지 못했습니다. 파일이 손상되었을 수 있습니다.",
+    "loadNoSlides": "이 프레젠테이션에는 편집할 수 있는 슬라이드가 없습니다.",
+    "loadInvalid": "올바른 .pptx 프레젠테이션을 선택하세요.",
+    "patchZip": "프레젠테이션을 되쓰지 못했습니다. 다시 시도하세요.",
+    "patchStructure": "프레젠테이션 구조가 원본 파일과 달라 아직 되쓸 수 없습니다.",
+    "patchCell": "표 구조가 바뀌어 되쓸 셀을 찾을 수 없습니다.",
+    "patchImageInvalid": "지원하지 않는 이미지 형식입니다. PNG, JPEG, GIF 이미지를 선택하세요.",
+    "patchImageMissing": "수정할 이미지를 슬라이드에서 찾지 못했습니다. 다시 연 뒤 시도하세요.",
+    "patchDeckFailed": "슬라이드 구조 처리에 실패했습니다. 다시 시도하세요.",
+    "patchXmlFailed": "슬라이드 내용을 읽지 못해 아직 되쓸 수 없습니다.",
+    "saveFailed": "저장에 실패했습니다. 잠시 후 다시 시도하세요.",
+    "loadFailedRetry": "프레젠테이션을 읽지 못했습니다. 잠시 후 다시 시도하세요.",
+    "noChanges": "아직 변경된 내용이 없습니다.",
+    "summaryBoth": "내용 {edits}곳 수정, 구조 {adjusted}곳 조정",
+    "summaryEdits": "내용 {edits}곳 수정",
+    "generatedCopy": "편집본 생성됨: {name}({summary})",
+    "headerTitle": "프레젠테이션 편집",
+    "supportText": "슬라이드별로 텍스트 상자 내용과 스타일, 위치와 크기, 표 내용, 이미지, 발표자 노트를 편집합니다. 텍스트 상자 추가·삭제, 이미지 삽입/교체/삭제, 슬라이드 추가·복제·삭제·순서 조정을 지원합니다. 저장하면 PPT 편집본을 내보내며 원본 파일은 덮어쓰지 않습니다.",
+    "changedCount": "{count}곳 수정됨",
+    "exitEditing": "편집 종료",
+    "generating": "생성 중…",
+    "saveAsPpt": "PPT로 저장",
+    "preparing": "프레젠테이션 편집 준비 중…"
   }
 }
