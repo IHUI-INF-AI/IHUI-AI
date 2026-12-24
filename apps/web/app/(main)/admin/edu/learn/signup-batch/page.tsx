@@ -9,7 +9,7 @@ import { formatLocalDateTime } from '@/lib/date-utils'
 import { useDebouncedSearch } from '@/hooks/use-debounce'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
-import { useLocale } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { ChevronLeft, Download, Layers } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { exportToExcel } from '@/lib/export-utils'
@@ -37,19 +37,20 @@ interface BatchData {
 
 const PAGE_SIZE = 10
 
-const STATUS_CFG: Record<string, { label: string; cls: string }> = {
-  pending: { label: '待处理', cls: 'bg-amber-500/10 text-amber-600 dark:text-amber-500' },
-  success: { label: '已完成', cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500' },
-  failed: { label: '失败', cls: 'bg-red-500/10 text-red-600 dark:text-red-500' },
-  processing: { label: '处理中', cls: 'bg-sky-500/10 text-sky-600 dark:text-sky-500' },
+const STATUS_CFG: Record<string, { labelKey: string; cls: string }> = {
+  pending: { labelKey: 'statusPending', cls: 'bg-amber-500/10 text-amber-600 dark:text-amber-500' },
+  success: { labelKey: 'statusSuccess', cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500' },
+  failed: { labelKey: 'statusFailed', cls: 'bg-red-500/10 text-red-600 dark:text-red-500' },
+  processing: { labelKey: 'statusProcessing', cls: 'bg-sky-500/10 text-sky-600 dark:text-sky-500' },
 }
 
-function statusOf(s: string) {
-  return STATUS_CFG[s] ?? { label: s || '未知', cls: 'bg-muted text-muted-foreground' }
+function statusOf(s: string): { labelKey?: string; raw?: string; cls: string } {
+  return STATUS_CFG[s] ?? { raw: s, cls: 'bg-muted text-muted-foreground' }
 }
 
 export default function AdminLearnSignupBatchPage() {
   const locale = useLocale()
+  const t = useTranslations('admin.eduSignupBatch')
   const [page, setPage] = React.useState(1)
   const [search, setSearch] = React.useState('')
   const debounced = useDebouncedSearch(search, () => setPage(1))
@@ -68,23 +69,23 @@ export default function AdminLearnSignupBatchPage() {
   const columns: Column<SignupBatch>[] = [
     {
       key: 'batchNo',
-      title: '批次号',
+      title: t('colBatchNo'),
       render: (r) => <span className="font-mono text-label">{r.batchNo}</span>,
     },
     {
       key: 'targetTitle',
-      title: '目标',
+      title: t('colTarget'),
       render: (r) => <span className="font-medium">{r.targetTitle}</span>,
     },
     {
       key: 'targetType',
-      title: '类型',
+      title: t('colType'),
       render: (r) => <span className="text-muted-foreground">{r.targetType}</span>,
     },
-    { key: 'count', title: '人数', render: (r) => r.count },
+    { key: 'count', title: t('colCount'), render: (r) => r.count },
     {
       key: 'status',
-      title: '状态',
+      title: t('colStatus'),
       render: (r) => {
         const sc = statusOf(r.status)
         return (
@@ -94,14 +95,14 @@ export default function AdminLearnSignupBatchPage() {
               sc.cls,
             )}
           >
-            {sc.label}
+            {sc.labelKey ? t(sc.labelKey) : sc.raw || t('statusUnknown')}
           </span>
         )
       },
     },
     {
       key: 'createdAt',
-      title: '创建时间',
+      title: t('colCreatedAt'),
       render: (r) => (
         <span className="text-label text-muted-foreground">
           {formatLocalDateTime(r.createdAt, locale)}
@@ -112,14 +113,14 @@ export default function AdminLearnSignupBatchPage() {
 
   function handleExport() {
     exportToExcel(
-      '批量报名',
+      t('exportSheet'),
       [
-        { key: 'batchNo', title: '批次号' },
-        { key: 'targetTitle', title: '目标' },
-        { key: 'targetType', title: '类型' },
-        { key: 'count', title: '人数' },
-        { key: 'status', title: '状态' },
-        { key: 'createdAt', title: '创建时间' },
+        { key: 'batchNo', title: t('colBatchNo') },
+        { key: 'targetTitle', title: t('colTarget') },
+        { key: 'targetType', title: t('colType') },
+        { key: 'count', title: t('colCount') },
+        { key: 'status', title: t('colStatus') },
+        { key: 'createdAt', title: t('colCreatedAt') },
       ],
       rows as unknown as Record<string, unknown>[],
     )
@@ -127,26 +128,26 @@ export default function AdminLearnSignupBatchPage() {
 
   return (
     <AdminPageContainer>
-      <AdminPageHeading title="批量报名管理" subtitle="查看批量报名记录，支持导出" />
+      <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
 
       <div className="flex flex-wrap items-center gap-2">
         <Button asChild variant="ghost" size="sm">
           <Link href="/admin/edu/learn">
             <ChevronLeft className="h-4 w-4" />
-            返回
+            {t('back')}
           </Link>
         </Button>
         <div className="relative w-full max-w-xs">
           <SearchInput
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="搜索批次号或名称"
+            placeholder={t('searchPlaceholder')}
             size="lg"
           />
         </div>
         <Button variant="outline" size="sm" onClick={handleExport} disabled={rows.length === 0}>
           <Download className="h-4 w-4" />
-          导出
+          {t('export')}
         </Button>
       </div>
 
@@ -160,12 +161,12 @@ export default function AdminLearnSignupBatchPage() {
           (error as Error | null) ? (
             <span className="inline-flex flex-col items-center gap-1 text-muted-foreground">
               <Layers className="empty-state-icon" />
-              接口未配置或加载失败
+              {t('loadFailed')}
             </span>
           ) : (
             <span className="inline-flex flex-col items-center gap-1 text-muted-foreground">
               <Layers className="empty-state-icon" />
-              暂无批量报名记录
+              {t('empty')}
             </span>
           )
         }
