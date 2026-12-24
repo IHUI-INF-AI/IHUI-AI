@@ -331,12 +331,21 @@ async def _voice_turn_stream(
     user_id: str,
     role_id: int,
     screen_cache: voice_desktop_actions.ScreenContextCache | None = None,
+    screen_watcher: voice_desktop_actions.ScreenWatcher | None = None,
 ):
-    """一轮语音/文字输入的回复源:按需看屏,桌面指令走既有快判安全门,否则普通聊天。"""
+    """一轮语音/文字输入的回复源:按需或持续看屏,桌面指令走既有快判安全门,否则普通聊天。"""
+    watch_command = voice_desktop_actions.desktop_watch_command(text)
+    if watch_command and screen_watcher is not None:
+        watch_reply = await voice_desktop_actions.run_desktop_watch(
+            watch_command, watcher=screen_watcher
+        )
+        if watch_reply is not None:
+            yield watch_reply
+            return
     control = voice_desktop_actions.desktop_control_command(text)
     if control:
         control_reply = await voice_desktop_actions.run_desktop_control(
-            control, user_id=user_id
+            control, user_id=user_id, watcher=screen_watcher
         )
         if control_reply is not None:
             if screen_cache is not None:
@@ -348,6 +357,12 @@ async def _voice_turn_stream(
         screen_context = await voice_desktop_actions.resolve_screen_context(
             text, user_id, screen_cache
         )
+    elif (
+        screen_watcher is not None
+        and screen_watcher.enabled
+        and screen_cache is not None
+    ):
+        screen_context = screen_cache.get()
     if voice_desktop_actions.looks_like_desktop_command(text, screen_context):
         try:
             desktop_reply = await voice_desktop_actions.run_desktop_goal(
@@ -361,6 +376,8 @@ async def _voice_turn_stream(
         if desktop_reply is not None:
             if screen_cache is not None:
                 screen_cache.clear()
+            if screen_watcher is not None:
+                screen_watcher.wake()
             yield desktop_reply
             return
     if screen_context:
@@ -685,6 +702,12 @@ async def voice_stream_ws(ws: WebSocket) -> None:
     session_id = f"vsl_{uuid.uuid4().hex[:12]}"
     # 同一连接内复用最近一次前台窗口摘要(短 TTL,桌面动作执行后清空),连接结束自然释放
     screen_cache = voice_desktop_actions.ScreenContextCache()
+    # 用户说“开始看屏”才开启的会话级持续看屏;连接/窗口关闭、说“别看了”或“停”立即停表
+    screen_watcher = voice_desktop_actions.ScreenWatcher(
+        screen_cache,
+        user_id=user_id,
+        interval_s=voice_desktop_actions.SCREEN_WATCH_INTERVAL_S,
+    )
     # 帧审计账本:每帧一行,可逐行回放(见 realtime_voice_session 模块)
     ledger: list[dict[str, Any]] = []
     audit_session: dict[str, Any] = {
@@ -908,7 +931,7 @@ async def voice_stream_ws(ws: WebSocket) -> None:
         error_frame: dict[str, Any] | None = None
         try:
             async for piece in _voice_turn_stream(
-                thread_id, transcript, user_id, role_id, screen_cache
+                thread_id, transcript, user_id, role_id, screen_cache, screen_watcher
             ):
                 if first_reply[0] is None:
                     first_reply[0] = round((time.perf_counter() - t0) * 1000, 1)
@@ -1164,6 +1187,7 @@ async def voice_stream_ws(ws: WebSocket) -> None:
 
             if kind == "close":
                 audit_session["state"] = STATE_CLOSED
+                await screen_watcher.stop()
                 await _cancel_turn()
                 _cancel_pre_stt()
                 await conn.text({"type": "closed", "sessionId": session_id})
@@ -1178,6 +1202,7 @@ async def voice_stream_ws(ws: WebSocket) -> None:
         logger.warning("[voice-stream] 连接异常结束: %s", e)
     finally:
         audit_session["state"] = STATE_CLOSED
+        await screen_watcher.stop()
         await _cancel_turn()
         _cancel_pre_stt()
         if thread_id:
