@@ -5,6 +5,7 @@
 'use client'
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
+import { useTranslations } from 'next-intl'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AudioLines, Loader2, MessageSquare, RefreshCw, Users } from 'lucide-react'
@@ -20,12 +21,12 @@ import { wechatHubApi } from './wechat-hub-api'
 import { formatWechatMonthDayTime } from './format-time'
 import { ErrorState } from '@/components/common/ErrorState'
 
-const MESSAGE_KIND_LABELS: Record<string, string> = {
-  text: '文本',
-  image: '图片',
-  file: '文件',
-  voice: '语音',
-  video: '视频',
+const MESSAGE_KIND_KEYS: Record<string, 'kindText' | 'kindImage' | 'kindFile' | 'kindVoice' | 'kindVideo'> = {
+  text: 'kindText',
+  image: 'kindImage',
+  file: 'kindFile',
+  voice: 'kindVoice',
+  video: 'kindVideo',
 }
 
 function MessageBubble({
@@ -37,6 +38,7 @@ function MessageBubble({
   accountId: string
   readOnly?: boolean
 }) {
+  const t = useTranslations('admin.wechatConversationsPanel')
   const qc = useQueryClient()
   const [voiceNote, setVoiceNote] = React.useState<{
     level: 'info' | 'warning' | 'error'
@@ -51,10 +53,10 @@ function MessageBubble({
         if (result.stub) {
           setVoiceNote({
             level: 'warning',
-            text: '转写引擎暂不可用（本地模型未就绪），未写入检索库',
+            text: t('stubUnavailable'),
           })
         } else {
-          setVoiceNote({ level: 'info', text: '转写完成' })
+          setVoiceNote({ level: 'info', text: t('transcribeDone') })
         }
       } else {
         setVoiceNote(null)
@@ -64,14 +66,14 @@ function MessageBubble({
     onError: (error) => {
       setVoiceNote({
         level: 'error',
-        text: toFriendlyOr(error, '语音转写失败'),
+        text: toFriendlyOr(error, t('transcribeFailed')),
       })
       void qc.invalidateQueries({ queryKey: ['wechat-hub', 'messages', accountId] })
     },
   })
 
   const outbound = message.direction === 'outbound'
-  const kindLabel = MESSAGE_KIND_LABELS[message.kind] ?? message.kind
+  const kindLabel = Object.prototype.hasOwnProperty.call(MESSAGE_KIND_KEYS, message.kind) ? t(MESSAGE_KIND_KEYS[message.kind]) : message.kind
   return (
     <div className={cn('flex w-full', outbound ? 'justify-end' : 'justify-start')}>
       <div
@@ -84,7 +86,7 @@ function MessageBubble({
       >
         <p className="mb-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-label text-muted-foreground">
           <span className="font-medium text-foreground/80">
-            {outbound ? '我' : (message.senderName ?? message.senderId ?? '未知')}
+            {outbound ? t('me') : (message.senderName ?? message.senderId ?? t('unknown'))}
           </span>
           <span aria-hidden>·</span>
           <span>{formatWechatMonthDayTime(message.sentAt)}</span>
@@ -95,7 +97,7 @@ function MessageBubble({
           ) : null}
         </p>
         <p className="whitespace-pre-wrap break-words leading-relaxed">
-          {message.content || '(空消息)'}
+          {message.content || t('emptyMessage')}
         </p>
         {message.mediaUrl ? (
           <a
@@ -120,7 +122,7 @@ function MessageBubble({
               ) : (
                 <AudioLines className="mr-1 h-3 w-3" />
               )}
-              转写
+              {t('transcribe')}
             </Button>
             {voiceNote ? (
               <span
@@ -148,6 +150,7 @@ export default function ConversationsPanel({
   accountId: string
   readOnly?: boolean
 }) {
+  const t = useTranslations('admin.wechatConversationsPanel')
   const [conversationId, setConversationId] = React.useState<string | null>(null)
   const [switchNotice, setSwitchNotice] = React.useState<string | null>(null)
 
@@ -166,12 +169,12 @@ export default function ConversationsPanel({
     mutationFn: (title: string) => wechatHubApi.switchChat(accountId, title),
     onSuccess: (result, title) => {
       setSwitchNotice(
-        result.ok ? `已切换到「${title}」` : result.reason || '切换失败，请确认微信窗口可见',
+        result.ok ? t('switchSuccess', { title }) : result.reason || t('switchFallback'),
       )
       setTimeout(() => setSwitchNotice(null), 4000)
     },
     onError: (error) => {
-      setSwitchNotice(toFriendlyOr(error, '切换会话失败'))
+      setSwitchNotice(toFriendlyOr(error, t('switchError')))
       setTimeout(() => setSwitchNotice(null), 4000)
     },
   })
@@ -191,13 +194,13 @@ export default function ConversationsPanel({
           <aside className="hidden min-h-[560px] flex-col border-r border-line-divider p-3 min-[1000px]:flex">
             <div className="flex items-center justify-between gap-2 px-1 pb-2">
               <div className="min-w-0">
-                <p className="section-title-sm">会话列表</p>
+                <p className="section-title-sm">{t('listTitle')}</p>
                 <p className="mt-0.5 text-label text-muted-foreground">
-                  {conversationsQuery.isLoading ? '加载中…' : `${conversations.length} 个会话`}
+                  {conversationsQuery.isLoading ? t('loading') : t('conversationCount', { count: conversations.length })}
                 </p>
               </div>
               <Button
-                aria-label="刷新会话列表"
+                aria-label={t('refreshListAria')}
                 size="icon-sm"
                 variant="ghost"
                 onClick={() => void conversationsQuery.refetch()}
@@ -229,9 +232,9 @@ export default function ConversationsPanel({
                   <MessageSquare className="h-4 w-4" aria-hidden />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-body font-medium">全部消息</span>
+                  <span className="block truncate text-body font-medium">{t('allMessages')}</span>
                   <span className="mt-0.5 block text-label text-muted-foreground">
-                    最近 200 条消息
+                    {t('recent200')}
                   </span>
                 </span>
               </TapTarget>
@@ -239,13 +242,13 @@ export default function ConversationsPanel({
               {conversationsQuery.isLoading ? (
                 <div className="flex items-center gap-2 px-2.5 py-4 text-body text-muted-foreground">
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  加载会话…
+                  {t('loadingConversations')}
                 </div>
               ) : conversations.length === 0 ? (
                 <div className="px-2.5 py-6 text-center text-label text-muted-foreground">
-                  暂无会话
+                  {t('emptyTitle')}
                   <br />
-                  收到第一条消息后会自动归并到这里
+                  {t('emptyHint')}
                 </div>
               ) : (
                 conversations.map((item) => {
@@ -277,7 +280,7 @@ export default function ConversationsPanel({
                           {item.title || item.platformChatId}
                         </span>
                         <span className="mt-0.5 block truncate text-label text-muted-foreground">
-                          {item.kind === 'group' ? '群聊' : '私聊'} ·{' '}
+                          {item.kind === 'group' ? t('group') : t('private')} ·{' '}
                           {formatWechatMonthDayTime(item.lastMessageAt)}
                         </span>
                       </span>
@@ -307,7 +310,7 @@ export default function ConversationsPanel({
                   )}
                 >
                   <MessageSquare className="h-3.5 w-3.5" aria-hidden />
-                  全部消息
+                  {t('allMessages')}
                 </TapTarget>
                 {conversations.map((item) => {
                   const active = conversationId === item.id
@@ -341,7 +344,7 @@ export default function ConversationsPanel({
                 })}
               </div>
               <Button
-                aria-label="刷新会话列表"
+                aria-label={t('refreshListAria')}
                 size="icon-sm"
                 variant="ghost"
                 className="shrink-0"
@@ -359,16 +362,16 @@ export default function ConversationsPanel({
                 <div className="min-w-0 flex-1">
                   <div className="flex min-w-0 items-center gap-2">
                     <h3 className="truncate text-title-sm font-semibold">
-                      {selected?.title || '全部消息'}
+                      {selected?.title || t('allMessages')}
                     </h3>
                     {selected ? (
                       <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-label text-muted-foreground">
-                        {selected.kind === 'group' ? '群聊' : '私聊'}
+                        {selected.kind === 'group' ? t('group') : t('private')}
                       </span>
                     ) : null}
                   </div>
                   <p className="mt-1 truncate text-label text-muted-foreground">
-                    {selected ? selected.platformChatId : '最近 200 条消息'}
+                    {selected ? selected.platformChatId : t('recent200')}
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-1.5">
@@ -384,11 +387,11 @@ export default function ConversationsPanel({
                       {switchMutation.isPending ? (
                         <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
                       ) : null}
-                      切到微信
+                      {t('switchToWechat')}
                     </Button>
                   ) : null}
                   <Button
-                    aria-label="刷新消息列表"
+                    aria-label={t('refreshMessagesAria')}
                     size="icon-sm"
                     variant="ghost"
                     onClick={() => void messagesQuery.refetch()}
@@ -415,29 +418,29 @@ export default function ConversationsPanel({
               <div className="mt-3">
                 {messagesQuery.isError ? (
                   <ErrorState
-                    message="读取消息失败"
+                    message={t('loadFailed')}
                     hint={
                       messagesQuery.error instanceof Error
                         ? messagesQuery.error.message
-                        : '未知错误'
+                        : t('unknownError')
                     }
                     onRetry={() => void messagesQuery.refetch()}
-                    retryLabel="重试"
+                    retryLabel={t('retry')}
                     dense
                   />
                 ) : messagesQuery.isLoading ? (
                   <div className="flex min-h-[220px] flex-col items-center justify-center gap-2 rounded-xl bg-muted/30 p-4 text-body text-muted-foreground">
                     <Loader2 className="h-5 w-5 animate-spin" />
-                    加载消息…
+                    {t('loadingMessages')}
                   </div>
                 ) : messages.length === 0 ? (
                   <div className="flex min-h-[220px] flex-col items-center justify-center gap-2 rounded-xl bg-muted/30 p-4 text-center">
                     <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-card text-muted-foreground">
                       <MessageSquare className="h-5 w-5" aria-hidden />
                     </span>
-                    <p className="text-body font-medium">还没有消息</p>
+                    <p className="text-body font-medium">{t('noMessages')}</p>
                     <p className="max-w-xs text-label text-muted-foreground">
-                      收到第一条消息后会显示在这里；iLink 只收私聊，群聊请使用本地桥后端。
+                      {t('noMessagesHint')}
                     </p>
                   </div>
                 ) : (
