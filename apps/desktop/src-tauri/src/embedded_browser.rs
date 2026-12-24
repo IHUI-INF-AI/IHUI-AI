@@ -1683,6 +1683,7 @@ fn build_tab_builder(
     }
     builder
         .background_color(Color(0x24, 0x24, 0x24, 0xff))
+        .initialization_script(crate::embedded_browser_agent_tools::HELPER_HIDE_JS)
         .initialization_script(bar_js_with_token(&sentinel_token))
         .initialization_script(pick_js_with_token(&sentinel_token))
         .initialization_script(crate::embedded_browser_agent_tools::PAGE_API_JS)

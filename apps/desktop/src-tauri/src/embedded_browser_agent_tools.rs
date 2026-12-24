@@ -21,6 +21,27 @@ use crate::embedded_browser_dock as dock;
 pub(crate) const PAGE_API_JS: &str = include_str!("../resources/ihui-page-api.js");
 pub(crate) const OBSERVE_JS: &str = include_str!("../resources/ihui-agent-observe.js");
 pub(crate) const TOOLS_JS: &str = include_str!("../resources/ihui-agent-tools.js");
+/// 运行时助手全局隐藏垫片：在页面脚本执行前把宿主注入用到的 `window.__ihui*` 助手预置为
+/// 不可枚举访问器，后续赋值照常生效但不出现在 `Object.keys(window)`/`for..in` 枚举里。
+pub(crate) const HELPER_HIDE_JS: &str = r#"(function(){
+  try {
+    var names = ['__ihuiNav', '__ihuiBarInstalled', '__ihuiBarRender', '__ihuiPick', '__ihuiPickActive', '__ihuiPickOff', '__ihuiAgentBadge', '__ihuiAgentConfirm', '__ihuiAgentBusy', '__ihuiAgentObs', '__ihuiAgentTools', '__ihuiPageApiV1', '__ihuiAgentPageApiInstall', '__ihuiAgentPageApiError', '__ihuiAgentToolsError', '__ihuiFrameAssist', '__ihuiFrameChildEls', '__ihuiFrameAnnounce', '__ihuiFrameRectOf', '__ihuiFrameFid', '__ihuiRespFloor', '__ihuiNetIdleSince', '__ihuiDialogShim', '__ihuiDialogSync', '__ihuiDialogDrain', '__ihuiWindowShim', '__ihuiSeq', '__ihuiChildren', '__ihuiChildPostMessage', '__ihuiContextMenu', '__ihuiOpenerBridge', '__IHUI_DOCK_PICK_READY', '__ihuiDockPickStart', '__ihuiDockPickStop', '__ihuiDockMeasure', '__ihuiDockSig', '__ihuiDockSentAt', '__ihuiDockRo', '__ihuiDockRaf', '__ihuiDockSeen', '__ihuiDockTimer', '__ihuiSourceProbe', '__ihuiTranslateState', '__ihuiFind', '__IHUI_READER_ON', '__IHUI_READER_PREV_OVERFLOW'];
+    var store = Object.create(null);
+    function hide(name) {
+      try {
+        var desc = Object.getOwnPropertyDescriptor(window, name);
+        if (desc && !desc.configurable) return;
+        Object.defineProperty(window, name, {
+          get: function () { return store[name]; },
+          set: function (v) { store[name] = v; },
+          enumerable: false,
+          configurable: true
+        });
+      } catch (e) {}
+    }
+    for (var i = 0; i < names.length; i++) hide(names[i]);
+  } catch (e) {}
+})();"#;
 /// 同步弹窗垫片：Tauri 的 dialog 插件会把 `window.confirm/alert` 全局改成返回 Promise 的
 /// 异步函数（页面拿到 `[object Promise]`，而且原生模态会卡住脚本线程）。这里改由页内
 /// 同步策略表直接裁决并记账：宿主在每个动作前把策略下发进页面、动作后收回事件日志，

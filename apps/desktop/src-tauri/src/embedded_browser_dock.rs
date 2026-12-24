@@ -11131,7 +11131,7 @@ const TRANSLATE_RESTORE_SCRIPT: &str = r##"(function(){
   try {
     var st = window.__ihuiTranslateState;
     if (!st || !st.active) {
-      if (st) { try { delete window.__ihuiTranslateState; } catch (e) { window.__ihuiTranslateState = null; } }
+      if (st) window.__ihuiTranslateState = null;
       return JSON.stringify({ ok: true, restored: false, count: 0 });
     }
     var count = 0;
@@ -11144,7 +11144,7 @@ const TRANSLATE_RESTORE_SCRIPT: &str = r##"(function(){
     if (typeof st.prevLang === 'string') {
       try { document.documentElement.lang = st.prevLang; } catch (e) {}
     }
-    delete window.__ihuiTranslateState;
+    window.__ihuiTranslateState = null;
     return JSON.stringify({ ok: true, restored: true, count: count });
   } catch (e) {
     return JSON.stringify({ ok: false, restored: false, error: String((e && e.message) || e) });
@@ -13918,6 +13918,7 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect, container: &str) -> Res
         // pick_script,页面里没有 __ihuiAgentBadge/__ihuiAgentConfirm —— AI 交权
         // 或要确认时,dock 用户屏幕上什么提示都没有。同一份 BAR_JS 以"只挂 agent UI"
         // 模式注入,不画页面工具条(标签栏/地址栏由主窗 React 负责)。
+        .initialization_script(crate::embedded_browser_agent_tools::HELPER_HIDE_JS)
         .initialization_script(crate::embedded_browser::bar_js_agent_only(&token))
         .initialization_script(pick_script(&token))
         // AI 自动操作共享层：@ihui/dom-actions 页内核 + 观测采集 + 定位/动作辅助。
@@ -19102,6 +19103,72 @@ mod tests {
         assert!(js.contains("function getManifest() { return {}; }"));
         assert!(js.contains("function sendMessage() { return undefined; }"));
         assert!(js.contains("if (!/Chrome\\/|Chromium\\/|Edg\\//.test(ua)) return;"));
+    }
+
+    #[test]
+    fn helper_globals_hide_prelude_covers_runtime_helpers() {
+        let js = crate::embedded_browser_agent_tools::HELPER_HIDE_JS;
+        assert!(js.contains("Object.getOwnPropertyDescriptor(window, name)"));
+        assert!(js.contains("Object.defineProperty(window, name, {"));
+        assert!(js.contains("enumerable: false"));
+        assert!(js.contains("configurable: true"));
+        assert!(js.contains("set: function (v) { store[name] = v; }"));
+        assert!(js.contains("'__ihuiNav'"));
+        assert!(js.contains("'__ihuiBarInstalled'"));
+        assert!(js.contains("'__ihuiBarRender'"));
+        assert!(js.contains("'__ihuiPick'"));
+        assert!(js.contains("'__ihuiPickActive'"));
+        assert!(js.contains("'__ihuiPickOff'"));
+        assert!(js.contains("'__ihuiAgentBadge'"));
+        assert!(js.contains("'__ihuiAgentConfirm'"));
+        assert!(js.contains("'__ihuiAgentBusy'"));
+        assert!(js.contains("'__ihuiAgentObs'"));
+        assert!(js.contains("'__ihuiAgentTools'"));
+        assert!(js.contains("'__ihuiPageApiV1'"));
+        assert!(js.contains("'__ihuiAgentPageApiInstall'"));
+        assert!(js.contains("'__ihuiAgentPageApiError'"));
+        assert!(js.contains("'__ihuiAgentToolsError'"));
+        assert!(js.contains("'__ihuiFrameAssist'"));
+        assert!(js.contains("'__ihuiFrameChildEls'"));
+        assert!(js.contains("'__ihuiFrameAnnounce'"));
+        assert!(js.contains("'__ihuiFrameRectOf'"));
+        assert!(js.contains("'__ihuiFrameFid'"));
+        assert!(js.contains("'__ihuiRespFloor'"));
+        assert!(js.contains("'__ihuiNetIdleSince'"));
+        assert!(js.contains("'__ihuiDialogShim'"));
+        assert!(js.contains("'__ihuiDialogSync'"));
+        assert!(js.contains("'__ihuiDialogDrain'"));
+        assert!(js.contains("'__ihuiWindowShim'"));
+        assert!(js.contains("'__ihuiSeq'"));
+        assert!(js.contains("'__ihuiChildren'"));
+        assert!(js.contains("'__ihuiChildPostMessage'"));
+        assert!(js.contains("'__ihuiContextMenu'"));
+        assert!(js.contains("'__ihuiOpenerBridge'"));
+        assert!(js.contains("'__IHUI_DOCK_PICK_READY'"));
+        assert!(js.contains("'__ihuiDockPickStart'"));
+        assert!(js.contains("'__ihuiDockPickStop'"));
+        assert!(js.contains("'__ihuiDockMeasure'"));
+        assert!(js.contains("'__ihuiDockSig'"));
+        assert!(js.contains("'__ihuiDockSentAt'"));
+        assert!(js.contains("'__ihuiDockRo'"));
+        assert!(js.contains("'__ihuiDockRaf'"));
+        assert!(js.contains("'__ihuiDockSeen'"));
+        assert!(js.contains("'__ihuiDockTimer'"));
+        assert!(js.contains("'__ihuiSourceProbe'"));
+        assert!(js.contains("'__ihuiTranslateState'"));
+        assert!(js.contains("'__ihuiFind'"));
+        assert!(js.contains("'__IHUI_READER_ON'"));
+        assert!(js.contains("'__IHUI_READER_PREV_OVERFLOW'"));
+        let dock_src = include_str!("embedded_browser_dock.rs");
+        let browser_src = include_str!("embedded_browser.rs");
+        let dock_hide = dock_src.find(".initialization_script(crate::embedded_browser_agent_tools::HELPER_HIDE_JS)").unwrap();
+        let dock_bar = dock_src.find(".initialization_script(crate::embedded_browser::bar_js_agent_only(&token))").unwrap();
+        assert!(dock_hide < dock_bar);
+        let browser_hide = browser_src.find(".initialization_script(crate::embedded_browser_agent_tools::HELPER_HIDE_JS)").unwrap();
+        let browser_bar = browser_src.find(".initialization_script(bar_js_with_token(&sentinel_token))").unwrap();
+        assert!(browser_hide < browser_bar);
+        assert!(!TRANSLATE_RESTORE_SCRIPT.contains("delete window.__ihuiTranslateState"));
+        assert!(TRANSLATE_RESTORE_SCRIPT.contains("window.__ihuiTranslateState = null"));
     }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
