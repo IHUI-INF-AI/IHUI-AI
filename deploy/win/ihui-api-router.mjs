@@ -97,6 +97,8 @@ const HEALTH_PROBE_TIMEOUT_MS = Number(process.env.IHUI_BG_HEALTH_PROBE_TIMEOUT_
 const HEALTH_PROBE_INTERVAL_MS = Number(process.env.IHUI_BG_HEALTH_PROBE_INTERVAL_MS || 10000)
 
 const upstreamHealth = new Map() // port -> { ok, checkedAt, detail }
+// 活跃色切换代次:切流即作废旧构建首页 HTML 微缓存,并阻止切流前发出的旧响应在切流后回填。
+let activeEpoch = 0
 
 // 每色当前在途上游连接(HTTP/SSE/WS):排空阶段据此判断何时可安全重启旧色,
 // 避免固定 20s 一刀切切断仍在流式返回的长请求。
@@ -527,9 +529,9 @@ log('info', 'router started', {
   waf: WAF_MODE,
 })
 
-// 状态文件变化即热切换；1s 轮询足以让部署脚本「写完即生效」，又不必依赖 fs.watch 的
-// 平台差异（Windows 上 rename 覆盖会触发 rename 事件，但断线重连时 watch 会丢）。
-fs.watchFile(STATE_FILE, { interval: 1000 }, () => {
+// 状态文件变化即热切换：目录 watch 在原子 rename 后毫秒级触发；1s 轮询保留作
+// fs.watch 漏事件（断线重连/网络盘）兜底，切流窗口从最长 1s 压到接近 0。
+function refreshActiveState() {
   const next = loadState()
   if (next.active !== state.active || next.blue !== state.blue || next.green !== state.green) {
     log('info', 'active upstream switched', {
@@ -537,6 +539,10 @@ fs.watchFile(STATE_FILE, { interval: 1000 }, () => {
       to: `${next.active}:${next[next.active]}`,
     })
     state = next
+    // 新构建 chunk 名带哈希,旧构建 HTML 微缓存必须立刻作废;否则切流后仍会吐旧 HTML,
+    // 浏览器按里面的旧 chunk 名请求新活跃色就会 404,页面看似切流后短暂坏掉。
+    activeEpoch += 1
+    HTML_CACHE.clear()
     // 2026-12-24 根治切流瞬间仍打旧色:新活跃色身上可能还留着切流前的旧失败探测记录,
     // 旧色却仍是 ok;只按健康排序会把流量压回刚被排空/重启的待命旧色,直接造成 503。
     // 切色即作废旧裁决并立即重探,配合 upstreams() 的「活跃色优先」兜底。
@@ -545,7 +551,17 @@ fs.watchFile(STATE_FILE, { interval: 1000 }, () => {
     syncRemotePin({ force: true })
     void probeUpstreams().catch(() => {})
   }
-})
+}
+fs.watchFile(STATE_FILE, { interval: 1000 }, refreshActiveState)
+try {
+  const stateBase = path.basename(STATE_FILE)
+  const stateWatcher = fs.watch(path.dirname(STATE_FILE), (event, filename) => {
+    if (!filename || filename === stateBase) refreshActiveState()
+  })
+  stateWatcher.on('error', () => {})
+} catch {
+  /* 目录 watch 不可用：1s watchFile 仍兜底 */
+}
 
 /** 主上游优先，另一色兜底（某色进程挂了也不至于全站 502）。
  *  2026-12-09:候选顺序再按"健康探测结果"重排 —— 死了但端口还在的实例排到最后,
@@ -1134,7 +1150,8 @@ function maybeServeHtmlCache(req, res) {
   return true
 }
 
-function maybeStoreHtmlCache(req, status, headers, body, encodingOverride = '') {
+function maybeStoreHtmlCache(req, status, headers, body, encodingOverride = '', epoch = activeEpoch) {
+  if (epoch !== activeEpoch) return
   if (req.method !== 'GET') return
   const key = htmlCacheKey(req, encodingOverride)
   if (!key || status !== 200) return
@@ -1189,7 +1206,7 @@ function applyStaticCachePolicy(req, headers) {
   return headers
 }
 
-function bufferHtmlResponse(req, res, upRes, key) {
+function bufferHtmlResponse(req, res, upRes, key, epoch = activeEpoch) {
   const chunks = []
   let size = 0
   let abandoned = false
@@ -1221,6 +1238,7 @@ function bufferHtmlResponse(req, res, upRes, key) {
       headers,
       body,
       String(upRes.headers['content-encoding'] || ''),
+      epoch,
     )
     res.writeHead(upRes.statusCode || 200, headers)
     res.end(body)
@@ -1236,7 +1254,7 @@ function bufferHtmlResponse(req, res, upRes, key) {
   })
 }
 
-function sendUpstreamResponse(req, res, upRes) {
+function sendUpstreamResponse(req, res, upRes, epoch = activeEpoch) {
   // 2026-12-13 真机根因：上游 Next 的压缩响应会同时带 content-length 与
   // transfer-encoding: chunked；本路由抄头时又补 content-length，浏览器按 RFC 7230
   // 直接判 “Content-Length can't be present with Transfer-Encoding”。出口 framing
@@ -1252,7 +1270,7 @@ function sendUpstreamResponse(req, res, upRes) {
   if (!shouldCompress(req, upRes)) {
     const htmlKey = htmlCacheKey(req)
     if (htmlKey && /^text\/html/i.test(String(upRes.headers['content-type'] || ''))) {
-      bufferHtmlResponse(req, res, upRes, htmlKey)
+      bufferHtmlResponse(req, res, upRes, htmlKey, epoch)
       return
     }
     const headers = applyStaticCachePolicy(
@@ -1331,7 +1349,7 @@ function sendUpstreamResponse(req, res, upRes) {
     headers['content-encoding'] = encoding
     headers['content-length'] = String(out.length)
     headers.vary = headers.vary ? `${headers.vary}, Accept-Encoding` : 'Accept-Encoding'
-    maybeStoreHtmlCache(req, upRes.statusCode || 200, headers, out)
+    maybeStoreHtmlCache(req, upRes.statusCode || 200, headers, out, '', epoch)
     res.writeHead(upRes.statusCode || 200, headers)
     res.end(out)
     if (cacheKey) cacheCompressed(cacheKey, out)
@@ -1358,6 +1376,7 @@ function proxyHttp(
 ) {
   const ports = fixed ? [fixed.port] : upstreams()
   const port = ports[attempt]
+  const requestEpoch = activeEpoch
   if (!port) {
     sendJson(res, 502, { code: 502, message: 'api upstream unavailable' })
     return
@@ -1473,7 +1492,7 @@ function proxyHttp(
     settled = true
     // 静态资源/HTML 在这里按 Accept-Encoding 压缩(SSE/API 走原样 pipe,见
     // sendUpstreamResponse 头注);安全响应头由同一函数补。
-    sendUpstreamResponse(req, res, upRes)
+    sendUpstreamResponse(req, res, upRes, requestEpoch)
   })
 
   upReq.on('error', (err) => {
