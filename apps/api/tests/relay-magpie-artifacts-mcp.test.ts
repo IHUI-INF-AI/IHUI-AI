@@ -700,4 +700,58 @@ describe('artifact page route', () => {
     const badScope = await callArtifactsMcpTool('list_artifacts', { scope: 'weird' }, caller)
     expect(badScope.isError).toBe(true)
   })
+
+  it('accepts url as an id alias and page_token as a list cursor', async () => {
+    const caller = { dir: root, agent: 'claude' }
+    const pub = async (title: string) => {
+      const r = await publishArtifact({
+        title,
+        html: `<!doctype html><title>${title}</title><p>${title}</p>`,
+        capabilities: { assets: {} },
+      })
+      return r.meta.id
+    }
+    const id = await pub('Alias One')
+    await pub('Alias Two')
+    await pub('Alias Three')
+    const pageUrl = artifactPageUrl(id, 0)
+    const uploaded = await uploadArtifactAsset(id, Buffer.from([1, 2, 3]), 'image/png')
+
+    const read = await callArtifactsMcpTool('read_artifact', { url: pageUrl }, caller)
+    expect(read.isError).not.toBe(true)
+    expect((read.structuredContent as { artifact: { id: string } }).artifact.id).toBe(id)
+
+    const assets = await callArtifactsMcpTool(
+      'list_artifacts',
+      { url: pageUrl, scope: 'assets' },
+      caller,
+    )
+    expect(assets.isError).not.toBe(true)
+    const assetRows = (assets.structuredContent as { assets: Array<{ id: string }> }).assets
+    expect(assetRows.map((a) => a.id)).toEqual([uploaded.asset.id])
+
+    const shared = await callArtifactsMcpTool('share_artifact', { url: pageUrl }, caller)
+    expect(shared.isError).not.toBe(true)
+    expect((shared.structuredContent as { shared: boolean; id: string }).shared).toBe(true)
+    expect((shared.structuredContent as { id: string }).id).toBe(id)
+
+    const first = await callArtifactsMcpTool('list_artifacts', { query: 'Alias', limit: 1 }, caller)
+    const firstBody = first.structuredContent as { nextCursor?: string }
+    expect(firstBody.nextCursor).toBeTruthy()
+    const second = await callArtifactsMcpTool(
+      'list_artifacts',
+      { query: 'Alias', limit: 1, page_token: firstBody.nextCursor },
+      caller,
+    )
+    expect(second.isError).not.toBe(true)
+    const secondBody = second.structuredContent as { artifacts: Array<{ id: string }> }
+    expect(secondBody.artifacts).toHaveLength(1)
+    expect(secondBody.artifacts[0]!.id).not.toBe(
+      (first.structuredContent as { artifacts: Array<{ id: string }> }).artifacts[0]!.id,
+    )
+
+    const listTool = ARTIFACTS_MCP_TOOLS.find((t) => t.name === 'list_artifacts')
+    const props = (listTool?.inputSchema as { properties?: Record<string, unknown> }).properties
+    expect(props?.page_token).toBeTruthy()
+  })
 })

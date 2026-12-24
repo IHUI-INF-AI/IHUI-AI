@@ -3223,3 +3223,13 @@
 - **验证读数**：`relay-magpie-artifacts-share-sample.test.ts` **2/2**、`relay-magpie-artifacts-share.test.ts` **9/9**、`relay-magpie-artifacts-sample.test.ts` **3/3** 通过（共 14/14）；隔离 TypeScript `[api] TOTAL_DIAGS 48 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：采样核心、模型目录选择、`forwardToChannel` 号池转发器、缓存、分钟限流、并发槽位、分享令牌与角色判断全部复用既有实现；仅新增一个共享页入口和通用窗口限流函数，没有另起模型调用链路或第二套权限体系。
 - **边界说明**：角色不足时页面配置不暴露 `caps.sample`，服务端仍独立校验，不能靠旧令牌绕过；小时限额按分享维度落盘，重启与多进程仍生效，页面内的每分钟 60 次制品限流继续叠加；仅版本显式声明 `sample` 才可用，图片需同时声明 `{sample:{images:true}}`；未配置可用模型时仍按既有采样链路返回 `sampling_disabled`。
+
+### 第 456 批（2026-12-24）：制品 MCP 参数兼容（`url` 作为 `id` 别名 + `list_artifacts` 支持 `page_token`）
+
+- **缺口与目标**：上游 Magpie 的制品工具统一允许把制品地址 `url` 直接当 `id` 传入（`if a.ID == "" { a.ID = a.URL }`），且 `list_artifacts` 同时接受 `cursor` 与 `page_token` 两种分页参数；本仓 MCP 只认 `id` 和 `cursor`，按上游习惯调用会报缺少 id 或从第一页重新开始。
+- **实现**：
+  - `services/relay-magpie-artifacts-mcp.ts`：`callArtifactsMcpTool` 入口把原始参数浅拷贝成内部参数，若 `id` 为空且 `url` 非空则用 `url` 填充 `id`，使 `read_artifact`、`list_artifacts`（files/assets 范围）、`open_artifact`、`artifact_data`、`artifact_endpoints`、`artifact_check`、`artifact_comments`、`artifact_room`、`share_artifact`、`delete_artifact` 与 `publish_artifact` 全部兼容；不修改调用方传入对象。`share_artifact` 的 `action=import` 仍优先读取 `url`，行为不变。`runList` 读取游标时先取 `cursor`，为空再回退 `page_token`，复用了原有数字/不透明游标解析逻辑；工具 schema 为 `list_artifacts` 增加 `page_token` 字段说明。
+  - `tests/relay-magpie-artifacts-mcp.test.ts`：新增用例覆盖 `read_artifact` 传完整制品页面 URL、`list_artifacts` 以 `url` 查 assets、`share_artifact` 以 `url` 分享，以及用上一页 `nextCursor` 作为 `page_token` 取下一页；并断言 `list_artifacts` 的输入 schema 暴露 `page_token`。
+- **验证读数**：`relay-magpie-artifacts-mcp.test.ts` **10/10** 通过（含原有 9 例与新增 1 例）；隔离 TypeScript `[api] TOTAL_DIAGS 48 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有 `parseArtifactRef` / `refOf` 的 URL 解析、既有 `runList` 游标解析与全部工具实现，只增加入口别名与分页参数回退，没有新增第二套工具或路由。
+- **边界说明**：`url` 仅在 `id` 为空时生效，显式 `id` 优先；`share_artifact` 的 `import` 动作仍以 `url` 作为待导入分享地址，不会误当本地制品 id；`page_token` 与 `cursor` 同时给出时以 `cursor` 为准；不改变未知工具、错误返回或原有分页响应字段。

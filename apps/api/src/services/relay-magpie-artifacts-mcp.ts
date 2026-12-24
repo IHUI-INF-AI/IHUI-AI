@@ -388,6 +388,10 @@ export const ARTIFACTS_MCP_TOOLS = [
           description: 'Artifact id/URL to inspect when scope is files or assets',
         },
         cursor: { type: 'string', description: 'Opaque cursor from a previous page nextCursor' },
+        page_token: {
+          type: 'string',
+          description: 'Alias for cursor (from a previous page nextCursor)',
+        },
         limit: { type: 'integer', minimum: 1, maximum: 200, default: 25 },
       },
       additionalProperties: false,
@@ -853,10 +857,13 @@ export async function callArtifactsMcpTool(
   rawArgs: unknown,
   caller: ArtifactsCaller,
 ): Promise<StreamableMcpToolCallResult> {
-  const args =
+  const incoming =
     rawArgs && typeof rawArgs === 'object' && !Array.isArray(rawArgs)
       ? (rawArgs as Record<string, unknown>)
       : {}
+  const args = { ...incoming }
+  const urlAlias = str(incoming, 'url').trim()
+  if (!str(args, 'id').trim() && urlAlias) args.id = urlAlias
   try {
     if (toolName === 'publish_artifact') return await runPublish(args, caller)
     if (toolName === 'artifact_guide') return runGuide(args)
@@ -1630,7 +1637,7 @@ async function runList(args: Record<string, unknown>) {
   if (limit < 1) limit = 25
   if (limit > 200) limit = 200
   let offset = 0
-  const cursor = str(args, 'cursor').trim()
+  const cursor = str(args, 'cursor').trim() || str(args, 'page_token').trim()
   if (cursor) {
     if (/^\d+$/.test(cursor)) {
       offset = Number(cursor)
