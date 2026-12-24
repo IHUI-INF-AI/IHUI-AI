@@ -3845,3 +3845,14 @@
 - **验证读数**：`relay-magpie-artifacts-share-owner-key.test.ts` 1 + `share-shell.test.ts` 1 + `share.test.ts` 11 = **13/13** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有 `getShareAccess`/`setShareAccess`/`createShareInviteLink`/`revokeShareInviteLink` 与店主路由 `GET/PATCH /api/shares/:id/access`、`POST/DELETE /api/shares/:id/invite-links`，未另建访问管理接口；`X-Owner-Key` 复用既有 `ownerVisitors` 店主密钥判定。本能力面向分享页店主，浏览器端与桌面分享页同页生效。
 - **边界说明**：访问管理弹层未做访问申请实时推送（依赖打开弹层时拉取与操作后刷新）；未做真实浏览器截图验收，生产独立服务器尚未部署本批。
+
+### 第 512 批（2026-12-24）：服务端 `.jsx`/`.tsx`/`.ts` 请求期转译
+
+- **缺口与目标**：上游 Phase 8 要求制品支持 `.jsx`/`.tsx`/`.ts` 文件，在请求时转译为浏览器可执行脚本（SHA-256 缓存、并发上限、2 MiB 上限、`?raw=1` 取原文、二进制 `.ts` 视频分段原样服务）；本仓此前只按静态文件原样输出，浏览器无法直接执行 TSX。
+- **实现**：
+  - 新增 `apps/api/src/services/relay-magpie-artifacts-jsx.ts`：复用 API 既有 `esbuild` 依赖做 `jsx`/`tsx`/`ts` 转译，采用经典 JSX 运行时（`React.createElement` / `React.Fragment`），输出 ESM 保留相对导入；源码上限 2 MiB（`too_large` → 413），语法错误返回 `bad_request`（400），SHA-256 源码+loader 缓存上限 32 MiB（LRU），最多两路并发编译、排队超过 15 秒返回 `busy`（429）；含 NUL 字节的 `.ts` 判定为二进制视频分段直接原样输出。
+  - `apps/api/src/routes/magpie-artifacts-page.ts` 与 `apps/api/src/routes/magpie-artifacts-share.ts`：非 `?raw=1` 请求的可编译脚本走同一转译服务并返回 `text/javascript; charset=utf-8`；分享路由补齐 `too_large`/`bad_request`/`busy` 状态映射；`relay-magpie-artifacts.ts` 补充 `.jsx`/`.tsx`（`text/plain`）与 `.ts`（`video/mp2t`）MIME，`?raw=1` 与二进制 `.ts` 不受转译影响。
+  - 新增 `apps/api/tests/relay-magpie-artifacts-jsx.test.ts`：覆盖本地与分享路由 `.tsx`/`.ts`/`.jsx` 编译、`?raw=1` 原文、语法错误 400、二进制 `.ts` 原样输出、源码哈希缓存命中、2 MiB 上限与非法扩展名拒绝。
+- **验证读数**：JSX 测试 2 + `files.test.ts` 3 + `share.test.ts` 11 + `share-shell.test.ts` 1 + `share-owner-key.test.ts` 1 + `oembed.test.ts` 1 = **19/19** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 52 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用 API 已声明的 `esbuild`（未新增依赖），复用本地文件路由与分享文件路由的同一文件读取链路；转译能力沉淀为单一服务同时服务本地 `/a/...` 与分享 `/s/...`，未另写第二套编译实现。本能力面向所有打开 JavaScript 制品的浏览器。
+- **边界说明**：本批只做服务端支持文件的请求期转译，尚未自动生成独立 React `.jsx/.tsx` 制品外壳，也未内置离线 React/ReactDOM/Lucide 库与页面内 `<script type="text/tsx">` 运行器；未做真实浏览器截图验收，生产独立服务器尚未部署本批。

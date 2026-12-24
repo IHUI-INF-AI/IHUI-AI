@@ -4,6 +4,7 @@
 
 'use client'
 
+import { useTranslations } from 'next-intl'
 import {
   Button,
   Loader2,
@@ -44,33 +45,34 @@ export function AccountPoolHeader(props: AccountPoolHeaderProps) {
     onDoubaoOpen,
     onImportOpen,
   } = props
+  const t = useTranslations('admin.accountPoolToolbar')
   return (
     <div className="flex items-end justify-between">
       <AdminPageHeading
         icon={Users}
         titleClassName="flex items-center gap-2"
-        title="账号池管理"
-        subtitle="第三方 AI IDE 账号导入、调度与健康检查"
+        title={t('headingTitle')}
+        subtitle={t('headingSubtitle')}
       />
       <div className="flex items-center gap-2">
         <Button variant="outline" onClick={onRefresh} disabled={refreshing}>
           <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
-          刷新
+          {t('refresh')}
         </Button>
         <Button variant="outline" onClick={onMatchOpen}>
-          批量归位
+          {t('batchMatch')}
         </Button>
         <Button variant="outline" onClick={onInstallShortcut} disabled={installing}>
           <MonitorDown className="h-4 w-4" />
-          {installing ? '安装中…' : '安装桌面切号'}
+          {installing ? t('installing') : t('installShortcut')}
         </Button>
         <Button variant="outline" onClick={onDoubaoOpen}>
           <Globe className="h-4 w-4" />
-          豆包网页加号
+          {t('doubaoPlus')}
         </Button>
         <Button onClick={onImportOpen}>
           <Plus className="h-4 w-4" />
-          导入账号
+          {t('importAccounts')}
         </Button>
       </div>
     </div>
@@ -123,14 +125,14 @@ export function AccountPoolToolbar(props: AccountPoolToolbarProps) {
     list,
     toast,
   } = props
+  const t = useTranslations('admin.accountPoolToolbar')
   return (
     <>
       {showRefillBanner && (
         <div className="flex items-center gap-2 rounded-lg bg-amber-500/10 px-3 py-2 text-body text-amber-700 dark:text-amber-400">
           <TriangleAlert className="h-4 w-4 shrink-0" />
           <span>
-            已过期 {poolHealth?.expiredCount ?? 0} 个,可用 {poolHealth?.availableCount ?? 0}{' '}
-            个,建议补池
+            {t('refillBanner', { expired: poolHealth?.expiredCount ?? 0, available: poolHealth?.availableCount ?? 0 })}
           </span>
         </div>
       )}
@@ -142,7 +144,7 @@ export function AccountPoolToolbar(props: AccountPoolToolbarProps) {
             setPage(1)
             setSearch(e.target.value)
           }}
-          placeholder="搜索 name / uid / deviceId"
+          placeholder={t('searchPlaceholder')}
           wrapperClassName="max-w-xs flex-1"
         />
         <Select
@@ -152,11 +154,11 @@ export function AccountPoolToolbar(props: AccountPoolToolbarProps) {
             setProvider(v === 'all' ? '' : v)
           }}
         >
-          <SelectTrigger className={selectClass} aria-label="平台">
+          <SelectTrigger className={selectClass} aria-label={t('platformAria')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">全部平台</SelectItem>
+            <SelectItem value="all">{t('allPlatforms')}</SelectItem>
             {PROVIDER_OPTIONS.map((p) => (
               <SelectItem key={p} value={p}>
                 {p}
@@ -171,13 +173,13 @@ export function AccountPoolToolbar(props: AccountPoolToolbarProps) {
             setEnabled(v as 'all' | 'true' | 'false')
           }}
         >
-          <SelectTrigger className={selectClass} aria-label="启用状态">
+          <SelectTrigger className={selectClass} aria-label={t('enabledAria')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">全部</SelectItem>
-            <SelectItem value="true">已启用</SelectItem>
-            <SelectItem value="false">已禁用</SelectItem>
+            <SelectItem value="all">{t('all')}</SelectItem>
+            <SelectItem value="true">{t('enabled')}</SelectItem>
+            <SelectItem value="false">{t('disabled')}</SelectItem>
           </SelectContent>
         </Select>
         <Select
@@ -187,15 +189,15 @@ export function AccountPoolToolbar(props: AccountPoolToolbarProps) {
             setHealth(v as typeof health)
           }}
         >
-          <SelectTrigger className={selectClass} aria-label="健康状态">
+          <SelectTrigger className={selectClass} aria-label={t('healthAria')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">全部健康</SelectItem>
-            <SelectItem value="unknown">未知</SelectItem>
-            <SelectItem value="healthy">健康</SelectItem>
-            <SelectItem value="degraded">降级</SelectItem>
-            <SelectItem value="down">异常</SelectItem>
+            <SelectItem value="all">{t('allHealth')}</SelectItem>
+            <SelectItem value="unknown">{t('unknown')}</SelectItem>
+            <SelectItem value="healthy">{t('healthy')}</SelectItem>
+            <SelectItem value="degraded">{t('degraded')}</SelectItem>
+            <SelectItem value="down">{t('down')}</SelectItem>
           </SelectContent>
         </Select>
         <Select
@@ -205,21 +207,21 @@ export function AccountPoolToolbar(props: AccountPoolToolbarProps) {
             setOwner(v as typeof owner)
           }}
         >
-          <SelectTrigger className={selectClass} aria-label="归属">
+          <SelectTrigger className={selectClass} aria-label={t('ownerAria')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="ops">运营池</SelectItem>
-            <SelectItem value="me">我的个人池</SelectItem>
-            <SelectItem value="shared">已共享</SelectItem>
-            <SelectItem value="all">全部归属</SelectItem>
+            <SelectItem value="ops">{t('opsPool')}</SelectItem>
+            <SelectItem value="me">{t('myPool')}</SelectItem>
+            <SelectItem value="shared">{t('shared')}</SelectItem>
+            <SelectItem value="all">{t('allOwners')}</SelectItem>
           </SelectContent>
         </Select>
       </div>
 
       {selectedIds.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded-lg border border-line-selected bg-primary/5 px-3 py-2 text-body">
-          <span className="text-muted-foreground">已选 {selectedIds.length} 项</span>
+          <span className="text-muted-foreground">{t('selectedCount', { count: selectedIds.length })}</span>
           <Button
             size="sm"
             variant="outline"
@@ -231,17 +233,17 @@ export function AccountPoolToolbar(props: AccountPoolToolbarProps) {
             ) : (
               <ShieldAlert className="h-4 w-4" />
             )}
-            批量巡检
+            {t('batchSweep')}
           </Button>
           <Button size="sm" variant="outline" onClick={() => openClaimDialog(selectedIds, 'claim')}>
-            批量认领
+            {t('batchClaim')}
           </Button>
           <Button
             size="sm"
             variant="outline"
             onClick={() => openClaimDialog(selectedIds, 'release')}
           >
-            批量释放
+            {t('batchRelease')}
           </Button>
           <Button
             size="sm"
@@ -252,16 +254,16 @@ export function AccountPoolToolbar(props: AccountPoolToolbarProps) {
                 .filter((k) => selectedIds.includes(k.id) && k.ownerUserId)
                 .map((k) => k.id)
               if (ids.length === 0) {
-                toast.error('选中项里没有个人池账号（运营池账号本来就全局可用）')
+                toast.error(t('noPersonal'))
                 return
               }
               unshareSelectedMut.mutate(ids)
             }}
           >
-            批量取消共享
+            {t('batchUnshare')}
           </Button>
           <Button size="sm" variant="ghost" onClick={() => setSelectedIds([])}>
-            取消选择
+            {t('clearSelection')}
           </Button>
         </div>
       )}
