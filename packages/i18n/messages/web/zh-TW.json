@@ -17526,7 +17526,13 @@
       "underline": "下劃線",
       "undo": "撤銷",
       "superscript": "上標",
-      "subscript": "下標"
+      "subscript": "下標",
+      "lineSpacing": "行距",
+      "spacingBefore": "段前",
+      "spacingAfter": "段後",
+      "optionDefault": "預設",
+      "timesUnit": "倍",
+      "ptUnit": "pt"
     },
     "image": "插入圖片",
     "wordCount": "{count} 字",

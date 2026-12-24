@@ -17536,7 +17536,13 @@
       "underline": "下划线",
       "undo": "撤销",
       "superscript": "上标",
-      "subscript": "下标"
+      "subscript": "下标",
+      "lineSpacing": "行距",
+      "spacingBefore": "段前",
+      "spacingAfter": "段后",
+      "optionDefault": "默认",
+      "timesUnit": "倍",
+      "ptUnit": "pt"
     },
     "image": "插入图片",
     "wordCount": "{count} 字",

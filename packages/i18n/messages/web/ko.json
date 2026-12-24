@@ -17524,7 +17524,7 @@
       "spaceBefore": "단락 앞 간격",
       "spaceAfter": "단락 뒤 간격",
       "firstLineIndent": "첫 줄 들여쓰기",
-      "charUnit": "문자",
+      "charUnit": "글자",
       "deleteColumn": "열 삭제",
       "deleteRow": "행 삭제",
       "deleteTable": "표 삭제",
@@ -17545,7 +17545,13 @@
       "underline": "밑줄",
       "undo": "실행 취소",
       "superscript": "위첨자",
-      "subscript": "아래첨자"
+      "subscript": "아래첨자",
+      "lineSpacing": "줄 간격",
+      "spacingBefore": "단락 앞",
+      "spacingAfter": "단락 뒤",
+      "optionDefault": "기본",
+      "timesUnit": "배",
+      "ptUnit": "pt"
     },
     "image": "이미지 삽입",
     "wordCount": "{count}자",

@@ -91,6 +91,47 @@ export function TiptapToolbar({
   const t = useTranslations('editor.toolbar')
   const { prompt, PromptDialogRenderer } = usePrompt()
   const inTable = editor.isActive('table')
+  const blockAttrs = editor.isActive('heading')
+    ? editor.getAttributes('heading')
+    : editor.getAttributes('paragraph')
+  const setBlockAttr = (
+    name: 'lineHeight' | 'spaceBefore' | 'spaceAfter' | 'firstLineIndent',
+    raw: string,
+  ) => {
+    const value = raw === '' ? null : Number(raw)
+    editor
+      .chain()
+      .focus()
+      .updateAttributes('paragraph', { [name]: value })
+      .updateAttributes('heading', { [name]: value })
+      .run()
+  }
+  const docxFormatSelects = [
+    {
+      name: 'lineHeight' as const,
+      label: t('lineSpacing'),
+      options: ['1', '1.15', '1.5', '2'],
+      unit: t('timesUnit'),
+    },
+    {
+      name: 'spaceBefore' as const,
+      label: t('spacingBefore'),
+      options: ['0', '6', '12', '18', '24'],
+      unit: t('ptUnit'),
+    },
+    {
+      name: 'spaceAfter' as const,
+      label: t('spacingAfter'),
+      options: ['0', '6', '12', '18', '24'],
+      unit: t('ptUnit'),
+    },
+    {
+      name: 'firstLineIndent' as const,
+      label: t('firstLineIndent'),
+      options: ['0', '1', '2'],
+      unit: t('charUnit'),
+    },
+  ]
 
   const handleSetLink = async () => {
     const url = await prompt({ title: t('linkPrompt'), defaultValue: 'https://' })
@@ -256,6 +297,35 @@ export function TiptapToolbar({
               onClick={() => editor.chain().focus().setTextAlign('justify').run()}
               active={editor.isActive({ textAlign: 'justify' })}
             />
+          </>
+        ) : null}
+        {docxMode ? (
+          <>
+            <Sep />
+            {docxFormatSelects.map((item) => {
+              const raw = blockAttrs[item.name]
+              const current = raw === null || raw === undefined ? '' : String(raw)
+              const options = item.options.includes(current)
+                ? item.options
+                : [...item.options, current].sort((a, b) => Number(a) - Number(b))
+              return (
+                <select
+                  key={item.name}
+                  aria-label={item.label}
+                  title={item.label}
+                  value={current}
+                  onChange={(event) => setBlockAttr(item.name, event.target.value)}
+                  className="h-8 max-w-[8.5rem] rounded-md border border-border bg-background px-1.5 text-xs text-foreground outline-none focus-visible:border-primary"
+                >
+                  <option value="">{`${item.label}：${t('optionDefault')}`}</option>
+                  {options.map((value) => (
+                    <option key={value} value={value}>
+                      {`${item.label} ${value} ${item.unit}`}
+                    </option>
+                  ))}
+                </select>
+              )
+            })}
           </>
         ) : null}
         {!docxMode ? (
