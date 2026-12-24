@@ -11618,6 +11618,21 @@
       "retry": "Retry",
       "noData": "No funnel data",
       "churn": "↓ Churn {rate}%"
+    },
+    "themeColorsPage": {
+      "loadFailed": "Failed to load",
+      "deleteConfirm": "Delete this color scheme?",
+      "pageTitle": "Color Schemes",
+      "subtitle": "Manage reusable color schemes",
+      "newScheme": "New Color Scheme",
+      "edit": "Edit",
+      "delete": "Delete",
+      "schemeName": "Scheme Name",
+      "namePlaceholder": "e.g. Ocean Breeze",
+      "palette": "Palette",
+      "add": "Add",
+      "cancel": "Cancel",
+      "save": "Save"
     }
   },
   "connectors": {

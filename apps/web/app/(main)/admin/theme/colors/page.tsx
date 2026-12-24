@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { confirmDialog } from '@/components/feedback'
 import { Plus, Edit, Loader2 } from 'lucide-react'
@@ -24,7 +25,10 @@ interface ColorScheme {
 
 const EMPTY_FORM = { name: '', colors: ['#ffffff', '#456f88', '#1f2937'] }
 
+type TFn = (key: string, values?: Record<string, string | number>) => string
+
 export default function ColorsPage() {
+  const t = useTranslations('admin.themeColorsPage') as unknown as TFn
   const [list, setList] = React.useState<ColorScheme[]>([])
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
@@ -35,10 +39,10 @@ export default function ColorsPage() {
   const load = React.useCallback(async () => {
     setLoading(true)
     const r = await fetchApi<ColorScheme[]>('/api/admin/themes/colors')
-    if (!r.success) setError(r.error ?? '加载失败')
+    if (!r.success) setError(r.error ?? t('loadFailed'))
     else setList(r.data ?? [])
     setLoading(false)
-  }, [])
+  }, [t])
 
   React.useEffect(() => {
     load()
@@ -73,7 +77,7 @@ export default function ColorsPage() {
   }
 
   async function remove(id: string) {
-    if (!(await confirmDialog({ title: '确定删除此颜色方案?' }))) return
+    if (!(await confirmDialog({ title: t('deleteConfirm') }))) return
     const r = await fetchApi(`/api/admin/themes/colors/${id}`, { method: 'DELETE' })
     if (r.success) load()
   }
@@ -81,10 +85,10 @@ export default function ColorsPage() {
   return (
     <AdminPageContainer>
       <div className="flex items-center justify-between">
-        <AdminPageHeading title="颜色方案" subtitle="管理可复用的颜色方案" />
+        <AdminPageHeading title={t('pageTitle')} subtitle={t('subtitle')} />
         <Button size="sm" onClick={openCreate}>
           <Plus className="h-4 w-4" />
-          新建颜色方案
+          {t('newScheme')}
         </Button>
       </div>
 
@@ -104,11 +108,11 @@ export default function ColorsPage() {
               <div className="flex items-center justify-between">
                 <p className="truncate section-title-sm">{c.name}</p>
                 <div className="flex gap-1">
-                  <Button aria-label="编辑" variant="ghost" size="icon" onClick={() => openEdit(c)}>
+                  <Button aria-label={t('edit')} variant="ghost" size="icon" onClick={() => openEdit(c)}>
                     <Edit className="h-4 w-4" />
                   </Button>
                   <RowDeleteButton
-                    aria-label="删除"
+                    aria-label={t('delete')}
                     variant="ghost"
                     size="icon"
                     onClick={() => remove(c.id)}
@@ -137,15 +141,15 @@ export default function ColorsPage() {
           <CardContent className="min-[640px]:p-3 p-3">
             <form onSubmit={save} className="space-y-3">
               <div className="space-y-1.5">
-                <Label className="text-label">方案名称</Label>
+                <Label className="text-label">{t('schemeName')}</Label>
                 <Input
                   value={form.name}
                   onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-                  placeholder="例如:海洋风"
+                  placeholder={t('namePlaceholder')}
                 />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-label">色板</Label>
+                <Label className="text-label">{t('palette')}</Label>
                 <div className="flex flex-wrap gap-2">
                   {form.colors.map((color, i) => (
                     <div key={i} className="flex items-center gap-1">
@@ -161,7 +165,7 @@ export default function ColorsPage() {
                         className="h-8 w-10 cursor-pointer rounded-md border border-line-container bg-transparent"
                       />
                       <RowDeleteButton
-                        aria-label="删除"
+                        aria-label={t('delete')}
                         type="button"
                         variant="ghost"
                         size="icon"
@@ -183,7 +187,7 @@ export default function ColorsPage() {
                     onClick={() => setForm((f) => ({ ...f, colors: [...f.colors, '#000000'] }))}
                   >
                     <Plus className="h-3.5 w-3.5" />
-                    添加
+                    {t('add')}
                   </Button>
                 </div>
               </div>
@@ -197,10 +201,10 @@ export default function ColorsPage() {
                     setForm(EMPTY_FORM)
                   }}
                 >
-                  取消
+                  {t('cancel')}
                 </Button>
                 <Button type="submit" size="sm">
-                  保存
+                  {t('save')}
                 </Button>
               </div>
             </form>
