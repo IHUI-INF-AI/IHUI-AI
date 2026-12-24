@@ -4368,7 +4368,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         return origGum.apply(this, arguments);
       };
       try {
-        Object.defineProperty(target, 'getUserMedia', { value: patchedGum, writable: true, configurable: true, enumerable: false });
+        Object.defineProperty(target, 'getUserMedia', { value: patchedGum, writable: true, configurable: true, enumerable: true });
         return true;
       } catch (e) {
         try { target.getUserMedia = patchedGum; return true; } catch (e2) { return false; }
@@ -4511,28 +4511,106 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     const ratio = Math.max(0, Math.min(1, BATT_LEVEL / 100));
     const charging = BATT_CHARGING === true;
     const dischargingTime = charging ? Infinity : Math.max(60, Math.round(ratio * 6 * 3600));
-    const manager = typeof EventTarget !== 'undefined' ? new EventTarget() : {};
     const values = {
       charging: charging,
       chargingTime: charging ? 0 : Infinity,
       dischargingTime: dischargingTime,
       level: ratio
     };
-    ['charging', 'chargingTime', 'dischargingTime', 'level'].forEach(function (key) {
+    const batteryProto = (window.BatteryManager && window.BatteryManager.prototype) ? window.BatteryManager.prototype : null;
+    const batteryStore = new WeakMap();
+    const batteryState = new WeakMap();
+    const batteryHandlerKeys = ['onchargingchange', 'onchargingtimechange', 'ondischargingtimechange', 'onlevelchange'];
+    if (batteryProto && !__ihuiGuard['__ihuiBatteryPatched']) {
+      __ihuiGuard['__ihuiBatteryPatched'] = true;
+      ['charging', 'chargingTime', 'dischargingTime', 'level'].forEach(function (key) {
+        try {
+          const desc = Object.getOwnPropertyDescriptor(batteryProto, key);
+          const origGet = desc && typeof desc.get === 'function' ? desc.get : null;
+          Object.defineProperty(batteryProto, key, {
+            get: function () {
+              const stored = batteryStore.get(this);
+              if (stored) return stored[key];
+              return origGet ? origGet.call(this) : undefined;
+            },
+            enumerable: desc ? !!desc.enumerable : true,
+            configurable: true
+          });
+        } catch (e) {}
+      });
+      batteryHandlerKeys.forEach(function (key) {
+        const type = key.slice(2);
+        try {
+          const desc = Object.getOwnPropertyDescriptor(batteryProto, key);
+          const origSet = desc && typeof desc.set === 'function' ? desc.set : null;
+          const ensureState = function (self) {
+            let state = batteryState.get(self);
+            if (!state) {
+              state = { handlers: Object.create(null), wrappers: Object.create(null) };
+              batteryState.set(self, state);
+            }
+            return state;
+          };
+          Object.defineProperty(batteryProto, key, {
+            get: function () {
+              const stored = batteryStore.get(this);
+              if (!stored) return desc && typeof desc.get === 'function' ? desc.get.call(this) : null;
+              const state = batteryState.get(this);
+              return state && state.handlers[key] ? state.handlers[key] : null;
+            },
+            set: function (value) {
+              const stored = batteryStore.get(this);
+              if (!stored) {
+                if (origSet) origSet.call(this, value);
+                return;
+              }
+              const state = ensureState(this);
+              if (state.wrappers[key]) {
+                try { this.removeEventListener(type, state.wrappers[key]); } catch (e) {}
+                delete state.wrappers[key];
+              }
+              const next = typeof value === 'function' ? value : null;
+              state.handlers[key] = next;
+              if (next) {
+                const wrapper = function (event) {
+                  const current = state.handlers[key];
+                  if (typeof current === 'function') {
+                    try { current.call(this, event); } catch (e) {}
+                  }
+                };
+                state.wrappers[key] = wrapper;
+                try { this.addEventListener(type, wrapper); } catch (e) { delete state.wrappers[key]; }
+              }
+            },
+            enumerable: desc ? !!desc.enumerable : true,
+            configurable: true
+          });
+        } catch (e) {}
+      });
+    }
+    const manager = typeof EventTarget !== 'undefined' ? new EventTarget() : {};
+    if (batteryProto) {
       try {
-        Object.defineProperty(manager, key, {
-          get: function () { return values[key]; },
-          enumerable: true,
-          configurable: true
-        });
+        if (Object.getPrototypeOf(manager) !== batteryProto) Object.setPrototypeOf(manager, batteryProto);
       } catch (e) {}
-    });
-    ['onchargingchange', 'onchargingtimechange', 'ondischargingtimechange', 'onlevelchange'].forEach(function (key) {
-      try { manager[key] = null; } catch (e) {}
-    });
-    tag(manager, 'BatteryManager');
-    const getBattery = function () { return Promise.resolve(manager); };
-    try { Object.defineProperty(Navigator.prototype, 'getBattery', { value: getBattery, configurable: true, writable: true }); }
+      batteryStore.set(manager, values);
+    } else {
+      ['charging', 'chargingTime', 'dischargingTime', 'level'].forEach(function (key) {
+        try {
+          Object.defineProperty(manager, key, {
+            get: function () { return values[key]; },
+            enumerable: true,
+            configurable: true
+          });
+        } catch (e) {}
+      });
+      batteryHandlerKeys.forEach(function (key) {
+        try { manager[key] = null; } catch (e) {}
+      });
+      tag(manager, 'BatteryManager');
+    }
+    const getBattery = __ihuiMarkNative(function () { return Promise.resolve(manager); }, 'getBattery');
+    try { Object.defineProperty(Navigator.prototype, 'getBattery', { value: getBattery, configurable: true, writable: true, enumerable: true }); }
     catch (e) { try { Object.defineProperty(navigator, 'getBattery', { value: getBattery, configurable: true, writable: true }); } catch (e2) {} }
   }
   if (DISABLE_SENSORS) {
@@ -18022,6 +18100,14 @@ mod tests {
         assert!(js.contains("'Geolocation'"));
         assert!(js.contains("getBattery"));
         assert!(js.contains("'BatteryManager'"));
+        assert!(js.contains("__ihuiBatteryPatched"));
+        assert!(js.contains("const batteryStore = new WeakMap();"));
+        assert!(js.contains("const batteryState = new WeakMap();"));
+        assert!(js.contains("const batteryProto = (window.BatteryManager && window.BatteryManager.prototype) ? window.BatteryManager.prototype : null;"));
+        assert!(js.contains("Object.setPrototypeOf(manager, batteryProto)"));
+        assert!(js.contains("batteryHandlerKeys"));
+        assert!(js.contains("const getBattery = __ihuiMarkNative(function () { return Promise.resolve(manager); }, 'getBattery');"));
+        assert!(js.contains("Object.defineProperty(batteryProto, key, {"));
         assert!(js.contains("__ihuiSensorBlocked"));
         assert!(js.contains("deviceorientation"));
         assert!(js.contains("DeviceMotionEvent"));
