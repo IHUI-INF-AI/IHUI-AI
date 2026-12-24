@@ -73,6 +73,8 @@ const STATUS_LABELS: Record<TeamMemberStatus, string> = {
 export function TeamScreen({
   t,
   stats,
+  summaryLabel,
+  summaryValue,
   members,
   activeTab,
   loading,
@@ -186,6 +188,13 @@ export function TeamScreen({
       colorScheme={colorScheme}
       hideHeader={!showHeader}
     >
+      {summaryLabel && summaryValue !== undefined ? (
+        <View style={styles.summaryRow}>
+          <Text style={styles.summaryLabel}>{summaryLabel}</Text>
+          <Text style={styles.summaryValue}>{summaryValue}</Text>
+        </View>
+      ) : null}
+
       {stats ? (
         <View style={styles.statsCard}>
           {statsLayout === 'compact' ? (
@@ -597,6 +606,18 @@ function TreeNodeRow({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
+    summaryRow: { flexDirection: 'row', alignItems: 'baseline', paddingBottom: rnSpacing.sm },
+    summaryLabel: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
+    summaryValue: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     backBtn: { marginBottom: rnSpacing.sm },
     title: {
       fontSize: rnType.display.size,

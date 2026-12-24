@@ -40567,5 +40567,25 @@
     "restoreTableText": "표 원본 텍스트 복원",
     "cellAria": "{number}번 {name} {cell}",
     "cellPlaceholder": "내용 입력"
+  },
+  "xlsxEdit": {
+    "reasonNotXlsx": "스프레드시트를 읽지 못했습니다. 파일이 손상되지 않았는지 확인하세요.",
+    "reasonStructure": "스프레드시트 구조를 되쓸 수 없습니다. 다른 파일로 다시 시도하세요.",
+    "reasonInvalidCell": "알 수 없는 셀 위치가 있습니다.",
+    "reasonInvalidSheetName": "시트 이름이 올바르지 않습니다. 비워 둘 수 없고 31자를 넘을 수 없으며 \\ / ? * [ ] :를 포함하거나 중복될 수 없습니다.",
+    "reasonDuplicateSheet": "시트 이름은 중복될 수 없습니다.",
+    "reasonLastSheet": "시트는 최소 한 장 이상 유지해야 합니다.",
+    "saveFailed": "저장에 실패했습니다. 잠시 후 다시 시도하세요.",
+    "saveXls": "XLS로 저장",
+    "saveOds": "ODS로 저장",
+    "exportCsv": "CSV 내보내기",
+    "exportTsv": "TSV 내보내기",
+    "saveExcel": "Excel로 저장",
+    "hintXlsx": "셀을 클릭해 값을 편집하세요. =로 시작하면 수식, 작은따옴표로 시작하면 텍스트입니다. 스타일, 테두리, 행·열 크기, 병합, 시트, 인쇄를 지원합니다. 저장하면 편집본을 내보내며 원본 파일은 덮어쓰지 않습니다.",
+    "hintLegacy": "값 편집, 수식, 병합, 시트 작업을 지원합니다. 저장하면 원래 형식으로 편집본을 내보내며 원본 파일은 덮어쓰지 않습니다. 스타일과 행·열 크기는 xlsx 파일을 사용하세요.",
+    "hintDelimited": "값 편집, 수식, 찾기/바꾸기, 정렬을 지원합니다. 저장하면 원래 구분자로 편집본을 내보냅니다. 스타일, 행·열 크기, 여러 시트는 Excel 파일을 사용하세요.",
+    "loadInvalidDoc": "스프레드시트를 읽지 못했습니다. 올바른 스프레드시트 문서인지 확인하세요.",
+    "loadInvalidDelimited": "스프레드시트를 읽지 못했습니다. 파일 인코딩과 구분자를 확인하세요.",
+    "generating": "생성 중…"
   }
 }

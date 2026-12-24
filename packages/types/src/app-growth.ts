@@ -902,6 +902,10 @@ export interface TeamScreenProps {
   t: TFunction
   /** 统计卡;显式 undefined/null 表示不渲染(小程序薄壳用) */
   stats?: TeamStats | null
+  /** 顶部摘要行标签(可选;如「团队总人数:」,不传不渲染) */
+  summaryLabel?: string
+  /** 顶部摘要行数值(可选;与 summaryLabel 成对出现) */
+  summaryValue?: string | number
   members: TeamMember[]
   activeTab: TeamTab
   loading: boolean

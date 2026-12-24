@@ -24,6 +24,7 @@ import {
   WrapText,
   X,
 } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { Button, NativeSelect } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { toast } from '@/components/common'
@@ -216,24 +217,24 @@ function borderSide(style: XlsxBorderLineStyle, color: string): XlsxBorderSide {
   return { style, color }
 }
 
-function reasonText(reason: XlsxPatchReason | undefined): string {
+function reasonText(reason: XlsxPatchReason | undefined, t: (key: string) => string): string {
   switch (reason) {
     case 'not-xlsx':
-      return '读取表格文件失败，请确认文件没有损坏。'
+      return t('reasonNotXlsx')
     case 'no-workbook':
     case 'no-sheet':
     case 'invalid-sheet':
-      return '表格结构无法写回，请换一个文件重试。'
+      return t('reasonStructure')
     case 'invalid-cell':
-      return '存在无法识别的单元格位置。'
+      return t('reasonInvalidCell')
     case 'invalid-sheet-name':
-      return '工作表名称不合法：不能为空、不能超过 31 个字、不能含 \\ / ? * [ ] :，且不能重名。'
+      return t('reasonInvalidSheetName')
     case 'duplicate-sheet':
-      return '工作表名称不能重复。'
+      return t('reasonDuplicateSheet')
     case 'last-sheet':
-      return '至少需要保留一张工作表。'
+      return t('reasonLastSheet')
     default:
-      return '保存失败，请稍后重试。'
+      return t('saveFailed')
   }
 }
 
@@ -563,29 +564,29 @@ function compareSortText(a: string, b: string, descending: boolean): number {
   return descending ? -result : result
 }
 
-function saveLabel(ext: SpreadsheetEditExt): string {
+function saveLabel(ext: SpreadsheetEditExt, t: (key: string) => string): string {
   switch (ext) {
     case 'xls':
-      return '保存为 XLS'
+      return t('saveXls')
     case 'ods':
-      return '保存为 ODS'
+      return t('saveOds')
     case 'csv':
-      return '导出 CSV'
+      return t('exportCsv')
     case 'tsv':
-      return '导出 TSV'
+      return t('exportTsv')
     default:
-      return '保存为 Excel'
+      return t('saveExcel')
   }
 }
 
-function formatHintText(ext: SpreadsheetEditExt): string {
+function formatHintText(ext: SpreadsheetEditExt, t: (key: string) => string): string {
   if (ext === 'xlsx') {
-    return '点击单元格改值，= 开头写公式，单引号开头按文本；支持样式、边框、行列尺寸、合并、工作表与打印，保存导出编辑稿，原文件不被覆盖。'
+    return t('hintXlsx')
   }
   if (ext === 'xls' || ext === 'ods') {
-    return '支持改值、公式、合并与工作表操作，保存按原格式导出编辑稿，原文件不被覆盖；样式与行列尺寸请使用 xlsx 文件。'
+    return t('hintLegacy')
   }
-  return '支持改值、公式、查找替换与排序，保存按原分隔符导出编辑稿；样式、行列尺寸与多工作表请使用 Excel 文件。'
+  return t('hintDelimited')
 }
 
 /**
@@ -593,6 +594,7 @@ function formatHintText(ext: SpreadsheetEditExt): string {
  * 支持 xlsx / xls / csv / tsv / ods 的内容编辑，样式、合并、工作表与打印统一走现有办公链。
  */
 export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelProps) {
+  const t = useTranslations('xlsxEdit')
   const ext: SpreadsheetEditExt = React.useMemo(() => spreadsheetExtOf(name), [name])
   const stylesSupported = supportsSpreadsheetStyles(ext)
   const sheetsSupported = supportsSpreadsheetSheets(ext)
@@ -777,8 +779,8 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
         if (!cancelled) {
           setLoadError(
             ext === 'xlsx' || ext === 'xls' || ext === 'ods'
-              ? '读取表格文件失败，请确认文件是有效的表格文档。'
-              : '读取表格文件失败，请确认文件编码与分隔符有效。',
+              ? t('loadInvalidDoc')
+              : t('loadInvalidDelimited'),
           )
         }
       })
@@ -1816,7 +1818,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
         if (hasStructure) {
           const result = await patchXlsxSheetStructure(bytes, structure)
           if (!result.bytes) {
-            toast.error(reasonText(result.reason))
+            toast.error(reasonText(result.reason, t))
             return
           }
           bytes = result.bytes
@@ -1832,7 +1834,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
           )
           const result = await patchXlsxCells(bytes, edits)
           if (!result.bytes) {
-            toast.error(reasonText(result.reason))
+            toast.error(reasonText(result.reason, t))
             return
           }
           bytes = result.bytes
@@ -1840,7 +1842,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
         if (styleEdits.length > 0) {
           const result = await patchXlsxCellStyles(bytes, styleEdits)
           if (!result.bytes) {
-            toast.error(reasonText(result.reason))
+            toast.error(reasonText(result.reason, t))
             return
           }
           bytes = result.bytes
@@ -1848,7 +1850,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
         if (mergeEdits.length > 0) {
           const result = await patchXlsxMerges(bytes, mergeEdits)
           if (!result.bytes) {
-            toast.error(reasonText(result.reason))
+            toast.error(reasonText(result.reason, t))
             return
           }
           bytes = result.bytes
@@ -1856,7 +1858,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
         if (sizeEdits.length > 0) {
           const result = await patchXlsxSheetSizes(bytes, sizeEdits)
           if (!result.bytes) {
-            toast.error(reasonText(result.reason))
+            toast.error(reasonText(result.reason, t))
             return
           }
           bytes = result.bytes
@@ -2000,7 +2002,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
         <div className="min-w-0 text-label text-muted-foreground">
           <span className="font-medium text-foreground">编辑表格</span>
           <span className="mx-1.5">·</span>
-          <span>{formatHintText(ext)}</span>
+          <span>{formatHintText(ext, t)}</span>
           {modifiedCount > 0 || sizeChangeCount > 0 ? (
             <span className="ml-2 text-foreground" data-testid="xlsx-edit-changed">
               {[
@@ -2038,7 +2040,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
             className="gap-1.5"
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-            {saving ? '正在生成…' : saveLabel(ext)}
+            {saving ? t('generating') : saveLabel(ext, t)}
           </Button>
         </div>
       </div>
