@@ -11504,6 +11504,30 @@
       "rangeTrend": "{range}调用趋势",
       "trendTip": "{date} · 调用 {calls} · 错误率 {errorRate}%",
       "topSpenders": "今日高消费用户 Top 10"
+    },
+    "relayTasks": {
+      "pageCarrierGuardian": "guardian 守护",
+      "pageCarrierSchtasks": "计划任务",
+      "pageTriggered": "已触发:{detail}",
+      "pageTriggerFailed": "触发失败:{message}",
+      "pageColTask": "任务",
+      "pageIndeterminate": "未判定:{reason}",
+      "pageDisabled": "已停用:{reason}",
+      "pageNote": "出路:{note}",
+      "pageColCarrier": "载体",
+      "pageColSchedule": "频率",
+      "pageColLastRun": "上次执行",
+      "pageFailed": "失败:{detail}",
+      "pageNormal": "正常",
+      "pageUnjudgedRun": "执行结果未判定(心跳在位≠跑成功)",
+      "pageStaleHeartbeat": "心跳疑似停摆(超 3 个节律周期无新心跳)",
+      "pageColNextRun": "下次执行",
+      "pageColAction": "操作",
+      "pageTrigger": "触发",
+      "pageTitle": "号池任务中心",
+      "pageSubtitle": "四类载体的周期任务一张表:上次执行/下次执行/成败。调度仍由各载体自己承载,此处只观测与手动触发。",
+      "pageRefresh": "刷新",
+      "pageLoading": "加载中…"
     }
   },
   "connectors": {

@@ -11534,6 +11534,30 @@
       "rangeTrend": "{range}の呼び出し推移",
       "trendTip": "{date} · 呼び出し {calls} · エラー率 {errorRate}%",
       "topSpenders": "今日の高消費ユーザー Top 10"
+    },
+    "relayTasks": {
+      "pageCarrierGuardian": "guardian デーモン",
+      "pageCarrierSchtasks": "スケジュールタスク",
+      "pageTriggered": "トリガー済み:{detail}",
+      "pageTriggerFailed": "トリガー失敗:{message}",
+      "pageColTask": "タスク",
+      "pageIndeterminate": "未判定:{reason}",
+      "pageDisabled": "停止中:{reason}",
+      "pageNote": "対処法:{note}",
+      "pageColCarrier": "キャリア",
+      "pageColSchedule": "頻度",
+      "pageColLastRun": "前回実行",
+      "pageFailed": "失敗:{detail}",
+      "pageNormal": "正常",
+      "pageUnjudgedRun": "実行結果は未判定（ハートビートあり≠実行成功）",
+      "pageStaleHeartbeat": "ハートビートが停止した可能性（3 周期以上新規ハートビートなし）",
+      "pageColNextRun": "次回実行",
+      "pageColAction": "操作",
+      "pageTrigger": "トリガー",
+      "pageTitle": "アカウントプールタスクセンター",
+      "pageSubtitle": "4 種類のキャリアの定期タスクを一覧表示：前回実行・次回実行・成否。スケジューリングは各キャリアが担い、この画面は観測と手動トリガーのみ行います。",
+      "pageRefresh": "更新",
+      "pageLoading": "読み込み中…"
     }
   },
   "connectors": {
