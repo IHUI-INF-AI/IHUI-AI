@@ -1109,7 +1109,8 @@
     "refUrl": "URL：{value}",
     "refDescription": "概要：{value}",
     "refSelectionHeader": "[ページ選択テキスト]",
-    "refBodyHeader": "[ページ本文抜粋]"
+    "refBodyHeader": "[ページ本文抜粋]",
+    "toggleDockPageFailed": "ドッキングページの表示切り替えに失敗しました"
   },
   "a11y": {
     "download": "ダウンロード",

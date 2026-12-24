@@ -105,7 +105,8 @@ export async function setDockPageVisibleWithRetry(
     wait = defaultWait,
     attempts = MAX_SNAPSHOT_ATTEMPTS,
     retryDelayMs = DEFAULT_RETRY_DELAY_MS,
-  }: DockPageVisibleOptions = {},
+    fallbackMessage = '切换停靠页显隐失败',
+  }: DockPageVisibleOptions & { readonly fallbackMessage?: string } = {},
 ): Promise<string | null> {
   const maxAttempts = Math.max(1, attempts)
   let lastError: string | null = null
@@ -120,5 +121,5 @@ export async function setDockPageVisibleWithRetry(
     if (attempt < maxAttempts - 1) await wait(retryDelayMs)
   }
 
-  return lastError ?? '切换停靠页显隐失败'
+  return lastError ?? fallbackMessage
 }

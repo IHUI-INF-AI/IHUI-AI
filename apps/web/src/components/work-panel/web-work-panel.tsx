@@ -1358,7 +1358,7 @@ export function WebWorkPanel() {
     if (!isDockedMode) return
     const seq = ++dockOverlaySeqRef.current
     if (!modalOpen) {
-      void setDockPageVisibleWithRetry(setDockedBrowserPageVisible, true).then((error) => {
+      void setDockPageVisibleWithRetry(setDockedBrowserPageVisible, true, { fallbackMessage: tr('toggleDockPageFailed') }).then((error) => {
         // 只有确认原生页已恢复才撤掉垫底快照；失败时保留快照，避免停在空白宿位。
         if (!error && seq === dockOverlaySeqRef.current) setDockOverlaySnapshot(null)
       })
@@ -1386,13 +1386,13 @@ export function WebWorkPanel() {
         })
         if (cancelled || seq !== dockOverlaySeqRef.current) return
       }
-      void setDockPageVisibleWithRetry(setDockedBrowserPageVisible, false)
+      void setDockPageVisibleWithRetry(setDockedBrowserPageVisible, false, { fallbackMessage: tr('toggleDockPageFailed') })
     }
     void hidePageWithSnapshot()
     return () => {
       cancelled = true
       // 离开/切换浮层前恢复原生页；快照由下一次 effect 在确认恢复后再撤，避免闪白。
-      void setDockPageVisibleWithRetry(setDockedBrowserPageVisible, true)
+      void setDockPageVisibleWithRetry(setDockedBrowserPageVisible, true, { fallbackMessage: tr('toggleDockPageFailed') })
     }
   }, [isDockedMode, modalOpen])
 
