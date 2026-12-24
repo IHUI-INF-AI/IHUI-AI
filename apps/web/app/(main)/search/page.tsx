@@ -32,6 +32,7 @@ function SearchContent() {
   const { track } = useAnalytics()
   const { allow } = useAuthGate()
   const tNav = useTranslations('nav')
+  const tCommand = useTranslations('commandPalette')
   const filterNav = useNavVisibilityFilter()
   const [history, setHistory] = React.useState<string[]>([])
 
@@ -39,10 +40,17 @@ function SearchContent() {
   // 功能入口一个都不出。这里把侧栏同一份 nav 清单(NAV_GROUPS + DOMAIN_HUB_GROUPS)
   // 按同一可见性过滤后做本地匹配,结果独立于登录态,永远先于内容搜索结果出现。
   // 2026-12-19:匹配逻辑抽到 @/lib/search-functions,与统一命令面板(顶栏搜索按钮 /
-  // Ctrl+K 打开的同一个 CommandPalette)共用同一份实现,不再各写一份必然漂移。
+  // Ctrl+K 打开的同一个 CommandPalette)和 /all 共用同一份实现,不再各写一份必然漂移。
   const allNavItems = React.useMemo(() => collectSearchableNavItems(), [])
   const functionMatches = React.useMemo(
-    () => matchFunctionEntries(filterNav(allNavItems), q, (item) => item.dynamicLabel ?? tNav(item.labelKey), 24),
+    () =>
+      matchFunctionEntries(
+        filterNav(allNavItems),
+        q,
+        (item) => item.dynamicLabel ?? tNav(item.labelKey),
+        24,
+        { resolveGroupKey: tNav },
+      ),
     [q, filterNav, tNav, allNavItems],
   )
   const validTabs: TabKey[] = ['all', 'user', 'project', 'file']
@@ -117,7 +125,7 @@ function SearchContent() {
 
       {functionMatches.length > 0 && (
         <section className="space-y-2">
-          <h2 className="section-title-sm">功能入口</h2>
+          <h2 className="section-title-sm">{tCommand('functionsGroup')}</h2>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {functionMatches.map(({ item, label }) => {
               const Icon = item.icon
@@ -178,10 +186,7 @@ function SearchContent() {
               errorText: '未登录：搜索用户、项目和文件需要先登录',
             }}
           />
-          <AuthGatePrompt
-            actionLabel={tc('login')}
-            className="py-10"
-          />
+          <AuthGatePrompt actionLabel={tc('login')} className="py-10" />
         </div>
       )}
     </PageShell>

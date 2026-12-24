@@ -3902,3 +3902,15 @@
 - **验证读数**：`libs.test.ts` 4 + `types.test.ts` 4 = **8/8** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 53 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有离线库目录、`artifactLibManifest`/`readArtifactLib`、`/a/_libs/` 与分享侧 `/s/<id>/_libs/` 托管链路及全局 React/ReactDOM，未新增仓库依赖或另写加载器；库均来自免费 npm 包（MIT，零付费）。
 - **边界说明**：`importmap.json` 是普通库文件接口，页面仍需按需 `fetch` 后注入 `<script type="importmap">`（浏览器不支持外部 importmap 的 `src` 属性）；ESM 垫片只提供常用具名导出，未列出的成员可在页面继续用全局对象访问；未做真实浏览器截图验收，生产独立服务器尚未部署本批。
+
+### 第 517 批（2026-12-25）：桌面 PTY 原生伪终端（ConPTY / winpty / Unix PTY）与窗口尺寸调整
+
+- **缺口与目标**：上游 `desktop` 的 `pty` 模块是原生伪终端（Windows ConPTY、Unix `/dev/ptmx`），本仓此前 `pty.spawn` 只是管道模拟并返回 `nativePty:false`，`pty.resize` 为空操作，交互式终端（vim/top/彩色输出/窗口自适应）不完整。
+- **实现**：
+  - `relay-magpie-artifacts-desktop.ts` 复用现有依赖 `node-pty`（未新增依赖、未另写原生模块）：`pty.spawn` 先尝试原生伪终端，Windows 默认 ConPTY，启动失败时自动改用 winpty，原生不可用才回落原有管道模拟；输出事件 `data`、退出事件 `exit`（含 `nativePty:true`）、`write`、`kill` 均接到原生会话。
+  - `pty.resize` 真实调用 `resize(cols, rows)` 并校验行列在 1–500 之间；进程删除/权限回收时一并杀掉原生 PTY 并释放监听器。
+  - 补充桌面命令路径稳健性：`childProcess.exec` 与默认 shell 优先使用 `ComSpec` 或系统绝对路径 `cmd.exe`，避免服务环境 `PATH` 不含 System32 时找不到命令。
+  - `relay-magpie-artifacts-desktop.test.ts` 由断言管道回落改为断言 `nativePty:true`，并新增 `pty.write` 输入回显、`pty.resize` 与退出事件用例。
+- **验证读数**：`relay-magpie-artifacts-desktop.test.ts` **5/5** 通过（本机 ConPTY 启动失败后自动降级 winpty 原生伪终端，验证输入输出与 120×40 resize 成功）；隔离 TypeScript `[api] TOTAL_DIAGS 53 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有 `desktop.pty` 的页面运行时 RPC、`node-pty@1.1.0` 依赖与 `desktop_install`/权限分级链路，只替换底层会话创建与 resize 实现。
+- **边界说明**：Unix PTY 走 `node-pty` 的标准 `/dev/ptmx` 路径，本机为 Windows 未实测 Unix；Windows 若 ConPTY 可用会优先用 ConPTY；未做真实浏览器截图验收，生产独立服务器尚未部署本批。
