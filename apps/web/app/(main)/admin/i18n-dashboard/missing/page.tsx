@@ -8,6 +8,7 @@ import { toFriendlyOr } from '@ihui/shared/utils'
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 import { AlertCircle, Loader2, ChevronDown, ChevronRight } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
@@ -28,14 +29,7 @@ interface MissingData {
   total: number
 }
 
-const LOCALES = [
-  { value: 'all', label: '全部语言' },
-  { value: 'en', label: 'English' },
-  { value: 'ja', label: '日本語' },
-  { value: 'ko', label: '한국어' },
-  { value: 'zh-TW', label: '繁體中文' },
-]
-
+type TFn = (key: string, values?: Record<string, string | number>) => string
 const LOCALE_COLORS: Record<string, string> = {
   en: CHART_BLUE,
   ja: CHART_AMBER,
@@ -44,6 +38,14 @@ const LOCALE_COLORS: Record<string, string> = {
 }
 
 export default function I18nMissingPage() {
+  const t = useTranslations('admin.i18nDashboard') as unknown as TFn
+  const LOCALES = [
+    { value: 'all', label: t('allLanguages') },
+    { value: 'en', label: 'English' },
+    { value: 'ja', label: '日本語' },
+    { value: 'ko', label: '한국어' },
+    { value: 'zh-TW', label: '繁體中文' },
+  ]
   const [locale, setLocale] = React.useState<string>('all')
   const [expanded, setExpanded] = React.useState<Record<string, boolean>>({})
 
@@ -81,15 +83,15 @@ export default function I18nMissingPage() {
           href="/admin/i18n-dashboard"
           className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
         >
-          返回概览
+          {t('backToOverview')}
         </Link>
 
         <header className="space-y-1">
           <div className="flex items-center gap-2">
             <AlertCircle className="h-6 w-6 text-amber-500" />
-            <AdminPageTitle>缺失 Key 列表</AdminPageTitle>
+            <AdminPageTitle>{t('missingTitle')}</AdminPageTitle>
           </div>
-          <p className="text-label text-muted-foreground">共 {data?.total ?? 0} 个 Key 待翻译</p>
+          <p className="text-label text-muted-foreground">{t('missingSubtitle', { total: data?.total ?? 0 })}</p>
         </header>
 
         <div className="flex flex-wrap gap-1 rounded-lg bg-muted/30 p-1">
@@ -113,16 +115,16 @@ export default function I18nMissingPage() {
         {isLoading ? (
           <div className="empty-state-center">
             <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-            加载中...
+            {t('loading')}
           </div>
         ) : error ? (
           <ErrorState
-            message={toFriendlyOr(error, '加载失败')}
+            message={toFriendlyOr(error, t('loadFailedShort'))}
             onRetry={() => void refetch()}
-            retryLabel="重试"
+            retryLabel={t('retry')}
           />
         ) : groups.length === 0 ? (
-          <Empty icon={AlertCircle} title="该语言无缺失 Key" />
+          <Empty icon={AlertCircle} title={t('noMissing')} />
         ) : (
           <div className="space-y-3">
             {groups.map(([ns, keys]) => {
