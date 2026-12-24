@@ -11329,6 +11329,22 @@
       "uploadImage": "上傳圖片",
       "noImages": "暫無圖片",
       "delImage": "刪除圖片"
+    },
+    "onlineUsersPage": {
+      "username": "使用者名稱",
+      "ip": "IP位址",
+      "loginAt": "登入時間",
+      "lastActive": "最後活躍",
+      "device": "裝置資訊",
+      "location": "登入位置",
+      "actions": "操作",
+      "confirmKick": "確認強制登出使用者 {username}?",
+      "forceLogout": "強制登出",
+      "kicked": "已強制登出",
+      "title": "線上使用者",
+      "subtitle": "檢視目前線上使用者列表，支援強制登出",
+      "onlineCount": "目前線上 {count} 人",
+      "searchPlaceholder": "搜尋使用者名稱或IP位址..."
     }
   },
   "connectors": {

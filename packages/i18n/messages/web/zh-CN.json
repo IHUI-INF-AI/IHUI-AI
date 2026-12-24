@@ -11329,6 +11329,22 @@
       "uploadImage": "上传图片",
       "noImages": "暂无图片",
       "delImage": "删除图片"
+    },
+    "onlineUsersPage": {
+      "username": "用户名",
+      "ip": "IP地址",
+      "loginAt": "登录时间",
+      "lastActive": "最后活跃",
+      "device": "设备信息",
+      "location": "登录位置",
+      "actions": "操作",
+      "confirmKick": "确认强制下线用户 {username}?",
+      "forceLogout": "强制下线",
+      "kicked": "已强制下线",
+      "title": "在线用户",
+      "subtitle": "查看当前在线用户列表,支持强制下线",
+      "onlineCount": "当前在线 {count} 人",
+      "searchPlaceholder": "搜索用户名或IP地址..."
     }
   },
   "connectors": {

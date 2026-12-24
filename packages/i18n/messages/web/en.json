@@ -11329,6 +11329,22 @@
       "uploadImage": "Upload image",
       "noImages": "No images",
       "delImage": "Delete image"
+    },
+    "onlineUsersPage": {
+      "username": "Username",
+      "ip": "IP address",
+      "loginAt": "Login time",
+      "lastActive": "Last active",
+      "device": "Device",
+      "location": "Login location",
+      "actions": "Actions",
+      "confirmKick": "Force logout user {username}?",
+      "forceLogout": "Force logout",
+      "kicked": "Forced offline",
+      "title": "Online Users",
+      "subtitle": "View currently online users and force logout if needed",
+      "onlineCount": "{count} online",
+      "searchPlaceholder": "Search username or IP address..."
     }
   },
   "connectors": {

@@ -11359,6 +11359,22 @@
       "uploadImage": "画像をアップロード",
       "noImages": "画像なし",
       "delImage": "画像を削除"
+    },
+    "onlineUsersPage": {
+      "username": "ユーザー名",
+      "ip": "IPアドレス",
+      "loginAt": "ログイン時刻",
+      "lastActive": "最終アクティブ",
+      "device": "デバイス情報",
+      "location": "ログイン位置",
+      "actions": "操作",
+      "confirmKick": "ユーザー {username} を強制ログアウトしますか？",
+      "forceLogout": "強制ログアウト",
+      "kicked": "強制ログアウトしました",
+      "title": "オンラインユーザー",
+      "subtitle": "現在のオンラインユーザー一覧を表示し、強制ログアウトをサポート",
+      "onlineCount": "現在 {count} 人在線",
+      "searchPlaceholder": "ユーザー名またはIPアドレスを検索..."
     }
   },
   "connectors": {
