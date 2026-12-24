@@ -11297,6 +11297,21 @@
       "noData": "暫無資料",
       "roleDist": "角色分布",
       "regionTop": "地域分布 Top"
+    },
+    "memberLogsPage": {
+      "title": "會員操作日誌",
+      "subtitle": "會員使用者操作行為記錄",
+      "user": "使用者",
+      "action": "操作",
+      "resource": "資源",
+      "status": "狀態",
+      "success": "成功",
+      "failed": "失敗",
+      "time": "時間",
+      "detail": "詳情",
+      "searchPlaceholder": "搜尋使用者/操作",
+      "allStatus": "全部狀態",
+      "empty": "暫無日誌"
     }
   },
   "connectors": {

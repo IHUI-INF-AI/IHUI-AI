@@ -8,6 +8,7 @@ import { selectClassCompactAuto } from '@/lib/form-styles'
 
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 import { ScrollText } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
@@ -30,6 +31,7 @@ interface LogRow {
 }
 
 export default function AdminMemberLogsPage() {
+  const t = useTranslations('admin.memberLogsPage')
   const [search, setSearch] = React.useState('')
   const [status, setStatus] = React.useState('all')
 
@@ -46,17 +48,17 @@ export default function AdminMemberLogsPage() {
   })
 
   const columns: Column<LogRow>[] = [
-    { key: 'user', title: '用户', render: (l) => <span className="font-medium">{l.user}</span> },
+    { key: 'user', title: t('user'), render: (l) => <span className="font-medium">{l.user}</span> },
     {
       key: 'action',
-      title: '操作',
+      title: t('action'),
       render: (l) => (
         <span className="rounded bg-muted px-1.5 py-0.5 text-label font-medium">{l.action}</span>
       ),
     },
     {
       key: 'resource',
-      title: '资源',
+      title: t('resource'),
       render: (l) => <span className="text-label text-muted-foreground">{l.resource}</span>,
     },
     {
@@ -66,7 +68,7 @@ export default function AdminMemberLogsPage() {
     },
     {
       key: 'status',
-      title: '状态',
+      title: t('status'),
       render: (l) => (
         <span
           className={cn(
@@ -82,20 +84,20 @@ export default function AdminMemberLogsPage() {
               l.status === 'success' ? 'bg-emerald-500' : 'bg-red-500',
             )}
           />
-          {l.status === 'success' ? '成功' : '失败'}
+          {l.status === 'success' ? t('success') : t('failed')}
         </span>
       ),
     },
     {
       key: 'createdAt',
-      title: '时间',
+      title: t('time'),
       render: (l) => (
         <span className="text-label text-muted-foreground">{formatDate(l.createdAt)}</span>
       ),
     },
     {
       key: 'detail',
-      title: '详情',
+      title: t('detail'),
       render: (l) => (
         <span className="block max-w-[240px] break-words text-label text-muted-foreground">
           {l.detail || '-'}
@@ -107,25 +109,25 @@ export default function AdminMemberLogsPage() {
   return (
     <AdminTablePage
       icon={ScrollText}
-      title="会员操作日志"
-      subtitle="会员用户操作行为记录"
+      title={t('title')}
+      subtitle={t('subtitle')}
       toolbar={
         <div className="flex flex-wrap items-center gap-2">
           <SearchInput
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="搜索用户/操作"
+            placeholder={t('searchPlaceholder')}
             size="lg"
             wrapperClassName="w-full max-w-xs"
           />
           <Select value={status} onValueChange={setStatus}>
-            <SelectTrigger className={selectClassCompactAuto} aria-label="状态">
+            <SelectTrigger className={selectClassCompactAuto} aria-label={t('status')}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">全部状态</SelectItem>
-              <SelectItem value="success">成功</SelectItem>
-              <SelectItem value="failed">失败</SelectItem>
+              <SelectItem value="all">{t('allStatus')}</SelectItem>
+              <SelectItem value="success">{t('success')}</SelectItem>
+              <SelectItem value="failed">{t('failed')}</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -136,7 +138,7 @@ export default function AdminMemberLogsPage() {
         data={list}
         rowKey={(l) => l.id}
         loading={isLoading}
-        emptyState="暂无日志"
+        emptyState={t('empty')}
       />
     </AdminTablePage>
   )

@@ -11297,6 +11297,21 @@
       "noData": "No data",
       "roleDist": "Role distribution",
       "regionTop": "Top regions"
+    },
+    "memberLogsPage": {
+      "title": "Member Operation Logs",
+      "subtitle": "Member user operation records",
+      "user": "User",
+      "action": "Action",
+      "resource": "Resource",
+      "status": "Status",
+      "success": "Success",
+      "failed": "Failed",
+      "time": "Time",
+      "detail": "Details",
+      "searchPlaceholder": "Search user/action",
+      "allStatus": "All statuses",
+      "empty": "No logs"
     }
   },
   "connectors": {
