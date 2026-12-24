@@ -4030,3 +4030,20 @@
 - **验证读数**：`relay-magpie-artifacts-repl.test.ts` 5/5 通过；`relay-magpie-own-mcp.test.ts` 5/5 通过；隔离 TypeScript `[api] TOTAL_DIAGS 65 MY_DIAGS 0`。
 - **复用说明**：复用制品读取 `readArtifact`/`readArtifactMeta`、只读数据查询 `artifactData`、MCP 工具注册/分派与归一化链路、既有 `cheerio` 依赖；未新增 npm 依赖、未新增浏览器进程、未新增第二套 MCP 路由或数据存储。
 - **边界说明**：这是无浏览器内核的轻量 DOM 沙箱，没有真实 CSS 布局、像素渲染、WebGL、真实网络、真实裁剪/点击坐标；模块 import/export 页面只记录错误；`vm` 上下文不是针对恶意artifact代码的强安全边界（该工具仅对持有完整网关密钥的回环 MCP 调用方开放，与发布制品同一信任级别）；未做真实浏览器页面操作截图验收，生产独立服务器尚未部署本批。
+
+### 第 528 批（2026-12-25）：公开分享页与分享页实时 WebSocket 接入生产边缘
+
+- **缺口与目标**：生产边缘 `deploy/win/ihui-local-edge.mjs` 此前只把 `/api/*` 与 `/ws*` 直送 API，`/s/<shareId>` 页面和分享页实时 WebSocket `/api/shares/<id>/rt/_api/live` 都会落到 Next，导致公开分享链接返回 Next 404；同时生产分享站点配置为 `http://127.0.0.1:8842`，生成的分享链接无法公网访问。目标是只把公开分享页与分享实时升级接入 API，继续不公开无访问门禁的 `/a/`。
+- **实现**：
+  - `deploy/win/ihui-local-edge.mjs` 新增 `artifactShareApiPortFor(url)`：`/s`、`/s/*`、`/api/shares/<任意 id>/rt/_api/live` 返回 `API_PORT`（忽略查询串），其余返回 `null`；`upstreamPortFor(url)` 在 `/ws*` 判定之后调用它，让 HTTP 与 WebSocket 升级都直连已切换的活跃 API 端口。
+  - HTTP 主处理在 `isDirectApiRequest(req)` 之后、登录缓存/匿名 404 缓存之前新增分享路由直送分支，避免匿名 404 缓存拦截首次访问；`/a/` 仍只允许本机回环访问。
+  - 新增 `scripts/tests/edge-artifact-share-routes.test.mjs` 两条测试：提取实际 `artifactShareApiPortFor` 验证 `/s/...`、`/api/shares/.../rt/_api/live` 命中 API 端口、`/a/...` 返回 `null`，并断言 `upstreamPortFor` 与 HTTP 主分支已接线且早于匿名 404 缓存。
+- **验证读数**：`node --check` 通过；新增测试 2/2 通过；Prettier 通过；隔离快照提交并以双远端合并提交 `d9806625fc362852db85114987f58c456917200f` 推送 origin 与 gitee（现已包含在生产 HEAD `363de7f17a23fef54f610b5a189a1474112e8aef`）。
+- **复用说明**：复用边缘既有 `proxyToUpstream`/`upstreamPortFor` 路由与蓝绿活跃端口，未新增第二套反代、未新增公开 `/a/` 入口。
+- **边界说明**：`/a/` 仍不公开；分享页的访问控制由 API 的分享令牌与访客令牌继续把关。
+- **生产验收（2026-12-25 04:45）**：生产部署窗口 04:41:56 收口 `WINDOW 收口 success settle=15m head=0f89d60fdb`，生产边缘进程于 04:41:58/04:42:02 重启加载新脚本；生产分享站点已设为 `https://www.aizhs.top`。临时发布测试制品「公开分享验收页」并创建测试分享链接后：公网 `https://www.aizhs.top/s/KNoMI2ImygBrlDBtVu30Pw/`（apex 308 跳 www 后）返回 200、278779 字节、标题「公开分享验收页」、包含「公开页面已加载」且不再包含「页面未找到/404」；真实豆包内置浏览器打开该链接，AX 与截图显示标题、说明、计数区正确渲染，点击「增加计数」后计数变 `1`、提示「已点击 1 次」；公网 WebSocket 升级 `wss://www.aizhs.top/api/shares/KNoMI2ImygBrlDBtVu30Pw/rt/_api/live` 收到 API 协议响应 `{"t":"error","code":"not_granted","message":"invalid visitor token"}` 并以 4403 关闭，证明升级已到达 API 而非 Next；同制品 `/a/<id>/` 公网返回 404，确认未公开私有制品入口。验收后测试分享已撤销（200）且测试制品已删除（200），旧链接现返回 404；生产分享站点配置保留为 `https://www.aizhs.top`。
+
+### 生产验收补记（2026-12-25，第 526–528 批）
+
+- **第 526/527 批生产验收**：生产活跃 API 上复跑 `prod-accept-526.mts`：MCP `tools/list` 返回 13 个工具且包含 `artifact_repl`；`artifact_repl` 的 `state`/`type`/`click`/`eval`/`close` 操作得到「你好，李总！」与计数 `1`；制品页面 HTTP 200；通话 WebSocket 返回 `ws_ok=true`、`mode="pipeline"`、callId `call_50813666fde7c272e670c3b4`；真实豆包内置浏览器打开生产验收台 v2 页面并点击「发起语音通话」后底部出现 `Voice call / Mute / Hang up` 通话条（两张截图已交付）。
+- **边界与遗留说明**：第 527 批的 `artifact_repl` 仍是轻量 DOM 沙箱（非真实浏览器内核），无 CSS 布局/像素渲染/WebGL；以上生产验收均在独立生产服务器上完成，未把公网域名指向开发机。
