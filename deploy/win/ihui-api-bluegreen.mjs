@@ -334,6 +334,15 @@ function probeHealthy(port) {
   return makeProbe({ healthPath: args.healthPath, healthMatch: args.healthMatch })(port)
 }
 
+/** 多次确认再判死/判活:单次探活可能只是构建/GC 瞬时不响应,避免把活跃色误切到旧色。 */
+async function probeHealthyConfirmed(port, attempts = 2, gapMs = 300) {
+  for (let i = 0; i < attempts; i += 1) {
+    if (await probeHealthy(port)) return true
+    if (i + 1 < attempts) await new Promise((r) => setTimeout(r, gapMs))
+  }
+  return false
+}
+
 function fetchRouterStatus(routerPort) {
   return new Promise((resolve) => {
     let settled = false
@@ -698,7 +707,7 @@ async function main() {
   // ── 0. 状态自愈 ────────────────────────────────────────────────────────────
   if (args.target === 'auto') {
     const other = state.active === 'blue' ? 'green' : 'blue'
-    if (!(await probeHealthy(ports[state.active])) && (await probeHealthy(ports[other]))) {
+    if (!(await probeHealthyConfirmed(ports[state.active], 3)) && (await probeHealthyConfirmed(ports[other], 2))) {
       log(
         'WARN',
         `状态自愈:活跃色 ${state.active}(${ports[state.active]}) 不可服务,另一色 ${other} 健康 ⇒ 活跃色改写为 ${other}`,
