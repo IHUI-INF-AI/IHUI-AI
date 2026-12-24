@@ -14,6 +14,7 @@ import {
   reuseFlowNodes as reuseSharedFlowNodes,
   sameFlowNode as sameSharedFlowNode,
   type FlowBuildCache as SharedFlowBuildCache,
+  type FlowDirectoryOrder,
   type FlowNode as SharedFlowNode,
   type FlowNodeKind,
   type FlowNodeKindFilter,

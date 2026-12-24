@@ -124,8 +124,8 @@ async function executeAction(
     case 'copy': {
       const text = interpolate(action.text, values)
       void copyTextToClipboard(text).then((ok) => {
-        if (ok) toast.success(t('copied'))
-        else toast.error(t('copyFail'))
+        if (ok) toast.success(deps.t('copied'))
+        else toast.error(deps.t('copyFail'))
       })
       return
     }
@@ -153,9 +153,9 @@ async function executeAction(
       try {
         const payload = await invokeCapabilityApp(deps.appId, action.call, args)
         if (action.into) deps.writeBinding(action.into, payload.result)
-        toast.success(t('callDone', { elapsedMs: payload.elapsedMs }))
+        toast.success(deps.t('callDone', { elapsedMs: payload.elapsedMs }))
       } catch (err) {
-        toast.error(toFriendlyOr(err, t('callFailed')))
+        toast.error(toFriendlyOr(err, deps.t('callFailed')))
       }
       return
     }
@@ -777,7 +777,6 @@ function FieldControl({
       />
     )
   }
-  const t = useTranslations('apps')
   return (
     <Input
       id={field.name}
