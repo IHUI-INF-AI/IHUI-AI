@@ -3059,6 +3059,12 @@ fn parse_vk(key: &str) -> Result<(u16, bool), ComputerError> {
         "printscreen" | "print" => ext(0x2C),
         "pause" => simple(0x13),
         "numlock" => ext(0x90),
+        "mediaplaypause" | "playpause" | "media_play_pause" => ext(0xB3),
+        "medianexttrack" | "medianext" | "nexttrack" => ext(0xB0),
+        "mediaprevtrack" | "mediaprev" | "prevtrack" => ext(0xB1),
+        "volumemute" | "mute" => ext(0xAD),
+        "volumeup" => ext(0xAF),
+        "volumedown" => ext(0xAE),
         _ => {
             if let Some(rest) = k.strip_prefix('f') {
                 if let Ok(n) = rest.parse::<u16>() {
@@ -3254,10 +3260,18 @@ fn describe_action(action: &str, params: &Value) -> String {
             let more = if text.chars().count() > 80 { "…" } else { "" };
             format!("输入文本“{preview}{more}”")
         }
-        "keyboard_press" => format!(
-            "按键 {}",
-            params.get("key").and_then(Value::as_str).unwrap_or("")
-        ),
+        "keyboard_press" => {
+            let key = params.get("key").and_then(Value::as_str).unwrap_or("");
+            match key.trim().to_ascii_lowercase().as_str() {
+                "mediaplaypause" | "playpause" | "media_play_pause" => "播放/暂停".to_string(),
+                "medianexttrack" | "medianext" | "nexttrack" => "下一首".to_string(),
+                "mediaprevtrack" | "mediaprev" | "prevtrack" => "上一首".to_string(),
+                "volumemute" | "mute" => "静音".to_string(),
+                "volumeup" => "音量加".to_string(),
+                "volumedown" => "音量减".to_string(),
+                _ => format!("按键 {key}"),
+            }
+        }
         "keyboard_hotkey" => format!(
             "按组合键 {}",
             params
@@ -3838,6 +3852,12 @@ mod tests {
         assert_eq!(parse_vk("=").unwrap(), (0xBB, false));
         assert_eq!(parse_vk("-").unwrap(), (0xBD, false));
         assert_eq!(parse_vk("0").unwrap(), (0x30, false));
+        assert_eq!(parse_vk("MediaPlayPause").unwrap(), (0xB3, true));
+        assert_eq!(parse_vk("MediaNextTrack").unwrap(), (0xB0, true));
+        assert_eq!(parse_vk("MediaPrevTrack").unwrap(), (0xB1, true));
+        assert_eq!(parse_vk("VolumeMute").unwrap(), (0xAD, true));
+        assert_eq!(parse_vk("VolumeUp").unwrap(), (0xAF, true));
+        assert_eq!(parse_vk("VolumeDown").unwrap(), (0xAE, true));
         assert!(parse_vk("NotAKey").is_err());
     }
 
@@ -4196,6 +4216,9 @@ mod tests {
         assert_eq!(action_label("mouse_drag"), "拖拽鼠标");
         let summary = describe_action("mouse_drag", &json!({"x": 10, "y": 20, "toX": 30, "toY": 40}));
         assert!(summary.contains("拖拽鼠标") && summary.contains("30,40"));
+        assert_eq!(describe_action("keyboard_press", &json!({"key": "MediaPlayPause"})), "播放/暂停");
+        assert_eq!(describe_action("keyboard_press", &json!({"key": "VolumeUp"})), "音量加");
+        assert_eq!(describe_action("keyboard_press", &json!({"key": "Enter"})), "按键 Enter");
     }
 
     #[test]

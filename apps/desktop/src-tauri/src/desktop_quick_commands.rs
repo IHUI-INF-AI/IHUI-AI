@@ -830,6 +830,38 @@ fn parse_shortcut_alias(s: &str) -> Option<QuickCommand> {
             return Some(hotkey_command(&["Alt", "Tab"]))
         }
         "任务视图" | "所有窗口" | "task view" => return Some(hotkey_command(&["Win", "Tab"])),
+        "播放" | "暂停播放" | "暂停播放键" | "播放暂停" | "播放/暂停" | "暂停/播放" | "play" | "pause playback" | "play pause"
+        | "play/pause" => {
+            return Some(QuickCommand::PressKey {
+                key: "MediaPlayPause".to_string(),
+            })
+        }
+        "下一首" | "下一曲" | "下一首歌" | "next track" | "next song" => {
+            return Some(QuickCommand::PressKey {
+                key: "MediaNextTrack".to_string(),
+            })
+        }
+        "上一首" | "上一曲" | "上一首歌" | "previous track" | "prev track"
+        | "previous song" => {
+            return Some(QuickCommand::PressKey {
+                key: "MediaPrevTrack".to_string(),
+            })
+        }
+        "静音" | "取消静音" | "切换静音" | "mute" | "unmute" | "toggle mute" => {
+            return Some(QuickCommand::PressKey {
+                key: "VolumeMute".to_string(),
+            })
+        }
+        "音量加" | "音量增大" | "增大音量" | "调大音量" | "大点声" | "volume up" => {
+            return Some(QuickCommand::PressKey {
+                key: "VolumeUp".to_string(),
+            })
+        }
+        "音量减" | "音量减小" | "减小音量" | "调小音量" | "小点声" | "volume down" => {
+            return Some(QuickCommand::PressKey {
+                key: "VolumeDown".to_string(),
+            })
+        }
         _ => {}
     }
     let key = match lower.as_str() {
@@ -1619,6 +1651,33 @@ mod tests {
     }
 
     #[test]
+    fn parses_media_and_volume_aliases() {
+        let press = |key: &str| QuickCommand::PressKey {
+            key: key.to_string(),
+        };
+        assert_eq!(parse("播放").unwrap(), press("MediaPlayPause"));
+        assert_eq!(parse("暂停播放").unwrap(), press("MediaPlayPause"));
+        assert_eq!(parse("播放/暂停").unwrap(), press("MediaPlayPause"));
+        // 「暂停」仍是安全急停,不能被媒体键抢走。
+        assert_eq!(parse("暂停").unwrap(), QuickCommand::Stop);
+        assert_eq!(parse("下一首").unwrap(), press("MediaNextTrack"));
+        assert_eq!(parse("上一曲").unwrap(), press("MediaPrevTrack"));
+        assert_eq!(parse("静音").unwrap(), press("VolumeMute"));
+        assert_eq!(parse("大点声").unwrap(), press("VolumeUp"));
+        assert_eq!(parse("调小音量").unwrap(), press("VolumeDown"));
+        assert_eq!(parse("volume up").unwrap(), press("VolumeUp"));
+        // 带否定/危险语义或过长的句子不能被当成媒体键。
+        assert_eq!(parse("别静音"), None);
+        assert_eq!(parse("音量加到最大"), None);
+        assert_eq!(
+            parse_chain("下一首，然后静音").unwrap(),
+            vec![press("MediaNextTrack"), press("VolumeMute")]
+        );
+        // 安全优先:「暂停」永远走急停,不会被媒体键别名或带对象的句子抢走。
+        assert_eq!(parse("暂停播放").unwrap().to_desktop_action().unwrap().0, "keyboard_press");
+    }
+
+    #[test]
     fn parses_navigation_zoom_and_tab_aliases() {
         assert_eq!(
             parse("上一页").unwrap(),
@@ -1911,6 +1970,11 @@ mod tests {
             ("贴靠右边", "keyboard_hotkey"),
             ("切换窗口", "keyboard_hotkey"),
             ("任务视图", "keyboard_hotkey"),
+            ("播放/暂停", "keyboard_press"),
+            ("下一首", "keyboard_press"),
+            ("静音", "keyboard_press"),
+            ("音量加", "keyboard_press"),
+            ("音量减", "keyboard_press"),
             ("关闭窗口", "close_window"),
             ("最小化", "minimize_window"),
             ("最大化", "maximize_window"),
