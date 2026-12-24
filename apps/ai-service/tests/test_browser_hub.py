@@ -1053,12 +1053,10 @@ async def test_start(monkeypatch):
 
     await h.start()
     assert h._started is True
-    assert h._browser is fake_browser
+    assert type(h._browser).__name__ == "OwnBrowserSyncBrowser"
     assert h._main_loop is loop
-    assert launched["headless"] is True
-    assert launched["executable_path"] is None
-    assert "--no-sandbox" in launched["args"]
-    assert "--disable-blink-features=AutomationControlled" in launched["args"]
+    # 2026-12-24:不再拉起任何外部 Chromium/Chrome,launch 必须零调用
+    assert launched == {}
 
 
 async def test_start_idempotent(monkeypatch):
@@ -1073,7 +1071,7 @@ async def test_start_idempotent(monkeypatch):
 
     await h.start()
     await h.start()
-    assert len(launched) == 1  # 只启动一次
+    assert launched == []  # 不再拉起外部浏览器
 
 
 async def test_stop_closes_sessions_and_browser(monkeypatch):
