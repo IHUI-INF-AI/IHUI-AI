@@ -11327,6 +11327,21 @@
       "noData": "データなし",
       "roleDist": "ロール分布",
       "regionTop": "地域別上位"
+    },
+    "memberLogsPage": {
+      "title": "会員操作ログ",
+      "subtitle": "会員ユーザーの操作記録",
+      "user": "ユーザー",
+      "action": "操作",
+      "resource": "リソース",
+      "status": "ステータス",
+      "success": "成功",
+      "failed": "失敗",
+      "time": "時刻",
+      "detail": "詳細",
+      "searchPlaceholder": "ユーザー/操作を検索",
+      "allStatus": "すべてのステータス",
+      "empty": "ログなし"
     }
   },
   "connectors": {

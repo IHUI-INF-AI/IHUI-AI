@@ -11327,6 +11327,21 @@
       "noData": "데이터 없음",
       "roleDist": "역할 분포",
       "regionTop": "지역 상위"
+    },
+    "memberLogsPage": {
+      "title": "회원 작업 로그",
+      "subtitle": "회원 사용자 작업 기록",
+      "user": "사용자",
+      "action": "작업",
+      "resource": "리소스",
+      "status": "상태",
+      "success": "성공",
+      "failed": "실패",
+      "time": "시간",
+      "detail": "상세",
+      "searchPlaceholder": "사용자/작업 검색",
+      "allStatus": "전체 상태",
+      "empty": "로그 없음"
     }
   },
   "connectors": {
