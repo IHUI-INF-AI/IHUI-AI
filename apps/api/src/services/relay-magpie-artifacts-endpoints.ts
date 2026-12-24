@@ -29,6 +29,7 @@ import {
   ENDPOINT_METHODS,
   matchEndpointPath,
   parseEndpointsConfig,
+  validateEndpointRequestBody,
   type EndpointSchedule,
   type EndpointsConfig,
 } from './relay-magpie-artifacts-endpoints-config.js'
@@ -642,6 +643,13 @@ export async function invokeArtifactEndpoint(
       400,
     )
   }
+  const hasBody =
+    req.body !== undefined ||
+    req.bodyBase64 !== undefined ||
+    req.formFields !== undefined ||
+    req.formFiles !== undefined
+  const bodyError = validateEndpointRequestBody(match.operation, cfg.components, hasBody, req.body)
+  if (bodyError) throw new ArtifactRuntimeError('invalid_request', bodyError, 400)
   const handler = await endpointHandlerSource(id, ver.n, cfg)
   const envSecrets = await getEndpointEnv(id)
   const payload = {

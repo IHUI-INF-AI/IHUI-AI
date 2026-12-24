@@ -3995,3 +3995,14 @@
 - **验证读数**：`relay-magpie-artifacts-share-offline-libs.test.ts` 2/2 通过；`relay-magpie-artifacts-share.test.ts` 11/11 通过；隔离 TypeScript `[api] TOTAL_DIAGS 54 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用 `compileArtifactScript`（与 `/a/<ref>/`、`/s/<id>/` 页面路由同一编译实现）和分享包既有文件收集/改写流程；未新增第二套 JSX 编译器或接口。
 - **边界说明**：仅预编译受支持的 `.jsx/.tsx/.ts`，包内仍保留原扩展名路径（HTML 引用无需改写）；编译失败文件保留原样，和在线分享页一样在访问时再报错；未做真实浏览器渲染截图验收，生产独立服务器尚未部署本批。
+
+### 第 525 批（2026-12-25）：endpoints 按 OpenAPI `requestBody` schema 校验 JSON 请求体
+
+- **缺口与目标**：上游 endpoints 会在执行处理器前按 OpenAPI `requestBody` 的 JSON schema 校验请求体；本仓此前只校验 method/path 是否声明，任何 JSON 请求体都会直接交给端点脚本，缺少字段、类型不对或多了未知字段都要脚本自己兜底。上游共享 `rt/endpoints` 也复用同一套校验。
+- **实现**：
+  - `relay-magpie-artifacts-endpoints-config.ts`：`EndpointsConfig` 保留 `components` 并在发布校验中要求其为对象；`matchEndpointPath` 额外返回命中的操作对象；新增通用 `validateEndpointRequestBody`，支持 `$ref` 指向 `#/components/...`、`required`、`type`、`nullable`、`enum`/`const`、`allOf`/`anyOf`/`oneOf`/`not`、字符串长度/正则、数值上下界/`multipleOf`、数组 `items`/`prefixItems`/长度/`uniqueItems`、对象 `properties`/`required`/`additionalProperties`/属性数量，覆盖 `application/json` 与 `application/*+json`，`requestBody.required: true` 时缺请求体直接拒绝。
+  - `relay-magpie-artifacts-endpoints.ts`：`invokeArtifactEndpoint` 在命中路由后、读取并执行处理器脚本前调用校验，失败抛 `ArtifactRuntimeError('invalid_request', 字段级错误, 400)`；本地 `/a/<id>/_api/endpoints`、MCP `artifact_endpoints` 的 `call_endpoint` 与分享页 `rt/endpoints` 都走这条入口，无需各写一套。
+  - `relay-magpie-artifacts-endpoints.test.ts` 新增用例：`$ref` 引用的新增用户 schema 校验必填字段、未知字段、整数下限、`oneOf` 联系方式和数组唯一性，可选请求体的 `allOf` schema 正常放行缺失请求体，非法请求返回 400 `invalid_request` 且错误信息指明字段路径。
+- **验证读数**：`relay-magpie-artifacts-endpoints.test.ts` 6/6 通过；隔离 TypeScript `[api] TOTAL_DIAGS 55 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有 `matchEndpointPath`/端点声明校验、`invokeArtifactEndpoint` 单一执行入口和本地/分享/MCP 三条调用链；未新增接口或第二套端点执行器。
+- **边界说明**：只校验 `application/json` 与 `application/*+json` 的 `requestBody` schema，表单/二进制请求体不按 JSON schema 校验；外部 `$ref`、`format` 语义校验（如邮箱格式）与循环 `$ref` 不做拒绝；未做真实浏览器页面调用验收，生产独立服务器尚未部署本批。
