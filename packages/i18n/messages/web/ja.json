@@ -11434,6 +11434,24 @@
         "edit": "編集",
         "delete": "削除",
         "noData": "データなし"
+      },
+      "page": {
+        "updateSuccess": "更新しました",
+        "createSuccess": "作成しました",
+        "connectSuccess": "接続テスト成功（{ms}ms）",
+        "testFailed": "テスト失敗: {message}",
+        "deleteSuccess": "削除しました",
+        "requiredFields": "名称、Provider Code、Base URL は必須です",
+        "confirmDelete": "「{name}」を削除しますか？モデル行や呼び出し履歴がある場合は拒否されます。先に無効化してアーカイブすることをおすすめします。",
+        "loadFailedTitle": "モデル設定の読み込みに失敗しました",
+        "reloadModels": "モデル一覧を再読み込み",
+        "reloadGovernance": "ガバナンス診断を再読み込み",
+        "retestTitle": "接続テスト失敗:{name}",
+        "retest": "「{name}」を再テスト",
+        "refreshTestResult": "テスト結果を更新",
+        "totalCount": "計 {total} 件",
+        "perPageLabel": "1 ページあたりの件数",
+        "perPage": "{count} / ページ"
       }
     },
     "crewSessionPage": {

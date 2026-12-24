@@ -11404,6 +11404,24 @@
         "edit": "編輯",
         "delete": "刪除",
         "noData": "暫無資料"
+      },
+      "page": {
+        "updateSuccess": "更新成功",
+        "createSuccess": "建立成功",
+        "connectSuccess": "連線測試成功 ({ms}ms)",
+        "testFailed": "測試失敗: {message}",
+        "deleteSuccess": "刪除成功",
+        "requiredFields": "名稱、Provider Code、Base URL 必填",
+        "confirmDelete": "確認刪除「{name}」? 有模型列或呼叫流水時會被拒絕，建議先停用封存。",
+        "loadFailedTitle": "模型設定載入失敗",
+        "reloadModels": "重新載入模型清單",
+        "reloadGovernance": "重新載入治理體檢",
+        "retestTitle": "連線測試失敗:{name}",
+        "retest": "重新測試「{name}」",
+        "refreshTestResult": "重新整理測試結果",
+        "totalCount": "共 {total} 條",
+        "perPageLabel": "每頁筆數",
+        "perPage": "{count} / 頁"
       }
     },
     "crewSessionPage": {
