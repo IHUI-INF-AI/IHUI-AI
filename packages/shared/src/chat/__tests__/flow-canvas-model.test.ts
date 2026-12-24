@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
+  FLOW_DIRECTORY_FILTERS,
   buildFlowNodes,
   flowConversationMarkdown,
+  flowNodeCollapsePreview,
+  flowNodeCollapsible,
   reuseFlowNodes,
   searchFlowNodes,
   splitFlowContentBlocks,
@@ -100,6 +103,56 @@ describe('shared flow canvas model', () => {
     const byKind = searchFlowNodes(nodes, '错误 网络')
     expect(byKind.map((hit) => hit.node.kind)).toEqual(['error'])
     expect(searchFlowNodes(nodes, '不存在的内容')).toEqual([])
+  })
+
+  it('searchFlowNodes 支持按节点类型筛选,并与关键词 AND 组合且保留原始序号', () => {
+    const nodes = buildFlowNodes(
+      [
+        { id: 'u1', role: 'user', content: '脚本里有一段关键词' },
+        { id: 'a1', role: 'assistant', content: '脚本第一段\n\n第二段' },
+        { id: 'a2', role: 'assistant', content: '', error: '脚本执行失败' },
+      ],
+      false,
+    )
+    expect(FLOW_DIRECTORY_FILTERS).toEqual(['all', 'user', 'output', 'reasoning', 'tool', 'error'])
+    const outputs = searchFlowNodes(nodes, '', { kind: 'output' })
+    expect(outputs.map((hit) => hit.index)).toEqual([1, 2])
+    expect(searchFlowNodes(nodes, '脚本', { kind: 'user' }).map((hit) => hit.index)).toEqual([0])
+    expect(searchFlowNodes(nodes, '脚本', { kind: 'output' }).map((hit) => hit.index)).toEqual([1])
+    expect(searchFlowNodes(nodes, '', { kind: 'all' }).map((hit) => hit.index)).toEqual(
+      nodes.map((_, index) => index),
+    )
+  })
+
+  it('flowNodeCollapsible 只折叠完成态的长文本节点,不折叠流式/工具/等待框', () => {
+    const longText = '很长的内容'.repeat(130)
+    const codeFence = '```ts\n' + 'const x = 1\n'.repeat(12) + '```'
+    const nodes = buildFlowNodes(
+      [
+        { id: 'u1', role: 'user', content: codeFence },
+        {
+          id: 'a1',
+          role: 'assistant',
+          reasoning: longText,
+          content: codeFence,
+          toolCalls: [{ id: 't1', toolName: 'read', status: 'success', result: longText }],
+        },
+        { id: 'a2', role: 'assistant', content: '短回答' },
+      ],
+      false,
+    )
+    const byId = (id: string) => nodes.find((node) => node.id === id)!
+    expect(flowNodeCollapsible(byId('u1-u-0'))).toBe(true)
+    expect(flowNodeCollapsible(byId('a1-r'))).toBe(true)
+    expect(flowNodeCollapsible(byId('a1-c-0'))).toBe(true)
+    expect(flowNodeCollapsible(byId('a1-t-t1'))).toBe(false)
+    expect(flowNodeCollapsible(byId('a2-c-0'))).toBe(false)
+    expect(flowNodeCollapsible({ ...byId('a1-c-0'), streaming: true })).toBe(false)
+    const pending = buildFlowNodes([{ id: 'a4', role: 'assistant', content: '' }], true)
+    expect(pending.some((node) => node.kind === 'pending')).toBe(true)
+    expect(pending.every((node) => !flowNodeCollapsible(node))).toBe(true)
+    expect(flowNodeCollapsePreview('```ts\nconst a = 1\n```')).toBe('const a = 1')
+    expect(flowNodeCollapsePreview('普通段落')).toBe('普通段落')
   })
 
   it('flowConversationMarkdown 输出可粘贴的整段对话并跳过空节点', () => {

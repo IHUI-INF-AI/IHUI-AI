@@ -160,4 +160,58 @@ describe('RN 原生流式无限画布 ChatFlowCanvas', () => {
       'chat.flowCanvas.copyAllDone',
     )
   })
+
+  it('节点目录支持按类型筛选,并保留原始序号', () => {
+    const r = render(
+      createElement(ChatFlowCanvas, {
+        t,
+        messages: [
+          { id: 'u1', role: 'user', content: '帮我写脚本' },
+          { id: 'a1', role: 'assistant', content: '第一段\n\n第二段' },
+        ],
+        isStreaming: false,
+      }),
+    )
+    const view = within(r.container)
+    fireEvent.click(view.getByTestId('flow-directory-button'))
+    fireEvent.click(view.getByTestId('flow-directory-kind-output'))
+    expect(view.queryByTestId('flow-directory-item-u1-u-0')).toBeNull()
+    expect(view.getByTestId('flow-directory-item-a1-c-0').textContent).toContain('2. AI 输出')
+    expect(view.getByTestId('flow-directory-item-a1-c-1').textContent).toContain('3. AI 输出')
+    expect(view.getByTestId('chat-flow-canvas').textContent).toContain(
+      'chat.flowCanvas.searchMatches',
+    )
+
+    fireEvent.click(view.getByTestId('flow-directory-kind-error'))
+    expect(view.queryByTestId('flow-directory-item-a1-c-0')).toBeNull()
+    expect(view.getByTestId('chat-flow-canvas').textContent).toContain(
+      'chat.flowCanvas.searchEmpty',
+    )
+
+    fireEvent.click(view.getByTestId('flow-directory-kind-all'))
+    expect(view.getByTestId('flow-directory-item-u1-u-0')).toBeTruthy()
+  })
+
+  it('长内容节点默认折叠为摘要，可展开与再次收起且复制仍拿到全文', () => {
+    const longText = '```ts\n' + 'const answer = 42\n'.repeat(12) + '```'
+    const onCopy = vi.fn()
+    const r = render(
+      createElement(ChatFlowCanvas, {
+        t,
+        messages: [{ id: 'u1', role: 'user', content: longText }],
+        isStreaming: false,
+        onCopy,
+      }),
+    )
+    const view = within(r.container)
+    expect(view.getByTestId('flow-node-toggle-u1-u-0').textContent).toContain('chat.msg.expand')
+
+    fireEvent.click(view.getByTestId('flow-node-toggle-u1-u-0'))
+    expect(view.getByTestId('flow-node-toggle-u1-u-0').textContent).toContain('chat.msg.collapse')
+    fireEvent.click(view.getByTestId('flow-node-copy-u1-u-0'))
+    expect(onCopy).toHaveBeenCalledWith(longText)
+
+    fireEvent.click(view.getByTestId('flow-node-toggle-u1-u-0'))
+    expect(view.getByTestId('flow-node-toggle-u1-u-0').textContent).toContain('chat.msg.expand')
+  })
 })

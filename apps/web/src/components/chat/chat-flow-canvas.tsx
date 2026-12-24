@@ -13,17 +13,20 @@ import { useKeyedCopyFeedback } from '@/hooks/use-copy-feedback'
 import {
   WORLD_MAX_WIDTH,
   WORLD_MIN_WIDTH,
+  FLOW_DIRECTORY_FILTERS,
   FLOW_VISIBLE_STEP,
   MIN_SCALE,
   MAX_SCALE,
   clamp,
   buildFlowNodes,
   flowConversationMarkdown,
+  flowNodeCollapsible,
   flowNodeExcerpt,
   searchFlowNodes,
 } from './chat-flow-canvas-model'
 import type {
   FlowNode,
+  FlowNodeKindFilter,
   FlowTransform,
   ChatFlowCanvasProps,
   FlowBuildCache,
@@ -101,13 +104,16 @@ export function ChatFlowCanvas({
   const { copiedKey: copiedId, copy: copyKey } = useKeyedCopyFeedback<string>(1600)
   const [outlineOpen, setOutlineOpen] = React.useState(false)
   const [outlineQuery, setOutlineQuery] = React.useState('')
+  const [outlineKind, setOutlineKind] = React.useState<FlowNodeKindFilter>('all')
+  const [expandedIds, setExpandedIds] = React.useState<Set<string>>(() => new Set())
   const [highlightedId, setHighlightedId] = React.useState<string | null>(null)
   const highlightTimerRef = React.useRef<number | null>(null)
 
   const outlineHits = React.useMemo(
-    () => searchFlowNodes(nodes, outlineQuery),
-    [nodes, outlineQuery],
+    () => searchFlowNodes(nodes, outlineQuery, { kind: outlineKind }),
+    [nodes, outlineQuery, outlineKind],
   )
+  const outlineFiltered = outlineQuery.trim().length > 0 || outlineKind !== 'all'
   const copyAllText = React.useMemo(() => flowConversationMarkdown(nodes), [nodes])
   const copiedAll = copiedId === '__flow_all__'
 
@@ -201,6 +207,8 @@ export function ChatFlowCanvas({
     setTransform({ x: 0, y: 16, scale: 1 })
     setOutlineOpen(false)
     setOutlineQuery('')
+    setOutlineKind('all')
+    setExpandedIds(new Set())
     scheduleFollow()
   }, [resetKey, scheduleFollow])
 
@@ -510,6 +518,16 @@ export function ChatFlowCanvas({
   const closeOutline = React.useCallback(() => {
     setOutlineOpen(false)
     setOutlineQuery('')
+    setOutlineKind('all')
+  }, [])
+
+  const toggleNodeCollapsed = React.useCallback((nodeId: string) => {
+    setExpandedIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(nodeId)) next.delete(nodeId)
+      else next.add(nodeId)
+      return next
+    })
   }, [])
 
   React.useEffect(
@@ -631,25 +649,32 @@ export function ChatFlowCanvas({
             </div>
           )}
 
-          {visibleNodes.map((node, index) => (
-            <div key={node.id} className="relative">
-              {(index > 0 || hiddenNodeCount > 0) && (
-                <span
-                  aria-hidden
-                  className="pointer-events-none absolute -top-6 left-1/2 h-6 w-px -translate-x-1/2 bg-line-container-strong"
+          {visibleNodes.map((node, index) => {
+            const collapsible = flowNodeCollapsible(node)
+            const collapsed = collapsible && !expandedIds.has(node.id)
+            return (
+              <div key={node.id} className="relative">
+                {(index > 0 || hiddenNodeCount > 0) && (
+                  <span
+                    aria-hidden
+                    className="pointer-events-none absolute -top-6 left-1/2 h-6 w-px -translate-x-1/2 bg-line-container-strong"
+                  />
+                )}
+                <FlowNodeCard
+                  node={node}
+                  copied={copiedId === node.id}
+                  highlighted={highlightedId === node.id}
+                  collapsed={collapsed}
+                  collapsible={collapsible}
+                  onToggleCollapse={toggleNodeCollapsed}
+                  onCopy={handleCopy}
+                  onQuote={onQuote}
+                  onApplyDiff={onApplyDiff}
+                  onRejectDiff={onRejectDiff}
                 />
-              )}
-              <FlowNodeCard
-                node={node}
-                copied={copiedId === node.id}
-                highlighted={highlightedId === node.id}
-                onCopy={handleCopy}
-                onQuote={onQuote}
-                onApplyDiff={onApplyDiff}
-                onRejectDiff={onRejectDiff}
-              />
-            </div>
-          ))}
+              </div>
+            )
+          })}
 
           {isStreaming && (
             <div className="flex justify-center pb-1">
@@ -738,7 +763,7 @@ export function ChatFlowCanvas({
         >
           <div className="flex items-center justify-between gap-2 border-b border-line-divider px-2.5 py-1.5">
             <span className="text-size-caption font-medium text-foreground">
-              {outlineQuery.trim() ? t('flow.searchMatches', { count: outlineHits.length }) : t('flow.outlineTitle')}
+              {outlineFiltered ? t('flow.searchMatches', { count: outlineHits.length }) : t('flow.outlineTitle')}
             </span>
             <div className="flex shrink-0 items-center gap-1">
               {copyAllText && (
@@ -765,6 +790,23 @@ export function ChatFlowCanvas({
               aria-label={t('flow.searchPlaceholder')}
               className="h-7 px-2 text-xs"
             />
+          </div>
+          <div className="flex flex-wrap gap-1 border-b border-line-divider p-1.5" data-flow-no-pan>
+            {FLOW_DIRECTORY_FILTERS.map((kind) => {
+              const active = outlineKind === kind
+              return (
+                <Button
+                  key={kind}
+                  type="button"
+                  size="2xs"
+                  variant={active ? 'default' : 'ghost'}
+                  aria-pressed={active}
+                  onClick={() => setOutlineKind(kind)}
+                >
+                  {kind === 'all' ? t('voiceNote.groupAll') : t(KIND_KEY[kind])}
+                </Button>
+              )
+            })}
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto p-1">
             {outlineHits.length === 0 ? (

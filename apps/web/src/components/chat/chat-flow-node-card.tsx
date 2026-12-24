@@ -10,6 +10,7 @@ import { useTranslations } from 'next-intl'
 import type { InlineDiffInfo } from '@/components/ai/types'
 import { MarkdownStream } from '@/components/ai/markdown-stream'
 import { cn } from '@/lib/utils'
+import { flowNodeCollapsePreview } from './chat-flow-canvas-model'
 import type { FlowNode } from './chat-flow-canvas-model'
 
 const KIND_KEY: Record<FlowNode['kind'], string> = {
@@ -25,6 +26,9 @@ interface FlowNodeCardProps {
   node: FlowNode
   copied: boolean
   highlighted?: boolean
+  collapsed?: boolean
+  collapsible?: boolean
+  onToggleCollapse?: (nodeId: string) => void
   onCopy: (node: FlowNode) => void
   onQuote?: (text: string) => void
   onApplyDiff?: (messageId: string, toolCallId: string, diffInfo: InlineDiffInfo) => Promise<void>
@@ -35,12 +39,16 @@ export const FlowNodeCard = React.memo(function FlowNodeCard({
   node,
   copied,
   highlighted = false,
+  collapsed = false,
+  collapsible = false,
+  onToggleCollapse,
   onCopy,
   onQuote,
   onApplyDiff,
   onRejectDiff,
 }: FlowNodeCardProps) {
   const t = useTranslations('chat')
+  const ta = useTranslations('a11y')
   const tc = node.toolCall
   const diffInfo = tc?.diffInfo
   const applyStatus = tc?.applyStatus ?? diffInfo?.applyStatus ?? 'pending'
@@ -80,6 +88,7 @@ export const FlowNodeCard = React.memo(function FlowNodeCard({
       data-flow-node={node.id}
       data-flow-node-kind={node.kind}
       data-flow-highlighted={highlighted ? '1' : undefined}
+      data-flow-collapsed={collapsed ? '1' : undefined}
       className={cn(
         'relative mx-auto w-[92%] animate-in cursor-auto rounded-xl border border-line-container px-4 py-3 text-foreground shadow-elevation-sm transition-colors fade-in-0 slide-in-from-bottom-1 duration-200',
         node.kind === 'user' && 'border-line-container-strong bg-muted',
@@ -131,6 +140,18 @@ export const FlowNodeCard = React.memo(function FlowNodeCard({
         </div>
         {node.text && (
           <div className="flex shrink-0 items-center gap-0.5">
+            {collapsible && onToggleCollapse && (
+              <Button
+                type="button"
+                size="2xs"
+                variant="ghost"
+                aria-label={collapsed ? ta('expand') : ta('collapse')}
+                aria-expanded={!collapsed}
+                onClick={() => onToggleCollapse(node.id)}
+              >
+                {collapsed ? ta('expand') : ta('collapse')}
+              </Button>
+            )}
             {onQuote &&
               (node.kind === 'user' || node.kind === 'output' || node.kind === 'reasoning') && (
                 <Button
@@ -173,7 +194,21 @@ export const FlowNodeCard = React.memo(function FlowNodeCard({
         </div>
       )}
 
-      {node.kind === 'reasoning' && node.text && (
+      {collapsed && node.text && (
+        <div
+          data-flow-selectable="true"
+          className={cn(
+            'mt-2 cursor-text select-text whitespace-pre-wrap break-words line-clamp-6',
+            node.kind === 'reasoning' && 'text-size-caption leading-relaxed text-muted-foreground',
+            node.kind === 'error' && 'text-size-caption text-danger',
+            node.kind !== 'reasoning' && node.kind !== 'error' && 'text-body leading-relaxed',
+          )}
+        >
+          {flowNodeCollapsePreview(node.text)}
+        </div>
+      )}
+
+      {!collapsed && node.kind === 'reasoning' && node.text && (
         <div
           data-flow-selectable="true"
           data-flow-scroll="true"
@@ -183,7 +218,7 @@ export const FlowNodeCard = React.memo(function FlowNodeCard({
         </div>
       )}
 
-      {node.kind === 'user' && (
+      {!collapsed && node.kind === 'user' && (
         <div
           data-flow-selectable="true"
           className="mt-2 cursor-text select-text whitespace-pre-wrap break-words text-body leading-relaxed"
@@ -252,7 +287,7 @@ export const FlowNodeCard = React.memo(function FlowNodeCard({
         </div>
       )}
 
-      {node.kind === 'output' && (
+      {!collapsed && node.kind === 'output' && (
         <div
           data-flow-selectable="true"
           className="mt-2 cursor-text select-text text-body leading-relaxed"
@@ -261,7 +296,7 @@ export const FlowNodeCard = React.memo(function FlowNodeCard({
         </div>
       )}
 
-      {node.kind === 'error' && (
+      {!collapsed && node.kind === 'error' && (
         <div
           data-flow-selectable="true"
           className="mt-2 cursor-text select-text whitespace-pre-wrap break-words text-size-caption text-danger"

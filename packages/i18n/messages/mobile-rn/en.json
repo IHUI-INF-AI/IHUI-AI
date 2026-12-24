@@ -741,7 +741,13 @@
       "copyAll": "Copy all",
       "copyAllDone": "Copied all",
       "clearSearch": "Clear search",
-      "gestureHint": "Drag to pan · Pinch to zoom · Use node buttons to quote or copy"
+      "gestureHint": "Drag to pan · Pinch to zoom · Use node buttons to quote or copy",
+      "kindUser": "Input",
+      "kindReasoning": "Reasoning",
+      "kindTool": "Tool",
+      "kindOutput": "Output",
+      "kindPending": "Waiting",
+      "kindError": "Error"
     },
     "modelScopeLabel": "Model source scope",
     "modelScopePersonalHint": "Uses only your model quota",

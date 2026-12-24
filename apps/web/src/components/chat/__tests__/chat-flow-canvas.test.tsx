@@ -349,6 +349,48 @@ describe('ChatFlowCanvas · 无限画布渲染与交互', () => {
     fireEvent.keyDown(canvas, { key: '0' })
     expect(canvas.getAttribute('data-flow-scale')).toBe('1.00')
   })
+
+  it('节点目录支持按节点类型筛选并与关键词组合', () => {
+    render(
+      <ChatFlowCanvas
+        messages={[
+          { id: 'u1', role: 'user', content: '第一个问题', createdAt: 1 } as ChatMessage,
+          assistantMessage({ id: 'a1', content: '第一段回答\n\n第二段回答' }),
+        ]}
+        isStreaming={false}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: '节点目录' }))
+    fireEvent.click(screen.getByRole('button', { name: '输出' }))
+    expect(screen.queryByRole('button', { name: /跳转到第 1 个框/ })).toBeNull()
+    expect(screen.getByRole('button', { name: /跳转到第 2 个框/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /跳转到第 3 个框/ })).toBeTruthy()
+    expect(screen.getByText('匹配 2 个')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: '错误' }))
+    expect(screen.getByText('没有匹配的节点')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: '全部' }))
+    expect(screen.getByRole('button', { name: /跳转到第 1 个框/ })).toBeTruthy()
+  })
+
+  it('长内容节点默认折叠为摘要，可展开与再次收起', () => {
+    const longCode = '```ts\n' + 'const answer = 42\n'.repeat(12) + '```'
+    render(
+      <ChatFlowCanvas
+        messages={[assistantMessage({ id: 'a1', content: longCode })]}
+        isStreaming={false}
+      />,
+    )
+    const node = document.querySelector('[data-flow-node="a1-c-0"]')
+    expect(node?.getAttribute('data-flow-collapsed')).toBe('1')
+    const expand = screen.getByRole('button', { name: '展开' })
+    fireEvent.click(expand)
+    expect(node?.getAttribute('data-flow-collapsed')).toBeNull()
+    expect(screen.getByRole('button', { name: '收起' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '收起' }))
+    expect(node?.getAttribute('data-flow-collapsed')).toBe('1')
+  })
 })
 
 describe('流式画布性能 · 节点复用(2026-12-17 对标 Chrome)', () => {

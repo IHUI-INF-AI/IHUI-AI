@@ -741,7 +741,13 @@
       "copyAll": "全文をコピー",
       "copyAllDone": "全文をコピーしました",
       "clearSearch": "検索をクリア",
-      "gestureHint": "1 本指で移動 · 2 本指でズーム · ノード内のボタンで引用またはコピー"
+      "gestureHint": "1 本指で移動 · 2 本指でズーム · ノード内のボタンで引用またはコピー",
+      "kindUser": "入力",
+      "kindReasoning": "思考",
+      "kindTool": "ツール",
+      "kindOutput": "出力",
+      "kindPending": "待機",
+      "kindError": "エラー"
     },
     "modelScopeLabel": "モデル提供元の範囲",
     "modelScopePersonalHint": "ご自身のモデル枠のみ使用",

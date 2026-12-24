@@ -19,8 +19,21 @@ export const FLOW_BLOCK_SOFT_LIMIT = 140
 export const FLOW_VISIBLE_STEP = 80
 export const MIN_SCALE = 0.4
 export const MAX_SCALE = 1.8
+/** 单框正文超过这些阈值时允许折叠成摘要,避免长代码/长输入把整张画布撑散 */
+export const FLOW_COLLAPSE_CHARS = 600
+export const FLOW_COLLAPSE_LINES = 10
+/** 画布目录筛选项:all 表示全部;等待框只在 all 下展示 */
+export const FLOW_DIRECTORY_FILTERS = [
+  'all',
+  'user',
+  'output',
+  'reasoning',
+  'tool',
+  'error',
+] as const
 
 export type FlowNodeKind = 'user' | 'reasoning' | 'tool' | 'output' | 'pending' | 'error'
+export type FlowNodeKindFilter = 'all' | FlowNodeKind
 
 /** 画布节点只需要工具调用里的这些字段;各端 ToolCall 可以有更多端独占字段 */
 export interface FlowToolCallLike {
@@ -390,6 +403,31 @@ export function flowNodeExcerpt(node: FlowNode<FlowToolCallLike>): string {
   return flat.length > 36 ? `${flat.slice(0, 36)}…` : flat
 }
 
+/** 折叠摘要去掉最外层代码围栏标记,避免预览第一行显示 ```ts */
+export function flowNodeCollapsePreview(text: string): string {
+  const raw = String(text ?? '')
+  if (!raw.trimStart().startsWith('```') || !raw.trimEnd().endsWith('```')) return raw
+  return raw.replace(/^\s*```[^\n]*\n?/, '').replace(/\n?```\s*$/, '')
+}
+
+/**
+ * 长节点折叠判据(Web / RN 单一真相源):
+ *  - 流式中的节点保持展开,避免边写边折叠打断阅读;
+ *  - 等待框与工具框不折叠(工具框自带滚动区,且可能承载 diff 操作);
+ *  - 正文字符数或行数超过阈值才可折叠成摘要。
+ */
+export function flowNodeCollapsible<TCall extends FlowToolCallLike>(
+  node: FlowNode<TCall>,
+): boolean {
+  if (!node.text.trim()) return false
+  if (node.streaming) return false
+  if (node.kind === 'pending' || node.kind === 'tool') return false
+  if (node.kind !== 'user' && node.kind !== 'output' && node.kind !== 'reasoning' && node.kind !== 'error') {
+    return false
+  }
+  return node.text.length > FLOW_COLLAPSE_CHARS || node.text.split('\n').length > FLOW_COLLAPSE_LINES
+}
+
 export interface FlowNodeSearchHit<TCall extends FlowToolCallLike = FlowToolCallLike> {
   node: FlowNode<TCall>
   /** 节点在完整对话里的原始下标(从 0 起),目录序号与跳转都以它为准 */
@@ -397,23 +435,30 @@ export interface FlowNodeSearchHit<TCall extends FlowToolCallLike = FlowToolCall
 }
 
 /**
- * 节点目录搜索(Web / RN 单一判据):
+ * 节点目录搜索 + 类型筛选(Web / RN 单一判据):
  *  - 空白关键词返回全部节点并保留原始下标;
  *  - 多个关键词用空白分隔,按 AND 匹配标题、正文、时间、类型标签;
+ *  - options.kind 传具体节点类型时只返回该类型,传 'all' 或省略不过滤;
  *  - 不区分大小写,结果保持原对话顺序(由端侧决定正序或倒序展示)。
  */
 export function searchFlowNodes<TCall extends FlowToolCallLike>(
   nodes: readonly FlowNode<TCall>[],
   query: string,
+  options?: { kind?: FlowNodeKindFilter },
 ): FlowNodeSearchHit<TCall>[] {
+  const kind = options?.kind ?? 'all'
   const tokens = String(query ?? '')
     .trim()
     .toLowerCase()
     .split(/\s+/)
     .filter(Boolean)
-  if (tokens.length === 0) return nodes.map((node, index) => ({ node, index }))
   const hits: FlowNodeSearchHit<TCall>[] = []
   nodes.forEach((node, index) => {
+    if (kind !== 'all' && node.kind !== kind) return
+    if (tokens.length === 0) {
+      hits.push({ node, index })
+      return
+    }
     const haystack = `${node.title}\n${node.text}\n${node.time}\n${KIND_LABEL[node.kind]}\n${node.kind}`.toLowerCase()
     if (tokens.every((token) => haystack.includes(token))) hits.push({ node, index })
   })
