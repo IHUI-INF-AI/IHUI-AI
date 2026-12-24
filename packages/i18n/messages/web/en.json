@@ -11482,6 +11482,28 @@
       "recentEvents": "Recent deployment events",
       "success": "Success",
       "failed": "Failed"
+    },
+    "relayOverviewPage": {
+      "momDash": "MoM —",
+      "mom": "MoM {pct}%",
+      "user": "User",
+      "callCount": "Calls",
+      "cost": "Cost (¥)",
+      "share": "Share",
+      "today": "Today",
+      "last7d": "Last 7 days",
+      "last30d": "Last 30 days",
+      "rangeCalls": "{range} calls",
+      "rangeCost": "{range} cost (¥)",
+      "rangeErrorRate": "{range} error rate",
+      "todayP95": "Today P95 latency (ms)",
+      "title": "Real-time Monitoring",
+      "subtitle": "Gateway calls / cost / error rate / model distribution (auto-refresh every 30s)",
+      "todayModelDist": "Model distribution today",
+      "noData": "No data",
+      "rangeTrend": "{range} call trend",
+      "trendTip": "{date} · Calls {calls} · Error rate {errorRate}%",
+      "topSpenders": "Top 10 spenders today"
     }
   },
   "connectors": {

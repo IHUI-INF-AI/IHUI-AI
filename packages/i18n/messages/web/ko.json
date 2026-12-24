@@ -11512,6 +11512,28 @@
       "recentEvents": "최근 배포 이벤트",
       "success": "성공",
       "failed": "실패"
+    },
+    "relayOverviewPage": {
+      "momDash": "전일 대비 —",
+      "mom": "전일 대비 {pct}%",
+      "user": "사용자",
+      "callCount": "호출 횟수",
+      "cost": "소비(¥)",
+      "share": "비중",
+      "today": "오늘",
+      "last7d": "최근 7일",
+      "last30d": "최근 30일",
+      "rangeCalls": "{range} 호출 수",
+      "rangeCost": "{range} 소비(¥)",
+      "rangeErrorRate": "{range} 오류율",
+      "todayP95": "오늘 P95 지연(ms)",
+      "title": "실시간 모니터링",
+      "subtitle": "게이트웨이 호출 / 소비 / 오류율 / 모델 분포(30초마다 자동 새로고침)",
+      "todayModelDist": "오늘 모델 분포",
+      "noData": "데이터 없음",
+      "rangeTrend": "{range} 호출 추세",
+      "trendTip": "{date} · 호출 {calls} · 오류율 {errorRate}%",
+      "topSpenders": "오늘 고소비 사용자 Top 10"
     }
   },
   "connectors": {
