@@ -11312,6 +11312,23 @@
       "searchPlaceholder": "搜索用户/操作",
       "allStatus": "全部状态",
       "empty": "暂无日志"
+    },
+    "themeAssetsPage": {
+      "logoLight": "Logo (亮色)",
+      "logoDark": "Logo (暗色)",
+      "loadFailed": "加载失败",
+      "uploadFailed": "上传失败",
+      "confirmDelete": "确定删除此资产?",
+      "title": "品牌资产",
+      "subtitle": "管理 Logo / Favicon / 品牌图片",
+      "loadFailedTitle": "品牌资产加载失败",
+      "retry": "重试",
+      "upload": "上传",
+      "del": "删除",
+      "brandLibrary": "品牌图片库",
+      "uploadImage": "上传图片",
+      "noImages": "暂无图片",
+      "delImage": "删除图片"
     }
   },
   "connectors": {

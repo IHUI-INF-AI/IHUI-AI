@@ -11342,6 +11342,23 @@
       "searchPlaceholder": "사용자/작업 검색",
       "allStatus": "전체 상태",
       "empty": "로그 없음"
+    },
+    "themeAssetsPage": {
+      "logoLight": "로고(라이트)",
+      "logoDark": "로고(다크)",
+      "loadFailed": "불러오기 실패",
+      "uploadFailed": "업로드 실패",
+      "confirmDelete": "이 에셋을 삭제하시겠습니까?",
+      "title": "브랜드 에셋",
+      "subtitle": "로고 / 파비콘 / 브랜드 이미지 관리",
+      "loadFailedTitle": "브랜드 에셋을 불러오지 못했습니다",
+      "retry": "다시 시도",
+      "upload": "업로드",
+      "del": "삭제",
+      "brandLibrary": "브랜드 이미지 라이브러리",
+      "uploadImage": "이미지 업로드",
+      "noImages": "이미지 없음",
+      "delImage": "이미지 삭제"
     }
   },
   "connectors": {

@@ -11312,6 +11312,23 @@
       "searchPlaceholder": "Search user/action",
       "allStatus": "All statuses",
       "empty": "No logs"
+    },
+    "themeAssetsPage": {
+      "logoLight": "Logo (light)",
+      "logoDark": "Logo (dark)",
+      "loadFailed": "Load failed",
+      "uploadFailed": "Upload failed",
+      "confirmDelete": "Delete this asset?",
+      "title": "Brand Assets",
+      "subtitle": "Manage logo, favicon, and brand images",
+      "loadFailedTitle": "Failed to load brand assets",
+      "retry": "Retry",
+      "upload": "Upload",
+      "del": "Delete",
+      "brandLibrary": "Brand image library",
+      "uploadImage": "Upload image",
+      "noImages": "No images",
+      "delImage": "Delete image"
     }
   },
   "connectors": {

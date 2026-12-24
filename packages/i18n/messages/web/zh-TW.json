@@ -11312,6 +11312,23 @@
       "searchPlaceholder": "搜尋使用者/操作",
       "allStatus": "全部狀態",
       "empty": "暫無日誌"
+    },
+    "themeAssetsPage": {
+      "logoLight": "Logo (亮色)",
+      "logoDark": "Logo (暗色)",
+      "loadFailed": "載入失敗",
+      "uploadFailed": "上傳失敗",
+      "confirmDelete": "確定刪除此資產?",
+      "title": "品牌資產",
+      "subtitle": "管理 Logo / Favicon / 品牌圖片",
+      "loadFailedTitle": "品牌資產載入失敗",
+      "retry": "重試",
+      "upload": "上傳",
+      "del": "刪除",
+      "brandLibrary": "品牌圖片庫",
+      "uploadImage": "上傳圖片",
+      "noImages": "暫無圖片",
+      "delImage": "刪除圖片"
     }
   },
   "connectors": {

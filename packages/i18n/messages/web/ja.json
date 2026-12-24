@@ -11342,6 +11342,23 @@
       "searchPlaceholder": "ユーザー/操作を検索",
       "allStatus": "すべてのステータス",
       "empty": "ログなし"
+    },
+    "themeAssetsPage": {
+      "logoLight": "ロゴ（ライト）",
+      "logoDark": "ロゴ（ダーク）",
+      "loadFailed": "読み込みに失敗しました",
+      "uploadFailed": "アップロードに失敗しました",
+      "confirmDelete": "このアセットを削除しますか？",
+      "title": "ブランドアセット",
+      "subtitle": "ロゴ / ファビコン / ブランド画像を管理",
+      "loadFailedTitle": "ブランドアセットの読み込みに失敗しました",
+      "retry": "再試行",
+      "upload": "アップロード",
+      "del": "削除",
+      "brandLibrary": "ブランド画像ライブラリ",
+      "uploadImage": "画像をアップロード",
+      "noImages": "画像なし",
+      "delImage": "画像を削除"
     }
   },
   "connectors": {
