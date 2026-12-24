@@ -86,6 +86,12 @@ function runRuntime(
     },
     TextEncoder,
     Blob,
+    ReadableStream,
+    FormData,
+    URL,
+    URLSearchParams,
+    atob,
+    btoa,
     setTimeout,
     clearTimeout,
     setInterval,
@@ -370,6 +376,278 @@ describe('Magpie Artifacts endpoints capability', () => {
     expect(failed.isError).toBe(true)
     expect(failed.structuredContent).toMatchObject({ error: 'nope' })
 
+    await app.close()
+  })
+
+  it('supports headers, binary and multipart requests plus binary, text, JSON and streamed responses', async () => {
+    const BINARY_HANDLER = `export default async function (req, ctx) {
+  if (req.path === '/bin') return { status: 201, headers: { 'Content-Type': 'application/octet-stream' }, body: new Uint8Array([1, 2, 3, 255]) };
+  if (req.path === '/sse') return new Response('data: one\\n\\ndata: two\\n\\n', { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+  if (req.path === '/text') return new Response('hello plain', { status: 200, headers: { 'Content-Type': 'text/plain' } });
+  if (req.path === '/json') return new Response(JSON.stringify({ ok: 1 }), { status: 202, headers: { 'Content-Type': 'application/json' } });
+  if (req.method === 'POST' && req.path === '/echo') {
+    let raw = null;
+    if (typeof req.bodyBase64 === 'string') {
+      const bytes = await req.bytes();
+      raw = { len: bytes.length, first: bytes[0] === undefined ? null : bytes[0], b64: req.bodyBase64, abLen: (await req.arrayBuffer()).byteLength };
+    }
+    let form = null;
+    if (req.formFields || req.formFiles) {
+      const fd = await req.formData();
+      const all = Array.from(fd.entries());
+      const file = fd.get('file');
+      form = {
+        name: fd.get('name'),
+        has: fd.has('file'),
+        filesLen: all.filter((e) => typeof e[1] !== 'string').length,
+        fieldNames: all.filter((e) => typeof e[1] === 'string').map((e) => e[0]),
+        file: file && typeof file === 'object' ? { name: file.name, type: file.type, size: file.size, text: await file.text() } : null,
+      };
+    }
+    return { status: 200, headers: { 'X-Echo': '1' }, body: { headers: req.headers || null, json: req.body === undefined ? null : req.body, raw, form } };
+  }
+  return { status: 404, body: { error: 'nope' } };
+}`
+    const paths = {
+      '/bin': { get: {} },
+      '/sse': { get: {} },
+      '/text': { get: {} },
+      '/json': { get: {} },
+      '/echo': { post: {} },
+    }
+    const art = await publishArtifact({
+      html: '<!doctype html><title>Binary</title><p>b</p>',
+      capabilities: { endpoints: { info: { title: 'B', version: '1' }, paths } },
+      files: { '_endpoints.js': { text: BINARY_HANDLER } },
+    })
+    const app = Fastify()
+    await app.register(magpieArtifactsPageRoutes)
+    const nav = await app.inject({ method: 'GET', url: `/a/${art.meta.id}/` })
+    const token = (
+      JSON.parse(/window\.__MAGPIE_ARTIFACT__=(\{.*?\});<\/script>/.exec(nav.body)![1]!) as {
+        token: string
+      }
+    ).token
+    const post = (body: unknown) =>
+      app.inject({
+        method: 'POST',
+        url: `/a/${art.meta.id}/_api/endpoints`,
+        headers: { 'content-type': 'text/plain' },
+        payload: JSON.stringify({ t: token, ...(body as Record<string, unknown>) }),
+      })
+    const json = (res: { body: string }): Record<string, unknown> =>
+      JSON.parse(res.body) as Record<string, unknown>
+
+    const bin = json(await post({ method: 'GET', path: '/bin' })) as {
+      status: number
+      isBase64: boolean
+      bodyBase64: string
+      body: unknown
+    }
+    expect(bin).toMatchObject({
+      status: 201,
+      isBase64: true,
+      bodyBase64: Buffer.from([1, 2, 3, 255]).toString('base64'),
+      body: null,
+    })
+    const sse = json(await post({ method: 'GET', path: '/sse' })) as {
+      status: number
+      chunks: string[]
+      body: unknown
+    }
+    expect(sse).toMatchObject({ status: 200, chunks: ['data: one\n\ndata: two\n\n'], body: null })
+    expect(json(await post({ method: 'GET', path: '/text' }))).toMatchObject({
+      status: 200,
+      body: 'hello plain',
+    })
+    expect(json(await post({ method: 'GET', path: '/json' }))).toMatchObject({
+      status: 202,
+      body: { ok: 1 },
+    })
+
+    const echo = json(
+      await post({
+        method: 'POST',
+        path: '/echo',
+        headers: { 'X-Trace': 'Abc' },
+        body: { n: 2 },
+      }),
+    ) as { body: { headers: Record<string, string>; json: unknown } }
+    expect(echo.body).toMatchObject({ headers: { 'x-trace': 'Abc' }, json: { n: 2 } })
+    const echoBin = json(
+      await post({
+        method: 'POST',
+        path: '/echo',
+        bodyBase64: Buffer.from([9, 8]).toString('base64'),
+      }),
+    ) as { body: { raw: Record<string, unknown> } }
+    expect(echoBin.body.raw).toMatchObject({ len: 2, first: 9, abLen: 2 })
+    const echoForm = json(
+      await post({
+        method: 'POST',
+        path: '/echo',
+        formFields: { name: 'demo' },
+        formFiles: [
+          {
+            name: 'file',
+            filename: 'a.txt',
+            contentType: 'text/plain',
+            dataBase64: Buffer.from('abc').toString('base64'),
+          },
+        ],
+      }),
+    ) as { body: { form: Record<string, unknown> } }
+    expect(echoForm.body.form).toMatchObject({
+      name: 'demo',
+      has: true,
+      filesLen: 1,
+      fieldNames: ['name'],
+      file: { name: 'a.txt', type: 'text/plain', size: 3, text: 'abc' },
+    })
+
+    expect(
+      (
+        await post({
+          method: 'GET',
+          path: '/bin',
+          bodyBase64: 'AQ==',
+        })
+      ).statusCode,
+    ).toBe(400)
+    expect(
+      (
+        await post({
+          method: 'POST',
+          path: '/echo',
+          body: { a: 1 },
+          bodyBase64: 'AQ==',
+        })
+      ).statusCode,
+    ).toBe(400)
+    expect(
+      (
+        await post({
+          method: 'POST',
+          path: '/echo',
+          headers: { 'bad header': 'x' },
+        })
+      ).statusCode,
+    ).toBe(400)
+    expect(
+      (
+        await post({
+          method: 'POST',
+          path: '/echo',
+          formFiles: [
+            {
+              name: 'file',
+              dataBase64: Buffer.alloc(512 * 1024 + 1).toString('base64'),
+            },
+          ],
+        })
+      ).statusCode,
+    ).toBe(400)
+
+    const runtime = runRuntime({ endpoints: { paths } }, (url, init) => {
+      const body = JSON.parse(init.body) as { path: string }
+      if (body.path === '/bin') {
+        return {
+          status: 201,
+          headers: { 'Content-Type': 'application/octet-stream' },
+          body: null,
+          bodyBase64: 'AQID/w==',
+          isBase64: true,
+        }
+      }
+      if (body.path === '/sse') {
+        return {
+          status: 200,
+          headers: { 'Content-Type': 'text/event-stream' },
+          body: null,
+          chunks: ['data: one\n\n', 'data: two\n\n'],
+        }
+      }
+      if (body.path === '/text') {
+        return { status: 200, headers: { 'Content-Type': 'text/plain' }, body: 'hello plain' }
+      }
+      if (body.path === '/json') {
+        return { status: 202, headers: { 'Content-Type': 'application/json' }, body: { ok: 1 } }
+      }
+      return { status: 200, body: {} }
+    })
+    const ep = (await (
+      runtime.win.claude as { use: (n: string) => Promise<Record<string, unknown>> }
+    ).use('endpoints')) as {
+      fetch: (path: string, init?: Record<string, unknown>) => Promise<Response>
+    }
+    const binRes = await ep.fetch('/bin')
+    expect(binRes.status).toBe(201)
+    expect(binRes.headers.get('content-type')).toBe('application/octet-stream')
+    expect([...new Uint8Array(await binRes.arrayBuffer())]).toEqual([1, 2, 3, 255])
+    const sseRes = await ep.fetch('/sse')
+    expect(sseRes.headers.get('content-type')).toBe('text/event-stream')
+    expect(await sseRes.text()).toBe('data: one\n\ndata: two\n\n')
+    const textRes = await ep.fetch('/text')
+    expect(await textRes.text()).toBe('hello plain')
+    const jsonRes = await ep.fetch('/json')
+    expect(jsonRes.status).toBe(202)
+    expect(await jsonRes.json()).toEqual({ ok: 1 })
+
+    await ep.fetch('/echo', {
+      method: 'POST',
+      headers: { 'X-Token': 'Abc', 'Bad Header': 'skip' },
+      body: new Uint8Array([9, 8]),
+    })
+    expect(runtime.calls.at(-1)?.body).toMatchObject({
+      method: 'POST',
+      path: '/echo',
+      headers: { 'x-token': 'Abc' },
+      bodyBase64: 'CQg=',
+    })
+    const fd = new FormData()
+    fd.append('name', 'demo')
+    fd.append('file', new Blob(['abc'], { type: 'text/plain' }), 'a.txt')
+    await ep.fetch('/echo', { method: 'POST', body: fd })
+    expect(runtime.calls.at(-1)?.body).toMatchObject({
+      method: 'POST',
+      path: '/echo',
+      formFields: { name: 'demo' },
+      formFiles: [
+        {
+          name: 'file',
+          filename: 'a.txt',
+          contentType: 'text/plain',
+          dataBase64: 'YWJj',
+        },
+      ],
+    })
+    const big = new Uint8Array(524289)
+    await expect(ep.fetch('/echo', { method: 'POST', body: big })).rejects.toMatchObject({
+      code: 'invalid_request',
+    })
+    const bigFd = new FormData()
+    bigFd.append('file', new Blob([big]), 'big.bin')
+    await expect(ep.fetch('/echo', { method: 'POST', body: bigFd })).rejects.toMatchObject({
+      code: 'invalid_request',
+    })
+
+    const called = await callArtifactsMcpTool(
+      'artifact_endpoints',
+      {
+        id: art.meta.id,
+        action: 'call_endpoint',
+        method: 'POST',
+        path: '/echo',
+        headers: { 'X-Mcp': 'yes' },
+        body_base64: 'CQg=',
+      },
+      {},
+    )
+    expect(called.isError).not.toBe(true)
+    expect(called.structuredContent).toMatchObject({
+      status: 200,
+      body: { headers: { 'x-mcp': 'yes' }, raw: { len: 2, first: 9, abLen: 2 } },
+    })
     await app.close()
   })
 })

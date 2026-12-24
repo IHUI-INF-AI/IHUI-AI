@@ -36,21 +36,39 @@ export const ENDPOINT_MAX_LOGS = 32 << 10
 const ENDPOINT_MAX_QUERY = 32
 const ENDPOINT_MAX_QUERY_CHARS = 16_384
 const ENDPOINT_MAX_BODY_CHARS = 65_536
+const ENDPOINT_MAX_BINARY = 1 << 20
+const ENDPOINT_MAX_INPUT_BINARY = 512 << 10
+const ENDPOINT_MAX_HEADERS = 32
 const ENDPOINT_PATH_RE = /^\/[A-Za-z0-9._~!$&'()*+,;=:@%/-]*$/
 const ENDPOINT_TOKEN_RE = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/
+const ENDPOINT_BASE64_RE = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/
 const ENDPOINT_EXPORT_DEFAULT_RE = /^[ \t]*export[ \t]+default\b[ \t]*/m
+
+export interface EndpointFormFile {
+  name: string
+  filename?: string
+  contentType?: string
+  dataBase64: string
+}
 
 export interface EndpointRequest {
   method?: unknown
   path?: unknown
   query?: unknown
+  headers?: unknown
   body?: unknown
+  bodyBase64?: unknown
+  formFields?: unknown
+  formFiles?: unknown
 }
 
 export interface EndpointResponse {
   status: number
   headers?: Record<string, string>
   body: unknown
+  bodyBase64?: string
+  isBase64?: boolean
+  chunks?: string[]
 }
 
 export interface EndpointScriptResult {
@@ -223,6 +241,11 @@ function dbHelpers(id: string, scope?: ArtifactDataStoreScope) {
                   : '',
             desc: o.desc === true || o.desc === 'desc',
             limit: typeof o.limit === 'number' && Number.isFinite(o.limit) ? o.limit : 100,
+            ...(typeof o.startAfter === 'string' && o.startAfter
+              ? { start_after: o.startAfter }
+              : typeof o.start_after === 'string' && o.start_after
+                ? { start_after: o.start_after }
+                : {}),
           },
           process.env,
           scope,
@@ -245,6 +268,17 @@ function makeSandbox(db: ReturnType<typeof dbHelpers>, logs: string[]) {
     {
       console: { log, info: log, warn: log, error: log },
       __magpieDB: db,
+      TextEncoder,
+      TextDecoder,
+      atob,
+      btoa,
+      Response,
+      Headers,
+      Blob,
+      FormData,
+      ReadableStream,
+      URL,
+      URLSearchParams,
     },
     { codeGeneration: { strings: false, wasm: false } },
   )
@@ -323,10 +357,132 @@ function normalizeEndpointResponse(raw: unknown): EndpointResponse {
     }
     if (Object.keys(headers).length === 0) headers = undefined
   }
-  return {
+  let out: EndpointResponse = {
     status,
     ...(headers ? { headers } : {}),
     body: m.body === undefined ? null : m.body,
+  }
+  if (m.isBase64 === true) {
+    const b64 = typeof m.bodyBase64 === 'string' ? m.bodyBase64 : ''
+    if (b64.length > (ENDPOINT_MAX_BINARY * 4) / 3 + 16) {
+      throw new ArtifactRuntimeError('tool_error', 'binary response exceeds 1 MiB', 502)
+    }
+    out = {
+      status,
+      ...(headers ? { headers } : {}),
+      body: null,
+      bodyBase64: b64,
+      isBase64: true,
+    }
+  }
+  if (Array.isArray(m.chunks) && m.chunks.length > 0) {
+    const chunks: string[] = []
+    let total = 0
+    for (const item of m.chunks) {
+      if (chunks.length >= 256) break
+      if (typeof item !== 'string') continue
+      total += Buffer.byteLength(item, 'utf8')
+      if (total > ENDPOINT_MAX_BINARY) break
+      chunks.push(item)
+    }
+    out = {
+      status,
+      ...(headers ? { headers } : {}),
+      body: null,
+      ...(chunks.length ? { chunks } : {}),
+    }
+  }
+  return out
+}
+
+function invalidEndpointRequest(message: string): never {
+  throw new ArtifactRuntimeError('invalid_request', message, 400)
+}
+
+function validateEndpointHeaders(raw: unknown): Record<string, string> | undefined {
+  if (raw === undefined) return undefined
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    invalidEndpointRequest(
+      `headers must be a plain object of strings with at most ${ENDPOINT_MAX_HEADERS} entries`,
+    )
+  }
+  const entries = Object.entries(raw as Record<string, unknown>)
+  if (entries.length > ENDPOINT_MAX_HEADERS) {
+    invalidEndpointRequest(
+      `headers must be a plain object of strings with at most ${ENDPOINT_MAX_HEADERS} entries`,
+    )
+  }
+  const out: Record<string, string> = {}
+  for (const [k, v] of entries) {
+    if (!ENDPOINT_TOKEN_RE.test(k) || typeof v !== 'string' || /[\r\n\0]/.test(v)) {
+      invalidEndpointRequest(
+        `headers must be a plain object of strings with at most ${ENDPOINT_MAX_HEADERS} entries`,
+      )
+    }
+    out[k.toLowerCase()] = v
+  }
+  return Object.keys(out).length ? out : undefined
+}
+
+function validateEndpointForm(
+  rawFields: unknown,
+  rawFiles: unknown,
+): { formFields?: Record<string, string>; formFiles?: EndpointFormFile[] } {
+  let formFields: Record<string, string> | undefined
+  if (rawFields !== undefined) {
+    if (!rawFields || typeof rawFields !== 'object' || Array.isArray(rawFields)) {
+      invalidEndpointRequest('formFields must be a plain object of strings')
+    }
+    const out: Record<string, string> = {}
+    for (const [k, v] of Object.entries(rawFields as Record<string, unknown>)) {
+      if (typeof v !== 'string')
+        invalidEndpointRequest('formFields must be a plain object of strings')
+      out[k] = v
+    }
+    formFields = out
+  }
+  let formFiles: EndpointFormFile[] | undefined
+  if (rawFiles !== undefined) {
+    if (!Array.isArray(rawFiles)) invalidEndpointRequest('formFiles must be an array')
+    formFiles = []
+    for (const item of rawFiles) {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) {
+        invalidEndpointRequest('formFiles entries must be objects')
+      }
+      const f = item as Record<string, unknown>
+      if (typeof f.name !== 'string' || !f.name || typeof f.dataBase64 !== 'string') {
+        invalidEndpointRequest('formFiles entries need name and dataBase64')
+      }
+      if (
+        f.filename !== undefined &&
+        (typeof f.filename !== 'string' || /[\r\n\0]/.test(f.filename))
+      ) {
+        invalidEndpointRequest('formFiles filename must be a string')
+      }
+      if (
+        f.contentType !== undefined &&
+        (typeof f.contentType !== 'string' || /[\r\n\0]/.test(f.contentType))
+      ) {
+        invalidEndpointRequest('formFiles contentType must be a string')
+      }
+      if (!ENDPOINT_BASE64_RE.test(f.dataBase64)) {
+        invalidEndpointRequest('formFiles dataBase64 must be valid base64')
+      }
+      const decoded = Buffer.from(f.dataBase64, 'base64')
+      if (decoded.length > ENDPOINT_MAX_INPUT_BINARY) {
+        invalidEndpointRequest('FormData file exceeds 512 KiB')
+      }
+      formFiles.push({
+        name: f.name,
+        ...(typeof f.filename === 'string' ? { filename: f.filename } : {}),
+        ...(typeof f.contentType === 'string' ? { contentType: f.contentType } : {}),
+        dataBase64: f.dataBase64,
+      })
+    }
+  }
+  return {
+    ...(formFields !== undefined ? { formFields } : {}),
+    ...(formFiles !== undefined ? { formFiles } : {}),
   }
 }
 
@@ -334,7 +490,11 @@ function validateRequest(raw: EndpointRequest): {
   method: string
   path: string
   query?: Record<string, string>
+  headers?: Record<string, string>
   body?: unknown
+  bodyBase64?: string
+  formFields?: Record<string, string>
+  formFiles?: EndpointFormFile[]
 } {
   const methodRaw = raw.method === undefined ? 'GET' : String(raw.method).trim().toUpperCase()
   const method = methodRaw || 'GET'
@@ -391,11 +551,20 @@ function validateRequest(raw: EndpointRequest): {
     }
     query = raw.query as Record<string, string>
   }
+  const headers = validateEndpointHeaders(raw.headers)
+  const hasBase64 = raw.bodyBase64 !== undefined
+  const hasForm = raw.formFields !== undefined || raw.formFiles !== undefined
+  if (hasBase64 && raw.body !== undefined) {
+    invalidEndpointRequest('body and bodyBase64 cannot be combined')
+  }
+  if (hasForm && (raw.body !== undefined || hasBase64)) {
+    invalidEndpointRequest('form fields and body cannot be combined')
+  }
+  if (method === 'GET' && (raw.body !== undefined || hasBase64 || hasForm)) {
+    throw new ArtifactRuntimeError('invalid_request', 'a GET carries no body', 400)
+  }
   let body: unknown
   if (raw.body !== undefined) {
-    if (method === 'GET') {
-      throw new ArtifactRuntimeError('invalid_request', 'a GET carries no body', 400)
-    }
     let serialized: string | undefined
     try {
       serialized = JSON.stringify(raw.body)
@@ -411,11 +580,27 @@ function validateRequest(raw: EndpointRequest): {
     }
     body = JSON.parse(serialized) as unknown
   }
+  let bodyBase64: string | undefined
+  if (hasBase64) {
+    if (typeof raw.bodyBase64 !== 'string' || !ENDPOINT_BASE64_RE.test(raw.bodyBase64)) {
+      invalidEndpointRequest('bodyBase64 must be a valid base64 string')
+    }
+    const decoded = Buffer.from(raw.bodyBase64, 'base64')
+    if (decoded.length > ENDPOINT_MAX_INPUT_BINARY) {
+      invalidEndpointRequest('binary body exceeds 512 KiB')
+    }
+    bodyBase64 = raw.bodyBase64
+  }
+  const form = validateEndpointForm(raw.formFields, raw.formFiles)
   return {
     method,
     path: raw.path,
     ...(query ? { query } : {}),
+    ...(headers ? { headers } : {}),
     ...(body !== undefined ? { body } : {}),
+    ...(bodyBase64 !== undefined ? { bodyBase64 } : {}),
+    ...(form.formFields !== undefined ? { formFields: form.formFields } : {}),
+    ...(form.formFiles !== undefined ? { formFiles: form.formFiles } : {}),
   }
 }
 
@@ -455,7 +640,11 @@ export async function invokeArtifactEndpoint(
     path: req.path,
     params: match.params,
     ...(req.query ? { query: req.query } : {}),
+    ...(req.headers ? { headers: req.headers } : {}),
     ...(req.body !== undefined ? { body: req.body } : {}),
+    ...(req.bodyBase64 !== undefined ? { bodyBase64: req.bodyBase64 } : {}),
+    ...(req.formFields !== undefined ? { formFields: req.formFields } : {}),
+    ...(req.formFiles !== undefined ? { formFiles: req.formFiles } : {}),
     viewer,
   }
   const driver = `
@@ -468,9 +657,44 @@ const db = {
   delete: async (p) => __magpieDB.delete(p),
   query: async (c, o) => __magpieDB.query(c, o),
 };
+function __b64ToBytes(b64) {
+  const s = atob(String(b64 || ""));
+  const out = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+  return out;
+}
+function __bytesToB64(bytes) {
+  const u = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  let s = "";
+  for (let i = 0; i < u.length; i++) s += String.fromCharCode(u[i]);
+  return btoa(s);
+}
 ${normalizeHandlerModule(handler.src)};
 (async () => {
   const req = ${JSON.stringify(payload)};
+  req.arrayBuffer = async () => {
+    if (typeof req.bodyBase64 === "string") return __b64ToBytes(req.bodyBase64).buffer;
+    if (typeof req.body === "string") return new TextEncoder().encode(req.body).buffer;
+    return new TextEncoder().encode(JSON.stringify(req.body ?? null)).buffer;
+  };
+  req.bytes = async () => new Uint8Array(await req.arrayBuffer());
+  req.formData = async () => {
+    const fields = req.formFields && typeof req.formFields === "object" ? req.formFields : {};
+    const files = Array.isArray(req.formFiles) ? req.formFiles : [];
+    const list = [];
+    for (const k of Object.keys(fields)) list.push([k, String(fields[k])]);
+    for (const f of files) {
+      const data = __b64ToBytes(f.dataBase64 || "");
+      list.push([f.name, { name: f.filename || f.name, type: f.contentType || "application/octet-stream", size: data.length, bytes: async () => data, arrayBuffer: async () => data.buffer, text: async () => new TextDecoder().decode(data) }]);
+    }
+    return {
+      get: (k) => { const found = list.find((e) => e[0] === k); return found ? found[1] : null; },
+      getAll: (k) => list.filter((e) => e[0] === k).map((e) => e[1]),
+      has: (k) => list.some((e) => e[0] === k),
+      entries: () => list.slice(),
+      files: files.map((f) => ({ name: f.name, filename: f.filename || f.name, contentType: f.contentType || "application/octet-stream", bytes: __b64ToBytes(f.dataBase64 || "") })),
+    };
+  };
   const ctx = { db, artifact: ${JSON.stringify({ id, version: ver.n })}, env: ${JSON.stringify(envSecrets)} };
   const target = globalThis.__epExport || module.exports.default || module.exports;
   let res;
@@ -489,7 +713,48 @@ ${normalizeHandlerModule(handler.src)};
   } else {
     throw new Error("endpoint module must export a handler function or { fetch }");
   }
+  if (res && typeof res === "object" && typeof res.arrayBuffer === "function" && typeof res.status === "number") {
+    const hdrs = {};
+    if (res.headers && typeof res.headers.forEach === "function") {
+      res.headers.forEach((v, k) => { hdrs[k] = String(v); });
+    }
+    const ct = String(hdrs["content-type"] || "").toLowerCase();
+    if (ct.includes("text/event-stream")) {
+      const chunks = [];
+      if (res.body && typeof res.body.getReader === "function") {
+        const reader = res.body.getReader();
+        const dec = new TextDecoder();
+        let total = 0;
+        while (chunks.length < 256 && total < 1048576) {
+          const step = await reader.read();
+          if (step.done) break;
+          const piece = typeof step.value === "string" ? step.value : dec.decode(step.value, { stream: true });
+          total += piece.length;
+          chunks.push(piece);
+        }
+      } else {
+        const txt = await res.text();
+        if (txt) chunks.push(txt);
+      }
+      return { status: res.status, headers: hdrs, chunks };
+    }
+    const buf = new Uint8Array(await res.arrayBuffer());
+    if (buf.length > 1048576) throw new Error("endpoint binary response exceeds 1 MiB");
+    if (ct.includes("application/json")) {
+      const txt = new TextDecoder().decode(buf);
+      let parsed = txt;
+      try { parsed = JSON.parse(txt); } catch (_) {}
+      return { status: res.status, headers: hdrs, body: parsed };
+    }
+    if (ct.startsWith("text/") || ct === "") {
+      return { status: res.status, headers: hdrs, body: new TextDecoder().decode(buf) };
+    }
+    return { status: res.status, headers: hdrs, bodyBase64: __bytesToB64(buf), isBase64: true };
+  }
   if (res && typeof res === "object" && !Array.isArray(res) && typeof res.status === "number") {
+    if (res.body instanceof Uint8Array) {
+      return { status: res.status, headers: res.headers, bodyBase64: __bytesToB64(res.body), isBase64: true };
+    }
     return res;
   }
   return { status: 200, body: res === undefined ? null : res };

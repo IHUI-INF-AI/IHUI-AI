@@ -513,7 +513,27 @@ export const ARTIFACTS_MCP_TOOLS = [
           additionalProperties: { type: 'string' },
           description: 'For call_endpoint: query string entries',
         },
+        headers: {
+          type: 'object',
+          additionalProperties: { type: 'string' },
+          description: 'For call_endpoint: request headers (at most 32 valid header entries)',
+        },
         body: { description: 'For call_endpoint: JSON request body (not for GET)' },
+        body_base64: {
+          type: 'string',
+          description: 'For call_endpoint: binary request body as base64 (<=512 KiB)',
+        },
+        form_fields: {
+          type: 'object',
+          additionalProperties: { type: 'string' },
+          description: 'For call_endpoint: multipart form fields (pair with form_files)',
+        },
+        form_files: {
+          type: 'array',
+          description:
+            'For call_endpoint: multipart files [{name, filename?, contentType?, data_base64?}]',
+          items: { type: 'object' },
+        },
         code: {
           type: 'string',
           description: 'For run_script: JavaScript with db helpers in scope',
@@ -684,7 +704,7 @@ const ARTIFACT_GUIDE_TEXT = [
   '- embed: declare {"embed": {}}, {"embed": {"frames": true}}, or {"embed": {"frames": true, "pins": [{"uuid": "...", "path": "_dep/0/"}]}} (pins up to 32 entries; each needs a non-empty uuid or id and a safe relative path: non-empty, no "..", no leading "/", no backslash; optional module boolean; frames is a boolean; child is accepted as-is for Claude contract compatibility). window.claude.use("embed") exposes list(), render(element, target) -> controller (status, onStatus, onMessage, onKey, update, remove; iframe with sandbox allow-scripts/allow-forms/allow-modals/allow-popups and cyclic nesting protection up to depth 4), input(), onInput(fn), fit(height), emit(data). Declaring embed also defines the `<artifact-embed src="...">` custom element for direct embeds or pinned shadow-root templates.',
   '- reads: declare {"reads": {"sources": {"inventory": "<artifact-id-or-url>"}}} or {"reads": {"aliases": ["<artifact-id-or-url>", ...]}} (up to 32 aliases in total; sources maps non-empty alias names to non-empty artifact ids or /a/ URLs up to 2048 chars). window.claude.use("reads").source(alias) returns a frozen, read-only ref set: doc(path) and collection(path) with get()/onSnapshot()/where()/orderBy()/limit(); snapshots expose docs/size/empty/docChanges, and live updates use GET /a/<id>/_api/reads/events (SSE) with the page token and alias. Calls go to POST /a/<id>/_api/reads (get/query only, never mutates; set/update/delete are refused invalid_argument); undeclared aliases, missing targets or targets without db are refused not_granted/unavailable. Only the owner viewer on this computer can read; direct tab opens return null.',
   '- trace: declare {"trace": {}}; window.claude.use("trace") is the declarative data/UI tracing helper: shows(target, field) / from(src, field) / writes(dst, field) / with(extra) build TraceNode chains (valueOf/toJSON/on(element) attach data-path, data-field and current-field data-trace-* attributes when documentElement has data-inspecting); on(el) attaches a fresh node; canvas(el, info) records inspect metadata; inspecting() reports data-inspecting; onInspect(fn) subscribes to changes via MutationObserver. Nodes resolve refs/fields up to 200 entries and mark overflow as "<n> more".',
-  '- endpoints: declare {"endpoints": {"openapi": "3.1.0", "info": {"title": "...", "version": "1.0.0"}, "paths": {"/items/{id}": {"get": {}}}, "entry": "_endpoints.js"?}} (up to 200 paths; entry optional and defaults to _endpoints.js / endpoints.js / server/endpoints.js / api/endpoints.js). window.claude.use("endpoints") exposes openapi() and fetch(path, {method, query, body, signal}) -> Response, calling POST /a/<id>/_api/endpoints with the page token. The handler runs in an isolated sandbox (15s timeout, script <= 1 MiB, console logs <= 32 KiB) with req {method, path, params, query?, body?, viewer} and ctx {db: {get, set, update, delete, query}, artifact, env}; export default a function or {fetch}, or a map keyed by "METHOD /path", returning {status?, headers?, body?}. GET carries no body; query has at most 32 string entries; body JSON <= 64 KiB; undeclared method+path is refused invalid_request; Set-Cookie headers are stripped. The agent can also use artifact_endpoints (get_endpoints / call_endpoint / run_script).',
+  '- endpoints: declare {"endpoints": {"openapi": "3.1.0", "info": {"title": "...", "version": "1.0.0"}, "paths": {"/items/{id}": {"get": {}}}, "entry": "_endpoints.js"?}} (up to 200 paths; entry optional and defaults to _endpoints.js / endpoints.js / server/endpoints.js / api/endpoints.js). window.claude.use("endpoints") exposes openapi() and fetch(path, {method, query, headers, body, signal}) -> Response, calling POST /a/<id>/_api/endpoints with the page token. Headers: up to 32 valid names with string values (lowercased). body can be JSON (<=64 KiB), FormData (fields + files <=512 KiB each), or Uint8Array/ArrayBuffer (<=512 KiB); GET carries no body. The handler runs in an isolated sandbox (15s timeout, script <= 1 MiB, console logs <= 32 KiB) with req {method, path, params, query?, headers?, body?, bodyBase64?, formFields?, formFiles?, viewer, arrayBuffer(), bytes(), formData()} and ctx {db: {get, set, update, delete, query}, artifact, env}; export default a function or {fetch}, or a map keyed by "METHOD /path", returning {status?, headers?, body?, bodyBase64?, isBase64?, chunks?} or a Response (JSON/text/binary <=1 MiB or text/event-stream chunks). Undeclared method+path is refused invalid_request; Set-Cookie headers are stripped. The agent can also use artifact_endpoints (get_endpoints / call_endpoint / run_script).',
   '- server: local-first sync engine with journal, offline unsent queue, computed projections, collaborative text and scoped files; declare {"server": {}} (optional {"entry": "_server.js"}). Everyone who has the page has the same state and sees each op; state lives at <artifact>/server.json with POST /a/<id>/_api/server (get/sync/push/file_put/file_delete) and GET /a/<id>/_api/server/events SSE seq notifications. window.claude.use("server") exposes scope, sync(), state(), onState(fn), journal {append, list(since), onAppend}, unsent {list, count, flush, onChange}, computed {get, all, onChange}, text {get, set, splice, onChange} and files {list, put, get, delete}. Ops are {kind: set|delete|merge|text|custom, key?, value?, textOp?}; _server.js (or entry) export default / reduce(state, op) and optional compute(state) drive state/computed. At most 256 KiB a text or file and 8 MiB in all, journal 5000 ops / 4 MiB; an op refused for good leaves the queue and sync() fails with its code.',
   '- session: declare {"session": {}} (optional {"model": "..."} and {"system": "..."} up to 64 KiB) for persistent per-artifact AI session threads stored at <artifact>/sessions.json (at most 32 threads, 200 messages each, 64 KiB a message, thread names <=64 chars). POST /a/<id>/_api/session supports op list/warm/send/stop; GET /a/<id>/_api/session/events streams {"messages": [...]} on every change. window.claude.use("session").open(thread?) exposes send(text, {modelTier?, model?}), warm(), onMessages(fn), stop(id); a send appends the user stream turn plus a streaming assistant turn, runs one model call through the same sample model catalog/rate limit/queue and forwarder, persists done/stopped/error, and can be cancelled with stop().',
   '- call: declare {"call": {}} (optional {"voice": "buttery|airy|glassy|rounded", "language": "en", "model": "...", "canShare": true}) for full-duplex voice sessions. POST /a/<id>/_api/call is shell-token-only with ops start/turn/toolResult/config/end and keeps at most 4 calls per artifact (oldest ends first); each model turn counts against sample limits and reuses the forwarder plus the free edge-tts voice service for reply audio. window.claude.use("call") exposes start({prompt, tools, voice, language, speed, model, opening, ...}), end(), active(), state(), onState(fn), share("screen"|"camera"|element|null), interrupt(), mute(), type(text), note(text), setLanguage(), setVoice(), setSpeed(), canShare() and onUser/onReply/onReplyText/onWord/onRecord/onError/onSwitch/onClosing/onShare/onEnd. The viewer shell shows a Voice call bar (Mute / Hang up), plays reply audio, handles page tool calls and shared frames.',
@@ -2073,11 +2093,31 @@ async function runEndpoints(args: Record<string, unknown>) {
       args.query && typeof args.query === 'object' && !Array.isArray(args.query)
         ? (args.query as Record<string, string>)
         : undefined
+    const headers =
+      args.headers && typeof args.headers === 'object' && !Array.isArray(args.headers)
+        ? (args.headers as Record<string, string>)
+        : undefined
+    const formFields =
+      args.form_fields && typeof args.form_fields === 'object' && !Array.isArray(args.form_fields)
+        ? (args.form_fields as Record<string, string>)
+        : undefined
+    const formFiles = Array.isArray(args.form_files)
+      ? (args.form_files as Array<Record<string, unknown>>).map((f) => ({
+          name: String(f?.name ?? ''),
+          ...(typeof f?.filename === 'string' ? { filename: f.filename } : {}),
+          ...(typeof f?.contentType === 'string' ? { contentType: f.contentType } : {}),
+          dataBase64: String(f?.data_base64 ?? f?.dataBase64 ?? ''),
+        }))
+      : undefined
     const res = await invokeArtifactEndpoint(id, version, {
       method: args.method !== undefined ? str(args, 'method') : 'GET',
       path: str(args, 'path'),
       ...(query !== undefined ? { query } : {}),
+      ...(headers !== undefined ? { headers } : {}),
       ...(args.body !== undefined ? { body: args.body } : {}),
+      ...(typeof args.body_base64 === 'string' ? { bodyBase64: args.body_base64 } : {}),
+      ...(formFields !== undefined ? { formFields } : {}),
+      ...(formFiles !== undefined ? { formFiles } : {}),
     })
     return textResult(JSON.stringify(res, null, 2), {
       id,
@@ -2085,6 +2125,9 @@ async function runEndpoints(args: Record<string, unknown>) {
       status: res.status,
       ...(res.headers ? { headers: res.headers } : {}),
       body: res.body,
+      ...(res.bodyBase64 !== undefined ? { bodyBase64: res.bodyBase64 } : {}),
+      ...(res.isBase64 ? { isBase64: true } : {}),
+      ...(res.chunks !== undefined ? { chunks: res.chunks } : {}),
     })
   }
   if (action === 'run_script') {
