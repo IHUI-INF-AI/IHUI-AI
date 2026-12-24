@@ -10512,6 +10512,26 @@
       "edit": "編集",
       "copy": "コピー",
       "del": "削除"
+    },
+    "agentLibraryInstructions": {
+      "saved": "指示を保存しました",
+      "saveFailed": "保存に失敗しました",
+      "defaultSetName": "指示セット {n}",
+      "title": "指示 Instructions",
+      "desc": "共有指示はすべての Agent に適用されます。指示セットは Agent ごとに指定でき、管理ブロックにのみ書き込むため、既存のルールは上書きされません。",
+      "addSet": "指示セットを追加",
+      "save": "指示を保存",
+      "sharedLabel": "共有指示",
+      "sharedPlaceholder": "例：すべてのプロジェクトでまず AGENTS.md を読み、変更前にバックアップし、返信は中国語を保つ。",
+      "empty": "対象を指定した指示セットはまだありません。",
+      "setIdAria": "指示セット id",
+      "setIdPlaceholder": "id（英数字）",
+      "setNameAria": "指示セット名",
+      "setNamePlaceholder": "指示セット名",
+      "deleteSetAria": "指示セット {id} を削除",
+      "setTextAria": "指示セット {id} の内容",
+      "setTextPlaceholder": "この指示は選択した Agent に追記されます",
+      "agentsLabel": "対象 Agent（未チェック = すべて）："
     }
   },
   "connectors": {
