@@ -1919,7 +1919,9 @@ function applyTableStructures(
       } else if (op.kind === 'insertCol') {
         if (!grid || cols.length === 0 || op.index > cols.length) return 'cell-missing'
         const templateIndex = Math.max(0, Math.min(op.index - 1, cols.length - 1))
-        const width = Number(cols[templateIndex].getAttribute('w')) || 0
+        const templateCol = cols[templateIndex]
+        if (!templateCol) return 'cell-missing'
+        const width = Number(templateCol.getAttribute('w')) || 0
         const newCol = doc.createElementNS(A_NS, 'a:gridCol')
         newCol.setAttribute('w', String(width))
         grid.insertBefore(newCol, cols[op.index] ?? null)
@@ -1927,6 +1929,7 @@ function applyTableStructures(
           const tcs = directChildren(tr, 'tc')
           if (tcs.length === 0) continue
           const templateTc = tcs[Math.min(templateIndex, tcs.length - 1)]
+          if (!templateTc) continue
           const clone = templateTc.cloneNode(true) as Element
           blankTableCellClone(clone, doc)
           tr.insertBefore(clone, tcs[op.index] ?? null)
@@ -1935,12 +1938,15 @@ function applyTableStructures(
       } else if (op.kind === 'deleteCol') {
         if (!grid || cols.length === 0 || op.index >= cols.length) return 'cell-missing'
         if (cols.length <= 1) return 'table-last-cell'
-        const width = Number(cols[op.index].getAttribute('w')) || 0
-        grid.removeChild(cols[op.index])
+        const targetCol = cols[op.index]
+        if (!targetCol) return 'cell-missing'
+        const width = Number(targetCol.getAttribute('w')) || 0
+        grid.removeChild(targetCol)
         for (const tr of rows) {
           const tcs = directChildren(tr, 'tc')
-          if (op.index >= tcs.length) return 'cell-missing'
-          tr.removeChild(tcs[op.index])
+          const targetTc = tcs[op.index]
+          if (!targetTc) return 'cell-missing'
+          tr.removeChild(targetTc)
         }
         adjustTableFrameExt(frame, 'cx', -width)
       } else {
@@ -1952,7 +1958,6 @@ function applyTableStructures(
 }
 
 function applyTableGeometryEdits(
-  doc: Document,
   frames: readonly Element[],
   edits: readonly PptxSlideTableGeometryEdit[] | undefined,
 ): PptxPatchReason | null {
@@ -2094,7 +2099,7 @@ function applySlideEdits(
   const frames = descendants(doc.documentElement, 'graphicFrame')
   const structureError = applyTableStructures(doc, frames, plan.tableStructures)
   if (structureError) return structureError
-  const geometryError = applyTableGeometryEdits(doc, frames, plan.tableGeometry)
+  const geometryError = applyTableGeometryEdits(frames, plan.tableGeometry)
   if (geometryError) return geometryError
   if (cellEdits && cellEdits.length > 0) {
     for (const edit of cellEdits) {
@@ -2928,7 +2933,7 @@ export async function patchPptxEdits(
     }
     const slideGeometry = tableGeometryBySlide.get(slideIndex) ?? []
     if (slideGeometry.length > 0) {
-      const geometryError = applyTableGeometryEdits(doc, frames, slideGeometry)
+      const geometryError = applyTableGeometryEdits(frames, slideGeometry)
       if (geometryError) return { changed: 0, reason: geometryError }
     }
     const slideCellEdits = cellBySlide.get(slideIndex) ?? []
