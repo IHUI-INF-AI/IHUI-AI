@@ -5,17 +5,18 @@
 /**
  * 申报准备看板(2026-12-17 立):把「什么时候该报、现在该准备什么材料」摆到台面上。
  *
- * 取未来 horizonDays 天内(含已逾期 30 天)未完成(非 accepted)的申报任务,
- * 按截止日排序,每条带上建议开始准备日、紧急度与对应税种的备料清单。
+ * 取未来 horizonDays 天内(含已逾期 30 天)待申报与已受理但尚未完成全闭环的申报任务,
+ * 按截止日排序,每条带上建议开始准备日、紧急度与对应税种的备料清单/后续办税动作。
  */
 
-import { and, asc, eq, gte, inArray, lte, or, type SQL } from 'drizzle-orm'
+import { and, asc, eq, gte, inArray, isNull, lte, or, type SQL } from 'drizzle-orm'
 
 import { db } from '../../db/index.js'
-import { finClient, finFilingReturn, finFilingTask } from '@ihui/database'
+import { finClient, finFilingReturn, finFilingTask, finVoucher } from '@ihui/database'
 import { AppError } from '../../errors/AppError.js'
 import { autoCheckReturn, type ReturnAutoCheckResult } from './filing-return-auto-check.js'
 import { publicCertificateMeta, readTaxCertificateMeta } from './filing-certificate-service.js'
+import { taxPaymentSourceRef } from './tax-accrual-voucher.js'
 import { fromCents, toCents } from './money.js'
 import { readReconcile } from './filing-reconcile-service.js'
 import {
@@ -53,6 +54,8 @@ export type PrepNextAction =
   | 'pay_tax'
   | 'reconcile_payment'
   | 'fetch_certificate'
+  | 'bind_ledger'
+  | 'book_payment_voucher'
   | 'completed'
   | 'wait'
 
@@ -67,6 +70,8 @@ export const PREP_NEXT_ACTION_LABELS: Record<PrepNextAction, string> = {
   pay_tax: '在电子税务局自动缴款',
   reconcile_payment: '核对缴款金额与到账状态',
   fetch_certificate: '自动取回完税凭证并归档',
+  bind_ledger: '绑定账套后生成缴税凭证',
+  book_payment_voucher: '生成缴税凭证并挂接完税凭证',
   completed: '已完成申报缴款与凭证归档',
   wait: '等待后续流转',
 }
@@ -75,6 +80,8 @@ export interface PrepTaxContext {
   taxAmount?: string | null
   paidAmount?: string | null
   certificateArchived?: boolean
+  hasLedger?: boolean
+  hasPaymentVoucher?: boolean
 }
 
 export interface PrepReturnLite {
@@ -108,7 +115,10 @@ export function derivePrepNextAction(
     if (taxCents <= 0) return 'completed'
     if (paidCents < taxCents) return paidCents === 0 ? 'pay_tax' : 'reconcile_payment'
     if (paidCents > taxCents) return 'reconcile_payment'
-    return tax.certificateArchived ? 'completed' : 'fetch_certificate'
+    if (!tax.certificateArchived) return 'fetch_certificate'
+    if (tax.hasLedger === false) return 'bind_ledger'
+    if (tax.hasPaymentVoucher === false) return 'book_payment_voucher'
+    return 'completed'
   }
   if (returns.length === 0) return taskStatus === 'drafted' ? 'wait' : 'generate_return'
   if (returns.some((r) => !r.autoCheckOk)) return 'fix_blockers'
@@ -181,6 +191,7 @@ export interface FilingPrepSummary {
   unpaid: number
   unpaidAmount: string
   certificatePending: number
+  voucherPending: number
   completed: number
   byNextAction: Record<PrepNextAction, number>
 }
@@ -208,6 +219,8 @@ interface FilingPrepItem {
   taxAmount: string | null
   paidAmount: string | null
   unpaidAmount: string | null
+  ledgerId: string | null
+  paymentVoucherId: string | null
   certificateArchived: boolean
   certificateDownloadPath: string | null
   nextAction: PrepNextAction
@@ -259,6 +272,7 @@ export async function filingPrepBoard(params?: {
       taxableBase: finFilingTask.taxableBase,
       taxAmount: finFilingTask.taxAmount,
       paidAmount: finFilingTask.paidAmount,
+      ledgerId: finFilingTask.ledgerId,
       receiptPayload: finFilingTask.receiptPayload,
     })
     .from(finFilingTask)
@@ -293,6 +307,24 @@ export async function filingPrepBoard(params?: {
     list.push(ret)
     returnsByTask.set(ret.taskId, list)
   }
+
+  const acceptedTaskIds = rows.filter((r) => r.status === 'accepted').map((r) => r.taskId)
+  const voucherRows =
+    acceptedTaskIds.length === 0
+      ? []
+      : await db
+          .select({ id: finVoucher.id, sourceRef: finVoucher.sourceRef })
+          .from(finVoucher)
+          .where(
+            and(
+              inArray(
+                finVoucher.sourceRef,
+                acceptedTaskIds.map((taskId) => taxPaymentSourceRef(taskId)),
+              ),
+              isNull(finVoucher.deletedAt),
+            ),
+          )
+  const voucherIdBySourceRef = new Map(voucherRows.map((v) => [v.sourceRef, v.id]))
 
   const items: FilingPrepItem[] = rows.map((r) => {
     const dueDate = r.dueDate.slice(0, 10)
@@ -336,6 +368,10 @@ export async function filingPrepBoard(params?: {
     const unpaidCents = Math.max(0, taxCents - paidCents)
     const certMeta = readTaxCertificateMeta(r.receiptPayload)
     const certificateArchived = Boolean(certMeta)
+    const paymentVoucherId =
+      r.status === 'accepted'
+        ? (voucherIdBySourceRef.get(taxPaymentSourceRef(r.taskId)) ?? null)
+        : null
     const nextAction = derivePrepNextAction(
       r.status,
       returns.map((ret) => ({
@@ -345,7 +381,13 @@ export async function filingPrepBoard(params?: {
         reconcile: ret.reconcile,
       })),
       r.status === 'accepted'
-        ? { taxAmount: r.taxAmount, paidAmount: r.paidAmount, certificateArchived }
+        ? {
+            taxAmount: r.taxAmount,
+            paidAmount: r.paidAmount,
+            certificateArchived,
+            hasLedger: Boolean(r.ledgerId),
+            hasPaymentVoucher: Boolean(paymentVoucherId),
+          }
         : undefined,
     )
     return {
@@ -368,6 +410,8 @@ export async function filingPrepBoard(params?: {
       taxAmount: r.taxAmount ?? null,
       paidAmount: r.paidAmount ?? null,
       unpaidAmount: r.status === 'accepted' ? fromCents(unpaidCents) : null,
+      ledgerId: r.ledgerId ?? null,
+      paymentVoucherId,
       certificateArchived,
       certificateDownloadPath:
         certMeta && r.status === 'accepted'
@@ -417,6 +461,9 @@ export async function filingPrepBoard(params?: {
       items.reduce((sum, i) => sum + (i.unpaidAmount ? safeCents(i.unpaidAmount) : 0), 0),
     ),
     certificatePending: items.filter((i) => i.nextAction === 'fetch_certificate').length,
+    voucherPending: items.filter(
+      (i) => i.nextAction === 'bind_ledger' || i.nextAction === 'book_payment_voucher',
+    ).length,
     completed: items.filter((i) => i.nextAction === 'completed').length,
     byNextAction,
   }

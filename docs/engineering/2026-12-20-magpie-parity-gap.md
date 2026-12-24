@@ -3926,3 +3926,14 @@
 - **验证读数**：`relay-magpie-artifacts-runtime.test.ts` **11/11** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 53 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用现有 `db` 运行时接口、`callDb`/`post` 错误码、`heardPaths` 监听通知与 `writeBatch`/文档写入链路，在原地扩展队列能力；未新增依赖或另起第二套数据库访问层。
 - **边界说明**：离线队列覆盖文档 `set/update/delete` 与 `writeBatch().commit()`，不覆盖需要先读取一致版本的 `runTransaction`；断网期间仍不提供读缓存，页面读取继续返回不可用错误；IndexedDB 持久化用模拟对象验证，未在真实浏览器做断网切换截图验收，生产独立服务器尚未部署本批。
+
+### 第 519 批（2026-12-25）：制品管理面板展示与编辑 icon（平台独占：Web 管理端）
+
+- **缺口与目标**：上游 Work › Artifacts 列表返回并展示制品 `icon`（emoji 或短关键词），本仓管理接口与 MCP 早已支持写入/读取 `icon`，但 Web 管理面板列表没有呈现，重命名对话框也无法维护它，用户设了图标却看不到。
+- **实现**：
+  - `apps/web/app/(main)/admin/relay/insights/components/artifacts-admin-model.ts` 新增 `artifactIconLabel(icon)` 纯函数：修剪空白、按 Unicode 字符截到 32 个（避免把 emoji 切成半个），空值返回空串。
+  - `artifacts-admin-panel.tsx` 每行标题前展示中性色图标徽标（`data-testid=artifact-icon-<id>`，无图标不占位）；重命名对话框新增「图标」输入（`maxLength=32`，提示「表情符号或短关键词，留空清除」），保存时随标题一起提交 `icon`，继续复用既有 `/api/admin/relay/artifacts/meta` 与 `relay-magpie-artifacts-manage.ts`。
+  - 新增 `apps/web/src/app-tests/artifacts-admin-icon.test.ts` 覆盖空值、修剪、长度截断与 emoji 完整保留。
+- **验证读数**：`artifacts-admin-icon.test.ts` **2/2** 通过；Prettier 通过；新前端文件已注入水印；快照不含完整 `apps/web` 依赖图，未运行整站 Web 类型检查。
+- **复用说明**：复用现有管理面板、`AdminArtifact.icon` 类型、`/api/admin/relay/artifacts/meta` 管理接口与 `relay-magpie-artifacts-manage.ts` 的 icon 校验/存储，未新增后端字段、接口或第二套状态。
+- **边界说明**：平台独占：Web 管理端（管理员运维面板，RN/小程序无对应管理屏）；本轮未做真实浏览器截图验收，生产独立服务器尚未部署本批。

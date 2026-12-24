@@ -39,6 +39,7 @@ import { Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
 import { useConfirm } from '@/hooks/use-confirm'
 import {
   ARTIFACTS_ADMIN_QUERY_KEY,
+  artifactIconLabel,
   artifactsAdminRequest,
   filterAdminArtifacts,
   folderNamesOf,
@@ -85,6 +86,7 @@ interface DuplicateResult {
 interface MetaBody {
   id: string
   title?: string
+  icon?: string
   pinned?: boolean
   archived?: boolean
   folder?: string
@@ -102,6 +104,7 @@ export function ArtifactsAdminPanel() {
   const [guideOpen, setGuideOpen] = React.useState(true)
   const [renameId, setRenameId] = React.useState<string | null>(null)
   const [renameValue, setRenameValue] = React.useState('')
+  const [iconValue, setIconValue] = React.useState('')
   const [folderId, setFolderId] = React.useState<string | null>(null)
   const [folderValue, setFolderValue] = React.useState('')
   const [storageId, setStorageId] = React.useState<string | null>(null)
@@ -203,6 +206,7 @@ export function ArtifactsAdminPanel() {
 
   const openRename = (item: AdminArtifact) => {
     setRenameValue(item.title)
+    setIconValue(item.icon ?? '')
     setRenameId(item.id)
   }
 
@@ -217,7 +221,7 @@ export function ArtifactsAdminPanel() {
     const title = renameValue.trim()
     if (!title) return
     metaMut.mutate(
-      { id: renameTarget.id, title },
+      { id: renameTarget.id, title, icon: artifactIconLabel(iconValue) },
       {
         onSuccess: () => {
           toast.success('标题已更新')
@@ -453,6 +457,7 @@ export function ArtifactsAdminPanel() {
                 {visible.map((item) => {
                   const pendingMeta = metaMut.isPending && metaMut.variables?.id === item.id
                   const pendingDup = duplicateMut.isPending && duplicateMut.variables === item.id
+                  const iconLabel = artifactIconLabel(item.icon)
                   return (
                     <div
                       key={item.id}
@@ -484,14 +489,25 @@ export function ArtifactsAdminPanel() {
                               </span>
                             )}
                           </div>
-                          <a
-                            href={item.url}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="block truncate text-body font-medium hover:underline"
-                          >
-                            {item.title || item.id}
-                          </a>
+                          <div className="flex min-w-0 items-center gap-1.5">
+                            {iconLabel && (
+                              <span
+                                className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-label leading-none text-muted-foreground"
+                                title="制品图标"
+                                data-testid={`artifact-icon-${item.id}`}
+                              >
+                                {iconLabel}
+                              </span>
+                            )}
+                            <a
+                              href={item.url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="min-w-0 truncate text-body font-medium hover:underline"
+                            >
+                              {item.title || item.id}
+                            </a>
+                          </div>
                           {item.description && (
                             <p className="line-clamp-2 text-label text-muted-foreground">
                               {item.description}
@@ -624,6 +640,16 @@ export function ArtifactsAdminPanel() {
                 maxLength={200}
                 autoFocus
                 onChange={(e) => setRenameValue(e.target.value)}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="artifact-icon-input">图标</Label>
+              <Input
+                id="artifact-icon-input"
+                value={iconValue}
+                maxLength={32}
+                placeholder="表情符号或短关键词，留空清除"
+                onChange={(e) => setIconValue(e.target.value)}
               />
             </div>
             <div className="flex flex-wrap justify-end gap-2">

@@ -100,4 +100,9 @@ if (-not (Test-Path "$webDist\BUILD_ID")) {
 $nodeExe = @('C:\DevEnv\runtimes\node\node.exe', 'D:\DevEnv\runtimes\node\node.exe', 'C:\DevEnv\runtimes\node22\node.exe', 'D:\DevEnv\runtimes\node22\node.exe') | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
 if (-not $nodeExe) { Write-Host "[IHUI-WEB] 找不到 node.exe(已试 C/D 盘 runtimes),拒绝启动" -ForegroundColor Red; exit 1 }
 & $nodeExe node_modules/next/dist/bin/next start -H $webHost -p $webPort
+# 2026-12-25：透传 Node 真实退出码。此前脚本结尾直接结束，PowerShell 默认以 0 退出，
+# 把 Node 堆溢出/崩溃吞成“正常退出”，NSSM 日志与看门都看不到真实死因。
+$nodeExit = $LASTEXITCODE
+if ($null -eq $nodeExit) { $nodeExit = 1 }
+exit $nodeExit
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
