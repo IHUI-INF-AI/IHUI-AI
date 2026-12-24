@@ -144,7 +144,11 @@ export function StudyPlanScreen({
           refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
         >
           {items.length === 0 ? (
-            <EmptyState title={t('studyPlan.empty')} colorScheme={colorScheme} />
+            <EmptyState
+              title={t('studyPlan.empty')}
+              aiPrompt={`我是「智汇AI」App 的用户，刚从「学习计划」页点了「问 AI」。已知事实：1. 该页显示「暂无学习计划」；2. 智汇AI 的学习计划页展示的是已报名课程产生的学习进度，目前账号没有已报名课程记录；3. 该页本身没有直接新建个人学习计划的入口，可以到「全部功能 → 学习 → 课程」报名课程，报名后这里会生成学习记录。请只依据以上事实直接回答，不要编造不存在的按钮、分类或功能，也不要让我联系客服、重装、换 App 或重新登录。用简短中文分两点说清：为什么为空、现在具体从哪里进入。`}
+              colorScheme={colorScheme}
+            />
           ) : (
             items.map((item) => {
               if (renderItem) return <View key={item.id}>{renderItem(item)}</View>

@@ -249,7 +249,7 @@ import { useModelConfigStore } from '../stores/model-config-store'
 import { PanelLeftRounded } from '../components/PanelLeftRounded'
 import { ModelScopeSwitch, type ModelListItem } from '../components/ModelPickerList'
 import { ModelPickerDialog } from '../components/ModelPickerDialog'
-import { buildRnModelPickerItems } from '../lib/model-catalog-picker'
+import { buildRnModelPickerItems, pickDefaultRnChatModel } from '../lib/model-catalog-picker'
 import { ContextLimitAxis } from '../components/ContextLimitAxis'
 import { ReasoningEffortAxis } from '../components/ReasoningEffortAxis'
 import type { AgentListItem } from '../components/AgentList'
@@ -932,6 +932,8 @@ export function ChatScreen() {
   const [turnNote, setTurnNote] = useState<string | undefined>(undefined)
   const realtimeSessionRef = useRef<string | null>(null)
   const [modelsRaw, setModelsRaw] = useState<LlmModel[]>(FALLBACK_MODELS)
+  // 问 AI 待发槽等默认模型落定后再发，避免抢跑用兜底 auto/首个未校验档
+  const [modelsReady, setModelsReady] = useState(false)
   // 2026-12-03:来源切换键。默认「平台+运营池」;个人档只显示本人号池。
   const [poolScope, setPoolScope] = useState<'personal' | 'ops'>('ops')
   // 2026-12-04 与 Web/小程序/扩展同一可见性契约:普通用户没有号池来源概念，
@@ -1545,31 +1547,29 @@ export function ChatScreen() {
               (route.params?.modelId ? poolScopeForModelId(list, route.params.modelId) : 'ops'))
             : 'ops'
         setPoolScope(scope)
-        const scoped = groupChatModelsByScope(list, scope)
-        const routeModel =
-          route.params?.modelId && scoped.some((m) => m.id === route.params.modelId)
-            ? route.params.modelId
-            : undefined
-        const fallbackModel = scoped[0]
-        const def =
-          routeModel ??
-          (res.default && scoped.some((m) => m.id === res.default)
-            ? res.default
-            : fallbackModel?.id)
-        if (!def) {
+        // 默认值只从选择器过滤后的可选对话档里挑（2026-12-24）：服务端 default 可能
+        // 带厂商前缀别名或指向已隐藏档，不能直接信，也绝不回落到 modelsRaw[0]。
+        const picked = pickDefaultRnChatModel(list, scope, [
+          route.params?.modelId,
+          res.default,
+        ])
+        if (!picked) {
           setModelsRaw(FALLBACK_MODELS)
+          setModelChannel('platform')
+          setModelsReady(true)
           return
         }
-        const picked = scoped.find((m) => m.id === def)
-        setModel(def)
-        setModelChannel(picked?.channel ?? 'platform')
-        setModelPoolScope(picked?.pool_scope ?? scope)
+        setModel(picked.id)
+        setModelChannel(picked.channel ?? 'platform')
+        setModelPoolScope(picked.poolScope ?? scope)
+        setModelsReady(true)
       })
       .catch(() => {
         if (!cancelled) {
           setModelsRaw(FALLBACK_MODELS)
           setPoolScope('ops')
           setModelChannel('platform')
+          setModelsReady(true)
         }
       })
     return () => {
@@ -3755,11 +3755,13 @@ export function ChatScreen() {
    */
   useFocusEffect(
     useCallback(() => {
+      // 模型目录未落定前不消费待发槽：否则首发送会抢跑用未校验的兜底档。
+      if (!modelsReady) return
       const pendingAsk = takePendingAskPrompt()
       if (!pendingAsk) return
       setPrompt((prev) => (prev.trim().length > 0 ? prev : pendingAsk))
       void sendRef.current(pendingAsk)
-    }, []),
+    }, [modelsReady]),
   )
 
   /**
