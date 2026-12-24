@@ -11994,6 +11994,19 @@
       "balancePathLabel": "Balance Field Path (optional, supports ; segments, $ arithmetic and trailing @ time)",
       "balanceMethodLabel": "Balance Query Method",
       "balancePathPlaceholder": "data.balance;reset: quota.resetsAt@"
+    },
+    "relayPluginPi": {
+      "opFailed": "Operation failed, please try again later",
+      "loggedOut": "Logged out of {id}",
+      "noCredentials": "{id} has no saved login credentials",
+      "modelsRefreshed": "Refreshed model list for {id} ({count} models)",
+      "testReturned": "{id} test request returned HTTP {status}: {body}",
+      "piProviders": "pi Package Providers",
+      "loading": "Loading",
+      "providerCount": "{count} providers",
+      "rescan": "Rescan",
+      "pluginWarn": "Plugin {plugin} load warning: {error}",
+      "emptyPi": "No pi packages in the plugin directory yet (package.json with pi manifest, pi-package keyword or @earendil-works/pi-coding-agent dependency)."
     }
   },
   "connectors": {

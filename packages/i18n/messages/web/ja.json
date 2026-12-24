@@ -12024,6 +12024,19 @@
       "balancePathLabel": "残高フィールドパス(任意、; で複数段、$ 四則演算、末尾 @ 時刻に対応)",
       "balanceMethodLabel": "残高照会メソッド",
       "balancePathPlaceholder": "data.balance;リセット: quota.resetsAt@"
+    },
+    "relayPluginPi": {
+      "opFailed": "操作に失敗しました。しばらくしてから再試行してください",
+      "loggedOut": "{id} からログアウトしました",
+      "noCredentials": "{id} には保存されたログイン情報がありません",
+      "modelsRefreshed": "{id} のモデル一覧を更新しました({count} 件)",
+      "testReturned": "{id} のテストリクエストは HTTP {status} を返しました：{body}",
+      "piProviders": "pi パッケージ Provider",
+      "loading": "読み込み中",
+      "providerCount": "{count} 件の Provider",
+      "rescan": "再スキャン",
+      "pluginWarn": "プラグイン {plugin} の読み込み警告：{error}",
+      "emptyPi": "プラグインディレクトリに pi パッケージがまだありません(package.json に pi マニフェスト、pi-package キーワード、または @earendil-works/pi-coding-agent 依存)。"
     }
   },
   "connectors": {
