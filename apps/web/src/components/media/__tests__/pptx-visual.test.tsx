@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import JSZip from 'jszip'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -43,6 +43,7 @@ const NS =
 
 function shapeXml(options: {
   readonly name: string
+  readonly id?: number
   readonly type?: string
   readonly x: number
   readonly y: number
@@ -69,7 +70,7 @@ function shapeXml(options: {
       ? `<a:solidFill><a:schemeClr val="${options.scheme}"/></a:solidFill>`
       : ''
   return `<p:sp>
-    <p:nvSpPr><p:cNvPr id="2" name="${options.name}"/><p:cNvSpPr/>${ph}</p:nvSpPr>
+    <p:nvSpPr><p:cNvPr id="${options.id ?? 2}" name="${options.name}"/><p:cNvSpPr/>${ph}</p:nvSpPr>
     <p:spPr><a:xfrm${rot}><a:off x="${options.x}" y="${options.y}"/><a:ext cx="${options.cx}" cy="${options.cy}"/></a:xfrm>${fill}</p:spPr>
     <p:txBody><a:bodyPr anchor="ctr"/><a:lstStyle/>
       <a:p><a:pPr algn="ctr"/><a:r><a:rPr sz="${options.size ?? 1800}" b="1">${color}</a:rPr><a:t>${options.text}</a:t></a:r></a:p>
@@ -292,6 +293,88 @@ async function makeMasterThemePptx(): Promise<ArrayBuffer> {
   return zip.generateAsync({ type: 'arraybuffer' })
 }
 
+async function makeAnimatedPptx(): Promise<ArrayBuffer> {
+  const zip = new JSZip()
+  zip.file(
+    'ppt/presentation.xml',
+    `<?xml version="1.0"?><p:presentation ${NS}>
+      <p:sldIdLst><p:sldId id="256" r:id="rId1"/></p:sldIdLst>
+      <p:sldSz cx="12192000" cy="6858000"/>
+    </p:presentation>`,
+  )
+  zip.file(
+    'ppt/_rels/presentation.xml.rels',
+    `<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+      <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide1.xml"/>
+    </Relationships>`,
+  )
+  const shapes = [
+    shapeXml({
+      id: 2,
+      name: '第一项',
+      x: 914400,
+      y: 914400,
+      cx: 6096000,
+      cy: 914400,
+      text: '第一项',
+    }),
+    shapeXml({
+      id: 3,
+      name: '第二项',
+      x: 914400,
+      y: 2011680,
+      cx: 6096000,
+      cy: 914400,
+      text: '第二项',
+    }),
+    shapeXml({
+      id: 4,
+      name: '第三项',
+      x: 914400,
+      y: 3108960,
+      cx: 6096000,
+      cy: 914400,
+      text: '第三项',
+    }),
+  ].join('')
+  zip.file(
+    'ppt/slides/slide1.xml',
+    `<?xml version="1.0"?><p:sld ${NS}><p:cSld><p:spTree>
+      <p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>
+      <p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>
+      ${shapes}
+    </p:spTree></p:cSld>
+    <p:timing><p:tnLst><p:par><p:cTn id="1" dur="indefinite" nodeType="tmRoot"><p:childTnLst><p:seq>
+      <p:cTn id="2" dur="indefinite" nodeType="mainSeq"><p:childTnLst>
+        <p:par><p:cTn id="3" nodeType="clickEffect" presetClass="entr" presetID="10">
+          <p:stCondLst><p:cond delay="0"/></p:stCondLst>
+          <p:childTnLst><p:animEffect transition="in" filter="fade"><p:cBhvr>
+            <p:cTn id="4" dur="600"/><p:tgtEl><p:spTgt spid="2"/></p:tgtEl>
+          </p:cBhvr></p:animEffect></p:childTnLst>
+        </p:cTn></p:par>
+        <p:par><p:cTn id="5" nodeType="clickEffect" presetClass="entr" presetID="22">
+          <p:stCondLst><p:cond delay="0"/></p:stCondLst>
+          <p:childTnLst><p:animEffect transition="in" filter="wipe(left)"><p:cBhvr>
+            <p:cTn id="6" dur="800"/><p:tgtEl><p:spTgt spid="3"/></p:tgtEl>
+          </p:cBhvr></p:animEffect></p:childTnLst>
+        </p:cTn></p:par>
+        <p:par><p:cTn id="7" nodeType="withEffect" presetClass="entr" presetID="1">
+          <p:stCondLst><p:cond delay="200"/></p:stCondLst>
+          <p:childTnLst><p:set><p:cBhvr><p:cTn id="8" dur="1"/>
+            <p:tgtEl><p:spTgt spid="4"/></p:tgtEl>
+          </p:cBhvr></p:set></p:childTnLst>
+        </p:cTn></p:par>
+      </p:childTnLst></p:cTn>
+    </p:seq></p:childTnLst></p:cTn></p:par></p:tnLst></p:timing>
+  </p:sld>`,
+  )
+  zip.file(
+    'ppt/slides/_rels/slide1.xml.rels',
+    '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"/>',
+  )
+  return zip.generateAsync({ type: 'arraybuffer' })
+}
+
 /** PowerPoint 默认模板常见形态:正文占位符只写 idx、type 省略且无 xfrm。 */
 async function makePptxIdxOnlyPlaceholder(): Promise<ArrayBuffer> {
   const zip = new JSZip()
@@ -502,6 +585,80 @@ describe('parsePptxVisual', () => {
     const pageIndex = shapes.indexOf(pageText)
     expect(masterIndex).toBeLessThan(layoutIndex)
     expect(layoutIndex).toBeLessThan(pageIndex)
+  })
+
+  it('解析对象动画时间轴并按点击分组', async () => {
+    const deck = await parsePptxVisual(await makeAnimatedPptx())
+    const slide = deck.slides[0]
+    expect(slide?.shapes.map((shape) => shape.shapeId)).toEqual(['2', '3', '4'])
+    expect(slide?.animations).toEqual([
+      {
+        steps: [
+          {
+            trigger: 'click',
+            effect: 'fade-in',
+            shapeIndexes: [0],
+            durationMs: 600,
+            delayMs: 0,
+          },
+        ],
+      },
+      {
+        steps: [
+          {
+            trigger: 'click',
+            effect: 'wipe-in',
+            shapeIndexes: [1],
+            durationMs: 800,
+            delayMs: 0,
+          },
+          {
+            trigger: 'with',
+            effect: 'appear',
+            shapeIndexes: [2],
+            durationMs: 1,
+            delayMs: 200,
+          },
+        ],
+      },
+    ])
+  })
+
+  it('放映时按点击逐步播放入场动画并支持回退重置', async () => {
+    render(<PptxPreview data={await makeAnimatedPptx()} />)
+    await screen.findByTestId('pptx-visual-deck')
+    fireEvent.click(screen.getByTestId('pptx-slideshow-start'))
+    const stage = screen.getByTestId('pptx-slideshow-slide')
+    expect(stage.getAttribute('data-animation-groups')).toBe('2')
+    expect(stage.getAttribute('data-animation-shown')).toBe('0')
+    const animatedShape = (text: string): HTMLElement | null =>
+      within(stage).getByText(text).closest('[data-testid="pptx-animated-shape"]')
+    expect(animatedShape('第一项')?.getAttribute('data-animation-phase')).toBe('pending')
+    expect(animatedShape('第一项')?.style.opacity).toBe('0')
+    expect(animatedShape('第三项')?.getAttribute('data-animation-phase')).toBe('pending')
+
+    fireEvent.click(screen.getByTestId('pptx-slideshow-next'))
+    expect(stage.getAttribute('data-animation-shown')).toBe('1')
+    expect(animatedShape('第一项')?.getAttribute('data-animation-phase')).toBe('playing')
+    expect(animatedShape('第一项')?.style.animation).toContain('pptx-anim-fade-in 600ms')
+    expect(animatedShape('第二项')?.getAttribute('data-animation-phase')).toBe('pending')
+
+    fireEvent.keyDown(window, { key: 'ArrowRight' })
+    expect(stage.getAttribute('data-animation-shown')).toBe('2')
+    expect(animatedShape('第二项')?.style.animation).toContain('pptx-anim-wipe-in 800ms')
+    expect(animatedShape('第三项')?.style.animation).toContain('pptx-anim-appear 1ms')
+    expect(animatedShape('第三项')?.style.animation).toContain('200ms both')
+    expect((screen.getByTestId('pptx-slideshow-next') as HTMLButtonElement).disabled).toBe(true)
+
+    fireEvent.keyDown(window, { key: 'ArrowLeft' })
+    expect(stage.getAttribute('data-animation-shown')).toBe('1')
+    expect(animatedShape('第二项')?.getAttribute('data-animation-phase')).toBe('pending')
+
+    fireEvent.click(screen.getByTestId('pptx-slideshow-exit'))
+    fireEvent.click(screen.getByTestId('pptx-slideshow-start'))
+    expect(screen.getByTestId('pptx-slideshow-slide').getAttribute('data-animation-shown')).toBe(
+      '0',
+    )
   })
 
   it('支持全屏幻灯片放映,方向键切页、按钮切页并可退出', async () => {
