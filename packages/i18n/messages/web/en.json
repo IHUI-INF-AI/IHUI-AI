@@ -17298,7 +17298,8 @@
     "image": "Insert image",
     "wordCount": "{count} words",
     "readingTime": "About {minutes} min",
-    "autoSaved": "Auto saved"
+    "autoSaved": "Auto saved",
+    "skeletonLoading": "Loading editor…"
   },
   "edu": {
     "qa": {
@@ -21565,7 +21566,8 @@
   },
   "mentionSearch": {
     "keywordAriaLabel": "Keyword",
-    "mentionTypeAriaLabel": "Mention type"
+    "mentionTypeAriaLabel": "Mention type",
+    "searchFailed": "Search failed"
   },
   "mobileDashboardPage": {
     "dauTrend": {
@@ -25894,7 +25896,8 @@
       "scanQR": "Scan the QR code with an authenticator app",
       "statusLoadFailed": "Failed to load two-factor authentication status",
       "title": "Two-Factor Authentication",
-      "verify": "Verify & enable"
+      "verify": "Verify & enable",
+      "copySecretAria": "Copy two-factor authentication secret"
     },
     "appPermission": "App Permissions",
     "changePassword": "Change Password",
@@ -26041,7 +26044,8 @@
     "billing": {
       "loginRequired": "Sign in to view billing rules, usage, and invoices"
     },
-    "operationFailedRetry": "Operation failed. Please try again later."
+    "operationFailedRetry": "Operation failed. Please try again later.",
+    "overviewLoadFailed": "Failed to load data"
   },
   "shareContentPage": {
     "aiGenerated": "Zhihui AI Generated",
@@ -27936,7 +27940,9 @@
     "workspacePermissionTitle": "Workspace folder access needs confirmation",
     "workspacePermissionDescription": "Folder access for \"{name}\" needs to be selected again after refresh before AI can read or write files. Click \"Add workspace\" and select the same folder again.",
     "workspaceRemoteTitle": "Local file tools are unavailable",
-    "workspaceRemoteDescription": "This desktop app is loading the online site with the \"Cloud\" engine, so the server cannot read your local disk. Go to Settings → Preferences → Execution engine, switch to \"Local\" and start the local service, or use the browser folder picker instead."
+    "workspaceRemoteDescription": "This desktop app is loading the online site with the \"Cloud\" engine, so the server cannot read your local disk. Go to Settings → Preferences → Execution engine, switch to \"Local\" and start the local service, or use the browser folder picker instead.",
+    "fileTooLarge": "File exceeds the size limit ({size} MB): {names}",
+    "maxSelectCount": "You can select up to {count} files at once"
   },
   "kanban": {
     "newTask": "New task",
@@ -38270,7 +38276,10 @@
     "syncLogStatusSuccess": "Success",
     "syncLogStatusFail": "Failed",
     "syncLogStatusSkipped": "Skipped",
-    "syncLogStatusRunning": "Running"
+    "syncLogStatusRunning": "Running",
+    "sortLatest": "Latest",
+    "sortHot": "Hot",
+    "sortBest": "Best"
   },
   "publishAcceptance": {
     "verified": "Verified",

@@ -17323,7 +17323,8 @@
     "image": "插入图片",
     "wordCount": "{count} 字",
     "readingTime": "约 {minutes} 分钟",
-    "autoSaved": "已自动保存"
+    "autoSaved": "已自动保存",
+    "skeletonLoading": "编辑器加载中…"
   },
   "edu": {
     "qa": {
@@ -21590,7 +21591,8 @@
   },
   "mentionSearch": {
     "keywordAriaLabel": "关键词",
-    "mentionTypeAriaLabel": "提及类型"
+    "mentionTypeAriaLabel": "提及类型",
+    "searchFailed": "搜索失败"
   },
   "mobileDashboardPage": {
     "dauTrend": {
@@ -25919,7 +25921,8 @@
       "scanQR": "使用 authenticator 扫描二维码",
       "statusLoadFailed": "双因素认证状态加载失败",
       "title": "双因素认证",
-      "verify": "验证并启用"
+      "verify": "验证并启用",
+      "copySecretAria": "复制两步验证密钥"
     },
     "appPermission": "应用权限",
     "changePassword": "修改密码",
@@ -26066,7 +26069,8 @@
     "billing": {
       "loginRequired": "登录后查看计费规则、用量与发票记录"
     },
-    "operationFailedRetry": "操作失败，请稍后重试"
+    "operationFailedRetry": "操作失败，请稍后重试",
+    "overviewLoadFailed": "数据加载失败"
   },
   "shareContentPage": {
     "aiGenerated": "智汇 AI 生成",
@@ -27961,7 +27965,9 @@
     "workspacePermissionTitle": "工作区目录授权需要重新确认",
     "workspacePermissionDescription": "「{name}」的目录授权在刷新后需要重新选择一次该目录,AI 才能继续读写文件。请点「添加工作区」重新选择同一目录。",
     "workspaceRemoteTitle": "本地文件工具当前不可用",
-    "workspaceRemoteDescription": "当前桌面端加载的是线上站点且引擎为「云端」,服务器读不到本机磁盘。请在 设置→偏好→执行引擎 切到「本地」并启动本机服务,或改用浏览器选择目录。"
+    "workspaceRemoteDescription": "当前桌面端加载的是线上站点且引擎为「云端」,服务器读不到本机磁盘。请在 设置→偏好→执行引擎 切到「本地」并启动本机服务,或改用浏览器选择目录。",
+    "fileTooLarge": "文件超过大小上限({size}MB):{names}",
+    "maxSelectCount": "单次最多选择 {count} 个文件"
   },
   "kanban": {
     "newTask": "新建任务",
@@ -38028,7 +38034,10 @@
     "syncLogStatusSuccess": "成功",
     "syncLogStatusFail": "失败",
     "syncLogStatusSkipped": "跳过",
-    "syncLogStatusRunning": "运行中"
+    "syncLogStatusRunning": "运行中",
+    "sortLatest": "最新",
+    "sortHot": "最热",
+    "sortBest": "最优"
   },
   "publishAcceptance": {
     "verified": "已验证",

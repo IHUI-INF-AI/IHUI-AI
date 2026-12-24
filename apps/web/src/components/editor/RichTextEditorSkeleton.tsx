@@ -4,6 +4,7 @@
 
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import {
   RICH_TEXT_FRAME_CLASS,
@@ -22,6 +23,7 @@ export function RichTextEditorSkeleton({
   variant = 'form',
   className,
 }: RichTextEditorSkeletonProps) {
+  const t = useTranslations('editor')
   return (
     <div
       aria-hidden="true"
@@ -33,7 +35,7 @@ export function RichTextEditorSkeleton({
         ))}
       </div>
       <div className={RICH_TEXT_SKELETON_BODY_CLASS[variant]}>
-        <span className="text-label text-muted-foreground">编辑器加载中…</span>
+        <span className="text-label text-muted-foreground">{t('skeletonLoading')}</span>
       </div>
     </div>
   )

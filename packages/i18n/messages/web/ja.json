@@ -17332,7 +17332,8 @@
     "image": "画像を挿入",
     "wordCount": "{count} 文字",
     "readingTime": "約 {minutes} 分",
-    "autoSaved": "自動保存しました"
+    "autoSaved": "自動保存しました",
+    "skeletonLoading": "エディターを読み込み中…"
   },
   "edu": {
     "qa": {
@@ -21599,7 +21600,8 @@
   },
   "mentionSearch": {
     "keywordAriaLabel": "キーワード",
-    "mentionTypeAriaLabel": "メンションタイプ"
+    "mentionTypeAriaLabel": "メンションタイプ",
+    "searchFailed": "検索に失敗しました"
   },
   "mobileDashboardPage": {
     "dauTrend": {
@@ -25718,7 +25720,8 @@
       "scanQR": "アプリでQRコードをスキャンしてください",
       "statusLoadFailed": "二要素認証の状態の読み込みに失敗しました",
       "title": "二要素認証",
-      "verify": "してあり"
+      "verify": "してあり",
+      "copySecretAria": "二要素認証のシークレットをコピー"
     },
     "appPermission": "アプリ権限",
     "changePassword": "パスワード変更",
@@ -25865,7 +25868,8 @@
     "billing": {
       "loginRequired": "ログインすると料金ルール、利用量、請求書を確認できます"
     },
-    "operationFailedRetry": "操作に失敗しました。後でもう一度お試しください。"
+    "operationFailedRetry": "操作に失敗しました。後でもう一度お試しください。",
+    "overviewLoadFailed": "データの読み込みに失敗しました"
   },
   "shareContentPage": {
     "aiGenerated": "Zhihui AI 生成",
@@ -27760,7 +27764,9 @@
     "workspacePermissionTitle": "ワークスペースフォルダの権限確認が必要です",
     "workspacePermissionDescription": "更新後、「{name}」のフォルダ権限を選び直す必要があります。AI がファイルを読み書きできるように、「ワークスペースを追加」を押して同じフォルダを選び直してください。",
     "workspaceRemoteTitle": "ローカルファイルツールは現在使用できません",
-    "workspaceRemoteDescription": "このデスクトップ版はオンラインサイトを読み込み、エンジンが「クラウド」になっているため、サーバーからローカルディスクを参照できません。「設定→環境設定→実行エンジン」で「ローカル」に切り替えてローカルサービスを起動するか、ブラウザのフォルダ選択をご利用ください。"
+    "workspaceRemoteDescription": "このデスクトップ版はオンラインサイトを読み込み、エンジンが「クラウド」になっているため、サーバーからローカルディスクを参照できません。「設定→環境設定→実行エンジン」で「ローカル」に切り替えてローカルサービスを起動するか、ブラウザのフォルダ選択をご利用ください。",
+    "fileTooLarge": "ファイルがサイズ上限（{size}MB）を超えています: {names}",
+    "maxSelectCount": "一度に選択できるファイルは最大 {count} 個です"
   },
   "kanban": {
     "newTask": "新規タスク",
@@ -38274,7 +38280,10 @@
     "syncLogStatusSuccess": "成功",
     "syncLogStatusFail": "失敗",
     "syncLogStatusSkipped": "スキップ",
-    "syncLogStatusRunning": "実行中"
+    "syncLogStatusRunning": "実行中",
+    "sortLatest": "最新",
+    "sortHot": "人気",
+    "sortBest": "おすすめ"
   },
   "publishAcceptance": {
     "verified": "確認済み",
