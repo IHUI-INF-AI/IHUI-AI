@@ -7,6 +7,7 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useDebouncedSearch } from '@/hooks/use-debounce'
+import { useTranslations } from 'next-intl'
 import { NativeSelect } from '@ihui/ui-react'
 
 import { confirmDialog } from '@/components/feedback'
@@ -35,6 +36,7 @@ import { ListPager, AdminPageContainer } from '@/components/common'
 import { AiDiagnosisCard } from '@/components/ai/ai-assist'
 
 export default function AiModelsPage() {
+  const t = useTranslations('adminAiModels')
   const qc = useQueryClient()
   const [search, setSearch] = React.useState('')
   const [provider, setProvider] = React.useState('')
@@ -113,7 +115,7 @@ export default function AiModelsPage() {
             body: JSON.stringify(formToBody(form)),
           }),
     onSuccess: () => {
-      toast.success(editingId ? '更新成功' : '创建成功')
+      toast.success(editingId ? t('page.updateSuccess') : t('page.createSuccess'))
       qc.invalidateQueries({ queryKey: ['admin', 'ai-model-config'] })
       closeDialog()
     },
@@ -134,16 +136,16 @@ export default function AiModelsPage() {
     mutationFn: (id: number) =>
       api<TestResult>(`/api/admin/ai-model-config/${id}/test`, { method: 'POST' }),
     onSuccess: (res) => {
-      toast.success(`连通测试成功 (${res.responseMs ?? 0}ms)`)
+      toast.success(t('page.connectSuccess', { ms: res.responseMs ?? 0 }))
       qc.invalidateQueries({ queryKey: ['admin', 'ai-model-config'] })
     },
-    onError: (e: Error) => toast.error(`测试失败: ${toUserFriendlyMessage(e)}`),
+    onError: (e: Error) => toast.error(t('page.testFailed', { message: toUserFriendlyMessage(e) })),
   })
 
   const deleteMut = useMutation({
     mutationFn: (id: number) => api(`/api/admin/ai-model-config/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
-      toast.success('删除成功')
+      toast.success(t('page.deleteSuccess'))
       qc.invalidateQueries({ queryKey: ['admin', 'ai-model-config'] })
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
@@ -173,14 +175,14 @@ export default function AiModelsPage() {
   function submit(e: React.FormEvent) {
     e.preventDefault()
     if (!form.name.trim() || !form.providerCode.trim() || !form.baseUrl.trim()) {
-      toast.error('名称、Provider Code、Base URL 必填')
+      toast.error(t('page.requiredFields'))
       return
     }
     saveMut.mutate()
   }
   function handleDelete(item: ModelRow) {
     void confirmDialog({
-      title: `确认删除「${item.name}」? 有模型行或调用流水时会被拒绝，建议先停用归档。`,
+      title: t('page.confirmDelete', { name: item.name }),
     }).then((ok) => {
       if (ok) deleteMut.mutate(item.id)
     })
@@ -239,17 +241,17 @@ export default function AiModelsPage() {
           }}
           plan={{
             id: 'ai-models-reload',
-            title: '模型配置加载失败',
+            title: t('page.loadFailedTitle'),
             steps: [
               {
                 id: 'reload-models',
-                label: '重新加载模型清单',
+                label: t('page.reloadModels'),
                 kind: 'read',
                 run: () => refetchList().then(() => undefined),
               },
               {
                 id: 'reload-governance',
-                label: '重新加载治理体检',
+                label: t('page.reloadGovernance'),
                 kind: 'read',
                 run: () => refetchGovernance().then(() => undefined),
               },
@@ -267,23 +269,23 @@ export default function AiModelsPage() {
           }}
           plan={{
             id: 'ai-model-retest',
-            title: `连通测试失败:${lastTested.name}`,
+            title: t('page.retestTitle', { name: lastTested.name }),
             steps: [
               {
                 id: 'reload-before-retest',
-                label: '重新加载模型清单',
+                label: t('page.reloadModels'),
                 kind: 'read',
                 run: () => refetchList().then(() => undefined),
               },
               {
                 id: 'retest',
-                label: `重新测试「${lastTested.name}」`,
+                label: t('page.retest', { name: lastTested.name }),
                 kind: 'write',
                 run: () => testMut.mutateAsync(lastTested.id).then(() => undefined),
               },
               {
                 id: 'reload-after-retest',
-                label: '刷新测试结果',
+                label: t('page.refreshTestResult'),
                 kind: 'read',
                 run: () => refetchList().then(() => undefined),
               },
@@ -310,7 +312,7 @@ export default function AiModelsPage() {
       />
 
       <ListPager
-        summary={`共 ${total} 条`}
+        summary={t('page.totalCount', { total })}
         page={page}
         totalPages={totalPages}
         pageLabel={`${page} / ${totalPages}`}
@@ -322,12 +324,12 @@ export default function AiModelsPage() {
               setPageSize(Number(e.target.value))
               setPage(1)
             }}
-            aria-label="每页条数"
+            aria-label={t('page.perPageLabel')}
           >
-            <option value={10}>10 / 页</option>
-            <option value={20}>20 / 页</option>
-            <option value={50}>50 / 页</option>
-            <option value={100}>100 / 页</option>
+            <option value={10}>{t('page.perPage', { count: 10 })}</option>
+            <option value={20}>{t('page.perPage', { count: 20 })}</option>
+            <option value={50}>{t('page.perPage', { count: 50 })}</option>
+            <option value={100}>{t('page.perPage', { count: 100 })}</option>
           </NativeSelect>
         }
         onPrev={() => setPage((p) => Math.max(1, p - 1))}

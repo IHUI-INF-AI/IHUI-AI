@@ -8,6 +8,7 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 import { eduApi, buildQs, type PageData } from '@/lib/edu'
 import { isNotFound } from '@/lib/api-error'
 import { cn } from '@/lib/utils'
@@ -39,6 +40,7 @@ interface LessonStudyReport {
 const PAGE_SIZE = 10
 
 export default function EduReportsLessonStudyPage() {
+  const t = useTranslations('admin.lessonStudyReportPage')
   const [page, setPage] = React.useState(1)
 
   const { data, isLoading, error, refetch } = useQuery({
@@ -61,24 +63,24 @@ export default function EduReportsLessonStudyPage() {
   const columns: Column<LessonStudyReport>[] = [
     {
       key: 'title',
-      title: '课程',
+      title: t('course'),
       render: (r) => <span className="font-medium">{r.title}</span>,
     },
     {
       key: 'categoryName',
-      title: '分类',
+      title: t('category'),
       render: (r) => <span className="text-muted-foreground">{r.categoryName ?? '-'}</span>,
     },
-    { key: 'signupCount', title: '报名人数', render: (r) => r.signupCount },
-    { key: 'viewCount', title: '浏览次数', render: (r) => r.viewCount },
+    { key: 'signupCount', title: t('signups'), render: (r) => r.signupCount },
+    { key: 'viewCount', title: t('views'), render: (r) => r.viewCount },
     {
       key: 'completedCount',
-      title: '已完成',
+      title: t('completed'),
       render: (r) => <span className="text-emerald-600">{r.completedCount}</span>,
     },
     {
       key: 'avgProgress',
-      title: '平均进度',
+      title: t('avgProgress'),
       render: (r) => (
         <div className="flex items-center gap-2">
           <div className="h-1.5 w-20 overflow-hidden rounded-xs bg-muted">
@@ -102,7 +104,7 @@ export default function EduReportsLessonStudyPage() {
 
   return (
     <AdminPageContainer>
-      <AdminPageHeading title="课程学习报表" subtitle="按课程统计报名、浏览、完成情况与平均进度" />
+      <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
 
       <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-3">
         <Card>
@@ -111,7 +113,7 @@ export default function EduReportsLessonStudyPage() {
               <Users className="h-5 w-5" />
             </div>
             <div>
-              <div className="text-body text-muted-foreground">本页报名人数</div>
+              <div className="text-body text-muted-foreground">{t('pageSignups')}</div>
               <div className="mt-0.5 text-heading font-semibold">{totalSignups}</div>
             </div>
           </CardContent>
@@ -122,7 +124,7 @@ export default function EduReportsLessonStudyPage() {
               <CheckCircle className="h-5 w-5" />
             </div>
             <div>
-              <div className="text-body text-muted-foreground">本页已完成</div>
+              <div className="text-body text-muted-foreground">{t('pageCompleted')}</div>
               <div className="mt-0.5 text-heading font-semibold">{totalCompleted}</div>
             </div>
           </CardContent>
@@ -133,7 +135,7 @@ export default function EduReportsLessonStudyPage() {
               <Clock className="h-5 w-5" />
             </div>
             <div>
-              <div className="text-body text-muted-foreground">本页平均进度</div>
+              <div className="text-body text-muted-foreground">{t('pageAvgProgress')}</div>
               <div className="mt-0.5 text-heading font-semibold">{avgProgress}%</div>
             </div>
           </CardContent>
@@ -144,7 +146,7 @@ export default function EduReportsLessonStudyPage() {
         <Button asChild variant="ghost" size="sm">
           <Link href="/admin/edu">
             <ChevronLeft className="h-4 w-4" />
-            返回
+            {t('back')}
           </Link>
         </Button>
       </div>
@@ -158,19 +160,19 @@ export default function EduReportsLessonStudyPage() {
           noEndpoint ? (
             <div className="py-3">
               <BarChart3 className="empty-state-icon" />
-              报表接口未配置
+              {t('endpointMissing')}
             </div>
           ) : error ? (
             <ErrorState
               dense
-              message="课程学习报表加载失败"
+              message={t('loadFailed')}
               hint={toUserFriendlyMessage(error)}
               onRetry={() => void refetch()}
             />
           ) : (
             <div className="py-3">
               <BarChart3 className="empty-state-icon" />
-              暂无数据
+              {t('noData')}
             </div>
           )
         }
