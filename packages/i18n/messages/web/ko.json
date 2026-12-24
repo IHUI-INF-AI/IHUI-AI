@@ -40493,6 +40493,12 @@
     "generatedCopy": "편집본 생성됨: {name}"
   },
   "pptxEdit": {
+    "tableInsertRowAbove": "위에 행 삽입",
+    "tableInsertRowBelow": "아래에 행 삽입",
+    "tableDeleteRow": "행 삭제",
+    "tableInsertColLeft": "왼쪽에 열 삽입",
+    "tableInsertColRight": "오른쪽에 열 삽입",
+    "tableDeleteCol": "열 삭제",
     "lineSpacing": "줄 간격",
     "lineSpacingAria": "{name} 줄 간격",
     "bullet": "글머리 기호",

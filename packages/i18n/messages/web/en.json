@@ -40489,6 +40489,12 @@
     "generatedCopy": "Edited copy created: {name}"
   },
   "pptxEdit": {
+    "tableInsertRowAbove": "Insert row above",
+    "tableInsertRowBelow": "Insert row below",
+    "tableDeleteRow": "Delete row",
+    "tableInsertColLeft": "Insert column left",
+    "tableInsertColRight": "Insert column right",
+    "tableDeleteCol": "Delete column",
     "lineSpacing": "Line spacing",
     "lineSpacingAria": "{name} line spacing",
     "bullet": "Bullets",

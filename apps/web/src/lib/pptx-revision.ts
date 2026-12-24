@@ -45,6 +45,7 @@ export type PptxPatchReason =
   | 'no-slides'
   | 'slide-missing'
   | 'table-missing'
+  | 'table-last-cell'
   | 'cell-missing'
   | 'image-invalid'
   | 'image-missing'
@@ -203,6 +204,23 @@ export interface PptxTableCellEdit {
   readonly text: string
 }
 
+export type PptxTableStructureOpKind = 'insertRow' | 'deleteRow' | 'insertCol' | 'deleteCol'
+
+export interface PptxTableStructureOp {
+  readonly kind: PptxTableStructureOpKind
+  /** 插入时的起始下标；删除时为目标行列下标。 */
+  readonly index: number
+}
+
+export interface PptxSlideTableStructureEdit {
+  readonly sourceIndex: number
+  readonly ops: readonly PptxTableStructureOp[]
+}
+
+export interface PptxTableStructureEdit extends PptxSlideTableStructureEdit {
+  readonly slideIndex: number
+}
+
 export interface PptxSlideTextEdit {
   readonly sourceIndex: number
   readonly text: string
@@ -255,6 +273,8 @@ export type PptxDeckSlide =
       readonly sourceIndex: number
       readonly textEdits?: readonly PptxSlideTextEdit[]
       readonly cellEdits?: readonly PptxSlideCellEdit[]
+      /** 调整原有表格的行列结构；先于单元格文本编辑应用。 */
+      readonly tableStructures?: readonly PptxSlideTableStructureEdit[]
       /** 只调整文本框位置与尺寸，不改动文字与段落格式。 */
       readonly boxEdits?: readonly PptxSlideBoxEdit[]
       /** 要删除的原有文本框（按幻灯片 XML 中 `<p:sp>` 的 0 基序号）。 */
@@ -297,6 +317,7 @@ export type PptxDeckSlide =
 export interface PptxContentEdits {
   readonly textEdits?: readonly PptxTextEdit[]
   readonly cellEdits?: readonly PptxTableCellEdit[]
+  readonly tableStructures?: readonly PptxTableStructureEdit[]
   /** 整份演示文稿的幻灯片结构计划；提供时按它重建顺序，支持新增、复制、删除与排序。 */
   readonly deck?: readonly PptxDeckSlide[]
 }
@@ -1563,6 +1584,98 @@ function buildBlankSlideXml(
 
 type PptxExistingSlidePlan = Extract<PptxDeckSlide, { kind: 'keep' | 'copy' }>
 
+function blankTableCellClone(tc: Element, doc: Document): void {
+  for (const attr of ['gridSpan', 'rowSpan', 'hMerge', 'vMerge']) tc.removeAttribute(attr)
+  const txBody = directChildren(tc, 'txBody')[0]
+  if (!txBody) return
+  const paragraphs = directChildren(txBody, 'p')
+  const template = paragraphs[0]?.cloneNode(true) as Element | undefined
+  for (const paragraph of paragraphs) txBody.removeChild(paragraph)
+  const blank = template ?? doc.createElementNS(A_NS, 'a:p')
+  for (const child of Array.from(blank.children)) {
+    if (child.localName === 'r' || child.localName === 'fld' || child.localName === 'br') {
+      blank.removeChild(child)
+    }
+  }
+  txBody.appendChild(blank)
+}
+
+function adjustTableFrameExt(frame: Element, axis: 'cx' | 'cy', delta: number): void {
+  if (!Number.isFinite(delta) || delta === 0) return
+  const xfrm = directChildren(frame, 'xfrm')[0]
+  const ext = xfrm ? directChildren(xfrm, 'ext')[0] : undefined
+  if (!ext) return
+  const current = Number(ext.getAttribute(axis)) || 0
+  ext.setAttribute(axis, String(Math.max(0, Math.round(current + delta))))
+}
+
+function applyTableStructures(
+  doc: Document,
+  frames: readonly Element[],
+  structures: readonly PptxSlideTableStructureEdit[] | undefined,
+): PptxPatchReason | null {
+  if (!structures || structures.length === 0) return null
+  for (const structure of structures) {
+    const frame = frames[structure.sourceIndex]
+    if (!frame) return 'table-missing'
+    const table = descendants(frame, 'tbl')[0]
+    if (!table) return 'table-missing'
+    for (const op of structure.ops) {
+      if (!Number.isInteger(op.index) || op.index < 0) return 'cell-missing'
+      const rows = directChildren(table, 'tr')
+      const grid = directChildren(table, 'tblGrid')[0]
+      const cols = grid ? directChildren(grid, 'gridCol') : []
+      if (op.kind === 'insertRow') {
+        if (rows.length === 0 || op.index > rows.length) return 'cell-missing'
+        const templateIndex = Math.max(0, Math.min(op.index - 1, rows.length - 1))
+        const template = rows[templateIndex]
+        const clone = template.cloneNode(true) as Element
+        for (const tc of directChildren(clone, 'tc')) blankTableCellClone(tc, doc)
+        const anchor = rows[op.index] ?? null
+        table.insertBefore(clone, anchor)
+        adjustTableFrameExt(frame, 'cy', Number(clone.getAttribute('h')) || 0)
+      } else if (op.kind === 'deleteRow') {
+        if (op.index >= rows.length) return 'cell-missing'
+        if (rows.length <= 1) return 'table-last-cell'
+        const target = rows[op.index]
+        const height = Number(target.getAttribute('h')) || 0
+        table.removeChild(target)
+        adjustTableFrameExt(frame, 'cy', -height)
+      } else if (op.kind === 'insertCol') {
+        if (!grid || cols.length === 0 || op.index > cols.length) return 'cell-missing'
+        const templateIndex = Math.max(0, Math.min(op.index - 1, cols.length - 1))
+        const width = Number(cols[templateIndex].getAttribute('w')) || 0
+        const newCol = doc.createElementNS(A_NS, 'a:gridCol')
+        newCol.setAttribute('w', String(width))
+        grid.insertBefore(newCol, cols[op.index] ?? null)
+        for (const tr of rows) {
+          const tcs = directChildren(tr, 'tc')
+          if (tcs.length === 0) continue
+          const templateTc = tcs[Math.min(templateIndex, tcs.length - 1)]
+          const clone = templateTc.cloneNode(true) as Element
+          blankTableCellClone(clone, doc)
+          tr.insertBefore(clone, tcs[op.index] ?? null)
+        }
+        adjustTableFrameExt(frame, 'cx', width)
+      } else if (op.kind === 'deleteCol') {
+        if (!grid || cols.length === 0 || op.index >= cols.length) return 'cell-missing'
+        if (cols.length <= 1) return 'table-last-cell'
+        const width = Number(cols[op.index].getAttribute('w')) || 0
+        grid.removeChild(cols[op.index])
+        for (const tr of rows) {
+          const tcs = directChildren(tr, 'tc')
+          if (op.index >= tcs.length) return 'cell-missing'
+          tr.removeChild(tcs[op.index])
+        }
+        adjustTableFrameExt(frame, 'cx', -width)
+      } else {
+        return 'cell-missing'
+      }
+    }
+  }
+  return null
+}
+
 function applySlideEdits(
   doc: Document,
   plan: PptxExistingSlidePlan,
@@ -1595,8 +1708,10 @@ function applySlideEdits(
   if (shapeEditError) return shapeEditError
   const layerError = applyShapeLayerMoves(doc, spElements, plan.shapeLayerMoves)
   if (layerError) return layerError
+  const frames = descendants(doc.documentElement, 'graphicFrame')
+  const structureError = applyTableStructures(doc, frames, plan.tableStructures)
+  if (structureError) return structureError
   if (cellEdits && cellEdits.length > 0) {
-    const frames = descendants(doc.documentElement, 'graphicFrame')
     for (const edit of cellEdits) {
       const frame = frames[edit.sourceIndex]
       if (!frame) return 'table-missing'
@@ -1950,6 +2065,7 @@ async function patchPptxDeck(
     const editCount =
       (spec.textEdits?.length ?? 0) +
       (spec.cellEdits?.length ?? 0) +
+      (spec.tableStructures?.reduce((sum, item) => sum + item.ops.length, 0) ?? 0) +
       (spec.boxEdits?.length ?? 0) +
       (spec.deletedTextSources?.length ?? 0) +
       (spec.addedTextBoxes?.length ?? 0) +
@@ -2313,7 +2429,9 @@ export async function patchPptxEdits(
   }
   const textEdits = edits.textEdits ?? []
   const cellEdits = edits.cellEdits ?? []
-  const totalEdits = textEdits.length + cellEdits.length
+  const tableStructures = edits.tableStructures ?? []
+  const structureOpCount = tableStructures.reduce((sum, item) => sum + item.ops.length, 0)
+  const totalEdits = textEdits.length + cellEdits.length + structureOpCount
   if (totalEdits === 0) return { bytes: new Uint8Array(buffer), changed: 0 }
   let deck
   try {
@@ -2349,7 +2467,17 @@ export async function patchPptxEdits(
     list.push(edit)
     cellBySlide.set(edit.slideIndex, list)
   }
-  const slideIndexes = new Set<number>([...textBySlide.keys(), ...cellBySlide.keys()])
+  const tableStructureBySlide = new Map<number, PptxTableStructureEdit[]>()
+  for (const edit of tableStructures) {
+    const list = tableStructureBySlide.get(edit.slideIndex) ?? []
+    list.push(edit)
+    tableStructureBySlide.set(edit.slideIndex, list)
+  }
+  const slideIndexes = new Set<number>([
+    ...textBySlide.keys(),
+    ...cellBySlide.keys(),
+    ...tableStructureBySlide.keys(),
+  ])
 
   const dirtyPaths = new Set<string>()
   for (const slideIndex of slideIndexes) {
@@ -2374,9 +2502,14 @@ export async function patchPptxEdits(
       }
     }
 
+    const frames = descendants(doc.documentElement, 'graphicFrame')
+    const slideStructures = tableStructureBySlide.get(slideIndex) ?? []
+    if (slideStructures.length > 0) {
+      const structureError = applyTableStructures(doc, frames, slideStructures)
+      if (structureError) return { changed: 0, reason: structureError }
+    }
     const slideCellEdits = cellBySlide.get(slideIndex) ?? []
     if (slideCellEdits.length > 0) {
-      const frames = descendants(doc.documentElement, 'graphicFrame')
       for (const edit of slideCellEdits) {
         const frame = frames[edit.sourceIndex]
         if (!frame) return { changed: 0, reason: 'table-missing' }

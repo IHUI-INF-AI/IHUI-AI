@@ -40504,6 +40504,12 @@
     "generatedCopy": "已產生編輯稿：{name}"
   },
   "pptxEdit": {
+    "tableInsertRowAbove": "上方插列",
+    "tableInsertRowBelow": "下方插列",
+    "tableDeleteRow": "刪除列",
+    "tableInsertColLeft": "左側插欄",
+    "tableInsertColRight": "右側插欄",
+    "tableDeleteCol": "刪除欄",
     "lineSpacing": "行距",
     "lineSpacingAria": "{name} 行距",
     "bullet": "項目符號",

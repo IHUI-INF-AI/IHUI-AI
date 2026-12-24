@@ -86,6 +86,52 @@ async function makePptx(): Promise<ArrayBuffer> {
   return zip.generateAsync({ type: 'arraybuffer' })
 }
 
+function tableCellXml(text: string): string {
+  return `<a:tc><a:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="zh-CN" sz="1400"/><a:t>${text}</a:t></a:r></a:p></a:txBody><a:tcPr/></a:tc>`
+}
+
+function tableXml(): string {
+  return `<p:graphicFrame>
+    <p:nvGraphicFramePr><p:cNvPr id="9" name="销售表"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr>
+    <p:xfrm><a:off x="1000000" y="2400000"/><a:ext cx="6000000" cy="2000000"/></p:xfrm>
+    <a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table">
+      <a:tbl>
+        <a:tblPr firstRow="1"/>
+        <a:tblGrid><a:gridCol w="3000000"/><a:gridCol w="3000000"/></a:tblGrid>
+        <a:tr h="1000000">${tableCellXml('季度')}${tableCellXml('销售额')}</a:tr>
+        <a:tr h="1000000">${tableCellXml('一季度')}${tableCellXml('1200')}</a:tr>
+      </a:tbl>
+    </a:graphicData></a:graphic>
+  </p:graphicFrame>`
+}
+
+async function makeTablePptx(): Promise<ArrayBuffer> {
+  const zip = new JSZip()
+  zip.file(
+    '[Content_Types].xml',
+    `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+      <Default Extension="xml" ContentType="application/xml"/>
+      <Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/>
+      <Override PartName="/ppt/slides/slide1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>
+    </Types>`,
+  )
+  zip.file(
+    'ppt/presentation.xml',
+    `<p:presentation xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><p:sldIdLst><p:sldId id="256" r:id="rId1"/></p:sldIdLst><p:sldSz cx="12192000" cy="6858000"/></p:presentation>`,
+  )
+  zip.file(
+    'ppt/_rels/presentation.xml.rels',
+    `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+      <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide1.xml"/>
+    </Relationships>`,
+  )
+  zip.file(
+    'ppt/slides/slide1.xml',
+    `<p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><p:cSld><p:spTree>${textShapeXml(2, '标题 1', '销售概览')}${tableXml()}</p:spTree></p:cSld></p:sld>`,
+  )
+  return zip.generateAsync({ type: 'arraybuffer' })
+}
+
 const PNG_A_BASE64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='
 const PNG_B_BASE64 =
@@ -211,6 +257,55 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     }
     const last = deck.slides[2]?.shapes[0]
     expect(last?.kind === 'text' && last.paragraphs[0]?.runs[0]?.text).toBe('第二页标题')
+  })
+
+  it('支持在选中单元格上方插入行、右侧插入列、删除行并同步单元格编辑写回', async () => {
+    const bytes = await makeTablePptx()
+    const saved: { blob: Blob; name: string }[] = []
+    render(
+      <PptxEditPanel
+        file={
+          new Blob([bytes], {
+            type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          })
+        }
+        name="表格结构验证.pptx"
+        onClose={() => {}}
+        onSaved={(blob, name) => {
+          saved.push({ blob, name })
+        }}
+      />,
+    )
+
+    await screen.findByTestId('pptx-edit-table-1-0')
+    fireEvent.click(screen.getByTestId('pptx-edit-cell-1-0-0-1'))
+    fireEvent.click(screen.getByTestId('pptx-edit-insert-row-above-1-0'))
+    expect(screen.getByTestId('pptx-edit-cell-1-0-0-0')).toBeTruthy()
+    expect(screen.getByTestId('pptx-edit-cell-1-0-2-1')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('pptx-edit-insert-col-right-1-0'))
+    expect(screen.getByTestId('pptx-edit-cell-1-0-1-2')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('pptx-edit-cell-1-0-2-0'))
+    fireEvent.click(screen.getByTestId('pptx-edit-delete-row-1-0'))
+    expect(screen.queryByTestId('pptx-edit-cell-1-0-2-0')).toBeNull()
+    fireEvent.change(screen.getByTestId('pptx-edit-cell-1-0-1-2'), {
+      target: { value: '备注' },
+    })
+
+    fireEvent.click(screen.getByTestId('pptx-edit-save'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    expect(saved[0]?.name).toBe('表格结构验证-编辑稿.pptx')
+
+    const deck = await parsePptxVisual(await saved[0]!.blob.arrayBuffer())
+    const table = deck.slides[0]?.shapes.find((shape) => shape.kind === 'table')
+    expect(table?.kind).toBe('table')
+    if (table?.kind !== 'table') return
+    expect(table.cellTexts).toEqual([
+      ['', '', ''],
+      ['季度', '销售额', '备注'],
+    ])
+    const zip = await JSZip.loadAsync(await saved[0]!.blob.arrayBuffer())
+    const savedXml = await zip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(savedXml).toContain('cx="9000000" cy="2000000"')
   })
 
   it('支持新增文本框、修改样式、删除原有文本框并写回编辑稿', async () => {

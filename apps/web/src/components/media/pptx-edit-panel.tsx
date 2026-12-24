@@ -56,7 +56,9 @@ import {
   type PptxSlideImageEdit,
   type PptxSlideLayerMove,
   type PptxSlideShapeEdit,
+  type PptxSlideTableStructureEdit,
   type PptxSlideTextEdit,
+  type PptxTableStructureOp,
   type PptxTableCellEdit,
   type PptxTextBoxGeometry,
   type PptxTextAlign,
@@ -422,6 +424,7 @@ function patchReasonText(reason: PptxPatchReason | undefined, t: (key: string) =
     case 'slide-missing':
       return t('patchStructure')
     case 'table-missing':
+    case 'table-last-cell':
     case 'cell-missing':
       return t('patchCell')
     case 'image-invalid':
@@ -447,6 +450,12 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
   const [originalBytes, setOriginalBytes] = React.useState<ArrayBuffer | null>(null)
   const [slides, setSlides] = React.useState<UiSlide[]>([])
   const [drafts, setDrafts] = React.useState<Record<string, string>>({})
+  const [tableOpsDrafts, setTableOpsDrafts] = React.useState<
+    Record<string, PptxTableStructureOp[]>
+  >({})
+  const [tableSelections, setTableSelections] = React.useState<
+    Record<string, { row: number; col: number }>
+  >({})
   const [styleDrafts, setStyleDrafts] = React.useState<Record<string, PptxTextStyleState>>({})
   const [boxDrafts, setBoxDrafts] = React.useState<Record<string, PptxTextBoxGeometry>>({})
   const [imageDrafts, setImageDrafts] = React.useState<Record<string, string>>({})
@@ -478,6 +487,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     setSlides([])
     setActiveSlideKey('')
     setDrafts({})
+    setTableOpsDrafts({})
+    setTableSelections({})
     setStyleDrafts({})
     setBoxDrafts({})
     setImageDrafts({})
@@ -645,8 +656,14 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     return count
   }, [seed, shapeDrafts, slides])
 
+  const tableStructureChanges = React.useMemo(
+    () => Object.values(tableOpsDrafts).reduce((sum, ops) => sum + ops.length, 0),
+    [tableOpsDrafts],
+  )
+
   const changedCount =
     contentChangedCount +
+    tableStructureChanges +
     structuralChanges +
     shapeChanges +
     basicShapeChanges +
@@ -713,8 +730,10 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     })
     if (shapeChanged) return true
     if ((notesDrafts[slide.key] ?? slide.notes ?? '') !== (slide.notes ?? '')) return true
-    return slide.tables.some((table) =>
-      table.cells.some((cell) => (drafts[cell.id] ?? cell.text) !== cell.text),
+    return slide.tables.some(
+      (table) =>
+        (tableOpsDrafts[table.id]?.length ?? 0) > 0 ||
+        table.cells.some((cell) => (drafts[cell.id] ?? cell.text) !== cell.text),
     )
   }
 
@@ -769,9 +788,155 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
   const resetTable = (table: UiTable) => {
     setDrafts((prev) => {
       const next = { ...prev }
-      for (const cell of table.cells) delete next[cell.id]
+      for (const key of Object.keys(next)) {
+        if (key.startsWith(`${table.id}:`)) delete next[key]
+      }
       return next
     })
+    setTableOpsDrafts((prev) => {
+      if (!(table.id in prev)) return prev
+      const next = { ...prev }
+      delete next[table.id]
+      return next
+    })
+    setTableSelections((prev) => {
+      if (!(table.id in prev)) return prev
+      const next = { ...prev }
+      delete next[table.id]
+      return next
+    })
+    if (!seed || !active) return
+    const sourceIndex = active.copyOfIndex ?? active.originIndex
+    const baselineTable = seed.slides
+      .find((slide) => slide.index === sourceIndex)
+      ?.tables.find((item) => item.sourceIndex === table.sourceIndex)
+    if (!baselineTable) return
+    const restored: UiTable = {
+      ...table,
+      rowCount: baselineTable.rowCount,
+      colCount: baselineTable.colCount,
+      cells: baselineTable.cells.map((cell) => ({
+        ...cell,
+        id: `${table.id}:${cell.row}:${cell.col}`,
+        tableId: table.id,
+        patchText: cell.text,
+      })),
+    }
+    setSlides((prev) =>
+      prev.map((slide) =>
+        slide.key === active.key
+          ? {
+              ...slide,
+              tables: slide.tables.map((item) => (item.id === table.id ? restored : item)),
+            }
+          : slide,
+      ),
+    )
+  }
+
+  const applyTableOp = (table: UiTable, op: PptxTableStructureOp) => {
+    if (!active) return
+    if (op.kind === 'deleteRow' && table.rowCount <= 1) {
+      toast.error(t('keepOneRow'))
+      return
+    }
+    if (op.kind === 'deleteCol' && table.colCount <= 1) {
+      toast.error(t('keepOneCol'))
+      return
+    }
+    const selection = tableSelections[table.id] ?? { row: 0, col: 0 }
+    const row = Math.max(0, Math.min(table.rowCount - 1, selection.row))
+    const col = Math.max(0, Math.min(table.colCount - 1, selection.col))
+    const index = op.index
+    if (op.kind === 'insertRow' && (index < 0 || index > table.rowCount)) return
+    if (op.kind === 'deleteRow' && (index < 0 || index >= table.rowCount)) return
+    if (op.kind === 'insertCol' && (index < 0 || index > table.colCount)) return
+    if (op.kind === 'deleteCol' && (index < 0 || index >= table.colCount)) return
+    const cellByPos = new Map<string, UiTableCell>()
+    for (const cell of table.cells) cellByPos.set(`${cell.row}:${cell.col}`, cell)
+    const displayByCell = new Map<UiTableCell, string>()
+    for (const cell of table.cells) displayByCell.set(cell, drafts[cell.id] ?? cell.text)
+    const rows: (UiTableCell | null)[][] = Array.from({ length: table.rowCount }, (_, r) =>
+      Array.from({ length: table.colCount }, (_, c) => cellByPos.get(`${r}:${c}`) ?? null),
+    )
+    if (op.kind === 'insertRow') {
+      rows.splice(
+        index,
+        0,
+        Array.from({ length: table.colCount }, () => null),
+      )
+    } else if (op.kind === 'deleteRow') {
+      rows.splice(index, 1)
+    } else if (op.kind === 'insertCol') {
+      for (const rowCells of rows) rowCells.splice(index, 0, null)
+    } else {
+      for (const rowCells of rows) rowCells.splice(index, 1)
+    }
+    const rowCount = rows.length
+    const colCount = rows[0]?.length ?? 0
+    const displayByNewId = new Map<string, string>()
+    const cells: UiTableCell[] = rows.flatMap((rowCells, r) =>
+      rowCells.map((cell, c) => {
+        if (cell) {
+          const nextCell: UiTableCell = {
+            ...cell,
+            id: `${table.id}:${r}:${c}`,
+            tableId: table.id,
+            row: r,
+            col: c,
+            rowCount,
+            colCount,
+            name: `第 ${r + 1} 行第 ${c + 1} 列`,
+          }
+          const display = displayByCell.get(cell) ?? cell.patchText
+          if (display !== nextCell.patchText) displayByNewId.set(nextCell.id, display)
+          return nextCell
+        }
+        return {
+          id: `${table.id}:${r}:${c}`,
+          tableId: table.id,
+          slideIndex: table.slideIndex,
+          sourceIndex: table.sourceIndex,
+          row: r,
+          col: c,
+          rowCount,
+          colCount,
+          name: `第 ${r + 1} 行第 ${c + 1} 列`,
+          text: '',
+          patchText: '',
+        }
+      }),
+    )
+    const nextTable: UiTable = { ...table, rowCount, colCount, cells }
+    setSlides((prev) =>
+      prev.map((slide) =>
+        slide.key === active.key
+          ? {
+              ...slide,
+              tables: slide.tables.map((item) => (item.id === table.id ? nextTable : item)),
+            }
+          : slide,
+      ),
+    )
+    setDrafts((prev) => {
+      const next = { ...prev }
+      for (const key of Object.keys(next)) {
+        if (key.startsWith(`${table.id}:`)) delete next[key]
+      }
+      for (const [id, display] of displayByNewId) next[id] = display
+      return next
+    })
+    setTableOpsDrafts((prev) => ({
+      ...prev,
+      [table.id]: [...(prev[table.id] ?? []), op],
+    }))
+    setTableSelections((prev) => ({
+      ...prev,
+      [table.id]: {
+        row: Math.min(row, rowCount - 1),
+        col: Math.min(col, colCount - 1),
+      },
+    }))
   }
 
   const setImageBox = (image: UiImage, field: keyof PptxTextBoxGeometry, percentValue: number) => {
@@ -1231,7 +1396,15 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       notes: null,
       otherShapeCount: active.otherShapeCount,
     }
+    const copiedTableOps: Record<string, PptxTableStructureOp[]> = {}
+    for (const table of active.tables) {
+      const ops = tableOpsDrafts[table.id]
+      if (ops?.length) {
+        copiedTableOps[`${key}:${table.sourceIndex}`] = ops.map((op) => ({ ...op }))
+      }
+    }
     setBoxDrafts((prev) => ({ ...prev, ...copiedBoxDrafts }))
+    setTableOpsDrafts((prev) => ({ ...prev, ...copiedTableOps }))
     setImageBoxDrafts((prev) => ({ ...prev, ...copiedImageBoxDrafts }))
     setImageDraftStates((prev) => ({ ...prev, ...copiedImageDraftStates }))
     setShapeDrafts((prev) => ({ ...prev, ...copiedShapeDrafts }))
@@ -1389,7 +1562,12 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           }
         }
         const cellEdits: PptxSlideCellEdit[] = []
+        const tableStructures: PptxSlideTableStructureEdit[] = []
         for (const table of slide.tables) {
+          const ops = tableOpsDrafts[table.id]
+          if (ops?.length) {
+            tableStructures.push({ sourceIndex: table.sourceIndex, ops })
+          }
           for (const cell of table.cells) {
             const currentText = drafts[cell.id] ?? cell.text
             if (currentText !== cell.patchText) {
@@ -1499,6 +1677,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           textEdits.length +
           boxEdits.length +
           cellEdits.length +
+          tableStructures.reduce((sum, item) => sum + item.ops.length, 0) +
           imageEdits.length +
           imageBoxEdits.length +
           imageLayerMoves.length +
@@ -1517,6 +1696,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           ...(textEdits.length > 0 ? { textEdits } : {}),
           ...(boxEdits.length > 0 ? { boxEdits } : {}),
           ...(cellEdits.length > 0 ? { cellEdits } : {}),
+          ...(tableStructures.length > 0 ? { tableStructures } : {}),
           ...(imageEdits.length > 0 ? { imageEdits } : {}),
           ...(imageBoxEdits.length > 0 ? { imageBoxEdits } : {}),
           ...(imageLayerMoves.length > 0 ? { imageLayerMoves } : {}),
@@ -1535,6 +1715,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     } else {
       const textEdits: PptxTextEdit[] = []
       const cellEdits: PptxTableCellEdit[] = []
+      const tableStructures: PptxSlideTableStructureEdit[] = []
       for (const slide of slides) {
         if (slide.originIndex === undefined) continue
         for (const block of slide.blocks) {
@@ -1552,6 +1733,14 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           }
         }
         for (const table of slide.tables) {
+          const ops = tableOpsDrafts[table.id]
+          if (ops?.length) {
+            tableStructures.push({
+              slideIndex: slide.originIndex,
+              sourceIndex: table.sourceIndex,
+              ops,
+            })
+          }
           for (const cell of table.cells) {
             const text = drafts[cell.id] ?? cell.text
             if (text !== cell.text) {
@@ -1566,8 +1755,15 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           }
         }
       }
-      totalEdits = textEdits.length + cellEdits.length
-      editsPayload = { textEdits, cellEdits }
+      totalEdits =
+        textEdits.length +
+        cellEdits.length +
+        tableStructures.reduce((sum, item) => sum + item.ops.length, 0)
+      editsPayload = {
+        textEdits,
+        cellEdits,
+        ...(tableStructures.length > 0 ? { tableStructures } : {}),
+      }
     }
     if (
       totalEdits === 0 &&
@@ -2628,9 +2824,18 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                       })}
 
                       {active.tables.map((table) => {
-                        const tableModified = table.cells.some(
-                          (cell) => (drafts[cell.id] ?? cell.text) !== cell.text,
+                        const tableSelection = tableSelections[table.id] ?? { row: 0, col: 0 }
+                        const selectedRow = Math.max(
+                          0,
+                          Math.min(table.rowCount - 1, tableSelection.row),
                         )
+                        const selectedCol = Math.max(
+                          0,
+                          Math.min(table.colCount - 1, tableSelection.col),
+                        )
+                        const tableModified =
+                          (tableOpsDrafts[table.id]?.length ?? 0) > 0 ||
+                          table.cells.some((cell) => (drafts[cell.id] ?? cell.text) !== cell.text)
                         return (
                           <div
                             key={table.id}
@@ -2668,6 +2873,80 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                 </Button>
                               ) : null}
                             </div>
+                            <div className="mb-2 flex flex-wrap items-center gap-1.5">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-7 gap-1 px-2 text-size-badge"
+                                onClick={() =>
+                                  applyTableOp(table, { kind: 'insertRow', index: selectedRow })
+                                }
+                                data-testid={`pptx-edit-insert-row-above-${activeNumber}-${table.sourceIndex}`}
+                              >
+                                <Plus className="h-3 w-3" />
+                                {t('tableInsertRowAbove')}
+                              </Button>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-7 gap-1 px-2 text-size-badge"
+                                onClick={() =>
+                                  applyTableOp(table, { kind: 'insertRow', index: selectedRow + 1 })
+                                }
+                                data-testid={`pptx-edit-insert-row-below-${activeNumber}-${table.sourceIndex}`}
+                              >
+                                <Plus className="h-3 w-3" />
+                                {t('tableInsertRowBelow')}
+                              </Button>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-7 gap-1 px-2 text-size-badge"
+                                onClick={() =>
+                                  applyTableOp(table, { kind: 'deleteRow', index: selectedRow })
+                                }
+                                data-testid={`pptx-edit-delete-row-${activeNumber}-${table.sourceIndex}`}
+                              >
+                                <Trash2 className="h-3 w-3" />
+                                {t('tableDeleteRow')}
+                              </Button>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-7 gap-1 px-2 text-size-badge"
+                                onClick={() =>
+                                  applyTableOp(table, { kind: 'insertCol', index: selectedCol })
+                                }
+                                data-testid={`pptx-edit-insert-col-left-${activeNumber}-${table.sourceIndex}`}
+                              >
+                                <Plus className="h-3 w-3" />
+                                {t('tableInsertColLeft')}
+                              </Button>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-7 gap-1 px-2 text-size-badge"
+                                onClick={() =>
+                                  applyTableOp(table, { kind: 'insertCol', index: selectedCol + 1 })
+                                }
+                                data-testid={`pptx-edit-insert-col-right-${activeNumber}-${table.sourceIndex}`}
+                              >
+                                <Plus className="h-3 w-3" />
+                                {t('tableInsertColRight')}
+                              </Button>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-7 gap-1 px-2 text-size-badge"
+                                onClick={() =>
+                                  applyTableOp(table, { kind: 'deleteCol', index: selectedCol })
+                                }
+                                data-testid={`pptx-edit-delete-col-${activeNumber}-${table.sourceIndex}`}
+                              >
+                                <Trash2 className="h-3 w-3" />
+                                {t('tableDeleteCol')}
+                              </Button>
+                            </div>
                             <div className="overflow-x-auto">
                               <table className="w-full table-fixed border-collapse">
                                 <thead>
@@ -2695,19 +2974,41 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                         .map((cell: PptxEditableTableCell) => {
                                           const current = drafts[cell.id] ?? cell.text
                                           const modified = current !== cell.text
+                                          const selected =
+                                            cell.row === selectedRow && cell.col === selectedCol
                                           return (
                                             <td
                                               key={cell.id}
                                               className={
                                                 modified
                                                   ? 'border border-primary/60 bg-primary/5 p-1 align-top'
-                                                  : 'border border-border p-1 align-top'
+                                                  : selected
+                                                    ? 'border border-border bg-primary/5 p-1 align-top ring-1 ring-inset ring-primary/40'
+                                                    : 'border border-border p-1 align-top'
                                               }
                                             >
                                               <Textarea
                                                 value={current}
                                                 onChange={(event) =>
                                                   setDraft(cell.id, event.target.value)
+                                                }
+                                                onClick={() =>
+                                                  setTableSelections((prev) => ({
+                                                    ...prev,
+                                                    [table.id]: {
+                                                      row: cell.row,
+                                                      col: cell.col,
+                                                    },
+                                                  }))
+                                                }
+                                                onFocus={() =>
+                                                  setTableSelections((prev) => ({
+                                                    ...prev,
+                                                    [table.id]: {
+                                                      row: cell.row,
+                                                      col: cell.col,
+                                                    },
+                                                  }))
                                                 }
                                                 rows={Math.min(
                                                   4,
