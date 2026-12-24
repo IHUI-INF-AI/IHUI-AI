@@ -3674,3 +3674,14 @@
 - **验证读数**：`relay-magpie-artifacts-shell-tools.test.ts` **3/3** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有 `invite`/`invite-on`/`invite-off` 外壳动作与 `.tmeta` 文本样式，不新增后端接口。
 - **边界说明**：对话框不提供新建/撤销分享链接或访问模式切换（仍由分享流程管理）；未做真实浏览器/真机截图验收，生产独立服务器尚未部署本批。
+
+### 第 497 批（2026-12-24）：存储与权限对话框补齐分享链接生命周期操作
+
+- **缺口与目标**：上游 Permissions & storage 对话框承载分享权限管理；我方第 496 批已能展示分享状态并切换分享评论开关，但未分享时只能提示“先创建分享链接”，已分享时也无法在对话框内复制链接、更新版本或停止分享。
+- **实现**：
+  - `services/relay-magpie-artifacts-shell-api.ts`：新增仅 `shell` 角色可调用的 `share` 动作，调用既有 `shareArtifactLatest` 创建或刷新分享记录并返回 `shellShareState`；`page` 角色调用仍返回 403。
+  - `services/relay-magpie-artifacts-shell.ts`：`renderStoragePerm` 在未分享时展示 `Create share link` 按钮调用 `share`；已分享时新增操作行：`Copy link` 写入剪贴板、`Update to latest` 调用既有 `link-update` 更新到最新版本、`Stop sharing` 确认后调用既有 `unshare` 并即时重绘状态。
+  - `tests/relay-magpie-artifacts-shell-tools.test.ts`：静态断言新增四个按钮文案与 `share`/`link-update`/`unshare` 调用；服务端用例新增 `page` 角色调用 `share` 返回 403、`shell` 角色在停止分享后调用 `share` 重新创建链接并返回最新分享状态。
+- **验证读数**：`relay-magpie-artifacts-shell-tools.test.ts` **3/3** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：直接复用既有 `shareArtifactLatest`、`shellShareState`、`link-update`、`unshare` 外壳动作与 `.trow` 按钮行样式，未新增分享存储或第二套分享接口。
+- **边界说明**：对话框仍不提供 `access=invited` 访问模式切换与邀请链接管理；未做真实浏览器/真机截图验收，生产独立服务器尚未部署本批。
