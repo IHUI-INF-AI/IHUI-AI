@@ -15025,11 +15025,6 @@
     "realtimeVoiceFileTest": "用音訊檔測試",
     "realtimeVoiceClose": "關閉即時語音",
     "realtimeVoiceToDraft": "轉成文字草稿",
-    "realtimeVoiceType": "打字說一句",
-    "realtimeVoiceTypePlaceholder": "打字發給語音助理，Enter 送出",
-    "realtimeVoiceSendText": "傳送文字",
-    "realtimeVoiceLoadDraft": "把輸入框草稿帶進來",
-    "realtimeVoiceNoDraft": "輸入框裡還沒有草稿",
     "resizeComposerAria": "調整輸入框高度",
     "flow": {
       "canvasAria": "對話無限畫布",
@@ -15090,7 +15085,6 @@
       "searchEmpty": "沒有符合的節點",
       "searchMatches": "符合 {count} 個",
       "searchPosition": "第 {current} / {total} 個",
-      "searchRecenter": "定位目前命中",
       "searchPrev": "上一個",
       "searchNext": "下一個",
       "searchResults": "結果列表",
@@ -41551,7 +41545,15 @@
     "gradientSlate": "石墨灰漸層",
     "gradientCustom": "自訂漸層",
     "flipHorizontal": "水平翻轉",
-    "flipVertical": "垂直翻轉"
+    "flipVertical": "垂直翻轉",
+    "shapeLineHead": "起點箭頭",
+    "shapeLineTail": "終點箭頭",
+    "shapeLineHeadAria": "{name} 的起點箭頭",
+    "shapeLineTailAria": "{name} 的終點箭頭",
+    "lineEndNone": "無箭頭",
+    "lineEndArrow": "箭頭",
+    "lineEndTriangle": "三角形",
+    "lineEndDot": "圓點"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "讀取試算表檔案失敗，請確認檔案沒有損毀。",

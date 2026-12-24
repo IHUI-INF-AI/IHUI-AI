@@ -15035,11 +15035,6 @@
     "realtimeVoiceFileTest": "用音频文件测试",
     "realtimeVoiceClose": "关闭实时语音",
     "realtimeVoiceToDraft": "转成文字草稿",
-    "realtimeVoiceType": "打字说一句",
-    "realtimeVoiceTypePlaceholder": "打字发给语音助手，回车发送",
-    "realtimeVoiceSendText": "发送文字",
-    "realtimeVoiceLoadDraft": "把输入框草稿带进来",
-    "realtimeVoiceNoDraft": "输入框里还没有草稿",
     "resizeComposerAria": "调整输入框高度",
     "flow": {
       "canvasAria": "对话无限画布",
@@ -15100,7 +15095,6 @@
       "searchEmpty": "没有匹配的节点",
       "searchMatches": "匹配 {count} 个",
       "searchPosition": "第 {current} / {total} 个",
-      "searchRecenter": "定位当前命中",
       "searchPrev": "上一个",
       "searchNext": "下一个",
       "searchResults": "结果列表",
@@ -41551,7 +41545,15 @@
     "gradientSlate": "石墨灰渐变",
     "gradientCustom": "自定义渐变",
     "flipHorizontal": "水平翻转",
-    "flipVertical": "垂直翻转"
+    "flipVertical": "垂直翻转",
+    "shapeLineHead": "起点箭头",
+    "shapeLineTail": "终点箭头",
+    "shapeLineHeadAria": "{name} 的起点箭头",
+    "shapeLineTailAria": "{name} 的终点箭头",
+    "lineEndNone": "无箭头",
+    "lineEndArrow": "箭头",
+    "lineEndTriangle": "三角形",
+    "lineEndDot": "圆点"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "读取表格文件失败，请确认文件没有损坏。",
