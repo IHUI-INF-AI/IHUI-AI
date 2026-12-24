@@ -7,7 +7,7 @@ import { extractDocxExtras, patchDocxExtras } from '../docx-extras'
 
 describe('docx 批注、脚注与目录域', () => {
   it('支持新增和删除批注并写回批注部件与关系', async () => {
-    const bytes = await makeDocx(['第一段内容', '第二段内容'])
+    const bytes = await makeDocx(['第一段内容', '第二段内容'], { stylePerParagraph: true })
     const added = await patchDocxExtras(bytes, {
       commentsToAdd: [{ paragraphIndex: 1, text: '请确认这句话', author: '李总' }],
     })
@@ -22,6 +22,7 @@ describe('docx 批注、脚注与目录域', () => {
     const xml = await readDocumentXml(added.bytes!)
     expect(xml).toContain('w:commentRangeStart')
     expect(xml).toContain('w:commentReference')
+    expect(xml).toMatch(/<\/w:pPr><w:commentRangeStart/)
     const zip = await JSZip.loadAsync(added.bytes!)
     expect(await zip.file('word/comments.xml')?.async('string')).toContain('请确认这句话')
     expect(await zip.file('word/_rels/document.xml.rels')?.async('string')).toContain(
