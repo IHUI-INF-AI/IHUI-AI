@@ -197,7 +197,8 @@ def _compose_voice_user_prompt(text: str, screen_context: str) -> str:
     return (
         "【当前屏幕观察（只读，由桌面端刚读取的前台窗口与可见控件）】\n"
         f"{screen_context}\n\n"
-        "（以上只作参考，不要念出字段名；与用户明确描述冲突时以用户为准。）\n"
+        "（以上只作参考，不要念出字段名；与用户明确描述冲突时以用户为准。"
+        "若摘要有“最近变化”，那是和上一次观察对比出的差异，用户问“刚才变了什么”时可据此回答，别编造没看到的变化。）\n"
         f"【用户本轮输入】\n{text}"
     )
 
@@ -434,12 +435,14 @@ async def _voice_turn_stream(
         screen_context = await voice_desktop_actions.resolve_screen_context(
             text, user_id, screen_cache
         )
+        if screen_context and screen_cache is not None:
+            screen_context = screen_cache.get_with_change() or screen_context
     elif (
         screen_watcher is not None
         and screen_watcher.enabled
         and screen_cache is not None
     ):
-        screen_context = screen_cache.get()
+        screen_context = screen_cache.get_with_change()
     if voice_desktop_actions.looks_like_desktop_command(text, screen_context):
         try:
             desktop_reply = await voice_desktop_actions.run_desktop_goal(
