@@ -29,7 +29,7 @@ use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, WebviewUrl, WebviewWi
 /// HUD 窗口 label(能力文件 `capabilities/desktop-hud.json` 按此授权)。
 pub const HUD_WINDOW_LABEL: &str = "desktop-hud";
 /// 胶囊外框尺寸(逻辑像素);内容区与胶囊一致,透明圆角由页面自己裁。
-const HUD_WIDTH: f64 = 492.0;
+const HUD_WIDTH: f64 = 540.0;
 const HUD_HEIGHT: f64 = 72.0;
 /// 距离显示器顶部的呼吸距离(逻辑像素)。
 const HUD_TOP_MARGIN: f64 = 14.0;
@@ -57,6 +57,8 @@ struct HudState {
     dismissed: bool,
     /// 语音已结束、但电脑控制还在活跃窗口内:等活跃窗口结束且仍空闲时由后台定时自动收起 HUD。
     auto_hide_when_idle: bool,
+    /// 麦克风静音态(官方 Skydive 同款随时静音/恢复,不断开语音会话)。
+    muted: bool,
 }
 
 impl Default for HudState {
@@ -69,6 +71,7 @@ impl Default for HudState {
             voice_command_seq: 0,
             dismissed: false,
             auto_hide_when_idle: false,
+            muted: false,
         }
     }
 }
@@ -159,14 +162,18 @@ fn current_snapshot() -> Value {
         Ok(guard) => guard.clone(),
         Err(_) => HudState::default(),
     };
+    let speed = crate::desktop_skydive_settings::action_speed();
     json!({
         "ok": true,
         "voiceState": st.voice_state,
         "volume": st.volume,
         "caption": st.caption,
+        "muted": st.muted,
         "voiceTranscript": st.voice_transcript,
         "voiceCommandSeq": st.voice_command_seq,
         "dismissed": st.dismissed,
+        "actionSpeed": speed.as_str(),
+        "actionSpeedLabel": speed.label(),
         "computer": crate::desktop_computer::status_json(),
         "updatedAtMs": now_ms(),
     })
@@ -411,6 +418,23 @@ fn mark_dismissed() {
     }
 }
 
+/// 全局快捷键切换协作条:可见就收起,不可见就弹出(不抢焦点)。
+/// 收起走 dismissed 语义,避免后台巡检在语音仍活跃时把窗口立刻弹回来。
+pub fn toggle_hud_from_shortcut(app: &AppHandle) {
+    if let Some(win) = app.get_webview_window(HUD_WINDOW_LABEL) {
+        if win.is_visible().unwrap_or(false) {
+            mark_dismissed();
+            hide_hud_window(app);
+            return;
+        }
+    }
+    if let Ok(mut st) = HUD_STATE.lock() {
+        st.dismissed = false;
+        st.auto_hide_when_idle = false;
+    }
+    ensure_hud_window(app);
+}
+
 /// 电脑操作从文本对话等非语音入口触发时,也把协作条弹出来(不抢焦点)。
 /// 语音空闲时挂上自动收起标记,操作活跃窗口结束后由统一巡检隐藏。
 fn mark_computer_activity(st: &mut HudState) -> bool {
@@ -452,6 +476,7 @@ pub fn desktop_hud_voice_update(
         let becoming_active = normalized != "idle";
         if becoming_active && was_inactive {
             st.dismissed = false;
+            st.muted = false;
         }
         let prev_state = st.voice_state.clone();
         st.voice_state = normalized.to_string();
@@ -460,6 +485,7 @@ pub fn desktop_hud_voice_update(
         record_voice_transcript(&mut st, &prev_state, normalized, &caption);
         if normalized == "idle" {
             st.dismissed = false;
+            st.muted = false;
             let busy = computer_busy_or_paused();
             st.auto_hide_when_idle = busy;
             (false, !busy)
@@ -564,6 +590,7 @@ pub fn desktop_hud_voice_close(app: AppHandle) -> Result<Value, String> {
         st.voice_state = "idle".to_string();
         st.volume = 0.0;
         st.caption.clear();
+        st.muted = false;
         st.dismissed = false;
         let busy = computer_busy_or_paused();
         st.auto_hide_when_idle = busy;
@@ -625,6 +652,37 @@ pub fn desktop_hud_action(app: AppHandle, action: String) -> Result<Value, Strin
         }
         "stats" => {
             open_stats_window(&app)?;
+        }
+        "mute" => {
+            let muted = match HUD_STATE.lock() {
+                Ok(mut st) => {
+                    if st.voice_state == "idle" {
+                        false
+                    } else {
+                        st.muted = !st.muted;
+                        st.muted
+                    }
+                }
+                Err(_) => false,
+            };
+            let _ = app.emit_to(
+                "main",
+                "desktop-hud-toggle-mute",
+                json!({ "muted": muted }),
+            );
+        }
+        "speed" => {
+            let current = crate::desktop_skydive_settings::action_speed();
+            let next = match current {
+                crate::desktop_skydive_settings::ActionSpeed::Deliberate => "balanced",
+                crate::desktop_skydive_settings::ActionSpeed::Balanced => "fast",
+                crate::desktop_skydive_settings::ActionSpeed::Fast => "deliberate",
+            };
+            crate::desktop_skydive_settings::set_action_speed(next)?;
+        }
+        other if other.starts_with("speed:") => {
+            let target = other.strip_prefix("speed:").unwrap_or("").trim();
+            crate::desktop_skydive_settings::set_action_speed(target)?;
         }
         other if other.starts_with("mode:") => {
             let target = other.strip_prefix("mode:").unwrap_or("").trim();
@@ -744,8 +802,8 @@ mod tests {
 
     #[test]
     fn centers_hud_on_top_of_primary_monitor_at_1x() {
-        let (px, py, lx, ly) = hud_position_for(0, 0, 1920, 1080, 1.0, 448.0, 72.0, 14.0);
-        assert_eq!(px, (1920 - 448) / 2);
+        let (px, py, lx, ly) = hud_position_for(0, 0, 1920, 1080, 1.0, 540.0, 72.0, 14.0);
+        assert_eq!(px, (1920 - 540) / 2);
         assert_eq!(py, 14);
         assert_eq!(lx, px as f64);
         assert_eq!(ly, 14.0);
@@ -789,7 +847,7 @@ mod tests {
 
     #[test]
     fn stays_on_screen_when_monitor_narrower_than_hud() {
-        let (px, py, _, _) = hud_position_for(100, 50, 320, 200, 1.0, 448.0, 72.0, 14.0);
+        let (px, py, _, _) = hud_position_for(100, 50, 320, 200, 1.0, 540.0, 72.0, 14.0);
         assert_eq!(px, 100);
         assert_eq!(py, 64);
     }

@@ -6,6 +6,7 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { ShieldX, ArrowLeft, Home } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 
@@ -14,6 +15,8 @@ import { navigateBackOr } from '@/lib/browser-back'
 
 export default function UnauthorizedPage() {
   const router = useRouter()
+  const t = useTranslations('admin.unauthorizedPage')
+  const tc = useTranslations('common')
   const goBack = () => navigateBackOr(router, '/')
   return (
     <PageShell adminSurface padded={false} back={false}>
@@ -22,20 +25,20 @@ export default function UnauthorizedPage() {
           <div className="space-y-2">
             <ShieldX className="mx-auto h-16 w-16 text-muted-foreground/40" />
             <h1 className="text-6xl font-bold tracking-tight text-muted-foreground">401</h1>
-            <h2 className="section-title">无访问权限</h2>
+            <h2 className="section-title">{t('title')}</h2>
             <p className="text-body text-muted-foreground">
-              抱歉,您没有权限访问此页面。请联系管理员获取相应权限。
+              {t('description')}
             </p>
           </div>
           <div className="flex items-center justify-center gap-3">
             <Button variant="outline" onClick={goBack}>
               <ArrowLeft className="h-4 w-4" />
-              返回上一页
+              {t('backPrev')}
             </Button>
             <Button asChild>
               <Link href="/admin">
                 <Home className="h-4 w-4" />
-                返回首页
+                {tc('backHome')}
               </Link>
             </Button>
           </div>

@@ -32,6 +32,7 @@ import { AUDIO_ANALYSER_SMOOTHING } from '@ihui/shared'
 import { getStreamBaseUrl } from '@/lib/api'
 import {
   closeDesktopHudVoice,
+  onDesktopHudToggleMute,
   onDesktopHudVoiceQuickMatch,
   syncDesktopHudVoice,
 } from '@/lib/desktop-hud-voice'
@@ -54,6 +55,10 @@ interface RealtimeVoiceApi {
   volume: number
   /** 当前正在播的那一句(segment_start 下发) */
   speakingText: string
+  /** 麦克风是否已静音(静音只停上行,不断开语音会话/任务状态) */
+  muted: boolean
+  /** 切换麦克风静音(对话胶囊与桌面 HUD 共用同一状态出口) */
+  toggleMute: () => void
   /** 开始(建连 + 开麦 + start) */
   start: () => Promise<void>
   /** 结束(收尾会话;不销毁 hook,可再次 start) */
@@ -138,6 +143,7 @@ export function useRealtimeVoice(
   const [volume, setVolume] = React.useState(0)
   /** 当前正在播的那一句(segment_start 下发),用于"它正在说什么" */
   const [speakingText, setSpeakingText] = React.useState('')
+  const [muted, setMuted] = React.useState(false)
 
   const clientRef = React.useRef<VoiceStreamClient | null>(null)
   const captureCtxRef = React.useRef<AudioContext | null>(null)
@@ -158,6 +164,16 @@ export function useRealtimeVoice(
   const lastInterruptAtRef = React.useRef(0)
   const volumeTimerRef = React.useRef<number | null>(null)
   const voiceQuickUnlistenRef = React.useRef<(() => void) | null>(null)
+  const voiceMuteUnlistenRef = React.useRef<(() => void) | null>(null)
+  const mutedRef = React.useRef(false)
+  const applyMuted = React.useCallback((next: boolean) => {
+    mutedRef.current = next
+    setMuted(next)
+    if (next) {
+      volumeRef.current = 0
+      loudFramesRef.current = 0
+    }
+  }, [])
   /** 播放侧电平表:它说话时球要跟着自己的声音起伏,不能读麦克风(那时用户是静默的) */
   const analyserRef = React.useRef<AnalyserNode | null>(null)
 
@@ -321,6 +337,7 @@ export function useRealtimeVoice(
     setErrorText('')
     setTranscript('')
     setReply('')
+    applyMuted(false)
     setState('connecting')
     stoppedRef.current = false
     const token = useAuthStore.getState().token
@@ -350,6 +367,17 @@ export function useRealtimeVoice(
       }
       voiceQuickUnlistenRef.current?.()
       voiceQuickUnlistenRef.current = unlisten
+    })
+    void onDesktopHudToggleMute((next) => {
+      if (stoppedRef.current || clientRef.current !== client) return
+      applyMuted(typeof next === 'boolean' ? next : !mutedRef.current)
+    }).then((unlisten) => {
+      if (stoppedRef.current || clientRef.current !== client) {
+        unlisten()
+        return
+      }
+      voiceMuteUnlistenRef.current?.()
+      voiceMuteUnlistenRef.current = unlisten
     })
     client.onAudio((chunk) => {
       const ctx = ensurePlayCtx()
@@ -395,6 +423,11 @@ export function useRealtimeVoice(
       const proc = ctx.createScriptProcessor(1024, 1, 1)
       proc.onaudioprocess = (e: AudioProcessingEvent) => {
         if (stoppedRef.current) return
+        if (mutedRef.current) {
+          volumeRef.current = 0
+          loudFramesRef.current = 0
+          return
+        }
         const raw = e.inputBuffer.getChannelData(0)
         const pcm16k = downsampleTo16k(raw, captureRate)
         const rms = frameRms(pcm16k)
@@ -454,12 +487,15 @@ export function useRealtimeVoice(
       // 连接还在,允许走 feedAudioBlob 自测
       setState('listening')
     }
-  }, [enqueueSamples, ensureCaptureCtx, ensurePlayCtx, handleEvent, playNext])
+  }, [applyMuted, enqueueSamples, ensureCaptureCtx, ensurePlayCtx, handleEvent, playNext])
 
   const stop = React.useCallback(() => {
     stoppedRef.current = true
     voiceQuickUnlistenRef.current?.()
     voiceQuickUnlistenRef.current = null
+    voiceMuteUnlistenRef.current?.()
+    voiceMuteUnlistenRef.current = null
+    applyMuted(false)
     clientRef.current?.close()
     clientRef.current = null
     procRef.current?.disconnect()
@@ -480,7 +516,11 @@ export function useRealtimeVoice(
     setSpeakingText('')
     setState('idle')
     void closeDesktopHudVoice()
-  }, [stopAllAudio])
+  }, [applyMuted, stopAllAudio])
+
+  const toggleMute = React.useCallback(() => {
+    applyMuted(!mutedRef.current)
+  }, [applyMuted])
 
   const interrupt = React.useCallback(() => {
     stopAllAudio()
@@ -528,6 +568,8 @@ export function useRealtimeVoice(
       stoppedRef.current = true
       voiceQuickUnlistenRef.current?.()
       voiceQuickUnlistenRef.current = null
+      voiceMuteUnlistenRef.current?.()
+      voiceMuteUnlistenRef.current = null
       void closeDesktopHudVoice()
       clientRef.current?.close()
       streamRef.current?.getTracks().forEach((t) => t.stop())
@@ -548,6 +590,8 @@ export function useRealtimeVoice(
     errorText,
     volume,
     speakingText,
+    muted,
+    toggleMute,
     start,
     stop,
     interrupt,

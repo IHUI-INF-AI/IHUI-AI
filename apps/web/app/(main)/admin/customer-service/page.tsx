@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { useLocale } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { Send, Loader2, MessageCircle, Users } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -21,6 +21,8 @@ import { createDateFormatter } from '@/lib/date-format'
 
 export default function AdminCustomerServicePage() {
   const locale = useLocale()
+  const t = useTranslations('customerService.adminPage')
+  const tc = useTranslations('common')
   const [sessions, setSessions] = React.useState<CsSession[]>([])
   const [stats, setStats] = React.useState<CsStats>({
     onlineAgents: 0,
@@ -109,7 +111,7 @@ export default function AdminCustomerServicePage() {
     return (
       <AdminPageContainer>
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" /> 加载中...
+          <Loader2 className="mr-2 h-5 w-5 animate-spin" /> {tc('loading')}
         </div>
       </AdminPageContainer>
     )
@@ -118,7 +120,7 @@ export default function AdminCustomerServicePage() {
     return (
       <AdminPageContainer>
         <ErrorState
-          message="客服会话加载失败"
+          message={t('loadFailed')}
           hint={error}
           onRetry={() => {
             setError(null)
@@ -126,7 +128,7 @@ export default function AdminCustomerServicePage() {
             firstLoad.current = true
             void loadData()
           }}
-          retryLabel="重试"
+          retryLabel={tc('retry')}
         />
       </AdminPageContainer>
     )
@@ -140,13 +142,13 @@ export default function AdminCustomerServicePage() {
         <div className="flex w-72 shrink-0 flex-col">
           <div className="px-4 py-2.5">
             <p className="flex items-center gap-1.5 text-body font-medium">
-              <Users className="h-4 w-4" /> 会话列表
+              <Users className="h-4 w-4" /> {t('sessionList')}
             </p>
           </div>
           <div className="flex-1 overflow-y-auto">
             {sessions.length === 0 ? (
               <div className="flex h-full items-center justify-center text-body text-muted-foreground">
-                暂无会话
+                {t('noSessions')}
               </div>
             ) : (
               sessions.map((s) => (
@@ -169,7 +171,7 @@ export default function AdminCustomerServicePage() {
                     </div>
                     <div className="flex items-center justify-between gap-2">
                       <p className="truncate text-label text-muted-foreground">
-                        {s.lastMessage || '暂无消息'}
+                        {s.lastMessage || t('noMessages')}
                       </p>
                       {s.unread > 0 && (
                         <span className="shrink-0 rounded-md bg-red-500 px-1.5 text-label text-white">
@@ -194,7 +196,7 @@ export default function AdminCustomerServicePage() {
               <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto p-3">
                 {(selected.messages ?? []).length === 0 ? (
                   <div className="flex h-full items-center justify-center text-body text-muted-foreground">
-                    暂无消息
+                    {t('noMessages')}
                   </div>
                 ) : (
                   selected.messages.map((msg) => (
@@ -207,12 +209,12 @@ export default function AdminCustomerServicePage() {
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   onKeyDown={handleKeyDown}
-                  placeholder="输入回复..."
+                  placeholder={t('replyPlaceholder')}
                   disabled={sending}
                   maxLength={1000}
                 />
                 <Button
-                  aria-label="加载中"
+                  aria-label={t('sendReply')}
                   type="button"
                   size="icon"
                   onClick={handleSend}
@@ -228,7 +230,7 @@ export default function AdminCustomerServicePage() {
             </>
           ) : (
             <div className="flex flex-1 items-center justify-center text-body text-muted-foreground">
-              选择左侧会话查看详情
+              {t('selectSession')}
             </div>
           )}
         </div>

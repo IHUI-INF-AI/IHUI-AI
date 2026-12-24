@@ -40,6 +40,7 @@ struct AnnotationSpec {
     to_y: f64,
     label: String,
     duration_ms: u64,
+    persist: bool,
 }
 
 impl AnnotationSpec {
@@ -53,6 +54,7 @@ impl AnnotationSpec {
             "toX": self.to_x,
             "toY": self.to_y,
             "label": self.label,
+            "persist": self.persist,
             "originX": origin_x,
             "originY": origin_y,
             "scale": if scale.is_finite() && scale > 0.0 { scale } else { 1.0 },
@@ -85,6 +87,10 @@ fn normalize_annotation(params: &Value) -> Result<AnnotationSpec, String> {
         .chars()
         .take(60)
         .collect();
+    let persist = params
+        .get("persist")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
     let (x, y) = (
         number(params, "x").ok_or("缺少横坐标 x")?,
         number(params, "y").ok_or("缺少纵坐标 y")?,
@@ -99,6 +105,7 @@ fn normalize_annotation(params: &Value) -> Result<AnnotationSpec, String> {
         to_y: y,
         label,
         duration_ms: dur,
+        persist,
     };
     match kind.as_str() {
         "box" | "spotlight" => {
@@ -225,29 +232,56 @@ pub fn annotate(params: &Value) -> Result<Value, String> {
             "window.__ihuiAnnotate && window.__ihuiAnnotate({payload})"
         ));
     });
-    let hide_after = spec.duration_ms + 120;
-    let app_for_hide = app.clone();
-    std::thread::spawn(move || {
-        std::thread::sleep(Duration::from_millis(hide_after));
-        if SEQ.load(Ordering::SeqCst) != seq {
-            return;
-        }
-        let app_for_hide_inner = app_for_hide.clone();
-        let _ = app_for_hide.run_on_main_thread(move || {
+    if !spec.persist {
+        let hide_after = spec.duration_ms + 120;
+        let app_for_hide = app.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(hide_after));
             if SEQ.load(Ordering::SeqCst) != seq {
                 return;
             }
-            if let Some(win) = app_for_hide_inner.get_webview_window(ANNOTATION_WINDOW_LABEL) {
-                let _ = win.hide();
-            }
+            let app_for_hide_inner = app_for_hide.clone();
+            let _ = app_for_hide.run_on_main_thread(move || {
+                if SEQ.load(Ordering::SeqCst) != seq {
+                    return;
+                }
+                if let Some(win) =
+                    app_for_hide_inner.get_webview_window(ANNOTATION_WINDOW_LABEL)
+                {
+                    let _ = win.eval(
+                        "window.__ihuiClearAnnotations && window.__ihuiClearAnnotations()",
+                    );
+                    let _ = win.hide();
+                }
+            });
         });
-    });
+    }
     Ok(json!({
         "ok": true,
         "kind": spec.kind,
         "label": spec.label,
-        "durationMs": spec.duration_ms,
+        "durationMs": if spec.persist { Value::Null } else { json!(spec.duration_ms) },
+        "persist": spec.persist,
     }))
+}
+
+/// 清除屏幕上的全部标注并隐藏透明层(用户说「清除标注」或点清除时调用)。
+/// 序号自增让旧的自动隐藏定时器失效,避免清掉后又被旧定时器误隐藏新标注。
+pub fn clear() -> Result<Value, String> {
+    let Some(app) = APP.get().cloned() else {
+        return Ok(json!({ "ok": true, "cleared": 0 }));
+    };
+    SEQ.fetch_add(1, Ordering::SeqCst);
+    let app_for_main = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        if let Some(win) = app_for_main.get_webview_window(ANNOTATION_WINDOW_LABEL) {
+            let _ = win.eval(
+                "window.__ihuiClearAnnotations && window.__ihuiClearAnnotations()",
+            );
+            let _ = win.hide();
+        }
+    });
+    Ok(json!({ "ok": true, "cleared": true }))
 }
 
 #[cfg(test)]
@@ -286,5 +320,16 @@ mod tests {
         assert_eq!(payload["scale"], 1.5);
         assert_eq!(payload["seq"], 7);
         assert_eq!(payload["label"], "点这里");
+        assert_eq!(payload["persist"], false);
+    }
+
+    #[test]
+    fn 常驻标注参数与载荷都标出persist() {
+        let spec = normalize_annotation(&json!({
+            "kind": "label", "x": 10, "y": 20, "label": "先看这里", "persist": true
+        }))
+        .unwrap();
+        assert!(spec.persist);
+        assert_eq!(spec.payload(0, 0, 1.0, 3)["persist"], true);
     }
 }

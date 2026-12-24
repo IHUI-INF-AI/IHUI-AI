@@ -883,6 +883,91 @@ fn dock_request_ua_identity_for(tab_id: u64) -> Option<DockRequestUaIdentity> {
         .and_then(|m| m.get(&tab_id).cloned())
 }
 
+fn dock_request_container_ids() -> &'static Mutex<HashMap<u64, String>> {
+    static MAP: OnceLock<Mutex<HashMap<u64, String>>> = OnceLock::new();
+    MAP.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn set_dock_request_container_id(tab_id: u64, container_id: Option<&str>) {
+    let mut map = dock_request_container_ids()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    match container_id {
+        Some(v) => {
+            map.insert(tab_id, v.to_string());
+        }
+        None => {
+            map.remove(&tab_id);
+        }
+    }
+}
+
+fn container_worker_preludes() -> &'static Mutex<HashMap<String, String>> {
+    static MAP: OnceLock<Mutex<HashMap<String, String>>> = OnceLock::new();
+    MAP.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn clear_container_worker_prelude(container_id: &str) {
+    container_worker_preludes()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .remove(container_id);
+}
+
+fn set_container_worker_prelude(container_id: &str, prelude: &str) {
+    if container_id.is_empty() || prelude.is_empty() {
+        return;
+    }
+    container_worker_preludes()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .insert(container_id.to_string(), prelude.to_string());
+}
+
+/// 合成 SharedWorker 引导脚本响应所需的容器 Worker 前置脚本。
+/// 页面侧会被改写到带 `__ihui_worker_wrap=1` 标记的同源脚本 URL，本函数按查询参数
+/// 取回原脚本地址与经典/模块类型，把容器指纹前置脚本与 `importScripts`/`import`
+/// 拼成完整脚本，由请求拦截层作为同源 JavaScript 响应返回。
+/// 仅处理 SharedWorker：实测 WebView2 的 ServiceWorker 脚本下载绕过该拦截层
+/// （会直达源站并因包装查询串 404），ServiceWorker 注册保持原样不改写。
+fn dock_worker_wrapper_script(tab_id: u64, uri: &str) -> Option<String> {
+    let parsed = Url::parse(uri).ok()?;
+    let mut is_wrap = false;
+    let mut kind = String::new();
+    let mut is_module = false;
+    let mut orig = String::new();
+    for (key, value) in parsed.query_pairs() {
+        match key.as_ref() {
+            "__ihui_worker_wrap" => is_wrap = value == "1",
+            "__ihui_worker_kind" => kind = value.into_owned(),
+            "__ihui_worker_module" => is_module = value == "1",
+            "__ihui_worker_orig" => orig = value.into_owned(),
+            _ => {}
+        }
+    }
+    if !is_wrap || orig.is_empty() || kind != "shared" {
+        return None;
+    }
+    let container_id = dock_request_container_ids()
+        .lock()
+        .ok()
+        .and_then(|m| m.get(&tab_id).cloned())?;
+    let prelude = container_worker_preludes()
+        .lock()
+        .ok()
+        .and_then(|m| m.get(&container_id).cloned())?;
+    let orig_json = serde_json::to_string(&orig).ok()?;
+    let mut body = format!(
+        "const __IHUI_ORIG_BASE_URL__ = {orig_json};\n{prelude}\n;"
+    );
+    if is_module {
+        body.push_str(&format!("import {orig_json};"));
+    } else {
+        body.push_str(&format!("importScripts({orig_json});"));
+    }
+    Some(body)
+}
+
 fn dock_format_brand_list(list: &[Value], version_key: &str) -> Option<String> {
     let parts: Vec<String> = list
         .iter()
@@ -973,6 +1058,7 @@ fn sync_dock_request_identity(
     effective_ua: Option<&str>,
 ) {
     set_dock_request_accept_language(tab_id, spec.and_then(|c| c.locale.as_deref()));
+    set_dock_request_container_id(tab_id, spec.map(|c| c.id.as_str()));
     let platform = spec.and_then(|c| c.platform.as_deref());
     set_dock_request_ua_identity(
         tab_id,
@@ -2156,6 +2242,7 @@ fn webgpu_profile_preset(profile: &str) -> (&'static str, &'static str, &'static
 }
 
 fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
+    clear_container_worker_prelude(&spec.id);
     let vendor = spec
         .webgl_vendor
         .as_deref()
@@ -6287,6 +6374,10 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
             .replace("__WVENDOR__", &worker_vendor_json)
             .replace("__WRENDERER__", &worker_renderer_json)
             .replace("__WWEBGPU_PATCH__", &worker_webgpu_patch_js);
+        // Worker 前置脚本同时供请求拦截层合成 SharedWorker 引导脚本，
+        // 让不出现在页面 Worker 构造链上的 SharedWorker 也命中同一容器指纹。
+        // ServiceWorker 脚本下载不经 WebView2 请求拦截层，不在此列。
+        set_container_worker_prelude(&spec.id, &worker_prelude);
         let prelude_json =
             serde_json::to_string(&worker_prelude).unwrap_or_else(|_| "\"\"".to_string());
         let worker_wrap = r#"(function () {
@@ -6294,6 +6385,19 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   const NativeWorker = window.Worker;
   if (typeof NativeWorker !== 'function') return;
   const PRELUDE = __PRELUDE__;
+  const buildWrappedUrl = function (raw, kind, isModule) {
+    try {
+      if (raw instanceof URL) raw = raw.href;
+      if (typeof raw !== 'string' || !raw) return '';
+      const resolved = new URL(raw, location.href);
+      if (resolved.protocol !== 'http:' && resolved.protocol !== 'https:') return '';
+      if (resolved.origin !== location.origin) return '';
+      if (resolved.search && resolved.search.indexOf('__ihui_worker_wrap=') >= 0) return '';
+      const base = resolved.origin + resolved.pathname + resolved.search;
+      const sep = resolved.search ? '&' : '?';
+      return base + sep + '__ihui_worker_wrap=1&__ihui_worker_kind=' + kind + '&__ihui_worker_module=' + (isModule ? '1' : '0') + '&__ihui_worker_orig=' + encodeURIComponent(resolved.href);
+    } catch (e) { return ''; }
+  };
   const resolveTarget = function (raw) {
     try {
       if (raw instanceof URL) raw = raw.href;
@@ -6340,6 +6444,20 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   WrappedWorker.prototype = NativeWorker.prototype;
   try { Object.defineProperty(WrappedWorker, 'toString', { value: Function.prototype.toString.bind(NativeWorker), configurable: true }); } catch (e) {}
   try { Object.defineProperty(window, 'Worker', { configurable: true, writable: true, value: WrappedWorker }); } catch (e) {}
+  const NativeSharedWorker = window.SharedWorker;
+  if (typeof NativeSharedWorker === 'function') {
+    const WrappedSharedWorker = function SharedWorker(scriptURL, options) {
+      try {
+        const isModule = !!(options && options.type === 'module');
+        const wrapped = buildWrappedUrl(scriptURL, 'shared', isModule);
+        if (wrapped) return new NativeSharedWorker(wrapped, options);
+      } catch (e) {}
+      return new NativeSharedWorker(scriptURL, options);
+    };
+    WrappedSharedWorker.prototype = NativeSharedWorker.prototype;
+    try { Object.defineProperty(WrappedSharedWorker, 'toString', { value: Function.prototype.toString.bind(NativeSharedWorker), configurable: true }); } catch (e) {}
+    try { Object.defineProperty(window, 'SharedWorker', { configurable: true, writable: true, value: WrappedSharedWorker }); } catch (e) {}
+  }
   __ihuiGuard['__ihuiWorkerNoisePatched'] = true;
 })();
 "#
@@ -10235,6 +10353,33 @@ fn install_dock_adblock(
             return Ok(());
         }
         let uri = unsafe { raw.to_string() }.unwrap_or_default();
+        // SharedWorker / ServiceWorker 引导脚本：页面侧把同源脚本 URL 附上包装标记，
+        // 这里直接返回“容器 Worker 前置脚本 + 原脚本 importScripts/import”的同源 JS 响应，
+        // 不请求远端、不改变原脚本目录与默认 scope，使两类 Worker 命中同一容器指纹。
+        if let Some(wrapped) = dock_worker_wrapper_script(tab_id, &uri) {
+            let stream = stream_from_body(&wrapped);
+            let response = unsafe {
+                env_handler.CreateWebResourceResponse(
+                    stream.as_ref(),
+                    200,
+                    w!("OK"),
+                    w!("Content-Type: text/javascript; charset=utf-8\r\nCache-Control: no-store\r\n"),
+                )
+            };
+            match response {
+                Ok(response) => {
+                    let _ = unsafe { args.SetResponse(&response) };
+                    log::debug!(
+                        "[embedded-browser-dock] 标签 {tab_id} 已返回 Worker 引导脚本（{} 字节）: {uri}",
+                        wrapped.len()
+                    );
+                }
+                Err(e) => {
+                    log::warn!("[embedded-browser-dock] 构造 Worker 引导脚本响应失败: {e}");
+                }
+            }
+            return Ok(());
+        }
         let builtin_enabled = crate::browser_settings::current().block_ads;
         let plan = resolve_and_record(&uri, builtin_enabled);
 
@@ -15158,6 +15303,7 @@ pub fn close_tab(app: &AppHandle, id: u64) -> Result<(), String> {
     // 先隐藏再关闭，避免异步 close 落地前旧页面仍盖在新活动页上。
     set_dock_request_accept_language(id, None);
     set_dock_request_ua_identity(id, None);
+    set_dock_request_container_id(id, None);
     close_host(app, id);
     let next = {
         let mut s = state(app);
@@ -17569,6 +17715,11 @@ mod tests {
         assert!(js.contains("toDataURL"));
         assert!(js.contains("convertToBlob"));
         assert!(js.contains("__ihuiWorkerNoisePatched"));
+        assert!(js.contains("buildWrappedUrl"));
+        assert!(js.contains("__ihui_worker_wrap=1"));
+        assert!(js.contains("NativeSharedWorker"));
+        assert!(!js.contains("ServiceWorkerContainer.prototype"));
+        assert!(!js.contains("__ihuiServiceWorkerWrapPatched"));
         assert!(js.contains("__ihuiWorkerCanvasPatched"));
         assert!(js.contains("__ihuiSeen('__ihuiWorkerCanvasPatched').has(proto)"));
         assert!(js.contains("const __ihuiGuard = Object.create(null);"));
@@ -19177,6 +19328,50 @@ mod tests {
         assert!(browser_hide < browser_bar);
         assert!(!TRANSLATE_RESTORE_SCRIPT.contains("delete __ihuiTranslateState"));
         assert!(TRANSLATE_RESTORE_SCRIPT.contains("__ihuiTranslateState = null"));
+    }
+
+    #[test]
+    fn dock_worker_wrapper_serves_shared_scripts_only() {
+        let mut spec = default_container();
+        spec.id = "worker-wrap-test-9931".to_string();
+        spec.locale = Some("de-DE".to_string());
+        spec.cpu_cores = Some(8);
+        let js = container_fingerprint_script(&spec).unwrap();
+        assert!(js.contains("__ihuiWorkerPrelude"));
+        assert!(js.contains("buildWrappedUrl"));
+        assert!(!js.contains("ServiceWorkerContainer.prototype"));
+
+        let tab_id = 9931u64;
+        sync_dock_request_identity(
+            tab_id,
+            Some(&spec),
+            Some("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36"),
+        );
+        let shared_uri = "http://probe.test/sw.js?__ihui_worker_wrap=1&__ihui_worker_kind=shared&__ihui_worker_module=0&__ihui_worker_orig=http%3A%2F%2Fprobe.test%2Fsw.js";
+        let shared = dock_worker_wrapper_script(tab_id, shared_uri).expect("shared wrapper");
+        assert!(shared.contains("__ihuiWorkerPrelude"));
+        assert!(shared.contains("const __IHUI_ORIG_BASE_URL__ = \"http://probe.test/sw.js\";"));
+        assert!(shared.contains("importScripts(\"http://probe.test/sw.js\");"));
+
+        let module_uri = "http://probe.test/sw.js?__ihui_worker_wrap=1&__ihui_worker_kind=shared&__ihui_worker_module=1&__ihui_worker_orig=http%3A%2F%2Fprobe.test%2Fsw.js";
+        let module = dock_worker_wrapper_script(tab_id, module_uri).expect("module shared wrapper");
+        assert!(module.contains("import \"http://probe.test/sw.js\";"));
+        assert!(!module.contains("importScripts("));
+
+        assert!(dock_worker_wrapper_script(
+            tab_id,
+            "http://probe.test/sw.js?__ihui_worker_wrap=1&__ihui_worker_kind=service&__ihui_worker_orig=http%3A%2F%2Fprobe.test%2Fsw.js"
+        )
+        .is_none());
+
+        assert!(dock_worker_wrapper_script(tab_id, "http://probe.test/sw.js").is_none());
+        assert!(dock_worker_wrapper_script(
+            tab_id,
+            "http://probe.test/sw.js?__ihui_worker_wrap=1&__ihui_worker_kind=other&__ihui_worker_orig=http%3A%2F%2Fprobe.test%2Fsw.js"
+        )
+        .is_none());
+        sync_dock_request_identity(tab_id, None, None);
+        assert!(dock_worker_wrapper_script(tab_id, shared_uri).is_none());
     }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

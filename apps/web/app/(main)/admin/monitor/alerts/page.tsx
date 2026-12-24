@@ -5,6 +5,7 @@
 'use client'
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { useTranslations } from 'next-intl'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle } from 'lucide-react'
@@ -20,6 +21,7 @@ import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { ErrorState } from '@/components/common/ErrorState'
 
 export default function AdminMonitorAlertsPage() {
+  const t = useTranslations('admin.monitorAlerts')
   const qc = useQueryClient()
   const [severity, setSeverity] = React.useState('all')
   const [status, setStatus] = React.useState('all')
@@ -79,13 +81,13 @@ export default function AdminMonitorAlertsPage() {
       <AdminPageHeading
         icon={AlertTriangle}
         titleClassName="flex items-center gap-2"
-        title="告警管理"
-        subtitle="监控告警处理与规则管理"
+        title={t('title')}
+        subtitle={t('subtitle')}
       />
 
       {alertsError ? (
         <ErrorState
-          message="告警列表加载失败"
+          message={t('listLoadFailed')}
           hint={toUserFriendlyMessage(alertsError)}
           onRetry={() => void refetchAlerts()}
         />
@@ -95,7 +97,7 @@ export default function AdminMonitorAlertsPage() {
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="text-label font-medium text-muted-foreground">
-                  活跃告警
+                  {t('activeAlerts')}
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -105,7 +107,7 @@ export default function AdminMonitorAlertsPage() {
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="text-label font-medium text-muted-foreground">
-                  严重告警
+                  {t('criticalAlerts')}
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -114,7 +116,7 @@ export default function AdminMonitorAlertsPage() {
             </Card>
             <Card>
               <CardHeader className="pb-2">
-                <CardTitle className="text-label font-medium text-muted-foreground">警告</CardTitle>
+                <CardTitle className="text-label font-medium text-muted-foreground">{t('warningAlerts')}</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="text-display font-bold text-warning-text">{warningCount}</div>
@@ -143,7 +145,7 @@ export default function AdminMonitorAlertsPage() {
       {rulesError ? (
         <ErrorState
           dense
-          message="告警规则加载失败"
+          message={t('rulesLoadFailed')}
           hint={toUserFriendlyMessage(rulesError)}
           onRetry={() => void refetchRules()}
         />

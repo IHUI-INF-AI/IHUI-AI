@@ -1303,15 +1303,39 @@ export function ChatFlowCanvas({
               keyboardShouldPersistTaps="handled"
             >
               {directoryHits.length === 0 ? (
-                <EmptyState
-                  dense
-                  title={
-                    dirFiltered
-                      ? t('chat.flowCanvas.searchEmpty')
-                      : t('chat.flowCanvas.directoryEmpty')
-                  }
-                  colorScheme={colorScheme}
-                />
+                <View style={stylesStatic.dirEmpty}>
+                  <EmptyState
+                    dense
+                    title={
+                      dirFiltered
+                        ? t('chat.flowCanvas.searchEmpty')
+                        : t('chat.flowCanvas.directoryEmpty')
+                    }
+                    colorScheme={colorScheme}
+                  />
+                  {dirFiltered ? (
+                    <Button
+                      variant="secondary"
+                      size="mini"
+                      onPress={() => {
+                        setDirQuery('')
+                        setDirKind('all')
+                      }}
+                      accessibilityLabel={
+                        dirQuery.trim()
+                          ? t('chat.flowCanvas.clearSearch')
+                          : t('chat.voiceNote.groupAll')
+                      }
+                      testID="flow-directory-empty-reset"
+                    >
+                      <Text style={[stylesStatic.chipText, { color: tk.text.primary }]}>
+                        {dirQuery.trim()
+                          ? t('chat.flowCanvas.clearSearch')
+                          : t('chat.voiceNote.groupAll')}
+                      </Text>
+                    </Button>
+                  ) : null}
+                </View>
               ) : (
                 directoryHits.map(({ node, index }) => {
                   const tone = kindTone(node.kind, tk)
@@ -1411,7 +1435,12 @@ export function ChatFlowCanvas({
                               accessibilityLabel={t('chat.flowCanvas.quote')}
                               testID={`flow-directory-quote-${node.id}`}
                             >
-                              <Quote size={ICON_SIZES.xs} color={tk.text.secondary} strokeWidth={1.8} />
+                              <View style={stylesStatic.dirCopyLabel}>
+                                <Quote size={ICON_SIZES.xs} color={tk.text.secondary} strokeWidth={1.8} />
+                                <Text style={[stylesStatic.dirCopyText, { color: tk.text.primary }]}>
+                                  {t('chat.flowCanvas.quote')}
+                                </Text>
+                              </View>
                             </Button>
                           ) : null}
                           {onCopy && hasText ? (
@@ -1426,11 +1455,21 @@ export function ChatFlowCanvas({
                               }
                               testID={`flow-directory-copy-${node.id}`}
                             >
-                              {copied ? (
-                                <Check size={ICON_SIZES.xs} color={tk.success.DEFAULT} strokeWidth={2} />
-                              ) : (
-                                <Copy size={ICON_SIZES.xs} color={tk.text.secondary} strokeWidth={1.8} />
-                              )}
+                              <View style={stylesStatic.dirCopyLabel}>
+                                {copied ? (
+                                  <Check size={ICON_SIZES.xs} color={tk.success.DEFAULT} strokeWidth={2} />
+                                ) : (
+                                  <Copy size={ICON_SIZES.xs} color={tk.text.secondary} strokeWidth={1.8} />
+                                )}
+                                <Text
+                                  style={[
+                                    stylesStatic.dirCopyText,
+                                    { color: copied ? tk.success.DEFAULT : tk.text.primary },
+                                  ]}
+                                >
+                                  {copied ? t('chat.flowCanvas.copied') : t('chat.flowCanvas.copy')}
+                                </Text>
+                              </View>
                             </Button>
                           ) : null}
                         </View>
@@ -1587,6 +1626,11 @@ const stylesStatic = StyleSheet.create({
   dirSearchInput: {
     fontSize: rnType.bodySm.size,
     lineHeight: rnType.bodySm.lineHeight,
+  },
+  dirEmpty: {
+    alignItems: 'center',
+    gap: rnSpacing.sm,
+    paddingVertical: rnSpacing.lg,
   },
   dirList: {
     flexGrow: 0,

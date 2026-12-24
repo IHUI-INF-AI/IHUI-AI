@@ -87,6 +87,7 @@ pub const COMPUTER_ACTIONS: &[&str] = &[
 /// 保持与 Web 页面桥兼容(旧壳收到未知动作会返回 UNSUPPORTED_ACTION,故不放进 COMPUTER_ACTIONS)。
 pub const DESKTOP_SESSION_ACTIONS: &[&str] = &[
     "overlay_annotate",
+    "overlay_clear",
     "session_status",
     "session_resume",
     "session_stop",
@@ -314,6 +315,7 @@ fn action_label(action: &str) -> &'static str {
         "clipboard_get" => "读剪贴板",
         "clipboard_set" => "写剪贴板",
         "overlay_annotate" => "屏幕标注",
+        "overlay_clear" => "清除屏幕标注",
         "launch_app" => "打开应用",
         "activate_window" => "切到窗口",
         "click_index" => "点第 N 个控件",
@@ -989,6 +991,29 @@ pub async fn execute_session_action(action: &str, params: &Value) -> Result<Valu
                         "failed",
                         Some("EXECUTION_FAILED"),
                         Some("标注没画出来"),
+                    );
+                    Err(ComputerError::execution(message))
+                }
+            }
+        }
+        "overlay_clear" => {
+            let started = Instant::now();
+            let summary = "清除屏幕标注";
+            match crate::desktop_annotation_overlay::clear() {
+                Ok(data) => {
+                    record_action_state(summary, "ok", "");
+                    record_timeline("overlay_clear", params, started, "ok", None, None);
+                    Ok(data)
+                }
+                Err(message) => {
+                    record_action_state(summary, "failed", "标注没清掉");
+                    record_timeline(
+                        "overlay_clear",
+                        params,
+                        started,
+                        "failed",
+                        Some("EXECUTION_FAILED"),
+                        Some("标注没清掉"),
                     );
                     Err(ComputerError::execution(message))
                 }
@@ -1827,7 +1852,9 @@ fn wait_control_ms(action: &str, params: &Value) -> Result<u64, ComputerError> {
 
 fn drag_duration_ms(params: &Value) -> Result<u64, ComputerError> {
     match params.get("durationMs") {
-        None | Some(Value::Null) => Ok(350),
+        None | Some(Value::Null) => Ok(
+            crate::desktop_skydive_settings::action_speed().default_drag_ms(),
+        ),
         Some(value) => value
             .as_u64()
             .filter(|ms| (100..=3000).contains(ms))
@@ -2075,11 +2102,12 @@ async fn execute_mutating(action: &str, params: &Value) -> Result<Value, Compute
                     "text too long: max {MAX_TEXT_CHARS} chars"
                 )));
             }
-            let delay = params
-                .get("delay")
-                .and_then(Value::as_u64)
-                .unwrap_or(0)
-                .min(100);
+            let delay = match params.get("delay").and_then(Value::as_u64) {
+                Some(delay) => delay.min(100),
+                None => crate::desktop_skydive_settings::action_speed()
+                    .type_delay_ms()
+                    .min(100),
+            };
             type_text(text, delay)?;
         }
         "keyboard_press" => {
@@ -3769,7 +3797,9 @@ fn click_pointer(x: f64, y: f64, button: &str, count: u32) -> Result<(), Compute
     for _ in 0..count {
         events.push(mouse_input(low, 0, 0, 0));
         events.push(mouse_input(up, 0, 0, 0));
-        std::thread::sleep(Duration::from_millis(18));
+        std::thread::sleep(Duration::from_millis(
+            crate::desktop_skydive_settings::action_speed().click_gap_ms(),
+        ));
     }
     if let Err(err) = send_batch(&events) {
         // 批次中途被系统截断时可能只按下未抬起,补发一次抬起防止鼠标键粘住。
@@ -3935,7 +3965,10 @@ fn type_text(text: &str, delay_ms: u64) -> Result<(), ComputerError> {
             }
             return Err(err.with_recovery("操作没成功，已松开按键"));
         }
-        std::thread::sleep(Duration::from_millis(4));
+        let pause = crate::desktop_skydive_settings::action_speed().chunk_pause_ms();
+        if pause > 0 {
+            std::thread::sleep(Duration::from_millis(pause));
+        }
     }
     Ok(())
 }
@@ -5082,14 +5115,14 @@ mod tests {
 
     #[test]
     fn 会话动作清单独立于网页十动作且摘要准确() {
-        assert_eq!(DESKTOP_SESSION_ACTIONS.len(), 4);
+        assert_eq!(DESKTOP_SESSION_ACTIONS.len(), 5);
         for action in DESKTOP_SESSION_ACTIONS {
             assert!(!COMPUTER_ACTIONS.contains(action));
             assert!(!is_read_only(action));
         }
         let st = status_json();
         assert_eq!(st["actions"].as_array().map(Vec::len), Some(10));
-        assert_eq!(st["sessionActions"].as_array().map(Vec::len), Some(4));
+        assert_eq!(st["sessionActions"].as_array().map(Vec::len), Some(5));
         assert_eq!(
             annotation_summary(&json!({"kind":"arrow","label":"下一步点这里"})),
             "在屏幕上画箭头：下一步点这里"

@@ -28,7 +28,7 @@
     }
     body { display: flex; align-items: center; justify-content: center; padding: 8px; }
     .hud {
-      width: 476px;
+      width: 524px;
       height: 56px;
       display: flex;
       align-items: center;
@@ -165,6 +165,19 @@
     }
     .mode-chip:hover { filter: brightness(1.12); }
 .mode-chip[hidden] { display: none; }
+    .speed-chip {
+      flex: 0 0 auto;
+      cursor: pointer;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      padding: 2px 6px;
+      border-radius: 999px;
+      color: rgba(226, 233, 244, 0.8);
+      background: rgba(255, 255, 255, 0.08);
+      white-space: nowrap;
+    }
+    .speed-chip:hover { filter: brightness(1.16); }
     .state-sub {
       font-size: 11px;
       color: rgba(226, 233, 244, 0.66);
@@ -218,7 +231,7 @@
     .btn-resume:hover { filter: brightness(1.04); }
     .btn-resume:active { transform: scale(0.96); }
     .btn-resume[hidden] { display: none; }
-    .btn-stop, .btn-close, .btn-timeline, .btn-command, .btn-stats {
+    .btn-stop, .btn-close, .btn-timeline, .btn-command, .btn-stats, .btn-mute {
       width: 32px;
       height: 32px;
       border-radius: 999px;
@@ -233,12 +246,16 @@
     .btn-command:hover { background: rgba(62, 224, 161, 0.22); color: #dcfff2; }
     .btn-timeline:hover { background: rgba(109, 168, 255, 0.24); color: #e3f0ff; }
     .btn-stats:hover { background: rgba(155, 140, 255, 0.24); color: #ece7ff; }
+    .btn-mute:hover { background: rgba(62, 224, 161, 0.22); color: #dcfff2; }
+    .btn-mute[data-muted="true"] { background: rgba(255, 115, 115, 0.24); color: #ffe3e3; }
+    .btn-mute[data-muted="true"] .mute-slash { display: block; }
+    .btn-mute .mute-slash { display: none; }
     .btn-stop:hover { background: rgba(255, 115, 115, 0.24); color: #ffe3e3; }
     .btn-close:hover { background: rgba(255, 255, 255, 0.18); color: #ffffff; }
-    .btn-stop:active, .btn-close:active, .btn-timeline:active, .btn-command:active, .btn-stats:active { transform: scale(0.94); }
+    .btn-stop:active, .btn-close:active, .btn-timeline:active, .btn-command:active, .btn-stats:active, .btn-mute:active { transform: scale(0.94); }
     .btn-command[aria-expanded="true"] { background: rgba(62, 224, 161, 0.26); color: #e8fff7; }
-    .btn-stop[hidden] { display: none; }
-    .btn-stop svg, .btn-close svg, .btn-timeline svg, .btn-command svg, .btn-stats svg { width: 14px; height: 14px; display: block; }
+    .btn-mute[hidden], .btn-stop[hidden] { display: none; }
+    .btn-stop svg, .btn-close svg, .btn-timeline svg, .btn-command svg, .btn-stats svg, .btn-mute svg { width: 14px; height: 14px; display: block; }
     .command-bar {
       display: none;
       flex: 1 1 auto;
@@ -290,6 +307,7 @@
       <div class="title-row">
         <span class="state-label" id="state-label">待命</span>
         <span class="mode-chip" id="mode-chip" role="button" tabindex="0" title="点击切换电脑控制模式" hidden>标准</span>
+        <span class="speed-chip" id="speed-chip" role="button" tabindex="0" title="点击切换操作速度">均衡</span>
       </div>
       <span class="state-sub" id="state-sub">说说你想让我做什么</span>
     </div>
@@ -300,6 +318,9 @@
     <div class="wave" id="wave" aria-hidden="true"></div>
     <div class="actions">
       <button class="btn-resume" id="btn-resume" type="button" aria-label="恢复 AI 操作" hidden>恢复</button>
+      <button class="btn-mute" id="btn-mute" type="button" aria-label="静音麦克风" title="静音麦克风" aria-pressed="false" hidden>
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.2" width="4" height="7.2" rx="2" /><path d="M4 8.2a4 4 0 008 0M8 12.2v2" /><path class="mute-slash" d="M2.5 2.5l11 11" /></svg>
+      </button>
       <button class="btn-command" id="btn-command" type="button" aria-label="输入本地快捷口令" title="本地快捷口令(不上云)" aria-expanded="false">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5l3.2 3.5L3 11.5" /><path d="M8.4 11.5H13" /></svg>
       </button>

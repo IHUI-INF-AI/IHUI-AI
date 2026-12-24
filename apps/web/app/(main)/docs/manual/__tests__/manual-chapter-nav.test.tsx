@@ -51,7 +51,7 @@ describe('使用说明手册章节导航', () => {
     mockPathname.value = '/docs/manual/agent/'
     const { container, getByRole } = render(<ManualChapterBar />)
     expect(getByRole('navigation').getAttribute('aria-label')).toBe('docs.navManual')
-    const links = Array.from(container.querySelectorAll('a'))
+    const links = Array.from(container.querySelectorAll('ul a'))
     expect(links).toHaveLength(8)
     expect(links.map((a) => a.getAttribute('href'))).toEqual(
       MANUAL_CHAPTERS.map((ch) => ch.href),
@@ -66,6 +66,15 @@ describe('使用说明手册章节导航', () => {
     expect(src).toContain('<Link')
     expect(src).toContain('href={ch.href}')
     expect(src).not.toMatch(/<a\s*\n\s*href=\{ch\.href\}/)
+  })
+
+  it('章节页目录条提供返回手册总览入口，且宽度与手册正文对齐', () => {
+    mockPathname.value = '/docs/manual/billing'
+    const { container, getAllByRole } = render(<ManualChapterBar />)
+    const overviewLinks = Array.from(container.querySelectorAll('a[href="/docs/manual"]'))
+    expect(overviewLinks).toHaveLength(2)
+    expect(getAllByRole('navigation')).toHaveLength(1)
+    expect(container.firstElementChild?.className).toContain('max-w-5xl')
   })
 
   it('手册总览与无关路径不渲染章节目录条', () => {

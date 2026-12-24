@@ -16,11 +16,22 @@ export function ManualChapterBar() {
   return (
     <nav
       aria-label={t('navManual')}
-      className="mb-6 rounded-lg border border-line-container bg-card px-3 py-3"
+      className="mx-auto mb-6 w-full max-w-5xl rounded-lg border border-line-container bg-card px-4 py-3"
     >
-      <div className="mb-2 flex items-center gap-2 text-label font-medium text-muted-foreground">
-        <BookOpen className="h-3.5 w-3.5" aria-hidden />
-        <span>{t('navManual')}</span>
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <Link
+          href="/docs/manual"
+          className="inline-flex items-center gap-2 text-label font-medium text-muted-foreground transition-colors hover:text-foreground"
+        >
+          <BookOpen className="h-3.5 w-3.5" aria-hidden />
+          <span>{t('navManual')}</span>
+        </Link>
+        <Link
+          href="/docs/manual"
+          className="text-label text-muted-foreground transition-colors hover:text-foreground"
+        >
+          {t('manual.overview.title')}
+        </Link>
       </div>
       <ul className="flex flex-wrap gap-1.5">
         {MANUAL_CHAPTERS.map((ch) => {

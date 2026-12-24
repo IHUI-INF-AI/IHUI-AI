@@ -16,6 +16,8 @@
   var layer = document.getElementById('layer');
   var currentSeq = 0;
   var hideTimer = 0;
+  var persistentItems = [];
+  var transientItem = null;
 
   function cssPoint(payload, x, y) {
     var scale = typeof payload.scale === 'number' && payload.scale > 0 ? payload.scale : 1;
@@ -38,17 +40,15 @@
       window.clearTimeout(hideTimer);
       hideTimer = 0;
     }
+    persistentItems = [];
+    transientItem = null;
     layer.innerHTML = '';
   }
 
-  function render(payload) {
-    if (!payload || typeof payload !== 'object') return;
-    clearAll();
-    currentSeq = payload.seq || 0;
+  function drawOne(payload) {
     var kind = payload.kind || 'box';
     var p = cssPoint(payload, payload.x || 0, payload.y || 0);
     var label = typeof payload.label === 'string' ? payload.label : '';
-
     if (kind === 'box' || kind === 'spotlight') {
       var q = cssPoint(payload, (payload.x || 0) + (payload.width || 0), (payload.y || 0) + (payload.height || 0));
       var left = Math.min(p.x, q.x);
@@ -65,7 +65,6 @@
       if (label) layer.appendChild(makeLabel(label, left, top - 30));
       return;
     }
-
     if (kind === 'arrow') {
       var end = cssPoint(payload, payload.toX || payload.x || 0, payload.toY || payload.y || 0);
       var svgNS = 'http://www.w3.org/2000/svg';
@@ -92,7 +91,6 @@
       if (label) layer.appendChild(makeLabel(label, end.x + 12, end.y + 10));
       return;
     }
-
     if (kind === 'label') {
       var dot = document.createElement('div');
       dot.className = 'ann-dot';
@@ -103,14 +101,46 @@
     }
   }
 
-  window.__ihuiAnnotate = function (payload) {
-    render(payload);
-    if (payload && typeof payload.durationMs === 'number') {
-      /* Rust 会按同一时长隐藏窗口;此处兜底清理旧元素,避免下一次标注前残留上一笔 */
+  function renderAll() {
+    layer.innerHTML = '';
+    for (var i = 0; i < persistentItems.length; i += 1) drawOne(persistentItems[i]);
+    if (transientItem) drawOne(transientItem);
+  }
+
+  function render(payload) {
+    if (!payload || typeof payload !== 'object') return;
+    if (payload.persist) {
+      persistentItems.push(payload);
+      if (persistentItems.length > 12) persistentItems.shift();
+      renderAll();
+      return;
+    }
+    if (hideTimer) {
+      window.clearTimeout(hideTimer);
+      hideTimer = 0;
+    }
+    transientItem = payload;
+    currentSeq = payload.seq || 0;
+    renderAll();
+    if (typeof payload.durationMs === 'number') {
+      var transSeq = payload.seq || 0;
+      /* 临时标注到期只清自己，不碰已常驻的标注；新临时标注替换旧临时标注 */
       hideTimer = window.setTimeout(function () {
-        if ((payload.seq || 0) === currentSeq) clearAll();
+        hideTimer = 0;
+        if (transientItem && (transientItem.seq || 0) === transSeq) {
+          transientItem = null;
+          renderAll();
+        }
       }, payload.durationMs);
     }
+  }
+
+  window.__ihuiClearAnnotations = function () {
+    clearAll();
+  };
+
+  window.__ihuiAnnotate = function (payload) {
+    render(payload);
   };
 
   var preview = /(?:\?|&)preview=([a-z]+)/.exec(window.location.search);

@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { useTranslations } from 'next-intl'
 import { Headphones, Clock, CheckCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { CsStats } from './types'
@@ -9,21 +10,21 @@ import type { CsStats } from './types'
 const STAT_CARDS = [
   {
     key: 'online',
-    label: '在线客服',
+    labelKey: 'statOnline' as const,
     icon: Headphones,
     cls: 'text-emerald-600',
     value: (s: CsStats) => s.onlineAgents,
   },
   {
     key: 'waiting',
-    label: '等待中',
+    labelKey: 'statWaiting' as const,
     icon: Clock,
     cls: 'text-amber-600',
     value: (s: CsStats) => s.waiting,
   },
   {
     key: 'processed',
-    label: '今日已处理',
+    labelKey: 'statProcessed' as const,
     icon: CheckCircle,
     cls: 'text-primary',
     value: (s: CsStats) => s.todayProcessed,
@@ -31,6 +32,7 @@ const STAT_CARDS = [
 ]
 
 export function StatCards({ stats }: { stats: CsStats }) {
+  const t = useTranslations('customerService.adminPage')
   return (
     <div className="grid grid-cols-2 min-[640px]:grid-cols-3 gap-3">
       {STAT_CARDS.map((c) => (
@@ -38,7 +40,7 @@ export function StatCards({ stats }: { stats: CsStats }) {
           <c.icon className={cn('h-5 w-5', c.cls)} />
           <div>
             <p className="section-title tabular-nums">{c.value(stats)}</p>
-            <p className="text-label whitespace-nowrap text-muted-foreground">{c.label}</p>
+            <p className="text-label whitespace-nowrap text-muted-foreground">{t(c.labelKey)}</p>
           </div>
         </div>
       ))}
