@@ -4036,6 +4036,13 @@
       "when": 1798117200000,
       "tag": "20261224220000_fix_api_subscription_plan_margin",
       "breakpoints": true
+    },
+    {
+      "version": "7",
+      "idx": 579,
+      "when": 1798120800000,
+      "tag": "20261224230000_revoke_stale_unlimited_probe_keys",
+      "breakpoints": true
     }
   ]
 }
