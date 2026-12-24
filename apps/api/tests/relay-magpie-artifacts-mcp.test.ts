@@ -507,6 +507,38 @@ describe('artifact page route', () => {
     expect(html.headers.etag).toBeTruthy()
     expect(html.body).toContain('<!doctype html>')
     expect(html.body).toContain('<h1>Hi</h1>')
+    expect(html.body).toContain('<meta property="og:title" content="Page">')
+    expect(html.body).toContain(`/a/${p.meta.id}/og.svg`)
+    expect(html.body).toContain(`/a/${p.meta.id}/`)
+    expect(html.body).toContain('<meta name="twitter:card" content="summary_large_image">')
+    const og = await app.inject({ method: 'GET', url: `/a/${p.meta.id}/og.svg` })
+    expect(og.statusCode).toBe(200)
+    expect(og.headers['content-type']).toContain('image/svg+xml')
+    expect(og.headers['cache-control']).toContain('no-transform')
+    expect(og.body).toContain('<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"')
+    expect(og.body).toContain('>Page<')
+    const ogPinned = await app.inject({ method: 'GET', url: `/a/${p.meta.id}@1/og.svg` })
+    expect(ogPinned.statusCode).toBe(200)
+    expect((await app.inject({ method: 'GET', url: `/a/${p.meta.id}@9/og.svg` })).statusCode).toBe(
+      404,
+    )
+    expect((await app.inject({ method: 'GET', url: '/a/not-an-id/og.svg' })).statusCode).toBe(404)
+    const special = await publishArtifact({
+      html: '<p>x</p>',
+      title: 'A & <B> "D"',
+      description: 'Desc "quoted" <tag>',
+    })
+    const specialPage = await app.inject({ method: 'GET', url: `/a/${special.meta.id}/` })
+    expect(specialPage.body).toContain(
+      '<meta property="og:title" content="A &amp; &lt;B&gt; &quot;D&quot;">',
+    )
+    expect(specialPage.body).toContain(
+      '<meta property="og:description" content="Desc &quot;quoted&quot; &lt;tag&gt;">',
+    )
+    const specialOg = await app.inject({ method: 'GET', url: `/a/${special.meta.id}/og.svg` })
+    expect(specialOg.body).toContain('A &amp; &lt;B&gt; &quot;D&quot;')
+    expect(specialOg.body).toContain('Desc &quot;quoted&quot; &lt;tag&gt;')
+    expect(specialOg.body).not.toContain('<B>')
 
     const notModified = await app.inject({
       method: 'GET',

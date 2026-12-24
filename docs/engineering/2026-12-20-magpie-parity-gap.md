@@ -3188,3 +3188,15 @@
 - **验证读数**：`relay-magpie-artifacts-publish-meta.test.ts` **6/6**、`relay-magpie-artifacts-mcp.test.ts` **9/9** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：在现有版本元数据、发布流程与 `publish_artifact`/`read_artifact` 工具原地扩展字段，复用已有版本锁与继承逻辑，没有另建契约配置文件。
 - **边界说明**：空字符串视为未声明并沿用上一版，不提供“清空契约版本”语义（与上游一致）；历史版本没有该字段时摘要不显示该行，旧数据无需迁移。
+
+### 第 453 批（2026-12-24）：制品页与分享页支持 Open Graph 预览卡（og.svg + 社交元数据）
+
+- **缺口与目标**：上游在制品页提供 `GET /a/<id>/og.svg` 纯 SVG 预览卡与 `og:image`/`og:type`/`og:url`/`twitter:card` 元数据，让链接在聊天与社交平台展开时有标题、描述和预览图；邀请制分享的预览图只显示 “Shared page”，不泄露标题、描述与文件。本仓页面与分享页没有任何 Open Graph 元数据，也没有 `og.svg` 路由。
+- **实现**：
+  - 新增 `services/relay-magpie-artifacts-og.ts`：`renderArtifactOgSvg` 生成 1200×630 离线 SVG（按 id 从 8 个沉稳底色选一，标题按码点换行最多三行、描述截断、ASCII 首字母或页面图标占位，全部 XML 转义）；`injectArtifactOg` 在 `</head>` 前注入 `og:title`/`og:description`/`og:type`/`og:url`/`og:image`/`og:image:width`/`og:image:height`/`og:site_name` 与 `twitter:card`/`twitter:title`/`twitter:description`/`twitter:image`，属性值全部转义。
+  - `routes/magpie-artifacts-page.ts`：新增 `GET /a/:ref/og.svg`（含编号版校验，不存在返回 404；`image/svg+xml`、`nosniff`、`no-cache, no-transform`、无脚本 CSP）；浏览器标签打开的查看器外壳与普通页面响应都注入 Open Graph 元数据。
+  - `routes/magpie-artifacts-share.ts`：新增 `GET /s/:shareId/og.svg` 并在分享页注入元数据；公开分享显示真实标题/描述，`access=invited` 时只显示 “Shared page”，不读取、不输出制品标题与描述。
+  - 测试：`relay-magpie-artifacts-mcp.test.ts` 覆盖制品页 meta、`og.svg` 内容类型/尺寸/标题、编号版 200 与不存在版本 404、非法 id 404、标题含 `& < > "` 与描述含引号尖括号时页面属性与 SVG 均正确转义且不出现裸标签；`relay-magpie-artifacts-share.test.ts` 覆盖公开分享页 meta、公开 `og.svg`、无效分享 404、邀请制 `og.svg` 只含 Shared page 且不含私有标题、受邀打开后的页面 meta 也不泄露标题。
+- **验证读数**：`relay-magpie-artifacts-mcp.test.ts` **9/9**、`relay-magpie-artifacts-share.test.ts` **9/9** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用现有 `htmlFragment`、`readArtifactMeta`、`artifactPageUrl`、分享页访问判断与页面/分享路由，在现有响应上原地注入，没有另建图片生成服务或第二套路由前缀。
+- **边界说明**：预览图纯离线 SVG，不依赖字体与外链；没有 `</head>` 的文档不注入 meta 以保持原样；分享页辅助文件（如 `frag.html`/`full.html`）不注入元数据；`og:url`/`og:image` 沿用 `artifactUrlBase()` 与分享记录里的公开地址，测试与本机回落为 `http://127.0.0.1:<PORT>`。

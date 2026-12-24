@@ -16,12 +16,18 @@ import {
   ArtifactError,
   artifactContentType,
   artifactEtag,
+  artifactPageUrl,
   cleanArtifactPath,
   htmlFragment,
   openArtifactFile,
   pageTitle,
   readArtifactMeta,
 } from '../services/relay-magpie-artifacts.js'
+import {
+  injectArtifactOg,
+  renderArtifactOgSvg,
+  type ArtifactOgMeta,
+} from '../services/relay-magpie-artifacts-og.js'
 import {
   artifactAppIconPng,
   artifactAppManifest,
@@ -137,6 +143,50 @@ function errorReply(reply: FastifyReply, e: unknown) {
     .send('artifact could not be served')
 }
 
+async function serveArtifactOg(request: FastifyRequest, reply: FastifyReply) {
+  try {
+    const refSeg = String((request.params as { ref?: string }).ref ?? '')
+    const ref = parseRefSegment(refSeg)
+    if (!ref) {
+      return reply
+        .status(404)
+        .header('Content-Type', 'text/plain; charset=utf-8')
+        .send('no artifact was named')
+    }
+    const meta = await readArtifactMeta(ref.id)
+    const version = ref.version > 0 ? ref.version : 0
+    if (version > 0 && !meta.versions.some((v) => v.n === version)) {
+      throw new ArtifactError('not_found', `artifact ${ref.id} has no version ${version}`)
+    }
+    const svg = renderArtifactOgSvg({
+      id: ref.id,
+      title: meta.title || ref.id,
+      description: meta.description,
+    })
+    const buf = Buffer.from(svg, 'utf8')
+    return reply
+      .status(200)
+      .header('Content-Type', 'image/svg+xml; charset=utf-8')
+      .header('Content-Length', String(buf.length))
+      .header('X-Content-Type-Options', 'nosniff')
+      .header('Cache-Control', 'no-cache, no-transform')
+      .header('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'")
+      .send(buf)
+  } catch (e) {
+    return errorReply(reply, e)
+  }
+}
+
+function artifactOgFor(
+  id: string,
+  version: number,
+  title: string,
+  description?: string,
+): ArtifactOgMeta {
+  const url = artifactPageUrl(id, version)
+  return { title, description, url, image: `${url}og.svg`, siteName: 'IHUI AI' }
+}
+
 async function serveArtifact(request: FastifyRequest, reply: FastifyReply) {
   try {
     if (request.method === 'HEAD' || request.method === 'GET') {
@@ -206,7 +256,7 @@ async function serveArtifact(request: FastifyRequest, reply: FastifyReply) {
           Object.prototype.hasOwnProperty.call(capsRaw, cap),
         )
         const mcpManifest = readArtifactMcpManifest(capsRaw)
-        const html = artifactShellHtml(
+        const shellHtml = artifactShellHtml(
           {
             id: ref.id,
             version: file.version.n,
@@ -230,6 +280,15 @@ async function serveArtifact(request: FastifyRequest, reply: FastifyReply) {
             ...(devices.length ? { devices } : {}),
           },
           nonce,
+        )
+        const html = injectArtifactOg(
+          shellHtml,
+          artifactOgFor(
+            ref.id,
+            pinned ? ref.version : 0,
+            file.meta.title || ref.id,
+            file.meta.description,
+          ),
         )
         const buf = Buffer.from(html, 'utf8')
         return reply
@@ -274,6 +333,15 @@ async function serveArtifact(request: FastifyRequest, reply: FastifyReply) {
           html = injectArtifactRuntime(html, config)
         }
         html = injectArtifactPwaHead(html, ref.id, pinned)
+        html = injectArtifactOg(
+          html,
+          artifactOgFor(
+            ref.id,
+            pinned ? ref.version : 0,
+            file.meta.title || pageTitle(rawHtml) || ref.id,
+            file.meta.description,
+          ),
+        )
         const buf = Buffer.from(html, 'utf8')
         reply
           .header('Content-Type', 'text/html; charset=utf-8')
@@ -450,6 +518,7 @@ const magpieArtifactsPageRoutes: FastifyPluginAsync = async (server) => {
       String(params.imgId ?? ''),
     )
   })
+  server.get('/a/:ref/og.svg', serveArtifactOg)
   server.get('/a/:ref/_api/events', serveArtifactEvents)
   server.get('/a/:ref/_api/reads/events', serveArtifactReadsEvents)
   server.get('/a/:ref/_api/server/events', serveArtifactServerEvents)
