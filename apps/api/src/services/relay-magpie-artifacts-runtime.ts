@@ -1738,6 +1738,48 @@ function shellRequest(op,payload){
     try{parent.postMessage({source:"magpie-page",t:"comments-request",id:id,op:op,payload:payload||{}},"*")}catch(e){clearTimeout(timer);pendingComments.delete(id);no(commentErr("unavailable","can't reach the viewer shell"))}
   });
 }
+function clearFindMarks(){
+  var marks=document.querySelectorAll("mark[data-magpie-find]");
+  for(var i=0;i<marks.length;i++){
+    var m=marks[i],p=m.parentNode;if(!p)continue;
+    while(m.firstChild)p.insertBefore(m.firstChild,m);
+    p.removeChild(m);if(p.normalize)p.normalize();
+  }
+}
+function findInPage(query,index){
+  clearFindMarks();
+  query=String(query||"");if(!query||!document.body)return {count:0,index:0};
+  var walker=document.createTreeWalker(document.body,4,{acceptNode:function(n){
+    if(!n.nodeValue||!n.nodeValue.length)return 2;
+    var p=n.parentElement;
+    if(p&&p.closest){
+      if(p.closest("script,style,noscript,textarea,input,option,select,[data-uncommentable]"))return 2;
+    }
+    return 1;
+  }});
+  var nodes=[],n;while((n=walker.nextNode()))nodes.push(n);
+  var ql=query.toLowerCase(),marks=[];
+  for(var i=0;i<nodes.length;i++){
+    var node=nodes[i],text=node.nodeValue||"",low=text.toLowerCase(),at=low.indexOf(ql);
+    if(at<0)continue;
+    var frag=document.createDocumentFragment(),last=0;
+    while(at>=0){
+      if(at>last)frag.appendChild(document.createTextNode(text.slice(last,at)));
+      var mk=document.createElement("mark");
+      mk.setAttribute("data-magpie-find","1");mk.style.background="#fde68a";mk.style.color="#111";
+      mk.textContent=text.slice(at,at+query.length);frag.appendChild(mk);marks.push(mk);
+      last=at+query.length;at=low.indexOf(ql,last);
+    }
+    if(last<text.length)frag.appendChild(document.createTextNode(text.slice(last)));
+    if(node.parentNode)node.parentNode.replaceChild(frag,node);
+  }
+  var idx=marks.length?((Number(index)||0)%marks.length+marks.length)%marks.length:0;
+  if(marks.length){
+    var cur=marks[idx];cur.style.background="#fb923c";
+    if(cur.scrollIntoView){try{cur.scrollIntoView({block:"center",inline:"nearest"})}catch(_){cur.scrollIntoView()}}
+  }
+  return {count:marks.length,index:idx};
+}
 function onWindowMessage(e){
   if(!window.parent||e.source!==window.parent)return;
   var d=e.data;if(!d||typeof d!=="object"||d.magpie!=="artifact-shell")return;
@@ -1797,6 +1839,11 @@ function onWindowMessage(e){
   if(d.t==="ca-moved"){var mw=caMoves[d.n];if(!mw)return;delete caMoves[d.n];clearTimeout(mw.timer);mw.resolve(d);return}
   if(d.t==="ui-state"){["share","comment","people"].forEach(function(k){if(d[k]!==undefined)uiLastState[k]=d[k]});uiListeners.forEach(function(sub){sub.notify()});return}
   if(d.t==="theme"){applyTheme(d.theme);return}
+  if(d.t==="find"){
+    var fr=findInPage(d.query,d.index);
+    if(window.parent){try{window.parent.postMessage({source:"magpie-page",t:"find-result",req:d.req,count:fr.count,index:fr.index},"*")}catch(_){}}
+    return;
+  }
   if(d.t==="trace-inspect"){setTraceInspect(!!d.on);return}
   if(d.t==="pins"){
     pinsList=Array.isArray(d.list)?d.list.slice(0,500).filter(function(p){return p&&typeof p==="object"&&typeof p.id==="string"&&typeof p.path==="string"&&typeof p.x==="number"&&typeof p.y==="number"}).map(function(p){return {id:p.id,path:p.path,x:clamp01(p.x),y:clamp01(p.y)}}):[];
