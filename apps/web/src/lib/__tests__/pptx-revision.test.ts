@@ -1980,6 +1980,78 @@ describe('pptx-revision', () => {
     )
   })
 
+  it('支持给文本框设置外部超链接、读取还原、清除并拒绝非法地址', async () => {
+    const original = await makePptx()
+    const linked = await patchPptxEdits(original, {
+      deck: [
+        {
+          kind: 'keep',
+          sourceIndex: 1,
+          textEdits: [
+            {
+              sourceIndex: 0,
+              text: '旧标题',
+              hyperlink: 'https://example.com/text?a=1&b=2',
+            },
+          ],
+        },
+      ],
+    })
+    expect(linked.reason).toBeUndefined()
+    const linkedZip = await JSZip.loadAsync(linked.bytes!)
+    const relsXml = await linkedZip.file('ppt/slides/_rels/slide1.xml.rels')!.async('string')
+    expect(relsXml).toMatch(/relationships\/hyperlink"/)
+    expect(relsXml).toMatch(/Target="https:\/\/example\.com\/text\?a=1&amp;b=2"/)
+    expect(relsXml).toMatch(/TargetMode="External"/)
+    const linkedSeed = await extractPptxEditorSeed(linked.bytes!.buffer as ArrayBuffer)
+    expect(linkedSeed.slides[0]?.blocks.find((block) => block.name === '标题 1')?.hyperlink).toBe(
+      'https://example.com/text?a=1&b=2',
+    )
+
+    const updated = await patchPptxEdits(linked.bytes!, {
+      textEdits: [
+        {
+          slideIndex: 1,
+          sourceIndex: 0,
+          text: '旧标题',
+          hyperlink: 'mailto:hello@example.com',
+        },
+      ],
+    })
+    expect(updated.reason).toBeUndefined()
+    const updatedDeck = await parsePptxVisual(updated.bytes!.buffer as ArrayBuffer)
+    expect(updatedDeck.slides[0]?.shapes.find((shape) => shape.name === '标题 1')?.hyperlink).toBe(
+      'mailto:hello@example.com',
+    )
+
+    const cleared = await patchPptxEdits(updated.bytes!, {
+      deck: [
+        {
+          kind: 'keep',
+          sourceIndex: 1,
+          textEdits: [{ sourceIndex: 0, text: '旧标题', hyperlink: null }],
+        },
+      ],
+    })
+    expect(cleared.reason).toBeUndefined()
+    const clearedSeed = await extractPptxEditorSeed(cleared.bytes!.buffer as ArrayBuffer)
+    expect(
+      clearedSeed.slides[0]?.blocks.find((block) => block.name === '标题 1')?.hyperlink,
+    ).toBeUndefined()
+
+    const invalid = await patchPptxEdits(original, {
+      deck: [
+        {
+          kind: 'keep',
+          sourceIndex: 1,
+          textEdits: [{ sourceIndex: 0, text: '旧标题', hyperlink: 'javascript:alert(1)' }],
+        },
+      ],
+    })
+    expect(invalid.bytes).toBeUndefined()
+    expect(invalid.reason).toBe('hyperlink-invalid')
+  })
+
   it('支持给已有形状设置渐变填充并切回纯色', async () => {
     const original = await makeShapePptx()
     const gradientResult = await patchPptxEdits(original, {
