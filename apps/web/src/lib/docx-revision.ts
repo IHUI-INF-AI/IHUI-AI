@@ -2713,6 +2713,60 @@ async function patchDocxPageLayout(
   return { bytes, changedPageLayout: true }
 }
 
+interface DocxNumberingInfo {
+  readonly numFormats: ReadonlyMap<number, readonly string[]>
+  readonly maxNumId: number
+  readonly maxAbstractNumId: number
+}
+
+function parseDocxNumberingInfo(xml: string | undefined): DocxNumberingInfo {
+  if (!xml) return { numFormats: new Map(), maxNumId: 0, maxAbstractNumId: -1 }
+  const abstracts = new Map<number, string[]>()
+  let maxAbstractNumId = -1
+  for (const match of xml.matchAll(
+    /<w:abstractNum\b[^>]*w:abstractNumId="(\d+)"[^>]*>([\s\S]*?)<\/w:abstractNum>/g,
+  )) {
+    const id = Number(match[1])
+    if (!Number.isFinite(id)) continue
+    maxAbstractNumId = Math.max(maxAbstractNumId, id)
+    const lvls = new Array<string>(9).fill('decimal')
+    for (const lvl of match[2]!.matchAll(/<w:lvl\b[^>]*w:ilvl="(\d+)"[^>]*>([\s\S]*?)<\/w:lvl>/g)) {
+      const level = Number(lvl[1])
+      const fmt = /<w:numFmt\b[^>]*w:val="([^"]*)"/.exec(lvl[2]!)?.[1]
+      if (Number.isInteger(level) && level >= 0 && level < 9 && fmt) lvls[level] = fmt
+    }
+    abstracts.set(id, lvls)
+  }
+  const numFormats = new Map<number, readonly string[]>()
+  let maxNumId = 0
+  for (const match of xml.matchAll(/<w:num\b[^>]*w:numId="(\d+)"[^>]*>([\s\S]*?)<\/w:num>/g)) {
+    const id = Number(match[1])
+    if (!Number.isFinite(id)) continue
+    maxNumId = Math.max(maxNumId, id)
+    const abstractId = /<w:abstractNumId\b[^>]*w:val="(\d+)"\/>/.exec(match[2]!)?.[1]
+    if (abstractId !== undefined) {
+      numFormats.set(id, abstracts.get(Number(abstractId)) ?? new Array<string>(9).fill('decimal'))
+    }
+  }
+  return { numFormats, maxNumId, maxAbstractNumId }
+}
+
+function docxListInfoOf(
+  pPr: string,
+  numbering: DocxNumberingInfo,
+): { readonly type: 'bullet' | 'ordered'; readonly level: number } | null {
+  const numPr = /<w:numPr>([\s\S]*?)<\/w:numPr>/.exec(pPr)?.[1]
+  if (!numPr) return null
+  const rawNumId = /<w:numId\b[^>]*w:val="(\d+)"/.exec(numPr)?.[1]
+  if (rawNumId === undefined) return null
+  const numId = Number(rawNumId)
+  if (!Number.isFinite(numId) || numId === 0) return null
+  const rawLevel = /<w:ilvl\b[^>]*w:val="(\d+)"/.exec(numPr)?.[1]
+  const level = Math.max(0, Math.min(8, Number(rawLevel ?? 0) || 0))
+  const format = numbering.numFormats.get(numId)?.[level] ?? 'bullet'
+  return { type: format === 'bullet' ? 'bullet' : 'ordered', level }
+}
+
 export async function extractDocxEditorSeed(data: Uint8Array): Promise<{
   readonly html: string
   readonly paragraphs: string[]
@@ -2755,52 +2809,103 @@ export async function extractDocxEditorSeed(data: Uint8Array): Promise<{
   }
 
   const paragraphs = nodes.map((node) => node.text)
-  const html = nodes
-    .map((node) => {
-      const pPr = /<w:pPr>[\s\S]*?<\/w:pPr>/.exec(node.xml)?.[0] ?? ''
-      const heading = headingLevelOf(pPr)
-      const align = alignmentOf(pPr)
-      const styleParts: string[] = []
-      if (align) styleParts.push(`text-align:${align}`)
+  const numbering = parseDocxNumberingInfo(await zip.file('word/numbering.xml')?.async('string'))
+  const out: string[] = []
+  const listStack: Array<{ tag: 'ul' | 'ol'; itemOpen: boolean }> = []
+  const closeTopItem = () => {
+    const top = listStack[listStack.length - 1]
+    if (top?.itemOpen) {
+      out.push('</li>')
+      top.itemOpen = false
+    }
+  }
+  for (const node of nodes) {
+    const pPr = /<w:pPr>[\s\S]*?<\/w:pPr>/.exec(node.xml)?.[0] ?? ''
+    const heading = headingLevelOf(pPr)
+    const align = alignmentOf(pPr)
+    const styleParts: string[] = []
+    if (align) styleParts.push(`text-align:${align}`)
 
-      const spacing = /<w:spacing\b([^>]*)\/>/.exec(pPr)?.[1] ?? ''
-      const line = /w:line="([0-9.]+)"/.exec(spacing)?.[1]
-      const lineRule = /w:lineRule="([^"]*)"/.exec(spacing)?.[1]
-      if (line && (!lineRule || lineRule === 'auto')) {
-        const ratio = Number(line) / 240
-        if (Number.isFinite(ratio) && ratio > 0) {
-          styleParts.push(`line-height:${Math.round(ratio * 100) / 100}`)
+    const spacing = /<w:spacing\b([^>]*)\/>/.exec(pPr)?.[1] ?? ''
+    const line = /w:line="([0-9.]+)"/.exec(spacing)?.[1]
+    const lineRule = /w:lineRule="([^"]*)"/.exec(spacing)?.[1]
+    if (line && (!lineRule || lineRule === 'auto')) {
+      const ratio = Number(line) / 240
+      if (Number.isFinite(ratio) && ratio > 0) {
+        styleParts.push(`line-height:${Math.round(ratio * 100) / 100}`)
+      }
+    }
+    const before = /w:before="([0-9.]+)"/.exec(spacing)?.[1]
+    if (before) {
+      const pt = Number(before) / 20
+      if (pt > 0) styleParts.push(`margin-top:${pt}pt`)
+    }
+    const after = /w:after="([0-9.]+)"/.exec(spacing)?.[1]
+    if (after) {
+      const pt = Number(after) / 20
+      if (pt > 0) styleParts.push(`margin-bottom:${pt}pt`)
+    }
+    const ind = /<w:ind\b([^>]*)\/>/.exec(pPr)?.[1] ?? ''
+    const firstLineChars = /w:firstLineChars="([0-9.]+)"/.exec(ind)?.[1]
+    if (firstLineChars && Number(firstLineChars) > 0) {
+      styleParts.push(`text-indent:${Number(firstLineChars) / 100}em`)
+    }
+    if (/<w:pageBreakBefore\b/.test(pPr)) styleParts.push('break-before:page')
+
+    let inner = ''
+    DOCX_RUN_RE.lastIndex = 0
+    let match: RegExpExecArray | null
+    while ((match = DOCX_RUN_RE.exec(node.xml)) !== null) {
+      inner += runHtml(match[0])
+    }
+    if (!inner) inner = escapeHtml(node.text).replace(/\n/g, '<br>')
+    const style = styleParts.length > 0 ? ` style="${styleParts.join(';')}"` : ''
+    const listInfo = docxListInfoOf(pPr, numbering)
+    if (!listInfo) {
+      while (listStack.length > 0) {
+        closeTopItem()
+        const top = listStack.pop()!
+        out.push(`</${top.tag}>`)
+      }
+      const tag = heading ? `h${heading}` : 'p'
+      out.push(`<${tag}${style}>${inner}</${tag}>`)
+      continue
+    }
+    const listTag = listInfo.type === 'bullet' ? 'ul' : 'ol'
+    if (listStack.length === 0) {
+      out.push(`<${listTag}>`)
+      listStack.push({ tag: listTag, itemOpen: false })
+    } else {
+      const targetDepth = Math.min(listInfo.level, listStack.length)
+      while (listStack.length > targetDepth + 1) {
+        closeTopItem()
+        const top = listStack.pop()!
+        out.push(`</${top.tag}>`)
+      }
+      if (listStack.length === targetDepth) {
+        out.push(`<${listTag}>`)
+        listStack.push({ tag: listTag, itemOpen: false })
+      } else {
+        closeTopItem()
+        const top = listStack[listStack.length - 1]!
+        if (top.tag !== listTag) {
+          listStack.pop()
+          out.push(`</${top.tag}>`)
+          out.push(`<${listTag}>`)
+          listStack.push({ tag: listTag, itemOpen: false })
         }
       }
-      const before = /w:before="([0-9.]+)"/.exec(spacing)?.[1]
-      if (before) {
-        const pt = Number(before) / 20
-        if (pt > 0) styleParts.push(`margin-top:${pt}pt`)
-      }
-      const after = /w:after="([0-9.]+)"/.exec(spacing)?.[1]
-      if (after) {
-        const pt = Number(after) / 20
-        if (pt > 0) styleParts.push(`margin-bottom:${pt}pt`)
-      }
-      const ind = /<w:ind\b([^>]*)\/>/.exec(pPr)?.[1] ?? ''
-      const firstLineChars = /w:firstLineChars="([0-9.]+)"/.exec(ind)?.[1]
-      if (firstLineChars && Number(firstLineChars) > 0) {
-        styleParts.push(`text-indent:${Number(firstLineChars) / 100}em`)
-      }
-      if (/<w:pageBreakBefore\b/.test(pPr)) styleParts.push('break-before:page')
-
-      let inner = ''
-      DOCX_RUN_RE.lastIndex = 0
-      let match: RegExpExecArray | null
-      while ((match = DOCX_RUN_RE.exec(node.xml)) !== null) {
-        inner += runHtml(match[0])
-      }
-      if (!inner) inner = escapeHtml(node.text).replace(/\n/g, '<br>')
-      const style = styleParts.length > 0 ? ` style="${styleParts.join(';')}"` : ''
-      const tag = heading ? `h${heading}` : 'p'
-      return `<${tag}${style}>${inner}</${tag}>`
-    })
-    .join('')
+    }
+    out.push('<li>')
+    listStack[listStack.length - 1]!.itemOpen = true
+    out.push(`<p${style}>${inner}</p>`)
+  }
+  while (listStack.length > 0) {
+    closeTopItem()
+    const top = listStack.pop()!
+    out.push(`</${top.tag}>`)
+  }
+  const html = out.join('')
   return { html, paragraphs, images, tables, pageLayout }
 }
 
@@ -3116,12 +3221,6 @@ function applyMark(xml: string, name: string, enabled: boolean, extra = ''): str
   return `${cleaned}<w:${name}${extra}/>`
 }
 
-function prefixRuns(runs: readonly DocxEditorRun[], prefix: string): readonly DocxEditorRun[] {
-  const first = runs[0]
-  if (!prefix || !first) return runs
-  return [{ ...first, text: prefix + first.text }, ...runs.slice(1)]
-}
-
 function parseWordAttrs(raw: string): Record<string, string> {
   const attrs: Record<string, string> = {}
   for (const match of raw.matchAll(/w:([A-Za-z0-9]+)="([^"]*)"/g)) {
@@ -3142,6 +3241,132 @@ function serializeWordAttrs(attrs: Record<string, string>): string {
   return Object.entries(attrs)
     .map(([name, value]) => ` w:${name}="${escapeXmlAttr(value)}"`)
     .join('')
+}
+
+interface DocxNumberingPlan {
+  readonly info: DocxNumberingInfo
+  readonly bulletNumId: number
+  readonly orderedNumId: number
+  readonly bulletAbstractId: number
+  readonly orderedAbstractId: number
+}
+
+function docxNumberingPlanOf(info: DocxNumberingInfo): DocxNumberingPlan {
+  return {
+    info,
+    bulletNumId: info.maxNumId + 1,
+    orderedNumId: info.maxNumId + 2,
+    bulletAbstractId: info.maxAbstractNumId + 1,
+    orderedAbstractId: info.maxAbstractNumId + 2,
+  }
+}
+
+function applyListNumbering(
+  pPr: string,
+  paragraph: DocxEditorParagraph,
+  plan: DocxNumberingPlan,
+): string {
+  if (!paragraph.list) return removeWordTag(pPr, 'numPr')
+  const level = Math.max(0, Math.min(8, paragraph.listLevel ?? 0))
+  let numId = paragraph.list === 'bullet' ? plan.bulletNumId : plan.orderedNumId
+  const existing = docxListInfoOf(pPr, plan.info)
+  if (existing && existing.type === paragraph.list && existing.level === level) {
+    const rawId = /<w:numId\b[^>]*w:val="(\d+)"/.exec(pPr)?.[1]
+    if (rawId !== undefined && Number(rawId) > 0) numId = Number(rawId)
+  }
+  const numPr = `<w:numPr><w:ilvl w:val="${level}"/><w:numId w:val="${numId}"/></w:numPr>`
+  const cleaned = removeWordTag(pPr, 'numPr')
+  if (cleaned) return cleaned.replace(/<\/w:pPr>$/, `${numPr}</w:pPr>`)
+  return `<w:pPr>${numPr}</w:pPr>`
+}
+
+function buildAbstractNumXml(id: number, name: string, bullet: boolean): string {
+  const bulletChars = ['•', '◦', '▪', '▫', '‣', '∙', '●', '○', '■']
+  let lvls = ''
+  for (let level = 0; level < 9; level += 1) {
+    const left = 720 + level * 360
+    const format = bullet ? 'bullet' : 'decimal'
+    const text = bullet ? bulletChars[level]! : `%${level + 1}.`
+    lvls +=
+      `<w:lvl w:ilvl="${level}"><w:start w:val="1"/><w:numFmt w:val="${format}"/>` +
+      `<w:lvlText w:val="${text}"/><w:lvlJc w:val="left"/>` +
+      `<w:pPr><w:ind w:left="${left}" w:hanging="360"/></w:pPr>` +
+      `<w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:eastAsia="Arial" w:cs="Arial"/></w:rPr></w:lvl>`
+  }
+  return (
+    `<w:abstractNum w:abstractNumId="${id}">` +
+    `<w:multiLevelType w:val="${bullet ? 'hybridMultilevel' : 'multilevel'}"/>` +
+    `<w:name w:val="${escapeXmlAttr(name)}"/>${lvls}</w:abstractNum>`
+  )
+}
+
+function buildNumberingXml(existing: string | undefined, plan: DocxNumberingPlan): string {
+  const abstracts =
+    buildAbstractNumXml(plan.bulletAbstractId, 'IHUI Bullet', true) +
+    buildAbstractNumXml(plan.orderedAbstractId, 'IHUI Ordered', false)
+  const nums =
+    `<w:num w:numId="${plan.bulletNumId}"><w:abstractNumId w:val="${plan.bulletAbstractId}"/></w:num>` +
+    `<w:num w:numId="${plan.orderedNumId}"><w:abstractNumId w:val="${plan.orderedAbstractId}"/></w:num>`
+  if (!existing) {
+    return (
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      `<w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">${abstracts}${nums}</w:numbering>`
+    )
+  }
+  let next = existing
+  const numIndex = next.search(/<w:num\b/)
+  if (numIndex >= 0) next = `${next.slice(0, numIndex)}${abstracts}${next.slice(numIndex)}`
+  else next = next.replace('</w:numbering>', `${abstracts}</w:numbering>`)
+  const cleanupIndex = next.indexOf('<w:numIdMacAtCleanup')
+  if (cleanupIndex >= 0) {
+    next = `${next.slice(0, cleanupIndex)}${nums}${next.slice(cleanupIndex)}`
+  } else {
+    next = next.replace('</w:numbering>', `${nums}</w:numbering>`)
+  }
+  return next
+}
+
+async function ensureDocxNumberingPart(
+  data: Uint8Array,
+  plan: DocxNumberingPlan,
+): Promise<Uint8Array | null> {
+  const loaded = await loadDocumentXml(data)
+  if ('reason' in loaded) return null
+  const { zip } = loaded
+  try {
+    const existingEntry = zip.file('word/numbering.xml')
+    const existing = existingEntry ? await existingEntry.async('string') : undefined
+    zip.file('word/numbering.xml', buildNumberingXml(existing, plan))
+    let rels =
+      (await zip.file('word/_rels/document.xml.rels')?.async('string')) ??
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"></Relationships>'
+    if (!rels.includes('/relationships/numbering')) {
+      let maxRid = 0
+      for (const match of rels.matchAll(/Id="rId(\d+)"/g)) {
+        maxRid = Math.max(maxRid, Number(match[1]))
+      }
+      rels = rels.replace(
+        '</Relationships>',
+        `<Relationship Id="rId${maxRid + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering" Target="numbering.xml"/></Relationships>`,
+      )
+      zip.file('word/_rels/document.xml.rels', rels)
+    }
+    const typesEntry = zip.file('[Content_Types].xml')
+    if (typesEntry) {
+      let types = await typesEntry.async('string')
+      if (!types.includes('/word/numbering.xml')) {
+        const override =
+          '<Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/>'
+        types = types.includes('</Types>')
+          ? types.replace('</Types>', `${override}</Types>`)
+          : `${types}${override}`
+        zip.file('[Content_Types].xml', types)
+      }
+    }
+    return await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
+  } catch {
+    return null
+  }
 }
 
 /** 把段落级 spacing / ind 覆盖进 pPr；模板里其它既有属性保留。 */
@@ -3179,13 +3404,12 @@ function applyParagraphLayout(pPr: string, paragraph: DocxEditorParagraph): stri
     else next = `<w:pPr>${xml}</w:pPr>`
   }
 
-  const needsIndent =
-    !!paragraph.quote || !!paragraph.list || paragraph.firstLineIndent !== undefined
+  const needsIndent = !!paragraph.quote || paragraph.firstLineIndent !== undefined
   if (needsIndent) {
     const currentInd = /<w:ind\b([^>]*)\/>/.exec(next)?.[1] ?? ''
     const ind = parseWordAttrs(currentInd)
     const level = Math.max(0, Math.min(8, paragraph.listLevel ?? 0))
-    if (paragraph.quote || paragraph.list) ind.left = String(720 + level * 360)
+    if (paragraph.quote) ind.left = String(720 + level * 360)
     if (paragraph.firstLineIndent !== undefined) {
       const chars = Math.max(0, paragraph.firstLineIndent)
       if (chars === 0) {
@@ -3204,7 +3428,11 @@ function applyParagraphLayout(pPr: string, paragraph: DocxEditorParagraph): stri
   return next
 }
 
-function buildRichParagraphXml(templateXml: string, paragraph: DocxEditorParagraph): string | null {
+function buildRichParagraphXml(
+  templateXml: string,
+  paragraph: DocxEditorParagraph,
+  numberingPlan: DocxNumberingPlan,
+): string | null {
   if (paragraph.runs.length === 0) return setParagraphText(templateXml, paragraph.text)
   if (templateXml.trimStart().startsWith('<w:p/>') || !/^<w:p(?:\s+[^>]*)?>/.test(templateXml)) {
     return setParagraphText(`<w:p>${templateXml.replace(/^<w:p\s*\/>/, '')}</w:p>`, paragraph.text)
@@ -3221,6 +3449,7 @@ function buildRichParagraphXml(templateXml: string, paragraph: DocxEditorParagra
     }
   }
   pPr = applyParagraphLayout(pPr, paragraph)
+  pPr = applyListNumbering(pPr, paragraph, numberingPlan)
 
   const firstRun = /<w:r(?:\s+[^>]*)?>[\s\S]*?<\/w:r>/.exec(templateXml)?.[0] ?? ''
   let baseRPr = /<w:rPr>([\s\S]*?)<\/w:rPr>/.exec(firstRun)?.[1] ?? ''
@@ -3236,16 +3465,8 @@ function buildRichParagraphXml(templateXml: string, paragraph: DocxEditorParagra
         ? 28
         : 24
     : 0
-  const bulletMarks = ['• ', '◦ ', '▪ ', '▫ ']
-  const prefix =
-    paragraph.list === 'bullet'
-      ? bulletMarks[Math.max(0, Math.min(7, paragraph.listLevel ?? 0)) % bulletMarks.length]!
-      : paragraph.list === 'ordered'
-        ? `${paragraph.ordinal ?? 1}. `
-        : ''
-  const displayRuns = prefixRuns(paragraph.runs, prefix)
 
-  const runXml = displayRuns
+  const runXml = paragraph.runs
     .map((run) => {
       let rPr = baseRPr
       rPr = applyMark(rPr, 'b', paragraph.heading !== undefined || !!run.bold)
@@ -3359,11 +3580,21 @@ export async function patchDocxRichParagraphs(
   const baseline = seed.reason
     ? []
     : parseEditorHtmlToParagraphs(seed.html).filter((p) => p.text.trim().length > 0)
+  let existingNumberingXml: string | undefined
+  try {
+    const workingLoaded = await loadDocumentXml(working)
+    if (!('reason' in workingLoaded)) {
+      existingNumberingXml = await workingLoaded.zip.file('word/numbering.xml')?.async('string')
+    }
+  } catch {
+    existingNumberingXml = undefined
+  }
+  const numberingPlan = docxNumberingPlanOf(parseDocxNumberingInfo(existingNumberingXml))
   const result = await patchDocxParagraphItems(
     working,
     originalText,
     nonEmpty,
-    buildRichParagraphXml,
+    (templateXml, item) => buildRichParagraphXml(templateXml, item, numberingPlan),
     {
       rebuildEqual: (oldIndex, item) => {
         const before = baseline[oldIndex]
@@ -3373,7 +3604,16 @@ export async function patchDocxRichParagraphs(
     },
   )
   if (!result.bytes) return result
-  const auxiliary = await applyAuxiliaryChanges(result.bytes)
+  let paragraphBytes = result.bytes
+  if (
+    nonEmpty.some((paragraph) => paragraph.list) &&
+    (result.replacedParagraphs ?? 0) + (result.insertedParagraphs ?? 0) > 0
+  ) {
+    const withNumbering = await ensureDocxNumberingPart(paragraphBytes, numberingPlan)
+    if (!withNumbering) return { bytes: null, reason: 'zip-failed' }
+    paragraphBytes = withNumbering
+  }
+  const auxiliary = await applyAuxiliaryChanges(paragraphBytes)
   if (!auxiliary.bytes) return auxiliary
   return {
     ...result,
