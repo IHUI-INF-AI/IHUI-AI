@@ -1159,7 +1159,8 @@
       "reloadPluginsSkillCount": "스킬 {count}개",
       "reloadPluginsCommandList": "사용 가능한 커맨드",
       "reloadPluginsNoCommand": "사용 가능한 명령 없음"
-    }
+    },
+    "workbenchBackToChat": "일반 채팅으로 돌아가기"
   },
   "richAnchorProbe": {
     "flow": "<detail>{target}</detail> <action>주입 중</action>"

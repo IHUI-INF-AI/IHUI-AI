@@ -27962,7 +27962,16 @@
       "backAria": "Back to plans",
       "title": "New plan",
       "submit": "Create plan"
-    }
+    },
+    "statusDraft": "Draft",
+    "statusArchived": "Archived",
+    "goalEmpty": "No goal description yet",
+    "viewDetail": "View details",
+    "stepStatusAria": "Step status",
+    "stepPriorityAria": "Step priority",
+    "estimatedMinutes": "About {count} min",
+    "totalSteps": "{count} steps total",
+    "emptyStepsHint": "No steps yet. Click \"Add step\" below to start planning."
   },
   "subagent": {
     "toolCallsTitle": "{n} tool calls",
@@ -29877,7 +29886,8 @@
       "project": "Current project scope",
       "session": "current session scope",
       "user": "User level preferences"
-    }
+    },
+    "edit": "Edit"
   },
   "agentPlan": {
     "title": "Agent Plan Mode",
@@ -35495,18 +35505,18 @@
     "auditLoadingMore": "Loading…",
     "auditLoadMore": "Load more ({count} left)",
     "workspaceTabsAria": "Master workspace tabs",
-    "guideAria": "AI Master getting started guide",
-    "guideTitle": "New to AI Master? Get started in three steps",
+    "guideAria": "Supervisor onboarding guide",
+    "guideTitle": "First time using Supervisor? Get started in three steps",
     "guideStep1Title": "State your goal",
-    "guideStep1Desc": "Tell the Master in the input below what you need, such as tidying agents or checking a failed run.",
-    "guideStep2Title": "Let it dispatch",
-    "guideStep2Desc": "The Master picks agents, assigns work, and follows up; it asks you first before sensitive actions.",
-    "guideStep3Title": "Step in anytime",
-    "guideStep3Desc": "Watch progress on the right, ask the Master why, or tell it to continue.",
-    "guidePrompt": "Show me what AI Master can do, then suggest one task I can start right away",
-    "guideStart": "Show me around",
+    "guideStep1Desc": "Tell Supervisor what you want to get done in the chat box—no need to format it first.",
+    "guideStep2Title": "Supervisor breaks it down and assigns work",
+    "guideStep2Desc": "Supervisor splits the goal into steps, picks agents, and sets the order.",
+    "guideStep3Title": "Track results in Activity and Tasks",
+    "guideStep3Desc": "See where each step stands and where deliverables land—all in one place.",
+    "guideStart": "Let Supervisor walk me through it",
     "guideDismiss": "Don't show again",
-    "guideCloseAria": "Close getting started guide"
+    "guideCloseAria": "Close onboarding guide",
+    "guidePrompt": "Walk me through the Supervisor workflow: break down the most worthwhile thing I have to move forward into 3 steps, tell me which agents you plan to assign to each step and how each step will be verified, then start executing the plan."
   },
   "agentBrief": {
     "statusSucceeded": "Done",
@@ -40570,7 +40580,10 @@
     "showSheetTitle": "Print sheet name",
     "colorMode": "Print color",
     "colorPrint": "Color",
-    "monoPrint": "Black & white"
+    "monoPrint": "Black & white",
+    "printRange": "Print area",
+    "printRangePlaceholder": "e.g. A1:F20, leave blank to print all",
+    "printRangeHint": "Enter start and end cells (e.g. A1:F20); leave blank to print the used range."
   },
   "docEdit": {
     "findReplace": "Find & replace",
@@ -40633,7 +40646,11 @@
     "watermarkContent": "Text watermark",
     "watermarkPlaceholder": "Leave blank for no watermark (e.g. Internal)",
     "footerPageNumber": "Show automatic page numbers in footer",
-    "pageHint": "Headers and footers are centered; add a text watermark and automatic footer page numbers. Save after changing paper, orientation, or margins to update the preview and downloaded Word file.",
+    "columns": "Columns",
+    "columnsOne": "One column",
+    "columnsTwo": "Two columns",
+    "columnsThree": "Three columns",
+    "pageHint": "Headers and footers are centered; set body columns, add a text watermark and automatic footer page numbers. Save after changing paper, orientation, or margins to update the preview and downloaded Word file.",
     "tablesSection": "Document tables",
     "itemCount": "{count}",
     "modifiedTables": "{count} modified",

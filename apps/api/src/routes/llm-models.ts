@@ -12,7 +12,9 @@ import { success, error } from '../utils/response.js'
 import { resolvePointsMultiplierWithOverride } from '../services/points-multiplier.js'
 import {
   loadPointsMultiplierOverrides,
+  loadTokenCostPer1kMap,
   lookupPointsMultiplierOverride,
+  lookupTokenCostPer1k,
   getEffectivePointsMultiplierDetail,
 } from '../services/points-multiplier-resolver.js'
 import { getActivePointsPromotions } from '../services/points-promotion-resolver.js'
@@ -131,9 +133,10 @@ export async function attachPointsMultiplier(
   options?: { display?: boolean; applyPromotion?: boolean },
 ): Promise<unknown> {
   const applyPromotion = options?.applyPromotion !== false
-  const [overrides, promotions] = await Promise.all([
+  const [overrides, promotions, tokenCostPer1k] = await Promise.all([
     loadPointsMultiplierOverrides(),
     applyPromotion ? getActivePointsPromotions() : Promise.resolve([]),
+    applyPromotion ? loadTokenCostPer1kMap() : Promise.resolve(new Map<string, number>()),
   ])
   const withMultiplier = (m: unknown): unknown => {
     if (typeof m !== 'object' || m === null) return m
@@ -157,7 +160,11 @@ export async function attachPointsMultiplier(
       lookupPointsMultiplierOverride(overrides, id, displayName),
     )
     const promo = selectActivePointsPromotion(promotions, id, displayName)
-    const effective = applyPromotionToMultiplier(base, promo?.discountMultiplier)
+    const effective = applyPromotionToMultiplier(
+      base,
+      promo?.discountMultiplier,
+      lookupTokenCostPer1k(tokenCostPer1k, id, displayName),
+    )
     return {
       ...obj,
       points_multiplier: effective,
@@ -435,9 +442,10 @@ export const llmModelsRoutes: FastifyPluginAsync = async (server) => {
       })
 
       // 映射为前端兼容格式
-      const [pointsOverrides, activePromotions] = await Promise.all([
+      const [pointsOverrides, activePromotions, tokenCostPer1k] = await Promise.all([
         loadPointsMultiplierOverrides(),
         getActivePointsPromotions(),
+        loadTokenCostPer1kMap(),
       ])
       const items: AiModelInfoItem[] = sorted.map((m) => {
         // G-726(2026-09-29):三态判定。'unknown' = 本轮未取到健康度 ⇒ **省略 available 字段**,
@@ -455,6 +463,7 @@ export const llmModelsRoutes: FastifyPluginAsync = async (server) => {
         const effectiveMultiplier = applyPromotionToMultiplier(
           baseMultiplier,
           promo?.discountMultiplier,
+          lookupTokenCostPer1k(tokenCostPer1k, modelKey, m.name),
         )
         return {
           id: m.id,

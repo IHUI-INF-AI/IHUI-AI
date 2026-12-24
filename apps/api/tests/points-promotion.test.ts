@@ -60,6 +60,20 @@ describe('points promotion', () => {
     expect(applyPromotionToUnitPrice(43.2, 0.6, 0)).toBe(25.92)
   })
 
+  it('普通 token 倍率活动折后同样守住成本×1.8,不借活动亏钱', () => {
+    // 成本×3 日常:34.56 折后 20.74,正好成本×1.8。
+    expect(applyPromotionToMultiplier(34.56, 0.6, 11.52)).toBe(20.74)
+    // 日常倍率本身已低于成本×1.8(如 0.69 对成本 3.168):退回日常倍率,不再打折。
+    expect(applyPromotionToMultiplier(0.69, 0.6, 3.168)).toBe(0.69)
+    // 日常倍率在成本×1.8 与成本×3 之间:折后托底到成本×1.8。
+    expect(applyPromotionToMultiplier(8, 0.6, 3)).toBe(5.4)
+    // 成本缺失/为 0 沿用原折扣;免费与无活动保持原值。
+    expect(applyPromotionToMultiplier(34.56, 0.6, null)).toBe(20.74)
+    expect(applyPromotionToMultiplier(34.56, 0.6, 0)).toBe(20.74)
+    expect(applyPromotionToMultiplier(0, 0.6, 3.168)).toBe(0)
+    expect(applyPromotionToMultiplier(0.69, 1, 3.168)).toBe(0.69)
+  })
+
   it('时间窗口:未开始/已结束/停用/越界折扣均不生效', () => {
     expect(toActivePointsPromotion(schedule(), NOW)).not.toBeNull()
     expect(

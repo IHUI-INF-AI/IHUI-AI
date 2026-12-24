@@ -108,6 +108,7 @@ export interface ArtifactVersion {
   cwd?: string
   files: ArtifactFileEntry[]
   capabilities?: Record<string, Record<string, unknown>>
+  contract?: string
   filesDir?: string
 }
 
@@ -148,6 +149,7 @@ export interface ArtifactPublishInput {
   id?: string
   files?: Record<string, ArtifactPublishFile | string | null>
   capabilities?: Record<string, unknown>
+  contract?: string
   label?: string
   version?: number
   icon?: string
@@ -1250,6 +1252,13 @@ export async function publishArtifact(
   if (Array.from(label).length > ARTIFACT_MAX_LABEL) {
     throw new ArtifactError('bad_label', `label is over ${ARTIFACT_MAX_LABEL} characters`)
   }
+  const contract = (input.contract ?? '').trim()
+  if (contract && !/^\d+\.\d+\.\d+$/.test(contract)) {
+    throw new ArtifactError(
+      'bad_contract',
+      `contract ${JSON.stringify(contract)} isn't a runtime contract version (e.g. 0.2.110)`,
+    )
+  }
   const iconArg = input.icon !== undefined ? oneLine(input.icon, ARTIFACT_MAX_ICON) : undefined
   const sessionArg =
     input.sessionContext !== undefined ? cleanSessionContext(input.sessionContext) : undefined
@@ -1434,6 +1443,7 @@ export async function publishArtifact(
           ...(callerDirSafe(caller) ? { cwd: callerDirSafe(caller) } : {}),
           files: fileEntries,
           ...(filesDir ? { filesDir } : {}),
+          ...(contract || prev?.contract ? { contract: contract || prev!.contract } : {}),
           ...(capabilities !== undefined
             ? { capabilities }
             : prev?.capabilities !== undefined

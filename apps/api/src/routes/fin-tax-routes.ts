@@ -41,6 +41,10 @@ import {
   taskApprovalProgress,
 } from '../services/fin-accounting/filing-return-service.js'
 import { listEtaxFilingHistoryRecords } from '../services/fin-accounting/etax-sync-service.js'
+import {
+  autoCloseFilingTasksFromHistory,
+  reconcileClientFilingHistory,
+} from '../services/fin-accounting/filing-history-reconcile-service.js'
 import { filingPrepBoard } from '../services/fin-accounting/filing-prep-board.js'
 import { deriveFilingTask, markZeroFiling, markZeroFilingBulk } from '../services/fin-accounting/filing-derive-service.js'
 import { remindFilingDeadlinesNow } from '../services/fin-filing-watch.js'
@@ -334,6 +338,30 @@ export const finTaxRoutes: FastifyPluginAsync = async (server) => {
         limit: q.limit ? Number(q.limit) : undefined,
         offset: q.offset ? Number(q.offset) : undefined,
         ownerUserId: finOwnerId(request),
+      }),
+    )
+  })
+
+  // ==================== 税局申报历史 ↔ 平台申报任务 对账闭环(2026-12-24 立) ====================
+  // 只读对账:税局历史有记录且金额一致的平台任务判 closeable,金额/口径对不上不自动闭环。
+  server.get('/filing/history-reconcile', async (request, reply) => {
+    const q = request.query as { clientId?: string }
+    await guard(reply, () =>
+      reconcileClientFilingHistory({ clientId: q.clientId, ownerUserId: finOwnerId(request) }),
+    )
+  })
+
+  // 手动触发自动闭环(与 fin-etax-sync-worker 同步完申报历史后的自动跑同一服务)。
+  server.post('/filing/history-reconcile/close-loop', async (request, reply) => {
+    const parsed = z
+      .object({ clientId: z.string().uuid().optional(), dryRun: z.boolean().optional() })
+      .safeParse(request.body ?? {})
+    if (!parsed.success) return badRequest(reply, parsed.error.issues[0]?.message ?? '参数错误')
+    await guard(reply, () =>
+      autoCloseFilingTasksFromHistory({
+        clientId: parsed.data.clientId,
+        ownerUserId: finOwnerId(request),
+        dryRun: parsed.data.dryRun,
       }),
     )
   })

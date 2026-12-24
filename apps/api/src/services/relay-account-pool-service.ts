@@ -41,7 +41,9 @@ import {
 } from './points-multiplier.js'
 import {
   loadPointsMultiplierOverrides,
+  loadTokenCostPer1kMap,
   lookupPointsMultiplierForProvider,
+  lookupTokenCostPer1k,
 } from './points-multiplier-resolver.js'
 import { getActivePointsPromotions } from './points-promotion-resolver.js'
 import {
@@ -2853,9 +2855,10 @@ export async function listUserPoolModels(
   const cacheMode = includeOpsPool ? 'ops' : 'me'
 
   const providers = [...byProvider.keys()]
-  const [pointsOverrides, activePromotions] = await Promise.all([
+  const [pointsOverrides, activePromotions, tokenCostPer1k] = await Promise.all([
     loadPointsMultiplierOverrides(),
     applyPromotion ? getActivePointsPromotions() : Promise.resolve([]),
+    applyPromotion ? loadTokenCostPer1kMap() : Promise.resolve(new Map<string, number>()),
   ])
   // 预置:一次查全(避免 12 次往返),按平台+模型名排序保证输出稳定
   const presetRows = await dbRead
@@ -2991,7 +2994,11 @@ export async function listUserPoolModels(
           const promo = applyPromotion
             ? selectActivePointsPromotion(activePromotions, preset.id, preset.name)
             : null
-          return applyPromotionToMultiplier(base, promo?.discountMultiplier)
+          return applyPromotionToMultiplier(
+            base,
+            promo?.discountMultiplier,
+            lookupTokenCostPer1k(tokenCostPer1k, preset.id, preset.name),
+          )
         })(),
         ...(preset.contextLength ? { contextLength: preset.contextLength } : {}),
         ...(preset.inputPricePerMillion !== undefined
@@ -3042,7 +3049,11 @@ export async function listUserPoolModels(
           const promo = applyPromotion
             ? selectActivePointsPromotion(activePromotions, id, upstreamId)
             : null
-          return applyPromotionToMultiplier(base, promo?.discountMultiplier)
+          return applyPromotionToMultiplier(
+            base,
+            promo?.discountMultiplier,
+            lookupTokenCostPer1k(tokenCostPer1k, id, upstreamId),
+          )
         })(),
         ...(bareMeta?.contextLength !== undefined ? { contextLength: bareMeta.contextLength } : {}),
         ...(bareMeta?.inputPricePerMillion !== undefined

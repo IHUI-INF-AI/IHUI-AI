@@ -7,19 +7,13 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { Card, CardHeader, CardTitle, CardContent, CardFooter, Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatDate } from '@/lib/date-utils'
 import type { PlanDocument } from '@ihui/shared/plan/index'
 import { usePlanStore } from '@/lib/plan-store'
 import { ProgressStats } from './ProgressStats'
-
-const PLAN_STATUS_LABEL: Record<PlanDocument['status'], string> = {
-  draft: '草稿',
-  active: '进行中',
-  completed: '已完成',
-  archived: '已归档',
-}
 
 const PLAN_STATUS_COLOR: Record<PlanDocument['status'], string> = {
   draft: 'bg-slate-100 text-slate-700',
@@ -33,6 +27,13 @@ interface PlanCardProps {
 }
 
 export function PlanCard({ plan }: PlanCardProps) {
+  const t = useTranslations('plan')
+  const statusLabel = {
+    draft: t('statusDraft'),
+    active: t('statusInProgress'),
+    completed: t('statusCompleted'),
+    archived: t('statusArchived'),
+  }[plan.status]
   const getStats = usePlanStore((s) => s.getStats)
   const stats = React.useMemo(() => getStats(plan.id), [plan, getStats])
 
@@ -47,11 +48,11 @@ export function PlanCard({ plan }: PlanCardProps) {
               PLAN_STATUS_COLOR[plan.status],
             )}
           >
-            {PLAN_STATUS_LABEL[plan.status]}
+            {statusLabel}
           </span>
         </div>
         <p className="line-clamp-2 min-h-[2.5rem] text-body text-muted-foreground">
-          {plan.goal || '暂无目标描述'}
+          {plan.goal || t('goalEmpty')}
         </p>
       </CardHeader>
       <CardContent className="flex-1 min-w-0 space-y-3 pt-0">
@@ -73,7 +74,7 @@ export function PlanCard({ plan }: PlanCardProps) {
         <span className="text-label text-muted-foreground">{formatDate(plan.createdAt)}</span>
         <Button asChild size="sm" variant="ghost">
           <Link href={`/plan/${plan.id}`}>
-            查看详情
+            {t('viewDetail')}
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </Button>

@@ -27786,7 +27786,16 @@
       "backAria": "계획 목록으로 돌아가기",
       "title": "새 계획",
       "submit": "계획 만들기"
-    }
+    },
+    "statusDraft": "초안",
+    "statusArchived": "보관됨",
+    "goalEmpty": "목표 설명 없음",
+    "viewDetail": "세부 보기",
+    "stepStatusAria": "단계 상태",
+    "stepPriorityAria": "단계 우선순위",
+    "estimatedMinutes": "약 {count}분",
+    "totalSteps": "총 {count}단계",
+    "emptyStepsHint": "단계가 없습니다. 아래 \"단계 추가\"를 눌러 계획을 시작하세요."
   },
   "subagent": {
     "toolCallsTitle": "도구 호출 {n}회",
@@ -29701,7 +29710,8 @@
       "project": "현재 프로젝트 범위",
       "session": "현재 세션 범위",
       "user": "사용자 수준 기본 설정"
-    }
+    },
+    "edit": "편집"
   },
   "agentPlan": {
     "title": "Agent 계획 모드",
@@ -35499,18 +35509,18 @@
     "auditLoadingMore": "불러오는 중…",
     "auditLoadMore": "더 불러오기 ({count}건 남음)",
     "workspaceTabsAria": "총관 워크스페이스 탭",
-    "guideAria": "AI 마스터 시작 가이드",
-    "guideTitle": "AI 마스터가 처음인가요? 세 단계로 시작하세요",
-    "guideStep1Title": "목표 말하기",
-    "guideStep1Desc": "아래 입력창에 원하는 일을 알려주세요. 예: 에이전트 정리, 실패한 실행 확인.",
-    "guideStep2Title": "마스터에게 맡기기",
-    "guideStep2Desc": "마스터가 에이전트를 골라 작업을 배정하고, 필요한 동작은 먼저 확인합니다.",
-    "guideStep3Title": "언제든 개입",
-    "guideStep3Desc": "오른쪽에서 진행 상황을 보고, 이유를 묻거나 계속 진행을 지시할 수 있습니다.",
-    "guidePrompt": "먼저 AI 마스터가 무엇을 할 수 있는지 보여주고, 바로 시작할 수 있는 작업 하나를 제안해 줘",
-    "guideStart": "둘러보기",
+    "guideAria": "슈퍼바이저 초보자 안내",
+    "guideTitle": "슈퍼바이저가 처음인가요? 세 단계면 시작할 수 있습니다",
+    "guideStep1Title": "목표를 말하세요",
+    "guideStep1Desc": "채팅창에 이루고 싶은 일을 편하게 말하세요. 먼저 형식을 정리할 필요 없습니다.",
+    "guideStep2Title": "슈퍼바이저가 나누고 배정",
+    "guideStep2Desc": "슈퍼바이저가 단계를 나누고 에이전트를 선택하며 순서를 정합니다.",
+    "guideStep3Title": "동적과 작업에서 결과 확인",
+    "guideStep3Desc": "각 단계의 진행 상황과 결과물 위치가 모두 여기에 남습니다.",
+    "guideStart": "슈퍼바이저가 함께 진행하게 하기",
     "guideDismiss": "다시 보지 않기",
-    "guideCloseAria": "시작 가이드 닫기"
+    "guideCloseAria": "초보자 안내 닫기",
+    "guidePrompt": "슈퍼바이저 흐름을 함께 진행해 주세요. 최근 가장 추진할 가치가 있는 일 하나를 3단계로 나누고, 각 단계에 배정할 에이전트와 검수 방법을 알려 준 뒤 계획대로 실행을 시작해 주세요."
   },
   "agentBrief": {
     "statusSucceeded": "완료",
@@ -40574,7 +40584,10 @@
     "showSheetTitle": "시트 이름 인쇄",
     "colorMode": "인쇄 색상",
     "colorPrint": "컬러",
-    "monoPrint": "흑백"
+    "monoPrint": "흑백",
+    "printRange": "인쇄 영역",
+    "printRangePlaceholder": "예: A1:F20, 비워 두면 전체",
+    "printRangeHint": "시작 및 끝 셀을 입력하세요(예: A1:F20). 비워 두면 사용 범위를 인쇄합니다."
   },
   "docEdit": {
     "findReplace": "찾기 및 바꾸기",
@@ -40637,7 +40650,11 @@
     "watermarkContent": "텍스트 워터마크",
     "watermarkPlaceholder": "비워 두면 워터마크 없음(예: 대외비)",
     "footerPageNumber": "바닥글에 자동 페이지 번호 표시",
-    "pageHint": "머리글과 바닥글은 가운데 정렬됩니다. 텍스트 워터마크와 바닥글 자동 페이지 번호를 추가할 수 있습니다. 용지, 방향 또는 여백을 변경한 후 저장하면 미리보기와 다운로드한 Word에 반영됩니다.",
+    "columns": "단 나누기",
+    "columnsOne": "1단",
+    "columnsTwo": "2단",
+    "columnsThree": "3단",
+    "pageHint": "머리글과 바닥글은 가운데 정렬됩니다. 본문 단 나누기, 텍스트 워터마크, 바닥글 자동 페이지 번호를 설정할 수 있습니다. 용지, 방향 또는 여백을 변경한 후 저장하면 미리보기와 다운로드한 Word에 반영됩니다.",
     "tablesSection": "문서 표",
     "itemCount": "{count}개",
     "modifiedTables": "{count}개 수정됨",

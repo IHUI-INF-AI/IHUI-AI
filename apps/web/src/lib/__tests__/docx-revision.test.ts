@@ -799,6 +799,7 @@ describe('docx 页面设置与页眉页脚写回', () => {
       footer: '',
       pageNumber: false,
       watermark: '',
+      columns: 1,
     })
 
     const paragraphs = parseEditorHtmlToParagraphs(initial.html)
@@ -845,6 +846,7 @@ describe('docx 页面设置与页眉页脚写回', () => {
       footer: '第 1 页',
       pageNumber: false,
       watermark: '',
+      columns: 1,
     })
     expect(after.paragraphs).toEqual(['第一段', '第二段'])
   })
@@ -878,6 +880,7 @@ describe('docx 页面设置与页眉页脚写回', () => {
       footer: '内部资料',
       pageNumber: true,
       watermark: '机密 & 请勿外传',
+      columns: 1,
     })
 
     const noNumber = await patchDocxRichParagraphs(
@@ -965,6 +968,43 @@ describe('docx 页面设置与页眉页脚写回', () => {
     const xml = await readDocumentXml(patched.bytes!)
     expect(xml).toContain('<w:sectPr><w:pgSz w:w="11906" w:h="16838"/></w:sectPr>')
     expect(xml).toContain('改后正文')
+  })
+
+  it('支持页面分栏读写并在改回单栏时保留其他版式', async () => {
+    const bytes = await makeDocx(['正文内容'])
+    const seed = await extractDocxEditorSeed(bytes)
+    const paragraphs = parseEditorHtmlToParagraphs(seed.html)
+
+    const twoCols = await patchDocxRichParagraphs(
+      bytes,
+      seed.paragraphs.join('\n'),
+      paragraphs,
+      undefined,
+      undefined,
+      { columns: 2, header: '栏头' },
+    )
+    expect(twoCols.bytes).toBeTruthy()
+    const twoXml = await readDocumentXml(twoCols.bytes!)
+    expect(twoXml).toContain('<w:cols w:num="2" w:space="425"/>')
+    const afterTwo = await extractDocxEditorSeed(twoCols.bytes!)
+    expect(afterTwo.pageLayout.columns).toBe(2)
+    expect(afterTwo.pageLayout.header).toBe('栏头')
+
+    const oneCol = await patchDocxRichParagraphs(
+      twoCols.bytes!,
+      seed.paragraphs.join('\n'),
+      paragraphs,
+      undefined,
+      undefined,
+      { columns: 1 },
+    )
+    expect(oneCol.bytes).toBeTruthy()
+    const oneXml = await readDocumentXml(oneCol.bytes!)
+    expect(oneXml).toContain('<w:cols w:space="425"/>')
+    expect(oneXml).not.toContain('w:num="2"')
+    const afterOne = await extractDocxEditorSeed(oneCol.bytes!)
+    expect(afterOne.pageLayout.columns).toBe(1)
+    expect(afterOne.pageLayout.header).toBe('栏头')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

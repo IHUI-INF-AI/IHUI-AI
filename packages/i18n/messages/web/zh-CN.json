@@ -27987,7 +27987,16 @@
       "backAria": "返回计划列表",
       "title": "新建计划",
       "submit": "创建计划"
-    }
+    },
+    "statusDraft": "草稿",
+    "statusArchived": "已归档",
+    "goalEmpty": "暂无目标描述",
+    "viewDetail": "查看详情",
+    "stepStatusAria": "步骤状态",
+    "stepPriorityAria": "步骤优先级",
+    "estimatedMinutes": "约 {count} 分钟",
+    "totalSteps": "共 {count} 步",
+    "emptyStepsHint": "暂无步骤,点击下方\"添加步骤\"开始规划"
   },
   "subagent": {
     "toolCallsTitle": "{n} 次工具调用",
@@ -29902,7 +29911,8 @@
       "project": "当前项目范围",
       "session": "当前会话范围",
       "user": "用户级别偏好"
-    }
+    },
+    "edit": "编辑"
   },
   "agentPlan": {
     "title": "Agent 计划模式",
@@ -35510,18 +35520,18 @@
     "auditLoadingMore": "正在加载…",
     "auditLoadMore": "加载更多（还有 {count} 条）",
     "workspaceTabsAria": "总管工作区页签",
-    "guideAria": "AI 总管新手引导",
-    "guideTitle": "第一次用 AI 总管？三步就能跑起来",
-    "guideStep1Title": "说清目标",
-    "guideStep1Desc": "在下方输入框告诉总管你想办什么，比如整理智能体或查一次运行失败。",
-    "guideStep2Title": "让总管调度",
-    "guideStep2Desc": "总管会自己选智能体、派活并跟进；需要确认的动作会先问你。",
-    "guideStep3Title": "随时接手",
-    "guideStep3Desc": "右侧随时看进度，也可以直接问总管原因或让它继续处理。",
-    "guidePrompt": "先带我看一遍 AI 总管能做什么，并给我一条可以直接开始的任务建议",
-    "guideStart": "带我看一遍",
+    "guideAria": "总管新手引导",
+    "guideTitle": "第一次用总管？三步就能跑起来",
+    "guideStep1Title": "说出目标",
+    "guideStep1Desc": "在对话框里说清你想办成的事，不用先整理格式。",
+    "guideStep2Title": "总管拆解派活",
+    "guideStep2Desc": "总管拆步骤、挑智能体、安排先后顺序。",
+    "guideStep3Title": "在动态和任务里看结果",
+    "guideStep3Desc": "每一步跑到哪、交付物在哪，都留在这里。",
+    "guideStart": "让总管带我跑一遍",
     "guideDismiss": "不再提示",
-    "guideCloseAria": "关闭新手引导"
+    "guideCloseAria": "关闭新手引导",
+    "guidePrompt": "请带我跑一遍总管流程：把我最近最值得推进的一件事拆成 3 步，告诉我你准备派给哪些智能体、每一步怎么验收，然后按计划开始执行。"
   },
   "agentBrief": {
     "statusSucceeded": "完成",
@@ -40585,7 +40595,10 @@
     "showSheetTitle": "打印工作表名称",
     "colorMode": "打印颜色",
     "colorPrint": "彩色",
-    "monoPrint": "黑白"
+    "monoPrint": "黑白",
+    "printRange": "打印区域",
+    "printRangePlaceholder": "例如 A1:F20，留空打印全部",
+    "printRangeHint": "填写起始单元格和结束单元格（如 A1:F20）；留空按实际内容范围打印。"
   },
   "docEdit": {
     "findReplace": "查找替换",
@@ -40648,7 +40661,11 @@
     "watermarkContent": "文字水印",
     "watermarkPlaceholder": "留空则不显示水印（如：内部资料）",
     "footerPageNumber": "页脚显示自动页码",
-    "pageHint": "页眉页脚居中显示；可添加文字水印与页脚自动页码。修改纸张、方向或边距后保存，预览与下载的 Word 会同步生效。",
+    "columns": "正文分栏",
+    "columnsOne": "单栏",
+    "columnsTwo": "两栏",
+    "columnsThree": "三栏",
+    "pageHint": "页眉页脚居中显示；可设置正文分栏、添加文字水印与页脚自动页码。修改纸张、方向或边距后保存，预览与下载的 Word 会同步生效。",
     "tablesSection": "文档表格",
     "itemCount": "{count} 张",
     "modifiedTables": "已修改 {count} 张",

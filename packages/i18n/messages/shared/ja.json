@@ -1159,7 +1159,8 @@
       "reloadPluginsSkillCount": "スキル {count} 件",
       "reloadPluginsCommandList": "利用可能なコマンド",
       "reloadPluginsNoCommand": "利用可能なコマンドはありません"
-    }
+    },
+    "workbenchBackToChat": "通常のチャットに戻る"
   },
   "richAnchorProbe": {
     "flow": "<detail>{target}</detail>を<action>注入中</action>"

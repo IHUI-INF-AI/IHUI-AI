@@ -27786,7 +27786,16 @@
       "backAria": "計画一覧に戻る",
       "title": "新しい計画",
       "submit": "計画を作成"
-    }
+    },
+    "statusDraft": "下書き",
+    "statusArchived": "アーカイブ済み",
+    "goalEmpty": "目標の説明はありません",
+    "viewDetail": "詳細を見る",
+    "stepStatusAria": "ステップの状態",
+    "stepPriorityAria": "ステップの優先度",
+    "estimatedMinutes": "約 {count} 分",
+    "totalSteps": "全 {count} ステップ",
+    "emptyStepsHint": "ステップがありません。下の「ステップを追加」から計画を始めましょう。"
   },
   "subagent": {
     "toolCallsTitle": "{n} 回のツール呼び出し",
@@ -29701,7 +29710,8 @@
       "project": "現在のプロジェクトの範囲",
       "session": "現在のセッションのスコープ",
       "user": "ユーザーレベルの設定"
-    }
+    },
+    "edit": "編集"
   },
   "agentPlan": {
     "title": "Agent プランモード",
@@ -35499,18 +35509,18 @@
     "auditLoadingMore": "読み込み中…",
     "auditLoadMore": "さらに読み込む（残り {count} 件）",
     "workspaceTabsAria": "総管ワークスペースのタブ",
-    "guideAria": "AI マスターの使い方ガイド",
-    "guideTitle": "AI マスターを初めて使う？3 ステップで始めよう",
-    "guideStep1Title": "ゴールを伝える",
-    "guideStep1Desc": "下の入力欄でしてほしいことを伝えます。例：エージェントの整理、失敗した実行の確認。",
-    "guideStep2Title": "マスターに任せる",
-    "guideStep2Desc": "マスターがエージェントを選んで仕事を割り振り、必要なら確認を求めます。",
-    "guideStep3Title": "いつでも介入",
-    "guideStep3Desc": "右側で進捗を確認し、理由を聞いたり続行を指示したりできます。",
-    "guidePrompt": "まず AI マスターに何ができるか見せて、すぐ始められるタスクを1つ提案して",
-    "guideStart": "案内を見る",
+    "guideAria": "スーパーバイザーの初回ガイド",
+    "guideTitle": "スーパーバイザーを初めて使う方へ：3ステップで開始",
+    "guideStep1Title": "目標を伝える",
+    "guideStep1Desc": "チャット欄で実現したいことをそのまま伝えてください。形式を整える必要はありません。",
+    "guideStep2Title": "スーパーバイザーが分解して割り当て",
+    "guideStep2Desc": "スーパーバイザーが手順に分解し、エージェントを選んで順番を決めます。",
+    "guideStep3Title": "動的とタスクで結果を確認",
+    "guideStep3Desc": "各ステップの進捗と成果物の場所は、すべてここに残ります。",
+    "guideStart": "スーパーバイザーに一緒に進めてもらう",
     "guideDismiss": "今後表示しない",
-    "guideCloseAria": "使い方ガイドを閉じる"
+    "guideCloseAria": "初回ガイドを閉じる",
+    "guidePrompt": "スーパーバイザーの流れを一緒に進めてください。最近最も進める価値のある一件を3ステップに分解し、各ステップで割り当てる予定のエージェントと検収方法を教えてから、計画どおりに実行を始めてください。"
   },
   "agentBrief": {
     "statusSucceeded": "完了",
@@ -40574,7 +40584,10 @@
     "showSheetTitle": "シート名を印刷",
     "colorMode": "印刷色",
     "colorPrint": "カラー",
-    "monoPrint": "白黒"
+    "monoPrint": "白黒",
+    "printRange": "印刷範囲",
+    "printRangePlaceholder": "例：A1:F20（空欄ですべて印刷）",
+    "printRangeHint": "開始セルと終了セルを入力（例：A1:F20）。空欄の場合は使用範囲を印刷します。"
   },
   "docEdit": {
     "findReplace": "検索と置換",
@@ -40637,7 +40650,11 @@
     "watermarkContent": "テキスト透かし",
     "watermarkPlaceholder": "空欄で透かしなし（例：社外秘）",
     "footerPageNumber": "フッターに自動ページ番号を表示",
-    "pageHint": "ヘッダーとフッターは中央揃えで表示されます。テキスト透かしとフッターの自動ページ番号を追加できます。用紙、向き、余白を変更して保存すると、プレビューとダウンロードした Word に反映されます。",
+    "columns": "段組み",
+    "columnsOne": "1 段組み",
+    "columnsTwo": "2 段組み",
+    "columnsThree": "3 段組み",
+    "pageHint": "ヘッダーとフッターは中央揃えで表示されます。本文の段組み、テキスト透かし、フッターの自動ページ番号を設定できます。用紙、向き、余白を変更して保存すると、プレビューとダウンロードした Word に反映されます。",
     "tablesSection": "文書の表",
     "itemCount": "{count} 件",
     "modifiedTables": "{count} 件変更",

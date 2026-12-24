@@ -3167,3 +3167,24 @@
 - **验证读数**：`relay-magpie-artifacts-publish-meta.test.ts` **5/5**、`relay-magpie-artifacts-mcp.test.ts` **9/9** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有发布锁、临时目录改名流程与 `listArtifactMetas` 排序，没有另建版本清理任务或第二套时间戳来源。
 - **边界说明**：清理只在持有制品锁时执行，不影响正常已登记版本与上一版文件硬链接；同毫秒发布不再并列，历史制品仍按既有 `updated` 与 id 顺序展示；崩溃后同名版本目录可被下一次发布自动回收，不再需要人工删盘。
+
+### 第 451 批（2026-12-24）：read_artifact 摘要补齐资产用量与未解决评论数
+
+- **缺口与目标**：上游 `read_artifact` 返回内容包含资产（assets）与未解决评论数（open comment count），让智能体读一次就能判断是否要取资产或处理评论；本仓摘要只列标题、版本、能力、文件、数据与共享状态，缺这两项，智能体只能额外调 `list_artifacts(scope=assets)` 或评论列表再拼状态。
+- **实现**：
+  - `services/relay-magpie-artifacts-mcp.ts`：新增 `artifactReadExtras`，复用 `listArtifactAssets` 与 `listCommentThreads` 汇总资产数量/字节数与未解决线程数；`readHeadLines` 增加 `assets:` 与 `open comments:` 两行，文本结果与结构化结果同步携带 `assets: { count, bytes }`、`openComments`。评论或资产读取失败时退回 0，不让摘要读取失败挡住页面正文。
+  - `tests/relay-magpie-artifacts-mcp.test.ts`：读取前断言无资产/无评论；上传 1 个 4 字节资产并建立 3 条评论线程、解决其中 2 条后，断言摘要显示 `assets: 1 (4 bytes)`、`open comments: 1` 且结构化字段一致。
+- **验证读数**：`relay-magpie-artifacts-mcp.test.ts` **9/9 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：直接复用既有资产列表与评论线程列表函数，在现有 `read_artifact` 摘要链路原地扩展，没有新增接口或第二套统计。
+- **边界说明**：资产只返回数量与总字节，不把完整资产清单塞进摘要，避免大制品输出膨胀；评论按 `resolved !== true` 计未解决；多文件读取（`paths`）、单文件读取、写盘 `out_dir` 与页面读取四条分支都带同样字段。
+
+### 第 452 批（2026-12-24）：publish_artifact 支持 runtime contract 版本声明与继承
+
+- **缺口与目标**：上游 `publish_artifact` 接受 `contract`（运行时契约版本，形如 `0.2.110`）：按版本保存、缺省继承上一版、格式不对直接拒绝，`read_artifact` 摘要会显示 `contract:`；本仓版本元数据没有该字段，声明了也存不下来，读回时无从判断页面按哪版运行时契约编写。
+- **实现**：
+  - `services/relay-magpie-artifacts.ts`：`ArtifactVersion` 与 `ArtifactPublishInput` 增加可选 `contract`；发布时用与上游相同的 `^\d+\.\d+\.\d+$` 校验，错误码 `bad_contract`；本次未传时继承上一版 `contract`，并写入版本元数据。
+  - `services/relay-magpie-artifacts-mcp.ts`：`publish_artifact` 工具声明增加 `contract` 参数；带非空 `contract` 时不走纯元数据更新分支（与上游一致，必须产生新版本）；发布回执与结构化结果带 `contract`；`read_artifact` 摘要新增 `contract:` 行。
+  - `tests/relay-magpie-artifacts-publish-meta.test.ts`：覆盖声明保存、读回摘要、后续发布自动继承、三种非法格式拒绝、改声明产生新版本，以及工具声明中存在该参数。
+- **验证读数**：`relay-magpie-artifacts-publish-meta.test.ts` **6/6**、`relay-magpie-artifacts-mcp.test.ts` **9/9** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：在现有版本元数据、发布流程与 `publish_artifact`/`read_artifact` 工具原地扩展字段，复用已有版本锁与继承逻辑，没有另建契约配置文件。
+- **边界说明**：空字符串视为未声明并沿用上一版，不提供“清空契约版本”语义（与上游一致）；历史版本没有该字段时摘要不显示该行，旧数据无需迁移。

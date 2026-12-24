@@ -85,7 +85,7 @@ export function StepItem({
               variant="ghost"
               onClick={onMoveUp}
               disabled={index === 0}
-              aria-label="上移"
+              aria-label={t('form.moveUp')}
             >
               <ChevronUp className="h-3.5 w-3.5" />
             </Button>
@@ -94,7 +94,7 @@ export function StepItem({
               variant="ghost"
               onClick={onMoveDown}
               disabled={index === total - 1}
-              aria-label="下移"
+              aria-label={t('form.moveDown')}
             >
               <ChevronDown className="h-3.5 w-3.5" />
             </Button>
@@ -103,7 +103,7 @@ export function StepItem({
               variant="ghost"
               className="text-muted-foreground hover:text-destructive"
               onClick={onRemove}
-              aria-label="删除步骤"
+              aria-label={t('form.removeStep')}
               tone="default"
               iconClassName="h-3.5 w-3.5"
             />
@@ -120,7 +120,7 @@ export function StepItem({
               'h-6 cursor-pointer rounded-md border-0 px-2 text-label font-medium outline-none',
               statusOption?.color,
             )}
-            aria-label="步骤状态"
+            aria-label={t('stepStatusAria')}
           >
             {PLAN_STEP_STATUS_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -135,7 +135,7 @@ export function StepItem({
               'h-6 cursor-pointer rounded-md border-0 px-2 text-label font-medium outline-none',
               priorityOption?.color,
             )}
-            aria-label="步骤优先级"
+            aria-label={t('stepPriorityAria')}
           >
             {PLAN_PRIORITY_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -145,7 +145,7 @@ export function StepItem({
           </NativeSelect>
           {step.estimatedMinutes !== undefined && step.estimatedMinutes > 0 && (
             <span className="text-label text-muted-foreground">
-              约 {step.estimatedMinutes} 分钟
+              {t('estimatedMinutes', { count: step.estimatedMinutes })}
             </span>
           )}
         </div>

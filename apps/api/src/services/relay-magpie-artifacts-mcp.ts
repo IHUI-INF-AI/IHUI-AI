@@ -6,7 +6,18 @@
  * 本批支持静态页面版本、辅助文件、项目数据 db、内嵌页面运行时（db/user/permissions/artifact/assets）与资产；usemagpie.ai 分享与其他页面能力不在本部署内，如实拒绝/说明。
  */
 import { createHash } from 'node:crypto'
-import { lstatSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import {
+  closeSync,
+  constants as fsConstants,
+  fstatSync,
+  lstatSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  realpathSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs'
 import { dirname, extname, isAbsolute, join, resolve } from 'node:path'
 import {
   isMcpRecord,
@@ -209,6 +220,11 @@ export const ARTIFACTS_MCP_TOOLS = [
           type: 'string',
           description:
             'Cross-session memo kept on the artifact (up to 8192 bytes; pass "" to clear)',
+        },
+        contract: {
+          type: 'string',
+          description:
+            'Runtime contract version declared for this version (e.g. "0.2.110"); carried forward when left out',
         },
         pin: {
           type: 'boolean',
@@ -914,6 +930,8 @@ async function runPublish(args: Record<string, unknown>, caller: ArtifactsCaller
   const hasCaps = args.capabilities !== undefined && args.capabilities !== null
   const labelArg = str(args, 'label')
   const hasLabel = labelArg.trim() !== ''
+  const contractArg = str(args, 'contract').trim()
+  const hasContract = contractArg !== ''
   const titleArg = str(args, 'title')
   const descArg = str(args, 'description')
   const iconProvided = args.icon !== undefined && args.icon !== null
@@ -931,6 +949,7 @@ async function runPublish(args: Record<string, unknown>, caller: ArtifactsCaller
     !hasFiles &&
     !hasCaps &&
     !hasLabel &&
+    !hasContract &&
     (iconProvided || sessionProvided || pinned !== undefined || titleArg !== '' || descArg !== '')
   ) {
     const patch: ArtifactMetaPatch = {
@@ -966,6 +985,7 @@ async function runPublish(args: Record<string, unknown>, caller: ArtifactsCaller
     ...(args.description !== undefined ? { description: descArg } : {}),
     ...(args.id !== undefined ? { id: str(args, 'id') } : {}),
     ...(args.label !== undefined ? { label: labelArg } : {}),
+    ...(hasContract ? { contract: contractArg } : {}),
     ...(args.files !== undefined ? { files: parseFiles(args.files) } : {}),
     ...(args.capabilities !== undefined
       ? { capabilities: parseCapabilities(args.capabilities) }
@@ -1010,6 +1030,7 @@ async function runPublish(args: Record<string, unknown>, caller: ArtifactsCaller
     ...(meta.icon ? [`icon: ${meta.icon}`] : []),
     ...(meta.pinned ? ['pinned'] : []),
     ...(meta.sessionContext ? [`session_context: ${meta.sessionContext}`] : []),
+    ...(ver.contract ? [`contract: ${ver.contract}`] : []),
     ...(ver.capabilities
       ? [`capabilities: ${Object.keys(ver.capabilities).join(', ') || '(none)'}`]
       : []),
@@ -1028,6 +1049,7 @@ async function runPublish(args: Record<string, unknown>, caller: ArtifactsCaller
     ...(meta.icon ? { icon: meta.icon } : {}),
     ...(meta.pinned ? { pinned: true } : {}),
     ...(meta.sessionContext ? { sessionContext: meta.sessionContext } : {}),
+    ...(ver.contract ? { contract: ver.contract } : {}),
     files: ver.files,
     ...(ver.capabilities ? { capabilities: ver.capabilities } : {}),
   })
@@ -1300,9 +1322,28 @@ async function lookupShare(id: string): Promise<ShareLookup> {
   }
 }
 
+interface ArtifactReadExtras {
+  assets: { count: number; bytes: number }
+  openComments: number
+}
+
+async function artifactReadExtras(id: string): Promise<ArtifactReadExtras> {
+  const [listed, threads] = await Promise.all([
+    listArtifactAssets(id).catch(() => null),
+    listCommentThreads(id).catch(() => []),
+  ])
+  return {
+    assets: listed
+      ? { count: listed.usage.count, bytes: listed.usage.bytes }
+      : { count: 0, bytes: 0 },
+    openComments: threads.filter((t) => !t.resolved).length,
+  }
+}
+
 function readHeadLines(
   r: Awaited<ReturnType<typeof readArtifact>>,
   shareInfo: ShareLookup = {},
+  extras?: ArtifactReadExtras,
 ): string[] {
   const url = artifactPageUrl(r.artifact.id, 0)
   return [
@@ -1312,6 +1353,7 @@ function readHeadLines(
     ...(r.artifact.icon ? [`icon: ${r.artifact.icon}`] : []),
     ...(r.artifact.pinned ? ['pinned: true'] : []),
     ...(r.artifact.sessionContext ? [`session_context: ${r.artifact.sessionContext}`] : []),
+    ...(r.version.contract ? [`contract: ${r.version.contract}`] : []),
     `version: ${r.version.n} of ${r.artifact.versions.length} (${r.version.time})${r.version.label ? ` — ${r.version.label}` : ''}`,
     `address: ${url}`,
     ...(shareInfo.share ? [`shared: ${shareInfo.share.url} (v${shareInfo.share.version})`] : []),
@@ -1319,6 +1361,12 @@ function readHeadLines(
     `capabilities: ${r.version.capabilities ? Object.keys(r.version.capabilities).join(', ') || '(none)' : '(none)'}`,
     `files: ${r.version.files.length ? r.version.files.map((f) => `${f.path} (${f.size} bytes)`).join(', ') : '(none)'}`,
     `data: ${r.dataCount} document${r.dataCount === 1 ? '' : 's'}`,
+    ...(extras
+      ? [
+          `assets: ${extras.assets.count}${extras.assets.count ? ` (${extras.assets.bytes} bytes)` : ''}`,
+          `open comments: ${extras.openComments}`,
+        ]
+      : []),
     `versions: ${r.artifact.versions.map((v) => `v${v.n}${v.label ? `(${v.label})` : ''}`).join(', ')}`,
   ]
 }
@@ -1390,7 +1438,8 @@ async function runRead(args: Record<string, unknown>, caller: ArtifactsCaller = 
   if (rawPaths && rawPaths.length > 0) {
     const base = await readArtifact(idArg, version !== undefined ? { version } : {})
     const shareInfo = await lookupShare(base.artifact.id)
-    const head = readHeadLines(base, shareInfo).join('\n')
+    const extras = await artifactReadExtras(base.artifact.id)
+    const head = readHeadLines(base, shareInfo, extras).join('\n')
     const entries: Array<Record<string, unknown>> = []
     const blocks: string[] = []
     const written: string[] = []
@@ -1441,6 +1490,7 @@ async function runRead(args: Record<string, unknown>, caller: ArtifactsCaller = 
         dataCount: base.dataCount,
         files: entries,
         outDir,
+        ...extras,
         ...shareInfo,
       })
     }
@@ -1449,6 +1499,7 @@ async function runRead(args: Record<string, unknown>, caller: ArtifactsCaller = 
       version: base.version,
       dataCount: base.dataCount,
       files: entries,
+      ...extras,
       ...shareInfo,
     })
   }
@@ -1460,7 +1511,8 @@ async function runRead(args: Record<string, unknown>, caller: ArtifactsCaller = 
     ...(version !== undefined ? { version } : {}),
   })
   const shareInfo = await lookupShare(r.artifact.id)
-  const head = readHeadLines(r, shareInfo).join('\n')
+  const extras = await artifactReadExtras(r.artifact.id)
+  const head = readHeadLines(r, shareInfo, extras).join('\n')
   if (outDir) {
     const name = r.filePath ?? 'index.html'
     const buf = Buffer.from(
@@ -1475,6 +1527,7 @@ async function runRead(args: Record<string, unknown>, caller: ArtifactsCaller = 
       path: name,
       size: buf.length,
       outFile: dst,
+      ...extras,
       ...shareInfo,
     })
   }
@@ -1484,6 +1537,7 @@ async function runRead(args: Record<string, unknown>, caller: ArtifactsCaller = 
       version: r.version,
       html: r.html,
       dataCount: r.dataCount,
+      ...extras,
       ...shareInfo,
     })
   }
@@ -1495,6 +1549,7 @@ async function runRead(args: Record<string, unknown>, caller: ArtifactsCaller = 
       path: r.filePath,
       text,
       size: r.fileSize,
+      ...extras,
       ...shareInfo,
     })
   }
@@ -1506,6 +1561,7 @@ async function runRead(args: Record<string, unknown>, caller: ArtifactsCaller = 
       path: r.filePath,
       base64: r.fileBase64,
       size: r.fileSize,
+      ...extras,
       ...shareInfo,
     },
   )
@@ -1725,20 +1781,63 @@ function assertOutFileConfined(outDir: string, name: string): void {
 /** 独占写入 out_dir 内一个文件：已有同内容放行，不同内容拒绝覆盖（对标上游 artifactOut.write）。 */
 function writeOutFile(outDir: string, name: string, body: string | Buffer): string {
   assertOutFileConfined(outDir, name)
-  const dst = join(outDir, ...name.split('/'))
-  mkdirSync(dirname(dst), { recursive: true })
+  const parts = name.split('/')
+  const dst = join(outDir, ...parts)
+  const parent = dirname(dst)
+  mkdirSync(parent, { recursive: true, mode: 0o700 })
+  // mkdir 可能跟随并发替换成链接的中间目录，落盘前按真实路径重新核对父目录并独占打开目标文件。
+  assertOutFileConfined(outDir, name)
+  const expectParent = join(outDir, ...parts.slice(0, -1))
+  const pathKey = (p: string) =>
+    process.platform === 'win32' ? resolve(p).toLowerCase() : resolve(p)
+  let realParent: string
   try {
-    writeFileSync(dst, body, { flag: 'wx' })
+    realParent = realpathSync(parent)
+  } catch {
+    throw new ArtifactError('bad_out_dir', `${parent} cannot be resolved`)
+  }
+  if (pathKey(realParent) !== pathKey(expectParent)) {
+    throw new ArtifactError(
+      'bad_out_dir',
+      `${parent} leads outside ${outDir}; nothing is written there`,
+    )
+  }
+  const want = typeof body === 'string' ? Buffer.from(body, 'utf8') : body
+  const noFollow = fsConstants.O_NOFOLLOW ?? 0
+  let fd: number
+  try {
+    fd = openSync(
+      dst,
+      fsConstants.O_WRONLY | fsConstants.O_CREAT | fsConstants.O_EXCL | noFollow,
+      0o600,
+    )
   } catch (e) {
     const code = (e as NodeJS.ErrnoException).code
+    if (code === 'ELOOP') {
+      throw new ArtifactError(
+        'bad_out_dir',
+        `${dst} is a symbolic link; nothing is written through it`,
+      )
+    }
     if (code === 'EEXIST') {
       let existing: Buffer | null = null
       try {
-        existing = readFileSync(dst)
-      } catch {
+        const existingFd = openSync(dst, fsConstants.O_RDONLY | noFollow)
+        try {
+          const st = fstatSync(existingFd)
+          if (st.isFile() && st.size === want.length) existing = readFileSync(existingFd)
+        } finally {
+          closeSync(existingFd)
+        }
+      } catch (readErr) {
+        if ((readErr as NodeJS.ErrnoException).code === 'ELOOP') {
+          throw new ArtifactError(
+            'bad_out_dir',
+            `${dst} is a symbolic link; nothing is written through it`,
+          )
+        }
         // 读不到内容按已存在处理
       }
-      const want = typeof body === 'string' ? Buffer.from(body, 'utf8') : body
       if (existing && existing.equals(want)) return dst
       throw new ArtifactError(
         'bad_out_dir',
@@ -1746,6 +1845,11 @@ function writeOutFile(outDir: string, name: string, body: string | Buffer): stri
       )
     }
     throw e
+  }
+  try {
+    writeFileSync(fd, body)
+  } finally {
+    closeSync(fd)
   }
   return dst
 }

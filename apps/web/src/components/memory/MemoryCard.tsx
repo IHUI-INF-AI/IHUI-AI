@@ -5,6 +5,7 @@
 'use client'
 
 import { Pencil } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
@@ -19,6 +20,21 @@ interface MemoryCardProps {
 }
 
 export function MemoryCard({ entry, onDelete, onEdit, deleting }: MemoryCardProps) {
+  const t = useTranslations('memory')
+  const typeLabel = {
+    convention: t('type.convention'),
+    decision: t('type.decision'),
+    fact: t('type.fact'),
+    feedback: t('type.feedback'),
+    preference: t('type.preference'),
+    skill_ref: t('type.skill_ref'),
+  }[entry.type]
+  const scopeLabel = {
+    global: t('scope.global'),
+    user: t('scope.user'),
+    session: t('scope.session'),
+    project: t('scope.project'),
+  }[entry.scope]
   const typeOpt = getMemoryTypeOption(entry.type)
   const scopeOpt = getMemoryScopeOption(entry.scope)
 
@@ -33,13 +49,13 @@ export function MemoryCard({ entry, onDelete, onEdit, deleting }: MemoryCardProp
               typeOpt?.color ?? 'bg-muted text-muted-foreground',
             )}
           >
-            {typeOpt?.label ?? entry.type}
+            {typeLabel ?? entry.type}
           </span>
         </div>
         <div className="flex items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
           {onEdit && (
             <Button
-              aria-label="编辑"
+              aria-label={t('edit')}
               variant="ghost"
               size="icon-xs"
               onClick={() => onEdit(entry)}
@@ -50,7 +66,7 @@ export function MemoryCard({ entry, onDelete, onEdit, deleting }: MemoryCardProp
           )}
           {onDelete && (
             <RowDeleteButton
-              aria-label="删除"
+              aria-label={t('delete')}
               variant="ghost"
               size="icon-xs"
               className="text-muted-foreground hover:text-destructive"
@@ -67,7 +83,7 @@ export function MemoryCard({ entry, onDelete, onEdit, deleting }: MemoryCardProp
 
       <div className="flex items-center justify-between pt-0.5 text-size-caption text-muted-foreground/70">
         <span>
-          {scopeOpt?.label ?? entry.scope} · {entry.source}
+          {scopeLabel ?? entry.scope} · {entry.source}
         </span>
         <span>{formatMemoryTime(entry.updatedAt)}</span>
       </div>
