@@ -1574,8 +1574,8 @@ try {
 /// 与 NATIVE_MASK_SETUP_JS 同轮注入，getter 自动登记原生名，页面脚本执行前完成。
 const AUTOMATION_SHIM_JS: &str = r#"(function () {
   try {
-    if (window.__ihuiAutomationShimPatched) return;
-    Object.defineProperty(window, '__ihuiAutomationShimPatched', { value: true, configurable: true });
+    if (__ihuiGuard['__ihuiAutomationShimPatched']) return;
+    __ihuiGuard['__ihuiAutomationShimPatched'] = true;
   } catch (e) { return; }
   try {
     const falseGetter = function () { return false; };
@@ -1602,10 +1602,10 @@ const AUTOMATION_SHIM_JS: &str = r#"(function () {
 /// 非 Chromium UA 直接跳过（由 UA 品牌补丁移除 window.chrome）。
 const CHROME_OBJECT_SHIM_JS: &str = r#"(function () {
   try {
-    if (window.__ihuiChromeShimPatched) return;
+    if (__ihuiGuard['__ihuiChromeShimPatched']) return;
     const ua = String((navigator && navigator.userAgent) || '');
     if (!/Chrome\/|Chromium\/|Edg\//.test(ua)) return;
-    Object.defineProperty(window, '__ihuiChromeShimPatched', { value: true, configurable: true });
+    __ihuiGuard['__ihuiChromeShimPatched'] = true;
   } catch (e) { return; }
   const def = function (obj, key, value) {
     try { Object.defineProperty(obj, key, { value: value, writable: true, enumerable: true, configurable: true }); } catch (e) {}
@@ -1664,10 +1664,10 @@ const CHROME_OBJECT_SHIM_JS: &str = r#"(function () {
 /// 占位符：__TZ_GLOBAL__ = window/self，__TZ__ = 目标 IANA 时区 JSON，__TZ_LOCALE__ = 语言 JSON。
 const TIMEZONE_PATCH_JS: &str = r#"(function () {
   const G = __TZ_GLOBAL__;
-  try { if (G.__ihuiTzPatched) return; } catch (e) { return; }
+  try { if (__ihuiGuard['__ihuiTzPatched']) return; } catch (e) { return; }
   const TZ = __TZ__, LOCALE = __TZ_LOCALE__;
   try { if (Intl.DateTimeFormat().resolvedOptions().timeZone === TZ) return; } catch (e) {}
-  try { Object.defineProperty(G, '__ihuiTzPatched', { value: true, configurable: true }); } catch (e) {}
+  __ihuiGuard['__ihuiTzPatched'] = true;
   const NativeDTF = Intl.DateTimeFormat;
   const supported = NativeDTF.supportedLocalesOf ? NativeDTF.supportedLocalesOf.bind(NativeDTF) : function () { return []; };
   function PatchedDTF(locales, options) {
@@ -1776,13 +1776,13 @@ const TIMEZONE_PATCH_JS: &str = r#"(function () {
 /// 占位符：__LOC_GLOBAL__ = window/self，__LOCALE__ = 目标 BCP 47 语言 JSON。
 const LOCALE_PATCH_JS: &str = r#"(function () {
   const G = __LOC_GLOBAL__;
-  try { if (G.__ihuiLocalePatched) return; } catch (e) { return; }
+  try { if (__ihuiGuard['__ihuiLocalePatched']) return; } catch (e) { return; }
   const TARGET = __LOCALE__;
   if (!TARGET) return;
   let native = '';
   try { native = Intl.DateTimeFormat().resolvedOptions().locale || ''; } catch (e) {}
   if (String(native).toLowerCase() === String(TARGET).toLowerCase()) return;
-  try { Object.defineProperty(G, '__ihuiLocalePatched', { value: true, configurable: true }); } catch (e) {}
+  __ihuiGuard['__ihuiLocalePatched'] = true;
   const IntlObj = G.Intl || (typeof Intl !== 'undefined' ? Intl : null);
   if (!IntlObj) return;
   const withTarget = function (args) {
@@ -1912,8 +1912,8 @@ const MEDIA_CODEC_SUPPORT_JS: &str = r#"const PROFILE = __PROFILE__;
   };"#;
 
 const WEBGPU_PROFILE_PATCH_JS: &str = r#"(function (G, NAV, NAVPROTO, PRESET, DISABLED) {
-  if (G.__ihuiWebgpuPatched) return;
-  try { Object.defineProperty(G, '__ihuiWebgpuPatched', { value: true, configurable: true }); } catch (e) {}
+  if (__ihuiGuard['__ihuiWebgpuPatched']) return;
+  __ihuiGuard['__ihuiWebgpuPatched'] = true;
   const def = function (obj, key, value) {
     try { Object.defineProperty(obj, key, { value: value, enumerable: true, configurable: true, writable: true }); } catch (e) { try { obj[key] = value; } catch (e2) {} }
   };
@@ -1995,8 +1995,8 @@ const WEBGPU_PROFILE_PATCH_JS: &str = r#"(function (G, NAV, NAVPROTO, PRESET, DI
     try { def(adapter, 'features', buildFeatures()); } catch (e) {}
     try { def(adapter, 'limits', buildLimits()); } catch (e) {}
     try {
-      if (!adapter.__ihuiGpuAdapterDecorated) {
-        try { Object.defineProperty(adapter, '__ihuiGpuAdapterDecorated', { value: true, configurable: true }); } catch (e) {}
+      if (!__ihuiSeen('__ihuiGpuAdapterDecorated').has(adapter)) {
+        __ihuiSeen('__ihuiGpuAdapterDecorated').add(adapter);
         const origDevice = adapter.requestDevice;
         if (typeof origDevice === 'function') {
           const wrappedDevice = function () {
@@ -2387,6 +2387,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     let seed = container_fingerprint_seed(&spec.id);
     let mut js = String::from("(() => {\n");
     js.push_str(NATIVE_MASK_SETUP_JS);
+    js.push_str("const __ihuiGuard = Object.create(null);\nconst __ihuiSeen = function (key) { let s = __ihuiGuard['s:' + key]; if (!s) s = __ihuiGuard['s:' + key] = new WeakSet(); return s; };\n");
     js.push_str("\ntry {\n");
     js.push_str(AUTOMATION_SHIM_JS);
     js.push_str(CHROME_OBJECT_SHIM_JS);
@@ -2396,8 +2397,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         let locale_json = serde_json::to_string(&normalized).unwrap_or_else(|_| "\"\"".to_string());
         let langs_json = serde_json::to_string(&langs).unwrap_or_else(|_| "[]".to_string());
         let lang_js = r#"(function () {
-  if (window.__ihuiLanguagePatched) return;
-  try { Object.defineProperty(window, '__ihuiLanguagePatched', { value: true, configurable: true }); } catch (e) {}
+  if (__ihuiGuard['__ihuiLanguagePatched']) return;
+  __ihuiGuard['__ihuiLanguagePatched'] = true;
   const LANG = __LOCALE__;
   const LANGS = Object.freeze(__LANGS__);
   const defNav = function (key, value) {
@@ -2442,8 +2443,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         let total_heap: u64 = used_heap + 6_815_744;
         let heap_limit: u64 = u64::from(memory.min(8)) * 536_870_912;
         let heap_js = r#"(function () {
-  if (window.__ihuiMemoryInfoPatched) return;
-  try { Object.defineProperty(window, '__ihuiMemoryInfoPatched', { value: true, configurable: true }); } catch (e) {}
+  if (__ihuiGuard['__ihuiMemoryInfoPatched']) return;
+  __ihuiGuard['__ihuiMemoryInfoPatched'] = true;
   const INFO = Object.freeze({ jsHeapSizeLimit: __LIMIT__, totalJSHeapSize: __TOTAL__, usedJSHeapSize: __USED__ });
   const getInfo = function () { return INFO; };
   try { Object.defineProperty(performance, 'memory', { configurable: true, enumerable: true, get: getInfo }); } catch (e) {}
@@ -2505,9 +2506,9 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     return { rangeMin: p[0], rangeMax: p[1], precision: p[2] };
   };
   const patchApi = function (proto) {
-    if (!proto || proto.__ihuiApiPatched) return;
+    if (!proto || __ihuiSeen('__ihuiApiPatched').has(proto)) return;
     try {
-      Object.defineProperty(proto, '__ihuiApiPatched', { value: true, configurable: true });
+      __ihuiSeen('__ihuiApiPatched').add(proto);
       if (proto.getSupportedExtensions) {
         const origList = proto.getSupportedExtensions;
         proto.getSupportedExtensions = __ihuiMarkNative(function () {
@@ -2537,9 +2538,9 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     return typeof window.WebGL2RenderingContext === 'function' && ctx instanceof window.WebGL2RenderingContext;
   };
   const patch = function (proto) {
-    if (!proto || !proto.getParameter || proto.__ihuiFpPatched) return;
+    if (!proto || !proto.getParameter || __ihuiSeen('__ihuiFpPatched').has(proto)) return;
     try {
-      Object.defineProperty(proto, '__ihuiFpPatched', { value: true, configurable: true });
+      __ihuiSeen('__ihuiFpPatched').add(proto);
       const orig = proto.getParameter;
       proto.getParameter = __ihuiMarkNative(function (param) {
         if (VENDOR !== null && (param === 0x9245 || param === 0x1F00)) return VENDOR;
@@ -2592,9 +2593,9 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   try { patch(window.WebGL2RenderingContext && window.WebGL2RenderingContext.prototype); } catch (e) {}
   try { patchApi(window.WebGLRenderingContext && window.WebGLRenderingContext.prototype); } catch (e) {}
   try { patchApi(window.WebGL2RenderingContext && window.WebGL2RenderingContext.prototype); } catch (e) {}
-  try { Object.defineProperty(window, '__ihuiWebglApiPatched', { value: true, configurable: true }); } catch (e) {}
-  try { Object.defineProperty(window, '__ihuiWebglCapsPatched', { value: true, configurable: true }); } catch (e) {}
-  try { Object.defineProperty(window, '__ihuiWebglAttrsPatched', { value: true, configurable: true }); } catch (e) {}
+  __ihuiGuard['__ihuiWebglApiPatched'] = true;
+  __ihuiGuard['__ihuiWebglCapsPatched'] = true;
+  __ihuiGuard['__ihuiWebglAttrsPatched'] = true;
 })();
 "#
         .replace("__VENDOR__", &vendor_json)
@@ -2662,8 +2663,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
             if mobile { "true" } else { "false" }
         };
         let screen = r#"(function () {
-  if (window.__ihuiScreenPatched) return;
-  try { Object.defineProperty(window, '__ihuiScreenPatched', { value: true, configurable: true }); } catch (e) {}
+  if (__ihuiGuard['__ihuiScreenPatched']) return;
+  __ihuiGuard['__ihuiScreenPatched'] = true;
   const SW = __SW__, SH = __SH__, DPR = __DPR__, CDEPTH = __CDEPTH__;
   const HAS_SCREEN = __HAS_SCREEN__;
   const TOUCH = __TOUCH__, MOBILE = __MOBILE__;
@@ -3053,8 +3054,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     }
     if canvas_noise {
         let canvas = r#"(function () {
-  if (window.__ihuiCanvasNoisePatched) return;
-  try { Object.defineProperty(window, '__ihuiCanvasNoisePatched', { value: true, configurable: true }); } catch (e) {}
+  if (__ihuiGuard['__ihuiCanvasNoisePatched']) return;
+  __ihuiGuard['__ihuiCanvasNoisePatched'] = true;
   const SEED = __SEED__;
   const proto = window.HTMLCanvasElement && HTMLCanvasElement.prototype;
   const nativeGet = window.CanvasRenderingContext2D && CanvasRenderingContext2D.prototype.getImageData;
@@ -3156,8 +3157,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     }
     if text_metrics_noise {
         let text_metrics = r#"(function () {
-  if (window.__ihuiTextMetricsNoisePatched) return;
-  try { Object.defineProperty(window, '__ihuiTextMetricsNoisePatched', { value: true, configurable: true }); } catch (e) {}
+  if (__ihuiGuard['__ihuiTextMetricsNoisePatched']) return;
+  __ihuiGuard['__ihuiTextMetricsNoisePatched'] = true;
   const SEED = __SEED__;
   const hashOf = function (font, text) {
     let h = SEED >>> 0;
@@ -3183,8 +3184,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     });
   };
   const patchProto = function (proto) {
-    if (!proto || typeof proto.measureText !== 'function' || proto.__ihuiMeasureTextPatched) return;
-    try { Object.defineProperty(proto, '__ihuiMeasureTextPatched', { value: true, configurable: true }); } catch (e) {}
+    if (!proto || typeof proto.measureText !== 'function' || __ihuiSeen('__ihuiMeasureTextPatched').has(proto)) return;
+    __ihuiSeen('__ihuiMeasureTextPatched').add(proto);
     const orig = proto.measureText;
     proto.measureText = __ihuiMarkNative(function (text) {
       const metrics = orig.apply(this, arguments);
@@ -3202,8 +3203,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     }
     if audio_noise {
         let audio = r#"(function () {
-  if (window.__ihuiAudioNoisePatched) return;
-  try { Object.defineProperty(window, '__ihuiAudioNoisePatched', { value: true, configurable: true }); } catch (e) {}
+  if (__ihuiGuard['__ihuiAudioNoisePatched']) return;
+  __ihuiGuard['__ihuiAudioNoisePatched'] = true;
   const SEED = __SEED__;
   const perturbBuffer = function (buffer) {
     try {
@@ -3316,8 +3317,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     }
     if let Some(rate) = audio_sample_rate {
         let audio_hardware = r#"(function () {
-  if (window.__ihuiAudioHardwarePatched) return;
-  try { Object.defineProperty(window, '__ihuiAudioHardwarePatched', { value: true, configurable: true }); } catch (e) {}
+  if (__ihuiGuard['__ihuiAudioHardwarePatched']) return;
+  __ihuiGuard['__ihuiAudioHardwarePatched'] = true;
   const RATE = __RATE__;
   const Base = window.BaseAudioContext && window.BaseAudioContext.prototype;
   try {
@@ -3407,8 +3408,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     if let Some(mb) = storage_quota_mb {
         let quota_bytes = (mb as u64) * 1024 * 1024;
         let storage_quota = r#"(function () {
-  if (window.__ihuiStorageQuotaPatched) return;
-  try { Object.defineProperty(window, '__ihuiStorageQuotaPatched', { value: true, configurable: true }); } catch (e) {}
+  if (__ihuiGuard['__ihuiStorageQuotaPatched']) return;
+  __ihuiGuard['__ihuiStorageQuotaPatched'] = true;
   const QUOTA = __QUOTA__;
   const SM = window.StorageManager && window.StorageManager.prototype;
   if (!SM || typeof SM.estimate !== 'function') return;
@@ -3435,8 +3436,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     if let Some(profile) = media_codec_profile {
         let media_profile_json = serde_json::to_string(profile).unwrap_or_else(|_| "\"extended\"".to_string());
         let codec_profile = r#"(function () {
-  if (window.__ihuiMediaCodecPatched) return;
-  try { Object.defineProperty(window, '__ihuiMediaCodecPatched', { value: true, configurable: true }); } catch (e) {}
+  if (__ihuiGuard['__ihuiMediaCodecPatched']) return;
+  __ihuiGuard['__ihuiMediaCodecPatched'] = true;
   __SUPPORT__
   const wrapMethod = function (owner, key, make) {
     if (!owner || typeof owner[key] !== 'function') return;
@@ -3549,8 +3550,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     }
     if webgl_noise {
         let webgl_noise_js = r#"(function () {
-  if (window.__ihuiWebglNoisePatched) return;
-  try { Object.defineProperty(window, '__ihuiWebglNoisePatched', { value: true, configurable: true }); } catch (e) {}
+  if (__ihuiGuard['__ihuiWebglNoisePatched']) return;
+  __ihuiGuard['__ihuiWebglNoisePatched'] = true;
   const SEED = __SEED__;
   const perturb = function (pixels) {
     if (!pixels || typeof pixels.length !== 'number' || pixels.length < 8) return;
@@ -3562,8 +3563,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     pixels[i2] = (pixels[i2] + ((SEED & 2) ? 1 : 254)) & 255;
   };
   const patch = function (proto) {
-    if (!proto || typeof proto.readPixels !== 'function' || proto.__ihuiReadPixelsPatched) return;
-    try { Object.defineProperty(proto, '__ihuiReadPixelsPatched', { value: true, configurable: true }); } catch (e) {}
+    if (!proto || typeof proto.readPixels !== 'function' || __ihuiSeen('__ihuiReadPixelsPatched').has(proto)) return;
+    __ihuiSeen('__ihuiReadPixelsPatched').add(proto);
     const orig = proto.readPixels;
     proto.readPixels = __ihuiMarkNative(function () {
       const res = orig.apply(this, arguments);
@@ -3576,8 +3577,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   try {
     const glCanvases = new WeakSet();
     const markGetContext = function (proto) {
-      if (!proto || typeof proto.getContext !== 'function' || proto.__ihuiWebglExportMarked) return;
-      try { Object.defineProperty(proto, '__ihuiWebglExportMarked', { value: true, configurable: true }); } catch (e) {}
+      if (!proto || typeof proto.getContext !== 'function' || __ihuiSeen('__ihuiWebglExportMarked').has(proto)) return;
+      __ihuiSeen('__ihuiWebglExportMarked').add(proto);
       const orig = proto.getContext;
       proto.getContext = __ihuiMarkNative(function (type) {
         const ctx = orig.apply(this, arguments);
@@ -3588,8 +3589,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     markGetContext(window.HTMLCanvasElement && HTMLCanvasElement.prototype);
     markGetContext(window.OffscreenCanvas && OffscreenCanvas.prototype);
     const ep = window.HTMLCanvasElement && HTMLCanvasElement.prototype;
-    if (ep && !ep.__ihuiWebglExportNoisePatched) {
-      try { Object.defineProperty(ep, '__ihuiWebglExportNoisePatched', { value: true, configurable: true }); } catch (e) {}
+    if (ep && !__ihuiSeen('__ihuiWebglExportNoisePatched').has(ep)) {
+      __ihuiSeen('__ihuiWebglExportNoisePatched').add(ep);
       const nativeToDataURL = ep.toDataURL;
       const nativeToBlob = ep.toBlob;
       const clonePerturbed = function (canvas) {
@@ -3625,8 +3626,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       }
     }
     const ocp = window.OffscreenCanvas && OffscreenCanvas.prototype;
-    if (ocp && typeof ocp.convertToBlob === 'function' && !ocp.__ihuiWebglExportNoisePatched) {
-      try { Object.defineProperty(ocp, '__ihuiWebglExportNoisePatched', { value: true, configurable: true }); } catch (e) {}
+    if (ocp && typeof ocp.convertToBlob === 'function' && !__ihuiSeen('__ihuiWebglExportNoisePatched').has(ocp)) {
+      __ihuiSeen('__ihuiWebglExportNoisePatched').add(ocp);
       const nativeConvert = ocp.convertToBlob;
       ocp.convertToBlob = __ihuiMarkNative(function () {
         if (!glCanvases.has(this)) return nativeConvert.apply(this, arguments);
@@ -3655,8 +3656,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     }
     if client_rects_noise {
         let rects_noise_js = r#"(function () {
-  if (window.__ihuiClientRectsNoisePatched) return;
-  try { Object.defineProperty(window, '__ihuiClientRectsNoisePatched', { value: true, configurable: true }); } catch (e) {}
+  if (__ihuiGuard['__ihuiClientRectsNoisePatched']) return;
+  __ihuiGuard['__ihuiClientRectsNoisePatched'] = true;
   const SEED = __SEED__;
   const unit = function (slot) {
     const n = Math.imul((SEED + slot * 7919) >>> 0, 2654435761) >>> 0;
@@ -3693,7 +3694,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       }
       return makeRect(raw, 0);
     };
-    try { Object.defineProperty(wrapped, '__ihuiRectNoisePatched', { value: true, configurable: true }); } catch (e) {}
+    __ihuiSeen('__ihuiRectNoisePatched').add(wrapped);
     try { Object.defineProperty(proto, key, { value: wrapped, configurable: true, writable: true }); } catch (e) { try { proto[key] = wrapped; } catch (e2) {} }
   };
   try { patchRect(window.Element && Element.prototype, 'getBoundingClientRect'); } catch (e) {}
@@ -3769,7 +3770,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         }
       } catch (e) {}
     }
-    try { Object.defineProperty(window, '__ihuiUaBrandPatched', { value: true, configurable: true }); } catch (e) {}
+    __ihuiGuard['__ihuiUaBrandPatched'] = true;
   } catch (e) {}
   if (!info || !/Chrome\/|Chromium\/|Edg\//.test(ua)) {
     try { delete window.NavigatorUAData; } catch (e) {}
@@ -3886,8 +3887,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         let mic_perm_json =
             serde_json::to_string(&microphone_permission).unwrap_or_else(|_| "null".to_string());
         let device = r#"(function () {
-  if (window.__ihuiDevicePatched) return;
-  try { Object.defineProperty(window, '__ihuiDevicePatched', { value: true, configurable: true }); } catch (e) {}
+  if (__ihuiGuard['__ihuiDevicePatched']) return;
+  __ihuiGuard['__ihuiDevicePatched'] = true;
   const TOUCH = __TOUCH__, DNT = __DNT__, PLUGINS = __PLUGINS__;
   const CAMERAS = __CAM__, MICS = __MIC__, SPEAKERS = __SPK__, SEED = __SEED__;
   const CAM_PERM = __CAM_PERM__, MIC_PERM = __MIC_PERM__;
@@ -4022,8 +4023,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       return out;
     };
     const patchDevices = function (target) {
-      if (!target || target.__ihuiMediaPatched) return;
-      try { Object.defineProperty(target, '__ihuiMediaPatched', { value: true, configurable: true }); } catch (e) {}
+      if (!target || __ihuiSeen('__ihuiMediaPatched').has(target)) return;
+      __ihuiSeen('__ihuiMediaPatched').add(target);
       if (typeof target.enumerateDevices === 'function') {
         const orig = target.enumerateDevices;
         target.enumerateDevices = function () {
@@ -4148,8 +4149,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       return stream;
     };
     const patchUserMedia = function (target) {
-      if (!target || typeof target.getUserMedia !== 'function' || target.__ihuiGumPatched) return;
-      try { Object.defineProperty(target, '__ihuiGumPatched', { value: true, configurable: true }); } catch (e) {}
+      if (!target || typeof target.getUserMedia !== 'function' || __ihuiSeen('__ihuiGumPatched').has(target)) return;
+      __ihuiSeen('__ihuiGumPatched').add(target);
       const origGum = target.getUserMedia;
       target.getUserMedia = function (constraints) {
         const c = constraints || {};
@@ -4354,8 +4355,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     const eventTypes = ['devicemotion', 'deviceorientation', 'deviceorientationabsolute'];
     try {
       const proto = EventTarget.prototype;
-      if (proto && !proto.__ihuiSensorBlocked) {
-        Object.defineProperty(proto, '__ihuiSensorBlocked', { value: true, configurable: true });
+      if (proto && !__ihuiSeen('__ihuiSensorBlocked').has(proto)) {
+        __ihuiSeen('__ihuiSensorBlocked').add(proto);
         const origAdd = proto.addEventListener;
         const origRemove = proto.removeEventListener;
         proto.addEventListener = __ihuiMarkNative(function (type) {
@@ -4382,8 +4383,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     if let Some(net) = connection_type {
         let (rtt, downlink, save_data) = connection_type_metrics(net);
         let net_js = r#"(function () {
-  if (window.__ihuiConnectionPatched) return;
-  try { Object.defineProperty(window, '__ihuiConnectionPatched', { value: true, configurable: true }); } catch (e) {}
+  if (__ihuiGuard['__ihuiConnectionPatched']) return;
+  __ihuiGuard['__ihuiConnectionPatched'] = true;
   const conn = {};
   let connProto = null;
   try {
@@ -4490,8 +4491,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         let fallback_json =
             serde_json::to_string(fallback_family).unwrap_or_else(|_| "\"Arial\"".to_string());
         let font_js = r#"(function () {
-  if (window.__ihuiFontProfilePatched) return;
-  try { Object.defineProperty(window, '__ihuiFontProfilePatched', { value: true, configurable: true }); } catch (e) {}
+  if (__ihuiGuard['__ihuiFontProfilePatched']) return;
+  __ihuiGuard['__ihuiFontProfilePatched'] = true;
   const FAMILIES = __FAMILIES__;
   const ALLOWED = new Set(FAMILIES.map(function (f) { return f.toLowerCase(); }));
   const list = FAMILIES.map(function (f) {
@@ -4548,8 +4549,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   const OrigFontFace = window.FontFace;
   try {
     const proto = window.FontFaceSet && FontFaceSet.prototype;
-    if (proto && proto.check && !proto.__ihuiFontCheckPatched) {
-      Object.defineProperty(proto, '__ihuiFontCheckPatched', { value: true, configurable: true });
+    if (proto && proto.check && !__ihuiSeen('__ihuiFontCheckPatched').has(proto)) {
+      __ihuiSeen('__ihuiFontCheckPatched').add(proto);
       const origCheck = proto.check;
       proto.check = __ihuiMarkNative(function (font, text) {
         const verdict = fontCheckVerdict(this, font);
@@ -4557,8 +4558,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         return verdict;
       }, 'check');
     }
-    if (proto && proto.load && !proto.__ihuiFontLoadPatched) {
-      Object.defineProperty(proto, '__ihuiFontLoadPatched', { value: true, configurable: true });
+    if (proto && proto.load && !__ihuiSeen('__ihuiFontLoadPatched').has(proto)) {
+      __ihuiSeen('__ihuiFontLoadPatched').add(proto);
       const origLoad = proto.load;
       proto.load = __ihuiMarkNative(function (font, text) {
         const fam = firstFamily(font);
@@ -4612,11 +4613,11 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     return m[1] + JSON.stringify(FALLBACK);
   };
   const patchCanvasFont = function (proto) {
-    if (!proto || proto.__ihuiCanvasFontPatched) return;
+    if (!proto || __ihuiSeen('__ihuiCanvasFontPatched').has(proto)) return;
     const desc = Object.getOwnPropertyDescriptor(proto, 'font');
     if (!desc || typeof desc.set !== 'function' || desc.configurable === false) return;
     try {
-      Object.defineProperty(proto, '__ihuiCanvasFontPatched', { value: true, configurable: true });
+      __ihuiSeen('__ihuiCanvasFontPatched').add(proto);
       Object.defineProperty(proto, 'font', {
         configurable: true,
         enumerable: desc.enumerable,
@@ -4670,8 +4671,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         )
         .unwrap_or_else(|_| "[]".to_string());
         let speech_js = r#"(function () {
-  if (window.__ihuiSpeechVoicesPatched) return;
-  try { Object.defineProperty(window, '__ihuiSpeechVoicesPatched', { value: true, configurable: true }); } catch (e) {}
+  if (__ihuiGuard['__ihuiSpeechVoicesPatched']) return;
+  __ihuiGuard['__ihuiSpeechVoicesPatched'] = true;
   const DEFS = __VOICES__;
   const proto = window.SpeechSynthesisVoice && SpeechSynthesisVoice.prototype;
   const voiceStore = new WeakMap();
@@ -4804,8 +4805,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         }
         let overrides_json = serde_json::to_string(&overrides).unwrap_or_else(|_| "{}".to_string());
         let keyboard_js = r#"(function () {
-  if (window.__ihuiKeyboardLayoutPatched) return;
-  try { Object.defineProperty(window, '__ihuiKeyboardLayoutPatched', { value: true, configurable: true }); } catch (e) {}
+  if (__ihuiGuard['__ihuiKeyboardLayoutPatched']) return;
+  __ihuiGuard['__ihuiKeyboardLayoutPatched'] = true;
   const OVERRIDES = __OVERRIDES__;
   const base = {
     Backquote: '`', Digit1: '1', Digit2: '2', Digit3: '3', Digit4: '4', Digit5: '5', Digit6: '6', Digit7: '7', Digit8: '8', Digit9: '9', Digit0: '0', Minus: '-', Equal: '=',
@@ -4856,12 +4857,12 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         let overrides_json = serde_json::Value::Object(permission_overrides)
             .to_string();
         let perm_js = r#"(function () {
-  if (window.__ihuiPermissionsPatched) return;
-  try { Object.defineProperty(window, '__ihuiPermissionsPatched', { value: true, configurable: true }); } catch (e) {}
+  if (__ihuiGuard['__ihuiPermissionsPatched']) return;
+  __ihuiGuard['__ihuiPermissionsPatched'] = true;
   const OVER = __OVERRIDES__;
   const NOTIF = Object.prototype.hasOwnProperty.call(OVER, 'notifications') ? OVER['notifications'] : null;
   if (NOTIF !== null) {
-    try { Object.defineProperty(window, '__ihuiNotificationPermissionPatched', { value: true, configurable: true }); } catch (e) {}
+    __ihuiGuard['__ihuiNotificationPermissionPatched'] = true;
     try {
       const NativeN = window.Notification;
       if (NativeN) {
@@ -4939,11 +4940,11 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         let public_ip_json = serde_json::to_string(&webrtc_public_ip)
             .unwrap_or_else(|_| "null".to_string());
         let lan_js = r#"(function () {
-  if (!window.RTCPeerConnection || window.__ihuiLanIpPatched) return;
+  if (!window.RTCPeerConnection || __ihuiGuard['__ihuiLanIpPatched']) return;
   const LAN_IP = __LAN_IP__;
   const PUBLIC_IP = __PUBLIC_IP__;
-  try { Object.defineProperty(window, '__ihuiLanIpPatched', { value: true, configurable: true }); } catch (e) {}
-  try { Object.defineProperty(window, '__ihuiWebrtcPublicIpPatched', { value: true, configurable: true }); } catch (e) {}
+  __ihuiGuard['__ihuiLanIpPatched'] = true;
+  __ihuiGuard['__ihuiWebrtcPublicIpPatched'] = true;
   const rewriteSdp = function (sdp) {
     if (typeof sdp !== 'string') return sdp;
     const isLanV4 = function (ip) {
@@ -5237,6 +5238,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         };
         let worker_prelude = r#"(function __ihuiWorkerPrelude() {
   __NATIVE_MASK_SETUP__
+  const __ihuiGuard = Object.create(null);
+  const __ihuiSeen = function (key) { let s = __ihuiGuard['s:' + key]; if (!s) s = __ihuiGuard['s:' + key] = new WeakSet(); return s; };
   try {
   const SEED = __SEED__;
   const CANVAS = __CANVAS__, TEXT = __TEXT__, WEBGL = __WEBGL__;
@@ -5403,8 +5406,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       const ws = self.navigator && self.navigator.storage;
       const sp = ws && Object.getPrototypeOf(ws);
       const origEst = sp && sp.estimate;
-      if (sp && typeof origEst === 'function' && !sp.__ihuiWorkerStoragePatched) {
-        try { Object.defineProperty(sp, '__ihuiWorkerStoragePatched', { value: true, configurable: true }); } catch (e) {}
+      if (sp && typeof origEst === 'function' && !__ihuiSeen('__ihuiWorkerStoragePatched').has(sp)) {
+        __ihuiSeen('__ihuiWorkerStoragePatched').add(sp);
         const wrappedEst = function () {
           return Promise.resolve(origEst.apply(this, arguments)).then(function (est) {
             const out = Object.assign({}, est || {});
@@ -5520,8 +5523,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       data[i2] = (data[i2] + ((SEED & 2) ? 1 : 255)) & 255;
     };
     const proto = typeof OffscreenCanvasRenderingContext2D !== 'undefined' && OffscreenCanvasRenderingContext2D.prototype;
-    if (proto && proto.getImageData && !proto.__ihuiWorkerCanvasPatched) {
-      try { Object.defineProperty(proto, '__ihuiWorkerCanvasPatched', { value: true, configurable: true }); } catch (e) {}
+    if (proto && proto.getImageData && !__ihuiSeen('__ihuiWorkerCanvasPatched').has(proto)) {
+      __ihuiSeen('__ihuiWorkerCanvasPatched').add(proto);
       const nativeGet = proto.getImageData;
       try {
         Object.defineProperty(proto, 'getImageData', {
@@ -5536,8 +5539,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     }
     const offProto = typeof OffscreenCanvas !== 'undefined' && OffscreenCanvas.prototype;
     const nativeConvert = offProto && offProto.convertToBlob;
-    if (offProto && typeof nativeConvert === 'function' && !offProto.__ihuiWorkerConvertPatched) {
-      try { Object.defineProperty(offProto, '__ihuiWorkerConvertPatched', { value: true, configurable: true }); } catch (e) {}
+    if (offProto && typeof nativeConvert === 'function' && !__ihuiSeen('__ihuiWorkerConvertPatched').has(offProto)) {
+      __ihuiSeen('__ihuiWorkerConvertPatched').add(offProto);
       try {
         offProto.convertToBlob = __ihuiMarkNative(function () {
           try {
@@ -5560,8 +5563,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   }
   if (TEXT) {
     const tproto = typeof OffscreenCanvasRenderingContext2D !== 'undefined' && OffscreenCanvasRenderingContext2D.prototype;
-    if (tproto && typeof tproto.measureText === 'function' && !tproto.__ihuiWorkerMeasurePatched) {
-      try { Object.defineProperty(tproto, '__ihuiWorkerMeasurePatched', { value: true, configurable: true }); } catch (e) {}
+    if (tproto && typeof tproto.measureText === 'function' && !__ihuiSeen('__ihuiWorkerMeasurePatched').has(tproto)) {
+      __ihuiSeen('__ihuiWorkerMeasurePatched').add(tproto);
       const hashOf = function (font, text) {
         let h = SEED >>> 0;
         const src = String(font || '') + '|' + String(text || '');
@@ -5605,8 +5608,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       pixels[i2] = (pixels[i2] + ((SEED & 2) ? 1 : 254)) & 255;
     };
     const patchGL = function (proto) {
-      if (!proto || typeof proto.readPixels !== 'function' || proto.__ihuiWorkerReadPixelsPatched) return;
-      try { Object.defineProperty(proto, '__ihuiWorkerReadPixelsPatched', { value: true, configurable: true }); } catch (e) {}
+      if (!proto || typeof proto.readPixels !== 'function' || __ihuiSeen('__ihuiWorkerReadPixelsPatched').has(proto)) return;
+      __ihuiSeen('__ihuiWorkerReadPixelsPatched').add(proto);
       const orig = proto.readPixels;
       proto.readPixels = __ihuiMarkNative(function () {
         const res = orig.apply(this, arguments);
@@ -5619,8 +5622,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     try {
       const wGlCanvases = new WeakSet();
       const wMark = function (proto) {
-        if (!proto || typeof proto.getContext !== 'function' || proto.__ihuiWorkerWebglExportMarked) return;
-        try { Object.defineProperty(proto, '__ihuiWorkerWebglExportMarked', { value: true, configurable: true }); } catch (e) {}
+        if (!proto || typeof proto.getContext !== 'function' || __ihuiSeen('__ihuiWorkerWebglExportMarked').has(proto)) return;
+        __ihuiSeen('__ihuiWorkerWebglExportMarked').add(proto);
         const orig = proto.getContext;
         proto.getContext = __ihuiMarkNative(function (type) {
           const ctx = orig.apply(this, arguments);
@@ -5630,8 +5633,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       };
       const ocp = typeof OffscreenCanvas !== 'undefined' && OffscreenCanvas.prototype;
       wMark(ocp);
-      if (ocp && typeof ocp.convertToBlob === 'function' && !ocp.__ihuiWorkerWebglExportPatched) {
-        try { Object.defineProperty(ocp, '__ihuiWorkerWebglExportPatched', { value: true, configurable: true }); } catch (e) {}
+      if (ocp && typeof ocp.convertToBlob === 'function' && !__ihuiSeen('__ihuiWorkerWebglExportPatched').has(ocp)) {
+        __ihuiSeen('__ihuiWorkerWebglExportPatched').add(ocp);
         const nativeConvert = ocp.convertToBlob;
         ocp.convertToBlob = __ihuiMarkNative(function () {
           if (!wGlCanvases.has(this)) return nativeConvert.apply(this, arguments);
@@ -5685,8 +5688,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     })();
     const isGL2 = function (ctx) { return typeof WebGL2RenderingContext === 'function' && ctx instanceof WebGL2RenderingContext; };
     const patchWgl = function (proto) {
-      if (!proto || !proto.getParameter || proto.__ihuiWorkerGlVendorPatched) return;
-      try { Object.defineProperty(proto, '__ihuiWorkerGlVendorPatched', { value: true, configurable: true }); } catch (e) {}
+      if (!proto || !proto.getParameter || __ihuiSeen('__ihuiWorkerGlVendorPatched').has(proto)) return;
+      __ihuiSeen('__ihuiWorkerGlVendorPatched').add(proto);
       const orig = proto.getParameter;
       proto.getParameter = __ihuiMarkNative(function (param) {
         if (WGL_VENDOR !== null && (param === 0x9245 || param === 0x1F00)) return WGL_VENDOR;
@@ -5747,7 +5750,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   }
   try {
     const NativeWorker = self.Worker;
-    if (typeof NativeWorker === 'function' && !self.__ihuiNestedWorkerPatched) {
+    if (typeof NativeWorker === 'function' && !__ihuiGuard['__ihuiNestedWorkerPatched']) {
       const SELF_SRC = '(' + __ihuiWorkerPrelude.toString() + ')();\n';
       const resolveNestedTarget = function (raw) {
         try {
@@ -5797,7 +5800,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       NestedWrappedWorker.prototype = NativeWorker.prototype;
       try { Object.defineProperty(NestedWrappedWorker, 'toString', { value: Function.prototype.toString.bind(NativeWorker), configurable: true }); } catch (e) {}
       try { Object.defineProperty(self, 'Worker', { configurable: true, writable: true, value: NestedWrappedWorker }); } catch (e) {}
-      try { Object.defineProperty(self, '__ihuiNestedWorkerPatched', { value: true, configurable: true }); } catch (e) {}
+      __ihuiGuard['__ihuiNestedWorkerPatched'] = true;
     }
   } catch (e) {}
   } finally {
@@ -5827,7 +5830,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         let prelude_json =
             serde_json::to_string(&worker_prelude).unwrap_or_else(|_| "\"\"".to_string());
         let worker_wrap = r#"(function () {
-  if (window.__ihuiWorkerNoisePatched) return;
+  if (__ihuiGuard['__ihuiWorkerNoisePatched']) return;
   const NativeWorker = window.Worker;
   if (typeof NativeWorker !== 'function') return;
   const PRELUDE = __PRELUDE__;
@@ -5877,7 +5880,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   WrappedWorker.prototype = NativeWorker.prototype;
   try { Object.defineProperty(WrappedWorker, 'toString', { value: Function.prototype.toString.bind(NativeWorker), configurable: true }); } catch (e) {}
   try { Object.defineProperty(window, 'Worker', { configurable: true, writable: true, value: WrappedWorker }); } catch (e) {}
-  try { Object.defineProperty(window, '__ihuiWorkerNoisePatched', { value: true, configurable: true }); } catch (e) {}
+  __ihuiGuard['__ihuiWorkerNoisePatched'] = true;
 })();
 "#
             .replace("__PRELUDE__", &prelude_json);
@@ -16998,6 +17001,9 @@ mod tests {
         assert!(js.contains("deviceMemory"));
         assert!(js.contains("get: () => 8"));
         assert!(js.contains("__ihuiMemoryInfoPatched"));
+        assert!(js.contains("const __ihuiGuard = Object.create(null);"));
+        assert!(js.contains("__ihuiGuard['__ihuiMemoryInfoPatched']"));
+        assert!(!js.contains("Object.defineProperty(window, '__ihuiMemoryInfoPatched'"));
         assert!(js.contains("jsHeapSizeLimit: 4294967296"));
         assert!(js.contains("__ihuiWorkerPrelude"));
         assert!(js.contains("const WORKER_CPU = 4, WORKER_MEM = 8;"));
@@ -17009,6 +17015,8 @@ mod tests {
         assert!(js.contains("0x9245"));
         assert!(js.contains("0x9246"));
         assert!(js.contains("__ihuiWebglCapsPatched"));
+        assert!(js.contains("__ihuiSeen('__ihuiWebglCapsPatched').has("));
+        assert!(!js.contains("Object.defineProperty(proto, '__ihuiWebglCapsPatched'"));
         assert!(js.contains("__ihuiWebglApiPatched"));
         assert!(js.contains("__ihuiWebglAttrsPatched"));
         assert!(js.contains("getContextAttributes"));
@@ -17099,6 +17107,9 @@ mod tests {
         assert!(js.contains("convertToBlob"));
         assert!(js.contains("__ihuiWorkerNoisePatched"));
         assert!(js.contains("__ihuiWorkerCanvasPatched"));
+        assert!(js.contains("__ihuiSeen('__ihuiWorkerCanvasPatched').has(proto)"));
+        assert!(js.contains("const __ihuiGuard = Object.create(null);"));
+        assert!(!js.contains("Object.defineProperty(proto, '__ihuiWorkerCanvasPatched'"));
         assert!(js.contains("__ihuiWorkerConvertPatched"));
         assert!(js.contains("__ihuiWorkerMeasurePatched"));
         assert!(js.contains("__ihuiWorkerReadPixelsPatched"));
