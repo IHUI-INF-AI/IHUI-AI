@@ -5866,8 +5866,9 @@ function prewarmLongTailPublicPages(opts = {}) {
   if (!(LOGIN_CACHE_TTL_MS > 0) || !(PUBLIC_CACHE_TTL_MS > 0) || !startupCorePrewarmDone) return Promise.resolve()
   if (longTailPrewarmPromise) return longTailPrewarmPromise
   const now = Date.now()
+  // 热门动态补热可能因真实访客空闲闸长时间占着 Promise，长尾磁盘预铺不能因此永远排不上；
+  // 两者共用同一个上游并发闸，后续排队会自动让给先到先服务，访客请求也始终优先回源。
   if (!opts.force && now - lastLongTailPrewarmAt < LONG_TAIL_PREWARM_INTERVAL_MS) return Promise.resolve()
-  if (hotDynamicPrewarmPromise) return Promise.resolve()
   lastLongTailPrewarmAt = now
   const epoch = prewarmEpoch
   const p = (async () => {
