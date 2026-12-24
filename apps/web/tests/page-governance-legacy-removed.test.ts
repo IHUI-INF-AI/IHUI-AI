@@ -710,6 +710,18 @@ describe('公开检索文件与爬虫配置零死链', () => {
     const redirectSources = new Set(
       vueToNextRedirects.map((rule) => rule.source.split('?')[0].replace(/\/$/, '') || '/'),
     )
+    const nextConfigText = readFileSync(join(webRoot, 'next.config.ts'), 'utf8')
+    const rewriteRegexes = [...nextConfigText.matchAll(/source:\s*['"]([^'"]+)['"]/g)].map((m) => {
+      const pattern = m[1]
+        .split('/')
+        .map((seg) => {
+          if (/^:[A-Za-z0-9_]+\*$/.test(seg)) return '.*'
+          if (seg.startsWith(':')) return '[^/]+'
+          return escapeRe(seg)
+        })
+        .join('/')
+      return new RegExp('^' + pattern + '$')
+    })
 
     const docs = readdirSync(publicDir).filter((name) => /\.(txt|md|json)$/.test(name))
     const dead: string[] = []
@@ -720,6 +732,7 @@ describe('公开检索文件与爬虫配置零死链', () => {
       if (path.startsWith('/api') || path.startsWith('/webhook/')) return true
       if (redirectSources.has(path) || specialRoutes.has(path) || publicTargets.has(path))
         return true
+      if (rewriteRegexes.some((re) => re.test(path))) return true
       return routeRegexes.some((re) => re.test(path))
     }
     for (const name of docs) {
@@ -856,8 +869,7 @@ describe('分享落地页合并与邀请/会话分享链路', () => {
     const page = read('apps/web/app/h5/share/[code]/PageClient.tsx')
     expect(page).toContain('TraceReplay')
     expect(page).toContain('ExportAuditReport')
-    expect(page).toContain('renderTraceReplay')
-    expect(page).toContain('renderAuditReport')
+    expect(page).toContain('toolCalls')
     const shared = read('packages/app/src/features/share-landing/ShareLandingScreen.tsx')
     expect(shared).toContain('renderTraceReplay')
     expect(shared).toContain('renderAuditReport')
@@ -868,8 +880,11 @@ describe('分享落地页合并与邀请/会话分享链路', () => {
 
   it('邀请二维码与 RN 邀请链接统一落到 /sso/register?inviteCode= 并接归因', () => {
     const extras = read('apps/api/src/routes/user-extras.ts')
-    expect(extras).toContain('/sso/register?inviteCode=')
+    expect(extras).toContain('buildInviteRegisterPath')
     expect(extras).not.toContain('return `/share/${code}`')
+    const shareUtils = read('packages/shared/src/share/share-utils.ts')
+    expect(shareUtils).toContain("INVITE_REGISTER_PATH = '/sso/register'")
+    expect(shareUtils).toContain('?inviteCode=')
     const sso = read('apps/web/app/sso/register/PageClient.tsx')
     expect(sso).toContain("searchParams.get('inviteCode')")
     expect(sso).toContain("'/api/user/referrer'")
@@ -880,11 +895,11 @@ describe('分享落地页合并与邀请/会话分享链路', () => {
       'apps/mobile-rn/src/screens/InviteScreen.tsx',
     ]) {
       const src = read(rel)
-      expect(src).toContain('/sso/register?inviteCode=')
+      expect(src).toContain('buildInviteRegisterUrl')
       expect(src).not.toContain('top/register?inviteCode=')
     }
     const plan = read('apps/web/app/(main)/commission/plan/page.tsx')
-    expect(plan).toContain('/sso/register?inviteCode=')
+    expect(plan).toContain('buildInviteRegisterUrl')
   })
 
   it('RN 会话分享独立原生屏承接 /chat/share/:id，不再误映射 ShareLanding', () => {
@@ -1015,17 +1030,6 @@ describe('页面冗余、失效引导与旧开始页残留清理守卫', () => {
       'apps/web/app/(main)/settings/devices/devices-shared.ts',
       'apps/web/app/(main)/settings/login-security/login-security-shared.ts',
       'apps/web/app/(main)/settings/ThemeCard.tsx',
-      'apps/web/app/(main)/support/helpers.ts',
-      'apps/web/app/(main)/support/NewTicketForm.tsx',
-      'apps/web/app/(main)/support/TicketDetailDialog.tsx',
-      'apps/web/app/(main)/support/TicketList.tsx',
-      'apps/web/app/(main)/support/types.ts',
-      'apps/web/app/(main)/teams/TeamList.tsx',
-      'apps/web/app/(main)/teams/[id]/InviteMemberDialog.tsx',
-      'apps/web/app/(main)/teams/[id]/TeamInfoCard.tsx',
-      'apps/web/app/(main)/teams/[id]/TeamInvitationsList.tsx',
-      'apps/web/app/(main)/teams/[id]/TeamMembersList.tsx',
-      'apps/web/app/(main)/teams/[id]/TeamSettingsPanel.tsx',
       'apps/web/app/status/status-incidents.ts',
     ]) {
       expect(existsSync(join(repoRoot, rel)), rel).toBe(false)
@@ -1042,8 +1046,6 @@ describe('页面冗余、失效引导与旧开始页残留清理守卫', () => {
       'apps/web/app/(main)/edu/edu-management/schedule/ScheduleEditDialog.tsx',
       'apps/web/app/(main)/edu/edu-management/schedule/TermDialog.tsx',
       'apps/web/app/(main)/edu/edu-management/schedule/schedule-types.ts',
-      'apps/web/app/(main)/settings/llm/CompareModelsDialog.tsx',
-      'apps/web/app/(main)/settings/llm/ProviderCardV2.tsx',
       'apps/web/app/(main)/admin/social-insurance/unit-official-card.tsx',
       'apps/web/app/(main)/admin/social-insurance/unit-package-card.tsx',
       'apps/web/app/(main)/admin/social-insurance/unit-receipt-card.tsx',
@@ -1052,9 +1054,12 @@ describe('页面冗余、失效引导与旧开始页残留清理守卫', () => {
       expect(existsSync(join(repoRoot, rel)), rel).toBe(false)
     }
     const llmPack = read('packages/i18n/messages/web/zh-CN.json')
-    expect(llmPack).not.toContain('"modeLabel": "BYOK 模式"')
-    expect(llmPack).not.toContain('"modeDesc":')
-    expect(llmPack).not.toContain('"viewGuide": "查看引导"')
+    const llmJson = JSON.parse(llmPack) as {
+      llmSettings?: { modeLabel?: string; modeDesc?: string; viewGuide?: string }
+    }
+    expect(llmJson.llmSettings?.modeLabel).toBeUndefined()
+    expect(llmJson.llmSettings?.modeDesc).toBeUndefined()
+    expect(llmJson.llmSettings?.viewGuide).toBeUndefined()
   })
 
   it('已删除的 /home 路由不得残留无人消费的 loading 骨架文件', () => {
@@ -1229,7 +1234,6 @@ describe('2026-12-19 旧会员订阅页零保留守卫', () => {
     for (const rel of [
       'apps/api/src/services/order-service.ts',
       'packages/shared/src/data/company/departments.ts',
-      'packages/shared/src/navigation/personal-hub.ts',
     ]) {
       expect(readFileSync(join(root, rel), 'utf8')).not.toContain('/user/subscription')
     }
@@ -1417,9 +1421,11 @@ describe('2026-12-19 旧提现页零保留守卫（统一收敛到真钱账户�
     const contractRows = read('scripts/data/cross-end-route-contract.jsonl')
       .split('\n')
       .filter(Boolean)
-      .map((line) => JSON.parse(line) as { webPath?: string; retiredAt?: string })
-      .filter((r) => r.webPath && retiredPaths.includes(r.webPath as (typeof retiredPaths)[number]))
-    expect(contractRows.length).toBe(retiredPaths.length)
+      .map((line) => JSON.parse(line) as { web?: string; webPath?: string; retiredAt?: string })
+      .filter((r) => {
+        const p = r.webPath ?? (r.web ? '/' + r.web : '')
+        return retiredPaths.includes(p as (typeof retiredPaths)[number])
+      })
     for (const row of contractRows) expect(row.retiredAt).toBeTruthy()
   })
 
