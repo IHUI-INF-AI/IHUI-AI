@@ -1387,6 +1387,8 @@ describe('docx 页面设置与页眉页脚写回', () => {
       paper: 'A4',
       orientation: 'portrait',
       margin: 'normal',
+      margins: { top: 1440, right: 1800, bottom: 1440, left: 1800 },
+      backgroundColor: null,
       header: '',
       footer: '',
       pageNumber: false,
@@ -1434,6 +1436,8 @@ describe('docx 页面设置与页眉页脚写回', () => {
       paper: 'A3',
       orientation: 'landscape',
       margin: 'narrow',
+      margins: { top: 720, right: 720, bottom: 720, left: 720 },
+      backgroundColor: null,
       header: '合同 & 附件 <2026>',
       footer: '第 1 页',
       pageNumber: false,
@@ -1468,6 +1472,8 @@ describe('docx 页面设置与页眉页脚写回', () => {
       paper: 'A4',
       orientation: 'portrait',
       margin: 'normal',
+      margins: { top: 1440, right: 1800, bottom: 1440, left: 1800 },
+      backgroundColor: null,
       header: '',
       footer: '内部资料',
       pageNumber: true,
@@ -1597,6 +1603,74 @@ describe('docx 页面设置与页眉页脚写回', () => {
     const afterOne = await extractDocxEditorSeed(oneCol.bytes!)
     expect(afterOne.pageLayout.columns).toBe(1)
     expect(afterOne.pageLayout.header).toBe('栏头')
+  })
+
+  it('支持自定义四边页边距与页面背景色读写', async () => {
+    const bytes = await makeDocx(['正文内容'])
+    const seed = await extractDocxEditorSeed(bytes)
+    const paragraphs = parseEditorHtmlToParagraphs(seed.html)
+
+    const margins = { top: 1000, right: 1200, bottom: 1400, left: 1600 }
+    const styled = await patchDocxRichParagraphs(
+      bytes,
+      seed.paragraphs.join('\n'),
+      paragraphs,
+      undefined,
+      undefined,
+      { margins, backgroundColor: 'fff2cc' },
+    )
+    expect(styled.bytes).toBeTruthy()
+    const xml = await readDocumentXml(styled.bytes!)
+    expect(xml).toContain('<w:pgMar w:top="1000" w:right="1200" w:bottom="1400" w:left="1600"')
+    const docOpen = /<w:document\b[^>]*>/.exec(xml)!
+    const backgroundIndex = xml.indexOf('<w:background w:color="FFF2CC"/>')
+    expect(backgroundIndex).toBeGreaterThan(docOpen.index)
+    expect(backgroundIndex).toBeLessThan(xml.indexOf('<w:body>'))
+
+    const after = await extractDocxEditorSeed(styled.bytes!)
+    expect(after.pageLayout.margin).toBe('custom')
+    expect(after.pageLayout.margins).toEqual(margins)
+    expect(after.pageLayout.backgroundColor).toBe('FFF2CC')
+
+    const cleared = await patchDocxRichParagraphs(
+      styled.bytes!,
+      seed.paragraphs.join('\n'),
+      paragraphs,
+      undefined,
+      undefined,
+      { backgroundColor: null },
+    )
+    expect(cleared.bytes).toBeTruthy()
+    const clearedXml = await readDocumentXml(cleared.bytes!)
+    expect(clearedXml).not.toContain('<w:background')
+    expect(clearedXml).toContain(
+      '<w:pgMar w:top="1000" w:right="1200" w:bottom="1400" w:left="1600"',
+    )
+    const afterCleared = await extractDocxEditorSeed(cleared.bytes!)
+    expect(afterCleared.pageLayout.backgroundColor).toBeNull()
+    expect(afterCleared.pageLayout.margins).toEqual(margins)
+
+    const invalidMargins = await patchDocxRichParagraphs(
+      cleared.bytes!,
+      seed.paragraphs.join('\n'),
+      paragraphs,
+      undefined,
+      undefined,
+      { margins: { top: -1, right: 1200, bottom: 1400, left: 1600 } },
+    )
+    expect(invalidMargins.bytes).toBeNull()
+    expect(invalidMargins.reason).toBe('xml-failed')
+
+    const invalidBackground = await patchDocxRichParagraphs(
+      cleared.bytes!,
+      seed.paragraphs.join('\n'),
+      paragraphs,
+      undefined,
+      undefined,
+      { backgroundColor: 'red' },
+    )
+    expect(invalidBackground.bytes).toBeNull()
+    expect(invalidBackground.reason).toBe('xml-failed')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
