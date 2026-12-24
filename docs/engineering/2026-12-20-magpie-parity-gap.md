@@ -3233,3 +3233,13 @@
 - **验证读数**：`relay-magpie-artifacts-mcp.test.ts` **10/10** 通过（含原有 9 例与新增 1 例）；隔离 TypeScript `[api] TOTAL_DIAGS 48 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有 `parseArtifactRef` / `refOf` 的 URL 解析、既有 `runList` 游标解析与全部工具实现，只增加入口别名与分页参数回退，没有新增第二套工具或路由。
 - **边界说明**：`url` 仅在 `id` 为空时生效，显式 `id` 优先；`share_artifact` 的 `import` 动作仍以 `url` 作为待导入分享地址，不会误当本地制品 id；`page_token` 与 `cursor` 同时给出时以 `cursor` 为准；不改变未知工具、错误返回或原有分页响应字段。
+
+### 457 批（2026-12-24）：server 能力补齐 `baseSeq` 文本操作变换（并发编辑 OT）
+
+- **缺口与目标**：上游 `server` 能力（contract 0.2.110）的并发文本编辑支持 `baseSeq` 操作变换：客户端基于某个服务端序号 `baseSeq` 提交 splice，服务端会按同 key 后续已入日志的文本操作自动平移索引与删除范围，避免多人同时编辑时覆盖错位；本仓 `server` 只做原样索引应用，`baseSeq` 字段既未声明也未变换。
+- **实现**：
+  - `services/relay-magpie-artifacts-server.ts`：`ServerTextOp` 增加 `baseSeq?: number`；新增 `transformTextOp`，按上游 `server_sync.go` 同一算法对 `seq > baseSeq` 的同 key 文本操作逐条变换插入位置与删除区间（支持完全在前平移、区间完全覆盖、起点重叠、删除范围内起点以及中间整段 `set` 跳过等分支），保留 `insert` 与 `baseSeq`；`applyServerOps` 的 `text` 分支先变换再把变换后的 `textOp` 写回日志并应用；非数字 `baseSeq` 返回 `invalid_argument`，未传或 `<= 0` 保持原行为。
+  - `tests/relay-magpie-artifacts-server.test.ts`：新增用例覆盖同基点双插入平移（`aXbcdYef`）、交叠删除（`af`）、删除被完全覆盖（`aef`）、中间整段 `set` 后安全落位（`zzQz`），断言日志中第二条操作已写入变换后的索引并保留 `baseSeq`，并验证非法 `baseSeq` 被拒绝；顺手移除该测试未使用的 `SELF_ID` 常量，`withServerLock` 未使用的 `id` 参数改名 `_id` 以清零新纳入检查文件的历史诊断。
+- **验证读数**：`relay-magpie-artifacts-server.test.ts` **3/3** 通过（原 2 例 + 新增 1 例）；隔离 TypeScript `[api] TOTAL_DIAGS 48 MY_DIAGS 0`（check301 roots 新增 `relay-magpie-artifacts-server.ts` 与对应测试并清零其既有诊断）；Prettier 通过。
+- **复用说明**：在本仓既有 `applyServerOps`、`applyTextOp`、`syncServerOps` 上原地扩展，共享页 `rt/server` 与本地 `/a/:ref/_api/server` 共用同一入口，天然同时获得 OT 能力；没有另建第二个服务器状态模块。
+- **边界说明**：`baseSeq` 只对 splice（未带 `set`）生效，带 `set` 或 `baseSeq<=0` 时不做变换；变换使用 Unicode 码点计数，与 `applyTextOp` 保持一致；日志上限/字节预算/去重幂等与 reducer 执行顺序不变；客户端不传 `baseSeq` 时行为与上一批完全一致，向后兼容。

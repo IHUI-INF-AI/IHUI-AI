@@ -15,8 +15,6 @@ import {
   watchServerSeq,
 } from '../src/services/relay-magpie-artifacts-server.js'
 
-const SELF_ID = 'a'.repeat(26)
-
 let root = ''
 let prevDir: string | undefined
 
@@ -244,6 +242,86 @@ describe('Magpie Artifacts server capability', () => {
     await expect(
       syncServerOps(broken.meta.id, 1, 0, [{ kind: 'set', key: 'a', value: 1 }]),
     ).rejects.toMatchObject({ code: 'reducer_error' })
+  })
+
+  it('transforms concurrent text splices with baseSeq operational transformation', async () => {
+    const art = await publishArtifact({
+      html: '<!doctype html><title>Server OT</title><p>sync</p>',
+      capabilities: { server: {} },
+    })
+    const id = art.meta.id
+    const seeded = await syncServerOps(id, 1, 0, [
+      { kind: 'text', key: 't1', textOp: { set: 'abcdef' } },
+      { kind: 'text', key: 't2', textOp: { set: 'abcdef' } },
+      { kind: 'text', key: 't3', textOp: { set: 'abcdef' } },
+      { kind: 'text', key: 't4', textOp: { set: 'abcdef' } },
+    ])
+    expect(seeded.seq).toBe(4)
+
+    const applied = await syncServerOps(id, 1, seeded.seq, [
+      {
+        id: 'a-ins',
+        kind: 'text',
+        key: 't1',
+        textOp: { index: 1, delete: 0, insert: 'X', baseSeq: 1 },
+      },
+      {
+        id: 'b-ins',
+        kind: 'text',
+        key: 't1',
+        textOp: { index: 4, delete: 0, insert: 'Y', baseSeq: 1 },
+      },
+      {
+        id: 'a-del',
+        kind: 'text',
+        key: 't2',
+        textOp: { index: 1, delete: 2, insert: '', baseSeq: 2 },
+      },
+      {
+        id: 'b-del',
+        kind: 'text',
+        key: 't2',
+        textOp: { index: 2, delete: 3, insert: '', baseSeq: 2 },
+      },
+      {
+        id: 'a-cover',
+        kind: 'text',
+        key: 't3',
+        textOp: { index: 1, delete: 3, insert: '', baseSeq: 3 },
+      },
+      {
+        id: 'b-covered',
+        kind: 'text',
+        key: 't3',
+        textOp: { index: 2, delete: 1, insert: '', baseSeq: 3 },
+      },
+      { id: 'a-set', kind: 'text', key: 't4', textOp: { set: 'zzz', baseSeq: 4 } },
+      {
+        id: 'b-after-set',
+        kind: 'text',
+        key: 't4',
+        textOp: { index: 2, delete: 0, insert: 'Q', baseSeq: 4 },
+      },
+    ])
+
+    expect(applied.texts.t1).toBe('aXbcdYef')
+    expect(applied.texts.t2).toBe('af')
+    expect(applied.texts.t3).toBe('aef')
+    expect(applied.texts.t4).toBe('zzQz')
+    const transformed = applied.journal.find((op) => op.id === 'b-ins')
+    expect(transformed?.textOp).toEqual({ index: 5, delete: 0, insert: 'Y', baseSeq: 1 })
+    const noShift = applied.journal.find((op) => op.id === 'a-ins')
+    expect(noShift?.textOp).toEqual({ index: 1, delete: 0, insert: 'X', baseSeq: 1 })
+
+    await expect(
+      syncServerOps(id, 1, 0, [
+        {
+          kind: 'text',
+          key: 't1',
+          textOp: { index: 0, delete: 0, insert: '!', baseSeq: 'bad' as unknown as number },
+        },
+      ]),
+    ).rejects.toMatchObject({ code: 'invalid_argument' })
   })
 
   it('serves server HTTP API, SSE seq notifications and the page runtime', async () => {
