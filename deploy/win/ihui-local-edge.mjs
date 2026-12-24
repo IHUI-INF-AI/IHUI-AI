@@ -520,10 +520,20 @@ function injectRafFallbackHtml(raw) {
 // CSP 依据：生产 CSP script-src 为 'self' 'unsafe-inline'（无 nonce，见 apps/web/src/config/csp.ts），内联脚本可执行。
 const DIRECT_ROUTE_MARK = 'data-ihui-direct-route="1"'
 const DIRECT_ROUTE_BOOT_SCRIPT = `<script ${DIRECT_ROUTE_MARK}>${buildDirectRouteBootScript()}</script>`
+const DIRECT_ROUTE_SCRIPT_RE = /<script\s+data-ihui-direct-route="1"[^>]*>[\s\S]*?<\/script>/i
+const DIRECT_ROUTE_BOOT_VERSION = 'ihui-dock-tab-'
+function staleDirectRouteBootHtml(raw) {
+  if (!raw) return false
+  return raw.includes(DIRECT_ROUTE_MARK) && !raw.includes(DIRECT_ROUTE_BOOT_VERSION)
+}
 function injectDirectRouteBootHtml(raw) {
   if (!raw) return raw
   const html = raw.toString('utf8')
-  if (html.includes(DIRECT_ROUTE_MARK)) return raw
+  const existing = DIRECT_ROUTE_SCRIPT_RE.exec(html)
+  if (existing) {
+    if (existing[0] === DIRECT_ROUTE_BOOT_SCRIPT) return raw
+    return Buffer.from(html.slice(0, existing.index) + DIRECT_ROUTE_BOOT_SCRIPT + html.slice(existing.index + existing[0].length), 'utf8')
+  }
   const m = /<head\b[^>]*>/i.exec(html)
   if (!m) return raw
   const idx = m.index + m[0].length
@@ -8522,6 +8532,8 @@ function restorePreparedSnapshotForActiveBuild() {
     if (!item || !item.key) continue
     const raw = blobs[item.rawRef]
     if (!raw) continue
+    // 旧快照内嵌的是旧版直连启动脚本（桌面内置浏览器仍会被强跳 www），丢弃后由启动预热重建。
+    if (staleDirectRouteBootHtml(raw)) continue
     // 快照里带合并包标记、正文却仍是上游原始脚本的条目（旧构建残留的 /download/android-apk、/download/desktop
 // 默认中文桶曾出现），以及新并入的公开动态模板却未外置 Flight 导致 HTML 膨胀到 400~600KB 的旧条目：
 // 重启恢复时丢弃，交给启动预热重新拉取瘦身后的 HTML，避免首访下载页退回 55+ 独立分片或白扛大 HTML。
@@ -8573,6 +8585,7 @@ function restorePreparedSnapshotForActiveBuild() {
     if (!item || !item.descriptor) continue
     const body = blobs[item.bodyRef]
     if (!body) continue
+    if (staleDirectRouteBootHtml(body)) continue
     // 旧版工作线程产物可能只写了外置 Flight 路径却没把对应脚本体回传主线程；
     // 这种条目命中后会请求不到 flight 资产而停在骨架屏，直接跳过让它改由暂存原始 HTML 重新水合。
     if (item.flightName && !(item.flightKey && flightAssets.has(item.flightKey))) continue
