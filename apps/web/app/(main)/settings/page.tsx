@@ -46,7 +46,7 @@ import { LanguageCard } from './LanguageCard'
 import { SidebarCard } from './SidebarCard'
 import { MiniappQrCard } from './MiniappQrCard'
 import { DesktopSettingsCard } from './DesktopSettingsCard'
-import { SUB_PAGES } from './helpers'
+import { SUB_PAGES, SUB_PAGE_GROUP_KEYS } from './helpers'
 import { useSidebarCollapsed } from '@/hooks/use-sidebar-collapsed'
 
 import { useAuthStore } from '@/stores/auth'
@@ -139,28 +139,43 @@ export default function SettingsPage() {
           </div>
         </TabsContent>
 
-        {/* 全部设置:直接消费 helpers 的 SUB_PAGES(唯一事实源),
-            原 /settings/dashboard 的 17 条索引并入本页,旧页已删除。 */}
+        {/* 全部设置:直接消费 helpers 的 SUB_PAGES(唯一事实源),按侧栏既有分组展示,
+            原 /settings/dashboard 的索引并入本页,旧页已删除。 */}
         <TabsContent value="all" className="min-h-0">
-          <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
-            {SUB_PAGES.map((item) => {
-              const Icon = item.icon
+          <div className="space-y-5">
+            {SUB_PAGE_GROUP_KEYS.map((groupKey) => {
+              const items = SUB_PAGES.filter((item) => item.groupKey === groupKey)
+              if (items.length === 0) return null
               return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className="group flex items-center gap-3 rounded-xs border border-line-container p-4 transition-colors hover:bg-accent"
-                >
-                  <Icon className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
-                  <div className="min-w-0 flex-1">
-                    <div className="text-body font-medium">{t(item.titleKey)}</div>
-                    <p className="mt-0.5 line-clamp-2 meta-text">{t(item.descKey)}</p>
+                <section key={groupKey} aria-labelledby={`settings-group-${groupKey}`}>
+                  <h2 id={`settings-group-${groupKey}`} className="mb-2 meta-text font-medium">
+                    {t(groupKey)}
+                  </h2>
+                  <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
+                    {items.map((item) => {
+                      const Icon = item.icon
+                      return (
+                        <Link
+                          key={item.href}
+                          href={item.href}
+                          className="group flex items-center gap-3 rounded-xs border border-line-container p-4 transition-colors hover:bg-accent"
+                        >
+                          <Icon className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+                          <div className="min-w-0 flex-1">
+                            <div className="text-body font-medium">{t(item.titleKey)}</div>
+                            {'descKey' in item && item.descKey && (
+                              <p className="mt-0.5 line-clamp-2 meta-text">{t(item.descKey)}</p>
+                            )}
+                          </div>
+                          <ChevronRight
+                            className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+                            aria-hidden="true"
+                          />
+                        </Link>
+                      )
+                    })}
                   </div>
-                  <ChevronRight
-                    className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
-                    aria-hidden="true"
-                  />
-                </Link>
+                </section>
               )
             })}
           </div>
