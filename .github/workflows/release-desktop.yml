@@ -34,6 +34,11 @@ on:
         type: boolean
         required: false
         default: false
+      all_platforms:
+        description: '同时构建 macOS/Linux（默认仅 Windows；macOS/Linux 当前受 Windows 专属模块编译问题影响，恢复后再开启）'
+        type: boolean
+        required: false
+        default: false
 
 # 并发锁(2026-10-17 加,实测立因):同一个 tag 的发布**绝不允许并行跑两遍**。
 #   实测事故:desktop-v0.1.75 期间先后触发了两轮,两个 job 同时执行
@@ -101,16 +106,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - label: windows-x64
-            runner: windows-latest
-          # 2026-09-17 极致提速:macOS 由"arm64 + Intel 两个 job"合并为 **Universal 二进制**
-          # (arm64 runner 交叉编译 x86_64-apple-darwin,tauri --target universal-apple-darwin),
-          # 产物同时支持 Apple Silicon 与 Intel——直接砍掉最慢的 macos-15-intel job(实测 ~45min)。
-          - label: macos-universal
-            runner: macos-latest
-          - label: linux-x64
-            runner: ubuntu-latest
+        # 2026-12-24:默认只发 Windows。macOS/Linux 源文件大量直接引用 Windows 专属模块
+        # 且未做 cfg 隔离,当前版本无法编译;继续放在默认矩阵里会让整个 build 失败并连带跳过
+        # latest.json/下载页/Gitee 同步(2026-12-16 起连续失败实锤)。需要恢复三平台时用
+        # workflow_dispatch 勾选 all_platforms=true;编译修好后再把默认矩阵改回三平台。
+        include: ${{ fromJSON(inputs.all_platforms == true && '[{"label":"windows-x64","runner":"windows-latest"},{"label":"macos-universal","runner":"macos-latest"},{"label":"linux-x64","runner":"ubuntu-latest"}]' || '[{"label":"windows-x64","runner":"windows-latest"}]') }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -1068,6 +1068,37 @@ jobs:
             exit 1
           fi
 
+      - name: Stage v2 runtime resources
+        if: runner.os == 'Windows' && env.HAS_TAURI_SIGNING_KEY == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          SRC="apps/desktop/src-tauri"
+          RUNTIME="$RUNNER_TEMP/desktop-runtime-v2"
+          rm -rf "$RUNTIME"
+          mkdir -p "$RUNTIME"
+          cp -R "$SRC/bundle-cli" "$RUNTIME/cli"
+          cp -R "$SRC/bundle-node" "$RUNTIME/node"
+          cp -R "$SRC/wallboard" "$RUNTIME/wallboard"
+          if [ ! -f "$SRC/target/release/ihui-tool-host.exe" ]; then
+            echo "ihui-tool-host.exe 未随主构建产出,单独编译补齐"
+            (cd "$SRC" && cargo build --release --bin ihui-tool-host)
+          fi
+          cp "$SRC/target/release/ihui-tool-host.exe" "$RUNTIME/ihui-tool-host.exe"
+          LOADER="$(find "$SRC/target/release/build" -path '*/webview2-com-sys-*/out/x64/WebView2Loader.dll' -type f | head -n 1)"
+          if [ -z "$LOADER" ]; then
+            echo "::error::未找到 WebView2Loader.dll(webview2-com-sys build 输出)"
+            exit 1
+          fi
+          cp "$LOADER" "$RUNTIME/WebView2Loader.dll"
+          for f in "WebView2Loader.dll" "ihui-tool-host.exe" "cli/dist/index.js" "node/node.exe" "wallboard/WallWebViewer.exe"; do
+            if [ ! -f "$RUNTIME/$f" ]; then
+              echo "::error::运行时资源缺少 $f,拒绝生成缺少运行时的 v2 更新包"
+              exit 1
+            fi
+          done
+          echo "v2 runtime staged: $(find "$RUNTIME" -type f | wc -l | tr -d ' ') files -> $RUNTIME"
+
       - name: Publish v2 signed zip and feed
         if: runner.os == 'Windows' && env.HAS_TAURI_SIGNING_KEY == 'true'
         shell: bash
@@ -1079,6 +1110,7 @@ jobs:
           VERSION="${TAG#desktop-v}"
           node scripts/desktop-release-v2.mjs \
             --exe "$(pwd)/apps/desktop/src-tauri/target/release/ihui-desktop.exe" \
+            --resources "$RUNNER_TEMP/desktop-runtime-v2" \
             --version "$VERSION" \
             --base-url "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG" \
             --github-release "$GITHUB_REPOSITORY@$TAG" \
@@ -1149,11 +1181,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - label: windows-x64
-            runner: windows-latest
-          - label: macos-universal
-            runner: macos-latest
+        include: ${{ fromJSON(inputs.all_platforms == true && '[{"label":"windows-x64","runner":"windows-latest"},{"label":"macos-universal","runner":"macos-latest"}]' || '[{"label":"windows-x64","runner":"windows-latest"}]') }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     steps:
@@ -1374,7 +1402,24 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+          # 仅 Windows 发布的资产=安装包 exe+sig(2)+v2 更新包 zip/zip.sig/desktop-feed-v2.json(3)
+          # = 5 资产/2 签名；all_platforms=true 时恢复原多平台等待阈值 8/3。
+          EXPECTED_MIN_ASSETS: ${{ inputs.all_platforms == true && '8' || '5' }}
+          EXPECTED_MIN_SIGS: ${{ inputs.all_platforms == true && '3' || '2' }}
         run: node scripts/generate-latest-json.mjs
+
+      - name: Publish release (clear draft)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
+          DRAFT=$(gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json isDraft -q .isDraft)
+          if [ "$DRAFT" = "true" ]; then
+            gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --draft=false
+            echo "release $TAG: draft -> published"
+          else
+            echo "release $TAG: already published"
+          fi
 
       - name: Summary
         run: |
