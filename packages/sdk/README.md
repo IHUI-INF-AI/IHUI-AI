@@ -53,7 +53,7 @@ console.log(completion.choices[0].message.content)
 | ------------------- | ------ | --------------------------------------------------- |
 | `client.ai`         | 13     | Chat / Embeddings / Models / MoA                    |
 | `client.agents`     | 12     | Agent 列表 / 调用 / 高级执行 / Pipeline / 并行      |
-| `client.audio`      | 8      | TTS / ASR / 语音对话 / 声纹 / 音乐                  |
+| `client.audio`      | 5      | TTS / ASR / 语音对话 / 音乐                        |
 | `client.images`     | 6      | 文生图 / 编辑 / 修复 / 风格迁移 / 虚拟试穿 / 背景   |
 | `client.videos`     | 3      | 视频生成 / 任务查询 / 编排                          |
 | `client.threed`     | 1      | 3D 模型生成                                         |

@@ -3980,6 +3980,13 @@
       "when": 1798088400000,
       "tag": "20261224140000_fill_speaker_recognition_cost",
       "breakpoints": true
+    },
+    {
+      "version": "7",
+      "idx": 571,
+      "when": 1798092000000,
+      "tag": "20261224150000_remove_speaker_recognition",
+      "breakpoints": true
     }
   ]
 }

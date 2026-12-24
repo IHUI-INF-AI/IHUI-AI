@@ -39,7 +39,7 @@ export interface IhuiClient {
   ai: AiModule
   /** Agent:列表 / 调用 / 高级执行 / Pipeline / 并行。 */
   agents: AgentsModule
-  /** 音频:TTS / ASR / 语音对话 / 声纹 / 音乐。 */
+  /** 音频:TTS / ASR / 语音对话 / 音乐。 */
   audio: AudioModule
   /** 图像:文生图 / 编辑 / 修复 / 风格迁移 / 虚拟试穿 / 背景。 */
   images: ImagesModule

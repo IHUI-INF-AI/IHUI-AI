@@ -102,8 +102,8 @@ API Key 创建时需从以下 **27 个** 权限点中选择授予。每个权限
 
 | 权限点 | 说明 | 关联端点 |
 |--------|------|----------|
-| `audio:read` | 读取音色/声纹列表/声纹比对 | `GET /v1/audio/voices` `GET /v1/audio/speakers` `POST /v1/audio/speakers/compare` |
-| `audio:write` | TTS / ASR / 语音对话 / 声纹注册 / 音乐生成 | `POST /v1/audio/speech` `POST /v1/audio/transcriptions` `POST /v1/audio/chat` `POST /v1/audio/speakers` `POST /v1/audio/music` |
+| `audio:read` | 读取音色列表 | `GET /v1/audio/voices` |
+| `audio:write` | TTS / ASR / 语音对话 / 音乐生成 | `POST /v1/audio/speech` `POST /v1/audio/transcriptions` `POST /v1/audio/chat` `POST /v1/audio/music` |
 
 ### Images 类(1)
 

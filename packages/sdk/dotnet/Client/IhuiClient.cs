@@ -37,7 +37,7 @@ public sealed class IhuiClient : IDisposable
     /// <summary>Agent:列表 / 调用 / 高级执行 / Pipeline / 并行(12 端点)。</summary>
     public AgentsApi Agents { get; }
 
-    /// <summary>音频:TTS / ASR / 语音对话 / 声纹 / 音乐(8 端点)。</summary>
+    /// <summary>音频:TTS / ASR / 语音对话 / 音乐(5 端点)。</summary>
     public AudioApi Audio { get; }
 
     /// <summary>图像:文生图 / 编辑 / 修复 / 风格迁移 / 虚拟试穿 / 背景(6 端点)。</summary>

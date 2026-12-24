@@ -73,7 +73,7 @@ Console.WriteLine(resp?.GetContent());
 | ------------------- | --------------- | ------ | ------------------------------------------------------- |
 | `client.Ai`         | `AiApi`         | 13     | chat / embeddings / vision / moa / models / userModels  |
 | `client.Agents`     | `AgentsApi`     | 12     | Agent 列表 / 调用 / 高级执行 / Pipeline / 并行          |
-| `client.Audio`      | `AudioApi`      | 8      | TTS / ASR / 语音对话 / 声纹 / 音乐                      |
+| `client.Audio`      | `AudioApi`      | 5      | TTS / ASR / 语音对话 / 音乐                            |
 | `client.Images`     | `ImagesApi`     | 6      | 文生图 / 编辑 / 修复 / 风格迁移 / 虚拟试穿 / 背景       |
 | `client.Videos`     | `VideosApi`     | 3      | 视频生成 / 任务查询 / 编排                              |
 | `client.ThreeD`     | `ThreeDApi`     | 1      | 3D 模型生成                                             |
@@ -357,7 +357,7 @@ SDK 自动为每个请求注入以下 header:
 
 - `client.Ai.*` → 13 端点(chat / embeddings / vision / moa / models / userModels)
 - `client.Agents.*` → 12 端点(list / call / execute / executeStream / task / session / pipeline / parallel / decompose)
-- `client.Audio.*` → 8 端点(voices / speech / transcriptions / chat / speakers / register / compare / music)
+- `client.Audio.*` → 5 端点(voices / speech / transcriptions / chat / music)
 - `client.Images.*` → 6 端点(generations / edits / inpaint / styleTransfer / virtualTryOn / background)
 - `client.Videos.*` → 3 端点(generations / getTask / compose)
 - `client.ThreeD.*` → 1 端点(generations)

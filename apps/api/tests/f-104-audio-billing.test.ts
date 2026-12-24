@@ -5,9 +5,10 @@
 /**
  * F-104 回归锁(2026-11-08)。
  *
- * 缺陷:音频/声纹 5 个端点(speech/recognize/chat/speaker.register/speaker.compare)
+ * 缺陷:音频 3 个端点(speech/recognize/chat)
  *      统一用平台 DASHSCOPE_API_KEY,无余额闸、无结算,可脚本无限白嫖。
  * 判据:余额<=0 → 402 且不打上游;成功后按次扣 2 分。
+ * 2026-12-24:说话人识别/声纹端点已整体下线,不再注册。
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
@@ -30,15 +31,13 @@ vi.mock('../src/services/media-billing.js', () => ({
   }),
   chargeMediaPoints: vi.fn(async (request: { userId: string; id: string }, model: string) => {
     const lower = model.toLowerCase()
-    const desc = lower.includes('speaker')
-      ? '声纹扣分'
-      : lower.includes('asr')
-        ? '语音识别扣分'
-        : lower.includes('paraformer')
+    const desc = lower.includes('asr')
+      ? '语音识别扣分'
+      : lower.includes('paraformer')
+        ? '语音对话扣分'
+        : lower.includes('chat')
           ? '语音对话扣分'
-          : lower.includes('chat')
-            ? '语音对话扣分'
-            : 'TTS 语音合成扣分'
+          : 'TTS 语音合成扣分'
     await mocks.spendPoints(request.userId, 2, 'ai_call', desc, request.id)
     return 2
   }),
@@ -48,6 +47,16 @@ vi.mock('../src/utils/fetch-deadline.js', () => ({
   isDeadlineAbort: () => false,
 }))
 vi.mock('../src/plugins/auth.js', () => ({ checkAuth: vi.fn(async () => true) }))
+vi.mock('../src/services/ai-paid-channel-policy.js', () => ({
+  PaidChannelNotAuthorizedError: class PaidChannelNotAuthorizedError extends Error {},
+  isPaidChannelRequestAllowed: vi.fn(async () => true),
+  assertPaidChannelRequestAllowed: vi.fn(async () => {}),
+  paidChannelDeniedResponse: vi.fn(() => ({
+    code: 403,
+    errorCode: 'PAID_CHANNEL_NOT_AUTHORIZED',
+    message: '平台付费模型尚未获得管理员授权，已拦截',
+  })),
+}))
 vi.mock('../src/plugins/ws-helpers.js', () => ({
   wsUpgradeRequiresCredential: () => () => undefined,
 }))
@@ -190,55 +199,11 @@ describe('F-104 成功结算(每次 2 分)', () => {
     )
   })
 
-  it('声纹注册成功 → 扣分', async () => {
-    mocks.fetch.mockResolvedValue({
-      ok: true,
-      json: async () => ({ output: { voice_id: 'v1', status: 'registered' } }),
-    })
-    const reply = makeReply()
-    await handlers.get('POST /speaker/register')!(
-      { ...REQUEST, body: { voice_id: 'v1', audio_url: 'https://a/x.wav' } },
-      reply,
-    )
-    expect(reply.statusCode).toBe(200)
-    expect(mocks.spendPoints).toHaveBeenCalledWith(
-      'u1',
-      2,
-      'ai_call',
-      expect.stringContaining('声纹'),
-      'req-a',
-    )
-  })
-
-  it('声纹比对成功 → 扣分', async () => {
-    mocks.fetch.mockResolvedValue({
-      ok: true,
-      json: async () => ({ output: { matched: true, confidence: 0.9 } }),
-    })
-    const reply = makeReply()
-    // F-106:声纹属主隔离,userId='u1' → 属主前缀 `uu1_`,须比对本人名下声纹
-    await handlers.get('POST /speaker/compare')!(
-      { ...REQUEST, body: { voice_id: 'uu1_v1', audio_url: 'https://a/x.wav' } },
-      reply,
-    )
-    expect(reply.statusCode).toBe(200)
-    expect(mocks.spendPoints).toHaveBeenCalledWith(
-      'u1',
-      2,
-      'ai_call',
-      expect.stringContaining('声纹'),
-      'req-a',
-    )
-  })
-
-  it('声纹比对他人 voiceId → 403 不扣分(F-106)', async () => {
-    const reply = makeReply()
-    await handlers.get('POST /speaker/compare')!(
-      { ...REQUEST, body: { voice_id: 'u2_victim', audio_url: 'https://a/x.wav' } },
-      reply,
-    )
-    expect(reply.statusCode).toBe(403)
-    expect(mocks.spendPoints).not.toHaveBeenCalled()
+  it('说话人识别/声纹端点已下线，不再注册', () => {
+    expect(handlers.has('POST /speaker/register')).toBe(false)
+    expect(handlers.has('POST /speaker/compare')).toBe(false)
+    expect(handlers.has('GET /speaker/list')).toBe(false)
+    expect(handlers.has('DELETE /speaker/:voiceId')).toBe(false)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
