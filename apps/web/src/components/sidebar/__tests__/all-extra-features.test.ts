@@ -125,4 +125,21 @@ describe('全部功能 · 补录清单（ALL_EXTRA_FEATURE_GROUPS）', () => {
       expect(byHref.get(href)?.dynamicLabel, href).toBe(label)
     }
   })
+
+  it('会员与分销子页补齐进全部功能目录', () => {
+    const byHref = new Map(items.map((item) => [item.href, item]))
+    for (const [href, label] of [
+      ['/vip/referral', '推广中心'],
+      ['/vip/enterprise', '企业版方案'],
+      ['/vip/license', '授权与使用范围说明'],
+      ['/vip/refund', '退款与发票说明'],
+      ['/distribution/orders', '分销订单'],
+      ['/distribution/commission', '佣金'],
+      ['/distribution/referrer', '推荐人'],
+      ['/distribution/team', '分销团队'],
+      ['/distribution/company', '公司主体'],
+    ] as const) {
+      expect(byHref.get(href)?.dynamicLabel, href).toBe(label)
+    }
+  })
 })

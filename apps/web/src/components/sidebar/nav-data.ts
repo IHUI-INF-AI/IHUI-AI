@@ -1348,6 +1348,68 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
       },
     ],
   },
+  {
+    label: 'allExtraMembershipDistribution',
+    labelText: '会员与分销',
+    items: [
+      // 2026-12-24 体检整改(9.53):VIP 权益与分销子页仅在各自页内族条可见，
+      // 全部功能与站内搜索搜不到；补录既有公开子页，不新增词条与路由。
+      {
+        href: '/vip/referral',
+        labelKey: 'allFeatures',
+        icon: Gift,
+        dynamicLabel: '推广中心',
+      },
+      {
+        href: '/vip/enterprise',
+        labelKey: 'allFeatures',
+        icon: Building2,
+        dynamicLabel: '企业版方案',
+      },
+      {
+        href: '/vip/license',
+        labelKey: 'allFeatures',
+        icon: FileText,
+        dynamicLabel: '授权与使用范围说明',
+      },
+      {
+        href: '/vip/refund',
+        labelKey: 'allFeatures',
+        icon: Receipt,
+        dynamicLabel: '退款与发票说明',
+      },
+      {
+        href: '/distribution/orders',
+        labelKey: 'allFeatures',
+        icon: Receipt,
+        dynamicLabel: '分销订单',
+      },
+      {
+        href: '/distribution/commission',
+        labelKey: 'allFeatures',
+        icon: Wallet,
+        dynamicLabel: '佣金',
+      },
+      {
+        href: '/distribution/referrer',
+        labelKey: 'allFeatures',
+        icon: Users,
+        dynamicLabel: '推荐人',
+      },
+      {
+        href: '/distribution/team',
+        labelKey: 'allFeatures',
+        icon: Users,
+        dynamicLabel: '分销团队',
+      },
+      {
+        href: '/distribution/company',
+        labelKey: 'allFeatures',
+        icon: Landmark,
+        dynamicLabel: '公司主体',
+      },
+    ],
+  },
 ]
 
 export function flattenNavItems(items: NavItem[]): NavItem[] {
