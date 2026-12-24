@@ -12437,9 +12437,7 @@
         }
       }
     },
-    "title": "AI 世界",
-    "loadMore": "載入更多",
-    "loadFailed": "載入失敗"
+    "title": "AI 世界"
   },
   "aiWorldCreatePage": {
     "back": "返回",
@@ -17315,8 +17313,7 @@
     "image": "插入圖片",
     "wordCount": "{count} 字",
     "readingTime": "約 {minutes} 分鐘",
-    "autoSaved": "已自動儲存",
-    "skeletonLoading": "編輯器載入中…"
+    "autoSaved": "已自動儲存"
   },
   "edu": {
     "qa": {
@@ -19949,11 +19946,7 @@
       "statusClosed": "已關閉",
       "statusExited": "已結束",
       "title": "終端機工作階段"
-    },
-    "pathOutOfBounds": "路徑越界",
-    "timelineNoCommitMessage": "暫無提交訊息",
-    "timelineLoadFailed": "Git 歷史載入失敗",
-    "statusCheckPassed": "檢查通過"
+    }
   },
   "imageGenPage": {
     "download": "下載",
@@ -21321,8 +21314,7 @@
       "title": "按身份選場景",
       "titleEn": "START BY ROLE",
       "subtitle": "不確定從哪開始？找到你的身份，常用功能一鍵直達。"
-    },
-    "previewBanner": "草稿預覽模式 — 此為後台草稿預覽，生產環境未變化"
+    }
   },
   "mcp": {
     "addServer": "添加外部工具",
@@ -21387,9 +21379,7 @@
     "appResourceNoHtml": "此資源沒有可渲染的 HTML 內容",
     "appUnknownMethod": "未知方法: {method}",
     "appHostNoServer": "此宿主沒有 server 歸屬，無法代理對外連線",
-    "appToolCallMissingName": "tools/call 缺少 name",
-    "collapseNode": "收合節點",
-    "expandNode": "展開節點"
+    "appToolCallMissingName": "tools/call 缺少 name"
   },
   "mcpStore": {
     "title": "工具擴充",
@@ -21590,8 +21580,7 @@
   },
   "mentionSearch": {
     "keywordAriaLabel": "關鍵詞",
-    "mentionTypeAriaLabel": "提及類型",
-    "searchFailed": "搜尋失敗"
+    "mentionTypeAriaLabel": "提及類型"
   },
   "mobileDashboardPage": {
     "dauTrend": {
@@ -25746,9 +25735,7 @@
       "invalid": "請輸入有效的 IP 地址",
       "loadFailed": "IP 白名單載入失敗",
       "placeholder": "請輸入 IP 地址",
-      "title": "IP 白名單",
-      "addAria": "新增 IP 白名單",
-      "removeAria": "移除 IP 白名單"
+      "title": "IP 白名單"
     },
     "labels": {
       "notificationSound": "通知聲音",
@@ -25922,8 +25909,7 @@
       "scanQR": "使用 authenticator 掃描二維碼",
       "statusLoadFailed": "雙因素認證狀態載入失敗",
       "title": "雙因素認證",
-      "verify": "驗證並啟用",
-      "copySecretAria": "複製兩步驟驗證金鑰"
+      "verify": "驗證並啟用"
     },
     "appPermission": "應用程式權限",
     "changePassword": "修改密碼",
@@ -26070,8 +26056,7 @@
     "billing": {
       "loginRequired": "登入後查看計費規則、用量與發票記錄"
     },
-    "operationFailedRetry": "操作失敗，請稍後重試",
-    "overviewLoadFailed": "資料載入失敗"
+    "operationFailedRetry": "操作失敗，請稍後重試"
   },
   "shareContentPage": {
     "aiGenerated": "智匯 AI 生成",
@@ -27966,9 +27951,7 @@
     "workspacePermissionTitle": "工作區目錄授權需要重新確認",
     "workspacePermissionDescription": "「{name}」的目錄授權在重新整理後需要重新選擇一次該目錄，AI 才能繼續讀寫檔案。請點「新增工作區」重新選擇同一目錄。",
     "workspaceRemoteTitle": "本機檔案工具目前無法使用",
-    "workspaceRemoteDescription": "目前桌面端載入的是線上站點且引擎為「雲端」，伺服器讀不到本機磁碟。請在 設定→偏好→執行引擎 切到「本機」並啟動本機服務，或改用瀏覽器選擇目錄。",
-    "fileTooLarge": "檔案超過大小上限({size}MB):{names}",
-    "maxSelectCount": "單次最多選擇 {count} 個檔案"
+    "workspaceRemoteDescription": "目前桌面端載入的是線上站點且引擎為「雲端」，伺服器讀不到本機磁碟。請在 設定→偏好→執行引擎 切到「本機」並啟動本機服務，或改用瀏覽器選擇目錄。"
   },
   "kanban": {
     "newTask": "新增任務",
@@ -33246,8 +33229,7 @@
     "maintRestore": "還原",
     "maintDelete": "刪除",
     "maintClose": "關閉",
-    "localSession": "本機會話",
-    "taskPanelLoading": "載入任務面板…"
+    "localSession": "本機會話"
   },
   "appUpdate": {
     "gateQuitFailed": "結束失敗",
@@ -38046,10 +38028,7 @@
     "syncLogStatusSuccess": "成功",
     "syncLogStatusFail": "失敗",
     "syncLogStatusSkipped": "略過",
-    "syncLogStatusRunning": "執行中",
-    "sortLatest": "最新",
-    "sortHot": "最熱",
-    "sortBest": "最優"
+    "syncLogStatusRunning": "執行中"
   },
   "publishAcceptance": {
     "verified": "已驗證",
@@ -41222,10 +41201,10 @@
     "fontArial": "Arial",
     "fontTimesNewRoman": "Times New Roman",
     "spacingStandard": "標準",
-    "spacingWide1": "加寬 1 pt",
-    "spacingWide2": "加寬 2 pt",
-    "spacingWide3": "加寬 3 pt",
-    "spacingTight1": "緊縮 1 pt",
+    "spacingWide1": "加寬 1 磅",
+    "spacingWide2": "加寬 2 磅",
+    "spacingWide3": "加寬 3 磅",
+    "spacingTight1": "緊縮 1 磅",
     "highlightNone": "無",
     "highlightYellow": "黃色",
     "highlightGreen": "綠色",
@@ -41233,24 +41212,24 @@
     "highlightPink": "粉紅",
     "highlightOrange": "橘色",
     "tableName": "表格 {ordinal}",
-    "cellIndexName": "第 {row} 列第 {col} 欄",
+    "cellIndexName": "儲存格 {row}-{col}",
     "insertTable": "插入表格",
     "slideSizeLabel": "投影片尺寸",
-    "slideSizeCustom": "自訂",
-    "slideSizeHint": "變更會套用到整份簡報",
-    "slideSizeReset": "還原原始尺寸",
-    "fontAria": "{name} 字型",
-    "fontTitle": "字型",
+    "slideSizeCustom": "目前自訂尺寸",
+    "slideSizeHint": "儲存後依新比例等比縮放全部頁面內容",
+    "slideSizeReset": "恢復原尺寸",
+    "fontAria": "{name} 字體",
+    "fontTitle": "字體",
     "letterSpacingFieldAria": "{name} 字元間距",
     "letterSpacingTitle": "字元間距",
-    "spacingWide": "加寬 {value} pt",
-    "spacingTight": "緊縮 {value} pt",
+    "spacingWide": "加寬 {value} 磅",
+    "spacingTight": "緊縮 {value} 磅",
     "strikeAria": "{name} 刪除線",
     "highlightAria": "{name} 醒目提示色彩",
-    "highlightTitle": "醒目提示色彩",
-    "clearHighlightAria": "清除 {name} 醒目提示",
+    "highlightTitle": "文字醒目提示",
+    "clearHighlightAria": "{name} 清除醒目提示",
     "clearHighlight": "清除醒目提示",
-    "cellHighlightAria": "{name} 儲存格醒目提示色彩"
+    "cellHighlightAria": "{name} 文字醒目提示"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "讀取試算表檔案失敗，請確認檔案沒有損毀。",
