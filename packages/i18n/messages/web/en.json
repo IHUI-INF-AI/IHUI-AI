@@ -9258,6 +9258,30 @@
       "validateFail": "Validation failed · {errors} errors, {warnings} warnings",
       "genDraft": "Generate and save draft",
       "genFailed": "Generation failed: {msg}"
+    },
+    "relayObservability": {
+      "saveOn": "OTLP export saved and active",
+      "saveOff": "OTLP export settings saved (currently off)",
+      "saveFailed": "Save failed",
+      "testSent": "Test event sent: traces HTTP {status}",
+      "testFailed": "Test send failed",
+      "title": "OTLP export (gateway call tracing)",
+      "loading": "Loading",
+      "enabled": "Enabled",
+      "disabled": "Disabled",
+      "refresh": "Refresh status",
+      "desc": "After each model call, model, provider, tokens, latency, status and cost are sent as OTLP/HTTP JSON to your collector (Langfuse compatible). Only metadata is sent by default; content, metrics and session IDs must be enabled separately. No restart is needed after saving. MAGPIE_OTEL_* environment variables are also supported.",
+      "save": "Save settings",
+      "sendTest": "Send test event",
+      "testOkTraces": "Sent {count} traces (HTTP {status})",
+      "testOkMetrics": " / {count} metrics (HTTP {status})",
+      "metricsOff": " (metrics disabled)",
+      "queueTitle": "Queue and totals",
+      "queueSummary": "{queue} pending · {sent} sent · {failed} failed · {dropped} dropped",
+      "lastFlush": "Last sent: {time}",
+      "neverSent": "Not sent yet",
+      "errorsTitle": "Recent errors",
+      "none": "None"
     }
   },
   "connectors": {
