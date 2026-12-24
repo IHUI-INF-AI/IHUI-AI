@@ -809,5 +809,35 @@ describe('DocEditPanel 合并单元格与文档附加能力', () => {
     expect(xml).toContain('<w:top w:val="dotted" w:sz="16" w:space="24" w:color="336699"/>')
     expect(xml).toContain('<w:left w:val="dotted" w:sz="16" w:space="24" w:color="336699"/>')
   })
+
+  it('支持设置页码格式与起始页码并写回', async () => {
+    const bytes = await makeImageDocx({ paragraphs: ['正文'] })
+    const saved: { blob: Blob; name: string }[] = []
+    render(
+      <DocEditPanel
+        file={docxBlob(bytes)}
+        name="页码设置.docx"
+        onClose={() => {}}
+        onSaved={(blob, name) => saved.push({ blob, name })}
+      />,
+    )
+
+    await screen.findByTestId('doc-edit-page-number')
+    expect(screen.queryByTestId('doc-edit-page-number-format')).toBeNull()
+    fireEvent.click(screen.getByTestId('doc-edit-page-number'))
+    fireEvent.change(screen.getByTestId('doc-edit-page-number-format'), {
+      target: { value: 'upperLetter' },
+    })
+    fireEvent.change(screen.getByTestId('doc-edit-page-number-start'), {
+      target: { value: '2' },
+    })
+    fireEvent.click(screen.getByText('保存为 Word'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    const buffer = await saved[0]!.blob.arrayBuffer()
+    const zip = await JSZip.loadAsync(buffer)
+    const xml = await zip.file('word/document.xml')!.async('string')
+    expect(xml).toContain('<w:pgNumType w:fmt="upperLetter" w:start="2"/>')
+    expect(await zip.file('word/footerIhui1.xml')?.async('string')).toContain('PAGE')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
