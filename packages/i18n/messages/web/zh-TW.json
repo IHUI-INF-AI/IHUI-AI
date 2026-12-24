@@ -41574,7 +41574,8 @@
     "strike": "刪除線",
     "indent": "縮排",
     "indentNone": "無縮排",
-    "indentLevel": "縮排 {level} 級"
+    "indentLevel": "縮排 {level} 級",
+    "alignJustify": "左右對齊"
   },
   "socialInsuranceAssist": {
     "registerRef": "登記受理號",

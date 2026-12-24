@@ -41574,7 +41574,8 @@
     "strike": "删除线",
     "indent": "缩进",
     "indentNone": "无缩进",
-    "indentLevel": "缩进 {level} 级"
+    "indentLevel": "缩进 {level} 级",
+    "alignJustify": "两端对齐"
   },
   "socialInsuranceAssist": {
     "registerRef": "登记受理号",

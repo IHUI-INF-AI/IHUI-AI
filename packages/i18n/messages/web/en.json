@@ -41559,7 +41559,8 @@
     "strike": "Strikethrough",
     "indent": "Indent",
     "indentNone": "No indent",
-    "indentLevel": "Indent level {level}"
+    "indentLevel": "Indent level {level}",
+    "alignJustify": "Justify"
   },
   "socialInsuranceAssist": {
     "registerRef": "Register receipt no.",

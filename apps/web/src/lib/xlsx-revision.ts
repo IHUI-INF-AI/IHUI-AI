@@ -365,7 +365,7 @@ export interface XlsxStylePatch {
   readonly fontFamily?: string | null
   readonly color?: string | null
   readonly fill?: string | null
-  readonly align?: 'left' | 'center' | 'right' | null
+  readonly align?: 'left' | 'center' | 'right' | 'justify' | null
   readonly vertical?: 'top' | 'center' | 'bottom' | null
   readonly wrap?: boolean
   /** 单元格文字缩进级别（0–3，0 或 null 表示取消缩进）。 */

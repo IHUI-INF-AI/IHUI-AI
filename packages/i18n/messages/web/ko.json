@@ -41563,7 +41563,8 @@
     "strike": "취소선",
     "indent": "들여쓰기",
     "indentNone": "들여쓰기 없음",
-    "indentLevel": "들여쓰기 {level}단계"
+    "indentLevel": "들여쓰기 {level}단계",
+    "alignJustify": "양쪽 맞춤"
   },
   "socialInsuranceAssist": {
     "registerRef": "접수번호 등록",
