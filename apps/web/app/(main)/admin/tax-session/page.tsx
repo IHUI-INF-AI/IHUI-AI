@@ -243,7 +243,7 @@ export default function TaxSessionPage() {
         <div className="rounded-xl bg-card text-card-foreground shadow-elevation-sm">
           <div className="space-y-1.5 border-b p-5 pb-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="text-lg font-semibold">
+              <div className="section-title">
                 {primary.companyName ?? primary.displayName ?? translate('defaultBureau')}
               </div>
               <span
@@ -364,7 +364,7 @@ export default function TaxSessionPage() {
       {formOpen ? (
         <div className="rounded-xl bg-card text-card-foreground shadow-elevation-sm">
           <div className="space-y-1.5 border-b p-5 pb-3">
-            <div className="text-lg font-semibold">{translate('formTitle')}</div>
+            <div className="section-title">{translate('formTitle')}</div>
             <div className="font-[weight:inherit] text-body text-muted-foreground">
               {translate('formDesc')}
             </div>

@@ -508,7 +508,7 @@ export default function GroupsPage() {
   return (
     <PageShell backFallbackHref="/">
       <header className="space-y-1">
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+        <h1 className="flex items-center gap-2 page-title">
           <UsersRound className="h-7 w-7 text-primary" />
           {t('title')}
         </h1>
@@ -571,7 +571,7 @@ export default function GroupsPage() {
       {!allow ? (
         <AuthGatePrompt message={tGate('loginRequired')} />
       ) : isLoading ? (
-        <div className="flex items-center justify-center py-8 text-muted-foreground">
+        <div className="empty-state-center">
           <Loader2 className="h-5 w-5 animate-spin" />
         </div>
       ) : error ? (

@@ -101,7 +101,7 @@ export function CommunityBannerCard({
         />
       ) : null}
       <span className="absolute inset-x-0 bottom-0 px-3 pb-2 pt-2">
-        <span className="block truncate text-body font-semibold text-white">
+        <span className="block truncate section-title-sm text-white">
           {banner.title || fallbackLabel}
         </span>
         {banner.description ? (

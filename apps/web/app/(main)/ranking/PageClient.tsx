@@ -60,7 +60,7 @@ export default function RankingPageClient() {
   return (
     <PageShell className="mx-auto w-full max-w-3xl">
       <header className="space-y-1">
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+        <h1 className="flex items-center gap-2 page-title">
           <Trophy className="h-6 w-6 text-primary" />
           {t('title')}
         </h1>
@@ -81,7 +81,7 @@ export default function RankingPageClient() {
             <Card>
               <CardContent className="p-0">
                 {isLoading ? (
-                  <div className="flex items-center justify-center py-8 text-muted-foreground">
+                  <div className="empty-state-center">
                     <Loader2 className="mr-2 h-5 w-5 animate-spin" />
                     {t('loading')}
                   </div>

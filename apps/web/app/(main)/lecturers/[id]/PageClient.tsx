@@ -106,7 +106,7 @@ export default function LecturerDetailPageClient() {
             className="h-20 w-20 text-display"
           />
           <div className="min-w-0 space-y-1">
-            <h1 className="text-display font-bold tracking-tight">{lecturer.name}</h1>
+            <h1 className="page-title">{lecturer.name}</h1>
             {lecturer.title ? <p className="text-body text-primary">{lecturer.title}</p> : null}
             {lecturer.intro ? (
               <p className="whitespace-pre-line text-body leading-6 text-muted-foreground">
@@ -118,7 +118,7 @@ export default function LecturerDetailPageClient() {
       </Card>
 
       <div className="space-y-3">
-        <h2 className="text-lg font-semibold tracking-tight">{t('courses')}</h2>
+        <h2 className="section-title tracking-tight">{t('courses')}</h2>
         {channelsQuery.isLoading ? (
           <div className="flex items-center justify-center py-8">
             <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />

@@ -65,7 +65,7 @@ export function NewsResetCalendar({ events, selectedDay, onSelectDay, locale: lo
     <section className="rounded-2xl bg-card px-4 py-3" aria-label={t('resetMonitor.calendarAria')}>
       <div className="flex items-center justify-between gap-2">
         <div>
-          <h3 className="text-body font-semibold text-foreground">
+          <h3 className="section-title-sm text-foreground">
             {t('resetMonitor.calendarTitle')}
           </h3>
           <p className="text-caption text-muted-foreground">

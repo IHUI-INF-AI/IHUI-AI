@@ -41,7 +41,7 @@ export function StoryHeatPanel({ story }: { story: NewsStoryDetail }) {
   return (
     <section className="space-y-3 rounded-2xl bg-card p-5 shadow-elevation-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 text-body font-semibold">
+        <div className="flex items-center gap-1.5 section-title-sm">
           <Activity className="h-4 w-4 text-orange-500" aria-hidden />
           事件热度
         </div>

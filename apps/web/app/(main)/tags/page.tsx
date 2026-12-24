@@ -58,11 +58,11 @@ export default function TagsPage() {
   return (
     <PageShell className="mx-auto w-full max-w-4xl">
       <div>
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+        <h1 className="flex items-center gap-2 page-title">
           <Hash className="h-6 w-6 text-primary" />
           {t('title')}
         </h1>
-        <p className="mt-1 text-body text-muted-foreground">{t('subtitle')}</p>
+        <p className="page-subtitle">{t('subtitle')}</p>
       </div>
 
       {isLoading ? (
@@ -104,7 +104,7 @@ export default function TagsPage() {
 
           {tags.length > 0 && (
             <div className="rounded-lg border p-3">
-              <h2 className="mb-3 flex items-center gap-1.5 text-body font-semibold">
+              <h2 className="mb-3 flex items-center gap-1.5 section-title-sm">
                 <Hash className="h-4 w-4 text-primary" />
                 {t('popular')}
               </h2>

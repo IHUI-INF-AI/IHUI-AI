@@ -52,7 +52,7 @@ export function TeamSettingsPanel({
       <CardContent>
         <form onSubmit={onSubmit} className="space-y-4">
           {editErr && (
-            <div className="rounded-md bg-destructive/10 px-3 py-2 text-body text-destructive">
+            <div className="form-error">
               {editErr}
             </div>
           )}
@@ -82,7 +82,7 @@ export function TeamSettingsPanel({
           </Button>
         </form>
         <div className="mt-8 mt-6 pt-6">
-          <h3 className="text-body font-semibold text-destructive">{t('dangerZone')}</h3>
+          <h3 className="section-title-sm text-destructive">{t('dangerZone')}</h3>
           <p className="mt-1 text-label text-muted-foreground">{t('deleteTeamDesc')}</p>
           <RowDeleteButton
             variant="outline"

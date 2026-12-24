@@ -77,7 +77,7 @@ export function NewsEngineStats({ data }: { data: NewsEngineOverview }) {
               {t('newsEngine.statsLastFetched', { time: time.time(stats.lastFetchedAt) })}
             </span>
           </div>
-          <h2 className="text-body font-semibold tracking-tight text-foreground">
+          <h2 className="section-title-sm tracking-tight text-foreground">
             {t('newsEngine.statsHeadline')}
           </h2>
           <p className="max-w-2xl text-caption leading-relaxed text-muted-foreground">

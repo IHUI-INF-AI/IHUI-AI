@@ -61,7 +61,7 @@ export function NewsFeedsOpmlHero({
               {t('opmlHero.outlineCount', { count: directory.opml.outlineCount, format: formatLabel })}
             </span>
           </div>
-          <h2 className="text-body font-semibold tracking-tight text-foreground">
+          <h2 className="section-title-sm tracking-tight text-foreground">
             {t('opmlHero.heading', {
               streams: directory.streams.length,
               topics: directory.topics.items.length,

@@ -187,7 +187,7 @@ export default function EduShopPage() {
         {/* ===== 全部课程 ===== */}
         <TabsContent value="all" className="space-y-4">
           {coursesQuery.isLoading ? (
-            <div className="flex items-center justify-center py-8 text-muted-foreground">
+            <div className="empty-state-center">
               <Loader2 className="mr-2 h-5 w-5 animate-spin" />
               {t('loading')}
             </div>
@@ -226,7 +226,7 @@ export default function EduShopPage() {
                         </p>
                       )}
                       <div className="mt-auto flex items-center justify-between gap-2 pt-1">
-                        <span className="text-body font-semibold text-primary">
+                        <span className="section-title-sm text-primary">
                           {formatPrice(course.price, course.isFree)}
                         </span>
                         <Button
@@ -274,14 +274,14 @@ export default function EduShopPage() {
         {/* ===== 我的订单 ===== */}
         <TabsContent value="orders" className="space-y-4">
           {!ready ? (
-            <div className="flex items-center justify-center py-8 text-muted-foreground">
+            <div className="empty-state-center">
               <Loader2 className="mr-2 h-5 w-5 animate-spin" />
               {t('checkingAuth')}
             </div>
           ) : !allow ? (
             <AuthGatePrompt message={t('loginRequired')} />
           ) : ordersQuery.isLoading ? (
-            <div className="flex items-center justify-center py-8 text-muted-foreground">
+            <div className="empty-state-center">
               <Loader2 className="mr-2 h-5 w-5 animate-spin" />
               {t('loading')}
             </div>
@@ -313,7 +313,7 @@ export default function EduShopPage() {
                         </p>
                       </div>
                       <div className="flex shrink-0 items-center gap-3">
-                        <span className="text-body font-semibold text-primary">
+                        <span className="section-title-sm text-primary">
                           {formatPrice(order.payAmount)}
                         </span>
                         <span

@@ -53,7 +53,7 @@ export function NewsEngineLatest({
     <section aria-label={t('newsEngine.latestAria')} className="space-y-2.5">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h2 className="text-body font-semibold tracking-tight text-foreground">
+          <h2 className="section-title-sm tracking-tight text-foreground">
             {t('newsEngine.latestTitle')}
           </h2>
           <p className="text-caption text-muted-foreground">{t('newsEngine.latestDesc')}</p>

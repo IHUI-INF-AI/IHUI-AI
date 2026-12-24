@@ -193,7 +193,7 @@ export default function NotificationsPage() {
     <PageShell className="mx-auto w-full max-w-5xl space-y-3">
       <div ref={rootRef} className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-          <h1 className="flex min-w-0 items-center gap-2 text-display font-bold tracking-tight">
+          <h1 className="flex min-w-0 items-center gap-2 page-title">
             <Bell className="h-6 w-6 shrink-0 text-primary" />
             <span className="truncate">{t('title')}</span>
           </h1>
@@ -285,7 +285,7 @@ export default function NotificationsPage() {
               </button>
             ))}
           </div>
-          <div className="flex min-w-80 flex-1 flex-nowrap gap-0.5 overflow-x-auto rounded-lg border bg-muted/30 p-0.5">
+          <div className="flex min-w-80 flex-1 flex-nowrap gap-0.5 table-shell border bg-muted/30 p-0.5">
             {TABS.map((tabItem) => (
               <button
                 key={tabItem.value}

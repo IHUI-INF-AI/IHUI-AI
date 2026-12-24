@@ -130,7 +130,7 @@ export default function TagDetailPageClient() {
       </Link>
 
       <div className="space-y-1">
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+        <h1 className="flex items-center gap-2 page-title">
           <Tag className="h-6 w-6 text-primary" />
           {tag.name}
         </h1>
@@ -142,7 +142,7 @@ export default function TagDetailPageClient() {
       </div>
 
       <div className="space-y-4">
-        <h2 className="text-body font-semibold">{t('resourcesTitle')}</h2>
+        <h2 className="section-title-sm">{t('resourcesTitle')}</h2>
         {resourcesQuery.isLoading ? (
           <div className="flex items-center justify-center py-10">
             <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />

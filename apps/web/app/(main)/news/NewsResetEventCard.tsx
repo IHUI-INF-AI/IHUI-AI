@@ -134,7 +134,7 @@ export function NewsResetEventCard({ event }: { event: NewsResetEvent }) {
         ) : null}
       </header>
 
-      <h3 className="mt-2 text-body font-semibold text-foreground">{title}</h3>
+      <h3 className="mt-2 section-title-sm text-foreground">{title}</h3>
       {event.scope ? (
         <p className="mt-0.5 text-caption text-muted-foreground">
           {t('resetMonitor.scope', { scope: event.scope })}
