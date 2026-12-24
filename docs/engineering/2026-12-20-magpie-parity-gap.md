@@ -3036,3 +3036,14 @@
 - **验证读数**：全量 artifacts 测试 **54 个文件 210/210 通过**（含新增分享规则综合用例、SSE 过滤用例与运行时 user 等级用例）；隔离 TypeScript `[api] TOTAL_DIAGS 52 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用第 437 批 `compileArtifactDbRuleSet` 规则引擎、既有 `artifactData` 数据引擎与 scope 机制、`invokeArtifactEndpoint` 数据库助手、分享角色判定 `shareWriterRole`/`shareVisitorIsOwner`、分享副本 `shareDataStoreScope`、运行时 `ARTIFACT_RUNTIME_JS` 的 `user` 对象与分享测试夹具；未另建第二套权限引擎或数据存储。
 - **边界说明**：`sharedPageRuntimeConfig.viewer.canEdit` 仍作为旧字段保留给交互访客（兼容既有页面与测试），运行时 `me.canEdit`/`user.canEdit()` 已按上游收紧到 admin 及以上；分享端点预检非 GET 只要求 interact 及以上，具体路径权限仍由端点 scope 内的规则判定（无权写入在端点内表现为执行失败）；SSE 只过滤事件中的路径名，仍会发送空刷新事件触发客户端重新查询，且客户端后续 get/query 同样按规则过滤；默认 `data/users` 规则在分享版本未声明规则时仍生效，owner 私有文档对非 owner 访客不可见；离线页面壳评论区 UI、分享访问申请页面 UI 等前端项目仍未建设，留后续批次。
+
+### 第 439 批（2026-12-24）：/a/<ref> 目录尾斜杠重定向与辅助 HTML 片段包装
+
+- **缺口与目标**：上游文档明确 `/a/<id>` 会重定向到 `/a/<id>/`，让页面里的相对链接按目录基准解析；我方此前 `/a/<ref>` 直接取 index.html 返回 200，浏览器会把 `style.css` 解析到 `/a/style.css` 导致相对资源 404。另外上游会把没有 doctype 的 HTML 片段包进带字符集、视口与基础样式的文档，我方仅首页做了包装，辅助 `.html` 文件虽注释写了走片段包装但实现直接原样返回，片段可能落进怪异模式且缺少视口。
+- **实现**：
+  - `routes/magpie-artifacts-page.ts`：`serveArtifact` 在解析出合法 `<ref>` 且通配段恰为引用本身（即 `/a/<id>` 或 `/a/<id>@<n>`，末尾无斜杠）时返回 302，`Location` 指向 `/a/<ref>/` 并保留原查询串；`HEAD` 同样适用；带斜杠的目录地址与文件路径不受影响。
+  - 辅助 HTML 分支改用既有 `htmlFragment(rawHtml, pageTitle(rawHtml) || ref.id)` 包装无 doctype/非完整文档的片段，完整 HTML 文档原样返回；不增加 `<base>`，相对资源继续按当前目录路径解析。
+  - `tests/relay-magpie-artifacts-mcp.test.ts`：页面路由用例补测 `/a/<id>`、`/a/id@1?theme=dark` 与 `HEAD /a/<id>` 的 302 跳转和查询串保留；补测辅助片段 `page2.html` 被包装为带 doctype/viewport 的文档、完整文档 `full.html` 不被二次包装。
+- **验证读数**：`relay-magpie-artifacts-mcp.test.ts` **1 文件 9/9 通过**；全量 artifacts 测试 54 文件首次 53 文件 208/210 通过、`relay-magpie-artifacts-send.test.ts` 出现既有临时目录 rename 抖动（EPERM）后单独重跑 **4/4 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 52 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有 `serveArtifact` 路由、`parseRefSegment` 引用解析、`htmlFragment` 片段包装函数与 `pageTitle` 标题提取、既有 `/s/:id` 分享地址 302 跳转惯例；没有新增路由入口或第二套 HTML 包装实现。
+- **边界说明**：重定向仅针对引用目录地址，不动文件地址；辅助 HTML 包装只补文档头与基础样式，不注入运行时、不改变 Content-Security-Policy 与缓存/ETag 头；`/a/<id>/` 带 `Sec-Fetch-Dest: document` 的查看器外壳行为保持不变。
