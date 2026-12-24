@@ -21,8 +21,11 @@ import { join, relative, sep } from 'node:path'
 const ROOT = process.cwd()
 const SPEC = 'packages/shared/src/ui/money-number-spec.ts'
 const RN_IMPL = 'packages/app/src/components/MoneyNumberText.tsx'
+const WEB_IMPL = 'apps/web/src/components/common/MoneyNumberText.tsx'
+const WEB_LEGACY_WRAPPER = 'apps/web/src/components/common/AnimatedNumber.tsx'
+const IMPLS = new Set([RN_IMPL, WEB_IMPL])
 
-const SCAN_ROOTS = ['apps/mobile-rn/src', 'packages/app/src', 'packages/shared/src']
+const SCAN_ROOTS = ['apps/mobile-rn/src', 'apps/web/src', 'packages/app/src', 'packages/shared/src']
 const EXCLUDE_DIR = new Set([
   'node_modules',
   '__tests__',
@@ -75,8 +78,11 @@ for (const full of files) {
   ) {
     violations.push(`${rel}: 发现第二套滚数字实现，动效规则必须只住 ${SPEC}`)
   }
-  if (rel !== RN_IMPL && /\bstartHighlight\b|\bhighlightColor\b/.test(src)) {
-    violations.push(`${rel}: 金色高亮逻辑只允许住在 ${RN_IMPL}，禁止在业务侧另写扫金`)
+  if (!IMPLS.has(rel) && /\bstartHighlight\b|\bhighlightColor\b/.test(src)) {
+    violations.push(`${rel}: 金色高亮逻辑只允许住在金额数字唯一实现，禁止在业务侧另写扫金`)
+  }
+  if (rel === WEB_LEGACY_WRAPPER && !/MoneyNumberText/.test(src)) {
+    violations.push(`${rel}: 旧计数器必须委托 Web 唯一实现 MoneyNumberText，禁止保留第二套数字动画`)
   }
 }
 
@@ -106,6 +112,24 @@ try {
   if (!/@ihui\/shared\/ui\/money-number-spec/.test(impl)) {
     violations.push(`${RN_IMPL}: 必须复用共享规范 ${SPEC}`)
   }
+  const webImpl = readFileSync(join(ROOT, WEB_IMPL), 'utf8')
+  if (
+    !/moneyNumberHighlightEnabled\(tone\)/.test(webImpl) ||
+    !/@ihui\/shared\/ui\/money-number-spec/.test(webImpl)
+  ) {
+    violations.push(
+      `${WEB_IMPL}: 必须复用共享规范 ${SPEC} 并用 moneyNumberHighlightEnabled(tone) 门控金色高亮`,
+    )
+  }
+  if (
+    /highlightColor\s*:/.test(
+      webImpl.match(/export interface MoneyNumberTextProps[\s\S]*?\n\}/)?.[0] ?? '',
+    )
+  ) {
+    violations.push(
+      `${WEB_IMPL}: 不得对外暴露 highlightColor 任意色参数，金色只能由 tone="money" 启用`,
+    )
+  }
 } catch (err) {
   violations.push(`未判定：缺少唯一实现/规范文件（${SPEC} 或 ${RN_IMPL}）：${err?.message ?? err}`)
 }
@@ -117,5 +141,5 @@ if (violations.length) {
 }
 
 console.log(
-  `✅ 金额数字动效单一来源守门通过（扫描 ${files.length} 个源文件；规范 ${SPEC}，RN 实现 ${RN_IMPL}）`,
+  `✅ 金额数字动效单一来源守门通过（扫描 ${files.length} 个源文件；规范 ${SPEC}，RN 实现 ${RN_IMPL}，Web 实现 ${WEB_IMPL}）`,
 )
