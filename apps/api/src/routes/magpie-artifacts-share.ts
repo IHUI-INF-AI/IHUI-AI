@@ -34,6 +34,7 @@ import {
   sharedPageRuntimeConfig,
 } from '../services/relay-magpie-artifacts-share-live.js'
 import {
+  allowShareAddressRate,
   bindShareVisitorAccount,
   createShareAccessRequest,
   createShareInviteLink,
@@ -381,6 +382,13 @@ const magpieArtifactsShareRoutes: FastifyPluginAsync = async (server) => {
     }
     const gate = inviteGate(request, reply, share, visitorId)
     if (gate !== true) return gate
+    if (!(await allowShareAddressRate(request.ip || 'unknown', 'assets', 600))) {
+      return textReply(
+        reply,
+        429,
+        'too many asset requests from this network this hour; try again later',
+      )
+    }
     const asset = await openArtifactAsset(String(params.assetId ?? ''))
     if (!asset || asset.artifactId !== share.artifactId) {
       return textReply(reply, 404, 'no such asset in this shared artifact')
@@ -704,6 +712,14 @@ const magpieArtifactsShareRoutes: FastifyPluginAsync = async (server) => {
     const header = Array.isArray(headerRaw) ? String(headerRaw[0] ?? '') : String(headerRaw ?? '')
     const query = (request.query as { invite?: unknown } | undefined)?.invite
     const inviteToken = header.trim() || (typeof query === 'string' ? query.trim() : '')
+    if (!(await allowShareAddressRate(request.ip || 'unknown', 'bundles', 120))) {
+      return textReply(
+        reply,
+        429,
+        'too many bundle requests from this network this hour; try again later',
+        true,
+      )
+    }
     try {
       const bundle = await readShareBundle(shareId, { inviteToken, consumeInvite: true })
       return reply

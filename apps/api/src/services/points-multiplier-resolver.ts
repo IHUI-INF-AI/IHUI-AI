@@ -20,6 +20,7 @@ import { dbRead } from '../db/index.js'
 import {
   buildPointsMultiplierOverrideMap,
   lookupPointsMultiplierForProvider,
+  normalizePointsModelId,
   resolvePointsMultiplierWithOverride,
 } from './points-multiplier.js'
 import {
@@ -40,10 +41,21 @@ const POINTS_MULTIPLIER_CACHE_TTL_MS = 30_000
 
 let cache: { at: number; map: Map<string, number> } | null = null
 let loading: Promise<Map<string, number>> | null = null
+let costCache: { at: number; map: Map<string, number> } | null = null
+let costLoading: Promise<Map<string, number>> | null = null
+
+/** 构造模型键:完整 id 与最后一段裸名都登记,便于号池/平台前缀不同时命中同一模型。 */
+function tokenCostKeys(modelId: string): string[] {
+  const normalized = normalizePointsModelId(modelId)
+  if (!normalized) return []
+  const bare = normalized.split('/').pop() || ''
+  return bare && bare !== normalized ? [normalized, bare] : [normalized]
+}
 
 /** 主动失效(后台保存倍率后调用),下一轮请求重新读库。 */
 export function invalidatePointsMultiplierOverrides(): void {
   cache = null
+  costCache = null
 }
 
 /**
@@ -101,6 +113,78 @@ export async function loadPointsMultiplierOverrides(force = false): Promise<Map<
   }
 }
 
+/**
+ * 读全局启用模型的采购成本(分/千 token),按模型键取输入/输出较高的一侧。
+ * 普通倍率活动折扣的保底与媒体/分项计费同口径:折后不得低于成本×1.8。
+ * 查询失败返回空表,回调退化为原折扣,不阻塞计费与目录。
+ */
+export async function loadTokenCostPer1kMap(force = false): Promise<Map<string, number>> {
+  if (!force && costCache && Date.now() - costCache.at < POINTS_MULTIPLIER_CACHE_TTL_MS) {
+    return costCache.map
+  }
+  if (costLoading) return costLoading
+
+  costLoading = (async () => {
+    const selectFace = (dbRead as unknown as { select?: unknown }).select
+    if (typeof selectFace !== 'function') return new Map<string, number>()
+    try {
+      const rows = await dbRead
+        .select({
+          modelId: aiModelConfigModels.modelId,
+          costInput: aiModelConfigModels.costInputPricePer1k,
+          costOutput: aiModelConfigModels.costOutputPricePer1k,
+        })
+        .from(aiModelConfigModels)
+        .innerJoin(aiModelConfig, eq(aiModelConfigModels.configId, aiModelConfig.id))
+        .where(
+          and(
+            isNull(aiModelConfig.ownerUuid),
+            eq(aiModelConfig.enabled, true),
+            eq(aiModelConfigModels.enabled, true),
+          ),
+        )
+      const map = new Map<string, number>()
+      for (const row of rows) {
+        const inputCost = Number(row.costInput)
+        const outputCost = Number(row.costOutput)
+        if (!Number.isFinite(inputCost) || !Number.isFinite(outputCost)) continue
+        const cost = Math.max(inputCost, outputCost)
+        if (cost <= 0) continue
+        for (const key of tokenCostKeys(row.modelId)) {
+          const prev = map.get(key) ?? 0
+          if (cost > prev) map.set(key, cost)
+        }
+      }
+      return map
+    } catch {
+      return new Map<string, number>()
+    }
+  })()
+
+  try {
+    const map = await costLoading
+    costCache = { at: Date.now(), map }
+    return map
+  } finally {
+    costLoading = null
+  }
+}
+
+/** 查模型用于活动保底的采购成本(分/千 token),缺失返回 null。 */
+export function lookupTokenCostPer1k(
+  map: ReadonlyMap<string, number>,
+  modelId: string,
+  displayName?: string | null,
+): number | null {
+  const candidates = [...tokenCostKeys(modelId)]
+  if (displayName) candidates.push(...tokenCostKeys(displayName))
+  for (const key of candidates) {
+    const hit = map.get(key)
+    if (hit !== undefined && hit > 0) return hit
+  }
+  return null
+}
+
 interface EffectivePointsMultiplierDetail {
   /** 日常基准倍率(成本×3,后台可编辑) */
   baseMultiplier: number
@@ -120,13 +204,21 @@ export async function getEffectivePointsMultiplierDetail(
   extraAliases?: ReadonlyArray<string | null | undefined>,
   providerCode?: string | null,
 ): Promise<EffectivePointsMultiplierDetail> {
-  const map = await loadPointsMultiplierOverrides()
+  const [map, costMap, promo] = await Promise.all([
+    loadPointsMultiplierOverrides(),
+    loadTokenCostPer1kMap(),
+    getActivePointsPromotionForModel(modelId, displayName, extraAliases),
+  ])
   const baseMultiplier = resolvePointsMultiplierWithOverride(
     modelId,
     lookupPointsMultiplierForProvider(map, providerCode, modelId, displayName),
   )
-  const promo = await getActivePointsPromotionForModel(modelId, displayName, extraAliases)
-  const multiplier = applyPromotionToMultiplier(baseMultiplier, promo?.discountMultiplier)
+  const costPer1k = lookupTokenCostPer1k(costMap, modelId, displayName)
+  const multiplier = applyPromotionToMultiplier(
+    baseMultiplier,
+    promo?.discountMultiplier,
+    costPer1k,
+  )
   return {
     baseMultiplier,
     multiplier,

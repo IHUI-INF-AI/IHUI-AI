@@ -3136,3 +3136,44 @@
 - **验证读数**：`relay-magpie-artifacts-share.test.ts` **8/8 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：直接复用既有 `unshareArtifact` 全套下线流程（封存评论、写回副本数据、清索引、删分享副本目录、清评论、发停止事件），没有另写第二套删除分享逻辑；沿用发布路径的动态 import 规避模块循环依赖。
 - **边界说明**：先下线再取制品锁，避免与分享锁形成锁顺序冲突；下线成功而删除目录失败时制品仍在但链接已下线；下线失败或分享记录损坏时 fail-closed 保留制品与 `share.json`，不丢令牌；未分享制品仍按原路径直接删除。
+
+### 第 448 批（2026-12-24）：out_dir 落盘收紧真实路径与符号链接防线
+
+- **缺口与目标**：上游把 `out_dir` 持有为 `os.Root`，确保后续创建的链接不能把写入带出目录；本仓虽已校验隐藏目录、家目录 AppData/Library 与逐段 `lstat` 链接，但 `mkdirSync`/`writeFileSync` 仍按路径字符串跟随链接，存在检查后符号链接替换窗口，且已有同名文件按内容比对时也会跟随链接读取。
+- **实现**：
+  - `services/relay-magpie-artifacts-mcp.ts`：`writeOutFile` 在 `mkdirSync` 后再次逐段校验并核对父目录真实路径必须等于预期目录；目标文件改用 `O_CREAT|O_EXCL|O_NOFOLLOW` 独占打开，遇 `ELOOP` 判为符号链接拒绝；已存在文件同样 `O_NOFOLLOW` 打开，先核对普通文件与长度再比对内容，不跟随链接、不整读超大文件。
+  - `tests/relay-magpie-artifacts-places.test.ts`：新增 `out_dir` 目标文件为符号链接的用例，断言拒绝写入且链接指向的外部文件保持原样。
+- **验证读数**：`relay-magpie-artifacts-places.test.ts` **10/10**、`relay-magpie-artifacts-read-paths.test.ts` **4/4**、`relay-magpie-artifacts-data-ext.test.ts` **4/4** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：沿用既有 `resolveArtifactOutDir` 目录边界与 `assertOutFileConfined` 名称/逐段链接校验，只在其上补真实路径复核和 `O_NOFOLLOW` 独占打开；没有另建第二套出目录解析逻辑。
+- **边界说明**：已有同内容文件仍幂等放行，不同内容仍拒绝覆盖；父目录真实路径不一致直接拒绝，目标为链接（含悬空或指向别处）一律拒绝；不改变 `read_artifact`/`artifact_data` 的既有成功路径与报错口径。
+
+### 第 449 批（2026-12-24）：分享导入包与共享资产按地址每小时限流
+
+- **缺口与目标**：上游规定每个地址每小时最多 120 次导入 bundle（Remix）与 600 次共享资产调用，防止公开分享链接被批量抓取或刷流量；本仓已有访客验证码联网计数（只存地址摘要），但 bundle 与共享资产路由没有任何限流。
+- **实现**：
+  - `services/relay-magpie-artifacts-share.ts`：复用既有 `share-visitor-net.json` 联网计数与 `withShareLock`，把计数桶从验证码扩展为 `codes/checks/bundles/assets`（验证码保留 24 小时窗口，bundle/资产用 1 小时窗口），新增导出 `allowShareAddressRate`；仍只落地址 SHA-256 摘要，不存原始地址。
+  - `routes/magpie-artifacts-share.ts`：共享资产 `/s/<shareId>/_blob/<assetId>` 限每小时 600 次，导入包 `/api/shares/<shareId>/bundle` 限每小时 120 次，超限返回 429 与明确文案。
+  - `tests/relay-magpie-artifacts-share.test.ts`：新增限流用例，验证同地址超限拒绝、不同地址独立、一小时后恢复，以及 bundle 第 121 次返回 429。
+- **验证读数**：`relay-magpie-artifacts-share.test.ts` **9/9 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：直接扩展现有访客联网计数状态文件与 `consumeShareVisitorNet` 内部函数、复用 `withShareLock` 跨进程锁，没有另建第二套限流文件或内存计数器。
+- **边界说明**：历史 `codes/checks` 字段与窗口保持不变并兼容旧文件；bundle 被限流时不消耗邀请链接次数（在 `readShareBundle` 之前判断）；共享资产被限流时不读取磁盘文件，也不影响已获邀访客的门禁判定顺序。
+
+### 第 450 批（2026-12-24）：发布清理崩溃遗留版本目录并保证更新时间戳严格递增
+
+- **缺口与目标**：上游要求版本目录先在临时位置写完再改名，未登记的 `v<n>` 目录由后续发布清理，且 `updated` 毫秒时间戳必须严格晚于上次发布，同一毫秒内连续发布也能稳定按发布先后排序。本仓发布已用临时目录和原子改名，但崩溃遗留的 `.v*.tmp` 与未登记 `v<n>` 目录不会清理，可能让同号版本发布报冲突；`updated` 直接取时钟，同一毫秒内两次发布会并列，列表顺序退化为随机 id。
+- **实现**：
+  - `services/relay-magpie-artifacts.ts`：新增 `cleanupAbandonedArtifactVersions`，在持有制品锁后、创建本次临时目录前清掉崩溃遗留的 `.v*.tmp` 与 meta 未登记的 `v<n>` 目录；发布时间戳取 `max(当前毫秒, 上次 updated+1, 上版 time+1)`，版本 `time` 与制品 `updated` 同源。
+  - `tests/relay-magpie-artifacts-publish-meta.test.ts`：冻结时钟连续发布两个新制品与一个续版，断言续版 `updated` 严格递增、列表顺序为最近发布在前；伪造成遗留临时目录与未登记 `v9` 后发布，断言被清理且新版本正常落盘。
+- **验证读数**：`relay-magpie-artifacts-publish-meta.test.ts` **5/5**、`relay-magpie-artifacts-mcp.test.ts` **9/9** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有发布锁、临时目录改名流程与 `listArtifactMetas` 排序，没有另建版本清理任务或第二套时间戳来源。
+- **边界说明**：清理只在持有制品锁时执行，不影响正常已登记版本与上一版文件硬链接；同毫秒发布不再并列，历史制品仍按既有 `updated` 与 id 顺序展示；崩溃后同名版本目录可被下一次发布自动回收，不再需要人工删盘。
+
+### 第 451 批（2026-12-24）：read_artifact 摘要补齐资产用量与未解决评论数
+
+- **缺口与目标**：上游 `read_artifact` 返回内容包含资产（assets）与未解决评论数（open comment count），让智能体读一次就能判断是否要取资产或处理评论；本仓摘要只列标题、版本、能力、文件、数据与共享状态，缺这两项，智能体只能额外调 `list_artifacts(scope=assets)` 或评论列表再拼状态。
+- **实现**：
+  - `services/relay-magpie-artifacts-mcp.ts`：新增 `artifactReadExtras`，复用 `listArtifactAssets` 与 `listCommentThreads` 汇总资产数量/字节数与未解决线程数；`readHeadLines` 增加 `assets:` 与 `open comments:` 两行，文本结果与结构化结果同步携带 `assets: { count, bytes }`、`openComments`。评论或资产读取失败时退回 0，不让摘要读取失败挡住页面正文。
+  - `tests/relay-magpie-artifacts-mcp.test.ts`：读取前断言无资产/无评论；上传 1 个 4 字节资产并建立 3 条评论线程、解决其中 2 条后，断言摘要显示 `assets: 1 (4 bytes)`、`open comments: 1` 且结构化字段一致。
+- **验证读数**：`relay-magpie-artifacts-mcp.test.ts` **9/9 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：直接复用既有资产列表与评论线程列表函数，在现有 `read_artifact` 摘要链路原地扩展，没有新增接口或第二套统计。
+- **边界说明**：资产只返回数量与总字节，不把完整资产清单塞进摘要，避免大制品输出膨胀；评论按 `resolved !== true` 计未解决；多文件读取（`paths`）、单文件读取、写盘 `out_dir` 与页面读取四条分支都带同样字段。

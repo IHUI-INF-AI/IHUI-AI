@@ -261,6 +261,7 @@ export function WorkbenchShell({ conversationId }: WorkbenchShellProps) {
             title={headerTitle}
             immersive={immersive}
             onToggleImmersive={toggleImmersive}
+            onExit={() => router.push('/chat')}
           />
           <StreamTelemetryBar />
           <div className="relative flex min-h-0 flex-1 flex-col" data-workbench-host="">

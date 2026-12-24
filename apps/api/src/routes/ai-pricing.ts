@@ -21,7 +21,9 @@ import { aiPricing, chatConversations } from '@ihui/database'
 import { success, error, emptyToUndefined, paginatedSuccess } from '../utils/response.js'
 import {
   loadPointsMultiplierOverrides,
+  loadTokenCostPer1kMap,
   lookupPointsMultiplierOverride,
+  lookupTokenCostPer1k,
 } from '../services/points-multiplier-resolver.js'
 import { resolvePointsMultiplierWithOverride } from '../services/points-multiplier.js'
 import { getActivePointsPromotions } from '../services/points-promotion-resolver.js'
@@ -57,10 +59,11 @@ async function withMultiplierPricing<
   },
 >(items: T[]): Promise<T[]> {
   if (items.length === 0) return items
-  const [overrides, promotions, mediaPricing] = await Promise.all([
+  const [overrides, promotions, mediaPricing, tokenCostPer1k] = await Promise.all([
     loadPointsMultiplierOverrides(),
     getActivePointsPromotions(),
     loadMediaModelPricingMap(),
+    loadTokenCostPer1kMap(),
   ])
   return Promise.all(
     items.map(async (item) => {
@@ -124,7 +127,11 @@ async function withMultiplierPricing<
         item.modelId,
         lookupPointsMultiplierOverride(overrides, item.modelId),
       )
-      const multiplier = applyPromotionToMultiplier(base, promo?.discountMultiplier)
+      const multiplier = applyPromotionToMultiplier(
+        base,
+        promo?.discountMultiplier,
+        lookupTokenCostPer1k(tokenCostPer1k, item.modelId),
+      )
       return {
         ...item,
         inputPrice: multiplier,

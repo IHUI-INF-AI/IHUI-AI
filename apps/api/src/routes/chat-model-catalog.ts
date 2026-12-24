@@ -37,7 +37,9 @@ import { loadModelContextIndex } from '../services/model-context-index.js'
 import { attachPointsMultiplier, isRestrictedModel } from './llm-models.js'
 import {
   loadPointsMultiplierOverrides,
+  loadTokenCostPer1kMap,
   lookupPointsMultiplierForProvider,
+  lookupTokenCostPer1k,
 } from '../services/points-multiplier-resolver.js'
 import { getActivePointsPromotions } from '../services/points-promotion-resolver.js'
 import {
@@ -328,6 +330,7 @@ export function applyPromotionToCatalogGroup(
   promotions: readonly ActivePointsPromotion[],
   mediaPricing?: ReadonlyMap<string, MediaModelPricing>,
   splitRates?: ReadonlyMap<string, LlmPointsRates>,
+  tokenCostPer1k?: ReadonlyMap<string, number>,
 ): ChatModelCatalogItem[] {
   if (sorted.length === 0) return sorted
   const preferred = sorted.find((row) => row.channel === 'platform') ?? sorted[0]!
@@ -372,7 +375,11 @@ export function applyPromotionToCatalogGroup(
       }
     } else if (typeof row.points_multiplier === 'number') {
       const base = row.points_multiplier
-      const effective = applyPromotionToMultiplier(base, promo?.discountMultiplier)
+      const costPer1k = tokenCostPer1k
+        ? (lookupTokenCostPer1k(tokenCostPer1k, row.id, row.name ?? row.bare_model) ??
+          lookupTokenCostPer1k(tokenCostPer1k, row.bare_model ?? row.id))
+        : null
+      const effective = applyPromotionToMultiplier(base, promo?.discountMultiplier, costPer1k)
       if (effective !== base) {
         next.base_points_multiplier = base
         next.points_multiplier = effective
@@ -411,6 +418,7 @@ function aggregateCatalog(
   promotions: readonly ActivePointsPromotion[] = [],
   mediaPricing?: ReadonlyMap<string, MediaModelPricing>,
   splitRates?: ReadonlyMap<string, LlmPointsRates>,
+  tokenCostPer1k?: ReadonlyMap<string, number>,
 ): ChatModelCatalogItem[] {
   const groups = new Map<string, ChatModelCatalogItem[]>()
   for (const route of routes) {
@@ -429,6 +437,7 @@ function aggregateCatalog(
       promotions,
       mediaPricing,
       splitRates,
+      tokenCostPer1k,
     ).map(withMultiplierPricing)
     const platform = sorted.find((row) => row.channel === 'platform')
     const preferred = platform ?? sorted[0]!
@@ -766,6 +775,19 @@ export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
       request.log.warn(e, '[chat-model-catalog] 统一模型倍率读取超时,本次保留各通道原倍率')
     }
 
+    // 2026-12-24:普通倍率活动折后同样不得低于成本×1.8;全局采购成本一次载入,
+    // 与运行时扣费共用同一保底口径,避免目录显示 6 折、实际扣费却已亏损。
+    let tokenCostPer1k: Map<string, number> = new Map()
+    try {
+      tokenCostPer1k = await withDeadline(
+        loadTokenCostPer1kMap(),
+        800,
+        '模型成本保底',
+      )
+    } catch (e) {
+      request.log.warn(e, '[chat-model-catalog] 模型成本保底读取超时,本次按原折扣展示')
+    }
+
     // 2026-12-21:媒体模型按张/按次/按秒计费,不用倍率扣费。把 ai_pricing 的真实单位价
     // 挂到所有通道上(同一媒体模型不论来自平台还是号池,展示与扣除口径一致)。
     let mediaPricing: Map<string, MediaModelPricing> = new Map()
@@ -838,6 +860,7 @@ export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
       activePromotions,
       mediaPricing,
       splitRates,
+      tokenCostPer1k,
     )
     // 2026-12-14:普通用户看到的模型名原样返回,不再改写、也不再删档;
     // 只把供应商字段白标为 zhihui 并隐藏上游图标。模型叫什么就是什么,

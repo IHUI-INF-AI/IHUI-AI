@@ -4192,6 +4192,68 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         try { target.enumerateDevices = patched; return true; } catch (e2) { return false; }
       }
     };
+    const fakeTrackStore = new WeakMap();
+    const trackProto = (window.MediaStreamTrack && MediaStreamTrack.prototype) ? MediaStreamTrack.prototype : null;
+    if (trackProto && !__ihuiGuard['__ihuiMediaStreamTrackPatched']) {
+      __ihuiGuard['__ihuiMediaStreamTrackPatched'] = true;
+      try {
+        const labelDesc = Object.getOwnPropertyDescriptor(trackProto, 'label');
+        const origLabelGet = labelDesc && typeof labelDesc.get === 'function' ? labelDesc.get : null;
+        const labelGetter = function () {
+          const values = fakeTrackStore.get(this);
+          if (values && typeof values.label === 'string') return values.label;
+          return origLabelGet ? origLabelGet.call(this) : '';
+        };
+        Object.defineProperty(trackProto, 'label', { get: labelGetter, enumerable: labelDesc ? !!labelDesc.enumerable : true, configurable: true });
+      } catch (e) {}
+      try {
+        const origGetSettings = typeof trackProto.getSettings === 'function' ? trackProto.getSettings : null;
+        const patchedGetSettings = function () {
+          const values = fakeTrackStore.get(this);
+          if (!values) return origGetSettings ? origGetSettings.apply(this, arguments) : {};
+          let settings = {};
+          if (origGetSettings) {
+            try { settings = origGetSettings.call(this) || {}; } catch (e) { settings = {}; }
+          }
+          const out = {};
+          for (const key in settings) out[key] = settings[key];
+          if (values.deviceId) out.deviceId = values.deviceId;
+          if (values.groupId) out.groupId = values.groupId;
+          return out;
+        };
+        Object.defineProperty(trackProto, 'getSettings', { value: patchedGetSettings, writable: true, configurable: true, enumerable: false });
+      } catch (e) {}
+      try {
+        const origGetCapabilities = typeof trackProto.getCapabilities === 'function' ? trackProto.getCapabilities : null;
+        const patchedGetCapabilities = function () {
+          const values = fakeTrackStore.get(this);
+          if (!values) return origGetCapabilities ? origGetCapabilities.apply(this, arguments) : {};
+          let caps = {};
+          if (origGetCapabilities) {
+            try { caps = origGetCapabilities.call(this) || {}; } catch (e) { caps = {}; }
+          }
+          const out = {};
+          for (const key in caps) out[key] = caps[key];
+          if (values.deviceId) out.deviceId = values.deviceId;
+          if (values.groupId) out.groupId = values.groupId;
+          return out;
+        };
+        Object.defineProperty(trackProto, 'getCapabilities', { value: patchedGetCapabilities, writable: true, configurable: true, enumerable: false });
+      } catch (e) {}
+      try {
+        const origStop = typeof trackProto.stop === 'function' ? trackProto.stop : null;
+        const patchedStop = function () {
+          const values = fakeTrackStore.get(this);
+          if (values && typeof values.stop === 'function') {
+            const cleanup = values.stop;
+            values.stop = null;
+            try { cleanup(); } catch (e) {}
+          }
+          return origStop ? origStop.apply(this, arguments) : undefined;
+        };
+        Object.defineProperty(trackProto, 'stop', { value: patchedStop, writable: true, configurable: true, enumerable: false });
+      } catch (e) {}
+    }
     const makeFakeVideoTrack = function () {
       try {
         const canvas = document.createElement('canvas');
@@ -4217,19 +4279,15 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         const cap = typeof canvas.captureStream === 'function' ? canvas.captureStream(5) : null;
         const track = cap && cap.getVideoTracks ? cap.getVideoTracks()[0] || null : null;
         if (track) {
-          try { Object.defineProperty(track, 'label', { value: 'HD Webcam', configurable: true }); } catch (e) {}
           try {
-            const baseSettings = track.getSettings ? track.getSettings.bind(track) : null;
-            Object.defineProperty(track, 'getSettings', {
-              value: function () {
-                const s = baseSettings ? baseSettings() : {};
-                s.deviceId = hex64('videoinput', 0);
-                s.groupId = hex64('videoinput:group', 0);
-                return s;
-              },
-              configurable: true,
-            });
+            if (trackProto && Object.getPrototypeOf(track) !== trackProto) Object.setPrototypeOf(track, trackProto);
           } catch (e) {}
+          fakeTrackStore.set(track, {
+            label: 'HD Webcam',
+            deviceId: hex64('videoinput', 0),
+            groupId: hex64('videoinput:group', 0),
+            stop: null,
+          });
         }
         return track;
       } catch (e) { return null; }
@@ -4252,30 +4310,15 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         }
         const track = dest.stream.getAudioTracks()[0] || null;
         if (track) {
-          try { Object.defineProperty(track, 'label', { value: 'Internal Microphone', configurable: true }); } catch (e) {}
-          try {
-            const stopTrack = track.stop.bind(track);
-            Object.defineProperty(track, 'stop', {
-              value: function () {
-                try { osc.stop(); } catch (e) {}
-                try { if (ac.close) { const p = ac.close(); if (p && p.catch) p.catch(function () {}); } } catch (e) {}
-                stopTrack();
-              },
-              configurable: true,
-            });
-          } catch (e) {}
-          try {
-            const baseSettings = track.getSettings ? track.getSettings.bind(track) : null;
-            Object.defineProperty(track, 'getSettings', {
-              value: function () {
-                const s = baseSettings ? baseSettings() : {};
-                s.deviceId = hex64('audioinput', 0);
-                s.groupId = hex64('audioinput:group', 0);
-                return s;
-              },
-              configurable: true,
-            });
-          } catch (e) {}
+          fakeTrackStore.set(track, {
+            label: 'Internal Microphone',
+            deviceId: hex64('audioinput', 0),
+            groupId: hex64('audioinput:group', 0),
+            stop: function () {
+              try { osc.stop(); } catch (e) {}
+              try { if (ac.close) { const p = ac.close(); if (p && p.catch) p.catch(function () {}); } } catch (e) {}
+            },
+          });
         }
         return track;
       } catch (e) { return null; }
@@ -4298,10 +4341,11 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       return stream;
     };
     const patchUserMedia = function (target) {
-      if (!target || typeof target.getUserMedia !== 'function' || __ihuiSeen('__ihuiGumPatched').has(target)) return;
+      if (!target || typeof target.getUserMedia !== 'function') return false;
+      if (__ihuiSeen('__ihuiGumPatched').has(target)) return true;
       __ihuiSeen('__ihuiGumPatched').add(target);
       const origGum = target.getUserMedia;
-      target.getUserMedia = function (constraints) {
+      const patchedGum = function (constraints) {
         const c = constraints || {};
         const wantVideo = c.video !== undefined && c.video !== false;
         const wantAudio = c.audio !== undefined && c.audio !== false;
@@ -4323,12 +4367,19 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         }
         return origGum.apply(this, arguments);
       };
+      try {
+        Object.defineProperty(target, 'getUserMedia', { value: patchedGum, writable: true, configurable: true, enumerable: false });
+        return true;
+      } catch (e) {
+        try { target.getUserMedia = patchedGum; return true; } catch (e2) { return false; }
+      }
     };
     let devicesProtoPatched = false;
     try { if (window.MediaDevices && MediaDevices.prototype) devicesProtoPatched = patchDevices(MediaDevices.prototype); } catch (e) {}
     if (!devicesProtoPatched) { try { if (navigator.mediaDevices) patchDevices(navigator.mediaDevices); } catch (e) {} }
-    try { if (window.MediaDevices) patchUserMedia(MediaDevices.prototype); } catch (e) {}
-    try { if (navigator.mediaDevices) patchUserMedia(navigator.mediaDevices); } catch (e) {}
+    let gumProtoPatched = false;
+    try { if (window.MediaDevices && MediaDevices.prototype) gumProtoPatched = patchUserMedia(MediaDevices.prototype); } catch (e) {}
+    if (!gumProtoPatched) { try { if (navigator.mediaDevices) patchUserMedia(navigator.mediaDevices); } catch (e) {} }
   }
 })();
 "#
@@ -17873,6 +17924,19 @@ mod tests {
         assert!(js.contains("const mimeList = mimeArrayProto ? Object.create(mimeArrayProto) : {};"));
         assert!(js.contains("if (pluginArrayProto) pluginArrayStore.set(pluginList, { plugins: plugins });"));
         assert!(js.contains("patchUserMedia"));
+        assert!(js.contains("__ihuiMediaStreamTrackPatched"));
+        assert!(js.contains("const fakeTrackStore = new WeakMap();"));
+        assert!(js.contains("Object.setPrototypeOf(track, trackProto)"));
+        assert!(js.contains("Object.defineProperty(trackProto, 'label', { get: labelGetter"));
+        assert!(js.contains("Object.defineProperty(trackProto, 'getSettings', { value: patchedGetSettings"));
+        assert!(js.contains("Object.defineProperty(trackProto, 'getCapabilities', { value: patchedGetCapabilities"));
+        assert!(js.contains("Object.defineProperty(trackProto, 'stop', { value: patchedStop"));
+        assert!(js.contains("Object.defineProperty(target, 'getUserMedia', { value: patchedGum"));
+        assert!(js.contains("gumProtoPatched = patchUserMedia(MediaDevices.prototype)"));
+        assert!(js.contains("if (!gumProtoPatched)"));
+        assert!(!js.contains("Object.defineProperty(track, 'label'"));
+        assert!(!js.contains("Object.defineProperty(track, 'getSettings'"));
+        assert!(!js.contains("Object.defineProperty(track, 'stop'"));
         assert!(js.contains("makeSyntheticStream"));
         assert!(js.contains("captureStream"));
         assert!(js.contains("NotAllowedError"));

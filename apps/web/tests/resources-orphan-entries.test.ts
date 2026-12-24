@@ -46,4 +46,27 @@ describe('资源中心孤岛页入口', () => {
     }
     expect(missing).toEqual([])
   })
+
+  // 2026-12-24 页面体检 9.20：非管理员直接访问编辑页时此前仍显示完整表单，填完保存才知无权限。
+  it('资源编辑页对非管理员先给无权限提示，不再展示保存必失败的表单', () => {
+    const edit = readFileSync(join(APP, 'resources/edit/PageClient.tsx'), 'utf8')
+    expect(edit).toContain('useAuthBootstrap')
+    expect(edit).toContain('const isAdmin = (user?.roleId ?? 0) >= 1')
+    expect(edit).toContain("tf('title')")
+    expect(edit).toContain("tf('description')")
+    expect(edit).toContain("t('backToList')")
+    expect(edit).toContain('enabled: isAdmin')
+  })
+
+  it('无权限提示文案在五种语言均非空', () => {
+    const missing: string[] = []
+    for (const loc of ['zh-CN', 'zh-TW', 'en', 'ja', 'ko']) {
+      const json = JSON.parse(
+        readFileSync(join(REPO, 'packages/i18n/messages/web', `${loc}.json`), 'utf8'),
+      ) as { forbidden?: { title?: string; description?: string } }
+      if (!json.forbidden?.title?.trim()) missing.push(`${loc} forbidden.title`)
+      if (!json.forbidden?.description?.trim()) missing.push(`${loc} forbidden.description`)
+    }
+    expect(missing).toEqual([])
+  })
 })

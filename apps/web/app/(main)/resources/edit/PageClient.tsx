@@ -13,6 +13,8 @@ import { useTranslations } from 'next-intl'
 import { ArrowLeft, Loader2 } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
+import { useAuth } from '@/hooks/use-auth'
+import { useAuthBootstrap } from '@/hooks/use-auth-bootstrap'
 import { ErrorState } from '@/components/common/ErrorState'
 import { ResourceForm } from './ResourceForm'
 import { api, parseIdList, toIdListString } from './helpers'
@@ -22,8 +24,12 @@ export default function ResourceEditPage() {
   const router = useRouter()
   const t = useTranslations('resourcesEditPage')
   const tc = useTranslations('common')
+  const tf = useTranslations('forbidden')
   const searchParams = useSearchParams()
   const id = searchParams.get('id') ?? ''
+  const { isAuthenticated, user } = useAuth()
+  const { ready } = useAuthBootstrap()
+  const isAdmin = (user?.roleId ?? 0) >= 1
 
   const [title, setTitle] = React.useState('')
   const [intro, setIntro] = React.useState('')
@@ -45,6 +51,7 @@ export default function ResourceEditPage() {
   } = useQuery({
     queryKey: ['resources', 'categories'],
     queryFn: () => api<{ list: Category[] }>(`/api/resources/categories`).then((d) => d.list ?? []),
+    enabled: isAdmin,
   })
 
   const {
@@ -71,7 +78,7 @@ export default function ResourceEditPage() {
       setFileName(d.title ?? '')
       return d
     },
-    enabled: !!id,
+    enabled: isAdmin && !!id,
   })
 
   const saveMut = useMutation({
@@ -159,6 +166,49 @@ export default function ResourceEditPage() {
     setFile(null)
     setFileName('')
     setFileUrl('')
+  }
+
+  // 2026-12-24 页面体检 9.20：本页创建/更新走管理员接口，非管理员此前仍能看到完整表单、
+  // 填完保存才失败。登录态未判定前先等，避免把管理员误判成无权限；判定后给出明确提示与返回入口。
+  if (!ready && !isAuthenticated) {
+    return (
+      <div className="empty-state-center">
+        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        {t('loading')}
+      </div>
+    )
+  }
+
+  if (isAuthenticated && !user) {
+    return (
+      <div className="empty-state-center">
+        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        {t('loading')}
+      </div>
+    )
+  }
+
+  if (!isAuthenticated || !isAdmin) {
+    return (
+      <div className="px-4 py-4 mx-auto w-full max-w-3xl space-y-4">
+        <Link
+          href="/resources"
+          className="inline-flex items-center gap-1.5 text-body text-muted-foreground transition-colors hover:text-foreground"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          {t('backToList')}
+        </Link>
+        <div
+          role="alert"
+          className="rounded-lg border border-line-container bg-card px-5 py-8 text-center"
+        >
+          <h1 className="section-title tracking-tight">{tf('title')}</h1>
+          <p className="mt-2 text-body leading-relaxed text-muted-foreground">
+            {tf('description')}
+          </p>
+        </div>
+      </div>
+    )
   }
 
   if (id && loadingDetail)

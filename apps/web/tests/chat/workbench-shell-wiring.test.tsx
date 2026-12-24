@@ -12,7 +12,7 @@
 //  ⑤ 进入工作台收起停靠侧栏(同屏两份内核会并排显示同一会话)。
 // 内核件/取数/面板 store 全部 mock:本档钉的是"壳怎么接线",不是内核自己的测试面。
 import * as React from 'react'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const pushSpy = vi.hoisted(() => vi.fn())
@@ -96,7 +96,7 @@ vi.mock('@/components/ai/context-usage-ring', () => ({
 
 // rail 一档升级(搜索+分组)的三枚依赖:判定层出口走近似 stub(真件在 sidebar 自有测试族),
 // 本壳测只钉"连线在位 + 输入过滤联动渲染"。
-vi.mock('@/components/sidebar-chat-history', () => ({
+vi.mock('@/components/sidebar-chat-history-model', () => ({
   filterConversationsByKeyword: <T extends { title: string }>(items: readonly T[], kw: string) =>
     kw ? items.filter((i) => i.title.toLowerCase().includes(kw.toLowerCase())) : [...items],
   groupByDate: (items: unknown[]) => [{ key: 'today', items: items as [] }],
@@ -223,6 +223,23 @@ vi.mock('@ihui/ui-react', () => ({
   TapTarget: (props: React.ButtonHTMLAttributes<HTMLButtonElement>) => <button {...props} />,
 }))
 
+// SessionRail 直接引子路径 @ihui/ui-react/search-input,单独给同款桩:
+// 只 mock 包根时该子路径仍走真组件,依赖 Tooltip/Provider 导致 rail 整段渲染失败。
+vi.mock('@ihui/ui-react/search-input', () => ({
+  SearchInput: (props: {
+    value: string
+    onChange: (e: { target: { value: string } }) => void
+    placeholder?: string
+  }) => (
+    <input
+      data-fake-search=""
+      value={props.value}
+      placeholder={props.placeholder}
+      onChange={props.onChange}
+    />
+  ),
+}))
+
 import { WORKBENCH_PANE_ID, WORKBENCH_ROUTE } from '@ihui/shared/ui/chat-workbench-shell-spec'
 import { WorkbenchShell } from '@/components/chat/workbench/workbench-shell'
 
@@ -257,11 +274,13 @@ afterEach(() => {
 })
 
 describe('workbench 壳接线', () => {
-  it('① 有会话:中央挂 ChatPaneBody 内核(paneId 走 spec 常量,与根窗格不同域)', () => {
+  it('① 有会话:中央挂 ChatPaneBody 内核(paneId 走 spec 常量,与根窗格不同域)', async () => {
     conversationsRef.current = { data: { conversations: [conv('c1')] }, isLoading: false }
     render(<WorkbenchShell conversationId="c1" />)
-    const body = screen.getByTestId ? document.querySelector('[data-chat-pane-body]') : null
-    expect(body).not.toBeNull()
+    await waitFor(() => {
+      expect(document.querySelector('[data-chat-pane-body]')).not.toBeNull()
+    })
+    const body = document.querySelector('[data-chat-pane-body]')
     expect(body!.getAttribute('data-pane-id')).toBe(WORKBENCH_PANE_ID)
     expect(body!.getAttribute('data-conv-id')).toBe('c1')
   })
@@ -393,6 +412,18 @@ describe('workbench 壳接线', () => {
     expect(replaceSpy).toHaveBeenCalledWith(WORKBENCH_ROUTE)
     // 点新会话后 resetSeq=1 ⇒ WorkbenchNewTask(此处仍挂 body 档,清台发生在 new-task 挂载档)
     // 有会话时壳挂的是 ChatPaneBody 不是 new-task,故 setState 只在无深链档被验证(见 ⑥ 首挂载不清)
+  })
+
+  it('⑩ 返回普通对话:顶栏返回键走 router.push(/chat)', () => {
+    conversationsRef.current = { data: { conversations: [conv('c10')] }, isLoading: false }
+    panelOpenRef.current = false
+    render(<WorkbenchShell conversationId="c10" />)
+    const exitBtn = Array.from(document.querySelectorAll('button')).find(
+      (el) => el.getAttribute('aria-label') === 'chat.workbenchBackToChat',
+    )
+    expect(exitBtn).toBeDefined()
+    exitBtn!.click()
+    expect(pushSpy).toHaveBeenCalledWith('/chat')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

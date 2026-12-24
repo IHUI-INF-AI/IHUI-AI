@@ -10481,7 +10481,8 @@
       "groupPanel": "面板",
       "groupTools": "工具",
       "groupSession": "工作階段",
-      "openInCanvas": "在無限畫布中開啟"
+      "openInCanvas": "在無限畫布中開啟",
+      "openWorkbench": "全螢幕對話工作臺"
     },
     "floatMode": "浮窗模式",
     "handleHint": "點擊或向右拉出AI工作區",
@@ -27976,7 +27977,16 @@
       "backAria": "返回計畫清單",
       "title": "新建計劃",
       "submit": "建立計劃"
-    }
+    },
+    "statusDraft": "草稿",
+    "statusArchived": "已歸檔",
+    "goalEmpty": "暫無目標描述",
+    "viewDetail": "查看詳情",
+    "stepStatusAria": "步驟狀態",
+    "stepPriorityAria": "步驟優先級",
+    "estimatedMinutes": "約 {count} 分鐘",
+    "totalSteps": "共 {count} 步",
+    "emptyStepsHint": "暫無步驟,點擊下方\"添加步驟\"開始規劃"
   },
   "subagent": {
     "toolCallsTitle": "{n} 次工具呼叫",
@@ -35292,7 +35302,11 @@
     "searchPlaceholder": "搜名字、描述或能力",
     "searchAria": "搜尋智能體",
     "noMatch": "沒有符合「{keyword}」的智能體。換個詞，或清空搜尋看全部。",
-    "autoRefresh": "每 5 秒自動重新整理 · 最近 {time}"
+    "autoRefresh": "每 5 秒自動重新整理 · 最近 {time}",
+    "duplicateTitle": "發現 {count} 組同名智慧體",
+    "duplicateHint": "每組留最活躍的 1 個，其餘 {count} 個可清理",
+    "duplicateSelect": "選取多餘的 {count} 個",
+    "duplicateSelected": "已選取 {count} 個"
   },
   "createdAgentsAll": {
     "loading": "正在把三套體系的智能體匯到一起…",
@@ -36546,7 +36560,8 @@
     "guestAction": "登入查看",
     "guestNotifyTitle": "登入後才能開啟桌面通知",
     "guestNotifyDesc": "先登入帳號，再回來開啟桌面通知",
-    "tileGuestAria": "登入後查看{label}"
+    "tileGuestAria": "登入後查看{label}",
+    "askWhyAction": "問總管"
   },
   "masterRunControl": {
     "compactTitle": "精確控制某條任務",
@@ -36663,7 +36678,9 @@
     "switched": "模型檔位已切到{label}",
     "switchedDesc": "總管和它派出去的智能體都按這一檔跑，下一句就生效",
     "failed": "檔位沒切成",
-    "retryLater": "稍後再試"
+    "retryLater": "稍後再試",
+    "triggerAria": "模型檔位：{label}，點擊切換",
+    "listAria": "模型檔位"
   },
   "masterContextCapsule": {
     "labelOff": "這次不帶頁面",
@@ -40104,7 +40121,48 @@
     "revokeTitle": "撤銷個人微信秘書綁定？",
     "revokeDesc": "撤銷後小助手立即失效，平台已上傳的轉帳統計與群聊摘要也會刪除；需要時重新產生綁定碼並重新在小助手執行 bind 即可恢復。",
     "revokeConfirm": "撤銷並刪除摘要",
-    "cancel": "取消"
+    "cancel": "取消",
+    "reportCatDailyNewsLabel": "每日 AI 資訊",
+    "reportCatDailyNewsDesc": "每天 8:00 推一條 AI 資訊摘要",
+    "reportCatApprovalLabel": "審批提醒",
+    "reportCatApprovalDesc": "有待您確認的審批時提醒，微信內可直接確認/拒絕",
+    "reportCatPublishLabel": "發佈完成",
+    "reportCatPublishDesc": "內容發佈任務結束後彙總結果",
+    "reportCatKeepaliveLabel": "保活與系統告警",
+    "reportCatKeepaliveDesc": "帳號保活失敗、服務異常等告警",
+    "reportCatScheduledLabel": "定時任務與 7×24 值班",
+    "reportCatScheduledDesc": "到點提醒、定時派活、常駐巡檢失敗提醒",
+    "reportCatAutomationLabel": "自動化規則",
+    "reportCatAutomationDesc": "我的自動化規則執行成功/失敗後通知總管",
+    "reportCatExecutionLabel": "總管執行與後台任務",
+    "reportCatExecutionDesc": "總管執行、後台派活收口回報",
+    "reportCatSiteNoticeLabel": "站內業務通知",
+    "reportCatSiteNoticeDesc": "站內信/系統通知同步到微信",
+    "reportCatWechatTransferLabel": "個人微信轉帳日報",
+    "reportCatWechatTransferDesc": "每天統計收到/發出的微信轉帳並提醒待收款（只讀本機微信，或電腦小助手只讀上傳當天摘要）",
+    "reportCatWechatGroupDigestLabel": "個人微信群聊精選",
+    "reportCatWechatGroupDigestDesc": "每天從全部群聊裡篩出高價值資訊和 @您 的訊息（只讀本機微信，或電腦小助手只讀上傳當天摘要）",
+    "reportSavedToast": "總管匯報設定已儲存",
+    "reportSaveFailedToast": "儲存總管匯報設定失敗",
+    "reportEnableAll": "全部開啟",
+    "reportSaving": "儲存中…",
+    "reportSaveSettings": "儲存設定",
+    "reportSaved": "已儲存",
+    "reportSummary": "共 {total} 項 · 已開啟 {enabled} 項",
+    "reportTitle": "總管秘書 · 匯報設定",
+    "reportDesc": "在一個地方決定哪些事讓總管盯著並向微信匯報；關掉的只留在站內和值班匯報裡，不推微信。微信裡也可以發「/匯報」查看或臨時開關。",
+    "reportLoadFailed": "載入總管匯報設定失敗",
+    "reportLoading": "載入總管匯報設定…",
+    "reportSwitchAria": "{label}微信匯報",
+    "reportPersonalTimeTitle": "個人微信日報時間",
+    "reportPersonalTimeDesc": "每天這個時間（東八區）推送「個人微信轉帳日報」和「個人微信群聊精選」；只讀本機已登入的個人微信本地訊息庫，不發言、不操作支付。",
+    "reportQuietTitle": "免打擾時段",
+    "reportQuietDesc": "普通匯報在這段時間靜音；審批提醒與保活告警屬於緊急類，仍會送達。",
+    "reportQuietSwitchAria": "開啟免打擾時段",
+    "reportQuietFrom": "從",
+    "reportQuietUntil": "到次日/當天",
+    "reportTimezoneNote": "（東八區時間）",
+    "reportTimeInvalid": "開始時間與結束時間不能相同。"
   },
   "canvasUi": {
     "alignLeft": "靠左對齊",
@@ -40599,7 +40657,10 @@
     "headerPlaceholder": "留空則不顯示頁首",
     "footerContent": "頁尾內容",
     "footerPlaceholder": "留空則不顯示頁尾",
-    "pageHint": "頁首頁尾以純文字置中顯示；修改紙張、方向或邊界後儲存，預覽與下載的 Word 會同步生效。",
+    "watermarkContent": "文字浮水印",
+    "watermarkPlaceholder": "留空不顯示浮水印（如：內部資料）",
+    "footerPageNumber": "頁尾顯示自動頁碼",
+    "pageHint": "頁首頁尾置中顯示；可加入文字浮水印與頁尾自動頁碼。修改紙張、方向或邊距後儲存，預覽與下載的 Word 會同步生效。",
     "tablesSection": "文件表格",
     "itemCount": "{count} 張",
     "modifiedTables": "已修改 {count} 張",

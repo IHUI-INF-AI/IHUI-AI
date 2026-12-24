@@ -6,6 +6,7 @@
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { BellRing, Check, Clock, Loader2, Moon } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
@@ -13,35 +14,23 @@ import { Button, Card, CardContent, Input, Label, Switch } from '@ihui/ui-react'
 import type { WechatMasterReportCategory, WechatMasterReportingPrefs } from '@ihui/types'
 import { fetchWechatMasterReporting, updateWechatMasterReporting } from '@ihui/api-client'
 
-const CATEGORY_META: Array<{
-  key: WechatMasterReportCategory
-  label: string
-  desc: string
-}> = [
-  { key: 'dailyNews', label: '每日 AI 资讯', desc: '每天 8:00 推一条 AI 资讯摘要' },
-  { key: 'approval', label: '审批提醒', desc: '有待您确认的审批时提醒，微信内可直接确认/拒绝' },
-  { key: 'publish', label: '发布完成', desc: '内容发布任务结束后汇总结果' },
-  { key: 'keepalive', label: '保活与系统告警', desc: '账号保活失败、服务异常等告警' },
-  { key: 'scheduled', label: '定时任务与 7×24 值班', desc: '到点提醒、定时派活、常驻巡检失败提醒' },
-  { key: 'automation', label: '自动化规则', desc: '我的自动化规则执行成功/失败后通知总管' },
-  { key: 'execution', label: '总管执行与后台任务', desc: '总管执行、后台派活收口回报' },
-  { key: 'siteNotice', label: '站内业务通知', desc: '站内信/系统通知同步到微信' },
-  {
-    key: 'wechatTransfer',
-    label: '个人微信转账日报',
-    desc: '每天统计收到/发出的微信转账并提醒待收款（只读本机微信，或电脑小助手只读上传当天摘要）',
-  },
-  {
-    key: 'wechatGroupDigest',
-    label: '个人微信群聊精选',
-    desc: '每天从全部群聊里筛出高价值信息和 @您 的消息（只读本机微信，或电脑小助手只读上传当天摘要）',
-  },
+const CATEGORY_KEYS: WechatMasterReportCategory[] = [
+  'dailyNews',
+  'approval',
+  'publish',
+  'keepalive',
+  'scheduled',
+  'automation',
+  'execution',
+  'siteNotice',
+  'wechatTransfer',
+  'wechatGroupDigest',
 ]
 
 const QUERY_KEY = ['wechat-hub', 'master-reporting'] as const
 
 function allCategories(enabled: boolean): Record<WechatMasterReportCategory, boolean> {
-  return CATEGORY_META.reduce(
+  return CATEGORY_KEYS.reduce(
     (acc, item) => {
       acc[item.key] = enabled
       return acc
@@ -56,7 +45,24 @@ export default function MasterReportingCard({
   /** 嵌入弹窗等自有标题容器时去掉外层卡片与重复标题。 */
   embedded?: boolean
 } = {}) {
+  const t = useTranslations('wechatSecretary')
   const qc = useQueryClient()
+  const categoryMeta: Array<{
+    key: WechatMasterReportCategory
+    label: string
+    desc: string
+  }> = [
+    { key: 'dailyNews', label: t('reportCatDailyNewsLabel'), desc: t('reportCatDailyNewsDesc') },
+    { key: 'approval', label: t('reportCatApprovalLabel'), desc: t('reportCatApprovalDesc') },
+    { key: 'publish', label: t('reportCatPublishLabel'), desc: t('reportCatPublishDesc') },
+    { key: 'keepalive', label: t('reportCatKeepaliveLabel'), desc: t('reportCatKeepaliveDesc') },
+    { key: 'scheduled', label: t('reportCatScheduledLabel'), desc: t('reportCatScheduledDesc') },
+    { key: 'automation', label: t('reportCatAutomationLabel'), desc: t('reportCatAutomationDesc') },
+    { key: 'execution', label: t('reportCatExecutionLabel'), desc: t('reportCatExecutionDesc') },
+    { key: 'siteNotice', label: t('reportCatSiteNoticeLabel'), desc: t('reportCatSiteNoticeDesc') },
+    { key: 'wechatTransfer', label: t('reportCatWechatTransferLabel'), desc: t('reportCatWechatTransferDesc') },
+    { key: 'wechatGroupDigest', label: t('reportCatWechatGroupDigestLabel'), desc: t('reportCatWechatGroupDigestDesc') },
+  ]
   const query = useQuery({
     queryKey: QUERY_KEY,
     queryFn: fetchWechatMasterReporting,
@@ -78,7 +84,7 @@ export default function MasterReportingCard({
   const dirty = Boolean(draft && saved && JSON.stringify(draft) !== JSON.stringify(saved))
   const timeInvalid = Boolean(draft?.quietHoursEnabled && draft.quietStart === draft.quietEnd)
   const allEnabled = Boolean(
-    draft && CATEGORY_META.every((item) => draft.categories[item.key] !== false),
+    draft && categoryMeta.every((item) => draft.categories[item.key] !== false),
   )
 
   const mutation = useMutation({
@@ -86,10 +92,10 @@ export default function MasterReportingCard({
     onSuccess: (next) => {
       qc.setQueryData(QUERY_KEY, next)
       setDraft(next)
-      toast.success('总管汇报设置已保存')
+      toast.success(t('reportSavedToast'))
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? toUserFriendlyMessage(error) : '保存总管汇报设置失败')
+      toast.error(error instanceof Error ? toUserFriendlyMessage(error) : t('reportSaveFailedToast'))
     },
   })
 
@@ -105,7 +111,7 @@ export default function MasterReportingCard({
   }
 
   const enabledCount = draft
-    ? CATEGORY_META.filter((item) => draft.categories[item.key] !== false).length
+    ? categoryMeta.filter((item) => draft.categories[item.key] !== false).length
     : 0
   const actions = (
     <div className="flex shrink-0 items-center gap-2">
@@ -116,7 +122,7 @@ export default function MasterReportingCard({
         disabled={!draft || allEnabled || mutation.isPending}
         onClick={() => draft && setDraft({ ...draft, categories: allCategories(true) })}
       >
-        全部开启
+        {t('reportEnableAll')}
       </Button>
       <Button
         type="button"
@@ -129,7 +135,7 @@ export default function MasterReportingCard({
         ) : dirty ? (
           <Check className="mr-1 h-3.5 w-3.5" aria-hidden />
         ) : null}
-        {mutation.isPending ? '保存中…' : dirty ? '保存设置' : '已保存'}
+        {mutation.isPending ? t('reportSaving') : dirty ? t('reportSaveSettings') : t('reportSaved')}
       </Button>
     </div>
   )
@@ -139,7 +145,7 @@ export default function MasterReportingCard({
       {embedded ? (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-label text-muted-foreground">
-            共 {CATEGORY_META.length} 项 · 已开启 {enabledCount} 项
+            {t('reportSummary', { total: categoryMeta.length, enabled: enabledCount })}
           </p>
           {actions}
         </div>
@@ -150,11 +156,8 @@ export default function MasterReportingCard({
               <BellRing className="h-4 w-4" aria-hidden />
             </span>
             <div className="min-w-0">
-              <p className="section-title-sm">总管秘书 · 汇报设置</p>
-              <p className="mt-0.5 text-label text-muted-foreground">
-                在一个地方决定哪些事让总管盯着并向微信汇报；关掉的只留在站内和值班汇报里，不推微信。
-                微信里也可以发「/汇报」查看或临时开关。
-              </p>
+              <p className="section-title-sm">{t('reportTitle')}</p>
+              <p className="mt-0.5 text-label text-muted-foreground">{t('reportDesc')}</p>
             </div>
           </div>
           {actions}
@@ -163,22 +166,22 @@ export default function MasterReportingCard({
 
       {query.isError && !draft ? (
         <div className="flex items-center gap-2 py-3 text-label text-destructive">
-          <span>{query.error instanceof Error ? toUserFriendlyMessage(query.error) : '加载总管汇报设置失败'}</span>
+          <span>{query.error instanceof Error ? toUserFriendlyMessage(query.error) : t('reportLoadFailed')}</span>
           <Button type="button" variant="outline" size="sm" onClick={() => void query.refetch()}>
-            重试
+            {t('retry')}
           </Button>
         </div>
       ) : query.isLoading || !draft ? (
         <div className="flex items-center gap-2 py-3 text-label text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-          加载总管汇报设置…
+          {t('reportLoading')}
         </div>
       ) : (
         <>
           {query.isError ? (
             <div className="flex items-center gap-2 text-label text-destructive">
               <span>
-                {query.error instanceof Error ? toUserFriendlyMessage(query.error) : '加载总管汇报设置失败'}
+                {query.error instanceof Error ? toUserFriendlyMessage(query.error) : t('reportLoadFailed')}
               </span>
               <Button
                 type="button"
@@ -186,13 +189,13 @@ export default function MasterReportingCard({
                 size="sm"
                 onClick={() => void query.refetch()}
               >
-                重试
+                {t('retry')}
               </Button>
             </div>
           ) : null}
 
           <div className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
-            {CATEGORY_META.map((item) => {
+            {categoryMeta.map((item) => {
               const enabled = draft.categories[item.key] !== false
               const switchId = `master-report-${item.key}`
               return (
@@ -206,7 +209,7 @@ export default function MasterReportingCard({
                   <Switch
                     id={switchId}
                     checked={enabled}
-                    aria-label={`${item.label}微信汇报`}
+                    aria-label={t('reportSwitchAria', { label: item.label })}
                     onCheckedChange={(value) => updateCategory(item.key, value)}
                   />
                 </div>
@@ -223,10 +226,10 @@ export default function MasterReportingCard({
                     htmlFor="master-report-personal-time"
                     className="cursor-pointer text-body font-medium"
                   >
-                    个人微信日报时间
+                    {t('reportPersonalTimeTitle')}
                   </Label>
                   <p className="mt-0.5 text-label text-muted-foreground">
-                    每天这个时间（东八区）推送「个人微信转账日报」和「个人微信群聊精选」；只读本机已登录的个人微信本地消息库，不发言、不操作支付。
+                    {t('reportPersonalTimeDesc')}
                   </p>
                 </div>
               </div>
@@ -253,17 +256,17 @@ export default function MasterReportingCard({
                     htmlFor="master-report-quiet-enabled"
                     className="cursor-pointer text-body font-medium"
                   >
-                    免打扰时段
+                    {t('reportQuietTitle')}
                   </Label>
                   <p className="mt-0.5 text-label text-muted-foreground">
-                    普通汇报在这段时间静音；审批提醒与保活告警属于紧急类，仍会送达。
+                    {t('reportQuietDesc')}
                   </p>
                 </div>
               </div>
               <Switch
                 id="master-report-quiet-enabled"
                 checked={draft.quietHoursEnabled}
-                aria-label="开启免打扰时段"
+                aria-label={t('reportQuietSwitchAria')}
                 onCheckedChange={(value) =>
                   setDraft((prev) => (prev ? { ...prev, quietHoursEnabled: value } : prev))
                 }
@@ -274,7 +277,7 @@ export default function MasterReportingCard({
                 htmlFor="master-report-quiet-start"
                 className="text-label text-muted-foreground"
               >
-                从
+                {t('reportQuietFrom')}
               </Label>
               <Input
                 id="master-report-quiet-start"
@@ -287,7 +290,7 @@ export default function MasterReportingCard({
                 className="h-8 w-[116px]"
               />
               <Label htmlFor="master-report-quiet-end" className="text-label text-muted-foreground">
-                到次日/当天
+                {t('reportQuietUntil')}
               </Label>
               <Input
                 id="master-report-quiet-end"
@@ -299,10 +302,10 @@ export default function MasterReportingCard({
                 }
                 className="h-8 w-[116px]"
               />
-              <span className="text-label text-muted-foreground">（东八区时间）</span>
+              <span className="text-label text-muted-foreground">{t('reportTimezoneNote')}</span>
             </div>
             {timeInvalid ? (
-              <p className="mt-2 text-label text-destructive">开始时间与结束时间不能相同。</p>
+              <p className="mt-2 text-label text-destructive">{t('reportTimeInvalid')}</p>
             ) : null}
           </div>
         </>

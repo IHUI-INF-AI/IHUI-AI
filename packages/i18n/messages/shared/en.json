@@ -1273,7 +1273,8 @@
       "reloadPluginsSkillCount": "{count} skills",
       "reloadPluginsCommandList": "Available commands",
       "reloadPluginsNoCommand": "No commands available"
-    }
+    },
+    "workbenchBackToChat": "Back to standard chat"
   },
   "richAnchorProbe": {
     "flow": "<action>Injecting</action> <detail>{target}</detail>"

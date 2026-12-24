@@ -157,6 +157,10 @@ export interface DocxPageLayout {
   readonly margin: DocxPageMargin | 'custom'
   readonly header: string
   readonly footer: string
+  /** 页脚是否追加自动页码域。 */
+  readonly pageNumber: boolean
+  /** 页眉居中斜向文字水印；空字符串表示无水印。 */
+  readonly watermark: string
 }
 
 /** 页面设置补丁；未传的字段保持原文档不变。页眉/页脚传空字符串表示移除。 */
@@ -166,6 +170,8 @@ export interface DocxPageLayoutPatch {
   readonly margin?: DocxPageMargin
   readonly header?: string
   readonly footer?: string
+  readonly pageNumber?: boolean
+  readonly watermark?: string
 }
 
 interface ParagraphNode {
@@ -2054,6 +2060,8 @@ const EMPTY_DOCX_PAGE_LAYOUT: DocxPageLayout = {
   margin: 'custom',
   header: '',
   footer: '',
+  pageNumber: false,
+  watermark: '',
 }
 
 interface DocxSectPrNode {
@@ -2080,7 +2088,8 @@ function docxReferenceTag(xml: string, kind: 'header' | 'footer', type = 'defaul
 }
 
 function docxHeaderFooterText(xml: string): string {
-  const paragraphs = xml.match(/<w:p\b[^>]*>[\s\S]*?<\/w:p>/g) ?? []
+  const withoutFields = xml.replace(/<w:fldSimple\b[^>]*>[\s\S]*?<\/w:fldSimple>/g, '')
+  const paragraphs = withoutFields.match(/<w:p\b[^>]*>[\s\S]*?<\/w:p>/g) ?? []
   const lines = paragraphs.map((paragraph) => {
     const text = paragraph.match(/<w:t\b[^>]*>([\s\S]*?)<\/w:t>/g) ?? []
     return text
@@ -2092,6 +2101,20 @@ function docxHeaderFooterText(xml: string): string {
   while (lines.length > 1 && lines[lines.length - 1]?.trim() === '') lines.pop()
   while (lines.length > 1 && lines[0]?.trim() === '') lines.shift()
   return lines.join('\n').trim()
+}
+
+function docxHeaderFooterHasPageNumber(xml: string | undefined): boolean {
+  if (!xml) return false
+  return (
+    /<w:fldSimple\b[^>]*w:instr="[^"]*(?:^|\s)PAGE(?:\s|\\|")/i.test(xml) ||
+    /<w:instrText\b[^>]*>\s*PAGE(?:\s|\\|$)/i.test(xml)
+  )
+}
+
+function docxHeaderFooterWatermark(xml: string | undefined): string {
+  if (!xml) return ''
+  const match = /<v:textpath\b[^>]*\bstring="([^"]*)"/i.exec(xml)
+  return match?.[1] ? decodeHtmlEntities(match[1]).trim() : ''
 }
 
 function docxPaperOf(
@@ -2147,21 +2170,35 @@ function parseDocxMarginAttrs(tag: string | undefined): {
   }
 }
 
+interface DocxHeaderFooterPartInfo {
+  readonly text: string
+  readonly xml: string
+  readonly pageNumber: boolean
+  readonly watermark: string
+}
+
 async function readDocxHeaderFooterPart(
   zip: JSZip,
   rid: string | undefined,
   rels: ReadonlyMap<string, { readonly type: string; readonly target: string }>,
   kind: 'header' | 'footer',
-): Promise<string> {
-  if (!rid) return ''
+): Promise<DocxHeaderFooterPartInfo> {
+  const empty: DocxHeaderFooterPartInfo = { text: '', xml: '', pageNumber: false, watermark: '' }
+  if (!rid) return empty
   const relation = rels.get(rid)
-  if (!relation || !relation.type.endsWith(`/${kind}`)) return ''
+  if (!relation || !relation.type.endsWith(`/${kind}`)) return empty
   const entry = zip.file(normalizeDocxMediaTarget(relation.target))
-  if (!entry) return ''
+  if (!entry) return empty
   try {
-    return docxHeaderFooterText(await entry.async('string'))
+    const xml = await entry.async('string')
+    return {
+      text: docxHeaderFooterText(xml),
+      xml,
+      pageNumber: kind === 'footer' && docxHeaderFooterHasPageNumber(xml),
+      watermark: kind === 'header' ? docxHeaderFooterWatermark(xml) : '',
+    }
   } catch {
-    return ''
+    return empty
   }
 }
 
@@ -2192,7 +2229,7 @@ async function readDocxPageLayout(zip: JSZip, xml: string): Promise<DocxPageLayo
   const footerRef = docxReferenceTag(sect, 'footer')
   const headerRid = headerRef ? xmlAttr(headerRef, 'r:id') : undefined
   const footerRid = footerRef ? xmlAttr(footerRef, 'r:id') : undefined
-  const [header, footer] = await Promise.all([
+  const [headerPart, footerPart] = await Promise.all([
     readDocxHeaderFooterPart(zip, headerRid, rels, 'header'),
     readDocxHeaderFooterPart(zip, footerRid, rels, 'footer'),
   ])
@@ -2200,23 +2237,74 @@ async function readDocxPageLayout(zip: JSZip, xml: string): Promise<DocxPageLayo
     paper: paperInfo.paper,
     orientation: paperInfo.orientation,
     margin,
-    header,
-    footer,
+    header: headerPart.text,
+    footer: footerPart.text,
+    pageNumber: footerPart.pageNumber,
+    watermark: headerPart.watermark,
   }
 }
 
-function buildHeaderFooterPartXml(kind: 'header' | 'footer', text: string): string {
-  const root = kind === 'header' ? 'w:hdr' : 'w:ftr'
+interface DocxHeaderFooterOptions {
+  readonly pageNumber?: boolean
+  readonly watermark?: string
+}
+
+function docxWatermarkParagraphXml(text: string): string {
+  if (!text.trim()) return ''
+  const value = escapeXmlAttr(text.trim())
+  return (
+    '<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:pict>' +
+    '<v:shapetype id="_x0000_t136" coordsize="21600,21600" o:spt="136" adj="10800" path="m@7,l@8,m@5,21600l@6,21600e">' +
+    '<v:formulas><v:f eqn="sum #0 0 10800"/><v:f eqn="prod #0 2 1"/><v:f eqn="sum 21600 0 @1"/><v:f eqn="sum 0 0 @2"/>' +
+    '<v:f eqn="sum 21600 0 @3"/><v:f eqn="if @0 @3 0"/><v:f eqn="if @0 21600 @1"/><v:f eqn="if @0 0 @2"/>' +
+    '<v:f eqn="if @0 @4 21600"/><v:f eqn="mid @5 @6"/><v:f eqn="mid @8 @5"/><v:f eqn="mid @7 @8"/>' +
+    '<v:f eqn="mid @6 @7"/><v:f eqn="sum @6 0 @5"/></v:formulas>' +
+    '<v:path textpathok="t" o:connecttype="custom" o:connectlocs="@9,0;@10,10800;@11,21600;@12,10800" o:connectangles="270,180,90,0"/>' +
+    '<v:textpath on="t" fitshape="t"/></v:shapetype>' +
+    '<v:shape id="IhuiTextWatermark" o:spid="_x0000_s2049" type="#_x0000_t136" ' +
+    'style="position:absolute;margin-left:0;margin-top:0;width:468pt;height:117pt;rotation:315;z-index:-251658752;mso-position-horizontal:center;mso-position-horizontal-relative:margin;mso-position-vertical:center;mso-position-vertical-relative:margin" ' +
+    `o:allowincell="f" fillcolor="silver" stroked="f"><v:fill opacity=".5"/>` +
+    `<v:textpath style="font-family:&quot;Microsoft YaHei&quot;;font-size:1pt" string="${value}"/></v:shape>` +
+    '</w:pict></w:r></w:p>'
+  )
+}
+
+function buildHeaderFooterParagraphBody(
+  kind: 'header' | 'footer',
+  text: string,
+  options?: DocxHeaderFooterOptions,
+  pPr = '<w:pPr><w:jc w:val="center"/></w:pPr>',
+  rPr = '<w:rPr><w:sz w:val="18"/><w:szCs w:val="18"/><w:color w:val="666666"/></w:rPr>',
+): { readonly pPr: string; readonly body: string } {
   const pieces = text.split('\n').map((line) => escapeHtml(line))
   const runContent = pieces
     .map((piece, index) => `${index > 0 ? '<w:br/>' : ''}<w:t xml:space="preserve">${piece}</w:t>`)
     .join('')
+  const textRun = text.length > 0 ? `<w:r>${rPr}${runContent}</w:r>` : ''
+  const withPageNumber = kind === 'footer' && options?.pageNumber === true
+  const spacer = textRun && withPageNumber ? '<w:r><w:t xml:space="preserve"> </w:t></w:r>' : ''
+  const pageField = withPageNumber
+    ? `<w:fldSimple w:instr=" PAGE "><w:r>${rPr}<w:t>1</w:t></w:r></w:fldSimple>`
+    : ''
+  const watermark =
+    kind === 'header' && options?.watermark ? docxWatermarkParagraphXml(options.watermark) : ''
+  return {
+    pPr,
+    body: `<w:p>${pPr}${textRun}${spacer}${pageField}</w:p>${watermark}`,
+  }
+}
+
+function buildHeaderFooterPartXml(
+  kind: 'header' | 'footer',
+  text: string,
+  options?: DocxHeaderFooterOptions,
+): string {
+  const root = kind === 'header' ? 'w:hdr' : 'w:ftr'
+  const { body } = buildHeaderFooterParagraphBody(kind, text, options)
   return (
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
-    `<${root} xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">` +
-    '<w:p><w:pPr><w:jc w:val="center"/></w:pPr>' +
-    `<w:r><w:rPr><w:sz w:val="18"/><w:szCs w:val="18"/><w:color w:val="666666"/></w:rPr>${runContent}</w:r>` +
-    `</w:p></${root}>`
+    `<${root} xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">` +
+    `${body}</${root}>`
   )
 }
 
@@ -2224,19 +2312,33 @@ function rewriteHeaderFooterPartXml(
   existingXml: string | undefined,
   kind: 'header' | 'footer',
   text: string,
+  options?: DocxHeaderFooterOptions,
 ): string {
-  if (!existingXml) return buildHeaderFooterPartXml(kind, text)
+  if (!existingXml) return buildHeaderFooterPartXml(kind, text, options)
   const root = kind === 'header' ? 'w:hdr' : 'w:ftr'
   const open = new RegExp(`<${root}\\b[^>]*>`).exec(existingXml)?.[0]
-  if (!open) return buildHeaderFooterPartXml(kind, text)
+  if (!open) return buildHeaderFooterPartXml(kind, text, options)
   const firstParagraph = /<w:p\b[^>]*>[\s\S]*?<\/w:p>/.exec(existingXml)?.[0]
-  const pPr = firstParagraph ? /<w:pPr\b[^>]*>[\s\S]*?<\/w:pPr>/.exec(firstParagraph)?.[0] : ''
-  const rPr = firstParagraph ? /<w:rPr\b[^>]*>[\s\S]*?<\/w:rPr>/.exec(firstParagraph)?.[0] : ''
-  const pieces = text.split('\n').map((line) => escapeHtml(line))
-  const runContent = pieces
-    .map((piece, index) => `${index > 0 ? '<w:br/>' : ''}<w:t xml:space="preserve">${piece}</w:t>`)
-    .join('')
-  return `${open}${pPr}<w:r>${rPr}${runContent}</w:r></${root}>`
+  const pPr = firstParagraph
+    ? (/<w:pPr\b[^>]*>[\s\S]*?<\/w:pPr>/.exec(firstParagraph)?.[0] ??
+      '<w:pPr><w:jc w:val="center"/></w:pPr>')
+    : '<w:pPr><w:jc w:val="center"/></w:pPr>'
+  const rPr = firstParagraph
+    ? (/<w:rPr\b[^>]*>[\s\S]*?<\/w:rPr>/.exec(firstParagraph)?.[0] ??
+      '<w:rPr><w:sz w:val="18"/><w:szCs w:val="18"/><w:color w:val="666666"/></w:rPr>')
+    : '<w:rPr><w:sz w:val="18"/><w:szCs w:val="18"/><w:color w:val="666666"/></w:rPr>'
+  const { body } = buildHeaderFooterParagraphBody(kind, text, options, pPr, rPr)
+  let nextOpen = open
+  if (!nextOpen.includes('xmlns:v=')) {
+    nextOpen = nextOpen.replace(/^<w:hdr\b/, '<w:hdr xmlns:v="urn:schemas-microsoft-com:vml"')
+  }
+  if (!nextOpen.includes('xmlns:o=')) {
+    nextOpen = nextOpen.replace(
+      /^<w:hdr\b/,
+      '<w:hdr xmlns:o="urn:schemas-microsoft-com:office:office"',
+    )
+  }
+  return `${nextOpen}${body}</${root}>`
 }
 
 function nextRelationshipId(relsXml: string): string {
@@ -2325,8 +2427,8 @@ async function patchDocxPageLayout(
   const sects = docxSectPrNodes(xml)
   if (sects.length === 0) return { bytes: null, reason: 'xml-failed' }
 
-  const hasHeaderChange = patch.header !== undefined
-  const hasFooterChange = patch.footer !== undefined
+  const hasHeaderChange = patch.header !== undefined || patch.watermark !== undefined
+  const hasFooterChange = patch.footer !== undefined || patch.pageNumber !== undefined
   const hasPaperChange = patch.paper !== undefined
   const hasOrientationChange = patch.orientation !== undefined
   const hasMarginChange = patch.margin !== undefined
@@ -2344,6 +2446,22 @@ async function patchDocxPageLayout(
   const footerDefaultRef = docxReferenceTag(sects.at(-1)?.xml ?? '', 'footer')
   let headerRid = headerDefaultRef ? xmlAttr(headerDefaultRef, 'r:id') : undefined
   let footerRid = footerDefaultRef ? xmlAttr(footerDefaultRef, 'r:id') : undefined
+
+  const existingPartXml = async (
+    rid: string | undefined,
+    kind: 'header' | 'footer',
+  ): Promise<string | undefined> => {
+    if (!rid) return undefined
+    const relation = new RegExp(`<Relationship\\b[^>]*Id="${rid}"[^>]*>`).exec(relsXml)
+    const target = relation ? xmlAttr(relation[0], 'Target') : undefined
+    if (!target) return undefined
+    const type = relation ? xmlAttr(relation[0], 'Type') : undefined
+    if (type && !type.endsWith(`/${kind}`)) return undefined
+    const entry = zip.file(normalizeDocxMediaTarget(target))
+    return entry ? entry.async('string') : undefined
+  }
+  const existingHeaderXml = hasHeaderChange ? await existingPartXml(headerRid, 'header') : undefined
+  const existingFooterXml = hasFooterChange ? await existingPartXml(footerRid, 'footer') : undefined
 
   const ensureRelationship = (
     kind: 'header' | 'footer',
@@ -2375,13 +2493,22 @@ async function patchDocxPageLayout(
   }
 
   if (hasHeaderChange) {
-    const headerText = (patch.header ?? '').trim()
-    if (headerText.length > 0) {
+    const headerText =
+      patch.header !== undefined
+        ? patch.header.trim()
+        : docxHeaderFooterText(existingHeaderXml ?? '')
+    const watermark =
+      patch.watermark !== undefined
+        ? patch.watermark.trim()
+        : docxHeaderFooterWatermark(existingHeaderXml)
+    if (headerText.length > 0 || watermark.length > 0) {
       const ensured = ensureRelationship('header', headerRid)
       headerRid = ensured.rid
-      const existingEntry = zip.file(ensured.path)
-      const existingXml = existingEntry ? await existingEntry.async('string') : undefined
-      zip.file(ensured.path, rewriteHeaderFooterPartXml(existingXml, 'header', headerText))
+      const existingXml = ensured.created ? undefined : existingHeaderXml
+      zip.file(
+        ensured.path,
+        rewriteHeaderFooterPartXml(existingXml, 'header', headerText, { watermark }),
+      )
     } else if (headerRid) {
       const relation = new RegExp(`<Relationship\\b[^>]*Id="${headerRid}"[^>]*>`).exec(relsXml)
       const target = relation ? xmlAttr(relation[0], 'Target') : undefined
@@ -2392,13 +2519,22 @@ async function patchDocxPageLayout(
   }
 
   if (hasFooterChange) {
-    const footerText = (patch.footer ?? '').trim()
-    if (footerText.length > 0) {
+    const footerText =
+      patch.footer !== undefined
+        ? patch.footer.trim()
+        : docxHeaderFooterText(existingFooterXml ?? '')
+    const pageNumber =
+      patch.pageNumber !== undefined
+        ? patch.pageNumber
+        : docxHeaderFooterHasPageNumber(existingFooterXml)
+    if (footerText.length > 0 || pageNumber) {
       const ensured = ensureRelationship('footer', footerRid)
       footerRid = ensured.rid
-      const existingEntry = zip.file(ensured.path)
-      const existingXml = existingEntry ? await existingEntry.async('string') : undefined
-      zip.file(ensured.path, rewriteHeaderFooterPartXml(existingXml, 'footer', footerText))
+      const existingXml = ensured.created ? undefined : existingFooterXml
+      zip.file(
+        ensured.path,
+        rewriteHeaderFooterPartXml(existingXml, 'footer', footerText, { pageNumber }),
+      )
     } else if (footerRid) {
       const relation = new RegExp(`<Relationship\\b[^>]*Id="${footerRid}"[^>]*>`).exec(relsXml)
       const target = relation ? xmlAttr(relation[0], 'Target') : undefined

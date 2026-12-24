@@ -10485,7 +10485,8 @@
       "groupPanel": "Panel",
       "groupTools": "Tools",
       "groupSession": "Session",
-      "openInCanvas": "Open in infinite canvas"
+      "openInCanvas": "Open in infinite canvas",
+      "openWorkbench": "Full-screen chat workbench"
     },
     "floatMode": "Float Mode",
     "handleHint": "Click or drag right to open AI workspace",
@@ -27961,7 +27962,16 @@
       "backAria": "Back to plans",
       "title": "New plan",
       "submit": "Create plan"
-    }
+    },
+    "statusDraft": "Draft",
+    "statusArchived": "Archived",
+    "goalEmpty": "No goal description yet",
+    "viewDetail": "View details",
+    "stepStatusAria": "Step status",
+    "stepPriorityAria": "Step priority",
+    "estimatedMinutes": "About {count} min",
+    "totalSteps": "{count} steps total",
+    "emptyStepsHint": "No steps yet. Click \"Add step\" below to start planning."
   },
   "subagent": {
     "toolCallsTitle": "{n} tool calls",
@@ -35277,7 +35287,11 @@
     "searchPlaceholder": "Search name, description, or skill",
     "searchAria": "Search agents",
     "noMatch": "No agent matches “{keyword}”. Try another term or clear the search to see all.",
-    "autoRefresh": "Auto-refreshes every 5s · last {time}"
+    "autoRefresh": "Auto-refreshes every 5s · last {time}",
+    "duplicateTitle": "Found {count} duplicate-name groups",
+    "duplicateHint": "Keep the most active one per group; {count} can be cleaned up",
+    "duplicateSelect": "Select {count} extras",
+    "duplicateSelected": "{count} selected"
   },
   "createdAgentsAll": {
     "loading": "Merging agents from all three systems…",
@@ -36531,7 +36545,8 @@
     "guestAction": "Sign in to view",
     "guestNotifyTitle": "Sign in to turn on desktop notifications",
     "guestNotifyDesc": "Sign in first, then come back and turn on desktop notifications",
-    "tileGuestAria": "Sign in to view {label}"
+    "tileGuestAria": "Sign in to view {label}",
+    "askWhyAction": "Ask why"
   },
   "masterRunControl": {
     "compactTitle": "Control a specific task",
@@ -36648,7 +36663,9 @@
     "switched": "Model tier switched to {label}",
     "switchedDesc": "The supervisor and every agent it dispatches use this tier from the next message",
     "failed": "Could not switch tier",
-    "retryLater": "Try again later"
+    "retryLater": "Try again later",
+    "triggerAria": "Model tier: {label}, click to switch",
+    "listAria": "Model tier"
   },
   "masterContextCapsule": {
     "labelOff": "Without this page",
@@ -40089,7 +40106,48 @@
     "revokeTitle": "Revoke Personal WeChat Secretary binding?",
     "revokeDesc": "Revoking disables the helper immediately and deletes uploaded transfer stats and group chat digests from the platform. To restore, generate a new binding code and run bind in the helper again.",
     "revokeConfirm": "Revoke and delete digests",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "reportCatDailyNewsLabel": "Daily AI news",
+    "reportCatDailyNewsDesc": "Send a daily AI news summary at 8:00",
+    "reportCatApprovalLabel": "Approval reminders",
+    "reportCatApprovalDesc": "Remind me of pending approvals; approve or reject directly in WeChat",
+    "reportCatPublishLabel": "Publishing complete",
+    "reportCatPublishDesc": "Summarize results when a publishing task finishes",
+    "reportCatKeepaliveLabel": "Keepalive and system alerts",
+    "reportCatKeepaliveDesc": "Account keepalive failures, service errors, and other alerts",
+    "reportCatScheduledLabel": "Scheduled tasks and 24/7 shifts",
+    "reportCatScheduledDesc": "Due reminders, scheduled dispatch, and patrol failure alerts",
+    "reportCatAutomationLabel": "Automation rules",
+    "reportCatAutomationDesc": "Notify the master when my automation rules succeed or fail",
+    "reportCatExecutionLabel": "Master runs and background tasks",
+    "reportCatExecutionDesc": "Reports on master runs and background dispatch completion",
+    "reportCatSiteNoticeLabel": "In-app notifications",
+    "reportCatSiteNoticeDesc": "Sync in-app messages and system notices to WeChat",
+    "reportCatWechatTransferLabel": "Personal WeChat transfer digest",
+    "reportCatWechatTransferDesc": "Daily summary of WeChat transfers received and sent, with payment reminders (local read-only access, or a read-only summary uploaded by the desktop helper)",
+    "reportCatWechatGroupDigestLabel": "Personal WeChat group highlights",
+    "reportCatWechatGroupDigestDesc": "Daily highlights and @mentions from all group chats (local read-only access, or a read-only summary uploaded by the desktop helper)",
+    "reportSavedToast": "Master reporting settings saved",
+    "reportSaveFailedToast": "Failed to save master reporting settings",
+    "reportEnableAll": "Enable all",
+    "reportSaving": "Saving…",
+    "reportSaveSettings": "Save settings",
+    "reportSaved": "Saved",
+    "reportSummary": "{total} items · {enabled} enabled",
+    "reportTitle": "Master secretary · Reporting settings",
+    "reportDesc": "Choose what the master watches and reports to WeChat in one place. Disabled items stay in-app and in shift reports only. You can also send /汇报 in WeChat to view or toggle them.",
+    "reportLoadFailed": "Failed to load master reporting settings",
+    "reportLoading": "Loading master reporting settings…",
+    "reportSwitchAria": "WeChat reporting for {label}",
+    "reportPersonalTimeTitle": "Personal WeChat daily report time",
+    "reportPersonalTimeDesc": "At this time (UTC+8), send the personal WeChat transfer digest and group highlights. Reads only the local message store of the signed-in personal WeChat; never sends messages or initiates payments.",
+    "reportQuietTitle": "Quiet hours",
+    "reportQuietDesc": "Regular reports are muted during quiet hours; approval reminders and keepalive alerts are urgent and still delivered.",
+    "reportQuietSwitchAria": "Enable quiet hours",
+    "reportQuietFrom": "From",
+    "reportQuietUntil": "To next/same day",
+    "reportTimezoneNote": "(UTC+8)",
+    "reportTimeInvalid": "Start time and end time cannot be the same."
   },
   "canvasUi": {
     "alignLeft": "Align left",
@@ -40584,7 +40642,10 @@
     "headerPlaceholder": "Leave empty to hide the header",
     "footerContent": "Footer text",
     "footerPlaceholder": "Leave empty to hide the footer",
-    "pageHint": "Header and footer appear as centered plain text. After changing paper, orientation, or margins, saving applies them to previews and downloaded Word files.",
+    "watermarkContent": "Text watermark",
+    "watermarkPlaceholder": "Leave blank for no watermark (e.g. Internal)",
+    "footerPageNumber": "Show automatic page numbers in footer",
+    "pageHint": "Headers and footers are centered; add a text watermark and automatic footer page numbers. Save after changing paper, orientation, or margins to update the preview and downloaded Word file.",
     "tablesSection": "Document tables",
     "itemCount": "{count}",
     "modifiedTables": "{count} modified",

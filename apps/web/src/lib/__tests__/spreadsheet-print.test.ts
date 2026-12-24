@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   buildSpreadsheetPrintHtml,
   DEFAULT_SPREADSHEET_PRINT_OPTIONS,
+  parseSpreadsheetPrintRange,
   PRINT_ROOT_ID,
   printHtmlDocument,
   type SpreadsheetPrintInput,
@@ -141,6 +142,70 @@ describe('表格打印文档生成', () => {
     expect(html).not.toContain('<div class="print-header">')
     expect(html).toContain('.sheet-table{width:auto;}')
     expect(html).toContain('data-width="300"')
+  })
+
+  it('按打印区域裁剪行列并保留区域内合并与样式，非法区域退回实际内容范围', () => {
+    expect(parseSpreadsheetPrintRange('a1:c3')).toEqual({
+      startRow: 0,
+      endRow: 2,
+      startCol: 0,
+      endCol: 2,
+    })
+    expect(parseSpreadsheetPrintRange('$C$3:$A$1')).toEqual({
+      startRow: 0,
+      endRow: 2,
+      startCol: 0,
+      endCol: 2,
+    })
+    expect(parseSpreadsheetPrintRange('A1:')).toBeNull()
+    expect(parseSpreadsheetPrintRange('1A:2B')).toBeNull()
+    expect(parseSpreadsheetPrintRange('')).toBeNull()
+
+    const input: SpreadsheetPrintInput = {
+      title: '裁剪测试',
+      activeSheetName: '数据',
+      sheets: [
+        {
+          name: '数据',
+          rows: [
+            ['甲', '乙', '丙'],
+            ['一', '二', '三'],
+            ['四', '五', '六'],
+          ],
+          startRow: 0,
+          startCol: 0,
+          merges: ['B2:C2'],
+          styles: { B2: { bold: true, fill: '#EEEEEE' } },
+          colWidths: { 0: 90, 1: 110, 2: 130 },
+        },
+      ],
+    }
+    const html = buildSpreadsheetPrintHtml(input, {
+      ...DEFAULT_SPREADSHEET_PRINT_OPTIONS,
+      printRange: 'B2:C3',
+      header: '',
+      footer: '',
+    })
+    expect(html).not.toContain('>甲</td>')
+    expect(html).not.toContain('>丙</td>')
+    expect(html).not.toContain('>四</td>')
+    expect(html).toContain('colspan="2"')
+    expect(html).toContain('>二</td>')
+    expect(html).not.toContain('>三</td>')
+    expect(html).toContain('>五</td>')
+    expect(html).toContain('>六</td>')
+    expect(html).toContain('font-weight:700')
+    expect(html).toContain('background-color:#EEEEEE')
+    expect(html).toContain('data-width="240"')
+
+    const invalid = buildSpreadsheetPrintHtml(input, {
+      ...DEFAULT_SPREADSHEET_PRINT_OPTIONS,
+      printRange: 'not-a-range',
+      header: '',
+      footer: '',
+    })
+    expect(invalid).toContain('>甲</td>')
+    expect(invalid).toContain('>六</td>')
   })
 })
 

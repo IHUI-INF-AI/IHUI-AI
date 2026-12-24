@@ -498,6 +498,27 @@ export async function readArtifactMeta(
   return meta
 }
 
+/** 发布前清理崩溃遗留的半成品临时目录与未登记版本目录（此时持有制品锁，无并发写者）。 */
+async function cleanupAbandonedArtifactVersions(
+  folder: string,
+  versions: ArtifactVersion[],
+): Promise<void> {
+  const named = new Set(versions.map((v) => `v${v.n}`))
+  let entries: Array<{ name: string }>
+  try {
+    entries = await fs.readdir(folder, { withFileTypes: true })
+  } catch {
+    return
+  }
+  for (const entry of entries) {
+    const name = String(entry.name)
+    const abandonedTmp = name.startsWith('.v') && name.endsWith('.tmp')
+    const unnamedVersion = /^v\d+$/.test(name) && !named.has(name)
+    if (!abandonedTmp && !unnamedVersion) continue
+    await fs.rm(join(folder, name), { recursive: true, force: true }).catch(() => undefined)
+  }
+}
+
 export async function listArtifactMetas(env: NodeJS.ProcessEnv = process.env): Promise<{
   artifacts: ArtifactMeta[]
   broken: Array<{ folder: string; error: string }>
@@ -1337,6 +1358,7 @@ export async function publishArtifact(
       const folder = join(artifactsDir(env), id)
       const vdir = join(folder, `v${n}`)
       const tmpDir = join(folder, `.v${n}.${process.pid}.${randomBytes(3).toString('hex')}.tmp`)
+      await cleanupAbandonedArtifactVersions(folder, existing?.versions ?? [])
       await fs.mkdir(tmpDir, { recursive: true, mode: 0o700 })
       try {
         // 带入上一版全部文件，再应用删除与新增。
@@ -1400,7 +1422,10 @@ export async function publishArtifact(
           if (e instanceof ArtifactError) throw e
         }
         await fs.rename(tmpDir, vdir)
-        const now = new Date().toISOString()
+        const priorStamps = [existing?.updated, prev?.time]
+          .map((s) => (s ? Date.parse(s) : NaN))
+          .filter((t) => Number.isFinite(t))
+        const now = new Date(Math.max(Date.now(), ...priorStamps.map((t) => t + 1))).toISOString()
         const version: ArtifactVersion = {
           n,
           time: now,
@@ -1651,6 +1676,9 @@ export async function deleteArtifact(
   const ref = parseArtifactRef(idInput)
   if (!ref)
     throw new ArtifactError('bad_ref', `artifact ${JSON.stringify(idInput)} isn't an id or address`)
+  // 对齐上游：删除已分享制品先下线分享链接并清理分享状态；下线失败（包括 share.json 损坏）则保留制品与分享记录，避免丢令牌。
+  const { unshareArtifact } = await import('./relay-magpie-artifacts-share.js')
+  await unshareArtifact(ref.id, env)
   return withArtifactLock(async () => {
     const lock = await acquireFileLock(join(artifactsDir(env), '.lock'))
     try {

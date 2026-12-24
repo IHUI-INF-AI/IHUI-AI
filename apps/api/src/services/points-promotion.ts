@@ -144,18 +144,31 @@ export function toPublicPointsPromotion(promo: ActivePointsPromotion): PublicPoi
   }
 }
 
+/** 活动折后价/倍率相对采购成本的最低加成倍数(与折扣下限 0.60 同一口径)。 */
+const MIN_PROMOTION_COST_MARKUP = 1.8
+
 /**
  * 对基础倍率应用活动折扣。0(免费)保持 0;无活动/原价活动返回基础值;
  * 结果保留两位小数,与界面展示和实际扣费使用同一数值。
+ *
+ * 传入 costPer1k(输入/输出两侧较高的采购成本,分/千 token)时:
+ * 活动折后倍率不得低于成本×1.8;日常倍率本身已低于保底线时退回日常倍率,
+ * 不借活动亏钱,也不允许活动价高于日常价。成本缺失(0/null)沿用原折扣。
  */
 export function applyPromotionToMultiplier(
   baseMultiplier: number,
   discountMultiplier?: number | null,
+  costPer1k?: number | null,
 ): number {
   if (!Number.isFinite(baseMultiplier) || baseMultiplier <= 0) return baseMultiplier
   if (discountMultiplier === null || discountMultiplier === undefined) return baseMultiplier
   if (discountMultiplier >= 1) return baseMultiplier
-  return Number((baseMultiplier * discountMultiplier).toFixed(2))
+  const discounted = Number((baseMultiplier * discountMultiplier).toFixed(2))
+  const cost =
+    typeof costPer1k === 'number' && Number.isFinite(costPer1k) ? costPer1k : 0
+  if (cost <= 0) return discounted
+  const floor = Number((cost * MIN_PROMOTION_COST_MARKUP).toFixed(2))
+  return Math.max(discounted, Math.min(baseMultiplier, floor))
 }
 
 /**
@@ -168,8 +181,6 @@ export function applyPromotionToMultiplier(
  *   · 日常价低于成本×3 的历史行,折后不得跌破成本×1.8,跌破时退回日常价(不借活动亏钱);
  *   · 成本缺失(0/null)不猜,沿用原折扣。
  */
-const MIN_PROMOTION_COST_MARKUP = 1.8
-
 export function applyPromotionToUnitPrice(
   baseUnitPrice: number,
   discountMultiplier?: number | null,

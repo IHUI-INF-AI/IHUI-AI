@@ -27,6 +27,11 @@ import {
   resolveArtifactLocalPath,
 } from '../src/services/relay-magpie-artifacts.js'
 import magpieArtifactsPageRoutes from '../src/routes/magpie-artifacts-page.js'
+import { uploadArtifactAsset } from '../src/services/relay-magpie-artifacts-runtime.js'
+import {
+  resolveCommentThread,
+  startCommentThread,
+} from '../src/services/relay-magpie-artifacts-comments.js'
 
 let root = ''
 let prevDir: string | undefined
@@ -353,6 +358,27 @@ describe('artifacts MCP tools', () => {
     const read = await callArtifactsMcpTool('read_artifact', { id: pubData.id }, caller)
     expect(textOf(read)).toContain('version: 2 of 2')
     expect(textOf(read)).toContain('v2')
+    expect(textOf(read)).toContain('assets: 0\nopen comments: 0')
+    await uploadArtifactAsset(pubData.id, Buffer.from('logo'), 'image/png')
+    const openThread = await startCommentThread(pubData.id, {
+      text: 'please fix',
+      version: 2,
+      author: 'Li',
+    })
+    await startCommentThread(pubData.id, { text: 'old', version: 2, author: 'Li' })
+    const resolvedThread = (await startCommentThread(pubData.id, {
+      text: 'done',
+      version: 2,
+      author: 'Li',
+    })) as typeof openThread
+    await resolveCommentThread(pubData.id, openThread.id, true)
+    await resolveCommentThread(pubData.id, resolvedThread.id, true)
+    const summarized = await callArtifactsMcpTool('read_artifact', { id: pubData.id }, caller)
+    expect(textOf(summarized)).toContain('assets: 1 (4 bytes)\nopen comments: 1')
+    expect(summarized.structuredContent).toMatchObject({
+      assets: { count: 1, bytes: 4 },
+      openComments: 1,
+    })
     const old = await callArtifactsMcpTool(
       'read_artifact',
       { id: `${pubData.id}@1`, path: 'app.js' },

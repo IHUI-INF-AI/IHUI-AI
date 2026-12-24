@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import type { PlanStep, PlanStepStatus, PlanPriority } from '@ihui/shared/plan/index'
 import { StepItem } from './StepItem'
 import { makeDragEndHandler } from '@/lib/ui-handlers'
@@ -31,6 +32,7 @@ export function StepList({
   onReorder,
   draggable = true,
 }: StepListProps) {
+  const t = useTranslations('plan')
   const [dragIndex, setDragIndex] = React.useState<number | null>(null)
   const [overIndex, setOverIndex] = React.useState<number | null>(null)
 
@@ -66,7 +68,7 @@ export function StepList({
   if (steps.length === 0) {
     return (
       <div className="rounded-md py-8 text-center text-body text-muted-foreground">
-        暂无步骤,点击下方"添加步骤"开始规划
+        {t('emptyStepsHint')}
       </div>
     )
   }

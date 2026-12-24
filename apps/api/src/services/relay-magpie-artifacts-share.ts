@@ -653,12 +653,16 @@ const VISITOR_EMAIL_NET_CHECKS_PER_HOUR = 60
 interface ShareVisitorNetBucket {
   codes: number[]
   checks: number[]
+  bundles: number[]
+  assets: number[]
 }
 
 interface ShareVisitorNetState {
   version: number
   networks: Record<string, ShareVisitorNetBucket>
 }
+
+export type ShareAddressRateKind = 'codes' | 'checks' | 'bundles' | 'assets'
 
 function visitorNetPath(env: NodeJS.ProcessEnv): string {
   return join(artifactsDir(env), SHARE_VISITOR_NET_NAME)
@@ -671,17 +675,24 @@ function visitorNetPath(env: NodeJS.ProcessEnv): string {
 async function consumeShareVisitorNet(
   env: NodeJS.ProcessEnv,
   ipInput: string,
-  kind: 'codes' | 'checks',
+  kind: ShareAddressRateKind,
   limit: number,
   now: number,
 ): Promise<void> {
   const ip = ipInput.trim()
   if (!ip) return
   const key = createHash('sha256').update(ip).digest('hex')
-  let state: ShareVisitorNetState = { version: 1, networks: {} }
+  let state: ShareVisitorNetState = {
+    version: 1,
+    networks: {},
+  }
+  const numberList = (v: unknown): number[] =>
+    Array.isArray(v)
+      ? v.filter((n): n is number => typeof n === 'number' && Number.isFinite(n))
+      : []
   try {
     const parsed = JSON.parse(await fs.readFile(visitorNetPath(env), 'utf8')) as {
-      networks?: Record<string, { codes?: unknown; checks?: unknown }>
+      networks?: Record<string, Record<string, unknown>>
     }
     if (
       parsed &&
@@ -690,13 +701,12 @@ async function consumeShareVisitorNet(
       typeof parsed.networks === 'object'
     ) {
       for (const [netKey, bucket] of Object.entries(parsed.networks)) {
-        const codes = Array.isArray(bucket?.codes)
-          ? bucket.codes.filter((n): n is number => typeof n === 'number' && Number.isFinite(n))
-          : []
-        const checks = Array.isArray(bucket?.checks)
-          ? bucket.checks.filter((n): n is number => typeof n === 'number' && Number.isFinite(n))
-          : []
-        state.networks[netKey] = { codes, checks }
+        state.networks[netKey] = {
+          codes: numberList(bucket?.codes),
+          checks: numberList(bucket?.checks),
+          bundles: numberList(bucket?.bundles),
+          assets: numberList(bucket?.assets),
+        }
       }
     }
   } catch {
@@ -707,21 +717,51 @@ async function consumeShareVisitorNet(
   for (const [netKey, bucket] of Object.entries(state.networks)) {
     bucket.codes = bucket.codes.filter((at) => at > cutoffDay)
     bucket.checks = bucket.checks.filter((at) => at > cutoffDay)
-    if (bucket.codes.length === 0 && bucket.checks.length === 0) delete state.networks[netKey]
+    bucket.bundles = bucket.bundles.filter((at) => at > cutoffHour)
+    bucket.assets = bucket.assets.filter((at) => at > cutoffHour)
+    if (
+      bucket.codes.length === 0 &&
+      bucket.checks.length === 0 &&
+      bucket.bundles.length === 0 &&
+      bucket.assets.length === 0
+    )
+      delete state.networks[netKey]
   }
-  const bucket = state.networks[key] ?? { codes: [], checks: [] }
+  const bucket = state.networks[key] ?? { codes: [], checks: [], bundles: [], assets: [] }
   const recent = bucket[kind].filter((at) => at > cutoffHour).length
   if (recent >= limit) {
-    throw new ArtifactError(
-      'too_many_requests',
+    const message =
       kind === 'codes'
         ? 'too many verification codes from this network'
-        : 'too many verification code checks from this network',
-    )
+        : kind === 'checks'
+          ? 'too many verification code checks from this network'
+          : kind === 'bundles'
+            ? 'too many bundle requests from this network this hour; try again later'
+            : 'too many asset requests from this network this hour; try again later'
+    throw new ArtifactError('too_many_requests', message)
   }
   bucket[kind].push(now)
   state.networks[key] = bucket
   await atomicWrite(visitorNetPath(env), JSON.stringify(state))
+}
+
+/** 分享公开请求按地址每小时限额（落盘共享 withShareLock，只存地址摘要）。 */
+export async function allowShareAddressRate(
+  ipInput: string,
+  kind: 'bundles' | 'assets',
+  limit: number,
+  now = Date.now(),
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<boolean> {
+  try {
+    await withShareLock(env, async () => {
+      await consumeShareVisitorNet(env, ipInput, kind, limit, now)
+    })
+    return true
+  } catch (e) {
+    if (e instanceof ArtifactError && e.code === 'too_many_requests') return false
+    throw e
+  }
 }
 
 function visitorEmailSenderDefault(): VisitorEmailSender {

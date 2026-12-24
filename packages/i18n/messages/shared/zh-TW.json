@@ -1273,7 +1273,8 @@
       "reloadPluginsSkillCount": "技能 {count}",
       "reloadPluginsCommandList": "可用指令",
       "reloadPluginsNoCommand": "找不到可用指令"
-    }
+    },
+    "workbenchBackToChat": "返回一般對話"
   },
   "richAnchorProbe": {
     "flow": "<action>正在注入</action><detail>{target}</detail>"

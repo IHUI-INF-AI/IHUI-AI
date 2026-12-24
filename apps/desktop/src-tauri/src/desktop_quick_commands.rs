@@ -1423,6 +1423,35 @@ fn hotkey_command(keys: &[&str]) -> QuickCommand {
     }
 }
 
+/// 按序号切换到第 N 个标签页(浏览器/编辑器通用 Ctrl+1..9,第 9 个也是「最后一个标签页」)。
+/// 只做整句别名匹配,不接管「关闭标签页」等破坏性操作;先去掉可选的「切换到/转到/switch to」前缀与空白。
+fn parse_tab_index_alias(lower: &str) -> Option<&'static str> {
+    const ALIASES: &[(&[&str], &str)] = &[
+        (&["第一个标签页", "第一个标签", "第1个标签页", "第1个标签", "标签页1", "标签1", "第一个tab", "第一个页签", "firsttab", "tab1"], "1"),
+        (&["第二个标签页", "第二个标签", "第2个标签页", "第2个标签", "标签页2", "标签2", "第二个tab", "第二个页签", "secondtab", "tab2"], "2"),
+        (&["第三个标签页", "第三个标签", "第3个标签页", "第3个标签", "标签页3", "标签3", "第三个tab", "第三个页签", "thirdtab", "tab3"], "3"),
+        (&["第四个标签页", "第四个标签", "第4个标签页", "第4个标签", "标签页4", "标签4", "第四个tab", "第四个页签", "fourthtab", "tab4"], "4"),
+        (&["第五个标签页", "第五个标签", "第5个标签页", "第5个标签", "标签页5", "标签5", "第五个tab", "第五个页签", "fifthtab", "tab5"], "5"),
+        (&["第六个标签页", "第六个标签", "第6个标签页", "第6个标签", "标签页6", "标签6", "第六个tab", "第六个页签", "sixthtab", "tab6"], "6"),
+        (&["第七个标签页", "第七个标签", "第7个标签页", "第7个标签", "标签页7", "标签7", "第七个tab", "第七个页签", "seventhtab", "tab7"], "7"),
+        (&["第八个标签页", "第八个标签", "第8个标签页", "第8个标签", "标签页8", "标签8", "第八个tab", "第八个页签", "eighthtab", "tab8"], "8"),
+        (&["第九个标签页", "第九个标签", "第9个标签页", "第9个标签", "标签页9", "标签9", "第九个tab", "第九个页签", "最后一个标签页", "最后一个标签", "最后一个tab", "lasttab", "tab9"], "9"),
+    ];
+    let trimmed = lower.trim();
+    let mut core = trimmed;
+    for prefix in ["切换到", "切到", "转到", "switch to ", "go to "] {
+        if let Some(rest) = trimmed.strip_prefix(prefix) {
+            core = rest.trim();
+            break;
+        }
+    }
+    let compact: String = core.chars().filter(|c| !c.is_whitespace()).collect();
+    ALIASES
+        .iter()
+        .find(|(aliases, _)| aliases.contains(&compact.as_str()))
+        .map(|(_, key)| *key)
+}
+
 /// 常用编辑快捷键的自然说法别名:复用既有 Hotkey/PressKey 与安全内核,
 /// 只做整句精确匹配(如「复制」「粘贴」「保存」「回车」),不新增底层动作。
 fn parse_shortcut_alias(s: &str) -> Option<QuickCommand> {
@@ -1439,6 +1468,24 @@ fn parse_shortcut_alias(s: &str) -> Option<QuickCommand> {
         "查找" | "find" => return Some(hotkey_command(&["Ctrl", "F"])),
         "打印" | "print" => return Some(hotkey_command(&["Ctrl", "P"])),
         "另存为" | "保存为" | "save as" => return Some(hotkey_command(&["Ctrl", "Shift", "S"])),
+        "打开文件" | "open file" => return Some(hotkey_command(&["Ctrl", "O"])),
+        "新建窗口" | "新窗口" | "open new window" | "new window" => {
+            return Some(hotkey_command(&["Ctrl", "N"]))
+        }
+        "地址栏" | "聚焦地址栏" | "打开地址栏" | "focus address bar" | "address bar" => {
+            return Some(hotkey_command(&["Ctrl", "L"]))
+        }
+        "下载内容" | "打开下载" | "查看下载" | "downloads" => {
+            return Some(hotkey_command(&["Ctrl", "J"]))
+        }
+        "添加书签" | "收藏当前页" | "收藏这个页面" | "bookmark this page" => {
+            return Some(hotkey_command(&["Ctrl", "D"]))
+        }
+        "开发者工具" | "打开开发者工具" | "devtools" | "developer tools" => {
+            return Some(QuickCommand::PressKey {
+                key: "F12".to_string(),
+            })
+        }
         "粘贴纯文本" | "粘贴为纯文本" | "纯文本粘贴" | "paste as plain text" | "paste plain text" => {
             return Some(hotkey_command(&["Ctrl", "Shift", "V"]))
         }
@@ -1524,6 +1571,9 @@ fn parse_shortcut_alias(s: &str) -> Option<QuickCommand> {
             })
         }
         _ => {}
+    }
+    if let Some(index) = parse_tab_index_alias(&lower) {
+        return Some(hotkey_command(&["Ctrl", index]));
     }
     let key = match lower.as_str() {
         "回车" | "换行" | "enter" | "return" => "Enter",
@@ -2787,6 +2837,35 @@ mod tests {
                 },
             ]
         );
+    }
+
+    #[test]
+    fn parses_browser_tab_and_file_shortcut_aliases() {
+        let hotkey = |keys: &[&str]| QuickCommand::Hotkey {
+            keys: keys.iter().map(|key| key.to_string()).collect(),
+        };
+        assert_eq!(parse("打开文件").unwrap(), hotkey(&["Ctrl", "O"]));
+        assert_eq!(parse("新建窗口").unwrap(), hotkey(&["Ctrl", "N"]));
+        assert_eq!(parse("聚焦地址栏").unwrap(), hotkey(&["Ctrl", "L"]));
+        assert_eq!(parse("下载内容").unwrap(), hotkey(&["Ctrl", "J"]));
+        assert_eq!(parse("添加书签").unwrap(), hotkey(&["Ctrl", "D"]));
+        assert_eq!(
+            parse("开发者工具").unwrap(),
+            QuickCommand::PressKey {
+                key: "F12".to_string()
+            }
+        );
+        assert_eq!(parse("第一个标签页").unwrap(), hotkey(&["Ctrl", "1"]));
+        assert_eq!(parse("切换到第 3 个标签页").unwrap(), hotkey(&["Ctrl", "3"]));
+        assert_eq!(parse("第二个标签").unwrap(), hotkey(&["Ctrl", "2"]));
+        assert_eq!(parse("go to tab 4").unwrap(), hotkey(&["Ctrl", "4"]));
+        assert_eq!(parse("最后一个标签页").unwrap(), hotkey(&["Ctrl", "9"]));
+        assert_eq!(parse("last tab").unwrap(), hotkey(&["Ctrl", "9"]));
+        // 破坏性标签操作与「关闭所有」仍不进入本地捷径,交回模型与确认流。
+        assert!(parse("关闭标签页").is_none());
+        assert!(parse("关闭当前标签页").is_none());
+        assert!(parse("关闭所有标签页").is_none());
+        assert!(parse("第十个标签页").is_none());
     }
 
     #[test]
