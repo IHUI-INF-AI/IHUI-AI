@@ -541,7 +541,7 @@ export async function deriveFilingTask(taskId: string, userId?: string | null) {
     .where(eq(finFilingTask.id, taskId))
     .returning()
 
-  // 印花税/企业所得税算出税额后自动落一张计提草稿凭证(幂等、不过账);
+  // 印花税/企业所得税/附加税算出税额后自动落一张计提草稿凭证(幂等、不过账);
   // 其他税种/零税额不生成;失败只进 warnings,不回滚取数结果。
   const accrual = await tryAccrualAfterDerive(updated!, userId ?? null)
   if (accrual.warning) result.warnings.push(accrual.warning)

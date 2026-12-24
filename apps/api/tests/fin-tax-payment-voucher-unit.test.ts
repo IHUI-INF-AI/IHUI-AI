@@ -38,7 +38,7 @@ function codeOf(fn: () => unknown): string | null {
   }
 }
 
-describe('buildTaxPaymentDraft:增值税/印花税/企业所得税/个人所得税', () => {
+describe('buildTaxPaymentDraft:增值税/印花税/企业所得税/个人所得税/附加税', () => {
   it('增值税:借 222106 未交增值税 / 贷 1002,冲减月末结转的未交增值税', () => {
     const d = buildTaxPaymentDraft(
       task({ taxType: 'VAT', period: '2026-03', taxAmount: '1300.00', paidAmount: '1300.00' }),
@@ -97,14 +97,52 @@ describe('buildTaxPaymentDraft:增值税/印花税/企业所得税/个人所得�
     expect(d.lines[1]).toMatchObject({ accountCode: '1002', direction: 'credit', amount: '88.80' })
   })
 
+  it('附加税:按 7:3:2 借 222107/222108/222109,贷 1002 总额', () => {
+    const d = buildTaxPaymentDraft(
+      task({
+        taxType: 'SURTAX',
+        period: '2026-Q1',
+        status: 'accepted',
+        taxAmount: '120.00',
+        paidAmount: '120.00',
+      }),
+      '2026-04-15',
+    )
+    expect(d).toMatchObject({
+      taxType: 'SURTAX',
+      taxLabel: '附加税',
+      voucherPeriod: '2026-04',
+      voucherDate: '2026-04-15',
+      amount: '120.00',
+      summary: '2026-04 缴纳附加税(所属期 2026-Q1)',
+    })
+    expect(d.lines.map((l) => [l.accountCode, l.direction, l.amount])).toEqual([
+      ['222107', 'debit', '70.00'],
+      ['222108', 'debit', '30.00'],
+      ['222109', 'debit', '20.00'],
+      ['1002', 'credit', '120.00'],
+    ])
+  })
+
+  it('附加税一分钱缴款只保留有金额的分项,贷方银行仍为总额', () => {
+    const d = buildTaxPaymentDraft(
+      task({ taxType: 'SURTAX', taxAmount: '0.01', paidAmount: '0.01' }),
+      '2026-04-15',
+    )
+    expect(d.lines.map((l) => [l.accountCode, l.direction, l.amount])).toEqual([
+      ['222107', 'debit', '0.01'],
+      ['1002', 'credit', '0.01'],
+    ])
+  })
+
   it('sourceRef 按任务 id 固定,重复触发走同一幂等键', () => {
     expect(taxPaymentSourceRef('abc')).toBe('tax-payment:abc')
   })
 })
 
 describe('buildTaxPaymentDraft:拒绝边界(不猜不静默)', () => {
-  it('不支持的税种一律拒绝(附加税等需分项拆分,不自动制单)', () => {
-    for (const taxType of ['SURTAX', 'CONSUMPTION', 'PROPERTY', 'LAND_USE', 'OTHER']) {
+  it('不支持的税种一律拒绝(消费税/房产税等无自动制单口径)', () => {
+    for (const taxType of ['CONSUMPTION', 'PROPERTY', 'LAND_USE', 'VEHICLE_VESSEL', 'OTHER']) {
       expect(codeOf(() => buildTaxPaymentDraft(task({ taxType }), '2026-04-10'))).toBe(
         'TAX_PAYMENT_UNSUPPORTED',
       )
