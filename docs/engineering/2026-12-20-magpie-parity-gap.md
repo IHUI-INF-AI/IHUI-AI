@@ -3801,3 +3801,14 @@
 - **验证读数**：`relay-magpie-artifacts-admin-gui.test.ts` **5/5**、`relay-magpie-artifacts-admin-route.test.ts` **2/2**，合计 **7/7** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有 `artifactsAdminRequest`、`Card`/`Button`/`Input`/`Label`、对话框遮罩与错误提示模式，以及 `/api/admin/relay/artifacts/share-site|types|new|import` 管理员接口；未新增请求封装、第二套接口或制品存储。本面板为管理员运维后台，平台独占：Web 管理端。
 - **边界说明**：当前隔离快照不含完整 `apps/web` 依赖图，未运行整站 Web 类型检查；未做真实浏览器截图验收（本机禁止另起 Chromium/Playwright 内核），生产独立服务器尚未部署本批。
+
+### 第 508 批（2026-12-24）：分享访问管理接口与 CLI（ACL、邀请链接、待审批）
+
+- **缺口与目标**：上游 `POST /api/artifacts/share-access` 与 `magpie artifacts share-access` 可按制品查看与调整访问模式、默认角色、评论开关、ACL 名单、邀请链接和访客申请审批；本仓分享服务已有 `getShareAccess`/`setShareAccess`/`createShareInviteLink`/`revokeShareInviteLink`，但管理员接口和 CLI 尚未暴露。
+- **实现**：
+  - `apps/api/src/routes/admin/relay-artifacts.ts`：新增 `GET /api/admin/relay/artifacts/share-access?id=` 与 `POST /api/admin/relay/artifacts/share-access`；POST 按 `action` 分发查询、创建邀请链接、撤销邀请链接和默认更新，支持 camelCase 与 snake_case 字段，非法 `comments` 与未知 `action` 返回 400，错误状态复用 `artifactManageErrorStatus` 映射（未分享 409、不存在 404）。
+  - `scripts/relay-gateway-cli.mjs`：新增 `artifacts share-access <id> [access|default-role|comments|invite-email|invite-visitor|deny|remove|approve|deny-request|invite-link|revoke-link ...]`，支持 `--json`、`--max-uses`、`--ttl-hours`，新增 `printShareAccess` 输出访问模式、ACL 名单、邀请链接与待审批申请。
+  - 测试：管理员路由测试新增分享访问端到端用例（未分享 409、ACL 更新、查询、邀请链接创建与撤销、重复撤销、缺链接/未知 action/非法 comments/缺 id 均 400）；CLI 测试新增查询、JSON 输出、邀请邮箱、评论开关、审批、创建与撤销邀请链接、缺参与未知子命令断言。
+- **验证读数**：`relay-magpie-artifacts-admin-route.test.ts` **3/3**、`scripts/tests/relay-gateway-cli.test.mjs` **8/8** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有 `relay-magpie-artifacts-share.ts` 的 `getShareAccess`/`setShareAccess`/`createShareInviteLink`/`revokeShareInviteLink` 与 `artifactManageErrorStatus`，未新增第二套 ACL、邀请链接或审批逻辑；CLI 复用既有 `callApi` 与参数解析。本能力为管理员运维接口与 CLI，平台独占：管理端/命令行。
+- **边界说明**：管理员界面暂未嵌入分享访问编辑器；分享页访客侧余下的二维码/`oembed`/菜单交互与登录态查看器仍未落地；未做真实浏览器截图验收，生产独立服务器尚未部署本批。

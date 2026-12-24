@@ -10,6 +10,7 @@ vi.mock('../src/plugins/require-permission.js', () => ({
 
 import relayArtifactsAdminRoutes from '../src/routes/admin/relay-artifacts.js'
 import { artifactData, publishArtifact } from '../src/services/relay-magpie-artifacts.js'
+import { shareArtifactLatest } from '../src/services/relay-magpie-artifacts-share.js'
 
 let root = ''
 let prevDir: string | undefined
@@ -265,5 +266,117 @@ describe('管理员 Magpie Artifacts 接口', () => {
       payload: {},
     })
     expect(missingUrl.statusCode).toBe(400)
+  })
+
+  it('分享访问 ACL、邀请链接与撤销复用分享服务', async () => {
+    const app = Fastify()
+    await app.register(relayArtifactsAdminRoutes, { prefix: '/api/admin' })
+    await app.ready()
+
+    const published = await publishArtifact({
+      html: '<!doctype html><title>Access Artifact</title><p>acl</p>',
+    })
+    const id = published.meta.id
+
+    const unshared = await app.inject({
+      method: 'POST',
+      url: '/api/admin/relay/artifacts/share-access',
+      payload: { id, comments: true },
+    })
+    expect(unshared.statusCode).toBe(409)
+
+    await shareArtifactLatest(id, undefined, undefined, {})
+
+    const updated = await app.inject({
+      method: 'POST',
+      url: '/api/admin/relay/artifacts/share-access',
+      payload: {
+        id,
+        access: 'invited',
+        default_role: 'comment',
+        comments: true,
+        invite_email: 'friend@example.com',
+        invite_role: 'edit',
+      },
+    })
+    expect(updated.statusCode).toBe(200)
+    expect(updated.json()).toMatchObject({
+      code: 0,
+      data: {
+        id,
+        access: 'invited',
+        defaultRole: 'comment',
+        comments: true,
+        acl: [{ subject: 'friend@example.com', role: 'edit', label: 'friend@example.com' }],
+      },
+    })
+
+    const shown = await app.inject({
+      method: 'GET',
+      url: `/api/admin/relay/artifacts/share-access?id=${encodeURIComponent(id)}`,
+    })
+    expect(shown.statusCode).toBe(200)
+    expect(shown.json()).toMatchObject({
+      code: 0,
+      data: { id, access: 'invited', defaultRole: 'comment' },
+    })
+
+    const invite = await app.inject({
+      method: 'POST',
+      url: '/api/admin/relay/artifacts/share-access',
+      payload: { id, action: 'invite', role: 'view', max_uses: 2, ttl_hours: 1 },
+    })
+    expect(invite.statusCode).toBe(200)
+    const inviteBody = invite.json() as {
+      code: number
+      data: { id: string; artifactId: string; url: string; role: string; maxUses: number }
+    }
+    expect(inviteBody.code).toBe(0)
+    expect(inviteBody.data.artifactId).toBe(id)
+    expect(inviteBody.data.role).toBe('view')
+    expect(inviteBody.data.maxUses).toBe(2)
+    expect(inviteBody.data.url).toContain('?invite=')
+
+    const revoked = await app.inject({
+      method: 'POST',
+      url: '/api/admin/relay/artifacts/share-access',
+      payload: { id, action: 'revoke', linkId: inviteBody.data.id },
+    })
+    expect(revoked.statusCode).toBe(200)
+    expect(revoked.json()).toMatchObject({ code: 0, data: { id, revoked: true } })
+
+    const again = await app.inject({
+      method: 'POST',
+      url: '/api/admin/relay/artifacts/share-access',
+      payload: { id, action: 'revoke', linkId: inviteBody.data.id },
+    })
+    expect(again.json()).toMatchObject({ code: 0, data: { revoked: false } })
+
+    const missingLink = await app.inject({
+      method: 'POST',
+      url: '/api/admin/relay/artifacts/share-access',
+      payload: { id, action: 'revoke' },
+    })
+    expect(missingLink.statusCode).toBe(400)
+
+    const badAction = await app.inject({
+      method: 'POST',
+      url: '/api/admin/relay/artifacts/share-access',
+      payload: { id, action: 'weird' },
+    })
+    expect(badAction.statusCode).toBe(400)
+
+    const badComments = await app.inject({
+      method: 'POST',
+      url: '/api/admin/relay/artifacts/share-access',
+      payload: { id, comments: 'yes' },
+    })
+    expect(badComments.statusCode).toBe(400)
+
+    const missingId = await app.inject({
+      method: 'GET',
+      url: '/api/admin/relay/artifacts/share-access',
+    })
+    expect(missingId.statusCode).toBe(400)
   })
 })

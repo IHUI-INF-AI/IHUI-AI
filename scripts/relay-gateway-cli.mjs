@@ -55,7 +55,8 @@ const USAGE = `用法:
   artifacts share-site [地址] [--clear]
   artifacts types [类型]
   artifacts new <类型> [标题...]
-  artifacts import <分享链接>`
+  artifacts import <分享链接>
+  artifacts share-access <id> [access|default-role|comments|invite-email|invite-visitor|deny|remove|approve|deny-request|invite-link|revoke-link ...]`
 
 const VALUE_OPTS = new Set([
   '--api',
@@ -70,6 +71,8 @@ const VALUE_OPTS = new Set([
   '--cwd',
   '--key',
   '--link',
+  '--max-uses',
+  '--ttl-hours',
 ])
 const FLAG_OPTS = new Set(['--json', '--subagent', '--yes', '--reset', '--clear'])
 
@@ -158,6 +161,36 @@ function formatSize(n) {
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1048576) return `${(bytes / 1024).toFixed(1)} KB`
   return `${(bytes / 1048576).toFixed(1)} MB`
+}
+
+function printShareAccess(state) {
+  const id = state?.id || ''
+  const acl = Array.isArray(state?.acl) ? state.acl : []
+  const links = Array.isArray(state?.links) ? state.links : []
+  const requests = Array.isArray(state?.requests) ? state.requests : []
+  process.stdout.write(
+    `分享访问 ${id}：${state?.access || ''} / 默认角色 ${state?.defaultRole || ''} / 评论 ${state?.comments ? '开启' : '关闭'}\n`,
+  )
+  process.stdout.write(acl.length ? `ACL 名单（${acl.length}）:\n` : 'ACL 名单：空\n')
+  for (const entry of acl) {
+    process.stdout.write(
+      `  ${entry.subject}  ${entry.role}${entry.label && entry.label !== entry.subject ? `  (${entry.label})` : ''}\n`,
+    )
+  }
+  process.stdout.write(links.length ? `邀请链接（${links.length}）:\n` : '邀请链接：无\n')
+  for (const link of links) {
+    const exp = link.exp ? new Date(link.exp).toISOString() : '永久'
+    process.stdout.write(
+      `  ${link.id || ''}  ${link.role}  已用 ${link.uses ?? 0}/${link.maxUses ?? 1}  到期 ${exp}  ${link.url || ''}\n`,
+    )
+  }
+  const pending = requests.filter((req) => req.status === 'pending')
+  process.stdout.write(pending.length ? `待审批申请（${pending.length}）:\n` : '待审批申请：无\n')
+  for (const req of pending) {
+    process.stdout.write(
+      `  ${req.id}  ${req.name || ''}  ${req.visitor}${req.note ? `  ${req.note}` : ''}\n`,
+    )
+  }
 }
 
 function printRouteList(list) {
@@ -350,6 +383,93 @@ async function run(ctx, opts, pos) {
       process.stdout.write(
         `已导入制品 ${out?.id || ''}：${out?.title || ''}  v${out?.version ?? 1}  ${out?.url || ''}\n`,
       )
+      return
+    }
+    if (action === 'share-access') {
+      const id = rest[0]
+      if (!id) {
+        throw new Error(
+          '用法: artifacts share-access <id> [access|default-role|comments|invite-email|invite-visitor|deny|remove|approve|deny-request|invite-link|revoke-link ...]',
+        )
+      }
+      const sub = rest[1] || ''
+      const args = rest.slice(2)
+      if (sub === 'invite-link' || sub === 'invite') {
+        const role = args[0] || ''
+        const body = { id, action: 'invite' }
+        if (role) body.role = role
+        if (opts['max-uses'] !== undefined) body.maxUses = Number(opts['max-uses'])
+        if (opts['ttl-hours'] !== undefined) body.ttlHours = Number(opts['ttl-hours'])
+        const out = await callApi(ctx, 'POST', '/api/admin/relay/artifacts/share-access', body)
+        if (opts.json) return printJson(out)
+        process.stdout.write(
+          `已创建邀请链接 ${out?.id || ''}（角色 ${out?.role || role || 'interact'}，可用 ${out?.uses ?? 0}/${out?.maxUses ?? 1} 次）：${out?.url || ''}\n`,
+        )
+        return
+      }
+      if (sub === 'revoke-link' || sub === 'revoke') {
+        const linkId = args[0]
+        if (!linkId) throw new Error('用法: artifacts share-access <id> revoke-link <链接ID或令牌>')
+        const out = await callApi(ctx, 'POST', '/api/admin/relay/artifacts/share-access', {
+          id,
+          action: 'revoke',
+          linkId,
+        })
+        if (opts.json) return printJson(out)
+        process.stdout.write(
+          out?.revoked ? `已撤销邀请链接 ${linkId}\n` : `未找到可撤销的邀请链接 ${linkId}\n`,
+        )
+        return
+      }
+      if (sub) {
+        const body = { id }
+        if (sub === 'access') {
+          if (!args[0]) throw new Error('用法: artifacts share-access <id> access anyone|invited')
+          body.access = args[0]
+        } else if (sub === 'default-role' || sub === 'role') {
+          if (!args[0]) throw new Error('用法: artifacts share-access <id> default-role <角色>')
+          body.defaultRole = args[0]
+        } else if (sub === 'comments') {
+          const raw = String(args[0] || '').toLowerCase()
+          if (!['on', 'off', 'true', 'false'].includes(raw)) {
+            throw new Error('用法: artifacts share-access <id> comments on|off')
+          }
+          body.comments = raw === 'on' || raw === 'true'
+        } else if (sub === 'invite-email' || sub === 'invite-visitor') {
+          if (!args[0]) {
+            throw new Error(`用法: artifacts share-access <id> ${sub} <对象> [角色]`)
+          }
+          if (sub === 'invite-email') body.inviteEmail = args[0]
+          else body.inviteVisitor = args[0]
+          if (args[1]) body.inviteRole = args[1]
+        } else if (sub === 'deny' || sub === 'deny-visitor') {
+          if (!args[0]) throw new Error('用法: artifacts share-access <id> deny <访客ID>')
+          body.denyVisitor = args[0]
+        } else if (sub === 'remove') {
+          if (!args[0]) throw new Error('用法: artifacts share-access <id> remove <邮箱或访客ID>')
+          body.remove = args[0]
+        } else if (sub === 'approve' || sub === 'deny-request') {
+          if (!args[0]) {
+            throw new Error(`用法: artifacts share-access <id> ${sub} <申请ID> [角色]`)
+          }
+          body.decideRequestId = args[0]
+          body.decision = sub === 'approve' ? 'approve' : 'deny'
+          if (sub === 'approve' && args[1]) body.inviteRole = args[1]
+        } else if (sub !== 'get' && sub !== 'show') {
+          throw new Error(`未知 share-access 子命令: ${sub}`)
+        }
+        const out = await callApi(ctx, 'POST', '/api/admin/relay/artifacts/share-access', body)
+        if (opts.json) return printJson(out)
+        printShareAccess(out)
+        return
+      }
+      const out = await callApi(
+        ctx,
+        'GET',
+        `/api/admin/relay/artifacts/share-access?id=${encodeURIComponent(id)}`,
+      )
+      if (opts.json) return printJson(out)
+      printShareAccess(out)
       return
     }
     throw new Error(`未知 artifacts 子命令: ${sub || ''}`)
