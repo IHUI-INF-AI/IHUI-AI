@@ -40932,7 +40932,7 @@
     "duplicateSheetAria": "复制工作表 {name}",
     "moveSheetLeftAria": "将工作表 {name} 左移",
     "moveSheetRightAria": "将工作表 {name} 右移",
-    "sheetCopySuffix": " 副本"
+    "sheetCopySuffix": " 副本",
     "sheetLabel": "工作表",
     "truncatedHint": "单元格较多，仅显示前 {rows} 行 / {cols} 列",
     "undoTitle": "撤销 (Ctrl+Z)",

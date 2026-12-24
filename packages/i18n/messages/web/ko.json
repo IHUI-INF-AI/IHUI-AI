@@ -40921,7 +40921,7 @@
     "duplicateSheetAria": "워크시트 {name} 복제",
     "moveSheetLeftAria": "워크시트 {name} 왼쪽으로 이동",
     "moveSheetRightAria": "워크시트 {name} 오른쪽으로 이동",
-    "sheetCopySuffix": " 사본"
+    "sheetCopySuffix": " 사본",
     "sheetLabel": "시트",
     "truncatedHint": "셀이 많아 앞의 {rows}행 / {cols}열만 표시합니다",
     "undoTitle": "실행 취소 (Ctrl+Z)",

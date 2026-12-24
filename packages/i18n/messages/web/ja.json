@@ -40921,7 +40921,7 @@
     "duplicateSheetAria": "シート {name} を複製",
     "moveSheetLeftAria": "シート {name} を左に移動",
     "moveSheetRightAria": "シート {name} を右に移動",
-    "sheetCopySuffix": " のコピー"
+    "sheetCopySuffix": " のコピー",
     "sheetLabel": "シート",
     "truncatedHint": "セルが多いため、先頭 {rows} 行 / {cols} 列のみ表示しています",
     "undoTitle": "元に戻す (Ctrl+Z)",
