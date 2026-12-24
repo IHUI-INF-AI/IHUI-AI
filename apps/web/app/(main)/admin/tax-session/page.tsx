@@ -256,7 +256,7 @@ export default function TaxSessionPage() {
                 ) : (
                   <AlertTriangle className="mr-1 h-3 w-3" />
                 )}
-                {STATE_LABEL_KEY[primary.sessionState] ? translate(STATE_LABEL_KEY[primary.sessionState]) : primary.sessionState}
+                {STATE_LABEL_KEY[primary.sessionState] ? translate(STATE_LABEL_KEY[primary.sessionState] ?? primary.sessionState) : primary.sessionState}
               </span>
             </div>
             <div className="font-[weight:inherit] text-body text-muted-foreground">
