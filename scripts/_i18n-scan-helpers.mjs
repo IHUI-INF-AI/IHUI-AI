@@ -182,16 +182,17 @@ export const UNION_TYPE_NS_RE =
 // 2026-07-26 三次增强:PROP_KEY_RE 白名单新增 desc
 // 背景:extension 端 MeAppsPage.tsx 用 `descKey: 'apps.favoritesDesc'` 等对象字面量赋值引用 apps.*Desc 描述文案,
 // 原白名单(name/title/label/description/text/i18n)漏识别 desc,导致 extension 42 个 apps.*Desc 死 key 误判。
-// 属性名白名单:name/title/label/description/text/i18n/desc + Key 后缀(常见 i18n 相关属性命名约定)
+// 属性名白名单:name/title/label/description/text/i18n/desc/value + Key 后缀(常见 i18n 相关属性命名约定)
+// 2026-12-24 增补 value:关于页统计项 valueKey 与 ICP 备案 valueKey 均由 t(row.valueKey) 消费,原白名单漏识别。
 export const PROP_KEY_RE =
-  /\b(?:name|title|label|description|text|i18n|desc)Key\s*:\s*['"`]([a-zA-Z][a-zA-Z0-9_]*(?:\.[a-zA-Z0-9_-]+)+)['"`]/g
+  /\b(?:name|title|label|description|text|i18n|desc|value)Key\s*:\s*['"`]([a-zA-Z][a-zA-Z0-9_]*(?:\.[a-zA-Z0-9_-]+)+)['"`]/g
 // JSX prop 字面量:titleKey="a.b.c" / descKey="a.b.c"(2026-07-26 三次增强新增)
 // 背景:extension 端 SidepanelApp.tsx / AIAppsPage.tsx 等通过 <XxxPage titleKey="apps.aiTitle" /> JSX prop 形式引用,
 // 原 PROP_KEY_RE 只识别 `titleKey:`(对象字面量赋值,冒号),不识别 `titleKey=`(JSX prop,等号),
 // 导致 extension 8 个 apps.*Title/about/contact/help/agreement/pricing 死 key 误判。
 // 与 PROP_KEY_RE 区别:用 `=` 不用 `:`,且 JSX 字符串字面量只用单/双引号(模板字面量在 JSX 表达式容器 {} 内,不在此处理)。
 export const JSX_PROP_KEY_RE =
-  /\b(?:name|title|label|description|text|i18n|desc)Key\s*=\s*['"]([a-zA-Z][a-zA-Z0-9_]*(?:\.[a-zA-Z0-9_-]+)+)['"]/g
+  /\b(?:name|title|label|description|text|i18n|desc|value)Key\s*=\s*['"]([a-zA-Z][a-zA-Z0-9_]*(?:\.[a-zA-Z0-9_-]+)+)['"]/g
 // 跨行 t('key', 形式(2026-07-26 三次增强新增)
 // 背景:STATIC_T_RE 要求 `)` 闭合,逐行扫描无法识别跨行 `t('key', {\n  args,\n})` 调用,
 // 导致 extension chat.compactionNotice + mobile-rn taskDispatch.file.attached 等跨行 t() 调用引用的 key 误判为死 key。
