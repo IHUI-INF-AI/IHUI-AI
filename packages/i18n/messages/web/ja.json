@@ -10924,6 +10924,33 @@
       "meta": "{category} · {type} · 最終収集 {time} · 今回 {count} 件 · 履歴項目 {items} · スナップショット {snapshots}",
       "disable": "無効化",
       "enable": "有効化"
+    },
+    "ticketPage": {
+      "stOpen": "未対応",
+      "stProcessing": "対応中",
+      "stClosed": "クローズ",
+      "stResolved": "解決済み",
+      "ticketNo": "チケット番号",
+      "colTitle": "件名",
+      "submitter": "申請者",
+      "colStatus": "状態",
+      "updatedAt": "更新日時",
+      "actions": "操作",
+      "accept": "受け付ける",
+      "resolve": "解決",
+      "replyTicket": "チケットに返信",
+      "statusUpdated": "状態を更新しました",
+      "replied": "返信しました",
+      "defaultResolution": "対応済み",
+      "pageTitle": "サポートチケット",
+      "allStatuses": "すべての状態",
+      "noTickets": "チケットがありません",
+      "noHistory": "やり取りの履歴がありません",
+      "staff": "サポート",
+      "user": "ユーザー",
+      "placeholder": "返信内容を入力",
+      "send": "送信",
+      "cancel": "キャンセル"
     }
   },
   "connectors": {

@@ -10894,6 +10894,33 @@
       "meta": "{category} · {type} · last fetched {time} · this run {count} items · historical items {items} · snapshots {snapshots}",
       "disable": "Disable",
       "enable": "Enable"
+    },
+    "ticketPage": {
+      "stOpen": "Open",
+      "stProcessing": "Processing",
+      "stClosed": "Closed",
+      "stResolved": "Resolved",
+      "ticketNo": "Ticket #",
+      "colTitle": "Title",
+      "submitter": "Submitted by",
+      "colStatus": "Status",
+      "updatedAt": "Updated",
+      "actions": "Actions",
+      "accept": "Accept",
+      "resolve": "Resolve",
+      "replyTicket": "Reply to ticket",
+      "statusUpdated": "Status updated",
+      "replied": "Replied",
+      "defaultResolution": "Handled",
+      "pageTitle": "Support tickets",
+      "allStatuses": "All statuses",
+      "noTickets": "No tickets",
+      "noHistory": "No messages yet",
+      "staff": "Support",
+      "user": "User",
+      "placeholder": "Type a reply",
+      "send": "Send",
+      "cancel": "Cancel"
     }
   },
   "connectors": {
