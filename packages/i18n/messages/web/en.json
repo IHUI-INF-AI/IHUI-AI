@@ -5075,7 +5075,10 @@
       "total": "{total} item(s) in total",
       "unpublished": "Unpublished",
       "updateSuccess": "Updated successfully",
-      "export": "Export"
+      "export": "Export",
+      "tabArticles": "Articles",
+      "tabInformation": "Information library",
+      "deleteInfoConfirm": "Delete information \"{title}\"?"
     },
     "notificationLogs": {
       "all": "All",
