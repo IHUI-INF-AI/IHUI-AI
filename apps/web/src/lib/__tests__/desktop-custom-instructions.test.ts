@@ -52,4 +52,22 @@ describe('desktop custom instructions directive', () => {
     )
     expect(api.match(/system_prompt/g)?.length ?? 0).toBeGreaterThanOrEqual(3)
   })
+
+  it('/polish 等 Best-of-N 零散工具统一经 runBestOfN 携带桌面自定义指令', () => {
+    const bestOfApi = readFileSync(resolve(process.cwd(), 'src/api/best-of-api.ts'), 'utf8')
+    expect(bestOfApi).toContain('loadDesktopCustomInstructionsDirective')
+    expect(bestOfApi).toContain("role: 'system'")
+
+    const inputController = readFileSync(
+      resolve(process.cwd(), 'src/components/chat/use-message-input-controller.tsx'),
+      'utf8',
+    )
+    expect(inputController).toContain('runBestOfN(')
+
+    const slashCommands = readFileSync(
+      resolve(process.cwd(), 'src/hooks/use-chat/slash-commands.ts'),
+      'utf8',
+    )
+    expect(slashCommands).toContain('runBestOfN(')
+  })
 })
