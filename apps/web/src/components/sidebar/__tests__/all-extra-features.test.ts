@@ -200,6 +200,22 @@ describe('全部功能 · 补录清单（ALL_EXTRA_FEATURE_GROUPS）', () => {
     }
   })
 
+  it('运行时、云端 IDE、知识库管理与社区发布等子页补齐进全部功能目录', () => {
+    const byHref = new Map(items.map((item) => [item.href, item]))
+    for (const [href, label] of [
+      ['/agent-runtime', '运行时可视化中心'],
+      ['/knowledge-rag/manage', '知识库管理'],
+      ['/developer/ide', '云端 IDE'],
+      ['/workspace/permissions', '工作区权限管理'],
+      ['/channel-status', '渠道状态'],
+      ['/docs', '使用说明手册'],
+      ['/community/circles/create', '创建圈子'],
+      ['/community/plaza/new', '发布需求'],
+    ] as const) {
+      expect(byHref.get(href)?.dynamicLabel, href).toBe(label)
+    }
+  })
+
   it('OpenClaw 工作台、智能体与规格子页补齐进全部功能目录', () => {
     const byHref = new Map(items.map((item) => [item.href, item]))
     for (const [href, label] of [
