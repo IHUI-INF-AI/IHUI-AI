@@ -236,7 +236,7 @@ function PanelCard({
   results: Map<number, QueryResult>
   loading: boolean
 }) {
-  const { translate, boolText } = usePanelText()
+  const { translate } = usePanelText()
   const errs = panel.targets
     .map((_, i) => results.get(rkey(panelIdx, i))?.error)
     .filter(Boolean) as string[]
