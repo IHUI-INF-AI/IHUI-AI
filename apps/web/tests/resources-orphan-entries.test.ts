@@ -1,0 +1,49 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+// 资源中心孤岛页入口回归锁（2026-12-24 页面体检 9.18）：
+// /resources/affiliates（推荐 AI 工具）与 /resources/edit（新建/编辑资源）此前全站零入口；
+// 现要求资源列表/详情必须提供可达入口，且所依赖文案在五种语言均非空。
+// @vitest-environment node
+import { describe, expect, it } from 'vitest'
+import { existsSync, readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { dirname, join } from 'node:path'
+
+const here = dirname(fileURLToPath(import.meta.url))
+const REPO = join(here, '../../..')
+const APP = join(REPO, 'apps/web/app/(main)')
+
+describe('资源中心孤岛页入口', () => {
+  it('推荐工具页与资源编辑页真实存在', () => {
+    expect(existsSync(join(APP, 'resources/affiliates/page.tsx'))).toBe(true)
+    expect(existsSync(join(APP, 'resources/edit/page.tsx'))).toBe(true)
+  })
+
+  it('资源列表提供推荐工具入口与管理员发布入口，详情提供管理员编辑入口', () => {
+    const list = readFileSync(join(APP, 'resources/page.tsx'), 'utf8')
+    expect(list).toContain('href="/resources/affiliates"')
+    expect(list).toContain('href="/resources/edit"')
+    const detail = readFileSync(join(APP, 'resources/[id]/PageClient.tsx'), 'utf8')
+    expect(detail).toContain('/resources/edit?id=')
+  })
+
+  it('入口文案在五种语言均非空', () => {
+    const missing: string[] = []
+    for (const loc of ['zh-CN', 'zh-TW', 'en', 'ja', 'ko']) {
+      const json = JSON.parse(
+        readFileSync(join(REPO, 'packages/i18n/messages/web', `${loc}.json`), 'utf8'),
+      ) as {
+        resources?: { affiliates?: string; edit?: string }
+        resourcesEditPage?: { createTitle?: string }
+      }
+      if (!json.resources?.affiliates?.trim()) missing.push(`${loc} resources.affiliates`)
+      if (!json.resources?.edit?.trim()) missing.push(`${loc} resources.edit`)
+      if (!json.resourcesEditPage?.createTitle?.trim()) {
+        missing.push(`${loc} resourcesEditPage.createTitle`)
+      }
+    }
+    expect(missing).toEqual([])
+  })
+})
