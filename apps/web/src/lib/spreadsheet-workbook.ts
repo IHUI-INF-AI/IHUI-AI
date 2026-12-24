@@ -5,7 +5,7 @@
 import type * as XlsxTypes from 'xlsx'
 import { loadXlsx, xlsxColumnRef } from '@/components/media/office-preview-helpers'
 import { isSpreadsheetEditExt } from './file-preview-kind'
-import { classifyCellInput, type XlsxCellInput } from './xlsx-revision'
+import { classifyCellInput, decodeXlsxTextRotation, type XlsxCellInput } from './xlsx-revision'
 import type {
   XlsxBorderLineStyle,
   XlsxBorderSide,
@@ -31,6 +31,8 @@ export interface SpreadsheetCellStyle {
   readonly wrap?: boolean
   /** 单元格文字缩进级别（0–3）。 */
   readonly indent?: number
+  /** 单元格文字旋转角度（-90–90 度，正数逆时针）。 */
+  readonly rotation?: number
   readonly numFmt?: string
   readonly borders?: XlsxBorderSides
 }
@@ -221,6 +223,8 @@ function styleFromSheetCell(cell: XlsxTypes.CellObject | undefined): Spreadsheet
   if (typeof raw?.alignment?.indent === 'number' && raw.alignment.indent > 0) {
     style.indent = Math.max(1, Math.min(3, Math.round(raw.alignment.indent)))
   }
+  const rotation = decodeXlsxTextRotation(raw?.alignment?.textRotation)
+  if (rotation !== undefined) style.rotation = rotation
   if (typeof cell.z === 'string' && cell.z.trim().length > 0 && cell.z !== 'General') {
     style.numFmt = cell.z
   }
@@ -386,6 +390,8 @@ function parseXlsxStylesXml(stylesXml: string): SpreadsheetCellStyle[] {
       if (Number.isFinite(indent) && indent > 0) {
         style.indent = Math.max(1, Math.min(3, Math.round(indent)))
       }
+      const rotation = decodeXlsxTextRotation(xmlAttr(alignmentTag, 'textRotation'))
+      if (rotation !== undefined) style.rotation = rotation
     }
     if (Number.isFinite(numFmtId) && numFmtId > 0) {
       const code = numFmts.get(numFmtId) ?? BUILTIN_NUM_FMT[numFmtId]
@@ -1089,6 +1095,18 @@ export function styleToCss(
   if (style.borders?.bottom) css.borderBottom = cssBorderOf(style.borders.bottom)
   if (style.borders?.left) css.borderLeft = cssBorderOf(style.borders.left)
   return css
+}
+
+/** 单元格文字旋转样式：仅作用于文字容器，避免连带旋转单元格边框。 */
+export function cellRotationCss(
+  style: SpreadsheetCellStyle | undefined,
+): Record<string, string | number> {
+  if (!style?.rotation) return {}
+  return {
+    display: 'inline-block',
+    transform: `rotate(${-style.rotation}deg)`,
+    transformOrigin: 'center',
+  }
 }
 
 export function formatNumberForStyle(raw: string, style: SpreadsheetCellStyle | undefined): string {

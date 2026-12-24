@@ -89,6 +89,7 @@ import {
   spreadsheetExtOf,
   spreadsheetMimeOf,
   styleToCss,
+  cellRotationCss,
   supportsSpreadsheetMerges,
   supportsSpreadsheetSheets,
   supportsSpreadsheetStyles,
@@ -215,6 +216,7 @@ const STYLE_FIELDS: ReadonlyArray<keyof SpreadsheetCellStyle> = [
   'vertical',
   'wrap',
   'indent',
+  'rotation',
   'numFmt',
   'borders',
 ]
@@ -231,6 +233,7 @@ const CLEAR_FORMAT_PATCH: XlsxStylePatch = {
   vertical: null,
   wrap: false,
   indent: null,
+  rotation: null,
   numFmt: null,
   borders: null,
 }
@@ -3153,6 +3156,24 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
               ))}
             </NativeSelect>
             <NativeSelect
+              title={t('rotation')}
+              aria-label={t('rotation')}
+              value={String(currentStyle?.rotation ?? 0)}
+              disabled={!stylesSupported || !activeSheet}
+              onChange={(event) => {
+                const degrees = Number(event.target.value)
+                applyStylePatchFromSelection({ rotation: degrees !== 0 ? degrees : null })
+              }}
+              className="h-7 max-w-[112px] rounded-md border border-border bg-background px-1 text-size-badge text-foreground outline-none disabled:opacity-45"
+              data-testid="xlsx-edit-rotation"
+            >
+              <option value="0">{t('rotationNone')}</option>
+              <option value="45">{t('rotationCcw45')}</option>
+              <option value="90">{t('rotationCcw90')}</option>
+              <option value="-45">{t('rotationCw45')}</option>
+              <option value="-90">{t('rotationCw90')}</option>
+            </NativeSelect>
+            <NativeSelect
               title={t('numFormat')}
               aria-label={t('numFormat')}
               value={numFmtValue}
@@ -3904,6 +3925,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                         const frozenLeft = frozenLeftByCol.get(colIndex)
                         const isFrozenCell = frozenTop !== undefined || frozenLeft !== undefined
                         const cellCss = styleToCss(style)
+                        const textRotationCss = cellRotationCss(style)
                         const cellHyperlink = activeSheet?.hyperlinks?.[ref]
                         const condCss = conditionalStyleAt(rowIndex, colIndex)
                         const mergedCss = { ...cellCss, ...condCss }
@@ -3988,7 +4010,10 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                               />
                             ) : (
                               <div
-                                style={{ minWidth: Math.max(64, width - 16) }}
+                                style={{
+                                  minWidth: Math.max(64, width - 16),
+                                  ...textRotationCss,
+                                }}
                                 className="min-h-8 w-full px-2 py-1.5 text-label text-foreground"
                               >
                                 {cellHyperlink ? (
