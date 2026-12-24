@@ -1398,6 +1398,9 @@ describe('docx 页面设置与页眉页脚写回', () => {
       differentFirstPage: false,
       firstHeader: '',
       firstFooter: '',
+      differentOddEvenPages: false,
+      evenHeader: '',
+      evenFooter: '',
       watermark: '',
       columns: 1,
     })
@@ -1453,6 +1456,9 @@ describe('docx 页面设置与页眉页脚写回', () => {
       differentFirstPage: false,
       firstHeader: '',
       firstFooter: '',
+      differentOddEvenPages: false,
+      evenHeader: '',
+      evenFooter: '',
       watermark: '',
       columns: 1,
     })
@@ -1473,6 +1479,9 @@ describe('docx 页面设置与页眉页脚写回', () => {
       differentFirstPage: false,
       firstHeader: '',
       firstFooter: '',
+      differentOddEvenPages: false,
+      evenHeader: '',
+      evenFooter: '',
       watermark: '机密 & 请勿外传',
     })
     expect(styled.bytes).toBeTruthy()
@@ -1500,6 +1509,9 @@ describe('docx 页面设置与页眉页脚写回', () => {
       differentFirstPage: false,
       firstHeader: '',
       firstFooter: '',
+      differentOddEvenPages: false,
+      evenHeader: '',
+      evenFooter: '',
       watermark: '机密 & 请勿外传',
       columns: 1,
     })
@@ -1771,6 +1783,132 @@ describe('docx 页面设置与页眉页脚写回', () => {
       header: '默认页眉',
       footer: '默认页脚',
       pageNumber: true,
+    })
+  })
+
+  it('支持奇偶页不同页眉页脚，写回设置与偶数页部件并同步关闭清理', async () => {
+    const bytes = await makeDocx(['正文内容'])
+    const seed = await extractDocxEditorSeed(bytes)
+    expect(seed.pageLayout.differentOddEvenPages).toBe(false)
+    expect(seed.pageLayout.evenHeader).toBe('')
+    expect(seed.pageLayout.evenFooter).toBe('')
+    const paragraphs = parseEditorHtmlToParagraphs(seed.html)
+    const baseArgs = [bytes, seed.paragraphs.join('\n'), paragraphs] as const
+
+    const styled = await patchDocxRichParagraphs(...baseArgs, undefined, undefined, {
+      header: '默认页眉',
+      footer: '默认页脚',
+      pageNumber: true,
+      differentOddEvenPages: true,
+      evenHeader: '偶数页眉',
+      evenFooter: '偶数页脚',
+    })
+    expect(styled.bytes).toBeTruthy()
+    const xml = await readDocumentXml(styled.bytes!)
+    expect((xml.match(/w:type="even"/g) ?? []).length).toBe(2)
+    const zip = await JSZip.loadAsync(styled.bytes!)
+    const settingsXml = await zip.file('word/settings.xml')?.async('string')
+    expect(settingsXml).toContain('<w:evenAndOddHeaders/>')
+    const relsXml = await zip.file('word/_rels/document.xml.rels')?.async('string')
+    expect(relsXml).toContain('relationships/settings')
+    expect(relsXml).toContain('settings.xml')
+    const typesXml = await zip.file('[Content_Types].xml')?.async('string')
+    expect(typesXml).toContain('/word/settings.xml')
+    const headerParts = Object.keys(zip.files).filter((name) =>
+      /^word\/headerIhui\d+\.xml$/.test(name),
+    )
+    const footerParts = Object.keys(zip.files).filter((name) =>
+      /^word\/footerIhui\d+\.xml$/.test(name),
+    )
+    expect(headerParts).toHaveLength(2)
+    expect(footerParts).toHaveLength(2)
+    const headerContents = await Promise.all(
+      headerParts.map((name) => zip.file(name)!.async('string')),
+    )
+    const footerContents = await Promise.all(
+      footerParts.map((name) => zip.file(name)!.async('string')),
+    )
+    expect(headerContents.some((content) => content.includes('默认页眉'))).toBe(true)
+    expect(headerContents.some((content) => content.includes('偶数页眉'))).toBe(true)
+    const evenFooterContent = footerContents.find((content) => content.includes('偶数页脚'))
+    expect(evenFooterContent).toBeTruthy()
+    expect(evenFooterContent).toContain('PAGE')
+    const defaultFooterContent = footerContents.find((content) => content.includes('默认页脚'))
+    expect(defaultFooterContent).toContain('PAGE')
+
+    const afterStyled = await extractDocxEditorSeed(styled.bytes!)
+    expect(afterStyled.pageLayout).toMatchObject({
+      differentOddEvenPages: true,
+      evenHeader: '偶数页眉',
+      evenFooter: '偶数页脚',
+      header: '默认页眉',
+      footer: '默认页脚',
+      pageNumber: true,
+    })
+
+    const changedHeader = await patchDocxRichParagraphs(
+      styled.bytes!,
+      seed.paragraphs.join('\n'),
+      paragraphs,
+      undefined,
+      undefined,
+      { evenHeader: '更新后的偶数页眉' },
+    )
+    expect(changedHeader.bytes).toBeTruthy()
+    const changedHeaderAfter = await extractDocxEditorSeed(changedHeader.bytes!)
+    expect(changedHeaderAfter.pageLayout.evenHeader).toBe('更新后的偶数页眉')
+    expect(changedHeaderAfter.pageLayout.evenFooter).toBe('偶数页脚')
+    expect(changedHeaderAfter.pageLayout.differentOddEvenPages).toBe(true)
+
+    const noNumber = await patchDocxRichParagraphs(
+      changedHeader.bytes!,
+      seed.paragraphs.join('\n'),
+      paragraphs,
+      undefined,
+      undefined,
+      { pageNumber: false },
+    )
+    expect(noNumber.bytes).toBeTruthy()
+    const noNumberZip = await JSZip.loadAsync(noNumber.bytes!)
+    const noNumberFooterParts = Object.keys(noNumberZip.files).filter((name) =>
+      /^word\/footerIhui\d+\.xml$/.test(name),
+    )
+    const noNumberFooters = await Promise.all(
+      noNumberFooterParts.map((name) => noNumberZip.file(name)!.async('string')),
+    )
+    expect(noNumberFooters.every((content) => !content.includes('PAGE'))).toBe(true)
+    expect(noNumberFooters.some((content) => content.includes('偶数页脚'))).toBe(true)
+    expect(noNumberFooters.some((content) => content.includes('默认页脚'))).toBe(true)
+
+    const disabled = await patchDocxRichParagraphs(
+      noNumber.bytes!,
+      seed.paragraphs.join('\n'),
+      paragraphs,
+      undefined,
+      undefined,
+      { differentOddEvenPages: false },
+    )
+    expect(disabled.bytes).toBeTruthy()
+    const disabledXml = await readDocumentXml(disabled.bytes!)
+    expect(disabledXml).not.toContain('w:type="even"')
+    const disabledZip = await JSZip.loadAsync(disabled.bytes!)
+    const disabledSettings = await disabledZip.file('word/settings.xml')?.async('string')
+    expect(disabledSettings).not.toContain('evenAndOddHeaders')
+    expect(
+      Object.keys(disabledZip.files).filter((name) => /^word\/headerIhui\d+\.xml$/.test(name)),
+    ).toHaveLength(1)
+    expect(
+      Object.keys(disabledZip.files).filter((name) => /^word\/footerIhui\d+\.xml$/.test(name)),
+    ).toHaveLength(1)
+    expect(await disabledZip.file('word/headerIhui1.xml')!.async('string')).toContain('默认页眉')
+    const afterDisabled = await extractDocxEditorSeed(disabled.bytes!)
+    expect(afterDisabled.pageLayout).toMatchObject({
+      differentOddEvenPages: false,
+      evenHeader: '',
+      evenFooter: '',
+      header: '默认页眉',
+      footer: '默认页脚',
+      pageNumber: false,
     })
   })
 

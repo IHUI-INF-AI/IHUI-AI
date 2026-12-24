@@ -885,5 +885,54 @@ describe('DocEditPanel 合并单元格与文档附加能力', () => {
     )
     expect(footerContents.some((content) => content.includes('封面页脚'))).toBe(true)
   })
+
+  it('支持设置奇偶页不同页眉页脚并写回', async () => {
+    const bytes = await makeImageDocx({ paragraphs: ['正文'] })
+    const saved: { blob: Blob; name: string }[] = []
+    render(
+      <DocEditPanel
+        file={docxBlob(bytes)}
+        name="奇偶页页眉页脚.docx"
+        onClose={() => {}}
+        onSaved={(blob, name) => saved.push({ blob, name })}
+      />,
+    )
+
+    await screen.findByTestId('doc-edit-different-odd-even-page')
+    expect(screen.queryByTestId('doc-edit-even-header')).toBeNull()
+    fireEvent.click(screen.getByTestId('doc-edit-different-odd-even-page'))
+    fireEvent.change(screen.getByTestId('doc-edit-even-header'), {
+      target: { value: '偶数页页眉' },
+    })
+    fireEvent.change(screen.getByTestId('doc-edit-even-footer'), {
+      target: { value: '偶数页页脚' },
+    })
+    fireEvent.click(screen.getByTestId('doc-edit-page-number'))
+    fireEvent.click(screen.getByText('保存为 Word'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    const buffer = await saved[0]!.blob.arrayBuffer()
+    const zip = await JSZip.loadAsync(buffer)
+    const xml = await zip.file('word/document.xml')!.async('string')
+    expect((xml.match(/w:type="even"/g) ?? []).length).toBe(2)
+    expect(await zip.file('word/settings.xml')?.async('string')).toContain('<w:evenAndOddHeaders/>')
+    const headerParts = Object.keys(zip.files).filter((name) =>
+      /^word\/headerIhui\d+\.xml$/.test(name),
+    )
+    const headerContents = await Promise.all(
+      headerParts.map((name) => zip.file(name)!.async('string')),
+    )
+    expect(headerContents.some((content) => content.includes('偶数页页眉'))).toBe(true)
+    const footerParts = Object.keys(zip.files).filter((name) =>
+      /^word\/footerIhui\d+\.xml$/.test(name),
+    )
+    expect(footerParts).toHaveLength(2)
+    const footerContents = await Promise.all(
+      footerParts.map((name) => zip.file(name)!.async('string')),
+    )
+    const evenFooterContent = footerContents.find((content) => content.includes('偶数页页脚'))
+    expect(evenFooterContent).toBeTruthy()
+    expect(evenFooterContent).toContain('PAGE')
+    expect(footerContents.every((content) => content.includes('PAGE'))).toBe(true)
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
