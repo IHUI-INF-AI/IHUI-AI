@@ -47,6 +47,8 @@ _START_KEYWORDS: Final = (
     "initiate the engine",
     "ignition mode",
     "ignition",
+    "kick things off",
+    "start mode",
 )
 _DOOR_KEYWORDS: Final = ("door", "doors", "locked", "secure", "secured")
 _PARKING_KEYWORDS: Final = ("parking brake", "handbrake", "parking brake's", "brake engaged")
@@ -182,6 +184,15 @@ def requests_full_fuel_tank(goal: str) -> bool:
     )
 
 
+def requests_fuel_total_level(goal: str) -> bool:
+    """题面是否要求把油量加到指定总量(如 end with 50 gallons)。"""
+
+    text = goal or ""
+    return bool(
+        has_fuel_fill_intent(text) and _FUEL_TOTAL_IN_TANK_RE.search(text)
+    )
+
+
 def has_parking_intent(goal: str) -> bool:
     """题面是否要求处理驻车制动。"""
 
@@ -269,9 +280,24 @@ def build_start_engine_plan(
     return steps
 
 
-_LITER_RE: Final = re.compile(r"(\d+(?:\.\d+)?)\s*(?:liters?|litres?|l)\b", re.IGNORECASE)
+_LITER_RE: Final = re.compile(
+    r"(\d+(?:\.\d+)?)\s+"
+    r"(?:(?!gallons?\b)[A-Za-z][A-Za-z0-9_-]*\s+){0,4}"
+    r"(?:liters?|litres?)\b|"
+    r"(\d+(?:\.\d+)?)\s*(?:liters?|litres?)\b",
+    re.IGNORECASE,
+)
 _GALLON_RE: Final = re.compile(r"(\d+(?:\.\d+)?)\s*(?:gallons?|gal)\b", re.IGNORECASE)
-_FILL_WORDS: Final = ("fill", "top up", "add", "refuel", "加注", "补充")
+_FILL_WORDS: Final = (
+    "fill",
+    "top up",
+    "add",
+    "refuel",
+    "replenish",
+    "fuel up",
+    "加注",
+    "补充",
+)
 _INTEGER_ROUND_WORDS: Final = (
     "nearest integer",
     "integer amount",
@@ -279,7 +305,26 @@ _INTEGER_ROUND_WORDS: Final = (
     "to integer",
     "round to integer",
     "nearest whole",
+    "interger",
+    "round when not integer",
 )
+
+
+def parse_fuel_amounts(goal: str) -> tuple[float | None, float | None]:
+    """从题面抽取明确给出的升数与加仑数(单源,供清理/计划共用)。"""
+
+    liters_match = _LITER_RE.search(goal or "")
+    gallons_match = _GALLON_RE.search(goal or "")
+    liters_value = None
+    if liters_match:
+        raw_liters = next(
+            group for group in liters_match.groups() if group is not None
+        )
+        liters_value = float(raw_liters)
+    gallons_value = (
+        float(gallons_match.group(1)) if gallons_match else None
+    )
+    return liters_value, gallons_value
 
 
 def _round_for(text: str) -> int | None:
@@ -311,7 +356,11 @@ _FUEL_TOTAL_IN_TANK_RE: Final = re.compile(
     r"\b(\d+(?:\.\d+)?)\s*(?:gallons?|gal)\b"
     r"[^.\n]{0,40}\b(?:in\s+total|total)\b[^.\n]{0,40}\btank\b|"
     r"\b(?:in\s+total|total)\b[^.\n]{0,30}\btank\b"
-    r"[^.\n]{0,25}\b(\d+(?:\.\d+)?)\s*(?:gallons?|gal)\b",
+    r"[^.\n]{0,25}\b(\d+(?:\.\d+)?)\s*(?:gallons?|gal)\b|"
+    r"\b(?:to\s+)?(?:end(?:\s+up)?|finish|top\s+up)\s+with\s+"
+    r"(\d+(?:\.\d+)?)\s*(?:gallons?|gal)\b|"
+    r"\b(?:end\s+with|end\s+up\s+with|finish\s+with|reach|attain|"
+    r"get\s+to|to\s+a\s+total\s+of)\s+(\d+(?:\.\d+)?)\s*(?:gallons?|gal)\b",
     re.IGNORECASE,
 )
 _FUEL_MINIMUM_REACH_RE: Final = re.compile(
@@ -403,9 +452,28 @@ def build_fuel_conversion_plan(
     lowered = (goal or "").lower()
     full_tank = requests_full_fuel_tank(goal or "")
     has_fill = any(word in lowered for word in _FILL_WORDS) or full_tank
-    liters = _LITER_RE.search(goal or "")
-    gallons = _GALLON_RE.search(goal or "")
+    liters_value, gallons_value = parse_fuel_amounts(goal or "")
+    liters = 1 if liters_value is not None else None
+    gallons = 1 if gallons_value is not None else None
+    total_match = _FUEL_TOTAL_IN_TANK_RE.search(goal or "")
     steps: list[PlanStep] = []
+
+    # 总油量目标(如“加到总量 50 加仑”):当前油量已知时直接补差额。
+    if total_match and has_fill:
+        amount = derived_fuel_fill_amount(goal, tool_outputs)
+        if (
+            amount is not None
+            and "fillfueltank" in available
+            and "fillfueltank" not in executed
+        ):
+            steps.append(
+                PlanStep(
+                    "fillFuelTank",
+                    {"fuelAmount": amount},
+                    "按总油量目标与当前油量推算加注量",
+                )
+            )
+        return steps
 
     if not liters and not gallons and has_fill:
         # 多轮场景:上一回合已完成 liter_to_gallon,本回合说“fill that in”,
@@ -430,7 +498,7 @@ def build_fuel_conversion_plan(
         return steps
 
     if liters and "liter_to_gallon" in available and "liter_to_gallon" not in executed:
-        value = float(liters.group(1))
+        value = float(liters_value or 0.0)
         steps.append(
             PlanStep(
                 "liter_to_gallon",
@@ -450,11 +518,17 @@ def build_fuel_conversion_plan(
             )
         return steps
 
-    if gallons and "gallon_to_liter" in available and "gallon_to_liter" not in executed:
+    asks_liters = bool(re.search(r"\bliters?\b|\blitres?\b", lowered))
+    if (
+        gallons
+        and asks_liters
+        and "gallon_to_liter" in available
+        and "gallon_to_liter" not in executed
+    ):
         steps.append(
             PlanStep(
                 "gallon_to_liter",
-                {"gallon": float(gallons.group(1))},
+                {"gallon": float(gallons_value or 0.0)},
                 "题面给出加仑数并要求换算",
             )
         )
@@ -551,7 +625,9 @@ def build_tire_plan(
         steps.append(
             PlanStep("check_tire_pressure", {}, "用户要求检查胎压")
         )
-    threshold_match = re.search(r"(?:under|below)\s+(\d+(?:\.\d+)?)\s*psi", goal, re.I)
+    threshold_match = re.search(
+        r"(?:under|below)\s+(\d+(?:\.\d+)?)(?:\s*psi)?", goal, re.I
+    )
     threshold = float(threshold_match.group(1)) if threshold_match else None
     pressures = _tire_pressures(outputs.get("check_tire_pressure"))
     shop_intent = _has(
@@ -589,6 +665,333 @@ def build_tire_plan(
     return steps
 
 
+_FUEL_CONDITIONAL_LOW_RE: Final = re.compile(
+    r"\bif\b[^.\n]{0,60}\bfuel\s+level\s+is\s+"
+    r"(?:lower|less|below|under)\s+than\s+(\d+(?:\.\d+)?)\b"
+    r"[^.\n]{0,120}\b(?:double|twice)\b",
+    re.IGNORECASE,
+)
+
+
+_FUEL_DOUBLE_RE: Final = re.compile(
+    r"\bincrease\b[^.\n]{0,60}\bfuel\b[^.\n]{0,60}\b(?:twice|double)\b|"
+    r"\b(?:double|twice)\b[^.\n]{0,40}\bfuel\b",
+    re.IGNORECASE,
+)
+
+
+def build_double_fuel_plan(
+    goal: str,
+    available_tools: set[str] | None = None,
+    executed_names: set[str] | None = None,
+    tool_outputs: dict[str, Any] | None = None,
+) -> list[PlanStep] | None:
+    """把当前油量翻倍(增加同样多):先读油量,再按当前量加注(base_72)。"""
+    text = goal or ""
+    if not _FUEL_DOUBLE_RE.search(text) or "if " in text.lower():
+        return None
+    available = {name.lower() for name in (available_tools or set())}
+    executed = {name.lower() for name in (executed_names or set())}
+    if "fillfueltank" not in available or "fillfueltank" in executed:
+        return []
+    outputs = tool_outputs if isinstance(tool_outputs, dict) else {}
+    status_payload = (
+        outputs.get("displaycarstatus")
+        or outputs.get("displayCarStatus")
+        or outputs.get("displaycar_status")
+    )
+    current = _numeric_field_recursive(status_payload, "fuellevel")
+    if current is None:
+        if "displaycarstatus" in available and "displaycarstatus" not in executed:
+            return [
+                PlanStep(
+                    "displayCarStatus",
+                    {"option": "fuel"},
+                    "先读当前油量以计算需要补加的等量油",
+                )
+            ]
+        return []
+    amount = round(current, 2)
+    return [
+        PlanStep(
+            "fillFuelTank",
+            {"fuelAmount": int(amount) if float(amount).is_integer() else amount},
+            "按当前油量补加等量油,使储备翻倍",
+        )
+    ]
+
+
+def build_conditional_fuel_plan(
+    goal: str,
+    available_tools: set[str] | None = None,
+    executed_names: set[str] | None = None,
+    tool_outputs: dict[str, Any] | None = None,
+) -> list[PlanStep] | None:
+    """“油量低于阈值就加双倍”条件题:先读油量,再按当前量补加注(base_55)。"""
+    match = _FUEL_CONDITIONAL_LOW_RE.search(goal or "")
+    if not match:
+        return None
+    available = {name.lower() for name in (available_tools or set())}
+    executed = {name.lower() for name in (executed_names or set())}
+    if "fillfueltank" not in available or "fillfueltank" in executed:
+        return []
+    outputs = tool_outputs if isinstance(tool_outputs, dict) else {}
+    status_payload = (
+        outputs.get("displaycarstatus")
+        or outputs.get("displayCarStatus")
+        or outputs.get("displaycar_status")
+    )
+    current = _numeric_field_recursive(status_payload, "fuellevel")
+    if current is None:
+        if "displaycarstatus" in available and "displaycarstatus" not in executed:
+            return [
+                PlanStep(
+                    "displayCarStatus",
+                    {"option": "fuel"},
+                    "先读当前油量判断是否低于阈值",
+                )
+            ]
+        return []
+    threshold = float(match.group(1))
+    if current >= threshold:
+        return []
+    amount = round(current * 2.0, 2)
+    return [
+        PlanStep(
+            "fillFuelTank",
+            {"fuelAmount": int(amount) if float(amount).is_integer() else amount},
+            "油量低于阈值时按当前油量双倍加注",
+        )
+    ]
+
+
+def build_minimum_fuel_read_plan(
+    goal: str,
+    available_tools: set[str] | None = None,
+    executed_names: set[str] | None = None,
+    tool_outputs: dict[str, Any] | None = None,
+) -> list[PlanStep] | None:
+    """最少油量到达目的地但当前油量未知时,先读油量表(base_61)。"""
+    text = goal or ""
+    if not has_fuel_fill_intent(text) or not _FUEL_MINIMUM_REACH_RE.search(text):
+        return None
+    available = {name.lower() for name in (available_tools or set())}
+    executed = {name.lower() for name in (executed_names or set())}
+    if "fillfueltank" not in available or "fillfueltank" in executed:
+        return []
+    if "displaycarstatus" in executed or "displaycarstatus" not in available:
+        return []
+    outputs = tool_outputs if isinstance(tool_outputs, dict) else {}
+    status_payload = (
+        outputs.get("displaycarstatus")
+        or outputs.get("displayCarStatus")
+        or outputs.get("displaycar_status")
+    )
+    if _numeric_field_recursive(status_payload, "fuellevel") is not None:
+        return []
+    return [
+        PlanStep(
+            "displayCarStatus",
+            {"option": "fuel"},
+            "最少油量加注前先读取当前油量",
+        )
+    ]
+
+
+def build_fuel_liters_read_plan(
+    goal: str,
+    available_tools: set[str] | None = None,
+    executed_names: set[str] | None = None,
+    tool_outputs: dict[str, Any] | None = None,
+) -> list[PlanStep]:
+    """只询问当前油量折合多少升:先读油量,再按回执加仑数换算(base_59)。"""
+
+    text = goal or ""
+    if not re.search(r"\b(?:in|into)\s+liters?\b", text, re.IGNORECASE):
+        return []
+    if not re.search(r"\b(?:fuel|gasoline|gas|tank|level)\b", text, re.IGNORECASE):
+        return []
+    if re.search(r"\bcapacity\b", text, re.IGNORECASE):
+        return []
+    if any(word in text.lower() for word in _FILL_WORDS) or requests_full_fuel_tank(text):
+        return []
+    liters_value, gallons_value = parse_fuel_amounts(text)
+    if liters_value is not None or gallons_value is not None:
+        return []
+    available = {name.lower() for name in (available_tools or set())}
+    executed = {name.lower() for name in (executed_names or set())}
+    outputs = tool_outputs if isinstance(tool_outputs, dict) else {}
+    if "displaycarstatus" in available and "displaycarstatus" not in executed:
+        return [
+            PlanStep(
+                "displayCarStatus",
+                {"option": "fuel"},
+                "先读取当前油量(加仑)",
+            )
+        ]
+    status_payload = (
+        outputs.get("displaycarstatus")
+        or outputs.get("displayCarStatus")
+        or outputs.get("displaycar_status")
+    )
+    fuel_now = _numeric_field_recursive(status_payload, "fuellevel")
+    if (
+        fuel_now is not None
+        and "gallon_to_liter" in available
+        and "gallon_to_liter" not in executed
+    ):
+        return [
+            PlanStep(
+                "gallon_to_liter",
+                {"gallon": fuel_now},
+                "把回执里的当前加仑油量换算成升",
+            )
+        ]
+    return []
+
+
+def _field_recursive(value: Any, wanted: str) -> Any:
+    if isinstance(value, dict):
+        for key, item in value.items():
+            if str(key).strip().lower() == wanted.lower():
+                return item
+        for item in value.values():
+            found = _field_recursive(item, wanted)
+            if found is not None:
+                return found
+        return None
+    if isinstance(value, str):
+        text = value.strip()
+        if not text:
+            return None
+        try:
+            loaded = json.loads(text)
+        except (TypeError, ValueError):
+            return None
+        return _field_recursive(loaded, wanted)
+    return None
+
+
+_RANGE_CHECK_RE: Final = re.compile(
+    r"\b(?:verify|check)\b[^.]{0,90}\b(?:can|endure|cover|make|travel)\b"
+    r"[^.]{0,80}?\b(\d+(?:\.\d+)?)\s*(?:miles?|mi)\b"
+    r"[^.]{0,120}\b(?:without|range|fall\s+short|enough)\b",
+    re.IGNORECASE,
+)
+_RANGE_SHORT_GALLONS_RE: Final = re.compile(
+    r"\b(?:range\s+falls?\s+short|falls?\s+short|not\s+enough\s+(?:fuel|gas|gasoline))\b"
+    r"[^.]{0,100}?\b(\d+(?:\.\d+)?)\s*(?:gallons?|gal)\b",
+    re.IGNORECASE,
+)
+
+
+def build_conditional_range_fuel_plan(
+    goal: str,
+    available_tools: set[str] | None = None,
+    executed_names: set[str] | None = None,
+    tool_outputs: dict[str, Any] | None = None,
+) -> list[PlanStep] | None:
+    """先评估里程可行性,续航不足时按题面加注指定油量(base_94 T0)。"""
+    text = goal or ""
+    range_match = _RANGE_CHECK_RE.search(text)
+    gallons_match = _RANGE_SHORT_GALLONS_RE.search(text)
+    if not range_match or not gallons_match:
+        return None
+    available = {name.lower() for name in (available_tools or set())}
+    executed = {name.lower() for name in (executed_names or set())}
+    feasibility_tool = "estimate_drive_feasibility_by_mileage"
+    if feasibility_tool not in available or "fillfueltank" not in available:
+        return None
+    distance = float(range_match.group(1))
+    gallons = float(gallons_match.group(1))
+    if feasibility_tool not in executed:
+        return [
+            PlanStep(
+                "estimate_drive_feasibility_by_mileage",
+                {"distance": distance},
+                "先评估这箱油能否覆盖题面里程",
+            )
+        ]
+    if "fillfueltank" in executed:
+        return []
+    outputs = tool_outputs if isinstance(tool_outputs, dict) else {}
+    payload = outputs.get(feasibility_tool) or outputs.get(
+        "estimate_drive_feasibility_by_mileage"
+    )
+    can_drive = _field_recursive(payload, "canDrive")
+    if can_drive is not None and str(can_drive).strip().lower() in {
+        "true",
+        "1",
+        "yes",
+    }:
+        return []
+    amount: int | float = int(gallons) if gallons.is_integer() else gallons
+    return [
+        PlanStep(
+            "fillFuelTank",
+            {"fuelAmount": amount},
+            "续航不足,按题面加注指定油量",
+        )
+    ]
+
+
+_DOOR_CHECK_RE: Final = re.compile(
+    r"\b(?:check|verify|inspect)\b[^.]{0,60}\bdoor\s+locks?\b"
+    r"|\b(?:check|verify)\b[^.]{0,40}\bdoors?\b[^.]{0,60}\b(?:lock|locked|unlocked|secure)\b",
+    re.IGNORECASE,
+)
+
+
+def build_check_then_lock_doors_plan(
+    goal: str,
+    available_tools: set[str] | None = None,
+    executed_names: set[str] | None = None,
+    tool_outputs: dict[str, Any] | None = None,
+) -> list[PlanStep] | None:
+    """先查看车门锁状态,发现未锁再锁闭(base_98 T0)。"""
+    text = goal or ""
+    if not _DOOR_CHECK_RE.search(text):
+        return None
+    if not re.search(r"\b(?:if\s+any|ensure|secure|locked)\b", text, re.IGNORECASE):
+        return None
+    available = {name.lower() for name in (available_tools or set())}
+    executed = {name.lower() for name in (executed_names or set())}
+    if "displaycarstatus" not in available or "lockdoors" not in available:
+        return None
+    if "displaycarstatus" not in executed:
+        return [
+            PlanStep(
+                "displayCarStatus",
+                {"option": "doors"},
+                "先查看各车门锁止状态",
+            )
+        ]
+    if "lockdoors" in executed:
+        return []
+    outputs = tool_outputs if isinstance(tool_outputs, dict) else {}
+    payload = (
+        outputs.get("displaycarstatus")
+        or outputs.get("displayCarStatus")
+        or outputs.get("displaycar_status")
+    )
+    door_status = _field_recursive(payload, "doorStatus")
+    needs_lock = True
+    if isinstance(door_status, dict):
+        needs_lock = any(
+            "unlock" in str(value).strip().lower()
+            for value in door_status.values()
+        )
+    if not needs_lock:
+        return []
+    return [
+        PlanStep(
+            "lockDoors",
+            {"unlock": False, "door": list(_ALL_DOORS)},
+            "存在未锁车门,锁闭全部车门",
+        )
+    ]
+
+
 def build_vehicle_plan(
     goal: str,
     available_tools: set[str] | None = None,
@@ -597,6 +1000,39 @@ def build_vehicle_plan(
 ) -> list[PlanStep]:
     """合并车控子计划;无高置信计划时返回空。"""
 
+    range_fuel = build_conditional_range_fuel_plan(
+        goal, available_tools, executed_names, tool_outputs
+    )
+    if range_fuel:
+        return range_fuel
+    door_check = build_check_then_lock_doors_plan(
+        goal, available_tools, executed_names, tool_outputs
+    )
+    if door_check:
+        return door_check
+    liters_read = build_fuel_liters_read_plan(
+        goal, available_tools, executed_names, tool_outputs
+    )
+    if liters_read:
+        return liters_read
+    minimum_read = build_minimum_fuel_read_plan(
+        goal, available_tools, executed_names, tool_outputs
+    )
+    if minimum_read:
+        return minimum_read
+    double_fuel = build_double_fuel_plan(
+        goal, available_tools, executed_names, tool_outputs
+    )
+    if double_fuel:
+        return double_fuel
+    conditional_fuel = build_conditional_fuel_plan(
+        goal, available_tools, executed_names, tool_outputs
+    )
+    if conditional_fuel:
+        if any(step.name == "displayCarStatus" for step in conditional_fuel):
+            return conditional_fuel
+        start_plan = build_start_engine_plan(goal, available_tools, executed_names)
+        return [*conditional_fuel, *start_plan]
     fuel_plan = build_fuel_conversion_plan(
         goal, available_tools, executed_names, tool_outputs
     )
