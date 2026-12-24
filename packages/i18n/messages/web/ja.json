@@ -19999,7 +19999,10 @@
     "pathOutOfBounds": "パスが範囲外です",
     "timelineNoCommitMessage": "コミットメッセージなし",
     "timelineLoadFailed": "Git 履歴の読み込みに失敗しました",
-    "statusCheckPassed": "チェック合格"
+    "statusCheckPassed": "チェック合格",
+    "fileNameEmpty": "ファイル名は空にできません",
+    "fileNameDoubleDot": "ファイル名に .. は使用できません",
+    "fileNameInvalidChars": "ファイル名に無効な文字が含まれています"
   },
   "imageGenPage": {
     "download": "ダウンロード",

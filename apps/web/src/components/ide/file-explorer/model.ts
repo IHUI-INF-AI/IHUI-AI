@@ -78,10 +78,12 @@ export function getRenamedPath(oldPath: string, newName: string): string {
 
 const SHELL_UNSAFE_CHARS = /["`$;|&\\]/
 /** 文件名校验:禁用空名 / 路径穿越(..) / shell 元字符,防命令注入。 */
-export function validateFileName(name: string): string | null {
-  if (!name) return '文件名不能为空'
-  if (name.includes('..')) return '文件名不能包含 ..'
-  if (SHELL_UNSAFE_CHARS.test(name)) return '文件名包含非法字符'
+export type FileNameError = 'fileNameEmpty' | 'fileNameDoubleDot' | 'fileNameInvalidChars'
+
+export function validateFileName(name: string): FileNameError | null {
+  if (!name) return 'fileNameEmpty'
+  if (name.includes('..')) return 'fileNameDoubleDot'
+  if (SHELL_UNSAFE_CHARS.test(name)) return 'fileNameInvalidChars'
   return null
 }
 

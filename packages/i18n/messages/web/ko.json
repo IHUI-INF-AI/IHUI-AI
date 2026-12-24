@@ -19999,7 +19999,10 @@
     "pathOutOfBounds": "경로가 범위를 벗어났습니다",
     "timelineNoCommitMessage": "커밋 메시지 없음",
     "timelineLoadFailed": "Git 기록을 불러오지 못했습니다",
-    "statusCheckPassed": "검사 통과"
+    "statusCheckPassed": "검사 통과",
+    "fileNameEmpty": "파일 이름은 비워 둘 수 없습니다",
+    "fileNameDoubleDot": "파일 이름에 ..를 포함할 수 없습니다",
+    "fileNameInvalidChars": "파일 이름에 잘못된 문자가 포함되어 있습니다"
   },
   "imageGenPage": {
     "download": "다운로드",

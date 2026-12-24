@@ -19980,7 +19980,10 @@
     "pathOutOfBounds": "路徑越界",
     "timelineNoCommitMessage": "暫無提交訊息",
     "timelineLoadFailed": "Git 歷史載入失敗",
-    "statusCheckPassed": "檢查通過"
+    "statusCheckPassed": "檢查通過",
+    "fileNameEmpty": "檔案名稱不能為空",
+    "fileNameDoubleDot": "檔案名稱不能包含 ..",
+    "fileNameInvalidChars": "檔案名稱包含非法字元"
   },
   "imageGenPage": {
     "download": "下載",

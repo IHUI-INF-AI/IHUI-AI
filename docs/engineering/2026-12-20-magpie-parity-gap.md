@@ -3298,3 +3298,18 @@
 - **验证读数**：`relay-magpie-artifacts-call.test.ts` **3/3** 通过（原 2 例 + 新增 1 例）；隔离 TypeScript `[api] TOTAL_DIAGS 48 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：直接在既有 `voiceCall` 的 `setShared`/`grabSharedFrame`/`shellCall`/`setState` 上原地补齐，没有新建第二套通话通道或抓帧器；`frame` 与 `share` 继续走既有外壳 `call-rpc` 消息桥。
 - **边界说明**：帧轮询只在通话非 `idle` 且存在共享源时运行，页面 `document.hidden` 为真时不抓帧；相同帧 5 秒内最多发送一次，强制首帧不受去重限制；旧共享源结束事件只有在它仍是当前共享源时才清理，避免切换共享后旧流误清新源；`idle` 或 `share(null)` 后残留定时回调会因共享源不匹配/状态判断直接返回。
+
+### 第 463 批（2026-12-24）：页面 MCP resources/prompts 能力与拒绝授权清缓存
+
+- **缺口与目标**：上游 `window.claude.use("mcp")` 除了工具，还暴露非枚举方法 `listResources(server)`、`readResource(server, uri)`、`listPrompts(server)`、`getPrompt(server, name, args)`，通过外壳与 `/_api/mcp` 的 `list_resources`/`read_resource`/`list_prompts`/`get_prompt` 操作读取 MCP 服务器的资源与提示词；同时上游 `applyGrants` 会把 `grants.mcp` 交给 `mGrants`，在查看器把服务器授权从允许改为拒绝时立刻清掉该服务器缓存。本仓运行时没有这四个方法，外壳与后端只认 `list`/`describe`/`call`，且 `mGrants` 定义了却从未被调用，导致拒绝授权后已缓存的工具结果仍可交付。
+- **实现**：
+  - `services/relay-magpie-artifacts-runtime.ts`：新增 `listResources`/`readResource`/`listPrompts`/`getPrompt`，复用 `viaMcp` 与 `mDeep` 返回深冻结结果，参数缺失时以 `bad_request` 拒绝；以 `Object.defineProperties(..., enumerable:false)` 挂到既有 `mcp` 对象后统一 `freeze`（与上游一致，不出现在 `Object.keys`）；`applyPermGrants` 更新 `permGrants.mcp` 后调用既有 `mGrants(g.mcp)`，授权变为 `denied` 时通过 `mDrop` 清缓存。
+  - `services/relay-magpie-artifacts-shell.ts`：`handleMcpMsg` 支持四个新操作，校验 server/uri/prompt 必填并构造对应 HTTP 请求体，全部走既有 `ensureMcpConsent(server)` 授权询问与 `mcpAborts` 取消表；`get_prompt` 未传参数时默认 `{}`。
+  - `services/relay-mcp-hub.ts`：新增 `findHubServer` 与 `hubServerRpc`（复用现有 Library 文档、`withMcpNoTrackDocument`、stdio 连接、HTTP 初始化与 RPC），导出 `listHubResources`、`readHubResource`、`listHubPrompts`、`getHubPrompt` 分别调用标准 `resources/list`、`resources/read`、`prompts/list`、`prompts/get`。
+  - `services/relay-magpie-artifacts-page-mcp.ts` 与 `relay-magpie-artifacts-page-mcp-api.ts`：新增清单服务器校验 `requireManifestServer`（只允许页面清单声明的 server，关闭/未启用返回 `server_not_connected`）与四个服务函数，`/_api/mcp` 新增四个 op 路由并保持仅回环 + 外壳令牌、每分钟 300 次速率限制、`server_unavailable` 502 映射；`get_prompt` 输入必须是 JSON 对象且不超过 1 MiB。
+  - `services/relay-magpie-artifacts-mcp.ts`：发布能力说明补充四个新方法。
+  - `tests/relay-magpie-artifacts-page-mcp-resources.test.ts`：新增 2 个用例，用 mock 的 hub 验证四个 HTTP op 的请求参数、`{result}` 包装、`not_in_manifest` 403、缺 uri/prompt、非法 prompt 参数 400 与上游失败 502；用 VM 运行时验证四个方法为非枚举、参数校验不发消息、正确消息体/`ask:true`/深冻结返回，以及授权从允许改为拒绝后缓存立即失效并重新请求。
+  - `tests/relay-magpie-artifacts-call.test.ts`：顺手修正既有测试中 `evListeners` 函数类型标注与未使用 `listeners` 解构，消除该文件的 TypeScript 诊断。
+- **验证读数**：`relay-magpie-artifacts-page-mcp-resources.test.ts` **2/2**、`relay-magpie-artifacts-page-mcp.test.ts` **6/6**、`relay-magpie-artifacts-call.test.ts` **3/3** 共 **11/11** 通过；隔离 TypeScript（含 `relay-mcp-hub.ts` 与新测试）`[api] TOTAL_DIAGS 50 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：页面运行时复用既有 `viaMcp`、`mDeep`、`mcp` 对象与授权判定；外壳复用既有 `handleMcpMsg`/`ensureMcpConsent`/`mcpAborts`/`mcpPost`；后端复用既有 Library 读取、noTrack 处理、stdio/HTTP 连接初始化与速率限制，未新建第二套 MCP 客户端或通道。
+- **边界说明**：资源/提示词按服务器级清单授权，server 必须在页面 `mcp` 清单中；每次操作都计一次速率并仅接受外壳令牌与回环请求；`get_prompt` 的 arguments 必须是 JSON 对象（数组/字符串拒绝），未传时发送 `{}`；四个运行时方法不可枚举但仍可调用；拒绝授权后仅清对应服务器缓存，其他服务器缓存保留。

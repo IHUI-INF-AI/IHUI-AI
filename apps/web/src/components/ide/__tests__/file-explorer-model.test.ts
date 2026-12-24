@@ -62,9 +62,9 @@ describe('file-explorer-model', () => {
 
   it('blocks unsafe filenames and path escapes', () => {
     expect(validateFileName('valid.ts')).toBeNull()
-    expect(validateFileName('')).toBe('文件名不能为空')
-    expect(validateFileName('a..b')).toBe('文件名不能包含 ..')
-    expect(validateFileName('a`;rm.ts')).toBe('文件名包含非法字符')
+    expect(validateFileName('')).toBe('fileNameEmpty')
+    expect(validateFileName('a..b')).toBe('fileNameDoubleDot')
+    expect(validateFileName('a`;rm.ts')).toBe('fileNameInvalidChars')
   })
 
   it('contains normalized paths within the workspace', () => {

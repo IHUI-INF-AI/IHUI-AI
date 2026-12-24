@@ -446,6 +446,57 @@ export async function callHubTool(
   return out
 }
 
+async function findHubServer(serverName: string, agentId?: string): Promise<LibraryMcpServer> {
+  const baseDoc = readLibraryDocumentForHub()
+  if (!baseDoc.mcpHub) throw new McpHubDisabledError()
+  const doc = await withMcpNoTrackDocument(baseDoc)
+  const server = doc.mcpServers.find(
+    (s) => s.enabled !== false && s.name === serverName && serverSupportsAgent(s, agentId),
+  )
+  if (!server) throw new Error(`MCP 服务器 ${serverName} 不存在或未启用`)
+  return server
+}
+
+async function hubServerRpc(
+  serverName: string,
+  method: string,
+  params: Record<string, unknown>,
+  agentId?: string,
+): Promise<unknown> {
+  const server = await findHubServer(serverName, agentId)
+  if (server.transport === 'http') {
+    await httpInitialize(server)
+    return httpRpc(server, method, params, 4)
+  }
+  const conn = await getStdioConnection(server)
+  return stdioRequest(conn, method, params)
+}
+
+export async function listHubResources(serverName: string, agentId?: string): Promise<unknown> {
+  return hubServerRpc(serverName, 'resources/list', {}, agentId)
+}
+
+export async function readHubResource(
+  serverName: string,
+  uri: string,
+  agentId?: string,
+): Promise<unknown> {
+  return hubServerRpc(serverName, 'resources/read', { uri }, agentId)
+}
+
+export async function listHubPrompts(serverName: string, agentId?: string): Promise<unknown> {
+  return hubServerRpc(serverName, 'prompts/list', {}, agentId)
+}
+
+export async function getHubPrompt(
+  serverName: string,
+  name: string,
+  args: Record<string, unknown>,
+  agentId?: string,
+): Promise<unknown> {
+  return hubServerRpc(serverName, 'prompts/get', { name, arguments: args }, agentId)
+}
+
 /** 回收空闲超过 10 分钟的 stdio MCP 子进程（服务启动时调用一次）。 */
 export function startMcpHubIdleReaper(): void {
   const timer = setInterval(() => {

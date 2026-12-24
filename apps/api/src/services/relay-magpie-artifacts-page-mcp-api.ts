@@ -3,6 +3,8 @@
  *
  * POST /a/<ref>/_api/mcp 只接受本机回环请求与外壳令牌：
  * - {op:"list"} 返回 {servers, manifest, off?}；
+ * - {op:"list_resources"|"list_prompts", server} 返回该服务器资源/提示清单；
+ * - {op:"read_resource", server, uri} 与 {op:"get_prompt", server, prompt, input?} 返回读取结果；
  * - {op:"describe", server, tool} 返回工具 schema 与注解；
  * - {op:"call", server, tool, input, watch?} 返回 {result, annotations?}；
  * - 错误体 {error:{code,message,server?,...}}，状态码按错误类型映射。
@@ -12,7 +14,11 @@ import {
   ArtifactPageMcpError,
   callArtifactPageMcp,
   describeArtifactPageMcp,
+  getArtifactPagePrompt,
   listArtifactPageMcp,
+  listArtifactPagePrompts,
+  listArtifactPageResources,
+  readArtifactPageResource,
 } from './relay-magpie-artifacts-page-mcp.js'
 import { readArtifactMcpManifest } from './relay-magpie-artifacts-mcp-manifest.js'
 import { parseArtifactRef, readArtifactMeta } from './relay-magpie-artifacts.js'
@@ -128,6 +134,44 @@ export async function handleArtifactPageMcp(
         .header('Cache-Control', 'no-store')
         .header('X-Content-Type-Options', 'nosniff')
         .send(JSON.stringify(result))
+    }
+    if (
+      op === 'list_resources' ||
+      op === 'read_resource' ||
+      op === 'list_prompts' ||
+      op === 'get_prompt'
+    ) {
+      const server = typeof body.server === 'string' ? body.server : ''
+      if (!server) {
+        throw new ArtifactPageMcpError('bad_request', 'server is a required string')
+      }
+      let out: Record<string, unknown>
+      if (op === 'list_resources') {
+        out = await listArtifactPageResources(ref.id, manifest, server)
+      } else if (op === 'read_resource') {
+        out = await readArtifactPageResource(
+          ref.id,
+          manifest,
+          server,
+          typeof body.uri === 'string' ? body.uri : '',
+        )
+      } else if (op === 'list_prompts') {
+        out = await listArtifactPagePrompts(ref.id, manifest, server)
+      } else {
+        out = await getArtifactPagePrompt(
+          ref.id,
+          manifest,
+          server,
+          typeof body.prompt === 'string' ? body.prompt : '',
+          body.input,
+        )
+      }
+      return reply
+        .status(200)
+        .header('Content-Type', 'application/json; charset=utf-8')
+        .header('Cache-Control', 'no-store')
+        .header('X-Content-Type-Options', 'nosniff')
+        .send(JSON.stringify(out))
     }
     if (op !== 'describe' && op !== 'call') {
       throw new ArtifactPageMcpError('bad_request', 'op is list, describe or call')

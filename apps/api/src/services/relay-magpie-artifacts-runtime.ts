@@ -1033,7 +1033,7 @@ function applyPermGrants(g){
   if(!g||typeof g!=="object")return;
   ["dictation","paste","files","comments"].forEach(function(k){if(g[k]==="prompt"||g[k]==="granted"||g[k]==="denied")permGrants[k]=g[k]});
   if(g.devices&&typeof g.devices==="object"){Object.keys(g.devices).forEach(function(k){var v=g.devices[k];if(v==="prompt"||v==="granted"||v==="denied")permGrants.devices[k]=v})}
-  if(g.mcp&&typeof g.mcp==="object"){var next={};Object.keys(g.mcp).forEach(function(k){var v=g.mcp[k];if(v==="prompt"||v==="granted"||v==="denied")next[k]=v});permGrants.mcp=next}
+  if(g.mcp&&typeof g.mcp==="object"){var next={};Object.keys(g.mcp).forEach(function(k){var v=g.mcp[k];if(v==="prompt"||v==="granted"||v==="denied")next[k]=v});permGrants.mcp=next;mGrants(g.mcp)}
 }
 function permCommentsOnly(){var c=(C.caps&&C.caps.comments)||{};return c.composer_only===true||c.composerOnly===true}
 function permCAsks(){return !!(served.comments&&!permCommentsOnly())}
@@ -2476,7 +2476,30 @@ function serverOf(name){
     return freeze(h);
   });
 }
-var mcp=freeze({callTool:callTool,watchTool:watchTool,invalidate:invalidate,listTools:listTools,server:serverOf,describeTool:describeTool});
+function listResources(server){
+  if(typeof server!=="string"||!server)return Promise.reject(mErr("bad_request","server is a string"));
+  return viaMcp({op:"list_resources",server:server,ask:true}).then(function(j){return mDeep((j&&j.result)||{})});
+}
+function readResource(server,uri){
+  if(typeof server!=="string"||!server||typeof uri!=="string"||!uri)return Promise.reject(mErr("bad_request","server and uri are strings"));
+  return viaMcp({op:"read_resource",server:server,uri:uri,ask:true}).then(function(j){return mDeep((j&&j.result)||{})});
+}
+function listPrompts(server){
+  if(typeof server!=="string"||!server)return Promise.reject(mErr("bad_request","server is a string"));
+  return viaMcp({op:"list_prompts",server:server,ask:true}).then(function(j){return mDeep((j&&j.result)||{})});
+}
+function getPrompt(server,name,args){
+  if(typeof server!=="string"||!server||typeof name!=="string"||!name)return Promise.reject(mErr("bad_request","server and prompt name are strings"));
+  return viaMcp({op:"get_prompt",server:server,prompt:name,input:args||{},ask:true}).then(function(j){return mDeep((j&&j.result)||{})});
+}
+var mcpObj={callTool:callTool,watchTool:watchTool,invalidate:invalidate,listTools:listTools,server:serverOf,describeTool:describeTool};
+Object.defineProperties(mcpObj,{
+  listResources:{value:listResources,enumerable:false},
+  readResource:{value:readResource,enumerable:false},
+  listPrompts:{value:listPrompts,enumerable:false},
+  getPrompt:{value:getPrompt,enumerable:false}
+});
+var mcp=freeze(mcpObj);
 var dictState="idle",dictStart=null,dictStopWait=null,dictSeq=0,dictOn={state:[],partial:[],final:[]};
 function dictErr(code,msg,more){var e=new Error(msg||code);e.name="DictationError";e.code=code;if(more)Object.keys(more).forEach(function(k){e[k]=more[k]});return e}
 function dictEmit(k,v){dictOn[k].slice().forEach(function(f){try{f(v)}catch(e){setTimeout(function(){throw e})}})}

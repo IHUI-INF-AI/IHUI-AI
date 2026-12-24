@@ -18,6 +18,7 @@ import {
   Terminal,
 } from 'lucide-react'
 import { buildBreadcrumbListJsonLd, jsonLdHtml } from '@/lib/seo/json-ld'
+import { manualItemListJsonLd } from './_manual-chapters'
 
 const SITE_URL = 'https://www.aizhs.top'
 
@@ -30,50 +31,7 @@ const manualJsonLd = {
       name: '智汇 AI 使用说明手册目录',
       description:
         '面向终端用户的智汇 AI 使用说明手册,从注册登录到 AI 对话、Agent 使用、知识库、智汇值订阅、账户设置、常见问题全流程图文教程。',
-      itemListElement: [
-        {
-          '@type': 'ListItem',
-          position: 1,
-          name: '开始使用',
-          url: 'https://www.aizhs.top/docs/manual/getting-started',
-        },
-        {
-          '@type': 'ListItem',
-          position: 2,
-          name: 'AI 对话',
-          url: 'https://www.aizhs.top/docs/manual/ai-chat',
-        },
-        {
-          '@type': 'ListItem',
-          position: 3,
-          name: '使用 Agent',
-          url: 'https://www.aizhs.top/docs/manual/agent',
-        },
-        {
-          '@type': 'ListItem',
-          position: 4,
-          name: '知识库',
-          url: 'https://www.aizhs.top/docs/manual/knowledge-base',
-        },
-        {
-          '@type': 'ListItem',
-          position: 5,
-          name: '智汇值与订阅',
-          url: 'https://www.aizhs.top/docs/manual/billing',
-        },
-        {
-          '@type': 'ListItem',
-          position: 6,
-          name: '账户设置',
-          url: 'https://www.aizhs.top/docs/manual/account',
-        },
-        {
-          '@type': 'ListItem',
-          position: 7,
-          name: '常见问题',
-          url: 'https://www.aizhs.top/docs/manual/faq',
-        },
-      ],
+      itemListElement: manualItemListJsonLd(SITE_URL),
     },
     buildBreadcrumbListJsonLd('https://www.aizhs.top/docs/manual#breadcrumb', [
       { name: '首页', item: 'https://www.aizhs.top' },
@@ -205,7 +163,7 @@ export default async function ManualIndexPage() {
       <ol className="mt-12 space-y-3">
         {chapters.map((ch) => (
           <li key={ch.href}>
-            <a
+            <Link
               href={ch.href}
               className="group flex items-center gap-4 rounded-lg border border-line-container bg-card p-3 transition-colors hover:bg-accent"
             >
@@ -227,7 +185,7 @@ export default async function ManualIndexPage() {
                 className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1"
                 aria-hidden
               />
-            </a>
+            </Link>
           </li>
         ))}
       </ol>

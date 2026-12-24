@@ -311,12 +311,25 @@ function handleMcpMsg(d){
     mcpPost({op:"list"}).then(function(j){replyMcpMsg(d,j)}).catch(function(e){replyMcpMsg(d,null,e)});
     return;
   }
-  if(op!=="describe"&&op!=="call"){replyMcpMsg(d,null,mcpErr("bad_request","unknown mcp op"));return}
-  if(typeof d.server!=="string"||!d.server||typeof d.tool!=="string"||!d.tool){replyMcpMsg(d,null,mcpErr("bad_request","server and tool are strings"));return}
+  var body=null;
+  if(op==="describe"||op==="call"){
+    if(typeof d.server!=="string"||!d.server||typeof d.tool!=="string"||!d.tool){replyMcpMsg(d,null,mcpErr("bad_request","server and tool are strings"));return}
+    body={op:op,server:d.server,tool:d.tool};
+    if(op==="call"){body.input=d.input===undefined?undefined:d.input;if(d.watch)body.watch=true}
+  }else if(op==="list_resources"||op==="list_prompts"){
+    if(typeof d.server!=="string"||!d.server){replyMcpMsg(d,null,mcpErr("bad_request","server is a string"));return}
+    body={op:op,server:d.server};
+  }else if(op==="read_resource"){
+    if(typeof d.server!=="string"||!d.server||typeof d.uri!=="string"||!d.uri){replyMcpMsg(d,null,mcpErr("bad_request","server and uri are strings"));return}
+    body={op:op,server:d.server,uri:d.uri};
+  }else if(op==="get_prompt"){
+    if(typeof d.server!=="string"||!d.server||typeof d.prompt!=="string"||!d.prompt){replyMcpMsg(d,null,mcpErr("bad_request","server and prompt name are strings"));return}
+    body={op:op,server:d.server,prompt:d.prompt,input:d.input===undefined?{}:d.input};
+  }else{
+    replyMcpMsg(d,null,mcpErr("bad_request","unknown mcp op"));return;
+  }
   ensureMcpConsent(d.server).then(function(){
     var ctl=new AbortController();mcpAborts[d.req]=ctl;
-    var body={op:op,server:d.server,tool:d.tool};
-    if(op==="call"){body.input=d.input===undefined?undefined:d.input;if(d.watch)body.watch=true}
     return mcpPost(body,ctl.signal).catch(function(e){
       if(op!=="call"||!e||e.code!=="files_consent_required"||body.files)throw e;
       if(!S.files)throw mcpErr("capability_disabled","this page cannot read project files",{server:d.server});

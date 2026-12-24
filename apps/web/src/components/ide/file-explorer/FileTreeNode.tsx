@@ -113,7 +113,7 @@ export function FileTreeNode({ node, depth, searchTerm = '' }: FileTreeNodeProps
     // 2026-08-02 修复: Bug 2 — 校验新文件名,拒绝 shell 元字符
     const err = validateFileName(newName)
     if (err) {
-      toast.error(err)
+      toast.error(t(err))
       return
     }
     const newPath = getRenamedPath(node.path, newName)
