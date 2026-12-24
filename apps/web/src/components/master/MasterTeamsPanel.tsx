@@ -13,6 +13,7 @@
 import { toFriendlyOr } from '@ihui/shared/utils'
 import { formatFileSize } from '@ihui/shared/utils/format'
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import {
   AlertCircle,
   ArrowLeft,
@@ -67,13 +68,16 @@ function formatBytes(value: number): string {
   return formatFileSize(value)
 }
 
+type TeamsTranslator = ReturnType<typeof useTranslations<'masterCockpit'>>
+
 function memberName(
   member: AgentTeamMember,
   ownerId: string,
   agentNames: Record<string, string>,
+  t: TeamsTranslator,
 ): string {
   if (member.memberKind === 'human') {
-    return member.memberId === ownerId ? '我' : '成员'
+    return member.memberId === ownerId ? t('teamsMe') : t('teamsMember')
   }
   return agentNames[member.memberId] || member.memberId
 }
@@ -89,15 +93,16 @@ function inboxPerson(
   id: string,
   ownerId: string,
   agentNames: Record<string, string>,
+  t: TeamsTranslator,
 ): string {
-  if (kind === 'human') return id === ownerId ? '我' : '成员'
+  if (kind === 'human') return id === ownerId ? t('teamsMe') : t('teamsMember')
   return agentNames[id] || id
 }
 
-const INBOX_KIND_LABEL: Record<string, string> = {
-  message: '消息',
-  handoff: '产物',
-  system: '系统',
+const INBOX_KIND_KEY: Record<string, 'teamsKindMessage' | 'teamsKindHandoff' | 'teamsKindSystem'> = {
+  message: 'teamsKindMessage',
+  handoff: 'teamsKindHandoff',
+  system: 'teamsKindSystem',
 }
 
 /** 派单与全队研讨由后台智能体写回，团队通讯每 5 秒静默拉一次最新流水。 */
@@ -111,6 +116,7 @@ export function MasterTeamsPanel({
   /** 交接总管提示词后收起宿主抽屉，让用户直接看到已预填的输入框。 */
   onAfterHandoff?: () => void
 }) {
+  const t = useTranslations('masterCockpit')
   const [rows, setRows] = React.useState<AgentTeamListRow[]>([])
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState('')
@@ -163,7 +169,7 @@ export function MasterTeamsPanel({
         setAgentLoadError('')
       } catch (cause) {
         if (!alive) return
-        setAgentLoadError(toFriendlyOr(cause, '智能体列表暂时读不到'))
+        setAgentLoadError(toFriendlyOr(cause, t('teamsAgentsLoadFailed')))
       } finally {
         if (alive) setAgentLoaded(true)
       }
@@ -185,7 +191,7 @@ export function MasterTeamsPanel({
         prev ? (items.find((row) => row.team.id === prev.team.id) ?? prev) : null,
       )
     } catch (cause) {
-      setError(toFriendlyOr(cause, '协作团队暂时读不到'))
+      setError(toFriendlyOr(cause, t('teamsLoadFailed')))
     } finally {
       setLoading(false)
     }
@@ -211,7 +217,7 @@ export function MasterTeamsPanel({
       setMembers(activeMembers)
       setMsgPick((prev) => defaultInboxPick(activeMembers, prev))
     } catch (cause) {
-      setError(toFriendlyOr(cause, '团队详情读不到'))
+      setError(toFriendlyOr(cause, t('teamsDetailLoadFailed')))
     } finally {
       setDetailLoading(false)
     }
@@ -233,7 +239,7 @@ export function MasterTeamsPanel({
         setInbox(entries)
       }
     } catch (cause) {
-      setInboxError(toFriendlyOr(cause, '团队通讯读不到'))
+      setInboxError(toFriendlyOr(cause, t('teamsInboxLoadFailed')))
     } finally {
       setInboxLoading(false)
     }
@@ -282,29 +288,29 @@ export function MasterTeamsPanel({
       })
       setMsgText('')
       if (sent.duplicated) {
-        setNotice('这条消息刚才已经发过了。')
+        setNotice(t('teamsNoticeDuplicate'))
       } else if (!sent.dispatch) {
-        setNotice('已发到团队通讯。')
+        setNotice(t('teamsNoticeSent'))
       } else if (sent.dispatch.state === 'pending') {
         // 派单已受理，真实执行在后台跑（2026-12-08 起不再把长任务压在这次请求里）。
         // 这台开发机的浏览器里组件内定时器不可靠，所以不假装"会自己冒出来"：
         // 直接把「看回复」按钮留给用户，点一下就取最新时间线。
         setNotice(
-          `派单已交到「${agentNames[msgPick] || '这个智能体'}」，它正在跑；过一会儿点右边“看回复”就能看到结果。`,
+          t('teamsNoticePending', { name: agentNames[msgPick] || t('teamsKindAgent') }),
         )
       } else if (sent.dispatch.state === 'completed') {
-        setNotice('已交给这个智能体，它的回复已经回到团队通讯里。')
+        setNotice(t('teamsNoticeCompleted'))
       } else if (sent.dispatch.state === 'failed') {
-        setNotice(`消息已发出，但执行没跑完：${sent.dispatch.error || '原因未明'}`)
+        setNotice(t('teamsNoticeFailed', { reason: sent.dispatch.error || t('teamsReasonUnknown') }))
       } else {
-        setNotice(`消息已发出，这次没有执行：${sent.dispatch.reason || '条件不满足'}`)
+        setNotice(t('teamsNoticeNoRun', { reason: sent.dispatch.reason || t('teamsReasonNotMet') }))
       }
       // 发送态先落：刷新时间线是一次额外读，慢或失败都不能把按钮卡在「发送中…」
       //（2026-12-08 真实浏览器实锤：await 刷新会让整个发送区停在发送中，用户以为没发出去）。
       setSending(false)
       void refreshInbox(selected.team.id)
     } catch (cause) {
-      setInboxError(toFriendlyOr(cause, '发消息失败'))
+      setInboxError(toFriendlyOr(cause, t('teamsSendFailed')))
     } finally {
       setSending(false)
     }
@@ -325,20 +331,23 @@ export function MasterTeamsPanel({
       })
       const state = result.discussion?.state
       if (state === 'failed') {
-        setInboxError(`全队研讨没有启动：${result.discussion?.reason ?? '未知原因'}`)
+        setInboxError(t('teamsDiscussFailed', { reason: result.discussion?.reason ?? t('teamsKnowUnknown') }))
       } else if (state === 'skipped') {
-        setNotice(result.discussion?.reason ?? '这次没有启动全队研讨。')
+        setNotice(result.discussion?.reason ?? t('teamsDiscussNoStart'))
       } else {
         const agents = result.discussion?.agents
         const rounds = result.discussion?.rounds
         setNotice(
-          `已交给全队${agents ? ` ${agents} 个` : ''}智能体${rounds ? `，自动 ${rounds} 轮研讨` : ''}，回复会自动出现在团队通讯里。`,
+          t('teamsDiscussDone', {
+            agents: agents ? t('teamsAgentsCount', { count: agents }) : '',
+            rounds: rounds ? t('teamsRoundsCount', { count: rounds }) : '',
+          }),
         )
         setMsgText('')
       }
       void refreshInbox(selected.team.id)
     } catch (cause) {
-      setInboxError(toFriendlyOr(cause, '全队研讨没有启动'))
+      setInboxError(toFriendlyOr(cause, t('teamsDiscussStartFailed')))
     } finally {
       setDiscussing(false)
     }
@@ -356,7 +365,7 @@ export function MasterTeamsPanel({
         ),
       )
     } catch (cause) {
-      setInboxError(toFriendlyOr(cause, '标记已读失败'))
+      setInboxError(toFriendlyOr(cause, t('teamsMarkReadFailed')))
     } finally {
       setReadingId('')
     }
@@ -375,9 +384,9 @@ export function MasterTeamsPanel({
       setInbox((prev) =>
         prev.map((item) => (isOwnUnread(item, viewer) ? { ...item, readAt: now } : item)),
       )
-      setNotice(marked > 0 ? `已把 ${marked} 条标成已读。` : '这里没有未读的了。')
+      setNotice(marked > 0 ? t('teamsMarkedRead', { count: marked }) : t('teamsNoUnread'))
     } catch (cause) {
-      setInboxError(toFriendlyOr(cause, '批量标记已读失败'))
+      setInboxError(toFriendlyOr(cause, t('teamsMarkAllFailed')))
     } finally {
       setReadingAll(false)
     }
@@ -392,7 +401,7 @@ export function MasterTeamsPanel({
     try {
       const view = await createAgentTeam(trimmed)
       setName('')
-      setNotice(`已建「${view.team.name}」，可以开始拉成员了。`)
+      setNotice(t('teamsCreatedNotice', { name: view.team.name }))
       await load()
       setSelected({
         team: view.team,
@@ -401,7 +410,7 @@ export function MasterTeamsPanel({
       setMembers(view.members.filter((member) => member.leftAt === null))
     } catch (cause) {
       // 409 的原文已经说清「已属于一个 active 团队」，直接给用户看。
-      setError(toFriendlyOr(cause, '建队失败'))
+      setError(toFriendlyOr(cause, t('teamsCreateFailed')))
     } finally {
       setCreating(false)
     }
@@ -416,10 +425,10 @@ export function MasterTeamsPanel({
       setConfirmDissolve(false)
       setSelected(null)
       setMembers([])
-      setNotice(`「${selected.team.name}」已解散。`)
+      setNotice(t('teamsDissolvedNotice', { name: selected.team.name }))
       await load()
     } catch (cause) {
-      setError(toFriendlyOr(cause, '解散失败'))
+      setError(toFriendlyOr(cause, t('teamsDissolveFailed')))
     } finally {
       setBusy(false)
     }
@@ -447,11 +456,11 @@ export function MasterTeamsPanel({
         role: 'member',
       })
       setAgentPick('')
-      setNotice(`已把「${pickedName}」拉进团队。`)
+      setNotice(t('teamsAddedMember', { name: pickedName }))
       await refreshMembers(selected.team.id)
       await load()
     } catch (cause) {
-      setError(toFriendlyOr(cause, '拉成员失败'))
+      setError(toFriendlyOr(cause, t('teamsAddMemberFailed')))
     } finally {
       setMemberBusy(false)
     }
@@ -459,16 +468,16 @@ export function MasterTeamsPanel({
 
   async function removeMember(member: AgentTeamMember) {
     if (!selected || memberBusy) return
-    const name = memberName(member, selected.team.ownerId, agentNames)
+    const name = memberName(member, selected.team.ownerId, agentNames, t)
     setMemberBusy(true)
     setError('')
     try {
       await removeAgentTeamMember(selected.team.id, member.memberKind, member.memberId)
-      setNotice(`已把「${name}」移出团队。`)
+      setNotice(t('teamsRemovedMember', { name }))
       await refreshMembers(selected.team.id)
       await load()
     } catch (cause) {
-      setError(toFriendlyOr(cause, '移出成员失败'))
+      setError(toFriendlyOr(cause, t('teamsRemoveMemberFailed')))
     } finally {
       setMemberBusy(false)
     }
@@ -530,7 +539,7 @@ export function MasterTeamsPanel({
             className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-size-label text-master-ink-muted transition hover:bg-master-soft-4 hover:text-master-ink"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            返回协作团队
+            {t('teamsBackToList')}
           </button>
         </div>
 
@@ -546,8 +555,8 @@ export function MasterTeamsPanel({
               <div className="min-w-0">
                 <p className="text-size-strong leading-6 text-master-ink">{selected.team.name}</p>
                 <p className="mt-1 text-size-label text-master-ink-subtle">
-                  {selected.team.status === 'active' ? '协作中' : '已解散'}
-                  {` · ${selected.memberCount} 名成员 · ${formatTime(selected.team.createdAt)}`}
+                  {selected.team.status === 'active' ? t('teamsStatusActive') : t('teamsStatusDissolved')}
+                  {t('teamsMetaLine', { count: selected.memberCount, time: formatTime(selected.team.createdAt) })}
                 </p>
               </div>
               {selected.team.status === 'active' && (
@@ -557,20 +566,20 @@ export function MasterTeamsPanel({
                   onClick={() => setConfirmDissolve(true)}
                   className="inline-flex h-8 items-center rounded-md border border-master-line-3 bg-master-canvas px-3 text-size-label text-master-red transition hover:bg-master-soft-2 disabled:opacity-50"
                 >
-                  解散团队
+                  {t('teamsDissolveTeam')}
                 </button>
               )}
             </div>
 
             <div className="mt-3 flex flex-col gap-1.5">
               {detailLoading && (
-                <p className="text-size-label text-master-ink-faint">正在读成员…</p>
+                <p className="text-size-label text-master-ink-faint">{t('teamsLoadingMembers')}</p>
               )}
               {!detailLoading && members.length === 0 && (
-                <p className="text-size-label text-master-ink-faint">这个团队还没有成员。</p>
+                <p className="text-size-label text-master-ink-faint">{t('teamsNoMembers')}</p>
               )}
               {members.map((member) => {
-                const label = memberName(member, selected.team.ownerId, agentNames)
+                const label = memberName(member, selected.team.ownerId, agentNames, t)
                 return (
                   <div
                     key={member.id}
@@ -578,13 +587,13 @@ export function MasterTeamsPanel({
                   >
                     <span className="min-w-0 truncate text-master-ink">{label}</span>
                     <span className="flex shrink-0 items-center gap-2 text-size-body-sm text-master-ink-subtle">
-                      {member.memberKind === 'human' ? '人' : '智能体'} ·{' '}
-                      {member.role === 'lead' ? '负责人' : '成员'}
+                      {member.memberKind === 'human' ? t('teamsKindHuman') : t('teamsKindAgent')} ·{' '}
+                      {member.role === 'lead' ? t('teamsRoleLead') : t('teamsRoleMember')}
                       {selected.team.status === 'active' && member.memberKind === 'agent' && (
                         <button
                           type="button"
                           disabled={memberBusy}
-                          aria-label={`把${label}移出团队`}
+                          aria-label={t('teamsRemoveMemberAria', { name: label })}
                           onClick={() => void removeMember(member)}
                           className="inline-flex h-6 w-6 items-center justify-center rounded-md text-master-ink-faint transition hover:bg-master-soft-4 hover:text-master-red disabled:opacity-40"
                         >
@@ -602,10 +611,10 @@ export function MasterTeamsPanel({
                 <select
                   value={agentPick}
                   onChange={(event) => setAgentPick(event.target.value)}
-                  aria-label="选择要拉进团队的智能体"
+                  aria-label={t('teamsAddSelectAria')}
                   className="h-8 min-w-0 flex-1 rounded-md border border-master-line bg-master-surface px-2 text-size-label text-master-ink outline-none transition focus:border-stroke-focus"
                 >
-                  <option value="">拉一个智能体进来…</option>
+                  <option value="">{t('teamsAddPlaceholder')}</option>
                   {availableAgents.map((option) => (
                     <option key={option.id} value={option.id}>
                       {option.name}
@@ -619,13 +628,13 @@ export function MasterTeamsPanel({
                   className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md border border-master-line-3 bg-master-canvas px-2.5 text-size-label text-master-ink transition hover:bg-master-soft-2 disabled:opacity-40"
                 >
                   <UserPlus className="h-3.5 w-3.5" />
-                  加入
+                  {t('teamsAddBtn')}
                 </button>
               </div>
             )}
             {selected.team.status === 'active' && agentLoadError && (
               <p className="mt-1.5 text-size-body-sm text-master-ink-faint">
-                智能体列表暂时读不到：{agentLoadError}
+                {t('teamsAgentLoadInline', { error: agentLoadError })}
               </p>
             )}
             {selected.team.status === 'active' &&
@@ -633,7 +642,7 @@ export function MasterTeamsPanel({
               !agentLoadError &&
               agentOptions.length === 0 && (
                 <p className="mt-1.5 text-size-body-sm text-master-ink-faint">
-                  还没有可加入的智能体，先去「我的智能体」建一个。
+                  {t('teamsNoAgentsInline')}
                 </p>
               )}
           </div>
@@ -642,32 +651,32 @@ export function MasterTeamsPanel({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="flex items-center gap-1.5 text-size-label font-medium text-master-ink">
                 <Inbox className="h-3.5 w-3.5 text-master-ink-muted" />
-                团队通讯
+                {t('teamsInboxTitle')}
               </p>
               <button
                 type="button"
                 onClick={() => void refreshInbox(selected.team.id)}
-                aria-label="刷新团队通讯"
+                aria-label={t('teamsInboxRefreshAria')}
                 className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md border border-master-soft-4 px-2 text-size-label text-master-ink transition hover:bg-master-soft-4"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${inboxLoading ? 'animate-spin' : ''}`} />
-                看回复
+                {t('teamsInboxSeeReplies')}
               </button>
               {inbox.some((entry) => isOwnUnread(entry, viewer)) && (
                 <button
                   type="button"
                   disabled={readingAll}
                   onClick={() => void markAllRead()}
-                  aria-label="全部标记已读"
+                  aria-label={t('teamsInboxMarkAllAria')}
                   className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md border border-master-soft-4 px-2 text-size-label text-master-ink transition hover:bg-master-soft-4 disabled:opacity-50"
                 >
                   <CheckCheck className="h-3.5 w-3.5" />
-                  {readingAll ? '标记中…' : '全部已读'}
+                  {readingAll ? t('teamsInboxMarking') : t('teamsInboxMarkAll')}
                 </button>
               )}
             </div>
             <p className="mt-1 text-size-body-sm leading-5 text-master-ink-faint">
-              团队里的消息全员可见；转交的产物连同摘要一起留在这里，总管也能在对话里替你做这件事。
+              {t('teamsInboxDesc')}
             </p>
 
             {selected.team.status === 'active' &&
@@ -677,13 +686,13 @@ export function MasterTeamsPanel({
                     <select
                       value={msgPick}
                       onChange={(event) => setMsgPick(event.target.value)}
-                      aria-label="选择消息收件人"
+                      aria-label={t('teamsRecipientAria')}
                       className="h-8 w-28 shrink-0 rounded-md border border-master-line bg-master-surface px-2 text-size-label text-master-ink outline-none transition focus:border-stroke-focus"
                     >
-                      <option value="">发给谁…</option>
+                      <option value="">{t('teamsRecipientPlaceholder')}</option>
                       {agentMembers.map((member) => (
                         <option key={member.id} value={member.memberId}>
-                          {memberName(member, selected.team.ownerId, agentNames)}
+                          {memberName(member, selected.team.ownerId, agentNames, t)}
                         </option>
                       ))}
                     </select>
@@ -693,20 +702,20 @@ export function MasterTeamsPanel({
                       onKeyDown={(event) => {
                         if (event.key === 'Enter') void sendMessage()
                       }}
-                      placeholder="写一句话给成员，或交给全队一起研讨…"
-                      aria-label="团队消息内容"
+                      placeholder={t('teamsMsgPlaceholder')}
+                      aria-label={t('teamsMsgAria')}
                       maxLength={4000}
                       className="h-8 min-w-0 flex-1 rounded-md border border-master-line bg-master-surface px-2 text-size-label text-master-ink outline-none transition placeholder:text-master-ink-faint focus:border-stroke-focus"
                     />
                     <button
                       type="button"
-                      aria-label="发送团队消息"
+                      aria-label={t('teamsSendAria')}
                       disabled={!msgPick || !msgText.trim() || sending || discussing}
                       onClick={() => void sendMessage()}
                       className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md border border-master-line-3 bg-master-canvas px-2.5 text-size-label text-master-ink transition hover:bg-master-soft-2 disabled:opacity-40"
                     >
                       <Send className="h-3.5 w-3.5" />
-                      {sending ? '发送中…' : '发送'}
+                      {sending ? t('teamsSending') : t('teamsSend')}
                     </button>
                   </div>
 
@@ -719,10 +728,10 @@ export function MasterTeamsPanel({
                         className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md border border-master-line-3 bg-master-canvas px-2.5 text-size-label text-master-ink transition hover:bg-master-soft-2 disabled:opacity-40"
                       >
                         <Users className="h-3.5 w-3.5" />
-                        {discussing ? '研讨中…' : '全队研讨'}
+                        {discussing ? t('teamsDiscussing') : t('teamsDiscuss')}
                       </button>
                       <span className="text-size-body-sm leading-5 text-master-ink-faint">
-                        把上面这句话发给全队智能体，自动接龙研讨，汇总会回到团队通讯。
+                        {t('teamsDiscussHint')}
                       </span>
                     </div>
                   )}
@@ -736,18 +745,18 @@ export function MasterTeamsPanel({
                         className="h-3.5 w-3.5 rounded-md border border-master-line"
                         style={{ accentColor: 'var(--color-master-gold)' }}
                       />
-                      让 TA 立刻执行这句话
+                      {t('teamsLetExecute')}
                     </label>
                     <span className="text-size-body-sm text-master-ink-faint">
                       {msgDispatch
-                        ? '执行完，回复会以它的名义回到这里；可能花几十秒到几分钟。'
-                        : '只留言不执行，对方不会动。'}
+                        ? t('teamsExecuteHintOn')
+                        : t('teamsExecuteHintOff')}
                     </span>
                   </div>
                 </>
               ) : (
                 <p className="mt-2 text-size-body-sm text-master-ink-faint">
-                  先把智能体拉进团队，才能给它发消息。
+                  {t('teamsNeedAgents')}
                 </p>
               ))}
 
@@ -758,10 +767,10 @@ export function MasterTeamsPanel({
               </p>
             )}
             {inboxLoading && inbox.length === 0 && (
-              <p className="mt-2 text-size-label text-master-ink-faint">正在读团队通讯…</p>
+              <p className="mt-2 text-size-label text-master-ink-faint">{t('teamsLoadingInbox')}</p>
             )}
             {!inboxLoading && inbox.length === 0 && !inboxError && (
-              <p className="mt-2 text-size-label text-master-ink-faint">这个团队还没有通讯记录。</p>
+              <p className="mt-2 text-size-label text-master-ink-faint">{t('teamsInboxEmpty')}</p>
             )}
 
             {inbox.length > 0 && (
@@ -772,12 +781,14 @@ export function MasterTeamsPanel({
                     entry.fromMemberId,
                     selected.team.ownerId,
                     agentNames,
+                    t,
                   )
                   const to = inboxPerson(
                     entry.toMemberKind,
                     entry.toMemberId,
                     selected.team.ownerId,
                     agentNames,
+                    t,
                   )
                   const text = typeof entry.payload.text === 'string' ? entry.payload.text : ''
                   const artifactPath =
@@ -791,6 +802,7 @@ export function MasterTeamsPanel({
                   const discussionSummary =
                     entry.payload.teamDiscussionSummary === true ||
                     entry.payload.teamDiscussionSummary === 'true'
+  const kindKey = INBOX_KIND_KEY[entry.kind]
                   return (
                     <li
                       key={entry.id}
@@ -801,11 +813,11 @@ export function MasterTeamsPanel({
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="min-w-0 truncate text-master-ink">
                           <span className="text-master-ink-muted">
-                            {discussionSummary ? '全队研讨汇总' : from}
+                            {discussionSummary ? t('teamsDiscussionSummary') : from}
                           </span>
                           {!discussionSummary && (
                             <>
-                              {' 发给 '}
+                              {t('teamsSentTo')}
                               <span>{to}</span>
                             </>
                           )}
@@ -817,8 +829,8 @@ export function MasterTeamsPanel({
                             }`}
                           >
                             {dispatchFailed
-                              ? '派单失败'
-                              : (INBOX_KIND_LABEL[entry.kind] ?? entry.kind)}
+                              ? t('teamsDispatchFailed')
+                              : (kindKey ? t(kindKey) : entry.kind)}
                           </span>
                         </span>
                         <span className="flex shrink-0 items-center gap-2 text-size-body-sm text-master-ink-faint">
@@ -826,7 +838,7 @@ export function MasterTeamsPanel({
                           {unread && (
                             <span
                               className="h-1.5 w-1.5 rounded-full bg-master-gold"
-                              aria-label="未读"
+                              aria-label={t('teamsUnread')}
                             />
                           )}
                           {canMarkRead(entry) && (
@@ -837,7 +849,7 @@ export function MasterTeamsPanel({
                               className="inline-flex items-center gap-0.5 rounded-md px-1 py-0.5 text-master-ink-faint transition hover:bg-master-soft-4 hover:text-master-ink disabled:opacity-40"
                             >
                               <CheckCheck className="h-3 w-3" />
-                              标记已读
+                              {t('teamsMarkRead')}
                             </button>
                           )}
                         </span>
@@ -853,9 +865,9 @@ export function MasterTeamsPanel({
                       )}
                       {artifactPath && (
                         <p className="mt-1 break-all text-master-ink-muted">
-                          {'产物：'}
+                          {t('teamsArtifactPrefix')}
                           {artifactPath}
-                          {sizeBytes !== null ? `（${formatBytes(sizeBytes)}）` : ''}
+                          {sizeBytes !== null ? t('teamsSizeInline', { size: formatBytes(sizeBytes) }) : ''}
                         </p>
                       )}
                     </li>
@@ -875,13 +887,13 @@ export function MasterTeamsPanel({
 
         <ConfirmDialog
           open={confirmDissolve}
-          title="解散这个团队？"
+          title={t('teamsDissolveTitle')}
           description={
             selected
-              ? `「${selected.team.name}」解散后成员与收件箱都会停用，不能再收发或转交产物。`
+              ? t('teamsDissolveDesc', { name: selected.team.name })
               : undefined
           }
-          confirmText="解散"
+          confirmText={t('teamsDissolveConfirm')}
           variant="destructive"
           onCancel={() => setConfirmDissolve(false)}
           onConfirm={() => void dissolve()}
@@ -895,12 +907,12 @@ export function MasterTeamsPanel({
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-6">
         <div className="flex items-center gap-2 text-size-strong font-medium text-master-ink">
           <Users className="h-4 w-4 text-master-ink-muted" />
-          协作团队
+          {t('teamsPanelTitle')}
         </div>
         <button
           type="button"
           onClick={() => void load()}
-          aria-label="刷新协作团队"
+          aria-label={t('teamsRefreshAria')}
           className="inline-flex h-7 w-7 items-center justify-center rounded-md text-master-ink-muted transition hover:bg-master-soft-4 hover:text-master-ink"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
@@ -915,8 +927,8 @@ export function MasterTeamsPanel({
             onKeyDown={(event) => {
               if (event.key === 'Enter') void create()
             }}
-            placeholder="新团队名字，例如：内容生产线"
-            aria-label="新团队名字"
+            placeholder={t('teamsNewPlaceholder')}
+            aria-label={t('teamsNewAria')}
             maxLength={128}
             className="h-9 min-w-0 flex-1 rounded-md border border-master-line bg-master-surface px-3 text-size-label text-master-ink outline-none transition placeholder:text-master-ink-faint focus:border-stroke-focus"
           />
@@ -927,11 +939,11 @@ export function MasterTeamsPanel({
             className="inline-flex h-9 shrink-0 items-center gap-1 rounded-md bg-master-ink px-3 text-size-label font-medium text-white transition hover:opacity-90 disabled:opacity-40"
           >
             <Plus className="h-3.5 w-3.5" />
-            {creating ? '建队中…' : '建队'}
+            {creating ? t('teamsCreating') : t('teamsCreate')}
           </button>
         </div>
         <p className="mt-1.5 text-size-body-sm leading-5 text-master-ink-faint">
-          一个团队是一张成员表：智能体和人都能进来，后面可以互相转交产物、发收件箱消息。
+          {t('teamsIntro')}
         </p>
       </div>
 
@@ -946,20 +958,20 @@ export function MasterTeamsPanel({
             <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             <span className="min-w-0 flex-1">{error}</span>
             <button type="button" onClick={() => void load()} className="shrink-0 underline">
-              重试
+              {t('teamsRetry')}
             </button>
           </div>
         )}
 
         {loading && rows.length === 0 && !error && (
-          <p className="mt-8 text-center text-size-label text-master-ink-faint">正在读协作团队…</p>
+          <p className="mt-8 text-center text-size-label text-master-ink-faint">{t('teamsLoadingTeams')}</p>
         )}
 
         {!loading && rows.length === 0 && !error && (
           <div className="mt-8 rounded-lg border border-dashed border-master-soft-4 px-4 py-8 text-center">
-            <p className="text-size-label text-master-ink-muted">还没有协作团队。</p>
+            <p className="text-size-label text-master-ink-muted">{t('teamsEmptyTitle')}</p>
             <p className="mt-1 text-size-label text-master-ink-faint">
-              在上面起一个名字就能建；建完把智能体拉进来。
+              {t('teamsEmptyBody')}
             </p>
           </div>
         )}
@@ -972,19 +984,19 @@ export function MasterTeamsPanel({
                   <p className="text-size-strong font-semibold leading-6 text-master-ink">
                     {activeRows.length}
                   </p>
-                  <p className="text-size-body-sm text-master-ink-subtle">进行中团队</p>
+                  <p className="text-size-body-sm text-master-ink-subtle">{t('teamsStatActive')}</p>
                 </div>
                 <div>
                   <p className="text-size-strong font-semibold leading-6 text-master-ink">
                     {overviewMembers}
                   </p>
-                  <p className="text-size-body-sm text-master-ink-subtle">在队成员</p>
+                  <p className="text-size-body-sm text-master-ink-subtle">{t('teamsStatMembers')}</p>
                 </div>
                 <div>
                   <p className="text-size-strong font-semibold leading-6 text-master-ink">
                     {overviewDissolved}
                   </p>
-                  <p className="text-size-body-sm text-master-ink-subtle">已解散</p>
+                  <p className="text-size-body-sm text-master-ink-subtle">{t('teamsStatDissolved')}</p>
                 </div>
               </div>
               <button
@@ -993,7 +1005,7 @@ export function MasterTeamsPanel({
                 className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md bg-master-ink px-2.5 text-size-label font-medium text-white transition hover:opacity-90"
               >
                 <Sparkles className="h-3.5 w-3.5" />
-                让总管统一协调
+                {t('teamsCoordinate')}
               </button>
             </div>
           </div>
@@ -1022,8 +1034,8 @@ export function MasterTeamsPanel({
                       {row.team.name}
                     </span>
                     <span className="mt-0.5 block text-size-body-sm text-master-ink-subtle">
-                      {active ? '协作中' : '已解散'}
-                      {` · ${row.memberCount} 名成员 · ${formatTime(row.team.createdAt)}`}
+                      {active ? t('teamsStatusActive') : t('teamsStatusDissolved')}
+                      {t('teamsMetaLine', { count: row.memberCount, time: formatTime(row.team.createdAt) })}
                     </span>
                   </span>
                   {active && (
