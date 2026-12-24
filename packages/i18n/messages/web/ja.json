@@ -12060,6 +12060,50 @@
       "emptyFiltered": "現在の条件に一致するリクエストはありません。期間を変更するかキーワードをクリアしてください。",
       "loadMore": "さらに読み込む",
       "loadNextFailed": "次のページの読み込みに失敗しました。再試行してください。"
+    },
+    "relayRemoteMagpie": {
+      "quotaFetchFailed": "リモート配額の読み込みに失敗しました",
+      "enabled": "有効",
+      "disabled": "停止中",
+      "discovered": "公開モデルを {exposed} 件検出{preview}{more}",
+      "preview": "：{list}",
+      "more": " など計 {count} 件",
+      "listSep": "、",
+      "viewQuota": "配額を表示",
+      "refreshQuota": "配額を更新",
+      "loading": "読み込み中…",
+      "emptyQuota": "リモートにはまだ配額カードが保存されていません。",
+      "planSuffix": " · {plan}",
+      "remaining": " · 残り {percent}%",
+      "used": " · 使用済み {percent}%",
+      "resets": " · リセット {time}",
+      "noteSuffix": " · {note}"
+    },
+    "magpieUsageFilters": {
+      "periodToday": "今日",
+      "period7d": "直近 7 日",
+      "period30d": "直近 30 日",
+      "periodAll": "すべて",
+      "periodLabel": "集計期間",
+      "keywordLabel": "キーワード(モデル / ソース / Agent / アカウント / 用途)",
+      "keywordPlaceholder": "例: claude / codex / pool",
+      "searchAria": "利用リクエストを検索",
+      "search": "検索",
+      "failedOnly": "失敗のみ",
+      "retriedOnly": "再試行のみ"
+    },
+    "routingGroupMembers": {
+      "membersLabel": "メンバー(優先度の数値が小さいほど先頭)",
+      "addMember": "メンバー追加",
+      "empty": "メンバーはまだいません。",
+      "modelPlaceholder": "モデル名(例: claude-opus-5-5)",
+      "modelAria": "メンバー {n} のモデル",
+      "priorityAria": "メンバー {n} の優先度",
+      "weightAria": "メンバー {n} の重み",
+      "enabledAria": "メンバー {n} を有効化",
+      "removeAria": "メンバー {n} を削除",
+      "priorityTitle": "優先度",
+      "weightTitle": "重み"
     }
   },
   "connectors": {

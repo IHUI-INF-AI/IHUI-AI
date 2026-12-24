@@ -5,8 +5,11 @@
 'use client'
 
 /** 路由组成员编辑行（2026-12-21）：模型 / 优先级 / 权重 / 启用 / 移除 + 加成员。 */
+import { useTranslations } from 'next-intl'
 import { Plus, Trash2 } from 'lucide-react'
 import { Button, Input, Label, Switch } from '@ihui/ui-react'
+
+type TFn = (key: string, values?: Record<string, string | number>) => string
 
 export interface MemberDraft {
   model: string
@@ -22,13 +25,14 @@ export function RoutingGroupMembersEditor({
   members: MemberDraft[]
   onChange: (next: MemberDraft[]) => void
 }) {
+  const t = useTranslations('admin.routingGroupMembers') as unknown as TFn
   const patch = (idx: number, part: Partial<MemberDraft>) =>
     onChange(members.map((m, i) => (i === idx ? { ...m, ...part } : m)))
 
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between">
-        <Label>成员（按优先级数字越小越靠前）</Label>
+        <Label>{t('membersLabel')}</Label>
         <Button
           size="xs"
           variant="outline"
@@ -40,11 +44,11 @@ export function RoutingGroupMembersEditor({
           }
         >
           <Plus className="h-3.5 w-3.5" aria-hidden />
-          加成员
+          {t('addMember')}
         </Button>
       </div>
       {members.length === 0 ? (
-        <p className="text-label text-muted-foreground">还没有成员。</p>
+        <p className="text-label text-muted-foreground">{t('empty')}</p>
       ) : (
         <div className="space-y-1.5">
           {members.map((m, i) => (
@@ -52,36 +56,36 @@ export function RoutingGroupMembersEditor({
               <Input
                 value={m.model}
                 onChange={(e) => patch(i, { model: e.target.value })}
-                placeholder="模型名（如 claude-opus-5-5）"
-                aria-label={`成员 ${i + 1} 模型`}
+                placeholder={t('modelPlaceholder')}
+                aria-label={t('modelAria', { n: i + 1 })}
                 className="min-w-[160px] flex-1"
               />
               <Input
                 value={m.priority}
                 onChange={(e) => patch(i, { priority: e.target.value })}
-                aria-label={`成员 ${i + 1} 优先级`}
+                aria-label={t('priorityAria', { n: i + 1 })}
                 className="w-16"
                 inputMode="numeric"
-                title="优先级"
+                title={t('priorityTitle')}
               />
               <Input
                 value={m.weight}
                 onChange={(e) => patch(i, { weight: e.target.value })}
-                aria-label={`成员 ${i + 1} 权重`}
+                aria-label={t('weightAria', { n: i + 1 })}
                 className="w-16"
                 inputMode="numeric"
-                title="权重"
+                title={t('weightTitle')}
               />
               <Switch
                 checked={m.enabled}
                 onCheckedChange={(v) => patch(i, { enabled: v })}
-                aria-label={`成员 ${i + 1} 启用`}
+                aria-label={t('enabledAria', { n: i + 1 })}
               />
               <Button
                 size="xs"
                 variant="outline"
                 onClick={() => onChange(members.filter((_, idx) => idx !== i))}
-                aria-label={`移除成员 ${i + 1}`}
+                aria-label={t('removeAria', { n: i + 1 })}
               >
                 <Trash2 className="h-3.5 w-3.5" aria-hidden />
               </Button>

@@ -12030,6 +12030,50 @@
       "emptyFiltered": "当前筛选条件下没有请求记录，换个周期或清空关键词再试。",
       "loadMore": "加载更多",
       "loadNextFailed": "加载下一页失败，请重试。"
+    },
+    "relayRemoteMagpie": {
+      "quotaFetchFailed": "读取远程配额失败",
+      "enabled": "启用中",
+      "disabled": "已关闭",
+      "discovered": "已发现 {exposed} 个暴露模型{preview}{more}",
+      "preview": "：{list}",
+      "more": " 等 {count} 个",
+      "listSep": "、",
+      "viewQuota": "查看配额",
+      "refreshQuota": "刷新配额",
+      "loading": "读取中…",
+      "emptyQuota": "远端暂未保存任何配额卡片。",
+      "planSuffix": " · {plan}",
+      "remaining": " · 剩余 {percent}%",
+      "used": " · 已用 {percent}%",
+      "resets": " · 重置 {time}",
+      "noteSuffix": " · {note}"
+    },
+    "magpieUsageFilters": {
+      "periodToday": "今天",
+      "period7d": "近 7 天",
+      "period30d": "近 30 天",
+      "periodAll": "全部",
+      "periodLabel": "统计周期",
+      "keywordLabel": "关键词（模型 / 来源 / Agent / 账号 / 用途）",
+      "keywordPlaceholder": "例如 claude / codex / pool",
+      "searchAria": "搜索用量请求",
+      "search": "搜索",
+      "failedOnly": "仅失败",
+      "retriedOnly": "仅重试"
+    },
+    "routingGroupMembers": {
+      "membersLabel": "成员（按优先级数字越小越靠前）",
+      "addMember": "加成员",
+      "empty": "还没有成员。",
+      "modelPlaceholder": "模型名（如 claude-opus-5-5）",
+      "modelAria": "成员 {n} 模型",
+      "priorityAria": "成员 {n} 优先级",
+      "weightAria": "成员 {n} 权重",
+      "enabledAria": "成员 {n} 启用",
+      "removeAria": "移除成员 {n}",
+      "priorityTitle": "优先级",
+      "weightTitle": "权重"
     }
   },
   "connectors": {

@@ -12030,6 +12030,50 @@
       "emptyFiltered": "No requests match the current filters. Try another period or clear the keyword.",
       "loadMore": "Load More",
       "loadNextFailed": "Failed to load next page, please retry."
+    },
+    "relayRemoteMagpie": {
+      "quotaFetchFailed": "Failed to read remote quota",
+      "enabled": "Enabled",
+      "disabled": "Disabled",
+      "discovered": "Discovered {exposed} exposed models{preview}{more}",
+      "preview": ": {list}",
+      "more": " and {count} total",
+      "listSep": ", ",
+      "viewQuota": "View Quota",
+      "refreshQuota": "Refresh Quota",
+      "loading": "Loading…",
+      "emptyQuota": "No quota cards saved on the remote yet.",
+      "planSuffix": " · {plan}",
+      "remaining": " · {percent}% left",
+      "used": " · {percent}% used",
+      "resets": " · Resets {time}",
+      "noteSuffix": " · {note}"
+    },
+    "magpieUsageFilters": {
+      "periodToday": "Today",
+      "period7d": "Last 7 days",
+      "period30d": "Last 30 days",
+      "periodAll": "All",
+      "periodLabel": "Period",
+      "keywordLabel": "Keyword (model / source / agent / account / purpose)",
+      "keywordPlaceholder": "e.g. claude / codex / pool",
+      "searchAria": "Search usage requests",
+      "search": "Search",
+      "failedOnly": "Failed only",
+      "retriedOnly": "Retried only"
+    },
+    "routingGroupMembers": {
+      "membersLabel": "Members (lower priority number comes first)",
+      "addMember": "Add Member",
+      "empty": "No members yet.",
+      "modelPlaceholder": "Model name (e.g. claude-opus-5-5)",
+      "modelAria": "Member {n} model",
+      "priorityAria": "Member {n} priority",
+      "weightAria": "Member {n} weight",
+      "enabledAria": "Member {n} enabled",
+      "removeAria": "Remove member {n}",
+      "priorityTitle": "Priority",
+      "weightTitle": "Weight"
     }
   },
   "connectors": {

@@ -12030,6 +12030,50 @@
       "emptyFiltered": "目前篩選條件下沒有請求紀錄，換個週期或清空關鍵字再試。",
       "loadMore": "載入更多",
       "loadNextFailed": "載入下一頁失敗，請重試。"
+    },
+    "relayRemoteMagpie": {
+      "quotaFetchFailed": "讀取遠端配額失敗",
+      "enabled": "啟用中",
+      "disabled": "已關閉",
+      "discovered": "已發現 {exposed} 個暴露模型{preview}{more}",
+      "preview": "：{list}",
+      "more": " 等 {count} 個",
+      "listSep": "、",
+      "viewQuota": "查看配額",
+      "refreshQuota": "重新整理配額",
+      "loading": "讀取中…",
+      "emptyQuota": "遠端尚未儲存任何配額卡片。",
+      "planSuffix": " · {plan}",
+      "remaining": " · 剩餘 {percent}%",
+      "used": " · 已用 {percent}%",
+      "resets": " · 重置 {time}",
+      "noteSuffix": " · {note}"
+    },
+    "magpieUsageFilters": {
+      "periodToday": "今天",
+      "period7d": "近 7 天",
+      "period30d": "近 30 天",
+      "periodAll": "全部",
+      "periodLabel": "統計週期",
+      "keywordLabel": "關鍵字（模型 / 來源 / Agent / 帳號 / 用途）",
+      "keywordPlaceholder": "例如 claude / codex / pool",
+      "searchAria": "搜尋用量請求",
+      "search": "搜尋",
+      "failedOnly": "僅失敗",
+      "retriedOnly": "僅重試"
+    },
+    "routingGroupMembers": {
+      "membersLabel": "成員（優先級數字越小越靠前）",
+      "addMember": "新增成員",
+      "empty": "還沒有成員。",
+      "modelPlaceholder": "模型名稱（如 claude-opus-5-5）",
+      "modelAria": "成員 {n} 模型",
+      "priorityAria": "成員 {n} 優先級",
+      "weightAria": "成員 {n} 權重",
+      "enabledAria": "成員 {n} 啟用",
+      "removeAria": "移除成員 {n}",
+      "priorityTitle": "優先級",
+      "weightTitle": "權重"
     }
   },
   "connectors": {
