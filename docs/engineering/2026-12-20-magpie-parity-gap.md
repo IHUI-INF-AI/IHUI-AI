@@ -3334,3 +3334,14 @@
 - **验证读数**：`relay-magpie-artifacts-tts-sound.test.ts` **3/3**、`relay-magpie-artifacts-tts.test.ts` **2/2** 共 **5/5** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 52 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有 `tts` 消息桥（`postMessage` + `ttsToShell`/`onTtsMsg`）、现有 `ttsErr`/`ttsSub`/`ttsEmit` 事件模型与外壳 `frame.getBoundingClientRect()` 定位方式，没有新建第二套语音通道或独立浮动层框架；图标路径与上游 `shell.js` 的 `soundOn`/`soundOff` 保持一致。
 - **边界说明**：本仓 `tts` 的页面-外壳协议仍是自有 `{t:"tts",op/event}` 形式，行为对齐上游但事件名不是上游 `tts-sound-button`/`tts-sound-done` 原名；声音按钮只在声明 `tts` 且嵌入查看器时可用，非嵌入环境 `soundButton` 直接返回 `false`；`tts-sound` 状态在朗读状态切换时由外壳刷新图标，页面侧仅在按钮请求/移动/静音及外壳状态消息时收到 `onSound` 更新；尚未做真实浏览器/真机截图验收。
+
+### 第 466 批（2026-12-24）：听写状态机、片段拼接与启动中取消对齐上游
+
+- **缺口与目标**：上游页面运行时听写状态机支持 starting/listening/finishing/idle 四态、启动中重复 `start()` 共用同一 Promise、`finishing` 时排队下一次启动、`stop()` 在尚未监听时也能拒绝待启动并结束；最终片段按 CJK 与收尾标点规则自动补空格（英文片段间补空格、中文/标点前不补），每次 settled 前清空 partial；监听器在会话中新增会异步补发一次当前 state；非法/未知 idle 原因归一为 `upstream_error`，页面 Escape 发送带 `viewer:true` 的停止请求。本仓原实现只有 listening/idle 两态、starting 时重复 start 直接报错、final 原样转发且 stop 在启动阶段可能挂起；外壳在等待麦克风授权阶段收到 stop 也会丢失。
+- **实现**：
+  - `services/relay-magpie-artifacts-runtime.ts`：听写段改用 `DICT_REASONS` 白名单与 `DICT_CJK` 正则，新增 `dictFinal`、`dictSetState`、`dictBegin` 状态机；`dictSub("state")` 在监听器注册时按当前状态异步补发且消费前复核状态未变；`start()` 在 `starting` 返回同一 Promise、`listening` 直接 resolve、`finishing` 排队 `dictNext`；`stop()` 拒绝排队启动、启动阶段发 stop 并在 shell 回复 idle 时统一拒绝 `dictStart`、对所有等待者调用 `dictStops`；页面 Escape 监听在 listening/finishing 且未 `preventDefault` 时发送 `{op:"stop",viewer:true}`。
+  - `services/relay-magpie-artifacts-shell.ts`：`dict` 新增 `pending`/`startSeq`；`handleDictation` 区分 `d.viewer` 映射 `viewer_stopped`/`stopped`，等待授权/麦克风期间收到 stop 时取消 `pending`、关闭授权询问并直接回复 idle，迟到的 `getUserMedia` 流会被停止而不进入监听；启动中重复 start 回复 `state:"starting"`。
+  - `tests/relay-magpie-artifacts-dictation-runtime.test.ts`：新增 3 个 VM 运行时用例，验证参数错误文案、starting 重复 start 共用 Promise 仅发一条 start、starting 阶段 stop 拒绝启动并结束、片段拼接 `Hello` / ` world` / `世界` / `. Next` 与 partial 清空、晚注册 onState 补发 listening、Escape 发送 viewer 停止、未知 reason 归一 `upstream_error`，以及外壳源码包含 pending 取消与 viewer 原因分支。
+- **验证读数**：`relay-magpie-artifacts-dictation-runtime.test.ts` **3/3**、`relay-magpie-artifacts-dictation.test.ts` **1/1** 共 **4/4**；朗读回归 `relay-magpie-artifacts-tts-sound.test.ts` **3/3**、`relay-magpie-artifacts-tts.test.ts` **2/2** 共 **5/5**；隔离 TypeScript `[api] TOTAL_DIAGS 53 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有 `dictErr`/`dictEmit`/`dictSub` 事件模型、`{source:"magpie-page",t:"dictation",op}` 消息桥、外壳 `askDictConsent`/`dictStop`/`handleDictation` 流程与现有测试 harness，没有新增第二条音频或转录通道。
+- **边界说明**：本仓 wire 协议仍为 `{t:"dictation",op:"start"|"stop"}` 与 `{event:"state"|"idle"|"partial"|"final"}`，未改成上游的 `dict-start`/`dict-stop`/`dict-state` 命名；finishing 排队逻辑按上游实现，但本仓外壳目前只在 active 阶段触发 `finishing` 过渡较少，主要由 runtime 单测覆盖；未做真实浏览器麦克风授权与真机截图验收。
