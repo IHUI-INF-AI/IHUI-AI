@@ -29,21 +29,34 @@ describe('全站预览栈唯一守门（2026-12-13）', () => {
     }
   })
 
-  it('pdfjs-dist 只允许统一 PDFViewer 直接持有', () => {
+  it('pdfjs-dist 仅允许统一加载器 src/lib/pdfjs.ts 持有，预览与打印共用同一入口', () => {
     const offenders: string[] = []
     for (const file of walk(srcRoot)) {
       const rel = path.relative(root, file).replaceAll('\\', '/')
-      if (rel.includes('/__tests__/') || rel.endsWith('.test.tsx') || rel.endsWith('.test.ts')) continue
+      if (rel.includes('/__tests__/') || rel.endsWith('.test.tsx') || rel.endsWith('.test.ts'))
+        continue
       const src = fs.readFileSync(file, 'utf8')
-      if (/from ['"]pdfjs-dist['"]|import\(['"]pdfjs-dist['"]\)/.test(src) && rel !== 'src/components/media/PDFViewer.tsx') {
+      if (
+        /from ['"]pdfjs-dist['"]|import\(['"]pdfjs-dist['"]\)/.test(src) &&
+        rel !== 'src/lib/pdfjs.ts'
+      ) {
         offenders.push(rel)
       }
     }
     expect(offenders, offenders.join('\n')).toEqual([])
+    const viewer = fs.readFileSync(path.join(srcRoot, 'components/media/PDFViewer.tsx'), 'utf8')
+    expect(viewer).toContain("from '@/lib/pdfjs'")
+    expect(viewer).toContain('loadPdfjs')
+    const printPages = fs.readFileSync(path.join(srcRoot, 'lib/print-pages.ts'), 'utf8')
+    expect(printPages).toContain("from './pdfjs'")
+    expect(printPages).toContain('loadPdfjs')
   })
 
   it('CSV/TSV 只走 DelimitedFilePreview，Office 只走 OfficeConvertPreview', () => {
-    const universal = fs.readFileSync(path.join(srcRoot, 'components/media/universal-file-preview.tsx'), 'utf8')
+    const universal = fs.readFileSync(
+      path.join(srcRoot, 'components/media/universal-file-preview.tsx'),
+      'utf8',
+    )
     expect(universal).toContain('DelimitedFilePreview')
     expect(universal).toContain('OfficeConvertPreview')
     expect(universal).not.toContain('message-file-preview')
