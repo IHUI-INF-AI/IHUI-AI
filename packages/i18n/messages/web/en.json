@@ -26644,7 +26644,7 @@
     "studentCenter": "Student center",
     "myLessons": "My lessons",
     "studyNotes": "Study notes",
-    "examPapers": "Exam papers",
+    "examPapers": "My papers",
     "certificates": "Certificates",
     "myArticlesNav": "My articles",
     "myQa": "My Q&A",
@@ -32311,7 +32311,7 @@
     "editProfile": "Edit profile"
   },
   "qrCode": {
-    "title": "Scan QR code",
+    "title": "My QR code",
     "scanTip": "Scan the QR code with the ZHIHUI AI app",
     "share": "Copy invite link",
     "loading": "Loading...",

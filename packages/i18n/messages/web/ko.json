@@ -26468,7 +26468,7 @@
     "studentCenter": "수강생 센터",
     "myLessons": "내 강좌",
     "studyNotes": "학습 노트",
-    "examPapers": "시험지",
+    "examPapers": "내 논문",
     "certificates": "자격증",
     "myArticlesNav": "내 아티클",
     "myQa": "내 Q&A",
@@ -32135,7 +32135,7 @@
     "editProfile": "프로필 편집"
   },
   "qrCode": {
-    "title": "QR 코드 스캔",
+    "title": "내 QR 코드",
     "scanTip": "지혜 AI 앱으로 QR 코드를 스캔하세요",
     "share": "초대 링크 복사",
     "loading": "로딩 중...",

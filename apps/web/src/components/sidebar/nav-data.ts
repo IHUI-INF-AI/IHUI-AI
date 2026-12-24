@@ -1130,7 +1130,7 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
         href: '/student/papers',
         labelKey: 'allFeatures',
         icon: FileText,
-        dynamicLabel: '我的试卷',
+        dynamicLabel: '我的论文',
       },
       {
         href: '/student/my-articles',
@@ -1152,7 +1152,7 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
     items: [
       { href: '/workflows', labelKey: 'allFeatures', icon: Workflow, dynamicLabel: '工作流' },
       { href: '/automations', labelKey: 'allFeatures', icon: Workflow, dynamicLabel: '自动化' },
-      { href: '/hooks', labelKey: 'allFeatures', icon: Webhook, dynamicLabel: '钩子' },
+      { href: '/hooks', labelKey: 'allFeatures', icon: Webhook, dynamicLabel: '事件触发器' },
       { href: '/agent-plan', labelKey: 'allFeatures', icon: Bot, dynamicLabel: '智能体计划' },
       {
         href: '/agent-timeline',
