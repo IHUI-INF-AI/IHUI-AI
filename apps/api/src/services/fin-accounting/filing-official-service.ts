@@ -17,7 +17,12 @@ import { AppError } from '../../errors/AppError.js'
 import { finClient, finFilingReturn, finFilingTask } from '@ihui/database'
 import { CdpSession, findOfficialTarget } from '../official-channel/cdp-client.js'
 import { isOfficialTaxUrl } from '../official-channel/official-domains.js'
-import { classifyOfficialLogin } from '../official-channel/profile-hints.js'
+import {
+  ensureTaxPageLoggedIn,
+  readTaxPageInfo,
+  TAX_HOME_URL,
+  vaultSessionAvailability,
+} from '../official-channel/tax-session-bootstrap.js'
 import {
   StepError,
   isCommitStep,
@@ -738,28 +743,23 @@ export function buildOfficialScanGuidance(
 export async function openTaxSession(): Promise<CdpSession> {
   const target = await findOfficialTarget((url) => isOfficialTaxUrl(url))
   if (!target) {
-    throw new AppError(
-      '内置浏览器里没有已登录的电子税务局页面。请先在右侧工作区打开电子税务局并完成企业登录(含实名/CA/扫码)，登录后 AI 即可接管自动操作。',
-      409,
-      'FILING_OFFICIAL_SESSION_MISSING',
-    )
+    const availability = await vaultSessionAvailability()
+    const message = availability.hasSession
+      ? `内置浏览器尚未打开电子税务局页面；管理员号池保活会话可用（状态：${availability.state ?? '未知'}），请先在内置浏览器打开 ${TAX_HOME_URL}（可用桌面浏览器导航自动打开），系统会自动用号池会话补种登录态，无需重新登录。`
+      : `内置浏览器里没有电子税务局页面，管理员号池也没有可用登录会话。请先在内置浏览器打开 ${TAX_HOME_URL} 并完成一次企业登录，之后由号池自动保活。`
+    throw new AppError(message, 409, 'FILING_OFFICIAL_SESSION_MISSING')
   }
   const session = await CdpSession.open(target)
   try {
-    const info = await session.evaluate<{ url?: string; title?: string; text?: string }>(
-      "(() => ({ url: location.href, title: document.title, text: (document.body ? document.body.innerText : '').slice(0, 8000) }))()",
-    )
-    const loginState = classifyOfficialLogin({
-      url: info?.url ?? target.url,
-      title: info?.title ?? target.title,
-      text: info?.text ?? '',
-    })
-    if (loginState === false) {
-      throw new AppError(
-        '电子税务局当前停在登录页，请先在右侧工作区完成登录(含实名/CA/扫码)，再让 AI 继续自动操作。',
-        409,
-        'FILING_OFFICIAL_SESSION_MISSING',
-      )
+    const info = await readTaxPageInfo(session)
+    const ensured = await ensureTaxPageLoggedIn(session, info)
+    if (ensured.loginState === false) {
+      const message = ensured.vaultFound
+        ? ensured.vaultState === 'reauth_required'
+          ? `管理员号池的电子税务局会话已标记失效，后台正在自动续期；请稍后重试，若持续失效需重新登录一次${ensured.vaultReason ? `（${ensured.vaultReason}）` : ''}`
+          : `已自动用管理员号池保活会话补种登录态，但电子税务局页面仍未进入业务页${ensured.vaultReason ? `（${ensured.vaultReason}）` : ''}，请稍后重试或检查号池状态。`
+        : '电子税务局当前停在登录页，管理员号池也没有可用登录态；请完成一次企业登录以恢复号池保活。'
+      throw new AppError(message, 409, 'FILING_OFFICIAL_SESSION_MISSING')
     }
   } catch (err) {
     session.close()

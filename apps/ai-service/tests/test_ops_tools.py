@@ -189,6 +189,9 @@ def test_tool_descriptions_mention_all_actions():
     assert "certificateWarning" in FINANCE_TAX_DESCRIPTION
     assert "voucherAttachment" in FINANCE_TAX_DESCRIPTION
     assert "attachmentWarning" in FINANCE_TAX_DESCRIPTION
+    assert "tax_session_vault" in FINANCE_TAX_DESCRIPTION
+    assert "不要要求用户重新登录" in FINANCE_TAX_DESCRIPTION
+    assert "补种" in FINANCE_TAX_DESCRIPTION
     assert "pay_tax" in FINANCE_TAX_DESCRIPTION
     assert "fetch_certificate" in FINANCE_TAX_DESCRIPTION
     assert "certificatePending" in FINANCE_TAX_DESCRIPTION
