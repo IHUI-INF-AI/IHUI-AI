@@ -4,9 +4,11 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  accrualBackfillKindOf,
   automationWindow,
   autoCheckBriefOf,
   clampWithinDays,
+  planAccrualBackfill,
   resolvePaidDateOf,
   runFinTaxAutomationOnce,
   sortFilingTasksForAutomation,
@@ -115,5 +117,106 @@ describe('报税自动化单一实现', () => {
     })
     expect(autoCheckBriefOf({})).toBeNull()
     expect(autoCheckBriefOf(null)).toBeNull()
+  })
+})
+
+describe('报税自动化计提/结转凭证补制计划', () => {
+  it('按税种区分税金计提与增值税结转,不支持的税种不补制', () => {
+    expect(
+      accrualBackfillKindOf({
+        ledgerId: 'ledger-1',
+        taxType: 'STAMP',
+        status: 'computed',
+        taxAmount: '100.00',
+      }),
+    ).toBe('accrual')
+    expect(
+      accrualBackfillKindOf({
+        ledgerId: 'ledger-1',
+        taxType: 'CIT',
+        status: 'drafted',
+        taxAmount: '200.00',
+      }),
+    ).toBe('accrual')
+    expect(
+      accrualBackfillKindOf({
+        ledgerId: 'ledger-1',
+        taxType: 'SURTAX',
+        status: 'accepted',
+        taxAmount: '12.34',
+      }),
+    ).toBe('accrual')
+    expect(
+      accrualBackfillKindOf({
+        ledgerId: 'ledger-1',
+        taxType: 'VAT',
+        status: 'submitted',
+        taxAmount: '300.00',
+      }),
+    ).toBe('vat_transfer')
+    expect(
+      accrualBackfillKindOf({
+        ledgerId: 'ledger-1',
+        taxType: 'IIT',
+        status: 'computed',
+        taxAmount: '50.00',
+      }),
+    ).toBeNull()
+  })
+
+  it('未绑账套、状态未到或税额非正的任务不补制', () => {
+    const base = { taxType: 'STAMP', status: 'computed', taxAmount: '10.00' }
+    expect(accrualBackfillKindOf({ ...base, ledgerId: null })).toBeNull()
+    expect(accrualBackfillKindOf({ ...base, ledgerId: undefined })).toBeNull()
+    expect(accrualBackfillKindOf({ ...base, ledgerId: 'l1', status: 'pending' })).toBeNull()
+    expect(accrualBackfillKindOf({ ...base, ledgerId: 'l1', status: 'rejected' })).toBeNull()
+    expect(accrualBackfillKindOf({ ...base, ledgerId: 'l1', taxAmount: '0.00' })).toBeNull()
+    expect(accrualBackfillKindOf({ ...base, ledgerId: 'l1', taxAmount: null })).toBeNull()
+    expect(accrualBackfillKindOf({ ...base, ledgerId: 'l1', taxAmount: 'bad' })).toBeNull()
+  })
+
+  it('已有同任务凭证标记已入账,缺失的生成补制项并保留 sourceRef 口径', () => {
+    const plan = planAccrualBackfill(
+      [
+        {
+          id: 'task-stamp',
+          ledgerId: 'ledger-1',
+          taxType: 'STAMP',
+          status: 'computed',
+          taxAmount: '100.00',
+        },
+        {
+          id: 'task-vat',
+          ledgerId: 'ledger-1',
+          taxType: 'VAT',
+          status: 'drafted',
+          taxAmount: '300.00',
+        },
+        {
+          id: 'task-iit',
+          ledgerId: 'ledger-1',
+          taxType: 'IIT',
+          status: 'computed',
+          taxAmount: '50.00',
+        },
+      ],
+      ['tax-accrual:task-stamp'],
+    )
+    expect(plan).toEqual([
+      {
+        taskId: 'task-stamp',
+        ledgerId: 'ledger-1',
+        kind: 'accrual',
+        sourceRef: 'tax-accrual:task-stamp',
+        alreadyBooked: true,
+      },
+      {
+        taskId: 'task-vat',
+        ledgerId: 'ledger-1',
+        kind: 'vat_transfer',
+        sourceRef: 'tax-vat-transfer:task-vat',
+        alreadyBooked: false,
+      },
+    ])
   })
 })

@@ -198,6 +198,8 @@ def test_tool_descriptions_mention_all_actions():
     assert "book_payment_voucher" in FINANCE_TAX_DESCRIPTION
     assert "voucherPending" in FINANCE_TAX_DESCRIPTION
     assert "postFiling" in FINANCE_TAX_DESCRIPTION
+    assert "accrualBackfill" in FINANCE_TAX_DESCRIPTION
+    assert "vatTransferSkipped" in FINANCE_TAX_DESCRIPTION
     assert "certificateAttached" in FINANCE_TAX_DESCRIPTION
     assert "自动把官方完税凭证挂为凭证附件" in FINANCE_LEDGER_DESCRIPTION
     assert "officialRef" in FINANCE_TAX_DESCRIPTION

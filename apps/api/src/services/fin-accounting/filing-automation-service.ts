@@ -8,7 +8,8 @@
  * 只做确定性的事,把"人记得做"变成"系统按时备好":
  *   1) 给在服务客户补齐未来 3 个月的申报日历(依赖税种核定,没核定就不生成);
  *   2) 对窗口内到期、尚未编表的任务,先核零申报,再按账套/发票取数,生成草稿申报表;
- *   3) 对近 180 天内已受理且已足额缴款、已绑账套但缺缴税凭证的任务,幂等补制缴税草稿凭证,
+ *   3) 对近 180 天内已算出正税额、已绑账套但缺计提/增值税结转草稿凭证的任务,幂等补制对应草稿凭证;
+ *   4) 对近 180 天内已受理且已足额缴款、已绑账套但缺缴税凭证的任务,幂等补制缴税草稿凭证,
  *      已归档的完税凭证同步挂为凭证附件(只制草稿,不过账、不导入账)。
  *
  * 边界:不自动提交申报、不自动缴款。草稿仍需人工复核;提交必须实名/CA,这是法规边界。
@@ -36,7 +37,19 @@ import { deriveFilingTask, markZeroFiling } from './filing-derive-service.js'
 import { generateReturn, listReturns } from './filing-return-service.js'
 import { getClient, listClients, listLedgers } from './ledger-service.js'
 import { ensureFilingCalendar } from './tax-service.js'
-import { autoVoucherForFilingTaskPayment } from './tax-accrual-voucher.js'
+import {
+  TAX_ACCRUAL_SUPPORTED_TYPES,
+  TAX_VAT_TRANSFER_SUPPORTED_TYPES,
+  TAX_VOUCHER_ELIGIBLE_STATUSES,
+  autoVoucherForFilingTaskAccrual,
+  autoVoucherForFilingTaskPayment,
+  autoVoucherForFilingTaskVatTransfer,
+  canAutoAccrueTaxType,
+  canAutoTransferVatTaxType,
+  isTaxVoucherEligibleStatus,
+  taxAccrualSourceRef,
+  taxVatTransferSourceRef,
+} from './tax-accrual-voucher.js'
 
 export type FinTaxAutomationLog = Pick<FastifyBaseLogger, 'info' | 'warn'>
 
@@ -79,6 +92,73 @@ export interface FinTaxAutomationPostFilingSummary {
   skipped: number
 }
 
+export interface FinTaxAutomationAccrualBackfillSummary {
+  /** 已算出正税额、已绑账套且缺失计提/结转凭证的候选任务数 */
+  candidates: number
+  accrualCandidates: number
+  accrualCreated: number
+  accrualReused: number
+  accrualSkipped: number
+  vatTransferCandidates: number
+  vatTransferCreated: number
+  vatTransferReused: number
+  vatTransferSkipped: number
+}
+
+export type AccrualBackfillKind = 'accrual' | 'vat_transfer'
+
+export interface AccrualBackfillTaskLike {
+  id: string
+  ledgerId?: string | null
+  taxType: string
+  status: string
+  taxAmount?: string | number | null
+}
+
+export interface AccrualBackfillPlanItem {
+  taskId: string
+  ledgerId: string
+  kind: AccrualBackfillKind
+  sourceRef: string
+  alreadyBooked: boolean
+}
+
+/** 纯函数:判断一条申报任务缺哪类自动凭证(计提 / 增值税结转);无需补制返回 null。 */
+export function accrualBackfillKindOf(
+  task: Pick<AccrualBackfillTaskLike, 'ledgerId' | 'taxType' | 'status' | 'taxAmount'>,
+): AccrualBackfillKind | null {
+  if (!task.ledgerId) return null
+  if (!isTaxVoucherEligibleStatus(task.status)) return null
+  const raw = typeof task.taxAmount === 'number' ? task.taxAmount : Number(task.taxAmount ?? '')
+  if (!Number.isFinite(raw) || raw <= 0) return null
+  if (canAutoAccrueTaxType(task.taxType)) return 'accrual'
+  if (canAutoTransferVatTaxType(task.taxType)) return 'vat_transfer'
+  return null
+}
+
+/** 纯函数:结合已有凭证 sourceRef 生成补制计划(已有同任务凭证标记 alreadyBooked,不重复制单)。 */
+export function planAccrualBackfill(
+  tasks: AccrualBackfillTaskLike[],
+  existingSourceRefs: Iterable<string> = [],
+): AccrualBackfillPlanItem[] {
+  const booked = new Set(existingSourceRefs)
+  const items: AccrualBackfillPlanItem[] = []
+  for (const task of tasks) {
+    const kind = accrualBackfillKindOf(task)
+    if (!kind || !task.ledgerId) continue
+    const sourceRef =
+      kind === 'accrual' ? taxAccrualSourceRef(task.id) : taxVatTransferSourceRef(task.id)
+    items.push({
+      taskId: task.id,
+      ledgerId: task.ledgerId,
+      kind,
+      sourceRef,
+      alreadyBooked: booked.has(sourceRef),
+    })
+  }
+  return items
+}
+
 export interface FinTaxAutomationSummary {
   fromMonth: string
   toMonth: string
@@ -91,6 +171,7 @@ export interface FinTaxAutomationSummary {
   skipped: number
   autoCheckFailed: number
   postFiling: FinTaxAutomationPostFilingSummary
+  accrualBackfill: FinTaxAutomationAccrualBackfillSummary
   outcomes: FinTaxAutomationOutcome[]
 }
 
@@ -343,6 +424,110 @@ export async function runFinTaxAutomationOnce(
   // 已受理并足额缴款、已绑账套但缺缴税凭证的任务:幂等补制缴税草稿凭证(不过账),
   // 若完税凭证已归档,由 autoVoucherForFilingTaskPayment 同步挂到缴税凭证附件。
   const postFilingFloor = ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 180))
+
+  // 已算出正税额、已绑账套但缺计提/增值税结转草稿凭证的任务:幂等补制(只制草稿,不过账)。
+  const accrualWhere: SQL[] = [
+    inArray(finFilingTask.status, [...TAX_VOUCHER_ELIGIBLE_STATUSES]),
+    isNotNull(finFilingTask.ledgerId),
+    gte(finFilingTask.dueDate, postFilingFloor),
+    lte(finFilingTask.dueDate, horizonDate),
+    sql`coalesce(${finFilingTask.taxAmount}, 0) > 0`,
+    inArray(finFilingTask.taxType, [
+      ...TAX_ACCRUAL_SUPPORTED_TYPES,
+      ...TAX_VAT_TRANSFER_SUPPORTED_TYPES,
+    ]),
+  ]
+  if (scopedClientId) {
+    accrualWhere.push(eq(finFilingTask.clientId, scopedClientId))
+  } else if (ownerUserId) {
+    accrualWhere.push(
+      inArray(
+        finFilingTask.clientId,
+        db
+          .select({ id: finClient.id })
+          .from(finClient)
+          .where(and(eq(finClient.createdBy, ownerUserId), isNull(finClient.deletedAt))),
+      ),
+    )
+  }
+  const accrualTasks = await db
+    .select({
+      id: finFilingTask.id,
+      ledgerId: finFilingTask.ledgerId,
+      taxType: finFilingTask.taxType,
+      status: finFilingTask.status,
+      taxAmount: finFilingTask.taxAmount,
+    })
+    .from(finFilingTask)
+    .where(and(...accrualWhere))
+    .orderBy(asc(finFilingTask.dueDate), asc(finFilingTask.createdAt))
+    .limit(50)
+  const accrualSourceRefs = accrualTasks.flatMap((task) => {
+    const kind = accrualBackfillKindOf(task)
+    if (!kind) return []
+    return [kind === 'accrual' ? taxAccrualSourceRef(task.id) : taxVatTransferSourceRef(task.id)]
+  })
+  const bookedRows = accrualSourceRefs.length
+    ? await db
+        .select({ sourceRef: finVoucher.sourceRef })
+        .from(finVoucher)
+        .where(
+          and(
+            inArray(finVoucher.sourceRef, accrualSourceRefs),
+            isNull(finVoucher.deletedAt),
+          ),
+        )
+    : []
+  const accrualPlan = planAccrualBackfill(
+    accrualTasks,
+    bookedRows.map((row) => row.sourceRef).filter((ref): ref is string => Boolean(ref)),
+  )
+  const accrualBackfill: FinTaxAutomationAccrualBackfillSummary = {
+    candidates: accrualPlan.length,
+    accrualCandidates: 0,
+    accrualCreated: 0,
+    accrualReused: 0,
+    accrualSkipped: 0,
+    vatTransferCandidates: 0,
+    vatTransferCreated: 0,
+    vatTransferReused: 0,
+    vatTransferSkipped: 0,
+  }
+  for (const item of accrualPlan) {
+    const isAccrual = item.kind === 'accrual'
+    if (isAccrual) accrualBackfill.accrualCandidates += 1
+    else accrualBackfill.vatTransferCandidates += 1
+    if (item.alreadyBooked) {
+      if (isAccrual) accrualBackfill.accrualReused += 1
+      else accrualBackfill.vatTransferReused += 1
+      continue
+    }
+    try {
+      const result = isAccrual
+        ? await autoVoucherForFilingTaskAccrual(item.ledgerId, item.taskId, ownerUserId ?? null)
+        : await autoVoucherForFilingTaskVatTransfer(
+            item.ledgerId,
+            item.taskId,
+            ownerUserId ?? null,
+          )
+      if (result.created) {
+        if (isAccrual) accrualBackfill.accrualCreated += 1
+        else accrualBackfill.vatTransferCreated += 1
+      } else if (isAccrual) {
+        accrualBackfill.accrualReused += 1
+      } else {
+        accrualBackfill.vatTransferReused += 1
+      }
+    } catch (err) {
+      if (isAccrual) accrualBackfill.accrualSkipped += 1
+      else accrualBackfill.vatTransferSkipped += 1
+      log?.warn(
+        { err, taskId: item.taskId, kind: item.kind },
+        'fin tax: 申报任务自动补制计提/结转凭证跳过(可能账套期间已结账或任务尚不满足条件)',
+      )
+    }
+  }
+
   const postFilingWhere: SQL[] = [
     eq(finFilingTask.status, 'accepted'),
     isNotNull(finFilingTask.ledgerId),
@@ -434,6 +619,7 @@ export async function runFinTaxAutomationOnce(
     skipped,
     autoCheckFailed,
     postFiling,
+    accrualBackfill,
     outcomes,
   }
   log?.info({ ...summary, outcomes: undefined }, 'fin tax: 报税自动化一轮完成')
