@@ -11404,6 +11404,24 @@
         "edit": "Edit",
         "delete": "Delete",
         "noData": "No data"
+      },
+      "page": {
+        "updateSuccess": "Updated",
+        "createSuccess": "Created",
+        "connectSuccess": "Connectivity test succeeded ({ms}ms)",
+        "testFailed": "Test failed: {message}",
+        "deleteSuccess": "Deleted",
+        "requiredFields": "Name, Provider Code, and Base URL are required",
+        "confirmDelete": "Delete \"{name}\"? This will be rejected if model rows or call logs exist; consider disabling and archiving instead.",
+        "loadFailedTitle": "Failed to load model configuration",
+        "reloadModels": "Reload model list",
+        "reloadGovernance": "Reload governance health check",
+        "retestTitle": "Connectivity test failed: {name}",
+        "retest": "Retest \"{name}\"",
+        "refreshTestResult": "Refresh test results",
+        "totalCount": "{total} total",
+        "perPageLabel": "Rows per page",
+        "perPage": "{count} / page"
       }
     },
     "crewSessionPage": {
