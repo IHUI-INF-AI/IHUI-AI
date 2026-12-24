@@ -1,0 +1,47 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+
+import { describe, expect, it } from 'vitest'
+import {
+  MONEY_NUMBER_SPEC,
+  moneyNumberCanRollDigitByDigit,
+  moneyNumberEaseOutCubic,
+  moneyNumberHighlightEnabled,
+  moneyNumberRollSequence,
+} from '../money-number-spec'
+
+describe('money-number-spec (金额数字动效单一真相源)', () => {
+  it('locks the approved plan A timings', () => {
+    expect(MONEY_NUMBER_SPEC).toEqual({
+      enterMs: 800,
+      rollMs: 600,
+      highlightInMs: 220,
+      highlightOutMs: 380,
+    })
+  })
+
+  it('allows gold highlight only for money semantics', () => {
+    expect(moneyNumberHighlightEnabled('money')).toBe(true)
+    expect(moneyNumberHighlightEnabled('neutral')).toBe(false)
+  })
+
+  it('eases monotonically from 0 to 1', () => {
+    expect(moneyNumberEaseOutCubic(-1)).toBe(0)
+    expect(moneyNumberEaseOutCubic(0)).toBe(0)
+    expect(moneyNumberEaseOutCubic(0.5)).toBeGreaterThan(0.5)
+    expect(moneyNumberEaseOutCubic(1)).toBe(1)
+    expect(moneyNumberEaseOutCubic(2)).toBe(1)
+  })
+
+  it('rolls digits cyclically in the direction of the amount change', () => {
+    expect(moneyNumberRollSequence(8, 2, 1)).toEqual([8, 9, 0, 1, 2])
+    expect(moneyNumberRollSequence(0, 8, -1)).toEqual([0, 9, 8])
+  })
+
+  it('only allows digit-by-digit rolling for same-shaped strings', () => {
+    expect(moneyNumberCanRollDigitByDigit('50.1万', '58.6万')).toBe(true)
+    expect(moneyNumberCanRollDigitByDigit('9.9万', '10.0万')).toBe(false)
+    expect(moneyNumberCanRollDigitByDigit('50.1万', '50.1')).toBe(false)
+    expect(moneyNumberCanRollDigitByDigit('—', '50.1万')).toBe(false)
+  })
+})

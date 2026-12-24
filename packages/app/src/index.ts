@@ -385,6 +385,8 @@ export { StudyIndexScreen } from './features/study-index/StudyIndexScreen'
 export { VipCard, UserInfoCard, BusinessCard, AgentCard, CourseCard } from './features/cards'
 /** 跨端共享小组件。两条死载体已先后摘除,依据与判据同形(全仓零具名消费者):  *  · SectionHeader —— 2026-09-30 摘除,小程序端渲染腿在 apps/miniapp-taro/src/components/adapters/SectionHeader.taro.tsx,  *    而 RN 侧区段头部至今**没有单一源**(9+ 屏各自自绘,见 packages/shared/src/ui/section-header-spec.ts)。  *  · Selecter —— 2026-10-15 摘除(连同 packages/app 侧文件);小程序端腿是 adapters/Selecter.taro.tsx,  *    RN 端用 apps/mobile-rn/src/components/ModelConfigDialog.tsx 自绘的 ModelSelecterDialog,本包那份无人取。  *  历史同批:ColorfulLoader / PayButton 两条出口于 2026-09-26 摘除。 */
 export { SearchInput } from './components'
+export { MoneyNumberText } from './components'
+export type { MoneyNumberTextProps } from './components'
 /**  * 带聚焦描边的输入框 —— RN/共享屏的唯一实现(§4"描边不得取墨档"的唯一例外位是聚焦态)。  * 新增输入框不得在端内再手写一份 `useState(focused)`:那会让"两端取同一档"这件事退回散文约束。  */
 export { TextField, LabeledField, InputShellProvider } from './components'
 export { useWrapFocus, wrapFocusBorder, wrapFocusInk } from './hooks/use-wrap-focus'

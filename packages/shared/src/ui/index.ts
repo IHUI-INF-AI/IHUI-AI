@@ -7,6 +7,7 @@
  * 只做显式再导出:每个新模块一行,不得并进 packages/shared/src/index.ts(根桶)。
  */
 export * from './back-chevron-spec'
+export * from './money-number-spec'
 export * from './back-chevron-core'
 export * from './bottom-action-bar-core'
 export * from './navbar-core'

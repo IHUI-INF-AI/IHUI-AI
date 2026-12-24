@@ -24,10 +24,10 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Animated, Easing, StyleSheet, Text, View } from 'react-native'
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg'
 import { badgeBox, badgeTextStyle, cardSurface, AppImage } from '@ihui/ui-native'
-import { MoneyCtaButton } from '@ihui/rn-app'
+import { MoneyCtaButton, MoneyNumberText } from '@ihui/rn-app'
 import { Coins, Sparkles } from 'lucide-react-native'
 import { tokens } from '../theme/active-tokens'
-import RollingBalanceText from './RollingBalanceText'
+import { useLaunchRevealed } from '../context/LaunchRevealContext'
 
 import {
   ICON_SIZES,
@@ -105,6 +105,7 @@ export default function IntelligentAssistant({
   robotImage,
 }: IntelligentAssistantProps) {
   const { t } = useI18n()
+  const launchRevealed = useLaunchRevealed()
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '')
   const washId = `iaWash${uid}`
   const haloId = `iaHalo${uid}`
@@ -244,14 +245,15 @@ export default function IntelligentAssistant({
                   <Coins size={ICON_SIZES.xs} color={tokens.vip.goldText} />
                   <Text style={styles.balanceLabel}>{t('ia.remainingPoints')}</Text>
                 </View>
-                <RollingBalanceText
+                <MoneyNumberText
                   value={tokenQuantity}
                   format={(v) => formatTokenValue(v, t)}
                   formatCount={(v, target) => formatTokenCount(v, target, t)}
                   textStyle={styles.balanceCount}
                   lineHeight={rnType.displayXl.lineHeight}
                   baseColor={tokens.text.primary}
-                  highlightColor={tokens.vip.goldText}
+                  tone="money"
+                  revealed={launchRevealed}
                 />
               </>
             ) : (
