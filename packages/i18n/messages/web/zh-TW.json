@@ -40474,5 +40474,31 @@
     "bodyAria": "文件內文",
     "emptySaveError": "文件內容為空，無法儲存。",
     "generatedCopy": "已產生編輯稿：{name}"
+  },
+  "pptxEdit": {
+    "editedSuffix": "編輯稿",
+    "loadZip": "讀取簡報失敗，檔案可能已損毀。",
+    "loadNoSlides": "這份簡報沒有可編輯的投影片。",
+    "loadInvalid": "請選擇有效的 .pptx 簡報。",
+    "patchZip": "寫回簡報失敗，請重試。",
+    "patchStructure": "簡報結構與原檔案不符，暫時無法寫回。",
+    "patchCell": "表格結構已變更，找不到要寫回的儲存格。",
+    "patchImageInvalid": "圖片格式不受支援，請選擇 PNG、JPEG 或 GIF 圖片。",
+    "patchImageMissing": "投影片裡找不到要修改的圖片，請重新開啟後再試。",
+    "patchDeckFailed": "投影片結構處理失敗，請重試。",
+    "patchXmlFailed": "讀取投影片內容失敗，暫時無法寫回。",
+    "saveFailed": "儲存失敗，請稍後再試。",
+    "loadFailedRetry": "讀取簡報失敗，請稍後再試。",
+    "noChanges": "尚未修改任何內容。",
+    "summaryBoth": "修改 {edits} 處內容、調整 {adjusted} 處結構",
+    "summaryEdits": "修改 {edits} 處內容",
+    "generatedCopy": "已產生編輯稿：{name}（{summary}）",
+    "headerTitle": "編輯簡報",
+    "supportText": "依投影片修改文字方塊內容與樣式、位置與尺寸、表格內容、圖片與演講備忘稿，支援新增與刪除文字方塊、插入替換刪除圖片，以及新增、複製、刪除與調整投影片順序；儲存後匯出為 PPT 編輯稿，原檔不會被覆蓋。",
+    "changedCount": "已修改 {count} 處",
+    "exitEditing": "結束編輯",
+    "generating": "正在產生…",
+    "saveAsPpt": "儲存為 PPT",
+    "preparing": "正在準備簡報編輯…"
   }
 }

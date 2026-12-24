@@ -40459,5 +40459,31 @@
     "bodyAria": "Document body",
     "emptySaveError": "The document is empty and cannot be saved.",
     "generatedCopy": "Edited copy created: {name}"
+  },
+  "pptxEdit": {
+    "editedSuffix": "edited",
+    "loadZip": "Failed to read the presentation. The file may be corrupted.",
+    "loadNoSlides": "This presentation has no editable slides.",
+    "loadInvalid": "Choose a valid .pptx presentation.",
+    "patchZip": "Failed to write back the presentation. Try again.",
+    "patchStructure": "The presentation structure does not match the original file, so it cannot be written back yet.",
+    "patchCell": "The table structure changed and the target cell cannot be found.",
+    "patchImageInvalid": "Unsupported image format. Choose a PNG, JPEG, or GIF image.",
+    "patchImageMissing": "The image to change was not found on the slide. Reopen and try again.",
+    "patchDeckFailed": "Failed to process the slide structure. Try again.",
+    "patchXmlFailed": "Failed to read slide content, so it cannot be written back yet.",
+    "saveFailed": "Save failed. Try again later.",
+    "loadFailedRetry": "Failed to read the presentation. Try again later.",
+    "noChanges": "Nothing has been changed yet.",
+    "summaryBoth": "{edits} content edits, {adjusted} structure changes",
+    "summaryEdits": "{edits} content edits",
+    "generatedCopy": "Edited copy created: {name} ({summary})",
+    "headerTitle": "Edit presentation",
+    "supportText": "Edit text box content and style, position and size, table content, images, and speaker notes per slide; add or delete text boxes, insert/replace/delete images, and add, duplicate, delete, or reorder slides. Saving exports a PPT edited copy without overwriting the original.",
+    "changedCount": "{count} changes",
+    "exitEditing": "Exit editing",
+    "generating": "Generating…",
+    "saveAsPpt": "Save as PPT",
+    "preparing": "Preparing presentation editing…"
   }
 }
