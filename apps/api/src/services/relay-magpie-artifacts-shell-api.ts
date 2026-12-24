@@ -412,6 +412,17 @@ async function shellShareRequests(id: string): Promise<Array<Record<string, unkn
   }))
 }
 
+async function shellShareAcl(id: string): Promise<Array<Record<string, unknown>>> {
+  const share = await sharedArtifact(id)
+  if (!share) return []
+  return (share.acl ?? []).map((entry) => ({
+    subject: entry.subject,
+    label: entry.label || entry.subject,
+    role: entry.role,
+    created: entry.created,
+  }))
+}
+
 export async function handleArtifactComments(
   request: FastifyRequest,
   reply: FastifyReply,
@@ -826,6 +837,34 @@ export async function handleArtifactComments(
       return jsonReply(reply, 200, {
         requests: await shellShareRequests(resolved.id),
       })
+    }
+    if (op === 'acl') {
+      return jsonReply(reply, 200, { acl: await shellShareAcl(resolved.id) })
+    }
+    if (op === 'acl-update') {
+      const subject = str(body.subject).trim()
+      if (!subject) {
+        throw new ArtifactRuntimeError('invalid_argument', 'subject is required', 400)
+      }
+      const patch: {
+        remove?: string
+        inviteEmail?: string
+        inviteVisitor?: string
+        inviteRole?: string
+      } = {}
+      if (body.remove === true) {
+        patch.remove = subject
+      } else {
+        const role = str(body.role).trim()
+        if (!role) {
+          throw new ArtifactRuntimeError('invalid_argument', 'role is required', 400)
+        }
+        if (subject.includes('@')) patch.inviteEmail = subject
+        else patch.inviteVisitor = subject
+        patch.inviteRole = role
+      }
+      await setShareAccess(resolved.id, patch)
+      return jsonReply(reply, 200, { acl: await shellShareAcl(resolved.id) })
     }
     if (op === 'invite') {
       return jsonReply(reply, 200, await shellShareState(resolved.id))
