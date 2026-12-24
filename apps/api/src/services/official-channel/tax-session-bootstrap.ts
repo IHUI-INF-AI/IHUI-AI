@@ -325,6 +325,14 @@ export async function vaultSessionAvailability(
   }
 }
 
+/** 号池已有票据但已被税局判为必须重新登录：自动补种/探活都救不回来，调用方应立即提示。 */
+export function isVaultReauthRequired(availability: {
+  hasSession: boolean
+  state: string | null
+}): boolean {
+  return availability.hasSession && availability.state === 'reauth_required'
+}
+
 /**
  * 保证当前内置浏览器税局页面处于已登录态:
  * - 已登录(含无法判定)直接放行,不动号池;
