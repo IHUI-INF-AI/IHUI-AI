@@ -639,19 +639,30 @@ export function normalizeTaxPageScan(raw: unknown): TaxPageScan {
 
 const FORBIDDEN_SCAN_BUTTON_RE = /缴款|扣款|作废申报/
 const FORBIDDEN_PAYMENT_SCAN_BUTTON_RE = /作废申报/
+const FORBIDDEN_CERTIFICATE_SCAN_BUTTON_RE = /缴款|扣款|作废|提交申报|申报提交/
+
+export type OfficialScanMode = 'filing' | 'payment' | 'certificate'
 
 /** 把页面扫描结果转成 AI 可执行的定位器提示与风险提醒 */
 export function buildOfficialScanGuidance(
   scan: TaxPageScan,
-  options: { mode?: 'filing' | 'payment' } = {},
+  options: { mode?: OfficialScanMode } = {},
 ): OfficialScanGuidance {
-  const payment = options.mode === 'payment'
+  const mode = options.mode ?? 'filing'
+  const payment = mode === 'payment'
+  const certificate = mode === 'certificate'
   const stepHints: string[] = []
   const warnings: string[] = []
   if (payment) {
     stepHints.unshift(
       '缴款页面脚本规则：导航/查询类按钮如果文字含「缴款」但不是最终付款动作，必须显式写 commit:false；最终缴款/扣款/清缴按钮写 commit:true，全脚本只能有这一个提交动作，否则预检无法确认停在哪一步',
       '缴款结果需用 extract 提取：官方回执/税票号命名 officialRef（或 receiptNo），实际缴款金额命名 paidAmount；脚本禁止点击作废申报、提交申报类按钮',
+    )
+  }
+  if (certificate) {
+    stepHints.unshift(
+      '完税凭证脚本规则：只允许查询、开具与下载动作，禁止点击缴款/扣款/作废/提交申报类按钮，也不能包含提交动作（导航按钮若含提交/保存字样请显式写 commit:false）',
+      '必须包含 fetchFile 步骤并命名 name:"certificate"；通常先用 extract 命名 certificateUrl 提取官方 PDF 地址，再用 fetchFile(url:"${certificateUrl}") 下载；下载地址必须是电子税务局 https 官方域名下的真实 PDF，官方编号可另用 extract 命名 officialRef',
     )
   }
   const buttonTexts = scan.buttons
@@ -670,7 +681,9 @@ export function buildOfficialScanGuidance(
   if (inputLabels.length) {
     const varsHint = payment
       ? '{{taxAmount}}、{{paidAmount}}、{{taxType}}、{{period}}、{{taskId}} 等变量'
-      : '{{taxAmount}}、{{taxableBase}}、{{line_xxx}} 等变量'
+      : certificate
+        ? '{{period}}、{{taxType}}、{{taxAmount}}、{{paidAmount}}、{{receiptNo}}、{{taskId}} 等变量'
+        : '{{taxAmount}}、{{taxableBase}}、{{line_xxx}} 等变量'
     stepHints.push(
       `可用 typeByLabel / typeOptionalByLabel 填写输入项，标签：${inputLabels.map((t) => `「${t}」`).join('、')}；值可引用 ${varsHint}`,
     )
@@ -693,25 +706,32 @@ export function buildOfficialScanGuidance(
   const blockedFrames = scan.frames.filter((f) => f.blocked).length
   if (blockedFrames > 0) {
     warnings.push(
-      `存在 ${blockedFrames} 个跨域 iframe 无法读取内容；若${payment ? '缴款' : '申报表'}位于其中，请先在可靠页面打开或按真实页面调整步骤`,
+      `存在 ${blockedFrames} 个跨域 iframe 无法读取内容；若${payment ? '缴款' : certificate ? '完税证明' : '申报表'}位于其中，请先在可靠页面打开或按真实页面调整步骤`,
     )
   }
+  const forbiddenRe = certificate
+    ? FORBIDDEN_CERTIFICATE_SCAN_BUTTON_RE
+    : payment
+      ? FORBIDDEN_PAYMENT_SCAN_BUTTON_RE
+      : FORBIDDEN_SCAN_BUTTON_RE
   const forbiddenButtons = scan.buttons
     .map((b) => b.text)
-    .filter((text) => (payment ? FORBIDDEN_PAYMENT_SCAN_BUTTON_RE : FORBIDDEN_SCAN_BUTTON_RE).test(text))
+    .filter((text) => forbiddenRe.test(text))
   if (forbiddenButtons.length) {
     warnings.push(
-      payment
-        ? `页面出现作废申报类按钮：${forbiddenButtons.map((t) => `「${t}」`).join('、')}；自动缴款脚本禁止点击这些按钮，只允许操作缴款流程`
-        : `页面出现缴款/扣款/作废类按钮：${forbiddenButtons.map((t) => `「${t}」`).join('、')}；自动脚本禁止点击这些按钮，只允许填报并提交申报`,
+      certificate
+        ? `页面出现缴款/扣款/作废/提交申报类按钮：${forbiddenButtons.map((t) => `「${t}」`).join('、')}；完税凭证下载脚本禁止点击这些按钮，只允许查询并下载官方完税证明`
+        : payment
+          ? `页面出现作废申报类按钮：${forbiddenButtons.map((t) => `「${t}」`).join('、')}；自动缴款脚本禁止点击这些按钮，只允许操作缴款流程`
+          : `页面出现缴款/扣款/作废类按钮：${forbiddenButtons.map((t) => `「${t}」`).join('、')}；自动脚本禁止点击这些按钮，只允许填报并提交申报`,
     )
   }
   if (scan.buttons.length === 0 && scan.inputs.length === 0 && scan.selects.length === 0) {
     warnings.push(
-      `未识别到可操作元素；请确认已进入具体${payment ? '缴款' : '申报表'}页面并等待页面加载完成`,
+      `未识别到可操作元素；请确认已进入具体${payment ? '缴款' : certificate ? '完税证明' : '申报表'}页面并等待页面加载完成`,
     )
   }
-  const summary = `电子税务局${payment ? '缴款' : ''}页面「${scan.title || scan.url || '未命名'}」：按钮 ${scan.buttons.length} 个、输入框 ${scan.inputs.length} 个、下拉 ${scan.selects.length} 个、iframe ${scan.frames.length} 个`
+  const summary = `电子税务局${payment ? '缴款' : certificate ? '完税凭证' : ''}页面「${scan.title || scan.url || '未命名'}」：按钮 ${scan.buttons.length} 个、输入框 ${scan.inputs.length} 个、下拉 ${scan.selects.length} 个、iframe ${scan.frames.length} 个`
   return { summary, stepHints, warnings }
 }
 

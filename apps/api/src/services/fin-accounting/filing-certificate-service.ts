@@ -1,0 +1,643 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 电子税务局完税凭证自动取回归档(申报受理并缴款完成后的凭证闭环)。
+ *
+ * 定位:缴款成功后,AI 在内置浏览器已登录的电子税务局页面上,按已校准的
+ * 完税凭证下载脚本进入「税收完税证明/证明开具」页面,下载官方 PDF 并归档。
+ * 安全边界:
+ *   · 脚本键存 cert_<税种>,与申报脚本 tx_<税种>、缴款脚本 pay_<税种> 严格隔离;
+ *   · 下载脚本只读:禁止缴款/扣款/作废/提交申报类按钮,也不含任何提交动作;
+ *   · 必须含 name:"certificate" 的 fetchFile 步骤;
+ *   · 只有已受理、税额>0 且已缴税额与应纳税额逐分相等的任务才允许自动取回;
+ *   · 下载结果必须通过现有官方证据闸门(电子税务局 https 域名 + 非空 + %PDF- 文件头);
+ *   · 原样落盘到私有存证目录,元数据写入申报任务 receiptPayload.taxCertificate;
+ *   · 不生成、不重排、不改写官方 PDF;取回失败不触碰缴款与申报状态。
+ */
+import { createHash } from 'node:crypto'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { dirname, resolve, sep } from 'node:path'
+
+import { eq } from 'drizzle-orm'
+
+import { finFilingTask } from '@ihui/database'
+
+import { db } from '../../db/index.js'
+import { AppError } from '../../errors/AppError.js'
+import { privateUploadsDir } from '../../utils/upload-paths.js'
+import { inspectOfficialEvidence } from '../official-channel/evidence-guard.js'
+import {
+  decodeDataUrl,
+  isCommitStep,
+  runSteps,
+  StepError,
+  validateSteps,
+  type OfficialStep,
+} from '../official-channel/step-runner.js'
+import { loadOfficialScript, saveOfficialScript } from '../social-insurance-official-job.js'
+import {
+  buildOfficialScanGuidance,
+  normalizeTaxPageScan,
+  openTaxSession,
+  TAX_PAGE_SCAN_EXPRESSION,
+  type OfficialReadinessResult,
+} from './filing-official-service.js'
+import {
+  buildPaymentVars,
+  type PaymentScriptValidation,
+  type PaymentVarsRow,
+} from './filing-payment-service.js'
+import { fromCents, toCents } from './money.js'
+
+export type CertificateTask = typeof finFilingTask.$inferSelect
+
+export interface TaxCertificateMeta {
+  ok: true
+  /** 相对 privateUploadsDir 的归档路径(tax-certificates/<期间>/<任务>.pdf) */
+  path: string
+  sha256: string
+  sourceUrl: string
+  bytes: number
+  mime: string
+  officialRef: string | null
+  summary: string | null
+  capturedAt: string
+  by: string | null
+  scriptKey: string
+  scriptVersion: number
+}
+
+export interface PublicTaxCertificateMeta {
+  ok: true
+  taskId: string
+  sha256: string
+  sourceUrl: string
+  bytes: number
+  mime: string
+  officialRef: string | null
+  summary: string | null
+  capturedAt: string
+  by: string | null
+  scriptKey: string
+  scriptVersion: number
+  downloadPath: string
+}
+
+const CERTIFICATE_FORBIDDEN_ACTION_RE = /缴款|扣款|作废|提交申报|申报提交/
+
+/** 完税凭证下载脚本键沿用现有官方脚本表:cert_VAT / cert_CIT / cert_IIT …(长度 ≤20) */
+export function certificateScriptKey(taxType: string): string {
+  const clean = String(taxType || 'OTHER')
+    .toUpperCase()
+    .replace(/[^A-Z0-9_]/g, '_')
+  return `cert_${clean || 'OTHER'}`.slice(0, 20)
+}
+
+function fail(code: string, message: string): OfficialReadinessResult {
+  return { ok: false, code, message }
+}
+
+/** 供完税凭证下载脚本引用的变量(复用缴款变量并补充凭证类型) */
+export function buildCertificateVars(task: PaymentVarsRow): Record<string, string> {
+  return {
+    ...buildPaymentVars(task),
+    certificateType: '税收完税证明',
+  }
+}
+
+/**
+ * 校验完税凭证步骤脚本(纯函数):
+ * - 只允许查询、开具、下载动作,禁止缴款/扣款/作废/提交申报类按钮;
+ * - 脚本只读,不允许任何提交动作(导航按钮含提交/保存字样须显式 commit:false);
+ * - 必须包含命名 name:"certificate" 的 fetchFile 下载步骤。
+ */
+export function validateCertificateScriptSteps(steps: unknown): PaymentScriptValidation {
+  const valid = validateSteps(steps)
+  if (!valid.ok) {
+    return {
+      ok: false,
+      code: 'FILING_CERTIFICATE_SCRIPT_INVALID',
+      reason: `官方完税凭证下载步骤脚本无效：${valid.reason}`,
+    }
+  }
+  const list = steps as OfficialStep[]
+  for (const [index, step] of list.entries()) {
+    const texts =
+      step.type === 'clickText'
+        ? [String(step.text ?? '')]
+        : step.type === 'clickAnyText'
+          ? (step.texts ?? []).map((text) => String(text))
+          : []
+    const hit = texts.find((text) => CERTIFICATE_FORBIDDEN_ACTION_RE.test(text))
+    if (hit) {
+      return {
+        ok: false,
+        code: 'FILING_CERTIFICATE_SCRIPT_FORBIDDEN_ACTION',
+        reason: `第 ${index + 1} 步按钮「${hit}」属于缴款/扣款/作废/提交申报类动作，完税凭证下载脚本不允许执行，只允许查询与下载官方完税证明`,
+      }
+    }
+  }
+  for (const [index, step] of list.entries()) {
+    if (isCommitStep(step)) {
+      return {
+        ok: false,
+        code: 'FILING_CERTIFICATE_SCRIPT_COMMIT_NOT_ALLOWED',
+        reason: `第 ${index + 1} 步被判定为提交/保存/缴款类动作；完税凭证下载只读，不允许提交动作(导航按钮如确需点击请显式写 commit:false)`,
+      }
+    }
+  }
+  const fetchStep = list.find((step) => step.type === 'fetchFile' && step.name === 'certificate')
+  if (!fetchStep) {
+    return {
+      ok: false,
+      code: 'FILING_CERTIFICATE_FETCH_STEP_MISSING',
+      reason: '完税凭证下载脚本缺少命名 name:"certificate" 的 fetchFile 下载步骤',
+    }
+  }
+  return { ok: true, steps: list }
+}
+
+/** 纯门槛判定:任务已受理、应纳税额>0 且已缴税额与应纳税额逐分相等、脚本已校准且合规 */
+export function evaluateCertificateReadiness(input: {
+  status: string
+  calibrated: boolean
+  steps: readonly OfficialStep[]
+  taxAmountCents: number
+  paidAmountCents: number
+}): OfficialReadinessResult {
+  if (input.status !== 'accepted') {
+    return fail('FILING_CERTIFICATE_TASK_NOT_READY', '只有已受理的申报任务才能下载完税凭证')
+  }
+  if (input.taxAmountCents <= 0) {
+    return fail(
+      'FILING_CERTIFICATE_NOT_PAID',
+      '应纳税额为 0 的任务没有实际缴款，无法下载税收完税证明',
+    )
+  }
+  if (input.paidAmountCents <= 0) {
+    return fail(
+      'FILING_CERTIFICATE_NOT_PAID',
+      '该申报任务尚未登记已缴税额，请先完成缴款并回写后再下载完税凭证',
+    )
+  }
+  if (input.paidAmountCents < input.taxAmountCents) {
+    return fail(
+      'FILING_CERTIFICATE_PARTIAL_PAID',
+      `当前已缴 ${fromCents(input.paidAmountCents)} 小于应纳税额 ${fromCents(input.taxAmountCents)}，部分缴款暂不能自动下载完税证明`,
+    )
+  }
+  if (input.paidAmountCents !== input.taxAmountCents) {
+    return fail(
+      'FILING_CERTIFICATE_PAID_MISMATCH',
+      `已缴税额 ${fromCents(input.paidAmountCents)} 与应纳税额 ${fromCents(input.taxAmountCents)} 不一致(可能含滞纳金或重复缴款)，请人工核对后再下载完税证明`,
+    )
+  }
+  if (!input.calibrated) {
+    return fail(
+      'FILING_CERTIFICATE_SCRIPT_NOT_CALIBRATED',
+      '该税种完税凭证下载脚本尚未在电子税务局真实页面校准',
+    )
+  }
+  const checked = validateCertificateScriptSteps(input.steps)
+  if (!checked.ok) return fail(checked.code, checked.reason)
+  return { ok: true }
+}
+
+/** 归档相对路径(相对 privateUploadsDir),期间与任务号做字符白名单清洗 */
+export function certificateArchiveRelPath(period: string, taskId: string): string {
+  const safePeriod =
+    String(period || 'unknown')
+      .replace(/[^0-9A-Za-z_-]/g, '_')
+      .slice(0, 32) || 'unknown'
+  const safeTask =
+    String(taskId || 'unknown')
+      .replace(/[^0-9A-Za-z_-]/g, '_')
+      .slice(0, 64) || 'unknown'
+  return `tax-certificates/${safePeriod}/${safeTask}.pdf`
+}
+
+/** 归档绝对路径(始终位于传入的私有上传根目录内) */
+export function certificateArchivePath(root: string, period: string, taskId: string): string {
+  return resolve(root, ...certificateArchiveRelPath(period, taskId).split('/'))
+}
+
+export function isPathInsideDir(root: string, target: string): boolean {
+  const rootAbs = resolve(root)
+  const targetAbs = resolve(target)
+  return targetAbs !== rootAbs && targetAbs.startsWith(rootAbs + sep)
+}
+
+/** 从 receiptPayload 读取已归档完税凭证元数据;缺失或结构不完整返回 null */
+export function readTaxCertificateMeta(
+  payload: Record<string, unknown> | null | undefined,
+): TaxCertificateMeta | null {
+  const raw = payload && typeof payload === 'object' ? payload['taxCertificate'] : null
+  if (!raw || typeof raw !== 'object') return null
+  const record = raw as Record<string, unknown>
+  if (record['ok'] !== true) return null
+  const path = typeof record['path'] === 'string' ? record['path'] : ''
+  const sha256 = typeof record['sha256'] === 'string' ? record['sha256'].toLowerCase() : ''
+  const sourceUrl = typeof record['sourceUrl'] === 'string' ? record['sourceUrl'] : ''
+  if (!path || !/^[0-9a-f]{64}$/.test(sha256) || !sourceUrl) return null
+  return {
+    ok: true,
+    path,
+    sha256,
+    sourceUrl,
+    bytes:
+      typeof record['bytes'] === 'number' && Number.isFinite(record['bytes']) ? record['bytes'] : 0,
+    mime: typeof record['mime'] === 'string' && record['mime'] ? record['mime'] : 'application/pdf',
+    officialRef:
+      typeof record['officialRef'] === 'string' && record['officialRef']
+        ? record['officialRef']
+        : null,
+    summary: typeof record['summary'] === 'string' && record['summary'] ? record['summary'] : null,
+    capturedAt: typeof record['capturedAt'] === 'string' ? record['capturedAt'] : '',
+    by: typeof record['by'] === 'string' ? record['by'] : null,
+    scriptKey: typeof record['scriptKey'] === 'string' ? record['scriptKey'] : '',
+    scriptVersion:
+      typeof record['scriptVersion'] === 'number' && Number.isFinite(record['scriptVersion'])
+        ? record['scriptVersion']
+        : 0,
+  }
+}
+
+export function publicCertificateMeta(
+  taskId: string,
+  meta: TaxCertificateMeta,
+): PublicTaxCertificateMeta {
+  return {
+    ok: true,
+    taskId,
+    sha256: meta.sha256,
+    sourceUrl: meta.sourceUrl,
+    bytes: meta.bytes,
+    mime: meta.mime,
+    officialRef: meta.officialRef,
+    summary: meta.summary,
+    capturedAt: meta.capturedAt,
+    by: meta.by,
+    scriptKey: meta.scriptKey,
+    scriptVersion: meta.scriptVersion,
+    downloadPath: `/api/fin-accounting/filing-tasks/${taskId}/certificate-official/file`,
+  }
+}
+
+async function getTask(taskId: string): Promise<CertificateTask> {
+  const [row] = await db.select().from(finFilingTask).where(eq(finFilingTask.id, taskId)).limit(1)
+  if (!row) throw new AppError('申报任务不存在', 404, 'FIN_FILING_TASK_NOT_FOUND')
+  return row
+}
+
+export async function loadCertificateOfficialScript(taxType: string) {
+  const key = certificateScriptKey(taxType)
+  const loaded = await loadOfficialScript(key)
+  const steps = Array.isArray(loaded.steps) ? loaded.steps : []
+  const calibrated = Boolean(loaded.calibrated) && steps.length > 0
+  return {
+    key,
+    calibrated,
+    version: loaded.version ?? 0,
+    note: steps.length ? loaded.note : '该税种完税凭证页面尚未在电子税务局真实页面校准步骤',
+    calibratedAt: loaded.calibratedAt ?? null,
+    steps,
+  }
+}
+
+export async function getFilingTaskCertificateScript(taskId: string) {
+  const task = await getTask(taskId)
+  const script = await loadCertificateOfficialScript(task.taxType)
+  const archived = readTaxCertificateMeta(task.receiptPayload)
+  return {
+    taskId: task.id,
+    taxType: task.taxType,
+    period: task.period,
+    taskStatus: task.status,
+    taxAmount: task.taxAmount,
+    paidAmount: task.paidAmount,
+    scriptKey: script.key,
+    calibrated: script.calibrated,
+    version: script.version,
+    note: script.note,
+    calibratedAt: script.calibratedAt,
+    steps: script.steps,
+    availableVars: buildCertificateVars(task),
+    archived: Boolean(archived),
+    certificate: archived ? publicCertificateMeta(task.id, archived) : null,
+  }
+}
+
+export async function saveFilingTaskCertificateOfficialScript(
+  taskId: string,
+  input: { steps: unknown; note?: string | null; operatorId?: string | null },
+) {
+  const task = await getTask(taskId)
+  const checked = validateCertificateScriptSteps(input.steps)
+  if (!checked.ok) throw new AppError(checked.reason, 400, checked.code)
+  try {
+    await saveOfficialScript({
+      jobType: certificateScriptKey(task.taxType),
+      steps: checked.steps,
+      operatorId: input.operatorId ?? null,
+      note:
+        input.note?.trim() ||
+        `电子税务局「${task.taxType} ${task.period}」完税凭证下载脚本(已在真实页面校准,只查询/下载官方证明,禁止缴款/作废/提交)`,
+    })
+  } catch (err) {
+    throw new AppError(
+      err instanceof Error ? err.message : '官方完税凭证步骤脚本校验失败',
+      400,
+      'FILING_CERTIFICATE_SCRIPT_INVALID',
+    )
+  }
+  const saved = await loadCertificateOfficialScript(task.taxType)
+  const archived = readTaxCertificateMeta(task.receiptPayload)
+  return {
+    taskId: task.id,
+    taxType: task.taxType,
+    period: task.period,
+    scriptKey: saved.key,
+    calibrated: saved.calibrated,
+    version: saved.version,
+    note: saved.note,
+    steps: saved.steps,
+    archived: Boolean(archived),
+    certificate: archived ? publicCertificateMeta(task.id, archived) : null,
+  }
+}
+
+/** 只读扫描当前电子税务局完税证明页面,供 AI 依据真实页面编写/校准下载脚本 */
+export async function scanFilingTaskCertificatePage(taskId: string) {
+  const task = await getTask(taskId)
+  const script = await loadCertificateOfficialScript(task.taxType)
+  const archived = readTaxCertificateMeta(task.receiptPayload)
+  const session = await openTaxSession()
+  try {
+    const raw = await session.evaluate<unknown>(TAX_PAGE_SCAN_EXPRESSION)
+    const scan = normalizeTaxPageScan(raw)
+    return {
+      ok: true,
+      taskId: task.id,
+      taxType: task.taxType,
+      period: task.period,
+      taskStatus: task.status,
+      scriptKey: script.key,
+      calibrated: script.calibrated,
+      scan,
+      guidance: buildOfficialScanGuidance(scan, { mode: 'certificate' }),
+      availableVars: buildCertificateVars(task),
+      archived: Boolean(archived),
+      certificate: archived ? publicCertificateMeta(task.id, archived) : null,
+    }
+  } catch (err) {
+    if (err instanceof AppError) throw err
+    throw new AppError(
+      `电子税务局完税凭证页面扫描失败：${err instanceof Error ? err.message : '未知原因'}`,
+      409,
+      'FILING_CERTIFICATE_SCAN_FAILED',
+    )
+  } finally {
+    session.close()
+  }
+}
+
+async function captureOfficialCertificate(
+  task: CertificateTask,
+  steps: OfficialStep[],
+  failureCode: string,
+) {
+  const session = await openTaxSession()
+  try {
+    const result = await runSteps(session, steps, buildCertificateVars(task))
+    const file = result.files['certificate']
+    if (!file) {
+      throw new AppError(
+        '完税凭证脚本执行完成但页面没有返回名为 certificate 的官方 PDF 文件',
+        409,
+        'FILING_CERTIFICATE_FILE_MISSING',
+      )
+    }
+    let bytes: Buffer
+    try {
+      bytes = decodeDataUrl(file.dataUrl).bytes
+    } catch (err) {
+      throw new AppError(
+        `官方完税凭证文件解码失败：${err instanceof Error ? err.message : '未知原因'}`,
+        409,
+        'FILING_CERTIFICATE_EVIDENCE_INVALID',
+      )
+    }
+    const inspection = inspectOfficialEvidence({
+      sourceUrl: file.sourceUrl,
+      buffer: bytes,
+      channel: 'tax',
+    })
+    if (!inspection.ok) {
+      throw new AppError(
+        `完税凭证官方证据校验未通过：${inspection.reason ?? '不是电子税务局官方 PDF'}`,
+        409,
+        'FILING_CERTIFICATE_EVIDENCE_INVALID',
+      )
+    }
+    return { result, file, bytes, inspection }
+  } catch (err) {
+    if (err instanceof StepError) {
+      throw new AppError(
+        `电子税务局完税凭证下载未通过(第 ${err.stepIndex + 1} 步)：${err.message}`,
+        409,
+        failureCode,
+      )
+    }
+    if (err instanceof AppError) throw err
+    throw new AppError(
+      `电子税务局完税凭证下载失败：${err instanceof Error ? err.message : '未知原因'}`,
+      409,
+      failureCode,
+    )
+  } finally {
+    session.close()
+  }
+}
+
+/** 完税凭证预检:真实下载到内存并通过官方证据闸门,不落盘、不改申报任务数据 */
+export async function preflightFilingTaskCertificate(taskId: string) {
+  const task = await getTask(taskId)
+  const script = await loadCertificateOfficialScript(task.taxType)
+  const readiness = evaluateCertificateReadiness({
+    status: task.status,
+    calibrated: script.calibrated,
+    steps: script.steps,
+    taxAmountCents: toCents(task.taxAmount, '应纳税额'),
+    paidAmountCents: toCents(task.paidAmount, '已缴税额'),
+  })
+  if (!readiness.ok) throw new AppError(readiness.message, 409, readiness.code)
+  const captured = await captureOfficialCertificate(
+    task,
+    script.steps,
+    'FILING_CERTIFICATE_PREFLIGHT_FAILED',
+  )
+  const archived = readTaxCertificateMeta(task.receiptPayload)
+  const officialRef =
+    captured.result.captured['officialRef']?.trim() ||
+    captured.result.captured['receiptNo']?.trim() ||
+    null
+  const summary = captured.result.captured['summary']?.trim() || null
+  return {
+    ok: true,
+    taskId: task.id,
+    taxType: task.taxType,
+    period: task.period,
+    taskStatus: task.status,
+    scriptKey: script.key,
+    calibrated: script.calibrated,
+    scriptNote: script.note,
+    preview: {
+      sourceUrl: captured.file.sourceUrl,
+      sha256: captured.inspection.sha256,
+      bytes: captured.inspection.bytes,
+      contentType: captured.inspection.contentType,
+      officialRef,
+      summary,
+    },
+    note: '预检仅下载到内存校验电子税务局官方域名与 PDF 文件头，不落盘、不修改申报任务数据',
+    archived: Boolean(archived),
+    certificate: archived ? publicCertificateMeta(task.id, archived) : null,
+    logLines: captured.result.log,
+  }
+}
+
+/**
+ * 自动取回并归档完税凭证:校验通过后原样写入私有存证目录,
+ * 元数据写入申报任务 receiptPayload.taxCertificate;可重复执行刷新归档。
+ */
+export async function runFilingTaskCertificateOfficial(
+  taskId: string,
+  input: { userId?: string | null } = {},
+) {
+  const task = await getTask(taskId)
+  const script = await loadCertificateOfficialScript(task.taxType)
+  const readiness = evaluateCertificateReadiness({
+    status: task.status,
+    calibrated: script.calibrated,
+    steps: script.steps,
+    taxAmountCents: toCents(task.taxAmount, '应纳税额'),
+    paidAmountCents: toCents(task.paidAmount, '已缴税额'),
+  })
+  if (!readiness.ok) throw new AppError(readiness.message, 409, readiness.code)
+  const captured = await captureOfficialCertificate(
+    task,
+    script.steps,
+    'FILING_CERTIFICATE_RUN_FAILED',
+  )
+  const now = new Date()
+  const root = privateUploadsDir()
+  const fullPath = certificateArchivePath(root, task.period, task.id)
+  if (!isPathInsideDir(root, fullPath)) {
+    throw new AppError('完税凭证归档路径不安全，已拒绝写入', 400, 'FILING_CERTIFICATE_PATH_INVALID')
+  }
+  await mkdir(dirname(fullPath), { recursive: true })
+  await writeFile(fullPath, captured.bytes)
+  const officialRef =
+    captured.result.captured['officialRef']?.trim() ||
+    captured.result.captured['receiptNo']?.trim() ||
+    null
+  const summary = captured.result.captured['summary']?.trim() || null
+  const meta: TaxCertificateMeta = {
+    ok: true,
+    path: certificateArchiveRelPath(task.period, task.id),
+    sha256: captured.inspection.sha256,
+    sourceUrl: captured.file.sourceUrl,
+    bytes: captured.inspection.bytes,
+    mime: 'application/pdf',
+    officialRef,
+    summary,
+    capturedAt: now.toISOString(),
+    by: input.userId ?? null,
+    scriptKey: script.key,
+    scriptVersion: script.version,
+  }
+  const [updated] = await db
+    .update(finFilingTask)
+    .set({
+      receiptPayload: { ...(task.receiptPayload ?? {}), taxCertificate: meta },
+      updatedAt: now,
+    })
+    .where(eq(finFilingTask.id, task.id))
+    .returning({
+      id: finFilingTask.id,
+      status: finFilingTask.status,
+      paidAmount: finFilingTask.paidAmount,
+      updatedAt: finFilingTask.updatedAt,
+    })
+  if (!updated) {
+    throw new AppError(
+      '完税凭证已下载并通过官方校验，但归档记录保存失败(申报任务可能已被删除)，请重新执行取回',
+      500,
+      'FILING_CERTIFICATE_TASK_UPDATE_FAILED',
+    )
+  }
+  return {
+    ok: true,
+    taskId: task.id,
+    taxType: task.taxType,
+    period: task.period,
+    taskStatus: updated.status,
+    paidAmount: updated.paidAmount,
+    officialRef,
+    summary,
+    archived: true,
+    certificate: publicCertificateMeta(task.id, meta),
+    task: updated,
+    logLines: captured.result.log,
+  }
+}
+
+/** 读取已归档完税凭证原件并复核 sha256(供鉴权后的下载接口返回) */
+export async function readFilingTaskCertificateFile(taskId: string) {
+  const task = await getTask(taskId)
+  const meta = readTaxCertificateMeta(task.receiptPayload)
+  if (!meta) {
+    throw new AppError(
+      '该申报任务还没有归档完税凭证，请先执行自动取回',
+      404,
+      'FILING_CERTIFICATE_NOT_FOUND',
+    )
+  }
+  const root = resolve(privateUploadsDir())
+  const fullPath = resolve(root, ...meta.path.replace(/\\/g, '/').split('/'))
+  if (!isPathInsideDir(root, fullPath)) {
+    throw new AppError('完税凭证归档路径不安全，已拒绝读取', 409, 'FILING_CERTIFICATE_PATH_INVALID')
+  }
+  let bytes: Buffer
+  try {
+    bytes = await readFile(fullPath)
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') {
+      throw new AppError(
+        '归档的完税凭证文件已丢失，请重新执行自动取回',
+        404,
+        'FILING_CERTIFICATE_NOT_FOUND',
+      )
+    }
+    throw err
+  }
+  const sha256 = createHash('sha256').update(bytes).digest('hex')
+  if (sha256 !== meta.sha256) {
+    throw new AppError(
+      '归档完税凭证指纹与登记不一致，文件可能被篡改，已拒绝返回',
+      409,
+      'FILING_CERTIFICATE_HASH_MISMATCH',
+    )
+  }
+  return {
+    bytes,
+    filename: `完税凭证-${task.taxType}-${task.period}.pdf`,
+    mime: 'application/pdf',
+    sha256,
+    sourceUrl: meta.sourceUrl,
+    officialRef: meta.officialRef,
+  }
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

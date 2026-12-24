@@ -142,6 +142,11 @@ FINANCE_TAX_ROUTES: dict[str, tuple[str, str]] = {
     "filing.task.paymentPreflight": ("POST", "/api/fin-accounting/filing-tasks/:id/payment-official/preflight"),
     "filing.task.paymentRun": ("POST", "/api/fin-accounting/filing-tasks/:id/payment-official/run"),
     "filing.task.paymentBatchRun": ("POST", "/api/fin-accounting/filing-tasks/payment-official/batch-run"),
+    "filing.task.certificateScript": ("GET", "/api/fin-accounting/filing-tasks/:id/certificate-official/script"),
+    "filing.task.certificateScriptSave": ("PUT", "/api/fin-accounting/filing-tasks/:id/certificate-official/script"),
+    "filing.task.certificateScan": ("POST", "/api/fin-accounting/filing-tasks/:id/certificate-official/scan"),
+    "filing.task.certificatePreflight": ("POST", "/api/fin-accounting/filing-tasks/:id/certificate-official/preflight"),
+    "filing.task.certificateRun": ("POST", "/api/fin-accounting/filing-tasks/:id/certificate-official/run"),
 }
 
 FINANCE_LEDGER_DESCRIPTION = (
@@ -232,7 +237,18 @@ FINANCE_TAX_DESCRIPTION = (
     "先按单任务同一套硬闸门筛出可缴项(已缴/部分缴款/零税额/未受理/脚本未校准/上次不确定逐条带原因跳过),"
     "确认合计金额与本批可缴任务应纳税额合计逐分一致才执行,逐任务复用同一套缴款逻辑,"
     "任一任务失败立即停止后续,返回 results/skipped/remaining/stoppedAt 与每笔缴款回执、自动生成的缴税凭证编号;"
-    "AI 不得在未向用户复述本批全部待缴任务(税种、所属期间、每笔金额)与合计金额并得到明确确认前调用 paymentBatchRun。"
+    "AI 不得在未向用户复述本批全部待缴任务(税种、所属期间、每笔金额)与合计金额并得到明确确认前调用 paymentBatchRun;"
+    "⑧ 电子税务局完税凭证自动取回归档(申报任务已受理、应纳税额>0 且已缴税额与应纳税额逐分相等后,把完税结果推进到官方凭证留档):"
+    "filing.task.certificateScript 读取该税种完税凭证下载脚本(cert_<税种>)与是否已校准,并返回 archived/certificate 看是否已归档;"
+    "filing.task.certificateScan 只读扫描当前电子税务局完税证明/证明开具页面,返回 guidance 与 availableVars,不点击不下载;"
+    "AI 先扫描真实页面再写脚本,不得猜定位器;"
+    "filing.task.certificateScriptSave 保存校准后的下载步骤:只允许查询/开具/下载动作,禁止缴款/扣款/作废/提交申报类按钮,"
+    "脚本不能包含任何提交动作(导航按钮含提交/保存字样必须显式 commit:false),必须包含命名 name:\"certificate\" 的 fetchFile 步骤"
+    "(通常先 extract 命名 certificateUrl 再 fetchFile url:\"${certificateUrl}\",官方编号可 extract 命名 officialRef);"
+    "filing.task.certificatePreflight 会真实执行下载到内存并用官方证据闸门校验电子税务局 https 域名、非空与 PDF 文件头,不落盘不改数据;"
+    "filing.task.certificateRun 执行下载并在校验通过后原样归档官方 PDF 到私有存证目录,在申报任务 receiptPayload.taxCertificate 写入 sha256/来源地址/官方编号/时间,"
+    "返回 certificate.downloadPath 供下载原件;重复执行可刷新归档,失败不触碰缴款与申报状态;"
+    "AI 不得伪造、重排或用系统自排凭证代替官方完税凭证;若页面下载地址不是电子税务局 https 官方域名或不是 PDF,会直接拒收。"
 )
 
 
@@ -257,6 +273,9 @@ async def finance_tax_ops(arguments: Any) -> dict[str, Any]:  # noqa: ARG001
             "filing.task.paymentPreflight": 120.0,
             "filing.task.paymentRun": 180.0,
             "filing.task.paymentBatchRun": 600.0,
+            "filing.task.certificateScan": 60.0,
+            "filing.task.certificatePreflight": 180.0,
+            "filing.task.certificateRun": 180.0,
         },
     )
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
