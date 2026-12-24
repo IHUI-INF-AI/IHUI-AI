@@ -233,6 +233,18 @@ function Invoke-RouterWatch([string]$key, [string]$label, [string]$probeUrl, [st
     return $false
   }
   $streak = $fail + 1
+  $aiFrontMissing = $false
+  if ($serviceName -eq $AiServiceName -and $AiFrontServiceName) {
+    try {
+      $aiPort = ([uri]$AiHealthUrl).Port
+      $aiListeners = @([System.Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners() | Where-Object { $_.Port -eq $aiPort })
+      $aiFrontMissing = ($aiListeners.Count -eq 0)
+    } catch { $aiFrontMissing = $false }
+  }
+  if ($aiFrontMissing) {
+    Write-GuardLog ($label + " 端口无监听(AI 入口转发器可能已退出) 跳过观察阈值直接处理")
+    $streak = $RouterFailThreshold
+  }
   if ($streak -lt $RouterFailThreshold) {
     if ($fail -eq 0) { Write-GuardLog ($label + " 状态探针 health=" + $code + " 连续异常 1/" + $RouterFailThreshold + "，观察中") }
     $states[$key] = @{ fs = $streak; rt = $lastRestart; el = $false }
@@ -242,7 +254,7 @@ function Invoke-RouterWatch([string]$key, [string]$label, [string]$probeUrl, [st
     $states[$key] = @{ fs = $RouterFailThreshold; rt = $lastRestart; el = $false }
     return $true
   }
-  if ($serviceName -eq $AiServiceName -and $AiStartupGraceSec -gt 0) {
+  if ($serviceName -eq $AiServiceName -and $AiStartupGraceSec -gt 0 -and (-not $aiFrontMissing)) {
     $inStartupGrace = $false
     try {
       $wmiSvc = Get-CimInstance Win32_Service -Filter "Name='$serviceName'" -ErrorAction Stop
