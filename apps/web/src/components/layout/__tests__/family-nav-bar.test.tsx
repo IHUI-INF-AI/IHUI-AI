@@ -108,6 +108,20 @@ describe('FamilyNavBar', () => {
     expect(current[0]?.textContent).toBe('知识库管理')
   })
 
+  it('市场导航收敛为四个找能力主入口,旧附属市场页不再并列在标签条', () => {
+    mockPathname.value = '/plugins'
+    const { container } = render(<FamilyNavBar />)
+    expect(container.querySelector('nav')?.getAttribute('aria-label')).toBe('市场导航')
+    const links = [...container.querySelectorAll('a')]
+    expect(links.map((a) => a.getAttribute('href'))).toEqual([
+      '/skills/market',
+      '/mcp-store',
+      '/plugins',
+      '/agents',
+    ])
+    expect(links.map((a) => a.textContent)).toEqual(['技能市场', '工具扩展', '插件市场', 'AI应用'])
+  })
+
   it('学习导航与学员导航互相提供跨族入口（学习中心 ↔ 学员中心）', () => {
     mockPathname.value = '/learn'
     const learn = render(<FamilyNavBar />)
@@ -217,7 +231,10 @@ describe('FamilyNavBar', () => {
       resolve(process.cwd(), 'src/components/layout/FamilyNavBar.tsx'),
       'utf8',
     )
-    const familyBlock = source.slice(source.indexOf('const FAMILIES'), source.indexOf('/** 语言前缀'))
+    const familyBlock = source.slice(
+      source.indexOf('const FAMILIES'),
+      source.indexOf('/** 语言前缀'),
+    )
     const keys = [
       ...new Set(
         [...familyBlock.matchAll(/(?:labelKey|ariaLabelKey):\s*'([^']+)'/g)].map((m) => m[1] ?? ''),
@@ -227,7 +244,10 @@ describe('FamilyNavBar', () => {
     const missing: string[] = []
     for (const loc of ['zh-CN', 'zh-TW', 'en', 'ja', 'ko']) {
       const json = JSON.parse(
-        readFileSync(resolve(process.cwd(), `../../packages/i18n/messages/web/${loc}.json`), 'utf8'),
+        readFileSync(
+          resolve(process.cwd(), `../../packages/i18n/messages/web/${loc}.json`),
+          'utf8',
+        ),
       ) as { nav?: Record<string, string> }
       for (const key of keys) {
         const value = json.nav?.[key]

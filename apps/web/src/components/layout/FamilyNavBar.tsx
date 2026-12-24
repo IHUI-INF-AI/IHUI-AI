@@ -47,17 +47,16 @@ interface Family {
 const FAMILIES: Family[] = [
   // 2026-12-18 市场类收敛:原分散在工具/能力/应用/技能四条族里的市场入口,
   // 统一挂到一条「市场导航」下;用户在任一市场页都能直达其余市场,不再各叫各的。
-  // 2026-12-24 体检整改(G1):「能力管理」(/capability-market,实为 MCP 能力启停管理)
-  // 补进市场条 —— 它本身就是市场族的一页,此前只能在 AI 域清单与全部功能目录里找到,
-  // 从插件/技能/MCP 商店任一页都跳不过去。词条复用既有 nav.capabilityMarket(五语言齐备)。
+  // 2026-12-24 体检整改(G1 收口):市场条只保留三个市场主入口(技能市场/工具扩展/插件市场),
+  // 智能体(/agents)因另有自己的智能体族条,不重复进 items,而是作为跨族入口补在条尾,
+  // 这样市场页仍能一键直达智能体,全站同一 href 又不会跨族双主。预置技能库、能力管理、
+  // 扩展工作台、连接器等附属页从标签条撤下,分别由技能市场和工具扩展主入口内的次级入口进入。
   {
     ariaLabelKey: 'marketNavAria',
     items: [
-      { href: '/plugins', labelKey: 'pluginMarket' },
-      { href: '/ai-skills', labelKey: 'aiSkillLibrary' },
       { href: '/skills/market', labelKey: 'skillMarket' },
       { href: '/mcp-store', labelKey: 'mcpStore' },
-      { href: '/capability-market', labelKey: 'capabilityMarket' },
+      { href: '/plugins', labelKey: 'pluginMarket' },
     ],
   },
   // 2026-12-19 页面治理:知识条只留三枚主干(知识库管理 / RAG 知识库 / 知识图谱);
@@ -266,6 +265,10 @@ function findFamily(pathname: string): Family | null {
 const FAMILY_CROSS_LINKS: Record<string, { href: string; labelKey: string }> = {
   learnNavAria: { href: '/student', labelKey: 'studentCenter' },
   studentNavAria: { href: '/learn', labelKey: 'learn' },
+  // 2026-12-24 体检整改(G1):市场条尾部补 AI 应用跨族入口(词条沿用三端统一主导航
+  // nav.aiApps),与技能市场/工具扩展/插件市场一起形成四个找能力主入口;不把 /agents
+  // 写进 market items(同一 href 不能跨族双主)。
+  marketNavAria: { href: '/agents', labelKey: 'aiApps' },
 }
 
 /**
