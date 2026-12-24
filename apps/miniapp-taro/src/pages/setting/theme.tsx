@@ -2,9 +2,9 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+// 对齐目标(RN 共享屏): packages/app/src/features/settings/SettingsScreen.tsx
 import { useI18n, type TtFn } from '@/i18n'
 import { logger } from '@/utils/logger'
-import { View, Text } from '@tarojs/components'
 import Taro, { useDidShow } from '@tarojs/taro'
 import { useState, useCallback } from 'react'
 import { setTheme } from '@/api'
@@ -21,7 +21,7 @@ import {
   setSkinPreference,
   type SkinPreference,
 } from '@/lib/skin'
-import { SettingsThemeSection } from '@ihui/rn-app/features/settings/SettingsScreen'
+import { SettingsChoicePage } from '@ihui/rn-app/features/settings/SettingsScreen'
 
 const THEME_KEY = THEME_STORAGE_KEY
 
@@ -156,35 +156,23 @@ export default function ThemePage() {
 
   return (
     <ThemeRoot>
-      {/* 根容器背景对齐 RN SettingsScreen container(pageBg=surface.bg → --color-background);
-          上下留白对齐 body paddingTop 12dp→24rpx / paddingBottom 24dp→48rpx */}
-      <View className="min-h-screen bg-background pt-[24rpx] pb-[48rpx]">
-        {/* 主题分段(标题 + 3 行 + 行首字形 + 副行 + ✓)已抽成共享件:
-            packages/app/src/features/settings/SettingsScreen.tsx 的 SettingsThemeSection,
-            RN 大设置页与本页同一段;图标/副行为小程序端补充信息,底部三行说明 RN 无同构 ⇒ 留页内 */}
-        <View className="mx-[20rpx] mt-[32rpx]">
-          <SettingsThemeSection
-            title={tt('settings.theme', '主题')}
-            items={items}
-            selected={skin === 'ink' ? 'ink' : current}
-            onSelect={onSelect}
-            colorScheme={resolved}
-          />
-        </View>
-
-        {/* 主题说明对齐 RN versionText: 12dp→24rpx + text.tertiary + 居中;marginTop 4dp→8rpx */}
-        <View className="mx-[20rpx] mt-[32rpx]">
-          <Text className="block text-center text-label leading-[1.6] text-[color:var(--color-text-tertiary)]">
-            {tt('setting.theme.hintTitle', '主题说明')}
-          </Text>
-          <Text className="mt-[8rpx] block text-center text-label leading-[1.6] text-[color:var(--color-text-tertiary)]">
-            {tt('setting.theme.switchHint', '切换主题后将立即保存并应用到全局界面')}
-          </Text>
-          <Text className="mt-[8rpx] block text-center text-label leading-[1.6] text-[color:var(--color-text-tertiary)]">
-            {tt('setting.theme.autoHint', '「跟随系统」将随设备深浅色设置自动变化')}
-          </Text>
-        </View>
-      </View>
+      <SettingsChoicePage
+        colorScheme={resolved}
+        sections={[
+          {
+            kind: 'theme',
+            title: tt('settings.theme', '主题'),
+            items,
+            selected: skin === 'ink' ? 'ink' : current,
+            onSelect,
+          },
+        ]}
+        footerLines={[
+          tt('setting.theme.hintTitle', '主题说明'),
+          tt('setting.theme.switchHint', '切换主题后将立即保存并应用到全局界面'),
+          tt('setting.theme.autoHint', '「跟随系统」将随设备深浅色设置自动变化'),
+        ]}
+      />
     </ThemeRoot>
   )
 }
