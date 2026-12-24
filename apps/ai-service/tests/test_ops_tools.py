@@ -139,6 +139,11 @@ def test_route_tables_cover_key_actions():
     assert "filing.return.officialPreflight" in FINANCE_TAX_ROUTES
     assert "filing.return.officialRun" in FINANCE_TAX_ROUTES
     assert "filing.return.officialBatchRun" in FINANCE_TAX_ROUTES
+    assert "filing.task.paymentScript" in FINANCE_TAX_ROUTES
+    assert "filing.task.paymentScriptSave" in FINANCE_TAX_ROUTES
+    assert "filing.task.paymentScan" in FINANCE_TAX_ROUTES
+    assert "filing.task.paymentPreflight" in FINANCE_TAX_ROUTES
+    assert "filing.task.paymentRun" in FINANCE_TAX_ROUTES
     assert "filing.runAutomation" in FINANCE_TAX_ROUTES
     assert "candidate.hire" in HR_LIFECYCLE_ROUTES
     assert "resign.settle" in HR_LIFECYCLE_ROUTES
@@ -165,4 +170,8 @@ def test_tool_descriptions_mention_all_actions():
     assert "先调 officialScan" in FINANCE_TAX_DESCRIPTION
     assert "禁止包含缴款/扣款/作废申报类按钮" in FINANCE_TAX_DESCRIPTION
     assert "officialBatchRun" in FINANCE_TAX_DESCRIPTION
+    assert "filing.task.paymentScan" in FINANCE_TAX_DESCRIPTION
+    assert "expectedTaxAmount" in FINANCE_TAX_DESCRIPTION
+    assert "commit:false" in FINANCE_TAX_DESCRIPTION
+    assert "officialPayment" in FINANCE_TAX_DESCRIPTION
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -10292,6 +10292,30 @@
       "copyFailed": "복사 실패",
       "close": "닫기",
       "replaySafe": "재전송 가능"
+    },
+    "relaySigninPanel": {
+      "probeMissing": "이 에이전트는 내장 브라우저 프로브에 연결되지 않았습니다",
+      "desktopOnlyDesc": "내장 브라우저 로그인은 데스크톱에서만 사용할 수 있으며 일반 브라우저는 로그인 상태를 읽을 수 없습니다.",
+      "createFailed": "로그인 세션 생성 실패",
+      "cancelled": "로그인을 취소했습니다",
+      "verifyFailed": "로그인 상태 검증에 실패했습니다. 다시 시도하세요",
+      "windowClosed": "로그인 창이 닫혀 로그인이 완료되지 않았습니다",
+      "notReady": "로그인 상태가 아직 준비되지 않았습니다. 다시 시도하세요",
+      "importedCount": "번호 풀에 기록: {imported}개 추가, {updated}개 업데이트",
+      "importedTotal": "번호 풀에 기록: 총 {count}개 계정",
+      "timeout": "6.5분 내에 로그인이 완료되지 않아 자동으로 취소했습니다",
+      "title": "Magpie 로그인(내장 브라우저 + 번호 풀)",
+      "exclusive": "플랫폼 전용: Web 관리자",
+      "desc": "데스크톱 내장 브라우저로 공급사 로그인 페이지를 열고, 프로브 검증이 성공하면 자동 콜백하여 계정을 운영 번호 풀에 기록합니다. 세션은 10분 후 만료되며 자격 증명은 표시되지 않습니다.",
+      "agent": "에이전트",
+      "capAvailable": " (내장 브라우저 사용 가능)",
+      "capMissing": " (내장 브라우저 프로브 미연결)",
+      "loginButton": "내장 브라우저로 로그인하고 번호 풀에 가져오기",
+      "cancelLogin": "로그인 취소",
+      "notDesktop": "데스크톱이 아니어서 내장 브라우저 로그인을 사용할 수 없습니다.",
+      "sessionLine": "세션 {id} · 만료 시간 {time}",
+      "pollHint": "열린 내장 브라우저 창에서 로그인을 완료하세요. 이 페이지는 2.5초마다 자동 확인합니다.",
+      "resultLine": "총 {total}개: {imported}개 추가, {updated}개 업데이트, {skipped}개 건너뜀, {failed}개 실패"
     }
   },
   "connectors": {
