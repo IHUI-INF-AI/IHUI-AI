@@ -11994,6 +11994,19 @@
       "balancePathLabel": "餘額欄位路徑（選填，支援 ; 多段、$ 四則運算、末尾 @ 時間）",
       "balanceMethodLabel": "餘額查詢方法",
       "balancePathPlaceholder": "data.balance;重設: quota.resetsAt@"
+    },
+    "relayPluginPi": {
+      "opFailed": "操作失敗，請稍後重試",
+      "loggedOut": "已登出 {id}",
+      "noCredentials": "{id} 目前沒有儲存的登入憑證",
+      "modelsRefreshed": "已重新整理 {id} 模型列表（{count} 個）",
+      "testReturned": "{id} 測試請求回傳 HTTP {status}：{body}",
+      "piProviders": "pi 套件 Provider",
+      "loading": "載入中",
+      "providerCount": "{count} 個 Provider",
+      "rescan": "重新掃描",
+      "pluginWarn": "外掛 {plugin} 載入警告：{error}",
+      "emptyPi": "外掛目錄裡還沒有 pi 套件（package.json 帶 pi 清單、pi-package 關鍵字或相依 @earendil-works/pi-coding-agent）。"
     }
   },
   "connectors": {

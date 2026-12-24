@@ -4,6 +4,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import { Cpu } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
@@ -21,9 +22,11 @@ interface PiProviderList {
   errors: { plugin: string; error: string }[]
 }
 
+type TFn = (key: string, values?: Record<string, string | number>) => string
 const BASE = '/api/admin/relay/pi-providers'
 
 export function PluginPiPanel() {
+  const t = useTranslations('admin.relayPluginPi') as unknown as TFn
   const [busy, setBusy] = React.useState('')
   const [err, setErr] = React.useState('')
   const [notice, setNotice] = React.useState('')
@@ -52,7 +55,7 @@ export function PluginPiPanel() {
       if (!r.success) throw apiFailureToError(r)
       return r.data
     } catch (e) {
-      setErr(toFriendlyOr(e, '操作失败，请稍后重试'))
+      setErr(toFriendlyOr(e, t('opFailed')))
       return null
     } finally {
       setBusy('')
@@ -86,7 +89,7 @@ export function PluginPiPanel() {
   const logout = async (id: string) => {
     const ok = await post<{ removed: boolean }>(`logout:${id}`, `/${encodeURIComponent(id)}/logout`)
     if (!ok) return
-    setNotice(ok.removed ? `已退出 ${id}` : `${id} 当前没有保存的登录凭据`)
+    setNotice(ok.removed ? t('loggedOut', { id }) : t('noCredentials', { id }))
     await q.refetch()
   }
 
@@ -96,7 +99,7 @@ export function PluginPiPanel() {
       `/${encodeURIComponent(id)}/models/refresh`,
     )
     if (!data) return
-    setNotice(`已刷新 ${id} 模型列表（${data.models.length} 个）`)
+    setNotice(t('modelsRefreshed', { id, count: data.models.length }))
     await q.refetch()
   }
 
@@ -107,7 +110,7 @@ export function PluginPiPanel() {
       { prompt: 'ping' },
     )
     if (res)
-      setNotice(`${id} 测试请求返回 HTTP ${res.status}：${JSON.stringify(res.body).slice(0, 160)}`)
+      setNotice(t('testReturned', { id, status: res.status, body: JSON.stringify(res.body).slice(0, 160) }))
   }
 
   const providers = q.data?.providers ?? []
@@ -119,9 +122,9 @@ export function PluginPiPanel() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-body font-medium">
             <Cpu className="h-4 w-4 text-muted-foreground" aria-hidden />
-            pi 包 Provider
+            {t('piProviders')}
             <span className="rounded bg-muted px-2 py-0.5 text-label text-muted-foreground">
-              {q.isLoading ? '加载中' : `${providers.length} 个 Provider`}
+              {q.isLoading ? t('loading') : t('providerCount', { count: providers.length })}
             </span>
           </div>
           <Button
@@ -132,7 +135,7 @@ export function PluginPiPanel() {
             }}
             disabled={busy === 'refresh'}
           >
-            重新扫描
+            {t('rescan')}
           </Button>
         </div>
 
@@ -143,13 +146,12 @@ export function PluginPiPanel() {
         ) : null}
         {errors.map((item) => (
           <p key={`${item.plugin}:${item.error}`} className="text-label text-muted-foreground">
-            插件 {item.plugin} 加载警告：{item.error}
+            {t('pluginWarn', { plugin: item.plugin, error: item.error })}
           </p>
         ))}
         {!q.isLoading && providers.length === 0 ? (
           <p className="text-label text-muted-foreground">
-            插件目录里还没有 pi 包（package.json 带 pi 清单、pi-package 关键词或依赖
-            @earendil-works/pi-coding-agent）。
+            {t('emptyPi')}
           </p>
         ) : null}
 

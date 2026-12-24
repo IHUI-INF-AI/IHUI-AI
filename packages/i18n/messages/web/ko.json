@@ -12024,6 +12024,19 @@
       "balancePathLabel": "잔액 필드 경로(선택, ; 다중 구간, $ 사칙연산, 끝 @ 시간 지원)",
       "balanceMethodLabel": "잔액 조회 방식",
       "balancePathPlaceholder": "data.balance;재설정: quota.resetsAt@"
+    },
+    "relayPluginPi": {
+      "opFailed": "작업 실패, 잠시 후 다시 시도하세요",
+      "loggedOut": "{id}에서 로그아웃됨",
+      "noCredentials": "{id}에 저장된 로그인 자격 증명이 없습니다",
+      "modelsRefreshed": "{id} 모델 목록 새로고침됨({count}개)",
+      "testReturned": "{id} 테스트 요청이 HTTP {status} 반환: {body}",
+      "piProviders": "pi 패키지 Provider",
+      "loading": "불러오는 중",
+      "providerCount": "{count}개 Provider",
+      "rescan": "다시 스캔",
+      "pluginWarn": "플러그인 {plugin} 로드 경고: {error}",
+      "emptyPi": "플러그인 디렉터리에 아직 pi 패키지가 없습니다(package.json에 pi 매니페스트, pi-package 키워드 또는 @earendil-works/pi-coding-agent 의존성)."
     }
   },
   "connectors": {

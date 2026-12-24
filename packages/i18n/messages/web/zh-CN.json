@@ -11994,6 +11994,19 @@
       "balancePathLabel": "余额字段路径（可选，支持 ; 多段、$ 四则运算、末尾 @ 时间）",
       "balanceMethodLabel": "余额查询方法",
       "balancePathPlaceholder": "data.balance;重置: quota.resetsAt@"
+    },
+    "relayPluginPi": {
+      "opFailed": "操作失败，请稍后重试",
+      "loggedOut": "已退出 {id}",
+      "noCredentials": "{id} 当前没有保存的登录凭据",
+      "modelsRefreshed": "已刷新 {id} 模型列表（{count} 个）",
+      "testReturned": "{id} 测试请求返回 HTTP {status}：{body}",
+      "piProviders": "pi 包 Provider",
+      "loading": "加载中",
+      "providerCount": "{count} 个 Provider",
+      "rescan": "重新扫描",
+      "pluginWarn": "插件 {plugin} 加载警告：{error}",
+      "emptyPi": "插件目录里还没有 pi 包（package.json 带 pi 清单、pi-package 关键词或依赖 @earendil-works/pi-coding-agent）。"
     }
   },
   "connectors": {
