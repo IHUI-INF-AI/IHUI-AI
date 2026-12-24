@@ -1741,6 +1741,7 @@ describe('pptx-revision', () => {
               fill: '#22C55E',
               line: '#111827',
               lineWidth: 3,
+              lineDash: 'dash',
               rotation: -15,
               opacity: 60,
               box: { x: 0.1, y: 0.2, w: 0.3, h: 0.4 },
@@ -1753,6 +1754,7 @@ describe('pptx-revision', () => {
               fill: '#F59E0B',
               line: '#DC2626',
               lineWidth: 2,
+              lineDash: 'dot',
               rotation: 0,
               box: { x: 0.55, y: 0.6, w: 0.3, h: 0.15 },
             },
@@ -1785,6 +1787,7 @@ describe('pptx-revision', () => {
     expect(edited.fill?.toLowerCase()).toBe('#22c55e')
     expect(edited.line?.toLowerCase()).toBe('#111827')
     expect(edited.lineWidth).toBe(3)
+    expect(edited.lineDash).toBe('dash')
     expect(edited.rotation).toBe(-15)
     expect(edited.opacity).toBe(60)
     expect(edited.x).toBeCloseTo(0.1, 3)
@@ -1798,6 +1801,7 @@ describe('pptx-revision', () => {
     expect(added.preset).toBe('rightArrow')
     expect(added.fill?.toLowerCase()).toBe('#f59e0b')
     expect(added.line?.toLowerCase()).toBe('#dc2626')
+    expect(added.lineDash).toBe('dot')
     expect(added.x).toBeCloseTo(0.55, 3)
     expect(added.h).toBeCloseTo(0.15, 3)
 
@@ -1812,6 +1816,8 @@ describe('pptx-revision', () => {
     const slide = await zip.file('ppt/slides/slide1.xml')!.async('string')
     expect(slide).toContain('<a:alpha val="60000"/>')
     expect(slide).toMatch(/<alpha val="40000"\s*\/>/)
+    expect(slide).toMatch(/prstDash val="dash"/)
+    expect(slide).toMatch(/prstDash val="dot"/)
     expect(slide.indexOf('椭圆色块')).toBeLessThan(slide.indexOf('标题 1'))
     expect(slide.indexOf('标题 1')).toBeLessThan(slide.indexOf('新箭头'))
   })

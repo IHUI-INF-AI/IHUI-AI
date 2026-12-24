@@ -151,6 +151,8 @@ export type PptxShapePreset =
   | 'star5'
   | 'line'
 
+export type PptxShapeLineDash = 'solid' | 'dash' | 'dot' | 'dashDot'
+
 export interface PptxBasicShape extends PptxBox {
   readonly kind: 'shape'
   /** 该形状在幻灯片 XML 中第几个 `<p:sp>`(0 基),用于编辑写回时精确定位。 */
@@ -159,6 +161,7 @@ export interface PptxBasicShape extends PptxBox {
   readonly fill?: string
   readonly line?: string
   readonly lineWidth?: number
+  readonly lineDash?: PptxShapeLineDash
   /** 形状整体透明度（百分比，100 为不透明）。 */
   readonly opacity?: number
 }
@@ -694,6 +697,26 @@ function lineStyle(
   return { line: color, lineWidth: Math.max(1, Math.round(w / 12700)) }
 }
 
+function lineDashOf(spPr: Element | undefined): PptxShapeLineDash | undefined {
+  const value = firstDesc(firstKid(spPr, 'ln'), 'prstDash')?.getAttribute('val')
+  switch (value) {
+    case 'dash':
+    case 'lgDash':
+    case 'sysDash':
+      return 'dash'
+    case 'dot':
+    case 'sysDot':
+      return 'dot'
+    case 'dashDot':
+    case 'lgDashDot':
+    case 'sysDashDot':
+    case 'sysDashDotDot':
+      return 'dashDot'
+    default:
+      return undefined
+  }
+}
+
 function shapeOpacity(spPr: Element | undefined): number | undefined {
   if (!spPr) return undefined
   const solid = firstKid(spPr, 'solidFill') ?? firstKid(firstKid(spPr, 'ln'), 'solidFill')
@@ -803,6 +826,7 @@ async function parseBasicShape(
     preset,
     fill,
     ...lineStyle(spPr, context),
+    ...(lineDashOf(spPr) ? { lineDash: lineDashOf(spPr) } : {}),
     ...(shapeOpacity(spPr) !== undefined ? { opacity: shapeOpacity(spPr) } : {}),
   }
 }
