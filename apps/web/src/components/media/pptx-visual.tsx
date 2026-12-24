@@ -27,6 +27,7 @@ import {
   SLIDE_BASE_PX,
   type PptxBasicShape,
   type PptxChartShape,
+  type PptxDiagramShape,
   type PptxTextShape,
   type PptxTableShape,
   type PptxVisualShape,
@@ -531,6 +532,51 @@ function ChartShapeView({ shape }: { shape: PptxChartShape }) {
   )
 }
 
+const DIAGRAM_TONES = [
+  { background: '#EFF6FF', border: '#BFDBFE', color: '#1D4ED8' },
+  { background: '#F0FDF4', border: '#BBF7D0', color: '#15803D' },
+  { background: '#FFF7ED', border: '#FED7AA', color: '#C2410C' },
+  { background: '#F5F3FF', border: '#DDD6FE', color: '#6D28D9' },
+] as const
+
+function DiagramShapeView({ shape }: { shape: PptxDiagramShape }) {
+  const items = shape.items.slice(0, 24)
+  return (
+    <div
+      className="absolute overflow-hidden rounded-[2px] border border-line-container bg-white p-[0.6cqw]"
+      style={{
+        left: `${shape.x * 100}%`,
+        top: `${shape.y * 100}%`,
+        width: `${shape.w * 100}%`,
+        height: `${shape.h * 100}%`,
+        transform: shape.rotation ? `rotate(${shape.rotation}deg)` : undefined,
+      }}
+      data-testid="pptx-smartart-shape"
+      data-diagram-path={shape.diagramPath}
+    >
+      <div className="flex h-full w-full flex-wrap content-start gap-[0.4cqw] overflow-hidden">
+        {items.map((item, index) => {
+          const tone = DIAGRAM_TONES[index % DIAGRAM_TONES.length]!
+          return (
+            <div
+              key={`${index}-${item}`}
+              className="flex min-w-0 max-w-full items-center justify-center rounded-[3px] border px-[0.7cqw] py-[0.35cqw] text-center font-medium leading-tight"
+              style={{
+                backgroundColor: tone.background,
+                borderColor: tone.border,
+                color: tone.color,
+                fontSize: '1.15cqw',
+              }}
+            >
+              <span className="line-clamp-3 break-words">{item}</span>
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
 function shapeNameOf(shape: PptxVisualShape, index: number): string {
   return shape.name || `#${index + 1}`
 }
@@ -549,6 +595,9 @@ function shapeTextOf(shape: PptxVisualShape): string {
   }
   if (shape.kind === 'table') {
     return shape.rows.map((row) => row.join(' | ')).join('\n')
+  }
+  if (shape.kind === 'diagram') {
+    return shape.items.join('\n')
   }
   return ''
 }
@@ -641,6 +690,7 @@ function VisualSlideView({
           if (shape.kind === 'shape') return <BasicShapeView key={index} shape={shape} />
           if (shape.kind === 'table') return <TableShapeView key={index} shape={shape} />
           if (shape.kind === 'chart') return <ChartShapeView key={index} shape={shape} />
+          if (shape.kind === 'diagram') return <DiagramShapeView key={index} shape={shape} />
           const crop = shape.crop
           if (!crop || (!crop.left && !crop.top && !crop.right && !crop.bottom)) {
             return (

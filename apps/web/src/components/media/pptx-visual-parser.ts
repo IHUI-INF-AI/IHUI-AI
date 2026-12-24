@@ -202,8 +202,25 @@ export interface PptxChartShape extends PptxBox {
   readonly data: PptxChartData
 }
 
+export interface PptxDiagramShape extends PptxBox {
+  readonly kind: 'diagram'
+  /** 该结构图在幻灯片 XML 中第几个 graphicFrame(0 基)。 */
+  readonly sourceIndex?: number
+  readonly name?: string
+  readonly rotation?: number
+  /** 结构图数据部件在 pptx 包内的 XML 路径。 */
+  readonly diagramPath: string
+  /** 从结构图数据部件提取的节点文本，按出现顺序排列。 */
+  readonly items: readonly string[]
+}
+
 export type PptxVisualShape =
-  PptxTextShape | PptxImageShape | PptxTableShape | PptxBasicShape | PptxChartShape
+  | PptxTextShape
+  | PptxImageShape
+  | PptxTableShape
+  | PptxBasicShape
+  | PptxChartShape
+  | PptxDiagramShape
 
 export type PptxSlideTransitionEffect = 'fade' | 'push' | 'wipe' | 'cut'
 export type PptxSlideTransitionSpeed = 'slow' | 'med' | 'fast'
@@ -1181,6 +1198,62 @@ async function parseChartShape(
   }
 }
 
+async function parseDiagramShape(
+  frame: Element,
+  cx: number,
+  cy: number,
+  zip: JSZip,
+  rels: ReadonlyMap<string, RelTarget>,
+): Promise<PptxDiagramShape | null> {
+  const raw = readBox(frame)
+  const box = raw ? toBox(raw, cx, cy) : null
+  if (!box) return null
+  const relIds = firstDesc(frame, 'relIds')
+  if (!relIds) return null
+  const dmRid =
+    Array.from(relIds.attributes).find(
+      (attr) => attr.localName === 'dm' || attr.name === 'r:dm' || attr.name === 'dm',
+    )?.value ??
+    relIds.getAttributeNS(R_NS, 'dm') ??
+    relIds.getAttribute('r:dm') ??
+    null
+  if (!dmRid) return null
+  const rel = rels.get(dmRid)
+  if (!rel || rel.external) return null
+  const diagramPath = rel.target.replace(/^\//, '')
+  const file = zip.file(diagramPath)
+  if (!file) return null
+  let doc: Document | null = null
+  try {
+    doc = parseXml(await file.async('string'))
+  } catch {
+    return null
+  }
+  if (!doc) return null
+  const leafTexts = (root: Element): string[] =>
+    descendants(root, 't')
+      .filter((node) => node.children.length === 0)
+      .map((node) => (node.textContent ?? '').trim())
+      .filter(Boolean)
+  const items: string[] = []
+  for (const point of descendants(doc.documentElement, 'pt')) {
+    const type = point.getAttribute('type') ?? ''
+    if (type && type !== 'node') continue
+    const text = leafTexts(point).join(' ')
+    if (text) items.push(text)
+  }
+  if (items.length === 0) items.push(...leafTexts(doc.documentElement))
+  if (items.length === 0) return null
+  return {
+    kind: 'diagram',
+    ...box,
+    name: shapeName(frame),
+    rotation: rotationOf(frame),
+    diagramPath,
+    items,
+  }
+}
+
 function parseSlideTransition(slideDoc: Document): PptxSlideTransition | null {
   const transition = kids(slideDoc.documentElement, 'transition')[0]
   if (!transition) return null
@@ -1350,13 +1423,14 @@ export async function parsePptxVisual(buffer: ArrayBuffer): Promise<PptxVisualDe
       if (!frame) continue
       const shape =
         parseTableShape(frame, cx, cy, colorContext) ??
-        (await parseChartShape(frame, cx, cy, zip, rels))
+        (await parseChartShape(frame, cx, cy, zip, rels)) ??
+        (await parseDiagramShape(frame, cx, cy, zip, rels))
       const hyperlink = shapeHyperlinkOf(frame, rels)
       if (shape) {
         shapes.push({
           ...shape,
           sourceIndex: frameIndex,
-          ...(shape.kind !== 'chart' && hyperlink ? { hyperlink } : {}),
+          ...(shape.kind !== 'chart' && shape.kind !== 'diagram' && hyperlink ? { hyperlink } : {}),
         })
       }
     }
