@@ -1125,7 +1125,23 @@ function installDeviceShims(){
 function declared(name){var c=C.caps&&C.caps[name];return c&&typeof c==="object"?c:null}
 var mayPublish=[declared("artifact"),declared("self")].every(function(c){return !c||c.publish!==false});
 var maySearch=[declared("artifact"),declared("self")].some(function(c){return !!c&&c.search===true});
+var artifactKind=(declared("artifact")&&declared("artifact").kind)||(declared("self")&&declared("self").kind)||"";
 var version=C.version||0;
+function artifactError(code,message){return mkErr("ArtifactError",code,message)}
+function reloadPageSoon(){setTimeout(function(){location.reload()},30)}
+function publishLost(e){if(e&&e.code==="conflict")reloadPageSoon();throw e}
+function removeNode(n){if(!n)return;if(typeof n.remove==="function")n.remove();else if(n.parentNode)n.parentNode.removeChild(n)}
+function serializeLiveDoc(){
+  var clone=document.documentElement.cloneNode(true);
+  var rm=clone.querySelectorAll("artifact-local, [data-artifact-local], style[data-magpie-sync]");
+  for(var i=0;i<rm.length;i++)removeNode(rm[i]);
+  var scripts=clone.querySelectorAll("script");
+  for(var j=0;j<scripts.length;j++){
+    var t=scripts[j].textContent||"";
+    if(t.indexOf("window.claude && window.claude.use")>=0||t.indexOf("window.claude&&window.claude.use")>=0||t.indexOf("window.__MAGPIE_ARTIFACT__=")>=0)removeNode(scripts[j]);
+  }
+  return "<!doctype html>\n"+clone.outerHTML;
+}
 function blob64(blob){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){var s=String(r.result||"");res(s.slice(s.indexOf(",")+1))};r.onerror=function(){rej(r.error||new Error("read failed"))};r.readAsDataURL(blob)})}
 function fileEntry(v){
   if(v===null)return Promise.resolve(null);
@@ -1135,21 +1151,50 @@ function fileEntry(v){
   return Promise.reject(mkErr("ArtifactError","invalid_content","a file is a string, a Blob, {content}, {delete:true} or null"));
 }
 function publish(what){
-  if(!mayPublish)return Promise.reject(mkErr("ArtifactError","not_granted","the artifact declares publish: false"));
+  if(!mayPublish)return Promise.reject(artifactError("not_granted","the artifact declares publish: false"));
   if(typeof what==="string"){
-    return post("publish",{t:C.token,base:version,html:what}).then(function(j){version=Math.max(version,+j.version||version);setTimeout(function(){location.reload()},30);return freeze({version:j.version})});
+    return post("publish",{t:C.token,base:version,html:what},artifactError,"upstream_error").then(function(j){version=Math.max(version,+j.version||version);reloadPageSoon();return freeze({version:j.version})},publishLost);
   }
-  if(!what||typeof what!=="object"||Array.isArray(what))return Promise.reject(mkErr("ArtifactError","invalid_content","publish takes html or files by path"));
-  var names=Object.keys(what);if(!names.length)return Promise.reject(mkErr("ArtifactError","invalid_content","name the files that changed"));
+  if(!what||typeof what!=="object"||Array.isArray(what))return Promise.reject(artifactError("invalid_content","publish takes html or files by path"));
+  var names=Object.keys(what);if(!names.length)return Promise.reject(artifactError("invalid_content","name the files that changed"));
   return Promise.all(names.map(function(n){return fileEntry(what[n])})).then(function(entries){
     var files={};names.forEach(function(n,i){files[n]=entries[i]});
-    return post("publish",{t:C.token,base:version,files:files});
-  }).then(function(j){version=Math.max(version,+j.version||version);var out={version:j.version};if(j.changed)out.changed=j.changed;if(j.shas)out.shas=j.shas;return freeze(out)});
+    return post("publish",{t:C.token,base:version,files:files},artifactError,"upstream_error");
+  }).then(function(j){version=Math.max(version,+j.version||version);if(j.changed&&j.changed.length)reloadPageSoon();var out={version:j.version};if(j.changed)out.changed=j.changed;if(j.shas)out.shas=j.shas;return freeze(out)},publishLost);
 }
 var artifactNS={
   publish:publish,
-  edit:function(){return Promise.reject(mkErr("ArtifactError","not_granted","a page here changes itself with publish"))},
-  sync:function(fn){if(!mayPublish)return Promise.reject(mkErr("ArtifactError","not_granted","the artifact declares publish: false"));return Promise.resolve().then(function(){return typeof fn==="function"?fn():undefined}).then(function(){if(document.querySelector("artifact-sync,[artifact-sync]"))throw mkErr("ArtifactError","invalid_content","artifact-sync saves nothing; publish the page instead")})},
+  edit:function(spec){
+    if(!arguments.length||spec==null)return Promise.reject(artifactError("not_granted","a page here changes itself with publish"));
+    if(!mayPublish)return Promise.reject(artifactError("not_granted","the artifact declares publish: false"));
+    var edits=Array.isArray(spec)?spec:(spec&&Array.isArray(spec.edits)?spec.edits:null);
+    if(!edits||!edits.length)return Promise.reject(artifactError("invalid_content","edit takes an array of {old_str, new_str, path?, replace_all?} patches"));
+    var body={t:C.token,base:version,edits:edits};
+    if(spec&&typeof spec.label==="string"&&spec.label)body.label=spec.label;
+    return post("publish",body,artifactError,"upstream_error").then(function(j){
+      version=Math.max(version,+j.version||version);
+      reloadPageSoon();
+      return freeze({version:j.version});
+    },publishLost);
+  },
+  sync:function(fn){
+    if(typeof fn!=="function")return Promise.reject(artifactError("transform_error","sync takes a function"));
+    if(!mayPublish)return Promise.resolve().then(function(){return fn()}).then(function(){throw artifactError("not_granted","the artifact declares publish: false")});
+    var beforeRegions={};
+    if(artifactKind==="live_doc"){
+      var rNodes=document.querySelectorAll("artifact-sync[id], [artifact-sync][id]");
+      for(var i=0;i<rNodes.length;i++){var rid=rNodes[i].getAttribute&&rNodes[i].getAttribute("id");if(rid)beforeRegions[rid]=rNodes[i].outerHTML}
+    }
+    return Promise.resolve().then(function(){return fn()}).then(function(){
+      if(artifactKind==="live_doc"){
+        var edits=[];var keys=Object.keys(beforeRegions);
+        for(var j=0;j<keys.length;j++){var el=document.getElementById(keys[j]);if(el&&el.outerHTML!==beforeRegions[keys[j]])edits.push({old_str:beforeRegions[keys[j]],new_str:el.outerHTML})}
+        if(edits.length>0)return artifactNS.edit({edits:edits,label:"sync"}).catch(function(){return publish(serializeLiveDoc())});
+        return publish(serializeLiveDoc());
+      }
+      if(document.querySelector("artifact-sync,[artifact-sync]"))throw artifactError("invalid_content","artifact-sync saves nothing: publish the page instead");
+    });
+  },
   metadata:function(refs){
     var list=[].concat(refs==null?[]:refs).map(String);
     if(!list.length)return Promise.resolve(freeze({}));
