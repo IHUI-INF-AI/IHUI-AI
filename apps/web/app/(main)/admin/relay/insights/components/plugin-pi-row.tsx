@@ -4,6 +4,7 @@
 'use client'
 
 import { Button } from '@ihui/ui-react'
+import { useTranslations } from 'next-intl'
 
 export interface PiModelView {
   id: string
@@ -49,13 +50,6 @@ interface PluginPiRowProps {
 const FIELD_CLASS =
   'rounded-md border border-line-container bg-surface-inputBg px-2 py-1 text-label text-foreground outline-none focus:outline-none focus:ring-2 focus:ring-line-focus'
 
-function loginStatusText(login: PiLoginSnapshot): string {
-  if (login.status === 'done') return '已完成'
-  if (login.status === 'error') return login.error ?? '失败'
-  if (login.status === 'prompt') return '需要输入'
-  return '等待中'
-}
-
 export function PluginPiRow({
   provider: p,
   login,
@@ -68,6 +62,13 @@ export function PluginPiRow({
   onRefreshModels,
   onTest,
 }: PluginPiRowProps) {
+  const t = useTranslations('admin.pluginPiRow')
+  const loginStatusText = (login: PiLoginSnapshot): string => {
+    if (login.status === 'done') return t('statusDone')
+    if (login.status === 'error') return login.error ?? t('statusFailed')
+    if (login.status === 'prompt') return t('statusPrompt')
+    return t('statusPending')
+  }
   return (
     <div className="space-y-2 rounded-lg bg-surface-muted p-2">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -77,18 +78,18 @@ export function PluginPiRow({
             <code className="text-caption text-muted-foreground">{p.id}</code>
             <span className="rounded bg-muted px-1.5 py-0.5 text-caption text-muted-foreground">{p.api}</span>
             <span className="rounded bg-muted px-1.5 py-0.5 text-caption text-muted-foreground">
-              {p.signedIn ? `已登录（${p.authMethod}）` : '未登录'}
+              {p.signedIn ? t('signedIn', { method: p.authMethod }) : t('notSignedIn')}
             </span>
-            <span className="text-caption text-muted-foreground">{p.modelCount} 个模型</span>
+            <span className="text-caption text-muted-foreground">{t('modelCount', { count: p.modelCount })}</span>
           </div>
           <p className="text-label text-muted-foreground">
-            插件 {p.plugin}
+            {t('pluginPrefix')}{p.plugin}
             {p.baseUrl ? ` · ${p.baseUrl}` : ''}
           </p>
           {p.models.length > 0 ? (
             <p className="text-caption text-muted-foreground">
-              网关调用模型：{p.models.slice(0, 6).map((m) => `pi/${p.id}/${m.id}`).join('、')}
-              {p.models.length > 6 ? ` 等 ${p.models.length} 个` : ''}
+              {t('gatewayModels', { models: p.models.slice(0, 6).map((m) => `pi/${p.id}/${m.id}`).join('、') })}
+              {p.models.length > 6 ? t('gatewayModelsMore', { count: p.models.length }) : ''}
             </p>
           ) : null}
         </div>
@@ -100,19 +101,19 @@ export function PluginPiRow({
               onClick={onRefreshModels}
               disabled={busy === `models:${p.id}`}
             >
-              {busy === `models:${p.id}` ? '刷新中…' : '刷新模型'}
+              {busy === `models:${p.id}` ? t('refreshing') : t('refresh')}
             </Button>
           ) : null}
           <Button size="sm" variant="outline" onClick={onTest} disabled={busy === `test:${p.id}`}>
-            {busy === `test:${p.id}` ? '测试中…' : '测试请求'}
+            {busy === `test:${p.id}` ? t('testing') : t('testRequest')}
           </Button>
           {p.signedIn ? (
             <Button size="sm" variant="outline" onClick={onLogout} disabled={busy === `logout:${p.id}`}>
-              退出登录
+              {t('logout')}
             </Button>
           ) : (
             <Button size="sm" onClick={onStart} disabled={busy === `start:${p.id}`}>
-              {busy === `start:${p.id}` ? '启动中…' : p.oauthName ? `登录（${p.oauthName}）` : '登录'}
+              {busy === `start:${p.id}` ? t('starting') : p.oauthName ? t('loginWith', { name: p.oauthName }) : t('login')}
             </Button>
           )}
         </div>
@@ -120,10 +121,10 @@ export function PluginPiRow({
 
       {login ? (
         <div className="space-y-2 rounded-md bg-surface-inputBg p-2">
-          <div className="text-label text-muted-foreground">登录状态：{loginStatusText(login)}</div>
+          <div className="text-label text-muted-foreground">{t('loginStatus', { status: loginStatusText(login) })}</div>
           {login.auth?.url ? (
             <p className="text-label">
-              授权链接：
+              {t('authLink')}
               <a href={login.auth.url} target="_blank" rel="noreferrer" className="underline">
                 {login.auth.url}
               </a>
@@ -137,7 +138,7 @@ export function PluginPiRow({
               <span className="text-label">{login.prompt.message}</span>
               {login.prompt.type === 'select' && login.prompt.options ? (
                 <select value={answer} onChange={(e) => onAnswerChange(e.target.value)} className={`min-w-[170px] ${FIELD_CLASS}`}>
-                  <option value="">请选择</option>
+                  <option value="">{t('selectPlaceholder')}</option>
                   {login.prompt.options.map((opt) => (
                     <option key={opt.value} value={opt.value}>
                       {opt.label}
@@ -158,7 +159,7 @@ export function PluginPiRow({
                 />
               )}
               <Button size="sm" onClick={onAnswer} disabled={busy === `answer:${p.id}`}>
-                {busy === `answer:${p.id}` ? '提交中…' : '提交'}
+                {busy === `answer:${p.id}` ? t('submitting') : t('submit')}
               </Button>
             </div>
           ) : null}
