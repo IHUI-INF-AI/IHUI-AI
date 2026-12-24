@@ -3890,3 +3890,15 @@
 - **验证读数**：`libs.test.ts` 4 + `types.test.ts` 4 = **8/8** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 53 MY_DIAGS 0`；Prettier 通过；离线 VM 实测 `d3.select`/`d3.version`、`THREE.Scene/WebGLRenderer/PerspectiveCamera`、`katex.renderToString` 均可用。
 - **复用说明**：复用现有离线库目录、清单、`/a/_libs/` 与分享侧 `/s/<id>/_libs/` 托管链路，未另写加载器；离线库来自公开 npm 免费 MIT/ISC 构建（零付费、未新增仓库依赖）。本能力面向本地制品页与分享页访客，Web/移动端浏览器通用。
 - **边界说明**：KaTeX 离线字体只带 woff2（CSS 已移除 woff/ttf 回落，现代浏览器支持 woff2）；未把预置模板本身改为必须依赖这些库（仅在类型建议中推荐）；未做真实浏览器截图验收，生产独立服务器尚未部署本批。
+
+### 第 516 批（2026-12-25）：离线 Recharts / Papaparse / Lodash 与 ESM import map 垫片
+
+- **缺口与目标**：上游 Phase 18–22 清单还列有离线 `recharts.js`、`papaparse.js`、`lodash.js`、`/a/_libs/importmap.json` 与虚拟 `/a/_libs/esm-*.mjs` 垫片；本仓此前只有图表/表格/D3 等库，缺少这三套常用库与把全局脚本接成 ESM `import` 的入口。
+- **实现**：
+  - 新增离线库 `recharts.js`（Recharts 3.11.3 上游 UMD + 前置 react-is 19.3.1 IIFE，React/ReactDOM 复用页面已加载全局）、`papaparse.js`（Papaparse 5.5.3 UMD，全局 `Papa`）、`lodash.js`（Lodash 4.18.1 UMD，全局 `_`），离线库元数据与第三方许可同步登记。
+  - `relay-magpie-artifacts-libs.ts` 新增虚拟 `importmap.json`（按请求前缀输出 `imports`，分享页 `/s/<id>/_libs/` 也指向同源离线库）与虚拟 `esm-*.mjs` 垫片（React/ReactDOM、jsx-runtime、Recharts、Papaparse、Lodash/Lodash-ES、D3、Three、KaTeX、Lucide、Chart.js、Grid.js、Mermaid、Marked）；垫片只是把已有浏览器全局重新导出为 ESM，不另造第二份库代码。
+  - `relay-magpie-artifacts-types.ts` 的 `data` 类型补充 Recharts/Papaparse/Lodash，`sheets` 补充 Papaparse，并更新设计约定。
+  - `relay-magpie-artifacts-libs.test.ts` 覆盖新库大小/标记/版本、`importmap.json` 前缀映射、分享前缀、ESM 垫片与 HTTP 路由；`relay-magpie-artifacts-types.test.ts` 覆盖新推荐库。
+- **验证读数**：`libs.test.ts` 4 + `types.test.ts` 4 = **8/8** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 53 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有离线库目录、`artifactLibManifest`/`readArtifactLib`、`/a/_libs/` 与分享侧 `/s/<id>/_libs/` 托管链路及全局 React/ReactDOM，未新增仓库依赖或另写加载器；库均来自免费 npm 包（MIT，零付费）。
+- **边界说明**：`importmap.json` 是普通库文件接口，页面仍需按需 `fetch` 后注入 `<script type="importmap">`（浏览器不支持外部 importmap 的 `src` 属性）；ESM 垫片只提供常用具名导出，未列出的成员可在页面继续用全局对象访问；未做真实浏览器截图验收，生产独立服务器尚未部署本批。
