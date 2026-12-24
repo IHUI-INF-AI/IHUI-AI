@@ -2068,6 +2068,41 @@ pub(crate) async fn set_busy(wv: &tauri::webview::Webview, busy: bool) {
     let _ = eval_json_on(wv, &script, Duration::from_millis(1500)).await;
 }
 
+/// 把内置浏览器页面内的 CSS 坐标换算成屏幕物理坐标，并在该处亮起桌面 AI 指针。
+/// 停靠标签的宿主窗与独立浏览器窗都以 Webview 所属窗口客户区为内容原点。
+pub(crate) fn pulse_at(wv: &tauri::webview::Webview, kind: &'static str, x: f64, y: f64) {
+    if !x.is_finite() || !y.is_finite() {
+        return;
+    }
+    if let Some((sx, sy)) = cursor_screen_point(wv, x, y) {
+        crate::desktop_cursor_overlay::pulse(kind, sx, sy);
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn cursor_screen_point(wv: &tauri::webview::Webview, x: f64, y: f64) -> Option<(f64, f64)> {
+    use windows::Win32::Foundation::POINT;
+    use windows::Win32::Graphics::Gdi::ClientToScreen;
+    let window = wv.window();
+    let hwnd = window.hwnd().ok()?;
+    let scale = window.scale_factor().ok()?;
+    if !scale.is_finite() || scale <= 0.0 {
+        return None;
+    }
+    let mut origin = POINT { x: 0, y: 0 };
+    // SAFETY: ClientToScreen 只读取传入窗口句柄并写入栈上 POINT。
+    if unsafe { ClientToScreen(hwnd, &mut origin) }.as_bool() {
+        Some((origin.x as f64 + x * scale, origin.y as f64 + y * scale))
+    } else {
+        None
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+fn cursor_screen_point(_wv: &tauri::webview::Webview, _x: f64, _y: f64) -> Option<(f64, f64)> {
+    None
+}
+
 pub(crate) async fn cdp_mouse_move(wv: &tauri::webview::Webview, x: f64, y: f64) -> Result<(), String> {
     call_cdp_on(
         wv,
@@ -3189,5 +3224,26 @@ mod tests {
         assert!(DIALOG_SHIM_JS.contains("p.choice === 'accept'"));
         assert!(!DIALOG_SHIM_JS.contains("nativePrompt"));
         assert!(!DIALOG_SHIM_JS.contains("__IHUI_DIALOG__"));
+    }
+}
+
+
+#[cfg(test)]
+mod cursor_pointer_tests {
+    use super::*;
+
+    #[cfg(target_os = "windows")]
+    fn client_to_physical(origin: (i32, i32), scale: f64, x: f64, y: f64) -> (f64, f64) {
+        (origin.0 as f64 + x * scale, origin.1 as f64 + y * scale)
+    }
+
+    #[test]
+    fn 内置浏览器落点按窗口原点与缩放换算屏幕坐标() {
+        #[cfg(target_os = "windows")]
+        {
+            assert_eq!(client_to_physical((100, 50), 1.0, 220.0, 180.0), (320.0, 230.0));
+            assert_eq!(client_to_physical((100, 50), 1.5, 220.0, 180.0), (430.0, 320.0));
+            assert_eq!(client_to_physical((-800, 40), 1.25, 16.0, 8.0), (-780.0, 50.0));
+        }
     }
 }
