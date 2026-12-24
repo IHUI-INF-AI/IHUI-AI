@@ -28805,6 +28805,7 @@
     "clear": "清除",
     "clearAll": "清除全部",
     "emptyKeyword": "请输入搜索关键词",
+    "contentEmpty": "未在用户、项目或文件中找到匹配内容",
     "emptyResult": "未找到匹配结果",
     "history": "搜索历史",
     "loading": "搜索中...",

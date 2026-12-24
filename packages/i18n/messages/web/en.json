@@ -28780,6 +28780,7 @@
     "clear": "Clear",
     "clearAll": "Clear All",
     "emptyKeyword": "Enter a keyword to search",
+    "contentEmpty": "No matching users, projects, or files",
     "emptyResult": "No matching results",
     "history": "Search History",
     "loading": "Searching...",
