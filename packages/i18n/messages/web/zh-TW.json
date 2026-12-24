@@ -17575,7 +17575,7 @@
       "fontFamily": "字型",
       "fontSize": "字號",
       "textColor": "文字顏色",
-      "highlightColor": "背景醒目提示",
+      "highlightColor": "醒目標示顏色",
       "lineHeight": "行距",
       "spaceBefore": "段前間距",
       "spaceAfter": "段後間距",

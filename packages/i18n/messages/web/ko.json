@@ -17594,7 +17594,7 @@
       "fontFamily": "글꼴",
       "fontSize": "글자 크기",
       "textColor": "글자 색",
-      "highlightColor": "배경 강조",
+      "highlightColor": "강조 색",
       "lineHeight": "줄 간격",
       "spaceBefore": "단락 앞 간격",
       "spaceAfter": "단락 뒤 간격",
