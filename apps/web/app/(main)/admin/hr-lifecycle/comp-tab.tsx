@@ -7,6 +7,7 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
 
 import { Button, NativeSelect, Input } from '@ihui/ui-react'
@@ -47,6 +48,7 @@ function calendarToRows(calendar: Row[]): ShiftCell[] {
 }
 
 export function CompTab() {
+  const t = useTranslations('admin.hrLifecycleComp')
   const qc = useQueryClient()
   const [employeeId, setEmployeeId] = React.useState('')
   const [month, setMonth] = React.useState(new Date().toISOString().slice(0, 7))
@@ -97,7 +99,7 @@ export function CompTab() {
         body: JSON.stringify({ employeeId, shiftId, workDates: [workDate] }),
       }),
     onSuccess: () => {
-      toast.success('已排班')
+      toast.success(t('toastAssigned'))
       qc.invalidateQueries({ queryKey: ['hr', 'calendar'] })
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
@@ -110,7 +112,7 @@ export function CompTab() {
         body: JSON.stringify({ platformRef }),
       }),
     onSuccess: () => {
-      toast.success('已回填平台回执')
+      toast.success(t('toastSocial'))
       setPlatformRef('')
       qc.invalidateQueries({ queryKey: ['hr', 'social'] })
     },
@@ -129,7 +131,7 @@ export function CompTab() {
       }),
     onSuccess: (r) => {
       setLastBonus(r)
-      toast.success('年终奖已登记并单独计税')
+      toast.success(t('toastBonus'))
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
@@ -148,7 +150,7 @@ export function CompTab() {
       }),
     onSuccess: (r) => {
       setLastSeverance(r.calc)
-      toast.success('经济补偿已测算并留痕')
+      toast.success(t('toastSeverance'))
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
@@ -160,7 +162,7 @@ export function CompTab() {
         body: JSON.stringify({ ...p, note: note || undefined }),
       }),
     onSuccess: () => {
-      toast.success('复核完成')
+      toast.success(t('toastReviewed'))
       qc.invalidateQueries({ queryKey: ['hr', 'periods'] })
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
@@ -170,7 +172,7 @@ export function CompTab() {
     mutationFn: (periodMonth: string) =>
       api(`${COMP}/payroll/submit`, { method: 'POST', body: JSON.stringify({ periodMonth }) }),
     onSuccess: () => {
-      toast.success('已提交复核')
+      toast.success(t('toastSubmitted'))
       qc.invalidateQueries({ queryKey: ['hr', 'periods'] })
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
@@ -178,12 +180,12 @@ export function CompTab() {
 
   const shiftRows = calendarToRows(calendar)
   const shiftColumns: Column<ShiftCell>[] = [
-    { key: 'employeeName', title: '员工', render: (r) => String(r.employeeName) },
-    { key: 'date', title: '日期', render: (r) => String(r.date) },
-    { key: 'shiftName', title: '班次', render: (r) => String(r.shiftName) },
+    { key: 'employeeName', title: t('colEmployee'), render: (r) => String(r.employeeName) },
+    { key: 'date', title: t('colDate'), render: (r) => String(r.date) },
+    { key: 'shiftName', title: t('colShift'), render: (r) => String(r.shiftName) },
     {
       key: 'range',
-      title: '时间',
+      title: t('colTime'),
       render: (r) => `${String(r.startTime)}-${String(r.endTime)}`,
     },
   ]
@@ -196,10 +198,10 @@ export function CompTab() {
           value={employeeId}
           onChange={(e) => setEmployeeId(e.target.value)}
         >
-          <option value="">选择员工</option>
+          <option value="">{t('selectEmployee')}</option>
           {employees.map((e) => (
             <option key={String(e.id)} value={String(e.id)}>
-              {String(e.name)}（{String(e.employeeNo)}）
+              {t('employeeOption', { name: String(e.name), no: String(e.employeeNo) })}
             </option>
           ))}
         </NativeSelect>
@@ -211,14 +213,14 @@ export function CompTab() {
         />
       </div>
 
-      <Card title="排班">
+      <Card title={t('shiftCard')}>
         <div className="mb-2 flex flex-wrap items-center gap-2">
           <NativeSelect
             className={field}
             value={shiftId}
             onChange={(e) => setShiftId(e.target.value)}
           >
-            <option value="">选择班次</option>
+            <option value="">{t('selectShift')}</option>
             {shifts.map((s) => (
               <option key={String(s.id)} value={String(s.id)}>
                 {String(s.name)} {String(s.startTime)}-{String(s.endTime)}
@@ -235,7 +237,7 @@ export function CompTab() {
             disabled={!employeeId || !shiftId || assignMut.isPending}
             onClick={() => assignMut.mutate()}
           >
-            排班
+            {t('assign')}
           </Button>
         </div>
         <DataTable<ShiftCell>
@@ -243,14 +245,14 @@ export function CompTab() {
           data={shiftRows}
           rowKey={(r) => r.key}
           loading={calendarQ.isLoading}
-          emptyState={<Empty text="本月暂无排班" />}
+          emptyState={<Empty text={t('noShifts')} />}
           rowClassName="even:bg-muted/30"
         />
       </Card>
 
-      <Card title="社保/公积金增减员台账">
+      <Card title={t('socialCard')}>
         {social.length === 0 ? (
-          <Empty text="本月暂无增减员(入职/离职会自动生成)" />
+          <Empty text={t('noSocial')} />
         ) : (
           <div className="space-y-2">
             {social.slice(0, 15).map((c) => (
@@ -265,7 +267,7 @@ export function CompTab() {
                   className="text-size-caption underline"
                   onClick={() => setRefRow(String(c.id))}
                 >
-                  选中回填
+                  {t('selectForBackfill')}
                 </button>
               </div>
             ))}
@@ -273,7 +275,7 @@ export function CompTab() {
               <div className="flex flex-wrap items-center gap-2">
                 <Input
                   className={`${field} h-auto w-auto`}
-                  placeholder="平台回执号"
+                  placeholder={t('platformRefPlaceholder')}
                   value={platformRef}
                   onChange={(e) => setPlatformRef(e.target.value)}
                 />
@@ -282,7 +284,7 @@ export function CompTab() {
                   disabled={!platformRef.trim() || socialSubmitMut.isPending}
                   onClick={() => socialSubmitMut.mutate()}
                 >
-                  标记已报
+                  {t('markReported')}
                 </Button>
               </div>
             )}
@@ -290,11 +292,11 @@ export function CompTab() {
         )}
       </Card>
 
-      <Card title="年终奖单独计税">
+      <Card title={t('bonusCard')}>
         <div className="flex flex-wrap items-center gap-2">
           <Input
             className={`${field} h-auto w-auto`}
-            placeholder="奖金金额"
+            placeholder={t('bonusPlaceholder')}
             value={bonus}
             onChange={(e) => setBonus(e.target.value)}
           />
@@ -303,40 +305,40 @@ export function CompTab() {
             disabled={!employeeId || !bonus || bonusMut.isPending}
             onClick={() => bonusMut.mutate()}
           >
-            登记并计税
+            {t('registerBonus')}
           </Button>
         </div>
         {lastBonus && (
           <p className="font-[weight:inherit] mt-2 text-label">
-            税额 <Money v={lastBonus.taxAmount} /> / 实发 <Money v={lastBonus.netAmount} />
-            （税率 {String((lastBonus.calcDetail as Row)?.rate ?? '-')}）
+            {t('bonusTaxLabel')} <Money v={lastBonus.taxAmount} /> / {t('bonusNetLabel')} <Money v={lastBonus.netAmount} />
+            {t('bonusRate', { rate: String((lastBonus.calcDetail as Row)?.rate ?? '-') })}
           </p>
         )}
       </Card>
 
-      <Card title="经济补偿测算">
+      <Card title={t('severanceCard')}>
         <div className="mb-2 flex flex-wrap items-center gap-2">
           <Input
             className={`${field} h-auto w-auto`}
-            placeholder="入职 YYYY-MM-DD"
+            placeholder={t('hireDatePlaceholder')}
             value={hireDate}
             onChange={(e) => setHireDate(e.target.value)}
           />
           <Input
             className={`${field} h-auto w-auto`}
-            placeholder="最后工作日"
+            placeholder={t('lastWorkDatePlaceholder')}
             value={lastWorkDate}
             onChange={(e) => setLastWorkDate(e.target.value)}
           />
           <Input
             className={`${field} h-auto w-auto`}
-            placeholder="月平均工资"
+            placeholder={t('avgWagePlaceholder')}
             value={avgWage}
             onChange={(e) => setAvgWage(e.target.value)}
           />
           <Input
             className={`${field} h-auto w-auto`}
-            placeholder="当地社平月工资"
+            placeholder={t('localWagePlaceholder')}
             value={localWage}
             onChange={(e) => setLocalWage(e.target.value)}
           />
@@ -352,27 +354,27 @@ export function CompTab() {
             }
             onClick={() => severanceMut.mutate()}
           >
-            测算并留痕
+            {t('runSeverance')}
           </Button>
         </div>
         {lastSeverance && (
           <p className="font-[weight:inherit] text-label">
-            补偿 <Money v={lastSeverance.compensationAmount} /> / 免税{' '}
-            <Money v={lastSeverance.exemptAmount} /> / 个税 <Money v={lastSeverance.taxAmount} /> /
-            实发 <Money v={lastSeverance.netAmount} />
+            {t('severanceCompLabel')} <Money v={lastSeverance.compensationAmount} /> / {t('severanceExemptLabel')}{' '}
+            <Money v={lastSeverance.exemptAmount} /> / {t('severanceTaxLabel')} <Money v={lastSeverance.taxAmount} /> /
+            {t('severanceNetLabel')} <Money v={lastSeverance.netAmount} />
           </p>
         )}
       </Card>
 
-      <Card title="算薪复核（制单≠复核）">
+      <Card title={t('reviewCard')}>
         <Input
           className={`${field} h-auto w-auto`}
-          placeholder="复核意见/退回原因"
+          placeholder={t('notePlaceholder')}
           value={note}
           onChange={(e) => setNote(e.target.value)}
         />
         {periods.length === 0 ? (
-          <Empty text="暂无薪资周期" />
+          <Empty text={t('noPeriods')} />
         ) : (
           <ul className="mt-2 space-y-1">
             {periods.slice(0, 12).map((p) => (
@@ -388,7 +390,7 @@ export function CompTab() {
                       className="text-size-caption underline"
                       onClick={() => submitMut.mutate(String(p.periodMonth))}
                     >
-                      提交复核
+                      {t('submitReview')}
                     </button>
                     <button
                       className="text-size-caption text-success underline"
@@ -399,7 +401,7 @@ export function CompTab() {
                         })
                       }
                     >
-                      批准
+                      {t('approve')}
                     </button>
                     <button
                       className="text-size-caption text-destructive underline"
@@ -407,7 +409,7 @@ export function CompTab() {
                         reviewMut.mutate({ periodMonth: String(p.periodMonth), decision: 'reject' })
                       }
                     >
-                      退回
+                      {t('reject')}
                     </button>
                   </>
                 )}
