@@ -60,6 +60,7 @@ interface FlowNodeCardProps {
   onQuote?: (text: string) => void
   onApplyDiff?: (messageId: string, toolCallId: string, diffInfo: InlineDiffInfo) => Promise<void>
   onRejectDiff?: (messageId: string, toolCallId: string) => void
+  onRetry?: (messageId: string) => void
 }
 
 export const FlowNodeCard = React.memo(function FlowNodeCard({
@@ -74,6 +75,7 @@ export const FlowNodeCard = React.memo(function FlowNodeCard({
   onQuote,
   onApplyDiff,
   onRejectDiff,
+  onRetry,
 }: FlowNodeCardProps) {
   const t = useTranslations('chat')
   const ta = useTranslations('a11y')
@@ -360,6 +362,19 @@ export const FlowNodeCard = React.memo(function FlowNodeCard({
           <div className="text-size-caption leading-relaxed text-muted-foreground">
             {t(ERROR_GUIDE_KEY[errorKind].hint)}
           </div>
+          {onRetry && node.messageId && (
+            <div data-flow-no-pan>
+              <Button
+                type="button"
+                size="2xs"
+                variant="default"
+                data-testid={`flow-node-error-retry-${node.id}`}
+                onClick={() => onRetry(node.messageId as string)}
+              >
+                {t('chat.retry')}
+              </Button>
+            </div>
+          )}
           {node.text && (
             <div data-flow-no-pan>
               <Button

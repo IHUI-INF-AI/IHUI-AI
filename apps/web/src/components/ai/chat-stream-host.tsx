@@ -4,7 +4,9 @@
 
 'use client'
 
+import { useCallback } from 'react'
 import { ChatStreamPanel, type ChatStreamPanelProps } from '@/components/chat/chat-stream-panel'
+import { regenerateMessage } from '@/hooks/use-chat/send-message'
 import { usePaneChatStore } from '@/stores/chat-pane-context'
 
 type ConversationStreamHostProps = Omit<ChatStreamPanelProps, 'messages' | 'isStreaming'>
@@ -17,5 +19,18 @@ export function ConversationStreamHost(props: ConversationStreamHostProps) {
   const chatStore = usePaneChatStore()
   const messages = chatStore((s) => s.messages)
   const isStreaming = chatStore((s) => s.isStreaming)
-  return <ChatStreamPanel {...props} messages={messages} isStreaming={isStreaming} />
+  const handleFlowRetry = useCallback(
+    (messageId: string) => {
+      void regenerateMessage(messageId, chatStore)
+    },
+    [chatStore],
+  )
+  return (
+    <ChatStreamPanel
+      {...props}
+      messages={messages}
+      isStreaming={isStreaming}
+      flowRetry={props.flowRetry ?? handleFlowRetry}
+    />
+  )
 }

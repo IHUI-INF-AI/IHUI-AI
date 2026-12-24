@@ -111,6 +111,8 @@ export interface ChatStreamPanelProps extends Omit<
   flowConversationKey?: string
   /** 流式画布节点「引用」回调(把节点文字写回输入框草稿) */
   flowQuote?: (text: string) => void
+  /** 流式画布错误节点「重试」回调 */
+  flowRetry?: (messageId: string) => void
   /** MessageList 的其余透传项(空态文案、历史分页、diff、模板等) */
   messageListProps?: Partial<MessageListExtras>
   /** MessageInput 的其余透传项(紧凑态、浮窗头、附件限制等) */
@@ -142,6 +144,7 @@ export function ChatStreamPanel({
   flowCanvas,
   flowConversationKey,
   flowQuote,
+  flowRetry,
   messageListProps,
   inputProps,
   composerSlot,
@@ -272,6 +275,7 @@ export function ChatStreamPanel({
                 onRejectDiff={messageListProps?.onRejectDiff}
                 conversationKey={flowConversationKey}
                 onQuote={flowQuote}
+                onRetry={flowRetry}
               />
             ) : (
               <MessageList

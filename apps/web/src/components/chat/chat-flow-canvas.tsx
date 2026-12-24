@@ -86,6 +86,7 @@ export function ChatFlowCanvas({
   onApplyDiff,
   onRejectDiff,
   onQuote,
+  onRetry,
 }: ChatFlowCanvasProps) {
   const t = useTranslations('chat')
   const tCommon = useTranslations('common')
@@ -835,6 +836,7 @@ export function ChatFlowCanvas({
                   onToggleCollapse={toggleNodeCollapsed}
                   onCopy={handleCopy}
                   onQuote={onQuote}
+                  onRetry={isStreaming ? undefined : onRetry}
                   onApplyDiff={onApplyDiff}
                   onRejectDiff={onRejectDiff}
                 />

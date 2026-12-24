@@ -87,6 +87,7 @@ export function ChatScreen({
   flowConversationKey,
   flowQuote,
   flowCopy,
+  flowRetry,
   onFlowCanvasToggle,
   renderMessage,
   renderListHeader,
@@ -228,6 +229,7 @@ export function ChatScreen({
           conversationKey={flowConversationKey}
           onQuote={flowQuote}
           onCopy={flowCopy}
+          onRetry={flowRetry}
           onShowClassic={onFlowCanvasToggle}
           style={flatListStyle}
         />
