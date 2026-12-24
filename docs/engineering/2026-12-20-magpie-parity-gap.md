@@ -3707,3 +3707,14 @@
 - **验证读数**：`relay-magpie-artifacts-shell-tools.test.ts` **3/3** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有 `createShareInviteLink`、`revokeShareInviteLink`、`sharedArtifact` 分享存储与 `.trow` 控件样式，未新建邀请链接存储。
 - **边界说明**：对话框仍不提供访问申请审批与访客逐条 ACL 管理；未做真实浏览器/真机截图验收，生产独立服务器尚未部署本批。
+
+### 第 500 批（2026-12-24）：存储与权限对话框补齐访问申请审批
+
+- **缺口与目标**：上游分享 ACL 允许访客提交访问申请并由所有者在分享内批准或拒绝；我方第 499 批已能管理受邀链接，但仍无法查看和处理待审批申请。
+- **实现**：
+  - `services/relay-magpie-artifacts-shell-api.ts`：新增 `requests` 与 `request-decide` 两个 `shell` 专属动作；`request-decide` 校验 `requestId` 与 `decision`（`approve`/`deny`），复用 `setShareAccess` 的 `decideRequestId`/`inviteRole` 路径批准或拒绝并返回脱敏后的申请列表（`id`/`name`/`note`/`status`/`created`）。
+  - `services/relay-magpie-artifacts-shell.ts`：`renderStoragePerm` 新增 `Access requests` 区，仅展示 `pending` 申请，逐条展示申请人名称与备注、角色选择及 `Approve`/`Deny` 按钮，处理后用返回列表即时重绘；`openStorageDialog` 并行拉取 `invite`、`links`、`requests` 三份状态。
+  - `tests/relay-magpie-artifacts-shell-tools.test.ts`：静态断言审批区与按钮；服务端用例使用 `createShareAccessRequest` 造两条申请，验证 `page` 角色 403、待审批列表、批准为 `comment` 角色、拒绝后状态为 `denied`、非法决策返回 400。
+- **验证读数**：`relay-magpie-artifacts-shell-tools.test.ts` **3/3** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有 `createShareAccessRequest` 生成的申请记录、`setShareAccess` 决策逻辑与 `.trow` 控件样式，未新增申请存储或第二套审批接口。
+- **边界说明**：对话框仍不提供访客逐个角色修改与移除 ACL 条目；未做真实浏览器/真机截图验收，生产独立服务器尚未部署本批。
