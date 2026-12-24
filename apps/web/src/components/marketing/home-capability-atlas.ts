@@ -204,7 +204,6 @@ export const CAPABILITY_DOMAINS: CapabilityDomain[] = [
         href: '/self-media/wechat',
       },
       { id: 'media', name: '音乐与配音', desc: '生成音乐、配音与音效', href: '/media-tasks' },
-      { id: 'voices', name: '声音克隆', desc: '上传声纹，克隆专属音色', href: '/voices' },
       { id: 'stt', name: '语音转文字', desc: '录音、会议、课程一键转写', href: '/tools/voice-stt' },
       { id: 'publish', name: '多平台发布', desc: '一次创作，多平台分发排期', href: '/publish/new' },
       {

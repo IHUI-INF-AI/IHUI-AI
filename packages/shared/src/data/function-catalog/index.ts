@@ -203,12 +203,6 @@ export const FUNCTION_CATALOG: readonly FunctionCatalogItem[] = [
     group: 'content',
     keywords: '抖音 发布 publish',
   },
-  {
-    route: 'VoiceLibrary',
-    labelKey: 'functionCatalog.voiceLibrary',
-    group: 'content',
-    keywords: '音色 voices',
-  },
   { route: 'Drama', labelKey: 'functionCatalog.drama', group: 'content', keywords: '短剧 drama' },
   {
     route: 'SearchHistory',

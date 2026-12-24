@@ -4,8 +4,8 @@
 
 """app/routers/voice_tts.py 单元测试:edge-tts 单引擎 + 已下线入口的明确不可用。
 
-当前供应商口径(2026-11-26):TTS 仅 edge-tts;声纹克隆/异步 TTS/第三方 TTS 供应商
-均已下线,对应入口保留但统一返回 503 或 400,不得静默改走其他厂商。
+当前供应商口径(2026-12-24):TTS 仅 edge-tts;声纹克隆已整体下线(路由不再注册),
+异步 TTS/第三方 TTS 供应商保留入口但统一返回 503 或 400,不得静默改走其他厂商。
 """
 from __future__ import annotations
 
@@ -62,26 +62,19 @@ class TestTtsEdgeEngine:
 
 
 class TestDisabledSuppliers:
-    """已下线供应商入口:保留路由,明确 503/400,不改走其他厂商。"""
+    """已下线供应商入口:声纹克隆路由已移除,异步 TTS 明确 503。"""
 
-    async def test_voice_library_list_503(self, client):
-        resp = await client.get("/api/voice/voices")
-        assert resp.status_code == 503
-        assert "下线" in resp.json()["detail"]
+    async def test_voice_library_removed(self, client):
+        assert (await client.get("/api/voice/voices")).status_code == 404
+        assert (await client.get("/api/voice/voices/v-1")).status_code == 404
 
-    async def test_voice_library_upload_503(self, client):
+    async def test_voice_library_upload_and_delete_removed(self, client):
         resp = await client.post(
             "/api/voice/voices",
             files={"file": ("ref.wav", b"RIFF-fake-audio", "audio/wav")},
         )
-        assert resp.status_code == 503
-        assert "下线" in resp.json()["detail"]
-
-    async def test_voice_delete_guard_first(self, client):
-        """删除入口先过 admin 守卫(非管理员 403),管理员才看到下线提示。"""
-        resp = await client.delete("/api/voice/voices/v-1")
-        assert resp.status_code == 403
-        assert "管理员" in resp.json()["detail"]
+        assert resp.status_code == 404
+        assert (await client.delete("/api/voice/voices/v-1")).status_code == 404
 
     async def test_async_tts_task_503(self, client):
         resp = await client.get("/api/voice/tts-async/t-1")

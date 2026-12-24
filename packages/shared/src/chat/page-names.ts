@@ -281,7 +281,6 @@ export const PAGE_NAMES: Record<string, string> = {
   '/hooks': '钩子',
   '/context': '上下文',
   '/personas': '人设中心',
-  '/voices': '声纹库',
   '/schedule': '任务调度',
   '/plan': '计划模式',
   '/repo-wiki': '代码仓库百科',

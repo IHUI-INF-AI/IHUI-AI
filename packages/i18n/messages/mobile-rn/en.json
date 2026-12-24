@@ -5209,7 +5209,6 @@
     "agentPlanProgress": "Plan Progress",
     "pluginMarket": "Plugin Market",
     "dramaStudio": "Drama Scripts",
-    "voices": "Voice Assets",
     "title": "Web Feature Portal",
     "sections": {
       "master": "AI Chief",
@@ -8413,9 +8412,6 @@
     "tasks": "Tasks",
     "noTasks": "No tasks"
   },
-  "voiceLibrary": {
-    "createdAt": "Created"
-  },
   "stockScreen": {
     "balance": "Credit balance",
     "permanent": "Permanent",
@@ -8841,7 +8837,6 @@
     "teams": "Teams",
     "community": "Community",
     "douyinWorkspace": "Douyin workspace",
-    "voiceLibrary": "Voice library",
     "drama": "Drama studio",
     "searchHistory": "Search history",
     "fundData": "Fund data",

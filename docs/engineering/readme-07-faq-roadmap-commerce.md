@@ -704,7 +704,7 @@ pnpm 在 monorepo 场景下优势明显:严格的依赖隔离(防止幽灵依赖
 - **101 大模型统一调度**:LiteLLM 1.55+ 适配,OpenAI 兼容 v1 API,31+ provider 适配器(含 22 免费 provider 内化)
 - **18 个 LLM Provider 原生集成**:OpenAI / Anthropic / Gemini / 通义千问 / DashScope / 豆包 / 火山引擎 / 智谱 / 腾讯混元 / 阶跃 / 可灵 / 即梦 / Ollama / LMStudio / llama_cpp / OpenRouter / 陆涯拉
 - **AI 图像生成**:文生图 + 图像编辑 + 多分辨率 + Stable Diffusion / DALL-E / 通义万相 / 可灵 / 即梦
-- **AI 音频**:TTS 流式合成 + ASR 语音识别 + 音色克隆 + WebRTC PCM16 16kHz 双向实时语音
+- **AI 音频**:TTS 流式合成 + ASR 语音识别 + WebRTC PCM16 16kHz 双向实时语音
 - **AI 视频合成**:文生视频 + 视频编辑 + 多模型混编 + 转码 + 视频任务管理
 - **AI 数字人**:腾讯混元 3D + AI 世界 + 数字人交互
 - **Token 压缩 93.35%**:RTK + Caveman 双算法,超越 OmniRoute(~70%)

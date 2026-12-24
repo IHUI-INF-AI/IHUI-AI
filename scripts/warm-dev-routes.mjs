@@ -116,7 +116,6 @@ const PRIORITY_ROUTES = [
   '/computer-use',
   '/media-tasks',
   '/web-tools',
-  '/voices',
   '/ai-world',
   '/publish',
   '/blog',

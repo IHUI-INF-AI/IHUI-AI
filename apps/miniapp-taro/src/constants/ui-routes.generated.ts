@@ -8,15 +8,15 @@
 
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/miniapp-taro/scripts/generate-ui-routes.mjs
-// sourceCommit: 65ccd5dbd6486ce67e70ea9009a6878db522c1f7
-// inputsSha256: 8417c404e7e2d41ae19b595bac01a502e27286584f4bd1f23529f08ba0e2719f
+// sourceCommit: a3d1df67453147627d5aee4ff4ca43abb31c6a09
+// inputsSha256: 4076d1e764135ba1f32242fa89a90994b54ffde06bca53bc88110a2d24f24665
 // input: apps/miniapp-taro/src/api/distribution-normalize.ts 029f745497e0932335f349928a9fc2a2f62dd9e8f0bc089e50ceb2d0492f9c98
 // input: apps/miniapp-taro/src/api/index.ts 25efa81af5a318ef2824026581257593d40b2b9651148e3daf39b649b118241b
 // input: apps/miniapp-taro/src/api/master-stream.ts f6120ab658c828c8e31196a4834d59f82d84928f1b9558137f01521d43f9bbb0
 // input: apps/miniapp-taro/src/api/order-normalize.ts ac45439228bec81c57cc4135fda449d1e667c154cce9e006b497a7107aa73e37
 // input: apps/miniapp-taro/src/api/social.ts 1f6fd075331710a502ac8372bd210dc043b62a33f5919b5ef0204e802e831c86
 // input: apps/miniapp-taro/src/api/vip-mine.ts 83b9397caba7d64bc6c6f0c14059aefd9ed688b9b2e529429b78292363ed48a8
-// input: apps/miniapp-taro/src/app.config.ts 148258e88b972865ee71995d077895cb6c553039023a2af98422967f71aaa591
+// input: apps/miniapp-taro/src/app.config.ts 3f7cee1b9a67311567f07c55e4795759b0564143831b027811a680c7ba66f5d8
 // input: apps/miniapp-taro/src/app.tsx a39dc7ba7e8aef5d9b035f1b7eba21aa15d34768845ea8fdad88cd6068b8a3f6
 // input: apps/miniapp-taro/src/components/AgentListPanel.tsx cb8c4ff6ab14966d3afd414a77c2d6cfd7918ef21f3b7394b2044c4dc58b272a
 // input: apps/miniapp-taro/src/components/AigcVideoInline.tsx 4c1fb3502e9e1b2cc62fd301c39278312bcd01f8e364c8efba408e97a9920d53
@@ -221,9 +221,9 @@
 // input: apps/miniapp-taro/src/pages/study/index.config.ts cd8a66d545f693451b7429eb5d0b12a0445218a95e2cc492fa9f395dd092b0ca
 // input: apps/miniapp-taro/src/pages/study/index.tsx 3080d13c1e97e79127fd2043369db2b73518cc40b4876e6ffe241d17e31e1a55
 // input: apps/miniapp-taro/src/pages/study/my-study/index.tsx d02892d93c75d13b495c44d26d0c1166f506209c416d52bd1385e4b10c6bdc6a
-// input: apps/miniapp-taro/src/pages/study/plan-card.tsx e604a22bc9f6641cdaaabd9c503d90a903901a5cdc4488d3326f7dd890fa42ff
+// input: apps/miniapp-taro/src/pages/study/plan-card.tsx d3ca987c126d6a068e4cb65c20ea5c49fe548a84d6615c66299437bb89c3bb02
 // input: apps/miniapp-taro/src/pages/study/plan.config.ts f47344130ad99c366e974002f7f7b0cde29bec15721895d229f72e6ded3ac4dc
-// input: apps/miniapp-taro/src/pages/study/plan.tsx 10b33c3772771b2bee0ded37151e6221f085bc073551042006fa00dcd2589e65
+// input: apps/miniapp-taro/src/pages/study/plan.tsx 14b7c4b3427c9b74e8721b2537d1509e815444d4d82bf32d18329fe7cd8c430f
 // input: apps/miniapp-taro/src/pages/study/publish/index.config.ts ffdeab8b1b44c4b6b20c517752dbe8932d4138588732ac0546d5279f4af26e42
 // input: apps/miniapp-taro/src/pages/study/publish/index.tsx b7c11b40e7e3d7c983b203e3aba0d5b700fbb2bc7a6e3a2525a780e15f27bd0e
 // input: apps/miniapp-taro/src/pages/study/rank.config.ts b9c9479d2e81a5c36b31b9367c2037a665e6d6c81be0172b510a3abf7afbd78c
@@ -336,7 +336,7 @@
 // input: apps/miniapp-taro/src/pkg-ai/dev-enter/model-edit/index.tsx 8b983a9b67fede9bc952136403d4246ecb232db4ec536d2b4f616c73d278182c
 // input: apps/miniapp-taro/src/pkg-ai/dev-space/index.config.ts 4534b270069ad0a5e887bb1aa196d42dbf6f57407769360d1b9d72f9b5583d98
 // input: apps/miniapp-taro/src/pkg-ai/dev-space/index.tsx 379ffe69f3fbaf53d5d4dcac745e959fe4d16669a8c32609a44cc0cd209cba5a
-// input: apps/miniapp-taro/src/pkg-ai/developer/income.tsx 193040b89261d034b143b721acc41b550fa37898e7f893fe3775218f3ee2a85e
+// input: apps/miniapp-taro/src/pkg-ai/developer/income.tsx aed097cdcb85f2ce5e5d41875fe912378c10df30eb8137452d93d5060707f516
 // input: apps/miniapp-taro/src/pkg-ai/developer/index.tsx a9024b4059c44737e933cdca65582b3d1cf34c86eafa65b1fea4d1dfb4f1c5c2
 // input: apps/miniapp-taro/src/pkg-ai/developer/subscribe.tsx 4b123153c63b4453d04addcec37958386ac2be426da6a719b1f0d3cb940df8ab
 // input: apps/miniapp-taro/src/pkg-ai/developer/withdrawal.tsx 84ee4e3eccd4bca203a14155fdb8ef3731eea539e36174dbdecb9fc2a6e514bb
@@ -610,7 +610,6 @@
 // input: apps/miniapp-taro/src/pkg-mirror3/user-articles/index.tsx edeead8160608a3c60d9e74ae9f96d810c9b2818e2ffdc17057ac64d20c2d7c7
 // input: apps/miniapp-taro/src/pkg-mirror3/video-tasks/index.tsx cf967cbce0f5b9ff0a830259d7e5e8d8bad628f907849682d5ddbf215ee5e87e
 // input: apps/miniapp-taro/src/pkg-mirror3/vip-level/index.tsx 73f6a13d9174383347ab5005bf1b4e56f4f03eba36fa7bd468afe050fca73541
-// input: apps/miniapp-taro/src/pkg-mirror3/voice-library/index.tsx 84bdc3522dcb0635472a4ba4c3608708b00067a058fb537ddc875268b8d6def1
 // input: apps/miniapp-taro/src/pkg-mirror3/voice-stt/index.tsx bcdf407e813735768a0f0c9f902b6afd902d8808bb90a4a5ea9b2d081df69a86
 // input: apps/miniapp-taro/src/pkg-mirror3/workflow-detail/index.tsx cdea036711ab9bfcda4adcabc3dbcc6feee75f94ae8141335806de4419f67ac3
 // input: apps/miniapp-taro/src/pkg-mirror3/workflow-instance-detail/index.tsx 3b7e1e0e9eeb1d91c99b631cef29cf7d589258489627d75d68eea1447a0d7528
@@ -930,9 +929,9 @@
 // input: apps/miniapp-taro/src/utils/webview-nav.ts f20524e5a9fe79feb4d3d3444d8e856e91ebdbbdcc73408b685d7b1488a4026f
 // input: apps/miniapp-taro/src/utils/webview-trust.ts b4d4033b91bbb645385ab43a9c9afb17de933574cf11fbf4a60baee201008ee7
 // input: apps/miniapp-taro/src/utils/wechat-login.ts 8bc5b063f72465af04d48cd837629130b2ac556713d5289a2cc6ebbae6dd204a
-// scanned: 782 source files(navigateTo url 参数探测,requiresParams 的依据)
-// skipped: pagesWithoutOwnConfig=354(标题回落 app window / tabBar 文案)
-// generatedAt: 2026-12-24T02:35:18.254Z
+// scanned: 781 source files(navigateTo url 参数探测,requiresParams 的依据)
+// skipped: pagesWithoutOwnConfig=353(标题回落 app window / tabBar 文案)
+// generatedAt: 2026-12-24T03:06:28.029Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航页面条目:path 为 Taro 导航全路径(含前导斜杠,分包已拼 root) */
@@ -3679,13 +3678,6 @@ export const TARO_UI_ROUTES: readonly TaroUiRouteEntry[] = [
   },
   {
     path: '/pkg-mirror3/douyin-workspace/index',
-    title: '智汇AI',
-    tab: false,
-    subPackageRoot: 'pkg-mirror3',
-    requiresParams: false,
-  },
-  {
-    path: '/pkg-mirror3/voice-library/index',
     title: '智汇AI',
     tab: false,
     subPackageRoot: 'pkg-mirror3',

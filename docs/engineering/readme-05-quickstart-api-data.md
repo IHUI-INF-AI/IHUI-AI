@@ -186,7 +186,6 @@ pnpm turbo build typecheck lint test
 | `/ws/realtime/pcm`              | 双向实时音频(ASR 输入 + TTS 输出,PCM16 16kHz)                    |
 | `/v1/ai/capabilities/ws/stream` | 通用 AI 能力流(代理到 AI 服务 SSE)                               |
 | `/ws/stock/stream`              | 股票行情流                                                       |
-| `/ws/timbre/generate`           | 音色克隆生成流                                                   |
 | `/ws/agent/chat`                 | Agent 对话流                                                      |
 | `/ws/live/chat`                 | 直播聊天室                                                       |
 

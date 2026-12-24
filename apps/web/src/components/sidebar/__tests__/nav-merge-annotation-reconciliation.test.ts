@@ -73,7 +73,6 @@ const HEAD_ADVANCED_DIRECT: Record<NavAdvancedTier, string[]> = {
     '/knowledge-cards',
     '/repo-wiki',
     '/team-knowledge',
-    '/voices',
     '/web-tools',
   ],
 }

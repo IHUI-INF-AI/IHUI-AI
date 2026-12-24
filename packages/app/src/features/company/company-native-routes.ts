@@ -108,7 +108,6 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
   workspace: { route: 'Workspace' },
   'knowledge-base': { route: 'KnowledgeBaseList' },
   'news/ai-world': { route: 'AiWorld' },
-  voices: { route: 'VoiceLibrary' },
   'web-tools': { route: 'Tools' },
   'oauth/platform': { route: 'OauthPlatform' },
 

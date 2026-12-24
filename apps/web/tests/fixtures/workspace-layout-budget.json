@@ -809,11 +809,6 @@
     "wideMinWidths": 0,
     "screenViewport": 0
   },
-  "app/(main)/voices/page.tsx": {
-    "breakpoints": 1,
-    "wideMinWidths": 0,
-    "screenViewport": 0
-  },
   "app/(main)/workflows/loading.tsx": {
     "breakpoints": 2,
     "wideMinWidths": 0,

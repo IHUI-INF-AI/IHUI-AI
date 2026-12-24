@@ -3484,7 +3484,6 @@ Wip snapshot restores are guarded by [`scripts/check-wip-snapshot-merge.mjs`](./
 - 🚀 新功能/改进:建股票行情原生屏，/stock 门户转 pending (8e7d1bd1f)
 - ♻️ 重构:发票抬头与工单两页迁入 DataTable (773b2f7d8)
 - 🔧 工程/其他:Merge origin/main (single-writer push queue) (3fae18c74)
-- 🚀 新功能/改进:建声纹库原生屏，/voices 门户转 pending (3d67413e1)
 - 📚 文档:1.33.1 待命/授权真机截图收进 assets 并在报告内引用 (79ca2766e)
 - 🚀 新功能/改进:建计划进度原生屏，/agent-plan/progress 门户转 pending (23bbdb493)
 - 🔧 工程/其他:R26 基线收紧 31→26(4 处漏网已收编;AgentTeams/Login/ChatActionBar 滞留条目按 HEAD 实测清除) (6821f8b53)

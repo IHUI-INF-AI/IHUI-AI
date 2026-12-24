@@ -52,9 +52,6 @@ vi.mock('../../utils/ai-service-fetch.js', () => ({
   aiServiceFetchStream,
 }))
 
-vi.mock('../../routes/ai-vendors.js', () => ({
-  cloneTimbre: vi.fn(),
-}))
 
 vi.mock('../../plugins/ws-helpers.js', () => ({
   wsAuth: vi.fn(async (_socket: unknown, token?: string) =>

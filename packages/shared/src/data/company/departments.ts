@@ -915,7 +915,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
       {
         id: 'ops-device',
         title: '运维与设备',
-        summary: '账号、声纹、媒体、网页工具与 IoT 设备。',
+        summary: '账号、媒体、网页工具与 IoT 设备。',
         capabilities: [
           {
             name: '账号与签到',
@@ -924,10 +924,9 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
             pages: [p('个人号池', '/account-pool')],
           },
           {
-            name: '声纹与媒体',
-            summary: '声纹库与媒体任务。',
-            href: '/voices',
-            pages: [p('媒体任务', '/media-tasks')],
+            name: '媒体任务',
+            summary: '媒体生成与任务管理。',
+            href: '/media-tasks',
           },
           {
             name: '网页与设计工具',

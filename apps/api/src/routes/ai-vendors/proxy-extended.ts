@@ -28,13 +28,11 @@ import {
   VENDORS,
   taskStore,
   aigcStore,
-  timbreStore,
   usageStore,
   tencentActiveJobs,
   genId,
   vendorParam,
   taskIdParam,
-  timbreIdParam,
   recordIdParam,
   reqKeyParam,
   tasksQuery,
@@ -42,7 +40,6 @@ import {
   jimengBody,
   type AsyncTask,
   type AigcRecord,
-  type Timbre,
   type UsageStat,
 } from './_shared.js'
 import { MEDIA_BASE64_BODY_LIMIT } from '../../config/body-limits.js'
@@ -84,18 +81,6 @@ const proxyBody = z.object({
       message: 'endpoint 只允许相对路径(以 / 开头,不允许 // 形态或绝对 URL)',
     }),
   payload: z.unknown().optional(),
-})
-
-const timbreCloneBody = z.object({
-  voiceName: z.string().optional(),
-  audioUrl: z.string().optional(),
-  vendor: z.string().optional(),
-})
-
-const timbreUpdateBody = z.object({
-  voiceName: z.string().optional(),
-  audioUrl: z.string().optional(),
-  status: z.enum(['training', 'ready', 'failed']).optional(),
 })
 
 const watermarkImageBody = z.object({
@@ -757,114 +742,6 @@ export const extendedVendorRoutes: FastifyPluginAsync = async (server) => {
       task.error = '用户取消'
       task.updatedAt = Date.now()
       return reply.send(success(task))
-    },
-  )
-
-  // POST /timbre/clone
-  server.post(
-    '/timbre/clone',
-    {
-      bodyLimit: MEDIA_BASE64_BODY_LIMIT,
-      schema: buildSchema({
-        summary: '音色克隆',
-        description: '代理调用指定厂商的 voice/clone 接口克隆音色,并写入音色库',
-        tags: ['AI'],
-        body: timbreCloneBody,
-      }),
-    },
-    async (request, reply) => {
-      const body = timbreCloneBody.parse(request.body)
-      if (!body.voiceName || !body.audioUrl)
-        return reply.status(400).send(error(400, 'voiceName 和 audioUrl 为必填'))
-      const vendor = body.vendor ?? 'doubao'
-      const vendorCfg = VENDORS[vendor]
-      if (!vendorCfg) return reply.status(400).send(error(400, `不支持的厂商: ${vendor}`))
-      if (!(await ensureMediaPointsBalance(request, reply, 'voice-clone', 'voiceprint', 1))) return
-      const data = await callVendor(vendor, `${vendorCfg.baseUrl}/v1/voice/clone`, reply, {
-        method: 'POST',
-        body: JSON.stringify({ voice_name: body.voiceName, audio_url: body.audioUrl }),
-      })
-      if (data === null) return
-      const timbre: Timbre = {
-        timbreId: genId('timbre'),
-        userId: request.userId!,
-        voiceName: body.voiceName,
-        audioUrl: body.audioUrl,
-        vendor,
-        status: 'training',
-        createdAt: Date.now(),
-      }
-      timbreStore.set(timbre.timbreId, timbre)
-      recordUsage(request.userId!, vendor)
-      await chargeMediaPoints(request, 'voice-clone', 'voiceprint', 1, `timbre-clone:${request.id}`)
-      return reply.send(success(timbre))
-    },
-  )
-
-  // GET /timbre/list
-  server.get(
-    '/timbre/list',
-    {
-      schema: buildSchema({
-        summary: '当前用户音色列表',
-        description: '返回当前登录用户已克隆的音色列表,按创建时间倒序',
-        tags: ['AI'],
-      }),
-    },
-    async (request, reply) => {
-      const list: Timbre[] = []
-      for (const t of timbreStore.values()) if (t.userId === request.userId) list.push(t)
-      list.sort((a, b) => b.createdAt - a.createdAt)
-      return reply.send(success(list))
-    },
-  )
-
-  // DELETE /timbre/:timbreId
-  server.delete(
-    '/timbre/:timbreId',
-    {
-      schema: buildSchema({
-        summary: '删除音色',
-        description: '按 timbreId 删除当前用户拥有的音色',
-        tags: ['AI'],
-        params: timbreIdParam,
-      }),
-    },
-    async (request, reply) => {
-      const { timbreId } = timbreIdParam.parse(request.params)
-      const timbre = timbreStore.get(timbreId)
-      if (!timbre) return reply.status(404).send(error(404, '音色不存在'))
-      if (timbre.userId !== request.userId)
-        return reply.status(403).send(error(403, '无权删除该音色'))
-      const timbreRemoved = timbreStore.delete(timbreId)
-      return reply.send(success({ timbreId, deleted: timbreRemoved }))
-    },
-  )
-
-  // PUT /timbre/:timbreId
-  server.put(
-    '/timbre/:timbreId',
-    {
-      bodyLimit: MEDIA_BASE64_BODY_LIMIT,
-      schema: buildSchema({
-        summary: '更新音色',
-        description: '按 timbreId 更新当前用户音色的名称、音频地址或状态',
-        tags: ['AI'],
-        params: timbreIdParam,
-        body: timbreUpdateBody,
-      }),
-    },
-    async (request, reply) => {
-      const { timbreId } = timbreIdParam.parse(request.params)
-      const body = timbreUpdateBody.parse(request.body)
-      const timbre = timbreStore.get(timbreId)
-      if (!timbre) return reply.status(404).send(error(404, '音色不存在'))
-      if (timbre.userId !== request.userId)
-        return reply.status(403).send(error(403, '无权修改该音色'))
-      if (body.voiceName !== undefined) timbre.voiceName = body.voiceName
-      if (body.audioUrl !== undefined) timbre.audioUrl = body.audioUrl
-      if (body.status !== undefined) timbre.status = body.status
-      return reply.send(success(timbre))
     },
   )
 

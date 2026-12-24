@@ -164,7 +164,6 @@ REST 路由之外的实时双向通信,按 plugin 分组:
 | `ws-ai.ts` | `/ws/realtime/pcm` | 双向实时音频(ASR 输入 + TTS 输出,PCM16 16kHz) |
 | `ws-ai.ts` | `/v1/ai/capabilities/ws/stream` | 通用 AI 能力流(capability.start/delta/done,代理到 AI-service SSE) |
 | `ws-ai.ts` | `/ws/stock/stream` | 股票行情流 |
-| `ws-ai.ts` | `/ws/timbre/generate` | 音色克隆生成流 |
 | `ws-ai.ts` | `/ws/agent/chat` | Agent 对话流 |
 
 **鉴权**:所有 WS 端点通过 `wsAuth(socket, token)` 校验 JWT(token 从 query string 读取),失败则关闭连接。

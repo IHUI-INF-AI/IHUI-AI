@@ -5209,7 +5209,6 @@
     "agentPlanProgress": "計劃進度",
     "pluginMarket": "插件市場",
     "dramaStudio": "短劇劇本",
-    "voices": "語音資源",
     "title": "Web 功能入口",
     "sections": {
       "master": "AI 總管",
@@ -8413,9 +8412,6 @@
     "tasks": "任務",
     "noTasks": "暫無任務"
   },
-  "voiceLibrary": {
-    "createdAt": "建立時間"
-  },
   "stockScreen": {
     "balance": "智匯值餘額",
     "permanent": "永久",
@@ -8841,7 +8837,6 @@
     "teams": "團隊",
     "community": "社群",
     "douyinWorkspace": "抖音工作臺",
-    "voiceLibrary": "音色庫",
     "drama": "短劇",
     "searchHistory": "搜尋歷史",
     "fundData": "基金數據",

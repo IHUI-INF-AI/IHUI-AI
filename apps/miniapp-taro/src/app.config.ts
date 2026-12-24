@@ -499,7 +499,6 @@ export default defineAppConfig({
         'assets/index',
         'my-apps/index',
         'douyin-workspace/index',
-        'voice-library/index',
         'drama/index',
         'fund-data/index',
         'stock-analysis/index',

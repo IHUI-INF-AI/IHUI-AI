@@ -3987,6 +3987,13 @@
       "when": 1798092000000,
       "tag": "20261224150000_remove_speaker_recognition",
       "breakpoints": true
+    },
+    {
+      "version": "7",
+      "idx": 572,
+      "when": 1798095600000,
+      "tag": "20261224160000_remove_voice_clone_pricing",
+      "breakpoints": true
     }
   ]
 }

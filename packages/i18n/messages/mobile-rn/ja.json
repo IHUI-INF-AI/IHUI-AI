@@ -5209,7 +5209,6 @@
     "agentPlanProgress": "計画進捗",
     "pluginMarket": "プラグインマーケット",
     "dramaStudio": "短編ドラマ脚本",
-    "voices": "音声リソース",
     "title": "Web 機能ポータル",
     "sections": {
       "master": "AI チーフ",
@@ -8413,9 +8412,6 @@
     "tasks": "タスク",
     "noTasks": "タスクなし"
   },
-  "voiceLibrary": {
-    "createdAt": "作成日時"
-  },
   "stockScreen": {
     "balance": "クレジット残高",
     "permanent": "永久",
@@ -8841,7 +8837,6 @@
     "teams": "チーム",
     "community": "コミュニティ",
     "douyinWorkspace": "Douyin ワークスペース",
-    "voiceLibrary": "音声ライブラリ",
     "drama": "ドラマ制作",
     "searchHistory": "検索履歴",
     "fundData": "ファンドデータ",

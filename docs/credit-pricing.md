@@ -139,17 +139,17 @@
 
 ### 3.4 当前已补价的内置媒体链路
 
-迁移 `20261126070000_points_hold_and_media_price_guard.sql` 为 14 个固定动作补了显式零售价（分/单位）：
+迁移 `20261126070000_points_hold_and_media_price_guard.sql` 为 14 个固定动作补了显式零售价（分/单位）；其中 `speaker-recognition` 与 `voice-clone` 已分别由 `20261224150000` / `20261224160000` 下线删除，现存 12 项：
 
 | 模型 | 模式 | 零售价 |
 | --- | --- | --- |
-| `cosyvoice-v2` / `paraformer-v2` / `speaker-recognition` / `voice-clone` | per_call | 2 / 次 |
+| `cosyvoice-v2` / `paraformer-v2` | per_call | 2 / 次 |
 | `video-compose` / `hunyuan3d` | per_call | 30 / 次 |
 | `gpt-4o-mini-tts` / `whisper-1` | per_call | 5 / 次 |
 | `image-edit` / `jimeng4` / `jimeng_t2i_v40` / `jimeng_t2i_v31` / `watermark-image` | per_image | 20 / 张 |
 | `watermark-video` | per_video（call） | 100 / 次 |
 
-这些行的 `cost_unit_price` 暂为 `NULL`：成本账会标 `unknown`，不会伪装成 0。其余动态媒体模型（Kling、Runway、Luma、Vidu、PixVerse、Flux、Recraft、Bria、Stability 等）**必须在 `ai_pricing` 有对应行才能卖**；没有就 503，这是有意的“未定价不卖”，不是故障。
+上述媒体链路的成本价由 `media-cost-pricing-seed.ts` 回填 `cost_unit_price`；未配置成本的行走 `unknown`，不会伪装成 0。其余动态媒体模型（Kling、Runway、Luma、Vidu、PixVerse、Flux、Recraft、Bria、Stability 等）**必须在 `ai_pricing` 有对应行才能卖**；没有就 503，这是有意的“未定价不卖”，不是故障。
 
 ### 3.5 后台定价护栏（2026-11-26 加固）
 

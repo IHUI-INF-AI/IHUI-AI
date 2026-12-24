@@ -68,9 +68,6 @@ vi.mock('../src/utils/retired-providers.js', () => ({
   resolveDefaultChatModel: vi.fn(() => 'gpt-4o'),
 }))
 
-vi.mock('../src/routes/ai-vendors.js', () => ({
-  cloneTimbre: vi.fn().mockResolvedValue(undefined),
-}))
 
 const mockFetch = vi.fn()
 

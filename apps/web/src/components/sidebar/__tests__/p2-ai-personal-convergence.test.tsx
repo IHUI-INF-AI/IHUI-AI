@@ -145,7 +145,6 @@ const AI_PRE_CONVERGENCE_SNAPSHOT = [
   '/spec',
   '/subagents',
   '/team-knowledge',
-  '/voices',
   '/web-tools',
   '/workspace',
 ]

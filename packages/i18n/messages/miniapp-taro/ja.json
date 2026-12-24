@@ -3173,7 +3173,6 @@
   "webViewPortal": {
     "pluginMarket": "プラグインマーケット",
     "dramaStudio": "短編ドラマ脚本",
-    "voices": "音声リソース",
     "title": "Web 機能ポータル",
     "hint": "以下は Web 版機能の入口です。内蔵ブラウザで開きます",
     "sections": {

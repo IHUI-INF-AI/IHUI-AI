@@ -5209,7 +5209,6 @@
     "agentPlanProgress": "계획 진행",
     "pluginMarket": "플러그인 마켓",
     "dramaStudio": "드라마 대본",
-    "voices": "음성 리소스",
     "title": "웹 기능 포털",
     "sections": {
       "master": "AI 총괄",
@@ -8413,9 +8412,6 @@
     "tasks": "작업",
     "noTasks": "작업 없음"
   },
-  "voiceLibrary": {
-    "createdAt": "생성 시간"
-  },
   "stockScreen": {
     "balance": "크레딧 잔액",
     "permanent": "영구",
@@ -8841,7 +8837,6 @@
     "teams": "팀",
     "community": "커뮤니티",
     "douyinWorkspace": "Douyin 워크스페이스",
-    "voiceLibrary": "음성 라이브러리",
     "drama": "드라마 제작",
     "searchHistory": "검색 기록",
     "fundData": "펀드 데이터",

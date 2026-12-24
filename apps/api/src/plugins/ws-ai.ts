@@ -11,7 +11,6 @@ import { randomUUID } from 'node:crypto';
 
 import { wsAuth, WS_CLOSE, WsUserConnectionLimiter, WsRateLimiter } from './ws-helpers.js';
 
-import { cloneTimbre } from '../routes/ai-vendors.js';
 
 import { getWsAutoRecoveryManager } from './ws-auto-recovery.js';
 
@@ -40,8 +39,6 @@ import { sendWsJson as send, touchActivity } from './ws-helpers.js';
 import {
   PaidChannelNotAuthorizedError,
   assertPaidChannelRequestAllowed,
-  isPaidChannelRequestAllowed,
-  paidChannelDeniedResponse,
 } from '../services/ai-paid-channel-policy.js';
 
 /** WebSocket 允许把单次同意短票放在 query.paid_consent（浏览器 WS 不能自定义请求头）。 */
@@ -1299,95 +1296,6 @@ const wsAiPlugin: FastifyPluginAsync = async (server) => {
         }
 
         send(socket, { event: 'done', symbol, ts: Date.now() })
-      })
-
-      // 2026-08-02 P1 安全审计:释放连接槽位 + 清除速率窗口
-      socket.on('close', () => {
-        userConnectionLimiter.release(userId)
-        aiCallRateLimiter.reset(userId)
-      })
-    })()
-  })
-
-  // ==========================================================================
-  // 5. /ws/timbre/generate — 实时音色生成（迁移自旧架构 ws/timbre_generate.py）
-  //    客户端发送: {"action":"auth","token":"..."} 完成认证
-  //                {"action":"generate","voiceName":"...","audioUrl":"...","vendor":"doubao"}
-  //    服务端推送: auth.ok / auth.fail / task.start / task.done / task.error
-  // ==========================================================================
-  server.get('/ws/timbre/generate', { websocket: true }, (socket, request) => {
-    const query = request.query as { token?: string }
-    ;(async () => {
-      const userId = await wsAuth(socket, query.token)
-      if (!userId) return
-      // 2026-08-02 P1 安全审计:单用户并发连接数限制
-      if (!userConnectionLimiter.acquire(userId)) {
-        server.log.warn({ userId }, 'ws-ai(timbre/generate)拒绝连接:单用户连接数超限')
-        socket.close(WS_CLOSE.TOO_MANY_CONNECTIONS, '单用户连接数超限')
-        return
-      }
-      send(socket, { code: 0, event: 'auth.ok', user: userId })
-
-      socket.on('message', async (data: Buffer) => {
-        touchActivity()
-        const raw = data.toString()
-        if (raw === 'ping') {
-          send(socket, { code: 0, event: 'pong', ts: Date.now() })
-          return
-        }
-        let msg: Record<string, unknown>
-        try {
-          msg = JSON.parse(raw) as Record<string, unknown>
-        } catch {
-          send(socket, { code: 400, event: 'error', message: 'JSON 格式错误' })
-          return
-        }
-
-        const action = msg.action as string | undefined
-        if (action === 'auth') {
-          send(socket, { code: 0, event: 'auth.ok', user: userId })
-          return
-        }
-        if (action !== 'generate') {
-          send(socket, { code: 400, event: 'error', message: `未知 action: ${action}` })
-          return
-        }
-
-        const voiceName = msg.voiceName as string | undefined
-        const audioUrl = msg.audioUrl as string | undefined
-        if (!voiceName || !audioUrl) {
-          send(socket, { code: 400, event: 'error', message: '缺少 voiceName 或 audioUrl' })
-          return
-        }
-        const vendor = String(msg.vendor ?? 'doubao').trim().toLowerCase() || 'doubao'
-        const taskId = `timbre_${Date.now()}_${userId.slice(0, 8)}`
-        // 2026-08-02 P1 安全审计:AI 调用速率限制(防滥用)
-        if (!aiCallRateLimiter.allow(userId)) {
-          send(socket, { code: 429, event: 'task.error', message: 'AI 调用频率超限,请稍后重试' })
-          return
-        }
-        // 音色克隆会调用外部厂商平台 Key，属于真实付费能力，出站前必须先过管理员授权门。
-        const cloneAllowed = await isPaidChannelRequestAllowed(
-          wsPaidRequest(request, userId),
-          vendor,
-          'voice-clone',
-        )
-        if (!cloneAllowed) {
-          send(socket, {
-            event: 'task.error',
-            taskId,
-            ...paidChannelDeniedResponse(vendor, 'voice-clone'),
-          })
-          return
-        }
-        send(socket, { code: 0, event: 'task.start', taskId })
-
-        const result = await cloneTimbre(userId, voiceName, audioUrl, vendor)
-        if (result.error) {
-          send(socket, { code: 500, event: 'task.error', taskId, message: result.error })
-        } else {
-          send(socket, { code: 0, event: 'task.done', taskId, data: result.timbre })
-        }
       })
 
       // 2026-08-02 P1 安全审计:释放连接槽位 + 清除速率窗口

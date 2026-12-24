@@ -183,8 +183,6 @@
     "apps/web/app/(main)/student/my-circles/page.tsx::Eye",
     "apps/web/app/(main)/subagents/page.tsx::Eye",
     "apps/web/app/(main)/user/[id]/PageClient.tsx::AlertCircle",
-    "apps/web/app/(main)/voices/page.tsx::ChevronDown",
-    "apps/web/app/(main)/voices/page.tsx::ChevronUp",
     "apps/web/app/(main)/web-tools/page.tsx::ExternalLink",
     "apps/web/app/(main)/workflows/instances/[id]/InstanceTasks.tsx::ChevronDown",
     "apps/web/app/(main)/workspace/page.tsx::AlertCircle",

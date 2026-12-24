@@ -3173,7 +3173,6 @@
   "webViewPortal": {
     "pluginMarket": "Plugin Market",
     "dramaStudio": "Drama Scripts",
-    "voices": "Voice Assets",
     "title": "Web Feature Portal",
     "hint": "Open web features in the built-in browser",
     "sections": {

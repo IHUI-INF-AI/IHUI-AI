@@ -425,7 +425,6 @@ describe('BUG-4 公开面单一真相源', () => {
         '/ws/tts/stream',
         '/ws/realtime/pcm',
         '/ws/stock/stream',
-        '/ws/timbre/generate',
         '/ws/agent/chat',
         '/ws/tasks/abc-123',
         '/ws/room/42',

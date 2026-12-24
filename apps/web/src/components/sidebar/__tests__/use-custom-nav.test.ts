@@ -155,8 +155,8 @@ describe('useCustomNav', () => {
     act(() => rerender())
     expect(result.current.customHrefs).toEqual([])
 
-    act(() => result.current.addHref('/voices'))
-    expect(result.current.customHrefs).toEqual(['/voices'])
+    act(() => result.current.addHref('/media-tasks'))
+    expect(result.current.customHrefs).toEqual(['/media-tasks'])
   })
 
   it('localStorage 不可用时静默降级为内存态(不抛错)', () => {
@@ -175,12 +175,12 @@ describe('useCustomNav', () => {
     const { result } = renderHook(() => useCustomNav())
     act(() => result.current.addHref('/models'))
     act(() => result.current.addHref('/agents'))
-    act(() => result.current.addHref('/voices'))
-    expect(result.current.customHrefs).toEqual(['/models', '/agents', '/voices'])
+    act(() => result.current.addHref('/media-tasks'))
+    expect(result.current.customHrefs).toEqual(['/models', '/agents', '/media-tasks'])
 
     // 首项搬到末项所在的位置
-    act(() => result.current.reorderHref('/models', '/voices'))
-    expect(result.current.customHrefs).toEqual(['/agents', '/voices', '/models'])
+    act(() => result.current.reorderHref('/models', '/media-tasks'))
+    expect(result.current.customHrefs).toEqual(['/agents', '/media-tasks', '/models'])
 
     // 原地不动:引用必须不变,否则会白触发远端写
     const before = result.current.customHrefs
@@ -213,11 +213,11 @@ describe('useCustomNav', () => {
   it('服务端同步:远端已设置(exists=true)⇒ 以远端为准,本地差异被丢弃', async () => {
     window.localStorage.setItem(`${STORAGE_PREFIX}u1`, JSON.stringify(['/models', '/agents']))
     server.exists = true
-    server.hrefs = ['/voices', '/web-tools']
+    server.hrefs = ['/media-tasks', '/web-tools']
     login('u1')
     const { result } = renderHook(() => useCustomNav())
     await flushSync()
-    expect(result.current.customHrefs).toEqual(['/voices', '/web-tools'])
+    expect(result.current.customHrefs).toEqual(['/media-tasks', '/web-tools'])
     // 以远端为准 ⇒ 不该把本地那两条推上去
     expect(server.writes).toEqual([])
   })

@@ -69,7 +69,6 @@ describe('pageNameFromPath', () => {
     expect(PAGE_NAMES['/stock']).toBe('AI 股票分析')
     expect(PAGE_NAMES['/traders']).toBe('交易员入驻')
     expect(PAGE_NAMES['/student']).toBe('学员中心')
-    expect(PAGE_NAMES['/voices']).toBe('声纹库')
     expect(PAGE_NAMES['/orchestration']).toBe('编排中心')
     expect(PAGE_NAMES['/personas']).toBe('人设中心')
     expect(PAGE_NAMES['/registry']).toBe('资源更新中心')

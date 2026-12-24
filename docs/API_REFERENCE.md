@@ -497,7 +497,6 @@ WS 端点总览见 [architecture.md §3 的表](./architecture.md#websocket-端�
 | 实时音频 | `wss://host/ws/realtime/pcm` | WS token | 1:1(PCM16 16kHz) |
 | AI 能力流 | `wss://host/v1/ai/capabilities/ws/stream` | WS token | 1:1(代理到 ai-service SSE) |
 | 股票行情 | `wss://host/ws/stock/stream` | WS token | 1:1 |
-| 音色克隆 | `wss://host/ws/timbre/generate` | WS token | 1:1 |
 | Agent 对话 | `wss://host/ws/agent/chat` | WS token | 1:1 |
 | live-chat | `wss://host/ws/live-chat?roomId=xxx` | WS token | 房间广播 |
 | IM 消息 | `wss://host/ws/messages` | WS token | Redis Pub/Sub(`im:user:{userId}`) |

@@ -23,7 +23,6 @@ export const taskIdParam = z.object({ taskId: z.string() })
 export const vendorParam = z.object({ vendor: z.string() })
 export const botIdParam = z.object({ botId: z.string() })
 export const reqKeyParam = z.object({ reqKey: z.string() })
-export const timbreIdParam = z.object({ timbreId: z.string() })
 export const recordIdParam = z.object({ recordId: z.string() })
 
 export const pageSizeQuery = z.object({ page_size: z.string().optional() })
@@ -1383,15 +1382,6 @@ export interface AigcRecord {
   createdAt: number
 }
 
-export interface Timbre {
-  timbreId: string
-  userId: string
-  voiceName: string
-  audioUrl: string
-  vendor: string
-  status: 'training' | 'ready' | 'failed'
-  createdAt: number
-}
 
 export interface UsageStat {
   userId: string
@@ -1461,7 +1451,6 @@ class TencentActiveJobStore extends Map<string, Record<string, unknown>> {
 
 export const taskStore = new AsyncTaskStore()
 export const aigcStore = new Map<string, AigcRecord>()
-export const timbreStore = new Map<string, Timbre>()
 export const usageStore = new Map<string, UsageStat>()
 export const tencentActiveJobs = new TencentActiveJobStore()
 
@@ -1515,41 +1504,4 @@ export function createTask(
   return taskStore.get(task.taskId) ?? task
 }
 
-export async function cloneTimbre(
-  userId: string,
-  voiceName: string,
-  audioUrl: string,
-  vendor = 'doubao',
-): Promise<{ timbre?: Timbre; error?: string }> {
-  const vendorCfg = VENDORS[vendor]
-  if (!vendorCfg) return { error: `不支持的厂商: ${vendor}` }
-  const key = process.env[vendorCfg.keyEnv]
-  if (!key) return { error: `${vendorCfg.name} 服务未配置` }
-  try {
-    const resp = await fetchWithTimeout(`${vendorCfg.baseUrl}/v1/voice/clone`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...vendorCfg.authHeader(key) },
-      body: JSON.stringify({ voice_name: voiceName, audio_url: audioUrl }),
-    })
-    const data = await resp.json().catch(() => ({}))
-    if (!resp.ok)
-      return {
-        error: `${vendorCfg.name} 调用失败: ${resp.status} ${JSON.stringify(data).slice(0, 200)}`,
-      }
-    const timbre: Timbre = {
-      timbreId: genId('timbre'),
-      userId,
-      voiceName,
-      audioUrl,
-      vendor,
-      status: 'ready',
-      createdAt: Date.now(),
-    }
-    timbreStore.set(timbre.timbreId, timbre)
-    return { timbre }
-  } catch (e) {
-    const msg = (e as Error).name === 'AbortError' ? '请求超时' : (e as Error).message
-    return { error: `${vendorCfg.name} 调用异常: ${msg}` }
-  }
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

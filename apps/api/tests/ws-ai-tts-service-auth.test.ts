@@ -62,9 +62,6 @@ vi.mock('../src/utils/logger.js', () => ({
   logger: { info: vi.fn(), error: vi.fn(), warn: mockLoggerWarn, debug: vi.fn() },
 }))
 
-vi.mock('../src/routes/ai-vendors.js', () => ({
-  cloneTimbre: vi.fn().mockResolvedValue(undefined),
-}))
 
 import Fastify from 'fastify'
 import websocket from '@fastify/websocket'

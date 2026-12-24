@@ -8,7 +8,7 @@
 - 中文质量高:默认 zh-CN-XiaoxiaoNeural(晓晓),支持多种中文/英文/日语声音
 - 输出 MP3 音频字节(音频/mpeg),可直接播放
 - 失败降级:网络不可达时返回 503 + 明确提示(不抛 500)
-- 声纹克隆/异步 TTS 入口保留但已停用，统一返回 503。
+- 异步 TTS 入口保留但已停用，统一返回 503。
 
 用法:
     POST /voice/tts  {"text": "你好", "voice": "zh-CN-XiaoxiaoNeural", "rate": "+0%"}
@@ -26,7 +26,7 @@ import logging
 from collections.abc import AsyncIterator
 from typing import Any
 
-from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, Field
 
@@ -57,7 +57,6 @@ VOICE_WHITELIST: set[str] = {
 
 DEFAULT_VOICE = "zh-CN-XiaoxiaoNeural"
 MAX_TEXT_CHARS = 2000  # 单次合成长度上限(防滥用)
-VOICE_CLONE_UNAVAILABLE = "声纹克隆供应商已下线，当前不可用"
 ASYNC_TTS_UNAVAILABLE = "异步语音供应商已下线，当前不可用"
 
 
@@ -78,11 +77,6 @@ class TTSStreamRequest(BaseModel):
     rate: str = Field(default="+0%", description="语速,如 +10% / -20%")
 
 
-def _require_admin(request: Request) -> None:
-    """声纹库删除守卫:共享资源破坏性操作仅限 admin(roleId>=1)。"""
-    role_id = getattr(request.state, "role_id", 0) or 0
-    if int(role_id) < 1:
-        raise HTTPException(status_code=403, detail="声纹库删除仅限管理员操作")
 
 
 def _ndjson(event: dict[str, Any]) -> str:
@@ -187,35 +181,6 @@ async def synthesize_tts_stream(req: TTSStreamRequest) -> StreamingResponse:
             "Cache-Control": "no-store",
         },
     )
-
-
-@router.get("/voice/voices")
-async def list_voices() -> dict[str, Any]:
-    """声纹库列表入口已停用。"""
-    raise HTTPException(status_code=503, detail=VOICE_CLONE_UNAVAILABLE)
-
-
-@router.post("/voice/voices")
-async def upload_voice(
-    file: UploadFile = File(..., description="参考音频(wav/mp3,建议 10~30s 干声)"),
-) -> dict[str, Any]:
-    """声纹上传入口已停用。"""
-    raise HTTPException(status_code=503, detail=VOICE_CLONE_UNAVAILABLE)
-
-
-@router.get("/voice/voices/{voice_id}")
-async def get_voice(voice_id: str) -> dict[str, Any]:
-    """单声纹查询入口已停用。"""
-    raise HTTPException(status_code=503, detail=VOICE_CLONE_UNAVAILABLE)
-
-
-@router.delete("/voice/voices/{voice_id}")
-async def delete_voice(
-    voice_id: str,
-    _admin: None = Depends(_require_admin),
-) -> dict[str, Any]:
-    """声纹删除入口已停用。"""
-    raise HTTPException(status_code=503, detail=VOICE_CLONE_UNAVAILABLE)
 
 
 class AsyncTTSRequest(BaseModel):

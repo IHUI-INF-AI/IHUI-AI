@@ -439,7 +439,6 @@ export const RN_ROUTE_MAP: Record<string, string> = {
   VipLicense: '/pkg-shop/vip/license/index',
   VipRefund: '/pkg-shop/vip/refund/index',
   VipUpgrade: '/pkg-mirror3/vip-level/index',
-  VoiceLibrary: '/pkg-mirror3/voice-library/index',
   VoiceStt: '/pkg-mirror3/voice-stt/index',
   Wallet: '/pkg-shop/wallet/index',
   Withdraw: '/pages/distribution/withdraw',

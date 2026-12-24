@@ -548,12 +548,6 @@
       "why": "2026-12-24 全部功能目录（FunctionCatalogScreen）入口同步：RN 路由 DouyinWorkspace 此前小程序无落点、点条目提示暂不支持；新增壳承载页直接渲染 DouyinWorkspaceScreen 本体。"
     },
     {
-      "route": "VoiceLibrary",
-      "rn": "apps/mobile-rn/src/screens/VoiceLibraryScreen.tsx",
-      "miniapp": "pkg-mirror3/voice-library/index",
-      "why": "2026-12-24 全部功能目录（FunctionCatalogScreen）入口同步：RN 路由 VoiceLibrary 此前小程序无落点、点条目提示暂不支持；新增壳承载页直接渲染 VoiceLibraryScreen 本体。"
-    },
-    {
       "route": "Drama",
       "rn": "apps/mobile-rn/src/screens/DramaScreen.tsx",
       "miniapp": "pkg-mirror3/drama/index",

@@ -8,8 +8,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: scripts/scan-api-routes.mjs
-// sourceCommit: 9414e5b05ffc9f35129df43ac70aff0a1eaa4fc2
-// inputsSha256: bd3a2f1813658cda415d6c6ec382dbf629120f66a95182902e458043ca9e8416
+// sourceCommit: a3d1df67453147627d5aee4ff4ca43abb31c6a09
+// inputsSha256: 2021078807f3db6105b978a78aa19ce58fbeaa76d50bdba3b0d1a39e729f8f21
 // input: apps/api/src/plugins/terminal-cleanup.ts c561f522419123bcf264e279c6aa5f9e5bf66b1d07fbe983bb0e6e6298f7f61a
 // input: apps/api/src/plugins/terminal-ws.ts 0de7893a231fa3964ac2ea8122feeb9546980a0f6925e869dba7e5cbfb4de465
 // input: apps/api/src/routes/ab-testing.ts 18d5edae3f025b98897bc36989f48373956aaffcdb010ebfe97060b8d537a2ec
@@ -206,7 +206,7 @@
 // input: apps/api/src/routes/ai-tools-proxy.ts e43fcf0deed69a0ad41c47a5df10a39004b40733815cc2cf673086e50d761910
 // input: apps/api/src/routes/ai-tutor-routes.ts e4853fff2b68ea61fdc86de3049d389a1e8cf9ae91ed905eef8bb9b62caf173a
 // input: apps/api/src/routes/ai-user-model-chat.ts 1e6b09bc3c7d9292d47bf2d49ef8c642e81f638ec75502990eb7b91a1ac4b86d
-// input: apps/api/src/routes/ai-vendors.ts 827fb74f1a781aabed9bbcdbd6c7fdaf796b614c008850d2bf1a43afcfe8dd73
+// input: apps/api/src/routes/ai-vendors.ts c721415bab194c506cf5d0a09be2df49a6d0cf773f4122db4cb06074fa2a2077
 // input: apps/api/src/routes/ai-vendors/luyala.ts 9b348f24b632a1c789ea81384a2cb7a70833927202b10c1e417e086fdeee7c22
 // input: apps/api/src/routes/ai-vendors/proxy-anthropic.ts 3db08948d9ffa3937896f096c422d54de23f0bed0ac16495a3a875b493c2100f
 // input: apps/api/src/routes/ai-vendors/proxy-extended-media.ts 5004796567fcbfce56dd38d1db4ec31d275cb22eaeaffa0cc16aba07d0668876
@@ -214,7 +214,7 @@
 // input: apps/api/src/routes/ai-vendors/proxy-extended-media3.ts a2edcb4778dada720cd8f66d9b87faa91d4f6059aa8bc4f9428504ac4d4dfc45
 // input: apps/api/src/routes/ai-vendors/proxy-extended-media4.ts ae2eefa6f5c82df2204f91184d4303e7b2ca057d84c66b065c92a08c24a51a36
 // input: apps/api/src/routes/ai-vendors/proxy-extended-media5.ts e8cc457914b4a2671ad8cd4df9e920731ff97ea0facd45a2f2f796f0f44feddc
-// input: apps/api/src/routes/ai-vendors/proxy-extended.ts eaf6d65b67d27eea9a771e60e2bfd9e616373ba77f48007300e5d5b1d5e552e0
+// input: apps/api/src/routes/ai-vendors/proxy-extended.ts 9149cac3c80ae6ae9626a911105b0ba683956683b27a6ac84d4c24d658a87867
 // input: apps/api/src/routes/ai-vendors/proxy-llm.ts bb90f1e4fc250de6b73d79d4ea1a656057319487cdacb73c261f27aa8927b9db
 // input: apps/api/src/routes/ai-vendors/proxy-media.ts 02d53b82c291e0003ded4e0b011cc29298817b5fb4606fec37ecdb0214b6ac4e
 // input: apps/api/src/routes/ai-vendors/proxy-openai-compat.ts dd84a04ca99a1d265dd686c1a5b7fdf2454e531ed253e2d1e5ffb829fbc86618
@@ -398,8 +398,8 @@
 // input: apps/api/src/routes/live.ts a20c5ee9f494dfa97323917d2c7012065d4218f68ef75262e84831884bc3a898
 // input: apps/api/src/routes/llm-models.ts 85050a050958d2ad27fffb02dc14b95c58398007657c2a6fe81714b74f333424
 // input: apps/api/src/routes/magpie-artifacts-mcp.ts 8a361533f34bcaf64714ba6139f06aa7241f1ad5321692a456acb8d5b5e47c62
-// input: apps/api/src/routes/magpie-artifacts-page.ts 161ef8b5f92ea739c616b316e646452816f72d23c6f9e409b0a21b4c3f22c13a
-// input: apps/api/src/routes/magpie-artifacts-share.ts 78598ad720846c9413934c21d1e468ddbb76b094ce6e0980381d3577b29cd703
+// input: apps/api/src/routes/magpie-artifacts-page.ts 37fe7d1d5a429ebf1ada3e0e22d3b16ede53b6626f75d6fed3391bd13bec42eb
+// input: apps/api/src/routes/magpie-artifacts-share.ts 3f4643eb284681fdd1a9d19ac813318d1aa60295294815480ad474725d0be90b
 // input: apps/api/src/routes/magpie-library-hub.ts f74d073a589fd705f7b14cf4d5001df75646fa122906869371c654bc182ba2a1
 // input: apps/api/src/routes/magpie-mailbox-mcp.ts 87f3285d6de418d3b4ba90aa0abbffb3164d6b40bc3bf4e4ba7eecc2b01f0693
 // input: apps/api/src/routes/magpie-memory-mcp.ts 1eb3b154871df919fb227ecb71c2d057282cb8e98d8d00ba98e006725b74e780
@@ -656,8 +656,8 @@
 // input: apps/api/src/routes/zhs-organization.ts e59e6576a310c14c2a917b15e81a418b2d1510edd45c8339b1907b6ad8dd6738
 // input: packages/design-tokens/src/index.ts c8328756155bb7dd99b60d9325257f97666a31d2e3e4307f344b544f4e6acf63
 // files: 645
-// endpoints: 6567
-// generatedAt: 2026-12-24T01:41:55.225Z
+// endpoints: 6559
+// generatedAt: 2026-12-24T03:06:28.029Z
 // IHUI-GEN-PIN-END
 export const API_ENDPOINTS_RAW = `GET	/.well-known/apple-app-site-association	.well-known	apps/api/src/routes/apple-app-site-association.ts	exact
 GET	/.well-known/oauth-authorization-server	.well-known	apps/api/src/routes/oauth-authorization-server.ts	exact
@@ -1018,10 +1018,6 @@ GET	/api/admin/ai/tencent/hunyuan3d/active-jobs	admin	apps/api/src/routes/ai-ven
 POST	/api/admin/ai/tencent/hunyuan3d/query	admin	apps/api/src/routes/ai-vendors/proxy-extended.ts	exact
 POST	/api/admin/ai/tencent/hunyuan3d/submit	admin	apps/api/src/routes/ai-vendors/proxy-extended.ts	exact
 GET	/api/admin/ai/tencent/hunyuan3d/task/:taskId	admin	apps/api/src/routes/ai-vendors/proxy-extended.ts	exact
-DELETE	/api/admin/ai/timbre/:timbreId	admin	apps/api/src/routes/ai-vendors/proxy-extended.ts	exact
-PUT	/api/admin/ai/timbre/:timbreId	admin	apps/api/src/routes/ai-vendors/proxy-extended.ts	exact
-POST	/api/admin/ai/timbre/clone	admin	apps/api/src/routes/ai-vendors/proxy-extended.ts	exact
-GET	/api/admin/ai/timbre/list	admin	apps/api/src/routes/ai-vendors/proxy-extended.ts	exact
 GET	/api/admin/ai/usage	admin	apps/api/src/routes/ai-vendors/proxy-extended.ts	exact
 GET	/api/admin/ai/usage/:vendor	admin	apps/api/src/routes/ai-vendors/proxy-extended.ts	exact
 POST	/api/admin/ai/v2/dashscope/asr	admin	apps/api/src/routes/ai-vendors/proxy-llm.ts	exact
@@ -3238,10 +3234,6 @@ POST	/api/ai/tencent/hunyuan3d/query	ai	apps/api/src/routes/ai-vendors/proxy-ext
 GET	/api/ai/tencent/hunyuan3d/submit	ai	apps/api/src/routes/ai-frontend-routes.ts	exact
 POST	/api/ai/tencent/hunyuan3d/submit	ai	apps/api/src/routes/ai-vendors/proxy-extended.ts	exact
 GET	/api/ai/tencent/hunyuan3d/task/:taskId	ai	apps/api/src/routes/ai-vendors/proxy-extended.ts	exact
-DELETE	/api/ai/timbre/:timbreId	ai	apps/api/src/routes/ai-vendors/proxy-extended.ts	exact
-PUT	/api/ai/timbre/:timbreId	ai	apps/api/src/routes/ai-vendors/proxy-extended.ts	exact
-POST	/api/ai/timbre/clone	ai	apps/api/src/routes/ai-vendors/proxy-extended.ts	exact
-GET	/api/ai/timbre/list	ai	apps/api/src/routes/ai-vendors/proxy-extended.ts	exact
 GET	/api/ai/usage	ai	apps/api/src/routes/ai-vendors/proxy-extended.ts	exact
 GET	/api/ai/usage/:vendor	ai	apps/api/src/routes/ai-vendors/proxy-extended.ts	exact
 POST	/api/ai/userSysLink	ai	apps/api/src/routes/user/ai-users-routes.ts	exact
@@ -7228,4 +7220,4 @@ POST	/api/zhihui-value/withdraw	zhihui-value	apps/api/src/routes/zhihui-value.ts
 GET	/api/zhihui-value/withdraw/records	zhihui-value	apps/api/src/routes/zhihui-value.ts	exact
 `
 export const API_ENDPOINTS_GENERATED_AT = '2026-12-24T01:41:55.225Z'
-export const API_ENDPOINT_LINE_COUNT = 6567
+export const API_ENDPOINT_LINE_COUNT = 6559

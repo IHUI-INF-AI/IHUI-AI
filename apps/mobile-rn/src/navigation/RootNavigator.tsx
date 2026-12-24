@@ -292,7 +292,6 @@ import { PluginMarketScreen } from '../screens/PluginMarketScreen'
 import { DramaScreen } from '../screens/DramaScreen'
 import { FundDataScreen } from '../screens/FundDataScreen'
 import { StockAnalysisScreen } from '../screens/StockAnalysisScreen'
-import { VoiceLibraryScreen } from '../screens/VoiceLibraryScreen'
 import { AgentPlanProgressScreen } from '../screens/AgentPlanProgressScreen'
 import { ScheduleTasksScreen } from '../screens/ScheduleTasksScreen'
 import { HrSelfServiceScreen } from '../screens/HrSelfServiceScreen'
@@ -565,7 +564,6 @@ export type RootStackParamList = {
   ExchangeRates: undefined
   SkillEarnings: undefined
   StockAnalysis: undefined
-  VoiceLibrary: undefined
   AgentPlanProgress: { planId?: string } | undefined
   ScheduleTasks: undefined
   HrSelfService: { tab?: 'payroll' | 'leave' | 'perf' | 'training' | 'expense' } | undefined
@@ -1993,11 +1991,6 @@ function RootNavigatorInner() {
               name="StockAnalysis"
               component={StockAnalysisScreen}
               options={{ title: t('webViewPortal.stock') }}
-            />
-            <RootStack.Screen
-              name="VoiceLibrary"
-              component={VoiceLibraryScreen}
-              options={{ title: t('webViewPortal.voices') }}
             />
             <RootStack.Screen
               name="AgentPlanProgress"

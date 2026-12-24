@@ -1,13 +1,13 @@
 {
   "face": "head",
-  "webRoutes": 711,
-  "rnScreens": 462,
-  "miniPages": 333,
+  "webRoutes": 710,
+  "rnScreens": 461,
+  "miniPages": 332,
   "registryEntries": 251,
   "carrierLedgerRows": 305,
   "categories": {
     "web-only": 21,
-    "rn-only": 457,
+    "rn-only": 456,
     "mini-native": 214,
     "mini-native-own": 9,
     "mini-native-direct": 10
@@ -28,20 +28,20 @@
     "gapJudged": []
   },
   "review": {
-    "rnOnly": 457,
-    "rnOnlyScreens": 132,
-    "rnOnlyDecided": 132,
+    "rnOnly": 456,
+    "rnOnlyScreens": 131,
+    "rnOnlyDecided": 131,
     "rnOnlyNeedsReview": 0,
-    "rnOnlyPlatformDifference": 123,
+    "rnOnlyPlatformDifference": 122,
     "rnOnlyVerdicts": "scripts/data/cross-end-rn-only-verdicts.jsonl",
     "rnOnlyReview": "scripts/data/cross-end-route-contract-rn-only-review.json",
     "rnPending": 0,
     "miniNativeOwn": 9,
     "miniNativeDirect": 10,
-    "note": "rn-only 是 RN 有屏但小程序无同对象原生页/共享壳的平台差；当前 132/132 屏已完成逐屏裁决（123 屏落 cross-end-rn-only-verdicts.jsonl，另有既有 not-applicable 裁决），0 屏待审；有同对象页的已改判 mini-native-own。rn-pending 是待真机验收；mini-native-direct 是小程序直接 import RN shell 的真实承载；mini-native-own 是页头/人工复核显式声明的自有页。四者都不冒充共享屏全量承载"
+    "note": "rn-only 是 RN 有屏但小程序无同对象原生页/共享壳的平台差；当前 131/131 屏已完成逐屏裁决（122 屏落 cross-end-rn-only-verdicts.jsonl，另有既有 not-applicable 裁决），0 屏待审；有同对象页的已改判 mini-native-own。rn-pending 是待真机验收；mini-native-direct 是小程序直接 import RN shell 的真实承载；mini-native-own 是页头/人工复核显式声明的自有页。四者都不冒充共享屏全量承载"
   },
-  "contractHash": "b842bc531f35077133e3d61f3e57457be2a1542b65bc26de24035370afc0f920",
-  "contractRows": 711,
+  "contractHash": "b243ffc6e3dc6c954df9ac9878dfbd277fc89246457b1a51f5babc5a19f6078e",
+  "contractRows": 710,
   "sources": [
     "scripts/data/cross-end-screen-registry.json",
     "scripts/data/web-mp-route-carrier-ledger.jsonl",
