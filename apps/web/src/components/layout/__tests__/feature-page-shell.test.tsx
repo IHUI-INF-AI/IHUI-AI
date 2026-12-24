@@ -87,7 +87,7 @@ describe('domain-registry 域归属解析', () => {
       content: '/community/plaza',
       trade: '/assets',
       personal: '/user/profile',
-      hr: '/hr/my-attendance',
+      hr: '/hr',
       developer: '/developer',
       admin: '/admin',
     }

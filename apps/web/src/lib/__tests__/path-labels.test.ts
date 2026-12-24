@@ -312,8 +312,8 @@ describe('后台页签专属页与前台无标签页(2026-12-24 体检整改第 
     expect(resolvePathLabelSpec('/publish')).toEqual({ ns: 'publish', key: 'title' })
     expect(resolvePathLabelSpec('/en/publish')).toEqual({ ns: 'publish', key: 'title' })
     expect(resolvePathLabelSpec('/publish/account-pool')).toEqual({
-      ns: 'publish',
-      key: 'tabs.accountPool',
+      ns: 'publishAccountPool',
+      key: 'pageTitle',
     })
     expect(resolvePathLabelSpec('/publish/workspace')).toEqual({
       ns: 'publish',
@@ -325,7 +325,7 @@ describe('后台页签专属页与前台无标签页(2026-12-24 体检整改第 
     expect(resolvePathLabelSpec('/dashboard')).toEqual({ ns: 'nav', key: 'workbench' })
     expect(resolvePathLabelSpec('/team-memory')).toEqual({ ns: 'nav', key: 'teamMemory' })
     expect(resolvePathLabelSpec('/edu')).toEqual({ ns: 'eduHub', key: 'title' })
-    expect(resolvePathLabelSpec('/hr')).toEqual({ ns: 'hrHub', key: 'title' })
+    expect(resolvePathLabelSpec('/hr')).toEqual({ ns: 'nav', key: 'hrGroup' })
     expect(resolvePathLabelSpec('/member')).toEqual({ ns: 'nav', key: 'member' })
     expect(resolvePathLabelSpec('/en/member')).toEqual({ ns: 'nav', key: 'member' })
   })
