@@ -4,10 +4,12 @@
 
 import type JSZip from 'jszip'
 import {
+  DEFAULT_PPTX_TABLE_CELL_STYLE,
   parsePptxVisual,
   type PptxBulletStyle,
   type PptxImageCrop,
   type PptxShapePreset,
+  type PptxTableCellStyle,
   type PptxTextShape,
   type PptxVisualDeck,
   type PptxVisualSlide,
@@ -22,6 +24,7 @@ export type {
   PptxBulletStyle,
   PptxImageCrop,
   PptxShapePreset,
+  PptxTableCellStyle,
 } from '@/components/media/pptx-visual-parser'
 
 const A_NS = 'http://schemas.openxmlformats.org/drawingml/2006/main'
@@ -107,6 +110,7 @@ export interface PptxEditableTableCell {
   readonly colCount: number
   readonly name: string
   readonly text: string
+  readonly style: PptxTableCellStyle
 }
 
 export interface PptxEditableTable {
@@ -234,6 +238,17 @@ export interface PptxSlideCellEdit {
   readonly text: string
 }
 
+export interface PptxSlideTableCellStyleEdit {
+  readonly sourceIndex: number
+  readonly row: number
+  readonly col: number
+  readonly style: PptxTableCellStyle
+}
+
+export interface PptxTableCellStyleEdit extends PptxSlideTableCellStyleEdit {
+  readonly slideIndex: number
+}
+
 export interface PptxSlideBoxEdit {
   readonly sourceIndex: number
   readonly box: PptxTextBoxGeometry
@@ -273,6 +288,8 @@ export type PptxDeckSlide =
       readonly sourceIndex: number
       readonly textEdits?: readonly PptxSlideTextEdit[]
       readonly cellEdits?: readonly PptxSlideCellEdit[]
+      /** 修改表格选中单元格的字体、对齐与底纹。 */
+      readonly cellStyleEdits?: readonly PptxSlideTableCellStyleEdit[]
       /** 调整原有表格的行列结构；先于单元格文本编辑应用。 */
       readonly tableStructures?: readonly PptxSlideTableStructureEdit[]
       /** 只调整文本框位置与尺寸，不改动文字与段落格式。 */
@@ -317,6 +334,7 @@ export type PptxDeckSlide =
 export interface PptxContentEdits {
   readonly textEdits?: readonly PptxTextEdit[]
   readonly cellEdits?: readonly PptxTableCellEdit[]
+  readonly cellStyleEdits?: readonly PptxTableCellStyleEdit[]
   readonly tableStructures?: readonly PptxTableStructureEdit[]
   /** 整份演示文稿的幻灯片结构计划；提供时按它重建顺序，支持新增、复制、删除与排序。 */
   readonly deck?: readonly PptxDeckSlide[]
@@ -1113,6 +1131,7 @@ export async function extractPptxEditorSeed(buffer: ArrayBuffer): Promise<PptxEd
             colCount,
             name: `第 ${rowIndex + 1} 行第 ${colIndex + 1} 列`,
             text,
+            style: shape.cellStyles?.[rowIndex]?.[colIndex] ?? DEFAULT_PPTX_TABLE_CELL_STYLE,
           })
         })
       })
@@ -1609,6 +1628,125 @@ function adjustTableFrameExt(frame: Element, axis: 'cx' | 'cy', delta: number): 
   ext.setAttribute(axis, String(Math.max(0, Math.round(current + delta))))
 }
 
+function tableCellHex(value: string | null | undefined): string | null {
+  return typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value)
+    ? value.slice(1).toUpperCase()
+    : null
+}
+
+function setTableCellFill(doc: Document, tc: Element, fill: string | null): void {
+  let tcPr = directChildren(tc, 'tcPr')[0]
+  if (!tcPr) {
+    tcPr = doc.createElementNS(A_NS, 'a:tcPr')
+    tc.appendChild(tcPr)
+  }
+  for (const child of Array.from(tcPr.children)) {
+    if (child.localName === 'solidFill' || child.localName === 'noFill') {
+      tcPr.removeChild(child)
+    }
+  }
+  const hex = tableCellHex(fill)
+  if (hex) {
+    const solid = doc.createElementNS(A_NS, 'a:solidFill')
+    const clr = doc.createElementNS(A_NS, 'a:srgbClr')
+    clr.setAttribute('val', hex)
+    solid.appendChild(clr)
+    tcPr.insertBefore(solid, tcPr.firstChild)
+  } else {
+    tcPr.insertBefore(doc.createElementNS(A_NS, 'a:noFill'), tcPr.firstChild)
+  }
+}
+
+function applyCellRunStyle(
+  doc: Document,
+  rPr: Element,
+  style: PptxTableCellStyle,
+  fontSize: number | null,
+  colorHex: string | null,
+): void {
+  rPr.setAttribute('b', style.bold ? '1' : '0')
+  rPr.setAttribute('i', style.italic ? '1' : '0')
+  rPr.setAttribute('u', style.underline ? 'sng' : 'none')
+  if (fontSize !== null) rPr.setAttribute('sz', String(Math.round(fontSize * 100)))
+  if (colorHex) {
+    for (const child of Array.from(rPr.children)) {
+      if (child.localName === 'solidFill') rPr.removeChild(child)
+    }
+    const solid = doc.createElementNS(A_NS, 'a:solidFill')
+    const clr = doc.createElementNS(A_NS, 'a:srgbClr')
+    clr.setAttribute('val', colorHex)
+    solid.appendChild(clr)
+    rPr.insertBefore(solid, rPr.firstChild)
+  }
+}
+
+function applyTableCellStyle(doc: Document, tc: Element, style: PptxTableCellStyle): void {
+  setTableCellFill(doc, tc, style.fill)
+  const txBody = directChildren(tc, 'txBody')[0]
+  if (!txBody) return
+  const alignRaw =
+    style.align === 'center'
+      ? 'ctr'
+      : style.align === 'right'
+        ? 'r'
+        : style.align === 'justify'
+          ? 'just'
+          : 'l'
+  const fontSize =
+    typeof style.fontSizePt === 'number' && Number.isFinite(style.fontSizePt)
+      ? Math.max(1, Math.min(400, style.fontSizePt))
+      : null
+  const colorHex = tableCellHex(style.color)
+  for (const paragraph of directChildren(txBody, 'p')) {
+    let pPr = directChildren(paragraph, 'pPr')[0]
+    if (!pPr) {
+      pPr = doc.createElementNS(A_NS, 'a:pPr')
+      paragraph.insertBefore(pPr, paragraph.firstChild)
+    }
+    pPr.setAttribute('algn', alignRaw)
+    const runs = Array.from(paragraph.children).filter(
+      (child) => child.localName === 'r' || child.localName === 'fld',
+    )
+    if (runs.length === 0) {
+      let end = directChildren(paragraph, 'endParaRPr')[0]
+      if (!end) {
+        end = doc.createElementNS(A_NS, 'a:endParaRPr')
+        paragraph.appendChild(end)
+      }
+      applyCellRunStyle(doc, end, style, fontSize, colorHex)
+      continue
+    }
+    for (const run of runs) {
+      let rPr = directChildren(run, 'rPr')[0]
+      if (!rPr) {
+        rPr = doc.createElementNS(A_NS, 'a:rPr')
+        run.insertBefore(rPr, run.firstChild)
+      }
+      applyCellRunStyle(doc, rPr, style, fontSize, colorHex)
+    }
+  }
+}
+
+function applyTableCellStyleEdits(
+  doc: Document,
+  frames: readonly Element[],
+  edits: readonly PptxSlideTableCellStyleEdit[] | undefined,
+): PptxPatchReason | null {
+  if (!edits || edits.length === 0) return null
+  for (const edit of edits) {
+    const frame = frames[edit.sourceIndex]
+    if (!frame) return 'table-missing'
+    const table = descendants(frame, 'tbl')[0]
+    if (!table) return 'table-missing'
+    const tr = directChildren(table, 'tr')[edit.row]
+    if (!tr) return 'cell-missing'
+    const tc = directChildren(tr, 'tc')[edit.col]
+    if (!tc) return 'cell-missing'
+    applyTableCellStyle(doc, tc, edit.style)
+  }
+  return null
+}
+
 function applyTableStructures(
   doc: Document,
   frames: readonly Element[],
@@ -1726,6 +1864,8 @@ function applySlideEdits(
       rewriteParagraphTexts(doc, txBody, edit.text)
     }
   }
+  const cellStyleError = applyTableCellStyleEdits(doc, frames, plan.cellStyleEdits)
+  if (cellStyleError) return cellStyleError
   const toRemove: Element[] = []
   if (plan.deletedTextSources && plan.deletedTextSources.length > 0) {
     for (const sourceIndex of new Set(plan.deletedTextSources)) {
@@ -2065,6 +2205,7 @@ async function patchPptxDeck(
     const editCount =
       (spec.textEdits?.length ?? 0) +
       (spec.cellEdits?.length ?? 0) +
+      (spec.cellStyleEdits?.length ?? 0) +
       (spec.tableStructures?.reduce((sum, item) => sum + item.ops.length, 0) ?? 0) +
       (spec.boxEdits?.length ?? 0) +
       (spec.deletedTextSources?.length ?? 0) +
@@ -2429,9 +2570,10 @@ export async function patchPptxEdits(
   }
   const textEdits = edits.textEdits ?? []
   const cellEdits = edits.cellEdits ?? []
+  const cellStyleEdits = edits.cellStyleEdits ?? []
   const tableStructures = edits.tableStructures ?? []
   const structureOpCount = tableStructures.reduce((sum, item) => sum + item.ops.length, 0)
-  const totalEdits = textEdits.length + cellEdits.length + structureOpCount
+  const totalEdits = textEdits.length + cellEdits.length + cellStyleEdits.length + structureOpCount
   if (totalEdits === 0) return { bytes: new Uint8Array(buffer), changed: 0 }
   let deck
   try {
@@ -2467,6 +2609,12 @@ export async function patchPptxEdits(
     list.push(edit)
     cellBySlide.set(edit.slideIndex, list)
   }
+  const cellStyleBySlide = new Map<number, PptxTableCellStyleEdit[]>()
+  for (const edit of cellStyleEdits) {
+    const list = cellStyleBySlide.get(edit.slideIndex) ?? []
+    list.push(edit)
+    cellStyleBySlide.set(edit.slideIndex, list)
+  }
   const tableStructureBySlide = new Map<number, PptxTableStructureEdit[]>()
   for (const edit of tableStructures) {
     const list = tableStructureBySlide.get(edit.slideIndex) ?? []
@@ -2476,6 +2624,7 @@ export async function patchPptxEdits(
   const slideIndexes = new Set<number>([
     ...textBySlide.keys(),
     ...cellBySlide.keys(),
+    ...cellStyleBySlide.keys(),
     ...tableStructureBySlide.keys(),
   ])
 
@@ -2523,6 +2672,11 @@ export async function patchPptxEdits(
         if (!txBody) return { changed: 0, reason: 'cell-missing' }
         rewriteParagraphTexts(doc, txBody, edit.text)
       }
+    }
+    const slideCellStyles = cellStyleBySlide.get(slideIndex) ?? []
+    if (slideCellStyles.length > 0) {
+      const styleError = applyTableCellStyleEdits(doc, frames, slideCellStyles)
+      if (styleError) return { changed: 0, reason: styleError }
     }
 
     zip.file(slide.slidePath, serializeXml(doc, xml))

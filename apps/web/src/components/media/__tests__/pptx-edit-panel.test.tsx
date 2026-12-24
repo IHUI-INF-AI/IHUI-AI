@@ -308,6 +308,57 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     expect(savedXml).toContain('cx="9000000" cy="2000000"')
   })
 
+  it('支持设置选中表格单元格的加粗、对齐、字号、文字色与底纹并写回', async () => {
+    const bytes = await makeTablePptx()
+    const saved: { blob: Blob; name: string }[] = []
+    render(
+      <PptxEditPanel
+        file={
+          new Blob([bytes], {
+            type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          })
+        }
+        name="表格样式验证.pptx"
+        onClose={() => {}}
+        onSaved={(blob, name) => {
+          saved.push({ blob, name })
+        }}
+      />,
+    )
+
+    await screen.findByTestId('pptx-edit-table-1-0')
+    fireEvent.click(screen.getByTestId('pptx-edit-cell-1-0-0-1'))
+    fireEvent.click(screen.getByTestId('pptx-edit-cell-bold-1-0'))
+    fireEvent.click(screen.getByTestId('pptx-edit-cell-italic-1-0'))
+    fireEvent.click(screen.getByTestId('pptx-edit-cell-align-center-1-0'))
+    fireEvent.change(screen.getByTestId('pptx-edit-cell-fontsize-1-0'), {
+      target: { value: '20' },
+    })
+    fireEvent.change(screen.getByTestId('pptx-edit-cell-fill-1-0'), {
+      target: { value: '#DBEAFE' },
+    })
+    fireEvent.change(screen.getByTestId('pptx-edit-cell-color-1-0'), {
+      target: { value: '#c00000' },
+    })
+
+    fireEvent.click(screen.getByTestId('pptx-edit-save'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    const deck = await parsePptxVisual(await saved[0]!.blob.arrayBuffer())
+    const table = deck.slides[0]?.shapes.find((shape) => shape.kind === 'table')
+    expect(table?.kind).toBe('table')
+    if (table?.kind !== 'table') return
+    expect(table.cellStyles?.[0]?.[1]).toMatchObject({
+      fontSizePt: 20,
+      bold: true,
+      italic: true,
+      underline: false,
+      color: '#C00000',
+      align: 'center',
+      fill: '#DBEAFE',
+    })
+    expect(table.cellStyles?.[0]?.[0]).toMatchObject({ bold: false, fill: null })
+  })
+
   it('支持新增文本框、修改样式、删除原有文本框并写回编辑稿', async () => {
     const bytes = await makePptx()
     const saved: { blob: Blob; name: string }[] = []
