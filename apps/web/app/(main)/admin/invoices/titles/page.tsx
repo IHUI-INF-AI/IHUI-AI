@@ -113,9 +113,9 @@ export default function AdminInvoiceTitlesPage() {
     }
     saveMut.mutate()
   }
-  function handleDelete(t: InvoiceTitle) {
+  function handleDelete(row: InvoiceTitle) {
     void confirmDialog({ title: t('confirmDelete') }).then((ok) => {
-      if (ok) deleteMut.mutate(t.id)
+      if (ok) deleteMut.mutate(row.id)
     })
   }
 
@@ -125,36 +125,36 @@ export default function AdminInvoiceTitlesPage() {
     {
       key: 'titleName',
       title: t('colTitle'),
-      render: (t) => <span className="font-medium">{t.titleName}</span>,
+      render: (row) => <span className="font-medium">{row.titleName}</span>,
     },
     {
       key: 'titleType',
       title: t('colType'),
-      render: (t) => (
+      render: (row) => (
         <span
           className={cn(
             'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
-            t.titleType === 'company'
+            row.titleType === 'company'
               ? 'bg-primary/10 text-primary'
               : 'bg-muted text-muted-foreground',
           )}
         >
-          {t.titleType === 'company' ? t('company') : t('individual')}
+          {row.titleType === 'company' ? t('company') : t('individual')}
         </span>
       ),
     },
     {
       key: 'taxNo',
       title: t('colTaxNo'),
-      render: (t) => (
-        <span className="font-mono text-label text-muted-foreground">{t.taxNo || '—'}</span>
+      render: (row) => (
+        <span className="font-mono text-label text-muted-foreground">{row.taxNo || '—'}</span>
       ),
     },
     {
       key: 'isDefault',
       title: t('colDefault'),
-      render: (t) =>
-        t.isDefault ? (
+      render: (row) =>
+        row.isDefault ? (
           <span className="inline-flex items-center rounded-md bg-emerald-500/10 px-2 py-0.5 text-label font-medium text-emerald-600">
             {t('isDefault')}
           </span>
@@ -165,9 +165,9 @@ export default function AdminInvoiceTitlesPage() {
     {
       key: 'createdAt',
       title: t('colCreatedAt'),
-      render: (t) => (
+      render: (row) => (
         <span className="text-label text-muted-foreground">
-          {formatShortDateWithYear(t.createdAt, locale)}
+          {formatShortDateWithYear(row.createdAt, locale)}
         </span>
       ),
     },
@@ -175,16 +175,16 @@ export default function AdminInvoiceTitlesPage() {
       key: 'action',
       title: t('actions'),
       align: 'right',
-      render: (t) => (
+      render: (row) => (
         <div className="flex items-center justify-end gap-1">
           <Tooltip content={t('edit')}>
-            <Button variant="ghost" size="sm" onClick={() => openEdit(t)}>
+            <Button variant="ghost" size="sm" onClick={() => openEdit(row)}>
               <Edit className="h-4 w-4" />
             </Button>
           </Tooltip>
           <Tooltip content={t('delete')}>
             <span className="inline-flex">
-              <RowDeleteButton onClick={() => handleDelete(t)} disabled={deleteMut.isPending} />
+              <RowDeleteButton onClick={() => handleDelete(row)} disabled={deleteMut.isPending} />
             </span>
           </Tooltip>
         </div>
@@ -205,7 +205,7 @@ export default function AdminInvoiceTitlesPage() {
       <DataTable
         columns={columns}
         data={rows}
-        rowKey={(t) => t.id}
+        rowKey={(row) => row.id}
         loading={isLoading}
         // 接口未配置与“暂无抬头”分开：前者是功能没接上。
         emptyState={
