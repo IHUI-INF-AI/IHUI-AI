@@ -250,14 +250,12 @@ export function TiptapToolbar({
               onClick={() => editor.chain().focus().setTextAlign('right').run()}
               active={editor.isActive({ textAlign: 'right' })}
             />
-            {!docxMode ? (
-              <ToolbarBtn
-                icon={AlignJustify}
-                title={t('alignJustify')}
-                onClick={() => editor.chain().focus().setTextAlign('justify').run()}
-                active={editor.isActive({ textAlign: 'justify' })}
-              />
-            ) : null}
+            <ToolbarBtn
+              icon={AlignJustify}
+              title={t('alignJustify')}
+              onClick={() => editor.chain().focus().setTextAlign('justify').run()}
+              active={editor.isActive({ textAlign: 'justify' })}
+            />
           </>
         ) : null}
         {!docxMode ? (
