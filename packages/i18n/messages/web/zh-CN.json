@@ -11281,6 +11281,22 @@
       "chooseJson": "点击选择 .json 文件",
       "cancel": "取消",
       "confirmImport": "确认导入"
+    },
+    "userStatPage": {
+      "title": "用户统计",
+      "subtitle": "用户增长、活跃与留存指标",
+      "totalUsers": "用户总数",
+      "todayNew": "今日新增",
+      "weekNew": "本周新增",
+      "monthNew": "本月新增",
+      "dau": "日活跃",
+      "mau": "月活跃",
+      "retention7d": "7 日留存",
+      "retention30d": "30 日留存",
+      "growthTrend": "用户增长趋势",
+      "noData": "暂无数据",
+      "roleDist": "角色分布",
+      "regionTop": "地域分布 Top"
     }
   },
   "connectors": {

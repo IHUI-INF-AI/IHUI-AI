@@ -6,7 +6,7 @@
 
 import { unwrapApiResult } from '@/lib/api-result'
 import { useQuery } from '@tanstack/react-query'
-import { useLocale } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { UserCheck, UserPlus, Activity, Users, MapPin, Shield } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
@@ -35,6 +35,7 @@ const FALLBACK: UserStatResponse = {
 }
 
 export default function UserStatPage() {
+  const t = useTranslations('admin.userStatPage')
   const locale = useLocale()
   const { data, isLoading } = useQuery({
     queryKey: ['admin', 'stats', 'users'],
@@ -54,31 +55,31 @@ export default function UserStatPage() {
       <AdminPageHeading
         icon={Users}
         titleClassName="flex items-center gap-2"
-        title="用户统计"
-        subtitle="用户增长、活跃与留存指标"
+        title={t('title')}
+        subtitle={t('subtitle')}
       />
 
       <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-4">
         <StatCard
-          title="用户总数"
+          title={t('totalUsers')}
           value={numFmt.format(stats.overview.totalUsers)}
           icon={Users}
           loading={isLoading}
         />
         <StatCard
-          title="今日新增"
+          title={t('todayNew')}
           value={numFmt.format(stats.overview.todayNew)}
           icon={UserPlus}
           loading={isLoading}
         />
         <StatCard
-          title="本周新增"
+          title={t('weekNew')}
           value={numFmt.format(stats.overview.weekNew)}
           icon={UserPlus}
           loading={isLoading}
         />
         <StatCard
-          title="本月新增"
+          title={t('monthNew')}
           value={numFmt.format(stats.overview.monthNew)}
           icon={UserPlus}
           loading={isLoading}
@@ -87,25 +88,25 @@ export default function UserStatPage() {
 
       <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-4">
         <StatCard
-          title="日活跃"
+          title={t('dau')}
           value={numFmt.format(stats.overview.dau)}
           icon={Activity}
           loading={isLoading}
         />
         <StatCard
-          title="月活跃"
+          title={t('mau')}
           value={numFmt.format(stats.overview.mau)}
           icon={Activity}
           loading={isLoading}
         />
         <StatCard
-          title="7 日留存"
+          title={t('retention7d')}
           value={`${stats.overview.retention7d}%`}
           icon={UserCheck}
           loading={isLoading}
         />
         <StatCard
-          title="30 日留存"
+          title={t('retention30d')}
           value={`${stats.overview.retention30d}%`}
           icon={UserCheck}
           loading={isLoading}
@@ -114,7 +115,7 @@ export default function UserStatPage() {
 
       <section className="space-y-3 rounded-lg p-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-semibold">用户增长趋势</h2>
+          <h2 className="text-base font-semibold">{t('growthTrend')}</h2>
         </div>
         {isLoading ? (
           <div className="grid grid-cols-7 gap-2">
@@ -128,7 +129,7 @@ export default function UserStatPage() {
           </div>
         ) : stats.growth.length === 0 ? (
           <div className="rounded-md py-10 text-center text-body text-muted-foreground">
-            暂无数据
+            {t('noData')}
           </div>
         ) : (
           <div className="grid grid-cols-7 gap-2">
@@ -156,11 +157,11 @@ export default function UserStatPage() {
         <section className="space-y-3 rounded-lg p-3">
           <h2 className="flex items-center gap-2 text-base font-semibold">
             <Shield className="h-4 w-4 text-primary" />
-            角色分布
+            {t('roleDist')}
           </h2>
           {stats.byRole.length === 0 ? (
             <div className="rounded-md py-8 text-center text-body text-muted-foreground">
-              暂无数据
+              {t('noData')}
             </div>
           ) : (
             <div className="space-y-2">
@@ -188,11 +189,11 @@ export default function UserStatPage() {
         <section className="space-y-3 rounded-lg p-3">
           <h2 className="flex items-center gap-2 text-base font-semibold">
             <MapPin className="h-4 w-4 text-primary" />
-            地域分布 Top
+            {t('regionTop')}
           </h2>
           {stats.byRegion.length === 0 ? (
             <div className="rounded-md py-8 text-center text-body text-muted-foreground">
-              暂无数据
+              {t('noData')}
             </div>
           ) : (
             <div className="space-y-2">

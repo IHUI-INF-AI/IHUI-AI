@@ -11311,6 +11311,22 @@
       "chooseJson": ".json ファイルをクリックして選択",
       "cancel": "キャンセル",
       "confirmImport": "インポートを確認"
+    },
+    "userStatPage": {
+      "title": "ユーザー統計",
+      "subtitle": "ユーザー成長・アクティブ・定着指標",
+      "totalUsers": "総ユーザー数",
+      "todayNew": "本日の新規",
+      "weekNew": "今週の新規",
+      "monthNew": "今月の新規",
+      "dau": "日次アクティブ",
+      "mau": "月次アクティブ",
+      "retention7d": "7日定着率",
+      "retention30d": "30日定着率",
+      "growthTrend": "ユーザー成長推移",
+      "noData": "データなし",
+      "roleDist": "ロール分布",
+      "regionTop": "地域別上位"
     }
   },
   "connectors": {

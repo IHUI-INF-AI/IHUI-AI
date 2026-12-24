@@ -11281,6 +11281,22 @@
       "chooseJson": "點擊選擇 .json 檔案",
       "cancel": "取消",
       "confirmImport": "確認匯入"
+    },
+    "userStatPage": {
+      "title": "使用者統計",
+      "subtitle": "使用者成長、活躍與留存指標",
+      "totalUsers": "使用者總數",
+      "todayNew": "今日新增",
+      "weekNew": "本週新增",
+      "monthNew": "本月新增",
+      "dau": "日活躍",
+      "mau": "月活躍",
+      "retention7d": "7 日留存",
+      "retention30d": "30 日留存",
+      "growthTrend": "使用者成長趨勢",
+      "noData": "暫無資料",
+      "roleDist": "角色分布",
+      "regionTop": "地域分布 Top"
     }
   },
   "connectors": {

@@ -11281,6 +11281,22 @@
       "chooseJson": "Click to choose a .json file",
       "cancel": "Cancel",
       "confirmImport": "Confirm import"
+    },
+    "userStatPage": {
+      "title": "User Statistics",
+      "subtitle": "User growth, activity, and retention metrics",
+      "totalUsers": "Total users",
+      "todayNew": "New today",
+      "weekNew": "New this week",
+      "monthNew": "New this month",
+      "dau": "Daily active",
+      "mau": "Monthly active",
+      "retention7d": "7-day retention",
+      "retention30d": "30-day retention",
+      "growthTrend": "User growth trend",
+      "noData": "No data",
+      "roleDist": "Role distribution",
+      "regionTop": "Top regions"
     }
   },
   "connectors": {
