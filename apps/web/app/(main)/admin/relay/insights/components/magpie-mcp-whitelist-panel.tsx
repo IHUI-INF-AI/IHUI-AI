@@ -6,6 +6,7 @@
  * 平台独占：Web 管理端（桌面运维后台）。
  */
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { KeyRound, Loader2, Save } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
@@ -46,6 +47,7 @@ function parseMcpText(text: string): string[] {
 }
 
 export function MagpieMcpWhitelistPanel() {
+  const t = useTranslations('admin.magpieMcpWhitelist')
   const qc = useQueryClient()
   const [drafts, setDrafts] = React.useState<Record<string, string>>({})
   const q = useQuery({
@@ -81,9 +83,9 @@ export function MagpieMcpWhitelistPanel() {
         delete next[input.id]
         return next
       })
-      toast.success(input.mcp === null ? '已允许该 Key 调用全部 MCP' : 'MCP 白名单已保存')
+      toast.success(input.mcp === null ? t('allowedAllToast') : t('savedToast'))
     },
-    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '保存失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : t('saveFailed')),
   })
 
   const keys = q.data?.keys ?? []
@@ -95,15 +97,15 @@ export function MagpieMcpWhitelistPanel() {
         <div>
           <h2 className="flex items-center gap-1.5 text-body font-medium">
             <KeyRound className="h-4 w-4" aria-hidden />
-            网关 Key MCP 白名单
+            {t('title')}
           </h2>
           <p className="text-label text-muted-foreground">
-            每个网关 Key 可单独限制可调用的 MCP 服务器/工具；留空表示允许全部。支持
-            <code className="mx-1">服务器名</code>或<code className="mx-1">服务器名/工具名</code>。
+            {t('descPrefix')}
+            <code className="mx-1">{t('serverName')}</code>{t('descOr')}<code className="mx-1">{t('serverToolName')}</code>。
           </p>
         </div>
         <span className="rounded bg-muted px-2 py-0.5 text-label text-muted-foreground">
-          平台独占：Web 管理端
+          {t('platformOnly')}
         </span>
       </div>
 
@@ -112,13 +114,13 @@ export function MagpieMcpWhitelistPanel() {
           {q.isLoading ? (
             <div className="flex items-center gap-2 text-label text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-              加载网关 Key 中…
+              {t('loading')}
             </div>
           ) : q.error ? (
             <p className="text-label text-destructive">{toUserFriendlyMessage(q.error)}</p>
           ) : keys.length === 0 ? (
             <p className="text-label text-muted-foreground">
-              当前管理员还没有网关 Key，请先在 API Key 管理中创建。
+              {t('noKeys')}
             </p>
           ) : (
             keys.map((k) => {
@@ -136,24 +138,23 @@ export function MagpieMcpWhitelistPanel() {
                         </code>
                         {!k.enabled && (
                           <span className="rounded bg-amber-500/10 px-1.5 py-0.5 text-label font-normal text-amber-600">
-                            已停用
+                            {t('disabled')}
                           </span>
                         )}
                       </div>
                       <p className="text-label text-muted-foreground">
-                        模型：{k.modelsUnrestricted ? '全部' : `${k.modelCount} 个`} · MCP：
-                        {k.mcpAll ? '全部（未限制）' : `${k.mcp.length} 项白名单`}
+                        {t('summary', { models: k.modelsUnrestricted ? t('modelAll') : t('modelCount', { count: k.modelCount }), mcp: k.mcpAll ? t('mcpAll') : t('mcpWhitelist', { count: k.mcp.length }) })}
                       </p>
                     </div>
                   </div>
                   <div className="flex flex-wrap items-end gap-2">
                     <div className="min-w-56 flex-1 space-y-1">
-                      <Label htmlFor={`mcp-${k.id}`}>MCP 白名单（逗号或空格分隔，留空=全部）</Label>
+                      <Label htmlFor={`mcp-${k.id}`}>{t('mcpLabel')}</Label>
                       <Input
                         id={`mcp-${k.id}`}
                         value={draft}
                         onChange={(e) => setDrafts((prev) => ({ ...prev, [k.id]: e.target.value }))}
-                        placeholder="例如 ihui-magpie-search, ihui-magpie-artifacts/publish_artifact"
+                        placeholder={t('mcpPlaceholder')}
                       />
                     </div>
                     <Button
@@ -171,12 +172,12 @@ export function MagpieMcpWhitelistPanel() {
                       ) : (
                         <Save className="h-4 w-4" aria-hidden />
                       )}
-                      保存
+                      {t('save')}
                     </Button>
                   </div>
                   {servers.length > 0 && (
                     <div className="flex flex-wrap items-center gap-1.5 text-label">
-                      <span className="text-muted-foreground">已配置 MCP：</span>
+                      <span className="text-muted-foreground">{t('configured')}</span>
                       {servers.map((s) => (
                         <button
                           key={s.name}
