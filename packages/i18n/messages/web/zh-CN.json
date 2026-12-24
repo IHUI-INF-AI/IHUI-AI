@@ -7102,14 +7102,6 @@
     },
     "title": "管理后台",
     "oauthApps": {
-      "0": "O",
-      "1": "A",
-      "2": "u",
-      "3": "t",
-      "4": "h",
-      "5": " ",
-      "6": "应",
-      "7": "用",
       "title": "OAuth 应用管理",
       "subtitle": "管理开放平台 OAuth 应用",
       "create": "新建应用",
@@ -12618,7 +12610,16 @@
     "createdLabel": "发布于",
     "updatedLabel": "更新时间",
     "favorited": "已收藏",
-    "favoriteFailed": "收藏操作失败，请稍后重试"
+    "favoriteFailed": "收藏操作失败，请稍后重试",
+    "officialUrl": "官网",
+    "source": "来源",
+    "language": "语言 / 技术栈",
+    "license": "许可证",
+    "intro": "详细介绍",
+    "aiReview": "AI 速评",
+    "viewStory": "查看事件脉络",
+    "relatedNews": "相关情报",
+    "relatedSimilar": "同类推荐"
   },
   "aiWorldEditPage": {
     "back": "返回",

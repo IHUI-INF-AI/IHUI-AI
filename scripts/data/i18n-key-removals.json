@@ -27765,6 +27765,83 @@
       ],
       "reason": "2026-12-24 页面治理 9.34:web 端死键清理。scan-dead-i18n-keys 按 9.33 修复后的扫描面判定这 169 键在 web 源码与共享消费方零引用;五语言同批摘除并回收空父容器,不涉及在线页面渲染路径。",
       "until": "2027-06-24"
+    },
+    {
+      "file": "packages/i18n/messages/web/zh-CN.json",
+      "keys": [
+        "admin.oauthApps.0",
+        "admin.oauthApps.1",
+        "admin.oauthApps.2",
+        "admin.oauthApps.3",
+        "admin.oauthApps.4",
+        "admin.oauthApps.5",
+        "admin.oauthApps.6",
+        "admin.oauthApps.7"
+      ],
+      "reason": "2026-12-24 页面治理 9.39:清理 admin.oauthApps 命名空间中被字符串展开写入的数字垃圾键(0/1/2… 分别存单字符 \"O\"/\"A\"/\"u\"…)，非真实文案键；五语言键集合不一致导致 check-i18n-keys parity 恒红，删除后五语言该命名空间均为 26 枚正式文案键。",
+      "until": "2027-06-24"
+    },
+    {
+      "file": "packages/i18n/messages/web/en.json",
+      "keys": [
+        "admin.oauthApps.0",
+        "admin.oauthApps.1",
+        "admin.oauthApps.2",
+        "admin.oauthApps.3",
+        "admin.oauthApps.4",
+        "admin.oauthApps.5",
+        "admin.oauthApps.6",
+        "admin.oauthApps.7",
+        "admin.oauthApps.8",
+        "admin.oauthApps.9"
+      ],
+      "reason": "2026-12-24 页面治理 9.39:清理 admin.oauthApps 命名空间中被字符串展开写入的数字垃圾键(0/1/2… 分别存单字符 \"O\"/\"A\"/\"u\"…)，非真实文案键；五语言键集合不一致导致 check-i18n-keys parity 恒红，删除后五语言该命名空间均为 26 枚正式文案键。",
+      "until": "2027-06-24"
+    },
+    {
+      "file": "packages/i18n/messages/web/zh-TW.json",
+      "keys": [
+        "admin.oauthApps.0",
+        "admin.oauthApps.1",
+        "admin.oauthApps.2",
+        "admin.oauthApps.3",
+        "admin.oauthApps.4",
+        "admin.oauthApps.5",
+        "admin.oauthApps.6",
+        "admin.oauthApps.7"
+      ],
+      "reason": "2026-12-24 页面治理 9.39:清理 admin.oauthApps 命名空间中被字符串展开写入的数字垃圾键(0/1/2… 分别存单字符 \"O\"/\"A\"/\"u\"…)，非真实文案键；五语言键集合不一致导致 check-i18n-keys parity 恒红，删除后五语言该命名空间均为 26 枚正式文案键。",
+      "until": "2027-06-24"
+    },
+    {
+      "file": "packages/i18n/messages/web/ja.json",
+      "keys": [
+        "admin.oauthApps.0",
+        "admin.oauthApps.1",
+        "admin.oauthApps.2",
+        "admin.oauthApps.3",
+        "admin.oauthApps.4",
+        "admin.oauthApps.5",
+        "admin.oauthApps.6",
+        "admin.oauthApps.7",
+        "admin.oauthApps.8"
+      ],
+      "reason": "2026-12-24 页面治理 9.39:清理 admin.oauthApps 命名空间中被字符串展开写入的数字垃圾键(0/1/2… 分别存单字符 \"O\"/\"A\"/\"u\"…)，非真实文案键；五语言键集合不一致导致 check-i18n-keys parity 恒红，删除后五语言该命名空间均为 26 枚正式文案键。",
+      "until": "2027-06-24"
+    },
+    {
+      "file": "packages/i18n/messages/web/ko.json",
+      "keys": [
+        "admin.oauthApps.0",
+        "admin.oauthApps.1",
+        "admin.oauthApps.2",
+        "admin.oauthApps.3",
+        "admin.oauthApps.4",
+        "admin.oauthApps.5",
+        "admin.oauthApps.6"
+      ],
+      "reason": "2026-12-24 页面治理 9.39:清理 admin.oauthApps 命名空间中被字符串展开写入的数字垃圾键(0/1/2… 分别存单字符 \"O\"/\"A\"/\"u\"…)，非真实文案键；五语言键集合不一致导致 check-i18n-keys parity 恒红，删除后五语言该命名空间均为 26 枚正式文案键。",
+      "until": "2027-06-24"
     }
   ]
 }

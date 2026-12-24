@@ -311,7 +311,9 @@ export default function AiWorldDetailPage() {
                   className="flex items-center justify-between gap-2 rounded-xl bg-muted/50 p-3 transition-colors hover:bg-muted"
                 >
                   <span className="min-w-0">
-                    <span className="block text-label text-muted-foreground">官网</span>
+                    <span className="block text-label text-muted-foreground">
+                      {t('aiWorldDetailPage.officialUrl')}
+                    </span>
                     <span className="block truncate text-body font-medium text-primary">
                       {data.officialUrl}
                     </span>
@@ -321,19 +323,25 @@ export default function AiWorldDetailPage() {
               ) : null}
               {data.source ? (
                 <div className="rounded-xl bg-muted/50 p-3">
-                  <p className="text-label text-muted-foreground">来源</p>
+                  <p className="text-label text-muted-foreground">
+                    {t('aiWorldDetailPage.source')}
+                  </p>
                   <p className="text-body font-medium">{data.source}</p>
                 </div>
               ) : null}
               {data.language ? (
                 <div className="rounded-xl bg-muted/50 p-3">
-                  <p className="text-label text-muted-foreground">语言 / 技术栈</p>
+                  <p className="text-label text-muted-foreground">
+                    {t('aiWorldDetailPage.language')}
+                  </p>
                   <p className="text-body font-medium">{data.language}</p>
                 </div>
               ) : null}
               {data.license ? (
                 <div className="rounded-xl bg-muted/50 p-3">
-                  <p className="text-label text-muted-foreground">许可证</p>
+                  <p className="text-label text-muted-foreground">
+                    {t('aiWorldDetailPage.license')}
+                  </p>
                   <p className="text-body font-medium">{data.license}</p>
                 </div>
               ) : null}
@@ -360,7 +368,7 @@ export default function AiWorldDetailPage() {
           ) : null}
 
           <section className="space-y-3">
-            <h3 className="text-title font-semibold">详细介绍</h3>
+            <h3 className="text-title font-semibold">{t('aiWorldDetailPage.intro')}</h3>
             {data.content ? (
               <p className="whitespace-pre-wrap text-body leading-relaxed">{data.content}</p>
             ) : (
@@ -371,7 +379,7 @@ export default function AiWorldDetailPage() {
           {isNews && (score !== null || reason) ? (
             <section className="space-y-2 rounded-xl bg-muted/50 p-4">
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-title font-semibold">AI 速评</h3>
+                <h3 className="text-title font-semibold">{t('aiWorldDetailPage.aiReview')}</h3>
                 {score !== null ? (
                   <span className="text-label font-semibold text-primary">
                     AI {Math.round(score)}
@@ -382,7 +390,7 @@ export default function AiWorldDetailPage() {
                     href={`/news/story/${storyPublicId}`}
                     className="text-label text-primary hover:underline"
                   >
-                    查看事件脉络
+                    {t('aiWorldDetailPage.viewStory')}
                   </Link>
                 ) : null}
               </div>
@@ -398,7 +406,11 @@ export default function AiWorldDetailPage() {
 
           {related.length > 0 ? (
             <section className="space-y-3">
-              <h3 className="text-title font-semibold">{isNews ? '相关情报' : '同类推荐'}</h3>
+              <h3 className="text-title font-semibold">
+                {isNews
+                  ? t('aiWorldDetailPage.relatedNews')
+                  : t('aiWorldDetailPage.relatedSimilar')}
+              </h3>
               <div className="grid grid-cols-2 gap-3 min-[640px]:grid-cols-4">
                 {related.map((item) => {
                   const relatedCover = resolveAiWorldCover(item.coverImage, item.kind, item.id)
