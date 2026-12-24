@@ -17,6 +17,7 @@ import type { ArtifactShareRecord } from './relay-magpie-artifacts-share.js'
 
 const COMMENTS_FILE = 'share-comments.json'
 const COMMENTS_LOCK = '.share-comments-lock'
+const COMMENTS_EVENTS_FILE = 'share-comment-events.jsonl'
 const MAX_COMMENTS = 1000
 const MAX_COMMENT = 2000
 const MAX_BY = 200
@@ -266,11 +267,64 @@ export async function readShareCommentsSeq(artifactId: string): Promise<number> 
   return withCommentsLock(artifactId, async (state) => state.seq)
 }
 
-/** 链接被取下后清空评论，避免同一制品重新分享时旧评论串到新链接。 */
+/** 链接被取下后清空评论与事件日志，避免同一制品重新分享时旧评论/旧增量串到新链接。 */
 export async function clearShareComments(artifactId: string): Promise<void> {
   await withCommentsLock(artifactId, async (_state, path, folder) => {
     await writeState(path, folder, emptyState())
+    await fs.rm(join(folder, COMMENTS_EVENTS_FILE), { force: true }).catch(() => undefined)
   })
+}
+
+/** 评论增量以 JSON 行追加到制品目录，供其它进程上的 SSE 连接按偏移量尾随。 */
+async function appendCommentJournal(
+  folder: string,
+  payload: Record<string, unknown>,
+): Promise<void> {
+  await fs.appendFile(join(folder, COMMENTS_EVENTS_FILE), `${JSON.stringify(payload)}\n`, {
+    encoding: 'utf8',
+    mode: 0o600,
+  })
+}
+
+/** 当前事件日志长度；新 SSE 连接从这里开始，只推送连接之后发生的增量。 */
+export async function shareCommentEventsOffset(artifactId: string): Promise<number> {
+  try {
+    const st = await fs.stat(join(artifactFolder(artifactId), COMMENTS_EVENTS_FILE))
+    return st.size
+  } catch {
+    return 0
+  }
+}
+
+/** 从字节偏移读取完整 JSON 行（只消费到最后一个换行，半行留到下次）。 */
+export async function readShareCommentEventsSince(
+  artifactId: string,
+  offset: number,
+): Promise<{ events: Record<string, unknown>[]; offset: number }> {
+  let buf: Buffer
+  try {
+    buf = await fs.readFile(join(artifactFolder(artifactId), COMMENTS_EVENTS_FILE))
+  } catch {
+    return { events: [], offset }
+  }
+  let start = offset
+  if (buf.length < start) start = 0
+  const chunk = buf.subarray(start)
+  const lastNewline = chunk.lastIndexOf(0x0a)
+  if (lastNewline < 0) return { events: [], offset: start }
+  const events: Record<string, unknown>[] = []
+  for (const line of chunk.subarray(0, lastNewline).toString('utf8').split('\n')) {
+    if (!line.trim()) continue
+    try {
+      const parsed: unknown = JSON.parse(line)
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        events.push(parsed as Record<string, unknown>)
+      }
+    } catch {
+      // 跳过损坏行，不影响后续事件
+    }
+  }
+  return { events, offset: start + lastNewline + 1 }
 }
 
 function fail(status: number, code: string, message: string): never {
@@ -297,6 +351,10 @@ export async function handleShareComments(
   return withCommentsLock(share.artifactId, async (state, path, folder) => {
     const save = async (): Promise<void> => {
       await writeState(path, folder, state)
+    }
+    const tell = async (payload: Record<string, unknown>): Promise<void> => {
+      await appendCommentJournal(folder, payload)
+      emitShareComments(share.id, payload)
     }
     const count = (pred: (row: ShareCommentRow) => boolean): number =>
       state.rows.reduce((n, row) => (pred(row) ? n + 1 : n), 0)
@@ -374,7 +432,7 @@ export async function handleShareComments(
       const said = parent
         ? { id: parent, reply: commentOf(row, viewer) }
         : { thread: threadOf(row, viewer) }
-      emitShareComments(share.id, said)
+      await tell(said)
       return { ...said, id: row.id, threadId: parent || row.id }
     }
     if (op === 'resolve' || op === 'delete') {
@@ -390,13 +448,13 @@ export async function handleShareComments(
         row.resolved = Boolean(body.resolved)
         state.seq += 1
         await save()
-        emitShareComments(share.id, { id: tid, resolved: row.resolved })
+        await tell({ id: tid, resolved: row.resolved })
         return { resolved: row.resolved }
       }
       state.rows = state.rows.filter((entry) => entry.id !== tid && entry.parent !== tid)
       state.seq += 1
       await save()
-      emitShareComments(share.id, { gone: tid })
+      await tell({ gone: tid })
       return { deleted: true }
     }
     if (op === 'purge') {
@@ -412,7 +470,7 @@ export async function handleShareComments(
       const deleted = had - state.rows.length
       if (deleted) state.seq += 1
       await save()
-      if (deleted) emitShareComments(share.id, { purged: who })
+      if (deleted) await tell({ purged: who })
       return { deleted }
     }
     fail(400, 'invalid_argument', 'unknown comments op')

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { appendFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import Fastify from 'fastify'
@@ -760,6 +760,92 @@ describe('owner magpie bearer token for link comments (batch 432)', () => {
       expect(finalBody.threads.map((t) => t.id)).toEqual([agentThread.thread.id])
       expect(finalBody.threads[0]!.resolved).toBe(false)
     } finally {
+      await server.close()
+    }
+  })
+})
+
+describe('cross-process comment events journal (batch 433)', () => {
+  it('streams journal lines written by another process over the link comment SSE', async () => {
+    const server = await newServer()
+    const abort = new AbortController()
+    try {
+      const caller = { dir: work, agent: 'claude' }
+      const pub = await publishArtifact(
+        { html: '<!doctype html><title>Cross process</title><p>Shared journal</p>' },
+        caller,
+      )
+      const shared = await callArtifactsMcpTool(
+        'share_artifact',
+        { id: pub.meta.id, comments: true, action: 'share' },
+        caller,
+      )
+      const shareId = (shared.structuredContent as { shareId: string }).shareId
+      const record = await resolveSharedArtifact(shareId)
+      await callArtifactsMcpTool(
+        'share_artifact',
+        { id: pub.meta.id, action: 'set_access', default_role: 'comment' },
+        caller,
+      )
+      const page = await pageConfig(server, shareId)
+      const token = page.cfg.commentToken!
+      const base = process.env.RELAY_MAGPIE_PUBLIC_URL!
+      const res = await fetch(
+        `${base}/api/shares/${shareId}/rt/comments/events?t=${encodeURIComponent(token)}`,
+        { signal: abort.signal },
+      )
+      expect(res.status).toBe(200)
+      const reader = res.body!.getReader()
+      const decoder = new TextDecoder()
+      let acc = ''
+      const waitFor = async (marker: string) => {
+        const deadline = Date.now() + 4000
+        while (!acc.includes(marker)) {
+          const left = deadline - Date.now()
+          if (left <= 0) throw new Error(`comments SSE timeout waiting ${marker}: ${acc}`)
+          const timeout = new Promise<never>((_, reject) =>
+            setTimeout(() => reject(new Error(`comments SSE timeout: ${acc}`)), left),
+          )
+          const chunk = await Promise.race([reader.read(), timeout])
+          if (chunk.done) throw new Error(`comments SSE ended early: ${acc}`)
+          acc += decoder.decode(chunk.value, { stream: true })
+        }
+      }
+      await waitFor(': connected')
+
+      const journal = join(
+        process.env.RELAY_MAGPIE_ARTIFACTS_DIR!,
+        record!.artifactId,
+        'share-comment-events.jsonl',
+      )
+      appendFileSync(
+        journal,
+        `${JSON.stringify({
+          thread: {
+            id: 'external-thread',
+            authorId: 'v-remote',
+            authorName: 'Remote',
+            owner: false,
+            resolved: false,
+            created: 1,
+            here: true,
+            version: 0,
+            comments: [],
+          },
+        })}\n`,
+        'utf8',
+      )
+      await waitFor('external-thread')
+
+      const created = await commentCall(server, shareId, {
+        t: token,
+        op: 'create',
+        text: 'journaled local comment',
+      })
+      expect(created.statusCode).toBe(200)
+      await waitFor('journaled local comment')
+    } finally {
+      abort.abort()
       await server.close()
     }
   })

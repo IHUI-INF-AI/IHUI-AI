@@ -8,8 +8,8 @@
 
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/miniapp-taro/scripts/generate-ui-routes.mjs
-// sourceCommit: 7d85c4d21a1785acc5eec992f3d948a44b0ad9a4
-// inputsSha256: 6292204d4f0a81101225a8d2f53ff4a2767d3f192c72531e7df6e4869591a06a
+// sourceCommit: 3536da3e8914e7bf02411b0c21e0637c32aaef0d
+// inputsSha256: 2d01f48834a514cfcb388d4c2687344754fac630538725cc5ff1aace708aa1bb
 // input: apps/miniapp-taro/src/api/distribution-normalize.ts 029f745497e0932335f349928a9fc2a2f62dd9e8f0bc089e50ceb2d0492f9c98
 // input: apps/miniapp-taro/src/api/index.ts 25efa81af5a318ef2824026581257593d40b2b9651148e3daf39b649b118241b
 // input: apps/miniapp-taro/src/api/master-stream.ts f6120ab658c828c8e31196a4834d59f82d84928f1b9558137f01521d43f9bbb0
@@ -738,7 +738,8 @@
 // input: apps/miniapp-taro/src/pkg-user/edu-teacher-study-plan/index.tsx 3a289cb7468fa811f2fde76e20907d548e7a33aabf7f73364050d985a20d6173
 // input: apps/miniapp-taro/src/pkg-user/fans/index.config.ts 7311b4e06c791b6d7f638bef538c6af67dbc89f22b967ebc96f5ce5e5ab75eaf
 // input: apps/miniapp-taro/src/pkg-user/fans/index.tsx 0546f0a5baa4298b9fb5d04d1422c5dacda01f09badbaa7ec3b3d7564d11673a
-// input: apps/miniapp-taro/src/pkg-user/finance-ai-hub/index.tsx 97bb42ce09d47291d7ffe46d7e91921ecb1a5062f65d1ee78ad99e03cedabbf1
+// input: apps/miniapp-taro/src/pkg-user/finance-ai-hub/index.config.ts c011666c341bc5d15e9a037fd710871e144e1ffd977c28f9db216a9ca1718d56
+// input: apps/miniapp-taro/src/pkg-user/finance-ai-hub/index.tsx 14a11b955a630757683a82d368f1306b1a5bf2566f271b86c0cd5df58c17fdad
 // input: apps/miniapp-taro/src/pkg-user/following/index.config.ts c17f5f4bf09110d00ae568437b311ca7ca331436bc8578f6d314671390db3e92
 // input: apps/miniapp-taro/src/pkg-user/following/index.tsx 5dfc8c11686264b7461e9c4ded14d1331c10bd6f4c16963ad93ca7c595703366
 // input: apps/miniapp-taro/src/pkg-user/free-ai/index.tsx 4990eca4f2ac0d38d89602ce19881b2c2a70f766a4e46025740c972f9d5b7fe2
@@ -930,8 +931,8 @@
 // input: apps/miniapp-taro/src/utils/webview-trust.ts b4d4033b91bbb645385ab43a9c9afb17de933574cf11fbf4a60baee201008ee7
 // input: apps/miniapp-taro/src/utils/wechat-login.ts 8bc5b063f72465af04d48cd837629130b2ac556713d5289a2cc6ebbae6dd204a
 // scanned: 782 source files(navigateTo url 参数探测,requiresParams 的依据)
-// skipped: pagesWithoutOwnConfig=355(标题回落 app window / tabBar 文案)
-// generatedAt: 2026-12-23T19:02:08.806Z
+// skipped: pagesWithoutOwnConfig=354(标题回落 app window / tabBar 文案)
+// generatedAt: 2026-12-24T00:29:28.625Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航页面条目:path 为 Taro 导航全路径(含前导斜杠,分包已拼 root) */
@@ -2159,7 +2160,7 @@ export const TARO_UI_ROUTES: readonly TaroUiRouteEntry[] = [
   },
   {
     path: '/pkg-user/finance-ai-hub/index',
-    title: '智汇AI',
+    title: '财务部',
     tab: false,
     subPackageRoot: 'pkg-user',
     requiresParams: false,
