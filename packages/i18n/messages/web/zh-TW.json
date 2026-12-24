@@ -1212,7 +1212,9 @@
     "expandCode": "展開程式碼",
     "collapseCode": "收合程式碼",
     "imageWithAlt": "圖片: {alt}",
-    "clickEnlargeImage": "點擊放大圖片"
+    "clickEnlargeImage": "點擊放大圖片",
+    "taskCompleted": "已完成",
+    "taskIncomplete": "未完成"
   },
   "about": {
     "ctaDesc": "注冊即得每天 100 智匯值,全模型免費試用,無需信用卡。",
@@ -14761,7 +14763,8 @@
     "pptxSlideshowPrev": "上一張",
     "pptxSlideshowNext": "下一張",
     "pptxSlideshowHint": "方向鍵切換 · Esc 退出",
-    "viewAnnotation": "查看批註：{label}"
+    "viewAnnotation": "查看批註：{label}",
+    "sessionFallbackTitle": "會話"
   },
   "chatHistory": {
     "moveToGroup": "移動到分組",
@@ -26045,7 +26048,9 @@
       "diffAcceptSelected": "套用所選 {count} 項",
       "diffRejectAll": "全部拒絕",
       "navTitle": "裝置管理",
-      "navDesc": "查看已登入的裝置並管理工作階段"
+      "navDesc": "查看已登入的裝置並管理工作階段",
+      "executorDeviceName": "{host} · 桌面端",
+      "executorIssueFailed": "簽發裝置權杖失敗"
     },
     "ringtonePreview": "試聽",
     "ringtoneNames": {
@@ -34708,7 +34713,8 @@
     "planRolledBack": "已回滾",
     "planRollbackFailed": "回滾失敗",
     "planClose": "關閉",
-    "stuckTitle": "載入超過 {seconds} 秒還沒出來"
+    "stuckTitle": "載入超過 {seconds} 秒還沒出來",
+    "pageLoadStuckError": "頁面載入超過 {seconds} 秒仍未完成"
   },
   "plazaMarket": {
     "detailTitle": "需求詳情",

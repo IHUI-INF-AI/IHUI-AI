@@ -1212,7 +1212,9 @@
     "expandCode": "コードを展開",
     "collapseCode": "コードを折りたたむ",
     "imageWithAlt": "画像: {alt}",
-    "clickEnlargeImage": "クリックして画像を拡大"
+    "clickEnlargeImage": "クリックして画像を拡大",
+    "taskCompleted": "完了",
+    "taskIncomplete": "未完了"
   },
   "about": {
     "ctaDesc": "登録で毎日 100 クレジットを獲得、全モデル無料体験、クレジットカード不要。",
@@ -14791,7 +14793,8 @@
     "pptxSlideshowPrev": "前のスライド",
     "pptxSlideshowNext": "次のスライド",
     "pptxSlideshowHint": "矢印キーで切り替え · Esc で終了",
-    "viewAnnotation": "コメントを表示：{label}"
+    "viewAnnotation": "コメントを表示：{label}",
+    "sessionFallbackTitle": "会話"
   },
   "chatHistory": {
     "selectModeAriaLabel": "タスクの複数選択モードを切り替え",
@@ -25846,7 +25849,9 @@
       "diffAcceptSelected": "選択した {count} 件を適用",
       "diffRejectAll": "すべて拒否",
       "navTitle": "デバイス",
-      "navDesc": "ログイン中のデバイスを確認し、セッションを管理します"
+      "navDesc": "ログイン中のデバイスを確認し、セッションを管理します",
+      "executorDeviceName": "{host} · デスクトップ",
+      "executorIssueFailed": "デバイストークンの発行に失敗しました"
     },
     "analyticsEnabled": "利用状況分析",
     "analyticsEnabledDesc": "有効化すると、機能利用統計（クリック、ページアクセス、所要時間などの匿名イベント）を記録して製品の改善に活用します。入力内容、コード、ファイルパスは記録されません。無効化すると即座に報告が停止し、機能には影響しません。",
@@ -34697,7 +34702,8 @@
     "planRolledBack": "ロールバック済み",
     "planRollbackFailed": "ロールバック失敗",
     "planClose": "閉じる",
-    "stuckTitle": "{seconds} 秒を超えてもまだ読み込まれていません"
+    "stuckTitle": "{seconds} 秒を超えてもまだ読み込まれていません",
+    "pageLoadStuckError": "ページの読み込みが {seconds} 秒以上完了しません"
   },
   "plazaMarket": {
     "detailTitle": "募集詳細",

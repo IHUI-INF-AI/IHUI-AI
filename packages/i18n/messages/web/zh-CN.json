@@ -1212,7 +1212,9 @@
     "expandCode": "展开代码",
     "collapseCode": "收起代码",
     "imageWithAlt": "图片: {alt}",
-    "clickEnlargeImage": "点击放大图片"
+    "clickEnlargeImage": "点击放大图片",
+    "taskCompleted": "已完成",
+    "taskIncomplete": "未完成"
   },
   "about": {
     "ctaDesc": "注册即得每天 100 智汇值，全模型免费试用，无需信用卡。",
@@ -14771,7 +14773,8 @@
     "pptxSlideshowPrev": "上一张",
     "pptxSlideshowNext": "下一张",
     "pptxSlideshowHint": "方向键切换 · Esc 退出",
-    "viewAnnotation": "查看批注：{label}"
+    "viewAnnotation": "查看批注：{label}",
+    "sessionFallbackTitle": "会话"
   },
   "chatHistory": {
     "moveToGroup": "移动到分组",
@@ -26055,7 +26058,9 @@
       "diffAcceptSelected": "应用所选 {count} 项",
       "diffRejectAll": "全部拒绝",
       "navTitle": "设备管理",
-      "navDesc": "查看已登录的设备并管理会话"
+      "navDesc": "查看已登录的设备并管理会话",
+      "executorDeviceName": "{host} · 桌面端",
+      "executorIssueFailed": "签发设备令牌失败"
     },
     "ringtonePreview": "试听",
     "ringtoneNames": {
@@ -34708,7 +34713,8 @@
     "planDone": "已完成",
     "planRolledBack": "已回滚",
     "planRollbackFailed": "回滚失败",
-    "planClose": "关闭"
+    "planClose": "关闭",
+    "pageLoadStuckError": "页面加载超过 {seconds} 秒仍未完成"
   },
   "plazaMarket": {
     "detailTitle": "需求详情",

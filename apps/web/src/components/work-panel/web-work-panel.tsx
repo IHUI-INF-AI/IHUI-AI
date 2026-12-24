@@ -292,16 +292,6 @@ const PERMISSION_KINDS = [
   'files',
   'other',
 ] as const
-const PERMISSION_LABELS: Record<string, string> = {
-  camera: '摄像头',
-  microphone: '麦克风',
-  geolocation: '位置',
-  notifications: '通知',
-  clipboard: '剪贴板',
-  files: '文件读写',
-  other: '其他权限',
-}
-
 export function WebWorkPanel() {
   const mounted = useMounted()
   const tw = useTranslations('workPanel')
@@ -342,7 +332,7 @@ export function WebWorkPanel() {
       case 'other':
         return twRef.current('permissionName.other')
       default:
-        return PERMISSION_LABELS[kind] || kind
+        return kind
     }
   }, [])
   // 桌面端判据(IPC 异步注入 ⇒ 必须用就绪钩子,否则首帧误判成 web 端)

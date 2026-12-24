@@ -66,6 +66,8 @@ vi.mock('@/hooks/use-browser-pip-labels', () => ({
     close: 'Close',
     minimize: 'Minimize',
     expandWindow: 'Expand',
+    maximize: 'Maximize',
+    restore: 'Restore',
     expandTask: 'Expand task details',
     collapseTask: 'Collapse task details',
     checkpointLabels: {},
