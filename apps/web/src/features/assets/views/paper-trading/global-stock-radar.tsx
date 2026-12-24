@@ -9,6 +9,7 @@ import * as React from 'react'
 import { fetchApi } from '@/lib/api'
 import { CyberCrystalIcon, CyberGlobeIcon } from './cyber-icons'
 import { createDateFormatter } from '@/lib/date-format'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { createNumberFormatter, formatNumber } from '@/lib/format'
 
 type MarketKey = 'cn' | 'hk' | 'us' | 'jp' | 'kr' | 'tw' | 'uk' | 'de' | 'otc'
@@ -92,22 +93,6 @@ function fmtPct(value: number): string {
 function fmtIndexValue(value: number): string {
   if (!Number.isFinite(value) || value <= 0) return '—'
   return formatNumber(value)
-}
-
-function SearchGlyph({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      className={className}
-      aria-hidden="true"
-    >
-      <circle cx="10.5" cy="10.5" r="6.2" />
-      <path d="m15.2 15.2 5 5" strokeLinecap="round" />
-    </svg>
-  )
 }
 
 function QuoteRow({
@@ -341,26 +326,15 @@ export function GlobalStockRadar() {
               )
             })}
           </div>
-          <div className="flex items-center gap-1.5 rounded-md bg-white/[0.06] px-2 py-1">
-            <SearchGlyph className="h-3.5 w-3.5 shrink-0 text-cyan-300/80" />
-            <input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="搜全球股票：代码或名称"
-              aria-label="搜索全球真实股票"
-              className="quant-stock-search-input bg-transparent text-[11px] text-slate-100 outline-none placeholder:text-slate-500"
-            />
-            {query ? (
-              <button
-                type="button"
-                onClick={() => setQuery('')}
-                className="text-[10px] text-slate-400 hover:text-slate-200"
-                aria-label="清除搜索"
-              >
-                清除
-              </button>
-            ) : null}
-          </div>
+          <SearchInput
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="搜全球股票：代码或名称"
+            aria-label="搜索全球真实股票"
+            clearAriaLabel="清除搜索"
+            variant="bare"
+            wrapperClassName="dark quant-stock-search-input shrink-0 [&_[data-search-surface]]:h-8 [&_[data-search-surface]]:gap-1.5 [&_[data-search-surface]]:rounded-md [&_[data-search-surface]]:bg-white/[0.06] [&_[data-search-surface]]:px-2 [&_[data-search-surface]]:focus-within:ring-1 [&_[data-search-surface]]:focus-within:ring-cyan-400/50 [&_input]:text-[11px] [&_input]:text-slate-100 [&_input]:placeholder:text-slate-500 [&_svg]:h-3.5 [&_svg]:w-3.5 [&_svg]:text-cyan-300/80"
+          />
         </div>
 
         {overviewError && !overview ? (

@@ -12,6 +12,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ShieldCheck, ShieldAlert, ChevronDown, ChevronUp } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import { api } from './helpers'
 
@@ -160,9 +161,7 @@ export function AiPaidPolicyCard() {
         </div>
       </CardHeader>
       <CardContent className="px-4 pb-3 pt-1">
-        <p className="text-label text-muted-foreground">
-          {t('desc')}
-        </p>
+        <p className="text-label text-muted-foreground">{t('desc')}</p>
         {policy?.updatedAt && (
           <p className="mt-1 text-size-caption text-muted-foreground">
             {t('updatedAt', { time: new Date(policy.updatedAt).toLocaleString('zh-CN') })}
@@ -175,9 +174,7 @@ export function AiPaidPolicyCard() {
               <div className="text-label text-muted-foreground">{t('loadingChannels')}</div>
             ) : isError ? (
               <div className="space-y-2 rounded-md bg-background p-3 text-label text-destructive">
-                <div>
-                  {error instanceof Error ? toUserFriendlyMessage(error) : t('loadFailed')}
-                </div>
+                <div>{error instanceof Error ? toUserFriendlyMessage(error) : t('loadFailed')}</div>
                 <div className="flex flex-wrap items-center gap-3">
                   {error instanceof Error && error.message.includes('两步验证') && (
                     <Link
@@ -215,11 +212,12 @@ export function AiPaidPolicyCard() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <input
+                  <SearchInput
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder={t('searchPlaceholder')}
-                    className="h-8 min-w-[200px] flex-1 rounded-md border border-line-container bg-background px-2 text-label text-foreground outline-none focus:border-line-focus"
+                    aria-label={t('searchPlaceholder')}
+                    wrapperClassName="min-w-[200px] flex-1"
                   />
                   <span className="text-size-caption text-muted-foreground">
                     {t('selectedCount', { count: draftSelectedCount })}

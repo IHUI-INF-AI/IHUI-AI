@@ -13,11 +13,12 @@ import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt, ListPager } from '@/components/common'
-import { BookOpen, Search, FileText, Loader2 } from 'lucide-react'
+import { BookOpen, FileText, Loader2 } from 'lucide-react'
 
 import { getKnowledgeBaseCategories, listKnowledgeBases } from '@ihui/api-client'
 import { cn } from '@/lib/utils'
-import { Card, CardHeader, CardTitle, CardDescription, CardFooter, Input } from '@ihui/ui-react'
+import { Card, CardHeader, CardTitle, CardDescription, CardFooter } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { createDateFormatter, formatWithDateFormatter } from '@/lib/date-format'
 
 interface KBCategory {
@@ -93,9 +94,7 @@ export default function KnowledgeBasePageClient() {
       <header className="space-y-1">
         <div className="flex items-center gap-2">
           <BookOpen className="h-6 w-6 text-primary" />
-          <h1 className="page-heading">
-            {t('title')}
-          </h1>
+          <h1 className="page-heading">{t('title')}</h1>
         </div>
         <p className="text-label text-muted-foreground">{t('subtitle')}</p>
       </header>
@@ -144,15 +143,13 @@ export default function KnowledgeBasePageClient() {
         </aside>
 
         <div className="min-w-0 flex-1 space-y-4">
-          <div className="relative w-full max-w-md">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={tKb('searchPlaceholder')}
-              className="h-9 pl-8"
-            />
-          </div>
+          <SearchInput
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={tKb('searchPlaceholder')}
+            aria-label={tKb('searchPlaceholder')}
+            wrapperClassName="w-full max-w-md"
+          />
 
           {!ready ? (
             // 登录态确认中 ≠ 未登录:bootstrap 静默刷新还没跑完时就显「请先登录」,
@@ -169,9 +166,7 @@ export default function KnowledgeBasePageClient() {
               {tCommon('loading')}
             </div>
           ) : error ? (
-            <div className="form-error-box">
-              {toUserFriendlyMessage(error)}
-            </div>
+            <div className="form-error-box">{toUserFriendlyMessage(error)}</div>
           ) : items.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
               <FileText className="h-8 w-8 text-muted-foreground" />

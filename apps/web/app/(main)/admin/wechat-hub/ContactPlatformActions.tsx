@@ -9,6 +9,7 @@
 
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useMutation } from '@tanstack/react-query'
 import { Loader2, RefreshCw, UserMinus } from 'lucide-react'
@@ -16,6 +17,8 @@ import { Button } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import { wechatHubApi } from './wechat-hub-api'
 import { ErrorState } from '@/components/common/ErrorState'
+
+type TFn = (key: string, values?: Record<string, string | number>) => string
 
 export default function ContactPlatformActions({
   accountId,
@@ -28,6 +31,7 @@ export default function ContactPlatformActions({
   contactUserId: string | undefined
   onChanged: () => void
 }) {
+  const t = useTranslations('admin.wechatContactActions') as unknown as TFn
   const syncMutation = useMutation({
     mutationFn: () => wechatHubApi.syncContacts(accountId),
     onSuccess: onChanged,
@@ -51,7 +55,7 @@ export default function ContactPlatformActions({
           ) : (
             <RefreshCw className="mr-1 h-3.5 w-3.5" />
           )}
-          从桥同步
+          {t('syncFromBridge')}
         </Button>
         {contactId && contactUserId ? (
           <Button
@@ -65,35 +69,35 @@ export default function ContactPlatformActions({
             ) : (
               <UserMinus className="mr-1 h-3.5 w-3.5" />
             )}
-            删除好友
+            {t('deleteFriend')}
           </Button>
         ) : null}
       </div>
       {syncMutation.data ? (
         <p className="font-[weight:inherit] text-label text-muted-foreground">
           {syncMutation.data.result.ok
-            ? `同步完成：新增 ${syncMutation.data.inserted}，更新 ${syncMutation.data.updated}`
-            : `同步未执行：${syncMutation.data.result.reason ?? syncMutation.data.result.status}`}
+            ? t('syncDone', { inserted: syncMutation.data.inserted, updated: syncMutation.data.updated })
+            : t('syncSkipped', { reason: syncMutation.data.result.reason ?? syncMutation.data.result.status })}
         </p>
       ) : null}
       {syncMutation.isError ? (
         <ErrorState
-          message="同步失败"
-          hint={toFriendlyOr(syncMutation.error, '未知错误')}
+          message={t('syncFailed')}
+          hint={toFriendlyOr(syncMutation.error, t('unknownError'))}
           dense
         />
       ) : null}
       {remoteDeleteMutation.data && !remoteDeleteMutation.data.ok ? (
         <Alert
           variant={remoteDeleteMutation.data.status === 'unsupported' ? 'warning' : 'danger'}
-          title={remoteDeleteMutation.data.status === 'unsupported' ? '当前后端不支持' : '删除失败'}
-          description={remoteDeleteMutation.data.reason ?? '桥未返回原因'}
+          title={remoteDeleteMutation.data.status === 'unsupported' ? t('unsupported') : t('deleteFailed')}
+          description={remoteDeleteMutation.data.reason ?? t('noReason')}
         />
       ) : null}
       {remoteDeleteMutation.isError ? (
         <ErrorState
-          message="删除好友失败"
-          hint={toFriendlyOr(remoteDeleteMutation.error, '未知错误')}
+          message={t('deleteFriendFailed')}
+          hint={toFriendlyOr(remoteDeleteMutation.error, t('unknownError'))}
           dense
         />
       ) : null}

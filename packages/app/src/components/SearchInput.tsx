@@ -148,6 +148,11 @@ interface SearchInputProps {
    * 顶栏搜索按钮这类"按钮 + 弹窗"入口用它:入口只有一个按钮,不允许出现第二个搜索框壳。
    */
   hideTrigger?: boolean
+  /**
+   * 内联输入模式:直接渲染搜索输入井(不渲染常驻触发条与顶部浮层),
+   * 供弹窗/面板内即时筛选使用;外观、清除钮与无障碍契约仍与本组件同源。
+   */
+  inline?: boolean
 }
 
 const CONTAINER_HEIGHT = 40
@@ -267,6 +272,7 @@ export function SearchInput({
   open,
   onOpenChange,
   hideTrigger = false,
+  inline = false,
 }: SearchInputProps) {
   const tokens = getRnTokens(colorScheme)
   const [isVoiceMode, setIsVoiceMode] = useState(false)
@@ -302,15 +308,15 @@ export function SearchInput({
 
   // 面板里才有输入本体(RNW Modal 走 portal,晚于组件树挂载):开面板后等一拍再聚焦
   useEffect(() => {
-    if (!panelOpen) return
+    if (!panelOpen || inline) return
     const timer = setTimeout(() => inputNodeRef.current?.focus?.(), 60)
     return () => clearTimeout(timer)
-  }, [panelOpen])
+  }, [panelOpen, inline])
 
   // Esc 关闭(Web/扩展):面板是独立浮层,按 Esc 收回是键盘用户的唯一退路。
   // RN 端没有物理 Esc,不挂这段(系统返回键由 Modal 的 onRequestClose 承担)。
   useEffect(() => {
-    if (!panelOpen || Platform.OS !== 'web' || typeof document === 'undefined') return
+    if (!panelOpen || inline || Platform.OS !== 'web' || typeof document === 'undefined') return
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
       event.preventDefault()
@@ -318,14 +324,14 @@ export function SearchInput({
     }
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
-  }, [panelOpen, setPanelOpen])
+  }, [panelOpen, setPanelOpen, inline])
 
   // Esc 关闭后焦点回退(Web/扩展):面板是 Modal 浮层,收起时里面的输入框随之卸载,
   // 焦点会掉回 document.body —— 键盘用户按 Esc 收面板后得从页首重新 Tab 一大圈才能回到触发按钮。
   // 打开前记住当时的焦点元素,关闭后还给它(元素已卸载/被导航走就什么也不做)。
   const returnFocusRef = useRef<HTMLElement | null>(null)
   useEffect(() => {
-    if (Platform.OS !== 'web' || typeof document === 'undefined') return
+    if (inline || Platform.OS !== 'web' || typeof document === 'undefined') return
     if (panelOpen) {
       const active = document.activeElement
       returnFocusRef.current =
@@ -337,17 +343,17 @@ export function SearchInput({
     // 面板关掉时把悬停底色清掉:不然下次打开,「取消」会顶着一块没人在悬停的底色
     setCloseHovered(false)
     if (target && target.isConnected) target.focus?.()
-  }, [panelOpen])
+  }, [panelOpen, inline])
 
   // 面板是全站唯一的顶部浮层:任何一个搜索框把它打开,页面上其他搜索条都得让位。
   // 只靠自己的 panelOpen 只能藏自己那一条 —— /search 这类"顶栏按钮 + 页内条"的页面
   // 会同时露出第二条,遮罩一压暗就成了背景里一条一模一样的搜索框(2026-12-18)。
   // 做法:打开时给 body 挂标记,触发条自带 data-search-trigger,由 globals.css 统一隐藏。
   useEffect(() => {
-    if (!panelOpen || Platform.OS !== 'web' || typeof document === 'undefined') return
+    if (!panelOpen || inline || Platform.OS !== 'web' || typeof document === 'undefined') return
     document.body.setAttribute(SEARCH_PANEL_OPEN_ATTR, '')
     return () => document.body.removeAttribute(SEARCH_PANEL_OPEN_ATTR)
-  }, [panelOpen])
+  }, [panelOpen, inline])
 
   const handleSubmit = useCallback(
     (_e: NativeSyntheticEvent<TextInputSubmitEditingEventData>) => {
@@ -398,6 +404,77 @@ export function SearchInput({
 
   const showClear = value.length > 0
   const hintSegments = parsePanelHint(panelHint ?? DEFAULT_PANEL_HINT)
+
+  if (inline) {
+    return (
+      <View
+        style={[
+          styles.container,
+          Platform.OS === 'web' ? WEB_CONTAINER_GEOMETRY : null,
+          { backgroundColor: tokens.surface.inputBg, borderColor: tokens.line.container },
+          containerStyle,
+          disabled ? styles.disabled : null,
+        ]}
+      >
+        {onSearchIconPress ? (
+          <Button
+            variant="icon-muted"
+            size="icon-3xs"
+            style={styles.iconButton}
+            onPress={onSearchIconPress}
+            hitSlop={SEARCH_ICON_HIT_SLOP}
+            accessibilityLabel={accessibilityLabel ?? placeholder ?? '搜索'}
+          >
+            <Search size={ICON_SIZES.sm} color={tokens.text.secondary} />
+          </Button>
+        ) : (
+          <Search size={ICON_SIZES.sm} color={tokens.text.secondary} />
+        )}
+
+        {/* input-exempt: SearchInput 组件本体,搜索框的统一供给方 */}
+        <TextInput
+          ref={bindInputRef}
+          testID={testID}
+          style={[
+            styles.input,
+            { color: tokens.text.primary },
+            Platform.OS === 'web' ? WEB_INPUT_STYLE : null,
+          ]}
+          value={value}
+          onChangeText={onChangeText}
+          placeholder={placeholder}
+          maxLength={maxLength}
+          accessibilityLabel={accessibilityLabel ?? placeholder}
+          placeholderTextColor={tokens.text.tertiary}
+          onFocus={ff.onFocus}
+          onBlur={ff.onBlur}
+          onSubmitEditing={onSubmit ? handleSubmit : undefined}
+          returnKeyType="search"
+          editable={!disabled}
+          autoFocus={autoFocus}
+          autoCorrect={false}
+          autoCapitalize="none"
+          underlineColorAndroid="transparent"
+        />
+
+        {showClear ? (
+          <Button
+            variant="icon-muted"
+            size="icon-3xs"
+            style={styles.iconButton}
+            testID={clearTestID}
+            onPress={handleClear}
+            hitSlop={CLEAR_BUTTON_HIT_SLOP}
+            accessibilityLabel={clearAriaLabel}
+          >
+            <X size={ICON_SIZES.sm} color={tokens.text.secondary} />
+          </Button>
+        ) : null}
+
+        {trailingSlot}
+      </View>
+    )
+  }
 
   return (
     <>

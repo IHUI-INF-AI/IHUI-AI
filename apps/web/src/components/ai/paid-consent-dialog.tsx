@@ -19,6 +19,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { apiOrThrow } from '@/lib/api'
 import {
   PAID_CONSENT_MAX_MODELS,
@@ -121,7 +122,6 @@ export function PaidConsentDialog() {
     if (!request) initializedSig.current = ''
   }, [request])
 
-  
   const providerLabelFor = React.useCallback(
     (providerCode: string): string | null => {
       switch (providerCode) {
@@ -152,16 +152,12 @@ export function PaidConsentDialog() {
     [t],
   )
 
-  const matchedEntry = React.useMemo(
-    () => findRequestedEntry(data, request),
-    [data, request],
-  )
+  const matchedEntry = React.useMemo(() => findRequestedEntry(data, request), [data, request])
 
   const requestedEntry = React.useMemo(() => {
     if (matchedEntry) return matchedEntry
     if (!data || !request?.modelId) return null
-    const providerCode =
-      (request.providerCode ?? '').trim().toLowerCase() || 'platform-paid'
+    const providerCode = (request.providerCode ?? '').trim().toLowerCase() || 'platform-paid'
     const channelName =
       providerLabelFor(providerCode) ??
       (request.providerCode
@@ -256,7 +252,9 @@ export function PaidConsentDialog() {
 
   React.useEffect(() => {
     if (!request || !data) return
-    const sig = `${request.providerCode ?? ''}|${request.modelId ?? ''}|${(request.requiredModels ?? [])
+    const sig = `${request.providerCode ?? ''}|${request.modelId ?? ''}|${(
+      request.requiredModels ?? []
+    )
       .map((m) => `${m.providerCode}:${m.modelId}`)
       .join(',')}`
     if (initializedSig.current === sig) return
@@ -373,15 +371,16 @@ export function PaidConsentDialog() {
       }}
     >
       {/* 授权弹窗必须始终可见：禁用入场动画，避免动画被挂起时停在 opacity:0。 */}
-      <DialogContent className="max-h-[88vh] max-w-lg overflow-y-auto" style={{ animation: 'none' }}>
+      <DialogContent
+        className="max-h-[88vh] max-w-lg overflow-y-auto"
+        style={{ animation: 'none' }}
+      >
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <ShieldAlert className="h-5 w-5 text-amber-600" />
             {t('title')}
           </DialogTitle>
-          <DialogDescription>
-            {t('description')}
-          </DialogDescription>
+          <DialogDescription>{t('description')}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-3">
@@ -391,11 +390,15 @@ export function PaidConsentDialog() {
               {request.modelId || t('unknownModel')}
             </div>
             <div className="mt-0.5 text-size-caption text-muted-foreground">
-              {t('channelLabel', { channel: requestedEntry?.channel.name ?? t('platformPaidChannel') })}
+              {t('channelLabel', {
+                channel: requestedEntry?.channel.name ?? t('platformPaidChannel'),
+              })}
             </div>
             {requiredEntries.length > 1 && (
               <div className="mt-0.5 break-all text-size-caption text-muted-foreground">
-                {t('alsoRequired', { models: requiredEntries.map((entry) => entry.modelId).join(t('listSeparator')) })}
+                {t('alsoRequired', {
+                  models: requiredEntries.map((entry) => entry.modelId).join(t('listSeparator')),
+                })}
               </div>
             )}
           </div>
@@ -434,11 +437,12 @@ export function PaidConsentDialog() {
               )}
 
               <div className="flex flex-wrap items-center gap-2">
-                <input
+                <SearchInput
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder={t('searchPlaceholder')}
-                  className="h-8 min-w-[180px] flex-1 rounded-md border border-line-container bg-background px-2 text-label text-foreground outline-none focus:border-line-focus"
+                  aria-label={t('searchPlaceholder')}
+                  wrapperClassName="min-w-[180px] flex-1"
                 />
                 <span className="text-size-caption text-muted-foreground">
                   {t('selectedCount', { count: selectedCount })}
@@ -520,12 +524,12 @@ export function PaidConsentDialog() {
                 )}
               </div>
 
-              <div className="text-size-caption text-muted-foreground">
-                {t('consentValidity')}
-              </div>
+              <div className="text-size-caption text-muted-foreground">{t('consentValidity')}</div>
               {mustKeepRequested && (
                 <div className="text-size-caption text-amber-700 dark:text-amber-400">
-                  {t('mustKeep', { models: missingRequired.map((entry) => entry.modelId).join(t('listSeparator')) })}
+                  {t('mustKeep', {
+                    models: missingRequired.map((entry) => entry.modelId).join(t('listSeparator')),
+                  })}
                 </div>
               )}
               {saveError && <div className="text-label text-destructive">{saveError}</div>}

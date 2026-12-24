@@ -7,16 +7,19 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useTranslations } from 'next-intl'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Loader2, Search, Share2 } from 'lucide-react'
+import { Loader2, Share2 } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
-import { Input } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { LIBRARY_QUERY_KEY, libraryRequest, type LibraryMarketItem } from './agent-library-types'
 import type { LibraryScanList, LibraryScanReport } from './agent-library-scan-types'
 import { AgentLibraryMarketCard } from './agent-library-market-card'
 import { AgentLibraryScanSheet } from './agent-library-scan-sheet'
 import { ScanLegend } from './agent-library-scan-ui'
 
-const KINDS: Array<{ value: string; labelKey: 'kindAll' | 'kindInstructions' | 'kindMcp' | 'kindSkills' | 'kindSubagents' }> = [
+const KINDS: Array<{
+  value: string
+  labelKey: 'kindAll' | 'kindInstructions' | 'kindMcp' | 'kindSkills' | 'kindSubagents'
+}> = [
   { value: '', labelKey: 'kindAll' },
   { value: 'instructions', labelKey: 'kindInstructions' },
   { value: 'mcp', labelKey: 'kindMcp' },
@@ -24,7 +27,10 @@ const KINDS: Array<{ value: string; labelKey: 'kindAll' | 'kindInstructions' | '
   { value: 'subagents', labelKey: 'kindSubagents' },
 ]
 
-const SORTS: Array<{ value: string; labelKey: 'sortPopular' | 'sortMostUsed' | 'sortLiked' | 'sortNewest' }> = [
+const SORTS: Array<{
+  value: string
+  labelKey: 'sortPopular' | 'sortMostUsed' | 'sortLiked' | 'sortNewest'
+}> = [
   { value: 'popular', labelKey: 'sortPopular' },
   { value: 'most-used', labelKey: 'sortMostUsed' },
   { value: 'liked', labelKey: 'sortLiked' },
@@ -148,9 +154,7 @@ export function AgentLibraryMarket() {
           <Share2 className="h-4 w-4" aria-hidden />
           {t('title')}
         </h3>
-        <p className="text-label text-muted-foreground">
-          {t('desc')}
-        </p>
+        <p className="text-label text-muted-foreground">{t('desc')}</p>
         <ScanLegend off={scanQ.data?.off} hasWarnings={hasWarnings} />
       </div>
       <div className="flex flex-wrap items-center gap-2">
@@ -190,18 +194,13 @@ export function AgentLibraryMarket() {
             </option>
           ))}
         </select>
-        <div className="relative min-w-40 flex-1">
-          <Search
-            className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground"
-            aria-hidden
-          />
-          <Input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder={t('searchPlaceholder')}
-            className="h-8 pl-7 text-label"
-          />
-        </div>
+        <SearchInput
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder={t('searchPlaceholder')}
+          aria-label={t('searchPlaceholder')}
+          wrapperClassName="min-w-40 flex-1"
+        />
       </div>
 
       {listQ.isLoading ? (
@@ -239,7 +238,9 @@ export function AgentLibraryMarket() {
       <AgentLibraryScanSheet report={viewReport} onClose={() => setViewReport(null)} />
       <AgentLibraryScanSheet
         report={pendingInstall?.report ?? null}
-        title={pendingInstall ? t('confirmInstallTitle', { name: pendingInstall.item.name }) : undefined}
+        title={
+          pendingInstall ? t('confirmInstallTitle', { name: pendingInstall.item.name }) : undefined
+        }
         onClose={() => setPendingInstall(null)}
         actionLabel={t('installAnyway')}
         actionPending={installMut.isPending}
