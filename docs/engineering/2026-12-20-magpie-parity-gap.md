@@ -3323,3 +3323,14 @@
 - **验证读数**：`relay-magpie-artifacts-page-mcp-fileargs.test.ts` **3/3**、`relay-magpie-artifacts-page-mcp.test.ts` **6/6** 共 **9/9** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：只改动既有 `plainErr`/`inputOf` 校验链，复用现有 `served` 能力表、`mErr` 错误模型与消息桥，没有新增第二套参数校验或文件传输通道；后端 `resolveArtifactPageMcpFileArgs` 与 `list` 的 `fileArgs:true` 保持不变。
 - **边界说明**：`mcpFileArgsOK()` 在实际调用时读取 `served`，因此能力声明在运行时初始化后才生效；字符串 `$file` 只在声明 `assets` 时代理，提供 files 但未提供 assets 时仍拒绝字符串形式；`$file` 标记只在对象唯一键为 `$file` 时识别，带其他键按普通对象递归校验；非法标记在发出任何 MCP 消息前即拒绝。
+
+### 第 465 批（2026-12-24）：朗读语言列表、页面声音按钮与静音对齐上游
+
+- **缺口与目标**：上游页面运行时 `tts` 命名空间提供 `languages()`（20 种语言冻结列表）、`soundButton(el, {tone})`（让查看器外壳在页面指定元素位置绘制朗读声音/静音按钮，并在元素几何变化时 100ms 内同步）、`mute()`（停止当前朗读并通知外壳静音）与 `onSound(fn)`（订阅外壳声音按钮绘制/开关状态）；本仓 `tts` 此前只有 `voices()`，没有语言列表、外壳声音按钮与静音联动。上游外壳会在 iframe 上方绘制带 `light/dark` 色调的按钮，点击切换静音并停止朗读，朗读开始/进行中自动恢复有声。
+- **实现**：
+  - `services/relay-magpie-artifacts-runtime.ts`：新增 `TTS_LANGS` 冻结语言表；`tts` 增加 `languages()`、`soundButton(el, opts)`、`mute()`、`onSound(fn)`。`soundButton` 校验元素（Element 或 null）与 `tone`（light/dark），非嵌入环境直接返回 `false`；在现有 `tts` 消息桥上新增 `op:"soundButton"`/`"soundRect"`/`"mute"` 与回复事件 `event:"soundDone"`/`"sound"`，按元素可见矩形上报并在 100ms 轮询中发现几何变化续发；`mute()` 结束当前朗读、通知外壳并本地更新声音状态；`onSound` 注册监听、异步补发当前状态并返回取消函数。
+  - `services/relay-magpie-artifacts-shell.ts`：页面 HTML 增加 `.soundbtn` 样式（含 `light`/`dark` 色调适配与 SVG 图标尺寸）；外壳脚本增加 `ttsMakeSoundBtn`/`ttsSyncSound`/`ttsSetSoundBtn`，把按钮按 iframe 可见区域裁剪定位到页面指定矩形之上，点击切换 `soundOn` 并在静音时发送 `stop`；`handleTts` 支持 `soundButton`/`soundRect`/`mute`，状态进入 `starting`/`speaking` 时自动恢复 `soundOn` 并刷新图标。
+  - `tests/relay-magpie-artifacts-tts-sound.test.ts`：新增 3 个用例，验证外壳携带声音按钮处理函数；VM 运行时验证 `languages()` 返回冻结的 20 项语言列表、`soundButton` 参数非法在发消息前拒为 `TTSError.invalid_argument`；验证首帧矩形上报、外壳回复 `soundDone`/`sound` 后解析为 `true`、`onSound` 收到状态、几何变化触发 `soundRect`、`mute()` 发送 `mute` 并更新状态、取消监听生效、`soundButton(null)` 清理轮询并解析为 `false`。
+- **验证读数**：`relay-magpie-artifacts-tts-sound.test.ts` **3/3**、`relay-magpie-artifacts-tts.test.ts` **2/2** 共 **5/5** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 52 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有 `tts` 消息桥（`postMessage` + `ttsToShell`/`onTtsMsg`）、现有 `ttsErr`/`ttsSub`/`ttsEmit` 事件模型与外壳 `frame.getBoundingClientRect()` 定位方式，没有新建第二套语音通道或独立浮动层框架；图标路径与上游 `shell.js` 的 `soundOn`/`soundOff` 保持一致。
+- **边界说明**：本仓 `tts` 的页面-外壳协议仍是自有 `{t:"tts",op/event}` 形式，行为对齐上游但事件名不是上游 `tts-sound-button`/`tts-sound-done` 原名；声音按钮只在声明 `tts` 且嵌入查看器时可用，非嵌入环境 `soundButton` 直接返回 `false`；`tts-sound` 状态在朗读状态切换时由外壳刷新图标，页面侧仅在按钮请求/移动/静音及外壳状态消息时收到 `onSound` 更新；尚未做真实浏览器/真机截图验收。
