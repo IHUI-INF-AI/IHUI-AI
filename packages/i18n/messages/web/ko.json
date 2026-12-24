@@ -10456,6 +10456,27 @@
       "sourceLine": "카탈로그 출처: {url} · 가져온 시각 {time}",
       "confirmTitle": "{name}(설치 전 보안 경고 확인)",
       "installAnyway": "그래도 설치"
+    },
+    "wechatReportPanel": {
+      "kindAnnual": "연간 보고서(전체 계정)",
+      "kindPair": "1:1 대화 보고서",
+      "kindGroup": "그룹 활성도 보고서",
+      "generateFailed": "보고서 생성 실패",
+      "title": "WeChat 보고서",
+      "desc": "연간 / 1:1 / 그룹 세 가지 보고서를 모두 로컬 메시지로 집계합니다. 숫자는 모델을 거치지 않으며 모델은 통계에 참여하지 않습니다.",
+      "errorTitle": "생성 실패",
+      "reportType": "보고서 유형",
+      "year": "연도",
+      "conversation": "대화",
+      "selectConversation": "먼저 대화를 선택하세요",
+      "generate": "보고서 생성",
+      "statMessages": "총 메시지 수",
+      "statParticipants": "참여자",
+      "statActiveDays": "대화한 날짜 수",
+      "statReply": "응답 시간 중앙값",
+      "copied": "복사됨",
+      "copyMd": "Markdown 복사",
+      "downloadMd": ".md 다운로드"
     }
   },
   "connectors": {

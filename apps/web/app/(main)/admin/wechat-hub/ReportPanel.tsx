@@ -5,6 +5,7 @@
 'use client'
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
+import { useTranslations } from 'next-intl'
 import * as React from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { BarChart3, Copy, Download, Loader2 } from 'lucide-react'
@@ -30,10 +31,10 @@ import { AiAlert } from '@/components/ai/ai-assist'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import { downloadText } from '@/lib/download'
 
-const KIND_OPTIONS: Array<{ value: WechatReportKind; label: string }> = [
-  { value: 'annual', label: '年度报告（全账号）' },
-  { value: 'pair', label: '双人对话报告' },
-  { value: 'group', label: '群聊活跃报告' },
+const KIND_KEYS: Array<{ value: WechatReportKind; labelKey: 'kindAnnual' | 'kindPair' | 'kindGroup' }> = [
+  { value: 'annual', labelKey: 'kindAnnual' },
+  { value: 'pair', labelKey: 'kindPair' },
+  { value: 'group', labelKey: 'kindGroup' },
 ]
 
 function downloadMarkdown(report: WechatReportResult) {
@@ -41,6 +42,7 @@ function downloadMarkdown(report: WechatReportResult) {
 }
 
 export default function ReportPanel({ accountId }: { accountId: string }) {
+  const t = useTranslations('admin.wechatReportPanel')
   const [kind, setKind] = React.useState<WechatReportKind>('annual')
   const [year, setYear] = React.useState(String(new Date().getFullYear()))
   const [conversationId, setConversationId] = React.useState('')
@@ -67,7 +69,7 @@ export default function ReportPanel({ accountId }: { accountId: string }) {
     },
     onError: (e) => {
       setReport(null)
-      setError(toFriendlyOr(e, '生成报告失败'))
+      setError(toFriendlyOr(e, t('generateFailed')))
     },
   })
 
@@ -79,10 +81,10 @@ export default function ReportPanel({ accountId }: { accountId: string }) {
         <CardHeader className="pb-2">
           <CardTitle className="flex items-center gap-2 text-body">
             <BarChart3 className="h-4 w-4 text-primary" />
-            微信报告
+            {t('title')}
           </CardTitle>
           <CardDescription>
-            年度 / 双人 / 群聊三类报告，全部按本地消息聚合；数字不经过模型，模型不参与统计。
+            {t('desc')}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -90,13 +92,13 @@ export default function ReportPanel({ accountId }: { accountId: string }) {
             <AiAlert
               ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
               variant="danger"
-              title="生成失败"
+              title={t('errorTitle')}
               description={error}
             />
           ) : null}
           <div className="grid grid-cols-1 gap-3 min-[900px]:grid-cols-4">
             <div className="space-y-1">
-              <Label>报告类型</Label>
+              <Label>{t('reportType')}</Label>
               <Select value={kind} onValueChange={(value) => setKind(value as WechatReportKind)}>
                 <SelectTrigger>
                   <SelectValue />
@@ -104,22 +106,22 @@ export default function ReportPanel({ accountId }: { accountId: string }) {
                 <SelectContent>
                   {KIND_OPTIONS.map((item) => (
                     <SelectItem key={item.value} value={item.value}>
-                      {item.label}
+                      {t(item.labelKey)}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-1">
-              <Label>年份</Label>
+              <Label>{t('year')}</Label>
               <Input value={year} onChange={(e) => setYear(e.target.value)} inputMode="numeric" />
             </div>
             {kind === 'annual' ? null : (
               <div className="space-y-1">
-                <Label>会话</Label>
+                <Label>{t('conversation')}</Label>
                 <Select value={conversationId} onValueChange={setConversationId}>
                   <SelectTrigger>
-                    <SelectValue placeholder="先选一个会话" />
+                    <SelectValue placeholder={t('selectConversation')} />
                   </SelectTrigger>
                   <SelectContent>
                     {conversations.map((conversation) => (
@@ -139,7 +141,7 @@ export default function ReportPanel({ accountId }: { accountId: string }) {
                 {reportMutation.isPending ? (
                   <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
                 ) : null}
-                生成报告
+                {t('generate')}
               </Button>
             </div>
           </div>
@@ -148,11 +150,11 @@ export default function ReportPanel({ accountId }: { accountId: string }) {
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-2 min-[900px]:grid-cols-4">
                 {[
-                  { label: '消息总数', value: report.stats.messageCount },
-                  { label: '参与者', value: report.stats.participantCount },
-                  { label: '有聊天天数', value: report.stats.activeDays },
+                  { label: t('statMessages'), value: report.stats.messageCount },
+                  { label: t('statParticipants'), value: report.stats.participantCount },
+                  { label: t('statActiveDays'), value: report.stats.activeDays },
                   {
-                    label: '回复中位数',
+                    label: t('statReply'),
                     value:
                       report.stats.medianReplySeconds === null
                         ? '—'
@@ -188,11 +190,11 @@ export default function ReportPanel({ accountId }: { accountId: string }) {
                   }}
                 >
                   <Copy className="mr-1.5 h-3.5 w-3.5" />
-                  {copied ? '已复制' : '复制 Markdown'}
+                  {copied ? t('copied') : t('copyMd')}
                 </Button>
                 <Button variant="outline" size="sm" onClick={() => downloadMarkdown(report)}>
                   <Download className="mr-1.5 h-3.5 w-3.5" />
-                  下载 .md
+                  {t('downloadMd')}
                 </Button>
               </div>
 

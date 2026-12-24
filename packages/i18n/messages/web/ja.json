@@ -10456,6 +10456,27 @@
       "sourceLine": "カタログ出典：{url} · 取得日時 {time}",
       "confirmTitle": "{name}（インストール前にセキュリティ警告を確認）",
       "installAnyway": "このままインストール"
+    },
+    "wechatReportPanel": {
+      "kindAnnual": "年間レポート（全アカウント）",
+      "kindPair": "1 対 1 会話レポート",
+      "kindGroup": "グループ活発度レポート",
+      "generateFailed": "レポートの生成に失敗しました",
+      "title": "WeChat レポート",
+      "desc": "年間 / 1 対 1 / グループの 3 種類のレポートを、すべてローカルメッセージから集計します。数値はモデルを通さず、モデルは統計に関与しません。",
+      "errorTitle": "生成に失敗しました",
+      "reportType": "レポート種別",
+      "year": "年",
+      "conversation": "会話",
+      "selectConversation": "先に会話を選択",
+      "generate": "レポートを生成",
+      "statMessages": "メッセージ総数",
+      "statParticipants": "参加者",
+      "statActiveDays": "会話のある日数",
+      "statReply": "返信時間の中央値",
+      "copied": "コピーしました",
+      "copyMd": "Markdown をコピー",
+      "downloadMd": ".md をダウンロード"
     }
   },
   "connectors": {

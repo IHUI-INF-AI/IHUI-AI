@@ -10426,6 +10426,27 @@
       "sourceLine": "目录来源：{url} · 获取于 {time}",
       "confirmTitle": "{name}（确认安装前先看安全提醒）",
       "installAnyway": "仍然安装"
+    },
+    "wechatReportPanel": {
+      "kindAnnual": "年度报告（全账号）",
+      "kindPair": "双人对话报告",
+      "kindGroup": "群聊活跃报告",
+      "generateFailed": "生成报告失败",
+      "title": "微信报告",
+      "desc": "年度 / 双人 / 群聊三类报告，全部按本地消息聚合；数字不经过模型，模型不参与统计。",
+      "errorTitle": "生成失败",
+      "reportType": "报告类型",
+      "year": "年份",
+      "conversation": "会话",
+      "selectConversation": "先选一个会话",
+      "generate": "生成报告",
+      "statMessages": "消息总数",
+      "statParticipants": "参与者",
+      "statActiveDays": "有聊天天数",
+      "statReply": "回复中位数",
+      "copied": "已复制",
+      "copyMd": "复制 Markdown",
+      "downloadMd": "下载 .md"
     }
   },
   "connectors": {
