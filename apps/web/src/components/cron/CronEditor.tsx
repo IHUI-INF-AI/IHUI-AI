@@ -114,7 +114,7 @@ export function CronEditor({ value, onChange }: CronEditorProps) {
           {t('title')}
           {customMode && (
             <span className="ml-1 rounded-md bg-amber-500/10 px-1.5 py-0.5 text-size-badge font-normal text-amber-600">
-              {t('customFallback', { defaultValue: '自定义表达式' })}
+              {t('customFallback')}
             </span>
           )}
         </CardTitle>
@@ -123,9 +123,7 @@ export function CronEditor({ value, onChange }: CronEditorProps) {
         {customMode ? (
           <div className="space-y-2 py-2">
             <p className="text-label text-muted-foreground">
-              {t('customHint', {
-                defaultValue: '该表达式无法由可视化编辑器无损表达,以下原文逐字保留:',
-              })}
+              {t('customHint')}
             </p>
             <Input
               value={customExpr}
@@ -140,7 +138,7 @@ export function CronEditor({ value, onChange }: CronEditorProps) {
                 className="px-2 text-label"
                 onClick={trySwitchToVisual}
               >
-                {t('switchToVisual', { defaultValue: '切换到可视化编辑' })}
+                {t('switchToVisual')}
               </Button>
             )}
           </div>

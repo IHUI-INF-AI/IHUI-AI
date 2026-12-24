@@ -61,7 +61,9 @@ pub enum QuickCommand {
         display: Option<i64>,
         width: i64,
         height: i64,
+        anchor: Option<String>,
     },
+    AnchorWindow { anchor: String },
     ShowDesktop,
     ActivateWindow { window: String },
     MouseMove { x: i64, y: i64 },
@@ -102,7 +104,8 @@ impl QuickCommand {
             | Self::MoveWindowToMonitor { .. }
             | Self::MoveWindowToDisplay { .. }
             | Self::ResizeWindow { .. }
-            | Self::LayoutWindow { .. } => "move_window",
+            | Self::LayoutWindow { .. }
+            | Self::AnchorWindow { .. } => "move_window",
             Self::ShowDesktop => "show_desktop",
             Self::ActivateWindow { .. } => "activate_window",
             Self::MouseMove { .. } => "mouse_move",
@@ -237,9 +240,13 @@ impl QuickCommand {
                 display,
                 width,
                 height,
+                anchor,
             } => {
                 let mut map = serde_json::Map::new();
                 map.insert("kind".to_string(), json!("move_window"));
+                if let Some(anchor) = anchor {
+                    map.insert("anchor".to_string(), json!(anchor));
+                }
                 if *center {
                     map.insert("center".to_string(), json!(true));
                 }
@@ -251,6 +258,12 @@ impl QuickCommand {
                 }
                 map.insert("width".to_string(), json!(width));
                 map.insert("height".to_string(), json!(height));
+                Value::Object(map)
+            }
+            Self::AnchorWindow { anchor } => {
+                let mut map = serde_json::Map::new();
+                map.insert("kind".to_string(), json!("move_window"));
+                map.insert("anchor".to_string(), json!(anchor));
                 Value::Object(map)
             }
             Self::ShowDesktop => json!({ "kind": "show_desktop" }),
@@ -418,8 +431,12 @@ impl QuickCommand {
                 display,
                 width,
                 height,
+                anchor,
             } => {
                 let mut params = serde_json::Map::new();
+                if let Some(anchor) = anchor {
+                    params.insert("anchor".to_string(), json!(anchor));
+                }
                 if *center {
                     params.insert("center".to_string(), json!(true));
                 }
@@ -431,6 +448,11 @@ impl QuickCommand {
                 }
                 params.insert("width".to_string(), json!(width));
                 params.insert("height".to_string(), json!(height));
+                Some(("move_window", Value::Object(params)))
+            }
+            Self::AnchorWindow { anchor } => {
+                let mut params = serde_json::Map::new();
+                params.insert("anchor".to_string(), json!(anchor));
                 Some(("move_window", Value::Object(params)))
             }
             Self::ShowDesktop => Some(("show_desktop", json!({}))),
@@ -2132,6 +2154,187 @@ fn has_dimension_pair_marker(s: &str) -> bool {
     false
 }
 
+fn has_window_anchor_wording(s: &str, lower: &str) -> bool {
+    s.contains("对齐")
+        || s.contains("贴齐")
+        || s.contains("靠齐")
+        || s.contains("贴边")
+        || s.contains("贴")
+        || s.contains("靠")
+        || lower.contains("align")
+        || lower.contains("snap")
+        || lower.contains("dock")
+}
+
+fn mentions_direction_monitor(s: &str, lower: &str) -> bool {
+    s.contains("左边屏幕")
+        || s.contains("左侧屏幕")
+        || s.contains("右边屏幕")
+        || s.contains("右侧屏幕")
+        || s.contains("左边显示器")
+        || s.contains("左侧显示器")
+        || s.contains("右边显示器")
+        || s.contains("右侧显示器")
+        || s.contains("左显示器")
+        || s.contains("右显示器")
+        || lower.contains("left monitor")
+        || lower.contains("right monitor")
+        || lower.contains("left display")
+        || lower.contains("right display")
+}
+
+/// 识别贴边/贴角方向并返回规范值;同轴同时出现相反方向、或没有方向时返回 None。
+fn detect_window_anchor_target(s: &str, lower: &str) -> Option<&'static str> {
+    let left = s.contains("左边")
+        || s.contains("左侧")
+        || s.contains("左沿")
+        || s.contains("左边缘")
+        || s.contains("左缘")
+        || s.contains("左上")
+        || s.contains("左下")
+        || contains_en_token(lower, "left");
+    let right = s.contains("右边")
+        || s.contains("右侧")
+        || s.contains("右沿")
+        || s.contains("右边缘")
+        || s.contains("右缘")
+        || s.contains("右上")
+        || s.contains("右下")
+        || contains_en_token(lower, "right");
+    let top = s.contains("顶部")
+        || s.contains("上边")
+        || s.contains("上沿")
+        || s.contains("顶边")
+        || s.contains("上方")
+        || s.contains("左上")
+        || s.contains("右上")
+        || contains_en_token(lower, "top");
+    let bottom = s.contains("底部")
+        || s.contains("下边")
+        || s.contains("下沿")
+        || s.contains("底边")
+        || s.contains("下方")
+        || s.contains("左下")
+        || s.contains("右下")
+        || contains_en_token(lower, "bottom");
+    if (left && right) || (top && bottom) {
+        return None;
+    }
+    match (left, right, top, bottom) {
+        (true, false, true, false) => Some("top-left"),
+        (false, true, true, false) => Some("top-right"),
+        (true, false, false, true) => Some("bottom-left"),
+        (false, true, false, true) => Some("bottom-right"),
+        (true, false, false, false) => Some("left"),
+        (false, true, false, false) => Some("right"),
+        (false, false, true, false) => Some("top"),
+        (false, false, false, true) => Some("bottom"),
+        _ => None,
+    }
+}
+
+/// 「把窗口对齐到屏幕左边」/「窗口对齐屏幕右下角」/「把窗口靠到屏幕右边并保持大小」/
+/// 「align window to left edge」/「snap window to top-left corner without resizing」:
+/// 只接管明确用「对齐/贴齐/靠齐/贴边/align」或「保持大小 + 贴/靠/snap/dock」表达贴边且不夹带数字尺寸的句子;
+/// 仍保留「贴到左边/左半屏」等既有分屏快捷键语义,不被本解析劫持。
+fn parse_window_anchor(s: &str) -> Option<QuickCommand> {
+    let lower = s.to_ascii_lowercase();
+    if !(s.contains("窗口") || lower.contains("window")) {
+        return None;
+    }
+    if s.contains("鼠标")
+        || s.contains("指针")
+        || lower.contains("mouse")
+        || lower.contains("cursor")
+        || s.contains("拖")
+        || lower.contains("drag")
+        || s.contains("点")
+        || s.contains("击")
+        || lower.contains("click")
+        || s.contains("滚")
+        || lower.contains("scroll")
+        || s.contains("居中")
+        || lower.contains("center")
+        || s.contains("最小化")
+        || s.contains("最大化")
+        || s.contains("关闭")
+        || s.contains("置顶")
+        || s.contains("还原")
+        || s.contains("切换窗口")
+        || s.contains("截屏")
+        || s.contains("截图")
+        || s.contains("输入")
+        || s.contains("打开")
+        || s.contains("半屏")
+        || s.contains("分屏")
+        || mentions_direction_monitor(s, &lower)
+        || extract_signed_numbers(s).is_some_and(|nums| !nums.is_empty())
+    {
+        return None;
+    }
+    let keep_size = s.contains("保持大小")
+        || s.contains("保持原大小")
+        || s.contains("保持窗口大小")
+        || s.contains("不改变大小")
+        || s.contains("不改变窗口大小")
+        || s.contains("大小不变")
+        || s.contains("窗口大小不变")
+        || lower.contains("keep size")
+        || lower.contains("keep window size")
+        || lower.contains("same size")
+        || lower.contains("without resizing")
+        || lower.contains("without resize")
+        || lower.contains("no resize");
+    let explicit = s.contains("对齐")
+        || s.contains("贴齐")
+        || s.contains("靠齐")
+        || s.contains("贴边")
+        || lower.contains("align")
+        || (keep_size
+            && (s.contains("贴")
+                || s.contains("靠")
+                || lower.contains("snap")
+                || lower.contains("dock")));
+    if !explicit {
+        return None;
+    }
+    let cleaned = s
+        .replace("保持原大小", "")
+        .replace("保持窗口大小", "")
+        .replace("保持大小", "")
+        .replace("不改变窗口大小", "")
+        .replace("不改变大小", "")
+        .replace("窗口大小不变", "")
+        .replace("大小不变", "");
+    let cleaned_lower = cleaned
+        .to_ascii_lowercase()
+        .replace("keep window size", "")
+        .replace("keep size", "")
+        .replace("same size", "")
+        .replace("without resizing", "")
+        .replace("without resize", "")
+        .replace("no resize", "");
+    if cleaned.contains("大小")
+        || cleaned.contains("尺寸")
+        || cleaned.contains("宽")
+        || cleaned.contains("高")
+        || cleaned.contains("设为")
+        || cleaned.contains("设置")
+        || cleaned.contains("调整")
+        || cleaned_lower.contains("size")
+        || cleaned_lower.contains("resize")
+        || cleaned_lower.contains("width")
+        || cleaned_lower.contains("height")
+        || cleaned_lower.contains("adjust")
+    {
+        return None;
+    }
+    let anchor = detect_window_anchor_target(s, &lower)?;
+    Some(QuickCommand::AnchorWindow {
+        anchor: anchor.to_string(),
+    })
+}
+
 /// 「把窗口移到下一块屏幕」/「移到主屏」/「移到左边显示器」/「移到第 2 块屏幕」:
 /// 只接管明确提到窗口与屏幕/显示器的句子;多个方向词、无方向词或夹带大小设置的不猜,交给组合口令/居中解析。
 fn parse_window_monitor(s: &str) -> Option<QuickCommand> {
@@ -2564,8 +2767,19 @@ fn parse_window_layout(s: &str) -> Option<QuickCommand> {
         || s.contains("屏幕中间")
         || s.contains("正中间")
         || lower.contains("center");
-    let choice = detect_window_monitor_target(s, &lower);
-    if !center && choice.is_none() {
+    let anchor = if has_window_anchor_wording(s, &lower)
+        && !mentions_direction_monitor(s, &lower)
+    {
+        detect_window_anchor_target(s, &lower)
+    } else {
+        None
+    };
+    let choice = if anchor.is_some() {
+        None
+    } else {
+        detect_window_monitor_target(s, &lower)
+    };
+    if !center && anchor.is_none() && choice.is_none() {
         return None;
     }
     let size_marker = has_dimension_pair_marker(s)
@@ -2597,12 +2811,21 @@ fn parse_window_layout(s: &str) -> Option<QuickCommand> {
         return None;
     }
     match choice {
+        _ if anchor.is_some() => Some(QuickCommand::LayoutWindow {
+            center: false,
+            monitor: None,
+            display: None,
+            width,
+            height,
+            anchor: anchor.map(str::to_string),
+        }),
         Some(WindowMonitorChoice::Monitor(monitor)) => Some(QuickCommand::LayoutWindow {
             center: false,
             monitor: Some(monitor),
             display: None,
             width,
             height,
+            anchor: None,
         }),
         Some(WindowMonitorChoice::Display(display)) => Some(QuickCommand::LayoutWindow {
             center: false,
@@ -2610,6 +2833,7 @@ fn parse_window_layout(s: &str) -> Option<QuickCommand> {
             display: Some(display),
             width,
             height,
+            anchor: None,
         }),
         None if center => Some(QuickCommand::LayoutWindow {
             center: true,
@@ -2617,6 +2841,7 @@ fn parse_window_layout(s: &str) -> Option<QuickCommand> {
             display: None,
             width,
             height,
+            anchor: None,
         }),
         None => None,
     }
@@ -2769,6 +2994,9 @@ fn parse_single_normalized(input: &str) -> Option<QuickCommand> {
         return Some(QuickCommand::ShowDesktop);
     }
     if let Some(cmd) = parse_topmost_window(&input) {
+        return Some(cmd);
+    }
+    if let Some(cmd) = parse_window_anchor(&input) {
         return Some(cmd);
     }
     if let Some(cmd) = parse_window_monitor(&input) {
@@ -2973,7 +3201,8 @@ pub fn parse_chain(raw: &str) -> Option<Vec<QuickCommand>> {
                 | QuickCommand::MoveWindowToMonitor { .. }
                 | QuickCommand::MoveWindowToDisplay { .. }
                 | QuickCommand::ResizeWindow { .. }
-                | QuickCommand::LayoutWindow { .. }),
+                | QuickCommand::LayoutWindow { .. }
+                | QuickCommand::AnchorWindow { .. }),
             ) => Some(vec![cmd]),
             _ => None,
         };
@@ -4433,6 +4662,7 @@ mod tests {
             display: None,
             width: 800,
             height: 600,
+            anchor: None,
         };
         for (text, width, height) in [
             ("把窗口居中并设为 800×600", 800, 600),
@@ -4448,6 +4678,23 @@ mod tests {
                 display: None,
                 width,
                 height,
+                anchor: None,
+            };
+            assert_eq!(parse(text), Some(expected), "{text}");
+        }
+        for (text, anchor, width, height) in [
+            ("把窗口对齐到屏幕左边并设为 800 600", "left", 800, 600),
+            ("把窗口对齐到屏幕右下角并调整为 640 480", "bottom-right", 640, 480),
+            ("把窗口对齐到屏幕左边并调整大小为 800 600", "left", 800, 600),
+            ("align window to right edge and resize to 800 600", "right", 800, 600),
+        ] {
+            let expected = QuickCommand::LayoutWindow {
+                center: false,
+                monitor: None,
+                display: None,
+                width,
+                height,
+                anchor: Some(anchor.to_string()),
             };
             assert_eq!(parse(text), Some(expected), "{text}");
         }
@@ -4467,6 +4714,7 @@ mod tests {
                 display,
                 width,
                 height,
+                anchor: None,
             };
             assert_eq!(parse(text), Some(expected), "{text}");
         }
@@ -4525,6 +4773,7 @@ mod tests {
             display: None,
             width: 900,
             height: 600,
+            anchor: None,
         };
         let (action, params) = monitor_layout.to_desktop_action().unwrap();
         assert_eq!(action, "move_window");
@@ -4538,9 +4787,101 @@ mod tests {
             display: Some(1),
             width: 800,
             height: 600,
+            anchor: None,
         };
         assert_eq!(display_layout.to_json()["displayIndex"], 1);
+        let anchor_layout = parse("把窗口对齐到屏幕左边并设为 800 600").unwrap();
+        let (action, params) = anchor_layout.to_desktop_action().unwrap();
+        assert_eq!(action, "move_window");
+        assert_eq!(params["anchor"], "left");
+        assert_eq!(params["width"], 800);
+        assert_eq!(params["height"], 600);
+        assert!(params.get("monitor").is_none());
+        assert!(params.get("center").is_none());
         assert!(parse_chain("窗口居中，大小 800 600").is_some());
+    }
+
+    #[test]
+    fn parses_window_edge_anchor_aliases() {
+        for (text, anchor) in [
+            ("把窗口对齐到屏幕左边", "left"),
+            ("窗口对齐到屏幕左侧", "left"),
+            ("把当前窗口贴齐屏幕左边缘", "left"),
+            ("把窗口对齐到屏幕右边", "right"),
+            ("窗口对齐到屏幕右侧", "right"),
+            ("把窗口贴齐屏幕右边缘", "right"),
+            ("把窗口对齐到屏幕顶部", "top"),
+            ("窗口对齐屏幕上方", "top"),
+            ("把窗口对齐到屏幕底部", "bottom"),
+            ("窗口靠齐屏幕下边缘", "bottom"),
+            ("把窗口对齐到屏幕左上角", "top-left"),
+            ("把窗口对齐到屏幕右上角", "top-right"),
+            ("把窗口对齐到屏幕左下角", "bottom-left"),
+            ("把窗口对齐到屏幕右下角", "bottom-right"),
+            ("把窗口靠到屏幕右边并保持大小", "right"),
+            ("把窗口贴到屏幕左边，保持大小不变", "left"),
+            ("窗口对齐屏幕左边并保持大小", "left"),
+            ("把窗口贴齐屏幕顶部，保持窗口大小", "top"),
+            ("align window to left edge", "left"),
+            ("align window to the right edge of the screen", "right"),
+            ("align window to top edge", "top"),
+            ("align window to bottom edge", "bottom"),
+            ("align window to top left corner", "top-left"),
+            ("align window to bottom-right corner", "bottom-right"),
+            ("snap window to left edge without resizing", "left"),
+            ("dock window to right edge and keep size", "right"),
+            ("align window to the left edge and keep window size", "left"),
+        ] {
+            assert_eq!(
+                parse(text),
+                Some(QuickCommand::AnchorWindow {
+                    anchor: anchor.to_string()
+                }),
+                "{text}"
+            );
+        }
+        for text in [
+            "把窗口对齐到屏幕左边 100 200",
+            "把窗口对齐到屏幕左边和右边",
+            "把窗口对齐到屏幕顶部和底部",
+            "把窗口对齐到屏幕左边并居中",
+            "把窗口居中对齐",
+            "把窗口对齐屏幕",
+            "用鼠标把窗口对齐到屏幕左边",
+            "把窗口对齐到屏幕左边然后最小化窗口",
+            "把窗口对齐到左半屏",
+            "window align to nowhere",
+        ] {
+            assert_eq!(parse(text), None, "{text}");
+        }
+        // 明确说「左边屏幕 / left monitor」时仍按跨显示器移动处理,不被贴边对齐劫持。
+        assert_eq!(
+            parse("把窗口对齐到左边屏幕"),
+            Some(QuickCommand::MoveWindowToMonitor {
+                monitor: "left".to_string()
+            })
+        );
+        assert_eq!(
+            parse("align window to left monitor"),
+            Some(QuickCommand::MoveWindowToMonitor {
+                monitor: "left".to_string()
+            })
+        );
+        // 既有分屏快捷键仍是键盘动作,没有被贴边对齐劫持。
+        assert_eq!(parse("贴到左边").unwrap().kind(), "hotkey");
+        assert_eq!(parse("左半屏").unwrap().kind(), "hotkey");
+        let anchor = QuickCommand::AnchorWindow {
+            anchor: "top-left".to_string(),
+        };
+        assert_eq!(anchor.kind(), "move_window");
+        let json = anchor.to_json();
+        assert_eq!(json["kind"], "move_window");
+        assert_eq!(json["anchor"], "top-left");
+        let (action, params) = anchor.to_desktop_action().unwrap();
+        assert_eq!(action, "move_window");
+        assert_eq!(params["anchor"], "top-left");
+        assert!(params.get("width").is_none());
+        assert!(parse_chain("把窗口对齐到屏幕左边").is_some());
     }
 
     #[test]

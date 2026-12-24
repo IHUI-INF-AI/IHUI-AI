@@ -455,6 +455,10 @@ export interface CodeEditorProps {
   attributionSources?: readonly AttributionSource[]
   /** 归因标记显隐开关(UI 可关闭;关闭时不产生任何 decoration) */
   attributionVisible?: boolean
+  /** 行级归因提示文案(AI 写入未改) */
+  attributionAiLabel?: string
+  /** 行级归因提示文案(AI 写入后经人工改动) */
+  attributionAiThenHumanLabel?: string
 }
 
 /** Monaco editor 组件的最小 props 类型(用于类型安全的渲染) */

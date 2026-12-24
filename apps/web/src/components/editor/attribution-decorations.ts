@@ -20,6 +20,7 @@ const CLASS_BY_SOURCE: Record<string, string> = {
 
 export function buildAttributionDecorations(
   sources: readonly AttributionSource[] | undefined,
+  labels?: { ai?: string; aiThenHuman?: string },
 ): AttributionDecoration[] {
   if (!sources || sources.length === 0) return []
   const decorations: AttributionDecoration[] = []
@@ -36,7 +37,10 @@ export function buildAttributionDecorations(
           isWholeLine: true,
           className,
           hoverMessage: {
-            value: source === 'ai' ? 'AI 写入,尚未被人工改动' : 'AI 写入后已被人工改动',
+            value:
+              source === 'ai'
+                ? (labels?.ai ?? 'AI-generated, not edited by human')
+                : (labels?.aiThenHuman ?? 'AI-generated then edited by human'),
           },
         },
       })

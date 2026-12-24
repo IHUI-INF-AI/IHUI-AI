@@ -2832,6 +2832,72 @@ impl MonitorMoveTarget {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum WindowAnchor {
+    Left,
+    Right,
+    Top,
+    Bottom,
+    TopLeft,
+    TopRight,
+    BottomLeft,
+    BottomRight,
+}
+
+impl WindowAnchor {
+    fn parse(raw: &str) -> Option<Self> {
+        match raw.trim().to_ascii_lowercase().replace('_', "-").as_str() {
+            "left" => Some(Self::Left),
+            "right" => Some(Self::Right),
+            "top" => Some(Self::Top),
+            "bottom" => Some(Self::Bottom),
+            "top-left" | "left-top" => Some(Self::TopLeft),
+            "top-right" | "right-top" => Some(Self::TopRight),
+            "bottom-left" | "left-bottom" => Some(Self::BottomLeft),
+            "bottom-right" | "right-bottom" => Some(Self::BottomRight),
+            _ => None,
+        }
+    }
+
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Left => "left",
+            Self::Right => "right",
+            Self::Top => "top",
+            Self::Bottom => "bottom",
+            Self::TopLeft => "top-left",
+            Self::TopRight => "top-right",
+            Self::BottomLeft => "bottom-left",
+            Self::BottomRight => "bottom-right",
+        }
+    }
+
+    fn label(self) -> &'static str {
+        match self {
+            Self::Left => "屏幕左边",
+            Self::Right => "屏幕右边",
+            Self::Top => "屏幕顶部",
+            Self::Bottom => "屏幕底部",
+            Self::TopLeft => "屏幕左上角",
+            Self::TopRight => "屏幕右上角",
+            Self::BottomLeft => "屏幕左下角",
+            Self::BottomRight => "屏幕右下角",
+        }
+    }
+}
+
+fn parse_window_anchor_param(params: &Value) -> Result<Option<WindowAnchor>, ComputerError> {
+    match params.get("anchor") {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::String(raw)) => WindowAnchor::parse(raw).map(Some).ok_or_else(|| {
+            ComputerError::invalid(
+                "anchor 只能是 left/right/top/bottom/top-left/top-right/bottom-left/bottom-right",
+            )
+        }),
+        Some(_) => Err(ComputerError::invalid("anchor 必须是字符串")),
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct WindowMoveSpec {
     x: Option<i32>,
     y: Option<i32>,
@@ -2844,6 +2910,7 @@ struct WindowMoveSpec {
     center: bool,
     monitor: Option<MonitorMoveTarget>,
     display_index: Option<usize>,
+    anchor: Option<WindowAnchor>,
 }
 
 fn parse_monitor_move_target(
@@ -2948,6 +3015,7 @@ fn parse_window_move_spec(params: &Value) -> Result<WindowMoveSpec, ComputerErro
         center: parse_window_center_flag(params)?,
         monitor: parse_monitor_move_target(params)?,
         display_index: optional_display_index(params)?,
+        anchor: parse_window_anchor_param(params)?,
     };
     let has_size = spec.width.is_some() || spec.height.is_some();
     let has_relative_size = spec.dw.is_some() || spec.dh.is_some();
@@ -2964,6 +3032,11 @@ fn parse_window_move_spec(params: &Value) -> Result<WindowMoveSpec, ComputerErro
             "width/height 与 dw/dh 只能给一种",
         ));
     }
+    if spec.anchor.is_some() && (spec.center || has_monitor || has_absolute || has_relative) {
+        return Err(ComputerError::invalid(
+            "anchor 贴边对齐不能与 center、monitor、displayIndex、x、y、dx、dy 同时使用",
+        ));
+    }
     if spec.center && has_monitor {
         return Err(ComputerError::invalid(
             "center 不能与 monitor、displayIndex 同时使用",
@@ -2973,6 +3046,9 @@ fn parse_window_move_spec(params: &Value) -> Result<WindowMoveSpec, ComputerErro
         return Err(ComputerError::invalid(
             "目标显示器居中不能与 x、y、dx、dy 同时使用",
         ));
+    }
+    if spec.anchor.is_some() {
+        return Ok(spec);
     }
     if spec.center {
         if has_absolute || has_relative {
@@ -2992,7 +3068,7 @@ fn parse_window_move_spec(params: &Value) -> Result<WindowMoveSpec, ComputerErro
     }
     if !has_size && !has_relative_size && !has_absolute && !has_relative {
         return Err(ComputerError::invalid(
-            "x、y、width、height、dx、dy、dw、dh、center、monitor、displayIndex 至少提供一个",
+            "x、y、width、height、dx、dy、dw、dh、center、monitor、displayIndex、anchor 至少提供一个",
         ));
     }
     Ok(spec)
@@ -3162,17 +3238,33 @@ fn window_move_bounds(
     let (wx, wy, ww, wh) = work;
     let width = spec.width.unwrap_or(cw).max(100);
     let height = spec.height.unwrap_or(ch).max(100);
-    let desired_x = if spec.center {
-        wx + (ww - width).max(0) / 2
+    let (desired_x, desired_y) = if let Some(anchor) = spec.anchor {
+        let max_x = wx + (ww - width).max(0);
+        let max_y = wy + (wh - height).max(0);
+        let keep_x = cx.clamp(wx, max_x.max(wx));
+        let keep_y = cy.clamp(wy, max_y.max(wy));
+        match anchor {
+            WindowAnchor::Left => (wx, keep_y),
+            WindowAnchor::Right => (max_x, keep_y),
+            WindowAnchor::Top => (keep_x, wy),
+            WindowAnchor::Bottom => (keep_x, max_y),
+            WindowAnchor::TopLeft => (wx, wy),
+            WindowAnchor::TopRight => (max_x, wy),
+            WindowAnchor::BottomLeft => (wx, max_y),
+            WindowAnchor::BottomRight => (max_x, max_y),
+        }
+    } else if spec.center {
+        (
+            wx + (ww - width).max(0) / 2,
+            wy + (wh - height).max(0) / 2,
+        )
     } else {
-        spec.x
-            .unwrap_or_else(|| cx.saturating_add(spec.dx.unwrap_or(0)))
-    };
-    let desired_y = if spec.center {
-        wy + (wh - height).max(0) / 2
-    } else {
-        spec.y
-            .unwrap_or_else(|| cy.saturating_add(spec.dy.unwrap_or(0)))
+        (
+            spec.x
+                .unwrap_or_else(|| cx.saturating_add(spec.dx.unwrap_or(0))),
+            spec.y
+                .unwrap_or_else(|| cy.saturating_add(spec.dy.unwrap_or(0))),
+        )
     };
     let min_x = sx - width + 120;
     let max_x = sx + sw - 120;
@@ -3268,6 +3360,7 @@ fn move_window(params: &Value) -> Result<Value, ComputerError> {
             center: true,
             monitor: None,
             display_index: None,
+            anchor: None,
             ..spec
         }
     } else {
@@ -3301,6 +3394,9 @@ fn move_window(params: &Value) -> Result<Value, ComputerError> {
     }
     if let Some(display_index) = spec.display_index {
         receipt["displayIndex"] = json!(display_index as i64);
+    }
+    if let Some(anchor) = spec.anchor {
+        receipt["anchor"] = json!(anchor.as_str());
     }
     if let Some((target_index, _)) = target_monitor {
         receipt["targetDisplayIndex"] = json!(target_index as i64);
@@ -4203,6 +4299,13 @@ fn describe_action(action: &str, params: &Value) -> String {
             let dh = params.get("dh").and_then(Value::as_f64);
             let center = params.get("center").and_then(Value::as_bool).unwrap_or(false);
             let mut parts = Vec::new();
+            if let Some(anchor) = params
+                .get("anchor")
+                .and_then(Value::as_str)
+                .and_then(WindowAnchor::parse)
+            {
+                parts.push(format!("对齐到{}", anchor.label()));
+            }
             if let Some(monitor) = params.get("monitor").and_then(Value::as_str) {
                 let label = MonitorMoveTarget::parse(monitor)
                     .map(MonitorMoveTarget::label)
@@ -5329,6 +5432,7 @@ mod tests {
                 center: false,
                 monitor: None,
                 display_index: None,
+                anchor: None,
             }
         );
         assert!(parse_window_move_spec(&json!({})).is_err());
@@ -5667,6 +5771,95 @@ mod tests {
         assert_eq!(
             describe_action("move_window", &json!({"dw": 120, "dh": 80})),
             "把当前窗口加宽 120 像素，加高 80 像素"
+        );
+    }
+
+    #[test]
+    fn 窗口贴边对齐参数校验与几何计算() {
+        let left = parse_window_move_spec(&json!({"anchor": "left"})).unwrap();
+        assert_eq!(left.anchor, Some(WindowAnchor::Left));
+        assert_eq!(left.width, None);
+        assert_eq!(
+            parse_window_move_spec(&json!({"anchor": "top_left"}))
+                .unwrap()
+                .anchor,
+            Some(WindowAnchor::TopLeft)
+        );
+        assert_eq!(
+            parse_window_move_spec(&json!({"anchor": "BOTTOM-RIGHT"}))
+                .unwrap()
+                .anchor,
+            Some(WindowAnchor::BottomRight)
+        );
+        assert!(parse_window_move_spec(&json!({"anchor": "middle"})).is_err());
+        assert!(parse_window_move_spec(&json!({"anchor": ""})).is_err());
+        assert!(parse_window_move_spec(&json!({"anchor": 123})).is_err());
+        for bad in [
+            json!({"anchor": "left", "center": true}),
+            json!({"anchor": "left", "x": 10}),
+            json!({"anchor": "left", "y": 10}),
+            json!({"anchor": "left", "dx": 10}),
+            json!({"anchor": "left", "dy": 10}),
+            json!({"anchor": "left", "monitor": "primary"}),
+            json!({"anchor": "left", "displayIndex": 0}),
+        ] {
+            assert!(parse_window_move_spec(&bad).is_err(), "{bad}");
+        }
+        let current = (100, 100, 640, 480);
+        let screen = (0, 0, 1920, 1080);
+        let work = (0, 0, 1920, 1040);
+        for (anchor, expected) in [
+            ("left", (0, 100, 640, 480)),
+            ("right", (1280, 100, 640, 480)),
+            ("top", (100, 0, 640, 480)),
+            ("bottom", (100, 560, 640, 480)),
+            ("top-left", (0, 0, 640, 480)),
+            ("top-right", (1280, 0, 640, 480)),
+            ("bottom-left", (0, 560, 640, 480)),
+            ("bottom-right", (1280, 560, 640, 480)),
+        ] {
+            let spec = parse_window_move_spec(&json!({"anchor": anchor})).unwrap();
+            assert_eq!(window_move_bounds(current, spec, screen, work), expected, "{anchor}");
+        }
+        // 只固定一条边,另一轴保留当前位置并收敛进工作区。
+        let offscreen_y = parse_window_move_spec(&json!({"anchor": "left"})).unwrap();
+        assert_eq!(
+            window_move_bounds((5000, 5000, 640, 480), offscreen_y, screen, work),
+            (0, 560, 640, 480)
+        );
+        let offscreen_x = parse_window_move_spec(&json!({"anchor": "top"})).unwrap();
+        assert_eq!(
+            window_move_bounds((5000, 5000, 640, 480), offscreen_x, screen, work),
+            (1280, 0, 640, 480)
+        );
+        let sized = parse_window_move_spec(
+            &json!({"anchor": "right", "width": 800, "height": 600}),
+        )
+        .unwrap();
+        assert_eq!(
+            window_move_bounds(current, sized, screen, work),
+            (1120, 100, 800, 600)
+        );
+        let relative = parse_window_move_spec(&json!({"anchor": "right", "dw": 100})).unwrap();
+        let relative_eff = apply_relative_window_size(relative, current);
+        assert_eq!(
+            window_move_bounds(current, relative_eff, screen, work),
+            (1180, 100, 740, 480)
+        );
+        assert_eq!(
+            describe_action("move_window", &json!({"anchor": "left"})),
+            "把当前窗口对齐到屏幕左边"
+        );
+        assert_eq!(
+            describe_action("move_window", &json!({"anchor": "top-left"})),
+            "把当前窗口对齐到屏幕左上角"
+        );
+        assert_eq!(
+            describe_action(
+                "move_window",
+                &json!({"anchor": "right", "width": 800, "height": 600})
+            ),
+            "把当前窗口对齐到屏幕右边，大小 800×600"
         );
     }
 
@@ -6493,6 +6686,20 @@ $script:watch.Start()
             Some((action, params)) => Some((action, move_window(&params))),
             None => None,
         };
+        let anchor_edge_exec =
+            crate::desktop_quick_commands::parse_chain("把窗口对齐到屏幕右边")
+                .and_then(|commands| commands.first().and_then(|cmd| cmd.to_desktop_action()));
+        let anchor_edge_exec = match anchor_edge_exec {
+            Some((action, params)) => Some((action, move_window(&params))),
+            None => None,
+        };
+        let anchor_corner_exec =
+            crate::desktop_quick_commands::parse_chain("把窗口对齐到屏幕右下角")
+                .and_then(|commands| commands.first().and_then(|cmd| cmd.to_desktop_action()));
+        let anchor_corner_exec = match anchor_corner_exec {
+            Some((action, params)) => Some((action, move_window(&params))),
+            None => None,
+        };
         let monitors = crate::remote::capture::list_monitors();
         let centered = match &center_result {
             Ok(value) => value.clone(),
@@ -6548,6 +6755,16 @@ $script:watch.Start()
             Some((_, Err(err))) => panic!("移到主屏并设大小执行失败:{} {}", err.code, err.message),
             None => panic!("「把窗口移到主屏，大小设为 760 520」未解析成桌面动作"),
         };
+        let (anchor_edge_action, anchor_edge_receipt) = match anchor_edge_exec {
+            Some((action, Ok(value))) => (action, value),
+            Some((_, Err(err))) => panic!("贴边对齐执行失败:{} {}", err.code, err.message),
+            None => panic!("「把窗口对齐到屏幕右边」未解析成桌面动作"),
+        };
+        let (anchor_corner_action, anchor_corner_receipt) = match anchor_corner_exec {
+            Some((action, Ok(value))) => (action, value),
+            Some((_, Err(err))) => panic!("四角对齐执行失败:{} {}", err.code, err.message),
+            None => panic!("「把窗口对齐到屏幕右下角」未解析成桌面动作"),
+        };
         let work = work.expect("应能取到窗口所在显示器工作区");
         let expected_x = work.0 + (work.2 - width).max(0) / 2;
         let expected_y = work.1 + (work.3 - height).max(0) / 2;
@@ -6559,8 +6776,10 @@ $script:watch.Start()
         let expected_center_layout_y = primary_work.1 + (primary_work.3 - 500).max(0) / 2;
         let expected_monitor_layout_x = primary_work.0 + (primary_work.2 - 760).max(0) / 2;
         let expected_monitor_layout_y = primary_work.1 + (primary_work.3 - 520).max(0) / 2;
+        let expected_anchor_right_x = primary_work.0 + (primary_work.2 - 760).max(0);
+        let expected_anchor_bottom_y = primary_work.1 + (primary_work.3 - 520).max(0);
         eprintln!(
-            "window layout e2e center={centered_receipt} relative={relative_receipt} up={up_receipt} primary={primary_receipt} resize={resize_receipt} layoutCenter={layout_center_receipt} layoutMonitor={layout_monitor_receipt} rect={after_rect:?}"
+            "window layout e2e center={centered_receipt} relative={relative_receipt} up={up_receipt} primary={primary_receipt} resize={resize_receipt} layoutCenter={layout_center_receipt} layoutMonitor={layout_monitor_receipt} anchorEdge={anchor_edge_receipt} anchorCorner={anchor_corner_receipt} rect={after_rect:?}"
         );
         assert_eq!(centered_receipt["center"], true);
         assert_eq!(centered_receipt["x"].as_i64(), Some(expected_x as i64));
@@ -6621,10 +6840,34 @@ $script:watch.Start()
             layout_monitor_receipt["y"].as_i64(),
             Some(expected_monitor_layout_y as i64)
         );
+        assert_eq!(anchor_edge_action, "move_window");
+        assert_eq!(anchor_edge_receipt["anchor"], "right");
+        assert_eq!(anchor_edge_receipt["width"], 760);
+        assert_eq!(anchor_edge_receipt["height"], 520);
+        assert_eq!(
+            anchor_edge_receipt["x"].as_i64(),
+            Some(expected_anchor_right_x as i64)
+        );
+        assert_eq!(
+            anchor_edge_receipt["y"].as_i64(),
+            Some(expected_monitor_layout_y as i64)
+        );
+        assert_eq!(anchor_corner_action, "move_window");
+        assert_eq!(anchor_corner_receipt["anchor"], "bottom-right");
+        assert_eq!(anchor_corner_receipt["width"], 760);
+        assert_eq!(anchor_corner_receipt["height"], 520);
+        assert_eq!(
+            anchor_corner_receipt["x"].as_i64(),
+            Some(expected_anchor_right_x as i64)
+        );
+        assert_eq!(
+            anchor_corner_receipt["y"].as_i64(),
+            Some(expected_anchor_bottom_y as i64)
+        );
         // 回读真实窗口矩形,确认 SetWindowPos 确实把窗口改到了目标尺寸与位置(允许 2px 边框误差)。
-        assert!((after_rect.0 - layout_monitor_receipt["x"].as_i64().unwrap() as i32).abs() <= 2);
-        assert!((after_rect.1 - layout_monitor_receipt["y"].as_i64().unwrap() as i32).abs() <= 2);
-        assert!((after_rect.2 - layout_monitor_receipt["width"].as_i64().unwrap() as i32).abs() <= 2);
-        assert!((after_rect.3 - layout_monitor_receipt["height"].as_i64().unwrap() as i32).abs() <= 2);
+        assert!((after_rect.0 - anchor_corner_receipt["x"].as_i64().unwrap() as i32).abs() <= 2);
+        assert!((after_rect.1 - anchor_corner_receipt["y"].as_i64().unwrap() as i32).abs() <= 2);
+        assert!((after_rect.2 - anchor_corner_receipt["width"].as_i64().unwrap() as i32).abs() <= 2);
+        assert!((after_rect.3 - anchor_corner_receipt["height"].as_i64().unwrap() as i32).abs() <= 2);
     }
 }

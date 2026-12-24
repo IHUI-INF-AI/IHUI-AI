@@ -49,7 +49,7 @@ function getTtsEndpoint(): string {
     : '/api/voice/tts/stream'
 }
 
-function stripMarkdownForSpeech(text: string, codeBlockPlaceholder = ' 代码块略。 '): string {
+function stripMarkdownForSpeech(text: string, codeBlockPlaceholder: string): string {
   return text
     .replace(/```[\s\S]*?```/g, codeBlockPlaceholder)
     .replace(/`([^`]+)`/g, '$1')

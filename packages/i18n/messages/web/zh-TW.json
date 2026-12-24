@@ -11056,7 +11056,9 @@
     "metaOgTitle": "AI 內容生成 — 文本 / 圖像 / 視頻 / 音樂 / 3D",
     "metaOgDescription": "多模態 AI 創作平臺,集成 DALL-E / SD / Sora / Suno",
     "klingVideoFailed": "Kling 影片生成失敗",
-    "klingVideoTimeout": "Kling 影片生成逾時"
+    "klingVideoTimeout": "Kling 影片生成逾時",
+    "taskIdMissing": "生成任務未回傳任務編號",
+    "copyCode": "複製代碼"
   },
   "aiNews": {
     "radarCoding": "程式碼",
@@ -12301,7 +12303,8 @@
       "sourceName": {
         "opencompass": "OpenCompass 司南"
       }
-    }
+    },
+    "coverFallbackTitle": "AI 資訊精選"
   },
   "aiSkillDetail": {
     "addToAgent": "新增到智能體",
@@ -12445,7 +12448,9 @@
         }
       }
     },
-    "title": "AI 世界"
+    "title": "AI 世界",
+    "loadFailed": "載入失敗",
+    "loadMore": "載入更多"
   },
   "aiWorldCreatePage": {
     "back": "返回",
@@ -17326,7 +17331,8 @@
     "image": "插入圖片",
     "wordCount": "{count} 字",
     "readingTime": "約 {minutes} 分鐘",
-    "autoSaved": "已自動儲存"
+    "autoSaved": "已自動儲存",
+    "skeletonLoading": "編輯器載入中…"
   },
   "edu": {
     "qa": {
@@ -19960,7 +19966,13 @@
       "statusExited": "已結束",
       "title": "終端機工作階段"
     },
-    "openFileFirst": "請先在編輯器中開啟一個檔案"
+    "openFileFirst": "請先在編輯器中開啟一個檔案",
+    "attributionAiOnly": "此段由 AI 寫入，尚未經人工修改",
+    "attributionAiThenHuman": "此段由 AI 寫入後經人工修改",
+    "pathOutOfBounds": "路徑越界",
+    "timelineNoCommitMessage": "暫無提交訊息",
+    "timelineLoadFailed": "Git 歷史載入失敗",
+    "statusCheckPassed": "檢查通過"
   },
   "imageGenPage": {
     "download": "下載",
@@ -21331,7 +21343,8 @@
     },
     "githubStar": "去 GitHub 點 Star",
     "githubCommunity": "社群討論",
-    "githubAwesomePr": "支持 awesome PR"
+    "githubAwesomePr": "支持 awesome PR",
+    "previewBanner": "草稿預覽模式 — 此為後台草稿預覽，生產環境未變化"
   },
   "mcp": {
     "addServer": "添加外部工具",
@@ -21396,7 +21409,9 @@
     "appResourceNoHtml": "此資源沒有可渲染的 HTML 內容",
     "appUnknownMethod": "未知方法: {method}",
     "appHostNoServer": "此宿主沒有 server 歸屬，無法代理對外連線",
-    "appToolCallMissingName": "tools/call 缺少 name"
+    "appToolCallMissingName": "tools/call 缺少 name",
+    "collapseNode": "收合節點",
+    "expandNode": "展開節點"
   },
   "mcpStore": {
     "title": "工具擴充",
@@ -21597,7 +21612,8 @@
   },
   "mentionSearch": {
     "keywordAriaLabel": "關鍵詞",
-    "mentionTypeAriaLabel": "提及類型"
+    "mentionTypeAriaLabel": "提及類型",
+    "searchFailed": "搜尋失敗"
   },
   "mobileDashboardPage": {
     "dauTrend": {
@@ -25753,7 +25769,9 @@
       "invalid": "請輸入有效的 IP 地址",
       "loadFailed": "IP 白名單載入失敗",
       "placeholder": "請輸入 IP 地址",
-      "title": "IP 白名單"
+      "title": "IP 白名單",
+      "addAria": "新增 IP 白名單",
+      "removeAria": "移除 IP 白名單"
     },
     "labels": {
       "notificationSound": "通知聲音",
@@ -25927,7 +25945,8 @@
       "scanQR": "使用 authenticator 掃描二維碼",
       "statusLoadFailed": "雙因素認證狀態載入失敗",
       "title": "雙因素認證",
-      "verify": "驗證並啟用"
+      "verify": "驗證並啟用",
+      "copySecretAria": "複製兩步驟驗證金鑰"
     },
     "appPermission": "應用程式權限",
     "changePassword": "修改密碼",
@@ -26078,7 +26097,8 @@
     },
     "operationFailedRetry": "操作失敗，請稍後重試",
     "engineModeTitle": "agent 執行引擎",
-    "engineModeDesc": "選擇 agent 執行編排所在位置。「本地」在本機跑編排與工具，不佔用線上伺服器資源；瀏覽器端選擇本地需本機執行 ai-service(8803)。"
+    "engineModeDesc": "選擇 agent 執行編排所在位置。「本地」在本機跑編排與工具，不佔用線上伺服器資源；瀏覽器端選擇本地需本機執行 ai-service(8803)。",
+    "overviewLoadFailed": "資料載入失敗"
   },
   "shareContentPage": {
     "aiGenerated": "智匯 AI 生成",
@@ -27973,7 +27993,9 @@
     "workspacePermissionTitle": "工作區目錄授權需要重新確認",
     "workspacePermissionDescription": "「{name}」的目錄授權在重新整理後需要重新選擇一次該目錄，AI 才能繼續讀寫檔案。請點「新增工作區」重新選擇同一目錄。",
     "workspaceRemoteTitle": "本機檔案工具目前無法使用",
-    "workspaceRemoteDescription": "目前桌面端載入的是線上站點且引擎為「雲端」，伺服器讀不到本機磁碟。請在 設定→偏好→執行引擎 切到「本機」並啟動本機服務，或改用瀏覽器選擇目錄。"
+    "workspaceRemoteDescription": "目前桌面端載入的是線上站點且引擎為「雲端」，伺服器讀不到本機磁碟。請在 設定→偏好→執行引擎 切到「本機」並啟動本機服務，或改用瀏覽器選擇目錄。",
+    "fileTooLarge": "檔案超過大小上限({size}MB):{names}",
+    "maxSelectCount": "單次最多選擇 {count} 個檔案"
   },
   "kanban": {
     "newTask": "新增任務",
@@ -33251,7 +33273,8 @@
     "maintRestore": "還原",
     "maintDelete": "刪除",
     "maintClose": "關閉",
-    "localSession": "本機會話"
+    "localSession": "本機會話",
+    "taskPanelLoading": "載入任務面板…"
   },
   "appUpdate": {
     "gateQuitFailed": "結束失敗",
@@ -38051,7 +38074,10 @@
     "syncLogStatusSuccess": "成功",
     "syncLogStatusFail": "失敗",
     "syncLogStatusSkipped": "略過",
-    "syncLogStatusRunning": "執行中"
+    "syncLogStatusRunning": "執行中",
+    "sortLatest": "最新",
+    "sortHot": "最熱",
+    "sortBest": "最優"
   },
   "publishAcceptance": {
     "verified": "已驗證",
@@ -40219,7 +40245,10 @@
     "aiReviewFullFoundNewPositions": "AI 已通讀 {count} 個位置，發現 {found} 條新意見",
     "officeReviewFullDedup": "AI 已通讀全文：同一位置的意見已存在",
     "officeFullTooltipTruncated": "AI 通讀全文並把結論落到段落/儲存格；文件過長時只審閱前段",
-    "officeFullTooltip": "AI 通讀全文並把結論落到段落/儲存格"
+    "officeFullTooltip": "AI 通讀全文並把結論落到段落/儲存格",
+    "officeReviewDocRange": "文件第 {start}-{end} 段 · AI 全文",
+    "officeReviewDocParagraph": "文件第 {start} 段 · AI 全文",
+    "officeReviewSheetRange": "{sheet} · {range} · AI 全文"
   },
   "companyPage": {
     "brand": "OPC · 一人公司",

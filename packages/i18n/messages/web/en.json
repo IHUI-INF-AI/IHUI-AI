@@ -11056,7 +11056,9 @@
     "metaOgTitle": "AI Content Generation — Text / Image / Video / Music / 3D",
     "metaOgDescription": "Multimodal AI creation platform, integrating DALL-E / SD / Sora / Suno",
     "klingVideoFailed": "Kling video generation failed",
-    "klingVideoTimeout": "Kling video generation timed out"
+    "klingVideoTimeout": "Kling video generation timed out",
+    "taskIdMissing": "Generation task did not return a task ID",
+    "copyCode": "Copy code"
   },
   "aiNews": {
     "radarCoding": "Code",
@@ -12301,7 +12303,8 @@
       "sourceName": {
         "opencompass": "OpenCompass"
       }
-    }
+    },
+    "coverFallbackTitle": "AI News Highlights"
   },
   "aiSkillDetail": {
     "addToAgent": "Add to agent",
@@ -12445,7 +12448,9 @@
         }
       }
     },
-    "title": "AI World"
+    "title": "AI World",
+    "loadFailed": "Failed to load",
+    "loadMore": "Load more"
   },
   "aiWorldCreatePage": {
     "back": "Back",
@@ -17311,7 +17316,8 @@
     "image": "Insert image",
     "wordCount": "{count} words",
     "readingTime": "About {minutes} min",
-    "autoSaved": "Auto saved"
+    "autoSaved": "Auto saved",
+    "skeletonLoading": "Loading editor…"
   },
   "edu": {
     "qa": {
@@ -19945,7 +19951,13 @@
       "statusExited": "Exited",
       "title": "Terminal Sessions"
     },
-    "openFileFirst": "Please open a file in the editor first"
+    "openFileFirst": "Please open a file in the editor first",
+    "attributionAiOnly": "Written by AI, not yet edited by a human",
+    "attributionAiThenHuman": "Written by AI and then edited by a human",
+    "pathOutOfBounds": "Path is out of bounds",
+    "timelineNoCommitMessage": "No commit message",
+    "timelineLoadFailed": "Failed to load Git history",
+    "statusCheckPassed": "Checks passed"
   },
   "imageGenPage": {
     "download": "Download",
@@ -21316,7 +21328,8 @@
     },
     "githubStar": "Star on GitHub",
     "githubCommunity": "Community discussions",
-    "githubAwesomePr": "Support our awesome PR"
+    "githubAwesomePr": "Support our awesome PR",
+    "previewBanner": "Draft preview mode — this is an admin draft preview; production is unchanged"
   },
   "mcp": {
     "addServer": "Add external tool",
@@ -21381,7 +21394,9 @@
     "appResourceNoHtml": "This resource has no renderable HTML body",
     "appUnknownMethod": "Unknown method: {method}",
     "appHostNoServer": "This host has no server ownership and cannot proxy outbound requests",
-    "appToolCallMissingName": "tools/call is missing name"
+    "appToolCallMissingName": "tools/call is missing name",
+    "collapseNode": "Collapse node",
+    "expandNode": "Expand node"
   },
   "mcpStore": {
     "title": "Tool extensions",
@@ -21582,7 +21597,8 @@
   },
   "mentionSearch": {
     "keywordAriaLabel": "Keyword",
-    "mentionTypeAriaLabel": "Mention type"
+    "mentionTypeAriaLabel": "Mention type",
+    "searchFailed": "Search failed"
   },
   "mobileDashboardPage": {
     "dauTrend": {
@@ -25738,7 +25754,9 @@
       "invalid": "Please enter a valid IP address",
       "loadFailed": "Failed to load IP whitelist",
       "placeholder": "Enter IP address",
-      "title": "IP Whitelist"
+      "title": "IP Whitelist",
+      "addAria": "Add IP allowlist entry",
+      "removeAria": "Remove IP allowlist entry"
     },
     "labels": {
       "notificationSound": "Notice",
@@ -25912,7 +25930,8 @@
       "scanQR": "Scan the QR code with an authenticator app",
       "statusLoadFailed": "Failed to load two-factor authentication status",
       "title": "Two-Factor Authentication",
-      "verify": "Verify & enable"
+      "verify": "Verify & enable",
+      "copySecretAria": "Copy two-factor authentication secret"
     },
     "appPermission": "App Permissions",
     "changePassword": "Change Password",
@@ -26063,7 +26082,8 @@
     },
     "operationFailedRetry": "Operation failed. Please try again later.",
     "engineModeTitle": "Agent execution engine",
-    "engineModeDesc": "Choose where agent orchestration runs. \"Local\" runs orchestration and tools on this computer without using online server resources; selecting Local in the browser requires ai-service (8803) running locally."
+    "engineModeDesc": "Choose where agent orchestration runs. \"Local\" runs orchestration and tools on this computer without using online server resources; selecting Local in the browser requires ai-service (8803) running locally.",
+    "overviewLoadFailed": "Failed to load data"
   },
   "shareContentPage": {
     "aiGenerated": "Zhihui AI Generated",
@@ -27958,7 +27978,9 @@
     "workspacePermissionTitle": "Workspace folder access needs confirmation",
     "workspacePermissionDescription": "Folder access for \"{name}\" needs to be selected again after refresh before AI can read or write files. Click \"Add workspace\" and select the same folder again.",
     "workspaceRemoteTitle": "Local file tools are unavailable",
-    "workspaceRemoteDescription": "This desktop app is loading the online site with the \"Cloud\" engine, so the server cannot read your local disk. Go to Settings → Preferences → Execution engine, switch to \"Local\" and start the local service, or use the browser folder picker instead."
+    "workspaceRemoteDescription": "This desktop app is loading the online site with the \"Cloud\" engine, so the server cannot read your local disk. Go to Settings → Preferences → Execution engine, switch to \"Local\" and start the local service, or use the browser folder picker instead.",
+    "fileTooLarge": "File exceeds the size limit ({size} MB): {names}",
+    "maxSelectCount": "You can select up to {count} files at once"
   },
   "kanban": {
     "newTask": "New task",
@@ -33236,7 +33258,8 @@
     "maintRestore": "Restore",
     "maintDelete": "Delete",
     "maintClose": "Close",
-    "localSession": "local session"
+    "localSession": "local session",
+    "taskPanelLoading": "Loading task panel…"
   },
   "appUpdate": {
     "gateQuitFailed": "Failed to quit",
@@ -38293,7 +38316,10 @@
     "syncLogStatusSuccess": "Success",
     "syncLogStatusFail": "Failed",
     "syncLogStatusSkipped": "Skipped",
-    "syncLogStatusRunning": "Running"
+    "syncLogStatusRunning": "Running",
+    "sortLatest": "Latest",
+    "sortHot": "Hot",
+    "sortBest": "Best"
   },
   "publishAcceptance": {
     "verified": "Verified",
@@ -40204,7 +40230,10 @@
     "aiReviewFullFoundNewPositions": "AI read {count} locations and found {found} new comments",
     "officeReviewFullDedup": "AI read the whole document: comments already exist at the same positions.",
     "officeFullTooltipTruncated": "AI reads the whole document and anchors findings to paragraphs/cells; long documents are reviewed from the beginning only",
-    "officeFullTooltip": "AI reads the whole document and anchors findings to paragraphs/cells"
+    "officeFullTooltip": "AI reads the whole document and anchors findings to paragraphs/cells",
+    "officeReviewDocRange": "Document paragraphs {start}-{end} · AI full review",
+    "officeReviewDocParagraph": "Document paragraph {start} · AI full review",
+    "officeReviewSheetRange": "{sheet} · {range} · AI full review"
   },
   "companyPage": {
     "brand": "OPC · One-Person Company",
