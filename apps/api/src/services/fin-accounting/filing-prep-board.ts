@@ -17,6 +17,7 @@ import { AppError } from '../../errors/AppError.js'
 import { autoCheckReturn, type ReturnAutoCheckResult } from './filing-return-auto-check.js'
 import { publicCertificateMeta, readTaxCertificateMeta, certificateScriptKey } from './filing-certificate-service.js'
 import { taxPaymentSourceRef } from './tax-accrual-voucher.js'
+import { supportsDeterministicFilingDerivation } from './filing-derive-service.js'
 import { fromCents, toCents } from './money.js'
 import { readReconcile } from './filing-reconcile-service.js'
 import { filingScriptKey } from './filing-official-service.js'
@@ -48,6 +49,7 @@ type PrepUrgency = 'overdue' | 'urgent' | 'soon' | 'normal'
 
 export type PrepNextAction =
   | 'generate_return'
+  | 'enter_manual_amount'
   | 'fix_blockers'
   | 'fill_manual_lines'
   | 'prefill_compare'
@@ -67,6 +69,7 @@ export type PrepNextAction =
 
 export const PREP_NEXT_ACTION_LABELS: Record<PrepNextAction, string> = {
   generate_return: '取数并生成申报表',
+  enter_manual_amount: '手工录入计税依据与应纳税额后生成申报表',
   fix_blockers: '处理自动复核阻断项',
   fill_manual_lines: '补录表样人工行',
   prefill_compare: '做税局预填数比对',
@@ -185,6 +188,7 @@ export function derivePrepNextAction(
   returns: PrepReturnLite[],
   tax?: PrepTaxContext,
   scripts?: PrepScriptReadiness,
+  manualEntryRequired = false,
 ): PrepNextAction {
   if (taskStatus === 'accepted' && tax) {
     const taxCents = safeCents(tax.taxAmount)
@@ -206,7 +210,10 @@ export function derivePrepNextAction(
     if (tax.hasPaymentVoucher === false) return 'book_payment_voucher'
     return 'completed'
   }
-  if (returns.length === 0) return taskStatus === 'drafted' ? 'wait' : 'generate_return'
+  if (returns.length === 0) {
+    if (taskStatus === 'drafted') return 'wait'
+    return manualEntryRequired ? 'enter_manual_amount' : 'generate_return'
+  }
   if (returns.some((r) => !r.autoCheckOk)) return 'fix_blockers'
   const active = returns.filter((r) => r.status !== 'approved' && r.status !== 'filed')
   if (active.length === 0) {
@@ -328,6 +335,8 @@ interface FilingPrepItem {
   certificateDownloadPath: string | null
   nextAction: PrepNextAction
   nextActionLabel: string
+  /** 该税种无确定性取数器且尚未手工录入金额,需先补金额再编表 */
+  manualEntryRequired: boolean
   scriptReadiness: PrepScriptReadinessView
   scriptBlockers: string[]
   blockers: string[]
@@ -486,6 +495,9 @@ export async function filingPrepBoard(params?: {
         ? (voucherIdBySourceRef.get(taxPaymentSourceRef(r.taskId)) ?? null)
         : null
     const scriptInfo = buildPrepScriptReadiness(r.taxType, scriptStates)
+    const manualEntryRequired =
+      !supportsDeterministicFilingDerivation(r.taxType) &&
+      (r.taxableBase === null || r.taxAmount === null)
     const nextAction = derivePrepNextAction(
       r.status,
       returns.map((ret) => ({
@@ -504,6 +516,7 @@ export async function filingPrepBoard(params?: {
           }
         : undefined,
       scriptInfo.view,
+      manualEntryRequired,
     )
     return {
       taskId: r.taskId,
@@ -534,6 +547,7 @@ export async function filingPrepBoard(params?: {
           : null,
       nextAction,
       nextActionLabel: PREP_NEXT_ACTION_LABELS[nextAction],
+      manualEntryRequired,
       scriptReadiness: scriptInfo.view,
       scriptBlockers: scriptInfo.blockers,
       blockers,
