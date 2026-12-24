@@ -625,11 +625,18 @@ function deleteArtifactUi(){
   if(!window.confirm("Delete this artifact? This cannot be undone."))return;
   api("delete",{}).then(function(){setStatus("Artifact deleted");location.assign(S.base||"/a/")}).catch(function(e){setStatus(e.message||String(e))});
 }
+function printArtifact(){
+  try{
+    if(frame&&frame.contentWindow){frame.contentWindow.focus();frame.contentWindow.print();return}
+  }catch(e){}
+  try{window.print()}catch(e2){setStatus("Print unavailable")}
+}
 if(moreBtn&&moreMenu){
   var addMore=function(label,fn){var b=el("button","",label);b.type="button";b.addEventListener("click",function(){moreMenu.hidden=true;moreBtn.setAttribute("aria-expanded","false");fn()});moreMenu.appendChild(b)};
   addMore("Rename",renameArtifact);
   addMore("Duplicate",duplicateArtifact);
   addMore("Permissions & storage",openStorageDialog);
+  addMore("Print",printArtifact);
   addMore("Delete",deleteArtifactUi);
   moreBtn.addEventListener("click",function(e){
     e.stopPropagation();var show=moreMenu.hidden;vmenu.hidden=true;moreMenu.hidden=!show;moreBtn.setAttribute("aria-expanded",String(show));
