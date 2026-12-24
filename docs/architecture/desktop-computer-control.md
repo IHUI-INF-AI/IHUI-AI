@@ -162,7 +162,7 @@ desktop_computer 安全内核
 
 `desktop_quick_commands.rs` 是 Skydive 类「先本地动手、解析不了再问模型」的确定层;`desktop_uia.rs` 用 Windows UI Automation 读取前台窗口控件树。
 
-- **支持**:截图(可指定屏幕)、上下左右滚动(可带行数/一屏)、点第 N 个/双击第 N 个、按标签点击、输入文本、组合键/单键、打开应用、关闭/最小化/最大化窗口、显示桌面、停止。
+- **支持**:截图(可指定屏幕)、上下左右滚动(可带行数/一屏)、点第 N 个/双击第 N 个、按标签点击、输入文本、写剪贴板(「把“…”复制到剪贴板」)、常用编辑快捷键别名(复制/粘贴/剪切/全选/撤销/重做/保存/新建/查找/打印/回车/取消/空格/退格/制表符)、组合键/单键、打开应用、关闭/最小化/最大化窗口、显示桌面、停止。
 - **唤醒词与前缀**:剥离「小汇/智汇/ihui/嘿/请/帮我」等口头前缀与句末标点。
 - **本地执行**:`desktop_quick_command_execute(text)` 解析后零模型调用交给 `desktop_computer::execute_quick_action` → `execute_action` 全量安全门(总开关/四档模式/急停/接管/危险确认/物理接管/重复守卫/时间线);「停」直接触发急停。未匹配返回 `matched:false` 交回模型,不执行任何副作用。
 - **桌面动作**:在网页十动作与四个会话动作之外新增 7 个本地快捷动作 `launch_app` / `click_index` / `click_label` / `close_window` / `minimize_window` / `maximize_window` / `show_desktop`(只进 `DESKTOP_QUICK_ACTIONS`,不改变 `COMPUTER_ACTIONS` 十动作契约)。应用名在解析与执行两端共用 `safe_app_name`(白名单短名称 + `ShellExecuteW open`,拒绝路径/URL/命令分隔符/危险关键词);控件点击经独立 MTA 线程 `IUIAutomation` 读取当前外部前台窗口最多 60 个可点控件,按 `index` 或标签(完全匹配 > 前缀 > 包含,取最短)取包围盒中心再走真实鼠标注入;窗口关闭/最小化/最大化只作用于 `LAST_EXTERNAL_FOREGROUND` 记录的非自身进程前台窗口,避免把 HUD 自己当目标;`close_window` 命中危险确认。
@@ -410,6 +410,14 @@ HUD 本地口令条新增坐标点击口令,不调用模型即可按屏幕坐标
 - **HUD 本地拦截**:`shell/desktop-hud.js` 轮询快照时按序号去重,先用现有 `desktop_quick_command_parse` 纯解析判定是否命中;命中后调用新增窄桥 `desktop_hud_voice_quick_match` 通知主窗口,再调用现有 `desktop_quick_command_execute` 执行(仍走完整安全内核、隐私与模式门控);未命中则保持原模型对话路径。该解析与执行只在 HUD 本地窗口能力 `capabilities/desktop-hud.json` 中授权,不放进远程主窗 `default.json`。
 - **主窗口打断**:Web `onDesktopHudVoiceQuickMatch` 监听 `desktop-hud-voice-quick-match` 空信号;`use-realtime-voice.ts` 收到后立刻停掉在播音频、清空 AI 字幕、发送 `interrupt` 并回到聆听态,停止/卸载时清理监听。命中时模型可能已开始生成,但本地口令立即执行且模型语音被取消,不宣称零模型调用。
 - **验证**:Rust `desktop_hud_window` 10 项(含新增 `records_voice_transcript_once_per_thinking_turn`)、`desktop_quick_commands` 18 项、`desktop_computer` 39 项、`desktop_privacy` 4 项、`desktop_uia` 4 项合计 75 项通过;Web `use-realtime-voice`/`desktop-hud-voice` 定向单测 2 文件 13 项通过;`node --check apps/desktop/src-tauri/shell/desktop-hud.js` 通过;动作契约守门 20 项、桌面通道注册表 34/34 通过。
+
+### 8.28 本地快捷口令支持剪贴板写入与常用编辑快捷键别名(平台独占:Windows 桌面端)
+
+HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解析器新增两类自然说法,底层复用既有 `clipboard_set` / `keyboard_hotkey` / `keyboard_press` 动作与完整安全内核,不新增桌面动作或第二套执行通道。
+
+- **剪贴板写入**:支持「把“…”复制到剪贴板」「将…复制/拷贝到剪贴板」「复制到剪贴板：…」「复制 … 到剪贴板」及英文「copy … to clipboard」「copy to clipboard …」,映射到既有 `clipboard_set`(参数 `content`)。正文去首尾空白/冒号并剥成对引号;空正文或超过 `MAX_TYPE_CHARS` 拒绝;含密码/验证码/发送等危险或敏感关键词时仍按既有解析拒绝、交回模型确认。`desktop_computer.rs` 的 `is_quick_action` 白名单纳入 `clipboard_set`,执行仍走总开关/四档模式/急停/接管/危险确认/隐私守卫/时间线,时间线不记录剪贴板原文;正文含逗号或连接词时 `parse_chain` 走单句兜底,保住整段不拆链。
+- **编辑快捷键别名**:整句精确匹配「复制/拷贝/copy→Ctrl+C、粘贴/贴上/paste→Ctrl+V、剪切/剪下/cut→Ctrl+X、全选/select all→Ctrl+A、撤销/撤回/undo→Ctrl+Z、重做/恢复/redo→Ctrl+Y、保存/save→Ctrl+S、新建/new→Ctrl+N、查找/find→Ctrl+F、打印/print→Ctrl+P」以及「回车/换行/enter/return→Enter、取消/取消键/esc/escape→Esc、空格/空格键/space→Space、退格/退格键/backspace→Backspace、制表符/tab→Tab」,复用既有 `Hotkey`/`PressKey` 映射;「按 Ctrl+A」「按回车」等旧口令保持不变。单个「复制」只走 Ctrl+C,只有明确提到「剪贴板」才写系统剪贴板。
+- **验证**:Rust `desktop_quick_commands` 19 项(新增 `parses_shortcut_aliases_and_clipboard_set`)、`desktop_computer` 39 项、`desktop_hud_window` 10 项、`desktop_privacy` 4 项、`desktop_uia` 4 项合计 76 项通过;动作契约守门 20 项、桌面通道注册表 34/34 通过。本批为本地口令解析与动作白名单扩展,无界面样式变化,未改 HUD/Web 视图。
 
 ## 9. 验证
 

@@ -966,7 +966,7 @@ pub(crate) fn is_quick_action(action: &str) -> bool {
     DESKTOP_QUICK_ACTIONS.contains(&action)
         || matches!(
             action,
-            "screenshot_screen" | "mouse_click" | "mouse_scroll" | "keyboard_type" | "keyboard_hotkey" | "keyboard_press"
+            "screenshot_screen" | "mouse_click" | "mouse_scroll" | "keyboard_type" | "keyboard_hotkey" | "keyboard_press" | "clipboard_set"
         )
 }
 

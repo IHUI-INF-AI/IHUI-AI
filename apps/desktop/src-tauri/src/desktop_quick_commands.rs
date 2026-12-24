@@ -33,6 +33,7 @@ pub enum QuickCommand {
     ClickIndex { index: u32, double: bool },
     ClickLabel { label: String },
     TypeText { text: String },
+    ClipboardSet { content: String },
     Hotkey { keys: Vec<String> },
     PressKey { key: String },
     CloseWindow,
@@ -54,6 +55,7 @@ impl QuickCommand {
             Self::ClickIndex { .. } => "click_index",
             Self::ClickLabel { .. } => "click_label",
             Self::TypeText { .. } => "type_text",
+            Self::ClipboardSet { .. } => "clipboard_set",
             Self::Hotkey { .. } => "hotkey",
             Self::PressKey { .. } => "press_key",
             Self::CloseWindow => "close_window",
@@ -107,6 +109,9 @@ impl QuickCommand {
             }
             Self::ClickLabel { label } => json!({ "kind": "click_label", "label": label }),
             Self::TypeText { text } => json!({ "kind": "type_text", "text": text }),
+            Self::ClipboardSet { content } => {
+                json!({ "kind": "clipboard_set", "content": content })
+            }
             Self::Hotkey { keys } => json!({ "kind": "hotkey", "keys": keys }),
             Self::PressKey { key } => json!({ "kind": "press_key", "key": key }),
             Self::CloseWindow => json!({ "kind": "close_window" }),
@@ -161,6 +166,9 @@ impl QuickCommand {
             }
             Self::ClickLabel { label } => Some(("click_label", json!({ "label": label }))),
             Self::TypeText { text } => Some(("keyboard_type", json!({ "text": text }))),
+            Self::ClipboardSet { content } => {
+                Some(("clipboard_set", json!({ "content": content })))
+            }
             Self::Hotkey { keys } => Some(("keyboard_hotkey", json!({ "keys": keys }))),
             Self::PressKey { key } => Some(("keyboard_press", json!({ "key": key }))),
             Self::CloseWindow => Some(("close_window", json!({}))),
@@ -605,6 +613,96 @@ fn parse_type_text(s: &str) -> Option<QuickCommand> {
     })
 }
 
+/// 剪贴板正文清洗:去前后空白/冒号,剥离成对引号;空文本或超长拒绝。
+fn clipboard_body(raw: &str) -> Option<String> {
+    let trimmed = raw
+        .trim()
+        .trim_start_matches(|c: char| c.is_whitespace() || matches!(c, ':' | '：' | ',' | '，'))
+        .trim();
+    let text = strip_wrapping_quotes(trimmed).trim();
+    if text.is_empty() || text.chars().count() > MAX_TYPE_CHARS {
+        return None;
+    }
+    Some(text.to_string())
+}
+
+/// 把一段文字写进系统剪贴板(交给既有 clipboard_set 动作;不记录原文到时间线)。
+/// 只认明确的「复制到剪贴板」语义,单独的「复制」走 Ctrl+C 快捷键别名。
+fn parse_clipboard_set(s: &str) -> Option<QuickCommand> {
+    let lower = s.to_ascii_lowercase();
+    let build = |raw: &str| {
+        clipboard_body(raw).map(|content| QuickCommand::ClipboardSet { content })
+    };
+    for lead in ["把", "将"] {
+        if let Some(rest) = s.strip_prefix(lead) {
+            for suffix in ["复制到剪贴板", "拷贝到剪贴板", "放到剪贴板", "放进剪贴板"] {
+                if let Some(body) = rest.strip_suffix(suffix) {
+                    return build(body);
+                }
+            }
+        }
+    }
+    for prefix in ["复制到剪贴板", "拷贝到剪贴板", "放到剪贴板", "放进剪贴板"] {
+        if let Some(rest) = s.strip_prefix(prefix) {
+            return build(rest);
+        }
+    }
+    if let Some(rest) = s.strip_prefix("复制") {
+        for suffix in ["到系统剪贴板", "到剪贴板里", "到剪贴板"] {
+            if let Some(body) = rest.strip_suffix(suffix) {
+                return build(body);
+            }
+        }
+    }
+    if lower.starts_with("copy to clipboard") {
+        return build(&s["copy to clipboard".len()..]);
+    }
+    if lower.starts_with("copy ") {
+        for suffix in [" to the clipboard", " to clipboard"] {
+            if lower.ends_with(suffix) {
+                return build(&s["copy ".len()..s.len() - suffix.len()]);
+            }
+        }
+    }
+    None
+}
+
+fn hotkey_command(keys: &[&str]) -> QuickCommand {
+    QuickCommand::Hotkey {
+        keys: keys.iter().map(|key| (*key).to_string()).collect(),
+    }
+}
+
+/// 常用编辑快捷键的自然说法别名:复用既有 Hotkey/PressKey 与安全内核,
+/// 只做整句精确匹配(如「复制」「粘贴」「保存」「回车」),不新增底层动作。
+fn parse_shortcut_alias(s: &str) -> Option<QuickCommand> {
+    let lower = s.to_ascii_lowercase();
+    match lower.as_str() {
+        "复制" | "拷贝" | "copy" => return Some(hotkey_command(&["Ctrl", "C"])),
+        "粘贴" | "贴上" | "paste" => return Some(hotkey_command(&["Ctrl", "V"])),
+        "剪切" | "剪下" | "cut" => return Some(hotkey_command(&["Ctrl", "X"])),
+        "全选" | "select all" => return Some(hotkey_command(&["Ctrl", "A"])),
+        "撤销" | "撤回" | "undo" => return Some(hotkey_command(&["Ctrl", "Z"])),
+        "重做" | "恢复" | "redo" => return Some(hotkey_command(&["Ctrl", "Y"])),
+        "保存" | "save" => return Some(hotkey_command(&["Ctrl", "S"])),
+        "新建" | "new" => return Some(hotkey_command(&["Ctrl", "N"])),
+        "查找" | "find" => return Some(hotkey_command(&["Ctrl", "F"])),
+        "打印" | "print" => return Some(hotkey_command(&["Ctrl", "P"])),
+        _ => {}
+    }
+    let key = match lower.as_str() {
+        "回车" | "换行" | "enter" | "return" => "Enter",
+        "取消" | "取消键" | "esc" | "escape" => "Esc",
+        "空格" | "空格键" | "space" => "Space",
+        "退格" | "退格键" | "backspace" => "Backspace",
+        "制表符" | "tab" => "Tab",
+        _ => return None,
+    };
+    Some(QuickCommand::PressKey {
+        key: key.to_string(),
+    })
+}
+
 fn normalize_key_name(raw: &str) -> Option<String> {
     let key = raw.trim();
     if key.is_empty() {
@@ -835,6 +933,12 @@ fn parse_single_normalized(input: &str) -> Option<QuickCommand> {
     ) {
         return Some(QuickCommand::Stop);
     }
+    if let Some(cmd) = parse_clipboard_set(&input) {
+        return Some(cmd);
+    }
+    if let Some(cmd) = parse_shortcut_alias(&input) {
+        return Some(cmd);
+    }
     if let Some(cmd) = parse_screenshot(&input) {
         return Some(cmd);
     }
@@ -986,6 +1090,7 @@ pub fn parse_chain(raw: &str) -> Option<Vec<QuickCommand>> {
         return match parse(raw) {
             Some(
                 cmd @ (QuickCommand::TypeText { .. }
+                | QuickCommand::ClipboardSet { .. }
                 | QuickCommand::ClickLabel { .. }
                 | QuickCommand::ClickAt { .. }
                 | QuickCommand::Drag { .. }),
@@ -1266,6 +1371,85 @@ mod tests {
     }
 
     #[test]
+    fn parses_shortcut_aliases_and_clipboard_set() {
+        assert_eq!(
+            parse("复制").unwrap(),
+            QuickCommand::Hotkey {
+                keys: vec!["Ctrl".to_string(), "C".to_string()]
+            }
+        );
+        assert_eq!(
+            parse("粘贴").unwrap(),
+            QuickCommand::Hotkey {
+                keys: vec!["Ctrl".to_string(), "V".to_string()]
+            }
+        );
+        assert_eq!(
+            parse("保存").unwrap(),
+            QuickCommand::Hotkey {
+                keys: vec!["Ctrl".to_string(), "S".to_string()]
+            }
+        );
+        assert_eq!(
+            parse("回车").unwrap(),
+            QuickCommand::PressKey {
+                key: "Enter".to_string()
+            }
+        );
+        assert_eq!(
+            parse("取消").unwrap(),
+            QuickCommand::PressKey {
+                key: "Esc".to_string()
+            }
+        );
+        assert_eq!(
+            parse("把“会议时间 10 点”复制到剪贴板").unwrap(),
+            QuickCommand::ClipboardSet {
+                content: "会议时间 10 点".to_string()
+            }
+        );
+        assert_eq!(
+            parse("复制到剪贴板：项目周报 2026").unwrap(),
+            QuickCommand::ClipboardSet {
+                content: "项目周报 2026".to_string()
+            }
+        );
+        assert_eq!(
+            parse("copy hello world to clipboard").unwrap(),
+            QuickCommand::ClipboardSet {
+                content: "hello world".to_string()
+            }
+        );
+        assert_eq!(
+            parse("copy to clipboard: hello").unwrap(),
+            QuickCommand::ClipboardSet {
+                content: "hello".to_string()
+            }
+        );
+        assert_eq!(parse("复制到剪贴板："), None);
+        // 正文含逗号/连接词时按单句兜底,不拆成多步;危险/敏感正文仍在读入时拒绝。
+        assert_eq!(
+            parse_chain("把“A，B 然后 C”复制到剪贴板").unwrap(),
+            vec![QuickCommand::ClipboardSet {
+                content: "A，B 然后 C".to_string()
+            }]
+        );
+        assert_eq!(
+            parse_chain("复制，然后粘贴").unwrap(),
+            vec![
+                QuickCommand::Hotkey {
+                    keys: vec!["Ctrl".to_string(), "C".to_string()]
+                },
+                QuickCommand::Hotkey {
+                    keys: vec!["Ctrl".to_string(), "V".to_string()]
+                }
+            ]
+        );
+        assert_eq!(parse("把密码复制到剪贴板"), None);
+        assert_eq!(parse("把发送给张三复制到剪贴板"), None);
+    }
+
+    #[test]
     fn parses_window_controls_and_stop() {
         assert_eq!(parse("关掉当前窗口").unwrap(), QuickCommand::CloseWindow);
         assert_eq!(parse("最小化").unwrap(), QuickCommand::MinimizeWindow);
@@ -1316,8 +1500,12 @@ mod tests {
             ("点击 100 200", "mouse_click"),
             ("双击 (100, 200)", "mouse_click"),
             ("输入 hello", "keyboard_type"),
+            ("复制到剪贴板：周报", "clipboard_set"),
+            ("复制", "keyboard_hotkey"),
+            ("粘贴", "keyboard_hotkey"),
             ("按 Ctrl+A", "keyboard_hotkey"),
             ("按回车", "keyboard_press"),
+            ("回车", "keyboard_press"),
             ("关闭窗口", "close_window"),
             ("最小化", "minimize_window"),
             ("最大化", "maximize_window"),
