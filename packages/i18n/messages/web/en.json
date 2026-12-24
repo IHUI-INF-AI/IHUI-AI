@@ -36636,9 +36636,7 @@
     "switched": "Model tier switched to {label}",
     "switchedDesc": "The supervisor and every agent it dispatches use this tier from the next message",
     "failed": "Could not switch tier",
-    "retryLater": "Try again later",
-    "triggerAria": "Model tier: {label}, click to switch",
-    "listAria": "Model tier"
+    "retryLater": "Try again later"
   },
   "masterContextCapsule": {
     "labelOff": "Without this page",
@@ -40916,6 +40914,10 @@
     "sheetRenameAria": "{name}, double-click to rename",
     "deleteSheetAria": "Delete sheet {name}",
     "addSheetAria": "Add sheet",
+    "duplicateSheetAria": "Duplicate sheet {name}",
+    "moveSheetLeftAria": "Move sheet {name} left",
+    "moveSheetRightAria": "Move sheet {name} right",
+    "sheetCopySuffix": " copy"
     "sheetLabel": "Sheets",
     "truncatedHint": "Many cells; showing only the first {rows} rows / {cols} columns",
     "undoTitle": "Undo (Ctrl+Z)",

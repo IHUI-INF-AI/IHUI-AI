@@ -392,6 +392,25 @@ describe('xlsx 样式 / 合并 / 工作表结构写回', () => {
     expect(book.Sheets['成绩']?.['A2']?.v).toBe('保留我')
   })
 
+  it('调整工作表顺序并支持把新表插入到指定位置', async () => {
+    const reordered = await patchXlsxSheetStructure(makeWorkbook(), {
+      order: ['说明', '成绩'],
+    })
+    expect(reordered.reason).toBeUndefined()
+    expect(reordered.bytes).toBeTruthy()
+    expect(XLSX.read(reordered.bytes!, { type: 'array' }).SheetNames).toEqual(['说明', '成绩'])
+
+    const inserted = await patchXlsxSheetStructure(makeWorkbook(), {
+      add: ['汇总'],
+      order: ['汇总', '成绩', '说明'],
+    })
+    expect(inserted.reason).toBeUndefined()
+    expect(inserted.bytes).toBeTruthy()
+    const book = XLSX.read(inserted.bytes!, { type: 'array' })
+    expect(book.SheetNames).toEqual(['汇总', '成绩', '说明'])
+    expect(book.Sheets['说明']?.['A2']?.v).toBe('保留我')
+  })
+
   it('非法表名与删除最后一张表明确拒绝', async () => {
     const invalid = await patchXlsxSheetStructure(makeWorkbook(), { add: ['重复/名称'] })
     expect(invalid.bytes).toBeNull()
@@ -561,7 +580,14 @@ describe('xlsx 表格特性写回', () => {
           { range: 'C2:C3', kind: 'contains', value: '补', fill: '#FCE7F3' },
         ],
         dataValidations: [
-          { range: 'B2:B3', type: 'whole', operator: 'between', formula1: '0', formula2: '100', prompt: '请输入分数' },
+          {
+            range: 'B2:B3',
+            type: 'whole',
+            operator: 'between',
+            formula1: '0',
+            formula2: '100',
+            prompt: '请输入分数',
+          },
           { range: 'C2:C3', type: 'list', formula1: '是,否' },
         ],
       },
@@ -593,7 +619,11 @@ describe('xlsx 表格特性写回', () => {
       fill: '#FEF3C7',
     })
     expect(sheet?.conditionalFormats?.[1]).toMatchObject({ range: 'A2:A3', kind: 'duplicate' })
-    expect(sheet?.conditionalFormats?.[2]).toMatchObject({ range: 'C2:C3', kind: 'contains', value: '补' })
+    expect(sheet?.conditionalFormats?.[2]).toMatchObject({
+      range: 'C2:C3',
+      kind: 'contains',
+      value: '补',
+    })
     expect(sheet?.dataValidations).toHaveLength(2)
     expect(sheet?.dataValidations?.[0]).toMatchObject({
       range: 'B2:B3',
@@ -603,7 +633,11 @@ describe('xlsx 表格特性写回', () => {
       formula2: '100',
       prompt: '请输入分数',
     })
-    expect(sheet?.dataValidations?.[1]).toMatchObject({ range: 'C2:C3', type: 'list', formula1: '是,否' })
+    expect(sheet?.dataValidations?.[1]).toMatchObject({
+      range: 'C2:C3',
+      type: 'list',
+      formula1: '是,否',
+    })
 
     const cleared = await patchXlsxSheetFeatures(patched.bytes!, [
       {
@@ -632,7 +666,10 @@ describe('xlsx 表格特性写回', () => {
 
   it('缺少必填值或非法区域时拒绝写入', async () => {
     const noValue = await patchXlsxSheetFeatures(makeWorkbook(), [
-      { sheet: '成绩', conditionalFormats: [{ range: 'A1:A2', kind: 'greaterThan', value: '', fill: '#FEF3C7' }] },
+      {
+        sheet: '成绩',
+        conditionalFormats: [{ range: 'A1:A2', kind: 'greaterThan', value: '', fill: '#FEF3C7' }],
+      },
     ])
     expect(noValue.bytes).toBeNull()
     expect(noValue.reason).toBe('invalid-cell')
@@ -642,7 +679,12 @@ describe('xlsx 表格特性写回', () => {
     expect(badRange.bytes).toBeNull()
     expect(badRange.reason).toBe('invalid-cell')
     const noFormula = await patchXlsxSheetFeatures(makeWorkbook(), [
-      { sheet: '成绩', dataValidations: [{ range: 'A1', type: 'whole', operator: 'between', formula1: '1', formula2: '' }] },
+      {
+        sheet: '成绩',
+        dataValidations: [
+          { range: 'A1', type: 'whole', operator: 'between', formula1: '1', formula2: '' },
+        ],
+      },
     ])
     expect(noFormula.bytes).toBeNull()
     expect(noFormula.reason).toBe('invalid-cell')

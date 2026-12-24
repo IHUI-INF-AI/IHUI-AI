@@ -36651,9 +36651,7 @@
     "switched": "模型档位已切到{label}",
     "switchedDesc": "总管和它派出去的智能体都按这一档跑，下一句就生效",
     "failed": "档位没切成",
-    "retryLater": "稍后再试",
-    "triggerAria": "模型档位：{label}，点击切换",
-    "listAria": "模型档位"
+    "retryLater": "稍后再试"
   },
   "masterContextCapsule": {
     "labelOff": "这次不带页面",
@@ -40931,6 +40929,10 @@
     "sheetRenameAria": "{name}，双击重命名",
     "deleteSheetAria": "删除工作表 {name}",
     "addSheetAria": "新增工作表",
+    "duplicateSheetAria": "复制工作表 {name}",
+    "moveSheetLeftAria": "将工作表 {name} 左移",
+    "moveSheetRightAria": "将工作表 {name} 右移",
+    "sheetCopySuffix": " 副本"
     "sheetLabel": "工作表",
     "truncatedHint": "单元格较多，仅显示前 {rows} 行 / {cols} 列",
     "undoTitle": "撤销 (Ctrl+Z)",

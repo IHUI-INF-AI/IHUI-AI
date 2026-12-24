@@ -36640,9 +36640,7 @@
     "switched": "モデル段階を{label}に切り替えました",
     "switchedDesc": "スーパーバイザーと派遣されたエージェントは次のメッセージからこの段階で動作します",
     "failed": "段階を切り替えられませんでした",
-    "retryLater": "後でもう一度お試しください",
-    "triggerAria": "モデルティア：{label}、クリックで切り替え",
-    "listAria": "モデルティア"
+    "retryLater": "後でもう一度お試しください"
   },
   "masterContextCapsule": {
     "labelOff": "このページは付けない",
@@ -40920,6 +40918,10 @@
     "sheetRenameAria": "{name}、ダブルクリックで名前を変更",
     "deleteSheetAria": "シート {name} を削除",
     "addSheetAria": "シートを追加",
+    "duplicateSheetAria": "シート {name} を複製",
+    "moveSheetLeftAria": "シート {name} を左に移動",
+    "moveSheetRightAria": "シート {name} を右に移動",
+    "sheetCopySuffix": " のコピー"
     "sheetLabel": "シート",
     "truncatedHint": "セルが多いため、先頭 {rows} 行 / {cols} 列のみ表示しています",
     "undoTitle": "元に戻す (Ctrl+Z)",
