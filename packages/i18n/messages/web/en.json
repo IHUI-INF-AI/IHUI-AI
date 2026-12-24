@@ -8826,6 +8826,33 @@
       "empty": "No tax rate rules",
       "editTitle": "Edit tax rate rule",
       "createTitle": "Add tax rate rule"
+    },
+    "invoiceApplicationsPage": {
+      "statusPending": "Pending review",
+      "statusApproved": "Approved",
+      "statusRejected": "Rejected",
+      "statusInvoicing": "Invoicing",
+      "statusInvoiced": "Invoiced",
+      "statusCanceled": "Canceled",
+      "statusAll": "All",
+      "updated": "Status updated",
+      "typeCompany": "Company",
+      "typePersonal": "Individual",
+      "colInvoiceType": "Invoice type",
+      "colAmount": "Amount",
+      "colEmail": "Email",
+      "colStatus": "Status",
+      "colCreatedAt": "Applied at",
+      "colActions": "Actions",
+      "review": "Review",
+      "title": "Invoice applications",
+      "subtitle": "Review user invoice applications and manage the invoicing workflow",
+      "loadFailed": "Endpoint not configured or failed to load",
+      "empty": "No invoice applications",
+      "dialogTitle": "Review invoice application",
+      "statusLabel": "Status",
+      "cancel": "Cancel",
+      "save": "Save"
     }
   },
   "connectors": {

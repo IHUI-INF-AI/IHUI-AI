@@ -8856,6 +8856,33 @@
       "empty": "세율 규칙이 없습니다",
       "editTitle": "세율 규칙 편집",
       "createTitle": "세율 규칙 추가"
+    },
+    "invoiceApplicationsPage": {
+      "statusPending": "검토 대기",
+      "statusApproved": "승인됨",
+      "statusRejected": "거부됨",
+      "statusInvoicing": "발행 중",
+      "statusInvoiced": "발행됨",
+      "statusCanceled": "취소됨",
+      "statusAll": "전체",
+      "updated": "상태를 업데이트했습니다",
+      "typeCompany": "기업",
+      "typePersonal": "개인",
+      "colInvoiceType": "송장 유형",
+      "colAmount": "금액",
+      "colEmail": "이메일",
+      "colStatus": "상태",
+      "colCreatedAt": "신청 시각",
+      "colActions": "작업",
+      "review": "검토",
+      "title": "송장 신청 관리",
+      "subtitle": "사용자 송장 신청을 검토하고 발행 흐름을 관리",
+      "loadFailed": "API 미설정 또는 로드 실패",
+      "empty": "송장 신청이 없습니다",
+      "dialogTitle": "송장 신청 검토",
+      "statusLabel": "상태",
+      "cancel": "취소",
+      "save": "저장"
     }
   },
   "connectors": {

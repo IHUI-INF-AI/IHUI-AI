@@ -8826,6 +8826,33 @@
       "empty": "暂无税率规则",
       "editTitle": "编辑税率规则",
       "createTitle": "新增税率规则"
+    },
+    "invoiceApplicationsPage": {
+      "statusPending": "待审核",
+      "statusApproved": "已通过",
+      "statusRejected": "已拒绝",
+      "statusInvoicing": "开票中",
+      "statusInvoiced": "已开票",
+      "statusCanceled": "已取消",
+      "statusAll": "全部",
+      "updated": "状态已更新",
+      "typeCompany": "企业",
+      "typePersonal": "个人",
+      "colInvoiceType": "发票类型",
+      "colAmount": "金额",
+      "colEmail": "邮箱",
+      "colStatus": "状态",
+      "colCreatedAt": "申请时间",
+      "colActions": "操作",
+      "review": "审核",
+      "title": "发票申请管理",
+      "subtitle": "审核用户发票申请并管理开票流程",
+      "loadFailed": "接口未配置或加载失败",
+      "empty": "暂无发票申请",
+      "dialogTitle": "审核发票申请",
+      "statusLabel": "状态",
+      "cancel": "取消",
+      "save": "保存"
     }
   },
   "connectors": {
