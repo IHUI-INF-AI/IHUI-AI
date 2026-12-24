@@ -29,7 +29,9 @@ import { ensureProviderConfigRow } from '../../jobs/relay-models-sync.js'
 import {
   invalidatePointsMultiplierOverrides,
   loadPointsMultiplierOverrides,
+  loadTokenCostPer1kMap,
   lookupPointsMultiplierForProvider,
+  lookupTokenCostPer1k,
 } from '../../services/points-multiplier-resolver.js'
 import {
   findPointsMultiplierGroupMembers,
@@ -164,9 +166,10 @@ const relayModelsRoutes: FastifyPluginAsync = async (server) => {
       ])
       // 2026-12-21:平台运维列表与用户选择器、扣费同源——同逻辑模型全渠道显示同一基准倍率，
       // 且活动期同时返回日常基准价与实际生效活动价(不再做任何 /30 展示换算)。
-      const [overrides, activePromotions] = await Promise.all([
+      const [overrides, activePromotions, tokenCostPer1k] = await Promise.all([
         loadPointsMultiplierOverrides(),
         getActivePointsPromotions(),
+        loadTokenCostPer1kMap(),
       ])
       const hydrated = list.map((row) => {
         const canonical = lookupPointsMultiplierForProvider(
@@ -180,7 +183,11 @@ const relayModelsRoutes: FastifyPluginAsync = async (server) => {
           parsePointsMultiplierOverride(row.pointsMultiplier) ??
           inferPointsMultiplier(row.modelId)
         const promo = selectActivePointsPromotion(activePromotions, row.modelId, row.displayName)
-        const effective = applyPromotionToMultiplier(base, promo?.discountMultiplier)
+        const effective = applyPromotionToMultiplier(
+          base,
+          promo?.discountMultiplier,
+          lookupTokenCostPer1k(tokenCostPer1k, row.modelId, row.displayName),
+        )
         return {
           ...row,
           pointsMultiplier: effective.toFixed(4),

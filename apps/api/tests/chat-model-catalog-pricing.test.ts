@@ -181,4 +181,26 @@ describe('applyPromotionToCatalogGroup', () => {
     expect(result?.points_multiplier).toBe(1)
     expect(result?.promotion).toBeUndefined()
   })
+
+  it('普通 token 倍率活动价同样守住成本×1.8:薄利模型不下折,成本×3 照常 6 折', () => {
+    const tokenCostPer1k = new Map<string, number>([
+      ['glm-5.4', 3.168],
+      ['gpt-6', 12],
+    ])
+    const results = applyPromotionToCatalogGroup(
+      [
+        row({ id: 'glm-5.4', name: 'GLM-5.4', points_multiplier: 0.69 }),
+        row({ id: 'gpt-6', name: 'GPT-6', points_multiplier: 36 }),
+      ],
+      [promo],
+      undefined,
+      undefined,
+      tokenCostPer1k,
+    )
+    expect(results[0]?.points_multiplier).toBe(0.69)
+    expect(results[0]?.promotion).toBeUndefined()
+    expect(results[1]?.points_multiplier).toBe(21.6)
+    expect(results[1]?.base_points_multiplier).toBe(36)
+    expect(results[1]?.promotion?.discountLabel).toBe('6折')
+  })
 })
