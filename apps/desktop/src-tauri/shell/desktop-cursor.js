@@ -12,12 +12,25 @@
   var lastSeq = 0;
   var preview = new URLSearchParams(location.search).get('preview');
   var labels = {
-    click: 'AI 正在点击',
-    scroll: 'AI 正在滚动',
-    move: 'AI 正在定位',
-    drag: 'AI 正在拖动',
-    type: 'AI 正在输入'
+    click: '正在点击',
+    scroll: '正在滚动',
+    move: '正在定位',
+    drag: '正在拖动',
+    type: '正在输入'
   };
+  var labelAi = document.createElement('span');
+  labelAi.className = 'label-ai';
+  labelAi.textContent = 'AI';
+  var labelText = document.createElement('span');
+  labelText.className = 'label-text';
+  if (label) {
+    label.textContent = '';
+    label.appendChild(labelAi);
+    label.appendChild(labelText);
+  }
+  function renderLabel(text) {
+    labelText.textContent = text;
+  }
   function normalized(kind) {
     return ['click', 'scroll', 'move', 'drag', 'type'].indexOf(kind) >= 0 ? kind : 'click';
   }
@@ -26,7 +39,7 @@
     if (seq) lastSeq = seq;
     lastKind = normalized(kind);
     stage.dataset.kind = lastKind;
-    if (label) label.textContent = labels[lastKind];
+    renderLabel(labels[lastKind]);
     stage.classList.remove('play');
     void stage.offsetWidth;
     stage.classList.add('play');
