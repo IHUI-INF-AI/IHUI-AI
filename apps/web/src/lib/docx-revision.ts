@@ -1872,6 +1872,8 @@ export interface DocxEditorRun {
   readonly color?: string
   /** 背景高亮，大写六位十六进制（不带 #）。 */
   readonly highlight?: string
+  /** 外部超链接地址；仅接受 http/https/mailto/tel。 */
+  readonly hyperlink?: string
 }
 
 /** 文档编辑器里的一段块级正文。 */
@@ -1916,6 +1918,15 @@ export function normalizeColor(raw: string | null | undefined): string | undefin
       .toString(16)
       .padStart(2, '0')
   return `${channel(rgb[1]!)}${channel(rgb[2]!)}${channel(rgb[3]!)}`.toUpperCase()
+}
+
+/** 规整外部超链接并拒绝脚本等危险协议；返回空表示不写入超链接。 */
+export function normalizeDocxHyperlink(raw: string | null | undefined): string | undefined {
+  const value = (raw ?? '').trim()
+  if (!value) return undefined
+  if (/^(https?:\/\/|mailto:|tel:)/i.test(value)) return value
+  if (/^www\./i.test(value)) return `https://${value}`
+  return undefined
 }
 
 /** 从 CSS font-family 列表取首个可用字体名（去引号；纯通用族返回空）。 */
@@ -2044,11 +2055,57 @@ function runHtml(runXml: string): string {
   return inner
 }
 
+async function readDocxHyperlinkRelationships(zip: JSZip): Promise<Map<string, string>> {
+  const links = new Map<string, string>()
+  const rels = (await zip.file('word/_rels/document.xml.rels')?.async('string')) ?? ''
+  for (const match of rels.matchAll(/<Relationship\b[^>]*\/>/g)) {
+    const tag = match[0]
+    if (!tag.includes('/hyperlink') || !/TargetMode="External"/i.test(tag)) continue
+    const id = xmlAttr(tag, 'Id')
+    const target = normalizeDocxHyperlink(xmlAttr(tag, 'Target'))
+    if (id && target) links.set(id, target)
+  }
+  return links
+}
+
+function paragraphInnerHtml(xml: string, links: ReadonlyMap<string, string>): string {
+  if (!xml.includes('<w:hyperlink')) {
+    let plain = ''
+    DOCX_RUN_RE.lastIndex = 0
+    let match: RegExpExecArray | null
+    while ((match = DOCX_RUN_RE.exec(xml)) !== null) plain += runHtml(match[0])
+    return plain
+  }
+  let html = ''
+  const tokenRe =
+    /<w:hyperlink\b([^>]*)>([\s\S]*?)<\/w:hyperlink>|<w:r(?:\s+[^>]*)?>[\s\S]*?<\/w:r>/g
+  let match: RegExpExecArray | null
+  while ((match = tokenRe.exec(xml)) !== null) {
+    if (match[2] === undefined) {
+      html += runHtml(match[0])
+      continue
+    }
+    const rid = xmlAttr(match[1] ?? '', 'r:id')
+    const url = rid ? links.get(rid) : undefined
+    let runs = ''
+    const runRe = /<w:r(?:\s+[^>]*)?>[\s\S]*?<\/w:r>/g
+    let runMatch: RegExpExecArray | null
+    while ((runMatch = runRe.exec(match[2])) !== null) runs += runHtml(runMatch[0])
+    if (!runs) continue
+    html += url
+      ? `<a href="${escapeXmlAttr(url)}" target="_blank" rel="noopener noreferrer">${runs}</a>`
+      : runs
+  }
+  return html
+}
+
 /** 读出 docx 段落正文，生成可直接喂给现有富文本编辑器的初始 HTML。 */
 const DOCX_HEADER_REL_TYPE =
   'http://schemas.openxmlformats.org/officeDocument/2006/relationships/header'
 const DOCX_FOOTER_REL_TYPE =
   'http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer'
+const DOCX_HYPERLINK_REL_TYPE =
+  'http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink'
 const DOCX_HEADER_CONTENT_TYPE =
   'application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml'
 const DOCX_FOOTER_CONTENT_TYPE =
@@ -2788,6 +2845,7 @@ export async function extractDocxEditorSeed(data: Uint8Array): Promise<{
   }
   const { zip, xml } = loaded
   const pageLayout = await readDocxPageLayout(zip, xml)
+  const hyperlinkRelations = await readDocxHyperlinkRelationships(zip)
   if (xml.includes('<w:txbxContent')) {
     return {
       html: '',
@@ -2852,12 +2910,7 @@ export async function extractDocxEditorSeed(data: Uint8Array): Promise<{
     }
     if (/<w:pageBreakBefore\b/.test(pPr)) styleParts.push('break-before:page')
 
-    let inner = ''
-    DOCX_RUN_RE.lastIndex = 0
-    let match: RegExpExecArray | null
-    while ((match = DOCX_RUN_RE.exec(node.xml)) !== null) {
-      inner += runHtml(match[0])
-    }
+    let inner = paragraphInnerHtml(node.xml, hyperlinkRelations)
     if (!inner) inner = escapeHtml(node.text).replace(/\n/g, '<br>')
     const style = styleParts.length > 0 ? ` style="${styleParts.join(';')}"` : ''
     const listInfo = docxListInfoOf(pPr, numbering)
@@ -3056,7 +3109,8 @@ export function parseEditorHtmlToParagraphs(html: string): DocxEditorParagraph[]
       a.fontSize === b.fontSize &&
       a.fontFamily === b.fontFamily &&
       a.color === b.color &&
-      a.highlight === b.highlight
+      a.highlight === b.highlight &&
+      a.hyperlink === b.hyperlink
     const push = (text: string, marks: Partial<DocxEditorRun>): void => {
       if (!text) return
       const prev = runs[runs.length - 1]
@@ -3089,6 +3143,10 @@ export function parseEditorHtmlToParagraphs(html: string): DocxEditorParagraph[]
       const isSub = tag === 'sub' || style.verticalAlign === 'sub'
       const superscript = isSup ? true : isSub ? false : inherited.superscript
       const subscript = isSub ? true : isSup ? false : inherited.subscript
+      const hyperlink =
+        tag === 'a'
+          ? (normalizeDocxHyperlink(element.getAttribute('href')) ?? inherited.hyperlink)
+          : inherited.hyperlink
       const next = {
         bold: inherited.bold || styleMarkValue(element, style) || undefined,
         italic: inherited.italic || styleItalicValue(element, style) || undefined,
@@ -3100,6 +3158,7 @@ export function parseEditorHtmlToParagraphs(html: string): DocxEditorParagraph[]
         fontFamily,
         color,
         highlight,
+        hyperlink,
       }
       for (const child of Array.from(element.childNodes)) walk(child, next)
     }
@@ -3258,6 +3317,69 @@ function docxNumberingPlanOf(info: DocxNumberingInfo): DocxNumberingPlan {
     orderedNumId: info.maxNumId + 2,
     bulletAbstractId: info.maxAbstractNumId + 1,
     orderedAbstractId: info.maxAbstractNumId + 2,
+  }
+}
+
+interface DocxHyperlinkPlan {
+  readonly urlToRid: Map<string, string>
+  nextRid: number
+  readonly usedUrls: Set<string>
+}
+
+function docxHyperlinkPlanOf(relsXml: string | undefined): DocxHyperlinkPlan {
+  const urlToRid = new Map<string, string>()
+  let maxRid = 0
+  for (const match of (relsXml ?? '').matchAll(/<Relationship\b[^>]*\/>/g)) {
+    const tag = match[0]
+    const id = xmlAttr(tag, 'Id')
+    if (!id) continue
+    const numeric = /^rId(\d+)$/.exec(id)
+    if (numeric) maxRid = Math.max(maxRid, Number(numeric[1]))
+    if (!tag.includes('/hyperlink') || !/TargetMode="External"/i.test(tag)) continue
+    const target = normalizeDocxHyperlink(xmlAttr(tag, 'Target'))
+    if (target && !urlToRid.has(target)) urlToRid.set(target, id)
+  }
+  return { urlToRid, nextRid: maxRid + 1, usedUrls: new Set() }
+}
+
+function hyperlinkRidFor(plan: DocxHyperlinkPlan, raw: string | undefined): string | undefined {
+  const url = normalizeDocxHyperlink(raw)
+  if (!url) return undefined
+  plan.usedUrls.add(url)
+  const existing = plan.urlToRid.get(url)
+  if (existing) return existing
+  const rid = `rId${plan.nextRid}`
+  plan.nextRid += 1
+  plan.urlToRid.set(url, rid)
+  return rid
+}
+
+async function ensureDocxHyperlinkRelationships(
+  data: Uint8Array,
+  plan: DocxHyperlinkPlan,
+): Promise<Uint8Array | null> {
+  if (plan.usedUrls.size === 0) return data
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    const zip = await JSZipImpl.loadAsync(data)
+    let rels =
+      (await zip.file('word/_rels/document.xml.rels')?.async('string')) ??
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"></Relationships>'
+    let changed = false
+    for (const url of plan.usedUrls) {
+      const rid = plan.urlToRid.get(url)
+      if (!rid || rels.includes(`Id="${rid}"`)) continue
+      rels = rels.replace(
+        '</Relationships>',
+        `<Relationship Id="${rid}" Type="${DOCX_HYPERLINK_REL_TYPE}" Target="${escapeXmlAttr(url)}" TargetMode="External"/></Relationships>`,
+      )
+      changed = true
+    }
+    if (!changed) return data
+    zip.file('word/_rels/document.xml.rels', rels)
+    return await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
+  } catch {
+    return null
   }
 }
 
@@ -3432,6 +3554,7 @@ function buildRichParagraphXml(
   templateXml: string,
   paragraph: DocxEditorParagraph,
   numberingPlan: DocxNumberingPlan,
+  hyperlinkPlan: DocxHyperlinkPlan,
 ): string | null {
   if (paragraph.runs.length === 0) return setParagraphText(templateXml, paragraph.text)
   if (templateXml.trimStart().startsWith('<w:p/>') || !/^<w:p(?:\s+[^>]*)?>/.test(templateXml)) {
@@ -3466,48 +3589,68 @@ function buildRichParagraphXml(
         : 24
     : 0
 
-  const runXml = paragraph.runs
-    .map((run) => {
-      let rPr = baseRPr
-      rPr = applyMark(rPr, 'b', paragraph.heading !== undefined || !!run.bold)
-      rPr = applyMark(rPr, 'i', !!run.italic)
-      rPr = applyMark(rPr, 'u', !!run.underline, ' w:val="single"')
-      rPr = applyMark(rPr, 'strike', !!run.strike)
-      rPr = removeWordTag(rPr, 'vertAlign')
-      if (run.superscript) rPr += '<w:vertAlign w:val="superscript"/>'
-      else if (run.subscript) rPr += '<w:vertAlign w:val="subscript"/>'
-      if (run.fontFamily) {
-        rPr = removeWordTag(rPr, 'rFonts')
-        const family = escapeXmlAttr(run.fontFamily)
-        rPr = `<w:rFonts w:ascii="${family}" w:hAnsi="${family}" w:eastAsia="${family}" w:cs="${family}"/>${rPr}`
-      }
-      if (run.color) {
-        rPr = removeWordTag(rPr, 'color')
-        rPr += `<w:color w:val="${run.color}"/>`
-      }
-      const sizeHalfPoints =
-        run.fontSize !== undefined
-          ? Math.max(12, Math.min(192, Math.round(run.fontSize * 2)))
-          : headingSize
-      if (sizeHalfPoints > 0) {
-        rPr = removeWordTag(rPr, 'sz')
-        rPr = removeWordTag(rPr, 'szCs')
-        rPr += `<w:sz w:val="${sizeHalfPoints}"/><w:szCs w:val="${sizeHalfPoints}"/>`
-      }
-      if (run.highlight) {
-        rPr = removeWordTag(rPr, 'shd')
-        rPr += `<w:shd w:val="clear" w:color="auto" w:fill="${run.highlight}"/>`
-      }
-      const rPrXml = rPr ? `<w:rPr>${rPr}</w:rPr>` : ''
-      const pieces = run.text.split('\n').map((piece) => escapeHtml(piece))
-      const textXml = pieces
-        .map(
-          (piece, index) => `${index > 0 ? '<w:br/>' : ''}<w:t xml:space="preserve">${piece}</w:t>`,
-        )
-        .join('')
-      return `<w:r>${rPrXml}${textXml}</w:r>`
-    })
-    .join('')
+  const buildRunXml = (run: DocxEditorRun): string => {
+    let rPr = baseRPr
+    rPr = applyMark(rPr, 'b', paragraph.heading !== undefined || !!run.bold)
+    rPr = applyMark(rPr, 'i', !!run.italic)
+    rPr = applyMark(rPr, 'u', !!run.underline, ' w:val="single"')
+    rPr = applyMark(rPr, 'strike', !!run.strike)
+    rPr = removeWordTag(rPr, 'vertAlign')
+    if (run.superscript) rPr += '<w:vertAlign w:val="superscript"/>'
+    else if (run.subscript) rPr += '<w:vertAlign w:val="subscript"/>'
+    if (run.fontFamily) {
+      rPr = removeWordTag(rPr, 'rFonts')
+      const family = escapeXmlAttr(run.fontFamily)
+      rPr = `<w:rFonts w:ascii="${family}" w:hAnsi="${family}" w:eastAsia="${family}" w:cs="${family}"/>${rPr}`
+    }
+    if (run.color) {
+      rPr = removeWordTag(rPr, 'color')
+      rPr += `<w:color w:val="${run.color}"/>`
+    }
+    const sizeHalfPoints =
+      run.fontSize !== undefined
+        ? Math.max(12, Math.min(192, Math.round(run.fontSize * 2)))
+        : headingSize
+    if (sizeHalfPoints > 0) {
+      rPr = removeWordTag(rPr, 'sz')
+      rPr = removeWordTag(rPr, 'szCs')
+      rPr += `<w:sz w:val="${sizeHalfPoints}"/><w:szCs w:val="${sizeHalfPoints}"/>`
+    }
+    if (run.highlight) {
+      rPr = removeWordTag(rPr, 'shd')
+      rPr += `<w:shd w:val="clear" w:color="auto" w:fill="${run.highlight}"/>`
+    }
+    const rPrXml = rPr ? `<w:rPr>${rPr}</w:rPr>` : ''
+    const pieces = run.text.split('\n').map((piece) => escapeHtml(piece))
+    const textXml = pieces
+      .map(
+        (piece, index) => `${index > 0 ? '<w:br/>' : ''}<w:t xml:space="preserve">${piece}</w:t>`,
+      )
+      .join('')
+    return `<w:r>${rPrXml}${textXml}</w:r>`
+  }
+
+  const runParts: string[] = []
+  let runIndex = 0
+  while (runIndex < paragraph.runs.length) {
+    const run = paragraph.runs[runIndex]!
+    const rid = hyperlinkRidFor(hyperlinkPlan, run.hyperlink)
+    if (!rid) {
+      runParts.push(buildRunXml(run))
+      runIndex += 1
+      continue
+    }
+    const url = normalizeDocxHyperlink(run.hyperlink)
+    let linked = ''
+    while (runIndex < paragraph.runs.length) {
+      const current = paragraph.runs[runIndex]!
+      if (normalizeDocxHyperlink(current.hyperlink) !== url) break
+      linked += buildRunXml(current)
+      runIndex += 1
+    }
+    runParts.push(`<w:hyperlink r:id="${rid}" w:history="1">${linked}</w:hyperlink>`)
+  }
+  const runXml = runParts.join('')
 
   const open = /^<w:p(?:\s+[^>]*)?>/.exec(templateXml)?.[0] ?? '<w:p>'
   const preservedDrawings = (templateXml.match(new RegExp(DOCX_DRAWING_RE_SOURCE, 'g')) ?? [])
@@ -3581,20 +3724,26 @@ export async function patchDocxRichParagraphs(
     ? []
     : parseEditorHtmlToParagraphs(seed.html).filter((p) => p.text.trim().length > 0)
   let existingNumberingXml: string | undefined
+  let existingRelsXml: string | undefined
   try {
     const workingLoaded = await loadDocumentXml(working)
     if (!('reason' in workingLoaded)) {
       existingNumberingXml = await workingLoaded.zip.file('word/numbering.xml')?.async('string')
+      existingRelsXml = await workingLoaded.zip
+        .file('word/_rels/document.xml.rels')
+        ?.async('string')
     }
   } catch {
     existingNumberingXml = undefined
+    existingRelsXml = undefined
   }
   const numberingPlan = docxNumberingPlanOf(parseDocxNumberingInfo(existingNumberingXml))
+  const hyperlinkPlan = docxHyperlinkPlanOf(existingRelsXml)
   const result = await patchDocxParagraphItems(
     working,
     originalText,
     nonEmpty,
-    (templateXml, item) => buildRichParagraphXml(templateXml, item, numberingPlan),
+    (templateXml, item) => buildRichParagraphXml(templateXml, item, numberingPlan, hyperlinkPlan),
     {
       rebuildEqual: (oldIndex, item) => {
         const before = baseline[oldIndex]
@@ -3605,6 +3754,9 @@ export async function patchDocxRichParagraphs(
   )
   if (!result.bytes) return result
   let paragraphBytes = result.bytes
+  const withHyperlinks = await ensureDocxHyperlinkRelationships(paragraphBytes, hyperlinkPlan)
+  if (!withHyperlinks) return { bytes: null, reason: 'zip-failed' }
+  paragraphBytes = withHyperlinks
   if (
     nonEmpty.some((paragraph) => paragraph.list) &&
     (result.replacedParagraphs ?? 0) + (result.insertedParagraphs ?? 0) > 0
