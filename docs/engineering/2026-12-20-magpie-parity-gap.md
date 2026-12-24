@@ -3089,3 +3089,13 @@
 - **验证读数**：`relay-magpie-artifacts-share.test.ts` **6/6 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 54 MY_DIAGS 0`（并发主线新增 3 条既有诊断，非本批文件）；Prettier 通过。
 - **复用说明**：只在既有分享路由的两条响应链路上补缓存头，未新建代理层或第二套响应包装。
 - **边界说明**：`no-transform` 只约束会改写内容的中间代理，不改变状态码、CSP、内容类型、缓存时长与门禁逻辑；元数据与管理 API 的 `no-store` 响应保持不变。
+
+### 第 444 批（2026-12-24）：发布、读取与列表结果回显已分享链接
+
+- **缺口与目标**：上游文档写明发布已分享制品后发布结果说明链接展示新版本（或仍展示旧版本），list 与 read 也要点名分享链接。本仓第 442 批虽会自动刷新分享记录，但 publish_artifact 结果只给本地地址，read_artifact 与 list_artifacts 也不显示分享链接，调用方无法从结果确认外链版本。
+- **实现**：
+  - `services/relay-magpie-artifacts-mcp.ts`：新增统一 `shareSummary`（shareId/url/version）；`publish_artifact` 发布后读取分享记录并在文本与结构化结果附带 `share`（无分享则省略）；`read_artifact` 各路径（整页、批量文件、单文件、out_dir）在抬头与结构化结果附带 `share`；`list_artifacts` 对命中项读取分享记录，在列表行与每个条目附带 `share`。
+  - `tests/relay-magpie-artifacts-share.test.ts`：分享后改用 MCP `publish_artifact` 发 v2，断言发布结果直接给出同一链接且版本为 2；补测 `read_artifact`、`list_artifacts` 的 `share` 字段与文本行；取消分享后 `read_artifact` 不再回显 `share`。
+- **验证读数**：`relay-magpie-artifacts-share.test.ts` **6/6 通过**、`relay-magpie-artifacts-mcp.test.ts` **9/9 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有 `sharedArtifact` 与第 442 批自动刷新链路，只在既有 MCP 结果构造处追加字段，没有第二套分享查询或缓存。
+- **边界说明**：未分享制品不增加字段、不改变既有文本断言；分享自动刷新失败时回显的版本仍以实际 share.json 为准，不虚报新版本；`read_artifact` 读取资产（asset_id）分支不属于制品正文读取，未新增分享字段。

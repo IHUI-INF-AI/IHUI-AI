@@ -93,13 +93,34 @@ describe('artifact share store, ACL and invite links', () => {
     const again = await callArtifactsMcpTool('share_artifact', { id }, caller)
     expect((again.structuredContent as { shareId: string }).shareId).toBe(out.shareId)
 
-    const pub2 = await publishArtifact(
+    const pub2 = await callArtifactsMcpTool(
+      'publish_artifact',
       { id, html: '<title>Share Me</title><h1>v2</h1>', capabilities: { db: {} } },
       caller,
     )
-    expect(pub2.version.n).toBe(2)
-    // 发布新版本后自动把已分享记录刷新到最新版本，无需再调一次 share_artifact。
+    expect(pub2.isError).not.toBe(true)
+    const pub2Out = pub2.structuredContent as {
+      version: number
+      share?: { shareId: string; url: string; version: number }
+    }
+    expect(pub2Out.version).toBe(2)
+    // 已分享制品发布新版本：结果直接点名分享链接并同步到新版本。
+    expect(pub2Out.share).toEqual({ shareId: out.shareId, url: out.url, version: 2 })
+    expect(textOf(pub2)).toContain(`shared: ${out.url} (v2)`)
     expect((await sharedArtifact(id))?.version).toBe(2)
+    const read = await callArtifactsMcpTool('read_artifact', { id }, caller)
+    expect((read.structuredContent as { share?: unknown }).share).toEqual({
+      shareId: out.shareId,
+      url: out.url,
+      version: 2,
+    })
+    expect(textOf(read)).toContain(`shared: ${out.url} (v2)`)
+    const listed = await callArtifactsMcpTool('list_artifacts', { scope: 'shared' }, caller)
+    const listedItems = (listed.structuredContent as { artifacts: Array<{ id: string }> }).artifacts
+    expect(listedItems.find((a) => a.id === id)).toMatchObject({
+      share: { shareId: out.shareId, url: out.url, version: 2 },
+    })
+    expect(textOf(listed)).toContain(`shared: ${out.url} (v2)`)
     const refreshed = await callArtifactsMcpTool('share_artifact', { id }, caller)
     expect((refreshed.structuredContent as { url: string; version: number }).url).toBe(out.url)
     expect((refreshed.structuredContent as { version: number }).version).toBe(2)
@@ -114,6 +135,9 @@ describe('artifact share store, ACL and invite links', () => {
     expect(stop.structuredContent).toMatchObject({ shared: false, id })
     expect(existsSync(join(root, 'artifacts', id, 'share.json'))).toBe(false)
     expect(await sharedArtifact(id)).toBeNull()
+    const readAfter = await callArtifactsMcpTool('read_artifact', { id }, caller)
+    expect((readAfter.structuredContent as { share?: unknown }).share).toBeUndefined()
+    expect(textOf(readAfter)).not.toContain('shared:')
     const index = JSON.parse(
       readFileSync(join(root, 'artifacts', 'shares-index.json'), 'utf8'),
     ) as { shares: Record<string, string> }
