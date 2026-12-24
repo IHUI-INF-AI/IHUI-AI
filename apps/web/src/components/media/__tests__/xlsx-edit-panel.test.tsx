@@ -17,13 +17,17 @@ vi.mock('next-intl', async () => {
   const mod = await import('@ihui/i18n/messages/web/zh-CN.json')
   const data = (mod.default ?? mod) as Record<string, unknown>
   const lookup = (ns: string, key: string): string => {
+    const localFallback: Record<string, string> = {
+      'xlsxEdit.pivotSheetName': '透视表',
+      'xlsxEdit.pivotTotal': '总计',
+    }
     let cur: unknown = data
     for (const part of `${ns}.${key}`.split('.')) {
       if (cur && typeof cur === 'object' && part in cur)
         cur = (cur as Record<string, unknown>)[part]
-      else return `${ns}.${key}`
+      else return localFallback[`${ns}.${key}`] ?? `${ns}.${key}`
     }
-    return typeof cur === 'string' ? cur : `${ns}.${key}`
+    return typeof cur === 'string' ? cur : (localFallback[`${ns}.${key}`] ?? `${ns}.${key}`)
   }
   const cache = new Map<string, (key: string, values?: Record<string, unknown>) => string>()
   return {
@@ -76,6 +80,31 @@ afterEach(() => {
 })
 
 describe('XlsxEditPanel 图表插入', () => {
+  it('数据透视表按选区汇总并生成可保存的新工作表', async () => {
+    const bytes = await makeWorkbook()
+    const file = new File([bytes], '销售.xlsx', {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    })
+    render(<XlsxEditPanel file={file} name="销售.xlsx" onClose={() => undefined} />)
+    const toggle = await screen.findByTestId('xlsx-edit-pivot-toggle')
+    await waitFor(() => expect((toggle as HTMLButtonElement).disabled).toBe(false))
+    fireEvent.click(toggle)
+    const preview = await screen.findByTestId('xlsx-edit-pivot-preview')
+    expect(preview.textContent).toContain('120')
+    fireEvent.click(screen.getByTestId('xlsx-edit-pivot-insert'))
+    await waitFor(() => expect(screen.queryByTestId('xlsx-edit-pivot-panel')).toBeNull())
+    fireEvent.click(screen.getByTestId('xlsx-edit-save'))
+    await waitFor(() => expect(downloadBlobMock).toHaveBeenCalled())
+    const blob = downloadBlobMock.mock.calls[0][0] as Blob
+    const zip = await JSZip.loadAsync(await blob.arrayBuffer())
+    const workbookXml = await zip.file('xl/workbook.xml')!.async('string')
+    expect(workbookXml).toContain('透视表')
+    const pivotSheet = await zip.file('xl/worksheets/sheet2.xml')!.async('string')
+    expect(pivotSheet).toContain('总计')
+    expect(pivotSheet).toContain('120')
+    expect(pivotSheet).toContain('>30<')
+  })
+
   it('插入图表并在保存编辑稿时写回图表部件', async () => {
     const bytes = await makeWorkbook()
     const file = new File([bytes], '销售.xlsx', {

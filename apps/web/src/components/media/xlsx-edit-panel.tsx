@@ -30,6 +30,7 @@ import {
   ShieldCheck,
   Sparkles,
   Strikethrough,
+  Table2,
   Eye,
   EyeOff,
   Trash2,
@@ -111,6 +112,13 @@ import {
   type XlsxChartDraft,
   type XlsxChartType,
 } from '@/lib/xlsx-chart'
+import {
+  buildXlsxPivotRows,
+  computeXlsxPivot,
+  xlsxPivotFields,
+  type XlsxPivotAggregation,
+  type XlsxPivotConfig,
+} from '@/lib/xlsx-pivot'
 import { recalculateSpreadsheetWorkbook } from '@/lib/spreadsheet-formula'
 import { computeAutoSumFormula } from '@/lib/spreadsheet-autosum'
 import { cn } from '@/lib/utils'
@@ -806,6 +814,11 @@ function formatHintText(ext: SpreadsheetEditExt, t: (key: string) => string): st
  * 统一办公系统的表格编辑面板：复用 xlsx 解析与预览样式，
  * 支持 xlsx / xls / csv / tsv / ods 的内容编辑，样式、合并、工作表与打印统一走现有办公链。
  */
+function formatPivotPreviewValue(value: number | null): string {
+  if (value === null) return '—'
+  return value.toLocaleString('zh-CN', { maximumFractionDigits: 4 })
+}
+
 export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelProps) {
   const t = useTranslations('xlsxEdit')
   const ext: SpreadsheetEditExt = React.useMemo(() => spreadsheetExtOf(name), [name])
@@ -846,12 +859,19 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
     sheetId: string
     columns: Record<number, string[]>
   }>({ sheetId: '', columns: {} })
-  const [featurePanel, setFeaturePanel] = React.useState<'cond' | 'validate' | 'chart' | null>(null)
+  const [featurePanel, setFeaturePanel] = React.useState<
+    'cond' | 'validate' | 'chart' | 'pivot' | null
+  >(null)
   const [chartDrafts, setChartDrafts] = React.useState<UiChartDraft[]>([])
   const [chartType, setChartType] = React.useState<XlsxChartType>('bar')
   const [chartTitle, setChartTitle] = React.useState('')
   const [chartRange, setChartRange] = React.useState('A1:C6')
   const [chartAnchor, setChartAnchor] = React.useState('E2')
+  const [pivotRange, setPivotRange] = React.useState('A1:C10')
+  const [pivotRowField, setPivotRowField] = React.useState(0)
+  const [pivotColumnField, setPivotColumnField] = React.useState<number | null>(1)
+  const [pivotValueField, setPivotValueField] = React.useState(2)
+  const [pivotAggregation, setPivotAggregation] = React.useState<XlsxPivotAggregation>('sum')
   const [formatPainter, setFormatPainter] = React.useState<SpreadsheetCellStyle | null>(null)
   const [condKind, setCondKind] = React.useState<XlsxConditionalKind>('greaterThan')
   const [condValue, setCondValue] = React.useState('')
@@ -1139,6 +1159,24 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
     [sizesSupported, workbookState],
   )
   const chartChangeCount = chartsSupported ? chartDrafts.length : 0
+  const pivotFields = React.useMemo(
+    () => (activeSheet ? xlsxPivotFields(activeSheet.rows, pivotRange) : []),
+    [activeSheet, pivotRange],
+  )
+  const pivotConfig = React.useMemo<XlsxPivotConfig | null>(
+    () => ({
+      range: pivotRange,
+      rowField: pivotRowField,
+      columnField: pivotColumnField,
+      valueField: pivotValueField,
+      aggregation: pivotAggregation,
+    }),
+    [pivotAggregation, pivotColumnField, pivotRange, pivotRowField, pivotValueField],
+  )
+  const pivotResult = React.useMemo(
+    () => (activeSheet ? computeXlsxPivot(activeSheet.rows, pivotConfig) : null),
+    [activeSheet, pivotConfig],
+  )
 
   const printInput = React.useMemo(
     () => buildSpreadsheetPrintInput(name, workbookState.sheets, activeSheet?.name),
@@ -2847,6 +2885,106 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
   const updateChartDraft = (id: string, patch: Partial<XlsxChartDraft>): void => {
     setChartDrafts((prev) => prev.map((item) => (item.id === id ? { ...item, ...patch } : item)))
   }
+  const openPivotPanel = (): void => {
+    if (featurePanel === 'pivot') {
+      setFeaturePanel(null)
+      return
+    }
+    if (activeSheet) {
+      let range = ''
+      if (rect && rect.c2 > rect.c1 && rect.r2 > rect.r1) {
+        range = `${xlsxColumnRef(rect.c1)}${rect.r1 + 1}:${xlsxColumnRef(rect.c2)}${rect.r2 + 1}`
+      } else {
+        let lastRow = 0
+        let lastCol = 0
+        for (let r = 0; r < activeSheet.raws.length; r += 1) {
+          const row = activeSheet.raws[r] ?? []
+          for (let c = 0; c < row.length; c += 1) {
+            if ((row[c] ?? '').trim()) {
+              lastRow = Math.max(lastRow, r)
+              lastCol = Math.max(lastCol, c)
+            }
+          }
+        }
+        if (lastRow < 1 || lastCol < 1) {
+          toast.error(t('pivotNeedData'))
+          return
+        }
+        range = `A1:${xlsxColumnRef(lastCol)}${lastRow + 1}`
+      }
+      setPivotRange(range)
+      const fields = xlsxPivotFields(activeSheet.rows, range)
+      setPivotRowField(0)
+      setPivotColumnField(fields.length >= 3 ? 1 : null)
+      setPivotValueField(Math.max(fields.length - 1, 0))
+    }
+    setFeaturePanel('pivot')
+  }
+  const insertPivotSheet = (): void => {
+    if (!activeSheet || !pivotResult || pivotResult.recordCount === 0) {
+      toast.error(t('pivotEmpty'))
+      return
+    }
+    if (!sheetsSupported) {
+      toast.error(t('pivotUnsupported'))
+      return
+    }
+    const dataRows = buildXlsxPivotRows(pivotResult, pivotConfig, pivotFields)
+    if (dataRows.length === 0) return
+    const names = new Set(workbookState.sheets.map((sheet) => sheet.name.toLowerCase()))
+    let suffix = 1
+    let candidate = t('pivotSheetName')
+    while (names.has(candidate.toLowerCase())) {
+      suffix += 1
+      candidate = `${t('pivotSheetName')}${suffix}`
+    }
+    const blank = createBlankSpreadsheetSheet(candidate)
+    const baseCols = blank.rows[0]?.length ?? 0
+    const totalRows = Math.max(blank.rows.length, dataRows.length)
+    const totalCols = Math.max(baseCols, dataRows[0]?.length ?? 0)
+    const rows: string[][] = []
+    const raws: string[][] = []
+    for (let r = 0; r < totalRows; r += 1) {
+      const row = Array.from({ length: totalCols }, () => '')
+      const raw = Array.from({ length: totalCols }, () => '')
+      const source = dataRows[r]
+      if (source) {
+        for (let c = 0; c < source.length; c += 1) {
+          row[c] = source[c] ?? ''
+          raw[c] = source[c] ?? ''
+        }
+      }
+      rows.push(row)
+      raws.push(raw)
+    }
+    const styles: Record<string, SpreadsheetCellStyle> = {}
+    const columnCount = dataRows[0]?.length ?? 1
+    for (let c = 0; c < columnCount; c += 1) {
+      styles[`${xlsxColumnRef(c)}1`] = { bold: true, fill: '#E8EEF7' }
+    }
+    const totalRow = dataRows.length
+    for (let c = 0; c < columnCount; c += 1) {
+      styles[`${xlsxColumnRef(c)}${totalRow}`] = { bold: true, fill: '#F3F4F6' }
+    }
+    const colWidths: Record<number, number> = {}
+    for (let c = 0; c < columnCount; c += 1) colWidths[c] = c === 0 ? 140 : 96
+    const nextSheet: SpreadsheetSheetModel = {
+      ...blank,
+      rows,
+      raws,
+      styles,
+      colWidths,
+    }
+    resetEditSession()
+    mutate((current) => ({
+      sheets: [...current.sheets, nextSheet],
+      activeId: nextSheet.id,
+    }))
+    setSelection(null)
+    findCursorRef.current = null
+    setFeaturePanel(null)
+    toast.success(t('pivotInserted', { name: candidate }))
+  }
   const insertChartDraft = (): void => {
     if (!activeSheet || !chartsSupported) return
     const range = parseXlsxChartRange(chartRange)
@@ -3765,6 +3903,16 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
               {t('chart')}
               {chartDrafts.length > 0 ? ` (${chartDrafts.length})` : ''}
             </ToolButton>
+            <ToolButton
+              title={t('pivotTitle')}
+              onClick={openPivotPanel}
+              disabled={!activeSheet}
+              active={featurePanel === 'pivot'}
+              testId="xlsx-edit-pivot-toggle"
+            >
+              <Table2 className="h-3.5 w-3.5" />
+              {t('pivot')}
+            </ToolButton>
           </div>
 
           {featurePanel === 'cond' ? (
@@ -4067,6 +4215,173 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                   })}
                 </div>
               )}
+            </div>
+          ) : null}
+
+          {featurePanel === 'pivot' ? (
+            <div
+              className="border-b border-border bg-muted/20 px-3 py-2 text-label"
+              data-testid="xlsx-edit-pivot-panel"
+            >
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Table2 className="h-3.5 w-3.5 text-muted-foreground" />
+                <input
+                  value={pivotRange}
+                  onChange={(event) => setPivotRange(event.target.value)}
+                  placeholder={t('pivotRangePlaceholder')}
+                  aria-label={t('pivotRangeLabel')}
+                  data-testid="xlsx-edit-pivot-range"
+                  className="h-7 w-28 rounded-md border border-border bg-background px-2 text-size-badge text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected"
+                />
+                <NativeSelect
+                  aria-label={t('pivotRowField')}
+                  value={pivotRowField}
+                  onChange={(event) => setPivotRowField(Number(event.target.value))}
+                  data-testid="xlsx-edit-pivot-row-field"
+                  className="h-7 rounded-md border border-border bg-background px-1 text-size-badge text-foreground outline-none"
+                >
+                  {pivotFields.map((field, index) => (
+                    <option key={`row-${index}`} value={index}>
+                      {t('pivotRowField')}：{field}
+                    </option>
+                  ))}
+                </NativeSelect>
+                <NativeSelect
+                  aria-label={t('pivotColumnField')}
+                  value={pivotColumnField === null ? '' : String(pivotColumnField)}
+                  onChange={(event) =>
+                    setPivotColumnField(
+                      event.target.value === '' ? null : Number(event.target.value),
+                    )
+                  }
+                  data-testid="xlsx-edit-pivot-column-field"
+                  className="h-7 rounded-md border border-border bg-background px-1 text-size-badge text-foreground outline-none"
+                >
+                  <option value="">{t('pivotNoColumnField')}</option>
+                  {pivotFields.map((field, index) => (
+                    <option key={`col-${index}`} value={index}>
+                      {t('pivotColumnField')}：{field}
+                    </option>
+                  ))}
+                </NativeSelect>
+                <NativeSelect
+                  aria-label={t('pivotValueField')}
+                  value={pivotValueField}
+                  onChange={(event) => setPivotValueField(Number(event.target.value))}
+                  data-testid="xlsx-edit-pivot-value-field"
+                  className="h-7 rounded-md border border-border bg-background px-1 text-size-badge text-foreground outline-none"
+                >
+                  {pivotFields.map((field, index) => (
+                    <option key={`value-${index}`} value={index}>
+                      {t('pivotValueField')}：{field}
+                    </option>
+                  ))}
+                </NativeSelect>
+                <NativeSelect
+                  aria-label={t('pivotAggregation')}
+                  value={pivotAggregation}
+                  onChange={(event) =>
+                    setPivotAggregation(event.target.value as XlsxPivotAggregation)
+                  }
+                  data-testid="xlsx-edit-pivot-aggregation"
+                  className="h-7 rounded-md border border-border bg-background px-1 text-size-badge text-foreground outline-none"
+                >
+                  <option value="sum">{t('pivotSum')}</option>
+                  <option value="count">{t('pivotCount')}</option>
+                  <option value="average">{t('pivotAverage')}</option>
+                  <option value="max">{t('pivotMax')}</option>
+                  <option value="min">{t('pivotMin')}</option>
+                </NativeSelect>
+                <ToolButton
+                  title={t('pivotInsert')}
+                  onClick={insertPivotSheet}
+                  disabled={!sheetsSupported || !pivotResult || pivotResult.recordCount === 0}
+                  testId="xlsx-edit-pivot-insert"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  {t('pivotInsert')}
+                </ToolButton>
+              </div>
+              {pivotFields.length === 0 ? (
+                <p className="mt-2 text-size-badge text-destructive">{t('pivotInvalidRange')}</p>
+              ) : pivotResult && pivotResult.recordCount > 0 ? (
+                <>
+                  <p className="mt-1.5 text-size-badge text-muted-foreground">
+                    {t('pivotRecordCount', { count: pivotResult.recordCount })}
+                  </p>
+                  <div
+                    className="mt-2 max-h-[260px] overflow-auto rounded-md border border-border bg-background"
+                    data-testid="xlsx-edit-pivot-preview"
+                  >
+                    <table className="w-full border-collapse text-size-badge">
+                      <thead>
+                        <tr className="bg-muted/50 text-foreground">
+                          <th className="border-b border-r border-border px-2 py-1 text-left font-medium">
+                            {pivotFields[pivotRowField] ?? t('pivotRowField')}
+                          </th>
+                          {(pivotColumnField === null || pivotResult.columnLabels.length === 0
+                            ? [pivotFields[pivotValueField] ?? t('pivotValueField')]
+                            : pivotResult.columnLabels
+                          ).map((label, index) => (
+                            <th
+                              key={`pivot-head-${index}`}
+                              className="border-b border-r border-border px-2 py-1 text-right font-medium"
+                            >
+                              {label}
+                            </th>
+                          ))}
+                          <th className="border-b border-border px-2 py-1 text-right font-medium">
+                            {t('pivotTotal')}
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {pivotResult.rowLabels.map((label, r) => (
+                          <tr key={`pivot-row-${label}-${r}`}>
+                            <th className="border-b border-r border-border px-2 py-1 text-left font-normal text-foreground">
+                              {label}
+                            </th>
+                            {(pivotResult.values[r] ?? []).map((value, c) => (
+                              <td
+                                key={`pivot-cell-${r}-${c}`}
+                                className="border-b border-r border-border px-2 py-1 text-right tabular-nums text-foreground"
+                              >
+                                {formatPivotPreviewValue(value)}
+                              </td>
+                            ))}
+                            <td className="border-b border-border px-2 py-1 text-right font-medium tabular-nums text-foreground">
+                              {formatPivotPreviewValue(pivotResult.rowTotals[r] ?? null)}
+                            </td>
+                          </tr>
+                        ))}
+                        <tr className="bg-muted/30 font-medium text-foreground">
+                          <th className="border-r border-border px-2 py-1 text-left">
+                            {t('pivotTotal')}
+                          </th>
+                          {pivotResult.columnTotals.map((value, c) => (
+                            <td
+                              key={`pivot-col-total-${c}`}
+                              className="border-r border-border px-2 py-1 text-right tabular-nums"
+                            >
+                              {formatPivotPreviewValue(value)}
+                            </td>
+                          ))}
+                          <td className="px-2 py-1 text-right tabular-nums">
+                            {formatPivotPreviewValue(pivotResult.grandTotal)}
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              ) : (
+                <p className="mt-2 text-size-badge text-muted-foreground">{t('pivotEmpty')}</p>
+              )}
+              {!sheetsSupported ? (
+                <p className="mt-2 text-size-badge text-muted-foreground">
+                  {t('pivotUnsupported')}
+                </p>
+              ) : null}
             </div>
           ) : null}
 
