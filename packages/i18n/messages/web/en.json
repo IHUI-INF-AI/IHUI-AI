@@ -18107,7 +18107,8 @@
       "spacingAfter": "Space after",
       "optionDefault": "Default",
       "timesUnit": "×",
-      "ptUnit": "pt"
+      "ptUnit": "pt",
+      "pageBreakBefore": "Page break before"
     },
     "image": "Insert image",
     "wordCount": "{count} words",

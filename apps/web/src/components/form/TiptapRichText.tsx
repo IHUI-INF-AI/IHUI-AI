@@ -190,6 +190,16 @@ const DocxParagraphFormat = Extension.create({
                 ? { style: `text-indent:${attributes.firstLineIndent}em` }
                 : {},
           },
+          pageBreakBefore: {
+            default: null,
+            parseHTML: (element) =>
+              element.style.breakBefore === 'page' ||
+              element.getAttribute('data-page-break-before') === 'true'
+                ? true
+                : null,
+            renderHTML: (attributes) =>
+              attributes.pageBreakBefore ? { style: 'break-before:page' } : {},
+          },
         },
       },
     ]

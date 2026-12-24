@@ -1073,6 +1073,39 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
     ],
   },
   {
+    label: 'allExtraLearning',
+    labelText: '学习与成长',
+    items: [
+      // 2026-12-24 体检整改(G5+G7):教育模块总览与 4 个学员个人页此前不在全部功能清单里,
+      // 只能从学员中心或教育页内间接进入;补齐后 /all 可搜可点,页面与 URL 均保持原样。
+      { href: '/edu', labelKey: 'allFeatures', icon: GraduationCap, dynamicLabel: '教育' },
+      {
+        href: '/student/certificates',
+        labelKey: 'allFeatures',
+        icon: Award,
+        dynamicLabel: '我的证书',
+      },
+      {
+        href: '/student/papers',
+        labelKey: 'allFeatures',
+        icon: FileText,
+        dynamicLabel: '我的试卷',
+      },
+      {
+        href: '/student/my-articles',
+        labelKey: 'allFeatures',
+        icon: FileText,
+        dynamicLabel: '我的文章',
+      },
+      {
+        href: '/student/offline-records',
+        labelKey: 'allFeatures',
+        icon: NotebookPen,
+        dynamicLabel: '线下记录',
+      },
+    ],
+  },
+  {
     label: 'allExtraAutomation',
     labelText: '自动化与智能体',
     items: [

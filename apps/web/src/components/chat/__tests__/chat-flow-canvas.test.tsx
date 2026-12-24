@@ -681,6 +681,28 @@ describe('ChatFlowCanvas · 无限画布渲染与交互', () => {
     expect(screen.queryByTestId('flow-search-position')).toBeNull()
     expect(node('a2-c-0')?.getAttribute('data-flow-highlighted')).toBeNull()
   })
+
+  it('新一轮流式输出开始时退出上一轮搜索导航并清除命中高亮', () => {
+    const messages = [
+      { id: 'u1', role: 'user', content: '请帮我查苹果的价格', createdAt: 1 } as ChatMessage,
+      assistantMessage({ id: 'a1', content: '第一段苹果很甜\n\n第二段没有' }),
+      assistantMessage({ id: 'a2', content: '第三段苹果很脆' }),
+    ]
+    const { rerender } = render(<ChatFlowCanvas messages={messages} isStreaming={false} />)
+    const node = (id: string) => document.querySelector(`[data-flow-node="${id}"]`)
+    fireEvent.click(screen.getByRole('button', { name: '节点目录' }))
+    fireEvent.change(screen.getByPlaceholderText('搜索节点内容…'), {
+      target: { value: '苹果' },
+    })
+    fireEvent.click(screen.getByTestId('flow-directory-item-a2-c-0'))
+    expect(screen.getByTestId('flow-search-position')).toBeTruthy()
+    expect(node('a2-c-0')?.getAttribute('data-flow-highlighted')).toBe('1')
+
+    rerender(<ChatFlowCanvas messages={messages} isStreaming />)
+    expect(screen.queryByTestId('flow-search-position')).toBeNull()
+    expect(screen.queryByTestId('flow-node-match-a2-c-0')).toBeNull()
+    expect(node('a2-c-0')?.getAttribute('data-flow-highlighted')).toBeNull()
+  })
 })
 
 describe('流式画布性能 · 节点复用(2026-12-17 对标 Chrome)', () => {

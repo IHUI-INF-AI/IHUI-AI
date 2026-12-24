@@ -18134,7 +18134,8 @@
       "spacingAfter": "단락 뒤",
       "optionDefault": "기본",
       "timesUnit": "배",
-      "ptUnit": "pt"
+      "ptUnit": "pt",
+      "pageBreakBefore": "단락 앞 페이지 나누기"
     },
     "image": "이미지 삽입",
     "wordCount": "{count}자",
