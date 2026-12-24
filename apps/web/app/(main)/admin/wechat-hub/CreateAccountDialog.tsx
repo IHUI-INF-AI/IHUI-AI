@@ -5,6 +5,7 @@
 'use client'
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
+import { useTranslations } from 'next-intl'
 import * as React from 'react'
 import { Loader2, Plus } from 'lucide-react'
 import {
@@ -30,6 +31,7 @@ import { wechatHubApi } from './wechat-hub-api'
 import { ErrorState } from '@/components/common/ErrorState'
 
 export default function CreateAccountDialog({ onCreated }: { onCreated: () => void }) {
+  const t = useTranslations('admin.wechatCreateAccount')
   const [open, setOpen] = React.useState(false)
   const [label, setLabel] = React.useState('')
   const [backend, setBackend] = React.useState<WechatBackend>('ilink')
@@ -49,13 +51,13 @@ export default function CreateAccountDialog({ onCreated }: { onCreated: () => vo
 
   const submit = async (): Promise<void> => {
     if (!label.trim()) {
-      setError('请填写账号名称')
+      setError(t('labelRequired'))
       return
     }
     const credentials: Record<string, string> = {}
     if (backend === 'bridge') {
       if (!baseUrl.trim()) {
-        setError('本地桥必须填写 baseUrl')
+        setError(t('bridgeUrlRequired'))
         return
       }
       credentials.baseUrl = baseUrl.trim()
@@ -75,7 +77,7 @@ export default function CreateAccountDialog({ onCreated }: { onCreated: () => vo
       reset()
       onCreated()
     } catch (e) {
-      setError(toFriendlyOr(e, '创建失败'))
+      setError(toFriendlyOr(e, t('createFailed')))
     } finally {
       setPending(false)
     }
@@ -91,43 +93,43 @@ export default function CreateAccountDialog({ onCreated }: { onCreated: () => vo
     >
       <Button size="sm" onClick={() => setOpen(true)}>
         <Plus className="mr-1 h-4 w-4" />
-        新增微信账号
+        {t('addButton')}
       </Button>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>新增微信账号</DialogTitle>
+          <DialogTitle>{t('title')}</DialogTitle>
           <DialogDescription>
-            iLink 用腾讯官方扫码通道；本地桥对接 WeChatFerry / RPA / chatlog；Mock 用于演示。
+            {t('desc')}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
-          {error ? <ErrorState message="创建失败" hint={error} dense /> : null}
+          {error ? <ErrorState message={t('createFailed')} hint={error} dense /> : null}
           <div className="space-y-1">
-            <Label htmlFor="wechat-label">账号名称</Label>
+            <Label htmlFor="wechat-label">{t('labelName')}</Label>
             <Input
               id="wechat-label"
               value={label}
               onChange={(e) => setLabel(e.target.value)}
-              placeholder="例如：主号 / 运营小号"
+              placeholder={t('labelPlaceholder')}
             />
           </div>
           <div className="space-y-1">
-            <Label>接入后端</Label>
+            <Label>{t('backend')}</Label>
             <Select value={backend} onValueChange={(v) => setBackend(v as WechatBackend)}>
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="ilink">iLink 官方（仅私聊）</SelectItem>
-                <SelectItem value="bridge">本地 HTTP 桥（支持群聊）</SelectItem>
-                <SelectItem value="mock">Mock（演示/测试）</SelectItem>
+                <SelectItem value="ilink">{t('ilinkOption')}</SelectItem>
+                <SelectItem value="bridge">{t('bridgeOption')}</SelectItem>
+                <SelectItem value="mock">{t('mockOption')}</SelectItem>
               </SelectContent>
             </Select>
           </div>
           {backend === 'bridge' ? (
             <>
               <div className="space-y-1">
-                <Label htmlFor="wechat-bridge-url">桥地址</Label>
+                <Label htmlFor="wechat-bridge-url">{t('bridgeUrl')}</Label>
                 <Input
                   id="wechat-bridge-url"
                   value={baseUrl}
@@ -135,25 +137,25 @@ export default function CreateAccountDialog({ onCreated }: { onCreated: () => vo
                   placeholder="http://127.0.0.1:8848"
                 />
                 <p className="font-[weight:inherit] text-label text-muted-foreground">
-                  约定 GET /status、GET /messages?since=、POST /message、POST /typing。
+                  {t('bridgeProtocol')}
                 </p>
               </div>
               <div className="space-y-1">
-                <Label htmlFor="wechat-bridge-token">桥 Token（可选）</Label>
+                <Label htmlFor="wechat-bridge-token">{t('bridgeToken')}</Label>
                 <PasswordInput
                   id="wechat-bridge-token"
                   value={token}
                   onChange={(e) => setToken(e.target.value)}
-                  placeholder="作为 Authorization: Bearer 发给桥"
+                  placeholder={t('bridgeTokenPlaceholder')}
                 />
               </div>
               <div className="space-y-1">
-                <Label htmlFor="wechat-bridge-secret">Webhook Secret（推荐）</Label>
+                <Label htmlFor="wechat-bridge-secret">{t('webhookSecret')}</Label>
                 <PasswordInput
                   id="wechat-bridge-secret"
                   value={webhookSecret}
                   onChange={(e) => setWebhookSecret(e.target.value)}
-                  placeholder="桥主动推送入站消息时的验签密钥"
+                  placeholder={t('webhookSecretPlaceholder')}
                 />
               </div>
             </>
@@ -161,11 +163,11 @@ export default function CreateAccountDialog({ onCreated }: { onCreated: () => vo
         </div>
         <DialogFooter>
           <Button variant="tertiary" onClick={() => setOpen(false)} disabled={pending}>
-            取消
+            {t('cancel')}
           </Button>
           <Button onClick={() => void submit()} disabled={pending}>
             {pending ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : null}
-            创建
+            {t('create')}
           </Button>
         </DialogFooter>
       </DialogContent>

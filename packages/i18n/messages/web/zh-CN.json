@@ -10029,6 +10029,28 @@
       "policyTip": "策略",
       "deleteAria": "{label} 删除",
       "deleteTip": "删除"
+    },
+    "wechatCreateAccount": {
+      "labelRequired": "请填写账号名称",
+      "bridgeUrlRequired": "本地桥必须填写 baseUrl",
+      "createFailed": "创建失败",
+      "addButton": "新增微信账号",
+      "title": "新增微信账号",
+      "desc": "iLink 用腾讯官方扫码通道；本地桥对接 WeChatFerry / RPA / chatlog；Mock 用于演示。",
+      "labelName": "账号名称",
+      "labelPlaceholder": "例如：主号 / 运营小号",
+      "backend": "接入后端",
+      "ilinkOption": "iLink 官方（仅私聊）",
+      "bridgeOption": "本地 HTTP 桥（支持群聊）",
+      "mockOption": "Mock（演示/测试）",
+      "bridgeUrl": "桥地址",
+      "bridgeProtocol": "约定 GET /status、GET /messages?since=、POST /message、POST /typing。",
+      "bridgeToken": "桥 Token（可选）",
+      "bridgeTokenPlaceholder": "作为 Authorization: Bearer 发给桥",
+      "webhookSecret": "Webhook Secret（推荐）",
+      "webhookSecretPlaceholder": "桥主动推送入站消息时的验签密钥",
+      "cancel": "取消",
+      "create": "创建"
     }
   },
   "connectors": {
