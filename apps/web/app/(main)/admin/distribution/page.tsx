@@ -6,6 +6,7 @@
 
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 import {
   Wallet,
   TrendingUp,
@@ -39,6 +40,7 @@ interface Overview {
 
 
 export default function AdminDistributionPage() {
+  const t = useTranslations('admin.distributionPage')
   const ovQ = useQuery({
     queryKey: ['admin', 'distribution', 'overview'],
     queryFn: () => safeFetch<Overview>('/distribution/overview', {}),
@@ -52,28 +54,28 @@ export default function AdminDistributionPage() {
 
   const stats = [
     {
-      label: '总佣金',
+      label: t('totalCommission'),
       value: hideValue ? '—' : undefined,
       valueCents: hideValue ? undefined : (ov.totalCommission ?? ov.availableCommission ?? 0),
       icon: Wallet,
       tone: 'text-primary',
     },
     {
-      label: '已结算',
+      label: t('settled'),
       value: hideValue ? '—' : undefined,
       valueCents: hideValue ? undefined : (ov.settledCommission ?? ov.withdrawnCommission ?? 0),
       icon: TrendingUp,
       tone: 'text-emerald-600 dark:text-emerald-500',
     },
     {
-      label: '待结算',
+      label: t('pending'),
       value: hideValue ? '—' : undefined,
       valueCents: hideValue ? undefined : (ov.pendingCommission ?? ov.frozenCommission ?? 0),
       icon: Clock,
       tone: 'text-amber-600 dark:text-amber-500',
     },
     {
-      label: '本月新增',
+      label: t('monthNew'),
       value: hideValue ? '—' : undefined,
       valueCents: hideValue ? undefined : (ov.monthNew ?? 0),
       icon: CalendarPlus,
@@ -84,36 +86,36 @@ export default function AdminDistributionPage() {
   const entries = [
     {
       href: '/admin/distribution/orders',
-      label: '分销订单',
-      desc: '查看佣金订单明细与状态',
+      label: t('orders'),
+      desc: t('ordersDesc'),
       icon: ShoppingCart,
     },
     {
       href: '/admin/distribution/settlements',
-      label: '结算记录',
-      desc: '佣金结算单与周期记录',
+      label: t('settlements'),
+      desc: t('settlementsDesc'),
       icon: Receipt,
     },
     {
       href: '/admin/distribution/rules',
-      label: '佣金规则',
-      desc: '配置分级佣金比例',
+      label: t('rules'),
+      desc: t('rulesDesc'),
       icon: Settings2,
     },
     {
       href: '/admin/shop/withdrawals',
-      label: '提现管理',
-      desc: '审核用户提现请求（统一在商城提现管理处理）',
+      label: t('withdrawals'),
+      desc: t('withdrawalsDesc'),
       icon: Banknote,
     },
   ]
 
   return (
     <AdminPageContainer>
-      <AdminPageHeading title="分销中心" subtitle="管理分销订单、佣金结算、规则配置与提现审核" />
+      <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
 
       {ovQ.isError && (
-        <Alert variant="warning" description="统计接口暂不可用，数值暂不展示，请稍后刷新" />
+        <Alert variant="warning" description={t('warn')} />
       )}
 
       <div className="grid grid-cols-2 gap-3 min-[768px]:grid-cols-4">
@@ -147,7 +149,7 @@ export default function AdminDistributionPage() {
       </div>
 
       <div className="space-y-3">
-        <h2 className="section-title">快捷入口</h2>
+        <h2 className="section-title">{t('quick')}</h2>
         <div className="grid grid-cols-1 gap-3 min-[768px]:grid-cols-2">
           {entries.map((e) => {
             const Icon = e.icon
