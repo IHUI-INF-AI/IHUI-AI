@@ -217,9 +217,7 @@ export default function TaxSessionPage() {
           <AdminPageTitle className="text-display font-semibold tracking-tight">
             {translate('heading')}
           </AdminPageTitle>
-          <p className="font-[weight:inherit] mt-1 text-body text-muted-foreground">
-            {translate('subtitle')}
-          </p>
+          <p className="page-subtitle">{translate('subtitle')}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => void openBuiltinLogin()}>

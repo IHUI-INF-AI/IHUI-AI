@@ -8,17 +8,7 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import {
-  FileText,
-  ListChecks,
-  AlertCircle,
-  CheckCircle2,
-  Loader2,
-  ChevronLeft,
-  ChevronRight,
-  Sparkles,
-  X,
-} from 'lucide-react'
+import { FileText, ListChecks, AlertCircle, CheckCircle2, Loader2, Sparkles, X } from 'lucide-react'
 
 import {
   explainWrongQuestion,
@@ -44,7 +34,7 @@ import {
   TableCell,
 } from '@ihui/ui-react'
 import { Badge } from '@/components/data/Badge'
-import { AuthGatePrompt, toast } from '@/components/common'
+import { AuthGatePrompt, ListPager, toast } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { FeaturePageShell } from '@/components/layout'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -343,31 +333,15 @@ export default function WrongQuestionsPage() {
       )}
 
       {totalPages > 1 && (
-        <div className="flex items-center justify-between">
-          <span className="text-body text-muted-foreground">
-            {t('total', { total })} · {t('pageInfo', { page, totalPages })}
-          </span>
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              disabled={page <= 1}
-            >
-              <ChevronLeft className="h-4 w-4" />
-              {t('prev')}
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              disabled={page >= totalPages}
-            >
-              {t('next')}
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
+        <ListPager
+          summary={`${t('total', { total })} · ${t('pageInfo', { page, totalPages })}`}
+          page={page}
+          totalPages={totalPages}
+          prevLabel={t('prev')}
+          nextLabel={t('next')}
+          onPrev={() => setPage((p) => Math.max(1, p - 1))}
+          onNext={() => setPage((p) => Math.min(totalPages, p + 1))}
+        />
       )}
     </FeaturePageShell>
   )

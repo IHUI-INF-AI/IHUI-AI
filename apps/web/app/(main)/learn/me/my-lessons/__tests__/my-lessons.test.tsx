@@ -22,8 +22,30 @@ vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }))
 vi.mock('@/hooks/use-auth-gate', () => ({ useAuthGate: () => ({ ready: true, allow: true }) }))
 vi.mock('@/components/common', () => ({
   AuthGatePrompt: () => React.createElement('div'),
-  BackButton: () => React.createElement('div'),
   Empty: () => React.createElement('div'),
+  PageShell: ({ children }: { children?: React.ReactNode }) =>
+    React.createElement('div', null, children),
+  ListPager: ({
+    page,
+    totalPages,
+    prevLabel,
+    nextLabel,
+    onPrev,
+    onNext,
+  }: {
+    page: number
+    totalPages: number
+    prevLabel?: string
+    nextLabel?: string
+    onPrev: () => void
+    onNext: () => void
+  }) =>
+    React.createElement(
+      'div',
+      null,
+      React.createElement('button', { disabled: page <= 1, onClick: onPrev }, prevLabel),
+      React.createElement('button', { disabled: page >= totalPages, onClick: onNext }, nextLabel),
+    ),
 }))
 
 vi.mock('@/lib/api', () => ({
