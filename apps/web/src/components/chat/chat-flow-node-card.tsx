@@ -27,6 +27,26 @@ const KIND_KEY: Record<FlowNode['kind'], string> = {
   error: 'flow.kindError',
 }
 
+const ERROR_GUIDE_KEY: Record<ReturnType<typeof classifyFlowError>, { title: string; hint: string }> = {
+  modelNotConfigured: {
+    title: 'flow.errorGuide.modelNotConfigured.title',
+    hint: 'flow.errorGuide.modelNotConfigured.hint',
+  },
+  modelUnavailable: {
+    title: 'flow.errorGuide.modelUnavailable.title',
+    hint: 'flow.errorGuide.modelUnavailable.hint',
+  },
+  quota: { title: 'flow.errorGuide.quota.title', hint: 'flow.errorGuide.quota.hint' },
+  rateLimited: { title: 'flow.errorGuide.rateLimited.title', hint: 'flow.errorGuide.rateLimited.hint' },
+  auth: { title: 'flow.errorGuide.auth.title', hint: 'flow.errorGuide.auth.hint' },
+  network: { title: 'flow.errorGuide.network.title', hint: 'flow.errorGuide.network.hint' },
+  contextTooLong: {
+    title: 'flow.errorGuide.contextTooLong.title',
+    hint: 'flow.errorGuide.contextTooLong.hint',
+  },
+  unknown: { title: 'flow.errorGuide.unknown.title', hint: 'flow.errorGuide.unknown.hint' },
+}
+
 interface FlowNodeCardProps {
   node: FlowNode
   copied: boolean
@@ -335,10 +355,10 @@ export const FlowNodeCard = React.memo(function FlowNodeCard({
       {!collapsed && node.kind === 'error' && (
         <div className="mt-2 space-y-1.5" data-flow-selectable="true">
           <div className="text-body font-medium leading-snug text-danger">
-            {t(`flow.errorGuide.${errorKind}.title`)}
+            {t(ERROR_GUIDE_KEY[errorKind].title)}
           </div>
           <div className="text-size-caption leading-relaxed text-muted-foreground">
-            {t(`flow.errorGuide.${errorKind}.hint`)}
+            {t(ERROR_GUIDE_KEY[errorKind].hint)}
           </div>
           {node.text && (
             <div data-flow-no-pan>
