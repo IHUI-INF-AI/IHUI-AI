@@ -61,6 +61,9 @@ describe('Magpie Artifacts 分享页访客外壳', () => {
     expect(html).toContain('data-mss-theme="dark"')
     expect(html).toContain('data-mss-width="400"')
     expect(html).not.toContain('&lt;script data-magpie-share-shell')
+    const shellScript = html.match(/<script data-magpie-share-shell>([\s\S]*?)<\/script>/)
+    expect(shellScript).toBeTruthy()
+    expect(() => new Function(shellScript![1]!)).not.toThrow()
 
     const embed = await app.inject({ method: 'GET', url: `/s/${share.id}/?embed=1` })
     expect(embed.statusCode).toBe(200)

@@ -19,6 +19,7 @@ export interface ShareShellConfig {
   access: 'anyone' | 'invited'
   files: ShareShellFile[]
   invite?: string
+  owner?: boolean
 }
 
 function jsonForScript(value: unknown): string {
@@ -72,6 +73,21 @@ const SHARE_SHELL_CSS = `
 .mss-tab[aria-pressed="true"]{background:#111;border-color:#111;color:#fff}
 .mss-pre{margin:0;padding:10px;border-radius:8px;background:#111;color:#f5f5f5;font:12px/1.45 ui-monospace,monospace;white-space:pre-wrap;word-break:break-word;max-height:52vh;overflow:auto}
 .mss-status{font-size:12px;color:#555;min-height:18px;margin-top:6px}
+.mss-card-wide{width:min(700px,100%)}
+.mss-section{border:1px solid #e5e5e5;border-radius:10px;padding:10px;margin:10px 0}
+.mss-section h3{margin:0 0 8px;font-size:13px}
+.mss-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.mss-field{display:flex;flex-direction:column;gap:3px;font-size:12px;color:#555}
+.mss-field select,.mss-field input{padding:6px 8px;border:1px solid #ccc;border-radius:7px;font:12px/1.4 system-ui,sans-serif;color:#111;background:#fff}
+.mss-check{display:flex;align-items:center;gap:6px;font-size:12px;margin-top:6px}
+.mss-list-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px dashed #eee;font-size:12px}
+.mss-list-row:first-child{border-top:0}
+.mss-list-main{min-width:0;word-break:break-word}
+.mss-list-sub{color:#777;font-size:11px}
+.mss-mini{padding:3px 8px;border:1px solid #ccc;border-radius:6px;background:#fff;cursor:pointer;font-size:11px;white-space:nowrap}
+.mss-mini:hover{background:#f5f5f5}
+.mss-empty{color:#888;font-size:12px;padding:4px 0}
+.mss-signout{color:#b00020;border-color:#e5b3b3}
 .mss-hidden{display:none !important}
 `
 
@@ -85,6 +101,7 @@ function shellMarkup(cfg: ShareShellConfig, qrSvg: string): string {
 <button type="button" class="mss-item" data-mss-act="qr" role="menuitem">二维码</button>
 <button type="button" class="mss-item" data-mss-act="source" role="menuitem">查看源码</button>
 <a class="mss-item" id="mss-download" href="${bundlePath}" role="menuitem" download="artifact-bundle.json">下载 bundle</a>
+<button type="button" class="mss-item" id="mss-access-item" data-mss-act="access" role="menuitem">访问管理</button>
 <button type="button" class="mss-item" data-mss-act="print" role="menuitem">打印页面</button>
 <button type="button" class="mss-item" data-mss-act="copy-link" role="menuitem">复制链接</button>
 <div class="mss-sep"></div>
@@ -127,6 +144,13 @@ function shellMarkup(cfg: ShareShellConfig, qrSvg: string): string {
 <pre class="mss-pre" id="mss-source-body">选择上方文件查看源码</pre>
 <div class="mss-status" id="mss-source-status" role="status"></div>
 </div></div>
+<div class="mss-modal" id="mss-access-modal" role="dialog" aria-modal="true" aria-labelledby="mss-access-title">
+<div class="mss-card mss-card-wide"><button type="button" class="mss-close" data-mss-close aria-label="关闭">×</button>
+<h2 id="mss-access-title">访问管理</h2>
+<div id="mss-access-body"><div class="mss-empty">正在加载访问设置…</div></div>
+<div class="mss-row mss-hidden" id="mss-owner-key-row"><input id="mss-owner-key-input" type="password" autocomplete="off" placeholder="输入店主密钥（X-Owner-Key）"><button type="button" class="mss-btn" id="mss-owner-key-unlock">解锁</button></div>
+<div class="mss-status" id="mss-access-status" role="status"></div>
+</div></div>
 <div id="mss-clipboard" class="mss-hidden" aria-hidden="true"></div>`
 }
 
@@ -145,6 +169,7 @@ export async function injectShareShell(html: string, cfg: ShareShellConfig): Pro
     files: cfg.files.map((f) => ({ path: f.path, size: f.size })),
     deepLink: deepLink,
     cli: cli,
+    owner: Boolean(cfg.owner),
   })
   const style = `<style data-magpie-share-shell>${SHARE_SHELL_CSS}</style>`
   const markup = shellMarkup(cfg, qrSvg)
@@ -179,7 +204,35 @@ var currentSource='',sources={};
 function showSource(path){var body=$('mss-source-body'),name=$('mss-source-name'),status=$('mss-source-status');if(!body)return;currentSource=path;if(name)name.textContent=path;if(status)status.textContent='';qsa('.mss-tab').forEach(function(t){t.setAttribute('aria-pressed',t.getAttribute('data-path')===path?'true':'false')});if(sources[path]!=null){body.textContent=sources[path];return}body.textContent='加载中…';var url='/s/'+encodeURIComponent(C.shareId)+'/'+path.split('/').map(encodeURIComponent).join('/')+'?raw=1';fetch(url,{credentials:'same-origin'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.text()}).then(function(text){sources[path]=text;if(currentSource===path){body.textContent=text}}).catch(function(err){if(currentSource===path)body.textContent='读取源码失败：'+(err&&err.message||err)})}
 function buildSourceTabs(){var tabs=$('mss-source-tabs');if(!tabs)return;tabs.textContent='';var files=Array.isArray(C.files)?C.files:[];if(!files.length){tabs.textContent='没有可查看的源文件';return}files.forEach(function(f,idx){var b=document.createElement('button');b.type='button';b.className='mss-tab';b.setAttribute('data-path',f.path);b.setAttribute('aria-pressed','false');b.textContent=f.path;b.addEventListener('click',function(){showSource(f.path)});tabs.appendChild(b);if(idx===0)setTimeout(function(){showSource(f.path)},0)})}
 var copySource=$('mss-source-copy');if(copySource){copySource.addEventListener('click',function(){copyText(currentSource?($('mss-source-body').textContent||''):'',$('mss-source-status'))})}
-qsa('[data-mss-act]').forEach(function(btn){btn.addEventListener('click',function(){var act=btn.getAttribute('data-mss-act');if(act==='remix'){openModal('mss-remix-modal')}else if(act==='qr'){openModal('mss-qr-modal')}else if(act==='source'){buildSourceTabs();openModal('mss-source-modal')}else if(act==='print'){closeMenu();window.print()}else if(act==='copy-link'){copyText(location.href,null);closeMenu();btn.textContent='已复制链接';setTimeout(function(){btn.textContent='复制链接'},1200)}})});
+qsa('[data-mss-act]').forEach(function(btn){btn.addEventListener('click',function(){var act=btn.getAttribute('data-mss-act');if(act==='remix'){openModal('mss-remix-modal')}else if(act==='qr'){openModal('mss-qr-modal')}else if(act==='source'){buildSourceTabs();openModal('mss-source-modal')}else if(act==='access'){openModal('mss-access-modal');loadAccess()}else if(act==='print'){closeMenu();window.print()}else if(act==='copy-link'){copyText(location.href,null);closeMenu();btn.textContent='已复制链接';setTimeout(function(){btn.textContent='复制链接'},1200)}})});
+var ownerKey='';
+function api(path,method,body){var opt={method:method||'GET',credentials:'same-origin',headers:{}};if(ownerKey){opt.headers['X-Owner-Key']=ownerKey}if(body!==undefined){opt.headers['content-type']='application/json';opt.body=JSON.stringify(body)}return fetch(path,opt).then(function(r){return r.text().then(function(t){var j={};try{j=t?JSON.parse(t):{}}catch(e){j={error:{message:t}}}if(!r.ok){var err=new Error((j.error&&j.error.message)||('HTTP '+r.status));err.status=r.status;throw err}return j})})}
+function el(tag,cls,text){var n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined&&text!==null)n.textContent=String(text);return n}
+function setAccessStatus(text){var s=$('mss-access-status');if(s)s.textContent=text}
+function accessError(err){setAccessStatus('操作失败：'+(err&&err.message||err));if(err&&err.status===401){var row=$('mss-owner-key-row');if(row)row.classList.remove('mss-hidden')}}
+var ROLE_NAMES=[['view','只读'],['comment','评论'],['interact','互动'],['edit','编辑'],['admin','管理']];
+function roleOptions(sel,value){sel.textContent='';ROLE_NAMES.forEach(function(p){var o=el('option',null,p[1]+' ('+p[0]+')');o.value=p[0];if(p[0]===value)o.selected=true;sel.appendChild(o)});return sel}
+function accessApi(path,method,body){return api('/api/shares/'+encodeURIComponent(C.shareId)+path,method,body)}
+function loadAccess(){var body=$('mss-access-body');if(!body)return;body.textContent='正在加载访问设置…';setAccessStatus('');accessApi('/access','GET').then(function(state){renderAccess(state)}).catch(accessError)}
+function renderAccess(state){var body=$('mss-access-body');if(!body)return;body.textContent='';setAccessStatus('');
+var sec=el('div','mss-section');sec.appendChild(el('h3',null,'访问设置'));var grid=el('div','mss-grid');
+var f1=el('label','mss-field','访问模式');var accessSel=el('select');[['anyone','任何拿到链接的人'],['invited','仅被邀请的人']].forEach(function(p){var o=el('option',null,p[1]);o.value=p[0];if(p[0]===state.access)o.selected=true;accessSel.appendChild(o)});f1.appendChild(accessSel);grid.appendChild(f1);
+var f2=el('label','mss-field','新访客默认角色');var defSel=roleOptions(el('select'),state.defaultRole||'view');f2.appendChild(defSel);grid.appendChild(f2);
+sec.appendChild(grid);
+var chk=el('label','mss-check');var chkInput=el('input');chkInput.type='checkbox';chkInput.checked=Boolean(state.comments);chk.appendChild(chkInput);chk.appendChild(el('span',null,'允许访客评论'));sec.appendChild(chk);
+var saveBtn=el('button','mss-btn mss-btn-primary','保存访问设置');saveBtn.type='button';saveBtn.addEventListener('click',function(){saveBtn.disabled=true;setAccessStatus('正在保存…');accessApi('/access','PATCH',{access:accessSel.value,defaultRole:defSel.value,comments:chkInput.checked}).then(function(next){renderAccess(next);setAccessStatus('访问设置已保存')}).catch(function(e){saveBtn.disabled=false;accessError(e)})});sec.appendChild(saveBtn);body.appendChild(sec);
+
+var reqs=Array.isArray(state.requests)?state.requests.filter(function(r){return r.status==='pending'}):[];var rsec=el('div','mss-section');rsec.appendChild(el('h3',null,'待审批申请（'+reqs.length+'）'));
+if(!reqs.length){rsec.appendChild(el('div','mss-empty','没有待审批的访问申请'))}else{reqs.forEach(function(req){var row=el('div','mss-list-row');var main=el('div','mss-list-main');main.appendChild(el('div',null,(req.name||'访客')+' · '+req.visitor));if(req.note)main.appendChild(el('div','mss-list-sub',req.note));row.appendChild(main);var btns=el('div','mss-row');btns.style.margin='0';var ok=el('button','mss-mini','通过');ok.type='button';ok.addEventListener('click',function(){ok.disabled=true;accessApi('/access','PATCH',{decideRequestId:req.id,decision:'approve',inviteRole:state.defaultRole||'view'}).then(function(next){renderAccess(next);setAccessStatus('已通过申请')}).catch(function(e){ok.disabled=false;accessError(e)})});var no=el('button','mss-mini mss-signout','拒绝');no.type='button';no.addEventListener('click',function(){no.disabled=true;accessApi('/access','PATCH',{decideRequestId:req.id,decision:'deny'}).then(function(next){renderAccess(next);setAccessStatus('已拒绝申请')}).catch(function(e){no.disabled=false;accessError(e)})});btns.appendChild(ok);btns.appendChild(no);row.appendChild(btns);rsec.appendChild(row)})}body.appendChild(rsec);
+
+var acl=Array.isArray(state.acl)?state.acl:[];var asec=el('div','mss-section');asec.appendChild(el('h3',null,'ACL 名单（'+acl.length+'）'));
+if(!acl.length){asec.appendChild(el('div','mss-empty','ACL 名单为空'))}else{acl.forEach(function(entry){var row=el('div','mss-list-row');var main=el('div','mss-list-main');main.appendChild(el('div',null,entry.subject));main.appendChild(el('div','mss-list-sub',(entry.label||entry.subject)+' · '+(entry.role||'view')));row.appendChild(main);var rm=el('button','mss-mini','移除');rm.type='button';rm.addEventListener('click',function(){rm.disabled=true;accessApi('/access','PATCH',{remove:entry.subject}).then(function(next){renderAccess(next);setAccessStatus('已移除 ACL 条目')}).catch(function(e){rm.disabled=false;accessError(e)})});row.appendChild(rm);asec.appendChild(row)})}body.appendChild(asec);
+
+var links=Array.isArray(state.links)?state.links:[];var lsec=el('div','mss-section');lsec.appendChild(el('h3',null,'邀请链接（'+links.length+'）'));var lgrid=el('div','mss-grid');var lrole=roleOptions(el('select'),'view');var fRole=el('label','mss-field','角色');fRole.appendChild(lrole);var fUses=el('label','mss-field','最多使用次数');var uses=el('input');uses.type='number';uses.min='1';uses.value='1';fUses.appendChild(uses);var fTtl=el('label','mss-field','有效小时（0 永久）');var ttl=el('input');ttl.type='number';ttl.min='0';ttl.value='24';fTtl.appendChild(ttl);lgrid.appendChild(fRole);lgrid.appendChild(fUses);lgrid.appendChild(fTtl);lsec.appendChild(lgrid);
+var create=el('button','mss-btn','创建邀请链接');create.type='button';create.addEventListener('click',function(){create.disabled=true;accessApi('/invite-links','POST',{role:lrole.value,maxUses:Number(uses.value)||1,ttlHours:Number(ttl.value)||0}).then(function(res){var link=res&&res.link||{};if(link.url){setAccessStatus('已创建邀请链接：'+link.url)}return accessApi('/access','GET')}).then(function(next){renderAccess(next)}).catch(function(e){create.disabled=false;accessError(e)})});lsec.appendChild(create);
+if(!links.length){lsec.appendChild(el('div','mss-empty','还没有邀请链接'))}else{links.forEach(function(link){var row=el('div','mss-list-row');var main=el('div','mss-list-main');main.appendChild(el('div',null,(link.role||'view')+' · 已用 '+(link.uses||0)+'/'+(link.maxUses||1)+(link.exp?' · 到期 '+new Date(link.exp).toLocaleString():' · 永久')));if(link.url)main.appendChild(el('div','mss-list-sub',link.url));row.appendChild(main);var rev=el('button','mss-mini mss-signout','撤销');rev.type='button';rev.addEventListener('click',function(){rev.disabled=true;accessApi('/invite-links/'+encodeURIComponent(link.id||link.token||''),'DELETE').then(function(){return accessApi('/access','GET')}).then(function(next){renderAccess(next);setAccessStatus('已撤销邀请链接')}).catch(function(e){rev.disabled=false;accessError(e)})});row.appendChild(rev);lsec.appendChild(row)})}body.appendChild(lsec);
+}
+var unlock=$('mss-owner-key-unlock');if(unlock){unlock.addEventListener('click',function(){var inp=$('mss-owner-key-input');var val=inp?inp.value.trim():'';if(!val){setAccessStatus('请先输入店主密钥');return}ownerKey=val;loadAccess()})}
 })();</script>`
   const injected = `${style}${markup}${script}`
   if (/<\/body>/i.test(html)) return html.replace(/<\/body>/i, `${injected}</body>`)
