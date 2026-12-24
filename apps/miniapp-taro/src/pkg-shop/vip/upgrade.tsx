@@ -2,12 +2,11 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-// 第 5 批部分薄壳:档位/权益/刷新/返回下沉共享 VipScreen;支付方式+CTA 留页内(RN 侧为本地 PricePlan/pay 段,缺段表登记)。
+// 对齐目标(RN 共享屏): packages/app/src/features/vip/VipScreen.tsx
+// 薄壳页:档位/权益/横幅/支付方式/底部购买栏全部由共享 VipScreen 承载,本页只保留数据加载与支付状态机。
 
-import './upgrade.css'
 import { useTt, useI18n } from '@/i18n'
 import { logger } from '@/utils/logger'
-import { View, Text, Button } from '@tarojs/components'
 import Taro, { useDidShow } from '@tarojs/taro'
 import { useState, useCallback } from 'react'
 import { getVipLevels, upgradeVip, type VipPayInfo } from '@ihui/api-client'
@@ -158,11 +157,7 @@ export default function UpgradePage() {
   const selectedPlan = levels.find((l) => l.id === selectedId) ?? null
 
   return (
-    <ThemeRoot className="shell">
-      <View className="banner">
-        <View className="banner-title">{t('vip.upgrade.bannerTitle')}</View>
-        <View className="banner-desc">{t('vip.upgrade.bannerDesc')}</View>
-      </View>
+    <ThemeRoot>
       <SharedVipScreen
         t={t as unknown as TFunction}
         levels={levels}
@@ -183,29 +178,27 @@ export default function UpgradePage() {
         colorScheme={resolvedTheme}
         onToast={onToast}
         features={buildUpgradeRights(tList('vip.upgrade.rights'))}
+        banner={{
+          title: t('vip.upgrade.bannerTitle'),
+          description: t('vip.upgrade.bannerDesc'),
+        }}
+        payMethodSection={{
+          title: t('pay.selectMethod'),
+          options: [
+            { value: 'wechat', label: t('distribution.withdraw.methodWechat') },
+            { value: 'alipay', label: t('distribution.withdraw.methodAlipay') },
+          ],
+          value: payMethod,
+          onChange: (value) => setPayMethod(value as PayMethod),
+        }}
+        buyBar={{
+          price: selectedPlan?.price,
+          label: t('vip.upgrade.upgrade'),
+          onPress: () => {
+            if (selectedPlan) void pay(selectedPlan)
+          },
+        }}
       />
-      <View className="rights">
-        <View className="rights-title">{t('pay.selectMethod')}</View>
-        <View className="pay-methods">
-          <View
-            className={`pay-method${payMethod === 'wechat' ? ' active' : ''}`}
-            hoverClass="opacity-60"
-            onClick={() => setPayMethod('wechat')}
-          >
-            <Text className="pay-method-text">{t('distribution.withdraw.methodWechat')}</Text>
-          </View>
-          <View
-            className={`pay-method${payMethod === 'alipay' ? ' active' : ''}`}
-            hoverClass="opacity-60"
-            onClick={() => setPayMethod('alipay')}
-          >
-            <Text className="pay-method-text">{t('distribution.withdraw.methodAlipay')}</Text>
-          </View>
-        </View>
-      </View>
-      <Button className="btn" onClick={() => selectedPlan && void pay(selectedPlan)}>
-        {t('vip.upgrade.upgrade')} {selectedPlan ? `¥${selectedPlan.price}` : ''}
-      </Button>
     </ThemeRoot>
   )
 }
