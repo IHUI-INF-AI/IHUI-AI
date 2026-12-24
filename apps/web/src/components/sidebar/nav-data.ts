@@ -1093,6 +1093,8 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
       },
       // 2026-12-24 体检整改(9.62):云端 IDE 只能从开发者页内进入，补录为独立入口。
       { href: '/developer/ide', labelKey: 'allFeatures', icon: Code, dynamicLabel: '云端 IDE' },
+      // 2026-12-24 体检整改(9.64):开发者门户仅在开发者侧栏可达，补录到应用与工具扩展。
+      { href: '/developers', labelKey: 'allFeatures', icon: BookOpen, dynamicLabel: '开发者门户' },
       { href: '/mcp-projects', labelKey: 'allFeatures', icon: Cable, dynamicLabel: '扩展工作台' },
       { href: '/connectors', labelKey: 'allFeatures', icon: Plug, dynamicLabel: '连接器' },
     ],
@@ -1116,6 +1118,13 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
         labelKey: 'allFeatures',
         icon: Award,
         dynamicLabel: '我的证书',
+      },
+      // 2026-12-24 体检整改(9.64):证书下载打印页只能从证书详情进入，补录到学习与成长。
+      {
+        href: '/certificate/download',
+        labelKey: 'allFeatures',
+        icon: Award,
+        dynamicLabel: '证书下载',
       },
       {
         href: '/student/papers',
@@ -1219,6 +1228,14 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
         icon: Database,
         dynamicLabel: '知识库管理',
       },
+      // 2026-12-24 体检整改(9.64):AI 总管与待确认审批屏此前只能从顶部快捷区进入，补录到自动化与智能体。
+      { href: '/master', labelKey: 'allFeatures', icon: Bot, dynamicLabel: 'AI 总管' },
+      {
+        href: '/master/approvals',
+        labelKey: 'allFeatures',
+        icon: ShieldCheck,
+        dynamicLabel: '待你确认',
+      },
     ],
   },
   {
@@ -1235,6 +1252,13 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
       { href: '/publish', labelKey: 'allFeatures', icon: Rocket, dynamicLabel: '多平台一键发布' },
       // 2026-12-24 体检整改(9.60):AI 资讯桌藏在 /news 页内，全部功能与站内搜索补录入口。
       { href: '/news/ai-news', labelKey: 'allFeatures', icon: Newspaper, dynamicLabel: 'AI 资讯' },
+      // 2026-12-24 体检整改(9.64):热门文章榜只在资讯侧栏可达，补录到内容与创作。
+      {
+        href: '/news/articles/hot',
+        labelKey: 'allFeatures',
+        icon: Newspaper,
+        dynamicLabel: '热门文章',
+      },
       // 2026-12-24 体检整改(9.61):主播中心只能从直播页内进入，补录到内容与创作。
       { href: '/live/host', labelKey: 'allFeatures', icon: PlayCircle, dynamicLabel: '主播中心' },
     ],
@@ -1318,6 +1342,20 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
         icon: Megaphone,
         dynamicLabel: '发布需求',
       },
+      // 2026-12-24 体检整改(9.64):圈子发帖、发布问题与招募计划为独立功能页，此前仅能从列表页内按钮进入。
+      {
+        href: '/community/circles/post',
+        labelKey: 'allFeatures',
+        icon: MessageSquare,
+        dynamicLabel: '发帖',
+      },
+      {
+        href: '/community/asks/edit',
+        labelKey: 'allFeatures',
+        icon: HelpCircle,
+        dynamicLabel: '发布问题',
+      },
+      { href: '/recruitment', labelKey: 'allFeatures', icon: UserPlus, dynamicLabel: '招募计划' },
     ],
   },
   {
