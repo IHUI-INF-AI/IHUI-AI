@@ -83,6 +83,9 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         "login_url": "https://www.xiaohongshu.com/explore",
         "success_cookies": ["web_session"],  # 2026-09-15:剔除 webId/a1 登录前游客 cookie,避免误报
         "success_url_pattern": r"^https?://(www\.)?xiaohongshu\.com/explore",
+        # 2026-12-24:未登录访问 /explore 会跳 /login 且同样下发游客 web_session;必须同时命中登录后 URL,
+        # 否则强制新扫码时会立刻把游客 cookie 误判成登录成功。
+        "require_url_match": True,
         # 2026-09-30 探针实测:登录层有 .tip-text.wechat 微信入口(图标+文本)
         "prefer_wechat": True,
         "scan_tab_selectors": ('.tip-text.wechat',),
