@@ -96,6 +96,16 @@ async def test_free_and_local_providers_bypass_paid_gate(monkeypatch):
     assert await policy_mod.is_paid_model_allowed("anything", "llm7/model") is True
     assert await policy_mod.is_paid_model_allowed("ihui_relay", "ihui_relay/DeepSeek-V4.1-Flash") is True
     assert await policy_mod.is_paid_model_allowed("workbuddy", "workbuddy/deepseek-v4-flash") is True
+    # 平台采购成本为 0 的智谱免费模型放行；智谱同厂商付费模型仍必须被拦截。
+    assert await policy_mod.is_paid_model_allowed("zhipu", "glm-4.5-flash") is True
+    assert await policy_mod.is_paid_model_allowed("zhipu", "glm-4-flash-250414") is True
+    assert await policy_mod.is_paid_model_allowed("zhipu", "glm-4.1v-thinking-flash") is True
+    assert await policy_mod.is_paid_model_allowed("zhipu", "glm-4v-flash") is True
+    assert await policy_mod.is_paid_model_allowed("zhipu", "glm-z1-flash") is True
+    assert await policy_mod.is_paid_model_allowed("zhipu", "glm-5.2") is False
+    # OpenRouter 零价变体与 Node 侧同口径放行。
+    assert await policy_mod.is_paid_model_allowed("openrouter", "liquid/lfm-3-1.7b:free") is True
+    assert await policy_mod.is_paid_model_allowed("openrouter", "openai/gpt-5.4") is False
     assert await policy_mod.is_paid_model_allowed("swiftapi", "glm-5.4") is False
 
 
