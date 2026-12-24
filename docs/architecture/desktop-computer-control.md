@@ -163,7 +163,7 @@ desktop_computer 安全内核
 `desktop_quick_commands.rs` 是 Skydive 类「先本地动手、解析不了再问模型」的确定层;`desktop_uia.rs` 用 Windows UI Automation 读取前台窗口控件树。
 
 - **支持**:截图(可指定屏幕)、上下左右滚动(可带行数/一屏)、翻页与首尾导航(上一页/下一页/回到顶部/到底部)、刷新/全屏/缩放/前进后退/标签切换、窗口左右贴靠(左半屏/右半屏)、移动鼠标到坐标、鼠标相对移动(向右/左/上/下移动 N 像素)、窗口切换与任务视图(切换窗口/任务视图)、媒体播放与音量控制(播放/暂停播放、下一首/上一首、静音、音量加/减)、点第 N 个/双击第 N 个、按标签点击、输入文本、写剪贴板(「把“…”复制到剪贴板」)、常用编辑快捷键别名(复制/粘贴/剪切/全选/撤销/重做/保存/新建/查找/打印/回车/取消/空格/退格/制表符)、组合键/单键、打开应用、关闭/最小化/最大化窗口、显示桌面、停止。
-- **唤醒词与前缀**:剥离「小汇/智汇/ihui/嘿/请/帮我」等口头前缀与句末标点。
+- **唤醒词与前缀**:剥离「小汇/智汇/ihui/嘿/请/帮我」等口头前缀与句末标点;多步口令还剥离句首「首先/先/再」这类连接词,「先打开记事本，再输入 你好」「首先截图然后最小化窗口」与无连接词写法等价,命令正文中的「先/再」保持原样。
 - **本地执行**:`desktop_quick_command_execute(text)` 解析后零模型调用交给 `desktop_computer::execute_quick_action` → `execute_action` 全量安全门(总开关/四档模式/急停/接管/危险确认/物理接管/重复守卫/时间线);「停」直接触发急停。未匹配返回 `matched:false` 交回模型,不执行任何副作用。
 - **桌面动作**:在网页十动作与四个会话动作之外新增 7 个本地快捷动作 `launch_app` / `click_index` / `click_label` / `close_window` / `minimize_window` / `maximize_window` / `show_desktop`(只进 `DESKTOP_QUICK_ACTIONS`,不改变 `COMPUTER_ACTIONS` 十动作契约)。应用名在解析与执行两端共用 `safe_app_name`(白名单短名称 + `ShellExecuteW open`,拒绝路径/URL/命令分隔符/危险关键词);控件点击经独立 MTA 线程 `IUIAutomation` 读取当前外部前台窗口最多 60 个可点控件,按 `index` 或标签(完全匹配 > 前缀 > 包含,取最短)取包围盒中心再走真实鼠标注入;窗口关闭/最小化/最大化只作用于 `LAST_EXTERNAL_FOREGROUND` 记录的非自身进程前台窗口,避免把 HUD 自己当目标;`close_window` 命中危险确认。
 - **等待新窗口就绪**:`launch_app` 调 `ShellExecuteW` 后最多等 2500ms(每 80ms 复查)直到前台切到新的外部窗口;等待期间 HUD 显示「正在操作电脑 / 等“记事本”窗口打开」,急停或人工接管立即中止;回执附带 `windowReady`,尽量让「打开记事本，然后输入 你好」在应用窗口就绪后再走下一步;超时照常返回成功但 `windowReady=false`,不改变原口令链的成败语义。
@@ -464,6 +464,15 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **安全边界**:整句「暂停 / pause / 停 / stop」仍是最高优先级急停,不会被媒体键别名抢走;必须说「暂停播放」或「播放/暂停」才走媒体键;带否定/程度词的长句(如「别静音」「音量加到最大」)保持未匹配交回模型。
 - **按键解析**:`desktop_computer.rs` 的 `parse_vk` 新增 `MediaPlayPause(0xB3)` / `MediaNextTrack(0xB0)` / `MediaPrevTrack(0xB1)` / `VolumeMute(0xAD)` / `VolumeUp(0xAF)` / `VolumeDown(0xAE)` 六个扩展键(带 `KEYEVENTF_EXTENDEDKEY`),HUD 与时间线动作描述显示为「播放/暂停」「下一首」「上一首」「静音」「音量加」「音量减」。
 - **验证**:Rust `desktop_quick_commands` 23 项(新增 `parses_media_and_volume_aliases`,覆盖媒体/音量别名、暂停仍走急停、否定长句拒绝、多步链)、`desktop_computer` 40 项(含媒体键虚拟键码与动作中文描述断言)、`desktop_hud_window` 10 项、`desktop_privacy` 4 项、`desktop_uia` 4 项合计 81 项通过;动作契约守门 20 项、桌面通道注册表 34/34 通过。本批无界面样式变化。
+
+### 8.34 本地快捷口令多步链支持「先/首先/再」自然连接词(平台独占:Windows 桌面端)
+
+语音说多步口令时最常见的「先……再……」表述此前会因为句首「先」「再」不在唤醒词剥离表里而整条链解析失败,只能照稿念「打开记事本，然后输入 你好」;本批在现有前缀剥离层补齐口语连接词,不改动作与安全内核。
+
+- **前缀剥离**:`strip_wake_words` 的中文前缀新增「首先 / 先 / 再」,长词「首先」优先于「先」;只在整句开头或分段开头剥离,循环处理后继续复用既有唤醒词与句末标点规则。
+- **效果**:「先打开记事本，再输入 你好」拆成 `LaunchApp("记事本")` + `TypeText("你好")`;「首先截图然后最小化窗口」拆成 `Screenshot(None)` + `MinimizeWindow`;「打开记事本，再输入 你好」同样可解析;整句只剩「先」或「再」时返回未匹配,不执行任何副作用。
+- **不误伤正文**:「输入 先再看看」虽然含分隔字「再」,仍经既有单句正文兜底原样返回 `TypeText("先再看看")`,不拆分、不改字;每步继续单独过安全门与失败即停。
+- **验证**:Rust `desktop_quick_commands` 24 项(新增 `parses_natural_chain_with_leading_connectors`)、`desktop_computer` 40 项、`desktop_hud_window` 10 项、`desktop_privacy` 4 项、`desktop_uia` 4 项合计 82 项通过;动作契约守门 20 项、桌面通道注册表 34/34 通过。本批无界面样式变化。
 
 ## 9. 验证
 

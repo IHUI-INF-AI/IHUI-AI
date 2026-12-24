@@ -239,6 +239,7 @@ const DANGER_KEYWORDS: &[&str] = &[
 fn strip_wake_words(mut text: &str) -> &str {
     const PREFIXES: &[&str] = &[
         "小汇", "智汇", "ihui", "嘿", "请", "帮我", "麻烦你", "麻烦", "你能不能", "可以",
+        "首先", "先", "再",
         "hey", "please", "can you",
     ];
     loop {
@@ -2216,6 +2217,36 @@ mod tests {
                 QuickCommand::MinimizeWindow
             ]
         );
+    }
+
+    #[test]
+    fn parses_natural_chain_with_leading_connectors() {
+        let chain = parse_chain("先打开记事本，再输入 你好").unwrap();
+        assert_eq!(chain.len(), 2);
+        assert!(matches!(chain[0], QuickCommand::LaunchApp { .. }));
+        assert_eq!(
+            chain[1],
+            QuickCommand::TypeText {
+                text: "你好".to_string()
+            }
+        );
+        let chain = parse_chain("首先截图然后最小化窗口").unwrap();
+        assert_eq!(
+            chain,
+            vec![
+                QuickCommand::Screenshot { display: None },
+                QuickCommand::MinimizeWindow
+            ]
+        );
+        // 命令正文里的「先/再」不受影响,仍按原样输入。
+        assert_eq!(
+            parse_chain("输入 先再看看").unwrap(),
+            vec![QuickCommand::TypeText {
+                text: "先再看看".to_string()
+            }]
+        );
+        assert_eq!(parse("先"), None);
+        assert_eq!(parse("再"), None);
     }
 
     #[test]
