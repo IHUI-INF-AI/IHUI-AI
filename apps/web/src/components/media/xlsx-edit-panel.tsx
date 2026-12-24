@@ -14,8 +14,10 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
+  ExternalLink,
   Filter,
   Italic,
+  Link2,
   ListChecks,
   Loader2,
   Merge as MergeIcon,
@@ -128,6 +130,7 @@ interface OriginSheetSnapshot {
   readonly protected?: boolean
   readonly conditionalFormats?: readonly XlsxConditionalRule[]
   readonly dataValidations?: readonly XlsxDataValidationRule[]
+  readonly hyperlinks?: Readonly<Record<string, string>>
 }
 
 interface WorkbookState {
@@ -491,6 +494,37 @@ function sameJson(a: unknown, b: unknown): boolean {
   return JSON.stringify(a ?? []) === JSON.stringify(b ?? [])
 }
 
+function normalizeHyperlinkTarget(raw: string): string | null {
+  const value = raw.trim()
+  if (!value) return ''
+  if (value.startsWith('#')) return value.length > 1 ? value : null
+  if (/^https?:\/\//i.test(value) || /^mailto:/i.test(value)) return value
+  if (/^www\./i.test(value) || /^[^\s/:]+\.[a-z]{2,}(?:[/?#].*)?$/i.test(value)) {
+    return `https://${value}`
+  }
+  return null
+}
+
+function canOpenHyperlink(target: string): boolean {
+  return /^(https?:\/\/|mailto:)/i.test(target)
+}
+
+function withSheetHyperlink(
+  sheet: SpreadsheetSheetModel,
+  ref: string,
+  target: string,
+): SpreadsheetSheetModel {
+  const next: Record<string, string> = { ...(sheet.hyperlinks ?? {}) }
+  if (target) next[ref] = target
+  else delete next[ref]
+  if (Object.keys(next).length === 0) {
+    const rest = { ...sheet }
+    delete rest.hyperlinks
+    return rest
+  }
+  return { ...sheet, hyperlinks: next }
+}
+
 function collectFeatureEdits(
   state: WorkbookState,
   originMap: ReadonlyMap<string, OriginSheetSnapshot>,
@@ -503,12 +537,14 @@ function collectFeatureEdits(
     const protectedChanged = Boolean(sheet.protected) !== Boolean(origin?.protected)
     const conditionalChanged = !sameJson(sheet.conditionalFormats, origin?.conditionalFormats)
     const validationChanged = !sameJson(sheet.dataValidations, origin?.dataValidations)
+    const hyperlinksChanged = !sameJson(sheet.hyperlinks, origin?.hyperlinks)
     if (
       !hiddenRowsChanged &&
       !hiddenColsChanged &&
       !protectedChanged &&
       !conditionalChanged &&
-      !validationChanged
+      !validationChanged &&
+      !hyperlinksChanged
     ) {
       continue
     }
@@ -519,6 +555,7 @@ function collectFeatureEdits(
       ...(protectedChanged ? { protected: Boolean(sheet.protected) } : {}),
       ...(conditionalChanged ? { conditionalFormats: [...(sheet.conditionalFormats ?? [])] } : {}),
       ...(validationChanged ? { dataValidations: [...(sheet.dataValidations ?? [])] } : {}),
+      ...(hyperlinksChanged ? { hyperlinks: { ...(sheet.hyperlinks ?? {}) } } : {}),
     })
   }
   return edits
@@ -536,6 +573,7 @@ function countFeatureChanges(
     if (Boolean(sheet.protected) !== Boolean(origin?.protected)) count += 1
     if (!sameJson(sheet.conditionalFormats, origin?.conditionalFormats)) count += 1
     if (!sameJson(sheet.dataValidations, origin?.dataValidations)) count += 1
+    if (!sameJson(sheet.hyperlinks, origin?.hyperlinks)) count += 1
   }
   return count
 }
@@ -755,6 +793,9 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
   const [findOpen, setFindOpen] = React.useState(false)
   const [findText, setFindText] = React.useState('')
   const [replaceText, setReplaceText] = React.useState('')
+  const [linkOpen, setLinkOpen] = React.useState(false)
+  const [linkDraft, setLinkDraft] = React.useState('')
+  const [linkError, setLinkError] = React.useState(false)
   const [filterPopoverCol, setFilterPopoverCol] = React.useState<number | null>(null)
   const [filterDraft, setFilterDraft] = React.useState<string[]>([])
   const [filterCriteria, setFilterCriteria] = React.useState<{
@@ -887,6 +928,9 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
     setFindOpen(false)
     setFindText('')
     setReplaceText('')
+    setLinkOpen(false)
+    setLinkDraft('')
+    setLinkError(false)
     findCursorRef.current = null
     originRef.current = new Map()
     setFilterPopoverCol(null)
@@ -920,6 +964,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
             protected: sheet.protected,
             conditionalFormats: sheet.conditionalFormats,
             dataValidations: sheet.dataValidations,
+            hyperlinks: sheet.hyperlinks,
           })
         }
         if (cancelled) return
@@ -956,6 +1001,29 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
       : undefined
   const selectedRef =
     activeSheet && activePoint ? cellRefAt(activeSheet, activePoint.row, activePoint.col) : ''
+  const activeHyperlink =
+    activeSheet && selectedRef ? (activeSheet.hyperlinks?.[selectedRef] ?? '') : ''
+  React.useEffect(() => {
+    if (!linkOpen) return
+    setLinkDraft(activeHyperlink)
+    setLinkError(false)
+  }, [linkOpen, selectedRef, activeHyperlink])
+  const saveHyperlink = () => {
+    if (!activeSheet || !selectedRef) return
+    const target = normalizeHyperlinkTarget(linkDraft)
+    if (target === null) {
+      setLinkError(true)
+      return
+    }
+    mutate((state) => ({
+      ...state,
+      sheets: state.sheets.map((item) =>
+        item.id === activeSheet.id ? withSheetHyperlink(item, selectedRef, target) : item,
+      ),
+    }))
+    setLinkOpen(false)
+    setLinkError(false)
+  }
   const selectedRangeRef =
     activeSheet && rect && selection && (rect.r1 !== rect.r2 || rect.c1 !== rect.c2)
       ? `${cellRefAt(activeSheet, rect.r1, rect.c1)}:${cellRefAt(activeSheet, rect.r2, rect.c2)}`
@@ -2824,6 +2892,26 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
               <Search className="h-3.5 w-3.5" />
             </ToolButton>
             <ToolButton
+              title={t('hyperlinkTitle')}
+              aria-label={t('hyperlink')}
+              onClick={() => setLinkOpen((prev) => !prev)}
+              disabled={!activeSheet || !selectedRef}
+              active={linkOpen || Boolean(activeHyperlink)}
+              testId="xlsx-edit-link-toggle"
+            >
+              <Link2 className="h-3.5 w-3.5" />
+            </ToolButton>
+            {activeHyperlink && canOpenHyperlink(activeHyperlink) ? (
+              <ToolButton
+                title={t('openLink')}
+                aria-label={t('openLink')}
+                onClick={() => window.open(activeHyperlink, '_blank', 'noopener,noreferrer')}
+                testId="xlsx-edit-open-link"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+              </ToolButton>
+            ) : null}
+            <ToolButton
               title={t('sortAscTitle')}
               onClick={() => sortActiveSelection(false)}
               testId="xlsx-edit-sort-asc"
@@ -3557,6 +3645,72 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
             </div>
           ) : null}
 
+          {linkOpen ? (
+            <div
+              className="flex flex-wrap items-center gap-1.5 border-b border-border bg-muted/20 px-3 py-1.5 text-label"
+              data-testid="xlsx-edit-link-panel"
+            >
+              <Link2 className="h-3.5 w-3.5 text-muted-foreground" />
+              <span className="text-size-badge font-medium text-foreground">{selectedRef}</span>
+              <input
+                value={linkDraft}
+                onChange={(event) => {
+                  setLinkDraft(event.target.value)
+                  setLinkError(false)
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') {
+                    event.preventDefault()
+                    saveHyperlink()
+                  } else if (event.key === 'Escape') {
+                    setLinkOpen(false)
+                  }
+                }}
+                placeholder={t('linkPlaceholder')}
+                data-testid="xlsx-edit-link-input"
+                className="h-7 w-72 rounded-md border border-border bg-background px-2 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected"
+              />
+              <ToolButton
+                title={t('linkSave')}
+                onClick={saveHyperlink}
+                testId="xlsx-edit-link-save"
+              >
+                {t('linkSave')}
+              </ToolButton>
+              {activeHyperlink ? (
+                <ToolButton
+                  title={t('linkRemove')}
+                  onClick={() => {
+                    if (!activeSheet || !selectedRef) return
+                    mutate((state) => ({
+                      ...state,
+                      sheets: state.sheets.map((item) =>
+                        item.id === activeSheet.id
+                          ? withSheetHyperlink(item, selectedRef, '')
+                          : item,
+                      ),
+                    }))
+                    setLinkOpen(false)
+                  }}
+                  testId="xlsx-edit-link-remove"
+                >
+                  {t('linkRemove')}
+                </ToolButton>
+              ) : null}
+              {linkError ? (
+                <span className="text-size-badge text-destructive">{t('linkInvalid')}</span>
+              ) : null}
+              <button
+                type="button"
+                aria-label={t('closeFind')}
+                onClick={() => setLinkOpen(false)}
+                className="ml-auto rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          ) : null}
+
           {findOpen ? (
             <div className="flex flex-wrap items-center gap-1.5 border-b border-border bg-muted/20 px-3 py-1.5 text-label">
               <SearchInput
@@ -3750,6 +3904,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                         const frozenLeft = frozenLeftByCol.get(colIndex)
                         const isFrozenCell = frozenTop !== undefined || frozenLeft !== undefined
                         const cellCss = styleToCss(style)
+                        const cellHyperlink = activeSheet?.hyperlinks?.[ref]
                         const condCss = conditionalStyleAt(rowIndex, colIndex)
                         const mergedCss = { ...cellCss, ...condCss }
                         const cellStyle: React.CSSProperties = isFrozenCell
@@ -3836,7 +3991,14 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                                 style={{ minWidth: Math.max(64, width - 16) }}
                                 className="min-h-8 w-full px-2 py-1.5 text-label text-foreground"
                               >
-                                {display}
+                                {cellHyperlink ? (
+                                  <span className="inline-flex max-w-full items-center gap-1 text-primary underline underline-offset-2">
+                                    <span className="truncate">{display || cellHyperlink}</span>
+                                    <Link2 className="h-3 w-3 shrink-0" />
+                                  </span>
+                                ) : (
+                                  display
+                                )}
                               </div>
                             )}
                           </td>

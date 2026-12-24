@@ -62,6 +62,8 @@ export interface SpreadsheetSheetModel {
   readonly conditionalFormats?: readonly XlsxConditionalRule[]
   /** 数据验证规则。 */
   readonly dataValidations?: readonly XlsxDataValidationRule[]
+  /** 单元格超链接，键为单元格坐标（如 A1），值为外部网址或 #Sheet!A1 站内跳转。 */
+  readonly hyperlinks?: Readonly<Record<string, string>>
   readonly truncated: boolean
 }
 
@@ -485,6 +487,7 @@ interface XlsxSheetFeatures {
   readonly protected?: boolean
   readonly conditionalFormats?: readonly XlsxConditionalRule[]
   readonly dataValidations?: readonly XlsxDataValidationRule[]
+  readonly hyperlinks?: Readonly<Record<string, string>>
 }
 
 function xmlFlag(value: string | undefined): boolean {
@@ -708,6 +711,25 @@ async function readXlsxSheetFeaturesBySheet(
         : false
       const conditionalFormats = parseConditionalFormats(sheetXml, palette)
       const dataValidations = parseDataValidations(sheetXml)
+      const hyperlinks: Record<string, string> = {}
+      const sheetRelsPath = path.replace(/([^/]+)$/, '_rels/$1.rels')
+      const sheetRelsXml = (await zip.file(sheetRelsPath)?.async('string')) ?? ''
+      const relTargets = new Map<string, string>()
+      for (const relMatch of sheetRelsXml.matchAll(/<Relationship\b[^>]*?\/?>/g)) {
+        const id = xmlAttr(relMatch[0], 'Id')
+        const target = xmlAttr(relMatch[0], 'Target')
+        if (id && target) relTargets.set(id, target)
+      }
+      for (const linkMatch of sheetXml.matchAll(/<hyperlink\b[^>]*?\/?>/g)) {
+        const tag = linkMatch[0]
+        const ref = (xmlAttr(tag, 'ref') ?? '').trim().toUpperCase()
+        if (!ref) continue
+        const rid = xmlAttr(tag, 'r:id') ?? xmlAttr(tag, 'id')
+        const location = xmlAttr(tag, 'location')
+        const value =
+          (rid ? relTargets.get(rid) : undefined) ?? (location ? `#${location}` : undefined)
+        if (value) hyperlinks[ref] = value
+      }
       if (
         rows > 0 ||
         cols > 0 ||
@@ -716,7 +738,8 @@ async function readXlsxSheetFeaturesBySheet(
         hiddenCols.length > 0 ||
         protectionFlag ||
         conditionalFormats.length > 0 ||
-        dataValidations.length > 0
+        dataValidations.length > 0 ||
+        Object.keys(hyperlinks).length > 0
       ) {
         result.set(sheetName, {
           rows,
@@ -731,6 +754,7 @@ async function readXlsxSheetFeaturesBySheet(
           ...(protectionFlag ? { protected: true } : {}),
           ...(conditionalFormats.length > 0 ? { conditionalFormats } : {}),
           ...(dataValidations.length > 0 ? { dataValidations } : {}),
+          ...(Object.keys(hyperlinks).length > 0 ? { hyperlinks } : {}),
         })
       }
     }
@@ -895,6 +919,7 @@ export async function readSpreadsheetModel(
             ? { conditionalFormats: features.conditionalFormats }
             : {}),
           ...(features?.dataValidations ? { dataValidations: features.dataValidations } : {}),
+          ...(features?.hyperlinks ? { hyperlinks: features.hyperlinks } : {}),
         }
       })
     }

@@ -5074,7 +5074,8 @@
       "titleRequired": "Title cannot be empty",
       "total": "{total} item(s) in total",
       "unpublished": "Unpublished",
-      "updateSuccess": "Updated successfully"
+      "updateSuccess": "Updated successfully",
+      "export": "Export"
     },
     "notificationLogs": {
       "all": "All",
@@ -6773,7 +6774,41 @@
       "viewTitle": "Workflow Details"
     },
     "title": "Admin Dashboard",
-    "oauthApps": "OAuth Apps",
+    "oauthApps": {
+      "0": "O",
+      "1": "A",
+      "2": "u",
+      "3": "t",
+      "4": "h",
+      "5": " ",
+      "6": "A",
+      "7": "p",
+      "8": "p",
+      "9": "s",
+      "title": "OAuth app management",
+      "subtitle": "Manage open-platform OAuth apps",
+      "create": "Create app",
+      "nameRequired": "Enter an app name",
+      "ownerIdRequired": "Enter the owner user ID",
+      "colName": "App name",
+      "colOwner": "Owner",
+      "colRedirect": "Redirect URIs",
+      "colScopes": "Scopes",
+      "colStatus": "Status",
+      "colActions": "Actions",
+      "enable": "Enable",
+      "disable": "Disable",
+      "deleteApp": "Delete app",
+      "empty": "No apps yet",
+      "createTitle": "Create OAuth app",
+      "createDesc": "Create an open-platform OAuth app",
+      "fieldRedirect": "Redirect URIs (comma separated)",
+      "fieldScopes": "Scopes (comma separated)",
+      "cancel": "Cancel",
+      "createSubmit": "Create",
+      "deleteDesc": "This action cannot be undone",
+      "deleteConfirm": "Delete"
+    },
     "pointsMall": "Points Mall",
     "post": "Post Management",
     "promotionRule": "Promotion Rule",
@@ -7281,6 +7316,24 @@
       "allSources": "All",
       "enabled": "Enabled",
       "disabled": "Disabled"
+    },
+    "oauthAudit": {
+      "statusSuccess": "Success",
+      "statusDenied": "Denied",
+      "statusRevoked": "Revoked",
+      "colUser": "User",
+      "colApp": "App",
+      "colScopes": "Scopes",
+      "colStatus": "Status",
+      "colAuthorizedAt": "Authorized at",
+      "colExpiresAt": "Expires at",
+      "permanent": "Never",
+      "title": "OAuth grant audit",
+      "subtitle": "Audit user OAuth app authorizations",
+      "searchPlaceholder": "Search users or apps",
+      "statusAria": "Status",
+      "allStatuses": "All statuses",
+      "empty": "No authorization records"
     }
   },
   "connectors": {
@@ -41438,7 +41491,14 @@
     "indent": "Indent",
     "indentNone": "No indent",
     "indentLevel": "Indent level {level}",
-    "alignJustify": "Justify"
+    "alignJustify": "Justify",
+    "hyperlinkTitle": "Hyperlink",
+    "hyperlink": "Hyperlink",
+    "openLink": "Open link",
+    "linkPlaceholder": "Enter a URL (e.g. https://example.com) or #Sheet!A1",
+    "linkSave": "Save link",
+    "linkRemove": "Remove link",
+    "linkInvalid": "Unrecognized link. Enter an http/https URL, email address, or #Sheet!Cell."
   },
   "socialInsuranceAssist": {
     "registerRef": "Register receipt no.",

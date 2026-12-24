@@ -8,6 +8,7 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { makeOpenFormHandler } from '@/lib/form-dialog'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 import { Plus, KeyRound } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 
@@ -21,6 +22,7 @@ import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 
 export default function AdminOAuthAppsPage() {
+  const t = useTranslations('admin.oauthApps')
   const qc = useQueryClient()
   const [open, setOpen] = React.useState(false)
   const [form, setForm] = React.useState<OAuthAppForm>(EMPTY_FORM)
@@ -80,11 +82,11 @@ export default function AdminOAuthAppsPage() {
     e.preventDefault()
     setErr(null)
     if (!form.name.trim()) {
-      setErr('请输入应用名称')
+      setErr(t('nameRequired'))
       return
     }
     if (!form.ownerId.trim()) {
-      setErr('请输入所属用户ID')
+      setErr(t('ownerIdRequired'))
       return
     }
     createMut.mutate()
@@ -102,12 +104,12 @@ export default function AdminOAuthAppsPage() {
         <AdminPageHeading
           icon={KeyRound}
           titleClassName="flex items-center gap-2"
-          title="OAuth 应用管理"
-          subtitle="管理开放平台 OAuth 应用"
+          title={t('title')}
+          subtitle={t('subtitle')}
         />
         <Button size="sm" onClick={openCreate}>
           <Plus className="h-4 w-4" />
-          新建应用
+          {t('create')}
         </Button>
       </div>
 

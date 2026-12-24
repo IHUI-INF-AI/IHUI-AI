@@ -5104,7 +5104,8 @@
       "titleRequired": "タイトルを入力してください",
       "total": "合計 {total} 件",
       "unpublished": "未公開",
-      "updateSuccess": "更新しました"
+      "updateSuccess": "更新しました",
+      "export": "エクスポート"
     },
     "notificationLogs": {
       "all": "すべて",
@@ -6803,7 +6804,40 @@
       "viewTitle": "ワークフロー"
     },
     "title": "管理后台",
-    "oauthApps": "OAuth アプリ",
+    "oauthApps": {
+      "0": "O",
+      "1": "A",
+      "2": "u",
+      "3": "t",
+      "4": "h",
+      "5": " ",
+      "6": "ア",
+      "7": "プ",
+      "8": "リ",
+      "title": "OAuth アプリ管理",
+      "subtitle": "オープンプラットフォームの OAuth アプリを管理",
+      "create": "アプリを作成",
+      "nameRequired": "アプリ名を入力してください",
+      "ownerIdRequired": "所属ユーザー ID を入力してください",
+      "colName": "アプリ名",
+      "colOwner": "所属ユーザー",
+      "colRedirect": "コールバック URL",
+      "colScopes": "権限",
+      "colStatus": "ステータス",
+      "colActions": "操作",
+      "enable": "有効化",
+      "disable": "無効化",
+      "deleteApp": "アプリを削除",
+      "empty": "アプリはありません",
+      "createTitle": "OAuth アプリを作成",
+      "createDesc": "オープンプラットフォームの OAuth アプリを作成",
+      "fieldRedirect": "コールバック URL（カンマ区切り）",
+      "fieldScopes": "権限（カンマ区切り）",
+      "cancel": "キャンセル",
+      "createSubmit": "作成",
+      "deleteDesc": "この操作は元に戻せません",
+      "deleteConfirm": "削除"
+    },
     "pointsMall": "ポイントショップ",
     "post": "帖子管理",
     "promotionRule": "プロモーションルール",
@@ -7311,6 +7345,24 @@
       "allSources": "すべて",
       "enabled": "有効",
       "disabled": "無効"
+    },
+    "oauthAudit": {
+      "statusSuccess": "成功",
+      "statusDenied": "拒否",
+      "statusRevoked": "取り消し済み",
+      "colUser": "ユーザー",
+      "colApp": "アプリ",
+      "colScopes": "権限",
+      "colStatus": "ステータス",
+      "colAuthorizedAt": "認可日時",
+      "colExpiresAt": "有効期限",
+      "permanent": "無期限",
+      "title": "認可記録の監査",
+      "subtitle": "ユーザーの OAuth アプリ認可履歴を監査",
+      "searchPlaceholder": "ユーザー/アプリを検索",
+      "statusAria": "ステータス",
+      "allStatuses": "すべてのステータス",
+      "empty": "認可記録はありません"
     }
   },
   "connectors": {
@@ -41442,7 +41494,14 @@
     "indent": "インデント",
     "indentNone": "インデントなし",
     "indentLevel": "インデント {level}",
-    "alignJustify": "両端揃え"
+    "alignJustify": "両端揃え",
+    "hyperlinkTitle": "ハイパーリンク",
+    "hyperlink": "ハイパーリンク",
+    "openLink": "リンクを開く",
+    "linkPlaceholder": "URL（例: https://example.com）または #シート!A1 を入力",
+    "linkSave": "リンクを保存",
+    "linkRemove": "リンクを削除",
+    "linkInvalid": "リンク形式を認識できません。http/https URL、メールアドレス、または #シート!セル を入力してください。"
   },
   "socialInsuranceAssist": {
     "registerRef": "受理番号を登録",
