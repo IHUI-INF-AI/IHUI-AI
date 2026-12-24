@@ -48,13 +48,69 @@ interface DbRuntimeTimer {
   cleared: boolean
 }
 
-function makeDbRuntime() {
+function makeFakeIndexedDb() {
+  const stores = new Map<string, Map<string, Record<string, unknown>>>()
+  const idb = {
+    open: () => {
+      const req: Record<string, unknown> = {}
+      Promise.resolve().then(() => {
+        const db = {
+          objectStoreNames: { contains: (n: string) => stores.has(n) },
+          createObjectStore: (n: string) => stores.set(n, new Map()),
+          transaction: (name: string) => {
+            const store = stores.get(name)!
+            const tx: Record<string, unknown> = {}
+            const done: Array<() => void> = []
+            tx.objectStore = () => ({
+              put: (v: Record<string, unknown>) => {
+                store.set(String(v.qid), JSON.parse(JSON.stringify(v)) as Record<string, unknown>)
+                done.push(() => {})
+                return {}
+              },
+              delete: (k: string) => {
+                store.delete(k)
+                done.push(() => {})
+                return {}
+              },
+              getAll: () => {
+                const r: Record<string, unknown> = {}
+                done.push(() => {
+                  r.result = Array.from(store.values()).map(
+                    (v) => JSON.parse(JSON.stringify(v)) as Record<string, unknown>,
+                  )
+                })
+                return r
+              },
+            })
+            Promise.resolve().then(() => {
+              for (const fn of done) fn()
+              const complete = tx.oncomplete as (() => void) | undefined
+              complete?.()
+            })
+            return tx
+          },
+        }
+        req.result = db
+        const up = req.onupgradeneeded as (() => void) | undefined
+        up?.()
+        const ok = req.onsuccess as (() => void) | undefined
+        ok?.()
+      })
+      return req
+    },
+  }
+  return idb
+}
+
+function makeDbRuntime(extra: Record<string, unknown> = {}) {
   const ops: Record<string, number> = {}
   const warnings: string[] = []
   const timers: DbRuntimeTimer[] = []
   const intervals: DbRuntimeTimer[] = []
   let docData: Record<string, unknown> | null = { n: 1 }
   let readError: string | null = null
+  let networkDown = false
+  const onlineListeners: Array<() => void> = []
   const win: Record<string, unknown> = {
     __MAGPIE_ARTIFACT__: {
       api: '/a/db',
@@ -65,11 +121,15 @@ function makeDbRuntime() {
       home: '/a/db/',
       viewer: { id: 'owner', owner: true, guest: false },
     },
+    addEventListener: (name: string, fn: () => void) => {
+      if (name === 'online') onlineListeners.push(fn)
+    },
   }
   const ctx = {
     window: win,
     fetch: async (_url: string, init: { body: string }) => {
       const body = JSON.parse(init.body) as { op: string; data?: Record<string, unknown> }
+      if (networkDown) throw new Error('offline')
       ops[body.op] = (ops[body.op] || 0) + 1
       if ((body.op === 'get' || body.op === 'query') && readError) {
         return {
@@ -131,16 +191,24 @@ function makeDbRuntime() {
     String,
     Error,
     Uint8Array,
+    ...extra,
   }
   runInNewContext(ARTIFACT_RUNTIME_JS, ctx)
   return {
     win,
+    ctx,
     ops,
     warnings,
     timers,
     intervals,
     setReadError: (code: string | null) => {
       readError = code
+    },
+    setNetworkDown: (down: boolean) => {
+      networkDown = down
+    },
+    triggerOnline: () => {
+      for (const fn of onlineListeners) fn()
     },
   }
 }
@@ -615,6 +683,75 @@ describe('artifact runtime token, injection and shim', () => {
     expect(errors[1]).toMatchObject({ code: 'revoked' })
     expect(rt.intervals.at(-1)!.cleared).toBe(true)
     qOff()
+  })
+
+  it('queues offline db writes, reports pendingCount, flushes in order and replays on online', async () => {
+    const rt = makeDbRuntime()
+    const claude = rt.win.claude as { use: (name: string) => Promise<Record<string, unknown>> }
+    const db = (await claude.use('db')) as {
+      doc: (p: string) => { get: () => Promise<{ data: () => unknown }> }
+      collection: (p: string) => {
+        doc: (id: string) => {
+          get: () => Promise<{ data: () => unknown }>
+          set: (d: Record<string, unknown>) => Promise<void>
+        }
+      }
+      writeBatch: () => {
+        set: (ref: unknown, d: Record<string, unknown>) => unknown
+        delete: (ref: unknown) => unknown
+        commit: () => Promise<void>
+      }
+      pendingCount: () => Promise<number>
+      flush: () => Promise<number>
+    }
+    expect(Object.keys(db)).toEqual(['doc', 'collection'])
+    const ref = db.collection('tasks').doc('d1')
+    rt.setNetworkDown(true)
+    await ref.set({ n: 5 })
+    const batch = db.writeBatch()
+    batch.set(db.collection('tasks').doc('d2'), { n: 6 })
+    batch.delete(db.collection('tasks').doc('d3'))
+    await batch.commit()
+    expect(await db.pendingCount()).toBe(2)
+    expect(rt.ops.set || 0).toBe(0)
+    expect(rt.ops.batch || 0).toBe(0)
+    await expect(db.flush()).rejects.toMatchObject({ code: 'unavailable' })
+    expect(await db.pendingCount()).toBe(2)
+    rt.setNetworkDown(false)
+    rt.triggerOnline()
+    expect(await db.flush()).toBe(2)
+    expect(await db.pendingCount()).toBe(0)
+    expect(rt.ops.set).toBe(1)
+    expect(rt.ops.batch).toBe(1)
+    expect((await ref.get()).data()).toEqual({ n: 5 })
+  })
+
+  it('persists the offline queue in IndexedDB and replays it after a reload', async () => {
+    interface QueueDb {
+      collection: (p: string) => {
+        doc: (id: string) => { set: (d: Record<string, unknown>) => Promise<void> }
+      }
+      pendingCount: () => Promise<number>
+      flush: () => Promise<number>
+    }
+    const idb = makeFakeIndexedDb()
+    const rt1 = makeDbRuntime({ indexedDB: idb })
+    const db1 = (await (rt1.win.claude as { use: (n: string) => Promise<QueueDb> }).use('db'))!
+    rt1.setNetworkDown(true)
+    await db1.collection('tasks').doc('d1').set({ n: 7 })
+    expect(await db1.pendingCount()).toBe(1)
+    const rt2 = makeDbRuntime({ indexedDB: idb })
+    rt2.setNetworkDown(true)
+    const db2 = (await (rt2.win.claude as { use: (n: string) => Promise<QueueDb> }).use('db'))!
+    expect(await db2.pendingCount()).toBe(1)
+    await settle()
+    rt2.setNetworkDown(false)
+    expect(await db2.flush()).toBe(1)
+    expect(rt2.ops.set).toBe(1)
+    expect(await db2.pendingCount()).toBe(0)
+    const rt3 = makeDbRuntime({ indexedDB: idb })
+    const db3 = (await (rt3.win.claude as { use: (n: string) => Promise<QueueDb> }).use('db'))!
+    expect(await db3.pendingCount()).toBe(0)
   })
 })
 

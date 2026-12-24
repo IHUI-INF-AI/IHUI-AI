@@ -296,6 +296,12 @@ export interface DocxPageLayout {
   readonly verticalAlignment: DocxVerticalAlignment
   /** 是否启用对称页边距（奇偶页内外侧边距互换）。 */
   readonly mirrorMargins: boolean
+  /** 装订线宽度（单位：缇）。 */
+  readonly gutter: number
+  /** 页眉距页面边界距离（单位：缇）。 */
+  readonly headerDistance: number
+  /** 页脚距页面边界距离（单位：缇）。 */
+  readonly footerDistance: number
   /** 页眉居中斜向文字水印；空字符串表示无水印。 */
   readonly watermark: string
   /** 正文分栏数；默认单栏。 */
@@ -336,6 +342,12 @@ export interface DocxPageLayoutPatch {
   readonly verticalAlignment?: DocxVerticalAlignment
   /** 是否启用对称页边距。 */
   readonly mirrorMargins?: boolean
+  /** 装订线宽度（单位：缇）。 */
+  readonly gutter?: number
+  /** 页眉距页面边界距离（单位：缇）。 */
+  readonly headerDistance?: number
+  /** 页脚距页面边界距离（单位：缇）。 */
+  readonly footerDistance?: number
   readonly watermark?: string
   readonly columns?: DocxPageColumns
 }
@@ -3147,6 +3159,9 @@ const EMPTY_DOCX_PAGE_LAYOUT: DocxPageLayout = {
   evenFooter: '',
   verticalAlignment: 'top',
   mirrorMargins: false,
+  gutter: 0,
+  headerDistance: 851,
+  footerDistance: 992,
   watermark: '',
   columns: 1,
 }
@@ -3335,7 +3350,15 @@ async function readDocxPageLayout(zip: JSZip, xml: string): Promise<DocxPageLayo
   const width = Number(xmlAttr(pgSzTag ?? '', 'w:w') ?? DOCX_PAPER_TWIPS.A4[0])
   const height = Number(xmlAttr(pgSzTag ?? '', 'w:h') ?? DOCX_PAPER_TWIPS.A4[1])
   const paperInfo = docxPaperOf(width, height)
-  const margins = parseDocxMarginAttrs(/<w:pgMar\b[^>]*>/.exec(sect)?.[0])
+  const marTag = /<w:pgMar\b[^>]*>/.exec(sect)?.[0] ?? ''
+  const margins = parseDocxMarginAttrs(marTag)
+  const readMarginMetric = (name: string, fallback: number): number => {
+    const value = Number(xmlAttr(marTag, `w:${name}`) ?? '')
+    return Number.isFinite(value) && value >= 0 ? value : fallback
+  }
+  const gutter = readMarginMetric('gutter', 0)
+  const headerDistance = readMarginMetric('header', 851)
+  const footerDistance = readMarginMetric('footer', 992)
   const margin = docxMarginOf(margins)
   const backgroundColor =
     /<w:background\b[^>]*w:color="([0-9A-Fa-f]{6})"/.exec(xml)?.[1]?.toUpperCase() ?? null
@@ -3455,6 +3478,9 @@ async function readDocxPageLayout(zip: JSZip, xml: string): Promise<DocxPageLayo
     evenFooter: evenFooterPart.text,
     verticalAlignment,
     mirrorMargins: docxSettingFlagEnabled(settingsXml, 'mirrorMargins'),
+    gutter,
+    headerDistance,
+    footerDistance,
     watermark: headerPart.watermark,
     columns: docxColumnsOf(sect),
   }
@@ -3656,6 +3682,10 @@ async function patchDocxPageLayout(
   const hasPaperChange = patch.paper !== undefined
   const hasOrientationChange = patch.orientation !== undefined
   const hasMarginChange = patch.margin !== undefined || patch.margins !== undefined
+  const hasMarginMetricsChange =
+    patch.gutter !== undefined ||
+    patch.headerDistance !== undefined ||
+    patch.footerDistance !== undefined
   const hasColumnsChange = patch.columns !== undefined
   const hasBackgroundChange = patch.backgroundColor !== undefined
   const hasPageBordersChange = patch.pageBorders !== undefined
@@ -3676,6 +3706,7 @@ async function patchDocxPageLayout(
     hasPaperChange ||
     hasOrientationChange ||
     hasMarginChange ||
+    hasMarginMetricsChange ||
     hasColumnsChange ||
     hasBackgroundChange ||
     hasPageBordersChange ||
@@ -3707,6 +3738,14 @@ async function patchDocxPageLayout(
       [margins.top, margins.right, margins.bottom, margins.left].some(
         (value) => !Number.isInteger(value) || value < 0 || value > 100000,
       )
+    ) {
+      return { bytes: null, reason: 'xml-failed' }
+    }
+  }
+  for (const metric of [patch.gutter, patch.headerDistance, patch.footerDistance]) {
+    if (
+      metric !== undefined &&
+      (typeof metric !== 'number' || !Number.isInteger(metric) || metric < 0 || metric > 100000)
     ) {
       return { bytes: null, reason: 'xml-failed' }
     }
@@ -4044,15 +4083,19 @@ async function patchDocxPageLayout(
         'printerSettings',
       ])
 
-      if (hasMarginChange) {
+      if (hasMarginChange || hasMarginMetricsChange) {
         const marTag = /<w:pgMar\b[^>]*>/.exec(inner)?.[0]
-        const margins = patch.margins ?? (patch.margin ? DOCX_MARGIN_TWIPS[patch.margin] : null)
-        const headerMargin = xmlAttr(marTag ?? '', 'w:header') ?? '851'
-        const footerMargin = xmlAttr(marTag ?? '', 'w:footer') ?? '992'
-        const gutter = xmlAttr(marTag ?? '', 'w:gutter') ?? '0'
-        const pgMarXml = margins
-          ? `<w:pgMar w:top="${margins.top}" w:right="${margins.right}" w:bottom="${margins.bottom}" w:left="${margins.left}" w:header="${headerMargin}" w:footer="${footerMargin}" w:gutter="${gutter}"/>`
-          : ''
+        const currentMargins = parseDocxMarginAttrs(marTag)
+        const margins =
+          patch.margins ?? (patch.margin ? DOCX_MARGIN_TWIPS[patch.margin] : currentMargins)
+        const metricOf = (name: string, fallback: number): number => {
+          const raw = Number(xmlAttr(marTag ?? '', `w:${name}`) ?? '')
+          return Number.isFinite(raw) && raw >= 0 ? raw : fallback
+        }
+        const headerMargin = patch.headerDistance ?? metricOf('header', 851)
+        const footerMargin = patch.footerDistance ?? metricOf('footer', 992)
+        const gutter = patch.gutter ?? metricOf('gutter', 0)
+        const pgMarXml = `<w:pgMar w:top="${margins.top}" w:right="${margins.right}" w:bottom="${margins.bottom}" w:left="${margins.left}" w:header="${headerMargin}" w:footer="${footerMargin}" w:gutter="${gutter}"/>`
         if (pgMarXml)
           inner = insertSectPrElement(inner, 'pgMar', pgMarXml, [
             'paperSrc',

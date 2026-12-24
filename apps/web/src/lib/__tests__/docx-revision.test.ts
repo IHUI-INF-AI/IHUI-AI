@@ -1403,6 +1403,9 @@ describe('docx 页面设置与页眉页脚写回', () => {
       evenFooter: '',
       verticalAlignment: 'top',
       mirrorMargins: false,
+      gutter: 0,
+      headerDistance: 0,
+      footerDistance: 0,
       watermark: '',
       columns: 1,
     })
@@ -1463,6 +1466,9 @@ describe('docx 页面设置与页眉页脚写回', () => {
       evenFooter: '',
       verticalAlignment: 'top',
       mirrorMargins: false,
+      gutter: 0,
+      headerDistance: 0,
+      footerDistance: 0,
       watermark: '',
       columns: 1,
     })
@@ -1488,6 +1494,9 @@ describe('docx 页面设置与页眉页脚写回', () => {
       evenFooter: '',
       verticalAlignment: 'top',
       mirrorMargins: false,
+      gutter: 0,
+      headerDistance: 0,
+      footerDistance: 0,
       watermark: '机密 & 请勿外传',
     })
     expect(styled.bytes).toBeTruthy()
@@ -1520,6 +1529,9 @@ describe('docx 页面设置与页眉页脚写回', () => {
       evenFooter: '',
       verticalAlignment: 'top',
       mirrorMargins: false,
+      gutter: 0,
+      headerDistance: 0,
+      footerDistance: 0,
       watermark: '机密 & 请勿外传',
       columns: 1,
     })
@@ -1998,6 +2010,65 @@ describe('docx 页面设置与页眉页脚写回', () => {
       undefined,
       undefined,
       { verticalAlignment: 'middle' as 'center' },
+    )
+    expect(invalid.bytes).toBeNull()
+  })
+
+  it('支持装订线宽度与页眉页脚距边界，局部修改保留其余边距', async () => {
+    const bytes = await makeDocx(['正文内容'])
+    const seed = await extractDocxEditorSeed(bytes)
+    expect(seed.pageLayout.gutter).toBe(0)
+    expect(seed.pageLayout.headerDistance).toBe(0)
+    expect(seed.pageLayout.footerDistance).toBe(0)
+    const paragraphs = parseEditorHtmlToParagraphs(seed.html)
+    const baseArgs = [bytes, seed.paragraphs.join('\n'), paragraphs] as const
+
+    const styled = await patchDocxRichParagraphs(...baseArgs, undefined, undefined, {
+      gutter: 720,
+      headerDistance: 567,
+      footerDistance: 680,
+      margins: { top: 1440, right: 1800, bottom: 1440, left: 1800 },
+    })
+    expect(styled.bytes).toBeTruthy()
+    const xml = await readDocumentXml(styled.bytes!)
+    expect(xml).toContain('w:header="567"')
+    expect(xml).toContain('w:footer="680"')
+    expect(xml).toContain('w:gutter="720"')
+    const afterStyled = await extractDocxEditorSeed(styled.bytes!)
+    expect(afterStyled.pageLayout).toMatchObject({
+      gutter: 720,
+      headerDistance: 567,
+      footerDistance: 680,
+    })
+
+    const changed = await patchDocxRichParagraphs(
+      styled.bytes!,
+      seed.paragraphs.join('\n'),
+      paragraphs,
+      undefined,
+      undefined,
+      { gutter: 360 },
+    )
+    expect(changed.bytes).toBeTruthy()
+    const changedXml = await readDocumentXml(changed.bytes!)
+    expect(changedXml).toContain('w:gutter="360"')
+    expect(changedXml).toContain('w:header="567"')
+    expect(changedXml).toContain('w:footer="680"')
+    expect(changedXml).toContain('w:top="1440"')
+    const afterChanged = await extractDocxEditorSeed(changed.bytes!)
+    expect(afterChanged.pageLayout).toMatchObject({
+      gutter: 360,
+      headerDistance: 567,
+      footerDistance: 680,
+    })
+
+    const invalid = await patchDocxRichParagraphs(
+      bytes,
+      seed.paragraphs.join('\n'),
+      paragraphs,
+      undefined,
+      undefined,
+      { gutter: -1 },
     )
     expect(invalid.bytes).toBeNull()
   })

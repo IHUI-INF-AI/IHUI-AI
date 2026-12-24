@@ -964,6 +964,103 @@ function post(what,body,errFn,netCode){
   });
 }
 function callDb(op,body){var p={t:C.token,op:op};for(var k in body)if(Object.prototype.hasOwnProperty.call(body,k))p[k]=body[k];return post("db",p)}
+var dbQueue=[],dbQueueSeq=0,dbQueueLoaded=false,dbQueueLoadP=null,dbFlushP=null;
+var DBQ_NAME="magpie-artifact-db-queue",DBQ_STORE="pending";
+function dbqId(){return Date.now().toString(36)+"-"+(++dbQueueSeq).toString(36)+"-"+Math.random().toString(36).slice(2,8)}
+function dbqOpen(){
+  return new Promise(function(res){
+    var idb=null;try{idb=typeof indexedDB!=="undefined"?indexedDB:null}catch(e){idb=null}
+    if(!idb||typeof idb.open!=="function"){res(null);return}
+    var req;try{req=idb.open(DBQ_NAME,1)}catch(e){res(null);return}
+    req.onupgradeneeded=function(){var d=req.result;try{if(!d.objectStoreNames.contains(DBQ_STORE))d.createObjectStore(DBQ_STORE,{keyPath:"qid"})}catch(e){}};
+    req.onsuccess=function(){res(req.result)};
+    req.onerror=function(){res(null)};
+    req.onblocked=function(){res(null)};
+  });
+}
+function dbqRun(db,mode,fn){
+  return new Promise(function(res,rej){
+    var tx;try{tx=db.transaction(DBQ_STORE,mode)}catch(e){rej(e);return}
+    var store=tx.objectStore(DBQ_STORE),out;
+    try{out=fn(store)}catch(e){rej(e);return}
+    tx.oncomplete=function(){res(out&&typeof out==="object"&&"result" in out?out.result:out)};
+    tx.onerror=function(){rej(tx.error||new Error("db queue storage failed"))};
+    tx.onabort=function(){rej(tx.error||new Error("db queue storage aborted"))};
+  });
+}
+function dbqLoad(){
+  if(dbQueueLoaded)return Promise.resolve(dbQueue.length);
+  if(dbQueueLoadP)return dbQueueLoadP;
+  dbQueueLoadP=dbqOpen().then(function(db){
+    if(!db)return;
+    return dbqRun(db,"readonly",function(store){return store.getAll()}).then(function(all){
+      if(!Array.isArray(all))return;
+      var have={};dbQueue.forEach(function(e){have[e.qid]=1});
+      all.forEach(function(rec){
+        if(!rec||rec.api!==C.api||!rec.qid||have[rec.qid])return;
+        have[rec.qid]=1;dbQueue.push({qid:rec.qid,api:rec.api,op:rec.op,body:rec.body,at:rec.at||0});
+      });
+      dbQueue.sort(function(a,b){return (a.at||0)-(b.at||0)});
+    });
+  }).catch(function(){}).then(function(){dbQueueLoaded=true;dbQueueLoadP=null;return dbQueue.length});
+  return dbQueueLoadP;
+}
+function dbqPut(entry){
+  return dbqOpen().then(function(db){if(!db)return;return dbqRun(db,"readwrite",function(store){return store.put(entry)})}).catch(function(){});
+}
+function dbqDelete(qid){
+  return dbqOpen().then(function(db){if(!db)return;return dbqRun(db,"readwrite",function(store){return store.delete(qid)})}).catch(function(){});
+}
+function dbqEnqueue(op,body){
+  var entry={qid:dbqId(),api:C.api,op:op,body:body,at:Date.now()};
+  dbQueue.push(entry);
+  return dbqPut(entry).then(function(){return dbQueue.length});
+}
+function dbqPaths(entry){
+  if(entry.op==="batch"&&entry.body&&Array.isArray(entry.body.ops))return entry.body.ops.map(function(o){return o&&o.path}).filter(Boolean);
+  if(entry.body&&typeof entry.body.path==="string")return [entry.body.path];
+  return [];
+}
+function dbqFlush(){
+  if(dbFlushP)return dbFlushP;
+  dbFlushP=dbqLoad().then(function(){
+    function next(n){
+      if(!dbQueue.length)return n;
+      var entry=dbQueue[0];
+      return callDb(entry.op,entry.body).then(function(){
+        dbQueue.shift();heardPaths(dbqPaths(entry));
+        return dbqDelete(entry.qid).then(function(){return next(n+1)});
+      });
+    }
+    return next(0);
+  });
+  dbFlushP=dbFlushP.then(function(n){dbFlushP=null;return n},function(e){dbFlushP=null;throw e});
+  return dbFlushP;
+}
+function dbWrite(op,body){
+  return dbqLoad().then(function(){
+    if(dbQueue.length){
+      return dbqEnqueue(op,body).then(function(){
+        if(typeof navigator==="undefined"||navigator.onLine!==false)dbqFlush().catch(function(){});
+        return {queued:true};
+      });
+    }
+    return callDb(op,body).catch(function(e){
+      if(!e||e.code!=="unavailable")throw e;
+      return dbqEnqueue(op,body).then(function(){return {queued:true}});
+    });
+  });
+}
+if(typeof window!=="undefined"&&window.addEventListener){
+  window.addEventListener("online",function(){
+    if(!dbQueue.length&&!dbFlushP)return;
+    var p=dbFlushP||Promise.resolve();
+    p.catch(function(){}).then(function(){if(dbQueue.length)return dbqFlush()}).catch(function(){});
+  });
+}
+dbqLoad().then(function(n){
+  if(n&&(typeof navigator==="undefined"||navigator.onLine!==false))return dbqFlush().catch(function(){});
+}).catch(function(){});
 function checkPath(p,doc){
   if(typeof p!=="string"||!p||p.length>1000)throw new TypeError("a path is a non-empty string up to 1000 bytes");
   var segs=p.split("/");
@@ -1040,8 +1137,9 @@ function snapshotReader(read,error){
 function docRef(path){
   checkPath(path,true);var id=path.slice(path.lastIndexOf("/")+1);var polls=[];
   function write(op,data){
-    var body={path:path};if(op!=="delete")body.data=data;
-    return callDb(op,body).then(function(){notify(path)},function(e){throw e});
+    var body={path:path};
+    if(op!=="delete"){try{body.data=clonePlainDoc(data)}catch(e){return Promise.reject(e)}}
+    return dbWrite(op,body).then(function(){notify(path)},function(e){throw e});
   }
   return freeze({
     id:id,path:path,
@@ -1140,7 +1238,7 @@ function writeBatch(){
       committed=true;
       if(!ops.length)return Promise.resolve();
       var paths=ops.map(function(o){return o.path});
-      return callDb("batch",{ops:ops}).then(function(){heardPaths(paths)});
+      return dbWrite("batch",{ops:ops}).then(function(){heardPaths(paths)});
     }
   });
   return batchObj;
@@ -1184,7 +1282,9 @@ var dbObj={doc:function(p){return docRef(checkPath(p,true))},collection:function
 Object.defineProperties(dbObj,{
   FieldValue:{value:FieldValue,enumerable:false},
   writeBatch:{value:writeBatch,enumerable:false},
-  runTransaction:{value:runTransaction,enumerable:false}
+  runTransaction:{value:runTransaction,enumerable:false},
+  pendingCount:{value:function(){return dbqLoad().then(function(){return dbQueue.length})},enumerable:false},
+  flush:{value:function(){return dbqFlush()},enumerable:false}
 });
 var db=freeze(dbObj);
 var LEVELS={view:0,interact:1,admin:2,owner:3};
