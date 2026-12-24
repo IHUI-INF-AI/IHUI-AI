@@ -3718,3 +3718,14 @@
 - **验证读数**：`relay-magpie-artifacts-shell-tools.test.ts` **3/3** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有 `createShareAccessRequest` 生成的申请记录、`setShareAccess` 决策逻辑与 `.trow` 控件样式，未新增申请存储或第二套审批接口。
 - **边界说明**：对话框仍不提供访客逐个角色修改与移除 ACL 条目；未做真实浏览器/真机截图验收，生产独立服务器尚未部署本批。
+
+### 第 501 批（2026-12-24）：存储与权限对话框补齐直接访问名单（ACL）管理
+
+- **缺口与目标**：上游分享 ACL 支持按访客或邮箱维护逐条角色；我方第 500 批批准申请后会写入 ACL，但对话框无法查看、修改角色或移除这些条目，且无邀请链接或无待审批申请时的提前 `return` 会截断后续区块。
+- **实现**：
+  - `services/relay-magpie-artifacts-shell-api.ts`：新增 `acl` 与 `acl-update` 两个 `shell` 专属动作；`acl-update` 支持 `remove: true` 移除条目，或按邮箱/访客标识复用 `setShareAccess` 的 `inviteEmail`/`inviteVisitor` 与 `inviteRole` 更新角色，返回脱敏后的 ACL 列表（`subject`/`label`/`role`/`created`）。
+  - `services/relay-magpie-artifacts-shell.ts`：修复邀请链接与待审批区提前 `return` 导致后续区块不渲染的问题；`renderStoragePerm` 新增 `People with access` 区，逐条展示名称/标识、角色下拉与 `Remove` 确认按钮，修改或移除后即时重绘；`openStorageDialog` 并行拉取 `invite`、`links`、`requests`、`acl` 四份状态。
+  - `tests/relay-magpie-artifacts-shell-tools.test.ts`：静态断言访问名单文案与动作；服务端用例验证 `page` 角色 403、批准申请后的 ACL 条目、角色改为 `edit`、移除后清空、按邮箱新增/移除 ACL 条目、缺少角色返回 400。
+- **验证读数**：`relay-magpie-artifacts-shell-tools.test.ts` **3/3** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有 `setShareAccess` 的 ACL 更新/移除逻辑与 `.trow` 控件样式，未新增 ACL 存储或第二套权限接口。
+- **边界说明**：对话框仍不提供按邮箱直接发送邀请邮件或逐条访问申请历史；未做真实浏览器/真机截图验收，生产独立服务器尚未部署本批。

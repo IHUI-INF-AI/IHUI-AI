@@ -717,6 +717,8 @@ export interface LiveProfitMinutePoint {
 }
 
 const LIVE_GATEWAY_WRITER = 'ai-service.llm_gateway'
+// 历史管理员测试调用已标记 internalTest=true，不计入经营毛利/成本覆盖率，避免拉低对外口径。
+const LIVE_INTERNAL_TEST_FILTER = sql`and coalesce(metadata->>'internalTest', '') <> 'true'`
 const SHANGHAI_OFFSET_MS = 8 * 3600_000
 
 function shanghaiDayStart(d: Date): Date {
@@ -821,6 +823,7 @@ function buildLiveProfitTotalsSql(range: { sinceIso: string; untilIso: string })
     and status in ('success', 'partial')
     and refunded = false
     and coalesce(metadata->>'writer', '') <> ${LIVE_GATEWAY_WRITER}
+    ${LIVE_INTERNAL_TEST_FILTER}
   `
   const gatewayWhere = sql`
     created_at >= ${sinceIso}::timestamptz
@@ -881,6 +884,7 @@ function buildLiveProfitTotalsSql(range: { sinceIso: string; untilIso: string })
         and status in ('success', 'partial')
         and refunded = true
         and coalesce(metadata->>'writer', '') <> ${LIVE_GATEWAY_WRITER}
+        ${LIVE_INTERNAL_TEST_FILTER}
     ),
     media as (
       select
@@ -978,6 +982,7 @@ export async function getLiveProfitReport(
     and status in ('success', 'partial')
     and refunded = false
     and coalesce(metadata->>'writer', '') <> ${LIVE_GATEWAY_WRITER}
+    ${LIVE_INTERNAL_TEST_FILTER}
   `
   const gatewayWhere = sql`
     created_at >= ${sinceIso}::timestamptz
@@ -1098,6 +1103,7 @@ export async function getLiveProfitReport(
         and status in ('success', 'partial')
         and refunded = false
         and coalesce(metadata->>'writer', '') <> ${LIVE_GATEWAY_WRITER}
+        ${LIVE_INTERNAL_TEST_FILTER}
       group by 1
     `),
     db.execute(
@@ -1299,7 +1305,11 @@ export async function getLiveProfitReport(
   }
 
   const negativeModels = rows.filter(
-    (r) => r.source !== 'gateway' && r.profitCents !== null && r.profitCents < 0,
+    (r) =>
+      r.source !== 'gateway' &&
+      r.revenueCents > 0 &&
+      r.profitCents !== null &&
+      r.profitCents < 0,
   ).length
 
   return {
