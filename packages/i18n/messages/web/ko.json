@@ -1109,7 +1109,8 @@
     "refUrl": "URL: {value}",
     "refDescription": "설명: {value}",
     "refSelectionHeader": "[페이지 선택 텍스트]",
-    "refBodyHeader": "[페이지 본문 발췌]"
+    "refBodyHeader": "[페이지 본문 발췌]",
+    "toggleDockPageFailed": "도킹 페이지 표시 상태 전환 실패"
   },
   "a11y": {
     "download": "다운로드",

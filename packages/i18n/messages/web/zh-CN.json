@@ -1109,7 +1109,8 @@
     "refUrl": "网址：{value}",
     "refDescription": "简介：{value}",
     "refSelectionHeader": "[页面选中文本]",
-    "refBodyHeader": "[页面正文摘录]"
+    "refBodyHeader": "[页面正文摘录]",
+    "toggleDockPageFailed": "切换停靠页显示状态失败"
   },
   "a11y": {
     "previewLoadFailed": "预览加载失败。",

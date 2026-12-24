@@ -1109,7 +1109,8 @@
     "refUrl": "URL: {value}",
     "refDescription": "Description: {value}",
     "refSelectionHeader": "[Selected page text]",
-    "refBodyHeader": "[Page body excerpt]"
+    "refBodyHeader": "[Page body excerpt]",
+    "toggleDockPageFailed": "Failed to change the docked page visibility"
   },
   "a11y": {
     "previewLoadFailed": "Preview failed to load.",

@@ -1109,7 +1109,8 @@
     "refUrl": "網址：{value}",
     "refDescription": "簡介：{value}",
     "refSelectionHeader": "[頁面選取文字]",
-    "refBodyHeader": "[頁面正文摘錄]"
+    "refBodyHeader": "[頁面正文摘錄]",
+    "toggleDockPageFailed": "切換停靠頁顯示狀態失敗"
   },
   "a11y": {
     "previewLoadFailed": "預覽載入失敗。",
