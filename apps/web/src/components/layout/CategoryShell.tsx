@@ -107,6 +107,13 @@ interface CategoryShellProps {
    * 与内容 hero 两块大标题上下重复。无头卡时移动端导航触发器仍会渲染,桌面侧栏照常。
    */
   hideHead?: boolean
+  /**
+   * 可选:由分类壳接管浏览器标签页标题(2026-12-24 体检 9.27)。
+   * 用于模块内大量客户端子页未自带 metadata、默认继承「工作区」通用标题的分类中心;
+   * 标题取当前激活导航项文案 + 模块标题。页面自带 metadata 时(document.title 不以
+   * 「工作区」开头)不覆盖,保留页面自己声明的标题。
+   */
+  manageDocumentTitle?: boolean
 }
 
 /**
@@ -201,6 +208,7 @@ export function CategoryShell({
   sidebarWidth = 'w-fit',
   contentOwnsH1 = false,
   hideHead = false,
+  manageDocumentTitle = false,
 }: CategoryShellProps) {
   const pathname = usePathname()
   const t = useTranslations('a11y')
@@ -226,6 +234,18 @@ export function CategoryShell({
     }
     return null
   }, [navGroups, activeHref])
+
+  // 浏览器标签页标题：仅当模块开启 manageDocumentTitle 且页面未自带 metadata 时接管，
+  // 已接管过一次后继续随子页/语言切换刷新；页面自带标题（非「工作区」开头）一律不覆盖。
+  const ownsTitleRef = React.useRef(false)
+  React.useEffect(() => {
+    if (!manageDocumentTitle) return
+    if (!ownsTitleRef.current && !document.title.startsWith('工作区')) return
+    const pageLabel = activeItem?.label
+    document.title =
+      pageLabel && pageLabel !== title ? `${pageLabel} · ${title} | IHUI AI` : `${title} | IHUI AI`
+    ownsTitleRef.current = true
+  }, [manageDocumentTitle, activeItem?.label, title])
 
   // 无分组导航时(如 /docs 首页已用卡片承载全部文档入口),不再渲染空的侧栏面板,
   // 也不显示没有内容的移动端抽屉触发器;否则左侧会留一块空壳,与卡片重复。

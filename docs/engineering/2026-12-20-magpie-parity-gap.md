@@ -3288,3 +3288,13 @@
 - **验证读数**：`relay-magpie-artifacts-page-mcp.test.ts` **6/6** 通过（原 5 例 + 新增 1 例）；`relay-magpie-artifacts-runtime.test.ts` **9/9** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 48 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：直接在既有 `MAN`、`served.mcp`、`listTools` 及消息桥/权限判定链路上原地扩展，没有新增 MCP 客户端、清单格式或第二条转发通道；`artifactServers` 与 `servers` 共用同一权限、缓存、watch 与调用逻辑。
 - **边界说明**：`servers` 与 `artifactServers` 合并后仍按原始顺序并仅接受 `server` 为字符串的项；`fileArgs` 只在无参 `listTools()` 且上游明确返回布尔 `true` 时出现，不伪造也不在按服务器查询时泄露；`served.mcp` 仍要求运行在查看器外壳 iframe 内（`window.parent !== window`），直接打开页面地址时不会暴露 MCP 能力。
+
+### 第 462 批（2026-12-24）：voiceCall 共享画面帧定时推送与共享源结束自动清理
+
+- **缺口与目标**：上游 `voiceCall` 在 `setShared` 后会自动建立共享画面帧推送循环：150ms 后强制推首帧、之后每 1000ms 抓一帧，按 `length:首64:尾64` 签名去重（5 秒内重复帧不发送），页面隐藏时跳过，通话进入 `idle` 或切换/停止共享时清理定时器；摄像头/屏幕共享流中视频轨道触发 `ended` 时自动清除共享并通知外壳 `share(null)`。本仓此前只有 `look` 事件下发单帧，`share()` 之后不会连续推帧，共享源被系统结束时也不会自动清理。
+- **实现**：
+  - `services/relay-magpie-artifacts-runtime.ts`：`voiceCall` 内新增 `sharedFrameTimer`/`lastFrameSig`/`lastFrameAt`、`stopFrameLoop()` 与 `pumpSharedFrame(force)`；`setShared(next)` 先停旧帧循环并停旧流轨道，新共享为流源时给视频轨道挂 `ended` 一次性监听（仅当仍是当前共享源才 `setShared(null)` 并 `shellCall("share",[null])`），随后 150ms 强制首帧并按 1000ms 间隔轮询抓帧；抓帧继续复用现有 `grabSharedFrame`/`shellCall("frame")`，`idle`、页面隐藏、共享源已切换时跳过，`setShared(null)` 或 `setState("idle")` 会清掉间隔定时器。
+  - `tests/relay-magpie-artifacts-call.test.ts`：新增第 3 个用例，用可控假定时器、假画布与假媒体流验证 `share(canvas)` 后注册 150ms 首帧与 1000ms 循环、首帧尺寸按 640×360 归一抓取并带 `image/jpeg` 载荷发送、相同帧不重复发送、帧内容变化后下一周期发送、`document.hidden` 时跳过、切到摄像头共享后轨道 `ended` 自动发送 `share(null)` 并清理定时器与停轨道、`share(null)` 正常返回且再次清理循环。
+- **验证读数**：`relay-magpie-artifacts-call.test.ts` **3/3** 通过（原 2 例 + 新增 1 例）；隔离 TypeScript `[api] TOTAL_DIAGS 48 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：直接在既有 `voiceCall` 的 `setShared`/`grabSharedFrame`/`shellCall`/`setState` 上原地补齐，没有新建第二套通话通道或抓帧器；`frame` 与 `share` 继续走既有外壳 `call-rpc` 消息桥。
+- **边界说明**：帧轮询只在通话非 `idle` 且存在共享源时运行，页面 `document.hidden` 为真时不抓帧；相同帧 5 秒内最多发送一次，强制首帧不受去重限制；旧共享源结束事件只有在它仍是当前共享源时才清理，避免切换共享后旧流误清新源；`idle` 或 `share(null)` 后残留定时回调会因共享源不匹配/状态判断直接返回。

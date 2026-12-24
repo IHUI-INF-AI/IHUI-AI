@@ -41514,7 +41514,8 @@
     "autoSum": "AutoSum",
     "autoSumTitle": "AutoSum (insert a SUM formula below the selection or in the current cell)",
     "autoSumNoNumbers": "No numbers to sum above or to the left of the current selection",
-    "autoSumNoSpace": "No empty cell below or to the right of the selection for the result"
+    "autoSumNoSpace": "No empty cell below or to the right of the selection for the result",
+    "strike": "Strikethrough"
   },
   "socialInsuranceAssist": {
     "registerRef": "Register receipt no.",

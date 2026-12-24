@@ -147,6 +147,7 @@ const MESSAGE_TEXT: Record<string, string> = {
   'messageCenter.empty': 'message.empty',
   'messageCenter.type.system': 'message.tabs.system',
   'messageCenter.type.social': 'message.tabs.interaction',
+  'messageCenter.send': 'message.sendBtn',
 }
 
 const EMPTY_ITEMS: MessageCenterItem[] = []

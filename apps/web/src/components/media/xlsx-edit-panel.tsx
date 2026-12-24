@@ -25,6 +25,7 @@ import {
   Search,
   ShieldCheck,
   Sparkles,
+  Strikethrough,
   EyeOff,
   Underline,
   Undo2,
@@ -201,6 +202,7 @@ const STYLE_FIELDS: ReadonlyArray<keyof SpreadsheetCellStyle> = [
   'bold',
   'italic',
   'underline',
+  'strike',
   'fontSize',
   'fontFamily',
   'color',
@@ -215,6 +217,7 @@ const CLEAR_FORMAT_PATCH: XlsxStylePatch = {
   bold: false,
   italic: false,
   underline: false,
+  strike: false,
   fontSize: 11,
   fontFamily: null,
   color: null,
@@ -376,7 +379,11 @@ function collectXlsxStyleEdits(
         if (sameStyleValue(a, b)) continue
         if (a === undefined || a === '' || a === false) {
           patch[field] =
-            field === 'bold' || field === 'italic' || field === 'underline' || field === 'wrap'
+            field === 'bold' ||
+            field === 'italic' ||
+            field === 'underline' ||
+            field === 'strike' ||
+            field === 'wrap'
               ? false
               : null
         } else {
@@ -2857,6 +2864,16 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
               testId="xlsx-edit-underline"
             >
               <Underline className="h-3.5 w-3.5" />
+            </ToolButton>
+            <ToolButton
+              title={t('strike')}
+              aria-label={t('strike')}
+              onClick={() => applyStylePatchFromSelection({ strike: !currentStyle?.strike })}
+              disabled={!stylesSupported || !activeSheet}
+              active={Boolean(currentStyle?.strike)}
+              testId="xlsx-edit-strike"
+            >
+              <Strikethrough className="h-3.5 w-3.5" />
             </ToolButton>
             <NativeSelect
               title={t('fontLabel')}

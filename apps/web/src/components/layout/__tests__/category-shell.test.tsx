@@ -174,5 +174,24 @@ describe('CategoryShell 外观回归锁', () => {
     // mounted 由 useEffect 翻转,RTL render 已冲刷效果;触发器必须存在
     expect(getByLabelText('openNavMenu').tagName).toBe('BUTTON')
   })
+  it('⑤ manageDocumentTitle 仅在页面沿用通用工作区标题时接管，不覆盖页面自带 metadata', () => {
+    ;(globalThis as { __shellPath?: string }).__shellPath = '/settings/llm'
+
+    // 默认不开启：不改动浏览器标题
+    document.title = '工作区 — AI 对话 / Agent'
+    shell()
+    expect(document.title).toBe('工作区 — AI 对话 / Agent')
+    cleanup()
+
+    // 开启后：用当前激活导航项 + 模块标题生成「页面 · 模块 | IHUI AI」
+    const owned = shell({ manageDocumentTitle: true })
+    expect(document.title).toBe('模型 · 设置 | IHUI AI')
+    owned.unmount()
+
+    // 页面自带 metadata（非「工作区」开头）：不覆盖
+    document.title = '模型用量 · 用量统计 | IHUI AI'
+    shell({ manageDocumentTitle: true })
+    expect(document.title).toBe('模型用量 · 用量统计 | IHUI AI')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

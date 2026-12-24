@@ -437,4 +437,214 @@ describe('Magpie Artifacts call capability', () => {
       await (directRt.win.claude as { use: (n: string) => Promise<unknown> }).use('call'),
     ).toBeNull()
   })
+
+  it('pumps shared frames on start and per second with dedupe, and stops when the track ends', async () => {
+    const rpc: Array<Record<string, unknown>> = []
+    const listeners: Record<string, (e: Record<string, unknown>) => void> = {}
+    const timers: Array<{ fn: () => void; ms: number; interval: boolean; cleared: boolean }> = []
+    let frameData = 'AAAA'
+    const draws: unknown[][] = []
+    class FakeCanvas {
+      width = 0
+      height = 0
+      getContext() {
+        return { drawImage: (...args: unknown[]) => draws.push(args) }
+      }
+      toDataURL() {
+        return 'data:image/jpeg;base64,' + frameData
+      }
+    }
+    const sharedEl = new FakeCanvas()
+    const track = {
+      stopped: false,
+      handlers: {} as Record<string, () => void>,
+      stop() {
+        this.stopped = true
+      },
+      addEventListener(ev: string, fn: () => void) {
+        this.handlers[ev] = fn
+      },
+    }
+    const stream = { getTracks: () => [track], getVideoTracks: () => [track] }
+    const video = {
+      play: () => Promise.resolve(),
+      muted: false,
+      playsInline: false,
+      srcObject: null,
+    }
+    const parent = {
+      postMessage(m: Record<string, unknown>) {
+        if (m.source !== 'magpie-page' || m.t !== 'call-rpc') return
+        rpc.push(m)
+        if (m.method === 'start') {
+          listeners.message?.({
+            source: parent,
+            data: {
+              magpie: 'artifact-shell',
+              t: 'call-ev',
+              ev: { type: 'state', state: 'listening' },
+            },
+          })
+        }
+        listeners.message?.({
+          source: parent,
+          data: {
+            magpie: 'artifact-shell',
+            t: 'call-done',
+            req: m.req,
+            result: m.method === 'share' ? true : undefined,
+          },
+        })
+      },
+    }
+    const fakeSetTimeout = (fn: () => void, ms?: number) => {
+      const t = { fn, ms: ms || 0, interval: false, cleared: false }
+      timers.push(t)
+      return t
+    }
+    const fakeSetInterval = (fn: () => void, ms?: number) => {
+      const t = { fn, ms: ms || 0, interval: true, cleared: false }
+      timers.push(t)
+      return t
+    }
+    const doc = {
+      hidden: false,
+      readyState: 'complete',
+      documentElement: {
+        nodeType: 1,
+        tagName: 'HTML',
+        dataset: {},
+        style: {},
+        hasAttribute: () => false,
+        getAttribute: () => null,
+      },
+      addEventListener() {},
+      querySelectorAll: () => [],
+      querySelector: () => null,
+      createElement: (tag: string) => (tag === 'canvas' ? new FakeCanvas() : video),
+    }
+    const win: Record<string, unknown> = {
+      __MAGPIE_ARTIFACT__: {
+        api: '/a/aaaaaaaaaaaaaaaaaaaaaaaaaa',
+        token: 'tok',
+        caps: { call: {} },
+        version: 1,
+        pinned: false,
+        home: '/a/aaaaaaaaaaaaaaaaaaaaaaaaaa/',
+        viewer: { id: 'owner', name: '', owner: true, guest: false },
+      },
+      parent,
+      document: doc,
+      location: { reload() {} },
+      navigator: { mediaDevices: { getUserMedia: () => Promise.resolve(stream) } },
+      innerWidth: 800,
+      innerHeight: 600,
+      name: '',
+      addEventListener(type: string, fn: (e: Record<string, unknown>) => void) {
+        listeners[type] = fn
+      },
+      removeEventListener() {},
+      getSelection: () => '',
+      setTimeout: fakeSetTimeout,
+      clearTimeout: (t: { cleared: boolean }) => {
+        t.cleared = true
+      },
+      setInterval: fakeSetInterval,
+      clearInterval: (t: { cleared: boolean }) => {
+        t.cleared = true
+      },
+    }
+    const ctx = {
+      window: win,
+      navigator: win.navigator,
+      document: win.document,
+      location: win.location,
+      CSS: { escape: (s: string) => s },
+      HTMLElement: class {},
+      HTMLCanvasElement: FakeCanvas,
+      HTMLVideoElement: class {},
+      HTMLImageElement: class {},
+      Headers,
+      Response,
+      AbortController,
+      AbortSignal,
+      TextEncoder,
+      Blob,
+      setTimeout: fakeSetTimeout,
+      clearTimeout: win.clearTimeout,
+      setInterval: fakeSetInterval,
+      clearInterval: win.clearInterval,
+      Promise,
+      Map,
+      Set,
+      JSON,
+      Object,
+      Error,
+      TypeError,
+      String,
+      Array,
+      Uint8Array,
+    }
+    runInNewContext(ARTIFACT_RUNTIME_JS, ctx)
+    const flush = () => new Promise((resolve) => setImmediate(resolve))
+    const call = (await (win.claude as { use: (n: string) => Promise<unknown> }).use('call')) as {
+      start: (o: Record<string, unknown>) => Promise<unknown>
+      share: (t: unknown) => Promise<unknown>
+      onShare: (fn: (s: Record<string, unknown>) => void) => () => void
+    }
+    const shares: Array<Record<string, unknown>> = []
+    call.onShare((s) => shares.push(s))
+    await call.start({ prompt: 'be concise' })
+    await expect(call.share(sharedEl)).resolves.toBe(true)
+    expect(rpc.some((m) => m.method === 'share' && (m.args as unknown[])[0] === 'app')).toBe(true)
+    expect(shares).toEqual([{ source: 'app', stream: null }])
+    const first = timers.find((t) => t.ms === 150 && !t.interval)
+    const loop = timers.find((t) => t.ms === 1000 && t.interval)
+    expect(first).toBeTruthy()
+    expect(loop).toBeTruthy()
+    const frameRpcs = () => rpc.filter((m) => m.method === 'frame')
+    first!.fn()
+    await flush()
+    expect(frameRpcs()).toHaveLength(1)
+    expect((frameRpcs()[0]!.args as Array<Record<string, unknown>>)[0]).toEqual({
+      data: 'AAAA',
+      mime: 'image/jpeg',
+    })
+    expect(draws).toHaveLength(1)
+    expect(draws[0]![3]).toBe(640)
+    expect(draws[0]![4]).toBe(360)
+    loop!.fn()
+    await flush()
+    expect(frameRpcs()).toHaveLength(1)
+    frameData = 'BBBB'
+    loop!.fn()
+    await flush()
+    expect(frameRpcs()).toHaveLength(2)
+    expect((frameRpcs()[1]!.args as Array<Record<string, unknown>>)[0]).toMatchObject({
+      data: 'BBBB',
+    })
+    doc.hidden = true
+    frameData = 'CCCC'
+    loop!.fn()
+    await flush()
+    expect(frameRpcs()).toHaveLength(2)
+    doc.hidden = false
+    await expect(call.share('camera')).resolves.toBe(true)
+    expect(shares[shares.length - 1]).toMatchObject({ source: 'camera', stream })
+    const cameraLoop = timers.filter((t) => t.ms === 1000 && t.interval).pop()
+    expect(cameraLoop).toBeTruthy()
+    expect(cameraLoop!.cleared).toBe(false)
+    track.handlers.ended?.()
+    await flush()
+    expect(shares[shares.length - 1]).toEqual({ source: null, stream: null })
+    expect(rpc.some((m) => m.method === 'share' && (m.args as unknown[])[0] === null)).toBe(true)
+    expect(loop!.cleared).toBe(true)
+    expect(cameraLoop!.cleared).toBe(true)
+    expect(track.stopped).toBe(true)
+    loop!.fn()
+    cameraLoop!.fn()
+    await flush()
+    expect(frameRpcs()).toHaveLength(2)
+    await expect(call.share(null)).resolves.toBe(true)
+  })
 })

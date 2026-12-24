@@ -360,6 +360,7 @@ export interface XlsxStylePatch {
   readonly bold?: boolean
   readonly italic?: boolean
   readonly underline?: boolean
+  readonly strike?: boolean
   readonly fontSize?: number
   readonly fontFamily?: string | null
   readonly color?: string | null
@@ -567,6 +568,7 @@ function modifyFontXml(baseFont: string, patch: XlsxStylePatch): string {
   if (patch.bold !== undefined) replaceChild('b', patch.bold ? '<b/>' : null)
   if (patch.italic !== undefined) replaceChild('i', patch.italic ? '<i/>' : null)
   if (patch.underline !== undefined) replaceChild('u', patch.underline ? '<u/>' : null)
+  if (patch.strike !== undefined) replaceChild('strike', patch.strike ? '<strike/>' : null)
   if (patch.fontSize !== undefined) {
     const size = Math.max(6, Math.min(72, Math.round(patch.fontSize)))
     replaceChild('sz', `<sz val="${size}"/>`)
@@ -694,6 +696,7 @@ function applyStylePatchToXf(
     patch.bold !== undefined ||
     patch.italic !== undefined ||
     patch.underline !== undefined ||
+    patch.strike !== undefined ||
     patch.fontSize !== undefined ||
     patch.fontFamily !== undefined ||
     patch.color !== undefined

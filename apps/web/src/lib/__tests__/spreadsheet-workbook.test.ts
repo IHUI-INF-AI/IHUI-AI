@@ -161,6 +161,18 @@ describe('多格式表格读取模型', () => {
     expect(styleToCss(sheets[0]?.styles['B1'])).toEqual({})
   })
 
+  it('删除线与下划线同时生效并可随 xlsx 写回还原', async () => {
+    const book = XLSX.utils.book_new()
+    XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet([['已取消', '正常']]), '任务')
+    const styled = await patchXlsxCellStyles(writeXlsx(book), [
+      { sheet: '任务', ref: 'A1', patch: { underline: true, strike: true } },
+    ])
+    const { sheets } = await readSpreadsheetModel(styled.bytes!, 'xlsx')
+    expect(sheets[0]?.styles['A1']).toMatchObject({ underline: true, strike: true })
+    expect(styleToCss(sheets[0]?.styles['A1']).textDecoration).toBe('underline line-through')
+    expect(styleToCss(sheets[0]?.styles['B1']).textDecoration).toBeUndefined()
+  })
+
   it('忽略只覆盖单个单元格的退化合并区域，避免合并写回失败', async () => {
     const book = XLSX.utils.book_new()
     const sheet = XLSX.utils.aoa_to_sheet([

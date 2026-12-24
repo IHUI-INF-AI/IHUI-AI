@@ -74,6 +74,7 @@ export default function ModelsLayout({ children }: { children: React.ReactNode }
       navGroups={navGroups}
       contentOwnsH1={!shellOwnsHeading}
       hideHead={isModelsIndex}
+      manageDocumentTitle
     >
       {children}
     </CategoryShell>
