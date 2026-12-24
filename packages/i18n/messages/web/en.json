@@ -9941,6 +9941,33 @@
       "loadingMessages": "Loading messages…",
       "noMessages": "No messages yet",
       "noMessagesHint": "The first message will appear here; iLink only receives private chats, use the local bridge backend for group chats."
+    },
+    "wechatGroupActionCard": {
+      "actCreate": "Create group",
+      "actInvite": "Invite members",
+      "actKick": "Remove members",
+      "actRename": "Rename group",
+      "actAnnounce": "Post announcement",
+      "title": "Group management",
+      "desc": "Create/invite/remove/rename/announce are implemented only for the bridge backend; the official iLink channel returns unsupported.",
+      "action": "Action",
+      "target": "Target group",
+      "noGroupNeeded": "No group needed to create one",
+      "noGroups": "No group conversations",
+      "pickGroup": "Choose a synced group",
+      "chatInfo": "chatId: {chatId} · {count} members",
+      "members": "Member IDs (comma separated)",
+      "membersPlaceholder": "Fill for invite/remove; used as initial members when creating",
+      "groupTitle": "Group name / announcement title",
+      "titlePlaceholder": "Fill when renaming or creating",
+      "announce": "Announcement text (optional)",
+      "announcePlaceholder": "Fill when posting an announcement; leave empty for other actions.",
+      "preview": "Preview impact",
+      "accepted": "Accepted by bridge",
+      "unsupported": "Not supported by this backend",
+      "actionFailed": "Action failed",
+      "acceptedDesc": "The action was handed to the bridge.",
+      "noReason": "The bridge returned no reason"
     }
   },
   "connectors": {
