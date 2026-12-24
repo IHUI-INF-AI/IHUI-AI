@@ -51,6 +51,7 @@ import {
   type PptxNewTable,
   type PptxPatchReason,
   type PptxShapeLayerMove,
+  type PptxShapeLineDash,
   type PptxShapePreset,
   type PptxSlideBoxEdit,
   type PptxSlideSize,
@@ -378,12 +379,23 @@ const SHAPE_LINE_OPTIONS: readonly { readonly value: string; readonly labelKey: 
 
 const SHAPE_LINE_WIDTH_OPTIONS = [0.5, 1, 2, 3, 4, 6] as const
 
+const SHAPE_LINE_DASH_OPTIONS: readonly {
+  readonly value: PptxShapeLineDash
+  readonly labelKey: string
+}[] = [
+  { value: 'solid', labelKey: 'lineDashSolid' },
+  { value: 'dash', labelKey: 'lineDashDash' },
+  { value: 'dot', labelKey: 'lineDashDot' },
+  { value: 'dashDot', labelKey: 'lineDashDashDot' },
+]
+
 function shapeDraftBase(shape: UiShape): ShapeDraftState {
   return {
     preset: shape.preset,
     fill: shape.fill ?? '',
     line: shape.line ?? '',
     lineWidth: shape.lineWidth > 0 ? shape.lineWidth : 1,
+    lineDash: shape.lineDash ?? 'solid',
     rotation: shape.rotation,
     opacity: shape.opacity ?? 100,
     box: shape.box,
@@ -406,6 +418,7 @@ interface ShapeDraftState {
   readonly fill: string
   readonly line: string
   readonly lineWidth: number
+  readonly lineDash: PptxShapeLineDash
   readonly rotation: number
   readonly opacity: number
   readonly box: PptxTextBoxGeometry
@@ -1012,6 +1025,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           (draft.fill || null) !== shape.fill ||
           (draft.line || null) !== shape.line ||
           Math.abs(draft.lineWidth - shape.lineWidth) > 0.001 ||
+          draft.lineDash !== (shape.lineDash ?? 'solid') ||
           Math.abs(draft.rotation - shape.rotation) > 0.01 ||
           draft.opacity !== (shape.opacity ?? 100) ||
           !sameBox(draft.box, shape.box)
@@ -1115,6 +1129,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
         (draft.fill || null) !== shape.fill ||
         (draft.line || null) !== shape.line ||
         Math.abs(draft.lineWidth - shape.lineWidth) > 0.001 ||
+        draft.lineDash !== (shape.lineDash ?? 'solid') ||
         Math.abs(draft.rotation - shape.rotation) > 0.01 ||
         draft.opacity !== (shape.opacity ?? 100) ||
         !sameBox(draft.box, shape.box)
@@ -1719,6 +1734,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       fill: '#E5E7EB',
       line: '#4B5563',
       lineWidth: 2,
+      lineDash: 'solid',
       rotation: 0,
       opacity: 100,
       box: { x: 0.32 + offset, y: 0.3 + offset, w: 0.28, h: 0.18 },
@@ -2261,6 +2277,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
               fill: current.fill || null,
               line: current.line || null,
               lineWidth: current.lineWidth,
+              lineDash: current.lineDash,
               rotation: current.rotation,
               opacity: current.opacity,
             }
@@ -2430,6 +2447,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
               fill: current.fill || null,
               line: current.line || null,
               lineWidth: current.lineWidth,
+              lineDash: current.lineDash,
               rotation: current.rotation,
               opacity: current.opacity,
             })
@@ -2440,6 +2458,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
             (current.fill || null) !== shape.fill ||
             (current.line || null) !== shape.line ||
             Math.abs(current.lineWidth - shape.lineWidth) > 0.001 ||
+            current.lineDash !== (shape.lineDash ?? 'solid') ||
             Math.abs(current.rotation - shape.rotation) > 0.01 ||
             current.opacity !== (shape.opacity ?? 100) ||
             !sameBox(current.box, shape.box)
@@ -2450,6 +2469,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
               fill: current.fill || null,
               line: current.line || null,
               lineWidth: current.lineWidth,
+              lineDash: current.lineDash,
               rotation: current.rotation,
               opacity: current.opacity,
               box: current.box,
@@ -3309,6 +3329,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                 (state.fill || null) !== shape.fill ||
                                 (state.line || null) !== shape.line ||
                                 Math.abs(state.lineWidth - shape.lineWidth) > 0.001 ||
+                                state.lineDash !== (shape.lineDash ?? 'solid') ||
                                 Math.abs(state.rotation - shape.rotation) > 0.01 ||
                                 state.opacity !== (shape.opacity ?? 100) ||
                                 !sameBox(box, shape.box))
@@ -3461,6 +3482,26 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                       {lineWidthOptions.map((option) => (
                                         <option key={option} value={option}>
                                           {t('borderWidthValue', { value: option })}
+                                        </option>
+                                      ))}
+                                    </select>
+                                  </label>
+                                  <label className="inline-flex items-center gap-1">
+                                    <span>{t('shapeLineDash')}</span>
+                                    <select
+                                      value={state.lineDash}
+                                      onChange={(event) =>
+                                        patchShapeDraft(shape, {
+                                          lineDash: event.target.value as PptxShapeLineDash,
+                                        })
+                                      }
+                                      aria-label={t('shapeLineDashAria', { name: shape.name })}
+                                      data-testid={`pptx-edit-shape-dash-${activeNumber}-${shape.sourceIndex}`}
+                                      className={selectClass}
+                                    >
+                                      {SHAPE_LINE_DASH_OPTIONS.map((option) => (
+                                        <option key={option.value} value={option.value}>
+                                          {t(option.labelKey)}
                                         </option>
                                       ))}
                                     </select>

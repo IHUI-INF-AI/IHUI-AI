@@ -41273,7 +41273,13 @@
     "shapeStar5": "五角星",
     "shapeOpacity": "透明度",
     "shapeOpacityAria": "{name} 的透明度",
-    "opacityValue": "{value}%"
+    "opacityValue": "{value}%",
+    "shapeLineDash": "线型",
+    "shapeLineDashAria": "{name} 的线条样式",
+    "lineDashSolid": "实线",
+    "lineDashDash": "虚线",
+    "lineDashDot": "点线",
+    "lineDashDashDot": "点划线"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "读取表格文件失败，请确认文件没有损坏。",

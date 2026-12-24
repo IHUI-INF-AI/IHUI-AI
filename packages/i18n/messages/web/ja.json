@@ -41263,7 +41263,13 @@
     "shapeStar5": "星",
     "shapeOpacity": "不透明度",
     "shapeOpacityAria": "{name} の不透明度",
-    "opacityValue": "{value}%"
+    "opacityValue": "{value}%",
+    "shapeLineDash": "線種",
+    "shapeLineDashAria": "{name} の線のスタイル",
+    "lineDashSolid": "実線",
+    "lineDashDash": "破線",
+    "lineDashDot": "点線",
+    "lineDashDashDot": "一点鎖線"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "スプレッドシートの読み込みに失敗しました。ファイルが破損していないか確認してください。",
