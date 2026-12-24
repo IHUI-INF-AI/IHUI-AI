@@ -385,6 +385,7 @@ function shapeDraftBase(shape: UiShape): ShapeDraftState {
     line: shape.line ?? '',
     lineWidth: shape.lineWidth > 0 ? shape.lineWidth : 1,
     rotation: shape.rotation,
+    opacity: shape.opacity ?? 100,
     box: shape.box,
     layer: null,
   }
@@ -406,6 +407,7 @@ interface ShapeDraftState {
   readonly line: string
   readonly lineWidth: number
   readonly rotation: number
+  readonly opacity: number
   readonly box: PptxTextBoxGeometry
   readonly layer: PptxShapeLayerMove | null
 }
@@ -1011,6 +1013,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           (draft.line || null) !== shape.line ||
           Math.abs(draft.lineWidth - shape.lineWidth) > 0.001 ||
           Math.abs(draft.rotation - shape.rotation) > 0.01 ||
+          draft.opacity !== (shape.opacity ?? 100) ||
           !sameBox(draft.box, shape.box)
         if (styleChanged) count += 1
       }
@@ -1113,6 +1116,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
         (draft.line || null) !== shape.line ||
         Math.abs(draft.lineWidth - shape.lineWidth) > 0.001 ||
         Math.abs(draft.rotation - shape.rotation) > 0.01 ||
+        draft.opacity !== (shape.opacity ?? 100) ||
         !sameBox(draft.box, shape.box)
       )
     })
@@ -1716,6 +1720,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       line: '#4B5563',
       lineWidth: 2,
       rotation: 0,
+      opacity: 100,
       box: { x: 0.32 + offset, y: 0.3 + offset, w: 0.28, h: 0.18 },
       added: true,
     }
@@ -2257,6 +2262,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
               line: current.line || null,
               lineWidth: current.lineWidth,
               rotation: current.rotation,
+              opacity: current.opacity,
             }
           })
           const addedTables = slide.tables.filter((table) => table.isNew).map(newTablePayloadOf)
@@ -2425,6 +2431,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
               line: current.line || null,
               lineWidth: current.lineWidth,
               rotation: current.rotation,
+              opacity: current.opacity,
             })
             continue
           }
@@ -2434,6 +2441,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
             (current.line || null) !== shape.line ||
             Math.abs(current.lineWidth - shape.lineWidth) > 0.001 ||
             Math.abs(current.rotation - shape.rotation) > 0.01 ||
+            current.opacity !== (shape.opacity ?? 100) ||
             !sameBox(current.box, shape.box)
           if (changed) {
             shapeEdits.push({
@@ -2443,6 +2451,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
               line: current.line || null,
               lineWidth: current.lineWidth,
               rotation: current.rotation,
+              opacity: current.opacity,
               box: current.box,
             })
           }
@@ -3301,6 +3310,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                 (state.line || null) !== shape.line ||
                                 Math.abs(state.lineWidth - shape.lineWidth) > 0.001 ||
                                 Math.abs(state.rotation - shape.rotation) > 0.01 ||
+                                state.opacity !== (shape.opacity ?? 100) ||
                                 !sameBox(box, shape.box))
                             const modified = shape.added || styleChanged || state.layer !== null
                             const fillOptions = colorOptionsWith(SHAPE_FILL_OPTIONS, state.fill)
@@ -3315,6 +3325,10 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                             )
                               ? SHAPE_LINE_WIDTH_OPTIONS
                               : [...SHAPE_LINE_WIDTH_OPTIONS, lineWidthValue].sort((a, b) => a - b)
+                            const opacityPresets = [0, 25, 50, 75, 100]
+                            const opacityOptions = opacityPresets.includes(state.opacity)
+                              ? opacityPresets
+                              : [...opacityPresets, state.opacity].sort((a, b) => a - b)
                             const selectClass =
                               'h-7 rounded-md border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary'
                             return (
@@ -3447,6 +3461,26 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                       {lineWidthOptions.map((option) => (
                                         <option key={option} value={option}>
                                           {t('borderWidthValue', { value: option })}
+                                        </option>
+                                      ))}
+                                    </select>
+                                  </label>
+                                  <label className="inline-flex items-center gap-1">
+                                    <span>{t('shapeOpacity')}</span>
+                                    <select
+                                      value={state.opacity}
+                                      onChange={(event) =>
+                                        patchShapeDraft(shape, {
+                                          opacity: Number(event.target.value),
+                                        })
+                                      }
+                                      aria-label={t('shapeOpacityAria', { name: shape.name })}
+                                      data-testid={`pptx-edit-shape-opacity-${activeNumber}-${shape.sourceIndex}`}
+                                      className={selectClass}
+                                    >
+                                      {[...new Set(opacityOptions)].map((option) => (
+                                        <option key={option} value={option}>
+                                          {t('opacityValue', { value: option })}
                                         </option>
                                       ))}
                                     </select>

@@ -159,6 +159,8 @@ export interface PptxBasicShape extends PptxBox {
   readonly fill?: string
   readonly line?: string
   readonly lineWidth?: number
+  /** 形状整体透明度（百分比，100 为不透明）。 */
+  readonly opacity?: number
 }
 
 export type PptxVisualShape = PptxTextShape | PptxImageShape | PptxTableShape | PptxBasicShape
@@ -692,6 +694,14 @@ function lineStyle(
   return { line: color, lineWidth: Math.max(1, Math.round(w / 12700)) }
 }
 
+function shapeOpacity(spPr: Element | undefined): number | undefined {
+  if (!spPr) return undefined
+  const solid = firstKid(spPr, 'solidFill') ?? firstKid(firstKid(spPr, 'ln'), 'solidFill')
+  const alpha = numAttr(firstDesc(solid, 'alpha'), 'val')
+  if (alpha === null || alpha >= 100000) return undefined
+  return Math.max(0, Math.min(100, Math.round(alpha / 1000)))
+}
+
 function shapeRadius(spPr: Element | undefined): number | string | undefined {
   const preset = firstDesc(spPr, 'prstGeom')?.getAttribute('prst')
   if (preset === 'ellipse') return '50%'
@@ -793,6 +803,7 @@ async function parseBasicShape(
     preset,
     fill,
     ...lineStyle(spPr, context),
+    ...(shapeOpacity(spPr) !== undefined ? { opacity: shapeOpacity(spPr) } : {}),
   }
 }
 

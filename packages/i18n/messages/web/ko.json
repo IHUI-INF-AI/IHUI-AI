@@ -41359,7 +41359,10 @@
     "shapeDownArrow": "아래쪽 화살표",
     "shapeTriangle": "삼각형",
     "shapeDiamond": "다이아몬드",
-    "shapeStar5": "별"
+    "shapeStar5": "별",
+    "shapeOpacity": "투명도",
+    "shapeOpacityAria": "{name}의 투명도",
+    "opacityValue": "{value}%"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "스프레드시트를 읽지 못했습니다. 파일이 손상되지 않았는지 확인하세요.",
