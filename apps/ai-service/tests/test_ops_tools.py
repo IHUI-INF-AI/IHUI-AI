@@ -21,7 +21,7 @@ _UID = "11111111-2222-4333-8444-555555555555"
 
 
 def _run(tool: str, arguments: dict[str, Any], routes: dict[str, tuple[str, str]], captured: list[dict[str, Any]]):
-    async def fake_request(method, path, *, tool, user_id, params=None, body=None):  # noqa: ARG001
+    async def fake_request(method, path, *, tool, user_id, params=None, body=None, timeout=None):  # noqa: ARG001
         captured.append({"method": method, "path": path, "params": params, "body": body})
         return {"ok": True, "echo": path}
 
@@ -119,6 +119,37 @@ def test_api_request_success_carries_tool_identity(monkeypatch):
     assert result == {"foo": 1, "ok": True, "tool": "finance_ledger_ops"}
 
 
+def test_calibration_audit_route_forwards_candidate_steps():
+    captured: list[dict[str, Any]] = []
+    steps = [{"type": "clickText", "text": "提交申报", "commit": True}]
+    res = _run(
+        "finance_tax_ops",
+        {
+            "action": "filing.return.officialCalibrationAudit",
+            "payload": {"id": "R-1", "steps": steps},
+        },
+        FINANCE_TAX_ROUTES,
+        captured,
+    )
+    assert res["ok"] is True
+    assert captured[0]["method"] == "POST"
+    assert captured[0]["path"] == "/api/fin-accounting/filing/returns/R-1/official/calibration-audit"
+    assert captured[0]["body"] == {"steps": steps}
+
+    captured.clear()
+    _run(
+        "finance_tax_ops",
+        {
+            "action": "filing.task.paymentCalibrationAudit",
+            "payload": {"id": "T-2"},
+        },
+        FINANCE_TAX_ROUTES,
+        captured,
+    )
+    assert captured[0]["path"] == "/api/fin-accounting/filing-tasks/T-2/payment-official/calibration-audit"
+    assert captured[0]["body"] == {}
+
+
 def test_route_tables_cover_key_actions():
     assert "client.create" in FINANCE_LEDGER_ROUTES
     assert "opening.set" in FINANCE_LEDGER_ROUTES
@@ -136,18 +167,21 @@ def test_route_tables_cover_key_actions():
     assert "filing.return.officialScript" in FINANCE_TAX_ROUTES
     assert "filing.return.officialScriptSave" in FINANCE_TAX_ROUTES
     assert "filing.return.officialScan" in FINANCE_TAX_ROUTES
+    assert "filing.return.officialCalibrationAudit" in FINANCE_TAX_ROUTES
     assert "filing.return.officialPreflight" in FINANCE_TAX_ROUTES
     assert "filing.return.officialRun" in FINANCE_TAX_ROUTES
     assert "filing.return.officialBatchRun" in FINANCE_TAX_ROUTES
     assert "filing.task.paymentScript" in FINANCE_TAX_ROUTES
     assert "filing.task.paymentScriptSave" in FINANCE_TAX_ROUTES
     assert "filing.task.paymentScan" in FINANCE_TAX_ROUTES
+    assert "filing.task.paymentCalibrationAudit" in FINANCE_TAX_ROUTES
     assert "filing.task.paymentPreflight" in FINANCE_TAX_ROUTES
     assert "filing.task.paymentRun" in FINANCE_TAX_ROUTES
     assert "filing.task.paymentBatchRun" in FINANCE_TAX_ROUTES
     assert "filing.task.certificateScript" in FINANCE_TAX_ROUTES
     assert "filing.task.certificateScriptSave" in FINANCE_TAX_ROUTES
     assert "filing.task.certificateScan" in FINANCE_TAX_ROUTES
+    assert "filing.task.certificateCalibrationAudit" in FINANCE_TAX_ROUTES
     assert "filing.task.certificatePreflight" in FINANCE_TAX_ROUTES
     assert "filing.task.certificateRun" in FINANCE_TAX_ROUTES
     assert "filing.task.certificateBatchRun" in FINANCE_TAX_ROUTES
@@ -175,6 +209,11 @@ def test_tool_descriptions_mention_all_actions():
     assert "confirm=true" in FINANCE_TAX_DESCRIPTION
     assert "禁止自动重试" in FINANCE_TAX_DESCRIPTION
     assert "先调 officialScan" in FINANCE_TAX_DESCRIPTION
+    assert "filing.return.officialCalibrationAudit" in FINANCE_TAX_DESCRIPTION
+    assert "filing.task.paymentCalibrationAudit" in FINANCE_TAX_DESCRIPTION
+    assert "filing.task.certificateCalibrationAudit" in FINANCE_TAX_DESCRIPTION
+    assert "scanAudit" in FINANCE_TAX_DESCRIPTION
+    assert "blockers" in FINANCE_TAX_DESCRIPTION
     assert "禁止包含缴款/扣款/作废申报类按钮" in FINANCE_TAX_DESCRIPTION
     assert "officialBatchRun" in FINANCE_TAX_DESCRIPTION
     assert "filing.task.paymentScan" in FINANCE_TAX_DESCRIPTION
