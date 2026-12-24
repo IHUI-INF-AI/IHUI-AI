@@ -1316,6 +1316,39 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
         icon: ShieldCheck,
         dynamicLabel: '营业执照公示',
       },
+      // 2026-12-24 体检整改(9.67):四份法务文档仅挂在页脚，站内搜索无法命中，补录为公开信息入口。
+      { href: '/legal/terms', labelKey: 'allFeatures', icon: FileText, dynamicLabel: '服务条款' },
+      {
+        href: '/legal/usage-policy',
+        labelKey: 'allFeatures',
+        icon: ShieldCheck,
+        dynamicLabel: '使用政策',
+      },
+      {
+        href: '/legal/supported-regions',
+        labelKey: 'allFeatures',
+        icon: Globe,
+        dynamicLabel: '支持地区',
+      },
+      {
+        href: '/legal/service-specific-terms',
+        labelKey: 'allFeatures',
+        icon: BookOpen,
+        dynamicLabel: '服务特定条款',
+      },
+      // 2026-12-24 体检整改(9.68):全公司能力库与企业咨询表单页此前只能从公司页/专业服务页进入，补录到更多入口。
+      {
+        href: '/company/capabilities',
+        labelKey: 'allFeatures',
+        icon: Building2,
+        dynamicLabel: '全公司能力库',
+      },
+      {
+        href: '/enterprise/inquiry',
+        labelKey: 'allFeatures',
+        icon: PhoneCall,
+        dynamicLabel: '企业咨询',
+      },
       // 2026-12-24 体检整改(9.59):客服中心与电子名片族页只能从页内入口进入，
       // 全部功能与站内搜索搜不到，补齐三个公开子页。
       { href: '/support', labelKey: 'allFeatures', icon: PhoneCall, dynamicLabel: '客服中心' },
@@ -1599,6 +1632,8 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
         icon: Receipt,
         dynamicLabel: '退款与发票说明',
       },
+      // 2026-12-24 体检整改(9.67):VIP 详情与续费页只能从会员页内按钮进入，补录到会员与分销。
+      { href: '/vip/details', labelKey: 'allFeatures', icon: Crown, dynamicLabel: 'VIP 详情' },
       {
         href: '/distribution/orders',
         labelKey: 'allFeatures',

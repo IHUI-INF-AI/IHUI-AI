@@ -632,6 +632,45 @@ fn container_spec_is_mobile(spec: &DockContainer) -> bool {
         || plat.contains("android")
 }
 
+/// 容器是否应按宿主平台的滚动条形态使用自动隐藏/叠加滚动条：macOS 默认
+/// 叠加滚动条（不占布局宽度，实测 width=0），iOS/Android 移动端同样不占布局；
+/// Windows/Linux 桌面 Chrome 为经典滚动条（占 15px 布局宽度）。
+fn container_prefers_overlay_scrollbar(spec: &DockContainer) -> bool {
+    let ua = spec.user_agent.as_deref().unwrap_or("").to_ascii_lowercase();
+    let plat = spec.platform.as_deref().unwrap_or("").to_ascii_lowercase();
+    container_spec_is_mobile(spec)
+        || ua.contains("macintosh")
+        || ua.contains("mac os x")
+        || plat.contains("mac")
+}
+
+/// 容器是否需要强制 HDR10 显示色彩配置：实测 Windows WebView2 默认把 CSS
+/// `(dynamic-range: high)` 与 `(color: 10)` 判为否，且 CDP 131 没有颜色位深覆盖项、
+/// 忽略 dynamic-range 模拟；追加 `--force-color-profile=hdr10` 可让浏览器真实
+/// 屏幕信息变成 10bit/component + HDR，同步修复这两项 CSS 媒体查询与 matchMedia。
+fn container_force_color_profile(spec: &DockContainer) -> Option<&'static str> {
+    if spec.dynamic_range.as_deref().map(str::trim) == Some("high")
+        || spec.screen_color_depth == Some(30)
+    {
+        Some("hdr10")
+    } else {
+        None
+    }
+}
+
+/// 供启动期 `--user-agent` 使用的容器浏览器标识。
+/// SharedWorker / ServiceWorker 等上下文发起的 WebSocket 握手不继承页面 CDP 的 UA 覆盖，
+/// 也不经过按标签的 WebResourceRequested 请求拦截，必须在浏览器进程启动参数里固定 UA。
+/// UA 含双引号或反斜杠时不写入命令行，避免破坏 WebView2 参数的引号边界。
+fn container_startup_user_agent(spec: &DockContainer) -> Option<&str> {
+    let ua = spec.user_agent.as_deref()?.trim();
+    if ua.is_empty() || ua.contains('"') || ua.contains('\\') {
+        None
+    } else {
+        Some(ua)
+    }
+}
+
 /// 容器触控/指针 CSS 媒体特征对应的启动期 Blink 设置。
 /// 0 触摸点固定为纯鼠标（fine + hover）；>0 且移动端为触摸优先（coarse + hover:none）；
 /// >0 且桌面端为触屏笔记本形态（主指针 fine，同时可用 coarse，悬浮 hover）。
@@ -2832,9 +2871,21 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
             .device_pixel_ratio
             .map(|v| format!("{v:.2}"))
             .unwrap_or_else(|| "null".to_string());
-        let color_depth = screen_color_depth
-            .map(|v| v.to_string())
-            .unwrap_or_else(|| "null".to_string());
+        let forced_color_profile = container_force_color_profile(spec);
+        // HDR10 色彩配置下浏览器真实屏幕为 10bit/component（CSS color:10、dynamic-range:high），
+        // 页面注入的 screen.colorDepth 与 matchMedia 必须同口径，避免 24/30 与 CSS 相互拆穿。
+        let color_depth = if forced_color_profile.is_some() {
+            Some(30)
+        } else {
+            screen_color_depth
+        }
+        .map(|v| v.to_string())
+        .unwrap_or_else(|| "null".to_string());
+        let dynamic_range_eff = if forced_color_profile.is_some() {
+            Some("high")
+        } else {
+            dynamic_range
+        };
         let touch_json = max_touch_points
             .map(|v| v.to_string())
             .unwrap_or_else(|| "null".to_string());
@@ -2853,7 +2904,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         let color_gamut_json =
             serde_json::to_string(&color_gamut).unwrap_or_else(|_| "null".to_string());
         let dynamic_range_json =
-            serde_json::to_string(&dynamic_range).unwrap_or_else(|_| "null".to_string());
+            serde_json::to_string(&dynamic_range_eff).unwrap_or_else(|_| "null".to_string());
         let prefers_reduced_data_json = serde_json::to_string(&prefers_reduced_data)
             .unwrap_or_else(|_| "null".to_string());
         let mobile_json = if container_spec_is_mobile(spec) { "true" } else { "false" };
@@ -3122,9 +3173,9 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
           return v === FORCED_COLORS;
         }
         if (f === 'inverted-colors') {
-          if (INVERTED_COLORS === null) return null;
-          if (v !== 'inverted' && v !== 'none') return null;
-          return v === INVERTED_COLORS;
+          // WebView2 131 的 CSS 引擎不支持该媒体特性（@media 永不命中），不能只把
+          // matchMedia 伪造成 true；交回原生实现，由原生与 CSS 同为不支持/同为 CDP 结果。
+          return null;
         }
         if (f === 'color-gamut') {
           if (COLOR_GAMUT === null) return null;
@@ -3136,12 +3187,11 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         if (f === 'dynamic-range') {
           if (DYNAMIC_RANGE === null) return null;
           if (v !== 'standard' && v !== 'high') return null;
-          return v === DYNAMIC_RANGE;
+          return DYNAMIC_RANGE === 'high' ? true : v === 'standard';
         }
         if (f === 'prefers-reduced-data') {
-          if (PREFERS_REDUCED_DATA === null) return null;
-          if (v !== 'reduce' && v !== 'no-preference') return null;
-          return v === PREFERS_REDUCED_DATA;
+          // 同上：真实 CSS 不支持时保持原生 false，避免 matchMedia 与 CSS 相互拆穿。
+          return null;
         }
         if (f === 'display-mode') {
           if (v === 'browser') return true;
@@ -6701,6 +6751,8 @@ fn container_browser_args(container: Option<&DockContainer>) -> String {
                 && !token.starts_with("--disable-quic")
                 && !token.starts_with("--dns-prefetch-disable")
                 && !token.starts_with("--blink-settings=")
+                && !token.starts_with("--force-color-profile=")
+                && !token.starts_with("--user-agent=")
                 && !matches!(
                     *token,
                     "--disable-gpu"
@@ -6740,6 +6792,20 @@ fn container_browser_args(container: Option<&DockContainer>) -> String {
             // 两者同源同一 locale，页面内 navigator.language 仍由既有注入保持同一值。
             args.push_str(&format!(" --lang={locale} --accept-lang={langs}"));
         }
+    }
+    if let Some(ua) = container.and_then(container_startup_user_agent) {
+        // 启动期全局 UA：让 SharedWorker / ServiceWorker 等独立网络上下文的
+        // WebSocket 握手也使用容器标识，避免露出宿主 Windows Edge UA。
+        args.push_str(&format!(" --user-agent=\"{ua}\""));
+    }
+    if let Some(profile) = container.and_then(container_force_color_profile) {
+        args.push_str(&format!(" --force-color-profile={profile}"));
+    }
+    if container.is_some_and(container_prefers_overlay_scrollbar) {
+        // macOS/iOS/Android 容器在 Windows WebView2 上默认仍是 15px 经典滚动条，
+        // 页面用 innerWidth - clientWidth 即可识破平台伪装；强制叠加滚动条让布局宽度
+        // 与对应平台的真实 Chrome 一致（macOS 默认自动隐藏、不占布局）。
+        args.push_str(" --enable-features=OverlayScrollbar");
     }
     if let Some(touch_media) = container.and_then(container_touch_media_blink_settings) {
         // 容器配置了触摸点数时把 CSS 真实媒体查询也固定到同一形态：
@@ -17437,6 +17503,9 @@ pub fn embedded_browser_dock_container_update(
     let old_spec = container_spec_by_id(&app, &id)
         .ok_or_else(|| format!("身份容器不存在: {id}"))?;
     let old_touch_blink = container_touch_media_blink_settings(&old_spec);
+    let old_overlay_scrollbar = container_prefers_overlay_scrollbar(&old_spec);
+    let old_color_profile = container_force_color_profile(&old_spec);
+    let old_startup_ua = container_startup_user_agent(&old_spec).map(str::to_string);
     let merged_geo_lat = match &geo_lat_patch {
         Some(v) => *v,
         None => old_spec.geo_latitude,
@@ -17732,13 +17801,17 @@ pub fn embedded_browser_dock_container_update(
             .ok_or_else(|| format!("身份容器不存在: {id}"))?
     };
     let tab_count = tab_ids.len();
-    let touch_blink_changed =
-        old_touch_blink != container_touch_media_blink_settings(&spec);
-    if touch_blink_changed && !tab_ids.is_empty() {
-        // 触摸/指针 CSS 媒体特征由 WebView2 启动期 --blink-settings 决定，无法在活 WebView
-        // 上热改；配置变化时按「休眠标签」既有机制释放旧 webview 并用新参数重建：当前
+    let startup_args_changed =
+        old_touch_blink != container_touch_media_blink_settings(&spec)
+            || old_overlay_scrollbar != container_prefers_overlay_scrollbar(&spec)
+            || old_color_profile != container_force_color_profile(&spec)
+            || old_startup_ua.as_deref() != container_startup_user_agent(&spec);
+    if startup_args_changed && !tab_ids.is_empty() {
+        // 触摸/指针 CSS 媒体特征由 WebView2 启动期 --blink-settings 决定，平台滚动条
+        // 叠加模式由启动参数 --enable-features=OverlayScrollbar 决定，两者都无法在活 WebView
+        // 上热改；启动参数变化时按「休眠标签」既有机制释放旧 webview 并用新参数重建：当前
         // 活动标签立即恢复，其余标签保持休眠、点击时按原 URL 重建，保证新旧页面 CSS 与
-        // matchMedia 始终同源。
+        // matchMedia、滚动条几何始终同源。
         let live_ids: Vec<u64> = {
             let s = state(&app);
             s.tabs
@@ -17784,7 +17857,7 @@ pub fn embedded_browser_dock_container_update(
                         std::thread::sleep(Duration::from_millis(250));
                         if let Err(e) = switch_tab(&app_bg, active) {
                             log::warn!(
-                                "[embedded-browser-dock] 触摸媒体参数变更后重建活动标签失败 id={active}: {e}"
+                                "[embedded-browser-dock] 启动参数变更后重建活动标签失败 id={active}: {e}"
                             );
                             emit_tabs(&app_bg);
                         }
@@ -17795,7 +17868,7 @@ pub fn embedded_browser_dock_container_update(
                 }
             });
             log::info!(
-                "[embedded-browser-dock] 触摸媒体参数变更重建容器标签 id={id} tabs={tab_count} active={active_id:?}"
+                "[embedded-browser-dock] 启动参数变更重建容器标签 id={id} tabs={tab_count} active={active_id:?}"
             );
             emit_tabs(&app);
             return Ok(containers_json(&app));
@@ -19738,6 +19811,73 @@ mod tests {
     }
 
     #[test]
+    fn container_overlay_scrollbar_args_follow_platform() {
+        let mut mac = default_container();
+        mac.platform = Some("MacIntel".to_string());
+        mac.user_agent = Some("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36".to_string());
+        let mac_args = container_browser_args(Some(&mac));
+        assert!(mac_args.split_whitespace().any(|t| t == "--enable-features=OverlayScrollbar"));
+        assert_eq!(mac_args.matches("--enable-features=OverlayScrollbar").count(), 1);
+
+        let mut android = default_container();
+        android.platform = Some("Linux armv8l".to_string());
+        android.user_agent = Some("Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36".to_string());
+        assert!(container_browser_args(Some(&android)).contains("--enable-features=OverlayScrollbar"));
+
+        let mut iphone = default_container();
+        iphone.platform = Some("iPhone".to_string());
+        assert!(container_browser_args(Some(&iphone)).contains("--enable-features=OverlayScrollbar"));
+
+        let mut win = default_container();
+        win.platform = Some("Win32".to_string());
+        win.user_agent = Some("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36".to_string());
+        assert!(!container_browser_args(Some(&win)).contains("--enable-features=OverlayScrollbar"));
+
+        let mut linux = default_container();
+        linux.platform = Some("Linux x86_64".to_string());
+        linux.user_agent = Some("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36".to_string());
+        assert!(!container_browser_args(Some(&linux)).contains("--enable-features=OverlayScrollbar"));
+    }
+
+    #[test]
+    fn container_force_color_profile_args_follow_hdr_and_depth() {
+        let mut c = default_container();
+        let base_args = container_browser_args(Some(&c));
+        assert!(!base_args.contains("--force-color-profile="));
+
+        c.dynamic_range = Some("high".to_string());
+        let high_args = container_browser_args(Some(&c));
+        assert_eq!(high_args.matches("--force-color-profile=hdr10").count(), 1);
+
+        c.dynamic_range = Some("standard".to_string());
+        assert!(!container_browser_args(Some(&c)).contains("--force-color-profile="));
+
+        c.screen_color_depth = Some(30);
+        let depth_args = container_browser_args(Some(&c));
+        assert_eq!(depth_args.matches("--force-color-profile=hdr10").count(), 1);
+
+        c.screen_color_depth = Some(24);
+        assert!(!container_browser_args(Some(&c)).contains("--force-color-profile="));
+
+        c.screen_color_depth = Some(30);
+        c.dynamic_range = Some("high".to_string());
+        let both_args = container_browser_args(Some(&c));
+        assert_eq!(both_args.matches("--force-color-profile=hdr10").count(), 1);
+    }
+
+    #[test]
+    #[test]
+    fn container_startup_user_agent_follows_custom_ua() {
+        let mut c = default_container();
+        assert!(!container_browser_args(Some(&c)).contains("--user-agent="));
+        c.user_agent = Some("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36".to_string());
+        let args = container_browser_args(Some(&c));
+        assert_eq!(args.matches("--user-agent=\"").count(), 1);
+        assert!(args.contains("--user-agent=\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36\""));
+        c.user_agent = Some("Mozilla/5.0 (\"quoted\") Custom/1".to_string());
+        assert!(!container_browser_args(Some(&c)).contains("--user-agent="));
+    }
+
     fn container_proxy_is_validated_and_builds_browser_args() {
         assert_eq!(normalize_container_proxy_protocol("SOCKS5h").unwrap(), "socks5");
         assert_eq!(normalize_container_proxy_protocol("").unwrap(), "http");

@@ -1143,6 +1143,95 @@ describe('Word 表格编辑写回', () => {
     expect(badColor).toEqual({ bytes: null, reason: 'table-invalid' })
   })
 
+  it('提取并写回整表单元格边距与表格边框并支持清除', async () => {
+    const bytes = await makeTableDocx()
+    const before = await extractDocxEditorSeed(bytes)
+    expect(before.tables[0]!.cellPadding).toBeNull()
+    expect(before.tables[0]!.tableBorders?.top).toBe(true)
+    expect(before.tables[0]!.tableBorders?.insideH).toBe(true)
+
+    const rows = [
+      ['项目', '数量', '金额'],
+      ['办公桌', '2', '800'],
+      ['办公椅', '4', '600'],
+    ]
+    const allBorders = {
+      top: true,
+      right: true,
+      bottom: true,
+      left: true,
+      insideH: true,
+      insideV: true,
+    }
+    const patched = await patchDocxTables(bytes, {
+      tables: [
+        {
+          tableIndex: 0,
+          rows,
+          cellPadding: 108,
+          tableBorders: allBorders,
+        },
+      ],
+    })
+    expect(patched.bytes).toBeTruthy()
+    const xml = await readDocumentXml(patched.bytes!)
+    expect(xml).toContain(
+      '<w:tblCellMar><w:top w:w="108" w:type="dxa"/><w:left w:w="108" w:type="dxa"/><w:bottom w:w="108" w:type="dxa"/><w:right w:w="108" w:type="dxa"/></w:tblCellMar>',
+    )
+    const tblBorders = /<w:tblBorders>[\s\S]*?<\/w:tblBorders>/.exec(xml)?.[0] ?? ''
+    expect(tblBorders).toContain('<w:top w:val="single"')
+    expect(tblBorders).toContain('<w:insideH w:val="single"')
+    expect(tblBorders).toContain('<w:insideV w:val="single"')
+    const seed = await extractDocxEditorSeed(patched.bytes!)
+    expect(seed.tables[0]!.cellPadding).toBe(108)
+    expect(seed.tables[0]!.tableBorders).toEqual(allBorders)
+
+    const outer = await patchDocxTables(patched.bytes!, {
+      tables: [
+        {
+          tableIndex: 0,
+          rows,
+          cellPadding: 0,
+          tableBorders: {
+            top: true,
+            right: true,
+            bottom: true,
+            left: true,
+            insideH: false,
+            insideV: false,
+          },
+        },
+      ],
+    })
+    expect(outer.bytes).toBeTruthy()
+    const outerSeed = await extractDocxEditorSeed(outer.bytes!)
+    expect(outerSeed.tables[0]!.cellPadding).toBe(0)
+    expect(outerSeed.tables[0]!.tableBorders?.insideH).toBe(false)
+    expect(outerSeed.tables[0]!.tableBorders?.insideV).toBe(false)
+    const outerXml = await readDocumentXml(outer.bytes!)
+    expect(outerXml).toContain('<w:insideH w:val="nil"/>')
+
+    const cleared = await patchDocxTables(outer.bytes!, {
+      tables: [{ tableIndex: 0, rows, cellPadding: null, tableBorders: null }],
+    })
+    expect(cleared.bytes).toBeTruthy()
+    const clearedXml = await readDocumentXml(cleared.bytes!)
+    expect(clearedXml).not.toContain('<w:tblCellMar>')
+    expect(clearedXml).not.toContain('<w:tblBorders>')
+    const clearedSeed = await extractDocxEditorSeed(cleared.bytes!)
+    expect(clearedSeed.tables[0]!.cellPadding).toBeNull()
+    expect(clearedSeed.tables[0]!.tableBorders).toBeNull()
+
+    const badPadding = await patchDocxTables(bytes, {
+      tables: [{ tableIndex: 0, rows, cellPadding: -1 }],
+    })
+    expect(badPadding).toEqual({ bytes: null, reason: 'table-invalid' })
+    const badBorders = await patchDocxTables(bytes, {
+      tables: [{ tableIndex: 0, rows, tableBorders: { top: true } as never }],
+    })
+    expect(badBorders).toEqual({ bytes: null, reason: 'table-invalid' })
+  })
+
   it('清除单元格底纹与加粗并改回左对齐时只影响目标单元格', async () => {
     const bytes = await makeTableDocx()
     const rows = [
