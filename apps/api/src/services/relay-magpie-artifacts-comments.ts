@@ -46,6 +46,9 @@ export interface ShellAnchor {
   path?: string
   x: number
   y: number
+  /** 拖框区域评论的归一化宽高；普通点锚不携带。 */
+  w?: number
+  h?: number
   name?: string
 }
 
@@ -175,13 +178,26 @@ export function checkCommentAnchor(raw: unknown): ShellAnchor | undefined {
       }
     }
   }
-  const clamp = (v: unknown): number => {
+  const clamp = (v: unknown, field: string): number => {
     if (typeof v !== 'number' || !Number.isFinite(v)) {
-      throw new CommentError('invalid', "an anchor's x and y are numbers")
+      throw new CommentError('invalid', `an anchor's ${field} is a number`)
     }
-    return Math.min(1, Math.max(0, v))
+    if (field === 'x' || field === 'y') {
+      return Math.min(1, Math.max(0, v))
+    }
+    if (v < 0) throw new CommentError('invalid', `an anchor's ${field} is at least 0`)
+    return Math.min(1, v)
   }
-  const anchor: ShellAnchor = { x: clamp(obj.x), y: clamp(obj.y) }
+  const anchor: ShellAnchor = { x: clamp(obj.x, 'x'), y: clamp(obj.y, 'y') }
+  const hasW = obj.w !== undefined && obj.w !== null
+  const hasH = obj.h !== undefined && obj.h !== null
+  if (hasW || hasH) {
+    if (!hasW || !hasH) {
+      throw new CommentError('invalid', 'an area anchor has both w and h')
+    }
+    anchor.w = clamp(obj.w, 'w')
+    anchor.h = clamp(obj.h, 'h')
+  }
   if (path) anchor.path = path
   if (name) anchor.name = name
   return anchor

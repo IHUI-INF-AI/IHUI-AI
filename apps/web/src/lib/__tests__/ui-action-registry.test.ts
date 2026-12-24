@@ -12,6 +12,7 @@ import {
   resolveUiTarget,
 } from '@/lib/ui-action-registry'
 import { __resetChatAttachments, rememberChatAttachment } from '@/lib/chat-attachment-registry'
+import { AI_CURSOR_EVENT, type AiCursorEventDetail } from '@/lib/ai-cursor'
 import { useChatDocRevisionStore } from '@/stores/chat-doc-revision'
 
 const navigateMock = vi.fn()
@@ -345,3 +346,41 @@ describe('describe / read', () => {
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+describe('全局 AI 光标事件', () => {
+  function captureCursorEvents(): AiCursorEventDetail[] {
+    const events: AiCursorEventDetail[] = []
+    window.addEventListener(AI_CURSOR_EVENT, (event) => {
+      events.push((event as CustomEvent<AiCursorEventDetail>).detail)
+    })
+    return events
+  }
+
+  it('click 目标元素时派发带坐标与点击标记的光标事件', async () => {
+    mount('<button id="save-btn" aria-label="保存设置">保存</button>')
+    const events = captureCursorEvents()
+    const r = await executeUiAction('click', { target: '#save-btn' })
+    expect(r.ok).toBe(true)
+    expect(events).toHaveLength(1)
+    expect(events[0]).toMatchObject({
+      action: 'click',
+      label: '正在点击',
+      click: true,
+    })
+    expect(Number.isFinite(events[0]!.x)).toBe(true)
+    expect(Number.isFinite(events[0]!.y)).toBe(true)
+  })
+
+  it('fill / submit / navigate / read 都有光标反馈', async () => {
+    mount('<form><input id="name" aria-label="名称" /><button type="submit">提交</button></form>')
+    const events = captureCursorEvents()
+    expect((await executeUiAction('fill', { target: '#name', value: '新名称' })).ok).toBe(true)
+    expect((await executeUiAction('submit', {})).ok).toBe(true)
+    expect((await executeUiAction('navigate', { path: '/settings/preferences' })).ok).toBe(true)
+    expect((await executeUiAction('read', {})).ok).toBe(true)
+    expect(events.map((e) => e.action)).toEqual(['fill', 'submit', 'navigate', 'read'])
+    expect(events[0]!.label).toBe('正在输入')
+    expect(events[2]!.label).toBe('正在打开页面')
+    expect(events[3]!.label).toBe('正在读取页面')
+  })
+})

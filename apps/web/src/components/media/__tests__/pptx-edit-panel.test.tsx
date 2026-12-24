@@ -431,6 +431,40 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     expect(table.rowHeights).toEqual([1080000, 1000000])
   })
 
+  it('支持设置表格对象超链接并随复制幻灯片一并写回', async () => {
+    const bytes = await makeTablePptx()
+    const saved: { blob: Blob; name: string }[] = []
+    render(
+      <PptxEditPanel
+        file={
+          new Blob([bytes], {
+            type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          })
+        }
+        name="表格链接验证.pptx"
+        onClose={() => {}}
+        onSaved={(blob, name) => {
+          saved.push({ blob, name })
+        }}
+      />,
+    )
+
+    const linkInput = await screen.findByTestId('pptx-edit-table-link-1-0')
+    fireEvent.change(linkInput, { target: { value: 'https://example.com/table' } })
+    expect(screen.getByText('已修改')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('pptx-edit-duplicate-slide'))
+    expect(screen.getByTestId('pptx-edit-table-link-2-0')).toBeTruthy()
+
+    fireEvent.click(screen.getByTestId('pptx-edit-save'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    const deck = await parsePptxVisual(await saved[0]!.blob.arrayBuffer())
+    expect(deck.slides).toHaveLength(2)
+    for (const slide of deck.slides) {
+      const table = slide.shapes.find((shape) => shape.kind === 'table')
+      expect(table?.hyperlink).toBe('https://example.com/table')
+    }
+  })
+
   it('支持修改当前幻灯片切换效果与速度并写回演示文稿', async () => {
     const bytes = await makePptx()
     const saved: { blob: Blob; name: string }[] = []
@@ -528,6 +562,37 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     expect(tableShape.rows).toHaveLength(3)
     expect(tableShape.rows[0]).toHaveLength(3)
     expect(tableShape.cellTexts[0]?.[0]).toBe('新表格内容')
+  })
+
+  it('支持为新增表格设置外部超链接并写回编辑稿', async () => {
+    const bytes = await makePptx()
+    const saved: { blob: Blob; name: string }[] = []
+    render(
+      <PptxEditPanel
+        file={
+          new Blob([bytes], {
+            type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          })
+        }
+        name="新增表格链接.pptx"
+        onClose={() => {}}
+        onSaved={(blob, name) => {
+          saved.push({ blob, name })
+        }}
+      />,
+    )
+
+    await screen.findByTestId('pptx-edit-add-table')
+    fireEvent.click(screen.getByTestId('pptx-edit-add-table'))
+    const linkInput = await screen.findByTestId('pptx-edit-table-link-1-1000')
+    fireEvent.change(linkInput, { target: { value: 'https://example.com/new-table' } })
+    fireEvent.click(screen.getByTestId('pptx-edit-save'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    const deck = await parsePptxVisual(await saved[0]!.blob.arrayBuffer())
+    const tableShape = deck.slides[0]?.shapes.find(
+      (shape) => shape.kind === 'table' && shape.name === '表格 1',
+    )
+    expect(tableShape?.hyperlink).toBe('https://example.com/new-table')
   })
 
   it('支持将当前幻灯片设为放映时隐藏并写回演示文稿', async () => {
@@ -634,6 +699,35 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     })
     const untouched = deck.slides[1]?.shapes[0]
     expect(untouched?.kind === 'text' && untouched.paragraphs[0]?.runs[0]?.text).toBe('第二页标题')
+  })
+
+  it('支持为新增文本框设置外部超链接并写回编辑稿', async () => {
+    const bytes = await makePptx()
+    const saved: { blob: Blob; name: string }[] = []
+    render(
+      <PptxEditPanel
+        file={
+          new Blob([bytes], {
+            type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          })
+        }
+        name="新增文本框链接.pptx"
+        onClose={() => {}}
+        onSaved={(blob, name) => {
+          saved.push({ blob, name })
+        }}
+      />,
+    )
+
+    await screen.findByTestId('pptx-edit-slide-1')
+    fireEvent.click(screen.getByTestId('pptx-edit-add-textbox'))
+    const linkInput = await screen.findByTestId('pptx-edit-text-link-1-1000')
+    fireEvent.change(linkInput, { target: { value: 'https://example.com/added-text' } })
+    fireEvent.click(screen.getByTestId('pptx-edit-save'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    const deck = await parsePptxVisual(await saved[0]!.blob.arrayBuffer())
+    const added = deck.slides[0]?.shapes.find((shape) => shape.name === '文本框 1')
+    expect(added?.hyperlink).toBe('https://example.com/added-text')
   })
 
   it('支持调整文本框位置与尺寸，并写回新增文本框的自定义位置', async () => {

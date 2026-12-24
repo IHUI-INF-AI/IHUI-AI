@@ -5,6 +5,7 @@
 'use client'
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
+import { useTranslations } from 'next-intl'
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useMutation } from '@tanstack/react-query'
@@ -75,6 +76,7 @@ interface Props {
 }
 
 export default function AutoReplyRuleForm({ accountId, rule, visible, onSaved, onDeleted }: Props) {
+  const t = useTranslations('admin.wechatAutoReplyForm')
   const [form, setForm] = React.useState<RuleForm>(EMPTY_RULE_FORM)
 
   React.useEffect(() => {
@@ -114,27 +116,27 @@ export default function AutoReplyRuleForm({ accountId, rule, visible, onSaved, o
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="text-body">{rule ? '编辑规则' : '新建规则'}</CardTitle>
+        <CardTitle className="text-body">{rule ? t('editRule') : t('createRule')}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
         {!visible ? (
           <p className="font-[weight:inherit] text-body text-muted-foreground">
-            从左侧选择规则，或点「新建规则」。
+            {t('chooseHint')}
           </p>
         ) : (
           <>
             <div className="grid grid-cols-1 gap-3 min-[760px]:grid-cols-2">
               <div className="space-y-1">
-                <Label htmlFor="wechat-rule-name">规则名</Label>
+                <Label htmlFor="wechat-rule-name">{t('ruleName')}</Label>
                 <Input
                   id="wechat-rule-name"
                   value={form.name}
                   onChange={(event) => setForm({ ...form, name: event.target.value })}
-                  placeholder="例如：报价自动回"
+                  placeholder={t('namePlaceholder')}
                 />
               </div>
               <div className="space-y-1">
-                <Label>匹配方式</Label>
+                <Label>{t('matchType')}</Label>
                 <Select
                   value={form.matchType}
                   onValueChange={(value) =>
@@ -145,17 +147,17 @@ export default function AutoReplyRuleForm({ accountId, rule, visible, onSaved, o
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="contains">包含任一关键词</SelectItem>
-                    <SelectItem value="exact">完全相等</SelectItem>
-                    <SelectItem value="prefix">前缀匹配</SelectItem>
-                    <SelectItem value="agent">AI 智能回复</SelectItem>
+                    <SelectItem value="contains">{t('matchContains')}</SelectItem>
+                    <SelectItem value="exact">{t('matchExact')}</SelectItem>
+                    <SelectItem value="prefix">{t('matchPrefix')}</SelectItem>
+                    <SelectItem value="agent">{t('matchAgent')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
             </div>
             <div className="space-y-1">
               <Label htmlFor="wechat-rule-keywords">
-                {form.matchType === 'agent' ? '触发关键词（留空=全部消息）' : '关键词（逗号分隔）'}
+                {form.matchType === 'agent' ? t('keywordsAgent') : t('keywords')}
               </Label>
               <Input
                 id="wechat-rule-keywords"
@@ -163,14 +165,14 @@ export default function AutoReplyRuleForm({ accountId, rule, visible, onSaved, o
                 onChange={(event) => setForm({ ...form, keywords: event.target.value })}
                 placeholder={
                   form.matchType === 'agent'
-                    ? '留空接管全部；填「报价, 价格」只在这些词出现时触发'
-                    : '报价, 价格, quote'
+                    ? t('keywordsAgentPlaceholder')
+                    : t('keywordsPlaceholder')
                 }
               />
             </div>
             <div className="space-y-1">
               <Label htmlFor="wechat-rule-reply">
-                {form.matchType === 'agent' ? '人设 / 系统提示词' : '回复正文'}
+                {form.matchType === 'agent' ? t('replyAgent') : t('reply')}
               </Label>
               <Textarea
                 id="wechat-rule-reply"
@@ -181,20 +183,19 @@ export default function AutoReplyRuleForm({ accountId, rule, visible, onSaved, o
                 className="font-[weight:inherit] w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-body outline-none focus:border-line-focus"
                 placeholder={
                   form.matchType === 'agent'
-                    ? '例如：你是智汇 AI 的客服，语气专业、简短；先回答问题，再引导对方留下需求。不确定的价格不要乱报。'
-                    : '收到，稍后发您报价单；写 {{knowledge}} 则按知识库检索结果回复。'
+                    ? t('replyAgentPlaceholder')
+                    : t('replyPlaceholderA') + '{{knowledge}}' + t('replyPlaceholderB')
                 }
               />
               {form.matchType === 'agent' ? (
                 <p className="font-[weight:inherit] text-label text-muted-foreground">
-                  AI 模式会带上最近 30 条会话上下文，并自动检索该账号的知识库，再调用 IHUI 的 LLM
-                  网关；仍走白名单、敏感词、限流与审计。群聊建议配合关键词和冷却秒数，避免刷屏。
+                  {t('agentHint')}
                 </p>
               ) : null}
             </div>
             <div className="grid grid-cols-1 gap-3 min-[760px]:grid-cols-3">
               <div className="space-y-1">
-                <Label>作用范围</Label>
+                <Label>{t('scope')}</Label>
                 <Select
                   value={form.scope}
                   onValueChange={(value) =>
@@ -205,14 +206,14 @@ export default function AutoReplyRuleForm({ accountId, rule, visible, onSaved, o
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">全部</SelectItem>
-                    <SelectItem value="private">仅私聊</SelectItem>
-                    <SelectItem value="group">仅群聊</SelectItem>
+                    <SelectItem value="all">{t('scopeAll')}</SelectItem>
+                    <SelectItem value="private">{t('scopePrivate')}</SelectItem>
+                    <SelectItem value="group">{t('scopeGroup')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-1">
-                <Label htmlFor="wechat-rule-cooldown">冷却秒数</Label>
+                <Label htmlFor="wechat-rule-cooldown">{t('cooldown')}</Label>
                 <Input
                   id="wechat-rule-cooldown"
                   type="number"
@@ -231,15 +232,15 @@ export default function AutoReplyRuleForm({ accountId, rule, visible, onSaved, o
                   onCheckedChange={(enabled) => setForm({ ...form, enabled })}
                   size="sm"
                 />
-                <Label htmlFor="wechat-rule-enabled">立即启用</Label>
+                <Label htmlFor="wechat-rule-enabled">{t('enabled')}</Label>
               </div>
             </div>
             {saveMutation.isError ? (
               <AiAlert
                 ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
                 variant="danger"
-                title="保存失败"
-                description={toFriendlyOr(saveMutation.error, '未知错误')}
+                title={t('saveFailed')}
+                description={toFriendlyOr(saveMutation.error, t('unknownError'))}
               />
             ) : null}
             <div className="flex items-center gap-2">
@@ -252,7 +253,7 @@ export default function AutoReplyRuleForm({ accountId, rule, visible, onSaved, o
                 ) : (
                   <Save className="mr-1 h-4 w-4" />
                 )}
-                保存
+                {t('save')}
               </Button>
               {rule ? (
                 <RowDeleteButton
@@ -262,7 +263,7 @@ export default function AutoReplyRuleForm({ accountId, rule, visible, onSaved, o
                   tone="default"
                   iconClassName="mr-1 h-4 w-4"
                 >
-                  删除
+                  {t('delete')}
                 </RowDeleteButton>
               ) : null}
             </div>

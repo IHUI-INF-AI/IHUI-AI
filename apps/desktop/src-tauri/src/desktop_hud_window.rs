@@ -114,15 +114,23 @@ fn can_switch_input_mode(voice_state: &str) -> bool {
     matches!(voice_state, "listening" | "thinking" | "speaking")
 }
 
-/// 在已有状态上翻转语音/打字模式:只有语音会话能收发文字回合时允许;
-/// 进入打字模式一并静音麦克风,切回语音解除静音(与官方 Cmd+D 切回复听一致)。
+/// 待命时也能先用打字开场(官方 Windows/Mac 打字请求入口),连接中/出错时不抢焦点。
+fn can_open_typing_mode(voice_state: &str) -> bool {
+    voice_state == "idle" || can_switch_input_mode(voice_state)
+}
+
+/// 在已有状态上翻转语音/打字模式:待命或语音会话能收发文字回合时允许;
+/// 语音会话内进入打字模式一并静音麦克风,待命打字开场不动麦克风(本就没有语音会话)。
 fn toggle_typing_mode_in_state(st: &mut HudState) -> Option<bool> {
-    if !can_switch_input_mode(&st.voice_state) {
+    if !can_open_typing_mode(&st.voice_state) {
         return None;
     }
     let next = !st.typing_mode;
     st.typing_mode = next;
-    st.muted = next;
+    st.muted = next && can_switch_input_mode(&st.voice_state);
+    if next {
+        st.auto_hide_when_idle = false;
+    }
     Some(next)
 }
 
@@ -441,7 +449,7 @@ fn ensure_hud_idle_reaper(app: &AppHandle) {
         .spawn(move || loop {
             std::thread::sleep(Duration::from_millis(500));
             let pending = match HUD_STATE.lock() {
-                Ok(st) => st.voice_state == "idle" && st.auto_hide_when_idle,
+                Ok(st) => st.voice_state == "idle" && st.auto_hide_when_idle && !st.typing_mode,
                 Err(_) => false,
             };
             if !pending || computer_busy_or_paused() {
@@ -449,7 +457,8 @@ fn ensure_hud_idle_reaper(app: &AppHandle) {
             }
             let should_hide = match HUD_STATE.lock() {
                 Ok(mut st) => {
-                    let hide = should_auto_hide_hud(&st.voice_state, st.auto_hide_when_idle, false);
+                    let hide = !st.typing_mode
+                        && should_auto_hide_hud(&st.voice_state, st.auto_hide_when_idle, false);
                     if hide {
                         st.auto_hide_when_idle = false;
                     }
@@ -647,47 +656,51 @@ fn focus_hud_window(app: &AppHandle) {
     }
 }
 
-/// 切换语音/打字模式(仅语音会话能收发文字回合时允许)。
-/// 进入打字模式:记住当前前台窗口、静音麦克风、把焦点交给 HUD 文字框;
-/// 切回语音:取消静音、把焦点还给进入前的前台窗口,草稿保留在 HUD 输入框里不丢。
+/// 切换语音/打字模式(待命打字开场或语音会话内切换都允许)。
+/// 进入打字模式:记住当前前台窗口、语音活跃时静音麦克风、把焦点交给 HUD 文字框;
+/// 切回语音或收起:取消静音、把焦点还给进入前的前台窗口,草稿保留在 HUD 输入框里不丢。
 fn set_hud_typing_mode(app: &AppHandle, on: bool) {
     if on {
         let foreground = capture_foreign_foreground(app);
-        let changed = match HUD_STATE.lock() {
+        let (changed, voice_active) = match HUD_STATE.lock() {
             Ok(mut st) => {
-                if !can_switch_input_mode(&st.voice_state) || st.typing_mode {
-                    false
+                if !can_open_typing_mode(&st.voice_state) || st.typing_mode {
+                    (false, false)
                 } else {
+                    let voice_active = can_switch_input_mode(&st.voice_state);
                     st.typing_mode = true;
-                    st.muted = true;
+                    st.muted = voice_active;
                     st.typing_prev_foreground = foreground;
-                    true
+                    st.auto_hide_when_idle = false;
+                    (true, voice_active)
                 }
             }
-            Err(_) => false,
+            Err(_) => (false, false),
         };
         if !changed {
             return;
         }
-        emit_hud_mute_state(app, true);
+        if voice_active {
+            emit_hud_mute_state(app, true);
+        }
         focus_hud_window(app);
         return;
     }
-    let (previous_foreground, changed) = match HUD_STATE.lock() {
+    let (previous_foreground, was_muted) = match HUD_STATE.lock() {
         Ok(mut st) => {
-            let was_active = st.typing_mode || st.muted;
+            let was_muted = st.muted;
             let previous = st.typing_prev_foreground;
             st.typing_mode = false;
             st.muted = false;
             st.typing_prev_foreground = 0;
-            (previous, was_active)
+            (previous, was_muted)
         }
         Err(_) => return,
     };
     if previous_foreground != 0 {
         restore_foreground(previous_foreground);
     }
-    if changed {
+    if was_muted {
         emit_hud_mute_state(app, false);
     }
 }
@@ -703,7 +716,7 @@ fn exit_hud_typing_mode_if_active(app: &AppHandle) {
 }
 
 /// 全局快捷键切换语音/打字模式(Windows 等价 Mac 的 Cmd+D):
-/// 只在 HUD 可见且语音会话处于可收发文字回合的状态时生效,不抢隐藏窗口的焦点。
+/// HUD 可见且待命或语音会话可收发文字回合时生效;待命时直接打开打字开场,不抢隐藏窗口的焦点。
 pub fn toggle_hud_input_mode_from_shortcut(app: &AppHandle) {
     let visible = app
         .get_webview_window(HUD_WINDOW_LABEL)
@@ -714,7 +727,7 @@ pub fn toggle_hud_input_mode_from_shortcut(app: &AppHandle) {
     }
     let next = match HUD_STATE.lock() {
         Ok(st) => {
-            if !can_switch_input_mode(&st.voice_state) {
+            if !can_open_typing_mode(&st.voice_state) {
                 return;
             }
             !st.typing_mode
@@ -818,7 +831,8 @@ pub fn apply_hud_shortcut(app: &AppHandle, raw: &str) -> Result<String, String> 
 fn mark_computer_activity(st: &mut HudState) -> bool {
     if st.voice_state == "idle" {
         st.dismissed = false;
-        st.auto_hide_when_idle = true;
+        // 待命打字开场时别挂自动收起标记,否则电脑操作刚结束就会把用户正在打字的输入框藏掉。
+        st.auto_hide_when_idle = !st.typing_mode;
     }
     !st.dismissed
 }
@@ -850,7 +864,8 @@ pub fn desktop_hud_voice_update(
         let mut st = HUD_STATE
             .lock()
             .map_err(|_| "HUD 状态锁异常".to_string())?;
-        let was_inactive = st.voice_state == "idle";
+        let prev_state = st.voice_state.clone();
+        let was_inactive = prev_state == "idle";
         let becoming_active = normalized != "idle";
         if becoming_active && was_inactive {
             st.dismissed = false;
@@ -858,15 +873,16 @@ pub fn desktop_hud_voice_update(
             st.typing_mode = false;
             st.typing_prev_foreground = 0;
         }
-        // 语音离开可收发文字回合的状态(连接中/出错)时退出打字模式,避免麦克风被锁在静音。
+        // 语音离开可收发文字回合的状态(连接中/出错)时退出打字模式,避免麦克风被锁在静音;
+        // 待命打字开场期间重复上报 idle 时保留打字框,不把用户刚打开的开场输入关掉。
+        let keep_idle_typing = was_inactive && !becoming_active && st.typing_mode;
         let mut auto_unmute = false;
-        if st.typing_mode && !can_switch_input_mode(normalized) {
+        if st.typing_mode && !can_switch_input_mode(normalized) && !keep_idle_typing {
+            auto_unmute = st.muted;
             st.typing_mode = false;
             st.muted = false;
             st.typing_prev_foreground = 0;
-            auto_unmute = true;
         }
-        let prev_state = st.voice_state.clone();
         st.voice_state = normalized.to_string();
         st.volume = volume;
         st.caption = if normalized == "idle" { String::new() } else { caption.clone() };
@@ -874,11 +890,13 @@ pub fn desktop_hud_voice_update(
         if normalized == "idle" {
             st.dismissed = false;
             st.muted = false;
-            st.typing_mode = false;
-            st.typing_prev_foreground = 0;
+            if !keep_idle_typing {
+                st.typing_mode = false;
+                st.typing_prev_foreground = 0;
+            }
             let busy = computer_busy_or_paused();
-            st.auto_hide_when_idle = busy;
-            (false, !busy, auto_unmute)
+            st.auto_hide_when_idle = busy && !keep_idle_typing;
+            (false, !busy && !keep_idle_typing, auto_unmute)
         } else {
             st.auto_hide_when_idle = false;
             (!st.dismissed, false, auto_unmute)
@@ -972,19 +990,39 @@ pub(crate) fn normalize_hud_voice_text(text: &str) -> Result<String, String> {
     Ok(trimmed.to_string())
 }
 
-/// HUD 本地口令未命中时,把原话投递给主窗口对话输入框(仍需用户自行确认发送)。
+/// HUD 本地口令未命中时,把原话投递给主窗口对话输入框(默认仍需用户自行确认发送);
+/// 待命打字开场传 autoSend=true 时,主窗沿用既有 draftInput+draftAutoSend 通道直接发起任务。
 #[tauri::command]
-pub fn desktop_hud_ask(app: AppHandle, text: String) -> Result<Value, String> {
+pub fn desktop_hud_ask(
+    app: AppHandle,
+    text: String,
+    auto_send: Option<bool>,
+) -> Result<Value, String> {
     let text = normalize_hud_ask(&text)?;
+    let auto_send = auto_send.unwrap_or(false);
     let Some(main) = app.get_webview_window("main") else {
         return Err("主窗口不可用".to_string());
     };
+    if auto_send {
+        if let Ok(mut st) = HUD_STATE.lock() {
+            st.typing_mode = false;
+            st.muted = false;
+            st.typing_prev_foreground = 0;
+            st.auto_hide_when_idle = false;
+        }
+    }
     let _ = main.unminimize();
     let _ = main.show();
     let _ = main.set_focus();
-    main.emit("desktop-hud-ask", json!({ "text": text }))
-        .map_err(|err| format!("没送到主窗口: {err}"))?;
-    Ok(json!({ "ok": true, "text": text }))
+    main.emit(
+        "desktop-hud-ask",
+        json!({ "text": text, "autoSend": auto_send }),
+    )
+    .map_err(|err| format!("没送到主窗口: {err}"))?;
+    if auto_send {
+        hide_hud_window(&app);
+    }
+    Ok(json!({ "ok": true, "text": text, "autoSend": auto_send }))
 }
 
 /// 实时语音会话关闭(用户点关闭浮层/组件卸载/停止)。电脑控制仍在进行或处于接管/急停时保留 HUD。
@@ -1097,8 +1135,8 @@ pub fn desktop_hud_action(app: AppHandle, action: String) -> Result<Value, Strin
                 .lock()
                 .map(|st| st.voice_state.clone())
                 .unwrap_or_default();
-            if !can_switch_input_mode(&voice_state) {
-                return Err("语音会话进行时才能切到打字模式".to_string());
+            if !can_open_typing_mode(&voice_state) {
+                return Err("待命或语音会话进行时才能切到打字模式".to_string());
             }
             set_hud_typing_mode(&app, true);
         }
@@ -1332,6 +1370,14 @@ mod tests {
         assert!(!idle.dismissed);
         assert!(idle.auto_hide_when_idle);
 
+        // 待命打字开场中输入框不能被电脑活动收尾逻辑挂上自动收起。
+        let mut idle_typing = HudState {
+            typing_mode: true,
+            ..HudState::default()
+        };
+        assert!(mark_computer_activity(&mut idle_typing));
+        assert!(!idle_typing.auto_hide_when_idle);
+
         let mut listening = HudState {
             voice_state: "listening".to_string(),
             dismissed: true,
@@ -1376,8 +1422,8 @@ mod tests {
     }
 
     #[test]
-    fn typing_mode_only_switches_while_voice_can_send_text_turns() {
-        for state in ["idle", "connecting", "error"] {
+    fn typing_mode_switch_allows_idle_opening_and_active_voice_without_idle_mute() {
+        for state in ["connecting", "error"] {
             let mut st = HudState {
                 voice_state: state.to_string(),
                 ..HudState::default()
@@ -1386,6 +1432,19 @@ mod tests {
             assert!(!st.typing_mode);
             assert!(!st.muted);
         }
+        // 待命时按 Ctrl+Alt+D 可直接打字开场:不静音(本就没有语音会话),也不让自动收起把输入框藏掉。
+        let mut idle = HudState {
+            voice_state: "idle".to_string(),
+            auto_hide_when_idle: true,
+            ..HudState::default()
+        };
+        assert_eq!(toggle_typing_mode_in_state(&mut idle), Some(true));
+        assert!(idle.typing_mode);
+        assert!(!idle.muted);
+        assert!(!idle.auto_hide_when_idle);
+        assert_eq!(toggle_typing_mode_in_state(&mut idle), Some(false));
+        assert!(!idle.typing_mode);
+        assert!(!idle.muted);
         for state in ["listening", "thinking", "speaking"] {
             let mut st = HudState {
                 voice_state: state.to_string(),

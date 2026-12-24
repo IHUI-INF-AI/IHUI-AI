@@ -1056,6 +1056,72 @@ describe('pptx-revision', () => {
     expect(xml).toContain('&amp; &lt;900&gt;')
   })
 
+  it('新增表格支持外部超链接并在普通页与空白页写回关系', async () => {
+    const original = await makePptx()
+    const result = await patchPptxEdits(original, {
+      deck: [
+        {
+          kind: 'keep',
+          sourceIndex: 1,
+          addedTables: [
+            {
+              name: '链接表',
+              rowCount: 1,
+              colCount: 1,
+              cells: [{ row: 0, col: 0, text: '单元格' }],
+              hyperlink: 'https://example.com/new-table',
+            },
+          ],
+        },
+        { kind: 'keep', sourceIndex: 2 },
+        {
+          kind: 'blank',
+          title: '链接表格页',
+          addedTables: [
+            {
+              name: '空白页表',
+              rowCount: 1,
+              colCount: 1,
+              cells: [{ row: 0, col: 0, text: '空白页' }],
+              hyperlink: 'mailto:blank-table@example.com',
+            },
+          ],
+        },
+      ],
+    })
+    expect(result.reason).toBeUndefined()
+    const seed = await extractPptxEditorSeed(result.bytes!.buffer as ArrayBuffer)
+    expect(seed.slides[0]?.tables.find((table) => table.name === '链接表')?.hyperlink).toBe(
+      'https://example.com/new-table',
+    )
+    expect(seed.slides[2]?.tables.find((table) => table.name === '空白页表')?.hyperlink).toBe(
+      'mailto:blank-table@example.com',
+    )
+    const zip = await JSZip.loadAsync(result.bytes!)
+    expect(await zip.file('ppt/slides/_rels/slide1.xml.rels')!.async('string')).toContain(
+      'relationships/hyperlink',
+    )
+
+    const invalid = await patchPptxEdits(original, {
+      deck: [
+        {
+          kind: 'keep',
+          sourceIndex: 1,
+          addedTables: [
+            {
+              rowCount: 1,
+              colCount: 1,
+              cells: [{ row: 0, col: 0, text: '坏链接' }],
+              hyperlink: 'javascript:alert(1)',
+            },
+          ],
+        },
+      ],
+    })
+    expect(invalid.changed).toBe(0)
+    expect(invalid.reason).toBe('hyperlink-invalid')
+  })
+
   it('在新增空白幻灯片中插入表格并写回合并单元格', async () => {
     const original = await makePptx()
     const result = await patchPptxEdits(original, {
@@ -1162,6 +1228,45 @@ describe('pptx-revision', () => {
     })
     expect(result.changed).toBe(0)
     expect(result.reason).toBe('cell-missing')
+  })
+
+  it('写回表格对象外部超链接，支持读取、清除并拒绝非法地址', async () => {
+    const original = await makeTablePptx()
+    const linked = await patchPptxEdits(original, {
+      tableGeometry: [
+        {
+          slideIndex: 1,
+          sourceIndex: 0,
+          hyperlink: 'https://example.com/table?a=1&b=2',
+        },
+      ],
+    })
+    expect(linked.reason).toBeUndefined()
+    expect(linked.changed).toBe(1)
+    const linkedDeck = await parsePptxVisual(linked.bytes!.buffer as ArrayBuffer)
+    const linkedTable = linkedDeck.slides[0]?.shapes.find((shape) => shape.kind === 'table')
+    expect(linkedTable?.hyperlink).toBe('https://example.com/table?a=1&b=2')
+    const linkedZip = await JSZip.loadAsync(linked.bytes!)
+    const linkedRels = await linkedZip.file('ppt/slides/_rels/slide1.xml.rels')!.async('string')
+    expect(linkedRels).toContain('relationships/hyperlink')
+    const linkedXml = await linkedZip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(linkedXml).toContain('a:hlinkClick')
+
+    const cleared = await patchPptxEdits(linked.bytes!.buffer as ArrayBuffer, {
+      tableGeometry: [{ slideIndex: 1, sourceIndex: 0, hyperlink: null }],
+    })
+    expect(cleared.reason).toBeUndefined()
+    expect(cleared.changed).toBe(1)
+    const clearedDeck = await parsePptxVisual(cleared.bytes!.buffer as ArrayBuffer)
+    expect(clearedDeck.slides[0]?.shapes.find((shape) => shape.kind === 'table')?.hyperlink).toBe(
+      undefined,
+    )
+
+    const invalid = await patchPptxEdits(original, {
+      tableGeometry: [{ slideIndex: 1, sourceIndex: 0, hyperlink: 'javascript:alert(1)' }],
+    })
+    expect(invalid.changed).toBe(0)
+    expect(invalid.reason).toBe('hyperlink-invalid')
   })
 
   it('表格至少保留一行一列，越界结构操作返回可读原因', async () => {
@@ -1387,6 +1492,63 @@ describe('pptx-revision', () => {
     })
     expect(missingDelete.reason).toBe('slide-missing')
     expect(missingDelete.bytes).toBeUndefined()
+  })
+
+  it('新增文本框与空白页文本框支持外部超链接并写回关系', async () => {
+    const original = await makeStructuralPptx()
+    const result = await patchPptxEdits(original, {
+      deck: [
+        {
+          kind: 'keep',
+          sourceIndex: 1,
+          addedTextBoxes: [
+            {
+              name: '链接文本',
+              text: '访问官网',
+              hyperlink: 'https://example.com/new-text',
+            },
+          ],
+        },
+        {
+          kind: 'blank',
+          title: '链接页',
+          extraTextBoxes: [{ text: '空白页链接', hyperlink: 'mailto:blank@example.com' }],
+        },
+      ],
+    })
+    expect(result.reason).toBeUndefined()
+    const deck = await parsePptxVisual(result.bytes!.buffer as ArrayBuffer)
+    const addedText = deck.slides[0]?.shapes.find((shape) => shape.name === '链接文本')
+    expect(addedText?.hyperlink).toBe('https://example.com/new-text')
+    const blankExtra = deck.slides[1]?.shapes.find(
+      (shape) =>
+        shape.kind === 'text' &&
+        shape.paragraphs.some((p) => p.runs.some((run) => run.text === '空白页链接')),
+    )
+    expect(blankExtra?.hyperlink).toBe('mailto:blank@example.com')
+    const zip = await JSZip.loadAsync(result.bytes!)
+    expect(await zip.file('ppt/slides/_rels/slide1.xml.rels')!.async('string')).toContain(
+      'relationships/hyperlink',
+    )
+    const blankPath = deck.slides[1]?.slidePath ?? ''
+    const blankBase = blankPath.slice(blankPath.lastIndexOf('/') + 1)
+    expect(blankPath).not.toBe('')
+    expect(await zip.file(`ppt/slides/_rels/${blankBase}.rels`)!.async('string')).toContain(
+      'relationships/hyperlink',
+    )
+    expect(await zip.file(blankPath)!.async('string')).toContain('a:hlinkClick')
+
+    const invalid = await patchPptxEdits(original, {
+      deck: [
+        {
+          kind: 'keep',
+          sourceIndex: 1,
+          addedTextBoxes: [{ text: '坏链接', hyperlink: 'javascript:alert(1)' }],
+        },
+      ],
+    })
+    expect(invalid.changed).toBe(0)
+    expect(invalid.reason).toBe('hyperlink-invalid')
   })
 
   it('调整文本框位置与尺寸：只改几何不改文字格式，新增文本框也可指定位置尺寸', async () => {

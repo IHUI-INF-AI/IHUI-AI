@@ -206,10 +206,11 @@ export function GlobalHooksProvider({ children }: { children: React.ReactNode })
   // 桌面协作条 HUD 本地口令未命中时,把原话带到对话输入框;不在对话页则先存下再跳过去。
   React.useEffect(() => {
     const onHudAsk = (event: Event) => {
-      const text = (event as CustomEvent<{ text?: string }>).detail?.text?.trim()
+      const detail = (event as CustomEvent<{ text?: string; autoSend?: boolean }>).detail
+      const text = detail?.text?.trim()
       if (!text) return
       if (!pathname?.startsWith('/chat')) {
-        storePendingHudAsk(text)
+        storePendingHudAsk(text, detail?.autoSend === true)
         router.push('/chat')
       }
     }

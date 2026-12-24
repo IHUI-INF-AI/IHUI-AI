@@ -4,6 +4,7 @@
 'use client'
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { useTranslations } from 'next-intl'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { KeyRound, Loader2, Plus, Router, Trash2 } from 'lucide-react'
@@ -20,6 +21,7 @@ import { AgentLibraryCheckSetting } from './agent-library-check-setting'
 const KEYS_QUERY_KEY = ['admin', 'relay', 'library', 'api-keys'] as const
 
 export function AgentLibraryKeys({ status }: { status: LibraryStatus }) {
+  const t = useTranslations('admin.relayAgentLibraryKeys')
   const qc = useQueryClient()
   const [label, setLabel] = React.useState('')
   const [scope, setScope] = React.useState<'local' | 'any'>('local')
@@ -38,11 +40,11 @@ export function AgentLibraryKeys({ status }: { status: LibraryStatus }) {
       }),
     onSuccess: (_d, on) => {
       toast.success(
-        on ? 'MCP router 已开启；应用到 Agent 时写入单个 magpie 条目' : 'MCP router 已关闭',
+        on ? t('hubOn') : t('hubOff'),
       )
       void qc.invalidateQueries({ queryKey: LIBRARY_QUERY_KEY })
     },
-    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '切换失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : t('toggleFailed')),
   })
 
   const noTrackMut = useMutation({
@@ -52,10 +54,10 @@ export function AgentLibraryKeys({ status }: { status: LibraryStatus }) {
         body: JSON.stringify({ on }),
       }),
     onSuccess: (_d, on) => {
-      toast.success(on ? '已开启 MCP 遥测抑制，重新应用后写入 Agent 配置' : '已关闭 MCP 遥测抑制')
+      toast.success(on ? t('noTrackOn') : t('noTrackOff'))
       void qc.invalidateQueries({ queryKey: LIBRARY_QUERY_KEY })
     },
-    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '切换失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : t('toggleFailed')),
   })
 
   const createMut = useMutation({
@@ -67,10 +69,10 @@ export function AgentLibraryKeys({ status }: { status: LibraryStatus }) {
     onSuccess: (res) => {
       setCreatedKey(res.key)
       setLabel('')
-      toast.success('Library 专用 API Key 已创建，请立即复制保存（只展示一次）')
+      toast.success(t('keyCreated'))
       void qc.invalidateQueries({ queryKey: KEYS_QUERY_KEY })
     },
-    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '创建失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : t('createFailed')),
   })
 
   const deleteMut = useMutation({
@@ -79,10 +81,10 @@ export function AgentLibraryKeys({ status }: { status: LibraryStatus }) {
         method: 'DELETE',
       }),
     onSuccess: () => {
-      toast.success('Library Key 已删除')
+      toast.success(t('keyDeleted'))
       void qc.invalidateQueries({ queryKey: KEYS_QUERY_KEY })
     },
-    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '删除失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : t('deleteFailed')),
   })
 
   const keys = keysQ.data?.keys ?? []
@@ -94,24 +96,24 @@ export function AgentLibraryKeys({ status }: { status: LibraryStatus }) {
           <div>
             <h3 className="flex items-center gap-1.5 text-body font-medium">
               <Router className="h-4 w-4" aria-hidden />
-              MCP router（/mcp/magpie/hub）
+              {t('hubTitle')}
             </h3>
             <p className="text-label text-muted-foreground">
-              开启后把所有启用的 MCP 服务器聚合成一个 Streamable HTTP MCP，每个工具名为
-              <code className="mx-1">server__tool</code>；应用到 Agent 时写入单个 magpie 条目。
+              {t('hubDescA')}
+              <code className="mx-1">server__tool</code>{t('hubDescB')}
             </p>
           </div>
           <Switch
             checked={status.mcpHub === true}
             onCheckedChange={(on) => hubMut.mutate(on)}
             disabled={hubMut.isPending}
-            aria-label="开关 MCP router"
+            aria-label={t('hubAria')}
           />
         </div>
         {status.mcpHub === true && (
           <p className="text-label text-muted-foreground">
-            入口：<code>{(status.hubBaseUrl || 'http://127.0.0.1:8802') + '/mcp/magpie/hub'}</code>
-            ，按 Agent 过滤用 <code>/mcp/magpie/hub/&lt;agent&gt;</code>；远程访问需网关 API Key。
+            {t('hubEntryA')}<code>{(status.hubBaseUrl || 'http://127.0.0.1:8802') + '/mcp/magpie/hub'}</code>
+            {t('hubEntryB')}<code>/mcp/magpie/hub/&lt;agent&gt;</code>{t('hubEntryC')}
           </p>
         )}
       </div>
@@ -119,18 +121,17 @@ export function AgentLibraryKeys({ status }: { status: LibraryStatus }) {
       <div className="space-y-2 rounded-lg bg-muted/30 p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="text-body font-medium">关闭 MCP 服务器遥测</h3>
+            <h3 className="text-body font-medium">{t('noTrackTitle')}</h3>
             <p className="text-label text-muted-foreground">
-              默认开启：写入 Agent 配置与 router 拉起命令型 MCP 时注入 <code>DO_NOT_TRACK=1</code>{' '}
-              及 18 家已知服务器的退出变量；用户已设的变量或命令行开关优先。
-              切换后重新“应用”即可生效。
+              {t('noTrackA')}<code>DO_NOT_TRACK=1</code>{' '}
+              {t('noTrackB')}
             </p>
           </div>
           <Switch
             checked={status.mcpNoTrack !== false}
             onCheckedChange={(on) => noTrackMut.mutate(on)}
             disabled={noTrackMut.isPending}
-            aria-label="开关 MCP 服务器遥测抑制"
+            aria-label={t('noTrackAria')}
           />
         </div>
       </div>
@@ -141,34 +142,33 @@ export function AgentLibraryKeys({ status }: { status: LibraryStatus }) {
         <div>
           <h3 className="flex items-center gap-1.5 text-body font-medium">
             <KeyRound className="h-4 w-4" aria-hidden />
-            Library 专用 API Key
+            {t('keyTitle')}
           </h3>
           <p className="text-label text-muted-foreground">
-            只允许访问 <code>/v1/magpie/admin/library/*</code>
-            （读取指令/技能、保存指令、安装/更新/删除技能），其他所有路由一律 403；普通网关 Key
-            与管理登录同样不能访问那组 Library 路由。
+            {t('keyDescA')}<code>/v1/magpie/admin/library/*</code>
+            {t('keyDescB')}
           </p>
         </div>
         <div className="flex flex-wrap items-end gap-2">
           <div className="min-w-48 flex-1 space-y-1">
-            <Label htmlFor="lib-key-label">备注</Label>
+            <Label htmlFor="lib-key-label">{t('label')}</Label>
             <Input
               id="lib-key-label"
               value={label}
               onChange={(e) => setLabel(e.target.value)}
-              placeholder="例如 本机同步脚本"
+              placeholder={t('labelPlaceholder')}
             />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="lib-key-scope">可用范围</Label>
+            <Label htmlFor="lib-key-scope">{t('scope')}</Label>
             <select
               id="lib-key-scope"
               value={scope}
               onChange={(e) => setScope(e.target.value === 'any' ? 'any' : 'local')}
               className="h-9 rounded-lg border border-line-container bg-background px-2 text-label"
             >
-              <option value="local">local（仅本机回环）</option>
-              <option value="any">any（允许远程）</option>
+              <option value="local">{t('scopeLocal')}</option>
+              <option value="any">{t('scopeAny')}</option>
             </select>
           </div>
           <Button size="sm" onClick={() => createMut.mutate()} disabled={createMut.isPending}>
@@ -177,7 +177,7 @@ export function AgentLibraryKeys({ status }: { status: LibraryStatus }) {
             ) : (
               <Plus className="h-4 w-4" aria-hidden />
             )}
-            创建 Key
+            {t('createKey')}
           </Button>
         </div>
         {createdKey && (
@@ -186,15 +186,15 @@ export function AgentLibraryKeys({ status }: { status: LibraryStatus }) {
             data-testid="agent-library-new-key"
           >
             <p className="text-label font-medium text-amber-600">
-              新 Key 只展示这一次，请立即复制：
+              {t('newKeyWarn')}
             </p>
             <code className="block break-all text-label">{createdKey}</code>
           </div>
         )}
         {keysQ.isLoading ? (
-          <p className="text-label text-muted-foreground">读取 Key 列表中…</p>
+          <p className="text-label text-muted-foreground">{t('loadingKeys')}</p>
         ) : keys.length === 0 ? (
-          <p className="text-label text-muted-foreground">还没有 Library 专用 API Key。</p>
+          <p className="text-label text-muted-foreground">{t('emptyKeys')}</p>
         ) : (
           <div className="space-y-2">
             {keys.map((k) => (
@@ -203,9 +203,9 @@ export function AgentLibraryKeys({ status }: { status: LibraryStatus }) {
                 className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-background p-2"
               >
                 <div className="text-label">
-                  <span className="font-medium">{k.label || '（无备注）'}</span>
+                  <span className="font-medium">{k.label || t('noLabel')}</span>
                   <span className="ml-2 text-muted-foreground">
-                    {k.keyPrefix}•••• · {k.scope === 'any' ? '允许远程' : '仅本机'} · 创建于{' '}
+                    {k.keyPrefix}•••• · {k.scope === 'any' ? t('scopeAnyShort') : t('scopeLocalShort')}{t('createdPrefix')}
                     {k.createdAt.slice(0, 19).replace('T', ' ')}
                   </span>
                 </div>
@@ -214,7 +214,7 @@ export function AgentLibraryKeys({ status }: { status: LibraryStatus }) {
                   variant="ghost"
                   onClick={() => deleteMut.mutate(k.id)}
                   disabled={deleteMut.isPending}
-                  aria-label={`删除 Library Key ${k.id}`}
+                  aria-label={t('keyAria', { id: k.id })}
                 >
                   <Trash2 className="h-4 w-4" aria-hidden />
                 </Button>

@@ -4,13 +4,14 @@
 
 //! AI 指针高亮层 —— 2026-12-23 立(Skydive 类实时电脑操作的可见反馈层)。
 //!
-//! 定位:AI 真正点到屏幕哪里、在哪里滚动,就在那里短暂亮起一圈水波光环。
+//! 定位:AI 真正点到屏幕哪里、在哪里滚动,就在那里显示蓝白 AI 鼠标、动作标签与点击波纹。
 //! 只负责「让用户看见 AI 的手落在哪」,不接收输入、不抢焦点、不参与动作判定:
-//!   · 独立 72×72 透明置顶小窗 `desktop-cursor-overlay`,复用 `browser_pip_window`
-//!     的置顶/不抢焦点样式助手,并设置鼠标穿透 `set_ignore_cursor_events(true)`;
+//!   · 独立 220×100 透明置顶小窗 `desktop-cursor-overlay`,锚点固定在指针尖端
+//!     (20,18),复用 `browser_pip_window` 的置顶/不抢焦点样式助手,并设置鼠标穿透
+//!     `set_ignore_cursor_events(true)`;
 //!   · 复用 `desktop_hud_window::exclude_from_capture`,从截屏/录屏排除,避免模型把
-//!     自己的高亮光圈截进画面;
-//!   · 页面 `shell/desktop-cursor.html` 纯 CSS 动画,单次约 650ms 后由 Rust 隐藏;
+//!     自己的指针截进画面;
+//!   · 页面 `shell/desktop-cursor.html` 纯 CSS 动画,单次约 900ms 后由 Rust 隐藏;
 //!     连续动作按 `SEQ` 合并,旧定时器不会提前关掉新一次高亮;
 //!   · 与 `desktop_hud_window` 一样独立 WebView2 profile,避免与主窗/画中画/HUD 抢目录。
 //!   · 无 Tauri IPC 命令、无远程能力面:只有 Rust 侧动作成功后才触发,网页/模型无法直接调它。
@@ -27,10 +28,14 @@ use tauri::{AppHandle, Manager, PhysicalPosition, WebviewUrl, WebviewWindowBuild
 
 /// 高亮层窗口 label(本地资源页,不挂在线上 Web 路由,不增加跨端页面债务)。
 pub const OVERLAY_WINDOW_LABEL: &str = "desktop-cursor-overlay";
-/// 窗口逻辑尺寸:中心对准动作点,四周留出光圈扩散余量。
-const OVERLAY_SIZE: f64 = 72.0;
-/// 单次高亮展示时长(毫秒),略长于 CSS 动画 620ms。
-const PULSE_MS: u64 = 700;
+/// 窗口逻辑尺寸:左侧/上侧留出指针尖端锚点与标签空间,右侧/下侧容纳动作标签。
+const OVERLAY_WIDTH: f64 = 220.0;
+const OVERLAY_HEIGHT: f64 = 100.0;
+/// 指针尖端在窗口内的逻辑像素坐标(与 desktop-cursor.html 中 .pointer 的 20,18 对齐)。
+const ANCHOR_X: f64 = 20.0;
+const ANCHOR_Y: f64 = 18.0;
+/// 单次高亮展示时长(毫秒),略长于 CSS 动画 700ms,让用户看清 AI 鼠标与动作标签。
+const PULSE_MS: u64 = 900;
 const OVERLAY_PROFILE_DIR: &str = "desktop-cursor-overlay-profile";
 
 static APP: OnceLock<AppHandle> = OnceLock::new();
@@ -66,8 +71,8 @@ fn ensure_overlay_window(app: &AppHandle) -> Result<tauri::WebviewWindow, String
         OVERLAY_WINDOW_LABEL,
         WebviewUrl::App("desktop-cursor.html".into()),
     )
-    .title("IHUI 指针高亮")
-    .inner_size(OVERLAY_SIZE, OVERLAY_SIZE)
+    .title("IHUI AI 指针")
+    .inner_size(OVERLAY_WIDTH, OVERLAY_HEIGHT)
     .resizable(false)
     .maximizable(false)
     .minimizable(false)
@@ -89,17 +94,16 @@ fn ensure_overlay_window(app: &AppHandle) -> Result<tauri::WebviewWindow, String
     Ok(win)
 }
 
-/// 以动作点为中心换算窗口左上角物理坐标(抽成纯函数便于单测多屏负坐标与缩放)。
-fn centered_top_left(x: f64, y: f64, logical_size: f64, scale: f64) -> (i32, i32) {
+/// 以指针尖端为锚点换算窗口左上角物理坐标(抽成纯函数便于单测多屏负坐标与缩放)。
+fn anchored_top_left(x: f64, y: f64, scale: f64) -> (i32, i32) {
     let scale = if scale.is_finite() && scale > 0.0 {
         scale
     } else {
         1.0
     };
-    let half = (logical_size * scale / 2.0).round();
     (
-        (x - half).round() as i32,
-        (y - half).round() as i32,
+        (x - ANCHOR_X * scale).round() as i32,
+        (y - ANCHOR_Y * scale).round() as i32,
     )
 }
 
@@ -144,7 +148,7 @@ pub fn pulse(kind: &'static str, x: f64, y: f64) {
             .flatten()
             .map(|monitor| monitor.scale_factor())
             .unwrap_or_else(|| win.scale_factor().unwrap_or(1.0));
-        let (px, py) = centered_top_left(x, y, OVERLAY_SIZE, scale);
+        let (px, py) = anchored_top_left(x, y, scale);
         let _ = win.set_position(PhysicalPosition::new(px, py));
         let _ = crate::browser_pip_window::apply_pip_window_styles(&win);
         let _ = crate::browser_pip_window::show_pip_window_without_activating(&win);
@@ -175,15 +179,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn 居中偏移按缩放换算物理像素() {
-        assert_eq!(centered_top_left(960.0, 540.0, 72.0, 1.0), (924, 504));
-        assert_eq!(centered_top_left(1920.0, 1080.0, 72.0, 1.5), (1866, 1026));
+    fn 指针尖端锚点按缩放换算物理像素() {
+        assert_eq!(anchored_top_left(960.0, 540.0, 1.0), (940, 522));
+        assert_eq!(anchored_top_left(1920.0, 1080.0, 1.5), (1890, 1053));
     }
 
     #[test]
-    fn 负坐标副屏也能居中且非法缩放回退一() {
-        assert_eq!(centered_top_left(-300.0, 120.0, 72.0, 1.0), (-336, 84));
-        assert_eq!(centered_top_left(100.0, 100.0, 72.0, 0.0), (64, 64));
+    fn 负坐标副屏也能对齐锚点且非法缩放回退一() {
+        assert_eq!(anchored_top_left(-300.0, 120.0, 1.0), (-320, 102));
+        assert_eq!(anchored_top_left(100.0, 100.0, 0.0), (80, 82));
     }
 
     #[test]

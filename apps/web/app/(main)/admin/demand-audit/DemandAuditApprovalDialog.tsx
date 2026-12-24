@@ -34,6 +34,7 @@ interface DemandAuditApprovalDialogProps {
 
 export function DemandAuditApprovalDialog({ open, row, onClose }: DemandAuditApprovalDialogProps) {
   const t = useTranslations('admin.demandAudit')
+  const tf = useTranslations('admin.demandAuditFields')
   const qc = useQueryClient()
   const [chatMsgs, setChatMsgs] = React.useState<ChatMsg[]>([])
   const [chatInput, setChatInput] = React.useState('')
@@ -147,7 +148,7 @@ export function DemandAuditApprovalDialog({ open, row, onClose }: DemandAuditApp
                 }}
                 placeholder={t('chatInputPlaceholder')}
               />
-              <Button aria-label="发送" size="icon" type="button" onClick={sendChat} disabled={!isConnected}>
+              <Button aria-label={tf('sendAria')} size="icon" type="button" onClick={sendChat} disabled={!isConnected}>
                 <Send className="h-4 w-4" />
               </Button>
             </div>
@@ -156,7 +157,7 @@ export function DemandAuditApprovalDialog({ open, row, onClose }: DemandAuditApp
             <div className="space-y-1.5 rounded-md bg-muted/30 p-3">
               {AGENT_INFO.map((f) => (
                 <div key={f.key} className="flex justify-between text-label">
-                  <span className="text-muted-foreground">{f.label}</span>
+                  <span className="text-muted-foreground">{tf(f.labelKey)}</span>
                   <span className="font-medium">{agentInfo[f.key] || '-'}</span>
                 </div>
               ))}
