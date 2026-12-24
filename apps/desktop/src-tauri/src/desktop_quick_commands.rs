@@ -51,6 +51,13 @@ pub enum QuickCommand {
     ClickAt { x: i64, y: i64, button: String, count: u32 },
     Drag { from_x: i64, from_y: i64, to_x: i64, to_y: i64, button: String },
     DragRelative { dx: i64, dy: i64, button: String },
+    DragLabel {
+        from_label: String,
+        to_label: Option<String>,
+        to_x: Option<i64>,
+        to_y: Option<i64>,
+        button: String,
+    },
     Stop,
 }
 
@@ -81,6 +88,7 @@ impl QuickCommand {
             Self::ClickAt { .. } => "click_at",
             Self::Drag { .. } => "drag",
             Self::DragRelative { .. } => "drag",
+            Self::DragLabel { .. } => "drag_label",
             Self::Stop => "stop",
         }
     }
@@ -214,6 +222,26 @@ impl QuickCommand {
                 "relative": true,
                 "button": button,
             }),
+            Self::DragLabel {
+                from_label,
+                to_label,
+                to_x,
+                to_y,
+                button,
+            } => {
+                let mut map = serde_json::Map::new();
+                map.insert("kind".to_string(), json!("drag_label"));
+                map.insert("fromLabel".to_string(), json!(from_label));
+                if let Some(label) = to_label {
+                    map.insert("toLabel".to_string(), json!(label));
+                }
+                if let (Some(x), Some(y)) = (to_x, to_y) {
+                    map.insert("toX".to_string(), json!(x));
+                    map.insert("toY".to_string(), json!(y));
+                }
+                map.insert("button".to_string(), json!(button));
+                Value::Object(map)
+            }
             Self::Stop => json!({ "kind": "stop" }),
         }
     }
@@ -322,6 +350,25 @@ impl QuickCommand {
                 "mouse_drag",
                 json!({ "dx": dx, "dy": dy, "relative": true, "button": button }),
             )),
+            Self::DragLabel {
+                from_label,
+                to_label,
+                to_x,
+                to_y,
+                button,
+            } => {
+                let mut params = serde_json::Map::new();
+                params.insert("fromLabel".to_string(), json!(from_label));
+                if let Some(label) = to_label {
+                    params.insert("toLabel".to_string(), json!(label));
+                }
+                if let (Some(x), Some(y)) = (to_x, to_y) {
+                    params.insert("toX".to_string(), json!(x));
+                    params.insert("toY".to_string(), json!(y));
+                }
+                params.insert("button".to_string(), json!(button));
+                Some(("drag_label", Value::Object(params)))
+            }
             Self::Stop => None,
         }
     }
@@ -807,6 +854,189 @@ fn parse_drag_relative(s: &str) -> Option<QuickCommand> {
     Some(QuickCommand::DragRelative {
         dx,
         dy,
+        button: drag_button(s, &lower).to_string(),
+    })
+}
+
+fn drag_label_open_quote(ch: char) -> Option<char> {
+    match ch {
+        '“' => Some('”'),
+        '「' => Some('」'),
+        '‘' => Some('’'),
+        '《' => Some('》'),
+        '"' => Some('"'),
+        _ => None,
+    }
+}
+
+/// 在引号外找拖拽连接词,返回(起点字节下标, 连接词字节长度);引号里的「拖到」是标签正文。
+fn find_drag_separator(s: &str, lower: &str, needles: &[&str]) -> Option<(usize, usize)> {
+    let mut quote: Option<char> = None;
+    for (index, ch) in s.char_indices() {
+        if let Some(close) = quote {
+            if ch == close {
+                quote = None;
+            }
+            continue;
+        }
+        if let Some(close) = drag_label_open_quote(ch) {
+            quote = Some(close);
+            continue;
+        }
+        for &needle in needles {
+            if needle.is_ascii() {
+                if lower[index..].starts_with(needle) {
+                    return Some((index, needle.len()));
+                }
+            } else if s[index..].starts_with(needle) {
+                return Some((index, needle.len()));
+            }
+        }
+    }
+    None
+}
+
+/// 清理拖拽两端的控件标签:去「把/从/拖动/右键拖/right drag」等引导词,
+/// 引号内标签保持原样,非引号标签去掉「按钮/控件/图标/选项」等泛称后缀。
+fn looks_like_number_text(text: &str) -> bool {
+    text.chars().any(|c| c.is_ascii_digit())
+        && text
+            .chars()
+            .all(|c| c.is_ascii_digit() || c.is_whitespace() || matches!(c, ',' | '-' | '.' | '(' | ')'))
+}
+
+fn clean_drag_label(raw: &str) -> Option<String> {
+    let mut text = raw.trim_start_matches(|c: char| c.is_whitespace() || c == ':' || c == '：');
+    const PREFIXES: &[&str] = &[
+        "按住右键拖动", "按住右键拖", "用右键拖动", "用右键拖", "右键拖动", "右键拖",
+        "按住右键", "按住中键拖动", "按住中键拖", "用中键拖动", "用中键拖", "中键拖动",
+        "中键拖", "按住中键", "用左键拖动", "用左键拖", "左键拖动", "左键拖", "鼠标拖拽",
+        "鼠标拖动", "拖动", "拖拽", "拖", "从", "把", "将",
+        "right-click drag ", "right drag ", "middle drag ", "left drag ",
+        "drag and drop ", "drag ",
+    ];
+    for _ in 0..4 {
+        let before = text.to_string();
+        let lower = text.to_ascii_lowercase();
+        for &prefix in PREFIXES {
+            if prefix.is_ascii() {
+                if lower.starts_with(prefix) {
+                    text = text[prefix.len()..]
+                        .trim_start_matches(|c: char| c.is_whitespace() || c == ':' || c == '：');
+                    break;
+                }
+            } else if let Some(rest) = text.strip_prefix(prefix) {
+                text = rest.trim_start_matches(|c: char| c.is_whitespace() || c == ':' || c == '：');
+                break;
+            }
+        }
+        if text == before || text.is_empty() {
+            break;
+        }
+    }
+    if text.is_empty() {
+        return None;
+    }
+    if let Some(quoted) = extract_quoted_label(text) {
+        return normalize_control_label(&quoted);
+    }
+    let mut body = strip_wrapping_quotes(text.trim()).trim().to_string();
+    for &suffix in &["按钮", "控件", "图标", "选项", "这里", "那里"] {
+        if let Some(stripped) = body.strip_suffix(suffix) {
+            let trimmed = stripped.trim();
+            if !trimmed.is_empty() {
+                body = trimmed.to_string();
+            }
+            break;
+        }
+    }
+    normalize_control_label(&body)
+}
+
+/// 拖拽终点若只含两个数字(可带括号/逗号/负号)就按坐标处理,带引号的数字串仍当控件标签。
+fn drag_label_coordinate_target(raw: &str) -> Option<(i64, i64)> {
+    let trimmed = raw.trim();
+    if trimmed
+        .chars()
+        .next()
+        .is_some_and(|ch| drag_label_open_quote(ch).is_some())
+    {
+        return None;
+    }
+    let nums = extract_signed_numbers(trimmed)?;
+    if nums.len() != 2 {
+        return None;
+    }
+    let leftover: String = trimmed
+        .chars()
+        .filter(|ch| {
+            !ch.is_ascii_digit()
+                && !ch.is_whitespace()
+                && !matches!(ch, ',' | '(' | ')' | '，' | '（' | '）' | '-' | '+')
+        })
+        .collect();
+    if leftover.is_empty() {
+        Some((nums[0], nums[1]))
+    } else {
+        None
+    }
+}
+
+/// 「把“文件”拖到“归档”」/「右键拖动“文件”到“归档”」/「把“文件”拖到 300 400」/
+/// 「drag "File" to "Archive"」:起点与终点都是控件标签(或终点坐标),复用 mouse_drag 的 UIA
+/// 控件定位与拖拽注入;窗口拖动、坐标拖拽和滚动仍走各自既有解析器。
+fn parse_drag_label(s: &str) -> Option<QuickCommand> {
+    let lower = s.to_ascii_lowercase();
+    if !(s.contains("拖") || lower.contains("drag")) {
+        return None;
+    }
+    if s.contains("窗口") || lower.contains("window") {
+        return None;
+    }
+    let separators: &[&str] = &[
+        "拖动到", "拖拽到", "拖到", "拖至", "拖往", "拖向", "拖进", "拖给", " onto ",
+        " into ", " to ",
+    ];
+    let (start, len) = find_drag_separator(s, &lower, separators).or_else(|| {
+        if s.contains("拖") {
+            find_drag_separator(s, &lower, &["到", "至"])
+        } else {
+            None
+        }
+    })?;
+    let source_raw = &s[..start];
+    let dest_raw = &s[start + len..];
+    if source_raw.trim().is_empty() || dest_raw.trim().is_empty() {
+        return None;
+    }
+    let from_label = clean_drag_label(source_raw)?;
+    if matches!(
+        from_label.as_str(),
+        "鼠标" | "指针" | "光标" | "mouse" | "cursor" | "pointer"
+    ) {
+        return None;
+    }
+    let (to_label, to_x, to_y) =
+        if let Some((x, y)) = drag_label_coordinate_target(dest_raw) {
+            (None, Some(x), Some(y))
+        } else {
+            (Some(clean_drag_label(dest_raw)?), None, None)
+        };
+    if looks_like_number_text(&from_label)
+        || to_label.as_deref().is_some_and(looks_like_number_text)
+    {
+        return None;
+    }
+    if let Some(label) = &to_label {
+        if *label == from_label {
+            return None;
+        }
+    }
+    Some(QuickCommand::DragLabel {
+        from_label,
+        to_label,
+        to_x,
+        to_y,
         button: drag_button(s, &lower).to_string(),
     })
 }
@@ -1711,6 +1941,9 @@ fn parse_single_normalized(input: &str) -> Option<QuickCommand> {
     if let Some(cmd) = parse_drag_relative(&input) {
         return Some(cmd);
     }
+    if let Some(cmd) = parse_drag_label(&input) {
+        return Some(cmd);
+    }
     if let Some(cmd) = parse_hover_index(&input) {
         return Some(cmd);
     }
@@ -1872,6 +2105,7 @@ pub fn parse_chain(raw: &str) -> Option<Vec<QuickCommand>> {
                 | QuickCommand::MouseMoveRelative { .. }
                 | QuickCommand::Drag { .. }
                 | QuickCommand::DragRelative { .. }
+                | QuickCommand::DragLabel { .. }
                 | QuickCommand::MoveWindow { .. }),
             ) => Some(vec![cmd]),
             _ => None,
@@ -2859,6 +3093,83 @@ mod tests {
     }
 
     #[test]
+    fn parses_drag_label_to_label_and_coordinates() {
+        assert_eq!(
+            parse("把“文件”拖到“归档”").unwrap(),
+            QuickCommand::DragLabel {
+                from_label: "文件".to_string(),
+                to_label: Some("归档".to_string()),
+                to_x: None,
+                to_y: None,
+                button: "left".to_string(),
+            }
+        );
+        assert_eq!(
+            parse("从“草稿”拖到“归档”").unwrap(),
+            QuickCommand::DragLabel {
+                from_label: "草稿".to_string(),
+                to_label: Some("归档".to_string()),
+                to_x: None,
+                to_y: None,
+                button: "left".to_string(),
+            }
+        );
+        assert_eq!(
+            parse("右键拖动“文件”到“归档”").unwrap(),
+            QuickCommand::DragLabel {
+                from_label: "文件".to_string(),
+                to_label: Some("归档".to_string()),
+                to_x: None,
+                to_y: None,
+                button: "right".to_string(),
+            }
+        );
+        assert_eq!(
+            parse("把“文件”拖到 300 400").unwrap(),
+            QuickCommand::DragLabel {
+                from_label: "文件".to_string(),
+                to_label: None,
+                to_x: Some(300),
+                to_y: Some(400),
+                button: "left".to_string(),
+            }
+        );
+        assert_eq!(
+            parse("drag \"File\" to \"Archive\"").unwrap(),
+            QuickCommand::DragLabel {
+                from_label: "File".to_string(),
+                to_label: Some("Archive".to_string()),
+                to_x: None,
+                to_y: None,
+                button: "left".to_string(),
+            }
+        );
+        assert_eq!(
+            parse("drag \"File\" to 300 400").unwrap(),
+            QuickCommand::DragLabel {
+                from_label: "File".to_string(),
+                to_label: None,
+                to_x: Some(300),
+                to_y: Some(400),
+                button: "left".to_string(),
+            }
+        );
+        let command = parse("右键拖动“文件”到“归档”").unwrap();
+        assert_eq!(command.to_json()["kind"], "drag_label");
+        assert_eq!(
+            command.to_desktop_action().unwrap(),
+            (
+                "drag_label",
+                json!({"fromLabel": "文件", "toLabel": "归档", "button": "right"})
+            )
+        );
+        assert_eq!(parse("把“文件”拖到“文件”"), None);
+        assert_eq!(parse("拖动窗口到右边"), None);
+        assert_eq!(parse("把鼠标拖到“保存”按钮上"), None);
+        assert_eq!(parse("把“文件”拖到“回收站”"), None);
+    }
+
+    #[test]
     fn parses_window_controls_and_stop() {
         assert_eq!(parse("关掉当前窗口").unwrap(), QuickCommand::CloseWindow);
         assert_eq!(parse("最小化").unwrap(), QuickCommand::MinimizeWindow);
@@ -3018,6 +3329,7 @@ mod tests {
             ("取消窗口置顶", "topmost_window"),
             ("把窗口移到 100 200", "move_window"),
             ("窗口大小设为 800 600", "move_window"),
+            ("把“文件”拖到“归档”", "drag_label"),
             ("左半屏", "keyboard_hotkey"),
             ("贴靠右边", "keyboard_hotkey"),
             ("切换窗口", "keyboard_hotkey"),

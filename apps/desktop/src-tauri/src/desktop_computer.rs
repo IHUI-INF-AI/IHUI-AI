@@ -109,6 +109,7 @@ pub const DESKTOP_QUICK_ACTIONS: &[&str] = &[
     "move_window",
     "show_desktop",
     "mouse_drag",
+    "drag_label",
 ];
 
 const MAX_TEXT_CHARS: usize = 10_000;
@@ -327,6 +328,7 @@ fn action_label(action: &str) -> &'static str {
         "move_window" => "移动/调整窗口",
         "show_desktop" => "显示桌面",
         "mouse_drag" => "拖拽鼠标",
+        "drag_label" => "按标签拖拽",
         _ => "其他桌面动作",
     }
 }
@@ -1502,6 +1504,23 @@ fn timeline_target(action: &str, params: &Value) -> Option<String> {
         "maximize_window" => Some("当前窗口".to_string()),
         "restore_window" => Some("当前窗口".to_string()),
         "topmost_window" | "move_window" => Some("当前窗口".to_string()),
+        "drag_label" => {
+            let from = params
+                .get("fromLabel")
+                .and_then(Value::as_str)
+                .map(|label| clipped(label, 24))?;
+            if let Some(to) = params
+                .get("toLabel")
+                .and_then(Value::as_str)
+                .map(|label| clipped(label, 24))
+            {
+                Some(format!("控件“{from}” → 控件“{to}”"))
+            } else {
+                let x = params.get("toX").and_then(Value::as_f64)?;
+                let y = params.get("toY").and_then(Value::as_f64)?;
+                Some(format!("控件“{from}” → 坐标 ({x:.0}, {y:.0})"))
+            }
+        }
         "show_desktop" => Some("桌面".to_string()),
         _ => None,
     }
@@ -1791,10 +1810,10 @@ fn wait_control_ms(action: &str, params: &Value) -> Result<u64, ComputerError> {
                     format!("waitControlMs 最长 {CONTROL_WAIT_MAX_MS} 毫秒"),
                 ));
             }
-            if ms > 0 && !matches!(action, "click_label" | "click_index" | "hover_label" | "hover_index") {
+            if ms > 0 && !matches!(action, "click_label" | "click_index" | "hover_label" | "hover_index" | "drag_label") {
                 return Err(ComputerError::new(
                     "PARAM_INVALID",
-                    "waitControlMs 只能用于 click_label、click_index、hover_label 或 hover_index",
+                    "waitControlMs 只能用于 click_label、click_index、hover_label、hover_index 或 drag_label",
                 ));
             }
             Ok(ms)
@@ -1836,6 +1855,7 @@ fn needs_input_privacy_guard(action: &str) -> bool {
             | "hover_label"
             | "hover_index"
             | "mouse_drag"
+            | "drag_label"
     )
 }
 
@@ -2299,6 +2319,7 @@ async fn execute_mutating(action: &str, params: &Value) -> Result<Value, Compute
         }
         "topmost_window" => return topmost_window(params),
         "move_window" => return move_window(params),
+        "drag_label" => return drag_label(params, control_wait).await,
         "show_desktop" => {
             press_combo(&["Win".to_string(), "D".to_string()])?;
             return Ok(json!({ "windowAction": "show_desktop" }));
@@ -2324,6 +2345,105 @@ async fn hover_control_center(
     move_pointer(x, y)?;
     crate::desktop_cursor_overlay::pulse("move", x, y);
     Ok((target, x, y))
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum DragLabelDestination {
+    Label(String),
+    Point,
+}
+
+fn parse_drag_label_target(params: &Value) -> Result<DragLabelDestination, ComputerError> {
+    let raw_label = params.get("toLabel");
+    let has_label = !matches!(raw_label, None | Some(Value::Null));
+    let has_coords = ["toX", "toY"]
+        .iter()
+        .any(|key| !matches!(params.get(*key), None | Some(Value::Null)));
+    if has_label && has_coords {
+        return Err(ComputerError::invalid(
+            "drag_label 的 toLabel 与 toX/toY 只能给一种",
+        ));
+    }
+    if has_label {
+        let label = raw_label
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|value| !value.is_empty() && value.chars().count() <= 24)
+            .ok_or_else(|| ComputerError::invalid("toLabel 必须是非空字符串且不超过 24 字"))?;
+        return Ok(DragLabelDestination::Label(label.to_string()));
+    }
+    if has_coords {
+        return Ok(DragLabelDestination::Point);
+    }
+    Err(ComputerError::invalid(
+        "drag_label 需要 toLabel 或 toX/toY",
+    ))
+}
+
+fn required_control_label(params: &Value, key: &str) -> Result<String, ComputerError> {
+    params
+        .get(key)
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|value| !value.is_empty() && value.chars().count() <= 24)
+        .map(str::to_string)
+        .ok_or_else(|| ComputerError::invalid(format!("{key} 必填且不超过 24 字")))
+}
+
+/// 按标签拖拽:起点是前台窗口里的控件,终点可以是另一个控件标签或屏幕坐标。
+/// 复用 click_label 的 UIA 控件定位与 mouse_drag 的 drag_pointer;终点控件只用同一个
+/// 前台窗口控件树解析,跨应用/跨窗口目标应改用坐标(并配合窗口守卫)。
+async fn drag_label(params: &Value, wait_ms: u64) -> Result<Value, ComputerError> {
+    let from_label = required_control_label(params, "fromLabel")?;
+    let destination = parse_drag_label_target(params)?;
+    let monitors = crate::remote::capture::list_monitors();
+    let (to_point, dest_label, dest_kind) = match destination {
+        DragLabelDestination::Label(label) => {
+            if label == from_label {
+                return Err(ComputerError::invalid("拖拽起点和终点不能是同一个控件"));
+            }
+            let target = wait_for_click_control(ClickControl::Label(label), wait_ms).await?;
+            let (x, y) = target.center();
+            validate_point(x, y)?;
+            (
+                (x, y),
+                Some(target.name),
+                Some(crate::desktop_uia::control_type_label(target.control_type)),
+            )
+        }
+        DragLabelDestination::Point => {
+            let point = resolve_named_point(params, &monitors, "toX", "toY")?;
+            (point, None, None)
+        }
+    };
+    let source = wait_for_click_control(ClickControl::Label(from_label), wait_ms).await?;
+    let (from_x, from_y) = source.center();
+    validate_point(from_x, from_y)?;
+    let (to_x, to_y) = to_point;
+    if (from_x - to_x).abs() < 1.0 && (from_y - to_y).abs() < 1.0 {
+        return Err(ComputerError::invalid("拖拽起点和终点不能相同"));
+    }
+    let button = params.get("button").and_then(Value::as_str).unwrap_or("left");
+    let duration_ms = drag_duration_ms(params)?;
+    drag_pointer((from_x, from_y), (to_x, to_y), button, duration_ms)?;
+    crate::desktop_cursor_overlay::pulse("move", to_x, to_y);
+    let mut receipt = json!({
+        "dragged": source.name,
+        "fromControlType": crate::desktop_uia::control_type_label(source.control_type),
+        "x": from_x,
+        "y": from_y,
+        "toX": to_x,
+        "toY": to_y,
+        "button": button,
+        "durationMs": duration_ms,
+    });
+    if let Some(label) = dest_label {
+        receipt["toLabel"] = json!(label);
+    }
+    if let Some(kind) = dest_kind {
+        receipt["toControlType"] = json!(kind);
+    }
+    Ok(receipt)
 }
 
 /// 定位点击目标;给了 waitControlMs 时每 120ms 复查一次,等控件出现再点。
@@ -3644,6 +3764,25 @@ fn describe_action(action: &str, params: &Value) -> String {
                 )
             }
         }
+        "drag_label" => {
+            let from = params
+                .get("fromLabel")
+                .and_then(Value::as_str)
+                .unwrap_or("");
+            let verb = match params.get("button").and_then(Value::as_str).unwrap_or("left") {
+                "right" => "右键拖拽",
+                "middle" => "中键拖拽",
+                _ => "拖拽",
+            };
+            let destination = if let Some(to) = params.get("toLabel").and_then(Value::as_str) {
+                format!("“{to}”")
+            } else {
+                let x = params.get("toX").and_then(Value::as_f64).unwrap_or(0.0);
+                let y = params.get("toY").and_then(Value::as_f64).unwrap_or(0.0);
+                format!("({x:.0}, {y:.0})")
+            };
+            format!("{verb}“{from}”到{destination}")
+        }
         "mouse_scroll" => {
             let dy = params.get("deltaY").and_then(Value::as_i64).unwrap_or(0);
             let dx = params.get("deltaX").and_then(Value::as_i64).unwrap_or(0);
@@ -4813,6 +4952,66 @@ mod tests {
                 &json!({"x": 100, "y": 200, "width": 800, "height": 600})
             ),
             "把当前窗口移到 (100, 200)，大小 800×600"
+        );
+    }
+
+    #[test]
+    fn 按标签拖拽参数校验与安全归类() {
+        assert!(is_quick_action("drag_label"));
+        assert!(DESKTOP_QUICK_ACTIONS.contains(&"drag_label"));
+        assert!(needs_input_privacy_guard("drag_label"));
+        assert!(loop_guard_applies("drag_label"));
+        assert_eq!(action_label("drag_label"), "按标签拖拽");
+        assert_eq!(
+            timeline_target(
+                "drag_label",
+                &json!({"fromLabel": "文件", "toLabel": "归档"})
+            )
+            .as_deref(),
+            Some("控件“文件” → 控件“归档”")
+        );
+        assert_eq!(
+            timeline_target(
+                "drag_label",
+                &json!({"fromLabel": "文件", "toX": 300, "toY": 400})
+            )
+            .as_deref(),
+            Some("控件“文件” → 坐标 (300, 400)")
+        );
+        assert_eq!(
+            parse_drag_label_target(&json!({"toLabel": " 归档 "})).unwrap(),
+            DragLabelDestination::Label("归档".to_string())
+        );
+        assert_eq!(
+            parse_drag_label_target(&json!({"toX": 300, "toY": 400})).unwrap(),
+            DragLabelDestination::Point
+        );
+        assert!(parse_drag_label_target(&json!({})).is_err());
+        assert!(parse_drag_label_target(&json!({"toLabel": "归档", "toX": 300, "toY": 400})).is_err());
+        assert!(parse_drag_label_target(&json!({"toLabel": ""})).is_err());
+        assert!(parse_drag_label_target(&json!({"toLabel": "1234567890123456789012345"})).is_err());
+        assert_eq!(
+            required_control_label(&json!({"fromLabel": " 文件 "}), "fromLabel").unwrap(),
+            "文件"
+        );
+        assert!(required_control_label(&json!({"fromLabel": ""}), "fromLabel").is_err());
+        assert_eq!(
+            wait_control_ms("drag_label", &json!({"waitControlMs": 1500})).unwrap(),
+            1500
+        );
+        assert_eq!(
+            describe_action(
+                "drag_label",
+                &json!({"fromLabel": "文件", "toLabel": "归档"})
+            ),
+            "拖拽“文件”到“归档”"
+        );
+        assert_eq!(
+            describe_action(
+                "drag_label",
+                &json!({"fromLabel": "文件", "toX": 300, "toY": 400, "button": "right"})
+            ),
+            "右键拖拽“文件”到(300, 400)"
         );
     }
 

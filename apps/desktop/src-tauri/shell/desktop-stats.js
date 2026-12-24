@@ -86,6 +86,7 @@
     mouse_move: '移动鼠标',
     click_at: '坐标点击',
     drag: '拖拽',
+    drag_label: '按标签拖拽',
     chain: '多步链',
     stop: '急停'
   };

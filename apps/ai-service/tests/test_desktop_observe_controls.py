@@ -345,7 +345,7 @@ def test_desktop_act_routes_hover_label_and_schema(monkeypatch) -> None:
     assert "hover_index" in mcp_server._DESKTOP_ACT_ALLOWED_ACTIONS
     tool = next(t for t in mcp_server._TOOLS if t.name == "desktop_act")
     props = tool.input_schema["properties"]
-    key_phrase = "click_label/click_index/hover_label/hover_index"
+    key_phrase = "click_label/click_index/hover_label/hover_index/drag_label"
     assert "hover_label" in props["action"]["enum"]
     assert "hover_index" in props["action"]["enum"]
     assert "hover_index" in props["steps"]["items"]["properties"]["action"]["enum"]
@@ -435,3 +435,68 @@ def test_desktop_act_routes_window_topmost_and_move_schema(monkeypatch) -> None:
         assert "move_window" in holder["x"]["description"]
     assert "topmost_window" in props["action"]["description"]
     assert "move_window" in props["action"]["description"]
+
+
+def test_desktop_act_routes_drag_label_and_schema(monkeypatch) -> None:
+    import app.services.mcp_server as mcp_server
+
+    calls: list[tuple[str, str, dict]] = []
+
+    async def fake_agent_control(category: str, action: str, arguments: dict) -> dict:
+        calls.append((category, action, dict(arguments)))
+        return {"ok": True, "result": {"dragged": "文件"}}
+
+    monkeypatch.setattr(mcp_server, "_tool_agent_control", fake_agent_control)
+    single = asyncio.run(
+        mcp_server._tool_desktop_act(
+            {"action": "drag_label", "fromLabel": "文件", "toLabel": "归档", "durationMs": 600}
+        )
+    )
+    plan = asyncio.run(
+        mcp_server._tool_desktop_act(
+            {
+                "steps": [
+                    {
+                        "action": "drag_label",
+                        "fromLabel": "文件",
+                        "toX": 300,
+                        "toY": 400,
+                        "button": "right",
+                        "waitControlMs": 800,
+                        "delayMs": 100,
+                    }
+                ]
+            }
+        )
+    )
+    assert calls[0] == (
+        "computer",
+        "drag_label",
+        {"fromLabel": "文件", "toLabel": "归档", "durationMs": 600},
+    )
+    assert calls[1] == (
+        "computer",
+        "drag_label",
+        {
+            "fromLabel": "文件",
+            "toX": 300,
+            "toY": 400,
+            "button": "right",
+            "waitControlMs": 800,
+        },
+    )
+    assert single["ok"] and single["requestedAction"] == "drag_label"
+    assert plan["ok"] and plan["completedSteps"] == 1
+    assert "drag_label" in mcp_server._DESKTOP_ACT_ALLOWED_ACTIONS
+    tool = next(t for t in mcp_server._TOOLS if t.name == "desktop_act")
+    props = tool.input_schema["properties"]
+    step_props = props["steps"]["items"]["properties"]
+    for holder in (props, step_props):
+        assert "drag_label" in holder["action"]["enum"]
+        assert {"fromLabel", "toLabel"} <= set(holder)
+        assert "drag_label" in holder["fromLabel"]["description"]
+        assert "drag_label" in holder["toLabel"]["description"]
+        assert "drag_label" in holder["toX"]["description"]
+        assert "drag_label" in holder["durationMs"]["description"]
+        assert "drag_label" in holder["waitControlMs"]["description"]
+    assert "drag_label" in props["action"]["description"]
