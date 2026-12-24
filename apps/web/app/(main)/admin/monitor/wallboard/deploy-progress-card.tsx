@@ -8,6 +8,7 @@ import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { formatDate } from '@/lib/date-utils'
 
 import { useQuery } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 import { AlertTriangle, CheckCircle2, Clock3, Rocket } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
@@ -58,14 +59,14 @@ function fmtHead(v?: string | null): string {
   return v ? v.slice(0, 8) : '—'
 }
 
-function resultText(v?: string | null): string {
-  if (!v) return '进行中'
-  if (/done|success|ok|完成/i.test(v)) return '成功'
-  if (/fail|error|失败/i.test(v)) return '失败'
-  return v
-}
-
 export function DeployProgressCard() {
+  const t = useTranslations('admin.deployProgressCard')
+  const resultText = (v?: string | null): string => {
+    if (!v) return t('active')
+    if (/done|success|ok|\u5b8c\u6210/i.test(v)) return t('success')
+    if (/fail|error|\u5931\u8d25/i.test(v)) return t('failed')
+    return v
+  }
   const { data, error, isLoading } = useQuery({
     queryKey: ['admin', 'ops-wallboard', 'deploy'],
     queryFn: () => apiOrThrow<DeployPayload>('/api/admin/ops-wallboard/deploy'),
@@ -83,7 +84,7 @@ export function DeployProgressCard() {
         <span className="h-3 w-[3px] rounded-xs bg-info shadow-[0_0_8px_color-mix(in_srgb,var(--color-info)_80%,transparent)]" />
         <Rocket className="size-4 text-info-text/70" />
         <h2 className="wb-display text-size-body-sm font-semibold tracking-[0.18em] text-foreground uppercase">
-          部署与启动
+          {t('title')}
         </h2>
         <span
           className={cn(
@@ -95,20 +96,20 @@ export function DeployProgressCard() {
                 : 'bg-muted text-muted-foreground',
           )}
         >
-          {readFailed ? '读不到' : d?.active ? '进行中' : '已收尾'}
+          {readFailed ? t('unreadable') : d?.active ? t('active') : t('closed')}
         </span>
       </header>
 
       <div className="font-[weight:inherit] min-h-0 flex-1 overflow-auto p-3 pt-1 text-body">
         {isLoading ? (
-          <p className="text-muted-foreground">读取部署状态…</p>
+          <p className="text-muted-foreground">{t('reading')}</p>
         ) : readFailed ? (
           <div className="flex items-start gap-2 text-destructive">
             <AlertTriangle className="mt-0.5 size-4 shrink-0" />
             <div>
-              <p className="font-medium">部署状态读不到</p>
+              <p className="font-medium">{t('unreadableTitle')}</p>
               <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">
-                {toFriendlyOr(error, d?.readError || '后端未返回部署状态文件')}
+                {toFriendlyOr(error, d?.readError || t('noBackendFile'))}
               </p>
             </div>
           </div>
@@ -117,30 +118,30 @@ export function DeployProgressCard() {
             {d?.active ? (
               <div className="space-y-2">
                 <p className="text-base font-semibold text-foreground">
-                  {d.phaseLabel || '部署进行中'}
+                  {d.phaseLabel || t('deployOngoing')}
                 </p>
                 <dl className="font-[weight:inherit] grid grid-cols-2 gap-x-4 gap-y-1 text-label">
-                  <Row label="任务号" value={d.runId ?? '—'} />
-                  <Row label="目标提交" value={fmtHead(d.head)} />
-                  <Row label="开始时间" value={fmtTime(d.startedAt)} />
-                  <Row label="最近心跳" value={fmtTime(d.heartbeatAt)} />
-                  <Row label="预计结束" value={fmtTime(d.expectedEndAt)} />
-                  <Row label="读取时间" value={fmtTime(data?.generatedAt)} />
+                  <Row label={t('taskId')} value={d.runId ?? '—'} />
+                  <Row label={t('targetCommit')} value={fmtHead(d.head)} />
+                  <Row label={t('startTime')} value={fmtTime(d.startedAt)} />
+                  <Row label={t('lastHeartbeat')} value={fmtTime(d.heartbeatAt)} />
+                  <Row label={t('expectedEnd')} value={fmtTime(d.expectedEndAt)} />
+                  <Row label={t('readTime')} value={fmtTime(data?.generatedAt)} />
                 </dl>
               </div>
             ) : d?.window ? (
               <div className="flex items-start gap-2">
-                {d.result && /fail|error|失败/i.test(d.result) ? (
+                {d.result && /fail|error|\u5931\u8d25/i.test(d.result) ? (
                   <AlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" />
                 ) : (
                   <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" />
                 )}
                 <div className="min-w-0">
                   <p className="font-medium text-foreground">
-                    最近一次部署：{resultText(d.result)}
+                    {t('lastDeploy', { result: resultText(d.result) })}
                   </p>
                   <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">
-                    {fmtHead(d.head)} · 收尾 {fmtTime(d.closedAt)} · 任务号 {d.runId ?? '—'}
+                    {t('closedLine', { head: fmtHead(d.head), closedAt: fmtTime(d.closedAt), runId: d.runId ?? '—' })}
                   </p>
                   {d.reason ? (
                     <p className="font-[weight:inherit] mt-1 line-clamp-2 text-label text-muted-foreground">
@@ -153,9 +154,9 @@ export function DeployProgressCard() {
               <div className="flex items-start gap-2 text-muted-foreground">
                 <Clock3 className="mt-0.5 size-4 shrink-0" />
                 <div>
-                  <p className="font-medium text-foreground">当前没有部署窗口记录</p>
+                  <p className="font-medium text-foreground">{t('noWindow')}</p>
                   <p className="font-[weight:inherit] mt-1 text-label">
-                    部署窗口文件尚未生成或已被清理，不展示推测读数。
+                    {t('noWindowDesc')}
                   </p>
                 </div>
               </div>
@@ -163,7 +164,7 @@ export function DeployProgressCard() {
 
             {data?.buildFail ? (
               <div className="font-[weight:inherit] rounded-md bg-destructive/5 px-2 py-1.5 text-label">
-                <p className="font-medium text-destructive">最近一次构建失败</p>
+                <p className="font-medium text-destructive">{t('lastBuildFailed')}</p>
                 <p className="mt-1 text-muted-foreground">
                   {fmtHead(data.buildFail.head)} · {fmtTime(data.buildFail.ts)}
                 </p>
@@ -172,7 +173,7 @@ export function DeployProgressCard() {
 
             {data?.recentDeployEvents?.length ? (
               <div>
-                <p className="mb-1 text-label font-medium text-muted-foreground">最近部署事件</p>
+                <p className="mb-1 text-label font-medium text-muted-foreground">{t('recentEvents')}</p>
                 <ul className="space-y-1">
                   {data.recentDeployEvents.slice(-8).map((ev, i) => (
                     <li

@@ -11458,6 +11458,30 @@
       "visitsCount": "{count} visits",
       "quickEntries": "Data monitoring shortcuts",
       "moreModules": "More admin modules"
+    },
+    "deployProgressCard": {
+      "title": "Deployment & Startup",
+      "unreadable": "Unreadable",
+      "active": "In progress",
+      "closed": "Finished",
+      "reading": "Reading deployment status…",
+      "unreadableTitle": "Deployment status unavailable",
+      "noBackendFile": "Backend did not return a deployment status file",
+      "deployOngoing": "Deployment in progress",
+      "taskId": "Task ID",
+      "targetCommit": "Target commit",
+      "startTime": "Start time",
+      "lastHeartbeat": "Last heartbeat",
+      "expectedEnd": "Expected end",
+      "readTime": "Read time",
+      "lastDeploy": "Latest deployment: {result}",
+      "closedLine": "{head} · Finished {closedAt} · Task {runId}",
+      "noWindow": "No deployment window record",
+      "noWindowDesc": "The deployment window file has not been generated or has been cleaned up, so no estimated readings are shown.",
+      "lastBuildFailed": "Latest build failed",
+      "recentEvents": "Recent deployment events",
+      "success": "Success",
+      "failed": "Failed"
     }
   },
   "connectors": {

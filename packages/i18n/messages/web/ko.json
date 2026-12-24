@@ -11488,6 +11488,30 @@
       "visitsCount": "{count}회",
       "quickEntries": "데이터 모니터링 바로가기",
       "moreModules": "더 많은 관리 모듈"
+    },
+    "deployProgressCard": {
+      "title": "배포 및 시작",
+      "unreadable": "읽을 수 없음",
+      "active": "진행 중",
+      "closed": "종료됨",
+      "reading": "배포 상태 읽는 중…",
+      "unreadableTitle": "배포 상태를 읽을 수 없음",
+      "noBackendFile": "백엔드가 배포 상태 파일을 반환하지 않았습니다",
+      "deployOngoing": "배포 진행 중",
+      "taskId": "작업 번호",
+      "targetCommit": "대상 커밋",
+      "startTime": "시작 시간",
+      "lastHeartbeat": "최근 하트비트",
+      "expectedEnd": "예상 종료",
+      "readTime": "읽은 시간",
+      "lastDeploy": "최근 배포: {result}",
+      "closedLine": "{head} · 종료 {closedAt} · 작업 {runId}",
+      "noWindow": "현재 배포 창 기록 없음",
+      "noWindowDesc": "배포 창 파일이 아직 생성되지 않았거나 정리되어 추정값을 표시하지 않습니다.",
+      "lastBuildFailed": "최근 빌드 실패",
+      "recentEvents": "최근 배포 이벤트",
+      "success": "성공",
+      "failed": "실패"
     }
   },
   "connectors": {
