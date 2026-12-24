@@ -1397,17 +1397,8 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
 
-      - name: Generate & upload latest.json
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
-          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
-          # 仅 Windows 发布的资产=安装包 exe+sig(2)+v2 更新包 zip/zip.sig/desktop-feed-v2.json(3)
-          # = 5 资产/2 签名；all_platforms=true 时恢复原多平台等待阈值 8/3。
-          EXPECTED_MIN_ASSETS: ${{ inputs.all_platforms == true && '8' || '5' }}
-          EXPECTED_MIN_SIGS: ${{ inputs.all_platforms == true && '3' || '2' }}
-        run: node scripts/generate-latest-json.mjs
-
+      # draft Release 的 browser_download_url 是 untagged-* 临时地址,必须先把 Release 转正,
+      # 再生成 latest.json(让下载地址固定为 /releases/download/<tag>/...).
       - name: Publish release (clear draft)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -1420,6 +1411,18 @@ jobs:
           else
             echo "release $TAG: already published"
           fi
+
+      - name: Generate & upload latest.json
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+          # 仅 Windows 发布的资产=安装包 exe+sig(2)+v2 更新包 zip/zip.sig/desktop-feed-v2.json(3)
+          # = 5 资产/2 签名；all_platforms=true 时恢复原多平台等待阈值 8/3。
+          EXPECTED_MIN_ASSETS: ${{ inputs.all_platforms == true && '8' || '5' }}
+          EXPECTED_MIN_SIGS: ${{ inputs.all_platforms == true && '3' || '2' }}
+        run: node scripts/generate-latest-json.mjs
+
 
       - name: Summary
         run: |

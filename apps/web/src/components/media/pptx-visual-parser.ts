@@ -82,6 +82,9 @@ export interface PptxTableCellStyle {
   readonly color: string
   readonly align: 'left' | 'center' | 'right' | 'justify'
   readonly fill: string | null
+  /** 单元格四边边框宽度（磅）；null 表示沿用表格主题默认边框，0 表示明确无边框。 */
+  readonly borderWidthPt: number | null
+  readonly borderColor: string | null
 }
 
 export const DEFAULT_PPTX_TABLE_CELL_STYLE: PptxTableCellStyle = {
@@ -92,6 +95,8 @@ export const DEFAULT_PPTX_TABLE_CELL_STYLE: PptxTableCellStyle = {
   color: '#111827',
   align: 'left',
   fill: null,
+  borderWidthPt: null,
+  borderColor: null,
 }
 
 export interface PptxTableShape extends PptxBox {
@@ -103,6 +108,10 @@ export interface PptxTableShape extends PptxBox {
   readonly cellTexts?: readonly (readonly string[])[]
   /** 每个单元格的字体、对齐与填充样式，与 `rows` 的行列一一对应。 */
   readonly cellStyles?: readonly (readonly PptxTableCellStyle[])[]
+  /** 各列宽度（EMU），与 `rows[0]` 的列一一对应。 */
+  readonly columnWidths?: readonly number[]
+  /** 各行高度（EMU），与 `rows` 的行一一对应。 */
+  readonly rowHeights?: readonly number[]
 }
 
 export type PptxShapePreset = 'rect' | 'roundRect' | 'ellipse' | 'rightArrow' | 'line'
@@ -809,6 +818,21 @@ function parseTableCellStyle(
   const u = rPr?.getAttribute('u')
   const tcPr = firstKid(tc, 'tcPr')
   const fill = colorOfFill(firstKid(tcPr, 'solidFill'), context) ?? null
+  const borderLine = ['lnL', 'lnR', 'lnT', 'lnB']
+    .map((name) => firstKid(tcPr, name))
+    .find((node): node is Element => !!node)
+  let borderWidthPt: number | null = null
+  let borderColor: string | null = null
+  if (borderLine) {
+    const color = colorOfFill(firstKid(borderLine, 'solidFill'), context)
+    if (color) {
+      const w = numAttr(borderLine, 'w')
+      borderWidthPt = w && w > 0 ? Math.round((w / 12700) * 100) / 100 : 1
+      borderColor = color
+    } else {
+      borderWidthPt = 0
+    }
+  }
   return {
     fontSizePt: sz && sz > 0 ? sz / 100 : DEFAULT_PPTX_TABLE_CELL_STYLE.fontSizePt,
     bold: boolAttr(rPr, 'b'),
@@ -817,6 +841,8 @@ function parseTableCellStyle(
     color: solidFillOf(rPr, context) ?? DEFAULT_PPTX_TABLE_CELL_STYLE.color,
     align,
     fill,
+    borderWidthPt,
+    borderColor,
   }
 }
 
@@ -843,6 +869,17 @@ function parseTableShape(
   const cellStyles = tableRows.map((tr) =>
     kids(tr, 'tc').map((tc) => parseTableCellStyle(tc, context)),
   )
+  const grid = firstKid(table, 'tblGrid')
+  const rawColumnWidths = grid ? kids(grid, 'gridCol').map((col) => numAttr(col, 'w') ?? 0) : []
+  const columnWidths =
+    rawColumnWidths.length > 0 && rawColumnWidths.every((width) => width > 0)
+      ? rawColumnWidths
+      : undefined
+  const rawRowHeights = tableRows.map((tr) => numAttr(tr, 'h') ?? 0)
+  const rowHeights =
+    rawRowHeights.length > 0 && rawRowHeights.every((height) => height > 0)
+      ? rawRowHeights
+      : undefined
   if (rows.length === 0) return null
   return {
     kind: 'table',
@@ -852,6 +889,8 @@ function parseTableShape(
     rows,
     cellTexts,
     cellStyles,
+    ...(columnWidths ? { columnWidths } : {}),
+    ...(rowHeights ? { rowHeights } : {}),
   }
 }
 

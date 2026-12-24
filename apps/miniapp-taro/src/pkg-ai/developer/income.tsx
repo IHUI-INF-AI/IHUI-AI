@@ -5,20 +5,13 @@
 // 镜像 packages/app/src/features/model-income/ModelIncomeScreen.tsx
 
 import { useTt, useI18n } from '@/i18n'
-import { View, Text } from '@tarojs/components'
-import { FocusInput } from '@/components/FocusField'
 import { useState, useCallback } from 'react'
-import { taroType, FONT_WEIGHTS, rnRadius, taroSpacing } from '@ihui/design-tokens'
-import { rpx } from '@/utils/rpx'
 import Taro, { useDidShow } from '@tarojs/taro'
 import { getBuyInfo, getBuyList, getDeveloperWithdrawalList, post } from '@/api'
 import { useAuthReadyGate } from '@/hooks/use-auth-ready-gate'
 import { getUserInfo } from '@/utils/auth'
 import ThemeRoot from '@/components/ThemeRoot'
-import EmptyState from '@/components/EmptyState'
 import { useTheme } from '@/rn-compat/theme'
-import './income.css'
-import LineIcon from '@/components/LineIcon'
 import { onToast } from '@/host/on-toast'
 import {
   ModelIncomeScreen as SharedModelIncomeScreen,
@@ -284,206 +277,78 @@ export default function DeveloperIncome() {
 
   return (
     <ThemeRoot className="min-h-screen bg-background">
-      {title === 'income' ? (
-        <>
-          <SharedModelIncomeScreen
-            t={t}
-            items={sharedItems}
-            summary={{
-              totalCommission: accumulated,
-              availableCommission: available,
-              withdrawnCommission: withdrawn,
-              pendingCommission: pendingSettlement,
-              day: todayAccount,
-            }}
-            loading={loading}
-            refreshing={false}
-            error={error ? tt('common.failed', '加载失败') : ''}
-            activeTab={activeTab}
-            onSelectTab={onChangeTab}
-            onRefresh={reload}
-            showWithdrawModal={showIncomePopup}
-            onOpenWithdraw={openIncomePopup}
-            onCloseWithdraw={closeIncomePopup}
-            onConfirmWithdraw={onIncomeMethodConfirm}
-            withdrawDisabled={available <= 0}
-            loadingMore={loadingMore}
-            hasMore={hasMore}
-            onLoadMore={() => {
-              if (!loadingMore && incomeList.length < total) {
-                void fetchIncomeList(page + 1, settlement, true)
+      <SharedModelIncomeScreen
+        t={t}
+        items={sharedItems}
+        summary={{
+          totalCommission: accumulated,
+          availableCommission: available,
+          withdrawnCommission: withdrawn,
+          pendingCommission: pendingSettlement,
+          day: todayAccount,
+        }}
+        loading={loading}
+        refreshing={false}
+        error={error ? tt('common.failed', '加载失败') : ''}
+        activeTab={activeTab}
+        onSelectTab={onChangeTab}
+        onRefresh={reload}
+        showWithdrawModal={showIncomePopup}
+        onOpenWithdraw={openIncomePopup}
+        onCloseWithdraw={closeIncomePopup}
+        onConfirmWithdraw={onIncomeMethodConfirm}
+        withdrawDisabled={available <= 0}
+        loadingMore={loadingMore}
+        hasMore={hasMore}
+        onLoadMore={() => {
+          if (!loadingMore && incomeList.length < total) {
+            void fetchIncomeList(page + 1, settlement, true)
+          }
+        }}
+        feeTip={tt('developer.income.feeTip', '平台限时不收取任何服务费')}
+        cashEntry={{ label: tt('developer.income.cashDetail', '提现明细'), onPress: onSwitchToDetail }}
+        cashDetail={
+          title === 'detail'
+            ? {
+                title: tt('developer.income.titleDetail', '提现明细'),
+                loading: !cashLoaded,
+                loadingText: tt('common.loading', '加载中…'),
+                backLabel: tt('common.back', '返回'),
+                items: cashList.map((item, idx) => ({
+                  id: String(item.id ?? idx),
+                  amountText: `-¥${Number(item.amount ?? 0)}`,
+                  time: cashTime(item),
+                  status: cashStatusText(item),
+                })),
+                emptyTitle: tt('developer.income.cashEmpty', '暂无提现明细'),
+                emptyAiPrompt: '还没有提现明细，帮我看看收益怎么结算、怎么提现',
+                onBack: backToIncome,
               }
-            }}
-            onBack={() => void Taro.navigateBack()}
-            onRetry={reload}
-            colorScheme={resolvedTheme}
-          />
-          {loading || error ? null : (
-            <>
-              {/* 缺段:服务费提示行(共享屏无此渲染槽;RN 侧无对应文案/数据,按约束留页内) */}
-              <View className="income-fee-tip">
-                <Text>{tt('developer.income.feeTip', '平台限时不收取任何服务费')}</Text>
-              </View>
-              {/* 缺段:提现明细入口(RN 数据链只取 overview/commission/dayMonth,无法供提现记录) */}
-              <View
-                className="mx-[20rpx] mt-[16rpx] px-[20rpx] py-[16rpx] rounded-lg bg-[var(--color-muted)] flex items-center justify-between"
-                onClick={onSwitchToDetail}
-                hoverClass="opacity-60"
-              >
-                <Text className="income-stat-label">
-                  {tt('developer.income.cashDetail', '提现明细')}
-                </Text>
-                <LineIcon name="chevron-right" size={24} color="var(--color-foreground)" />
-              </View>
-            </>
-          )}
-        </>
-      ) : (
-        <View className="income-page">
-          <View className="income-header">
-            <Text className="income-title">{tt('developer.income.titleDetail', '提现明细')}</Text>
-          </View>
-          <View className="cash-list">
-            {/* back-label-exempt: 面板内视图回退(提现明细→收入概览),非页面级返回键 until 2026-12-31 */}
-            <View
-              onClick={backToIncome}
-              hoverClass="opacity-60"
-              style={{ marginBottom: 'var(--spacing-sm)' }}
-            >
-              <Text className="income-item-time">{tt('common.back', '返回')}</Text>
-            </View>
-            {!cashLoaded ? (
-              <Text className="income-empty">{tt('common.loading', '加载中…')}</Text>
-            ) : cashList.length ? (
-              cashList.map((item, idx) => (
-                <View key={item.id ?? idx} className="cash-item">
-                  <View>
-                    <Text className="income-item-amount">-¥{Number(item.amount ?? 0)}</Text>
-                    <Text className="income-item-time">{cashTime(item)}</Text>
-                  </View>
-                  <Text className="income-item-time">{cashStatusText(item)}</Text>
-                </View>
-              ))
-            ) : (
-              <EmptyState
-                text={tt('developer.income.cashEmpty', '暂无提现明细')}
-                aiPrompt="还没有提现明细，帮我看看收益怎么结算、怎么提现"
-              />
-            )}
-          </View>
-        </View>
-      )}
-
-      {showPopup ? (
-        <View className="income-popup-mask" onClick={closePopup}>
-          <View
-            className="income-popup"
-            style={{ alignItems: 'center' }}
-            onClick={(e) => e.stopPropagation()}
-            hoverClass="opacity-60"
-          >
-            <Text
-              style={{
-                fontSize: taroType.subtitle.fontSize,
-                fontWeight: FONT_WEIGHTS.semibold,
-                color: 'var(--color-foreground)',
-                marginBottom: 'var(--spacing-md)',
-              }}
-            >
-              {tt('developer.income.withdrawPopup', '提现')}
-            </Text>
-            <Text
-              style={{
-                fontSize: taroType.body.fontSize,
-                color: 'var(--color-muted-foreground)',
-                marginBottom: 'var(--spacing-md)',
-              }}
-            >
-              {tt('developer.income.withdrawAvailable', '可提现金额 ¥')}
-              {available}
-            </Text>
-            <View
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                width: '100%',
-                background: 'var(--color-muted)',
-                borderRadius: rnRadius.xl,
-                padding: `${rpx(taroSpacing.sm)} ${rpx(taroSpacing['sm-loose'])}`,
-                boxSizing: 'border-box',
-                marginBottom: 'var(--spacing-sm)',
-              }}
-            >
-              <Text
-                style={{
-                  fontSize: taroType.title.fontSize,
-                  fontWeight: FONT_WEIGHTS.semibold,
-                  color: 'var(--color-foreground)',
-                  marginRight: 'var(--spacing-xs-loose)',
-                }}
-              >
-                ¥
-              </Text>
-              <FocusInput
-                style={{ flex: 1, fontSize: taroType.title.fontSize, color: 'var(--color-foreground)' }}
-                type="digit"
-                placeholder={tt('developer.income.withdrawPlaceholder', '请输入提现金额')}
-                value={amount}
-                onInput={(e) => setAmount(e.detail.value)}
-              />
-            </View>
-            <View
-              style={{ alignSelf: 'flex-end', marginBottom: 'var(--spacing-lg)' }}
-              onClick={() => setAmount(String(available))}
-              hoverClass="opacity-60"
-            >
-              <Text style={{ fontSize: taroType.body.fontSize, color: 'var(--color-primary)' }}>
-                {tt('developer.income.withdrawAll', '全部提现')}
-              </Text>
-            </View>
-            <View style={{ display: 'flex', width: '100%', gap: 'var(--spacing-sm-loose)' }}>
-              <View
-                style={{
-                  flex: 1,
-                  textAlign: 'center',
-                  padding: `${rpx(taroSpacing['sm-loose'])} 0`,
-                  borderRadius: rnRadius.xl,
-                  background: 'var(--color-secondary)',
-                }}
-                onClick={closePopup}
-                hoverClass="opacity-60"
-              >
-                <Text style={{ fontSize: taroType.body.fontSize, color: 'var(--color-secondary-foreground)' }}>
-                  {tt('common.cancel', '取消')}
-                </Text>
-              </View>
-              <View
-                style={{
-                  flex: 1,
-                  textAlign: 'center',
-                  padding: `${rpx(taroSpacing['sm-loose'])} 0`,
-                  borderRadius: rnRadius.xl,
-                  background: 'var(--color-primary)',
-                }}
-                onClick={confirmWithdraw}
-                hoverClass="opacity-60"
-              >
-                <Text
-                  style={{
-                    fontSize: taroType.body.fontSize,
-                    color: 'var(--color-primary-foreground)',
-                    fontWeight: FONT_WEIGHTS.semibold,
-                  }}
-                >
-                  {submitting
-                    ? tt('common.loading', '加载中…')
-                    : tt('modelIncome.withdrawModal.confirm', '确认提现')}
-                </Text>
-              </View>
-            </View>
-          </View>
-        </View>
-      ) : null}
+            : undefined
+        }
+        withdrawAmountModal={{
+          visible: showPopup,
+          title: tt('developer.income.withdrawPopup', '提现'),
+          availableLabel: `${tt('developer.income.withdrawAvailable', '可提现金额 ¥')}${available}`,
+          amountValue: amount,
+          onAmountChange: setAmount,
+          placeholder: tt('developer.income.withdrawPlaceholder', '请输入提现金额'),
+          allLabel: tt('developer.income.withdrawAll', '全部提现'),
+          onAll: () => setAmount(String(available)),
+          cancelLabel: tt('common.cancel', '取消'),
+          confirmLabel: submitting
+            ? tt('common.loading', '加载中…')
+            : tt('modelIncome.withdrawModal.confirm', '确认提现'),
+          submitting,
+          onCancel: closePopup,
+          onConfirm: () => {
+            void confirmWithdraw()
+          },
+        }}
+        onBack={() => void Taro.navigateBack()}
+        onRetry={reload}
+        colorScheme={resolvedTheme}
+      />
     </ThemeRoot>
   )
 }

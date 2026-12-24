@@ -3,20 +3,31 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
-import { View, Text, FlatList, StyleSheet } from 'react-native'
+import { View, Text, FlatList, ScrollView, Pressable, StyleSheet } from 'react-native'
+import { ChevronRight } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import type { ModelIncomeItem, ModelIncomeScreenProps, ModelIncomeTab } from '../../types'
 
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  ICON_SIZES,
+  STROKE_WIDTH,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
 import {
+  AppModal,
   Avatar,
   cardSurface,
   Button,
   buttonForeground,
+  Input,
   Sheet,
   Refreshable,
   Radio,
@@ -48,6 +59,10 @@ export function ModelIncomeScreen({
   loadingMore = false,
   hasMore = true,
   onLoadMore,
+  feeTip,
+  cashEntry,
+  cashDetail,
+  withdrawAmountModal,
   onBack,
   onRetry,
   colorScheme = 'light',
@@ -72,6 +87,47 @@ export function ModelIncomeScreen({
       ),
     [items, activeTab],
   )
+
+  if (cashDetail) {
+    return (
+      <PageShell
+        style={styles.container}
+        title={cashDetail.title}
+        onBack={cashDetail.onBack}
+        backLabel={cashDetail.backLabel}
+        colorScheme={colorScheme}
+      >
+        <ScrollView contentContainerStyle={styles.cashListBody}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={cashDetail.onBack}
+            style={styles.cashBackLink}
+          >
+            <Text style={styles.cashBackText}>{cashDetail.backLabel}</Text>
+          </Pressable>
+          {cashDetail.loading ? (
+            <Text style={styles.cashLoading}>{cashDetail.loadingText}</Text>
+          ) : cashDetail.items.length > 0 ? (
+            cashDetail.items.map((item) => (
+              <View key={item.id} style={styles.cashItem}>
+                <View style={styles.cashItemMain}>
+                  <Text style={styles.cashAmount}>{item.amountText}</Text>
+                  <Text style={styles.cashTime}>{item.time}</Text>
+                </View>
+                <Text style={styles.cashStatus}>{item.status}</Text>
+              </View>
+            ))
+          ) : (
+            <EmptyState
+              title={cashDetail.emptyTitle}
+              aiPrompt={cashDetail.emptyAiPrompt}
+              colorScheme={colorScheme}
+            />
+          )}
+        </ScrollView>
+      </PageShell>
+    )
+  }
 
   if (loading) {
     return <ScreenSkeleton variant="list" count={5} colorScheme={colorScheme} />
@@ -135,6 +191,17 @@ export function ModelIncomeScreen({
       </View>
 
       <Text style={styles.tip}>{t('modelIncome.tip')}</Text>
+      {feeTip ? <Text style={styles.feeTip}>{feeTip}</Text> : null}
+      {cashEntry ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={cashEntry.onPress}
+          style={styles.cashEntry}
+        >
+          <Text style={styles.cashEntryLabel}>{cashEntry.label}</Text>
+          <ChevronRight size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
+        </Pressable>
+      ) : null}
 
       {/* 收益状态切换走全仓唯一分段页签 */}
       <SegmentedTabs
@@ -270,6 +337,56 @@ export function ModelIncomeScreen({
           <Text style={styles.modalBtnText}>{t('modelIncome.withdrawModal.confirm')}</Text>
         </Button>
       </Sheet>
+
+      <AppModal
+        visible={withdrawAmountModal?.visible ?? false}
+        variant="fade"
+        onRequestClose={() => withdrawAmountModal?.onCancel()}
+      >
+        {withdrawAmountModal ? (
+          <Pressable style={styles.modalOverlay} onPress={withdrawAmountModal.onCancel}>
+            <Pressable style={styles.modalCard} onPress={(event) => event.stopPropagation()}>
+              <Text style={styles.modalTitle}>{withdrawAmountModal.title}</Text>
+              <Text style={styles.modalAvailable}>{withdrawAmountModal.availableLabel}</Text>
+              <View style={styles.amountField}>
+                <Text style={styles.amountSymbol}>¥</Text>
+                <Input
+                  value={withdrawAmountModal.amountValue}
+                  onChangeText={withdrawAmountModal.onAmountChange}
+                  placeholder={withdrawAmountModal.placeholder}
+                  accessibilityLabel={withdrawAmountModal.placeholder}
+                  keyboardType="decimal-pad"
+                  style={styles.amountInput}
+                />
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                onPress={withdrawAmountModal.onAll}
+                style={styles.allRow}
+              >
+                <Text style={styles.allText}>{withdrawAmountModal.allLabel}</Text>
+              </Pressable>
+              <View style={styles.modalActions}>
+                <Button
+                  variant="tertiary"
+                  style={styles.modalButton}
+                  onPress={withdrawAmountModal.onCancel}
+                >
+                  {withdrawAmountModal.cancelLabel}
+                </Button>
+                <Button
+                  style={styles.modalButton}
+                  loading={Boolean(withdrawAmountModal.submitting)}
+                  disabled={Boolean(withdrawAmountModal.submitting)}
+                  onPress={withdrawAmountModal.onConfirm}
+                >
+                  {withdrawAmountModal.confirmLabel}
+                </Button>
+              </View>
+            </Pressable>
+          </Pressable>
+        ) : null}
+      </AppModal>
     </PageShell>
   )
 }
@@ -384,6 +501,138 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       color: tk.text.medium,
     },
+    feeTip: {
+      marginTop: rnSpacing.xs,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
+    cashEntry: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginTop: rnSpacing.sm,
+      paddingVertical: rnSpacing.sm,
+    },
+    cashEntryLabel: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      fontWeight: FONT_WEIGHTS.medium,
+      color: tk.brandAccent.deep,
+    },
+    cashListBody: {
+      padding: rnSpacing.lg,
+      paddingBottom: rnSpacingFor.pageBottom,
+    },
+    cashBackLink: {
+      alignSelf: 'flex-start',
+      paddingVertical: rnSpacing.sm,
+      marginBottom: rnSpacing.sm,
+    },
+    cashBackText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.medium,
+    },
+    cashLoading: {
+      paddingVertical: rnSpacing.xl,
+      textAlign: 'center',
+      fontSize: rnType.body.size,
+      color: tk.text.medium,
+    },
+    cashItem: {
+      ...cardSurface(tk),
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      padding: rnSpacingFor.cardPad,
+      marginBottom: rnSpacingFor.cardGap,
+    },
+    cashItemMain: { flex: 1, marginRight: rnSpacing.sm },
+    cashAmount: {
+      fontSize: rnType.subtitle.size,
+      lineHeight: rnType.subtitle.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
+    cashTime: {
+      marginTop: rnSpacing.xs,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
+    cashStatus: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
+    modalOverlay: {
+      flex: 1,
+      backgroundColor: tk.overlay.modal,
+      justifyContent: 'center',
+      padding: rnSpacing['2xl'],
+    },
+    modalCard: {
+      backgroundColor: tk.surface.card,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.line.container,
+      borderRadius: rnRadiusFor.panel,
+      padding: rnSpacing['md-loose'],
+    },
+    modalTitle: {
+      fontSize: rnType.subtitle.size,
+      lineHeight: rnType.subtitle.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+      textAlign: 'center',
+    },
+    modalAvailable: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.medium,
+      textAlign: 'center',
+    },
+    amountField: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginTop: rnSpacing.lg,
+      paddingHorizontal: rnSpacing.md,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.line.container,
+      borderRadius: rnRadiusFor.panel,
+    },
+    amountSymbol: {
+      marginRight: rnSpacing.sm,
+      fontSize: rnType.subtitle.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
+    amountInput: {
+      flex: 1,
+      height: 48,
+      paddingHorizontal: 0,
+      borderWidth: 0,
+      color: tk.text.primary,
+      fontSize: rnType.subtitle.size,
+      backgroundColor: 'transparent',
+    },
+    allRow: {
+      alignSelf: 'flex-end',
+      paddingVertical: rnSpacing.sm,
+      marginTop: rnSpacing.xs,
+    },
+    allText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.brandAccent.deep,
+    },
+    modalActions: {
+      flexDirection: 'row',
+      gap: rnSpacing['sm-loose'],
+      marginTop: rnSpacing['xs-loose'],
+    },
+    modalButton: { flex: 1 },
     payOption: {
       flexDirection: 'row',
       alignItems: 'center',

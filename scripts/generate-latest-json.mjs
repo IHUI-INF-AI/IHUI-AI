@@ -157,9 +157,10 @@ async function collectUpdaterEntries(release) {
       console.warn(`Corresponding asset not found for ${asset.name}: ${pkgName}`)
       continue
     }
-    // 下载 .sig 文件内容(公开 repo 可直接 fetch,私有 repo 需带 token)
-    const sigRes = await fetch(asset.browser_download_url, {
-      headers: { Authorization: `Bearer ${token}` },
+    // 下载 .sig 文件内容:draft Release 的 browser_download_url 会 404(即使带 token),
+    // 统一走 Release asset API(带 token + octet-stream),发布后 URL 仍由 browser_download_url 输出。
+    const sigRes = await fetch(asset.url, {
+      headers: { Authorization: `Bearer ${token}`, Accept: 'application/octet-stream' },
     })
     if (!sigRes.ok) {
       console.warn(`Failed to download sig ${asset.name}: ${sigRes.status}`)

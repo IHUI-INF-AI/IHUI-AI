@@ -575,6 +575,8 @@ describe('pptx-revision', () => {
             color: '#C00000',
             align: 'center',
             fill: '#FDE68A',
+            borderWidthPt: 1.5,
+            borderColor: '#2563EB',
           },
         },
       ],
@@ -593,8 +595,16 @@ describe('pptx-revision', () => {
       color: '#C00000',
       align: 'center',
       fill: '#FDE68A',
+      borderWidthPt: 1.5,
+      borderColor: '#2563EB',
     })
-    expect(table.cellStyles?.[1]?.[0]).toMatchObject({ fontSizePt: 14, bold: false, fill: null })
+    expect(table.cellStyles?.[1]?.[0]).toMatchObject({
+      fontSizePt: 14,
+      bold: false,
+      fill: null,
+      borderWidthPt: null,
+      borderColor: null,
+    })
     const zip = await JSZip.loadAsync(result.bytes!)
     const slideXml = await zip.file('ppt/slides/slide1.xml')!.async('string')
     expect(slideXml).toContain('val="FDE68A"')
@@ -604,6 +614,48 @@ describe('pptx-revision', () => {
     expect(slideXml).toContain('u="sng"')
     expect(slideXml).toContain('algn="ctr"')
     expect(slideXml).toContain('val="C00000"')
+    expect(slideXml).toContain('a:lnL w="19050"')
+    expect(slideXml).toContain('a:lnB w="19050"')
+    expect(slideXml).toContain('val="2563EB"')
+  })
+
+  it('写回表格列宽与行高，并同步调整表格外框尺寸', async () => {
+    const original = await makeTablePptx()
+    const result = await patchPptxEdits(original, {
+      tableGeometry: [
+        {
+          slideIndex: 1,
+          sourceIndex: 0,
+          columnWidths: [1800000, 3600000],
+          rowHeights: [1600000, 600000],
+        },
+      ],
+    })
+    expect(result.reason).toBeUndefined()
+    expect(result.changed).toBe(1)
+    const deck = await parsePptxVisual(result.bytes!.buffer as ArrayBuffer)
+    const table = deck.slides[0]?.shapes.find((shape) => shape.kind === 'table')
+    expect(table?.kind).toBe('table')
+    if (table?.kind !== 'table') return
+    expect(table.columnWidths).toEqual([1800000, 3600000])
+    expect(table.rowHeights).toEqual([1600000, 600000])
+    const zip = await JSZip.loadAsync(result.bytes!)
+    const slideXml = await zip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(slideXml).toContain('a:gridCol w="1800000"')
+    expect(slideXml).toContain('a:gridCol w="3600000"')
+    expect(slideXml).toContain('<a:tr h="1600000"')
+    expect(slideXml).toContain('<a:tr h="600000"')
+    expect(slideXml).toContain('cx="5400000"')
+    expect(slideXml).toContain('cy="2200000"')
+  })
+
+  it('表格行列几何数量不匹配时拒绝写回', async () => {
+    const original = await makeTablePptx()
+    const result = await patchPptxEdits(original, {
+      tableGeometry: [{ slideIndex: 1, sourceIndex: 0, columnWidths: [3000000] }],
+    })
+    expect(result.changed).toBe(0)
+    expect(result.reason).toBe('cell-missing')
   })
 
   it('表格至少保留一行一列，越界结构操作返回可读原因', async () => {
