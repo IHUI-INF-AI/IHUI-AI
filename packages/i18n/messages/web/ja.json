@@ -14801,6 +14801,7 @@
       "searchPosition": "{current} / {total} 件目",
       "searchPrev": "前へ",
       "searchNext": "次へ",
+      "searchResults": "結果一覧",
       "searchHit": "一致箇所",
       "copyAll": "全文をコピー",
       "copyAllDone": "全文をコピーしました",

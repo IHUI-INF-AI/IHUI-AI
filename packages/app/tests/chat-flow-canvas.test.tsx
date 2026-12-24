@@ -389,4 +389,36 @@ describe('RN 原生流式无限画布 ChatFlowCanvas', () => {
     fireEvent.click(view.getByTestId('flow-search-close'))
     expect(view.queryByTestId('flow-search-position')).toBeNull()
   })
+
+  it('搜索导航条可返回结果列表并保留关键词与类型筛选', () => {
+    const r = render(
+      createElement(ChatFlowCanvas, {
+        t,
+        messages: [
+          { id: 'u1', role: 'user', content: '第一段苹果' },
+          { id: 'u2', role: 'user', content: '第二段苹果' },
+          { id: 'u3', role: 'user', content: '没有关键词' },
+          { id: 'a1', role: 'assistant', content: '第三段苹果' },
+        ],
+        isStreaming: false,
+      }),
+    )
+    const view = within(r.container)
+    fireEvent.click(view.getByTestId('flow-directory-button'))
+    fireEvent.change(view.getByTestId('flow-directory-search'), {
+      target: { value: '苹果' },
+    })
+    fireEvent.click(view.getByTestId('flow-directory-kind-user'))
+    fireEvent.click(view.getByTestId('flow-directory-item-u2-u-0'))
+    expect(view.getByTestId('flow-search-position').textContent).toContain('"current":1')
+    expect(view.getByTestId('flow-search-position').textContent).toContain('"total":2')
+
+    fireEvent.click(view.getByTestId('flow-search-results'))
+    expect(view.getByTestId('flow-directory-search')).toBeTruthy()
+    expect(view.getAllByTestId(/^flow-directory-item-/)).toHaveLength(2)
+
+    fireEvent.click(view.getByTestId('flow-directory-item-u1-u-0'))
+    expect(view.getByTestId('flow-search-position').textContent).toContain('"current":2')
+    expect(view.getByTestId('flow-search-position').textContent).toContain('"total":2')
+  })
 })

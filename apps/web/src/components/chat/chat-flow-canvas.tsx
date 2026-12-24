@@ -115,6 +115,8 @@ export function ChatFlowCanvas({
     query: string
     ids: string[]
     index: number
+    kind: FlowNodeKindFilter
+    order: FlowDirectoryOrder
   } | null>(null)
   const outlineListRef = React.useRef<HTMLDivElement | null>(null)
   const [expandedIds, setExpandedIds] = React.useState<Set<string>>(() => new Set())
@@ -379,7 +381,13 @@ export function ChatFlowCanvas({
       if (query && outlineHits.length > 1) {
         const index = outlineHits.findIndex((hit) => hit.node.id === nodeId)
         if (index >= 0) {
-          setSearchNav({ query, ids: outlineHits.map((hit) => hit.node.id), index })
+          setSearchNav({
+            query,
+            ids: outlineHits.map((hit) => hit.node.id),
+            index,
+            kind: outlineKind,
+            order: outlineOrder,
+          })
         } else {
           setSearchNav(null)
         }
@@ -390,8 +398,16 @@ export function ChatFlowCanvas({
       setOutlineQuery('')
       jumpToNode(nodeId, rawQuery)
     },
-    [outlineQuery, outlineHits, jumpToNode],
+    [outlineQuery, outlineHits, outlineKind, outlineOrder, jumpToNode],
   )
+
+  const reopenSearchResults = React.useCallback(() => {
+    if (!searchNav) return
+    setOutlineQuery(searchNav.query)
+    setOutlineKind(searchNav.kind)
+    setOutlineOrder(searchNav.order)
+    setOutlineOpen(true)
+  }, [searchNav])
 
   const stepSearchNav = React.useCallback(
     (delta: number) => {
@@ -1042,6 +1058,15 @@ export function ChatFlowCanvas({
                 total: searchNav.ids.length,
               })}
             </span>
+            <Button
+              type="button"
+              size="2xs"
+              variant="ghost"
+              data-testid="flow-search-results"
+              onClick={reopenSearchResults}
+            >
+              {t('flow.searchResults')}
+            </Button>
             <Button
               type="button"
               size="2xs"

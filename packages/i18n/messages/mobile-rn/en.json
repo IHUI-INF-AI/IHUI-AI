@@ -741,6 +741,7 @@
       "searchPosition": "{{current}} of {total}",
       "searchPrev": "Previous",
       "searchNext": "Next",
+      "searchResults": "Results",
       "searchHit": "Matched excerpt",
       "copyAll": "Copy all",
       "copyAllDone": "Copied all",

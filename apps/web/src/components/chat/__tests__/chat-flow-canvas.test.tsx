@@ -553,6 +553,34 @@ describe('ChatFlowCanvas · 无限画布渲染与交互', () => {
     fireEvent.click(screen.getByTestId('flow-search-close'))
     expect(screen.queryByTestId('flow-search-position')).toBeNull()
   })
+
+  it('搜索导航条可返回结果列表并保留关键词、类型筛选与排序', () => {
+    render(
+      <ChatFlowCanvas
+        messages={[
+          { id: 'u1', role: 'user', content: '第一段苹果', createdAt: 1 } as ChatMessage,
+          { id: 'u2', role: 'user', content: '第二段苹果', createdAt: 2 } as ChatMessage,
+          assistantMessage({ id: 'a1', content: '第三段苹果' }),
+        ]}
+        isStreaming={false}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: '节点目录' }))
+    fireEvent.change(screen.getByPlaceholderText('搜索节点内容…'), {
+      target: { value: '苹果' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: '输入' }))
+    fireEvent.click(screen.getByTestId('flow-directory-item-u2-u-0'))
+    expect(screen.getByTestId('flow-search-position').textContent).toBe('第 1 / 2 个')
+
+    fireEvent.click(screen.getByTestId('flow-search-results'))
+    expect((screen.getByPlaceholderText('搜索节点内容…') as HTMLInputElement).value).toBe('苹果')
+    expect(screen.getAllByTestId(/^flow-directory-item-/)).toHaveLength(2)
+    expect(screen.getByRole('button', { name: '输入' }).getAttribute('aria-pressed')).toBe('true')
+
+    fireEvent.click(screen.getByTestId('flow-directory-item-u1-u-0'))
+    expect(screen.getByTestId('flow-search-position').textContent).toBe('第 2 / 2 个')
+  })
 })
 
 describe('流式画布性能 · 节点复用(2026-12-17 对标 Chrome)', () => {

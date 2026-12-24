@@ -552,6 +552,8 @@ export function ChatFlowCanvas({
     query: string
     ids: string[]
     index: number
+    kind: FlowNodeKindFilter
+    order: FlowDirectoryOrder
   } | null>(null)
   const dirListRef = useRef<ScrollView | null>(null)
   const [copiedAll, setCopiedAll] = useState(false)
@@ -820,7 +822,13 @@ export function ChatFlowCanvas({
         const index = directoryHits.findIndex((hit) => hit.node.id === nodeId)
         setSearchNav(
           index >= 0
-            ? { query, ids: directoryHits.map((hit) => hit.node.id), index }
+            ? {
+                query,
+                ids: directoryHits.map((hit) => hit.node.id),
+                index,
+                kind: dirKind,
+                order: dirOrder,
+              }
             : null,
         )
       } else {
@@ -828,8 +836,16 @@ export function ChatFlowCanvas({
       }
       jumpToNode(nodeId, rawQuery)
     },
-    [dirQuery, directoryHits, jumpToNode],
+    [dirQuery, directoryHits, dirKind, dirOrder, jumpToNode],
   )
+
+  const reopenSearchResults = useCallback(() => {
+    if (!searchNav) return
+    setDirQuery(searchNav.query)
+    setDirKind(searchNav.kind)
+    setDirOrder(searchNav.order)
+    setDirOpen(true)
+  }, [searchNav])
 
   const stepSearchNav = useCallback(
     (delta: number) => {
@@ -1169,6 +1185,17 @@ export function ChatFlowCanvas({
                 total: searchNav.ids.length,
               })}
             </Text>
+            <Button
+              variant="ghost"
+              size="mini"
+              accessibilityLabel={t('chat.flowCanvas.searchResults')}
+              testID="flow-search-results"
+              onPress={reopenSearchResults}
+            >
+              <Text style={[stylesStatic.chipText, { color: tk.text.primary }]}>
+                {t('chat.flowCanvas.searchResults')}
+              </Text>
+            </Button>
             <Button
               variant="secondary"
               size="mini"
