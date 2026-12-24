@@ -1125,6 +1125,19 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
       },
       { href: '/team-memory', labelKey: 'allFeatures', icon: Brain, dynamicLabel: '团队记忆' },
       { href: '/super-agent', labelKey: 'allFeatures', icon: Bot, dynamicLabel: '超级智能体' },
+      // 2026-12-24 体检整改(9.55):子智能体派单与协作拓扑仅能从 /subagents 页内进入，全部功能搜不到。
+      {
+        href: '/subagents/dispatch',
+        labelKey: 'allFeatures',
+        icon: Send,
+        dynamicLabel: '新建子代理派单',
+      },
+      {
+        href: '/subagents/topology',
+        labelKey: 'allFeatures',
+        icon: Network,
+        dynamicLabel: '协作拓扑',
+      },
     ],
   },
   {
@@ -1155,6 +1168,8 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
         icon: MessageSquare,
         dynamicLabel: '全屏对话工作台',
       },
+      // 2026-12-24 体检整改(9.55):会话收藏页仅能从对话历史页内进入，全部功能与搜索搜不到。
+      { href: '/chat/favorites', labelKey: 'allFeatures', icon: Star, dynamicLabel: '会话收藏' },
       { href: '/dashboard', labelKey: 'allFeatures', icon: Gauge, dynamicLabel: '工作台' },
       {
         href: '/remote',

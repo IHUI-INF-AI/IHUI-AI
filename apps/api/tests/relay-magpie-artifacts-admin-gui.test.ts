@@ -25,6 +25,9 @@ const modelPath = fileURLToPath(new URL(`${componentDir}artifacts-admin-model.ts
 const panelPath = fileURLToPath(
   new URL(`${componentDir}artifacts-admin-panel.tsx`, import.meta.url),
 )
+const actionsPath = fileURLToPath(
+  new URL(`${componentDir}artifacts-admin-actions.tsx`, import.meta.url),
+)
 const pagePath = fileURLToPath(
   new URL('../../web/app/(main)/admin/relay/insights/page.tsx', import.meta.url),
 )
@@ -158,6 +161,42 @@ describe('Work › Artifacts 管理面板接线', () => {
     }
     expect(panel).not.toContain("from 'react-native")
     expect(panel).not.toContain('@ihui/rn-app')
+  })
+
+  it('分享站点、模板新建与导入对话框接入管理员接口', () => {
+    const panel = readFileSync(panelPath, 'utf8')
+    for (const token of [
+      'data-testid="artifacts-share-site-open"',
+      'data-testid="artifacts-new-open"',
+      'data-testid="artifacts-import-open"',
+      '<ArtifactsShareSiteDialog onClose={closeShareSite} />',
+      '<ArtifactsNewDialog onClose={closeNew} />',
+      '<ArtifactsImportDialog onClose={closeImport} />',
+    ]) {
+      expect(panel, token).toContain(token)
+    }
+
+    const actions = readFileSync(actionsPath, 'utf8')
+    for (const token of [
+      'data-testid="artifacts-share-site-dialog"',
+      'data-testid="artifacts-share-site-save"',
+      'data-testid="artifacts-share-site-clear"',
+      "'/api/admin/relay/artifacts/share-site'",
+      "'/api/admin/relay/artifacts/types'",
+      "'/api/admin/relay/artifacts/new'",
+      "'/api/admin/relay/artifacts/import'",
+      'MAGPIE_SHARE_SITE',
+      'data-testid="artifacts-new-dialog"',
+      'data-testid={`artifact-new-type-${t.id}`}',
+      'data-testid="artifacts-import-dialog"',
+      'ARTIFACTS_SHARE_SITE_QUERY_KEY',
+      'ARTIFACTS_TYPES_QUERY_KEY',
+      'ARTIFACTS_ADMIN_QUERY_KEY',
+    ]) {
+      expect(actions, token).toContain(token)
+    }
+    expect(actions).not.toContain("from 'react-native")
+    expect(actions).not.toContain('@ihui/rn-app')
   })
 
   it('运营洞察页挂载面板，复用既有管理页入口', () => {

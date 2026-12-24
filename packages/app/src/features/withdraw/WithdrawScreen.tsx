@@ -9,6 +9,8 @@ import type { WithdrawScreenProps } from '../../types'
 
 import { rnControlHeight, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
+import { MoneyNumberText } from '../../components/MoneyNumberText'
+import { moneyNumberFormatYuan, moneyNumberFormatYuanCount } from '@ihui/shared/ui'
 import { resolveWithdrawSegments } from './view-model'
 import { PageShell } from '../../components/PageShell'
 
@@ -90,7 +92,19 @@ export function WithdrawScreen({
           <Text style={styles.balanceLabel}>
             {tx.availableBalance ?? t('withdraw.availableBalance')}
           </Text>
-          <Text style={styles.balanceValue}>{balanceText ?? (balance ?? 0).toFixed(2)}</Text>
+          {balanceText !== undefined ? (
+            <Text style={styles.balanceValue}>{balanceText}</Text>
+          ) : (
+            <MoneyNumberText
+              value={balance ?? 0}
+              format={moneyNumberFormatYuan}
+              formatCount={moneyNumberFormatYuanCount}
+              textStyle={styles.balanceValue}
+              lineHeight={rnType.display.lineHeight}
+              baseColor={tk.text.primary}
+              tone="money"
+            />
+          )}
         </View>
         <View style={styles.card}>
           <View style={styles.labelRow}>

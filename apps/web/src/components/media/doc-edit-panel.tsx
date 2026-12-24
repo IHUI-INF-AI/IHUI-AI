@@ -39,6 +39,7 @@ import {
   type DocxPatchReason,
   type DocxTableCellAlign,
   type DocxTableCellStyle,
+  type DocxTableCellVertical,
   type DocxTablePatch,
 } from '@/lib/docx-revision'
 
@@ -190,10 +191,16 @@ function cloneTableCellStyle(
   style: DocxTableCellStyle | null | undefined,
 ): DocxTableCellStyle | null {
   if (!style) return null
-  const next: { align?: DocxTableCellAlign; bold?: boolean; shade?: string | null } = {}
+  const next: {
+    align?: DocxTableCellAlign
+    bold?: boolean
+    shade?: string | null
+    vertical?: DocxTableCellVertical | null
+  } = {}
   if (style.align !== undefined) next.align = style.align
   if (style.bold !== undefined) next.bold = style.bold
   if (style.shade !== undefined) next.shade = style.shade
+  if (style.vertical !== undefined) next.vertical = style.vertical
   return Object.keys(next).length > 0 ? next : null
 }
 
@@ -201,11 +208,18 @@ function normalizeTableCellStyle(style: {
   align?: DocxTableCellAlign
   bold?: boolean
   shade?: string | null
+  vertical?: DocxTableCellVertical | null
 }): DocxTableCellStyle | null {
-  const next: { align?: DocxTableCellAlign; bold?: boolean; shade?: string | null } = {}
+  const next: {
+    align?: DocxTableCellAlign
+    bold?: boolean
+    shade?: string | null
+    vertical?: DocxTableCellVertical | null
+  } = {}
   if (style.align !== undefined) next.align = style.align
   if (style.bold !== undefined) next.bold = style.bold
   if (style.shade !== undefined) next.shade = style.shade
+  if (style.vertical !== undefined) next.vertical = style.vertical
   return Object.keys(next).length > 0 ? next : null
 }
 
@@ -222,7 +236,8 @@ function sameTableCellStyle(
   return (
     (left?.align ?? undefined) === (right?.align ?? undefined) &&
     (left?.bold ?? undefined) === (right?.bold ?? undefined) &&
-    (left?.shade ?? undefined) === (right?.shade ?? undefined)
+    (left?.shade ?? undefined) === (right?.shade ?? undefined) &&
+    (left?.vertical ?? undefined) === (right?.vertical ?? undefined)
   )
 }
 
@@ -629,6 +644,24 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
         return normalizeTableCellStyle({ ...style, shade: null })
       }
       return normalizeTableCellStyle({ ...(style ?? {}), shade })
+    })
+  }
+
+  const setTableCellVertical = (
+    table: DocxEditableTable,
+    rowIndex: number,
+    colIndex: number,
+    vertical: string,
+  ) => {
+    updateTableCellStyle(table, rowIndex, colIndex, (style) => {
+      if (!vertical) {
+        if (!style?.vertical) return style
+        return normalizeTableCellStyle({ ...style, vertical: null })
+      }
+      return normalizeTableCellStyle({
+        ...(style ?? {}),
+        vertical: vertical as DocxTableCellVertical,
+      })
     })
   }
 
@@ -1411,6 +1444,27 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                                   ))}
                                 </select>
                               </label>
+                              <label className="flex items-center gap-1 text-muted-foreground">
+                                {t('verticalAlign')}
+                                <select
+                                  value={activeStyle?.vertical ?? ''}
+                                  onChange={(event) =>
+                                    setTableCellVertical(
+                                      table,
+                                      activeTableCell.rowIndex,
+                                      activeTableCell.colIndex,
+                                      event.target.value,
+                                    )
+                                  }
+                                  data-testid={`doc-edit-table-cell-vertical-${table.sourceIndex}`}
+                                  className="h-6 rounded border border-border bg-background px-1 text-size-badge text-foreground"
+                                >
+                                  <option value="">{t('verticalDefault')}</option>
+                                  <option value="top">{t('verticalTop')}</option>
+                                  <option value="center">{t('verticalCenter')}</option>
+                                  <option value="bottom">{t('verticalBottom')}</option>
+                                </select>
+                              </label>
                             </>
                           ) : (
                             <span className="text-muted-foreground">{t('cellHint')}</span>
@@ -1479,8 +1533,15 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                                         key={colIndex}
                                         className="border border-border p-0 align-top"
                                         style={
-                                          cellStyle?.shade
-                                            ? { backgroundColor: `#${cellStyle.shade}` }
+                                          cellStyle?.shade || cellStyle?.vertical
+                                            ? {
+                                                ...(cellStyle?.shade
+                                                  ? { backgroundColor: `#${cellStyle.shade}` }
+                                                  : {}),
+                                                ...(cellStyle?.vertical
+                                                  ? { verticalAlign: cellStyle.vertical }
+                                                  : {}),
+                                              }
                                             : undefined
                                         }
                                       >
