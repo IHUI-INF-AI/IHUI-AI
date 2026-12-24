@@ -10768,6 +10768,31 @@
       "summaryOff": "{host} · 模型 {count} 个 · 自带搜索未开启",
       "disableSearch": "关闭自带搜索",
       "enableSearch": "开启自带搜索"
+    },
+    "relayImportPreview": {
+      "preset": "预设",
+      "keyProvided": "已提供",
+      "keyWithValue": "API Key {masked}",
+      "keyMissing": "缺少 API Key",
+      "primaryEndpoint": "主端点：",
+      "baseUrl": "地址：",
+      "allEndpoints": "全部端点：",
+      "models": "模型：",
+      "listSeparator": "、",
+      "notSpecified": "未指定",
+      "catalog": "模型目录：",
+      "balance": "余额查询：",
+      "pathLabel": "路径",
+      "website": "官网",
+      "applyKey": "申请 API Key",
+      "addedProvider": "已添加 provider：{name}（{code}）",
+      "primaryLine": "主端点 {format} · {baseUrl}",
+      "keyPoolRegistered": "Key 池已登记（掩码 {prefix}）",
+      "modelsWritten": "模型写入 {inserted} / {requested}",
+      "publishRequired": "尚未公开上架，补齐价格后再上架",
+      "iconSaved": "图标已安全下载到本机目录",
+      "iconNotSaved": "图标未保存：{error}",
+      "iconDownloadFailed": "下载失败（不影响 provider 添加）"
     }
   },
   "connectors": {
