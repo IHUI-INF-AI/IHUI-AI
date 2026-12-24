@@ -47,13 +47,14 @@ describe('WorkPanel labels 注入契约', () => {
 
   it('web 端为每个 label 键注入取词,且真的传给 WorkPanel', () => {
     const web = read('apps/web/src/components/work-panel/web-work-panel.tsx')
-    const missing = keys.filter((k) => !new RegExp(`${k}:\\s*tw\\('${k}'\\)`).test(web))
+    const missing = keys.filter((k) => !new RegExp(`${k}:\\s*tw\\('([^']+)'\\)`).test(web))
     expect(missing, `web 未注入的 label 键:${missing.join(', ')}`).toEqual([])
     expect(web).toContain('labels={workPanelLabels}')
     expect(web).toContain("useTranslations('workPanel')")
   })
 
-  it('5 语言包每个 label 键都存在(缺一即静默回退中文)', () => {
+  it('5 语言包每个 label 键映射的词条都存在(缺一即静默回退中文)', () => {
+    const web = read('apps/web/src/components/work-panel/web-work-panel.tsx')
     for (const lang of LOCALES) {
       const json = JSON.parse(read(`packages/i18n/messages/web/${lang}.json`)) as Record<
         string,
@@ -61,8 +62,11 @@ describe('WorkPanel labels 注入契约', () => {
       >
       const wp = json.workPanel
       expect(wp, `${lang}: 缺 workPanel 命名空间`).toBeTruthy()
-      const missing = keys.filter((k) => typeof wp[k] !== 'string' || wp[k] === '')
-      expect(missing, `${lang}: workPanel 缺键 ${missing.join(', ')}`).toEqual([])
+      const missing = keys.filter((k) => {
+        const target = web.match(new RegExp(`${k}:\\s*tw\\('([^']+)'\\)`))?.[1]
+        return !target || typeof wp[target] !== 'string' || wp[target] === ''
+      })
+      expect(missing, `${lang}: workPanel 缺键或空值 ${missing.join(', ')}`).toEqual([])
     }
   })
 })
