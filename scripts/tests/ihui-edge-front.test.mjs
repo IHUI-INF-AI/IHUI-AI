@@ -191,6 +191,40 @@ test('主源TCP可连但首字节假死时在超时内切到备源，并完整�
   }
 })
 
+test('备源不可达时慢主源仍可胜出：首字节超时只并行竞速，不把慢误判成死', async () => {
+  const slowPrimary = await new Promise((resolve) => {
+    const server = net.createServer((sock) => {
+      sock.once('data', (chunk) => {
+        setTimeout(() => { try { sock.write(Buffer.concat([Buffer.from('P:'), chunk])) } catch {} }, 450)
+      })
+      sock.on('error', () => {})
+    })
+    server.listen(0, '127.0.0.1', () => resolve({ server, port: server.address().port }))
+  })
+  const dead = await deadPort()
+  const front = createEdgeFront({
+    listen: [{ host: '127.0.0.1', port: 0 }],
+    backends: [
+      { host: '127.0.0.1', port: slowPrimary.port },
+      { host: '127.0.0.1', port: dead },
+    ],
+    connectTimeoutMs: 500,
+    firstByteTimeoutMs: 150,
+    failCooldownMs: 300,
+    log: () => {},
+  })
+  await front.start()
+  const port = front.addresses().find((a) => a.host === '127.0.0.1').port
+  try {
+    const r = await roundTrip(port, Buffer.from('slow'), 3000)
+    assert.equal(r.toString(), 'P:slow', '备源连不上时，超过首字节阈值的慢主源仍应正常完成响应')
+    assert.equal(front.stats().lastGood, 0, '真正返回响应的慢主源应被记为可用，不能因超时就提前判死')
+  } finally {
+    front.close()
+    await new Promise((r) => slowPrimary.server.close(r))
+  }
+})
+
 test('主源不可达时首条连接直接走备源；所有源都不可达时连接被快速关闭（不悬挂）', async () => {
   const d1 = await deadPort()
   const d2 = await deadPort()

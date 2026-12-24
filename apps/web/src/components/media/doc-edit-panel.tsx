@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { ImagePlus, Loader2, RotateCcw, Save, Settings2, Table2, Trash2, X } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { toast } from '@/components/common'
@@ -39,12 +40,12 @@ const DEFAULT_PAGE_LAYOUT: DocxPageLayout = {
 }
 
 const TABLE_SHADE_OPTIONS = [
-  { value: '', label: '无底纹' },
-  { value: 'E8EEF7', label: '浅蓝' },
-  { value: 'DCFCE7', label: '浅绿' },
-  { value: 'FEF3C7', label: '浅黄' },
-  { value: 'FEE2E2', label: '浅红' },
-  { value: 'F3F4F6', label: '浅灰' },
+  { value: '', labelKey: 'shadeNone' },
+  { value: 'E8EEF7', labelKey: 'shadeBlue' },
+  { value: 'DCFCE7', labelKey: 'shadeGreen' },
+  { value: 'FEF3C7', labelKey: 'shadeYellow' },
+  { value: 'FEE2E2', labelKey: 'shadeRed' },
+  { value: 'F3F4F6', labelKey: 'shadeGray' },
 ] as const
 
 /** WPS 式字数统计：中文按字、英文与数字按词计。 */
@@ -76,34 +77,37 @@ interface UiDocImage {
   readonly added?: boolean
 }
 
-function editedFileName(name: string): string {
+function editedFileName(name: string, suffix: string): string {
   const dot = name.lastIndexOf('.')
-  return dot > 0 ? `${name.slice(0, dot)}-编辑稿${name.slice(dot)}` : `${name}-编辑稿.docx`
+  return dot > 0 ? `${name.slice(0, dot)}-${suffix}${name.slice(dot)}` : `${name}-${suffix}.docx`
 }
 
-function reasonText(reason: DocxPatchReason | undefined): string {
+function reasonText(
+  reason: DocxPatchReason | undefined,
+  t: (key: string) => string,
+): string {
   switch (reason) {
     case 'textbox-unsupported':
-      return '文档包含文本框，暂不支持直接写回，可复制文本后另存。'
+      return t('reasonTextbox')
     case 'layout-mismatch':
-      return '文档段落结构与原文件对不上，暂时无法写回。'
+      return t('reasonLayout')
     case 'empty-document':
-      return '文档没有可编辑的正文。'
+      return t('reasonEmpty')
     case 'image-invalid':
-      return '图片数据无法识别，请选择 PNG、JPG 或 GIF 图片。'
+      return t('reasonImageInvalid')
     case 'image-missing':
-      return '文档图片位置与原文件对不上，请重新打开文件后再试。'
+      return t('reasonImageMissing')
     case 'table-invalid':
-      return '表格结构无法识别，暂时无法写回。'
+      return t('reasonTableInvalid')
     case 'table-missing':
-      return '文档表格位置与原文件对不上，请重新打开文件后再试。'
+      return t('reasonTableMissing')
     case 'not-docx':
     case 'no-document':
     case 'zip-failed':
     case 'xml-failed':
-      return '读取 Word 文件失败。'
+      return t('reasonReadFailed')
     default:
-      return '保存失败，请稍后重试。'
+      return t('reasonSaveFailed')
   }
 }
 
@@ -207,6 +211,7 @@ function sameTableOrigins(
  * 并支持正文图片插入、替换、删除与尺寸调整；保存后导出 Word 编辑稿。
  */
 export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps) {
+  const t = useTranslations('docEdit')
   const editorRef = React.useRef<RichTextEditorHandle | null>(null)
   const [html, setHtml] = React.useState('')
   const [originalBytes, setOriginalBytes] = React.useState<Uint8Array | null>(null)
@@ -259,7 +264,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
         const seed = await extractDocxEditorSeed(bytes)
         if (cancelled) return
         if (seed.reason || (!seed.html && seed.images.length === 0)) {
-          setLoadError(reasonText(seed.reason))
+          setLoadError(reasonText(seed.reason, t))
           return
         }
         setOriginalBytes(bytes)
@@ -282,7 +287,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
         setPageLayout(seed.pageLayout)
       })
       .catch(() => {
-        if (!cancelled) setLoadError('读取 Word 文件失败。')
+        if (!cancelled) setLoadError(t('reasonReadFailed'))
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -290,7 +295,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
     return () => {
       cancelled = true
     }
-  }, [file])
+  }, [file, t])
 
   const imageSrcOf = (image: UiDocImage): string => imageDrafts[image.id] ?? image.src
   const imageSizeOf = (image: UiDocImage): { widthCm: number; heightCm: number } =>
@@ -363,20 +368,20 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
     if (!fileToRead || !targetId) return
     const dataUrl = await readImageFileAsDataUrl(fileToRead)
     if (!dataUrl) {
-      toast.error('请选择 PNG、JPG 或 GIF 图片。')
+      toast.error(t('imagePickError'))
       return
     }
     if (targetId === '__add__') {
       const size = defaultDocxImageSize(dataUrl)
       const usedNames = new Set(images.map((image) => image.name))
       let ordinal = 1
-      while (usedNames.has(`图片 ${ordinal}`)) ordinal += 1
+      while (usedNames.has(t('imageName', { index: ordinal }))) ordinal += 1
       const id = `new:${nextImageKey.current++}`
       setImages((prev) => [
         ...prev,
         {
           id,
-          name: `图片 ${ordinal}`,
+          name: t('imageName', { index: ordinal }),
           src: dataUrl,
           patchSrc: dataUrl,
           widthCm: size.widthCm,
@@ -762,7 +767,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
         modifiedTables.length === 0 &&
         !pageLayoutPatch
       ) {
-        toast.error('文档内容为空，无法保存。')
+        toast.error(t('emptySaveError'))
         return
       }
       const imageEdits: Array<{ sourceIndex: number; dataUrl: string }> = []
@@ -827,18 +832,18 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
         pageLayoutPatch,
       )
       if (!result.bytes) {
-        toast.error(reasonText(result.reason))
+        toast.error(reasonText(result.reason, t))
         return
       }
       const copy = new Uint8Array(result.bytes.byteLength)
       copy.set(result.bytes)
       const output = new Blob([copy], { type: DOCX_MIME })
-      const outputName = editedFileName(name)
+      const outputName = editedFileName(name, t('editedSuffix'))
       downloadBlob(output, outputName, { revokeDelayMs: 30_000 })
-      toast.success(`已生成编辑稿：${outputName}`)
+      toast.success(t('generatedCopy', { name: outputName }))
       onSaved?.(output, outputName)
     } catch {
-      toast.error('保存失败，请稍后重试。')
+      toast.error(t('reasonSaveFailed'))
     } finally {
       setSaving(false)
     }
@@ -850,20 +855,19 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
     <div className="flex min-h-0 flex-1 flex-col bg-shell-panel">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2">
         <div className="min-w-0 text-label text-muted-foreground">
-          <span className="font-medium text-foreground">编辑文档</span>
+          <span className="font-medium text-foreground">{t('headerTitle')}</span>
           <span className="mx-1.5">·</span>
           <span>
-            支持字体、字号、文字颜色、背景高亮、标题、加粗、斜体、下划线、删除线、列表、引用、对齐、行距、段前段后间距、首行缩进、页面设置（纸张、方向、页边距）与页眉页脚、图片插入/替换/删除/尺寸调整、表格单元格编辑与对齐/加粗/底纹设置、任意位置增删行列、撤销重做；保存后导出为
-            Word 编辑稿，原文件不被覆盖。
+            {t('supportText')}
           </span>
           <span className="ml-2 tabular-nums text-foreground" data-testid="doc-edit-word-count">
-            字数 {stats.words} · 字符 {stats.chars}
+            {t('wordCount', { words: stats.words, chars: stats.chars })}
           </span>
         </div>
         <div className="flex shrink-0 items-center gap-1">
           <Button variant="ghost" size="sm" onClick={onClose} className="gap-1.5">
             <X className="h-4 w-4" />
-            退出编辑
+            {t('exitEditing')}
           </Button>
           <Button
             variant="default"
@@ -873,7 +877,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
             className="gap-1.5"
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-            {saving ? '正在生成…' : '保存为 Word'}
+            {saving ? t('generating') : t('saveAsWord')}
           </Button>
         </div>
       </div>
@@ -882,7 +886,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
         {loading ? (
           <div className="empty-state-center">
             <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-            正在准备文档编辑…
+            {t('preparing')}
           </div>
         ) : loadError ? (
           <div className="rounded-md bg-destructive/5 px-3 py-3 text-body text-destructive">
@@ -896,16 +900,16 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
             >
               <div className="mb-2 flex flex-wrap items-center gap-2 text-label">
                 <Settings2 className="h-4 w-4 shrink-0 text-muted-foreground" />
-                <span className="font-medium text-foreground">页面设置与页眉页脚</span>
+                <span className="font-medium text-foreground">{t('pageSection')}</span>
                 {pageLayoutPatch ? (
                   <span className="rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
-                    已修改
+                    {t('modified')}
                   </span>
                 ) : null}
               </div>
               <div className="grid gap-3 sm:grid-cols-3">
                 <label className="flex flex-col gap-1 text-size-badge text-muted-foreground">
-                  纸张
+                  {t('paper')}
                   <select
                     value={pageLayout.paper}
                     onChange={(event) =>
@@ -918,15 +922,15 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                     className="h-8 rounded border border-border bg-background px-2 text-label text-foreground"
                   >
                     {originalPageLayout.paper === 'custom' ? (
-                      <option value="custom">原始纸张（自定义）</option>
+                      <option value="custom">{t('paperOriginal')}</option>
                     ) : null}
-                    <option value="A4">A4（210 × 297 毫米）</option>
-                    <option value="A3">A3（297 × 420 毫米）</option>
-                    <option value="Letter">Letter（216 × 279 毫米）</option>
+                    <option value="A4">{t('paperA4')}</option>
+                    <option value="A3">{t('paperA3')}</option>
+                    <option value="Letter">{t('paperLetter')}</option>
                   </select>
                 </label>
                 <label className="flex flex-col gap-1 text-size-badge text-muted-foreground">
-                  纸张方向
+                  {t('paperOrientation')}
                   <select
                     value={pageLayout.orientation}
                     onChange={(event) =>
@@ -938,12 +942,12 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                     data-testid="doc-edit-page-orientation"
                     className="h-8 rounded border border-border bg-background px-2 text-label text-foreground"
                   >
-                    <option value="portrait">纵向</option>
-                    <option value="landscape">横向</option>
+                    <option value="portrait">{t('portrait')}</option>
+                    <option value="landscape">{t('landscape')}</option>
                   </select>
                 </label>
                 <label className="flex flex-col gap-1 text-size-badge text-muted-foreground">
-                  页边距
+                  {t('margin')}
                   <select
                     value={pageLayout.margin}
                     onChange={(event) =>
@@ -956,44 +960,44 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                     className="h-8 rounded border border-border bg-background px-2 text-label text-foreground"
                   >
                     {originalPageLayout.margin === 'custom' ? (
-                      <option value="custom">原始边距（自定义）</option>
+                      <option value="custom">{t('marginOriginal')}</option>
                     ) : null}
-                    <option value="narrow">窄</option>
-                    <option value="normal">常规</option>
-                    <option value="wide">宽</option>
+                    <option value="narrow">{t('narrow')}</option>
+                    <option value="normal">{t('normal')}</option>
+                    <option value="wide">{t('wide')}</option>
                   </select>
                 </label>
               </div>
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 <label className="flex flex-col gap-1 text-size-badge text-muted-foreground">
-                  页眉内容
+                  {t('headerContent')}
                   <input
                     type="text"
                     value={pageLayout.header}
                     onChange={(event) =>
                       setPageLayout((prev) => ({ ...prev, header: event.target.value }))
                     }
-                    placeholder="留空则不显示页眉"
+                    placeholder={t('headerPlaceholder')}
                     data-testid="doc-edit-header-text"
                     className="h-8 rounded border border-border bg-background px-2 text-label text-foreground placeholder:text-muted-foreground"
                   />
                 </label>
                 <label className="flex flex-col gap-1 text-size-badge text-muted-foreground">
-                  页脚内容
+                  {t('footerContent')}
                   <input
                     type="text"
                     value={pageLayout.footer}
                     onChange={(event) =>
                       setPageLayout((prev) => ({ ...prev, footer: event.target.value }))
                     }
-                    placeholder="留空则不显示页脚"
+                    placeholder={t('footerPlaceholder')}
                     data-testid="doc-edit-footer-text"
                     className="h-8 rounded border border-border bg-background px-2 text-label text-foreground placeholder:text-muted-foreground"
                   />
                 </label>
               </div>
               <p className="mt-2 text-size-badge text-muted-foreground">
-                页眉页脚以纯文字居中显示；修改纸张、方向或边距后保存，预览与下载的 Word 会同步生效。
+                {t('pageHint')}
               </p>
             </div>
             {tables.length > 0 ? (
@@ -1004,21 +1008,21 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-label">
                     <Table2 className="h-4 w-4 shrink-0 text-muted-foreground" />
-                    <span className="font-medium text-foreground">文档表格</span>
+                    <span className="font-medium text-foreground">{t('tablesSection')}</span>
                     <span className="text-size-badge text-muted-foreground">
-                      {tables.length} 张
+                      {t('itemCount', { count: tables.length })}
                     </span>
                     {modifiedTables.length > 0 ? (
                       <span
                         className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground"
                         data-testid="doc-edit-table-changes"
                       >
-                        已修改 {modifiedTables.length} 张
+                        {t('modifiedTables', { count: modifiedTables.length })}
                       </span>
                     ) : null}
                   </div>
                   <span className="text-size-badge text-muted-foreground">
-                    可编辑内容与对齐、加粗、底纹，按行、列位置增删
+                    {t('tableEditHint')}
                   </span>
                 </div>
                 <div className="space-y-3">
@@ -1033,14 +1037,16 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                       ? (cellStyles[activeTableCell.rowIndex]?.[activeTableCell.colIndex] ?? null)
                       : null
                     const activeShade = activeStyle?.shade ?? ''
-                    const shadeOptions: readonly { value: string; label: string }[] =
-                      activeShade &&
+                    const shadeOptions: readonly { value: string; label: string }[] = [
+                      ...TABLE_SHADE_OPTIONS.map((option) => ({
+                        value: option.value,
+                        label: t(option.labelKey),
+                      })),
+                      ...(activeShade &&
                       !TABLE_SHADE_OPTIONS.some((option) => option.value === activeShade)
-                        ? [
-                            ...TABLE_SHADE_OPTIONS,
-                            { value: activeShade, label: `自定义 ${activeShade}` },
-                          ]
-                        : TABLE_SHADE_OPTIONS
+                        ? [{ value: activeShade, label: t('customShade', { value: activeShade }) }]
+                        : []),
+                    ]
                     return (
                       <div
                         key={table.sourceIndex}
@@ -1050,14 +1056,14 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                           <div className="flex min-w-0 items-center gap-2 text-label">
                             <span className="font-medium text-foreground">
-                              表格 {tableIndex + 1}
+                              {t('tableLabel', { index: tableIndex + 1 })}
                             </span>
                             <span className="text-size-badge text-muted-foreground">
-                              {rowCount} 行 × {colCount} 列
+                              {t('rowsCols', { rows: rowCount, cols: colCount })}
                             </span>
                             {modified ? (
                               <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
-                                已修改
+                                {t('modified')}
                               </span>
                             ) : null}
                           </div>
@@ -1071,7 +1077,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                                 className="h-7 gap-1"
                               >
                                 <RotateCcw className="h-3.5 w-3.5" />
-                                恢复表格
+                                {t('restoreTable')}
                               </Button>
                             ) : null}
                             <Button
@@ -1082,7 +1088,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                               data-testid={`doc-edit-table-add-row-${table.sourceIndex}`}
                               className="h-7"
                             >
-                              添加末行
+                              {t('addLastRow')}
                             </Button>
                             <Button
                               variant="ghost"
@@ -1092,7 +1098,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                               data-testid={`doc-edit-table-add-col-${table.sourceIndex}`}
                               className="h-7"
                             >
-                              添加末列
+                              {t('addLastCol')}
                             </Button>
                             <Button
                               variant="ghost"
@@ -1102,7 +1108,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                               data-testid={`doc-edit-table-delete-row-${table.sourceIndex}`}
                               className="h-7"
                             >
-                              删除末行
+                              {t('deleteLastRow')}
                             </Button>
                             <Button
                               variant="ghost"
@@ -1112,7 +1118,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                               data-testid={`doc-edit-table-delete-col-${table.sourceIndex}`}
                               className="h-7"
                             >
-                              删除末列
+                              {t('deleteLastCol')}
                             </Button>
                           </div>
                         </div>
@@ -1123,8 +1129,10 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                           {activeHere && activeTableCell ? (
                             <>
                               <span className="shrink-0 text-muted-foreground">
-                                已选第 {activeTableCell.rowIndex + 1} 行第{' '}
-                                {activeTableCell.colIndex + 1} 列
+                                {t('selectedCell', {
+                                  row: activeTableCell.rowIndex + 1,
+                                  col: activeTableCell.colIndex + 1,
+                                })}
                               </span>
                               <span className="flex items-center gap-0.5">
                                 {(['left', 'center', 'right'] as const).map((align) => {
@@ -1150,10 +1158,10 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                                       }
                                     >
                                       {align === 'left'
-                                        ? '左对齐'
+                                        ? t('alignLeft')
                                         : align === 'center'
-                                          ? '居中'
-                                          : '右对齐'}
+                                          ? t('alignCenter')
+                                          : t('alignRight')}
                                     </button>
                                   )
                                 })}
@@ -1175,10 +1183,10 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                                     : 'rounded px-1.5 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground'
                                 }
                               >
-                                加粗
+                                {t('bold')}
                               </button>
                               <label className="flex items-center gap-1 text-muted-foreground">
-                                底纹
+                                {t('shade')}
                                 <select
                                   value={activeShade}
                                   onChange={(event) =>
@@ -1202,7 +1210,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                             </>
                           ) : (
                             <span className="text-muted-foreground">
-                              点击单元格后，可设置对齐、加粗与底纹
+                              {t('cellHint')}
                             </span>
                           )}
                         </div>
@@ -1220,40 +1228,40 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                                         type="button"
                                         onClick={() => insertTableColumn(table, colIndex, 'left')}
                                         disabled={colCount >= 100}
-                                        aria-label={`在第 ${colIndex + 1} 列左侧插入列`}
-                                        title={`在第 ${colIndex + 1} 列左侧插入列`}
+                                        aria-label={t('insertColLeftAria', { index: colIndex + 1 })}
+                                        title={t('insertColLeftAria', { index: colIndex + 1 })}
                                         data-testid={`doc-edit-table-col-left-${table.sourceIndex}-${colIndex}`}
                                         className="rounded px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
                                       >
-                                        左插
+                                        {t('insertLeft')}
                                       </button>
                                       <button
                                         type="button"
                                         onClick={() => insertTableColumn(table, colIndex, 'right')}
                                         disabled={colCount >= 100}
-                                        aria-label={`在第 ${colIndex + 1} 列右侧插入列`}
-                                        title={`在第 ${colIndex + 1} 列右侧插入列`}
+                                        aria-label={t('insertColRightAria', { index: colIndex + 1 })}
+                                        title={t('insertColRightAria', { index: colIndex + 1 })}
                                         data-testid={`doc-edit-table-col-right-${table.sourceIndex}-${colIndex}`}
                                         className="rounded px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
                                       >
-                                        右插
+                                        {t('insertRight')}
                                       </button>
                                       <button
                                         type="button"
                                         onClick={() => removeTableColumnAt(table, colIndex)}
                                         disabled={colCount <= 1}
-                                        aria-label={`删除第 ${colIndex + 1} 列`}
-                                        title={`删除第 ${colIndex + 1} 列`}
+                                        aria-label={t('deleteColAria', { index: colIndex + 1 })}
+                                        title={t('deleteColAria', { index: colIndex + 1 })}
                                         data-testid={`doc-edit-table-col-delete-${table.sourceIndex}-${colIndex}`}
                                         className="rounded px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-destructive disabled:cursor-not-allowed disabled:opacity-40"
                                       >
-                                        删列
+                                        {t('deleteCol')}
                                       </button>
                                     </div>
                                   </th>
                                 ))}
                                 <th className="w-px border border-border bg-muted/30 p-1 text-size-badge font-normal text-muted-foreground">
-                                  行
+                                  {t('rowHeader')}
                                 </th>
                               </tr>
                             </thead>
@@ -1297,7 +1305,11 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                                               event.target.value,
                                             )
                                           }
-                                          aria-label={`表格 ${tableIndex + 1} 第 ${rowIndex + 1} 行第 ${colIndex + 1} 列`}
+                                          aria-label={t('cellAria', {
+                                            table: tableIndex + 1,
+                                            row: rowIndex + 1,
+                                            col: colIndex + 1,
+                                          })}
                                           data-testid={`doc-edit-table-cell-${table.sourceIndex}-${rowIndex}-${colIndex}`}
                                           style={{
                                             textAlign: cellStyle?.align ?? undefined,
@@ -1314,34 +1326,34 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                                         type="button"
                                         onClick={() => insertTableRow(table, rowIndex, 'above')}
                                         disabled={rowCount >= 200}
-                                        aria-label={`在第 ${rowIndex + 1} 行上方插入行`}
-                                        title={`在第 ${rowIndex + 1} 行上方插入行`}
+                                        aria-label={t('insertRowAboveAria', { index: rowIndex + 1 })}
+                                        title={t('insertRowAboveAria', { index: rowIndex + 1 })}
                                         data-testid={`doc-edit-table-row-above-${table.sourceIndex}-${rowIndex}`}
                                         className="rounded px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
                                       >
-                                        上插
+                                        {t('insertAbove')}
                                       </button>
                                       <button
                                         type="button"
                                         onClick={() => insertTableRow(table, rowIndex, 'below')}
                                         disabled={rowCount >= 200}
-                                        aria-label={`在第 ${rowIndex + 1} 行下方插入行`}
-                                        title={`在第 ${rowIndex + 1} 行下方插入行`}
+                                        aria-label={t('insertRowBelowAria', { index: rowIndex + 1 })}
+                                        title={t('insertRowBelowAria', { index: rowIndex + 1 })}
                                         data-testid={`doc-edit-table-row-below-${table.sourceIndex}-${rowIndex}`}
                                         className="rounded px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
                                       >
-                                        下插
+                                        {t('insertBelow')}
                                       </button>
                                       <button
                                         type="button"
                                         onClick={() => removeTableRowAt(table, rowIndex)}
                                         disabled={rowCount <= 1}
-                                        aria-label={`删除第 ${rowIndex + 1} 行`}
-                                        title={`删除第 ${rowIndex + 1} 行`}
+                                        aria-label={t('deleteRowAria', { index: rowIndex + 1 })}
+                                        title={t('deleteRowAria', { index: rowIndex + 1 })}
                                         data-testid={`doc-edit-table-row-delete-${table.sourceIndex}-${rowIndex}`}
                                         className="rounded px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-destructive disabled:cursor-not-allowed disabled:opacity-40"
                                       >
-                                        删行
+                                        {t('deleteRow')}
                                       </button>
                                     </div>
                                   </td>
@@ -1363,14 +1375,16 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
             >
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-label">
-                  <span className="font-medium text-foreground">文档图片</span>
-                  <span className="text-size-badge text-muted-foreground">{images.length} 张</span>
+                  <span className="font-medium text-foreground">{t('imagesSection')}</span>
+                  <span className="text-size-badge text-muted-foreground">
+                    {t('itemCount', { count: images.length })}
+                  </span>
                   {imageChanges > 0 ? (
                     <span
                       className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground"
                       data-testid="doc-edit-image-changes"
                     >
-                      已修改 {imageChanges} 处
+                      {t('modifiedImages', { count: imageChanges })}
                     </span>
                   ) : null}
                 </div>
@@ -1382,7 +1396,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                   className="h-7 gap-1"
                 >
                   <ImagePlus className="h-3.5 w-3.5" />
-                  插入图片
+                  {t('insertImage')}
                 </Button>
               </div>
               <input
@@ -1395,7 +1409,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
               />
               {images.length === 0 ? (
                 <p className="text-size-badge text-muted-foreground">
-                  文档暂无图片，可点击右上角“插入图片”添加。
+                  {t('noImages')}
                 </p>
               ) : (
                 <div className="max-h-72 space-y-2 overflow-y-auto">
@@ -1427,11 +1441,11 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                             </span>
                             {image.added ? (
                               <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
-                                新增
+                                {t('added')}
                               </span>
                             ) : modified ? (
                               <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
-                                已修改
+                                {t('modified')}
                               </span>
                             ) : null}
                           </div>
@@ -1441,29 +1455,29 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => resetImage(image)}
-                                aria-label={`恢复 ${image.name} 原图`}
+                                aria-label={t('resetImageAria', { name: image.name })}
                                 data-testid={`doc-edit-image-reset-${key}`}
                                 className="h-7 gap-1"
                               >
                                 <RotateCcw className="h-3.5 w-3.5" />
-                                恢复原图
+                                {t('restoreOriginal')}
                               </Button>
                             ) : null}
                             <Button
                               variant="ghost"
                               size="sm"
                               onClick={() => chooseReplaceImage(image)}
-                              aria-label={`替换 ${image.name}`}
+                              aria-label={t('replaceImageAria', { name: image.name })}
                               data-testid={`doc-edit-image-replace-${key}`}
                               className="h-7 gap-1"
                             >
-                              替换图片
+                              {t('replaceImage')}
                             </Button>
                             <Button
                               variant="ghost"
                               size="sm"
                               onClick={() => deleteImage(image)}
-                              aria-label={`删除 ${image.name}`}
+                              aria-label={t('deleteImageAria', { name: image.name })}
                               data-testid={`doc-edit-image-delete-${key}`}
                               className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive"
                             >
@@ -1472,16 +1486,16 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                           </div>
                         </div>
                         <div className="mt-2 flex flex-wrap items-center gap-1.5 text-size-badge text-muted-foreground">
-                          <span className="shrink-0 font-medium text-foreground">图片尺寸</span>
+                          <span className="shrink-0 font-medium text-foreground">{t('imageSize')}</span>
                           {(
                             [
-                              { field: 'widthCm', label: '宽', aria: '宽度' },
-                              { field: 'heightCm', label: '高', aria: '高度' },
+                              { field: 'widthCm', label: t('width'), aria: t('widthAria') },
+                              { field: 'heightCm', label: t('height'), aria: t('heightAria') },
                             ] as const
                           ).map((item) => (
                             <label
                               key={item.field}
-                              title={`${item.aria}（厘米）`}
+                              title={t('sizeTitle', { label: item.aria })}
                               className="inline-flex h-7 cursor-text items-center gap-1 rounded-md border border-border bg-background px-1.5 hover:bg-muted"
                             >
                               <span>{item.label}</span>
@@ -1497,11 +1511,11 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                                     setImageSize(image, item.field, next)
                                   }
                                 }}
-                                aria-label={`${image.name} ${item.aria}`}
+                                aria-label={t('imageFieldAria', { name: image.name, label: item.aria })}
                                 data-testid={`doc-edit-image-${item.field === 'widthCm' ? 'width' : 'height'}-${key}`}
                                 className="h-5 w-12 bg-transparent text-right tabular-nums text-label text-foreground outline-none"
                               />
-                              <span>厘米</span>
+                              <span>{t('cm')}</span>
                             </label>
                           ))}
                         </div>
@@ -1516,8 +1530,8 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
               ref={editorRef}
               value={html}
               onChange={setHtml}
-              placeholder="在此编辑文档正文…"
-              ariaLabel="文档正文"
+              placeholder={t('bodyPlaceholder')}
+              ariaLabel={t('bodyAria')}
               variant="document"
               docxMode
             />

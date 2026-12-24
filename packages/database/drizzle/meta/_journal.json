@@ -3973,6 +3973,13 @@
       "when": 1798084800000,
       "tag": "20261224130000_disable_unconfigured_zhipu_free_config",
       "breakpoints": true
+    },
+    {
+      "version": "7",
+      "idx": 570,
+      "when": 1798088400000,
+      "tag": "20261224140000_fill_speaker_recognition_cost",
+      "breakpoints": true
     }
   ]
 }

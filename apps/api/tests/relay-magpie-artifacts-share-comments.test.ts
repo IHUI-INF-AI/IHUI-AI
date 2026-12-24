@@ -337,7 +337,7 @@ describe('shared link comments (batch 429)', () => {
       const selfPurge = await commentCall(server, shareId, {
         t: ownerToken,
         op: 'purge',
-        author: `v-${/magpie_visitor_[^=]+=([^;]+)/.exec(ownerCookie)![1]!}`,
+        author: 'owner',
       })
       expect(selfPurge.statusCode).toBe(400)
       expect(JSON.parse(selfPurge.body)).toMatchObject({ error: { code: 'invalid_argument' } })
