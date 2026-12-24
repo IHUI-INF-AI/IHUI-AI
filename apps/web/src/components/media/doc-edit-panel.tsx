@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { ImagePlus, Loader2, RotateCcw, Save, Table2, Trash2, X } from 'lucide-react'
+import { ImagePlus, Loader2, RotateCcw, Save, Settings2, Table2, Trash2, X } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { toast } from '@/components/common'
 import { RichTextEditor, type RichTextEditorHandle } from '@/components/editor/RichTextEditor'
@@ -20,6 +20,8 @@ import {
   type DocxImagePatch,
   type DocxImageSizeEdit,
   type DocxNewImage,
+  type DocxPageLayout,
+  type DocxPageLayoutPatch,
   type DocxPatchReason,
   type DocxTableCellAlign,
   type DocxTableCellStyle,
@@ -27,6 +29,14 @@ import {
 } from '@/lib/docx-revision'
 
 const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+
+const DEFAULT_PAGE_LAYOUT: DocxPageLayout = {
+  paper: 'A4',
+  orientation: 'portrait',
+  margin: 'custom',
+  header: '',
+  footer: '',
+}
 
 const TABLE_SHADE_OPTIONS = [
   { value: '', label: '无底纹' },
@@ -203,6 +213,9 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
   const [originalText, setOriginalText] = React.useState('')
   const [images, setImages] = React.useState<UiDocImage[]>([])
   const [tables, setTables] = React.useState<readonly DocxEditableTable[]>([])
+  const [originalPageLayout, setOriginalPageLayout] =
+    React.useState<DocxPageLayout>(DEFAULT_PAGE_LAYOUT)
+  const [pageLayout, setPageLayout] = React.useState<DocxPageLayout>(DEFAULT_PAGE_LAYOUT)
   const [tableDrafts, setTableDrafts] = React.useState<Record<number, UiTableDraft>>({})
   const [activeTableCell, setActiveTableCell] = React.useState<{
     tableIndex: number
@@ -230,6 +243,8 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
     setOriginalText('')
     setImages([])
     setTables([])
+    setOriginalPageLayout(DEFAULT_PAGE_LAYOUT)
+    setPageLayout(DEFAULT_PAGE_LAYOUT)
     setTableDrafts({})
     setActiveTableCell(null)
     setOriginalImageSources([])
@@ -263,6 +278,8 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
         )
         setOriginalImageSources(seed.images.map((image) => image.sourceIndex))
         setTables(seed.tables)
+        setOriginalPageLayout(seed.pageLayout)
+        setPageLayout(seed.pageLayout)
       })
       .catch(() => {
         if (!cancelled) setLoadError('读取 Word 文件失败。')
@@ -707,13 +724,44 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
     [tableDrafts, tables],
   )
 
+  const pageLayoutPatch = React.useMemo<DocxPageLayoutPatch | undefined>(() => {
+    const patch: {
+      paper?: DocxPageLayout['paper'] & ('A4' | 'A3' | 'Letter')
+      orientation?: DocxPageLayout['orientation']
+      margin?: DocxPageLayout['margin'] & ('narrow' | 'normal' | 'wide')
+      header?: string
+      footer?: string
+    } = {}
+    if (pageLayout.paper !== originalPageLayout.paper && pageLayout.paper !== 'custom') {
+      patch.paper = pageLayout.paper
+    }
+    if (pageLayout.orientation !== originalPageLayout.orientation) {
+      patch.orientation = pageLayout.orientation
+    }
+    if (pageLayout.margin !== originalPageLayout.margin && pageLayout.margin !== 'custom') {
+      patch.margin = pageLayout.margin
+    }
+    if (pageLayout.header.trim() !== originalPageLayout.header.trim()) {
+      patch.header = pageLayout.header
+    }
+    if (pageLayout.footer.trim() !== originalPageLayout.footer.trim()) {
+      patch.footer = pageLayout.footer
+    }
+    return Object.keys(patch).length > 0 ? patch : undefined
+  }, [originalPageLayout, pageLayout])
+
   const save = async () => {
     if (!originalBytes || saving) return
     setSaving(true)
     try {
       const currentHtml = editorRef.current?.getHTML() ?? html
       const paragraphs = parseEditorHtmlToParagraphs(currentHtml)
-      if (paragraphs.length === 0 && imageChanges === 0 && modifiedTables.length === 0) {
+      if (
+        paragraphs.length === 0 &&
+        imageChanges === 0 &&
+        modifiedTables.length === 0 &&
+        !pageLayoutPatch
+      ) {
         toast.error('文档内容为空，无法保存。')
         return
       }
@@ -776,6 +824,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
         paragraphs,
         hasImagePatch ? imagePatch : undefined,
         tablePatch,
+        pageLayoutPatch,
       )
       if (!result.bytes) {
         toast.error(reasonText(result.reason))
@@ -804,7 +853,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
           <span className="font-medium text-foreground">编辑文档</span>
           <span className="mx-1.5">·</span>
           <span>
-            支持字体、字号、文字颜色、背景高亮、标题、加粗、斜体、下划线、删除线、列表、引用、对齐、行距、段前段后间距、首行缩进、图片插入/替换/删除/尺寸调整、表格单元格编辑与对齐/加粗/底纹设置、任意位置增删行列、撤销重做；保存后导出为
+            支持字体、字号、文字颜色、背景高亮、标题、加粗、斜体、下划线、删除线、列表、引用、对齐、行距、段前段后间距、首行缩进、页面设置（纸张、方向、页边距）与页眉页脚、图片插入/替换/删除/尺寸调整、表格单元格编辑与对齐/加粗/底纹设置、任意位置增删行列、撤销重做；保存后导出为
             Word 编辑稿，原文件不被覆盖。
           </span>
           <span className="ml-2 tabular-nums text-foreground" data-testid="doc-edit-word-count">
@@ -841,6 +890,112 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
           </div>
         ) : (
           <div className="mx-auto w-full max-w-4xl">
+            <div
+              className="mb-4 rounded-lg border border-border bg-background p-3"
+              data-testid="doc-edit-page-layout"
+            >
+              <div className="mb-2 flex flex-wrap items-center gap-2 text-label">
+                <Settings2 className="h-4 w-4 shrink-0 text-muted-foreground" />
+                <span className="font-medium text-foreground">页面设置与页眉页脚</span>
+                {pageLayoutPatch ? (
+                  <span className="rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+                    已修改
+                  </span>
+                ) : null}
+              </div>
+              <div className="grid gap-3 sm:grid-cols-3">
+                <label className="flex flex-col gap-1 text-size-badge text-muted-foreground">
+                  纸张
+                  <select
+                    value={pageLayout.paper}
+                    onChange={(event) =>
+                      setPageLayout((prev) => ({
+                        ...prev,
+                        paper: event.target.value as DocxPageLayout['paper'],
+                      }))
+                    }
+                    data-testid="doc-edit-page-paper"
+                    className="h-8 rounded border border-border bg-background px-2 text-label text-foreground"
+                  >
+                    {originalPageLayout.paper === 'custom' ? (
+                      <option value="custom">原始纸张（自定义）</option>
+                    ) : null}
+                    <option value="A4">A4（210 × 297 毫米）</option>
+                    <option value="A3">A3（297 × 420 毫米）</option>
+                    <option value="Letter">Letter（216 × 279 毫米）</option>
+                  </select>
+                </label>
+                <label className="flex flex-col gap-1 text-size-badge text-muted-foreground">
+                  纸张方向
+                  <select
+                    value={pageLayout.orientation}
+                    onChange={(event) =>
+                      setPageLayout((prev) => ({
+                        ...prev,
+                        orientation: event.target.value as DocxPageLayout['orientation'],
+                      }))
+                    }
+                    data-testid="doc-edit-page-orientation"
+                    className="h-8 rounded border border-border bg-background px-2 text-label text-foreground"
+                  >
+                    <option value="portrait">纵向</option>
+                    <option value="landscape">横向</option>
+                  </select>
+                </label>
+                <label className="flex flex-col gap-1 text-size-badge text-muted-foreground">
+                  页边距
+                  <select
+                    value={pageLayout.margin}
+                    onChange={(event) =>
+                      setPageLayout((prev) => ({
+                        ...prev,
+                        margin: event.target.value as DocxPageLayout['margin'],
+                      }))
+                    }
+                    data-testid="doc-edit-page-margin"
+                    className="h-8 rounded border border-border bg-background px-2 text-label text-foreground"
+                  >
+                    {originalPageLayout.margin === 'custom' ? (
+                      <option value="custom">原始边距（自定义）</option>
+                    ) : null}
+                    <option value="narrow">窄</option>
+                    <option value="normal">常规</option>
+                    <option value="wide">宽</option>
+                  </select>
+                </label>
+              </div>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <label className="flex flex-col gap-1 text-size-badge text-muted-foreground">
+                  页眉内容
+                  <input
+                    type="text"
+                    value={pageLayout.header}
+                    onChange={(event) =>
+                      setPageLayout((prev) => ({ ...prev, header: event.target.value }))
+                    }
+                    placeholder="留空则不显示页眉"
+                    data-testid="doc-edit-header-text"
+                    className="h-8 rounded border border-border bg-background px-2 text-label text-foreground placeholder:text-muted-foreground"
+                  />
+                </label>
+                <label className="flex flex-col gap-1 text-size-badge text-muted-foreground">
+                  页脚内容
+                  <input
+                    type="text"
+                    value={pageLayout.footer}
+                    onChange={(event) =>
+                      setPageLayout((prev) => ({ ...prev, footer: event.target.value }))
+                    }
+                    placeholder="留空则不显示页脚"
+                    data-testid="doc-edit-footer-text"
+                    className="h-8 rounded border border-border bg-background px-2 text-label text-foreground placeholder:text-muted-foreground"
+                  />
+                </label>
+              </div>
+              <p className="mt-2 text-size-badge text-muted-foreground">
+                页眉页脚以纯文字居中显示；修改纸张、方向或边距后保存，预览与下载的 Word 会同步生效。
+              </p>
+            </div>
             {tables.length > 0 ? (
               <div
                 className="mb-4 rounded-lg border border-border bg-background p-3"
