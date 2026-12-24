@@ -2082,14 +2082,13 @@ def _run_scan_task(task: ScanTask) -> None:
 
     try:
         with sync_playwright() as p:
-            # 启动浏览器(2026-07-30:指定 executable_path 解决 PLAYWRIGHT_BROWSERS_PATH 指向 D 盘但浏览器在 C 盘的问题)
-            chromium_path = _find_chromium_executable()
-            logger.info(f"[scan_login] Chromium 路径: {chromium_path or '(Playwright 默认)'}")
+            # 2026-12-24:统一连接项目自有浏览器(智汇AI内置浏览器),不再查找或启动内部 Chromium。
+            logger.info("[scan_login] 使用项目自有浏览器(智汇AI内置浏览器)执行扫码登录")
             # 2026-09-30 会话复用票:登录态唯一可信来源是盘边 JSON 快照(见
             # _save_session_cookies 的注释 —— Chromium 自身落盘惰性,不可依赖)。
             # 两档统一先清空 context cookie,再按档回种:复用档回种上次登录态;
             # 强制新扫码档不回种(等价 clear_cookies),保证出全新二维码。
-            lease = _open_browser_and_lease(p, task.platform, chromium_path)
+            lease = _open_browser_and_lease(p, task.platform)
             context = lease.context
             with contextlib.suppress(Exception):
                 context.clear_cookies()
@@ -3423,18 +3422,12 @@ async def _save_account_async(task: ScanTask) -> None:
 
 
 async def detect_login_from_profile(platform: str, user_id: str) -> dict[str, Any]:
-    """从"用户自己日常使用的浏览器"检测登录态 + 保存账号(2026-09-16,外部模式)。
+    """从项目自有浏览器(智汇AI内置浏览器)检测登录态并保存账号。
 
-    与 detect_login_from_cdp_session 的区别:后者检测的是本服务托管的 CDP 会话;
-    本函数检测的是**用户真实 profile**——前端用系统默认浏览器打开平台登录页,用户在自己
-    的浏览器里(已登录状态、Google 账号照常可用)完成或确认登录,后端只负责读:
-
-    1. 名称级检测:按平台域名读真实 profile 的 cookie 名(明文,不解密,浏览器照常运行也能读);
-    2. 命中后取值:无窗口 headless Chrome 读同一 profile 快照的 cookie 值;
-    3. 关键字段校验通过 → 加密入库(与扫码登录同一张表 / 同一套审计)。
-
-    返回结构对齐 CDP 检测:`{"detected", "cookies_count", "account_id", "error", ...}`,
-    额外带 `profile_available`(是否成功读到用户 profile,供前端如实提示)。
+    2026-12-24 起不再查找系统 Chrome/Edge、不再复制或读取外部浏览器 profile;
+    直接读取内置浏览器现役 Cookie(用户在桌面端内置浏览器登录平台即可检测)。
+    返回结构对齐 CDP 检测:{"detected","cookies_count","account_id","error",...},
+    额外带 profile_available(是否成功读到内置浏览器登录态)。
     """
     if platform not in PLATFORM_SCAN_CONFIG:
         return {
@@ -3442,42 +3435,43 @@ async def detect_login_from_profile(platform: str, user_id: str) -> dict[str, An
             "error": f"不支持的平台: {platform}", "profile_available": False,
         }
 
-    from .browser_hub import _domain_suffix, _find_external_browser, hub, read_profile_cookie_names
+    from .browser_hub import _domain_suffix, hub
+    from .own_browser import OwnBrowserUnavailable, ensure_reachable
 
     config = PLATFORM_SCAN_CONFIG[platform]
-    browser = _find_external_browser()
-    if not browser:
+    try:
+        ensure_reachable()
+    except OwnBrowserUnavailable as e:
         return {
             "detected": False, "cookies_count": 0, "account_id": None,
-            "error": "未找到可用浏览器(Chrome / Edge),无法读取你的登录状态",
-            "profile_available": False,
+            "error": str(e), "profile_available": False,
         }
 
     domain = _domain_suffix(config["login_url"])
-    loop = asyncio.get_running_loop()
     try:
-        names = await loop.run_in_executor(
-            None, read_profile_cookie_names, browser.user_data, domain
-        )
+        values, domains = await hub.read_profile_cookies_with_domains()
     except Exception as e:  # noqa: BLE001 — 读取失败按"没读到"处理,前端继续轮询
-        logger.warning(f"[scan_login] 读取用户浏览器登录态失败: {e}")
-        names = None
-    if names is None:
-        # 没读到(库缺失/被占用):不能断言"未登录",如实回报 profile_available=False
+        logger.warning(f"[scan_login] 读取内置浏览器登录态失败: {e}")
+        values, domains = {}, {}
+    if not values:
         return {
             "detected": False, "cookies_count": 0, "account_id": None, "error": None,
             "profile_available": False, "cookie_names": [],
             "success_cookies": config["success_cookies"],
         }
+    clean_domain = domain.lstrip(".")
+    names = {
+        name for name, dom in domains.items()
+        if str(dom).lstrip(".") == clean_domain or str(dom).lstrip(".").endswith("." + clean_domain)
+    }
     if not names:
-        # 读到了,但该域名下没有 cookie → 该平台确实还没登录(profile 可用)
+        # 读到了内置浏览器 Cookie,但该域名下没有 Cookie → 该平台确实还没登录
         return {
             "detected": False, "cookies_count": 0, "account_id": None, "error": None,
             "profile_available": True, "cookie_names": [],
             "success_cookies": config["success_cookies"],
         }
 
-    # 名称级命中(只看存在性:min_len=0;真正取值走下面的 headless 读)
     hit_by_name = _cookie_hits(config, dict.fromkeys(names, "1"), min_len=0)
     if not hit_by_name:
         return {
@@ -3486,7 +3480,7 @@ async def detect_login_from_profile(platform: str, user_id: str) -> dict[str, An
             "success_cookies": config["success_cookies"],
         }
 
-    cookies, cookie_domains = await hub.read_profile_cookies_with_domains(browser.user_data)
+    cookies, cookie_domains = values, domains
     cookies_dict = {k: v for k, v in cookies.items() if v}
     # 按平台归属先筛再判:整浏览器 jar 里"名字像"的 cookie 不等于"这一站的登录态"
     # (2026-09-27 实测:旧写法只按 5 个名字子串剔统计项,导致 533 字段混包整包落库)。

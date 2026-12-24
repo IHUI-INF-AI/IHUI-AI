@@ -272,18 +272,29 @@ async def test_import_rejects_other_users_port(monkeypatch: pytest.MonkeyPatch) 
 
 
 @pytest.mark.asyncio
-async def test_launch_registers_port_owner(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """launch-chrome 成功后必须登记端口属主(否则 import 侧门无从判定)。"""
-    from unittest.mock import patch as _patch
+async def test_launch_registers_port_owner(monkeypatch: pytest.MonkeyPatch) -> None:
+    """launch-chrome 成功后必须登记内置浏览器端口属主(否则 import 侧门无从判定)。"""
+    from app.services import own_browser
 
     platform = next(iter(ci.PLATFORM_SCAN_CONFIG))
-    with _patch.object(ci, "_find_browser_executable", return_value=(str(tmp_path / "c.exe"), "chrome")), \
-         _patch.object(ci, "_pick_free_port", return_value=54323), \
-         _patch.object(ci.subprocess, "Popen", return_value=type("P", (), {"pid": 1})()), \
-         _patch.object(ci, "_wait_for_cdp_ready", return_value=True):
-        r = await ci.launch_chrome_for_import(platform, user_id="alice")
+
+    class FakePage:
+        async def goto(self, url, **kwargs):
+            pass
+
+    class FakeCtx:
+        async def new_page(self):
+            return FakePage()
+
+    async def _fake_connect(*a, **k):
+        return None, FakeCtx()
+
+    monkeypatch.setattr(own_browser, "ensure_reachable", lambda *a, **k: "http://127.0.0.1:9335")
+    monkeypatch.setattr(own_browser, "cdp_url", lambda: "http://127.0.0.1:9335")
+    monkeypatch.setattr(own_browser, "connect_async", _fake_connect)
+    r = await ci.launch_chrome_for_import(platform, user_id="alice")
 
     assert r["launched"] is True
-    assert ci._port_owned_by(54323, "alice") is True
-    assert ci._port_owned_by(54323, "bob") is False
+    assert ci._port_owned_by(9335, "alice") is True
+    assert ci._port_owned_by(9335, "bob") is False
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
