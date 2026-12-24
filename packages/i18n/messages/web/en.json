@@ -24826,7 +24826,12 @@
       "a3": "Check the error information of this release task on the \"Release History\" page. Common reasons: Cookie expired (re-obtain), content format is not supported (check the content types supported by the platform), risk control is triggered (reduce the publishing frequency, and the interval is more than 30 minutes).",
       "q4": "Can multiple accounts be paired with the same platform?",
       "a4": "Yes, each account can be distinguished by a different nickname. The system supports configuring multiple accounts on the same platform, and you can select a specific account when publishing tasks."
-    }
+    },
+    "groupEditLabel": "Edit group",
+    "groupDeleteLabel": "Delete group",
+    "csvFormatHint": "CSV format, supports 36 platforms",
+    "rowError": "Row {row}: {error}",
+    "previewUntitled": "Untitled"
   },
   "publishMonitor": {
     "title": "Publish Monitor",
