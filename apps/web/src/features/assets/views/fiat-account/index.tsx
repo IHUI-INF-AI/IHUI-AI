@@ -13,6 +13,7 @@ import { Loader2, RefreshCw, Wallet } from 'lucide-react'
 import { Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
 import { availableZhihuiCents } from '@ihui/api-client'
 import { Tooltip } from '@/components/feedback/Tooltip'
+import { MoneyNumberText } from '@/components/common/MoneyNumberText'
 import { fetchApi } from '@/lib/api'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import { downloadBlob } from '@/lib/download'
@@ -102,6 +103,9 @@ interface UsdtCreateData {
 const formatYuanPlain = (value: number) =>
   formatNumber(value, { group: false, minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const fmt = (cents: number) => `¥${formatYuanPlain(cents / 100)}`
+const fmtMoneyValue = (cents: number | undefined) =>
+  cents === undefined ? '—' : fmt(Math.round(cents))
+const fmtMoneyCount = (cents: number) => fmt(Math.round(cents))
 const toCents = (raw: string) => {
   const value = Number(raw)
   return Number.isFinite(value) ? Math.round(value * 100) : 0
@@ -401,6 +405,17 @@ export default function FiatAccountView() {
   const selectedChannelAvailable = Boolean(selectedChannel?.available)
   const hasAvailableChannel = summary.channels.some((c) => c.available)
   const selectedMethodName = selectedChannel?.name ?? '可用渠道'
+  const summaryCards: Array<{ label: string; cents?: number; text?: string }> = [
+    { label: '可用真钱', cents: acc.availableCents },
+    { label: '充值本金（可原路退回）', cents: acc.principalCents },
+    { label: '收益（可提现）', cents: acc.profitCents },
+    { label: '赠金（不可提现）', cents: acc.giftCents },
+    { label: '提现冻结', cents: acc.frozenCents },
+    {
+      label: '可用智汇值',
+      text: formatZhihui(availableZhihuiCents(summary.zhihuiValue)),
+    },
+  ]
 
   return (
     <div className="space-y-4">
@@ -418,21 +433,22 @@ export default function FiatAccountView() {
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        {[
-          { label: '可用真钱', value: fmt(acc.availableCents) },
-          { label: '充值本金（可原路退回）', value: fmt(acc.principalCents) },
-          { label: '收益（可提现）', value: fmt(acc.profitCents) },
-          { label: '赠金（不可提现）', value: fmt(acc.giftCents) },
-          { label: '提现冻结', value: fmt(acc.frozenCents) },
-          {
-            label: '可用智汇值',
-            value: formatZhihui(availableZhihuiCents(summary.zhihuiValue)),
-          },
-        ].map((item) => (
+        {summaryCards.map((item) => (
           <Card key={item.label}>
             <CardContent className="p-4">
               <div className="text-label text-muted-foreground">{item.label}</div>
-              <div className="mt-1.5 text-display font-semibold tabular-nums">{item.value}</div>
+              <div className="mt-1.5 text-display font-semibold tabular-nums">
+                {item.cents !== undefined ? (
+                  <MoneyNumberText
+                    value={item.cents}
+                    format={fmtMoneyValue}
+                    formatCount={fmtMoneyCount}
+                    tone="money"
+                  />
+                ) : (
+                  item.text
+                )}
+              </div>
             </CardContent>
           </Card>
         ))}

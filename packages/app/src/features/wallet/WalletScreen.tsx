@@ -11,6 +11,7 @@ import type { WalletFlowItem, WalletOverview, WalletScreenProps } from '../../ty
 
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { MoneyCtaButton } from '../../components/MoneyCtaButton'
+import { MoneyNumberText } from '../../components/MoneyNumberText'
 import { SectionHeader } from '../../components/SectionHeader'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
@@ -31,6 +32,14 @@ function fenToYuan(points: number): string {
 /** 真钱金额文本(分 → 元,提现/佣金口径仍按人民币展示) */
 function yuanText(cents: number): string {
   return Number.isFinite(cents) ? formatPrice(cents) : '—'
+}
+
+/** 真钱金额动效统一走 MoneyNumberText 的最终值/滚动值格式化 */
+function formatRmbValue(cents: number | undefined): string {
+  return cents === undefined ? '—' : `¥${yuanText(Math.round(cents))}`
+}
+function formatRmbCount(cents: number): string {
+  return `¥${yuanText(Math.round(cents))}`
 }
 
 /**
@@ -146,11 +155,21 @@ export function WalletScreen({
               ].map((row) => (
                 <View key={row.label} style={styles.overviewCard}>
                   <Text style={styles.overviewLabel}>{row.label}</Text>
-                  <Text
-                    style={[styles.overviewValue, row.primary ? styles.overviewValuePrimary : null]}
-                  >
-                    ¥{yuanText(row.value)}
-                  </Text>
+                  <View style={styles.moneyValueWrap}>
+                    <MoneyNumberText
+                      value={row.value}
+                      format={formatRmbValue}
+                      formatCount={formatRmbCount}
+                      textStyle={[
+                        styles.overviewValue,
+                        { marginTop: 0 },
+                        row.primary ? styles.overviewValuePrimary : null,
+                      ]}
+                      lineHeight={rnType.title.lineHeight}
+                      baseColor={row.primary ? tk.brandAccent.deep : tk.text.primary}
+                      tone="money"
+                    />
+                  </View>
                 </View>
               ))}
             </View>
@@ -319,6 +338,9 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
+    },
+    moneyValueWrap: {
+      marginTop: rnSpacing['2xs'],
     },
     overviewValuePrimary: { color: tk.brandAccent.deep },
     actions: {
