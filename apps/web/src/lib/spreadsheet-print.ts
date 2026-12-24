@@ -28,6 +28,36 @@ export interface SpreadsheetPrintOptions {
   readonly colorMode?: 'color' | 'mono'
   /** 是否在工作表上方打印工作表名称标题。 */
   readonly showSheetTitle?: boolean
+  /** 可选打印区域（如 A1:F20）；留空时按实际内容范围打印。 */
+  readonly printRange?: string
+}
+
+export interface SpreadsheetPrintCellRange {
+  /** 0 起始的绝对行号。 */
+  readonly startRow: number
+  readonly endRow: number
+  /** 0 起始的绝对列号。 */
+  readonly startCol: number
+  readonly endCol: number
+}
+
+/** 解析 A1:F20（支持 $ 绝对引用、倒序区域自动归一）；无效返回 null。 */
+export function parseSpreadsheetPrintRange(
+  raw: string | undefined,
+): SpreadsheetPrintCellRange | null {
+  const normalized = (raw ?? '').trim().replace(/\$/g, '')
+  if (!normalized) return null
+  const parts = normalized.split(':')
+  if (parts.length > 2) return null
+  const start = parseCellRefAbs(parts[0] ?? '')
+  const end = parts.length === 2 ? parseCellRefAbs(parts[1] ?? '') : start
+  if (!start || !end) return null
+  return {
+    startRow: Math.min(start.row, end.row) - 1,
+    endRow: Math.max(start.row, end.row) - 1,
+    startCol: Math.min(start.col, end.col),
+    endCol: Math.max(start.col, end.col),
+  }
 }
 
 export const DEFAULT_SPREADSHEET_PRINT_OPTIONS: SpreadsheetPrintOptions = {
@@ -136,21 +166,29 @@ function renderSheetTable(
   sheet: SpreadsheetPrintSheet,
   gridlines: boolean,
   repeatHeaderRows: number,
+  printRange?: string,
 ): string {
-  const { lastRow, lastCol } = trimSheetBounds(sheet)
-  const rowCount = Math.max(1, lastRow + 1)
-  const colCount = Math.max(1, lastCol + 1)
-  const mergeMaps = buildGridMergeMaps(
-    sheet.merges,
-    sheet.startRow,
-    sheet.startCol,
-    rowCount,
-    colCount,
-  )
+  const used = trimSheetBounds(sheet)
+  const range = parseSpreadsheetPrintRange(printRange)
+  const rangeStartRow = range ? Math.max(sheet.startRow, range.startRow) : sheet.startRow
+  const rangeStartCol = range ? Math.max(sheet.startCol, range.startCol) : sheet.startCol
+  const usedEndRow = used.lastRow + sheet.startRow
+  const usedEndCol = used.lastCol + sheet.startCol
+  const rangeEndRow = range
+    ? Math.max(rangeStartRow, Math.min(range.endRow, usedEndRow))
+    : usedEndRow
+  const rangeEndCol = range
+    ? Math.max(rangeStartCol, Math.min(range.endCol, usedEndCol))
+    : usedEndCol
+  const baseRow = rangeStartRow
+  const baseCol = rangeStartCol
+  const rowCount = Math.max(1, rangeEndRow - baseRow + 1)
+  const colCount = Math.max(1, rangeEndCol - baseCol + 1)
+  const mergeMaps = buildGridMergeMaps(sheet.merges, baseRow, baseCol, rowCount, colCount)
   const colgroup: string[] = []
   let totalWidth = 0
   for (let c = 0; c < colCount; c += 1) {
-    const width = sheet.colWidths[sheet.startCol + c] ?? 104
+    const width = sheet.colWidths[baseCol + c] ?? 104
     totalWidth += width
     colgroup.push(`<col style="width:${width}px"/>`)
   }
@@ -160,11 +198,13 @@ function renderSheetTable(
       const key = `${r}:${c}`
       if (mergeMaps.covered.has(key)) continue
       const span = mergeMaps.starts.get(key)
-      const col = sheet.startCol + c
-      const row = sheet.startRow + r + 1
+      const col = baseCol + c
+      const row = baseRow + r + 1
       const ref = `${colLettersOf(col)}${row}`
       const style = sheet.styles[ref]
-      const text = String(sheet.rows[r]?.[c] ?? '')
+      const dataRow = baseRow + r - sheet.startRow
+      const dataCol = baseCol + c - sheet.startCol
+      const text = String(sheet.rows[dataRow]?.[dataCol] ?? '')
       const attrs: string[] = []
       if (span && span.colSpan > 1) attrs.push(`colspan="${span.colSpan}"`)
       if (span && span.rowSpan > 1) attrs.push(`rowspan="${span.rowSpan}"`)
@@ -174,7 +214,7 @@ function renderSheetTable(
       if (styleText) attrs.push(`style="${styleText}"`)
       cells.push(`<td ${attrs.join(' ')}>${escapeHtml(text).replace(/\n/g, '<br/>')}</td>`)
     }
-    const rowHeight = sheet.rowHeights?.[sheet.startRow + r + 1]
+    const rowHeight = sheet.rowHeights?.[baseRow + r + 1]
     return `<tr${rowHeight ? ` style="height:${rowHeight}px"` : ''}>${cells.join('')}</tr>`
   }
   const headerCount = Math.min(
@@ -226,7 +266,12 @@ export function buildSpreadsheetPrintHtml(
         (options.showSheetTitle === false
           ? ''
           : `<div class="sheet-title">${escapeHtml(sheet.name)}</div>`) +
-        renderSheetTable(sheet, options.gridlines, options.repeatHeaderRows ?? 0) +
+        renderSheetTable(
+          sheet,
+          options.gridlines,
+          options.repeatHeaderRows ?? 0,
+          options.printRange,
+        ) +
         (footer ? `<div class="print-footer">${escapeHtml(footer)}</div>` : '') +
         `</section>`
       )

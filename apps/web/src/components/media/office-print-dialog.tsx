@@ -564,6 +564,20 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
                   </NativeSelect>
                 </label>
               </div>
+              <div className="grid gap-2">
+                <label className="flex flex-col gap-1">
+                  <span className="text-muted-foreground">{t('printRange')}</span>
+                  <input
+                    className={SELECT_CLASS}
+                    value={sheetOptions.printRange ?? ''}
+                    disabled={busyAny}
+                    onChange={(event) => updateSheet('printRange', event.target.value)}
+                    placeholder={t.raw('printRangePlaceholder')}
+                    data-testid="office-print-range"
+                  />
+                </label>
+                <p className="text-size-badge text-muted-foreground">{t.raw('printRangeHint')}</p>
+              </div>
               <div className="flex flex-wrap items-center gap-4">
                 <label className="inline-flex items-center gap-1.5">
                   <input
