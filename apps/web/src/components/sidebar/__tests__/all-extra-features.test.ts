@@ -200,6 +200,12 @@ describe('全部功能 · 补录清单（ALL_EXTRA_FEATURE_GROUPS）', () => {
     }
   })
 
+  it('会员考试报名页补齐进全部功能目录', () => {
+    expect(items.find((item) => item.href === '/member/exam/sign-up')?.dynamicLabel).toBe(
+      '考试报名',
+    )
+  })
+
   it('运行时、云端 IDE、知识库管理与社区发布等子页补齐进全部功能目录', () => {
     const byHref = new Map(items.map((item) => [item.href, item]))
     for (const [href, label] of [
