@@ -11184,6 +11184,30 @@
       "discoveryDesc": "Upstream model approval",
       "logs": "Call logs",
       "logsDesc": "Requests / tokens / errors"
+    },
+    "blacklistPage": {
+      "typeUser": "User",
+      "typeIp": "IP",
+      "typeDevice": "Device",
+      "colType": "Type",
+      "colIdentifier": "Identifier",
+      "colUser": "User",
+      "colReason": "Reason",
+      "colStatus": "Status",
+      "statusActive": "Banned",
+      "statusRemoved": "Lifted",
+      "colBannedAt": "Banned at",
+      "colExpires": "Expires",
+      "permanent": "Permanent",
+      "actions": "Actions",
+      "unban": "Unban",
+      "deleteAria": "Delete blacklist record",
+      "confirmDelete": "Delete this record?",
+      "title": "Member blacklist",
+      "subtitle": "Manage banned users / IPs / devices",
+      "searchPlaceholder": "Search user / identifier",
+      "allTypes": "All types",
+      "empty": "No blacklist records"
     }
   },
   "connectors": {

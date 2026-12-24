@@ -11214,6 +11214,30 @@
       "discoveryDesc": "上流モデルの承認",
       "logs": "呼び出しログ",
       "logsDesc": "リクエスト / Token / エラー"
+    },
+    "blacklistPage": {
+      "typeUser": "ユーザー",
+      "typeIp": "IP",
+      "typeDevice": "端末",
+      "colType": "種類",
+      "colIdentifier": "識別子",
+      "colUser": "ユーザー",
+      "colReason": "理由",
+      "colStatus": "状態",
+      "statusActive": "禁止中",
+      "statusRemoved": "解除済み",
+      "colBannedAt": "禁止日時",
+      "colExpires": "期限",
+      "permanent": "無期限",
+      "actions": "操作",
+      "unban": "解除",
+      "deleteAria": "ブラックリスト記録を削除",
+      "confirmDelete": "この記録を削除しますか？",
+      "title": "会員ブラックリスト",
+      "subtitle": "禁止されたユーザー/IP/端末を管理",
+      "searchPlaceholder": "ユーザー/識別子を検索",
+      "allTypes": "すべての種類",
+      "empty": "ブラックリスト記録がありません"
     }
   },
   "connectors": {

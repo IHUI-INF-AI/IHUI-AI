@@ -11184,6 +11184,30 @@
       "discoveryDesc": "上游模型審批",
       "logs": "呼叫日誌",
       "logsDesc": "請求 / Token / 錯誤"
+    },
+    "blacklistPage": {
+      "typeUser": "使用者",
+      "typeIp": "IP",
+      "typeDevice": "裝置",
+      "colType": "類型",
+      "colIdentifier": "識別碼",
+      "colUser": "使用者",
+      "colReason": "原因",
+      "colStatus": "狀態",
+      "statusActive": "封禁中",
+      "statusRemoved": "已解除",
+      "colBannedAt": "封禁時間",
+      "colExpires": "到期",
+      "permanent": "永久",
+      "actions": "操作",
+      "unban": "解除",
+      "deleteAria": "刪除黑名單記錄",
+      "confirmDelete": "確認刪除記錄？",
+      "title": "會員黑名單",
+      "subtitle": "管理被封禁的使用者/IP/裝置",
+      "searchPlaceholder": "搜尋使用者/識別碼",
+      "allTypes": "全部類型",
+      "empty": "暫無黑名單記錄"
     }
   },
   "connectors": {
