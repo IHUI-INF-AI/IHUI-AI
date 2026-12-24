@@ -8,6 +8,7 @@ import {
   flattenNavItems,
 } from '@/components/sidebar/nav-data'
 import { UI_ROUTES } from '@/lib/ui-routes.generated'
+import { collectSearchableNavItems, matchFunctionEntries } from '@/lib/search-functions'
 
 describe('全部功能 · 补录清单（ALL_EXTRA_FEATURE_GROUPS）', () => {
   const items = ALL_EXTRA_FEATURE_GROUPS.flatMap((g) => g.items)
@@ -68,5 +69,43 @@ describe('全部功能 · 补录清单（ALL_EXTRA_FEATURE_GROUPS）', () => {
     expect(byHref.get('/publish')?.dynamicLabel).toBe('多平台一键发布')
     expect(byHref.get('/hr')?.dynamicLabel).toBe('人事部')
     expect(byHref.get('/member')?.dynamicLabel).toBe('会员中心')
+  })
+
+  it('设置中心子页补齐进全部功能目录（含管理员专属企业应用凭据）', () => {
+    const byHref = new Map(items.map((item) => [item.href, item]))
+    for (const [href, label] of [
+      ['/settings/preferences', '偏好设置'],
+      ['/settings/notifications', '通知设置'],
+      ['/settings/devices', '设备管理'],
+      ['/settings/connected-accounts', '关联账户'],
+      ['/settings/account-deletion', '账号注销'],
+      ['/settings/authorizations', '会话管理'],
+      ['/settings/security-log', '安全日志'],
+      ['/settings/privacy', '隐私设置'],
+      ['/settings/data-rights', '数据权利'],
+      ['/settings/agent-security', 'AI 安全防护'],
+      ['/settings/llm', 'LLM 配置'],
+      ['/settings/gateway', 'AI 网关'],
+      ['/settings/api-keys', 'API 密钥'],
+      ['/settings/model-record', '模型备案信息'],
+      ['/settings/import', 'CLI 导入'],
+      ['/settings/icp-record', 'ICP备案信息'],
+      ['/settings/data-export', '数据导出'],
+    ] as const) {
+      expect(byHref.get(href)?.dynamicLabel, href).toBe(label)
+    }
+    expect(byHref.get('/settings/tenant-apps')?.dynamicLabel).toBe('企业应用凭据')
+    expect(byHref.get('/settings/tenant-apps')?.adminOnly).toBe(true)
+  })
+
+  it('站内功能搜索能按设置页名称命中补录的设置子页', () => {
+    const items = collectSearchableNavItems()
+    const matches = matchFunctionEntries(
+      items,
+      'API 密钥',
+      (item) => item.dynamicLabel ?? item.labelKey,
+      24,
+    )
+    expect(matches.some((entry) => entry.item.href === '/settings/api-keys')).toBe(true)
   })
 })
