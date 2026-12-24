@@ -767,6 +767,25 @@ pub(crate) fn external_foreground_hwnd() -> Option<isize> {
     }
 }
 
+/// 外部前台窗口在虚拟桌面上的矩形 (x, y, width, height)。
+/// 自己(HUD/设置窗)在前台时沿用最近一次外部前台窗口；最小化、拿不到或宽高非正
+/// 返回 None，由截屏选择逻辑回落主屏。
+fn foreground_window_rect() -> Option<(i32, i32, i32, i32)> {
+    let raw = external_foreground_hwnd()?;
+    let hwnd = HWND(raw as *mut core::ffi::c_void);
+    if unsafe { IsIconic(hwnd).as_bool() } {
+        return None;
+    }
+    let mut rect = RECT::default();
+    unsafe { GetWindowRect(hwnd, &mut rect) }.ok()?;
+    let width = rect.right - rect.left;
+    let height = rect.bottom - rect.top;
+    if width <= 0 || height <= 0 {
+        return None;
+    }
+    Some((rect.left, rect.top, width, height))
+}
+
 /// 记录一次 Esc 按下并判断是否构成窗口内连按:过期后的按键会作为新的第一次重新计时,
 /// 避免早先一次误按让双击急停长期失效。
 fn note_double_escape_press(last_press: &mut Option<Instant>, now: Instant) -> bool {
@@ -1460,7 +1479,7 @@ fn timeline_target(action: &str, params: &Value) -> Option<String> {
                 .get("displayIndex")
                 .and_then(Value::as_u64)
                 .map(|index| format!("屏幕 {}", index + 1))
-                .unwrap_or_else(|| "主屏".to_string()),
+                .unwrap_or_else(|| "前台窗口屏幕".to_string()),
         ),
         "mouse_move" => {
             let x = params.get("x").and_then(Value::as_f64)?;
@@ -3156,19 +3175,24 @@ fn monitor_work_area(monitor: &MonitorDescriptor) -> (i32, i32, i32, i32) {
     (work.0, work.1, work.2.max(1), work.3.max(1))
 }
 
-/// 找到窗口中心点所在显示器在枚举列表里的位置;跨屏或离屏时回落主屏,再退回第一台。
-fn monitor_index_for_window(
+/// 找到窗口中心点所在显示器在枚举列表里的位置;中心没落在任何显示器时返回 None。
+fn monitor_index_containing_window(
     monitors: &[MonitorDescriptor],
     current: (i32, i32, i32, i32),
 ) -> Option<usize> {
     let cx = current.0.saturating_add(current.2 / 2);
     let cy = current.1.saturating_add(current.3 / 2);
-    let inside = |m: &MonitorDescriptor| {
+    monitors.iter().position(|m| {
         cx >= m.x && cx < m.x + m.width && cy >= m.y && cy < m.y + m.height
-    };
-    monitors
-        .iter()
-        .position(inside)
+    })
+}
+
+/// 找到窗口中心点所在显示器在枚举列表里的位置;跨屏或离屏时回落主屏,再退回第一台。
+fn monitor_index_for_window(
+    monitors: &[MonitorDescriptor],
+    current: (i32, i32, i32, i32),
+) -> Option<usize> {
+    monitor_index_containing_window(monitors, current)
         .or_else(|| monitors.iter().position(|m| m.primary))
         .or_else(|| (!monitors.is_empty()).then_some(0))
 }
@@ -3535,6 +3559,54 @@ fn select_display(
             monitors.len()
         ))
     })
+}
+
+/// 截屏实际选屏来源：显式指定 / 跟随前台窗口 / 回落主屏。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ScreenshotDisplaySource {
+    Explicit,
+    Foreground,
+    Primary,
+}
+
+impl ScreenshotDisplaySource {
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Explicit => "explicit",
+            Self::Foreground => "foreground",
+            Self::Primary => "primary",
+        }
+    }
+}
+
+/// 截屏选屏:显式 displayIndex 按序号;不填时跟随前台窗口中心所在屏幕,
+/// 没有外部前台窗口或窗口离屏时回落主屏。move_window 等仍走 select_display(None) 的主屏语义。
+fn select_screenshot_display(
+    monitors: &[MonitorDescriptor],
+    display_index: Option<usize>,
+    foreground: Option<(i32, i32, i32, i32)>,
+) -> Result<(MonitorDescriptor, ScreenshotDisplaySource), ComputerError> {
+    if let Some(index) = display_index {
+        let display = select_display(monitors, Some(index))?;
+        return Ok((display, ScreenshotDisplaySource::Explicit));
+    }
+    if let Some(display) = foreground
+        .and_then(|rect| monitor_index_containing_window(monitors, rect))
+        .and_then(|index| monitors.get(index).cloned())
+    {
+        return Ok((display, ScreenshotDisplaySource::Foreground));
+    }
+    let display = select_display(monitors, None)?;
+    Ok((display, ScreenshotDisplaySource::Primary))
+}
+
+/// 变化帧缓存键必须带实际选中的显示器序号，否则多屏自动跟随时不同屏会误用同一帧签名。
+fn screenshot_frame_key(
+    display_index: usize,
+    region: Option<(f64, f64, f64, f64)>,
+    max_width: Option<u32>,
+) -> String {
+    format!("{display_index}:{region:?}:{max_width:?}")
 }
 
 /// 把「某台显示器内的局部像素坐标」换算成虚拟桌面物理像素坐标;越界直接拒绝。
@@ -4819,10 +4891,17 @@ fn capture_screenshot_value(
     max_width: Option<u32>,
 ) -> Result<Value, ComputerError> {
     let monitors = crate::remote::capture::list_monitors();
-    let display = select_display(&monitors, display_index)?;
-    // 显式传主屏序号,确保截屏与回执里的 display 元数据是同一台显示器。
+    let foreground = display_index.is_none().then(foreground_window_rect).flatten();
+    let (display, source) = select_screenshot_display(&monitors, display_index, foreground)?;
+    // 显式传实际选中的显示器序号,确保截屏与回执里的 display 元数据是同一台显示器。
     let frame = capture_frame(Some(display.index), region)?;
-    let meta = screenshot_meta(&display, &monitors, &frame);
+    let mut meta = screenshot_meta(&display, &monitors, &frame);
+    if let Some(obj) = meta.as_object_mut() {
+        obj.insert(
+            "displaySelection".to_string(),
+            Value::String(source.as_str().to_string()),
+        );
+    }
     if !changed_only {
         let (png, w, h) = encode_frame_png(&frame, max_width)?;
         let value = if max_width.is_some() {
@@ -4833,7 +4912,7 @@ fn capture_screenshot_value(
         return Ok(attach_meta(value, &meta));
     }
     let signature = frame_signature_from_rgba(&frame.rgba, frame.width, frame.height);
-    let frame_key = format!("{display_index:?}:{region:?}:{max_width:?}");
+    let frame_key = screenshot_frame_key(display.index, region, max_width);
     let diff = {
         let mut cache = frame_cache().lock().unwrap_or_else(|e| e.into_inner());
         let diff = match cache.get(&frame_key) {
@@ -5041,7 +5120,10 @@ mod tests {
             timeline_target("mouse_scroll", &json!({"deltaY": 1, "deltaX": 2})).as_deref(),
             Some("竖向 1 格 横向 2 格")
         );
-        assert_eq!(timeline_target("screenshot_screen", &json!({})).as_deref(), Some("主屏"));
+        assert_eq!(
+            timeline_target("screenshot_screen", &json!({})).as_deref(),
+            Some("前台窗口屏幕")
+        );
         assert_eq!(timeline_target("screenshot_screen", &json!({"displayIndex": 1})).as_deref(), Some("屏幕 2"));
         assert_eq!(
             timeline_target("keyboard_hotkey", &json!({"keys": ["Ctrl", "Shift", "A"]})).as_deref(),
@@ -6153,6 +6235,38 @@ mod tests {
         assert_eq!(err.code, "PARAM_INVALID");
         assert!(err.message.contains("只有 2 台"));
         assert!(select_display(&[], None).is_err());
+    }
+
+    #[test]
+    fn 截屏默认跟随前台窗口所在显示器_显式序号与离屏回落主屏() {
+        let monitors = vec![
+            test_monitor(0, -1920, 0, 1920, 1080, false, 96),
+            test_monitor(1, 0, 0, 2560, 1440, true, 144),
+        ];
+        let (left, source) =
+            select_screenshot_display(&monitors, None, Some((-1000, 200, 800, 600))).unwrap();
+        assert_eq!(left.index, 0);
+        assert_eq!(source, ScreenshotDisplaySource::Foreground);
+
+        let (primary, source) = select_screenshot_display(&monitors, None, None).unwrap();
+        assert_eq!(primary.index, 1);
+        assert_eq!(source, ScreenshotDisplaySource::Primary);
+
+        let (offscreen, source) =
+            select_screenshot_display(&monitors, None, Some((5000, 5000, 800, 600))).unwrap();
+        assert_eq!(offscreen.index, 1);
+        assert_eq!(source, ScreenshotDisplaySource::Primary);
+
+        let (explicit, source) =
+            select_screenshot_display(&monitors, Some(1), Some((-1000, 200, 800, 600))).unwrap();
+        assert_eq!(explicit.index, 1);
+        assert_eq!(source, ScreenshotDisplaySource::Explicit);
+
+        assert!(select_screenshot_display(&[], None, Some((0, 0, 100, 100))).is_err());
+        assert_ne!(
+            screenshot_frame_key(0, None, None),
+            screenshot_frame_key(1, None, None)
+        );
     }
 
     #[test]

@@ -12,7 +12,7 @@
 //
 // ChatScreen 的入参契约(`BottomActionBarProps`)保持不变 —— 它不用改一行就能换皮。
 
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import {
   Camera,
@@ -20,6 +20,7 @@ import {
   Image as ImageIcon,
   Library,
   MessageCircle,
+  Mic,
   Palette,
   PenLine,
   Scissors,
@@ -33,6 +34,7 @@ import type {
 import { AddPanel, type AddPanelItem } from '../../components/AddPanel'
 import { InputArea, type InputImageItem } from '../../components/InputArea'
 import { InputDock } from '../../components/InputDock'
+import { VoiceNote } from './VoiceNote'
 import { OptionChip } from '@ihui/ui-native'
 import { ICON_SIZES, FONT_WEIGHTS, rnSpacing } from '@ihui/design-tokens'
 import { BOTTOM_ACTION_BAR_CHIP_FONT_PX } from '@ihui/shared/ui/bottom-action-bar-spec'
@@ -50,9 +52,11 @@ interface ChatInputBarProps extends BottomActionBarProps {
   onOpenSlashCommands?: () => void
   /** palette 选中命令回调(真实动作由上层按 cmd.id 接线) */
   onSlashCommand?: (cmd: SlashCommand) => void
-  /** D43 票③ RN 会话屏挂载位:调用方传入 <VoiceNote/>(触发钮+面板自含),
-   *  渲染在输入卡工具条内、`+` 与发送之间;不传不渲染。 */
-  voiceNoteNode?: ReactNode
+  /** D43 票③ RN 会话屏挂载位:语音笔记按 Web 信息架构收进「+」面板,
+   *  不再常驻输入框工具条(与 Web 底栏保持「+ / 实时语音 / 模型 / 发送」同序同图标)。 */
+  voiceNoteConversationId?: string | null
+  /** 语音笔记「插入对话」出口(追加到当前草稿) */
+  onVoiceNoteInsert?: (text: string) => void
   /** 录音转写中:与首页共用同一张输入卡的忙碌态,缺省 false */
   voiceTranscribing?: boolean
   /** 清除当前模型(回到自动):与首页同一条交互 */
@@ -84,6 +88,8 @@ export function ChatInputBar(props: ChatInputBarProps) {
   const [paletteVisible, setPaletteVisible] = useState(false)
   // palette 查询词:初始 '',打开瞬间用输入框当前文本播种(输入框文本即过滤词)。
   const [query, setQuery] = useState('')
+  /** 语音笔记面板:+ 面板项只负责拉起,面板本体仍由唯一 VoiceNote 组件承载 */
+  const [voiceNoteVisible, setVoiceNoteVisible] = useState(false)
 
   // 命令表:注册表只登记 i18n 键,本地化在装配点做一次(文案要打在本地化面上,
   // 否则中文用户按「总结」筛不出 /summary)。
@@ -169,6 +175,14 @@ export function ChatInputBar(props: ChatInputBarProps) {
     icon: <Slash size={ICON_SIZES['2xl']} color={tokens.text.secondary} />,
     onPress: openPalette,
   })
+  if (props.onVoiceNoteInsert !== undefined) {
+    extraItems.push({
+      key: 'voice-note',
+      label: t('chat.voiceNote.title'),
+      icon: <Mic size={ICON_SIZES['2xl']} color={tokens.text.secondary} />,
+      onPress: () => setVoiceNoteVisible(true),
+    })
+  }
 
   const images: InputImageItem[] | undefined = props.images?.map((url, index) => ({
     id: `chat-img-${index}`,
@@ -249,6 +263,9 @@ export function ChatInputBar(props: ChatInputBarProps) {
           images={images}
           onImageRemove={props.onRemoveImage}
           showVoiceMic
+          // 对齐 Web 底栏右侧 RealtimeVoiceButton:32×32 + AudioLines 波形纯图标
+          micLabel={t('uiText.realtimeVoiceChat')}
+          micIconOnly
           transparentBackground
           voiceRecording={props.recording}
           voiceTranscribing={props.voiceTranscribing}
@@ -264,7 +281,6 @@ export function ChatInputBar(props: ChatInputBarProps) {
           onClearModel={props.onClearModel}
           onPlusToggle={props.onPlusToggle}
           plusActive={props.plusActive ?? props.isShowIcon}
-          voiceNoteNode={props.voiceNoteNode}
         />
       </InputDock>
       <AddPanel
@@ -283,6 +299,15 @@ export function ChatInputBar(props: ChatInputBarProps) {
         }
         items={[...iconItems, ...extraItems]}
       />
+      {props.onVoiceNoteInsert !== undefined ? (
+        <VoiceNote
+          conversationId={props.voiceNoteConversationId ?? null}
+          onInsert={props.onVoiceNoteInsert}
+          visible={voiceNoteVisible}
+          onClose={() => setVoiceNoteVisible(false)}
+          hideTrigger
+        />
+      ) : null}
       <SlashCommandPalette
         visible={paletteVisible}
         query={query}

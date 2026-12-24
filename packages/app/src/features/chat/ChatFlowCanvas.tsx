@@ -155,11 +155,10 @@ const BODY_FONT_SIZE = rnType.body.size
 const CARD_PAD = rnSpacingFor.cardPad
 const CARD_MAX_WIDTH = 560
 const CARD_MIN_WIDTH = 220
-// 顶部工具条(节点目录 / 消息 / 适配 / 100%)改为画布上方的独立工具栏行,不再悬浮压住画布内容,
+// 顶部工具条对齐 Web chat-flow-canvas：左簇「节点目录 / 消息」，右簇「缩小 → 百分比 → 放大 → 适配」。
 // 画布内的首框只保留与全站一致的页面顶部呼吸。
 const FLOW_TOP_INSET = rnSpacingFor.pagePadTop
-// 缩放按钮与「回到最新输出」改为画布下方的独立控制条行,不再悬浮压住正文;
-// 画布底部只保留与卡片间距一致的呼吸留白。
+// 画布底部仅保留 Web 同款居中悬浮的「回到最新输出」，缩放钮不再放底部。
 const FLOW_BOTTOM_INSET = rnSpacing.lg
 
 function isTouchList(value: unknown): value is ReadonlyArray<{ pageX: number; pageY: number }> {
@@ -1180,17 +1179,16 @@ export function ChatFlowCanvas({
             </Button>
           ) : null}
         </View>
+        {/* 顶栏右簇对齐 Web chat-flow-canvas：缩小 → 100% → 放大 → 适配；底部不再放缩放钮 */}
         <View style={stylesStatic.topGroup}>
           <Button
             variant="secondary"
-            size="sm"
-            accessibilityLabel={t('chat.flowCanvas.fit')}
-            testID="flow-fit-button"
-            onPress={fitAll}
+            size="icon-sm"
+            accessibilityLabel={t('chat.flowCanvas.zoomOut')}
+            testID="flow-zoom-out"
+            onPress={() => zoomAroundCenter(viewportRef.current.zoom / 1.2)}
           >
-            <Text style={[stylesStatic.chipText, { color: tk.text.primary }]}>
-              {t('chat.flowCanvas.fit')}
-            </Text>
+            <Minus size={ICON_SIZES.sm} color={tk.text.primary} strokeWidth={2} />
           </Button>
           <Button
             variant="secondary"
@@ -1201,6 +1199,26 @@ export function ChatFlowCanvas({
           >
             <Text style={[stylesStatic.chipText, { color: tk.text.primary }]}>
               {t('chat.flowCanvas.zoomPercent', { percent: zoomPercent })}
+            </Text>
+          </Button>
+          <Button
+            variant="secondary"
+            size="icon-sm"
+            accessibilityLabel={t('chat.flowCanvas.zoomIn')}
+            testID="flow-zoom-in"
+            onPress={() => zoomAroundCenter(viewportRef.current.zoom * 1.2)}
+          >
+            <Plus size={ICON_SIZES.sm} color={tk.text.primary} strokeWidth={2} />
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            accessibilityLabel={t('chat.flowCanvas.fit')}
+            testID="flow-fit-button"
+            onPress={fitAll}
+          >
+            <Text style={[stylesStatic.chipText, { color: tk.text.primary }]}>
+              {t('chat.flowCanvas.fit')}
             </Text>
           </Button>
         </View>
@@ -1382,44 +1400,22 @@ export function ChatFlowCanvas({
 
         </View>
 
-      {nodes.length > 0 ? (
-        <View style={[stylesStatic.bottomBar, { borderTopColor: tk.line.divider }]}>
-          <View style={stylesStatic.zoomControls}>
-            <Button
-              variant="secondary"
-              size="icon-xl"
-              accessibilityLabel={t('chat.flowCanvas.zoomIn')}
-              testID="flow-zoom-in"
-              onPress={() => zoomAroundCenter(viewportRef.current.zoom * 1.2)}
-            >
-              <Plus size={ICON_SIZES.sm} color={tk.text.primary} strokeWidth={2} />
-            </Button>
-            <Button
-              variant="secondary"
-              size="icon-xl"
-              accessibilityLabel={t('chat.flowCanvas.zoomOut')}
-              testID="flow-zoom-out"
-              onPress={() => zoomAroundCenter(viewportRef.current.zoom / 1.2)}
-            >
-              <Minus size={ICON_SIZES.sm} color={tk.text.primary} strokeWidth={2} />
-            </Button>
-          </View>
-          {canShowLatest ? (
-            <Button
-              variant="default"
-              size="sm"
-              accessibilityLabel={t('chat.flowCanvas.follow')}
-              testID="flow-follow-latest"
-              onPress={jumpToLatest}
-            >
-              <View style={stylesStatic.followInner}>
-                <ArrowDown size={ICON_SIZES.xs} color={tk.brand.ctaForeground} strokeWidth={2} />
-                <Text style={[stylesStatic.followText, { color: tk.brand.ctaForeground }]}>
-                  {t('chat.flowCanvas.follow')}
-                </Text>
-              </View>
-            </Button>
-          ) : null}
+      {nodes.length > 0 && canShowLatest ? (
+        <View style={stylesStatic.followBar} pointerEvents="box-none">
+          <Button
+            variant="default"
+            size="sm"
+            accessibilityLabel={t('chat.flowCanvas.follow')}
+            testID="flow-follow-latest"
+            onPress={jumpToLatest}
+          >
+            <View style={stylesStatic.followInner}>
+              <ArrowDown size={ICON_SIZES.xs} color={tk.brand.ctaForeground} strokeWidth={2} />
+              <Text style={[stylesStatic.followText, { color: tk.brand.ctaForeground }]}>
+                {t('chat.flowCanvas.follow')}
+              </Text>
+            </View>
+          </Button>
         </View>
       ) : null}
 
@@ -1863,20 +1859,14 @@ const stylesStatic = StyleSheet.create({
     lineHeight: rnType.label.lineHeight,
     fontVariant: ['tabular-nums'],
   },
-  bottomBar: {
-    flexDirection: 'row',
+  // 对齐 Web：仅「回到最新输出」悬浮在画布底部居中；缩放簇已在顶栏右簇
+  followBar: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: rnSpacing.md,
+    zIndex: 5,
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: rnSpacingFor.cardGap,
-    paddingHorizontal: rnSpacingFor.pagePadX,
-    paddingTop: rnSpacing.sm,
-    paddingBottom: rnSpacing.sm,
-    borderTopWidth: 1,
-  },
-  zoomControls: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: rnSpacingFor.cardGap,
   },
   followInner: {
     flexDirection: 'row',

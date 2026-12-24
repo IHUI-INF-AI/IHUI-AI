@@ -4,7 +4,6 @@
 
 // i18n-content-exempt-file: 多语言常量数据定义(label/title/description等选项值,内容体系定为中文单语,产品决策2026-11-15) until 2027-05-31
 
-import BlockLoading from '../components/common/Loading'
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { mapMyCreationItem, formatDetailValue } from '../lib/creation-item'
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
@@ -56,6 +55,7 @@ import {
   Palette,
   UserPlus,
   MessageCircle,
+  Mic,
   X as CloseIcon,
 } from 'lucide-react-native'
 import type { RootNav } from '../navigation/root-nav'
@@ -261,7 +261,6 @@ function toPopularCourseItems(
     isFree: r.isFree,
     isVip: !r.isFree,
     studentCount: r.studentCount,
-    cover: r.cover ?? undefined,
   }))
 }
 
@@ -973,6 +972,8 @@ export function HomeScreen() {
   // 上传链路对齐 ChatScreen handleFileUpload:选择 → uploadFileMultipart 真实上传 →
   // 结果以「[图片]/[文件] url」拼入输入框,随提交跳 Chat 发送,真实可消费不伪造。
   const [plusPanelVisible, setPlusPanelVisible] = useState(false)
+  /** 语音笔记面板:与 Web 同信息架构,入口收进「+」面板而非常驻工具条 */
+  const [voiceNoteVisible, setVoiceNoteVisible] = useState(false)
   const [plusUploading, setPlusUploading] = useState(false)
   const [quickMarkingBusy, setQuickMarkingBusy] = useState(false)
   /** 「+」切换:展开时收起键盘,避免软键盘遮挡底部滑出面板 */
@@ -1585,7 +1586,21 @@ export function HomeScreen() {
             icon: <MessageCircle size={ICON_SIZES['2xl']} color={tokens.text.secondary} />,
             onPress: () => void handlePlusFile(),
           },
+          {
+            // 对齐 Web「+」菜单内的语音笔记行:不再占输入框底栏(底栏只留 + / 语音 / 模型 / 发送)
+            key: 'voice-note',
+            label: t('chat.voiceNote.title'),
+            icon: <Mic size={ICON_SIZES['2xl']} color={tokens.text.secondary} />,
+            onPress: () => setVoiceNoteVisible(true),
+          },
         ]}
+      />
+      <VoiceNote
+        conversationId={null}
+        onInsert={(text) => setInputValue((prev) => (prev.trim() ? `${prev} ${text}` : text))}
+        visible={voiceNoteVisible}
+        onClose={() => setVoiceNoteVisible(false)}
+        hideTrigger
       />
       {/* 悬浮栏(赚米/客服/反馈)由 App.tsx 的 GlobalFloatBox 单点渲染;
           此处曾另挂一份,两份同屏叠出双栏,且这份的「反馈」错跳 Settings。 */}
@@ -1699,7 +1714,7 @@ export function HomeScreen() {
       >
         <View style={shellStyles.detailDialogBody}>
           {materialDetailLoading ? (
-            <BlockLoading />
+            <Loading size={ICON_SIZES.xl} color={tokens.brand.DEFAULT} />
           ) : materialDetailError ? (
             <ErrorState
               colorScheme={resolvedTheme}
@@ -1852,6 +1867,9 @@ export function HomeScreen() {
             placeholder={t('home.inputPlaceholder')}
             onSubmit={handleInputSubmit}
             showVoiceMic
+            // 对齐 Web 底栏语音锚点:32×32 AudioLines 纯图标(无障碍文案沿用「按住说出你的问题」)
+            micLabel={t('iaa.holdAsk')}
+            micIconOnly
             voiceRecording={voiceRecorder.recording}
             voiceTranscribing={voiceRecorder.transcribing}
             voiceDuration={voiceRecorder.duration}
@@ -1865,17 +1883,7 @@ export function HomeScreen() {
             selectedModelName={selectedModel?.name ?? null}
             onClearModel={handleClearModel}
             onOpenModelConfig={() => setShowModelConfig(true)}
-            // D43 票③ RN 大输入框挂载位(2026-10-23 强制令到终态的顺延格,与 ChatScreen
-            // L3025 同形):首页尚未开会话 ⇒ conversationId 恒 null,归档笔记标"无会话";
-            // 「插入对话」= 追加进本页输入框既有通道(setInputValue),提交时随消息带过去。
-            voiceNoteNode={
-              <VoiceNote
-                conversationId={null}
-                onInsert={(text) =>
-                  setInputValue((prev) => (prev.trim() ? `${prev} ${text}` : text))
-                }
-              />
-            }
+            // D43 语音笔记:入口已收进上方 AddPanel,面板由同文件 <VoiceNote hideTrigger/> 承载
             transparentBackground
           />
         </View>

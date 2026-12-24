@@ -5,8 +5,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
 import { StyleSheet,
+  Keyboard,
   Platform,
 } from 'react-native'
+import { Mic } from 'lucide-react-native'
+import { ICON_SIZES } from '@ihui/design-tokens'
+import { tokens } from '../theme/active-tokens'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import {
@@ -17,6 +21,7 @@ import {
 import { AgentChatScreen as SharedAgentChatScreen, type AgentChatMessage } from '@ihui/rn-app'
 import { InputArea } from '../components/InputArea'
 import { InputDock } from '../components/InputDock'
+import { AddPanel } from '../components/AddPanel'
 import { VoiceNote } from '../components/chat/VoiceNote'
 import { useVoiceRecorder } from '../hooks/use-voice-recorder'
 import { useI18n } from '../i18n'
@@ -57,6 +62,9 @@ export function AgentChatScreen() {
   /** Android 键盘完整高度(px,0=收起):与 ChatScreen/AI 助手页同一口径,
    *  edge-to-edge 下只靠 adjustResize 会让工具条落进键盘后面。 */
   const [keyboardHeight, setKeyboardHeight] = useState(0)
+  /** 语音笔记入口按 Web 收进「+」面板,不再占工具条(底栏只留 + / 语音 / 发送) */
+  const [plusVisible, setPlusVisible] = useState(false)
+  const [voiceNoteVisible, setVoiceNoteVisible] = useState(false)
   const activeStreamRef = useRef<AgentChatStreamHandle | null>(null)
   /** 流内已收到的全文:用户主动停止时把已到账的部分固化成一条本地消息 */
   const partialRef = useRef('')
@@ -259,21 +267,41 @@ export function AgentChatScreen() {
               sendLabel={t('agentChat.send')}
               onKeyboardHeightChange={setKeyboardHeight}
               showVoiceMic
+              micLabel={t('iaa.holdAsk')}
+              micIconOnly
+              onPlusToggle={() => {
+                if (!plusVisible) Keyboard.dismiss()
+                setPlusVisible((v) => !v)
+              }}
+              plusActive={plusVisible}
               transparentBackground
               voiceRecording={voiceRecorder.recording}
               voiceTranscribing={voiceRecorder.transcribing}
               voiceDuration={voiceRecorder.duration}
               onVoiceStart={voiceRecorder.start}
               onVoiceEnd={() => void voiceRecorder.stop()}
-              voiceNoteNode={
-                <VoiceNote
-                  conversationId={null}
-                  onInsert={(text) => setInput((prev) => (prev ? `${prev}${text}` : text))}
-                />
-              }
             />
           </InputDock>
         }
+      />
+      <AddPanel
+        visible={plusVisible}
+        onClose={() => setPlusVisible(false)}
+        items={[
+          {
+            key: 'voice-note',
+            label: t('chat.voiceNote.title'),
+            icon: <Mic size={ICON_SIZES['2xl']} color={tokens.text.secondary} />,
+            onPress: () => setVoiceNoteVisible(true),
+          },
+        ]}
+      />
+      <VoiceNote
+        conversationId={null}
+        onInsert={(text) => setInput((prev) => (prev ? `${prev}${text}` : text))}
+        visible={voiceNoteVisible}
+        onClose={() => setVoiceNoteVisible(false)}
+        hideTrigger
       />
     </KeyboardAware>
   )
