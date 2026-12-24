@@ -22,6 +22,7 @@ import {
   useRealtimeVoice,
   REALTIME_VOICE_FRAME_BYTES,
 } from '@/hooks/use-realtime-voice'
+import { getDesktopSkydiveSettings } from '@/lib/desktop-hud-voice'
 
 const { quickHandlerRef, voiceTextHandlerRef } = vi.hoisted(() => ({
   quickHandlerRef: { current: null as null | (() => void) },
@@ -32,6 +33,7 @@ vi.mock('@/lib/desktop-hud-voice', () => ({
   getDesktopSkydiveSettings: vi.fn(async () => ({
     actionSpeed: 'balanced',
     hudCorner: 'left',
+    modelSpeed: 'default',
     customInstructions: '回答尽量简短',
   })),
   syncDesktopHudVoice: vi.fn().mockResolvedValue(undefined),
@@ -157,6 +159,25 @@ describe('useRealtimeVoice', () => {
     vi.useRealTimers()
   })
 
+  it('设置页选最快档时 start 帧带 modelSpeed=fastest', async () => {
+    vi.mocked(getDesktopSkydiveSettings).mockResolvedValueOnce({
+      actionSpeed: 'balanced',
+      hudCorner: 'left',
+      modelSpeed: 'fastest',
+      customInstructions: '',
+    })
+    const { result } = renderHook(() => useRealtimeVoice())
+    await act(async () => {
+      await result.current.start()
+    })
+    await waitFor(() => expect(FakeSocket.instances.length).toBe(1))
+    const sock = FakeSocket.instances[0]!
+    const first = JSON.parse(String(sock.sent[0])) as Record<string, unknown>
+    expect(first.type).toBe('start')
+    expect(first.modelSpeed).toBe('fastest')
+    expect(first.customInstructions).toBeUndefined()
+  })
+
   it('start 后先建连、再发 start 帧,并进入聆听态', async () => {
     const { result } = renderHook(() => useRealtimeVoice())
     await act(async () => {
@@ -169,6 +190,7 @@ describe('useRealtimeVoice', () => {
     expect(first.type).toBe('start')
     expect(first.autoCommit).toBe(true)
     expect(first.customInstructions).toBe('回答尽量简短')
+    expect(first.modelSpeed).toBeUndefined()
     expect(result.current.state).toBe('listening')
 
     act(() =>

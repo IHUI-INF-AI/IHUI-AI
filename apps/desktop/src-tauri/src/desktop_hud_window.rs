@@ -1057,7 +1057,7 @@ pub fn desktop_hud_status() -> Value {
 
 /// HUD/设置/标注窗口动作:stop(急停)/ resume(恢复)/ hide(收起不退出语音)/ show(重新显示)/
 /// timeline(打开已有 AI 操作记录)/ stats(打开桌面操作统计)/ settings(打开桌面操控设置)/
-/// speed(:值) / pointer(:值) / corner(:值) / shortcut(:值) / instructions(:文本) / mode(:值) /
+/// speed(:值) / pointer(:值) / model-speed(:值) / corner(:值) / shortcut(:值) / instructions(:文本) / mode(:值) /
 /// typing:on|off(语音会话内切换打字/语音模式,Windows 等价 Cmd+D)/
 /// voice-text(:文本,仅语音会话活跃时投给主窗口文字回合)/
 /// annotation-remove(:id)(点标注右上角小 × 单独删除一条常驻标注)。
@@ -1159,6 +1159,10 @@ pub fn desktop_hud_action(app: AppHandle, action: String) -> Result<Value, Strin
         other if other.starts_with("pointer:") => {
             let target = other.strip_prefix("pointer:").unwrap_or("").trim();
             crate::desktop_skydive_settings::set_pointer_speed(target)?;
+        }
+        other if other.starts_with("model-speed:") => {
+            let target = other.strip_prefix("model-speed:").unwrap_or("").trim();
+            crate::desktop_skydive_settings::set_model_speed(target)?;
         }
         other if other.starts_with("shortcut:") => {
             // 快捷键保留原始大小写(如 Ctrl+Alt+K),不能从 lower 里取正文。
