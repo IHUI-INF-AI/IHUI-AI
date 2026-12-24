@@ -476,6 +476,36 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     expect(deck.slides[0]?.background).toBe('#DBEAFE')
   })
 
+  it('支持将当前幻灯片设为放映时隐藏并写回演示文稿', async () => {
+    const bytes = await makePptx()
+    const saved: { blob: Blob; name: string }[] = []
+    render(
+      <PptxEditPanel
+        file={
+          new Blob([bytes], {
+            type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          })
+        }
+        name="隐藏验证.pptx"
+        onClose={() => {}}
+        onSaved={(blob, name) => {
+          saved.push({ blob, name })
+        }}
+      />,
+    )
+
+    await screen.findByTestId('pptx-edit-slideshow-card-1')
+    const checkbox = screen.getByTestId('pptx-edit-hidden-1') as HTMLInputElement
+    expect(checkbox.checked).toBe(false)
+    fireEvent.click(checkbox)
+    expect(checkbox.checked).toBe(true)
+    fireEvent.click(screen.getByTestId('pptx-edit-save'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    const deck = await parsePptxVisual(await saved[0]!.blob.arrayBuffer())
+    expect(deck.slides[0]?.hidden).toBe(true)
+    expect(deck.slides[1]?.hidden).toBe(false)
+  })
+
   it('支持新增文本框、修改样式、删除原有文本框并写回编辑稿', async () => {
     const bytes = await makePptx()
     const saved: { blob: Blob; name: string }[] = []

@@ -202,6 +202,8 @@ export interface PptxEditableSlide {
   readonly effectiveBackground: string
   /** 幻灯片切换效果；null 表示无切换效果。 */
   readonly transition: PptxSlideTransition | null
+  /** 是否在放映时隐藏。 */
+  readonly hidden: boolean
   readonly otherShapeCount: number
 }
 
@@ -369,6 +371,8 @@ export type PptxDeckSlide =
       readonly background?: string | null
       /** 幻灯片切换效果；未传表示不改动，传 null 表示取消切换效果。 */
       readonly transition?: PptxSlideTransition | null
+      /** 是否在放映时隐藏；未传表示不改动。 */
+      readonly hidden?: boolean
     }
   | {
       readonly kind: 'blank'
@@ -381,6 +385,7 @@ export type PptxDeckSlide =
       readonly extraShapes?: readonly PptxNewShape[]
       readonly background?: string | null
       readonly transition?: PptxSlideTransition | null
+      readonly hidden?: boolean
       readonly notes?: string
     }
 
@@ -1231,6 +1236,7 @@ export async function extractPptxEditorSeed(buffer: ArrayBuffer): Promise<PptxEd
       background: slide.backgroundOverride ?? null,
       effectiveBackground: slide.background,
       transition: slide.transition ?? null,
+      hidden: slide.hidden === true,
       otherShapeCount: slide.shapes.filter(
         (shape) =>
           shape.kind !== 'text' &&
@@ -1314,6 +1320,7 @@ function blankSlideXml(
   body: string,
   background?: string | null,
   transition?: PptxSlideTransition | null,
+  hidden?: boolean,
 ): string {
   const marginX = Math.round(cx * 0.07)
   const width = Math.round(cx * 0.86)
@@ -1321,7 +1328,7 @@ function blankSlideXml(
   const titleH = Math.round(cy * 0.18)
   const bodyY = Math.round(cy * 0.32)
   const bodyH = Math.round(cy * 0.55)
-  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sld xmlns:a="${A_NS}" xmlns:r="${R_NS}" xmlns:p="${P_NS}"><p:cSld>${slideBackgroundXml(background)}<p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>${blankShapeXml(2, '标题 1', title, marginX, titleY, width, titleH, 32, true)}${blankShapeXml(3, '正文 1', body, marginX, bodyY, width, bodyH, 18, false)}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>${slideTransitionXml(transition)}</p:sld>`
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sld${hidden ? ' show="0"' : ''} xmlns:a="${A_NS}" xmlns:r="${R_NS}" xmlns:p="${P_NS}"><p:cSld>${slideBackgroundXml(background)}<p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>${blankShapeXml(2, '标题 1', title, marginX, titleY, width, titleH, 32, true)}${blankShapeXml(3, '正文 1', body, marginX, bodyY, width, bodyH, 18, false)}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>${slideTransitionXml(transition)}</p:sld>`
 }
 
 function nextTextBoxName(existing: ReadonlySet<string>): string {
@@ -1672,8 +1679,9 @@ function buildBlankSlideXml(
   extraShapes?: readonly PptxNewShape[],
   background?: string | null,
   transition?: PptxSlideTransition | null,
+  hidden?: boolean,
 ): string | null {
-  const xml = blankSlideXml(cx, cy, title, body, background, transition)
+  const xml = blankSlideXml(cx, cy, title, body, background, transition, hidden)
   if (
     !titleStyle &&
     !bodyStyle &&
@@ -2093,6 +2101,13 @@ function applyTableGeometryEdits(
   return null
 }
 
+function applySlideHidden(doc: Document, hidden: boolean | undefined): void {
+  if (hidden === undefined) return
+  const root = doc.documentElement
+  if (hidden) root.setAttribute('show', '0')
+  else root.removeAttribute('show')
+}
+
 function applySlideTransition(
   doc: Document,
   transition: PptxSlideTransition | null | undefined,
@@ -2152,6 +2167,7 @@ function applySlideEdits(
 ): PptxPatchReason | null {
   if (!applySlideBackground(doc, plan.background)) return 'xml-failed'
   if (!applySlideTransition(doc, plan.transition)) return 'xml-failed'
+  applySlideHidden(doc, plan.hidden)
   const textEdits = plan.textEdits
   const cellEdits = plan.cellEdits
   const spElements = descendants(doc.documentElement, 'sp')
@@ -2485,11 +2501,13 @@ async function patchPptxDeck(
         spec.extraShapes,
         spec.background,
         spec.transition,
+        spec.hidden,
       )
       if (!xml) return { changed: 0, reason: 'xml-failed' }
       let relsXml = blankLayoutRels
       if (spec.background && tableCellHex(spec.background)) contentEdits += 1
       if (spec.transition) contentEdits += 1
+      if (spec.hidden) contentEdits += 1
       if (spec.notes && spec.notes.length > 0) {
         const notesPath = createNotesSlide(path, spec.notes)
         if (!notesPath) return { changed: 0, reason: 'xml-failed' }
@@ -2550,6 +2568,7 @@ async function patchPptxDeck(
       (spec.tableMerges?.length ?? 0) +
       (spec.background !== undefined ? 1 : 0) +
       (spec.transition !== undefined ? 1 : 0) +
+      (spec.hidden !== undefined ? 1 : 0) +
       (spec.boxEdits?.length ?? 0) +
       (spec.deletedTextSources?.length ?? 0) +
       (spec.addedTextBoxes?.length ?? 0) +

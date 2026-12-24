@@ -328,6 +328,7 @@ interface UiSlide {
   readonly background: string | null
   readonly effectiveBackground: string
   readonly transition: PptxSlideTransition | null
+  readonly hidden: boolean
   readonly otherShapeCount: number
 }
 
@@ -379,6 +380,7 @@ function uiSlidesFromSeed(seed: PptxEditorSeed): UiSlide[] {
       background: slide.background,
       effectiveBackground: slide.effectiveBackground,
       transition: slide.transition,
+      hidden: slide.hidden,
       otherShapeCount: slide.otherShapeCount,
     }
   })
@@ -577,6 +579,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
   const [transitionDrafts, setTransitionDrafts] = React.useState<
     Record<string, PptxSlideTransition | null>
   >({})
+  const [hiddenDrafts, setHiddenDrafts] = React.useState<Record<string, boolean>>({})
   const [activeSlideKey, setActiveSlideKey] = React.useState<string>('')
   const [loading, setLoading] = React.useState(true)
   const [loadError, setLoadError] = React.useState('')
@@ -609,6 +612,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     setNotesDrafts({})
     setBackgroundDrafts({})
     setTransitionDrafts({})
+    setHiddenDrafts({})
     nextSlideKey.current = 1
     nextBlockSource.current = 1000
     nextImageSource.current = 1000
@@ -666,6 +670,19 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     ? transitionDrafts[active.key] !== undefined &&
       !sameTransition(activeTransition ?? null, active.transition)
     : false
+  const activeHidden = active ? (hiddenDrafts[active.key] ?? active.hidden) : false
+  const activeHiddenModified = active ? activeHidden !== active.hidden : false
+  const setHiddenDraft = (slideKey: string, hidden: boolean) => {
+    setHiddenDrafts((prev) => ({ ...prev, [slideKey]: hidden }))
+  }
+  const hiddenChanges = React.useMemo(() => {
+    let count = 0
+    for (const slide of slides) {
+      const draft = hiddenDrafts[slide.key]
+      if (draft !== undefined && draft !== slide.hidden) count += 1
+    }
+    return count
+  }, [hiddenDrafts, slides])
   const setBackgroundDraft = (slideKey: string, background: string | null) => {
     setBackgroundDrafts((prev) => ({ ...prev, [slideKey]: background }))
   }
@@ -838,7 +855,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     imageChanges +
     notesChanges +
     backgroundChanges +
-    transitionChanges
+    transitionChanges +
+    hiddenChanges
   const usesDeckPlan =
     tableMergeChanges > 0 ||
     structuralChanges > 0 ||
@@ -848,7 +866,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     imageChanges > 0 ||
     notesChanges > 0 ||
     backgroundChanges > 0 ||
-    transitionChanges > 0
+    transitionChanges > 0 ||
+    hiddenChanges > 0
 
   const slideTitleOf = (slide: UiSlide): string => {
     const first = slide.blocks[0]
@@ -911,6 +930,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       transitionDrafts[slide.key] !== undefined &&
       !sameTransition(transitionDrafts[slide.key]!, slide.transition)
     )
+      return true
+    if (hiddenDrafts[slide.key] !== undefined && hiddenDrafts[slide.key] !== slide.hidden)
       return true
     return slide.tables.some(
       (table) =>
@@ -1693,6 +1714,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       background: null,
       effectiveBackground: '#FFFFFF',
       transition: null,
+      hidden: false,
       otherShapeCount: 0,
       blocks: [
         {
@@ -1816,6 +1838,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       background: blankCopy ? null : active.background,
       effectiveBackground: active.effectiveBackground,
       transition: active.transition,
+      hidden: active.hidden,
       otherShapeCount: active.otherShapeCount,
     }
     const copiedTableOps: Record<string, PptxTableStructureOp[]> = {}
@@ -1838,6 +1861,9 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     }
     if (transitionDrafts[active.key] !== undefined) {
       setTransitionDrafts((prev) => ({ ...prev, [key]: transitionDrafts[active.key] ?? null }))
+    }
+    if (hiddenDrafts[active.key] !== undefined) {
+      setHiddenDrafts((prev) => ({ ...prev, [key]: hiddenDrafts[active.key] }))
     }
     insertAfterActive(nextSlide)
   }
@@ -1895,6 +1921,11 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       return next
     })
     setTransitionDrafts((prev) => {
+      const next = { ...prev }
+      delete next[active.key]
+      return next
+    })
+    setHiddenDrafts((prev) => {
       const next = { ...prev }
       delete next[active.key]
       return next
@@ -1969,13 +2000,18 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
             !sameTransition(transitionDrafts[slide.key]!, slide.transition)
               ? transitionDrafts[slide.key]
               : undefined
+          const blankHidden =
+            hiddenDrafts[slide.key] !== undefined && hiddenDrafts[slide.key] !== slide.hidden
+              ? hiddenDrafts[slide.key]
+              : undefined
           totalEdits +=
             extraTextBoxes.length +
             addedImages.length +
             extraShapes.length +
             (notes.length > 0 ? 1 : 0) +
             (blankBackground !== undefined ? 1 : 0) +
-            (blankTransition !== undefined ? 1 : 0)
+            (blankTransition !== undefined ? 1 : 0) +
+            (blankHidden !== undefined ? 1 : 0)
           deck.push({
             kind: 'blank',
             title,
@@ -1984,6 +2020,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
             ...(bodyStyle ? { bodyStyle } : {}),
             ...(blankBackground !== undefined ? { background: blankBackground } : {}),
             ...(blankTransition !== undefined ? { transition: blankTransition } : {}),
+            ...(blankHidden !== undefined ? { hidden: blankHidden } : {}),
             ...(extraTextBoxes.length > 0 ? { extraTextBoxes } : {}),
             ...(addedImages.length > 0 ? { extraImages: addedImages } : {}),
             ...(extraShapes.length > 0 ? { extraShapes } : {}),
@@ -2162,6 +2199,10 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           !sameTransition(transitionDrafts[slide.key]!, slide.transition)
             ? transitionDrafts[slide.key]
             : undefined
+        const hiddenValue =
+          hiddenDrafts[slide.key] !== undefined && hiddenDrafts[slide.key] !== slide.hidden
+            ? hiddenDrafts[slide.key]
+            : undefined
         totalEdits +=
           textEdits.length +
           boxEdits.length +
@@ -2183,12 +2224,14 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           shapeLayerMoves.length +
           (backgroundValue !== undefined ? 1 : 0) +
           (transitionValue !== undefined ? 1 : 0) +
+          (hiddenValue !== undefined ? 1 : 0) +
           (notesValue !== undefined ? 1 : 0)
         deck.push({
           kind: slide.copyOfIndex !== undefined ? 'copy' : 'keep',
           sourceIndex,
           ...(backgroundValue !== undefined ? { background: backgroundValue } : {}),
           ...(transitionValue !== undefined ? { transition: transitionValue } : {}),
+          ...(hiddenValue !== undefined ? { hidden: hiddenValue } : {}),
           ...(textEdits.length > 0 ? { textEdits } : {}),
           ...(boxEdits.length > 0 ? { boxEdits } : {}),
           ...(cellEdits.length > 0 ? { cellEdits } : {}),
@@ -2712,6 +2755,32 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                         ))}
                       </select>
                     </div>
+                  </div>
+
+                  <div
+                    className="rounded-md border border-border bg-background px-3 py-2 text-label text-muted-foreground"
+                    data-testid={`pptx-edit-slideshow-card-${activeNumber}`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="inline-flex cursor-pointer items-center gap-2 text-label text-foreground">
+                        <input
+                          type="checkbox"
+                          checked={activeHidden}
+                          onChange={(event) => setHiddenDraft(active.key, event.target.checked)}
+                          data-testid={`pptx-edit-hidden-${activeNumber}`}
+                          className="h-4 w-4 cursor-pointer accent-primary"
+                        />
+                        <span>放映时隐藏此幻灯片</span>
+                      </label>
+                      {activeHiddenModified ? (
+                        <span className="rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+                          {t('modifiedLabel')}
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="mt-1 text-size-badge text-muted-foreground">
+                      隐藏后仍可在此编辑，但放映时会自动跳过这张幻灯片。
+                    </p>
                   </div>
 
                   <div

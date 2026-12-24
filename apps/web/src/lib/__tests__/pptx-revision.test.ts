@@ -735,6 +735,40 @@ describe('pptx-revision', () => {
     expect(clearedXml).not.toContain('<p:transition')
   })
 
+  it('写回幻灯片放映隐藏状态并支持取消隐藏', async () => {
+    const original = await makePptx()
+    const originalDeck = await parsePptxVisual(original)
+    expect(originalDeck.slides[0]?.hidden).toBe(false)
+    const applied = await patchPptxEdits(original, {
+      deck: [
+        { kind: 'keep', sourceIndex: 1, hidden: true },
+        { kind: 'keep', sourceIndex: 2 },
+      ],
+    })
+    expect(applied.reason).toBeUndefined()
+    expect(applied.changed).toBe(1)
+    const appliedDeck = await parsePptxVisual(applied.bytes!.buffer as ArrayBuffer)
+    expect(appliedDeck.slides[0]?.hidden).toBe(true)
+    const appliedZip = await JSZip.loadAsync(applied.bytes!)
+    const appliedXml = await appliedZip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(appliedXml).toContain('show="0"')
+    expect(appliedDeck.slides[1]?.hidden).toBe(false)
+
+    const cleared = await patchPptxEdits(applied.bytes!.buffer as ArrayBuffer, {
+      deck: [
+        { kind: 'keep', sourceIndex: 1, hidden: false },
+        { kind: 'keep', sourceIndex: 2 },
+      ],
+    })
+    expect(cleared.reason).toBeUndefined()
+    expect(cleared.changed).toBe(1)
+    const clearedDeck = await parsePptxVisual(cleared.bytes!.buffer as ArrayBuffer)
+    expect(clearedDeck.slides[0]?.hidden).toBe(false)
+    const clearedZip = await JSZip.loadAsync(cleared.bytes!)
+    const clearedXml = await clearedZip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(clearedXml).not.toContain('show="0"')
+  })
+
   it('写回表格列宽与行高，并同步调整表格外框尺寸', async () => {
     const original = await makeTablePptx()
     const result = await patchPptxEdits(original, {

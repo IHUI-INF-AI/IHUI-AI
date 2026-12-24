@@ -155,6 +155,8 @@ export interface PptxVisualSlide {
   readonly backgroundImage?: string
   /** 幻灯片切换效果；未设置时为 null。 */
   readonly transition?: PptxSlideTransition | null
+  /** 幻灯片是否在放映时隐藏。 */
+  readonly hidden?: boolean
   readonly shapes: readonly PptxVisualShape[]
   readonly notes: string | null
 }
@@ -1103,6 +1105,9 @@ export async function parsePptxVisual(buffer: ArrayBuffer): Promise<PptxVisualDe
       background,
       backgroundOverride,
       transition: parseSlideTransition(slideDoc),
+      hidden:
+        slideDoc.documentElement.getAttribute('show') === '0' ||
+        slideDoc.documentElement.getAttribute('show') === 'false',
       backgroundImage,
       shapes,
       notes,
