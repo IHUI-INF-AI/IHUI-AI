@@ -2137,6 +2137,10 @@ function handleDesktopInstall(st: DesktopState, method: string): DesktopResponse
     st.installed = true
     return desktopOK('installed')
   }
+  if (method === 'uninstall') {
+    st.installed = false
+    return desktopOK('available')
+  }
   return desktopErr('EINVAL', 'unknown install method ' + method)
 }
 

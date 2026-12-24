@@ -1,13 +1,52 @@
 import { describe, expect, it } from 'vitest'
+import Fastify from 'fastify'
 import { runInNewContext } from 'node:vm'
 import { publishArtifact } from '../src/services/relay-magpie-artifacts.js'
+import magpieArtifactsPageRoutes from '../src/routes/magpie-artifacts-page.js'
 import { ARTIFACT_RUNTIME_JS } from '../src/services/relay-magpie-artifacts-runtime.js'
+import {
+  ARTIFACT_SHELL_JS,
+  artifactShellHtml,
+} from '../src/services/relay-magpie-artifacts-shell.js'
 
 const SELF_ID = 'a'.repeat(26)
 
 function runRuntime(caps: Record<string, unknown>) {
   const attrs: Record<string, string> = {}
   const observers: Array<{ cb: () => void; disconnected: boolean }> = []
+  const winListeners: Record<string, Array<(ev: unknown) => void>> = {}
+  const docListeners: Record<string, Array<(ev: unknown) => void>> = {}
+  const makeEl = (tag: string) => {
+    const el: Record<string, unknown> = {
+      tagName: tag.toUpperCase(),
+      nodeType: 1,
+      attrs: {} as Record<string, string>,
+      style: {} as Record<string, string>,
+      textContent: '',
+      children: [] as unknown[],
+      removed: false,
+      setAttribute(k: string, v: string) {
+        ;(el.attrs as Record<string, string>)[k] = v
+      },
+      getAttribute(k: string) {
+        const v = (el.attrs as Record<string, string>)[k]
+        return v === undefined ? null : v
+      },
+      hasAttribute(k: string) {
+        return Object.prototype.hasOwnProperty.call(el.attrs, k)
+      },
+      appendChild(child: unknown) {
+        ;(el.children as unknown[]).push(child)
+        return child
+      },
+      remove() {
+        el.removed = true
+      },
+    }
+    return el
+  }
+  const head = makeEl('head')
+  const body = makeEl('body')
   const docEl = {
     nodeType: 1,
     tagName: 'HTML',
@@ -15,6 +54,12 @@ function runRuntime(caps: Record<string, unknown>) {
     style: {},
     hasAttribute: (k: string) => Object.prototype.hasOwnProperty.call(attrs, k),
     getAttribute: (k: string) => attrs[k] ?? null,
+    setAttribute: (k: string, v: string) => {
+      attrs[k] = v
+    },
+    removeAttribute: (k: string) => {
+      delete attrs[k]
+    },
   }
   class FakeMutationObserver {
     entry: { cb: () => void; disconnected: boolean }
@@ -40,18 +85,29 @@ function runRuntime(caps: Record<string, unknown>) {
     document: {
       readyState: 'complete',
       documentElement: docEl,
-      addEventListener() {},
+      head,
+      body,
+      addEventListener(type: string, fn: (ev: unknown) => void) {
+        ;(docListeners[type] ||= []).push(fn)
+      },
+      removeEventListener(type: string, fn: (ev: unknown) => void) {
+        docListeners[type] = (docListeners[type] || []).filter((x) => x !== fn)
+      },
       querySelectorAll: () => [],
       querySelector: () => null,
-      createElement: () => ({}),
+      createElement: (tag: string) => makeEl(tag),
     },
     location: { reload() {} },
     navigator: {},
     innerWidth: 800,
     innerHeight: 600,
     name: '',
-    addEventListener() {},
-    removeEventListener() {},
+    addEventListener(type: string, fn: (ev: unknown) => void) {
+      ;(winListeners[type] ||= []).push(fn)
+    },
+    removeEventListener(type: string, fn: (ev: unknown) => void) {
+      winListeners[type] = (winListeners[type] || []).filter((x) => x !== fn)
+    },
     getSelection: () => '',
   }
   win.parent = win
@@ -78,7 +134,10 @@ function runRuntime(caps: Record<string, unknown>) {
     Uint8Array,
   }
   runInNewContext(ARTIFACT_RUNTIME_JS, ctx)
-  return { win, attrs, observers }
+  const dispatchMessage = (data: Record<string, unknown>) => {
+    for (const fn of [...(winListeners.message || [])]) fn({ data, source: win.parent })
+  }
+  return { win, attrs, observers, head, body, winListeners, docListeners, dispatchMessage }
 }
 
 describe('Magpie Artifacts trace capability', () => {
@@ -168,5 +227,97 @@ describe('Magpie Artifacts trace capability', () => {
     const { win: plain } = runRuntime({})
     const none = await (plain.claude as { use: (n: string) => Promise<unknown> }).use('trace')
     expect(none).toBeNull()
+  })
+
+  it('exposes the trace inspector toggle in the shell only when declared', () => {
+    const base = {
+      id: SELF_ID,
+      version: 1,
+      pinned: false,
+      api: '/a/x',
+      base: '/a/',
+      home: '/a/x/',
+      token: 'tk',
+      title: 'Trace',
+    }
+    const on = artifactShellHtml({ ...base, trace: true }, 'nonce')
+    expect(on).toContain('"trace":true')
+    expect(on).toContain('id="traceBtn"')
+    expect(ARTIFACT_SHELL_JS).toContain('trace-inspect')
+    expect(ARTIFACT_SHELL_JS).toContain('Inspect data trace')
+    expect(ARTIFACT_SHELL_JS).toContain('Stop inspecting trace')
+    const off = artifactShellHtml(base, 'nonce')
+    expect(off).not.toContain('"trace":true')
+    expect(ARTIFACT_SHELL_JS).toContain('if(S.trace)traceBtn.hidden=false')
+  })
+
+  it('passes the declared trace capability into the viewer shell config', async () => {
+    const pub = await publishArtifact({
+      html: '<!doctype html><title>Trace shell</title><p>x</p>',
+      capabilities: { trace: {} },
+    })
+    const app = Fastify()
+    await app.register(magpieArtifactsPageRoutes)
+    const page = await app.inject({
+      method: 'GET',
+      url: `/a/${pub.meta.id}/`,
+      headers: { 'sec-fetch-dest': 'document' },
+    })
+    expect(page.statusCode).toBe(200)
+    expect(page.body).toContain('"trace":true')
+    expect(page.body).toContain('id="traceBtn"')
+    await app.close()
+  })
+
+  it('toggles the trace inspector overlay and tooltip from shell messages', async () => {
+    const { win, attrs, head, body, docListeners, dispatchMessage } = runRuntime({ trace: {} })
+    const claude = win.claude as { use: (name: string) => Promise<Record<string, unknown> | null> }
+    const trace = (await claude.use('trace')) as {
+      inspecting: () => boolean
+      shows: (
+        target: unknown,
+        field?: unknown,
+      ) => Record<string, unknown> & {
+        with: (extra: unknown) => Record<string, unknown>
+      }
+    }
+    expect(docListeners.pointermove).toBeUndefined()
+
+    dispatchMessage({ magpie: 'artifact-shell', t: 'trace-inspect', on: true })
+    expect(attrs['data-inspecting']).toBe('1')
+    expect(trace.inspecting()).toBe(true)
+    const style = (head.children as Array<Record<string, unknown>>)[0]!
+    expect((style.attrs as Record<string, string>)['data-magpie-trace-ui']).toBe('1')
+    const tip = (body.children as Array<Record<string, unknown>>)[0]!
+    expect(tip.id).toBe('__magpie_trace_tip')
+    expect(docListeners.pointermove!.length).toBe(1)
+
+    const node = trace.shows('items/a1', 'total').with({ label: 'sum' })
+    const target = {
+      nodeType: 1,
+      trace: node,
+      parentElement: null,
+      hasAttribute: () => false,
+      getAttribute: () => null,
+    }
+    docListeners.pointermove![0]!({ target, clientX: 20, clientY: 30 })
+    expect((tip.style as Record<string, string>).display).toBe('block')
+    expect(tip.textContent).toContain('label: sum')
+    expect(tip.textContent).toContain('path: items/a1.total')
+    expect((tip.style as Record<string, string>).left).toBe('34px')
+
+    docListeners.pointermove![0]!({
+      target: { nodeType: 1, parentElement: null, hasAttribute: () => false },
+      clientX: 20,
+      clientY: 30,
+    })
+    expect((tip.style as Record<string, string>).display).toBe('none')
+
+    dispatchMessage({ magpie: 'artifact-shell', t: 'trace-inspect', on: false })
+    expect(attrs['data-inspecting']).toBeUndefined()
+    expect(trace.inspecting()).toBe(false)
+    expect(tip.removed).toBe(true)
+    expect(style.removed).toBe(true)
+    expect(docListeners.pointermove!.length).toBe(0)
   })
 })
