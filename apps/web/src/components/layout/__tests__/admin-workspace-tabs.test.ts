@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
+import { ADMIN_DASHBOARD_MODULE_SHORTCUTS } from '../admin-workspace-tabs-data'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const REPO = join(here, '../../../../../..')
@@ -140,6 +141,13 @@ describe('后台工作台标签解析', () => {
     expect(dataSrc).toContain('export const ADMIN_DASHBOARD_MODULE_SHORTCUTS')
     const monitorSrc = readFileSync(join(APP, 'admin/AdminDataMonitor.tsx'), 'utf8')
     expect(monitorSrc).toContain('ADMIN_DASHBOARD_MODULE_SHORTCUTS')
+    expect(ADMIN_DASHBOARD_MODULE_SHORTCUTS.map((tab) => tab.href)).toEqual([
+      '/admin/orders',
+      '/admin/oauth/apps',
+      '/admin/point',
+      '/admin/sms',
+      '/admin/security/anomalies',
+    ])
     for (const href of [
       '/admin/orders',
       '/admin/oauth/apps',
