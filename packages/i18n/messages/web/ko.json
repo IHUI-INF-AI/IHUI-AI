@@ -10726,6 +10726,25 @@
       "retry": "재시도 · 총 {count}회",
       "reported": "보고",
       "sessionDirect": "세션 직접 읽기"
+    },
+    "autoGroupsPanel": {
+      "hiddenToast": "auto/{slug} 숨김",
+      "restoredToast": "auto/{slug} 복원됨",
+      "actionFailed": "작업 실패",
+      "title": "auto 그룹 숨기기 / 복원",
+      "descPrefix": "게이트웨이는 ",
+      "codeExample": "auto/<모델 이름>",
+      "descSuffix": "을(를) 같은 이름 모델의 자동 풀로 취급합니다. 필요 없는 자동 그룹은 숨길 수 있으며 호출 시 알 수 없는 모델로 처리되고 언제든 복원할 수 있습니다.",
+      "placeholder": "모델 이름 직접 입력(예: gpt-5.1-codex)",
+      "aria": "숨길 모델 이름",
+      "hide": "숨기기",
+      "loading": "불러오는 중...",
+      "hiddenTitle": "숨김({count})",
+      "emptyHidden": "숨긴 자동 그룹이 없습니다.",
+      "restore": "복원",
+      "availableTitle": "사용 가능({count})",
+      "emptyAvailable": "모델 카탈로그와 라우팅 그룹에 사용 가능한 모델이 없습니다.",
+      "hideTitle": "auto/{slug} 숨기기"
     }
   },
   "connectors": {

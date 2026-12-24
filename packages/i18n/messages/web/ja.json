@@ -10726,6 +10726,25 @@
       "retry": "再試行 · 合計 {count} 回",
       "reported": "報告",
       "sessionDirect": "セッション直読"
+    },
+    "autoGroupsPanel": {
+      "hiddenToast": "auto/{slug} を非表示にしました",
+      "restoredToast": "auto/{slug} を復元しました",
+      "actionFailed": "操作に失敗しました",
+      "title": "auto グループの非表示 / 復元",
+      "descPrefix": "ゲートウェイは ",
+      "codeExample": "auto/<モデル名>",
+      "descSuffix": " を同名モデルの自動プールとして扱います。不要な自動グループは非表示にでき、呼び出し時は不明なモデルとして扱われ、いつでも復元できます。",
+      "placeholder": "モデル名を手動入力（例：gpt-5.1-codex）",
+      "aria": "非表示にするモデル名",
+      "hide": "非表示",
+      "loading": "読み込み中...",
+      "hiddenTitle": "非表示（{count}）",
+      "emptyHidden": "非表示の自動グループはありません。",
+      "restore": "復元",
+      "availableTitle": "利用可能（{count}）",
+      "emptyAvailable": "モデルカタログとルーティンググループに利用可能なモデルがありません。",
+      "hideTitle": "auto/{slug} を非表示"
     }
   },
   "connectors": {

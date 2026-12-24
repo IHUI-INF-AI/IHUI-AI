@@ -34,6 +34,7 @@ export function AiCursorOverlay() {
   const hideTimerRef = React.useRef<number | null>(null)
   const innerRef = React.useRef<HTMLDivElement | null>(null)
   const rippleRef = React.useRef<HTMLSpanElement | null>(null)
+  const labelBarRef = React.useRef<HTMLSpanElement | null>(null)
 
   React.useEffect(() => {
     const onCursor = (event: Event) => {
@@ -101,6 +102,17 @@ export function AiCursorOverlay() {
               { transform: 'scale(1.9)', opacity: 0 },
             ],
             { duration: 560, easing: 'ease-out' },
+          )
+        }
+        const labelBar = labelBarRef.current
+        if (labelBar) {
+          labelBar.animate(
+            [
+              { transform: 'scaleY(0.55)', opacity: 0.45 },
+              { transform: 'scaleY(1)', opacity: 1, offset: 0.45 },
+              { transform: 'scaleY(0.82)', opacity: 0.82 },
+            ],
+            { duration: 760, easing: 'ease-in-out', fill: 'both' },
           )
         }
       } catch {
@@ -208,26 +220,42 @@ export function AiCursorOverlay() {
             data-testid="ai-cursor-label"
             style={{
               position: 'absolute',
-              left: 48,
-              top: 20,
+              left: 46,
+              top: 18,
               display: 'inline-flex',
               alignItems: 'center',
-              height: 26,
-              padding: '0 10px',
+              gap: 8,
+              height: 30,
+              padding: '0 12px',
               borderRadius: 'var(--radius-md)',
-              background: 'rgba(8, 15, 30, 0.92)',
-              color: '#eaf7ff',
-              border: '1px solid rgba(125, 211, 252, 0.42)',
-              fontSize: 12,
+              background:
+                'linear-gradient(180deg, rgba(17, 31, 56, 0.96) 0%, rgba(7, 13, 26, 0.96) 100%)',
+              color: '#f2f9ff',
+              border: '1px solid rgba(125, 211, 252, 0.36)',
+              fontSize: 13,
               fontWeight: 600,
-              lineHeight: '24px',
-              letterSpacing: '0.2px',
+              lineHeight: '28px',
+              letterSpacing: '0.4px',
+              textShadow: '0 1px 1px rgba(2, 6, 23, 0.6)',
               whiteSpace: 'nowrap',
-              boxShadow: '0 6px 18px rgba(2, 6, 23, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06)',
+              boxShadow:
+                '0 10px 26px rgba(2, 6, 23, 0.5), 0 0 18px rgba(56, 189, 248, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 -1px 0 rgba(2, 6, 23, 0.4)',
               boxSizing: 'border-box',
             }}
           >
-            {cursor.label}
+            <span
+              ref={labelBarRef}
+              style={{
+                flex: 'none',
+                width: 3,
+                height: 14,
+                borderRadius: 2,
+                background: 'linear-gradient(180deg, #e0f2fe 0%, #38bdf8 100%)',
+                boxShadow: '0 0 8px rgba(56, 189, 248, 0.45)',
+                transformOrigin: 'center',
+              }}
+            />
+            <span>{cursor.label}</span>
           </div>
         </div>
       </div>
