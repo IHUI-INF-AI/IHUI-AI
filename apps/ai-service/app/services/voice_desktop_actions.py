@@ -28,6 +28,50 @@ MAX_VISIBLE_CONTROLS = 12
 MAX_GOAL_CHARS = 500
 SCREEN_CONTEXT_TTL_S = 4.0
 _READ_WINDOW_TIMEOUT_S = 2.6
+_CONTROL_STATUS_TIMEOUT_S = 1.2
+_CONTROL_STOP_TIMEOUT_S = 3.0
+_CONTROL_RESUME_TIMEOUT_S = 35.0
+_CANCEL_STOP_TIMEOUT_S = 2.0
+_STOP_CONTROL_PHRASES = frozenset(
+    {
+        "停",
+        "停下",
+        "停一下",
+        "停吧",
+        "停止",
+        "停止操作",
+        "停止操控",
+        "停手",
+        "别动",
+        "别动了",
+        "不要动了",
+        "停下别动",
+        "急停",
+        "快速停止",
+        "暂停",
+        "暂停操作",
+        "stop",
+        "pause",
+    }
+)
+_RESUME_CONTROL_PHRASES = frozenset(
+    {
+        "继续",
+        "继续吧",
+        "继续操作",
+        "继续操控",
+        "继续执行",
+        "恢复",
+        "恢复吧",
+        "恢复操作",
+        "恢复操控",
+        "恢复桌面",
+        "恢复桌面操控",
+        "接着来",
+        "resume",
+        "continue",
+    }
+)
 
 # 明确在问知识/方法,不是让 AI 动手。带“吗”的客气祈使句("能帮我打开吗")不在此列。
 _QUESTION_HINTS = (
@@ -153,6 +197,7 @@ _FAILURE_REPLIES = {
     "USER_TAKEOVER": "你刚接管了鼠标或键盘，我先停手；弄完说“继续”。",
     "USER_DECLINED": "好，你没确认，这一步我就不做了。",
     "USER_TIMEOUT": "等了一会儿没等到确认，我先停手了。",
+    "CONFIRM_TIMEOUT": "等了一会儿没等到确认，我先停手了。",
     "GUIDE_ONLY": "现在是只教你操作的档位，我不直接动手，你看屏幕提示。",
     "DRY_RUN": "现在是演练模式，我没有真的动手。",
     "COMPUTER_CONTROL_REQUIRED": "电脑控制还没打开，先在桌面端打开后再让我做。",
@@ -405,6 +450,20 @@ async def resolve_screen_context(
     return context
 
 
+def desktop_control_command(text: str) -> str | None:
+    """只认短句式急停/恢复口令,不抢“点停止”按钮或“继续写文章”等普通句子。"""
+    clean = _normalize_text(text).strip("。！!，,；;~～ ")
+    if not clean or len(clean) > 24:
+        return None
+    stripped = _strip_polite_prefixes(clean).strip("。！!，,；;~～ ")
+    folded = stripped.casefold()
+    if folded in _STOP_CONTROL_PHRASES:
+        return "stop"
+    if folded in _RESUME_CONTROL_PHRASES:
+        return "resume"
+    return None
+
+
 def _extract_detail(step: dict[str, Any]) -> str:
     payload = step.get("result")
     inner = payload.get("data") if isinstance(payload, dict) else None
@@ -518,3 +577,116 @@ async def run_desktop_goal(goal: str, *, user_id: str, observation: str = "") ->
     if code == "NOT_DESKTOP_GOAL":
         return None
     return desktop_failure_reply(result)
+
+
+def _session_payload(result: dict[str, Any]) -> dict[str, Any]:
+    """拆出桌面会话工具回执里的状态/结果对象,兼容端侧包一层 data 的形状。"""
+    inner = result.get("result")
+    if isinstance(inner, dict):
+        data = inner.get("data")
+        if isinstance(data, dict):
+            return data
+        return inner
+    data = result.get("data")
+    return data if isinstance(data, dict) else {}
+
+
+async def _call_desktop_session(action: str, user_id: str) -> dict[str, Any]:
+    """调用既有 session_status/stop/resume 工具处理器,不新建工具或动作通道。"""
+    from . import mcp_server
+    from .agent_security_prefs import security_principal_scope
+
+    handlers = getattr(mcp_server, "_TOOL_HANDLERS", None)
+    handler = handlers.get(action) if isinstance(handlers, dict) else None
+    if not callable(handler):
+        return {"tool": action, "ok": False, "errorCode": "TARGET_NOT_CONNECTED"}
+    try:
+        with security_principal_scope(user_id):
+            result = await handler({})
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:  # noqa: BLE001 - 会话控制失败要落成人话,不能让语音回合炸掉
+        logger.warning("[voice-desktop] 桌面会话控制调用异常(%s): %s", action, exc)
+        return {"tool": action, "ok": False, "errorCode": "TIMEOUT"}
+    if isinstance(result, dict):
+        return result
+    return {"tool": action, "ok": False, "errorCode": "TIMEOUT"}
+
+
+async def run_desktop_control(command: str, *, user_id: str) -> str | None:
+    """语音短口令“停/继续”走既有 session_stop/session_resume,不抢普通闲聊。"""
+    if command not in ("stop", "resume"):
+        return None
+    try:
+        status_result = await asyncio.wait_for(
+            _call_desktop_session("session_status", user_id),
+            timeout=_CONTROL_STATUS_TIMEOUT_S,
+        )
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:  # noqa: BLE001 - 状态都读不到就别打断普通聊天
+        logger.info("[voice-desktop] 读取桌面会话状态失败: %s", exc)
+        return None
+    if not isinstance(status_result, dict):
+        return None
+    if not status_result.get("ok"):
+        if status_result.get("errorCode"):
+            return desktop_failure_reply(status_result)
+        return None
+    status = _session_payload(status_result)
+    stopped = bool(status.get("stopped"))
+    user_taken = bool(status.get("userTaken"))
+    active = bool(status.get("active") or status.get("inFlight") or status.get("awaiting"))
+    if command == "stop":
+        if stopped or user_taken:
+            return "已经停手了。"
+        if not active:
+            return "现在没有在操作电脑，不用停。"
+        try:
+            result = await asyncio.wait_for(
+                _call_desktop_session("session_stop", user_id),
+                timeout=_CONTROL_STOP_TIMEOUT_S,
+            )
+        except asyncio.CancelledError:
+            raise
+        except TimeoutError:
+            return _FAILURE_REPLIES["TIMEOUT"]
+        except Exception:  # noqa: BLE001
+            return _FAILURE_REPLIES["TIMEOUT"]
+        if isinstance(result, dict) and result.get("ok"):
+            return "好了，已经停手了；弄完说“继续”。"
+        return desktop_failure_reply(result if isinstance(result, dict) else {})
+    if not (stopped or user_taken):
+        return None
+    try:
+        result = await asyncio.wait_for(
+            _call_desktop_session("session_resume", user_id),
+            timeout=_CONTROL_RESUME_TIMEOUT_S,
+        )
+    except asyncio.CancelledError:
+        raise
+    except TimeoutError:
+        return _FAILURE_REPLIES["CONFIRM_TIMEOUT"]
+    except Exception:  # noqa: BLE001
+        return _FAILURE_REPLIES["TIMEOUT"]
+    if isinstance(result, dict) and result.get("ok"):
+        return "好了，继续操作电脑。"
+    return desktop_failure_reply(result if isinstance(result, dict) else {})
+
+
+async def stop_desktop_session_after_interrupt(user_id: str) -> bool:
+    """语音回合在桌面目标执行中被新话/打字打断时,补一次既有急停,避免残留动作继续跑。"""
+    try:
+        result = await asyncio.wait_for(
+            asyncio.shield(_call_desktop_session("session_stop", user_id)),
+            timeout=_CANCEL_STOP_TIMEOUT_S,
+        )
+    except asyncio.CancelledError:
+        return False
+    except Exception as exc:  # noqa: BLE001 - 清理失败不能盖住原来的取消信号
+        logger.info("[voice-desktop] 中断后补发急停失败(不阻塞新回合): %s", exc)
+        return False
+    ok = isinstance(result, dict) and bool(result.get("ok"))
+    if ok:
+        logger.info("[voice-desktop] 语音回合中断,已急停桌面操控")
+    return ok
