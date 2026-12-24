@@ -4,6 +4,7 @@
 
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from '@ihui/ui-react'
 import {
   selectClass,
@@ -23,14 +24,15 @@ interface Props {
 }
 
 export function AlertFilter({ severity, setSeverity, status, setStatus }: Props) {
+  const t = useTranslations('admin.monitorAlerts')
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Select value={severity} onValueChange={setSeverity}>
-        <SelectTrigger className={selectClass} aria-label="严重级别">
+        <SelectTrigger className={selectClass} aria-label={t('severityAria')}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="all">全部级别</SelectItem>
+          <SelectItem value="all">{t('allSeverities')}</SelectItem>
           {MONITOR_ALERT_SEVERITIES.map((s) => (
             <SelectItem key={s} value={s}>
               {monitorAlertSeverityMeta(s).label}
@@ -39,11 +41,11 @@ export function AlertFilter({ severity, setSeverity, status, setStatus }: Props)
         </SelectContent>
       </Select>
       <Select value={status} onValueChange={setStatus}>
-        <SelectTrigger className={selectClass} aria-label="状态">
+        <SelectTrigger className={selectClass} aria-label={t('statusAria')}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="all">全部状态</SelectItem>
+          <SelectItem value="all">{t('allStatuses')}</SelectItem>
           {MONITOR_ALERT_STATUSES.map((s) => (
             <SelectItem key={s} value={s}>
               {monitorAlertStatusMeta(s).label}

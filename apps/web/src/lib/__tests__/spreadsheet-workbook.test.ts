@@ -183,6 +183,7 @@ describe('多格式表格读取模型', () => {
     expect(sheets[0]?.styles['A1']?.indent).toBe(2)
     expect(styleToCss(sheets[0]?.styles['A1']).paddingLeft).toBe('24px')
     expect(styleToCss(sheets[0]?.styles['A1'], true).paddingLeft).toBe('16pt')
+    expect(styleToCss({ align: 'justify' }).textAlign).toBe('justify')
   })
 
   it('忽略只覆盖单个单元格的退化合并区域，避免合并写回失败', async () => {

@@ -144,10 +144,10 @@ export default function BackendHealthPage() {
           </div>
         ) : servicesError ? (
           <ErrorState
-            message="服务状态加载失败"
+            message={t('backendHealth.serviceLoadFailed')}
             hint={toUserFriendlyMessage(servicesError)}
             onRetry={() => void refetchServices()}
-            retryLabel="重试"
+            retryLabel={tc('retry')}
           />
         ) : servicesList.length === 0 ? (
           <Empty title={t('backendHealth.noData')} variant="dense" />
@@ -253,10 +253,10 @@ export default function BackendHealthPage() {
           </div>
         ) : eventsError ? (
           <ErrorState
-            message="最近事件加载失败"
+            message={t('backendHealth.eventsLoadFailed')}
             hint={toUserFriendlyMessage(eventsError)}
             onRetry={() => void refetchEvents()}
-            retryLabel="重试"
+            retryLabel={tc('retry')}
             dense
           />
         ) : eventsList.length === 0 ? (
