@@ -4,6 +4,7 @@
 
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import Link from 'next/link'
@@ -36,6 +37,7 @@ import type { SmsForm, SmsTemplate } from './types'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 export default function SmsTemplatesPage() {
+  const t = useTranslations('admin.smsTemplatesPage')
   const qc = useQueryClient()
   const [keyword, setKeyword] = React.useState('')
   const [search, setSearch] = React.useState('')
@@ -56,7 +58,7 @@ export default function SmsTemplatesPage() {
     mutationFn: () => {
       const title = form.title.trim()
       const content = form.content.trim()
-      if (!title || !content) throw new Error('标题和模板内容不能为空')
+      if (!title || !content) throw new Error(t('titleRequired'))
       if (editing) {
         return apiOrThrow(`${RESOURCE}/${editing.id}`, {
           method: 'PUT',
@@ -64,14 +66,14 @@ export default function SmsTemplatesPage() {
         })
       }
       const code = form.code.trim()
-      if (!code) throw new Error('模板编码不能为空')
+      if (!code) throw new Error(t('codeRequired'))
       return apiOrThrow(RESOURCE, {
         method: 'POST',
         body: JSON.stringify({ code, title, content, status: Number(form.status) }),
       })
     },
     onSuccess: () => {
-      toast.success(editing ? '模板已更新' : '模板已创建')
+      toast.success(editing ? t('updated') : t('created'))
       setOpen(false)
       setEditing(null)
       invalidate()
@@ -82,7 +84,7 @@ export default function SmsTemplatesPage() {
   const deleteMut = useMutation({
     mutationFn: (id: string) => apiOrThrow(`${RESOURCE}/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
-      toast.success('模板已删除')
+      toast.success(t('deleted'))
       setDeleteTarget(null)
       invalidate()
     },
@@ -114,14 +116,14 @@ export default function SmsTemplatesPage() {
   const columns: Column<SmsTemplate>[] = [
     {
       key: 'code',
-      title: '模板编码',
+      title: t('colCode'),
       render: (row) => (
         <span className="font-[weight:inherit] font-mono text-label">{row.code || '-'}</span>
       ),
     },
     {
       key: 'title',
-      title: '标题 / 内容',
+      title: t('colTitleContent'),
       render: (row) => (
         <div className="min-w-0">
           <div className="font-medium">{row.title || '-'}</div>
@@ -133,7 +135,7 @@ export default function SmsTemplatesPage() {
     },
     {
       key: 'status',
-      title: '状态',
+      title: t('colStatus'),
       render: (row) => (
         <Badge
           className={cn(
@@ -143,21 +145,21 @@ export default function SmsTemplatesPage() {
               : 'bg-muted text-muted-foreground',
           )}
         >
-          {row.status === 1 ? '启用' : '停用'}
+          {row.status === 1 ? t('statusEnabled') : t('statusDisabled')}
         </Badge>
       ),
     },
-    { key: 'updatedAt', title: '更新时间', render: (row) => fmtDate(row.updatedAt) },
+    { key: 'updatedAt', title: t('colUpdatedAt'), render: (row) => fmtDate(row.updatedAt) },
     {
       key: 'actions',
-      title: '操作',
+      title: t('colActions'),
       render: (row) => (
         <div className="flex items-center gap-1">
           <Button size="sm" variant="ghost" onClick={() => openEdit(row)}>
-            编辑
+            {t('edit')}
           </Button>
           <RowDeleteButton onClick={() => setDeleteTarget(row)} iconClassName="h-3.5 w-3.5">
-            删除
+            {t('delete')}
           </RowDeleteButton>
         </div>
       ),
@@ -167,8 +169,8 @@ export default function SmsTemplatesPage() {
   return (
     <AdminPageContainer>
       <PageHeader
-        title="短信模板"
-        subtitle="维护验证码、通知短信的编码、正文与启用状态；发送记录与通道状态在「通道运营」查看"
+        title={t('pageTitle')}
+        subtitle={t('pageSubtitle')}
       />
 
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -183,13 +185,13 @@ export default function SmsTemplatesPage() {
           <SearchInput
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
-            placeholder="按模板编码或标题搜索"
+            placeholder={t('searchPlaceholder')}
             wrapperClassName="w-full max-w-xs"
-            aria-label="按模板编码或标题搜索"
+            aria-label={t('searchPlaceholder')}
           />
           <Button type="submit" size="sm" variant="outline">
             <Search className="h-3.5 w-3.5" />
-            查询
+            {t('search')}
           </Button>
           {search && (
             <Button
@@ -202,7 +204,7 @@ export default function SmsTemplatesPage() {
                 setPage(1)
               }}
             >
-              重置
+              {t('reset')}
             </Button>
           )}
         </form>
@@ -211,12 +213,12 @@ export default function SmsTemplatesPage() {
           <Button variant="outline" size="sm" asChild>
             <Link href="/admin/sms/operations">
               <Send className="h-4 w-4" />
-              通道运营
+              {t('operations')}
             </Link>
           </Button>
           <Button size="sm" onClick={openCreate}>
             <Plus className="h-4 w-4" />
-            新增模板
+            {t('create')}
           </Button>
         </div>
       </div>
@@ -237,7 +239,7 @@ export default function SmsTemplatesPage() {
         emptyState={
           <div className="font-[weight:inherit] py-6 text-center text-body text-muted-foreground">
             <MessageSquare className="empty-state-icon" />
-            {search ? '没有匹配的短信模板' : '还没有短信模板，点右上角新增'}
+            {search ? t('emptySearch') : t('emptyNoData')}
           </div>
         }
       />
@@ -245,15 +247,15 @@ export default function SmsTemplatesPage() {
       <Modal
         open={open}
         onClose={close}
-        title={editing ? '编辑短信模板' : '新增短信模板'}
+        title={editing ? t('editTitle') : t('createTitle')}
         size="lg"
         footer={
           <>
             <Button variant="tertiary" size="sm" onClick={close} disabled={saveMut.isPending}>
-              取消
+              {t('cancel')}
             </Button>
             <Button size="sm" onClick={() => saveMut.mutate()} disabled={saveMut.isPending}>
-              {saveMut.isPending ? '保存中...' : '保存'}
+              {saveMut.isPending ? t('saving') : t('save')}
             </Button>
           </>
         }
@@ -261,47 +263,47 @@ export default function SmsTemplatesPage() {
         <div className="space-y-3">
           <div className="space-y-1">
             <label htmlFor="sms-code" className="text-body font-medium">
-              模板编码
+              {t('codeLabel')}
             </label>
             <Input
               id="sms-code"
               value={form.code}
               onChange={(e) => setForm((prev) => ({ ...prev, code: e.target.value }))}
-              placeholder="例如 sms_verify_code"
+              placeholder={t('codePlaceholder')}
               disabled={!!editing}
             />
             {editing && (
               <p className="font-[weight:inherit] text-label text-muted-foreground">
-                编码创建后不可修改。
+                {t('codeReadonlyHint')}
               </p>
             )}
           </div>
           <div className="space-y-1">
             <label htmlFor="sms-title" className="text-body font-medium">
-              标题
+              {t('titleLabel')}
             </label>
             <Input
               id="sms-title"
               value={form.title}
               onChange={(e) => setForm((prev) => ({ ...prev, title: e.target.value }))}
-              placeholder="例如 登录验证码"
+              placeholder={t('titlePlaceholder')}
             />
           </div>
           <div className="space-y-1">
             <label htmlFor="sms-content" className="text-body font-medium">
-              模板内容
+              {t('contentLabel')}
             </label>
             <Textarea
               id="sms-content"
               value={form.content}
               onChange={(e) => setForm((prev) => ({ ...prev, content: e.target.value }))}
-              placeholder="支持 {var} 占位符，例如：您的验证码是 {code}，5 分钟内有效。"
+              placeholder={t('contentPlaceholder')}
               rows={5}
             />
           </div>
           <div className="space-y-1">
             <label htmlFor="sms-status" className="text-body font-medium">
-              状态
+              {t('colStatus')}
             </label>
             <Select
               value={form.status}
@@ -311,8 +313,8 @@ export default function SmsTemplatesPage() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="1">启用</SelectItem>
-                <SelectItem value="0">停用</SelectItem>
+                <SelectItem value="1">{t('statusEnabled')}</SelectItem>
+                <SelectItem value="0">{t('statusDisabled')}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -321,9 +323,9 @@ export default function SmsTemplatesPage() {
 
       <ConfirmDialog
         open={!!deleteTarget}
-        title="删除短信模板"
-        content={`确认删除「${deleteTarget?.title ?? ''}」？删除后无法恢复。`}
-        confirmText="删除"
+        title={t('deleteTitle')}
+        content={t('deleteConfirm', { title: deleteTarget?.title ?? '' })}
+        confirmText={t('confirmDelete')}
         variant="danger"
         loading={deleteMut.isPending}
         onConfirm={() => deleteTarget && deleteMut.mutate(deleteTarget.id)}
