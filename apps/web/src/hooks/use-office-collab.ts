@@ -230,6 +230,8 @@ export function useOfficeCollab(
         const event = evt as OfficeCollabEvent
         const data = event.data
         if (data.fileId !== fileId) return
+        // 快照已覆盖过的旧帧直接丢弃,避免乱序到达的旧值覆盖新值。
+        if (initializedRef.current && data.seq <= lastSeqRef.current) return
         if (data.seq > lastSeqRef.current) lastSeqRef.current = data.seq
         if (data.peerId === peerId) return
         onRemoteCellRef.current?.({

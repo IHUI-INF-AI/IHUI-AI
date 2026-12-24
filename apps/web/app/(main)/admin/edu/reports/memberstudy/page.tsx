@@ -6,6 +6,7 @@
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { useDebouncedSearch } from '@/hooks/use-debounce'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
@@ -35,9 +36,11 @@ interface MemberStudyReport {
   avgProgress: number
 }
 
+type TFn = (key: string, values?: Record<string, string | number>) => string
 const PAGE_SIZE = 10
 
 export default function EduReportsMemberStudyPage() {
+  const t = useTranslations('admin.memberStudyReportPage') as unknown as TFn
   const [page, setPage] = React.useState(1)
   const [search, setSearch] = React.useState('')
   const debounced = useDebouncedSearch(search, () => setPage(1))
@@ -61,25 +64,25 @@ export default function EduReportsMemberStudyPage() {
   const columns: Column<MemberStudyReport>[] = [
     {
       key: 'nickname',
-      title: '会员',
+      title: t('member'),
       render: (r) => <span className="font-medium">{r.nickname ?? r.userId.slice(0, 8)}</span>,
     },
-    { key: 'signupCount', title: '报名课程', render: (r) => r.signupCount },
+    { key: 'signupCount', title: t('signupCourses'), render: (r) => r.signupCount },
     {
       key: 'completedCount',
-      title: '已完成',
+      title: t('completed'),
       render: (r) => <span className="text-emerald-600">{r.completedCount}</span>,
     },
     {
       key: 'avgProgress',
-      title: '平均进度',
+      title: t('avgProgress'),
       render: (r) => <span>{r.avgProgress}%</span>,
     },
   ]
 
   return (
     <AdminPageContainer>
-      <AdminPageHeading title="学员学习报表" subtitle="按学员统计报名课程、完成数与平均进度" />
+      <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
 
       <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-3">
         <Card>
@@ -88,7 +91,7 @@ export default function EduReportsMemberStudyPage() {
               <BookOpen className="h-5 w-5" />
             </div>
             <div>
-              <div className="text-body text-muted-foreground">本页报名课程</div>
+              <div className="text-body text-muted-foreground">{t('pageSignups')}</div>
               <div className="mt-0.5 text-heading font-semibold">{totalSignups}</div>
             </div>
           </CardContent>
@@ -99,7 +102,7 @@ export default function EduReportsMemberStudyPage() {
               <CheckCircle className="h-5 w-5" />
             </div>
             <div>
-              <div className="text-body text-muted-foreground">已完成</div>
+              <div className="text-body text-muted-foreground">{t('completed')}</div>
               <div className="mt-0.5 text-heading font-semibold">{totalCompleted}</div>
             </div>
           </CardContent>
@@ -110,7 +113,7 @@ export default function EduReportsMemberStudyPage() {
               <Clock className="h-5 w-5" />
             </div>
             <div>
-              <div className="text-body text-muted-foreground">本页平均进度</div>
+              <div className="text-body text-muted-foreground">{t('pageAvgProgress')}</div>
               <div className="mt-0.5 text-heading font-semibold">{avgProgress}%</div>
             </div>
           </CardContent>
@@ -121,13 +124,13 @@ export default function EduReportsMemberStudyPage() {
         <Button asChild variant="ghost" size="sm">
           <Link href="/admin/edu">
             <ChevronLeft className="h-4 w-4" />
-            返回
+            {t('back')}
           </Link>
         </Button>
         <SearchInput
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="搜索会员名称"
+          placeholder={t('searchPlaceholder')}
           size="lg"
           wrapperClassName="max-w-xs"
         />
@@ -142,19 +145,19 @@ export default function EduReportsMemberStudyPage() {
           noEndpoint ? (
             <div className="py-3">
               <BarChart3 className="empty-state-icon" />
-              报表接口未配置
+              {t('noEndpoint')}
             </div>
           ) : error ? (
             <ErrorState
               dense
-              message="学员学习报表加载失败"
+              message={t('loadFailed')}
               hint={toUserFriendlyMessage(error)}
               onRetry={() => void refetch()}
             />
           ) : (
             <div className="py-3">
               <BarChart3 className="empty-state-icon" />
-              暂无数据
+              {t('noData')}
             </div>
           )
         }
