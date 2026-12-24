@@ -569,6 +569,33 @@ function logGateOutput(tag, text) {
   for (const line of body.split(/\r?\n/)) log('INFO', `[gate] ${tag}| ${line}`)
 }
 
+function ensureApiWorktreeCleanForRuntime() {
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
+  let dirty = ''
+  try {
+    dirty = execFileSync('git', ['-C', root, 'status', '--porcelain=v1', '-uno', '--', 'apps/api'], { encoding: 'utf8', windowsHide: true, timeout: 20000 })
+  } catch {
+    return
+  }
+  if (!dirty.trim()) return
+  try {
+    const stamp = new Date(Date.now() + 8 * 3600_000).toISOString().replace(/[-:T]/g, '').slice(0, 14)
+    const dir = path.join(root, '..', 'logs', 'rescue', 'api-worktree-' + stamp)
+    fs.mkdirSync(dir, { recursive: true })
+    fs.writeFileSync(path.join(dir, 'status.txt'), dirty, 'utf8')
+    const diff = execFileSync('git', ['-C', root, 'diff', '--', 'apps/api'], { encoding: 'utf8', windowsHide: true, timeout: 20000, maxBuffer: 32 * 1024 * 1024 })
+    fs.writeFileSync(path.join(dir, 'worktree.diff'), diff, 'utf8')
+    log('WARN', 'API worktree dirty (' + dirty.trim().split(/\r?\n/).length + ' paths) -> snapshot ' + dir + ' and align apps/api to HEAD')
+  } catch (e) {
+    log('WARN', 'API worktree snapshot failed: ' + (e && e.message ? e.message : e))
+  }
+  try {
+    execFileSync('git', ['-C', root, 'checkout', 'HEAD', '--', 'apps/api'], { encoding: 'utf8', windowsHide: true, timeout: 30000 })
+  } catch (e) {
+    log('WARN', 'API worktree align failed: ' + (e && e.message ? e.message : e))
+  }
+}
+
 async function main() {
   const ports = { blue: PORTS.blue, green: PORTS.green }
 
@@ -651,6 +678,7 @@ async function main() {
   })
   const errBaseline = serviceErrLogSize(targetSvc)
   if (decision.start) {
+    ensureApiWorktreeCleanForRuntime()
     log('INFO', `起目标色 ${target}(${targetPort}):${decision.reason}`)
     startService(targetSvc)
   } else {
