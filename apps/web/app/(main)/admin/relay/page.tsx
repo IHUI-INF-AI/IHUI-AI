@@ -40,17 +40,22 @@ interface RelayStats {
 }
 
 const STATS = [
-  { key: 'totalModels' as const, label: '模型总数', icon: Package, color: 'text-primary' },
+  { key: 'totalModels' as const, labelKey: 'totalModels' as const, icon: Package, color: 'text-primary' },
   {
     key: 'publicModels' as const,
-    label: '已上架',
+    labelKey: 'publicModels' as const,
     icon: Server,
     color: 'text-emerald-600 dark:text-emerald-400',
   },
-  { key: 'privateModels' as const, label: '未上架', icon: Server, color: 'text-muted-foreground' },
+  {
+    key: 'privateModels' as const,
+    labelKey: 'privateModels' as const,
+    icon: Server,
+    color: 'text-muted-foreground',
+  },
   {
     key: 'last30dCalls' as const,
-    label: '近 30 天调用',
+    labelKey: 'last30dCalls' as const,
     icon: Activity,
     color: 'text-amber-600 dark:text-amber-400',
   },
@@ -59,6 +64,7 @@ const STATS = [
 export default function AdminRelayOverviewPage() {
   const locale = useLocale()
   const t = useTranslations('adminWorkspace')
+  const tp = useTranslations('admin.relayPage')
   const { data, isLoading } = useQuery({
     queryKey: ['admin', 'relay', 'stats'],
     queryFn: async () => {
@@ -83,8 +89,8 @@ export default function AdminRelayOverviewPage() {
       <AdminPageHeading
         icon={Server}
         titleClassName="flex items-center gap-2"
-        title="模型网关"
-        subtitle="统一管理上游厂商模型上架、Key 池调度、动态发现审批与调用日志"
+        title={tp('title')}
+        subtitle={tp('subtitle')}
       />
 
       <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-4">
@@ -92,7 +98,7 @@ export default function AdminRelayOverviewPage() {
           <Card key={s.key}>
             <CardHeader className="pb-2">
               <CardTitle className="flex items-center justify-between gap-2 text-label font-medium text-muted-foreground">
-                <span className="min-w-0 truncate">{s.label}</span>
+                <span className="min-w-0 truncate">{tp(s.labelKey)}</span>
                 <s.icon className={`h-4 w-4 shrink-0 ${s.color}`} />
               </CardTitle>
             </CardHeader>
@@ -113,7 +119,7 @@ export default function AdminRelayOverviewPage() {
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center gap-2 text-body">
-              <Coins className="h-4 w-4 text-amber-600" />近 30 天 Token 用量
+              <Coins className="h-4 w-4 text-amber-600" />{tp('tokenUsage')}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -124,19 +130,19 @@ export default function AdminRelayOverviewPage() {
                 {numFmt.format(stats.last30dTokens)}
               </div>
             )}
-            <p className="mt-1 text-label text-muted-foreground">累计 prompt + completion tokens</p>
+            <p className="mt-1 text-label text-muted-foreground">{tp('tokenHint')}</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-body">厂商分布(已上架)</CardTitle>
+            <CardTitle className="text-body">{tp('providerDist')}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
             {isLoading ? (
               <Skeleton variant="list" rows={3} />
             ) : stats.providerDistribution.length === 0 ? (
-              <p className="py-4 text-center text-body text-muted-foreground">暂无数据</p>
+              <p className="py-4 text-center text-body text-muted-foreground">{tp('noData')}</p>
             ) : (
               stats.providerDistribution.map((p) => (
                 <div key={p.providerCode} className="flex items-center gap-2">
@@ -159,7 +165,7 @@ export default function AdminRelayOverviewPage() {
 
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-body">全部分区</CardTitle>
+          <CardTitle className="text-body">{tp('allSections')}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">
           {ADMIN_RELAY_SUB_TABS.map((s) => (
@@ -173,13 +179,13 @@ export default function AdminRelayOverviewPage() {
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="flex items-center justify-between gap-2 text-body">
-            <span>自带密钥计费策略</span>
-            <Badge variant="secondary">平台手续费 0</Badge>
+            <span>{tp('byokTitle')}</span>
+            <Badge variant="secondary">{tp('feeBadge')}</Badge>
           </CardTitle>
         </CardHeader>
         <CardContent>
           <p className="text-label text-muted-foreground">
-            用户自带密钥调用时，费用由用户直接向模型厂商结算，平台不收取任何手续费；后台不再提供抽成配置。
+            {tp('byokDesc')}
           </p>
         </CardContent>
       </Card>
@@ -188,26 +194,26 @@ export default function AdminRelayOverviewPage() {
         {[
           {
             href: '/admin/relay/models',
-            label: '模型管理',
-            desc: '上下架 / 定价 / 排序',
+            label: tp('models'),
+            desc: tp('modelsDesc'),
             icon: Package,
           },
           {
             href: '/admin/relay/key-pool',
-            label: 'Key 池',
-            desc: '调度 / 健康检查',
+            label: tp('keyPool'),
+            desc: tp('keyPoolDesc'),
             icon: KeyRound,
           },
           {
             href: '/admin/relay/discovery',
-            label: '动态发现',
-            desc: '上游模型审批',
+            label: tp('discovery'),
+            desc: tp('discoveryDesc'),
             icon: Activity,
           },
           {
             href: '/admin/relay/logs',
-            label: '调用日志',
-            desc: '请求 / Token / 错误',
+            label: tp('logs'),
+            desc: tp('logsDesc'),
             icon: Coins,
           },
         ].map((entry) => (
