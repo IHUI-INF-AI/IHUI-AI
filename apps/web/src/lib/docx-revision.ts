@@ -56,12 +56,15 @@ interface DocxPatchResult {
 }
 
 export type DocxTableCellAlign = 'left' | 'center' | 'right'
+export type DocxTableCellVertical = 'top' | 'center' | 'bottom'
 
 export interface DocxTableCellStyle {
   readonly align?: DocxTableCellAlign
   readonly bold?: boolean
   /** 六位十六进制底纹色；null 表示清除底纹，undefined 表示不改动。 */
   readonly shade?: string | null
+  /** 单元格垂直对齐；null 表示清除，undefined 表示不改动。 */
+  readonly vertical?: DocxTableCellVertical | null
 }
 
 export interface DocxEditableTable {
@@ -1235,14 +1238,28 @@ function docxCellShadeOf(cellXml: string): string | undefined {
   return fill
 }
 
+function docxCellVerticalOf(cellXml: string): DocxTableCellVertical | undefined {
+  const tcPr = /<w:tcPr>[\s\S]*?<\/w:tcPr>/.exec(cellXml)?.[0] ?? cellXml
+  const val = /<w:vAlign\b[^>]*w:val="([^"]+)"/.exec(tcPr)?.[1]?.toLowerCase()
+  if (val === 'top' || val === 'center' || val === 'bottom') return val
+  return undefined
+}
+
 function docxCellStyleOf(cellXml: string): DocxTableCellStyle | null {
-  const style: { align?: DocxTableCellAlign; bold?: boolean; shade?: string } = {}
+  const style: {
+    align?: DocxTableCellAlign
+    bold?: boolean
+    shade?: string
+    vertical?: DocxTableCellVertical
+  } = {}
   const align = docxCellAlignOf(cellXml)
   const bold = docxCellBoldOf(cellXml)
   const shade = docxCellShadeOf(cellXml)
+  const vertical = docxCellVerticalOf(cellXml)
   if (align) style.align = align
   if (bold) style.bold = bold
   if (shade) style.shade = shade
+  if (vertical) style.vertical = vertical
   return Object.keys(style).length > 0 ? style : null
 }
 
@@ -1337,6 +1354,18 @@ function applyDocxCellShade(cellXml: string, shade: string | null): string {
   return `${openMatch[0]}${nextPr}${cellXml.slice(openMatch[0].length)}`
 }
 
+function applyDocxCellVertical(cellXml: string, vertical: DocxTableCellVertical | null): string {
+  const openMatch = /^<w:tc(?:\s+[^>]*)?>/.exec(cellXml)
+  if (!openMatch) return cellXml
+  const tcPrMatch = /<w:tcPr>([\s\S]*?)<\/w:tcPr>/.exec(cellXml)
+  const base = tcPrMatch ? removeWordTag(tcPrMatch[1]!, 'vAlign') : ''
+  const nextInner = vertical === null ? base : `${base}<w:vAlign w:val="${vertical}"/>`
+  const nextPr = nextInner ? `<w:tcPr>${nextInner}</w:tcPr>` : ''
+  if (tcPrMatch) return cellXml.replace(tcPrMatch[0], nextPr)
+  if (!nextPr) return cellXml
+  return `${openMatch[0]}${nextPr}${cellXml.slice(openMatch[0].length)}`
+}
+
 function applyDocxCellStyle(cellXml: string, style: DocxTableCellStyle): string {
   let next = cellXml
   if (style.align) {
@@ -1346,6 +1375,7 @@ function applyDocxCellStyle(cellXml: string, style: DocxTableCellStyle): string 
   }
   if (style.bold !== undefined) next = applyDocxCellBold(next, style.bold)
   if (style.shade !== undefined) next = applyDocxCellShade(next, style.shade)
+  if (style.vertical !== undefined) next = applyDocxCellVertical(next, style.vertical)
   return next
 }
 
@@ -1567,6 +1597,15 @@ function validTableCellStyles(
         style.shade !== undefined &&
         style.shade !== null &&
         (typeof style.shade !== 'string' || !/^[0-9A-Fa-f]{6}$/.test(style.shade))
+      ) {
+        return false
+      }
+      if (
+        style.vertical !== undefined &&
+        style.vertical !== null &&
+        style.vertical !== 'top' &&
+        style.vertical !== 'center' &&
+        style.vertical !== 'bottom'
       ) {
         return false
       }
