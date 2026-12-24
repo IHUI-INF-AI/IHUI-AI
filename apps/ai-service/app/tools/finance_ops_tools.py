@@ -135,6 +135,7 @@ FINANCE_TAX_ROUTES: dict[str, tuple[str, str]] = {
     "filing.return.officialScan": ("POST", "/api/fin-accounting/filing/returns/:id/official/scan"),
     "filing.return.officialPreflight": ("POST", "/api/fin-accounting/filing/returns/:id/official/preflight"),
     "filing.return.officialRun": ("POST", "/api/fin-accounting/filing/returns/:id/official/run"),
+    "filing.return.officialBatchRun": ("POST", "/api/fin-accounting/filing/returns/official/batch-run"),
 }
 
 FINANCE_LEDGER_DESCRIPTION = (
@@ -204,7 +205,9 @@ FINANCE_TAX_DESCRIPTION = (
     "filing.return.officialRun(必须传 confirm=true,且只能在本表已复核通过 approved、autoCheck 通过、已完成税局预填比对一致、脚本已校准时执行)"
     "会真实执行页面填报并点击最终提交,成功后回写申报表 filed、申报任务 accepted 与回执号;"
     "若失败在提交之前可直接修正后重试,若已进入提交阶段则返回“可能已提交”并禁止自动重试,必须先到电子税务局核对状态;"
-    "AI 不得在未向用户复述申报表、所属期间与应纳税额并得到明确确认前调用 officialRun。"
+    "多张已复核表一次批量报送可用 filing.return.officialBatchRun(payload 可传 clientId、period、confirm=true):"
+    "先按单表同一套硬闸门筛出可报项,逐表执行并在任一表失败或提交阶段不确定时立即停止后续,返回 results/skipped/remaining 与 stoppedAt;"
+    "AI 不得在未向用户复述本批全部可报申报表、所属期间与应纳税额并得到明确确认前调用 officialRun 或 officialBatchRun。"
 )
 
 
@@ -224,6 +227,7 @@ async def finance_tax_ops(arguments: Any) -> dict[str, Any]:  # noqa: ARG001
             "filing.return.officialScan": 60.0,
             "filing.return.officialPreflight": 120.0,
             "filing.return.officialRun": 180.0,
+            "filing.return.officialBatchRun": 600.0,
         },
     )
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

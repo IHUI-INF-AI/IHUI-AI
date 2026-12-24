@@ -10,11 +10,11 @@
  * 平台申报表与申报任务。不会新建浏览器窗口,不绕登录/实名/CA/验证码;
  * 遇到登录失效或页面改版,停在明确错误上让用户处理一次,再继续自动执行。
  */
-import { eq } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNull, type SQL } from 'drizzle-orm'
 
 import { db } from '../../db/index.js'
 import { AppError } from '../../errors/AppError.js'
-import { finFilingReturn, finFilingTask } from '@ihui/database'
+import { finClient, finFilingReturn, finFilingTask } from '@ihui/database'
 import { CdpSession, findOfficialTarget } from '../official-channel/cdp-client.js'
 import { isOfficialTaxUrl } from '../official-channel/official-domains.js'
 import { classifyOfficialLogin } from '../official-channel/profile-hints.js'
@@ -188,6 +188,64 @@ export function evaluateFilingOfficialReadiness(input: {
     )
   }
   return { ok: true }
+}
+
+export interface OfficialBatchRow {
+  id: string
+  formName: string
+  taxType: string
+  status: string
+  autoCheckOk: boolean
+  reconcileOk: boolean | null
+  uncertainPriorRun: boolean
+}
+
+export interface OfficialBatchScript {
+  calibrated: boolean
+  steps: readonly OfficialStep[]
+}
+
+export interface OfficialBatchPlan {
+  runnable: string[]
+  skipped: Array<{
+    returnId: string
+    formName: string
+    taxType: string
+    code: string
+    message: string
+  }>
+}
+
+/** 批量自动报送选单:逐表复用单表硬闸门,只把真正可报的挑出来,其余带上阻断原因跳过 */
+export function planOfficialBatch(
+  rows: readonly OfficialBatchRow[],
+  scriptOf: (taxType: string) => OfficialBatchScript,
+): OfficialBatchPlan {
+  const runnable: string[] = []
+  const skipped: OfficialBatchPlan['skipped'] = []
+  for (const row of rows) {
+    const script = scriptOf(row.taxType)
+    const readiness = evaluateFilingOfficialReadiness({
+      status: row.status,
+      autoCheckOk: row.autoCheckOk,
+      reconcileOk: row.reconcileOk,
+      calibrated: script.calibrated,
+      steps: script.steps,
+      uncertainPriorRun: row.uncertainPriorRun,
+    })
+    if (readiness.ok) {
+      runnable.push(row.id)
+    } else {
+      skipped.push({
+        returnId: row.id,
+        formName: row.formName,
+        taxType: row.taxType,
+        code: readiness.code,
+        message: readiness.message,
+      })
+    }
+  }
+  return { runnable, skipped }
 }
 
 /** 预检前校验:已报送不预检;脚本结构必须合法 */
@@ -877,6 +935,122 @@ export async function runFilingReturnOfficial(
     summary: receipt.summary,
     logLines: result.log,
     return: updated,
+  }
+}
+
+export interface OfficialBatchItemResult {
+  returnId: string
+  ok: boolean
+  taskId?: string
+  officialRef?: string | null
+  summary?: string | null
+  code?: string
+  message?: string
+}
+
+export interface OfficialBatchRunResult {
+  ok: boolean
+  total: number
+  runnable: number
+  attempted: number
+  succeeded: number
+  failed: number
+  remaining: number
+  results: OfficialBatchItemResult[]
+  skipped: OfficialBatchPlan['skipped']
+  stoppedAt: { returnId: string; code: string; message: string } | null
+}
+
+/** 批量自动报送:一次确认后按单表硬闸门筛可报项并逐表执行;任一项失败或进入不确定状态立即停,不重试 */
+export async function runFilingOfficialBatch(input: {
+  clientId?: string | undefined
+  period?: string | undefined
+  confirm: boolean
+  userId?: string | undefined
+  ownerUserId?: string | null | undefined
+}): Promise<OfficialBatchRunResult> {
+  if (!input.confirm) {
+    throw new AppError(
+      '批量自动报送前必须先向用户复述本批全部可报申报表、所属期间与应纳税额并取得明确确认(confirm=true)',
+      400,
+      'FILING_OFFICIAL_CONFIRM_REQUIRED',
+    )
+  }
+  const filters: SQL[] = []
+  if (input.clientId) filters.push(eq(finFilingReturn.clientId, input.clientId))
+  if (input.period) filters.push(eq(finFilingReturn.period, input.period))
+  if (input.ownerUserId) {
+    filters.push(
+      inArray(
+        finFilingReturn.clientId,
+        db
+          .select({ id: finClient.id })
+          .from(finClient)
+          .where(and(eq(finClient.createdBy, input.ownerUserId), isNull(finClient.deletedAt))),
+      ),
+    )
+  }
+  const rows = await db
+    .select()
+    .from(finFilingReturn)
+    .where(and(...filters))
+    .orderBy(asc(finFilingReturn.createdAt))
+    .limit(100)
+
+  const scripts = new Map<string, OfficialBatchScript>()
+  for (const row of rows) {
+    if (scripts.has(row.taxType)) continue
+    const loaded = await loadFilingOfficialScript(row.taxType)
+    scripts.set(row.taxType, { calibrated: loaded.calibrated, steps: loaded.steps })
+  }
+  const plan = planOfficialBatch(
+    rows.map((row) => ({
+      id: row.id,
+      formName: row.formName,
+      taxType: row.taxType,
+      status: row.status,
+      autoCheckOk: autoCheckBriefOf(row.payload)?.ok === true,
+      reconcileOk: readReconcile(row.payload)?.ok ?? null,
+      uncertainPriorRun: isUncertainOfficialRun(row.payload),
+    })),
+    (taxType) => scripts.get(taxType) ?? { calibrated: false, steps: [] },
+  )
+
+  const results: OfficialBatchItemResult[] = []
+  let stoppedAt: OfficialBatchRunResult['stoppedAt'] = null
+  for (const returnId of plan.runnable) {
+    try {
+      const out = await runFilingReturnOfficial(returnId, {
+        confirm: true,
+        userId: input.userId,
+      })
+      results.push({
+        returnId,
+        ok: true,
+        taskId: out.taskId,
+        officialRef: out.officialRef,
+        summary: out.summary,
+      })
+    } catch (err) {
+      const code = err instanceof AppError ? err.errorCode : 'FILING_OFFICIAL_BATCH_ITEM_FAILED'
+      const message = err instanceof Error ? err.message : '自动报送失败'
+      results.push({ returnId, ok: false, code, message })
+      stoppedAt = { returnId, code, message }
+      break
+    }
+  }
+  const succeeded = results.filter((r) => r.ok).length
+  return {
+    ok: stoppedAt === null,
+    total: rows.length,
+    runnable: plan.runnable.length,
+    attempted: results.length,
+    succeeded,
+    failed: results.length - succeeded,
+    remaining: plan.runnable.length - results.length,
+    results,
+    skipped: plan.skipped,
+    stoppedAt,
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
