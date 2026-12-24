@@ -256,6 +256,14 @@ function findFamily(pathname: string): Family | null {
   return null
 }
 
+// 2026-12-24 页面体检 9.19：学习导航（/learn 等）与学员导航（/student/*）是两条独立的族，
+// 原先互相没有任何入口，用户从学习中心找不到个人学习记录，从学员中心也回不到选课页。
+// 两个入口不进 FAMILIES（防同 href 跨族双主与高亮冲突），作为族条末端的跨族入口渲染。
+const FAMILY_CROSS_LINKS: Record<string, { href: string; labelKey: string }> = {
+  learnNavAria: { href: '/student', labelKey: 'studentCenter' },
+  studentNavAria: { href: '/learn', labelKey: 'learn' },
+}
+
 /**
  * 2026-12-20 全站统一：族内顶部切换条复用工作区分类栏基座 CategoryTabBar，
  * 浅灰圆角背景条 + 选中白底小圆角；禁止底部分割线与文字下划线。
@@ -291,12 +299,25 @@ export function FamilyNavBar() {
       null,
     )
 
-  const tabItems = visibleItems.map((item) => ({
-    key: item.href,
-    href: item.href,
-    label: tn(item.labelKey),
-    active: item.href === activeHref,
-  }))
+  const crossLink = FAMILY_CROSS_LINKS[family.ariaLabelKey]
+  const tabItems = [
+    ...visibleItems.map((item) => ({
+      key: item.href,
+      href: item.href,
+      label: tn(item.labelKey),
+      active: item.href === activeHref,
+    })),
+    ...(crossLink
+      ? [
+          {
+            key: `cross:${crossLink.href}`,
+            href: crossLink.href,
+            label: tn(crossLink.labelKey),
+            active: false,
+          },
+        ]
+      : []),
+  ]
 
   return (
     <nav aria-label={tn(family.ariaLabelKey)} className="shrink-0 px-4 pt-4">
