@@ -3502,6 +3502,29 @@ if(C.caps&&C.caps.embed&&typeof customElements!=="undefined"&&typeof HTMLElement
     var API=C.api+"/_api/server";
     var KEY="magpie.srv."+((C&&C.id)||"local")+".unsent";
     var seq=0,state={},computed={},texts={},files={},journal=[],unsent=[];
+    var lazyCache={},followingPeer=null,followFns=[];
+    function canonJSON(v){
+      if(v===null||typeof v!=="object")return JSON.stringify(v);
+      if(Array.isArray(v))return "["+v.map(canonJSON).join(",")+"]";
+      var ks=Object.keys(v).sort();
+      return "{"+ks.map(function(k){return JSON.stringify(k)+":"+canonJSON(v[k])}).join(",")+"}";
+    }
+    function fnvHex(str){
+      var h=2166136261>>>0;
+      for(var i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)>>>0}
+      return ("00000000"+h.toString(16)).slice(-8);
+    }
+    function digestHash(){
+      var raw=canonJSON({state:state,texts:texts,files:Object.keys(files).sort()});
+      if(typeof crypto!=="undefined"&&crypto.subtle&&typeof crypto.subtle.digest==="function"){
+        return crypto.subtle.digest("SHA-256",new TextEncoder().encode(raw)).then(function(buf){
+          var arr=new Uint8Array(buf),out="";
+          for(var i=0;i<arr.length;i++)out+=(arr[i]<16?"0":"")+arr[i].toString(16);
+          return out;
+        });
+      }
+      return Promise.resolve("fnv_"+fnvHex(raw));
+    }
     try{var raw=localStorage.getItem(KEY);if(raw){var arr=JSON.parse(raw);if(Array.isArray(arr))unsent=arr;}}catch(e){}
     var stateFns=[],computedFns=[],textFns={},journalFns=[],unsentFns=[],syncQ=null,es=null;
     function emit(fns,v){fns.slice().forEach(function(fn){try{fn(v)}catch(e){}})}
@@ -3645,7 +3668,7 @@ if(C.caps&&C.caps.embed&&typeof customElements!=="undefined"&&typeof HTMLElement
       text:freeze({
         get:function(key){return texts[key]||""},
         set:function(key,val){return enqueue({kind:"text",key:String(key),textOp:{set:String(val)}})},
-        splice:function(key,index,del,insert){return enqueue({kind:"text",key:String(key),textOp:{index:Number(index)||0,delete:Number(del)||0,insert:insert===undefined?"":String(insert)}})},
+        splice:function(key,index,del,insert){return enqueue({kind:"text",key:String(key),textOp:{index:Number(index)||0,delete:Number(del)||0,insert:insert===undefined?"":String(insert),baseSeq:seq}})},
         onChange:function(key,fn){return textSub(key,fn)}
       }),
       files:freeze({
@@ -3661,6 +3684,67 @@ if(C.caps&&C.caps.embed&&typeof customElements!=="undefined"&&typeof HTMLElement
             var deleted=!!(j&&j.deleted);if(deleted)delete files[String(name)];return deleted;
           });
         }
+      }),
+      lazy:freeze({
+        load:function(key,loader){
+          key=String(key);
+          if(Object.prototype.hasOwnProperty.call(lazyCache,key))return lazyCache[key];
+          var p=(typeof loader==="function"?Promise.resolve().then(function(){return loader(key)}):doSync().then(function(){
+            return Object.prototype.hasOwnProperty.call(state,key)?state[key]:(Object.prototype.hasOwnProperty.call(files,key)?files[key]:null);
+          }));
+          lazyCache[key]=p;
+          return p;
+        },
+        loaded:function(){return Object.keys(lazyCache)},
+        invalidate:function(key){
+          if(key===undefined)lazyCache={};
+          else delete lazyCache[String(key)];
+        }
+      }),
+      digest:freeze({
+        hash:digestHash,
+        verify:function(expected){return digestHash().then(function(h){return h===String(expected||"")})}
+      }),
+      capture:freeze({
+        snapshot:function(){
+          return deepFreeze({
+            seq:seq,
+            state:JSON.parse(JSON.stringify(state)),
+            computed:JSON.parse(JSON.stringify(computed)),
+            texts:JSON.parse(JSON.stringify(texts)),
+            files:JSON.parse(JSON.stringify(files)),
+            capturedAt:new Date().toISOString()
+          });
+        },
+        restore:function(snap){
+          if(!snap||typeof snap!=="object")return Promise.reject(srvErr("invalid_argument","restore requires a snapshot object"));
+          var ops=[];
+          var targetState=snap.state&&typeof snap.state==="object"?snap.state:{};
+          Object.keys(state).forEach(function(k){
+            if(!Object.prototype.hasOwnProperty.call(targetState,k))ops.push({kind:"delete",key:k});
+          });
+          Object.keys(targetState).forEach(function(k){
+            ops.push({kind:"set",key:k,value:targetState[k]});
+          });
+          var targetTexts=snap.texts&&typeof snap.texts==="object"?snap.texts:{};
+          Object.keys(targetTexts).forEach(function(k){
+            ops.push({kind:"text",key:k,textOp:{set:String(targetTexts[k])}});
+          });
+          return ops.reduce(function(p,op){return p.then(function(){return enqueue(op)})},Promise.resolve()).then(function(){return doSync()});
+        }
+      }),
+      follow:freeze({
+        follow:function(peerId){
+          followingPeer=peerId?String(peerId):null;
+          followFns.slice().forEach(function(fn){try{fn(followingPeer)}catch(e){}});
+          return followingPeer;
+        },
+        unfollow:function(){
+          followingPeer=null;
+          followFns.slice().forEach(function(fn){try{fn(null)}catch(e){}});
+        },
+        following:function(){return followingPeer},
+        onFollow:function(fn){if(typeof fn!=="function")return function(){};followFns.push(fn);return function(){var i=followFns.indexOf(fn);if(i>=0)followFns.splice(i,1)}}
       })
     });
     if(C.caps&&C.caps.server){ensureSSE();if(typeof fetch==="function")doSync().catch(function(){})}

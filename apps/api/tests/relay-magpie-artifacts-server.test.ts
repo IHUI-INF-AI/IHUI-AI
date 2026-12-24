@@ -493,6 +493,29 @@ describe('Magpie Artifacts server capability', () => {
         get: (n: string) => { text?: string } | null
         delete: (n: string) => Promise<boolean>
       }
+      lazy: {
+        load: (key: string, loader?: () => Promise<unknown> | unknown) => Promise<unknown>
+        loaded: () => string[]
+        invalidate: (key?: string) => void
+      }
+      digest: { hash: () => Promise<string>; verify: (expected: string) => Promise<boolean> }
+      capture: {
+        snapshot: () => {
+          seq: number
+          state: Record<string, unknown>
+          computed: Record<string, unknown>
+          texts: Record<string, string>
+          files: Record<string, unknown>
+          capturedAt: string
+        }
+        restore: (snap: unknown) => Promise<Record<string, unknown>>
+      }
+      follow: {
+        follow: (peerId: string | null) => string | null
+        unfollow: () => void
+        following: () => string | null
+        onFollow: (fn: (peerId: string | null) => void) => () => void
+      }
     }
     expect(srv.scope).toBe('artifact')
     await srv.sync()
@@ -501,6 +524,14 @@ describe('Magpie Artifacts server capability', () => {
     expect(srv.computed.get('count')).toBe(1)
     await srv.text.set('notes', 'Hello')
     await srv.text.splice('notes', 5, 0, ' world')
+    const noteOps = (
+      srv.journal.list() as Array<{
+        kind?: string
+        key?: string
+        textOp?: { baseSeq?: number }
+      }>
+    ).filter((op) => op.kind === 'text' && op.key === 'notes')
+    expect(noteOps[noteOps.length - 1]?.textOp?.baseSeq).toBeGreaterThan(0)
     expect(srv.text.get('notes')).toBe('Hello world')
     expect(srv.text.get('notes')).toBe('Hello world')
     const pushedFile = (await srv.files.put('draft.txt', 'hi')) as { name: string }
@@ -519,6 +550,44 @@ describe('Magpie Artifacts server capability', () => {
     await srv.journal.append({ kind: 'set', key: 'label', value: 'ok' })
     offState()
     expect(seen).toMatchObject({ label: 'ok' })
+
+    const loader = () => Promise.resolve({ a: 1 })
+    expect(await srv.lazy.load('cfg', loader)).toEqual({ a: 1 })
+    expect(srv.lazy.load('cfg', loader)).toBe(srv.lazy.load('cfg', loader))
+    expect(srv.lazy.loaded()).toEqual(['cfg'])
+    expect(await srv.lazy.load('count')).toBe(1)
+    expect(srv.lazy.loaded().sort()).toEqual(['cfg', 'count'])
+    srv.lazy.invalidate('cfg')
+    expect(srv.lazy.loaded()).toEqual(['count'])
+    srv.lazy.invalidate()
+    expect(srv.lazy.loaded()).toEqual([])
+
+    const hash = await srv.digest.hash()
+    expect(typeof hash).toBe('string')
+    expect(hash.length).toBeGreaterThan(8)
+    expect(await srv.digest.verify(hash)).toBe(true)
+    expect(await srv.digest.verify('nope')).toBe(false)
+
+    const snap = srv.capture.snapshot()
+    expect(snap.seq).toBeGreaterThan(0)
+    expect(snap.state.label).toBe('ok')
+    expect(typeof snap.capturedAt).toBe('string')
+    expect(Object.isFrozen(snap)).toBe(true)
+    await srv.journal.append({ kind: 'set', key: 'afterSnap', value: 1 })
+    expect(srv.state().afterSnap).toBe(1)
+    await srv.capture.restore(snap)
+    expect(srv.state().label).toBe('ok')
+    expect(srv.state()).not.toHaveProperty('afterSnap')
+    await expect(srv.capture.restore(null)).rejects.toMatchObject({ code: 'invalid_argument' })
+
+    const follows: Array<string | null> = []
+    const offFollow = srv.follow.onFollow((peer) => follows.push(peer))
+    expect(srv.follow.follow('peer-1')).toBe('peer-1')
+    expect(srv.follow.following()).toBe('peer-1')
+    srv.follow.unfollow()
+    offFollow()
+    expect(srv.follow.following()).toBeNull()
+    expect(follows).toEqual(['peer-1', null])
     await app2.close()
   })
 })
