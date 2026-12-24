@@ -47242,5 +47242,13 @@
       "results": "Results & sources",
       "auxiliary": "Auxiliary"
     }
+  },
+  "officeCollab": {
+    "online": "{count} online",
+    "connected": "Collaborative editing connected",
+    "self": "You",
+    "savedToWorkspace": "Saved to workspace (version {version})",
+    "savedToWorkspaceLog": "Saved from online editor",
+    "saveToWorkspaceFailed": "Failed to save to workspace; local edited copy kept"
   }
 }

@@ -47246,5 +47246,13 @@
       "results": "結果と出典",
       "auxiliary": "補助入口"
     }
+  },
+  "officeCollab": {
+    "online": "{count} 人がオンライン",
+    "connected": "共同編集に接続済み",
+    "self": "自分",
+    "savedToWorkspace": "ワークスペースに保存しました（バージョン {version}）",
+    "savedToWorkspaceLog": "オンライン編集を保存",
+    "saveToWorkspaceFailed": "ワークスペースへの保存に失敗しました。ローカルの編集内容は保持されています"
   }
 }

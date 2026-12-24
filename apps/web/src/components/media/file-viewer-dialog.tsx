@@ -28,7 +28,7 @@ import {
   OFFICE_CONVERT_EXTS,
   previewExtOf,
 } from '@/lib/file-preview-kind'
-import { fetchRaw } from '@/lib/api'
+import { fetchApi, fetchRaw } from '@/lib/api'
 import {
   buildSpreadsheetPrintInput,
   readSpreadsheetModel,
@@ -113,6 +113,7 @@ const formatBytes = formatFileSize
 export function FileViewerDialog({ target, onClose, annotations, variant = 'dialog' }: Props) {
   const isWorkspace = variant === 'workspace'
   const t = useTranslations('docs.projectFiles')
+  const collabT = useTranslations('officeCollab')
   const [url, setUrl] = React.useState<string | null>(null)
   const [blob, setBlob] = React.useState<Blob | null>(null)
   const [size, setSize] = React.useState(0)
@@ -207,6 +208,40 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
     setBlob(nextBlob)
     setSize(nextBlob.size)
     setPanel(null)
+    // 工作区文件:编辑稿同时保存为服务端新版本;并发保存撞版本号时自动重取最新版本号重试,
+    // 旧版本 blob 全部保留,不覆盖他人已保存的版本。
+    const fileId = target?.fileId
+    if (!fileId || !target) return
+    const originalName = target.name
+    const type = nextBlob.type || 'application/octet-stream'
+    void (async () => {
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        try {
+          const form = new FormData()
+          form.append('changeLog', collabT('savedToWorkspaceLog'))
+          form.append('file', new File([nextBlob], originalName, { type }))
+          const result = await fetchApi<{ version?: { version: number } }>(
+            `/api/workspace/files/${encodeURIComponent(fileId)}/versions`,
+            { method: 'POST', body: form },
+          )
+          if (result.success) {
+            if (typeof window !== 'undefined') {
+              window.dispatchEvent(new CustomEvent('ihui:project-files-changed'))
+            }
+            toast.success(
+              collabT('savedToWorkspace', { version: result.data?.version?.version ?? '?' }),
+            )
+            return
+          }
+        } catch {
+          // 网络抖动同样进入重试
+        }
+        if (attempt < 2) {
+          await new Promise((resolve) => setTimeout(resolve, 150 * (attempt + 1)))
+        }
+      }
+      toast.error(collabT('saveToWorkspaceFailed'))
+    })()
   }
 
   /**
@@ -562,6 +597,7 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
               <PptxEditPanel
                 file={blob}
                 name={target.name}
+                collabFileId={target.fileId}
                 onClose={() => setPanel(null)}
                 onSaved={handleEditedSaved}
               />
@@ -569,6 +605,7 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
               <DocEditPanel
                 file={blob}
                 name={target.name}
+                collabFileId={target.fileId}
                 onClose={() => setPanel(null)}
                 onSaved={handleEditedSaved}
               />

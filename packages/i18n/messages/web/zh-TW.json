@@ -47257,5 +47257,13 @@
       "results": "結果與來源",
       "auxiliary": "輔助入口"
     }
+  },
+  "officeCollab": {
+    "online": "{count} 人在線",
+    "connected": "協同編輯已連線",
+    "self": "我",
+    "savedToWorkspace": "已儲存到工作區（版本 {version}）",
+    "savedToWorkspaceLog": "線上編輯儲存",
+    "saveToWorkspaceFailed": "儲存到工作區失敗，已保留本機編輯稿"
   }
 }

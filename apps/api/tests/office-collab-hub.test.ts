@@ -1,4 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import {
   OfficeCollabHub,
   OfficeCollabInvalidOpError,
@@ -83,5 +86,106 @@ describe('OfficeCollabHub · 表格单元格实时协同房间', () => {
     }
     const cells = hub.peek('file-3', 200).cells
     expect(cells.map((c) => c.ref).sort()).toEqual(['A2', 'A3', 'A4'])
+  })
+})
+
+describe('OfficeCollabHub · 状态补丁与磁盘恢复', () => {
+  let hub: OfficeCollabHub
+
+  beforeEach(() => {
+    hub = new OfficeCollabHub({ persistDir: null })
+  })
+
+  it('状态补丁按 scope 顶层字段覆盖合并并递增 seq,快照可见', () => {
+    expect(
+      hub.applyState(
+        'file-1',
+        { peerId: 'p1', name: '张三', scope: 'xlsx', fields: { sheets: [{ id: 's1' }] } },
+        100,
+      ),
+    ).toEqual({ seq: 1, scope: 'xlsx', fields: { sheets: [{ id: 's1' }] } })
+    hub.applyState(
+      'file-1',
+      { peerId: 'p2', name: '李四', scope: 'docx', fields: { html: '<p>你好</p>' } },
+      200,
+    )
+    const updated = hub.applyState(
+      'file-1',
+      { peerId: 'p2', scope: 'xlsx', fields: { charts: { drafts: [], removed: [] } } },
+      300,
+    )
+    expect(updated.seq).toBe(3)
+    const snap = hub.peek('file-1', 400)
+    expect(snap.seq).toBe(3)
+    expect(snap.states).toEqual({
+      xlsx: { sheets: [{ id: 's1' }], charts: { drafts: [], removed: [] } },
+      docx: { html: '<p>你好</p>' },
+    })
+    // op 与 state 共用同一单调序号
+    const op = hub.applyOp(
+      'file-1',
+      { peerId: 'p1', sheetName: 'Sheet1', ref: 'A1', raw: 'x' },
+      500,
+    )
+    expect(op.seq).toBe(4)
+  })
+
+  it('拒绝非法 scope、空补丁、身份键与超限补丁', () => {
+    expect(() =>
+      hub.applyState('file-1', { peerId: 'p1', scope: 'pdf' as never, fields: { a: 1 } }),
+    ).toThrow(OfficeCollabInvalidOpError)
+    expect(() => hub.applyState('file-1', { peerId: 'p1', scope: 'pptx', fields: {} })).toThrow(
+      OfficeCollabInvalidOpError,
+    )
+    expect(() =>
+      hub.applyState('file-1', {
+        peerId: 'p1',
+        scope: 'docx',
+        fields: { nested: [{ userId: 'u1' }] },
+      }),
+    ).toThrow(OfficeCollabInvalidOpError)
+    expect(() =>
+      hub.applyState('file-1', {
+        peerId: 'p1',
+        scope: 'docx',
+        fields: { html: 'x'.repeat(4_000_100) },
+      }),
+    ).toThrow(OfficeCollabInvalidOpError)
+    expect(hub.peek('file-1').seq).toBe(0)
+  })
+
+  it('最后一个在线者离开时落盘,新实例/重启后心跳快照恢复单元格与状态', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'office-collab-'))
+    try {
+      const writer = new OfficeCollabHub({ persistDir: dir })
+      writer.heartbeat('file-p', { peerId: 'p1', name: '张三' }, 100)
+      writer.applyOp('file-p', { peerId: 'p1', sheetName: '销售表', ref: 'B2', raw: '100' }, 110)
+      writer.applyState(
+        'file-p',
+        { peerId: 'p1', scope: 'xlsx', fields: { sheets: [{ id: 's1', name: '销售表' }] } },
+        120,
+      )
+      writer.applyState(
+        'file-p',
+        { peerId: 'p1', scope: 'pptx', fields: { slides: [{ key: 's0' }] } },
+        130,
+      )
+      writer.leave('file-p', 'p1')
+      expect(writer.peek('file-p', 140).peers).toEqual([])
+
+      const reader = new OfficeCollabHub({ persistDir: dir })
+      const snap = reader.heartbeat('file-p', { peerId: 'p2', name: '李四' }, 200)
+      expect(snap.seq).toBe(3)
+      expect(snap.cells).toEqual([
+        { sheetName: '销售表', ref: 'B2', raw: '100', seq: 1, peerId: 'p1' },
+      ])
+      expect(snap.states).toEqual({
+        xlsx: { sheets: [{ id: 's1', name: '销售表' }] },
+        pptx: { slides: [{ key: 's0' }] },
+      })
+      reader.leave('file-p', 'p2')
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
   })
 })

@@ -47246,5 +47246,13 @@
       "results": "결과 및 출처",
       "auxiliary": "보조 항목"
     }
+  },
+  "officeCollab": {
+    "online": "{count}명 온라인",
+    "connected": "공동 편집 연결됨",
+    "self": "나",
+    "savedToWorkspace": "워크스페이스에 저장됨(버전 {version})",
+    "savedToWorkspaceLog": "온라인 편집 저장",
+    "saveToWorkspaceFailed": "워크스페이스에 저장하지 못했습니다. 로컬 편집본은 유지됩니다"
   }
 }
