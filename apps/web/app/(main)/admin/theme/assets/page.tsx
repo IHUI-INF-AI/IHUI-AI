@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { confirmDialog } from '@/components/feedback'
 import Image from 'next/image'
@@ -23,13 +24,13 @@ interface Asset {
   name?: string
 }
 
-const UPLOAD_TYPES: { label: string; type: Asset['type'] }[] = [
-  { label: 'Logo (亮色)', type: 'logo-light' },
-  { label: 'Logo (暗色)', type: 'logo-dark' },
-  { label: 'Favicon', type: 'favicon' },
-]
-
 export default function AssetsPage() {
+  const t = useTranslations('admin.themeAssetsPage')
+  const UPLOAD_TYPES: { label: string; type: Asset['type'] }[] = [
+    { label: t('logoLight'), type: 'logo-light' },
+    { label: t('logoDark'), type: 'logo-dark' },
+    { label: 'Favicon', type: 'favicon' },
+  ]
   const [assets, setAssets] = React.useState<Asset[]>([])
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
@@ -39,7 +40,7 @@ export default function AssetsPage() {
   const load = React.useCallback(async () => {
     setLoading(true)
     const r = await fetchApi<Asset[]>('/api/admin/themes/assets')
-    if (!r.success) setError(r.error ?? '加载失败')
+    if (!r.success) setError(r.error ?? t('loadFailed'))
     else setAssets(r.data ?? [])
     setLoading(false)
   }, [])
@@ -54,11 +55,11 @@ export default function AssetsPage() {
     fd.append('type', type)
     const r = await fetchApi('/api/admin/themes/assets', { method: 'POST', body: fd })
     if (r.success) load()
-    else setError(r.error ?? '上传失败')
+    else setError(r.error ?? t('uploadFailed'))
   }
 
   async function remove(id: string) {
-    if (!(await confirmDialog({ title: '确定删除此资产?' }))) return
+    if (!(await confirmDialog({ title: t('confirmDelete') }))) return
     const r = await fetchApi(`/api/admin/themes/assets/${id}`, { method: 'DELETE' })
     if (r.success) load()
   }
@@ -68,15 +69,15 @@ export default function AssetsPage() {
 
   return (
     <AdminPageContainer>
-      <AdminPageHeading title="品牌资产" subtitle="管理 Logo / Favicon / 品牌图片" />
+      <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
 
       {loading && <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />}
       {error && (
         <ErrorState
-          message="品牌资产加载失败"
+          message={t('loadFailedTitle')}
           hint={error}
           onRetry={() => void load()}
-          retryLabel="重试"
+          retryLabel={t('retry')}
           dense
         />
       )}
@@ -106,11 +107,11 @@ export default function AssetsPage() {
                   <div className="flex gap-1">
                     <Button variant="outline" size="sm" onClick={() => refs.current[type]?.click()}>
                       <Upload className="h-3.5 w-3.5" />
-                      上传
+                      {t('upload')}
                     </Button>
                     {cur && (
                       <RowDeleteButton
-                        aria-label="删除"
+                        aria-label={t('del')}
                         variant="ghost"
                         size="icon"
                         onClick={() => remove(cur.id)}
@@ -142,10 +143,10 @@ export default function AssetsPage() {
       <Card>
         <CardContent className="min-[640px]:p-3 space-y-3 p-3">
           <div className="flex items-center justify-between">
-            <p className="text-body font-medium">品牌图片库</p>
+            <p className="text-body font-medium">{t('brandLibrary')}</p>
             <Button variant="outline" size="sm" onClick={() => imageRef.current?.click()}>
               <Upload className="h-3.5 w-3.5" />
-              上传图片
+              {t('uploadImage')}
             </Button>
             <input
               ref={imageRef}
@@ -160,7 +161,7 @@ export default function AssetsPage() {
             />
           </div>
           {images.length === 0 ? (
-            <p className="py-6 text-center text-label text-muted-foreground">暂无图片</p>
+            <p className="py-6 text-center text-label text-muted-foreground">{t('noImages')}</p>
           ) : (
             <div className="grid grid-cols-3 gap-2 min-[640px]:grid-cols-4 min-[768px]:grid-cols-6">
               {images.map((a) => (
@@ -178,7 +179,7 @@ export default function AssetsPage() {
                   />
                   <RowDeleteButton
                     size="icon-3xs"
-                    aria-label="删除图片"
+                    aria-label={t('delImage')}
                     onClick={() => remove(a.id)}
                     className="absolute right-1 top-1 bg-background opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
                     variant="icon-muted"
