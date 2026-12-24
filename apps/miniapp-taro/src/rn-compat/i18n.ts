@@ -13,9 +13,14 @@
  * `useI18n()` 取 `{locale, t, tList, setLocale}` —— 端内是超集,直接转出口即同形可用。
  * 再建一份 i18n 就是 §0.6 禁止的第二份真相源(词包与端内 5 语言 JSON 必然漂移)。
  */
-import { getMessages } from '@/i18n'
+import { getMessages, t as translate } from '@/i18n'
 
 export * from '@/i18n'
+
+/** RN 壳组件树外的 `tGlobal(key, params)` 与小程序的 `t` 同源同义 */
+export function tGlobal(key: string, params?: Record<string, string | number>): string {
+  return translate(key, params)
+}
 
 /**
  * RN 壳的底栏/卡片文案键在小程序的精简词典里没有收录（词典只保证 tabBar 五枚），

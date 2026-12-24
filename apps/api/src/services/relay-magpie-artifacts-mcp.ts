@@ -55,6 +55,7 @@ import {
   renderTypeStarter,
   typeCapabilities,
 } from './relay-magpie-artifacts-types.js'
+import { runArtifactReplTool } from './relay-magpie-artifacts-repl.js'
 import { parseArtifactDbLevel, type ArtifactDbViewer } from './relay-magpie-artifacts-db-rules.js'
 import {
   ARTIFACT_MAX_ASSET,
@@ -659,6 +660,70 @@ export const ARTIFACTS_MCP_TOOLS = [
     },
   },
   {
+    name: 'artifact_repl',
+    title: 'Artifact REPL',
+    description:
+      'Inspects and drives a published artifact page inside an isolated read-only DOM sandbox on this computer (no Chromium kernel is started). op eval runs an expression in the page; query lists elements by selector or text; click clicks a matching element; type fills an input, textarea, select or contenteditable; state returns title/text/errors/logs; close ends the session. Sessions are bounded to 4 (starting ones count), close after 5 minutes idle, and are invalidated by a version bump or reset:true. The sandbox loads artifact-local scripts and read-only data; there is no real layout, canvas pixels, WebGL or external network.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        id: refSchema,
+        op: {
+          type: 'string',
+          enum: ['eval', 'query', 'click', 'type', 'state', 'close'],
+          description: 'Operation to run',
+        },
+        expression: {
+          type: 'string',
+          description: 'For eval: an expression or statement evaluated in the artifact document',
+        },
+        code: { type: 'string', description: 'Alias for expression on eval' },
+        selector: {
+          type: 'string',
+          description: 'CSS selector for query, click or type',
+        },
+        text: {
+          type: 'string',
+          description: 'Text to type for type, or visible text to find for query/click',
+        },
+        value: { type: 'string', description: 'Alias for text on type' },
+        clear: {
+          type: 'boolean',
+          description: 'For type: clear the field first (default true)',
+        },
+        index: {
+          type: 'integer',
+          minimum: 0,
+          description: 'For click with selector: which match to click (default 0)',
+        },
+        limit: {
+          type: 'integer',
+          minimum: 1,
+          maximum: 200,
+          description: 'For query: at most this many matches (default 50)',
+        },
+        version: { type: 'integer', minimum: 1, description: 'Artifact version (default latest)' },
+        session: { type: 'string', description: 'Existing REPL session id to reuse' },
+        reset: {
+          type: 'boolean',
+          description: 'Close existing sessions for this artifact before running',
+        },
+        timeout_ms: {
+          type: 'integer',
+          minimum: 100,
+          maximum: 10000,
+          description: 'For eval: timeout in milliseconds (default 3000)',
+        },
+        state: {
+          type: 'boolean',
+          description: 'For click/type: include the full state in the reply (default true)',
+        },
+      },
+      required: ['id', 'op'],
+      additionalProperties: false,
+    },
+  },
+  {
     name: 'delete_artifact',
     title: 'Delete artifact',
     description:
@@ -687,6 +752,7 @@ const ARTIFACT_GUIDE_TEXT = [
   '# Magpie Artifacts capabilities guide',
   '',
   'artifact_check {"id": "<id-or-url>", "action": "verify"} statically checks a published version (doctype, title, script balance, JSON script blocks, relative file and /_blob/ asset references, claude.use() capability declarations) and includes recent page runtime telemetry; action "preview" runs verify and reports browser_available:false in this deployment when no headless browser is available.',
+  'artifact_repl {"id": "<id-or-url>", "op": "eval"|"query"|"click"|"type"|"state"|"close", ...} drives a published artifact in a read-only DOM sandbox (no Chromium kernel): eval runs an expression in the page, query finds elements by selector/text, click clicks, type fills inputs, state returns title/text/errors/logs, close ends; at most 4 sessions (starting ones count), 5 minutes idle closes them, version bumps and reset:true invalidate them.',
   'artifact_comments {"id": "<id-or-url>", "action": "read"} reads comment threads (filter status all/open/resolved, cursor, limit); reply/resolve/reopen/delete/status/watch/unwatch/resume_replies manage them, watch long-polls up to 60s and accepts since/after_stamp.',
   'artifact_room {"id": "<id-or-url>", "action": "send", "room": "lobby", "topic": "update", "data": {"k": 1}} broadcasts to connected pages in a room (topic ^[a-z][a-z0-9_.-]{0,47}$, data <=4096 bytes JSON); action "peers" lists connected pages.',
   'Publish declares capabilities as an object, e.g. {"db": {}}. Omitting capabilities on an update keeps the previous version; {} clears them.',
@@ -928,6 +994,10 @@ export async function callArtifactsMcpTool(
         ...(version !== undefined ? { version } : {}),
       })
       return textResult(JSON.stringify(res, null, 2), res as unknown as Record<string, unknown>)
+    }
+    if (toolName === 'artifact_repl') {
+      const res = await runArtifactReplTool(args)
+      return textResult(JSON.stringify(res, null, 2), res)
     }
     if (toolName === 'artifact_comments') {
       const res = await runArtifactCommentsTool(args, caller)

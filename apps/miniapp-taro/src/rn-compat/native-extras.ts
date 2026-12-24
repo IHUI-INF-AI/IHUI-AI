@@ -591,6 +591,23 @@ export function createDownloadResumable(..._args: unknown[]): never {
   return unsupported('createDownloadResumable')
 }
 
+/**
+ * expo-file-system/legacy 的异步目录/复制/删除成员 —— 小程序端没有原生文件系统,
+ * 与 createDownloadResumable 保持同一口径:显式抛 NotSupportedError,不静默成功。
+ * 端侧调用方(on-device/model-store)均已包 try/catch,缺文件时按不可用降级。
+ */
+export async function makeDirectoryAsync(..._args: unknown[]): Promise<never> {
+  return unsupported('makeDirectoryAsync')
+}
+
+export async function copyAsync(..._args: unknown[]): Promise<never> {
+  return unsupported('copyAsync')
+}
+
+export async function deleteAsync(..._args: unknown[]): Promise<never> {
+  return unsupported('deleteAsync')
+}
+
 export async function getContentUriAsync(..._args: unknown[]): Promise<never> {
   return unsupported('getContentUriAsync')
 }
@@ -658,11 +675,28 @@ export async function getDeviceTypeAsync(): Promise<number> {
 }
 
 /**
+ * expo-device 的内存总量字段。小程序拿不到可靠物理内存,显式给 undefined(未知),
+ * 不伪造数值;getMaxMemoryAsync 返回 0 表示未知,调用方按「读不到」降级。
+ */
+export const totalMemory: number | undefined = undefined
+
+export async function getMaxMemoryAsync(): Promise<number> {
+  return 0
+}
+
+/**
  * expo-web-browser:小程序没有"应用内浏览器会话",deep link 回跳这条链在小程序端不可用。
  *   · openBrowserAsync:打开普通网页 ⇒ 走端内 web-view 页(与「关于我们」的外链同一出口);
  *   · openAuthSessionAsync:**显式按取消返回**,绝不假装 success —— 假装成功会让调用方
  *     等一个永远不会到的回跳,卡在 loading(错比慢更难查)。
  */
+export const WebBrowserResultType = {
+  CANCEL: 'cancel',
+  DISMISS: 'dismiss',
+  LOCKED: 'locked',
+  OPENED: 'opened',
+} as const
+
 export async function openBrowserAsync(url: string): Promise<{ type: 'opened' | 'cancel' }> {
   try {
     await Taro.navigateTo({ url: `/pages/webview/index?url=${encodeURIComponent(url)}` })

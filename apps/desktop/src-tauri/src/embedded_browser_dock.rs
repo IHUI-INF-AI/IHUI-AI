@@ -1046,11 +1046,13 @@ fn set_container_worker_prelude(container_id: &str, prelude: &str) {
         .insert(container_id.to_string(), prelude.to_string());
 }
 
-/// 合成 SharedWorker 引导脚本响应所需的容器 Worker 前置脚本。
+/// 合成 Worker 引导脚本响应所需的容器 Worker 前置脚本。
 /// 页面侧会被改写到带 `__ihui_worker_wrap=1` 标记的同源脚本 URL，本函数按查询参数
 /// 取回原脚本地址与经典/模块类型，把容器指纹前置脚本与 `importScripts`/`import`
 /// 拼成完整脚本，由请求拦截层作为同源 JavaScript 响应返回。
-/// 仅处理 SharedWorker：实测 WebView2 的 ServiceWorker 脚本下载绕过该拦截层
+/// 专用 Worker 与 SharedWorker 共用该通道，避免专用 Worker 落到 blob: 包装地址后
+/// `location.host` 为空，导致 Worker 内用相对地址构造 WebSocket 等行为与原生不一致。
+/// 仅处理 Worker/SharedWorker：实测 WebView2 的 ServiceWorker 脚本下载绕过该拦截层
 /// （会直达源站并因包装查询串 404），ServiceWorker 注册保持原样不改写。
 fn dock_worker_wrapper_script(tab_id: u64, uri: &str) -> Option<String> {
     let parsed = Url::parse(uri).ok()?;
@@ -1067,7 +1069,7 @@ fn dock_worker_wrapper_script(tab_id: u64, uri: &str) -> Option<String> {
             _ => {}
         }
     }
-    if !is_wrap || orig.is_empty() || kind != "shared" {
+    if !is_wrap || orig.is_empty() || (kind != "shared" && kind != "worker") {
         return None;
     }
     let container_id = dock_request_container_ids()
@@ -1083,7 +1085,9 @@ fn dock_worker_wrapper_script(tab_id: u64, uri: &str) -> Option<String> {
         "const __IHUI_ORIG_BASE_URL__ = {orig_json};\n{prelude}\n;"
     );
     if is_module {
-        body.push_str(&format!("import {orig_json};"));
+        // ES 模块的静态 import 会被提升到整段脚本之前执行，导致原脚本先于容器前置脚本运行；
+        // 这里与 blob 包装通道一致改用动态 import，保证前置脚本先落地再加载原模块。
+        body.push_str(&format!("await import({orig_json});"));
     } else {
         body.push_str(&format!("importScripts({orig_json});"));
     }
@@ -7466,6 +7470,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       const opts = options || {};
       const isModule = opts.type === 'module';
       if (!opts.type || opts.type === 'classic' || isModule) {
+        const wrapped = buildWrappedUrl(url, 'worker', isModule);
+        if (wrapped) return new NativeWorker(wrapped, options);
         const target = resolveTarget(url);
         if (target) return spawnWrapped(url, options, target, isModule);
       }
@@ -21829,7 +21835,7 @@ mod tests {
     }
 
     #[test]
-    fn dock_worker_wrapper_serves_shared_scripts_only() {
+    fn dock_worker_wrapper_serves_shared_and_dedicated_worker_scripts() {
         let mut spec = default_container();
         spec.id = "worker-wrap-test-9931".to_string();
         spec.locale = Some("de-DE".to_string());
@@ -21837,6 +21843,7 @@ mod tests {
         let js = container_fingerprint_script(&spec).unwrap();
         assert!(js.contains("__ihuiWorkerPrelude"));
         assert!(js.contains("buildWrappedUrl"));
+        assert!(js.contains("buildWrappedUrl(url, 'worker', isModule)"));
         assert!(!js.contains("ServiceWorkerContainer.prototype"));
 
         let tab_id = 9931u64;
@@ -21853,8 +21860,19 @@ mod tests {
 
         let module_uri = "http://probe.test/sw.js?__ihui_worker_wrap=1&__ihui_worker_kind=shared&__ihui_worker_module=1&__ihui_worker_orig=http%3A%2F%2Fprobe.test%2Fsw.js";
         let module = dock_worker_wrapper_script(tab_id, module_uri).expect("module shared wrapper");
-        assert!(module.contains("import \"http://probe.test/sw.js\";"));
+        assert!(module.contains("await import(\"http://probe.test/sw.js\");"));
         assert!(!module.contains("importScripts("));
+
+        let worker_uri = "http://probe.test/dw.js?__ihui_worker_wrap=1&__ihui_worker_kind=worker&__ihui_worker_module=0&__ihui_worker_orig=http%3A%2F%2Fprobe.test%2Fdw.js";
+        let worker = dock_worker_wrapper_script(tab_id, worker_uri).expect("dedicated worker wrapper");
+        assert!(worker.contains("__ihuiWorkerPrelude"));
+        assert!(worker.contains("const __IHUI_ORIG_BASE_URL__ = \"http://probe.test/dw.js\";"));
+        assert!(worker.contains("importScripts(\"http://probe.test/dw.js\");"));
+
+        let worker_module_uri = "http://probe.test/dw.mjs?__ihui_worker_wrap=1&__ihui_worker_kind=worker&__ihui_worker_module=1&__ihui_worker_orig=http%3A%2F%2Fprobe.test%2Fdw.mjs";
+        let worker_module = dock_worker_wrapper_script(tab_id, worker_module_uri).expect("module dedicated worker wrapper");
+        assert!(worker_module.contains("await import(\"http://probe.test/dw.mjs\");"));
+        assert!(!worker_module.contains("importScripts("));
 
         assert!(dock_worker_wrapper_script(
             tab_id,

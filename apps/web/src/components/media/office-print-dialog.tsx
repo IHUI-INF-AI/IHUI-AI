@@ -107,6 +107,9 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
   const [pageNumberMode, setPageNumberMode] = React.useState<PrintPageNumberMode>('none')
   const [pageRangeMode, setPageRangeMode] = React.useState<'all' | 'custom'>('all')
   const [pageRangeText, setPageRangeText] = React.useState('')
+  const [slideLayout, setSlideLayout] = React.useState<
+    'standard' | 'notes' | 'handout2' | 'handout4' | 'handout6'
+  >('standard')
   const [sheetOptions, setSheetOptions] = React.useState<SpreadsheetPrintOptions>(
     DEFAULT_SPREADSHEET_PRINT_OPTIONS,
   )
@@ -145,6 +148,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
     setPageNumberMode('none')
     setPageRangeMode('all')
     setPageRangeText('')
+    setSlideLayout('standard')
     setBusy(null)
     setPrinterError(null)
     if (source.kind === 'spreadsheet') {
@@ -215,8 +219,21 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
       document.querySelectorAll<HTMLElement>('[data-testid="pptx-visual-slide"]'),
     )
     if (slides.length === 0) throw new Error(t('slidesNotReady'))
-    return renderSlideElementsToPageImages(slides, { paper, orientation })
-  }, [orientation, paper, sheetOptions, source, t])
+    return renderSlideElementsToPageImages(slides, {
+      paper,
+      orientation,
+      includeNotes: slideLayout === 'notes',
+      handoutSlots:
+        slideLayout === 'handout2'
+          ? 2
+          : slideLayout === 'handout4'
+            ? 4
+            : slideLayout === 'handout6'
+              ? 6
+              : undefined,
+      notesLabel: t('slideNotesLabel'),
+    })
+  }, [orientation, paper, sheetOptions, slideLayout, source, t])
 
   const prepareFinalPages = React.useCallback(async (): Promise<{
     pages: PrintPageImage[]
@@ -659,6 +676,30 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
                   : t('sourceDefaultHint')}
             </p>
           )}
+
+          {source?.kind === 'pptx' ? (
+            <label className="flex max-w-[280px] flex-col gap-1">
+              <span className="text-muted-foreground">{t('slideLayoutLabel')}</span>
+              <select
+                className={SELECT_CLASS}
+                value={slideLayout}
+                disabled={busyAny}
+                onChange={(event) =>
+                  setSlideLayout(
+                    event.target.value as
+                      'standard' | 'notes' | 'handout2' | 'handout4' | 'handout6',
+                  )
+                }
+                data-testid="office-print-slide-layout"
+              >
+                <option value="standard">{t('slideLayoutStandard')}</option>
+                <option value="notes">{t('slideLayoutNotes')}</option>
+                <option value="handout2">{t('slideLayoutHandout2')}</option>
+                <option value="handout4">{t('slideLayoutHandout4')}</option>
+                <option value="handout6">{t('slideLayoutHandout6')}</option>
+              </select>
+            </label>
+          ) : null}
 
           <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-3">
             <Button variant="ghost" size="sm" disabled={busyAny} onClick={onClose}>

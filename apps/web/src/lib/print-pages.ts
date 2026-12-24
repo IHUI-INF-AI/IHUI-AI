@@ -29,6 +29,31 @@ export interface PrintPageRenderOptions {
   readonly maxPages?: number
 }
 
+export interface SlidePageRenderOptions extends PrintPageRenderOptions {
+  /** 是否在幻灯片下方打印该页演讲备注。 */
+  readonly includeNotes?: boolean
+  /** 讲义模式：每页纸张排布的幻灯片数量，2/4/6。 */
+  readonly handoutSlots?: 2 | 4 | 6
+  /** 备注区标题，默认“备注”。 */
+  readonly notesLabel?: string
+}
+
+export function slideHandoutGrid(slots: 2 | 4 | 6): { columns: number; rows: number } {
+  if (slots === 2) return { columns: 1, rows: 2 }
+  if (slots === 4) return { columns: 2, rows: 2 }
+  return { columns: 2, rows: 3 }
+}
+
+export function slideNotesPageLayout(
+  paper: PrintPaper,
+  orientation: PrintOrientation,
+): { width: number; height: number; margin: number } {
+  const { widthMm, heightMm } = paperSizeMm(paper, orientation)
+  const width = 1400
+  const height = Math.max(1, Math.round((width * heightMm) / widthMm))
+  return { width, height, margin: Math.round(width * 0.04) }
+}
+
 const PAPER_MM: Readonly<Record<PrintPaper, readonly [number, number]>> = {
   A4: [210, 297],
   A3: [297, 420],
@@ -482,16 +507,179 @@ export async function renderDocxElementToPageImages(
   }
 }
 
-/** 幻灯片每页截成一张图，默认按横向纸张打印。 */
+function wrapCanvasText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
+  const lines: string[] = []
+  for (const paragraph of text.replace(/\r/g, '').split('\n')) {
+    const tokens =
+      paragraph.match(/[\u2e80-\u9fff\u3000-\u303f\uff00-\uffef]|[^\s\u2e80-\u9fff]+|\s+/g) ?? []
+    if (tokens.length === 0) {
+      lines.push('')
+      continue
+    }
+    let line = ''
+    for (const token of tokens) {
+      if (ctx.measureText(token).width > maxWidth) {
+        if (line) {
+          lines.push(line.trimEnd())
+          line = ''
+        }
+        for (const ch of Array.from(token)) {
+          if (line && ctx.measureText(line + ch).width > maxWidth) {
+            lines.push(line)
+            line = ch
+          } else {
+            line += ch
+          }
+        }
+        continue
+      }
+      const candidate = line + token
+      if (line && ctx.measureText(candidate).width > maxWidth) {
+        lines.push(line.trimEnd())
+        line = token.trimStart()
+      } else {
+        line = candidate
+      }
+    }
+    if (line.trim()) lines.push(line.trimEnd())
+  }
+  return lines
+}
+
+function composeSlideNotesCanvas(
+  slide: HTMLCanvasElement,
+  note: string,
+  paper: PrintPaper,
+  orientation: PrintOrientation,
+  notesLabel: string,
+): HTMLCanvasElement {
+  const { width, height, margin } = slideNotesPageLayout(paper, orientation)
+  const page = document.createElement('canvas')
+  page.width = width
+  page.height = height
+  const ctx = page.getContext('2d')
+  if (!ctx) throw new Error('浏览器无法创建打印画布')
+  ctx.fillStyle = '#ffffff'
+  ctx.fillRect(0, 0, width, height)
+  const trimmedNote = note.trim()
+  const hasNotes = trimmedNote.length > 0
+  const contentWidth = width - margin * 2
+  const maxSlideHeight = hasNotes ? Math.round(height * 0.62) : height - margin * 2
+  const scale = Math.min(contentWidth / slide.width, maxSlideHeight / slide.height)
+  const drawWidth = Math.max(1, Math.round(slide.width * scale))
+  const drawHeight = Math.max(1, Math.round(slide.height * scale))
+  const dx = Math.round((width - drawWidth) / 2)
+  const dy = hasNotes ? margin : Math.max(margin, Math.round((height - drawHeight) / 2))
+  ctx.imageSmoothingEnabled = true
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(slide, dx, dy, drawWidth, drawHeight)
+  if (!hasNotes) return page
+  const separatorY = dy + drawHeight + Math.round(margin * 0.5)
+  ctx.strokeStyle = '#e5e7eb'
+  ctx.lineWidth = 2
+  ctx.beginPath()
+  ctx.moveTo(margin, separatorY)
+  ctx.lineTo(width - margin, separatorY)
+  ctx.stroke()
+  const titleSize = Math.max(18, Math.round(width * 0.017))
+  const fontSize = Math.max(16, Math.round(width * 0.015))
+  const lineHeight = Math.round(fontSize * 1.55)
+  const fontFamily = '"Microsoft YaHei","PingFang SC",Arial,sans-serif'
+  let y = separatorY + Math.round(margin * 0.65)
+  ctx.textBaseline = 'top'
+  ctx.textAlign = 'left'
+  ctx.fillStyle = '#111827'
+  ctx.font = `700 ${titleSize}px ${fontFamily}`
+  ctx.fillText(notesLabel, margin, y)
+  y += Math.round(titleSize * 1.55)
+  ctx.fillStyle = '#374151'
+  ctx.font = `${fontSize}px ${fontFamily}`
+  const lines = wrapCanvasText(ctx, trimmedNote, contentWidth)
+  const maxLines = Math.max(1, Math.floor((height - margin - y) / lineHeight))
+  const visible = lines.slice(0, maxLines)
+  if (lines.length > maxLines) {
+    const last = visible[maxLines - 1] ?? ''
+    let truncated = `${last}…`
+    while (truncated.length > 1 && ctx.measureText(truncated).width > contentWidth) {
+      truncated = `${Array.from(truncated).slice(0, -2).join('')}…`
+    }
+    visible[maxLines - 1] = truncated
+  }
+  visible.forEach((line, index) => ctx.fillText(line, margin, y + index * lineHeight))
+  return page
+}
+
+function composeSlideHandoutCanvas(
+  slides: readonly HTMLCanvasElement[],
+  slots: 2 | 4 | 6,
+  paper: PrintPaper,
+  orientation: PrintOrientation,
+): HTMLCanvasElement {
+  const { width, height, margin } = slideNotesPageLayout(paper, orientation)
+  const page = document.createElement('canvas')
+  page.width = width
+  page.height = height
+  const ctx = page.getContext('2d')
+  if (!ctx) throw new Error('浏览器无法创建打印画布')
+  ctx.fillStyle = '#ffffff'
+  ctx.fillRect(0, 0, width, height)
+  const { columns, rows } = slideHandoutGrid(slots)
+  const gap = Math.round(width * 0.025)
+  const cellWidth = (width - margin * 2 - gap * (columns - 1)) / columns
+  const cellHeight = (height - margin * 2 - gap * (rows - 1)) / rows
+  ctx.imageSmoothingEnabled = true
+  ctx.imageSmoothingQuality = 'high'
+  slides.forEach((slide, index) => {
+    const column = index % columns
+    const row = Math.floor(index / columns)
+    const cellX = margin + column * (cellWidth + gap)
+    const cellY = margin + row * (cellHeight + gap)
+    const scale = Math.min(cellWidth / slide.width, cellHeight / slide.height)
+    const drawWidth = Math.max(1, Math.round(slide.width * scale))
+    const drawHeight = Math.max(1, Math.round(slide.height * scale))
+    const dx = Math.round(cellX + (cellWidth - drawWidth) / 2)
+    const dy = Math.round(cellY + (cellHeight - drawHeight) / 2)
+    ctx.drawImage(slide, dx, dy, drawWidth, drawHeight)
+    ctx.strokeStyle = '#d1d5db'
+    ctx.lineWidth = 1
+    ctx.strokeRect(dx + 0.5, dy + 0.5, drawWidth - 1, drawHeight - 1)
+  })
+  return page
+}
+
+/** 幻灯片每页截成一张图；开启备注时按纸张比例把幻灯片与演讲备注合成同一页。 */
 export async function renderSlideElementsToPageImages(
   elements: readonly HTMLElement[],
-  options: PrintPageRenderOptions,
+  options: SlidePageRenderOptions,
 ): Promise<PrintPagesResult> {
   if (elements.length === 0) throw new Error('没有可打印的幻灯片')
   const maxPages = options.maxPages ?? MAX_PRINT_PAGES
   if (elements.length > maxPages) throw new Error(`幻灯片超过 ${maxPages} 页，请先拆分文件`)
   const { default: html2canvas } = await import('html2canvas')
   const pages: PrintPageImage[] = []
+  const handoutSlots =
+    !options.includeNotes &&
+    (options.handoutSlots === 2 || options.handoutSlots === 4 || options.handoutSlots === 6)
+      ? options.handoutSlots
+      : null
+  const handoutBatch: HTMLCanvasElement[] = []
+  const flushHandout = () => {
+    if (handoutBatch.length === 0 || !handoutSlots) return
+    const page = composeSlideHandoutCanvas(
+      handoutBatch,
+      handoutSlots,
+      options.paper,
+      options.orientation,
+    )
+    pages.push(canvasToPageImage(page))
+    page.width = 0
+    page.height = 0
+    for (const slide of handoutBatch) {
+      slide.width = 0
+      slide.height = 0
+    }
+    handoutBatch.length = 0
+  }
   await waitForDocumentReady(elements[0]!.ownerDocument)
   for (const element of elements) {
     const canvas = await html2canvas(element, {
@@ -505,8 +693,27 @@ export async function renderSlideElementsToPageImages(
           node.getAttribute('data-testid') === 'pptx-annotation-pin' ||
           node.getAttribute('data-testid') === 'pptx-annotation-shape'),
     })
-    pages.push(canvasToPageImage(canvas))
+    if (handoutSlots) {
+      handoutBatch.push(canvas)
+      if (handoutBatch.length === handoutSlots) flushHandout()
+      continue
+    }
+    if (!options.includeNotes) {
+      pages.push(canvasToPageImage(canvas))
+      continue
+    }
+    const page = composeSlideNotesCanvas(
+      canvas,
+      element.dataset.pptxNotes ?? '',
+      options.paper,
+      options.orientation,
+      options.notesLabel?.trim() || '备注',
+    )
+    pages.push(canvasToPageImage(page))
+    page.width = 0
+    page.height = 0
   }
+  flushHandout()
   return { pages, suggestedOrientation: options.orientation }
 }
 
