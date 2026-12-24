@@ -3047,3 +3047,15 @@
 - **验证读数**：`relay-magpie-artifacts-mcp.test.ts` **1 文件 9/9 通过**；全量 artifacts 测试 54 文件首次 53 文件 208/210 通过、`relay-magpie-artifacts-send.test.ts` 出现既有临时目录 rename 抖动（EPERM）后单独重跑 **4/4 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 52 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有 `serveArtifact` 路由、`parseRefSegment` 引用解析、`htmlFragment` 片段包装函数与 `pageTitle` 标题提取、既有 `/s/:id` 分享地址 302 跳转惯例；没有新增路由入口或第二套 HTML 包装实现。
 - **边界说明**：重定向仅针对引用目录地址，不动文件地址；辅助 HTML 包装只补文档头与基础样式，不注入运行时、不改变 Content-Security-Policy 与缓存/ETag 头；`/a/<id>/` 带 `Sec-Fetch-Dest: document` 的查看器外壳行为保持不变。
+
+### 第 440 批（2026-12-24）：分享页复用 HTML 片段包装，统一本地页与分享页文档头
+
+- **缺口与目标**：第 439 批只让本地页 /a/ 的片段走 htmlFragment，公开分享路由 /s/<shareId>/ 仍把无 doctype 的 HTML 片段原样送出，访客浏览器会落进怪异模式且缺少视口与基础样式；上游共享副本与本地页使用同一页面服务口径。本批把片段包装移到既有制品服务模块作为单一实现，让本地页与分享页共用。
+- **实现**：
+  - `services/relay-magpie-artifacts.ts`：把原 route 内 `htmlFragment` 迁到既有 `pageTitle` 旁并导出，本地页与分享页统一复用；行为保持原样（已有 doctype 或 html 根原样返回，否则补 charset、viewport、标题与基础样式）。
+  - `routes/magpie-artifacts-page.ts`：删除本地副本，改从制品服务导入 `htmlFragment`；第 439 批的 302 目录跳转与本地辅助 HTML 包装行为不变。
+  - `routes/magpie-artifacts-share.ts`：公开分享 HTML 先做 `/_blob/` 地址重写，再用 `htmlFragment` 包装片段（标题优先制品标题、其次页面 title、最后制品 id），随后照常注入分享运行时并返回；完整文档与辅助文件不二次包装。
+  - `tests/relay-magpie-artifacts-share.test.ts`：分享夹具追加片段辅助 `frag.html` 与完整文档 `full.html`，验证分享首页与片段辅助均有 doctype/viewport、完整文档不被二次包装（运行时注入照常）；同步 bundle 与导入后的文件清单断言。
+- **验证读数**：`relay-magpie-artifacts-share.test.ts` **6/6 通过**、`relay-magpie-artifacts-mcp.test.ts` **9/9 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有 `pageTitle`/`readArtifactMeta`/`rewriteSharedHtml`/`injectArtifactRuntime` 与本地页同一份 `htmlFragment` 实现；没有新增页面服务路由、第二套片段包装或独立分享渲染器。
+- **边界说明**：分享页仍走原有最新版本副本与门禁（邀请、设备、账号绑定）不变；辅助 HTML 仍会按既有分享行为注入运行时；本地页辅助 HTML 不注入运行时；`/s/<shareId>` 尾斜杠 302 与缓存头保持原状。

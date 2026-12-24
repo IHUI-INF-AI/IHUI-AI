@@ -17,6 +17,7 @@ import {
   artifactContentType,
   artifactEtag,
   cleanArtifactPath,
+  htmlFragment,
   openArtifactFile,
   pageTitle,
   readArtifactMeta,
@@ -86,23 +87,6 @@ function parseRefSegment(seg: string): { id: string; version: number } | null {
     version = n
   }
   return { id: m[1]!, version }
-}
-
-function htmlFragment(html: string, title: string): string {
-  if (/<!doctype\s+html/i.test(html) || /<html[\s>]/i.test(html)) return html
-  const escaped = title.replace(
-    /[&<>"]/g,
-    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] ?? c,
-  )
-  return [
-    '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">',
-    '<meta name="viewport" content="width=device-width, initial-scale=1">',
-    `<title>${escaped}</title>`,
-    '<style>html{color-scheme:light dark}body{margin:0;padding:16px;font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}</style>',
-    '</head><body>',
-    html,
-    '</body></html>',
-  ].join('')
 }
 
 function parseRange(

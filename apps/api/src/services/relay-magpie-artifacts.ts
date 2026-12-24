@@ -620,6 +620,24 @@ export function pageTitle(html: string): string {
   return clipChars(decodeEntities(stripTags(m[1])), ARTIFACT_MAX_TITLE)
 }
 
+/** HTML 片段补成完整文档（字符集、视口、基础样式），已有 doctype 或 html 根的文档原样返回。 */
+export function htmlFragment(html: string, title: string): string {
+  if (/<!doctype\s+html/i.test(html) || /<html[\s>]/i.test(html)) return html
+  const escaped = title.replace(
+    /[&<>"]/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] ?? c,
+  )
+  return [
+    '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    `<title>${escaped}</title>`,
+    '<style>html{color-scheme:light dark}body{margin:0;padding:16px;font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}</style>',
+    '</head><body>',
+    html,
+    '</body></html>',
+  ].join('')
+}
+
 /**
  * 解析 reads 能力声明的别名表：sources 为 {别名: 目标制品 id 或地址}；
  * aliases 为直接可用的目标列表（别名即目标）。与页面运行时 readsAliases 同口径。
