@@ -64,6 +64,8 @@
   var previewModeChip = /(?:\?|&)preview=mode(?:&|$)/.test(window.location.search);
   var previewMode = previewCommand || previewAsk || previewPrivacy || previewPrivacyAction || previewRollback || previewLoop || previewMismatch || previewWait || previewWaitControl || previewLaunch || previewActivate || previewModeChip || /(?:\?|&)preview=1(?:&|$)/.test(window.location.search);
   var commandBusy = false;
+  var lastVoiceCommandSeq = 0;
+  var voiceQuickBusy = false;
 
   function bridgeInvoke(cmd, args) {
     var internals = window.__TAURI_INTERNALS__;
@@ -71,6 +73,35 @@
       return Promise.reject(new Error('TAURI_INTERNALS_UNAVAILABLE'));
     }
     return internals.invoke(cmd, args || {});
+  }
+
+  /**
+   * 语音直达本地口令:用户刚说的话若命中确定层口令,就地在 HUD 执行(仍走完整安全内核),
+   * 并立刻通知主窗口打断本轮语音模型回复;没命中则什么都不做,照旧由模型回答。
+   * 口令原文取自 Rust 记录的 voiceTranscript(仅 thinking 阶段),不读正在说的 AI 字幕。
+   */
+  function maybeRunVoiceQuickCommand(snap) {
+    if (previewMode) return;
+    var seq = snap && typeof snap.voiceCommandSeq === 'number' ? snap.voiceCommandSeq : 0;
+    var text = snap && typeof snap.voiceTranscript === 'string' ? snap.voiceTranscript.trim() : '';
+    if (!seq || seq === lastVoiceCommandSeq || !text || voiceQuickBusy) return;
+    lastVoiceCommandSeq = seq;
+    voiceQuickBusy = true;
+    bridgeInvoke('desktop_quick_command_parse', { text: text }).then(
+      function (parsed) {
+        voiceQuickBusy = false;
+        if (!parsed || !parsed.matched) return;
+        // 先通知主窗口打断语音回复,再执行动作:避免模型多念一段"我做不到"盖过本地执行。
+        bridgeInvoke('desktop_hud_voice_quick_match').catch(function () {});
+        bridgeInvoke('desktop_quick_command_execute', { text: text }).then(
+          function () { refresh(); },
+          function (error) { console.warn('[desktop-hud] voice quick command failed', error); refresh(); }
+        );
+      },
+      function () {
+        voiceQuickBusy = false;
+      }
+    );
   }
 
   function derivePhase(snap) {
@@ -172,6 +203,7 @@
     var phase = derivePhase(snap);
     var computer = snap.computer || {};
     currentPhase = phase;
+    maybeRunVoiceQuickCommand(snap);
     hud.dataset.phase = phase;
     hud.dataset.outcome = phase === 'working' && typeof computer.lastOutcome === 'string'
       ? computer.lastOutcome

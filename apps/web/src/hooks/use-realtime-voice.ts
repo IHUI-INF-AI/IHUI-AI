@@ -30,7 +30,11 @@ import * as React from 'react'
 import { VoiceStreamClient, type VoiceStreamEvent, type VoiceTurnMetrics } from '@ihui/api-client'
 import { AUDIO_ANALYSER_SMOOTHING } from '@ihui/shared'
 import { getStreamBaseUrl } from '@/lib/api'
-import { closeDesktopHudVoice, syncDesktopHudVoice } from '@/lib/desktop-hud-voice'
+import {
+  closeDesktopHudVoice,
+  onDesktopHudVoiceQuickMatch,
+  syncDesktopHudVoice,
+} from '@/lib/desktop-hud-voice'
 import { useAuthStore } from '@/stores/auth'
 
 /** 采集/播放状态(UI 只需这五态) */
@@ -153,6 +157,7 @@ export function useRealtimeVoice(
   const loudFramesRef = React.useRef(0)
   const lastInterruptAtRef = React.useRef(0)
   const volumeTimerRef = React.useRef<number | null>(null)
+  const voiceQuickUnlistenRef = React.useRef<(() => void) | null>(null)
   /** 播放侧电平表:它说话时球要跟着自己的声音起伏,不能读麦克风(那时用户是静默的) */
   const analyserRef = React.useRef<AnalyserNode | null>(null)
 
@@ -330,6 +335,22 @@ export function useRealtimeVoice(
     })
     clientRef.current = client
     client.onEvent(handleEvent)
+    // 语音口令被 HUD 本地确定层命中时,HUD 已开始执行;这里立刻静音并打断本轮模型回复。
+    void onDesktopHudVoiceQuickMatch(() => {
+      if (stoppedRef.current || clientRef.current !== client) return
+      stopAllAudio()
+      speakingRef.current = false
+      setSpeakingText('')
+      client.interrupt()
+      setState((prev) => (prev === 'thinking' || prev === 'speaking' ? 'listening' : prev))
+    }).then((unlisten) => {
+      if (stoppedRef.current || clientRef.current !== client) {
+        unlisten()
+        return
+      }
+      voiceQuickUnlistenRef.current?.()
+      voiceQuickUnlistenRef.current = unlisten
+    })
     client.onAudio((chunk) => {
       const ctx = ensurePlayCtx()
       // 浏览器自动播放策略:没被用户手势"解锁"过的 AudioContext 处于 suspended,
@@ -437,6 +458,8 @@ export function useRealtimeVoice(
 
   const stop = React.useCallback(() => {
     stoppedRef.current = true
+    voiceQuickUnlistenRef.current?.()
+    voiceQuickUnlistenRef.current = null
     clientRef.current?.close()
     clientRef.current = null
     procRef.current?.disconnect()
@@ -503,6 +526,8 @@ export function useRealtimeVoice(
   React.useEffect(() => {
     return () => {
       stoppedRef.current = true
+      voiceQuickUnlistenRef.current?.()
+      voiceQuickUnlistenRef.current = null
       void closeDesktopHudVoice()
       clientRef.current?.close()
       streamRef.current?.getTracks().forEach((t) => t.stop())

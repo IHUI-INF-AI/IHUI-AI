@@ -49,6 +49,10 @@ struct HudState {
     volume: f32,
     /// 当前一句实时字幕:听时是用户刚说的,想/说时是用户这句或 AI 正在答的,最多 120 字。
     caption: String,
+    /// 最近一轮用户语音转写(仅 thinking 阶段写入):HUD 本地口令要在状态已切走时也能追上执行。
+    voice_transcript: String,
+    /// 用户语音转写序号:每进入一轮新的 thinking 或转写变化时递增,供 HUD 去重避免同一句被反复执行。
+    voice_command_seq: u64,
     /// 用户点过关闭:本段语音会话不再自动弹出,直到下一次从空闲进入活跃态。
     dismissed: bool,
     /// 语音已结束、但电脑控制还在活跃窗口内:等活跃窗口结束且仍空闲时由后台定时自动收起 HUD。
@@ -61,6 +65,8 @@ impl Default for HudState {
             voice_state: "idle".to_string(),
             volume: 0.0,
             caption: String::new(),
+            voice_transcript: String::new(),
+            voice_command_seq: 0,
             dismissed: false,
             auto_hide_when_idle: false,
         }
@@ -104,6 +110,23 @@ fn normalize_caption(raw: &str) -> String {
     collapsed.chars().take(120).collect()
 }
 
+/// 记录一轮用户语音转写供 HUD 本地口令拦截:
+/// 只在 thinking 阶段写;同一轮重复同步(音量 10Hz)不重复递增,新一轮同句仍会递增;
+/// idle 清空转写但保留序号,避免重新进入会话时从 0 开始与 HUD 的 lastSeq 撞车。
+fn record_voice_transcript(st: &mut HudState, prev_state: &str, next_state: &str, caption: &str) {
+    if next_state == "idle" {
+        st.voice_transcript.clear();
+        return;
+    }
+    if next_state != "thinking" || caption.is_empty() {
+        return;
+    }
+    if prev_state != "thinking" || st.voice_transcript != caption {
+        st.voice_transcript = caption.to_string();
+        st.voice_command_seq = st.voice_command_seq.wrapping_add(1);
+    }
+}
+
 /// 计算 HUD 的物理坐标/逻辑坐标:目标显示器顶部水平居中。
 /// 抽成纯函数便于单测负坐标副屏、缩放与过窄显示器边界。
 fn hud_position_for(
@@ -141,6 +164,8 @@ fn current_snapshot() -> Value {
         "voiceState": st.voice_state,
         "volume": st.volume,
         "caption": st.caption,
+        "voiceTranscript": st.voice_transcript,
+        "voiceCommandSeq": st.voice_command_seq,
         "dismissed": st.dismissed,
         "computer": crate::desktop_computer::status_json(),
         "updatedAtMs": now_ms(),
@@ -428,9 +453,11 @@ pub fn desktop_hud_voice_update(
         if becoming_active && was_inactive {
             st.dismissed = false;
         }
+        let prev_state = st.voice_state.clone();
         st.voice_state = normalized.to_string();
         st.volume = volume;
-        st.caption = if normalized == "idle" { String::new() } else { caption };
+        st.caption = if normalized == "idle" { String::new() } else { caption.clone() };
+        record_voice_transcript(&mut st, &prev_state, normalized, &caption);
         if normalized == "idle" {
             st.dismissed = false;
             let busy = computer_busy_or_paused();
@@ -448,6 +475,14 @@ pub fn desktop_hud_voice_update(
         hide_hud_window(&app);
     }
     Ok(current_snapshot())
+}
+
+/// 仅 HUD 本地窗口可调:语音口令已被 HUD 本地解析命中并开始执行,通知主窗口打断本轮模型语音。
+/// 只发一个空信号,不携带口令原文,也不执行任何动作(动作由 HUD 走现有 `desktop_quick_command_execute`)。
+#[tauri::command]
+pub fn desktop_hud_voice_quick_match(app: AppHandle) -> Result<Value, String> {
+    let _ = app.emit_to("main", "desktop-hud-voice-quick-match", json!({}));
+    Ok(json!({ "ok": true }))
 }
 
 /// 供 Web 对话层在收到后端真实 usage 帧时上报模型用量(只收数值与模型名,不落盘)。
@@ -671,6 +706,33 @@ mod tests {
         let long = "字".repeat(200);
         assert_eq!(normalize_caption(&long).chars().count(), 120);
         assert_eq!(normalize_caption("   "), "");
+    }
+
+    #[test]
+    fn records_voice_transcript_once_per_thinking_turn() {
+        let mut st = HudState::default();
+        record_voice_transcript(&mut st, "listening", "thinking", "打开记事本");
+        assert_eq!(st.voice_transcript, "打开记事本");
+        assert_eq!(st.voice_command_seq, 1);
+        // 同一轮音量 10Hz 重复同步不重复递增
+        record_voice_transcript(&mut st, "thinking", "thinking", "打开记事本");
+        assert_eq!(st.voice_command_seq, 1);
+        // 同一轮用户补了一句(转写变化)按新一轮递增
+        record_voice_transcript(&mut st, "thinking", "thinking", "打开记事本 然后输入 你好");
+        assert_eq!(st.voice_command_seq, 2);
+        // 下一轮说了同一句也要递增,否则 HUD 会把它当旧序号跳过
+        record_voice_transcript(&mut st, "thinking", "speaking", "打开记事本");
+        record_voice_transcript(&mut st, "speaking", "listening", "");
+        record_voice_transcript(&mut st, "listening", "thinking", "打开记事本");
+        assert_eq!(st.voice_transcript, "打开记事本");
+        assert_eq!(st.voice_command_seq, 3);
+        // 尚未转写完成时不触发
+        record_voice_transcript(&mut st, "listening", "thinking", "");
+        assert_eq!(st.voice_command_seq, 3);
+        // idle 清空转写但保留序号
+        record_voice_transcript(&mut st, "listening", "idle", "");
+        assert!(st.voice_transcript.is_empty());
+        assert_eq!(st.voice_command_seq, 3);
     }
 
     #[test]

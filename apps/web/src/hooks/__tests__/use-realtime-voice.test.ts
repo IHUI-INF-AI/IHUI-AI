@@ -23,6 +23,21 @@ import {
   REALTIME_VOICE_FRAME_BYTES,
 } from '@/hooks/use-realtime-voice'
 
+const { quickHandlerRef } = vi.hoisted(() => ({
+  quickHandlerRef: { current: null as null | (() => void) },
+}))
+
+vi.mock('@/lib/desktop-hud-voice', () => ({
+  syncDesktopHudVoice: vi.fn().mockResolvedValue(undefined),
+  closeDesktopHudVoice: vi.fn().mockResolvedValue(undefined),
+  onDesktopHudVoiceQuickMatch: vi.fn(async (handler: () => void) => {
+    quickHandlerRef.current = handler
+    return () => {
+      if (quickHandlerRef.current === handler) quickHandlerRef.current = null
+    }
+  }),
+}))
+
 vi.mock('@/lib/api', () => ({
   getStreamBaseUrl: () => 'http://localhost:8802',
 }))
@@ -110,6 +125,7 @@ describe('downsampleTo16k', () => {
 describe('useRealtimeVoice', () => {
   beforeEach(() => {
     FakeSocket.instances = []
+    quickHandlerRef.current = null
     vi.stubGlobal('WebSocket', FakeSocket as unknown as typeof WebSocket)
     // 本机没有录音设备:让 getUserMedia 直接失败,走"仅自测"分支,不阻断协议腿
     Object.defineProperty(globalThis.navigator, 'mediaDevices', {
@@ -171,6 +187,23 @@ describe('useRealtimeVoice', () => {
     })
     act(() => {
       result.current.interrupt()
+    })
+    const sent = sock.sent.map((s) => (typeof s === 'string' ? s : '')).filter(Boolean)
+    expect(sent.some((s) => s.includes('"interrupt"'))).toBe(true)
+    expect(result.current.state).toBe('listening')
+  })
+
+  it('HUD 本地口令命中信号会立即打断本轮模型语音', async () => {
+    const { result } = renderHook(() => useRealtimeVoice())
+    await act(async () => {
+      await result.current.start()
+    })
+    await waitFor(() => expect(quickHandlerRef.current).toBeTypeOf('function'))
+    const sock = FakeSocket.instances[0]!
+    act(() => sock.emit({ type: 'stt', text: '打开记事本', sttMs: 180 }))
+    expect(result.current.state).toBe('thinking')
+    act(() => {
+      quickHandlerRef.current?.()
     })
     const sent = sock.sent.map((s) => (typeof s === 'string' ? s : '')).filter(Boolean)
     expect(sent.some((s) => s.includes('"interrupt"'))).toBe(true)

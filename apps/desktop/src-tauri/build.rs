@@ -174,6 +174,7 @@ fn main() {
             "computer_control_resume",
             "computer_control_stop",
             "desktop_hud_voice_update",
+            "desktop_hud_voice_quick_match",
             "desktop_hud_model_usage_update",
             "desktop_hud_ask",
             "desktop_hud_voice_close",

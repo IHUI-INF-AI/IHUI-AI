@@ -402,6 +402,15 @@ HUD 本地口令条新增坐标点击口令,不调用模型即可按屏幕坐标
 - **本机模型落地**:`qwen3-vl:2b` 权重与配置已按官方 manifest 落盘到本机 Ollama(`qwen3-vl:2b`,约 1.8GB,sha256 校验通过),本机 `/api/tags` 现含 `qwen3-vl:2b`;默认模型选择不变,配置 `qwen-local/qwen3-vl:2b`(或 `qwen3-vl:2b`)即可使用。
 - **验证**:`test_ollama_vision_messages.py` 5 项覆盖文本/多图拆分、远程 URL 不代抓、已有 images 保留、tool/tool_calls 回归、qwen-local 视觉 payload 与免费目录项;`test_model_catalog`/`test_local_providers`/`test_ais_012_ollama_stream_error` 合计 129 passed;`py_compile` 通过。真实视觉端到端(`QwenLocalProvider` OpenAI 多模态 content 数组 + data URL 截图 → Ollama `qwen3-vl:2b`):非流式正确回答「智汇AI 4257 / 红色圆形、蓝色矩形」(usage 1123/153),流式正确回答「4257」(usage 1101/56)。
 
+### 8.27 语音说本地快捷口令直达 HUD 执行并打断模型语音(平台独占:Windows 桌面端)
+
+实时语音对话中用户说「打开记事本 / 截图 / 向下滚动 / 停」这类本地快捷口令,以前只会交给语音模型变成一轮普通问答。本次让本地确定层直接命中执行,并立刻打断本轮模型语音,不新增第二套口令解析器或桌面动作通道。
+
+- **状态记录**:`desktop_hud_window.rs` 的 `HudState` 新增 `voice_transcript`(仅 `thinking` 阶段记录用户转写,空闲清空)与 `voice_command_seq`(新一轮或转写变化时递增,同一轮 10Hz 重复同步不重复递增),随 `desktop_hud_status` 快照返回 `voiceTranscript`/`voiceCommandSeq`。
+- **HUD 本地拦截**:`shell/desktop-hud.js` 轮询快照时按序号去重,先用现有 `desktop_quick_command_parse` 纯解析判定是否命中;命中后调用新增窄桥 `desktop_hud_voice_quick_match` 通知主窗口,再调用现有 `desktop_quick_command_execute` 执行(仍走完整安全内核、隐私与模式门控);未命中则保持原模型对话路径。该解析与执行只在 HUD 本地窗口能力 `capabilities/desktop-hud.json` 中授权,不放进远程主窗 `default.json`。
+- **主窗口打断**:Web `onDesktopHudVoiceQuickMatch` 监听 `desktop-hud-voice-quick-match` 空信号;`use-realtime-voice.ts` 收到后立刻停掉在播音频、清空 AI 字幕、发送 `interrupt` 并回到聆听态,停止/卸载时清理监听。命中时模型可能已开始生成,但本地口令立即执行且模型语音被取消,不宣称零模型调用。
+- **验证**:Rust `desktop_hud_window` 10 项(含新增 `records_voice_transcript_once_per_thinking_turn`)、`desktop_quick_commands` 18 项、`desktop_computer` 39 项、`desktop_privacy` 4 项、`desktop_uia` 4 项合计 75 项通过;Web `use-realtime-voice`/`desktop-hud-voice` 定向单测 2 文件 13 项通过;`node --check apps/desktop/src-tauri/shell/desktop-hud.js` 通过;动作契约守门 20 项、桌面通道注册表 34/34 通过。
+
 ## 9. 验证
 
 ```powershell

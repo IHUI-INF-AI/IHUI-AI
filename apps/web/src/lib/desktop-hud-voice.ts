@@ -55,6 +55,20 @@ export async function syncDesktopHudVoice(
   }
 }
 
+/**
+ * 订阅 HUD 本地口令命中信号(仅桌面壳有事件;普通浏览器静默返回空清理函数)。
+ * HUD 是本地窗口,语音口令由它就地执行;主窗口收到信号后只需打断本轮模型语音。
+ */
+export async function onDesktopHudVoiceQuickMatch(handler: () => void): Promise<() => void> {
+  if (!isTauriRuntime()) return () => undefined
+  try {
+    const { listen } = await import('@tauri-apps/api/event')
+    return await listen('desktop-hud-voice-quick-match', () => handler())
+  } catch {
+    return () => undefined
+  }
+}
+
 /** 语音会话结束/组件卸载时收起协作条;电脑控制仍在急停/接管时由 Rust 侧保留 HUD。 */
 export async function closeDesktopHudVoice(): Promise<void> {
   const invoke = await loadInvoke()
