@@ -12,7 +12,7 @@
  * 2026-12-10 O76 第三十三刀：语音/朗读/连续对话的四段时序搬去
  * `hooks/use-master-voice-loop.ts`，本文件只剩取数接线与 props 传递。
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   useFocusEffect,
   useIsFocused,
@@ -298,6 +298,17 @@ export function MasterScreen() {
   )
 
   /**
+   * 流式中发送草稿：不打断当前回复，等本轮收尾后按队列发出（对齐主对话 followUpMode 默认排队）。
+   */
+  const pendingFollowUpRef = useRef<string | null>(null)
+  useEffect(() => {
+    if (chat.sending || !pendingFollowUpRef.current) return
+    const text = pendingFollowUpRef.current
+    pendingFollowUpRef.current = null
+    void sendWithAttachments(text)
+  }, [chat.sending, sendWithAttachments])
+
+  /**
    * 语音输入 + 朗读回复（2026-12-17 改为按住说话、松手即发）：按下麦克风开始录音，
    * 松手结束转写并自动发送；朗读仍由每条回复的喇叭按钮手动触发。
    */
@@ -322,9 +333,8 @@ export function MasterScreen() {
       currentSessionId={chat.sessionId}
       onSend={(text) => void sendWithAttachments(text)}
       onStop={() => chat.stop()}
-      onInterruptAndSend={(text) => {
-        chat.stop()
-        void sendWithAttachments(text)
+      onQueueFollowUp={(text) => {
+        pendingFollowUpRef.current = text
       }}
       renderComposer={(state) => (
         <MasterInputSlot
