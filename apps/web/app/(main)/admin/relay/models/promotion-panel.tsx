@@ -13,6 +13,7 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
+import { AdminTable } from '@/components/common/AdminTable'
 import { Loader2, Pencil, Plus, Trash2 } from 'lucide-react'
 import {
   Button,
@@ -63,10 +64,12 @@ function defaultForm(): DiscountForm {
 }
 
 function statusOf(item: DiscountSchedule, nowMs: number): { labelKey: string; className: string } {
-  if (!item.enabled) return { labelKey: 'statusDisabled', className: 'bg-muted text-muted-foreground' }
+  if (!item.enabled)
+    return { labelKey: 'statusDisabled', className: 'bg-muted text-muted-foreground' }
   const start = Date.parse(item.startsAt)
   const end = Date.parse(item.endsAt)
-  if (nowMs < start) return { labelKey: 'statusNotStarted', className: 'bg-muted text-muted-foreground' }
+  if (nowMs < start)
+    return { labelKey: 'statusNotStarted', className: 'bg-muted text-muted-foreground' }
   if (nowMs >= end) return { labelKey: 'statusEnded', className: 'bg-muted text-muted-foreground' }
   return {
     labelKey: 'statusActive',
@@ -211,9 +214,7 @@ export function PromotionPanel() {
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h2 className="text-title font-semibold">{t('title')}</h2>
-          <p className="mt-0.5 text-label text-muted-foreground">
-            {t('subtitle')}
-          </p>
+          <p className="mt-0.5 text-label text-muted-foreground">{t('subtitle')}</p>
         </div>
         <Button type="button" size="sm" onClick={openCreate}>
           <Plus className="h-4 w-4" />
@@ -229,14 +230,14 @@ export function PromotionPanel() {
           </div>
         ) : isError ? (
           <p role="alert" className="py-3 text-label text-destructive">
-            {t('loadFailed', { message: error instanceof Error ? toUserFriendlyMessage(error) : t('retry') })}
+            {t('loadFailed', {
+              message: error instanceof Error ? toUserFriendlyMessage(error) : t('retry'),
+            })}
           </p>
         ) : list.length === 0 ? (
-          <p className="py-3 text-label text-muted-foreground">
-            {t('empty')}
-          </p>
+          <p className="py-3 text-label text-muted-foreground">{t('empty')}</p>
         ) : (
-          <table className="w-full text-label">
+          <AdminTable className="w-full text-label">
             <thead>
               <tr className="border-b border-line-divider text-left text-muted-foreground">
                 <th className="py-2 pr-3 font-medium">{t('colName')}</th>
@@ -256,15 +257,17 @@ export function PromotionPanel() {
                     <td className="py-2 pr-3 text-muted-foreground">
                       {item.modelId ? item.modelId : t('allModels')}
                     </td>
-                    <td className="py-2 pr-3 tabular-nums">{t('foldUnit', { fold: foldOf(item) })}</td>
+                    <td className="py-2 pr-3 tabular-nums">
+                      {t('foldUnit', { fold: foldOf(item) })}
+                    </td>
                     <td className="py-2 pr-3 tabular-nums text-muted-foreground">
                       {new Date(item.startsAt).toLocaleString('zh-CN', {
                         month: 'numeric',
                         day: 'numeric',
                         hour: '2-digit',
                         minute: '2-digit',
-                      })}
-                      {' '}{t('dateTo')}{' '}
+                      })}{' '}
+                      {t('dateTo')}{' '}
                       {new Date(item.endsAt).toLocaleString('zh-CN', {
                         month: 'numeric',
                         day: 'numeric',
@@ -321,7 +324,7 @@ export function PromotionPanel() {
                 )
               })}
             </tbody>
-          </table>
+          </AdminTable>
         )}
       </div>
 

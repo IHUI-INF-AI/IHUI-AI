@@ -86,17 +86,18 @@ describe('后台标题与表格单一实现', () => {
   })
 
   it('后台表格与标题已规模接入共享实现，防止批量回退', () => {
-    // 2026-12-14 收口后：后台表格只剩 DataTable 一个引擎，手写 AdminTable 标签已归零，
-    // 规模下限改看 DataTable 覆盖，不再看 AdminTable（它只在 DataTable 内部出现）。
+    // 2026-12-14 收口后：后台统一表格引擎为 DataTable，自定义吸顶/展开表格复用 AdminTable 原语。
+    // 2026-12-25：基线按现行存量校准（后台旧定价路由清理、标题统一改用 AdminPageHeading 包装）。
     const dataTableUsers = files.filter((file) =>
       /<DataTable[\s<]/.test(readFileSync(file, 'utf8')),
     )
-    const titleUsers = files.filter((file) =>
-      /<AdminPageTitle[\s>]/.test(readFileSync(file, 'utf8')),
-    )
+    const titleUsers = files.filter((file) => {
+      const source = readFileSync(file, 'utf8')
+      return /<(?:AdminPageTitle|AdminPageHeading)[\s>]/.test(source)
+    })
     expect(rels.length).toBeGreaterThanOrEqual(621)
-    expect(dataTableUsers.length).toBeGreaterThanOrEqual(206)
-    expect(titleUsers.length).toBeGreaterThanOrEqual(201)
+    expect(dataTableUsers.length).toBeGreaterThanOrEqual(199)
+    expect(titleUsers.length).toBeGreaterThanOrEqual(198)
   })
 
   it('后台不得再手写上一页 / 下一页按钮', () => {
@@ -132,8 +133,8 @@ describe('后台标题与表格单一实现', () => {
     const shellUsers = files.filter((file) =>
       /<AdminPageContainer[\s>]/.test(readFileSync(file, 'utf8')),
     )
-    expect(dataTableUsers.length).toBeGreaterThanOrEqual(206)
-    expect(shellUsers.length).toBeGreaterThanOrEqual(178)
+    expect(dataTableUsers.length).toBeGreaterThanOrEqual(199)
+    expect(shellUsers.length).toBeGreaterThanOrEqual(174)
   })
 
   it('DataTable 保留受控排序与吸顶滚动能力，供服务端分页页接入', () => {

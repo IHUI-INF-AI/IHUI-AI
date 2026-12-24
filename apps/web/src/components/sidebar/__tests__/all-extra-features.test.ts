@@ -300,9 +300,10 @@ describe('全部功能 · 补录清单（ALL_EXTRA_FEATURE_GROUPS）', () => {
     }
   })
 
-  it('模型定价与联系我们补齐进全部功能目录', () => {
+  it('模型定价、模型服务联系与联系我们补齐进全部功能目录', () => {
     const byHref = new Map(items.map((item) => [item.href, item]))
     expect(byHref.get('/models/pricing')?.dynamicLabel).toBe('模型定价')
+    expect(byHref.get('/models/contact')?.dynamicLabel).toBe('模型服务联系')
     expect(byHref.get('/contact')?.dynamicLabel).toBe('联系我们')
   })
 

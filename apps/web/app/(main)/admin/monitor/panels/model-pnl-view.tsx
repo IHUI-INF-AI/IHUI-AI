@@ -37,6 +37,7 @@ import { unwrapApiResult } from '@/lib/api-result'
 import { Button, SelectableChip } from '@ihui/ui-react'
 import { formatPrice, toFriendlyOr } from '@ihui/shared/utils'
 import { cn } from '@/lib/utils'
+import { AdminTable } from '@/components/common/AdminTable'
 import {
   ConnectivityAnalysisPanel,
   InsightsPanel,
@@ -1584,7 +1585,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                   ) : (
                     <>
                       <div className="max-h-[420px] overflow-auto">
-                        <table className="w-full min-w-[720px] text-left text-label">
+                        <AdminTable className="w-full min-w-[720px] text-left text-label">
                           <thead className="sticky top-0 z-10 bg-muted text-size-badge text-muted-foreground">
                             <tr>
                               <th className="px-2 py-1.5 font-normal">来源</th>
@@ -1733,7 +1734,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                               )
                             })}
                           </tbody>
-                        </table>
+                        </AdminTable>
                       </div>
                       {costUnknownFootnote ? (
                         <div className="border-t border-line-container/70 px-3 py-1.5 text-size-badge leading-relaxed text-muted-foreground">

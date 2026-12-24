@@ -225,7 +225,12 @@ export function MasterCockpitHeader({
       <div className="flex shrink-0 items-center gap-0.5 @[520px]:gap-1">
         {/* 2026-12-17：运营四屏（体检 / 经营账本 / 扩编 / 变现）此前只能从动态栏或深链进，
             页头这一棵直达入口打开同一个固定工作区面板（页签原地切换），入口不再藏在二级。 */}
-        <Button variant="bare" onClick={onOpenOps} aria-label={t('actionOps')} className={ACTION_SHAPE}>
+        <Button
+          variant="bare"
+          onClick={onOpenOps}
+          aria-label={t('actionOps')}
+          className={ACTION_SHAPE}
+        >
           <LayoutDashboard className="h-3.5 w-3.5" aria-hidden />
           <span className="hidden @[600px]:inline">{t('actionOps')}</span>
         </Button>
@@ -246,7 +251,7 @@ export function MasterCockpitHeader({
             open={moreOpen}
             anchorRef={moreAnchorRef}
             side="bottom"
-            align="end"
+            align="center"
             onClose={closeMore}
             role="menu"
             overlayId="master-cockpit-more"
