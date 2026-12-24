@@ -182,3 +182,22 @@ test('快照恢复后的应用外壳缺桶补齐必须只处理应用外壳白�
     '准备快照包含普通动态页，重启后不能把全部动态路由按应用外壳桶重拉数千次',
   )
 })
+
+test('按构建版本落盘的历史快照必须自动裁剪，避免 deploy/run 累积数十 GB', () => {
+  const edge = readText('deploy/win/ihui-local-edge.mjs')
+  assert.match(
+    edge,
+    /async function prunePreparedSnapshotRevisions\(keepRevision\)/,
+    '必须存在按构建版本裁剪旧快照的函数',
+  )
+  assert.match(
+    edge,
+    /await prunePreparedSnapshotRevisions\(bucket\.revision\)/,
+    '快照落盘后必须立刻裁剪旧构建版本，避免旧快照无限累积',
+  )
+  assert.match(
+    edge,
+    /prunePreparedSnapshotRevisions\(webBuildRevision\(activeWebBuildSignature\)\)/,
+    '启动恢复后必须清理历史构建快照',
+  )
+})
