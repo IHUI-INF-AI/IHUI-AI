@@ -868,7 +868,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     target: 'left' | 'center' | 'right' | 'top' | 'middle' | 'bottom',
   ) => {
     const box = shapeStateOf(shape).box
-    const next: PptxTextBoxGeometry = { ...box }
+    const next = { ...box }
     if (target === 'left') next.x = 0
     if (target === 'center') next.x = Math.max(0, Math.round(((1 - box.w) / 2) * 10000) / 10000)
     if (target === 'right') next.x = Math.max(0, Math.round((1 - box.w) * 10000) / 10000)
@@ -2006,10 +2006,10 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                   {GEOMETRY_FIELDS.map((field) => (
                                     <label
                                       key={field.key}
-                                      title={`${field.aria}（占幻灯片百分比）`}
+                                      title={t('geometryPercentTitle', { label: t(field.ariaKey) })}
                                       className="inline-flex h-7 cursor-text items-center gap-1 rounded-md border border-border bg-background px-1.5 hover:bg-muted"
                                     >
-                                      <span>{field.label}</span>
+                                      <span>{t(field.labelKey)}</span>
                                       <input
                                         type="number"
                                         min={field.key === 'w' || field.key === 'h' ? 1 : 0}
@@ -2022,7 +2022,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                             setShapeBox(shape, field.key, next)
                                           }
                                         }}
-                                        aria-label={`${shape.name} ${field.aria}`}
+                                        aria-label={`${shape.name} ${t(field.ariaKey)}`}
                                         data-testid={`pptx-edit-shape-geometry-${field.key}-${activeNumber}-${shape.sourceIndex}`}
                                         className="h-5 w-10 bg-transparent text-right tabular-nums text-label text-foreground outline-none"
                                       />
