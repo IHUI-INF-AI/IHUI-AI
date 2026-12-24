@@ -15825,7 +15825,15 @@
       "step": "每隔",
       "range": "範圍",
       "specific": "指定"
-    }
+    },
+    "describeInvalid": "無效表達式",
+    "describeEveryDay": "每天 {time} 執行",
+    "describeWeekRange": "每{start}至{end} {time} 執行",
+    "describeWeekday": "每{weekday} {time} 執行",
+    "describeWeekdays": "每{weekdays} {time} 執行",
+    "describeMonthly": "每月 {days} 日 {time} 執行",
+    "describeYearly": "每年 {months} 月 {time} 執行",
+    "describeCustom": "按 {expr} 執行"
   },
   "crypto": {
     "bitcoin": {
@@ -25263,7 +25271,20 @@
     "subtitle": "查看定時任務和執行日誌",
     "taskList": "任務列表",
     "title": "任務調度",
-    "total": "共 {total} 個"
+    "total": "共 {total} 個",
+    "cronTitle": "定時任務",
+    "cronSubtitle": "視覺化編排 Cron 排程",
+    "cronNew": "新增",
+    "cronLoadFailed": "載入失敗",
+    "cronLoadFailedDesc": "無法取得定時任務列表，請稍後重試",
+    "cronEmpty": "暫無定時任務，點擊右上角「新增」建立",
+    "cronEnabled": "啟用",
+    "cronDisabled": "停用",
+    "cronTaskStatus": "任務狀態",
+    "cronEdit": "編輯",
+    "cronNextPreview": "下次執行預覽",
+    "cronEditing": "編輯中",
+    "cronInvalidHint": "無效表達式，無法計算執行時間"
   },
   "search": {
     "clear": "清除",
@@ -40608,7 +40629,14 @@
     "keepLocalOverwrite": "保留本機並覆蓋雲端",
     "adoptCloud": "採用雲端版本",
     "saveFailed": "儲存失敗",
-    "retry": "重試"
+    "retry": "重試",
+    "adapterActivateFailed": "同步目前畫布失敗",
+    "adapterActiveFailed": "讀取目前畫布失敗",
+    "adapterListFailed": "載入畫布列表失敗",
+    "adapterCreateFailed": "建立畫布失敗",
+    "adapterOpenFailed": "開啟畫布失敗",
+    "adapterSaveFailed": "儲存畫布失敗",
+    "adapterDeleteFailed": "刪除畫布失敗"
   },
   "coveragePanel": {
     "platformFeishu": "飛書",
@@ -41281,7 +41309,12 @@
     "highlightTitle": "文字醒目提示",
     "clearHighlightAria": "{name} 清除醒目提示",
     "clearHighlight": "清除醒目提示",
-    "cellHighlightAria": "{name} 文字醒目提示"
+    "cellHighlightAria": "{name} 文字醒目提示",
+    "verticalAlign": "垂直對齊",
+    "verticalAlignAria": "{name} 垂直對齊",
+    "verticalTop": "頂部",
+    "verticalCenter": "居中",
+    "verticalBottom": "底部"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "讀取試算表檔案失敗，請確認檔案沒有損毀。",

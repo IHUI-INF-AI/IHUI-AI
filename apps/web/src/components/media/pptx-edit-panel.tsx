@@ -73,6 +73,7 @@ import {
   type PptxTableCellEdit,
   type PptxTextBoxGeometry,
   type PptxTextAlign,
+  type PptxVerticalAlign,
   type PptxTextEdit,
   type PptxBulletStyle,
   type PptxTextStyle,
@@ -149,6 +150,14 @@ const ALIGN_OPTIONS: readonly { readonly value: PptxTextAlign; readonly labelKey
   { value: 'right', labelKey: 'alignRight' },
   { value: 'justify', labelKey: 'alignJustify' },
 ]
+const VERTICAL_ALIGN_OPTIONS: readonly {
+  readonly value: PptxVerticalAlign
+  readonly labelKey: string
+}[] = [
+  { value: 'top', labelKey: 'verticalTop' },
+  { value: 'center', labelKey: 'verticalCenter' },
+  { value: 'bottom', labelKey: 'verticalBottom' },
+]
 const GEOMETRY_FIELDS: readonly {
   readonly key: keyof PptxTextBoxGeometry
   readonly labelKey: string
@@ -170,6 +179,7 @@ const BLANK_TITLE_STYLE: PptxTextStyleState = {
   color: '#111827',
   highlight: null,
   align: 'left',
+  verticalAlign: 'top',
   lineSpacing: 100,
   bullet: 'none',
 }
@@ -184,6 +194,7 @@ const BLANK_BODY_STYLE: PptxTextStyleState = {
   color: '#111827',
   highlight: null,
   align: 'left',
+  verticalAlign: 'top',
   lineSpacing: 100,
   bullet: 'none',
 }
@@ -576,6 +587,7 @@ function stylePatchOf(base: PptxTextStyleState, next: PptxTextStyleState): PptxT
   if (next.color !== base.color) patch.color = next.color
   if (next.highlight !== base.highlight) patch.highlight = next.highlight
   if (next.align !== base.align) patch.align = next.align
+  if (next.verticalAlign !== base.verticalAlign) patch.verticalAlign = next.verticalAlign
   if (next.lineSpacing !== base.lineSpacing) patch.lineSpacing = next.lineSpacing
   if (next.bullet !== base.bullet) patch.bullet = next.bullet
   return Object.keys(patch).length > 0 ? patch : null
@@ -4028,6 +4040,24 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                 <option value="none">{t('bulletNone')}</option>
                                 <option value="dot">{t('bulletDot')}</option>
                                 <option value="dash">{t('bulletDash')}</option>
+                              </select>
+                              <select
+                                value={style.verticalAlign}
+                                onChange={(event) =>
+                                  setBlockStyle(block, {
+                                    verticalAlign: event.target.value as PptxVerticalAlign,
+                                  })
+                                }
+                                aria-label={t('verticalAlignAria', { name: block.name })}
+                                title={t('verticalAlign')}
+                                data-testid={`pptx-edit-valign-${activeNumber}-${block.sourceIndex}`}
+                                className="h-7 rounded-md border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary"
+                              >
+                                {VERTICAL_ALIGN_OPTIONS.map((option) => (
+                                  <option key={option.value} value={option.value}>
+                                    {t(option.labelKey)}
+                                  </option>
+                                ))}
                               </select>
                             </div>
                             {canAdjustBox ? (

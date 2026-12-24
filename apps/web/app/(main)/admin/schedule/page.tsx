@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useLocale } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { Clock, Calendar, Play, Pause, Edit, Plus, Loader2 } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { Button, Card, CardHeader, CardTitle, CardContent, Switch } from '@ihui/ui-react'
@@ -29,6 +29,8 @@ interface ScheduleTask {
 
 export default function AdminSchedulePage() {
   const locale = useLocale()
+  const tCron = useTranslations('cronEditor')
+  const tPage = useTranslations('schedule')
   const [cron, setCron] = React.useState('0 9 * * 1-5')
   const [editingId, setEditingId] = React.useState<string | null>(null)
 
@@ -68,12 +70,12 @@ export default function AdminSchedulePage() {
         <AdminPageHeading
           icon={Clock}
           titleClassName="flex items-center gap-2"
-          title="定时任务"
-          subtitle="可视化编排 Cron 调度"
+          title={tPage('cronTitle')}
+          subtitle={tPage('cronSubtitle')}
         />
         <Button size="sm" onClick={startNew}>
           <Plus className="h-4 w-4" />
-          新建
+          {tPage('cronNew')}
         </Button>
       </div>
 
@@ -81,8 +83,8 @@ export default function AdminSchedulePage() {
         <AiAlert
           ctx={{ channel: 'list', errorCode: 'page.admin.schedule.error' }}
           variant="danger"
-          title="加载失败"
-          description="无法获取定时任务列表,请稍后重试"
+          title={tPage('cronLoadFailed')}
+          description={tPage('cronLoadFailedDesc')}
         />
       )}
 
@@ -94,7 +96,7 @@ export default function AdminSchedulePage() {
         ) : list.length === 0 ? (
           <Card>
             <CardContent className="py-10 text-center text-body text-muted-foreground">
-              暂无定时任务,点击右上角「新建」创建
+              {tPage('cronEmpty')}
             </CardContent>
           </Card>
         ) : (
@@ -125,22 +127,22 @@ export default function AdminSchedulePage() {
                           : 'bg-muted text-muted-foreground',
                       )}
                     >
-                      {t.enabled ? '启用' : '停用'}
+                      {t.enabled ? tPage('cronEnabled') : tPage('cronDisabled')}
                     </span>
                   </div>
                   <div className="mt-0.5 flex items-center gap-2 text-label text-muted-foreground">
                     <code className="font-mono">{t.cron}</code>
                     <span>·</span>
-                    <span className="truncate">{describeCron(t.cron)}</span>
+                    <span className="truncate">{describeCron(t.cron, tCron, locale)}</span>
                   </div>
                 </div>
                 <div className="hidden text-label text-muted-foreground min-[640px]:block">
                   {t.nextRunAt ? dtf.format(new Date(t.nextRunAt)) : '-'}
                 </div>
-                <Switch checked={t.enabled} disabled aria-label="任务状态" />
+                <Switch checked={t.enabled} disabled aria-label={tPage('cronTaskStatus')} />
                 <Button size="sm" variant="ghost" onClick={() => startEdit(t)}>
                   <Edit className="h-3.5 w-3.5" />
-                  编辑
+                  {tPage('cronEdit')}
                 </Button>
               </CardContent>
             </Card>
@@ -154,15 +156,17 @@ export default function AdminSchedulePage() {
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-base">
             <Calendar className="h-4 w-4 text-primary" />
-            下次执行预览
+            {tPage('cronNextPreview')}
             {editingId && (
-              <span className="text-label font-normal text-muted-foreground">编辑中</span>
+              <span className="text-label font-normal text-muted-foreground">
+                {tPage('cronEditing')}
+              </span>
             )}
           </CardTitle>
         </CardHeader>
         <CardContent>
           {runs.length === 0 ? (
-            <p className="text-body text-muted-foreground">无效表达式,无法计算执行时间</p>
+            <p className="text-body text-muted-foreground">{tPage('cronInvalidHint')}</p>
           ) : (
             <ul className="space-y-1.5">
               {runs.map((d, i) => (

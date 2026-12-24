@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { Clock } from 'lucide-react'
 import { Card, CardHeader, CardTitle, CardContent, Button, Input, Label } from '@ihui/ui-react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { clampNumber } from '@ihui/shared/utils/clamp'
 import { formatDateTimeFields } from '@/lib/format'
@@ -52,6 +52,7 @@ const DEFAULT_CRON = '0 9 * * 1-5'
 
 export function CronEditor({ value, onChange }: CronEditorProps) {
   const t = useTranslations('cronEditor')
+  const locale = useLocale()
   const initial = value ?? DEFAULT_CRON
   const [fields, setFields] = React.useState<Record<FieldKey, FieldState>>(() =>
     parseCronToBuilder(initial),
@@ -255,7 +256,7 @@ export function CronEditor({ value, onChange }: CronEditorProps) {
         <div className="mt-3 rounded-md bg-muted/30 p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <code className="font-mono text-base font-semibold">{output}</code>
-            <span className="text-label text-muted-foreground">{describeCron(output)}</span>
+            <span className="text-label text-muted-foreground">{describeCron(output, t, locale)}</span>
           </div>
           {runs.length > 0 && (
             <div className="mt-2">

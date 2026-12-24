@@ -15810,7 +15810,15 @@
       "step": "Every Nth",
       "range": "Range",
       "specific": "Specific"
-    }
+    },
+    "describeInvalid": "Invalid expression",
+    "describeEveryDay": "Runs every day at {time}",
+    "describeWeekRange": "Runs every {start} through {end} at {time}",
+    "describeWeekday": "Runs every {weekday} at {time}",
+    "describeWeekdays": "Runs every {weekdays} at {time}",
+    "describeMonthly": "Runs on day {days} of each month at {time}",
+    "describeYearly": "Runs in month {months} each year at {time}",
+    "describeCustom": "Runs on cron expression {expr}"
   },
   "crypto": {
     "bitcoin": {
@@ -25248,7 +25256,20 @@
     "subtitle": "View scheduled tasks and execution logs",
     "taskList": "Task List",
     "title": "Schedule Tasks",
-    "total": "{total} total"
+    "total": "{total} total",
+    "cronTitle": "Scheduled tasks",
+    "cronSubtitle": "Visually orchestrate cron schedules",
+    "cronNew": "New",
+    "cronLoadFailed": "Failed to load",
+    "cronLoadFailedDesc": "Unable to fetch the scheduled task list. Please try again later",
+    "cronEmpty": "No scheduled tasks yet. Click \"New\" in the top right to create one",
+    "cronEnabled": "Enabled",
+    "cronDisabled": "Disabled",
+    "cronTaskStatus": "Task status",
+    "cronEdit": "Edit",
+    "cronNextPreview": "Next run preview",
+    "cronEditing": "Editing",
+    "cronInvalidHint": "Invalid expression; cannot calculate run times"
   },
   "search": {
     "clear": "Clear",
@@ -40593,7 +40614,14 @@
     "keepLocalOverwrite": "Keep local and overwrite cloud",
     "adoptCloud": "Use cloud version",
     "saveFailed": "Save failed",
-    "retry": "Retry"
+    "retry": "Retry",
+    "adapterActivateFailed": "Failed to sync current canvas",
+    "adapterActiveFailed": "Failed to read the active canvas",
+    "adapterListFailed": "Failed to load canvas list",
+    "adapterCreateFailed": "Failed to create canvas",
+    "adapterOpenFailed": "Failed to open canvas",
+    "adapterSaveFailed": "Failed to save canvas",
+    "adapterDeleteFailed": "Failed to delete canvas"
   },
   "coveragePanel": {
     "platformFeishu": "Feishu",
@@ -41266,7 +41294,12 @@
     "highlightTitle": "Text highlight",
     "clearHighlightAria": "{name} clear highlight",
     "clearHighlight": "Clear highlight",
-    "cellHighlightAria": "{name} text highlight"
+    "cellHighlightAria": "{name} text highlight",
+    "verticalAlign": "Vertical align",
+    "verticalAlignAria": "{name} vertical alignment",
+    "verticalTop": "Top",
+    "verticalCenter": "Center",
+    "verticalBottom": "Bottom"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "Failed to read the spreadsheet. Make sure the file is not corrupted.",

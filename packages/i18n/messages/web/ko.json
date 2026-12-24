@@ -15844,7 +15844,15 @@
     },
     "customFallback": "사용자 지정 식별자",
     "customHint": "이 식별자는 시각화 편집기로 표현할 수 없습니다. 원문을 그대로 유지합니다:",
-    "switchToVisual": "시각화 편집으로 전환"
+    "switchToVisual": "시각화 편집으로 전환",
+    "describeInvalid": "잘못된 표현식",
+    "describeEveryDay": "매일 {time}에 실행",
+    "describeWeekRange": "매주 {start}~{end} {time}에 실행",
+    "describeWeekday": "매주 {weekday} {time}에 실행",
+    "describeWeekdays": "매주 {weekdays} {time}에 실행",
+    "describeMonthly": "매월 {days}일 {time}에 실행",
+    "describeYearly": "매년 {months}월 {time}에 실행",
+    "describeCustom": "{expr} 식에 따라 실행"
   },
   "crypto": {
     "bitcoin": {
@@ -25072,7 +25080,20 @@
     "subtitle": "예약 작업 및 실행 로그 보기",
     "taskList": "작업 목록",
     "title": "스케줄 작업",
-    "total": "총 {total}개"
+    "total": "총 {total}개",
+    "cronTitle": "예약 작업",
+    "cronSubtitle": "Cron 예약을 시각적으로 편집",
+    "cronNew": "새로 만들기",
+    "cronLoadFailed": "불러오기 실패",
+    "cronLoadFailedDesc": "예약 작업 목록을 가져올 수 없습니다. 잠시 후 다시 시도해 주세요",
+    "cronEmpty": "예약 작업이 없습니다. 오른쪽 상단의 \"새로 만들기\"로 생성하세요",
+    "cronEnabled": "활성",
+    "cronDisabled": "중지됨",
+    "cronTaskStatus": "작업 상태",
+    "cronEdit": "편집",
+    "cronNextPreview": "다음 실행 미리보기",
+    "cronEditing": "편집 중",
+    "cronInvalidHint": "잘못된 표현식으로 실행 시간을 계산할 수 없습니다"
   },
   "search": {
     "clear": "지우기",
@@ -40597,7 +40618,14 @@
     "keepLocalOverwrite": "로컬 유지 및 클라우드 덮어쓰기",
     "adoptCloud": "클라우드 버전 사용",
     "saveFailed": "저장 실패",
-    "retry": "다시 시도"
+    "retry": "다시 시도",
+    "adapterActivateFailed": "현재 캔버스 동기화에 실패했습니다",
+    "adapterActiveFailed": "현재 캔버스 읽기에 실패했습니다",
+    "adapterListFailed": "캔버스 목록 불러오기에 실패했습니다",
+    "adapterCreateFailed": "캔버스 생성에 실패했습니다",
+    "adapterOpenFailed": "캔버스 열기에 실패했습니다",
+    "adapterSaveFailed": "캔버스 저장에 실패했습니다",
+    "adapterDeleteFailed": "캔버스 삭제에 실패했습니다"
   },
   "coveragePanel": {
     "platformFeishu": "Feishu",
@@ -41270,7 +41298,12 @@
     "highlightTitle": "텍스트 강조",
     "clearHighlightAria": "{name} 강조 지우기",
     "clearHighlight": "강조 지우기",
-    "cellHighlightAria": "{name} 텍스트 강조"
+    "cellHighlightAria": "{name} 텍스트 강조",
+    "verticalAlign": "세로 정렬",
+    "verticalAlignAria": "{name} 세로 정렬",
+    "verticalTop": "위쪽",
+    "verticalCenter": "가운데",
+    "verticalBottom": "아래쪽"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "스프레드시트를 읽지 못했습니다. 파일이 손상되지 않았는지 확인하세요.",

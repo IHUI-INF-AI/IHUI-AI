@@ -256,6 +256,7 @@ describe('pptx-revision', () => {
       color: '#111827',
       highlight: null,
       align: 'left',
+      verticalAlign: 'top',
       lineSpacing: 100,
       bullet: 'none',
     })
@@ -537,6 +538,43 @@ describe('pptx-revision', () => {
     const clearedXml = await zipCleared.file('ppt/slides/slide1.xml')!.async('string')
     expect(clearedXml).toContain('<a:buNone/>')
     expect(clearedXml).toContain('val="150000"')
+  })
+
+  it('写回文本框垂直对齐并支持切换为顶部、居中、底部', async () => {
+    const original = await makePptx()
+    const centered = await patchPptxEdits(original, {
+      textEdits: [
+        { slideIndex: 1, sourceIndex: 0, text: '旧标题', style: { verticalAlign: 'center' } },
+      ],
+    })
+    expect(centered.reason).toBeUndefined()
+    const centeredDeck = await parsePptxVisual(centered.bytes!.buffer as ArrayBuffer)
+    const centeredTitle = centeredDeck.slides[0]?.shapes[0]
+    expect(centeredTitle?.kind === 'text' && centeredTitle.alignY).toBe('center')
+    const zip = await JSZip.loadAsync(centered.bytes!)
+    const slideXml = await zip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(slideXml).toContain('anchor="ctr"')
+
+    const bottom = await patchPptxEdits(centered.bytes!, {
+      textEdits: [
+        { slideIndex: 1, sourceIndex: 0, text: '旧标题', style: { verticalAlign: 'bottom' } },
+      ],
+    })
+    const bottomDeck = await parsePptxVisual(bottom.bytes!.buffer as ArrayBuffer)
+    const bottomTitle = bottomDeck.slides[0]?.shapes[0]
+    expect(bottomTitle?.kind === 'text' && bottomTitle.alignY).toBe('bottom')
+
+    const top = await patchPptxEdits(bottom.bytes!, {
+      textEdits: [
+        { slideIndex: 1, sourceIndex: 0, text: '旧标题', style: { verticalAlign: 'top' } },
+      ],
+    })
+    const topDeck = await parsePptxVisual(top.bytes!.buffer as ArrayBuffer)
+    const topTitle = topDeck.slides[0]?.shapes[0]
+    expect(topTitle?.kind === 'text' && topTitle.alignY).toBe('top')
+    const topZip = await JSZip.loadAsync(top.bytes!)
+    const topXml = await topZip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(topXml).toContain('anchor="t"')
   })
 
   it('只改段落对齐时保留原字号与加粗，不影响其他文本框', async () => {

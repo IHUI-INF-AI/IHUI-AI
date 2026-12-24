@@ -12,8 +12,6 @@ interface ParsedCron {
   weekdayWildcard: boolean
 }
 
-const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六']
-
 function range(min: number, max: number, step = 1): number[] {
   const out: number[] = []
   for (let i = min; i <= max; i += step) out.push(i)
@@ -105,9 +103,21 @@ export function getNextRuns(expr: string, count = 5): Date[] {
   return res
 }
 
-export function describeCron(expr: string): string {
+type CronDescribeKey =
+  | 'describeInvalid'
+  | 'describeEveryDay'
+  | 'describeWeekRange'
+  | 'describeWeekday'
+  | 'describeWeekdays'
+  | 'describeMonthly'
+  | 'describeYearly'
+  | 'describeCustom'
+
+type CronTranslate = (key: CronDescribeKey, values?: Record<string, string | number>) => string
+
+export function describeCron(expr: string, t: CronTranslate, locale: string): string {
   const c = parseCron(expr)
-  if (!c) return '无效表达式'
+  if (!c) return t('describeInvalid')
   const parts = expr.trim().split(/\s+/)
   const df = parts[2] ?? '*'
   const mof = parts[3] ?? '*'
@@ -115,27 +125,34 @@ export function describeCron(expr: string): string {
   const m = c.minute
   const h = c.hour
   const time =
-    m.length === 1 && h.length === 1 && m[0] === 0
-      ? `${h[0]} 点`
-      : m.length === 1 && h.length === 1
-        ? `${h[0]}:${String(m[0]).padStart(2, '0')}`
-        : `${parts[1]}:${parts[0]}`
-  if (df === '*' && wf === '*' && mof === '*') return `每天 ${time} 执行`
+    m.length === 1 && h.length === 1
+      ? `${h[0]}:${m[0] === 0 ? '00' : String(m[0]).padStart(2, '0')}`
+      : `${parts[1]}:${parts[0]}`
+  const weekdayName = (w: number): string =>
+    Number.isInteger(w) && w >= 0 && w <= 6
+      ? new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(new Date(2024, 0, 7 + w))
+      : String(w)
+  const joinList = (items: string[]): string =>
+    items.join(locale.startsWith('zh') || locale.startsWith('ja') ? '、' : ', ')
+  if (df === '*' && wf === '*' && mof === '*') return t('describeEveryDay', { time })
   if (wf !== '*' && df === '*' && mof === '*') {
     if (wf.includes('-')) {
       const segs = wf.split('-')
       const a = parseInt(segs[0] ?? '', 10)
       const b = parseInt(segs[1] ?? '', 10)
-      return `每周${WEEKDAYS[a] ?? a}至周${WEEKDAYS[b] ?? b} ${time} 执行`
+      return t('describeWeekRange', { start: weekdayName(a), end: weekdayName(b), time })
     }
     if (c.weekday.length === 1) {
-      const w = c.weekday[0] ?? 0
-      return `每周${WEEKDAYS[w] ?? w} ${time} 执行`
+      return t('describeWeekday', { weekday: weekdayName(c.weekday[0] ?? 0), time })
     }
-    return `每周${c.weekday.map((w) => WEEKDAYS[w] ?? w).join('、')} ${time} 执行`
+    return t('describeWeekdays', { weekdays: joinList(c.weekday.map((w) => weekdayName(w))), time })
   }
-  if (df !== '*' && wf === '*' && mof === '*') return `每月 ${c.day.join('、')} 日 ${time} 执行`
-  if (mof !== '*' && df === '*' && wf === '*') return `每年 ${c.month.join('、')} 月 ${time} 执行`
-  return `按 ${expr} 执行`
+  if (df !== '*' && wf === '*' && mof === '*') {
+    return t('describeMonthly', { days: joinList(c.day.map(String)), time })
+  }
+  if (mof !== '*' && df === '*' && wf === '*') {
+    return t('describeYearly', { months: joinList(c.month.map(String)), time })
+  }
+  return t('describeCustom', { expr })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
