@@ -66,7 +66,7 @@ describe('表格公式重算', () => {
   it('循环引用显示错误，未支持的函数保留已有缓存显示', () => {
     const result = recalculateSpreadsheetSheet({
       ...makeSheet([
-        ['=B1', '=A1', '=XLOOKUP(A1,A1:B1,B1)'],
+        ['=B1', '=A1', '=FORECAST(A1,A1:B1)'],
         ['=ROUND(1.25,2)', '=MID("abcdef",2,3)', '=LEFT("中文abc",2)'],
       ]),
       rows: [
@@ -241,5 +241,57 @@ describe('表格公式重算', () => {
     const result = recalculateSpreadsheetWorkbook([first, second])
     expect(result[0]?.rows[0]?.[0]).toBe('#CIRC!')
     expect(result[1]?.rows[0]?.[0]).toBe('#CIRC!')
+  })
+
+  it('支持 XLOOKUP、LOOKUP、IFS、SWITCH、CHOOSE 与行列统计', () => {
+    const result = recalculateSpreadsheetSheet(
+      makeSheet([
+        ['10', '甲'],
+        ['20', '乙'],
+        ['30', '丙'],
+        [
+          '=XLOOKUP(20,A1:A3,B1:B3)',
+          '=XLOOKUP(25,A1:A3,B1:B3,"无",-1)',
+          '=XLOOKUP(25,A1:A3,B1:B3,"无",1)',
+          '=XLOOKUP(99,A1:A3,B1:B3,"无")',
+          '=XLOOKUP("乙",B1:B3,A1:A3)',
+          '=XLOOKUP("乙",B1:B3,A1:A3,0,0,-1)',
+          '=XLOOKUP("丙",B1:B3,A1:A3,0,0,-1)',
+          '=LOOKUP(25,A1:A3,B1:B3)',
+          '=IFS(A1>20,"大",A1>5,"中",TRUE,"小")',
+          '=IFS(A1>50,"大")',
+          '=SWITCH("乙","甲",1,"乙",2,3)',
+          '=SWITCH("丁","甲",1,"乙",2,"其他")',
+          '=CHOOSE(2,"一","二","三")',
+          '=CHOOSE(5,"一")',
+          '=ROWS(A1:B3)',
+          '=COLUMNS(A1:B3)',
+          '=RANK(20,A1:A3)',
+          '=RANK(10,A1:A3,1)',
+          '=RANK(99,A1:A3)',
+        ],
+      ]),
+    )
+    expect(result.rows[3]).toEqual([
+      '乙',
+      '乙',
+      '丙',
+      '无',
+      '20',
+      '20',
+      '30',
+      '乙',
+      '中',
+      '#N/A',
+      '2',
+      '其他',
+      '二',
+      '#VALUE!',
+      '3',
+      '2',
+      '2',
+      '1',
+      '#N/A',
+    ])
   })
 })

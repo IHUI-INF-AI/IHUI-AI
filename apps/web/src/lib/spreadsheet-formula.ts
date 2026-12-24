@@ -799,6 +799,152 @@ function evalLookupFunction(
     if (name === 'ISNUMBER') return typeof value === 'number'
     return typeof value === 'string'
   }
+  if (name === 'IFS') {
+    if (args.length < 2 || args.length % 2 !== 0) return errorOf('#VALUE!')
+    for (let index = 0; index < args.length; index += 2) {
+      const condition = firstValue(args[index]!, context)
+      if (isError(condition)) return condition
+      const truthy = toBoolean(condition)
+      if (isError(truthy)) return truthy
+      if (truthy) return firstValue(args[index + 1]!, context)
+    }
+    return errorOf('#N/A')
+  }
+  if (name === 'SWITCH') {
+    if (args.length < 3) return errorOf('#VALUE!')
+    const expression = firstValue(args[0]!, context)
+    if (isError(expression)) return expression
+    let index = 1
+    for (; index + 1 < args.length; index += 2) {
+      const candidate = firstValue(args[index]!, context)
+      if (isError(candidate)) return candidate
+      if (valuesEqual(expression, candidate)) return firstValue(args[index + 1]!, context)
+    }
+    if (index < args.length) return firstValue(args[index]!, context)
+    return errorOf('#N/A')
+  }
+  if (name === 'CHOOSE') {
+    if (args.length < 2) return errorOf('#VALUE!')
+    const indexValue = firstValue(args[0]!, context)
+    if (isError(indexValue)) return indexValue
+    const indexNumber = toNumber(indexValue)
+    if (isError(indexNumber)) return indexNumber
+    const index = Math.trunc(indexNumber)
+    if (index < 1 || index >= args.length) return errorOf('#VALUE!')
+    return firstValue(args[index]!, context)
+  }
+  if (name === 'XLOOKUP') {
+    if (args.length < 3) return errorOf('#VALUE!')
+    const lookup = firstValue(args[0]!, context)
+    if (isError(lookup)) return lookup
+    const lookupRange = evalRangeArg(args[1]!, context)
+    if (isError(lookupRange)) return lookupRange
+    const returnRange = evalRangeArg(args[2]!, context)
+    if (isError(returnRange)) return returnRange
+    if (lookupRange.length !== returnRange.length) return errorOf('#VALUE!')
+    const matchModeValue = args[4] ? firstValue(args[4], context) : 0
+    if (isError(matchModeValue)) return matchModeValue
+    const matchModeRaw = toNumber(matchModeValue)
+    if (isError(matchModeRaw)) return matchModeRaw
+    const matchMode = Math.trunc(matchModeRaw)
+    const searchModeValue = args[5] ? firstValue(args[5], context) : 1
+    if (isError(searchModeValue)) return searchModeValue
+    const searchModeRaw = toNumber(searchModeValue)
+    if (isError(searchModeRaw)) return searchModeRaw
+    const reverse = Math.trunc(searchModeRaw) === -1
+    let bestIndex = -1
+    const start = reverse ? lookupRange.length - 1 : 0
+    const end = reverse ? -1 : lookupRange.length
+    const step = reverse ? -1 : 1
+    if (matchMode === 0 || matchMode === 2) {
+      for (let index = start; index !== end; index += step) {
+        const candidate = lookupRange[index] ?? null
+        if (isError(candidate)) continue
+        const matched =
+          matchMode === 2 && typeof lookup === 'string' && /[*?]/.test(lookup)
+            ? typeof candidate === 'string'
+              ? wildcardMatches(candidate, lookup)
+              : false
+            : valuesEqual(candidate, lookup)
+        if (matched) {
+          bestIndex = index
+          break
+        }
+      }
+    } else if (matchMode === -1 || matchMode === 1) {
+      let bestCandidate: EvalValue = null
+      for (let index = 0; index < lookupRange.length; index += 1) {
+        const candidate = lookupRange[index] ?? null
+        const cmp = compareForLookup(candidate, lookup)
+        if (cmp === null) continue
+        if (cmp === 0) {
+          bestIndex = index
+          break
+        }
+        const qualifies = matchMode === -1 ? cmp < 0 : cmp > 0
+        if (!qualifies) continue
+        if (bestIndex < 0) {
+          bestIndex = index
+          bestCandidate = candidate
+          continue
+        }
+        const better = compareForLookup(candidate, bestCandidate)
+        if (better === null) continue
+        if (matchMode === -1 ? better > 0 : better < 0) {
+          bestIndex = index
+          bestCandidate = candidate
+        }
+      }
+    } else {
+      return errorOf('#VALUE!')
+    }
+    if (bestIndex < 0) {
+      return args[3] ? firstValue(args[3], context) : errorOf('#N/A')
+    }
+    return returnRange[bestIndex] ?? null
+  }
+  if (name === 'LOOKUP') {
+    if (args.length < 2) return errorOf('#VALUE!')
+    const lookup = firstValue(args[0]!, context)
+    if (isError(lookup)) return lookup
+    const lookupRange = evalRangeArg(args[1]!, context)
+    if (isError(lookupRange)) return lookupRange
+    const resultRange = args[2] ? evalRangeArg(args[2]!, context) : lookupRange
+    if (isError(resultRange)) return resultRange
+    let best = -1
+    for (let index = 0; index < lookupRange.length; index += 1) {
+      const cmp = compareForLookup(lookupRange[index] ?? null, lookup)
+      if (cmp === null) continue
+      if (cmp <= 0) best = index
+      else break
+    }
+    return best >= 0 ? (resultRange[best] ?? null) : errorOf('#N/A')
+  }
+  if (name === 'ROWS' || name === 'COLUMNS') {
+    if (!args[0]) return errorOf('#VALUE!')
+    const matrix = evalMatrix(args[0], context)
+    if (isError(matrix)) return matrix
+    return name === 'ROWS' ? matrix.length : (matrix[0]?.length ?? 0)
+  }
+  if (name === 'RANK' || name === 'RANK.EQ') {
+    if (args.length < 2) return errorOf('#VALUE!')
+    const numberValue = firstValue(args[0]!, context)
+    if (isError(numberValue)) return numberValue
+    const number = toNumber(numberValue)
+    if (isError(number)) return number
+    const range = evalRangeArg(args[1]!, context)
+    if (isError(range)) return range
+    const numbers = numericValues(range)
+    if (isError(numbers)) return numbers
+    if (!numbers.some((value) => value === number)) return errorOf('#N/A')
+    const orderValue = args[2] ? firstValue(args[2], context) : 0
+    if (isError(orderValue)) return orderValue
+    const orderRaw = toNumber(orderValue)
+    if (isError(orderRaw)) return orderRaw
+    const ascending = Math.trunc(orderRaw) !== 0
+    const better = numbers.filter((value) => (ascending ? value < number : value > number))
+    return better.length + 1
+  }
   if (name === 'SUMIF' || name === 'COUNTIF' || name === 'AVERAGEIF') {
     if (!args[0] || !args[1]) return errorOf('#VALUE!')
     const range = evalRangeArg(args[0], context)
@@ -1040,6 +1186,15 @@ const SUPPORTED_FUNCTIONS = new Set([
   'IF',
   'IFERROR',
   'IFNA',
+  'IFS',
+  'SWITCH',
+  'CHOOSE',
+  'XLOOKUP',
+  'LOOKUP',
+  'ROWS',
+  'COLUMNS',
+  'RANK',
+  'RANK.EQ',
   'NA',
   'SUMPRODUCT',
   'SUMIF',
