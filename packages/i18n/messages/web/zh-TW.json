@@ -10654,6 +10654,28 @@
       "selectPlaceholder": "請選擇",
       "submitting": "送出中…",
       "submit": "送出"
+    },
+    "pluginInstalledRow": {
+      "invalidJson": "options 不是合法 JSON",
+      "mustObject": "options 必須是 JSON 物件",
+      "enabled": "已啟用",
+      "disabled": "已停用",
+      "saving": "儲存中…",
+      "disable": "停用",
+      "enable": "啟用",
+      "collapse": "收起設定",
+      "configure": "設定",
+      "updating": "更新中…",
+      "update": "更新",
+      "uninstalling": "解除安裝中…",
+      "uninstall": "解除安裝",
+      "presetHelp": "內建提示詞預設（選一套自動填入 system_prompt、preset_id 並啟用；mode / agents 等可在下方 JSON 裡繼續改）",
+      "presetAria": "{name} 提示詞預設",
+      "manualOption": "手動填寫（不使用預設）",
+      "presetOption": "{name}（{chars} 字）",
+      "loadingPresets": "正在讀取外掛內建提示詞預設…",
+      "saveConfig": "儲存設定",
+      "saveHint": "儲存後經中介層 ctx.options 下發"
     }
   },
   "connectors": {

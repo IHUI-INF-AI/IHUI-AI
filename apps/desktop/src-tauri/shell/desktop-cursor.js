@@ -18,19 +18,6 @@
     drag: '正在拖动',
     type: '正在输入'
   };
-  var labelAi = document.createElement('span');
-  labelAi.className = 'label-ai';
-  labelAi.textContent = 'AI';
-  var labelText = document.createElement('span');
-  labelText.className = 'label-text';
-  if (label) {
-    label.textContent = '';
-    label.appendChild(labelAi);
-    label.appendChild(labelText);
-  }
-  function renderLabel(text) {
-    labelText.textContent = text;
-  }
   function normalized(kind) {
     return ['click', 'scroll', 'move', 'drag', 'type'].indexOf(kind) >= 0 ? kind : 'click';
   }
@@ -39,7 +26,7 @@
     if (seq) lastSeq = seq;
     lastKind = normalized(kind);
     stage.dataset.kind = lastKind;
-    renderLabel(labels[lastKind]);
+    if (label) label.textContent = labels[lastKind];
     stage.classList.remove('play');
     void stage.offsetWidth;
     stage.classList.add('play');
