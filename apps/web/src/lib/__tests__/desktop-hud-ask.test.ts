@@ -3,7 +3,13 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { appendHudAsk, HUD_ASK_EVENT, requestHudAskDraft } from '@/lib/desktop-hud-ask'
+import {
+  appendHudAsk,
+  HUD_ASK_EVENT,
+  requestHudAskDraft,
+  storePendingHudAsk,
+  takePendingHudAskRequest,
+} from '@/lib/desktop-hud-ask'
 
 describe('HUD 未命中口令 → 对话输入框草稿', () => {
   it('空输入框直接填入,已有草稿则追加', () => {
@@ -29,5 +35,16 @@ describe('HUD 未命中口令 → 对话输入框草稿', () => {
       window.removeEventListener(HUD_ASK_EVENT, onAsk)
     }
     expect(received).toEqual(['把会议纪要整理成三条要点'])
+  })
+
+  it('待命打字开场的 autoSend 标记跨页面只随这一条请求暂存,取出即清', () => {
+    storePendingHudAsk('帮我整理桌面上的文件', true)
+    expect(takePendingHudAskRequest()).toEqual({ text: '帮我整理桌面上的文件', autoSend: true })
+    expect(takePendingHudAskRequest()).toBeNull()
+
+    // 普通口令/语音转写仍只转草稿,不继承上一次的自动发送标记。
+    storePendingHudAsk('把三条要点整理成待办', false)
+    expect(takePendingHudAskRequest()).toEqual({ text: '把三条要点整理成待办', autoSend: false })
+    expect(takePendingHudAskRequest()).toBeNull()
   })
 })

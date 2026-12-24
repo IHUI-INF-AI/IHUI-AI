@@ -13,7 +13,7 @@ import { useTranslations } from 'next-intl'
 import type { ChatAttachmentInput } from '@ihui/types'
 
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
-import { appendHudAsk, takePendingHudAsk } from '@/lib/desktop-hud-ask'
+import { appendHudAsk, takePendingHudAskRequest } from '@/lib/desktop-hud-ask'
 import {
   matchesVoiceDraftSnapshot,
   VOICE_DRAFT_CONSUME_EVENT,
@@ -418,12 +418,17 @@ export function useMessageInputController(props: MessageInputProps) {
 
   const inputCoreRef = React.useRef<WebInputCoreHandle>(null)
 
-  // 桌面协作条 HUD 未命中本地口令时,把原话放进根窗格输入框(不自动发送,用户可改再发)。
+  // 桌面协作条 HUD 未命中本地口令时,把原话放进根窗格输入框(默认不自动发送,用户可改再发);
+  // 待命打字开场传 autoSend=true 时复用既有 draftInput+draftAutoSend 自动发送 effect,不另造提交链。
   React.useEffect(() => {
     if (!matchesPaneEvent(null, paneId)) return
-    const applyHudAsk = (raw: string) => {
+    const applyHudAsk = (raw: string, autoSend = false) => {
       const next = raw.trim()
       if (!next) return
+      if (autoSend) {
+        chatStore.setState({ draftInput: next, draftAutoSend: true })
+        return
+      }
       setValue((prev) => appendHudAsk(prev, next))
       requestAnimationFrame(() => {
         inputCoreRef.current?.focus()
@@ -431,15 +436,17 @@ export function useMessageInputController(props: MessageInputProps) {
       })
     }
     const onHudAsk = (event: Event) => {
-      const detail = (event as CustomEvent<{ text?: string; paneId?: string | null }>).detail
+      const detail = (
+        event as CustomEvent<{ text?: string; paneId?: string | null; autoSend?: boolean }>
+      ).detail
       if (!matchesPaneEvent(detail?.paneId, paneId)) return
-      applyHudAsk(detail?.text ?? '')
+      applyHudAsk(detail?.text ?? '', detail?.autoSend === true)
     }
     window.addEventListener('ihui:hud-ask', onHudAsk as EventListener)
-    const pending = takePendingHudAsk()
-    if (pending) applyHudAsk(pending)
+    const pending = takePendingHudAskRequest()
+    if (pending) applyHudAsk(pending.text, pending.autoSend)
     return () => window.removeEventListener('ihui:hud-ask', onHudAsk as EventListener)
-  }, [paneId])
+  }, [paneId, chatStore])
 
   // 语音胶囊←主输入框草稿:查询只读回填;语音文字回合发送成功后再按窗格+原文核对清空(迁走草稿)。
   React.useEffect(() => {

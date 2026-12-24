@@ -1590,9 +1590,15 @@ export function WebWorkPanel() {
           listen('desktop-ai-timeline-open', () => {
             if (alive) openAiTimeline()
           }),
-          listen<{ text?: string }>('desktop-hud-ask', (event) => {
+          listen<{ text?: string; autoSend?: boolean }>('desktop-hud-ask', (event) => {
             const text = event.payload?.text?.trim()
-            if (text) window.dispatchEvent(new CustomEvent('ihui:hud-ask', { detail: { text } }))
+            if (text) {
+              window.dispatchEvent(
+                new CustomEvent('ihui:hud-ask', {
+                  detail: { text, autoSend: event.payload?.autoSend === true },
+                }),
+              )
+            }
           }),
         ]),
       )

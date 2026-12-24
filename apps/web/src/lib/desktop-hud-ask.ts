@@ -4,7 +4,10 @@
 /** 桌面协作条 HUD 本地口令未命中时转交主窗口对话输入框的窄桥(平台独占:Windows 桌面端)。 */
 
 export const HUD_ASK_PENDING_KEY = 'ihui.hud-pending-ask'
+export const HUD_ASK_PENDING_AUTO_KEY = 'ihui.hud-pending-ask-auto'
 export const HUD_ASK_EVENT = 'ihui:hud-ask'
+
+export type PendingHudAskRequest = { text: string; autoSend: boolean }
 
 /** 把语音转写或 HUD 原话投递给主窗口输入框草稿;复用既有 ihui:hud-ask 事件,不改请求或自动发送。 */
 export function requestHudAskDraft(text: string): boolean {
@@ -25,22 +28,31 @@ export function appendHudAsk(current: string, incoming: string): string {
   return `${base} ${next}`
 }
 
-export function storePendingHudAsk(text: string): void {
+/** autoSend 仅在待命打字开场命中后为 true;普通 HUD 口令/语音转写保持只转草稿不自动发送。 */
+export function storePendingHudAsk(text: string, autoSend = false): void {
   const value = text.trim()
   if (!value) return
   try {
     sessionStorage.setItem(HUD_ASK_PENDING_KEY, value)
+    if (autoSend) sessionStorage.setItem(HUD_ASK_PENDING_AUTO_KEY, '1')
+    else sessionStorage.removeItem(HUD_ASK_PENDING_AUTO_KEY)
   } catch {
     /* 无会话存储时只走同页事件 */
   }
 }
 
-export function takePendingHudAsk(): string | null {
+export function takePendingHudAskRequest(): PendingHudAskRequest | null {
   try {
     const value = sessionStorage.getItem(HUD_ASK_PENDING_KEY)?.trim()
+    const autoSend = sessionStorage.getItem(HUD_ASK_PENDING_AUTO_KEY) === '1'
     sessionStorage.removeItem(HUD_ASK_PENDING_KEY)
-    return value || null
+    sessionStorage.removeItem(HUD_ASK_PENDING_AUTO_KEY)
+    return value ? { text: value, autoSend } : null
   } catch {
     return null
   }
+}
+
+export function takePendingHudAsk(): string | null {
+  return takePendingHudAskRequest()?.text ?? null
 }
