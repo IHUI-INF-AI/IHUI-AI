@@ -25,6 +25,13 @@ import { downloadBlob } from '@/lib/download'
 import { DocxReviewDialog } from './docx-review-dialog'
 import { readImageFileAsDataUrl } from '@/lib/office-image'
 import {
+  patchDocxContentControls,
+  readDocxContentControls,
+  type DocxContentControl,
+  type DocxContentControlKind,
+  type DocxNewContentControl,
+} from '@/lib/docx-content-controls'
+import {
   extractDocxExtras,
   patchDocxExtras,
   type DocxExtras,
@@ -563,6 +570,15 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
   const [footnoteParagraph, setFootnoteParagraph] = React.useState(1)
   const [footnoteText, setFootnoteText] = React.useState('')
   const [tocEnabled, setTocEnabled] = React.useState(false)
+  const [contentControls, setContentControls] = React.useState<DocxContentControl[]>([])
+  const [controlDrafts, setControlDrafts] = React.useState<
+    Record<number, { checked?: boolean; value?: string }>
+  >({})
+  const [newControlKind, setNewControlKind] = React.useState<DocxContentControlKind>('checkbox')
+  const [newControlTitle, setNewControlTitle] = React.useState('')
+  const [newControlValue, setNewControlValue] = React.useState('')
+  const [newControlOptions, setNewControlOptions] = React.useState('')
+  const [pendingControls, setPendingControls] = React.useState<DocxNewContentControl[]>([])
   const [tableDrafts, setTableDrafts] = React.useState<Record<number, UiTableDraft>>({})
   const [activeTableCell, setActiveTableCell] = React.useState<{
     tableIndex: number
@@ -609,6 +625,13 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
     setFootnoteParagraph(1)
     setFootnoteText('')
     setTocEnabled(false)
+    setContentControls([])
+    setControlDrafts({})
+    setNewControlKind('checkbox')
+    setNewControlTitle('')
+    setNewControlValue('')
+    setNewControlOptions('')
+    setPendingControls([])
     setTableDrafts({})
     setActiveTableCell(null)
     setOriginalImageSources([])
@@ -650,9 +673,11 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
         setSectionCount(seed.sectionCount)
         setSectionBreakParagraph(1)
         const loadedExtras = await extractDocxExtras(bytes)
+        const loadedControls = await readDocxContentControls(bytes)
         if (cancelled) return
         setExtras(loadedExtras)
         setTocEnabled(loadedExtras.hasToc)
+        setContentControls(loadedControls)
       })
       .catch(() => {
         if (!cancelled) setLoadError(t('reasonReadFailed'))
@@ -1574,6 +1599,82 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
     tocEnabled,
   ])
 
+  const controlCheckedOf = (control: DocxContentControl): boolean =>
+    controlDrafts[control.index]?.checked ?? control.checked === true
+
+  const controlValueOf = (control: DocxContentControl): string =>
+    controlDrafts[control.index]?.value ?? control.value
+
+  const setControlChecked = (control: DocxContentControl, checked: boolean) => {
+    setControlDrafts((prev) => ({
+      ...prev,
+      [control.index]: { ...prev[control.index], checked },
+    }))
+  }
+
+  const setControlValue = (control: DocxContentControl, value: string) => {
+    setControlDrafts((prev) => ({
+      ...prev,
+      [control.index]: { ...prev[control.index], value },
+    }))
+  }
+
+  const addPendingControl = () => {
+    const title = newControlTitle.trim()
+    if (newControlKind === 'checkbox') {
+      setPendingControls((prev) => [
+        ...prev,
+        { kind: 'checkbox', title, checked: newControlValue === '1' },
+      ])
+    } else if (newControlKind === 'dropdown') {
+      const options = newControlOptions
+        .split(/[,，\n]/)
+        .map((option) => option.trim())
+        .filter(Boolean)
+      if (options.length === 0) return
+      const requested = newControlValue.trim()
+      const value = options.includes(requested) ? requested : options[0]!
+      setPendingControls((prev) => [...prev, { kind: 'dropdown', title, options, value }])
+    } else {
+      setPendingControls((prev) => [
+        ...prev,
+        { kind: newControlKind, title, value: newControlValue.trim() },
+      ])
+    }
+    setNewControlTitle('')
+    setNewControlValue('')
+    setNewControlOptions('')
+  }
+
+  const controlKindLabel = (kind: DocxContentControlKind): string =>
+    kind === 'checkbox'
+      ? t('controlCheckbox')
+      : kind === 'dropdown'
+        ? t('controlDropdown')
+        : kind === 'date'
+          ? t('controlDate')
+          : t('controlText')
+
+  const controlEdits = React.useMemo(() => {
+    const edits: Array<{ index: number; value?: string; checked?: boolean }> = []
+    for (const control of contentControls) {
+      const draft = controlDrafts[control.index]
+      if (!draft) continue
+      if (control.kind === 'checkbox') {
+        const checked = draft.checked ?? control.checked === true
+        if (checked !== (control.checked === true)) edits.push({ index: control.index, checked })
+      } else if (draft.value !== undefined && draft.value !== control.value) {
+        edits.push({ index: control.index, value: draft.value })
+      }
+    }
+    return edits
+  }, [contentControls, controlDrafts])
+
+  const controlPatch =
+    controlEdits.length + pendingControls.length > 0
+      ? { edits: controlEdits, inserts: pendingControls }
+      : undefined
+
   const save = async () => {
     if (!originalBytes || saving) return
     setSaving(true)
@@ -1585,7 +1686,8 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
         imageChanges === 0 &&
         modifiedTables.length === 0 &&
         !pageLayoutPatch &&
-        !extrasPatch
+        !extrasPatch &&
+        !controlPatch
       ) {
         toast.error(t('emptySaveError'))
         return
@@ -1687,6 +1789,14 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
           return
         }
         finalBytes = extrasResult.bytes
+      }
+      if (controlPatch) {
+        const controlResult = await patchDocxContentControls(finalBytes, controlPatch)
+        if (!controlResult.bytes) {
+          toast.error(t('reasonSaveFailed'))
+          return
+        }
+        finalBytes = controlResult.bytes
       }
       const copy = new Uint8Array(finalBytes.byteLength)
       copy.set(finalBytes)
@@ -3357,6 +3467,177 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                   {t('tocToggle')}
                 </label>
               </div>
+            </div>
+
+            <div
+              className="mb-4 rounded-lg border border-border bg-background p-3"
+              data-testid="doc-edit-controls"
+            >
+              <div className="mb-2 flex flex-wrap items-center gap-2 text-label">
+                <span className="font-medium text-foreground">{t('contentControlsSection')}</span>
+                <span className="text-size-badge text-muted-foreground">
+                  {t('controlCount', { count: contentControls.length + pendingControls.length })}
+                </span>
+              </div>
+              {contentControls.length === 0 ? (
+                <p className="text-size-badge text-muted-foreground">{t('noContentControls')}</p>
+              ) : (
+                <ul className="space-y-2 text-size-badge">
+                  {contentControls.map((control) => {
+                    const label = control.title || controlKindLabel(control.kind)
+                    return (
+                      <li
+                        key={control.index}
+                        data-testid={`doc-edit-control-${control.index}`}
+                        className="flex flex-wrap items-center gap-2 rounded border border-border px-2 py-1.5"
+                      >
+                        <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-muted-foreground">
+                          {controlKindLabel(control.kind)}
+                        </span>
+                        <span className="min-w-0 flex-1 truncate font-medium text-foreground">
+                          {label}
+                        </span>
+                        {control.kind === 'checkbox' ? (
+                          <input
+                            type="checkbox"
+                            checked={controlCheckedOf(control)}
+                            onChange={(event) => setControlChecked(control, event.target.checked)}
+                            data-testid={`doc-edit-control-check-${control.index}`}
+                            className="h-3.5 w-3.5 rounded border-border"
+                          />
+                        ) : control.kind === 'dropdown' ? (
+                          <select
+                            value={controlValueOf(control)}
+                            onChange={(event) => setControlValue(control, event.target.value)}
+                            data-testid={`doc-edit-control-select-${control.index}`}
+                            className="h-7 min-w-28 rounded border border-border bg-background px-2 text-size-badge text-foreground"
+                          >
+                            {(control.options ?? []).map((option) => (
+                              <option key={option} value={option}>
+                                {option}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <input
+                            type={control.kind === 'date' ? 'date' : 'text'}
+                            value={controlValueOf(control)}
+                            onChange={(event) => setControlValue(control, event.target.value)}
+                            data-testid={`doc-edit-control-input-${control.index}`}
+                            className="h-7 min-w-36 rounded border border-border bg-background px-2 text-size-badge text-foreground"
+                          />
+                        )}
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+              <div className="mt-3 flex flex-wrap items-end gap-2 border-t border-border pt-2 text-size-badge">
+                <label className="flex flex-col gap-1 text-muted-foreground">
+                  {t('controlType')}
+                  <select
+                    value={newControlKind}
+                    onChange={(event) => {
+                      setNewControlKind(event.target.value as DocxContentControlKind)
+                      setNewControlValue('')
+                    }}
+                    data-testid="doc-edit-control-kind"
+                    className="h-7 rounded border border-border bg-background px-2 text-size-badge text-foreground"
+                  >
+                    <option value="checkbox">{t('controlCheckbox')}</option>
+                    <option value="dropdown">{t('controlDropdown')}</option>
+                    <option value="text">{t('controlText')}</option>
+                    <option value="date">{t('controlDate')}</option>
+                  </select>
+                </label>
+                <label className="flex min-w-32 flex-1 flex-col gap-1 text-muted-foreground">
+                  {t('controlTitle')}
+                  <input
+                    value={newControlTitle}
+                    onChange={(event) => setNewControlTitle(event.target.value)}
+                    data-testid="doc-edit-control-title"
+                    className="h-7 w-full rounded border border-border bg-background px-2 text-size-badge text-foreground"
+                  />
+                </label>
+                {newControlKind === 'checkbox' ? (
+                  <label className="flex h-7 items-center gap-1.5 text-muted-foreground">
+                    <input
+                      type="checkbox"
+                      checked={newControlValue === '1'}
+                      onChange={(event) => setNewControlValue(event.target.checked ? '1' : '0')}
+                      data-testid="doc-edit-control-checked-new"
+                      className="h-3.5 w-3.5 rounded border-border"
+                    />
+                    {t('controlDefaultChecked')}
+                  </label>
+                ) : null}
+                {newControlKind === 'dropdown' ? (
+                  <label className="flex min-w-32 flex-1 flex-col gap-1 text-muted-foreground">
+                    {t('controlOptions')}
+                    <input
+                      value={newControlOptions}
+                      onChange={(event) => setNewControlOptions(event.target.value)}
+                      placeholder={t('controlOptionsPlaceholder')}
+                      data-testid="doc-edit-control-options"
+                      className="h-7 w-full rounded border border-border bg-background px-2 text-size-badge text-foreground"
+                    />
+                  </label>
+                ) : null}
+                {newControlKind !== 'checkbox' ? (
+                  <label className="flex min-w-28 flex-col gap-1 text-muted-foreground">
+                    {t('controlValue')}
+                    <input
+                      type={newControlKind === 'date' ? 'date' : 'text'}
+                      value={newControlValue}
+                      onChange={(event) => setNewControlValue(event.target.value)}
+                      data-testid="doc-edit-control-value"
+                      className="h-7 w-full rounded border border-border bg-background px-2 text-size-badge text-foreground"
+                    />
+                  </label>
+                ) : null}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={addPendingControl}
+                  disabled={newControlKind === 'dropdown' && !newControlOptions.trim()}
+                  data-testid="doc-edit-control-add"
+                  className="h-7"
+                >
+                  {t('insertControl')}
+                </Button>
+              </div>
+              {pendingControls.length > 0 ? (
+                <ul className="mt-2 space-y-1 text-size-badge">
+                  {pendingControls.map((control, index) => (
+                    <li
+                      key={`${control.kind}-${index}`}
+                      data-testid={`doc-edit-control-pending-${index}`}
+                      className="flex items-center justify-between gap-2 rounded border border-dashed border-border px-2 py-1"
+                    >
+                      <span className="min-w-0 flex-1 truncate">
+                        {controlKindLabel(control.kind)} · {control.title || t('untitled')}
+                        {control.kind === 'checkbox'
+                          ? control.checked
+                            ? ` · ${t('controlChecked')}`
+                            : ''
+                          : control.value
+                            ? ` · ${control.value}`
+                            : ''}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPendingControls((prev) => prev.filter((_, i) => i !== index))
+                        }
+                        data-testid={`doc-edit-control-remove-${index}`}
+                        className="shrink-0 rounded border border-border px-2 py-0.5 text-muted-foreground hover:bg-muted hover:text-destructive"
+                      >
+                        {t('removeControl')}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
             </div>
 
             <div

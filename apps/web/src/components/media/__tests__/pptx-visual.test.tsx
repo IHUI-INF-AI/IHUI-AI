@@ -77,7 +77,13 @@ function shapeXml(options: {
   </p:sp>`
 }
 
-async function makePptx(options: { readonly gradient?: boolean } = {}): Promise<ArrayBuffer> {
+async function makePptx(
+  options: {
+    readonly gradient?: boolean
+    readonly hideSlide1?: boolean
+    readonly slide2Transition?: string
+  } = {},
+): Promise<ArrayBuffer> {
   const zip = new JSZip()
   zip.file(
     'ppt/presentation.xml',
@@ -95,7 +101,7 @@ async function makePptx(options: { readonly gradient?: boolean } = {}): Promise<
   )
   zip.file(
     'ppt/slides/slide1.xml',
-    `<?xml version="1.0"?><p:sld ${NS}><p:cSld>
+    `<?xml version="1.0"?><p:sld ${NS}${options.hideSlide1 ? ' show="0"' : ''}><p:cSld>
       <p:bg><p:bgPr><a:blipFill><a:blip r:embed="rIdBg"/></a:blipFill></p:bgPr></p:bg>
       <p:spTree>${shapeXml({
         name: '标题 1',
@@ -152,7 +158,7 @@ async function makePptx(options: { readonly gradient?: boolean } = {}): Promise<
       cy: 2746388,
       text: '第二页正文',
       size: 2000,
-    })}</p:spTree></p:cSld></p:sld>`,
+    })}</p:spTree></p:cSld>${options.slide2Transition ?? ''}</p:sld>`,
   )
   return zip.generateAsync({ type: 'arraybuffer' })
 }
@@ -340,6 +346,45 @@ describe('parsePptxVisual', () => {
 
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(screen.queryByTestId('pptx-slideshow-overlay')).toBeNull()
+  })
+
+  it('放映时跳过隐藏页并应用切换动画', async () => {
+    render(
+      <PptxPreview
+        data={await makePptx({
+          hideSlide1: true,
+          slide2Transition: '<p:transition spd="fast"><p:fade/></p:transition>',
+        })}
+      />,
+    )
+    await screen.findByTestId('pptx-visual-deck')
+    fireEvent.click(screen.getByTestId('pptx-slideshow-start'))
+    expect(screen.getByTestId('pptx-slideshow-counter').textContent).toBe('1 / 1')
+    const stage = screen.getByTestId('pptx-slideshow-slide')
+    expect(stage.textContent).toContain('第二页正文')
+    expect(stage.getAttribute('data-transition')).toBe('fade')
+    expect(screen.getByTestId('pptx-slideshow-animation').style.animation).toContain(
+      'pptx-slide-fade 200ms',
+    )
+    expect((screen.getByTestId('pptx-slideshow-next') as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('设置自动换片时间后放映会按设定秒数自动切到下一页', async () => {
+    render(
+      <PptxPreview
+        data={await makePptx({
+          slide2Transition: '<p:transition advTm="50"><p:cut/></p:transition>',
+        })}
+      />,
+    )
+    await screen.findByTestId('pptx-visual-deck')
+    fireEvent.click(screen.getByTestId('pptx-slideshow-start'))
+    expect(screen.getByTestId('pptx-slideshow-counter').textContent).toBe('1 / 2')
+    await waitFor(
+      () => expect(screen.getByTestId('pptx-slideshow-counter').textContent).toBe('2 / 2'),
+      { timeout: 1500 },
+    )
+    expect(screen.getByTestId('pptx-slideshow-slide').textContent).toContain('视觉标题')
   })
 
   it('退出放映按钮可关闭放映层', async () => {
