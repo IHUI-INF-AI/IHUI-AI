@@ -6,6 +6,7 @@ import {
 } from '../src/services/personal-pool-cost.js'
 import {
   isNonPublicZeroPriceModelRequest,
+  resolveRequestedExternalModel,
   type ExternalModelAccessRow,
 } from '../src/services/external-model-access.js'
 
@@ -141,5 +142,28 @@ describe('非公开零价模型别名外部调用拦截', () => {
 
   it('未知模型不在此规则内拦截（交给既有定价 fail-closed 链路）', () => {
     expect(isNonPublicZeroPriceModelRequest('not-exist-model', rows)).toBe(false)
+  })
+})
+
+describe('请求模型解析覆盖 Gemini 路径参数（2026-12-24 补漏）', () => {
+  it('优先取请求体 model，并去除首尾空白', () => {
+    expect(resolveRequestedExternalModel({ model: ' workbuddy/auto ' }, {})).toBe('workbuddy/auto')
+  })
+
+  it('请求体无 model 时取路径 modelAction 并去掉 :generateContent 动作后缀', () => {
+    expect(
+      resolveRequestedExternalModel({}, { modelAction: 'workbuddy/auto:generateContent' }),
+    ).toBe('workbuddy/auto')
+    expect(
+      resolveRequestedExternalModel({}, { modelAction: 'default:streamGenerateContent' }),
+    ).toBe('default')
+  })
+
+  it('普通路径参数 model 同样可识别；无模型信息返回 null', () => {
+    expect(resolveRequestedExternalModel(undefined, { model: 'balanced-model' })).toBe(
+      'balanced-model',
+    )
+    expect(resolveRequestedExternalModel({}, {})).toBeNull()
+    expect(resolveRequestedExternalModel(null, null)).toBeNull()
   })
 })
