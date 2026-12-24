@@ -57,6 +57,87 @@ function parseInlinePt(raw: string): number | null {
   return Math.round(pt * 10) / 10
 }
 
+function toHexColor(raw: string): string | null {
+  const value = raw.trim()
+  const hex = /^#?([0-9a-f]{6})$/i.exec(value)
+  if (hex) return `#${hex[1]!.toUpperCase()}`
+  const short = /^#?([0-9a-f]{3})$/i.exec(value)
+  if (short) {
+    const [r, g, b] = short[1]!.split('')
+    return `#${r}${r}${g}${g}${b}${b}`.toUpperCase()
+  }
+  const rgb = /^rgba?\(\s*([0-9.]+)\s*,\s*([0-9.]+)\s*,\s*([0-9.]+)/i.exec(value)
+  if (!rgb) return null
+  const channel = (part: string) =>
+    Math.max(0, Math.min(255, Math.round(Number(part))))
+      .toString(16)
+      .padStart(2, '0')
+  return `#${channel(rgb[1]!)}${channel(rgb[2]!)}${channel(rgb[3]!)}`.toUpperCase()
+}
+
+function firstCssFont(raw: string): string | null {
+  const first = raw.split(',')[0]?.replace(/['"]/g, '').trim()
+  if (!first) return null
+  const generic = new Set(['serif', 'sans-serif', 'monospace', 'cursive', 'fantasy', 'system-ui'])
+  return generic.has(first.toLowerCase()) ? null : first
+}
+
+/** 文档字符样式：字体、字号、文字颜色、高亮底色，统一输出为内联 span 样式供 Word 写回解析。 */
+const DocxTextStyleMark = Mark.create({
+  name: 'docxTextStyle',
+  addAttributes() {
+    return {
+      fontFamily: {
+        default: null,
+        parseHTML: (element) => firstCssFont(element.style.fontFamily),
+        renderHTML: () => ({}),
+      },
+      fontSize: {
+        default: null,
+        parseHTML: (element) => element.style.fontSize || null,
+        renderHTML: () => ({}),
+      },
+      color: {
+        default: null,
+        parseHTML: (element) => toHexColor(element.style.color),
+        renderHTML: () => ({}),
+      },
+      highlight: {
+        default: null,
+        parseHTML: (element) => toHexColor(element.style.backgroundColor),
+        renderHTML: () => ({}),
+      },
+    }
+  },
+  parseHTML() {
+    return [
+      {
+        tag: 'span[style]',
+        getAttrs: (element) => {
+          const style = (element as HTMLElement).style
+          return style.fontFamily || style.fontSize || style.color || style.backgroundColor
+            ? null
+            : false
+        },
+      },
+    ]
+  },
+  renderHTML({ mark }) {
+    const attrs = mark.attrs as Record<string, unknown>
+    const styles: string[] = []
+    if (hasValue(attrs.fontFamily)) {
+      const family = String(attrs.fontFamily)
+      styles.push(`font-family:${/\s/.test(family) ? `'${family.replace(/'/g, "\\'")}'` : family}`)
+    }
+    if (hasValue(attrs.fontSize)) styles.push(`font-size:${attrs.fontSize}`)
+    if (hasValue(attrs.color)) styles.push(`color:${attrs.color}`)
+    if (hasValue(attrs.highlight)) {
+      styles.push(`background-color:${attrs.highlight}`)
+    }
+    return styles.length > 0 ? ['span', { style: styles.join(';') }, 0] : ['span', 0]
+  },
+})
+
 function hasValue(value: unknown): boolean {
   return value !== null && value !== undefined
 }
@@ -165,6 +246,7 @@ export const TiptapRichText = React.memo(
         SuperscriptMark,
         SubscriptMark,
         DocxParagraphFormat,
+        DocxTextStyleMark,
         Image,
         Placeholder.configure({ placeholder: placeholder || t('richTextPlaceholder') }),
         TextAlign.configure({ types: ['heading', 'paragraph'] }),

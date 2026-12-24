@@ -17585,7 +17585,7 @@
       "fontFamily": "字体",
       "fontSize": "字号",
       "textColor": "文字颜色",
-      "highlightColor": "背景高亮",
+      "highlightColor": "高亮颜色",
       "lineHeight": "行距",
       "spaceBefore": "段前间距",
       "spaceAfter": "段后间距",
