@@ -8787,6 +8787,34 @@ _DESKTOP_ACT_ALLOWED_ACTIONS = frozenset(
 )
 
 
+async def _tool_desktop_active_window_snapshot(
+    *,
+    include_controls: bool = False,
+    include_windows: bool = False,
+    timeout: Any = None,
+) -> tuple[dict[str, Any] | None, str]:
+    """读取前台窗口(可选可见控件/窗口列表),返回 (窗口载荷, 错误文案)。
+
+    desktop_observe 与实时语音看屏共用这一个出口,不各自拼 active_window 参数
+    或重复解析回执形状(2026-12-25 第十九批)。
+    """
+    win_args: dict[str, Any] = {}
+    if timeout is not None:
+        win_args["timeout"] = timeout
+    if include_controls:
+        win_args["includeControls"] = True
+    if include_windows:
+        win_args["includeWindows"] = True
+    win = await _tool_agent_control("computer", "active_window", win_args)
+    if win.get("ok"):
+        inner = win.get("result")
+        data = inner.get("data", inner) if isinstance(inner, dict) else inner
+        if isinstance(data, dict):
+            return data, ""
+        return None, "读取前台窗口失败"
+    return None, str(win.get("error") or "读取前台窗口失败")
+
+
 async def _tool_desktop_observe(arguments: dict[str, Any]) -> dict[str, Any]:
     """看屏幕 + 读前台窗口:只读观察,一次调用给齐定位所需的两类信息。"""
     args = dict(arguments or {})
@@ -8798,21 +8826,15 @@ async def _tool_desktop_observe(arguments: dict[str, Any]) -> dict[str, Any]:
     shot = await _tool_agent_control("computer", "screenshot_screen", shot_args)
     shot["tool"] = "desktop_observe"
     if include_window:
-        win_args: dict[str, Any] = {}
-        if timeout is not None:
-            win_args["timeout"] = timeout
-        if include_controls:
-            win_args["includeControls"] = True
-        if include_windows:
-            win_args["includeWindows"] = True
-        win = await _tool_agent_control("computer", "active_window", win_args)
-        if win.get("ok"):
-            inner = win.get("result")
-            shot["activeWindow"] = (
-                inner.get("data", inner) if isinstance(inner, dict) else inner
-            )
+        active, error = await _tool_desktop_active_window_snapshot(
+            include_controls=include_controls,
+            include_windows=include_windows,
+            timeout=timeout,
+        )
+        if active is not None:
+            shot["activeWindow"] = active
         else:
-            shot["activeWindowError"] = win.get("error") or "读取前台窗口失败"
+            shot["activeWindowError"] = error
     return shot
 
 

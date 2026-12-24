@@ -1,0 +1,503 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+"""实时语音看前台窗口 + 桌面指令快判执行(2026-12-25 第十九批)的单元与协议测试。
+
+不触网、不调真模型、不真操作电脑:桌面端点与安全门走既有链路,这里只钉
+「什么时候读屏、读到的摘要怎么落地、桌面指令怎么进快判、失败怎么用人话收尾」。
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from app.routers import voice_stream
+from app.services import voice_desktop_actions
+
+_USER = "11111111-1111-4111-8111-111111111111"
+_USER2 = "33333333-3333-4333-8333-333333333333"
+
+
+def test_looks_like_desktop_command_positive_cases() -> None:
+    for text in (
+        "帮我打开记事本并输入你好",
+        "把记事本最小化",
+        "点击确定",
+        "能帮我打开记事本吗",
+        "在输入框里输入 hello",
+        "请把窗口最大化",
+        "切到浏览器",
+        "显示桌面",
+    ):
+        assert voice_desktop_actions.looks_like_desktop_command(text), text
+
+
+def test_looks_like_desktop_command_negative_cases() -> None:
+    for text in (
+        "怎么打开记事本",
+        "今天天气怎么样",
+        "你好",
+        "给我讲个笑话",
+        "为什么桌面图标不见了",
+        "打开记事本的步骤是什么",
+        "这是什么意思？",
+        "",
+        "啊" * (voice_desktop_actions.MAX_GOAL_CHARS + 1),
+    ):
+        assert not voice_desktop_actions.looks_like_desktop_command(text), text
+
+
+def test_needs_screen_context_positive_and_negative() -> None:
+    assert voice_desktop_actions.needs_screen_context("把记事本最小化")
+    assert voice_desktop_actions.needs_screen_context("我屏幕上现在是什么窗口")
+    assert voice_desktop_actions.needs_screen_context("这个按钮是干什么的")
+    assert not voice_desktop_actions.needs_screen_context("你好")
+    assert not voice_desktop_actions.needs_screen_context("帮我写一篇关于春天的作文")
+
+
+def test_summarize_active_window_lists_controls_and_caps_at_twelve() -> None:
+    window = {
+        "title": "无标题 - 记事本",
+        "appName": "记事本",
+        "controls": [
+            {"index": 1, "name": "确定", "type": "按钮"},
+            {"index": 1, "name": "确定", "type": "按钮"},
+            {"index": 2, "name": "取消", "type": "按钮"},
+            *[{"index": i, "name": f"按钮{i}", "type": "按钮"} for i in range(3, 20)],
+        ],
+    }
+    summary = voice_desktop_actions.summarize_active_window(window)
+    assert "前台窗口：「无标题 - 记事本」（应用：记事本）" in summary
+    assert "可见控件（序号对应 click_index）" in summary
+    assert "1:按钮「确定」" in summary
+    assert summary.count("按钮「确定」") == 1
+    assert summary.count("；") + 1 == voice_desktop_actions.MAX_VISIBLE_CONTROLS
+
+
+def test_summarize_active_window_privacy_shield_hides_title_and_controls() -> None:
+    window = {
+        "title": "银行密码 - 记事本",
+        "appName": "Chrome",
+        "controlsError": "隐私保护开启：密码输入框已拦截操作",
+        "controls": [{"index": 1, "name": "显示密码", "type": "按钮"}],
+    }
+    summary = voice_desktop_actions.summarize_active_window(window)
+    assert summary == "当前窗口受隐私保护，不能读取窗口内容和控件。"
+    assert "银行密码" not in summary and "Chrome" not in summary and "显示密码" not in summary
+
+
+def test_summarize_active_window_non_privacy_error_keeps_title() -> None:
+    summary = voice_desktop_actions.summarize_active_window(
+        {"title": "记事本", "appName": "记事本", "controlsError": "桌面端响应超时"}
+    )
+    assert "前台窗口：「记事本」（应用：记事本）" in summary
+    assert "暂时读不到" in summary and "桌面端响应超时" in summary
+
+
+def test_speak_desktop_success_is_conversational_and_never_reads_typed_text() -> None:
+    result = {
+        "ok": True,
+        "steps": [
+            {"index": 1, "action": "launch_app", "ok": True, "result": {"launched": "记事本"}},
+            {"index": 2, "action": "keyboard_type", "ok": True, "result": {"data": {"typed": "我的银行卡密码是123456"}}},
+            {"index": 3, "action": "click_label", "ok": True, "result": {"success": True, "data": {"clicked": "保存"}}},
+        ],
+    }
+    speech = voice_desktop_actions.speak_desktop_result(result)
+    assert speech == "好了，打开了「记事本」，输入了文字，点了「保存」。"
+    assert "123456" not in speech and "银行卡" not in speech
+
+
+def test_speak_desktop_success_caps_long_plan() -> None:
+    result = {
+        "ok": True,
+        "steps": [
+            {"index": 1, "action": "launch_app", "ok": True, "result": {"launched": "记事本"}},
+            {"index": 2, "action": "keyboard_type", "ok": True, "result": {}},
+            {"index": 3, "action": "keyboard_hotkey", "ok": True, "result": {}},
+            {"index": 4, "action": "screenshot_screen", "ok": True, "result": {}},
+            {"index": 5, "action": "mouse_click", "ok": True, "result": {}},
+        ],
+    }
+    speech = voice_desktop_actions.speak_desktop_result(result)
+    assert speech == "好了，打开了「记事本」，输入了文字，按了快捷键，等共 5 步。"
+
+
+def test_desktop_failure_reply_maps_error_codes_to_plain_chinese() -> None:
+    assert "确认" in voice_desktop_actions.desktop_failure_reply({"errorCode": "AWAITING_USER"})
+    takeover = voice_desktop_actions.desktop_failure_reply({"errorCode": "USER_TAKEOVER"})
+    assert "接管" in takeover and "继续" in takeover
+    assert "只教" in voice_desktop_actions.desktop_failure_reply({"errorCode": "GUIDE_ONLY"})
+    assert "演练" in voice_desktop_actions.desktop_failure_reply({"errorCode": "DRY_RUN"})
+    assert "隐私" in voice_desktop_actions.desktop_failure_reply({"errorCode": "PRIVACY_SHIELDED"})
+    plan_failed = voice_desktop_actions.desktop_failure_reply({"errorCode": "PLAN_FAILED"})
+    assert "没动你的电脑" in plan_failed
+    unknown = voice_desktop_actions.desktop_failure_reply({"errorCode": "SOMETHING_NEW"})
+    assert unknown == "这一步没做成，我先停手了。"
+    assert "SOMETHING_NEW" not in unknown
+
+
+def test_run_desktop_goal_binds_principal_and_passes_observation(monkeypatch) -> None:
+    from app.services import agent_security_prefs, mcp_server
+
+    captured: dict = {}
+
+    async def fake_desktop_act(arguments: dict) -> dict:
+        captured["arguments"] = dict(arguments)
+        captured["principal"] = agent_security_prefs.current_security_principal()
+        return {
+            "ok": True,
+            "steps": [
+                {"index": 1, "action": "launch_app", "ok": True, "result": {"launched": "记事本"}},
+            ],
+        }
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_desktop_act)
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal(
+            "打开记事本", user_id=_USER2, observation="前台窗口：「桌面」"
+        )
+    )
+    assert reply == "好了，打开了「记事本」。"
+    assert captured["arguments"] == {
+        "goal": "打开记事本",
+        "observation": "前台窗口：「桌面」",
+    }
+    assert captured["principal"] == _USER2
+
+
+def test_run_desktop_goal_returns_none_when_not_desktop_goal(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    async def fake_desktop_act(_arguments: dict) -> dict:
+        return {"ok": False, "errorCode": "NOT_DESKTOP_GOAL", "error": "not a desktop goal"}
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_desktop_act)
+    assert asyncio.run(voice_desktop_actions.run_desktop_goal("讲个笑话", user_id="u1")) is None
+
+
+def test_run_desktop_goal_failure_is_conversational(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    async def fake_desktop_act(_arguments: dict) -> dict:
+        return {"ok": False, "errorCode": "USER_TAKEOVER", "error": "user took over"}
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_desktop_act)
+    reply = asyncio.run(voice_desktop_actions.run_desktop_goal("打开记事本", user_id="u1"))
+    assert reply == voice_desktop_actions._FAILURE_REPLIES["USER_TAKEOVER"]
+    assert "USER_TAKEOVER" not in (reply or "")
+
+
+def test_run_desktop_goal_propagates_cancelled_error(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    async def fake_desktop_act(_arguments: dict) -> dict:
+        raise asyncio.CancelledError()
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_desktop_act)
+    with pytest.raises(asyncio.CancelledError):
+        asyncio.run(voice_desktop_actions.run_desktop_goal("打开记事本", user_id="u1"))
+
+
+def test_read_screen_context_reads_window_and_summarizes(monkeypatch) -> None:
+    from app.services import agent_security_prefs, mcp_server
+
+    captured: dict = {}
+
+    async def fake_snapshot(*, include_controls=False, include_windows=False, timeout=None):
+        captured["include_controls"] = include_controls
+        captured["timeout"] = timeout
+        captured["principal"] = agent_security_prefs.current_security_principal()
+        return {
+            "title": "无标题 - 记事本",
+            "appName": "记事本",
+            "controls": [{"index": 1, "name": "文件", "type": "菜单"}],
+        }, ""
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_active_window_snapshot", fake_snapshot)
+    context = asyncio.run(voice_desktop_actions.read_screen_context(_USER2))
+    assert captured == {"include_controls": True, "timeout": 2200, "principal": _USER2}
+    assert "前台窗口：「无标题 - 记事本」" in context
+    assert "1:菜单「文件」" in context
+
+
+def test_read_screen_context_failure_and_timeout_return_empty(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    async def failing(*_args, **_kwargs):
+        raise RuntimeError("desktop offline")
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_active_window_snapshot", failing)
+    assert asyncio.run(voice_desktop_actions.read_screen_context(_USER)) == ""
+
+    async def erroring(*_args, **_kwargs):
+        return None, "未连接"
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_active_window_snapshot", erroring)
+    assert asyncio.run(voice_desktop_actions.read_screen_context(_USER)) == ""
+
+
+def test_snapshot_helper_reuses_active_window_contract(monkeypatch) -> None:
+    import app.services.mcp_server as mcp_server
+
+    calls: list[tuple[str, str, dict]] = []
+
+    async def fake_agent_control(category: str, action: str, arguments: dict) -> dict:
+        calls.append((category, action, dict(arguments)))
+        return {
+            "ok": True,
+            "result": {"data": {"title": "记事本", "controls": [{"index": 1, "name": "确定"}]}},
+        }
+
+    monkeypatch.setattr(mcp_server, "_tool_agent_control", fake_agent_control)
+    window, error = asyncio.run(
+        mcp_server._tool_desktop_active_window_snapshot(
+            include_controls=True, include_windows=True, timeout=2200
+        )
+    )
+    assert error == ""
+    assert window and window["title"] == "记事本"
+    assert calls == [
+        (
+            "computer",
+            "active_window",
+            {"timeout": 2200, "includeControls": True, "includeWindows": True},
+        )
+    ]
+
+
+def test_prompt_with_screen_context_keeps_custom_instruction_boundary() -> None:
+    prompt = voice_stream._prompt_with_instructions(
+        "我屏幕上是什么", "回答尽量简短", "前台窗口：「记事本」"
+    )
+    assert "【用户长期自定义指令】" in prompt
+    assert "回答尽量简短" in prompt
+    assert "【当前屏幕观察" in prompt and "前台窗口：「记事本」" in prompt
+    assert prompt.index("【用户长期自定义指令】") < prompt.index("【当前屏幕观察")
+    assert "【用户本轮输入】\n我屏幕上是什么" in prompt
+    assert (
+        voice_stream._prompt_with_instructions("打开记事本", "")
+        == "打开记事本"
+    )
+
+
+def _make_ws_client(monkeypatch, sent_text: str = "你好") -> TestClient:
+    app = FastAPI()
+    app.include_router(voice_stream.router, prefix="/api")
+    monkeypatch.setattr(voice_stream, "verify_access_token", lambda _t: {"userId": _USER, "roleId": 1})
+
+    async def _fake_stt(_wav: bytes, _language):
+        return sent_text
+
+    async def _fake_tts(_text: str, _voice: str) -> bytes:
+        return b"ID3-fake-mp3"
+
+    async def _fake_thread(_u: str, _r: int) -> str:
+        return "th_voice_desk"
+
+    monkeypatch.setattr(voice_stream, "_stt", _fake_stt)
+    monkeypatch.setattr(voice_stream, "_tts", _fake_tts)
+    monkeypatch.setattr(voice_stream, "_new_thread", _fake_thread)
+    return TestClient(app)
+
+
+def _drive_text_turn(client: TestClient, text: str) -> list[dict]:
+    events: list[dict] = []
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        assert ws.receive_json()["type"] == "ready"
+        ws.send_json({"type": "start"})
+        assert ws.receive_json() == {"type": "started", "threadId": "th_voice_desk"}
+        ws.send_json({"type": "text", "text": text})
+        while True:
+            msg = ws.receive()
+            assert msg.get("type") == "websocket.send", f"连接提前关闭: {msg}"
+            if not msg.get("text"):
+                continue
+            ev = json.loads(msg["text"])
+            events.append(ev)
+            if ev["type"] == "turn_end":
+                break
+        ws.send_json({"type": "close"})
+        assert ws.receive_json()["type"] == "closed"
+    return events
+
+
+def test_ws_desktop_command_reads_screen_and_runs_desktop_goal(monkeypatch) -> None:
+    client = _make_ws_client(monkeypatch)
+    direct_calls: list[tuple] = []
+    goal_calls: list[dict] = []
+    screen_calls: list[str] = []
+
+    async def _fake_direct(*args, **kwargs):
+        direct_calls.append((args, kwargs))
+        yield "普通聊天不该走这里。"
+
+    async def _fake_screen(user_id: str) -> str:
+        screen_calls.append(user_id)
+        return "前台窗口：「无标题 - 记事本」（应用：记事本）"
+
+    async def _fake_goal(goal: str, *, user_id: str, observation: str = "") -> str:
+        goal_calls.append({"goal": goal, "user_id": user_id, "observation": observation})
+        return "好了，打开了「记事本」，输入了文字。"
+
+    monkeypatch.setattr(voice_stream, "_direct_stream", _fake_direct)
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", _fake_screen)
+    monkeypatch.setattr(voice_desktop_actions, "run_desktop_goal", _fake_goal)
+
+    events = _drive_text_turn(client, "帮我打开记事本，然后输入你好")
+    stt = [e for e in events if e["type"] == "stt"]
+    finals = [e for e in events if e["type"] == "final"]
+    assert stt and stt[0]["text"] == "帮我打开记事本，然后输入你好"
+    assert [e["text"] for e in finals] == ["好了，打开了「记事本」，输入了文字。"]
+    assert events[-1]["type"] == "turn_end"
+    assert direct_calls == []
+    assert screen_calls == [_USER]
+    assert len(goal_calls) == 1
+    assert goal_calls[0]["goal"] == "帮我打开记事本，然后输入你好"
+    assert goal_calls[0]["user_id"] == _USER
+    assert "前台窗口：「无标题 - 记事本」" in goal_calls[0]["observation"]
+
+
+def test_ws_screen_question_passes_context_to_normal_chat(monkeypatch) -> None:
+    client = _make_ws_client(monkeypatch)
+    direct_calls: list[dict] = []
+    goal_calls: list[dict] = []
+
+    async def _fake_direct(thread_id: str, text: str, user_id: str, role_id: int, screen_context: str = ""):
+        direct_calls.append(
+            {
+                "thread_id": thread_id,
+                "text": text,
+                "user_id": user_id,
+                "role_id": role_id,
+                "screen_context": screen_context,
+            }
+        )
+        yield "你当前打开的是记事本。"
+
+    async def _fake_screen(user_id: str) -> str:
+        assert user_id == _USER
+        return "前台窗口：「无标题 - 记事本」（应用：记事本）"
+
+    async def _fake_goal(*_args, **_kwargs) -> str | None:
+        goal_calls.append({"called": True})
+        return None
+
+    monkeypatch.setattr(voice_stream, "_direct_stream", _fake_direct)
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", _fake_screen)
+    monkeypatch.setattr(voice_desktop_actions, "run_desktop_goal", _fake_goal)
+
+    events = _drive_text_turn(client, "我屏幕上现在是什么窗口")
+    finals = [e for e in events if e["type"] == "final"]
+    assert [e["text"] for e in finals] == ["你当前打开的是记事本。"]
+    assert events[-1]["type"] == "turn_end"
+    assert goal_calls == []
+    assert len(direct_calls) == 1
+    assert direct_calls[0]["text"] == "我屏幕上现在是什么窗口"
+    assert "前台窗口：「无标题 - 记事本」" in direct_calls[0]["screen_context"]
+
+
+def test_ws_plain_chat_keeps_four_arg_direct_call_and_skips_screen(monkeypatch) -> None:
+    client = _make_ws_client(monkeypatch)
+    direct_calls: list[str] = []
+    screen_called: list[str] = []
+
+    async def _strict_four_arg_direct(thread_id: str, text: str, user_id: str, role_id: int):
+        direct_calls.append(text)
+        yield "你好，我是小汇。"
+
+    async def _boom_screen(_user_id: str) -> str:
+        screen_called.append("called")
+        raise AssertionError("闲聊不应读屏")
+
+    async def _boom_goal(*_args, **_kwargs) -> str | None:
+        raise AssertionError("闲聊不应触发桌面操作")
+
+    monkeypatch.setattr(voice_stream, "_direct_stream", _strict_four_arg_direct)
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", _boom_screen)
+    monkeypatch.setattr(voice_desktop_actions, "run_desktop_goal", _boom_goal)
+
+    events = _drive_text_turn(client, "你好")
+    finals = [e for e in events if e["type"] == "final"]
+    assert [e["text"] for e in finals] == ["你好，我是小汇。"]
+    assert direct_calls == ["你好"]
+    assert screen_called == []
+
+
+def test_ws_desktop_goal_not_desktop_falls_back_to_chat_with_context(monkeypatch) -> None:
+    client = _make_ws_client(monkeypatch)
+    direct_calls: list[dict] = []
+
+    async def _fake_direct(thread_id: str, text: str, user_id: str, role_id: int, screen_context: str = ""):
+        direct_calls.append({"text": text, "screen_context": screen_context})
+        yield "那咱们聊聊别的。"
+
+    async def _fake_screen(_user_id: str) -> str:
+        return "前台窗口：「记事本」（应用：记事本）"
+
+    async def _fake_goal(_goal: str, **_kwargs) -> str | None:
+        return None
+
+    monkeypatch.setattr(voice_stream, "_direct_stream", _fake_direct)
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", _fake_screen)
+    monkeypatch.setattr(voice_desktop_actions, "run_desktop_goal", _fake_goal)
+
+    events = _drive_text_turn(client, "帮我打开一下这个")
+    finals = [e for e in events if e["type"] == "final"]
+    assert [e["text"] for e in finals] == ["那咱们聊聊别的。"]
+    assert events[-1]["type"] == "turn_end"
+    assert len(direct_calls) == 1
+    assert direct_calls[0]["text"] == "帮我打开一下这个"
+    assert "前台窗口" in direct_calls[0]["screen_context"]
+
+
+def test_ws_desktop_failure_speaks_plain_reason(monkeypatch) -> None:
+    client = _make_ws_client(monkeypatch)
+
+    async def _fake_direct(*_args, **_kwargs):
+        yield "不该走这里"
+
+    async def _fake_screen(_user_id: str) -> str:
+        return ""
+
+    async def _fake_goal(_goal: str, **_kwargs) -> str | None:
+        return "你刚接管了鼠标或键盘，我先停手；弄完说“继续”。"
+
+    monkeypatch.setattr(voice_stream, "_direct_stream", _fake_direct)
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", _fake_screen)
+    monkeypatch.setattr(voice_desktop_actions, "run_desktop_goal", _fake_goal)
+
+    events = _drive_text_turn(client, "点击确定")
+    finals = [e for e in events if e["type"] == "final"]
+    assert [e["text"] for e in finals] == ["你刚接管了鼠标或键盘，我先停手；弄完说“继续”。"]
+    assert events[-1]["type"] == "turn_end"
+
+
+def test_ws_desktop_command_waits_on_screen_read_failure_without_crashing(monkeypatch) -> None:
+    client = _make_ws_client(monkeypatch)
+    observed: list[str] = []
+
+    async def _fake_direct(*_args, **_kwargs):
+        yield "不该走这里"
+
+    async def _fake_screen(_user_id: str) -> str:
+        return ""
+
+    async def _fake_goal(_goal: str, *, user_id: str, observation: str = "") -> str:
+        observed.append(observation)
+        return "好了，打开了「记事本」。"
+
+    monkeypatch.setattr(voice_stream, "_direct_stream", _fake_direct)
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", _fake_screen)
+    monkeypatch.setattr(voice_desktop_actions, "run_desktop_goal", _fake_goal)
+
+    events = _drive_text_turn(client, "打开记事本")
+    finals = [e for e in events if e["type"] == "final"]
+    assert [e["text"] for e in finals] == ["好了，打开了「记事本」。"]
+    assert observed == [""]
+    assert events[-1]["type"] == "turn_end"
