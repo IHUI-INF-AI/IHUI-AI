@@ -7,7 +7,7 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
-import { ArrowUp, Square, Zap, ListFilter, ListTodo, Monitor, PenLine, Loader2 } from 'lucide-react'
+import { ArrowUp, Square, ListFilter, ListTodo, Monitor, PenLine, Loader2 } from 'lucide-react'
 import {
   ICON_BUTTON_ACTION_BASE_CLASS,
   ICON_BUTTON_ACTION_DISABLED_CLASS,
@@ -278,7 +278,6 @@ function MessageInputImpl(props: MessageInputProps) {
     infoMode,
     inputAreaRef,
     inputCoreRef,
-    interruptAndSend,
     isConvDragOver,
     isDragOver,
     isHighRisk,
@@ -338,12 +337,10 @@ function MessageInputImpl(props: MessageInputProps) {
     skillInvokeSkill,
     slashCommands,
     slashOpen,
-    steer,
     stopLabel,
     submitAndDismissLinkPreview,
     t,
     tSuggest,
-    tq,
     unifiedCapRejected,
     unifiedOpen,
     unifiedSuggestions,
@@ -979,9 +976,10 @@ function MessageInputImpl(props: MessageInputProps) {
                       {/* 内部专家角色只留给管理员/开发者调试:AgentPicker 组件自身有管理员
                           闸门,普通用户在这里也渲染为空,不会多占一行或发 personas 请求。 */}
                       <AgentPicker variant="row" />
-                      {/* 2026-11-04 第四轮:Steer / 打断并发送 已回到底栏 send cluster
-                          (与 Stop 并列三枚 32px 方按钮,1 击可达)。抽屉只留低频项
-                          (任务进度 / 上下文环 / 语音转文字 / 语音笔记 / 管理员调试角色)。 */}
+                      {/* 2026-12-25:参照豆包/Trae/Qoder 收口输入框主操作位 ——
+                          流式中只有「草稿非空才出现的发送」+「独立停止」两枚;
+                          不再常驻 Steer / 打断并发送。跟进行为(排队 / 插话优先)由
+                          输入框上方队列条与 followUpQueueMode 决定,停止是独立动作。 */}
                     </div>
                   }
                 />
@@ -1071,57 +1069,37 @@ function MessageInputImpl(props: MessageInputProps) {
                 </div>
                 {/* 主操作独立成组且 shrink-0:发送/停止在任何宽度下都不参与收缩,永远可见可点 */}
                 <div className="ai-input-toolbar-send flex shrink-0 items-center gap-1">
-                  {/* 发送/停止(2026-09-30 修订,用户规则:项目禁止圆形发送按钮,改方形 rounded-md;
-                    空输入禁用(灰),有内容 bg-cta 主色 + ArrowUp;
-                    流式中切三枚同规格方形:Steer(琥珀,中途引导)/ 打断并发送(紫罗兰)/
-                    Stop(天蓝)。2026-10-08 用户指令:收编 token 体系 —— 尺寸同源
-                    ICON_BUTTON_ACTION_BASE_CLASS(= ICON_BUTTON_SIZE,32×32 唯一尺寸,
-                    与全项目图标按钮对齐),禁用态同源 ICON_BUTTON_ACTION_DISABLED_CLASS) */}
+                  {/* 主操作位(2026-12-25 参照豆包 / Trae / Qoder 收口):
+                    发送/停止共用一个主操作位,不再三色三按钮并排。
+                    - 空闲:发送(空输入灰禁用,有内容 bg-cta 主色 + ArrowUp);
+                    - 流式中:草稿非空才出现发送(走既有 followUpMode:默认排队,插话优先时 steer),
+                      停止恒常驻且独立(不把停止和发送混成一个动作);
+                    - 流式草稿为空时只留停止一枚;跟进行为在输入框上方队列条里处理。 */}
                   {isStreaming ? (
                     <>
-                      {/* 2026-11-04 第四轮:流式三动作全部常驻 send cluster ——
-                          Steer(琥珀,中途引导)/ 打断并发送(紫罗兰,先入队再停流)/
-                          Stop(天蓝)。空输入时前两枚走同源禁用态(灰),Stop 恒可点。 */}
-                      <Tooltip content={t('steer')}>
-                        <span className="inline-flex">
-                          <button
-                            type="button"
-                            onClick={() => void steer()}
-                            disabled={!value.trim()}
-                            className={cn(
-                              ICON_BUTTON_ACTION_BASE_CLASS,
-                              value.trim()
-                                ? 'bg-amber-500 text-white hover:bg-amber-600'
-                                : ICON_BUTTON_ACTION_DISABLED_CLASS,
-                            )}
-                            aria-label={t('steer')}
-                            data-stream-slot={MASTER_COMPOSER_STREAM_SLOTS[0]}
-                            data-testid="steer-button"
-                          >
-                            <Zap className="h-4 w-4" />
-                          </button>
-                        </span>
-                      </Tooltip>
-                      <Tooltip content={tq('interruptAndRun')}>
-                        <span className="inline-flex">
-                          <button
-                            type="button"
-                            onClick={() => void interruptAndSend()}
-                            disabled={!value.trim()}
-                            className={cn(
-                              ICON_BUTTON_ACTION_BASE_CLASS,
-                              value.trim()
-                                ? 'bg-violet-500 text-white hover:bg-violet-600'
-                                : ICON_BUTTON_ACTION_DISABLED_CLASS,
-                            )}
-                            aria-label={tq('interruptAndRun')}
-                            data-stream-slot={MASTER_COMPOSER_STREAM_SLOTS[1]}
-                            data-testid="interrupt-and-send-button"
-                          >
-                            <ArrowUp className="h-4 w-4" />
-                          </button>
-                        </span>
-                      </Tooltip>
+                      {value.trim() ? (
+                        <Tooltip content={sendLabel ?? t('send')}>
+                          <span className="inline-flex">
+                            <button
+                              type="button"
+                              // 包一层避免把 MouseEvent 传成 submit 的 overrideValue(TS2322)
+                              onClick={() => void submitAndDismissLinkPreview()}
+                              disabled={!canSend}
+                              className={cn(
+                                ICON_BUTTON_ACTION_BASE_CLASS,
+                                canSend
+                                  ? 'bg-cta text-cta-foreground hover:bg-cta/90'
+                                  : ICON_BUTTON_ACTION_DISABLED_CLASS,
+                              )}
+                              aria-label={sendLabel ?? t('send')}
+                              data-stream-slot={MASTER_COMPOSER_STREAM_SLOTS[0]}
+                              data-testid="send-button"
+                            >
+                              <ArrowUp className="h-4 w-4" />
+                            </button>
+                          </span>
+                        </Tooltip>
+                      ) : null}
                       <Tooltip content={stopLabel ?? t('stop')}>
                         <button
                           type="button"
@@ -1129,10 +1107,13 @@ function MessageInputImpl(props: MessageInputProps) {
                           className={cn(
                             ICON_BUTTON_ACTION_BASE_CLASS,
                             // relative:让「任务进行中」激光光带贴住本按钮四边;流式结束本键消失,光带随之卸载
-                            'relative bg-sky-500 text-white hover:bg-sky-600',
+                            'relative',
+                            value.trim()
+                              ? 'border border-line-container bg-card text-foreground hover:bg-secondary'
+                              : 'bg-cta text-cta-foreground hover:bg-cta/90',
                           )}
                           aria-label={stopLabel ?? t('stop')}
-                          data-stream-slot={MASTER_COMPOSER_STREAM_SLOTS[2]}
+                          data-stream-slot={MASTER_COMPOSER_STREAM_SLOTS[1]}
                           data-testid="stop-button"
                         >
                           <Square className="h-4 w-4" fill="currentColor" />

@@ -98,16 +98,17 @@ describe('WebMasterComposer（跨端共享 MasterComposer 的 Web 薄壳）', ()
     expect((input as HTMLTextAreaElement).value).toBe('')
   })
 
-  it('流式态显示停止，草稿非空时显示打断并发送', () => {
-    const onInterruptAndSend = vi.fn(() => true)
-    const { onStop } = renderComposer({ isStreaming: true, onInterruptAndSend })
+  it('流式态恒常驻停止，草稿非空时出现发送（排队跟进，不打断）', () => {
+    const onQueueFollowUp = vi.fn(() => true)
+    const { onStop } = renderComposer({ isStreaming: true, onQueueFollowUp })
     const input = screen.getByPlaceholderText('给总管发消息') as HTMLTextAreaElement
     expect(screen.getByTestId('master-composer-stop')).toBeTruthy()
+    expect(screen.queryByTestId('master-composer-send')).toBeNull()
     expect(screen.queryByTestId('master-composer-interrupt')).toBeNull()
     fireEvent.change(input, { target: { value: '换个问题' } })
-    const interrupt = screen.getByTestId('master-composer-interrupt')
-    fireEvent.click(interrupt)
-    expect(onInterruptAndSend).toHaveBeenCalledWith('换个问题', undefined)
+    const send = screen.getByTestId('master-composer-send')
+    fireEvent.click(send)
+    expect(onQueueFollowUp).toHaveBeenCalledWith('换个问题', undefined)
     fireEvent.click(screen.getByTestId('master-composer-stop'))
     expect(onStop).toHaveBeenCalledTimes(1)
   })

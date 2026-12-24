@@ -19,7 +19,6 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { rnHue, rnLightTokens } from '@ihui/design-tokens'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(HERE, '..', '..', '..')
@@ -104,70 +103,78 @@ describe('对话输入框底栏按钮跨端一致性锁(Web 基准)', () => {
     expect(rn).toContain('MASTER_COMPOSER_SPEC.toolbar.control')
   })
 
-  it('流式三按钮对齐 Web:Steer(琥珀)→ 打断并执行(紫罗兰)→ Stop(天蓝),RN 真实接线', () => {
+  it('流式主操作位对齐豆包/Trae/Qoder:草稿发送 → 独立停止,不再常驻 Steer/打断并发送', () => {
     const rnInput = stripComments(read(RN_INPUT_AREA))
     const webInput = stripComments(read(WEB_INPUT))
     const spec = stripComments(read('packages/shared/src/ui/master-composer-spec.ts'))
-    expect(spec).toContain("MASTER_COMPOSER_STREAM_SLOTS = ['steer', 'interrupt', 'stop']")
-    const orderOf = (src: string, tokens: string[]) =>
-      tokens
-        .map((t, i) => [t, src.indexOf(i === 0 ? tokens[0]! : tokens[i]!)] as const)
-        .filter(([, idx]) => idx >= 0)
-        .sort((a, b) => a[1] - b[1])
-        .map(([t]) => t)
-    const webOrder = orderOf(webInput, [
-      'data-testid="steer-button"',
-      'data-testid="interrupt-and-send-button"',
-      'data-testid="stop-button"',
-    ])
-    expect(webOrder).toEqual([
-      'data-testid="steer-button"',
-      'data-testid="interrupt-and-send-button"',
-      'data-testid="stop-button"',
-    ])
-    expect(rnInput).toContain('onSteer')
-    expect(rnInput).toContain('styles.steerInShell')
-    expect(rnInput).toContain('onInterruptAndSend')
-    expect(rnInput).toContain('styles.interruptInShell')
-    expect(rnInput).toContain('testID="steer-button"')
-    expect(rnInput).toContain('testID="interrupt-and-send-button"')
+    expect(spec).toContain("MASTER_COMPOSER_STREAM_SLOTS = ['send', 'stop']")
+    // Web:send → stop,草稿非空才出现发送;不出现旧三色按钮锚点
+    const webSend = webInput.indexOf('data-testid="send-button"')
+    const webStop = webInput.indexOf('data-testid="stop-button"')
+    expect(webSend).toBeGreaterThan(-1)
+    expect(webStop).toBeGreaterThan(webSend)
+    expect(webInput).not.toContain('data-testid="steer-button"')
+    expect(webInput).not.toContain('data-testid="interrupt-and-send-button"')
+    expect(webInput.slice(Math.max(0, webSend - 900), webSend)).toContain('value.trim() ? (')
+    expect(webInput).toContain('onClick={onStop}')
+    expect(webInput.slice(webStop, webStop + 400)).toContain('<LaserHaloRing active />')
+    expect(webInput).toContain('<QueueInteractionBar')
+    expect(webInput).toContain('onModeChange=')
+    // RN:同一顺序与 草稿门控,旧三色按钮/旧 props 全清
+    expect(rnInput).not.toContain('testID="steer-button"')
+    expect(rnInput).not.toContain('testID="interrupt-and-send-button"')
+    expect(rnInput).not.toContain('onSteer')
+    expect(rnInput).not.toContain('onInterruptAndSend')
+    expect(rnInput).toContain('testID="send-button"')
     expect(rnInput).toContain('testID="stop-button"')
-    const cluster = rnInput.slice(rnInput.indexOf('styles.sendCluster'))
-    const rnOrder = orderOf(cluster, ['{steerButtonNode}', '{interruptButtonNode}', '{stopButtonNode}'])
-    expect(rnOrder).toEqual(['{steerButtonNode}', '{interruptButtonNode}', '{stopButtonNode}'])
+    const clusterStart = rnInput.indexOf('<View style={styles.sendCluster}>')
+    const cluster = rnInput.slice(clusterStart, rnInput.indexOf('</View>', clusterStart))
+    expect(cluster).toContain('{hasDraft ? sendButtonNode : null}')
+    expect(cluster.indexOf('sendButtonNode')).toBeGreaterThan(-1)
+    expect(cluster.indexOf('stopButtonNode')).toBeGreaterThan(cluster.indexOf('sendButtonNode'))
     const chatBar = stripComments(read(RN_CHAT_INPUT_BAR))
-    expect(chatBar).toContain('onInterruptAndSend={props.onInterruptAndSend}')
-    expect(chatBar).toContain('onSteer={props.onSteer}')
+    expect(chatBar).not.toContain('onInterruptAndSend')
+    expect(chatBar).not.toContain('onSteer')
+    expect(chatBar).toContain('onStop={props.onStop}')
     const chatScreen = stripComments(read('apps/mobile-rn/src/screens/ChatScreen.tsx'))
-    expect(chatScreen).toMatch(
-      /onInterruptAndSend=\{[\s\S]{0,180}void send\([\s\S]{0,120}stop\(\)/,
+    const chatBarCallStart = chatScreen.indexOf('<ChatInputBar')
+    const chatBarCall = chatScreen.slice(
+      chatBarCallStart,
+      chatScreen.indexOf('/>', chatBarCallStart) + 2,
     )
+    expect(chatBarCall).not.toContain('onInterruptAndSend')
+    expect(chatBarCall).not.toContain('onSteer')
+    expect(chatBarCall).toContain('onStop={stop}')
+    expect(chatScreen).toContain('<QueueInteractionBar')
+    expect(chatScreen).toContain('onModeChange=')
+    expect(chatScreen).toContain('onInterruptAndRun=')
+    expect(chatScreen).toContain("followUpMode === 'steer'")
     expect(chatScreen).toContain('dispatchRunningSteer')
     expect(chatScreen).toContain('steerChatStream(')
     expect(chatScreen).toMatch(/messageId:\s*streamingAssistantId/)
     expect(chatScreen).toMatch(/messageId:\s*aiMsg\.id/)
   })
 
-  it('流式三按钮配色与文案跨端同值:Web amber/violet/sky-500 = RN 三个真实令牌,禁止皮肤色冒充', () => {
+  it('流式主操作位配色收口:只用品牌 CTA + 中性次级停止,禁止旧三色回潮', () => {
     const rnInput = stripComments(read(RN_INPUT_AREA))
     const webInput = stripComments(read(WEB_INPUT))
     const styleOf = (name: string) =>
       rnInput.match(new RegExp(`\\b${name}:\\s*\\{([\\s\\S]*?)\\}`))?.[1] ?? ''
-    // Web 基准色板
-    expect(webInput).toContain("'bg-amber-500 text-white hover:bg-amber-600'")
-    expect(webInput).toContain("'bg-violet-500 text-white hover:bg-violet-600'")
-    expect(webInput).toContain("'relative bg-sky-500 text-white hover:bg-sky-600'")
-    // RN 三个样式必须绑定与 Web 同值的令牌
-    expect(styleOf('steerInShell')).toContain('tokens.warning.amber')
-    expect(styleOf('interruptInShell')).toContain('tokens.aiInputGlow.DEFAULT')
-    expect(styleOf('interruptInShell')).not.toContain('brandAccent')
-    expect(styleOf('stopInShell')).toContain('rnHue.sky.dot')
-    // 令牌真实取值 = Tailwind amber-500 / violet-500 / sky-500(防令牌被改值或被皮肤覆盖)
-    expect(rnLightTokens.warning.amber).toBe('#f59e0b')
-    expect(rnLightTokens.aiInputGlow.DEFAULT).toBe('#8b5cf6')
-    expect(rnHue.sky.dot).toBe('#0ea5e9')
-    // 无障碍标签/提示对齐 Web:打断并发送必须消费共享 i18n,不得写死中文
-    expect(rnInput).toContain("accessibilityLabel={t('ai.pane.queueOps.interruptAndRun')}")
+    // Web 基准:发送/独立停止走主 CTA,草稿存在时停止退为中性描边次级
+    expect(webInput).toContain("'bg-cta text-cta-foreground hover:bg-cta/90'")
+    expect(webInput).toContain(
+      "'border border-line-container bg-card text-foreground hover:bg-secondary'",
+    )
+    expect(webInput).not.toMatch(/bg-amber-500|bg-violet-500|bg-sky-500/)
+    // RN:同一品牌 CTA + 中性次级,不再借用状态色或会被皮肤覆盖的品牌色
+    expect(styleOf('stopInShell')).toContain('tokens.brand.cta')
+    expect(styleOf('stopSecondaryInShell')).toContain('tokens.surface.muted')
+    expect(rnInput).not.toMatch(
+      /rnHue\.sky\.dot|tokens\.aiInputGlow\.DEFAULT|tokens\.warning\.amber|tokens\.brandAccent|steerInShell|interruptInShell|streamActionDisabledInShell/,
+    )
+    // 无障碍文案走共享 i18n,不得写死中文
+    expect(webInput).toContain("aria-label={stopLabel ?? t('stop')}")
+    expect(rnInput).toContain("accessibilityLabel={stopLabel ?? t('iaa.stop')}")
     expect(rnInput).not.toContain('accessibilityLabel="打断并发送"')
   })
 })
