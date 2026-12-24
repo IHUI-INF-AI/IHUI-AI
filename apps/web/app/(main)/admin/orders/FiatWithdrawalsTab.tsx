@@ -12,6 +12,7 @@ import { SearchInput } from '@ihui/ui-react/search-input'
 import { fetchApi } from '@/lib/api'
 import { useToast } from '@/hooks/use-toast'
 import { useConfirm, usePrompt } from '@/hooks/use-confirm'
+import { useTranslations } from 'next-intl'
 import { fiatWithdrawChannelLabel, fiatWithdrawStatusLabel } from '@/lib/fiat-labels'
 
 interface FiatWithdrawalRow {
@@ -36,17 +37,18 @@ interface FiatWithdrawalRow {
   createdAt: string
 }
 
-const FILTERS = [
-  { key: 'pending', label: '待审核' },
-  { key: 'approved', label: '待打款' },
-  { key: 'completed', label: '已完成' },
-  { key: 'rejected', label: '已驳回' },
-  { key: 'all', label: '全部' },
+const FILTERS: { key: string; labelKey: 'pending' | 'approved' | 'completed' | 'rejected' | 'all' }[] = [
+  { key: 'pending', labelKey: 'pending' },
+  { key: 'approved', labelKey: 'approved' },
+  { key: 'completed', labelKey: 'completed' },
+  { key: 'rejected', labelKey: 'rejected' },
+  { key: 'all', labelKey: 'all' },
 ]
 
 const fmt = (cents: number) => `¥${(cents / 100).toFixed(2)}`
 
 export function FiatWithdrawalsTab() {
+  const t = useTranslations('admin.fiatWithdrawalsTab')
   const toast = useToast()
   const { confirm, ConfirmDialogRenderer } = useConfirm()
   const { prompt, PromptDialogRenderer } = usePrompt()
@@ -64,10 +66,10 @@ export function FiatWithdrawalsTab() {
     const r = await fetchApi<{ items: FiatWithdrawalRow[]; total: number }>(
       `/api/admin/fiat-account/withdrawals?${qs.toString()}`,
     )
-    if (!r.success) throw new Error(r.error || '加载真钱提现申请失败')
+    if (!r.success) throw new Error(r.error || t('loadFailed'))
     setRows(r.data.items)
     setTotal(r.data.total ?? r.data.items.length)
-  }, [])
+  }, [t])
 
   React.useEffect(() => {
     const timer = window.setTimeout(() => setAppliedKeyword(keyword), 300)
@@ -77,25 +79,25 @@ export function FiatWithdrawalsTab() {
   React.useEffect(() => {
     setLoading(true)
     load(status, appliedKeyword)
-      .catch((e) => toast.error(toFriendlyOr(e, '加载真钱提现申请失败')))
+      .catch((e) => toast.error(toFriendlyOr(e, t('loadFailed'))))
       .finally(() => setLoading(false))
-  }, [status, appliedKeyword, load])
+  }, [status, appliedKeyword, load, t])
 
   const act = async (row: FiatWithdrawalRow, action: 'approve' | 'reject' | 'complete') => {
     let body: Record<string, string> | undefined
     if (action === 'approve') {
       const ok = await confirm({
-        title: `确认审核通过 ${row.withdrawalNo}（${fmt(row.amountCents)}）？`,
+        title: t('confirmApprove', { no: row.withdrawalNo, amount: fmt(row.amountCents) }),
       })
       if (!ok) return
     } else if (action === 'reject') {
-      const reason = await prompt({ title: '请输入驳回原因', defaultValue: '资料不符或打款失败' })
+      const reason = await prompt({ title: t('rejectReasonTitle'), defaultValue: t('rejectReasonDefault') })
       if (!reason || !reason.trim()) return
       body = { reason: reason.trim() }
     } else {
-      const receiptNo = await prompt({ title: '请输入打款或退款回单号' })
+      const receiptNo = await prompt({ title: t('receiptNoTitle') })
       if (!receiptNo || !receiptNo.trim()) return
-      const receiptVoucherUrl = (await prompt({ title: '回单凭证链接（可选，可留空）' })) || ''
+      const receiptVoucherUrl = (await prompt({ title: t('voucherUrlTitle') })) || ''
       body = {
         receiptNo: receiptNo.trim(),
         ...(receiptVoucherUrl.trim() ? { receiptVoucherUrl: receiptVoucherUrl.trim() } : {}),
@@ -108,19 +110,19 @@ export function FiatWithdrawalsTab() {
         body: JSON.stringify(body ?? {}),
       })
       if (!r.success) {
-        toast.error(r.error || '操作失败')
+        toast.error(r.error || t('opFailed'))
         return
       }
       toast.success(
         action === 'approve'
-          ? '已审核通过'
+          ? t('approvedToast')
           : action === 'reject'
-            ? '已驳回并退回余额'
-            : '已登记完成',
+            ? t('rejectedToast')
+            : t('completedToast'),
       )
       await load(status, appliedKeyword)
     } catch (e) {
-      toast.error(toFriendlyOr(e, '操作失败'))
+      toast.error(toFriendlyOr(e, t('opFailed')))
     } finally {
       setBusyId('')
     }
@@ -132,10 +134,8 @@ export function FiatWithdrawalsTab() {
         <CardContent className="space-y-3 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <div className="font-semibold">真钱账户提现审核（共 {total} 笔）</div>
-              <p className="text-label text-muted-foreground">
-                审核本金原路退回与收益提现申请；通过后登记回单与凭证完成，驳回自动退回余额。
-              </p>
+              <div className="font-semibold">{t('titleWithCount', { total })}</div>
+              <p className="text-label text-muted-foreground">{t('subtitle')}</p>
             </div>
             <Button
               variant="outline"
@@ -143,7 +143,7 @@ export function FiatWithdrawalsTab() {
               onClick={() => void load(status, appliedKeyword).catch(() => undefined)}
             >
               <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
-              刷新
+              {t('refresh')}
             </Button>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -154,14 +154,14 @@ export function FiatWithdrawalsTab() {
                 variant={status === f.key ? 'default' : 'outline'}
                 onClick={() => setStatus(f.key)}
               >
-                {f.label}
+                {t(f.labelKey)}
               </Button>
             ))}
             <SearchInput
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
-              placeholder="单号 / 用户 / 收款账户 / 回单号"
-              aria-label="搜索提现申请"
+              placeholder={t('searchPlaceholder')}
+              aria-label={t('searchAria')}
               size="sm"
               wrapperClassName="w-full max-w-xs sm:ml-auto"
             />
@@ -169,10 +169,10 @@ export function FiatWithdrawalsTab() {
           {loading ? (
             <div className="flex items-center gap-2 py-6 text-label text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" />
-              正在加载…
+              {t('loading')}
             </div>
           ) : rows.length === 0 ? (
-            <p className="py-4 text-label text-muted-foreground">当前筛选下没有提现申请。</p>
+            <p className="py-4 text-label text-muted-foreground">{t('empty')}</p>
           ) : (
             <div className="space-y-2">
               {rows.map((row) => (
@@ -183,16 +183,16 @@ export function FiatWithdrawalsTab() {
                   <div className="space-y-0.5">
                     <div className="font-medium">
                       {row.withdrawalNo} ·{' '}
-                      {row.source === 'principal' ? '本金原路退回' : '收益提现'} ·{' '}
+                      {row.source === 'principal' ? t('sourcePrincipal') : t('sourceProfit')} ·{' '}
                       {fmt(row.amountCents)}
                     </div>
                     <div className="text-muted-foreground">
                       {fiatWithdrawStatusLabel(row.status)} ·{' '}
                       {row.userLabel || row.userEmail || row.userId} ·{' '}
                       {row.payoutAccount || fiatWithdrawChannelLabel(row.channel)}
-                      {row.rechargeOrderNo ? ` · 充值单 ${row.rechargeOrderNo}` : ''}
-                      {row.receiptNo ? ` · 回单 ${row.receiptNo}` : ''}
-                      {row.rejectReason ? ` · 原因：${row.rejectReason}` : ''}
+                      {row.rechargeOrderNo ? ` · ${t('rechargeNo', { no: row.rechargeOrderNo })}` : ''}
+                      {row.receiptNo ? ` · ${t('receiptNo', { no: row.receiptNo })}` : ''}
+                      {row.rejectReason ? ` · ${t('rejectReason', { reason: row.rejectReason })}` : ''}
                     </div>
                     {row.receiptVoucherUrl ? (
                       <a
@@ -202,7 +202,7 @@ export function FiatWithdrawalsTab() {
                         className="inline-flex items-center gap-1 text-label text-primary hover:underline"
                       >
                         <ExternalLink className="h-3 w-3" />
-                        查看回单凭证
+                        {t('viewVoucher')}
                       </a>
                     ) : null}
                   </div>
@@ -214,7 +214,7 @@ export function FiatWithdrawalsTab() {
                           disabled={busyId === row.id}
                           onClick={() => void act(row, 'approve')}
                         >
-                          审核通过
+                          {t('approve')}
                         </Button>
                         <Button
                           size="sm"
@@ -222,7 +222,7 @@ export function FiatWithdrawalsTab() {
                           disabled={busyId === row.id}
                           onClick={() => void act(row, 'reject')}
                         >
-                          驳回
+                          {t('reject')}
                         </Button>
                       </>
                     ) : null}
@@ -233,7 +233,7 @@ export function FiatWithdrawalsTab() {
                           disabled={busyId === row.id}
                           onClick={() => void act(row, 'complete')}
                         >
-                          登记回单完成
+                          {t('complete')}
                         </Button>
                         <Button
                           size="sm"
@@ -241,7 +241,7 @@ export function FiatWithdrawalsTab() {
                           disabled={busyId === row.id}
                           onClick={() => void act(row, 'reject')}
                         >
-                          驳回
+                          {t('reject')}
                         </Button>
                       </>
                     ) : null}
