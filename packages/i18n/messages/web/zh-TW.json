@@ -8802,6 +8802,30 @@
       "loading": "載入中…",
       "emptyPending": "目前沒有待處置檢舉。",
       "emptyAll": "目前沒有檢舉。"
+    },
+    "taxPage": {
+      "statusActive": "啟用",
+      "statusDisabled": "停用",
+      "fieldName": "名稱",
+      "namePlaceholder": "如：增值稅-一般納稅人",
+      "fieldCategory": "類別",
+      "categoryPlaceholder": "如：default",
+      "fieldRate": "稅率(%)",
+      "fieldThreshold": "起徵點(0 不限)",
+      "fieldDescription": "說明",
+      "fieldStatus": "狀態",
+      "fieldEffectiveAt": "生效時間",
+      "colRate": "稅率",
+      "colThreshold": "起徵點",
+      "colActions": "操作",
+      "editAria": "編輯",
+      "deleteAria": "刪除",
+      "title": "稅率規則",
+      "searchPlaceholder": "搜尋名稱/類別",
+      "add": "新增",
+      "empty": "暫無稅率規則",
+      "editTitle": "編輯稅率規則",
+      "createTitle": "新增稅率規則"
     }
   },
   "connectors": {

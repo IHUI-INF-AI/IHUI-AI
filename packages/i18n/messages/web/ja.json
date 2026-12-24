@@ -8832,6 +8832,30 @@
       "loading": "読み込み中…",
       "emptyPending": "未処理の通報はありません。",
       "emptyAll": "通報はありません。"
+    },
+    "taxPage": {
+      "statusActive": "有効",
+      "statusDisabled": "停止",
+      "fieldName": "名前",
+      "namePlaceholder": "例：消費税-一般納税者",
+      "fieldCategory": "カテゴリ",
+      "categoryPlaceholder": "例：default",
+      "fieldRate": "税率(%)",
+      "fieldThreshold": "免税点(0 は無制限)",
+      "fieldDescription": "説明",
+      "fieldStatus": "状態",
+      "fieldEffectiveAt": "発効日時",
+      "colRate": "税率",
+      "colThreshold": "免税点",
+      "colActions": "操作",
+      "editAria": "編集",
+      "deleteAria": "削除",
+      "title": "税率ルール",
+      "searchPlaceholder": "名前 / カテゴリを検索",
+      "add": "追加",
+      "empty": "税率ルールがありません",
+      "editTitle": "税率ルールを編集",
+      "createTitle": "税率ルールを追加"
     }
   },
   "connectors": {
