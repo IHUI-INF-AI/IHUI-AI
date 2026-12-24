@@ -54,7 +54,7 @@ function selfTest() {
     '浏览器铁律以 `AGENTS.md` §19 为准',
     'node scripts/land-file.mjs <path> -m "说明"',
     'C 盘只写临时区',
-    '小程序端只做同步开发',
+    '小程序端恢复构建与产物验证',
   ].join('\n')
   const cases = [
     ['两份齐备', agents, agentOk, 0],
