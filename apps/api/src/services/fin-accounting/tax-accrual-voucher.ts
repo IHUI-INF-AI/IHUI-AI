@@ -34,6 +34,8 @@
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { and, eq, isNull } from 'drizzle-orm'
 
+import type { CertificateVoucherAttachmentResult } from './filing-certificate-service.js'
+
 import { db } from '../../db/index.js'
 import { finFilingTask, finVoucher } from '@ihui/database'
 import { AppError } from '../../errors/AppError.js'
@@ -459,7 +461,11 @@ export async function tryVatTransferAfterDerive(
 ): Promise<{ voucher: TaxAccrualVoucherResult | null; warning: string | null }> {
   if (!task.ledgerId || task.taxType !== 'VAT') return { voucher: null, warning: null }
   try {
-    const voucher = await autoVoucherForFilingTaskVatTransfer(task.ledgerId, task.id, userId ?? null)
+    const voucher = await autoVoucherForFilingTaskVatTransfer(
+      task.ledgerId,
+      task.id,
+      userId ?? null,
+    )
     return { voucher, warning: null }
   } catch (err) {
     if (
@@ -476,10 +482,7 @@ export async function tryVatTransferAfterDerive(
 
 // ==================== 税金缴纳自动制单(2026-12-24) ====================
 
-const PAYMENT_RULES: Record<
-  string,
-  { label: string; payable?: string; surtaxSplit?: boolean }
-> = {
+const PAYMENT_RULES: Record<string, { label: string; payable?: string; surtaxSplit?: boolean }> = {
   VAT: { label: '增值税', payable: '222106' },
   STAMP: { label: '印花税', payable: '222110' },
   CIT: { label: '企业所得税', payable: '222111' },
@@ -512,6 +515,35 @@ export interface TaxPaymentVoucherResult {
   taxType: string
   taskId: string
   paidAmount: string
+  /** 该任务已归档完税凭证时，制单/复用缴税凭证后自动挂接的附件摘要 */
+  certificateAttachment?: CertificateVoucherAttachmentResult | null
+  certificateAttachmentWarning?: string | null
+}
+
+/** 若任务已有归档完税凭证，则把它挂到刚创建/复用的缴税凭证附件；失败只告警不回滚凭证。 */
+async function withCertificateAttachment(
+  result: TaxPaymentVoucherResult,
+  userId?: string | null,
+): Promise<TaxPaymentVoucherResult> {
+  try {
+    const { attachArchivedCertificateToPaymentVoucher } =
+      await import('./filing-certificate-service.js')
+    const linked = await attachArchivedCertificateToPaymentVoucher(result.taskId, userId ?? null)
+    if (linked.attachment) {
+      return {
+        ...result,
+        certificateAttachment: linked.attachment,
+        certificateAttachmentWarning: linked.warning,
+      }
+    }
+    if (linked.warning) return { ...result, certificateAttachmentWarning: linked.warning }
+    return result
+  } catch (err) {
+    return {
+      ...result,
+      certificateAttachmentWarning: err instanceof Error ? err.message : '完税凭证关联缴税凭证失败',
+    }
+  }
 }
 
 export function taxPaymentSourceRef(taskId: string): string {
@@ -647,7 +679,10 @@ export async function autoVoucherForFilingTaskPayment(
   const sourceRef = taxPaymentSourceRef(task.id)
   const existing = await findAccrualVoucher(ledgerId, sourceRef)
   if (existing) {
-    return toPaymentResult(false, existing, { ...task, paidAmount: task.paidAmount ?? '0.00' }, 0)
+    return withCertificateAttachment(
+      toPaymentResult(false, existing, { ...task, paidAmount: task.paidAmount ?? '0.00' }, 0),
+      userId ?? null,
+    )
   }
 
   const draft = buildTaxPaymentDraft(task, paidDate ?? ymd(new Date()))
@@ -665,17 +700,23 @@ export async function autoVoucherForFilingTaskPayment(
       },
       userId ?? null,
     )
-    return toPaymentResult(
-      true,
-      voucher,
-      { id: task.id, taxType: task.taxType, paidAmount: draft.amount },
-      draft.lines.length,
+    return withCertificateAttachment(
+      toPaymentResult(
+        true,
+        voucher,
+        { id: task.id, taxType: task.taxType, paidAmount: draft.amount },
+        draft.lines.length,
+      ),
+      userId ?? null,
     )
   } catch (err) {
     // 并发双击:另一路已把同任务缴税凭证落下 → 返回那张,不报错也不重造
     const again = await findAccrualVoucher(ledgerId, sourceRef)
     if (again) {
-      return toPaymentResult(false, again, { ...task, paidAmount: task.paidAmount ?? '0.00' }, 0)
+      return withCertificateAttachment(
+        toPaymentResult(false, again, { ...task, paidAmount: task.paidAmount ?? '0.00' }, 0),
+        userId ?? null,
+      )
     }
     throw err
   }
