@@ -11,6 +11,7 @@ import { useTranslations } from 'next-intl'
 import { Star, TrendingUp, Coins, Award, Calendar, Clock, Loader2 } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { MoneyNumberText } from '@/components/common/MoneyNumberText'
+import { moneyNumberFormatPoints, moneyNumberFormatPointsCount } from '@ihui/shared/ui'
 import { cn } from '@/lib/utils'
 import { dailyCreditCountdown } from '@ihui/shared/utils/daily-credit-expiry'
 import { useMinuteNow } from '@/hooks/use-minute-now'
@@ -18,8 +19,9 @@ import { formatZhihui } from './format'
 import type { PointsData, LevelData } from './types'
 
 const fmtCardPoints = (points: number | undefined) =>
-  points === undefined ? '-' : formatZhihui(points)
-const fmtCardPointsCount = (points: number) => formatZhihui(points)
+  moneyNumberFormatPoints(points, { empty: '-' })
+const fmtCardPointsCount = (points: number) =>
+  moneyNumberFormatPointsCount(points)
 
 function StatCard({
   icon: Icon,
