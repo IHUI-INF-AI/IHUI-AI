@@ -5,7 +5,8 @@
 import { useMemo } from 'react'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { Coins } from 'lucide-react-native'
-import { formatPrice, formatZhihui } from '@ihui/shared/utils'
+import { formatZhihui } from '@ihui/shared/utils'
+import { moneyNumberFormatMoney, moneyNumberFormatMoneyCount, moneyNumberFormatPoints } from '@ihui/shared/ui'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { WalletFlowItem, WalletOverview, WalletScreenProps } from '../../types'
 
@@ -27,19 +28,6 @@ const FALLBACK_FLOWS_PAGE_SIZE = 20
 /** 智汇值文本(1 元 = 100 智汇值,账内 1 单位即 1 智汇值;直接两位小数展示) */
 function fenToYuan(points: number): string {
   return Number.isFinite(points) ? formatZhihui(points) : '—'
-}
-
-/** 真钱金额文本(分 → 元,提现/佣金口径仍按人民币展示) */
-function yuanText(cents: number): string {
-  return Number.isFinite(cents) ? formatPrice(cents) : '—'
-}
-
-/** 真钱金额动效统一走 MoneyNumberText 的最终值/滚动值格式化 */
-function formatRmbValue(cents: number | undefined): string {
-  return cents === undefined ? '—' : `¥${yuanText(Math.round(cents))}`
-}
-function formatRmbCount(cents: number): string {
-  return `¥${yuanText(Math.round(cents))}`
 }
 
 /**
@@ -91,9 +79,9 @@ export function WalletScreen({
     : []
   const [primaryCard, ...secondaryCards] = cards
   const formatPointsValue = (points: number | undefined) =>
-    points === undefined ? '—' : `${formatZhihui(points)} ${t('wallet.points')}`
+    moneyNumberFormatPoints(points, { unit: t('wallet.points') })
   const formatPointsCount = (points: number) =>
-    `${formatZhihui(points)} ${t('wallet.points')}`
+    moneyNumberFormatPoints(points, { unit: t('wallet.points') })
 
   return (
     <PageShell
@@ -168,8 +156,8 @@ export function WalletScreen({
                   <View style={styles.moneyValueWrap}>
                     <MoneyNumberText
                       value={row.value}
-                      format={formatRmbValue}
-                      formatCount={formatRmbCount}
+                      format={moneyNumberFormatMoney}
+                      formatCount={moneyNumberFormatMoneyCount}
                       textStyle={[
                         styles.overviewValue,
                         { marginTop: 0 },

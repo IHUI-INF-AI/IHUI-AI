@@ -27,6 +27,8 @@ import {
   rnRadiusFor,
 } from '@ihui/design-tokens'
 import { formatPrice } from '@ihui/shared/utils'
+import { moneyNumberFormatMoney, moneyNumberFormatMoneyCount } from '@ihui/shared/ui'
+import { MoneyNumberText } from '../../components/MoneyNumberText'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
@@ -84,6 +86,14 @@ export function canWithdraw(
  *   · serviceFloat —— 分佣浮标(绝对定位),点击走宿主注入的 onPress。
  * 本文件不得出现任何平台导航或客服 API(平台特定交互一律由宿主回调注入)。
  */
+/** 分销收益卡沿用原有无货币符号口径（标签区已有单位语义） */
+function formatEarningsValue(cents: number | undefined): string {
+  return moneyNumberFormatMoney(cents, { currency: false })
+}
+function formatEarningsCount(cents: number): string {
+  return moneyNumberFormatMoneyCount(cents, { currency: false })
+}
+
 export function DistributionScreen({
   t,
   info,
@@ -255,17 +265,39 @@ export function DistributionScreen({
           <View style={styles.earningsCard}>
             <View style={styles.earningsRow}>
               <View style={styles.earningsItem}>
-                <Text style={styles.earningsValue}>{formatPrice(info.totalCommission)}</Text>
+                <MoneyNumberText
+                  value={info.totalCommission}
+                  format={formatEarningsValue}
+                  formatCount={formatEarningsCount}
+                  textStyle={styles.earningsValue}
+                  lineHeight={rnType.heading.lineHeight}
+                  baseColor={tk.text.primary}
+                  tone="money"
+                />
                 <Text style={styles.earningsLabel}>{t('distribution.totalEarnings')}</Text>
               </View>
               <View style={styles.earningsItem}>
-                <Text style={styles.earningsValue}>{formatPrice(info.withdrawnCommission)}</Text>
+                <MoneyNumberText
+                  value={info.withdrawnCommission}
+                  format={formatEarningsValue}
+                  formatCount={formatEarningsCount}
+                  textStyle={styles.earningsValue}
+                  lineHeight={rnType.heading.lineHeight}
+                  baseColor={tk.text.primary}
+                  tone="money"
+                />
                 <Text style={styles.earningsLabel}>{t('distribution.withdrawn')}</Text>
               </View>
               <View style={styles.earningsItem}>
-                <Text style={[styles.earningsValue, styles.pendingValue]}>
-                  {formatPrice(info.pendingCommission)}
-                </Text>
+                <MoneyNumberText
+                  value={info.pendingCommission}
+                  format={formatEarningsValue}
+                  formatCount={formatEarningsCount}
+                  textStyle={styles.earningsValue}
+                  lineHeight={rnType.heading.lineHeight}
+                  baseColor={tk.success.deepText}
+                  tone="money"
+                />
                 <Text style={styles.earningsLabel}>{t('distribution.pending')}</Text>
               </View>
             </View>

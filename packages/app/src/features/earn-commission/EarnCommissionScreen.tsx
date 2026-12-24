@@ -20,7 +20,11 @@ import {
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { InlineAiAsk } from '../../components/InlineAiAsk'
 import { PageShell } from '../../components/PageShell'
-import { formatPrice } from '@ihui/shared/utils/format'
+import {
+  moneyNumberFormatMoney,
+  moneyNumberFormatMoneyCount,
+} from '@ihui/shared/ui'
+import { MoneyNumberText } from '../../components/MoneyNumberText'
 
 /** 分佣计划/Props 类型 re-export(单一来源 @ihui/types) */
 
@@ -95,7 +99,15 @@ export function EarnCommissionScreen({
             </Text>
             <View style={styles.statsArea}>
               <View style={styles.statsItem}>
-                <Text style={styles.statsValue}>{'¥' + formatPrice(totalEarnings)}</Text>
+                <MoneyNumberText
+                  value={totalEarnings}
+                  format={moneyNumberFormatMoney}
+                  formatCount={moneyNumberFormatMoneyCount}
+                  textStyle={styles.statsValue}
+                  lineHeight={rnType.heading.lineHeight}
+                  baseColor={tk.brand.DEFAULT}
+                  tone="money"
+                />
                 <Text style={styles.statsLabel}>
                   {t('earnCommission.totalEarnings')}
                 </Text>
@@ -107,7 +119,15 @@ export function EarnCommissionScreen({
                 </Text>
               </View>
               <View style={styles.statsItem}>
-                <Text style={styles.statsValue}>{'¥' + formatPrice(pendingSettlement)}</Text>
+                <MoneyNumberText
+                  value={pendingSettlement}
+                  format={moneyNumberFormatMoney}
+                  formatCount={moneyNumberFormatMoneyCount}
+                  textStyle={styles.statsValue}
+                  lineHeight={rnType.heading.lineHeight}
+                  baseColor={tk.brand.DEFAULT}
+                  tone="money"
+                />
                 <Text style={styles.statsLabel}>
                   {t('earnCommission.pendingSettlement')}
                 </Text>
