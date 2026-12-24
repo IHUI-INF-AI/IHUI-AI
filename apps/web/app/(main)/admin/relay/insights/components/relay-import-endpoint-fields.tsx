@@ -4,6 +4,7 @@
 'use client'
 
 import { Input, Label } from '@ihui/ui-react'
+import { useTranslations } from 'next-intl'
 import type { RelayImportGeneratorForm } from './relay-import-types'
 
 interface Props {
@@ -11,21 +12,23 @@ interface Props {
   patch: (next: Partial<RelayImportGeneratorForm>) => void
 }
 
+type TFn = (key: string, values?: Record<string, string | number>) => string
 const ENDPOINT_FIELDS = [
-  ['chat', 'OpenAI Chat 端点'],
-  ['responses', 'OpenAI Responses 端点'],
-  ['anthropic', 'Anthropic Messages 端点'],
-  ['gemini', 'Gemini 原生端点'],
+  ['chat', 'endpointChat'],
+  ['responses', 'endpointResponses'],
+  ['anthropic', 'endpointAnthropic'],
+  ['gemini', 'endpointGemini'],
 ] as const
 
 const selectClass =
   'h-9 w-full rounded-md bg-background px-2 text-label outline-none ring-1 ring-line-container focus:ring-2 focus:ring-line-focus'
 
 export function RelayImportEndpointFields({ form, patch }: Props) {
+  const t = useTranslations('admin.relayImportUi') as unknown as TFn
   return (
     <>
       <div className="space-y-1 md:col-span-2">
-        <Label htmlFor="relay-gen-models">模型列表（逗号或换行分隔）</Label>
+        <Label htmlFor="relay-gen-models">{t('modelsLabel')}</Label>
         <textarea
           id="relay-gen-models"
           value={form.models}
@@ -35,9 +38,9 @@ export function RelayImportEndpointFields({ form, patch }: Props) {
           className="w-full rounded-md bg-background px-2 py-1.5 text-label outline-none ring-1 ring-line-container focus:ring-2 focus:ring-line-focus"
         />
       </div>
-      {ENDPOINT_FIELDS.map(([field, label]) => (
+      {ENDPOINT_FIELDS.map(([field, labelKey]) => (
         <div key={field} className="space-y-1">
-          <Label htmlFor={`relay-gen-${field}`}>{label}</Label>
+          <Label htmlFor={`relay-gen-${field}`}>{t(labelKey)}</Label>
           <Input
             id={`relay-gen-${field}`}
             value={form[field]}
@@ -47,7 +50,7 @@ export function RelayImportEndpointFields({ form, patch }: Props) {
         </div>
       ))}
       <div className="space-y-1">
-        <Label htmlFor="relay-gen-website">官网地址（https）</Label>
+        <Label htmlFor="relay-gen-website">{t('websiteLabel')}</Label>
         <Input
           id="relay-gen-website"
           value={form.website}
@@ -56,7 +59,7 @@ export function RelayImportEndpointFields({ form, patch }: Props) {
         />
       </div>
       <div className="space-y-1">
-        <Label htmlFor="relay-gen-keys">申请 Key 页面（https）</Label>
+        <Label htmlFor="relay-gen-keys">{t('keysLabel')}</Label>
         <Input
           id="relay-gen-keys"
           value={form.keys}
@@ -65,7 +68,7 @@ export function RelayImportEndpointFields({ form, patch }: Props) {
         />
       </div>
       <div className="space-y-1">
-        <Label htmlFor="relay-gen-icon">图标地址（https，可选）</Label>
+        <Label htmlFor="relay-gen-icon">{t('iconLabel')}</Label>
         <Input
           id="relay-gen-icon"
           value={form.icon}
@@ -74,7 +77,7 @@ export function RelayImportEndpointFields({ form, patch }: Props) {
         />
       </div>
       <div className="space-y-1">
-        <Label htmlFor="relay-gen-balance">余额查询地址（https，可选，支持 {'{key}'}）</Label>
+        <Label htmlFor="relay-gen-balance">{t('balanceLabel')}</Label>
         <Input
           id="relay-gen-balance"
           value={form.balance}
@@ -84,17 +87,17 @@ export function RelayImportEndpointFields({ form, patch }: Props) {
       </div>
       <div className="space-y-1">
         <Label htmlFor="relay-gen-balance-path">
-          余额字段路径（可选，支持 {';'} 多段、{'$'} 四则运算、末尾 @ 时间）
+          {t('balancePathLabel')}
         </Label>
         <Input
           id="relay-gen-balance-path"
           value={form.balancePath}
           onChange={(e) => patch({ balancePath: e.target.value })}
-          placeholder="data.balance;重置: quota.resetsAt@"
+          placeholder={t('balancePathPlaceholder')}
         />
       </div>
       <div className="space-y-1">
-        <Label htmlFor="relay-gen-balance-method">余额查询方法</Label>
+        <Label htmlFor="relay-gen-balance-method">{t('balanceMethodLabel')}</Label>
         <select
           id="relay-gen-balance-method"
           value={form.balanceMethod}
