@@ -9520,6 +9520,17 @@
       "bodiesAria": "附帶請求回應正文",
       "whole": "正文不截斷（預設超過 256KB 截斷；開啟後上限 2MB）",
       "wholeAria": "正文不截斷"
+    },
+    "relayObservabilityLangfuse": {
+      "applied": "Langfuse 預設已寫入並開啟 OTLP 匯出",
+      "saveFailed": "Langfuse 預設儲存失敗",
+      "title": "Langfuse 一鍵預設",
+      "exclusive": "平台獨占：Web 管理端",
+      "desc": "填入 Langfuse 專案公鑰與私鑰，自動規範 OTLP 位址、寫入 Basic 驗證標頭並開啟 traces 與 metrics。私鑰只用於本次提交，不會回顯。",
+      "host": "Langfuse 主機",
+      "publicKey": "公鑰（Public Key）",
+      "secretKey": "私鑰（Secret Key）",
+      "apply": "套用 Langfuse 預設"
     }
   },
   "connectors": {
