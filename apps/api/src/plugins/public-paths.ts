@@ -87,6 +87,8 @@ export const AUTH_PUBLIC_EXACT_PATHS: ReadonlySet<string> = new Set([
   '/api/wechat-hub/personal-secretary/report',
   '/api/wechat-hub/personal-secretary/helper/ping',
   '/api/wechat-hub/personal-secretary/helper/install.ps1',
+  // Artifacts 分享 oEmbed 发现端点：外部站点匿名读取公开分享的嵌入信息，不读私有数据。
+  '/api/oembed',
 ])
 
 /** 兜底鉴权闸的公开前缀(段边界安全)。 */
@@ -123,6 +125,8 @@ export const AUTH_PUBLIC_PREFIX_PATHS: readonly string[] = [
   '/api/mcp',
   // 公开市场与公开内容
   '/api/agents',
+  // Artifacts 分享页访客/店主自验 Cookie，不走平台登录 JWT。
+  '/api/shares',
   '/api/categories',
   '/api/landing',
   '/api/voice/',
@@ -445,6 +449,8 @@ export const TENANT_BYPASS_PREFIX_PATHS: readonly string[] = [
   // 且 diagnose 自身不读库、不写库。
   '/api/ai-assist/',
   '/api/share/',
+  '/api/shares',
+  '/api/oembed',
   '/api/openapi/',
   '/api/developer/portal',
   '/api/ai-pricing',

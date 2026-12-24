@@ -130,6 +130,10 @@ FINANCE_TAX_ROUTES: dict[str, tuple[str, str]] = {
     "filing.return.review": ("POST", "/api/fin-accounting/filing/returns/:id/review"),
     "filing.return.autoCheck": ("POST", "/api/fin-accounting/filing/returns/:id/auto-check"),
     "filing.return.prefillCompare": ("POST", "/api/fin-accounting/filing/returns/:id/prefill-compare"),
+    "filing.return.officialScript": ("GET", "/api/fin-accounting/filing/returns/:id/official/script"),
+    "filing.return.officialScriptSave": ("PUT", "/api/fin-accounting/filing/returns/:id/official/script"),
+    "filing.return.officialPreflight": ("POST", "/api/fin-accounting/filing/returns/:id/official/preflight"),
+    "filing.return.officialRun": ("POST", "/api/fin-accounting/filing/returns/:id/official/run"),
 }
 
 FINANCE_LEDGER_DESCRIPTION = (
@@ -186,7 +190,17 @@ FINANCE_TAX_DESCRIPTION = (
     "(generate_return 取数编表→fix_blockers 处理阻断→fill_manual_lines 补人工行→prefill_compare 做预填比对→"
     "submit_review 提交复核→review_return 复核→report_and_register 到电子税务局报送并登记受理),"
     "同时返回 summary(客户数/任务数/逾期数/阻断数/各动作任务数)与 clients 客户维度汇总;"
-    "按 nextAction 顺序逐项调对应 filing.return.* 工具即可把到期任务推进到待报送。"
+    "按 nextAction 顺序逐项调对应 filing.return.* 工具即可把到期任务推进到待报送;"
+    "⑥ 电子税务局自动操作(真实操作官方页面,不是只登记人工已报):先确认内置浏览器已在右侧工作区打开并登录电子税务局企业端"
+    "(含实名/CA/扫码,登录失效时让用户完成这一次登录后 AI 接管);"
+    "filing.return.officialScript 读取该税种申报表的官方页面步骤脚本与是否已校准;"
+    "filing.return.officialScriptSave 保存校准后的步骤(steps 为官方渠道步骤数组,含 click/typeByLabel/selectByLabel/assertAnyText/extract 等,"
+    "最终提交按钮步骤必须带 commit=true,页面回执编号用 extract 命名为 officialRef);"
+    "filing.return.officialPreflight 会真实打开电子税务局页面按脚本执行到提交前一步就停住,不提交,用于核对定位器与页面文字;"
+    "filing.return.officialRun(必须传 confirm=true,且只能在本表已复核通过 approved、autoCheck 通过、已完成税局预填比对一致、脚本已校准时执行)"
+    "会真实执行页面填报并点击最终提交,成功后回写申报表 filed、申报任务 accepted 与回执号;"
+    "若失败在提交之前可直接修正后重试,若已进入提交阶段则返回“可能已提交”并禁止自动重试,必须先到电子税务局核对状态;"
+    "AI 不得在未向用户复述申报表、所属期间与应纳税额并得到明确确认前调用 officialRun。"
 )
 
 
@@ -201,6 +215,10 @@ async def finance_tax_ops(arguments: Any) -> dict[str, Any]:  # noqa: ARG001
         "finance_tax_ops",
         arguments,
         FINANCE_TAX_ROUTES,
-        timeouts={"filing.runAutomation": 120.0},
+        timeouts={
+            "filing.runAutomation": 120.0,
+            "filing.return.officialPreflight": 120.0,
+            "filing.return.officialRun": 180.0,
+        },
     )
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

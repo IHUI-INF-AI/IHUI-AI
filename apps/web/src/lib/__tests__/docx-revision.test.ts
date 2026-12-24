@@ -862,6 +862,79 @@ describe('Word 表格编辑写回', () => {
     ])
   })
 
+  it('提取并写回表格单元格边框并支持清除', async () => {
+    const bytes = await makeTableDocx()
+    const rows = [
+      ['项目', '数量', '金额'],
+      ['办公桌', '2', '800'],
+      ['办公椅', '4', '600'],
+    ]
+    const patched = await patchDocxTables(bytes, {
+      tables: [
+        {
+          tableIndex: 0,
+          rows,
+          cellStyles: [
+            [{ borders: { top: true, right: true, bottom: true, left: true } }, null, null],
+            [null, null, null],
+            [null, null, { borders: { top: false, right: false, bottom: true, left: false } }],
+          ],
+        },
+      ],
+    })
+    expect(patched.bytes).toBeTruthy()
+    expect(patched.changedTables).toBe(1)
+    const xml = await readDocumentXml(patched.bytes!)
+    expect((xml.match(/<w:tcBorders>/g) ?? []).length).toBe(2)
+    expect(
+      (xml.match(/<w:top w:val="single" w:sz="4" w:space="0" w:color="000000"\/>/g) ?? []).length,
+    ).toBe(1)
+    expect(
+      (xml.match(/<w:bottom w:val="single" w:sz="4" w:space="0" w:color="000000"\/>/g) ?? [])
+        .length,
+    ).toBe(2)
+    expect((xml.match(/<w:top w:val="nil"\/>/g) ?? []).length).toBe(1)
+    expect((xml.match(/<w:right w:val="nil"\/>/g) ?? []).length).toBe(1)
+    expect((xml.match(/<w:left w:val="nil"\/>/g) ?? []).length).toBe(1)
+    const seed = await extractDocxEditorSeed(patched.bytes!)
+    expect(seed.tables[0]!.cellStyles[0]![0]).toEqual({
+      borders: { top: true, right: true, bottom: true, left: true },
+    })
+    expect(seed.tables[0]!.cellStyles[2]![2]).toEqual({
+      borders: { top: false, right: false, bottom: true, left: false },
+    })
+
+    const cleared = await patchDocxTables(patched.bytes!, {
+      tables: [
+        {
+          tableIndex: 0,
+          rows,
+          cellStyles: [
+            [{ borders: null }, null, null],
+            [null, null, null],
+            [null, null, null],
+          ],
+        },
+      ],
+    })
+    expect(cleared.bytes).toBeTruthy()
+    const clearedXml = await readDocumentXml(cleared.bytes!)
+    expect((clearedXml.match(/<w:tcBorders>/g) ?? []).length).toBe(1)
+    expect(
+      (clearedXml.match(/<w:top w:val="single" w:sz="4" w:space="0" w:color="000000"/g) ?? [])
+        .length,
+    ).toBe(0)
+    expect(
+      (clearedXml.match(/<w:bottom w:val="single" w:sz="4" w:space="0" w:color="000000"/g) ?? [])
+        .length,
+    ).toBe(1)
+    const clearedSeed = await extractDocxEditorSeed(cleared.bytes!)
+    expect(clearedSeed.tables[0]!.cellStyles[0]![0]).toBeNull()
+    expect(clearedSeed.tables[0]!.cellStyles[2]![2]).toEqual({
+      borders: { top: false, right: false, bottom: true, left: false },
+    })
+  })
+
   it('清除单元格底纹与加粗并改回左对齐时只影响目标单元格', async () => {
     const bytes = await makeTableDocx()
     const rows = [
@@ -984,6 +1057,17 @@ describe('Word 表格编辑写回', () => {
     })
     expect(badVertical.bytes).toBeNull()
     expect(badVertical.reason).toBe('table-invalid')
+    const badBorders = await patchDocxTables(bytes, {
+      tables: [
+        {
+          tableIndex: 0,
+          rows: [['a']],
+          cellStyles: [[{ borders: { top: true, right: true, bottom: true } as never }]],
+        },
+      ],
+    })
+    expect(badBorders.bytes).toBeNull()
+    expect(badBorders.reason).toBe('table-invalid')
     const badStyleShape = await patchDocxTables(bytes, {
       tables: [
         {
