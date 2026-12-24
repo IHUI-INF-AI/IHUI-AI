@@ -7106,7 +7106,10 @@
       "cancel": "取消",
       "createSubmit": "建立",
       "deleteDesc": "此操作無法復原",
-      "deleteConfirm": "刪除"
+      "deleteConfirm": "刪除",
+      "statusActive": "正常",
+      "statusDisabled": "已停用",
+      "statusPending": "待審核"
     },
     "pointsMall": "智匯值商城",
     "post": "帖子管理",
@@ -7353,7 +7356,14 @@
       "save": "儲存",
       "deleteTitle": "確認刪除",
       "deleteDesc": "確定要刪除此記錄嗎？此操作無法復原。",
-      "delete": "刪除"
+      "delete": "刪除",
+      "fieldUserUuid": "使用者 UUID",
+      "fieldToken": "Token",
+      "fieldRefreshToken": "刷新 Token",
+      "fieldTokenType": "Token 類型",
+      "fieldExpiresAt": "過期時間",
+      "fieldRefreshExpiresAt": "刷新過期時間",
+      "fieldCreatedAt": "建立時間"
     }
   },
   "connectors": {

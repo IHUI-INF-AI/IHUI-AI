@@ -7106,7 +7106,10 @@
       "cancel": "取消",
       "createSubmit": "创建",
       "deleteDesc": "该操作不可恢复",
-      "deleteConfirm": "删除"
+      "deleteConfirm": "删除",
+      "statusActive": "正常",
+      "statusDisabled": "已禁用",
+      "statusPending": "待审核"
     },
     "pointsMall": "智汇值商城",
     "post": "帖子管理",
@@ -7353,7 +7356,14 @@
       "save": "保存",
       "deleteTitle": "确认删除",
       "deleteDesc": "确定要删除该记录吗？此操作不可撤销。",
-      "delete": "删除"
+      "delete": "删除",
+      "fieldUserUuid": "用户UUID",
+      "fieldToken": "Token",
+      "fieldRefreshToken": "刷新Token",
+      "fieldTokenType": "Token类型",
+      "fieldExpiresAt": "过期时间",
+      "fieldRefreshExpiresAt": "刷新过期时间",
+      "fieldCreatedAt": "创建时间"
     }
   },
   "connectors": {

@@ -6834,7 +6834,10 @@
       "cancel": "취소",
       "createSubmit": "만들기",
       "deleteDesc": "이 작업은 되돌릴 수 없습니다",
-      "deleteConfirm": "삭제"
+      "deleteConfirm": "삭제",
+      "statusActive": "정상",
+      "statusDisabled": "사용 중지됨",
+      "statusPending": "검토 대기"
     },
     "pointsMall": "포인트몰",
     "post": "포스트 관리",
@@ -7382,7 +7385,14 @@
       "save": "저장",
       "deleteTitle": "삭제 확인",
       "deleteDesc": "이 기록을 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.",
-      "delete": "삭제"
+      "delete": "삭제",
+      "fieldUserUuid": "사용자 UUID",
+      "fieldToken": "토큰",
+      "fieldRefreshToken": "리프레시 토큰",
+      "fieldTokenType": "토큰 유형",
+      "fieldExpiresAt": "만료 시간",
+      "fieldRefreshExpiresAt": "리프레시 만료 시간",
+      "fieldCreatedAt": "생성 시간"
     }
   },
   "connectors": {
