@@ -58,6 +58,7 @@ FINANCE_LEDGER_ROUTES: dict[str, tuple[str, str]] = {
     "period.yearEnd": ("POST", "/api/fin-accounting/ledgers/:id/year-end"),
     "period.yearEnds": ("GET", "/api/fin-accounting/ledgers/:id/year-ends"),
     "tax.accrualVoucher": ("POST", "/api/fin-accounting/ledgers/:id/tax-accrual-voucher"),
+    "tax.vatTransferVoucher": ("POST", "/api/fin-accounting/ledgers/:id/tax-vat-transfer-voucher"),
     "tax.paymentVoucher": ("POST", "/api/fin-accounting/ledgers/:id/tax-payment-voucher"),
     "period.list": ("GET", "/api/fin-accounting/ledgers/:id/periods"),
     "period.closeBulk": ("POST", "/api/fin-accounting/bulk/close-period"),
@@ -139,8 +140,10 @@ FINANCE_LEDGER_DESCRIPTION = (
     "→ opening.set(期初)→ voucher.create/import → voucher.post → period.close;"
     "印花税/企业所得税申报任务算出税额后会自动落税金计提草稿凭证(借 5403/5701,贷 222110/222111,"
     "幂等且不过账);已有税额的任务要补生成计提凭证用 tax.accrualVoucher(taskId)。"
+    "增值税申报任务算出正税额后会自动落「结转未交增值税」草稿凭证(借 222105,贷 222106,留抵/零税额不生成,"
+    "幂等且不过账);补生成用 tax.vatTransferVoucher(taskId)。"
     "登记已缴税额(filing.task.update 传 paidAmount)且已缴=应纳、任务已提交/受理时,会自动落缴税草稿凭证"
-    "(借 222110/222111/222112,贷 1002 银行存款,幂等且不过账);补生成或指定缴款日期用 "
+    "(增值税借 222106,其他借 222110/222111/222112,贷 1002 银行存款,幂等且不过账);补生成或指定缴款日期用 "
     "tax.paymentVoucher(taskId, paidDate 可选 YYYY-MM-DD),部分缴款/含滞纳金不自动制单。"
     "需要复核的账套先 review.submit 再 review.approve(复核人须≠制单人)。"
     "金额一律用「元」字符串(如 \"1234.56\"),不要传浮点数。"

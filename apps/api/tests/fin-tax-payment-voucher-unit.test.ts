@@ -38,7 +38,24 @@ function codeOf(fn: () => unknown): string | null {
   }
 }
 
-describe('buildTaxPaymentDraft:印花税/企业所得税/个人所得税', () => {
+describe('buildTaxPaymentDraft:增值税/印花税/企业所得税/个人所得税', () => {
+  it('增值税:借 222106 未交增值税 / 贷 1002,冲减月末结转的未交增值税', () => {
+    const d = buildTaxPaymentDraft(
+      task({ taxType: 'VAT', period: '2026-03', taxAmount: '1300.00', paidAmount: '1300.00' }),
+      '2026-04-15',
+    )
+    expect(d).toMatchObject({
+      taxType: 'VAT',
+      taxLabel: '增值税',
+      voucherPeriod: '2026-04',
+      voucherDate: '2026-04-15',
+      amount: '1300.00',
+      summary: '2026-04 缴纳增值税(所属期 2026-03)',
+    })
+    expect(d.lines[0]).toMatchObject({ accountCode: '222106', direction: 'debit', amount: '1300.00' })
+    expect(d.lines[1]).toMatchObject({ accountCode: '1002', direction: 'credit', amount: '1300.00' })
+  })
+
   it('印花税:借 222110 / 贷 1002,期间取缴款日期所在月', () => {
     const d = buildTaxPaymentDraft(task(), '2026-04-10')
     expect(d).toMatchObject({
@@ -86,8 +103,8 @@ describe('buildTaxPaymentDraft:印花税/企业所得税/个人所得税', () =>
 })
 
 describe('buildTaxPaymentDraft:拒绝边界(不猜不静默)', () => {
-  it('不支持的税种一律拒绝(增值税/附加税等需月末结转或分项拆分,不自动制单)', () => {
-    for (const taxType of ['VAT', 'SURTAX', 'CONSUMPTION', 'PROPERTY', 'LAND_USE', 'OTHER']) {
+  it('不支持的税种一律拒绝(附加税等需分项拆分,不自动制单)', () => {
+    for (const taxType of ['SURTAX', 'CONSUMPTION', 'PROPERTY', 'LAND_USE', 'OTHER']) {
       expect(codeOf(() => buildTaxPaymentDraft(task({ taxType }), '2026-04-10'))).toBe(
         'TAX_PAYMENT_UNSUPPORTED',
       )
