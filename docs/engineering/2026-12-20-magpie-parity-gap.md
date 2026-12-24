@@ -3434,3 +3434,14 @@
 - **验证读数**：`relay-magpie-artifacts-endpoints.test.ts` **5/5** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：直接复用既有 `listArtifactMetas`、`endpointSchedulesOfVersion`、`listEndpointScheduleLogs`、`runEndpointSchedule` 与日志文件，没有新增第二套调度任务存储或独立 worker 进程；启动/停止沿用 `index.ts` 既有 `startBackgroundSchedulers` 与 `syncStopPhase` 模式。
 - **边界说明**：本仓制品存储没有上游 `archived` 字段，所谓“活跃制品”按本地目录内全部有效 `meta.json` 处理；巡检为单进程内 `setInterval`，依赖现有蓝绿活跃色独占启动逻辑避免双活重复执行，未接 Redis 分布式锁；单轮巡检串行执行所有到期计划，未做并发限流；未做真实浏览器/真机截图验收。
+
+### 第 474 批（2026-12-24）：桌面安装态持久化 `desktop_install.json`
+
+- **缺口与目标**：上游 `handleDesktopInstall` 的 `state` 会读取制品目录内的安装记录，进程重启后仍能恢复已安装态，`request` 持久化记录、`uninstall` 删除记录；本仓 `installed` 只是内存布尔值，API 重启后 `state` 退回 `available`，卸载也不清理任何持久化痕迹。
+- **实现**：
+  - `services/relay-magpie-artifacts-desktop.ts`：新增 `DESKTOP_INSTALL_FILE='desktop_install.json'`、`DesktopInstallRecord`、`readDesktopInstallRecord`、`writeDesktopInstallRecord`（原子写入 `id/title/url/installedAt`，url 为本机相对地址 `/a/<id>/`）与内部 `deleteDesktopInstallRecord`；`handleDesktopInstall` 的 `state` 在内存未安装时读取记录并恢复 `installed`，`request` 先落盘记录再置安装态（写失败返回 `EIO`），`uninstall` 删除记录并回到 `available`。
+  - `services/relay-magpie-artifacts-mcp.ts`：桌面能力说明补充安装态持久化到 `desktop_install.json`。
+  - `tests/relay-magpie-artifacts-desktop.test.ts`：现有桌面 HTTP 用例补充断言，验证 `request` 写出记录、内容含 id/title/url、清空内存状态模拟重启后 `state` 仍为 `installed`、`uninstall` 删除记录并回到 `available`。
+- **验证读数**：`relay-magpie-artifacts-desktop.test.ts` **4/4**、`relay-magpie-artifacts-mcp.test.ts` **10/10**，合计 **14/14** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有 `artifactFolder`、`desktop_perms.json` 的原子写入模式、`DesktopState` 与 `handleDesktopInstall` 三方法状态机、`readFileSync/writeFileSync/renameSync/unlinkSync` 既有导入；只在原模块内追加安装记录读写与状态恢复。
+- **边界说明**：当前只持久化安装记录并恢复状态，不创建或删除操作系统桌面快捷方式/开始菜单项（后端服务运行在独立服务器，不具备本机 GUI 启动项写权限语义）；`url` 写为相对路径 `/a/<id>/` 而非上游本机绝对 `localhost` 地址；未做真实浏览器/真机截图验收。

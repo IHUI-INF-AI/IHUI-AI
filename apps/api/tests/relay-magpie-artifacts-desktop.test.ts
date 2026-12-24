@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { runInNewContext } from 'node:vm'
@@ -420,8 +420,19 @@ describe('Magpie Artifacts desktop capability', () => {
     expect(await okValue({ module: 'clipboard', method: 'writeText', args: ['hi'] })).toBe(true)
     expect(await okValue({ module: 'install', method: 'state' })).toBe('available')
     expect(await okValue({ module: 'install', method: 'request' })).toBe('installed')
+    const recordPath = join(process.env.RELAY_MAGPIE_ARTIFACTS_DIR!, id, 'desktop_install.json')
+    expect(existsSync(recordPath)).toBe(true)
+    expect(JSON.parse(readFileSync(recordPath, 'utf8'))).toMatchObject({
+      id,
+      title: 'Mine',
+      url: `/a/${id}/`,
+    })
+    expect(await okValue({ module: 'install', method: 'state' })).toBe('installed')
+    // 模拟进程重启：内存状态清空后，安装态从 desktop_install.json 恢复
+    resetArtifactDesktopState()
     expect(await okValue({ module: 'install', method: 'state' })).toBe('installed')
     expect(await okValue({ module: 'install', method: 'uninstall' })).toBe('available')
+    expect(existsSync(recordPath)).toBe(false)
     expect(await okValue({ module: 'install', method: 'state' })).toBe('available')
     expect((await call({ module: 'bogus', method: 'x' })).statusCode).toBe(400)
     expect((await call({ module: 'fs', method: 'bogus' })).statusCode).toBe(200)
