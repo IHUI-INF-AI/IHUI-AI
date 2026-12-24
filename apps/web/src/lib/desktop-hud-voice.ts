@@ -107,6 +107,9 @@ export interface DesktopSkydiveSettings {
   actionSpeedLabel?: string
   pointerSpeed?: string
   pointerSpeedLabel?: string
+  /** 模型速度（default / fastest，只作用于实时语音回答） */
+  modelSpeed?: string
+  modelSpeedLabel?: string
   hudCorner?: string
   hudShortcut?: string
   customInstructions?: string

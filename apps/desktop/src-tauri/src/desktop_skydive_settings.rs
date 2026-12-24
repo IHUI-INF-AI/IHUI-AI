@@ -4,6 +4,7 @@
 //! Skydive 类桌面操控的用户设置(2026-12-24 立,官方 Skydive 对齐第一批)。
 //!
 //! 只存跨会话设置:操作速度三档(Deliberate/Balanced/Fast)、鼠标速度三档(PointerSpeed)、
+//! 模型速度两档(Default/Fastest,零付费,只影响实时语音选模型)、
 //! HUD 贴角位置(Center/Left/Right)、全局快捷键与自定义长期指令(每次语音操控/文字对话
 //! 都会作为偏好补充带给模型)。
 //! 设置落 `<app_config_dir>/skydive-settings.json`,在 `setup` 里由 `init` 读一次;
@@ -260,11 +261,51 @@ impl HudCorner {
     }
 }
 
+/// 模型速度档(2026-12-25,零付费):官方 Skydive 另有 Pro 500 付费档,本项目不照搬。
+/// 只在实时语音启动时随 start 帧上送;网页文字对话继续走已有总管模型档位。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ModelSpeed {
+    Default,
+    Fastest,
+}
+
+impl Default for ModelSpeed {
+    fn default() -> Self {
+        Self::Default
+    }
+}
+
+impl ModelSpeed {
+    pub fn parse(raw: &str) -> Option<Self> {
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "default" | "standard" | "normal" | "默认" | "标准" => Some(Self::Default),
+            "fastest" | "fast" | "极速" | "最快" => Some(Self::Fastest),
+            _ => None,
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Default => "default",
+            Self::Fastest => "fastest",
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Default => "默认",
+            Self::Fastest => "最快",
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct SkydiveSettings {
     pub action_speed: ActionSpeed,
     pub pointer_speed: PointerSpeed,
+    pub model_speed: ModelSpeed,
     pub hud_corner: HudCorner,
     pub hud_shortcut: String,
     pub custom_instructions: String,
@@ -275,6 +316,7 @@ impl Default for SkydiveSettings {
         Self {
             action_speed: ActionSpeed::Balanced,
             pointer_speed: PointerSpeed::Standard,
+            model_speed: ModelSpeed::Default,
             hud_corner: HudCorner::Center,
             hud_shortcut: String::new(),
             custom_instructions: String::new(),
@@ -416,6 +458,14 @@ pub fn set_pointer_speed(raw: &str) -> Result<SkydiveSettings, String> {
     update(next)
 }
 
+pub fn set_model_speed(raw: &str) -> Result<SkydiveSettings, String> {
+    let speed = ModelSpeed::parse(raw)
+        .ok_or_else(|| format!("不支持的模型速度: {raw}（可选 default / fastest）"))?;
+    let mut next = current();
+    next.model_speed = speed;
+    update(next)
+}
+
 pub fn set_hud_shortcut(raw: &str) -> Result<SkydiveSettings, String> {
     let shortcut = normalize_hud_shortcut(raw)?;
     let mut next = current();
@@ -429,7 +479,7 @@ pub fn set_custom_instructions(text: &str) -> Result<SkydiveSettings, String> {
     update(next)
 }
 
-/// 查询本机 Skydive 设置(速度/鼠标速度/HUD 贴角/快捷键/自定义长期指令),
+/// 查询本机 Skydive 设置(操作速度/鼠标速度/模型速度/HUD 贴角/快捷键/自定义长期指令),
 /// 供主窗语音启动、文字对话与设置页读取。
 #[tauri::command]
 pub fn desktop_skydive_settings_get() -> Value {
@@ -439,6 +489,8 @@ pub fn desktop_skydive_settings_get() -> Value {
         "actionSpeedLabel": settings.action_speed.label(),
         "pointerSpeed": settings.pointer_speed.as_str(),
         "pointerSpeedLabel": settings.pointer_speed.label(),
+        "modelSpeed": settings.model_speed.as_str(),
+        "modelSpeedLabel": settings.model_speed.label(),
         "hudCorner": settings.hud_corner.as_str(),
         "hudShortcut": effective_hud_shortcut(),
         "customInstructions": settings.custom_instructions,
@@ -468,6 +520,7 @@ mod tests {
         let settings = SkydiveSettings {
             action_speed: ActionSpeed::Fast,
             pointer_speed: PointerSpeed::Fast,
+            model_speed: ModelSpeed::Fastest,
             hud_corner: HudCorner::Left,
             hud_shortcut: "shift+alt+h".to_string(),
             custom_instructions: "  先说结论\r\n再给步骤  ".to_string(),
@@ -477,6 +530,7 @@ mod tests {
         let loaded = load_from(&path);
         assert_eq!(loaded.action_speed, ActionSpeed::Fast);
         assert_eq!(loaded.pointer_speed, PointerSpeed::Fast);
+        assert_eq!(loaded.model_speed, ModelSpeed::Fastest);
         assert_eq!(loaded.hud_corner, HudCorner::Left);
         assert_eq!(loaded.hud_shortcut, "Alt+Shift+H");
         assert_eq!(loaded.custom_instructions, "先说结论\n再给步骤");
@@ -493,6 +547,7 @@ mod tests {
         assert_eq!(loaded.action_speed, ActionSpeed::Fast);
         assert_eq!(loaded.hud_corner, HudCorner::Center);
         assert_eq!(loaded.pointer_speed, PointerSpeed::Standard);
+        assert_eq!(loaded.model_speed, ModelSpeed::Default);
         assert_eq!(loaded.hud_shortcut, "");
         assert_eq!(loaded.custom_instructions, "");
         let _ = std::fs::remove_dir_all(&dir);
@@ -538,6 +593,18 @@ mod tests {
         assert_eq!(PointerSpeed::Standard.scale_drag_ms(350), 350);
         assert!(PointerSpeed::Fast.scale_drag_ms(350) < PointerSpeed::Standard.scale_drag_ms(350));
         assert_eq!(PointerSpeed::Slow.scale_drag_ms(10), 80);
+    }
+
+    #[test]
+    fn 解析模型速度两档与别名() {
+        assert_eq!(ModelSpeed::parse("default"), Some(ModelSpeed::Default));
+        assert_eq!(ModelSpeed::parse(" 默认 "), Some(ModelSpeed::Default));
+        assert_eq!(ModelSpeed::parse("fastest"), Some(ModelSpeed::Fastest));
+        assert_eq!(ModelSpeed::parse("最快"), Some(ModelSpeed::Fastest));
+        assert_eq!(ModelSpeed::parse("pro500"), None);
+        assert_eq!(ModelSpeed::default(), ModelSpeed::Default);
+        assert_eq!(ModelSpeed::Default.as_str(), "default");
+        assert_eq!(ModelSpeed::Fastest.label(), "最快");
     }
 
     #[test]

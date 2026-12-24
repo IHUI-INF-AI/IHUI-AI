@@ -918,10 +918,22 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **验证(2026-12-25 现读)**:隔离目录 `pytest --noconftest -o addopts="" -q tests/test_voice_desktop_actions.py` → **51 passed**(原 45 条 + 本批 6 条:多屏口令正反例、按序两屏取图并绑定用户、无布局回退单屏、隐私/部分看图失败、观察超时、WS 回合命中多屏口令后短路桌面与普通聊天);语音与多屏相关八文件回归 → **111 passed**;语音流/自定义指令/首段切句回归 → **21 passed**;`py_compile` 通过;`node scripts/check-desktop-computer-actions-parity.mjs` 通过(20 项检查、10 个动作);内置浏览器真实打开本地静态服务托管的 `desktop-settings.html?preview=1` 核对新文案并截图 `desktop-settings-voice-multi-screen.png`(560×118,真实静态页面,不是运行时语音/Tauri 截图)。未做真实多显示器硬件上的 Tauri 截屏端到端验收,未跑真实语音连接多屏看图端到端。
 - **复用说明**:复用既有 `desktop_observe(allDisplays)`/`_desktop_observe_multi`、`_tool_vision_analyze`、`tool_image_delivery` 暂存与 `take_images_with_report`、`security_principal_scope`、`desktop_failure_reply`/既有失败话术与设置页信息卡;新增仅多屏语音口令识别、逐屏摘要编排与口语回执,未新增工具名、桌面动作、Tauri 命令/权限、帧类型、第二套截屏、第二套看图调用或后台任务。**边界**:仍是按需一次性多屏概括(最多 4 块屏,继承自 `allDisplays`),不是持续多屏视频流/截图流;语音持续看屏 `ScreenWatcher` 仍只轮询前台窗口文字摘要,不截屏。平台独占:Windows 桌面端 + ai-service。
 
+### 8.77 官方 Skydive 对齐第二十六批:模型速度两档(默认/最快)接入设置页与实时语音链路(平台独占:Windows 桌面端 + ai-service)
+
+官方 Skydive 在操作速度三档之外还有模型速度 Default / Fastest / Pro 500;本批只补零付费的默认 / 最快两档,不照搬 Pro 500 订阅付费档,也不宣称网页文字对话同步切换:
+
+- **设置与持久化**:`apps/desktop/src-tauri/src/desktop_skydive_settings.rs` 新增 `ModelSpeed` 枚举(default/fastest,默认 default,兼容旧设置文件缺字段回落默认)、`set_model_speed`,并在 `desktop_skydive_settings_get` 回执增加 `modelSpeed/modelSpeedLabel`;`desktop_hud_window.rs` 的 `desktop_hud_action` 新增 `model-speed:<值>` 分派,复用既有 HUD 动作通道,未新增 Tauri 命令或权限。
+- **设置页**:`apps/desktop/src-tauri/shell/desktop-settings.html/js` 在鼠标速度下新增「模型速度」两档卡(默认/最快),保存时经 `desktop_hud_action` 写入 `model-speed:<值>`;页面说明写明只作用于实时语音回答(含语音回落引擎),不改网页文字对话里已有的总管模型档位,最快档走现有免费快档模型,不提供订阅付费档。
+- **语音启动帧**:`apps/web/src/lib/desktop-hud-voice.ts` 补 `modelSpeed/modelSpeedLabel` 类型;`use-realtime-voice.ts` 启动前读取本机设置,仅最快档随 `VoiceStreamClient.start` 发送 `modelSpeed:'fastest'`,默认档不写该字段,旧协议与既有测试替身保持兼容;`packages/api-client/src/endpoints/voice-stream.ts` 的 start 入参同步补可选 `modelSpeed?: 'default' | 'fastest'`。
+- **服务端选模型**:`apps/ai-service/app/routers/voice_stream.py` 按 `thread_id + voice session` 绑定 `_VOICE_MODEL_SPEED`,会话收尾只清本会话那份;最快档解析 `master_model_tier.resolve_master_model("fast")` 得到既有免费快档模型,直连可用性检查、`llm_direct.stream_reply(model=...)` 与本机保底判断都使用该模型;回落引擎路径在 `_voice_engine_prompt` 用 `set_current_tier("fast")` 打上快档上下文,结束后立即 reset;默认档保持旧的无参 `available()/stream_reply(messages)` 调用与旧选模型行为,解析快档失败也回落默认模型并写日志。
+- **验证(2026-12-25 现读)**:隔离目录 `pytest --noconftest -o addopts="" -q tests/test_voice_stream_ws.py` → **17 passed**(本批新增 4 条:start 绑定/清理、值归一别名、最快档直连传快档模型且默认档旧签名不变、最快档回落引擎 fast 上下文并恢复 auto);语音流/桌面动作/自定义指令/首段切句回归 → **76 passed**;Web `use-realtime-voice.test.ts` → **14 passed**(新增最快档 start 帧带 `modelSpeed:'fastest'`、默认档不带);`py_compile`、`node --check desktop-settings.js`、动作契约守门通过。Rust 完整 crate `cargo test --lib` 编译通过;本机测试可执行因 VC 运行库入口点错误 `0xc0000139` 未能启动,改用剥离 Tauri 壳的同源设置模块独立 Rust 工程跑通 **8 passed**(含本批模型速度解析/别名/旧设置文件回落默认/持久化)。内置浏览器真实打开 `desktop-settings.html?preview=1` 核对并截图 `desktop-settings-model-speed.png`(真实静态页面预览;未做真实语音连接下的首响/时延对比验收)。
+- **复用说明**:复用既有 `SkydiveSettings`/`skydive-settings.json`、`desktop_hud_action`、`getDesktopSkydiveSettings`、`VoiceStreamClient.start`、`_VOICE_CUSTOM_INSTRUCTIONS` 的 `thread_id + session` 绑定与清理模式、`resolve_master_model("fast")`/`set_current_tier` 与设置页卡片样式;未新增 Tauri 命令/权限、桌面动作、工具名、帧类型或第二套模型路由。平台独占:Windows 桌面端 + ai-service。
+
 ## 9. 验证
 
 ```powershell
 # Rust 单测(需先加载 MSVC 环境)
+cargo test --lib desktop_skydive_settings
 cargo test --lib desktop_computer
 cargo test --lib desktop_hud_window
 cargo test --lib desktop_cursor_overlay
