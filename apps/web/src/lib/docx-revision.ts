@@ -19,6 +19,7 @@ import { escapeHtml } from '@ihui/shared/utils/escape-html'
 import { decodeHtmlEntities } from '@ihui/shared/utils/html-entities'
 import type JSZip from 'jszip'
 import { computeHunkDiff } from './hunk-diff'
+import { markDocxParagraphDeleted, markDocxParagraphInserted } from './docx-track-changes'
 import {
   OFFICE_IMAGE_REL_TYPE,
   parseOfficeImageDataUrl,
@@ -2728,8 +2729,24 @@ async function patchDocxParagraphItems<T extends ParagraphBuilderItem>(
   options?: {
     /** 文本没变但格式变了的段落也要重建（纯格式修改在纯文本 diff 里没有 hunk）。 */
     readonly rebuildEqual?: (oldIndex: number, item: T, newIndex: number) => boolean
+    /** 修订模式：把改动的旧段落标为删除、新段落标为插入，而不是直接覆盖。 */
+    readonly trackChanges?: { readonly author: string; readonly date: string }
   },
 ): Promise<DocxPatchResult> {
+  const trackChanges = options?.trackChanges
+  let nextRevisionId = 8100
+  const nextRevisionMark = (): { id: number; author: string; date: string } => {
+    nextRevisionId += 1
+    return {
+      id: nextRevisionId,
+      author: trackChanges?.author ?? 'IHUI 用户',
+      date: trackChanges?.date ?? new Date().toISOString(),
+    }
+  }
+  const markInserted = (xml: string): string =>
+    trackChanges ? markDocxParagraphInserted(xml, nextRevisionMark()) : xml
+  const markDeleted = (xml: string): string =>
+    trackChanges ? markDocxParagraphDeleted(xml, nextRevisionMark()) : ''
   const loaded = await loadDocumentXml(data)
   if ('reason' in loaded) return { bytes: null, reason: loaded.reason }
   const { zip, xml } = loaded
@@ -2795,12 +2812,15 @@ async function patchDocxParagraphItems<T extends ParagraphBuilderItem>(
       if (!node || !item) return { bytes: null, reason: 'layout-mismatch' }
       const next = buildReplacement(node.xml, item)
       if (next === null) return { bytes: null, reason: 'layout-mismatch' }
-      finalXml[hunk.oldStart + offset] = next
+      finalXml[hunk.oldStart + offset] = trackChanges
+        ? markDeleted(node.xml) + markInserted(next)
+        : next
       replaced += 1
     }
 
     for (let offset = pairCount; offset < oldCount; offset += 1) {
-      finalXml[hunk.oldStart + offset] = null
+      const node = docParagraphs[hunk.oldStart + offset]
+      finalXml[hunk.oldStart + offset] = trackChanges && node ? markDeleted(node.xml) : null
       deleted += 1
     }
 
@@ -2818,7 +2838,7 @@ async function patchDocxParagraphItems<T extends ParagraphBuilderItem>(
         if (!item) return { bytes: null, reason: 'layout-mismatch' }
         const next = buildReplacement(template.xml, item)
         if (next === null) return { bytes: null, reason: 'layout-mismatch' }
-        insertedXml.push(next)
+        insertedXml.push(markInserted(next))
       }
       if (anchor >= 0) after[anchor]!.push(...insertedXml)
       else before.push(...insertedXml)
@@ -5420,6 +5440,7 @@ export async function patchDocxRichParagraphs(
   imagePatch?: DocxImagePatch,
   tablePatch?: DocxTablePatch,
   pageLayoutPatch?: DocxPageLayoutPatch,
+  trackChanges?: { readonly author?: string; readonly date?: string },
 ): Promise<DocxPatchResult> {
   let working = data
   let changedImages = 0
@@ -5503,6 +5524,12 @@ export async function patchDocxRichParagraphs(
         if (!before) return false
         return JSON.stringify(before) !== JSON.stringify(item)
       },
+      trackChanges: trackChanges
+        ? {
+            author: trackChanges.author?.trim() || 'IHUI 用户',
+            date: trackChanges.date?.trim() || new Date().toISOString(),
+          }
+        : undefined,
     },
   )
   if (!result.bytes) return result
