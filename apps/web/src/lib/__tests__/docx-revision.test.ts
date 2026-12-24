@@ -1389,6 +1389,7 @@ describe('docx 页面设置与页眉页脚写回', () => {
       margin: 'normal',
       margins: { top: 1440, right: 1800, bottom: 1440, left: 1800 },
       backgroundColor: null,
+      pageBorders: null,
       header: '',
       footer: '',
       pageNumber: false,
@@ -1438,6 +1439,7 @@ describe('docx 页面设置与页眉页脚写回', () => {
       margin: 'narrow',
       margins: { top: 720, right: 720, bottom: 720, left: 720 },
       backgroundColor: null,
+      pageBorders: null,
       header: '合同 & 附件 <2026>',
       footer: '第 1 页',
       pageNumber: false,
@@ -1474,6 +1476,7 @@ describe('docx 页面设置与页眉页脚写回', () => {
       margin: 'normal',
       margins: { top: 1440, right: 1800, bottom: 1440, left: 1800 },
       backgroundColor: null,
+      pageBorders: null,
       header: '',
       footer: '内部资料',
       pageNumber: true,
@@ -1512,6 +1515,63 @@ describe('docx 页面设置与页眉页脚写回', () => {
     const afterNoWatermark = await extractDocxEditorSeed(noWatermark.bytes!)
     expect(afterNoWatermark.pageLayout.watermark).toBe('')
     expect(afterNoWatermark.pageLayout.footer).toBe('内部资料')
+  })
+
+  it('支持写入、读取与移除页面四边边框', async () => {
+    const bytes = await makeDocx(['正文内容'])
+    const seed = await extractDocxEditorSeed(bytes)
+    expect(seed.pageLayout.pageBorders).toBeNull()
+    const paragraphs = parseEditorHtmlToParagraphs(seed.html)
+    const styled = await patchDocxRichParagraphs(
+      bytes,
+      seed.paragraphs.join('\n'),
+      paragraphs,
+      undefined,
+      undefined,
+      {
+        pageBorders: {
+          top: true,
+          right: true,
+          bottom: true,
+          left: false,
+          style: 'double',
+          size: 12,
+          color: '336699',
+        },
+      },
+    )
+    expect(styled.bytes).toBeTruthy()
+    const xml = await readDocumentXml(styled.bytes!)
+    expect(xml).toContain('<w:pgBorders w:offsetFrom="page">')
+    expect(xml).toContain('<w:top w:val="double" w:sz="12" w:space="24" w:color="336699"/>')
+    expect(xml).toContain('<w:right w:val="double" w:sz="12" w:space="24" w:color="336699"/>')
+    expect(xml).toContain('<w:bottom w:val="double" w:sz="12" w:space="24" w:color="336699"/>')
+    expect(xml).not.toContain('<w:left w:val="double"')
+
+    const afterStyled = await extractDocxEditorSeed(styled.bytes!)
+    expect(afterStyled.pageLayout.pageBorders).toEqual({
+      top: true,
+      right: true,
+      bottom: true,
+      left: false,
+      style: 'double',
+      size: 12,
+      color: '336699',
+    })
+
+    const removed = await patchDocxRichParagraphs(
+      styled.bytes!,
+      seed.paragraphs.join('\n'),
+      paragraphs,
+      undefined,
+      undefined,
+      { pageBorders: null },
+    )
+    expect(removed.bytes).toBeTruthy()
+    const removedXml = await readDocumentXml(removed.bytes!)
+    expect(removedXml).not.toContain('<w:pgBorders')
+    const afterRemoved = await extractDocxEditorSeed(removed.bytes!)
+    expect(afterRemoved.pageLayout.pageBorders).toBeNull()
   })
 
   it('再次修改页眉复用已有部件，清空后移除引用与部件', async () => {
