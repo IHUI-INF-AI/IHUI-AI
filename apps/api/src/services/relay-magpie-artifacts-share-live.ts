@@ -317,6 +317,95 @@ export async function sharedPageRuntimeConfig(
   }
 }
 
+/** 分享链接访客页悬浮评论面板：复用 `/api/shares/<id>/rt/comments` 现有 list/create/reply 接口。 */
+export function injectShareCommentsWidget(html: string, cfg: ArtifactRuntimeConfig): string {
+  if (!cfg.comments || !cfg.commentToken || !cfg.api) return html
+  const data = JSON.stringify({
+    api: cfg.api,
+    t: cfg.commentToken,
+    version: cfg.version,
+    canComment: cfg.viewer?.canComment !== false,
+  }).replace(/</g, '\\u003c')
+  const css = [
+    '#magpie-share-comments{position:fixed;right:16px;bottom:16px;z-index:2147483000;font:13px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:#111}',
+    '#magpie-share-comments *{box-sizing:border-box}',
+    '.msc-btn{position:relative;width:44px;height:44px;border-radius:50%;border:1px solid rgba(0,0,0,.14);background:#fff;color:#111;box-shadow:0 6px 20px rgba(0,0,0,.18);cursor:pointer;font-size:19px;line-height:1}',
+    '.msc-badge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#111;color:#fff;font-size:11px;line-height:18px;text-align:center}',
+    '.msc-panel{position:absolute;right:0;bottom:54px;width:min(330px,calc(100vw - 32px));max-height:min(70vh,540px);display:flex;flex-direction:column;border-radius:12px;border:1px solid rgba(0,0,0,.12);background:#fff;box-shadow:0 12px 40px rgba(0,0,0,.22);overflow:hidden}',
+    '.msc-panel[hidden],.msc-badge[hidden],.msc-form[hidden]{display:none}',
+    '.msc-head{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid rgba(0,0,0,.08)}',
+    '.msc-close{border:0;background:transparent;font-size:20px;line-height:1;cursor:pointer;color:#555;padding:0 4px}',
+    '.msc-list{flex:1;overflow:auto;padding:8px 12px;display:flex;flex-direction:column;gap:10px}',
+    '.msc-empty,.msc-status{color:#666;font-size:12px;padding:4px 0}',
+    '.msc-thread{border:1px solid rgba(0,0,0,.09);border-radius:8px;padding:8px;background:#fafafa}',
+    '.msc-thread.msc-resolved{opacity:.62}',
+    '.msc-quote{border-left:3px solid #ccc;padding-left:7px;color:#555;margin-bottom:6px;white-space:pre-wrap}',
+    '.msc-comment{padding:4px 0;white-space:pre-wrap;overflow-wrap:anywhere}',
+    '.msc-meta{font-weight:600;margin-right:6px}',
+    '.msc-time{color:#888;font-size:11px}',
+    '.msc-form{display:flex;gap:6px;padding:8px;border-top:1px solid rgba(0,0,0,.08);margin:0}',
+    '.msc-input{flex:1;min-width:0;resize:vertical;min-height:36px;max-height:110px;border:1px solid rgba(0,0,0,.16);border-radius:7px;padding:7px 8px;font:inherit;color:inherit;background:#fff}',
+    '.msc-submit{border:0;border-radius:7px;background:#111;color:#fff;padding:0 12px;font:inherit;cursor:pointer;white-space:nowrap}',
+    '.msc-reply{display:flex;gap:6px;margin-top:7px}',
+    '.msc-reply .msc-input{min-height:30px;padding:5px 7px}',
+  ].join('')
+  const js = `(function(d){
+var D=${data};
+var root=d.getElementById("magpie-share-comments");if(!root)return;
+function el(tag,cls){var n=d.createElement(tag);if(cls)n.className=cls;return n}
+var btn=el("button","msc-btn");btn.type="button";btn.setAttribute("aria-label","Comments");btn.title="Comments";btn.textContent="💬";
+var badge=el("span","msc-badge");badge.hidden=true;btn.appendChild(badge);
+var panel=el("section","msc-panel");panel.hidden=true;panel.setAttribute("role","dialog");panel.setAttribute("aria-label","Comments");
+var head=el("div","msc-head");var title=el("strong",null);title.textContent="Comments";
+var close=el("button","msc-close");close.type="button";close.setAttribute("aria-label","Close comments");close.textContent="×";
+head.appendChild(title);head.appendChild(close);
+var list=el("div","msc-list");
+var form=el("form","msc-form");var input=el("textarea","msc-input");input.placeholder="Add a comment…";input.rows=2;
+var submit=el("button","msc-submit");submit.type="button";submit.textContent="Post";form.appendChild(input);form.appendChild(submit);
+var status=el("div","msc-status");status.hidden=true;
+panel.appendChild(head);panel.appendChild(list);panel.appendChild(form);panel.appendChild(status);
+root.appendChild(btn);root.appendChild(panel);
+form.hidden=!D.canComment;
+var threads=[],seq=0,open=false,loading=false;
+function fmt(t){try{return new Date(t).toLocaleString()}catch(e){return ""}}
+function say(msg){status.textContent=msg||"";status.hidden=!msg}
+function api(body){body.t=D.t;return fetch(D.api+"/comments",{method:"POST",body:JSON.stringify(body),headers:{"Content-Type":"text/plain"},cache:"no-store"}).then(function(r){return r.json().catch(function(){return {error:{message:"Comments answered "+r.status}}})}).then(function(j){if(j&&j.error)throw new Error(j.error.message||j.error.code||"Comments failed");return j})}
+function render(){
+  list.textContent="";
+  if(!threads.length){var empty=el("div","msc-empty");empty.textContent="No comments yet.";list.appendChild(empty);return}
+  threads.forEach(function(th){
+    var card=el("div","msc-thread"+(th.resolved?" msc-resolved":""));
+    if(th.quote){var q=el("div","msc-quote");q.textContent=th.quote;card.appendChild(q)}
+    (th.comments||[]).forEach(function(c){
+      var row=el("div","msc-comment");var who=el("span","msc-meta");who.textContent=c.authorName||"Guest";var when=el("span","msc-time");when.textContent=fmt(c.at);var text=d.createTextNode((c.text||"")+" ");row.appendChild(who);row.appendChild(when);row.appendChild(text);card.appendChild(row);
+    });
+    if(D.canComment){
+      var rf=el("form","msc-reply");var ri=el("textarea","msc-input");ri.placeholder="Reply…";ri.rows=1;var rb=el("button","msc-submit");rb.type="submit";rb.textContent="Reply";rf.appendChild(ri);rf.appendChild(rb);
+      rf.onsubmit=function(ev){ev.preventDefault();var text=ri.value.trim();if(!text)return;rb.disabled=true;api({op:"reply",thread:th.id,text:text}).then(function(){ri.value="";return load(true)}).catch(function(e){say(e.message);rb.disabled=false})};
+      card.appendChild(rf);
+    }
+    list.appendChild(card);
+  });
+  var n=threads.length;badge.textContent=n?String(n):"";badge.hidden=!n;
+}
+function load(force){
+  if(loading)return;loading=true;
+  var q={op:"list"};if(!force&&seq)q.seq=seq;
+  api(q).then(function(j){loading=false;if(j.same)return;seq=j.seq||0;threads=Array.isArray(j.threads)?j.threads:[];render()}).catch(function(e){loading=false;say(e.message||"Could not load comments")});
+}
+submit.onclick=function(){var text=input.value.trim();if(!text)return;submit.disabled=true;api({op:"create",version:D.version,text:text}).then(function(){input.value="";submit.disabled=false;return load(true)}).catch(function(e){say(e.message);submit.disabled=false})};
+input.addEventListener("keydown",function(ev){if(ev.key==="Enter"&&(ev.metaKey||ev.ctrlKey)){ev.preventDefault();submit.click()}});
+function toggle(on){open=on;panel.hidden=!on;btn.setAttribute("aria-expanded",on?"true":"false");if(on)load(true)}
+close.onclick=function(){toggle(false)};
+btn.setAttribute("aria-expanded","false");btn.onclick=function(){toggle(!open)};
+setInterval(function(){if(open)load(false)},5000);
+load(true);
+})(document);`
+  const tags = `<style id="magpie-share-comments-style">${css}</style><div id="magpie-share-comments" data-magpie-ui="1"></div><script>${js}</script>`
+  if (/<\/body>/i.test(html)) return html.replace(/<\/body>/i, (m) => `${tags}${m}`)
+  return `${html}${tags}`
+}
+
 async function loadLiveShare(
   shareId: string,
   capability: 'db' | 'room' | 'endpoints' | 'server' | 'sample',
