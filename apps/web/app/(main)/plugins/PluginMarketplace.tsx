@@ -9,20 +9,15 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import {
   ArrowRight,
-  Boxes,
   Check,
   ChevronDown,
   ExternalLink,
   Gift,
-  Layers,
-  Library,
   Pin,
   Plus,
   Power,
   Search,
   Shield,
-  Sparkles,
-  Store,
   Zap,
 } from 'lucide-react'
 
@@ -91,14 +86,6 @@ const CATEGORY_LABEL_KEYS: Record<PluginCategory, string> = {
   knowledge: 'catKnowledge',
   creation: 'catCreation',
 }
-
-const RELATED_MARKETS = [
-  { href: '/ai-skills', labelKey: 'marketAiSkills', icon: Sparkles },
-  { href: '/mcp-store', labelKey: 'marketMcpStore', icon: Store },
-  { href: '/capability-market', labelKey: 'marketCapabilityMarket', icon: Boxes },
-  { href: '/skills/market', labelKey: 'marketSkillsMarket', icon: Layers },
-  { href: '/connectors', labelKey: 'marketConnectors', icon: Library },
-] as const
 
 /** 旧版 localStorage 曾把来源/状态/分类混在单一 filter 字段；统一归一成三组独立筛选。 */
 function normalizePluginPrefs(raw: unknown): PluginUIPrefs {
@@ -372,23 +359,8 @@ export function PluginMarketplace() {
 
   return (
     <div className="space-y-4">
-      {/* 相关市场直达:原生态市场的 5 个真实市场入口收敛到插件市场顶部 */}
-      <div className="flex flex-wrap items-center gap-1.5 text-label">
-        <span className="mr-1 text-muted-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]">
-          <span>{t('relatedMarkets')}</span>
-        </span>
-        {RELATED_MARKETS.map(({ href, labelKey, icon: Icon }) => (
-          <Link
-            key={href}
-            href={href}
-            className="inline-flex h-7 items-center gap-1.5 rounded-md border border-line-divider bg-background px-2.5 text-label font-medium text-muted-foreground transition-colors hover:border-line-container-strong hover:bg-accent hover:text-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]"
-          >
-            <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{t(labelKey)}</span>
-          </Link>
-        ))}
-      </div>
-
+      {/* 2026-12-24 体检整改(G1):顶部同族市场导航条已统一承载四个主市场入口,
+          本页不再重复渲染第二套「更多市场」按钮组,避免旧市场页在插件页内被反复并列。 */}
       {/* 工具栏:搜索 + 排序 */}
       <div className="flex flex-col gap-3 min-[640px]:flex-row min-[640px]:items-center">
         <SearchInput
