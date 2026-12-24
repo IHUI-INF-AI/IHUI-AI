@@ -177,6 +177,12 @@
 - **评测重试层收敛**：`_score_one` 外层已有 3 次异常重试，而 `run_once` 内部 `SingleTurnLLM` 默认又重试 3 次，实际最坏会叠成 9 次超时等待，是 P11 全量试跑长尾卡顿的直接原因之一。已将 `run_once` 构造 `SingleTurnLLM` 时固定 `attempts=1`，只保留外层统一重试；新增 `test_run_once_uses_single_http_attempt_to_avoid_nested_retry_timeout` 单测，`test_agentloop_bfcl_single_bench.py` 增至 **9 passed**。
 - **当前未完成与阻塞**：停止批量请求后 2026-12-25 01:20 复查，两条 DSV4.1 Flash 路由的单条 20 秒探针均 `ReadTimeout`。01:34 左右网关短暂恢复：`trae/deepseek-v4.1-flash-1214` 单条 `live_multiple_2-1-0` 耗时 13.8 秒正常返回 1 个 `tool_calls`；但并发 13 的 13 类 × 1 题冒烟全部 `ReadTimeout`（infra 13，结果作废未保留），并发 4 的 13 类 × 3 题也因长尾超时未跑完，说明账号池当前只支持低并发单请求，批量评测仍不稳定。故本报告当前没有新的完整 DSV4.1 Flash 分数；网关稳定后应先用 `trae/deepseek-v4.1-flash-1214` 低并发（`--timeout 60 --concurrency 2`）重跑 13 类 × 10 题，再决定是否推进全量 3641。
 
+### P13 Trae 路由干净抽样复测（2026-12-25）
+
+- **网关恢复后先跑 13 类 × 3 题干净抽样**（`fc-bench/bfcl-data/single-all13-limit3-ds41-trae-20261225.json`，`trae/deepseek-v4.1-flash-1214`，`contract` 提示档案，2 并发、60 秒超时，全程未调用 GLM）：**30/39 题有效通过（76.92%），13 类平均分 macro 0.8056，infra 1**。分类：simple_python 3/3、simple_java 2/3、simple_javascript 2/3、multiple 3/3、parallel 3/3、parallel_multiple 3/3、irrelevance 2/3、live_simple 3/3、live_multiple 3/3、live_parallel 1/3、live_parallel_multiple 1/3、live_irrelevance 1/3（另有 1 条读超时基础设施故障）、live_relevance 3/3。
+- **与 P11 的差异**：抽样中没有再出现 person 路由那种零调用、无关语言或“豆包使用规范”拒答模板，说明 P12 换用 Trae 路由消除了路由层污染；剩余 8 道有效失分集中在：枚举/字符串类型不符 1 题（`simple_java_1` 把 `limit` 写成字符串 `"50"`）、函数参数被整段函数源码填充 1 题（`simple_javascript_2`）、不该调用却调用 2 题（`irrelevance_1`、`live_irrelevance_0-0-0`）、并行调用参数匹配失败 4 题（`live_parallel_0-0-0`、`live_parallel_2-0-2`、`live_parallel_multiple_0-0-0`、`live_parallel_multiple_1-1-0`，多为天气地点写法/温度单位与官方真值约定不一致、点餐参数写法不一致）。
+- **下一步**：已按同一 Trae 路由和低并发参数启动 13 类 × 10 题复跑（目标文件 `single-all13-limit10-ds41-trae-20261225.json`），用于替换 P11 被路由污染的 90/130 基线；在文件落盘前不对外引用该批结果。
+
 ## 四、还差在哪（客观差距与未完成边界）
 
 1. **多轮 BFCL v4 已到官方数据可判分上限（198/198 可判题面、198/200 原样计分）**：P9 最新干净最终合并全量 198/200 = 99.0%、731/734 回合 = 99.59%、infra 0，剩余 2 题均为官方数据自相矛盾（`base_176`、`base_188`，详见 P9 最终节），不再有可归因于框架或模型随机决策的失分。需要继续补的是**泛化证据而非刷同一数据集**：当前成绩来自 BFCL v4 Multi-Turn Base 单个数据集与 `doubao/person-glm-5-4` 单模型；下一步应把这套决策守卫/状态保真/工作流计划迁移到 Memory、单轮 13 类与真实办公流量做同口径复测，特别关注单轮已暴露的 286 题误调用（由默认 OFF 的相关性确认闸解决，需灰度验证误伤）、158 题枚举改写与 74 题调用数量不足（strict 仅作失败重试候选，不全局替换 contract），以及非 glm 模型族的兼容性。
@@ -192,6 +198,7 @@
 - `fc-bench/bfcl-data/single-all13-repeat3-20261223.json`（3 次重复统计）
 - `fc-bench/bfcl-data/single-all13-limit10-20261223.json`（裸模型 13 类 × 10 题基线，macro 0.8308 / infra 0）
 - `fc-bench/bfcl-data/single-all13-limit10-v2-20261223.json`（IHUI 工具调用契约版，macro 0.8538 / 111/130 / infra 0）
+- `fc-bench/bfcl-data/single-all13-limit3-ds41-trae-20261225.json`（Trae 路由 DSV4.1 Flash 干净抽样 13 类×3 题：30/39 有效通过、macro 0.8056、infra 1；无 person 路由丢调用/拒答模板污染）
 - `fc-bench/bfcl-data/single-all13-limit10-ds41-20261224.json`（DSV4.1 Flash 13 类×10 题首轮基线：88/130、macro 0.6769、infra 0；22/130 命中豆包规范拒答模板）
 - `fc-bench/bfcl-data/single-all13-limit10-ds41-retry-20261224.json`（DSV4.1 Flash 自动去工具描述重试复跑：90/130、macro 0.6923、infra 0；21 题触发重试）
 - `fc-bench/bfcl-data/single-full-basic3-20261223.json`（单轮全量基础三类 550 题：simple_python 372/400、simple_java 72/100、simple_javascript 41/50，macro 0.8233）
