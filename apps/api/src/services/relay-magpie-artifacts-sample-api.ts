@@ -686,40 +686,50 @@ function errorReply(reply: FastifyReply, e: unknown) {
     .send(JSON.stringify({ error: { code, message, ...(reason ? { reason } : {}) } }))
 }
 
-export async function handleArtifactSample(
-  request: FastifyRequest,
+function parseSampleCall(rawBody: unknown): SampleCall {
+  const raw = Buffer.isBuffer(rawBody)
+    ? rawBody.toString('utf8')
+    : typeof rawBody === 'string'
+      ? rawBody
+      : rawBody
+        ? JSON.stringify(rawBody)
+        : ''
+  if (raw.length > 48 << 20) {
+    throw new ArtifactSampleError(
+      413,
+      'prompt_too_large',
+      'a call is at most 48 MiB, its images too',
+    )
+  }
+  try {
+    const j = JSON.parse(raw)
+    if (!j || typeof j !== 'object' || Array.isArray(j)) throw new Error('not object')
+    return j as SampleCall
+  } catch {
+    throw new ArtifactSampleError(400, 'invalid_request', "the call isn't JSON")
+  }
+}
+
+/** 解析页面采样请求体（大小与 JSON 校验），供本地页与共享页共用。 */
+export function readSampleCall(rawBody: unknown): SampleCall {
+  return parseSampleCall(rawBody)
+}
+
+/** 采样失败的统一 JSON 响应，供共享页入口在鉴权失败时复用同一错误格式。 */
+export function sampleErrorReply(reply: FastifyReply, e: unknown) {
+  return errorReply(reply, e)
+}
+
+export async function respondArtifactSample(
   reply: FastifyReply,
-  refSeg: string,
+  artifactId: string,
+  capabilities: Record<string, Record<string, unknown>>,
+  c: SampleCall,
 ) {
   let release: (() => void) | null = null
   try {
-    const rawBody = request.body
-    const raw = Buffer.isBuffer(rawBody)
-      ? rawBody.toString('utf8')
-      : typeof rawBody === 'string'
-        ? rawBody
-        : rawBody
-          ? JSON.stringify(rawBody)
-          : ''
-    if (raw.length > 48 << 20) {
-      throw new ArtifactSampleError(
-        413,
-        'prompt_too_large',
-        'a call is at most 48 MiB, its images too',
-      )
-    }
-    let c: SampleCall
-    try {
-      const j = JSON.parse(raw)
-      if (!j || typeof j !== 'object' || Array.isArray(j)) throw new Error('not object')
-      c = j as SampleCall
-    } catch {
-      throw new ArtifactSampleError(400, 'invalid_request', "the call isn't JSON")
-    }
-    const token = typeof c.t === 'string' ? c.t : ''
-    const opened = await openRuntime(request, refSeg, token, ['sample'])
     if (c.images && c.images.length) {
-      const sampleCap = opened.capabilities.sample ?? {}
+      const sampleCap = capabilities.sample ?? {}
       if (sampleCap.images !== true) {
         throw new ArtifactSampleError(
           403,
@@ -745,7 +755,7 @@ export async function handleArtifactSample(
     else normalizeSampleTools(c)
     const turns = normalizeSampleTurns(c)
     const caches = c.tools.length === 0 && !c.cache?.off
-    const key = caches ? sampleCacheKey(opened.id, c) : ''
+    const key = caches ? sampleCacheKey(artifactId, c) : ''
     const gc = sampleGc(c)
     if (caches && !c.cache?.refresh) {
       const got = sampleCached(key, gc)
@@ -787,14 +797,14 @@ export async function handleArtifactSample(
         'magpie has no model to answer with: add a provider or configure RELAY_MAGPIE_SAMPLE_MODELS first',
       )
     }
-    if (!(await allowArtifactSample(opened.id))) {
+    if (!(await allowArtifactSample(artifactId))) {
       throw new ArtifactSampleError(
         429,
         'rate_limited',
         `a page asks at most ${ARTIFACT_SAMPLE_MOST} times a minute`,
       )
     }
-    release = await acquireArtifactSampleSlot(opened.id)
+    release = await acquireArtifactSampleSlot(artifactId)
     let out: RoundOutcome | null = null
     let firstErr: ArtifactSampleError | null = null
     for (let tries = 0; tries < 3; tries++) {
@@ -856,5 +866,20 @@ export async function handleArtifactSample(
     return errorReply(reply, e)
   } finally {
     if (release) release()
+  }
+}
+
+export async function handleArtifactSample(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  refSeg: string,
+) {
+  try {
+    const c = parseSampleCall(request.body)
+    const token = typeof c.t === 'string' ? c.t : ''
+    const opened = await openRuntime(request, refSeg, token, ['sample'])
+    return await respondArtifactSample(reply, opened.id, opened.capabilities, c)
+  } catch (e) {
+    return errorReply(reply, e)
   }
 }

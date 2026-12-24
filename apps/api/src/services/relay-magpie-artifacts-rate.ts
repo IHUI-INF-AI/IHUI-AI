@@ -44,11 +44,12 @@ async function persistRate(path: string, folder: string, rate: number[]): Promis
   }
 }
 
-/** 每制品每 60 秒最多 `most` 次，多进程与重启后仍生效。 */
-export async function allowArtifactMinuteRate(
+/** 每制品每 `windowMs` 窗口最多 `most` 次，多进程与重启后仍生效。 */
+export async function allowArtifactWindowRate(
   artifactId: string,
   fileName: string,
   most: number,
+  windowMs: number,
   now = Date.now(),
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<boolean> {
@@ -61,7 +62,7 @@ export async function allowArtifactMinuteRate(
     staleMs: 10_000,
   })
   try {
-    const cutoff = now - 60_000
+    const cutoff = now - windowMs
     const recent = readPersistedRate(path).filter((t) => t > cutoff)
     if (recent.length >= most) return false
     recent.push(now)
@@ -70,4 +71,15 @@ export async function allowArtifactMinuteRate(
   } finally {
     await lock.release()
   }
+}
+
+/** 每制品每 60 秒最多 `most` 次，多进程与重启后仍生效。 */
+export async function allowArtifactMinuteRate(
+  artifactId: string,
+  fileName: string,
+  most: number,
+  now = Date.now(),
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<boolean> {
+  return allowArtifactWindowRate(artifactId, fileName, most, 60_000, now, env)
 }
