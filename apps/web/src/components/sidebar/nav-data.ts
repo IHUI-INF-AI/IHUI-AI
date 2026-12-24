@@ -62,6 +62,7 @@ import {
   PhoneCall,
   PieChart,
   PlayCircle,
+  Plug,
   Plus,
   RefreshCw,
   Receipt,
@@ -90,6 +91,7 @@ import {
   Wallet,
   Webhook,
   Workflow,
+  Wrench,
   Zap,
   GitBranch,
   UtensilsCrossed,
@@ -655,10 +657,7 @@ export const AI_HUB_ITEMS: NavItem[] = [
     icon: Palette,
     advancedOnly: 'experimental',
   },
-  // 声纹库管理(2026-09-09 F4):克隆音色列表/详情/删除/上传
-  // 2026-10-20 简洁模式:`experimental` —— 服务端音色账号管理界面,普通用户点开是空列表或他人音色
-  { href: '/voices', labelKey: 'voices', icon: Mic, advancedOnly: 'experimental' },
-  // 签到助手(2026-10-03 立):账号服务端化管理(ai-service /api/checkin)
+    // 签到助手(2026-10-03 立):账号服务端化管理(ai-service /api/checkin)
   // 2026-10-20 简洁模式:`experimental` —— 服务端账号签到运维面板,与自己无关的账号状态
   { href: '/checkin', labelKey: 'checkin', icon: CalendarCheck, advancedOnly: 'experimental' },
   // 个人号池(2026-10-23 立):与签到助手同一批第三方账号,归属当前用户,可启停/立即签到/看同步态
@@ -996,6 +995,97 @@ export const DOMAIN_HUB_GROUPS: { labelKey: string; items: NavItem[] }[] = [
   { labelKey: 'tradeHubTitle', items: TRADE_HUB_ITEMS },
   { labelKey: 'user', items: PERSONAL_HUB_ITEMS },
   { labelKey: 'developerTools', items: DEVELOPER_HUB_ITEMS },
+]
+
+/**
+ * 「全部功能」补充收录的公开页面（2026-12-24 全站页面体检整改 · 第 1 批「目录归一」）。
+ *
+ * 立因：此前 `/all` 只读 NAV_GROUPS + DOMAIN_HUB_GROUPS，导致一批真实存在、用户能直接访问
+ * 的功能页（插件、技能市场、MCP 商店、工作流、自动化、工具、短剧……）在「全部功能」里既搜不到
+ * 也看不到 —— 同一站点两套口径（`/all` 只认侧栏清单，`/company/capabilities` 与 `/admin/site-map`
+ * 认 UI_ROUTES 全量）。这里按主题补齐，只进 `/all` 与站内搜索，不改侧栏与域入口页。
+ *
+ * 单一真相源：名称取 `@ihui/shared/chat/page-names` 的 PAGE_NAMES（不另起名）；
+ * labelKey 统一复用既有键 `allFeatures` 作占位（展示与搜索均读 dynamicLabel，不新增词条）；
+ * 可见性仍走 `/all` 的 `useNavVisibilityFilter`（这里都是普通用户可访问的公开页，不标档位）。
+ * 新增页面时一并在此登记；回归锁见 `sidebar/__tests__/all-extra-features.test.ts`
+ * （断言每条都有展示名、不重复、且都存在于 UI_ROUTES）。
+ */
+export const ALL_EXTRA_FEATURE_GROUPS: {
+  label: string
+  /** 直接展示的分组名（中文单语，不走 nav 词库；/all 渲染时优先于 t(label)） */
+  labelText: string
+  items: NavItem[]
+}[] = [
+  {
+    label: 'allExtraCapability',
+    labelText: 'AI 能力与扩展',
+    items: [
+      { href: '/plugins', labelKey: 'allFeatures', icon: Package, dynamicLabel: '插件' },
+      { href: '/skills/market', labelKey: 'allFeatures', icon: Sparkles, dynamicLabel: '技能市场' },
+      { href: '/ai-skills', labelKey: 'allFeatures', icon: Sparkles, dynamicLabel: 'AI 技能' },
+      { href: '/mcp-store', labelKey: 'allFeatures', icon: Cable, dynamicLabel: 'MCP 商店' },
+      { href: '/mcp-projects', labelKey: 'allFeatures', icon: Cable, dynamicLabel: '扩展工作台' },
+      { href: '/connectors', labelKey: 'allFeatures', icon: Plug, dynamicLabel: '连接器' },
+      {
+        href: '/capability-market',
+        labelKey: 'allFeatures',
+        icon: LayoutGrid,
+        dynamicLabel: '能力管理',
+      },
+      {
+        href: '/feature-center',
+        labelKey: 'allFeatures',
+        icon: LayoutGrid,
+        dynamicLabel: '功能中心',
+      },
+      { href: '/apps', labelKey: 'allFeatures', icon: LayoutGrid, dynamicLabel: '我的应用' },
+      {
+        href: '/app-square',
+        labelKey: 'allFeatures',
+        icon: LayoutGrid,
+        dynamicLabel: '生成应用广场',
+      },
+    ],
+  },
+  {
+    label: 'allExtraAutomation',
+    labelText: '自动化与智能体',
+    items: [
+      { href: '/workflows', labelKey: 'allFeatures', icon: Workflow, dynamicLabel: '工作流' },
+      { href: '/automations', labelKey: 'allFeatures', icon: Workflow, dynamicLabel: '自动化' },
+      { href: '/hooks', labelKey: 'allFeatures', icon: Webhook, dynamicLabel: '钩子' },
+      { href: '/agent-plan', labelKey: 'allFeatures', icon: Bot, dynamicLabel: '智能体计划' },
+      { href: '/agent-timeline', labelKey: 'allFeatures', icon: Activity, dynamicLabel: '活动时间线' },
+      { href: '/team-memory', labelKey: 'allFeatures', icon: Brain, dynamicLabel: '团队记忆' },
+      { href: '/super-agent', labelKey: 'allFeatures', icon: Bot, dynamicLabel: '超级智能体' },
+    ],
+  },
+  {
+    label: 'allExtraCreation',
+    labelText: '内容与创作',
+    items: [
+      { href: '/drama', labelKey: 'allFeatures', icon: Clapperboard, dynamicLabel: '短剧' },
+      { href: '/ai-generation', labelKey: 'allFeatures', icon: Sparkles, dynamicLabel: 'AI 生成' },
+      { href: '/image-gen', labelKey: 'allFeatures', icon: ImageIcon, dynamicLabel: '图像生成' },
+      { href: '/tools', labelKey: 'allFeatures', icon: Wrench, dynamicLabel: '工具' },
+      { href: '/design', labelKey: 'allFeatures', icon: PenTool, dynamicLabel: '设计' },
+      { href: '/artifacts', labelKey: 'allFeatures', icon: FolderOpen, dynamicLabel: '交付物' },
+    ],
+  },
+  {
+    label: 'allExtraMore',
+    labelText: '更多入口',
+    items: [
+      { href: '/chat', labelKey: 'allFeatures', icon: MessageSquare, dynamicLabel: 'AI 对话' },
+      { href: '/dashboard', labelKey: 'allFeatures', icon: Gauge, dynamicLabel: '工作台' },
+      { href: '/remote', labelKey: 'allFeatures', icon: MonitorSmartphone, dynamicLabel: '远程控制' },
+      { href: '/ranking', labelKey: 'allFeatures', icon: TrendingUp, dynamicLabel: '排行榜' },
+      { href: '/use-cases', labelKey: 'allFeatures', icon: BookOpen, dynamicLabel: '场景' },
+      { href: '/free-ai', labelKey: 'allFeatures', icon: Gift, dynamicLabel: '免费 AI' },
+      { href: '/compare', labelKey: 'allFeatures', icon: BarChart3, dynamicLabel: '对比' },
+    ],
+  },
 ]
 
 export function flattenNavItems(items: NavItem[]): NavItem[] {

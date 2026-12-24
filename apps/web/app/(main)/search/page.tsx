@@ -42,7 +42,7 @@ function SearchContent() {
   // Ctrl+K 打开的同一个 CommandPalette)共用同一份实现,不再各写一份必然漂移。
   const allNavItems = React.useMemo(() => collectSearchableNavItems(), [])
   const functionMatches = React.useMemo(
-    () => matchFunctionEntries(filterNav(allNavItems), q, (item) => tNav(item.labelKey), 24),
+    () => matchFunctionEntries(filterNav(allNavItems), q, (item) => item.dynamicLabel ?? tNav(item.labelKey), 24),
     [q, filterNav, tNav, allNavItems],
   )
   const validTabs: TabKey[] = ['all', 'user', 'project', 'file']

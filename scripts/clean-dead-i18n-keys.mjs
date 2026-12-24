@@ -2,11 +2,13 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { readFileSync, writeFileSync, existsSync, statSync } from 'fs'
+import { readFileSync, existsSync, statSync } from 'fs'
 import { join, dirname, resolve } from 'path'
 import { fileURLToPath, pathToFileURL } from 'url'
 import { TARGETS } from './lib/i18n-scan-targets.mjs'
 import { scanCode, isInUsedNamespace, walkDir } from './_i18n-scan-helpers.mjs'
+import { atomicWriteFileSync } from './lib/atomic-write.mjs'
+import { acquireI18nWriteLock } from './lib/i18n-write-lock.mjs'
 
 const LOCALES = ['zh-CN', 'en', 'ja', 'ko', 'zh-TW']
 const MESSAGES_DIR = join(process.cwd(), 'packages', 'i18n', 'messages')
@@ -207,7 +209,7 @@ function processFile(relPath, deadMap) {
   const obj = JSON.parse(raw)
   const beforeKeys = JSON.stringify(Object.keys(obj).sort())
   removeKeys(obj, deadMap)
-  writeFileSync(fullPath, JSON.stringify(obj, null, 2) + '\n', 'utf-8')
+  atomicWriteFileSync(fullPath, JSON.stringify(obj, null, 2) + '\n', { encoding: 'utf-8' })
   console.log(relPath + ': ' + beforeKeys.slice(0, 40) + '...')
 }
 
@@ -216,6 +218,18 @@ function processFile(relPath, deadMap) {
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 
 if (isDirectRun) {
+  const lock = acquireI18nWriteLock({ root: process.cwd(), owner: 'clean-dead-i18n-keys' })
+  if (!lock.ok) {
+    console.error(`❌ 未取得语言包写锁(${lock.why}),本次不读写任何语言包`)
+    process.exit(2)
+  }
+  process.once('exit', () => {
+    try {
+      lock.release()
+    } catch {
+      /* 进程退出清理不影响已写结果 */
+    }
+  })
   // 消费者取材:两个 target 各取一次(判据与 scan-dead-i18n-keys.mjs 同一份,见头注)
   const CONSUMERS_MOBILE_RN = collectConsumers('mobile-rn')
   const CONSUMERS_MINIAPP = collectConsumers('miniapp-taro')

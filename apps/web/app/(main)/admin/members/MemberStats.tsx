@@ -21,7 +21,8 @@ export function MemberStats({ t }: { t: ReturnType<typeof useTranslations<'admin
 
   const { data: companiesData, isError: companiesError } = useQuery({
     queryKey: ['admin', 'members', 'companies', 'count'],
-    queryFn: () => api<CompaniesData>(`/api/admin/members/companies?page=1&pageSize=100`),
+    // 只取企业总数:pageSize=1 即可拿到 total,不必把前 100 条企业明细拉回来(第 8 批体检)。
+    queryFn: () => api<CompaniesData>(`/api/admin/members/companies?page=1&pageSize=1`),
   })
 
   const statTotal = statsError ? '—' : (stats?.total ?? 0)
@@ -34,7 +35,7 @@ export function MemberStats({ t }: { t: ReturnType<typeof useTranslations<'admin
       {(statsError || companiesError) && (
         <p className="flex items-center gap-1.5 text-label text-amber-600 dark:text-amber-500">
           <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden />
-          会员统计暂不可用，数值以「—」占位，请稍后刷新
+          {t('statsUnavailable')}
         </p>
       )}
       <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-4">

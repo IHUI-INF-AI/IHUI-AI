@@ -19,6 +19,7 @@
 
 import { FLAT_NAV_ITEMS } from '@/components/sidebar'
 import { ADMIN_NAV_GROUPS } from '@/components/layout/admin-nav-groups'
+import { ADMIN_WORKSPACE_TABS } from '@/components/layout/admin-workspace-tabs-data'
 
 interface PathLabelSpec {
   /** 翻译命名空间(对应 messages/*.json 的顶层 key,如 'nav'/'admin'/'about') */
@@ -200,7 +201,7 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/news/ai-world/[id]', spec: { ns: 'nav', key: 'aiWorld' } },
   { href: '/news/articles/[id]', spec: { ns: 'articles', key: 'title' } },
   { href: '/news/articles/edit', spec: { ns: 'articles', key: 'title' } },
-  { href: '/news/articles/hot', spec: { ns: 'articles', key: 'title' } },
+  { href: '/news/articles/hot', spec: { ns: 'articles', key: 'hotTitle' } },
   { href: '/news/blog/[slug]', spec: { ns: 'blog', key: 'title' } },
   { href: '/business-card/favorites', spec: { ns: 'businessCardPage', key: 'favorites' } },
   { href: '/certificate/download', spec: { ns: 'certificate', key: 'download.title' } },
@@ -491,11 +492,78 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/workspace/[id]', spec: { ns: 'workspace', key: 'detail.title' } },
 ]
 
+/**
+ * 管理后台工作区页签里的全部页面 → 复用页签同款 adminWorkspace 词条(单一来源 = admin-workspace-tabs-data.ts)。
+ *
+ * 2026-12-24 体检整改(第 7 批起):这些页只登记在页签组里、不在后台侧栏分组里 ⇒ ADMIN_ENTRIES 没有它们。
+ * 第 7 批先手工补了 23 条,第 8 批改为直接从页签分组数据生成,并且覆盖所有页签页:
+ * 此前 `/admin/edu/learn/*` 12 个子页顶栏全叫「学习地图」、`/admin/gen-ui/*` 5 页全叫「生成式 UI 管理台」、
+ * `/admin/edu/*` 多个子页全叫「教育中心」,用户从顶栏分不清开了哪一页;现在与页签条同名。
+ * 精确命中 NAV_ENTRIES / ADMIN_ENTRIES 的页面仍优先用侧栏名称(顺序在它们之后、在前缀匹配之前)。
+ */
+const ADMIN_WORKSPACE_TAB_LABELS: PathLabelEntry[] = ADMIN_WORKSPACE_TABS.map((tab) => ({
+  href: tab.href,
+  spec: { ns: 'adminWorkspace', key: tab.labelKey },
+}))
+
+/**
+ * 前台 17 个此前无标签规格的页面(2026-12-24 体检整改第 7 批)。
+ * 病灶:`resolvePathLabelSpec` 对它们全部返回 null ⇒ TagsView 走 deriveTitle 把路径转 Title Case,
+ * 中文界面顶栏标签冒出「Agent Timeline」「Publish/Account-Pool」「Free Ai」这类英文 slug。
+ * 全部复用既有词条(五语言实测齐全)或导航卡片同款定稿名,不新增词条。
+ */
+const UNLABELLED_PAGE_LABELS: PathLabelEntry[] = [
+  { href: '/agent-timeline', spec: { ns: 'nav', key: 'agentTimeline' } },
+  { href: '/app-square', spec: { ns: 'nav', key: 'appSquare' } },
+  { href: '/apps', spec: { ns: 'nav', key: 'myApps' } },
+  { href: '/artifacts', spec: { ns: 'artifacts', key: 'title' } },
+  { href: '/automations', spec: { ns: 'nav', key: 'automationsNav' } },
+  { href: '/capability-market', spec: { ns: 'nav', key: 'capabilityMarket' } },
+  { href: '/channel-status', spec: { ns: 'channelStatus', key: 'title' } },
+  { href: '/dashboard', spec: { ns: 'nav', key: 'workbench' } },
+  { href: '/free-ai', spec: { ns: 'nav', key: 'allFeatures' }, dynamicLabel: '免费 AI' },
+  { href: '/member/exam/sign-up', spec: { ns: 'nav', key: 'examSignup' } },
+  { href: '/openclaw', spec: { ns: 'nav', key: 'openclawDeploy' } },
+  { href: '/publish/account-pool', spec: { ns: 'publish', key: 'tabs.accountPool' } },
+  { href: '/publish/ai-draft', spec: { ns: 'publish', key: 'tabs.aiDraft' } },
+  { href: '/publish/monitor', spec: { ns: 'publish', key: 'tabs.monitor' } },
+  { href: '/publish/workspace', spec: { ns: 'publish', key: 'tabs.workspace' } },
+  { href: '/super-agent', spec: { ns: 'nav', key: 'superAgent' } },
+  { href: '/team-memory', spec: { ns: 'nav', key: 'teamMemory' } },
+]
+
+/**
+ * 前台常用子页的精确标签(2026-12-24 体检整改第 8 批)。
+ * 这些页此前只命中父级前缀(设置/VIP 会员/图片生成/交易),同模块多页在顶栏和浏览器标签上同名,
+ * 分不清开的是哪一页。全部复用页面自身已在用的标题词条(五语言齐全,零新增词条)。
+ */
+const FRONT_SUBPAGE_LABELS: PathLabelEntry[] = [
+  { href: '/assets/bank-cards', spec: { ns: 'bankCard', key: 'title' } },
+  { href: '/chat/workbench', spec: { ns: 'chat', key: 'workbenchHeroTitle' } },
+  { href: '/developer/enterprise', spec: { ns: 'developerEnterprisePage', key: 'title' } },
+  { href: '/image-gen/gallery', spec: { ns: 'imageGenGallery', key: 'title' } },
+  { href: '/image-gen/history', spec: { ns: 'imageGenPage', key: 'historyTitle' } },
+  { href: '/image-gen/templates', spec: { ns: 'imageGenPage', key: 'templatesTitle' } },
+  { href: '/settings/agent-security', spec: { ns: 'settings', key: 'agentSecurityTitle' } },
+  { href: '/settings/devices', spec: { ns: 'settings', key: 'devices.title' } },
+  { href: '/settings/import', spec: { ns: 'conversationImport', key: 'pageTitle' } },
+  { href: '/settings/tenant-apps', spec: { ns: 'tenantApps', key: 'title' } },
+  { href: '/skills/market/earnings', spec: { ns: 'skillMarket', key: 'earningsTitle' } },
+  { href: '/tools/exchange-rates', spec: { ns: 'exchangeRates', key: 'pageTitle' } },
+  { href: '/vip/enterprise', spec: { ns: 'vip', key: 'title' }, dynamicLabel: '企业版' },
+  { href: '/vip/license', spec: { ns: 'vip', key: 'title' }, dynamicLabel: '授权说明' },
+  { href: '/vip/referral', spec: { ns: 'vip', key: 'referralTitle' } },
+  { href: '/vip/refund', spec: { ns: 'refund', key: 'title' } },
+]
+
 /** 合并所有路由 → 标签规格映射 */
 const ALL_PATH_LABEL_MAP: PathLabelEntry[] = [
   ...NAV_ENTRIES,
   ...ADMIN_ENTRIES,
+  ...ADMIN_WORKSPACE_TAB_LABELS,
   ...EXTRA_PATH_LABELS,
+  ...UNLABELLED_PAGE_LABELS,
+  ...FRONT_SUBPAGE_LABELS,
 ]
 
 /** 按 href 长度降序排列,用于最长前缀匹配(长的优先) */
@@ -563,8 +631,11 @@ export function resolvePathLabelSpec(pathname: string): PathLabelSpec | null {
 export function resolvePathDynamicLabel(pathname: string): string | null {
   if (!pathname || pathname === '/') return null
   const normalized = stripI18nPrefix(pathname)
-  const exact = ALL_PATH_LABEL_MAP.find((e) => e.href === normalized)
-  if (exact?.dynamicLabel) return exact.dynamicLabel
+  // 2026-12-24 第 8 批:同一 href 现在可能同时出现在 ADMIN_ENTRIES / 页签表 / EXTRA_PATH_LABELS
+  // (如 /admin/member/companies 页签有「企业」、EXTRA 有定稿 dynamicLabel「公司管理」)。
+  // 原先 exact 只取第一条再返回,重复条目会把后面的 dynamicLabel 遮掉;改为在本路由的全部精确条目里找 dynamicLabel。
+  const exact = ALL_PATH_LABEL_MAP.filter((e) => e.href === normalized)
+  if (exact.length > 0) return exact.find((e) => e.dynamicLabel)?.dynamicLabel ?? null
   for (const entry of SORTED_PATH_LABELS) {
     if (pathEntryMatches(entry.href, normalized)) return entry.dynamicLabel ?? null
   }

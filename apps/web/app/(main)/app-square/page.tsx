@@ -9,6 +9,7 @@
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import {
   Bookmark,
   Compass,
@@ -141,6 +142,8 @@ function AppCard({
 }
 
 export default function AppSquarePage() {
+  // 2026-12-24 全站页面体检:与应用广场互通的「我的应用」入口文案复用 nav 词条。
+  const tn = useTranslations('nav')
   const [data, setData] = React.useState<GenAppSquareList | null>(null)
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
@@ -215,9 +218,17 @@ export default function AppSquarePage() {
     <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
       <PromptDialogRenderer />
       <header className="overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-900 p-6 text-white shadow-elevation-sm sm:p-9">
-        <div className="flex items-center gap-2 text-label font-medium text-emerald-200">
-          <Compass className="h-4 w-4" />
-          IHUI 生成应用广场
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-label font-medium text-emerald-200">
+            <Compass className="h-4 w-4" />
+            IHUI 生成应用广场
+          </div>
+          <Link
+            href="/apps"
+            className="inline-flex shrink-0 items-center rounded-lg border border-white/25 bg-white/10 px-3 py-1.5 text-label font-medium text-white transition hover:bg-white/20"
+          >
+            {tn('myApps')}
+          </Link>
         </div>
         <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
           用一句话，发现别人做出来的应用

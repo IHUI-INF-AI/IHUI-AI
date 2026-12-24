@@ -4942,7 +4942,8 @@
       "total": "총 {total}명의 회원",
       "unseal": "차단 해제",
       "unsealSuccess": "차단 해제됨",
-      "usernameRequired": "사용자 이름을 입력하세요"
+      "usernameRequired": "사용자 이름을 입력하세요",
+      "statsUnavailable": "회원 통계를 일시적으로 사용할 수 없습니다. 값은 '—'로 표시되며 잠시 후 새로고침해 주세요."
     },
     "membersLevels": {
       "cancel": "취소",
@@ -23093,9 +23094,9 @@
     "adminNavVideoLogs": "동영상 로그",
     "adminNavAsks": "질문 관리",
     "adminNavEduCourse": "코스 관리",
-    "adminNavEduExam": "시험지 검토",
+    "adminNavEduExam": "시험 관리",
     "adminNavEduExamQuestions": "문제은행 관리",
-    "adminNavLiveCategories": "라이브 검토",
+    "adminNavLiveCategories": "생방송 분류",
     "adminNavSensitiveWord": "민감어",
     "adminNavFeedbacks": "사용자 피드백",
     "adminNavGenAppsReports": "광장 신고",
@@ -23142,14 +23143,14 @@
     "adminNavMonetization": "수익화 설정",
     "adminNavLiveLecturers": "강사 관리",
     "adminNavEdu": "교육 센터",
-    "adminNavEduLearn": "학습 지도",
+    "adminNavEduLearn": "학습 관리",
     "adminNavEduCertificate": "인증서 관리",
     "adminNavEduAnswerOnline": "온라인 풀이",
     "adminNavEduExamCategories": "시험 분류",
     "adminNavEduExamRecords": "풀이 기록",
     "adminNavEduClassSchedule": "시간표 편성",
     "adminNavEduStudent": "수강생 관리",
-    "adminNavEduFinance": "교육 재무",
+    "adminNavEduFinance": "코스 결제 로그",
     "adminNavBiDashboard": "분석 센터",
     "adminNavBehaviorAnalytics": "행동 분석",
     "adminNavUserStat": "사용자 통계",
@@ -23166,7 +23167,11 @@
     "adminNavResourcesTags": "리소스 태그",
     "adminNavResourcesProducts": "상품 관리",
     "adminNavMenuPermission": "메뉴 권한",
-    "adminNavBackendHealth": "상태 점검"
+    "adminNavBackendHealth": "상태 점검",
+    "adminNavAgents": "에이전트 관리",
+    "learnNavAria": "학습 내비게이션",
+    "eduAiNavAria": "AI 교육 도구 내비게이션",
+    "eduServicesNavAria": "교육 서비스 내비게이션"
   },
   "news": {
     "allCategories": "All categories",
@@ -24494,7 +24499,11 @@
       "new": "새 작업",
       "monitor": "모니터",
       "aiDraft": "AI 한 줄 초안",
-      "workspace": "작품 보관함"
+      "workspace": "작품 보관함",
+      "accountPool": "계정 풀",
+      "koubo": "보이스오버",
+      "wechat": "위챗 공식 계정",
+      "drama": "숏드라마"
     },
     "taskAllComplete": "모두 완료",
     "taskProgress": "완료됨",
@@ -37385,7 +37394,14 @@
     "themeExport": "테마 내보내기",
     "workspaceNav": "작업대 파티션",
     "more": "더",
-    "moreAria": "추가 파티션({count} 항목)"
+    "moreAria": "추가 파티션({count} 항목)",
+    "aiCost": "AI 비용",
+    "aiMetrics": "AI 지표",
+    "userMargin": "사용자 마진",
+    "modelPricingBoard": "모델 가격 보드",
+    "eduCoursePay": "코스 결제",
+    "ordersManage": "주문 관리",
+    "refundAudit": "환불 검토"
   },
   "relayAuthSession": {
     "kindDeviceFlow": "장치 인증(코드 스캔/입력, 클라이언트 프리)",

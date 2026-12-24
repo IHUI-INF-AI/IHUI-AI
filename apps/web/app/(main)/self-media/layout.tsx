@@ -5,21 +5,15 @@
 'use client'
 
 import * as React from 'react'
-import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { Newspaper, Mic } from 'lucide-react'
 
 import { PageShell } from '@/components/common'
-import { CategoryTabBar } from '@/components/layout/CategoryTabBar'
-
-const TABS = [
-  { href: '/self-media/wechat', labelKey: 'wechat', icon: Newspaper },
-  { href: '/self-media/koubo', labelKey: 'koubo', icon: Mic },
-] as const
+// 2026-12-24 全站页面体检(G6 第一步：页签互通):自媒体两页并入发布中台统一页签，
+// 与 /publish/layout.tsx 同源渲染（共享组件 PublishTabBar），用户从任一侧都能直达发布中台全部 12 个入口。
+import { PublishTabBar } from '../publish/PublishTabBar'
 
 export default function SelfMediaLayout({ children }: { children: React.ReactNode }) {
   const t = useTranslations('selfMedia')
-  const pathname = usePathname() ?? '/self-media'
 
   return (
     <PageShell className="mx-auto w-full max-w-6xl space-y-4">
@@ -27,18 +21,7 @@ export default function SelfMediaLayout({ children }: { children: React.ReactNod
         <h1 className="page-title">{t('title')}</h1>
         <p className="text-label text-muted-foreground">{t('subtitle')}</p>
       </header>
-      <nav aria-label={t('title')}>
-        <CategoryTabBar
-          scrollActiveIntoView={false}
-          items={TABS.map((tab) => ({
-            key: tab.href,
-            href: tab.href,
-            label: t(tab.labelKey),
-            icon: tab.icon,
-            active: pathname.startsWith(tab.href),
-          }))}
-        />
-      </nav>
+      <PublishTabBar ariaLabel={t('title')} />
       {children}
     </PageShell>
   )

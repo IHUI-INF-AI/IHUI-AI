@@ -4912,7 +4912,8 @@
       "total": "{total} members in total",
       "unseal": "Unban",
       "unsealSuccess": "Unbanned",
-      "usernameRequired": "Username is required"
+      "usernameRequired": "Username is required",
+      "statsUnavailable": "Member statistics are temporarily unavailable. Values are shown as “—” — please refresh later."
     },
     "membersLevels": {
       "cancel": "Cancel",
@@ -23269,9 +23270,9 @@
     "adminNavVideoLogs": "Video logs",
     "adminNavAsks": "Q&A management",
     "adminNavEduCourse": "Courses",
-    "adminNavEduExam": "Exam paper review",
+    "adminNavEduExam": "Exam Management",
     "adminNavEduExamQuestions": "Question bank",
-    "adminNavLiveCategories": "Live stream review",
+    "adminNavLiveCategories": "Live broadcast classification",
     "adminNavSensitiveWord": "Sensitive words",
     "adminNavFeedbacks": "User feedback",
     "adminNavGenAppsReports": "Community reports",
@@ -23318,14 +23319,14 @@
     "adminNavMonetization": "Monetization settings",
     "adminNavLiveLecturers": "Lecturers",
     "adminNavEdu": "Education center",
-    "adminNavEduLearn": "Learning map",
+    "adminNavEduLearn": "Learning",
     "adminNavEduCertificate": "Certificates",
     "adminNavEduAnswerOnline": "Online quizzes",
     "adminNavEduExamCategories": "Exam categories",
     "adminNavEduExamRecords": "Quiz records",
     "adminNavEduClassSchedule": "Class scheduling",
     "adminNavEduStudent": "Students",
-    "adminNavEduFinance": "Education finance",
+    "adminNavEduFinance": "Course Payment Logs",
     "adminNavBiDashboard": "Analytics center",
     "adminNavBehaviorAnalytics": "Behavior analytics",
     "adminNavUserStat": "User stats",
@@ -23342,7 +23343,11 @@
     "adminNavResourcesTags": "Resource tags",
     "adminNavResourcesProducts": "Products",
     "adminNavMenuPermission": "Menu permissions",
-    "adminNavBackendHealth": "Health checks"
+    "adminNavBackendHealth": "Health checks",
+    "adminNavAgents": "Agent management",
+    "learnNavAria": "Learning navigation",
+    "eduAiNavAria": "AI teaching tools navigation",
+    "eduServicesNavAria": "Education services navigation"
   },
   "news": {
     "allCategories": "All Categories",
@@ -24670,7 +24675,11 @@
       "new": "New Task",
       "monitor": "Monitor",
       "aiDraft": "AI One-line Draft",
-      "workspace": "Workspace"
+      "workspace": "Workspace",
+      "accountPool": "Account pool",
+      "koubo": "Voiceover",
+      "wechat": "WeChat Official Account",
+      "drama": "Drama"
     },
     "taskAllComplete": "All completed",
     "taskProgress": "Completed",
@@ -37381,7 +37390,14 @@
     "themeExport": "Export theme",
     "workspaceNav": "Workbench partition",
     "more": "More",
-    "moreAria": "More partitions ({count} items)"
+    "moreAria": "More partitions ({count} items)",
+    "aiCost": "AI cost",
+    "aiMetrics": "AI metrics",
+    "userMargin": "User margin",
+    "modelPricingBoard": "Model pricing board",
+    "eduCoursePay": "Course payment",
+    "ordersManage": "Order management",
+    "refundAudit": "Refund review"
   },
   "relayAuthSession": {
     "kindDeviceFlow": "Device authorization (scan/enter code, client-free)",

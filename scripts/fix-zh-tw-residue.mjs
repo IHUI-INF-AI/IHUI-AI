@@ -40,10 +40,12 @@
  *   - value 包含 /https?:// 时跳过 URL 内容
  *   - --dry-run 不写文件
  */
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import OpenCC from 'opencc-js'
 import { I18N_MESSAGE_FACES, faceMessageRelPath, isKnownFace } from './lib/i18n-message-faces.mjs'
+import { atomicWriteFileSync } from './lib/atomic-write.mjs'
+import { acquireI18nWriteLock } from './lib/i18n-write-lock.mjs'
 
 const ROOT = process.cwd()
 const args = process.argv.slice(2)
@@ -68,6 +70,21 @@ function pickTargets(arg) {
 }
 
 const files = pickTargets(targetArg)
+
+if (!isDryRun) {
+  const lock = acquireI18nWriteLock({ root: ROOT, owner: `fix-zh-tw-residue:${targetArg}` })
+  if (!lock.ok) {
+    console.error(`❌ 未取得语言包写锁(${lock.why}),本次不读写任何语言包`)
+    process.exit(2)
+  }
+  process.once('exit', () => {
+    try {
+      lock.release()
+    } catch {
+      /* 进程退出清理不影响已写结果 */
+    }
+  })
+}
 
 const converter = OpenCC.Converter({ from: 'cn', to: 'tw' })
 
@@ -124,7 +141,7 @@ for (const relPath of files) {
   if (isDryRun) {
     console.log(`🔍 [dry-run] ${relPath}: ${changedLines} 行待改`)
   } else {
-    writeFileSync(absPath, newLines.join('\n'), 'utf8')
+    atomicWriteFileSync(absPath, newLines.join('\n'), { encoding: 'utf8' })
     console.log(`✅ 已修复 ${relPath}: ${changedLines} 行`)
   }
 }

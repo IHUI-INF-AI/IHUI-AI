@@ -166,5 +166,32 @@ describe('FamilyNavBar', () => {
     const { container } = render(<FamilyNavBar />)
     expect(container.querySelector('nav')).toBeNull()
   })
+
+  // 2026-12-24 全站页面体检:补进族表的词条曾被并发同步整文件覆盖,标签会静默回显裸键。
+  // 加一把词条齐全锁:族表里的每个 labelKey 与 ariaLabelKey,五语言 nav 都必须有非空译文。
+  it('族条词条五语言齐全:FAMILIES 的 labelKey 与 ariaLabelKey 在 nav 命名空间都有译文', () => {
+    const source = readFileSync(
+      resolve(process.cwd(), 'src/components/layout/FamilyNavBar.tsx'),
+      'utf8',
+    )
+    const familyBlock = source.slice(source.indexOf('const FAMILIES'), source.indexOf('/** 语言前缀'))
+    const keys = [
+      ...new Set(
+        [...familyBlock.matchAll(/(?:labelKey|ariaLabelKey):\s*'([^']+)'/g)].map((m) => m[1] ?? ''),
+      ),
+    ]
+    expect(keys.length).toBeGreaterThan(20)
+    const missing: string[] = []
+    for (const loc of ['zh-CN', 'zh-TW', 'en', 'ja', 'ko']) {
+      const json = JSON.parse(
+        readFileSync(resolve(process.cwd(), `../../packages/i18n/messages/web/${loc}.json`), 'utf8'),
+      ) as { nav?: Record<string, string> }
+      for (const key of keys) {
+        const value = json.nav?.[key]
+        if (typeof value !== 'string' || !value.trim()) missing.push(`${loc} ${key}`)
+      }
+    }
+    expect(missing).toEqual([])
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

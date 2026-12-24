@@ -5213,7 +5213,8 @@
       "total": "共 {total} 位会员",
       "unseal": "解封",
       "unsealSuccess": "已解封",
-      "usernameRequired": "请输入用户名"
+      "usernameRequired": "请输入用户名",
+      "statsUnavailable": "会员统计暂不可用，数值以「—」占位，请稍后刷新"
     },
     "membersLevels": {
       "cancel": "取消",
@@ -23294,9 +23295,9 @@
     "adminNavVideoLogs": "视频日志",
     "adminNavAsks": "问答管理",
     "adminNavEduCourse": "课程管理",
-    "adminNavEduExam": "试卷审核",
+    "adminNavEduExam": "考试管理",
     "adminNavEduExamQuestions": "题库管理",
-    "adminNavLiveCategories": "直播审核",
+    "adminNavLiveCategories": "直播分类",
     "adminNavSensitiveWord": "敏感词",
     "adminNavFeedbacks": "用户反馈",
     "adminNavGenAppsReports": "广场举报",
@@ -23343,14 +23344,14 @@
     "adminNavMonetization": "变现配置",
     "adminNavLiveLecturers": "讲师管理",
     "adminNavEdu": "教育中心",
-    "adminNavEduLearn": "学习地图",
+    "adminNavEduLearn": "学习管理",
     "adminNavEduCertificate": "证书管理",
     "adminNavEduAnswerOnline": "在线答题",
     "adminNavEduExamCategories": "考试分类",
     "adminNavEduExamRecords": "答题记录",
     "adminNavEduClassSchedule": "课表排课",
     "adminNavEduStudent": "学员管理",
-    "adminNavEduFinance": "教育财务",
+    "adminNavEduFinance": "课程支付日志",
     "adminNavBiDashboard": "分析中心",
     "adminNavBehaviorAnalytics": "行为分析",
     "adminNavUserStat": "用户统计",
@@ -23367,7 +23368,11 @@
     "adminNavResourcesTags": "资源标签",
     "adminNavResourcesProducts": "产品管理",
     "adminNavMenuPermission": "菜单权限",
-    "adminNavBackendHealth": "健康检查"
+    "adminNavBackendHealth": "健康检查",
+    "adminNavAgents": "智能体管理",
+    "learnNavAria": "学习导航",
+    "eduAiNavAria": "AI 教学工具导航",
+    "eduServicesNavAria": "教育服务导航"
   },
   "news": {
     "allCategories": "全部分类",
@@ -24695,7 +24700,11 @@
       "new": "新建任务",
       "monitor": "发布监测",
       "aiDraft": "AI 一句话出稿",
-      "workspace": "作品库"
+      "workspace": "作品库",
+      "accountPool": "账号池",
+      "koubo": "口播",
+      "wechat": "公众号",
+      "drama": "短剧"
     },
     "taskAllComplete": "全部完成",
     "taskProgress": "已完成",
@@ -37139,7 +37148,14 @@
     "themeExport": "导出主题",
     "workspaceNav": "工作台分区",
     "more": "更多",
-    "moreAria": "更多分区（{count} 项）"
+    "moreAria": "更多分区（{count} 项）",
+    "aiCost": "AI 成本",
+    "aiMetrics": "AI 指标",
+    "userMargin": "用户毛利",
+    "modelPricingBoard": "模型定价看板",
+    "eduCoursePay": "课程付费",
+    "ordersManage": "订单管理",
+    "refundAudit": "退款审核"
   },
   "relayAuthSession": {
     "kindDeviceFlow": "设备授权(扫码/输码,免客户端)",

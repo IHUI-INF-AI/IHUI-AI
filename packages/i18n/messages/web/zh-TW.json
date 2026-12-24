@@ -5213,7 +5213,8 @@
       "total": "共 {total} 位會員",
       "unseal": "解封",
       "unsealSuccess": "已解封",
-      "usernameRequired": "請輸入用戶名"
+      "usernameRequired": "請輸入用戶名",
+      "statsUnavailable": "會員統計暫不可用，數值以「—」佔位，請稍後重新整理"
     },
     "membersLevels": {
       "cancel": "取消",
@@ -23284,9 +23285,9 @@
     "adminNavVideoLogs": "影片日誌",
     "adminNavAsks": "問答管理",
     "adminNavEduCourse": "課程管理",
-    "adminNavEduExam": "試卷審核",
+    "adminNavEduExam": "考試管理",
     "adminNavEduExamQuestions": "題庫管理",
-    "adminNavLiveCategories": "直播審核",
+    "adminNavLiveCategories": "直播分類",
     "adminNavSensitiveWord": "敏感詞",
     "adminNavFeedbacks": "使用者回饋",
     "adminNavGenAppsReports": "廣場檢舉",
@@ -23333,14 +23334,14 @@
     "adminNavMonetization": "變現設定",
     "adminNavLiveLecturers": "講師管理",
     "adminNavEdu": "教育中心",
-    "adminNavEduLearn": "學習地圖",
+    "adminNavEduLearn": "學習管理",
     "adminNavEduCertificate": "證書管理",
     "adminNavEduAnswerOnline": "線上答題",
     "adminNavEduExamCategories": "考試分類",
     "adminNavEduExamRecords": "答題記錄",
     "adminNavEduClassSchedule": "課表排程",
     "adminNavEduStudent": "學員管理",
-    "adminNavEduFinance": "教育財務",
+    "adminNavEduFinance": "課程支付日誌",
     "adminNavBiDashboard": "分析中心",
     "adminNavBehaviorAnalytics": "行為分析",
     "adminNavUserStat": "使用者統計",
@@ -23357,7 +23358,11 @@
     "adminNavResourcesTags": "資源標籤",
     "adminNavResourcesProducts": "產品管理",
     "adminNavMenuPermission": "選單權限",
-    "adminNavBackendHealth": "健康檢查"
+    "adminNavBackendHealth": "健康檢查",
+    "adminNavAgents": "智慧體管理",
+    "learnNavAria": "學習導航",
+    "eduAiNavAria": "AI 教學工具導航",
+    "eduServicesNavAria": "教育服務導航"
   },
   "news": {
     "allCategories": "全部分類",
@@ -24685,7 +24690,11 @@
       "new": "新建任務",
       "monitor": "發布監測",
       "aiDraft": "AI 一句話出稿",
-      "workspace": "作品庫"
+      "workspace": "作品庫",
+      "accountPool": "帳號池",
+      "koubo": "口播",
+      "wechat": "公眾號",
+      "drama": "短劇"
     },
     "taskAllComplete": "全部完成",
     "taskProgress": "已完成",
@@ -37139,7 +37148,14 @@
     "themeExport": "匯出主題",
     "workspaceNav": "工作臺分區",
     "more": "更多",
-    "moreAria": "更多分區（{count} 項）"
+    "moreAria": "更多分區（{count} 項）",
+    "aiCost": "AI 成本",
+    "aiMetrics": "AI 指標",
+    "userMargin": "用戶毛利",
+    "modelPricingBoard": "模型定價看板",
+    "eduCoursePay": "課程付費",
+    "ordersManage": "訂單管理",
+    "refundAudit": "退款審核"
   },
   "relayAuthSession": {
     "kindDeviceFlow": "裝置授權(掃碼/輸碼,免用戶端)",

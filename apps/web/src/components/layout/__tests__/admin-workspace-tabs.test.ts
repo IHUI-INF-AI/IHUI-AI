@@ -22,7 +22,7 @@ const APP = join(REPO, 'apps/web/app/(main)')
  */
 describe('后台工作台标签解析', () => {
   it('所有标签 href 都有对应 page.tsx', () => {
-    const src = readFileSync(join(here, '../admin-workspace-tabs.tsx'), 'utf8')
+    const src = readFileSync(join(here, '../admin-workspace-tabs-data.ts'), 'utf8')
     const hrefs = [...src.matchAll(/href:\s*'([^']+)'/g)]
       .map((m) => String(m[1] ?? '').split('?')[0] ?? '')
       .filter((href) => href.startsWith('/'))
@@ -36,11 +36,16 @@ describe('后台工作台标签解析', () => {
   })
 
 
-  it('后台静态子页入口全覆盖：除需参数的详情页与 401 页外，每个静态页都必须进侧栏或工作台页签', () => {
+  it('后台静态子页入口全覆盖：除需参数的详情页与 401 页外，每个静态页都必须进侧栏、工作台页签或 /admin 域入口清单', () => {
     const navSrc = readFileSync(join(here, '../admin-nav-groups.ts'), 'utf8')
-    const tabSrc = readFileSync(join(here, '../admin-workspace-tabs.tsx'), 'utf8')
+    // 2026-12-24 第 8 批:页签分组数据抽到 admin-workspace-tabs-data.ts(组件与顶栏标签共用一份)。
+    const tabSrc = readFileSync(join(here, '../admin-workspace-tabs-data.ts'), 'utf8')
+    // 2026-12-24 全站页面体检:原判据只读上面两份文件,把 /admin 域入口页卡片清单(nav-data 的
+    // ADMIN_ITEMS,含 /admin 根看板、/admin/workflows、/admin/tags、/admin/logs 等)误判成「无入口」。
+    // 三处都是真实可点的入口,一并计入。
+    const hubSrc = readFileSync(join(here, '../../sidebar/nav-data.ts'), 'utf8')
     const linked = new Set<string>(
-      [...`${navSrc}\n${tabSrc}`.matchAll(/href:\s*'(\/admin[^']*)'/g)].map((m) =>
+      [...`${navSrc}\n${tabSrc}\n${hubSrc}`.matchAll(/href:\s*'(\/admin[^']*)'/g)].map((m) =>
         String(m[1] ?? '').split('?')[0] ?? '',
       ),
     )
@@ -67,8 +72,17 @@ describe('后台工作台标签解析', () => {
     expect(missing).toEqual([])
   })
 
+  it('页签条目无重复路由(同一页不得同时出现在两组页签里)', () => {
+    // 2026-12-24 第 8 批:曾出现 /admin/edu/learn/topics 同时挂在「学习管理」和「学习内容」两组,
+    // 进入专题页只看到 4 项小页签条、看不到完整的学习内容页签;去掉重复并加锁防回潮。
+    const src = readFileSync(join(here, '../admin-workspace-tabs-data.ts'), 'utf8')
+    const hrefs = [...src.matchAll(/href:\s*'([^']+)'/g)].map((m) => String(m[1] ?? ''))
+    expect(hrefs.length).toBeGreaterThan(100)
+    expect(new Set(hrefs).size).toBe(hrefs.length)
+  })
+
   it('关键入口防回退：经营总览与考试管理必须保留在页签里', () => {
-    const src = readFileSync(join(here, '../admin-workspace-tabs.tsx'), 'utf8')
+    const src = readFileSync(join(here, '../admin-workspace-tabs-data.ts'), 'utf8')
     expect(src).toContain("href: '/admin/bi-dashboard'")
     expect(src).toContain("href: '/admin/edu/exam'")
   })
@@ -76,6 +90,24 @@ describe('后台工作台标签解析', () => {
     const src = readFileSync(join(here, '../admin-nav-groups.ts'), 'utf8')
     expect(src).toContain("href: '/admin/gen-ui'")
     expect(src).toContain("href: '/admin/i18n-dashboard'")
+  })
+  // 2026-12-24 全站页面体检:补词条后曾被并发同步整文件覆盖,页签会静默回显裸键(如 adminWorkspace.aiCost)。
+  // 加一把词条齐全锁:页签条里每个 labelKey,五语言 adminWorkspace 都必须有非空译文。
+  it('页签词条五语言齐全：admin-workspace-tabs-data.ts 的每个 labelKey 都能在 adminWorkspace 解析到译文', () => {
+    const src = readFileSync(join(here, '../admin-workspace-tabs-data.ts'), 'utf8')
+    const keys = [...new Set([...src.matchAll(/labelKey:\s*'([^']+)'/g)].map((m) => String(m[1] ?? '')))]
+    expect(keys.length).toBeGreaterThan(50)
+    const missing: string[] = []
+    for (const loc of ['zh-CN', 'zh-TW', 'en', 'ja', 'ko']) {
+      const json = JSON.parse(
+        readFileSync(join(REPO, 'packages/i18n/messages/web', `${loc}.json`), 'utf8'),
+      ) as { adminWorkspace?: Record<string, string> }
+      for (const key of keys) {
+        const value = json.adminWorkspace?.[key]
+        if (typeof value !== 'string' || !value.trim()) missing.push(`${loc} ${key}`)
+      }
+    }
+    expect(missing).toEqual([])
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -4942,7 +4942,8 @@
       "total": "合計 {total} 名の会員",
       "unseal": "解封",
       "unsealSuccess": "利用停止を解除しました",
-      "usernameRequired": "ユーザー名を入力してください"
+      "usernameRequired": "ユーザー名を入力してください",
+      "statsUnavailable": "会員統計は一時的に利用できません。数値は「—」で表示しています。後で再読み込みしてください。"
     },
     "membersLevels": {
       "cancel": "キャンセル",
@@ -23093,9 +23094,9 @@
     "adminNavVideoLogs": "動画ログ",
     "adminNavAsks": "質問管理",
     "adminNavEduCourse": "コース管理",
-    "adminNavEduExam": "試験問題審査",
+    "adminNavEduExam": "試験管理",
     "adminNavEduExamQuestions": "問題バンク管理",
-    "adminNavLiveCategories": "ライブ審査",
+    "adminNavLiveCategories": "生放送の分類",
     "adminNavSensitiveWord": "センシティブワード",
     "adminNavFeedbacks": "ユーザーフィードバック",
     "adminNavGenAppsReports": "広場通報",
@@ -23142,14 +23143,14 @@
     "adminNavMonetization": "収益化設定",
     "adminNavLiveLecturers": "講師管理",
     "adminNavEdu": "教育センター",
-    "adminNavEduLearn": "学習マップ",
+    "adminNavEduLearn": "学習管理",
     "adminNavEduCertificate": "証明書管理",
     "adminNavEduAnswerOnline": "オンライン解答",
     "adminNavEduExamCategories": "試験分類",
     "adminNavEduExamRecords": "解答履歴",
     "adminNavEduClassSchedule": "時間割作成",
     "adminNavEduStudent": "受講生管理",
-    "adminNavEduFinance": "教育財務",
+    "adminNavEduFinance": "コース支払ログ",
     "adminNavBiDashboard": "分析センター",
     "adminNavBehaviorAnalytics": "行動分析",
     "adminNavUserStat": "ユーザー統計",
@@ -23166,7 +23167,11 @@
     "adminNavResourcesTags": "リソースタグ",
     "adminNavResourcesProducts": "商品管理",
     "adminNavMenuPermission": "メニュー権限",
-    "adminNavBackendHealth": "ヘルスチェック"
+    "adminNavBackendHealth": "ヘルスチェック",
+    "adminNavAgents": "エージェント管理",
+    "learnNavAria": "学習ナビゲーション",
+    "eduAiNavAria": "AI 教授ツールナビゲーション",
+    "eduServicesNavAria": "教育サービスナビゲーション"
   },
   "news": {
     "allCategories": "All categories",
@@ -24494,7 +24499,11 @@
       "new": "新規タスク",
       "monitor": "モニター",
       "aiDraft": "AI ひと言で下書き",
-      "workspace": "作品ライブラリ"
+      "workspace": "作品ライブラリ",
+      "accountPool": "アカウントプール",
+      "koubo": "ナレーション",
+      "wechat": "WeChat公式アカウント",
+      "drama": "ショートドラマ"
     },
     "taskAllComplete": "すべて完了",
     "taskProgress": "完了",
@@ -37385,7 +37394,14 @@
     "themeExport": "テーマのエクスポート",
     "workspaceNav": "ワークベンチパーティション",
     "more": "もっと",
-    "moreAria": "追加のパーティション ({count} アイテム)"
+    "moreAria": "追加のパーティション ({count} アイテム)",
+    "aiCost": "AI コスト",
+    "aiMetrics": "AI 指標",
+    "userMargin": "ユーザー粗利",
+    "modelPricingBoard": "モデル価格ボード",
+    "eduCoursePay": "コース支払い",
+    "ordersManage": "注文管理",
+    "refundAudit": "返金審査"
   },
   "relayAuthSession": {
     "kindDeviceFlow": "デバイス認証 (コードのスキャン/入力、クライアントフリー)",

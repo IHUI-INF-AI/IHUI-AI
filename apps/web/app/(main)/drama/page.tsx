@@ -14,6 +14,9 @@ import { Card, CardContent, CardHeader, CardTitle, Button, Textarea, Input } fro
 
 import { AiAlert } from '@/components/ai/ai-assist'
 import { PageShell } from '@/components/common'
+// 2026-12-24 体检整改(第 7 批):短剧已列入发布中台 12 项页签,但本页不在 /publish 布局下,
+// 点进来后页签条整条消失、回不到其他发布页;在页内挂同一条页签条(PublishTabBar 共享组件)。
+import { PublishTabBar } from '../publish/PublishTabBar'
 
 interface EnhanceResult {
   consistency: unknown
@@ -102,6 +105,8 @@ export default function DramaPage() {
         </h1>
         <p className="mt-0.5 text-body text-muted-foreground">{t('subtitle')}</p>
       </div>
+
+      <PublishTabBar />
 
       <Card>
         <CardHeader>

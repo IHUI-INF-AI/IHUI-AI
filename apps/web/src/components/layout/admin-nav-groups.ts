@@ -361,6 +361,12 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     groupKey: 'aiAgent',
     icon: Bot,
     items: [
+      // 2026-12-24 全站页面体检:/admin/agents(智能体管理)此前零入口,归入 AI 智能体组顶部。
+      {
+        href: '/admin/agents',
+        labelKey: 'adminNavAgents',
+        icon: Bot,
+      },
       {
         href: '/admin/agents/categories',
         labelKey: 'adminNavAgentsCategories',

@@ -115,8 +115,9 @@ describe('频道分类栏背景条与单源回归锁', () => {
     const webRoot = resolve(process.cwd())
     const categoryConsumers = [
       'src/components/feature-center/FeatureCenterNav.tsx',
-      'app/(main)/self-media/layout.tsx',
-      'app/(main)/publish/layout.tsx',
+      // 2026-12-24 第 7 批:自媒体/发布两条布局的页签条抽成共享组件 PublishTabBar(短剧页也挂它),
+      // CategoryTabBar 的直接消费方由两条 layout 收敛为这一个组件文件。
+      'app/(main)/publish/PublishTabBar.tsx',
       'app/(main)/workflows/[id]/PageClient.tsx',
       'app/(main)/teams/[id]/PageClient.tsx',
       'app/(main)/assets/page.tsx',
