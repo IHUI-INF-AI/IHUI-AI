@@ -33,6 +33,7 @@ pub enum QuickCommand {
     ClickIndex { index: u32, button: String, count: u32 },
     ClickLabel { label: String, button: String, count: u32 },
     HoverLabel { label: String },
+    HoverIndex { index: u32 },
     TypeText { text: String },
     ClipboardSet { content: String },
     Hotkey { keys: Vec<String> },
@@ -60,6 +61,7 @@ impl QuickCommand {
             Self::ClickIndex { .. } => "click_index",
             Self::ClickLabel { .. } => "click_label",
             Self::HoverLabel { .. } => "hover_label",
+            Self::HoverIndex { .. } => "hover_index",
             Self::TypeText { .. } => "type_text",
             Self::ClipboardSet { .. } => "clipboard_set",
             Self::Hotkey { .. } => "hotkey",
@@ -131,6 +133,7 @@ impl QuickCommand {
                 "double": *count == 2,
             }),
             Self::HoverLabel { label } => json!({ "kind": "hover_label", "label": label }),
+            Self::HoverIndex { index } => json!({ "kind": "hover_index", "index": index }),
             Self::TypeText { text } => json!({ "kind": "type_text", "text": text }),
             Self::ClipboardSet { content } => {
                 json!({ "kind": "clipboard_set", "content": content })
@@ -216,6 +219,7 @@ impl QuickCommand {
                 }),
             )),
             Self::HoverLabel { label } => Some(("hover_label", json!({ "label": label }))),
+            Self::HoverIndex { index } => Some(("hover_index", json!({ "index": index }))),
             Self::TypeText { text } => Some(("keyboard_type", json!({ "text": text }))),
             Self::ClipboardSet { content } => {
                 Some(("clipboard_set", json!({ "content": content })))
@@ -838,11 +842,8 @@ fn parse_click_label(s: &str) -> Option<QuickCommand> {
     })
 }
 
-/// 「把鼠标移到“保存”按钮上」/「悬停在“设置”上」/「hover over Save button」:
-/// 按标签定位控件后只把指针移过去、不点击,用于触发悬停菜单或提示;复用 click_label 同一套 UIA 定位。
-/// 带坐标数字的仍归 parse_mouse_move,不在这里抢。
-fn parse_hover_label(s: &str) -> Option<QuickCommand> {
-    let lower = s.to_ascii_lowercase();
+/// 悬停类口令共用的意图判断:要求明确说「悬停/hover」或「鼠标移到/移过去」,且不能夹带点击/拖拽/滚动动词。
+fn is_hover_command_candidate(s: &str, lower: &str) -> bool {
     let mentions_pointer = s.contains("鼠标")
         || s.contains("指针")
         || s.contains("光标")
@@ -852,16 +853,59 @@ fn parse_hover_label(s: &str) -> Option<QuickCommand> {
     let pointer_move_prefix = mentions_pointer
         && (s.contains("移到") || s.contains("移动到") || s.contains("移过去") || lower.contains("move"));
     if !has_hover_word && !pointer_move_prefix {
-        return None;
+        return false;
     }
-    if s.contains("拖")
+    !(s.contains("拖")
         || lower.contains("drag")
         || s.contains("点")
         || s.contains("击")
         || lower.contains("click")
         || s.contains("滚")
-        || lower.contains("scroll")
-    {
+        || lower.contains("scroll"))
+}
+
+/// 「把鼠标移到第 2 个控件上」/「悬停第 3 个」/「hover over item 3」:
+/// 按序号定位控件后只悬停不点击;控件序号口径与 click_index 一致(1-99)。
+fn parse_hover_index(s: &str) -> Option<QuickCommand> {
+    let lower = s.to_ascii_lowercase();
+    if !is_hover_command_candidate(s, &lower) {
+        return None;
+    }
+    if let Some(pos) = s.find('第') {
+        let index = extract_number_before_unit(s, pos + "第".len())?;
+        if (1..=99).contains(&index) {
+            return Some(QuickCommand::HoverIndex { index });
+        }
+        return None;
+    }
+    let mut numbers = Vec::new();
+    for token in lower.split_whitespace() {
+        if let Ok(number) = token
+            .trim_matches(|c: char| !c.is_ascii_digit())
+            .parse::<u32>()
+        {
+            numbers.push(number);
+        }
+    }
+    if numbers.len() == 1 {
+        let index = numbers[0];
+        let english_hover = lower.starts_with("hover")
+            || lower.contains(" item ")
+            || lower.contains("control")
+            || lower.contains("button");
+        if english_hover && (1..=99).contains(&index) {
+            return Some(QuickCommand::HoverIndex { index });
+        }
+    }
+    None
+}
+
+/// 「把鼠标移到“保存”按钮上」/「悬停在“设置”上」/「hover over Save button」:
+/// 按标签定位控件后只把指针移过去、不点击,用于触发悬停菜单或提示;复用 click_label 同一套 UIA 定位。
+/// 带坐标数字的仍归 parse_mouse_move,不在这里抢。
+fn parse_hover_label(s: &str) -> Option<QuickCommand> {
+    let lower = s.to_ascii_lowercase();
+    if !is_hover_command_candidate(s, &lower) {
         return None;
     }
     let raw = if let Some(quoted) = extract_quoted_label(s) {
@@ -943,6 +987,9 @@ fn parse_hover_label(s: &str) -> Option<QuickCommand> {
         let lower_body = body.to_ascii_lowercase();
         if lower_body.ends_with(" button") {
             body = body[..body.len() - " button".len()].trim();
+        }
+        if body.starts_with('第') {
+            return None;
         }
         body.to_string()
     };
@@ -1449,6 +1496,9 @@ fn parse_single_normalized(input: &str) -> Option<QuickCommand> {
     if let Some(cmd) = parse_drag_relative(&input) {
         return Some(cmd);
     }
+    if let Some(cmd) = parse_hover_index(&input) {
+        return Some(cmd);
+    }
     if let Some(cmd) = parse_hover_label(&input) {
         return Some(cmd);
     }
@@ -1601,6 +1651,7 @@ pub fn parse_chain(raw: &str) -> Option<Vec<QuickCommand>> {
                 | QuickCommand::ClipboardSet { .. }
                 | QuickCommand::ClickLabel { .. }
                 | QuickCommand::HoverLabel { .. }
+                | QuickCommand::HoverIndex { .. }
                 | QuickCommand::ClickAt { .. }
                 | QuickCommand::MouseMove { .. }
                 | QuickCommand::MouseMoveRelative { .. }
@@ -1964,6 +2015,42 @@ mod tests {
         );
         // 没有点击动词的普通引号句子不再被 click_label 误吞。
         assert_eq!(parse("“保存”"), None);
+    }
+
+    #[test]
+    fn parses_hover_index_without_clicking() {
+        assert_eq!(
+            parse("把鼠标移到第 2 个控件上").unwrap(),
+            QuickCommand::HoverIndex { index: 2 }
+        );
+        assert_eq!(
+            parse("悬停第 3 个").unwrap(),
+            QuickCommand::HoverIndex { index: 3 }
+        );
+        assert_eq!(
+            parse("悬停到第 12 个按钮上").unwrap(),
+            QuickCommand::HoverIndex { index: 12 }
+        );
+        assert_eq!(
+            parse("hover over item 3").unwrap(),
+            QuickCommand::HoverIndex { index: 3 }
+        );
+        assert_eq!(
+            parse("move mouse over control 4").unwrap(),
+            QuickCommand::HoverIndex { index: 4 }
+        );
+        assert_eq!(
+            parse("hover index 5").unwrap(),
+            QuickCommand::HoverIndex { index: 5 }
+        );
+        let json = parse("悬停第 3 个").unwrap().to_json();
+        assert_eq!(json["kind"], "hover_index");
+        assert_eq!(json["index"], 3);
+        assert_eq!(parse("悬停第 100 个"), None);
+        assert_eq!(
+            parse("移动鼠标到 100 200").unwrap(),
+            QuickCommand::MouseMove { x: 100, y: 200 }
+        );
     }
 
     #[test]
@@ -2522,6 +2609,7 @@ mod tests {
             ("点击第 2 个", "click_index"),
             ("点击“保存”", "click_label"),
             ("把鼠标移到“保存”按钮上", "hover_label"),
+            ("悬停第 2 个控件", "hover_index"),
             ("点击 100 200", "mouse_click"),
             ("双击 (100, 200)", "mouse_click"),
             ("输入 hello", "keyboard_type"),

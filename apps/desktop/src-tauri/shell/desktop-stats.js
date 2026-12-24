@@ -70,6 +70,7 @@
     click_index: '点第几个',
     click_label: '按标签点击',
     hover_label: '按标签悬停',
+    hover_index: '按序号悬停',
     type_text: '输入文本',
     clipboard_set: '写剪贴板',
     hotkey: '组合键',

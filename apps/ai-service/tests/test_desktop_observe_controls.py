@@ -322,6 +322,7 @@ def test_desktop_act_routes_hover_label_and_schema(monkeypatch) -> None:
         mcp_server._tool_desktop_act(
             {
                 "steps": [
+                    {"action": "hover_index", "index": 2, "waitControlMs": 800},
                     {"action": "hover_label", "label": "文件", "delayMs": 100},
                     {"action": "click_label", "label": "保存"},
                 ]
@@ -333,19 +334,24 @@ def test_desktop_act_routes_hover_label_and_schema(monkeypatch) -> None:
         "hover_label",
         {"label": "保存", "waitControlMs": 1200},
     )
-    assert calls[1] == ("computer", "hover_label", {"label": "文件"})
-    assert calls[2] == ("computer", "click_label", {"label": "保存"})
+    assert calls[1] == ("computer", "hover_index", {"index": 2, "waitControlMs": 800})
+    assert calls[2] == ("computer", "hover_label", {"label": "文件"})
+    assert calls[3] == ("computer", "click_label", {"label": "保存"})
     assert single["ok"] and single["requestedAction"] == "hover_label"
-    assert plan["ok"] and plan["completedSteps"] == 2
+    assert plan["ok"] and plan["completedSteps"] == 3
     assert "hover_label" in mcp_server._DESKTOP_ACT_ALLOWED_ACTIONS
+    assert "hover_index" in mcp_server._DESKTOP_ACT_ALLOWED_ACTIONS
     tool = next(t for t in mcp_server._TOOLS if t.name == "desktop_act")
     props = tool.input_schema["properties"]
-    key_phrase = "click_label/click_index/hover_label"
+    key_phrase = "click_label/click_index/hover_label/hover_index"
     assert "hover_label" in props["action"]["enum"]
-    assert "hover_label" in props["steps"]["items"]["properties"]["action"]["enum"]
+    assert "hover_index" in props["action"]["enum"]
+    assert "hover_index" in props["steps"]["items"]["properties"]["action"]["enum"]
     assert "hover_label" in props["action"]["description"]
+    assert "hover_index" in props["action"]["description"]
     assert key_phrase in props["waitControlMs"]["description"]
     assert "hover_label" in props["label"]["description"]
+    assert "hover_index" in props["index"]["description"]
 
 
 def test_desktop_act_exposes_click_count_and_relative_move(monkeypatch) -> None:
