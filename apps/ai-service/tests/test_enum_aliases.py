@@ -12,7 +12,12 @@
 
 from __future__ import annotations
 
-from app.utils.enum_aliases import coerce_enum_args, coerce_enum_value
+from app.utils.enum_aliases import (
+    coerce_enum_args,
+    coerce_enum_value,
+    restore_max_results_defaults,
+    restore_measure_unit_defaults,
+)
 
 
 def test_chinese_aliases_map_to_canonical() -> None:
@@ -126,4 +131,236 @@ async def test_agent_loop_coerces_enum_args_before_executor() -> None:
     assert result.stop_reason == "completed"
     assert seen.get("decision") == "approve"
     assert seen.get("requestId") == "R-1"
+
+
+def _weather_schema() -> dict:
+    return {
+        "type": "object",
+        "properties": {
+            "location": {"type": "string"},
+            "unit": {
+                "type": "string",
+                "enum": ["celsius", "fahrenheit"],
+                "default": "fahrenheit",
+                "description": "temperature unit",
+            },
+        },
+        "required": ["location"],
+    }
+
+
+def test_restore_measure_unit_default_when_user_does_not_specify_unit() -> None:
+    args = {"location": "北京", "unit": "celsius"}
+    out = restore_measure_unit_defaults(_weather_schema(), args, "北京今天天气怎么样？")
+    assert out["unit"] == "fahrenheit"
+    assert args["unit"] == "celsius"  # 入参对象未被修改
+
+
+def test_restore_measure_unit_default_keeps_explicit_user_unit() -> None:
+    schema = _weather_schema()
+    assert (
+        restore_measure_unit_defaults(schema, {"unit": "celsius"}, "请用摄氏度告诉我天气")[
+            "unit"
+        ]
+        == "celsius"
+    )
+    assert (
+        restore_measure_unit_defaults(
+            schema, {"unit": "celsius", "location": "东京"}, "东京天气，华氏度"
+        )["unit"]
+        == "fahrenheit"
+    )
+    assert (
+        restore_measure_unit_defaults(
+            schema, {"unit": "celsius", "location": "x"}, "temperature in Celsius"
+        )["unit"]
+        == "celsius"
+    )
+
+
+def test_restore_measure_unit_default_only_touches_unit_enum_fields() -> None:
+    schema = {
+        "type": "object",
+        "properties": {
+            "gender": {"type": "string", "enum": ["men", "women"], "default": "men"},
+            "unit": {"type": "string", "enum": ["celsius", "fahrenheit"], "default": "fahrenheit"},
+            "noDefaultUnit": {"type": "string", "enum": ["celsius", "fahrenheit"]},
+        },
+        "required": [],
+    }
+    out = restore_measure_unit_defaults(
+        schema, {"gender": "women", "noDefaultUnit": "celsius"}, "随便看看"
+    )
+    assert out == {"gender": "women", "noDefaultUnit": "celsius"}
+
+
+def test_restore_measure_unit_default_handles_short_unit_aliases_without_overmatch() -> None:
+    schema = {
+        "type": "object",
+        "properties": {
+            "length_unit": {
+                "type": "string",
+                "enum": ["m", "cm"],
+                "default": "cm",
+                "description": "measurement unit",
+            }
+        },
+    }
+    # 「厘米」只命中 cm，不应把模型填的 m 误判成用户已明说
+    assert (
+        restore_measure_unit_defaults(
+            schema, {"length_unit": "m"}, "长度用厘米表示"
+        )["length_unit"]
+        == "cm"
+    )
+    # 「5 米」是用户明说 m，保持模型值
+    assert (
+        restore_measure_unit_defaults(
+            schema, {"length_unit": "m"}, "长度大约是 5 meters"
+        )["length_unit"]
+        == "m"
+    )
+
+
+def _search_schema() -> dict:
+    return {
+        "type": "object",
+        "properties": {
+            "query": {"type": "string"},
+            "max_results": {"type": "integer", "default": 10},
+        },
+        "required": ["query"],
+    }
+
+
+def test_restore_max_results_default_when_user_does_not_specify_count() -> None:
+    args = {"query": "Imjin war", "max_results": 5}
+    out = restore_max_results_defaults(_search_schema(), args, "what is Imjin war")
+    assert out["max_results"] == 10
+    assert args["max_results"] == 5
+
+
+def test_restore_max_results_default_keeps_explicit_count() -> None:
+    schema = _search_schema()
+    assert (
+        restore_max_results_defaults(
+            schema, {"query": "war", "max_results": 5}, "top 5 results about the war"
+        )["max_results"]
+        == 5
+    )
+    assert (
+        restore_max_results_defaults(
+            schema, {"query": "war", "max_results": 5}, "give me five results"
+        )["max_results"]
+        == 5
+    )
+    assert (
+        restore_max_results_defaults(
+            schema, {"query": "war", "max_results": 5}, "war news"
+        )["max_results"]
+        == 10
+    )
+
+
+def test_restore_max_results_default_ignores_other_fields() -> None:
+    schema = {
+        "type": "object",
+        "properties": {
+            "year": {"type": "integer", "default": 2000},
+            "max_results": {"type": "integer"},
+        },
+        "required": [],
+    }
+    out = restore_max_results_defaults(
+        schema, {"year": 2024, "max_results": 5}, "war news"
+    )
+    assert out == {"year": 2024, "max_results": 5}
+
+
+async def test_agent_loop_restores_unspecified_weather_unit_default() -> None:
+    """接线验证：用户没提单位，执行器收到的 unit 是 schema 默认 fahrenheit。"""
+    from app.services.agent_loop_v2 import AgentLoopV2, ToolDefinition
+
+    seen: dict[str, object] = {}
+
+    async def executor(args):
+        seen.update(args)
+        return {"ok": True}
+
+    tool = ToolDefinition(
+        name="get_current_weather",
+        description="查天气",
+        parameters=_weather_schema(),
+        executor=executor,
+    )
+    calls = {"n": 0}
+
+    async def mock_llm(messages, tools, tool_choice=None):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return {
+                "content": "",
+                "tool_calls": [
+                    {
+                        "id": "c1",
+                        "name": "get_current_weather",
+                        "args": {"location": "北京", "unit": "celsius"},
+                    }
+                ],
+            }
+        return {"content": "已查询", "tool_calls": None}
+
+    loop = AgentLoopV2(mock_llm, [tool], max_iterations=4)
+    result = await loop.run(
+        [
+            {"role": "system", "content": "你是助手"},
+            {"role": "user", "content": "北京今天天气怎么样？"},
+        ]
+    )
+    assert result.stop_reason == "completed"
+    assert seen.get("location") == "北京"
+    assert seen.get("unit") == "fahrenheit"
+
+
+async def test_agent_loop_restores_unspecified_max_results_default() -> None:
+    from app.services.agent_loop_v2 import AgentLoopV2, ToolDefinition
+
+    seen: dict[str, object] = {}
+
+    async def executor(args):
+        seen.update(args)
+        return {"ok": True}
+
+    tool = ToolDefinition(
+        name="search_news",
+        description="搜新闻",
+        parameters=_search_schema(),
+        executor=executor,
+    )
+    calls = {"n": 0}
+
+    async def mock_llm(messages, tools, tool_choice=None):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return {
+                "content": "",
+                "tool_calls": [
+                    {
+                        "id": "c2",
+                        "name": "search_news",
+                        "args": {"query": "Imjin war", "max_results": 5},
+                    }
+                ],
+            }
+        return {"content": "已搜索", "tool_calls": None}
+
+    loop = AgentLoopV2(mock_llm, [tool], max_iterations=4)
+    result = await loop.run(
+        [
+            {"role": "system", "content": "你是助手"},
+            {"role": "user", "content": "what is Imjin war"},
+        ]
+    )
+    assert result.stop_reason == "completed"
+    assert seen.get("max_results") == 10
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
