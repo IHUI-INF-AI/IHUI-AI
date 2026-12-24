@@ -4621,3 +4621,127 @@ def test_round16_retrieve_invoice_uses_original_insurance_booking_id():
             {"access_token": "token_abc123", "booking_id": "insurance_12345"},
         )
     ]
+
+
+def test_round17_multi_file_creation_order_dedup_and_touch_before_echo():
+    goal = (
+        "Enter the folder and populate the 'WebDevProjects' folder with 3 files:, "
+        "'styles.css',  'index.html', and 'script.js' with content 'Hello World!',"
+        "'Hi World!', 'Halo World!' in each."
+    )
+    calls = normalize_misc_arg_fidelity(
+        [
+            _call("cd", folder="WebDevProjects"),
+            _call("echo", content="Hi World!", file_name="index.html"),
+            _call("echo", content="Hello World!", file_name="styles.css"),
+            _call("echo", content="Halo World!", file_name="script.js"),
+            _call("touch", file_name="index.html"),
+            _call("touch", file_name="styles.css"),
+            _call("touch", file_name="script.js"),
+            _call("echo", content="Hi World!", file_name="index.html"),
+            _call("echo", content="Hello World!", file_name="styles.css"),
+            _call("echo", content="Halo World!", file_name="script.js"),
+        ],
+        goal,
+    )
+    assert [(call.name, call.args) for call in calls] == [
+        ("cd", {"folder": "WebDevProjects"}),
+        ("touch", {"file_name": "styles.css"}),
+        ("echo", {"content": "Hello World!", "file_name": "styles.css"}),
+        ("touch", {"file_name": "index.html"}),
+        ("echo", {"content": "Hi World!", "file_name": "index.html"}),
+        ("touch", {"file_name": "script.js"}),
+        ("echo", {"content": "Halo World!", "file_name": "script.js"}),
+    ]
+
+
+def test_round17_negative_hidden_listing_uses_plain_ls():
+    from app.core.fs_workflow_plan import build_fs_workflow_plan
+
+    goal = "What's the second file name by system order? Don't list out hidden files."
+    calls = normalize_scoped_exploration_calls(
+        [_call("ls", a=True)],
+        goal,
+    )
+    assert [(call.name, call.args) for call in calls] == [("ls", {})]
+    steps = build_fs_workflow_plan(goal, {"ls"}, [], {})
+    assert [(step.name, step.args) for step in steps] == [("ls", {})]
+
+
+def test_round17_find_drops_descriptive_phrase_name_argument():
+    goal = (
+        "I have a list of student record in this directory, could you find me "
+        "where is it by telling me its name and using 'find'?"
+    )
+    calls = normalize_scoped_exploration_calls(
+        [_call("find", path=".", name="student record")],
+        goal,
+    )
+    assert [(call.name, call.args) for call in calls] == [
+        ("find", {"path": "."})
+    ]
+
+
+def test_round17_find_keeps_explicit_quoted_name_filter():
+    goal = "Please use find with name 'report.csv' to locate the report."
+    calls = normalize_scoped_exploration_calls(
+        [_call("find", path=".", name="report.csv")],
+        goal,
+    )
+    assert [(call.name, call.args) for call in calls] == [
+        ("find", {"path": ".", "name": "report.csv"})
+    ]
+
+
+def test_round17_explicit_fare_and_no_budget_trim_unsolicited_calls():
+    goal = (
+        "Fantastic! Now that authentication is successfully completed, let's move "
+        "forward with booking your idyllic escape. You opt for your trusted credit "
+        "card, bearing the id credit_9988, to cover all logistical costs. Double "
+        "check the cost of the flight and book your journey from JFK to MPC for "
+        "December 25th, 2026, travelling first class, at a cost of 4700 dollars."
+    )
+    calls = trim_unsolicited_api_mutations(
+        [
+            _call("get_flight_cost", travel_from="JFK", travel_to="MPC"),
+            _call("book_flight", access_token="251675", card_id="credit_9988"),
+            _call("set_budget_limit", access_token="251675", budget_limit=10000.0),
+        ],
+        goal,
+    )
+    assert [call.name for call in calls] == ["book_flight"]
+
+
+def test_round17_double_check_without_explicit_fare_keeps_cost_query():
+    goal = (
+        "Planning an incredible journey from NYC to Tokyo on December 24th 2026 "
+        "in first class! Just double check how much the flight costs for me and "
+        "then could you make the booking using access token 'abc123xyz'?"
+    )
+    calls = trim_unsolicited_api_mutations(
+        [
+            _call("get_flight_cost", travel_from="JFK", travel_to="HND"),
+            _call("book_flight", access_token="abc123xyz", card_id="card_5678"),
+        ],
+        goal,
+    )
+    assert [call.name for call in calls] == ["get_flight_cost", "book_flight"]
+
+
+def test_round17_goal_without_budget_semantics_keeps_explicit_budget_goal():
+    goal = (
+        "Now that I have the flight cost, please set a budget of $1500 for my "
+        "trip using my account token 'token_ABC123XYZ'."
+    )
+    calls = trim_unsolicited_api_mutations(
+        [
+            _call("book_flight", access_token="token_ABC123XYZ", card_id="card_x"),
+            _call(
+                "set_budget_limit",
+                access_token="token_ABC123XYZ",
+                budget_limit=1500,
+            ),
+        ],
+        goal,
+    )
+    assert [call.name for call in calls] == ["book_flight", "set_budget_limit"]

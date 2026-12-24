@@ -1148,10 +1148,21 @@ def build_hidden_ls_plan(
         r"\b(?:list|inventory|show|display|what'?s\s+left)\b", text, re.IGNORECASE
     ):
         return None
+    negative_hidden = bool(
+        re.search(
+            r"(?:don'?t|do\s+not|never|not|without|exclude|omit|skip|no)\b"
+            r"[^.\n]{0,40}\bhidden\b"
+            r"|\bhidden\b[^.\n]{0,30}\b(?:excluded|omitted|not\s+(?:needed|included))",
+            text,
+            re.IGNORECASE,
+        )
+    )
     if "ls" not in available:
         return None
     if "ls" in executed_order:
         return []
+    if negative_hidden:
+        return [PlanStep("ls", {}, "列出不包含隐藏项的目录文件")]
     return [PlanStep("ls", {"a": True}, "列出包含隐藏项的目录文件")]
 
 
