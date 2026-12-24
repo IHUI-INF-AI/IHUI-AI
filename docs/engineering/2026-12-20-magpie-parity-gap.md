@@ -3549,3 +3549,13 @@
 - **验证读数**：`relay-magpie-artifacts-shell-tools.test.ts` 与 `relay-magpie-artifacts-share.test.ts` **14/14** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用 `sharedArtifact`、`shareCommentsOn`、`setShareAccess`、`shareArtifactLatest`、`unshareArtifact` 与既有分享锁定/记录/索引逻辑，只在 `shareArtifactLatest` 上原地增加版本参数并在外壳动作分支接线，没有新建分享存储或第二套分享状态。
 - **边界说明**：`invite-on`/`invite-off` 与 `link-update` 仍要求制品已经分享，未新增“首次分享”外壳动作；`link-update` 不重建邀请链接；外壳界面尚未增加分享/邀请按钮；未做真实浏览器/真机截图验收，生产独立服务器尚未部署本批。
+
+### 第 485 批（2026-12-24）：外壳导出格式严格校验与未分享链接更新拦截
+
+- **缺口与目标**：对标上游外壳接口对未知导出格式返回 400、以及链接更新只作用于已分享制品的语义；本地 `export` 把除 `zip` 外的任意格式都当成 `html`，`link-update` 在制品未分享时会经 `shareArtifactLatest` 顺带新建分享，属于隐式扩大暴露面的偏差。
+- **实现**：
+  - `services/relay-magpie-artifacts-shell-api.ts`：`export` 只接受空值（默认 `html`）、`html`、`zip`，其它格式返回 400 `invalid_argument` 并点明未知格式；`link-update` 先检查 `sharedArtifact`，未分享时返回 409 `not_shared`，不再隐式创建分享。
+  - `tests/relay-magpie-artifacts-shell-tools.test.ts`：补充 `format: 'rar'` 返回 400、未分享时 `link-update` 返回 409 `not_shared` 的断言。
+- **验证读数**：`relay-magpie-artifacts-shell-tools.test.ts` **3/3** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有 `sharedArtifact` 分享记录读取与外壳 `errorReply` 的 `not_shared` 409 映射，只在原动作分支增加前置校验，没有新增分享创建逻辑或独立错误通道。
+- **边界说明**：本批为既有外壳接口的输入校验与暴露面加固，未新增用户界面入口；未做真实浏览器/真机截图验收，生产独立服务器尚未部署本批。
