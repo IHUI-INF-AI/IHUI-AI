@@ -43,7 +43,7 @@ interface Family {
 // 2026-12-18 页面治理:以下三块区域已由各自的页面级布局提供区块导航
 // (app/(main)/models/layout.tsx、publish/layout.tsx、user/layout.tsx 的 CategoryShell),
 // 二级标签条里再挂一份「模型中心导航 / 发布工作台导航 / 个人主页导航」= 同一屏两条二级导航,
-// 故从本表移除;缺失的 /models/contact 与 /user/qr-code 已补进对应布局导航。
+// 故从本表移除;缺失的 /contact 与 /user/qr-code 已补进对应布局导航。
 const FAMILIES: Family[] = [
   // 2026-12-18 市场类收敛:原分散在工具/能力/应用/技能四条族里的市场入口,
   // 统一挂到一条「市场导航」下;用户在任一市场页都能直达其余市场,不再各叫各的。

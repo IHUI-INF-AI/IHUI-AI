@@ -93,7 +93,14 @@ const LEDGER_REL = 'scripts/data/web-rn-copy-diffs.json'
 const SKIP_ENV = 'HUSKY_SKIP_WEB_RN_COPY_PARITY'
 
 const CJK_RE = /[\u3400-\u9fff]/
-const USER_FACING_ATTRS = ['placeholder', 'title', 'accessibilityLabel', 'aria-label', 'label', 'alt']
+const USER_FACING_ATTRS = [
+  'placeholder',
+  'title',
+  'accessibilityLabel',
+  'aria-label',
+  'label',
+  'alt',
+]
 
 /**
  * 通用键白名单(A 组决策):RN 复用 `common.*` 与 web 屏级键并存属于通用键复用,不算命名漂移。
@@ -138,13 +145,15 @@ const ROLE_EXEMPTIONS = [
     rn: 'packages/app/src/features/account-cancel/AccountCancelScreen.tsx',
     rnKey: 'settings.accountDeletionConfirmLabel',
     webKeys: ['settings.accountDeletionSubmit'],
-    reason: 'RN 是注销确认词输入框标签,web accountDeletionSubmit 是提交按钮 —— 同字不同义,已拆独立键',
+    reason:
+      'RN 是注销确认词输入框标签,web accountDeletionSubmit 是提交按钮 —— 同字不同义,已拆独立键',
   },
   {
     rn: 'packages/app/src/features/account-cancel/AccountCancelScreen.tsx',
     rnKey: 'settings.accountDeletionConfirmTitle',
     webKeys: ['settings.accountDeletionSubmit'],
-    reason: 'RN 是注销二次确认弹窗标题,web accountDeletionSubmit 是提交按钮 —— 同字不同义,已拆独立键',
+    reason:
+      'RN 是注销二次确认弹窗标题,web accountDeletionSubmit 是提交按钮 —— 同字不同义,已拆独立键',
   },
   {
     rn: 'apps/mobile-rn/src/screens/PurchaseScreen.tsx',
@@ -344,7 +353,7 @@ const ROLE_EXEMPTIONS = [
     owner: 'web-rn-copy',
     expires: '2026-12-31',
     reason:
-      '跨路由同值异键:RN 屏同时对齐 user/articles 与 student/my-articles;已采用 user/articles 键 user.articles.prevPage(user/articles/page.tsx:173),student 路由同值键 student.prev(student/my-articles/page.tsx:201)无法同时满足',
+      '跨路由同值异键:RN 屏同时对齐 user/articles 与 student/my-articles;已采用 user/articles 键 user.articles.prevPage(user/articles/page.tsx:173),student 路由同值键 student.prev(learn/me/my-articles/page.tsx:201)无法同时满足',
   },
   {
     rn: 'apps/mobile-rn/src/screens/UserArticlesScreen.tsx',
@@ -353,7 +362,7 @@ const ROLE_EXEMPTIONS = [
     owner: 'web-rn-copy',
     expires: '2026-12-31',
     reason:
-      '跨路由同值异键:同上,已采用 user.articles.nextPage(user/articles/page.tsx:199);student 路由同值键 student.next(student/my-articles/page.tsx:212)无法同时满足',
+      '跨路由同值异键:同上,已采用 user.articles.nextPage(user/articles/page.tsx:199);student 路由同值键 student.next(learn/me/my-articles/page.tsx:212)无法同时满足',
   },
   {
     rn: 'apps/mobile-rn/src/screens/SubagentsScreen.tsx',
@@ -480,9 +489,21 @@ const ROLE_EXEMPTIONS = [
  */
 const SYNONYM_FAMILIES = [
   { id: 'retry', keyRe: /retry/i, terms: ['重试', '重新充值', '再充值', '重新支付', '再试一次'] },
-  { id: 'pay-method', keyRe: /(payMethod|paymentMethod|rechargeMethod|payKind)/i, terms: ['支付方式', '付款方式', '充值方式'] },
-  { id: 'enrol', keyRe: /(enrolled|signedUp|signUp|enrollment)/i, terms: ['已报名', '已注册', '已加入'] },
-  { id: 'study-duration', keyRe: /(weekMinutes|weeklyHours|studyHours|learnHours)/i, terms: ['学习时长', '每周学习时长', '本周学习时长'] },
+  {
+    id: 'pay-method',
+    keyRe: /(payMethod|paymentMethod|rechargeMethod|payKind)/i,
+    terms: ['支付方式', '付款方式', '充值方式'],
+  },
+  {
+    id: 'enrol',
+    keyRe: /(enrolled|signedUp|signUp|enrollment)/i,
+    terms: ['已报名', '已注册', '已加入'],
+  },
+  {
+    id: 'study-duration',
+    keyRe: /(weekMinutes|weeklyHours|studyHours|learnHours)/i,
+    terms: ['学习时长', '每周学习时长', '本周学习时长'],
+  },
 ]
 
 /** 读索引面或工作树面;取不到 ⇒ null(调用方按未判定处理)。取材统一走 lib/face-reader(守门 118)。 */
@@ -512,7 +533,8 @@ function loadAlignedRows(text) {
     } catch {
       continue
     }
-    if (r.status === 'aligned' && typeof r.web === 'string' && typeof r.rn === 'string') rows.push(r)
+    if (r.status === 'aligned' && typeof r.web === 'string' && typeof r.rn === 'string')
+      rows.push(r)
     else if (r.status === 'excluded') skipped.excluded += 1
     else if (r.status === 'portal') skipped.portal += 1
     else if (r.status === 'gap') skipped.gap += 1
@@ -675,9 +697,7 @@ function familyForKey(key) {
 
 /** 文案值命中了哪个语义族(按该族术语表)。 */
 function familyForValue(value) {
-  return (
-    SYNONYM_FAMILIES.find((f) => f.terms.some((term) => String(value).includes(term))) || null
-  )
+  return SYNONYM_FAMILIES.find((f) => f.terms.some((term) => String(value).includes(term))) || null
 }
 
 /**
@@ -849,14 +869,16 @@ function judgeLedger(violations, entries, { today, scopeFiles = null }) {
   for (const e of entries) {
     const label = `${e?.file || '?'} [${e?.rule || '?'}]`
     if (typeof e?.owner !== 'string' || !e.owner.trim()) malformed.push(`条目缺 owner:${label}`)
-    if (typeof e?.evidence !== 'string' || !e.evidence.trim()) malformed.push(`条目缺 evidence:${label}`)
+    if (typeof e?.evidence !== 'string' || !e.evidence.trim())
+      malformed.push(`条目缺 evidence:${label}`)
     if (typeof e?.expires !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(e.expires))
       malformed.push(`条目缺 expires(YYYY-MM-DD):${label}`)
     else if (e.expires < today) expired.push(`${label} 于 ${e.expires} 到期`)
   }
   const keyOf = (file, rule) => `${file}::${rule}`
   const counts = new Map()
-  for (const v of violations) counts.set(keyOf(v.file, v.rule), (counts.get(keyOf(v.file, v.rule)) || 0) + 1)
+  for (const v of violations)
+    counts.set(keyOf(v.file, v.rule), (counts.get(keyOf(v.file, v.rule)) || 0) + 1)
   const quota = new Map()
   for (const e of entries) {
     if (typeof e?.file !== 'string' || typeof e?.rule !== 'string') {
@@ -872,7 +894,10 @@ function judgeLedger(violations, entries, { today, scopeFiles = null }) {
   for (const [k, q] of quota) {
     if (scopeFiles && !scopeFiles.has(k.slice(0, k.indexOf('::')))) continue
     const n = counts.get(k) || 0
-    if (n < q) advisory.push(`${k.replace('::', ' [')}] 账本认领 ${q} 处,现读 ${n} 处 ⇒ 清单腐烂(复核后下调或删除)`)
+    if (n < q)
+      advisory.push(
+        `${k.replace('::', ' [')}] 账本认领 ${q} 处,现读 ${n} 处 ⇒ 清单腐烂(复核后下调或删除)`,
+      )
     if (n === 0) advisory.push(`${k.replace('::', ' [')}] 已不再命中 ⇒ 条目可销账`)
   }
   return { red, advisory, expired, malformed }
@@ -902,14 +927,24 @@ function listScreenFiles(webPageRel) {
 /** 暂存区文件清单(staged 档只判本次动到的屏);git 不可用 ⇒ null(调用方未判定)。 */
 function touchedFiles() {
   try {
-    const out = execFileSync(gitBinary(), ['-c', 'safe.directory=*', 'diff', '--cached', '--name-only', '--diff-filter=ACMR'], {
-      cwd: REPO,
-      encoding: 'utf8',
-      maxBuffer: 1 << 26,
-      stdio: ['ignore', 'pipe', 'pipe'],
-      windowsHide: true,
-    })
-    return new Set(out.split('\n').map((s) => s.trim()).filter(Boolean).map((s) => s.replace(/\\/g, '/')))
+    const out = execFileSync(
+      gitBinary(),
+      ['-c', 'safe.directory=*', 'diff', '--cached', '--name-only', '--diff-filter=ACMR'],
+      {
+        cwd: REPO,
+        encoding: 'utf8',
+        maxBuffer: 1 << 26,
+        stdio: ['ignore', 'pipe', 'pipe'],
+        windowsHide: true,
+      },
+    )
+    return new Set(
+      out
+        .split('\n')
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .map((s) => s.replace(/\\/g, '/')),
+    )
   } catch {
     return null
   }
@@ -1051,7 +1086,10 @@ function runSelfTest() {
       },
       messages,
     )
-    expect(r.blocking.length === 1 && r.blocking[0].rule === 'B1-hardcoded-cjk', '同文案硬编码未判红')
+    expect(
+      r.blocking.length === 1 && r.blocking[0].rule === 'B1-hardcoded-cjk',
+      '同文案硬编码未判红',
+    )
   })
   ok('② 属性位硬编码:placeholder=「余额」⇒ 红', () => {
     const r = judgeScreen(
@@ -1068,7 +1106,13 @@ function runSelfTest() {
   })
   ok('③ 同值异键(同尾段):RN wallet.save 与 web common.save ⇒ 已裁决的命名约定', () => {
     const r = judgeScreen(
-      { web: 'wallet', rn: 'rn/X.tsx', webKeys: new Set(['common.save']), rnKeys: new Set(['wallet.save']), hardcoded: [] },
+      {
+        web: 'wallet',
+        rn: 'rn/X.tsx',
+        webKeys: new Set(['common.save']),
+        rnKeys: new Set(['wallet.save']),
+        hardcoded: [],
+      },
       messages,
     )
     expect(r.blocking.length === 0, '同值异键被误判 blocking')
@@ -1117,11 +1161,17 @@ function runSelfTest() {
     expect(r.blocking.length === 0, 'RN 自有文案被误判')
   })
   ok('⑦ 命名空间合成:web useTranslations(wallet)+t(balance) ⇒ wallet.balance', () => {
-    const r = extractWebKeys("const t = useTranslations('wallet')\nconst x = t('balance')", messages)
+    const r = extractWebKeys(
+      "const t = useTranslations('wallet')\nconst x = t('balance')",
+      messages,
+    )
     expect(r.keys.has('wallet.balance'), `键未合成:${[...r.keys]}`)
   })
   ok('⑧ 动态键/未知键 ⇒ 落 unresolved,不冒充命中', () => {
-    const r = extractWebKeys("const t = useTranslations('wallet')\nconst x = t(`k.${name}`)", messages)
+    const r = extractWebKeys(
+      "const t = useTranslations('wallet')\nconst x = t(`k.${name}`)",
+      messages,
+    )
     expect(r.keys.size === 0, '动态键被当成命中')
   })
   ok('⑨ 注释里的假标签/中文 ⇒ 不判(遮罩生效)', () => {
@@ -1139,23 +1189,52 @@ function runSelfTest() {
         { file: 'wallet', rule: 'B1-hardcoded-cjk' },
         { file: 'wallet', rule: 'B1-hardcoded-cjk' },
       ],
-      [{ file: 'wallet', rule: 'B1-hardcoded-cjk', count: 1, owner: 'o', expires: '2099-01-01', evidence: 'e' }],
+      [
+        {
+          file: 'wallet',
+          rule: 'B1-hardcoded-cjk',
+          count: 1,
+          owner: 'o',
+          expires: '2099-01-01',
+          evidence: 'e',
+        },
+      ],
       { today: '2026-11-03' },
     )
     expect(j.red.length === 1, '认领差额未判红')
     const ex = judgeLedger(
       [],
-      [{ file: 'wallet', rule: 'B1-hardcoded-cjk', count: 0, owner: 'o', expires: '2020-01-01', evidence: 'e' }],
+      [
+        {
+          file: 'wallet',
+          rule: 'B1-hardcoded-cjk',
+          count: 0,
+          owner: 'o',
+          expires: '2020-01-01',
+          evidence: 'e',
+        },
+      ],
       { today: '2026-11-03' },
     )
     expect(ex.expired.length === 1, '到期未点名')
   })
   ok('⑫ 台账缺字段 ⇒ 点名(不静默放行);scopeFiles 只判本次审过的屏', () => {
-    const j = judgeLedger([], [{ file: 'wallet', rule: 'B1-hardcoded-cjk' }], { today: '2026-11-03' })
+    const j = judgeLedger([], [{ file: 'wallet', rule: 'B1-hardcoded-cjk' }], {
+      today: '2026-11-03',
+    })
     expect(j.malformed.length === 3, `缺字段未点名(${j.malformed.length}/3)`)
     const scoped = judgeLedger(
       [],
-      [{ file: 'wallet', rule: 'B1-hardcoded-cjk', count: 3, owner: 'o', expires: '2099-01-01', evidence: 'e' }],
+      [
+        {
+          file: 'wallet',
+          rule: 'B1-hardcoded-cjk',
+          count: 3,
+          owner: 'o',
+          expires: '2099-01-01',
+          evidence: 'e',
+        },
+      ],
       { today: '2026-11-03', scopeFiles: new Set(['learn']) },
     )
     expect(scoped.advisory.length === 0, '未审过的屏不该刷清单腐烂')
@@ -1177,13 +1256,25 @@ function runSelfTest() {
   })
   ok('⑭ 通用键白名单:common.loading 复用 ⇒ 已裁决;白名单外的 retryLabel 仍报 B2', () => {
     const wl = judgeScreen(
-      { web: 'home', rn: 'rn/X.tsx', webKeys: new Set(['home.loadingText']), rnKeys: new Set(['common.loading']), hardcoded: [] },
+      {
+        web: 'home',
+        rn: 'rn/X.tsx',
+        webKeys: new Set(['home.loadingText']),
+        rnKeys: new Set(['common.loading']),
+        hardcoded: [],
+      },
       messages,
     )
     expect(wl.advisory.length === 0, '通用键白名单仍在报 B2')
     expect(wl.accepted.length === 1, '通用键白名单未记入已裁决')
     const out = judgeScreen(
-      { web: 'wallet', rn: 'rn/X.tsx', webKeys: new Set(['common.retry']), rnKeys: new Set(['wallet.retryLabel']), hardcoded: [] },
+      {
+        web: 'wallet',
+        rn: 'rn/X.tsx',
+        webKeys: new Set(['common.retry']),
+        rnKeys: new Set(['wallet.retryLabel']),
+        hardcoded: [],
+      },
       messages,
     )
     expect(out.advisory.length === 1, '白名单之外未照常报 B2')
@@ -1207,7 +1298,16 @@ function runSelfTest() {
 
   ok('⑯ 真缺口挂账 ⇒ 红:非可判据规则(B1-web-no-key,web 缺键而 RN 有消费)不许进账', () => {
     const red = validateLedgerShape(
-      [{ file: 'learn', rule: 'B1-web-no-key', count: 4, owner: 'o', expires: '2027-06-30', evidence: 'e' }],
+      [
+        {
+          file: 'learn',
+          rule: 'B1-web-no-key',
+          count: 4,
+          owner: 'o',
+          expires: '2027-06-30',
+          evidence: 'e',
+        },
+      ],
       undefined,
     )
     expect(red.length === 1, '真缺口挂账未判红')
@@ -1248,9 +1348,22 @@ function runSelfTest() {
       webMsgs,
     )
     expect(noRn.advisory.length === 0, '只用 web 词包时不该假报同值异键')
-    expect(classifyUnresolvedKey('a.b', { arrayKeys: new Set(['a.b']), otherBundle: null }) === 'array-json-value', '数组键未分到 array-json-value')
-    expect(classifyUnresolvedKey('a.c', { arrayKeys: new Set(), otherBundle: new Map([['a.c', 'x']]) }) === 'cross-end-only', '跨端词包键未分到 cross-end-only')
-    expect(classifyUnresolvedKey('a.d', { arrayKeys: new Set(), otherBundle: null }) === 'bundle-gap', '真缺键未分到 bundle-gap')
+    expect(
+      classifyUnresolvedKey('a.b', { arrayKeys: new Set(['a.b']), otherBundle: null }) ===
+        'array-json-value',
+      '数组键未分到 array-json-value',
+    )
+    expect(
+      classifyUnresolvedKey('a.c', {
+        arrayKeys: new Set(),
+        otherBundle: new Map([['a.c', 'x']]),
+      }) === 'cross-end-only',
+      '跨端词包键未分到 cross-end-only',
+    )
+    expect(
+      classifyUnresolvedKey('a.d', { arrayKeys: new Set(), otherBundle: null }) === 'bundle-gap',
+      '真缺键未分到 bundle-gap',
+    )
   })
 
   console.log('🧪 web↔RN 措辞一致性门自检')
@@ -1351,7 +1464,11 @@ async function run({ mode = 'full', json = false } = {}) {
       else unresolvedItems.push(rec)
     }
     const hardcoded = extractHardcodedChinese(rnText)
-    const judged = judgeScreen({ web: row.web, rn: row.rn, webKeys, rnKeys: rn.keys, hardcoded }, messages, rnMessages)
+    const judged = judgeScreen(
+      { web: row.web, rn: row.rn, webKeys, rnKeys: rn.keys, hardcoded },
+      messages,
+      rnMessages,
+    )
     for (const v of judged.blocking) blocked.push(v)
     for (const v of judged.advisory) advisories.push(v)
     for (const v of judged.b3) b3List.push(v)
@@ -1383,7 +1500,8 @@ async function run({ mode = 'full', json = false } = {}) {
   // 数组值键(t.raw())是「已解析但不可比」:独立计数 + 独立清单,不算未解析、也不算已对齐。
   const unresolvedKeys = unresolvedItems.length
   const unresolvedBuckets = {}
-  for (const it of unresolvedItems) unresolvedBuckets[it.bucket] = (unresolvedBuckets[it.bucket] || 0) + 1
+  for (const it of unresolvedItems)
+    unresolvedBuckets[it.bucket] = (unresolvedBuckets[it.bucket] || 0) + 1
   const nonTextKeys = nonTextItems.length
 
   const entries = readLedger()
@@ -1392,18 +1510,30 @@ async function run({ mode = 'full', json = false } = {}) {
     process.exit(2)
   }
   const ledgerRetired = readLedgerRetired()
-  const b1 = judgeLedger(blocked, entries.filter((e) => e?.rule === 'B1-hardcoded-cjk'), {
-    today: todayStr(),
-    scopeFiles: touched ? auditedScreens : null,
-  })
-  const b2 = judgeLedger(advisoriesDeduped, entries.filter((e) => e?.rule === 'B2-key-diff'), {
-    today: todayStr(),
-    scopeFiles: touched ? auditedScreens : null,
-  })
-  const b3 = judgeLedger(b3Deduped, entries.filter((e) => e?.rule === 'B3-synonym-drift'), {
-    today: todayStr(),
-    scopeFiles: touched ? auditedScreens : null,
-  })
+  const b1 = judgeLedger(
+    blocked,
+    entries.filter((e) => e?.rule === 'B1-hardcoded-cjk'),
+    {
+      today: todayStr(),
+      scopeFiles: touched ? auditedScreens : null,
+    },
+  )
+  const b2 = judgeLedger(
+    advisoriesDeduped,
+    entries.filter((e) => e?.rule === 'B2-key-diff'),
+    {
+      today: todayStr(),
+      scopeFiles: touched ? auditedScreens : null,
+    },
+  )
+  const b3 = judgeLedger(
+    b3Deduped,
+    entries.filter((e) => e?.rule === 'B3-synonym-drift'),
+    {
+      today: todayStr(),
+      scopeFiles: touched ? auditedScreens : null,
+    },
+  )
   // B1/B3 新增未挂账 ⇒ 红;B2 新增未记账仍只是 advisory(措辞建议不拦提交),但**过期/缺字段照样红**
   // —— 那是账本纪律,不是判据强度。
   // 账本形状先行:非可判据规则(= 把「web 缺键 + RN 有消费」的真缺口挂账)与「空账无 emptyReason」直接红。
@@ -1477,7 +1607,9 @@ async function run({ mode = 'full', json = false } = {}) {
     )
     if (unresolvedKeys)
       console.log(
-        `  未解析键分桶:${Object.entries(unresolvedBuckets).map(([k, n]) => `${k} ${n}`).join(' / ')}(逐条清单见 --json 的 unresolvedDetail)`,
+        `  未解析键分桶:${Object.entries(unresolvedBuckets)
+          .map(([k, n]) => `${k} ${n}`)
+          .join(' / ')}(逐条清单见 --json 的 unresolvedDetail)`,
       )
     for (const it of unresolvedItems.slice(0, 20))
       console.log(`   ⚠ 未解析[${it.bucket}] ${it.side}:${it.file}:${it.line} ${it.key}`)
@@ -1492,11 +1624,15 @@ async function run({ mode = 'full', json = false } = {}) {
       `  台账:${entries.length} 条(退休 ${ledgerRetired === null ? '形状坏' : ledgerRetired.length} 条,已从判据面剔除);到期 ${b1.expired.length + b2.expired.length + b3.expired.length} / B1 认领差额 ${b1.red.length} / B3 认领差额 ${b3.red.length} / 缺字段 ${b1.malformed.length + b2.malformed.length + b3.malformed.length} / 形状 ${ledgerShape.length}`,
     )
     for (const v of blocked.slice(0, 25))
-      console.log(`   ✗ ${v.file} ↔ ${v.rn}:${v.line} 「${v.value}」→ web 键 ${v.webKeys.slice(0, 3).join('/')}`)
+      console.log(
+        `   ✗ ${v.file} ↔ ${v.rn}:${v.line} 「${v.value}」→ web 键 ${v.webKeys.slice(0, 3).join('/')}`,
+      )
     for (const line of blockingRed.slice(0, 20)) console.log(`   ✗ 台账:${line}`)
     for (const line of ledgerAdvisory.slice(0, 10)) console.log(`   ⚠ 台账:${line}`)
-    for (const v of advisoriesDeduped.slice(0, 15)) console.log(`   ⚠ ${v.file} ↔ ${v.rn} [${v.rule}] ${v.detail}`)
-    for (const v of b3Deduped.slice(0, 15)) console.log(`   ⚠ ${v.file} ↔ ${v.rn}:${v.line || '-'} [${v.rule}] ${v.detail}`)
+    for (const v of advisoriesDeduped.slice(0, 15))
+      console.log(`   ⚠ ${v.file} ↔ ${v.rn} [${v.rule}] ${v.detail}`)
+    for (const v of b3Deduped.slice(0, 15))
+      console.log(`   ⚠ ${v.file} ↔ ${v.rn}:${v.line || '-'} [${v.rule}] ${v.detail}`)
     const decisions = readLedgerDecisions()
     if (decisions.length)
       console.log(

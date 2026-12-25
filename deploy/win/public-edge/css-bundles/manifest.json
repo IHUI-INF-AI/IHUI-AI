@@ -697,7 +697,7 @@
    "skipped": [],
    "bundle": "css-712d94ff03e5.css"
   },
-  "/student": {
+  "/learn/me": {
    "links": [
     "/_next/static/chunks/3hz872s-m6cl2.css",
     "/_next/static/chunks/2gkxchioc5g0a.css",
@@ -2470,15 +2470,6 @@
    "skipped": [],
    "bundle": "css-712d94ff03e5.css"
   },
-  "/models/contact": {
-   "links": [
-    "/_next/static/chunks/3hz872s-m6cl2.css",
-    "/_next/static/chunks/2gkxchioc5g0a.css",
-    "/_next/static/chunks/2lczjv3a0cpr_.css"
-   ],
-   "skipped": [],
-   "bundle": "css-712d94ff03e5.css"
-  },
   "/models/eval": {
    "links": [
     "/_next/static/chunks/3hz872s-m6cl2.css",
@@ -3145,7 +3136,7 @@
    "skipped": [],
    "bundle": "css-712d94ff03e5.css"
   },
-  "/student/certificates": {
+  "/learn/me/certificates": {
    "links": [
     "/_next/static/chunks/3hz872s-m6cl2.css",
     "/_next/static/chunks/2gkxchioc5g0a.css",
@@ -3154,7 +3145,7 @@
    "skipped": [],
    "bundle": "css-712d94ff03e5.css"
   },
-  "/student/my-articles": {
+  "/learn/me/my-articles": {
    "links": [
     "/_next/static/chunks/3hz872s-m6cl2.css",
     "/_next/static/chunks/2gkxchioc5g0a.css",
@@ -3163,7 +3154,7 @@
    "skipped": [],
    "bundle": "css-712d94ff03e5.css"
   },
-  "/student/my-asks": {
+  "/learn/me/my-asks": {
    "links": [
     "/_next/static/chunks/3hz872s-m6cl2.css",
     "/_next/static/chunks/2gkxchioc5g0a.css",
@@ -3172,7 +3163,7 @@
    "skipped": [],
    "bundle": "css-712d94ff03e5.css"
   },
-  "/student/my-circles": {
+  "/learn/me/my-circles": {
    "links": [
     "/_next/static/chunks/3hz872s-m6cl2.css",
     "/_next/static/chunks/2gkxchioc5g0a.css",
@@ -3181,7 +3172,7 @@
    "skipped": [],
    "bundle": "css-712d94ff03e5.css"
   },
-  "/student/my-lessons": {
+  "/learn/me/my-lessons": {
    "links": [
     "/_next/static/chunks/3hz872s-m6cl2.css",
     "/_next/static/chunks/2gkxchioc5g0a.css",
@@ -3190,7 +3181,7 @@
    "skipped": [],
    "bundle": "css-712d94ff03e5.css"
   },
-  "/student/my-resources": {
+  "/learn/me/my-resources": {
    "links": [
     "/_next/static/chunks/3hz872s-m6cl2.css",
     "/_next/static/chunks/2gkxchioc5g0a.css",
@@ -3199,7 +3190,7 @@
    "skipped": [],
    "bundle": "css-712d94ff03e5.css"
   },
-  "/student/notes": {
+  "/learn/me/notes": {
    "links": [
     "/_next/static/chunks/3hz872s-m6cl2.css",
     "/_next/static/chunks/2gkxchioc5g0a.css",
@@ -3208,7 +3199,7 @@
    "skipped": [],
    "bundle": "css-712d94ff03e5.css"
   },
-  "/student/offline-records": {
+  "/learn/me/offline-records": {
    "links": [
     "/_next/static/chunks/3hz872s-m6cl2.css",
     "/_next/static/chunks/2gkxchioc5g0a.css",
@@ -3217,7 +3208,7 @@
    "skipped": [],
    "bundle": "css-712d94ff03e5.css"
   },
-  "/student/papers": {
+  "/learn/me/papers": {
    "links": [
     "/_next/static/chunks/3hz872s-m6cl2.css",
     "/_next/static/chunks/2gkxchioc5g0a.css",
