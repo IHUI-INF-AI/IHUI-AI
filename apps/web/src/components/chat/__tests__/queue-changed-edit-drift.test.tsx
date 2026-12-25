@@ -56,7 +56,6 @@ const baseProps = (items: QueuedItemView[], onEdit: (id: string, text: string) =
   mode: 'queue' as FollowUpMode,
   runtimeSupportsInterjection: true,
   blockCtx: allClearCtx,
-  initiallyExpanded: true,
   onEdit,
 })
 
@@ -165,7 +164,6 @@ describe('G-171 queueChanged 真实输入 / 编辑窗口漂移', () => {
       perms: perms(),
       mode: 'queue' as FollowUpMode,
       runtimeSupportsInterjection: true,
-      initiallyExpanded: true,
       onEdit,
     }
     const view = render(<QueueInteractionBar {...props} />)

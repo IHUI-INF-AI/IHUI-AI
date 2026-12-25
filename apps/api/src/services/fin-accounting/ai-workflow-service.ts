@@ -19,6 +19,7 @@ import { and, eq, isNull, sql } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import { finBankStatement, finFilingReturn, finInvoice, finVoucher } from '@ihui/database'
 import { taxTypeLabel } from './filing-prep-guide.js'
+import { readReconcile } from './filing-reconcile-service.js'
 import { getClient, listLedgers } from './ledger-service.js'
 import { listFilingTasks, listTaxProfiles } from './tax-service.js'
 import { ymd } from '../../utils/ymd.js'
@@ -76,6 +77,7 @@ export interface FinanceWorkflowInput {
     rejected: number
     filed: number
   }
+  pendingPrefillCount?: number
   today: string
 }
 
@@ -109,6 +111,7 @@ export interface FinanceWorkflowView {
     currentTaskCount: number
     currentDraftTaskCount: number
     pendingReviewReturnCount: number
+    pendingPrefillCount: number
     approvedReturnCount: number
     currentDueDate: string | null
     overdueTaskCount: number
@@ -181,6 +184,7 @@ export function buildFinanceWorkflow(input: FinanceWorkflowInput): FinanceWorkfl
   const draftedTasks = pendingTasks.filter((t) => t.status === 'computed' || t.status === 'drafted')
   const submittedTasks = tasks.filter((t) => t.status === 'submitted')
   const pendingReviewReturnCount = nonNegativeInt(input.returnStatusCounts?.submitted)
+  const pendingPrefillCount = nonNegativeInt(input.pendingPrefillCount)
   const approvedReturnCount = nonNegativeInt(input.returnStatusCounts?.approved)
   const unpaidAccepted = acceptedTasks.filter(isPayableTask)
   const activeTaxTypes = activeProfiles.map((p) => taxTypeLabel(p.taxType))
@@ -293,7 +297,9 @@ export function buildFinanceWorkflow(input: FinanceWorkflowInput): FinanceWorkfl
           : draftedTasks.length > 0
             ? `有 ${draftedTasks.length} 项草稿待复核提交，可点「AI 复核草稿申报表」逐表检查，提交前确认收入、成本和税额`
             : pendingReviewReturnCount > 0
-              ? `有 ${pendingReviewReturnCount} 张申报表已提交复核，可点「AI 复核审批」确认通过；通过后再到税务申报页正式报送`
+              ? pendingPrefillCount > 0
+                ? `有 ${pendingReviewReturnCount} 张申报表已提交复核，其中 ${pendingPrefillCount} 张还没完成税局预填数比对；先填写预填比对并保存，再点「AI 复核审批」`
+                : `有 ${pendingReviewReturnCount} 张申报表已完成税局预填数比对，可点「AI 复核审批」确认通过；通过后再到税务申报页正式报送`
               : approvedReturnCount > 0
                 ? `有 ${approvedReturnCount} 张申报表已复核通过，下一步到税务申报页正式报送并保存回执`
                 : submittedTasks.length > 0
@@ -367,7 +373,11 @@ export function buildFinanceWorkflow(input: FinanceWorkflowInput): FinanceWorkfl
     insights.push(`有 ${draftedTasks.length} 项申报表草稿已生成，可先点「AI 复核草稿申报表」检查金额与表体一致，提交前请重点确认收入、成本费用和税额。`)
   }
   if (pendingReviewReturnCount > 0) {
-    insights.push(`有 ${pendingReviewReturnCount} 张申报表已提交复核，可点「AI 复核审批」逐表确认通过，通过后再正式报送。`)
+    insights.push(
+      pendingPrefillCount > 0
+        ? `有 ${pendingReviewReturnCount} 张申报表已提交复核，其中 ${pendingPrefillCount} 张未完成税局预填数比对；请先核对税局预填应纳税额并保存比对结果，再复核通过。`
+        : `有 ${pendingReviewReturnCount} 张申报表已完成税局预填数比对，可点「AI 复核审批」逐表确认通过，通过后再正式报送。`,
+    )
   }
   if (approvedReturnCount > 0) {
     insights.push(`有 ${approvedReturnCount} 张申报表已复核通过，可到税务申报页正式报送并保存回执。`)
@@ -397,6 +407,7 @@ export function buildFinanceWorkflow(input: FinanceWorkflowInput): FinanceWorkfl
       currentTaskCount: pendingTasks.length,
       currentDraftTaskCount: draftedTasks.length,
       pendingReviewReturnCount,
+      pendingPrefillCount,
       approvedReturnCount,
       currentDueDate: filingWindow.dueDate,
       overdueTaskCount: overdueTasks.length,
@@ -502,6 +513,14 @@ export async function getFinanceAiWorkflow(
       returnStatusCounts[row.status as keyof typeof returnStatusCounts] = row.n
     }
   }
+  const submittedPayloadRows = await db
+    .select({ payload: finFilingReturn.payload })
+    .from(finFilingReturn)
+    .where(and(eq(finFilingReturn.clientId, clientId), eq(finFilingReturn.status, 'submitted')))
+  // 税局预填数比对未通过（缺失或差额超容差）的待审批表不能直接复核通过，先引导用户补比对。
+  const pendingPrefillCount = submittedPayloadRows.filter(
+    (row) => readReconcile(row.payload)?.ok !== true,
+  ).length
 
   return buildFinanceWorkflow({
     client: {
@@ -537,6 +556,7 @@ export async function getFinanceAiWorkflow(
     bankStatementCount,
     voucherCount,
     returnStatusCounts,
+    pendingPrefillCount,
     today: options?.today ?? ymd(new Date()),
   })
 }

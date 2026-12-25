@@ -52,10 +52,7 @@ export function XlsxChartPreview({
       })
       .join(' ')
   return (
-    <div
-      data-testid="xlsx-chart-preview"
-      className="rounded-md border-t border-line-divider bg-white"
-    >
+    <div data-testid="xlsx-chart-preview" className="rounded-md border border-border bg-white">
       <svg viewBox="0 0 400 240" className="h-auto w-full" preserveAspectRatio="xMidYMid meet">
         <text x="200" y="18" textAnchor="middle" fontSize="12" fontWeight="600" fill="#111827">
           {title.trim() || '图表预览'}

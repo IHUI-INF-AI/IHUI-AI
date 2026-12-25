@@ -60,7 +60,6 @@ const baseProps = (overrides?: Partial<Parameters<typeof QueueInteractionBar>[0]
   perms: fullPerms(),
   mode: 'queue' as FollowUpMode,
   runtimeSupportsInterjection: true,
-  initiallyExpanded: true,
   ...overrides,
 })
 
@@ -70,7 +69,7 @@ describe('D38 QueueInteractionBar / 渲染结构与四动作', () => {
     expect(container.querySelector('[data-queue-ops]')).toBeNull()
   })
 
-  it('默认折叠为一行摘要;点击队列头展开后可见重排把手/正文/引导/撤回/编辑;不再渲染底部打断/模式控件', () => {
+  it('每项渲染重排把手 + 正文 + 引导 + 撤回 + 编辑,顶部有队列标题;不再渲染底部打断/模式控件', () => {
     const { container } = render(<QueueInteractionBar {...baseProps()} />)
     expect(container.querySelectorAll('[data-queue-op="reorderHandle"]')).toHaveLength(2)
     expect(container.querySelectorAll('[data-queue-op="guide"]')).toHaveLength(2)
@@ -83,19 +82,6 @@ describe('D38 QueueInteractionBar / 渲染结构与四动作', () => {
     // 正文有值(不得留空壳)
     const text = container.querySelector('[data-queued-item="q1"] [data-queued-text="第一条"]')
     expect(text).not.toBeNull()
-  })
-
-  it('默认折叠:只显示队列标题与展开按钮,队列项与动作不渲染;点击头部可展开', () => {
-    const { container } = render(
-      <QueueInteractionBar {...baseProps({ initiallyExpanded: false })} />,
-    )
-    expect(container.querySelector('[data-queue-header]')).not.toBeNull()
-    expect(container.querySelector('[data-queued-item]')).toBeNull()
-    const toggle = container.querySelector('[data-queue-toggle]') as HTMLButtonElement
-    expect(toggle.getAttribute('aria-expanded')).toBe('false')
-    fireEvent.click(toggle)
-    expect(toggle.getAttribute('aria-expanded')).toBe('true')
-    expect(container.querySelectorAll('[data-queued-item]')).toHaveLength(2)
   })
 
   it('引导点击回调带被点的那一条 item id(不是全局模式)', () => {
@@ -243,12 +229,12 @@ describe('D38 QueueInteractionBar / 渲染结构与四动作', () => {
     expect(btns[0]?.getAttribute('data-item-id')).toBe('q2')
   })
 
-  it('插到队首点击上抛 onReorder(1, 0);流式中重排同样可用(队列等待中允许改序)', () => {
+  it('插到队首点击上抛 onReorder(1, 0);**流式中不受拖拽锁定**(canUndo 同门,W27 队首消费仍不动)', () => {
     const onReorder = vi.fn()
     const { container } = render(<QueueInteractionBar {...baseProps({ onReorder })} />)
     ;(container.querySelector('[data-queue-op="sendNow"]') as HTMLButtonElement).click()
     expect(onReorder).toHaveBeenLastCalledWith(1, 0)
-    // 流式中:reorder 把手不被锁(与 sendNow 同一许可门,队列非空且无并发变更)
+    // 流式中:reorder 把手被锁(现行为),sendNow 仍可用 —— 这正是它与拖拽的分工
     const busy = render(
       <QueueInteractionBar
         {...baseProps({
@@ -266,7 +252,7 @@ describe('D38 QueueInteractionBar / 渲染结构与四动作', () => {
       busy.container
         .querySelector('[data-queue-op="reorderHandle"]')
         ?.getAttribute('aria-disabled'),
-    ).toBe('false')
+    ).toBe('true')
     const btn = busy.container.querySelector('[data-queue-op="sendNow"]') as HTMLButtonElement
     expect(btn.getAttribute('aria-disabled')).not.toBe('true')
     btn.click()
@@ -296,7 +282,7 @@ describe('D38 QueueInteractionBar / 渲染结构与四动作', () => {
 })
 
 describe('D38 QueueInteractionBar / 许可拒绝 deniedKey 显式渲染', () => {
-  it('并发变更(queueChanged):reorder/undo 同被拒 → 显式渲染 data-denied-key="denied.reorder";把手点击与撤回都不回调', () => {
+  it('流式中:reorder 被拒 → 显式渲染 data-denied-key="denied.reorder";把手点击不回调;撤回不受影响', () => {
     const onReorder = vi.fn()
     const onUndo = vi.fn()
     const { container } = render(
@@ -306,7 +292,6 @@ describe('D38 QueueInteractionBar / 许可拒绝 deniedKey 显式渲染', () => 
             runtimeSupportsInterjection: true,
             streaming: true,
             hasQueuedMessages: true,
-            queueChanged: true,
           }),
           onReorder,
           onUndo,
@@ -322,27 +307,10 @@ describe('D38 QueueInteractionBar / 许可拒绝 deniedKey 显式渲染', () => 
     ) as HTMLElement
     fireEvent.keyDown(handle, { key: 'ArrowDown' })
     expect(onReorder).not.toHaveBeenCalled()
-    const undo = container.querySelector(
-      '[data-queue-op="undo"][data-item-id="q1"]',
-    ) as HTMLButtonElement
-    expect(undo.getAttribute('aria-disabled')).toBe('true')
-    undo.click()
-    expect(onUndo).not.toHaveBeenCalled()
-  })
-
-  it('流式中全绿许可(允许重排)不渲染 reorder 拒绝提示', () => {
-    const { container } = render(
-      <QueueInteractionBar
-        {...baseProps({
-          perms: queueInteractionPerms({
-            runtimeSupportsInterjection: true,
-            streaming: true,
-            hasQueuedMessages: true,
-          }),
-        })}
-      />,
-    )
-    expect(container.querySelector('[data-queue-denied="reorder"]')).toBeNull()
+    ;(
+      container.querySelector('[data-queue-op="undo"][data-item-id="q1"]') as HTMLButtonElement
+    ).click()
+    expect(onUndo).toHaveBeenCalledWith('q1')
   })
 
   it('全绿许可时不渲染任何拒绝提示', () => {

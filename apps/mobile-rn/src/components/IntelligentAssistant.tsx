@@ -291,7 +291,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.panel,
     padding: IA_PADDING_PX,
     borderWidth: STROKE_WIDTH.base,
-    borderColor: withAlpha(tokens.vip.goldEnd, 0.36), // stroke-exempt: 暖金助手卡品牌金描边
+    borderColor: withAlpha(tokens.vip.goldEnd, 0.36),
     overflow: 'visible',
   },
   decorClip: {
@@ -341,7 +341,7 @@ const styles = StyleSheet.create({
     gap: rnSpacing.xs,
     backgroundColor: withAlpha(tokens.vip.gold, 0.16),
     borderWidth: STROKE_WIDTH.base,
-    borderColor: withAlpha(tokens.vip.goldEnd, 0.42), // stroke-exempt: 暖金助手徽标品牌金描边
+    borderColor: withAlpha(tokens.vip.goldEnd, 0.42),
   },
   badgeText: {
     ...badgeTextStyle,
@@ -373,7 +373,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.panel,
     backgroundColor: withAlpha(tokens.vip.gold, 0.1),
     borderWidth: STROKE_WIDTH.base,
-    borderColor: withAlpha(tokens.vip.goldEnd, 0.32), // stroke-exempt: 暖金余额面板品牌金描边
+    borderColor: withAlpha(tokens.vip.goldEnd, 0.32),
   },
   balanceCopy: {
     flex: 1,

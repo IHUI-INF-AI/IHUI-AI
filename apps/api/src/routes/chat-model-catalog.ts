@@ -293,12 +293,8 @@ function withMultiplierPricing(item: ChatModelCatalogItem): ChatModelCatalogItem
   // 按张/按次/按秒计费的媒体模型不用 points_multiplier 扣费;再派生「元/百万 token」
   // 只会造出一个不参与扣费的假单价,所以这里不派生,只透传真实单位价。
   if (item.billing_mode && item.billing_mode !== 'token') return item
-  // TTS/:batch 按输入/输出分项费率计费,已按真实费率写入单价,不再用单倍率覆盖。
-  if (
-    isSplitTokenBillingModel(item.id) &&
-    item.inputPricePerMillion !== undefined &&
-    item.outputPricePerMillion !== undefined
-  ) {
+  // 已有输入/输出分项单价时原样保留，不用单一倍率覆盖成同价。
+  if (item.inputPricePerMillion !== undefined && item.outputPricePerMillion !== undefined) {
     return item
   }
   const actual = item.points_multiplier
@@ -311,14 +307,24 @@ function withMultiplierPricing(item: ChatModelCatalogItem): ChatModelCatalogItem
   }
 }
 
+function splitRateKey(provider: string | undefined | null, modelId: string): string {
+  return `${(provider ?? '').trim().toLowerCase()}|${modelId.trim().toLowerCase()}`
+}
+
 function lookupSplitTokenRates(
   map: ReadonlyMap<string, LlmPointsRates> | undefined,
+  provider: string | undefined | null,
   modelId: string | undefined | null,
 ): LlmPointsRates | undefined {
   if (!map || !modelId) return undefined
   const key = modelId.trim().toLowerCase()
   if (!key) return undefined
-  return map.get(key) ?? map.get(key.split('/').pop() ?? '')
+  return (
+    map.get(splitRateKey(provider, key)) ??
+    map.get(splitRateKey(provider, key.split('/').pop() ?? '')) ??
+    map.get(key) ??
+    map.get(key.split('/').pop() ?? '')
+  )
 }
 
 /**
@@ -348,11 +354,13 @@ export function applyPromotionToCatalogGroup(
   return sorted.map((row) => {
     const next: ChatModelCatalogItem = { ...row }
     let discounted = false
-    const split = isSplitTokenBillingModel(row.id)
-      ? (lookupSplitTokenRates(splitRates, row.id) ??
-        lookupSplitTokenRates(splitRates, row.bare_model))
+    const isTokenModel = !row.billing_mode || row.billing_mode === 'token'
+    // 2026-12-25：所有 token 模型都按配置行的输入/输出分项售价展示与扣费。
+    const split = isTokenModel
+      ? (lookupSplitTokenRates(splitRates, row.provider, row.id) ??
+        lookupSplitTokenRates(splitRates, row.provider, row.bare_model))
       : undefined
-    if (split) {
+    if (split && (split.inputPointsPer1k > 0 || split.outputPointsPer1k > 0)) {
       const baseInput = split.inputPointsPer1k
       const baseOutput = split.outputPointsPer1k
       const discount = promo?.discountMultiplier
@@ -360,20 +368,22 @@ export function applyPromotionToCatalogGroup(
         baseInput,
         discount,
         split.costBasis === 'config' ? split.inputCostPer1k : null,
+        6,
       )
       const effectiveOutput = applyPromotionToUnitPrice(
         baseOutput,
         discount,
         split.costBasis === 'config' ? split.outputCostPer1k : null,
+        6,
       )
-      next.points_multiplier = Number(Math.max(effectiveInput, effectiveOutput).toFixed(2))
-      next.inputPricePerMillion = Number((effectiveInput * 10).toFixed(4))
-      next.outputPricePerMillion = Number((effectiveOutput * 10).toFixed(4))
+      next.points_multiplier = Number(Math.max(effectiveInput, effectiveOutput).toFixed(6))
+      next.inputPricePerMillion = Number((effectiveInput * 10).toFixed(6))
+      next.outputPricePerMillion = Number((effectiveOutput * 10).toFixed(6))
       if (promo && (effectiveInput !== baseInput || effectiveOutput !== baseOutput)) {
-        next.base_points_multiplier = Number(Math.max(baseInput, baseOutput).toFixed(2))
+        next.base_points_multiplier = Number(Math.max(baseInput, baseOutput).toFixed(6))
         discounted = true
       }
-    } else if (typeof row.points_multiplier === 'number') {
+    } else if (isTokenModel && typeof row.points_multiplier === 'number') {
       const base = row.points_multiplier
       const costPer1k = tokenCostPer1k
         ? (lookupTokenCostPer1k(tokenCostPer1k, row.id, row.name ?? row.bare_model) ??
@@ -806,24 +816,37 @@ export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
       request.log.warn(e, '[chat-model-catalog] 媒体模型单价读取超时,本次按倍率展示')
     }
 
-    // 2026-12-22:TTS/:batch 按输入/输出分项费率扣费,目录不能用单一 points_multiplier
-    // 展示假价格;按与扣费同源的 getLlmPointsRates 取真实输入/输出费率。
+    // 2026-12-25：所有 token 路由都按「渠道 × 模型」读取真实分项售价（单价列），
+    // 目录展示与实际扣费同源；媒体行不使用 token 分项费率。
     const splitRates = new Map<string, LlmPointsRates>()
     try {
-      const splitIds = new Set<string>()
+      const splitKeys = new Map<string, { provider: string; id: string }>()
       for (const route of rawRoutes) {
+        if (route.billing_mode && route.billing_mode !== 'token') continue
+        const ids = new Set<string>()
         for (const id of [route.id, route.bare_model]) {
-          if (id && isSplitTokenBillingModel(id)) splitIds.add(id.trim().toLowerCase())
+          if (id) ids.add(id.trim().toLowerCase())
+        }
+        for (const id of ids) {
+          const key = splitRateKey(route.provider, id)
+          if (!splitKeys.has(key)) splitKeys.set(key, { provider: route.provider, id })
         }
       }
-      if (splitIds.size > 0) {
+      if (splitKeys.size > 0) {
         const entries = await withDeadline(
-          Promise.all([...splitIds].map(async (id) => [id, await getLlmPointsRates(id)] as const)),
+          Promise.all(
+            [...splitKeys.entries()].map(async ([key, item]) => {
+              const rates = await getLlmPointsRates(item.id, {
+                providerCode: item.provider,
+              }).catch(() => null)
+              return [key, rates] as const
+            }),
+          ),
           1_500,
-          '分项模型费率',
+          '模型分项费率',
         )
-        for (const [id, rates] of entries) {
-          if (rates) splitRates.set(id, rates)
+        for (const [key, rates] of entries) {
+          if (rates) splitRates.set(key, rates)
         }
       }
     } catch (e) {

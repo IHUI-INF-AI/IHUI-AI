@@ -132,7 +132,6 @@ export function AiCursorOverlay() {
           inset: 0,
           pointerEvents: 'none',
           zIndex: 2147483644,
-          // 豁免类别：AI 光标工作区聚焦内描边，非层级投影
           boxShadow: 'inset 0 0 0 2px rgba(99, 102, 241, 0.42)',
           background: 'rgba(99, 102, 241, 0.025)',
         }}
@@ -250,7 +249,6 @@ export function AiCursorOverlay() {
               letterSpacing: '0.4px',
               textShadow: '0 1px 1px rgba(2, 6, 23, 0.6)',
               whiteSpace: 'nowrap',
-              // 豁免类别：AI 光标标签多层内高光与外发光效果，非层级投影
               boxShadow:
                 '0 10px 26px rgba(2, 6, 23, 0.5), 0 0 18px rgba(56, 189, 248, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 -1px 0 rgba(2, 6, 23, 0.4)',
               boxSizing: 'border-box',
@@ -264,8 +262,7 @@ export function AiCursorOverlay() {
                 height: 14,
                 borderRadius: rnRadius.xs,
                 background: 'linear-gradient(180deg, #e0f2fe 0%, #38bdf8 100%)',
-                // 豁免类别：AI 光标标签竖条青色效果光，非层级投影
-                boxShadow: '0 0 8px color-mix(in srgb, #38bdf8 45%, transparent)',
+                boxShadow: '0 0 8px rgba(56, 189, 248, 0.45)',
                 transformOrigin: 'center',
               }}
             />

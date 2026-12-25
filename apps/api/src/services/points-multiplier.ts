@@ -40,18 +40,16 @@ export function normalizePointsModelId(modelId: string): string {
 }
 
 /**
- * 按上游 credits 独立计价的平台(2026-12-22 立):
- * WorkBuddy 的倍率就是官方 credits,不能参与全渠道「就高不就低」统一，
- * 否则平台同款模型的成本倍率会把 WorkBuddy 个人号池抬成 9.51x/28.08x。
+ * 按渠道隔离倍率（2026-12-25 李总定规）：
+ * 同名模型跨渠道价格由各渠道真实采购成本决定，任何带 providerCode 的查询都只认
+ * 该渠道自己的配置行；未指定渠道时才查全局，且同名多渠道冲突时留空不跨渠道取最高。
  */
-const PROVIDER_SCOPED_MULTIPLIER_PROVIDERS = new Set(['workbuddy'])
-
 export function isProviderScopedPointsMultiplierProvider(providerCode?: string | null): boolean {
-  return PROVIDER_SCOPED_MULTIPLIER_PROVIDERS.has((providerCode || '').trim().toLowerCase())
+  return Boolean((providerCode || '').trim())
 }
 
 function providerRowKey(providerCode: string, modelId: string): string {
-  return `providerRow:${providerCode}/${modelId}`
+  return `scope:${providerCode.trim().toLowerCase()}|raw:${normalizePointsModelId(modelId)}`
 }
 
 interface PointsMultiplierOverrideRow {
@@ -127,113 +125,58 @@ function pointsMultiplierRowKeys(row: PointsMultiplierOverrideRow): string[] {
   return [...new Set(keys)]
 }
 
-function buildOverrideGraph(rows: readonly PointsMultiplierOverrideRow[]): {
-  validRows: Array<{ row: PointsMultiplierOverrideRow; value: number; keys: string[] }>
-  find: (key: string) => string
-} {
-  const validRows: Array<{ row: PointsMultiplierOverrideRow; value: number; keys: string[] }> = []
+/**
+ * 查找与目标行同属一个逻辑模型组的全部行（2026-12-25 起仅同渠道联动）。
+ */
+export function findPointsMultiplierGroupMembers<T extends PointsMultiplierOverrideRow>(
+  rows: readonly T[],
+  target: PointsMultiplierOverrideRow,
+): T[] {
+  const targetKeys = new Set(pointsMultiplierRowKeys(target))
+  if (targetKeys.size === 0) return rows.includes(target as T) ? [target as T] : []
+  const targetProvider = (target.providerCode || '').trim().toLowerCase()
+  const all = rows.includes(target as T) ? rows : [...rows, target as T]
+  return all.filter((row) => {
+    const provider = (row.providerCode || '').trim().toLowerCase()
+    if (targetProvider && provider && provider !== targetProvider) return false
+    return pointsMultiplierRowKeys(row).some((key) => targetKeys.has(key))
+  })
+}
+
+/**
+ * 由 DB 行构造覆盖表（2026-12-25 改为渠道隔离，不再跨渠道取最高）。
+ * - 渠道作用域键 `scope:<provider>|<rowKey>`：每个渠道只写自己的倍率，同渠道冲突取更低值；
+ * - 全局键：只有同一逻辑键在所有渠道取值完全一致时才登记，冲突留空不串价。
+ */
+export function buildPointsMultiplierOverrideMap(
+  rows: readonly PointsMultiplierOverrideRow[],
+): Map<string, number> {
+  const map = new Map<string, number>()
+  const globalValues = new Map<string, Set<number>>()
   for (const row of rows) {
     const value = parsePointsMultiplierOverride(row.pointsMultiplier)
     if (value === null) continue
     const keys = pointsMultiplierRowKeys(row)
     if (keys.length === 0) continue
-    validRows.push({ row, value, keys })
-  }
-  const parent = new Map<string, string>()
-  const find = (key: string): string => {
-    let root = key
-    while (parent.has(root) && parent.get(root) !== root) root = parent.get(root)!
-    let cur = key
-    while (parent.has(cur) && parent.get(cur) !== root) {
-      const next = parent.get(cur)!
-      parent.set(cur, root)
-      cur = next
+    const provider = (row.providerCode || '').trim().toLowerCase()
+    if (provider) {
+      for (const key of keys) {
+        const scopedKey = `scope:${provider}|${key}`
+        const existing = map.get(scopedKey)
+        if (existing === undefined || value < existing) map.set(scopedKey, value)
+      }
+      const legacyKey = providerRowKey(provider, row.modelId)
+      const existingLegacy = map.get(legacyKey)
+      if (existingLegacy === undefined || value < existingLegacy) map.set(legacyKey, value)
     }
-    return root
-  }
-  const union = (a: string, b: string): void => {
-    const ra = find(a)
-    const rb = find(b)
-    if (ra !== rb) parent.set(ra, rb)
-  }
-  for (const item of validRows) {
-    for (const key of item.keys) {
-      if (!parent.has(key)) parent.set(key, key)
-    }
-    for (let i = 1; i < item.keys.length; i++) union(item.keys[0]!, item.keys[i]!)
-  }
-  return { validRows, find }
-}
-
-/** 查找与目标行同属一个逻辑模型组的全部行（后台改一个模型倍率时全渠道联动）。 */
-export function findPointsMultiplierGroupMembers<T extends PointsMultiplierOverrideRow>(
-  rows: readonly T[],
-  target: PointsMultiplierOverrideRow,
-): T[] {
-  const withTarget = rows.includes(target as T) ? rows : [...rows, target as T]
-  const { validRows, find } = buildOverrideGraph(withTarget)
-  const targetKeys = pointsMultiplierRowKeys(target)
-  if (targetKeys.length === 0) return rows.includes(target as T) ? [target as T] : []
-  const root = find(targetKeys[0]!)
-  return validRows.filter((item) => find(item.keys[0]!) === root).map((item) => item.row as T)
-}
-
-/**
- * 由 DB 行构造覆盖表。
- *
- * 2026-12-21 立:同一个逻辑模型在不同通道(平台/号池/不同上游端口)必须同倍率。
- * 做法是先按模型 id、去前缀裸名与展示名把同一模型的行并成一组,再为整组选唯一基准:
- *   · 取组内最高倍率作为统一基准(就高不就低),避免 1x 号池通道把已按成本校准的
- *     平台模型重新拉回亏本 1x;同组所有别名都写同一个基准值,展示与扣费自然同源;
- *   · 同倍率时按模型名升序稳定选一个,保证结果确定。
- */
-export function buildPointsMultiplierOverrideMap(
-  rows: readonly PointsMultiplierOverrideRow[],
-): Map<string, number> {
-  const { validRows, find } = buildOverrideGraph(rows)
-  const componentRows = new Map<
-    string,
-    Array<{ row: PointsMultiplierOverrideRow; value: number }>
-  >()
-  for (const item of validRows) {
-    const root = find(item.keys[0]!)
-    const list = componentRows.get(root) ?? []
-    list.push({ row: item.row, value: item.value })
-    componentRows.set(root, list)
-  }
-
-  const canonicalByRoot = new Map<string, number>()
-  for (const [root, list] of componentRows) {
-    // 同组只要存在公开在架行，就只从公开行里选最高倍率；非公开行（上游内部/已下架但
-    // 未清 flag 的遗留 1x）仅继承此基准，不能反过来把公开模型抬回 1x。整组都没有
-    // 公开行时（如 pollinations 这类平台直连行）才用整组最高值兜底。
-    const publicRows = list.filter((item) => item.row.isRelayPublic === true)
-    const candidates = publicRows.length > 0 ? publicRows : list
-    const chosen = [...candidates].sort((a, b) => {
-      if (a.value !== b.value) return b.value - a.value
-      return normalizePointsModelId(a.row.modelId).localeCompare(
-        normalizePointsModelId(b.row.modelId),
-      )
-    })[0]!
-    canonicalByRoot.set(root, chosen.value)
-  }
-
-  const map = new Map<string, number>()
-  for (const item of validRows) {
-    const canonical = canonicalByRoot.get(find(item.keys[0]!))
-    if (canonical === undefined) continue
-    for (const key of item.keys) {
-      if (!map.has(key)) map.set(key, canonical)
+    for (const key of keys) {
+      const set = globalValues.get(key) ?? new Set<number>()
+      set.add(value)
+      globalValues.set(key, set)
     }
   }
-  // provider 级原值：只给按上游 credits 独立计价的平台查自己的行,
-  // 不参与上面的跨渠道归组,也不影响任何通用 lookup 结果。
-  for (const item of validRows) {
-    const provider = (item.row.providerCode || '').trim().toLowerCase()
-    const raw = normalizePointsModelId(item.row.modelId)
-    if (!provider || !raw) continue
-    const key = providerRowKey(provider, raw)
-    if (!map.has(key)) map.set(key, item.value)
+  for (const [key, values] of globalValues) {
+    if (values.size === 1) map.set(key, [...values][0]!)
   }
   return map
 }
@@ -243,7 +186,7 @@ export function pointsMultiplierLookupKeys(modelId: string, displayName?: string
   return pointsMultiplierRowKeys({ modelId, displayName, pointsMultiplier: 0 })
 }
 
-/** 按模型名查覆盖值;依次试完整名、最后一段、紧凑逻辑模型名与展示名。 */
+/** 按模型名查全局覆盖值（仅当跨渠道取值一致时才存在）。 */
 export function lookupPointsMultiplierOverride(
   map: ReadonlyMap<string, number>,
   modelId: string,
@@ -268,32 +211,27 @@ export function lookupPointsMultiplierOverride(
   return undefined
 }
 
-/**
- * 查指定平台自己的倍率原值(仅按上游 credits 独立计价的平台需要)。
- * 先试完整 modelId,再试去前缀后的最后一段;查不到返回 undefined,
- * 由调用方决定是否回落到通用覆盖表。
- */
+/** 查指定渠道自己的倍率；只读 `scope:<provider>|...` 作用域键，不拿其他渠道兜底。 */
 export function lookupProviderPointsMultiplierOverride(
   map: ReadonlyMap<string, number>,
   providerCode: string | null | undefined,
   modelId: string,
+  displayName?: string | null,
 ): number | undefined {
   const provider = (providerCode || '').trim().toLowerCase()
   const normalized = normalizePointsModelId(modelId)
   if (!provider || !normalized) return undefined
-  const candidates = [normalized]
-  const lastSegment = normalized.split('/').pop()
-  if (lastSegment && lastSegment !== normalized) candidates.push(lastSegment)
-  for (const candidate of candidates) {
-    const hit = map.get(providerRowKey(provider, candidate))
+  const keys = pointsMultiplierRowKeys({ modelId, displayName, pointsMultiplier: 0 })
+  for (const key of keys) {
+    const hit = map.get(`scope:${provider}|${key}`)
     if (hit !== undefined) return hit
   }
-  return undefined
+  return map.get(providerRowKey(provider, normalized))
 }
 
 /**
- * 展示/计费统一入口：按上游 credits 独立计价的平台优先取自己的行,
- * 其余平台继续走全渠道统一覆盖表。
+ * 展示/计费统一入口：带 providerCode 时一律先取该渠道自己的行；
+ * 渠道无独立覆盖时才回落全局一致值（冲突全局键不存在，不会串价）。
  */
 export function lookupPointsMultiplierForProvider(
   map: ReadonlyMap<string, number>,
@@ -302,7 +240,7 @@ export function lookupPointsMultiplierForProvider(
   displayName?: string | null,
 ): number | undefined {
   if (isProviderScopedPointsMultiplierProvider(providerCode)) {
-    const scoped = lookupProviderPointsMultiplierOverride(map, providerCode, modelId)
+    const scoped = lookupProviderPointsMultiplierOverride(map, providerCode, modelId, displayName)
     if (scoped !== undefined) return scoped
   }
   return lookupPointsMultiplierOverride(map, modelId, displayName)

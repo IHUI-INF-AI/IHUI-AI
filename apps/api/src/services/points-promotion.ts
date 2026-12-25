@@ -185,15 +185,20 @@ export function applyPromotionToUnitPrice(
   baseUnitPrice: number,
   discountMultiplier?: number | null,
   costUnitPrice?: number | null,
+  precision = 2,
 ): number {
   if (!Number.isFinite(baseUnitPrice) || baseUnitPrice <= 0) return baseUnitPrice
   if (discountMultiplier === null || discountMultiplier === undefined) return baseUnitPrice
   if (discountMultiplier >= 1) return baseUnitPrice
-  const discounted = Number((baseUnitPrice * discountMultiplier).toFixed(2))
+  const round = (v: number) => {
+    const factor = 10 ** precision
+    return Math.round((v + Number.EPSILON) * factor) / factor
+  }
+  const discounted = round(baseUnitPrice * discountMultiplier)
   const cost =
     typeof costUnitPrice === 'number' && Number.isFinite(costUnitPrice) ? costUnitPrice : 0
   if (cost <= 0) return discounted
-  const floor = Number((cost * MIN_PROMOTION_COST_MARKUP).toFixed(2))
+  const floor = round(cost * MIN_PROMOTION_COST_MARKUP)
   // 日常价已低于保底线时最多退回日常价,不允许活动价高于日常价。
   return Math.max(discounted, Math.min(baseUnitPrice, floor))
 }

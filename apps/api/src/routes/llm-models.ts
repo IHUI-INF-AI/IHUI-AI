@@ -14,6 +14,7 @@ import {
   loadPointsMultiplierOverrides,
   loadTokenCostPer1kMap,
   lookupPointsMultiplierOverride,
+  lookupPointsMultiplierForProvider,
   lookupTokenCostPer1k,
   getEffectivePointsMultiplierDetail,
 } from '../services/points-multiplier-resolver.js'
@@ -155,9 +156,15 @@ export async function attachPointsMultiplier(
         : typeof obj.display_name === 'string'
           ? obj.display_name
           : undefined
+    const provider =
+      typeof obj.provider === 'string'
+        ? obj.provider
+        : typeof obj.providerCode === 'string'
+          ? obj.providerCode
+          : null
     const base = resolvePointsMultiplierWithOverride(
       id,
-      lookupPointsMultiplierOverride(overrides, id, displayName),
+      lookupPointsMultiplierForProvider(overrides, provider, id, displayName),
     )
     const promo = selectActivePointsPromotion(promotions, id, displayName)
     const effective = applyPromotionToMultiplier(

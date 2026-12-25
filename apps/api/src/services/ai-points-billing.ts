@@ -141,11 +141,13 @@ export function applySplitTokenPromotion(
       rates.inputPointsPer1k,
       discountMultiplier,
       inputCost,
+      6,
     ),
     outputPointsPer1k: applyPromotionToUnitPrice(
       rates.outputPointsPer1k,
       discountMultiplier,
       outputCost,
+      6,
     ),
   }
 }
@@ -168,19 +170,20 @@ export async function quoteLlmPoints(input: {
         pricingSource: normalizePricingSource(input.ratesOverride.pricingSource),
       }
     : await (async () => {
-        if (isSplitTokenBillingModel(input.modelId)) {
-          const splitRates = await getLlmPointsRates(input.modelId)
-          if (splitRates) {
-            // TTS/:batch 分项费率也必须与普通模型同一活动折扣,否则页面显示活动价、
-            // 分项模型却仍按日常价扣费,形成两套价格。
-            const promo = await getActivePointsPromotionForModel(input.modelId)
-            const effective = applySplitTokenPromotion(splitRates, promo?.discountMultiplier)
-            return {
-              inputPointsPer1k: effective.inputPointsPer1k,
-              outputPointsPer1k: effective.outputPointsPer1k,
-              pricingModelId: splitRates.pricingModelId || input.modelId,
-              pricingSource: 'ai_pricing' as const,
-            }
+        // 2026-12-25 统一口径：所有 token 模型都先读「渠道 × 模型」的真实分项费率
+        // （售价列 input/output_price_per_1k），输入与输出分开计价；只有配置行没有可用
+        // 费率时才回落到旧单倍率。
+        const splitRates = await getLlmPointsRates(input.modelId, {
+          providerCode: input.providerCode ?? null,
+        })
+        if (splitRates) {
+          const promo = await getActivePointsPromotionForModel(input.modelId)
+          const effective = applySplitTokenPromotion(splitRates, promo?.discountMultiplier)
+          return {
+            inputPointsPer1k: effective.inputPointsPer1k,
+            outputPointsPer1k: effective.outputPointsPer1k,
+            pricingModelId: splitRates.pricingModelId || input.modelId,
+            pricingSource: 'ai_pricing' as const,
           }
         }
         const multiplier = await getPointsMultiplier(input.modelId, null, input.providerCode)
@@ -440,7 +443,9 @@ export async function settleLlmPointsUsage(input: {
         costBasis = personalPool.provider === 'qoder' ? 'subscription' : 'personal_pool'
         costStatus = personalPool.provider === 'qoder' ? 'zero_cost' : 'priced'
       } else {
-        const rates = await getLlmPointsRates(input.modelId)
+        const rates = await getLlmPointsRates(input.modelId, {
+          providerCode: input.providerCode ?? null,
+        })
         if (rates) {
           costBasis = rates.costBasis
           if (rates.costBasis === 'config') {

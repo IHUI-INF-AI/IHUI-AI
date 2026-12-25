@@ -136,7 +136,7 @@ export function AgentLibrarySubagentForm({
           value={form.prompt}
           onChange={(e) => set({ prompt: e.target.value })}
           placeholder={t('promptPlaceholder')}
-          className="min-h-20 w-full rounded-md border border-line-container bg-background px-3 py-2 text-label"
+          className="min-h-20 w-full rounded-lg border border-line-container bg-background px-3 py-2 text-label"
         />
       </div>
       <div className="grid gap-2 min-[640px]:grid-cols-3">
@@ -146,7 +146,7 @@ export function AgentLibrarySubagentForm({
             id="lib-subagent-effort"
             value={form.effort}
             onChange={(e) => set({ effort: e.target.value })}
-            className="h-9 w-full rounded-md border border-line-container bg-background px-2 text-label"
+            className="h-9 w-full rounded-lg border border-line-container bg-background px-2 text-label"
           >
             {EFFORTS.map((v) => (
               <option key={v} value={v}>

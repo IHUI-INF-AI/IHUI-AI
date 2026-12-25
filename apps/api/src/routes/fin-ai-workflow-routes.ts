@@ -13,6 +13,7 @@
  *   · /clients/:id/returns/generate-current      自动按客户归属校验；
  *   · /clients/:id/returns/review-current        自动按客户归属校验；
  *   · /clients/:id/returns/submit-current        自动按客户归属校验；
+ *   · /clients/:id/returns/prefill-pending       自动按客户归属校验；
  *   · /clients/:id/returns/approve-current       自动按客户归属校验。
  * 归属校验分支已由 fin-ownership.ts 的 '/clients/' 与 '/ledgers/' 通用规则覆盖。
  */
@@ -27,6 +28,7 @@ import { getFinanceAiWorkflow } from '../services/fin-accounting/ai-workflow-ser
 import {
   approveSubmittedReturns,
   generateCurrentReturns,
+  listSubmittedForPrefill,
   reviewCurrentReturns,
   submitCurrentReturnsForReview,
 } from '../services/fin-accounting/ai-return-service.js'
@@ -120,6 +122,11 @@ export const finAiWorkflowRoutes: FastifyPluginAsync = async (server) => {
         userId: userIdOf(request) ?? null,
       }),
     )
+  })
+
+  server.get('/clients/:id/returns/prefill-pending', async (request, reply) => {
+    const { id } = request.params as { id: string }
+    await guard(reply, () => listSubmittedForPrefill(id))
   })
 
   server.post('/clients/:id/returns/approve-current', async (request, reply) => {

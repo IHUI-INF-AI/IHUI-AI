@@ -7,7 +7,6 @@ import { logger } from '../utils/logger.js';
 import { decryptAccountCredentials } from '../services/relay-account-pool-service.js';
 import { fetchTraeUpstreamCatalog, mergeTraeCatalogEntries, type TraeUpstreamModelEntry } from '../services/upstream-adapters/trae-upstream-catalog.js';
 import { inferPointsMultiplier } from '../services/points-multiplier.js';
-import { isPointsMultiplierLocked } from './relay-models-sync.js';
 import { classifyModelKind, shouldDisableOnMissingCost } from '../services/model-kind-classifier.js';
 
 
@@ -38,6 +37,23 @@ function toDbPoints(rate: number): number {
 function sameNumber(a: unknown, b: number | null): boolean {
   if (b === null) return a === null || a === undefined
   return Number(a) === b
+}
+
+function parseMetadataObject(metadata: unknown): Record<string, unknown> {
+  if (!metadata) return {}
+  if (typeof metadata === 'string') {
+    try {
+      const parsed = JSON.parse(metadata) as unknown
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+        ? (parsed as Record<string, unknown>)
+        : {}
+    } catch {
+      return {}
+    }
+  }
+  return typeof metadata === 'object' && !Array.isArray(metadata)
+    ? (metadata as Record<string, unknown>)
+    : {}
 }
 
 /**
@@ -193,18 +209,21 @@ async function syncTraeUpstreamCatalog(
   for (const entry of entries) {
     if (shouldDisableOnMissingCost(classifyModelKind(entry.name))) continue
     const observed = entry.consumptionRate
-    const rawRate = observed !== null ? observed : inferPointsMultiplier(entry.name)
-    const points = toDbPoints(rawRate)
     const contextLength = entry.contextWindow !== null ? Math.round(entry.contextWindow) : null
     const maxOutputTokens =
       entry.maxOutputTokens !== null ? Math.round(entry.maxOutputTokens) : null
     try {
       const existing = byModel.get(entry.name.toLowerCase())
       if (existing) {
-        // 人工核定并上锁的倍率不被上游消费倍率覆盖（2026-12-21），仅继续同步上下文/工具能力。
-        const multiplierLocked = isPointsMultiplierLocked(existing.metadata)
+        // 上游 consumptionRate 是「积分数/千 token」的采购消耗率，不是我方售价倍率；
+        // 只记录到 metadata.upstreamCreditRate 供成本换算，绝不覆盖 points_multiplier（售价）。
+        const metadataObject = parseMetadataObject(existing.metadata)
+        const previousCreditRate = Number(metadataObject.upstreamCreditRate)
+        const creditRateChanged =
+          observed !== null &&
+          (!Number.isFinite(previousCreditRate) || Math.abs(previousCreditRate - observed) > 1e-6)
         const changed =
-          (!multiplierLocked && !sameNumber(existing.pointsMultiplier, points)) ||
+          creditRateChanged ||
           !sameNumber(existing.contextLength, contextLength) ||
           !sameNumber(existing.maxOutputTokens, maxOutputTokens) ||
           existing.supportsToolCall !== entry.supportsToolCall
@@ -215,8 +234,8 @@ async function syncTraeUpstreamCatalog(
         await db
           .update(aiModelConfigModels)
           .set({
-            ...(observed !== null && !multiplierLocked
-              ? { pointsMultiplier: points.toFixed(2) }
+            ...(creditRateChanged
+              ? { metadata: { ...metadataObject, upstreamCreditRate: observed } }
               : {}),
             ...(contextLength !== null ? { contextLength } : {}),
             ...(maxOutputTokens !== null ? { maxOutputTokens } : {}),
@@ -235,7 +254,8 @@ async function syncTraeUpstreamCatalog(
             displayName: entry.displayName || entry.name,
             enabled: false,
             isRelayPublic: false,
-            pointsMultiplier: points.toFixed(2),
+            pointsMultiplier: toDbPoints(inferPointsMultiplier(entry.name)).toFixed(2),
+            ...(observed !== null ? { metadata: { upstreamCreditRate: observed } } : {}),
             contextLength,
             maxOutputTokens,
             supportsToolCall: entry.supportsToolCall,

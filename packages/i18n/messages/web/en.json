@@ -26939,9 +26939,7 @@
       "openWithSplit": "Open in Split",
       "openWithUnified": "Open in Unified",
       "openInEditor": "Open in Editor",
-      "viewPullRequest": "View Pull Request",
-      "toggleFileList": "Toggle file list",
-      "toggleFullscreen": "Toggle fullscreen"
+      "viewPullRequest": "View Pull Request"
     },
     "diffStats": {
       "commit": "Commit Changes",
@@ -38867,11 +38865,7 @@
     "saveFailed": "Failed to save the course. Please try again later.",
     "deleteFailed": "Failed to delete the course. Please try again later.",
     "saveTermFailed": "Failed to save the term. Please try again later.",
-    "saveClassFailed": "Failed to save the class. Please try again later.",
-    "prevWeek": "Previous week",
-    "nextWeek": "Next week",
-    "prevMonth": "Previous month",
-    "nextMonth": "Next month"
+    "saveClassFailed": "Failed to save the class. Please try again later."
   },
   "eduHomework": {
     "aiGradingPrompt": "Please review this student's homework from the subject teacher's perspective, assessing completeness, accuracy, and expression quality.",

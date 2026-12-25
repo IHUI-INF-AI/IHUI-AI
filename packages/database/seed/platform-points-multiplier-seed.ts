@@ -509,6 +509,23 @@ function resultRows<T>(result: unknown): T[] {
   return Array.isArray(rows) ? rows : []
 }
 
+/**
+ * 2026-12-25：以下渠道的售价由各自真实采购成本/官方折扣独立决定（分项价列为真源），
+ * 不再参与平台统一成本校准，也不接受旧跨渠道统一 ENTRY 回写：
+ * - workbuddy/trae/qoder：个人号池按积分采购价；
+ * - swiftapi*：SwiftAPI 各折扣分组（0.05x/0.1x/0.3x）按分组真实成本。
+ */
+const PROVIDER_INDEPENDENT_PRICING = [
+  'workbuddy',
+  'trae',
+  'qoder',
+  'swiftapi',
+  'swiftapi_claude',
+  'swiftapi_foreign',
+  'swiftapi_gpt',
+  'swiftapi_image',
+]
+
 export async function seedPlatformPointsMultiplier(): Promise<void> {
   let updated = 0
   const missing: string[] = []
@@ -540,8 +557,7 @@ export async function seedPlatformPointsMultiplier(): Promise<void> {
      WHERE c.id = m.config_id
        AND c.owner_uuid IS NULL
        AND c.enabled = true
-       AND c.provider_code <> 'swiftapi_image'
-       AND c.provider_code NOT IN ('workbuddy')
+       AND c.provider_code NOT IN ('workbuddy', 'trae', 'qoder', 'swiftapi', 'swiftapi_claude', 'swiftapi_foreign', 'swiftapi_gpt', 'swiftapi_image')
        AND m.enabled = true
        AND m.is_relay_public = true
        AND COALESCE(m.points_multiplier, 0) > 0
@@ -559,6 +575,9 @@ export async function seedPlatformPointsMultiplier(): Promise<void> {
   const calibrated = resultRows<{ id: number }>(costCalibrationResult).length
 
   for (const entry of ENTRIES) {
+    // 折扣渠道与个人号池的售价由各自分项价真源管理，旧「全渠道统一」条目一律跳过，
+    // 防止定时种子把 SwiftAPI/Trae 已按真实成本校准的价格又写回 4.76x/1.91x 并上锁。
+    if (PROVIDER_INDEPENDENT_PRICING.includes(entry.providerCode)) continue
     const result = await db.execute(sql`
       UPDATE ai_model_config_models m
          SET points_multiplier = ${entry.multiplier.toFixed(2)}::numeric,

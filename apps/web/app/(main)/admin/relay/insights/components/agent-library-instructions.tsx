@@ -110,7 +110,7 @@ export function AgentLibraryInstructions({
           value={shared}
           onChange={(e) => setShared(e.target.value)}
           placeholder={t('sharedPlaceholder')}
-          className="min-h-24 w-full rounded-md border border-line-container bg-background px-3 py-2 text-label outline-none focus:outline-2 focus:outline-line-focus"
+          className="min-h-24 w-full rounded-lg border border-line-container bg-background px-3 py-2 text-label outline-none focus:outline-2 focus:outline-line-focus"
         />
       </div>
 
@@ -150,7 +150,7 @@ export function AgentLibraryInstructions({
                 value={s.text}
                 onChange={(e) => patchSet(idx, { text: e.target.value })}
                 placeholder={t('setTextPlaceholder')}
-                className="min-h-16 w-full rounded-md border border-line-container bg-background px-3 py-2 text-label outline-none focus:outline-2 focus:outline-line-focus"
+                className="min-h-16 w-full rounded-lg border border-line-container bg-background px-3 py-2 text-label outline-none focus:outline-2 focus:outline-line-focus"
               />
               <div className="flex flex-wrap items-center gap-3 text-label">
                 <span className="text-muted-foreground">{t('agentsLabel')}</span>

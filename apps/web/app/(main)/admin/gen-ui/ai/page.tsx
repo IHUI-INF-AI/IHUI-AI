@@ -152,7 +152,7 @@ export default function GenUiAiPage() {
     const variant = input?.variant ?? loadVariant
     const variantLabel = variant === 'draft' ? tf('variantDraft') : tf('variantPublished')
     if (!id) {
-      setMessage(tf('needSpecId'))
+      setMessage('先填一个 spec id，例如 ai.e2e_gen_widget')
       return
     }
     setExistingSpecId(id)
@@ -162,8 +162,8 @@ export default function GenUiAiPage() {
     setLoadStatus('')
     try {
       const loaded = await loadPageSpec(id, webSpecStore, variant)
-      if (!loaded.found) throw new Error(tf('specNotFound', { variant: variantLabel, id }))
-      if (!loaded.spec) throw new Error(loaded.errors.join('；') || tf('specInvalid'))
+      if (!loaded.found) throw new Error(`没有找到 ${variantLabel} spec：${id}`)
+      if (!loaded.spec) throw new Error(loaded.errors.join('；') || 'spec 校验未通过')
 
       setParsed({ ok: true, spec: loaded.spec, errors: [], warnings: [], raw: loaded.spec })
       setOutput(JSON.stringify(loaded.spec, null, 2))
@@ -184,8 +184,8 @@ export default function GenUiAiPage() {
       if (!tableName) {
         setLoadedTable(null)
         setLoadedPayload(null)
-        setLoadStatus(tf('loadedNoTable', { variant: variantLabel, id }))
-        setMessage(tf('loadedNoTable', { variant: variantLabel, id }))
+        setLoadStatus(`已加载${variantLabel} spec ${id}（非通用表能力，未回读表结构）`)
+        setMessage(`已加载${variantLabel} spec ${id}（非通用表能力，未回读表结构）`)
         return
       }
 
@@ -198,24 +198,24 @@ export default function GenUiAiPage() {
         setLoadedPayload(payload)
         setTableHint(tableHintFromGenTable(payload, payload.dictionaries))
         setLoadStatus(
-          tf('loadedWithTable', { variant: variantLabel, id, table: tableName, cols: payload.columns.length }),
+          `已加载${variantLabel} spec ${id}（来源表 ${tableName}，${payload.columns.length} 列，表结构已回读）`,
         )
         setMessage(
-          tf('loadedWithTable', { variant: variantLabel, id, table: tableName, cols: payload.columns.length }),
+          `已加载${variantLabel} spec ${id}（来源表 ${tableName}，${payload.columns.length} 列，表结构已回读）`,
         )
       } catch (error) {
         setLoadedTable(null)
         setLoadedPayload(null)
-        const reason = toFriendlyOr(error, tf('actionFailed'))
+        const reason = toFriendlyOr(error, '操作失败，请稍后重试')
         setLoadStatus(
-          tf('tableReadFailedShort', { variant: variantLabel, id, table: tableName }),
+          `已加载${variantLabel} spec ${id}（表 ${tableName} 回读失败，字典候选可能不完整）`,
         )
         setMessage(
-          tf('tableReadFailedLong', { variant: variantLabel, id, table: tableName, reason }),
+          `已加载${variantLabel} spec ${id}，但回读表 ${tableName} 失败：${reason}（字典候选可能不完整）`,
         )
       }
     } catch (error) {
-      setMessage(tf('loadSpecFailed', { variant: variantLabel, msg: toFriendlyOr(error, tf('actionFailed')) }))
+      setMessage(`加载 ${variantLabel} spec 失败：${toFriendlyOr(error, '操作失败，请稍后重试')}`)
     } finally {
       setLoadingExisting(false)
     }
@@ -240,7 +240,7 @@ export default function GenUiAiPage() {
   async function loadTableStructure() {
     const name = sourceTable.trim().toLowerCase()
     if (!name) {
-      setMessage(tf('needTableName'))
+      setMessage('先填一个已导入 gen_table 的表名')
       return
     }
     setLoadingTable(true)
@@ -258,11 +258,11 @@ export default function GenUiAiPage() {
       setPendingDiff(null)
       setConfirmOverwrite(false)
       setMessage(
-        tf('tableLoaded', { table: payload.table.tableName, cols: payload.columns.length }),
+        `已读取 ${payload.table.tableName}：${payload.columns.length} 列，需求与表结构提示已填好。`,
       )
     } catch (error) {
       setLoadedTable(null)
-      setMessage(tf('tableLoadFailed', { msg: toFriendlyOr(error, tf('actionFailed')) }))
+      setMessage(`读取表结构失败：${toFriendlyOr(error, '操作失败，请稍后重试')}`)
     } finally {
       setLoadingTable(false)
     }
@@ -278,12 +278,12 @@ export default function GenUiAiPage() {
     const spec = parsed?.ok ? parsed.spec : null
     if (!spec) return
     if (drift.isLoading) {
-      setMessage(tf('schemaCheckingBeforePublish'))
+      setMessage('正在核对来源表结构，请稍后再发布。')
       return
     }
     if (drift.report?.blocking) {
       if (!(drift.report.overridable && driftOverride)) {
-        setMessage(tf('driftBlocksPublish', { errors: drift.report.errors.join('；') }))
+        setMessage(`表结构漂移会阻断发布：${drift.report.errors.join('；')}`)
         return
       }
     }
@@ -296,7 +296,7 @@ export default function GenUiAiPage() {
       if (diff.status === 'changed' && !force) {
         setPendingDiff(diff)
         setConfirmOverwrite(false)
-        setMessage(tf('confirmDiffNeeded', { diff: summarizeDiff(diff) }))
+        setMessage(`${summarizeDiff(diff)}；请核对下方差异并勾选后再发布。`)
         return
       }
       await savePageSpec(spec.id, spec, webSpecStore, 'draft')
@@ -306,7 +306,7 @@ export default function GenUiAiPage() {
           actor,
           model: provenance.source === 'manual' ? null : provenance.model,
           instruction: provenance.source === 'ai-revise' ? provenance.instruction : null,
-          note: provenance.source === 'manual' ? tf('manualPublishNote') : null,
+          note: provenance.source === 'manual' ? 'AI 页手动发布' : null,
         },
       })
       let auditError: string | undefined
@@ -320,22 +320,22 @@ export default function GenUiAiPage() {
           note: result.meta?.note ?? null,
         })
       } catch (error) {
-        auditError = toFriendlyOr(error, tf('actionFailed'))
+        auditError = toFriendlyOr(error, '操作失败，请稍后重试')
       }
       setPendingDiff(null)
       setConfirmOverwrite(false)
       setPublishedId(spec.id)
       const failures = [
-        result.metaError ? tf('metaRecordFailed', { msg: result.metaError }) : '',
-        auditError ? tf('auditEventFailed', { msg: auditError }) : '',
+        result.metaError ? `来源记录失败：${result.metaError}` : '',
+        auditError ? `审计事件失败：${auditError}` : '',
       ].filter(Boolean)
       setMessage(
         failures.length > 0
-          ? tf('publishedPartial', { key: result.key, action: result.created ? tf('actionCreated') : tf('actionOverwritten'), failures: failures.join('；') })
-          : tf('publishedOk', { key: result.key, action: result.created ? tf('actionCreated') : tf('actionOverwritten') }),
+          ? `已发布 ${result.key}（${result.created ? '新建' : '覆盖'}），但${failures.join('；')}`
+          : `已发布 ${result.key}（${result.created ? '新建' : '覆盖'}），可直接打开页面。`,
       )
     } catch (error) {
-      setMessage(tf('publishFailed', { msg: toFriendlyOr(error, tf('actionFailed')) }))
+      setMessage(`发布失败：${toFriendlyOr(error, '操作失败，请稍后重试')}`)
     } finally {
       setBusy(false)
     }
@@ -354,7 +354,7 @@ export default function GenUiAiPage() {
   /** 一键生成：模型逐 token 流式回传 → 校验 → 最多 2 轮修复；失败也把原文与错误留在页面上 */
   async function generate() {
     if (!requirement.trim()) {
-      setMessage(tf('needRequirement'))
+      setMessage('先写业务需求')
       return
     }
     const controller = new AbortController()
@@ -379,7 +379,7 @@ export default function GenUiAiPage() {
           setStreamModel(start.model ?? null)
           setStreamNotice(
             start.attempts?.length
-              ? tf('skippedModels', { models: start.attempts.map((attempt) => attempt.model).join('、') })
+              ? `已跳过 ${start.attempts.map((attempt) => attempt.model).join('、')}`
               : '',
           )
         },
@@ -406,14 +406,14 @@ export default function GenUiAiPage() {
       })
       setMessage(
         result.ok
-          ? tf('generatedOk', { model: result.model ?? tf('unknownModel'), count: result.attempts.length, stub: result.stub ? tf('stubFallback') : '' })
-          : tf('generatedFail', { model: result.model ?? tf('unknownModel'), count: result.attempts.length }),
+          ? `模型 ${result.model ?? '未知'} 生成通过（${result.attempts.length} 次尝试${result.stub ? '，stub 降级' : ''}）`
+          : `模型 ${result.model ?? '未知'} 连续 ${result.attempts.length} 次未通过校验；错误已列在下方，可复制修复提示词继续。`,
       )
     } catch (error) {
       if (controller.signal.aborted) {
-        setMessage(tf('stoppedGenerate'))
+        setMessage('已停止生成（已收到的内容保留在编辑框）')
       } else {
-        setMessage(tf('generateFailed', { msg: toFriendlyOr(error, tf('actionFailed')) }))
+        setMessage(`生成失败：${toFriendlyOr(error, '操作失败，请稍后重试')}`)
       }
     } finally {
       abortRef.current = null
@@ -425,12 +425,12 @@ export default function GenUiAiPage() {
   async function revise() {
     const base = parsed?.ok ? parsed.spec : null
     if (!base) {
-      setMessage(tf('needValidSpec'))
+      setMessage('先让当前 spec 通过校验，再做 AI 增量修改')
       return
     }
     const instruction = revision.trim()
     if (!instruction) {
-      setMessage(tf('needInstruction'))
+      setMessage('先写一句修改要求，例如「把列表的 remark 列改成 truncate」')
       return
     }
     const controller = new AbortController()
@@ -452,7 +452,7 @@ export default function GenUiAiPage() {
           setStreamModel(start.model ?? null)
           setStreamNotice(
             start.attempts?.length
-              ? tf('skippedModels', { models: start.attempts.map((attempt) => attempt.model).join('、') })
+              ? `已跳过 ${start.attempts.map((attempt) => attempt.model).join('、')}`
               : '',
           )
         },
@@ -480,14 +480,14 @@ export default function GenUiAiPage() {
       })
       setMessage(
         result.ok
-          ? tf('revisedOk', { model: result.model ?? tf('unknownModel'), count: result.attempts.length, stub: result.stub ? tf('stubFallback') : '' })
-          : tf('revisedFail', { model: result.model ?? tf('unknownModel'), count: result.attempts.length }),
+          ? `修订完成：模型 ${result.model ?? '未知'} 输出通过校验（${result.attempts.length} 次尝试${result.stub ? '，stub 降级' : ''}）`
+          : `修订未通过：模型 ${result.model ?? '未知'} 连续 ${result.attempts.length} 次未通过校验；错误已列在下方，可复制修复提示词继续。`,
       )
     } catch (error) {
       if (controller.signal.aborted) {
-        setMessage(tf('stoppedRevise'))
+        setMessage('已停止修订（已收到的内容保留在编辑框）')
       } else {
-        setMessage(tf('reviseFailed', { msg: toFriendlyOr(error, tf('actionFailed')) }))
+        setMessage(`修订失败：${toFriendlyOr(error, '操作失败，请稍后重试')}`)
       }
     } finally {
       abortRef.current = null
@@ -502,9 +502,9 @@ export default function GenUiAiPage() {
     setMessage('')
     try {
       const result = await savePageSpec(spec.id, spec, webSpecStore, 'draft')
-      setMessage(tf('draftSavedMsg', { key: result.key, action: result.created ? tf('actionCreated') : tf('actionOverwritten') }))
+      setMessage(`草稿已保存：${result.key}（${result.created ? '新建' : '覆盖'}）`)
     } catch (error) {
-      setMessage(toFriendlyOr(error, tf('actionFailed')))
+      setMessage(toFriendlyOr(error, '操作失败，请稍后重试'))
     } finally {
       setBusy(false)
     }
@@ -513,27 +513,31 @@ export default function GenUiAiPage() {
   return (
     <PageShell adminSurface padded={false} back={false} className="w-full space-y-sm">
       <header className="space-y-1">
-        <AdminPageTitle>{tf('pageTitle')}</AdminPageTitle>
+        <AdminPageTitle>AI 生成页面（spec 合同）</AdminPageTitle>
         <p className="font-[weight:inherit] text-label text-muted-foreground">
-          {tf('introLine')}
+          模型只产出 CrudSpec JSON，合法性由校验器决定，落库走
+          savePageSpec。一键生成走真实模型流式通道；
+          也可复制提示词去任意模型里粘贴，再回来解析校验。
         </p>
         <p className="font-[weight:inherit] text-label text-muted-foreground">
           <Link className="underline" href="/admin/gen-ui">
             <ChevronLeft aria-hidden="true" className="inline size-3.5 align-[-2px]" />
-            <span>{tf('backToConsole')}</span>
+            <span>返回生成式 UI 管理台</span>
           </Link>
         </p>
       </header>
 
       <section data-testid="gen-ui-ai-existing-panel" className="space-y-2 rounded-xl p-4">
-        <FieldLabel hint={tf('existingHint')}>{tf('existingLabel')}</FieldLabel>
+        <FieldLabel hint={'从 admin_page_spec.<id> 读取，加载后可直接 AI 增量修改'}>
+          编辑已有 spec
+        </FieldLabel>
         <div className="flex flex-wrap items-center gap-2">
           <Input
             id="gen-ui-ai-existing-spec"
             className="font-[weight:inherit] min-w-48 flex-1 rounded-md border border-line-container bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus h-auto"
             value={existingSpecId}
             onChange={(event) => setExistingSpecId(event.target.value)}
-            placeholder={tf('existingPlaceholder')}
+            placeholder="例如 ai.e2e_gen_widget"
             spellCheck={false}
           />
           <NativeSelect
@@ -541,7 +545,7 @@ export default function GenUiAiPage() {
             value={loadVariant}
             onChange={(event) => setLoadVariant(event.target.value as 'published' | 'draft')}
             className="font-[weight:inherit] h-9 rounded-md border border-line-container bg-transparent px-2 text-label"
-            aria-label={tf('loadVariantAria')}
+            aria-label="加载版本"
           >
             <option value="published">{tf('variantPublished')}</option>
             <option value="draft">{tf('variantDraft')}</option>
@@ -556,11 +560,12 @@ export default function GenUiAiPage() {
             ) : (
               <Database className="mr-1 h-4 w-4" />
             )}
-            {tf('loadSpec')}
+            加载 spec
           </Button>
         </div>
         <p className="text-size-caption text-muted-foreground">
-          {tf('existingDescription')}
+          已发布版本可用于修订线上页面；草稿版本用于继续上次未发布的改动。加载后会回读来源表结构（仅
+          gen.&lt;table&gt;.list 能力），不覆盖数据库里的草稿/生产值。
         </p>
         {loadStatus && (
           <div
@@ -573,7 +578,9 @@ export default function GenUiAiPage() {
       </section>
 
       <section className="space-y-2 rounded-lg p-4">
-        <FieldLabel hint={tf('sourceTableHint')}>{tf('sourceTableLabel')}</FieldLabel>
+        <FieldLabel hint="已导入 gen_table 的业务表；读取会把真实列名/类型/非空/注释写进提示词">
+          来源表
+        </FieldLabel>
         <div className="flex flex-wrap items-center gap-2">
           <Input
             className="font-[weight:inherit] min-w-48 flex-1 rounded-md border border-line-container bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus h-auto"
@@ -583,7 +590,7 @@ export default function GenUiAiPage() {
               setLoadedTable(null)
               setLoadedPayload(null)
             }}
-            placeholder={tf('sourceTablePlaceholder')}
+            placeholder="例如 e2e_gen_widget"
             spellCheck={false}
           />
           <Button variant="outline" onClick={loadTableStructure} disabled={loadingTable}>
@@ -592,26 +599,26 @@ export default function GenUiAiPage() {
             ) : (
               <Database className="mr-1 h-4 w-4" />
             )}
-            {tf('loadTableBtn')}
+            读取表结构并填充需求
           </Button>
           {loadedTable && (
-            <span className="text-size-caption text-emerald-600">{tf('loadedTable', { name: loadedTable })}</span>
+            <span className="text-size-caption text-emerald-600">已读取 {loadedTable}</span>
           )}
         </div>
         <p className="text-size-caption text-muted-foreground">
-          {tf('tableDesc')}
+          读取后仍可改需求与表结构提示；不读取也能直接手写。表必须先由管理台导入 gen_table。
         </p>
 
-        <FieldLabel hint={tf('requirementHint')}>{tf('requirementLabel')}</FieldLabel>
+        <FieldLabel hint="自然语言，越具体越好">业务需求</FieldLabel>
         <Textarea
           className={cn(AREA_CLASS, 'h-44')}
           value={requirement}
           onChange={(event) => setRequirement(event.target.value)}
-          aria-label={tf('requirementLabel')}
+          aria-label="业务需求"
           spellCheck={false}
         />
 
-        <FieldLabel hint={tf('tableHintHint')}>{tf('tableHintLabel')}</FieldLabel>
+        <FieldLabel hint="可选：字段名与类型，模型据此对齐列 key">表结构提示</FieldLabel>
         <Input
           className="font-[weight:inherit] w-full rounded-md border border-line-container bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus h-auto"
           value={tableHint}
@@ -626,35 +633,31 @@ export default function GenUiAiPage() {
             ) : (
               <Sparkles className="mr-1 h-4 w-4" />
             )}
-            {tf('generateBtn')}
+            一键生成
           </Button>
           {(generating || revising) && (
             <Button variant="outline" onClick={() => abortRef.current?.abort()}>
               <Square className="mr-1 h-4 w-4" />
-              {tf('stopBtn')}
+              停止
             </Button>
           )}
           <Button
             variant="outline"
-            onClick={() => copyText(prompt, tf('copyPromptDone'))}
+            onClick={() => copyText(prompt, '提示词已复制，去模型里粘贴即可。')}
           >
             <ClipboardCopy className="mr-1 h-4 w-4" />
-            {tf('copyPromptBtn')}
+            复制提示词
           </Button>
           <span className="text-size-caption text-muted-foreground">
             {generating
-              ? tf('streamingGen', {
-                  model: streamModel ? tf('streamingModelWrap', { model: streamModel }) : '',
-                  notice: streamNotice ? tf('streamingNoticeWrap', { notice: streamNotice }) : '',
-                  count: output.length,
-                })
-              : tf('promptLocked')}
+              ? `模型流式生成中${streamModel ? `（${streamModel}）` : ''}${streamNotice ? `，${streamNotice}` : ''}（最多 2 轮自动修复）… 已接收 ${output.length} 字符`
+              : '提示词已锁定字段枚举、能力白名单、i18n 规则，禁止 URL/SQL/JS；主模型失败会自动换下一档'}
           </span>
         </div>
 
         <details className="rounded-md border border-line-container bg-muted/20">
           <summary className="font-[weight:inherit] cursor-pointer px-3 py-2 text-label text-muted-foreground">
-            {tf('viewFullPrompt', { count: prompt.length })}
+            查看完整提示词（{prompt.length} 字符）
           </summary>
           <pre className="max-h-72 overflow-auto whitespace-pre-wrap px-3 pb-3 font-mono text-size-caption leading-relaxed text-muted-foreground">
             {prompt}
@@ -663,7 +666,7 @@ export default function GenUiAiPage() {
       </section>
 
       <section className="space-y-2 rounded-lg p-4">
-        <FieldLabel hint={tf('outputHint')}>{tf('outputLabel')}</FieldLabel>
+        <FieldLabel hint="整个 JSON、```json 代码块、前后带解释都能解析">模型输出</FieldLabel>
         <Textarea
           className={cn(AREA_CLASS, 'h-56')}
           value={output}
@@ -675,15 +678,15 @@ export default function GenUiAiPage() {
             setPendingDiff(null)
             setConfirmOverwrite(false)
           }}
-          aria-label={tf('outputLabel')}
-          placeholder={tf('outputPlaceholder')}
+          aria-label="模型输出"
+          placeholder='把模型返回的整段内容粘进来，例如 {"version":"1.0", ...}'
           spellCheck={false}
         />
 
         <div className="flex flex-wrap items-center gap-2">
           <Button onClick={runParse} disabled={!output.trim()}>
             <MagicIcon className="mr-1 h-4 w-4" />
-            {tf('parseBtn')}
+            解析并校验
           </Button>
           {parsed && !parsed.ok && (
             <Button
@@ -691,11 +694,11 @@ export default function GenUiAiPage() {
               onClick={() =>
                 copyText(
                   buildRepairPrompt(prompt, parsed.errors),
-                  tf('repairCopied'),
+                  '修复提示词已复制，连同原始需求一起发回模型即可。',
                 )
               }
             >
-              {tf('copyRepairBtn')}
+              复制修复提示词
             </Button>
           )}
           {parsed?.ok && (
@@ -706,7 +709,7 @@ export default function GenUiAiPage() {
                 ) : (
                   <CheckCircle2 className="mr-1 h-4 w-4" />
                 )}
-                {tf('saveDraftBtn')}
+                存为草稿
               </Button>
               <Button
                 variant="outline"
@@ -718,7 +721,7 @@ export default function GenUiAiPage() {
                 }
               >
                 <Rocket className="mr-1 h-4 w-4" />
-                {tf('publishBtn')}
+                发布
               </Button>
               <Button
                 variant="outline"
@@ -727,7 +730,7 @@ export default function GenUiAiPage() {
                 }
               >
                 <ExternalLink className="mr-1 h-4 w-4" />
-                {tf('previewDraftBtn')}
+                预览草稿
               </Button>
             </>
           )}
@@ -743,7 +746,7 @@ export default function GenUiAiPage() {
               setMessage('')
             }}
           >
-            {tf('clearBtn')}
+            清空
           </Button>
         </div>
 
@@ -755,10 +758,10 @@ export default function GenUiAiPage() {
           <p data-testid="gen-ui-ai-provenance" className="text-size-caption text-muted-foreground">
             {tf('publishRecord', { source: tf(PROVENANCE_KEYS[provenance.source]), actor })}
             {provenance.source !== 'manual' && provenance.model
-              ? tf('provenanceModel', { model: provenance.model })
+              ? ` · 模型 ${provenance.model}`
               : ''}
             {provenance.source === 'ai-revise' && provenance.instruction
-              ? tf('provenanceInstruction', { instruction: provenance.instruction })
+              ? ` · 指令「${provenance.instruction}」`
               : ''}
           </p>
         )}
@@ -767,7 +770,7 @@ export default function GenUiAiPage() {
           <div className="space-y-2 rounded-md bg-amber-500/5 p-3">
             <p className="flex items-center gap-1 text-label font-medium">
               <AlertCircle className="h-4 w-4 text-amber-600" />
-              {tf('confirmOverwriteTitle', { diff: summarizeDiff(pendingDiff) })}
+              发布前确认：{summarizeDiff(pendingDiff)}
             </p>
             <ul className="space-y-1">
               {pendingDiff.changes.map((change, index) => (
@@ -782,22 +785,22 @@ export default function GenUiAiPage() {
                 checked={confirmOverwrite}
                 onChange={(event) => setConfirmOverwrite(event.target.checked)}
               />
-              {tf('confirmOverwriteCheck')}
+              我已核对差异，确认覆盖生产版本
             </label>
             <div className="flex flex-wrap gap-2">
               <Button onClick={() => publishCurrent(true)} disabled={!confirmOverwrite || busy}>
                 <Rocket className="mr-1 h-4 w-4" />
-                {tf('confirmPublishBtn')}
+                确认发布
               </Button>
               <Button
                 variant="ghost"
                 onClick={() => {
                   setPendingDiff(null)
                   setConfirmOverwrite(false)
-                  setMessage(tf('overwriteCancelled'))
+                  setMessage('已取消覆盖，生产版本未变')
                 }}
               >
-                {tf('cancelBtn')}
+                取消
               </Button>
             </div>
           </div>
@@ -811,7 +814,7 @@ export default function GenUiAiPage() {
             rel="noopener noreferrer"
           >
             <ExternalLink className="h-3.5 w-3.5" />
-            {tf('openPublished', { id: publishedId })}
+            打开已发布页面 /admin/gen/{publishedId}
           </a>
         )}
 
@@ -823,9 +826,9 @@ export default function GenUiAiPage() {
               ) : (
                 <AlertCircle className="h-4 w-4 text-destructive" />
               )}
-              {parsed.ok ? tf('validOk') : tf('validFailed')}
+              {parsed.ok ? '校验通过' : '校验未通过'}
               <span className="font-normal text-muted-foreground">
-                {tf('errorsWarnings', { errors: parsed.errors.length, warnings: parsed.warnings.length })}
+                （错误 {parsed.errors.length} 条 / 警告 {parsed.warnings.length} 条）
               </span>
             </p>
 
@@ -835,7 +838,7 @@ export default function GenUiAiPage() {
                 className="flex items-center text-size-caption text-muted-foreground"
               >
                 <Loader2 className="mr-1 h-3 w-3 animate-spin" />
-                {tf('checkingSchema')}
+                正在核对来源表结构…
               </p>
             ) : drift.report?.applicable ? (
               <div
@@ -851,19 +854,16 @@ export default function GenUiAiPage() {
               >
                 <span className="font-medium">
                   {drift.report.status === 'error'
-                    ? tf('driftBlocking')
+                    ? '表结构漂移会阻断发布'
                     : drift.report.status === 'unavailable'
-                      ? tf('driftUnavailable')
+                      ? '未读到来源表结构'
                       : drift.report.status === 'warning'
-                        ? tf('driftChanged')
-                        : tf('driftMatch')}
+                        ? '来源表有变化，请确认'
+                        : '来源表结构与 spec 一致'}
                 </span>
                 <span className="ml-2 font-mono text-muted-foreground">
-                  {tf('driftColumns', {
-                    table: drift.report.table ?? '',
-                    spec: drift.report.specColumns,
-                    tableCols: drift.report.tableColumns,
-                  })}
+                  {drift.report.table} · spec {drift.report.specColumns} 列 / 源表{' '}
+                  {drift.report.tableColumns} 列
                 </span>
                 {(drift.report.errors.length > 0 || drift.report.warnings.length > 0) && (
                   <ul className="mt-1 space-y-0.5">
@@ -883,7 +883,7 @@ export default function GenUiAiPage() {
                       onChange={(event) => setDriftOverride(event.target.checked)}
                     />
                     <span>
-                      {tf('driftOverrideLabel')}
+                      结构检查本身不可用（不是列/主键冲突）。我已人工确认来源表结构，仍允许这一次发布。
                     </span>
                   </label>
                 )}
@@ -894,14 +894,10 @@ export default function GenUiAiPage() {
               <ul className="space-y-1 pt-2">
                 {run.attempts.map((attempt) => (
                   <li key={attempt.round} className="text-size-caption text-muted-foreground">
-                    {tf('roundResult', {
-                      round: attempt.round,
-                      status: attempt.ok ? tf('roundPass') : tf('roundFail'),
-                      errors: attempt.errors.length,
-                      warnings: attempt.warnings.length,
-                      chars: attempt.textLength,
-                      model: attempt.model ? tf('roundModel', { model: attempt.model }) : '',
-                    })}
+                    第 {attempt.round} 轮：{attempt.ok ? '通过' : '未通过'}（错误{' '}
+                    {attempt.errors.length} / 警告 {attempt.warnings.length}，{attempt.textLength}{' '}
+                    字符
+                    {attempt.model ? `，${attempt.model}` : ''}）
                   </li>
                 ))}
               </ul>
@@ -930,14 +926,12 @@ export default function GenUiAiPage() {
               <div className="space-y-1 pt-2 text-size-caption text-muted-foreground">
                 <p>
                   id：<code className="font-mono">{parsed.spec.id}</code>
-                  {'　'}{tf('specPrimaryKey')}：<code className="font-mono">{parsed.spec.primaryKey}</code>
-                  {'　'}{tf('specColumns', { n: parsed.spec.columns.length })} /{' '}
-                  {tf('specFields', { n: parsed.spec.form.fields.length })} /{' '}
-                  {tf('specFilters', { n: parsed.spec.filters.length })} /{' '}
-                  {tf('specActions', { n: parsed.spec.actions.length })}
+                  {'　'}主键：<code className="font-mono">{parsed.spec.primaryKey}</code>
+                  {'　'}列 {parsed.spec.columns.length} / 字段 {parsed.spec.form.fields.length} /
+                  筛选 {parsed.spec.filters.length} / 动作 {parsed.spec.actions.length}
                 </p>
                 <p>
-                  {tf('draftKeyLabel')}<code className="font-mono">admin_page_spec.{parsed.spec.id}_draft</code>
+                  草稿键：<code className="font-mono">admin_page_spec.{parsed.spec.id}_draft</code>
                 </p>
               </div>
             )}
@@ -950,21 +944,22 @@ export default function GenUiAiPage() {
             className="space-y-2 rounded-md bg-primary/5 p-3"
           >
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <span className="text-label font-medium">{tf('revisionTitle')}</span>
+              <span className="text-label font-medium">AI 增量修改（基于当前通过校验的 spec）</span>
               <span className="text-size-caption text-muted-foreground">
-                {tf('baselineId')}<code className="font-mono">{parsed.spec.id}</code>
+                基线 id：<code className="font-mono">{parsed.spec.id}</code>
               </span>
             </div>
             <p className="text-size-caption text-muted-foreground">
-              {tf('revisionDesc')}
+              把当前 spec 作为唯一基线，只改下面这句话点到的地方；模型仍输出完整
+              spec，校验通过后照常走 diff 确认/存草稿/发布。
             </p>
             <Textarea
               id="gen-ui-ai-revision"
-              aria-label={tf('revisionAria')}
+              aria-label="AI 增量修改指令"
               className={cn(AREA_CLASS, 'h-20')}
               value={revision}
               onChange={(event) => setRevision(event.target.value)}
-              placeholder={tf('revisionPlaceholder')}
+              placeholder="例如：把列表里的 remark 列改成 truncate，并在表单把 remark 改成 textarea"
               spellCheck={false}
             />
             <div className="flex flex-wrap items-center gap-2">
@@ -978,22 +973,18 @@ export default function GenUiAiPage() {
                 ) : (
                   <MagicIcon className="mr-1 h-4 w-4" />
                 )}
-                {tf('reviseBtn')}
+                让 AI 修改
               </Button>
               {revising && (
                 <Button variant="outline" onClick={() => abortRef.current?.abort()}>
                   <Square className="mr-1 h-4 w-4" />
-                  {tf('stopRevise')}
+                  停止修订
                 </Button>
               )}
               <span className="text-size-caption text-muted-foreground">
                 {revising
-                  ? tf('revisingStatus', {
-                      model: streamModel ? tf('streamingModelWrap', { model: streamModel }) : '',
-                      notice: streamNotice ? tf('streamingNoticeWrap', { notice: streamNotice }) : '',
-                      count: output.length,
-                    })
-                  : tf('revisionNote')}
+                  ? `修订流式生成中${streamModel ? `（${streamModel}）` : ''}${streamNotice ? `，${streamNotice}` : ''}… 已接收 ${output.length} 字符`
+                  : '修订不会自动发布；覆盖生产版本前仍需人工核对差异'}
               </span>
             </div>
           </div>

@@ -165,7 +165,7 @@ export function AgentLibraryMarket() {
               key={v}
               type="button"
               onClick={() => setTab(v)}
-              className={`rounded-md px-3 py-1 text-label ${tab === v ? 'bg-background font-medium shadow-elevation-sm' : 'text-muted-foreground'}`}
+              className={`rounded-md px-3 py-1 text-label ${tab === v ? 'bg-background font-medium shadow-sm' : 'text-muted-foreground'}`}
             >
               {v === 'market' ? t('tabMarket') : t('tabShared')}
             </button>
@@ -174,7 +174,7 @@ export function AgentLibraryMarket() {
         <NativeSelect
           value={kind}
           onChange={(e) => setKind(e.target.value)}
-          className="h-8 rounded-md border border-line-container bg-background px-2 text-label"
+          className="h-8 rounded-lg border border-line-container bg-background px-2 text-label"
           aria-label={t('filterAria')}
         >
           {KINDS.map((k) => (
@@ -186,7 +186,7 @@ export function AgentLibraryMarket() {
         <NativeSelect
           value={sort}
           onChange={(e) => setSort(e.target.value)}
-          className="h-8 rounded-md border border-line-container bg-background px-2 text-label"
+          className="h-8 rounded-lg border border-line-container bg-background px-2 text-label"
           aria-label={t('sortAria')}
         >
           {SORTS.map((s) => (

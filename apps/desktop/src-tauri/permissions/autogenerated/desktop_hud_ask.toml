@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-desktop-hud-ask"
+description = "Enables the desktop_hud_ask command without any pre-configured scope."
+commands.allow = ["desktop_hud_ask"]
+
+[[permission]]
+identifier = "deny-desktop-hud-ask"
+description = "Denies the desktop_hud_ask command without any pre-configured scope."
+commands.deny = ["desktop_hud_ask"]

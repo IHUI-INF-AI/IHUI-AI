@@ -200,7 +200,7 @@ export function NewsEngineIssueDialog({
             <NativeSelect
               value={kind}
               onChange={(e) => setKind(e.target.value as NewsIssueKind)}
-              className="h-8 rounded-md bg-background px-2.5 outline-none focus:ring-2 focus:ring-line-focus"
+              className="h-8 rounded-lg bg-background px-2.5 outline-none focus:ring-2 focus:ring-line-focus"
             >
               {KINDS.map((item) => (
                 <option key={item} value={item}>
@@ -217,7 +217,7 @@ export function NewsEngineIssueDialog({
               placeholder={
                 kind === 'daily' ? '2026-12-21' : kind === 'weekly' ? '2026-W52' : '2026-12'
               }
-              className="h-8 w-36 rounded-md bg-background px-2.5 outline-none focus:ring-2 focus:ring-line-focus"
+              className="h-8 w-36 rounded-lg bg-background px-2.5 outline-none focus:ring-2 focus:ring-line-focus"
             />
           </label>
           <label className="inline-flex h-8 items-center gap-1.5 text-caption">
@@ -235,14 +235,14 @@ export function NewsEngineIssueDialog({
               onChange={(e) => setModel(e.target.value)}
               placeholder={t('modelPlaceholder')}
               disabled={!useModel}
-              className="h-8 w-40 rounded-md bg-background px-2.5 outline-none focus:ring-2 focus:ring-line-focus disabled:opacity-50"
+              className="h-8 w-40 rounded-lg bg-background px-2.5 outline-none focus:ring-2 focus:ring-line-focus disabled:opacity-50"
             />
           </label>
           <button
             type="button"
             onClick={handleGenerate}
             disabled={busy !== ''}
-            className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-caption font-medium text-primary-foreground disabled:opacity-60"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-caption font-medium text-primary-foreground disabled:opacity-60"
           >
             <Wand2 className="h-3.5 w-3.5" aria-hidden />
             {busy === 'generate' ? t('generating') : t('generate')}
@@ -251,7 +251,7 @@ export function NewsEngineIssueDialog({
             type="button"
             onClick={handleScheduled}
             disabled={busy !== ''}
-            className="inline-flex h-8 items-center gap-1.5 rounded-md bg-background px-3 text-caption font-medium text-foreground disabled:opacity-60"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-background px-3 text-caption font-medium text-foreground disabled:opacity-60"
           >
             <RefreshCw
               className={cn('h-3.5 w-3.5', busy === 'scheduled' && 'animate-spin')}
@@ -284,7 +284,7 @@ export function NewsEngineIssueDialog({
                         type="button"
                         onClick={() => setActive(issue)}
                         className={cn(
-                          'w-full rounded-md px-3 py-2 text-left text-caption transition-colors',
+                          'w-full rounded-xl px-3 py-2 text-left text-caption transition-colors',
                           selected ? 'bg-primary/12 text-primary' : 'bg-muted/40 hover:bg-muted',
                         )}
                       >
@@ -323,7 +323,7 @@ export function NewsEngineIssueDialog({
                   <button
                     type="button"
                     onClick={handleCopy}
-                    className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md bg-background px-3 text-caption font-medium"
+                    className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-background px-3 text-caption font-medium"
                   >
                     <Copy className="h-3.5 w-3.5" aria-hidden />
                     {t('copyMarkdown')}
@@ -349,7 +349,7 @@ export function NewsEngineIssueDialog({
                         {section.items.map((item, index) => (
                           <li key={item.id} className="rounded-xl bg-background/75 p-3">
                             <div className="flex items-start gap-2">
-                              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-primary/12 text-[11px] font-semibold text-primary">
+                              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/12 text-[11px] font-semibold text-primary">
                                 {index + 1}
                               </span>
                               <div className="min-w-0 flex-1">

@@ -264,7 +264,7 @@ export default function ModelRecordPage() {
             <NativeSelect
               value={kind}
               onChange={onKindChange}
-              className="h-9 rounded-md border border-line-container bg-background px-3 text-body outline-none"
+              className="h-9 rounded-md border border-input bg-background px-3 text-body outline-none"
               aria-label={t('modelRecordAlgorithmType')}
             >
               <option value="">{t('modelRecordKindAll')}</option>
@@ -274,7 +274,7 @@ export default function ModelRecordPage() {
             <NativeSelect
               value={batch}
               onChange={onBatchChange}
-              className="h-9 max-w-[200px] rounded-md border border-line-container bg-background px-3 text-body outline-none"
+              className="h-9 max-w-[200px] rounded-md border border-input bg-background px-3 text-body outline-none"
               aria-label={t('modelRecordBatch')}
             >
               <option value="">{t('modelRecordFilterAllBatch')}</option>

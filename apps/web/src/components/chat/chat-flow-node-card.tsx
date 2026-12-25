@@ -9,8 +9,6 @@ import { Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import type { InlineDiffInfo } from '@/components/ai/types'
 import { MarkdownStream } from '@/components/ai/markdown-stream'
-import { MessageVersionMenu } from '@/components/chat/message-list/message-version-menu'
-import type { MessageVersionInfo } from '@/lib/message-version-family-index'
 import { cn } from '@/lib/utils'
 import {
   classifyFlowError,
@@ -69,8 +67,6 @@ interface FlowNodeCardProps {
   onApplyDiff?: (messageId: string, toolCallId: string, diffInfo: InlineDiffInfo) => Promise<void>
   onRejectDiff?: (messageId: string, toolCallId: string) => void
   onRetry?: (messageId: string) => void
-  versionInfo?: MessageVersionInfo
-  onSelectMessageVersion?: (rootId: string, messageId: string) => void
 }
 
 export const FlowNodeCard = React.memo(function FlowNodeCard({
@@ -86,8 +82,6 @@ export const FlowNodeCard = React.memo(function FlowNodeCard({
   onApplyDiff,
   onRejectDiff,
   onRetry,
-  versionInfo,
-  onSelectMessageVersion,
 }: FlowNodeCardProps) {
   const t = useTranslations('chat')
   const ta = useTranslations('a11y')
@@ -196,13 +190,6 @@ export const FlowNodeCard = React.memo(function FlowNodeCard({
                 {collapsed ? ta('expand') : ta('collapse')}
               </Button>
             )}
-            {node.kind === 'output' && versionInfo && onSelectMessageVersion && node.messageId && (
-              <MessageVersionMenu
-                versions={versionInfo.entries}
-                activeId={node.messageId}
-                onSelect={(id) => onSelectMessageVersion(versionInfo.rootId, id)}
-              />
-            )}
             {node.kind === 'output' && onRetry && node.messageId && (
               <Button
                 type="button"
@@ -252,7 +239,7 @@ export const FlowNodeCard = React.memo(function FlowNodeCard({
                 segment.match ? (
                   <mark
                     key={`node-match-${segmentIndex}`}
-                    className="rounded-md bg-secondary px-0.5 font-semibold text-foreground"
+                    className="rounded-sm bg-secondary px-0.5 font-semibold text-foreground"
                   >
                     {segment.text}
                   </mark>

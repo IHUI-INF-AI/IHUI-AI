@@ -299,8 +299,8 @@ describe('RN 原生流式无限画布 ChatFlowCanvas', () => {
     const view = within(r.container)
     fireEvent.click(view.getByTestId('flow-directory-button'))
     const itemIds = () =>
-      Array.from(r.container.querySelectorAll('[data-testid^="flow-directory-item-"]')).map((el) =>
-        el.getAttribute('data-testid'),
+      Array.from(r.container.querySelectorAll('[data-testid^="flow-directory-item-"]')).map(
+        (el) => el.getAttribute('data-testid'),
       )
     expect(itemIds()).toEqual([
       'flow-directory-item-a1-c-1',
@@ -694,40 +694,6 @@ describe('RN 原生流式无限画布 ChatFlowCanvas', () => {
       }),
     )
     expect(r.queryByTestId('flow-node-regenerate-a2-c-0')).toBeNull()
-  })
-
-  it('多版本回答只在输出首块显示版本切换器，点开可切回历史版本', () => {
-    const onSelectMessageVersion = vi.fn()
-    const info = {
-      rootId: 'a2',
-      index: 1,
-      total: 2,
-      entries: [
-        { id: 'a1', ordinal: 1, summary: '第一版回答' },
-        { id: 'a2', ordinal: 2, summary: '第二版回答' },
-      ],
-    }
-    const r = render(
-      createElement(ChatFlowCanvas, {
-        t,
-        messages: [
-          { id: 'u1', role: 'user', content: '问题' },
-          { id: 'a2', role: 'assistant', content: '第一段\n\n第二段' },
-        ],
-        isStreaming: false,
-        versionInfoByMessageId: new Map([['a2', info]]),
-        onSelectMessageVersion,
-      }),
-    )
-    const view = within(r.container)
-    expect(view.getByTestId('flow-node-version-a2-c-0').textContent).toContain('2/2')
-    expect(view.queryByTestId('flow-node-version-a2-c-1')).toBeNull()
-    expect(view.queryByTestId('flow-node-version-u1-u-0')).toBeNull()
-
-    fireEvent.click(view.getByTestId('flow-node-version-a2-c-0'))
-    expect(view.getByText('ai.messageVersion.history')).toBeTruthy()
-    fireEvent.click(view.getByTestId('flow-version-item-a1'))
-    expect(onSelectMessageVersion).toHaveBeenCalledWith('a2', 'a1')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -322,7 +322,7 @@ export function NewsEnginePipelineDialog({
                       value={config.models[step]}
                       onChange={(e) => patchModel(step, e.target.value)}
                       placeholder={t('modelPlaceholder')}
-                      className="h-8 w-full rounded-md bg-background px-2.5 text-caption outline-none focus:ring-2 focus:ring-line-focus"
+                      className="h-8 w-full rounded-lg bg-background px-2.5 text-caption outline-none focus:ring-2 focus:ring-line-focus"
                     />
                   </label>
                 ))}
@@ -340,7 +340,7 @@ export function NewsEnginePipelineDialog({
                         batchSize: Math.max(1, Math.min(30, Number(e.target.value) || 1)),
                       })
                     }
-                    className="h-8 w-20 rounded-md bg-background px-2.5 outline-none focus:ring-2 focus:ring-line-focus"
+                    className="h-8 w-20 rounded-lg bg-background px-2.5 outline-none focus:ring-2 focus:ring-line-focus"
                   />
                 </label>
                 <label className="space-y-1 text-caption">
@@ -355,14 +355,14 @@ export function NewsEnginePipelineDialog({
                         budgetLimit: Math.max(0, Math.min(200, Number(e.target.value) || 0)),
                       })
                     }
-                    className="h-8 w-20 rounded-md bg-background px-2.5 outline-none focus:ring-2 focus:ring-line-focus"
+                    className="h-8 w-20 rounded-lg bg-background px-2.5 outline-none focus:ring-2 focus:ring-line-focus"
                   />
                 </label>
                 <button
                   type="button"
                   onClick={handleSave}
                   disabled={busy !== ''}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-md bg-foreground px-3 text-caption font-medium text-background disabled:opacity-60"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-foreground px-3 text-caption font-medium text-background disabled:opacity-60"
                 >
                   <Save className="h-3.5 w-3.5" aria-hidden />
                   {busy === 'save' ? t('saving') : t('saveConfig')}
@@ -371,7 +371,7 @@ export function NewsEnginePipelineDialog({
                   type="button"
                   onClick={handleRun}
                   disabled={busy !== ''}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-caption font-medium text-primary-foreground disabled:opacity-60"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-caption font-medium text-primary-foreground disabled:opacity-60"
                 >
                   <Sparkles className="h-3.5 w-3.5" aria-hidden />
                   {busy === 'run' ? t('running') : t('runOne')}
@@ -380,7 +380,7 @@ export function NewsEnginePipelineDialog({
                   type="button"
                   onClick={handleBench}
                   disabled={busy !== ''}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-md bg-background px-3 text-caption font-medium text-foreground disabled:opacity-60"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-background px-3 text-caption font-medium text-foreground disabled:opacity-60"
                 >
                   <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
                   {busy === 'bench' ? t('benchmarking') : t('selectBench')}
@@ -424,10 +424,7 @@ export function NewsEnginePipelineDialog({
               </div>
               <div className="space-y-2">
                 {articles.map((article) => (
-                  <article
-                    key={article.id}
-                    className="space-y-2 rounded-2xl bg-card p-3 shadow-elevation-sm"
-                  >
+                  <article key={article.id} className="space-y-2 rounded-2xl bg-card p-3 shadow-sm">
                     <div className="flex flex-wrap items-center gap-1.5 text-caption">
                       <span
                         className={cn(
@@ -493,7 +490,7 @@ export function NewsEnginePipelineDialog({
                         onChange={(e) =>
                           setScores((prev) => ({ ...prev, [article.id]: Number(e.target.value) }))
                         }
-                        className="h-7 rounded-md bg-muted px-1.5 outline-none focus:ring-2 focus:ring-line-focus"
+                        className="h-7 rounded-lg bg-muted px-1.5 outline-none focus:ring-2 focus:ring-line-focus"
                       >
                         <option value="">{t('humanScore')}</option>
                         {[90, 80, 70, 60, 40].map((v) => (
@@ -519,7 +516,7 @@ export function NewsEnginePipelineDialog({
                             [article.id]: e.target.value === '' ? null : e.target.value === 'true',
                           }))
                         }
-                        className="h-7 rounded-md bg-muted px-1.5 outline-none focus:ring-2 focus:ring-line-focus"
+                        className="h-7 rounded-lg bg-muted px-1.5 outline-none focus:ring-2 focus:ring-line-focus"
                       >
                         <option value="">{t('noOverride')}</option>
                         <option value="true">{t('forceSelect')}</option>
@@ -531,13 +528,13 @@ export function NewsEnginePipelineDialog({
                           setNotes((prev) => ({ ...prev, [article.id]: e.target.value }))
                         }
                         placeholder={t('notePlaceholder')}
-                        className="h-7 min-w-0 flex-1 rounded-md bg-muted px-2 outline-none focus:ring-2 focus:ring-line-focus"
+                        className="h-7 min-w-0 flex-1 rounded-lg bg-muted px-2 outline-none focus:ring-2 focus:ring-line-focus"
                       />
                       <button
                         type="button"
                         onClick={() => handleFeedback(article)}
                         disabled={busy !== ''}
-                        className="h-7 rounded-md bg-foreground px-2.5 font-medium text-background disabled:opacity-60"
+                        className="h-7 rounded-lg bg-foreground px-2.5 font-medium text-background disabled:opacity-60"
                       >
                         {t('saveFeedback')}
                       </button>

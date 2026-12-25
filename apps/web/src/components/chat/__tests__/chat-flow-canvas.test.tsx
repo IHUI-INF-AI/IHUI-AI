@@ -12,9 +12,6 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ChatMessage } from '@/stores/chat'
 import { copyTextToClipboard } from '@/lib/clipboard'
-import { projectActiveMessages } from '@/lib/message-version-family'
-import { buildVersionInfoByMessageId } from '@/lib/message-version-family-index'
-import { TooltipProvider } from '@/components/feedback'
 
 vi.mock('@/lib/clipboard', () => ({ copyTextToClipboard: vi.fn(async () => true) }))
 
@@ -768,35 +765,6 @@ describe('ChatFlowCanvas · 无限画布渲染与交互', () => {
 
     rerender(<ChatFlowCanvas messages={messages} isStreaming onRetry={onRetry} />)
     expect(screen.queryByTestId('flow-node-regenerate-a2-c-0')).toBeNull()
-  })
-
-  it('重新生成后只显示当前版本，并可在输出节点切换查看旧回答', () => {
-    const onSelectVersion = vi.fn()
-    const raw = [
-      assistantMessage({ id: 'u1', role: 'user', content: '问' }),
-      assistantMessage({ id: 'a1', content: '旧回答', siblingIndex: 0 }),
-      assistantMessage({ id: 'a2', content: '新回答', parentMessageId: 'a1', siblingIndex: 1 }),
-    ]
-    const active = projectActiveMessages(raw)
-    render(
-      <TooltipProvider>
-        <ChatFlowCanvas
-          messages={active}
-          isStreaming={false}
-          versionInfoByMessageId={buildVersionInfoByMessageId(raw)}
-          onSelectMessageVersion={onSelectVersion}
-        />
-      </TooltipProvider>,
-    )
-    expect(document.querySelector('[data-flow-node="a1-c-0"]')).toBeNull()
-    expect(document.querySelector('[data-flow-node="a2-c-0"]')).toBeTruthy()
-    expect(screen.queryByText('旧回答')).toBeNull()
-    expect(screen.getByText('新回答')).toBeTruthy()
-    const menu = screen.getByTestId('message-version-menu')
-    expect(menu.textContent).toContain('2/2')
-    fireEvent.click(menu)
-    fireEvent.click(screen.getByTestId('message-version-item-a1'))
-    expect(onSelectVersion).toHaveBeenCalledWith('a1', 'a1')
   })
 })
 

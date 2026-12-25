@@ -308,7 +308,7 @@ export function NewsSourceOpsDialog({
                   type="button"
                   onClick={handleIngest}
                   disabled={busy !== ''}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-caption font-medium text-primary-foreground disabled:opacity-60"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-caption font-medium text-primary-foreground disabled:opacity-60"
                 >
                   <RefreshCw
                     className={cn('h-3.5 w-3.5', busy === 'ingest' && 'animate-spin')}
@@ -362,7 +362,7 @@ export function NewsSourceOpsDialog({
               <NativeSelect
                 value={backfillId}
                 onChange={(e) => setBackfillId(e.target.value)}
-                className="h-8 w-44 rounded-md bg-background px-2 outline-none focus:ring-2 focus:ring-line-focus"
+                className="h-8 w-44 rounded-lg bg-background px-2 outline-none focus:ring-2 focus:ring-line-focus"
               >
                 <option value="">{t('selectSource')}</option>
                 {sources
@@ -385,7 +385,7 @@ export function NewsSourceOpsDialog({
                 type="date"
                 value={since}
                 onChange={(e) => setSince(e.target.value)}
-                className="h-8 rounded-md bg-background px-2 outline-none focus:ring-2 focus:ring-line-focus"
+                className="h-8 rounded-lg bg-background px-2 outline-none focus:ring-2 focus:ring-line-focus"
               />
             </label>
             <label className="space-y-1 text-caption">
@@ -398,14 +398,14 @@ export function NewsSourceOpsDialog({
                 onChange={(e) =>
                   setMaxItems(Math.max(1, Math.min(200, Number(e.target.value) || 1)))
                 }
-                className="h-8 w-20 rounded-md bg-background px-2 outline-none focus:ring-2 focus:ring-line-focus"
+                className="h-8 w-20 rounded-lg bg-background px-2 outline-none focus:ring-2 focus:ring-line-focus"
               />
             </label>
             <button
               type="button"
               onClick={handleBackfill}
               disabled={!backfillId || busy !== ''}
-              className="inline-flex h-8 items-center gap-1.5 rounded-md bg-background px-3 text-caption font-medium disabled:opacity-50"
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-background px-3 text-caption font-medium disabled:opacity-50"
             >
               <FlaskConical className="h-3.5 w-3.5" aria-hidden />
               {busy === 'backfill' ? t('backfilling') : t('backfillStart')}
@@ -413,7 +413,7 @@ export function NewsSourceOpsDialog({
             <button
               type="button"
               onClick={() => setAdding((v) => !v)}
-              className="inline-flex h-8 items-center gap-1 rounded-md bg-background px-3 text-caption font-medium"
+              className="inline-flex h-8 items-center gap-1 rounded-lg bg-background px-3 text-caption font-medium"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden />
               {t('addSource')}
@@ -428,7 +428,7 @@ export function NewsSourceOpsDialog({
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
                   placeholder={t('namePlaceholder')}
-                  className="h-8 w-48 rounded-md bg-background px-2 outline-none focus:ring-2 focus:ring-line-focus"
+                  className="h-8 w-48 rounded-lg bg-background px-2 outline-none focus:ring-2 focus:ring-line-focus"
                 />
               </label>
               <label className="space-y-1 text-caption">
@@ -437,14 +437,14 @@ export function NewsSourceOpsDialog({
                   value={newUrl}
                   onChange={(e) => setNewUrl(e.target.value)}
                   placeholder="https://…/rss.xml"
-                  className="h-8 w-80 rounded-md bg-background px-2 outline-none focus:ring-2 focus:ring-line-focus"
+                  className="h-8 w-80 rounded-lg bg-background px-2 outline-none focus:ring-2 focus:ring-line-focus"
                 />
               </label>
               <button
                 type="button"
                 onClick={handleAdd}
                 disabled={!newName.trim() || !newUrl.trim() || busy !== ''}
-                className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-caption font-medium text-primary-foreground disabled:opacity-50"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-caption font-medium text-primary-foreground disabled:opacity-50"
               >
                 {busy === 'add' ? t('saving') : t('saveSource')}
               </button>
@@ -525,7 +525,7 @@ export function NewsSourceOpsDialog({
                     type="button"
                     onClick={() => handleProbe(source)}
                     disabled={busy !== ''}
-                    className="inline-flex h-7 items-center gap-1 rounded-md bg-background px-2 text-[11px] font-medium disabled:opacity-50"
+                    className="inline-flex h-7 items-center gap-1 rounded-lg bg-background px-2 text-[11px] font-medium disabled:opacity-50"
                   >
                     <FlaskConical className="h-3 w-3" aria-hidden />
                     {busy === `probe:${source.id}` ? t('probing') : t('probe')}
@@ -534,7 +534,7 @@ export function NewsSourceOpsDialog({
                     type="button"
                     onClick={() => handleToggle(source)}
                     disabled={busy !== ''}
-                    className="inline-flex h-7 items-center gap-1 rounded-md bg-background px-2 text-[11px] font-medium disabled:opacity-50"
+                    className="inline-flex h-7 items-center gap-1 rounded-lg bg-background px-2 text-[11px] font-medium disabled:opacity-50"
                   >
                     <Power className="h-3 w-3" aria-hidden />
                     {source.enabled ? t('disable') : t('enable')}
@@ -543,7 +543,7 @@ export function NewsSourceOpsDialog({
                     type="button"
                     onClick={() => handleDelete(source)}
                     disabled={busy !== ''}
-                    className="inline-flex h-7 items-center gap-1 rounded-md bg-background px-2 text-[11px] font-medium text-red-600 disabled:opacity-50 dark:text-red-400"
+                    className="inline-flex h-7 items-center gap-1 rounded-lg bg-background px-2 text-[11px] font-medium text-red-600 disabled:opacity-50 dark:text-red-400"
                   >
                     <Trash2 className="h-3 w-3" aria-hidden />
                     {t('remove')}
