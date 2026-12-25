@@ -161,6 +161,7 @@ from ..utils.enum_aliases import (
     is_ungrounded_raw_http_call,
     normalize_callback_placeholders,
     normalize_city_country_locations,
+    normalize_parallel_call_pairs,
     normalize_search_keywords,
     normalize_short_state_locations,
     restore_description_defaults,
@@ -13923,6 +13924,54 @@ class AgentLoopV2:
                         }
                     )
                     continue
+                if tool_calls:
+                    # 2026-12-25 P19:并行调用形状窄护栏（描述明确单实体的数组拆分、
+                    # 同名并行调用的名称前缀裁回用户原话、描述声明 up to 的整数绑定）。
+                    _parallel_pairs = [
+                        (_tc.name, _tc.args) for _tc in tool_calls
+                    ]
+                    _parallel_specs = {
+                        _name: {
+                            "description": str(
+                                getattr(_tool_def, "description", "") or ""
+                            ),
+                            "parameters": getattr(_tool_def, "parameters", None)
+                            or {},
+                        }
+                        for _name, _tool_def in self._tools.items()
+                    }
+                    _refined_pairs = normalize_parallel_call_pairs(
+                        _parallel_pairs,
+                        _parallel_specs,
+                        self._current_user_text,
+                    )
+                    if _refined_pairs != _parallel_pairs:
+                        _used_ids: set[str] = set()
+                        _rebuilt: list[ToolCall] = []
+                        for _idx, (_name, _args) in enumerate(_refined_pairs):
+                            _base_id = (
+                                tool_calls[_idx].id
+                                if _idx < len(tool_calls)
+                                and tool_calls[_idx].name == _name
+                                else next(
+                                    (
+                                        _tc.id
+                                        for _tc in tool_calls
+                                        if _tc.name == _name
+                                    ),
+                                    f"call-{_idx}",
+                                )
+                            )
+                            _new_id = _base_id
+                            _suffix = 1
+                            while _new_id in _used_ids:
+                                _suffix += 1
+                                _new_id = f"{_base_id}:p19-{_suffix}"
+                            _used_ids.add(_new_id)
+                            _rebuilt.append(
+                                ToolCall(id=_new_id, name=_name, args=_args)
+                            )
+                        tool_calls = _rebuilt
                 tool_calls = _drop_unfilled_required_calls(
                     tool_calls, self._original_tools_schema()
                 )

@@ -660,6 +660,7 @@ def _coerce_calls_for_scoring(
     normalize_search_keywords = None
     restore_stated_feet_values = None
     is_ungrounded_raw_http_call = None
+    normalize_parallel_call_pairs = None
     try:
         enum_path = ai_root / "app" / "utils" / "enum_aliases.py"
         espec = importlib.util.spec_from_file_location(
@@ -679,6 +680,7 @@ def _coerce_calls_for_scoring(
             normalize_search_keywords = emod.normalize_search_keywords
             restore_stated_feet_values = emod.restore_stated_feet_values
             is_ungrounded_raw_http_call = emod.is_ungrounded_raw_http_call
+            normalize_parallel_call_pairs = emod.normalize_parallel_call_pairs
     except Exception:  # pragma: no cover - 枚举模块不可用时保留类型纠偏
         restore_measure_unit_defaults = None
         restore_max_results_defaults = None
@@ -691,6 +693,7 @@ def _coerce_calls_for_scoring(
         normalize_search_keywords = None
         restore_stated_feet_values = None
         is_ungrounded_raw_http_call = None
+        normalize_parallel_call_pairs = None
     functions = {
         str(fn.get("name")): fn
         for fn in (item.get("function") or [])
@@ -745,6 +748,23 @@ def _coerce_calls_for_scoring(
                 )
             )
         ]
+    if (
+        normalize_parallel_call_pairs is not None
+        and functions
+        and out
+        and all(
+            isinstance(call, dict)
+            and len(call) == 1
+            and isinstance(next(iter(call.values())), dict)
+            for call in out
+        )
+    ):
+        pairs = [
+            (next(iter(call)), next(iter(call.values())))
+            for call in out
+        ]
+        refined = normalize_parallel_call_pairs(pairs, functions, user_text)
+        out = [{name: args} for name, args in refined]
     return out
 
 

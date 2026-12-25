@@ -505,6 +505,132 @@ def test_scoring_reuses_p18_ungrounded_raw_http_guard():
     )
 
 
+def test_scoring_reuses_p19_parallel_shape_guards():
+    item = {
+        "question": [
+            [
+                {
+                    "role": "user",
+                    "content": (
+                        "Find movie Tenet at 5 pm and No Time To Die at 7:30 pm in San Diego. "
+                        "Get the protein sequence of human HbA1c, normal hemoglobin, and "
+                        "rat hemoglobin and their 3D models. Then get the fibonacci series upto 150."
+                    ),
+                }
+            ]
+        ],
+        "function": [
+            {
+                "name": "find_movie_showing",
+                "description": (
+                    "Find local movie theatres and their schedule for a specific movie"
+                ),
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "location": {"type": "string"},
+                        "movie": {"type": "array", "items": {"type": "string"}},
+                        "time": {"type": "array", "items": {"type": "string"}},
+                    },
+                },
+            },
+            {
+                "name": "protein_info.get_sequence_and_3D",
+                "description": "Retrive the sequence and 3D models of proteins.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "protein_name": {
+                            "type": "string",
+                            "description": "The name of the protein.",
+                        },
+                        "model_3d": {"type": "boolean", "default": True},
+                    },
+                },
+            },
+            {
+                "name": "get_fibonacci_sequence",
+                "description": "Generate a Fibonacci sequence up to a specific number of items.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "count": {
+                            "type": "integer",
+                            "description": "The number of items to generate",
+                        }
+                    },
+                },
+            },
+        ],
+    }
+    calls = [
+        {
+            "find_movie_showing": {
+                "location": "San Diego",
+                "movie": ["Tenet", "No Time To Die"],
+                "time": ["5 pm", "7:30 pm"],
+            }
+        },
+        {
+            "protein_info.get_sequence_and_3D": {
+                "protein_name": "human HbA1c",
+                "model_3d": True,
+            }
+        },
+        {
+            "protein_info.get_sequence_and_3D": {
+                "protein_name": "human normal hemoglobin",
+                "model_3d": True,
+            }
+        },
+        {
+            "protein_info.get_sequence_and_3D": {
+                "protein_name": "rat hemoglobin",
+                "model_3d": True,
+            }
+        },
+        {"get_fibonacci_sequence": {"count": 12}},
+    ]
+    out = sb._coerce_calls_for_scoring(
+        item, calls, user_text=sb._item_user_text(item)
+    )
+    assert out == [
+        {
+            "find_movie_showing": {
+                "location": "San Diego",
+                "movie": ["Tenet"],
+                "time": ["5 pm"],
+            }
+        },
+        {
+            "find_movie_showing": {
+                "location": "San Diego",
+                "movie": ["No Time To Die"],
+                "time": ["7:30 pm"],
+            }
+        },
+        {
+            "protein_info.get_sequence_and_3D": {
+                "protein_name": "human HbA1c",
+                "model_3d": True,
+            }
+        },
+        {
+            "protein_info.get_sequence_and_3D": {
+                "protein_name": "normal hemoglobin",
+                "model_3d": True,
+            }
+        },
+        {
+            "protein_info.get_sequence_and_3D": {
+                "protein_name": "rat hemoglobin",
+                "model_3d": True,
+            }
+        },
+        {"get_fibonacci_sequence": {"count": 150}},
+    ]
+
+
 def test_java_adapter_builds_multipoint_and_bytebuffer_literals():
     functions = [
         {

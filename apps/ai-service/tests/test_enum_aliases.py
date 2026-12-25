@@ -18,6 +18,7 @@ from app.utils.enum_aliases import (
     is_ungrounded_raw_http_call,
     normalize_callback_placeholders,
     normalize_city_country_locations,
+    normalize_parallel_call_pairs,
     normalize_search_keywords,
     normalize_short_state_locations,
     restore_description_defaults,
@@ -848,6 +849,258 @@ async def test_agent_loop_drops_ungrounded_raw_http_call_before_execution() -> N
     assert executed == []
     assert result.iterations[0].tool_calls == []
     assert calls["n"] == 2
+
+
+def test_normalize_parallel_call_pairs_splits_trims_and_binds() -> None:
+    movie_specs = {
+        "find_movie_showing": {
+            "description": (
+                "Find local movie theatres and their schedule for a specific movie"
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "location": {"type": "string"},
+                    "movie": {"type": "array", "items": {"type": "string"}},
+                    "time": {"type": "array", "items": {"type": "string"}},
+                },
+            },
+        }
+    }
+    movie_calls = [
+        (
+            "find_movie_showing",
+            {
+                "location": "San Diego",
+                "movie": ["Tenet", "No Time To Die"],
+                "time": ["5 pm", "7:30 pm"],
+            },
+        )
+    ]
+    split = normalize_parallel_call_pairs(
+        movie_calls,
+        movie_specs,
+        "Find two movie theatres near San Diego with availability for Tenet at "
+        "5 pm and No Time To Die at 7:30 pm.",
+    )
+    assert [args["movie"] for _, args in split] == [["Tenet"], ["No Time To Die"]]
+    assert [args["time"] for _, args in split] == [["5 pm"], ["7:30 pm"]]
+    assert all(args["location"] == "San Diego" for _, args in split)
+    # 非单实体描述 / 只有一个数组参数时不拆
+    plain_calls = [("search", {"ids": [1, 2], "tags": ["a", "b"]})]
+    assert normalize_parallel_call_pairs(
+        plain_calls, {"search": {"description": "Search records"}}, "search 1 2"
+    ) == plain_calls
+    one_array = [
+        (
+            "find_movie_showing",
+            {"location": "San Diego", "movie": ["Tenet", "No Time To Die"]},
+        )
+    ]
+    assert normalize_parallel_call_pairs(one_array, movie_specs, "") == one_array
+
+    protein_specs = {
+        "protein_info.get_sequence_and_3D": {
+            "description": "Retrive the sequence and 3D models of proteins.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "protein_name": {
+                        "type": "string",
+                        "description": "The name of the protein.",
+                    },
+                    "model_3d": {"type": "boolean", "default": True},
+                },
+            },
+        }
+    }
+    protein_text = (
+        "Get the protein sequence of human HbA1c, normal hemoglobin, and "
+        "rat hemoglobin and their 3D models"
+    )
+    protein_calls = [
+        ("protein_info.get_sequence_and_3D", {"protein_name": "human HbA1c", "model_3d": True}),
+        ("protein_info.get_sequence_and_3D", {"protein_name": "human normal hemoglobin", "model_3d": True}),
+        ("protein_info.get_sequence_and_3D", {"protein_name": "rat hemoglobin", "model_3d": True}),
+    ]
+    trimmed = normalize_parallel_call_pairs(protein_calls, protein_specs, protein_text)
+    assert [args["protein_name"] for _, args in trimmed] == [
+        "human HbA1c",
+        "normal hemoglobin",
+        "rat hemoglobin",
+    ]
+    # 只有一次调用时不做名称裁剪
+    assert normalize_parallel_call_pairs(
+        [protein_calls[1]], protein_specs, protein_text
+    ) == [protein_calls[1]]
+
+    fibonacci_specs = {
+        "get_fibonacci_sequence": {
+            "description": "Generate a Fibonacci sequence up to a specific number of items.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "count": {
+                        "type": "integer",
+                        "description": "The number of items to generate",
+                    }
+                },
+            },
+        }
+    }
+    fibonacci_calls = [("get_fibonacci_sequence", {"count": 12})]
+    bounded = normalize_parallel_call_pairs(
+        fibonacci_calls,
+        fibonacci_specs,
+        "Find all prime numbers between 50 and 150. Then get the fibonacci series upto 150.",
+    )
+    assert bounded == [("get_fibonacci_sequence", {"count": 150})]
+    # 用户原话已经出现的数字不动；描述没有 up to 时不动
+    assert normalize_parallel_call_pairs(
+        [("get_fibonacci_sequence", {"count": 50})],
+        fibonacci_specs,
+        "get fibonacci series upto 150 for 50 items",
+    ) == [("get_fibonacci_sequence", {"count": 50})]
+    assert normalize_parallel_call_pairs(
+        fibonacci_calls,
+        {"get_fibonacci_sequence": {"description": "Generate a Fibonacci sequence."}},
+        "get fibonacci series upto 150",
+    ) == fibonacci_calls
+
+
+async def test_agent_loop_applies_parallel_shape_guards_before_execution() -> None:
+    from app.services.agent_loop_v2 import AgentLoopV2, ToolDefinition
+
+    seen: list[tuple[str, dict[str, object]]] = []
+
+    def recorder(name: str):
+        async def executor(args):
+            seen.append((name, dict(args)))
+            return {"ok": True}
+
+        return executor
+
+    movie_tool = ToolDefinition(
+        name="find_movie_showing",
+        description="Find local movie theatres and their schedule for a specific movie",
+        parameters={
+            "type": "object",
+            "properties": {
+                "location": {"type": "string"},
+                "movie": {"type": "array", "items": {"type": "string"}},
+                "time": {"type": "array", "items": {"type": "string"}},
+            },
+            "required": ["location", "movie", "time"],
+        },
+        executor=recorder("find_movie_showing"),
+    )
+    protein_tool = ToolDefinition(
+        name="protein_info.get_sequence_and_3D",
+        description="Retrive the sequence and 3D models of proteins.",
+        parameters={
+            "type": "object",
+            "properties": {
+                "protein_name": {
+                    "type": "string",
+                    "description": "The name of the protein.",
+                },
+                "model_3d": {"type": "boolean", "default": True},
+            },
+            "required": ["protein_name"],
+        },
+        executor=recorder("protein_info.get_sequence_and_3D"),
+    )
+    fibonacci_tool = ToolDefinition(
+        name="get_fibonacci_sequence",
+        description="Generate a Fibonacci sequence up to a specific number of items.",
+        parameters={
+            "type": "object",
+            "properties": {
+                "count": {
+                    "type": "integer",
+                    "description": "The number of items to generate",
+                }
+            },
+            "required": ["count"],
+        },
+        executor=recorder("get_fibonacci_sequence"),
+    )
+    calls = {"n": 0}
+
+    async def mock_llm(messages, tools, tool_choice=None):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return {
+                "content": "",
+                "tool_calls": [
+                    {
+                        "id": "m1",
+                        "name": "find_movie_showing",
+                        "args": {
+                            "location": "San Diego",
+                            "movie": ["Tenet", "No Time To Die"],
+                            "time": ["5 pm", "7:30 pm"],
+                        },
+                    },
+                    {
+                        "id": "p1",
+                        "name": "protein_info.get_sequence_and_3D",
+                        "args": {"protein_name": "human HbA1c", "model_3d": True},
+                    },
+                    {
+                        "id": "p2",
+                        "name": "protein_info.get_sequence_and_3D",
+                        "args": {
+                            "protein_name": "human normal hemoglobin",
+                            "model_3d": True,
+                        },
+                    },
+                    {
+                        "id": "p3",
+                        "name": "protein_info.get_sequence_and_3D",
+                        "args": {"protein_name": "rat hemoglobin", "model_3d": True},
+                    },
+                    {
+                        "id": "f1",
+                        "name": "get_fibonacci_sequence",
+                        "args": {"count": 12},
+                    },
+                ],
+            }
+        return {"content": "已完成", "tool_calls": None}
+
+    loop = AgentLoopV2(
+        mock_llm, [movie_tool, protein_tool, fibonacci_tool], max_iterations=4
+    )
+    result = await loop.run(
+        [
+            {"role": "system", "content": "你是助手"},
+            {
+                "role": "user",
+                "content": (
+                    "Find movie Tenet at 5 pm and No Time To Die at 7:30 pm in San Diego. "
+                    "Get the protein sequence of human HbA1c, normal hemoglobin, and "
+                    "rat hemoglobin and their 3D models. Then get the fibonacci series upto 150."
+                ),
+            },
+        ]
+    )
+    assert result.stop_reason == "completed"
+    movie_calls = [args for name, args in seen if name == "find_movie_showing"]
+    assert len(movie_calls) == 2
+    assert [args["movie"] for args in movie_calls] == [["Tenet"], ["No Time To Die"]]
+    assert [args["time"] for args in movie_calls] == [["5 pm"], ["7:30 pm"]]
+    protein_calls = [
+        args for name, args in seen if name == "protein_info.get_sequence_and_3D"
+    ]
+    assert [args["protein_name"] for args in protein_calls] == [
+        "human HbA1c",
+        "normal hemoglobin",
+        "rat hemoglobin",
+    ]
+    assert [args for name, args in seen if name == "get_fibonacci_sequence"] == [
+        {"count": 150}
+    ]
 
 
 async def test_agent_loop_normalizes_city_country_and_callback_placeholders() -> None:
