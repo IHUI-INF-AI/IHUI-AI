@@ -51,7 +51,7 @@ use windows::Win32::UI::Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindow
 #[cfg(target_os = "windows")]
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DestroyWindow, FindWindowExW, GetClientRect, GetParent, GetWindowLongPtrW,
-    GetWindowRect, SendMessageW, SetParent, SetWindowLongPtrW, SetWindowPos, GWL_STYLE,
+    GetWindowRect, IsIconic, SendMessageW, SetParent, SetWindowLongPtrW, SetWindowPos, GWL_STYLE,
     HWND_TOP, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
     SWP_NOZORDER, SWP_SHOWWINDOW, WINDOW_EX_STYLE, WINDOW_STYLE, WM_NCDESTROY, WM_NOTIFY,
     WS_CAPTION, WS_CHILD, WS_CLIPCHILDREN, WS_CLIPSIBLINGS, WS_MAXIMIZEBOX, WS_MINIMIZEBOX,
@@ -642,6 +642,29 @@ fn container_prefers_overlay_scrollbar(spec: &DockContainer) -> bool {
         || ua.contains("macintosh")
         || ua.contains("mac os x")
         || plat.contains("mac")
+}
+
+/// 容器平台系统栏占用的屏幕可用区域扣减（宽, 高，单位 CSS 像素）。
+/// 真实桌面浏览器不会把 `screen.availHeight` 报成和 `screen.height` 完全相等：
+/// macOS 顶部有菜单栏（典型 25px），Windows 底部任务栏（典型 40px），Linux 桌面面板（典型 27px）；
+/// 移动端无系统任务栏/菜单栏，可用区域等于屏幕区域。平台未指定时按本机宿主 Windows 口径扣减。
+fn container_screen_avail_inset(spec: &DockContainer) -> (u32, u32) {
+    if container_spec_is_mobile(spec) {
+        return (0, 0);
+    }
+    let ua = spec.user_agent.as_deref().unwrap_or("").to_ascii_lowercase();
+    let plat = spec.platform.as_deref().unwrap_or("").to_ascii_lowercase();
+    if ua.contains("macintosh")
+        || ua.contains("mac os x")
+        || plat.contains("mac")
+    {
+        (0, 25)
+    } else if ua.contains("linux") || ua.contains("x11") || plat.contains("linux") || plat.contains("x11")
+    {
+        (0, 27)
+    } else {
+        (0, 40)
+    }
 }
 
 /// 容器是否需要强制 HDR10 显示色彩配置：实测 Windows WebView2 默认把 CSS
@@ -3589,10 +3612,21 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         let prefers_reduced_data_json = serde_json::to_string(&prefers_reduced_data)
             .unwrap_or_else(|_| "null".to_string());
         let mobile_json = if container_spec_is_mobile(spec) { "true" } else { "false" };
+        // 屏幕可用区域（availWidth/availHeight）按平台系统栏扣减，避免和整屏宽高完全相等。
+        let (avail_inset_x, avail_inset_y) = container_screen_avail_inset(spec);
+        let sw_avail = spec
+            .screen_width
+            .map(|v| v.saturating_sub(avail_inset_x).to_string())
+            .unwrap_or_else(|| "null".to_string());
+        let sh_avail = spec
+            .screen_height
+            .map(|v| v.saturating_sub(avail_inset_y).to_string())
+            .unwrap_or_else(|| "null".to_string());
         let screen = r#"(function () {
   if (__ihuiGuard['__ihuiScreenPatched']) return;
   __ihuiGuard['__ihuiScreenPatched'] = true;
   const SW = __SW__, SH = __SH__, DPR = __DPR__, CDEPTH = __CDEPTH__;
+  const AW = __AW__, AH = __AH__;
   const HAS_SCREEN = __HAS_SCREEN__;
   const TOUCH = __TOUCH__, MOBILE = __MOBILE__;
   const COLOR_SCHEME = __COLOR_SCHEME__, REDUCED_MOTION = __REDUCED_MOTION__, CONTRAST = __CONTRAST__;
@@ -3610,8 +3644,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     if (window.Screen && Screen.prototype) {
       def(Screen.prototype, 'width', SW);
       def(Screen.prototype, 'height', SH);
-      def(Screen.prototype, 'availWidth', SW);
-      def(Screen.prototype, 'availHeight', SH);
+      def(Screen.prototype, 'availWidth', AW);
+      def(Screen.prototype, 'availHeight', AH);
       def(Screen.prototype, 'availLeft', 0);
       def(Screen.prototype, 'availTop', 0);
       def(Screen.prototype, 'colorDepth', CDEPTH);
@@ -3622,8 +3656,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     if (window.screen) {
       def(screen, 'width', SW);
       def(screen, 'height', SH);
-      def(screen, 'availWidth', SW);
-      def(screen, 'availHeight', SH);
+      def(screen, 'availWidth', AW);
+      def(screen, 'availHeight', AH);
       def(screen, 'availLeft', 0);
       def(screen, 'availTop', 0);
       def(screen, 'colorDepth', CDEPTH);
@@ -3640,6 +3674,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     try {
       const sdW = SW !== null ? SW : (Number(window.screen && screen.width) || 0);
       const sdH = SH !== null ? SH : (Number(window.screen && screen.height) || 0);
+      const sdAW = AW !== null ? AW : (Number(window.screen && screen.availWidth) || sdW);
+      const sdAH = AH !== null ? AH : (Number(window.screen && screen.availHeight) || sdH);
       const sdDpr = DPR !== null ? DPR : (Number(window.devicePixelRatio) || 1);
       const sdDepth = CDEPTH !== null ? CDEPTH : (Number(window.screen && (screen.colorDepth || screen.pixelDepth)) || 24);
       const sdOrient = sdH > sdW ? 'portrait-primary' : 'landscape-primary';
@@ -3656,8 +3692,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       const detailProps = {
         width: sdW,
         height: sdH,
-        availWidth: sdW,
-        availHeight: sdH,
+        availWidth: sdAW,
+        availHeight: sdAH,
         availLeft: 0,
         availTop: 0,
         left: 0,
@@ -3718,19 +3754,19 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   try { if (window.Window && Window.prototype) def(Window.prototype, 'devicePixelRatio', DPR); } catch (e) {}
   // 真实浏览器外框比视口多一圈边框和顶部标签/地址栏；停靠子窗的 innerWidth 与
   // outerWidth 原本相等，容易被风控判为“自动化/WebView”。同时把窗口坐标归零，
-  // 并与已配置的屏幕宽高保持 outer <= screen，避免出现比屏幕还大的窗口。
+  // 并与已配置的屏幕可用区域保持 outer <= avail，避免出现比可用桌面还大的窗口。
   try {
     const outerW = function () {
       const iw = Number(window.innerWidth) || 0;
       const plus = iw + 16;
-      if (SW === null) return plus;
-      return plus > SW ? Math.max(iw, SW) : plus;
+      if (SW === null || AW === null) return plus;
+      return plus > AW ? Math.max(iw, AW) : plus;
     };
     const outerH = function () {
       const ih = Number(window.innerHeight) || 0;
       const plus = ih + 88;
-      if (SH === null) return plus;
-      return plus > SH ? Math.max(ih, SH) : plus;
+      if (SH === null || AH === null) return plus;
+      return plus > AH ? Math.max(ih, AH) : plus;
     };
     defGet(window, 'outerWidth', outerW);
     defGet(window, 'outerHeight', outerH);
@@ -3962,6 +3998,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
 "#
         .replace("__SW__", &sw)
         .replace("__SH__", &sh)
+        .replace("__AW__", &sw_avail)
+        .replace("__AH__", &sh_avail)
         .replace("__DPR__", &dpr)
         .replace("__CDEPTH__", &color_depth)
         .replace("__HAS_SCREEN__", if has_screen { "true" } else { "false" })
@@ -8236,6 +8274,12 @@ fn clean_container_proxy_password(raw: &str) -> Result<Option<String>, String> {
 /// 给停靠浏览器拼命令行参数：容器配了自定义代理节点时，替换系统代理参数，
 /// 只保留本地回环直连，并强制 WebRTC 不走非代理 UDP（防止真实 IP 经 STUN 泄漏）；
 /// 未配置时完全沿用系统代理策略。
+/// 默认容器的停靠浏览器启动参数。任何共用 `dock-profile` 的隐藏窗（如税局保活窗）
+/// 必须使用逐字相同的参数，否则 WebView2 第二个环境创建必报 0x8007139F。
+pub(crate) fn shared_dock_browser_args() -> String {
+    container_browser_args(None)
+}
+
 fn container_browser_args(container: Option<&DockContainer>) -> String {
     let base = crate::embedded_browser::browser_args_with_extensions();
     let proxy = container.and_then(|c| c.proxy.as_ref());
@@ -8989,6 +9033,10 @@ struct DockTab {
     /// 所属身份容器（独立数据目录）；默认 `default`。
     #[serde(default = "default_container_id")]
     container: String,
+    /// 后台保活专用标签(店铺账号自动登录/续期)：不占用户标签位、不回收、不显示在标签条，
+    /// 用户主动点开时由 switch_tab 提升为普通标签。
+    #[serde(default)]
+    background: bool,
 }
 
 fn default_container_id() -> String {
@@ -9520,8 +9568,14 @@ fn place_host(app: &AppHandle, host: &tauri::Window, rect: DockRect, show: bool)
     };
     let x = x.max(0);
     let y = y.max(0);
-    let w = w.min((cw - x).max(1));
-    let h = h.min((ch - y).max(1));
+    // 主窗最小化时 GetWindowRect/ClientToScreen 读到的是最小化伪矩形，按它裁剪会把
+    // 宿主压成 1px 小窗，之后新建的 WebView2 控制器还会直接失败；此时保留原矩形。
+    let minimized = unsafe { IsIconic(main_hwnd).as_bool() };
+    let (w, h) = if minimized {
+        (w, h)
+    } else {
+        (w.min((cw - x).max(1)), h.min((ch - y).max(1)))
+    };
     // child 坐标就是主窗客户区坐标，不能再加 ClientToScreen 的屏幕原点。
     if !show {
         let _ = host.hide();
@@ -9885,6 +9939,7 @@ fn views(app: &AppHandle) -> Vec<DockTab> {
     let s = state(app);
     s.tabs
         .iter()
+        .filter(|t| !t.background)
         .map(|t| DockTab {
             id: t.id,
             url: t.url.clone(),
@@ -9895,6 +9950,7 @@ fn views(app: &AppHandle) -> Vec<DockTab> {
             pinned: t.pinned,
             discarded: t.discarded,
             container: t.container.clone(),
+            background: false,
         })
         .collect()
 }
@@ -9912,7 +9968,10 @@ fn touch_tab_used(s: &mut DockState, id: u64) {
 
 /// 计入停靠标签上限的标签数：about:blank 是前端首帧占位/弹窗临时空页，不算真实标签。
 fn real_tab_count(s: &DockState) -> usize {
-    s.tabs.iter().filter(|t| t.url != "about:blank").count()
+    s.tabs
+        .iter()
+        .filter(|t| t.url != "about:blank" && !t.background)
+        .count()
 }
 
 /// 后台标签空闲休眠：只休眠非当前、非固定、仍有页面且空闲超过当前设置秒数的标签。
@@ -9935,6 +9994,7 @@ fn discard_idle_tabs(app: &AppHandle) {
                 s.active != Some(t.id)
                     && !t.pinned
                     && !t.discarded
+                    && !t.background
                     && t.url != "about:blank"
                     && (t.url.starts_with("http://") || t.url.starts_with("https://"))
                     && s.last_used_ms.get(&t.id).copied().unwrap_or(now) <= cutoff
@@ -11186,7 +11246,7 @@ fn apply_site_mode_for_url(app: &AppHandle, id: u64, url: &str, reload_if_change
                     );
                     let _ = run_container_cdp_calls(&wv_cdp, vec![call]).await;
                     if reload_if_changed {
-                        std::thread::sleep(Duration::from_millis(80));
+                        tokio::time::sleep(Duration::from_millis(80)).await;
                         let _ = wv_cdp.reload();
                         log::info!(
                             "[embedded-browser-dock] 站点 {key} 已切换为{}版并重载",
@@ -15885,10 +15945,16 @@ fn install_dock_opener_channel(
                 }
                 "close" => {
                     let app2 = app_msg.clone();
+                    // 登录页自己 window.close() 时同样先续期+回写种子,再销毁 webview。
+                    // Cookie 读取在 Windows 主线程会死锁,必须放阻塞线程池执行。
                     tauri::async_runtime::spawn(async move {
-                        if let Some(wv) = app2.get_webview(&tab_label(child_id)) {
-                            let _ = wv.close();
-                        }
+                        let _ = tauri::async_runtime::spawn_blocking(move || {
+                            if let Some(wv) = app2.get_webview(&tab_label(child_id)) {
+                                crate::store_browser::flush_store_tab_before_close(&app2, child_id);
+                                let _ = wv.close();
+                            }
+                        })
+                        .await;
                     });
                     let _ = app_msg.emit_to(
                         "main",
@@ -16241,7 +16307,13 @@ fn install_dock_accelerator(
     _has_font_block: bool,
 ) {}
 
-fn create_tab(app: &AppHandle, url: Url, rect: DockRect, container: &str) -> Result<u64, String> {
+fn create_tab(
+    app: &AppHandle,
+    url: Url,
+    rect: DockRect,
+    container: &str,
+    background: bool,
+) -> Result<u64, String> {
     if !container_exists(app, container) {
         return Err(format!("身份容器不存在: {container}"));
     }
@@ -16265,6 +16337,9 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect, container: &str) -> Res
     // 停靠区共享的度量状态，清掉会把已有标签一起藏掉，而随后的测量又因矩形未变提前
     // 返回，导致新建标签永久停留在隐藏态（页面区全黑）。首次打开时 trusted 本就为
     // false，天然等到第一份可信几何再揭幕，不会闪默认矩形。
+    log::info!(
+        "[embedded-browser-dock] 新建宿位开始 id={id} background={background} container={container}"
+    );
     let host = tauri::WindowBuilder::new(app, host_label.clone())
         .decorations(false)
         // 无边框窗默认带"阴影边框"(tao 的 UNDECORATED_SHADOW)：客户区会被内缩
@@ -16285,7 +16360,7 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect, container: &str) -> Res
     // 建窗成功就先记账：即使下面 add_child 失败、这个 id 进不了 tabs，
     // sweep/close/destroy 也能找到它，不会留下盖住真页面的空壳。
     track_host(app, id);
-    place_host(app, &host, rect, false);
+    log::info!("[embedded-browser-dock] 新建宿位成功 id={id}");
     let token = new_token();
     let app_nav = app.clone();
     let app_load = app.clone();
@@ -16419,7 +16494,7 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect, container: &str) -> Res
                 let app_stall = app.clone();
                 let url_stall = url.clone();
                 tauri::async_runtime::spawn(async move {
-                    std::thread::sleep(Duration::from_millis(12_000));
+                    tokio::time::sleep(Duration::from_millis(12_000)).await;
                     let Some(wv_stall) = app_stall.get_webview(&tab_label(id)) else {
                         return;
                     };
@@ -16491,7 +16566,7 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect, container: &str) -> Res
                             } else {
                                 4000
                             };
-                            std::thread::sleep(Duration::from_millis(delay_ms));
+                            tokio::time::sleep(Duration::from_millis(delay_ms)).await;
                             attempt += 1;
                             if !service_worker_watch_alive(id, watch_gen) {
                                 break;
@@ -16521,10 +16596,16 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect, container: &str) -> Res
                 {
                     let app_seed = app.clone();
                     tauri::async_runtime::spawn(async move {
-                        std::thread::sleep(Duration::from_millis(200));
-                        if let Some(wv_seed) = app_seed.get_webview(&tab_label(id)) {
-                            crate::store_browser::on_browser_page_loaded(&app_seed, id, &wv_seed);
-                        }
+                        tokio::time::sleep(Duration::from_millis(200)).await;
+                        // 页面加载后回写/续期 Cookie 会同步等 WebView2 回执(单次最长 4 秒),
+                        // 绝不能在 Tokio 工作线程上跑，否则 19 个标签一起加载时全部工作线程被占死，
+                        // 连建标签的 oneshot 回执都要排队几十秒。
+                        let _ = tauri::async_runtime::spawn_blocking(move || {
+                            if let Some(wv_seed) = app_seed.get_webview(&tab_label(id)) {
+                                crate::store_browser::on_browser_page_loaded(&app_seed, id, &wv_seed);
+                            }
+                        })
+                        .await;
                     });
                 }
                 // 页面导航完成后 WebView2 会重置 zoom，必须重新按当前宿位缩放。
@@ -16555,7 +16636,7 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect, container: &str) -> Res
                 if url.contains("chinatax.gov.cn") {
                     let app_seed = app.clone();
                     tauri::async_runtime::spawn(async move {
-                        std::thread::sleep(Duration::from_millis(300));
+                        tokio::time::sleep(Duration::from_millis(300)).await;
                         if let Some(wv) = app_seed.get_webview(&tab_label(id)) {
                             crate::tax_session_keepalive::handle_tax_page_loaded(&app_seed, &wv, &url)
                                 .await;
@@ -16605,17 +16686,22 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect, container: &str) -> Res
             pinned: false,
             discarded: false,
             container: container.clone(),
+            background,
         });
-        let prev_active = s.active;
-        s.active = Some(id);
-        // 旧活动标签从这一刻起才算“转入后台”，空闲休眠倒计时必须从切走时开始，
-        // 否则一个看了很久的标签刚切走 1.5 秒就会被误判为闲置超时。
-        if let Some(prev) = prev_active {
-            if prev != id {
-                touch_tab_used(&mut s, prev);
+        if background {
+            touch_tab_used(&mut s, id);
+        } else {
+            let prev_active = s.active;
+            s.active = Some(id);
+            // 旧活动标签从这一刻起才算“转入后台”，空闲休眠倒计时必须从切走时开始，
+            // 否则一个看了很久的标签刚切走 1.5 秒就会被误判为闲置超时。
+            if let Some(prev) = prev_active {
+                if prev != id {
+                    touch_tab_used(&mut s, prev);
+                }
             }
+            touch_tab_used(&mut s, id);
         }
-        touch_tab_used(&mut s, id);
     }
     let scale = in_window(app)
         .ok()
@@ -16650,6 +16736,10 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect, container: &str) -> Res
         ),
     ) {
         Ok(wv) => {
+            // 先 add_child 再把宿位收编为主窗子窗：主窗最小化时，子窗的 WebView2
+            // 控制器创建会以 E_INVALIDARG(参数错误) 失败；放在主窗最小化前仍是独立
+            // 隐藏顶层窗，能正常建 WebView2，之后再由 place_host 挂成子窗。
+            place_host(app, &host, rect, false);
             install_dock_accelerator(app, &wv, id, &container, has_font_block);
             crate::embedded_browser_agent_tools::install_frame_hooks(&wv);
             if let (Ok(pos), Ok(size)) = (wv.position(), wv.size()) {
@@ -16775,9 +16865,41 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect, container: &str) -> Res
             // 必须在首次导航前完成 ServiceWorker 自动附加，否则文档解析期同步注册的
             // 顶层 ServiceWorker 可能抢在 setAutoAttach 之前执行脚本，首屏信标读到宿主值。
             #[cfg(target_os = "windows")]
-            ensure_service_worker_autoattach(app_nav.clone(), id).await;
-            if let Err(e) = wv_nav.navigate(url_nav.clone()) {
-                log::warn!("[embedded-browser-dock] 标签 {id} 容器环境首次导航失败: {e}");
+            {
+                // ServiceWorker 自动附加是首帧前加固项，但 CDP 回执在后台多标签并发建窗时
+                // 可能十几秒才回来；首航绝不能被它无限拖住（税局保活窗 15 秒就超时重建，
+                // 19 个商店标签也会被串成几分钟）。最多等 3 秒，超时继续首航，异步登记仍生效。
+                if tokio::time::timeout(
+                    Duration::from_secs(3),
+                    ensure_service_worker_autoattach(app_nav.clone(), id),
+                )
+                .await
+                .is_err()
+                {
+                    log::debug!("[embedded-browser-dock] 标签 {id} ServiceWorker 自动附加等待超时，继续首航");
+                }
+            }
+            // 商店后台标签:首次导航前先把号池种子写进 Cookie 罐/首帧存储脚本,
+            // 避免无票首跳被平台判匿名并清掉有效 Cookie(Google 等会直接过期旧票)。
+            // 预种内部有 4 秒同步 CDP 回执等待；绝不能占着 Tokio 工作线程阻塞，
+            // 否则 19 个标签的异步首航任务会排队串行，税局保活窗 15 秒都被拖到超时重建。
+            let wv_preseed = wv_nav.clone();
+            let url_preseed = url_nav.clone();
+            let pre = tauri::async_runtime::spawn_blocking(move || {
+                crate::store_browser::preseed_store_tab_before_navigation(
+                    &wv_preseed,
+                    url_preseed.as_str(),
+                )
+            })
+            .await
+            .unwrap_or(0);
+            if pre > 0 {
+                tokio::time::sleep(std::time::Duration::from_millis(400)).await;
+            }
+            log::info!("[embedded-browser-dock] 标签 {id} 首次导航提交 pre={pre} url={url_nav}");
+            match wv_nav.navigate(url_nav.clone()) {
+                Ok(()) => log::info!("[embedded-browser-dock] 标签 {id} 首次导航已投递"),
+                Err(e) => log::warn!("[embedded-browser-dock] 标签 {id} 容器环境首次导航失败: {e}"),
             }
         });
     } else {
@@ -16787,10 +16909,34 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect, container: &str) -> Res
             let label_nav = label.clone();
             let url_nav = url.clone();
             tauri::async_runtime::spawn(async move {
-                ensure_service_worker_autoattach(app_nav.clone(), id).await;
+                // 同首航任务：最多等 3 秒，别让 ServiceWorker 回执拖死普通标签首航。
+                if tokio::time::timeout(
+                    Duration::from_secs(3),
+                    ensure_service_worker_autoattach(app_nav.clone(), id),
+                )
+                .await
+                .is_err()
+                {
+                    log::debug!("[embedded-browser-dock] 标签 {id} ServiceWorker 自动附加等待超时，继续首航");
+                }
                 if let Some(wv_nav) = app_nav.get_webview(&label_nav) {
-                    if let Err(e) = wv_nav.navigate(url_nav.clone()) {
-                        log::warn!("[embedded-browser-dock] 标签 {id} 首次导航失败: {e}");
+                    let wv_preseed = wv_nav.clone();
+                    let url_preseed = url_nav.clone();
+                    let pre = tauri::async_runtime::spawn_blocking(move || {
+                        crate::store_browser::preseed_store_tab_before_navigation(
+                            &wv_preseed,
+                            url_preseed.as_str(),
+                        )
+                    })
+                    .await
+                    .unwrap_or(0);
+                    if pre > 0 {
+                        tokio::time::sleep(std::time::Duration::from_millis(400)).await;
+                    }
+                    log::info!("[embedded-browser-dock] 标签 {id} 首次导航提交 pre={pre} url={url_nav}");
+                    match wv_nav.navigate(url_nav.clone()) {
+                        Ok(()) => log::info!("[embedded-browser-dock] 标签 {id} 首次导航已投递"),
+                        Err(e) => log::warn!("[embedded-browser-dock] 标签 {id} 首次导航失败: {e}"),
                     }
                 }
             });
@@ -16930,7 +17076,7 @@ fn ensure_open(app: &AppHandle, url: Url, rect: Option<DockRect>, announce: bool
     }
 
     let container = active_container_id(app);
-    let id = create_tab(app, url.clone(), rect, &container)?;
+    let id = create_tab(app, url.clone(), rect, &container, false)?;
     {
         let mut s = state(app);
         s.open = true;
@@ -16968,17 +17114,25 @@ pub fn is_open(app: &AppHandle) -> bool {
 
 pub fn has_tabs(app: &AppHandle) -> bool {
     let s = state(app);
-    !s.tabs.is_empty()
+    s.tabs.iter().any(|t| !t.background)
 }
 
 pub fn tab_id_at(app: &AppHandle, index: usize) -> Option<u64> {
     let s = state(app);
-    s.tabs.get(index).map(|t| t.id)
+    s.tabs
+        .iter()
+        .filter(|t| !t.background)
+        .nth(index)
+        .map(|t| t.id)
 }
 
 pub fn tab_ids(app: &AppHandle) -> Vec<u64> {
     let s = state(app);
-    s.tabs.iter().map(|t| t.id).collect()
+    s.tabs
+        .iter()
+        .filter(|t| !t.background)
+        .map(|t| t.id)
+        .collect()
 }
 
 pub fn active_webview(app: &AppHandle) -> Option<Webview> {
@@ -17014,6 +17168,7 @@ pub fn state_json(app: &AppHandle) -> Value {
     let tabs = s
         .tabs
         .iter()
+        .filter(|t| !t.background)
         .map(|t| {
             json!({
                 "id": t.id,
@@ -17840,6 +17995,68 @@ pub(crate) fn new_tab_labelled(
     Some((id, webview_label(id)))
 }
 
+/// 后台保活标签（店铺账号自动登录用）：不激活、不展开工作区、不占用户标签位、
+/// 不进标签条、不被回收。用户主动点开时由 `switch_tab` 提升为普通标签。
+/// 页面加载回调与普通标签完全同一条（种子注入/保活脚本照常工作）。
+/// 异步版新建后台标签：一律把真正的建窗 `WindowBuilder::build`/`add_child` 投到
+/// 主线程执行，调用方（tokio 工作线程）只等结果。后台线程直接建 WebView2 时若
+/// 与前一个标签的页面加载回调撞在一起，会偶发把主线程互等卡死（2026-12-24 实测）。
+pub(crate) async fn new_background_tab_labelled_async(
+    app: AppHandle,
+    url: String,
+    title: Option<String>,
+) -> Option<(u64, String)> {
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    let app_main = app.clone();
+    if app
+        .run_on_main_thread(move || {
+            let res = new_background_tab_labelled(&app_main, url, title);
+            let _ = tx.send(res);
+        })
+        .is_err()
+    {
+        return None;
+    }
+    rx.await.ok().flatten()
+}
+
+pub(crate) fn new_background_tab_labelled(
+    app: &AppHandle,
+    url: String,
+    title: Option<String>,
+) -> Option<(u64, String)> {
+    let container = active_container_id(app);
+    new_background_tab_in_container(app, url, title, &container)
+}
+
+/// 指定身份容器的后台保活标签：税局保活必须固定落默认容器（dock-profile），
+/// 与停靠税局标签共用同一份 Cookie 罐，绝不跟随用户当前切到的其它身份容器。
+pub(crate) fn new_background_tab_in_default_container(
+    app: &AppHandle,
+    url: String,
+    title: Option<String>,
+) -> Option<(u64, String)> {
+    new_background_tab_in_container(app, url, title, DEFAULT_CONTAINER_ID)
+}
+
+fn new_background_tab_in_container(
+    app: &AppHandle,
+    url: String,
+    title: Option<String>,
+    container: &str,
+) -> Option<(u64, String)> {
+    let parsed = Url::parse(&url).ok()?;
+    let rect = rect_of(app);
+    let id = create_tab(app, parsed, rect, container, true).ok()?;
+    if let Some(t) = title {
+        let mut s = state(app);
+        if let Some(tab) = s.tabs.iter_mut().find(|tab| tab.id == id) {
+            tab.title = t;
+        }
+    }
+    Some((id, webview_label(id)))
+}
+
 /// 默认浏览器 / 外部链接入口：在右侧工作区浏览器**新标签**打开 URL，并展开工作区。
 /// 与 [`open_default`]（AI navigate，复用/导航当前标签）不同：外链不覆盖用户
 /// 正在看的页面；也绝不创建独立浏览器窗口（独立窗只能由用户显式「弹出」）。
@@ -17957,7 +18174,9 @@ fn new_tab_with_id_container(
                 let active = s.active;
                 s.tabs
                     .iter()
-                    .filter(|t| t.url != "about:blank" && !t.pinned && Some(t.id) != active)
+                    .filter(|t| {
+                        t.url != "about:blank" && !t.pinned && !t.background && Some(t.id) != active
+                    })
                     .min_by_key(|t| s.last_used_ms.get(&t.id).copied().unwrap_or(0))
                     .map(|t| t.id)
             };
@@ -18005,7 +18224,7 @@ fn new_tab_with_id_container(
             });
         idx.map(|i| s.pending_openers.remove(i).1)
     };
-    let id = create_tab(app, parsed, rect, &container)?;
+    let id = create_tab(app, parsed, rect, &container, false)?;
     if let Some(opener_id) = opener_id {
         {
             let mut s = state(app);
@@ -18060,7 +18279,7 @@ fn materialize_discarded_tab(app: &AppHandle, old_id: u64) -> Result<u64, String
         .map_err(|e| format!("恢复休眠标签地址失败: {e}"))?;
     let prev_trusted = DOCK_GEOMETRY_TRUSTED.load(Ordering::SeqCst);
     let rect = rect_of(app);
-    let new_id = create_tab(app, parsed, rect, &container)?;
+    let new_id = create_tab(app, parsed, rect, &container, false)?;
     {
         let mut s = state(app);
         let new_pos = s
@@ -18129,6 +18348,9 @@ pub fn switch_tab(app: &AppHandle, id: u64) -> Result<(), String> {
         }
         s.active = Some(target);
         s.open = true;
+        if let Some(tab) = s.tabs.iter_mut().find(|t| t.id == target) {
+            tab.background = false;
+        }
         touch_tab_used(&mut s, target);
     }
     apply_rect_to_all(app, rect_of(app));
@@ -18161,15 +18383,20 @@ pub fn close_tab(app: &AppHandle, id: u64) -> Result<(), String> {
         s.tabs
             .iter()
             .find(|t| t.id == id)
-            .map(|t| ClosedTab {
-                url: t.url.clone(),
-                title: t.title.clone(),
-                container: t.container.clone(),
+            .map(|t| {
+                (
+                    ClosedTab {
+                        url: t.url.clone(),
+                        title: t.title.clone(),
+                        container: t.container.clone(),
+                    },
+                    t.background,
+                )
             })
     };
-    if let Some(c) = closed {
-        // 只记真正有页面的标签；空白弹窗/占位不占重开栈。
-        if c.url != "about:blank" && !c.url.is_empty() {
+    if let Some((c, background)) = closed {
+        // 只记真正有页面的普通标签；空白弹窗/占位/后台保活标签不占用户重开栈。
+        if !background && c.url != "about:blank" && !c.url.is_empty() {
             push_closed_tab(c);
         }
     }
@@ -18185,6 +18412,8 @@ pub fn close_tab(app: &AppHandle, id: u64) -> Result<(), String> {
         .lock()
         .unwrap_or_else(|e| e.into_inner())
         .remove(&id);
+    // 关标签前先把店铺账号的会话票转持久并回写号池种子;webview 销毁后再读就晚了。
+    crate::store_browser::flush_store_tab_before_close(app, id);
     close_host(app, id);
     let next = {
         let mut s = state(app);
@@ -18200,13 +18429,19 @@ pub fn close_tab(app: &AppHandle, id: u64) -> Result<(), String> {
         }
         if s.active == Some(id) {
             s.active = old_index
-                .and_then(|idx| s.tabs.get(idx).map(|t| t.id))
-                .or_else(|| s.tabs.last().map(|t| t.id));
+                .and_then(|idx| s.tabs.get(idx).filter(|t| !t.background).map(|t| t.id))
+                .or_else(|| {
+                    s.tabs
+                        .iter()
+                        .rev()
+                        .find(|t| !t.background)
+                        .map(|t| t.id)
+                });
         }
         if let Some(active) = s.active {
             touch_tab_used(&mut s, active);
         }
-        if s.tabs.is_empty() {
+        if !s.tabs.iter().any(|t| !t.background) {
             s.open = false;
         }
         s.active
@@ -18229,7 +18464,7 @@ pub fn close_other_tabs(app: &AppHandle, keep: Option<u64>) -> Result<Value, Str
     let ids: Vec<u64> = state(app)
         .tabs
         .iter()
-        .filter(|t| t.id != keep_id)
+        .filter(|t| t.id != keep_id && !t.background)
         .map(|t| t.id)
         .collect();
     for id in ids {
@@ -18257,7 +18492,12 @@ pub fn close_tabs_to_right(app: &AppHandle, tab_id: Option<u64>) -> Result<Value
             .iter()
             .position(|t| t.id == target)
             .ok_or_else(|| format!("标签 {target} 不存在"))?;
-        s.tabs.iter().skip(index + 1).map(|t| t.id).collect()
+        s.tabs
+            .iter()
+            .skip(index + 1)
+            .filter(|t| !t.background)
+            .map(|t| t.id)
+            .collect()
     };
     for id in ids {
         close_tab(app, id)?;
@@ -18491,20 +18731,6 @@ pub async fn embedded_browser_dock_open(
         .parse()
         .map_err(|e| format!("地址解析失败: {e}"))?;
     let rect = clamp_rect(dock_rect_from_frontend(x, y, width, height, radius.is_some()), &app);
-    // 新前端调用 open 时已带 DOM 实测的完整矩形（含底部圆角），这就是首份权威几何：
-    // 直接记为可信并揭幕。此前这里只写 s.rect 不置 trusted，show_only 会把新标签藏住，
-    // 直到 create_tab 里 5 秒兜底线程才揭开——冷启动首屏因此白白多等 5 秒。
-    if radius.is_some()
-        && x.is_finite()
-        && y.is_finite()
-        && width.is_finite()
-        && height.is_finite()
-        && width >= 80.0
-        && height >= 80.0
-    {
-        DOCK_GEOMETRY_TRUSTED.store(true, Ordering::SeqCst);
-        DOCK_HIDDEN.store(false, Ordering::SeqCst);
-    }
     let should_navigate = navigate.unwrap_or(true);
     {
         let mut s = state(&app);
@@ -20066,20 +20292,24 @@ pub async fn embedded_browser_dock_duplicate_tab(
 
 /// 关闭除保留标签外的其他标签。
 #[tauri::command]
-pub fn embedded_browser_dock_close_other_tabs(
+pub async fn embedded_browser_dock_close_other_tabs(
     app: AppHandle,
     tab_id: Option<u64>,
 ) -> Result<Value, String> {
-    close_other_tabs(&app, tab_id)
+    tauri::async_runtime::spawn_blocking(move || close_other_tabs(&app, tab_id))
+        .await
+        .map_err(|e| format!("关闭其他标签失败: {e}"))?
 }
 
 /// 关闭指定标签右侧的全部标签。
 #[tauri::command]
-pub fn embedded_browser_dock_close_tabs_to_right(
+pub async fn embedded_browser_dock_close_tabs_to_right(
     app: AppHandle,
     tab_id: Option<u64>,
 ) -> Result<Value, String> {
-    close_tabs_to_right(&app, tab_id)
+    tauri::async_runtime::spawn_blocking(move || close_tabs_to_right(&app, tab_id))
+        .await
+        .map_err(|e| format!("关闭右侧标签失败: {e}"))?
 }
 
 /// 按标题/URL/身份容器名搜索标签。
@@ -20118,8 +20348,10 @@ pub async fn embedded_browser_dock_switch_tab(app: AppHandle, id: u64) -> Result
 
 /// 关闭指定的标签页。
 #[tauri::command]
-pub fn embedded_browser_dock_close_tab(app: AppHandle, id: u64) -> Result<(), String> {
-    close_tab(&app, id)
+pub async fn embedded_browser_dock_close_tab(app: AppHandle, id: u64) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || close_tab(&app, id))
+        .await
+        .map_err(|e| format!("关闭标签失败: {e}"))?
 }
 
 /// 标签拖拽排序：只改会话顺序并推送前端，不重建 webview、不丢页面状态。
@@ -20632,6 +20864,53 @@ mod tests {
         assert!(js.contains("0x8DFB"));
         assert!(js.contains("0x846D"));
         assert!(js.contains("Int32Array([caps.viewport, caps.viewport])"));
+    }
+
+    #[test]
+    fn container_screen_avail_area_follows_platform_chrome() {
+        let mut spec = default_container();
+        spec.screen_width = Some(1920);
+        spec.screen_height = Some(1080);
+        // 未指定平台时沿用宿主 Windows 任务栏口径（扣 40px 高度）。
+        assert_eq!(container_screen_avail_inset(&spec), (0, 40));
+        let win_js = container_fingerprint_script(&spec).unwrap();
+        assert!(win_js.contains("const AW = 1920, AH = 1040;"));
+        assert!(win_js.contains("def(Screen.prototype, 'availWidth', AW)"));
+        assert!(win_js.contains("def(Screen.prototype, 'availHeight', AH)"));
+        assert!(win_js.contains("def(screen, 'availWidth', AW)"));
+        assert!(win_js.contains("def(screen, 'availHeight', AH)"));
+        assert!(win_js.contains("availWidth: sdAW"));
+        assert!(win_js.contains("availHeight: sdAH"));
+        assert!(win_js.contains("if (SW === null || AW === null) return plus;"));
+        assert!(win_js.contains("return plus > AH ? Math.max(ih, AH) : plus;"));
+        assert!(!win_js.contains("__AW__"));
+        assert!(!win_js.contains("__AH__"));
+
+        spec.platform = Some("MacIntel".to_string());
+        assert_eq!(container_screen_avail_inset(&spec), (0, 25));
+        let mac_js = container_fingerprint_script(&spec).unwrap();
+        assert!(mac_js.contains("const AW = 1920, AH = 1055;"));
+
+        spec.platform = Some("Win32".to_string());
+        assert_eq!(container_screen_avail_inset(&spec), (0, 40));
+
+        spec.platform = Some("Linux x86_64".to_string());
+        assert_eq!(container_screen_avail_inset(&spec), (0, 27));
+
+        spec.platform = None;
+        spec.user_agent = Some(
+            "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148"
+                .to_string(),
+        );
+        assert_eq!(container_screen_avail_inset(&spec), (0, 0));
+        let mobile_js = container_fingerprint_script(&spec).unwrap();
+        assert!(mobile_js.contains("const AW = 1920, AH = 1080;"));
+
+        let mut height_only = default_container();
+        height_only.screen_height = Some(900);
+        let height_js = container_fingerprint_script(&height_only).unwrap();
+        assert!(height_js.contains("const SW = null, SH = 900,"));
+        assert!(height_js.contains("const AW = null, AH = 860;"));
     }
 
     #[test]
@@ -21928,8 +22207,8 @@ mod tests {
         assert!(win_css.contains("font-family:\"Helvetica\";src:local(\"Consolas\")"));
         assert!(win_css.contains("font-family:\"Times\";src:local(\"Consolas\")"));
         let (min_css, _, _) = container_font_isolation_plan("minimal", &installed, &extra);
-        assert!(min_css.contains("font-family:\"Microsoft YaHei\";src:local(\"Consolas\")"));
         assert!(min_css.contains("font-family:\"Helvetica\";src:local(\"Consolas\")"));
+        assert!(min_css.contains("font-family:\"Microsoft YaHei\";src:local(\"Consolas\")"));
         assert!(!min_css.contains("font-family:\"Segoe UI\""));
     }
 
