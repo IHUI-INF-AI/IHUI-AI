@@ -115,6 +115,7 @@ import {
   resolveStaleModelIds,
   AUTO_DELIST_MAX_RATIO,
   AUTO_DELIST_ABS_FLOOR,
+  workbuddyCreditsPricing,
 } from '../relay-models-sync.js'
 
 afterEach(() => {
@@ -335,6 +336,18 @@ describe('syncRelayProviderModels — 编排与早退', () => {
   it('已存在(onConflict 命中)→ 计 exists 不计 inserted', async () => {
     insertReturning.mockReturnValue([]) // 冲突命中 = 已存在
     fromResults.push([{ id: 48 }])
+    fromResults.push([
+      {
+        id: 100,
+        displayName: 'gpt-x',
+        pointsMultiplier: '1.00',
+        metadata: null,
+        contextLength: null,
+        maxOutputTokens: null,
+        supportsToolCall: null,
+        supportsVision: null,
+      },
+    ]) // 按 lower(model_id) 命中库内已有行
     fromResults.push([]) // 下架子表空
     fromResults.push([])
     const r = await syncRelayProviderModels({
@@ -343,6 +356,86 @@ describe('syncRelayProviderModels — 编排与早退', () => {
     })
     expect(r.inserted).toBe(0)
     expect(r.exists).toBe(1)
+    expect(r.failed).toBe(0)
+  })
+
+  it('workbuddy 积分定价规则:0.03 credits/千 token → 成本 0.0075、售价 0.0225', () => {
+    const p = workbuddyCreditsPricing(0.03)
+    expect(p).not.toBeNull()
+    expect(p!.costInputPricePer1k).toBe('0.007500')
+    expect(p!.costOutputPricePer1k).toBe('0.007500')
+    expect(p!.inputPricePer1k).toBe('0.022500')
+    expect(p!.outputPricePer1k).toBe('0.022500')
+    expect(p!.metadata).toMatchObject({
+      pricingRule: 'workbuddy-credits-x3-v1',
+      upstreamCreditRate: 0.03,
+    })
+    expect(workbuddyCreditsPricing(0)).toBeNull()
+  })
+
+  it('WorkBuddy 付费新模型自动落成本/售价，避免缺定价被准入拦截而不落库', async () => {
+    insertReturning.mockReturnValue([{ id: 214190 }])
+    fromResults.push([{ id: 58 }]) // 父表已存在
+    fromResults.push([]) // 下架子表空
+    fromResults.push([]) // dedup 子表空
+    const r = await syncRelayProviderModels({
+      providerCode: 'workbuddy',
+      fetchDetailedUpstream: async () => ({
+        ok: true,
+        models: [
+          {
+            id: 'hy4.1-flash-paid',
+            name: 'Hy4.1 flash',
+            pointsMultiplier: 0.03,
+            contextLength: 960000,
+            maxOutputTokens: 64000,
+            supportsVision: true,
+            supportsToolCall: true,
+          },
+        ],
+      }),
+    })
+    expect(r.inserted).toBe(1)
+    expect(r.failed).toBe(0)
+    const v = insertValues.find((x) => x.modelId === 'hy4.1-flash-paid')
+    expect(v).toMatchObject({
+      enabled: false,
+      isRelayPublic: false,
+      costInputPricePer1k: '0.007500',
+      costOutputPricePer1k: '0.007500',
+      inputPricePer1k: '0.022500',
+      outputPricePer1k: '0.022500',
+    })
+    expect(v?.metadata).toMatchObject({
+      pricingRule: 'workbuddy-credits-x3-v1',
+      upstreamCreditRate: 0.03,
+    })
+  })
+
+  it('INSERT 返回 0 且无旧行 → 判 failed 并点名未落库，不再伪装 exists', async () => {
+    insertReturning.mockReturnValue([])
+    fromResults.push([{ id: 48 }]) // 父表已存在
+    fromResults.push([]) // 按 lower 查旧行也查不到 → 被准入触发器拒绝
+    fromResults.push([]) // 下架子表空
+    fromResults.push([]) // dedup 子表空
+    const r = await syncRelayProviderModels({
+      providerCode: 'loomy',
+      fetchDetailedUpstream: async () => ({
+        ok: true,
+        models: [
+          {
+            id: 'deepseek-v4.1-flash-1214',
+            name: 'DeepSeek-V4.1-Flash',
+            pointsMultiplier: 5.2,
+            contextLength: 1000000,
+          },
+        ],
+      }),
+    })
+    expect(r.inserted).toBe(0)
+    expect(r.exists).toBe(0)
+    expect(r.failed).toBe(1)
+    expect(r.errors[0]).toContain('未落库')
   })
 
   it('库内大小写不同同名旧行:不指定冲突目标 + lower 命中旧行,补齐元数据计 updated 不计 failed', async () => {
