@@ -1512,20 +1512,23 @@ export function HomeScreen() {
         </ScrollView>
       </BarHaloBlurTarget>
       {/* toodown 返回顶部悬浮按钮:外观与几何一律不在此设定,由 ScrollJumpButton 单一源给出;
-       *  水平居中(2026-12-14 机主定案:全部返回顶部按钮居中),bottom 按底部停靠区实测高度上浮 */}
-      {showBackTop ? (
-        <ScrollJumpButton
-          direction="top"
-          onPress={backToTop}
-          label={t('common.backToTop')}
-          colorScheme={resolvedTheme}
-          style={{
+       *  水平居中(2026-12-14 机主定案:全部返回顶部按钮居中),bottom 按底部停靠区实测高度上浮。
+       *  2026-12-26 真机实证:条件挂载/卸载会在滚动越过阈值时往根容器插入新兄弟节点,Taro 小程序
+       *  scroll-view 因此被重建回顶;改为常驻挂载、仅切 display 显隐,滚动过程不再增删树节点。 */}
+      <ScrollJumpButton
+        direction="top"
+        onPress={backToTop}
+        label={t('common.backToTop')}
+        colorScheme={resolvedTheme}
+        style={[
+          {
             position: 'absolute',
             ...JUMP_CENTER,
             bottom: dockHeight + scrollJumpInsetPx(),
-          }}
-        />
-      ) : null}
+          },
+          showBackTop ? null : { display: 'none' },
+        ]}
+      />
       {/* ModelTypeBar 模型类型选择栏(原对齐 Uniapp BottomActionBar 8 种 model-type-btn 行 44-97)
        *  2026-10-15 用户重构:外挂选择栏整块移除,8 种分类改经 categories props 收进 InputArea
        *  大输入框内「+」左侧(对齐 web 输入卡底栏两行布局);selectedModel 小标签随分类行内嵌 */}

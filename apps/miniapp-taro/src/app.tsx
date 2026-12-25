@@ -68,8 +68,6 @@ registerAiAskOpener((prompt) => {
 void (async () => {
   initCrashReport()
   try {
-    // BUG-41①:生产/真机缺 TARO_APP_API_BASE_URL 直接失败,禁止静默回落 localhost。
-    assertApiBaseConfigured()
     // 初始化 api-client:注入 Taro transport + token provider + baseUrl
     // 使 @ihui/api-client 共享端点可在小程序运行时使用(替代 native fetch)
     // token provider 通过 bindTokenStoreToApiClient 统一接入跨端 TokenStore 契约
@@ -94,6 +92,9 @@ void (async () => {
     }
     // 2026-10-26:主动续期(此前只有 401 兜底;空闲 15 分钟后首次操作必先失败一次)
     startTokenAutoRefresh()
+    // BUG-41①:生产/真机缺配置时仍上报并抛错;放在传输层注册之后,
+    // 避免单个可选配置缺失把整条初始化链打断,导致首页全部接口「操作失败」。
+    assertApiBaseConfigured()
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)
     const stack = err instanceof Error ? err.stack : undefined
