@@ -253,4 +253,73 @@ export function lookupPointsMultiplierForProvider(
 export function inferPointsMultiplier(modelId: string): number {
   return inferPointsMultiplierFromRules(modelId)
 }
+/** 成本表键：完整模型 id 与最后一段裸名都登记，便于号池/平台前缀不同时命中同一模型。 */
+function tokenCostModelKeys(modelId: string): string[] {
+  const normalized = normalizePointsModelId(modelId)
+  if (!normalized) return []
+  const bare = normalized.split('/').pop() || ''
+  return bare && bare !== normalized ? [normalized, bare] : [normalized]
+}
+
+export interface TokenCostPer1kRow {
+  providerCode?: string | null
+  modelId: string
+  costInput: unknown
+  costOutput: unknown
+}
+
+/**
+ * 构造模型采购成本表（分/千 token）。
+ * 同时登记渠道作用域键（p:<provider>|<模型键>）与全局兜底键；渠道作用域内同名模型各自取自己的
+ * 输入/输出较高一侧，绝不跨渠道取最高，避免某一家高价把另一家活动折扣的保底抬高。
+ */
+export function buildTokenCostPer1kMap(rows: ReadonlyArray<TokenCostPer1kRow>): Map<string, number> {
+  const map = new Map<string, number>()
+  const putMax = (key: string, cost: number): void => {
+    const prev = map.get(key) ?? 0
+    if (cost > prev) map.set(key, cost)
+  }
+  for (const row of rows) {
+    const input = Number(row.costInput)
+    const output = Number(row.costOutput)
+    if (!Number.isFinite(input) || !Number.isFinite(output)) continue
+    const cost = Math.max(input, output)
+    if (cost <= 0) continue
+    const provider = (row.providerCode || '').trim().toLowerCase()
+    for (const key of tokenCostModelKeys(row.modelId)) {
+      if (provider) putMax(`p:${provider}|${key}`, cost)
+      putMax(key, cost)
+    }
+  }
+  return map
+}
+
+/**
+ * 查活动保底用的采购成本（分/千 token）。
+ * 传了渠道就只认该渠道自己的成本行；该渠道缺成本时返回 null，不借别家成本压自己的折扣。
+ * 未传渠道（无渠道上下文的历史调用）才走全局兜底。
+ */
+export function lookupTokenCostPer1kFromMap(
+  map: ReadonlyMap<string, number>,
+  modelId: string,
+  displayName?: string | null,
+  providerCode?: string | null,
+): number | null {
+  const candidates = [...tokenCostModelKeys(modelId)]
+  if (displayName) candidates.push(...tokenCostModelKeys(displayName))
+  const provider = (providerCode || '').trim().toLowerCase()
+  if (provider) {
+    for (const key of candidates) {
+      const hit = map.get(`p:${provider}|${key}`)
+      if (hit !== undefined && hit > 0) return hit
+    }
+    return null
+  }
+  for (const key of candidates) {
+    const hit = map.get(key)
+    if (hit !== undefined && hit > 0) return hit
+  }
+  return null
+}
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

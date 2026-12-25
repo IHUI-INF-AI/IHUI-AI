@@ -385,8 +385,8 @@ export function applyPromotionToCatalogGroup(
     } else if (isTokenModel && typeof row.points_multiplier === 'number') {
       const base = row.points_multiplier
       const costPer1k = tokenCostPer1k
-        ? (lookupTokenCostPer1k(tokenCostPer1k, row.id, row.name ?? row.bare_model) ??
-          lookupTokenCostPer1k(tokenCostPer1k, row.bare_model ?? row.id))
+        ? (lookupTokenCostPer1k(tokenCostPer1k, row.id, row.name ?? row.bare_model, row.provider) ??
+          lookupTokenCostPer1k(tokenCostPer1k, row.bare_model ?? row.id, undefined, row.provider))
         : null
       const effective = applyPromotionToMultiplier(base, promo?.discountMultiplier, costPer1k)
       if (effective !== base) {

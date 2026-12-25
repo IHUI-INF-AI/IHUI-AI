@@ -6581,6 +6581,77 @@ def _word_story_text(container: Any) -> str:
     return "\n".join(lines).strip()
 
 
+def _word_story_image_count(container: Any) -> int:
+    from docx.oxml.ns import qn
+
+    try:
+        return sum(1 for _ in container._element.iter(qn("w:drawing")))
+    except Exception:  # noqa: BLE001
+        return 0
+
+
+def _word_clear_story_images(container: Any) -> int:
+    """移除页眉/页脚中的图片运行，保留文字与其他内容。"""
+    from docx.oxml.ns import qn
+
+    removed = 0
+    for paragraph in list(container.paragraphs):
+        for run in list(paragraph.runs):
+            run_elm = run._element
+            if run_elm.find(".//" + qn("w:drawing")) is None and run_elm.find(
+                ".//" + qn("w:pict")
+            ) is None:
+                continue
+            parent = run_elm.getparent()
+            if parent is not None:
+                parent.remove(run_elm)
+                removed += 1
+        remaining = [child for child in paragraph._p if child.tag != qn("w:pPr")]
+        if not remaining and len(list(container.paragraphs)) > 1:
+            parent = paragraph._p.getparent()
+            if parent is not None:
+                parent.remove(paragraph._p)
+    return removed
+
+
+def _word_story_targets(
+    doc: Any, position: str, raw_section: Any, op_index: int, tool: str
+) -> tuple[list[Any] | None, dict[str, Any] | None]:
+    sections = list(doc.sections)
+    if raw_section is not None:
+        if isinstance(raw_section, bool) or not isinstance(raw_section, int):
+            return None, _error(
+                tool,
+                "INVALID_INPUT",
+                f"operations[{op_index}] 的 section 必须是 1 起的节序号",
+                operation=op_index,
+            )
+        if raw_section < 1 or raw_section > len(sections):
+            return None, _error(
+                tool,
+                "INDEX_OUT_OF_RANGE",
+                f"operations[{op_index}] 的 section {raw_section} 超出范围（共 {len(sections)} 节）",
+                operation=op_index,
+            )
+        selected_sections = [sections[raw_section - 1]]
+    else:
+        selected_sections = sections
+    targets: list[Any] = []
+    seen_parts: set[str] = set()
+    for section in selected_sections:
+        story = section.header if position == "header" else section.footer
+        try:
+            _ = story.paragraphs
+            part_key = str(story.part.partname)
+        except Exception:  # noqa: BLE001
+            continue
+        if part_key in seen_parts:
+            continue
+        seen_parts.add(part_key)
+        targets.append(story)
+    return targets, None
+
+
 _WORD_COMMENTS_EXT_RELTYPE = "http://schemas.microsoft.com/office/2011/relationships/commentsExtended"
 _WORD_COMMENTS_EXT_CT = "application/vnd.openxmlformats-officedocument.wordprocessingml.commentsExtended+xml"
 _WORD_W15_NS = "http://schemas.microsoft.com/office/word/2012/wordml"
@@ -8129,6 +8200,8 @@ def _word_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             "footer_distance_cm": section_cm(section.footer_distance),
             "header_text": _word_story_text(section.header),
             "footer_text": _word_story_text(section.footer),
+            "header_image_count": _word_story_image_count(section.header),
+            "footer_image_count": _word_story_image_count(section.footer),
             "different_first_page": different_first_page,
             "first_page_header_text": first_page_header_text,
             "first_page_footer_text": first_page_footer_text,
@@ -8452,6 +8525,7 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
     endnotes_deleted = 0
     table_of_contents_inserted = 0
     table_cells_merged = 0
+    header_footer_images_set = 0
 
     def word_image_at(raw_index: Any, operation_index: int) -> tuple[Any | None, dict[str, Any] | None]:
         if raw_index is None:
@@ -11432,6 +11506,144 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             compare_inserted += compare_stats["inserted"]
             compare_deleted += compare_stats["deleted"]
             compare_unchanged += compare_stats["unchanged"]
+        elif op == "set_header_footer_image":
+            from docx.enum.text import WD_ALIGN_PARAGRAPH as WD_ALIGN
+            from docx.oxml.ns import qn
+            from docx.shared import Cm
+            from PIL import Image
+
+            allowed_keys = {"op", "position", "image_path", "width", "height", "align", "section", "clear"}
+            unknown_keys = set(raw_op) - allowed_keys
+            if unknown_keys:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 含未知字段: {sorted(unknown_keys)}",
+                    operation=op_index,
+                )
+            story_position = _as_text(raw_op.get("position") or "header").strip().lower()
+            if story_position not in {"header", "footer"}:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 position 仅支持 header/footer",
+                    operation=op_index,
+                )
+            clear_flag = raw_op.get("clear", False)
+            if not isinstance(clear_flag, bool):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 clear 必须是布尔值", operation=op_index
+                )
+            raw_image = _as_text(raw_op.get("image_path") or "").strip()
+            if not raw_image and not clear_flag:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 需要 image_path，或传 clear=true 清除已有图片",
+                    operation=op_index,
+                )
+            image_abs = None
+            pixel_w = pixel_h = 0
+            width_cm: float | None = None
+            height_cm: float | None = None
+            align_map = {"left": WD_ALIGN.LEFT, "center": WD_ALIGN.CENTER, "right": WD_ALIGN.RIGHT}
+            align_key = _as_text(raw_op.get("align") or "center").strip().lower()
+            if align_key not in align_map:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 align 仅支持 left/center/right",
+                    operation=op_index,
+                )
+            if raw_image:
+                image_abs, err = _resolve_read_path(
+                    {"path": raw_image, "__tool_name": tool},
+                    "path",
+                    frozenset({".png", ".jpg", ".jpeg"}),
+                    tool,
+                )
+                if err:
+                    return err
+                try:
+                    with Image.open(str(image_abs)) as img:
+                        pixel_w, pixel_h = img.size
+                except Exception as exc:  # noqa: BLE001
+                    return _error(tool, "READ_FAILED", f"图片无法读取: {exc}", operation=op_index)
+                if pixel_w <= 0 or pixel_h <= 0:
+                    return _error(tool, "READ_FAILED", "图片尺寸无效", operation=op_index)
+
+                def parse_header_image_size(key: str) -> tuple[float | None, dict[str, Any] | None]:
+                    if key not in raw_op or raw_op.get(key) is None:
+                        return None, None
+                    raw_size = raw_op.get(key)
+                    if isinstance(raw_size, bool):
+                        return None, _error(
+                            tool, "INVALID_INPUT", f"operations[{op_index}] 的 {key} 必须是数字（厘米）", operation=op_index
+                        )
+                    try:
+                        value = float(raw_size)
+                    except (TypeError, ValueError, OverflowError):
+                        return None, _error(
+                            tool, "INVALID_INPUT", f"operations[{op_index}] 的 {key} 必须是数字（厘米）", operation=op_index
+                        )
+                    if value != value or value in (float("inf"), float("-inf")) or value < 0.5 or value > 30:
+                        return None, _error(
+                            tool,
+                            "INDEX_OUT_OF_RANGE",
+                            f"operations[{op_index}] 的 {key} 需在 0.5-30 之间（厘米）",
+                            operation=op_index,
+                        )
+                    return value, None
+
+                width_raw_cm, err = parse_header_image_size("width")
+                if err:
+                    return err
+                height_raw_cm, err = parse_header_image_size("height")
+                if err:
+                    return err
+                width_cm, height_cm = width_raw_cm, height_raw_cm
+                if width_cm is None and height_cm is None:
+                    natural_w_cm = max(0.05, pixel_w / 96.0 * 2.54)
+                    natural_h_cm = max(0.05, pixel_h / 96.0 * 2.54)
+                    scale = min(1.0, 10.0 / natural_w_cm, 4.0 / natural_h_cm)
+                    width_cm = round(natural_w_cm * scale, 2)
+                    height_cm = round(natural_h_cm * scale, 2)
+            targets, err = _word_story_targets(
+                doc, story_position, raw_op.get("section"), op_index, tool
+            )
+            if err:
+                return err
+            if not targets:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 未找到可设置的页眉或页脚",
+                    operation=op_index,
+                )
+            for story in targets:
+                _word_clear_story_images(story)
+                if image_abs is not None:
+                    story_paragraphs = list(story.paragraphs)
+                    target_paragraph = next(
+                        (
+                            paragraph
+                            for paragraph in story_paragraphs
+                            if not paragraph.text.strip()
+                            and paragraph._p.find(qn("w:drawing")) is None
+                        ),
+                        None,
+                    )
+                    if target_paragraph is None:
+                        target_paragraph = story.add_paragraph()
+                    target_paragraph.alignment = align_map[align_key]
+                    picture_run = target_paragraph.add_run()
+                    picture_kwargs: dict[str, Any] = {}
+                    if width_cm is not None:
+                        picture_kwargs["width"] = Cm(width_cm)
+                    if height_cm is not None:
+                        picture_kwargs["height"] = Cm(height_cm)
+                    picture_run.add_picture(str(image_abs), **picture_kwargs)
+            header_footer_images_set += 1
         elif op == "set_watermark":
             raw_text = raw_op.get("text")
             watermark_text = _as_text(raw_text).strip()
@@ -12317,6 +12529,7 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         table_of_contents_inserted=table_of_contents_inserted,
         table_of_contents_count=len(_word_toc_out(doc)),
         table_cells_merged=table_cells_merged,
+        header_footer_images_set=header_footer_images_set,
         hyperlink_count=len(_word_hyperlinks_out(doc)),
         comment_count=len(list(doc.comments)),
         image_count=len(doc.inline_shapes),
@@ -13660,6 +13873,7 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 "fill_transparency",
                 "line_color",
                 "line_width",
+                "line_dash",
                 "line_transparency",
                 "shadow",
                 "line_spacing",
@@ -13730,6 +13944,30 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     return _error(
                         tool, "INVALID_INPUT", f"operations[{op_index}] 的 line_width 需在 0.25-20 之间（磅）", operation=op_index
                     )
+            line_dash = None
+            if raw_op.get("line_dash") is not None:
+                from pptx.enum.dml import MSO_LINE_DASH_STYLE
+
+                dash_map = {
+                    "solid": MSO_LINE_DASH_STYLE.SOLID,
+                    "dash": MSO_LINE_DASH_STYLE.DASH,
+                    "dot": MSO_LINE_DASH_STYLE.SQUARE_DOT,
+                    "square_dot": MSO_LINE_DASH_STYLE.SQUARE_DOT,
+                    "round_dot": MSO_LINE_DASH_STYLE.ROUND_DOT,
+                    "dash_dot": MSO_LINE_DASH_STYLE.DASH_DOT,
+                    "dash_dot_dot": MSO_LINE_DASH_STYLE.DASH_DOT_DOT,
+                    "long_dash": MSO_LINE_DASH_STYLE.LONG_DASH,
+                    "long_dash_dot": MSO_LINE_DASH_STYLE.LONG_DASH_DOT,
+                }
+                dash_key = _as_text(raw_op.get("line_dash")).strip().lower()
+                if dash_key not in dash_map:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 line_dash 仅支持 solid/dash/dot/square_dot/round_dot/dash_dot/dash_dot_dot/long_dash/long_dash_dot",
+                        operation=op_index,
+                    )
+                line_dash = dash_map[dash_key]
             fill_transparency: float | None = None
             if raw_op.get("fill_transparency") is not None:
                 raw_transparency = raw_op.get("fill_transparency")
@@ -13969,6 +14207,15 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 shape.line.fill.background()
             elif line_hex is not None:
                 shape.line.color.rgb = RGBColor.from_string(line_hex)
+            if line_dash is not None:
+                if line_none:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 不能在 line_color 为 none 时设置 line_dash",
+                        operation=op_index,
+                    )
+                shape.line.dash_style = line_dash
 
             from pptx.oxml.ns import qn
             from pptx.oxml.xmlchemy import OxmlElement
@@ -17151,6 +17398,7 @@ def _word_edit_tool() -> MCPTool:
             "set_page_border（设置页面边框：borders 同段落边框规则，可用 section 指定第几节（从 1 起，缺省全部节），offset_from 支持 page/text）/ "
             "set_page_background（设置页面背景色：color 为 6 位十六进制颜色或 none 清除）/ "
             "set_watermark（设置或清除每页文字水印：text 水印文字，空字符串清除已有水印；可选 color 6 位十六进制默认 C0C0C0、opacity 0-100 默认 50、rotation -180 到 180 默认 -45、font_size 6-300 磅默认 72）/ "
+            "set_header_footer_image（设置或清除页眉/页脚图片：position 支持 header 默认或 footer，image_path 为本地 PNG/JPG（传新图会替换已有页眉页脚图片），可设 width/height 厘米 0.5-30、align 支持 left/center/right 默认 center、section 指定第几节（从 1 起，缺省全部节），clear 传 true 可仅清除已有图片）/ "
             "set_track_changes（开关修订模式：enabled 布尔值）/ track_replace（带修订留痕替换文字：find、replace 默认空串、scope 可选 all/body/tables、author 默认 AI助手；生成 w:del 删除与 w:ins 插入修订，原文字样式保留）/ accept_changes（接受文档全部修订）/ reject_changes（拒绝文档全部修订并还原原文）/ compare_document（把当前文档视为修订稿、compare_path 指向原稿，按段落差异写入修订标记，可设 author 默认 IHUI 文档比较）/ "
             "add_footnote（在指定非空段落末尾插入脚注：index、text 脚注内容）/ update_footnote（按 id 修改脚注内容 text）/ delete_footnote（按 id 删除脚注及正文引用）/ add_endnote（在指定非空段落末尾插入尾注：index、text 尾注内容）/ update_endnote（按 id 修改尾注内容 text）/ delete_endnote（按 id 删除尾注及正文引用）/ "
             "add_image（插入本地 PNG/JPG：image_path、width/height 厘米 0.5-30、align、caption 图注、index 指定插在非空段落前，缺省追加末尾）/ "
@@ -17197,6 +17445,8 @@ def _word_edit_tool() -> MCPTool:
                         "{op:'set_page_border',borders:{top:{style:'double',size:1.5,color:'1F4E79'},bottom:{style:'double',size:1.5,color:'1F4E79'}},offset_from:'page'},"
                         "{op:'set_page_background',color:'F7F9FC'},"
                         "{op:'set_watermark',text:'内部机密',color:'C0C0C0',opacity:35,rotation:-45,font_size:60},"
+                        "{op:'set_header_footer_image',position:'header',image_path:'logo.png',width:3,align:'center'},"
+                        "{op:'set_header_footer_image',position:'footer',clear:true},"
                         "{op:'add_image',image_path:'chart.png',width:12,align:'center',caption:'图 1 销售趋势'},"
                         "{op:'set_image_size',index:0,width:8},"
                         "{op:'set_image_crop',index:0,crop:{left:10,right:5,top:2,bottom:3}},"
@@ -17262,7 +17512,7 @@ def _ppt_edit_tool() -> MCPTool:
         description=(
             "原地编辑已有 PowerPoint(.pptx)：先用 ppt_read 看清 slide/shape 索引，再用 operations 批次修改。"
             "支持 set_shape_text（文本框按换行分段，保留首段字体与原项目符号）、"
-            "set_shape_style（文本框/形状设填充色、填充透明度 fill_transparency 0-100、边框色/粗细/透明度 line_transparency 0-100、阴影开关 shadow、字体色/字号/加粗/斜体、水平与垂直对齐、段落行距 line_spacing 0.5-5、段前/段后间距 space_before/space_after 0-200 磅、项目符号 bullet 布尔值或单个字符与符号颜色 bullet_color，颜色填 none 清除）、"
+            "set_shape_style（文本框/形状设填充色、填充透明度 fill_transparency 0-100、边框色/粗细/透明度 line_transparency 0-100、边框虚线样式 line_dash 支持 solid/dash/dot/square_dot/round_dot/dash_dot/dash_dot_dot/long_dash/long_dash_dot、阴影开关 shadow、字体色/字号/加粗/斜体、水平与垂直对齐、段落行距 line_spacing 0.5-5、段前/段后间距 space_before/space_after 0-200 磅、项目符号 bullet 布尔值或单个字符与符号颜色 bullet_color，颜色填 none 清除）、"
             "set_table_cell、set_table_cell_style（表格单元格填充色或 none、字体色/字号/加粗/斜体、水平与垂直对齐）、set_table_cell_margins（单元格内边距 margins：left/right/top/bottom 英寸 0-3）、merge_table_cells（合并连续单元格：row/col 起点、row_span/col_span 行数与列数）、set_table_row_height、set_table_column_width、"
             "add_table_row（在指定位置插入或末尾追加行，可设行高与各行初值）、delete_table_row、add_table_column（插入列，可设列宽与各行初值）、delete_table_column、set_notes、"
             "set_slide_background（设置指定页纯色背景 color，填 none 清除）、set_slide_transition（设置或清除切换动画：effect 支持 none/fade/push/wipe/cover，speed 支持 slow/med/fast，push/wipe/cover 可设 direction left/right/up/down）、"
