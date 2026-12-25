@@ -274,6 +274,7 @@ from .multi_action_guard import (
     travel_route_locations,
     trim_post_write_readonly,
     trim_unsolicited_api_mutations,
+    trim_unsolicited_parent_navigation,
     tweet_args_from_goal,
     twitter_credentials_from_text,
 )
@@ -13903,6 +13904,9 @@ class AgentLoopV2:
                     tool_calls,
                     self._run_goal,
                     str(getattr(self, "_current_folder", "") or ""),
+                )
+                tool_calls = trim_unsolicited_parent_navigation(
+                    tool_calls, self._run_goal
                 )
                 tool_calls = normalize_tire_navigation_calls(
                     tool_calls,
