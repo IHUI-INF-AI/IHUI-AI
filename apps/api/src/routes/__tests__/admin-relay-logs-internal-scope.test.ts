@@ -22,13 +22,25 @@ vi.mock('../../db/index.js', () => ({
     select: () => {
       const q = {
         from: () => q,
+        leftJoin: () => q,
         where: (cond: unknown) => {
           state.whereConds.push(cond)
           return q
         },
         groupBy: () => q,
         orderBy: () => q,
-        limit: () => Promise.resolve(state.results.shift() ?? []),
+        limit: () => {
+          const terminal = {
+            offset: () => Promise.resolve(state.results.shift() ?? []),
+            then: (
+              resolve: (v: unknown) => unknown,
+              reject: (e: unknown) => unknown,
+            ) => Promise.resolve(state.results.shift() ?? []).then(resolve, reject),
+          }
+          return terminal
+        },
+        then: (resolve: (v: unknown) => unknown, reject: (e: unknown) => unknown) =>
+          Promise.resolve(state.results.shift() ?? []).then(resolve, reject),
       }
       return q
     },
@@ -112,5 +124,32 @@ describe('admin relay logs external scope', () => {
     expect(built.sql).toContain('role_id, 0) >= 1')
     expect(built.params).toContain('^(e2e|test_e2e|zz-e2e|vshot|rt-local-bench)')
     expect(built.sql).not.toContain('and and')
+  })
+
+  it('调用明细 scope=external 只查对外业务调用', async () => {
+    state.results.push([], [{ c: 0 }])
+    const res = await app.inject({ method: 'GET', url: '/api/admin/relay/logs?scope=external' })
+    expect(res.statusCode).toBe(200)
+    expect(state.whereConds).toHaveLength(2)
+    for (const cond of state.whereConds) {
+      const built = dialect.sqlToQuery(cond as never)
+      expect(built.sql).toContain('internalTest')
+      expect(built.sql).toContain('isTestCall')
+      expect(built.sql).toContain('is_system_admin = true')
+      expect(built.sql).toContain('is distinct from')
+    }
+  })
+
+  it('调用明细 scope=internal 只查内部自用调用', async () => {
+    state.results.push([], [{ c: 0 }])
+    const res = await app.inject({ method: 'GET', url: '/api/admin/relay/logs?scope=internal' })
+    expect(res.statusCode).toBe(200)
+    expect(state.whereConds).toHaveLength(2)
+    for (const cond of state.whereConds) {
+      const built = dialect.sqlToQuery(cond as never)
+      expect(built.sql).toContain("= 'true'")
+      expect(built.sql).toContain('exists (select 1 from users u')
+      expect(built.sql).toContain('is_system_admin = true')
+    }
   })
 })

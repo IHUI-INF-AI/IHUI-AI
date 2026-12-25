@@ -31,7 +31,10 @@ import { redactCredentialText } from '../../plugins/log-sanitizer.js'
 import { toSafeCount } from '../../utils/safe-count.js'
 import { buildSensitiveKeySet, sanitizeData } from '../../plugins/response-sanitizer.js'
 import { sumRelayCostCentsSql } from '../../services/relay-cost.js'
-import { externalLlmCallCondition } from '../../services/external-business-scope.js'
+import {
+  externalLlmCallCondition,
+  internalLlmCallCondition,
+} from '../../services/external-business-scope.js'
 
 const listQuerySchema = paginationSchema.extend({
   userId: z.transform(emptyToUndefined).pipe(z.uuid().optional()),
@@ -71,6 +74,8 @@ const listQuerySchema = paginationSchema.extend({
   ),
   /** 返回原始日志(不脱敏),仅 admin(roleId>=1)可用 */
   raw: z.transform(emptyToUndefined).pipe(z.string().optional()),
+  /** 调用口径:all=全量原始日志(默认)，external=仅对外业务，internal=仅内部自用 */
+  scope: z.transform(emptyToUndefined).pipe(z.enum(['all', 'external', 'internal']).optional()),
 })
 
 /** 错误聚类查询 schema(仅支持时间范围筛选)*/
@@ -235,9 +240,14 @@ const relayLogsRoutes: FastifyPluginAsync = async (server) => {
       minCost,
       maxCost,
       raw,
+      scope,
     } = q.data
 
     const conds: SQL[] = []
+    if (scope === 'external')
+      conds.push(externalLlmCallCondition(llmCallLogs.metadata, llmCallLogs.userId))
+    else if (scope === 'internal')
+      conds.push(internalLlmCallCondition(llmCallLogs.metadata, llmCallLogs.userId))
     if (userId) conds.push(eq(llmCallLogs.userId, userId))
     if (model) conds.push(eq(llmCallLogs.model, model))
     if (status) conds.push(eq(llmCallLogs.status, status))
