@@ -12,6 +12,7 @@ import {
   evaluateFilingOfficialReadiness,
   filingScriptKey,
   findForbiddenFilingStep,
+  isReturnAutoCheckOkForCurrentTask,
   isUncertainOfficialRun,
   normalizeTaxPageScan,
   planOfficialBatch,
@@ -394,6 +395,45 @@ describe('多张申报表批量自动报送选单', () => {
     await expect(runFilingOfficialBatch({ confirm: false })).rejects.toMatchObject({
       errorCode: 'FILING_OFFICIAL_CONFIRM_REQUIRED',
     })
+  })
+})
+
+describe('申报表自动报送前按当前任务金额实时复核', () => {
+  const liveRow = {
+    formCode: 'GENERIC_TEST',
+    taxType: 'OTHER',
+    period: '2026-Q4',
+    taxableBase: '100.00',
+    taxAmount: '10.00',
+    payload: {
+      lines: [
+        { code: 'taxable_base', name: '计税依据', amount: '100.00' },
+        { code: 'tax_amount', name: '应纳税额', amount: '10.00' },
+      ],
+      totals: { taxableBase: '100.00', taxAmount: '10.00' },
+    },
+  }
+
+  it('任务当前金额与申报表一致时实时复核通过', () => {
+    expect(
+      isReturnAutoCheckOkForCurrentTask(liveRow, { taxableBase: '100', taxAmount: '10' }),
+    ).toBe(true)
+  })
+
+  it('任务金额生成后被改动时旧申报表实时复核不通过', () => {
+    expect(
+      isReturnAutoCheckOkForCurrentTask(liveRow, { taxableBase: '100', taxAmount: '20' }),
+    ).toBe(false)
+    expect(
+      isReturnAutoCheckOkForCurrentTask(liveRow, { taxableBase: '120', taxAmount: '10' }),
+    ).toBe(false)
+  })
+
+  it('任务不存在或金额缺失时拒绝通过实时复核', () => {
+    expect(isReturnAutoCheckOkForCurrentTask(liveRow, null)).toBe(false)
+    expect(isReturnAutoCheckOkForCurrentTask(liveRow, { taxableBase: null, taxAmount: '10' })).toBe(
+      false,
+    )
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
