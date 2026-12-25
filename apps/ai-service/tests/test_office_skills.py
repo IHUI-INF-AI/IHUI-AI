@@ -6687,7 +6687,7 @@ async def test_ppt_edit_add_chart(office_dir: Path):
     }
     bad_cases = [
         ({**base_chart, "chart_type": None}, "INVALID_INPUT"),
-        ({**base_chart, "chart_type": "radar"}, "INVALID_INPUT"),
+        ({**base_chart, "chart_type": "waterfall"}, "INVALID_INPUT"),
         ({**base_chart, "categories": []}, "INVALID_INPUT"),
         ({**base_chart, "categories": "一二"}, "INVALID_INPUT"),
         ({**base_chart, "categories": ["一", None]}, "INVALID_INPUT"),
@@ -13237,6 +13237,151 @@ async def test_excel_add_chart_extended_types(office_dir: Path):
         }
     )
     assert bad["ok"] is False and bad["errorCode"] == "INVALID_INPUT"
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
+async def test_ppt_add_chart_extended_types_and_stacked(office_dir: Path):
+    path = office_dir / "ppt-chart-types.pptx"
+    created = await office._ppt_create(
+        {"path": str(path), "title": "图表类型", "slides": [{"title": "扩展图表", "bullets": []}]}
+    )
+    assert created["ok"] is True, created
+    added = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "add_chart",
+                    "slide": 0,
+                    "chart_type": "area",
+                    "categories": ["1月", "2月", "3月"],
+                    "series": [{"name": "销售额", "values": [10, 20, 30]}, {"name": "成本", "values": [5, 8, 12]}],
+                    "title": "面积图",
+                    "left": 0.5,
+                    "top": 1.2,
+                    "width": 4.5,
+                    "height": 3,
+                },
+                {
+                    "op": "add_chart",
+                    "slide": 0,
+                    "chart_type": "radar",
+                    "categories": ["速度", "质量", "成本", "服务"],
+                    "series": [{"name": "方案A", "values": [4, 5, 3, 4]}],
+                    "title": "雷达图",
+                    "left": 5.2,
+                    "top": 1.2,
+                    "width": 4.3,
+                    "height": 3,
+                },
+                {
+                    "op": "add_chart",
+                    "slide": 0,
+                    "chart_type": "doughnut",
+                    "categories": ["销售", "技术"],
+                    "series": [{"name": "占比", "values": [60, 40]}],
+                    "title": "圆环图",
+                    "left": 0.5,
+                    "top": 4.4,
+                    "width": 4.5,
+                    "height": 3,
+                },
+                {
+                    "op": "add_chart",
+                    "slide": 0,
+                    "chart_type": "column_stacked",
+                    "categories": ["Q1", "Q2"],
+                    "series": [{"name": "线上", "values": [10, 15]}, {"name": "线下", "values": [5, 7]}],
+                    "title": "堆积柱形图",
+                    "left": 5.2,
+                    "top": 4.4,
+                    "width": 4.3,
+                    "height": 3,
+                },
+            ],
+        }
+    )
+    assert added["ok"] is True, added
+    read_after = await office._ppt_read({"path": str(path)})
+    charts = [shape for shape in read_after["slides"][0]["shapes"] if shape.get("kind") == "chart"]
+    chart_types = {shape["title"]: shape["chart_type"] for shape in charts}
+    assert chart_types["面积图"] == "area"
+    assert chart_types["雷达图"] == "radar"
+    assert chart_types["圆环图"] == "doughnut"
+    assert chart_types["堆积柱形图"] == "column_stacked"
+    doughnut_chart = next(shape for shape in charts if shape["title"] == "圆环图")
+    assert len(doughnut_chart["series"]) == 1
+    assert doughnut_chart["series"][0]["name"] == "占比"
+    assert doughnut_chart["series"][0]["values"] == [60, 40]
+    area_chart = next(shape for shape in charts if shape["title"] == "面积图")
+    assert area_chart["categories"] == ["1月", "2月", "3月"]
+    assert len(area_chart["series"]) == 2
+    stacked_chart = next(shape for shape in charts if shape["title"] == "堆积柱形图")
+    assert stacked_chart["chart_type"] == "column_stacked"
+    assert len(stacked_chart["series"]) == 2
+
+    # 修改圆环图数据仍只允许一组系列
+    updated = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_chart_data",
+                    "slide": 0,
+                    "shape": doughnut_chart["shape"],
+                    "categories": ["销售", "技术", "行政"],
+                    "series": [{"name": "占比", "values": [50, 30, 20]}],
+                }
+            ],
+        }
+    )
+    assert updated["ok"] is True, updated
+    read_updated = await office._ppt_read({"path": str(path)})
+    updated_doughnut = next(
+        shape for shape in read_updated["slides"][0]["shapes"] if shape.get("title") == "圆环图"
+    )
+    assert len(updated_doughnut["series"]) == 1
+    assert updated_doughnut["series"][0]["name"] == "占比"
+    assert updated_doughnut["series"][0]["values"] == [50, 30, 20]
+
+    before = path.read_bytes()
+    bad_cases = [
+        (
+            {
+                "op": "add_chart",
+                "slide": 0,
+                "chart_type": "doughnut",
+                "categories": ["A", "B"],
+                "series": [{"name": "甲", "values": [1, 2]}, {"name": "乙", "values": [2, 3]}],
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_data",
+                "slide": 0,
+                "shape": doughnut_chart["shape"],
+                "categories": ["A", "B"],
+                "series": [{"name": "甲", "values": [1, 2]}, {"name": "乙", "values": [2, 3]}],
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "add_chart",
+                "slide": 0,
+                "chart_type": "waterfall",
+                "categories": ["A", "B"],
+                "series": [{"name": "甲", "values": [1, 2]}],
+            },
+            "INVALID_INPUT",
+        ),
+    ]
+    for op, code in bad_cases:
+        bad = await office._ppt_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
     assert path.read_bytes() == before
 
 
