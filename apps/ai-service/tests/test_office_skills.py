@@ -9644,6 +9644,514 @@ async def test_ppt_picture_crop_read_and_edit(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_word_even_page_header_footer(office_dir: Path):
+    from docx import Document
+
+    path = office_dir / "even-page-header-footer.docx"
+    created = await office._word_create(
+        {"path": str(path), "title": "奇偶页页眉页脚", "blocks": [{"type": "paragraph", "text": "正文内容"}]}
+    )
+    assert created["ok"] is True, created
+    initial = await office._word_read({"path": str(path)})
+    assert initial["odd_and_even_pages"] is False
+    assert initial["sections"][0]["even_page_header_text"] == ""
+    assert initial["sections"][0]["even_page_footer_text"] == ""
+
+    auto_enabled = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_page_setup",
+                    "even_page_header_text": "偶数页页眉",
+                    "even_page_footer_text": "偶数页页脚 {page}",
+                }
+            ],
+        }
+    )
+    assert auto_enabled["ok"] is True, auto_enabled
+    after = await office._word_read({"path": str(path)})
+    assert after["odd_and_even_pages"] is True
+    assert after["sections"][0]["even_page_header_text"] == "偶数页页眉"
+    assert after["sections"][0]["even_page_footer_text"] == "偶数页页脚 {page}"
+    raw_doc = Document(str(path))
+    assert raw_doc.settings.odd_and_even_pages_header_footer is True
+    assert raw_doc.sections[0].even_page_header.paragraphs[0].text == "偶数页页眉"
+    assert "PAGE" in raw_doc.sections[0].even_page_footer._element.xml
+    del raw_doc
+
+    partial = await office._word_edit(
+        {"path": str(path), "operations": [{"op": "set_page_setup", "even_page_footer_text": "新偶数页脚"}]}
+    )
+    assert partial["ok"] is True, partial
+    after_partial = await office._word_read({"path": str(path)})
+    assert after_partial["odd_and_even_pages"] is True
+    assert after_partial["sections"][0]["even_page_header_text"] == "偶数页页眉"
+    assert after_partial["sections"][0]["even_page_footer_text"] == "新偶数页脚"
+
+    disabled = await office._word_edit(
+        {"path": str(path), "operations": [{"op": "set_page_setup", "odd_and_even_pages": False}]}
+    )
+    assert disabled["ok"] is True, disabled
+    after_disabled = await office._word_read({"path": str(path)})
+    assert after_disabled["odd_and_even_pages"] is False
+    assert after_disabled["sections"][0]["even_page_header_text"] == ""
+    assert after_disabled["sections"][0]["even_page_footer_text"] == ""
+
+    reenabled = await office._word_edit(
+        {"path": str(path), "operations": [{"op": "set_page_setup", "odd_and_even_pages": True}]}
+    )
+    assert reenabled["ok"] is True, reenabled
+    after_reenabled = await office._word_read({"path": str(path)})
+    assert after_reenabled["odd_and_even_pages"] is True
+    assert after_reenabled["sections"][0]["even_page_header_text"] == "偶数页页眉"
+    assert after_reenabled["sections"][0]["even_page_footer_text"] == "新偶数页脚"
+
+    two_path = office_dir / "even-page-two-sections.docx"
+    two_doc = Document()
+    two_doc.add_paragraph("第一节")
+    two_doc.add_section()
+    two_doc.add_paragraph("第二节")
+    two_doc.save(str(two_path))
+    del two_doc
+    scoped = await office._word_edit(
+        {
+            "path": str(two_path),
+            "operations": [
+                {"op": "set_page_setup", "section": 1, "even_page_header_text": "第一节偶数页眉"},
+                {"op": "set_page_setup", "section": 2, "even_page_header_text": "第二节偶数页眉"},
+            ],
+        }
+    )
+    assert scoped["ok"] is True, scoped
+    read_two = await office._word_read({"path": str(two_path)})
+    assert read_two["odd_and_even_pages"] is True
+    assert read_two["sections"][0]["even_page_header_text"] == "第一节偶数页眉"
+    assert read_two["sections"][1]["even_page_header_text"] == "第二节偶数页眉"
+    raw_doc = Document(str(two_path))
+    assert raw_doc.sections[0].even_page_header.paragraphs[0].text == "第一节偶数页眉"
+    assert raw_doc.sections[1].even_page_header.paragraphs[0].text == "第二节偶数页眉"
+    assert raw_doc.sections[1].even_page_header.is_linked_to_previous is False
+    del raw_doc
+
+    before = path.read_bytes()
+    bad_cases = [
+        ({"op": "set_page_setup", "odd_and_even_pages": "yes"}, "INVALID_INPUT"),
+        ({"op": "set_page_setup", "even_page_header_text": "长" * 501}, "INVALID_INPUT"),
+        ({"op": "set_page_setup", "even_page_footer_text": "长" * 501}, "INVALID_INPUT"),
+        (
+            {"op": "set_page_setup", "odd_and_even_pages": False, "even_page_header_text": "冲突"},
+            "INVALID_INPUT",
+        ),
+        ({"op": "set_page_setup", "even_page_header_text": "偶数页", "section": 2}, "INDEX_OUT_OF_RANGE"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._word_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
+async def test_word_comments_add_read_delete(office_dir: Path):
+    from docx import Document
+    from docx.oxml.ns import qn
+
+    path = office_dir / "comments.docx"
+    created = await office._word_create(
+        {
+            "path": str(path),
+            "title": "批注测试",
+            "blocks": [
+                {"type": "paragraph", "text": "第一段正文"},
+                {"type": "paragraph", "text": "第二段需要审阅"},
+            ],
+        }
+    )
+    assert created["ok"] is True, created
+    initial = await office._word_read({"path": str(path)})
+    assert initial["comment_count"] == 0
+    assert initial["comments"] == []
+
+    added = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "add_comment",
+                    "index": 2,
+                    "text": "请核对第二段金额\n第二行补充",
+                    "author": "审阅人",
+                    "initials": "审",
+                }
+            ],
+        }
+    )
+    assert added["ok"] is True, added
+    assert added["comments_added"] == 1
+    assert added["comment_count"] == 1
+    after = await office._word_read({"path": str(path)})
+    assert after["comment_count"] == 1
+    first_comment = after["comments"][0]
+    assert first_comment["id"] == 0
+    assert first_comment["author"] == "审阅人"
+    assert first_comment["initials"] == "审"
+    assert first_comment["text"] == "请核对第二段金额\n第二行补充"
+    assert first_comment["anchor_text"] == "第二段需要审阅"
+    assert first_comment["date"]
+    raw_doc = Document(str(path))
+    body_xml = raw_doc.element.body.xml
+    assert 'w:commentRangeStart w:id="0"' in body_xml
+    assert 'w:commentRangeEnd w:id="0"' in body_xml
+    assert 'w:commentReference w:id="0"' in body_xml
+    del raw_doc
+
+    added_second = await office._word_edit(
+        {"path": str(path), "operations": [{"op": "add_comment", "index": 1, "text": "第一段批注"}]}
+    )
+    assert added_second["ok"] is True, added_second
+    assert added_second["comments_added"] == 1
+    assert added_second["comment_count"] == 2
+    read_two = await office._word_read({"path": str(path)})
+    second_comment = read_two["comments"][1]
+    assert second_comment["id"] == 1
+    assert second_comment["author"] == "AI助手"
+    assert second_comment["initials"] == "AI"
+    assert second_comment["anchor_text"] == "第一段正文"
+
+    deleted = await office._word_edit(
+        {"path": str(path), "operations": [{"op": "delete_comment", "comment": 0}]}
+    )
+    assert deleted["ok"] is True, deleted
+    assert deleted["comments_deleted"] == 1
+    assert deleted["comment_count"] == 1
+    after_delete = await office._word_read({"path": str(path)})
+    assert [c["id"] for c in after_delete["comments"]] == [1]
+    raw_doc = Document(str(path))
+    body_xml = raw_doc.element.body.xml
+    assert 'w:commentRangeStart w:id="0"' not in body_xml
+    assert 'w:commentReference w:id="0"' not in body_xml
+    assert 'w:commentRangeStart w:id="1"' in body_xml
+    del raw_doc
+
+    before = path.read_bytes()
+    bad_cases = [
+        ({"op": "add_comment", "index": 0}, "INVALID_INPUT"),
+        ({"op": "add_comment", "index": 9, "text": "越界"}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "add_comment", "index": 0, "text": "长" * 2001}, "INVALID_INPUT"),
+        ({"op": "add_comment", "index": 0, "text": "批注", "author": "长" * 51}, "INVALID_INPUT"),
+        ({"op": "add_comment", "index": 0, "text": "批注", "initials": "长" * 11}, "INVALID_INPUT"),
+        ({"op": "add_comment", "index": True, "text": "批注"}, "INVALID_INPUT"),
+        ({"op": "add_comment", "index": 1.5, "text": "批注"}, "INVALID_INPUT"),
+        ({"op": "delete_comment"}, "INVALID_INPUT"),
+        ({"op": "delete_comment", "comment": "abc"}, "INVALID_INPUT"),
+        ({"op": "delete_comment", "comment": 99}, "COMMENT_NOT_FOUND"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._word_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    # 批量中后一项失败时整批回滚，不落盘
+    mixed = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "add_comment", "index": 0, "text": "不应写入"},
+                {"op": "delete_comment", "comment": 99},
+            ],
+        }
+    )
+    assert mixed["ok"] is False
+    assert mixed["errorCode"] == "COMMENT_NOT_FOUND"
+    assert path.read_bytes() == before
+
+    deleted_rest = await office._word_edit(
+        {"path": str(path), "operations": [{"op": "delete_comment", "comment": 1}]}
+    )
+    assert deleted_rest["ok"] is True, deleted_rest
+    assert deleted_rest["comment_count"] == 0
+    final = await office._word_read({"path": str(path)})
+    assert final["comment_count"] == 0
+    assert final["comments"] == []
+
+
+@pytest.mark.asyncio
+async def test_word_first_page_header_footer(office_dir: Path):
+    from docx import Document
+
+    path = office_dir / "first-page-header-footer.docx"
+    created = await office._word_create(
+        {"path": str(path), "title": "首页页眉页脚", "blocks": [{"type": "paragraph", "text": "正文内容"}]}
+    )
+    assert created["ok"] is True, created
+    initial = await office._word_read({"path": str(path)})
+    assert initial["sections"][0]["different_first_page"] is False
+    assert initial["sections"][0]["first_page_header_text"] == ""
+    assert initial["sections"][0]["first_page_footer_text"] == ""
+
+    auto_enabled = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_page_setup",
+                    "first_page_header_text": "首页页眉",
+                    "first_page_footer_text": "首页页脚 {page}",
+                }
+            ],
+        }
+    )
+    assert auto_enabled["ok"] is True, auto_enabled
+    after = await office._word_read({"path": str(path)})
+    assert after["sections"][0]["different_first_page"] is True
+    assert after["sections"][0]["first_page_header_text"] == "首页页眉"
+    assert after["sections"][0]["first_page_footer_text"] == "首页页脚 {page}"
+    raw_doc = Document(str(path))
+    raw_section = raw_doc.sections[0]
+    assert raw_section.different_first_page_header_footer is True
+    assert raw_section.first_page_header.paragraphs[0].text == "首页页眉"
+    assert "PAGE" in raw_section.first_page_footer._element.xml
+    del raw_doc
+
+    disabled = await office._word_edit(
+        {"path": str(path), "operations": [{"op": "set_page_setup", "different_first_page": False}]}
+    )
+    assert disabled["ok"] is True, disabled
+    after_disabled = await office._word_read({"path": str(path)})
+    assert after_disabled["sections"][0]["different_first_page"] is False
+    assert after_disabled["sections"][0]["first_page_header_text"] == ""
+    assert after_disabled["sections"][0]["first_page_footer_text"] == ""
+
+    reenabled = await office._word_edit(
+        {"path": str(path), "operations": [{"op": "set_page_setup", "different_first_page": True}]}
+    )
+    assert reenabled["ok"] is True, reenabled
+    after_reenabled = await office._word_read({"path": str(path)})
+    assert after_reenabled["sections"][0]["different_first_page"] is True
+    assert after_reenabled["sections"][0]["first_page_header_text"] == "首页页眉"
+    assert after_reenabled["sections"][0]["first_page_footer_text"] == "首页页脚 {page}"
+
+    cleared_header = await office._word_edit(
+        {"path": str(path), "operations": [{"op": "set_page_setup", "first_page_header_text": ""}]}
+    )
+    assert cleared_header["ok"] is True, cleared_header
+    after_clear = await office._word_read({"path": str(path)})
+    assert after_clear["sections"][0]["different_first_page"] is True
+    assert after_clear["sections"][0]["first_page_header_text"] == ""
+    assert after_clear["sections"][0]["first_page_footer_text"] == "首页页脚 {page}"
+
+    two_path = office_dir / "first-page-two-sections.docx"
+    two_doc = Document()
+    two_doc.add_paragraph("第一节")
+    two_doc.add_section()
+    two_doc.add_paragraph("第二节")
+    two_doc.save(str(two_path))
+    del two_doc
+    scoped = await office._word_edit(
+        {
+            "path": str(two_path),
+            "operations": [
+                {"op": "set_page_setup", "section": 1, "header_text": "第一节页眉", "footer_text": "第一节页脚"},
+                {"op": "set_page_setup", "section": 2, "header_text": "第二节页眉", "footer_text": "第二节页脚"},
+                {
+                    "op": "set_page_setup",
+                    "section": 2,
+                    "first_page_header_text": "第二节首页页眉",
+                    "first_page_footer_text": "第二节首页页脚",
+                },
+            ],
+        }
+    )
+    assert scoped["ok"] is True, scoped
+    read_two = await office._word_read({"path": str(two_path)})
+    assert read_two["sections"][0]["header_text"] == "第一节页眉"
+    assert read_two["sections"][0]["footer_text"] == "第一节页脚"
+    assert read_two["sections"][0]["different_first_page"] is False
+    assert read_two["sections"][0]["first_page_header_text"] == ""
+    assert read_two["sections"][1]["header_text"] == "第二节页眉"
+    assert read_two["sections"][1]["footer_text"] == "第二节页脚"
+    assert read_two["sections"][1]["header_linked_to_previous"] is False
+    assert read_two["sections"][1]["footer_linked_to_previous"] is False
+    assert read_two["sections"][1]["different_first_page"] is True
+    assert read_two["sections"][1]["first_page_header_text"] == "第二节首页页眉"
+    assert read_two["sections"][1]["first_page_footer_text"] == "第二节首页页脚"
+
+    before = path.read_bytes()
+    bad_cases = [
+        ({"op": "set_page_setup", "different_first_page": "yes"}, "INVALID_INPUT"),
+        ({"op": "set_page_setup", "first_page_header_text": "长" * 501}, "INVALID_INPUT"),
+        ({"op": "set_page_setup", "first_page_footer_text": "长" * 501}, "INVALID_INPUT"),
+        (
+            {"op": "set_page_setup", "different_first_page": False, "first_page_header_text": "冲突"},
+            "INVALID_INPUT",
+        ),
+        ({"op": "set_page_setup", "first_page_header_text": "首页", "section": 2}, "INDEX_OUT_OF_RANGE"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._word_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
+async def test_word_inline_image_size_crop_delete(office_dir: Path):
+    from PIL import Image
+    from docx import Document
+    from docx.shared import Cm
+
+    image_a = office_dir / "word-image-a.png"
+    image_b = office_dir / "word-image-b.png"
+    Image.new("RGB", (320, 180), (31, 78, 121)).save(image_a)
+    Image.new("RGB", (200, 300), (192, 80, 77)).save(image_b)
+    path = office_dir / "word-image-edit.docx"
+    doc = Document()
+    doc.add_paragraph("图片一")
+    doc.add_picture(str(image_a), width=Cm(6))
+    doc.add_paragraph("图片二")
+    doc.add_picture(str(image_b), height=Cm(5))
+    doc.save(str(path))
+    del doc
+
+    initial = await office._word_read({"path": str(path)})
+    assert initial["ok"] is True, initial
+    assert initial["image_count"] == 2
+    assert len(initial["images"]) == 2
+    assert initial["images"][0]["width_cm"] == pytest.approx(6.0, abs=0.02)
+    assert initial["images"][0]["height_cm"] == pytest.approx(3.38, abs=0.02)
+    assert initial["images"][0]["crop"] == {"left": 0.0, "right": 0.0, "top": 0.0, "bottom": 0.0}
+    assert initial["images"][1]["width_cm"] == pytest.approx(3.33, abs=0.02)
+    assert initial["images"][1]["height_cm"] == pytest.approx(5.0, abs=0.02)
+
+    edited = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_image_size", "index": 0, "width": 8},
+                {"op": "set_image_size", "index": 1, "height": 6},
+                {
+                    "op": "set_image_crop",
+                    "index": 0,
+                    "crop": {"left": 10, "right": 5, "top": 2, "bottom": 3},
+                },
+            ],
+        }
+    )
+    assert edited["ok"] is True, edited
+    assert edited["images_resized"] == 2
+    assert edited["images_cropped"] == 1
+    after = await office._word_read({"path": str(path)})
+    assert after["images"][0]["width_cm"] == pytest.approx(8.0, abs=0.02)
+    assert after["images"][0]["height_cm"] == pytest.approx(4.5, abs=0.02)
+    assert after["images"][0]["crop"] == {"left": 10.0, "right": 5.0, "top": 2.0, "bottom": 3.0}
+    assert after["images"][1]["width_cm"] == pytest.approx(4.0, abs=0.02)
+    assert after["images"][1]["height_cm"] == pytest.approx(6.0, abs=0.02)
+    assert after["images"][1]["crop"] == {"left": 0.0, "right": 0.0, "top": 0.0, "bottom": 0.0}
+    reloaded = Document(str(path))
+    src_rect = reloaded.inline_shapes[0]._inline.xpath(".//a:srcRect")[0]
+    assert src_rect.attrib == {"l": "10000", "r": "5000", "t": "2000", "b": "3000"}
+    blip_fill_children = [
+        child.tag.split("}")[-1] for child in reloaded.inline_shapes[0]._inline.xpath(".//a:blip")[0].getparent()
+    ]
+    assert blip_fill_children.index("blip") < blip_fill_children.index("srcRect")
+    del reloaded
+
+    partial = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [{"op": "set_image_crop", "index": 0, "crop": {"right": 15}}],
+        }
+    )
+    assert partial["ok"] is True, partial
+    after_partial = await office._word_read({"path": str(path)})
+    assert after_partial["images"][0]["crop"] == {"left": 10.0, "right": 15.0, "top": 2.0, "bottom": 3.0}
+
+    both_size = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [{"op": "set_image_size", "index": 1, "width": 3, "height": 2}],
+        }
+    )
+    assert both_size["ok"] is True, both_size
+    after_both = await office._word_read({"path": str(path)})
+    assert after_both["images"][1]["width_cm"] == pytest.approx(3.0, abs=0.02)
+    assert after_both["images"][1]["height_cm"] == pytest.approx(2.0, abs=0.02)
+
+    reset = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_image_crop",
+                    "index": 0,
+                    "crop": {"left": 0, "right": 0, "top": 0, "bottom": 0},
+                }
+            ],
+        }
+    )
+    assert reset["ok"] is True, reset
+    after_reset = await office._word_read({"path": str(path)})
+    assert after_reset["images"][0]["crop"] == {"left": 0.0, "right": 0.0, "top": 0.0, "bottom": 0.0}
+    reloaded = Document(str(path))
+    assert reloaded.inline_shapes[0]._inline.xpath(".//a:srcRect") == []
+    del reloaded
+
+    before = path.read_bytes()
+    bad_cases = [
+        ({"op": "delete_image"}, "INVALID_INPUT"),
+        ({"op": "delete_image", "index": -1}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "delete_image", "index": 2}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "delete_image", "index": True}, "INVALID_INPUT"),
+        ({"op": "delete_image", "index": 0, "name": "x"}, "INVALID_INPUT"),
+        ({"op": "set_image_size", "index": 0}, "INVALID_INPUT"),
+        ({"op": "set_image_size", "index": 0, "width": 0.4}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_image_size", "index": 0, "height": 31}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_image_size", "index": 0, "width": True}, "INVALID_INPUT"),
+        ({"op": "set_image_size", "index": 0, "width": "abc"}, "INVALID_INPUT"),
+        ({"op": "set_image_size", "index": 2, "width": 5}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_image_size", "index": 0, "width": 5, "align": "center"}, "INVALID_INPUT"),
+        ({"op": "set_image_crop", "index": 0}, "INVALID_INPUT"),
+        ({"op": "set_image_crop", "index": 0, "crop": "left"}, "INVALID_INPUT"),
+        ({"op": "set_image_crop", "index": 0, "crop": {}}, "INVALID_INPUT"),
+        ({"op": "set_image_crop", "index": 0, "crop": {"center": 10}}, "INVALID_INPUT"),
+        ({"op": "set_image_crop", "index": 0, "crop": {"left": True}}, "INVALID_INPUT"),
+        ({"op": "set_image_crop", "index": 0, "crop": {"left": "abc"}}, "INVALID_INPUT"),
+        ({"op": "set_image_crop", "index": 0, "crop": {"left": -1}}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_image_crop", "index": 0, "crop": {"right": 100}}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_image_crop", "index": 0, "crop": {"left": 95, "right": 10}}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_image_crop", "index": 0, "crop": {"top": 60, "bottom": 40}}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_image_crop", "index": 2, "crop": {"left": 10}}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_image_crop", "index": 0, "crop": {"left": 10}, "left": 20}, "INVALID_INPUT"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._word_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+    deleted_second = await office._word_edit(
+        {"path": str(path), "operations": [{"op": "delete_image", "index": 1}]}
+    )
+    assert deleted_second["ok"] is True, deleted_second
+    assert deleted_second["images_deleted"] == 1
+    after_delete = await office._word_read({"path": str(path)})
+    assert after_delete["image_count"] == 1
+    assert after_delete["images"][0]["width_cm"] == pytest.approx(8.0, abs=0.02)
+    assert after_delete["images"][0]["height_cm"] == pytest.approx(4.5, abs=0.02)
+
+    deleted_last = await office._word_edit(
+        {"path": str(path), "operations": [{"op": "delete_image", "index": 0}]}
+    )
+    assert deleted_last["ok"] is True, deleted_last
+    assert deleted_last["image_count"] == 0
+    missing = await office._word_edit(
+        {"path": str(path), "operations": [{"op": "delete_image", "index": 0}]}
+    )
+    assert missing["ok"] is False
+    assert missing["errorCode"] == "INDEX_OUT_OF_RANGE"
+
+
+@pytest.mark.asyncio
 async def test_word_page_number_format_and_start(office_dir: Path):
     from docx import Document
     from docx.oxml.ns import qn
