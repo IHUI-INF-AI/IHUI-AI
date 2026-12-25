@@ -12,6 +12,7 @@ import {
   createRequiredFormSubmit,
 } from '@/lib/form-dialog'
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
 import { Plus, Download, Wallet } from 'lucide-react'
@@ -37,7 +38,10 @@ import type { Item, FormState, ListData } from './types'
 import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { finishMutationSave, finishMutationDelete } from '@/lib/mutation-feedback'
 
+type TFn = (key: string, values?: Record<string, string | number>) => string
+
 export default function UserMarginPage() {
+  const t = useTranslations('admin.userMarginPage') as unknown as TFn
   const qc = useQueryClient()
   const [search, setSearch] = React.useState<FormState>(
     Object.fromEntries(ALL_SEARCH.map((f) => [f.key, ''])),
@@ -73,8 +77,8 @@ export default function UserMarginPage() {
         close,
         edited: Boolean(editing),
         toast,
-        updatedText: '更新成功',
-        createdText: '创建成功',
+        updatedText: t('updateSuccess'),
+        createdText: t('createSuccess'),
       }),
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
@@ -98,7 +102,7 @@ export default function UserMarginPage() {
     },
     validate: () => {
       const missing = FIELDS.find((f) => f.required && !form[f.key]?.trim())
-      return missing ? `${missing.label}为必填项` : null
+      return missing ? t('required', { label: missing.label }) : null
     },
     onSubmit: () => saveMut.mutate(),
   })
@@ -109,10 +113,10 @@ export default function UserMarginPage() {
   async function handleExport() {
     const ok = await exportFromApi(
       `${RESOURCE}?${new URLSearchParams(params)}`,
-      '用户额度',
+      t('exportName'),
       EXPORT_COLS,
     )
-    if (!ok) toast.error('导出失败')
+    if (!ok) toast.error(t('exportFailed'))
   }
 
   const list = data?.list ?? []
@@ -124,19 +128,19 @@ export default function UserMarginPage() {
       <div className="flex items-center justify-between">
         <AdminPageTitle className="flex items-center gap-2">
           <Wallet className="h-6 w-6 text-primary" />
-          用户额度
+          {t('title')}
         </AdminPageTitle>
         <div className="flex gap-2">
           <HasPermi code={`${PERM}:export`}>
             <Button variant="outline" size="sm" onClick={handleExport}>
               <Download className="h-4 w-4" />
-              导出
+              {t('export')}
             </Button>
           </HasPermi>
           <HasPermi code={`${PERM}:add`}>
             <Button size="sm" onClick={openCreate}>
               <Plus className="h-4 w-4" />
-              新增
+              {t('create')}
             </Button>
           </HasPermi>
         </div>
@@ -158,11 +162,11 @@ export default function UserMarginPage() {
 
       {total > 0 && (
         <ListPager
-          summary={`共 ${total} 条 · ${page}/${totalPages}`}
+          summary={t('pagerSummary', { total, page, totalPages })}
           page={page}
           totalPages={totalPages}
-          prevLabel={'上一页'}
-          nextLabel={'下一页'}
+          prevLabel={t('prevPage')}
+          nextLabel={t('nextPage')}
           onPrev={() => setPage((p) => Math.max(1, p - 1))}
           onNext={() => setPage((p) => p + 1)}
         />

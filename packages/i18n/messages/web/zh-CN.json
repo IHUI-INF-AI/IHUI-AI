@@ -2229,7 +2229,13 @@
       "titlePlaceholder": "请输入问题标题",
       "total": "共 {total} 条",
       "unresolved": "未解决",
-      "updateSuccess": "更新成功"
+      "updateSuccess": "更新成功",
+      "sortDefault": "默认",
+      "sortNewest": "最新优先",
+      "sortOldest": "最早优先",
+      "sortMostAnswers": "回答多优先",
+      "sortFewestAnswers": "回答少优先",
+      "defaultSort": "默认排序"
     },
     "behavior": {
       "weekday": {
@@ -4934,7 +4940,17 @@
       "title": "IP 信誉查询",
       "unblock": "解封 IP",
       "unblockConfirm": "确认解封该 IP?",
-      "unblockSuccess": "解封成功"
+      "unblockSuccess": "解封成功",
+      "riskExtreme": "极高风险",
+      "riskHigh": "高风险",
+      "riskMedium": "中风险",
+      "riskLow": "低风险",
+      "duration1h": "1 小时",
+      "duration6h": "6 小时",
+      "duration24h": "24 小时",
+      "duration7d": "7 天",
+      "duration30d": "30 天",
+      "loadFailed": "IP 信誉查询失败"
     },
     "learn": {
       "backToLearn": "返回课程管理",
@@ -12342,6 +12358,39 @@
       "empty": "暂无主题,点击右上角\"创建主题\"开始",
       "editAria": "编辑主题",
       "deleteAria": "删除"
+    },
+    "userMarginPage": {
+      "title": "用户额度",
+      "exportName": "用户额度",
+      "export": "导出",
+      "create": "新增",
+      "exportFailed": "导出失败",
+      "updateSuccess": "更新成功",
+      "createSuccess": "创建成功",
+      "required": "{label}为必填项",
+      "pagerSummary": "共 {total} 条 · {page}/{totalPages}",
+      "prevPage": "上一页",
+      "nextPage": "下一页"
+    },
+    "userMarginDialog": {
+      "editTitle": "编辑用户额度",
+      "createTitle": "新增用户额度",
+      "editDesc": "修改用户额度",
+      "createDesc": "添加新的用户额度",
+      "cancel": "取消",
+      "save": "保存",
+      "deleteTitle": "确认删除",
+      "deleteDesc": "确定要删除该记录吗？此操作不可撤销。",
+      "delete": "删除"
+    },
+    "articlesPage": {
+      "title": "文章管理",
+      "subtitle": "管理文章内容、发布状态与分类",
+      "updateSuccess": "更新成功",
+      "createSuccess": "创建成功",
+      "deleteSuccess": "删除成功",
+      "titleRequired": "请输入文章标题",
+      "deleteConfirm": "确认删除该文章?"
     }
   },
   "connectors": {

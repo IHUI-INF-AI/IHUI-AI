@@ -1958,7 +1958,13 @@
       "titlePlaceholder": "질문 제목 입력",
       "total": "총 {total}건",
       "unresolved": "미해결",
-      "updateSuccess": "업데이트되었습니다"
+      "updateSuccess": "업데이트되었습니다",
+      "sortDefault": "기본",
+      "sortNewest": "최신순",
+      "sortOldest": "오래된순",
+      "sortMostAnswers": "답변 많은 순",
+      "sortFewestAnswers": "답변 적은 순",
+      "defaultSort": "기본 정렬"
     },
     "behavior": {
       "weekday": {
@@ -4663,7 +4669,17 @@
       "title": "IP 평판 조회",
       "unblock": "IP 차단 해제",
       "unblockConfirm": "이 IP의 차단을 해제하시겠습니까?",
-      "unblockSuccess": "차단 해제 성공"
+      "unblockSuccess": "차단 해제 성공",
+      "riskExtreme": "매우 위험",
+      "riskHigh": "높은 위험",
+      "riskMedium": "중간 위험",
+      "riskLow": "낮은 위험",
+      "duration1h": "1시간",
+      "duration6h": "6시간",
+      "duration24h": "24시간",
+      "duration7d": "7일",
+      "duration30d": "30일",
+      "loadFailed": "IP 평판 조회 실패"
     },
     "learn": {
       "backToLearn": "강좌 관리로 돌아가기",
@@ -12372,6 +12388,39 @@
       "empty": "아직 테마가 없습니다. 오른쪽 위 \"테마 만들기\"를 눌러 시작하세요",
       "editAria": "테마 편집",
       "deleteAria": "삭제"
+    },
+    "userMarginPage": {
+      "title": "사용자 할당량",
+      "exportName": "사용자 할당량",
+      "export": "내보내기",
+      "create": "추가",
+      "exportFailed": "내보내기 실패",
+      "updateSuccess": "업데이트 완료",
+      "createSuccess": "생성 완료",
+      "required": "{label}은(는) 필수 항목입니다",
+      "pagerSummary": "총 {total}건 · {page}/{totalPages}",
+      "prevPage": "이전",
+      "nextPage": "다음"
+    },
+    "userMarginDialog": {
+      "editTitle": "사용자 할당량 편집",
+      "createTitle": "사용자 할당량 추가",
+      "editDesc": "사용자 할당량 수정",
+      "createDesc": "새 사용자 할당량 추가",
+      "cancel": "취소",
+      "save": "저장",
+      "deleteTitle": "삭제 확인",
+      "deleteDesc": "이 기록을 삭제할까요? 이 작업은 되돌릴 수 없습니다.",
+      "delete": "삭제"
+    },
+    "articlesPage": {
+      "title": "게시글 관리",
+      "subtitle": "게시글 내용, 게시 상태 및 분류 관리",
+      "updateSuccess": "업데이트 완료",
+      "createSuccess": "생성 완료",
+      "deleteSuccess": "삭제 완료",
+      "titleRequired": "게시글 제목을 입력하세요",
+      "deleteConfirm": "이 게시글을 삭제할까요?"
     }
   },
   "connectors": {

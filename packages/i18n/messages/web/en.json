@@ -1928,7 +1928,13 @@
       "titlePlaceholder": "Enter question title",
       "total": "{total} items",
       "unresolved": "Unresolved",
-      "updateSuccess": "Updated successfully"
+      "updateSuccess": "Updated successfully",
+      "sortDefault": "Default",
+      "sortNewest": "Newest first",
+      "sortOldest": "Oldest first",
+      "sortMostAnswers": "Most answers first",
+      "sortFewestAnswers": "Fewest answers first",
+      "defaultSort": "Default sort"
     },
     "behavior": {
       "weekday": {
@@ -4633,7 +4639,17 @@
       "title": "IP Reputation Lookup",
       "unblock": "Unblock IP",
       "unblockConfirm": "Confirm unblock this IP?",
-      "unblockSuccess": "Unblocked successfully"
+      "unblockSuccess": "Unblocked successfully",
+      "riskExtreme": "Critical Risk",
+      "riskHigh": "High Risk",
+      "riskMedium": "Medium Risk",
+      "riskLow": "Low Risk",
+      "duration1h": "1 hour",
+      "duration6h": "6 hours",
+      "duration24h": "24 hours",
+      "duration7d": "7 days",
+      "duration30d": "30 days",
+      "loadFailed": "Failed to query IP reputation"
     },
     "learn": {
       "backToLearn": "Back to Course Management",
@@ -12342,6 +12358,39 @@
       "empty": "No themes yet. Click \"Create Theme\" at the top right to start.",
       "editAria": "Edit theme",
       "deleteAria": "Delete"
+    },
+    "userMarginPage": {
+      "title": "User Quota",
+      "exportName": "User Quota",
+      "export": "Export",
+      "create": "Add",
+      "exportFailed": "Export failed",
+      "updateSuccess": "Updated",
+      "createSuccess": "Created",
+      "required": "{label} is required",
+      "pagerSummary": "{total} items · {page}/{totalPages}",
+      "prevPage": "Previous",
+      "nextPage": "Next"
+    },
+    "userMarginDialog": {
+      "editTitle": "Edit User Quota",
+      "createTitle": "Add User Quota",
+      "editDesc": "Modify user quota",
+      "createDesc": "Add a new user quota",
+      "cancel": "Cancel",
+      "save": "Save",
+      "deleteTitle": "Confirm Delete",
+      "deleteDesc": "Delete this record? This action cannot be undone.",
+      "delete": "Delete"
+    },
+    "articlesPage": {
+      "title": "Article Management",
+      "subtitle": "Manage article content, publish status and categories",
+      "updateSuccess": "Updated",
+      "createSuccess": "Created",
+      "deleteSuccess": "Deleted",
+      "titleRequired": "Please enter the article title",
+      "deleteConfirm": "Delete this article?"
     }
   },
   "connectors": {

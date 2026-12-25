@@ -1958,7 +1958,13 @@
       "titlePlaceholder": "質問タイトルを入力してください",
       "total": "{total}",
       "unresolved": "未解決",
-      "updateSuccess": "更新しました"
+      "updateSuccess": "更新しました",
+      "sortDefault": "デフォルト",
+      "sortNewest": "新しい順",
+      "sortOldest": "古い順",
+      "sortMostAnswers": "回答が多い順",
+      "sortFewestAnswers": "回答が少ない順",
+      "defaultSort": "デフォルト並び替え"
     },
     "behavior": {
       "weekday": {
@@ -4663,7 +4669,17 @@
       "title": "IP レピュテーション照会",
       "unblock": "IP ブロック解除",
       "unblockConfirm": "この IP のブロックを解除しますか？",
-      "unblockSuccess": "ブロック解除成功"
+      "unblockSuccess": "ブロック解除成功",
+      "riskExtreme": "極めて高いリスク",
+      "riskHigh": "高リスク",
+      "riskMedium": "中リスク",
+      "riskLow": "低リスク",
+      "duration1h": "1 時間",
+      "duration6h": "6 時間",
+      "duration24h": "24 時間",
+      "duration7d": "7 日",
+      "duration30d": "30 日",
+      "loadFailed": "IP レピュテーションの照会に失敗しました"
     },
     "learn": {
       "backToLearn": "コースにる",
@@ -12372,6 +12388,39 @@
       "empty": "テーマはまだありません。右上の「テーマを作成」から始めてください",
       "editAria": "テーマを編集",
       "deleteAria": "削除"
+    },
+    "userMarginPage": {
+      "title": "ユーザー割当",
+      "exportName": "ユーザー割当",
+      "export": "エクスポート",
+      "create": "新規",
+      "exportFailed": "エクスポートに失敗しました",
+      "updateSuccess": "更新しました",
+      "createSuccess": "作成しました",
+      "required": "{label}は必須項目です",
+      "pagerSummary": "全 {total} 件 · {page}/{totalPages}",
+      "prevPage": "前へ",
+      "nextPage": "次へ"
+    },
+    "userMarginDialog": {
+      "editTitle": "ユーザー割当を編集",
+      "createTitle": "ユーザー割当を追加",
+      "editDesc": "ユーザー割当を変更",
+      "createDesc": "新しいユーザー割当を追加",
+      "cancel": "キャンセル",
+      "save": "保存",
+      "deleteTitle": "削除の確認",
+      "deleteDesc": "このレコードを削除してよろしいですか?この操作は取り消せません。",
+      "delete": "削除"
+    },
+    "articlesPage": {
+      "title": "記事管理",
+      "subtitle": "記事の内容、公開状態、カテゴリを管理",
+      "updateSuccess": "更新しました",
+      "createSuccess": "作成しました",
+      "deleteSuccess": "削除しました",
+      "titleRequired": "記事タイトルを入力してください",
+      "deleteConfirm": "この記事を削除しますか?"
     }
   },
   "connectors": {
