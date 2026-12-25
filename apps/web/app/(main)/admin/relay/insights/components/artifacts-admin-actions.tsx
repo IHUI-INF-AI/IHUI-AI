@@ -10,6 +10,7 @@
  * 复用 /api/admin/relay/artifacts 系列接口，提供分享站点设置、内置类型模板新建与分享链接导入。
  */
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Loader2, X } from 'lucide-react'
 import { toast } from 'sonner'
@@ -21,6 +22,8 @@ import {
   ARTIFACTS_TYPES_QUERY_KEY,
   artifactsAdminRequest,
 } from './artifacts-admin-helpers'
+
+type TFn = (key: string, values?: Record<string, string | number>) => string
 
 interface ShareSiteState {
   site: string
@@ -99,6 +102,7 @@ function DialogHeader({
 }
 
 export function ArtifactsShareSiteDialog({ onClose }: DialogProps) {
+  const tr = useTranslations('admin.artifactsAdminActions') as unknown as TFn
   const qc = useQueryClient()
   const [value, setValue] = React.useState('')
   const initialized = React.useRef(false)
@@ -125,13 +129,13 @@ export function ArtifactsShareSiteDialog({ onClose }: DialogProps) {
     onSuccess: (out, site) => {
       toast.success(
         site.trim()
-          ? `已保存分享站点：${out.configured || out.site}`
-          : `已清除保存的分享站点；当前生效地址：${out.site}`,
+          ? tr('savedSite', { site: out.configured || out.site })
+          : tr('clearedSite', { site: out.site }),
       )
       void qc.invalidateQueries({ queryKey: ARTIFACTS_SHARE_SITE_QUERY_KEY })
       onClose()
     },
-    onError: (err) => toast.error(err instanceof Error ? err.message : '保存分享站点失败'),
+    onError: (err) => toast.error(err instanceof Error ? err.message : tr('saveFailed')),
   })
 
   const submit = (event: React.FormEvent) => {
@@ -144,7 +148,7 @@ export function ArtifactsShareSiteDialog({ onClose }: DialogProps) {
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
       role="dialog"
       aria-modal="true"
-      aria-label="分享站点"
+      aria-label={tr('shareTitle')}
       onMouseDown={(e) => dialogBackdropClose(e, onClose)}
       data-testid="artifacts-share-site-dialog"
     >
@@ -153,37 +157,37 @@ export function ArtifactsShareSiteDialog({ onClose }: DialogProps) {
         onSubmit={submit}
       >
         <DialogHeader
-          title="分享站点"
-          hint="只影响此后新建的分享链接，已有链接地址不变。"
-          closeLabel="关闭分享站点对话框"
+          title={tr('shareTitle')}
+          hint={tr('shareHint')}
+          closeLabel={tr('closeShare')}
           onClose={onClose}
         />
         {q.isLoading ? (
           <div className="flex items-center justify-center py-4 text-label text-muted-foreground">
             <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
-            读取分享站点配置…
+            {tr('loadingConfig')}
           </div>
         ) : q.error ? (
           <div className="space-y-2 rounded-md bg-destructive/5 p-3">
             <p className="text-body text-destructive">
-              {q.error instanceof Error ? q.error.message : '读取分享站点配置失败'}
+              {q.error instanceof Error ? q.error.message : tr('loadConfigFailed')}
             </p>
             <Button size="xs" variant="outline" onClick={() => void q.refetch()}>
-              重试
+              {tr('retry')}
             </Button>
           </div>
         ) : (
           <>
             <p className="rounded-lg bg-muted/40 p-2.5 text-label text-muted-foreground">
-              当前生效地址：<span className="text-foreground">{q.data?.site || '未设置'}</span>
+              {tr('currentSiteLabel')}<span className="text-foreground">{q.data?.site || tr('unset')}</span>
               {q.data?.envOverride && (
                 <span className="mt-1 block text-destructive">
-                  当前由 MAGPIE_SHARE_SITE 环境变量覆盖，此处保存的值会在环境变量移除后生效。
+                  {tr('envOverride')}
                 </span>
               )}
             </p>
             <div className="space-y-1.5">
-              <Label htmlFor="artifact-share-site-input">自定义分享基础地址</Label>
+              <Label htmlFor="artifact-share-site-input">{tr('customBaseLabel')}</Label>
               <Input
                 id="artifact-share-site-input"
                 value={value}
@@ -192,7 +196,7 @@ export function ArtifactsShareSiteDialog({ onClose }: DialogProps) {
                 onChange={(e) => setValue(e.target.value)}
               />
               <p className="text-label text-muted-foreground">
-                填 https 基础地址；本机或局域网调试可用 http。留空表示回落本部署公共地址。
+                {tr('baseHint')}
               </p>
             </div>
             <div className="flex flex-wrap justify-end gap-2">
@@ -204,10 +208,10 @@ export function ArtifactsShareSiteDialog({ onClose }: DialogProps) {
                 disabled={saveMut.isPending || !q.data?.configured}
                 data-testid="artifacts-share-site-clear"
               >
-                清除保存值
+                {tr('clearSaved')}
               </Button>
               <Button size="sm" variant="outline" type="button" onClick={onClose}>
-                取消
+                {tr('cancel')}
               </Button>
               <Button
                 size="sm"
@@ -215,7 +219,7 @@ export function ArtifactsShareSiteDialog({ onClose }: DialogProps) {
                 disabled={saveMut.isPending}
                 data-testid="artifacts-share-site-save"
               >
-                {saveMut.isPending ? '保存中…' : '保存'}
+                {saveMut.isPending ? tr('saving') : tr('save')}
               </Button>
             </div>
           </>
@@ -226,6 +230,7 @@ export function ArtifactsShareSiteDialog({ onClose }: DialogProps) {
 }
 
 export function ArtifactsNewDialog({ onClose }: DialogProps) {
+  const tr = useTranslations('admin.artifactsAdminActions') as unknown as TFn
   const qc = useQueryClient()
   const [typeID, setTypeID] = React.useState('docs')
   const [title, setTitle] = React.useState('')
@@ -250,11 +255,11 @@ export function ArtifactsNewDialog({ onClose }: DialogProps) {
         }),
       }),
     onSuccess: (out) => {
-      toast.success(`已创建制品「${out.title}」`)
+      toast.success(tr('createdToast', { title: out.title }))
       void qc.invalidateQueries({ queryKey: ARTIFACTS_ADMIN_QUERY_KEY })
       onClose()
     },
-    onError: (err) => toast.error(err instanceof Error ? err.message : '创建制品失败'),
+    onError: (err) => toast.error(err instanceof Error ? err.message : tr('createFailed')),
   })
 
   const submit = (event: React.FormEvent) => {
@@ -268,7 +273,7 @@ export function ArtifactsNewDialog({ onClose }: DialogProps) {
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
       role="dialog"
       aria-modal="true"
-      aria-label="从模板新建制品"
+      aria-label={tr('newTitle')}
       onMouseDown={(e) => dialogBackdropClose(e, onClose)}
       data-testid="artifacts-new-dialog"
     >
@@ -277,29 +282,29 @@ export function ArtifactsNewDialog({ onClose }: DialogProps) {
         onSubmit={submit}
       >
         <DialogHeader
-          title="从模板新建制品"
-          hint="复用内置类型模板的推荐能力、图标与起始页面。"
-          closeLabel="关闭新建制品对话框"
+          title={tr('newTitle')}
+          hint={tr('newHint')}
+          closeLabel={tr('closeNew')}
           onClose={onClose}
         />
         {q.isLoading ? (
           <div className="flex items-center justify-center py-4 text-label text-muted-foreground">
             <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
-            读取内置类型…
+            {tr('loadingTypes')}
           </div>
         ) : q.error ? (
           <div className="space-y-2 rounded-md bg-destructive/5 p-3">
             <p className="text-body text-destructive">
-              {q.error instanceof Error ? q.error.message : '读取内置类型失败'}
+              {q.error instanceof Error ? q.error.message : tr('loadTypesFailed')}
             </p>
             <Button size="xs" variant="outline" onClick={() => void q.refetch()}>
-              重试
+              {tr('retry')}
             </Button>
           </div>
         ) : (
           <>
             <div className="space-y-1.5">
-              <Label>类型</Label>
+              <Label>{tr('typeLabel')}</Label>
               <div className="flex flex-wrap gap-1.5" data-testid="artifacts-new-types">
                 {types.map((t) => (
                   <Button
@@ -320,28 +325,28 @@ export function ArtifactsNewDialog({ onClose }: DialogProps) {
               )}
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="artifact-new-title">标题（可选）</Label>
+              <Label htmlFor="artifact-new-title">{tr('titleOptional')}</Label>
               <Input
                 id="artifact-new-title"
                 value={title}
                 maxLength={200}
-                placeholder={selected?.name || '留空使用类型默认标题'}
+                placeholder={selected?.name || tr('titlePlaceholder')}
                 onChange={(e) => setTitle(e.target.value)}
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="artifact-new-description">描述（可选）</Label>
+              <Label htmlFor="artifact-new-description">{tr('descOptional')}</Label>
               <Input
                 id="artifact-new-description"
                 value={description}
                 maxLength={500}
-                placeholder="留空使用类型默认描述"
+                placeholder={tr('descPlaceholder')}
                 onChange={(e) => setDescription(e.target.value)}
               />
             </div>
             <div className="flex flex-wrap justify-end gap-2">
               <Button size="sm" variant="outline" type="button" onClick={onClose}>
-                取消
+                {tr('cancel')}
               </Button>
               <Button
                 size="sm"
@@ -349,7 +354,7 @@ export function ArtifactsNewDialog({ onClose }: DialogProps) {
                 disabled={!selected || createMut.isPending}
                 data-testid="artifacts-new-submit"
               >
-                {createMut.isPending ? '创建中…' : '创建'}
+                {createMut.isPending ? tr('creating') : tr('create')}
               </Button>
             </div>
           </>
@@ -360,6 +365,7 @@ export function ArtifactsNewDialog({ onClose }: DialogProps) {
 }
 
 export function ArtifactsImportDialog({ onClose }: DialogProps) {
+  const tr = useTranslations('admin.artifactsAdminActions') as unknown as TFn
   const qc = useQueryClient()
   const [url, setUrl] = React.useState('')
   const [invite, setInvite] = React.useState('')
@@ -375,11 +381,11 @@ export function ArtifactsImportDialog({ onClose }: DialogProps) {
         }),
       }),
     onSuccess: (out) => {
-      toast.success(`已导入制品「${out.title}」`)
+      toast.success(tr('importedToast', { title: out.title }))
       void qc.invalidateQueries({ queryKey: ARTIFACTS_ADMIN_QUERY_KEY })
       onClose()
     },
-    onError: (err) => toast.error(err instanceof Error ? err.message : '导入分享失败'),
+    onError: (err) => toast.error(err instanceof Error ? err.message : tr('importFailed')),
   })
 
   const submit = (event: React.FormEvent) => {
@@ -393,7 +399,7 @@ export function ArtifactsImportDialog({ onClose }: DialogProps) {
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
       role="dialog"
       aria-modal="true"
-      aria-label="导入分享制品"
+      aria-label={tr('importTitle')}
       onMouseDown={(e) => dialogBackdropClose(e, onClose)}
       data-testid="artifacts-import-dialog"
     >
@@ -402,13 +408,13 @@ export function ArtifactsImportDialog({ onClose }: DialogProps) {
         onSubmit={submit}
       >
         <DialogHeader
-          title="导入分享制品"
-          hint="从分享链接下载内容包，导入为本机新的独立制品。"
-          closeLabel="关闭导入分享对话框"
+          title={tr('importTitle')}
+          hint={tr('importHint')}
+          closeLabel={tr('closeImport')}
           onClose={onClose}
         />
         <div className="space-y-1.5">
-          <Label htmlFor="artifact-import-url">分享链接</Label>
+          <Label htmlFor="artifact-import-url">{tr('shareLink')}</Label>
           <Input
             id="artifact-import-url"
             value={url}
@@ -417,21 +423,21 @@ export function ArtifactsImportDialog({ onClose }: DialogProps) {
             onChange={(e) => setUrl(e.target.value)}
           />
           <p className="text-label text-muted-foreground">
-            可直接粘贴带 <code className="rounded bg-muted px-1">#invite=</code> 的邀请链接。
+            {tr('inviteBefore')}<code className="rounded bg-muted px-1">#invite=</code>{tr('inviteAfter')}
           </p>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="artifact-import-invite">邀请令牌（可选）</Label>
+          <Label htmlFor="artifact-import-invite">{tr('inviteLabel')}</Label>
           <Input
             id="artifact-import-invite"
             value={invite}
-            placeholder="单独提供邀请令牌时填写"
+            placeholder={tr('invitePlaceholder')}
             onChange={(e) => setInvite(e.target.value)}
           />
         </div>
         <div className="flex flex-wrap justify-end gap-2">
           <Button size="sm" variant="outline" type="button" onClick={onClose}>
-            取消
+            {tr('cancel')}
           </Button>
           <Button
             size="sm"
@@ -439,7 +445,7 @@ export function ArtifactsImportDialog({ onClose }: DialogProps) {
             disabled={!url.trim() || importMut.isPending}
             data-testid="artifacts-import-submit"
           >
-            {importMut.isPending ? '导入中…' : '导入'}
+            {importMut.isPending ? tr('importing') : tr('importBtn')}
           </Button>
         </div>
       </form>
