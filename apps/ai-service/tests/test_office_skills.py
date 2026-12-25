@@ -1685,6 +1685,144 @@ async def test_excel_edit_add_native_chart(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_excel_edit_print_setup(office_dir: Path):
+    path = office_dir / "print-setup.xlsx"
+    rows = [[f"列{c}" for c in range(1, 5)]] + [[r, f"名称{r}", r * 10, r * 1.5] for r in range(1, 12)]
+    created = await office._excel_write({"path": str(path), "rows": rows})
+    assert created["ok"] is True, created
+
+    result = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_print_setup",
+                    "sheet": "Sheet1",
+                    "paper": "A4",
+                    "orientation": "landscape",
+                    "scale": 90,
+                    "margins": {"left": 0.5, "right": 0.6, "top": 0.8, "bottom": 0.7, "header": 0.3, "footer": 0.35},
+                    "print_area": "A1:D12",
+                    "print_title_rows": "1:2",
+                    "print_title_cols": "A:B",
+                    "center_horizontally": True,
+                    "center_vertically": False,
+                    "gridlines": True,
+                    "header_text": "内部资料 R&D",
+                    "footer_text": "第 {page} 页 / 共 {pages} 页",
+                    "header_align": "left",
+                    "footer_align": "right",
+                }
+            ],
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["applied"] == 1
+
+    from openpyxl import load_workbook
+
+    wb = load_workbook(path)
+    ws = wb["Sheet1"]
+    assert ws.page_setup.orientation == "landscape"
+    assert ws.page_setup.paperSize == 9
+    assert ws.page_setup.scale == 90
+    assert ws.sheet_properties.pageSetUpPr.fitToPage in (False, None)
+    assert ws.page_margins.left == pytest.approx(0.5, abs=0.01)
+    assert ws.page_margins.right == pytest.approx(0.6, abs=0.01)
+    assert ws.page_margins.top == pytest.approx(0.8, abs=0.01)
+    assert ws.page_margins.bottom == pytest.approx(0.7, abs=0.01)
+    assert ws.page_margins.header == pytest.approx(0.3, abs=0.01)
+    assert ws.page_margins.footer == pytest.approx(0.35, abs=0.01)
+    assert "A1:D12" in str(ws.print_area).replace("$", "")
+    assert "1:2" in str(ws.print_title_rows).replace("$", "")
+    assert "A:B" in str(ws.print_title_cols).replace("$", "")
+    assert ws.print_options.horizontalCentered is True
+    assert ws.print_options.verticalCentered is False
+    assert ws.print_options.gridLines is True
+    assert ws.oddHeader.left.text == "内部资料 R&&D"
+    assert ws.oddHeader.center.text in (None, "")
+    assert ws.oddHeader.right.text in (None, "")
+    assert ws.oddFooter.right.text == "第 &P 页 / 共 &N 页"
+    assert ws.oddFooter.center.text in (None, "")
+    wb.close()
+
+    second = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_print_setup",
+                    "sheet": "Sheet1",
+                    "fit_to_width": 1,
+                    "fit_to_height": 0,
+                    "print_area": "",
+                    "print_title_rows": "",
+                    "print_title_cols": None,
+                    "header_text": "",
+                    "margins": {"top": 1.25},
+                }
+            ],
+        }
+    )
+    assert second["ok"] is True, second
+    wb = load_workbook(path)
+    ws = wb["Sheet1"]
+    assert ws.sheet_properties.pageSetUpPr.fitToPage is True
+    assert ws.page_setup.fitToWidth == 1
+    assert ws.page_setup.fitToHeight == 0
+    assert ws.page_setup.scale is None
+    assert not ws.print_area or str(ws.print_area) in ("", "None")
+    assert not ws.print_title_rows or str(ws.print_title_rows) in ("", "None")
+    assert not ws.print_title_cols or str(ws.print_title_cols) in ("", "None")
+    assert ws.oddHeader.left.text in (None, "")
+    assert ws.page_margins.top == pytest.approx(1.25, abs=0.01)
+    assert ws.page_margins.left == pytest.approx(0.5, abs=0.01)
+    wb.close()
+
+    before = path.read_bytes()
+    failed = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_print_setup", "sheet": "Sheet1", "paper": "A3"},
+                {"op": "set_print_setup", "sheet": "Sheet1", "scale": 90, "fit_to_width": 1},
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INVALID_INPUT"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        ({"op": "set_print_setup", "sheet": "Sheet1"}, "INVALID_INPUT"),
+        ({"op": "set_print_setup", "sheet": "Sheet1", "orientation": "diagonal"}, "INVALID_INPUT"),
+        ({"op": "set_print_setup", "sheet": "Sheet1", "paper": "A2"}, "INVALID_INPUT"),
+        ({"op": "set_print_setup", "sheet": "Sheet1", "scale": 5}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_print_setup", "sheet": "Sheet1", "scale": 401}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_print_setup", "sheet": "Sheet1", "fit_to_width": 0}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_print_setup", "sheet": "Sheet1", "fit_to_height": 101}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_print_setup", "sheet": "Sheet1", "scale": True}, "INVALID_INPUT"),
+        ({"op": "set_print_setup", "sheet": "Sheet1", "print_area": "A1"}, "INVALID_RANGE"),
+        ({"op": "set_print_setup", "sheet": "Sheet1", "print_title_rows": "3:1"}, "INVALID_RANGE"),
+        ({"op": "set_print_setup", "sheet": "Sheet1", "print_title_rows": "abc"}, "INVALID_RANGE"),
+        ({"op": "set_print_setup", "sheet": "Sheet1", "print_title_cols": "C:A"}, "INVALID_RANGE"),
+        ({"op": "set_print_setup", "sheet": "Sheet1", "print_title_cols": "1:2"}, "INVALID_RANGE"),
+        ({"op": "set_print_setup", "sheet": "Sheet1", "margins": "wide"}, "INVALID_INPUT"),
+        ({"op": "set_print_setup", "sheet": "Sheet1", "margins": {"diagonal": 1}}, "INVALID_INPUT"),
+        ({"op": "set_print_setup", "sheet": "Sheet1", "margins": {"left": -0.1}}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_print_setup", "sheet": "Sheet1", "margins": {"left": 11}}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_print_setup", "sheet": "Sheet1", "gridlines": "yes"}, "INVALID_INPUT"),
+        ({"op": "set_print_setup", "sheet": "Sheet1", "header_align": "middle"}, "INVALID_INPUT"),
+        ({"op": "set_print_setup", "sheet": "Sheet1", "footer_align": "middle"}, "INVALID_INPUT"),
+        ({"op": "set_print_setup", "sheet": "Sheet1", "header_text": "长" * 201}, "INVALID_INPUT"),
+        ({"op": "set_print_setup", "sheet": "Sheet1", "footer_text": "长" * 201}, "INVALID_INPUT"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._excel_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+
+
+@pytest.mark.asyncio
 async def test_word_read_indexes_and_edit_paragraphs_tables(office_dir: Path):
     path = office_dir / "editable.docx"
     assert (
