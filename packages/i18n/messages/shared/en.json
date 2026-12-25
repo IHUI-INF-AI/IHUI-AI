@@ -3564,6 +3564,10 @@
         "restoreAction": "Restore"
       }
     }
+,
+    "adminDataMonitor": {
+      "hotPagesTop5": "Top 5 pages"
+    }
   },
   "circles": {
     "post": {

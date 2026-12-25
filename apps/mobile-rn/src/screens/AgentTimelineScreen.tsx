@@ -27,11 +27,7 @@ import {
   rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import {
-  cardSurface,
-  Button,
-  Input,
-} from '@ihui/ui-native'
+import { cardSurface, Button, Input } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -189,19 +185,26 @@ export function AgentTimelineScreen() {
             value={sessionId}
             onChangeText={setSessionId}
             placeholder="session_id"
-           
+
             autoCapitalize="none"
             autoCorrect={false}
-           
           />
-          <Button variant="default" size="sm" loading={loading} disabled={loading} onPress={() => void load()}>
+          <Button
+            variant="default"
+            size="sm"
+            loading={loading}
+            disabled={loading}
+            onPress={() => void load()}
+          >
             拉取时间线
           </Button>
         </View>
 
         {recent.length > 0 ? (
           <View style={[styles.card, cardSurface(tk)]}>
-            <Text style={[styles.cardTitle, { color: tk.text.primary }]}>最近查看</Text>
+            <Text style={[styles.cardTitle, { color: tk.text.primary }]}>
+              {t('agentTimeline.recent')}
+            </Text>
             {recent.map((r) => (
               <Button
                 key={r.session_id}
@@ -327,7 +330,7 @@ const styles = StyleSheet.create({
     lineHeight: rnType.body.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
   },
-row: { flexDirection: 'row', gap: rnSpacing.sm, justifyContent: 'space-between' },
+  row: { flexDirection: 'row', gap: rnSpacing.sm, justifyContent: 'space-between' },
   headRow: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
   event: { borderRadius: rnRadiusFor.card, gap: rnSpacing['2xs'], padding: rnSpacing.sm },
   banner: { borderRadius: rnRadius.md, padding: rnSpacing.sm },
