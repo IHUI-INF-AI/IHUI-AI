@@ -9753,6 +9753,99 @@ async def test_word_even_page_header_footer(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_ppt_replace_picture_image(office_dir: Path):
+    from PIL import Image
+    from pptx import Presentation
+    from pptx.util import Inches
+
+    red_path = office_dir / "replace-red.png"
+    blue_path = office_dir / "replace-blue.png"
+    Image.new("RGB", (320, 180), (200, 30, 30)).save(red_path)
+    Image.new("RGB", (640, 480), (30, 70, 200)).save(blue_path)
+    blue_bytes = blue_path.read_bytes()
+    path = office_dir / "replace-picture.pptx"
+    prs = Presentation()
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    picture = slide.shapes.add_picture(str(red_path), Inches(1), Inches(1), Inches(3))
+    picture._element.nvPicPr.cNvPr.set("descr", "旧图说明")
+    textbox = slide.shapes.add_textbox(Inches(5), Inches(1), Inches(2), Inches(0.6))
+    textbox.text_frame.text = "非图片"
+    prs.save(str(path))
+    del prs
+    cropped = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_picture_crop",
+                    "slide": 0,
+                    "shape": 0,
+                    "crop": {"left": 10, "right": 5, "top": 2, "bottom": 3},
+                }
+            ],
+        }
+    )
+    assert cropped["ok"] is True, cropped
+    initial = await office._ppt_read({"path": str(path)})
+    before_shape = initial["slides"][0]["shapes"][0]
+    assert before_shape["image_width_px"] == 320
+    assert before_shape["image_height_px"] == 180
+    assert before_shape["crop"] == {"left": 10.0, "right": 5.0, "top": 2.0, "bottom": 3.0}
+
+    replaced = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "replace_picture_image", "slide": 0, "shape": 0, "image_path": str(blue_path)}
+            ],
+        }
+    )
+    assert replaced["ok"] is True, replaced
+    after = await office._ppt_read({"path": str(path)})
+    after_shape = after["slides"][0]["shapes"][0]
+    assert after_shape["kind"] == "picture"
+    assert after_shape["image_width_px"] == 640
+    assert after_shape["image_height_px"] == 480
+    assert after_shape["crop"] == {"left": 10.0, "right": 5.0, "top": 2.0, "bottom": 3.0}
+    for key in ("left", "top", "width", "height"):
+        assert after_shape[key] == pytest.approx(before_shape[key], abs=1e-4), key
+    assert len(after["slides"][0]["shapes"]) == 2
+    raw_prs = Presentation(str(path))
+    raw_picture = raw_prs.slides[0].shapes[0]
+    assert raw_picture.image.blob == blue_bytes
+    assert raw_picture._element.nvPicPr.cNvPr.get("descr") == "旧图说明"
+    del raw_prs
+
+    broken_image = office_dir / "broken-replace.png"
+    broken_image.write_bytes(b"not-an-image")
+    before_bytes = path.read_bytes()
+    bad_cases = [
+        ({"op": "replace_picture_image", "slide": 0, "shape": 0}, "INVALID_INPUT"),
+        ({"op": "replace_picture_image", "slide": 0, "shape": 1, "image_path": str(blue_path)}, "INVALID_INPUT"),
+        ({"op": "replace_picture_image", "slide": 0, "shape": 0, "image_path": str(office_dir / "missing.png")}, "FILE_NOT_FOUND"),
+        ({"op": "replace_picture_image", "slide": 0, "shape": 0, "image_path": str(broken_image)}, "READ_FAILED"),
+        ({"op": "replace_picture_image", "slide": 5, "shape": 0, "image_path": str(blue_path)}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "replace_picture_image", "slide": 0, "shape": 9, "image_path": str(blue_path)}, "INDEX_OUT_OF_RANGE"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._ppt_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    mixed = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "replace_picture_image", "slide": 0, "shape": 0, "image_path": str(red_path)},
+                {"op": "replace_picture_image", "slide": 0, "shape": 0, "image_path": str(office_dir / "missing.png")},
+            ],
+        }
+    )
+    assert mixed["ok"] is False
+    assert mixed["errorCode"] == "FILE_NOT_FOUND"
+    assert path.read_bytes() == before_bytes
+
+
+@pytest.mark.asyncio
 async def test_word_comments_add_read_delete(office_dir: Path):
     from docx import Document
     from docx.oxml.ns import qn
