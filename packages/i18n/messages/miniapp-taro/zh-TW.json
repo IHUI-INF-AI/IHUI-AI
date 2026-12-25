@@ -1077,7 +1077,11 @@
     "featured": "精選推薦",
     "teacher": "講師",
     "studentsUnit": "人學習",
-    "loadingMore": "載入中…"
+    "loadingMore": "載入中…",
+    "tabAll": "全部",
+    "tabFree": "免費",
+    "tabPaid": "付費",
+    "retry": "重試"
   },
   "following": {
     "cancel": "取消關注",
@@ -5316,7 +5320,8 @@
     "progress": "進度",
     "statusCompleted": "已完成",
     "statusInProgress": "進行中",
-    "statusPaused": "已暫停"
+    "statusPaused": "已暫停",
+    "aiPrompt": "我在「智匯AI」App 的「學習紀錄」頁點了「問 AI」：頁面顯示「暫無學習紀錄」，累計時長、課程總數、已完成課程、課時總數、已完成課時、連續學習天數均為 0。該頁只展示當前帳號已報名課程產生的學習紀錄，本頁沒有新建紀錄入口。請直接用簡短中文分兩點說明：為什麼為空、現在該去哪裡（報名課程：全部功能 → 學習 → 課程）；不要編造重新整理按鈕、學習提問或本頁不存在的操作，不要反問，也不要讓我聯絡客服、重裝或換 App。"
   },
   "team": {
     "subtitle": "團隊人數與業績一覽",
@@ -5561,7 +5566,8 @@
     "status": {
       "overdue": "已逾期",
       "paused": "已暫停"
-    }
+    },
+    "aiPrompt": "我是「智匯AI」App 的使用者，剛從「學習計畫」頁點了「問 AI」。已知事實：1. 該頁顯示「暫無學習計畫」；2. 智匯AI 的學習計畫頁展示的是已報名課程產生的學習進度，目前帳號沒有已報名課程紀錄；3. 該頁本身沒有直接新建個人學習計畫的入口，可以到「全部功能 → 學習 → 課程」報名課程，報名後這裡會生成學習紀錄。請只依據以上事實直接回答，不要編造不存在的按鈕、分類或功能，也不要讓我聯絡客服、重裝、換 App 或重新登入。用簡短中文分兩點說清：為什麼為空、現在具體從哪裡進入。"
   },
   "tokenValue": {
     "balanceLabel": "智匯值餘額",
@@ -6152,7 +6158,17 @@
       "filterHits": " · 目前篩選命中 {count}",
       "emptyFilteredMessage": "沒有符合篩選條件的事件，換個條件試試。",
       "emptyNoneMessage": "事件庫暫時為空，稍後再來看看。",
-      "pageInfoShort": "第 {page} / {pages} 頁 · 共 {total} 筆"
+      "pageInfoShort": "第 {page} / {pages} 頁 · 共 {total} 筆",
+      "detailTitle": "事件情報室",
+      "detailLoading": "正在載入事件詳情…",
+      "detailSourceCount": "來源 {count}",
+      "detailReportCount": "報導 {count}",
+      "detailLatest": "最新 {time}",
+      "detailCoreDevelopments": "核心進展",
+      "detailOfficialSources": "一手信源",
+      "detailTimeline": "事件時間線",
+      "detailTimelineEmpty": "暫無報導時間線",
+      "detailReadOriginal": "閱讀原文"
     },
     "modelCenter": {
       "title": "模型榜",
@@ -7548,5 +7564,9 @@
     "deletePost": "刪除貼文",
     "deleteComment": "刪除",
     "confirmDeletePost": "刪除後不可復原，確定刪除這篇貼文嗎？"
+  },
+  "banner": {
+    "carouselLabel": "輪播圖",
+    "carouselItemLabel": "輪播圖 {index}"
   }
 }

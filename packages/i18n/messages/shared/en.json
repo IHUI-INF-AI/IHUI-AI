@@ -8139,7 +8139,9 @@
       "deleteFailed": "Could not delete this conversation. Please try again later.",
       "masterUnavailable": "The Master is temporarily unavailable. Please try again later.",
       "bubbleUnavailable": "Could not connect this time.",
-      "bubbleNetwork": "Network error."
+      "bubbleNetwork": "Network error.",
+      "toolRunning": "Tools are done, organizing results…",
+      "organizing": "Organizing results…"
     },
     "approvals": {
       "expired": "Expired",
@@ -8303,6 +8305,21 @@
       "modeRecursive": "Recursive",
       "modeFallback": "Task",
       "unnamedAgent": "Unnamed agent"
+    },
+    "messageContent": {
+      "copyCode": "Copy code",
+      "audio": "[Audio]",
+      "audioDuration": "{seconds}s",
+      "video": "[Video]"
+    },
+    "messageRow": {
+      "toolCalls": "Tool calls ×{count}",
+      "agentFallback": "Agent",
+      "agentNameFallback": "this agent",
+      "chatA11y": "Chat with {name}",
+      "findChat": "Chat with {name}",
+      "copied": "Copied",
+      "copyReply": "Copy reply"
     }
   },
   "aiCareerQuestions": {

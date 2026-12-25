@@ -8139,7 +8139,9 @@
       "deleteFailed": "这条对话没删掉,稍后再试。",
       "masterUnavailable": "总管暂时没接上,稍后再试。",
       "bubbleUnavailable": "这次没接上。",
-      "bubbleNetwork": "网络不通。"
+      "bubbleNetwork": "网络不通。",
+      "toolRunning": "工具跑完了，正在整理结果…",
+      "organizing": "正在整理结果…"
     },
     "approvals": {
       "expired": "已到期",
@@ -8303,6 +8305,21 @@
       "modeRecursive": "递归",
       "modeFallback": "任务",
       "unnamedAgent": "未命名智能体"
+    },
+    "messageContent": {
+      "copyCode": "复制代码",
+      "audio": "[语音]",
+      "audioDuration": "{seconds} 秒",
+      "video": "[视频]"
+    },
+    "messageRow": {
+      "toolCalls": "工具调用 ×{count}",
+      "agentFallback": "智能体",
+      "agentNameFallback": "这个智能体",
+      "chatA11y": "和 {name} 聊聊",
+      "findChat": "找 {name} 聊聊",
+      "copied": "已复制",
+      "copyReply": "复制回复"
     }
   },
   "aiCareerQuestions": {

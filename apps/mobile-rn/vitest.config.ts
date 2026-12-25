@@ -56,10 +56,12 @@ function svgAsReactComponent(): Plugin {
  * 给它写 mock 测的就是 mock。逐条手写已被证明会漏:漏配 intelligent-assistant-spec 时
  * 471 条用例照样"通过",而该组件的套件在收集期就炸(一条没跑)。所以按目录派生。
  */
-const SHARED_UI_SPEC_ALIASES = Object.fromEntries(
-  readdirSync(SHARED_UI_DIR)
-    .filter((f) => f.endsWith('-spec.ts'))
-    .map((f) => [`@ihui/shared/ui/${f.replace(/\.ts$/, '')}`, resolve(SHARED_UI_DIR, f)]),
+const SHARED_UI_ENTRY_ALIASES = Object.fromEntries(
+  byLongestKey(
+    readdirSync(SHARED_UI_DIR)
+      .filter((f) => /\.(ts|tsx)$/.test(f) && !/^index\./.test(f))
+      .map((f) => [`@ihui/shared/ui/${f.replace(/\.(ts|tsx)$/, '')}`, resolve(SHARED_UI_DIR, f)]),
+  ),
 )
 
 const SHARED_UTILS_DIR = resolve(__dirname, '../../packages/shared/src/utils')
@@ -471,9 +473,9 @@ export default defineConfig({
       // O81 票③:shared 包新增 './ui' 子路径导出(barrel + 纯 spec 模块,无 DOM/RN 依赖),
       // 当时漏配别名 ⇒ 父别名 '@ihui/shared' 按 startsWith(pattern+'/') 吞掉 '@ihui/shared/ui',
       // 改写成 <mock ihui-shared.ts>/ui 而解析失败(BackChevron.tsx / VoiceInput.tsx 等收集期即炸)。
-      // 派生表见文件头 SHARED_UI_SPEC_ALIASES;必须整体排在 '@ihui/shared/ui' 与 '@ihui/shared'
+      // 派生表见文件头 SHARED_UI_ENTRY_ALIASES;必须整体排在 '@ihui/shared/ui' 与 '@ihui/shared'
       // 之前(最长匹配优先)。
-      ...SHARED_UI_SPEC_ALIASES,
+      ...SHARED_UI_ENTRY_ALIASES,
       // 2026-10-17 收口:UI 控件注册表的**安全判据**已下沉 @ihui/shared/ui-control
       // (两端各写一份时词表已经漂开:发布/发送/分享/充值 与 pwd/credential/密钥 等在本端
       // 原本不屏蔽,小程序端屏蔽 ⇒ 同一控件两端暴露面不同)。

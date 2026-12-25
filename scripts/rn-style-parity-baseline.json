@@ -1,1 +1,27 @@
-{}
+{
+  "apps/mobile-rn/src/components/Carousel.tsx": ["#ffffff"],
+  "apps/mobile-rn/src/components/LiveVideoWebView.tsx": ["#000"],
+  "apps/mobile-rn/src/components/ModelList.tsx": ["#f5b301"],
+  "apps/mobile-rn/src/screens/LoginScreen.tsx": ["#000000", "#ffffff"],
+  "apps/mobile-rn/src/screens/ScanLoginScreen.tsx": ["#ffffff"],
+  "apps/mobile-rn/src/theme/launch-palette.ts": [
+    "#161616",
+    "#242424",
+    "#6f6a62",
+    "#8b7cff",
+    "#8c877f",
+    "#a99bff",
+    "#f2eee7",
+    "#f5f5f5"
+  ],
+  "packages/app/src/features/master/master-screen-chrome.tsx": ["#d9534f"],
+  "packages/app/src/features/model-plaza/provider-colors.ts": [
+    "#10a37f",
+    "#4285f4",
+    "#76b900",
+    "#d97757",
+    "#e94560",
+    "#f38020"
+  ],
+  "packages/app/src/features/tools/pdf/PdfToolsHubScreen.tsx": ["#888888"]
+}

@@ -40,6 +40,7 @@ import {
   X,
 } from 'lucide-react-native'
 import {
+  ELEVATION_STEPS,
   FONT_WEIGHTS,
   ICON_SIZES,
   RN_FONT_FAMILIES,
@@ -542,10 +543,10 @@ const FlowNodeCard = memo(function FlowNodeCard({
           ) : null}
 
           {(canQuote ||
-        canCopy ||
-        collapsible ||
-        (node.kind === 'output' && Boolean(onRetryPress))) &&
-      node.text ? (
+            canCopy ||
+            collapsible ||
+            (node.kind === 'output' && Boolean(onRetryPress))) &&
+          node.text ? (
             <View style={cardStyles.actionRow}>
               {collapsible ? (
                 <Button
@@ -717,7 +718,7 @@ export function ChatFlowCanvas({
     if (!dirOpen) return
     const offset = activeSearchNodeId ? dirItemOffsetsRef.current[activeSearchNodeId] : undefined
     dirListRef.current?.scrollTo?.({
-      y: offset == null ? 0 : Math.max(0, offset - 8),
+      y: offset === undefined ? 0 : Math.max(0, offset - 8),
       animated: false,
     })
   }, [dirOpen, dirQuery, dirKind, dirOrder, activeSearchNodeId])
@@ -1882,11 +1883,7 @@ const stylesStatic = StyleSheet.create({
     paddingVertical: rnSpacing['2xs'],
     borderRadius: rnRadius.xl,
     borderWidth: 1,
-    elevation: 3,
-    shadowColor: '#000',
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
+    ...ELEVATION_STEPS.md,
   },
   searchNavPosition: {
     fontSize: rnType.label.size,

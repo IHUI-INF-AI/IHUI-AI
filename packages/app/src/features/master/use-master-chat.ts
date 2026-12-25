@@ -34,6 +34,7 @@ import {
 } from './master-chat-feed'
 import { createIdFactory, createSessionPersist } from './master-chat-local'
 import { runStreamReply } from './master-chat-stream'
+import { useMasterT } from './master-i18n'
 import { useSessionBoot } from './master-chat-restore'
 
 export type {
@@ -56,6 +57,7 @@ export function useMasterChat({
   model,
   pageContext,
 }: UseMasterChatOptions): UseMasterChatResult {
+  const t = useMasterT()
   const [messages, setMessages] = useState<MasterChatMessage[]>([])
   const [sending, setSending] = useState(false)
   const [errorText, setErrorText] = useState('')
@@ -237,7 +239,7 @@ export function useMasterChat({
         {
           id: nextId('a'),
           role: 'assistant',
-          content: answer || '这次没有拿到回复内容。',
+          content: answer || t('master.chatHook.emptyReply'),
           createdAt: Date.now(),
           ...(outcome.value.toolCalls && outcome.value.toolCalls.length > 0
             ? { toolCalls: outcome.value.toolCalls }
@@ -247,7 +249,7 @@ export function useMasterChat({
       ])
       finish()
     },
-    [apiBase, masterName, model, pageContext, persist, request, stream],
+    [apiBase, masterName, model, pageContext, persist, request, stream, t],
   )
 
   /** 停止当前回复：立即释放发送锁并中止流，已收到的部分文本保留，可立刻再发下一句。 */
@@ -289,7 +291,7 @@ export function useMasterChat({
   /** 撤销刚沉淀的记忆：与 Web 同一份 DELETE 端点，逐条删 added_ids 里的条目。 */
   const undoMemoryNotice = useCallback(async () => {
     const ids = memoryNotice?.added_ids ?? []
-    if (ids.length === 0) return { ok: false, undone: 0, error: '这条记忆没有可撤销的新增项' }
+    if (ids.length === 0) return { ok: false, undone: 0, error: t('master.chatHook.noUndoItems') }
     let undone = 0
     try {
       for (const id of ids) {
@@ -297,15 +299,15 @@ export function useMasterChat({
           `/api/longterm-memory/entries/${encodeURIComponent(id)}`,
           { method: 'DELETE' },
         )
-        if (!res.success) return { ok: false, undone, error: '撤销没成功，稍后再试' }
+        if (!res.success) return { ok: false, undone, error: t('master.chatHook.undoFailed') }
         undone += 1
       }
       if (aliveRef.current) setMemoryNotice(null)
       return { ok: true, undone }
     } catch {
-      return { ok: false, undone, error: '网络不通，撤销没成功' }
+      return { ok: false, undone, error: t('master.chatHook.undoNetwork') }
     }
-  }, [memoryNotice, request])
+  }, [memoryNotice, request, t])
 
   const refreshSessions = useCallback(async () => {
     setSessionsLoading(true)
