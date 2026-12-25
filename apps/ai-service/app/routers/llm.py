@@ -8435,157 +8435,201 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
             # 会往流里插一条"抱歉,未能生成有效回复"假文案,被 CLI 存入 assistant 消息回传 provider,污染上下文。
             _native_fc_emitted_tools = False
 
-            _native_fc_stream = llm_gateway.astream(
-                messages, model=req.model, owner_uuid=owner_uuid,
-                # 2026-11-05 立:generic 原生 FC 通道逐分片直推前端。astream 默认
-                # False(其余通道零行为变化),本通道显式开,每片 arguments 到达即
-                # 多产一条 tool-call-args-delta,由下方 6793 的通用兜底原样上 wire。
-                tool_call_args_stream=True,
-                **_billing_kwargs,
-                **_native_fc_kwargs
-            )
-            # AIS-004:首个事件前的等待心跳包装(15s 一帧 `: ping`,防前端 30s 读超时掐流)
-            _native_fc_events = _astream_first_event_keepalive(_native_fc_stream)
-            async for event in _native_fc_events:
-                if await request.is_disconnected():
-                    logger.info("SSE client disconnected, stopping stream")
-                    # 被弃路径就地关停:break 之后本流还要走完半截落库 / 空回复兜底 /
-                    # 计量帧,而 provider 侧此刻仍停在 `async with client.stream(...)`
-                    # 的半读态 —— 拖到函数 finally(更差是 GC)才关,已经太晚。
-                    # AIS-004:先关心跳包装(停 ticker + 取消在途 anext),它关停时会
-                    # 一并关掉借来的上游流,故这里不必再单独 aclose 上游。
-                    await aclose_async_gen(
-                        _native_fc_events,
-                        label="routers.llm astream (client disconnected)",
-                    )
-                    break
-                if isinstance(event, str):
-                    # AIS-004:首包前的 `: ping` 注释帧,原样上 wire;不是上游事件,
-                    # 不进内容累积/提问解析/帧水位。
-                    yield event
-                    continue
-                event_type = event.get("type", "message")
-                _note_retry(retry_notices, event)
-                # 累积内容用于回调
-                if event_type in ("chunk", "message"):
-                    raw_content = event.get("content", "")
-                    # 喂入提问解析器,拿到剥离标记后的纯文本 + 提问列表
-                    clean_text, questions = question_parser.feed(raw_content)
-                    # 用纯文本替换原 content(标记不进对话文本)
-                    event["content"] = clean_text
-                    accumulated["content"] += clean_text
-                    # 先推送可能存在的提问事件(在 chunk 之前,让 UI 提前弹窗)
-                    for q in questions:
-                        q_event = {"type": "question", "question": q.to_dict()}
-                        yield _sse(SSE_QUESTION, q_event)
-                    # 仅当有纯文本时才推送 chunk(避免空 chunk)
-                    if clean_text:
-                        _mark_first_token()
-                        yield _sse(event_type, event)
-                    continue
-                elif event_type == "reasoning":
-                    accumulated["reasoning"] += event.get("content", "")
-                elif event_type == "tool_calls":
-                    # 2026-08-31 原生 function calling:上游返回 tool_calls → 转换为
-                    # tool-call-start SSE 事件(packages/api-client ToolCallEvent 契约:
-                    # type/toolCallId/toolName/args),CLI runToolLoop 通过 onToolCall
-                    # 回调接收后本地执行工具;不再向下透传原生 tool_calls 事件。
-                    _native_fc_emitted_tools = True
-                    for _tc in event.get("tool_calls") or []:
-                        _fn = _tc.get("function") or {}
-                        # 2026-11-05 立:残缺/截断 arguments 走统一归一化(单一真相源
-                        # app/utils/tool_call_args.py),不再裸 json.loads 把整段可用参数
-                        # 吞成空对象,也不把原始字符串塞进前端卡片的 args 槽。
-                        from ..utils.tool_call_args import normalize_tool_call_args
-                        _args: dict[str, Any] = (
-                            normalize_tool_call_args(_fn.get("arguments")) or {}
+            # 2026-12-25:普通无工具对话流末引导续轮 —— 通用 astream 路径与工具循环同语义:
+            # 上游 done 时若队列里有待注入 guide,把本轮回答回写 assistant、发 injected 帧,
+            # 关掉当前上游流后用更新后的 messages 重开一轮 astream,直到无待消费引导或达上限。
+            _generic_steer_rounds = 0
+            _generic_steer_continue = False
+            _generic_round_content = ""
+            while True:
+                _generic_round_content = ""
+                _generic_steer_continue = False
+                _native_fc_stream = llm_gateway.astream(
+                    messages, model=req.model, owner_uuid=owner_uuid,
+                    # 2026-11-05 立:generic 原生 FC 通道逐分片直推前端。astream 默认
+                    # False(其余通道零行为变化),本通道显式开,每片 arguments 到达即
+                    # 多产一条 tool-call-args-delta,由下方 6793 的通用兜底原样上 wire。
+                    tool_call_args_stream=True,
+                    **_billing_kwargs,
+                    **_native_fc_kwargs
+                )
+                # AIS-004:首个事件前的等待心跳包装(15s 一帧 `: ping`,防前端 30s 读超时掐流)
+                _native_fc_events = _astream_first_event_keepalive(_native_fc_stream)
+                async for event in _native_fc_events:
+                    if await request.is_disconnected():
+                        logger.info("SSE client disconnected, stopping stream")
+                        # 被弃路径就地关停:break 之后本流还要走完半截落库 / 空回复兜底 /
+                        # 计量帧,而 provider 侧此刻仍停在 `async with client.stream(...)`
+                        # 的半读态 —— 拖到函数 finally(更差是 GC)才关,已经太晚。
+                        # AIS-004:先关心跳包装(停 ticker + 取消在途 anext),它关停时会
+                        # 一并关掉借来的上游流,故这里不必再单独 aclose 上游。
+                        await aclose_async_gen(
+                            _native_fc_events,
+                            label="routers.llm astream (client disconnected)",
                         )
-                        _tc_start = {
-                            "type": "tool-call-start",
-                            # 2026-09-03:strip 工具 id(个别 provider 返回的 id 尾部带换行,
-                            # CLI 回传 tool_call_id 时不匹配会被 provider 拒绝)
-                            "toolCallId": (_tc.get("id") or "").strip(),
-                            "toolName": _fn.get("name") or "",
-                            "args": _args,
-                        }
-                        yield _sse(SSE_TOOL_CALL_START, _tc_start)
-                    continue
-                elif event_type == "done":
-                    # 流结束前 flush 解析器残留(不完整标记作为普通文本输出,不吞内容)
-                    leftover, leftover_qs = question_parser.flush()
-                    if leftover:
-                        # 残留文本作为最后一个 chunk 推送
-                        chunk_event = {"type": "chunk", "content": leftover}
-                        accumulated["content"] += leftover
-                        yield _sse(SSE_CHUNK, chunk_event)
-                    for q in leftover_qs:
-                        q_event = {"type": "question", "question": q.to_dict()}
-                        yield _sse(SSE_QUESTION, q_event)
-                    accumulated["model"] = event.get("model", req.model)
-                    accumulated["usage"] = event.get("usage")
-                    # P3 3-4-A(2026-09-17 拍板):per-user 试用额度计量(done usage 到达即累加,
-                    # fire-and-forget;enable=env USER_TRIAL_DAILY_TOKENS>0)
-                    _usage_obj = event.get("usage")
-                    if isinstance(_usage_obj, dict) and owner_uuid:
-                        _trial_tokens = int(_usage_obj.get("total_tokens", 0) or 0)
-                        if _trial_tokens > 0:
-                            spawn(
-                                user_trial_quota.consume(owner_uuid, _trial_tokens),
-                                name="trial-quota-consume",
+                        break
+                    if isinstance(event, str):
+                        # AIS-004:首包前的 `: ping` 注释帧,原样上 wire;不是上游事件,
+                        # 不进内容累积/提问解析/帧水位。
+                        yield event
+                        continue
+                    event_type = event.get("type", "message")
+                    _note_retry(retry_notices, event)
+                    # 累积内容用于回调
+                    if event_type in ("chunk", "message"):
+                        raw_content = event.get("content", "")
+                        # 喂入提问解析器,拿到剥离标记后的纯文本 + 提问列表
+                        clean_text, questions = question_parser.feed(raw_content)
+                        # 用纯文本替换原 content(标记不进对话文本)
+                        event["content"] = clean_text
+                        accumulated["content"] += clean_text
+                        _generic_round_content += clean_text
+                        # 先推送可能存在的提问事件(在 chunk 之前,让 UI 提前弹窗)
+                        for q in questions:
+                            q_event = {"type": "question", "question": q.to_dict()}
+                            yield _sse(SSE_QUESTION, q_event)
+                        # 仅当有纯文本时才推送 chunk(避免空 chunk)
+                        if clean_text:
+                            _mark_first_token()
+                            yield _sse(event_type, event)
+                        continue
+                    elif event_type == "reasoning":
+                        accumulated["reasoning"] += event.get("content", "")
+                    elif event_type == "tool_calls":
+                        # 2026-08-31 原生 function calling:上游返回 tool_calls → 转换为
+                        # tool-call-start SSE 事件(packages/api-client ToolCallEvent 契约:
+                        # type/toolCallId/toolName/args),CLI runToolLoop 通过 onToolCall
+                        # 回调接收后本地执行工具;不再向下透传原生 tool_calls 事件。
+                        _native_fc_emitted_tools = True
+                        for _tc in event.get("tool_calls") or []:
+                            _fn = _tc.get("function") or {}
+                            # 2026-11-05 立:残缺/截断 arguments 走统一归一化(单一真相源
+                            # app/utils/tool_call_args.py),不再裸 json.loads 把整段可用参数
+                            # 吞成空对象,也不把原始字符串塞进前端卡片的 args 槽。
+                            from ..utils.tool_call_args import normalize_tool_call_args
+                            _args: dict[str, Any] = (
+                                normalize_tool_call_args(_fn.get("arguments")) or {}
                             )
-                    accumulated["stub"] = event.get("stub", False)
-                    # 在 done 事件中透传 metadata(D120:附上续期总结记录,无续期时原样)
-                    _done_meta = _metadata_with_iteration_extensions(
-                        req.metadata, _iteration_extension_records
-                    )
-                    if _done_meta:
-                        event["metadata"] = _done_meta
-                    # W1(2026-09-12 立):tool loop 结束走 astream 时,最终 done 前发 plan 快照
-                    # (tool_calls_history 为空时返回空串,no-op)
-                    yield _format_plan_updated_event(
-                        tool_calls_history,
-                        explanation="全部步骤已完成",
-                        message_id=message_id,
-                    )
-                    # 2026-07-31 A2:done 之前发出 tool-summary(tool loop 完成后走 astream 的场景)
-                    _ts_str = _format_tool_summary_event(tool_calls_history)
-                    if _ts_str:
-                        yield _ts_str
-                    # 2026-08-06 修复:空回复兜底 —— 模型可能返回 0 content
-                    # (step_plan 只返回 tool_calls 或空文本),不能给用户一条空消息。
-                    # 此时通常已发生工具调用,提示用户可基于工具结果重试。
-                    # 2026-09-03 修复:本轮已发出 tool-call-start 时不兜底(原生 FC agent 场景,
-                    # tool_calls+0 content 是正常形态,插假文案会污染 CLI 回传的对话上下文)。
-                    if not accumulated["content"] and not accumulated.get("error"):
-                        _had_tools = bool(tool_calls_history) or _native_fc_emitted_tools
-                        if not _had_tools:
-                            _fallback = "抱歉,未能生成有效回复。请换个说法重试一下。"
-                            accumulated["content"] = _fallback
-                            _fallback_evt = {"type": "chunk", "content": _fallback}
-                            yield _sse(SSE_CHUNK, _fallback_evt)
-                elif event_type == "error":
-                    # AIS-001:provider 中途 error 已是终态。旧实现落入通用透传
-                    # (`yield _sse(event_type, event)`)后继续循环,provider 耗尽即
-                    # 按成功收尾落库。这里写 error 标记、透传归一化 errorCode 后
-                    # 立即 return,finally 走中断回调落半截 + errorCode。
-                    _err_msg = str(event.get("message") or "LLM 调用失败")
-                    _err_code = _normalize_provider_budget_error_code(
-                        event.get("errorCode"), _err_msg
-                    )
-                    accumulated["error"] = _err_msg
-                    accumulated["errorCode"] = _err_code
-                    if _is_budget_exhaustion_error(event.get("errorCode"), _err_msg):
-                        _budget_exhausted_this_turn = True
-                    yield _sse(
-                        SSE_ERROR,
-                        {
-                            "type": "error",
-                            "errorCode": _err_code,
-                            "message": _err_msg,
-                        },
-                    )
-                    return
-                yield _sse(event_type, event)
+                            _tc_start = {
+                                "type": "tool-call-start",
+                                # 2026-09-03:strip 工具 id(个别 provider 返回的 id 尾部带换行,
+                                # CLI 回传 tool_call_id 时不匹配会被 provider 拒绝)
+                                "toolCallId": (_tc.get("id") or "").strip(),
+                                "toolName": _fn.get("name") or "",
+                                "args": _args,
+                            }
+                            yield _sse(SSE_TOOL_CALL_START, _tc_start)
+                        continue
+                    elif event_type == "done":
+                        # 流结束前 flush 解析器残留(不完整标记作为普通文本输出,不吞内容)
+                        leftover, leftover_qs = question_parser.flush()
+                        if leftover:
+                            # 残留文本作为最后一个 chunk 推送
+                            chunk_event = {"type": "chunk", "content": leftover}
+                            accumulated["content"] += leftover
+                            yield _sse(SSE_CHUNK, chunk_event)
+                        for q in leftover_qs:
+                            q_event = {"type": "question", "question": q.to_dict()}
+                            yield _sse(SSE_QUESTION, q_event)
+                        accumulated["model"] = event.get("model", req.model)
+                        accumulated["usage"] = event.get("usage")
+                        # P3 3-4-A(2026-09-17 拍板):per-user 试用额度计量(done usage 到达即累加,
+                        # fire-and-forget;enable=env USER_TRIAL_DAILY_TOKENS>0)
+                        _usage_obj = event.get("usage")
+                        if isinstance(_usage_obj, dict) and owner_uuid:
+                            _trial_tokens = int(_usage_obj.get("total_tokens", 0) or 0)
+                            if _trial_tokens > 0:
+                                spawn(
+                                    user_trial_quota.consume(owner_uuid, _trial_tokens),
+                                    name="trial-quota-consume",
+                                )
+                        accumulated["stub"] = event.get("stub", False)
+                        # 在 done 事件中透传 metadata(D120:附上续期总结记录,无续期时原样)
+                        _done_meta = _metadata_with_iteration_extensions(
+                            req.metadata, _iteration_extension_records
+                        )
+                        if _done_meta:
+                            event["metadata"] = _done_meta
+                        # 2026-12-25:普通无工具对话流末收口前若已有引导入队,同流续轮注入。
+                        if (
+                            not _native_fc_emitted_tools
+                            and not tool_calls_history
+                            and _generic_steer_rounds < 8
+                            and _has_inlineable_steer(session_id)
+                        ):
+                            _generic_steer_rounds += 1
+                            if _generic_round_content:
+                                messages.append({"role": "assistant", "content": _generic_round_content})
+                                accumulated["content"] += "\n\n"
+                                yield _sse(SSE_CHUNK, {"type": "chunk", "content": "\n\n"})
+                            _cont_frames, _cont_n = _inline_steers_now(
+                                session_id, messages, message_id, steer_applied
+                            )
+                            for _cont_frame in _cont_frames:
+                                yield _cont_frame
+                            _generic_steer_continue = True
+                            break
+                        # W1(2026-09-12 立):tool loop 结束走 astream 时,最终 done 前发 plan 快照
+                        # (tool_calls_history 为空时返回空串,no-op)
+                        yield _format_plan_updated_event(
+                            tool_calls_history,
+                            explanation="全部步骤已完成",
+                            message_id=message_id,
+                        )
+                        # 2026-07-31 A2:done 之前发出 tool-summary(tool loop 完成后走 astream 的场景)
+                        _ts_str = _format_tool_summary_event(tool_calls_history)
+                        if _ts_str:
+                            yield _ts_str
+                        # 2026-08-06 修复:空回复兜底 —— 模型可能返回 0 content
+                        # (step_plan 只返回 tool_calls 或空文本),不能给用户一条空消息。
+                        # 此时通常已发生工具调用,提示用户可基于工具结果重试。
+                        # 2026-09-03 修复:本轮已发出 tool-call-start 时不兜底(原生 FC agent 场景,
+                        # tool_calls+0 content 是正常形态,插假文案会污染 CLI 回传的对话上下文)。
+                        if not accumulated["content"] and not accumulated.get("error"):
+                            _had_tools = bool(tool_calls_history) or _native_fc_emitted_tools
+                            if not _had_tools:
+                                _fallback = "抱歉,未能生成有效回复。请换个说法重试一下。"
+                                accumulated["content"] = _fallback
+                                _fallback_evt = {"type": "chunk", "content": _fallback}
+                                yield _sse(SSE_CHUNK, _fallback_evt)
+                    elif event_type == "error":
+                        # AIS-001:provider 中途 error 已是终态。旧实现落入通用透传
+                        # (`yield _sse(event_type, event)`)后继续循环,provider 耗尽即
+                        # 按成功收尾落库。这里写 error 标记、透传归一化 errorCode 后
+                        # 立即 return,finally 走中断回调落半截 + errorCode。
+                        _err_msg = str(event.get("message") or "LLM 调用失败")
+                        _err_code = _normalize_provider_budget_error_code(
+                            event.get("errorCode"), _err_msg
+                        )
+                        accumulated["error"] = _err_msg
+                        accumulated["errorCode"] = _err_code
+                        if _is_budget_exhaustion_error(event.get("errorCode"), _err_msg):
+                            _budget_exhausted_this_turn = True
+                        yield _sse(
+                            SSE_ERROR,
+                            {
+                                "type": "error",
+                                "errorCode": _err_code,
+                                "message": _err_msg,
+                            },
+                        )
+                        return
+                    yield _sse(event_type, event)
+                if _generic_steer_continue:
+                    try:
+                        await aclose_async_gen(
+                            _native_fc_events,
+                            label="routers.llm astream (steer continue)",
+                        )
+                    except Exception as _cont_close_err:  # noqa: BLE001
+                        logger.warning(
+                            "astream close for steer continue failed: %s", _cont_close_err
+                        )
+                    _native_fc_events = None
+                    _native_fc_stream = None
+                    continue
+                break
+
         except GeneratorExit:
             # G-815975:客户端断开 ⇒ 生成器被 aclose,finally 里不允许 yield,
             # dropped 回报降级为日志留痕(先置位再放行)。
