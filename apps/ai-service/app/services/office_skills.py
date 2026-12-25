@@ -342,6 +342,45 @@ def _parse_chart_axis_number(
     return number, None
 
 
+def _normalize_chart_number_format(raw: Any) -> str:
+    if raw is None:
+        return ""
+    text = _as_text(raw).strip()
+    return "" if text.lower() in {"", "general"} else text
+
+
+def _parse_chart_number_format(
+    raw: Any, field: str, op_index: int, tool: str
+) -> tuple[str | None, dict[str, Any] | None]:
+    if raw is None:
+        return None, None
+    if not isinstance(raw, str):
+        return None, _error(
+            tool,
+            "INVALID_INPUT",
+            f"operations[{op_index}] 的 {field} 必须是字符串",
+            operation=op_index,
+        )
+    text = raw.strip()
+    if text.lower() in {"", "general", "auto"}:
+        return None, None
+    if len(text) > 128:
+        return None, _error(
+            tool,
+            "INVALID_INPUT",
+            f"operations[{op_index}] 的 {field} 不能超过 128 字",
+            operation=op_index,
+        )
+    if any(ord(char) < 32 for char in text):
+        return None, _error(
+            tool,
+            "INVALID_INPUT",
+            f"operations[{op_index}] 的 {field} 不能包含控制字符",
+            operation=op_index,
+        )
+    return text, None
+
+
 def _excel_series_point_count(series: Any) -> int:
     for attr in ("val", "cat"):
         container = getattr(series, attr, None)
@@ -599,6 +638,23 @@ def _excel_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 "gridlines": getattr(axis, "majorGridlines", None) is not None,
             }
 
+        def excel_format_code(raw: Any) -> str:
+            if raw is None:
+                return ""
+            if isinstance(raw, str):
+                return _normalize_chart_number_format(raw)
+            return _normalize_chart_number_format(getattr(raw, "formatCode", ""))
+
+        def excel_chart_number_formats(chart: Any) -> dict[str, str]:
+            axis = getattr(chart, "y_axis", None)
+            labels = getattr(chart, "dLbls", None)
+            return {
+                "axis": excel_format_code(getattr(axis, "numFmt", None)) if axis is not None else "",
+                "data_labels": excel_format_code(getattr(labels, "numFmt", None))
+                if labels is not None
+                else "",
+            }
+
         def excel_chart_axis_titles(chart: Any) -> tuple[str, str]:
             x_axis = getattr(chart, "x_axis", None)
             y_axis = getattr(chart, "y_axis", None)
@@ -762,6 +818,7 @@ def _excel_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                             except (TypeError, ValueError, OverflowError):
                                 pass
                         x_title, y_title = excel_chart_axis_titles(chart)
+                        number_formats = excel_chart_number_formats(chart)
                         charts_out.append(
                             {
                                 "index": chart_index,
@@ -775,6 +832,8 @@ def _excel_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                                 else "",
                                 "data_labels": excel_chart_data_labels(chart),
                                 "value_axis": excel_chart_value_axis_info(chart),
+                                "axis_number_format": number_formats["axis"],
+                                "data_labels_number_format": number_formats["data_labels"],
                                 "anchor": anchor_cell,
                                 "width_cm": round(float(width), 2)
                                 if isinstance(width, (int, float))
@@ -3798,6 +3857,67 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 axis.majorUnit = new_unit
             if "gridlines" in raw_op:
                 axis.majorGridlines = ChartLines() if raw_op.get("gridlines") else None
+        elif op == "set_chart_number_format":
+            ws, chart, chart_index, err = resolve_sheet_chart(raw_op, op_index)
+            if err:
+                return err
+            allowed_keys = {"op", "sheet", "index", "axis_format", "data_labels_format"}
+            unknown_keys = set(raw_op) - allowed_keys
+            if unknown_keys:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 含未知字段: {sorted(unknown_keys)}",
+                    operation=op_index,
+                )
+            if not any(key in raw_op for key in ("axis_format", "data_labels_format")):
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 至少提供 axis_format、data_labels_format 之一",
+                    operation=op_index,
+                )
+            axis_format: str | None = None
+            labels_format: str | None = None
+            if "axis_format" in raw_op:
+                if type(chart).__name__ in {"PieChart", "PieChart3D", "DoughnutChart"}:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 饼图没有数值轴格式",
+                        operation=op_index,
+                    )
+                axis = getattr(chart, "y_axis", None)
+                if axis is None:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 该图表没有数值轴",
+                        operation=op_index,
+                    )
+                axis_format, err = _parse_chart_number_format(
+                    raw_op.get("axis_format"), "axis_format", op_index, tool
+                )
+                if err:
+                    return err
+            if "data_labels_format" in raw_op:
+                labels = getattr(chart, "dLbls", None)
+                if labels is None:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 尚未启用数据标签，请先用 set_chart_data_labels 启用",
+                        operation=op_index,
+                    )
+                labels_format, err = _parse_chart_number_format(
+                    raw_op.get("data_labels_format"), "data_labels_format", op_index, tool
+                )
+                if err:
+                    return err
+            if "axis_format" in raw_op:
+                chart.y_axis.numFmt = axis_format
+            if "data_labels_format" in raw_op:
+                chart.dLbls.numFmt = labels_format
         elif op == "add_image":
             from openpyxl.drawing.image import Image as XLImage
             from PIL import Image
@@ -5336,7 +5456,36 @@ def _word_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         "B5": (17.6, 25.0),
         "Letter": (21.59, 27.94),
     }
+
+    def word_section_text_columns(section: Any) -> dict[str, Any]:
+        from docx.oxml.ns import qn
+
+        cols = section._sectPr.find(qn("w:cols"))
+        if cols is None:
+            return {"count": 1, "spacing_cm": 1.27, "separator": False}
+        raw_count = cols.get(qn("w:num"))
+        try:
+            count = max(1, int(raw_count)) if raw_count is not None else 1
+        except (TypeError, ValueError):
+            count = 1
+        raw_space = cols.get(qn("w:space"))
+        spacing_cm = 1.27
+        if raw_space is not None:
+            try:
+                spacing_cm = round(int(raw_space) * 2.54 / 1440, 2)
+            except (TypeError, ValueError):
+                pass
+        separator = count > 1 and cols.get(qn("w:sep")) in {"1", "true", "on"}
+        return {"count": count, "spacing_cm": spacing_cm, "separator": separator}
+
     sections_out: list[dict[str, Any]] = []
+    section_start_names = {
+        "CONTINUOUS": "continuous",
+        "NEW_COLUMN": "new_column",
+        "NEW_PAGE": "next_page",
+        "EVEN_PAGE": "even_page",
+        "ODD_PAGE": "odd_page",
+    }
     for section_index, section in enumerate(doc.sections):
         width_cm = section_cm(section.page_width)
         height_cm = section_cm(section.page_height)
@@ -5359,6 +5508,9 @@ def _word_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         sections_out.append(
             {
                 "section": section_index + 1,
+                "start_type": section_start_names.get(
+                    getattr(section.start_type, "name", ""), "next_page"
+                ),
                 "paper": paper_name,
                 "orientation": "landscape"
                 if section.orientation == WD_ORIENT.LANDSCAPE
@@ -5377,6 +5529,7 @@ def _word_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 "footer_text": _word_story_text(section.footer),
                 "header_linked_to_previous": header_linked,
                 "footer_linked_to_previous": footer_linked,
+                "text_columns": word_section_text_columns(section),
             }
         )
 
@@ -5486,6 +5639,8 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
     applied = 0
     replaced_total = 0
     page_setups_total = 0
+    section_columns_total = 0
+    section_breaks_total = 0
     images_added = 0
     for op_index, raw_op in enumerate(raw_operations):
         if not isinstance(raw_op, dict):
@@ -7239,6 +7394,239 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     set_story_text(section.footer, footer_value, footer_align)
                 updated_sections += 1
             page_setups_total += updated_sections
+        elif op == "set_section_columns":
+            from docx.oxml import OxmlElement
+            from docx.oxml.ns import qn
+
+            unknown_keys = set(raw_op) - {"op", "section", "columns", "spacing_cm", "separator"}
+            if unknown_keys:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 set_section_columns 含未知字段: {sorted(unknown_keys)}",
+                    operation=op_index,
+                )
+            if not any(key in raw_op for key in ("columns", "spacing_cm", "separator")):
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 至少提供 columns/spacing_cm/separator 之一",
+                    operation=op_index,
+                )
+            columns_value: int | None = None
+            if "columns" in raw_op and raw_op.get("columns") is not None:
+                raw_columns = raw_op.get("columns")
+                if isinstance(raw_columns, bool):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 columns 必须是整数", operation=op_index
+                    )
+                try:
+                    columns_value = int(raw_columns)
+                except (TypeError, ValueError):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 columns 必须是整数", operation=op_index
+                    )
+                if isinstance(raw_columns, float) and raw_columns != columns_value:
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 columns 必须是整数", operation=op_index
+                    )
+                if columns_value < 1 or columns_value > 6:
+                    return _error(
+                        tool,
+                        "INDEX_OUT_OF_RANGE",
+                        f"operations[{op_index}] 的 columns 需在 1-6 之间",
+                        operation=op_index,
+                    )
+            spacing_twips: int | None = None
+            if "spacing_cm" in raw_op and raw_op.get("spacing_cm") is not None:
+                raw_spacing = raw_op.get("spacing_cm")
+                if isinstance(raw_spacing, bool):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 spacing_cm 必须是厘米数字", operation=op_index
+                    )
+                try:
+                    spacing_value = float(raw_spacing)
+                except (TypeError, ValueError):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 spacing_cm 必须是厘米数字", operation=op_index
+                    )
+                if spacing_value != spacing_value or spacing_value < 0 or spacing_value > 10:
+                    return _error(
+                        tool,
+                        "INDEX_OUT_OF_RANGE",
+                        f"operations[{op_index}] 的 spacing_cm 需在 0-10 厘米之间",
+                        operation=op_index,
+                    )
+                spacing_twips = int(round(spacing_value * 1440 / 2.54))
+            separator_value: bool | None = None
+            if "separator" in raw_op and raw_op.get("separator") is not None:
+                if not isinstance(raw_op.get("separator"), bool):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 separator 必须是布尔值", operation=op_index
+                    )
+                separator_value = bool(raw_op.get("separator"))
+
+            target_sections = list(doc.sections)
+            if raw_op.get("section") is not None:
+                raw_section = raw_op.get("section")
+                if isinstance(raw_section, bool):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 section 必须是整数", operation=op_index
+                    )
+                try:
+                    section_index = int(raw_section)
+                except (TypeError, ValueError):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 section 必须是整数", operation=op_index
+                    )
+                if section_index < 1 or section_index > len(target_sections):
+                    return _error(
+                        tool,
+                        "INDEX_OUT_OF_RANGE",
+                        f"operations[{op_index}] 的 section 超出范围（1-{len(target_sections)}）",
+                        operation=op_index,
+                    )
+                target_sections = [target_sections[section_index - 1]]
+
+            def existing_int(raw: str | None, default: int) -> int:
+                if raw is None:
+                    return default
+                try:
+                    return int(raw)
+                except (TypeError, ValueError):
+                    return default
+
+            updated_columns = 0
+            for section in target_sections:
+                sect_pr = section._sectPr
+                cols = sect_pr.find(qn("w:cols"))
+                if cols is None:
+                    cols = OxmlElement("w:cols")
+                    successors = (
+                        "w:formProt",
+                        "w:vAlign",
+                        "w:noEndnote",
+                        "w:titlePg",
+                        "w:textDirection",
+                        "w:bidi",
+                        "w:rtlGutter",
+                        "w:docGrid",
+                        "w:printerSettings",
+                        "w:sectPrChange",
+                    )
+                    for successor_tag in successors:
+                        successor = sect_pr.find(qn(successor_tag))
+                        if successor is not None:
+                            successor.addprevious(cols)
+                            break
+                    else:
+                        sect_pr.append(cols)
+                current_count = max(1, existing_int(cols.get(qn("w:num")), 1))
+                current_space = existing_int(cols.get(qn("w:space")), 720)
+                current_separator = cols.get(qn("w:sep")) in {"1", "true", "on"}
+                final_count = columns_value if columns_value is not None else current_count
+                final_space = spacing_twips if spacing_twips is not None else current_space
+                final_separator = separator_value if separator_value is not None else current_separator
+                if final_count > 1:
+                    cols.set(qn("w:num"), str(final_count))
+                else:
+                    cols.attrib.pop(qn("w:num"), None)
+                cols.set(qn("w:space"), str(final_space))
+                if final_separator and final_count > 1:
+                    cols.set(qn("w:sep"), "1")
+                else:
+                    cols.attrib.pop(qn("w:sep"), None)
+                updated_columns += 1
+            section_columns_total += updated_columns
+        elif op == "insert_section_break":
+            from docx.enum.section import WD_SECTION
+            from docx.oxml.ns import qn
+
+            unknown_keys = set(raw_op) - {"op", "index", "start_type"}
+            if unknown_keys:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 insert_section_break 含未知字段: {sorted(unknown_keys)}",
+                    operation=op_index,
+                )
+            start_type_map = {
+                "continuous": WD_SECTION.CONTINUOUS,
+                "next_page": WD_SECTION.NEW_PAGE,
+                "even_page": WD_SECTION.EVEN_PAGE,
+                "odd_page": WD_SECTION.ODD_PAGE,
+            }
+            raw_start_type = raw_op.get("start_type")
+            start_type_key = "next_page"
+            if raw_start_type is not None:
+                if not isinstance(raw_start_type, str):
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 start_type 仅支持 continuous/next_page/even_page/odd_page",
+                        operation=op_index,
+                    )
+                start_type_key = raw_start_type.strip().lower()
+                if start_type_key not in start_type_map:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 start_type 仅支持 continuous/next_page/even_page/odd_page",
+                        operation=op_index,
+                    )
+            target_paragraph: Any = None
+            if raw_op.get("index") is not None:
+                raw_index = raw_op.get("index")
+                if isinstance(raw_index, bool):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 index 必须是整数", operation=op_index
+                    )
+                try:
+                    break_index = int(raw_index)
+                except (TypeError, ValueError):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 index 必须是整数", operation=op_index
+                    )
+                if isinstance(raw_index, float) and raw_index != break_index:
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 index 必须是整数", operation=op_index
+                    )
+                paragraphs_before = _word_body_paragraphs(doc)
+                if break_index < 0 or break_index >= len(paragraphs_before):
+                    return _error(
+                        tool,
+                        "INDEX_OUT_OF_RANGE",
+                        f"operations[{op_index}] 的 index 超出范围（0-{max(0, len(paragraphs_before) - 1)}）",
+                        operation=op_index,
+                    )
+                target_paragraph = paragraphs_before[break_index]
+            if target_paragraph is not None:
+                body = doc.element.body
+                containing_sect_pr = None
+                seen_target = False
+                for child in body:
+                    if child is target_paragraph._p:
+                        seen_target = True
+                    if not seen_target:
+                        continue
+                    if child.tag == qn("w:p"):
+                        p_pr = child.find(qn("w:pPr"))
+                        para_sect_pr = p_pr.find(qn("w:sectPr")) if p_pr is not None else None
+                        if para_sect_pr is not None:
+                            containing_sect_pr = para_sect_pr
+                            break
+                    elif child.tag == qn("w:sectPr"):
+                        containing_sect_pr = child
+                        break
+                if containing_sect_pr is None:
+                    containing_sect_pr = body.sectPr
+                break_para = doc.add_paragraph()
+                break_para._p.set_sectPr(containing_sect_pr.clone())
+                target_paragraph._p.addprevious(break_para._p)
+                containing_sect_pr.start_type = start_type_map[start_type_key]
+            else:
+                doc.add_section(start_type_map[start_type_key])
+            section_breaks_total += 1
         elif op == "set_document_properties":
             property_map = {
                 "title": "title",
@@ -7293,6 +7681,8 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         applied=applied,
         replaced_texts=replaced_total,
         page_setups=page_setups_total,
+        section_columns=section_columns_total,
+        section_breaks_added=section_breaks_total,
         images_added=images_added,
         image_count=len(doc.inline_shapes),
         paragraph_count=len(paragraphs),
@@ -8103,6 +8493,23 @@ def _pptx_value_axis_info(chart: Any) -> dict[str, Any]:
     }
 
 
+def _pptx_chart_number_formats(chart: Any) -> dict[str, str]:
+    axis_format = ""
+    try:
+        axis_format = _normalize_chart_number_format(chart.value_axis.tick_labels.number_format)
+    except Exception:  # noqa: BLE001 - 饼图没有数值轴
+        pass
+    data_labels_format = ""
+    try:
+        if len(chart.plots) and chart.plots[0].has_data_labels:
+            data_labels_format = _normalize_chart_number_format(
+                chart.plots[0].data_labels.number_format
+            )
+    except Exception:  # noqa: BLE001
+        pass
+    return {"axis": axis_format, "data_labels": data_labels_format}
+
+
 def _pptx_axis_title(chart: Any, attr: str) -> str:
     try:
         axis = getattr(chart, attr)
@@ -8207,6 +8614,9 @@ def _ppt_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     item["y_title"] = _pptx_axis_title(chart, "value_axis")
                     item["data_labels"] = _pptx_chart_data_labels(chart)
                     item["value_axis"] = _pptx_value_axis_info(chart)
+                    number_formats = _pptx_chart_number_formats(chart)
+                    item["axis_number_format"] = number_formats["axis"]
+                    item["data_labels_number_format"] = number_formats["data_labels"]
                     item["legend"] = bool(chart.has_legend)
                     categories: list[str] = []
                     series_out: list[dict[str, Any]] = []
@@ -10343,6 +10753,84 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 axis.major_unit = new_unit
             if "gridlines" in raw_op:
                 axis.has_major_gridlines = bool(raw_op.get("gridlines"))
+        elif op == "set_chart_number_format":
+            slide, err = slide_at(raw_op.get("slide"), op_index)
+            if err:
+                return err
+            shape, err = pptx_chart_shape_at(slide, raw_op.get("shape"), op_index)
+            if err:
+                return err
+            chart = shape.chart
+            allowed_keys = {
+                "op",
+                "slide",
+                "shape",
+                "axis_format",
+                "data_labels_format",
+            }
+            unknown_keys = set(raw_op) - allowed_keys
+            if unknown_keys:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 含未知字段: {sorted(unknown_keys)}",
+                    operation=op_index,
+                )
+            if not any(key in raw_op for key in ("axis_format", "data_labels_format")):
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 至少提供 axis_format、data_labels_format 之一",
+                    operation=op_index,
+                )
+            axis = None
+            labels = None
+            axis_format: str | None = None
+            labels_format: str | None = None
+            if "axis_format" in raw_op:
+                try:
+                    axis = chart.value_axis
+                except Exception:  # noqa: BLE001 - 饼图没有数值轴
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 饼图没有数值轴格式",
+                        operation=op_index,
+                    )
+                axis_format, err = _parse_chart_number_format(
+                    raw_op.get("axis_format"), "axis_format", op_index, tool
+                )
+                if err:
+                    return err
+            if "data_labels_format" in raw_op:
+                if not len(chart.plots) or not chart.plots[0].has_data_labels:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 尚未启用数据标签，请先用 set_chart_data_labels 启用",
+                        operation=op_index,
+                    )
+                labels = chart.plots[0].data_labels
+                labels_format, err = _parse_chart_number_format(
+                    raw_op.get("data_labels_format"), "data_labels_format", op_index, tool
+                )
+                if err:
+                    return err
+            if "axis_format" in raw_op and axis is not None:
+                tick_labels = axis.tick_labels
+                if axis_format is None:
+                    tick_labels.number_format = "General"
+                    tick_labels.number_format_is_linked = True
+                else:
+                    tick_labels.number_format = axis_format
+                    tick_labels.number_format_is_linked = False
+            if "data_labels_format" in raw_op and labels is not None:
+                if labels_format is None:
+                    labels.number_format = "General"
+                    labels.number_format_is_linked = True
+                else:
+                    labels.number_format = labels_format
+                    labels.number_format_is_linked = False
         elif op == "add_chart":
             from pptx.chart.data import CategoryChartData
             from pptx.enum.chart import XL_CHART_TYPE
@@ -10939,7 +11427,7 @@ def _excel_read_tool() -> MCPTool:
     return MCPTool(
         name=EXCEL_READ_TOOL,
         description=(
-            "读取本地 Excel(.xlsx/.xlsm)或 CSV。返回每张工作表的 headers、values、公式清单和截断标记，xlsx 还会返回每表 charts 元数据（含数值轴刻度 value_axis、系列 color 与单点配色 point_colors）。"
+            "读取本地 Excel(.xlsx/.xlsm)或 CSV。返回每张工作表的 headers、values、公式清单和截断标记，xlsx 还会返回每表 charts 元数据（含数值轴刻度 value_axis、数值轴数字格式 axis_number_format、数据标签数字格式 data_labels_number_format、系列 color 与单点配色 point_colors）。"
             "默认第一条为表头；读大表先传 max_rows/max_cols。只读，不需要审批。"
         ),
         input_schema={
@@ -11154,7 +11642,7 @@ def _excel_edit_tool() -> MCPTool:
             "set_hyperlink（cell 或 range 设超链接，url 为空清除）、set_visibility（rows/cols 隐藏或取消隐藏）、"
             "add_chart（原生柱状/条形/折线/饼图：range 自动推断首行表头首列分类，或用 data_range+categories_range 指定）、"
             "delete_chart（按 0 起 index 删除本表图表）、set_chart_title（按 index 改/清标题）、set_chart_legend（按 index 显示或隐藏图例，可设 bottom/top/left/right/corner）、"
-            "set_chart_position（按 index 移动/缩放图表：anchor 单元格、width/height 厘米 2-60）、set_chart_axis_titles（按 index 设或清 x_title/y_title）、set_chart_data_labels（按 index 开关 show，可设 show_value/show_series_name/show_category_name/show_percent/show_legend_key 与 position）、set_chart_series_color（按 index 与 series 0 起序号设置系列颜色，柱/条/饼设置填充色，折线设置线条色，color 为 6 位十六进制，none 或空字符串清除）、set_chart_point_color（按 index、series 与 point 0 起序号设置单个数据点颜色，仅柱/条/饼图，color 为 6 位十六进制，none 或空字符串清除）、set_chart_value_axis（按 index 设置数值轴刻度：min/max 最小最大值、major_unit 主要刻度单位、gridlines 是否显示主要网格线，数值传 auto/null 恢复自动）、"
+            "set_chart_position（按 index 移动/缩放图表：anchor 单元格、width/height 厘米 2-60）、set_chart_axis_titles（按 index 设或清 x_title/y_title）、set_chart_data_labels（按 index 开关 show，可设 show_value/show_series_name/show_category_name/show_percent/show_legend_key 与 position）、set_chart_series_color（按 index 与 series 0 起序号设置系列颜色，柱/条/饼设置填充色，折线设置线条色，color 为 6 位十六进制，none 或空字符串清除）、set_chart_point_color（按 index、series 与 point 0 起序号设置单个数据点颜色，仅柱/条/饼图，color 为 6 位十六进制，none 或空字符串清除）、set_chart_value_axis（按 index 设置数值轴刻度：min/max 最小最大值、major_unit 主要刻度单位、gridlines 是否显示主要网格线，数值传 auto/null 恢复自动）、set_chart_number_format（按 index 设置数值轴刻度格式 axis_format 与数据标签数字格式 data_labels_format，格式代码如 0.0%、#,##0.00，传空字符串或 general 恢复常规）、"
             "add_image（插入本地 PNG/JPG 图片：image_path、anchor 默认 E2、width/height 像素 16-2000，等比缩放）、"
             "delete_image（按 index 0 起的图片序号删除本表图片）、"
             "set_print_setup（纸张/横向纵向/缩放或适应页宽/打印区域/打印标题行列/页边距/居中/打印网格线/页眉页脚含 {page}、{pages}）、"
@@ -11315,7 +11803,9 @@ def _word_edit_tool() -> MCPTool:
             "set_table_cell_borders（设置单元格四边边框：borders 对象按 top/left/bottom/right 指定，样式 single/double/dashed/dotted/thick 或 none，size 磅 0.25-6，color 十六进制）/ "
             "insert_page_break（插入分页符，可用 index 指定插在对应非空段落之前，缺省追加末尾）/ "
             "set_document_properties（文档属性：title/subject/author/keywords/description/category/language/version/last_modified_by，空值可清除）/ "
-            "set_page_setup（纸张 A4/A3/A5/B5/Letter、横向/纵向、页边距、页眉页脚文本、{page}/{pages} 页码域）；"
+            "set_page_setup（纸张 A4/A3/A5/B5/Letter、横向/纵向、页边距、页眉页脚文本、{page}/{pages} 页码域）/ "
+            "set_section_columns（分栏：columns 1-6、spacing_cm 栏间距 0-10、separator 分隔线，可用 section 指定节）/ "
+            "insert_section_break（插入分节符，可用 index 指定插在对应非空段落之前，缺省追加末尾；start_type 支持 continuous/next_page/even_page/odd_page，默认 next_page）；"
             "段落 index 只数非空段落，操作按顺序逐个生效。"
             "会直接改原文件（先写临时件再原子替换），属于高危写操作。"
         ),
@@ -11350,7 +11840,9 @@ def _word_edit_tool() -> MCPTool:
                         "{op:'delete_table_column',table:0,col:1},"
                         "{op:'insert_page_break',index:2},"
                         "{op:'set_document_properties',title:'2026 年度报告',author:'智汇AI',keywords:'年度,报告'},"
-                        "{op:'set_page_setup',paper:'A4',orientation:'landscape',margins:{top:2.2,bottom:2.2,left:2.4,right:2.4},header_text:'公司内部资料',footer_text:'第 {page} 页 / 共 {pages} 页',page_number:true}]"
+                        "{op:'set_page_setup',paper:'A4',orientation:'landscape',margins:{top:2.2,bottom:2.2,left:2.4,right:2.4},header_text:'公司内部资料',footer_text:'第 {page} 页 / 共 {pages} 页',page_number:true},"
+                        "{op:'set_section_columns',columns:2,spacing_cm:1.27,separator:true},"
+                        "{op:'insert_section_break',index:2,start_type:'next_page'}]"
                     ),
                     "items": {"type": "object"},
                 },
@@ -11366,7 +11858,7 @@ def _ppt_read_tool() -> MCPTool:
         name=PPT_READ_TOOL,
         description=(
             "读取已有 PowerPoint(.pptx)。返回每页 slide 索引、各 shape 的索引/名称/类型/位置宽高（left/top/width/height，英寸）/旋转角度 rotation/文字或表格内容，"
-            "以及备注 notes 与隐藏标记 hidden，图表系列返回 name/values/color/point_colors（point_colors 为显式单点配色列表，未设置时为空），数值轴刻度和网格线返回 value_axis（min/max/major_unit/gridlines）；并返回幻灯片尺寸 slide_width_in/slide_height_in（英寸）与预设 slide_size_preset（16:9/4:3/custom）。改已有 PPT 前先用它看清 slide 与 shape，再调 ppt_edit。只读，不需要审批。"
+            "以及备注 notes 与隐藏标记 hidden，图表系列返回 name/values/color/point_colors（point_colors 为显式单点配色列表，未设置时为空），数值轴刻度和网格线返回 value_axis（min/max/major_unit/gridlines），数字格式返回 axis_number_format 与 data_labels_number_format；并返回幻灯片尺寸 slide_width_in/slide_height_in（英寸）与预设 slide_size_preset（16:9/4:3/custom）。改已有 PPT 前先用它看清 slide 与 shape，再调 ppt_edit。只读，不需要审批。"
         ),
         input_schema={
             "type": "object",
@@ -11398,7 +11890,7 @@ def _ppt_edit_tool() -> MCPTool:
             "add_table（headers/rows 新增原生表格，可设位置/宽高，表头深色加粗）、"
             "add_chart（原生柱状/条形/折线/饼图：chart_type 支持 column/bar/line/pie，categories 1-50 项，series 1-10 组且饼图限单系列，可设 title/legend/left/top/width/height）、"
             "set_chart_data（按 shape 修改图表数据）、set_chart_title（按 shape 改或清标题）、set_chart_legend（显示或隐藏图例，显示时可设 bottom/corner/left/right/top）、"
-            "set_chart_axis_titles（按 shape 设或清 x_title/y_title，空值清除）、set_chart_data_labels（按 shape 开关数据标签 show，可设 show_value/show_series_name/show_category_name/show_percent/show_legend_key 与 position）、set_chart_series_color（按 shape 与 series 0 起序号设置系列颜色，柱/条/饼设置填充色、折线设置线条色，color 为 6 位十六进制，none 或空字符串清除）、set_chart_point_color（按 shape、series 与 point 0 起序号设置单个数据点颜色，仅柱/条/饼图，color 为 6 位十六进制，none 或空字符串清除）、set_chart_value_axis（按 shape 设置数值轴刻度：min/max 最小最大值、major_unit 主要刻度单位、gridlines 是否显示主要网格线，数值传 auto/null 恢复自动）、"
+            "set_chart_axis_titles（按 shape 设或清 x_title/y_title，空值清除）、set_chart_data_labels（按 shape 开关数据标签 show，可设 show_value/show_series_name/show_category_name/show_percent/show_legend_key 与 position）、set_chart_series_color（按 shape 与 series 0 起序号设置系列颜色，柱/条/饼设置填充色、折线设置线条色，color 为 6 位十六进制，none 或空字符串清除）、set_chart_point_color（按 shape、series 与 point 0 起序号设置单个数据点颜色，仅柱/条/饼图，color 为 6 位十六进制，none 或空字符串清除）、set_chart_value_axis（按 shape 设置数值轴刻度：min/max 最小最大值、major_unit 主要刻度单位、gridlines 是否显示主要网格线，数值传 auto/null 恢复自动）、set_chart_number_format（按 shape 设置数值轴刻度格式 axis_format 与数据标签数字格式 data_labels_format，格式代码如 0.0%、#,##0.00，传空字符串或 general 恢复常规）、"
             "add_image（本地 PNG/JPG 图片，可设位置/宽高/等比适配/alt 替代文字）、"
             "add_slide（title/bullets/notes/to 新增文字页）、duplicate_slide（复制指定页的形状/图片/背景/备注，默认插在原页之后，可用 to 指定最终位置）、delete_slide、move_slide、delete_shape（删除指定形状）、"
             "set_slide_size（调整整份幻灯片尺寸：preset 支持 16:9 或 4:3，或用 width/height 指定英寸 1-60，至少一项）、"

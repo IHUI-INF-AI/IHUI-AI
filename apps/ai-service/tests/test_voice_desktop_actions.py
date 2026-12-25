@@ -2242,13 +2242,15 @@ def test_live_screen_frame_context_analyzes_latest_changed_frame(monkeypatch) ->
     assert stats == (1, 1)
 
 
-def test_live_screen_frame_context_discards_stale_frame_result_when_newer_arrives(
+def test_live_screen_frame_context_publishes_completed_frame_while_newer_pending(
     monkeypatch,
 ) -> None:
     from app.services import mcp_server
 
     first_entered = asyncio.Event()
     release_first = asyncio.Event()
+    second_entered = asyncio.Event()
+    release_second = asyncio.Event()
     analyzed_tags: list[str] = []
 
     async def fake_vision(arguments: dict) -> dict:
@@ -2258,27 +2260,39 @@ def test_live_screen_frame_context_discards_stale_frame_result_when_newer_arrive
             first_entered.set()
             await release_first.wait()
             return {"ok": True, "analysis": "旧画面"}
+        second_entered.set()
+        await release_second.wait()
         return {"ok": True, "analysis": "新画面"}
 
     monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
 
-    async def run() -> tuple[str, tuple[int, int]]:
+    async def run() -> tuple[str, tuple[int, int], str, tuple[int, int]]:
         ctx = voice_desktop_actions.LiveScreenFrameContext(_USER)
         await ctx.submit("data:image/png;base64,AAA0", 0)
         await asyncio.wait_for(first_entered.wait(), timeout=1.0)
-        # 第一帧还在看图时,同一块屏又来了更新的一帧；旧帧结果回来时不能覆盖新帧摘要。
+        # 第一帧还在看图时,同一块屏又来了更新的一帧;旧帧完成时先补位,避免持续变化下摘要永远空白,
+        # 随后继续分析更新帧并把它作为最终摘要。
         await ctx.submit("data:image/png;base64,BBB0", 0)
         release_first.set()
-        await asyncio.sleep(0.05)
-        summary = ctx.summary()
-        stats = ctx.stats
+        await asyncio.wait_for(second_entered.wait(), timeout=1.0)
+        interim_summary = ctx.summary()
+        interim_stats = ctx.stats
+        release_second.set()
+        for _ in range(100):
+            if ctx.summary() == "新画面":
+                break
+            await asyncio.sleep(0.01)
+        final_summary = ctx.summary()
+        final_stats = ctx.stats
         await ctx.close()
-        return summary, stats
+        return interim_summary, interim_stats, final_summary, final_stats
 
-    summary, stats = asyncio.run(run())
+    interim_summary, interim_stats, final_summary, final_stats = asyncio.run(run())
     assert analyzed_tags == ["AAA0", "BBB0"]
-    assert summary == "新画面"
-    assert stats == (2, 1)
+    assert interim_summary == "旧画面"
+    assert interim_stats == (2, 1)
+    assert final_summary == "新画面"
+    assert final_stats == (2, 2)
 
 
 def test_live_screen_frame_context_clears_old_summary_when_latest_frame_fails(

@@ -383,6 +383,11 @@ export function useRealtimeVoice(
           break
         case 'closed':
           cleanupVoiceSession()
+          if (ev.reason === 'transport') {
+            // 对端异常断开/网络掉线:清理后明确告知用户,不再静默回到待命让人以为还在听。
+            setErrorText('语音连接已断开，请重新开始语音')
+            setState('error')
+          }
           break
         default:
           break

@@ -1116,6 +1116,20 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **测试**:新增 `test_ws_screen_frame_summary_cleared_when_watch_stops_and_restarts`:先开启看屏并上送 `AAAA` 生成“上一轮看屏的旧画面摘要”→ 说“别看了”停止 → 同一连接再说“开始看屏” → 在新帧到达前提问,上下文仍保留当前前台窗口文字但不含“连续看屏最新画面”和上一轮旧摘要 → 上送 `CCCC` 后才生成“重新开始看屏后的新画面”并进入上下文(视觉调用序列恰为 `AAAA`、`CCCC`)。隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_desktop_actions.py` → **82 passed, 1 warning**,2 个相关 Python 文件 `py_compile` 通过。
 - **边界(如实说明)**:只清理停止后残留的上一轮视觉画面摘要,不改变“必须显式说开始看屏才会看屏”的产品约束,也不做自动后台看屏;单测视觉模型为模拟返回,未做真实视觉模型实时 E2E;无界面变更、无新截图。
 
+### 9.02 官方 Skydive 对齐第五十一批:画面持续变化时旧帧完成可先补位,不再让摘要永远空白(平台独占:ai-service)
+
+- **真实缺陷**:第四十四批为防旧帧覆盖新摘要,规定看图期间来了新帧就丢弃在途结果、下一轮再分析最新帧。但 `_analyze` 是单循环串行看图:桌面端每 2.5 秒上送变化帧,而一次视觉分析可能耗时数秒到三十多秒;只要屏幕在变化、每帧都在分析完成前被更新帧超越,旧结果就全部被丢弃,该屏摘要会一直为空,用户问“现在屏幕上是什么”反而只得到“没有最新画面”。
+- **实现**:`LiveScreenFrameContext` 新增 `_epoch`(每次 `clear()`/`close()` 递增)与每屏已发布摘要的帧序号 `_summary_generations`。在途视觉完成后:① 若 `_epoch` 已变(隐私屏蔽清空、停止看屏、连接关闭)仍直接作废,绝不写回旧画面;② 若同屏已来了更新帧,但本次完成结果对应的帧序号比当前已发布摘要更新且摘要非空,则先把它发布为该屏的临时最新摘要并计入成功分析,随后下一轮仍继续分析最新帧;若旧帧结果为空或失败则不动当前摘要;③ 最新帧成功照旧覆盖并更新摘要序号,最新帧空/失败才清掉旧摘要并按既有退避重试。这样摘要只会向更新帧前进、不会被旧帧倒写,也不会在持续变化时永远空白;显示器数量缩小同步裁剪摘要序号,`clear()`/`close()` 清空。复用既有 `LiveScreenFrameContext` / `_tool_vision_analyze` 链路,未新增帧类型、协议字段、并发视觉调用或第二套看屏通道。
+- **测试**:将原“旧帧结果丢弃”用例升级为 `test_live_screen_frame_context_publishes_completed_frame_while_newer_pending`:第一帧 `AAA0` 在途时同屏提交 `BBB0`,释放第一帧后第二帧视觉开始前断言摘要已先用“旧画面”补位且统计为 `(2,1)`;释放第二帧后最终摘要为“新画面”、统计 `(2,2)`,视觉调用序列恰为 `AAA0`、`BBB0`。原有隐私清空作废在途结果、空摘要/失败清旧、有限重试、显示器裁剪等用例全部通过。隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_desktop_actions.py` → **82 passed, 1 warning**,2 个相关 Python 文件 `py_compile` 通过。
+- **边界(如实说明)**:这是串行视觉分析下的“最新已完成帧”补位策略,不是并发多帧视频理解,也不是逐帧视频流;屏幕持续高速变化时摘要仍会滞后于最近一帧,但不再永久空白;真实视觉模型时延与实时画面变化的 E2E 未在本机复测(单测视觉为模拟等待/返回);无界面变更、无新截图。
+
+### 9.03 官方 Skydive 对齐第五十二批:语音握手超时兜底 + 异常断开明确告知用户(平台独占:Windows 桌面端语音前端 + 共享 api-client)
+
+- **真实缺陷一(握手无超时)**:`VoiceStreamClient.connect()` 只等浏览器/宿主 WebSocket 的 open/error/close;网络黑洞或代理卡住时可能长时间停在 `connecting`,用户既没报错也无法重试。**真实缺陷二(异常断开静默回待命)**:对端异常断开/网络掉线时第四十五批已能自动收尾并可重新开始,但界面只回到待命且不提示原因,用户容易误以为还在听。
+- **实现**:① 共享 `VoiceStreamClient` 增加 `connectTimeoutMs`(默认 10 秒,<=0 可关闭)与握手计时器:超时后以“语音连接超时”拒绝 Promise、状态置 `error`、标记本地关闭并关闭半开连接,同时 `readyState/onopen/onerror/onclose` 增加当前 socket 守卫与 `settled` 守卫,超时后迟到的 open/close 不会把状态改回去、不会补发 `closed`,旧连接迟到 close 也不会误清新连接。② 对端异常断开补发的 `closed` 事件新增 `reason: 'transport'`(服务端正常 `closed` 与本地 `stop()` 不带);`useRealtimeVoice` 收到后先走既有 `cleanupVoiceSession()`,再设置“语音连接已断开，请重新开始语音”并进入 `error` 态,用户重新开始后错误文案清空。复用既有统一清理、既有错误文案展示(弹窗详情区直接用 `errorText`)与既有事件监听,未新增协议帧类型、界面布局或第二套清理函数。
+- **测试**:共享 api-client 新增“连接握手超时会拒绝并关闭半开连接，不补发 closed”:20ms 超时 → 拒绝“语音连接超时”、状态 `error`、socket 已关闭,随后迟到的 `open/drop` 不改状态也不发事件;隔离 `vitest` → **8 passed**。Web 更新异常断开用例:掉线后状态为 `error`、文案为“语音连接已断开，请重新开始语音”、关闭 HUD 已调用,再次 `start()` 进入 `listening` 且旧断开文案已清;隔离 Web 切片两文件 → **25 passed**。原有首次建连失败自动清理用例继续通过。
+- **边界(如实说明)**:连接超时默认 10 秒且可由调用方配置,未做真实浏览器断网/代理黑洞 E2E(由 FakeSocket 与短超时单测覆盖);仍不自动重连(重连即用户重新开启的新会话);异常断开提示沿用现有 `errorText` 展示区,未改界面布局;无新截图。
+
 ## 9. 验证
 
 ```powershell
