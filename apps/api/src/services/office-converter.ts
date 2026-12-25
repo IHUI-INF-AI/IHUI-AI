@@ -57,6 +57,16 @@ function discoverSoffice(): string | null {
   const candidates = [
     explicit,
     ...pathCandidates,
+    ...(process.platform === 'win32'
+      ? [
+          // 零成本免安装部署:允许把 LibreOffice 解包到仓库 tools/libreoffice 或同宿主工具目录
+          // (C:\DevEnv\tools\libreoffice,不写系统目录/注册表);API 服务工作目录是 apps/api 或
+          // 仓库根,两种相对位置都探测,找不到仍按原逻辑报 unavailable。
+          join(process.cwd(), 'tools', 'libreoffice', 'program', 'soffice.exe'),
+          join(process.cwd(), '..', '..', 'tools', 'libreoffice', 'program', 'soffice.exe'),
+          join(process.cwd(), '..', '..', '..', 'tools', 'libreoffice', 'program', 'soffice.exe'),
+        ]
+      : []),
     process.platform === 'win32'
       ? join(
           process.env.PROGRAMFILES ?? 'C:\\Program Files',
