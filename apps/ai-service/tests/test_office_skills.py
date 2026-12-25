@@ -4783,6 +4783,337 @@ async def test_ppt_edit_add_table_and_image(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_excel_edit_named_range_and_grouping(office_dir: Path):
+    from openpyxl import load_workbook
+
+    path = office_dir / "named-range-outline.xlsx"
+    created = await office._excel_write(
+        {
+            "path": str(path),
+            "sheets": [
+                {"name": "销售 明细", "rows": [["项目", "金额"], ["课程", 100], ["资料", 50], ["服务", 30]]},
+                {"name": "汇总", "rows": [["合计", 180]]},
+            ],
+        }
+    )
+    assert created["ok"] is True, created
+
+    result = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_named_range", "name": "销售数据", "sheet": "销售 明细", "range": "A1:B4"},
+                {"op": "set_named_range", "name": "汇总金额", "sheet": "汇总", "range": "B1:B1"},
+                {"op": "group_rows", "sheet": "销售 明细", "rows": "2:3", "level": 1},
+                {"op": "group_cols", "sheet": "销售 明细", "cols": ["B", "D"], "collapsed": True},
+                {"op": "ungroup_cols", "sheet": "销售 明细", "cols": "B"},
+            ],
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["applied"] == 5
+    wb = load_workbook(path)
+    assert "销售数据" in wb.defined_names and "汇总金额" in wb.defined_names
+    assert wb.defined_names["销售数据"].attr_text == "'销售 明细'!$A$1:$B$4"
+    assert wb.defined_names["汇总金额"].attr_text == "'汇总'!$B$1:$B$1"
+    ws = wb["销售 明细"]
+    assert ws.row_dimensions[2].outlineLevel == 1
+    assert ws.row_dimensions[3].outlineLevel == 1
+    assert ws.row_dimensions[2].hidden is False
+    assert ws.column_dimensions["B"].outline_level == 0
+    assert ws.column_dimensions["D"].outline_level == 1
+    assert ws.column_dimensions["D"].hidden is True
+    wb.close()
+
+    updated = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_named_range", "name": "销售数据", "sheet": "销售 明细", "range": "A1:A2"},
+                {"op": "delete_named_range", "name": "汇总金额"},
+                {"op": "ungroup_rows", "sheet": "销售 明细", "rows": "2:3"},
+            ],
+        }
+    )
+    assert updated["ok"] is True, updated
+    wb = load_workbook(path)
+    assert wb.defined_names["销售数据"].attr_text == "'销售 明细'!$A$1:$A$2"
+    assert "汇总金额" not in wb.defined_names
+    assert wb["销售 明细"].row_dimensions[2].outlineLevel == 0
+    assert wb["销售 明细"].row_dimensions[3].outlineLevel == 0
+    wb.close()
+
+    before = path.read_bytes()
+    failed = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_named_range", "name": "临时区", "range": "A1:B2"},
+                {"op": "delete_named_range", "name": "不存在区域"},
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INVALID_INPUT"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        ({"op": "set_named_range", "name": "A1", "range": "A1:B2"}, "INVALID_INPUT"),
+        ({"op": "set_named_range", "name": "含 空格", "range": "A1:B2"}, "INVALID_INPUT"),
+        ({"op": "set_named_range", "name": "1开头", "range": "A1:B2"}, "INVALID_INPUT"),
+        ({"op": "set_named_range", "name": "", "range": "A1:B2"}, "INVALID_INPUT"),
+        ({"op": "set_named_range", "name": "TRUE", "range": "A1:B2"}, "INVALID_INPUT"),
+        ({"op": "set_named_range", "name": "销售数据2", "range": "bad"}, "INVALID_RANGE"),
+        ({"op": "set_named_range", "name": "销售数据2", "range": "A1:B2", "sheet": "不存在"}, "SHEET_NOT_FOUND"),
+        ({"op": "delete_named_range"}, "INVALID_INPUT"),
+        ({"op": "group_rows", "sheet": "汇总"}, "INVALID_INPUT"),
+        ({"op": "group_rows", "sheet": "汇总", "rows": "3:2"}, "INVALID_INPUT"),
+        ({"op": "group_rows", "sheet": "汇总", "rows": 0}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "group_rows", "sheet": "汇总", "rows": "2:3", "level": 0}, "INVALID_INPUT"),
+        ({"op": "group_rows", "sheet": "汇总", "rows": "2:3", "level": 8}, "INVALID_INPUT"),
+        ({"op": "group_rows", "sheet": "汇总", "rows": "2:3", "level": True}, "INVALID_INPUT"),
+        ({"op": "group_rows", "sheet": "汇总", "rows": "2:3", "collapsed": "yes"}, "INVALID_INPUT"),
+        ({"op": "group_cols", "sheet": "销售 明细", "cols": "1:2"}, "INVALID_INPUT"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._excel_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
+async def test_word_edit_page_break_and_document_properties(office_dir: Path):
+    from docx import Document
+    from docx.oxml.ns import qn
+
+    path = office_dir / "page-break-meta.docx"
+    created = await office._word_create(
+        {
+            "path": str(path),
+            "blocks": [{"type": "paragraph", "text": "第一段"}, {"type": "paragraph", "text": "第二段"}],
+        }
+    )
+    assert created["ok"] is True, created
+
+    result = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "insert_page_break", "index": 1},
+                {"op": "insert_page_break"},
+                {
+                    "op": "set_document_properties",
+                    "title": "年度报告",
+                    "subject": "经营复盘",
+                    "author": "智汇AI",
+                    "keywords": "年度,复盘",
+                    "description": "自动生成",
+                    "category": "报告",
+                    "language": "zh-CN",
+                    "version": "2.0",
+                    "last_modified_by": "李总",
+                },
+            ],
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["applied"] == 3
+
+    def has_page_break(paragraph) -> bool:
+        return any(br.get(qn("w:type")) == "page" for br in paragraph._p.iter(qn("w:br")))
+
+    doc = Document(str(path))
+    paragraphs = doc.paragraphs
+    assert [paragraph.text for paragraph in paragraphs] == ["第一段", "", "第二段", ""]
+    assert not has_page_break(paragraphs[0])
+    assert has_page_break(paragraphs[1])
+    assert not has_page_break(paragraphs[2])
+    assert has_page_break(paragraphs[3])
+    props = doc.core_properties
+    assert props.title == "年度报告"
+    assert props.subject == "经营复盘"
+    assert props.author == "智汇AI"
+    assert props.keywords == "年度,复盘"
+    assert props.comments == "自动生成"
+    assert props.category == "报告"
+    assert props.language == "zh-CN"
+    assert props.version == "2.0"
+    assert props.last_modified_by == "李总"
+
+    cleared = await office._word_edit(
+        {"path": str(path), "operations": [{"op": "set_document_properties", "title": None, "subject": ""}]}
+    )
+    assert cleared["ok"] is True, cleared
+    doc = Document(str(path))
+    assert doc.core_properties.title == ""
+    assert doc.core_properties.subject == ""
+    assert doc.core_properties.author == "智汇AI"
+
+    before = path.read_bytes()
+    failed = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "insert_page_break"},
+                {"op": "set_document_properties", "title": 123},
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INVALID_INPUT"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        ({"op": "insert_page_break", "index": -1}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "insert_page_break", "index": 99}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "insert_page_break", "index": True}, "INVALID_INPUT"),
+        ({"op": "insert_page_break", "index": "x"}, "INVALID_INPUT"),
+        ({"op": "set_document_properties"}, "INVALID_INPUT"),
+        ({"op": "set_document_properties", "author": {"a": 1}}, "INVALID_INPUT"),
+        ({"op": "set_document_properties", "description": "长" * 1001}, "INVALID_INPUT"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._word_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
+async def test_ppt_edit_shape_rotation_and_order(office_dir: Path):
+    from pptx import Presentation
+
+    path = office_dir / "shape-rotation-order.pptx"
+    created = await office._ppt_create({"path": str(path), "title": "顺序演示", "slides": [{"title": "第一页"}]})
+    assert created["ok"] is True, created
+
+    added = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "add_shape", "slide": 1, "shape_type": "rect", "text": "第一", "left": 1, "top": 2, "width": 2, "height": 1},
+                {"op": "add_shape", "slide": 1, "shape_type": "rect", "text": "第二", "left": 4, "top": 2, "width": 2, "height": 1},
+                {"op": "add_shape", "slide": 1, "shape_type": "rect", "text": "第三", "left": 7, "top": 2, "width": 2, "height": 1},
+            ],
+        }
+    )
+    assert added["ok"] is True, added
+    read = await office._ppt_read({"path": str(path)})
+    text_to_index = {
+        item.get("text"): item["shape"]
+        for item in read["slides"][1]["shapes"]
+        if item.get("text") in {"第一", "第二", "第三"}
+    }
+    assert set(text_to_index) == {"第一", "第二", "第三"}
+    labels = {"第一", "第二", "第三"}
+
+    def text_order() -> list[str]:
+        prs = Presentation(str(path))
+        return [
+            shape.text_frame.text
+            for shape in prs.slides[1].shapes
+            if getattr(shape, "has_text_frame", False) and shape.text_frame.text in labels
+        ]
+
+    assert text_order() == ["第一", "第二", "第三"]
+    rotated = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [{"op": "set_shape_rotation", "slide": 1, "shape": text_to_index["第二"], "rotation": 45}],
+        }
+    )
+    assert rotated["ok"] is True, rotated
+    assert rotated["applied"] == 1
+    prs = Presentation(str(path))
+    assert prs.slides[1].shapes[text_to_index["第二"]].rotation == pytest.approx(45.0)
+    assert text_order() == ["第一", "第二", "第三"]
+
+    front = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [{"op": "set_shape_order", "slide": 1, "shape": text_to_index["第一"], "position": "front"}],
+        }
+    )
+    assert front["ok"] is True, front
+    assert text_order() == ["第二", "第三", "第一"]
+    read_after = await office._ppt_read({"path": str(path)})
+    moved_index = next(
+        item["shape"]
+        for item in read_after["slides"][1]["shapes"]
+        if item.get("text") == "第一"
+    )
+    assert moved_index == len(read_after["slides"][1]["shapes"]) - 1
+
+    back = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [{"op": "set_shape_order", "slide": 1, "shape": moved_index, "position": "back"}],
+        }
+    )
+    assert back["ok"] is True, back
+    assert text_order() == ["第一", "第二", "第三"]
+
+    # 旋转按 360 度归一，并确认叠放顺序调整可在相邻位置间精确交换。
+    read_current = await office._ppt_read({"path": str(path)})
+    indices = {item.get("text"): item["shape"] for item in read_current["slides"][1]["shapes"] if item.get("text") in labels}
+    normalized = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [{"op": "set_shape_rotation", "slide": 1, "shape": indices["第二"], "rotation": -90}],
+        }
+    )
+    assert normalized["ok"] is True, normalized
+    prs = Presentation(str(path))
+    assert prs.slides[1].shapes[indices["第二"]].rotation == pytest.approx(270.0)
+    forward = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [{"op": "set_shape_order", "slide": 1, "shape": indices["第二"], "position": "forward"}],
+        }
+    )
+    assert forward["ok"] is True, forward
+    assert text_order() == ["第一", "第三", "第二"]
+    backward = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [{"op": "set_shape_order", "slide": 1, "shape": len(read_current["slides"][1]["shapes"]) - 1, "position": "backward"}],
+        }
+    )
+    assert backward["ok"] is True, backward
+    assert text_order() == ["第一", "第二", "第三"]
+
+    before = path.read_bytes()
+    failed = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_shape_rotation", "slide": 1, "shape": indices["第一"], "rotation": 10},
+                {"op": "set_shape_order", "slide": 1, "shape": indices["第一"], "position": "sideways"},
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INVALID_INPUT"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        ({"op": "set_shape_rotation", "slide": 1, "shape": indices["第一"]}, "INVALID_INPUT"),
+        ({"op": "set_shape_rotation", "slide": 1, "shape": indices["第一"], "rotation": True}, "INVALID_INPUT"),
+        ({"op": "set_shape_rotation", "slide": 1, "shape": indices["第一"], "rotation": "x"}, "INVALID_INPUT"),
+        ({"op": "set_shape_rotation", "slide": 1, "shape": indices["第一"], "rotation": 361}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_shape_rotation", "slide": 1, "shape": indices["第一"], "rotation": -361}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_shape_rotation", "slide": 1, "shape": 99, "rotation": 10}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_shape_rotation", "slide": 99, "shape": indices["第一"], "rotation": 10}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_shape_order", "slide": 1, "shape": indices["第一"]}, "INVALID_INPUT"),
+        ({"op": "set_shape_order", "slide": 1, "shape": indices["第一"], "position": "sideways"}, "INVALID_INPUT"),
+        ({"op": "set_shape_order", "slide": 1, "shape": 99, "position": "front"}, "INDEX_OUT_OF_RANGE"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._ppt_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
 async def test_path_outside_workspace_and_bad_extension_denied(office_dir: Path):
     outside = Path("C:/Windows/win.ini")
     denied = await office._excel_read({"path": str(outside)})

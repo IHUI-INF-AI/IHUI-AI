@@ -37,7 +37,7 @@ describe('浮窗档 AI 面板预水合直出', () => {
       /\.ai-panel-root\[data-viewport-tablet-collapsed='true'\]:not\(\.ai-float-glow\)\s*\{[^}]*display:\s*block;/,
     )
     expect(block).toContain('position: fixed')
-    expect(block).toContain('width: clamp(400px, 45vw, 480px) !important')
+    expect(block).toContain('width: clamp(400px, 45vw, 480px) !important') // -- ihui-allow-important: 断言预水合浮窗宽度规则
     expect(block).toMatch(/height: min\(calc\(100dvh - 16px\)/)
     expect(block).toContain('border-radius: var(--radius-xl)')
     expect(block).toContain('box-shadow: var(--shadow-elevation-xl)')
