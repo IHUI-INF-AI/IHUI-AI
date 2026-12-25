@@ -3100,27 +3100,91 @@ def normalize_misc_arg_fidelity(
     _names_now = [
         str(getattr(call, "name", "") or "").strip().lower() for call in calls
     ]
-    if (
-        any(name in {"touch", "echo", "wc"} for name in _names_now)
-        and "cd" not in _names_now
+    _read_file_tools = {"cat", "wc", "sort", "grep", "tail", "diff"}
+    if "cd" not in _names_now and any(
+        name in {"touch", "echo", "wc"} or name in _read_file_tools
+        for name in _names_now
     ):
         _named_dir = re.search(
             r"\b(?:in|inside|within|into|to|under)\s+"
             r"(?:(?:the|our|my|a|an)\s+)?['\"]?"
-            r"([A-Za-z0-9_\-]+)['\"]?\s+(?:directory|folder)\b",
+            r"([A-Za-z0-9_.\-]+)['\"]?\s+(?:directory|folder|dir)\b",
             goal_text,
             re.IGNORECASE,
         )
         if _named_dir:
             _dir_name = _named_dir.group(1).strip()
-            if _dir_name.lower() not in {
-                "this",
-                "current",
-                "present",
-                "same",
-                "existing",
-                "new",
-            } and _dir_name.lower() != _current_cd:
+            _dir_valid = (
+                _dir_name.lower()
+                not in {
+                    "this",
+                    "current",
+                    "present",
+                    "same",
+                    "existing",
+                    "new",
+                }
+                and _dir_name.lower() != _current_cd
+            )
+            _prepend_for_write = any(
+                name in {"touch", "echo", "wc"} for name in _names_now
+            )
+            _prepend_for_read = False
+            if _dir_valid and not _prepend_for_write:
+                # base_22:题面说文件就在某命名目录里,模型直接对裸文件名 cat,
+                # 不改 cwd 会从根目录读空回执并反复重试。只在题面明确把该文件
+                # 归属到该目录且本批确有对该文件的读调用时,前置 cd。
+                _quoted_files = re.findall(
+                    r"['\"]([A-Za-z0-9][A-Za-z0-9_.\-]*\.[A-Za-z0-9]{1,8})['\"]",
+                    goal_text,
+                )
+                _dir_ref = re.escape(_dir_name)
+                _owned_files: list[str] = []
+                for _file in _quoted_files:
+                    _file_ref = re.escape(_file)
+                    if re.search(
+                        r"['\"]?"
+                        + _file_ref
+                        + r"['\"]?\s*(?:is\s+)?"
+                        r"(?:located|stored|saved|kept|found|sitting|placed)?\s*"
+                        r"\b(?:in|inside|within)\s+"
+                        r"(?:(?:the|our|my)\s+)?['\"]?"
+                        + _dir_ref
+                        + r"['\"]?\s+(?:directory|folder|dir)\b"
+                        r"|\b(?:in|inside|within)\s+"
+                        r"(?:(?:the|our|my)\s+)?['\"]?"
+                        + _dir_ref
+                        + r"['\"]?\s+(?:directory|folder|dir)\b"
+                        r"[^.;\n]{0,100}['\"]?"
+                        + _file_ref
+                        + r"['\"]?",
+                        goal_text,
+                        re.IGNORECASE,
+                    ):
+                        _owned_files.append(_file.lower())
+                if _owned_files:
+                    _owned_set = set(_owned_files)
+                    for _call in calls:
+                        _call_name = (
+                            str(getattr(_call, "name", "") or "").strip().lower()
+                        )
+                        if _call_name not in _read_file_tools:
+                            continue
+                        _call_args = getattr(_call, "args", None)
+                        if not isinstance(_call_args, dict):
+                            continue
+                        _arg_files = [
+                            str(_call_args.get(_key) or "")
+                            .strip()
+                            .replace("\\", "/")
+                            .rsplit("/", 1)[-1]
+                            .lower()
+                            for _key in ("file_name", "file_name1", "file_name2")
+                        ]
+                        if any(_arg in _owned_set for _arg in _arg_files if _arg):
+                            _prepend_for_read = True
+                            break
+            if _dir_valid and (_prepend_for_write or _prepend_for_read):
                 calls = [
                     SimpleNamespace(
                         id=f"call_fix_{uuid.uuid4().hex[:8]}",
