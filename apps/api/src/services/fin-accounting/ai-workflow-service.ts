@@ -100,6 +100,7 @@ export interface FinanceWorkflowView {
     activeTaxCount: number
     pendingTaskCount: number
     currentTaskCount: number
+    currentDraftTaskCount: number
     currentDueDate: string | null
     overdueTaskCount: number
     acceptedTaskCount: number
@@ -277,7 +278,7 @@ export function buildFinanceWorkflow(input: FinanceWorkflowInput): FinanceWorkfl
         overdueTasks.length > 0
           ? `有 ${overdueTasks.length} 项已过截止日，请优先核对并处理`
           : draftedTasks.length > 0
-            ? `有 ${draftedTasks.length} 项草稿待复核提交，提交前确认收入、成本和税额`
+            ? `有 ${draftedTasks.length} 项草稿待复核提交，可点「AI 复核草稿申报表」逐表检查，提交前确认收入、成本和税额`
             : submittedTasks.length > 0
               ? `有 ${submittedTasks.length} 项已提交，等待税局受理`
               : pendingTasks.length > 0
@@ -361,6 +362,7 @@ export function buildFinanceWorkflow(input: FinanceWorkflowInput): FinanceWorkfl
       activeTaxCount: activeProfiles.length,
       pendingTaskCount: pendingTasks.length,
       currentTaskCount: pendingTasks.length,
+      currentDraftTaskCount: draftedTasks.length,
       currentDueDate: filingWindow.dueDate,
       overdueTaskCount: overdueTasks.length,
       acceptedTaskCount: acceptedTasks.length,

@@ -142,6 +142,60 @@ function expandStringLeaves(key, value) {
   return []
 }
 
+function icuErrorForText({ target, locale, key, text, IntlMessageFormat }) {
+  if (!text.includes('{') && !text.includes('}')) return null
+  if (MUSTACHE_NORMALIZED_TARGETS.has(target) && !ICU_SYNTAX_RE.test(text)) return null
+  const parseText = allowsMustacheTemplate(target, key) ? normalizeMustachePlaceholders(text) : text
+  try {
+    new IntlMessageFormat(parseText, locale)
+    return null
+  } catch (e) {
+    return {
+      id: `${target}/${locale}/${key}`,
+      target,
+      locale,
+      key,
+      message: e?.message ?? String(e),
+    }
+  }
+}
+
+/**
+ * 用与语言包扫描完全相同的解析口径，校验一批内存态译文（写盘前预检用）。
+ * @param {{ target: string, entries: Array<{locale:string,key:string,value:unknown}>, root?: string, IntlMessageFormat?: any }} opts
+ */
+export async function collectIcuErrorsForValues({
+  target,
+  entries,
+  root = ROOT,
+  IntlMessageFormat: injectedCtor,
+}) {
+  let IntlMessageFormat = injectedCtor
+  if (!IntlMessageFormat) {
+    try {
+      IntlMessageFormat = await loadIntlMessageFormat(root)
+    } catch {
+      // 夹具根目录没有 packages/i18n 依赖时，复用本镜像仓库同一份解析器（仍是同一校验口径）。
+      IntlMessageFormat = await loadIntlMessageFormat(ROOT)
+    }
+  }
+  const errors = []
+  for (const { locale, key, value } of entries) {
+    for (const [leafKey, text] of expandStringLeaves(key, value)) {
+      const err = icuErrorForText({
+        target,
+        locale,
+        key: leafKey,
+        text,
+        IntlMessageFormat,
+      })
+      if (err) errors.push(err)
+    }
+  }
+  errors.sort((a, b) => a.id.localeCompare(b.id))
+  return errors
+}
+
 /**
  * 扫描指定端语言包里所有带 `{`/`}` 的字符串，交给标准 ICU 解析器校验。
  * @returns {Promise<{errors: Array<{id:string,target:string,locale:string,key:string,message:string}>, scanned:number}>}
@@ -174,21 +228,14 @@ export async function collectIcuErrors({
         for (const [leafKey, text] of expandStringLeaves(key, value)) {
           if (!text.includes('{') && !text.includes('}')) continue
           scanned++
-          if (MUSTACHE_NORMALIZED_TARGETS.has(t) && !ICU_SYNTAX_RE.test(text)) continue
-          const parseText = allowsMustacheTemplate(t, leafKey)
-            ? normalizeMustachePlaceholders(text)
-            : text
-          try {
-            new IntlMessageFormat(parseText, locale)
-          } catch (e) {
-            errors.push({
-              id: `${t}/${locale}/${leafKey}`,
-              target: t,
-              locale,
-              key: leafKey,
-              message: e?.message ?? String(e),
-            })
-          }
+          const err = icuErrorForText({
+            target: t,
+            locale,
+            key: leafKey,
+            text,
+            IntlMessageFormat,
+          })
+          if (err) errors.push(err)
         }
       }
     }
