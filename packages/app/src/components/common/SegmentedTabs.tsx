@@ -12,7 +12,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native'
-import { BUTTON_DISABLED_OPACITY as DISABLED_OPACITY, Tappable } from '@ihui/ui-native'
+import { BUTTON_DISABLED_OPACITY as DISABLED_OPACITY, Tappable, UnreadCountBadge } from '@ihui/ui-native'
 import {
   UNREAD_BADGE_STYLE,
   formatUnreadBadgeText,
@@ -41,8 +41,10 @@ interface SegmentedTabItem {
   id: string
   /** 文案(由调用方传 i18n,不在组件内取词) */
   label: string
-  /** 未读数(选填,0/未填不画;1–999 原样,>999 显示 999+) */
+  /** 普通计数徽章(中性色;0/未填不画;1–999 原样,>999 显示 999+),用于总数等非未读语义 */
   count?: number
+  /** 未读数：走全站唯一未读角标组件 UnreadCountBadge（红底白字，与头像/任务栏同规格） */
+  unreadCount?: number
   /**
    * 前置图标(选填)。教育/法务两处页签原本自带 13px 线图标,统一后仍保留语义,
    * 但颜色必须跟着选中态走,所以交给调用方按 active 现画,组件只负责排位(图标 → 文案 → 徽章)。
@@ -139,7 +141,9 @@ export function SegmentedTabs({
               >
                 {item.label}
               </Text>
-              {item.count && item.count > 0 ? (
+              {item.unreadCount && item.unreadCount > 0 ? (
+                <UnreadCountBadge count={item.unreadCount} />
+              ) : item.count && item.count > 0 ? (
                 <View style={[styles.countBadge, active ? styles.countBadgeActive : null]}>
                   <Text
                     style={[styles.countBadgeText, active ? styles.countBadgeTextActive : null]}
@@ -196,7 +200,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     segmentTextActive: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     segmentTextDense: { fontSize: rnType.bodySm.size },
-    // 未读计数徽章几何/字阶读未读角标唯一规格；底色仍用页签中性/反色两态(不抢主红)。
+    // 普通计数徽章几何/字阶读未读角标规格；底色仍用页签中性/反色两态(不抢主红)，未读数另走 UnreadCountBadge。
     segmentInner: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
     countBadge: {
       minWidth: UNREAD_BADGE_STYLE.minWidth,

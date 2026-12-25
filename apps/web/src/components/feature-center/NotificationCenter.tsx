@@ -7,7 +7,7 @@
 import { useTranslations } from 'next-intl'
 import { Bell, X, CheckCheck, ListTodo, ArrowUpRight } from 'lucide-react'
 
-import { Button } from '@ihui/ui-react'
+import { Button, UnreadCountBadge } from '@ihui/ui-react'
 import { formatDate } from '@/lib/date-utils'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { NOTICE_TYPE_META } from './notice-type-meta'
@@ -81,11 +81,7 @@ export function NotificationCenter({
         <div className="flex items-center gap-2">
           <Bell className="h-4 w-4 text-primary" />
           <span className="section-title-sm">{tn('centerTitle')}</span>
-          {unreadCount > 0 && (
-            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-muted px-1.5 text-size-caption font-medium leading-none tabular-nums text-muted-foreground">
-              {unreadCount}
-            </span>
-          )}
+          {unreadCount > 0 && <UnreadCountBadge count={unreadCount} />}
         </div>
         <div className="flex items-center gap-1">
           {onMarkAllRead && unreadCount > 0 && (

@@ -252,14 +252,18 @@ export function MessageCenterScreen({
           </View>
         ) : null}
 
-        {/* 消息分类切换走全仓唯一分段页签(未读数走 item.count 徽章,不再自画胶囊) */}
+        {/* 消息分类切换走全仓唯一分段页签(未读数走 unreadCount，统一用 UnreadCountBadge) */}
         <SegmentedTabs
           testID="message-center-tab-switch"
           colorScheme={colorScheme}
           value={activeTab}
           onChange={(id) => onSelectTab(id as MessageTab)}
           style={styles.tabsSwitch}
-          items={tabList.map((tab) => ({ id: tab.key, label: tab.label, count: tab.unread }))}
+          items={tabList.map((tab) => ({
+            id: tab.key,
+            label: tab.label,
+            unreadCount: tab.unread,
+          }))}
         />
 
         <ErrorToast message={error} />
