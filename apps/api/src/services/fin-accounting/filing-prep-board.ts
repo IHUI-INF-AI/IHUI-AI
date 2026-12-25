@@ -284,11 +284,13 @@ export function collectPendingPrepScriptKeys(
   return [...keys].sort()
 }
 
-/** 任务是否存在阻断(自动复核错误或官方页面脚本尚未校准) */
+/** 任务是否存在阻断(已完成任务不再计入;否则未校准脚本缺口会让历史任务永久显示阻断) */
 export function isPrepItemBlocked(item: {
   blockerCount: number
   scriptBlockers: readonly string[]
+  nextAction?: PrepNextAction | undefined
 }): boolean {
+  if (item.nextAction === 'completed') return false
   return item.blockerCount > 0 || item.scriptBlockers.length > 0
 }
 
