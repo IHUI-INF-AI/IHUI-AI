@@ -6,20 +6,22 @@
 //
 // 纯展示 + 动词派发:许可判定**全部**经 lib/ext-queue-ops(共享层
 // queueInteractionPerms + interactionAllowed 的唯一端内投影),本文件不立第二套判定。
-// 被拒动作显式渲染拒绝行(键可解析时),不静默禁用;文案键取 shared 词包
-// ai.pane.queueOps.*(五语言已在仓),端内零硬编码中文(守门 70)。
-// 范式参照 web 宿主 queue-interaction-bar,但按本端消息面(shared ⊕ extension)
-// 只渲染可解析的拒绝键,缺口由 extDeniedNoticeKey 如实返回 null,绝不回显原始键名。
+// 交互形态对齐 Web / RN / 小程序(豆包工作 / Codex / Qoder 口径):
+//   · 默认折叠为输入框上方一行「消息队列 N」,点击展开/收起;
+//   · 展开后每行:单行正文 + 撤回/编辑图标按钮;多条时出现 ↑/↓ 重排箭头;
+//   · 重排在流式中同样可用(队列只在运行中出现,锁定重排等于把重排做成摆设);
+//   · 被拒动作显式渲染拒绝句(键可解析时),不静默吞;文案键取 shared 词包
+//     ai.pane.queueOps.* / ai.pane.inputNotices.queue.*(五语言已在仓),端内零硬编码中文。
+//   · mode / interruptAndRun 为兼容保留 props:模式与打断入口已不在队列条展示
+//     (与 Web/RN/小程序同批收口),宿主仍可保留既有 state 与适配器能力。
 
-import { useState } from 'react'
-import { ArrowDown, ArrowUp, Pencil, Zap } from 'lucide-react'
-import { Button, Input, NativeSelect } from '@ihui/ui-react'
+import { useEffect, useState } from 'react'
+import { ArrowDown, ArrowUp, ChevronDown, ListTodo, Pencil, Undo2 } from 'lucide-react'
+import { Button, Input } from '@ihui/ui-react'
 import { useI18n } from '../../../src/i18n'
 import {
   extDeniedNoticeKey,
-  extFollowUpDegradeKey,
   extQueueInteractionAllowed,
-  extResolveFollowUpMode,
   type ExtQueueFacts,
   type ExtQueueItem,
 } from '../../../lib/ext-queue-ops'
@@ -30,12 +32,17 @@ interface QueueBarProps {
   readonly streaming: boolean
   /** Runtime 插话能力协商位;宿主当前如实传 false(见 ext-queue-ops 文件头) */
   readonly runtimeSupportsInterjection: boolean
+  /** 兼容保留：模式偏好已不在队列条展示，宿主仍保留既有 state */
   readonly mode: FollowUpMode
+  /** 兼容保留：模式切换入口已不在队列条展示，组件不消费 */
   readonly onModeChange: (mode: FollowUpMode) => void
   readonly onReorder: (fromIndex: number, toIndex: number) => void
   readonly onUndo: (id: string) => void
   readonly onEdit: (id: string, text: string) => void
+  /** 兼容保留：打断并执行入口已不在队列条展示，组件不消费 */
   readonly onInterruptAndRun: () => void
+  /** 初始是否展开(默认折叠,对齐豆包工作输入框上方的「消息队列 N」一行) */
+  readonly initiallyExpanded?: boolean
 }
 
 const OPS_NS = 'ai.pane.queueOps'
@@ -44,16 +51,21 @@ export default function QueueBar({
   items,
   streaming,
   runtimeSupportsInterjection,
-  mode,
-  onModeChange,
   onReorder,
   onUndo,
   onEdit,
-  onInterruptAndRun,
+  initiallyExpanded = false,
 }: QueueBarProps) {
   const { t } = useI18n()
+  const [expanded, setExpanded] = useState(initiallyExpanded)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [draft, setDraft] = useState('')
+  const [deniedAction, setDeniedAction] = useState<QueueInteractionKind | null>(null)
+
+  // 队列清空后回到默认折叠态,下一批排队重新从一行摘要开始
+  useEffect(() => {
+    if (items.length === 0) setExpanded(initiallyExpanded)
+  }, [items.length, initiallyExpanded])
 
   const facts: ExtQueueFacts = {
     hasQueuedMessages: items.length > 0,
@@ -61,202 +73,190 @@ export default function QueueBar({
     runtimeSupportsInterjection,
   }
   const verdictOf = (kind: QueueInteractionKind) => extQueueInteractionAllowed(kind, facts)
-  const verdicts = {
-    reorder: verdictOf('reorder'),
-    undo: verdictOf('undo'),
-    edit: verdictOf('edit'),
-    interruptAndRun: verdictOf('interruptAndRun'),
-  }
-  const modeResolution = extResolveFollowUpMode(mode, runtimeSupportsInterjection)
-  const degradeTextKey =
-    modeResolution.ok === true ? extFollowUpDegradeKey(modeResolution.resolution) : null
+  const reorderAllowed = verdictOf('reorder').allowed
+  const undoAllowed = verdictOf('undo').allowed
+  const editAllowed = verdictOf('edit').allowed
 
-  /** 动词派发:许可门在共享层;被拒时不触发动作,拒绝行由本组件显式渲染 */
+  /** 动词派发:许可门在共享层;被拒时不触发动作,记下被拒动作以显式渲染拒绝行 */
   const dispatch = (kind: QueueInteractionKind, action: () => void) => {
-    if (!verdictOf(kind).allowed) return
+    if (!verdictOf(kind).allowed) {
+      setDeniedAction(kind)
+      return
+    }
+    setDeniedAction(null)
     action()
   }
 
   const startEdit = (item: ExtQueueItem) => {
-    if (!verdicts.edit.allowed) return
+    if (!editAllowed) return
     setEditingId(item.id)
     setDraft(item.text)
   }
 
   const commitEdit = (id: string) => {
-    dispatch('edit', () => {
-      onEdit(id, draft)
-      setEditingId(null)
-      setDraft('')
-    })
+    if (!verdictOf('edit').allowed) {
+      setDeniedAction('edit')
+      return
+    }
+    const text = draft.trim()
+    setEditingId(null)
+    setDraft('')
+    if (!text) return
+    onEdit(id, text)
   }
+
+  if (items.length === 0) return null
+
+  const activeDenied = deniedAction ? verdictOf(deniedAction) : null
+  const deniedKey = activeDenied && !activeDenied.allowed ? activeDenied.deniedKey : null
+  const deniedNoticeKey = extDeniedNoticeKey(deniedKey)
 
   return (
     <div
-      className="ui-card rounded-lg bg-card px-2 py-1.5 text-xs"
+      className="ui-card overflow-hidden rounded-xl border border-line-container bg-background text-xs"
       data-testid="ext-queue-bar"
       aria-label={t(`${OPS_NS}.ariaLabel`)}
     >
-      <div className="flex items-center gap-1.5">
-        <span className="text-muted-foreground">{t(`${OPS_NS}.mode.label`)}</span>
-        <NativeSelect
-          className="rounded-md border border-line-container bg-card px-1 py-px text-xs text-foreground focus:border-line-container h-auto w-auto"
-          value={mode}
-          onChange={(e) => {
-            const resolved = extResolveFollowUpMode(e.target.value, runtimeSupportsInterjection)
-            if (resolved.ok === true) onModeChange(resolved.resolution.mode)
-          }}
-          aria-label={t(`${OPS_NS}.mode.label`)}
-          data-testid="ext-queue-mode"
-        >
-          <option value="steer">{t(`${OPS_NS}.mode.steer`)}</option>
-          <option value="queue">{t(`${OPS_NS}.mode.queue`)}</option>
-        </NativeSelect>
-        <Button
-          type="button"
-          variant="ghost"
-          size="xs"
-          className="ml-auto px-1.5"
-          aria-disabled={!verdicts.interruptAndRun.allowed}
-          data-testid="ext-queue-interrupt"
-          onClick={() => dispatch('interruptAndRun', onInterruptAndRun)}
-        >
-          <Zap className="h-3 w-3" aria-hidden />
-          <span>{t(`${OPS_NS}.interruptAndRun`)}</span>
-        </Button>
-      </div>
+      <button
+        type="button"
+        className="flex w-full items-center gap-2 px-3 py-2 text-left text-size-caption text-muted-foreground transition-colors hover:bg-muted/40"
+        aria-expanded={expanded}
+        aria-label={t(`${OPS_NS}.${expanded ? 'collapseQueue' : 'expandQueue'}`)}
+        data-testid="ext-queue-toggle"
+        data-queue-toggle=""
+        onClick={() => setExpanded((prev) => !prev)}
+      >
+        <ListTodo className="h-3.5 w-3.5 shrink-0" aria-hidden />
+        <span className="min-w-0 flex-1 truncate" data-testid="ext-queue-title">
+          {t(`${OPS_NS}.queueTitle`, { count: items.length })}
+        </span>
+        <ChevronDown
+          className={`h-3.5 w-3.5 shrink-0 transition-transform ${expanded ? 'rotate-180' : ''}`}
+          aria-hidden
+        />
+      </button>
 
-      {degradeTextKey ? (
-        <p className="mt-1 text-muted-foreground" data-testid="ext-queue-degraded">
-          {t(degradeTextKey)}
-        </p>
+      {expanded ? (
+        <div className="flex flex-col gap-1 border-t border-line-divider px-2 pb-2 pt-1.5">
+          {items.map((item, idx) => (
+            <div
+              key={item.id}
+              className="flex items-center gap-1.5"
+              data-testid={`ext-queue-item-${idx}`}
+              data-queued-item={item.id}
+              data-queued-index={idx}
+            >
+              {editingId === item.id ? (
+                <>
+                  <Input
+                    type="text"
+                    className="min-w-0 flex-1 rounded-md border border-line-container bg-background px-1.5 py-0.5 text-label h-auto"
+                    value={draft}
+                    onChange={(e) => setDraft(e.target.value)}
+                    aria-label={t(`${OPS_NS}.edit`)}
+                    data-testid={`ext-queue-edit-input-${item.id}`}
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="xs"
+                    className="px-1.5"
+                    onClick={() => commitEdit(item.id)}
+                    data-testid={`ext-queue-edit-confirm-${item.id}`}
+                  >
+                    <span>{t(`${OPS_NS}.editConfirm`)}</span>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="xs"
+                    className="px-1.5"
+                    onClick={() => {
+                      setEditingId(null)
+                      setDraft('')
+                    }}
+                    data-testid={`ext-queue-edit-cancel-${item.id}`}
+                  >
+                    <span>{t(`${OPS_NS}.editCancel`)}</span>
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <span
+                    className="min-w-0 flex-1 truncate text-foreground"
+                    data-testid={`ext-queue-text-${idx}`}
+                  >
+                    {item.text}
+                  </span>
+                  {items.length > 1 ? (
+                    <>
+                      <Button
+                        aria-label={t(`${OPS_NS}.moveUp`)}
+                        type="button"
+                        variant="ghost"
+                        size="xs"
+                        className="inline-flex h-6 w-6 items-center justify-center rounded-md px-0 text-muted-foreground"
+                        aria-disabled={!reorderAllowed || idx === 0}
+                        data-testid={`ext-queue-up-${item.id}`}
+                        onClick={() => dispatch('reorder', () => onReorder(idx, idx - 1))}
+                      >
+                        <ArrowUp className="h-3.5 w-3.5" aria-hidden />
+                      </Button>
+                      <Button
+                        aria-label={t(`${OPS_NS}.moveDown`)}
+                        type="button"
+                        variant="ghost"
+                        size="xs"
+                        className="inline-flex h-6 w-6 items-center justify-center rounded-md px-0 text-muted-foreground"
+                        aria-disabled={!reorderAllowed || idx === items.length - 1}
+                        data-testid={`ext-queue-down-${item.id}`}
+                        onClick={() => dispatch('reorder', () => onReorder(idx, idx + 1))}
+                      >
+                        <ArrowDown className="h-3.5 w-3.5" aria-hidden />
+                      </Button>
+                    </>
+                  ) : null}
+                  <Button
+                    aria-label={t(`${OPS_NS}.undo`)}
+                    type="button"
+                    variant="ghost"
+                    size="xs"
+                    className="inline-flex h-6 w-6 items-center justify-center rounded-md px-0 text-muted-foreground"
+                    aria-disabled={!undoAllowed}
+                    data-testid={`ext-queue-undo-${item.id}`}
+                    onClick={() => dispatch('undo', () => onUndo(item.id))}
+                  >
+                    <Undo2 className="h-3.5 w-3.5" aria-hidden />
+                  </Button>
+                  <Button
+                    aria-label={t(`${OPS_NS}.edit`)}
+                    type="button"
+                    variant="ghost"
+                    size="xs"
+                    className="inline-flex h-6 w-6 items-center justify-center rounded-md px-0 text-muted-foreground"
+                    aria-disabled={!editAllowed}
+                    data-testid={`ext-queue-edit-${item.id}`}
+                    onClick={() => startEdit(item)}
+                  >
+                    <Pencil className="h-3.5 w-3.5" aria-hidden />
+                  </Button>
+                </>
+              )}
+            </div>
+          ))}
+        </div>
       ) : null}
 
-      {verdicts.reorder.allowed ? (
-        <p className="mt-1 text-muted-foreground" data-testid="ext-queue-reorder-aria">
-          {t(`${OPS_NS}.reorderAria`)}
+      {deniedAction && deniedNoticeKey ? (
+        <p
+          className="px-3 pb-2 text-size-caption text-muted-foreground"
+          data-queue-denied={deniedAction}
+          data-denied-key={deniedKey ?? ''}
+          data-testid={`ext-queue-denied-${deniedAction}`}
+        >
+          {t(deniedNoticeKey)}
         </p>
       ) : null}
-
-      <ul className="mt-1 flex flex-col gap-1">
-        {items.map((item, idx) => (
-          <li
-            key={item.id}
-            className="flex items-center gap-1"
-            data-testid={`ext-queue-item-${idx}`}
-          >
-            {editingId === item.id ? (
-              <>
-                <Input
-                  type="text"
-                  className="flex-1"
-                  value={draft}
-                  onChange={(e) => setDraft(e.target.value)}
-                  aria-label={t(`${OPS_NS}.edit`)}
-                  data-testid={`ext-queue-edit-input-${item.id}`}
-                />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="xs"
-                  className="px-1.5"
-                  onClick={() => commitEdit(item.id)}
-                  data-testid={`ext-queue-edit-confirm-${item.id}`}
-                >
-                  <span>{t(`${OPS_NS}.editConfirm`)}</span>
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="xs"
-                  className="px-1.5"
-                  onClick={() => {
-                    setEditingId(null)
-                    setDraft('')
-                  }}
-                  data-testid={`ext-queue-edit-cancel-${item.id}`}
-                >
-                  <span>{t(`${OPS_NS}.editCancel`)}</span>
-                </Button>
-              </>
-            ) : (
-              <>
-                <span className="min-w-0 flex-1 truncate text-foreground">{item.text}</span>
-                <Button
-                  aria-label="上移队列任务"
-                  type="button"
-                  variant="ghost"
-                  size="xs"
-                  className="px-1"
-                  aria-disabled={!verdicts.reorder.allowed || idx === 0}
-                  data-testid={`ext-queue-up-${item.id}`}
-                  onClick={() => dispatch('reorder', () => onReorder(idx, idx - 1))}
-                >
-                  <ArrowUp className="h-3 w-3" aria-hidden />
-                </Button>
-                <Button
-                  aria-label="下移队列任务"
-                  type="button"
-                  variant="ghost"
-                  size="xs"
-                  className="px-1"
-                  aria-disabled={!verdicts.reorder.allowed || idx === items.length - 1}
-                  data-testid={`ext-queue-down-${item.id}`}
-                  onClick={() => dispatch('reorder', () => onReorder(idx, idx + 1))}
-                >
-                  <ArrowDown className="h-3 w-3" aria-hidden />
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="xs"
-                  className="px-1"
-                  aria-disabled={!verdicts.undo.allowed}
-                  data-testid={`ext-queue-undo-${item.id}`}
-                  onClick={() => dispatch('undo', () => onUndo(item.id))}
-                >
-                  <span>{t(`${OPS_NS}.undo`)}</span>
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="xs"
-                  className="px-1"
-                  aria-disabled={!verdicts.edit.allowed}
-                  data-testid={`ext-queue-edit-${item.id}`}
-                  onClick={() => startEdit(item)}
-                >
-                  <Pencil className="h-3 w-3" aria-hidden />
-                  <span>{t(`${OPS_NS}.edit`)}</span>
-                </Button>
-              </>
-            )}
-          </li>
-        ))}
-      </ul>
-
-      {/* 被拒动作显式渲染(静默禁用 = 把"为什么不行"藏起来)。三枚 denied 键现在本端
-          都能解析:denied.interject 走 shared 既有同句键,denied.reorder / denied.undo 走
-          后补进 packages/i18n/messages/extension/* 的 D69 完整键(取值 = web 定稿译文逐字,
-          五语言对称)。null 分支保留为**防御**:判定层将来新增 denied.<action> 而本端词包
-          没跟上时,表现必须是"不显示这一行",绝不是把 ai.pane.… 键名甩到界面上。 */}
-      {(['reorder', 'undo', 'interruptAndRun'] as const).map((kind) => {
-        const verdict = verdictOf(kind)
-        if (verdict.allowed || !verdict.deniedKey) return null
-        const noticeKey = extDeniedNoticeKey(verdict.deniedKey)
-        if (noticeKey === null) return null
-        return (
-          <p
-            key={kind}
-            className="mt-1 text-muted-foreground"
-            data-queue-denied={kind}
-            data-denied-key={verdict.deniedKey}
-            data-testid={`ext-queue-denied-${kind}`}
-          >
-            {t(noticeKey)}
-          </p>
-        )
-      })}
     </div>
   )
 }

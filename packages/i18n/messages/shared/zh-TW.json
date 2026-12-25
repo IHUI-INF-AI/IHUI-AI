@@ -3888,6 +3888,8 @@
         "queueTitle": "訊息佇列 {count}",
         "expandQueue": "展開訊息佇列",
         "collapseQueue": "收合訊息佇列",
+        "moveUp": "上移",
+        "moveDown": "下移",
         "sendNow": "插到隊首",
         "sendNowAria": "插到隊首，這條訊息將最先發送",
         "ariaLabel": "排隊訊息操作列",
