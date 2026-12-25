@@ -342,6 +342,45 @@ def _parse_chart_axis_number(
     return number, None
 
 
+def _normalize_chart_number_format(raw: Any) -> str:
+    if raw is None:
+        return ""
+    text = _as_text(raw).strip()
+    return "" if text.lower() in {"", "general"} else text
+
+
+def _parse_chart_number_format(
+    raw: Any, field: str, op_index: int, tool: str
+) -> tuple[str | None, dict[str, Any] | None]:
+    if raw is None:
+        return None, None
+    if not isinstance(raw, str):
+        return None, _error(
+            tool,
+            "INVALID_INPUT",
+            f"operations[{op_index}] 的 {field} 必须是字符串",
+            operation=op_index,
+        )
+    text = raw.strip()
+    if text.lower() in {"", "general", "auto"}:
+        return None, None
+    if len(text) > 128:
+        return None, _error(
+            tool,
+            "INVALID_INPUT",
+            f"operations[{op_index}] 的 {field} 不能超过 128 字",
+            operation=op_index,
+        )
+    if any(ord(char) < 32 for char in text):
+        return None, _error(
+            tool,
+            "INVALID_INPUT",
+            f"operations[{op_index}] 的 {field} 不能包含控制字符",
+            operation=op_index,
+        )
+    return text, None
+
+
 def _excel_series_point_count(series: Any) -> int:
     for attr in ("val", "cat"):
         container = getattr(series, attr, None)
@@ -599,6 +638,23 @@ def _excel_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 "gridlines": getattr(axis, "majorGridlines", None) is not None,
             }
 
+        def excel_format_code(raw: Any) -> str:
+            if raw is None:
+                return ""
+            if isinstance(raw, str):
+                return _normalize_chart_number_format(raw)
+            return _normalize_chart_number_format(getattr(raw, "formatCode", ""))
+
+        def excel_chart_number_formats(chart: Any) -> dict[str, str]:
+            axis = getattr(chart, "y_axis", None)
+            labels = getattr(chart, "dLbls", None)
+            return {
+                "axis": excel_format_code(getattr(axis, "numFmt", None)) if axis is not None else "",
+                "data_labels": excel_format_code(getattr(labels, "numFmt", None))
+                if labels is not None
+                else "",
+            }
+
         def excel_chart_axis_titles(chart: Any) -> tuple[str, str]:
             x_axis = getattr(chart, "x_axis", None)
             y_axis = getattr(chart, "y_axis", None)
@@ -762,6 +818,7 @@ def _excel_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                             except (TypeError, ValueError, OverflowError):
                                 pass
                         x_title, y_title = excel_chart_axis_titles(chart)
+                        number_formats = excel_chart_number_formats(chart)
                         charts_out.append(
                             {
                                 "index": chart_index,
@@ -775,6 +832,8 @@ def _excel_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                                 else "",
                                 "data_labels": excel_chart_data_labels(chart),
                                 "value_axis": excel_chart_value_axis_info(chart),
+                                "axis_number_format": number_formats["axis"],
+                                "data_labels_number_format": number_formats["data_labels"],
                                 "anchor": anchor_cell,
                                 "width_cm": round(float(width), 2)
                                 if isinstance(width, (int, float))
@@ -3798,6 +3857,67 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 axis.majorUnit = new_unit
             if "gridlines" in raw_op:
                 axis.majorGridlines = ChartLines() if raw_op.get("gridlines") else None
+        elif op == "set_chart_number_format":
+            ws, chart, chart_index, err = resolve_sheet_chart(raw_op, op_index)
+            if err:
+                return err
+            allowed_keys = {"op", "sheet", "index", "axis_format", "data_labels_format"}
+            unknown_keys = set(raw_op) - allowed_keys
+            if unknown_keys:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 含未知字段: {sorted(unknown_keys)}",
+                    operation=op_index,
+                )
+            if not any(key in raw_op for key in ("axis_format", "data_labels_format")):
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 至少提供 axis_format、data_labels_format 之一",
+                    operation=op_index,
+                )
+            axis_format: str | None = None
+            labels_format: str | None = None
+            if "axis_format" in raw_op:
+                if type(chart).__name__ in {"PieChart", "PieChart3D", "DoughnutChart"}:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 饼图没有数值轴格式",
+                        operation=op_index,
+                    )
+                axis = getattr(chart, "y_axis", None)
+                if axis is None:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 该图表没有数值轴",
+                        operation=op_index,
+                    )
+                axis_format, err = _parse_chart_number_format(
+                    raw_op.get("axis_format"), "axis_format", op_index, tool
+                )
+                if err:
+                    return err
+            if "data_labels_format" in raw_op:
+                labels = getattr(chart, "dLbls", None)
+                if labels is None:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 尚未启用数据标签，请先用 set_chart_data_labels 启用",
+                        operation=op_index,
+                    )
+                labels_format, err = _parse_chart_number_format(
+                    raw_op.get("data_labels_format"), "data_labels_format", op_index, tool
+                )
+                if err:
+                    return err
+            if "axis_format" in raw_op:
+                chart.y_axis.numFmt = axis_format
+            if "data_labels_format" in raw_op:
+                chart.dLbls.numFmt = labels_format
         elif op == "add_image":
             from openpyxl.drawing.image import Image as XLImage
             from PIL import Image
@@ -8103,6 +8223,23 @@ def _pptx_value_axis_info(chart: Any) -> dict[str, Any]:
     }
 
 
+def _pptx_chart_number_formats(chart: Any) -> dict[str, str]:
+    axis_format = ""
+    try:
+        axis_format = _normalize_chart_number_format(chart.value_axis.tick_labels.number_format)
+    except Exception:  # noqa: BLE001 - 饼图没有数值轴
+        pass
+    data_labels_format = ""
+    try:
+        if len(chart.plots) and chart.plots[0].has_data_labels:
+            data_labels_format = _normalize_chart_number_format(
+                chart.plots[0].data_labels.number_format
+            )
+    except Exception:  # noqa: BLE001
+        pass
+    return {"axis": axis_format, "data_labels": data_labels_format}
+
+
 def _pptx_axis_title(chart: Any, attr: str) -> str:
     try:
         axis = getattr(chart, attr)
@@ -8207,6 +8344,9 @@ def _ppt_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     item["y_title"] = _pptx_axis_title(chart, "value_axis")
                     item["data_labels"] = _pptx_chart_data_labels(chart)
                     item["value_axis"] = _pptx_value_axis_info(chart)
+                    number_formats = _pptx_chart_number_formats(chart)
+                    item["axis_number_format"] = number_formats["axis"]
+                    item["data_labels_number_format"] = number_formats["data_labels"]
                     item["legend"] = bool(chart.has_legend)
                     categories: list[str] = []
                     series_out: list[dict[str, Any]] = []
@@ -10343,6 +10483,84 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 axis.major_unit = new_unit
             if "gridlines" in raw_op:
                 axis.has_major_gridlines = bool(raw_op.get("gridlines"))
+        elif op == "set_chart_number_format":
+            slide, err = slide_at(raw_op.get("slide"), op_index)
+            if err:
+                return err
+            shape, err = pptx_chart_shape_at(slide, raw_op.get("shape"), op_index)
+            if err:
+                return err
+            chart = shape.chart
+            allowed_keys = {
+                "op",
+                "slide",
+                "shape",
+                "axis_format",
+                "data_labels_format",
+            }
+            unknown_keys = set(raw_op) - allowed_keys
+            if unknown_keys:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 含未知字段: {sorted(unknown_keys)}",
+                    operation=op_index,
+                )
+            if not any(key in raw_op for key in ("axis_format", "data_labels_format")):
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 至少提供 axis_format、data_labels_format 之一",
+                    operation=op_index,
+                )
+            axis = None
+            labels = None
+            axis_format: str | None = None
+            labels_format: str | None = None
+            if "axis_format" in raw_op:
+                try:
+                    axis = chart.value_axis
+                except Exception:  # noqa: BLE001 - 饼图没有数值轴
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 饼图没有数值轴格式",
+                        operation=op_index,
+                    )
+                axis_format, err = _parse_chart_number_format(
+                    raw_op.get("axis_format"), "axis_format", op_index, tool
+                )
+                if err:
+                    return err
+            if "data_labels_format" in raw_op:
+                if not len(chart.plots) or not chart.plots[0].has_data_labels:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 尚未启用数据标签，请先用 set_chart_data_labels 启用",
+                        operation=op_index,
+                    )
+                labels = chart.plots[0].data_labels
+                labels_format, err = _parse_chart_number_format(
+                    raw_op.get("data_labels_format"), "data_labels_format", op_index, tool
+                )
+                if err:
+                    return err
+            if "axis_format" in raw_op and axis is not None:
+                tick_labels = axis.tick_labels
+                if axis_format is None:
+                    tick_labels.number_format = "General"
+                    tick_labels.number_format_is_linked = True
+                else:
+                    tick_labels.number_format = axis_format
+                    tick_labels.number_format_is_linked = False
+            if "data_labels_format" in raw_op and labels is not None:
+                if labels_format is None:
+                    labels.number_format = "General"
+                    labels.number_format_is_linked = True
+                else:
+                    labels.number_format = labels_format
+                    labels.number_format_is_linked = False
         elif op == "add_chart":
             from pptx.chart.data import CategoryChartData
             from pptx.enum.chart import XL_CHART_TYPE
@@ -10939,7 +11157,7 @@ def _excel_read_tool() -> MCPTool:
     return MCPTool(
         name=EXCEL_READ_TOOL,
         description=(
-            "读取本地 Excel(.xlsx/.xlsm)或 CSV。返回每张工作表的 headers、values、公式清单和截断标记，xlsx 还会返回每表 charts 元数据（含数值轴刻度 value_axis、系列 color 与单点配色 point_colors）。"
+            "读取本地 Excel(.xlsx/.xlsm)或 CSV。返回每张工作表的 headers、values、公式清单和截断标记，xlsx 还会返回每表 charts 元数据（含数值轴刻度 value_axis、数值轴数字格式 axis_number_format、数据标签数字格式 data_labels_number_format、系列 color 与单点配色 point_colors）。"
             "默认第一条为表头；读大表先传 max_rows/max_cols。只读，不需要审批。"
         ),
         input_schema={
@@ -11154,7 +11372,7 @@ def _excel_edit_tool() -> MCPTool:
             "set_hyperlink（cell 或 range 设超链接，url 为空清除）、set_visibility（rows/cols 隐藏或取消隐藏）、"
             "add_chart（原生柱状/条形/折线/饼图：range 自动推断首行表头首列分类，或用 data_range+categories_range 指定）、"
             "delete_chart（按 0 起 index 删除本表图表）、set_chart_title（按 index 改/清标题）、set_chart_legend（按 index 显示或隐藏图例，可设 bottom/top/left/right/corner）、"
-            "set_chart_position（按 index 移动/缩放图表：anchor 单元格、width/height 厘米 2-60）、set_chart_axis_titles（按 index 设或清 x_title/y_title）、set_chart_data_labels（按 index 开关 show，可设 show_value/show_series_name/show_category_name/show_percent/show_legend_key 与 position）、set_chart_series_color（按 index 与 series 0 起序号设置系列颜色，柱/条/饼设置填充色，折线设置线条色，color 为 6 位十六进制，none 或空字符串清除）、set_chart_point_color（按 index、series 与 point 0 起序号设置单个数据点颜色，仅柱/条/饼图，color 为 6 位十六进制，none 或空字符串清除）、set_chart_value_axis（按 index 设置数值轴刻度：min/max 最小最大值、major_unit 主要刻度单位、gridlines 是否显示主要网格线，数值传 auto/null 恢复自动）、"
+            "set_chart_position（按 index 移动/缩放图表：anchor 单元格、width/height 厘米 2-60）、set_chart_axis_titles（按 index 设或清 x_title/y_title）、set_chart_data_labels（按 index 开关 show，可设 show_value/show_series_name/show_category_name/show_percent/show_legend_key 与 position）、set_chart_series_color（按 index 与 series 0 起序号设置系列颜色，柱/条/饼设置填充色，折线设置线条色，color 为 6 位十六进制，none 或空字符串清除）、set_chart_point_color（按 index、series 与 point 0 起序号设置单个数据点颜色，仅柱/条/饼图，color 为 6 位十六进制，none 或空字符串清除）、set_chart_value_axis（按 index 设置数值轴刻度：min/max 最小最大值、major_unit 主要刻度单位、gridlines 是否显示主要网格线，数值传 auto/null 恢复自动）、set_chart_number_format（按 index 设置数值轴刻度格式 axis_format 与数据标签数字格式 data_labels_format，格式代码如 0.0%、#,##0.00，传空字符串或 general 恢复常规）、"
             "add_image（插入本地 PNG/JPG 图片：image_path、anchor 默认 E2、width/height 像素 16-2000，等比缩放）、"
             "delete_image（按 index 0 起的图片序号删除本表图片）、"
             "set_print_setup（纸张/横向纵向/缩放或适应页宽/打印区域/打印标题行列/页边距/居中/打印网格线/页眉页脚含 {page}、{pages}）、"
@@ -11366,7 +11584,7 @@ def _ppt_read_tool() -> MCPTool:
         name=PPT_READ_TOOL,
         description=(
             "读取已有 PowerPoint(.pptx)。返回每页 slide 索引、各 shape 的索引/名称/类型/位置宽高（left/top/width/height，英寸）/旋转角度 rotation/文字或表格内容，"
-            "以及备注 notes 与隐藏标记 hidden，图表系列返回 name/values/color/point_colors（point_colors 为显式单点配色列表，未设置时为空），数值轴刻度和网格线返回 value_axis（min/max/major_unit/gridlines）；并返回幻灯片尺寸 slide_width_in/slide_height_in（英寸）与预设 slide_size_preset（16:9/4:3/custom）。改已有 PPT 前先用它看清 slide 与 shape，再调 ppt_edit。只读，不需要审批。"
+            "以及备注 notes 与隐藏标记 hidden，图表系列返回 name/values/color/point_colors（point_colors 为显式单点配色列表，未设置时为空），数值轴刻度和网格线返回 value_axis（min/max/major_unit/gridlines），数字格式返回 axis_number_format 与 data_labels_number_format；并返回幻灯片尺寸 slide_width_in/slide_height_in（英寸）与预设 slide_size_preset（16:9/4:3/custom）。改已有 PPT 前先用它看清 slide 与 shape，再调 ppt_edit。只读，不需要审批。"
         ),
         input_schema={
             "type": "object",
@@ -11398,7 +11616,7 @@ def _ppt_edit_tool() -> MCPTool:
             "add_table（headers/rows 新增原生表格，可设位置/宽高，表头深色加粗）、"
             "add_chart（原生柱状/条形/折线/饼图：chart_type 支持 column/bar/line/pie，categories 1-50 项，series 1-10 组且饼图限单系列，可设 title/legend/left/top/width/height）、"
             "set_chart_data（按 shape 修改图表数据）、set_chart_title（按 shape 改或清标题）、set_chart_legend（显示或隐藏图例，显示时可设 bottom/corner/left/right/top）、"
-            "set_chart_axis_titles（按 shape 设或清 x_title/y_title，空值清除）、set_chart_data_labels（按 shape 开关数据标签 show，可设 show_value/show_series_name/show_category_name/show_percent/show_legend_key 与 position）、set_chart_series_color（按 shape 与 series 0 起序号设置系列颜色，柱/条/饼设置填充色、折线设置线条色，color 为 6 位十六进制，none 或空字符串清除）、set_chart_point_color（按 shape、series 与 point 0 起序号设置单个数据点颜色，仅柱/条/饼图，color 为 6 位十六进制，none 或空字符串清除）、set_chart_value_axis（按 shape 设置数值轴刻度：min/max 最小最大值、major_unit 主要刻度单位、gridlines 是否显示主要网格线，数值传 auto/null 恢复自动）、"
+            "set_chart_axis_titles（按 shape 设或清 x_title/y_title，空值清除）、set_chart_data_labels（按 shape 开关数据标签 show，可设 show_value/show_series_name/show_category_name/show_percent/show_legend_key 与 position）、set_chart_series_color（按 shape 与 series 0 起序号设置系列颜色，柱/条/饼设置填充色、折线设置线条色，color 为 6 位十六进制，none 或空字符串清除）、set_chart_point_color（按 shape、series 与 point 0 起序号设置单个数据点颜色，仅柱/条/饼图，color 为 6 位十六进制，none 或空字符串清除）、set_chart_value_axis（按 shape 设置数值轴刻度：min/max 最小最大值、major_unit 主要刻度单位、gridlines 是否显示主要网格线，数值传 auto/null 恢复自动）、set_chart_number_format（按 shape 设置数值轴刻度格式 axis_format 与数据标签数字格式 data_labels_format，格式代码如 0.0%、#,##0.00，传空字符串或 general 恢复常规）、"
             "add_image（本地 PNG/JPG 图片，可设位置/宽高/等比适配/alt 替代文字）、"
             "add_slide（title/bullets/notes/to 新增文字页）、duplicate_slide（复制指定页的形状/图片/背景/备注，默认插在原页之后，可用 to 指定最终位置）、delete_slide、move_slide、delete_shape（删除指定形状）、"
             "set_slide_size（调整整份幻灯片尺寸：preset 支持 16:9 或 4:3，或用 width/height 指定英寸 1-60，至少一项）、"
