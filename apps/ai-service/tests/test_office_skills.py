@@ -6867,6 +6867,230 @@ async def test_ppt_chart_axes_and_data_labels(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_ppt_chart_number_format(office_dir: Path):
+    from pptx import Presentation
+    from pptx.enum.chart import XL_CHART_TYPE
+
+    path = office_dir / "ppt-chart-number-format.pptx"
+    created = await office._ppt_create({"path": str(path), "title": "数字格式", "slides": [{"title": "数据页"}]})
+    assert created["ok"] is True, created
+    added = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "add_chart",
+                    "slide": 1,
+                    "chart_type": "column",
+                    "categories": ["一月", "二月"],
+                    "series": [{"name": "达成率", "values": [0.35, 0.42]}],
+                    "left": 0.5,
+                    "top": 1.2,
+                    "width": 4,
+                    "height": 3,
+                },
+                {
+                    "op": "add_chart",
+                    "slide": 1,
+                    "chart_type": "pie",
+                    "categories": ["A", "B"],
+                    "series": [{"name": "占比", "values": [0.6, 0.4]}],
+                    "left": 5,
+                    "top": 1.2,
+                    "width": 3,
+                    "height": 3,
+                },
+                {"op": "add_textbox", "slide": 1, "text": "说明", "left": 0.5, "top": 5, "width": 2, "height": 0.5},
+            ],
+        }
+    )
+    assert added["ok"] is True, added
+
+    initial = await office._ppt_read({"path": str(path)})
+    charts = [item for item in initial["slides"][1]["shapes"] if item.get("kind") == "chart"]
+    column = next(item for item in charts if item["chart_type"] == "column")
+    pie = next(item for item in charts if item["chart_type"] == "pie")
+    text_shape = next(item for item in initial["slides"][1]["shapes"] if item.get("kind") == "text")
+    assert column["axis_number_format"] == ""
+    assert column["data_labels_number_format"] == ""
+    assert pie["axis_number_format"] == ""
+    assert pie["data_labels_number_format"] == ""
+
+    labels_on = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_chart_data_labels",
+                    "slide": 1,
+                    "shape": column["shape"],
+                    "show": True,
+                    "show_value": True,
+                }
+            ],
+        }
+    )
+    assert labels_on["ok"] is True, labels_on
+
+    formatted = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_chart_number_format",
+                    "slide": 1,
+                    "shape": column["shape"],
+                    "axis_format": "#,##0.00",
+                    "data_labels_format": "0.0%",
+                }
+            ],
+        }
+    )
+    assert formatted["ok"] is True, formatted
+    read_formatted = await office._ppt_read({"path": str(path)})
+    column_formatted = next(
+        item
+        for item in read_formatted["slides"][1]["shapes"]
+        if item.get("kind") == "chart" and item["chart_type"] == "column"
+    )
+    assert column_formatted["axis_number_format"] == "#,##0.00"
+    assert column_formatted["data_labels_number_format"] == "0.0%"
+    prs = Presentation(str(path))
+    chart = next(
+        shape.chart
+        for shape in prs.slides[1].shapes
+        if shape.has_chart and shape.chart.chart_type == XL_CHART_TYPE.COLUMN_CLUSTERED
+    )
+    assert chart.value_axis.tick_labels.number_format == "#,##0.00"
+    assert chart.value_axis.tick_labels.number_format_is_linked is False
+    assert chart.plots[0].data_labels.number_format == "0.0%"
+    assert chart.plots[0].data_labels.number_format_is_linked is False
+
+    cleared = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_chart_number_format",
+                    "slide": 1,
+                    "shape": column["shape"],
+                    "axis_format": "general",
+                    "data_labels_format": "",
+                }
+            ],
+        }
+    )
+    assert cleared["ok"] is True, cleared
+    read_cleared = await office._ppt_read({"path": str(path)})
+    column_cleared = next(
+        item
+        for item in read_cleared["slides"][1]["shapes"]
+        if item.get("kind") == "chart" and item["chart_type"] == "column"
+    )
+    assert column_cleared["axis_number_format"] == ""
+    assert column_cleared["data_labels_number_format"] == ""
+
+    before = path.read_bytes()
+    failed = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_chart_number_format",
+                    "slide": 1,
+                    "shape": column["shape"],
+                    "axis_format": "0.00",
+                },
+                {
+                    "op": "set_chart_number_format",
+                    "slide": 1,
+                    "shape": pie["shape"],
+                    "data_labels_format": "0.0%",
+                },
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INVALID_INPUT"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        (
+            {
+                "op": "set_chart_number_format",
+                "slide": 1,
+                "shape": pie["shape"],
+                "axis_format": "0.0%",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_number_format",
+                "slide": 1,
+                "shape": pie["shape"],
+                "data_labels_format": "0.0%",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_chart_number_format", "slide": 1, "shape": column["shape"]},
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_number_format",
+                "slide": 1,
+                "shape": column["shape"],
+                "axis_format": "#,##0",
+                "extra": 1,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_number_format",
+                "slide": 1,
+                "shape": column["shape"],
+                "axis_format": 123,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_number_format",
+                "slide": 1,
+                "shape": column["shape"],
+                "axis_format": "0" * 129,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_number_format",
+                "slide": 1,
+                "shape": column["shape"],
+                "axis_format": "0\n0",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_number_format",
+                "slide": 1,
+                "shape": text_shape["shape"],
+                "axis_format": "0.0%",
+            },
+            "INVALID_INPUT",
+        ),
+    ]
+    for op, code in bad_cases:
+        bad = await office._ppt_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
 async def test_ppt_chart_value_axis(office_dir: Path):
     from pptx import Presentation
     from pptx.enum.chart import XL_CHART_TYPE
@@ -8629,6 +8853,230 @@ async def test_excel_chart_point_color(office_dir: Path):
                 "series": 0,
                 "point": 0,
                 "color": "FF0000",
+            },
+            "SHEET_NOT_FOUND",
+        ),
+    ]
+    for op, code in bad_cases:
+        bad = await office._excel_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
+async def test_excel_chart_number_format(office_dir: Path):
+    from openpyxl import load_workbook
+
+    path = office_dir / "excel-chart-number-format.xlsx"
+    written = await office._excel_write(
+        {
+            "path": str(path),
+            "rows": [
+                ["月份", "收入"],
+                ["一月", 0.35],
+                ["二月", 0.42],
+                ["三月", 0.28],
+            ],
+        }
+    )
+    assert written["ok"] is True, written
+    added = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "add_chart",
+                    "sheet": "Sheet1",
+                    "chart_type": "column",
+                    "range": "A1:B4",
+                    "anchor": "E2",
+                },
+                {
+                    "op": "add_chart",
+                    "sheet": "Sheet1",
+                    "chart_type": "pie",
+                    "range": "A1:B4",
+                    "anchor": "E20",
+                },
+            ],
+        }
+    )
+    assert added["ok"] is True, added
+
+    initial = await office._excel_read({"path": str(path)})
+    charts = initial["sheets"][0]["charts"]
+    column = next(item for item in charts if item["chart_type"] == "column")
+    pie = next(item for item in charts if item["chart_type"] == "pie")
+    assert column["axis_number_format"] == ""
+    assert column["data_labels_number_format"] == ""
+    assert pie["axis_number_format"] == ""
+    assert pie["data_labels_number_format"] == ""
+
+    labels_on = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_chart_data_labels",
+                    "sheet": "Sheet1",
+                    "index": column["index"],
+                    "show": True,
+                    "show_value": True,
+                }
+            ],
+        }
+    )
+    assert labels_on["ok"] is True, labels_on
+
+    formatted = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_chart_number_format",
+                    "sheet": "Sheet1",
+                    "index": column["index"],
+                    "axis_format": "#,##0.00",
+                    "data_labels_format": "0.0%",
+                }
+            ],
+        }
+    )
+    assert formatted["ok"] is True, formatted
+    read_formatted = await office._excel_read({"path": str(path)})
+    column_formatted = next(
+        item for item in read_formatted["sheets"][0]["charts"] if item["chart_type"] == "column"
+    )
+    assert column_formatted["axis_number_format"] == "#,##0.00"
+    assert column_formatted["data_labels_number_format"] == "0.0%"
+    wb = load_workbook(str(path))
+    chart_obj = wb["Sheet1"]._charts[column["index"]]
+    assert chart_obj.y_axis.numFmt.formatCode == "#,##0.00"
+    assert chart_obj.dLbls.numFmt == "0.0%"
+    assert chart_obj.dLbls.showVal is True
+    wb.close()
+
+    cleared = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_chart_number_format",
+                    "sheet": "Sheet1",
+                    "index": column["index"],
+                    "axis_format": "general",
+                    "data_labels_format": "",
+                }
+            ],
+        }
+    )
+    assert cleared["ok"] is True, cleared
+    read_cleared = await office._excel_read({"path": str(path)})
+    column_cleared = next(
+        item for item in read_cleared["sheets"][0]["charts"] if item["chart_type"] == "column"
+    )
+    assert column_cleared["axis_number_format"] == ""
+    assert column_cleared["data_labels_number_format"] == ""
+
+    before = path.read_bytes()
+    failed = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_chart_number_format",
+                    "sheet": "Sheet1",
+                    "index": column["index"],
+                    "axis_format": "0.00",
+                },
+                {
+                    "op": "set_chart_number_format",
+                    "sheet": "Sheet1",
+                    "index": pie["index"],
+                    "data_labels_format": "0.0%",
+                },
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INVALID_INPUT"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        (
+            {
+                "op": "set_chart_number_format",
+                "sheet": "Sheet1",
+                "index": pie["index"],
+                "axis_format": "0.0%",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_number_format",
+                "sheet": "Sheet1",
+                "index": pie["index"],
+                "data_labels_format": "0.0%",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_chart_number_format", "sheet": "Sheet1", "index": column["index"]},
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_number_format",
+                "sheet": "Sheet1",
+                "index": column["index"],
+                "axis_format": "#,##0",
+                "extra": 1,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_number_format",
+                "sheet": "Sheet1",
+                "index": column["index"],
+                "axis_format": 123,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_number_format",
+                "sheet": "Sheet1",
+                "index": column["index"],
+                "axis_format": "0" * 129,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_number_format",
+                "sheet": "Sheet1",
+                "index": column["index"],
+                "axis_format": "0\n0",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_number_format",
+                "sheet": "Sheet1",
+                "index": 99,
+                "axis_format": "0.0%",
+            },
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {
+                "op": "set_chart_number_format",
+                "sheet": "Missing",
+                "index": 0,
+                "axis_format": "0.0%",
             },
             "SHEET_NOT_FOUND",
         ),
