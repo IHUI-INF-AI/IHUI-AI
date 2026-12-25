@@ -12339,6 +12339,39 @@
       "previewText": "다람쥐 헌 쳇바퀴에 타고파 The quick brown fox.",
       "system": "시스템",
       "deleteAria": "삭제"
+    },
+    "departmentDialog": {
+      "editTitle": "사용자 부서 편집",
+      "createTitle": "사용자 부서 추가",
+      "editDesc": "사용자 부서 수정",
+      "createDesc": "새 사용자 부서 추가",
+      "cancel": "취소",
+      "save": "저장",
+      "deleteTitle": "삭제 확인",
+      "deleteDesc": "이 기록을 삭제할까요? 이 작업은 되돌릴 수 없습니다.",
+      "delete": "삭제"
+    },
+    "deptTree": {
+      "collapse": "접기",
+      "expand": "펼치기",
+      "title": "부서",
+      "searchPlaceholder": "부서 검색",
+      "searchAria": "부서 검색",
+      "allUsers": "모든 사용자",
+      "loadFailed": "부서를 불러오지 못했습니다",
+      "retry": "다시 시도",
+      "noMatch": "일치하는 부서 없음",
+      "empty": "아직 부서가 없습니다"
+    },
+    "themePage": {
+      "loadFailed": "불러오기 실패",
+      "deleteConfirm": "테마 \"{name}\"을(를) 삭제할까요?",
+      "title": "테마 목록",
+      "subtitle": "사이트 테마 및 외관 설정 관리",
+      "create": "테마 만들기",
+      "empty": "아직 테마가 없습니다. 오른쪽 위 \"테마 만들기\"를 눌러 시작하세요",
+      "editAria": "테마 편집",
+      "deleteAria": "삭제"
     }
   },
   "connectors": {
