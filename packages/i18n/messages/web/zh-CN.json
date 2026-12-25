@@ -10351,7 +10351,12 @@
       "cancel": "取消登录",
       "sessionMeta": "会话 {id} · 过期时间 {time}",
       "pendingHint": "请在弹出的内置浏览器窗口完成登录，页面每 2.5 秒自动检测。",
-      "resultSummary": "共 {total} 个：新增 {imported}，更新 {updated}，跳过 {skipped}，失败 {failed}"
+      "resultSummary": "共 {total} 个：新增 {imported}，更新 {updated}，跳过 {skipped}，失败 {failed}",
+      "statusPending": "等待登录",
+      "statusSucceeded": "已写入号池",
+      "statusFailed": "导入失败",
+      "statusCancelled": "已取消",
+      "statusExpired": "已过期"
     },
     "agentLibraryPanel": {
       "unapplyTitle": "撤销 Library 写入",
@@ -12660,6 +12665,19 @@
       "title": "主题管理",
       "current": "当前主题: {name}",
       "unset": "未设置"
+    },
+    "relayImportPanel": {
+      "title": "导入链接（Add to magpie）",
+      "tabsAria": "导入链接模式",
+      "paste": "粘贴导入",
+      "generate": "生成导入链接",
+      "desc": "用一条链接把 provider 的端点、模型、官网、图标与余额查询交给网关：先解析预览（密钥只显示掩码），确认后再写入 provider、模型与 Key 池；也可以反向生成 magpie://import 链接给其他电脑或文档使用。"
+    },
+    "wechatGroupOps": {
+      "ilinkTitle": "iLink 官方通道仅支持私聊",
+      "ilinkDesc": "群创建/邀请/踢人/改名/公告与朋友圈需要桥接账号（WeChatFerry 或 mock 桥）。请切换到桥接账号后再使用本页。",
+      "readOnlyTitle": "群管理动作不可用",
+      "readOnlyDesc": "截图 OCR 只读接入不能建群/邀请/踢人/改名/公告，也不能发布朋友圈；下方只展示已归档的朋友圈和真实本地媒体。"
     }
   },
   "connectors": {
