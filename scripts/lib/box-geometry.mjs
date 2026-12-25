@@ -110,6 +110,14 @@ export function boxDimsOwn(allLines, idx, consts) {
  */
 function elementWindow(allLines, idx) {
   const myIndent = indentOf(allLines[idx])
+  // 当前行自己就是开标签(单行自闭合元素)时,属性区从本行起算;
+  // 再从上一行找祖先会把整行的 h-5 w-5 与父级 min-h-[120px] 混量成宽扁盒(加载环被误判胶囊)。
+  const cur = allLines[idx] || ''
+  if (/<[A-Za-z][\w.]*/.test(cur)) {
+    // 单行闭合标签的属性只在本行,不得向后吞掉兄弟节点的尺寸(小圆点被量成宽扁盒的根因)
+    if (/\/>/.test(cur) || /<\/[A-Za-z][\w.]*\s*>/.test(cur)) return cur
+    return allLines.slice(idx, Math.min(allLines.length, idx + 6)).join('\n')
+  }
   let back = 2
   for (let up = 1; up <= 30 && idx - up >= 0; up++) {
     const l = allLines[idx - up] || ''
@@ -179,7 +187,7 @@ export function scopeDimTexts(lines, i, anchor = /border(?:-?[A-Za-z-]*)?[Rr]adi
   // Tailwind 的 `w-[96rpx] h-[96rpx]` / `w-12 h-12` 是**同一件事的第二种书写语言**:小程序与 RN 的
   // className 形态里盒尺寸就长这样。只认 `width:/height:` 的门会把这类正方盒读成"量不到",
   // 于是按规矩写的真圆只能靠挂标记平息(§4 记过的"覆盖面两半必须同改"同型)。
-  for (const m of win.matchAll(/\b([wh])-(?:\[(.*?)\]|(\d+(?:\.\d+)?))(?![\w-])/g)) {
+  for (const m of win.matchAll(/(?<![\w-])([wh])-(?:\[(.*?)\]|(\d+(?:\.\d+)?))(?![\w-])/g)) {
     if (depthOf(m.index) !== want) continue
     const v = (m[2] ?? m[3] ?? '').trim()
     // 只推**值**不推轴名:`w-[56rpx] h-[56rpx]` 要能被认成"同一个边长",带轴前缀就永远不相等。
@@ -301,7 +309,11 @@ export function isHalfOfDeclaredSide(lines, i, numeratorText) {
  * 返回 'square' / 'wide' / null(量不到 ⇒ 不猜)。
  */
 export function boxShape(allLines, idx, consts) {
-  return boxDims(allLines, idx, consts).shape
+  // 几何硬规则只在“能确定这个盒自己的开标签区间”时下结论：
+  // 旧宽窗把相邻兄弟/子节点的尺寸一起量进来，导致小圆点、状态条被误判成宽扁胶囊。
+  const area = ownAttributeArea(allLines, idx)
+  if (!area.confident) return null
+  return dimsFromText(area.text, constsForLines(allLines, consts)).shape
 }
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
@@ -415,10 +427,21 @@ export function constsForLines(lines, provided) {
 export function dimsFromText(win, consts) {
   let w = 0
   let h = 0
-  for (const m of win.matchAll(/\b([wh])-\[(\d+(?:\.\d+)?)(rpx|px)\]/g)) {
+  for (const m of win.matchAll(/(?<![\w-])([wh])-\[(\d+(?:\.\d+)?)(rpx|px)\]/g)) {
     const v = Number(m[2]) * (m[3] === 'rpx' ? 0.5 : 1)
     if (m[1] === 'w') w = Math.max(w, v)
     else h = Math.max(h, v)
+  }
+  // Tailwind v4 的 size-N / size-[..] 同时给出宽高；漏认会让小圆点在半径上限判据里“量不到”。
+  for (const m of win.matchAll(/(?<![\w-])size-\[(\d+(?:\.\d+)?)(rpx|px)\]/g)) {
+    const v = Number(m[1]) * (m[2] === 'rpx' ? 0.5 : 1)
+    w = Math.max(w, v)
+    h = Math.max(h, v)
+  }
+  for (const m of win.matchAll(/(?<![\w-])size-(\d+(?:\.\d+)?)(?![\w-])/g)) {
+    const v = Number(m[1]) * 4
+    w = Math.max(w, v)
+    h = Math.max(h, v)
   }
   for (const m of win.matchAll(
     /\b(width|height)\s*[:=]\s*(rpx\(\s*[0-9.]+\s*\)|[0-9.]+(?:px|rpx|rem)?)/g,
@@ -463,7 +486,7 @@ export function dimsFromText(win, consts) {
   const wv = new Set(dims.filter((d) => d.axis === 'w').map((d) => d.v))
   const hv = dims.filter((d) => d.axis === 'h').map((d) => d.v)
   const sameExpr = hv.some((v) => wv.has(v))
-  for (const m of win.matchAll(/\b([wh])-(\d+(?:\.\d+)?)(?![\w-])/g)) {
+  for (const m of win.matchAll(/(?<![\w-])([wh])-(\d+(?:\.\d+)?)(?![\w-])/g)) {
     const v = Number(m[2]) * 4
     if (m[1] === 'w') w = Math.max(w, v)
     else h = Math.max(h, v)

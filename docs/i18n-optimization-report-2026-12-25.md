@@ -39,7 +39,7 @@
 | 修改 | `package.json` | 新增 `i18n:sync`、`i18n:add`、`i18n:report`、`i18n:baseline`、`check:i18n-icu-syntax` |
 | 数据 | `scripts/data/i18n-sync-ledger.json.gz` | 七端全量账本基线（gzip 后约 1 MB，原始 JSON 约 3.4 MB） |
 | 数据 | `scripts/data/i18n-icu-syntax-baseline.json` | ICU 存量错误基线 203 条（9,486 字节） |
-| 测试 | `scripts/tests/i18n-sync.test.mjs` | 16 条：账本、复用冲突、待译、账号池适配器、数组/空数组防误删、结构化校验、ICU、prune、命名空间隔离、局部应用整端 parity 退出码容忍、`--apply --prune` 夹具等 |
+| 测试 | `scripts/tests/i18n-sync.test.mjs` | 15 条：账本、复用冲突、待译、账号池适配器（默认模型/提示词/重试）、数组/空数组防误删、结构化校验、ICU、prune、命名空间隔离、局部应用整端 parity 退出码容忍、`--apply --prune` 夹具等 |
 | 测试 | `scripts/tests/i18n-commit-tier.test.mjs` | 2 条：开关只认环境变量、6 个脚本提交档延后行为 |
 | 测试 | `scripts/tests/check-cli-i18n-parity.test.mjs` | 补齐夹具依赖闭包并保留原有 16 条测试 |
 | 文档 | `docs/I18N.md` §13 | 新工具链、命令与门禁分层口径 |
@@ -97,7 +97,7 @@
 
 **结论**：当前七端缺键为 0，短期内不会暴露原始 key；未来若允许改运行时，优先给 mobile-rn / miniapp-taro / extension / cli / api 补「缺键可读占位 + 轻量日志」，但本次按已确认方案边界不改运行时与调用点。
 
-## 5. P4 裁语种评估（待业务拍板，未删任何语种）
+## 5. P4 裁语种评估（结论：维持五语种、暂不拆分）
 
 ### 5.1 现状成本分布
 
@@ -115,16 +115,16 @@
 - 当前复用索引能覆盖每语种约 2.9–3.0 万条唯一源文，净新增翻译量已明显下降；没有证据表明继续裁语种比复用+异步同步更划算。
 - 按文件拆分：当前每端单语种文件最大约 2.29 MB，账本 3.35 MB；复用/同步均为读-改-写原子提交且已有写锁。未观测到因单文件过大导致的并发丢失，暂不拆分，避免引入运行时动态加载与多文件合并复杂度。
 
-### 5.2 建议
+### 5.2 结论
 
-1. **默认维持五语种全覆盖**，继续用复用索引 + 同步器降低新增成本。
-2. 若业务确认 `api` 外发通知只面向中文用户，可单独评估 `api` 端仅保留 `zh-CN`（仅 69 键，节省极小），但需改运行时回退并获李总明确拍板；**本次未执行**。
+1. **维持五语种全覆盖**，继续用复用索引 + 同步器降低新增成本；不裁剪语种、不按命名空间拆分单文件（2026-12-25 继续按本建议执行）。
+2. 若未来业务明确 `api` 外发通知只面向中文用户，可单独立项评估 `api` 端仅保留 `zh-CN`（仅 69 键，节省极小），但需改运行时回退并获李总明确拍板；**本次不裁**。
 3. 不建议按端裁 web/mobile-rn/miniapp-taro/shared 语种；它们共享用户语言设置，裁任一端会造成跨端语言不一致。
-4. 后续若真出现跨端并发写冲突，再按命名空间拆分单端文件（需同步改 loader 与守门），当前不提前做。
+4. 若后续真出现跨端并发写冲突，再按命名空间拆分单端文件（需同步改 loader 与守门），当前不提前做。
 
 ## 6. 验证记录
 
-- `node --test scripts/tests/i18n-sync.test.mjs`：16/16 通过（含数组/结构化源文、账号池适配器及默认模型/提示词断言、`--apply --prune` 真实写入器调用链夹具、空数组防误删、命名空间局部 prune/账本隔离、局部应用时真实 i18n-apply 整端 parity 退出码 1 容忍测试）。
+- `node --test scripts/tests/i18n-sync.test.mjs`：15/15 通过（含数组/结构化源文、账号池适配器及默认模型/提示词/自动重试断言、`--apply --prune` 真实写入器调用链夹具、空数组防误删、命名空间局部 prune/账本隔离、局部应用时真实 i18n-apply 整端 parity 退出码 1 容忍测试）。
 - `node --test scripts/tests/i18n-commit-tier.test.mjs scripts/tests/check-cli-i18n-parity.test.mjs`：18/18 通过。
 - 最终回归批（`i18n-sync`、`i18n-commit-tier`、`check-cli-i18n-parity`、`check-i18n-keys`、`check-i18n-keys-direct-import`、`i18n-diff`、`check-i18n-parity`、`i18n-apply`、`i18n-write-lock`、`check-i18n-broken-en`、`scan-i18n-zh-residue`）：**232/232 通过**（因门体改动尚未入库，按仓库规则以 `IHUI_GATE_BODY_SOURCE=worktree` 显式按工作树门体验收；提交后默认档即可）。
 - 命名空间隔离与真实写入器衔接修复：`i18n-sync --namespace=<前缀> --apply/--prune` 只更新/清理该前缀的账本与孤儿键，不会把节点外其它命名空间的 stale 源文误标为已同步，也不会误删外部孤儿键；若真实 `i18n-apply` 写盘后因命名空间外整端 parity 缺口返回退出码 1，只要本命名空间待译项已实际落盘，同步器会按局部同步成功处理并在结果中标注 `applyParityOutsideNamespace`，避免「已写入却报失败、账本不更新」。
@@ -135,12 +135,12 @@
 - `node scripts/check-i18n-icu-syntax.mjs`：通过，扫描 28,521 条，存量 203/203。
 - `node scripts/i18n-report.mjs --json`：七端 28 个端×语种覆盖率 100%，待处理 0。
 - `.github/workflows/i18n-dead-key-audit.yml`：用本地 `yaml` 解析器校验通过；`unit-tests` job 共 8 个测试文件（新增 `i18n-sync.test.mjs`、`i18n-commit-tier.test.mjs`），`dead-key-audit` job 共 10 个步骤（含看板、ICU、全端同步盘点与上传）。
-- 工作流兜底步骤解耦后复验：YAML 解析通过且三步 `if` 均绑定 `steps.install.outcome == 'success'`；`node scripts/check-i18n-icu-syntax.mjs` 扫描 28,521 条、存量 203/203、无新增；`i18n-sync.test.mjs` + `i18n-commit-tier.test.mjs` 共 16/16 通过；`node scripts/i18n-report.mjs --json` 七端 64,964 个基准键、待处理 0。
+- 工作流兜底步骤解耦后复验：YAML 解析通过且三步 `if` 均绑定 `steps.install.outcome == 'success'`；`node scripts/check-i18n-icu-syntax.mjs` 扫描 28,521 条、存量 203/203、无新增；`i18n-sync.test.mjs` 15/15 与 `i18n-commit-tier.test.mjs` 2/2 合计 17/17 通过；`node scripts/i18n-report.mjs --json` 七端 64,964 个基准键、待处理 0。
 
 ## 7. 已知边界与后续建议
 
 1. 核心方案此前已通过对象空间签名修正提交 `ae836021d7` 落地并推送到 `origin/main`（`check-immutable-guard --range a9f4937acb...ae836021d7` 结论 `clean`）；本轮补齐账号池适配器默认模型/提示词并补交此前遗漏的 `scripts/tests/i18n-commit-tier.test.mjs`，随本提交一并推送。
-2. 账号池 provider 已修复真实鉴权缺陷：`X-Ihui-Account-Pool-Only: 1` 在网关侧硬要求同请求带 `x-internal-service-ticket`（HS256，`aud=ihui-internal-service`、`scope=account-pool-chat`、`sub=service:ai-service`、一次性 `jti`、TTL≤300s），旧适配器只发普通 `Authorization: Bearer <key>` 必然 401。现 `translateWithPool` 优先用 `JWT_SECRET`（环境变量或 `apps/api/.env`，不落盘）按请求现签 60 秒票并配 `Bearer account-pool-service`；只有普通转发 key 时不带 pool-only 头走普通 relay；两者都无才提前报错不请求。单元测试已覆盖内部票 claims/每请求唯一 `jti`/无 `JWT_SECRET` 不发请求/普通 key 不带 pool-only 头。后续实测确认：`doubao/seed-lite-7b` 对 ja/ko/zh-TW 触发内容安全拒答，不作默认；已改为默认 `raccoon/sn-glm-5-3-flash` 并把「只做翻译、只输出 JSON」写进用户消息，实测四语种可返回合法 JSON 译文；账号池上游偶发 502/504 时适配器按失败记入待译、不落盘，待池恢复后重跑即可补译。
+2. 账号池 provider 已修复真实鉴权缺陷：`X-Ihui-Account-Pool-Only: 1` 在网关侧硬要求同请求带 `x-internal-service-ticket`（HS256，`aud=ihui-internal-service`、`scope=account-pool-chat`、`sub=service:ai-service`、一次性 `jti`、TTL≤300s），旧适配器只发普通 `Authorization: Bearer <key>` 必然 401。现 `translateWithPool` 优先用 `JWT_SECRET`（环境变量或 `apps/api/.env`，不落盘）按请求现签 60 秒票并配 `Bearer account-pool-service`；只有普通转发 key 时不带 pool-only 头走普通 relay；两者都无才提前报错不请求。单元测试已覆盖内部票 claims/每请求唯一 `jti`/无 `JWT_SECRET` 不发请求/普通 key 不带 pool-only 头/临时 502 重试并重新签票/400 不重试。后续实测确认：`doubao/seed-lite-7b` 对 ja/ko/zh-TW 触发内容安全拒答，不作默认；已改为默认 `raccoon/sn-glm-5-3-flash` 并把「只做翻译、只输出 JSON」写进用户消息，实测四语种可返回合法 JSON 译文；账号池上游偶发 502/504/401 时默认退避重试 2 次，仍失败则按失败记入待译、不落盘，待池恢复后重跑即可补译。
 3. 数组/对象型文案不进入账号池自动翻译与自动复用，只生成结构化待译项由 agent/人工填 `translations.json`，经递归校验后 `--apply` 写入；这是有意的保守策略，避免模型改坏 JSON 结构。
 4. `check-i18n-broken-en` 的 3 条误报已修复（品牌/桥接名白名单 + 中文斜杠命令剥离），未修改任何语言包文案；后续新品牌名应先补白名单而不是放宽检测规则。
 5. 若未来允许改运行时，可按第 4 节表格补齐缺键可读占位与上报；当前依据「不改运行时」边界暂不实施。

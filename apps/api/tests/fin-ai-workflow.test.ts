@@ -1,0 +1,196 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { describe, expect, it } from 'vitest'
+
+import { buildFinanceWorkflow } from '../src/services/fin-accounting/ai-workflow-service.js'
+import { parseInvoiceText } from '../src/services/fin-accounting/invoice-capture-service.js'
+
+const CLIENT = {
+  id: '00000000-0000-4000-8000-000000000001',
+  name: '吉林省爱智汇人工智能科技有限公司',
+  taxNo: '91220100MA0000000X',
+  taxpayerType: 'small',
+  industry: '软件和信息技术服务业',
+  region: '吉林长春',
+}
+
+const PROFILES = [
+  { taxType: 'VAT', status: 'active', filingCycle: 'quarterly' },
+  { taxType: 'SURTAX', status: 'active', filingCycle: 'quarterly' },
+  { taxType: 'CIT', status: 'active', filingCycle: 'quarterly' },
+  { taxType: 'IIT', status: 'active', filingCycle: 'monthly' },
+]
+
+const TASKS = [
+  {
+    id: 't1',
+    taxType: 'VAT',
+    period: '2026-Q4',
+    dueDate: '2027-01-15',
+    status: 'pending',
+    taxAmount: null,
+    paidAmount: null,
+  },
+  {
+    id: 't2',
+    taxType: 'IIT',
+    period: '2026-12',
+    dueDate: '2027-01-15',
+    status: 'pending',
+    taxAmount: null,
+    paidAmount: null,
+  },
+]
+
+describe('AI 财税工作流', () => {
+  it('按企业画像和当前数据给出个性化步骤与下一步', () => {
+    const view = buildFinanceWorkflow({
+      client: CLIENT,
+      profiles: PROFILES,
+      tasks: TASKS,
+      ledgers: [{ id: 'l1', name: '默认账套', currentPeriod: '2026-12' }],
+      selectedLedger: { id: 'l1', name: '默认账套', currentPeriod: '2026-12' },
+      invoiceCount: 0,
+      inPeriodInvoiceCount: 0,
+      bankStatementCount: 0,
+      voucherCount: 0,
+      today: '2026-12-25',
+    })
+
+    expect(view.taxpayerLabel).toBe('小规模纳税人')
+    expect(view.metrics.activeTaxCount).toBe(4)
+    expect(view.nextStepKey).toBe('bank')
+    expect(view.headline).toContain('当前先做：导入本期银行流水')
+    expect(view.steps.find((s) => s.key === 'invoice')?.status).toBe('active')
+    expect(view.insights.join('\n')).toContain('30 万元')
+    expect(view.insights.join('\n')).toContain('银行流水')
+  })
+
+  it('有草稿申报表时优先提示复核，并标出逾期任务', () => {
+    const view = buildFinanceWorkflow({
+      client: { ...CLIENT, taxpayerType: 'general' },
+      profiles: PROFILES,
+      tasks: [
+        { ...TASKS[0]!, status: 'drafted', dueDate: '2026-12-20', taxAmount: '100.00' },
+        { ...TASKS[1]!, status: 'submitted' },
+      ],
+      ledgers: [{ id: 'l1', name: '默认账套', currentPeriod: '2026-12' }],
+      selectedLedger: { id: 'l1', name: '默认账套', currentPeriod: '2026-12' },
+      invoiceCount: 2,
+      inPeriodInvoiceCount: 2,
+      bankStatementCount: 5,
+      voucherCount: 2,
+      today: '2026-12-25',
+    })
+
+    expect(view.taxpayerLabel).toBe('一般纳税人')
+    expect(view.metrics.overdueTaskCount).toBe(1)
+    expect(view.steps.find((s) => s.key === 'submit')?.status).toBe('warning')
+    expect(view.nextStepKey).toBe('submit')
+    expect(view.insights.join('\n')).toContain('已过截止日')
+    expect(view.insights.join('\n')).toContain('销项税额减进项税额')
+  })
+
+  it('全部资料完成时没有强制待办', () => {
+    const view = buildFinanceWorkflow({
+      client: CLIENT,
+      profiles: PROFILES,
+      tasks: [{ ...TASKS[0]!, status: 'accepted' }],
+      ledgers: [{ id: 'l1', name: '默认账套', currentPeriod: '2026-12' }],
+      selectedLedger: { id: 'l1', name: '默认账套', currentPeriod: '2026-12' },
+      invoiceCount: 3,
+      inPeriodInvoiceCount: 1,
+      bankStatementCount: 4,
+      voucherCount: 3,
+      today: '2026-12-25',
+    })
+
+    expect(view.nextStepKey).toBeNull()
+    expect(view.headline).toContain('当前没有待办')
+  })
+})
+
+describe('票据 OCR 文本解析', () => {
+  const SAMPLE = `增值税专用发票
+发票代码：011002300111
+发票号码：12345678
+开票日期：2026年12月20日
+购买方信息
+名称：吉林省爱智汇人工智能科技有限公司
+纳税人识别号：91220100MA0000000X
+销售方信息
+名称：长春云服务有限公司
+纳税人识别号：91220100MA1111111Y
+项目名称 规格型号 数量 单价 金额 税率 税额
+*信息技术服务*云服务费 1 100.00 100.00 6% 6.00
+合计 ¥100.00 ¥6.00
+价税合计（大写）壹佰零陆元整 （小写）¥106.00`
+
+  it('识别专票关键字段并判断为进项可抵扣', () => {
+    const draft = parseInvoiceText(SAMPLE, { today: '2026-12-25' })
+    expect(draft.looksLikeInvoice).toBe(true)
+    expect(draft.direction).toBe('input')
+    expect(draft.invoiceType).toBe('special')
+    expect(draft.invoiceCode).toBe('011002300111')
+    expect(draft.invoiceNo).toBe('12345678')
+    expect(draft.invoiceDate).toBe('2026-12-20')
+    expect(draft.period).toBe('2026-12')
+    expect(draft.buyerName).toBe('吉林省爱智汇人工智能科技有限公司')
+    expect(draft.sellerName).toBe('长春云服务有限公司')
+    expect(draft.buyerTaxNo).toBe('91220100MA0000000X')
+    expect(draft.sellerTaxNo).toBe('91220100MA1111111Y')
+    expect(draft.amountExclTax).toBe('100.00')
+    expect(draft.taxAmount).toBe('6.00')
+    expect(draft.totalAmount).toBe('106.00')
+    expect(draft.taxRate).toBe('0.0600')
+    expect(draft.deductible).toBe(true)
+    expect(draft.warnings).toEqual([])
+  })
+
+  it('按公司税号识别为销项发票', () => {
+    const draft = parseInvoiceText(SAMPLE, {
+      companyTaxNo: '91220100MA1111111Y',
+      today: '2026-12-25',
+    })
+    expect(draft.direction).toBe('output')
+    expect(draft.deductible).toBe(false)
+  })
+
+  it('小规模纳税人取得的专票不标记为可抵扣', () => {
+    const draft = parseInvoiceText(SAMPLE, { taxpayerType: 'small', today: '2026-12-25' })
+    expect(draft.direction).toBe('input')
+    expect(draft.invoiceType).toBe('special')
+    expect(draft.deductible).toBe(false)
+  })
+
+  it('非发票图片不冒充发票，缺失字段明确提醒', () => {
+    const draft = parseInvoiceText('银行电子回单 交易金额 100.00 付款方 某公司', {
+      today: '2026-12-25',
+    })
+    expect(draft.looksLikeInvoice).toBe(false)
+    expect(draft.confidence).toBeLessThan(50)
+    expect(draft.warnings.join('\n')).toContain('可能不是发票')
+    expect(draft.warnings.join('\n')).toContain('未识别到发票号码')
+  })
+
+  it('税额与税率算不平时给出核对提醒', () => {
+    const draft = parseInvoiceText(
+      `电子普通发票
+发票号码：87654321
+开票日期：2026-12-21
+名称：购买方公司
+名称：销售方公司
+合计 ¥100.00 ¥3.00
+价税合计（小写）¥103.00
+税率 6%`,
+      { today: '2026-12-25' },
+    )
+    expect(draft.invoiceType).toBe('electronic')
+    expect(draft.amountExclTax).toBe('100.00')
+    expect(draft.taxAmount).toBe('3.00')
+    expect(draft.warnings.join('\n')).toContain('不一致')
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -135,6 +135,7 @@ import {
 } from './fin-accounting-shared.js'
 // 税务域在 fin-tax-routes.ts(单文件行数门)
 import { finTaxRoutes } from './fin-tax-routes.js'
+import { finAiWorkflowRoutes } from './fin-ai-workflow-routes.js'
 
 export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
   // 平台共用、数据各自独立：插件级准入闸（鉴权 + 路由级归属校验）
@@ -1116,5 +1117,7 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
 
   // 税务域(税种核定/申报日历/申报任务)在 fin-tax-routes.ts,共用同一前缀
   server.register(finTaxRoutes)
+  // AI 个性化财税工作流 + 票据拍照识别录入
+  server.register(finAiWorkflowRoutes)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

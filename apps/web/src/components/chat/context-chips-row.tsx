@@ -131,7 +131,9 @@ export function ContextChipsRow({
         >
           <Monitor className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
           <div className="min-w-0 flex-1">
-            <p className="text-label font-medium text-foreground">{t('workspaceContextCurrentPage')}</p>
+            <p className="text-label font-medium text-foreground">
+              {t('workspaceContextCurrentPage')}
+            </p>
             <p className="truncate text-label text-muted-foreground">
               {workspaceContext.title} · {workspaceContext.path}
             </p>
@@ -183,10 +185,7 @@ export function ContextChipsRow({
       />
       {/* W27 输入队列:运行中发送一律先入队,每条可单独「引导」 */}
       {queueItems.length > 0 && (
-        <div
-          data-testid="input-queue"
-          className="flex flex-col gap-1 rounded-md bg-muted/30 p-2"
-        >
+        <div data-testid="input-queue" className="flex flex-col gap-1 rounded-md bg-muted/30 p-2">
           <div
             data-testid="input-queue-title"
             className="px-0.5 text-size-caption text-muted-foreground"
@@ -206,7 +205,7 @@ export function ContextChipsRow({
                   data-testid={`input-queue-guide-${i}`}
                   aria-label={tq('guideAria')}
                   onClick={() => onQueueGuide(i)}
-                  className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-label font-medium text-primary hover:bg-primary/15"
+                  className="shrink-0 rounded-md bg-primary/10 px-2 py-0.5 text-label font-medium text-primary hover:bg-primary/15"
                 >
                   {tq('guide')}
                 </button>
