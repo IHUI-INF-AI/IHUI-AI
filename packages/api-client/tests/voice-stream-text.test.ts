@@ -5,7 +5,7 @@
  * VoiceStreamClient 文字回合帧契约:
  * 语音会话内切文字时发送 `{type:'text',text}`;空串/未连接不发;不影响既有 start/commit 控制帧。
  */
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { VoiceStreamClient } from '../src/endpoints/voice-stream.js'
 
 class FakeSocket {
@@ -30,6 +30,12 @@ class FakeSocket {
     this.onopen?.({})
   }
 
+  /** 模拟对端异常断开/网络掉线:不走本地 close(),直接触发底层 socket onclose。 */
+  drop(): void {
+    this.readyState = 3
+    this.onclose?.({})
+  }
+
   jsonFrames(): Array<Record<string, unknown>> {
     return this.sent
       .filter((item): item is string => typeof item === 'string')
@@ -40,6 +46,7 @@ class FakeSocket {
 const originalWebSocket = globalThis.WebSocket
 
 afterEach(() => {
+  vi.useRealTimers()
   globalThis.WebSocket = originalWebSocket
 })
 
@@ -132,11 +139,177 @@ describe('VoiceStreamClient.sendScreenFrame', () => {
     client.close()
   })
 
+  it('重连后恢复看屏控制帧只在连接 open 时发送，未连接返回 false', async () => {
+    const { client, socket } = await connectedClient()
+    expect(client.startScreenWatch()).toBe(true)
+    expect(socket.jsonFrames().at(-1)).toEqual({ type: 'watch_start' })
+    client.close()
+    expect(client.startScreenWatch()).toBe(false)
+  })
+
+  it('记录服务端 started 回执的对话线程标识，供重连续接上下文', async () => {
+    const { client, socket } = await connectedClient()
+    expect(client.getThreadId()).toBe('')
+    socket.onmessage?.({ data: JSON.stringify({ type: 'started', threadId: 'th_voice_1' }) })
+    expect(client.getThreadId()).toBe('th_voice_1')
+    client.close()
+  })
+
   it('拒绝非 PNG/JPEG 帧和超大帧，未连接也不假装发送成功', async () => {
     const { client } = await connectedClient()
     expect(client.sendScreenFrame({ image: 'data:image/webp;base64,AAAA' })).toBe(false)
     expect(client.sendScreenFrame({ image: `data:image/png;base64,${'A'.repeat(5_000_001)}` })).toBe(false)
     client.close()
     expect(client.sendScreenFrame({ image: 'data:image/png;base64,AAAA' })).toBe(false)
+  })
+})
+
+describe('VoiceStreamClient.close lifecycle', () => {
+  it('连上后对端异常断开时补发 closed，且服务端已下发 closed 时不重复补发', async () => {
+    const { client, socket } = await connectedClient()
+    const events: string[] = []
+    client.onEvent((ev) => {
+      if (ev.type === 'ready' || ev.type === 'closed') {
+        events.push(`${ev.type}:${ev.sessionId}`)
+      }
+    })
+    socket.onmessage?.({
+      data: JSON.stringify({
+        type: 'ready',
+        sessionId: 'vsl_drop',
+        sampleRate: 16000,
+        frameMs: 100,
+        frameBytes: 3200,
+      }),
+    })
+    // 对端没有先发 closed,底层连接直接断开:客户端补发一次 closed,让上层清理会话。
+    socket.drop()
+    expect(client.getStatus()).toBe('closed')
+    expect(events).toEqual(['ready:vsl_drop', 'closed:vsl_drop'])
+
+    const second = await connectedClient()
+    const duplicateEvents: string[] = []
+    second.client.onEvent((ev) => {
+      if (ev.type === 'closed') duplicateEvents.push(ev.sessionId)
+    })
+    second.socket.onmessage?.({
+      data: JSON.stringify({ type: 'closed', sessionId: 'vsl_graceful' }),
+    })
+    second.socket.drop()
+    expect(duplicateEvents).toEqual(['vsl_graceful'])
+    second.client.close()
+  })
+
+  it('本地主动 close 不补发 closed 事件', async () => {
+    const { client, socket } = await connectedClient()
+    const closed: string[] = []
+    client.onEvent((ev) => {
+      if (ev.type === 'closed') closed.push(ev.sessionId)
+    })
+    client.close()
+    socket.drop()
+    expect(closed).toEqual([])
+  })
+
+  it('连接握手超时会拒绝并关闭半开连接，不补发 closed', async () => {
+    const socket = new FakeSocket()
+    const client = new VoiceStreamClient({
+      baseUrl: 'https://api.example.com',
+      tokenProvider: () => 'tok',
+      webSocketFactory: () => socket as never,
+      connectTimeoutMs: 20,
+    })
+    const events: string[] = []
+    client.onEvent((ev) => {
+      events.push(ev.type)
+    })
+    await expect(client.connect()).rejects.toThrow('语音连接超时')
+    expect(client.getStatus()).toBe('error')
+    expect(socket.readyState).toBe(3)
+    // 超时后才到的 onopen / onclose 都不能把状态改回去或补发 closed。
+    socket.open()
+    socket.drop()
+    expect(client.getStatus()).toBe('error')
+    expect(events).toEqual([])
+  })
+})
+
+describe('VoiceStreamClient heartbeat', () => {
+  it('打开后按周期发 ping；收到 pong 续命；连续无下行超时则判死并补发 closed transport', async () => {
+    vi.useFakeTimers()
+    const socket = new FakeSocket()
+    const client = new VoiceStreamClient({
+      baseUrl: 'https://api.example.com',
+      tokenProvider: () => 'tok',
+      webSocketFactory: () => socket as never,
+      heartbeatIntervalMs: 100,
+      heartbeatTimeoutMs: 50,
+    })
+    const closed: Array<{ reason?: string }> = []
+    client.onEvent((ev) => {
+      if (ev.type === 'closed') closed.push({ reason: ev.reason })
+    })
+    const pending = client.connect()
+    socket.open()
+    await pending
+
+    // t=100ms：发第一次 ping，同时开始 50ms 应答等待。
+    vi.advanceTimersByTime(100)
+    expect(socket.jsonFrames()).toEqual([{ type: 'ping' }])
+    // 服务端 pong 在超时前到达：清掉超时计时，连接保持打开。
+    socket.onmessage?.({ data: JSON.stringify({ type: 'pong' }) })
+    vi.advanceTimersByTime(49)
+    expect(client.getStatus()).toBe('open')
+    expect(closed).toEqual([])
+
+    // 下一个心跳周期 t=200ms 发第二次 ping，这次对端完全不回；t=250ms 必须判死并补发 transport closed。
+    vi.advanceTimersByTime(51)
+    expect(socket.jsonFrames()).toEqual([{ type: 'ping' }, { type: 'ping' }])
+    vi.advanceTimersByTime(49)
+    expect(client.getStatus()).toBe('open')
+    vi.advanceTimersByTime(1)
+    expect(client.getStatus()).toBe('closed')
+    expect(socket.readyState).toBe(3)
+    expect(closed).toEqual([{ reason: 'transport' }])
+
+    // 判死后旧 socket 的迟到 onclose 与本地 close 都不能重复补发或再起定时器。
+    socket.drop()
+    client.close()
+    vi.advanceTimersByTime(1000)
+    expect(socket.jsonFrames()).toEqual([{ type: 'ping' }, { type: 'ping' }])
+    expect(closed).toEqual([{ reason: 'transport' }])
+  })
+
+  it('任意服务端下行帧都算存活，不要求必须是 pong；本地 close 会停掉心跳定时器', async () => {
+    vi.useFakeTimers()
+    const socket = new FakeSocket()
+    const client = new VoiceStreamClient({
+      baseUrl: 'https://api.example.com',
+      tokenProvider: () => 'tok',
+      webSocketFactory: () => socket as never,
+      heartbeatIntervalMs: 100,
+      heartbeatTimeoutMs: 50,
+    })
+    const pending = client.connect()
+    socket.open()
+    await pending
+
+    vi.advanceTimersByTime(100)
+    expect(socket.jsonFrames()).toEqual([{ type: 'ping' }])
+    // 服务端文字事件/音频都代表链路有下行；用 ready 帧验一次非 pong 恢复。
+    socket.onmessage?.({
+      data: JSON.stringify({
+        type: 'ready',
+        sessionId: 'vsl_hb',
+        sampleRate: 16000,
+        frameMs: 100,
+        frameBytes: 3200,
+      }),
+    })
+    vi.advanceTimersByTime(49)
+    expect(client.getStatus()).toBe('open')
+    client.close()
+    vi.advanceTimersByTime(1000)
+    expect(socket.jsonFrames().filter((f) => f.type === 'ping')).toHaveLength(1)
   })
 })

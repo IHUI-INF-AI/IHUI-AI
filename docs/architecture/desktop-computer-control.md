@@ -1200,6 +1200,13 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **实测结果**:`ok:true`;display0 1280×720(543651 字节)、display1 1280×536(242087 字节),两块屏均为当下实时截屏;`screenshot_screen` 执行 2 次、成功回执在提问前后均为 2(`noRescreenshotDuringAsk:true`);模型回复用“第一帧…第二帧…”分别准确描述两块屏当时真实内容,无拒答、无错误事件。证据:`D:/DevCaches/Temp/ihui-b62-e2e/watch-multi-screen-result-b62.json` 与同目录 `screen-1-d0.png`、`screen-2-d1.png`(真实桌面截屏,含当时屏幕内容,仅在本地留证)。
 - **说明与边界**:重跑过程中出现一次桌面桥 8 秒截屏等待超时(E2E 驱动并发 active_window 导致),把 E2E 驱动等待上限提高到 20 秒后重跑通过;正式桌面端代码未改。本批仅补验证与文档,无界面变更、无新单测、无新截图交付;持续看屏仍是显式开启的变化帧采样加按屏有界并发摘要,不是逐帧持续视频流;无语音连接不后台看屏;端侧动作超过 12 秒未收尾或排空期间再次被打断仍需急停与本机确认恢复。
 
+### 9.14 官方 Skydive 对齐第六十三批:恢复被并发收口回退的语音能力并补连接心跳
+
+- **真实缺陷**:① 并发会话的批量收口/合并提交把 `packages/api-client/src/endpoints/voice-stream.ts` 回退到旧版,丢失握手 10 秒超时、连上后异常断开的 `closed(reason:'transport')`、`started` 线程标识记录与 `getThreadId()`、`startScreenWatch()` 及对应单测;`apps/ai-service/app/routers/voice_stream.py` 同时丢失 `watch_start` 重连恢复看屏、隐私/不可读门控 `set_foreground_available()` 和停止看屏清空摘要,而服务端测试仍按新版断言。② 语音 WebSocket 建好后没有任何心跳探测:网络被代理/运营商静默黑洞时底层 WebSocket 可能很久不回调 `onclose`,上层自动重连无法及时启动,用户会看到“没断但永远没反应”。
+- **实现**:① 先恢复被回退源码:共享 `VoiceStreamClient` 恢复握手超时、异常断开 `closed(reason:'transport')`、线程标识读取与 `watch_start` 恢复看屏,同时保留 `6a50c1d679` 补上的看屏恢复方法;服务端恢复 `watch_start` 幂等恢复看屏、隐私期间门控晚到帧、停止看屏清空旧摘要。② 新增应用层心跳:共享客户端在连接 `open` 后每 `VOICE_HEARTBEAT_INTERVAL_MS = 10_000ms` 发 `{"type":"ping"}`,发出后 `VOICE_HEARTBEAT_TIMEOUT_MS = 10_000ms` 内没有收到任何服务端下行帧(不限于 pong)就主动判死连接、关闭底层 socket 并补发一次 `closed(reason:'transport')`,复用既有 500/1500/3000ms 有界自动重连、对话线程续接、回复音频续播与看屏恢复链路;本地 `close()`、服务端已下发 `closed` 与握手阶段不会误连/重复补发;`heartbeatIntervalMs/heartbeatTimeoutMs <= 0` 可关闭(测试与特殊宿主)。服务端新增 `ping` 文本帧分发,任意阶段立即回 `{"type":"pong"}`,不开启回合也不改会话状态。
+- **测试**:共享 api-client 隔离 `vitest` → **12 passed**(恢复既有 10 项,新增 2 项覆盖周期 ping、pong/任意下行续命、静默超时判死补发 transport closed、迟到 onclose/本地 close 不重复补发、本地 close 停表);严格 `tsc --noEmit --strict` 通过。Web 隔离切片两文件 → **31 passed**(恢复后的真实客户端配合 hook 既有重连/线程/补发/续播/看屏用例全部通过)。AI 服务隔离 `pytest --noconftest ... tests/test_voice_stream_ws.py tests/test_voice_desktop_actions.py tests/test_voice_custom_instructions.py` → **112 passed, 1 warning**(其中 `test_voice_stream_ws.py` 20 passed,新增 1 例覆盖 start 前后 ping→pong 且不产生回合);`py_compile` 通过。
+- **边界(如实说明)**:心跳是应用层 `ping/pong` 文本帧,不是 WebSocket 协议层 ping 帧(浏览器 WebSocket API 不能发协议 ping);默认最坏 20 秒判死(10 秒周期 + 10 秒应答等待),比 TCP 自身超时快但并非毫秒级;仍不做真实浏览器断网/代理黑洞 E2E(本轮用 FakeSocket 假时钟 + TestClient 真实协议验证);服务端 pending turn 仍只存单进程内存,多 worker/重启不保留;无界面变更、无新截图。
+
 ## 9. 验证
 
 ```powershell
