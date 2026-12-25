@@ -58,6 +58,12 @@ import {
 
 const GUIDE_STORAGE_KEY = 'ihui.magpie.artifacts.guide.open'
 const CHIP_IDS: ArtifactFilterChip[] = ['all', 'pinned', 'shared', 'archived']
+const CHIP_LABEL_KEYS: Record<ArtifactFilterChip, string> = {
+  all: 'chipAll',
+  pinned: 'chipPinned',
+  shared: 'chipShared',
+  archived: 'chipArchived',
+}
 
 type ClearWhat = 'db' | 'assets'
 
@@ -178,7 +184,12 @@ export function ArtifactsAdminPanel() {
         body: JSON.stringify(vars),
       }),
     onSuccess: (out, vars) => {
-      toast.success(t('clearedToast', { what: vars.what === 'db' ? t('whatDb') : t('whatAssets'), count: out.cleared }))
+      toast.success(
+        t('clearedToast', {
+          what: vars.what === 'db' ? t('whatDb') : t('whatAssets'),
+          count: out.cleared,
+        }),
+      )
       invalidate()
     },
     onError: (err) => toast.error(err instanceof Error ? err.message : t('clearFailed')),
@@ -365,22 +376,12 @@ export function ArtifactsAdminPanel() {
               </Button>
             </div>
             <ol className="list-decimal space-y-1 pl-5 text-label text-muted-foreground">
-              <li>
-                {t('guideStep1')}
-              </li>
-              <li>
-                {t('guideStep2')}
-              </li>
-              <li>
-                {t('guideStep3')}
-              </li>
-              <li>
-                {t('guideStep4')}
-              </li>
+              <li>{t('guideStep1')}</li>
+              <li>{t('guideStep2')}</li>
+              <li>{t('guideStep3')}</li>
+              <li>{t('guideStep4')}</li>
             </ol>
-            <p className="text-label text-muted-foreground">
-              {t('guideFooter')}
-            </p>
+            <p className="text-label text-muted-foreground">{t('guideFooter')}</p>
           </section>
         )}
 
@@ -406,14 +407,14 @@ export function ArtifactsAdminPanel() {
             >
               {CHIP_IDS.map((c) => (
                 <Button
-                  key={c.id}
+                  key={c}
                   size="xs"
-                  variant={chip === c.id ? 'default' : 'outline'}
-                  aria-pressed={chip === c.id}
-                  onClick={() => setChip(c.id)}
-                  data-testid={`artifacts-filter-${c.id}`}
+                  variant={chip === c ? 'default' : 'outline'}
+                  aria-pressed={chip === c}
+                  onClick={() => setChip(c)}
+                  data-testid={`artifacts-filter-${c}`}
                 >
-                  {t('chip_' + c)}
+                  {t(CHIP_LABEL_KEYS[c])}
                 </Button>
               ))}
               {folders.map((name) => (
@@ -432,9 +433,7 @@ export function ArtifactsAdminPanel() {
             </div>
 
             {folder && (
-              <p className="text-label text-muted-foreground">
-                {t('currentFolder', { folder })}
-              </p>
+              <p className="text-label text-muted-foreground">{t('currentFolder', { folder })}</p>
             )}
             {Array.isArray(q.data?.broken) && q.data.broken.length > 0 && (
               <p className="rounded-md bg-muted/40 p-2 text-label text-muted-foreground">
@@ -444,9 +443,7 @@ export function ArtifactsAdminPanel() {
 
             {visible.length === 0 ? (
               <p className="py-6 text-center text-body text-muted-foreground">
-                {all.length === 0
-                  ? t('emptyAll')
-                  : t('emptyFiltered')}
+                {all.length === 0 ? t('emptyAll') : t('emptyFiltered')}
               </p>
             ) : (
               <div
@@ -467,14 +464,19 @@ export function ArtifactsAdminPanel() {
                         <div className="min-w-0 flex-1 space-y-1">
                           <div className="flex flex-wrap items-center gap-1.5">
                             {item.pinned && (
-                              <span className="rounded bg-secondary px-1.5 py-0.5 text-label text-secondary-foreground">{t('badgePinned')}</span>
+                              <span className="rounded bg-secondary px-1.5 py-0.5 text-label text-secondary-foreground">
+                                {t('badgePinned')}
+                              </span>
                             )}
                             {item.archived && (
-                              <span className="rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground">{t('badgeArchived')}</span>
+                              <span className="rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground">
+                                {t('badgeArchived')}
+                              </span>
                             )}
                             {item.shared && (
                               <span className="rounded bg-secondary px-1.5 py-0.5 text-label text-secondary-foreground">
-                                {t('badgeShared')}{item.sharedVersion ? ` v${item.sharedVersion}` : ''}
+                                {t('badgeShared')}
+                                {item.sharedVersion ? ` v${item.sharedVersion}` : ''}
                               </span>
                             )}
                             {item.folder && (
@@ -509,7 +511,14 @@ export function ArtifactsAdminPanel() {
                             </p>
                           )}
                           <p className="text-label text-muted-foreground">
-                            {t('metaLine', { latest: item.latestVersion, versions: item.versionCount, dbDocs: item.dbDocs, assets: item.assetFiles, bytes: formatArtifactBytes(item.totalBytes), updated: formatArtifactTime(item.updated) })}
+                            {t('metaLine', {
+                              latest: item.latestVersion,
+                              versions: item.versionCount,
+                              dbDocs: item.dbDocs,
+                              assets: item.assetFiles,
+                              bytes: formatArtifactBytes(item.totalBytes),
+                              updated: formatArtifactTime(item.updated),
+                            })}
                           </p>
                           {item.shared && (
                             <p className="truncate text-label text-muted-foreground">
@@ -753,19 +762,28 @@ export function ArtifactsAdminPanel() {
               <div className="rounded-lg bg-muted/40 p-2.5">
                 <dt className="text-muted-foreground">{t('whatDb')}</dt>
                 <dd className="mt-0.5 text-body font-medium">
-                  {t('dbDocsValue', { count: storageTarget.dbDocs, bytes: formatArtifactBytes(storageTarget.dbBytes) })}
+                  {t('dbDocsValue', {
+                    count: storageTarget.dbDocs,
+                    bytes: formatArtifactBytes(storageTarget.dbBytes),
+                  })}
                 </dd>
               </div>
               <div className="rounded-lg bg-muted/40 p-2.5">
                 <dt className="text-muted-foreground">{t('whatAssets')}</dt>
                 <dd className="mt-0.5 text-body font-medium">
-                  {t('assetsValue', { count: storageTarget.assetFiles, bytes: formatArtifactBytes(storageTarget.assetBytes) })}
+                  {t('assetsValue', {
+                    count: storageTarget.assetFiles,
+                    bytes: formatArtifactBytes(storageTarget.assetBytes),
+                  })}
                 </dd>
               </div>
               <div className="rounded-lg bg-muted/40 p-2.5">
                 <dt className="text-muted-foreground">{t('versions')}</dt>
                 <dd className="mt-0.5 text-body font-medium">
-                  {t('versionsValue', { count: storageTarget.versionCount, bytes: formatArtifactBytes(storageTarget.versionsBytes) })}
+                  {t('versionsValue', {
+                    count: storageTarget.versionCount,
+                    bytes: formatArtifactBytes(storageTarget.versionsBytes),
+                  })}
                 </dd>
               </div>
               <div className="rounded-lg bg-muted/40 p-2.5">
@@ -775,9 +793,7 @@ export function ArtifactsAdminPanel() {
                 </dd>
               </div>
             </dl>
-            <p className="text-label text-muted-foreground">
-              {t('clearFootnote')}
-            </p>
+            <p className="text-label text-muted-foreground">{t('clearFootnote')}</p>
             <div className="flex flex-wrap justify-end gap-2">
               <Button
                 size="sm"
