@@ -259,6 +259,8 @@ export function buildFinanceWorkflow(input: FinanceWorkflowInput): FinanceWorkfl
             ? `本期已有 ${draftedTasks.length} 项申报表草稿，可点「AI 生成草稿申报表」补齐其余待办，再核对数据是否完整`
             : pendingTasks.length > 0
               ? `本期有 ${pendingTasks.length} 项待申报任务${filingWindow.dueDate ? `（最近截止 ${filingWindow.dueDate}）` : ''}，可点「AI 生成草稿申报表」自动取数`
+              : submittedTasks.length > 0
+              ? `本期有 ${submittedTasks.length} 项已提交复核，等待复核结果`
               : '本期申报任务已全部完成',
       status:
         tasks.length === 0
@@ -280,7 +282,7 @@ export function buildFinanceWorkflow(input: FinanceWorkflowInput): FinanceWorkfl
           : draftedTasks.length > 0
             ? `有 ${draftedTasks.length} 项草稿待复核提交，可点「AI 复核草稿申报表」逐表检查，提交前确认收入、成本和税额`
             : submittedTasks.length > 0
-              ? `有 ${submittedTasks.length} 项已提交，等待税局受理`
+              ? `有 ${submittedTasks.length} 项已提交复核，等待复核通过后再正式报送`
               : pendingTasks.length > 0
                 ? '申报表生成后，先人工复核再提交，AI 不会替你直接扣款'
                 : '暂无待提交任务',

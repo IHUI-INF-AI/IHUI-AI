@@ -167,6 +167,28 @@ describe('AI 财税工作流', () => {
     expect(view.steps.find((s) => s.key === 'return')?.description).toContain('本期已有 1 项申报表草稿')
     expect(view.steps.find((s) => s.key === 'submit')?.description).toContain('AI 复核草稿申报表')
   })
+
+  it('提交复核后工作流提示等待复核结果，不再当作待生成草稿', () => {
+    const view = buildFinanceWorkflow({
+      client: CLIENT,
+      profiles: PROFILES,
+      tasks: [{ ...TASKS[0]!, status: 'submitted' }],
+      ledgers: [{ id: 'l1', name: '默认账套', currentPeriod: '2026-12' }],
+      selectedLedger: { id: 'l1', name: '默认账套', currentPeriod: '2026-12' },
+      invoiceCount: 2,
+      inPeriodInvoiceCount: 2,
+      bankStatementCount: 5,
+      voucherCount: 2,
+      today: '2026-12-25',
+    })
+
+    expect(view.metrics.currentTaskCount).toBe(0)
+    expect(view.metrics.currentDraftTaskCount).toBe(0)
+    expect(view.steps.find((s) => s.key === 'return')?.description).toContain('已提交复核')
+    expect(view.steps.find((s) => s.key === 'submit')?.description).toContain(
+      '等待复核通过后再正式报送',
+    )
+  })
 })
 
 describe('票据 OCR 文本解析', () => {
