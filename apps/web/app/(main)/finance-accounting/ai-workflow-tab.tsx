@@ -179,6 +179,24 @@ interface ReturnReviewResult {
   items: ReturnReviewItem[]
 }
 
+interface ReturnSubmitResult {
+  today: string
+  dueDate: string | null
+  scanned: number
+  submitted: ReturnGenerateItem[]
+  failed: Array<{
+    returnId: string
+    taskId: string
+    taxType: string
+    taxTypeName: string
+    period: string
+    formName: string
+    version: number
+    errorCode?: string
+    message: string
+  }>
+}
+
 const STATUS_STYLE: Record<WorkflowStatus, string> = {
   done: 'border-success/30 bg-success/5',
   active: 'border-primary/40 bg-primary/5',
@@ -276,6 +294,9 @@ export function AiWorkflowTab({
   const [returnResult, setReturnResult] = React.useState<ReturnGenerateResult | null>(null)
   const [returnReviewResult, setReturnReviewResult] =
     React.useState<ReturnReviewResult | null>(null)
+  const [returnSubmitResult, setReturnSubmitResult] =
+    React.useState<ReturnSubmitResult | null>(null)
+  const [confirmReturnSubmit, setConfirmReturnSubmit] = React.useState(false)
   const fileInputRef = React.useRef<HTMLInputElement | null>(null)
 
   React.useEffect(() => {
@@ -378,6 +399,8 @@ export function AiWorkflowTab({
     onSuccess: (res) => {
       setReturnResult(res)
       setReturnReviewResult(null)
+      setReturnSubmitResult(null)
+      setConfirmReturnSubmit(false)
       if (res.generated.length > 0) {
         toast.success(`已生成 ${res.generated.length} 张草稿申报表`)
       } else if (res.reused.length > 0) {
@@ -405,6 +428,8 @@ export function AiWorkflowTab({
     },
     onSuccess: (res) => {
       setReturnReviewResult(res)
+      setReturnSubmitResult(null)
+      setConfirmReturnSubmit(false)
       if (res.scanned === 0) {
         toast.success('本期暂无需要复核的草稿申报表')
       } else if (res.failed > 0) {
@@ -413,6 +438,33 @@ export function AiWorkflowTab({
         toast.success(`复核通过 ${res.passed} 张，其中 ${res.warned} 张有提醒事项`)
       } else {
         toast.success(`已复核通过 ${res.passed} 张草稿申报表`)
+      }
+      void qc.invalidateQueries({ queryKey: ['fin', 'ai-workflow', clientId] })
+      void qc.invalidateQueries({ queryKey: ['fin', 'filingTasks'] })
+      void qc.invalidateQueries({ queryKey: ['fin', 'filingReturns'] })
+      void qc.invalidateQueries({ queryKey: ['fin', 'filingReturnsSummary'] })
+    },
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
+  })
+
+  const returnSubmitMutation = useMutation({
+    mutationFn: () => {
+      if (!clientId) throw new Error('请先选择客户')
+      return api<ReturnSubmitResult>(`${FIN_RESOURCE}/clients/${clientId}/returns/submit-current`, {
+        method: 'POST',
+        body: JSON.stringify({}),
+      })
+    },
+    onSuccess: (res) => {
+      setConfirmReturnSubmit(false)
+      setReturnReviewResult(null)
+      setReturnSubmitResult(res)
+      if (res.submitted.length > 0) {
+        toast.success(`已提交 ${res.submitted.length} 张申报表复核`)
+      } else if (res.failed.length > 0) {
+        toast.error('申报表暂未提交复核，请查看原因')
+      } else {
+        toast.success('本期没有可提交复核的草稿申报表')
       }
       void qc.invalidateQueries({ queryKey: ['fin', 'ai-workflow', clientId] })
       void qc.invalidateQueries({ queryKey: ['fin', 'filingTasks'] })
@@ -608,7 +660,10 @@ export function AiWorkflowTab({
                   <button
                     type="button"
                     className="text-muted-foreground underline-offset-2 hover:underline"
-                    onClick={() => setReturnReviewResult(null)}
+                    onClick={() => {
+                      setReturnReviewResult(null)
+                      setConfirmReturnSubmit(false)
+                    }}
                   >
                     关闭
                   </button>
@@ -663,6 +718,57 @@ export function AiWorkflowTab({
                 )}
                 <p className="mt-1.5 text-muted-foreground">
                   复核会检查表头与表体金额、任务金额、表样锚点和预填比对，不修改申报数据、不自动提交；有错误请到「申报表复核」改正后重新复核。
+                </p>
+              </div>
+            )}
+
+            {returnSubmitResult && (
+              <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-size-caption">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-medium">
+                    AI 提交复核结果（最近截止 {returnSubmitResult.dueDate ?? '待确认'}）
+                  </span>
+                  <button
+                    type="button"
+                    className="text-muted-foreground underline-offset-2 hover:underline"
+                    onClick={() => setReturnSubmitResult(null)}
+                  >
+                    关闭
+                  </button>
+                </div>
+                <p className="mt-1 leading-relaxed text-muted-foreground">
+                  扫描 {returnSubmitResult.scanned} 张草稿：已提交复核 {returnSubmitResult.submitted.length}{' '}
+                  张，未提交 {returnSubmitResult.failed.length} 张。
+                </p>
+                {returnSubmitResult.submitted.length > 0 && (
+                  <ul className="mt-1.5 space-y-1 pl-4 text-muted-foreground">
+                    {returnSubmitResult.submitted.slice(0, 5).map((item) => (
+                      <li key={item.returnId} className="list-disc leading-relaxed">
+                        <span className="font-medium text-foreground">
+                          {item.taxTypeName}（{item.period}）
+                        </span>
+                        ：{item.formName} v{item.version}，已进入待复核
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {returnSubmitResult.submitted.length > 5 && (
+                  <p className="mt-1 text-muted-foreground">
+                    其余 {returnSubmitResult.submitted.length - 5} 张请到「申报表复核」查看。
+                  </p>
+                )}
+                {returnSubmitResult.failed.length > 0 && (
+                  <ul className="mt-1.5 space-y-1 pl-4 text-destructive">
+                    {returnSubmitResult.failed.slice(0, 4).map((item) => (
+                      <li key={item.returnId} className="list-disc leading-relaxed">
+                        {item.taxTypeName}（{item.period}）：{item.formName} v{item.version}，
+                        {item.message}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <p className="mt-1.5 text-muted-foreground">
+                  提交复核只会把申报表转为待复核，不会自动向税局报送或扣款；复核通过后才可继续正式报送。
                 </p>
               </div>
             )}
@@ -796,6 +902,18 @@ export function AiWorkflowTab({
                           <CheckCircle2 className="h-3.5 w-3.5" />
                           {returnReviewMutation.isPending ? '正在复核…' : 'AI 复核草稿申报表'}
                         </Button>
+                        {returnReviewResult &&
+                          returnReviewResult.scanned > 0 &&
+                          returnReviewResult.failed === 0 && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={!clientId || returnSubmitMutation.isPending}
+                              onClick={() => setConfirmReturnSubmit(true)}
+                            >
+                              提交复核
+                            </Button>
+                          )}
                         {step.targetTab && onNavigate && (
                           <Button
                             size="sm"
@@ -815,6 +933,34 @@ export function AiWorkflowTab({
                 </div>
               ))}
             </div>
+
+            {confirmReturnSubmit && (
+              <div className="rounded-lg border border-warning/40 bg-warning/5 p-3 text-size-caption">
+                <p className="font-medium">确认提交复核？</p>
+                <p className="mt-1 leading-relaxed text-muted-foreground">
+                  将把本期 {workflow.metrics.currentDraftTaskCount ?? 0}{' '}
+                  张草稿申报表提交复核，提交后进入待复核状态。此操作不会直接向税局报送，也不会扣款；提交后如需修改，需等复核驳回后再改。
+                </p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <Button
+                    size="sm"
+                    disabled={!clientId || returnSubmitMutation.isPending}
+                    onClick={() => returnSubmitMutation.mutate()}
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    {returnSubmitMutation.isPending ? '正在提交…' : '确认提交复核'}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={returnSubmitMutation.isPending}
+                    onClick={() => setConfirmReturnSubmit(false)}
+                  >
+                    取消
+                  </Button>
+                </div>
+              </div>
+            )}
 
             <div className="rounded-lg border border-line-container p-3">
               <div className="flex items-center gap-1.5 text-sm font-medium">

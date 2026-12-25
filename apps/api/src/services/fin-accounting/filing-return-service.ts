@@ -419,6 +419,23 @@ export async function getReturn(id: string): Promise<FinFilingReturn> {
   return row
 }
 
+async function syncTaskStatusAfterSubmit(row: FinFilingReturn, now: Date): Promise<void> {
+  const siblings = await db
+    .select({ status: finFilingReturn.status })
+    .from(finFilingReturn)
+    .where(eq(finFilingReturn.taskId, row.taskId))
+  if (siblings.some((r) => r.status === 'draft' || r.status === 'rejected')) return
+  const [task] = await db
+    .select({ status: finFilingTask.status })
+    .from(finFilingTask)
+    .where(eq(finFilingTask.id, row.taskId))
+  if (!task || task.status === 'submitted' || task.status === 'accepted') return
+  await db
+    .update(finFilingTask)
+    .set({ status: 'submitted', submittedAt: now, draftRef: row.id, updatedAt: now })
+    .where(eq(finFilingTask.id, row.taskId))
+}
+
 /** 提交复核:draft / rejected → submitted */
 export async function submitReturn(params: {
   id: string
@@ -466,7 +483,9 @@ export async function submitReturn(params: {
     })
     .where(eq(finFilingReturn.id, params.id))
     .returning()
-  return updated as FinFilingReturn
+  const saved = updated as FinFilingReturn
+  await syncTaskStatusAfterSubmit(saved, now)
+  return saved
 }
 
 /** 复核决策:submitted → approved / rejected */
@@ -518,7 +537,14 @@ export async function reviewReturn(params: {
     })
     .where(eq(finFilingReturn.id, params.id))
     .returning()
-  return updated as FinFilingReturn
+  const saved = updated as FinFilingReturn
+  if (!params.approve) {
+    await db
+      .update(finFilingTask)
+      .set({ status: 'drafted', draftRef: row.id, submittedAt: null, updatedAt: now })
+      .where(and(eq(finFilingTask.id, row.taskId), eq(finFilingTask.status, 'submitted')))
+  }
+  return saved
 }
 
 /** 按需重跑并落痕自动复核(不改变状态机;已通过/已报送的表只读不改) */
