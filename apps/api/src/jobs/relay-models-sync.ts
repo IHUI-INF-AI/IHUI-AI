@@ -182,6 +182,9 @@ async function upsertRelayModel(
     return 'exists'
   }
   const realMultiplier = upstreamMultiplier(detail)
+  // 上游 pointsMultiplier 语义是「积分数/千 token」的采购消耗率，不是我方售价倍率；
+  // 新行只记录 metadata.upstreamCreditRate，points_multiplier 用售价基准推断。
+  const upstreamCreditRate = realMultiplier !== null ? Number(realMultiplier) : null
   const displayName = (detail?.name ?? '').trim().slice(0, 256) || modelId
   const rows = await db
     .insert(aiModelConfigModels)
@@ -191,7 +194,8 @@ async function upsertRelayModel(
       displayName,
       enabled: false,
       isRelayPublic: false,
-      pointsMultiplier: realMultiplier ?? inferPointsMultiplier(modelId).toFixed(2),
+      pointsMultiplier: inferPointsMultiplier(modelId).toFixed(2),
+      ...(upstreamCreditRate !== null ? { metadata: { upstreamCreditRate } } : {}),
       ...(typeof detail?.contextLength === 'number' && detail.contextLength > 0
         ? { contextLength: detail.contextLength }
         : {}),
@@ -243,12 +247,23 @@ async function upsertRelayModel(
   if (upstreamName && upstreamName !== modelId && upstreamName !== curName) {
     changed.displayName = upstreamName.slice(0, 256)
   }
-  if (
-    realMultiplier &&
-    !isPointsMultiplierLocked(existing.metadata) &&
-    Number(existing.pointsMultiplier) !== Number(realMultiplier)
-  ) {
-    changed.pointsMultiplier = realMultiplier
+  if (upstreamCreditRate !== null) {
+    let metadataObject: Record<string, unknown> = {}
+    if (existing.metadata && typeof existing.metadata === 'object') {
+      metadataObject = { ...(existing.metadata as Record<string, unknown>) }
+    } else if (typeof existing.metadata === 'string') {
+      try {
+        const parsed = JSON.parse(existing.metadata) as unknown
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          metadataObject = parsed as Record<string, unknown>
+        }
+      } catch {
+        metadataObject = {}
+      }
+    }
+    if (Number(metadataObject.upstreamCreditRate) !== upstreamCreditRate) {
+      changed.metadata = { ...metadataObject, upstreamCreditRate }
+    }
   }
   if (
     typeof detail.contextLength === 'number' &&

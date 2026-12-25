@@ -227,13 +227,26 @@ export function evaluateMultiplierVerdict(input: MultiplierVerdictInput): Multip
   const priceSum = priceIn + priceOut
   const poolProvider = normalizePersonalPoolProvider(input.config?.providerCode)
   const isTokenPool = poolProvider === 'trae' || poolProvider === 'workbuddy'
-  const poolCostPer1k = isTokenPool
-    ? personalPoolCostPer1kTokensCents(input.config?.providerCode, input.config?.pointsMultiplier)
-    : null
-  const costIn = isTokenPool ? poolCostPer1k : nonNegativeNumber(input.config?.costInputPricePer1k)
+  const configuredCostIn = nonNegativeNumber(input.config?.costInputPricePer1k)
+  const configuredCostOut = nonNegativeNumber(input.config?.costOutputPricePer1k)
+  const configuredCostUsable =
+    configuredCostIn !== null &&
+    configuredCostOut !== null &&
+    (configuredCostIn > 0 || configuredCostOut > 0)
+  const poolCostPer1k =
+    isTokenPool && !configuredCostUsable
+      ? personalPoolCostPer1kTokensCents(input.config?.providerCode, input.config?.pointsMultiplier)
+      : null
+  const costIn = isTokenPool
+    ? configuredCostUsable
+      ? configuredCostIn
+      : poolCostPer1k
+    : configuredCostIn
   const costOut = isTokenPool
-    ? poolCostPer1k
-    : nonNegativeNumber(input.config?.costOutputPricePer1k)
+    ? configuredCostUsable
+      ? configuredCostOut
+      : poolCostPer1k
+    : configuredCostOut
   const costKnown = costIn !== null && costOut !== null && (costIn > 0 || costOut > 0)
   const costSum = (costIn ?? 0) + (costOut ?? 0)
   const observed = input.observedMultiplier ?? null
@@ -572,8 +585,12 @@ export async function collectModelMultiplierAnalysis(args: {
         : verdict.suggestionText
 
     const resultPoolProvider = normalizePersonalPoolProvider(providerCode)
+    const resultCostIn = nonNegativeNumber(selectedCost?.costInputPricePer1k)
+    const resultCostOut = nonNegativeNumber(selectedCost?.costOutputPricePer1k)
+    const resultCostUsable =
+      resultCostIn !== null && resultCostOut !== null && (resultCostIn > 0 || resultCostOut > 0)
     const resultPoolCost =
-      resultPoolProvider === 'trae' || resultPoolProvider === 'workbuddy'
+      (resultPoolProvider === 'trae' || resultPoolProvider === 'workbuddy') && !resultCostUsable
         ? personalPoolCostPer1kTokensCents(
             providerCode,
             selectedCost?.pointsMultiplier ?? selected?.pointsMultiplier,
@@ -581,12 +598,16 @@ export async function collectModelMultiplierAnalysis(args: {
         : null
     const displayCostInputPer1k =
       resultPoolProvider === 'trae' || resultPoolProvider === 'workbuddy'
-        ? resultPoolCost
-        : nonNegativeNumber(selectedCost?.costInputPricePer1k)
+        ? resultCostUsable
+          ? resultCostIn
+          : resultPoolCost
+        : resultCostIn
     const displayCostOutputPer1k =
       resultPoolProvider === 'trae' || resultPoolProvider === 'workbuddy'
-        ? resultPoolCost
-        : nonNegativeNumber(selectedCost?.costOutputPricePer1k)
+        ? resultCostUsable
+          ? resultCostOut
+          : resultPoolCost
+        : resultCostOut
 
     resultRows.push({
       model: row.model,

@@ -64,10 +64,11 @@ import { getUserModelMultiplier } from './user-billing-group-service.js'
 import { normalizeModelId } from '@ihui/shared'
 // 动态成本计费(2026-11-14 立):复用「成本 ×3」与 USD→CNY 的既有唯一口径,不另拍汇率/系数
 import { PROFIT_FACTOR, usdToCny } from './model-price-resolver.js'
-// 个人号池平台成本口径：WorkBuddy/Trae 0.25 分/积分，Qoder 订阅覆盖 0 成本
+// 个人号池平台成本口径：WorkBuddy 0.25 分/积分、Trae 2.5 分/积分，Qoder 订阅覆盖 0 成本
 import {
   computePersonalPoolCostCents,
   normalizePersonalPoolProvider,
+  personalPoolCreditCostCents,
 } from './personal-pool-cost.js'
 // Relay Webhook 通知(2026-08-01 立,扣费后异步触发 relay.call.completed/failed/balance.low 事件)
 import { notifyRelayEvent } from './webhook-relay-notifier.js'
@@ -917,16 +918,35 @@ export function resolveProviderCost(args: {
   pointsMultiplier?: number | string | null
   credits?: number
 }): { providerCostCents: number; providerCostBasis: 'actual' } | Record<string, never> {
-  // 个人号池优先按李总确认口径：Qoder 订阅覆盖 0 成本；WorkBuddy/Trae 0.25 分/积分。
+  // 个人号池优先按真实口径：Qoder 订阅覆盖 0 成本；WorkBuddy 0.25 分/积分、Trae 2.5 分/积分。
+  // 有上游 credits 时优先 credits × 对应积分采购价；否则用配置分项成本列；
+  // 不再拿 points_multiplier（已是售价）当积分倍率，否则会把成本高估数十倍。
+  const personalProvider = normalizePersonalPoolProvider(args.providerCode)
+  if (personalProvider) {
+    const rate = personalPoolCreditCostCents(personalProvider) ?? 0
+    const credits = Math.max(0, args.credits ?? 0)
+    if (credits > 0 && rate > 0) {
+      return { providerCostCents: roundCents(credits * rate), providerCostBasis: 'actual' }
+    }
+    const costIn = Number(args.modelRow?.costInputPricePer1k ?? 0)
+    const costOut = Number(args.modelRow?.costOutputPricePer1k ?? 0)
+    if (Number.isFinite(costIn) && Number.isFinite(costOut) && (costIn > 0 || costOut > 0)) {
+      const costCents =
+        (Math.max(0, args.promptTokens) / 1000) * Math.max(0, costIn) +
+        (Math.max(0, args.completionTokens) / 1000) * Math.max(0, costOut)
+      return { providerCostCents: roundCents(costCents), providerCostBasis: 'actual' }
+    }
+    // Qoder 由自有订阅覆盖：只有拿到真实 credits 或配置成本时才记成本，否则保持“未知”
+    if (personalProvider === 'qoder') {
+      return credits > 0 ? { providerCostCents: 0, providerCostBasis: 'actual' } : {}
+    }
+  }
   const personalPoolCost = computePersonalPoolCostCents({
     provider: args.providerCode,
     promptTokens: args.promptTokens,
     completionTokens: args.completionTokens,
     upstreamCredits: args.credits,
-    upstreamMultiplier:
-      args.pointsMultiplier === null || args.pointsMultiplier === undefined
-        ? null
-        : Number(args.pointsMultiplier),
+    upstreamMultiplier: null,
   })
   if (personalPoolCost !== null) {
     return { providerCostCents: roundCents(personalPoolCost), providerCostBasis: 'actual' }

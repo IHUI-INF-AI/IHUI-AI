@@ -27,7 +27,7 @@ describe('个人号池成本口径（2026-12-24 李总确认）', () => {
     ).toBe(0.0425)
   })
 
-  it('Trae 同样按 token × 上游倍率 × 0.25 分/积分', () => {
+  it('Trae 按 2.5 分/积分：成本 = token × 上游积分率 × 2.5 分/积分', () => {
     expect(
       computePersonalPoolCostCents({
         provider: 'trae',
@@ -35,7 +35,7 @@ describe('个人号池成本口径（2026-12-24 李总确认）', () => {
         completionTokens: 800,
         upstreamMultiplier: 9.51,
       }),
-    ).toBe(4.755)
+    ).toBe(47.55)
   })
 
   it('上游回传 credits 时优先按 credits × 0.25 记账', () => {
@@ -78,8 +78,8 @@ describe('个人号池成本口径（2026-12-24 李总确认）', () => {
     ).toBe(0)
   })
 
-  it('每千 token 保守成本口径：Trae/WorkBuddy 按倍率×0.25，Qoder 为 0，缺失倍率为未知', () => {
-    expect(personalPoolCostPer1kTokensCents('trae', 18.52)).toBe(4.63)
+  it('每千 token 保守成本口径：Trae 按 2.5 分/积分、WorkBuddy 按 0.25 分/积分，Qoder 为 0，缺失倍率为未知', () => {
+    expect(personalPoolCostPer1kTokensCents('trae', 18.52)).toBe(46.3)
     expect(personalPoolCostPer1kTokensCents('workbuddy_relay', 0.11)).toBe(0.0275)
     expect(personalPoolCostPer1kTokensCents('qoder', 12)).toBe(0)
     expect(personalPoolCostPer1kTokensCents('trae', null)).toBeNull()

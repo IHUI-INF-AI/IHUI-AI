@@ -576,6 +576,7 @@ export async function repricePlaceholderModels(
         where dp.model_id = lower(m.model_id)
           and dp.billing_mode in ('dynamic_cost', 'per_call', 'per_image', 'per_video')
       )
+      and c.provider_code not in ('workbuddy','trae','qoder','swiftapi','swiftapi_claude','swiftapi_foreign','swiftapi_gpt','swiftapi_image')
       and (
         coalesce(m.input_price_per_1k, 0) <= 0
         or coalesce(m.output_price_per_1k, 0) <= 0
@@ -638,10 +639,13 @@ export async function repricePlaceholderModels(
       if (!dryRun) {
         // 下架:只关对外售卖,不动 enabled(内部链路仍可用,但不卖就不能有价)
         await db.execute(
-          sql`update ai_model_config_models set is_relay_public = false, metadata = coalesce(metadata, '{}'::jsonb) || '{"placeholderDelisted":true}'::jsonb, updated_at = now() where lower(model_id) = ${modelId}`,
+          sql`update ai_model_config_models set is_relay_public = false, metadata = coalesce(metadata, '{}'::jsonb) || '{"placeholderDelisted":true}'::jsonb, updated_at = now() where lower(model_id) = ${modelId} and not exists (select 1 from ai_model_config c where c.id = ai_model_config_models.config_id and c.provider_code in ('workbuddy','trae','qoder','swiftapi','swiftapi_claude','swiftapi_foreign','swiftapi_gpt','swiftapi_image'))`,
         )
-        // 删除占位/哨兵定价行,防止下次被 syncConfigPricesFromPricing 当权威价回填
-        await db.execute(sql`delete from ai_pricing where model_id = ${modelId}`)
+        // 删除占位/哨兵定价行,防止下次被 syncConfigPricesFromPricing 当权威价回填；
+        // 保护渠道另有真实折扣成本，绝不能被官方占位清理误删
+        await db.execute(
+          sql`delete from ai_pricing where model_id = ${modelId} and not exists (select 1 from ai_model_config c join ai_model_config_models m on m.config_id = c.id where lower(m.model_id) = ${modelId} and c.provider_code in ('workbuddy','trae','qoder','swiftapi','swiftapi_claude','swiftapi_foreign','swiftapi_gpt','swiftapi_image'))`,
+        )
       }
       continue
     }
@@ -678,7 +682,8 @@ export async function repricePlaceholderModels(
                 cost_output_price_per_1k = '${costOut}',
                 metadata = coalesce(metadata, '{}'::jsonb) || '${meta}'::jsonb,
                 updated_at = now()
-          where lower(model_id) = '${modelId.replace(/'/g, "''")}'`,
+          where lower(model_id) = '${modelId.replace(/'/g, "''")}'
+            and not exists (select 1 from ai_model_config c where c.id = ai_model_config_models.config_id and c.provider_code in ('workbuddy','trae','qoder','swiftapi','swiftapi_claude','swiftapi_foreign','swiftapi_gpt','swiftapi_image'))`,
       ),
     )
   }
@@ -799,7 +804,8 @@ async function applyOfficialEntry(
                 else true
               end,
               updated_at = now()
-        where lower(model_id) = '${modelId.replace(/'/g, "''")}'`,
+        where lower(model_id) = '${modelId.replace(/'/g, "''")}'
+          and not exists (select 1 from ai_model_config c where c.id = ai_model_config_models.config_id and c.provider_code in ('workbuddy','trae','qoder','swiftapi','swiftapi_claude','swiftapi_foreign','swiftapi_gpt','swiftapi_image'))`,
     ),
   )
 }

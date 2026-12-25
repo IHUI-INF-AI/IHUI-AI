@@ -29,13 +29,13 @@ describe('evaluateMultiplierVerdict 模型倍率与毛利判定', () => {
     expect(verdict.suggestedMultiplier).toBeCloseTo(1.4, 2)
   })
 
-  it('个人号池用 0.25 分/积分的保守成本判定,旧输入价低于成本会判亏损', () => {
+  it('个人号池优先使用配置分项成本判定，配置成本低于售价时不再误判亏损', () => {
     const loss = evaluateMultiplierVerdict({
       model: 'Doubao-Seed-2.1-Pro',
       config: {
         inputPricePer1k: 3.702888,
         outputPricePer1k: 18.514224,
-        costInputPricePer1k: 1.234296,
+        costInputPricePer1k: 5,
         costOutputPricePer1k: 6.171408,
         relayPriceMultiplier: 1,
         providerCode: 'trae',
@@ -58,7 +58,7 @@ describe('evaluateMultiplierVerdict 模型倍率与毛利判定', () => {
       },
     })
     expect(fixed.status).not.toBe('loss')
-    expect(fixed.estimatedMargin).toBeCloseTo(1 - 4.63 / 13.89, 5)
+    expect(fixed.estimatedMargin).toBeCloseTo(1 - 6.171408 / 18.514224, 5)
   })
 
   it('30% 毛利落在健康区间,维持当前倍率', () => {
