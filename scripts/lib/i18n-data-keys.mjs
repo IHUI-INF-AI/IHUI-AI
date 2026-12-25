@@ -93,6 +93,157 @@ function existsAnywhere(messages, value) {
   return false
 }
 
+/** 收集文件内全部翻译器声明(保留位置,供同一文件多个组件分别声明同名 t 时按调用位置归属)。 */
+function collectTranslatorDecls(src) {
+  const decls = []
+  for (const m of src.matchAll(TRANSLATOR_DECL_RE)) {
+    const ns = m[2] ?? m[3] ?? m[4]
+    decls.push({ name: m[1], ns: ns === undefined ? null : ns, index: m.index ?? 0 })
+  }
+  return decls
+}
+
+/** 取调用位置之前最近一次同名翻译器声明的命名空间;找不到返回 undefined。 */
+function translatorDeclAt(decls, name, index) {
+  let hit
+  for (const d of decls) {
+    if (d.name !== name || d.index > index) continue
+    hit = d
+  }
+  return hit
+}
+
+/** 把注释与字符串内容替换为空格(保持字符下标不变),避免其中的花括号干扰函数作用域匹配。 */
+function maskNonCode(src) {
+  const out = src.split('')
+  const blank = (from, to) => {
+    for (let k = from; k < to; k++) if (out[k] !== '\n' && out[k] !== '\r') out[k] = ' '
+  }
+  let i = 0
+  while (i < src.length) {
+    const ch = src[i]
+    const next = src[i + 1]
+    if (ch === '/' && next === '/') {
+      const end = src.indexOf('\n', i)
+      const stop = end === -1 ? src.length : end
+      blank(i, stop)
+      i = stop
+    } else if (ch === '/' && next === '*') {
+      const end = src.indexOf('*/', i + 2)
+      const stop = end === -1 ? src.length : end + 2
+      blank(i, stop)
+      i = stop
+    } else if (ch === "'" || ch === '"' || ch === '`') {
+      const quote = ch
+      let j = i + 1
+      while (j < src.length) {
+        if (src[j] === '\\') {
+          j += 2
+          continue
+        }
+        if (src[j] === quote) {
+          j++
+          break
+        }
+        j++
+      }
+      blank(i, j)
+      i = j
+    } else i++
+  }
+  return out.join('')
+}
+
+/** 收集函数声明的作用域与形参名,用来识别 `function helper(t: Translate)` 这类参数遮蔽。 */
+function collectFunctionScopes(src) {
+  const masked = maskNonCode(src)
+  const pairs = new Map()
+  const stack = []
+  for (let i = 0; i < masked.length; i++) {
+    if (masked[i] === '{') stack.push(i)
+    else if (masked[i] === '}') {
+      const open = stack.pop()
+      if (open !== undefined) {
+        pairs.set(open, i)
+        pairs.set(i, open)
+      }
+    }
+  }
+  const scopes = []
+  const paramNames = (raw) => {
+    const names = new Set()
+    let depth = 0
+    let start = 0
+    const parts = []
+    for (let i = 0; i < raw.length; i++) {
+      const c = raw[i]
+      if ('({[<'.includes(c)) depth++
+      else if (')}]>'.includes(c)) depth--
+      else if (c === ',' && depth === 0) {
+        parts.push(raw.slice(start, i))
+        start = i + 1
+      }
+    }
+    parts.push(raw.slice(start))
+    for (const part of parts) {
+      const p = part.replace(/^\s*\.\.\./, '').trim()
+      const m = p.match(/^([A-Za-z_$][A-Za-z0-9_$]*)/)
+      if (m) names.add(m[1])
+    }
+    return names
+  }
+  for (const m of masked.matchAll(
+    /\bfunction\s+[A-Za-z_$][A-Za-z0-9_$]*\s*(?:<[^<>{}]*>)?\s*\(/g,
+  )) {
+    const openParen = (m.index ?? 0) + m[0].length - 1
+    let depth = 0
+    let closeParen = -1
+    for (let i = openParen; i < masked.length; i++) {
+      if (masked[i] === '(') depth++
+      else if (masked[i] === ')') {
+        depth--
+        if (depth === 0) {
+          closeParen = i
+          break
+        }
+      }
+    }
+    if (closeParen < 0) continue
+    let openBrace = -1
+    let parenDepth = 0
+    let braceDepth = 0
+    for (let i = closeParen + 1; i < masked.length; i++) {
+      const c = masked[i]
+      if (c === '(') parenDepth++
+      else if (c === ')') parenDepth--
+      else if (c === '{') {
+        if (parenDepth === 0 && braceDepth === 0) {
+          openBrace = i
+          break
+        }
+        braceDepth++
+      } else if (c === '}') braceDepth--
+    }
+    if (openBrace < 0 || !pairs.has(openBrace)) continue
+    scopes.push({
+      start: openBrace,
+      end: pairs.get(openBrace),
+      params: paramNames(masked.slice(openParen + 1, closeParen)),
+    })
+  }
+  return scopes
+}
+
+/** 调用是否被同名函数形参遮蔽(此时它是外部传入的翻译器,不能套用文件里其他组件的声明)。 */
+function shadowedByParam(scopes, name, index, decl) {
+  for (const s of scopes) {
+    if (index < s.start || index > s.end) continue
+    if (!s.params.has(name)) continue
+    if (!decl || decl.index < s.start) return true
+  }
+  return false
+}
+
 /**
  * 从一个源文件里抽出「数据驱动键引用」。
  *
@@ -108,12 +259,10 @@ export function extractKeyRefs(src, opts = {}) {
     : []
   // 第三档开关:未登记的数据表也产出引用(缺就红),由 check-i18n-data-keys.mjs 显式开启
   const orphanDataKeys = Boolean(opts.orphanDataKeys)
+  const decls = collectTranslatorDecls(src)
+  const scopes = collectFunctionScopes(src)
   const translators = new Map()
-  for (const m of src.matchAll(TRANSLATOR_DECL_RE)) {
-    const name = m[1]
-    const ns = m[2] ?? m[3] ?? m[4]
-    translators.set(name, ns === undefined ? null : ns)
-  }
+  for (const d of decls) translators.set(d.name, d.ns)
 
   const fieldValues = new Map() // field -> Set<value>
   for (const m of src.matchAll(KEY_FIELD_RE)) {
@@ -132,7 +281,8 @@ export function extractKeyRefs(src, opts = {}) {
     for (const m of row[0].matchAll(ROW_KEY_FIELD_RE)) {
       const field = m[1]
       const value = m[2] ?? m[3] ?? m[4]
-      if (value && isHumanTextKeyField(field, value)) rowNamespaces.set(`${field}\u0000${value}`, ns)
+      if (value && isHumanTextKeyField(field, value))
+        rowNamespaces.set(`${field}\u0000${value}`, ns)
     }
   }
 
@@ -140,7 +290,18 @@ export function extractKeyRefs(src, opts = {}) {
   for (const [field, values] of fieldValues) {
     const re = callArgRe(field)
     const vars = new Set()
-    for (const m of src.matchAll(re)) vars.add(m[1])
+    const resolvedNamespaces = []
+    let hasKnownTranslator = false
+    for (const m of src.matchAll(re)) {
+      const name = m[1]
+      vars.add(name)
+      const at = m.index ?? 0
+      const decl = translatorDeclAt(decls, name, at)
+      if (decl && !shadowedByParam(scopes, name, at, decl)) {
+        hasKnownTranslator = true
+        if (!resolvedNamespaces.includes(decl.ns)) resolvedNamespaces.push(decl.ns)
+      }
+    }
     if (vars.size === 0) {
       // 2026-11-22 修:纯数据模块(nav-data.ts 这类)根本不会在本文件里调 t() —— 消费发生在
       // 渲染侧别的文件。旧实现在这里直接 continue,于是登记表形同虚设,侧栏 218 个 labelKey
@@ -171,11 +332,9 @@ export function extractKeyRefs(src, opts = {}) {
       }
       continue
     }
-    const consuming = [...vars].filter((v) => translators.has(v))
-    // 消费变量全部不可静态归属(含 props 透传)⇒ 命名空间不可知
-    const namespaces = consuming.length ? consuming.map((v) => translators.get(v)) : [null]
+    const namespaces = hasKnownTranslator ? resolvedNamespaces : [null]
     const decidable =
-      consuming.length > 0 && namespaces.every((ns) => typeof ns === 'string' && ns.length > 0)
+      hasKnownTranslator && namespaces.every((ns) => typeof ns === 'string' && ns.length > 0)
     for (const value of values) {
       const rowNs = rowNamespaces.get(`${field}\u0000${value}`)
       refs.push({
@@ -233,13 +392,22 @@ export function classifyRef(ref, messages, extraNamespaces = []) {
  * @returns {Array<{ns:string|null, key:string}>}
  */
 export function extractLiteralRefs(src) {
-  const { translators } = extractKeyRefs(src)
+  const decls = collectTranslatorDecls(src)
+  const scopes = collectFunctionScopes(src)
+  const names = [...new Set(decls.map((d) => d.name))]
   const out = []
-  for (const [v, ns] of translators) {
-    const re = new RegExp(`(?:^|[^A-Za-z0-9_$])${v}\\s*\\(\\s*'([^']+)'`, 'g')
+  for (const name of names) {
+    const re = new RegExp(`(?:^|[^A-Za-z0-9_$])${name}\\s*\\(\\s*'([^']+)'`, 'g')
     for (const m of src.matchAll(re)) {
-      if (m[1].includes('${')) continue
-      out.push({ ns, key: m[1] })
+      const key = m[1]
+      if (key.includes('${')) continue
+      // 同一文件多个组件各自声明 t 时,按调用位置之前最近的声明归属命名空间;不得拿文件末尾声明套全文件。
+      const at = m.index ?? 0
+      const decl = translatorDeclAt(decls, name, at)
+      if (!decl) continue
+      // 形参也叫 t 的辅助函数:它拿的是调用方传入的翻译器,不能归到文件里其它组件的声明。
+      if (shadowedByParam(scopes, name, at, decl)) continue
+      out.push({ ns: decl.ns, key })
     }
   }
   return out
