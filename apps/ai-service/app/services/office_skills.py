@@ -1247,6 +1247,7 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
     applied = 0
     cells_changed = 0
     removed_total = 0
+    replaced_total = 0
     for op_index, raw_op in enumerate(raw_operations):
         if not isinstance(raw_op, dict):
             return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 不是对象")
@@ -2005,6 +2006,420 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 ws.sheet_view.showGridLines = raw_op["gridlines"]
             if zoom is not None:
                 ws.sheet_view.zoomScale = zoom
+        elif op == "find_replace":
+            raw_find = raw_op.get("find")
+            if not isinstance(raw_find, str) or not raw_find:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 find 必须是非空文本", operation=op_index
+                )
+            if len(raw_find) > 1000:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 find 不能超过 1000 字", operation=op_index
+                )
+            replacement = raw_op.get("replace", "")
+            if replacement is None:
+                replacement = ""
+            if not isinstance(replacement, str):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 replace 必须是文本", operation=op_index
+                )
+            match_case = raw_op.get("match_case", False)
+            whole_cell = raw_op.get("whole_cell", False)
+            if not isinstance(match_case, bool) or not isinstance(whole_cell, bool):
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 match_case 与 whole_cell 必须是布尔值",
+                    operation=op_index,
+                )
+            has_sheet = raw_op.get("sheet") is not None and bool(_as_text(raw_op.get("sheet")).strip())
+            has_range = raw_op.get("range") is not None and bool(_as_text(raw_op.get("range")).strip())
+            if has_range and not has_sheet:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 指定 range 时必须同时指定 sheet",
+                    operation=op_index,
+                )
+            if has_sheet:
+                ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
+                if err:
+                    return err
+                target_sheets = [ws]
+            else:
+                target_sheets = list(wb.worksheets)
+            fixed_range: tuple[int, int, int, int] | None = None
+            if has_range:
+                fr1, fc1, fr2, fc2, range_err = parse_range(raw_op.get("range"), op_index)
+                if range_err:
+                    return range_err
+                if fr1 is None or fc1 is None or fr2 is None or fc2 is None:
+                    return _error(tool, "INVALID_RANGE", f"operations[{op_index}] 的 range 无效", operation=op_index)
+                fixed_range = (fr1, fc1, fr2, fc2)
+            escaped_find = re.escape(raw_find)
+            pattern = re.compile(escaped_find, 0 if match_case else re.IGNORECASE)
+            for ws in target_sheets:
+                if fixed_range is not None:
+                    r1, c1, r2, c2 = fixed_range
+                else:
+                    r1, c1, r2, c2 = 1, 1, ws.max_row, ws.max_column
+                if (r2 - r1 + 1) * (c2 - c1 + 1) > max_range_cells:
+                    return _error(
+                        tool,
+                        "INVALID_RANGE",
+                        f"operations[{op_index}] 的查找范围超过 {max_range_cells} 个单元格，请缩小 range",
+                        operation=op_index,
+                    )
+                for row in ws.iter_rows(min_row=r1, max_row=r2, min_col=c1, max_col=c2):
+                    for cell in row:
+                        if isinstance(cell, MergedCell) or not isinstance(cell.value, str):
+                            continue
+                        text = cell.value
+                        if whole_cell:
+                            same = text == raw_find if match_case else text.lower() == raw_find.lower()
+                            if not same:
+                                continue
+                            cell.value = replacement
+                        else:
+                            if not pattern.search(text):
+                                continue
+                            cell.value = pattern.sub(lambda _m: replacement, text)
+                        replaced_total += 1
+                        cells_changed += 1
+        elif op == "set_data_validation":
+            from openpyxl.worksheet.datavalidation import DataValidation
+
+            ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
+            if err:
+                return err
+            r1, c1, r2, c2, err = parse_range(raw_op.get("range"), op_index)
+            if err:
+                return err
+            if (r2 - r1 + 1) * (c2 - c1 + 1) > max_range_cells:
+                return _error(
+                    tool,
+                    "INVALID_RANGE",
+                    f"operations[{op_index}] 的区域超过 {max_range_cells} 个单元格",
+                    operation=op_index,
+                )
+            dv_type_raw = _as_text(raw_op.get("type")).strip().lower()
+            dv_type_map = {
+                "list": "list",
+                "whole": "whole",
+                "decimal": "decimal",
+                "textlength": "textLength",
+                "date": "date",
+                "time": "time",
+                "custom": "custom",
+            }
+            if dv_type_raw not in dv_type_map:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 type 仅支持 list/whole/decimal/textLength/date/time/custom",
+                    operation=op_index,
+                )
+            dv_type = dv_type_map[dv_type_raw]
+            formula1: str | None = None
+            if dv_type == "list":
+                source = raw_op.get("source")
+                if source is None:
+                    source = raw_op.get("formula1")
+                if isinstance(source, (list, tuple)):
+                    options = [_as_text(item).strip() for item in source]
+                    if not options or any(not item or "," in item or '"' in item for item in options):
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 source 选项不能为空、含逗号或双引号",
+                            operation=op_index,
+                        )
+                    if len(options) > 200:
+                        return _error(
+                            tool, "INVALID_INPUT", f"operations[{op_index}] 的下拉选项最多 200 项", operation=op_index
+                        )
+                    formula1 = '"' + ",".join(options) + '"'
+                elif isinstance(source, str) and source.strip():
+                    text = source.strip()
+                    unquoted = text[1:] if text.startswith("=") else text
+                    is_ref = (
+                        re.fullmatch(r"(?:[^!']+!)?\$?[A-Za-z]{1,3}\$?\d+(?::\$?[A-Za-z]{1,3}\$?\d+)?", unquoted)
+                        is not None
+                    )
+                    if is_ref:
+                        formula1 = unquoted
+                    elif len(text) >= 2 and text.startswith('"') and text.endswith('"'):
+                        formula1 = text
+                    else:
+                        if len(text) > 255:
+                            return _error(
+                                tool, "INVALID_INPUT", f"operations[{op_index}] 的下拉选项文本不能超过 255 字", operation=op_index
+                            )
+                        formula1 = '"' + text.replace('"', '""') + '"'
+                else:
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 list 必须提供 source 或 formula1", operation=op_index
+                    )
+            else:
+                raw_f1 = raw_op.get("formula1")
+                if raw_f1 is None or isinstance(raw_f1, bool) or not _as_text(raw_f1).strip():
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 缺少 formula1", operation=op_index
+                    )
+                formula1 = _as_text(raw_f1).strip()
+                if formula1.startswith("="):
+                    formula1 = formula1[1:].strip()
+            operator_raw = _as_text(raw_op.get("operator")).strip() or "between"
+            valid_operators = {
+                "between",
+                "notBetween",
+                "equal",
+                "notEqual",
+                "greaterThan",
+                "lessThan",
+                "greaterThanOrEqual",
+                "lessThanOrEqual",
+            }
+            if operator_raw not in valid_operators:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 operator 不支持: {operator_raw}",
+                    operation=op_index,
+                )
+            formula2: str | None = None
+            needs_formula2 = operator_raw in {"between", "notBetween"}
+            if dv_type not in {"list", "custom"} and needs_formula2:
+                raw_f2 = raw_op.get("formula2")
+                if raw_f2 is None or isinstance(raw_f2, bool) or not _as_text(raw_f2).strip():
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 operator 需要 formula2", operation=op_index
+                    )
+                formula2 = _as_text(raw_f2).strip()
+                if formula2.startswith("="):
+                    formula2 = formula2[1:].strip()
+            allow_blank = raw_op.get("allow_blank", True)
+            show_dropdown = raw_op.get("show_dropdown", True)
+            if not isinstance(allow_blank, bool) or not isinstance(show_dropdown, bool):
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 allow_blank 与 show_dropdown 必须是布尔值",
+                    operation=op_index,
+                )
+            prompt_title = _as_text(raw_op.get("prompt_title")).strip()[:32]
+            prompt = _as_text(raw_op.get("prompt")).strip()[:255]
+            error_title = _as_text(raw_op.get("error_title")).strip()[:32]
+            error = _as_text(raw_op.get("error")).strip()[:255]
+            dv_kwargs: dict[str, Any] = {
+                "type": dv_type,
+                "formula1": formula1,
+                "allow_blank": allow_blank,
+                "showDropDown": (not show_dropdown) if dv_type == "list" else False,
+                "showInputMessage": bool(prompt_title or prompt),
+                "promptTitle": prompt_title or None,
+                "prompt": prompt or None,
+                "showErrorMessage": bool(error_title or error),
+                "errorTitle": error_title or None,
+                "error": error or None,
+                "errorStyle": "stop",
+            }
+            if dv_type not in {"list", "custom"}:
+                dv_kwargs["operator"] = operator_raw
+                if formula2 is not None:
+                    dv_kwargs["formula2"] = formula2
+            try:
+                dv = DataValidation(**dv_kwargs)
+            except Exception as exc:  # noqa: BLE001
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 数据验证参数无效: {exc}", operation=op_index
+                )
+            target = f"{get_column_letter(c1)}{r1}:{get_column_letter(c2)}{r2}"
+            dv.add(target)
+            ws.add_data_validation(dv)
+        elif op == "set_conditional_format":
+            from openpyxl.formatting.rule import CellIsRule, ColorScaleRule, DataBarRule, FormulaRule
+
+            ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
+            if err:
+                return err
+            r1, c1, r2, c2, err = parse_range(raw_op.get("range"), op_index)
+            if err:
+                return err
+            if (r2 - r1 + 1) * (c2 - c1 + 1) > max_range_cells:
+                return _error(
+                    tool,
+                    "INVALID_RANGE",
+                    f"operations[{op_index}] 的区域超过 {max_range_cells} 个单元格",
+                    operation=op_index,
+                )
+            rule_kind = _as_text(raw_op.get("rule")).strip().lower()
+            if rule_kind not in {"cellis", "formula", "textcontains", "duplicate", "unique", "colorscale", "databar"}:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 rule 仅支持 cellIs/formula/textContains/duplicate/unique/colorScale/dataBar",
+                    operation=op_index,
+                )
+            target = f"{get_column_letter(c1)}{r1}:{get_column_letter(c2)}{r2}"
+            if rule_kind == "colorscale":
+                low_color, err = parse_hex_color(raw_op.get("low_color", "F8696B"), "low_color", op_index)
+                if err:
+                    return err
+                mid_color, err = parse_hex_color(raw_op.get("mid_color", "FFEB84"), "mid_color", op_index)
+                if err:
+                    return err
+                high_color, err = parse_hex_color(raw_op.get("high_color", "63BE7B"), "high_color", op_index)
+                if err:
+                    return err
+                color_rule = ColorScaleRule(
+                    start_type="min",
+                    start_color=f"FF{low_color}",
+                    mid_type="percentile",
+                    mid_value=50,
+                    mid_color=f"FF{mid_color}",
+                    end_type="max",
+                    end_color=f"FF{high_color}",
+                )
+                ws.conditional_formatting.add(target, color_rule)
+            elif rule_kind == "databar":
+                bar_color, err = parse_hex_color(raw_op.get("color", "638EC6"), "color", op_index)
+                if err:
+                    return err
+                bar_rule = DataBarRule(
+                    start_type="min", end_type="max", color=f"FF{bar_color}", showValue=True
+                )
+                ws.conditional_formatting.add(target, bar_rule)
+            else:
+                fill_color, err = parse_hex_color(raw_op.get("fill"), "fill", op_index) if "fill" in raw_op else (None, None)
+                if err:
+                    return err
+                font_color, err = (
+                    parse_hex_color(raw_op.get("font_color"), "font_color", op_index)
+                    if "font_color" in raw_op
+                    else (None, None)
+                )
+                if err:
+                    return err
+                bold = raw_op.get("bold")
+                if bold is not None and not isinstance(bold, bool):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 bold 必须是布尔值", operation=op_index
+                    )
+                stop_if_true = raw_op.get("stop_if_true", False)
+                if not isinstance(stop_if_true, bool):
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 stop_if_true 必须是布尔值",
+                        operation=op_index,
+                    )
+                if fill_color is None and font_color is None and bold is None:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 至少提供 fill、font_color 或 bold 之一",
+                        operation=op_index,
+                    )
+                rule_fill = (
+                    PatternFill(fill_type="solid", start_color=f"FF{fill_color}", end_color=f"FF{fill_color}")
+                    if fill_color
+                    else None
+                )
+                rule_font = (
+                    Font(
+                        color=f"FF{font_color}" if font_color else None,
+                        bold=bold if bold is not None else None,
+                    )
+                    if (font_color or bold is not None)
+                    else None
+                )
+                top_left = f"{get_column_letter(c1)}{r1}"
+                if rule_kind == "cellis":
+                    cond_operator = _as_text(raw_op.get("operator")).strip() or "greaterThan"
+                    if cond_operator not in {
+                        "between",
+                        "notBetween",
+                        "equal",
+                        "notEqual",
+                        "greaterThan",
+                        "lessThan",
+                        "greaterThanOrEqual",
+                        "lessThanOrEqual",
+                    }:
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 operator 不支持: {cond_operator}",
+                            operation=op_index,
+                        )
+                    raw_v1 = raw_op.get("value1")
+                    if raw_v1 is None or isinstance(raw_v1, (bool, dict, list, tuple, set)):
+                        return _error(
+                            tool, "INVALID_INPUT", f"operations[{op_index}] 缺少 value1", operation=op_index
+                        )
+                    v1 = _as_text(raw_v1).strip()
+                    if v1.startswith("="):
+                        v1 = v1[1:].strip()
+                    if not v1:
+                        return _error(
+                            tool, "INVALID_INPUT", f"operations[{op_index}] 缺少 value1", operation=op_index
+                        )
+                    formulas = [v1]
+                    if cond_operator in {"between", "notBetween"}:
+                        raw_v2 = raw_op.get("value2")
+                        if raw_v2 is None or isinstance(raw_v2, (bool, dict, list, tuple, set)):
+                            return _error(
+                                tool,
+                                "INVALID_INPUT",
+                                f"operations[{op_index}] 的 operator 需要 value2",
+                                operation=op_index,
+                            )
+                        v2 = _as_text(raw_v2).strip()
+                        if v2.startswith("="):
+                            v2 = v2[1:].strip()
+                        if not v2:
+                            return _error(
+                                tool,
+                                "INVALID_INPUT",
+                                f"operations[{op_index}] 的 operator 需要 value2",
+                                operation=op_index,
+                            )
+                        formulas.append(v2)
+                    cond_rule = CellIsRule(
+                        operator=cond_operator,
+                        formula=formulas,
+                        fill=rule_fill,
+                        font=rule_font,
+                        stopIfTrue=stop_if_true,
+                    )
+                else:
+                    if rule_kind == "formula":
+                        expr = _as_text(raw_op.get("formula")).strip()
+                        if expr.startswith("="):
+                            expr = expr[1:].strip()
+                        if not expr or len(expr) > 1000:
+                            return _error(
+                                tool,
+                                "INVALID_INPUT",
+                                f"operations[{op_index}] 的 formula 需为 1-1000 字公式",
+                                operation=op_index,
+                            )
+                    elif rule_kind == "textcontains":
+                        needle = _as_text(raw_op.get("text")).strip()
+                        if not needle:
+                            return _error(
+                                tool, "INVALID_INPUT", f"operations[{op_index}] 缺少 text", operation=op_index
+                            )
+                        escaped = needle.replace('"', '""')
+                        expr = f'NOT(ISERROR(SEARCH("{escaped}",{top_left})))'
+                    else:
+                        abs_range = f"${get_column_letter(c1)}${r1}:${get_column_letter(c2)}${r2}"
+                        expr = f"COUNTIF({abs_range},{top_left}){'>1' if rule_kind == 'duplicate' else '=1'}"
+                    cond_rule = FormulaRule(
+                        formula=[expr], fill=rule_fill, font=rule_font, stopIfTrue=stop_if_true
+                    )
+                ws.conditional_formatting.add(target, cond_rule)
         elif op == "rename_sheet":
             ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
             if err:
@@ -2062,6 +2477,7 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         applied=applied,
         cells_changed=cells_changed,
         removed_rows=removed_total,
+        replaced=replaced_total,
         sheet_count=len(wb.sheetnames),
         sheet_names=list(wb.sheetnames),
         bytes=path.stat().st_size,
@@ -4113,6 +4529,9 @@ def _excel_edit_tool() -> MCPTool:
             "set_range（A1:C3 二维 values）、clear_range（清空 contents 内容或 all 内容与格式）、"
             "fill_range（单行/单列按源单元格自动填充，公式自动平移引用）、fill_series（按 start/step 填数字序列）、"
             "sort_range（按 keys 多列排序，header 默认首行表头，列可写字母或表头名）、remove_duplicates（按 keys 去重保留首次出现）、"
+            "find_replace（不指定 sheet 时全工作簿查找替换，可配 range/match_case/whole_cell）、"
+            "set_data_validation（list 下拉、whole/decimal/textLength/date/time/custom 校验）、"
+            "set_conditional_format（cellIs/formula/textContains/duplicate/unique/colorScale/dataBar 条件格式）、"
             "merge_cells/unmerge_cells、set_column_width/set_row_height、"
             "set_freeze_panes（冻结窗格，cell 为空/none 取消）、set_auto_filter（自动筛选，range 为空取消）、"
             "set_sheet_view（gridlines 网格线显示、zoom 缩放 10-400）、"
@@ -4135,6 +4554,9 @@ def _excel_edit_tool() -> MCPTool:
                         "{op:'fill_series',sheet:'Sheet1',range:'A2:A10',start:1,step:1},"
                         "{op:'sort_range',sheet:'Sheet1',range:'A1:C10',keys:[{col:'B',order:'desc'}],header:true},"
                         "{op:'remove_duplicates',sheet:'Sheet1',range:'A1:C10',keys:['A'],header:true},"
+                        "{op:'find_replace',sheet:'Sheet1',range:'A2:C10',find:'旧名称',replace:'新名称',whole_cell:true},"
+                        "{op:'set_data_validation',sheet:'Sheet1',range:'B2:B10',type:'list',source:['低','中','高']},"
+                        "{op:'set_conditional_format',sheet:'Sheet1',range:'C2:C10',rule:'cellIs',operator:'greaterThan',value1:1000,fill:'FDE9E7',font_color:'C0392B'},"
                         "{op:'set_cell_style',sheet:'Sheet1',range:'A1:B1',bold:true,fill:'1F4E79',font_color:'FFFFFF',horizontal:'center',border:'thin'},"
                         "{op:'set_freeze_panes',sheet:'Sheet1',cell:'A2'},"
                         "{op:'set_auto_filter',sheet:'Sheet1',range:'A1:B3'},"
