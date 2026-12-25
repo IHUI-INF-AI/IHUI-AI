@@ -5399,6 +5399,52 @@ def _word_story_text(container: Any) -> str:
     return "\n".join(lines).strip()
 
 
+def _word_comments_out(doc: Any) -> list[dict[str, Any]]:
+    """读取 Word 批注及每条批注在正文中的锚定文字。"""
+    from docx.oxml.ns import qn
+
+    anchors: dict[int, list[str]] = {}
+    active: set[int] = set()
+    try:
+        for el in doc.element.body.iter():
+            if el.tag == qn("w:commentRangeStart"):
+                try:
+                    cid = int(el.get(qn("w:id")))
+                except (TypeError, ValueError):
+                    continue
+                active.add(cid)
+                anchors.setdefault(cid, [])
+            elif el.tag == qn("w:commentRangeEnd"):
+                try:
+                    active.discard(int(el.get(qn("w:id"))))
+                except (TypeError, ValueError):
+                    pass
+            elif el.tag == qn("w:t") and active:
+                piece = el.text or ""
+                for cid in active:
+                    anchors.setdefault(cid, []).append(piece)
+    except Exception:  # noqa: BLE001
+        anchors = {}
+    output: list[dict[str, Any]] = []
+    try:
+        comments = list(doc.comments)
+    except Exception:  # noqa: BLE001
+        return output
+    for comment in comments:
+        timestamp = getattr(comment, "timestamp", None)
+        output.append(
+            {
+                "id": comment.comment_id,
+                "author": _as_text(comment.author or ""),
+                "initials": _as_text(comment.initials or ""),
+                "text": _as_text(comment.text or ""),
+                "date": timestamp.isoformat() if timestamp else "",
+                "anchor_text": "".join(anchors.get(comment.comment_id, []))[:200],
+            }
+        )
+    return output
+
+
 def _word_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
     from docx import Document
     from docx.enum.section import WD_ORIENT
@@ -5439,7 +5485,20 @@ def _word_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         except Exception:  # noqa: BLE001
             width_cm = None
             height_cm = None
-        images_out.append({"index": shape_index, "width_cm": width_cm, "height_cm": height_cm})
+        crop_out = {"left": 0.0, "right": 0.0, "top": 0.0, "bottom": 0.0}
+        try:
+            crop_nodes = shape._inline.xpath(".//a:srcRect")
+            if crop_nodes:
+                crop_node = crop_nodes[0]
+                for attr, side in (("l", "left"), ("r", "right"), ("t", "top"), ("b", "bottom")):
+                    raw_crop = crop_node.get(attr)
+                    if raw_crop is not None:
+                        crop_out[side] = round(int(raw_crop) / 1000.0, 2)
+        except Exception:  # noqa: BLE001
+            pass
+        images_out.append(
+            {"index": shape_index, "width_cm": width_cm, "height_cm": height_cm, "crop": crop_out}
+        )
 
     def section_cm(value: Any) -> float | None:
         if value is None:
@@ -5508,6 +5567,11 @@ def _word_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         "EVEN_PAGE": "even_page",
         "ODD_PAGE": "odd_page",
     }
+    odd_and_even_pages = False
+    try:
+        odd_and_even_pages = bool(doc.settings.odd_and_even_pages_header_footer)
+    except Exception:  # noqa: BLE001
+        odd_and_even_pages = False
     for section_index, section in enumerate(doc.sections):
         width_cm = section_cm(section.page_width)
         height_cm = section_cm(section.page_height)
@@ -5528,6 +5592,25 @@ def _word_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             header_linked = False
             footer_linked = False
         page_number_format, page_number_start = word_section_page_number(section)
+        different_first_page = bool(section.different_first_page_header_footer)
+        first_page_header_text = ""
+        first_page_footer_text = ""
+        if different_first_page:
+            try:
+                first_page_header_text = _word_story_text(section.first_page_header)
+                first_page_footer_text = _word_story_text(section.first_page_footer)
+            except Exception:  # noqa: BLE001
+                first_page_header_text = ""
+                first_page_footer_text = ""
+        even_page_header_text = ""
+        even_page_footer_text = ""
+        if odd_and_even_pages:
+            try:
+                even_page_header_text = _word_story_text(section.even_page_header)
+                even_page_footer_text = _word_story_text(section.even_page_footer)
+            except Exception:  # noqa: BLE001
+                even_page_header_text = ""
+                even_page_footer_text = ""
         sections_out.append(
             {
                 "section": section_index + 1,
@@ -5552,6 +5635,11 @@ def _word_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 "footer_distance_cm": section_cm(section.footer_distance),
                 "header_text": _word_story_text(section.header),
                 "footer_text": _word_story_text(section.footer),
+                "different_first_page": different_first_page,
+                "first_page_header_text": first_page_header_text,
+                "first_page_footer_text": first_page_footer_text,
+                "even_page_header_text": even_page_header_text,
+                "even_page_footer_text": even_page_footer_text,
                 "header_linked_to_previous": header_linked,
                 "footer_linked_to_previous": footer_linked,
                 "text_columns": word_section_text_columns(section),
@@ -5572,6 +5660,7 @@ def _word_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
     }
 
     text_all = "\n".join(p["text"] for p in paragraphs)
+    comments_out = _word_comments_out(doc)
     return _ok(
         tool,
         file=str(path),
@@ -5581,11 +5670,14 @@ def _word_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         table_count=len(doc.tables),
         images=images_out,
         image_count=len(images_out),
+        comments=comments_out,
+        comment_count=len(comments_out),
         properties=properties_out,
         text=text_all,
         char_count=chars,
         truncated=truncated,
         section_count=len(doc.sections),
+        odd_and_even_pages=odd_and_even_pages,
         sections=sections_out,
     )
 
@@ -5667,6 +5759,53 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
     section_columns_total = 0
     section_breaks_total = 0
     images_added = 0
+    images_deleted = 0
+    images_resized = 0
+    images_cropped = 0
+    comments_added = 0
+    comments_deleted = 0
+
+    def word_image_at(raw_index: Any, operation_index: int) -> tuple[Any | None, dict[str, Any] | None]:
+        if raw_index is None:
+            return None, _error(
+                tool,
+                "INVALID_INPUT",
+                f"operations[{operation_index}] 缺少整数 index",
+                operation=operation_index,
+            )
+        if isinstance(raw_index, bool):
+            return None, _error(
+                tool,
+                "INVALID_INPUT",
+                f"operations[{operation_index}] 的 index 必须是整数",
+                operation=operation_index,
+            )
+        try:
+            image_index = int(raw_index)
+        except (TypeError, ValueError):
+            return None, _error(
+                tool,
+                "INVALID_INPUT",
+                f"operations[{operation_index}] 的 index 必须是整数",
+                operation=operation_index,
+            )
+        if isinstance(raw_index, float) and raw_index != image_index:
+            return None, _error(
+                tool,
+                "INVALID_INPUT",
+                f"operations[{operation_index}] 的 index 必须是整数",
+                operation=operation_index,
+            )
+        inline_shapes = list(doc.inline_shapes)
+        if image_index < 0 or image_index >= len(inline_shapes):
+            return None, _error(
+                tool,
+                "INDEX_OUT_OF_RANGE",
+                f"operations[{operation_index}] 的图片索引超出范围（当前共 {len(inline_shapes)} 张）",
+                operation=operation_index,
+            )
+        return inline_shapes[image_index], None
+
     for op_index, raw_op in enumerate(raw_operations):
         if not isinstance(raw_op, dict):
             return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 不是对象")
@@ -7166,6 +7305,219 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 caption_run.font.italic = True
                 caption_run.font.color.rgb = RGBColor(0x66, 0x66, 0x66)
             images_added += 1
+        elif op == "delete_image":
+            unknown_keys = set(raw_op) - {"op", "index"}
+            if unknown_keys:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 delete_image 含未知字段: {sorted(unknown_keys)}",
+                    operation=op_index,
+                )
+            shape, err = word_image_at(raw_op.get("index"), op_index)
+            if err:
+                return err
+            image_element = shape._inline
+            image_parent = image_element.getparent()
+            if image_parent is not None:
+                image_parent.remove(image_element)
+            images_deleted += 1
+        elif op == "set_image_size":
+            from docx.shared import Cm
+
+            unknown_keys = set(raw_op) - {"op", "index", "width", "height"}
+            if unknown_keys:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 set_image_size 含未知字段: {sorted(unknown_keys)}",
+                    operation=op_index,
+                )
+            shape, err = word_image_at(raw_op.get("index"), op_index)
+            if err:
+                return err
+            size_cm: dict[str, float] = {}
+            for key in ("width", "height"):
+                if key not in raw_op or raw_op.get(key) is None:
+                    continue
+                raw_value = raw_op.get(key)
+                if isinstance(raw_value, bool):
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 {key} 必须是 0.5-30 的厘米数字",
+                        operation=op_index,
+                    )
+                try:
+                    size_value = float(raw_value)
+                except (TypeError, ValueError, OverflowError):
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 {key} 必须是 0.5-30 的厘米数字",
+                        operation=op_index,
+                    )
+                if size_value != size_value or size_value in (float("inf"), float("-inf")):
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 {key} 必须是 0.5-30 的厘米数字",
+                        operation=op_index,
+                    )
+                if size_value < 0.5 or size_value > 30:
+                    return _error(
+                        tool,
+                        "INDEX_OUT_OF_RANGE",
+                        f"operations[{op_index}] 的 {key} 需在 0.5-30 之间（厘米）",
+                        operation=op_index,
+                    )
+                size_cm[key] = size_value
+            if not size_cm:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 set_image_size 至少提供 width/height 之一",
+                    operation=op_index,
+                )
+            old_width = int(shape.width)
+            old_height = int(shape.height)
+            if "width" in size_cm and "height" in size_cm:
+                new_width = int(Cm(size_cm["width"]))
+                new_height = int(Cm(size_cm["height"]))
+            elif "width" in size_cm:
+                new_width = int(Cm(size_cm["width"]))
+                new_height = (
+                    int(round(new_width * old_height / old_width))
+                    if old_width > 0 and old_height > 0
+                    else old_height
+                )
+            else:
+                new_height = int(Cm(size_cm["height"]))
+                new_width = (
+                    int(round(new_height * old_width / old_height))
+                    if old_width > 0 and old_height > 0
+                    else old_width
+                )
+            shape.width = new_width
+            shape.height = new_height
+            images_resized += 1
+        elif op == "set_image_crop":
+            from docx.oxml import OxmlElement
+            from docx.oxml.ns import qn
+
+            unknown_keys = set(raw_op) - {"op", "index", "crop"}
+            if unknown_keys:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 set_image_crop 含未知字段: {sorted(unknown_keys)}",
+                    operation=op_index,
+                )
+            shape, err = word_image_at(raw_op.get("index"), op_index)
+            if err:
+                return err
+            raw_crop = raw_op.get("crop")
+            if not isinstance(raw_crop, dict):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 crop 必须是对象", operation=op_index
+                )
+            unknown_sides = set(raw_crop) - {"left", "right", "top", "bottom"}
+            if unknown_sides:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 crop 含未知字段: {sorted(unknown_sides)}",
+                    operation=op_index,
+                )
+            crop_values: dict[str, float] = {}
+            for side in ("left", "right", "top", "bottom"):
+                if side not in raw_crop or raw_crop.get(side) is None:
+                    continue
+                raw_value = raw_crop.get(side)
+                if isinstance(raw_value, bool):
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 crop.{side} 必须是 0-100 的百分比数字",
+                        operation=op_index,
+                    )
+                try:
+                    crop_value = float(raw_value)
+                except (TypeError, ValueError, OverflowError):
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 crop.{side} 必须是 0-100 的百分比数字",
+                        operation=op_index,
+                    )
+                if crop_value != crop_value or crop_value < 0 or crop_value >= 100:
+                    return _error(
+                        tool,
+                        "INDEX_OUT_OF_RANGE",
+                        f"operations[{op_index}] 的 crop.{side} 需在 0 到小于 100 之间（百分比）",
+                        operation=op_index,
+                    )
+                crop_values[side] = crop_value
+            if not crop_values:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 crop 至少提供 left/right/top/bottom 之一",
+                    operation=op_index,
+                )
+            current_crop = {"left": 0.0, "right": 0.0, "top": 0.0, "bottom": 0.0}
+            crop_nodes = shape._inline.xpath(".//a:srcRect")
+            if crop_nodes:
+                crop_node = crop_nodes[0]
+                for attr, side in (("l", "left"), ("r", "right"), ("t", "top"), ("b", "bottom")):
+                    raw_existing = crop_node.get(attr)
+                    if raw_existing is not None:
+                        try:
+                            current_crop[side] = int(raw_existing) / 1000.0
+                        except (TypeError, ValueError):
+                            current_crop[side] = 0.0
+            final_crop = {**current_crop, **crop_values}
+            if final_crop["left"] + final_crop["right"] >= 100:
+                return _error(
+                    tool,
+                    "INDEX_OUT_OF_RANGE",
+                    f"operations[{op_index}] 的左右裁剪合计必须小于 100%",
+                    operation=op_index,
+                )
+            if final_crop["top"] + final_crop["bottom"] >= 100:
+                return _error(
+                    tool,
+                    "INDEX_OUT_OF_RANGE",
+                    f"operations[{op_index}] 的上下裁剪合计必须小于 100%",
+                    operation=op_index,
+                )
+            blips = shape._inline.xpath(".//a:blip")
+            if not blips:
+                return _error(
+                    tool,
+                    "READ_FAILED",
+                    f"operations[{op_index}] 目标图片缺少图像节点，无法设置裁剪",
+                    operation=op_index,
+                )
+            blip_fill = blips[0].getparent()
+            if blip_fill is None:
+                return _error(
+                    tool,
+                    "READ_FAILED",
+                    f"operations[{op_index}] 目标图片缺少填充节点，无法设置裁剪",
+                    operation=op_index,
+                )
+            src_rect = blip_fill.find(qn("a:srcRect"))
+            if all(abs(final_crop[side]) < 1e-9 for side in ("left", "right", "top", "bottom")):
+                if src_rect is not None:
+                    blip_fill.remove(src_rect)
+            else:
+                if src_rect is None:
+                    src_rect = OxmlElement("a:srcRect")
+                    blips[0].addnext(src_rect)
+                for attr, side in (("l", "left"), ("r", "right"), ("t", "top"), ("b", "bottom")):
+                    src_rect.set(attr, str(int(round(final_crop[side] * 1000))))
+            images_cropped += 1
         elif op == "set_page_setup":
             from docx.enum.section import WD_ORIENT
             from docx.enum.text import WD_ALIGN_PARAGRAPH as WD_ALIGN
@@ -7287,6 +7639,90 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     return _error(
                         tool, "INVALID_INPUT", f"operations[{op_index}] 的 footer_text 不能超过 500 字", operation=op_index
                     )
+            different_first_page: bool | None = None
+            if "different_first_page" in raw_op and raw_op.get("different_first_page") is not None:
+                if not isinstance(raw_op.get("different_first_page"), bool):
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 different_first_page 必须是布尔值",
+                        operation=op_index,
+                    )
+                different_first_page = bool(raw_op.get("different_first_page"))
+            first_page_header_text: str | None = None
+            if "first_page_header_text" in raw_op:
+                first_page_header_text = _as_text(raw_op.get("first_page_header_text"))
+                if len(first_page_header_text) > 500:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 first_page_header_text 不能超过 500 字",
+                        operation=op_index,
+                    )
+            first_page_footer_text: str | None = None
+            if "first_page_footer_text" in raw_op:
+                first_page_footer_text = _as_text(raw_op.get("first_page_footer_text"))
+                if len(first_page_footer_text) > 500:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 first_page_footer_text 不能超过 500 字",
+                        operation=op_index,
+                    )
+            first_page_texts_provided = (
+                "first_page_header_text" in raw_op or "first_page_footer_text" in raw_op
+            )
+            if first_page_texts_provided and different_first_page is False:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 关闭 different_first_page 时不能设置首页页眉页脚",
+                    operation=op_index,
+                )
+            if first_page_texts_provided and different_first_page is None:
+                different_first_page = True
+            odd_and_even_pages: bool | None = None
+            if "odd_and_even_pages" in raw_op and raw_op.get("odd_and_even_pages") is not None:
+                if not isinstance(raw_op.get("odd_and_even_pages"), bool):
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 odd_and_even_pages 必须是布尔值",
+                        operation=op_index,
+                    )
+                odd_and_even_pages = bool(raw_op.get("odd_and_even_pages"))
+            even_page_header_text: str | None = None
+            if "even_page_header_text" in raw_op:
+                even_page_header_text = _as_text(raw_op.get("even_page_header_text"))
+                if len(even_page_header_text) > 500:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 even_page_header_text 不能超过 500 字",
+                        operation=op_index,
+                    )
+            even_page_footer_text: str | None = None
+            if "even_page_footer_text" in raw_op:
+                even_page_footer_text = _as_text(raw_op.get("even_page_footer_text"))
+                if len(even_page_footer_text) > 500:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 even_page_footer_text 不能超过 500 字",
+                        operation=op_index,
+                    )
+            even_page_texts_provided = (
+                "even_page_header_text" in raw_op or "even_page_footer_text" in raw_op
+            )
+            if even_page_texts_provided and odd_and_even_pages is False:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 关闭 odd_and_even_pages 时不能设置偶数页页眉页脚",
+                    operation=op_index,
+                )
+            if even_page_texts_provided and odd_and_even_pages is None:
+                odd_and_even_pages = True
             page_number = raw_op.get("page_number", False)
             if not isinstance(page_number, bool):
                 return _error(
@@ -7393,6 +7829,10 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 and footer_distance is None
                 and "header_text" not in raw_op
                 and "footer_text" not in raw_op
+                and different_first_page is None
+                and not first_page_texts_provided
+                and odd_and_even_pages is None
+                and not even_page_texts_provided
                 and not page_number
                 and not page_number_format_set
                 and not page_number_start_set
@@ -7454,6 +7894,8 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     para.alignment = align
 
             updated_sections = 0
+            if odd_and_even_pages is not None:
+                doc.settings.odd_and_even_pages_header_footer = odd_and_even_pages
             for section in target_sections:
                 if paper is not None:
                     is_landscape = (
@@ -7488,6 +7930,10 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 if footer_distance is not None:
                     section.footer_distance = Cm(footer_distance)
                 if "header_text" in raw_op:
+                    try:
+                        section.header.is_linked_to_previous = False
+                    except Exception:  # noqa: BLE001
+                        pass
                     set_story_text(section.header, header_text or "")
                 if "footer_text" in raw_op or page_number:
                     footer_value = footer_text if "footer_text" in raw_op else ""
@@ -7496,7 +7942,37 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     footer_align = align_map[page_number_align] if page_number_align else (
                         WD_ALIGN.CENTER if page_number else None
                     )
+                    try:
+                        section.footer.is_linked_to_previous = False
+                    except Exception:  # noqa: BLE001
+                        pass
                     set_story_text(section.footer, footer_value, footer_align)
+                if different_first_page is not None:
+                    section.different_first_page_header_footer = different_first_page
+                if "first_page_header_text" in raw_op:
+                    try:
+                        section.first_page_header.is_linked_to_previous = False
+                    except Exception:  # noqa: BLE001
+                        pass
+                    set_story_text(section.first_page_header, first_page_header_text or "")
+                if "first_page_footer_text" in raw_op:
+                    try:
+                        section.first_page_footer.is_linked_to_previous = False
+                    except Exception:  # noqa: BLE001
+                        pass
+                    set_story_text(section.first_page_footer, first_page_footer_text or "")
+                if "even_page_header_text" in raw_op:
+                    try:
+                        section.even_page_header.is_linked_to_previous = False
+                    except Exception:  # noqa: BLE001
+                        pass
+                    set_story_text(section.even_page_header, even_page_header_text or "")
+                if "even_page_footer_text" in raw_op:
+                    try:
+                        section.even_page_footer.is_linked_to_previous = False
+                    except Exception:  # noqa: BLE001
+                        pass
+                    set_story_text(section.even_page_footer, even_page_footer_text or "")
                 if page_number_format_set or page_number_start_set:
                     sect_pr = section._sectPr
                     pg_num = sect_pr.find(qn("w:pgNumType"))
@@ -7769,6 +8245,123 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             else:
                 doc.add_section(start_type_map[start_type_key])
             section_breaks_total += 1
+        elif op == "add_comment":
+            raw_index = raw_op.get("index")
+            if raw_index is None or isinstance(raw_index, bool):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 缺少整数 index", operation=op_index
+                )
+            try:
+                comment_index = int(raw_index)
+            except (TypeError, ValueError):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 index 必须是整数", operation=op_index
+                )
+            if isinstance(raw_index, float) and raw_index != comment_index:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 index 必须是整数", operation=op_index
+                )
+            paragraphs_now = _word_body_paragraphs(doc)
+            if comment_index < 0 or comment_index >= len(paragraphs_now):
+                return _error(
+                    tool,
+                    "INDEX_OUT_OF_RANGE",
+                    f"operations[{op_index}] 的段落索引 {comment_index} 超出范围（当前非空段落数 {len(paragraphs_now)}）",
+                    operation=op_index,
+                )
+            comment_text = _as_text(raw_op.get("text"))
+            if not comment_text.strip():
+                return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 缺少批注内容 text", operation=op_index)
+            if len(comment_text) > 2000:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的批注内容不能超过 2000 字", operation=op_index
+                )
+            comment_author = _as_text(raw_op.get("author") or "").strip() or "AI助手"
+            if len(comment_author) > 50:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 author 不能超过 50 字", operation=op_index
+                )
+            if "initials" in raw_op and raw_op.get("initials") is not None:
+                comment_initials = _as_text(raw_op.get("initials")).strip()
+            else:
+                comment_initials = "AI"
+            if len(comment_initials) > 10:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 initials 不能超过 10 字", operation=op_index
+                )
+            target_paragraph = paragraphs_now[comment_index]
+            new_comment = doc.comments.add_comment(
+                comment_text, author=comment_author, initials=comment_initials
+            )
+            comment_id = new_comment.comment_id
+            target_runs = target_paragraph.runs
+            if target_runs:
+                target_runs[0].mark_comment_range(target_runs[-1], comment_id)
+            else:
+                from docx.oxml import OxmlElement
+                from docx.oxml.ns import qn
+
+                p_el = target_paragraph._p
+                start_el = OxmlElement("w:commentRangeStart")
+                start_el.set(qn("w:id"), str(comment_id))
+                p_el.insert(0, start_el)
+                end_el = OxmlElement("w:commentRangeEnd")
+                end_el.set(qn("w:id"), str(comment_id))
+                ref_run = OxmlElement("w:r")
+                ref_el = OxmlElement("w:commentReference")
+                ref_el.set(qn("w:id"), str(comment_id))
+                ref_run.append(ref_el)
+                p_el.append(end_el)
+                p_el.append(ref_run)
+            comments_added += 1
+        elif op == "delete_comment":
+            raw_comment_id = raw_op.get("comment")
+            if raw_comment_id is None:
+                raw_comment_id = raw_op.get("id")
+            if raw_comment_id is None or isinstance(raw_comment_id, bool):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 缺少整数 comment", operation=op_index
+                )
+            try:
+                comment_id = int(raw_comment_id)
+            except (TypeError, ValueError):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 comment 必须是整数", operation=op_index
+                )
+            if isinstance(raw_comment_id, float) and raw_comment_id != comment_id:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 comment 必须是整数", operation=op_index
+                )
+            from docx.oxml.ns import qn
+
+            comments_elm = doc.comments._comments_elm
+            comment_elm = comments_elm.get_comment_by_id(comment_id)
+            if comment_elm is None:
+                return _error(
+                    tool,
+                    "COMMENT_NOT_FOUND",
+                    f"operations[{op_index}] 未找到批注 {comment_id}",
+                    operation=op_index,
+                )
+            comments_elm.remove(comment_elm)
+            target_id = str(comment_id)
+            for el in list(doc.element.body.iter()):
+                if el.tag in {qn("w:commentRangeStart"), qn("w:commentRangeEnd")}:
+                    if el.get(qn("w:id")) == target_id and el.getparent() is not None:
+                        el.getparent().remove(el)
+                elif el.tag == qn("w:commentReference") and el.get(qn("w:id")) == target_id:
+                    run_el = el.getparent()
+                    if run_el is not None and run_el.tag == qn("w:r") and run_el.getparent() is not None:
+                        has_content = any(
+                            child.tag in {qn("w:t"), qn("w:drawing"), qn("w:br"), qn("w:tab")}
+                            for child in run_el
+                        )
+                        if not has_content:
+                            run_el.getparent().remove(run_el)
+                            continue
+                    if el.getparent() is not None:
+                        el.getparent().remove(el)
+            comments_deleted += 1
         elif op == "set_document_properties":
             property_map = {
                 "title": "title",
@@ -7826,6 +8419,12 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         section_columns=section_columns_total,
         section_breaks_added=section_breaks_total,
         images_added=images_added,
+        images_deleted=images_deleted,
+        images_resized=images_resized,
+        images_cropped=images_cropped,
+        comments_added=comments_added,
+        comments_deleted=comments_deleted,
+        comment_count=len(list(doc.comments)),
         image_count=len(doc.inline_shapes),
         paragraph_count=len(paragraphs),
         table_count=len(doc.tables),
@@ -12029,7 +12628,7 @@ def _word_read_tool() -> MCPTool:
     return MCPTool(
         name=WORD_READ_TOOL,
         description=(
-            "读取 Word(.docx) 的段落、样式、表格、文档属性（标题/主题/作者/关键词/说明/分类/语言/版本/最后修改人）和正文，以及每节页面设置（纸张、方向、页宽页高、页边距、页眉页脚与链接状态）；用于按公司模板改合同/报告。"
+            "读取 Word(.docx) 的段落、样式、表格、批注（id/作者/批注内容/时间/锚定文字）、文档属性（标题/主题/作者/关键词/说明/分类/语言/版本/最后修改人）和正文，内联图片返回宽高与裁剪 crop（四边百分比），以及每节页面设置（纸张、方向、页宽页高、页边距、页眉页脚与链接状态、首页不同开关与首页页眉页脚文本、奇偶页不同开关与偶数页页眉页脚文本、页码格式与起始页码、分栏）；用于按公司模板改合同/报告。"
             "只读，不需要审批；不处理 .doc 旧格式。"
         ),
         input_schema={
@@ -12055,12 +12654,16 @@ def _word_edit_tool() -> MCPTool:
             "add_hyperlink（添加外部链接：url 支持 http/https/mailto，text 可自定义链接文字，index 指定追加到非空段落末尾，缺省新建段落）/ "
             "set_paragraph_style（style 段落样式名如 Heading 1/Title/Quote/List Bullet，bold/italic/underline/font_size/font_color/font_name/align，以及段落格式 line_spacing/space_before/space_after/first_line_indent/left_indent/keep_with_next/page_break_before）/ "
             "add_image（插入本地 PNG/JPG：image_path、width/height 厘米 0.5-30、align、caption 图注、index 指定插在非空段落前，缺省追加末尾）/ "
+            "set_image_size（按 index 调整内联图片宽高：width/height 厘米 0.5-30，至少一项；只给一项时等比缩放）/ "
+            "set_image_crop（按 index 裁剪内联图片：crop 含 left/right/top/bottom 百分比 0 到小于 100，至少一项，未给出的边保留原值，左右与上下裁剪合计须分别小于 100%）/ "
+            "delete_image（按 index 0 起序号删除内联图片）/ "
             "replace_table_cell / append_table_row / insert_table_row / delete_table_row / add_table_column（按位置插入列，可设列宽与各行初始值）/ delete_table_column / "
             "set_table_cell_style（表格单元格字体、加粗/斜体、字号、颜色、底纹填充、水平/垂直对齐，fill 填 none 清除底纹）/ "
             "set_table_cell_borders（设置单元格四边边框：borders 对象按 top/left/bottom/right 指定，样式 single/double/dashed/dotted/thick 或 none，size 磅 0.25-6，color 十六进制）/ "
             "insert_page_break（插入分页符，可用 index 指定插在对应非空段落之前，缺省追加末尾）/ "
+            "add_comment（给指定非空段落加批注：index、text 批注内容、author 作者默认 AI助手、initials 缩写默认 AI，按整段文字锚定）/ delete_comment（按批注 id 删除批注及其锚点）/ "
             "set_document_properties（文档属性：title/subject/author/keywords/description/category/language/version/last_modified_by，空值可清除）/ "
-            "set_page_setup（纸张 A4/A3/A5/B5/Letter、横向/纵向、页边距、页眉页脚文本、{page}/{pages} 页码域、页码格式 page_number_format 支持 decimal/lower_roman/upper_roman/lower_letter/upper_letter/auto、起始页码 page_number_start 1-9999 或 auto）/ "
+            "set_page_setup（纸张 A4/A3/A5/B5/Letter、横向/纵向、页边距、页眉页脚文本、首页不同 different_first_page 与首页页眉页脚文本 first_page_header_text/first_page_footer_text、奇偶页不同 odd_and_even_pages 与偶数页页眉页脚文本 even_page_header_text/even_page_footer_text、{page}/{pages} 页码域、页码格式 page_number_format 支持 decimal/lower_roman/upper_roman/lower_letter/upper_letter/auto、起始页码 page_number_start 1-9999 或 auto）/ "
             "set_section_columns（分栏：columns 1-6、spacing_cm 栏间距 0-10、separator 分隔线，可用 section 指定节）/ "
             "insert_section_break（插入分节符，可用 index 指定插在对应非空段落之前，缺省追加末尾；start_type 支持 continuous/next_page/even_page/odd_page，默认 next_page）；"
             "段落 index 只数非空段落，操作按顺序逐个生效。"
@@ -12087,6 +12690,9 @@ def _word_edit_tool() -> MCPTool:
                         "{op:'set_paragraph_style',index:2,style:'List Bullet'},"
                         "{op:'set_paragraph_style',index:1,line_spacing:1.5,space_before:12,space_after:6,first_line_indent:21,keep_with_next:true},"
                         "{op:'add_image',image_path:'chart.png',width:12,align:'center',caption:'图 1 销售趋势'},"
+                        "{op:'set_image_size',index:0,width:8},"
+                        "{op:'set_image_crop',index:0,crop:{left:10,right:5,top:2,bottom:3}},"
+                        "{op:'delete_image',index:1},"
                         "{op:'replace_table_cell',table:0,row:1,col:1,text:'新值'},"
                         "{op:'append_table_row',table:0,values:['新行','100']},"
                         "{op:'insert_table_row',table:0,row:1,values:['插入行','90']},"
@@ -12096,6 +12702,8 @@ def _word_edit_tool() -> MCPTool:
                         "{op:'add_table_column',table:0,col:1,values:['备注','首单'],width:4.5},"
                         "{op:'delete_table_column',table:0,col:1},"
                         "{op:'insert_page_break',index:2},"
+                        "{op:'add_comment',index:1,text:'请核对金额',author:'审阅人'},"
+                        "{op:'delete_comment',comment:0},"
                         "{op:'set_document_properties',title:'2026 年度报告',author:'智汇AI',keywords:'年度,报告'},"
                         "{op:'set_page_setup',paper:'A4',orientation:'landscape',margins:{top:2.2,bottom:2.2,left:2.4,right:2.4},header_text:'公司内部资料',footer_text:'第 {page} 页 / 共 {pages} 页',page_number:true,page_number_format:'decimal',page_number_start:1},"
                         "{op:'set_section_columns',columns:2,spacing_cm:1.27,separator:true},"

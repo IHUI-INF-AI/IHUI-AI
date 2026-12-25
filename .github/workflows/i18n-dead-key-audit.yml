@@ -161,10 +161,15 @@ jobs:
         if: steps.install.outcome == 'success'
         run: node scripts/check-i18n-glossary.mjs
 
-      - name: i18n 同步盘点(仅生成待译清单，不写语言包)
+      - name: i18n 同步盘点(仅生成待译清单与自动补译分类，不写语言包)
         id: i18n-sync-dry
         if: steps.install.outcome == 'success'
-        run: node scripts/i18n-sync.mjs --target=all --json --out=.ihui-agent/tmp/i18n-sync
+        run: node scripts/i18n-sync.mjs --target=all --auto-safe --json --out=.ihui-agent/tmp/i18n-sync
+
+      - name: i18n 待译项门禁(每日异步兜底：存在待译/遗漏即判红)
+        id: i18n-pending-gate
+        if: steps.install.outcome == 'success'
+        run: node scripts/i18n-report.mjs --target=all --json --out=.ihui-agent/tmp/i18n-report.json --fail-on-pending
 
       - name: 上传死 key 审计报告
         id: upload-report
@@ -189,7 +194,7 @@ jobs:
         if: failure()
         env:
           TRIAGE_WORKFLOW_FILE: .github/workflows/i18n-dead-key-audit.yml
-          TRIAGE_IDS: checkout setup-node install scan i18n-report i18n-icu i18n-glossary i18n-sync-dry upload-report
+          TRIAGE_IDS: checkout setup-node install scan i18n-report i18n-icu i18n-glossary i18n-sync-dry i18n-pending-gate upload-report
           O_CHECKOUT: ${{ steps.checkout.outcome }}
           O_SETUP_NODE: ${{ steps.setup-node.outcome }}
           O_INSTALL: ${{ steps.install.outcome }}
@@ -198,6 +203,7 @@ jobs:
           O_I18N_ICU: ${{ steps.i18n-icu.outcome }}
           O_I18N_GLOSSARY: ${{ steps.i18n-glossary.outcome }}
           O_I18N_SYNC_DRY: ${{ steps.i18n-sync-dry.outcome }}
+          O_I18N_PENDING_GATE: ${{ steps.i18n-pending-gate.outcome }}
           O_UPLOAD_REPORT: ${{ steps.upload-report.outcome }}
         run: bash scripts/ci-failure-triage.sh
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

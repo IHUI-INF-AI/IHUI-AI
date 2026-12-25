@@ -74,6 +74,14 @@
   DeleteRegKey HKCU "Software\Classes\IHUI.Archive"
 !macroend
 
+; 清掉 1.38.6 及之前误注册的 AVI/MKV 视频关联。
+; 浏览器内核无法解码这两种容器,点开只会看到"该文件类型不支持预览"; 不再登记为
+; 可打开候选,并在升级安装时主动回收老机器上的 IHUI.Media 残留(运行时启动也会幂等清一次)。
+!macro IHUI_ASSOC_UNSUPPORTED_VIDEO_PURGE
+  !insertmacro IHUI_ASSOC_EXT_DEL ".avi" "IHUI.Media"
+  !insertmacro IHUI_ASSOC_EXT_DEL ".mkv" "IHUI.Media"
+!macroend
+
 ; 文件复制前确保 $INSTDIR 存在(向导"选择安装位置"页用户改过的路径同样覆盖)。
 ; 正常路径下 NSIS 会由 SetOutPath 自动建目录,这里显式创建以便路径被占用/异常时更早暴露。
 !macro NSIS_HOOK_PREINSTALL
@@ -223,6 +231,8 @@
   !insertmacro IHUI_ASSOC_PROGID "IHUI.Media" "${PRODUCTNAME} 媒体"
   ; 压缩包关联已收口(见 IHUI_ASSOC_ARCHIVE_PURGE 注释),此处先清老机器残留
   !insertmacro IHUI_ASSOC_ARCHIVE_PURGE
+  ; AVI/MKV 浏览器内核不支持预览,不再登记,并回收老机器残留
+  !insertmacro IHUI_ASSOC_UNSUPPORTED_VIDEO_PURGE
   ; 文档/表格/演示/文本
   !insertmacro IHUI_ASSOC_EXT ".doc" "IHUI.Document"
   !insertmacro IHUI_ASSOC_EXT ".docx" "IHUI.Document"
@@ -251,8 +261,6 @@
   !insertmacro IHUI_ASSOC_EXT ".svg" "IHUI.Media"
   !insertmacro IHUI_ASSOC_EXT ".mp4" "IHUI.Media"
   !insertmacro IHUI_ASSOC_EXT ".mov" "IHUI.Media"
-  !insertmacro IHUI_ASSOC_EXT ".avi" "IHUI.Media"
-  !insertmacro IHUI_ASSOC_EXT ".mkv" "IHUI.Media"
   !insertmacro IHUI_ASSOC_EXT ".webm" "IHUI.Media"
   !insertmacro IHUI_ASSOC_EXT ".mp3" "IHUI.Media"
   !insertmacro IHUI_ASSOC_EXT ".wav" "IHUI.Media"
