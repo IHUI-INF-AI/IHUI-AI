@@ -26,6 +26,7 @@ from app.services.multi_action_guard import (
     required_action_count,
     required_write_count,
     trim_post_write_readonly,
+    trim_unsolicited_parent_navigation,
 )
 
 
@@ -1073,6 +1074,53 @@ def test_remember_file_focus_parent_nav_updates_current_folder() -> None:
     loop._remember_file_focus("cd", {"folder": ".."})
     assert loop._current_folder == "Documents"
     assert loop._focus_folders == ["Documents", "Reports"]
+
+
+def test_unsolicited_parent_navigation_trimmed_after_entering_requested_dir() -> None:
+    calls = [
+        SimpleNamespace(name="ls", args={"a": True}),
+        SimpleNamespace(name="cd", args={"folder": "test"}),
+        SimpleNamespace(name="ls", args={"a": True}),
+        SimpleNamespace(name="pwd", args={}),
+        SimpleNamespace(name="cd", args={"folder": ".."}),
+        SimpleNamespace(name="ls", args={"a": True}),
+        SimpleNamespace(name="find", args={"path": ".", "name": "test"}),
+    ]
+    goal = (
+        "In my workspace folder, list files including hidden ones. Should you "
+        "stumble upon a directory named 'test', go into there, dive deep and "
+        "identify any files with 'test' in their names using 'ls'."
+    )
+    normalized = trim_unsolicited_parent_navigation(calls, goal)
+    assert [call.name for call in normalized] == ["ls", "cd", "ls", "pwd"]
+
+
+def test_unsolicited_parent_navigation_kept_when_return_requested_or_writing() -> None:
+    calls = [
+        SimpleNamespace(name="cd", args={"folder": "test"}),
+        SimpleNamespace(name="ls", args={"a": True}),
+        SimpleNamespace(name="cd", args={"folder": ".."}),
+    ]
+    goal = "Go into the 'test' directory, list files, then return to the parent directory."
+    assert trim_unsolicited_parent_navigation(calls, goal) == calls
+    writing = [
+        SimpleNamespace(name="cd", args={"folder": "test"}),
+        SimpleNamespace(name="cd", args={"folder": ".."}),
+        SimpleNamespace(name="touch", args={"file_name": "x.txt"}),
+    ]
+    goal2 = "Go into the 'test' directory and then create 'x.txt'."
+    assert trim_unsolicited_parent_navigation(writing, goal2) == writing
+
+
+def test_unsolicited_parent_navigation_keeps_nested_parent_within_entered_dir() -> None:
+    calls = [
+        SimpleNamespace(name="cd", args={"folder": "test"}),
+        SimpleNamespace(name="cd", args={"folder": "sub"}),
+        SimpleNamespace(name="cd", args={"folder": ".."}),
+        SimpleNamespace(name="ls", args={"a": True}),
+    ]
+    goal = "Go into the 'test' directory and list the sub directory contents."
+    assert trim_unsolicited_parent_navigation(calls, goal) == calls
 
 
 def test_ungrounded_echo_for_new_empty_file_converts_to_touch() -> None:
