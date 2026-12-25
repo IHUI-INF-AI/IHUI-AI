@@ -383,6 +383,109 @@ def _excel_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         except Exception:  # noqa: BLE001
             cached_wb = None
 
+        def excel_chart_title_text(chart: Any) -> str:
+            title = getattr(chart, "title", None)
+            if title is None:
+                return ""
+            tx = getattr(title, "tx", None)
+            rich = getattr(tx, "rich", None) if tx is not None else None
+            if rich is not None:
+                parts: list[str] = []
+                for paragraph in getattr(rich, "p", None) or []:
+                    for run in getattr(paragraph, "r", None) or []:
+                        run_text = getattr(run, "t", None)
+                        if run_text:
+                            parts.append(_as_text(run_text))
+                if parts:
+                    return "".join(parts)
+            str_ref = getattr(tx, "strRef", None) if tx is not None else None
+            cache = getattr(str_ref, "strCache", None) if str_ref is not None else None
+            points = getattr(cache, "pt", None) if cache is not None else None
+            if points:
+                return "".join(
+                    _as_text(getattr(point, "v", ""))
+                    for point in points
+                    if getattr(point, "v", None) is not None
+                )
+            return ""
+
+        def excel_chart_type_name(chart: Any) -> str:
+            class_name = type(chart).__name__
+            if class_name in {"BarChart", "BarChart3D"}:
+                return "bar" if _as_text(getattr(chart, "type", "col")).lower() == "bar" else "column"
+            type_map = {
+                "LineChart": "line",
+                "LineChart3D": "line",
+                "PieChart": "pie",
+                "PieChart3D": "pie",
+                "DoughnutChart": "doughnut",
+                "ScatterChart": "scatter",
+                "AreaChart": "area",
+                "AreaChart3D": "area",
+                "RadarChart": "radar",
+                "BubbleChart": "bubble",
+                "StockChart": "stock",
+                "SurfaceChart": "surface",
+                "SurfaceChart3D": "surface",
+            }
+            return type_map.get(class_name, class_name.replace("Chart", "").lower() or "unknown")
+
+        def excel_chart_series_info(chart: Any) -> list[dict[str, Any]]:
+            series_out: list[dict[str, Any]] = []
+            for series in list(getattr(chart, "series", []) or [])[:10]:
+                item: dict[str, Any] = {
+                    "name": "",
+                    "name_ref": "",
+                    "values_ref": "",
+                    "categories_ref": "",
+                    "values": [],
+                }
+                tx = getattr(series, "tx", None)
+                if tx is not None:
+                    str_ref = getattr(tx, "strRef", None)
+                    if str_ref is not None:
+                        item["name_ref"] = _as_text(getattr(str_ref, "f", ""))
+                        cache = getattr(str_ref, "strCache", None)
+                        points = getattr(cache, "pt", None) if cache is not None else None
+                        if points:
+                            item["name"] = "".join(
+                                _as_text(getattr(point, "v", ""))
+                                for point in points
+                                if getattr(point, "v", None) is not None
+                            )
+                    raw_name = getattr(tx, "v", None)
+                    if not item["name"] and raw_name:
+                        item["name"] = _as_text(raw_name)
+                val = getattr(series, "val", None)
+                num_ref = getattr(val, "numRef", None) if val is not None else None
+                if num_ref is not None:
+                    item["values_ref"] = _as_text(getattr(num_ref, "f", ""))
+                    cache = getattr(num_ref, "numCache", None)
+                    points = getattr(cache, "pt", None) if cache is not None else None
+                    if points:
+                        values: list[Any] = []
+                        for point in points[:50]:
+                            raw_value = getattr(point, "v", None)
+                            if raw_value is None:
+                                values.append(None)
+                                continue
+                            try:
+                                numeric = float(raw_value)
+                                values.append(int(numeric) if numeric.is_integer() else numeric)
+                            except (TypeError, ValueError, OverflowError):
+                                values.append(_as_text(raw_value))
+                        item["values"] = values
+                cat = getattr(series, "cat", None)
+                if cat is not None:
+                    cat_str_ref = getattr(cat, "strRef", None)
+                    cat_num_ref = getattr(cat, "numRef", None)
+                    if cat_str_ref is not None:
+                        item["categories_ref"] = _as_text(getattr(cat_str_ref, "f", ""))
+                    elif cat_num_ref is not None:
+                        item["categories_ref"] = _as_text(getattr(cat_num_ref, "f", ""))
+                series_out.append(item)
+            return series_out
+
         sheets_out: list[dict[str, Any]] = []
         for sheet_name in selected:
             ws = wb[sheet_name]
@@ -482,6 +585,62 @@ def _excel_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                         )
                 except Exception:  # noqa: BLE001
                     tables_out = []
+            charts_out: list[dict[str, Any]] = []
+            charts_ws = None
+            if cached_wb is not None:
+                try:
+                    if sheet_name in cached_wb.sheetnames:
+                        charts_ws = cached_wb[sheet_name]
+                except Exception:  # noqa: BLE001
+                    charts_ws = None
+            if charts_ws is not None:
+                try:
+                    chart_list = list(getattr(charts_ws, "_charts", []) or [])[:50]
+                    for chart_index, chart in enumerate(chart_list):
+                        legend = getattr(chart, "legend", None)
+                        anchor = getattr(chart, "anchor", None)
+                        from_marker = getattr(anchor, "_from", None)
+                        anchor_cell = ""
+                        if from_marker is not None:
+                            try:
+                                anchor_cell = (
+                                    f"{get_column_letter(int(from_marker.col) + 1)}"
+                                    f"{int(from_marker.row) + 1}"
+                                )
+                            except Exception:  # noqa: BLE001
+                                anchor_cell = ""
+                        width = getattr(chart, "width", None)
+                        height = getattr(chart, "height", None)
+                        anchor_ext = getattr(anchor, "ext", None)
+                        if anchor_ext is not None:
+                            try:
+                                if getattr(anchor_ext, "cx", None) is not None:
+                                    width = float(anchor_ext.cx) / 360000.0
+                                if getattr(anchor_ext, "cy", None) is not None:
+                                    height = float(anchor_ext.cy) / 360000.0
+                            except (TypeError, ValueError, OverflowError):
+                                pass
+                        charts_out.append(
+                            {
+                                "index": chart_index,
+                                "chart_type": excel_chart_type_name(chart),
+                                "title": excel_chart_title_text(chart),
+                                "legend": legend is not None,
+                                "legend_position": _as_text(getattr(legend, "legendPos", ""))
+                                if legend is not None
+                                else "",
+                                "anchor": anchor_cell,
+                                "width_cm": round(float(width), 2)
+                                if isinstance(width, (int, float))
+                                else None,
+                                "height_cm": round(float(height), 2)
+                                if isinstance(height, (int, float))
+                                else None,
+                                "series": excel_chart_series_info(chart),
+                            }
+                        )
+                except Exception:  # noqa: BLE001
+                    charts_out = []
             sheets_out.append(
                 {
                     "name": sheet_name,
@@ -492,6 +651,7 @@ def _excel_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     "range": f"{get_column_letter(min_col)}{min_row}:{get_column_letter(max_col)}{effective_max_row}",
                     "formulas": formulas[:500],
                     "tables": tables_out,
+                    "charts": charts_out,
                     "truncated": truncated,
                 }
             )
@@ -1435,6 +1595,33 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 tool, "TABLE_NOT_FOUND", f"工作簿中不存在表格: {raw_name}", operation=op_index
             )
         return matches[0][0], matches[0][1], None
+
+    def resolve_sheet_chart(
+        raw_op: dict[str, Any], op_index: int
+    ) -> tuple[Any | None, Any | None, int | None, dict[str, Any] | None]:
+        ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
+        if err:
+            return None, None, None, err
+        raw_index = raw_op.get("index")
+        if isinstance(raw_index, bool):
+            return None, None, None, _error(
+                tool, "INVALID_INPUT", f"operations[{op_index}] 的 index 必须是整数", operation=op_index
+            )
+        try:
+            chart_index = int(raw_index)
+        except (TypeError, ValueError):
+            return None, None, None, _error(
+                tool, "INVALID_INPUT", f"operations[{op_index}] 缺少整数 index", operation=op_index
+            )
+        charts = getattr(ws, "_charts", [])
+        if chart_index < 0 or chart_index >= len(charts):
+            return None, None, None, _error(
+                tool,
+                "INDEX_OUT_OF_RANGE",
+                f"图表索引 {chart_index} 超出范围（当前共 {len(charts)} 个图表）",
+                operation=op_index,
+            )
+        return ws, charts[chart_index], chart_index, None
 
     applied = 0
     cells_changed = 0
@@ -2955,6 +3142,72 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             chart.height = height_cm
             ws.add_chart(chart, f"{get_column_letter(anchor_col)}{anchor_row}")
             charts_added += 1
+        elif op == "delete_chart":
+            ws, chart, chart_index, err = resolve_sheet_chart(raw_op, op_index)
+            if err:
+                return err
+            ws._charts.pop(chart_index)
+        elif op == "set_chart_title":
+            ws, chart, chart_index, err = resolve_sheet_chart(raw_op, op_index)
+            if err:
+                return err
+            if raw_op.get("title") is None:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 缺少 title", operation=op_index
+                )
+            title = _as_text(raw_op.get("title")).strip()
+            if len(title) > 200:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的图表标题不能超过 200 字",
+                    operation=op_index,
+                )
+            if title:
+                chart.title = title
+            else:
+                chart.title = None
+        elif op == "set_chart_legend":
+            from openpyxl.chart.legend import Legend
+
+            ws, chart, chart_index, err = resolve_sheet_chart(raw_op, op_index)
+            if err:
+                return err
+            legend = raw_op.get("legend")
+            if not isinstance(legend, bool):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 legend 必须是布尔值", operation=op_index
+                )
+            raw_position = raw_op.get("position")
+            position_map = {
+                "bottom": "b",
+                "top": "t",
+                "left": "l",
+                "right": "r",
+                "corner": "tr",
+            }
+            if not legend:
+                if raw_position is not None:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 隐藏图例时不能设置 position",
+                        operation=op_index,
+                    )
+                chart.legend = None
+            else:
+                if chart.legend is None:
+                    chart.legend = Legend()
+                if raw_position is not None:
+                    position_key = _as_text(raw_position).strip().lower()
+                    if position_key not in position_map:
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 position 仅支持 bottom/corner/left/right/top",
+                            operation=op_index,
+                        )
+                    chart.legend.legendPos = position_map[position_key]
         elif op == "add_image":
             from openpyxl.drawing.image import Image as XLImage
             from PIL import Image
