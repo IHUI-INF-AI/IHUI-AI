@@ -203,7 +203,7 @@ export function buildFinanceWorkflow(input: FinanceWorkflowInput): FinanceWorkfl
         : hasVoucher
           ? `账套已有 ${voucherCount} 张凭证，重点核对本期收入、社保和费用是否入账`
           : hasInvoice || hasBank
-            ? '票据或流水已录入，下一步逐笔核对并生成草稿凭证；草稿不会自动过账'
+            ? '票据或流水已录入；可点「AI 生成草稿凭证」按流水自动分类制单，再到凭证页核对科目；草稿不会自动过账'
             : '先录入票据或银行流水，再核对并生成草稿凭证',
       status: !hasLedger
         ? 'todo'
