@@ -1074,6 +1074,13 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **测试**:隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_desktop_actions.py` **75 passed, 1 warning**,两个相关 Python 文件 `py_compile` 通过;新增两项用例:①第一帧在途看图时同屏提交新帧,旧结果丢弃、最终摘要为最新帧且只统计一次成功分析;②最新帧视觉失败后旧摘要被清空,不再回传旧画面。
 - **边界(如实说明)**:本批只保证服务端摘要与最新收到帧一致,仍是 2.5 秒变化帧采样,不是逐帧视频流;单测视觉模型为模拟返回,未做真实视觉模型实时 E2E;无界面变更。
 
+### 8.96 官方 Skydive 对齐第四十五批:语音流异常断开自动收尾会话并允许重新开启(平台独占:Windows 桌面端语音前端 + 共享 api-client)
+
+- **真实缺陷**:`VoiceStreamClient` 底层 WebSocket 异常断开(网络掉线/对端直接关连接)时只把状态改成 `closed`,没有向订阅方补发 `closed` 事件;`useRealtimeVoice` 只在收到服务端 `closed` 文本帧时把状态改回 `idle`,异常断开后仍停在 `listening`/`speaking`、`screenWatch` 保持开启、`clientRef` 未清空,用户再次点开始会被 `if (clientRef.current) return` 挡住,无法重新开启语音会话;服务端主动下发 `closed` 时也未释放麦克风采集、播放队列、音量定时器与 HUD 监听。
+- **实现**:共享 `VoiceStreamClient` 在连上后的 `socket.onclose` 中补发一次 `{type:'closed',sessionId}`(服务端已下发 `closed` 或本地主动 `close()` 时不重复补发);`useRealtimeVoice` 抽出唯一的 `cleanupVoiceSession()` 收尾函数,本地 `stop()`、服务端 `closed` 与异常断开补发事件全部复用同一份清理(停止采集轨/播放队列/音量定时器、解绑 HUD 监听、清空看屏状态、关闭客户端并释放 `clientRef`),事件监听增加旧连接守卫,避免旧连接迟到事件误清新会话。
+- **测试**:共享 api-client `vitest run` **7 passed**(新增 2 项:对端异常断开补发一次 `closed` 且服务端已发不重复、本地主动 close 不补发);隔离 Web 切片两文件 **24 passed**(新增“语音流异常断开自动收尾并可重新开启会话”用例,覆盖 `screen_watch` 开启中掉线→回到 idle→调用关闭 HUD→再次 start 成功建立新连接)。
+- **边界(如实说明)**:本批不新增语音识别/桌面动作能力,不改协议字段与界面文案;仍不做自动重连(重连即新会话,需用户重新开启),真实网络掉线/服务端强断未做真实浏览器 E2E,单测用 FakeSocket 模拟底层 `onclose`。
+
 ## 9. 验证
 
 ```powershell

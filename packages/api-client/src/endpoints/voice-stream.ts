@@ -113,6 +113,9 @@ export class VoiceStreamClient {
   private status: VoiceStreamStatus = 'idle'
   private sessionId = ''
   private currentIndex = 0
+  /** 服务端已主动下发 closed 时不再重复补发;本地 close 也不伪造服务端关闭事件。 */
+  private closedDelivered = false
+  private closingLocally = false
 
   constructor(private readonly options: VoiceStreamOptions) {}
 
@@ -141,6 +144,8 @@ export class VoiceStreamClient {
     if (this.socket) {
       throw new Error('语音连接已存在,先 close 再 connect')
     }
+    this.closedDelivered = false
+    this.closingLocally = false
     const token = this.options.tokenProvider()
     if (!token) {
       this.status = 'error'
@@ -159,7 +164,9 @@ export class VoiceStreamClient {
     this.status = 'connecting'
     return new Promise<void>((resolve, reject) => {
       let settled = false
+      let opened = false
       socket.onopen = () => {
+        opened = true
         this.status = 'open'
         if (!settled) {
           settled = true
@@ -180,6 +187,13 @@ export class VoiceStreamClient {
           settled = true
           reject(new Error('语音连接已关闭'))
         }
+        // 连上后对端异常断开/网络掉线时补发一次 closed,让上层清理会话与看屏状态;
+        // 服务端已经下发过 closed 或本地主动 close 时不重复补发。
+        if (opened && !this.closedDelivered && !this.closingLocally) {
+          this.closedDelivered = true
+          const event: VoiceStreamEvent = { type: 'closed', sessionId: this.sessionId }
+          for (const listener of this.listeners) listener(event)
+        }
       }
       socket.onmessage = (ev: { data: unknown }) => this.handleMessage(ev.data)
     })
@@ -192,6 +206,7 @@ export class VoiceStreamClient {
         if (isVoiceEvent(parsed)) {
           if (parsed.type === 'ready') this.sessionId = parsed.sessionId
           if (parsed.type === 'segment_start') this.currentIndex = parsed.index
+          if (parsed.type === 'closed') this.closedDelivered = true
           for (const listener of this.listeners) listener(parsed)
         }
       } catch {
@@ -299,6 +314,7 @@ export class VoiceStreamClient {
 
   /** 正常收尾 */
   close(): void {
+    this.closingLocally = true
     this.sendJson({ type: 'close' })
     try {
       this.socket?.close(1000, 'client close')
