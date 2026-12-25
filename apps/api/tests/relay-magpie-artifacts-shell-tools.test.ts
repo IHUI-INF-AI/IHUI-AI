@@ -126,17 +126,12 @@ describe('Magpie Artifacts shell tools: version diff and DB browser', () => {
     expect(ARTIFACT_SHELL_JS).toContain('emptyMessage:"Title cannot be empty"')
     expect(ARTIFACT_SHELL_JS).toContain('actionDlg')
     expect(ARTIFACT_SHELL_JS).not.toContain('window.prompt(')
-    for (const nativeConfirm of [
-      'window.confirm("Stop sharing this artifact?")',
-      'window.confirm("Revoke this invite link?")',
-      'window.confirm("Remove access for this person?")',
-      'window.confirm("Clear "+what+"? This cannot be undone.")',
-      'window.confirm("Delete this artifact? This cannot be undone.")',
-      'window.confirm("Delete this comment?")',
-      'window.confirm("Delete this comment thread?")',
-    ]) {
-      expect(ARTIFACT_SHELL_JS).not.toContain(nativeConfirm)
-    }
+    expect(ARTIFACT_SHELL_JS).not.toContain('window.confirm(')
+    expect(ARTIFACT_SHELL_JS).toContain('actionCancel.textContent=opts.cancel||"Cancel"')
+    expect(ARTIFACT_SHELL_JS).toContain('cancel:"Don\'t allow"')
+    expect(ARTIFACT_SHELL_JS).toContain('Grant Full Computer Access?')
+    expect(ARTIFACT_SHELL_JS).not.toContain('if(!consent())')
+    expect((ARTIFACT_SHELL_JS.match(/consent\(\)\.then\(function\(ok\)/g) ?? []).length).toBe(3)
     expect(ARTIFACT_SHELL_JS).toContain('renameArtifact')
     expect(ARTIFACT_SHELL_JS).toContain('duplicateArtifact')
     expect(ARTIFACT_SHELL_JS).toContain('openStorageDialog')
@@ -1178,6 +1173,7 @@ describe('Magpie Artifacts shell tools: version diff and DB browser', () => {
       danger?: boolean
       input?: { value?: string; placeholder?: string }
       emptyMessage?: string
+      cancel?: string
       onOk?: (value: string) => unknown
     }
     interface DialogApi {
@@ -1288,5 +1284,141 @@ describe('Magpie Artifacts shell tools: version diff and DB browser', () => {
     nodes.actionDlg.fire('click', { target: nodes.actionDlg })
     await expect(backdrop).resolves.toBe(false)
     expect(nodes.actionDlg.hidden).toBe(true)
+
+    const allow = dialog.askAction({
+      title: 'Let “Demo” use Camera?',
+      ok: 'Allow',
+      cancel: "Don't allow",
+    })
+    expect(nodes.actionOk.textContent).toBe('Allow')
+    expect(nodes.actionCancel.textContent).toBe("Don't allow")
+    nodes.actionOk.fire('click')
+    await expect(allow).resolves.toBe(true)
+    expect(nodes.actionDlg.hidden).toBe(true)
+
+    const resetLabel = dialog.askConfirm('Stop sharing?', 'Link off', 'Stop', () => true, true)
+    expect(nodes.actionCancel.textContent).toBe('Cancel')
+    nodes.actionCancel.fire('click')
+    await expect(resetLabel).resolves.toBe(false)
+  })
+
+  it('asks device, comment and full desktop consent through the non-blocking dialog', async () => {
+    interface AskOpts {
+      title?: string
+      message?: string
+      ok?: string
+      cancel?: string
+      onOk?: () => unknown
+    }
+
+    const deviceStart = ARTIFACT_SHELL_JS.indexOf('function askDeviceConsent(cap){')
+    const deviceEnd = ARTIFACT_SHELL_JS.indexOf('\nvar threads=[],')
+    expect(deviceStart).toBeGreaterThan(-1)
+    expect(deviceEnd).toBeGreaterThan(deviceStart)
+    const deviceSrc = ARTIFACT_SHELL_JS.slice(deviceStart, deviceEnd)
+    let deviceState = 'prompt'
+    let deviceAsks = 0
+    let deviceOpts: AskOpts | null = null
+    let deviceAnswer = false
+    const grants: Array<{ cap: string; v: string }> = []
+    const askDeviceConsent = new Function(
+      'devGet',
+      'devGrantChange',
+      'DEV_NAMES',
+      'S',
+      'askAction',
+      `${deviceSrc}\nreturn askDeviceConsent`,
+    )(
+      (_cap: string) => deviceState,
+      (cap: string, v: string) => {
+        deviceState = v
+        grants.push({ cap, v })
+      },
+      { camera: 'Camera' },
+      { id: 'abc', title: 'Demo' },
+      (opts: AskOpts) => {
+        deviceAsks += 1
+        deviceOpts = opts
+        return Promise.resolve(deviceAnswer)
+      },
+    ) as (cap: string) => Promise<boolean>
+
+    await expect(askDeviceConsent('camera')).rejects.toMatchObject({ code: 'not_granted' })
+    expect(deviceAsks).toBe(1)
+    expect(deviceOpts!.title).toContain('Camera')
+    expect(deviceOpts!.ok).toBe('Allow')
+    expect(deviceOpts!.cancel).toBe("Don't allow")
+    expect(grants).toEqual([{ cap: 'camera', v: 'deny' }])
+
+    deviceState = 'prompt'
+    deviceAsks = 0
+    deviceAnswer = true
+    grants.length = 0
+    await expect(askDeviceConsent('camera')).resolves.toBe(true)
+    expect(deviceAsks).toBe(1)
+    expect(grants).toEqual([{ cap: 'camera', v: 'allow' }])
+
+    deviceState = 'allow'
+    deviceAsks = 0
+    await expect(askDeviceConsent('camera')).resolves.toBe(true)
+    expect(deviceAsks).toBe(0)
+    deviceState = 'deny'
+    await expect(askDeviceConsent('camera')).rejects.toMatchObject({ code: 'not_granted' })
+    expect(deviceAsks).toBe(0)
+
+    const consentStart = ARTIFACT_SHELL_JS.indexOf('function consentState(){')
+    const consentEnd = ARTIFACT_SHELL_JS.indexOf('function openComposer(data){')
+    expect(consentStart).toBeGreaterThan(-1)
+    expect(consentEnd).toBeGreaterThan(consentStart)
+    const consentSrc = ARTIFACT_SHELL_JS.slice(consentStart, consentEnd)
+    const store = new Map<string, string>()
+    let consentAsks = 0
+    let consentOpts: AskOpts | null = null
+    let consentAnswer = false
+    const consentApi = new Function(
+      'localStorage',
+      'consentKey',
+      'S',
+      'askAction',
+      'permPush',
+      `${consentSrc}\nreturn {consent:consent,consentState:consentState}`,
+    )(
+      {
+        getItem: (key: string) => store.get(key) ?? null,
+        setItem: (key: string, value: string) => {
+          store.set(key, String(value))
+        },
+      },
+      'magpie.artifact.abc.comments',
+      { id: 'abc', title: 'Demo' },
+      (opts: AskOpts) => {
+        consentAsks += 1
+        consentOpts = opts
+        return Promise.resolve(consentAnswer)
+      },
+      () => {},
+    ) as { consent: () => Promise<boolean>; consentState: () => string }
+
+    await expect(consentApi.consent()).resolves.toBe(false)
+    expect(consentAsks).toBe(1)
+    expect(consentOpts!.title).toContain('comment as you?')
+    expect(consentOpts!.ok).toBe('Allow')
+    expect(consentOpts!.cancel).toBe("Don't allow")
+    expect(consentApi.consentState()).toBe('deny')
+
+    store.clear()
+    consentAsks = 0
+    consentAnswer = true
+    await expect(consentApi.consent()).resolves.toBe(true)
+    expect(consentAsks).toBe(1)
+    expect(consentApi.consentState()).toBe('allow')
+
+    consentAsks = 0
+    await expect(consentApi.consent()).resolves.toBe(true)
+    expect(consentAsks).toBe(0)
+
+    expect(ARTIFACT_SHELL_JS).toContain(
+      'askAction({title:"Grant Full Computer Access?",message:"Full Computer Access lets this page read/write any file and run commands on this computer.",ok:"Allow",cancel:"Don\'t allow",onOk:go})',
+    )
   })
 })
