@@ -12797,6 +12797,16 @@
       "siteMapTitle": "Site Page Index · Admin",
       "siteMapDesc": "Read-only index of all IHUI pages: find existing pages by path depth and business bucket; every link points back to the original page.",
       "monitorTitle": "Monitoring Dashboard — IHUI AI"
+    },
+    "wechatGroupActionErrors": {
+      "groupWritesDisabled": "Group writes are disabled. Enable them in the group management panel first.",
+      "confirmRequired": "Confirmation token missing. Preview the impact again first.",
+      "confirmExpired": "The preview has expired. Preview again before executing.",
+      "targetsExceeded": "The number of targets exceeds the per-operation limit. Reduce target members and try again.",
+      "rateLimited": "Too many operations. The hourly limit has been reached; try again later.",
+      "conversationRequired": "No target group selected. Choose a group first.",
+      "accountNotFound": "The account does not exist or is offline. Refresh the account list and try again.",
+      "unknown": "Group action failed"
     }
   },
   "connectors": {
