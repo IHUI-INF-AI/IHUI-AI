@@ -18,6 +18,7 @@ import {
 // DB-35:phone/email 列存密文;搜索降级为 lookup 精确匹配,展示投影读出后解密
 import { contactLookupForSearch, decryptPublicContact } from '../utils/user-contact.js'
 import { escapeHtmlLite as escapeHtml } from '@ihui/shared/utils/escape-html'
+import { notInternalUserSql } from '../services/external-business-scope.js'
 
 // =============================================================================
 // 全局搜索
@@ -677,29 +678,36 @@ export async function getDetailedStats(): Promise<DetailedStats> {
       dbRead
         .select({ date: dateExpr, count: sql<number>`COUNT(*)::int` })
         .from(users)
-        .where(gt(users.createdAt, sql`NOW() - INTERVAL '14 days'`))
+        .where(
+          and(gt(users.createdAt, sql`NOW() - INTERVAL '14 days'`), notInternalUserSql(users.id)),
+        )
         .groupBy(dateExpr)
         .orderBy(dateExpr),
       dbRead
         .select({ status: projects.status, count: sql<number>`COUNT(*)::int` })
         .from(projects)
+        .where(notInternalUserSql(projects.userId))
         .groupBy(projects.status),
       dbRead
         .select({ mimeType: files.mimeType, count: sql<number>`COUNT(*)::int` })
         .from(files)
+        .where(notInternalUserSql(files.uploadedBy))
         .groupBy(files.mimeType),
-      dbRead.select({ total: sql<number>`COUNT(*)::int` }).from(orders),
+      dbRead
+        .select({ total: sql<number>`COUNT(*)::int` })
+        .from(orders)
+        .where(notInternalUserSql(orders.userId)),
       dbRead
         .select({
           count: sql<number>`COUNT(*)::int`,
           revenue: sql<number>`COALESCE(SUM(${orders.amount}), 0)::int`,
         })
         .from(orders)
-        .where(eq(orders.status, 'paid')),
+        .where(and(eq(orders.status, 'paid'), notInternalUserSql(orders.userId))),
       dbRead
         .select({ count: sql<number>`COUNT(*)::int` })
         .from(orders)
-        .where(eq(orders.status, 'pending')),
+        .where(and(eq(orders.status, 'pending'), notInternalUserSql(orders.userId))),
     ])
 
   return {

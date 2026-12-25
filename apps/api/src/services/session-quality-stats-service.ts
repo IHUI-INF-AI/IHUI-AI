@@ -25,6 +25,7 @@ import { finiteNumberOrZero } from '@ihui/shared/utils/number-guard'
 import { sql } from 'drizzle-orm'
 import { dbRead } from '../db/index.js'
 import { visitLogs } from '@ihui/database'
+import { notInternalUserSql } from './external-business-scope.js'
 
 /** 会话窗口:与大屏其它腿同一档(24h),同口径才可比。 */
 export const SESSION_QUALITY_WINDOW_HOURS = 24
@@ -120,12 +121,11 @@ function perSession(hours: number) {
     .select(SESSION_ROWS_COLUMNS)
     .from(visitLogs)
     .where(
-      sql`${visitLogs.createdAt} >= now() - make_interval(hours => ${hours}) and ${visitLogs.sessionId} is not null`,
+      sql`${visitLogs.createdAt} >= now() - make_interval(hours => ${hours}) and ${visitLogs.sessionId} is not null and ${notInternalUserSql(visitLogs.userId)}`,
     )
     .groupBy(visitLogs.sessionId)
     .as('per_session')
 }
-
 
 /**
  * 总量腿的原始行形状。

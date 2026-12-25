@@ -7,6 +7,7 @@ import { db } from './index.js'
 import { users, projects, refreshTokens, newsArticles } from '@ihui/database'
 // DB-35:phone/email 列存密文;搜索走 lookup 精确匹配,展示投影读出后解密
 import { contactLookupForSearch, decryptPublicContact } from '../utils/user-contact.js'
+import { notInternalUserSql } from '../services/external-business-scope.js'
 
 // 公开字段：精确选字段，排除 password_hash
 const userPublicFields = {
@@ -52,7 +53,7 @@ export async function countUsers(): Promise<number> {
   const rows = await db
     .select({ count: sql<number>`COUNT(*)` })
     .from(users)
-    .where(notInArray(users.status, [3]))
+    .where(and(notInArray(users.status, [3]), notInternalUserSql(users.id)))
   return Number(rows[0]?.count ?? 0)
 }
 
@@ -60,7 +61,10 @@ export async function countUsers(): Promise<number> {
  * 统计项目总数。
  */
 export async function countProjects(): Promise<number> {
-  const rows = await db.select({ count: sql<number>`COUNT(*)` }).from(projects)
+  const rows = await db
+    .select({ count: sql<number>`COUNT(*)` })
+    .from(projects)
+    .where(notInternalUserSql(projects.userId))
   return Number(rows[0]?.count ?? 0)
 }
 
@@ -71,7 +75,13 @@ export async function countActiveSessions(): Promise<number> {
   const rows = await db
     .select({ count: sql<number>`COUNT(*)` })
     .from(refreshTokens)
-    .where(and(isNull(refreshTokens.revokedAt), gt(refreshTokens.expiresAt, new Date())))
+    .where(
+      and(
+        isNull(refreshTokens.revokedAt),
+        gt(refreshTokens.expiresAt, new Date()),
+        notInternalUserSql(refreshTokens.userId),
+      ),
+    )
   return Number(rows[0]?.count ?? 0)
 }
 

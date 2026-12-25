@@ -11,6 +11,7 @@ import { requireAdmin } from '../plugins/require-permission.js'
 import { success, error } from '../utils/response.js'
 import { isValidApiKeyPermission } from '@ihui/types'
 import { generateApiKey, hashSecret } from '../utils/api-key-hash.js'
+import { notInternalUserSql } from '../services/external-business-scope.js'
 
 // =============================================================================
 // Zod schemas
@@ -242,14 +243,20 @@ export const adminApiPlatformRoutes: FastifyPluginAsync = async (server) => {
   // ===== 计费管理 =====
 
   server.get('/api-platform/billing/summary', async (_request, reply) => {
-    const [orderCount] = await dbRead.select({ total: count() }).from(orders)
+    const [orderCount] = await dbRead
+      .select({ total: count() })
+      .from(orders)
+      .where(notInternalUserSql(orders.userId))
     const [revenueRow] = await dbRead
       .select({ total: sql<number>`coalesce(sum(${orders.amount}), 0)` })
       .from(orders)
-      .where(eq(orders.status, 'paid'))
+      .where(sql`${orders.status} = 'paid' and ${notInternalUserSql(orders.userId)}`)
     const [commissionRow] = await dbRead
       .select({ total: sql<number>`coalesce(sum(${commissionFlows.amount}), 0)` })
       .from(commissionFlows)
+      .where(
+        sql`${notInternalUserSql(commissionFlows.invitedUserId)} and ${notInternalUserSql(commissionFlows.beneficiaryId)}`,
+      )
     return reply.send(
       success({
         totalOrders: orderCount?.total ?? 0,
@@ -269,6 +276,7 @@ export const adminApiPlatformRoutes: FastifyPluginAsync = async (server) => {
     const list = await dbRead
       .select()
       .from(orders)
+      .where(notInternalUserSql(orders.userId))
       .orderBy(desc(orders.createdAt))
       .limit(pageSize)
       .offset(offset)

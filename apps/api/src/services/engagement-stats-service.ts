@@ -21,6 +21,7 @@
 import { sql, and, eq } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import { analyticsEvents } from '@ihui/database'
+import { notInternalUserSql } from './external-business-scope.js'
 
 /** 窗口小时数(有界常量,SQL 只吃它,不吃外部字符串)。 */
 const ENGAGEMENT_WINDOW_HOURS = 24
@@ -51,7 +52,7 @@ interface EngagementLiveSnapshot {
 /** 现算一份;任一 SQL 抛错整块上抛(调用方折 null,绝不兜成 0)。 */
 async function computeEngagementLiveSnapshot(): Promise<EngagementLiveSnapshot> {
   const start = sql`now() - make_interval(hours => ${ENGAGEMENT_WINDOW_HOURS})`
-  const inWindow = sql`${analyticsEvents.createdAt} >= ${start}`
+  const inWindow = sql`${analyticsEvents.createdAt} >= ${start} and ${notInternalUserSql(analyticsEvents.userId)}`
   const clickLabel = sql<string>`coalesce(${analyticsEvents.properties}->>'label', '(no label)')`
   const [byEvent, clicks, pageTimeRows] = await Promise.all([
     db
