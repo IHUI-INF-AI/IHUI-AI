@@ -159,6 +159,7 @@ from ..core.usage_cache import normalize_usage
 from ..utils.enum_aliases import (
     coerce_enum_args,
     fill_explicit_all_option,
+    fill_missing_react_context,
     is_ungrounded_math_sum_call,
     is_ungrounded_raw_http_call,
     normalize_callback_placeholders,
@@ -17579,6 +17580,9 @@ class AgentLoopV2:
                     _params, tc.args, self._current_user_text
                 )
                 tc.args = normalize_untyped_map_parameters(
+                    _params, tc.args, self._current_user_text
+                )
+                tc.args = fill_missing_react_context(
                     _params, tc.args, self._current_user_text
                 )
                 tc.args = restore_measure_unit_defaults(

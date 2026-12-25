@@ -10,6 +10,7 @@
 支持流式输出(litellm.acompletion stream=True),stub 模式下模拟分块。
 """
 
+import ast
 import asyncio
 import base64
 import hashlib
@@ -2927,6 +2928,11 @@ def _coerce_text_tool_payload(
         for item in payload:
             result.extend(_coerce_text_tool_payload(item, allowed_names))
         return result
+    if isinstance(payload, dict) and isinstance(payload.get("tool_calls"), list):
+        result = []
+        for item in payload["tool_calls"]:
+            result.extend(_coerce_text_tool_payload(item, allowed_names))
+        return result
     if not isinstance(payload, dict):
         return []
     name = payload.get("name") or payload.get("tool") or payload.get("tool_name")
@@ -3051,6 +3057,63 @@ def _parse_xml_tool_blocks(
     return out
 
 
+def _parse_loose_js_literal(text: str) -> Any:
+    """把误写成 JS 对象字面量的工具载荷转成 dict/list，只做静态 AST 转换。
+
+    真实病例：模型把 ``{"tool_calls":[...]}`` 里的参数值写成未加引号的 JS
+    标识符或函数调用（如 ``initialStateObject``、``applyMiddleware('x')``），
+    标准 JSON 解析失败。这里用 AST 把 Name 当字符串、函数调用保留源码文本，
+    不执行任何代码；出现不支持语法一律返回 None，避免误吞普通正文。
+    """
+    if not text or len(text) > 20000:
+        return None
+    try:
+        tree = ast.parse(text, mode="eval")
+    except (SyntaxError, ValueError, RecursionError):
+        return None
+
+    def convert(node: ast.AST) -> Any:
+        if isinstance(node, ast.Constant):
+            return node.value
+        if isinstance(node, ast.Dict):
+            out: dict[str, Any] = {}
+            for key_node, value_node in zip(node.keys, node.values):
+                if not isinstance(key_node, ast.Constant) or not isinstance(
+                    key_node.value, str
+                ):
+                    raise ValueError("non-string dict key")
+                out[key_node.value] = convert(value_node)
+            return out
+        if isinstance(node, ast.List):
+            return [convert(item) for item in node.elts]
+        if isinstance(node, ast.Name):
+            if node.id == "true":
+                return True
+            if node.id == "false":
+                return False
+            if node.id in {"null", "undefined"}:
+                return None
+            return node.id
+        if isinstance(node, ast.Call):
+            segment = ast.get_source_segment(text, node)
+            if not segment:
+                raise ValueError("missing call segment")
+            return segment
+        if (
+            isinstance(node, ast.UnaryOp)
+            and isinstance(node.op, ast.USub)
+            and isinstance(node.operand, ast.Constant)
+            and isinstance(node.operand.value, (int, float))
+        ):
+            return -node.operand.value
+        raise ValueError("unsupported node")
+
+    try:
+        return convert(tree.body)
+    except (ValueError, TypeError, RecursionError):
+        return None
+
+
 def _parse_text_tool_payload_text(
     payload_text: str, allowed_names: set[str]
 ) -> list[tuple[str, dict[str, Any]]]:
@@ -3129,6 +3192,8 @@ def _parse_text_tool_payload_text(
             payload = json.loads(text)
         except (json.JSONDecodeError, ValueError):
             payload = None
+        if payload is None:
+            payload = _parse_loose_js_literal(text)
         if payload is not None:
             return _coerce_text_tool_payload(payload, allowed_names)
 
@@ -3307,13 +3372,10 @@ def _parse_text_tool_calls(
     stripped = original.strip()
     raw_whole_json = False
     if not parsed and not spans and stripped.startswith(("{", "[")):
-        try:
-            payload = json.loads(stripped)
-        except (json.JSONDecodeError, ValueError):
-            payload = None
-        if payload is not None:
-            parsed.extend(_coerce_text_tool_payload(payload, allowed_names))
-            raw_whole_json = bool(parsed)
+        raw_calls = _parse_text_tool_payload_text(stripped, allowed_names)
+        if raw_calls:
+            parsed.extend(raw_calls)
+            raw_whole_json = True
 
     if not parsed:
         return _with_format_hint(original), []

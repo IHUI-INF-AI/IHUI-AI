@@ -820,6 +820,78 @@ def test_scoring_reuses_p21_optional_schema_and_math_sum_guards():
     )
 
 
+def test_p22_recovers_textual_js_call_and_fills_react_context():
+    item = {
+        "question": [
+            [
+                {
+                    "role": "user",
+                    "content": (
+                        "Given the manageReactState function for a React application, "
+                        "write a line of code to initialize it using initialStateObject, "
+                        "reducersMap, loggerMiddleware, applyMiddleware('myMiddleWare'), "
+                        "useStateSelectorHook, and useDispatchActionHook."
+                    ),
+                }
+            ]
+        ],
+        "function": [
+            {
+                "name": "manageReactState",
+                "parameters": {
+                    "type": "object",
+                    "required": ["store", "context", "hooks"],
+                    "properties": {
+                        "store": {"type": "object"},
+                        "context": {
+                            "type": "any",
+                            "description": (
+                                "The React context object for providing and consuming "
+                                "the store in the component tree."
+                            ),
+                        },
+                        "hooks": {"type": "object"},
+                    },
+                },
+            }
+        ],
+    }
+    text = (
+        '{"tool_calls":[{"name":"manageReactState","arguments":{"store":'
+        '{"initialState":initialStateObject,"reducers":reducersMap,'
+        '"middlewares":[loggerMiddleware],'
+        '"enhancers":[applyMiddleware(\'myMiddleWare\')]},'
+        '"hooks":{"useStateSelector":useStateSelectorHook,'
+        '"useDispatchAction":useDispatchActionHook}}}]}'
+    )
+    calls = sb._decode_calls(
+        {"content": text, "tool_calls": None}, {"manageReactState"}
+    )
+    assert calls == [
+        {
+            "manageReactState": {
+                "store": {
+                    "initialState": "initialStateObject",
+                    "reducers": "reducersMap",
+                    "middlewares": ["loggerMiddleware"],
+                    "enhancers": ["applyMiddleware('myMiddleWare')"],
+                },
+                "hooks": {
+                    "useStateSelector": "useStateSelectorHook",
+                    "useDispatchAction": "useDispatchActionHook",
+                },
+            }
+        }
+    ]
+    out = sb._coerce_calls_for_scoring(
+        item, calls, user_text=sb._item_user_text(item)
+    )
+    assert out[0]["manageReactState"]["context"] == "React.createContext()"
+    assert sb._decode_calls(
+        {"content": '{"foo":"bar"}', "tool_calls": None}, {"manageReactState"}
+    ) == []
+
+
 def test_java_adapter_builds_multipoint_and_bytebuffer_literals():
     functions = [
         {
