@@ -4,6 +4,7 @@
 
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { SearchFilterBar } from '@/components/admin/search-filter-bar'
 import { SEARCH_FIELDS } from './helpers'
 import type { FormState } from './types'
@@ -15,11 +16,14 @@ interface Props {
   onReset: () => void
 }
 
+type TFn = (key: string, values?: Record<string, string | number>) => string
+
 export function DepartmentFilter({ search, onSearchChange, onSearch, onReset }: Props) {
+  const t = useTranslations('admin.departmentFields') as unknown as TFn
   return (
     <SearchFilterBar
       search={search}
-      fields={SEARCH_FIELDS}
+      fields={SEARCH_FIELDS.map((f) => ({ ...f, label: t(f.label) }))}
       onFieldChange={onSearchChange}
       onSearch={onSearch}
       onReset={onReset}

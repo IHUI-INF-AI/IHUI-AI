@@ -45,6 +45,7 @@ export function DepartmentDialog({
   onClose,
 }: Props) {
   const t = useTranslations('admin.departmentDialog') as unknown as TFn
+  const tf = useTranslations('admin.departmentFields') as unknown as TFn
   return (
     <Dialog open={open} onOpenChange={(o) => (o ? null : onClose())}>
       <DialogContent>
@@ -57,7 +58,7 @@ export function DepartmentDialog({
             {FIELDS.map((f) => (
               <div key={f.key} className="space-y-1.5">
                 <Label>
-                  {f.label}
+                  {tf(f.label)}
                   {f.required ? ' *' : ''}
                 </Label>
                 <Input
@@ -69,7 +70,7 @@ export function DepartmentDialog({
             {DATE_FIELDS.map((d) => (
               <DatePicker
                 key={d.key}
-                label={d.label}
+                label={tf(d.label)}
                 value={form[d.key]}
                 onChange={(v) => setForm({ ...form, [d.key]: v })}
               />

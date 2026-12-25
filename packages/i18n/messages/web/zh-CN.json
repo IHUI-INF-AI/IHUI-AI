@@ -12817,6 +12817,14 @@
       "fieldField2": "扩展字段2",
       "fieldField3": "扩展字段3",
       "fieldCreatedTime": "创建时间"
+    },
+    "departmentFields": {
+      "fieldDeptCode": "部门编码",
+      "fieldParentCode": "父级编码",
+      "fieldCorporateId": "企业ID",
+      "fieldWeight": "权重",
+      "fieldCreator": "创建人",
+      "fieldCreatedAt": "创建时间"
     }
   },
   "connectors": {
