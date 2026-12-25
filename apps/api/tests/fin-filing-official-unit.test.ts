@@ -8,6 +8,7 @@ import {
   TAX_PAGE_SCAN_EXPRESSION,
   buildFilingOfficialVars,
   buildOfficialScanGuidance,
+  detectOfficialScanBlockingReason,
   evaluateFilingOfficialPreflight,
   evaluateFilingOfficialReadiness,
   filingScriptKey,
@@ -346,6 +347,19 @@ describe('电子税务局页面扫描与 AI 校准提示', () => {
   it('页面没有任何可操作元素时明确提醒等待加载或进入具体申报表', () => {
     const guidance = buildOfficialScanGuidance(normalizeTaxPageScan({ title: '加载中' }))
     expect(guidance.warnings.join('\n')).toContain('未识别到可操作元素')
+  })
+
+  it('识别税局明确拦截并给出结构化阻断原因,避免继续盲点或重复申报', () => {
+    const declared = normalizeTaxPageScan({
+      title: '增值税及附加税费申报（小规模纳税人）',
+      text: '检测不通过 当前业务存在以下情况，无法继续办理。 您本属期已申报增值税，如需调整，请通过【申报更正与作废】进行处理。',
+      buttons: [{ text: '返回首页', tag: 'button' }],
+    })
+    expect(detectOfficialScanBlockingReason(declared)).toContain('本属期已申报')
+    const guidance = buildOfficialScanGuidance(declared)
+    expect(guidance.blockingReason).toContain('禁止重复提交申报')
+    expect(guidance.warnings[0]).toContain('本属期已申报')
+    expect(buildOfficialScanGuidance(normalizeTaxPageScan({ text: '请选择申报表' })).blockingReason).toBeUndefined()
   })
 
   it('扫描页面时采集稳定定位器并给 click/type 精确定位提示', () => {
