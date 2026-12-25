@@ -2223,6 +2223,7 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-25**
+- 🔧 기타:批量收口本地工作区在飞改动并同步主线 (65d90669e6)
 - 🔧 기타:每日兜底补 zh-TW 六端残留门禁（暂不含 web） (a11e36f1cf)
 - 🐞 수정:断线重连保留已收到的回复音频并播完再回聆听态 (1fdf576d7f)
 - 🔧 기타:补齐每日残留门禁并清理历史破碎译文 (2971adf48e)

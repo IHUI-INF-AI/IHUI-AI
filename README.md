@@ -87,6 +87,7 @@ Wip snapshot restores are guarded by [`scripts/check-wip-snapshot-merge.mjs`](./
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-25**
+- 🔧 工程/其他:批量收口本地工作区在飞改动并同步主线 (65d90669e6)
 - 🔧 工程/其他:每日兜底补 zh-TW 六端残留门禁（暂不含 web） (a11e36f1cf)
 - 🐞 修复:断线重连保留已收到的回复音频并播完再回聆听态 (1fdf576d7f)
 - 🔧 工程/其他:补齐每日残留门禁并清理历史破碎译文 (2971adf48e)
