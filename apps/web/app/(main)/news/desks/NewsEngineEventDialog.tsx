@@ -198,9 +198,9 @@ export function NewsEngineEventDialog({
                     {t('coverageValue', { sources: item.sources, items: item.items })}
                   </span>
                 </div>
-                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-background">
+                <div className="mt-2 h-1.5 overflow-hidden rounded-xs bg-background">
                   <div
-                    className={cn('h-full rounded-full', TIER_BAR[item.tier])}
+                    className={cn('h-full rounded-xs', TIER_BAR[item.tier])}
                     style={{ width: `${Math.round((item.sources / maxSources) * 100)}%` }}
                   />
                 </div>

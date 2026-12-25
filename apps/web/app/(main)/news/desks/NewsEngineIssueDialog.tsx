@@ -349,7 +349,7 @@ export function NewsEngineIssueDialog({
                         {section.items.map((item, index) => (
                           <li key={item.id} className="rounded-xl bg-background/75 p-3">
                             <div className="flex items-start gap-2">
-                              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/12 text-[11px] font-semibold text-primary">
+                              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-primary/12 text-[11px] font-semibold text-primary">
                                 {index + 1}
                               </span>
                               <div className="min-w-0 flex-1">
