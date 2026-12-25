@@ -193,4 +193,26 @@ describe('VoiceStreamClient.close lifecycle', () => {
     socket.drop()
     expect(closed).toEqual([])
   })
+
+  it('连接握手超时会拒绝并关闭半开连接，不补发 closed', async () => {
+    const socket = new FakeSocket()
+    const client = new VoiceStreamClient({
+      baseUrl: 'https://api.example.com',
+      tokenProvider: () => 'tok',
+      webSocketFactory: () => socket as never,
+      connectTimeoutMs: 20,
+    })
+    const events: string[] = []
+    client.onEvent((ev) => {
+      events.push(ev.type)
+    })
+    await expect(client.connect()).rejects.toThrow('语音连接超时')
+    expect(client.getStatus()).toBe('error')
+    expect(socket.readyState).toBe(3)
+    // 超时后才到的 onopen / onclose 都不能把状态改回去或补发 closed。
+    socket.open()
+    socket.drop()
+    expect(client.getStatus()).toBe('error')
+    expect(events).toEqual([])
+  })
 })

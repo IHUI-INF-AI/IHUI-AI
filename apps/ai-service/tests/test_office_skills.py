@@ -6867,6 +6867,230 @@ async def test_ppt_chart_axes_and_data_labels(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_ppt_chart_number_format(office_dir: Path):
+    from pptx import Presentation
+    from pptx.enum.chart import XL_CHART_TYPE
+
+    path = office_dir / "ppt-chart-number-format.pptx"
+    created = await office._ppt_create({"path": str(path), "title": "数字格式", "slides": [{"title": "数据页"}]})
+    assert created["ok"] is True, created
+    added = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "add_chart",
+                    "slide": 1,
+                    "chart_type": "column",
+                    "categories": ["一月", "二月"],
+                    "series": [{"name": "达成率", "values": [0.35, 0.42]}],
+                    "left": 0.5,
+                    "top": 1.2,
+                    "width": 4,
+                    "height": 3,
+                },
+                {
+                    "op": "add_chart",
+                    "slide": 1,
+                    "chart_type": "pie",
+                    "categories": ["A", "B"],
+                    "series": [{"name": "占比", "values": [0.6, 0.4]}],
+                    "left": 5,
+                    "top": 1.2,
+                    "width": 3,
+                    "height": 3,
+                },
+                {"op": "add_textbox", "slide": 1, "text": "说明", "left": 0.5, "top": 5, "width": 2, "height": 0.5},
+            ],
+        }
+    )
+    assert added["ok"] is True, added
+
+    initial = await office._ppt_read({"path": str(path)})
+    charts = [item for item in initial["slides"][1]["shapes"] if item.get("kind") == "chart"]
+    column = next(item for item in charts if item["chart_type"] == "column")
+    pie = next(item for item in charts if item["chart_type"] == "pie")
+    text_shape = next(item for item in initial["slides"][1]["shapes"] if item.get("kind") == "text")
+    assert column["axis_number_format"] == ""
+    assert column["data_labels_number_format"] == ""
+    assert pie["axis_number_format"] == ""
+    assert pie["data_labels_number_format"] == ""
+
+    labels_on = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_chart_data_labels",
+                    "slide": 1,
+                    "shape": column["shape"],
+                    "show": True,
+                    "show_value": True,
+                }
+            ],
+        }
+    )
+    assert labels_on["ok"] is True, labels_on
+
+    formatted = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_chart_number_format",
+                    "slide": 1,
+                    "shape": column["shape"],
+                    "axis_format": "#,##0.00",
+                    "data_labels_format": "0.0%",
+                }
+            ],
+        }
+    )
+    assert formatted["ok"] is True, formatted
+    read_formatted = await office._ppt_read({"path": str(path)})
+    column_formatted = next(
+        item
+        for item in read_formatted["slides"][1]["shapes"]
+        if item.get("kind") == "chart" and item["chart_type"] == "column"
+    )
+    assert column_formatted["axis_number_format"] == "#,##0.00"
+    assert column_formatted["data_labels_number_format"] == "0.0%"
+    prs = Presentation(str(path))
+    chart = next(
+        shape.chart
+        for shape in prs.slides[1].shapes
+        if shape.has_chart and shape.chart.chart_type == XL_CHART_TYPE.COLUMN_CLUSTERED
+    )
+    assert chart.value_axis.tick_labels.number_format == "#,##0.00"
+    assert chart.value_axis.tick_labels.number_format_is_linked is False
+    assert chart.plots[0].data_labels.number_format == "0.0%"
+    assert chart.plots[0].data_labels.number_format_is_linked is False
+
+    cleared = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_chart_number_format",
+                    "slide": 1,
+                    "shape": column["shape"],
+                    "axis_format": "general",
+                    "data_labels_format": "",
+                }
+            ],
+        }
+    )
+    assert cleared["ok"] is True, cleared
+    read_cleared = await office._ppt_read({"path": str(path)})
+    column_cleared = next(
+        item
+        for item in read_cleared["slides"][1]["shapes"]
+        if item.get("kind") == "chart" and item["chart_type"] == "column"
+    )
+    assert column_cleared["axis_number_format"] == ""
+    assert column_cleared["data_labels_number_format"] == ""
+
+    before = path.read_bytes()
+    failed = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_chart_number_format",
+                    "slide": 1,
+                    "shape": column["shape"],
+                    "axis_format": "0.00",
+                },
+                {
+                    "op": "set_chart_number_format",
+                    "slide": 1,
+                    "shape": pie["shape"],
+                    "data_labels_format": "0.0%",
+                },
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INVALID_INPUT"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        (
+            {
+                "op": "set_chart_number_format",
+                "slide": 1,
+                "shape": pie["shape"],
+                "axis_format": "0.0%",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_number_format",
+                "slide": 1,
+                "shape": pie["shape"],
+                "data_labels_format": "0.0%",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_chart_number_format", "slide": 1, "shape": column["shape"]},
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_number_format",
+                "slide": 1,
+                "shape": column["shape"],
+                "axis_format": "#,##0",
+                "extra": 1,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_number_format",
+                "slide": 1,
+                "shape": column["shape"],
+                "axis_format": 123,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_number_format",
+                "slide": 1,
+                "shape": column["shape"],
+                "axis_format": "0" * 129,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_number_format",
+                "slide": 1,
+                "shape": column["shape"],
+                "axis_format": "0\n0",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_number_format",
+                "slide": 1,
+                "shape": text_shape["shape"],
+                "axis_format": "0.0%",
+            },
+            "INVALID_INPUT",
+        ),
+    ]
+    for op, code in bad_cases:
+        bad = await office._ppt_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
 async def test_ppt_chart_value_axis(office_dir: Path):
     from pptx import Presentation
     from pptx.enum.chart import XL_CHART_TYPE
@@ -8641,6 +8865,230 @@ async def test_excel_chart_point_color(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_excel_chart_number_format(office_dir: Path):
+    from openpyxl import load_workbook
+
+    path = office_dir / "excel-chart-number-format.xlsx"
+    written = await office._excel_write(
+        {
+            "path": str(path),
+            "rows": [
+                ["月份", "收入"],
+                ["一月", 0.35],
+                ["二月", 0.42],
+                ["三月", 0.28],
+            ],
+        }
+    )
+    assert written["ok"] is True, written
+    added = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "add_chart",
+                    "sheet": "Sheet1",
+                    "chart_type": "column",
+                    "range": "A1:B4",
+                    "anchor": "E2",
+                },
+                {
+                    "op": "add_chart",
+                    "sheet": "Sheet1",
+                    "chart_type": "pie",
+                    "range": "A1:B4",
+                    "anchor": "E20",
+                },
+            ],
+        }
+    )
+    assert added["ok"] is True, added
+
+    initial = await office._excel_read({"path": str(path)})
+    charts = initial["sheets"][0]["charts"]
+    column = next(item for item in charts if item["chart_type"] == "column")
+    pie = next(item for item in charts if item["chart_type"] == "pie")
+    assert column["axis_number_format"] == ""
+    assert column["data_labels_number_format"] == ""
+    assert pie["axis_number_format"] == ""
+    assert pie["data_labels_number_format"] == ""
+
+    labels_on = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_chart_data_labels",
+                    "sheet": "Sheet1",
+                    "index": column["index"],
+                    "show": True,
+                    "show_value": True,
+                }
+            ],
+        }
+    )
+    assert labels_on["ok"] is True, labels_on
+
+    formatted = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_chart_number_format",
+                    "sheet": "Sheet1",
+                    "index": column["index"],
+                    "axis_format": "#,##0.00",
+                    "data_labels_format": "0.0%",
+                }
+            ],
+        }
+    )
+    assert formatted["ok"] is True, formatted
+    read_formatted = await office._excel_read({"path": str(path)})
+    column_formatted = next(
+        item for item in read_formatted["sheets"][0]["charts"] if item["chart_type"] == "column"
+    )
+    assert column_formatted["axis_number_format"] == "#,##0.00"
+    assert column_formatted["data_labels_number_format"] == "0.0%"
+    wb = load_workbook(str(path))
+    chart_obj = wb["Sheet1"]._charts[column["index"]]
+    assert chart_obj.y_axis.numFmt.formatCode == "#,##0.00"
+    assert chart_obj.dLbls.numFmt == "0.0%"
+    assert chart_obj.dLbls.showVal is True
+    wb.close()
+
+    cleared = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_chart_number_format",
+                    "sheet": "Sheet1",
+                    "index": column["index"],
+                    "axis_format": "general",
+                    "data_labels_format": "",
+                }
+            ],
+        }
+    )
+    assert cleared["ok"] is True, cleared
+    read_cleared = await office._excel_read({"path": str(path)})
+    column_cleared = next(
+        item for item in read_cleared["sheets"][0]["charts"] if item["chart_type"] == "column"
+    )
+    assert column_cleared["axis_number_format"] == ""
+    assert column_cleared["data_labels_number_format"] == ""
+
+    before = path.read_bytes()
+    failed = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_chart_number_format",
+                    "sheet": "Sheet1",
+                    "index": column["index"],
+                    "axis_format": "0.00",
+                },
+                {
+                    "op": "set_chart_number_format",
+                    "sheet": "Sheet1",
+                    "index": pie["index"],
+                    "data_labels_format": "0.0%",
+                },
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INVALID_INPUT"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        (
+            {
+                "op": "set_chart_number_format",
+                "sheet": "Sheet1",
+                "index": pie["index"],
+                "axis_format": "0.0%",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_number_format",
+                "sheet": "Sheet1",
+                "index": pie["index"],
+                "data_labels_format": "0.0%",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_chart_number_format", "sheet": "Sheet1", "index": column["index"]},
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_number_format",
+                "sheet": "Sheet1",
+                "index": column["index"],
+                "axis_format": "#,##0",
+                "extra": 1,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_number_format",
+                "sheet": "Sheet1",
+                "index": column["index"],
+                "axis_format": 123,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_number_format",
+                "sheet": "Sheet1",
+                "index": column["index"],
+                "axis_format": "0" * 129,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_number_format",
+                "sheet": "Sheet1",
+                "index": column["index"],
+                "axis_format": "0\n0",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_number_format",
+                "sheet": "Sheet1",
+                "index": 99,
+                "axis_format": "0.0%",
+            },
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {
+                "op": "set_chart_number_format",
+                "sheet": "Missing",
+                "index": 0,
+                "axis_format": "0.0%",
+            },
+            "SHEET_NOT_FOUND",
+        ),
+    ]
+    for op, code in bad_cases:
+        bad = await office._excel_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
 async def test_excel_chart_value_axis(office_dir: Path):
     from openpyxl import load_workbook
 
@@ -9045,6 +9493,211 @@ async def test_excel_chart_position_axes_and_data_labels(office_dir: Path):
     ]
     for op, code in bad_cases:
         bad = await office._excel_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
+async def test_word_section_columns_read_and_edit(office_dir: Path):
+    path = office_dir / "section-columns.docx"
+    created = await office._word_create(
+        {"path": str(path), "title": "分栏排版", "blocks": [{"type": "paragraph", "text": "正文内容"}]}
+    )
+    assert created["ok"] is True, created
+    initial = await office._word_read({"path": str(path)})
+    assert initial["ok"] is True, initial
+    assert initial["sections"][0]["text_columns"] == {
+        "count": 1,
+        "spacing_cm": 1.27,
+        "separator": False,
+    }
+
+    updated = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [{"op": "set_section_columns", "columns": 2, "spacing_cm": 1.5, "separator": True}],
+        }
+    )
+    assert updated["ok"] is True, updated
+    assert updated["section_columns"] == 1
+    after = await office._word_read({"path": str(path)})
+    assert after["sections"][0]["text_columns"] == {"count": 2, "spacing_cm": 1.5, "separator": True}
+
+    spacing_only = await office._word_edit(
+        {"path": str(path), "operations": [{"op": "set_section_columns", "spacing_cm": 0.8}]}
+    )
+    assert spacing_only["ok"] is True, spacing_only
+    after_spacing = await office._word_read({"path": str(path)})
+    assert after_spacing["sections"][0]["text_columns"] == {"count": 2, "spacing_cm": 0.8, "separator": True}
+
+    reset = await office._word_edit({"path": str(path), "operations": [{"op": "set_section_columns", "columns": 1}]})
+    assert reset["ok"] is True, reset
+    after_reset = await office._word_read({"path": str(path)})
+    assert after_reset["sections"][0]["text_columns"] == {"count": 1, "spacing_cm": 0.8, "separator": False}
+
+    from docx import Document
+    from docx.oxml.ns import qn
+
+    two_path = office_dir / "section-columns-two.docx"
+    two_doc = Document()
+    two_doc.add_paragraph("第一节")
+    two_doc.add_section()
+    two_doc.add_paragraph("第二节")
+    two_doc.save(str(two_path))
+    del two_doc
+    scoped = await office._word_edit(
+        {
+            "path": str(two_path),
+            "operations": [
+                {"op": "set_section_columns", "section": 2, "columns": 3, "spacing_cm": 0.6, "separator": True}
+            ],
+        }
+    )
+    assert scoped["ok"] is True, scoped
+    read_two = await office._word_read({"path": str(two_path)})
+    assert read_two["sections"][0]["text_columns"]["count"] == 1
+    assert read_two["sections"][1]["text_columns"] == {"count": 3, "spacing_cm": 0.6, "separator": True}
+
+    all_sections = await office._word_edit(
+        {"path": str(two_path), "operations": [{"op": "set_section_columns", "columns": 2, "separator": False}]}
+    )
+    assert all_sections["ok"] is True, all_sections
+    assert all_sections["section_columns"] == 2
+    read_all = await office._word_read({"path": str(two_path)})
+    assert read_all["sections"][0]["text_columns"] == {"count": 2, "spacing_cm": 1.27, "separator": False}
+    assert read_all["sections"][1]["text_columns"] == {"count": 2, "spacing_cm": 0.6, "separator": False}
+
+    missing_path = office_dir / "section-columns-missing-node.docx"
+    missing_doc = Document()
+    missing_doc.add_paragraph("无分栏节点")
+    missing_sect = missing_doc.sections[0]._sectPr
+    missing_cols = missing_sect.find(qn("w:cols"))
+    assert missing_cols is not None
+    missing_sect.remove(missing_cols)
+    missing_doc.save(str(missing_path))
+    del missing_doc
+    missing_before = await office._word_read({"path": str(missing_path)})
+    assert missing_before["sections"][0]["text_columns"] == {"count": 1, "spacing_cm": 1.27, "separator": False}
+    inserted = await office._word_edit(
+        {
+            "path": str(missing_path),
+            "operations": [{"op": "set_section_columns", "columns": 2, "spacing_cm": 1.27, "separator": True}],
+        }
+    )
+    assert inserted["ok"] is True, inserted
+    missing_after = await office._word_read({"path": str(missing_path)})
+    assert missing_after["sections"][0]["text_columns"] == {"count": 2, "spacing_cm": 1.27, "separator": True}
+
+    before = path.read_bytes()
+    bad_cases = [
+        ({"op": "set_section_columns"}, "INVALID_INPUT"),
+        ({"op": "set_section_columns", "columns": 0}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_section_columns", "columns": 7}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_section_columns", "columns": 1.5}, "INVALID_INPUT"),
+        ({"op": "set_section_columns", "columns": True}, "INVALID_INPUT"),
+        ({"op": "set_section_columns", "columns": "two"}, "INVALID_INPUT"),
+        ({"op": "set_section_columns", "spacing_cm": -0.1}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_section_columns", "spacing_cm": 10.1}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_section_columns", "spacing_cm": True}, "INVALID_INPUT"),
+        ({"op": "set_section_columns", "separator": "yes"}, "INVALID_INPUT"),
+        ({"op": "set_section_columns", "columns": 2, "section": 0}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_section_columns", "columns": 2, "section": 2}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_section_columns", "columns": 2, "num": 2}, "INVALID_INPUT"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._word_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
+async def test_word_insert_section_break_and_columns(office_dir: Path):
+    from docx import Document
+
+    path = office_dir / "section-break.docx"
+    doc = Document()
+    doc.add_paragraph("第一段")
+    doc.add_paragraph("第二段")
+    doc.add_paragraph("第三段")
+    doc.save(str(path))
+    del doc
+
+    initial = await office._word_read({"path": str(path)})
+    assert initial["ok"] is True, initial
+    assert initial["paragraph_count"] == 3
+    assert initial["section_count"] == 1
+    assert initial["sections"][0]["start_type"] == "next_page"
+    assert initial["sections"][0]["text_columns"]["count"] == 1
+
+    appended = await office._word_edit(
+        {"path": str(path), "operations": [{"op": "insert_section_break"}]}
+    )
+    assert appended["ok"] is True, appended
+    assert appended["section_breaks_added"] == 1
+    after_append = await office._word_read({"path": str(path)})
+    assert after_append["paragraph_count"] == 3
+    assert after_append["text"] == "第一段\n第二段\n第三段"
+    assert after_append["section_count"] == 2
+    assert [item["start_type"] for item in after_append["sections"]] == ["next_page", "next_page"]
+
+    styled = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [{"op": "set_section_columns", "section": 2, "columns": 2, "separator": True}],
+        }
+    )
+    assert styled["ok"] is True, styled
+    after_styled = await office._word_read({"path": str(path)})
+    assert after_styled["sections"][0]["text_columns"]["count"] == 1
+    assert after_styled["sections"][1]["text_columns"] == {"count": 2, "spacing_cm": 1.27, "separator": True}
+
+    inserted = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "insert_section_break", "index": 1, "start_type": "continuous"},
+                {"op": "set_section_columns", "section": 2, "columns": 2, "spacing_cm": 0.75, "separator": True},
+            ],
+        }
+    )
+    assert inserted["ok"] is True, inserted
+    assert inserted["section_breaks_added"] == 1
+    assert inserted["section_columns"] == 1
+    after_insert = await office._word_read({"path": str(path)})
+    assert after_insert["paragraph_count"] == 3
+    assert after_insert["text"] == "第一段\n第二段\n第三段"
+    assert after_insert["section_count"] == 3
+    assert [item["start_type"] for item in after_insert["sections"]] == ["next_page", "continuous", "next_page"]
+    assert after_insert["sections"][0]["text_columns"]["count"] == 1
+    assert after_insert["sections"][1]["text_columns"] == {"count": 2, "spacing_cm": 0.75, "separator": True}
+    assert after_insert["sections"][2]["text_columns"] == {"count": 2, "spacing_cm": 1.27, "separator": True}
+
+    odd = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [{"op": "insert_section_break", "start_type": "odd_page"}],
+        }
+    )
+    assert odd["ok"] is True, odd
+    after_odd = await office._word_read({"path": str(path)})
+    assert after_odd["section_count"] == 4
+    assert after_odd["sections"][3]["start_type"] == "odd_page"
+
+    before = path.read_bytes()
+    bad_cases = [
+        ({"op": "insert_section_break", "index": -1}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "insert_section_break", "index": 3}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "insert_section_break", "index": 1.5}, "INVALID_INPUT"),
+        ({"op": "insert_section_break", "index": True}, "INVALID_INPUT"),
+        ({"op": "insert_section_break", "index": "one"}, "INVALID_INPUT"),
+        ({"op": "insert_section_break", "start_type": "new_column"}, "INVALID_INPUT"),
+        ({"op": "insert_section_break", "start_type": 2}, "INVALID_INPUT"),
+        ({"op": "insert_section_break", "type": "next_page"}, "INVALID_INPUT"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._word_edit({"path": str(path), "operations": [op]})
         assert bad["ok"] is False, (op, bad)
         assert bad["errorCode"] == code, (op, bad)
     assert path.read_bytes() == before
