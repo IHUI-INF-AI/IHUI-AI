@@ -9,7 +9,7 @@ import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { FieldError } from '../../components/FieldError'
 import type { AgentEditScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { PageShell } from '../../components/PageShell'
 
 import { TextField } from '../../components/TextField'
@@ -251,7 +251,7 @@ function createStyles(tk: AppThemeTokens) {
     rowCell: { flex: 1, minWidth: 140 },
     toggleRow: {
       ...cardSurface(tk),
-      marginTop: rnSpacing.md,
+      marginTop: rnSpacingFor.cardGap,
       minHeight: 44,
       flexDirection: 'row',
       alignItems: 'center',

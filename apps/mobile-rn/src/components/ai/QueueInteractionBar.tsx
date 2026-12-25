@@ -321,7 +321,7 @@ const styles = StyleSheet.create({
   container: {
     ...cardSurface(tokens),
     marginHorizontal: rnSpacingFor.pagePadX,
-    marginBottom: rnSpacing.xs,
+    marginBottom: rnSpacingFor.cardGap,
     overflow: 'hidden',
   },
   header: {
@@ -363,7 +363,7 @@ const styles = StyleSheet.create({
   guideBtn: {
     minHeight: rnControlHeight.mini,
     borderRadius: 999,
-    paddingHorizontal: rnSpacing['2xs'] + 4,
+    paddingHorizontal: rnSpacing['xs-loose'],
   },
   opBtn: {
     padding: rnSpacing['2xs'],

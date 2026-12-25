@@ -12,7 +12,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { Tappable, cardSurface } from '@ihui/ui-native'
 import { fetchApi } from '@ihui/api-client'
-import { rnRadiusFor, rnSpacing, rnType, FONT_WEIGHTS } from '@ihui/design-tokens'
+import { rnRadiusFor, rnSpacing, rnSpacingFor, rnType, FONT_WEIGHTS } from '@ihui/design-tokens'
 import Loading from './common/Loading'
 import { useI18n } from '../i18n'
 import { tokens } from '../theme/active-tokens'
@@ -150,7 +150,7 @@ export function EduAiMarkingInsight({ tab }: { tab: EduAiMarkingInsightTab }) {
       )
     }
     return (
-      <View style={{ gap: rnSpacing.sm }}>
+      <View style={{ gap: rnSpacingFor.cardGap }}>
         {history.map((rec) => {
           const open = openId === rec.id
           return (
@@ -255,7 +255,7 @@ export function EduAiMarkingInsight({ tab }: { tab: EduAiMarkingInsightTab }) {
 
   if (tab === 'report') {
     return (
-      <View style={{ gap: rnSpacing.sm }}>
+      <View style={{ gap: rnSpacingFor.cardGap }}>
         <View style={[styles.card, cardStyle]}>
           <Text style={{ color: sub, fontSize: rnType.caption.size }}>
             {t('eduMarking.reportPeriod', { days: 30 })}
@@ -326,7 +326,7 @@ export function EduAiMarkingInsight({ tab }: { tab: EduAiMarkingInsightTab }) {
 
   // analysis
   return (
-    <View style={{ gap: rnSpacing.sm }}>
+    <View style={{ gap: rnSpacingFor.cardGap }}>
       <View style={styles.statGrid}>
         {[
           { label: t('eduMarking.analysisTotal'), value: String(insight.totalCount) },
@@ -424,7 +424,11 @@ const styles = StyleSheet.create({
     gap: rnSpacing['2xs'],
   },
   barRow: { gap: rnSpacing['2xs'] },
-  barTrack: { height: 6, borderRadius: rnRadiusFor.chip, overflow: 'hidden' },
-  barFill: { height: 6, borderRadius: rnRadiusFor.chip, backgroundColor: tokens.brand.cta },
+  barTrack: { height: rnSpacing['xs-loose'], borderRadius: rnRadiusFor.chip, overflow: 'hidden' },
+  barFill: {
+    height: rnSpacing['xs-loose'],
+    borderRadius: rnRadiusFor.chip,
+    backgroundColor: tokens.brand.cta,
+  },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

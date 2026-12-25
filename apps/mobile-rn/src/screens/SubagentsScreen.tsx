@@ -263,7 +263,8 @@ export function SubagentsScreen() {
                   queue.map((entry) => (
                     <View
                       key={queueEntryId(entry) || entry.goal}
-                      className="mb-2 p-3" style={cardSurface(tokens)}
+                      className="p-3"
+                      style={[cardSurface(tokens), { marginBottom: rnSpacingFor.cardGap }]}
                     >
                       <View className="flex-row items-center justify-between">
                         <Text className={`flex-1 text-sm ${textPrimary}`} numberOfLines={1}>
@@ -353,11 +354,19 @@ export function SubagentsScreen() {
                 {t('subagents.topologyTitle')}
               </Text>
               {!topology || topology.nodes.length === 0 ? (
-                <EmptyState dense title={t('subagents.emptyTopology')} colorScheme={resolvedTheme} />
+                <EmptyState
+                  dense
+                  title={t('subagents.emptyTopology')}
+                  colorScheme={resolvedTheme}
+                />
               ) : (
                 <>
                   {topology.nodes.map((node) => (
-                    <View key={node.id} className="mb-2 p-3" style={cardSurface(tokens)}>
+                    <View
+                      key={node.id}
+                      className="p-3"
+                      style={[cardSurface(tokens), { marginBottom: rnSpacingFor.cardGap }]}
+                    >
                       <View className="flex-row items-center justify-between">
                         <Text className={`flex-1 text-sm ${textPrimary}`} numberOfLines={1}>
                           {topologyNodeName(node)}

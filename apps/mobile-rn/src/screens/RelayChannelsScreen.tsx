@@ -12,13 +12,7 @@
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useState } from 'react'
-import {
-  FONT_WEIGHTS,
-  rnType,
-  rnRadiusFor,
-  rnSpacing,
-  rnSpacingFor,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import { cardSurface } from '@ihui/ui-native'
 import BlockLoading from '../components/common/Loading'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -130,10 +124,7 @@ export function RelayChannelsScreen({ mode }: { mode: Mode }) {
         <ScrollView contentContainerStyle={styles.list}>
           {mode === 'available'
             ? available.map((row) => (
-                <View
-                  key={row.providerCode}
-                  style={[styles.card, cardSurface(tk)]}
-                >
+                <View key={row.providerCode} style={[styles.card, cardSurface(tk)]}>
                   <Text style={[styles.name, { color: tk.text.primary }]}>{row.channelName}</Text>
                   <Text style={[styles.line, { color: tk.text.secondary }]}>
                     {row.modelCount} 个模型
@@ -147,10 +138,7 @@ export function RelayChannelsScreen({ mode }: { mode: Mode }) {
                 </View>
               ))
             : status.map((row) => (
-                <View
-                  key={row.providerCode}
-                  style={[styles.card, cardSurface(tk)]}
-                >
+                <View key={row.providerCode} style={[styles.card, cardSurface(tk)]}>
                   <View style={styles.rowHead}>
                     <Text style={[styles.name, { color: tk.text.primary }]}>{row.displayName}</Text>
                     <Text style={[styles.badge, { color: STATUS_COLOR[row.status] }]}>
@@ -180,7 +168,7 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.bold,
   },
   subtitle: { fontSize: rnType.bodySm.size },
-  list: { paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacing['sm-loose'] },
+  list: { paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacingFor.cardGap },
   card: {
     borderRadius: rnRadiusFor.card,
     padding: rnSpacing['md-loose'],

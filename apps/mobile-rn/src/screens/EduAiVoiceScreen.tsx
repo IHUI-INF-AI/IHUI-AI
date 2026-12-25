@@ -12,7 +12,14 @@
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { Button, Input, cardSurface } from '@ihui/ui-native'
 import { Phone, PhoneOff } from 'lucide-react-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -240,7 +247,7 @@ const styles = StyleSheet.create({
   body: {
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
-    gap: rnSpacing.md,
+    gap: rnSpacingFor.cardGap,
   },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
   title: {

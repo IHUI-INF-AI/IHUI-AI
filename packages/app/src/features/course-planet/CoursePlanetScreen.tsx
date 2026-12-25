@@ -8,7 +8,14 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BookOpen } from 'lucide-react-native'
 import { BannerCarousel } from '../_shared/BannerCarousel'
 
-import { ICON_SIZES, FONT_WEIGHTS, GLYPH_BOX_SIZES, rnSpacing, rnType } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  GLYPH_BOX_SIZES,
+  rnGeometry,
+  rnSpacing,
+  rnType,
+} from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import type { CoursePlanetFlatCourse, CoursePlanetScreenProps } from '@ihui/types'
 import { AppImage, cardSurface, OptionChip, Tappable, Refreshable } from '@ihui/ui-native'
@@ -377,7 +384,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing['xs-loose'],
       paddingVertical: rnSpacing.sm,
     },
-    menuIcon: { width: 44, height: 44 },
+    menuIcon: { width: rnGeometry.touchTarget, height: rnGeometry.touchTarget },
     menuLabel: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
@@ -410,7 +417,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     courseCover: {
       width: '100%',
-      height: 100,
+      aspectRatio: 7 / 5,
       backgroundColor: tk.surface.muted,
       alignItems: 'center',
       justifyContent: 'center',
@@ -436,7 +443,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.brand.DEFAULT,
     },
     flatBody: {
-      paddingHorizontal: rnSpacing.md,
       paddingTop: rnSpacing.sm,
       paddingBottom: rnSpacing.lg,
     },
@@ -457,7 +463,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     featuredCover: {
       width: '100%',
-      height: 120,
+      aspectRatio: 11 / 6,
       backgroundColor: tk.surface.muted,
       alignItems: 'center',
       justifyContent: 'center',
@@ -494,7 +500,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     flatRowInfo: {
       flex: 1,
-      minHeight: 80,
+      minHeight: rnSpacing['6xl'] + rnSpacing.lg,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
       justifyContent: 'space-between',

@@ -211,7 +211,7 @@ export function CliImportPanel() {
     >
       {error ? <Text className="mb-2 text-xs text-danger-text">{error}</Text> : null}
 
-      <View className="mb-3 p-4" style={cardSurface(tokens)}>
+      <View className="p-4" style={[cardSurface(tokens), { marginBottom: rnSpacingFor.cardGap }]}>
         <Text className="text-sm font-semibold text-foreground">{t('cliImport.sourceTitle')}</Text>
         <Text className="mt-1 text-xs text-muted-foreground">{t('cliImport.sourceHint')}</Text>
         {loading ? (
@@ -235,7 +235,7 @@ export function CliImportPanel() {
         )}
       </View>
 
-      <View className="mb-3 p-4" style={cardSurface(tokens)}>
+      <View className="p-4" style={[cardSurface(tokens), { marginBottom: rnSpacingFor.cardGap }]}>
         <Text className="text-sm font-semibold text-foreground">{t('cliImport.fileTitle')}</Text>
         <Tappable
           onPress={() => void onPickFile()}
@@ -259,7 +259,7 @@ export function CliImportPanel() {
       </View>
 
       {preview ? (
-        <View className="mb-3 p-4" style={cardSurface(tokens)}>
+        <View className="p-4" style={[cardSurface(tokens), { marginBottom: rnSpacingFor.cardGap }]}>
           <View className="flex-row items-center justify-between">
             <Text className="text-sm font-semibold text-foreground">
               {t('cliImport.previewTitle', { count: preview.providers.length })}
@@ -336,10 +336,16 @@ export function CliImportPanel() {
         </View>
       ) : null}
 
-      <View className="mb-3 p-4" style={cardSurface(tokens)}>
+      <View className="p-4" style={[cardSurface(tokens), { marginBottom: rnSpacingFor.cardGap }]}>
         <Text className="text-sm font-semibold text-foreground">{t('cliImport.historyTitle')}</Text>
         {history.length === 0 ? (
-          <EmptyState bare title={t('cliImport.historyEmpty')} colorScheme={resolvedTheme} bareSize="caption" barePadding="sm" />
+          <EmptyState
+            bare
+            title={t('cliImport.historyEmpty')}
+            colorScheme={resolvedTheme}
+            bareSize="caption"
+            barePadding="sm"
+          />
         ) : (
           history.slice(0, 20).map((item) => (
             <View key={item.id} className="mt-2 border-b border-line-divider pb-2">

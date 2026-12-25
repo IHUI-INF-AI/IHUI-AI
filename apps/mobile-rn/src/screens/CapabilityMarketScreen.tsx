@@ -31,13 +31,7 @@ import {
   SearchInput,
   PageShell,
 } from '@ihui/rn-app'
-import {
-  FONT_WEIGHTS,
-  rnRadiusFor,
-  rnSpacing,
-  rnSpacingFor,
-  rnType,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { CapabilityDocList } from '../components/CapabilityDocList'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
@@ -186,10 +180,7 @@ export function CapabilityMarketScreen() {
           ) : (
             <ScrollView contentContainerStyle={styles.list}>
               {items.map((cap) => (
-                <View
-                  key={cap.id}
-                  style={[styles.card, cardSurface(tk)]}
-                >
+                <View key={cap.id} style={[styles.card, cardSurface(tk)]}>
                   <View style={styles.cardHead}>
                     <Text style={[styles.name, { color: tk.text.primary }]} numberOfLines={1}>
                       {cap.name}
@@ -251,7 +242,7 @@ const styles = StyleSheet.create({
   list: {
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
-    gap: rnSpacing['sm-loose'],
+    gap: rnSpacingFor.cardGap,
   },
   card: {
     borderRadius: rnRadiusFor.card,

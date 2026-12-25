@@ -7348,6 +7348,89 @@ def _word_tracked_replace_paragraph(
     return len(matches)
 
 
+def _word_replace_paragraph_text_preserve(paragraph: Any, find: str, replacement: str) -> int:
+    """替换段落文字并尽量保留各 run 的局部字体格式；复杂段落回退到整段重写。"""
+    from docx.oxml.ns import qn
+
+    p_elm = paragraph._p
+    if find not in paragraph.text:
+        return 0
+    runs = [child for child in p_elm if child.tag == qn("w:r")]
+    simple = bool(runs)
+    if simple:
+        for child in p_elm:
+            if child.tag not in {qn("w:pPr"), qn("w:r")}:
+                simple = False
+                break
+    run_infos: list[tuple[Any, str]] = []
+    if simple:
+        for run_elm in runs:
+            inner = [child for child in run_elm if child.tag != qn("w:rPr")]
+            if any(child.tag != qn("w:t") for child in inner):
+                simple = False
+                break
+            run_infos.append((run_elm, "".join(child.text or "" for child in inner)))
+    if not simple:
+        count = paragraph.text.count(find)
+        if count:
+            _set_word_paragraph_text(paragraph, paragraph.text.replace(find, replacement))
+        return count
+    full_text = "".join(text for _, text in run_infos)
+    if find not in full_text:
+        return 0
+    matches: list[tuple[int, int]] = []
+    cursor = 0
+    while True:
+        found = full_text.find(find, cursor)
+        if found < 0:
+            break
+        matches.append((found, found + len(find)))
+        cursor = found + len(find)
+    run_spans: list[tuple[int, int, Any]] = []
+    offset = 0
+    for run_elm, text in run_infos:
+        run_spans.append((offset, offset + len(text), run_elm))
+        offset += len(text)
+    boundaries: set[int] = {0, len(full_text)}
+    for start, end, _ in run_spans:
+        boundaries.add(start)
+        boundaries.add(end)
+    for start, end in matches:
+        boundaries.add(start)
+        boundaries.add(end)
+    ordered = sorted(boundaries)
+
+    def source_run_at(position: int) -> Any:
+        for start, end, run_elm in run_spans:
+            if start <= position < end:
+                return run_elm
+        return runs[-1]
+
+    new_children: list[Any] = []
+    match_index = 0
+    for start, end in zip(ordered, ordered[1:]):
+        while match_index < len(matches) and start >= matches[match_index][1]:
+            match_index += 1
+        piece = full_text[start:end]
+        inside_match = (
+            match_index < len(matches)
+            and matches[match_index][0] <= start
+            and end <= matches[match_index][1]
+        )
+        if inside_match:
+            if end == matches[match_index][1] and replacement:
+                style_run = source_run_at(matches[match_index][0])
+                new_children.append(_word_make_tracked_run(style_run, replacement, False))
+        else:
+            new_children.append(_word_make_tracked_run(source_run_at(start), piece, False))
+    first_run_index = list(p_elm).index(runs[0])
+    for run_elm in runs:
+        p_elm.remove(run_elm)
+    for offset_index, child in enumerate(new_children):
+        p_elm.insert(first_run_index + offset_index, child)
+    return len(matches)
+
+
 def _word_make_deleted_paragraph(
     old_paragraph_elm: Any, text: str, author: str, revision_date: str, rid: int
 ) -> Any:
@@ -8625,8 +8708,7 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 text = para.text
                 if find not in text:
                     return
-                replaced_count += text.count(find)
-                _set_word_paragraph_text(para, text.replace(find, replacement))
+                replaced_count += _word_replace_paragraph_text_preserve(para, find, replacement)
 
             if scope in {"all", "body"}:
                 for para in doc.paragraphs:
@@ -13850,6 +13932,227 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             if not text.strip():
                 return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 缺少 text", operation=op_index)
             _set_ppt_text_frame_text(shape.text_frame, text)
+        elif op == "set_shape_rich_text":
+            from pptx.dml.color import RGBColor
+            from pptx.enum.text import PP_ALIGN
+            from pptx.util import Pt
+
+            slide, err = slide_at(raw_op.get("slide"), op_index)
+            if err:
+                return err
+            shape, err = shape_at(slide, raw_op.get("shape"), op_index)
+            if err:
+                return err
+            if not getattr(shape, "has_text_frame", False):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 目标不是文本框", operation=op_index
+                )
+            allowed_keys = {"op", "slide", "shape", "paragraphs"}
+            unknown_keys = set(raw_op) - allowed_keys
+            if unknown_keys:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 含未知字段: {sorted(unknown_keys)}",
+                    operation=op_index,
+                )
+            raw_paragraphs = raw_op.get("paragraphs")
+            if not isinstance(raw_paragraphs, list) or not raw_paragraphs:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 paragraphs 必须是非空数组",
+                    operation=op_index,
+                )
+            if len(raw_paragraphs) > 50:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 paragraphs 最多 50 段",
+                    operation=op_index,
+                )
+            align_map = {"left": PP_ALIGN.LEFT, "center": PP_ALIGN.CENTER, "right": PP_ALIGN.RIGHT}
+            normalized_paragraphs: list[dict[str, Any]] = []
+            total_chars = 0
+            for paragraph_index, raw_paragraph in enumerate(raw_paragraphs):
+                if not isinstance(raw_paragraph, dict):
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 paragraphs[{paragraph_index}] 必须是对象",
+                        operation=op_index,
+                    )
+                unknown_para_keys = set(raw_paragraph) - {"runs", "align", "level"}
+                if unknown_para_keys:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 paragraphs[{paragraph_index}] 含未知字段: {sorted(unknown_para_keys)}",
+                        operation=op_index,
+                    )
+                raw_runs = raw_paragraph.get("runs")
+                if not isinstance(raw_runs, list) or not raw_runs:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 paragraphs[{paragraph_index}].runs 必须是非空数组",
+                        operation=op_index,
+                    )
+                if len(raw_runs) > 50:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 paragraphs[{paragraph_index}].runs 最多 50 个",
+                        operation=op_index,
+                    )
+                para_align = None
+                if raw_paragraph.get("align") is not None:
+                    align_key = _as_text(raw_paragraph.get("align")).strip().lower()
+                    if align_key not in align_map:
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 paragraphs[{paragraph_index}].align 仅支持 left/center/right",
+                            operation=op_index,
+                        )
+                    para_align = align_map[align_key]
+                para_level = None
+                if raw_paragraph.get("level") is not None:
+                    raw_level = raw_paragraph.get("level")
+                    if isinstance(raw_level, bool) or not isinstance(raw_level, int) or raw_level < 0 or raw_level > 8:
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 paragraphs[{paragraph_index}].level 必须是 0-8 的整数",
+                            operation=op_index,
+                        )
+                    para_level = raw_level
+                normalized_runs: list[dict[str, Any]] = []
+                for run_index, raw_run in enumerate(raw_runs):
+                    if not isinstance(raw_run, dict):
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 paragraphs[{paragraph_index}].runs[{run_index}] 必须是对象",
+                            operation=op_index,
+                        )
+                    unknown_run_keys = set(raw_run) - {
+                        "text",
+                        "bold",
+                        "italic",
+                        "underline",
+                        "color",
+                        "font_size",
+                        "font_name",
+                    }
+                    if unknown_run_keys:
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 paragraphs[{paragraph_index}].runs[{run_index}] 含未知字段: {sorted(unknown_run_keys)}",
+                            operation=op_index,
+                        )
+                    run_text = _as_text(raw_run.get("text"))
+                    if not run_text:
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 paragraphs[{paragraph_index}].runs[{run_index}] 缺少 text",
+                            operation=op_index,
+                        )
+                    total_chars += len(run_text)
+                    if total_chars > 10000:
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的富文本内容总长度不能超过 10000 字",
+                            operation=op_index,
+                        )
+                    normalized_run: dict[str, Any] = {"text": run_text}
+                    for flag_key in ("bold", "italic", "underline"):
+                        if raw_run.get(flag_key) is not None:
+                            if not isinstance(raw_run.get(flag_key), bool):
+                                return _error(
+                                    tool,
+                                    "INVALID_INPUT",
+                                    f"operations[{op_index}] 的 {flag_key} 必须是布尔值",
+                                    operation=op_index,
+                                )
+                            normalized_run[flag_key] = raw_run[flag_key]
+                    if raw_run.get("color") is not None:
+                        run_color = _as_text(raw_run.get("color")).strip().lstrip("#").upper()
+                        if not re.fullmatch(r"[0-9A-F]{6}", run_color):
+                            return _error(
+                                tool,
+                                "INVALID_INPUT",
+                                f"operations[{op_index}] 的 color 必须是 6 位十六进制颜色",
+                                operation=op_index,
+                            )
+                        normalized_run["color"] = run_color
+                    if raw_run.get("font_size") is not None:
+                        raw_font_size = raw_run.get("font_size")
+                        if isinstance(raw_font_size, bool) or not isinstance(raw_font_size, (int, float)):
+                            return _error(
+                                tool,
+                                "INVALID_INPUT",
+                                f"operations[{op_index}] 的 font_size 必须是 6-200 的数字",
+                                operation=op_index,
+                            )
+                        if raw_font_size < 6 or raw_font_size > 200:
+                            return _error(
+                                tool,
+                                "INVALID_INPUT",
+                                f"operations[{op_index}] 的 font_size 需在 6-200 之间（磅）",
+                                operation=op_index,
+                            )
+                        normalized_run["font_size"] = float(raw_font_size)
+                    if raw_run.get("font_name") is not None:
+                        font_name = _as_text(raw_run.get("font_name")).strip()
+                        if not font_name or len(font_name) > 100:
+                            return _error(
+                                tool,
+                                "INVALID_INPUT",
+                                f"operations[{op_index}] 的 font_name 不能为空且不超过 100 字",
+                                operation=op_index,
+                            )
+                        normalized_run["font_name"] = font_name
+                    normalized_runs.append(normalized_run)
+                normalized_paragraphs.append(
+                    {"runs": normalized_runs, "align": para_align, "level": para_level}
+                )
+            text_frame = shape.text_frame
+            while len(text_frame.paragraphs) > 1:
+                extra_paragraph = text_frame.paragraphs[-1]
+                parent_elm = extra_paragraph._p.getparent()
+                if parent_elm is not None:
+                    parent_elm.remove(extra_paragraph._p)
+            for paragraph_index, paragraph_spec in enumerate(normalized_paragraphs):
+                target_paragraph = (
+                    text_frame.paragraphs[0]
+                    if paragraph_index == 0
+                    else text_frame.add_paragraph()
+                )
+                target_paragraph.clear()
+                if paragraph_spec["align"] is not None:
+                    target_paragraph.alignment = paragraph_spec["align"]
+                if paragraph_spec["level"] is not None:
+                    target_paragraph.level = paragraph_spec["level"]
+                for run_spec in paragraph_spec["runs"]:
+                    run = target_paragraph.add_run()
+                    run.text = run_spec["text"]
+                    font = run.font
+                    if "bold" in run_spec:
+                        font.bold = run_spec["bold"]
+                    if "italic" in run_spec:
+                        font.italic = run_spec["italic"]
+                    if "underline" in run_spec:
+                        font.underline = run_spec["underline"]
+                    if "color" in run_spec:
+                        font.color.rgb = RGBColor.from_string(run_spec["color"])
+                    if "font_size" in run_spec:
+                        font.size = Pt(run_spec["font_size"])
+                    if "font_name" in run_spec:
+                        font.name = run_spec["font_name"]
         elif op == "set_shape_style":
             from pptx.dml.color import RGBColor
             from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
@@ -17390,7 +17693,7 @@ def _word_edit_tool() -> MCPTool:
         description=(
             "原地编辑已有 Word(.docx)：先 word_read 看清非空段落 index 与表格索引，再用 operations 批次修改。"
             "支持 replace_paragraph / insert_paragraph / delete_paragraph / append_paragraph / "
-            "replace_text（按原文批量替换，scope 可选 all/body/tables）/ add_table（末尾追加带表头表格）/ delete_table（按 table 索引删除整张表格）/ "
+            "replace_text（按原文批量替换，scope 可选 all/body/tables；段落为普通文本 run 时保留未改动文字的局部字体格式，跨 run 匹配使用首字样式）/ add_table（末尾追加带表头表格）/ delete_table（按 table 索引删除整张表格）/ "
             "add_hyperlink（添加外部链接：url 支持 http/https/mailto，text 可自定义链接文字，index 指定追加到非空段落末尾，缺省新建段落）/ delete_hyperlink（按 word_read 返回的超链接 index 移除链接并保留显示文字）/ "
             "set_paragraph_style（style 段落样式名如 Heading 1/Title/Quote/List Bullet，bold/italic/underline/font_size/font_color/font_name/align，以及段落格式 line_spacing/space_before/space_after/first_line_indent/left_indent/keep_with_next/page_break_before）/ "
             "set_paragraph_shading（给指定非空段落设底纹：index、fill 为 6 位十六进制颜色或 none 清除）/ "
@@ -17511,7 +17814,7 @@ def _ppt_edit_tool() -> MCPTool:
         name=PPT_EDIT_TOOL,
         description=(
             "原地编辑已有 PowerPoint(.pptx)：先用 ppt_read 看清 slide/shape 索引，再用 operations 批次修改。"
-            "支持 set_shape_text（文本框按换行分段，保留首段字体与原项目符号）、"
+            "支持 set_shape_text（文本框按换行分段，保留首段字体与原项目符号）、set_shape_rich_text（设置文本框富文本：paragraphs 段落数组，每段含 runs 运行数组及可选 align/level；每个 run 可设 text 与 bold/italic/underline/color/font_size/font_name，实现同一段落内局部强调）、"
             "set_shape_style（文本框/形状设填充色、填充透明度 fill_transparency 0-100、边框色/粗细/透明度 line_transparency 0-100、边框虚线样式 line_dash 支持 solid/dash/dot/square_dot/round_dot/dash_dot/dash_dot_dot/long_dash/long_dash_dot、阴影开关 shadow、字体色/字号/加粗/斜体、水平与垂直对齐、段落行距 line_spacing 0.5-5、段前/段后间距 space_before/space_after 0-200 磅、项目符号 bullet 布尔值或单个字符与符号颜色 bullet_color，颜色填 none 清除）、"
             "set_table_cell、set_table_cell_style（表格单元格填充色或 none、字体色/字号/加粗/斜体、水平与垂直对齐）、set_table_cell_margins（单元格内边距 margins：left/right/top/bottom 英寸 0-3）、merge_table_cells（合并连续单元格：row/col 起点、row_span/col_span 行数与列数）、set_table_row_height、set_table_column_width、"
             "add_table_row（在指定位置插入或末尾追加行，可设行高与各行初值）、delete_table_row、add_table_column（插入列，可设列宽与各行初值）、delete_table_column、set_notes、"

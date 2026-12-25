@@ -30,7 +30,14 @@ import { FileText, Image as ImageIcon, Library, Music, Video } from 'lucide-reac
 import { FlatList, StyleSheet, Text, View, type ListRenderItem } from 'react-native'
 import { useCallback, useEffect, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
-import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { CloseButton, AppImage, Button, Tappable, cardSurface } from '@ihui/ui-native'
 
 /** 素材类型(文本/图片/视频/音频;doc 保留向后兼容,供 AigcList/Assistant 屏使用) */
@@ -342,7 +349,7 @@ const styles = StyleSheet.create({
   row: {
     ...cardSurface(tokens),
     padding: rnSpacing.md,
-    marginBottom: rnSpacing.sm,
+    marginBottom: rnSpacingFor.cardGap,
   },
   rowWithThumb: {
     flexDirection: 'row',

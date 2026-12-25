@@ -14,22 +14,17 @@
  *   动作失败           → 只挂动作提示,不动列表
  */
 
-import {
-  useMemo,
-} from 'react'
+import { useMemo } from 'react'
 import { RefreshCw } from 'lucide-react-native'
-import { ScrollView,
-  StyleSheet,
-  Text,
-  View } from 'react-native'
-import type { HubInboxView,
-  HubWorkItem } from '@ihui/api-client'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import type { HubInboxView, HubWorkItem } from '@ihui/api-client'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
   rnSpacing,
+  rnSpacingFor,
   rnType,
   rnRadiusFor,
 } from '@ihui/design-tokens'
@@ -135,13 +130,11 @@ export function PersonalHubScreen({
       >
         <View style={styles.composer}>
           <Input
-           
             value={draft}
             onChangeText={onDraftChange}
-           
-           
+
             placeholder={t('hub.placeholder')}
-           
+
             multiline
             maxLength={8000}
           />
@@ -280,7 +273,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
       gap: rnSpacing.xs,
     },
-composerRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
+    composerRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     submitButton: {
       paddingHorizontal: rnSpacing['sm-loose'],
     },
@@ -322,7 +315,7 @@ composerRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     groups: {
       marginTop: rnSpacing.sm,
       paddingBottom: rnSpacing.xl,
-      gap: rnSpacing.sm,
+      gap: rnSpacingFor.cardGap,
     },
     group: {
       ...cardSurface(tk),
