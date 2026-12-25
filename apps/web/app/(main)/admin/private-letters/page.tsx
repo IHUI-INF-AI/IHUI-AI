@@ -36,6 +36,7 @@ interface PrivateLetter {
 export default function PrivateLettersPage() {
   const t = useTranslations('admin.privateLetters')
   const tc = useTranslations('common')
+  const tf = t as unknown as (key: string) => string
   const [detail, setDetail] = React.useState<PrivateLetter | null>(null)
 
   const { data, isLoading, error, refetch } = useQuery({
@@ -87,7 +88,7 @@ export default function PrivateLettersPage() {
           error ? (
             <ErrorState
               dense
-              message="私信记录加载失败"
+              message={tf('loadFailed')}
               hint={toUserFriendlyMessage(error)}
               onRetry={() => void refetch()}
             />
@@ -104,8 +105,8 @@ export default function PrivateLettersPage() {
       <Dialog open={!!detail} onOpenChange={(o) => !o && setDetail(null)}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>私信详情</DialogTitle>
-            <DialogDescription>查看私信完整内容</DialogDescription>
+            <DialogTitle>{tf('detailTitle')}</DialogTitle>
+            <DialogDescription>{tf('detailDesc')}</DialogDescription>
           </DialogHeader>
           {detail && (
             <div className="space-y-3 text-body">
@@ -121,9 +122,9 @@ export default function PrivateLettersPage() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <span className="text-muted-foreground">已读状态：</span>
+                  <span className="text-muted-foreground">{tf('readStatus')}</span>
                   <span className={detail.isRead ? 'text-emerald-600' : 'text-muted-foreground'}>
-                    {detail.isRead ? '已读' : '未读'}
+                    {detail.isRead ? tf('read') : tf('unread')}
                   </span>
                 </div>
                 <div>

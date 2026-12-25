@@ -5,11 +5,14 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { MessageSquare } from 'lucide-react'
 import { Badge, TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import type { ImAdapterConfig, ImGatewayStatus, ImPlatformMeta } from '@ihui/types'
 import type { PlatformStatusView } from './types'
+
+type TFn = (key: string, values?: Record<string, string | number>) => string
 
 interface PlatformListProps {
   platforms: ImPlatformMeta[]
@@ -48,17 +51,17 @@ function buildStatusViews(
   })
 }
 
-const STATE_BADGE: Record<PlatformStatusView['state'], { label: string; className: string }> = {
+const STATE_BADGE: Record<PlatformStatusView['state'], { labelKey: string; className: string }> = {
   enabled: {
-    label: '已启用',
+    labelKey: 'enabled',
     className: 'bg-green-500/10 text-green-700 dark:text-green-400',
   },
   configured: {
-    label: '已配置',
+    labelKey: 'configured',
     className: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
   },
   none: {
-    label: '未配置',
+    labelKey: 'none',
     className: 'bg-muted text-muted-foreground',
   },
 }
@@ -70,6 +73,7 @@ export default function PlatformList({
   selected,
   onSelect,
 }: PlatformListProps) {
+  const t = useTranslations('admin.imPlatformList') as unknown as TFn
   const views = React.useMemo(
     () => buildStatusViews(platforms, adapters, statuses),
     [platforms, adapters, statuses],
@@ -78,13 +82,13 @@ export default function PlatformList({
   if (platforms.length === 0) {
     return (
       <div className="rounded-lg bg-card p-3 text-center text-body text-muted-foreground">
-        暂无平台元数据
+        {t('empty')}
       </div>
     )
   }
 
   return (
-    <nav className="space-y-1" aria-label="IM 平台列表">
+    <nav className="space-y-1" aria-label={t('ariaList')}>
       {views.map((v) => {
         const isSelected = selected === v.platform
         const badge = STATE_BADGE[v.state]
@@ -112,11 +116,11 @@ export default function PlatformList({
                 <MessageSquare className="h-3 w-3" aria-hidden />
                 <span className="tabular-nums">{v.messageCount}</span>
                 <span aria-hidden>·</span>
-                <span>{v.connected ? '已连接' : '未连接'}</span>
+                <span>{v.connected ? t('connected') : t('disconnected')}</span>
               </span>
             </span>
             <Badge variant="outline" className={cn('text-label', badge.className)}>
-              {badge.label}
+              {t(badge.labelKey)}
             </Badge>
           </TapTarget>
         )

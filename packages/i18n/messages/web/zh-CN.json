@@ -5717,7 +5717,13 @@
       "loading": "加载中...",
       "noData": "暂无数据",
       "title": "私信管理",
-      "view": "查看"
+      "view": "查看",
+      "loadFailed": "私信记录加载失败",
+      "detailTitle": "私信详情",
+      "detailDesc": "查看私信完整内容",
+      "readStatus": "已读状态：",
+      "read": "已读",
+      "unread": "未读"
     },
     "projects": {
       "create": "新建项目",
@@ -6288,7 +6294,12 @@
       "statusOff": "停用",
       "statusOn": "启用",
       "title": "敏感词",
-      "total": "共 {total} 条"
+      "total": "共 {total} 条",
+      "categoryDefault": "默认",
+      "categoryPolitics": "时政",
+      "categoryExplicit": "低俗",
+      "categoryAds": "广告",
+      "categoryHarassment": "骚扰"
     },
     "shop": {
       "funds": {
@@ -12486,6 +12497,82 @@
       "stCancelled": "已取消",
       "stRejected": "已拒绝",
       "stRefunded": "已退款"
+    },
+    "themeCreate": {
+      "requiredName": "请输入主题名称",
+      "saveFailed": "保存失败",
+      "title": "创建主题",
+      "previewTitle": "实时预览",
+      "cancel": "取消",
+      "save": "保存"
+    },
+    "ordersPage": {
+      "back": "返回分销中心",
+      "title": "分销订单",
+      "subtitle": "查看佣金订单明细与状态",
+      "loadFailed": "分销订单加载失败",
+      "retry": "重试",
+      "searchPlaceholder": "搜索订单号 / 用户"
+    },
+    "aiModelHealth": {
+      "title": "配置治理",
+      "summary": "{configs} 配置 · {models} 模型 · {providers} provider",
+      "actionable": "{count} 项待处理",
+      "passed": "结构性检查通过",
+      "configId": "配置 ID: {ids}",
+      "empty": "没有发现重复配置、别名冲突、孤儿模型、公开停用或零价等结构性问题。"
+    },
+    "imPlatformList": {
+      "enabled": "已启用",
+      "configured": "已配置",
+      "none": "未配置",
+      "empty": "暂无平台元数据",
+      "ariaList": "IM 平台列表",
+      "connected": "已连接",
+      "disconnected": "未连接"
+    },
+    "eduSignupReport": {
+      "totalSignups": "报名总数",
+      "completed": "已完成",
+      "active": "在学人数",
+      "refunded": "退款人数",
+      "title": "报名统计",
+      "subtitle": "汇总课程报名、完成、在学与退款人数",
+      "back": "返回",
+      "loading": "加载中...",
+      "noEndpoint": "报表接口未配置"
+    },
+    "wechatDeleteAccount": {
+      "deleteFailed": "删除失败",
+      "title": "删除微信账号",
+      "desc": "将同时删除该账号的会话、消息、分析记录与动作审计，且不可恢复。",
+      "confirm": "确认删除「{label}」？",
+      "cancel": "取消",
+      "delete": "删除"
+    },
+    "wechatMomentMedia": {
+      "readFailed": "读取本地媒体失败",
+      "title": "本地媒体",
+      "empty": "该动态没有本地媒体文件。",
+      "viewImage": "查看图片 {name}",
+      "unknownSize": "未知大小",
+      "loading": "加载中",
+      "loadVideo": "加载视频"
+    },
+    "apStoreAccounts": {
+      "desc": "这里只存程序发布平台后台(应用商店、小程序、浏览器商店等)的账号标识与登录入口,不存密码。桌面端用工作区内置浏览器标签打开后台,登录态保存在本机浏览器配置中;打开后每 10 分钟自动发起一次同源保活请求并续期登录 Cookie。平台侧会话过期、风控或要求重新扫码时仍需人工重登一次。",
+      "addAccount": "新增账号",
+      "refresh": "刷新",
+      "emptySuffix": "账号还没写入号池(内置 {count} 个平台可一键补齐)",
+      "seed": "写入内置 {count} 个平台"
+    },
+    "userMutations": {
+      "opSuccess": "操作成功",
+      "userCreated": "用户创建成功",
+      "userDeleted": "用户已删除",
+      "passwordReset": "密码已重置",
+      "teacherAssigned": "已设为教师",
+      "teacherRemoved": "已取消教师角色"
     }
   },
   "connectors": {

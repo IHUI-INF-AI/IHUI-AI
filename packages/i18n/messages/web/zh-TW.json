@@ -5717,7 +5717,13 @@
       "loading": "加載中...",
       "noData": "暫無數據",
       "title": "私信管理",
-      "view": "查看"
+      "view": "查看",
+      "loadFailed": "私訊記錄載入失敗",
+      "detailTitle": "私訊詳情",
+      "detailDesc": "查看私訊完整內容",
+      "readStatus": "已讀狀態：",
+      "read": "已讀",
+      "unread": "未讀"
     },
     "projects": {
       "create": "新建項目",
@@ -6288,7 +6294,12 @@
       "statusOff": "停用",
       "statusOn": "啟用",
       "title": "敏感詞",
-      "total": "共 {total} 條"
+      "total": "共 {total} 條",
+      "categoryDefault": "預設",
+      "categoryPolitics": "時政",
+      "categoryExplicit": "低俗",
+      "categoryAds": "廣告",
+      "categoryHarassment": "騷擾"
     },
     "shop": {
       "funds": {
@@ -12486,6 +12497,82 @@
       "stCancelled": "已取消",
       "stRejected": "已拒絕",
       "stRefunded": "已退款"
+    },
+    "themeCreate": {
+      "requiredName": "請輸入主題名稱",
+      "saveFailed": "儲存失敗",
+      "title": "建立主題",
+      "previewTitle": "即時預覽",
+      "cancel": "取消",
+      "save": "儲存"
+    },
+    "ordersPage": {
+      "back": "返回分銷中心",
+      "title": "分銷訂單",
+      "subtitle": "查看佣金訂單明細與狀態",
+      "loadFailed": "分銷訂單載入失敗",
+      "retry": "重試",
+      "searchPlaceholder": "搜尋訂單號 / 使用者"
+    },
+    "aiModelHealth": {
+      "title": "設定治理",
+      "summary": "{configs} 設定 · {models} 模型 · {providers} provider",
+      "actionable": "{count} 項待處理",
+      "passed": "結構性檢查通過",
+      "configId": "設定 ID: {ids}",
+      "empty": "沒有發現重複設定、別名衝突、孤兒模型、公開停用或零價等結構性問題。"
+    },
+    "imPlatformList": {
+      "enabled": "已啟用",
+      "configured": "已設定",
+      "none": "未設定",
+      "empty": "暫無平台中繼資料",
+      "ariaList": "IM 平台列表",
+      "connected": "已連線",
+      "disconnected": "未連線"
+    },
+    "eduSignupReport": {
+      "totalSignups": "報名總數",
+      "completed": "已完成",
+      "active": "在學人數",
+      "refunded": "退款人數",
+      "title": "報名統計",
+      "subtitle": "彙總課程報名、完成、在學與退款人數",
+      "back": "返回",
+      "loading": "載入中...",
+      "noEndpoint": "報表介面未設定"
+    },
+    "wechatDeleteAccount": {
+      "deleteFailed": "刪除失敗",
+      "title": "刪除微信帳號",
+      "desc": "將同時刪除該帳號的工作階段、訊息、分析記錄與動作審計，且不可復原。",
+      "confirm": "確認刪除「{label}」？",
+      "cancel": "取消",
+      "delete": "刪除"
+    },
+    "wechatMomentMedia": {
+      "readFailed": "讀取本機媒體失敗",
+      "title": "本機媒體",
+      "empty": "該動態沒有本機媒體檔案。",
+      "viewImage": "查看圖片 {name}",
+      "unknownSize": "未知大小",
+      "loading": "載入中",
+      "loadVideo": "載入影片"
+    },
+    "apStoreAccounts": {
+      "desc": "這裡只存程式發布平台後台(應用商店、小程式、瀏覽器商店等)的帳號識別與登入入口,不存密碼。桌面端用工作區內建瀏覽器分頁開啟後台,登入態儲存在本機瀏覽器設定中;開啟後每 10 分鐘自動發起一次同源保活請求並續期登入 Cookie。平台端工作階段過期、風控或要求重新掃碼時仍需人工重新登入一次。",
+      "addAccount": "新增帳號",
+      "refresh": "重新整理",
+      "emptySuffix": "帳號還沒寫入號池(內建 {count} 個平台可一鍵補齊)",
+      "seed": "寫入內建 {count} 個平台"
+    },
+    "userMutations": {
+      "opSuccess": "操作成功",
+      "userCreated": "使用者建立成功",
+      "userDeleted": "使用者已刪除",
+      "passwordReset": "密碼已重設",
+      "teacherAssigned": "已設為教師",
+      "teacherRemoved": "已取消教師角色"
     }
   },
   "connectors": {

@@ -5416,7 +5416,13 @@
       "loading": "Loading...",
       "noData": "No Data",
       "title": "Title",
-      "view": "View"
+      "view": "View",
+      "loadFailed": "Failed to load private messages",
+      "detailTitle": "Message Details",
+      "detailDesc": "View the full message content",
+      "readStatus": "Read status: ",
+      "read": "Read",
+      "unread": "Unread"
     },
     "projects": {
       "create": "New Project",
@@ -5987,7 +5993,12 @@
       "statusOff": "Disabled",
       "statusOn": "Enabled",
       "title": "Sensitive words",
-      "total": "Total {total}"
+      "total": "Total {total}",
+      "categoryDefault": "Default",
+      "categoryPolitics": "Politics",
+      "categoryExplicit": "Vulgar",
+      "categoryAds": "Ads",
+      "categoryHarassment": "Harassment"
     },
     "shop": {
       "funds": {
@@ -12486,6 +12497,82 @@
       "stCancelled": "Cancelled",
       "stRejected": "Rejected",
       "stRefunded": "Refunded"
+    },
+    "themeCreate": {
+      "requiredName": "Please enter a theme name",
+      "saveFailed": "Failed to save",
+      "title": "Create Theme",
+      "previewTitle": "Live Preview",
+      "cancel": "Cancel",
+      "save": "Save"
+    },
+    "ordersPage": {
+      "back": "Back to Distribution Center",
+      "title": "Distribution Orders",
+      "subtitle": "View commission order details and status",
+      "loadFailed": "Failed to load distribution orders",
+      "retry": "Retry",
+      "searchPlaceholder": "Search order no. / user"
+    },
+    "aiModelHealth": {
+      "title": "Config Governance",
+      "summary": "{configs} configs · {models} models · {providers} providers",
+      "actionable": "{count} pending",
+      "passed": "Structural checks passed",
+      "configId": "Config ID: {ids}",
+      "empty": "No structural issues such as duplicate configs, alias conflicts, orphan models, disabled public models or zero pricing were found."
+    },
+    "imPlatformList": {
+      "enabled": "Enabled",
+      "configured": "Configured",
+      "none": "Not configured",
+      "empty": "No platform metadata yet",
+      "ariaList": "IM platform list",
+      "connected": "Connected",
+      "disconnected": "Disconnected"
+    },
+    "eduSignupReport": {
+      "totalSignups": "Total Signups",
+      "completed": "Completed",
+      "active": "Active Learners",
+      "refunded": "Refunded",
+      "title": "Signup Statistics",
+      "subtitle": "Summary of course signups, completions, active learners and refunds",
+      "back": "Back",
+      "loading": "Loading...",
+      "noEndpoint": "Report endpoint not configured"
+    },
+    "wechatDeleteAccount": {
+      "deleteFailed": "Delete failed",
+      "title": "Delete WeChat Account",
+      "desc": "This will also delete the account's conversations, messages, analysis records and action audit, and cannot be recovered.",
+      "confirm": "Delete \"{label}\"?",
+      "cancel": "Cancel",
+      "delete": "Delete"
+    },
+    "wechatMomentMedia": {
+      "readFailed": "Failed to read local media",
+      "title": "Local Media",
+      "empty": "This moment has no local media files.",
+      "viewImage": "View image {name}",
+      "unknownSize": "Unknown size",
+      "loading": "Loading",
+      "loadVideo": "Load video"
+    },
+    "apStoreAccounts": {
+      "desc": "Only account identifiers and login entry points for app publishing platforms (app stores, mini programs, browser stores, etc.) are stored here — never passwords. The desktop app opens the console in a built-in browser tab and keeps the login state in the local browser profile; once open, it sends a same-origin keep-alive request every 10 minutes to renew the login cookie. If the platform session expires, triggers risk control or asks for a new QR scan, you still need to log in manually again.",
+      "addAccount": "Add Account",
+      "refresh": "Refresh",
+      "emptySuffix": "accounts have not been written to the pool yet ({count} built-in platforms can be added in one click)",
+      "seed": "Add {count} built-in platforms"
+    },
+    "userMutations": {
+      "opSuccess": "Operation succeeded",
+      "userCreated": "User created",
+      "userDeleted": "User deleted",
+      "passwordReset": "Password reset",
+      "teacherAssigned": "Set as teacher",
+      "teacherRemoved": "Teacher role removed"
     }
   },
   "connectors": {
