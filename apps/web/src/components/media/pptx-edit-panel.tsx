@@ -3228,11 +3228,10 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                 <Tooltip content={t('addBlankSlide')}>
                   <Button
                     variant="ghost"
-                    size="sm"
+                    size="icon-2xs"
                     onClick={addBlankSlide}
                     aria-label={t('addBlankSlide')}
                     data-testid="pptx-edit-add-slide"
-                    className="h-7 w-7 p-0"
                   >
                     <Plus className="h-3.5 w-3.5" />
                   </Button>
@@ -3240,12 +3239,11 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                 <Tooltip content={t('duplicateSlide')}>
                   <Button
                     variant="ghost"
-                    size="sm"
+                    size="icon-2xs"
                     onClick={duplicateSlide}
                     disabled={!active}
                     aria-label={t('duplicateSlide')}
                     data-testid="pptx-edit-duplicate-slide"
-                    className="h-7 w-7 p-0"
                   >
                     <Copy className="h-3.5 w-3.5" />
                   </Button>
@@ -3253,12 +3251,11 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                 <Tooltip content={t('deleteSlide')}>
                   <Button
                     variant="ghost"
-                    size="sm"
+                    size="icon-2xs"
                     onClick={deleteSlide}
                     disabled={!active || slides.length <= 1}
                     aria-label={t('deleteSlide')}
                     data-testid="pptx-edit-delete-slide"
-                    className="h-7 w-7 p-0"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </Button>
@@ -3266,12 +3263,11 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                 <Tooltip content={t('moveSlideUp')}>
                   <Button
                     variant="ghost"
-                    size="sm"
+                    size="icon-2xs"
                     onClick={() => moveSlide(-1)}
                     disabled={!active || activeNumber <= 1}
                     aria-label={t('moveSlideUp')}
                     data-testid="pptx-edit-move-up"
-                    className="h-7 w-7 p-0"
                   >
                     <ArrowUp className="h-3.5 w-3.5" />
                   </Button>
@@ -3279,12 +3275,11 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                 <Tooltip content={t('moveSlideDown')}>
                   <Button
                     variant="ghost"
-                    size="sm"
+                    size="icon-2xs"
                     onClick={() => moveSlide(1)}
                     disabled={!active || activeNumber >= slides.length}
                     aria-label={t('moveSlideDown')}
                     data-testid="pptx-edit-move-down"
-                    className="h-7 w-7 p-0"
                   >
                     <ArrowDown className="h-3.5 w-3.5" />
                   </Button>
@@ -3367,44 +3362,44 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                     <div className="ml-auto flex items-center gap-1">
                       <Button
                         variant="outline"
-                        size="sm"
+                        size="xs"
                         onClick={addTable}
                         aria-label={t('insertTable')}
                         data-testid="pptx-edit-add-table"
-                        className="h-7 gap-1"
+                        className="gap-1"
                       >
                         <Table2 className="h-3.5 w-3.5" />
                         {t('insertTable')}
                       </Button>
                       <Button
                         variant="outline"
-                        size="sm"
+                        size="xs"
                         onClick={addShape}
                         aria-label={t('insertShape')}
                         data-testid="pptx-edit-add-shape"
-                        className="h-7 gap-1"
+                        className="gap-1"
                       >
                         <Plus className="h-3.5 w-3.5" />
                         {t('insertShape')}
                       </Button>
                       <Button
                         variant="outline"
-                        size="sm"
+                        size="xs"
                         onClick={chooseAddImage}
                         aria-label={t('insertImage')}
                         data-testid="pptx-edit-add-image"
-                        className="h-7 gap-1"
+                        className="gap-1"
                       >
                         <ImagePlus className="h-3.5 w-3.5" />
                         {t('insertImage')}
                       </Button>
                       <Button
                         variant="outline"
-                        size="sm"
+                        size="xs"
                         onClick={addTextBox}
                         aria-label={t('addTextBox')}
                         data-testid="pptx-edit-add-textbox"
-                        className="h-7 gap-1"
+                        className="gap-1"
                       >
                         <Plus className="h-3.5 w-3.5" />
                         {t('addTextBox')}
@@ -3457,9 +3452,9 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                     {slideSizeChanges > 0 ? (
                       <Button
                         variant="ghost"
-                        size="sm"
+                        size="xs"
                         onClick={() => setSlideSizeDraft(null)}
-                        className="ml-auto h-7 gap-1"
+                        className="ml-auto gap-1"
                         data-testid="pptx-edit-slide-size-reset"
                       >
                         <RotateCcw className="h-3.5 w-3.5" />
@@ -3509,10 +3504,10 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                     ) : null}
                     <Button
                       variant="outline"
-                      size="sm"
+                      size="xs"
                       onClick={handleReplaceAll}
                       disabled={!findQuery || findMatchCount === 0}
-                      className="ml-auto h-7 gap-1"
+                      className="ml-auto gap-1"
                       data-testid="pptx-edit-replace-all"
                     >
                       {t('replaceAll')}
@@ -3535,21 +3530,21 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                       <div className="flex items-center gap-1">
                         <Button
                           variant="ghost"
-                          size="sm"
+                          size="xs"
                           onClick={applyBackgroundToAllSlides}
                           data-testid={`pptx-edit-background-apply-all-${activeNumber}`}
-                          className="h-7 gap-1"
+                          className="gap-1"
                         >
                           {t('applyToAllSlides')}
                         </Button>
                         {activeBackgroundModified ? (
                           <Button
                             variant="ghost"
-                            size="sm"
+                            size="xs"
                             onClick={() => setBackgroundDraft(active.key, active.background)}
                             aria-label={t('restoreBackgroundAria')}
                             data-testid={`pptx-edit-background-reset-${activeNumber}`}
-                            className="h-7 gap-1"
+                            className="gap-1"
                           >
                             <RotateCcw className="h-3.5 w-3.5" />
                             {t('restoreOriginalBackground')}
@@ -3619,17 +3614,17 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                       <div className="flex items-center gap-1">
                         <Button
                           variant="ghost"
-                          size="sm"
+                          size="xs"
                           onClick={applyTransitionToAllSlides}
                           data-testid={`pptx-edit-transition-apply-all-${activeNumber}`}
-                          className="h-7 gap-1"
+                          className="gap-1"
                         >
                           {t('applyToAllSlides')}
                         </Button>
                         {activeTransitionModified ? (
                           <Button
                             variant="ghost"
-                            size="sm"
+                            size="xs"
                             onClick={() => {
                               setTransitionDrafts((prev) => {
                                 const next = { ...prev }
@@ -3639,7 +3634,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                             }}
                             aria-label={t('restoreTransitionAria')}
                             data-testid={`pptx-edit-transition-reset-${activeNumber}`}
-                            className="h-7 gap-1"
+                            className="gap-1"
                           >
                             <RotateCcw className="h-3.5 w-3.5" />
                             {t('restoreOriginalTransition')}
@@ -3783,11 +3778,11 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                       {activeNotesModified ? (
                         <Button
                           variant="ghost"
-                          size="sm"
+                          size="xs"
                           onClick={() => setNotesDraft(active.key, active.notes ?? '')}
                           aria-label={t('restoreNotesAria')}
                           data-testid="pptx-edit-notes-reset"
-                          className="h-7 gap-1"
+                          className="gap-1"
                         >
                           <RotateCcw className="h-3.5 w-3.5" />
                           {t('restoreOriginal')}
@@ -3830,21 +3825,19 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                             <div className="flex items-center gap-1">
                               <Button
                                 variant="outline"
-                                size="sm"
+                                size="xs"
                                 onClick={() => distributeShapes('horizontal')}
                                 disabled={active.shapes.length < 3}
                                 data-testid="pptx-edit-distribute-h"
-                                className="h-7"
                               >
                                 {t('distributeHorizontal')}
                               </Button>
                               <Button
                                 variant="outline"
-                                size="sm"
+                                size="xs"
                                 onClick={() => distributeShapes('vertical')}
                                 disabled={active.shapes.length < 3}
                                 data-testid="pptx-edit-distribute-v"
-                                className="h-7"
                               >
                                 {t('distributeVertical')}
                               </Button>
@@ -3929,13 +3922,13 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                     {modified ? (
                                       <Button
                                         variant="ghost"
-                                        size="sm"
+                                        size="xs"
                                         onClick={() => resetShape(shape)}
                                         aria-label={t('restoreShapeStyleAria', {
                                           name: shape.name,
                                         })}
                                         data-testid={`pptx-edit-shape-reset-${activeNumber}-${shape.sourceIndex}`}
-                                        className="h-7 gap-1"
+                                        className="gap-1"
                                       >
                                         <RotateCcw className="h-3.5 w-3.5" />
                                         {t(shape.added ? 'restoreDefault' : 'restoreOriginalStyle')}
@@ -3943,11 +3936,11 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                     ) : null}
                                     <Button
                                       variant="ghost"
-                                      size="sm"
+                                      size="icon-2xs"
                                       onClick={() => deleteShape(shape)}
                                       aria-label={t('deleteShapeAria', { name: shape.name })}
                                       data-testid={`pptx-edit-shape-delete-${activeNumber}-${shape.sourceIndex}`}
-                                      className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive"
+                                      className="text-muted-foreground hover:text-destructive"
                                     >
                                       <Trash2 className="h-3.5 w-3.5" />
                                     </Button>
@@ -4192,21 +4185,19 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                   </label>
                                   <Button
                                     variant={state.flipH ? 'default' : 'outline'}
-                                    size="sm"
+                                    size="xs"
                                     onClick={() => patchShapeDraft(shape, { flipH: !state.flipH })}
                                     aria-label={`${shape.name} ${t('flipHorizontal')}`}
                                     data-testid={`pptx-edit-shape-flip-h-${activeNumber}-${shape.sourceIndex}`}
-                                    className="h-7"
                                   >
                                     {t('flipHorizontal')}
                                   </Button>
                                   <Button
                                     variant={state.flipV ? 'default' : 'outline'}
-                                    size="sm"
+                                    size="xs"
                                     onClick={() => patchShapeDraft(shape, { flipV: !state.flipV })}
                                     aria-label={`${shape.name} ${t('flipVertical')}`}
                                     data-testid={`pptx-edit-shape-flip-v-${activeNumber}-${shape.sourceIndex}`}
-                                    className="h-7"
                                   >
                                     {t('flipVertical')}
                                   </Button>
@@ -4295,19 +4286,17 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                       <span>{t('shapeLayer')}</span>
                                       <Button
                                         variant={state.layer === 'front' ? 'default' : 'outline'}
-                                        size="sm"
+                                        size="xs"
                                         onClick={() => patchShapeDraft(shape, { layer: 'front' })}
                                         data-testid={`pptx-edit-shape-front-${activeNumber}-${shape.sourceIndex}`}
-                                        className="h-7"
                                       >
                                         {t('bringToFront')}
                                       </Button>
                                       <Button
                                         variant={state.layer === 'back' ? 'default' : 'outline'}
-                                        size="sm"
+                                        size="xs"
                                         onClick={() => patchShapeDraft(shape, { layer: 'back' })}
                                         data-testid={`pptx-edit-shape-back-${activeNumber}-${shape.sourceIndex}`}
-                                        className="h-7"
                                       >
                                         {t('sendToBack')}
                                       </Button>
@@ -4371,11 +4360,11 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                 {modified && !image.added ? (
                                   <Button
                                     variant="ghost"
-                                    size="sm"
+                                    size="xs"
                                     onClick={() => resetImage(image)}
                                     aria-label={t('restoreImageAria', { name: image.name })}
                                     data-testid={`pptx-edit-image-reset-${activeNumber}-${image.sourceIndex}`}
-                                    className="h-7 gap-1"
+                                    className="gap-1"
                                   >
                                     <RotateCcw className="h-3.5 w-3.5" />
                                     {t('restoreOriginalImage')}
@@ -4383,21 +4372,21 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                 ) : null}
                                 <Button
                                   variant="ghost"
-                                  size="sm"
+                                  size="xs"
                                   onClick={() => chooseReplaceImage(image)}
                                   aria-label={t('replaceImageAria', { name: image.name })}
                                   data-testid={`pptx-edit-image-replace-${activeNumber}-${image.sourceIndex}`}
-                                  className="h-7 gap-1"
+                                  className="gap-1"
                                 >
                                   {t('replaceImage')}
                                 </Button>
                                 <Button
                                   variant="ghost"
-                                  size="sm"
+                                  size="icon-2xs"
                                   onClick={() => deleteImage(image)}
                                   aria-label={t('deleteImageAria', { name: image.name })}
                                   data-testid={`pptx-edit-image-delete-${activeNumber}-${image.sourceIndex}`}
-                                  className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive"
+                                  className="text-muted-foreground hover:text-destructive"
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />
                                 </Button>
@@ -4508,19 +4497,17 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                 <div className="inline-flex items-center gap-1">
                                   <Button
                                     variant={imageState.layer === 'front' ? 'default' : 'outline'}
-                                    size="sm"
+                                    size="xs"
                                     onClick={() => patchImageDraft(image, { layer: 'front' })}
                                     data-testid={`pptx-edit-image-front-${activeNumber}-${image.sourceIndex}`}
-                                    className="h-7"
                                   >
                                     {t('bringToFront')}
                                   </Button>
                                   <Button
                                     variant={imageState.layer === 'back' ? 'default' : 'outline'}
-                                    size="sm"
+                                    size="xs"
                                     onClick={() => patchImageDraft(image, { layer: 'back' })}
                                     data-testid={`pptx-edit-image-back-${activeNumber}-${image.sourceIndex}`}
-                                    className="h-7"
                                   >
                                     {t('sendToBack')}
                                   </Button>
@@ -4595,11 +4582,11 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                   <Tooltip content={t('deleteTextBox')}>
                                     <Button
                                       variant="ghost"
-                                      size="sm"
+                                      size="icon-2xs"
                                       onClick={() => deleteBlock(block)}
                                       aria-label={t('deleteBlockAria', { name: block.name })}
                                       data-testid={`pptx-edit-delete-block-${activeNumber}-${block.sourceIndex}`}
-                                      className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive"
+                                      className="text-muted-foreground hover:text-destructive"
                                     >
                                       <Trash2 className="h-3.5 w-3.5" />
                                     </Button>
@@ -4781,12 +4768,11 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                               {style.highlight ? (
                                 <Button
                                   variant="ghost"
-                                  size="sm"
+                                  size="icon-2xs"
                                   onClick={() => setBlockStyle(block, { highlight: null })}
                                   aria-label={t('clearHighlightAria', { name: block.name })}
                                   title={t('clearHighlight')}
                                   data-testid={`pptx-edit-highlight-clear-${activeNumber}-${block.sourceIndex}`}
-                                  className="h-7 w-7 p-0"
                                 >
                                   <X className="h-3.5 w-3.5" />
                                 </Button>
@@ -5009,8 +4995,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                             <div className="mb-2 flex flex-wrap items-center gap-1.5">
                               <Button
                                 variant="outline"
-                                size="sm"
-                                className="h-7 gap-1 px-2 text-size-badge"
+                                size="xs"
+                                className="gap-1 px-2 text-size-badge"
                                 onClick={() =>
                                   applyTableOp(table, { kind: 'insertRow', index: selectedRow })
                                 }
@@ -5021,8 +5007,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                               </Button>
                               <Button
                                 variant="outline"
-                                size="sm"
-                                className="h-7 gap-1 px-2 text-size-badge"
+                                size="xs"
+                                className="gap-1 px-2 text-size-badge"
                                 onClick={() =>
                                   applyTableOp(table, { kind: 'insertRow', index: selectedRow + 1 })
                                 }
@@ -5033,8 +5019,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                               </Button>
                               <Button
                                 variant="outline"
-                                size="sm"
-                                className="h-7 gap-1 px-2 text-size-badge"
+                                size="xs"
+                                className="gap-1 px-2 text-size-badge"
                                 onClick={() =>
                                   applyTableOp(table, { kind: 'deleteRow', index: selectedRow })
                                 }
@@ -5045,8 +5031,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                               </Button>
                               <Button
                                 variant="outline"
-                                size="sm"
-                                className="h-7 gap-1 px-2 text-size-badge"
+                                size="xs"
+                                className="gap-1 px-2 text-size-badge"
                                 onClick={() =>
                                   applyTableOp(table, { kind: 'insertCol', index: selectedCol })
                                 }
@@ -5057,8 +5043,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                               </Button>
                               <Button
                                 variant="outline"
-                                size="sm"
-                                className="h-7 gap-1 px-2 text-size-badge"
+                                size="xs"
+                                className="gap-1 px-2 text-size-badge"
                                 onClick={() =>
                                   applyTableOp(table, { kind: 'insertCol', index: selectedCol + 1 })
                                 }
@@ -5069,8 +5055,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                               </Button>
                               <Button
                                 variant="outline"
-                                size="sm"
-                                className="h-7 gap-1 px-2 text-size-badge"
+                                size="xs"
+                                className="gap-1 px-2 text-size-badge"
                                 onClick={() =>
                                   applyTableOp(table, { kind: 'deleteCol', index: selectedCol })
                                 }
@@ -5082,8 +5068,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                               <span className="mx-0.5 h-4 w-px bg-border" aria-hidden />
                               <Button
                                 variant="outline"
-                                size="sm"
-                                className="h-7 gap-1 px-2 text-size-badge"
+                                size="xs"
+                                className="gap-1 px-2 text-size-badge"
                                 onClick={() => mergeCellRight(table)}
                                 data-testid={`pptx-edit-merge-right-${activeNumber}-${table.sourceIndex}`}
                               >
@@ -5091,8 +5077,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                               </Button>
                               <Button
                                 variant="outline"
-                                size="sm"
-                                className="h-7 gap-1 px-2 text-size-badge"
+                                size="xs"
+                                className="gap-1 px-2 text-size-badge"
                                 onClick={() => mergeCellDown(table)}
                                 data-testid={`pptx-edit-merge-down-${activeNumber}-${table.sourceIndex}`}
                               >
@@ -5100,8 +5086,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                               </Button>
                               <Button
                                 variant="outline"
-                                size="sm"
-                                className="h-7 gap-1 px-2 text-size-badge"
+                                size="xs"
+                                className="gap-1 px-2 text-size-badge"
                                 onClick={() => splitTableCell(table)}
                                 data-testid={`pptx-edit-split-cell-${activeNumber}-${table.sourceIndex}`}
                               >
@@ -5591,7 +5577,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                   {modified ? (
                                     <Button
                                       variant="ghost"
-                                      size="sm"
+                                      size="xs"
                                       onClick={() =>
                                         setChartDrafts((prev) => {
                                           const next = { ...prev }
@@ -5600,7 +5586,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                         })
                                       }
                                       data-testid={`pptx-edit-chart-reset-${activeNumber}-${chartIndex}`}
-                                      className="h-7 gap-1"
+                                      className="gap-1"
                                     >
                                       <RotateCcw className="h-3.5 w-3.5" />
                                       {t('restoreOriginal')}
