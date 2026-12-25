@@ -162,8 +162,10 @@ describe('AI 财税工作流', () => {
 
     expect(view.metrics.currentTaskCount).toBe(2)
     expect(view.metrics.pendingTaskCount).toBe(2)
+    expect(view.metrics.currentDraftTaskCount).toBe(1)
     expect(view.metrics.currentDueDate).toBe('2027-01-15')
     expect(view.steps.find((s) => s.key === 'return')?.description).toContain('本期已有 1 项申报表草稿')
+    expect(view.steps.find((s) => s.key === 'submit')?.description).toContain('AI 复核草稿申报表')
   })
 })
 

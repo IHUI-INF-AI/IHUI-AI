@@ -12,9 +12,18 @@
  *   · 只生成草稿，不提交申报、不缴款。
  */
 
+import { and, eq, inArray } from 'drizzle-orm'
+
+import { db } from '../../db/index.js'
+import { finFilingReturn } from '@ihui/database'
 import { getClient } from './ledger-service.js'
 import { listFilingTasks } from './tax-service.js'
-import { generateReturn, getReturn } from './filing-return-service.js'
+import {
+  generateReturn,
+  getReturn,
+  runReturnAutoCheck,
+} from './filing-return-service.js'
+import type { AutoCheckFinding } from './filing-return-auto-check.js'
 import { autoCheckBriefOf, type FinTaxAutoCheckBrief } from './filing-automation-service.js'
 import { selectActionableFilingTasks } from './ai-workflow-service.js'
 import { taxTypeLabel } from './filing-prep-guide.js'
@@ -53,7 +62,37 @@ export interface AiReturnGenerateResult {
   laterCount: number
 }
 
+export interface AiReturnReviewItem {
+  returnId: string
+  taskId: string
+  taxType: string
+  taxTypeName: string
+  period: string
+  formCode: string
+  formName: string
+  version: number
+  status: string
+  ok: boolean
+  errorCount: number
+  warningCount: number
+  manualFilled: number
+  manualTotal: number
+  findings: AutoCheckFinding[]
+  note?: string
+}
+
+export interface AiReturnReviewResult {
+  today: string
+  dueDate: string | null
+  scanned: number
+  passed: number
+  warned: number
+  failed: number
+  items: AiReturnReviewItem[]
+}
+
 const inFlight = new Map<string, Promise<AiReturnGenerateResult>>()
+const reviewInFlight = new Map<string, Promise<AiReturnReviewResult>>()
 
 function messageOf(error: unknown): string {
   if (error instanceof Error && error.message.trim()) return error.message
@@ -150,5 +189,115 @@ async function runGenerateCurrentReturns(params: {
     reused,
     failed,
     laterCount: filingWindow.laterCount,
+  }
+}
+
+/**
+ * 对「本期」的草稿/被驳回申报表逐表重跑自动复核（只读检查并落痕，不改变状态机）。
+ * 复用 filing-return-service.runReturnAutoCheck，不自行重算税额，也不自动提交。
+ */
+export async function reviewCurrentReturns(params: {
+  clientId: string
+  today?: string | undefined
+}): Promise<AiReturnReviewResult> {
+  const existing = reviewInFlight.get(params.clientId)
+  if (existing) return existing
+  const run = runReviewCurrentReturns(params).finally(() => {
+    reviewInFlight.delete(params.clientId)
+  })
+  reviewInFlight.set(params.clientId, run)
+  return run
+}
+
+async function runReviewCurrentReturns(params: {
+  clientId: string
+  today?: string | undefined
+}): Promise<AiReturnReviewResult> {
+  const today = params.today ?? ymd(new Date())
+  await getClient(params.clientId)
+  const taskResult = await listFilingTasks({
+    clientId: params.clientId,
+    includeCompleted: false,
+    limit: 200,
+  })
+  const filingWindow = selectActionableFilingTasks(taskResult.list, today)
+  const taskIds = filingWindow.tasks.map((t) => t.id)
+  if (taskIds.length === 0) {
+    return {
+      today,
+      dueDate: filingWindow.dueDate,
+      scanned: 0,
+      passed: 0,
+      warned: 0,
+      failed: 0,
+      items: [],
+    }
+  }
+
+  const rows = await db
+    .select()
+    .from(finFilingReturn)
+    .where(
+      and(
+        eq(finFilingReturn.clientId, params.clientId),
+        inArray(finFilingReturn.taskId, taskIds),
+        inArray(finFilingReturn.status, ['draft', 'rejected']),
+      ),
+    )
+  const sorted = [...rows].sort(
+    (a, b) =>
+      a.period.localeCompare(b.period) ||
+      a.taxType.localeCompare(b.taxType) ||
+      a.formCode.localeCompare(b.formCode),
+  )
+
+  const items: AiReturnReviewItem[] = []
+  for (const row of sorted) {
+    const base = {
+      returnId: row.id,
+      taskId: row.taskId,
+      taxType: row.taxType,
+      taxTypeName: taxTypeLabel(row.taxType),
+      period: row.period,
+      formCode: row.formCode,
+      formName: row.formName,
+      version: row.version,
+      status: row.status,
+    }
+    try {
+      const check = await runReturnAutoCheck(row.id)
+      items.push({
+        ...base,
+        ok: check.ok,
+        errorCount: check.errorCount,
+        warningCount: check.warningCount,
+        manualFilled: check.manualFilled,
+        manualTotal: check.manualTotal,
+        findings: check.findings,
+      })
+    } catch (error) {
+      items.push({
+        ...base,
+        ok: false,
+        errorCount: 1,
+        warningCount: 0,
+        manualFilled: 0,
+        manualTotal: 0,
+        findings: [],
+        note: messageOf(error),
+      })
+    }
+  }
+
+  const passed = items.filter((i) => i.ok).length
+  const warned = items.filter((i) => i.ok && i.warningCount > 0).length
+  return {
+    today,
+    dueDate: filingWindow.dueDate,
+    scanned: items.length,
+    passed,
+    warned,
+    failed: items.length - passed,
+    items,
   }
 }
