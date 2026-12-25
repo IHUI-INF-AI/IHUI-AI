@@ -8570,10 +8570,56 @@ def _word_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             break
 
     tables_out: list[list[list[str]]] = []
+    table_borders_out: list[dict[str, dict[str, Any]]] = []
     if include_tables:
         for table in doc.tables[:50]:
             rows = [[cell.text.strip() for cell in row.cells] for row in table.rows]
             tables_out.append(rows)
+            borders_map: dict[str, dict[str, Any]] = {}
+            try:
+                tbl_pr_element = table._tbl.tblPr
+                tbl_borders_element = (
+                    tbl_pr_element.find(qn("w:tblBorders")) if tbl_pr_element is not None else None
+                )
+                if tbl_borders_element is not None:
+                    side_map = {
+                        "top": "top",
+                        "left": "left",
+                        "bottom": "bottom",
+                        "right": "right",
+                        "insideH": "inside_horizontal",
+                        "insideV": "inside_vertical",
+                    }
+                    for child in list(tbl_borders_element):
+                        local_name = child.tag.split("}")[-1]
+                        side_name = side_map.get(local_name)
+                        if side_name is None:
+                            continue
+                        border_val = child.get(qn("w:val"))
+                        if not border_val:
+                            continue
+                        if border_val.lower() in {"nil", "none"}:
+                            borders_map[side_name] = {"style": "none"}
+                            continue
+                        side_info: dict[str, Any] = {"style": border_val}
+                        size_raw = child.get(qn("w:sz"))
+                        if size_raw:
+                            try:
+                                side_info["size"] = round(int(size_raw) / 8, 2)
+                            except (TypeError, ValueError):
+                                pass
+                        color_raw = child.get(qn("w:color"))
+                        side_info["color"] = (color_raw or "auto").upper()
+                        space_raw = child.get(qn("w:space"))
+                        if space_raw:
+                            try:
+                                side_info["space"] = int(space_raw)
+                            except (TypeError, ValueError):
+                                pass
+                        borders_map[side_name] = side_info
+            except Exception:  # noqa: BLE001
+                borders_map = {}
+            table_borders_out.append(borders_map)
 
     images_out: list[dict[str, Any]] = []
     for shape_index, shape in enumerate(doc.inline_shapes):
@@ -8813,6 +8859,7 @@ def _word_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         paragraph_count=len(paragraphs),
         paragraphs=paragraphs,
         tables=tables_out,
+        table_borders=table_borders_out,
         table_count=len(doc.tables),
         images=images_out,
         image_count=len(images_out),
@@ -8854,14 +8901,17 @@ def _word_body_paragraphs(doc: Any) -> list[Any]:
 
 
 def _parse_word_borders(
-    raw_borders: Any, tool: str, op_index: int
+    raw_borders: Any,
+    tool: str,
+    op_index: int,
+    sides: tuple[str, ...] = ("top", "left", "bottom", "right"),
 ) -> tuple[dict[str, dict[str, str] | None] | None, dict[str, Any] | None]:
-    """解析段落/页面边框参数：side -> 样式属性 或 None（清除），失败返回错误。"""
+    """解析段落/页面/表格边框参数：side -> 样式属性 或 None（清除），失败返回错误。"""
     if not isinstance(raw_borders, dict) or not raw_borders:
         return None, _error(
             tool, "INVALID_INPUT", f"operations[{op_index}] 的 borders 必须是非空对象", operation=op_index
         )
-    side_order = ["top", "left", "bottom", "right"]
+    side_order = list(sides)
     unknown_sides = set(raw_borders) - set(side_order)
     if unknown_sides:
         return None, _error(
@@ -9725,6 +9775,7 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             "add_table_column",
             "set_table_cell_style",
             "set_table_cell_borders",
+            "set_table_borders",
             "set_table_column_width",
             "set_table_row_height",
             "set_table_alignment",
@@ -10439,6 +10490,76 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                         break
                 if not inserted:
                     tc_pr.append(new_tc_borders)
+            elif op == "set_table_borders":
+                from docx.oxml import OxmlElement
+                from docx.oxml.ns import qn
+
+                parsed_borders, err = _parse_word_borders(
+                    raw_op.get("borders"),
+                    tool,
+                    op_index,
+                    sides=(
+                        "top",
+                        "left",
+                        "bottom",
+                        "right",
+                        "inside_horizontal",
+                        "inside_vertical",
+                    ),
+                )
+                if err:
+                    return err
+                assert parsed_borders is not None
+                xml_side_order = ["top", "left", "bottom", "right", "insideH", "insideV"]
+                xml_side_map = {
+                    "top": "top",
+                    "left": "left",
+                    "bottom": "bottom",
+                    "right": "right",
+                    "inside_horizontal": "insideH",
+                    "inside_vertical": "insideV",
+                }
+                tbl_pr = table._tbl.tblPr
+                existing_tbl_borders = tbl_pr.find(qn("w:tblBorders"))
+                existing_children: dict[str, Any] = {}
+                if existing_tbl_borders is not None:
+                    for child in list(existing_tbl_borders):
+                        local_name = child.tag.split("}")[-1]
+                        if local_name in xml_side_order:
+                            existing_children[local_name] = child
+                    tbl_pr.remove(existing_tbl_borders)
+                for side, spec in parsed_borders.items():
+                    xml_side = xml_side_map[side]
+                    edge = OxmlElement(f"w:{xml_side}")
+                    if spec is None:
+                        edge.set(qn("w:val"), "nil")
+                    else:
+                        edge.set(qn("w:val"), spec["val"])
+                        edge.set(qn("w:sz"), spec["sz"])
+                        edge.set(qn("w:space"), spec["space"])
+                        edge.set(qn("w:color"), spec["color"])
+                    existing_children[xml_side] = edge
+                new_tbl_borders = OxmlElement("w:tblBorders")
+                for xml_side in xml_side_order:
+                    if xml_side in existing_children:
+                        new_tbl_borders.append(existing_children[xml_side])
+                insert_before_tags = {
+                    "w:shd",
+                    "w:tblLayout",
+                    "w:tblCellMar",
+                    "w:tblLook",
+                    "w:tblCaption",
+                    "w:tblDescription",
+                    "w:tblPrChange",
+                }
+                inserted = False
+                for child in list(tbl_pr):
+                    if child.tag in {qn(tag) for tag in insert_before_tags}:
+                        child.addprevious(new_tbl_borders)
+                        inserted = True
+                        break
+                if not inserted:
+                    tbl_pr.append(new_tbl_borders)
             elif op == "set_table_column_width":
                 from docx.oxml import OxmlElement
                 from docx.oxml.ns import qn
@@ -18194,7 +18315,7 @@ def _word_edit_tool() -> MCPTool:
             "delete_image（按 index 0 起序号删除内联图片）/ "
             "replace_table_cell / append_table_row / insert_table_row / delete_table_row / add_table_column（按位置插入列，可设列宽与各行初始值）/ delete_table_column / "
             "set_table_cell_style（表格单元格字体、加粗/斜体、字号、颜色、底纹填充、水平/垂直对齐，fill 填 none 清除底纹）/ "
-            "set_table_cell_borders（设置单元格四边边框：borders 对象按 top/left/bottom/right 指定，样式 single/double/dashed/dotted/thick 或 none，size 磅 0.25-6，color 十六进制）/ "
+            "set_table_cell_borders（设置单元格四边边框：borders 对象按 top/left/bottom/right 指定，样式 single/double/dashed/dotted/thick 或 none，size 磅 0.25-6，color 十六进制）/ set_table_borders（设置整张表格边框：borders 对象可按 top/left/bottom/right/inside_horizontal/inside_vertical 指定，样式与单元格一致，size 磅 0.25-6，space 0-31，color 十六进制，未列出的边保持原样；word_read 返回 table_borders 列表）/ "
             "插入分页符（insert_page_break：可用 index 指定插在对应非空段落之前，缺省追加末尾）/ "
             "insert_table_of_contents（在文档中插入自动目录域：levels 目录层级 1-6 默认 3，title 目录标题默认“目录”（传空字符串不生成标题），index 指定插在对应非空段落之前、缺省追加末尾；写入后设置打开文档时自动更新目录域）/ "
             "merge_table_cells（合并 Word 表格矩形区域单元格：table、row/col 起始行列（从 0 起）、row_span 行数默认 1、col_span 列数默认 1，至少合并 2 个单元格；保留被合并单元格中的文字并写入 gridSpan/vMerge，当前仅支持无合并单元格的表格）/ "
