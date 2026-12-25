@@ -1217,6 +1217,216 @@ async def test_excel_edit_sort_and_remove_duplicates(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_excel_edit_find_replace_validation_and_conditional_format(office_dir: Path):
+    path = office_dir / "smart-ops.xlsx"
+    created = await office._excel_write(
+        {
+            "path": str(path),
+            "rows": [
+                ["名称", "类别", "金额"],
+                ["苹果 Pro", "水果", 120],
+                ["苹果", "水果", 80],
+                ["香蕉", "水果", 250],
+                ["牛奶", "乳品", 60],
+                ["苹果", "水果", 80],
+            ],
+        }
+    )
+    assert created["ok"] is True, created
+
+    result = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "find_replace",
+                    "sheet": "Sheet1",
+                    "range": "A2:A6",
+                    "find": "苹果",
+                    "replace": "红苹果",
+                    "whole_cell": True,
+                },
+                {
+                    "op": "find_replace",
+                    "sheet": "Sheet1",
+                    "range": "B2:B6",
+                    "find": "水果",
+                    "replace": "果蔬",
+                },
+                {"op": "find_replace", "find": "苹果 pro", "replace": "苹果Pro", "match_case": False},
+                {"op": "set_data_validation", "sheet": "Sheet1", "range": "B2:B6", "type": "list", "source": "水果,蔬菜"},
+                {
+                    "op": "set_data_validation",
+                    "sheet": "Sheet1",
+                    "range": "C2:C6",
+                    "type": "whole",
+                    "operator": "between",
+                    "formula1": "0",
+                    "formula2": "10000",
+                    "prompt_title": "金额",
+                    "prompt": "请输入 0-10000 的整数",
+                    "error_title": "金额不合法",
+                    "error": "金额超出范围",
+                },
+                {
+                    "op": "set_conditional_format",
+                    "sheet": "Sheet1",
+                    "range": "C2:C6",
+                    "rule": "cellIs",
+                    "operator": "greaterThan",
+                    "value1": 100,
+                    "fill": "FDE9E7",
+                    "font_color": "C0392B",
+                    "bold": True,
+                },
+                {
+                    "op": "set_conditional_format",
+                    "sheet": "Sheet1",
+                    "range": "A2:A6",
+                    "rule": "duplicate",
+                    "fill": "FFF2CC",
+                },
+                {
+                    "op": "set_conditional_format",
+                    "sheet": "Sheet1",
+                    "range": "B2:B6",
+                    "rule": "textContains",
+                    "text": "果蔬",
+                    "font_color": "1F4E79",
+                },
+                {
+                    "op": "set_conditional_format",
+                    "sheet": "Sheet1",
+                    "range": "C2:C6",
+                    "rule": "colorScale",
+                    "low_color": "F8696B",
+                    "mid_color": "FFEB84",
+                    "high_color": "63BE7B",
+                },
+                {
+                    "op": "set_conditional_format",
+                    "sheet": "Sheet1",
+                    "range": "C2:C6",
+                    "rule": "dataBar",
+                    "color": "638EC6",
+                },
+            ],
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["applied"] == 10
+    assert result["replaced"] == 7
+
+    from openpyxl import load_workbook
+
+    wb = load_workbook(path)
+    ws = wb["Sheet1"]
+    assert [ws[f"A{r}"].value for r in range(1, 7)] == ["名称", "苹果Pro", "红苹果", "香蕉", "牛奶", "红苹果"]
+    assert [ws[f"B{r}"].value for r in range(1, 7)] == ["类别", "果蔬", "果蔬", "果蔬", "乳品", "果蔬"]
+
+    dvs = ws.data_validations.dataValidation
+    list_dv = next(d for d in dvs if d.type == "list")
+    assert list_dv.formula1 == '"水果,蔬菜"'
+    assert "B2:B6" in str(list_dv.sqref)
+    assert list_dv.showDropDown is False
+    assert list_dv.allow_blank is True
+    whole_dv = next(d for d in dvs if d.type == "whole")
+    assert whole_dv.operator == "between"
+    assert whole_dv.formula1 == "0" and whole_dv.formula2 == "10000"
+    assert whole_dv.promptTitle == "金额"
+    assert whole_dv.errorTitle == "金额不合法"
+    assert "C2:C6" in str(whole_dv.sqref)
+
+    by_range = {str(cf.sqref): cf.rules for cf in ws.conditional_formatting}
+    cell_rule = next(r for r in by_range["C2:C6"] if r.type == "cellIs")
+    assert cell_rule.operator == "greaterThan"
+    assert cell_rule.formula == ["100"]
+    assert cell_rule.dxf.font.b is True
+    assert (cell_rule.dxf.font.color.rgb or "").endswith("C0392B")
+    assert any(
+        (color or "").endswith("FDE9E7")
+        for color in (cell_rule.dxf.fill.bgColor.rgb, cell_rule.dxf.fill.fgColor.rgb)
+    )
+    dup_rule = next(r for r in by_range["A2:A6"] if r.type == "expression")
+    assert dup_rule.formula == ["COUNTIF($A$2:$A$6,A2)>1"]
+    text_rule = next(r for r in by_range["B2:B6"] if r.type == "expression")
+    assert 'SEARCH("果蔬",B2)' in text_rule.formula[0]
+    assert any(r.type == "colorScale" for r in by_range["C2:C6"])
+    assert any(r.type == "dataBar" for r in by_range["C2:C6"])
+    wb.close()
+
+    before = path.read_bytes()
+    failed = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "find_replace", "find": "苹果", "replace": "梨"},
+                {"op": "set_data_validation", "sheet": "Sheet1", "range": "B2:B6", "type": "list", "source": []},
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INVALID_INPUT"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        ({"op": "find_replace", "find": ""}, "INVALID_INPUT"),
+        ({"op": "find_replace", "find": "x", "range": "A1:A2"}, "INVALID_INPUT"),
+        ({"op": "find_replace", "find": "x", "whole_cell": "yes"}, "INVALID_INPUT"),
+        ({"op": "find_replace", "find": "x", "replace": 1}, "INVALID_INPUT"),
+        ({"op": "set_data_validation", "sheet": "Sheet1", "range": "B2:B6", "type": "bad", "formula1": "1"}, "INVALID_INPUT"),
+        ({"op": "set_data_validation", "sheet": "Sheet1", "range": "B2:B6", "type": "list"}, "INVALID_INPUT"),
+        ({"op": "set_data_validation", "sheet": "Sheet1", "range": "B2:B6", "type": "list", "source": ["a,b"]}, "INVALID_INPUT"),
+        (
+            {
+                "op": "set_data_validation",
+                "sheet": "Sheet1",
+                "range": "C2:C6",
+                "type": "whole",
+                "operator": "between",
+                "formula1": "1",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_data_validation",
+                "sheet": "Sheet1",
+                "range": "C2:C6",
+                "type": "whole",
+                "operator": "near",
+                "formula1": "1",
+            },
+            "INVALID_INPUT",
+        ),
+        ({"op": "set_conditional_format", "sheet": "Sheet1", "range": "C2:C6", "rule": "bad", "fill": "FFFFFF"}, "INVALID_INPUT"),
+        (
+            {"op": "set_conditional_format", "sheet": "Sheet1", "range": "C2:C6", "rule": "cellIs", "fill": "FFFFFF"},
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_conditional_format",
+                "sheet": "Sheet1",
+                "range": "C2:C6",
+                "rule": "cellIs",
+                "operator": "between",
+                "value1": 1,
+                "fill": "FFFFFF",
+            },
+            "INVALID_INPUT",
+        ),
+        ({"op": "set_conditional_format", "sheet": "Sheet1", "range": "C2:C6", "rule": "duplicate"}, "INVALID_INPUT"),
+        ({"op": "set_conditional_format", "sheet": "Sheet1", "range": "B2:B6", "rule": "textContains", "fill": "FFFFFF"}, "INVALID_INPUT"),
+        ({"op": "set_conditional_format", "sheet": "Sheet1", "range": "B2:B6", "rule": "formula", "fill": "FFFFFF"}, "INVALID_INPUT"),
+        ({"op": "set_conditional_format", "sheet": "Sheet1", "range": "C2:C6", "rule": "dataBar", "color": "xyz"}, "INVALID_INPUT"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._excel_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+
+
+@pytest.mark.asyncio
 async def test_word_read_indexes_and_edit_paragraphs_tables(office_dir: Path):
     path = office_dir / "editable.docx"
     assert (
