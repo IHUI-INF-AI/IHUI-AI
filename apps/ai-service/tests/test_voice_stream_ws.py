@@ -20,6 +20,8 @@ from __future__ import annotations
 
 import asyncio
 import json
+import threading
+import time
 
 import pytest
 from fastapi import FastAPI
@@ -64,7 +66,11 @@ def client(monkeypatch):
     monkeypatch.setattr(voice_stream, "_direct_stream", _fake_direct)
     monkeypatch.setattr(voice_stream, "_tts", _fake_tts)
     monkeypatch.setattr(voice_stream, "_new_thread", _fake_thread)
-    return TestClient(_make_app())
+    voice_stream._VOICE_PENDING_TURNS.clear()
+    # 用上下文形式让同一测试内的多条 WS 共用同一事件循环,断线后脱离的旧回合才能继续跑。
+    with TestClient(_make_app()) as test_client:
+        yield test_client
+    voice_stream._VOICE_PENDING_TURNS.clear()
 
 
 def test_requires_auth(monkeypatch):
@@ -590,6 +596,132 @@ def test_unknown_text_frame_reports_error(client):
         ws.send_json({"type": "whatever"})
         err = ws.receive_json()
         assert err["type"] == "error" and err["stage"] == "protocol"
+
+
+def test_disconnect_while_generating_replays_reply_on_same_thread(client, monkeypatch):
+    """生成中连接断开:服务端不取消该轮,重连带回同一 threadId 时补齐完整回复。"""
+    tid = "th_resume_done"
+    started = threading.Event()
+    release = threading.Event()
+
+    async def _slow_direct(thread_id: str, text: str, user_id: str, role_id: int):
+        started.set()
+        while not release.is_set():
+            await asyncio.sleep(0.01)
+        yield "断线前已经开始的第一段。"
+        yield "断线后继续说完的第二段。"
+
+    monkeypatch.setattr(voice_stream, "_direct_stream", _slow_direct)
+    monkeypatch.setattr(voice_stream, "_FILLER_DELAY_SECONDS", 30)
+    monkeypatch.setattr(voice_stream, "_FILLER_SECOND_DELAY_SECONDS", 60)
+
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        ws.receive_json()  # ready
+        ws.send_json({"type": "start", "threadId": tid, "autoCommit": False})
+        assert ws.receive_json() == {"type": "started", "threadId": tid}
+        ws.send_json({"type": "text", "text": "断线测试"})
+        assert ws.receive_json()["type"] == "stt"
+        assert started.wait(2), "生成器没有启动"
+
+    deadline = time.time() + 2
+    sink = None
+    while time.time() < deadline:
+        sink = voice_stream._VOICE_PENDING_TURNS.get(tid)
+        if sink is not None and not sink.attached:
+            break
+        time.sleep(0.01)
+    assert sink is not None and not sink.attached
+
+    release.set()
+    deadline = time.time() + 2
+    while time.time() < deadline and not sink.done:
+        time.sleep(0.01)
+    assert sink.done, "断线后生成应继续完成并暂存"
+
+    seen: list[dict] = []
+    audio_count = 0
+    with client.websocket_connect("/api/voice/stream?token=t") as ws2:
+        ws2.receive_json()  # ready
+        ws2.send_json({"type": "start", "threadId": tid})
+        assert ws2.receive_json() == {"type": "started", "threadId": tid}
+        while True:
+            msg = ws2.receive()
+            assert msg.get("type") == "websocket.send", f"连接提前关闭: {msg}"
+            if msg.get("text"):
+                ev = json.loads(msg["text"])
+                seen.append(ev)
+                if ev["type"] == "turn_end":
+                    break
+            elif msg.get("bytes"):
+                audio_count += 1
+                assert msg["bytes"] == b"ID3-fake-mp3"
+    finals = [e for e in seen if e["type"] == "final"]
+    assert len(finals) == 1
+    assert "第一段" in finals[0]["text"] and "第二段" in finals[0]["text"]
+    assert audio_count >= 1
+    assert seen[-1]["type"] == "turn_end"
+    assert tid not in voice_stream._VOICE_PENDING_TURNS
+
+
+def test_reconnect_attaches_running_turn_and_streams_remaining_chunks(client, monkeypatch):
+    """重连赶上仍在一轮生成:先接上管线,后续音频与 final 直接续送到新连接。"""
+    tid = "th_resume_live"
+    waiting = threading.Event()
+    release = threading.Event()
+
+    async def _gated_direct(thread_id: str, text: str, user_id: str, role_id: int):
+        yield "前半句先到。"
+        waiting.set()
+        while not release.is_set():
+            await asyncio.sleep(0.01)
+        yield "后半句重连后继续。"
+
+    monkeypatch.setattr(voice_stream, "_direct_stream", _gated_direct)
+    monkeypatch.setattr(voice_stream, "_FILLER_DELAY_SECONDS", 30)
+    monkeypatch.setattr(voice_stream, "_FILLER_SECOND_DELAY_SECONDS", 60)
+
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        ws.receive_json()  # ready
+        ws.send_json({"type": "start", "threadId": tid, "autoCommit": False})
+        assert ws.receive_json() == {"type": "started", "threadId": tid}
+        ws.send_json({"type": "text", "text": "进行中续接"})
+        assert ws.receive_json()["type"] == "stt"
+        assert waiting.wait(2), "生成器没有进入等待点"
+
+    deadline = time.time() + 2
+    sink = None
+    while time.time() < deadline:
+        sink = voice_stream._VOICE_PENDING_TURNS.get(tid)
+        if sink is not None and not sink.attached:
+            break
+        time.sleep(0.01)
+    assert sink is not None and not sink.attached and not sink.done
+
+    seen: list[dict] = []
+    audio_count = 0
+    with client.websocket_connect("/api/voice/stream?token=t") as ws2:
+        ws2.receive_json()  # ready
+        ws2.send_json({"type": "start", "threadId": tid})
+        assert ws2.receive_json() == {"type": "started", "threadId": tid}
+        assert sink.attached, "重连 start 应接管仍在生成的回合"
+        release.set()
+        while True:
+            msg = ws2.receive()
+            assert msg.get("type") == "websocket.send", f"连接提前关闭: {msg}"
+            if msg.get("text"):
+                ev = json.loads(msg["text"])
+                seen.append(ev)
+                if ev["type"] == "turn_end":
+                    break
+            elif msg.get("bytes"):
+                audio_count += 1
+                assert msg["bytes"] == b"ID3-fake-mp3"
+    finals = [e for e in seen if e["type"] == "final"]
+    assert len(finals) == 1
+    assert "后半句重连后继续" in finals[0]["text"]
+    assert audio_count >= 1
+    assert seen[-1]["type"] == "turn_end"
+    assert tid not in voice_stream._VOICE_PENDING_TURNS
 
 
 def test_close_marks_session_closed(client):
