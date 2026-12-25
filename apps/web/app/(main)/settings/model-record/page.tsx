@@ -33,6 +33,7 @@ import {
   TableHead,
   TableCell,
   Button,
+  NativeSelect,
 } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import type { SelectHTMLAttributes } from 'react'
@@ -260,7 +261,7 @@ export default function ModelRecordPage() {
               aria-label={t('modelRecordSearchPlaceholder')}
               wrapperClassName="min-w-[160px] flex-1"
             />
-            <select
+            <NativeSelect
               value={kind}
               onChange={onKindChange}
               className="h-9 rounded-md border border-input bg-background px-3 text-body outline-none"
@@ -269,8 +270,8 @@ export default function ModelRecordPage() {
               <option value="">{t('modelRecordKindAll')}</option>
               <option value={KIND_RECOMMEND}>{t('modelRecordKindRecommend')}</option>
               <option value={KIND_DEEP}>{t('modelRecordKindDeep')}</option>
-            </select>
-            <select
+            </NativeSelect>
+            <NativeSelect
               value={batch}
               onChange={onBatchChange}
               className="h-9 max-w-[200px] rounded-md border border-input bg-background px-3 text-body outline-none"
@@ -282,7 +283,7 @@ export default function ModelRecordPage() {
                   {b}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
             <Button type="submit" size="default" className="px-3 text-label">
               <Search className="h-4 w-4" />
               {t('modelRecordSearch')}

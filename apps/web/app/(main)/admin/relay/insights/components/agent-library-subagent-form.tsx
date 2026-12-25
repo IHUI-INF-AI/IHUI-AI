@@ -9,7 +9,7 @@ import { useTranslations } from 'next-intl'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Loader2, Plus } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
-import { Button, Input, Label } from '@ihui/ui-react'
+import { Button, Input, Label, NativeSelect, Textarea } from '@ihui/ui-react'
 import {
   LIBRARY_QUERY_KEY,
   libraryRequest,
@@ -131,7 +131,7 @@ export function AgentLibrarySubagentForm({
       </div>
       <div className="space-y-1">
         <Label htmlFor="lib-subagent-prompt">{t('promptLabel')}</Label>
-        <textarea
+        <Textarea
           id="lib-subagent-prompt"
           value={form.prompt}
           onChange={(e) => set({ prompt: e.target.value })}
@@ -142,7 +142,7 @@ export function AgentLibrarySubagentForm({
       <div className="grid gap-2 min-[640px]:grid-cols-3">
         <div className="space-y-1">
           <Label htmlFor="lib-subagent-effort">{t('effortLabel')}</Label>
-          <select
+          <NativeSelect
             id="lib-subagent-effort"
             value={form.effort}
             onChange={(e) => set({ effort: e.target.value })}
@@ -153,7 +153,7 @@ export function AgentLibrarySubagentForm({
                 {v || t('default')}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </div>
         <div className="space-y-1">
           <Label htmlFor="lib-subagent-skills">{t('skillsLabel')}</Label>

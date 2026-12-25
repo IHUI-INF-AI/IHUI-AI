@@ -10,7 +10,7 @@ import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Globe2, Loader2 } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
-import { Button, Input } from '@ihui/ui-react'
+import { Button, Input, NativeSelect } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { LIBRARY_QUERY_KEY, libraryRequest, type LibraryMarketItem } from './agent-library-types'
 import type { LibraryScanReport } from './agent-library-scan-types'
@@ -149,7 +149,7 @@ export function AgentLibraryRemoteMarket() {
 
       {activeUrl ? (
         <div className="flex flex-wrap items-center gap-2">
-          <select
+          <NativeSelect
             value={kind}
             onChange={(e) => setKind(e.target.value)}
             className="h-8 rounded-lg border border-line-container bg-background px-2 text-label"
@@ -161,7 +161,7 @@ export function AgentLibraryRemoteMarket() {
                 {t(labelKey)}
               </option>
             ))}
-          </select>
+          </NativeSelect>
           <SearchInput
             value={q}
             onChange={(e) => setQ(e.target.value)}

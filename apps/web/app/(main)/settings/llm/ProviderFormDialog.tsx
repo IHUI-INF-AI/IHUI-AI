@@ -40,6 +40,7 @@ import {
   SelectTrigger,
   SelectValue,
   Switch,
+  Textarea,
 } from '@ihui/ui-react'
 import { PasswordInput } from '@/components/ui/password-input'
 import { llmProtocolI18nKey, pickLlmTemplateConfig } from '@ihui/shared/utils/llm-templates'
@@ -518,7 +519,7 @@ export function ProviderFormDialog({
 
                 <div className="space-y-1.5">
                   <Label htmlFor="description">{t('description')}</Label>
-                  <textarea
+                  <Textarea
                     id="description"
                     value={form.description}
                     onChange={(e) => setForm({ ...form, description: e.target.value })}

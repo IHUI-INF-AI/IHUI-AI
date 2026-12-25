@@ -10,7 +10,7 @@ import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Download, Loader2, Plus, Trash2 } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
-import { Button, Input, Label, Switch } from '@ihui/ui-react'
+import { Button, Input, Label, Switch, Textarea } from '@ihui/ui-react'
 import { libraryRequest, type LibraryStatus } from './agent-library-types'
 import { makeLibraryRefreshHandler } from './agent-library-refresh'
 import type { LibraryScanList, LibraryScanReport } from './agent-library-scan-types'
@@ -105,9 +105,7 @@ export function AgentLibrarySkills({
     <section className="space-y-3" data-testid="agent-library-skills">
       <div>
         <h3 className="text-body font-medium">{t('title')}</h3>
-        <p className="text-label text-muted-foreground">
-          {t('desc')}
-        </p>
+        <p className="text-label text-muted-foreground">{t('desc')}</p>
         <ScanLegend off={status.skillCheckOff === true} hasWarnings={hasWarnings} />
       </div>
 
@@ -137,7 +135,9 @@ export function AgentLibrarySkills({
                 </div>
                 <p className="text-label text-muted-foreground">{s.description || t('noDesc')}</p>
                 {s.source && (
-                  <p className="truncate text-label text-muted-foreground">{t('sourceLabel', { source: s.source })}</p>
+                  <p className="truncate text-label text-muted-foreground">
+                    {t('sourceLabel', { source: s.source })}
+                  </p>
                 )}
               </div>
               <div className="flex items-center gap-1.5">
@@ -184,7 +184,7 @@ export function AgentLibrarySkills({
         </div>
         <div className="space-y-1">
           <Label htmlFor="lib-skill-content">{t('contentLabel')}</Label>
-          <textarea
+          <Textarea
             id="lib-skill-content"
             value={content}
             onChange={(e) => setContent(e.target.value)}
@@ -206,9 +206,7 @@ export function AgentLibrarySkills({
         <p className="text-body font-medium">{t('installTitle')}</p>
         <div className="flex flex-wrap items-end gap-2">
           <div className="min-w-60 flex-1 space-y-1">
-            <Label htmlFor="lib-skill-source">
-              {t('sourceLabelInput')}
-            </Label>
+            <Label htmlFor="lib-skill-source">{t('sourceLabelInput')}</Label>
             <Input
               id="lib-skill-source"
               value={source}

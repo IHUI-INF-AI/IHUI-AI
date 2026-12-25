@@ -54,6 +54,7 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
+  Textarea,
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { CategoryTabBar } from '@/components/layout/CategoryTabBar'
@@ -354,7 +355,7 @@ export default function WorkflowDetailPage() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="edit-desc">{t('detail.description')}</Label>
-              <textarea
+              <Textarea
                 id="edit-desc"
                 value={editDesc}
                 onChange={(e) => setEditDesc(e.target.value)}
@@ -668,9 +669,7 @@ export default function WorkflowDetailPage() {
               </div>
             </div>
             {saveStepsMut.isError && (
-              <div className="form-error">
-                {toUserFriendlyMessage(saveStepsMut.error)}
-              </div>
+              <div className="form-error">{toUserFriendlyMessage(saveStepsMut.error)}</div>
             )}
             <WorkflowEditor steps={editorSteps} onChange={setEditorSteps} />
           </div>

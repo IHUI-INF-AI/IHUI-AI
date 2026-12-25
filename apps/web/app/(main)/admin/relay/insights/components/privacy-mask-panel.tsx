@@ -7,7 +7,7 @@ import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Loader2, ShieldCheck, ShieldOff } from 'lucide-react'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Button, Card, CardContent, Textarea } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { apiFailureToError, toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
 
@@ -120,8 +120,8 @@ export function PrivacyMaskPanel() {
             <div className="rounded-xs bg-muted/40 p-2">
               <div className="font-medium">{t('builtinTitle')}</div>
               <div className="text-muted-foreground">
-                {t(s.builtinModel.enabled ? 'enabledState' : 'disabledState')} · {s.builtinModel.version} ·{' '}
-                {t('threshold', { threshold: s.builtinModel.threshold })}
+                {t(s.builtinModel.enabled ? 'enabledState' : 'disabledState')} ·{' '}
+                {s.builtinModel.version} · {t('threshold', { threshold: s.builtinModel.threshold })}
               </div>
               <div className="text-muted-foreground">
                 {t('coverage', { kinds: s.builtinModel.featureKinds.join(' / ') || '—' })}
@@ -135,20 +135,33 @@ export function PrivacyMaskPanel() {
                   : t('notConfigured')}
               </div>
               {s.externalLocalModel.error ? (
-                <div className="text-destructive">{t('configError', { error: s.externalLocalModel.error })}</div>
+                <div className="text-destructive">
+                  {t('configError', { error: s.externalLocalModel.error })}
+                </div>
               ) : null}
             </div>
             <div className="rounded-xs bg-muted/40 p-2 md:col-span-2">
               <div className="font-medium">{t('policyTitle')}</div>
               {s.policy ? (
                 <div className="text-muted-foreground">
-                  {t('policySummary', { action: actionLabel(s.policy.defaultAction), rules: s.policy.customRuleTags.length, literals: s.policy.neverLiteralCount, regexes: s.policy.neverRegexCount })}
+                  {t('policySummary', {
+                    action: actionLabel(s.policy.defaultAction),
+                    rules: s.policy.customRuleTags.length,
+                    literals: s.policy.neverLiteralCount,
+                    regexes: s.policy.neverRegexCount,
+                  })}
                   <div className="mt-1 break-all">
-                    {t('categoryActions', { actions: Object.entries(s.policy.actions).map(([k, v]) => `${k}=${actionLabel(v)}`).join(t('listSep')) })}
+                    {t('categoryActions', {
+                      actions: Object.entries(s.policy.actions)
+                        .map(([k, v]) => `${k}=${actionLabel(v)}`)
+                        .join(t('listSep')),
+                    })}
                   </div>
                 </div>
               ) : (
-                <div className="text-destructive">{t('policyLoadFailed', { error: s.policyError ?? t('unknownError') })}</div>
+                <div className="text-destructive">
+                  {t('policyLoadFailed', { error: s.policyError ?? t('unknownError') })}
+                </div>
               )}
             </div>
           </div>
@@ -156,7 +169,7 @@ export function PrivacyMaskPanel() {
 
         <div className="space-y-2">
           <div className="text-label font-medium">{t('tryTitle')}</div>
-          <textarea
+          <Textarea
             value={sample}
             onChange={(e) => setSample(e.target.value)}
             rows={3}
@@ -174,8 +187,14 @@ export function PrivacyMaskPanel() {
           {preview ? (
             <div className="space-y-1 rounded-md bg-muted/40 p-2 text-label">
               <div className="font-medium">
-                {t('resultHead', { hits: preview.hits, distinct: preview.distinct, kinds: preview.kinds.join(t('enumSep')) || t('none') })}
-                {preview.blocked ? t('resultBlocked', { labels: preview.blockedLabels.join(t('enumSep')) }) : ''}
+                {t('resultHead', {
+                  hits: preview.hits,
+                  distinct: preview.distinct,
+                  kinds: preview.kinds.join(t('enumSep')) || t('none'),
+                })}
+                {preview.blocked
+                  ? t('resultBlocked', { labels: preview.blockedLabels.join(t('enumSep')) })
+                  : ''}
                 {preview.warnings > 0 ? t('resultWarnings', { count: preview.warnings }) : ''}
                 {preview.roundTripOk ? t('resultRoundTripOk') : t('resultRoundTripBad')}
               </div>

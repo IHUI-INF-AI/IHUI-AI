@@ -11,7 +11,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Activity, HeartPulse, RefreshCw, Trash2, TriangleAlert } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle, NativeSelect } from '@ihui/ui-react'
 import { deleteHealthRecord, type HealthOverviewResult } from '@ihui/api-client'
 import {
   HEALTH_METRIC_BY_KEY,
@@ -223,7 +223,7 @@ export function HealthTracker({
                 <Activity className="h-4 w-4 text-primary" aria-hidden />
                 <CardTitle className="text-base">{t('trendTitle')}</CardTitle>
               </div>
-              <select
+              <NativeSelect
                 aria-label={t('metricLabel')}
                 value={trendMetric}
                 onChange={(e) => setTrendMetric(e.target.value as HealthMetricKey)}
@@ -234,7 +234,7 @@ export function HealthTracker({
                     {HEALTH_METRIC_BY_KEY[k].zhName}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </CardHeader>
             <CardContent>
               {records.some((r) => r.metric === trendMetric && typeof r.value === 'number') ? (

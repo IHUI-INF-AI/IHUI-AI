@@ -55,6 +55,7 @@ import { masterApi } from './master-api'
 import { isDispatchFailed, isOwnUnread } from '@ihui/shared/agent-teams'
 import { createClientId } from '@/lib/client-id'
 import { createDateFormatter } from '@/lib/date-format'
+import { NativeSelect } from '@ihui/ui-react'
 
 const TIME_FORMAT = createDateFormatter('zh-CN', 'monthNumericDayTime')
 
@@ -99,11 +100,12 @@ function inboxPerson(
   return agentNames[id] || id
 }
 
-const INBOX_KIND_KEY: Record<string, 'teamsKindMessage' | 'teamsKindHandoff' | 'teamsKindSystem'> = {
-  message: 'teamsKindMessage',
-  handoff: 'teamsKindHandoff',
-  system: 'teamsKindSystem',
-}
+const INBOX_KIND_KEY: Record<string, 'teamsKindMessage' | 'teamsKindHandoff' | 'teamsKindSystem'> =
+  {
+    message: 'teamsKindMessage',
+    handoff: 'teamsKindHandoff',
+    system: 'teamsKindSystem',
+  }
 
 /** 派单与全队研讨由后台智能体写回，团队通讯每 5 秒静默拉一次最新流水。 */
 const INBOX_POLL_MS = 5000
@@ -295,13 +297,13 @@ export function MasterTeamsPanel({
         // 派单已受理，真实执行在后台跑（2026-12-08 起不再把长任务压在这次请求里）。
         // 这台开发机的浏览器里组件内定时器不可靠，所以不假装"会自己冒出来"：
         // 直接把「看回复」按钮留给用户，点一下就取最新时间线。
-        setNotice(
-          t('teamsNoticePending', { name: agentNames[msgPick] || t('teamsKindAgent') }),
-        )
+        setNotice(t('teamsNoticePending', { name: agentNames[msgPick] || t('teamsKindAgent') }))
       } else if (sent.dispatch.state === 'completed') {
         setNotice(t('teamsNoticeCompleted'))
       } else if (sent.dispatch.state === 'failed') {
-        setNotice(t('teamsNoticeFailed', { reason: sent.dispatch.error || t('teamsReasonUnknown') }))
+        setNotice(
+          t('teamsNoticeFailed', { reason: sent.dispatch.error || t('teamsReasonUnknown') }),
+        )
       } else {
         setNotice(t('teamsNoticeNoRun', { reason: sent.dispatch.reason || t('teamsReasonNotMet') }))
       }
@@ -331,7 +333,9 @@ export function MasterTeamsPanel({
       })
       const state = result.discussion?.state
       if (state === 'failed') {
-        setInboxError(t('teamsDiscussFailed', { reason: result.discussion?.reason ?? t('teamsKnowUnknown') }))
+        setInboxError(
+          t('teamsDiscussFailed', { reason: result.discussion?.reason ?? t('teamsKnowUnknown') }),
+        )
       } else if (state === 'skipped') {
         setNotice(result.discussion?.reason ?? t('teamsDiscussNoStart'))
       } else {
@@ -555,8 +559,13 @@ export function MasterTeamsPanel({
               <div className="min-w-0">
                 <p className="text-size-strong leading-6 text-master-ink">{selected.team.name}</p>
                 <p className="mt-1 text-size-label text-master-ink-subtle">
-                  {selected.team.status === 'active' ? t('teamsStatusActive') : t('teamsStatusDissolved')}
-                  {t('teamsMetaLine', { count: selected.memberCount, time: formatTime(selected.team.createdAt) })}
+                  {selected.team.status === 'active'
+                    ? t('teamsStatusActive')
+                    : t('teamsStatusDissolved')}
+                  {t('teamsMetaLine', {
+                    count: selected.memberCount,
+                    time: formatTime(selected.team.createdAt),
+                  })}
                 </p>
               </div>
               {selected.team.status === 'active' && (
@@ -608,7 +617,7 @@ export function MasterTeamsPanel({
 
             {selected.team.status === 'active' && (
               <div className="mt-2 flex items-center gap-2">
-                <select
+                <NativeSelect
                   value={agentPick}
                   onChange={(event) => setAgentPick(event.target.value)}
                   aria-label={t('teamsAddSelectAria')}
@@ -620,7 +629,7 @@ export function MasterTeamsPanel({
                       {option.name}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
                 <button
                   type="button"
                   disabled={!agentPick || memberBusy}
@@ -683,7 +692,7 @@ export function MasterTeamsPanel({
               (agentMembers.length > 0 ? (
                 <>
                   <div className="mt-2 flex items-center gap-2">
-                    <select
+                    <NativeSelect
                       value={msgPick}
                       onChange={(event) => setMsgPick(event.target.value)}
                       aria-label={t('teamsRecipientAria')}
@@ -695,7 +704,7 @@ export function MasterTeamsPanel({
                           {memberName(member, selected.team.ownerId, agentNames, t)}
                         </option>
                       ))}
-                    </select>
+                    </NativeSelect>
                     <input
                       value={msgText}
                       onChange={(event) => setMsgText(event.target.value)}
@@ -748,9 +757,7 @@ export function MasterTeamsPanel({
                       {t('teamsLetExecute')}
                     </label>
                     <span className="text-size-body-sm text-master-ink-faint">
-                      {msgDispatch
-                        ? t('teamsExecuteHintOn')
-                        : t('teamsExecuteHintOff')}
+                      {msgDispatch ? t('teamsExecuteHintOn') : t('teamsExecuteHintOff')}
                     </span>
                   </div>
                 </>
@@ -802,7 +809,7 @@ export function MasterTeamsPanel({
                   const discussionSummary =
                     entry.payload.teamDiscussionSummary === true ||
                     entry.payload.teamDiscussionSummary === 'true'
-  const kindKey = INBOX_KIND_KEY[entry.kind]
+                  const kindKey = INBOX_KIND_KEY[entry.kind]
                   return (
                     <li
                       key={entry.id}
@@ -830,7 +837,9 @@ export function MasterTeamsPanel({
                           >
                             {dispatchFailed
                               ? t('teamsDispatchFailed')
-                              : (kindKey ? t(kindKey) : entry.kind)}
+                              : kindKey
+                                ? t(kindKey)
+                                : entry.kind}
                           </span>
                         </span>
                         <span className="flex shrink-0 items-center gap-2 text-size-body-sm text-master-ink-faint">
@@ -867,7 +876,9 @@ export function MasterTeamsPanel({
                         <p className="mt-1 break-all text-master-ink-muted">
                           {t('teamsArtifactPrefix')}
                           {artifactPath}
-                          {sizeBytes !== null ? t('teamsSizeInline', { size: formatBytes(sizeBytes) }) : ''}
+                          {sizeBytes !== null
+                            ? t('teamsSizeInline', { size: formatBytes(sizeBytes) })
+                            : ''}
                         </p>
                       )}
                     </li>
@@ -888,11 +899,7 @@ export function MasterTeamsPanel({
         <ConfirmDialog
           open={confirmDissolve}
           title={t('teamsDissolveTitle')}
-          description={
-            selected
-              ? t('teamsDissolveDesc', { name: selected.team.name })
-              : undefined
-          }
+          description={selected ? t('teamsDissolveDesc', { name: selected.team.name }) : undefined}
           confirmText={t('teamsDissolveConfirm')}
           variant="destructive"
           onCancel={() => setConfirmDissolve(false)}
@@ -964,15 +971,15 @@ export function MasterTeamsPanel({
         )}
 
         {loading && rows.length === 0 && !error && (
-          <p className="mt-8 text-center text-size-label text-master-ink-faint">{t('teamsLoadingTeams')}</p>
+          <p className="mt-8 text-center text-size-label text-master-ink-faint">
+            {t('teamsLoadingTeams')}
+          </p>
         )}
 
         {!loading && rows.length === 0 && !error && (
           <div className="mt-8 rounded-lg border border-dashed border-master-soft-4 px-4 py-8 text-center">
             <p className="text-size-label text-master-ink-muted">{t('teamsEmptyTitle')}</p>
-            <p className="mt-1 text-size-label text-master-ink-faint">
-              {t('teamsEmptyBody')}
-            </p>
+            <p className="mt-1 text-size-label text-master-ink-faint">{t('teamsEmptyBody')}</p>
           </div>
         )}
 
@@ -990,13 +997,17 @@ export function MasterTeamsPanel({
                   <p className="text-size-strong font-semibold leading-6 text-master-ink">
                     {overviewMembers}
                   </p>
-                  <p className="text-size-body-sm text-master-ink-subtle">{t('teamsStatMembers')}</p>
+                  <p className="text-size-body-sm text-master-ink-subtle">
+                    {t('teamsStatMembers')}
+                  </p>
                 </div>
                 <div>
                   <p className="text-size-strong font-semibold leading-6 text-master-ink">
                     {overviewDissolved}
                   </p>
-                  <p className="text-size-body-sm text-master-ink-subtle">{t('teamsStatDissolved')}</p>
+                  <p className="text-size-body-sm text-master-ink-subtle">
+                    {t('teamsStatDissolved')}
+                  </p>
                 </div>
               </div>
               <button
@@ -1035,7 +1046,10 @@ export function MasterTeamsPanel({
                     </span>
                     <span className="mt-0.5 block text-size-body-sm text-master-ink-subtle">
                       {active ? t('teamsStatusActive') : t('teamsStatusDissolved')}
-                      {t('teamsMetaLine', { count: row.memberCount, time: formatTime(row.team.createdAt) })}
+                      {t('teamsMetaLine', {
+                        count: row.memberCount,
+                        time: formatTime(row.team.createdAt),
+                      })}
                     </span>
                   </span>
                   {active && (

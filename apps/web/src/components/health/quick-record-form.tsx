@@ -13,7 +13,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Loader2, Plus } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
-import { Button } from '@ihui/ui-react'
+import { Button, NativeSelect } from '@ihui/ui-react'
 import { createHealthRecord } from '@ihui/api-client'
 import { HEALTH_METRICS, HEALTH_METRIC_BY_KEY, type HealthMetricKey } from '@ihui/shared/health'
 
@@ -78,7 +78,7 @@ export function QuickRecordForm({ onCreated }: QuickRecordFormProps) {
   return (
     <div className="space-y-2">
       <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-        <select
+        <NativeSelect
           aria-label={t('metricLabel')}
           value={metric}
           onChange={(e) => setMetric(e.target.value as HealthMetricKey)}
@@ -90,7 +90,7 @@ export function QuickRecordForm({ onCreated }: QuickRecordFormProps) {
               {m.unit ? `（${m.unit}）` : ''}
             </option>
           ))}
-        </select>
+        </NativeSelect>
         {def.text ? (
           <input
             aria-label={t('valueLabel')}

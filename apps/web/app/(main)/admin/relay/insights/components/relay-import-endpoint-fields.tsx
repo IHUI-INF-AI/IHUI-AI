@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‍‌​​‌​‌​‍​‌​‌​‌​‌‍‌​‌‌‌​‌‍‍‌​‌​‌​‌​​‌​​‌​‍​‌​‍​​‌‍‍‌​​​‌‌‍‌​‌‌​‌⁠
 'use client'
 
-import { Input, Label } from '@ihui/ui-react'
+import { Input, Label, NativeSelect, Textarea } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import type { RelayImportGeneratorForm } from './relay-import-types'
 
@@ -31,7 +31,7 @@ export function RelayImportEndpointFields({ form, patch }: Props) {
     <>
       <div className="space-y-1 md:col-span-2">
         <Label htmlFor="relay-gen-models">{t('modelsLabel')}</Label>
-        <textarea
+        <Textarea
           id="relay-gen-models"
           value={form.models}
           onChange={(e) => patch({ models: e.target.value })}
@@ -98,7 +98,7 @@ export function RelayImportEndpointFields({ form, patch }: Props) {
       </div>
       <div className="space-y-1">
         <Label htmlFor="relay-gen-balance-method">{t('balanceMethodLabel')}</Label>
-        <select
+        <NativeSelect
           id="relay-gen-balance-method"
           value={form.balanceMethod}
           onChange={(e) => patch({ balanceMethod: e.target.value === 'POST' ? 'POST' : 'GET' })}
@@ -106,7 +106,7 @@ export function RelayImportEndpointFields({ form, patch }: Props) {
         >
           <option value="GET">GET</option>
           <option value="POST">POST</option>
-        </select>
+        </NativeSelect>
       </div>
     </>
   )

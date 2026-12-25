@@ -38,6 +38,8 @@ import {
   Input,
   Label,
   Switch,
+  NativeSelect,
+  Textarea,
 } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 
@@ -358,7 +360,7 @@ export function ModelFormDialog({ open, provider, model, onClose, onSaved }: Pro
                 <Label htmlFor="respFmt" className="text-label">
                   {tParams('responseFormat')}
                 </Label>
-                <select
+                <NativeSelect
                   id="respFmt"
                   value={form.params.responseFormat ?? 'text'}
                   onChange={(e) =>
@@ -371,7 +373,7 @@ export function ModelFormDialog({ open, provider, model, onClose, onSaved }: Pro
                 >
                   <option value="text">text</option>
                   <option value="json_object">json_object</option>
-                </select>
+                </NativeSelect>
               </div>
             </div>
 
@@ -380,7 +382,7 @@ export function ModelFormDialog({ open, provider, model, onClose, onSaved }: Pro
               <Label htmlFor="systemPrompt" className="text-label">
                 {tParams('systemPrompt')}
               </Label>
-              <textarea
+              <Textarea
                 id="systemPrompt"
                 value={form.params.systemPrompt ?? ''}
                 onChange={(e) => updateParam('systemPrompt', e.target.value)}
@@ -396,7 +398,7 @@ export function ModelFormDialog({ open, provider, model, onClose, onSaved }: Pro
                 <Label htmlFor="advancedJson" className="text-label">
                   {t('defaultParams')} (JSON)
                 </Label>
-                <textarea
+                <Textarea
                   id="advancedJson"
                   value={form.advancedJson}
                   onChange={(e) => setForm({ ...form, advancedJson: e.target.value })}

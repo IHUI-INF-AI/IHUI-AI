@@ -4,7 +4,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Input, Label, Switch } from '@ihui/ui-react'
+import { Input, Label, Switch, Textarea } from '@ihui/ui-react'
 import type { OtelSettings } from './observability-types'
 
 interface ObservabilityFieldsProps {
@@ -18,9 +18,7 @@ export function ObservabilityFields({ form, onPatch }: ObservabilityFieldsProps)
     <>
       <div className="grid gap-3 md:grid-cols-2">
         <div className="space-y-1 md:col-span-2">
-          <Label htmlFor="otel-endpoint">
-            {t('endpointLabel')}
-          </Label>
+          <Label htmlFor="otel-endpoint">{t('endpointLabel')}</Label>
           <Input
             id="otel-endpoint"
             value={form.endpoint}
@@ -30,7 +28,7 @@ export function ObservabilityFields({ form, onPatch }: ObservabilityFieldsProps)
         </div>
         <div className="space-y-1 md:col-span-2">
           <Label htmlFor="otel-headers">{t('headersLabel')}</Label>
-          <textarea
+          <Textarea
             id="otel-headers"
             value={form.headers}
             onChange={(e) => onPatch({ headers: e.target.value })}

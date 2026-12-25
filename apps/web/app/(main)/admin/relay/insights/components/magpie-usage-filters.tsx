@@ -7,7 +7,7 @@
  */
 import { useTranslations } from 'next-intl'
 import { Search } from 'lucide-react'
-import { Button, Label } from '@ihui/ui-react'
+import { Button, Label, NativeSelect } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 
 const PERIODS = [
@@ -39,7 +39,7 @@ export function MagpieUsageFilters(props: Props) {
         <Label htmlFor="magpie-usage-period" className="text-label text-muted-foreground">
           {t('periodLabel')}
         </Label>
-        <select
+        <NativeSelect
           id="magpie-usage-period"
           value={props.period}
           onChange={(e) => props.onPeriodChange(e.target.value)}
@@ -50,7 +50,7 @@ export function MagpieUsageFilters(props: Props) {
               {t(p.labelKey)}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </div>
       <form
         className="flex min-w-[220px] flex-1 flex-wrap items-end gap-2"

@@ -11,6 +11,7 @@ import type { NewsEngineItem, NewsEngineSource } from '@ihui/shared/news'
 
 import { EngineTierBadge, useEngineTime } from './NewsEngineBadges'
 import { cn } from '@/lib/utils'
+import { NativeSelect } from '@ihui/ui-react'
 
 const PAGE_SIZE = 12
 
@@ -91,7 +92,7 @@ export function NewsEngineLatest({
               </button>
             ))}
           </div>
-          <select
+          <NativeSelect
             aria-label={t('newsEngine.latestSourceAria')}
             value={sourceId}
             onChange={(event) => setSourceId(event.target.value)}
@@ -103,7 +104,7 @@ export function NewsEngineLatest({
                 {source.name}（{source.count}）
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </div>
       </div>
 
