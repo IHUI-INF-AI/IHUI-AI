@@ -3,7 +3,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-
 /**
  * 检测 en.json 中的破碎机翻英文（pre-commit 第 2e 项守门）。
  *
@@ -60,31 +59,104 @@ import { execSync } from 'node:child_process'
 // 等)同一份写法,不在本文件另创第二形。
 import { pathToFileURL } from 'node:url'
 import { isI18nCommitTier, announceI18nCommitTierDeferred } from './lib/i18n-commit-tier.mjs'
+import { stripBuiltinSlashCommands } from './lib/i18n-script-families.mjs'
 
 // 豁免词（完整 token 等于 或 按 -/_/. 分段后任一段等于，大小写不敏感）
 // 注意：不用子串包含匹配，避免 "M3" 误豁免 "M3SubAI" 等 CamelCase token
 const WHITELIST_TOKENS = [
-  'AI', 'GPT', 'LLM', 'API', 'HTML', 'CSS', 'SDK', 'IO', 'SaaS', 'PaaS', 'IaaS',
-  'JSON', 'XML', 'HTTP', 'HTTPS', 'URL', 'URI', 'UUID', 'SSO', 'OAuth', 'JWT',
-  'CSV', 'PDF', 'PNG', 'JPG', 'JPEG', 'SVG', 'MP3', 'MP4', 'GIF', 'WEBP',
-  'UI', 'UX', 'QA', 'QC', 'CI', 'CD', 'CRUD', 'ORM', 'SQL', 'NoSQL',
-  'M3', 'M4', 'GPT4', 'GPT5', 'GPT3.5', 'DALL-E', 'DALL·E',
-  'iOS', 'Android', 'macOS', 'tvOS', 'watchOS',
-  'Copilot', 'ChatGPT', 'Claude', 'Gemini', 'Grok', 'Whisper', 'NetNewsWire', 'Feedly', 'Inoreader',
+  'AI',
+  'GPT',
+  'LLM',
+  'API',
+  'HTML',
+  'CSS',
+  'SDK',
+  'IO',
+  'SaaS',
+  'PaaS',
+  'IaaS',
+  'JSON',
+  'XML',
+  'HTTP',
+  'HTTPS',
+  'URL',
+  'URI',
+  'UUID',
+  'SSO',
+  'OAuth',
+  'JWT',
+  'CSV',
+  'PDF',
+  'PNG',
+  'JPG',
+  'JPEG',
+  'SVG',
+  'MP3',
+  'MP4',
+  'GIF',
+  'WEBP',
+  'UI',
+  'UX',
+  'QA',
+  'QC',
+  'CI',
+  'CD',
+  'CRUD',
+  'ORM',
+  'SQL',
+  'NoSQL',
+  'M3',
+  'M4',
+  'GPT4',
+  'GPT5',
+  'GPT3.5',
+  'DALL-E',
+  'DALL·E',
+  'iOS',
+  'Android',
+  'macOS',
+  'tvOS',
+  'watchOS',
+  'Copilot',
+  'ChatGPT',
+  'Claude',
+  'Gemini',
+  'Grok',
+  'Whisper',
+  'NetNewsWire',
+  'Feedly',
+  'Inoreader',
   // 项目内合法产品/桥接名（避免把品牌 CamelCase 误判成机翻拼接）
-  'WeChatClawBot', 'WeChatFerry',
-  'TTS', 'STT', 'ASR', 'NER', 'RAG', 'MCP',
-  '3D', '2D', 'VR', 'AR', 'XR', 'MR',
-  'B2B', 'B2C', 'C2C', 'O2O',
-  'PR', 'MR', 'CR', 'LGTM',
+  'WeChatClawBot',
+  'WeChatFerry',
+  'TTS',
+  'STT',
+  'ASR',
+  'NER',
+  'RAG',
+  'MCP',
+  '3D',
+  '2D',
+  'VR',
+  'AR',
+  'XR',
+  'MR',
+  'B2B',
+  'B2C',
+  'C2C',
+  'O2O',
+  'PR',
+  'MR',
+  'CR',
+  'LGTM',
 ]
-const WHITELIST_SET = new Set(WHITELIST_TOKENS.map(w => w.toLowerCase()))
+const WHITELIST_SET = new Set(WHITELIST_TOKENS.map((w) => w.toLowerCase()))
 // 完整 token 等于白名单项，或按 -/_/. 分段后任一段等于（合法复合词如 GPT-4 / DALL-E / iOS-15 / GPT_4）
 // 不用子串包含：避免 "M3" 误豁免 "M3SubAI"、"ORM" 误豁免 "AgentDevPlatform"
 function isWhitelistedToken(tok) {
   if (WHITELIST_SET.has(tok.toLowerCase())) return true
   const parts = tok.split(/[-_.]+/).filter(Boolean)
-  return parts.some(p => WHITELIST_SET.has(p.toLowerCase()))
+  return parts.some((p) => WHITELIST_SET.has(p.toLowerCase()))
 }
 
 // 语言原生名称(autoglossonym)白名单 — 语言选择器中显示各语言的本名,
@@ -92,8 +164,12 @@ function isWhitelistedToken(tok) {
 // 这些值含汉字但非"中文残留",应跳过检测。
 // 典型场景:extension 端语言选择器显示 "简体中文/繁體中文/日本語" 等本名。
 const LANGUAGE_AUTOGLOSSONYMS = new Set([
-  '简体中文', '繁體中文', '繁体中文', '中文',
-  '日本語', '日本语',
+  '简体中文',
+  '繁體中文',
+  '繁体中文',
+  '中文',
+  '日本語',
+  '日本语',
 ])
 
 // 跨语言品牌名标注白名单(2026-07-26 立)
@@ -108,7 +184,9 @@ function isBrandNameInParens(v) {
   for (const name of BRAND_NAME_ZH) {
     if (v.includes(name)) {
       // 中文外必须被括号包裹
-      const re = new RegExp(`[(\uff08][^)）]*?${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[^)）]*?[)）]`)
+      const re = new RegExp(
+        `[(\uff08][^)）]*?${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[^)）]*?[)）]`,
+      )
       if (re.test(v)) return true
     }
   }
@@ -123,10 +201,7 @@ function detectBroken(value) {
   // 语言原生名称白名单(语言选择器本名,非中文残留)
   if (LANGUAGE_AUTOGLOSSONYMS.has(v)) return null
   // 中文残留（兜底）；先剥离产品内置中文斜杠命令（如「/汇报」），避免把命令名误判为中文残留。
-  const withoutSlashCommands = v.replace(
-    /(^|[\s"'“”‘’(（])[\/／][\u4e00-\u9fff][\u4e00-\u9fffA-Za-z0-9_-]*/g,
-    '$1',
-  )
+  const withoutSlashCommands = stripBuiltinSlashCommands(v)
   if (/[\u4e00-\u9fff]/.test(withoutSlashCommands)) {
     // 豁免:跨语言品牌名标注(括号内附中文品牌名,如 "IHUI AI (智汇 AI)")
     if (isBrandNameInParens(v)) return null
@@ -136,7 +211,7 @@ function detectBroken(value) {
   if (!/[A-Z]/.test(v)) return null
 
   // 提取所有英文 token（按空格/标点分割）
-  const tokens = v.split(/[\s,.;:!?'"\-—–·/\\|()[\]{}@#$%^&*+=~`]+/).filter(t => t.length > 0)
+  const tokens = v.split(/[\s,.;:!?'"\-—–·/\\|()[\]{}@#$%^&*+=~`]+/).filter((t) => t.length > 0)
 
   for (const tok of tokens) {
     if (tok.length < 4) continue
@@ -172,16 +247,49 @@ function detectBroken(value) {
     // 例：siningpeople / startpeople
     if (/^[a-z]{10,}$/.test(tok)) {
       const commonWords = new Set([
-        'information', 'description', 'configuration', 'notification', 'registration',
-        'authentication', 'authorization', 'administration', 'communication',
-        'implementation', 'documentation', 'infrastructure', 'optimization',
-        'internationalization', 'localization', 'personalization', 'subscription',
-        'membership', 'partnership', 'relationship', 'achievement', 'development',
-        'deployment', 'enhancement', 'improvement', 'measurement', 'management',
-        'requirement', 'environment', 'equipment', 'establishment',
-        'representation', 'interpretation', 'consideration', 'investigation',
-        'responsibility', 'availability', 'accessibility', 'compatibility',
-        'maintainability', 'extensibility', 'scalability', 'reliability',
+        'information',
+        'description',
+        'configuration',
+        'notification',
+        'registration',
+        'authentication',
+        'authorization',
+        'administration',
+        'communication',
+        'implementation',
+        'documentation',
+        'infrastructure',
+        'optimization',
+        'internationalization',
+        'localization',
+        'personalization',
+        'subscription',
+        'membership',
+        'partnership',
+        'relationship',
+        'achievement',
+        'development',
+        'deployment',
+        'enhancement',
+        'improvement',
+        'measurement',
+        'management',
+        'requirement',
+        'environment',
+        'equipment',
+        'establishment',
+        'representation',
+        'interpretation',
+        'consideration',
+        'investigation',
+        'responsibility',
+        'availability',
+        'accessibility',
+        'compatibility',
+        'maintainability',
+        'extensibility',
+        'scalability',
+        'reliability',
       ])
       if (!commonWords.has(tok)) return 'possible-pinyin'
     }
@@ -241,7 +349,9 @@ function scanMarkdownForBrokenEn(text) {
       .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
       .replace(/`[^`]*`/g, ' ')
     // 提取所有英文 token 应用 detectBroken
-    const tokens = cleaned.split(/[\s,.;:!?'"\-—–·/\\|()[\]{}@#$%^&*+=~`]+/).filter((t) => t.length > 0)
+    const tokens = cleaned
+      .split(/[\s,.;:!?'"\-—–·/\\|()[\]{}@#$%^&*+=~`]+/)
+      .filter((t) => t.length > 0)
     for (const tok of tokens) {
       const issue = detectBroken(tok)
       if (issue) {
@@ -334,7 +444,9 @@ async function main() {
     if (results.length > 50) {
       console.log(`  ... 还有 ${results.length - 50} 处`)
     }
-    console.log(`\n修复:人工对照 README.md 翻译,或运行 node scripts/apply-brand-glossary.mjs --dry-run 查看品牌映射建议`)
+    console.log(
+      `\n修复:人工对照 README.md 翻译,或运行 node scripts/apply-brand-glossary.mjs --dry-run 查看品牌映射建议`,
+    )
     if (fix) {
       console.log('\n--fix 模式:仅提供诊断,不自动写文件(避免误改)')
     }
@@ -366,7 +478,9 @@ async function main() {
   if (results.length > 50) {
     console.log(`  ... 还有 ${results.length - 50} 处`)
   }
-  console.log(`\n修复:人工对照 zh-CN.json 翻译,或运行 node scripts/apply-brand-glossary.mjs --dry-run 查看品牌映射建议`)
+  console.log(
+    `\n修复:人工对照 zh-CN.json 翻译,或运行 node scripts/apply-brand-glossary.mjs --dry-run 查看品牌映射建议`,
+  )
 
   if (fix) {
     console.log('\n--fix 模式:仅提供诊断,不自动写文件(避免误改)')

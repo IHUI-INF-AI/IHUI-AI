@@ -56,7 +56,7 @@ import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import * as OpenCC from 'opencc-js'
 import { I18N_MESSAGE_FACES, faceMessageRelPath, isKnownFace } from './lib/i18n-message-faces.mjs'
-import { properNounSetFromRaw } from './lib/i18n-script-families.mjs'
+import { properNounSetFromRaw, stripBuiltinSlashCommands } from './lib/i18n-script-families.mjs'
 import { gitRaw } from './lib/face-reader.mjs'
 import { decodeJsonStringOrRaw as decodeJson } from './lib/script-utils.mjs'
 import { isI18nCommitTier, announceI18nCommitTierDeferred } from './lib/i18n-commit-tier.mjs'
@@ -170,7 +170,9 @@ function parseArgs(argv) {
  */
 function acceptFace(val, flagName) {
   if (isKnownFace(val)) return val
-  console.error(`未知 ${flagName}=${val};可选:${I18N_MESSAGE_FACES.join(' | ')}(不再静默回落到 web)`)
+  console.error(
+    `未知 ${flagName}=${val};可选:${I18N_MESSAGE_FACES.join(' | ')}(不再静默回落到 web)`,
+  )
   process.exit(2)
 }
 
@@ -196,7 +198,7 @@ function scanZhTw(text) {
     const m = lines[i].match(LINE_RE)
     if (!m) continue
     const key = m[2]
-    const value = decodeJson(m[3])
+    const value = stripBuiltinSlashCommands(decodeJson(m[3]))
     if (!value) continue
     if (LANGUAGE_AUTOGLOSSONYMS.has(value)) continue
     if (!HAN_RE.test(value)) continue
@@ -217,17 +219,18 @@ function scanCharRange(text, localRe) {
     const m = lines[i].match(LINE_RE)
     if (!m) continue
     const key = m[2]
-    const value = decodeJson(m[3])
+    const rawValue = decodeJson(m[3])
+    const value = stripBuiltinSlashCommands(rawValue)
     if (!value) continue
-    if (LANGUAGE_AUTOGLOSSONYMS.has(value)) continue
-    if (isWhitelistedBrand(value)) continue
+    if (LANGUAGE_AUTOGLOSSONYMS.has(rawValue)) continue
+    if (isWhitelistedBrand(rawValue)) continue
     if (!HAN_RE.test(value)) continue
     if (localRe && localRe.test(value)) {
       // 含汉字且含本地字符 → 半翻译
-      half.push({ line: i + 1, key, value })
+      half.push({ line: i + 1, key, value: rawValue })
     } else {
       // 含汉字但不含本地字符 (或该 locale 无 localRe) → 纯中文残留
-      pure.push({ line: i + 1, key, value })
+      pure.push({ line: i + 1, key, value: rawValue })
     }
   }
   return { pure, half }
@@ -241,12 +244,13 @@ function scanWarnOnly(text) {
     const m = lines[i].match(LINE_RE)
     if (!m) continue
     const key = m[2]
-    const value = decodeJson(m[3])
+    const rawValue = decodeJson(m[3])
+    const value = stripBuiltinSlashCommands(rawValue)
     if (!value) continue
-    if (LANGUAGE_AUTOGLOSSONYMS.has(value)) continue
-    if (isWhitelistedBrand(value)) continue
+    if (LANGUAGE_AUTOGLOSSONYMS.has(rawValue)) continue
+    if (isWhitelistedBrand(rawValue)) continue
     if (!HAN_RE.test(value)) continue
-    half.push({ line: i + 1, key, value })
+    half.push({ line: i + 1, key, value: rawValue })
   }
   return { pure: [], half }
 }
@@ -323,20 +327,21 @@ function scanJoyo(text) {
   for (let i = 0; i < lines.length; i++) {
     const m = lines[i].match(LINE_RE)
     if (!m) continue
-    const value = decodeJson(m[3])
+    const rawValue = decodeJson(m[3])
+    const value = stripBuiltinSlashCommands(rawValue)
     if (!value || !HAN_RE.test(value)) continue
-    if (LANGUAGE_AUTOGLOSSONYMS.has(value) || isWhitelistedBrand(value)) continue
+    if (LANGUAGE_AUTOGLOSSONYMS.has(rawValue) || isWhitelistedBrand(rawValue)) continue
     // 中国法定备案/登记号在**任何语言里都必须保持原文**(ICP 备案号、公安备案号),
     // 与 markdown 侧既有 MARKDOWN_LINE_WHITELIST 同口径;JSON 侧此前没有这道豁免,
     // 导致 `吉ICP备2025027274号-7A`、`粤公網安備44010602000001号` 被判成"日文里残留中文"。
-    if (LEGAL_REGISTRATION_RE.test(value)) continue
+    if (LEGAL_REGISTRATION_RE.test(rawValue)) continue
     // E3 与守门 133 同豁免(叶子级:整叶的表外字全是专名才放过)。豁免数**照打印**,不静默。
     if (properNounValue(value, tab)) {
       properExempt++
       continue
     }
     const s = joyoSuspects(value, tab)
-    if (s.length) pure.push({ line: i + 1, key: m[2], value, suspects: s.join('') })
+    if (s.length) pure.push({ line: i + 1, key: m[2], value: rawValue, suspects: s.join('') })
   }
   return { pure, half: [], properExempt }
 }
@@ -393,7 +398,13 @@ function scanMarkdown(text, config) {
       const tab = joyoSet()
       if (tab) {
         const s = joyoSuspects(trimmed, tab)
-        if (s.length) pure.push({ line: i + 1, key: '(markdown)', value: trimmed.slice(0, 120), suspects: s.join('') })
+        if (s.length)
+          pure.push({
+            line: i + 1,
+            key: '(markdown)',
+            value: trimmed.slice(0, 120),
+            suspects: s.join(''),
+          })
       }
     } else {
       // charRange 模式
@@ -416,7 +427,9 @@ function main() {
     )
     console.error('  <locale>: ko / ja / zh-TW / vi ...')
     console.error('  --readme: 扫描根目录 README.<locale>.md')
-    console.error(`  --target: web (默认) | ${I18N_MESSAGE_FACES.filter((f) => f !== 'web').join(' | ')}`)
+    console.error(
+      `  --target: web (默认) | ${I18N_MESSAGE_FACES.filter((f) => f !== 'web').join(' | ')}`,
+    )
     process.exit(2)
   }
 
