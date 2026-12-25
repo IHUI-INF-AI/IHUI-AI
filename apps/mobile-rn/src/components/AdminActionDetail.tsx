@@ -207,9 +207,7 @@ function LegacyAdminActionDetail({
 
   const status = row ? String(row.status ?? '') : ''
   const opinion = row ? String(row.remark || row.follow || row.reason || '') : ''
-  const field = (label: string, value: string) => (
-    <FieldLine tk={tk} label={label} value={value} />
-  )
+  const field = (label: string, value: string) => <FieldLine tk={tk} label={label} value={value} />
 
   const reasonInput = (
     <View style={styles.block}>
@@ -255,9 +253,7 @@ function LegacyAdminActionDetail({
       ) : (
         <>
           {actionOk ? (
-            <Text style={{ color: tk.text.primary, fontSize: rnType.bodySm.size }}>
-              ✓ {actionOk}
-            </Text>
+            <Text style={{ color: tk.text.primary, fontSize: rnType.bodySm.size }}>{actionOk}</Text>
           ) : null}
           {actionError ? (
             <Text style={{ color: tk.danger.deepText, fontSize: rnType.bodySm.size }}>

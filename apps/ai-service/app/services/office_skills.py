@@ -2113,6 +2113,101 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 if password:
                     protection.set_password(password)
                 ws.protection = protection
+        elif op == "set_page_breaks":
+            from openpyxl.worksheet.pagebreak import Break, ColBreak, RowBreak
+
+            ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
+            if err:
+                return err
+            if "row_breaks" not in raw_op and "col_breaks" not in raw_op:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 至少提供 row_breaks 或 col_breaks",
+                    operation=op_index,
+                )
+
+            def parse_break_index(raw: Any, field: str, max_value: int, allow_letters: bool) -> tuple[int | None, dict[str, Any] | None]:
+                if isinstance(raw, bool):
+                    return None, _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 {field} 必须是整数或列字母", operation=op_index
+                    )
+                if isinstance(raw, str):
+                    text = raw.strip()
+                    if allow_letters and re.fullmatch(r"[A-Za-z]{1,3}", text):
+                        value = column_index_from_string(text.upper())
+                    elif text.isdigit():
+                        value = int(text)
+                    else:
+                        return None, _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 {field} 必须是整数或列字母",
+                            operation=op_index,
+                        )
+                elif isinstance(raw, int):
+                    value = raw
+                else:
+                    return None, _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 {field} 必须是整数或列字母", operation=op_index
+                    )
+                if value < 1 or value > max_value:
+                    return None, _error(
+                        tool,
+                        "INDEX_OUT_OF_RANGE",
+                        f"operations[{op_index}] 的 {field} 需在 1-{max_value} 之间",
+                        operation=op_index,
+                    )
+                return value, None
+
+            row_ids: list[int] | None = None
+            col_ids: list[int] | None = None
+            if "row_breaks" in raw_op:
+                raw_rows = raw_op.get("row_breaks")
+                raw_rows = [] if raw_rows is None else raw_rows
+                if not isinstance(raw_rows, (list, tuple)):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 row_breaks 必须是数组", operation=op_index
+                    )
+                if len(raw_rows) > 200:
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的分页符最多 200 个", operation=op_index
+                    )
+                parsed_rows: set[int] = set()
+                for item in raw_rows:
+                    value, err = parse_break_index(item, "row_breaks", max_row_excel - 1, False)
+                    if err:
+                        return err
+                    if value is not None:
+                        parsed_rows.add(value)
+                row_ids = sorted(parsed_rows)
+            if "col_breaks" in raw_op:
+                raw_cols = raw_op.get("col_breaks")
+                raw_cols = [] if raw_cols is None else raw_cols
+                if not isinstance(raw_cols, (list, tuple)):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 col_breaks 必须是数组", operation=op_index
+                    )
+                if len(raw_cols) > 200:
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的分页符最多 200 个", operation=op_index
+                    )
+                parsed_cols: set[int] = set()
+                for item in raw_cols:
+                    value, err = parse_break_index(item, "col_breaks", max_col_excel - 1, True)
+                    if err:
+                        return err
+                    if value is not None:
+                        parsed_cols.add(value)
+                col_ids = sorted(parsed_cols)
+            if row_ids is not None:
+                ws.row_breaks = RowBreak()
+                for row_break in row_ids:
+                    ws.row_breaks.append(Break(id=row_break))
+            if col_ids is not None:
+                ws.col_breaks = ColBreak()
+                for col_break in col_ids:
+                    ws.col_breaks.append(Break(id=col_break))
         elif op == "set_hyperlink":
             ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
             if err:
@@ -5885,6 +5980,84 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 return err
             element = shape._element
             element.getparent().remove(element)
+        elif op == "duplicate_slide":
+            from copy import deepcopy
+
+            from pptx.enum.dml import MSO_FILL
+
+            raw_slide = raw_op.get("slide")
+            if isinstance(raw_slide, bool):
+                return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 的 slide 必须是整数", operation=op_index)
+            try:
+                source_index = int(raw_slide)
+            except (TypeError, ValueError):
+                return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 缺少整数 slide", operation=op_index)
+            slides_list = list(prs.slides)
+            old_count = len(slides_list)
+            if source_index < 0 or source_index >= old_count:
+                return _error(
+                    tool,
+                    "INDEX_OUT_OF_RANGE",
+                    f"幻灯片索引 {source_index} 超出范围（当前共 {old_count} 页）",
+                    operation=op_index,
+                )
+            target_pos = source_index + 1
+            if raw_op.get("to") is not None:
+                raw_to = raw_op.get("to")
+                if isinstance(raw_to, bool):
+                    return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 的 to 必须是整数", operation=op_index)
+                try:
+                    target_pos = int(raw_to)
+                except (TypeError, ValueError):
+                    return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 的 to 必须是整数", operation=op_index)
+                if target_pos < 0 or target_pos > old_count:
+                    return _error(
+                        tool,
+                        "INDEX_OUT_OF_RANGE",
+                        f"目标位置 {target_pos} 超出范围（当前共 {old_count} 页）",
+                        operation=op_index,
+                    )
+            source = slides_list[source_index]
+            new_slide = prs.slides.add_slide(source.slide_layout)
+            for default_shape in list(new_slide.shapes):
+                default_element = default_shape._element
+                default_element.getparent().remove(default_element)
+            rel_attr_prefix = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
+            for source_shape in source.shapes:
+                new_element = deepcopy(source_shape._element)
+                for element in new_element.iter():
+                    for attr_name, attr_value in list(element.attrib.items()):
+                        if not attr_name.startswith(rel_attr_prefix) or not attr_value:
+                            continue
+                        relation = source.part.rels.get(attr_value)
+                        if relation is None:
+                            continue
+                        if relation.is_external:
+                            new_rid = new_slide.part.relate_to(
+                                relation.target_ref, relation.reltype, is_external=True
+                            )
+                        else:
+                            new_rid = new_slide.part.relate_to(relation.target_part, relation.reltype)
+                        element.set(attr_name, new_rid)
+                new_slide.shapes._spTree.append(new_element)
+            try:
+                if source.background.fill.type == MSO_FILL.SOLID:
+                    background_rgb = source.background.fill.fore_color.rgb
+                    new_slide.background.fill.solid()
+                    new_slide.background.fill.fore_color.rgb = background_rgb
+            except Exception:  # noqa: BLE001
+                pass
+            try:
+                if source.has_notes_slide:
+                    new_slide.notes_slide.notes_text_frame.text = source.notes_slide.notes_text_frame.text
+            except Exception:  # noqa: BLE001
+                pass
+            if target_pos != old_count:
+                slide_id_list = prs.slides._sldIdLst
+                new_id_element = list(slide_id_list)[-1]
+                slide_id_list.remove(new_id_element)
+                remaining_ids = list(slide_id_list)
+                remaining_ids[target_pos].addprevious(new_id_element)
         elif op == "add_table":
             from pptx.dml.color import RGBColor
             from pptx.util import Inches, Pt
@@ -6415,6 +6588,7 @@ def _excel_edit_tool() -> MCPTool:
             "add_image（插入本地 PNG/JPG 图片：image_path、anchor 默认 E2、width/height 像素 16-2000，等比缩放）、"
             "delete_image（按 index 0 起的图片序号删除本表图片）、"
             "set_print_setup（纸张/横向纵向/缩放或适应页宽/打印区域/打印标题行列/页边距/居中/打印网格线/页眉页脚含 {page}、{pages}）、"
+            "set_page_breaks（手动分页符：row_breaks 为行号数组，在该行之后分页；col_breaks 为列字母或列号数组，在该列之后分页；传空数组清除对应方向分页符）、"
             "set_comment（cell 批注，可设 author/width/height，text 为空清除）、"
             "merge_cells/unmerge_cells、set_column_width/set_row_height、"
             "set_freeze_panes（冻结窗格，cell 为空/none 取消）、set_auto_filter（自动筛选，range 为空取消）、"
@@ -6450,6 +6624,7 @@ def _excel_edit_tool() -> MCPTool:
                         "{op:'add_image',sheet:'Sheet1',image_path:'logo.png',anchor:'E2',width:240},"
                         "{op:'delete_image',sheet:'Sheet1',index:0},"
                         "{op:'set_print_setup',sheet:'Sheet1',paper:'A4',orientation:'landscape',fit_to_width:1,print_area:'A1:C5',print_title_rows:'1:1',header_text:'内部资料',footer_text:'第 {page} 页 / 共 {pages} 页'},"
+                        "{op:'set_page_breaks',sheet:'Sheet1',row_breaks:[20,40],col_breaks:['D']},"
                         "{op:'set_comment',sheet:'Sheet1',cell:'B2',text:'请核对金额',author:'智汇AI',width:260,height:120},"
                         "{op:'set_cell_style',sheet:'Sheet1',range:'A1:B1',bold:true,fill:'1F4E79',font_color:'FFFFFF',horizontal:'center',border:'thin'},"
                         "{op:'set_freeze_panes',sheet:'Sheet1',cell:'A2'},"
@@ -6616,7 +6791,7 @@ def _ppt_edit_tool() -> MCPTool:
             "add_textbox（在指定页新增文本框，可设位置/宽高/字号/加粗/颜色/对齐）、"
             "add_table（headers/rows 新增原生表格，可设位置/宽高，表头深色加粗）、"
             "add_image（本地 PNG/JPG 图片，可设位置/宽高/等比适配/alt 替代文字）、"
-            "add_slide（title/bullets/notes/to 新增文字页）、delete_slide、move_slide、delete_shape（删除指定形状）。"
+            "add_slide（title/bullets/notes/to 新增文字页）、duplicate_slide（复制指定页的形状/图片/背景/备注，默认插在原页之后，可用 to 指定最终位置）、delete_slide、move_slide、delete_shape（删除指定形状）。"
             "会直接改原文件（先写临时件再原子替换），属于高危写操作。"
         ),
         input_schema={
@@ -6636,6 +6811,7 @@ def _ppt_edit_tool() -> MCPTool:
                         "{op:'add_table',slide:1,headers:['项目','金额'],rows:[['课程',100],['资料',50]],left:0.6,top:4,width:8,height:1.4},"
                         "{op:'add_image',slide:1,image_path:'chart.png',left:9,top:4,width:3,alt:'销售趋势图'},"
                         "{op:'add_slide',title:'下一步计划',bullets:['动作一','动作二'],notes:'补充说明',to:2},"
+                        "{op:'duplicate_slide',slide:1,to:3},"
                         "{op:'move_slide',slide:2,to:1},"
                         "{op:'delete_shape',slide:1,shape:3},"
                         "{op:'delete_slide',slide:3}]"
