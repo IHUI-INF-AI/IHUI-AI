@@ -14533,6 +14533,253 @@ async def test_excel_create_table_adjacent_and_overlap(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_excel_add_combo_chart(office_dir: Path):
+    import zipfile
+
+    path = office_dir / "excel-combo-chart.xlsx"
+    written = await office._excel_write(
+        {
+            "path": str(path),
+            "rows": [
+                ["月份", "收入", "利润"],
+                ["1月", 100, 20],
+                ["2月", 120, 30],
+                ["3月", 110, 25],
+            ],
+        }
+    )
+    assert written["ok"] is True, written
+    created = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "add_combo_chart",
+                    "sheet": "Sheet1",
+                    "range": "A1:C4",
+                    "chart_type": "column",
+                    "secondary_chart_type": "line",
+                    "secondary_series": [1],
+                    "title": "收入与利润",
+                    "x_title": "月份",
+                    "y_title": "收入",
+                    "secondary_y_title": "利润",
+                    "anchor": "F2",
+                    "width": 16,
+                    "height": 10,
+                }
+            ],
+        }
+    )
+    assert created["ok"] is True, created
+    assert created["charts_added"] == 1
+    read_after = await office._excel_read({"path": str(path)})
+    charts = read_after["sheets"][0]["charts"]
+    assert len(charts) == 1
+    combo = charts[0]
+    assert combo["chart_type"] == "column"
+    assert combo["title"] == "收入与利润"
+    assert combo["x_title"] == "月份"
+    assert combo["y_title"] == "收入"
+    assert combo["secondary_axis"]["enabled"] is True
+    assert combo["secondary_axis"]["series"] == [1]
+    assert combo["secondary_axis"]["title"] == "利润"
+    assert [series["secondary_axis"] for series in combo["series"]] == [False, True]
+    assert "'Sheet1'!B1" in combo["series"][0]["name_ref"] or "$B$1" in combo["series"][0]["name_ref"]
+    assert "$B$2:$B$4" in combo["series"][0]["values_ref"]
+    assert "$C$2:$C$4" in combo["series"][1]["values_ref"]
+    with zipfile.ZipFile(path) as archive:
+        chart_xml_parts = [
+            archive.read(name).decode("utf-8")
+            for name in archive.namelist()
+            if name.startswith("xl/charts/chart") and name.endswith(".xml")
+        ]
+        combo_xml = "\n".join(chart_xml_parts)
+        assert "barChart" in combo_xml
+        assert "lineChart" in combo_xml
+
+    created_second = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "add_combo_chart",
+                    "sheet": "Sheet1",
+                    "source_sheet": "Sheet1",
+                    "data_range": "B1:C4",
+                    "categories_range": "A2:A4",
+                    "chart_type": "line",
+                    "secondary_chart_type": "column",
+                    "secondary_series": [0],
+                    "anchor": "F25",
+                    "legend": False,
+                }
+            ],
+        }
+    )
+    assert created_second["ok"] is True, created_second
+    read_two = await office._excel_read({"path": str(path)})
+    combo_second = read_two["sheets"][0]["charts"][1]
+    assert combo_second["chart_type"] == "line"
+    assert combo_second["secondary_axis"]["enabled"] is True
+    assert combo_second["secondary_axis"]["series"] == [1]
+    assert [series["secondary_axis"] for series in combo_second["series"]] == [False, True]
+    assert "$C$2:$C$4" in combo_second["series"][0]["values_ref"]
+    assert "$B$2:$B$4" in combo_second["series"][1]["values_ref"]
+    assert combo_second["legend"] is False
+
+    before_bad = path.read_bytes()
+    bad_cases = [
+        (
+            {
+                "op": "add_combo_chart",
+                "sheet": "Sheet1",
+                "data_range": "B1:B4",
+                "categories_range": "A2:A4",
+                "anchor": "M2",
+            },
+            "INVALID_RANGE",
+        ),
+        (
+            {"op": "add_combo_chart", "sheet": "Sheet1", "range": "A1:C4", "chart_type": "pie"},
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "add_combo_chart",
+                "sheet": "Sheet1",
+                "range": "A1:C4",
+                "secondary_chart_type": "radar",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "add_combo_chart",
+                "sheet": "Sheet1",
+                "range": "A1:C4",
+                "secondary_chart_type": "area",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "add_combo_chart",
+                "sheet": "Sheet1",
+                "range": "A1:C4",
+                "chart_type": "column",
+                "secondary_chart_type": "column",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "add_combo_chart",
+                "sheet": "Sheet1",
+                "range": "A1:C4",
+                "secondary_series": [],
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "add_combo_chart",
+                "sheet": "Sheet1",
+                "range": "A1:C4",
+                "secondary_series": "1",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "add_combo_chart",
+                "sheet": "Sheet1",
+                "range": "A1:C4",
+                "secondary_series": [True],
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "add_combo_chart",
+                "sheet": "Sheet1",
+                "range": "A1:C4",
+                "secondary_series": ["1"],
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "add_combo_chart",
+                "sheet": "Sheet1",
+                "range": "A1:C4",
+                "secondary_series": [2],
+            },
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {
+                "op": "add_combo_chart",
+                "sheet": "Sheet1",
+                "range": "A1:C4",
+                "secondary_series": [1, 1],
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "add_combo_chart",
+                "sheet": "Sheet1",
+                "range": "A1:C4",
+                "secondary_series": [0, 1],
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "add_combo_chart",
+                "sheet": "Sheet1",
+                "range": "A1:C4",
+                "extra": 1,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "add_combo_chart",
+                "sheet": "Sheet1",
+                "range": "A1:C4",
+                "title": "x" * 201,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "add_combo_chart",
+                "sheet": "Sheet1",
+                "range": "A1:C4",
+                "legend": "yes",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "add_combo_chart",
+                "sheet": "Sheet1",
+                "range": "A1:C4",
+                "width": 1,
+            },
+            "INDEX_OUT_OF_RANGE",
+        ),
+    ]
+    for op, code in bad_cases:
+        bad = await office._excel_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before_bad
+
+
+@pytest.mark.asyncio
 async def test_excel_chart_error_bars(office_dir: Path):
     path = office_dir / "excel-chart-error-bars.xlsx"
     written = await office._excel_write(
