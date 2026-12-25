@@ -9,7 +9,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Send, Loader2, MessageCircle, Users } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { Button, Input, TapTarget } from '@ihui/ui-react'
+import { Button, Input, TapTarget, UnreadCountBadge } from '@ihui/ui-react'
 
 import { MessageBubble, type CsMessage } from '@/components/customer-service/MessageBubble'
 import { Avatar } from '@/components/data/Avatar'
@@ -173,11 +173,7 @@ export default function AdminCustomerServicePage() {
                       <p className="truncate text-label text-muted-foreground">
                         {s.lastMessage || t('noMessages')}
                       </p>
-                      {s.unread > 0 && (
-                        <span className="shrink-0 rounded-md bg-red-500 px-1.5 text-label text-white">
-                          {s.unread}
-                        </span>
-                      )}
+                      <UnreadCountBadge count={s.unread} className="shrink-0" />
                     </div>
                   </div>
                 </TapTarget>
