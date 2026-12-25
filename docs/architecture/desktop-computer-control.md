@@ -1207,6 +1207,13 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **测试**:共享 api-client 隔离 `vitest` → **12 passed**(恢复既有 10 项,新增 2 项覆盖周期 ping、pong/任意下行续命、静默超时判死补发 transport closed、迟到 onclose/本地 close 不重复补发、本地 close 停表);严格 `tsc --noEmit --strict` 通过。Web 隔离切片两文件 → **31 passed**(恢复后的真实客户端配合 hook 既有重连/线程/补发/续播/看屏用例全部通过)。AI 服务隔离 `pytest --noconftest ... tests/test_voice_stream_ws.py tests/test_voice_desktop_actions.py tests/test_voice_custom_instructions.py` → **112 passed, 1 warning**(其中 `test_voice_stream_ws.py` 20 passed,新增 1 例覆盖 start 前后 ping→pong 且不产生回合);`py_compile` 通过。
 - **边界(如实说明)**:心跳是应用层 `ping/pong` 文本帧,不是 WebSocket 协议层 ping 帧(浏览器 WebSocket API 不能发协议 ping);默认最坏 20 秒判死(10 秒周期 + 10 秒应答等待),比 TCP 自身超时快但并非毫秒级;仍不做真实浏览器断网/代理黑洞 E2E(本轮用 FakeSocket 假时钟 + TestClient 真实协议验证);服务端 pending turn 仍只存单进程内存,多 worker/重启不保留;无界面变更、无新截图。
 
+### 9.15 官方 Skydive 对齐第六十四批:真实 Edge 浏览器静默黑洞心跳实拍验收
+
+- **背景**:第六十三批补了共享客户端 10 秒周期 ping + 10 秒无任意下行判死的应用层心跳,但当时只有 FakeSocket 假时钟 + TestClient 协议单测,仍缺真实浏览器遇到“连接看似还在、实际静默黑洞”的验证。
+- **验收方式**:把当前提交的 `packages/api-client/src/endpoints/voice-stream.ts` 用 TypeScript 编译成浏览器模块,加载到真实 Edge headless(Chromium 159);本机启动两个真实 WebSocket 服务:`/alive` 收到 ping 回 pong,`/blackhole` 正常发 ready 后对 ping 永不回包也不主动断开 TCP;页面使用生产默认心跳配置(10 秒周期 + 10 秒超时)分别连接,结果通过 HTTP POST 回传落盘。
+- **实测结果**:`ok:true`。`/alive` 连接跨过两个心跳周期后仍 `open`,服务端记录 `alivePings=2`、`alivePongs=2`; `/blackhole` 收到 ready 后浏览器底层始终没有 `onclose`,共享客户端在 **20013ms** 主动判死并补发一次 `closed(reason:'transport')`,`blackholePingsIgnored=1`,页面与服务端均无异常。证据:`D:/DevCaches/Temp/ihui-b63-browser/heartbeat-browser-result.json`(含 userAgent、事件序列、计时与服务端计数)。
+- **说明与边界**:本批仅补真实验收与文档,不改业务代码、无新单测、无界面变更、无新截图;验证的是共享客户端层 + 真实浏览器 + 真实 WebSocket 的静默黑洞心跳判死,不含麦克风采集、主输入框自动发送与音频播放整页,也不替代真实物理麦克风整链路验收;临时 Edge 进程与 profile 已清理,仅保留结果 JSON 与日志。
+
 ## 9. 验证
 
 ```powershell
