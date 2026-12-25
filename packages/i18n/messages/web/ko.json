@@ -49193,7 +49193,21 @@
     "showSheetAria": "시트 {name} 숨기기 취소",
     "collabOnline": "{count}명 온라인",
     "collabConnected": "실시간 공동 편집 중 — 셀 변경 사항이 즉시 동기화됩니다",
-    "collabSelf": "나"
+    "collabSelf": "나",
+    "aiFormula": "AI 수식",
+    "aiFormulaTitle": "AI로 수식 생성",
+    "aiFormulaPlaceholder": "계산할 내용을 한 문장으로 입력하세요. 예: 판매량과 단가로 매출 계산",
+    "aiFormulaRun": "수식 생성",
+    "aiFormulaHint": "머리글, 선택 영역의 앞 몇 행 샘플과 입력한 내용이 AI로 전송되며, 확인 후에만 셀에 반영됩니다.",
+    "aiFormulaEmpty": "먼저 수식을 입력할 셀을 선택하세요",
+    "aiFormulaInstructionRequired": "먼저 수식 요구사항을 입력하세요",
+    "aiFormulaFailed": "AI 수식 생성에 실패했습니다. 잠시 후 다시 시도하세요.",
+    "aiFormulaPreviewTitle": "AI 제안 수식(아직 반영되지 않음)",
+    "aiFormulaApply": "선택 영역에 채우기",
+    "aiFormulaDiscard": "취소",
+    "aiFormulaApplied": "수식을 채웠습니다",
+    "aiFormulaRangeChanged": "선택한 셀이 변경되었습니다. 다시 선택한 후 생성하세요.",
+    "aiFormulaSummary": "{count}개 셀에 채워집니다"
   },
   "socialInsuranceAssist": {
     "registerRef": "접수번호 등록",

@@ -44,6 +44,7 @@ import { Button, NativeSelect, Input } from '@ihui/ui-react'
 import { TYPE_STEPS } from '@ihui/design-tokens'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { toast } from '@/components/common'
+import { fetchApi } from '@/lib/api'
 import { downloadBlob } from '@/lib/download'
 import {
   classifyCellInput,
@@ -90,6 +91,7 @@ import {
   patchSheetJsWorkbook,
   readSpreadsheetModel,
   serializeDelimitedRows,
+  shiftFormulaByOffset,
   spreadsheetAutoFilterRange,
   spreadsheetExtOf,
   spreadsheetMimeOf,
@@ -932,6 +934,15 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
   const [featurePanel, setFeaturePanel] = React.useState<
     'cond' | 'validate' | 'chart' | 'pivot' | null
   >(null)
+  const [formulaAiOpen, setFormulaAiOpen] = React.useState(false)
+  const [formulaAiInstruction, setFormulaAiInstruction] = React.useState('')
+  const [formulaAiBusy, setFormulaAiBusy] = React.useState(false)
+  const [formulaAiResult, setFormulaAiResult] = React.useState<{
+    formula: string
+    explanation: string
+    cellRef: string
+    rangeRef: string
+  } | null>(null)
   const [chartDrafts, setChartDrafts] = React.useState<UiChartDraft[]>([])
   const [removedChartDrafts, setRemovedChartDrafts] = React.useState<XlsxChartRemoval[]>([])
   const originalChartDraftsRef = React.useRef<Map<string, UiChartDraft>>(new Map())
@@ -1099,6 +1110,10 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
     setFilterPopoverCol(null)
     setFilterCriteria({ sheetId: '', columns: {} })
     setFeaturePanel(null)
+    setFormulaAiOpen(false)
+    setFormulaAiInstruction('')
+    setFormulaAiBusy(false)
+    setFormulaAiResult(null)
     setChartDrafts([])
     setRemovedChartDrafts([])
     collabChartBaselineRef.current = null
@@ -1221,6 +1236,8 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
     activeSheet && rect && selection && (rect.r1 !== rect.r2 || rect.c1 !== rect.c2)
       ? `${cellRefAt(activeSheet, rect.r1, rect.c1)}:${cellRefAt(activeSheet, rect.r2, rect.c2)}`
       : selectedRef
+  const formulaAiTargetCount =
+    rect && selection ? (rect.r2 - rect.r1 + 1) * (rect.c2 - rect.c1 + 1) : 0
   const editValue =
     activeSheet && activePoint ? (activeSheet.raws[activePoint.row]?.[activePoint.col] ?? '') : ''
   const activeColWidth =
@@ -1491,6 +1508,115 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
     })
     scrollToCell(sheet.id, cellRefAt(sheet, result.row, result.col))
   }, [resetEditSession, scrollToCell, t, updateCellRaw])
+
+  function buildFormulaAiRequest() {
+    const sheet = activeSheetOf(stateRef.current)
+    const point = selectionRef.current?.anchor
+    if (!sheet || !point) return null
+    const colCount = Math.min(20, sheet.rows[0]?.length ?? 0)
+    const headers = Array.from({ length: colCount }, (_, c) =>
+      String(sheet.rows[0]?.[c] ?? '').trim(),
+    )
+    const sampleRows = sheet.rows
+      .slice(1, 9)
+      .map((row) => Array.from({ length: colCount }, (_, c) => String(row[c] ?? '')))
+    const cellRef = cellRefAt(sheet, point.row, point.col)
+    return {
+      sheetName: sheet.name,
+      cellRef,
+      rangeRef: selectedRangeRef || cellRef,
+      headers,
+      sampleRows,
+    }
+  }
+
+  async function runFormulaAi() {
+    const payload = buildFormulaAiRequest()
+    if (!payload) {
+      toast.error(t('aiFormulaEmpty'))
+      return
+    }
+    const instruction = formulaAiInstruction.trim()
+    if (!instruction) {
+      toast.error(t('aiFormulaInstructionRequired'))
+      return
+    }
+    setFormulaAiBusy(true)
+    setFormulaAiResult(null)
+    try {
+      const res = await fetchApi<{
+        formula: string
+        explanation: string
+        cellRef: string
+        rangeRef: string
+      }>('/api/office/formula', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ instruction, ...payload }),
+        timeoutMs: 120_000,
+      })
+      if (!res.success) throw new Error(res.error || 'AI_ERROR')
+      setFormulaAiResult({
+        formula: res.data.formula,
+        explanation: res.data.explanation,
+        cellRef: res.data.cellRef || payload.cellRef,
+        rangeRef: res.data.rangeRef || payload.rangeRef,
+      })
+    } catch {
+      toast.error(t('aiFormulaFailed'))
+    } finally {
+      setFormulaAiBusy(false)
+    }
+  }
+
+  function applyFormulaAiResult() {
+    const result = formulaAiResult
+    if (!result) return
+    const sheet = activeSheetOf(stateRef.current)
+    const rectNow = rectOfSelection(selectionRef.current, sheet)
+    const anchor = selectionRef.current?.anchor
+    if (!sheet || !rectNow || !anchor) {
+      toast.error(t('aiFormulaEmpty'))
+      return
+    }
+    if (
+      result.cellRef !== cellRefAt(sheet, anchor.row, anchor.col) ||
+      result.rangeRef !== selectedRangeRef
+    ) {
+      toast.error(t('aiFormulaRangeChanged'))
+      return
+    }
+    const cells: Array<{ row: number; col: number; raw: string }> = []
+    for (let r = rectNow.r1; r <= rectNow.r2; r += 1) {
+      for (let c = rectNow.c1; c <= rectNow.c2; c += 1) {
+        cells.push({
+          row: r,
+          col: c,
+          raw: shiftFormulaByOffset(result.formula, r - anchor.row, c - anchor.col),
+        })
+      }
+    }
+    if (cells.length === 0) return
+    resetEditSession()
+    mutate((current) => ({
+      ...current,
+      sheets: current.sheets.map((item) => {
+        if (item.id !== sheet.id) return item
+        const rows = item.rows.map((row) => [...row])
+        const raws = item.raws.map((row) => [...row])
+        for (const cell of cells) {
+          if (!rows[cell.row] || !raws[cell.row]) continue
+          const ref = cellRefAt(item, cell.row, cell.col)
+          raws[cell.row][cell.col] = cell.raw
+          rows[cell.row][cell.col] = displayValueFromRaw(cell.raw, item.styles[ref])
+        }
+        return { ...item, rows, raws }
+      }),
+    }))
+    setFormulaAiResult(null)
+    setFormulaAiOpen(false)
+    toast.success(t('aiFormulaApplied'))
+  }
 
   const moveFocus = React.useCallback(
     (deltaRow: number, deltaCol: number, extend = false) => {
@@ -3993,6 +4119,23 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
               }}
               className="h-7 min-w-0 flex-1 rounded-md border border-line-container bg-background px-2 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected disabled:opacity-60"
             />
+<Button
+              variant="ghost"
+              size="sm"
+              type="button"
+              data-testid="xlsx-edit-ai-formula-toggle"
+              aria-expanded={formulaAiOpen}
+              aria-label={t('aiFormulaTitle')}
+              onClick={() => {
+                setFormulaAiOpen((prev) => !prev)
+                setFormulaAiResult(null)
+              }}
+              disabled={!activePoint}
+              className="h-7 shrink-0 gap-1 px-2 text-size-badge"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              {t('aiFormula')}
+            </Button>
             <span className="mx-0.5 h-5 shrink-0" />
             <label
               className={cn(
@@ -4199,6 +4342,94 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
               {t('pivot')}
             </ToolButton>
           </div>
+
+          {formulaAiOpen ? (
+            <div
+              className="flex flex-col gap-1.5 border-b border-line-divider bg-muted/20 px-3 py-2 text-label"
+              data-testid="xlsx-edit-ai-formula-panel"
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <Input
+                  data-testid="xlsx-edit-ai-formula-input"
+                  value={formulaAiInstruction}
+                  placeholder={t('aiFormulaPlaceholder')}
+                  disabled={formulaAiBusy}
+                  onChange={(event) => setFormulaAiInstruction(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' && !formulaAiBusy) {
+                      event.preventDefault()
+                      void runFormulaAi()
+                    }
+                  }}
+                  className="h-7 min-w-0 flex-1 rounded-md border border-line-container bg-background px-2 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected disabled:opacity-60"
+                />
+                <Button
+                  variant="default"
+                  size="sm"
+                  type="button"
+                  data-testid="xlsx-edit-ai-formula-run"
+                  onClick={() => void runFormulaAi()}
+                  disabled={formulaAiBusy || !formulaAiInstruction.trim()}
+                  className="h-7 shrink-0 gap-1 px-2.5 text-size-badge"
+                >
+                  {formulaAiBusy ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Sparkles className="h-3.5 w-3.5" />
+                  )}
+                  {t('aiFormulaRun')}
+                </Button>
+              </div>
+              <p className="text-size-badge text-muted-foreground">{t('aiFormulaHint')}</p>
+              {formulaAiResult ? (
+                <div
+                  className="rounded-md border border-line-container bg-background px-2.5 py-2"
+                  data-testid="xlsx-edit-ai-formula-result"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-medium text-foreground">
+                      {t('aiFormulaPreviewTitle')}
+                    </span>
+                    <span className="text-size-badge text-muted-foreground">
+                      {selectedRangeRef}
+                      {formulaAiTargetCount > 1
+                        ? ` · ${t('aiFormulaSummary', { count: formulaAiTargetCount })}`
+                        : ''}
+                    </span>
+                  </div>
+                  <div
+                    className="mt-1 break-all text-label font-medium text-foreground"
+                    data-testid="xlsx-edit-ai-formula-code"
+                  >
+                    {formulaAiResult.formula}
+                  </div>
+                  <p className="mt-1 text-size-badge text-muted-foreground">
+                    {formulaAiResult.explanation}
+                  </p>
+                  <div className="mt-2 flex items-center gap-2">
+                    <Button
+                      variant="default"
+                      size="sm"
+                      type="button"
+                      data-testid="xlsx-edit-ai-formula-apply"
+                      onClick={applyFormulaAiResult}
+                    >
+                      {t('aiFormulaApply')}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      type="button"
+                      data-testid="xlsx-edit-ai-formula-discard"
+                      onClick={() => setFormulaAiResult(null)}
+                    >
+                      {t('aiFormulaDiscard')}
+                    </Button>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
 
           {featurePanel === 'cond' ? (
             <div
