@@ -1053,6 +1053,13 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **测试**:隔离 Web 切片 `vitest run` 两文件 **23 passed**(`use-realtime-voice.test.ts` 17 项、`desktop-hud-voice.test.ts` 6 项)。新增三屏用例钉住同一拍按 `[undefined, 1, 2]` 取完三块屏且变化帧按屏序号顺序上送;原两块屏轮询用例继续通过。
 - **边界(如实说明)**:仍是 2.5 秒一拍的变化帧采样,不是逐帧视频流;无语音连接时不后台看屏;本机当前只有一块活动显示器,本批未重跑真实双显示器 Tauri 实时 E2E(同拍多屏由隔离单测覆盖,双屏真实取帧与视觉摘要沿用第三十七批真实会话留证);无界面文案变更、未新增 Tauri 命令或第二套截屏通道。
 
+### 8.93 官方 Skydive 对齐第四十二批:持续看屏随帧回执显示器总数并裁掉旧屏摘要(平台独占:Windows 桌面端语音前端 + 共享 api-client + ai-service)
+
+- **真实缺陷**:多屏热插拔或拔掉副屏后,桌面壳回执的显示器总数变少,但 `LiveScreenFrameContext` 里旧屏幕的最新图、摘要和待分析索引仍保留,下一轮语音上下文仍可能把已不在布局里的“第2块屏/第3块屏”当成当前画面;旧布局晚到的屏帧还可能把已裁掉的旧屏摘要写回来。
+- **实现**:共享 `VoiceStreamClient.sendScreenFrame()` 新增可选 `displayCount`(只接受正整数并夹到 1–16,非法值不写字段,保持旧客户端报文兼容);`use-realtime-voice.ts` 在变化帧上送时带上桌面壳最近一次回执的显示器总数;`voice_stream.py` 把 `displayCount` 透传给 `LiveScreenFrameContext.submit()`;服务端新增 `normalize_display_count()` 与 `_apply_display_limit()`,收到更小的显示器总数时立即裁掉超出数量的最新图/摘要/待分析索引,视觉分析返回时再检查一次上限避免在途旧屏结果写回,晚到的旧布局屏帧静默忽略且不写统计;未带 `displayCount` 的旧客户端保持原行为(仍最多 4 块屏)。
+- **测试**:隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_desktop_actions.py` **71 passed, 1 warning**,3 个相关 Python 文件 `py_compile` 通过;新增“显示器总数从 2 缩到 1 后裁掉旧第2块屏且晚到 `displayIndex=1` 帧被忽略”单测,并扩展现有 WS 用例验证下一轮 `screen_context` 不再出现旧第2块屏摘要;共享 api-client `vitest run` **5 passed**;隔离 Web 切片两文件 **23 passed**。
+- **边界(如实说明)**:本批只解决多屏数量变化时旧屏摘要残留与晚到旧帧回写,仍是 2.5 秒变化帧采样,不是逐帧视频流;WS 用例里的视觉摘要为模拟模型结果,未做真实拔插显示器 E2E;无界面文案变更、未新增 Tauri 命令或第二套截屏通道。
+
 ## 9. 验证
 
 ```powershell
