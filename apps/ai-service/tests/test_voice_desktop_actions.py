@@ -2936,3 +2936,42 @@ def test_ws_screen_frame_summary_cleared_when_watch_stops_and_restarts(
         _send_text_collect(ws, "现在屏幕上是什么")
         assert "重新开始看屏后的新画面" in direct_calls[-1]["screen_context"]
         assert vision_tags == ["AAAA", "CCCC"]
+
+
+def test_screen_watcher_loop_exception_clears_cache_and_reports_empty_focus() -> None:
+    async def run() -> tuple[list[tuple[bool, str]], str]:
+        cache = voice_desktop_actions.ScreenContextCache()
+        states: list[tuple[bool, str]] = []
+
+        async def fake_reader(_user_id: str) -> str:
+            return "前台窗口：「记事本」（应用：记事本）"
+
+        watcher = voice_desktop_actions.ScreenWatcher(
+            cache,
+            user_id=_USER,
+            interval_s=0.05,
+            reader=fake_reader,
+            on_state=lambda enabled, focus: states.append((enabled, focus)),
+        )
+        first = await watcher.start()
+        original_poll = watcher.poll_once
+        calls = {"n": 0}
+
+        async def flaky_poll() -> str:
+            calls["n"] += 1
+            if calls["n"] == 1:
+                raise RuntimeError("单拍异常")
+            return await original_poll()
+
+        watcher.poll_once = flaky_poll  # type: ignore[method-assign]
+        watcher.wake()
+        deadline = time.monotonic() + 1.0
+        while time.monotonic() < deadline and (True, "") not in states:
+            await asyncio.sleep(0.01)
+        await watcher.stop()
+        return states, first
+
+    states, first = asyncio.run(run())
+    assert "记事本" in first
+    assert (True, "") in states
+    assert states[-1] == (False, "")

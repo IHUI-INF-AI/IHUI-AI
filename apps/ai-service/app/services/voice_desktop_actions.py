@@ -773,6 +773,10 @@ class ScreenWatcher:
                 except Exception as exc:  # noqa: BLE001 - 单拍异常后继续下一拍
                     logger.info("[voice-desktop] 持续看屏单拍异常: %s", exc)
                     self._cache.clear()
+                    # 异常拍后本地缓存已空,外显焦点与连续看屏摘要也必须同步清掉,别留旧画面。
+                    if self._focus_window:
+                        self._focus_window = ""
+                        await self._notify_state(True, "")
         except asyncio.CancelledError:
             raise
 

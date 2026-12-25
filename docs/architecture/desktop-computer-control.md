@@ -1130,6 +1130,13 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **测试**:共享 api-client 新增“连接握手超时会拒绝并关闭半开连接，不补发 closed”:20ms 超时 → 拒绝“语音连接超时”、状态 `error`、socket 已关闭,随后迟到的 `open/drop` 不改状态也不发事件;隔离 `vitest` → **8 passed**。Web 更新异常断开用例:掉线后状态为 `error`、文案为“语音连接已断开，请重新开始语音”、关闭 HUD 已调用,再次 `start()` 进入 `listening` 且旧断开文案已清;隔离 Web 切片两文件 → **25 passed**。原有首次建连失败自动清理用例继续通过。
 - **边界(如实说明)**:连接超时默认 10 秒且可由调用方配置,未做真实浏览器断网/代理黑洞 E2E(由 FakeSocket 与短超时单测覆盖);仍不自动重连(重连即用户重新开启的新会话);异常断开提示沿用现有 `errorText` 展示区,未改界面布局;无新截图。
 
+### 9.04 官方 Skydive 对齐第五十三批:语音重复启动去重 + 持续看屏异常拍清旧状态(平台独占:Windows 桌面端语音前端 + ai-service)
+
+- **真实缺陷一(快速连点重复建连)**:`useRealtimeVoice.start()` 只在开头检查 `clientRef.current`,但真正创建客户端要等 `await getDesktopSkydiveSettings()` 返回后才发生;等待期间再次触发 `start()` 会各建一条 `VoiceStreamClient`、各绑一组 HUD 快捷口令/文字框监听并各自申请麦克风,前一条连接失去引用无法被停止,形成后台泄漏。**真实缺陷二(看屏异常拍残留旧焦点)**:`ScreenWatcher._loop` 捕获单拍异常时只清空屏幕缓存,未清空 `_focus_window` 也未回调空焦点,桌面 HUD 会继续显示旧前台窗口,连续看屏上下文也可能保留上一拍摘要。
+- **实现**:① `useRealtimeVoice` 新增仅本地的 `startingRef` 进行中标记,`start()` 开头同时检查 `clientRef.current || startingRef.current`,整个启动流程(`await 设置`到建连/开流)包在 `try/finally` 中,无论成功、提前退出还是抛错都在 `finally` 复位;未改协议、未新增连接层或第二套清理逻辑。② `ScreenWatcher._loop` 的单拍异常分支在 `self._cache.clear()` 后,若此前有已公布焦点则清空 `_focus_window` 并复用既有 `_notify_state(True, "")` 通知 HUD 与连续看屏清空;下一拍成功后仍按原逻辑恢复真实焦点,未新增回调或状态字段。
+- **测试**:Web 新增“快速连点两次 start 只建立一条连接并注册一组 HUD 监听”:首次设置读取挂起时连续调用两次 `start()`,放行后断言 `FakeSocket` 仅 1 个实例、快捷口令与文字框监听各只注册一次、状态进入 `listening`;隔离 Web 切片两文件 → **26 passed**。AI 服务新增 `test_screen_watcher_loop_exception_clears_cache_and_reports_empty_focus`:首拍成功后让 `poll_once` 抛一次异常,断言状态回调出现 `(True, "")`、恢复后回到真实前台窗口、停止后以 `(False, "")` 收尾;隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_desktop_actions.py` → **83 passed, 1 warning**,2 个相关 Python 文件 `py_compile` 通过。
+- **边界(如实说明)**:重复启动由单测模拟设置读取挂起覆盖,未做真实 Tauri 内连续点击 E2E;看屏异常拍由单测让轮询抛错覆盖,未做真实桌面桥故障注入 E2E;无界面布局变更、无新截图。
+
 ## 9. 验证
 
 ```powershell

@@ -256,6 +256,33 @@ describe('useRealtimeVoice', () => {
     expect(voiceTextHandlerRef.current).not.toBeNull()
   })
 
+  it('快速连点两次 start 只建立一条连接并注册一组 HUD 监听', async () => {
+    let resolveSettings!: (value: Awaited<ReturnType<typeof getDesktopSkydiveSettings>>) => void
+    vi.mocked(getDesktopSkydiveSettings).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveSettings = resolve
+        }),
+    )
+    const { result } = renderHook(() => useRealtimeVoice())
+    await act(async () => {
+      const first = result.current.start()
+      const second = result.current.start()
+      resolveSettings({
+        actionSpeed: 'balanced',
+        hudCorner: 'left',
+        modelSpeed: 'default',
+        customInstructions: '',
+      })
+      await Promise.all([first, second])
+    })
+    await waitFor(() => expect(FakeSocket.instances.length).toBe(1))
+    expect(FakeSocket.instances.length).toBe(1)
+    expect(quickHandlerRef.current).not.toBeNull()
+    expect(voiceTextHandlerRef.current).not.toBeNull()
+    expect(result.current.state).toBe('listening')
+  })
+
   it('静音开关只切换本地上行状态，不关闭语音连接', async () => {
     const { result } = renderHook(() => useRealtimeVoice())
     await act(async () => {
