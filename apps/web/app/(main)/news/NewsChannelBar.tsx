@@ -52,7 +52,7 @@ export function NewsChannelBar({ active, onChange, className }: Props) {
               aria-selected={on}
               onClick={() => onChange(channel.id)}
               className={cn(
-                'shrink-0 rounded-lg px-2.5 py-1.5 text-caption font-medium transition-colors',
+                'shrink-0 rounded-md px-2.5 py-1.5 text-caption font-medium transition-colors',
                 on
                   ? 'bg-foreground text-background shadow-elevation-sm'
                   : 'text-muted-foreground hover:bg-accent hover:text-foreground',

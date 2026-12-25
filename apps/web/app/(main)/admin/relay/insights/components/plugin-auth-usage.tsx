@@ -80,7 +80,8 @@ function windowText(w: AuthUsageWindowView, t: TFn): string {
 
 function resetText(w: AuthUsageWindowView, t: TFn): string {
   if (w.resetsAt !== undefined) return t('resetsAt', { time: formatTime(w.resetsAt) })
-  if (w.resetSecs !== undefined) return t('resetsIn', { minutes: Math.max(1, Math.round(w.resetSecs / 60)) })
+  if (w.resetSecs !== undefined)
+    return t('resetsIn', { minutes: Math.max(1, Math.round(w.resetSecs / 60)) })
   return ''
 }
 
@@ -88,7 +89,7 @@ export function PluginAuthUsageCard({ usage, loading, busy, error, onRefresh, on
   const t = useTranslations('admin.pluginAuthUsage') as unknown as TFn
   const { confirm, ConfirmDialogRenderer } = useConfirm()
   return (
-    <div className="space-y-2 rounded-xs bg-background p-2 text-label">
+    <div className="space-y-2 rounded-lg bg-background p-2 text-label">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-medium">{t('planUsage')}</span>
@@ -96,7 +97,9 @@ export function PluginAuthUsageCard({ usage, loading, busy, error, onRefresh, on
           {usage.user ? <span className="text-muted-foreground">{usage.user}</span> : null}
           {usage.balance ? <span>{t('balance', { amount: usage.balance })}</span> : null}
           {usage.until ? (
-            <span className="text-muted-foreground">{t('until', { time: formatTime(usage.until) })}</span>
+            <span className="text-muted-foreground">
+              {t('until', { time: formatTime(usage.until) })}
+            </span>
           ) : null}
         </div>
         <Button size="sm" variant="outline" onClick={onRefresh} disabled={loading || busy}>
@@ -110,7 +113,9 @@ export function PluginAuthUsageCard({ usage, loading, busy, error, onRefresh, on
       </div>
 
       {error ? <p className="text-destructive">{error}</p> : null}
-      {usage.error ? <p className="text-destructive">{t('pluginReturned', { error: usage.error })}</p> : null}
+      {usage.error ? (
+        <p className="text-destructive">{t('pluginReturned', { error: usage.error })}</p>
+      ) : null}
 
       {usage.windows.length > 0 ? (
         <div className="space-y-1.5">
@@ -121,9 +126,13 @@ export function PluginAuthUsageCard({ usage, loading, busy, error, onRefresh, on
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span>
                     {w.name}
-                    {w.aside ? <span className="text-muted-foreground">{t('notAffectRouting')}</span> : null}
+                    {w.aside ? (
+                      <span className="text-muted-foreground">{t('notAffectRouting')}</span>
+                    ) : null}
                     {w.free ? (
-                      <span className="text-emerald-600 dark:text-emerald-400">{t('freeQuota')}</span>
+                      <span className="text-emerald-600 dark:text-emerald-400">
+                        {t('freeQuota')}
+                      </span>
                     ) : null}
                   </span>
                   <span className="text-muted-foreground">

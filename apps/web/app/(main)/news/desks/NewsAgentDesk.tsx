@@ -15,16 +15,11 @@ import {
 import { PageShell } from '@/components/common'
 import { cn } from '@/lib/utils'
 import { NewsDeskActions, NewsDeskNav } from '../NewsDeskNav'
-import {
-  NewsAgentApiPanel,
-  NewsAgentMcpPanel,
-  NewsAgentRssPanel,
-} from './NewsAgentConnectPanels'
+import { NewsAgentApiPanel, NewsAgentMcpPanel, NewsAgentRssPanel } from './NewsAgentConnectPanels'
 import { NewsAgentPlayground } from './NewsAgentPlayground'
 import { NewsAgentSkillPanel } from './NewsAgentSkillPanel'
 
 type AgentTab = 'skill' | 'mcp' | 'rss' | 'api'
-
 
 const TABS: Array<{ id: AgentTab; icon: React.ReactNode; descKey: string }> = [
   { id: 'skill', icon: <Bot className="h-4 w-4" aria-hidden />, descKey: 'cardSkill' },
@@ -42,7 +37,11 @@ const RESOURCE_LINKS = [
   { href: '/news/latest.md', titleKey: 'resMarkdown', descKey: 'resMarkdownDesc' },
   { href: '/news/free-tokens.md', titleKey: 'resFreeTokens', descKey: 'resFreeTokensDesc' },
   { href: '/news/leaderboard/prices.md', titleKey: 'resPrices', descKey: 'resPricesDesc' },
-  { href: '/news/leaderboard/category/coding.md', titleKey: 'resCategory', descKey: 'resCategoryDesc' },
+  {
+    href: '/news/leaderboard/category/coding.md',
+    titleKey: 'resCategory',
+    descKey: 'resCategoryDesc',
+  },
 ] as const
 
 /**
@@ -125,7 +124,7 @@ export function NewsAgentDesk() {
               aria-selected={active}
               onClick={() => setTab(item.id)}
               className={cn(
-                'rounded-xl p-3 text-left transition-colors',
+                'rounded-md p-3 text-left transition-colors',
                 active
                   ? 'bg-foreground text-background shadow-elevation-sm'
                   : 'bg-card text-foreground hover:bg-accent',
@@ -139,9 +138,7 @@ export function NewsAgentDesk() {
               >
                 {item.icon}
               </span>
-              <span className="mt-2 block text-body-sm font-semibold">
-                {tabLabel[item.id]}
-              </span>
+              <span className="mt-2 block text-body-sm font-semibold">{tabLabel[item.id]}</span>
               <span
                 className={cn(
                   'mt-0.5 block text-caption leading-snug',

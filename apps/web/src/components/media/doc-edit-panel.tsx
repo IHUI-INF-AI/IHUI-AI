@@ -2167,7 +2167,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                         setSectionBreakParagraph(value)
                       }}
                       data-testid="doc-edit-section-break-paragraph"
-                      className="h-8 w-16 rounded border border-border bg-background px-1 text-label text-foreground"
+                      className="h-8 w-16 rounded-md border border-border bg-background px-1 text-label text-foreground"
                     />
                   </label>
                 ) : null}
@@ -2192,7 +2192,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                       }))
                     }
                     data-testid="doc-edit-page-paper"
-                    className="h-8 rounded border border-border bg-background px-2 text-label text-foreground"
+                    className="h-8 rounded-md border border-border bg-background px-2 text-label text-foreground"
                   >
                     {originalPageLayout.paper === 'custom' ? (
                       <option value="custom">{t('paperOriginal')}</option>
@@ -2213,7 +2213,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                       }))
                     }
                     data-testid="doc-edit-page-orientation"
-                    className="h-8 rounded border border-border bg-background px-2 text-label text-foreground"
+                    className="h-8 rounded-md border border-border bg-background px-2 text-label text-foreground"
                   >
                     <option value="portrait">{t('portrait')}</option>
                     <option value="landscape">{t('landscape')}</option>
@@ -2235,7 +2235,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                       }))
                     }}
                     data-testid="doc-edit-page-margin"
-                    className="h-8 rounded border border-border bg-background px-2 text-label text-foreground"
+                    className="h-8 rounded-md border border-border bg-background px-2 text-label text-foreground"
                   >
                     {originalPageLayout.margin === 'custom' ? (
                       <option value="custom">{t('marginOriginal')}</option>
@@ -2256,7 +2256,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                       }))
                     }
                     data-testid="doc-edit-page-columns"
-                    className="h-8 rounded border border-border bg-background px-2 text-label text-foreground"
+                    className="h-8 rounded-md border border-border bg-background px-2 text-label text-foreground"
                   >
                     <option value="1">{t('columnsOne')}</option>
                     <option value="2">{t('columnsTwo')}</option>
@@ -2295,7 +2295,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                           }))
                         }}
                         data-testid={testId}
-                        className="h-8 w-full rounded border border-border bg-background px-2 text-label text-foreground"
+                        className="h-8 w-full rounded-md border border-border bg-background px-2 text-label text-foreground"
                       />
                       <span>{t('cm')}</span>
                     </div>
@@ -2328,7 +2328,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                           setPageLayout((prev) => ({ ...prev, [field]: twips }))
                         }}
                         data-testid={testId}
-                        className="h-8 w-full rounded border border-border bg-background px-2 text-label text-foreground"
+                        className="h-8 w-full rounded-md border border-border bg-background px-2 text-label text-foreground"
                       />
                       <span>{t('cm')}</span>
                     </div>
@@ -2348,7 +2348,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                       }))
                     }
                     data-testid="doc-edit-page-background-color"
-                    className="h-6 w-8 cursor-pointer rounded border border-border bg-background p-0"
+                    className="h-6 w-8 cursor-pointer rounded-md border border-border bg-background p-0"
                   />
                 </label>
                 {pageLayout.backgroundColor ? (
@@ -2361,7 +2361,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                       }))
                     }
                     data-testid="doc-edit-page-background-clear"
-                    className="rounded border border-border px-2 py-1 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground"
+                    className="rounded-md border border-border px-2 py-1 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground"
                   >
                     {t('colorDefault')}
                   </button>
@@ -2411,7 +2411,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                         }))
                       }
                       data-testid="doc-edit-page-border-style"
-                      className="h-6 rounded border border-border bg-background px-1 text-size-badge text-foreground"
+                      className="h-6 rounded-md border border-border bg-background px-1 text-size-badge text-foreground"
                     >
                       <option value="single">{t('borderStyleSingle')}</option>
                       <option value="double">{t('borderStyleDouble')}</option>
@@ -2437,7 +2437,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                           }))
                         }}
                         data-testid="doc-edit-page-border-size"
-                        className="h-6 w-16 rounded border border-border bg-background px-1 text-size-badge text-foreground"
+                        className="h-6 w-16 rounded-md border border-border bg-background px-1 text-size-badge text-foreground"
                       />
                       pt
                     </label>
@@ -2456,7 +2456,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                         }))
                       }
                       data-testid="doc-edit-page-border-color"
-                      className="h-6 w-8 cursor-pointer rounded border border-border bg-background p-0"
+                      className="h-6 w-8 cursor-pointer rounded-md border border-border bg-background p-0"
                     />
                   </>
                 ) : null}
@@ -2472,7 +2472,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                     }
                     placeholder={t('headerPlaceholder')}
                     data-testid="doc-edit-header-text"
-                    className="h-8 rounded border border-border bg-background px-2 text-label text-foreground placeholder:text-muted-foreground"
+                    className="h-8 rounded-md border border-border bg-background px-2 text-label text-foreground placeholder:text-muted-foreground"
                   />
                 </label>
                 <label className="flex flex-col gap-1 text-size-badge text-muted-foreground">
@@ -2485,7 +2485,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                     }
                     placeholder={t('footerPlaceholder')}
                     data-testid="doc-edit-footer-text"
-                    className="h-8 rounded border border-border bg-background px-2 text-label text-foreground placeholder:text-muted-foreground"
+                    className="h-8 rounded-md border border-border bg-background px-2 text-label text-foreground placeholder:text-muted-foreground"
                   />
                 </label>
               </div>
@@ -2500,7 +2500,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                     }
                     placeholder={t('watermarkPlaceholder')}
                     data-testid="doc-edit-watermark-text"
-                    className="h-8 rounded border border-border bg-background px-2 text-label text-foreground placeholder:text-muted-foreground"
+                    className="h-8 rounded-md border border-border bg-background px-2 text-label text-foreground placeholder:text-muted-foreground"
                   />
                 </label>
                 <label className="inline-flex h-8 items-center gap-1.5 text-label text-foreground">
@@ -2528,7 +2528,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                           }))
                         }
                         data-testid="doc-edit-page-number-format"
-                        className="h-8 rounded border border-border bg-background px-1 text-label text-foreground"
+                        className="h-8 rounded-md border border-border bg-background px-1 text-label text-foreground"
                       >
                         <option value="decimal">{t('pageNumDecimal')}</option>
                         <option value="upperRoman">{t('pageNumUpperRoman')}</option>
@@ -2556,7 +2556,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                           setPageLayout((prev) => ({ ...prev, pageNumberStart: value }))
                         }}
                         data-testid="doc-edit-page-number-start"
-                        className="h-8 w-20 rounded border border-border bg-background px-2 text-label text-foreground placeholder:text-muted-foreground"
+                        className="h-8 w-20 rounded-md border border-border bg-background px-2 text-label text-foreground placeholder:text-muted-foreground"
                       />
                     </label>
                   </>
@@ -2586,7 +2586,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                         setPageLayout((prev) => ({ ...prev, firstHeader: event.target.value }))
                       }
                       data-testid="doc-edit-first-header"
-                      className="h-8 rounded border border-border bg-background px-2 text-label text-foreground"
+                      className="h-8 rounded-md border border-border bg-background px-2 text-label text-foreground"
                     />
                   </label>
                   <label className="flex flex-col gap-1 text-size-badge text-muted-foreground">
@@ -2597,7 +2597,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                         setPageLayout((prev) => ({ ...prev, firstFooter: event.target.value }))
                       }
                       data-testid="doc-edit-first-footer"
-                      className="h-8 rounded border border-border bg-background px-2 text-label text-foreground"
+                      className="h-8 rounded-md border border-border bg-background px-2 text-label text-foreground"
                     />
                   </label>
                 </div>
@@ -2628,7 +2628,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                         setPageLayout((prev) => ({ ...prev, evenHeader: event.target.value }))
                       }
                       data-testid="doc-edit-even-header"
-                      className="h-8 rounded border border-border bg-background px-2 text-label text-foreground"
+                      className="h-8 rounded-md border border-border bg-background px-2 text-label text-foreground"
                     />
                   </label>
                   <label className="flex flex-col gap-1 text-size-badge text-muted-foreground">
@@ -2639,7 +2639,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                         setPageLayout((prev) => ({ ...prev, evenFooter: event.target.value }))
                       }
                       data-testid="doc-edit-even-footer"
-                      className="h-8 rounded border border-border bg-background px-2 text-label text-foreground"
+                      className="h-8 rounded-md border border-border bg-background px-2 text-label text-foreground"
                     />
                   </label>
                 </div>
@@ -2657,7 +2657,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                       }))
                     }
                     data-testid="doc-edit-vertical-alignment"
-                    className="h-8 rounded border border-border bg-background px-1 text-label text-foreground"
+                    className="h-8 rounded-md border border-border bg-background px-1 text-label text-foreground"
                   >
                     <option value="top">{t('verticalAlignTop')}</option>
                     <option value="center">{t('verticalAlignCenter')}</option>
@@ -2710,7 +2710,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                           )
                         }}
                         data-testid="doc-edit-line-numbering-restart"
-                        className="h-8 rounded border border-border bg-background px-1 text-label text-foreground"
+                        className="h-8 rounded-md border border-border bg-background px-1 text-label text-foreground"
                       >
                         <option value="continuous">{t('lineNumContinuous')}</option>
                         <option value="newPage">{t('lineNumNewPage')}</option>
@@ -2737,7 +2737,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                           )
                         }}
                         data-testid="doc-edit-line-numbering-count-by"
-                        className="h-8 w-16 rounded border border-border bg-background px-1 text-label text-foreground"
+                        className="h-8 w-16 rounded-md border border-border bg-background px-1 text-label text-foreground"
                       />
                     </label>
                     <label className="flex items-center gap-1">
@@ -2757,7 +2757,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                           )
                         }}
                         data-testid="doc-edit-line-numbering-start"
-                        className="h-8 w-16 rounded border border-border bg-background px-1 text-label text-foreground"
+                        className="h-8 w-16 rounded-md border border-border bg-background px-1 text-label text-foreground"
                       />
                     </label>
                   </>
@@ -2897,7 +2897,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                               value={tableAlign ?? ''}
                               onChange={(event) => setTableAlign(table, event.target.value)}
                               data-testid={`doc-edit-table-align-${table.sourceIndex}`}
-                              className="h-6 rounded border border-border bg-background px-1 text-size-badge text-foreground"
+                              className="h-6 rounded-md border border-border bg-background px-1 text-size-badge text-foreground"
                             >
                               <option value="">{t('tableAlignDefault')}</option>
                               <option value="left">{t('alignLeft')}</option>
@@ -2933,7 +2933,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                               }
                               onChange={(event) => setTableCellPadding(table, event.target.value)}
                               data-testid={`doc-edit-table-cell-padding-${table.sourceIndex}`}
-                              className="h-6 w-16 rounded border border-border bg-background px-1 text-size-badge text-foreground"
+                              className="h-6 w-16 rounded-md border border-border bg-background px-1 text-size-badge text-foreground"
                             />
                             <span>{t('cm')}</span>
                           </label>
@@ -2943,7 +2943,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                               value={tableBordersPresetOf(tableBorders)}
                               onChange={(event) => setTableBordersPreset(table, event.target.value)}
                               data-testid={`doc-edit-table-borders-${table.sourceIndex}`}
-                              className="h-6 rounded border border-border bg-background px-1 text-size-badge text-foreground"
+                              className="h-6 rounded-md border border-border bg-background px-1 text-size-badge text-foreground"
                             >
                               <option value="">{t('tableAlignDefault')}</option>
                               <option value="all">{t('borderAll')}</option>
@@ -3047,7 +3047,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                     )
                                   }
                                   data-testid={`doc-edit-table-col-width-${table.sourceIndex}`}
-                                  className="h-6 w-16 rounded border border-border bg-background px-1 text-size-badge text-foreground"
+                                  className="h-6 w-16 rounded-md border border-border bg-background px-1 text-size-badge text-foreground"
                                 />
                                 <span>{t('cm')}</span>
                               </label>
@@ -3067,7 +3067,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                     )
                                   }
                                   data-testid={`doc-edit-table-row-height-${table.sourceIndex}`}
-                                  className="h-6 w-16 rounded border border-border bg-background px-1 text-size-badge text-foreground"
+                                  className="h-6 w-16 rounded-md border border-border bg-background px-1 text-size-badge text-foreground"
                                 />
                                 <span>{t('cm')}</span>
                               </label>
@@ -3090,8 +3090,8 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                       data-testid={`doc-edit-table-cell-align-${align}-${table.sourceIndex}`}
                                       className={
                                         active
-                                          ? 'rounded bg-primary/10 px-1.5 py-0.5 font-medium text-foreground'
-                                          : 'rounded px-1.5 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground'
+                                          ? 'rounded-md bg-primary/10 px-1.5 py-0.5 font-medium text-foreground'
+                                          : 'rounded-md px-1.5 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground'
                                       }
                                     >
                                       {align === 'left'
@@ -3116,8 +3116,8 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                 data-testid={`doc-edit-table-cell-bold-${table.sourceIndex}`}
                                 className={
                                   activeStyle?.bold === true
-                                    ? 'rounded bg-primary/10 px-1.5 py-0.5 font-semibold text-foreground'
-                                    : 'rounded px-1.5 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground'
+                                    ? 'rounded-md bg-primary/10 px-1.5 py-0.5 font-semibold text-foreground'
+                                    : 'rounded-md px-1.5 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground'
                                 }
                               >
                                 {t('bold')}
@@ -3144,8 +3144,8 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                   data-testid={`${testId}-${table.sourceIndex}`}
                                   className={
                                     activeStyle?.[key] === true
-                                      ? 'rounded bg-primary/10 px-1.5 py-0.5 font-medium text-foreground'
-                                      : 'rounded px-1.5 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground'
+                                      ? 'rounded-md bg-primary/10 px-1.5 py-0.5 font-medium text-foreground'
+                                      : 'rounded-md px-1.5 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground'
                                   }
                                 >
                                   {t(labelKey)}
@@ -3164,7 +3164,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                     )
                                   }
                                   data-testid={`doc-edit-table-cell-font-size-${table.sourceIndex}`}
-                                  className="h-6 rounded border border-border bg-background px-1 text-size-badge text-foreground"
+                                  className="h-6 rounded-md border border-border bg-background px-1 text-size-badge text-foreground"
                                 >
                                   <option value="">{t('colorDefault')}</option>
                                   {[8, 9, 10, 10.5, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36].map(
@@ -3190,7 +3190,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                     )
                                   }
                                   data-testid={`doc-edit-table-cell-color-${table.sourceIndex}`}
-                                  className="h-5 w-6 cursor-pointer rounded border border-border bg-background p-0"
+                                  className="h-5 w-6 cursor-pointer rounded-md border border-border bg-background p-0"
                                 />
                                 {activeStyle?.color ? (
                                   <button
@@ -3206,7 +3206,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                     title={t('colorDefault')}
                                     aria-label={t('colorDefault')}
                                     data-testid={`doc-edit-table-cell-color-clear-${table.sourceIndex}`}
-                                    className="rounded px-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                                    className="rounded-md px-1 text-muted-foreground hover:bg-muted hover:text-foreground"
                                   >
                                     ×
                                   </button>
@@ -3225,7 +3225,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                     )
                                   }
                                   data-testid={`doc-edit-table-cell-shade-${table.sourceIndex}`}
-                                  className="h-6 rounded border border-border bg-background px-1 text-size-badge text-foreground"
+                                  className="h-6 rounded-md border border-border bg-background px-1 text-size-badge text-foreground"
                                 >
                                   {shadeOptions.map((option) => (
                                     <option key={option.value} value={option.value}>
@@ -3247,7 +3247,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                     )
                                   }
                                   data-testid={`doc-edit-table-cell-vertical-${table.sourceIndex}`}
-                                  className="h-6 rounded border border-border bg-background px-1 text-size-badge text-foreground"
+                                  className="h-6 rounded-md border border-border bg-background px-1 text-size-badge text-foreground"
                                 >
                                   <option value="">{t('verticalDefault')}</option>
                                   <option value="top">{t('verticalTop')}</option>
@@ -3268,7 +3268,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                     )
                                   }
                                   data-testid={`doc-edit-table-cell-border-${table.sourceIndex}`}
-                                  className="h-6 rounded border border-border bg-background px-1 text-size-badge text-foreground"
+                                  className="h-6 rounded-md border border-border bg-background px-1 text-size-badge text-foreground"
                                 >
                                   <option value="">{t('borderDefault')}</option>
                                   <option value="all">{t('borderAll')}</option>
@@ -3320,7 +3320,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                         aria-label={t('insertColLeftAria', { index: colIndex + 1 })}
                                         title={t('insertColLeftAria', { index: colIndex + 1 })}
                                         data-testid={`doc-edit-table-col-left-${table.sourceIndex}-${colIndex}`}
-                                        className="rounded px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+                                        className="rounded-md px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
                                       >
                                         {t('insertLeft')}
                                       </button>
@@ -3333,7 +3333,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                         })}
                                         title={t('insertColRightAria', { index: colIndex + 1 })}
                                         data-testid={`doc-edit-table-col-right-${table.sourceIndex}-${colIndex}`}
-                                        className="rounded px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+                                        className="rounded-md px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
                                       >
                                         {t('insertRight')}
                                       </button>
@@ -3344,7 +3344,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                         aria-label={t('deleteColAria', { index: colIndex + 1 })}
                                         title={t('deleteColAria', { index: colIndex + 1 })}
                                         data-testid={`doc-edit-table-col-delete-${table.sourceIndex}-${colIndex}`}
-                                        className="rounded px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-destructive disabled:cursor-not-allowed disabled:opacity-40"
+                                        className="rounded-md px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-destructive disabled:cursor-not-allowed disabled:opacity-40"
                                       >
                                         {t('deleteCol')}
                                       </button>
@@ -3484,7 +3484,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                         })}
                                         title={t('insertRowAboveAria', { index: rowIndex + 1 })}
                                         data-testid={`doc-edit-table-row-above-${table.sourceIndex}-${rowIndex}`}
-                                        className="rounded px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+                                        className="rounded-md px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
                                       >
                                         {t('insertAbove')}
                                       </button>
@@ -3497,7 +3497,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                         })}
                                         title={t('insertRowBelowAria', { index: rowIndex + 1 })}
                                         data-testid={`doc-edit-table-row-below-${table.sourceIndex}-${rowIndex}`}
-                                        className="rounded px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+                                        className="rounded-md px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
                                       >
                                         {t('insertBelow')}
                                       </button>
@@ -3508,7 +3508,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                         aria-label={t('deleteRowAria', { index: rowIndex + 1 })}
                                         title={t('deleteRowAria', { index: rowIndex + 1 })}
                                         data-testid={`doc-edit-table-row-delete-${table.sourceIndex}-${rowIndex}`}
-                                        className="rounded px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-destructive disabled:cursor-not-allowed disabled:opacity-40"
+                                        className="rounded-md px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-destructive disabled:cursor-not-allowed disabled:opacity-40"
                                       >
                                         {t('deleteRow')}
                                       </button>
@@ -3563,7 +3563,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                   }))
                                 }
                                 data-testid={`doc-edit-comment-edit-${comment.id}`}
-                                className="ml-1 h-6 w-[calc(100%-4rem)] rounded border border-border bg-background px-1 text-size-badge text-foreground"
+                                className="ml-1 h-6 w-[calc(100%-4rem)] rounded-md border border-border bg-background px-1 text-size-badge text-foreground"
                               />
                             </span>
                             <button
@@ -3574,7 +3574,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                 )
                               }
                               data-testid={`doc-edit-comment-delete-${comment.id}`}
-                              className="shrink-0 rounded border border-border px-2 py-0.5 text-muted-foreground hover:bg-muted hover:text-destructive"
+                              className="shrink-0 rounded-md border border-border px-2 py-0.5 text-muted-foreground hover:bg-muted hover:text-destructive"
                             >
                               {t('deleteComment')}
                             </button>
@@ -3595,7 +3595,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                         value={commentParagraph}
                         onChange={(event) => setCommentParagraph(Number(event.target.value) || 1)}
                         data-testid="doc-edit-comment-paragraph"
-                        className="h-7 w-20 rounded border border-border bg-background px-2 text-size-badge text-foreground"
+                        className="h-7 w-20 rounded-md border border-border bg-background px-2 text-size-badge text-foreground"
                       />
                     </label>
                     <label className="flex min-w-[200px] flex-1 flex-col gap-1 text-muted-foreground">
@@ -3604,7 +3604,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                         value={commentText}
                         onChange={(event) => setCommentText(event.target.value)}
                         data-testid="doc-edit-comment-text"
-                        className="h-7 w-full rounded border border-border bg-background px-2 text-size-badge text-foreground"
+                        className="h-7 w-full rounded-md border border-border bg-background px-2 text-size-badge text-foreground"
                       />
                     </label>
                   </div>
@@ -3634,7 +3634,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                 }))
                               }
                               data-testid={`doc-edit-footnote-edit-${footnote.id}`}
-                              className="h-6 min-w-0 flex-1 rounded border border-border bg-background px-1 text-size-badge text-foreground"
+                              className="h-6 min-w-0 flex-1 rounded-md border border-border bg-background px-1 text-size-badge text-foreground"
                             />
                             <button
                               type="button"
@@ -3644,7 +3644,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                 )
                               }
                               data-testid={`doc-edit-footnote-delete-${footnote.id}`}
-                              className="shrink-0 rounded border border-border px-2 py-0.5 text-muted-foreground hover:bg-muted hover:text-destructive"
+                              className="shrink-0 rounded-md border border-border px-2 py-0.5 text-muted-foreground hover:bg-muted hover:text-destructive"
                             >
                               {t('deleteComment')}
                             </button>
@@ -3665,7 +3665,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                         value={footnoteParagraph}
                         onChange={(event) => setFootnoteParagraph(Number(event.target.value) || 1)}
                         data-testid="doc-edit-footnote-paragraph"
-                        className="h-7 w-20 rounded border border-border bg-background px-2 text-size-badge text-foreground"
+                        className="h-7 w-20 rounded-md border border-border bg-background px-2 text-size-badge text-foreground"
                       />
                     </label>
                     <label className="flex min-w-[200px] flex-1 flex-col gap-1 text-muted-foreground">
@@ -3674,7 +3674,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                         value={footnoteText}
                         onChange={(event) => setFootnoteText(event.target.value)}
                         data-testid="doc-edit-footnote-text"
-                        className="h-7 w-full rounded border border-border bg-background px-2 text-size-badge text-foreground"
+                        className="h-7 w-full rounded-md border border-border bg-background px-2 text-size-badge text-foreground"
                       />
                     </label>
                   </div>
@@ -3754,7 +3754,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                             value={controlValueOf(control)}
                             onChange={(event) => setControlValue(control, event.target.value)}
                             data-testid={`doc-edit-control-select-${control.index}`}
-                            className="h-7 min-w-28 rounded border border-border bg-background px-2 text-size-badge text-foreground"
+                            className="h-7 min-w-28 rounded-md border border-border bg-background px-2 text-size-badge text-foreground"
                           >
                             {(control.options ?? []).map((option) => (
                               <option key={option} value={option}>
@@ -3768,7 +3768,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                             value={controlValueOf(control)}
                             onChange={(event) => setControlValue(control, event.target.value)}
                             data-testid={`doc-edit-control-input-${control.index}`}
-                            className="h-7 min-w-36 rounded border border-border bg-background px-2 text-size-badge text-foreground"
+                            className="h-7 min-w-36 rounded-md border border-border bg-background px-2 text-size-badge text-foreground"
                           />
                         )}
                       </li>
@@ -3786,7 +3786,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                       setNewControlValue('')
                     }}
                     data-testid="doc-edit-control-kind"
-                    className="h-7 rounded border border-border bg-background px-2 text-size-badge text-foreground"
+                    className="h-7 rounded-md border border-border bg-background px-2 text-size-badge text-foreground"
                   >
                     <option value="checkbox">{t('controlCheckbox')}</option>
                     <option value="dropdown">{t('controlDropdown')}</option>
@@ -3800,7 +3800,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                     value={newControlTitle}
                     onChange={(event) => setNewControlTitle(event.target.value)}
                     data-testid="doc-edit-control-title"
-                    className="h-7 w-full rounded border border-border bg-background px-2 text-size-badge text-foreground"
+                    className="h-7 w-full rounded-md border border-border bg-background px-2 text-size-badge text-foreground"
                   />
                 </label>
                 {newControlKind === 'checkbox' ? (
@@ -3823,7 +3823,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                       onChange={(event) => setNewControlOptions(event.target.value)}
                       placeholder={t('controlOptionsPlaceholder')}
                       data-testid="doc-edit-control-options"
-                      className="h-7 w-full rounded border border-border bg-background px-2 text-size-badge text-foreground"
+                      className="h-7 w-full rounded-md border border-border bg-background px-2 text-size-badge text-foreground"
                     />
                   </label>
                 ) : null}
@@ -3835,7 +3835,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                       value={newControlValue}
                       onChange={(event) => setNewControlValue(event.target.value)}
                       data-testid="doc-edit-control-value"
-                      className="h-7 w-full rounded border border-border bg-background px-2 text-size-badge text-foreground"
+                      className="h-7 w-full rounded-md border border-border bg-background px-2 text-size-badge text-foreground"
                     />
                   </label>
                 ) : null}
@@ -3873,7 +3873,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                           setPendingControls((prev) => prev.filter((_, i) => i !== index))
                         }
                         data-testid={`doc-edit-control-remove-${index}`}
-                        className="shrink-0 rounded border border-border px-2 py-0.5 text-muted-foreground hover:bg-muted hover:text-destructive"
+                        className="shrink-0 rounded-md border border-border px-2 py-0.5 text-muted-foreground hover:bg-muted hover:text-destructive"
                       >
                         {t('removeControl')}
                       </button>
@@ -4189,7 +4189,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                     placeholder={t('aiInstructionPlaceholder')}
                     aria-label={t('aiInstructionPlaceholder')}
                     data-testid="doc-edit-ai-instruction"
-                    className="h-8 min-w-48 flex-1 rounded border border-border bg-background px-2 text-label text-foreground placeholder:text-muted-foreground"
+                    className="h-8 min-w-48 flex-1 rounded-md border border-border bg-background px-2 text-label text-foreground placeholder:text-muted-foreground"
                   />
                   <Button
                     size="sm"
@@ -4254,7 +4254,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                   placeholder={t('findPlaceholder')}
                   aria-label={t('findPlaceholder')}
                   data-testid="doc-edit-find-input"
-                  className="h-8 w-40 rounded border border-border bg-background px-2 text-label text-foreground placeholder:text-muted-foreground"
+                  className="h-8 w-40 rounded-md border border-border bg-background px-2 text-label text-foreground placeholder:text-muted-foreground"
                 />
                 <input
                   type="text"
@@ -4263,7 +4263,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                   placeholder={t('replacePlaceholder')}
                   aria-label={t('replacePlaceholder')}
                   data-testid="doc-edit-replace-input"
-                  className="h-8 w-40 rounded border border-border bg-background px-2 text-label text-foreground placeholder:text-muted-foreground"
+                  className="h-8 w-40 rounded-md border border-border bg-background px-2 text-label text-foreground placeholder:text-muted-foreground"
                 />
                 <label className="flex items-center gap-1.5 text-size-badge text-muted-foreground">
                   <input

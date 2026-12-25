@@ -98,7 +98,7 @@ export function NewsResetEventCard({ event }: { event: NewsResetEvent }) {
         ? 'bg-muted text-muted-foreground'
         : 'bg-orange-500/12 text-orange-700 dark:text-orange-300'
   return (
-    <article className="rounded-2xl bg-card px-4 py-3">
+    <article className="rounded-lg bg-card px-4 py-3">
       <header className="flex flex-wrap items-center gap-2">
         <span
           className={cn(
