@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { renderHook, act } from '@testing-library/react'
 import { I18nProvider, useI18n } from '../src/i18n'
 import AsyncStorage from '@react-native-async-storage/async-storage'
@@ -33,10 +33,20 @@ describe('i18n / I18nProvider', () => {
     expect(result.current.t('auth.login')).toBe('登录')
   })
 
-  it('t() 未知 key 返回 key 本身', () => {
-    const { result } = renderI18n()
-    expect(result.current.t('nonexistent.key')).toBe('nonexistent.key')
-    expect(result.current.t('common.unknown')).toBe('common.unknown')
+  it('t() 未知 key 返回可读兜底文案并只记一次去重日志', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      const { result } = renderI18n()
+      expect(result.current.t('nonexistent.key')).toBe('文案暂不可用')
+      expect(result.current.t('nonexistent.key', { a: 1 })).toBe('文案暂不可用')
+      expect(result.current.t('common.unknown')).toBe('文案暂不可用')
+      expect(warn).toHaveBeenCalledTimes(2)
+      expect(warn.mock.calls[0]?.[0]).toContain('mobile-rn')
+      expect(warn.mock.calls[0]?.[0]).toContain('nonexistent.key')
+      expect(warn.mock.calls[1]?.[0]).toContain('common.unknown')
+    } finally {
+      warn.mockRestore()
+    }
   })
 
   it('t() 支持 {{name}} 参数插值', () => {
@@ -62,8 +72,8 @@ describe('i18n / I18nProvider', () => {
       await result.current.setLocale('ja')
     })
     expect(result.current.t('common.save')).toBe('保存')
-    // ja locale 没有 fictional 这个 key,应回退到 zh-CN 文本
-    expect(result.current.t('fictional.title')).toBe('fictional.title')
+    // ja locale 没有 fictional 这个 key,应回退到 zh-CN 文本;zh-CN 也没有时给可读兜底而非裸键名
+    expect(result.current.t('fictional.title')).toBe('テキストを表示できません')
   })
 
   it('setLocale 持久化到 AsyncStorage', async () => {
