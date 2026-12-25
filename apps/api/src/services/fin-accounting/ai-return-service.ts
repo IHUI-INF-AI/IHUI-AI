@@ -21,6 +21,7 @@ import { listFilingTasks } from './tax-service.js'
 import {
   generateReturn,
   getReturn,
+  reviewReturn,
   runReturnAutoCheck,
   submitReturn,
 } from './filing-return-service.js'
@@ -95,6 +96,7 @@ export interface AiReturnReviewResult {
 const inFlight = new Map<string, Promise<AiReturnGenerateResult>>()
 const reviewInFlight = new Map<string, Promise<AiReturnReviewResult>>()
 const submitReviewInFlight = new Map<string, Promise<AiReturnSubmitResult>>()
+const approveInFlight = new Map<string, Promise<AiReturnApproveResult>>()
 
 export interface AiReturnSubmitFailureItem {
   returnId: string
@@ -113,6 +115,13 @@ export interface AiReturnSubmitResult {
   dueDate: string | null
   scanned: number
   submitted: AiReturnResultItem[]
+  failed: AiReturnSubmitFailureItem[]
+}
+
+export interface AiReturnApproveResult {
+  today: string
+  scanned: number
+  approved: AiReturnResultItem[]
   failed: AiReturnSubmitFailureItem[]
 }
 
@@ -427,6 +436,95 @@ async function runSubmitCurrentReturns(params: {
     dueDate: filingWindow.dueDate,
     scanned: sorted.length,
     submitted,
+    failed,
+  }
+}
+
+/**
+ * 对已提交复核的申报表逐张复核通过（submitted → approved）。
+ * 复用 reviewReturn 的自动复核门禁；不直接向税局报送，也不扣款。
+ * 调用方（页面）必须在用户明确确认后才发起；每张表独立成败，失败不影响其他表。
+ */
+export async function approveSubmittedReturns(params: {
+  clientId: string
+  userId?: string | null | undefined
+  today?: string | undefined
+}): Promise<AiReturnApproveResult> {
+  const existing = approveInFlight.get(params.clientId)
+  if (existing) return existing
+  const run = runApproveSubmittedReturns(params).finally(() => {
+    approveInFlight.delete(params.clientId)
+  })
+  approveInFlight.set(params.clientId, run)
+  return run
+}
+
+async function runApproveSubmittedReturns(params: {
+  clientId: string
+  userId?: string | null | undefined
+  today?: string | undefined
+}): Promise<AiReturnApproveResult> {
+  const today = params.today ?? ymd(new Date())
+  await getClient(params.clientId)
+  const rows = await db
+    .select()
+    .from(finFilingReturn)
+    .where(
+      and(
+        eq(finFilingReturn.clientId, params.clientId),
+        eq(finFilingReturn.status, 'submitted'),
+      ),
+    )
+  const sorted = [...rows].sort(
+    (a, b) =>
+      a.period.localeCompare(b.period) ||
+      a.taxType.localeCompare(b.taxType) ||
+      a.formCode.localeCompare(b.formCode),
+  )
+
+  const approved: AiReturnResultItem[] = []
+  const failed: AiReturnSubmitFailureItem[] = []
+  for (const row of sorted) {
+    const base = {
+      returnId: row.id,
+      taskId: row.taskId,
+      taxType: row.taxType,
+      taxTypeName: taxTypeLabel(row.taxType),
+      period: row.period,
+      formName: row.formName,
+      version: row.version,
+    }
+    try {
+      const saved = await reviewReturn({
+        id: row.id,
+        approve: true,
+        userId: params.userId ?? undefined,
+      })
+      approved.push({
+        taskId: saved.taskId,
+        taxType: saved.taxType,
+        taxTypeName: taxTypeLabel(saved.taxType),
+        period: saved.period,
+        returnId: saved.id,
+        formCode: saved.formCode,
+        formName: saved.formName,
+        version: saved.version,
+        status: saved.status,
+        autoCheck: autoCheckBriefOf(saved.payload),
+      })
+    } catch (error) {
+      failed.push({
+        ...base,
+        ...(error instanceof AppError ? { errorCode: error.errorCode } : {}),
+        message: messageOf(error),
+      })
+    }
+  }
+
+  return {
+    today,
+    scanned: sorted.length,
+    approved,
     failed,
   }
 }

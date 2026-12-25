@@ -26,7 +26,14 @@ import { Card, Empty, field } from './tabs'
 
 type WorkflowStatus = 'done' | 'active' | 'todo' | 'warning'
 type WorkflowTabKey =
-  'clients' | 'ledger' | 'vouchers' | 'docs' | 'reports' | 'taxprofile' | 'tax' | 'gap'
+  | 'clients'
+  | 'ledger'
+  | 'vouchers'
+  | 'docs'
+  | 'reports'
+  | 'taxprofile'
+  | 'tax'
+  | 'gap'
 
 interface WorkflowStep {
   key: string
@@ -49,6 +56,8 @@ interface FinanceWorkflow {
     pendingTaskCount: number
     currentTaskCount?: number
     currentDraftTaskCount?: number
+    pendingReviewReturnCount?: number
+    approvedReturnCount?: number
     currentDueDate?: string | null
     overdueTaskCount: number
     acceptedTaskCount: number
@@ -172,29 +181,38 @@ interface ReturnReviewResult {
   items: ReturnReviewItem[]
 }
 
+interface ReturnSubmitFailureItem {
+  returnId: string
+  taskId: string
+  taxType: string
+  taxTypeName: string
+  period: string
+  formName: string
+  version: number
+  errorCode?: string
+  message: string
+}
+
 interface ReturnSubmitResult {
   today: string
   dueDate: string | null
   scanned: number
   submitted: ReturnGenerateItem[]
-  failed: Array<{
-    returnId: string
-    taskId: string
-    taxType: string
-    taxTypeName: string
-    period: string
-    formName: string
-    version: number
-    errorCode?: string
-    message: string
-  }>
+  failed: ReturnSubmitFailureItem[]
+}
+
+interface ReturnApproveResult {
+  today: string
+  scanned: number
+  approved: ReturnGenerateItem[]
+  failed: ReturnSubmitFailureItem[]
 }
 
 const STATUS_STYLE: Record<WorkflowStatus, string> = {
-  done: 'bg-success/5',
-  active: 'bg-primary/5',
+  done: 'border-success/30 bg-success/5',
+  active: 'border-primary/40 bg-primary/5',
   todo: 'border-line-container bg-muted/20',
-  warning: 'bg-warning/5',
+  warning: 'border-warning/40 bg-warning/5',
 }
 
 const STATUS_LABEL: Record<WorkflowStatus, string> = {
@@ -283,17 +301,16 @@ export function AiWorkflowTab({
   const [preview, setPreview] = React.useState<string | null>(null)
   const [draft, setDraft] = React.useState<InvoiceDraft | null>(null)
   const [captureMessage, setCaptureMessage] = React.useState<string | null>(null)
-  const [bankVoucherResult, setBankVoucherResult] = React.useState<BankAutoVoucherResult | null>(
-    null,
-  )
+  const [bankVoucherResult, setBankVoucherResult] = React.useState<BankAutoVoucherResult | null>(null)
   const [returnResult, setReturnResult] = React.useState<ReturnGenerateResult | null>(null)
-  const [returnReviewResult, setReturnReviewResult] = React.useState<ReturnReviewResult | null>(
-    null,
-  )
-  const [returnSubmitResult, setReturnSubmitResult] = React.useState<ReturnSubmitResult | null>(
-    null,
-  )
+  const [returnReviewResult, setReturnReviewResult] =
+    React.useState<ReturnReviewResult | null>(null)
+  const [returnSubmitResult, setReturnSubmitResult] =
+    React.useState<ReturnSubmitResult | null>(null)
+  const [returnApproveResult, setReturnApproveResult] =
+    React.useState<ReturnApproveResult | null>(null)
   const [confirmReturnSubmit, setConfirmReturnSubmit] = React.useState(false)
+  const [confirmReturnApprove, setConfirmReturnApprove] = React.useState(false)
   const fileInputRef = React.useRef<HTMLInputElement | null>(null)
 
   React.useEffect(() => {
@@ -322,34 +339,25 @@ export function AiWorkflowTab({
 
   const analyzeMutation = useMutation({
     mutationFn: (image: string) =>
-      api<AnalyzeResponse>(
-        `${FIN_RESOURCE}/ledgers/${workflow?.selectedLedgerId ?? ledgerId}/invoices/analyze`,
-        {
-          method: 'POST',
-          body: JSON.stringify({ image }),
-          timeoutMs: 100_000,
-        },
-      ),
+      api<AnalyzeResponse>(`${FIN_RESOURCE}/ledgers/${workflow?.selectedLedgerId ?? ledgerId}/invoices/analyze`, {
+        method: 'POST',
+        body: JSON.stringify({ image }),
+        timeoutMs: 100_000,
+      }),
     onSuccess: (res) => {
       setDraft(res.draft)
       setCaptureMessage(null)
-      toast.success(
-        res.draft.looksLikeInvoice ? '识别完成，请核对后保存' : '已提取文字，请确认是否为发票',
-      )
+      toast.success(res.draft.looksLikeInvoice ? '识别完成，请核对后保存' : '已提取文字，请确认是否为发票')
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const saveMutation = useMutation({
     mutationFn: (next: InvoiceDraft) =>
-      api<{
-        invoice: { id: string; invoiceNo: string }
-        voucherId: string | null
-        voucherError: string | null
-      }>(`${FIN_RESOURCE}/ledgers/${workflow?.selectedLedgerId ?? ledgerId}/invoices/capture`, {
-        method: 'POST',
-        body: JSON.stringify(draftToPayload(next)),
-      }),
+      api<{ invoice: { id: string; invoiceNo: string }; voucherId: string | null; voucherError: string | null }>(
+        `${FIN_RESOURCE}/ledgers/${workflow?.selectedLedgerId ?? ledgerId}/invoices/capture`,
+        { method: 'POST', body: JSON.stringify(draftToPayload(next)) },
+      ),
     onSuccess: (res) => {
       setCaptureMessage(
         res.voucherId
@@ -397,19 +405,18 @@ export function AiWorkflowTab({
   const returnGenerateMutation = useMutation({
     mutationFn: () => {
       if (!clientId) throw new Error('请先选择客户')
-      return api<ReturnGenerateResult>(
-        `${FIN_RESOURCE}/clients/${clientId}/returns/generate-current`,
-        {
-          method: 'POST',
-          body: JSON.stringify({}),
-        },
-      )
+      return api<ReturnGenerateResult>(`${FIN_RESOURCE}/clients/${clientId}/returns/generate-current`, {
+        method: 'POST',
+        body: JSON.stringify({}),
+      })
     },
     onSuccess: (res) => {
       setReturnResult(res)
       setReturnReviewResult(null)
       setReturnSubmitResult(null)
+      setReturnApproveResult(null)
       setConfirmReturnSubmit(false)
+      setConfirmReturnApprove(false)
       if (res.generated.length > 0) {
         toast.success(`已生成 ${res.generated.length} 张草稿申报表`)
       } else if (res.reused.length > 0) {
@@ -438,7 +445,9 @@ export function AiWorkflowTab({
     onSuccess: (res) => {
       setReturnReviewResult(res)
       setReturnSubmitResult(null)
+      setReturnApproveResult(null)
       setConfirmReturnSubmit(false)
+      setConfirmReturnApprove(false)
       if (res.scanned === 0) {
         toast.success('本期暂无需要复核的草稿申报表')
       } else if (res.failed > 0) {
@@ -466,7 +475,9 @@ export function AiWorkflowTab({
     },
     onSuccess: (res) => {
       setConfirmReturnSubmit(false)
+      setConfirmReturnApprove(false)
       setReturnReviewResult(null)
+      setReturnApproveResult(null)
       setReturnSubmitResult(res)
       if (res.submitted.length > 0) {
         toast.success(`已提交 ${res.submitted.length} 张申报表复核`)
@@ -474,6 +485,33 @@ export function AiWorkflowTab({
         toast.error('申报表暂未提交复核，请查看原因')
       } else {
         toast.success('本期没有可提交复核的草稿申报表')
+      }
+      void qc.invalidateQueries({ queryKey: ['fin', 'ai-workflow', clientId] })
+      void qc.invalidateQueries({ queryKey: ['fin', 'filingTasks'] })
+      void qc.invalidateQueries({ queryKey: ['fin', 'filingReturns'] })
+      void qc.invalidateQueries({ queryKey: ['fin', 'filingReturnsSummary'] })
+    },
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
+  })
+
+  const returnApproveMutation = useMutation({
+    mutationFn: () => {
+      if (!clientId) throw new Error('请先选择客户')
+      return api<ReturnApproveResult>(`${FIN_RESOURCE}/clients/${clientId}/returns/approve-current`, {
+        method: 'POST',
+        body: JSON.stringify({}),
+      })
+    },
+    onSuccess: (res) => {
+      setConfirmReturnApprove(false)
+      setReturnSubmitResult(null)
+      setReturnApproveResult(res)
+      if (res.approved.length > 0) {
+        toast.success(`已复核通过 ${res.approved.length} 张申报表`)
+      } else if (res.failed.length > 0) {
+        toast.error('申报表暂未复核通过，请查看原因')
+      } else {
+        toast.success('本期暂无待复核审批的申报表')
       }
       void qc.invalidateQueries({ queryKey: ['fin', 'ai-workflow', clientId] })
       void qc.invalidateQueries({ queryKey: ['fin', 'filingTasks'] })
@@ -586,9 +624,11 @@ export function AiWorkflowTab({
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {[
                 [
-                  '本期待办',
-                  workflow.metrics.currentTaskCount ?? workflow.metrics.pendingTaskCount,
-                ],
+                '本期待办',
+                (workflow.metrics.currentTaskCount ?? workflow.metrics.pendingTaskCount) +
+                  (workflow.metrics.pendingReviewReturnCount ?? 0) +
+                  (workflow.metrics.approvedReturnCount ?? 0),
+              ],
                 ['已有票据', workflow.metrics.invoiceCount],
                 ['银行流水', workflow.metrics.bankStatementCount],
                 ['凭证数量', workflow.metrics.voucherCount],
@@ -601,7 +641,7 @@ export function AiWorkflowTab({
             </div>
 
             {returnResult && (
-              <div className="rounded-lg bg-primary/5 p-3 text-size-caption">
+              <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-size-caption">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-medium">
                     AI 申报表生成结果（最近截止 {returnResult.dueDate ?? '待确认'}）
@@ -664,7 +704,7 @@ export function AiWorkflowTab({
             )}
 
             {returnReviewResult && (
-              <div className="rounded-lg bg-primary/5 p-3 text-size-caption">
+              <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-size-caption">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-medium">
                     AI 申报表复核结果（最近截止 {returnReviewResult.dueDate ?? '待确认'}）
@@ -735,7 +775,7 @@ export function AiWorkflowTab({
             )}
 
             {returnSubmitResult && (
-              <div className="rounded-lg bg-primary/5 p-3 text-size-caption">
+              <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-size-caption">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-medium">
                     AI 提交复核结果（最近截止 {returnSubmitResult.dueDate ?? '待确认'}）
@@ -749,9 +789,8 @@ export function AiWorkflowTab({
                   </button>
                 </div>
                 <p className="mt-1 leading-relaxed text-muted-foreground">
-                  扫描 {returnSubmitResult.scanned} 张草稿：已提交复核{' '}
-                  {returnSubmitResult.submitted.length} 张，未提交{' '}
-                  {returnSubmitResult.failed.length} 张。
+                  扫描 {returnSubmitResult.scanned} 张草稿：已提交复核 {returnSubmitResult.submitted.length}{' '}
+                  张，未提交 {returnSubmitResult.failed.length} 张。
                 </p>
                 {returnSubmitResult.submitted.length > 0 && (
                   <ul className="mt-1.5 space-y-1 pl-4 text-muted-foreground">
@@ -786,8 +825,58 @@ export function AiWorkflowTab({
               </div>
             )}
 
+            {returnApproveResult && (
+              <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-size-caption">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-medium">AI 复核审批结果</span>
+                  <button
+                    type="button"
+                    className="text-muted-foreground underline-offset-2 hover:underline"
+                    onClick={() => setReturnApproveResult(null)}
+                  >
+                    关闭
+                  </button>
+                </div>
+                <p className="mt-1 leading-relaxed text-muted-foreground">
+                  扫描 {returnApproveResult.scanned} 张待复核申报表：复核通过{' '}
+                  {returnApproveResult.approved.length} 张，未通过 {returnApproveResult.failed.length}{' '}
+                  张。
+                </p>
+                {returnApproveResult.approved.length > 0 && (
+                  <ul className="mt-1.5 space-y-1 pl-4 text-muted-foreground">
+                    {returnApproveResult.approved.slice(0, 5).map((item) => (
+                      <li key={item.returnId} className="list-disc leading-relaxed">
+                        <span className="font-medium text-foreground">
+                          {item.taxTypeName}（{item.period}）
+                        </span>
+                        ：{item.formName} v{item.version}，已复核通过
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {returnApproveResult.approved.length > 5 && (
+                  <p className="mt-1 text-muted-foreground">
+                    其余 {returnApproveResult.approved.length - 5} 张请到「申报表复核」查看。
+                  </p>
+                )}
+                {returnApproveResult.failed.length > 0 && (
+                  <ul className="mt-1.5 space-y-1 pl-4 text-destructive">
+                    {returnApproveResult.failed.slice(0, 4).map((item) => (
+                      <li key={item.returnId} className="list-disc leading-relaxed">
+                        {item.taxTypeName}（{item.period}）：{item.formName} v{item.version}，
+                        {item.message}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <p className="mt-1.5 text-muted-foreground">
+                  复核通过后会进入待正式报送状态，仍需到「税务申报」页确认正式报送；本操作不会自动向税局报送或扣款。
+                </p>
+              </div>
+            )}
+
             {bankVoucherResult && (
-              <div className="rounded-lg bg-primary/5 p-3 text-size-caption">
+              <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-size-caption">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-medium">
                     AI 自动记账结果（期间 {bankVoucherResult.period}）
@@ -837,7 +926,10 @@ export function AiWorkflowTab({
 
             <div className="grid gap-2">
               {workflow.steps.map((step, index) => (
-                <div key={step.key} className={`rounded-lg p-3 ${STATUS_STYLE[step.status]}`}>
+                <div
+                  key={step.key}
+                  className={`rounded-lg border p-3 ${STATUS_STYLE[step.status]}`}
+                >
                   <div className="flex items-start gap-2">
                     <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-background text-size-caption text-muted-foreground">
                       {index + 1}
@@ -855,11 +947,7 @@ export function AiWorkflowTab({
                       </p>
                     </div>
                     {step.key === 'invoice' ? (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => fileInputRef.current?.click()}
-                      >
+                      <Button size="sm" variant="outline" onClick={() => fileInputRef.current?.click()}>
                         <Camera className="h-3.5 w-3.5" />
                         {step.actionLabel}
                       </Button>
@@ -906,17 +994,21 @@ export function AiWorkflowTab({
                         )}
                       </div>
                     ) : step.key === 'submit' &&
-                      (workflow.metrics.currentDraftTaskCount ?? 0) > 0 ? (
+                      ((workflow.metrics.currentDraftTaskCount ?? 0) > 0 ||
+                        (workflow.metrics.pendingReviewReturnCount ?? 0) > 0) ? (
                       <div className="flex shrink-0 flex-col items-end gap-1.5">
-                        <Button
-                          size="sm"
-                          disabled={!clientId || returnReviewMutation.isPending}
-                          onClick={() => returnReviewMutation.mutate()}
-                        >
-                          <CheckCircle2 className="h-3.5 w-3.5" />
-                          {returnReviewMutation.isPending ? '正在复核…' : 'AI 复核草稿申报表'}
-                        </Button>
-                        {returnReviewResult &&
+                        {(workflow.metrics.currentDraftTaskCount ?? 0) > 0 && (
+                          <Button
+                            size="sm"
+                            disabled={!clientId || returnReviewMutation.isPending}
+                            onClick={() => returnReviewMutation.mutate()}
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            {returnReviewMutation.isPending ? '正在复核…' : 'AI 复核草稿申报表'}
+                          </Button>
+                        )}
+                        {(workflow.metrics.currentDraftTaskCount ?? 0) > 0 &&
+                          returnReviewResult &&
                           returnReviewResult.scanned > 0 &&
                           returnReviewResult.failed === 0 && (
                             <Button
@@ -928,6 +1020,16 @@ export function AiWorkflowTab({
                               提交复核
                             </Button>
                           )}
+                        {(workflow.metrics.pendingReviewReturnCount ?? 0) > 0 && (
+                          <Button
+                            size="sm"
+                            disabled={!clientId || returnApproveMutation.isPending}
+                            onClick={() => setConfirmReturnApprove(true)}
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            {returnApproveMutation.isPending ? '正在审批…' : 'AI 复核审批'}
+                          </Button>
+                        )}
                         {step.targetTab && onNavigate && (
                           <Button
                             size="sm"
@@ -939,11 +1041,7 @@ export function AiWorkflowTab({
                         )}
                       </div>
                     ) : step.targetTab && onNavigate ? (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => onNavigate(step.targetTab!)}
-                      >
+                      <Button size="sm" variant="outline" onClick={() => onNavigate(step.targetTab!)}>
                         {step.actionLabel}
                       </Button>
                     ) : null}
@@ -953,8 +1051,8 @@ export function AiWorkflowTab({
             </div>
 
             {confirmReturnSubmit && (
-              <div className="rounded-lg bg-warning/5 p-3 text-size-caption">
-                <p className="font-medium text-warning">确认提交复核？</p>
+              <div className="rounded-lg border border-warning/40 bg-warning/5 p-3 text-size-caption">
+                <p className="font-medium">确认提交复核？</p>
                 <p className="mt-1 leading-relaxed text-muted-foreground">
                   将把本期 {workflow.metrics.currentDraftTaskCount ?? 0}{' '}
                   张草稿申报表提交复核，提交后进入待复核状态。此操作不会直接向税局报送，也不会扣款；提交后如需修改，需等复核驳回后再改。
@@ -973,6 +1071,34 @@ export function AiWorkflowTab({
                     variant="outline"
                     disabled={returnSubmitMutation.isPending}
                     onClick={() => setConfirmReturnSubmit(false)}
+                  >
+                    取消
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {confirmReturnApprove && (
+              <div className="rounded-lg border border-warning/40 bg-warning/5 p-3 text-size-caption">
+                <p className="font-medium">确认复核通过？</p>
+                <p className="mt-1 leading-relaxed text-muted-foreground">
+                  将把本期已提交复核的 {workflow.metrics.pendingReviewReturnCount ?? 0}{' '}
+                  张申报表逐张执行自动复核并标记为复核通过。通过后才能到「税务申报」页正式报送；此操作不会自动向税局报送，也不会扣款。
+                </p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <Button
+                    size="sm"
+                    disabled={!clientId || returnApproveMutation.isPending}
+                    onClick={() => returnApproveMutation.mutate()}
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    {returnApproveMutation.isPending ? '正在审批…' : '确认复核通过'}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={returnApproveMutation.isPending}
+                    onClick={() => setConfirmReturnApprove(false)}
                   >
                     取消
                   </Button>
@@ -1022,7 +1148,11 @@ export function AiWorkflowTab({
         ) : (
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
-              <Button size="sm" disabled={scanning} onClick={() => fileInputRef.current?.click()}>
+              <Button
+                size="sm"
+                disabled={scanning}
+                onClick={() => fileInputRef.current?.click()}
+              >
                 <Camera className="h-3.5 w-3.5" />
                 {scanning ? '正在识别…' : '一键拍照 / 上传票据'}
               </Button>
@@ -1043,7 +1173,7 @@ export function AiWorkflowTab({
             </div>
 
             {captureMessage && (
-              <div className="rounded-md bg-success/5 p-2 text-sm text-success">
+              <div className="rounded-md border border-success/30 bg-success/5 p-2 text-sm text-success">
                 {captureMessage}
               </div>
             )}
@@ -1082,7 +1212,7 @@ export function AiWorkflowTab({
                 </div>
 
                 {draft.warnings.length > 0 && (
-                  <div className="rounded-md bg-warning/5 p-2">
+                  <div className="rounded-md border border-warning/30 bg-warning/5 p-2">
                     <div className="flex items-center gap-1 text-size-caption font-medium text-warning">
                       <AlertTriangle className="h-3.5 w-3.5" />
                       需要核对
