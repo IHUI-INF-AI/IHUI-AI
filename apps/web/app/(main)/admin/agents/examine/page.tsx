@@ -117,7 +117,7 @@ export default function AdminExaminePage() {
       t('exportName'),
       buildExportColumns(
         (k) => t(k),
-        (v) => (STATUS_KEY[v as number] ? t(STATUS_KEY[v as number]) : '-'),
+        (v) => (STATUS_KEY[v as number] ? t(STATUS_KEY[v as number]!) : '-'),
       ),
       (data?.list ?? []) as unknown as Record<string, unknown>[],
     )

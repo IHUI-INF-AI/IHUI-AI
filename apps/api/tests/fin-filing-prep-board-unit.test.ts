@@ -15,6 +15,7 @@ import {
 } from '../src/services/fin-accounting/filing-prep-board.js'
 import { supportsDeterministicFilingDerivation } from '../src/services/fin-accounting/filing-derive-service.js'
 import { filingTaskAmountPatchLocked } from '../src/services/fin-accounting/tax-service.js'
+import { filingTaskReturnGenerationLocked } from '../src/services/fin-accounting/filing-return-service.js'
 
 /**
  * 多客户办税总控 · 下一步动作单测(2026-12-24 立)。
@@ -331,6 +332,12 @@ describe('申报任务金额锁定:已提交/已受理不可再改计税依据�
   it('已提交或已受理后改任一金额均锁定', () => {
     expect(filingTaskAmountPatchLocked('submitted', current, { taxAmount: '90.00' })).toBe(true)
     expect(filingTaskAmountPatchLocked('accepted', current, { taxableBase: '900.00' })).toBe(true)
+  })
+  it('已提交或已受理任务不允许重新生成申报表', () => {
+    expect(filingTaskReturnGenerationLocked('pending')).toBe(false)
+    expect(filingTaskReturnGenerationLocked('drafted')).toBe(false)
+    expect(filingTaskReturnGenerationLocked('submitted')).toBe(true)
+    expect(filingTaskReturnGenerationLocked('accepted')).toBe(true)
   })
   it('金额未变化(含等价数字写法)或只登记已缴税额不拦截', () => {
     expect(filingTaskAmountPatchLocked('submitted', current, { taxAmount: 100 })).toBe(false)
