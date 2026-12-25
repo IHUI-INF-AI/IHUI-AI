@@ -430,7 +430,7 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
             </>
           ) : null}
 
-          <View className="mt-3 border-t border-line-divider pt-3">
+          <View className="mt-3 pt-3">
             <Text className="text-xs font-semibold text-foreground">
               {t('spec.pipelineStatusQuery')}
             </Text>
@@ -441,7 +441,8 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
                 editable={!statusBusy}
                 autoCapitalize="none"
                 autoCorrect={false}
-                placeholder={t('spec.pipelineStatusPlaceholder')} className="mr-2 flex-1"
+                placeholder={t('spec.pipelineStatusPlaceholder')}
+                className="mr-2 flex-1"
               />
               <Button
                 variant="tertiary"
@@ -518,7 +519,13 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
               </View>
             ))
           ) : !watchBusy ? (
-            <EmptyState bare title={t('spec.watchEmpty')} colorScheme={resolvedTheme} bareSize="caption" barePadding="sm" />
+            <EmptyState
+              bare
+              title={t('spec.watchEmpty')}
+              colorScheme={resolvedTheme}
+              bareSize="caption"
+              barePadding="sm"
+            />
           ) : null}
         </View>
       )}

@@ -49,7 +49,12 @@ export {
   toolStatusLabel,
 } from '@ihui/shared/chat'
 
-export type { FlowDirectoryOrder, FlowNodeKind, FlowNodeKindFilter, FlowTransform } from '@ihui/shared/chat'
+export type {
+  FlowDirectoryOrder,
+  FlowNodeKind,
+  FlowNodeKindFilter,
+  FlowTransform,
+} from '@ihui/shared/chat'
 
 export type FlowNode = SharedFlowNode<ToolCall>
 export type FlowBuildCache = SharedFlowBuildCache<ToolCall>
@@ -89,6 +94,7 @@ export interface ChatFlowCanvasProps {
   /** 版本族索引(按消息 id 取版本位置;缺省或单版本不渲染切换器) */
   versionInfoByMessageId?: ReadonlyMap<string, MessageVersionInfo>
   /** 切换版本族激活版本 */
+
   onSelectMessageVersion?: (rootId: string, messageId: string) => void
 }
 

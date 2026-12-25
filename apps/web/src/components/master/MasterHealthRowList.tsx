@@ -35,9 +35,7 @@ export function MasterHealthRowList({
   return (
     <>
       {rows.some((row) => row.verdict === 'idle') ? (
-        <p className="mb-1 px-2 text-size-badge leading-4 text-master-ink-faint">
-          {t('idleHint')}
-        </p>
+        <p className="mb-1 px-2 text-size-badge leading-4 text-master-ink-faint">{t('idleHint')}</p>
       ) : null}
       <ul className="space-y-0.5">
         {rows.map((row) => {
@@ -51,7 +49,11 @@ export function MasterHealthRowList({
               <TapTarget
                 type="button"
                 onClick={() => askMaster(diagnosePrompt(row, windowDays, tr))}
-                aria-label={t('diagnoseAria', { name: row.displayName, verdict: label, reason: row.reason })}
+                aria-label={t('diagnoseAria', {
+                  name: row.displayName,
+                  verdict: label,
+                  reason: row.reason,
+                })}
                 className="group w-full rounded-lg px-2 py-1 text-left transition hover:bg-master-soft"
               >
                 <div className="flex items-center gap-1.5">
@@ -71,7 +73,7 @@ export function MasterHealthRowList({
                     {label}
                   </span>
                   {row.inFlight > 0 ? (
-                    <span className="shrink-0 rounded-md bg-master-green-soft px-1 text-[10px] font-semibold leading-4 tabular-nums text-master-green">
+                    <span className="shrink-0 rounded-md bg-master-green-soft px-1 text-size-badge font-semibold leading-4 tabular-nums text-master-green">
                       {t('inFlight', { count: row.inFlight })}
                     </span>
                   ) : null}

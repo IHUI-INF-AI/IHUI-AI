@@ -397,7 +397,7 @@ export function LiveUsageChip({ usage, model }: { usage: unknown; model?: string
         </span>
         {prompt !== null && (
           <>
-            <span className="h-2.5 w-px shrink-0 bg-line-container" aria-hidden />
+            <span className="h-2.5 shrink-0" aria-hidden />
             <span className="tabular-nums">
               {t('sessionUsage.promptTokens')} {formatCompactTokens(prompt)}
             </span>
@@ -405,7 +405,7 @@ export function LiveUsageChip({ usage, model }: { usage: unknown; model?: string
         )}
         {hasReasoning && (
           <>
-            <span className="h-2.5 w-px shrink-0 bg-line-container" aria-hidden />
+            <span className="h-2.5 shrink-0" aria-hidden />
             <span className="tabular-nums">
               {tm('reasoningTokens')} {formatCompactTokens(reasoning ?? 0)}
             </span>
@@ -413,14 +413,14 @@ export function LiveUsageChip({ usage, model }: { usage: unknown; model?: string
         )}
         {completion !== null && (!hasReasoning || (content ?? 0) > 0) && (
           <>
-            <span className="h-2.5 w-px shrink-0 bg-line-container" aria-hidden />
+            <span className="h-2.5 shrink-0" aria-hidden />
             <span className="tabular-nums">
               {t('sessionUsage.completionTokens')}{' '}
               {formatCompactTokens(hasReasoning ? (content ?? 0) : completion)}
             </span>
           </>
         )}
-        <span className="h-2.5 w-px shrink-0 bg-line-container" aria-hidden />
+        <span className="h-2.5 shrink-0" aria-hidden />
         <span className="tabular-nums opacity-70" suppressHydrationWarning>
           ≈ {totalCost === null ? '—' : formatEstimatedCny(totalCost)}
         </span>

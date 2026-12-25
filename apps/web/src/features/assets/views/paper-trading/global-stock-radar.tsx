@@ -11,6 +11,7 @@ import { CyberCrystalIcon, CyberGlobeIcon } from './cyber-icons'
 import { createDateFormatter } from '@/lib/date-format'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { createNumberFormatter, formatNumber } from '@/lib/format'
+import { Button } from '@ihui/ui-react'
 
 type MarketKey = 'cn' | 'hk' | 'us' | 'jp' | 'kr' | 'tw' | 'uk' | 'de' | 'otc'
 
@@ -107,18 +108,18 @@ function QuoteRow({
   const pctClass = tone === 'up' ? 'text-emerald-300' : 'text-rose-300'
   return (
     <div className="flex items-center gap-2 rounded-md bg-white/[0.03] px-2 py-1.5 text-label">
-      <span className="w-4 shrink-0 text-center text-[10px] tabular-nums text-slate-500">
+      <span className="w-4 shrink-0 text-center text-size-badge tabular-nums text-slate-500">
         {rank}
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate font-medium text-slate-100">{quote.name}</span>
-        <span className="block truncate text-[10px] text-slate-500">
+        <span className="block truncate text-size-badge text-slate-500">
           {quote.marketName} · {quote.code}
         </span>
       </span>
       <span className="shrink-0 text-right tabular-nums">
         <span className="block text-slate-200">{fmtPrice(quote)}</span>
-        <span className={`block text-[10px] ${pctClass}`}>{fmtPct(quote.changePct)}</span>
+        <span className={`block text-size-badge ${pctClass}`}>{fmtPct(quote.changePct)}</span>
       </span>
     </div>
   )
@@ -260,14 +261,14 @@ export function GlobalStockRadar() {
               <CyberGlobeIcon className="h-4 w-4" />
             </span>
             <span className="text-label font-semibold text-slate-50">全球真股票 · 实时行情</span>
-            <span className="quant-stock-overview items-center gap-1 rounded bg-fuchsia-400/10 px-1.5 py-0.5 text-[10px] text-fuchsia-300">
+            <span className="quant-stock-overview items-center gap-1 rounded bg-fuchsia-400/10 px-1.5 py-0.5 text-size-badge text-fuchsia-300">
               <CyberCrystalIcon className="h-3 w-3" />
               {overview
                 ? `${overview.totals.marketCount} 大市场 · ${formatNumber(overview.totals.securityCount)} 只股票 · ${overview.totals.indexCount} 个全球指数`
                 : '正在连接全球市场'}
             </span>
           </div>
-          <div className="flex items-center gap-2 text-[10px] text-slate-500">
+          <div className="flex items-center gap-2 text-size-badge text-slate-500">
             <span className="flex items-center gap-1.5">
               <span className="quant-live-live-dot h-1.5 w-1.5 rounded-full bg-cyan-300" />
               {overview?.source || '免费公开行情'}
@@ -284,7 +285,7 @@ export function GlobalStockRadar() {
                 return (
                   <span
                     key={`${item.secid}-${index}`}
-                    className="flex shrink-0 items-center gap-1.5 text-[10px]"
+                    className="flex shrink-0 items-center gap-1.5 text-size-badge"
                   >
                     <span className="text-slate-400">{item.name}</span>
                     <span className="tabular-nums text-slate-200">{fmtIndexValue(item.price)}</span>
@@ -303,14 +304,15 @@ export function GlobalStockRadar() {
             {MARKET_LABELS.map((item) => {
               const active = item.key === activeMarket && !searchingActive
               return (
-                <button
+                <Button
+                  variant="bare"
                   key={item.key}
                   type="button"
                   onClick={() => {
                     setQuery('')
                     setActiveMarket(item.key)
                   }}
-                  className={`flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-[11px] transition-colors ${
+                  className={`flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-size-caption transition-colors ${
                     active
                       ? 'quant-stock-tab-active bg-cyan-400/20 font-semibold text-cyan-100'
                       : 'bg-white/[0.04] text-slate-400 hover:bg-white/[0.09] hover:text-slate-200'
@@ -318,11 +320,11 @@ export function GlobalStockRadar() {
                 >
                   {item.name}
                   <span
-                    className={`text-[10px] tabular-nums ${active ? 'text-cyan-300' : 'text-slate-600'}`}
+                    className={`text-size-badge tabular-nums ${active ? 'text-cyan-300' : 'text-slate-600'}`}
                   >
                     {countOf(item.key) > 0 ? formatNumber(countOf(item.key)) : '—'}
                   </span>
-                </button>
+                </Button>
               )
             })}
           </div>
@@ -333,7 +335,7 @@ export function GlobalStockRadar() {
             aria-label="搜索全球真实股票"
             clearAriaLabel="清除搜索"
             variant="bare"
-            wrapperClassName="dark quant-stock-search-input shrink-0 [&_[data-search-surface]]:h-8 [&_[data-search-surface]]:gap-1.5 [&_[data-search-surface]]:rounded-md [&_[data-search-surface]]:bg-white/[0.06] [&_[data-search-surface]]:px-2 [&_[data-search-surface]]:focus-within:ring-1 [&_[data-search-surface]]:focus-within:ring-line-focus [&_input]:text-[11px] [&_input]:text-slate-100 [&_input]:placeholder:text-slate-500 [&_svg]:h-3.5 [&_svg]:w-3.5 [&_svg]:text-cyan-300/80"
+            wrapperClassName="dark quant-stock-search-input shrink-0 [&_[data-search-surface]]:h-8 [&_[data-search-surface]]:gap-1.5 [&_[data-search-surface]]:rounded-md [&_[data-search-surface]]:bg-white/[0.06] [&_[data-search-surface]]:px-2 [&_[data-search-surface]]:focus-within:ring-1 [&_[data-search-surface]]:focus-within:ring-line-focus [&_input]:text-size-caption [&_input]:text-slate-100 [&_input]:placeholder:text-slate-500 [&_svg]:h-3.5 [&_svg]:w-3.5 [&_svg]:text-cyan-300/80"
           />
         </div>
 
@@ -366,14 +368,14 @@ export function GlobalStockRadar() {
                         <span className="block truncate font-medium text-slate-100">
                           {quote.name}
                         </span>
-                        <span className="block truncate text-[10px] text-slate-500">
+                        <span className="block truncate text-size-badge text-slate-500">
                           {quote.marketName} · {quote.code}
                         </span>
                       </span>
                       <span className="shrink-0 text-right tabular-nums">
                         <span className="block text-slate-200">{fmtPrice(quote)}</span>
                         <span
-                          className={`block text-[10px] ${up ? 'text-emerald-300' : 'text-rose-300'}`}
+                          className={`block text-size-badge ${up ? 'text-emerald-300' : 'text-rose-300'}`}
                         >
                           {fmtPct(quote.changePct)}
                         </span>
@@ -391,7 +393,7 @@ export function GlobalStockRadar() {
         ) : (
           <div className="quant-stock-movers-grid grid gap-2.5">
             <div className="min-w-0">
-              <div className="mb-1.5 flex items-center justify-between text-[10px]">
+              <div className="mb-1.5 flex items-center justify-between text-size-badge">
                 <span className="font-medium text-emerald-300">
                   {MARKET_LABELS.find((m) => m.key === activeMarket)?.name} · 涨幅榜
                 </span>
@@ -412,7 +414,7 @@ export function GlobalStockRadar() {
               </div>
             </div>
             <div className="min-w-0">
-              <div className="mb-1.5 flex items-center justify-between text-[10px]">
+              <div className="mb-1.5 flex items-center justify-between text-size-badge">
                 <span className="font-medium text-rose-300">
                   {MARKET_LABELS.find((m) => m.key === activeMarket)?.name} · 跌幅榜
                 </span>

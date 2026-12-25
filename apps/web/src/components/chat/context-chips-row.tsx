@@ -31,6 +31,7 @@ import { SelectedToolsPanel, type SelectedToolItem } from './selected-tools-pane
 import { MentionChips } from './mention-popover'
 import { UnifiedPasteReferencePreview } from './unified-suggestion-panel'
 import type { PastedReferencePreview } from './unified-suggestion-sources'
+import { Button } from '@ihui/ui-react'
 
 interface ContextChipsRowProps {
   /** 附件引用(文件 / 链接 / 粘贴文本 / 图片 / 视频 + agent 参考块) */
@@ -138,7 +139,9 @@ export function ContextChipsRow({
         >
           <Monitor className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
           <div className="min-w-0 flex-1">
-            <p className="text-label font-medium text-foreground">{t('workspaceContextCurrentPage')}</p>
+            <p className="text-label font-medium text-foreground">
+              {t('workspaceContextCurrentPage')}
+            </p>
             <p className="truncate text-label text-muted-foreground">
               {workspaceContext.title} · {workspaceContext.path}
             </p>
@@ -194,7 +197,8 @@ export function ContextChipsRow({
           data-testid="input-queue"
           className="flex flex-col overflow-hidden rounded-xl border border-line-container bg-background"
         >
-          <button
+          <Button
+            variant="bare"
             type="button"
             data-testid="input-queue-title"
             aria-expanded={queueExpanded}
@@ -214,9 +218,9 @@ export function ContextChipsRow({
               }
               aria-hidden
             />
-          </button>
+          </Button>
           {queueExpanded ? (
-            <div className="flex flex-col gap-1 border-t border-line-divider px-2 pb-2 pt-1.5">
+            <div className="flex flex-col gap-1 px-2 pb-2 pt-1.5">
               {queueItems.map((pm, i) => (
                 <div
                   key={i}
@@ -225,19 +229,21 @@ export function ContextChipsRow({
                 >
                   <span className="min-w-0 flex-1 truncate text-foreground">{pm.text}</span>
                   {onQueueGuide ? (
-                    <button
+                    <Button
+                      variant="bare"
                       type="button"
                       data-testid={`input-queue-guide-${i}`}
                       aria-label={tq('guideAria')}
                       onClick={() => onQueueGuide(i)}
-                      className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-label font-medium text-primary hover:bg-primary/15"
+                      className="shrink-0 rounded-md bg-primary/10 px-2 py-0.5 text-label font-medium text-primary hover:bg-primary/15"
                     >
                       {tq('guide')}
-                    </button>
+                    </Button>
                   ) : null}
                   {onQueueReorder && queueItems.length > 1 ? (
                     <>
-                      <button
+                      <Button
+                        variant="bare"
                         type="button"
                         data-testid={`input-queue-moveup-${i}`}
                         aria-label={tp('moveUp')}
@@ -249,8 +255,9 @@ export function ContextChipsRow({
                         className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40"
                       >
                         <ChevronUp className="h-3.5 w-3.5" aria-hidden />
-                      </button>
-                      <button
+                      </Button>
+                      <Button
+                        variant="bare"
                         type="button"
                         data-testid={`input-queue-movedown-${i}`}
                         aria-label={tp('moveDown')}
@@ -262,11 +269,12 @@ export function ContextChipsRow({
                         className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40"
                       >
                         <ChevronDown className="h-3.5 w-3.5" aria-hidden />
-                      </button>
+                      </Button>
                     </>
                   ) : null}
                   <Tooltip content={tq('undo')}>
-                    <button
+                    <Button
+                      variant="bare"
                       type="button"
                       data-testid={`input-queue-remove-${i}`}
                       aria-label={tq('undo')}
@@ -274,7 +282,7 @@ export function ContextChipsRow({
                       className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
                     >
                       <Undo2 className="h-3.5 w-3.5" aria-hidden />
-                    </button>
+                    </Button>
                   </Tooltip>
                 </div>
               ))}

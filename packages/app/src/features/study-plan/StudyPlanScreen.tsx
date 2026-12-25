@@ -363,8 +363,6 @@ function createStyles(tk: AppThemeTokens) {
     footer: {
       paddingHorizontal: rnSpacing.lg,
       paddingTop: rnSpacing.md,
-      borderTopWidth: STROKE_WIDTH.hairline,
-      borderTopColor: tk.line.container,
       // region-bg-exempt: 停靠在页面底部的操作栏(chrome 条,非正文区域容器)
       backgroundColor: tk.surface.card,
     },

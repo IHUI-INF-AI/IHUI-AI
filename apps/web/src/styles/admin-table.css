@@ -14,13 +14,9 @@
 
 .admin-table thead th {
   color: var(--color-muted-foreground);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   text-align: left;
   white-space: nowrap;
-}
-
-.admin-table tbody tr {
-  border-top: 1px solid var(--color-line-container);
 }
 
 .admin-table tbody tr:hover {

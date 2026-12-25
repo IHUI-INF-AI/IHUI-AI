@@ -59,6 +59,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
     borderRadius: RADIUS,
     shadowOffset: { width: 0, height: 3 },
+    // 豁免类别：品牌黑金按钮立体效果光,不是层级投影
     shadowRadius: 8,
     shadowOpacity: 0.2,
     elevation: 3,
@@ -73,6 +74,7 @@ const styles = StyleSheet.create({
   },
   shellCompact: {
     shadowOffset: { width: 0, height: 2 },
+    // 豁免类别：品牌紧凑按钮效果光,不是层级投影
     shadowRadius: 6,
     shadowOpacity: 0.2,
     elevation: 2,
@@ -90,11 +92,11 @@ const styles = StyleSheet.create({
   },
   buttonGold: {
     borderWidth: STROKE_WIDTH.base,
-    borderColor: rnCssLight.white35,
+    borderColor: rnCssLight.white35, // stroke-exempt: 黑金品牌按钮装饰描边
   },
   buttonObsidian: {
     borderWidth: STROKE_WIDTH.base,
-    borderColor: withAlpha(GOLD, 0.68),
+    borderColor: withAlpha(GOLD, 0.68), // stroke-exempt: 黑金品牌按钮装饰描边
   },
   buttonCompact: {
     height: rnControlHeight.touch,
@@ -153,12 +155,12 @@ const styles = StyleSheet.create({
   iconTileGold: {
     backgroundColor: INK,
     borderWidth: STROKE_WIDTH.base,
-    borderColor: withAlpha(GOLD, 0.36),
+    borderColor: withAlpha(GOLD, 0.36), // stroke-exempt: 黑金品牌按钮装饰描边
   },
   iconTileObsidian: {
     backgroundColor: GOLD,
     borderWidth: STROKE_WIDTH.base,
-    borderColor: rnCssLight.white35,
+    borderColor: rnCssLight.white35, // stroke-exempt: 黑金品牌按钮装饰描边
   },
   title: {
     flex: 1,
@@ -195,7 +197,7 @@ const styles = StyleSheet.create({
   },
   arrowTileObsidian: {
     backgroundColor: rnCssLight.white12,
-    borderColor: withAlpha(GOLD, 0.44),
+    borderColor: withAlpha(GOLD, 0.44), // stroke-exempt: 黑金品牌按钮装饰描边
   },
 })
 

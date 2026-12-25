@@ -25,7 +25,14 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { CategoryMenu, PageShell, SearchInput, getTokens, ErrorToast } from '@ihui/rn-app'
-import { STROKE_WIDTH, ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { Button, Input, Refreshable, Tappable, cardSurface } from '@ihui/ui-native'
 import { formatPriceCny } from '@ihui/shared/utils/format'
 import { ChevronRight } from 'lucide-react-native'
@@ -450,7 +457,7 @@ export function DeveloperConsoleScreen() {
     [runKeyAction],
   )
 
-  const lineDivider = { borderTopWidth: STROKE_WIDTH.base, borderColor: tk.line.divider }
+  const lineDivider = {}
   const caption = { color: tk.text.tertiary, fontSize: rnType.caption.size }
   const body = { color: tk.text.primary, fontSize: rnType.bodySm.size }
 

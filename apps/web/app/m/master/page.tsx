@@ -25,6 +25,7 @@ import { useMasterPendingCount } from '@/hooks/use-master-pending-count'
 import { useMasterRunPulse } from '@/hooks/use-master-run-pulse'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useMasterLayerEscape } from '@/components/master/use-master-layer-escape'
+import { Button } from '@ihui/ui-react'
 
 const MOBILE_MORE_OVERLAY_ID = 'master-mobile-more-menu'
 
@@ -170,7 +171,8 @@ export default function MobileMasterPage() {
           </div>
           {overflowGroups.length > 0 ? (
             <div ref={moreRef} className="relative shrink-0">
-              <button
+              <Button
+                variant="bare"
                 ref={moreButtonRef}
                 type="button"
                 data-testid="mobile-master-more"
@@ -184,7 +186,7 @@ export default function MobileMasterPage() {
                 <ChevronDown
                   className={`h-4 w-4 transition-transform ${moreOpen ? 'rotate-180' : ''}`}
                 />
-              </button>
+              </Button>
               <div
                 ref={moreMenuRef}
                 id="mobile-master-more-menu"

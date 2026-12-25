@@ -5,6 +5,7 @@
 import { useTranslations } from 'next-intl'
 import { AlertTriangle, Info } from 'lucide-react'
 import type { LibraryScanReport } from './agent-library-scan-types'
+import { Button } from '@ihui/ui-react'
 
 type TFn = (key: string, values?: Record<string, string | number>) => string
 
@@ -22,10 +23,11 @@ export function ScanTags({
   const notes = report.summary?.notes ?? 0
   if (warnings === 0 && notes === 0) return null
   return (
-    <button
+    <Button
+      variant="bare"
       type="button"
       onClick={() => onOpen(report)}
-      title={t('title')}
+      data-tooltip={t('title')}
       aria-label={t('aria', { name: report.name })}
       className="inline-flex items-center gap-0.5 rounded bg-amber-500/10 px-1.5 py-0.5 text-label text-amber-600 hover:bg-amber-500/20"
     >
@@ -40,23 +42,15 @@ export function ScanTags({
           {t('noteBadge', { count: notes })}
         </>
       )}
-    </button>
+    </Button>
   )
 }
 
 export function ScanLegend({ off, hasWarnings }: { off?: boolean; hasWarnings?: boolean }) {
   const t = useTranslations('admin.agentLibraryScan') as unknown as TFn
   if (off) {
-    return (
-      <p className="text-label text-muted-foreground">
-        {t('offLegend')}
-      </p>
-    )
+    return <p className="text-label text-muted-foreground">{t('offLegend')}</p>
   }
   if (!hasWarnings) return null
-  return (
-    <p className="text-label text-amber-700">
-      {t('warningLegend')}
-    </p>
-  )
+  return <p className="text-label text-amber-700">{t('warningLegend')}</p>
 }

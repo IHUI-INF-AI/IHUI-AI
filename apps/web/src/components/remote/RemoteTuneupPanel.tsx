@@ -87,18 +87,16 @@ export function RemoteTuneupPanel({
             <X className="h-3.5 w-3.5" />
           </TapTarget>
         </div>
-        <p className="mb-2 text-[11px] leading-4 text-muted-foreground">
-          {t('tuneupDesc')}
-        </p>
+        <p className="mb-2 text-size-caption leading-4 text-muted-foreground">{t('tuneupDesc')}</p>
 
         {error && (
-          <p className="mb-2 rounded-md bg-destructive/10 px-2 py-1.5 text-[11px] text-destructive">
+          <p className="mb-2 rounded-md bg-destructive/10 px-2 py-1.5 text-size-caption text-destructive">
             {error}
           </p>
         )}
 
         {loading && !state && (
-          <p className="mb-2 rounded-md bg-muted/40 px-2 py-1.5 text-[11px] text-muted-foreground">
+          <p className="mb-2 rounded-md bg-muted/40 px-2 py-1.5 text-size-caption text-muted-foreground">
             {t('tuneupLoading')}
           </p>
         )}
@@ -124,12 +122,12 @@ export function RemoteTuneupPanel({
                   <div className="font-[weight:inherit] flex items-center gap-1.5 text-label text-foreground">
                     {it.label}
                     {it.fixable && it.level !== 'ok' && (
-                      <span className="rounded bg-amber-500/10 px-1 text-[10px] text-amber-600">
+                      <span className="rounded bg-amber-500/10 px-1 text-size-badge text-amber-600">
                         {t('fixable')}
                       </span>
                     )}
                   </div>
-                  <p className="text-[11px] leading-4 text-muted-foreground">{it.detail}</p>
+                  <p className="text-size-caption leading-4 text-muted-foreground">{it.detail}</p>
                 </div>
               </div>
             ))}
@@ -155,7 +153,7 @@ export function RemoteTuneupPanel({
             {applying ? t('applying') : t('optimize')}
           </Button>
         </div>
-        <p className="mt-1.5 text-[10px] leading-4 text-muted-foreground">
+        <p className="mt-1.5 text-size-badge leading-4 text-muted-foreground">
           {t('tuneupFootnote')}
         </p>
       </div>

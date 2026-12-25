@@ -18,9 +18,6 @@ const CURSOR_VIEW_BOX = '0 0 64 64'
 const CURSOR_TEXT = {
   x: 40,
   y: 53.6,
-  fontSize: 21.2,
-  fontWeight: 900,
-  fontFamily: "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Arial, sans-serif",
   letterSpacing: -0.1,
 } as const
 
@@ -511,6 +508,11 @@ export function CanvasAiCursor({ point, state = 'acting' }: CanvasAiCursorProps)
           >
             <text
               {...CURSOR_TEXT}
+              style={{
+                fontSize: 'var(--text-heading)',
+                fontWeight: 'var(--font-weight-bold)',
+                fontFamily: 'var(--font-sans)',
+              }}
               textAnchor="middle"
               fill="#ffffff"
               stroke={palette.textStroke}

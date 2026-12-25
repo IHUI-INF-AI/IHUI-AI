@@ -67,9 +67,7 @@ export function RemoteCommandsPanel({ open, commands, onClose, onRemove, onSave 
           <X className="h-3.5 w-3.5" />
         </TapTarget>
       </div>
-      <p className="mb-2 text-[11px] leading-4 text-muted-foreground">
-        {t('commandsDesc')}
-      </p>
+      <p className="mb-2 text-size-caption leading-4 text-muted-foreground">{t('commandsDesc')}</p>
 
       {commands.length > 0 ? (
         <div className="mb-2 max-h-36 space-y-1 overflow-y-auto">
@@ -83,7 +81,7 @@ export function RemoteCommandsPanel({ open, commands, onClose, onRemove, onSave 
               >
                 {c.label}
               </span>
-              <span className="min-w-0 flex-1 truncate text-[11px] text-muted-foreground">
+              <span className="min-w-0 flex-1 truncate text-size-caption text-muted-foreground">
                 {c.command}
               </span>
               <IconDeleteButton
@@ -98,7 +96,7 @@ export function RemoteCommandsPanel({ open, commands, onClose, onRemove, onSave 
           ))}
         </div>
       ) : (
-        <p className="mb-2 rounded-md bg-muted/40 px-2 py-1.5 text-[11px] text-muted-foreground">
+        <p className="mb-2 rounded-md bg-muted/40 px-2 py-1.5 text-size-caption text-muted-foreground">
           {t('noCustomCommands')}
         </p>
       )}
@@ -117,7 +115,7 @@ export function RemoteCommandsPanel({ open, commands, onClose, onRemove, onSave 
           placeholder={t('commandTextPlaceholder')}
           className="font-[weight:inherit] w-full resize-none rounded-md border border-line-container bg-background px-2 py-1.5 text-label outline-none focus:border-line-focus"
         />
-        <label className="flex items-center gap-2 text-[11px] text-muted-foreground">
+        <label className="flex items-center gap-2 text-size-caption text-muted-foreground">
           <input
             type="checkbox"
             checked={danger}

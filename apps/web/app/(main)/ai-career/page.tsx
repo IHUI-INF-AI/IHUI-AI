@@ -139,7 +139,8 @@ export default function AICareerPage() {
   }) => (
     <div className="flex flex-wrap gap-2">
       {options.map((opt) => (
-        <button
+        <Button
+          variant="bare"
           key={opt}
           type="button"
           onClick={() => onChange(opt)}
@@ -150,7 +151,7 @@ export default function AICareerPage() {
           }`}
         >
           {opt}
-        </button>
+        </Button>
       ))}
     </div>
   )

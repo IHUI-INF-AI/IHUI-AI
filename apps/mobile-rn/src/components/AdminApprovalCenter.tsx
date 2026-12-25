@@ -13,7 +13,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { getTokens } from '@ihui/rn-app'
-import { STROKE_WIDTH, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { cardSurface, Button, Tappable } from '@ihui/ui-native'
 import { AdminApprovalDetail } from './AdminApprovalDetail'
 import { LoadingLine } from './admin-extra-ui'
@@ -81,7 +81,7 @@ export function AdminApprovalCenter({ userId, colorScheme, onOpenPage }: AdminAp
   }, [loadQueue, queueKind])
 
   const card = cardSurface(tk)
-  const rowDivider = { borderTopWidth: STROKE_WIDTH.base, borderColor: tk.line.divider }
+  const rowDivider = {}
 
   if (queueKind && selected && selected.kind === queueKind) {
     const rowId = actionRowIdOf(queueKind, selected.row)
@@ -126,7 +126,12 @@ export function AdminApprovalCenter({ userId, colorScheme, onOpenPage }: AdminAp
           </Button>
         </View>
         {error ? (
-          <InlineRetry tone="danger" text={error} tk={tk} onRetry={() => void loadQueue(queueKind)} />
+          <InlineRetry
+            tone="danger"
+            text={error}
+            tk={tk}
+            onRetry={() => void loadQueue(queueKind)}
+          />
         ) : loading ? (
           <LoadingLine tk={tk} />
         ) : rows.length === 0 ? (

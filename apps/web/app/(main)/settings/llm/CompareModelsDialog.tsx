@@ -131,7 +131,8 @@ export function CompareModelsDialog({ open, providers, initialSelectedIds, onClo
               allOptions.map(({ model, provider }) => {
                 const checked = selected.has(model.id)
                 return (
-                  <button
+                  <Button
+                    variant="bare"
                     key={model.id}
                     type="button"
                     onClick={() => toggle(model.id)}
@@ -151,7 +152,7 @@ export function CompareModelsDialog({ open, providers, initialSelectedIds, onClo
                     {model.isDefault ? (
                       <Crown className="h-3 w-3 fill-amber-500 text-amber-500" />
                     ) : null}
-                  </button>
+                  </Button>
                 )
               })
             )}

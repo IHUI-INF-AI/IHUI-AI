@@ -8,6 +8,7 @@ import Link from 'next/link'
 import { ChevronDown } from 'lucide-react'
 
 import { MASTER_FOCUS_RING } from './master-form-fields'
+import { Button } from '@ihui/ui-react'
 
 interface MoreMenuLink {
   key: string
@@ -44,7 +45,8 @@ export function MasterAssistantMoreMenu({
 }) {
   return (
     <div ref={moreRef} className="relative shrink-0">
-      <button
+      <Button
+        variant="bare"
         ref={buttonRef}
         type="button"
         data-testid="master-more-links"
@@ -56,7 +58,7 @@ export function MasterAssistantMoreMenu({
       >
         {moreLabel}
         <ChevronDown className={`h-3.5 w-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
-      </button>
+      </Button>
       <div
         ref={menuRef}
         id="master-more-menu"

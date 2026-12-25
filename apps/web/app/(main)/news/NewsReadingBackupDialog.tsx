@@ -7,6 +7,7 @@ import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
 import { Archive } from 'lucide-react'
+import { Button } from '@ihui/ui-react'
 
 const NewsReadingBackupModal = dynamic(
   () => import('./NewsReadingBackupModal').then((m) => m.NewsReadingBackupModal),
@@ -19,15 +20,16 @@ export function NewsReadingBackupDialog() {
 
   return (
     <>
-      <button
+      <Button
+        variant="bare"
         type="button"
         onClick={() => setOpen(true)}
         aria-label={t('newsDeskTools.backupAria')}
-        title={t('newsDeskTools.backup')}
+        data-tooltip={t('newsDeskTools.backup')}
         className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
       >
         <Archive className="h-3.5 w-3.5" aria-hidden />
-      </button>
+      </Button>
       {open ? <NewsReadingBackupModal open={open} onOpenChange={setOpen} /> : null}
     </>
   )

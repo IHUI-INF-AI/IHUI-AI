@@ -33,6 +33,7 @@ import {
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { AdminTable } from '@/components/common/AdminTable'
 import { cn } from '@/lib/utils'
+import { Button } from '@ihui/ui-react'
 
 type TFn = (key: string, values?: Record<string, string | number>) => string
 
@@ -163,7 +164,7 @@ export function MonitorBeam({ delay = '0s', className }: { delay?: string; class
         className,
       )}
     >
-      <span className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-info/60 to-transparent" />
+      <span className="absolute inset-x-0 top-0 bg-gradient-to-r from-transparent via-info/60 to-transparent" />
       <span className="quant-live-beam-glow" style={{ animationDelay: delay }} />
       <span className="quant-live-stream" style={{ animationDelay: delay }} />
     </span>
@@ -224,7 +225,8 @@ export function TableFilterChip({
   onClick: () => void
 }) {
   return (
-    <button
+    <Button
+      variant="bare"
       type="button"
       aria-pressed={active}
       onClick={onClick}
@@ -237,7 +239,7 @@ export function TableFilterChip({
     >
       {label}
       <span className="tabular-nums">{count}</span>
-    </button>
+    </Button>
   )
 }
 
@@ -258,7 +260,7 @@ export function TableFilterBar({
 }) {
   const t = useTranslations('admin.modelMonitorExtra') as unknown as TFn
   return (
-    <div className="flex flex-wrap items-center gap-1.5 border-t border-line-divider px-3 py-1.5">
+    <div className="flex flex-wrap items-center gap-1.5 px-3 py-1.5">
       <SearchInput
         value={query}
         onChange={(e) => onQueryChange(e.target.value)}
@@ -694,7 +696,8 @@ export function InsightsPanel({
           </div>
         )}
         {insights.length > 0 ? (
-          <button
+          <Button
+            variant="bare"
             type="button"
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
@@ -702,7 +705,7 @@ export function InsightsPanel({
           >
             {open ? t('insightsCollapse') : t('insightsExpand', { count: insights.length })}
             <ChevronDown className={cn('h-3 w-3 transition-transform', open && 'rotate-180')} />
-          </button>
+          </Button>
         ) : null}
         <Link
           href="/admin/monitor/alerts"
@@ -715,7 +718,7 @@ export function InsightsPanel({
         </Link>
       </div>
       {open && insights.length > 0 ? (
-        <div className="grid gap-1.5 border-t border-line-divider p-2 md:grid-cols-2">
+        <div className="grid gap-1.5 p-2 md:grid-cols-2">
           {insights.map((item, idx) => {
             const style = LEVEL_STYLE[item.level]
             return (
@@ -758,13 +761,14 @@ export function InsightsPanel({
                   </span>
                   <span className="flex shrink-0 items-center gap-1">
                     {onSelect && item.target ? (
-                      <button
+                      <Button
+                        variant="bare"
                         type="button"
                         onClick={() => onSelect(item)}
                         className="inline-flex items-center gap-0.5 rounded bg-info/10 px-1.5 py-0.5 font-medium text-info-text hover:bg-info/20"
                       >
                         {item.actionLabel ?? t('locateBelow')} <ChevronDown className="h-3 w-3" />
-                      </button>
+                      </Button>
                     ) : null}
                     {item.link ? (
                       <Link
@@ -945,7 +949,7 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
   return (
     <section className="group relative overflow-hidden rounded-xl border border-line-container bg-shell-panel transition-colors duration-300 hover:border-line-container-strong">
       <MonitorBeam delay="-2.2s" />
-      <div className="flex flex-wrap items-center gap-2 border-b border-line-divider px-3 py-1.5">
+      <div className="flex flex-wrap items-center gap-2 px-3 py-1.5">
         <MonitorTechIcon tone="info" size="sm">
           <Coins />
         </MonitorTechIcon>
@@ -972,7 +976,7 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
         </div>
       </div>
 
-      <div className="relative flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line-divider bg-muted/20 px-3 py-1.5">
+      <div className="relative flex flex-wrap items-center gap-x-4 gap-y-1 bg-muted/20 px-3 py-1.5">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
           <InlineStat label={t('statPublic')} value={`${analysis.publicModels}`} />
           <InlineStat label={t('statActive')} value={`${analysis.analyzedModels}`} />
@@ -1119,7 +1123,7 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
                         <tr
                           key={r.model}
                           className={cn(
-                            'border-t border-line-divider transition-colors duration-200 hover:bg-muted/30',
+                            '  transition-colors duration-200 hover:bg-muted/30',
                             r.multiplierMismatch && 'bg-warning/[0.04]',
                           )}
                         >
@@ -1270,8 +1274,9 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
                 </AdminTable>
               </div>
               {visibleRows.length > 6 ? (
-                <div className="flex justify-center border-t border-line-divider py-1.5">
-                  <button
+                <div className="flex justify-center py-1.5">
+                  <Button
+                    variant="bare"
                     type="button"
                     onClick={() => setShowAll((v) => !v)}
                     className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
@@ -1282,7 +1287,7 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
                     <ChevronDown
                       className={cn('h-3 w-3 transition-transform', showAll && 'rotate-180')}
                     />
-                  </button>
+                  </Button>
                 </div>
               ) : null}
             </>
@@ -1718,7 +1723,7 @@ export function ConnectivityAnalysisPanel({
   return (
     <section className="group relative overflow-hidden rounded-xl border border-line-container bg-shell-panel transition-colors duration-300 hover:border-line-container-strong">
       <MonitorBeam delay="-4.1s" />
-      <div className="flex flex-wrap items-center gap-2 border-b border-line-divider px-3 py-1.5">
+      <div className="flex flex-wrap items-center gap-2 px-3 py-1.5">
         <MonitorTechIcon tone="info" size="sm">
           <Wifi />
         </MonitorTechIcon>
@@ -1796,7 +1801,7 @@ export function ConnectivityAnalysisPanel({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-px border-b border-line-divider bg-line-container/60 min-[520px]:grid-cols-2 min-[860px]:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 min-[520px]:grid-cols-2 min-[860px]:grid-cols-4">
         <div className="relative overflow-hidden bg-shell-panel px-3 py-2 transition-colors duration-300 hover:bg-muted/20">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-size-badge font-medium text-foreground">
@@ -2086,7 +2091,7 @@ export function ConnectivityAnalysisPanel({
           </span>
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 border-b border-line-divider px-3 py-1.5 text-size-badge">
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 px-3 py-1.5 text-size-badge">
         <span className="text-muted-foreground">{t('errCategory')}</span>
         <span
           aria-hidden="true"
@@ -2127,9 +2132,10 @@ export function ConnectivityAnalysisPanel({
         ) : null}
       </div>
 
-      <div className="border-b border-line-divider px-3 py-1.5">
+      <div className="px-3 py-1.5">
         <div className="flex flex-wrap items-center gap-2">
-          <button
+          <Button
+            variant="bare"
             type="button"
             onClick={() => setTrendOpen((v) => !v)}
             aria-expanded={trendOpen}
@@ -2150,10 +2156,11 @@ export function ConnectivityAnalysisPanel({
             <span className="hidden truncate text-size-badge text-muted-foreground sm:inline">
               {t('trendSub')}
             </span>
-          </button>
+          </Button>
           {trendOpen ? (
             <div className="ml-auto inline-flex rounded-md border border-line-container bg-muted/30 p-0.5 text-size-badge">
-              <button
+              <Button
+                variant="bare"
                 type="button"
                 onClick={() => setChartMode('realtime')}
                 className={cn(
@@ -2164,8 +2171,9 @@ export function ConnectivityAnalysisPanel({
                 )}
               >
                 {t('tabRealtime')}
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="bare"
                 type="button"
                 onClick={() => setChartMode('window')}
                 className={cn(
@@ -2176,7 +2184,7 @@ export function ConnectivityAnalysisPanel({
                 )}
               >
                 {t('tabWindow')}
-              </button>
+              </Button>
             </div>
           ) : null}
         </div>
@@ -2288,7 +2296,7 @@ export function ConnectivityAnalysisPanel({
                         <React.Fragment key={rowKey}>
                           <tr
                             className={cn(
-                              'border-t border-line-divider transition-colors duration-200 hover:bg-muted/30',
+                              '  transition-colors duration-200 hover:bg-muted/30',
                               r.degraded && 'bg-destructive/[0.04]',
                             )}
                           >
@@ -2410,7 +2418,8 @@ export function ConnectivityAnalysisPanel({
                               )}
                             </td>
                             <td className="px-1 py-1 align-top">
-                              <button
+                              <Button
+                                variant="bare"
                                 type="button"
                                 onClick={() => setExpandedRow(expanded ? null : rowKey)}
                                 aria-expanded={expanded}
@@ -2426,11 +2435,11 @@ export function ConnectivityAnalysisPanel({
                                     expanded && 'rotate-180',
                                   )}
                                 />
-                              </button>
+                              </Button>
                             </td>
                           </tr>
                           {expanded ? (
-                            <tr className="quant-live-log-in border-t border-line-divider bg-muted/15">
+                            <tr className="quant-live-log-in bg-muted/15">
                               <td colSpan={6} className="px-3 py-2">
                                 <div className="grid gap-x-4 gap-y-1 [grid-template-columns:repeat(auto-fit,minmax(180px,1fr))]">
                                   <InlineStat
@@ -2508,8 +2517,9 @@ export function ConnectivityAnalysisPanel({
                 </AdminTable>
               </div>
               {visibleRows.length > 6 ? (
-                <div className="flex justify-center border-t border-line-divider py-1.5">
-                  <button
+                <div className="flex justify-center py-1.5">
+                  <Button
+                    variant="bare"
                     type="button"
                     onClick={() => setShowAll((v) => !v)}
                     className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
@@ -2520,7 +2530,7 @@ export function ConnectivityAnalysisPanel({
                     <ChevronDown
                       className={cn('h-3 w-3 transition-transform', showAll && 'rotate-180')}
                     />
-                  </button>
+                  </Button>
                 </div>
               ) : null}
             </>

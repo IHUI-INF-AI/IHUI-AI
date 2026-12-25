@@ -21,6 +21,7 @@ import {
 
 import type { MobileTabProps } from './remote-mobile-types'
 import { RowTile, SectionTitle, StackTile } from './remote-mobile-ui'
+import { Button } from '@ihui/ui-react'
 
 /** 工具页：键盘、剪贴板、声音、小窗、手柄、终端、音量与文件传输。 */
 export function ToolsTab({
@@ -110,7 +111,8 @@ export function ToolsTab({
 
       <div>
         <SectionTitle>{t('clipboard')}</SectionTitle>
-        <button
+        <Button
+          variant="bare"
           type="button"
           disabled={!streaming}
           onClick={onPushClipboard}
@@ -118,7 +120,7 @@ export function ToolsTab({
         >
           <Send className="h-3.5 w-3.5 shrink-0" />
           <span className="truncate">{t('pushClipboardShort')}</span>
-        </button>
+        </Button>
       </div>
 
       <div>
@@ -172,7 +174,7 @@ export function ToolsTab({
         />
         {transfer && (
           <div className="mt-1.5 rounded-xl bg-white/[0.06] px-3 py-2">
-            <div className="flex items-center justify-between gap-2 text-[0.6875rem]">
+            <div className="flex items-center justify-between gap-2 text-size-caption">
               <span className="truncate text-white/80">{transfer.name}</span>
               <span className="shrink-0 text-white/45">{Math.round(transfer.pct)}%</span>
             </div>
@@ -183,7 +185,7 @@ export function ToolsTab({
               />
             </div>
             {transfer.note && (
-              <div className="mt-1 truncate text-[0.625rem] text-white/40">{transfer.note}</div>
+              <div className="mt-1 truncate text-size-badge text-white/40">{transfer.note}</div>
             )}
           </div>
         )}

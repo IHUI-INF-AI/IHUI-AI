@@ -148,12 +148,12 @@ export function MasterMemoryItemRow({
           </span>
         ) : null}
         {item.noise ? (
-          <span className="ml-1 rounded-md border border-line-container px-1 text-[10px] leading-4 text-master-ink-subtle">
+          <span className="ml-1 rounded-md border border-line-container px-1 text-size-badge leading-4 text-master-ink-subtle">
             {t('noiseBadge')}
           </span>
         ) : null}
         {item.source?.kind === 'internal' ? (
-          <span className="ml-1 inline-flex items-center gap-0.5 rounded-md border border-line-container px-1 text-[10px] leading-4 text-master-ink-subtle">
+          <span className="ml-1 inline-flex items-center gap-0.5 rounded-md border border-line-container px-1 text-size-badge leading-4 text-master-ink-subtle">
             <FlaskConical className="h-2.5 w-2.5" aria-hidden />
             {t('internalBadge')}
           </span>

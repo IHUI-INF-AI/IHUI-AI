@@ -20,6 +20,7 @@ import {
   normalizeModelTier,
   type MasterModelTier,
 } from './master-persona-options'
+import { Button } from '@ihui/ui-react'
 
 /** 总管对话 · 模型档位选择器（Web 原生版，2026-12-20 收口）。 */
 export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
@@ -64,7 +65,8 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
 
   return (
     <div className="relative" ref={rootRef}>
-      <button
+      <Button
+        variant="bare"
         type="button"
         data-testid="master-tier-picker-trigger"
         aria-label={t('triggerAria', { label: modelTierLabel(tier) })}
@@ -82,7 +84,7 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
           className={cn('h-3 w-3 transition-transform', open ? 'rotate-180' : '')}
           aria-hidden="true"
         />
-      </button>
+      </Button>
 
       {open ? (
         <div

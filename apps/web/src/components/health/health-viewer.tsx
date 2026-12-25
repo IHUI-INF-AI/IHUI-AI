@@ -139,11 +139,12 @@ export function HealthViewer({
           {ANATOMY_LAYERS.map((layer) => {
             const active = visibleLayers.includes(layer.id)
             return (
-              <button
+              <Button
+                variant="bare"
                 key={layer.id}
                 type="button"
                 aria-pressed={active}
-                title={layer.hint}
+                data-tooltip={layer.hint}
                 onClick={() => onToggleLayer(layer.id)}
                 className={cn(
                   'font-[weight:inherit] inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-label transition-colors',
@@ -158,7 +159,7 @@ export function HealthViewer({
                   aria-hidden
                 />
                 {layerLabels[layer.id] ?? layer.zhName}
-              </button>
+              </Button>
             )
           })}
         </div>
@@ -170,7 +171,8 @@ export function HealthViewer({
             </div>
             <div className="flex flex-wrap gap-1.5">
               {MERIDIANS.map((m) => (
-                <button
+                <Button
+                  variant="bare"
                   key={m.id}
                   type="button"
                   aria-pressed={activeMeridianId === m.id}
@@ -183,7 +185,7 @@ export function HealthViewer({
                   )}
                 >
                   {m.shortName}
-                </button>
+                </Button>
               ))}
             </div>
           </div>
@@ -215,7 +217,8 @@ export function HealthViewer({
               {fasciaCategories.map((cat) => {
                 const active = fasciaCategory === cat
                 return (
-                  <button
+                  <Button
+                    variant="bare"
                     key={cat}
                     type="button"
                     aria-pressed={active}
@@ -232,18 +235,19 @@ export function HealthViewer({
                       : cat === 'chain'
                         ? t('fasciaChain')
                         : FASCIA_CATEGORY_ZH[cat]}
-                  </button>
+                  </Button>
                 )
               })}
             </div>
             <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto pr-1">
               {shownLines.map((f) => (
-                <button
+                <Button
+                  variant="bare"
                   key={f.id}
                   type="button"
                   aria-pressed={activeFasciaId === f.id}
                   onClick={() => onSelect({ kind: 'fascia', id: f.id })}
-                  title={f.enName}
+                  data-tooltip={f.enName}
                   className={cn(
                     'font-[weight:inherit] rounded-md px-2 py-0.5 text-label transition-colors',
                     activeFasciaId === f.id
@@ -252,15 +256,16 @@ export function HealthViewer({
                   )}
                 >
                   {f.zhName}
-                </button>
+                </Button>
               ))}
               {shownStructures.map((s) => (
-                <button
+                <Button
+                  variant="bare"
                   key={s.id}
                   type="button"
                   aria-pressed={activeFasciaId === s.id}
                   onClick={() => onSelect({ kind: 'fascia', id: s.id })}
-                  title={`${s.enName} · ${s.region}`}
+                  data-tooltip={`${s.enName} · ${s.region}`}
                   className={cn(
                     'font-[weight:inherit] rounded-md px-2 py-0.5 text-label transition-colors',
                     activeFasciaId === s.id
@@ -269,7 +274,7 @@ export function HealthViewer({
                   )}
                 >
                   {s.zhName}
-                </button>
+                </Button>
               ))}
               {shownLines.length === 0 && shownStructures.length === 0 ? (
                 <span className="text-label text-muted-foreground">{t('fasciaNoMatch')}</span>
@@ -287,12 +292,12 @@ export function HealthViewer({
             autoRotate={autoRotate}
             onSelect={onSelect}
           />
-          <div className="pointer-events-none absolute bottom-2 left-3 right-3 text-[11px] leading-4 text-muted-foreground">
+          <div className="pointer-events-none absolute bottom-2 left-3 right-3 text-size-caption leading-4 text-muted-foreground">
             {t('viewerHint')}
           </div>
         </div>
 
-        <p className="text-[11px] leading-4 text-muted-foreground">
+        <p className="text-size-caption leading-4 text-muted-foreground">
           {t('attribution')}{' '}
           <a
             href="https://www.z-anatomy.com"

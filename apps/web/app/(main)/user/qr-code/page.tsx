@@ -6,10 +6,11 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Copy, Loader2, RotateCw, Share2 } from 'lucide-react'
+import { Copy, Loader2, RotateCw } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Button, Card, CardContent, ShareGlyph } from '@ihui/ui-react'
+import { buildSiteShareUrl } from '@ihui/shared/share'
 import { PageShell, AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { toast } from '@/components/common/Toaster'
@@ -49,7 +50,7 @@ export default function QrCodePage() {
     const url = q.data?.url
     if (!url) return
     try {
-      await navigator.clipboard.writeText(`${window.location.origin}${url}`)
+      await navigator.clipboard.writeText(buildSiteShareUrl(url))
       toast.success(t('copied'))
     } catch {
       toast.error(t('copyFailed'))
@@ -106,7 +107,7 @@ export default function QrCodePage() {
               </Button>
             </div>
             <Button className="mt-4" onClick={() => void onShare()}>
-              <Share2 className="mr-2 h-4 w-4" />
+              <ShareGlyph className="mr-2 h-4 w-4" />
               {t('share')}
             </Button>
           </CardContent>

@@ -7,6 +7,7 @@ import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
 import { Bell } from 'lucide-react'
+import { Button } from '@ihui/ui-react'
 
 const NewsAlertCenterModal = dynamic(
   () => import('./NewsAlertCenterModal').then((m) => m.NewsAlertCenterModal),
@@ -19,15 +20,16 @@ export function NewsAlertCenter() {
 
   return (
     <>
-      <button
+      <Button
+        variant="bare"
         type="button"
         onClick={() => setOpen(true)}
         aria-label={tAiNews('newsDeskTools.alertAria')}
-        title={tAiNews('newsDeskTools.alert')}
+        data-tooltip={tAiNews('newsDeskTools.alert')}
         className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
       >
         <Bell className="h-3.5 w-3.5" aria-hidden />
-      </button>
+      </Button>
       {open ? <NewsAlertCenterModal open={open} onOpenChange={setOpen} /> : null}
     </>
   )

@@ -88,7 +88,7 @@ export function ProfileForm({ profile, records, onSaved }: ProfileFormProps) {
       </CardHeader>
       <CardContent className="space-y-2">
         <div className="grid grid-cols-2 gap-2">
-          <label className="space-y-1 text-[11px] text-muted-foreground">
+          <label className="space-y-1 text-size-caption text-muted-foreground">
             <span>{t('profileHeight')}</span>
             <input
               type="number"
@@ -97,7 +97,7 @@ export function ProfileForm({ profile, records, onSaved }: ProfileFormProps) {
               onChange={(e) => set('heightCm', e.target.value ? Number(e.target.value) : null)}
             />
           </label>
-          <label className="space-y-1 text-[11px] text-muted-foreground">
+          <label className="space-y-1 text-size-caption text-muted-foreground">
             <span>{t('profileBirthYear')}</span>
             <input
               type="number"
@@ -106,7 +106,7 @@ export function ProfileForm({ profile, records, onSaved }: ProfileFormProps) {
               onChange={(e) => set('birthYear', e.target.value ? Number(e.target.value) : null)}
             />
           </label>
-          <label className="space-y-1 text-[11px] text-muted-foreground">
+          <label className="space-y-1 text-size-caption text-muted-foreground">
             <span>{t('profileSex')}</span>
             <NativeSelect
               className={FIELD_CLASS}
@@ -119,7 +119,7 @@ export function ProfileForm({ profile, records, onSaved }: ProfileFormProps) {
               <option value="other">{t('sexOther')}</option>
             </NativeSelect>
           </label>
-          <label className="space-y-1 text-[11px] text-muted-foreground">
+          <label className="space-y-1 text-size-caption text-muted-foreground">
             <span>{t('profileBloodType')}</span>
             <input
               className={FIELD_CLASS}
@@ -135,7 +135,7 @@ export function ProfileForm({ profile, records, onSaved }: ProfileFormProps) {
           </div>
         ) : null}
 
-        <label className="block space-y-1 text-[11px] text-muted-foreground">
+        <label className="block space-y-1 text-size-caption text-muted-foreground">
           <span>{t('profileAllergies')}</span>
           <input
             className={FIELD_CLASS}
@@ -143,7 +143,7 @@ export function ProfileForm({ profile, records, onSaved }: ProfileFormProps) {
             onChange={(e) => set('allergies', e.target.value || null)}
           />
         </label>
-        <label className="block space-y-1 text-[11px] text-muted-foreground">
+        <label className="block space-y-1 text-size-caption text-muted-foreground">
           <span>{t('profileChronic')}</span>
           <input
             className={FIELD_CLASS}
@@ -151,7 +151,7 @@ export function ProfileForm({ profile, records, onSaved }: ProfileFormProps) {
             onChange={(e) => set('chronicConditions', e.target.value || null)}
           />
         </label>
-        <label className="block space-y-1 text-[11px] text-muted-foreground">
+        <label className="block space-y-1 text-size-caption text-muted-foreground">
           <span>{t('profileMeds')}</span>
           <input
             className={FIELD_CLASS}
@@ -159,7 +159,7 @@ export function ProfileForm({ profile, records, onSaved }: ProfileFormProps) {
             onChange={(e) => set('medications', e.target.value || null)}
           />
         </label>
-        <label className="block space-y-1 text-[11px] text-muted-foreground">
+        <label className="block space-y-1 text-size-caption text-muted-foreground">
           <span>{t('profileFamily')}</span>
           <input
             className={FIELD_CLASS}

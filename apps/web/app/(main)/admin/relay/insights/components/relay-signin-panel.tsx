@@ -169,10 +169,7 @@ export function RelaySignInPanel() {
   }, [session?.id, session?.status, session?.agent])
 
   return (
-    <section
-      className="space-y-2 border-t border-line-divider pt-3"
-      data-testid="relay-signin-panel"
-    >
+    <section className="space-y-2 pt-3" data-testid="relay-signin-panel">
       <div>
         <h3 className="text-body font-medium">
           {t('title')}

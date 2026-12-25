@@ -72,7 +72,7 @@ export function DockQrDialog({ url, title, t, onCopy, onSaveImage, onClose }: Do
         data-testid="dock-qr-dialog"
         className="flex max-h-[82vh] w-[min(420px,94%)] flex-col overflow-hidden rounded-xl border border-line-container bg-shell-panel shadow-elevation-lg"
       >
-        <div className="flex items-center justify-between gap-2 border-b border-line-container px-4 py-3">
+        <div className="flex items-center justify-between gap-2 px-4 py-3">
           <div className="flex min-w-0 items-center gap-2 text-label font-medium text-foreground">
             <QrCode aria-hidden="true" className="h-4 w-4 shrink-0" />
             <span className="truncate">{t('qrDialogTitle')}</span>
@@ -95,7 +95,7 @@ export function DockQrDialog({ url, title, t, onCopy, onSaveImage, onClose }: Do
           {title ? (
             <div
               className="mt-3 truncate text-center text-label font-medium text-foreground"
-              title={title}
+              data-tooltip={title}
             >
               {title}
             </div>
@@ -117,19 +117,19 @@ export function DockQrDialog({ url, title, t, onCopy, onSaveImage, onClose }: Do
             </div>
           </div>
           <div className="mt-4">
-            <div className="text-[10px] font-medium text-muted-foreground">
+            <div className="text-size-badge font-medium text-muted-foreground">
               {t('qrDialogUrlLabel')}
             </div>
             <div
               data-testid="dock-qr-url"
-              className="mt-1 max-h-16 select-all overflow-y-auto break-all rounded-md border border-line-container bg-background px-3 py-2 text-[11px] leading-relaxed text-foreground"
+              className="mt-1 max-h-16 select-all overflow-y-auto break-all rounded-md border border-line-container bg-background px-3 py-2 text-size-caption leading-relaxed text-foreground"
             >
               {url}
             </div>
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-1.5 border-t border-line-container px-4 py-3">
+        <div className="flex items-center justify-end gap-1.5 px-4 py-3">
           <Button
             type="button"
             size="sm"

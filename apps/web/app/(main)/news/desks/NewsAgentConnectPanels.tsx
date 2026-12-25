@@ -23,6 +23,7 @@ import {
 } from '@ihui/shared/news'
 import { cn } from '@/lib/utils'
 import { NewsAgentCopyBlock } from './NewsAgentCopyBlock'
+import { Button } from '@ihui/ui-react'
 
 function PanelHeader({
   icon,
@@ -130,7 +131,8 @@ export function NewsAgentRssPanel({ directory }: { directory: NewsFeedsDirectory
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-0.5 rounded-xl bg-muted/55 p-0.5">
           {(['atom', 'rss', 'json'] as const).map((item) => (
-            <button
+            <Button
+              variant="bare"
               key={item}
               type="button"
               aria-pressed={format === item}
@@ -143,7 +145,7 @@ export function NewsAgentRssPanel({ directory }: { directory: NewsFeedsDirectory
               )}
             >
               {newsFeedFormatLabel(item)}
-            </button>
+            </Button>
           ))}
         </div>
         <Link
@@ -235,7 +237,7 @@ export function NewsAgentApiPanel() {
             key={row.key}
             className={cn(
               'flex flex-col gap-1 px-3 py-2 sm:flex-row sm:items-center sm:gap-3',
-              index > 0 && 'border-t border-line-divider',
+              index > 0 && ' ',
             )}
           >
             <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap font-mono text-caption text-foreground">

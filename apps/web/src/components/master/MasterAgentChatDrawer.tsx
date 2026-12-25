@@ -169,7 +169,7 @@ export function MasterAgentChatDrawer({
         role="dialog"
         aria-modal="true"
         aria-label={t('chatWithAgentAria', { name: displayName })}
-        className="relative flex h-full w-full max-w-[560px] flex-col border-l border-line-divider bg-master-surface shadow-elevation-xl"
+        className="relative flex h-full w-full max-w-[560px] flex-col bg-master-surface shadow-elevation-xl"
       >
         <AgentChatDrawerHeader
           displayName={displayName}

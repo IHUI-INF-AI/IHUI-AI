@@ -470,7 +470,7 @@ export default function UserLlmConfigsPage() {
             testId="llm-guide-panel"
             className="flex w-[620px] max-w-[calc(100vw-16px)] flex-col overflow-hidden rounded-xl border border-line-container bg-card text-left shadow-elevation-xl"
           >
-            <div className="shrink-0 border-b border-line-divider px-4 py-3">
+            <div className="shrink-0 px-4 py-3">
               <div className="flex items-start gap-2">
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                 <div className="min-w-0">
@@ -567,7 +567,7 @@ export default function UserLlmConfigsPage() {
               </section>
             </div>
 
-            <div className="flex shrink-0 items-center justify-between gap-3 border-t border-line-divider px-4 py-2">
+            <div className="flex shrink-0 items-center justify-between gap-3 px-4 py-2">
               <p className="min-w-0 flex-1 text-size-caption leading-snug text-muted-foreground">
                 {tV2('byok.freeNote')}
               </p>
@@ -727,7 +727,7 @@ export default function UserLlmConfigsPage() {
                     </div>
                   </div>
                   {quickChannels.length > 0 && (
-                    <div className="border-t border-line-divider pt-3">
+                    <div className="pt-3">
                       <p className="mb-2 text-label text-muted-foreground">
                         {tV2('quickStartTitle')}
                       </p>
@@ -735,7 +735,8 @@ export default function UserLlmConfigsPage() {
                         {quickChannels
                           .slice(0, showAllQuick ? quickChannels.length : 8)
                           .map((item) => (
-                            <button
+                            <Button
+                              variant="bare"
                               key={item.key}
                               type="button"
                               data-tooltip={item.quota}
@@ -748,7 +749,7 @@ export default function UserLlmConfigsPage() {
                                   {tV2('quickRecommend')}
                                 </span>
                               ) : null}
-                            </button>
+                            </Button>
                           ))}
                       </div>
                       {quickChannels.length > 8 && (

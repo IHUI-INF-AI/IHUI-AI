@@ -21,6 +21,7 @@ import {
 } from './master-quick-links'
 import { useMasterLayerEscape } from './use-master-layer-escape'
 import { Tooltip } from '@/components/feedback'
+import { Button } from '@ihui/ui-react'
 
 const MORE_MENU_OVERLAY_ID = 'master-assistant-more-menu'
 
@@ -244,7 +245,8 @@ export function MasterAssistantQuickLinks({
         </div>
         {onOpenAudit ? (
           <Tooltip content={t('audit')}>
-            <button
+            <Button
+              variant="bare"
               type="button"
               data-testid="master-open-audit"
               onClick={onOpenAudit}
@@ -252,7 +254,7 @@ export function MasterAssistantQuickLinks({
               className={`inline-flex shrink-0 items-center justify-center self-center rounded-md px-1.5 py-1 text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink ${MASTER_FOCUS_RING}`}
             >
               <ScrollText className="h-3.5 w-3.5" aria-hidden />
-            </button>
+            </Button>
           </Tooltip>
         ) : null}
         {hasOverflow ? (

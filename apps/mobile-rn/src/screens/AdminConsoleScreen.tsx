@@ -19,14 +19,7 @@ import type { RouteProp } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { CategoryMenu, PageShell, SearchInput, getTokens } from '@ihui/rn-app'
-import {
-  STROKE_WIDTH,
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnType,
-  rnRadiusFor,
-  rnSpacingFor,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { cardSurface, Button, Refreshable, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
@@ -398,7 +391,7 @@ export function AdminConsoleScreen() {
 
   // 描边宽度与颜色同源于一个对象(不拆到 StyleSheet 静态档,否则深色下只拿到了亮色或落 RN 默认黑)
   const card = cardSurface(tk)
-  const rowDivider = { borderTopWidth: STROKE_WIDTH.base, borderColor: tk.line.divider }
+  const rowDivider = {}
 
   const extraPage = active === 'page' && isExtraAdminPage(pageKey)
   const pageActionKind = active === 'page' ? actionKindOfPage(pageKey) : null

@@ -194,7 +194,8 @@ export function SamplingParamsPanel({
           {/* 高级参数:仅管理员/开发者可见,默认折叠,避免普通用户被专业参数吓到 */}
           {isAdmin ? (
             <div>
-              <button
+              <Button
+                variant="bare"
                 type="button"
                 aria-expanded={advancedOpen}
                 data-testid="sampling-advanced-toggle"
@@ -216,7 +217,7 @@ export function SamplingParamsPanel({
                   )}
                   aria-hidden="true"
                 />
-              </button>
+              </Button>
               {advancedOpen ? (
                 <div className="mt-3 space-y-3" data-testid="sampling-advanced-fields">
                   <p className="text-size-caption leading-snug text-muted-foreground">

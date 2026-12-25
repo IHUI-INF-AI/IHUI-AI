@@ -10,6 +10,7 @@ import { Clock, Flame, Hash, Search, TrendingUp, X } from 'lucide-react'
 import { buildNewsTopicHref, type NewsSearchDiscovery as DiscoveryData } from '@ihui/shared/news'
 import { cn } from '@/lib/utils'
 import { formatNewsSearchTime } from './news-search-ui'
+import { Button } from '@ihui/ui-react'
 
 const chipClass =
   'inline-flex items-center gap-1.5 rounded-lg bg-muted px-2.5 py-1 text-caption text-foreground transition-colors hover:bg-accent'
@@ -50,14 +51,15 @@ export function NewsSearchDiscovery({
               <Clock className="h-3.5 w-3.5" aria-hidden />
               {t('recent')}
             </h3>
-            <button
+            <Button
+              variant="bare"
               type="button"
               onClick={onClearRecent}
               className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-caption text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             >
               <X className="h-3 w-3" aria-hidden />
               {t('clear')}
-            </button>
+            </Button>
           </div>
           <div className="flex flex-wrap gap-1.5">
             {recent.map((query) => (
@@ -126,7 +128,9 @@ export function NewsSearchDiscovery({
                   <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-caption text-muted-foreground">
                     <span>{t('sourceCount', { count: story.sourceCount })}</span>
                     <span>{t('signalCount', { count: story.signalCount })}</span>
-                    {story.latestAt ? <span>{formatNewsSearchTime(story.latestAt, locale)}</span> : null}
+                    {story.latestAt ? (
+                      <span>{formatNewsSearchTime(story.latestAt, locale)}</span>
+                    ) : null}
                   </span>
                 </span>
               </Link>

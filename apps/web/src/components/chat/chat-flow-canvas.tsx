@@ -826,7 +826,7 @@ export function ChatFlowCanvas({
                 {(index > 0 || hiddenNodeCount > 0) && (
                   <span
                     aria-hidden
-                    className="pointer-events-none absolute -top-6 left-1/2 h-6 w-px -translate-x-1/2 bg-line-container-strong"
+                    className="pointer-events-none absolute -top-6 left-1/2 h-6 -translate-x-1/2"
                   />
                 )}
                 <FlowNodeCard
@@ -946,7 +946,7 @@ export function ChatFlowCanvas({
           className="pointer-events-auto absolute left-2 top-12 z-30 flex max-h-72 w-64 max-w-[calc(100%-16px)] flex-col overflow-hidden rounded-lg border border-line-container bg-card shadow-elevation-md"
           data-flow-no-pan
         >
-          <div className="flex items-center justify-between gap-2 border-b border-line-divider px-2.5 py-1.5">
+          <div className="flex items-center justify-between gap-2 px-2.5 py-1.5">
             <span className="text-size-caption font-medium text-foreground">
               {outlineFiltered
                 ? t('flow.searchMatches', { count: outlineHits.length })
@@ -978,7 +978,7 @@ export function ChatFlowCanvas({
               </span>
             </div>
           </div>
-          <div className="flex items-center gap-1 border-b border-line-divider p-1.5">
+          <div className="flex items-center gap-1 p-1.5">
             <SearchInput
               value={outlineQuery}
               onChange={(event) => setOutlineQuery(event.target.value)}
@@ -1012,7 +1012,7 @@ export function ChatFlowCanvas({
               </Button>
             )}
           </div>
-          <div className="flex flex-wrap gap-1 border-b border-line-divider p-1.5" data-flow-no-pan>
+          <div className="flex flex-wrap gap-1 p-1.5" data-flow-no-pan>
             {FLOW_DIRECTORY_FILTERS.map((kind) => {
               const active = outlineKind === kind
               return (
@@ -1148,7 +1148,8 @@ export function ChatFlowCanvas({
           data-flow-no-pan
         >
           <div className="pointer-events-auto flex items-center gap-1 rounded-lg border border-line-container bg-card px-2 py-1 shadow-elevation-md">
-            <button
+            <Button
+              variant="bare"
               type="button"
               className="cursor-pointer rounded-md px-0.5 text-size-caption tabular-nums text-foreground hover:bg-secondary focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-line-focus"
               data-testid="flow-search-position"
@@ -1162,7 +1163,7 @@ export function ChatFlowCanvas({
                 current: searchNav.index + 1,
                 total: searchNav.ids.length,
               })}
-            </button>
+            </Button>
             <Button
               type="button"
               size="2xs"

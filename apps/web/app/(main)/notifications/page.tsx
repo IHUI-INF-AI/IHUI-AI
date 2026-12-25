@@ -271,7 +271,8 @@ export default function NotificationsPage() {
           {/* D195 分区开关:动态流 ↔ 已归档。归档不是删除,撤销入口必须和入口常驻在同一个门面上。 */}
           <div className="flex shrink-0 flex-nowrap gap-0.5 rounded-lg border bg-muted/30 p-0.5">
             {(['active', 'archived'] as const).map((p) => (
-              <button
+              <Button
+                variant="bare"
                 key={p}
                 type="button"
                 aria-pressed={partition === p}
@@ -285,12 +286,13 @@ export default function NotificationsPage() {
               >
                 {p === 'archived' && <Archive className="mr-1.5 h-4 w-4 shrink-0" />}
                 <span>{p === 'archived' ? t('archived') : t('viewActive')}</span>
-              </button>
+              </Button>
             ))}
           </div>
           <div className="flex min-w-80 flex-1 flex-nowrap gap-0.5 table-shell border bg-muted/30 p-0.5">
             {TABS.map((tabItem) => (
-              <button
+              <Button
+                variant="bare"
                 key={tabItem.value}
                 type="button"
                 aria-pressed={tab === tabItem.value}
@@ -303,11 +305,12 @@ export default function NotificationsPage() {
                 )}
               >
                 {t(TAB_KEY[tabItem.labelKey] ?? `tab.${tabItem.labelKey}`)}
-              </button>
+              </Button>
             ))}
           </div>
           <div className="ml-auto flex shrink-0 flex-nowrap gap-0.5 rounded-lg border bg-muted/30 p-0.5">
-            <button
+            <Button
+              variant="bare"
               type="button"
               aria-pressed={view === 'list'}
               onClick={() => setView('list')}
@@ -319,8 +322,9 @@ export default function NotificationsPage() {
               )}
             >
               {t('viewList')}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="bare"
               type="button"
               aria-pressed={view === 'timeline'}
               onClick={() => setView('timeline')}
@@ -332,7 +336,7 @@ export default function NotificationsPage() {
               )}
             >
               {t('viewTimeline')}
-            </button>
+            </Button>
           </div>
           {hasActiveFilter && (
             <Button

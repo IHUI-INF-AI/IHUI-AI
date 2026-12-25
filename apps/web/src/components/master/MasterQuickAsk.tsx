@@ -23,6 +23,7 @@ import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { cn } from '@/lib/utils'
 import { MasterButton } from './master-button'
 import { MASTER_FOCUS_RING } from './master-form-fields'
+import { Button } from '@ihui/ui-react'
 
 /** 未发送的草稿按浏览器记住：切去别的页面再回来，写了一半的问题还在。 */
 export const MASTER_QUICK_ASK_DRAFT_KEY = 'ihui.master.quickAsk.draft'
@@ -126,7 +127,8 @@ export function MasterQuickAsk({
         )}
       />
       {value ? (
-        <button
+        <Button
+          variant="bare"
           type="button"
           aria-label={t('quickAskClearAria')}
           onClick={() => setValue('')}
@@ -136,7 +138,7 @@ export function MasterQuickAsk({
           )}
         >
           <X className="h-3.5 w-3.5" aria-hidden />
-        </button>
+        </Button>
       ) : null}
       <MasterButton
         tone="inkSolid"

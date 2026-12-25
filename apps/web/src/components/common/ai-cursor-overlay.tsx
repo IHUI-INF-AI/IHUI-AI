@@ -132,8 +132,9 @@ export function AiCursorOverlay() {
           inset: 0,
           pointerEvents: 'none',
           zIndex: 2147483644,
-          boxShadow: 'inset 0 0 0 2px rgba(99, 102, 241, 0.42)',
-          background: 'rgba(99, 102, 241, 0.025)',
+          // 豁免类别：AI 光标全屏描边效果光,不是层级投影
+          boxShadow: 'inset 0 0 0 2px color-mix(in srgb, #6366f1 42%, transparent)',
+          background: 'color-mix(in srgb, #6366f1 3%, transparent)',
         }}
       />
       <div
@@ -170,7 +171,7 @@ export function AiCursorOverlay() {
               width: 26,
               height: 26,
               borderRadius: 999,
-              border: '1.5px solid rgba(125, 211, 252, 0.75)',
+              border: '1.5px solid color-mix(in srgb, #7dd3fc 75%, transparent)',
               boxSizing: 'border-box',
               pointerEvents: 'none',
             }}
@@ -183,7 +184,7 @@ export function AiCursorOverlay() {
             aria-hidden="true"
             style={{
               filter:
-                'drop-shadow(0 12px 6px rgba(2, 6, 23, 0.68)) drop-shadow(0 24px 26px rgba(2, 6, 23, 0.52))',
+                'drop-shadow(0 12px 6px color-mix(in srgb, #020617 68%, transparent)) drop-shadow(0 24px 26px color-mix(in srgb, #020617 52%, transparent))',
             }}
           >
             <defs>
@@ -240,17 +241,18 @@ export function AiCursorOverlay() {
               padding: '0 12px',
               borderRadius: 'var(--radius-md)',
               background:
-                'linear-gradient(180deg, rgba(17, 31, 56, 0.96) 0%, rgba(7, 13, 26, 0.96) 100%)',
+                'linear-gradient(180deg, color-mix(in srgb, #111f38 96%, transparent) 0%, color-mix(in srgb, #070d1a 96%, transparent) 100%)',
               color: '#f2f9ff',
-              border: '1px solid rgba(125, 211, 252, 0.36)',
-              fontSize: 13,
-              fontWeight: 600,
+              border: '1px solid color-mix(in srgb, #7dd3fc 36%, transparent)',
+              fontSize: 'var(--text-body-sm)',
+              fontWeight: 'var(--font-weight-semibold)',
               lineHeight: '28px',
               letterSpacing: '0.4px',
-              textShadow: '0 1px 1px rgba(2, 6, 23, 0.6)',
+              textShadow: '0 1px 1px color-mix(in srgb, #020617 60%, transparent)',
               whiteSpace: 'nowrap',
+              // 豁免类别：AI 光标标签立体效果光,不是层级投影
               boxShadow:
-                '0 10px 26px rgba(2, 6, 23, 0.5), 0 0 18px rgba(56, 189, 248, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 -1px 0 rgba(2, 6, 23, 0.4)',
+                '0 10px 26px color-mix(in srgb, #020617 50%, transparent), 0 0 18px color-mix(in srgb, #38bdf8 18%, transparent), inset 0 1px 0 color-mix(in srgb, #ffffff 12%, transparent), inset 0 -1px 0 color-mix(in srgb, #020617 40%, transparent)',
               boxSizing: 'border-box',
             }}
           >
@@ -262,7 +264,8 @@ export function AiCursorOverlay() {
                 height: 14,
                 borderRadius: rnRadius.xs,
                 background: 'linear-gradient(180deg, #e0f2fe 0%, #38bdf8 100%)',
-                boxShadow: '0 0 8px rgba(56, 189, 248, 0.45)',
+                // 豁免类别：AI 光标色条发光效果光,不是层级投影
+                boxShadow: '0 0 8px color-mix(in srgb, #38bdf8 45%, transparent)',
                 transformOrigin: 'center',
               }}
             />

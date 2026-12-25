@@ -7,6 +7,7 @@
 import type { ChangeEvent, RefObject } from 'react'
 import { useTranslations } from 'next-intl'
 import { ImagePlus, Loader2, X } from 'lucide-react'
+import { Button } from '@ihui/ui-react'
 
 export interface PostImage {
   key: string
@@ -48,14 +49,15 @@ export function CirclePostImagePicker({
             className="relative aspect-square overflow-hidden rounded-lg bg-muted bg-cover bg-center"
             style={{ backgroundImage: `url(${img.uri})` }}
           >
-            <button
+            <Button
+              variant="bare"
               type="button"
               onClick={() => onRemoveImage(img.key)}
               className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-md bg-background/80 text-foreground"
               aria-label={t('cancel')}
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
+            </Button>
           </div>
         ))}
         {images.length < 9 ? (

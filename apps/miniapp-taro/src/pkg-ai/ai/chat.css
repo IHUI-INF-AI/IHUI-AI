@@ -1355,7 +1355,6 @@
 .ctx-usage-ledger {
   margin-top: var(--spacing-xs);
   padding-top: var(--spacing-xs);
-  border-top: 2rpx solid var(--color-line-container);
 }
 .ctx-usage-ledger-head {
   display: flex;
@@ -1441,7 +1440,6 @@
 .compact-boundary-panel {
   margin-top: var(--spacing-xs);
   padding-top: var(--spacing-xs);
-  border-top: 2rpx solid var(--color-line-container);
 }
 .compact-boundary-row {
   padding: var(--spacing-2xs) 0;

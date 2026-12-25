@@ -13,7 +13,7 @@ import { Clock, Gauge, GitBranch, Loader2, MessagesSquare } from 'lucide-react'
 import { AgentMessageList } from '@/components/subagents/AgentMessageList'
 import { DagGraph } from '@/components/subagents/DagGraph'
 import { QuotaBar } from '@/components/subagents/QuotaBar'
-import { TapTarget } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import {
   fetchDispatchDag,
   fetchDispatchMessages,
@@ -243,7 +243,9 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
               const Icon = option.icon
               const active = messageView === option.key
               return (
-                <TapTarget
+                <Button
+                  variant="bare"
+                  size="2xs"
                   key={option.key}
                   type="button"
                   onClick={() => setMessageView(option.key)}
@@ -256,7 +258,7 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
                 >
                   <Icon className="h-3 w-3" aria-hidden />
                   {option.label}
-                </TapTarget>
+                </Button>
               )
             })}
           </div>

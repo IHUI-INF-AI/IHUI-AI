@@ -103,7 +103,7 @@ export default function CertVerifyPageClient() {
                 <ShieldCheck className="h-5 w-5" aria-hidden="true" />
                 <span className="text-title font-semibold">{t('verified')}</span>
               </div>
-              <dl className="divide-y divide-line-divider">
+              <dl className="">
                 {[
                   { label: t('certTitle'), value: result.title },
                   { label: t('certNo'), value: result.certNo },

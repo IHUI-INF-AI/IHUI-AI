@@ -125,14 +125,15 @@ export function NewsAlertRuleForm({
         <h3 className="text-title-sm font-semibold text-foreground">
           {editingId ? t('formEditTitle') : t('formNewTitle')}
         </h3>
-        <button
+        <Button
+          variant="bare"
           type="button"
           onClick={onCancel}
           className="rounded-lg p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
           aria-label={t('closeFormAria')}
         >
           <X className="h-4 w-4" aria-hidden />
-        </button>
+        </Button>
       </div>
 
       <label className="block space-y-1.5">
@@ -172,7 +173,8 @@ export function NewsAlertRuleForm({
               {group.topics.map((topic) => {
                 const active = topics.includes(topic.slug)
                 return (
-                  <button
+                  <Button
+                    variant="bare"
                     key={topic.slug}
                     type="button"
                     aria-pressed={active}
@@ -185,7 +187,7 @@ export function NewsAlertRuleForm({
                     )}
                   >
                     {topic.label}
-                  </button>
+                  </Button>
                 )
               })}
             </div>

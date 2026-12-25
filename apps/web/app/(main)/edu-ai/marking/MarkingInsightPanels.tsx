@@ -135,8 +135,8 @@ function RateBar({ label, rate, right }: { label: string; rate: number; right?: 
         <span className="min-w-0 truncate">{label}</span>
         <span className="shrink-0 tabular-nums text-muted-foreground">{right ?? `${rate}%`}</span>
       </div>
-      <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-        <div className="h-full rounded-full bg-primary" style={{ width: `${width}%` }} />
+      <div className="h-2 w-full overflow-hidden rounded-xs bg-muted">
+        <div className="h-full rounded-xs bg-primary" style={{ width: `${width}%` }} />
       </div>
     </div>
   )
@@ -278,7 +278,7 @@ export function MarkingHistoryPanel() {
                     {t('loading')}
                   </div>
                 ) : detail && detail.id === rec.id ? (
-                  <div className="space-y-3 border-t border-line-divider pt-3">
+                  <div className="space-y-3 pt-3">
                     {detail.comment ? (
                       <p className="whitespace-pre-wrap text-body text-muted-foreground">
                         {detail.comment}

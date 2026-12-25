@@ -169,7 +169,8 @@ export function GroupSidebar({ groups, activeGroup, onChange }: Props) {
       ) : null}
 
       {/* All providers */}
-      <button
+      <Button
+        variant="bare"
         type="button"
         onClick={() => onChange('__all__')}
         className={`flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-body transition-colors ${
@@ -183,12 +184,13 @@ export function GroupSidebar({ groups, activeGroup, onChange }: Props) {
           {t('all')}
         </span>
         <span className="text-label text-muted-foreground">{stats.get('__all__')?.total ?? 0}</span>
-      </button>
+      </Button>
 
       {/* Ungrouped(占位) */}
       {groups.filter((g) => g.group === 'default' || g.group === '' || g.group === null).length >
         0 && (
-        <button
+        <Button
+          variant="bare"
           type="button"
           onClick={() => onChange('__ungrouped__')}
           className={`flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-body transition-colors ${
@@ -206,7 +208,7 @@ export function GroupSidebar({ groups, activeGroup, onChange }: Props) {
               .filter((g) => g.group === 'default' || g.group === '' || g.group === null)
               .reduce((acc, g) => acc + g.providers.length, 0)}
           </span>
-        </button>
+        </Button>
       )}
 
       {/* 各分组 */}

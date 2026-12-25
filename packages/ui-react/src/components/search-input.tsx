@@ -517,7 +517,7 @@ const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
                       placeholder={placeholder}
                       maxLength={maxLength}
                       disabled={disabled}
-                      className="min-w-0 flex-1 border-0 bg-transparent p-0 text-[17px] leading-normal text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                      className="min-w-0 flex-1 border-0 bg-transparent p-0 text-size-title-lg leading-normal text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50"
                     />
 
                     {showClear ? (
@@ -562,7 +562,7 @@ const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
                           key={`${segment.key}-${segment.label}`}
                           className="inline-flex items-center gap-1"
                         >
-                          <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-xs bg-background px-1 text-[11px] font-medium text-muted-foreground">
+                          <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-xs bg-background px-1 text-size-caption font-medium text-muted-foreground">
                             {segment.key}
                           </span>
                           <span className="text-xs tracking-[0.2px] text-muted-foreground">

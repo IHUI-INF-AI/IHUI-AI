@@ -287,7 +287,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing.sm,
     } as ViewStyle,
-    footerEntryIcon: { width: rnGeometry.glyphMd, height: rnGeometry.glyphMd } as ImageStyle,
+    footerEntryIcon: { width: ICON_SIZES.md, height: ICON_SIZES.md } as ImageStyle,
     footerEntryLabel: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,

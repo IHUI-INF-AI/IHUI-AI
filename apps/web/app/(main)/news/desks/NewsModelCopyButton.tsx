@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Check, Copy } from 'lucide-react'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import { cn } from '@/lib/utils'
+import { Button } from '@ihui/ui-react'
 
 /** 模型详情页复制按钮：支持直接传值或点击时读取（如当前页面链接）。 */
 export function NewsModelCopyButton({
@@ -43,11 +44,12 @@ export function NewsModelCopyButton({
   }
 
   return (
-    <button
+    <Button
+      variant="bare"
       type="button"
       onClick={() => void handleCopy()}
       aria-label={copied ? copiedLabel : label}
-      title={copied ? copiedLabel : label}
+      data-tooltip={copied ? copiedLabel : label}
       className={cn(
         'inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md text-size-badge font-medium transition-colors',
         compact ? 'h-6 w-6' : 'px-2.5 py-1.5',
@@ -66,6 +68,6 @@ export function NewsModelCopyButton({
         <Copy className="h-3.5 w-3.5" aria-hidden />
       )}
       {compact ? null : <span>{copied ? copiedLabel : label}</span>}
-    </button>
+    </Button>
   )
 }

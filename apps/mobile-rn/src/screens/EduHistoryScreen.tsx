@@ -24,14 +24,7 @@ import {
   eduHistoryStudents,
 } from '@ihui/api-client'
 import { EmptyState, ListPager, PageShell, getTokens, SegmentedTabs } from '@ihui/rn-app'
-import {
-  STROKE_WIDTH,
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnType,
-  rnRadiusFor,
-  rnSpacingFor,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { Card } from '@ihui/ui-native'
 import { ActionButton } from '../components/ActionButton'
 import { currentRnTheme } from '../theme/active-tokens'
@@ -320,13 +313,7 @@ function OverviewTab({
           <Text style={[styles.meta, { color: tk.text.secondary }]}>暂无来源表</Text>
         ) : (
           sources.map((row) => (
-            <View
-              key={row.id}
-              style={[
-                styles.itemRow,
-                { borderBottomWidth: STROKE_WIDTH.base, borderColor: tk.line.container },
-              ]}
-            >
+            <View key={row.id} style={[styles.itemRow, {}]}>
               <Text style={[styles.bodyText, { color: tk.text.primary }]}>
                 {row.workbook_title} / {row.sheet_name}
               </Text>
@@ -392,9 +379,7 @@ function StudentsTab({
   return (
     <ScrollView contentContainerStyle={styles.body}>
       {error ? <InlineRetry text={error} tk={tk} onRetry={() => void load(page)} /> : null}
-      {loading ? (
-        <Loading />
-      ) : null}
+      {loading ? <Loading /> : null}
       {list.map((row) => (
         <TitledCard key={row.student_id} title={row.student_name} tk={tk}>
           <Text style={[styles.meta, { color: tk.text.secondary }]}>
@@ -478,9 +463,7 @@ function PaymentsTab({
       <Text style={[styles.pageHint, { color: tk.text.secondary }]}>
         已确认缴费合计 {money(sumAmount)}
       </Text>
-      {loading ? (
-        <Loading />
-      ) : null}
+      {loading ? <Loading /> : null}
       {list.map((row) => (
         <TitledCard key={row.id} title={row.student_name} tk={tk}>
           <Text style={[styles.meta, { color: tk.text.secondary }]}>
@@ -551,9 +534,7 @@ function AttendanceTab({
   return (
     <ScrollView contentContainerStyle={styles.body}>
       {error ? <InlineRetry text={error} tk={tk} onRetry={() => void load(page)} /> : null}
-      {loading ? (
-        <Loading />
-      ) : null}
+      {loading ? <Loading /> : null}
       {list.map((row) => (
         <TitledCard key={row.id} title={row.student_name} tk={tk}>
           <Text style={[styles.meta, { color: tk.text.secondary }]}>
@@ -606,19 +587,11 @@ function MealsTab({
   return (
     <ScrollView contentContainerStyle={styles.body}>
       {error ? <InlineRetry text={error} tk={tk} onRetry={() => void load()} /> : null}
-      {loading ? (
-        <Loading />
-      ) : null}
+      {loading ? <Loading /> : null}
       {weeks.map((week) => (
         <TitledCard key={week.weekIndex} title={`第 ${week.weekIndex + 1} 周`} tk={tk}>
           {week.days.map((day) => (
-            <View
-              key={day.dayOfWeek}
-              style={[
-                styles.itemRow,
-                { borderBottomWidth: STROKE_WIDTH.base, borderColor: tk.line.container },
-              ]}
-            >
+            <View key={day.dayOfWeek} style={[styles.itemRow, {}]}>
               <Text style={[styles.bodyText, { color: tk.text.primary }]}>
                 {DAY_NAMES[day.dayOfWeek] ?? `第 ${day.dayOfWeek} 天`}
               </Text>
@@ -683,9 +656,7 @@ function IssuesTab({
   return (
     <ScrollView contentContainerStyle={styles.body}>
       {error ? <InlineRetry text={error} tk={tk} onRetry={() => void load()} /> : null}
-      {loading ? (
-        <Loading />
-      ) : null}
+      {loading ? <Loading /> : null}
       {list.length === 0 && !loading ? (
         <Text style={[styles.pageHint, { color: tk.text.secondary }]}>
           {t('eduHistory.noIssues')}
@@ -718,7 +689,6 @@ function IssuesTab({
   )
 }
 
-
 const styles = StyleSheet.create({
   body: {
     gap: rnSpacing.md,
@@ -731,7 +701,7 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing.md,
     textAlign: 'center',
   },
-    card: {
+  card: {
     borderRadius: rnRadiusFor.card,
     gap: rnSpacing.sm,
     padding: rnSpacing.md,

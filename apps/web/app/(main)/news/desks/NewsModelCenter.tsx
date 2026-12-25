@@ -71,16 +71,7 @@ export function NewsModelCenter({
             backgroundImage:
               'linear-gradient(rgba(148,163,184,0.35) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,0.35) 1px, transparent 1px)',
             backgroundSize: '36px 36px',
-            maskImage: 'radial-gradient(ellipse at 25% 20%, black, transparent 72%)',
           }}
-        />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -left-24 -top-24 h-64 w-64 rounded-full bg-cyan-500/20 blur-3xl"
-        />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -bottom-32 right-0 h-72 w-72 rounded-full bg-indigo-500/25 blur-3xl"
         />
         <div className="relative">
           <div className="flex items-center gap-2 text-size-badge font-semibold uppercase tracking-[0.18em] text-cyan-300">
@@ -114,6 +105,7 @@ export function NewsModelCenter({
                     active
                       ? {
                           background: 'rgba(255,255,255,0.09)',
+                          // 豁免类别：选中态内描边效果光,不是层级投影
                           boxShadow: 'inset 0 0 0 1px rgba(103,232,249,0.38)',
                         }
                       : { background: 'rgba(255,255,255,0.03)' }

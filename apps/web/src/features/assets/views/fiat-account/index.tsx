@@ -803,7 +803,7 @@ export default function FiatAccountView() {
             txs.map((tx) => (
               <div
                 key={tx.id}
-                className="flex flex-wrap items-center justify-between gap-2 border-b border-line-divider py-2 text-label last:border-b-0"
+                className="flex flex-wrap items-center justify-between gap-2 border-line-divider py-2 text-label last:border-b-0"
               >
                 <div>
                   <div>{fiatTxSourceLabel(tx.source)}</div>

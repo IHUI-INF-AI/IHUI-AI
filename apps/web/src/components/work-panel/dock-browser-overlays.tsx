@@ -120,7 +120,7 @@ export function DockSourceModal({ source, url, t, onCopy, onClose }: DockSourceM
         data-testid="dock-source-modal"
         className="flex max-h-[76vh] w-[min(900px,95%)] flex-col overflow-hidden rounded-xl border border-line-container bg-shell-panel shadow-elevation-lg"
       >
-        <div className="flex items-center justify-between gap-2 border-b border-line-container px-4 py-3">
+        <div className="flex items-center justify-between gap-2 px-4 py-3">
           <div className="flex min-w-0 items-center gap-2 text-label font-medium text-foreground">
             <FileCode2 aria-hidden="true" className="h-4 w-4 shrink-0" />
             <span className="shrink-0">{t('pageSourceTitle')}</span>
@@ -160,7 +160,7 @@ export function DockSourceModal({ source, url, t, onCopy, onClose }: DockSourceM
           tabIndex={0}
           aria-label={t('pageSourceTitle')}
           data-testid="dock-source-text"
-          className="hover-scroll min-h-0 flex-1 overflow-auto whitespace-pre-wrap break-all bg-background/60 p-3 font-mono text-[11px] leading-relaxed text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-line-focus"
+          className="hover-scroll min-h-0 flex-1 overflow-auto whitespace-pre-wrap break-all bg-background/60 p-3 font-mono text-size-caption leading-relaxed text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-line-focus"
         >
           {source}
         </pre>

@@ -12,6 +12,7 @@ import {
   type NewsFeedFormat,
   type NewsFeedsDirectory,
 } from '@ihui/shared/news'
+import { Button } from '@ihui/ui-react'
 
 interface CopyProps {
   copiedKey: string
@@ -89,18 +90,20 @@ export function NewsFeedsOpmlHero({
             <Download className="h-3.5 w-3.5" aria-hidden />
             {t('opmlHero.download')}
           </a>
-          <button
+          <Button
+            variant="bare"
             type="button"
             onClick={() => onCopy(absoluteOpml, 'opml')}
             className="inline-flex h-9 items-center gap-1.5 rounded-md bg-muted px-3 text-caption font-medium text-foreground transition-colors hover:bg-accent"
           >
             <SubscriptionCopyIcon active={copiedKey === 'opml'} />
             {copiedKey === 'opml' ? t('opmlHero.copied') : t('opmlHero.copy')}
-          </button>
+          </Button>
         </div>
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        <button
+        <Button
+          variant="bare"
           type="button"
           onClick={() => onCopy(allLinks, 'all-links')}
           className="inline-flex h-8 items-center gap-1.5 rounded-md bg-muted px-2.5 text-caption font-medium text-foreground transition-colors hover:bg-accent"
@@ -109,7 +112,7 @@ export function NewsFeedsOpmlHero({
           {copiedKey === 'all-links'
             ? t('opmlHero.copiedAll', { count: directory.opml.outlineCount })
             : t('opmlHero.copyAll', { count: directory.opml.outlineCount })}
-        </button>
+        </Button>
         <a
           href="/api/news/feeds?format=markdown"
           target="_blank"

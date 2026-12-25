@@ -15,6 +15,7 @@ import { TopicChronicleDialog } from '../TopicChronicleDialog'
 import { NewsTopicCard } from './NewsTopicCard'
 import { cn } from '@/lib/utils'
 import { SearchInput } from '@ihui/ui-react/search-input'
+import { Button } from '@ihui/ui-react'
 
 const RANGE_OPTIONS = [7, 14, 30] as const
 type TopicRangeDays = (typeof RANGE_OPTIONS)[number]
@@ -138,7 +139,8 @@ export function NewsTopicsDesk() {
               {RANGE_OPTIONS.map((days) => {
                 const active = rangeDays === days
                 return (
-                  <button
+                  <Button
+                    variant="bare"
                     key={days}
                     type="button"
                     aria-pressed={active}
@@ -151,7 +153,7 @@ export function NewsTopicsDesk() {
                     )}
                   >
                     {t('newsTopics.rangeDays', { days })}
-                  </button>
+                  </Button>
                 )
               })}
             </div>
@@ -163,7 +165,8 @@ export function NewsTopicsDesk() {
               {SORT_OPTIONS.map((option) => {
                 const active = sort === option.value
                 return (
-                  <button
+                  <Button
+                    variant="bare"
                     key={option.value}
                     type="button"
                     aria-pressed={active}
@@ -180,7 +183,7 @@ export function NewsTopicsDesk() {
                       : option.labelKey === 'sortRising'
                         ? t('newsTopics.sortRising')
                         : t('newsTopics.sortLatest')}
-                  </button>
+                  </Button>
                 )
               })}
             </div>
@@ -238,13 +241,14 @@ export function NewsTopicsDesk() {
         ) : error && activeCount === 0 ? (
           <div className="flex flex-col items-center gap-3 rounded-2xl bg-card px-5 py-12 text-center shadow-elevation-sm">
             <p className="text-body-sm text-muted-foreground">{error}</p>
-            <button
+            <Button
+              variant="bare"
               type="button"
               onClick={refresh}
               className="rounded-md bg-foreground px-3 py-1.5 text-caption font-medium text-background"
             >
               {t('newsTopics.reload')}
-            </button>
+            </Button>
           </div>
         ) : groups.length === 0 ? (
           <div className="flex flex-col items-center gap-2 rounded-2xl bg-card px-5 py-12 text-center shadow-elevation-sm">

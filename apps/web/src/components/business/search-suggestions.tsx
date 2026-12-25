@@ -34,7 +34,7 @@ interface SectionProps {
 /** 行项外观:方向键选中(active)与 hover 同一视觉,键盘/鼠标不两套 */
 function itemClass(active: boolean): string {
   return [
-    'flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-[14px] transition-colors',
+    'flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-size-body transition-colors',
     active ? 'bg-accent text-foreground' : 'text-foreground/90 hover:bg-accent/70',
   ].join(' ')
 }
@@ -172,7 +172,7 @@ export function EmptyHint({ children }: EmptyHintProps) {
   return (
     <div
       role="status"
-      className="flex items-center gap-2 px-0 py-3 text-[13px] leading-relaxed text-muted-foreground"
+      className="flex items-center gap-2 px-0 py-3 text-size-body-sm leading-relaxed text-muted-foreground"
     >
       <Search className="h-3.5 w-3.5 shrink-0 text-muted-foreground/60" aria-hidden="true" />
       <span>{children}</span>

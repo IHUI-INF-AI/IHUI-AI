@@ -1068,8 +1068,6 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       marginTop: rnSpacing.xs,
       paddingTop: rnSpacing.sm,
-      borderTopWidth: STROKE_WIDTH.base,
-      borderTopColor: tk.line.container,
     },
     cardActionsLeft: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs, flex: 1 },
     minorBtn: {

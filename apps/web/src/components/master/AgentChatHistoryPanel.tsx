@@ -71,7 +71,7 @@ export function AgentChatHistoryPanel({
   return (
     <div
       data-testid="agent-chat-history-panel"
-      className="max-h-72 shrink-0 overflow-y-auto border-b border-line-divider bg-master-canvas px-3 py-2"
+      className="max-h-72 shrink-0 overflow-y-auto bg-master-canvas px-3 py-2"
     >
       <div className="mb-1.5 flex items-center justify-between gap-2">
         <p className="text-size-caption font-medium text-master-ink-muted">
@@ -94,9 +94,7 @@ export function AgentChatHistoryPanel({
         </MasterInlineNotice>
       ) : null}
       {sessions.length === 0 && !sessionsLoading && !sessionsFailed ? (
-        <p className="px-1 py-2 text-size-caption text-master-ink-faint">
-          {t('historyEmpty')}
-        </p>
+        <p className="px-1 py-2 text-size-caption text-master-ink-faint">{t('historyEmpty')}</p>
       ) : sessions.length === 0 ? null : (
         <>
           <SearchInput

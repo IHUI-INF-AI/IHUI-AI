@@ -442,7 +442,7 @@ export function ProviderFormDialog({
               />
             </button>
             {advancedOpen ? (
-              <div className="space-y-3 border-t border-line-divider p-3">
+              <div className="space-y-3 p-3">
                 <div className="space-y-1.5">
                   <Label htmlFor="name">{t('name')}</Label>
                   <Input

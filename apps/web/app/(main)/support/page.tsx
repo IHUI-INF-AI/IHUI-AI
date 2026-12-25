@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils'
 import { PageShell } from '@/components/common'
 import { TicketList } from './TicketList'
 import { NewTicketForm } from './NewTicketForm'
+import { Button } from '@ihui/ui-react'
 
 export default function SupportPage() {
   const [tab, setTab] = React.useState<'list' | 'new'>('list')
@@ -22,7 +23,8 @@ export default function SupportPage() {
 
       <div className="flex flex-wrap items-center gap-1 rounded-lg bg-muted/50 p-1">
         {(['list', 'new'] as const).map((v) => (
-          <button
+          <Button
+            variant="bare"
             key={v}
             type="button"
             onClick={() => setTab(v)}
@@ -34,7 +36,7 @@ export default function SupportPage() {
             )}
           >
             {v === 'list' ? '我的工单' : '提交工单'}
-          </button>
+          </Button>
         ))}
       </div>
 

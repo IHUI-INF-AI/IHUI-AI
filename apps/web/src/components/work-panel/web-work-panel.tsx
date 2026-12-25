@@ -3095,28 +3095,30 @@ export function WebWorkPanel() {
         </Tooltip>
         {dockExtensions.map((ext) => (
           <Tooltip key={ext.id} content={`${ext.name} · ${tr('extensionsOpenPopup')}`}>
-            <Button
-              type="button"
-              size="icon-2xs"
-              variant="icon-muted"
-              aria-label={`${tr('extensionsOpenPopup')}: ${ext.name}`}
-              data-testid={`dock-extension-action-${ext.id}`}
-              disabled={dockExtensionBusy === ext.id}
-              onClick={() => void handleOpenExtensionPopup(ext)}
-            >
-              {ext.iconDataUrl ? (
-                <img
-                  src={ext.iconDataUrl}
-                  alt=""
-                  className="h-3.5 w-3.5 rounded-xs object-contain"
-                  onError={(e) => {
-                    e.currentTarget.style.display = 'none'
-                  }}
-                />
-              ) : (
-                <Puzzle aria-hidden="true" className="h-3.5 w-3.5" />
-              )}
-            </Button>
+            <span className="inline-flex">
+              <Button
+                type="button"
+                size="icon-2xs"
+                variant="icon-muted"
+                aria-label={`${tr('extensionsOpenPopup')}: ${ext.name}`}
+                data-testid={`dock-extension-action-${ext.id}`}
+                disabled={dockExtensionBusy === ext.id}
+                onClick={() => void handleOpenExtensionPopup(ext)}
+              >
+                {ext.iconDataUrl ? (
+                  <img
+                    src={ext.iconDataUrl}
+                    alt=""
+                    className="h-3.5 w-3.5 rounded-xs object-contain"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none'
+                    }}
+                  />
+                ) : (
+                  <Puzzle aria-hidden="true" className="h-3.5 w-3.5" />
+                )}
+              </Button>
+            </span>
           </Tooltip>
         ))}
         <Tooltip content={tw('sitePermissions')}>
@@ -3155,7 +3157,7 @@ export function WebWorkPanel() {
           >
             <Download />
             {downloadingCount ? (
-              <span className="absolute -right-1 -top-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-md bg-brand px-0.5 text-[9px] leading-none text-white">
+              <span className="absolute -right-1 -top-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-md bg-brand px-0.5 text-size-badge leading-none text-white">
                 {downloadingCount > 9 ? '9+' : downloadingCount}
               </span>
             ) : null}
@@ -3223,7 +3225,7 @@ export function WebWorkPanel() {
             <Settings />
           </Button>
         </Tooltip>
-        <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-line-divider" />
+        <span aria-hidden className="mx-1 h-4 shrink-0" />
         <Tooltip content={tw('zoomOutTip')}>
           <Button
             type="button"
@@ -3258,7 +3260,7 @@ export function WebWorkPanel() {
             +
           </Button>
         </Tooltip>
-        <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-line-divider" />
+        <span aria-hidden className="mx-1 h-4 shrink-0" />
         <Tooltip content={panelLayout === 'float' ? tw('unfloat') : tw('float')}>
           <Button
             type="button"
@@ -3654,14 +3656,14 @@ export function WebWorkPanel() {
               aria-label={tw('findMatchCase')}
               aria-pressed={findMatchCase}
               onClick={toggleFindMatchCase}
-              className="px-1.5 text-[10px] font-semibold"
+              className="px-1.5 text-size-badge font-semibold"
             >
               Aa
             </Button>
           </Tooltip>
           <span
             role="status"
-            className="min-w-10 shrink-0 text-center text-[10px] tabular-nums text-muted-foreground"
+            className="min-w-10 shrink-0 text-center text-size-badge tabular-nums text-muted-foreground"
           >
             {findText.trim() ? `${findResult.index}/${findResult.count}` : ''}
           </span>
@@ -3717,12 +3719,12 @@ export function WebWorkPanel() {
             data-testid="dock-downloads-modal"
             className="flex max-h-[68vh] w-[min(720px,94%)] flex-col overflow-hidden rounded-xl border border-line-container bg-shell-panel shadow-elevation-lg"
           >
-            <div className="flex items-center justify-between gap-2 border-b border-line-container px-4 py-3">
+            <div className="flex items-center justify-between gap-2 px-4 py-3">
               <div className="flex min-w-0 items-center gap-2 text-label font-medium text-foreground">
                 <Download aria-hidden="true" className="h-4 w-4 shrink-0" />
                 <span className="truncate">{tw('downloadsTitle')}</span>
                 {downloadingCount ? (
-                  <span className="shrink-0 rounded-md bg-brand/10 px-1.5 py-0.5 text-[10px] text-brand">
+                  <span className="shrink-0 rounded-md bg-brand/10 px-1.5 py-0.5 text-size-badge text-brand">
                     {downloadCountLabel}
                   </span>
                 ) : null}
@@ -3796,7 +3798,7 @@ export function WebWorkPanel() {
                           <div className="truncate text-label text-foreground">{d.fileName}</div>
                         </Tooltip>
                         <Tooltip content={d.path}>
-                          <div className="mt-0.5 truncate text-[10px] text-muted-foreground">
+                          <div className="mt-0.5 truncate text-size-badge text-muted-foreground">
                             {d.path}
                           </div>
                         </Tooltip>
@@ -3817,17 +3819,17 @@ export function WebWorkPanel() {
                                   style={{ width: `${percent}%` }}
                                 />
                               </div>
-                              <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground">
+                              <span className="shrink-0 text-size-badge tabular-nums text-muted-foreground">
                                 {percent}%
                               </span>
                               {size ? (
-                                <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground">
+                                <span className="shrink-0 text-size-badge tabular-nums text-muted-foreground">
                                   {size}
                                 </span>
                               ) : null}
                             </div>
                             {!d.paused && rate && rate.speed > 0 ? (
-                              <div className="flex items-center gap-2 text-[10px] tabular-nums text-muted-foreground">
+                              <div className="flex items-center gap-2 text-size-badge tabular-nums text-muted-foreground">
                                 <span>
                                   {tw('downloadSpeed', { speed: formatBytes(rate.speed) })}
                                 </span>
@@ -3846,7 +3848,7 @@ export function WebWorkPanel() {
                               </div>
                             ) : null}
                             {d.paused ? (
-                              <div className="text-[10px] text-amber-600">
+                              <div className="text-size-badge text-amber-600">
                                 {tw('downloadPaused')}
                               </div>
                             ) : null}
@@ -3855,8 +3857,8 @@ export function WebWorkPanel() {
                           <div
                             className={
                               d.state === 'completed'
-                                ? 'mt-1 text-[10px] text-emerald-600'
-                                : 'mt-1 text-[10px] text-red-500'
+                                ? 'mt-1 text-size-badge text-emerald-600'
+                                : 'mt-1 text-size-badge text-red-500'
                             }
                           >
                             {d.state === 'completed'
@@ -3988,7 +3990,7 @@ export function WebWorkPanel() {
             data-testid="dock-permissions-modal"
             className="flex max-h-[68vh] w-[min(620px,94%)] flex-col overflow-hidden rounded-xl border border-line-container bg-shell-panel shadow-elevation-lg"
           >
-            <div className="flex items-center justify-between gap-2 border-b border-line-container px-4 py-3">
+            <div className="flex items-center justify-between gap-2 px-4 py-3">
               <div className="flex items-center gap-2 text-label font-medium text-foreground">
                 <ShieldCheck className="h-4 w-4" />
                 {tw('sitePermissions')}
@@ -4010,7 +4012,9 @@ export function WebWorkPanel() {
                 <>
                   <div className="mb-2 flex items-center justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="text-[10px] text-muted-foreground">{tw('currentPage')}</div>
+                      <div className="text-size-badge text-muted-foreground">
+                        {tw('currentPage')}
+                      </div>
                       <Tooltip content={permissionData.origin}>
                         <div className="truncate text-label text-foreground">
                           {permissionData.origin || tw('currentPage')}
@@ -4034,7 +4038,7 @@ export function WebWorkPanel() {
                       {tw('permissionsNoSites')}
                     </div>
                   )}
-                  <div className="mt-5 border-t border-line-divider pt-3">
+                  <div className="mt-5 pt-3">
                     <div className="mb-2 flex items-center justify-between gap-2">
                       <span className="text-label font-medium text-foreground">
                         {tw('rememberedSites')}
@@ -4064,7 +4068,7 @@ export function WebWorkPanel() {
                                 <Tooltip content={site.origin}>
                                   <span className="min-w-0 truncate">{site.origin}</span>
                                 </Tooltip>
-                                <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground">
+                                <span className="shrink-0 text-size-badge tabular-nums text-muted-foreground">
                                   {allowedCount}/{PERMISSION_KINDS.length}
                                 </span>
                               </summary>
@@ -4097,7 +4101,7 @@ export function WebWorkPanel() {
                   {tw('permissionsLoading')}
                 </div>
               )}
-              <p className="mt-3 text-[10px] leading-relaxed text-muted-foreground">
+              <p className="mt-3 text-size-badge leading-relaxed text-muted-foreground">
                 {tw('permissionsTip')}
               </p>
             </div>
@@ -4156,7 +4160,7 @@ export function WebWorkPanel() {
                   label={tr('contextSendSelection')}
                   onClick={() => void handleContextSendSelection()}
                 />
-                <div className="my-1 h-px bg-line-divider" />
+                <div className="my-1" />
               </>
             ) : null}
             {pageContextMenu.link ? (
@@ -4171,7 +4175,7 @@ export function WebWorkPanel() {
                   label={tr('copyLink')}
                   onClick={() => handleContextCopy(pageContextMenu.link, tr('contextLinkCopied'))}
                 />
-                <div className="my-1 h-px bg-line-divider" />
+                <div className="my-1" />
               </>
             ) : null}
             {pageContextMenu.image ? (
@@ -4186,7 +4190,7 @@ export function WebWorkPanel() {
                   label={tr('contextCopyImage')}
                   onClick={() => handleContextCopy(pageContextMenu.image, tr('contextImageCopied'))}
                 />
-                <div className="my-1 h-px bg-line-divider" />
+                <div className="my-1" />
               </>
             ) : null}
             <DockMenuItem
@@ -4327,7 +4331,7 @@ export function WebWorkPanel() {
                 handleHardReload()
               }}
             />
-            <div className="my-1 h-px bg-line-divider" />
+            <div className="my-1" />
             <DockMenuItem
               icon={
                 activeDockTab?.muted ? (
@@ -4484,7 +4488,7 @@ export function WebWorkPanel() {
                 handleReopenClosedDockTab()
               }}
             />
-            <div className="my-1 h-px bg-line-divider" />
+            <div className="my-1" />
             <DockMenuItem
               icon={<X aria-hidden="true" className="h-3.5 w-3.5" />}
               label={tr('ctxCloseTab')}

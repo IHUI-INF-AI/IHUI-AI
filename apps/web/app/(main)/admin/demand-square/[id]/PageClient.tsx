@@ -27,7 +27,7 @@ import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 function Field({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div className="flex items-start justify-between gap-4 border-b py-2 last:border-b-0">
+    <div className="flex items-start justify-between gap-4 py-2 last:border-b-0">
       <span className="font-[weight:inherit] shrink-0 text-body text-muted-foreground">
         {label}
       </span>
@@ -99,7 +99,7 @@ export default function DemandSquareDetailPage() {
     return (
       <AdminPageContainer>
         <div className="h-8 w-48 animate-pulse rounded bg-muted" />
-        <div className="h-48 animate-pulse rounded-lg bg-muted" />
+        <div className="h-48 animate-pulse overflow-hidden rounded-lg bg-muted" />
       </AdminPageContainer>
     )
   }
@@ -249,7 +249,7 @@ export default function DemandSquareDetailPage() {
         </Button>
       )}
 
-      <div className="border-t pt-4">
+      <div className="pt-4">
         {!confirmDelete ? (
           <RowDeleteButton onClick={() => setConfirmDelete(true)} iconClassName="mr-1 h-4 w-4">
             {tc('delete')}

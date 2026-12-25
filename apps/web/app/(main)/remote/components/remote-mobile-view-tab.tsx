@@ -20,6 +20,7 @@ import {
 import { QUALITY_PRESETS, type QualityKey } from '../remote-shared'
 import type { MobileTabProps } from './remote-mobile-types'
 import { RowTile, SectionTitle, StackTile } from './remote-mobile-ui'
+import { Button } from '@ihui/ui-react'
 
 const QUALITY_KEYS = ['smooth', 'hd', 'uhd', 'origin'] as const
 
@@ -54,7 +55,8 @@ export function ViewTab({
             const preset = QUALITY_PRESETS[key as Exclude<QualityKey, 'custom'>]
             const active = quality === key
             return (
-              <button
+              <Button
+                variant="bare"
                 key={key}
                 type="button"
                 aria-pressed={active}
@@ -75,12 +77,12 @@ export function ViewTab({
                 </span>
                 <span
                   className={
-                    'text-[0.625rem] leading-none ' + (active ? 'text-black/55' : 'text-white/40')
+                    'text-size-badge leading-none ' + (active ? 'text-black/55' : 'text-white/40')
                   }
                 >
                   {t(preset.hintKey)}
                 </span>
-              </button>
+              </Button>
             )
           })}
         </div>
@@ -95,7 +97,8 @@ export function ViewTab({
             disabled={zoom <= 1.001}
             onClick={() => onZoomChange(Math.max(1, Math.round((zoom - 0.25) * 100) / 100))}
           />
-          <button
+          <Button
+            variant="bare"
             type="button"
             aria-label={t('reset')}
             onClick={() => {
@@ -104,9 +107,9 @@ export function ViewTab({
             }}
             className="flex h-12 flex-col items-center justify-center gap-0.5 rounded-md bg-white/[0.06] text-white/85 transition-colors hover:bg-white/[0.12] active:scale-[0.97] active:bg-white/20"
           >
-            <span className="text-[0.8125rem] font-semibold leading-none">{pct}%</span>
+            <span className="text-size-body-sm font-semibold leading-none">{pct}%</span>
             <RotateCcw className="h-3 w-3 text-white/45" />
-          </button>
+          </Button>
           <StackTile
             icon={<Plus />}
             label={t('zoomIn')}

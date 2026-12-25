@@ -193,9 +193,6 @@ function AtlasSection({ pageIndex }: SectionProps) {
             backgroundImage:
               'radial-gradient(circle at 1px 1px, var(--color-line-container) 1px, transparent 0)',
             backgroundSize: '22px 22px',
-            maskImage: 'radial-gradient(ellipse 68% 60% at 50% 45%, #000 25%, transparent 100%)',
-            WebkitMaskImage:
-              'radial-gradient(ellipse 68% 60% at 50% 45%, #000 25%, transparent 100%)',
           }}
         />
       </div>

@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl'
 import { ArrowUpRight, Bot, Terminal } from 'lucide-react'
 import { NEWS_AGENT_SKILL_DEFAULT_ORIGIN, NEWS_AGENT_SKILL_VERSION } from '@ihui/shared/news'
 import { NewsAgentCopyBlock } from './NewsAgentCopyBlock'
+import { Button } from '@ihui/ui-react'
 
 /** Agent 接入中心 · Skill 面板：安装提示词、验证问题、命令行与手动回退。 */
 export function NewsAgentSkillPanel({ onOpenMcp }: { onOpenMcp: () => void }) {
@@ -127,7 +128,7 @@ export function NewsAgentSkillPanel({ onOpenMcp }: { onOpenMcp: () => void }) {
         </div>
       </details>
 
-      <div className="flex flex-wrap items-center gap-2 border-t border-line-divider pt-3.5 text-caption text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-2 pt-3.5 text-caption text-muted-foreground">
         <span className="mr-auto">{t('manualDesc')}</span>
         <a
           href={guideUrl}
@@ -138,14 +139,15 @@ export function NewsAgentSkillPanel({ onOpenMcp }: { onOpenMcp: () => void }) {
           {t('manualGuide')}
           <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
         </a>
-        <button
+        <Button
+          variant="bare"
           type="button"
           onClick={onOpenMcp}
           className="inline-flex items-center gap-1 rounded-lg bg-muted/55 px-2.5 py-1.5 font-medium text-foreground transition-colors hover:bg-accent"
         >
           {t('manualMcp')}
           <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
-        </button>
+        </Button>
       </div>
     </section>
   )
