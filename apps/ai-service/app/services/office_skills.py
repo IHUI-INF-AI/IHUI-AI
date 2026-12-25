@@ -4902,8 +4902,33 @@ def _apply_word_table_style(table: Any, headers: list[Any], rows: list[list[Any]
                 _set_run_font(run, "微软雅黑", 9.5)
 
 
+def _word_story_text(container: Any) -> str:
+    """读取页眉/页脚段落文本，并把 PAGE/NUMPAGES 域还原为 {page}/{pages}。"""
+    from docx.oxml.ns import qn
+
+    lines: list[str] = []
+    for paragraph in container.paragraphs:
+        parts: list[str] = []
+        for child in paragraph._p:
+            if child.tag == qn("w:r"):
+                for text_el in child.findall(qn("w:t")):
+                    parts.append(text_el.text or "")
+            elif child.tag == qn("w:fldSimple"):
+                instr = _as_text(child.get(qn("w:instr"))).strip().upper()
+                if instr == "PAGE":
+                    parts.append("{page}")
+                elif instr == "NUMPAGES":
+                    parts.append("{pages}")
+                else:
+                    for text_el in child.iter(qn("w:t")):
+                        parts.append(text_el.text or "")
+        lines.append("".join(parts))
+    return "\n".join(lines).strip()
+
+
 def _word_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
     from docx import Document
+    from docx.enum.section import WD_ORIENT
 
     tool = WORD_READ_TOOL
     max_chars = max(1000, min(int(arguments.get("max_chars") or 200_000), 1_000_000))
@@ -4943,6 +4968,65 @@ def _word_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             height_cm = None
         images_out.append({"index": shape_index, "width_cm": width_cm, "height_cm": height_cm})
 
+    def section_cm(value: Any) -> float | None:
+        if value is None:
+            return None
+        try:
+            return round(float(value.cm), 2)
+        except Exception:  # noqa: BLE001
+            return None
+
+    paper_dimensions = {
+        "A4": (21.0, 29.7),
+        "A3": (29.7, 42.0),
+        "A5": (14.8, 21.0),
+        "B5": (17.6, 25.0),
+        "Letter": (21.59, 27.94),
+    }
+    sections_out: list[dict[str, Any]] = []
+    for section_index, section in enumerate(doc.sections):
+        width_cm = section_cm(section.page_width)
+        height_cm = section_cm(section.page_height)
+        paper_name = ""
+        if width_cm is not None and height_cm is not None:
+            short_side, long_side = sorted((width_cm, height_cm))
+            for name, (paper_width, paper_height) in paper_dimensions.items():
+                if (
+                    abs(short_side - min(paper_width, paper_height)) <= 0.2
+                    and abs(long_side - max(paper_width, paper_height)) <= 0.2
+                ):
+                    paper_name = name
+                    break
+        try:
+            header_linked = bool(section.header.is_linked_to_previous)
+            footer_linked = bool(section.footer.is_linked_to_previous)
+        except Exception:  # noqa: BLE001
+            header_linked = False
+            footer_linked = False
+        sections_out.append(
+            {
+                "section": section_index + 1,
+                "paper": paper_name,
+                "orientation": "landscape"
+                if section.orientation == WD_ORIENT.LANDSCAPE
+                else "portrait",
+                "page_width_cm": width_cm,
+                "page_height_cm": height_cm,
+                "margins": {
+                    "top": section_cm(section.top_margin),
+                    "bottom": section_cm(section.bottom_margin),
+                    "left": section_cm(section.left_margin),
+                    "right": section_cm(section.right_margin),
+                },
+                "header_distance_cm": section_cm(section.header_distance),
+                "footer_distance_cm": section_cm(section.footer_distance),
+                "header_text": _word_story_text(section.header),
+                "footer_text": _word_story_text(section.footer),
+                "header_linked_to_previous": header_linked,
+                "footer_linked_to_previous": footer_linked,
+            }
+        )
+
     text_all = "\n".join(p["text"] for p in paragraphs)
     return _ok(
         tool,
@@ -4957,6 +5041,7 @@ def _word_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         char_count=chars,
         truncated=truncated,
         section_count=len(doc.sections),
+        sections=sections_out,
     )
 
 
@@ -7525,6 +7610,25 @@ async def _ppt_report(arguments: dict[str, Any]) -> dict[str, Any]:
     return await asyncio.to_thread(_ppt_report_sync, path, arguments)
 
 
+def _pptx_shape_geometry(shape: Any) -> dict[str, float]:
+    geometry: dict[str, float] = {}
+    for key in ("left", "top", "width", "height"):
+        value = getattr(shape, key, None)
+        if value is None:
+            continue
+        try:
+            geometry[key] = round(float(value) / 914400.0, 2)
+        except (TypeError, ValueError, OverflowError):
+            continue
+    rotation = getattr(shape, "rotation", None)
+    if rotation is not None:
+        try:
+            geometry["rotation"] = round(float(rotation), 2)
+        except (TypeError, ValueError, OverflowError):
+            pass
+    return geometry
+
+
 def _pptx_axis_title(chart: Any, attr: str) -> str:
     try:
         axis = getattr(chart, attr)
@@ -7595,6 +7699,7 @@ def _ppt_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 "shape": shape_index,
                 "name": _as_text(getattr(shape, "name", "")),
             }
+            item.update(_pptx_shape_geometry(shape))
             if getattr(shape, "has_chart", False):
                 item["kind"] = "chart"
                 try:
@@ -10365,7 +10470,7 @@ def _word_read_tool() -> MCPTool:
     return MCPTool(
         name=WORD_READ_TOOL,
         description=(
-            "读取 Word(.docx) 的段落、样式、表格和正文；用于按公司模板改合同/报告。"
+            "读取 Word(.docx) 的段落、样式、表格和正文，以及每节页面设置（纸张、方向、页宽页高、页边距、页眉页脚与链接状态）；用于按公司模板改合同/报告。"
             "只读，不需要审批；不处理 .doc 旧格式。"
         ),
         input_schema={
@@ -10446,7 +10551,7 @@ def _ppt_read_tool() -> MCPTool:
     return MCPTool(
         name=PPT_READ_TOOL,
         description=(
-            "读取已有 PowerPoint(.pptx)。返回每页 slide 索引、各 shape 的索引/名称/类型/文字或表格内容，"
+            "读取已有 PowerPoint(.pptx)。返回每页 slide 索引、各 shape 的索引/名称/类型/位置宽高（left/top/width/height，英寸）/旋转角度 rotation/文字或表格内容，"
             "以及备注 notes 与隐藏标记 hidden。改已有 PPT 前先用它看清 slide 与 shape，再调 ppt_edit。只读，不需要审批。"
         ),
         input_schema={
