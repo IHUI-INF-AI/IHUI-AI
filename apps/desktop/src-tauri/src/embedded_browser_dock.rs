@@ -907,41 +907,90 @@ fn container_nav_platform_for_ua(ua: &str, platform_override: Option<&str>) -> S
     }
 }
 
+/// 从 Android UA 提取系统版本并归一化为三段（例如 Android 14 -> 14.0.0）。
+fn container_ua_android_version(ua: &str) -> Option<String> {
+    let lc = ua.to_ascii_lowercase();
+    let idx = lc.find("android ")?;
+    let rest = &ua[idx + "android ".len()..];
+    let raw: String = rest
+        .chars()
+        .take_while(|c| c.is_ascii_digit() || *c == '.')
+        .collect();
+    let mut parts = raw.split('.').filter(|s| !s.is_empty());
+    let major = parts.next()?;
+    let minor = parts.next().unwrap_or("0");
+    let patch = parts.next().unwrap_or("0");
+    Some(format!("{major}.{minor}.{patch}"))
+}
+
+/// 从 Android UA 的 `Android <版本>; <机型>` 段提取机型（例如 Pixel 8 / Redmi Note 11）。
+fn container_ua_android_model(ua: &str) -> String {
+    let lc = ua.to_ascii_lowercase();
+    let Some(idx) = lc.find("android ") else {
+        return String::new();
+    };
+    let rest = &ua[idx + "android ".len()..];
+    let Some(semi) = rest.find(';') else {
+        return String::new();
+    };
+    let after = rest[semi + 1..].trim_start();
+    let end = after.find(|c| c == ')' || c == ';').unwrap_or(after.len());
+    let mut model = after[..end].trim();
+    if let Some(build) = model.find(" Build/") {
+        model = model[..build].trim();
+    }
+    model.to_string()
+}
+
 /// 生成 CDP `userAgentMetadata`（让 Sec-CH-UA* 请求头与页面内 userAgentData 保持一致）。
 fn container_ua_metadata_value(ua: &str, platform_override: Option<&str>) -> Value {
     let lc = ua.to_ascii_lowercase();
-    // 与注入脚本一致：优先按显式系统平台推导 OS 信息，否则按 UA 推导。
-    let info = if let Some(p) = platform_override.map(str::trim).filter(|s| !s.is_empty()) {
+    let android_model = if lc.contains("android") {
+        container_ua_android_model(ua)
+    } else {
+        String::new()
+    };
+    // 与注入脚本一致：Android/iOS 等移动 UA 优先按 UA 推导系统；桌面 UA 允许按显式系统平台覆盖。
+    // 注意 navigator.platform 的 Android 真值是 "Linux armv8l"，不能拿它反推 OS 为 Linux。
+    let info: (&str, String, &str) = if lc.contains("android") {
+        (
+            "Android",
+            container_ua_android_version(ua).unwrap_or_else(|| "14.0.0".to_string()),
+            "arm",
+        )
+    } else if let Some(p) = platform_override.map(str::trim).filter(|s| !s.is_empty()) {
         let pl = p.to_ascii_lowercase();
         if pl.starts_with("win") {
-            ("Windows", "10.0.0", "x86")
+            ("Windows", "10.0.0".to_string(), "x86")
         } else if pl.contains("mac") {
-            ("macOS", "14.6.0", "arm")
+            ("macOS", "14.6.0".to_string(), "arm")
         } else if pl.contains("iphone") || pl.contains("ipad") || pl.contains("ios") {
-            ("iOS", "17.5.0", "arm")
+            ("iOS", "17.5.0".to_string(), "arm")
         } else if pl.contains("android") {
-            ("Android", "14.0.0", "arm")
+            ("Android", "14.0.0".to_string(), "arm")
         } else if pl.contains("linux") {
-            ("Linux", "6.8.0", if pl.contains("arm") || pl.contains("aarch") { "arm" } else { "x86" })
+            (
+                "Linux",
+                "6.8.0".to_string(),
+                if pl.contains("arm") || pl.contains("aarch") { "arm" } else { "x86" },
+            )
         } else {
-            (p, "10.0.0", "x86")
+            (p, "10.0.0".to_string(), "x86")
         }
     } else if lc.contains("windows") {
-        ("Windows", "10.0.0", "x86")
+        ("Windows", "10.0.0".to_string(), "x86")
     } else if lc.contains("iphone") {
-        ("iOS", "17.5.0", "arm")
+        ("iOS", "17.5.0".to_string(), "arm")
     } else if lc.contains("ipad") {
-        ("iOS", "17.5.0", "arm")
-    } else if lc.contains("android") {
-        ("Android", "14.0.0", "arm")
+        ("iOS", "17.5.0".to_string(), "arm")
     } else if lc.contains("macintosh") || lc.contains("mac os x") {
-        ("macOS", "14.6.0", "arm")
+        ("macOS", "14.6.0".to_string(), "arm")
     } else if lc.contains("cros") {
-        ("Chrome OS", "15.0.0", "x86")
+        ("Chrome OS", "15.0.0".to_string(), "x86")
     } else if lc.contains("linux") {
-        ("Linux", "6.8.0", "x86")
+        ("Linux", "6.8.0".to_string(), "x86")
     } else {
-        ("Windows", "10.0.0", "x86")
+        ("Windows", "10.0.0".to_string(), "x86")
     };
     let major = ["edg/", "chrome/", "chromium/", "opr/"]
         .iter()
@@ -988,7 +1037,7 @@ fn container_ua_metadata_value(ua: &str, platform_override: Option<&str>) -> Val
         "platform": info.0,
         "platformVersion": info.1,
         "architecture": info.2,
-        "model": "",
+        "model": android_model,
         "mobile": mobile,
         "bitness": "64",
         "wow64": false,
@@ -4919,25 +4968,36 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   const PLATFORM_OVERRIDE = __PLATFORM__;
   const ua = String((navigator && navigator.userAgent) || '');
   const detect = function () {
-    if (/Windows/i.test(ua)) return { nav: 'Win32', os: 'Windows', ver: '10.0.0', arch: 'x86' };
-    if (/iPhone/i.test(ua)) return { nav: 'iPhone', os: 'iOS', ver: '17.5.0', arch: 'arm' };
-    if (/iPad/i.test(ua)) return { nav: 'MacIntel', os: 'iOS', ver: '17.5.0', arch: 'arm' };
-    if (/Android/i.test(ua)) return { nav: 'Linux armv8l', os: 'Android', ver: '14.0.0', arch: 'arm' };
-    if (/Macintosh|Mac OS X/i.test(ua)) return { nav: 'MacIntel', os: 'macOS', ver: '14.6.0', arch: 'arm' };
-    if (/CrOS/i.test(ua)) return { nav: 'Linux x86_64', os: 'Chrome OS', ver: '15.0.0', arch: 'x86' };
-    if (/Linux/i.test(ua)) return { nav: 'Linux x86_64', os: 'Linux', ver: '6.8.0', arch: 'x86' };
+    if (/Windows/i.test(ua)) return { nav: 'Win32', os: 'Windows', ver: '10.0.0', arch: 'x86', model: '' };
+    if (/iPhone/i.test(ua)) return { nav: 'iPhone', os: 'iOS', ver: '17.5.0', arch: 'arm', model: '' };
+    if (/iPad/i.test(ua)) return { nav: 'MacIntel', os: 'iOS', ver: '17.5.0', arch: 'arm', model: '' };
+    if (/Android/i.test(ua)) {
+      const av = ua.match(/Android\s+(\d+(?:\.\d+)*)/i);
+      let ver = '14.0.0';
+      if (av) { const ps = av[1].split('.'); ver = (ps[0] || '14') + '.' + (ps[1] || '0') + '.' + (ps[2] || '0'); }
+      const am = ua.match(/Android\s+[\d.]+\s*;\s*([^;)]+)/i);
+      let model = am ? am[1].replace(/\s+Build\/.*$/i, '').trim() : '';
+      return { nav: 'Linux armv8l', os: 'Android', ver: ver, arch: 'arm', model: model };
+    }
+    if (/Macintosh|Mac OS X/i.test(ua)) return { nav: 'MacIntel', os: 'macOS', ver: '14.6.0', arch: 'arm', model: '' };
+    if (/CrOS/i.test(ua)) return { nav: 'Linux x86_64', os: 'Chrome OS', ver: '15.0.0', arch: 'x86', model: '' };
+    if (/Linux/i.test(ua)) return { nav: 'Linux x86_64', os: 'Linux', ver: '6.8.0', arch: 'x86', model: '' };
     return null;
   };
   let info = detect();
   if (PLATFORM_OVERRIDE) {
     const p = String(PLATFORM_OVERRIDE);
-    let os = p, ver = '10.0.0', arch = 'x86';
-    if (/^Win/i.test(p)) { os = 'Windows'; }
-    else if (/Mac/i.test(p)) { os = 'macOS'; ver = '14.6.0'; arch = 'arm'; }
-    else if (/iPhone|iPad|iOS/i.test(p)) { os = 'iOS'; ver = '17.5.0'; arch = 'arm'; }
-    else if (/Android/i.test(p)) { os = 'Android'; ver = '14.0.0'; arch = 'arm'; }
-    else if (/Linux/i.test(p)) { os = 'Linux'; ver = '6.8.0'; arch = /arm|aarch/i.test(p) ? 'arm' : 'x86'; }
-    info = { nav: p, os: os, ver: ver, arch: arch };
+    if (/Android|iPhone|iPad/i.test(ua) && info) {
+      info = { nav: p, os: info.os, ver: info.ver, arch: info.arch, model: info.model || '' };
+    } else {
+      let os = p, ver = '10.0.0', arch = 'x86';
+      if (/^Win/i.test(p)) { os = 'Windows'; }
+      else if (/Mac/i.test(p)) { os = 'macOS'; ver = '14.6.0'; arch = 'arm'; }
+      else if (/iPhone|iPad|iOS/i.test(p)) { os = 'iOS'; ver = '17.5.0'; arch = 'arm'; }
+      else if (/Android/i.test(p)) { os = 'Android'; ver = '14.0.0'; arch = 'arm'; }
+      else if (/Linux/i.test(p)) { os = 'Linux'; ver = '6.8.0'; arch = /arm|aarch/i.test(p) ? 'arm' : 'x86'; }
+      info = { nav: p, os: os, ver: ver, arch: arch, model: '' };
+    }
   }
   if (info) {
     try { Object.defineProperty(Navigator.prototype, 'platform', { get: function () { return info.nav; }, configurable: true }); }
@@ -5016,7 +5076,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     const vals = {
       platformVersion: info.ver,
       architecture: info.arch,
-      model: '',
+      model: info.model || '',
       uaFullVersion: full,
       bitness: '64',
       wow64: false,
@@ -7465,12 +7525,25 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
             ? [{ brand: 'Not_A Brand', version: '24' }, { brand: 'Chromium', version: major }, { brand: 'Microsoft Edge', version: major }]
             : [{ brand: 'Not_A Brand', version: '24' }, { brand: 'Chromium', version: major }, { brand: 'Google Chrome', version: major }];
           const mobile = /Mobile|Android|iPhone|iPad/i.test(ua);
-          const osInfo = plat === 'MacIntel' ? { os: 'macOS', ver: '14.6.0', arch: 'arm' }
-            : /Win/i.test(plat) ? { os: 'Windows', ver: '10.0.0', arch: 'x86' }
-            : /iPhone|iPad|iOS/i.test(plat) ? { os: 'iOS', ver: '17.5.0', arch: 'arm' }
-            : /Android/i.test(plat) ? { os: 'Android', ver: '14.0.0', arch: 'arm' }
-            : /Linux/i.test(plat) ? { os: 'Linux', ver: '6.8.0', arch: 'x86' }
-            : { os: '', ver: '', arch: '' };
+          let workerModel = '';
+          let osInfo;
+          if (/Android/i.test(ua)) {
+            const av = ua.match(/Android\s+(\d+(?:\.\d+)*)/i);
+            let ver = '14.0.0';
+            if (av) { const ps = av[1].split('.'); ver = (ps[0] || '14') + '.' + (ps[1] || '0') + '.' + (ps[2] || '0'); }
+            const am = ua.match(/Android\s+[\d.]+\s*;\s*([^;)]+)/i);
+            workerModel = am ? am[1].replace(/\s+Build\/.*$/i, '').trim() : '';
+            osInfo = { os: 'Android', ver: ver, arch: 'arm' };
+          } else if (/iPhone|iPad/i.test(ua)) {
+            osInfo = { os: 'iOS', ver: '17.5.0', arch: 'arm' };
+          } else {
+            osInfo = plat === 'MacIntel' ? { os: 'macOS', ver: '14.6.0', arch: 'arm' }
+              : /Win/i.test(plat) ? { os: 'Windows', ver: '10.0.0', arch: 'x86' }
+              : /iPhone|iPad|iOS/i.test(plat) ? { os: 'iOS', ver: '17.5.0', arch: 'arm' }
+              : /Android/i.test(plat) ? { os: 'Android', ver: '14.0.0', arch: 'arm' }
+              : /Linux/i.test(plat) ? { os: 'Linux', ver: '6.8.0', arch: 'x86' }
+              : { os: '', ver: '', arch: '' };
+          }
           const brandsValue = (function () {
             const list = brands.map(function (b) { return { brand: b.brand, version: b.version }; });
             try { return Object.freeze(list); } catch (e) { return list; }
@@ -7489,7 +7562,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
             }
             const out = { brands: brandsValue, mobile: mobile, platform: osInfo.os };
             const vals = {
-              platformVersion: osInfo.ver, architecture: osInfo.arch, model: '',
+              platformVersion: osInfo.ver, architecture: osInfo.arch, model: workerModel,
               uaFullVersion: full, bitness: '64', wow64: false, formFactors: mobile ? ['Mobile'] : ['Desktop'],
             };
             for (let i = 0; i < list.length; i++) {
@@ -22608,6 +22681,57 @@ mod tests {
         let cleared = ua_clear_cdp_call();
         let clear_payload: Value = serde_json::from_str(&cleared.1).unwrap();
         assert_eq!(clear_payload.get("userAgent").and_then(Value::as_str), Some(""));
+    }
+
+    #[test]
+    fn container_android_uach_platform_model_follows_ua_not_linux_nav_platform() {
+        let ua14 = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
+        let ua12 = "Mozilla/5.0 (Linux; Android 12; Redmi Note 11) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36";
+        assert_eq!(container_ua_android_version(ua14).as_deref(), Some("14.0.0"));
+        assert_eq!(container_ua_android_version(ua12).as_deref(), Some("12.0.0"));
+        assert_eq!(container_ua_android_model(ua14), "Pixel 8");
+        assert_eq!(container_ua_android_model(ua12), "Redmi Note 11");
+
+        let meta = container_ua_metadata_value(ua14, Some("Linux armv8l"));
+        assert_eq!(meta.get("platform").and_then(Value::as_str), Some("Android"));
+        assert_eq!(meta.get("platformVersion").and_then(Value::as_str), Some("14.0.0"));
+        assert_eq!(meta.get("model").and_then(Value::as_str), Some("Pixel 8"));
+        assert_eq!(meta.get("architecture").and_then(Value::as_str), Some("arm"));
+        assert_eq!(meta.get("mobile").and_then(Value::as_bool), Some(true));
+
+        let (_, call) = ua_override_cdp_call(ua14, Some("Linux armv8l"), None);
+        let payload: Value = serde_json::from_str(&call).unwrap();
+        assert_eq!(payload.get("platform").and_then(Value::as_str), Some("Linux armv8l"));
+        let cdp_meta = payload.get("userAgentMetadata").unwrap();
+        assert_eq!(cdp_meta.get("platform").and_then(Value::as_str), Some("Android"));
+        assert_eq!(cdp_meta.get("platformVersion").and_then(Value::as_str), Some("14.0.0"));
+        assert_eq!(cdp_meta.get("model").and_then(Value::as_str), Some("Pixel 8"));
+
+        let ident = container_request_ua_identity(Some(ua14), Some("Linux armv8l")).unwrap();
+        let hints = ident.client_hints.unwrap();
+        assert_eq!(hints.sec_ch_ua_platform, "\"Android\"");
+        assert_eq!(hints.platform_version, "\"14.0.0\"");
+        assert_eq!(hints.model, "\"Pixel 8\"");
+        assert_eq!(hints.sec_ch_ua_mobile, "?1");
+
+        let mut spec = default_container();
+        spec.user_agent = Some(ua14.to_string());
+        spec.platform = Some("Linux armv8l".to_string());
+        let js = container_fingerprint_script(&spec).unwrap();
+        assert!(js.contains("const PLATFORM_OVERRIDE = \"Linux armv8l\";"));
+        assert!(js.contains("if (/Android|iPhone|iPad/i.test(ua) && info)"));
+        assert!(js.contains("model: info.model || ''"));
+        assert!(js.contains("workerModel"));
+        assert!(js.contains("os: 'Android'"));
+
+        // 桌面回归：Mac platform override 仍按平台推导 macOS。
+        let mac_meta = container_ua_metadata_value(
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+            Some("MacIntel"),
+        );
+        assert_eq!(mac_meta.get("platform").and_then(Value::as_str), Some("macOS"));
+        assert_eq!(mac_meta.get("platformVersion").and_then(Value::as_str), Some("14.6.0"));
+        assert_eq!(mac_meta.get("model").and_then(Value::as_str), Some(""));
     }
 
     #[test]
