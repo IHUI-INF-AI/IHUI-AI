@@ -175,5 +175,19 @@ describe('unread-badge-spec 未读数字角标唯一口径', () => {
     expect(reports).toContain('<UnreadCountBadge count={unread}')
     const more = readRepo('packages/app/src/features/master/master-screen-more-sheet.tsx')
     expect(more).toContain('<UnreadCountBadge count={item.badge}')
+
+    const chatList = readRepo('apps/web/src/components/chat/conversation-list.tsx')
+    expect(chatList).toContain('<UnreadCountBadge count={unreadCount}')
+    expect(chatList).not.toContain('bg-primary/10 px-1 text-size-badge')
+
+    for (const rel of [
+      'apps/web/src/components/sidebar/SidebarQuickActions.tsx',
+      'apps/web/src/components/ide/activity-bar.tsx',
+      'apps/web/src/components/ide/terminal-tab-bar/RecordingDrawer.tsx',
+    ]) {
+      const src = readRepo(rel)
+      expect(src).toContain('formatUnreadBadgeText')
+      expect(src).not.toContain("'99+'")
+    }
   })
 })
