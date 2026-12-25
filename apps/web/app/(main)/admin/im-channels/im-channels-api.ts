@@ -43,24 +43,24 @@ async function call<T>(fn: () => Promise<T>, fallbackMsg: string): Promise<T> {
 
 export const imChannelsApi = {
   /** 获取 16 平台元数据 */
-  fetchPlatforms: (): Promise<ImPlatformMeta[]> => call(fetchImPlatforms, rt('fetchPlatformsFailed')),
+  fetchPlatforms: (): Promise<ImPlatformMeta[]> => call(fetchImPlatforms, 'fetchPlatformsFailed'),
 
   /** 获取已配置的适配器列表 */
-  fetchAdapters: (): Promise<ImAdapterConfig[]> => call(fetchImAdapters, rt('fetchAdaptersFailed')),
+  fetchAdapters: (): Promise<ImAdapterConfig[]> => call(fetchImAdapters, 'fetchAdaptersFailed'),
 
   /** upsert 适配器配置 */
   upsertAdapter: (input: ImAdapterUpsertInput): Promise<ImAdapterConfig> =>
-    call(() => upsertImAdapter(input), rt('upsertAdapterFailed')),
+    call(() => upsertImAdapter(input), 'upsertAdapterFailed'),
 
   /** 获取 16 平台连接状态 */
-  fetchStatus: (): Promise<ImGatewayStatus[]> => call(fetchImStatus, rt('fetchStatusFailed')),
+  fetchStatus: (): Promise<ImGatewayStatus[]> => call(fetchImStatus, 'fetchStatusFailed'),
 
   /** 查询消息历史(分页) */
   fetchMessages: (params?: FetchImMessagesParams): Promise<ImMessageHistoryPage> =>
-    call(() => fetchImMessages(params), rt('fetchMessagesFailed')),
+    call(() => fetchImMessages(params), 'fetchMessagesFailed'),
 
   /** 发送出站测试消息 */
   sendMessage: (input: SendImMessageInput): Promise<SendImMessageResult> =>
-    call(() => sendImMessage(input), rt('sendMessageFailed')),
+    call(() => sendImMessage(input), 'sendMessageFailed'),
 } as const
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
