@@ -242,7 +242,7 @@ export default function GenUiAuditLedgerPage() {
                 {patrolQuery.isLoading
                   ? t('reading')
                   : patrol?.enabled
-                    ? t('everyInterval', { interval: intervalLabel(patrol?.intervalMs ?? 0) })
+                    ? t('everyInterval', { interval: intervalLabel(patrol?.intervalMs ?? 0, t) })
                     : t('disabled')}
               </span>
             </div>

@@ -9088,7 +9088,11 @@
       "issuesOnly": "只看問題",
       "emptyFiltered": "沒有符合篩選條件的頁面。",
       "emptyResultA": "還沒有可展示的巡檢結果。已發布頁面裡沒有",
-      "emptyResultB": "形態的 spec，或尚未執行巡檢。"
+      "emptyResultB": "形態的 spec，或尚未執行巡檢。",
+      "intervalDisabled": "未啟用",
+      "intervalMinutes": "{n} 分鐘",
+      "intervalSeconds": "{n} 秒",
+      "intervalMilliseconds": "{n} 毫秒"
     },
     "genUiAuditLedger": {
       "statusOk": "一致",
@@ -9140,7 +9144,11 @@
       "issuesOnly": "只看異常",
       "emptyNoData": "還沒有任何審計事件或帳本檔案。",
       "emptyNoIssues": "沒有異常帳本。",
-      "footnote": "本機帳本與 PostgreSQL 不在同一儲存；單獨刪除資料庫事件會被標成「帳本領先」。但能同時存取 API 主機檔案系統的人仍可把帳本一起刪除，這不是外部 WORM。"
+      "footnote": "本機帳本與 PostgreSQL 不在同一儲存；單獨刪除資料庫事件會被標成「帳本領先」。但能同時存取 API 主機檔案系統的人仍可把帳本一起刪除，這不是外部 WORM。",
+      "intervalDisabled": "未啟用",
+      "intervalMinutes": "{n} 分鐘",
+      "intervalSeconds": "{n} 秒",
+      "intervalMilliseconds": "{n} 毫秒"
     },
     "relayPrivacyMask": {
       "actionMask": "占位符替換",
@@ -12839,6 +12847,25 @@
       "fieldUserId": "使用者ID",
       "fieldOpenId": "openId",
       "fieldVipId": "VIP ID"
+    },
+    "genUiAi": {
+      "roleAdmin": "管理員",
+      "copyFailed": "複製失敗（瀏覽器不允許寫入剪貼簿），請手動全選複製下方預覽。",
+      "provenanceManual": "手動發布",
+      "provenanceAiGenerate": "AI 產生",
+      "provenanceAiRevise": "AI 修訂",
+      "sampleLine1": "做一個系統參數管理頁（表 sys_config，主鍵 config_id）。",
+      "sampleLine2": "列表欄：config_key（程式字型）、config_value（超長截斷）、config_type（badge）、remark。",
+      "sampleLine3": "頂部按 config_type 做 tabs 篩選（client）：string / number / boolean / json。",
+      "sampleLine4": "表單欄位：config_key（必填）、config_value（必填，textarea）、config_type（select：string/number/boolean/json）、remark（textarea，佔兩欄）。",
+      "sampleLine5": "允許新建、編輯、刪除；刪除需要二次確認。",
+      "variantDraft": "草稿",
+      "variantPublished": "已發布",
+      "publishRecord": "發布會記錄：{source} · {actor}"
+    },
+    "genUi": {
+      "roleAdmin": "管理員",
+      "jsonParseFailed": "JSON 解析失敗"
     }
   },
   "connectors": {
