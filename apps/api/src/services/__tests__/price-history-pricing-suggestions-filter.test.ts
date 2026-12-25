@@ -65,6 +65,7 @@ describe('price history pricing suggestions external scope', () => {
     expect(built.sql).toContain('internalTest')
     expect(built.sql).toContain('isTestCall')
     expect(built.sql).toContain('is_system_admin = true')
+    expect(built.sql).toContain('role_id, 0) >= 1')
     expect(built.params).toContain('^(e2e|test_e2e|zz-e2e|vshot|rt-local-bench)')
   })
 })
