@@ -845,5 +845,150 @@ describe('useRealtimeVoice', () => {
     expect(sent.some((s) => s.includes('"close"'))).toBe(true)
     expect(result.current.state).toBe('idle')
   })
+
+  it('显式后台看屏默认关闭:开启后待命只建看屏连接、不开麦、常驻同步 HUD 并上送变化帧', async () => {
+    const { result } = renderHook(() => useRealtimeVoice())
+    expect(result.current.backgroundWatchEnabled).toBe(false)
+    expect(result.current.backgroundWatchWatching).toBe(false)
+    expect(FakeSocket.instances.length).toBe(0)
+
+    act(() => result.current.toggleBackgroundWatch())
+    expect(result.current.backgroundWatchEnabled).toBe(true)
+    await waitFor(() => expect(FakeSocket.instances.length).toBe(1))
+    const sock = FakeSocket.instances[0]!
+    await waitFor(() =>
+      expect(sock.sent.some((s) => typeof s === 'string' && s.includes('"watch_start"'))).toBe(true),
+    )
+    expect(result.current.state).toBe('idle')
+    expect(sock.sent.some((s) => typeof s === 'string' && s.includes('"type":"start"'))).toBe(false)
+    expect(navigator.mediaDevices.getUserMedia).not.toHaveBeenCalled()
+
+    // 服务端 ready 不能把后台看屏误切成“我在听”。
+    act(() =>
+      sock.emit({
+        type: 'ready',
+        sessionId: 'vsl_bg',
+        sampleRate: 16000,
+        frameMs: 100,
+        frameBytes: 3200,
+      }),
+    )
+    expect(result.current.state).toBe('idle')
+
+    vi.mocked(captureDesktopWatchFrame).mockResolvedValueOnce({
+      changed: true,
+      image: 'data:image/png;base64,AAAA',
+      displayIndex: 0,
+      changedRatio: 0.25,
+    })
+    act(() => sock.emit({ type: 'screen_watch', enabled: true, focusWindow: '记事本' }))
+    await waitFor(() => expect(result.current.backgroundWatchWatching).toBe(true))
+    await waitFor(() =>
+      expect(syncDesktopHudVoice).toHaveBeenLastCalledWith('idle', 0, '', {
+        enabled: true,
+        focusWindow: '记事本',
+        background: true,
+      }),
+    )
+    await waitFor(() =>
+      expect(
+        sock.sent.some((s) => typeof s === 'string' && s.includes('"type":"screen_frame"')),
+      ).toBe(true),
+    )
+  })
+
+  it('后台看屏遇到隐私界面暂停时保留开关与常驻 HUD 提示，但明确标记当前未在看屏', async () => {
+    const { result } = renderHook(() => useRealtimeVoice())
+    act(() => result.current.toggleBackgroundWatch())
+    await waitFor(() => expect(FakeSocket.instances.length).toBe(1))
+    const sock = FakeSocket.instances[0]!
+    await waitFor(() =>
+      expect(sock.sent.some((s) => typeof s === 'string' && s.includes('"watch_start"'))).toBe(true),
+    )
+    act(() => sock.emit({ type: 'screen_watch', enabled: true, focusWindow: '记事本' }))
+    await waitFor(() => expect(result.current.backgroundWatchWatching).toBe(true))
+
+    // 前台切到隐私界面/读不到屏幕:服务端回 enabled=false；用户显式开启的后台开关和 HUD 常驻提示不能消失，
+    // 但必须如实显示“未在看屏(HUD 待命)”，且自动重试 watch_start 直到服务端重新确认。
+    act(() => sock.emit({ type: 'screen_watch', enabled: false, focusWindow: '' }))
+    await waitFor(() => expect(result.current.backgroundWatchWatching).toBe(false))
+    expect(result.current.backgroundWatchEnabled).toBe(true)
+    expect(result.current.state).toBe('idle')
+    await waitFor(() =>
+      expect(syncDesktopHudVoice).toHaveBeenLastCalledWith('idle', 0, '', {
+        enabled: false,
+        focusWindow: '',
+        background: true,
+      }),
+    )
+    await waitFor(() =>
+      expect(
+        sock.sent.filter((s) => typeof s === 'string' && s.includes('"watch_start"')).length,
+      ).toBeGreaterThanOrEqual(2),
+    )
+
+    // 隐私界面离开后服务端再次确认 enabled=true，后台看屏恢复“正在看屏”，无需用户重新点开关。
+    act(() => sock.emit({ type: 'screen_watch', enabled: true, focusWindow: '记事本' }))
+    await waitFor(() => expect(result.current.backgroundWatchWatching).toBe(true))
+    await waitFor(() =>
+      expect(syncDesktopHudVoice).toHaveBeenLastCalledWith('idle', 0, '', {
+        enabled: true,
+        focusWindow: '记事本',
+        background: true,
+      }),
+    )
+  })
+
+  it('后台看屏开启时开语音复用同一连接；语音结束后待命自动恢复后台看屏，不重复开麦', async () => {
+    const { result } = renderHook(() => useRealtimeVoice())
+    act(() => result.current.toggleBackgroundWatch())
+    await waitFor(() => expect(FakeSocket.instances.length).toBe(1))
+    const bgSock = FakeSocket.instances[0]!
+    await waitFor(() =>
+      expect(bgSock.sent.some((s) => typeof s === 'string' && s.includes('"watch_start"'))).toBe(true),
+    )
+    act(() => bgSock.emit({ type: 'screen_watch', enabled: true, focusWindow: '记事本' }))
+    await waitFor(() => expect(result.current.backgroundWatchWatching).toBe(true))
+
+    await act(async () => {
+      await result.current.start()
+    })
+    expect(FakeSocket.instances.length).toBe(1)
+    expect(result.current.state).toBe('listening')
+    expect(
+      bgSock.sent.some((s) => typeof s === 'string' && s.includes('"type":"start"')),
+    ).toBe(true)
+    const micCallsAfterVoice = vi.mocked(navigator.mediaDevices.getUserMedia).mock.calls.length
+
+    act(() => result.current.stop())
+    expect(result.current.state).toBe('idle')
+    expect(result.current.backgroundWatchEnabled).toBe(true)
+    await waitFor(() => expect(FakeSocket.instances.length).toBe(2))
+    const nextBgSock = FakeSocket.instances[1]!
+    await waitFor(() =>
+      expect(nextBgSock.sent.some((s) => typeof s === 'string' && s.includes('"watch_start"'))).toBe(true),
+    )
+    expect(nextBgSock.sent.some((s) => typeof s === 'string' && s.includes('"type":"start"'))).toBe(false)
+    expect(vi.mocked(navigator.mediaDevices.getUserMedia).mock.calls.length).toBe(micCallsAfterVoice)
+  })
+
+  it('再点一次后台看屏开关立即断开看屏连接并收起 HUD 常驻指示', async () => {
+    const { result } = renderHook(() => useRealtimeVoice())
+    act(() => result.current.toggleBackgroundWatch())
+    await waitFor(() => expect(FakeSocket.instances.length).toBe(1))
+    const sock = FakeSocket.instances[0]!
+    await waitFor(() =>
+      expect(sock.sent.some((s) => typeof s === 'string' && s.includes('"watch_start"'))).toBe(true),
+    )
+    act(() => sock.emit({ type: 'screen_watch', enabled: true, focusWindow: '记事本' }))
+    await waitFor(() => expect(result.current.backgroundWatchWatching).toBe(true))
+
+    act(() => result.current.toggleBackgroundWatch())
+    expect(result.current.backgroundWatchEnabled).toBe(false)
+    expect(result.current.backgroundWatchWatching).toBe(false)
+    expect(result.current.state).toBe('idle')
+    expect(sock.sent.some((s) => typeof s === 'string' && s.includes('"close"'))).toBe(true)
+    await waitFor(() => expect(closeDesktopHudVoice).toHaveBeenCalled())
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

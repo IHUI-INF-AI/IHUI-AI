@@ -77,7 +77,19 @@ interface RealtimeVoiceApi {
   sendText: (text: string) => boolean
   /** 无麦克风自测:把一段音频按 100ms 实时喂进去,走完整条链路 */
   feedAudioBlob: (blob: Blob) => Promise<void>
+  /**
+   * 显式后台看屏总开关(默认关闭,不落盘;必须用户主动开启)。
+   * 开启后即使没开麦/关闭语音胶囊也保持看屏连接;隐私界面由既有隐私屏蔽与服务端门控自动暂停。
+   */
+  backgroundWatchEnabled: boolean
+  /** 后台看屏是否已得到服务端确认(真正在看屏为 true;连接中/隐私暂停/重试中为 false) */
+  backgroundWatchWatching: boolean
+  /** 切换后台看屏(默认关闭;再次点击关闭并立即断开后台看屏连接) */
+  toggleBackgroundWatch: () => void
 }
+
+/** 全局唯一实时语音控制器上下文:根布局 Provider 持有唯一实例,语音胶囊开关/切页不打断后台看屏。 */
+const RealtimeVoiceContext = React.createContext<RealtimeVoiceApi | null>(null)
 
 const TARGET_SAMPLE_RATE = 16000
 const FRAME_SAMPLES = 1600 // 100ms @16k
@@ -146,13 +158,16 @@ function frameRms(input: Float32Array): number {
   return Math.sqrt(sum / Math.max(1, input.length))
 }
 
-export function useRealtimeVoice(
+function useRealtimeVoiceController(
   options: {
     onTurnEnd?: (metrics: VoiceTurnMetrics) => void
     /** 测试与特殊宿主可覆盖自动重连退避间隔;不传用默认 500/1500/3000ms */
     reconnectDelaysMs?: readonly number[]
+    /** 根布局 Provider 已持有共享控制器时,useRealtimeVoice 传给本地备用实例的 enabled=false,停掉全部副作用。 */
+    enabled?: boolean
   } = {},
 ): RealtimeVoiceApi {
+  const { onTurnEnd, reconnectDelaysMs: customReconnectDelaysMs, enabled = true } = options
   const [state, setState] = React.useState<RealtimeVoiceState>('idle')
   const [transcript, setTranscript] = React.useState('')
   const [reply, setReply] = React.useState('')
@@ -167,6 +182,18 @@ export function useRealtimeVoice(
     enabled: false,
     focusWindow: '',
   })
+  const [backgroundWatchEnabled, setBackgroundWatchEnabled] = React.useState(false)
+  const backgroundWatchRef = React.useRef(false)
+  const screenWatchRef = React.useRef(false)
+  const stateRef = React.useRef<RealtimeVoiceState>('idle')
+  const backgroundStartingRef = React.useRef(false)
+  const connectPromiseRef = React.useRef<Promise<void> | null>(null)
+  React.useEffect(() => {
+    stateRef.current = state
+  }, [state])
+  React.useEffect(() => {
+    screenWatchRef.current = screenWatch.enabled
+  }, [screenWatch.enabled])
 
   const clientRef = React.useRef<VoiceStreamClient | null>(null)
   const captureCtxRef = React.useRef<AudioContext | null>(null)
@@ -182,6 +209,8 @@ export function useRealtimeVoice(
   const stoppedRef = React.useRef(false)
   /** 正在等待桌面设置/建连的 start 进行中标记:挡住连点造成的双连接、双麦克风采集与监听泄漏 */
   const startingRef = React.useRef(false)
+  /** 本连接是否已由用户发起语音会话(区分后台看屏只连接不开麦:服务端 ready 不能把待命态误切成聆听)。 */
+  const voiceActivatedRef = React.useRef(false)
   const reconnectTimerRef = React.useRef<number | null>(null)
   const reconnectAttemptRef = React.useRef(0)
   /** 用户是否在断线前明确开启了持续看屏;重连成功后据此自动恢复看屏 */
@@ -193,9 +222,9 @@ export function useRealtimeVoice(
   const audioOutboxRef = React.useRef<Uint8Array[]>([])
   const startRef = React.useRef<(opts?: { reconnect?: boolean }) => Promise<void>>(async () => {})
   const reconnectDelaysMs = React.useMemo(() => {
-    const custom = options.reconnectDelaysMs
+    const custom = customReconnectDelaysMs
     return custom && custom.length > 0 ? custom : VOICE_RECONNECT_DELAYS_MS
-  }, [options.reconnectDelaysMs])
+  }, [customReconnectDelaysMs])
   const volumeRef = React.useRef(0)
   /** 镜像"正在播",给采集回调读(采集回调拿不到最新的 React state 闭包) */
   const speakingRef = React.useRef(false)
@@ -323,6 +352,7 @@ export function useRealtimeVoice(
       wantScreenWatchRef.current = false
       voiceThreadIdRef.current = ''
       audioOutboxRef.current = []
+      voiceActivatedRef.current = false
     }
     reconnectingRef.current = keepReconnectIntent
     if (!keepCapture) stoppedRef.current = true
@@ -360,8 +390,8 @@ export function useRealtimeVoice(
     setVolume(0)
     setScreenWatch({ enabled: false, focusWindow: '' })
     if (!keepReconnectIntent) {
+      stateRef.current = 'idle'
       setState('idle')
-      void closeDesktopHudVoice()
     }
   }, [applyMuted, clearReconnectTimer, stopAllAudio])
 
@@ -428,6 +458,8 @@ export function useRealtimeVoice(
     (ev: VoiceStreamEvent) => {
       switch (ev.type) {
         case 'ready':
+          // 后台看屏只连接不开麦:服务端就绪帧不能把待命态误切成“我在听”。
+          if (!voiceActivatedRef.current) break
           // 重连时上一轮已缓冲的回复可能还在播,不能让 ready 把 speaking 压回 listening。
           setState((prev) => (prev === 'speaking' ? prev : 'listening'))
           break
@@ -448,7 +480,7 @@ export function useRealtimeVoice(
         case 'turn_end':
           setMetrics(ev.metrics)
           setSpeakingText('')
-          options.onTurnEnd?.(ev.metrics)
+          onTurnEnd?.(ev.metrics)
           setState((prev) => (prev === 'speaking' ? prev : 'listening'))
           break
         case 'interrupted':
@@ -469,10 +501,17 @@ export function useRealtimeVoice(
           break
         case 'error':
           setErrorText(toUserFriendlyMessage(ev.message))
+          // 后台看屏只连接时不出语音错误态(待命/胶囊不因单帧提示变成错误态),由重试定时器自动恢复。
+          if (stateRef.current === 'idle' && backgroundWatchRef.current) break
           setState('error')
           break
         case 'closed':
           if (ev.reason === 'transport') {
+            // 后台看屏连接掉线:清掉旧连接,由后台看屏重试 effect 在待命态自动重连,不申请麦克风。
+            if (stateRef.current === 'idle' && backgroundWatchRef.current) {
+              cleanupVoiceSession()
+              break
+            }
             // 对端异常断开/网络掉线:先保留用户意图走有界自动重连;三次都失败才报错让用户手动重开。
             scheduleReconnect()
           } else {
@@ -483,7 +522,7 @@ export function useRealtimeVoice(
           break
       }
     },
-    [cleanupVoiceSession, options, scheduleReconnect, stopAllAudio],
+    [cleanupVoiceSession, onTurnEnd, scheduleReconnect, stopAllAudio],
   )
 
   const sendText = React.useCallback(
@@ -506,48 +545,26 @@ export function useRealtimeVoice(
     [stopAllAudio],
   )
 
-  const start = React.useCallback(
-    async (opts?: { reconnect?: boolean }) => {
-      const isReconnect = opts?.reconnect === true
-      if (clientRef.current || startingRef.current) return
-      startingRef.current = true
-      try {
-        if (!isReconnect) {
-          clearReconnectTimer()
-          reconnectAttemptRef.current = 0
-          wantScreenWatchRef.current = false
-          voiceThreadIdRef.current = ''
-          reconnectingRef.current = false
-          audioOutboxRef.current = []
-          setErrorText('')
-          setTranscript('')
-          setReply('')
-          setScreenWatch({ enabled: false, focusWindow: '' })
-          applyMuted(false)
-        } else {
-          setErrorText('')
-        }
-        setState('connecting')
-        stoppedRef.current = false
-    watchFrameBusyRef.current = false
-    watchDisplayCountRef.current = undefined
-    watchNextDisplayRef.current = undefined
-    const token = useAuthStore.getState().token
-    if (!token) {
-      setErrorText('请先登录')
-      setState('error')
-      return
+  /**
+   * 唯一语音连接建连出口:语音会话与显式后台看屏共用同一条 VoiceStreamClient 连接,
+   * 已在后台看屏建立连接时直接复用,避免双连接/双份看屏摘要。
+   */
+  const ensureClient = React.useCallback(async (): Promise<VoiceStreamClient> => {
+    const existing = clientRef.current
+    if (existing) {
+      const status = existing.getStatus()
+      if (status === 'open') return existing
+      if (status === 'connecting' && connectPromiseRef.current) {
+        await connectPromiseRef.current
+        if (existing.getStatus() === 'open') return existing
+      }
     }
-    let customInstructions = ''
-    let modelSpeed: 'default' | 'fastest' = 'default'
-    try {
-      const settings = await getDesktopSkydiveSettings()
-      customInstructions = (settings?.customInstructions ?? '').trim()
-      modelSpeed = settings?.modelSpeed === 'fastest' ? 'fastest' : 'default'
-    } catch {
-      /* 读不到设置时按空指令继续,语音主链路不能被桌面设置拖住 */
-    }
-    if (stoppedRef.current) return
+    voiceQuickUnlistenRef.current?.()
+    voiceQuickUnlistenRef.current = null
+    voiceMuteUnlistenRef.current?.()
+    voiceMuteUnlistenRef.current = null
+    voiceTextUnlistenRef.current?.()
+    voiceTextUnlistenRef.current = null
     const client = new VoiceStreamClient({
       baseUrl: getStreamBaseUrl(),
       tokenProvider: () => useAuthStore.getState().token,
@@ -561,6 +578,7 @@ export function useRealtimeVoice(
     // 语音口令被 HUD 本地确定层命中时,HUD 已开始执行;这里立刻静音并打断本轮模型回复。
     void onDesktopHudVoiceQuickMatch(() => {
       if (stoppedRef.current || clientRef.current !== client) return
+      if (stateRef.current === 'idle' || stateRef.current === 'error') return
       stopAllAudio()
       speakingRef.current = false
       setSpeakingText('')
@@ -576,6 +594,7 @@ export function useRealtimeVoice(
     })
     void onDesktopHudToggleMute((next) => {
       if (stoppedRef.current || clientRef.current !== client) return
+      if (stateRef.current === 'idle' || stateRef.current === 'error') return
       applyMuted(typeof next === 'boolean' ? next : !mutedRef.current)
     }).then((unlisten) => {
       if (stoppedRef.current || clientRef.current !== client) {
@@ -588,6 +607,7 @@ export function useRealtimeVoice(
     // HUD 本地文字框发来的话复用同一条 VoiceStream 文字回合,与说话共用上下文。
     void onDesktopHudVoiceText((text) => {
       if (stoppedRef.current || clientRef.current !== client) return
+      if (stateRef.current === 'idle' || stateRef.current === 'error') return
       sendText(text)
     }).then((unlisten) => {
       if (stoppedRef.current || clientRef.current !== client) {
@@ -614,39 +634,95 @@ export function useRealtimeVoice(
           /* 单段解码失败:跳过,不阻断后续段 */
         })
     })
-    try {
-      await client.connect()
-      client.start({
-        autoCommit: true,
-        ...(isReconnect && voiceThreadIdRef.current
-          ? { threadId: voiceThreadIdRef.current }
-          : {}),
-        ...(customInstructions ? { customInstructions } : {}),
-        ...(modelSpeed === 'fastest' ? { modelSpeed } : {}),
-      })
-      if (isReconnect) {
-        const queued = audioOutboxRef.current
-        audioOutboxRef.current = []
-        reconnectingRef.current = false
-        for (const frame of queued) client.sendAudio(frame)
-      }
-      if (isReconnect && wantScreenWatchRef.current) {
-        // 断线前用户已明确开启持续看屏:新会话建好后用幂等控制帧恢复看屏,无需用户再说一遍。
-        client.startScreenWatch()
-      }
-    } catch (e) {
-      if (isReconnect) {
-        // 重连这一次没成功:保留用户意图继续按退避表尝试下一次,不先闪错让用户手动重开。
-        scheduleReconnect()
-        return
-      }
-      // 首次建连失败也走统一收尾:解绑 HUD 监听、关闭半开客户端、清空看屏/音频状态,再保留错误提示
-      cleanupVoiceSession()
-      setErrorText(toFriendlyOr(e, '连接失败'))
-      setState('error')
-      return
-    }
-    reconnectAttemptRef.current = 0
+    const connectPromise = client.connect().finally(() => {
+      if (connectPromiseRef.current === connectPromise) connectPromiseRef.current = null
+    })
+    connectPromiseRef.current = connectPromise
+    await connectPromise
+    return client
+  }, [applyMuted, ensurePlayCtx, handleEvent, playNext, sendText, stopAllAudio])
+
+  const start = React.useCallback(
+    async (opts?: { reconnect?: boolean }) => {
+      const isReconnect = opts?.reconnect === true
+      // 后台看屏可能已持有同一条连接:只在正在启动/语音会话已激活时挡连点,不因后台连接存在而拒绝开语音。
+      // 自动重连本身发生在语音会话已激活期间,必须放行。
+      if (startingRef.current || (voiceActivatedRef.current && !isReconnect)) return
+      startingRef.current = true
+      try {
+        voiceActivatedRef.current = true
+        const keepBackgroundWatch = backgroundWatchRef.current
+        if (!isReconnect) {
+          clearReconnectTimer()
+          reconnectAttemptRef.current = 0
+          wantScreenWatchRef.current = keepBackgroundWatch
+          voiceThreadIdRef.current = ''
+          reconnectingRef.current = false
+          audioOutboxRef.current = []
+          setErrorText('')
+          setTranscript('')
+          setReply('')
+          if (!keepBackgroundWatch) setScreenWatch({ enabled: false, focusWindow: '' })
+          applyMuted(false)
+        } else {
+          setErrorText('')
+        }
+        setState('connecting')
+        stoppedRef.current = false
+        watchFrameBusyRef.current = false
+        watchDisplayCountRef.current = undefined
+        watchNextDisplayRef.current = undefined
+        const token = useAuthStore.getState().token
+        if (!token) {
+          voiceActivatedRef.current = false
+          setErrorText('请先登录')
+          stateRef.current = 'error'
+          setState('error')
+          return
+        }
+        let customInstructions = ''
+        let modelSpeed: 'default' | 'fastest' = 'default'
+        try {
+          const settings = await getDesktopSkydiveSettings()
+          customInstructions = (settings?.customInstructions ?? '').trim()
+          modelSpeed = settings?.modelSpeed === 'fastest' ? 'fastest' : 'default'
+        } catch {
+          /* 读不到设置时按空指令继续,语音主链路不能被桌面设置拖住 */
+        }
+        if (stoppedRef.current) return
+        try {
+          const client = await ensureClient()
+          client.start({
+            autoCommit: true,
+            ...(isReconnect && voiceThreadIdRef.current
+              ? { threadId: voiceThreadIdRef.current }
+              : {}),
+            ...(customInstructions ? { customInstructions } : {}),
+            ...(modelSpeed === 'fastest' ? { modelSpeed } : {}),
+          })
+          if (isReconnect) {
+            const queued = audioOutboxRef.current
+            audioOutboxRef.current = []
+            reconnectingRef.current = false
+            for (const frame of queued) client.sendAudio(frame)
+          }
+          if ((isReconnect && wantScreenWatchRef.current) || backgroundWatchRef.current) {
+            // 断线前已明确开启持续看屏、或用户已显式开启后台看屏:用幂等控制帧保持/恢复看屏。
+            client.startScreenWatch()
+          }
+        } catch (e) {
+          if (isReconnect) {
+            // 重连这一次没成功:保留用户意图继续按退避表尝试下一次,不先闪错让用户手动重开。
+            scheduleReconnect()
+            return
+          }
+          // 首次建连失败也走统一收尾:解绑 HUD 监听、关闭半开客户端、清空看屏/音频状态,再保留错误提示
+          cleanupVoiceSession()
+          setErrorText(toFriendlyOr(e, '连接失败'))
+          setState('error')
+          return
+        }
+        reconnectAttemptRef.current = 0
     if (streamRef.current && procRef.current) {
       // 重连期间采集未中断:不重复申请麦克风,继续用同一条采集管线。
       setState(speakingRef.current ? 'speaking' : 'listening')
@@ -744,17 +820,30 @@ export function useRealtimeVoice(
       clearReconnectTimer,
       enqueueSamples,
       ensureCaptureCtx,
-      ensurePlayCtx,
-      handleEvent,
-      playNext,
+      ensureClient,
       scheduleReconnect,
-      sendText,
     ],
   )
   startRef.current = start
 
   const stop = React.useCallback(() => {
     cleanupVoiceSession()
+  }, [cleanupVoiceSession])
+
+  /**
+   * 显式后台看屏开关(默认关闭):开启后无需开麦/打开语音胶囊也保持看屏;
+   * 关闭时若当前没有语音会话立即断开看屏连接;语音会话进行中则只关后台意图,不打断当前语音。
+   */
+  const toggleBackgroundWatch = React.useCallback(() => {
+    const next = !backgroundWatchRef.current
+    backgroundWatchRef.current = next
+    setBackgroundWatchEnabled(next)
+    if (next) {
+      setErrorText('')
+      stoppedRef.current = false
+    } else if (stateRef.current === 'idle') {
+      cleanupVoiceSession()
+    }
   }, [cleanupVoiceSession])
 
   const toggleMute = React.useCallback(() => {
@@ -792,6 +881,49 @@ export function useRealtimeVoice(
     [ensureCaptureCtx],
   )
 
+  // 显式后台看屏(默认关闭):待命且没有语音会话时建立/恢复看屏连接;服务端 screen_watch
+  // 未确认(连接失败/隐私界面读不到前台窗口)时每 4 秒重试,确认后停表由取帧循环接管。
+  React.useEffect(() => {
+    if (!enabled || !backgroundWatchEnabled || state !== 'idle' || screenWatch.enabled) return
+    let cancelled = false
+    const attempt = async () => {
+      if (cancelled || !backgroundWatchRef.current || stateRef.current !== 'idle') return
+      const existing = clientRef.current
+      if (existing && existing.getStatus() === 'open') {
+        if (!screenWatchRef.current) existing.startScreenWatch()
+        return
+      }
+      if (backgroundStartingRef.current) return
+      backgroundStartingRef.current = true
+      stoppedRef.current = false
+      try {
+        const token = useAuthStore.getState().token
+        if (!token) throw new Error('请先登录')
+        const client = await ensureClient()
+        if (cancelled || !backgroundWatchRef.current || stateRef.current !== 'idle') {
+          if (!backgroundWatchRef.current) {
+            client.close()
+            if (clientRef.current === client) clientRef.current = null
+          }
+          return
+        }
+        client.startScreenWatch()
+      } catch (e) {
+        if (!cancelled) setErrorText(toFriendlyOr(e, '后台看屏连接失败'))
+      } finally {
+        backgroundStartingRef.current = false
+      }
+    }
+    void attempt()
+    const timer = window.setInterval(() => {
+      void attempt()
+    }, 4000)
+    return () => {
+      cancelled = true
+      window.clearInterval(timer)
+    }
+  }, [enabled, backgroundWatchEnabled, state, screenWatch.enabled, ensureClient])
+
   // 连续看屏帧流:服务端确认进入“开始看屏”后向桌面壳取当前所有屏幕的变化画面并走既有
 // VoiceStream 文本帧上送;桌面壳自己做了变化帧门控与隐私屏蔽,画面没变时不传大图。
 // 多屏时同一拍遍历最多前 4 块屏(按桌面壳回执的 displays 数量),每块屏每拍都会刷新,不再
@@ -801,7 +933,7 @@ export function useRealtimeVoice(
   const voiceSessionActive = state !== 'idle'
   React.useEffect(() => {
     const client = clientRef.current
-    if (!screenWatch.enabled || !voiceSessionActive || !client) return
+    if (!enabled || !screenWatch.enabled || (!voiceSessionActive && !backgroundWatchEnabled) || !client) return
     let cancelled = false
     let timer: number | null = null
     watchDisplayCountRef.current = undefined
@@ -904,21 +1036,33 @@ export function useRealtimeVoice(
         timer = null
       }
     }
-  }, [screenWatch.enabled, voiceSessionActive])
+  }, [enabled, screenWatch.enabled, voiceSessionActive, backgroundWatchEnabled])
 
   // 桌面端协作条:与语音状态/实时音量同源同步,不另建第二套状态机;字幕取当前说话方那一句。
+  // 后台看屏(无语音会话)也常驻显示,让用户明确知道 AI 还在看屏,可直接在语音胶囊关闭。
   const hudCaption = state === 'speaking' ? speakingText || reply : transcript
   React.useEffect(() => {
+    if (!enabled) return
     if (state === 'idle') {
-      void closeDesktopHudVoice()
+      if (backgroundWatchEnabled) {
+        void syncDesktopHudVoice('idle', 0, '', {
+          enabled: screenWatch.enabled,
+          focusWindow: screenWatch.focusWindow,
+          background: true,
+        })
+      } else {
+        void closeDesktopHudVoice()
+      }
       return
     }
     void syncDesktopHudVoice(state, volume, hudCaption, screenWatch)
-  }, [state, volume, hudCaption, screenWatch])
+  }, [enabled, state, volume, hudCaption, screenWatch, backgroundWatchEnabled])
 
   React.useEffect(() => {
+    if (!enabled) return
     return () => {
       stoppedRef.current = true
+      backgroundWatchRef.current = false
       clearReconnectTimer()
       voiceQuickUnlistenRef.current?.()
       voiceQuickUnlistenRef.current = null
@@ -936,7 +1080,7 @@ export function useRealtimeVoice(
       void captureCtxRef.current?.close().catch(() => undefined)
       void playCtxRef.current?.close().catch(() => undefined)
     }
-  }, [])
+  }, [enabled])
 
   return {
     state,
@@ -954,7 +1098,32 @@ export function useRealtimeVoice(
     commit,
     sendText,
     feedAudioBlob,
+    backgroundWatchEnabled,
+    backgroundWatchWatching: backgroundWatchEnabled && screenWatch.enabled,
+    toggleBackgroundWatch,
   }
+}
+
+/**
+ * 全局唯一实时语音控制器宿主:挂在根布局,语音胶囊打开/关闭/切页都不销毁看屏与后台连接;
+ * 同一时刻全站只存在这一条语音连接与一份看屏摘要。
+ */
+export function RealtimeVoiceProvider({ children }: { children: React.ReactNode }) {
+  const voice = useRealtimeVoiceController({})
+  return React.createElement(RealtimeVoiceContext.Provider, { value: voice }, children)
+}
+
+export function useRealtimeVoice(
+  options: {
+    onTurnEnd?: (metrics: VoiceTurnMetrics) => void
+    /** 测试与特殊宿主可覆盖自动重连退避间隔;不传用默认 500/1500/3000ms */
+    reconnectDelaysMs?: readonly number[]
+  } = {},
+): RealtimeVoiceApi {
+  const shared = React.useContext(RealtimeVoiceContext)
+  // 根布局 Provider 存在时共享唯一控制器;单测/独立渲染没有 Provider 时退回本地实例,保持原 API 不变。
+  const local = useRealtimeVoiceController({ ...options, enabled: shared === null })
+  return shared ?? local
 }
 
 export const REALTIME_VOICE_FRAME_BYTES = FRAME_BYTES

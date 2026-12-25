@@ -2677,6 +2677,40 @@ def test_ws_watch_start_control_restores_watch_without_chat_turn(monkeypatch) ->
     assert direct_calls == []
 
 
+def test_ws_watch_start_without_voice_start_then_start_reuses_connection(monkeypatch) -> None:
+    """显式后台看屏:允许连接后先只发 watch_start(不开麦/不 start),之后再在同一连接发 start 开语音。"""
+    client = _make_ws_client(monkeypatch)
+    created = _capture_watchers(monkeypatch)
+
+    async def fake_screen(_user_id: str) -> str:
+        return "前台窗口：「记事本」（应用：记事本）"
+
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_screen)
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        assert ws.receive_json()["type"] == "ready"
+        ws.send_json({"type": "watch_start"})
+        assert ws.receive_json() == {
+            "type": "screen_watch",
+            "enabled": True,
+            "focusWindow": "记事本",
+        }
+        watcher = created[0]
+        assert watcher.enabled and "记事本" in watcher._cache.get()
+        ws.send_json({"type": "start"})
+        started = ws.receive_json()
+        assert started["type"] == "started"
+        assert started["threadId"]
+        assert watcher.enabled
+        ws.send_json({"type": "close"})
+        assert ws.receive_json() == {
+            "type": "screen_watch",
+            "enabled": False,
+            "focusWindow": "",
+        }
+        assert ws.receive_json()["type"] == "closed"
+    assert not watcher.enabled
+
+
 def test_ws_watch_start_when_unreadable_reports_disabled(monkeypatch) -> None:
     client = _make_ws_client(monkeypatch)
     created = _capture_watchers(monkeypatch)

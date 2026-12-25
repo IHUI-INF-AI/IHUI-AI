@@ -34,11 +34,13 @@ function loadInvoke(): Promise<TauriInvoke | null> {
 export interface DesktopHudScreenWatch {
   enabled: boolean
   focusWindow?: string
+  /** 显式后台看屏(无语音会话、未开麦):HUD 保持常驻指示,避免用户不知道 AI 还在看屏。 */
+  background?: boolean
 }
 
 /** 把实时语音状态、0~1 音量与持续看屏状态同步到桌面 HUD;任何失败静默忽略,不影响语音主链路。 */
 export async function syncDesktopHudVoice(
-  state: Exclude<DesktopHudVoiceState, 'idle'>,
+  state: DesktopHudVoiceState,
   volume: number,
   caption?: string,
   screenWatch?: DesktopHudScreenWatch,
@@ -50,6 +52,10 @@ export async function syncDesktopHudVoice(
     state,
     volume: safeVolume,
     caption: caption ?? '',
+  }
+  if (screenWatch?.background === true) {
+    // 只在显式后台看屏时携带，旧调用与既有协议载荷保持逐字节稳定。
+    payload.backgroundWatching = true
   }
   if (screenWatch) {
     payload.screenWatching = screenWatch.enabled === true
