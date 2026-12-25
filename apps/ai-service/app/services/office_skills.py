@@ -5500,6 +5500,7 @@ def _word_hyperlinks_out(doc: Any) -> list[dict[str, Any]]:
 def _word_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
     from docx import Document
     from docx.enum.section import WD_ORIENT
+    from docx.oxml.ns import qn
 
     tool = WORD_READ_TOOL
     max_chars = max(1000, min(int(arguments.get("max_chars") or 200_000), 1_000_000))
@@ -5516,9 +5517,20 @@ def _word_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             text = text[: max(0, max_chars - chars)]
             truncated = True
         chars += len(text)
-        paragraphs.append(
-            {"index": len(paragraphs), "text": text, "style": para.style.name if para.style else ""}
-        )
+        paragraph_info: dict[str, Any] = {
+            "index": len(paragraphs),
+            "text": text,
+            "style": para.style.name if para.style else "",
+        }
+        try:
+            p_pr = para._p.pPr
+            shading_element = p_pr.find(qn("w:shd")) if p_pr is not None else None
+            shading_fill = shading_element.get(qn("w:fill")) if shading_element is not None else None
+            if shading_fill and shading_fill.lower() != "auto":
+                paragraph_info["shading"] = shading_fill.upper()
+        except Exception:  # noqa: BLE001
+            pass
+        paragraphs.append(paragraph_info)
         if chars >= max_chars:
             truncated = True
             break
@@ -5821,6 +5833,7 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
     comments_deleted = 0
     comments_updated = 0
     hyperlinks_deleted = 0
+    paragraph_shadings = 0
 
     def word_image_at(raw_index: Any, operation_index: int) -> tuple[Any | None, dict[str, Any] | None]:
         if raw_index is None:
@@ -8528,6 +8541,99 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     target_link.addprevious(child)
                 link_parent.remove(target_link)
             hyperlinks_deleted += 1
+        elif op == "set_paragraph_shading":
+            from docx.oxml import OxmlElement
+            from docx.oxml.ns import qn
+
+            raw_index = raw_op.get("index")
+            if raw_index is None or isinstance(raw_index, bool):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 缺少整数 index", operation=op_index
+                )
+            try:
+                shading_index = int(raw_index)
+            except (TypeError, ValueError):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 index 必须是整数", operation=op_index
+                )
+            if isinstance(raw_index, float) and raw_index != shading_index:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 index 必须是整数", operation=op_index
+                )
+            if "fill" not in raw_op:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 缺少 fill", operation=op_index
+                )
+            raw_fill = raw_op.get("fill")
+            shading_none = False
+            shading_hex: str | None = None
+            if raw_fill is None or _as_text(raw_fill).strip().lower() in {"", "none"}:
+                shading_none = True
+            else:
+                shading_hex = _as_text(raw_fill).strip().lstrip("#").upper()
+                if not re.fullmatch(r"[0-9A-F]{6}", shading_hex):
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 fill 必须是 6 位十六进制颜色或 none",
+                        operation=op_index,
+                    )
+            shading_paragraphs = _word_body_paragraphs(doc)
+            if shading_index < 0 or shading_index >= len(shading_paragraphs):
+                return _error(
+                    tool,
+                    "INDEX_OUT_OF_RANGE",
+                    f"operations[{op_index}] 的段落索引 {shading_index} 超出范围（当前非空段落数 {len(shading_paragraphs)}）",
+                    operation=op_index,
+                )
+            shading_p_pr = shading_paragraphs[shading_index]._p.get_or_add_pPr()
+            existing_shading = shading_p_pr.find(qn("w:shd"))
+            if shading_none:
+                if existing_shading is not None:
+                    shading_p_pr.remove(existing_shading)
+            elif shading_hex is not None:
+                if existing_shading is None:
+                    existing_shading = OxmlElement("w:shd")
+                    successor_tags = [
+                        "w:tabs",
+                        "w:suppressAutoHyphens",
+                        "w:kinsoku",
+                        "w:wordWrap",
+                        "w:overflowPunct",
+                        "w:topLinePunct",
+                        "w:autoSpaceDE",
+                        "w:autoSpaceDN",
+                        "w:bidi",
+                        "w:adjustRightInd",
+                        "w:snapToGrid",
+                        "w:spacing",
+                        "w:ind",
+                        "w:contextualSpacing",
+                        "w:mirrorIndents",
+                        "w:suppressOverlap",
+                        "w:jc",
+                        "w:textDirection",
+                        "w:textAlignment",
+                        "w:textboxTightWrap",
+                        "w:outlineLvl",
+                        "w:divId",
+                        "w:cnfStyle",
+                        "w:rPr",
+                        "w:sectPr",
+                        "w:pPrChange",
+                    ]
+                    inserted = False
+                    for child in list(shading_p_pr):
+                        if any(child.tag == qn(tag) for tag in successor_tags):
+                            shading_p_pr.insert(shading_p_pr.index(child), existing_shading)
+                            inserted = True
+                            break
+                    if not inserted:
+                        shading_p_pr.append(existing_shading)
+                existing_shading.set(qn("w:val"), "clear")
+                existing_shading.set(qn("w:color"), "auto")
+                existing_shading.set(qn("w:fill"), shading_hex)
+            paragraph_shadings += 1
         elif op == "set_document_properties":
             property_map = {
                 "title": "title",
@@ -8592,6 +8698,7 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         comments_deleted=comments_deleted,
         comments_updated=comments_updated,
         hyperlinks_deleted=hyperlinks_deleted,
+        paragraph_shadings=paragraph_shadings,
         hyperlink_count=len(_word_hyperlinks_out(doc)),
         comment_count=len(list(doc.comments)),
         image_count=len(doc.inline_shapes),
@@ -12918,7 +13025,7 @@ def _word_read_tool() -> MCPTool:
     return MCPTool(
         name=WORD_READ_TOOL,
         description=(
-            "读取 Word(.docx) 的段落、样式、表格、批注（id/作者/批注内容/时间/锚定文字）、外部超链接列表 hyperlinks（index/text/url/所在非空段落 paragraph_index）、文档属性（标题/主题/作者/关键词/说明/分类/语言/版本/最后修改人）和正文，内联图片返回宽高与裁剪 crop（四边百分比），以及每节页面设置（纸张、方向、页宽页高、页边距、页眉页脚与链接状态、首页不同开关与首页页眉页脚文本、奇偶页不同开关与偶数页页眉页脚文本、页码格式与起始页码、分栏）；用于按公司模板改合同/报告。"
+            "读取 Word(.docx) 的段落（含样式与底纹 shading）、表格、批注（id/作者/批注内容/时间/锚定文字）、外部超链接列表 hyperlinks（index/text/url/所在非空段落 paragraph_index）、文档属性（标题/主题/作者/关键词/说明/分类/语言/版本/最后修改人）和正文，内联图片返回宽高与裁剪 crop（四边百分比），以及每节页面设置（纸张、方向、页宽页高、页边距、页眉页脚与链接状态、首页不同开关与首页页眉页脚文本、奇偶页不同开关与偶数页页眉页脚文本、页码格式与起始页码、分栏）；用于按公司模板改合同/报告。"
             "只读，不需要审批；不处理 .doc 旧格式。"
         ),
         input_schema={
@@ -12943,6 +13050,7 @@ def _word_edit_tool() -> MCPTool:
             "replace_text（按原文批量替换，scope 可选 all/body/tables）/ add_table（末尾追加带表头表格）/ delete_table（按 table 索引删除整张表格）/ "
             "add_hyperlink（添加外部链接：url 支持 http/https/mailto，text 可自定义链接文字，index 指定追加到非空段落末尾，缺省新建段落）/ delete_hyperlink（按 word_read 返回的超链接 index 移除链接并保留显示文字）/ "
             "set_paragraph_style（style 段落样式名如 Heading 1/Title/Quote/List Bullet，bold/italic/underline/font_size/font_color/font_name/align，以及段落格式 line_spacing/space_before/space_after/first_line_indent/left_indent/keep_with_next/page_break_before）/ "
+            "set_paragraph_shading（给指定非空段落设底纹：index、fill 为 6 位十六进制颜色或 none 清除）/ "
             "add_image（插入本地 PNG/JPG：image_path、width/height 厘米 0.5-30、align、caption 图注、index 指定插在非空段落前，缺省追加末尾）/ "
             "set_image_size（按 index 调整内联图片宽高：width/height 厘米 0.5-30，至少一项；只给一项时等比缩放）/ "
             "set_image_crop（按 index 裁剪内联图片：crop 含 left/right/top/bottom 百分比 0 到小于 100，至少一项，未给出的边保留原值，左右与上下裁剪合计须分别小于 100%）/ "
@@ -12980,6 +13088,7 @@ def _word_edit_tool() -> MCPTool:
                         "{op:'set_paragraph_style',index:1,style:'Heading 1',font_size:14,font_color:'1F4E79',align:'center'},"
                         "{op:'set_paragraph_style',index:2,style:'List Bullet'},"
                         "{op:'set_paragraph_style',index:1,line_spacing:1.5,space_before:12,space_after:6,first_line_indent:21,keep_with_next:true},"
+                        "{op:'set_paragraph_shading',index:1,fill:'FFF2CC'},"
                         "{op:'add_image',image_path:'chart.png',width:12,align:'center',caption:'图 1 销售趋势'},"
                         "{op:'set_image_size',index:0,width:8},"
                         "{op:'set_image_crop',index:0,crop:{left:10,right:5,top:2,bottom:3}},"
