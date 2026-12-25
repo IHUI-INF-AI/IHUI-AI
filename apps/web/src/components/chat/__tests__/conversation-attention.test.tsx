@@ -98,13 +98,19 @@ describe('ConversationAttentionBadges 四态', () => {
     expect(badge.textContent).toContain('2')
   })
 
-  it('未读超 99 封顶 99+', () => {
-    render(
+  it('1–999 原样，超过 999 封顶 999+', () => {
+    const { rerender } = render(
       <TooltipProvider>
         <ConversationAttentionBadges state="unread" unreadCount={150} />
       </TooltipProvider>,
     )
-    expect(screen.getByTestId('attention-badge-unread').textContent).toContain('99+')
+    expect(screen.getByTestId('attention-badge-unread').textContent).toContain('150')
+    rerender(
+      <TooltipProvider>
+        <ConversationAttentionBadges state="unread" unreadCount={1200} />
+      </TooltipProvider>,
+    )
+    expect(screen.getByTestId('attention-badge-unread').textContent).toContain('999+')
   })
 
   it('未读徽章由项目 Tooltip 承载提示,不再挂原生 title(§4)', () => {

@@ -2152,6 +2152,7 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
     pivot_tables_created = 0
     chart_trendlines_updated = 0
     chart_error_bars_updated = 0
+    table_totals_updated = 0
     images_added = 0
     for op_index, raw_op in enumerate(raw_operations):
         if not isinstance(raw_op, dict):
@@ -6926,6 +6927,190 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     showRowStripes=resolved_flags["show_row_stripes"],
                     showColumnStripes=resolved_flags["show_column_stripes"],
                 )
+        elif op == "set_table_totals":
+            from openpyxl.utils import get_column_letter, range_boundaries
+
+            table, ws, err = resolve_excel_table(raw_op, op_index)
+            if err:
+                return err
+            allowed_keys = {"op", "name", "sheet", "enabled", "columns", "label", "label_column"}
+            unknown_keys = set(raw_op) - allowed_keys
+            if unknown_keys:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 含未知字段: {sorted(unknown_keys)}",
+                    operation=op_index,
+                )
+            enabled = raw_op.get("enabled", True)
+            if not isinstance(enabled, bool):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 enabled 必须是布尔值", operation=op_index
+                )
+            try:
+                min_col, min_row, max_col, max_row = range_boundaries(_as_text(table.ref).upper())
+            except Exception:  # noqa: BLE001
+                return _error(
+                    tool,
+                    "INVALID_RANGE",
+                    f"operations[{op_index}] 的表格区域无法解析: {table.ref}",
+                    operation=op_index,
+                )
+            existing_totals = int(getattr(table, "totalsRowCount", 0) or 0) > 0
+            if not enabled:
+                if existing_totals:
+                    for col_index in range(min_col, max_col + 1):
+                        ws.cell(row=max_row, column=col_index).value = None
+                    new_max_row = max_row - 1
+                    table.ref = (
+                        f"{get_column_letter(min_col)}{min_row}:"
+                        f"{get_column_letter(max_col)}{new_max_row}"
+                    )
+                    table.totalsRowCount = None
+                    table.totalsRowShown = False
+                    auto_filter = getattr(table, "autoFilter", None)
+                    if auto_filter is not None:
+                        auto_filter.ref = (
+                            f"{get_column_letter(min_col)}{min_row}:"
+                            f"{get_column_letter(max_col)}{new_max_row}"
+                        )
+                    table_totals_updated += 1
+            else:
+                raw_columns = raw_op.get("columns")
+                if not isinstance(raw_columns, dict) or not raw_columns:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 columns 必须是非空对象（表头名称 -> 汇总函数）",
+                        operation=op_index,
+                    )
+                header_map: dict[str, tuple[int, str]] = {}
+                for col_index in range(min_col, max_col + 1):
+                    raw_header = ws.cell(row=min_row, column=col_index).value
+                    header_text = _as_text(raw_header).strip()
+                    if header_text:
+                        header_map[header_text.lower()] = (col_index, header_text)
+                function_map = {
+                    "sum": "109",
+                    "average": "101",
+                    "avg": "101",
+                    "count": "103",
+                    "count_numbers": "102",
+                    "count_numeric": "102",
+                    "max": "104",
+                    "min": "105",
+                }
+                resolved_columns: list[tuple[int, str, str]] = []
+                for raw_key, raw_function in raw_columns.items():
+                    if not isinstance(raw_key, str) or not raw_key.strip():
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 columns 表头名称必须是非空字符串",
+                            operation=op_index,
+                        )
+                    header_key = raw_key.strip().lower()
+                    if header_key not in header_map:
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 columns 指定了不存在的表头: {raw_key.strip()}",
+                            operation=op_index,
+                        )
+                    function_key = _as_text(raw_function).strip().lower()
+                    if function_key not in function_map:
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的汇总函数仅支持 sum/average/count/count_numbers/max/min: {raw_function}",
+                            operation=op_index,
+                        )
+                    target_col, header_text = header_map[header_key]
+                    resolved_columns.append((target_col, header_text, function_map[function_key]))
+                if not existing_totals:
+                    new_totals_row = max_row + 1
+                    for key in ws.tables.keys():
+                        other_table = ws.tables[key]
+                        if other_table is table:
+                            continue
+                        try:
+                            omin_col, omin_row, omax_col, omax_row = range_boundaries(
+                                _as_text(other_table.ref).upper()
+                            )
+                        except Exception:  # noqa: BLE001
+                            continue
+                        if not (
+                            omax_row < new_totals_row
+                            or omin_row > new_totals_row
+                            or omax_col < min_col
+                            or omin_col > max_col
+                        ):
+                            return _error(
+                                tool,
+                                "TABLE_EXISTS",
+                                f"operations[{op_index}] 的合计行与已有表格 {getattr(other_table, 'displayName', key)} 重叠",
+                                operation=op_index,
+                            )
+                    for merged in ws.merged_cells.ranges:
+                        if not (
+                            merged.max_row < new_totals_row
+                            or merged.min_row > new_totals_row
+                            or merged.max_col < min_col
+                            or merged.min_col > max_col
+                        ):
+                            return _error(
+                                tool,
+                                "INVALID_RANGE",
+                                f"operations[{op_index}] 的合计行位置与合并单元格 {merged} 冲突",
+                                operation=op_index,
+                            )
+                    auto_filter = getattr(table, "autoFilter", None)
+                    if auto_filter is not None:
+                        auto_filter.ref = (
+                            f"{get_column_letter(min_col)}{min_row}:"
+                            f"{get_column_letter(max_col)}{max_row}"
+                        )
+                    table.ref = (
+                        f"{get_column_letter(min_col)}{min_row}:"
+                        f"{get_column_letter(max_col)}{new_totals_row}"
+                    )
+                    table.totalsRowCount = 1
+                    table.totalsRowShown = True
+                    totals_row = new_totals_row
+                else:
+                    totals_row = max_row
+                label_text = ""
+                if raw_op.get("label") is not None:
+                    label_text = _as_text(raw_op.get("label")).strip()
+                label_column_key = ""
+                if raw_op.get("label_column") is not None:
+                    label_column_key = _as_text(raw_op.get("label_column")).strip().lower()
+                    if label_column_key not in header_map:
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 label_column 指定了不存在的表头: {raw_op.get('label_column')}",
+                            operation=op_index,
+                        )
+                elif label_text:
+                    label_column_key = header_map and next(iter(header_map))
+                if label_text:
+                    if label_column_key:
+                        label_col_index, _ = header_map[label_column_key]
+                        if any(col_index == label_col_index for col_index, _, _ in resolved_columns):
+                            return _error(
+                                tool,
+                                "INVALID_INPUT",
+                                f"operations[{op_index}] 的 label_column 不能同时作为汇总公式列",
+                                operation=op_index,
+                            )
+                        ws.cell(row=totals_row, column=label_col_index).value = label_text
+                for col_index, header_text, subtotal_code in resolved_columns:
+                    header_ref = header_text.replace("'", "''").replace("]", "']")
+                    ws.cell(row=totals_row, column=col_index).value = (
+                        f"=SUBTOTAL({subtotal_code},[{header_ref}])"
+                    )
+                table_totals_updated += 1
         else:
             return _error(tool, "INVALID_INPUT", f"不支持的 Excel 编辑操作: {op or '(空)'}", operation=op_index)
         applied += 1
@@ -6951,6 +7136,7 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         pivot_tables_created=pivot_tables_created,
         chart_trendlines_updated=chart_trendlines_updated,
         chart_error_bars_updated=chart_error_bars_updated,
+        table_totals_updated=table_totals_updated,
         images_added=images_added,
         sheet_count=len(wb.sheetnames),
         sheet_names=list(wb.sheetnames),
@@ -18145,6 +18331,7 @@ def _excel_edit_tool() -> MCPTool:
             "set_print_setup（纸张/横向纵向/缩放或适应页宽/打印区域/打印标题行列/页边距/居中/打印网格线/页眉页脚含 {page}、{pages}）、"
             "set_page_breaks（手动分页符：row_breaks 为行号数组，在该行之后分页；col_breaks 为列字母或列号数组，在该列之后分页；传空数组清除对应方向分页符）、"
             "set_comment（cell 批注，可设 author/width/height，text 为空清除）、"
+            "set_table_totals（为已有 Excel 表格按 name 开启或关闭合计行：enabled 默认 true；开启时 columns 为非空对象，键为表头名称、值为汇总函数 sum/average/count/count_numbers/max/min，可设 label 与 label_column（默认首列表头）；合计行自动扩展表格区域并写入 SUBTOTAL 公式，与其它表格或合并单元格冲突会报错；关闭时清除合计行并收缩表格区域）、"
             "create_pivot_table（在源数据表创建原生数据透视表并同时写入汇总结果：source_range 默认从 A1 连续区域推断，row_fields 为 1 个行字段列名，column_fields 可选 1 个列字段列名，value_fields 为 1 个汇总值对象 {column 汇总列, aggregate 支持 sum/count/average/max/min, name 可选汇总值标题}，target_sheet 可选目标工作表默认同源表，destination 目标起始单元格如 F2（默认源表右侧空两列），name 透视表名称默认自动编号；源表与目标表同表时目标区域不能与源区域重叠）、"
             "merge_cells/unmerge_cells、set_column_width/set_row_height、"
             "set_freeze_panes（冻结窗格，cell 为空/none 取消）、set_auto_filter（自动筛选，range 为空取消）、"
@@ -18195,6 +18382,8 @@ def _excel_edit_tool() -> MCPTool:
                         "{op:'set_print_setup',sheet:'Sheet1',paper:'A4',orientation:'landscape',fit_to_width:1,print_area:'A1:C5',print_title_rows:'1:1',header_text:'内部资料',footer_text:'第 {page} 页 / 共 {pages} 页'},"
                         "{op:'set_page_breaks',sheet:'Sheet1',row_breaks:[20,40],col_breaks:['D']},"
                         "{op:'set_comment',sheet:'Sheet1',cell:'B2',text:'请核对金额',author:'智汇AI',width:260,height:120},"
+                        "{op:'set_table_totals',sheet:'Sheet1',name:'Table1',enabled:true,columns:{'收入':'sum','成本':'average'},label:'合计'},"
+                        "{op:'set_table_totals',sheet:'Sheet1',name:'Table1',enabled:false},"
                         "{op:'set_cell_style',sheet:'Sheet1',range:'A1:B1',bold:true,fill:'1F4E79',font_color:'FFFFFF',horizontal:'center',border:'thin'},"
                         "{op:'set_freeze_panes',sheet:'Sheet1',cell:'A2'},"
                         "{op:'set_auto_filter',sheet:'Sheet1',range:'A1:B3'},"

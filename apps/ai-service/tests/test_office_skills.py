@@ -13803,6 +13803,241 @@ async def test_word_set_table_borders(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_excel_set_table_totals(office_dir: Path):
+    from openpyxl import load_workbook
+    from openpyxl.worksheet.table import Table
+
+    path = office_dir / "excel-table-totals.xlsx"
+    written = await office._excel_write(
+        {
+            "path": str(path),
+            "rows": [
+                ["月份", "收入", "成本"],
+                ["一月", 120, 70],
+                ["二月", 150, 80],
+                ["三月", 180, 90],
+            ],
+        }
+    )
+    assert written["ok"] is True, written
+    created = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "create_table",
+                    "sheet": "Sheet1",
+                    "range": "A1:C4",
+                    "name": "SalesTable",
+                    "style": "TableStyleMedium9",
+                }
+            ],
+        }
+    )
+    assert created["ok"] is True, created
+    initial_read = await office._excel_read({"path": str(path)})
+    assert initial_read["sheets"][0]["tables"][0]["totals_row_count"] == 0
+
+    enabled = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_table_totals",
+                    "sheet": "Sheet1",
+                    "name": "SalesTable",
+                    "columns": {"收入": "sum", "成本": "average"},
+                    "label": "合计",
+                }
+            ],
+        }
+    )
+    assert enabled["ok"] is True, enabled
+    assert enabled["table_totals_updated"] == 1
+    read_enabled = await office._excel_read({"path": str(path)})
+    assert read_enabled["sheets"][0]["tables"][0]["totals_row_count"] == 1
+    assert read_enabled["sheets"][0]["values"][-1] == [
+        "合计",
+        "=SUBTOTAL(109,[收入])",
+        "=SUBTOTAL(101,[成本])",
+    ]
+    wb = load_workbook(str(path))
+    ws = wb["Sheet1"]
+    table = ws.tables["SalesTable"]
+    assert table.ref == "A1:C5"
+    assert int(table.totalsRowCount) == 1
+    assert bool(table.totalsRowShown) is True
+    assert table.autoFilter is not None and table.autoFilter.ref == "A1:C4"
+    assert ws["A5"].value == "合计"
+    assert ws["B5"].value == "=SUBTOTAL(109,[收入])"
+    assert ws["C5"].value == "=SUBTOTAL(101,[成本])"
+    wb.close()
+
+    updated = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_table_totals",
+                    "sheet": "Sheet1",
+                    "name": "SalesTable",
+                    "columns": {"收入": "count_numbers", "成本": "min"},
+                    "label": "总计",
+                }
+            ],
+        }
+    )
+    assert updated["ok"] is True, updated
+    wb = load_workbook(str(path))
+    ws = wb["Sheet1"]
+    table = ws.tables["SalesTable"]
+    assert table.ref == "A1:C5"
+    assert ws["A5"].value == "总计"
+    assert ws["B5"].value == "=SUBTOTAL(102,[收入])"
+    assert ws["C5"].value == "=SUBTOTAL(105,[成本])"
+    wb.close()
+
+    before_bad = path.read_bytes()
+    bad_cases = [
+        ({"op": "set_table_totals", "columns": {"收入": "sum"}}, "INVALID_INPUT"),
+        (
+            {"op": "set_table_totals", "name": "MissingTable", "columns": {"收入": "sum"}},
+            "TABLE_NOT_FOUND",
+        ),
+        (
+            {"op": "set_table_totals", "name": "SalesTable", "enabled": "yes", "columns": {"收入": "sum"}},
+            "INVALID_INPUT",
+        ),
+        ({"op": "set_table_totals", "name": "SalesTable"}, "INVALID_INPUT"),
+        ({"op": "set_table_totals", "name": "SalesTable", "columns": {}}, "INVALID_INPUT"),
+        ({"op": "set_table_totals", "name": "SalesTable", "columns": []}, "INVALID_INPUT"),
+        (
+            {"op": "set_table_totals", "name": "SalesTable", "columns": {"不存在": "sum"}},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_table_totals", "name": "SalesTable", "columns": {"收入": "median"}},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_table_totals", "name": "SalesTable", "columns": {123: "sum"}},
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_table_totals",
+                "name": "SalesTable",
+                "columns": {"收入": "sum"},
+                "label": "合计",
+                "label_column": "收入",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_table_totals",
+                "name": "SalesTable",
+                "columns": {"收入": "sum"},
+                "label_column": "不存在",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_table_totals", "name": "SalesTable", "columns": {"收入": "sum"}, "extra": 1},
+            "INVALID_INPUT",
+        ),
+    ]
+    for op, code in bad_cases:
+        bad = await office._excel_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before_bad
+
+    cleared = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_table_totals", "sheet": "Sheet1", "name": "SalesTable", "enabled": False}
+            ],
+        }
+    )
+    assert cleared["ok"] is True, cleared
+    assert cleared["table_totals_updated"] == 1
+    read_cleared = await office._excel_read({"path": str(path)})
+    assert read_cleared["sheets"][0]["tables"][0]["totals_row_count"] == 0
+    assert all(
+        not any(
+            (isinstance(cell_value, str) and cell_value.startswith("=SUBTOTAL("))
+            for cell_value in row
+        )
+        for row in read_cleared["sheets"][0]["values"]
+    )
+    wb = load_workbook(str(path))
+    ws = wb["Sheet1"]
+    table = ws.tables["SalesTable"]
+    assert table.ref == "A1:C4"
+    assert not table.totalsRowCount
+    assert table.autoFilter is not None and table.autoFilter.ref == "A1:C4"
+    wb.close()
+    cleared_again = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_table_totals", "sheet": "Sheet1", "name": "SalesTable", "enabled": False}
+            ],
+        }
+    )
+    assert cleared_again["ok"] is True, cleared_again
+    assert cleared_again["table_totals_updated"] == 0
+
+    wb = load_workbook(str(path))
+    ws = wb["Sheet1"]
+    ws.merge_cells("A5:B5")
+    wb.save(str(path))
+    wb.close()
+    merged_conflict = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_table_totals",
+                    "sheet": "Sheet1",
+                    "name": "SalesTable",
+                    "columns": {"收入": "sum"},
+                }
+            ],
+        }
+    )
+    assert merged_conflict["ok"] is False, merged_conflict
+    assert merged_conflict["errorCode"] == "INVALID_RANGE"
+
+    wb = load_workbook(str(path))
+    ws = wb["Sheet1"]
+    ws.unmerge_cells("A5:B5")
+    ws["A5"], ws["B5"], ws["C5"] = "月份", "收入", "成本"
+    ws["A6"], ws["B6"], ws["C6"] = "四月", 200, 100
+    ws["A7"], ws["B7"], ws["C7"] = "五月", 210, 110
+    ws.add_table(Table(displayName="OtherTable", ref="A5:C7"))
+    wb.save(str(path))
+    wb.close()
+    table_conflict = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_table_totals",
+                    "sheet": "Sheet1",
+                    "name": "SalesTable",
+                    "columns": {"收入": "sum"},
+                }
+            ],
+        }
+    )
+    assert table_conflict["ok"] is False, table_conflict
+    assert table_conflict["errorCode"] == "TABLE_EXISTS"
+
+
+@pytest.mark.asyncio
 async def test_excel_chart_error_bars(office_dir: Path):
     path = office_dir / "excel-chart-error-bars.xlsx"
     written = await office._excel_write(

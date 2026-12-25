@@ -33,6 +33,7 @@ import type { createMasterStyles } from './master-styles'
 
 import { DIALOG_HEIGHT_RATIOS, Tappable, useDialogMaxHeightStyle } from '@ihui/ui-native'
 import { ICON_SIZES } from '@ihui/design-tokens'
+import { formatUnreadBadgeText } from '@ihui/shared/ui/unread-badge-spec'
 import { useMasterT } from './master-i18n'
 export function MasterMoreSheet({
   open,
@@ -392,7 +393,7 @@ export function MasterMoreSheet({
                   {item.badge && item.badge > 0 ? (
                     <View style={styles.moreRowBadge}>
                       <Text style={styles.moreRowBadgeText}>
-                        {item.badge > 99 ? '99+' : String(item.badge)}
+                        {formatUnreadBadgeText(item.badge)}
                       </Text>
                     </View>
                   ) : null}
