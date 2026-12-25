@@ -2,10 +2,9 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-// i18n-content-exempt-file: 管理员内部线索台账单语言交付(中文),豁免至 2027-06-30
-
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -33,7 +32,7 @@ interface LeadsPage {
   total: number
 }
 
-const STATUS_LABEL = ['待跟进', '已联系', '已签约', '已放弃']
+const STATUS_KEYS = ['statusPending', 'statusContacted', 'statusSigned', 'statusDropped']
 
 function formatTime(value: string) {
   try {
@@ -48,6 +47,11 @@ function formatTime(value: string) {
  * 线索躺在库里没人看等于没收到——这个页面就是销售每天开工要打开的排队板。
  */
 export default function AdminVipEnterpriseLeadsPage() {
+  const t = useTranslations('admin.vipEnterpriseLeads') as unknown as (key: string, values?: Record<string, string | number>) => string
+  const statusLabel = (status: number) => {
+    const key = STATUS_KEYS[status]
+    return key ? t(key) : t('statusUnknown', { status })
+  }
   const [page, setPage] = useState(1)
   const queryClient = useQueryClient()
 
@@ -73,27 +77,27 @@ export default function AdminVipEnterpriseLeadsPage() {
     <PageShell className="space-y-sm">
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-2">
-          <CardTitle>企业版询价线索</CardTitle>
+          <CardTitle>{t('title')}</CardTitle>
           <div className="font-[weight:inherit] text-body text-text-secondary">
-            共 {data?.total ?? 0} 条
+            {t('total', { total: data?.total ?? 0 })}
           </div>
         </CardHeader>
         <CardContent className="space-y-3">
           {isLoading ? (
             <div className="font-[weight:inherit] flex items-center gap-2 text-body text-text-secondary">
               <Loader2 className="h-4 w-4 animate-spin" />
-              读取中
+              {t('loading')}
             </div>
           ) : error ? (
             <ErrorState
               dense
-              message="企业版线索加载失败"
+              message={t('loadFailed')}
               hint={toUserFriendlyMessage(error)}
               onRetry={() => void refetch()}
             />
           ) : (data?.items.length ?? 0) === 0 ? (
             <div className="font-[weight:inherit] py-6 text-center text-body text-text-secondary">
-              还没有线索。企业版询价页上线后，客户留资会排在这里。
+              {t('empty')}
             </div>
           ) : (
             data?.items.map((lead) => (
@@ -101,12 +105,12 @@ export default function AdminVipEnterpriseLeadsPage() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-medium">{lead.companyName}</span>
                   <span className="font-[weight:inherit] rounded-md bg-muted px-2 py-0.5 text-label text-text-secondary">
-                    {STATUS_LABEL[lead.status] ?? `状态 ${lead.status}`}
+                    {statusLabel(lead.status)}
                   </span>
                 </div>
                 <div className="font-[weight:inherit] text-body text-text-secondary">
                   {lead.contactName} · {lead.contactWay}
-                  {lead.seats ? ` · 预计 ${lead.seats} 人` : ''}
+                  {lead.seats ? t('seatsEstimate', { seats: lead.seats }) : ''}
                 </div>
                 {lead.needs ? (
                   <div className="font-[weight:inherit] text-body text-text-medium">
@@ -116,7 +120,7 @@ export default function AdminVipEnterpriseLeadsPage() {
                 <div className="font-[weight:inherit] flex flex-wrap items-center justify-between gap-2 text-label text-text-medium">
                   <span>
                     {formatTime(lead.createdAt)}
-                    {lead.source ? ` · 来源 ${lead.source}` : ''}
+                    {lead.source ? t('sourceSuffix', { source: lead.source }) : ''}
                   </span>
                   <div className="flex items-center gap-2">
                     {[1, 2, 3].map((next) => (
@@ -127,7 +131,7 @@ export default function AdminVipEnterpriseLeadsPage() {
                         disabled={mutation.isPending || lead.status === next}
                         onClick={() => mutation.mutate({ id: lead.id, status: next })}
                       >
-                        标记{STATUS_LABEL[next]}
+                        {t('markStatus', { status: statusLabel(next) })}
                       </Button>
                     ))}
                   </div>
@@ -144,8 +148,8 @@ export default function AdminVipEnterpriseLeadsPage() {
                 totalPages={totalPages}
                 onPrev={() => setPage(page - 1)}
                 onNext={() => setPage(page + 1)}
-                prevLabel="上一页"
-                nextLabel="下一页"
+                prevLabel={t('prevPage')}
+                nextLabel={t('nextPage')}
                 pageLabel={`${page} / ${totalPages}`}
               />
             </div>
