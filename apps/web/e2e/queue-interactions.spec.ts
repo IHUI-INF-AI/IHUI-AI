@@ -15,10 +15,10 @@
 //   3. 队列条出现且 ≥2 条,即"流式生成中且有排队侧问"。
 //
 // 许可门真环境口径(D69;宿主 message-input 读 Runtime 能力声明,契约未落地 ⇒ 回落 false):
-//   · 流式中 reorder 被拒(denied.reorder 显式渲染);流结束后队列非空才可重排;
+//   · 流式中 reorder 同样可用(队列等待中允许改序),仅并发变更(queueChanged)拒;
 //   · undo/edit 队列非空即允许;
-//   · 队列条只保留排队项与撤回/编辑/重排/插到队首;「打断并执行」「模式切换」控件已收口
-//     不再渲染(对齐豆包工作、Trae、Qoder),对应用例断言这些入口不存在且流不受影响。
+//   · 队列条默认折叠为一行摘要,点击头部展开;只保留排队项与撤回/编辑/重排/插到队首;
+//     「打断并执行」「模式切换」控件已收口不再渲染(对齐豆包工作、Trae、Qoder)。
 //
 // 文案断言一律取真实词包(shared zh-CN `ai.pane.queueOps` + web zh-CN
 // `ai.pane.inputNotices.queue.denied`),按渲染文本逐字比对 —— 取词回显键名即红。
@@ -34,6 +34,9 @@ import { test, expect, type Page } from './fixtures'
 
 interface QueueOpsLocale {
   ariaLabel: string
+  queueTitle: string
+  expandQueue: string
+  collapseQueue: string
   reorderAria: string
   undo: string
   edit: string
@@ -42,11 +45,6 @@ interface QueueOpsLocale {
   interruptAndRun: string
   mode: { label: string; steer: string; queue: string }
   degraded: { runtimeNoInterject: string }
-}
-interface DeniedLocale {
-  reorder: string
-  undo: string
-  interject: string
 }
 
 // apps/web/package.json 是 "type": "module" ⇒ spec 以 ESM 装载,无 __dirname,须经 import.meta.url 定位
@@ -59,11 +57,6 @@ const L = (
     ai: { pane: { queueOps: QueueOpsLocale } }
   }
 ).ai.pane.queueOps
-const DENIED = (
-  JSON.parse(fs.readFileSync(path.join(MESSAGES_ROOT, 'web/zh-CN.json'), 'utf8')) as {
-    ai: { pane: { inputNotices: { queue: { denied: DeniedLocale } } } }
-  }
-).ai.pane.inputNotices.queue.denied
 
 // ---------------------------------------------------------------------------
 // mock 基建(抄 stream-design-system.spec.ts 的约定,不另起一套)
@@ -273,28 +266,35 @@ async function openStreamWithSideQueue(
     await ta.fill(`/side ${q}`)
     await page.keyboard.press('Enter')
   }
+  const header = bar(page).locator('[data-queue-header]')
+  await expect(header).toBeVisible({ timeout: 30_000 })
+  if ((await header.getAttribute('aria-expanded')) !== 'true') await header.click()
   await expect(queuedItems(page)).toHaveCount(questions.length, { timeout: 30_000 })
 }
 
 test.describe('D38 队列语义五动词(排队侧问交互条)', () => {
-  test('重排:流式中 ↑ 被拒且顺序不动;流结束后 ↑↓ 键盘重排逐位生效', async ({ adminPage: page }) => {
+  test('重排:流式中即可 ↑↓ 键盘重排且无拒绝提示;流结束后重排与消费顺序生效', async ({ adminPage: page }) => {
     const bestOfN: BestOfNCounter = { calls: 0, asked: [] }
     await mockConversation(page)
     await mockBestOfN(page, bestOfN)
     const held = await mockHeldStream(page)
     await openStreamWithSideQueue(page, held, ['侧问甲', '侧问乙', '侧问丙'])
 
-    // —— 流式中被拒:denied.reorder 取到译文,↑ 不产生任何顺序变化
+    // —— 流式中不再锁定重排:无 denied.reorder 拒绝提示,↑ 立即改序
     const deniedHint = bar(page).locator('[data-queue-denied="reorder"]')
-    await expect(deniedHint).toBeVisible()
-    // 2026-10-21:denied 节点是三段拼接(标签/条件/六格拒因,见 queue-interaction-bar),
-    // 标签逐字断言改打 [data-queue-denied-label];保持 toHaveText 严格等值,不降级 toContainText。
-    await expect(deniedHint.locator('[data-queue-denied-label]')).toHaveText(DENIED.reorder)
+    await expect(deniedHint).toHaveCount(0)
     const idsStreaming = await queueSnapshot(page)
     expect(idsStreaming.map((i) => i.text)).toEqual(['侧问甲', '侧问乙', '侧问丙'])
+    const streamingHandle = page.locator(
+      `[data-queue-op="reorderHandle"][data-item-id="${idsStreaming[1]!.id}"]`,
+    )
+    await streamingHandle.press('ArrowUp')
+    await expect
+      .poll(() => queueSnapshot(page).then((s) => s.map((x) => x.id)))
+      .toEqual([idsStreaming[1]!.id, idsStreaming[0]!.id, idsStreaming[2]!.id])
     await page
       .locator(`[data-queue-op="reorderHandle"][data-item-id="${idsStreaming[1]!.id}"]`)
-      .press('ArrowUp')
+      .press('ArrowDown')
     await expect
       .poll(() => queueSnapshot(page).then((s) => s.map((x) => x.id)))
       .toEqual(idsStreaming.map((x) => x.id))
@@ -361,9 +361,9 @@ test.describe('D38 队列语义五动词(排队侧问交互条)', () => {
     await openStreamWithSideQueue(page, held, ['撤回靶标', '保留项'])
 
     const snap = await queueSnapshot(page)
-    // 按钮取词是译文而非裸键
+    // 撤回按钮为轻量图标(aria-label 取真实译文,不再是文字按钮)
     const undoBtn = page.locator(`[data-queue-op="undo"][data-item-id="${snap[0]!.id}"]`)
-    await expect(undoBtn).toHaveText(L.undo)
+    await expect(undoBtn).toHaveAttribute('aria-label', L.undo)
     await undoBtn.click()
 
     await expect(queuedItems(page)).toHaveCount(1)
