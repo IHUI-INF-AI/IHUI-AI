@@ -51,6 +51,7 @@ import {
   type TrafficSource,
   type TrafficWindow,
 } from '../plugins/business-metrics.js'
+import { notInternalUserSql } from './external-business-scope.js'
 
 /** 窗口 → 小时数(唯一份;SQL 侧 make_interval 只吃这个数,不吃字符串拼接)。 */
 export const TRAFFIC_WINDOW_HOURS: Record<TrafficWindow, number> = {
@@ -139,11 +140,13 @@ async function queryTrafficTotals(
       ? await db
           .select({ pv: PV_EXPR, uv: API_UV_EXPR })
           .from(apiLogs)
-          .where(sql`${apiLogs.createdAt} >= ${start}`)
+          .where(sql`${apiLogs.createdAt} >= ${start} and ${notInternalUserSql(apiLogs.userId)}`)
       : await db
           .select({ pv: PV_EXPR, uv: VISIT_UV_EXPR })
           .from(visitLogs)
-          .where(sql`${visitLogs.createdAt} >= ${start}`)
+          .where(
+            sql`${visitLogs.createdAt} >= ${start} and ${notInternalUserSql(visitLogs.userId)}`,
+          )
   const row = rows[0]
   return { pv: Number(row?.pv ?? 0), uv: Number(row?.uv ?? 0) }
 }
@@ -160,14 +163,16 @@ export async function queryTrafficUaKinds(
       ? await db
           .select({ userAgent: apiLogs.userAgent, pv: PV_EXPR, uv: API_UV_EXPR })
           .from(apiLogs)
-          .where(sql`${apiLogs.createdAt} >= ${start}`)
+          .where(sql`${apiLogs.createdAt} >= ${start} and ${notInternalUserSql(apiLogs.userId)}`)
           .groupBy(apiLogs.userAgent)
           .orderBy(sql`count(*) desc`)
           .limit(budget + 1)
       : await db
           .select({ userAgent: visitLogs.userAgent, pv: PV_EXPR, uv: VISIT_UV_EXPR })
           .from(visitLogs)
-          .where(sql`${visitLogs.createdAt} >= ${start}`)
+          .where(
+            sql`${visitLogs.createdAt} >= ${start} and ${notInternalUserSql(visitLogs.userId)}`,
+          )
           .groupBy(visitLogs.userAgent)
           .orderBy(sql`count(*) desc`)
           .limit(budget + 1)

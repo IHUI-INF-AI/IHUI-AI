@@ -33,6 +33,7 @@ import {
   extractVisitRefererHost,
   type VisitSourceKind,
 } from '@ihui/shared/utils/visit-url'
+import { notInternalUserSql } from './external-business-scope.js'
 
 /** 来源窗口:与大屏其它腿同一档(24h),同口径才可比。 */
 const VISIT_SOURCE_WINDOW_HOURS = 24
@@ -90,7 +91,6 @@ export interface VisitSourceSnapshot {
   splitInternal: boolean
   computedAtMs: number
 }
-
 
 /** SQL 侧按 referer 原串聚合出来的一行(主机提取在应用层做,判据只有一份)。 */
 export interface SourceRefererRow {
@@ -156,7 +156,9 @@ async function computeVisitSource(
       pv: sql<number>`count(*)::int`,
     })
     .from(visitLogs)
-    .where(sql`${visitLogs.createdAt} >= now() - make_interval(hours => ${hours})`)
+    .where(
+      sql`${visitLogs.createdAt} >= now() - make_interval(hours => ${hours}) and ${notInternalUserSql(visitLogs.userId)}`,
+    )
     .groupBy(visitLogs.referer)
     // F-318: cap 前必须按 pv 降序,否则 LIMIT 取到的是"任意 500 组",totalPv 与分类桶只覆盖随机子集
     .orderBy(sql`count(*) desc`)

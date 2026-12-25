@@ -20,7 +20,10 @@ import { toRows } from '../utils/sql-rows.js'
 import { sql } from 'drizzle-orm'
 import { dbRead } from './index.js'
 import { bizDayStartUtc, bizDayKey } from '../utils/biz-day.js'
-import { notInternalUserSql } from '../services/external-business-scope.js'
+import {
+  externalLlmCallCondition,
+  notInternalUserSql,
+} from '../services/external-business-scope.js'
 
 /** 安全提取 db.execute 结果为数组(兼容 postgres.js 数组 / {rows} 两种形态)。 */
 
@@ -67,7 +70,8 @@ export async function getActiveUsers(since: Date): Promise<number> {
       WHERE user_id IS NOT NULL AND created_at >= ${since} AND ${notInternalUserSql(sql`analytics_events.user_id`)}
       UNION
       SELECT user_id FROM llm_call_logs
-      WHERE created_at >= ${since} AND ${notInternalUserSql(sql`llm_call_logs.user_id`)}
+      WHERE user_id IS NOT NULL AND created_at >= ${since}
+        AND ${externalLlmCallCondition(sql`metadata`, sql`llm_call_logs.user_id`)}
     ) t
   `)
   return num(toRows(rows)[0]?.count)
@@ -111,8 +115,8 @@ export async function getDauTrend(days: number): Promise<DauPoint[]> {
       UNION ALL
       SELECT to_char(created_at AT TIME ZONE 'Asia/Shanghai', 'YYYY-MM-DD') AS day, user_id
       FROM llm_call_logs
-      WHERE created_at >= ${since}
-        AND ${notInternalUserSql(sql`llm_call_logs.user_id`)}
+      WHERE user_id IS NOT NULL AND created_at >= ${since}
+        AND ${externalLlmCallCondition(sql`metadata`, sql`llm_call_logs.user_id`)}
     ) t
     GROUP BY day ORDER BY day
   `)

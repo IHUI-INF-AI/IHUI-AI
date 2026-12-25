@@ -14,6 +14,7 @@ import * as os from 'node:os'
 import { db } from '../db/index.js'
 import { requireAdmin } from '../plugins/require-permission.js'
 import { success, error, emptyToUndefined } from '../utils/response.js'
+import { notInternalUserSql } from '../services/external-business-scope.js'
 import {
   collectAiModelModelsTelemetryV2,
   collectAiModelTelemetryV2,
@@ -579,7 +580,12 @@ export const adminMonitoringRoutes: FastifyPluginAsync = async (server) => {
         avgOrderAmount: sql<number>`coalesce(avg(${orders.amount}), 0)::float8 / 100.0`,
       })
       .from(orders)
-      .where(gte(orders.createdAt, sql`now() - interval '${sql.raw(interval)}'`))
+      .where(
+        and(
+          gte(orders.createdAt, sql`now() - interval '${sql.raw(interval)}'`),
+          notInternalUserSql(orders.userId),
+        ),
+      )
 
     const byType = await db
       .select({
@@ -588,7 +594,12 @@ export const adminMonitoringRoutes: FastifyPluginAsync = async (server) => {
         amount: sql<number>`coalesce(sum(${orders.amount}), 0)::float8 / 100.0`,
       })
       .from(orders)
-      .where(gte(orders.createdAt, sql`now() - interval '${sql.raw(interval)}'`))
+      .where(
+        and(
+          gte(orders.createdAt, sql`now() - interval '${sql.raw(interval)}'`),
+          notInternalUserSql(orders.userId),
+        ),
+      )
       .groupBy(sql`1`)
 
     const byMonth = await db
@@ -598,7 +609,12 @@ export const adminMonitoringRoutes: FastifyPluginAsync = async (server) => {
         orders: count(),
       })
       .from(orders)
-      .where(gte(orders.createdAt, sql`now() - interval '6 months'`))
+      .where(
+        and(
+          gte(orders.createdAt, sql`now() - interval '6 months'`),
+          notInternalUserSql(orders.userId),
+        ),
+      )
       .groupBy(sql`1`)
       .orderBy(sql`1`)
 

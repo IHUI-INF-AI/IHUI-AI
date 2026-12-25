@@ -9,6 +9,7 @@ import { users, orders, userDevices, visitLogs, analyticsEvents } from '@ihui/da
 import { requireAdmin } from '../plugins/require-permission.js'
 import { success } from '../utils/response.js'
 import { computeAudience, computeBrowserUsage } from '../services/audience-stats-service.js'
+import { notInternalUserSql } from '../services/external-business-scope.js'
 // 端分桶判据的唯一真相源(前缀表 + 逐行归类 + SQL 表达式),不在路由里重抄一份
 import {
   classifyVisitPlatform,
@@ -19,13 +20,21 @@ import {
   type VisitScope,
 } from '../db/visit-tracking-queries.js'
 
+const EXTERNAL_USER = notInternalUserSql(users.id)
+const EXTERNAL_ORDER = notInternalUserSql(orders.userId)
+const EXTERNAL_VISIT = notInternalUserSql(visitLogs.userId)
+const EXTERNAL_ANALYTICS = notInternalUserSql(analyticsEvents.userId)
+const EXTERNAL_DEVICE = notInternalUserSql(userDevices.userId)
+/** 公开/登录页面排除内部账号；后台管理页面保留内部使用量，供「访问面」单独观测。 */
+const EXTERNAL_VISIT_OR_ADMIN = sql`not (coalesce(${visitLogs.url}, '') like '/admin%' and not (${EXTERNAL_VISIT}))`
+
 /** 30 天内活跃用户数:users 表无登录时间字段(2026-08-31 修复 500),
  * 改用 user_devices.last_seen_at 去重统计(Drizzle ORM 版,不依赖原生 SQL)。 */
 async function countActiveUsers(): Promise<number> {
   const [row] = await dbRead
     .select({ cnt: countDistinctSafe() })
     .from(userDevices)
-    .where(sql`${userDevices.lastSeenAt} > now() - interval '30 days'`)
+    .where(sql`${userDevices.lastSeenAt} > now() - interval '30 days' and ${EXTERNAL_DEVICE}`)
   return row?.cnt ?? 0
 }
 
@@ -92,16 +101,16 @@ async function buildBiPayload() {
     faces,
     cities,
   ] = await Promise.all([
-    dbRead.select({ total: count() }).from(users),
+    dbRead.select({ total: count() }).from(users).where(EXTERNAL_USER),
     dbRead
       .select({ total: count() })
       .from(users)
-      .where(sql`${users.createdAt} > now() - interval '30 days'`),
-    dbRead.select({ total: count() }).from(orders),
+      .where(sql`${users.createdAt} > now() - interval '30 days' and ${EXTERNAL_USER}`),
+    dbRead.select({ total: count() }).from(orders).where(EXTERNAL_ORDER),
     dbRead
       .select({ total: sql<number>`coalesce(sum(${orders.amount}), 0)` })
       .from(orders)
-      .where(sql`${orders.status} = 'paid'`),
+      .where(sql`${orders.status} = 'paid' and ${EXTERNAL_ORDER}`),
     countActiveUsers(),
     dbRead
       .select({
@@ -111,7 +120,7 @@ async function buildBiPayload() {
       })
       .from(orders)
       .where(
-        sql`${orders.status} = 'paid' and ${orders.paidAt} >= now() - make_interval(days => ${WINDOW_DAYS})`,
+        sql`${orders.status} = 'paid' and ${orders.paidAt} >= now() - make_interval(days => ${WINDOW_DAYS}) and ${EXTERNAL_ORDER}`,
       )
       .groupBy(sql`1`)
       .orderBy(sql`1`),
@@ -121,7 +130,7 @@ async function buildBiPayload() {
         value: sql<number>`coalesce(sum(${orders.amount}), 0)::int`,
       })
       .from(orders)
-      .where(sql`${orders.status} = 'paid'`)
+      .where(sql`${orders.status} = 'paid' and ${EXTERNAL_ORDER}`)
       .groupBy(orders.orderType)
       .orderBy(sql`2 desc`)
       .limit(8),
@@ -131,7 +140,9 @@ async function buildBiPayload() {
         value: sql<number>`count(*)::int`,
       })
       .from(visitLogs)
-      .where(sql`${visitLogs.createdAt} >= now() - make_interval(days => ${WINDOW_DAYS})`)
+      .where(
+        sql`${visitLogs.createdAt} >= now() - make_interval(days => ${WINDOW_DAYS}) and ${EXTERNAL_VISIT_OR_ADMIN}`,
+      )
       .groupBy(sql`1`)
       .orderBy(sql`2 desc`)
       .limit(6),
@@ -141,7 +152,9 @@ async function buildBiPayload() {
         uv: sql<number>`count(distinct coalesce(${visitLogs.sessionId}, ${visitLogs.ip}))::int`,
       })
       .from(visitLogs)
-      .where(sql`${visitLogs.createdAt} >= now() - make_interval(days => ${WINDOW_DAYS})`),
+      .where(
+        sql`${visitLogs.createdAt} >= now() - make_interval(days => ${WINDOW_DAYS}) and ${EXTERNAL_VISIT_OR_ADMIN}`,
+      ),
     dbRead
       .select({
         url: sql<string>`coalesce(${visitLogs.url}, '(unknown)')`,
@@ -150,7 +163,7 @@ async function buildBiPayload() {
       })
       .from(visitLogs)
       .where(
-        sql`${visitLogs.createdAt} >= now() - make_interval(days => ${WINDOW_DAYS}) and ${visitLogs.url} is not null`,
+        sql`${visitLogs.createdAt} >= now() - make_interval(days => ${WINDOW_DAYS}) and ${visitLogs.url} is not null and ${EXTERNAL_VISIT_OR_ADMIN}`,
       )
       .groupBy(sql`1`)
       .orderBy(sql`2 desc`)
@@ -163,7 +176,9 @@ async function buildBiPayload() {
         uv: sql<number>`count(distinct coalesce(${visitLogs.sessionId}, ${visitLogs.ip}))::int`,
       })
       .from(visitLogs)
-      .where(sql`${visitLogs.visitDate} >= ${recentDayKeys(WINDOW_DAYS)[0]}`)
+      .where(
+        sql`${visitLogs.visitDate} >= ${recentDayKeys(WINDOW_DAYS)[0]} and ${EXTERNAL_VISIT_OR_ADMIN}`,
+      )
       .groupBy(visitLogs.visitDate)
       .orderBy(visitLogs.visitDate),
     // 页面停留 TOP:取 page_time 事件按页面(label=路径)求均值,样本数为 0 的页面不出现
@@ -175,7 +190,7 @@ async function buildBiPayload() {
       })
       .from(analyticsEvents)
       .where(
-        sql`${analyticsEvents.event} = 'page_time' and ${analyticsEvents.createdAt} >= now() - make_interval(days => ${WINDOW_DAYS})`,
+        sql`${analyticsEvents.event} = 'page_time' and ${analyticsEvents.createdAt} >= now() - make_interval(days => ${WINDOW_DAYS}) and ${EXTERNAL_ANALYTICS}`,
       )
       .groupBy(sql`1`)
       .having(sql`count(${PAGE_TIME_SEC}) > 0`)
@@ -192,7 +207,9 @@ async function buildBiPayload() {
         uv: sql<number>`count(distinct coalesce(${visitLogs.sessionId}, ${visitLogs.ip}))::int`,
       })
       .from(visitLogs)
-      .where(sql`${visitLogs.createdAt} >= now() - make_interval(days => ${WINDOW_DAYS})`)
+      .where(
+        sql`${visitLogs.createdAt} >= now() - make_interval(days => ${WINDOW_DAYS}) and ${EXTERNAL_VISIT_OR_ADMIN}`,
+      )
       .groupBy(sql`1`)
       .orderBy(sql`count(*) desc`),
     // 访问面(前台/后台/登录页)占比:判据与监控大屏 scopeSplit 同一份投影
@@ -203,7 +220,9 @@ async function buildBiPayload() {
         uv: sql<number>`count(distinct coalesce(${visitLogs.sessionId}, ${visitLogs.ip}))::int`,
       })
       .from(visitLogs)
-      .where(sql`${visitLogs.createdAt} >= now() - make_interval(days => ${WINDOW_DAYS})`)
+      .where(
+        sql`${visitLogs.createdAt} >= now() - make_interval(days => ${WINDOW_DAYS}) and ${EXTERNAL_VISIT_OR_ADMIN}`,
+      )
       .groupBy(sql`1`)
       .orderBy(sql`count(*) desc`),
     // 地域 TOP(服务端按 IP 反查的 city):回答"这些人从哪来"
@@ -214,7 +233,9 @@ async function buildBiPayload() {
         uv: sql<number>`count(distinct coalesce(${visitLogs.sessionId}, ${visitLogs.ip}))::int`,
       })
       .from(visitLogs)
-      .where(sql`${visitLogs.createdAt} >= now() - make_interval(days => ${WINDOW_DAYS})`)
+      .where(
+        sql`${visitLogs.createdAt} >= now() - make_interval(days => ${WINDOW_DAYS}) and ${EXTERNAL_VISIT_OR_ADMIN}`,
+      )
       .groupBy(sql`1`)
       .orderBy(sql`count(*) desc`)
       .limit(6),

@@ -73,6 +73,7 @@ const listUsersQuerySchema = z.object({
 })
 import { buildResponseSchema, paginationQuerySchema } from '../utils/api-schemas.js'
 import { toSafeMoneyInt } from './admin/stats.js'
+import { notInternalUserSql } from '../services/external-business-scope.js'
 
 const listProjectsQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
@@ -794,24 +795,40 @@ export const adminRoutes: FastifyPluginAsync = async (server) => {
           db
             .select({ c: sql<number>`count(*)::int` })
             .from(users)
-            .where(gte(users.createdAt, todayStart)),
+            .where(and(gte(users.createdAt, todayStart), notInternalUserSql(users.id))),
           db
             .select({ c: sql<number>`count(*)::int` })
             .from(users)
-            .where(and(gte(users.createdAt, yesterdayStart), lt(users.createdAt, todayStart))),
+            .where(
+              and(
+                gte(users.createdAt, yesterdayStart),
+                lt(users.createdAt, todayStart),
+                notInternalUserSql(users.id),
+              ),
+            ),
           db
             .select({ total: sql<number>`coalesce(sum(amount), 0)::bigint` })
             .from(orders)
-            .where(and(eq(orders.status, 'paid'), gte(orders.createdAt, todayStart))),
+            .where(
+              and(
+                eq(orders.status, 'paid'),
+                gte(orders.createdAt, todayStart),
+                notInternalUserSql(orders.userId),
+              ),
+            ),
           db
             .select({ c: sql<number>`count(*)::int` })
             .from(projects)
-            .where(gte(projects.createdAt, todayStart)),
+            .where(and(gte(projects.createdAt, todayStart), notInternalUserSql(projects.userId))),
           db
             .select({ c: sql<number>`count(*)::int` })
             .from(projects)
             .where(
-              and(gte(projects.createdAt, yesterdayStart), lt(projects.createdAt, todayStart)),
+              and(
+                gte(projects.createdAt, yesterdayStart),
+                lt(projects.createdAt, todayStart),
+                notInternalUserSql(projects.userId),
+              ),
             ),
         ])
 
@@ -830,6 +847,7 @@ export const adminRoutes: FastifyPluginAsync = async (server) => {
               eq(orders.status, 'paid'),
               gte(orders.createdAt, yesterdayStart),
               lt(orders.createdAt, todayStart),
+              notInternalUserSql(orders.userId),
             ),
           )
         const yesterdayRevenue = Number(
