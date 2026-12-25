@@ -318,6 +318,42 @@ test('i18n-add-keys --zh-only：只写 zh-CN 的载荷可通过校验且不动�
     )
     assert.equal(strict.status, 2)
     assert.match(strict.stderr, /五语言必须齐备/)
+    const inline = spawnSync(
+      process.execPath,
+      [
+        ADD_KEYS_SCRIPT,
+        '--target=api',
+        '--key=i18nSyncTest.inlineZh',
+        '--zh=快捷中文',
+        '--dry-run',
+      ],
+      { cwd: REPO_ROOT, encoding: 'utf8' },
+    )
+    assert.equal(inline.status, 0, inline.stderr + inline.stdout)
+    assert.match(inline.stdout, /zh-only/)
+    assert.match(inline.stdout, /written=1/)
+    const missingZh = spawnSync(
+      process.execPath,
+      [ADD_KEYS_SCRIPT, '--target=api', '--key=i18nSyncTest.inlineZh', '--dry-run'],
+      { cwd: REPO_ROOT, encoding: 'utf8' },
+    )
+    assert.equal(missingZh.status, 2)
+    assert.match(missingZh.stderr, /成对提供/)
+    const bothSources = spawnSync(
+      process.execPath,
+      [
+        ADD_KEYS_SCRIPT,
+        '--keys',
+        payloadFile,
+        '--target=api',
+        '--key=i18nSyncTest.inlineZh',
+        '--zh=快捷中文',
+        '--dry-run',
+      ],
+      { cwd: REPO_ROOT, encoding: 'utf8' },
+    )
+    assert.equal(bothSources.status, 2)
+    assert.match(bothSources.stderr, /不能同时使用/)
   } finally {
     rmScratch(root)
   }
