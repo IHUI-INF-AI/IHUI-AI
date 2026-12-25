@@ -26954,7 +26954,9 @@
       "openWithSplit": "對比視圖打開",
       "openWithUnified": "合併視圖打開",
       "openInEditor": "在編輯器中打開",
-      "viewPullRequest": "查看拉取請求"
+      "viewPullRequest": "查看拉取請求",
+      "toggleFileList": "切換檔案列表",
+      "toggleFullscreen": "切換全螢幕"
     },
     "diffStats": {
       "commit": "提交變更",
@@ -38880,7 +38882,11 @@
     "saveFailed": "儲存課程失敗，請稍後重試",
     "deleteFailed": "刪除課程失敗，請稍後重試",
     "saveTermFailed": "儲存學期失敗，請稍後重試",
-    "saveClassFailed": "儲存班級失敗，請稍後重試"
+    "saveClassFailed": "儲存班級失敗，請稍後重試",
+    "prevWeek": "上一週",
+    "nextWeek": "下一週",
+    "prevMonth": "上一月",
+    "nextMonth": "下一月"
   },
   "eduHomework": {
     "aiGradingPrompt": "請以任課老師視角評閱這份學生作業，判斷完成度、正確性與表達質量。",
