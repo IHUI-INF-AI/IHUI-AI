@@ -12807,6 +12807,16 @@
       "conversationRequired": "No target group selected. Choose a group first.",
       "accountNotFound": "The account does not exist or is offline. Refresh the account list and try again.",
       "unknown": "Group action failed"
+    },
+    "userMarginFields": {
+      "fieldUserUuid": "User UUID",
+      "fieldTokenQuantity": "Total Tokens",
+      "fieldTokenFree": "Free Tokens",
+      "fieldAument": "Increment",
+      "fieldField1": "Extra Field 1",
+      "fieldField2": "Extra Field 2",
+      "fieldField3": "Extra Field 3",
+      "fieldCreatedTime": "Created At"
     }
   },
   "connectors": {

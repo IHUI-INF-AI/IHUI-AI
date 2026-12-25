@@ -12807,6 +12807,16 @@
       "conversationRequired": "缺少目標群，請先選擇要操作的群",
       "accountNotFound": "帳號不存在或已離線，請重新整理帳號列表後重試",
       "unknown": "群動作失敗"
+    },
+    "userMarginFields": {
+      "fieldUserUuid": "使用者UUID",
+      "fieldTokenQuantity": "Token總量",
+      "fieldTokenFree": "免費Token",
+      "fieldAument": "增量",
+      "fieldField1": "擴充欄位1",
+      "fieldField2": "擴充欄位2",
+      "fieldField3": "擴充欄位3",
+      "fieldCreatedTime": "建立時間"
     }
   },
   "connectors": {

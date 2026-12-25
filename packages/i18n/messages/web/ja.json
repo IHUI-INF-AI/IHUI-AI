@@ -12837,6 +12837,16 @@
       "conversationRequired": "対象グループがありません。操作するグループを選択してください。",
       "accountNotFound": "アカウントが存在しないかオフラインです。アカウント一覧を更新して再試行してください。",
       "unknown": "グループ操作に失敗しました"
+    },
+    "userMarginFields": {
+      "fieldUserUuid": "ユーザーUUID",
+      "fieldTokenQuantity": "Token 合計",
+      "fieldTokenFree": "無料 Token",
+      "fieldAument": "増分",
+      "fieldField1": "拡張フィールド1",
+      "fieldField2": "拡張フィールド2",
+      "fieldField3": "拡張フィールド3",
+      "fieldCreatedTime": "作成日時"
     }
   },
   "connectors": {
