@@ -22,6 +22,7 @@ import {
   generateReturn,
   getReturn,
   runReturnAutoCheck,
+  submitReturn,
 } from './filing-return-service.js'
 import type { AutoCheckFinding } from './filing-return-auto-check.js'
 import { autoCheckBriefOf, type FinTaxAutoCheckBrief } from './filing-automation-service.js'
@@ -93,6 +94,27 @@ export interface AiReturnReviewResult {
 
 const inFlight = new Map<string, Promise<AiReturnGenerateResult>>()
 const reviewInFlight = new Map<string, Promise<AiReturnReviewResult>>()
+const submitReviewInFlight = new Map<string, Promise<AiReturnSubmitResult>>()
+
+export interface AiReturnSubmitFailureItem {
+  returnId: string
+  taskId: string
+  taxType: string
+  taxTypeName: string
+  period: string
+  formName: string
+  version: number
+  errorCode?: string
+  message: string
+}
+
+export interface AiReturnSubmitResult {
+  today: string
+  dueDate: string | null
+  scanned: number
+  submitted: AiReturnResultItem[]
+  failed: AiReturnSubmitFailureItem[]
+}
 
 function messageOf(error: unknown): string {
   if (error instanceof Error && error.message.trim()) return error.message
@@ -299,5 +321,112 @@ async function runReviewCurrentReturns(params: {
     warned,
     failed: items.length - passed,
     items,
+  }
+}
+
+/**
+ * 把「本期」复核后的草稿/被驳回申报表逐张提交复核（draft/rejected → submitted）。
+ * 复用 submitReturn 自带自动复核门禁；不直接向税局报送，也不扣款。
+ * 调用方（页面）必须在用户明确确认后才发起；每张表独立成败，失败不影响其他表。
+ */
+export async function submitCurrentReturnsForReview(params: {
+  clientId: string
+  userId?: string | null | undefined
+  today?: string | undefined
+}): Promise<AiReturnSubmitResult> {
+  const existing = submitReviewInFlight.get(params.clientId)
+  if (existing) return existing
+  const run = runSubmitCurrentReturns(params).finally(() => {
+    submitReviewInFlight.delete(params.clientId)
+  })
+  submitReviewInFlight.set(params.clientId, run)
+  return run
+}
+
+async function runSubmitCurrentReturns(params: {
+  clientId: string
+  userId?: string | null | undefined
+  today?: string | undefined
+}): Promise<AiReturnSubmitResult> {
+  const today = params.today ?? ymd(new Date())
+  await getClient(params.clientId)
+  const taskResult = await listFilingTasks({
+    clientId: params.clientId,
+    includeCompleted: false,
+    limit: 200,
+  })
+  const filingWindow = selectActionableFilingTasks(taskResult.list, today)
+  const taskIds = filingWindow.tasks.map((t) => t.id)
+  if (taskIds.length === 0) {
+    return {
+      today,
+      dueDate: filingWindow.dueDate,
+      scanned: 0,
+      submitted: [],
+      failed: [],
+    }
+  }
+
+  const rows = await db
+    .select()
+    .from(finFilingReturn)
+    .where(
+      and(
+        eq(finFilingReturn.clientId, params.clientId),
+        inArray(finFilingReturn.taskId, taskIds),
+        inArray(finFilingReturn.status, ['draft', 'rejected']),
+      ),
+    )
+  const sorted = [...rows].sort(
+    (a, b) =>
+      a.period.localeCompare(b.period) ||
+      a.taxType.localeCompare(b.taxType) ||
+      a.formCode.localeCompare(b.formCode),
+  )
+
+  const submitted: AiReturnResultItem[] = []
+  const failed: AiReturnSubmitFailureItem[] = []
+  for (const row of sorted) {
+    const base = {
+      returnId: row.id,
+      taskId: row.taskId,
+      taxType: row.taxType,
+      taxTypeName: taxTypeLabel(row.taxType),
+      period: row.period,
+      formName: row.formName,
+      version: row.version,
+    }
+    try {
+      const saved = await submitReturn({
+        id: row.id,
+        userId: params.userId ?? undefined,
+      })
+      submitted.push({
+        taskId: saved.taskId,
+        taxType: saved.taxType,
+        taxTypeName: taxTypeLabel(saved.taxType),
+        period: saved.period,
+        returnId: saved.id,
+        formCode: saved.formCode,
+        formName: saved.formName,
+        version: saved.version,
+        status: saved.status,
+        autoCheck: autoCheckBriefOf(saved.payload),
+      })
+    } catch (error) {
+      failed.push({
+        ...base,
+        ...(error instanceof AppError ? { errorCode: error.errorCode } : {}),
+        message: messageOf(error),
+      })
+    }
+  }
+
+  return {
+    today,
+    dueDate: filingWindow.dueDate,
+    scanned: sorted.length,
+    submitted,
+    failed,
   }
 }
