@@ -23,7 +23,7 @@ import Loading from '../components/common/Loading'
 import { createDateFormatter } from '@ihui/shared/utils/date-format'
 
 /**
- * 我的试卷 —— 对齐 web /student/papers。
+ * 我的试卷 —— 对齐 web /learn/me/papers。
  * 契约实读自 apps/api/src/routes/edu-public.ts:559-585 与 db/edu-extended-queries.ts:337-353:
  *   GET /edu/my-papers?page&pageSize(分页,投影 eduUploadedPapers 全列)
  *   POST /edu/papers { paperTitle 1-200, paperUrl?≤512, courseId?(uuid) } → { paper }

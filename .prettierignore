@@ -126,3 +126,9 @@ benchmarks/agent-capability/baseline/baseline.json
 # 都不同,直接顶穿 union-converge --resolve 的行级零丢失断言(本侧独有行重数不得减少),
 # 2026-11-12 实测把第二轮收敛逼成结构性死锁。格式化对这份机器快照没有价值,对归并可比性有破坏。
 scripts/data/service-inventory.json
+
+# 边缘构建产物(由 build-edge-js-bundles.mjs 与 gen-route-i18n-map.mjs 写盘的紧凑/单空格机器清单):
+# 格式以生成器为准,纳入格式门禁每次改动都会被整体重排成数百 KB 纯格式 diff ⇒ 不纳入源码格式门禁。
+deploy/win/public-edge/css-bundles/manifest.json
+deploy/win/public-edge/js-bundles/manifest.json
+deploy/win/public-edge/i18n-trim/app-keys.json
