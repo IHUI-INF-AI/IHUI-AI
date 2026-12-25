@@ -48,7 +48,30 @@ interface SseSessionMeta {
   createdAt: number
   /** F-286:会话归属标识(与 registry 的 session.owner 一致),供迟到清理复核。 */
   owner?: string
+  /**
+   * 流类型(2026-12-25):platform=走 ai-service 的常规流(steer 转发给
+   * `/llm/complete/stream/{id}/steer`);pool=网关直转号池流(无 ai-service 会话,
+   * steer 入队由 streamPoolChat 在轮次边界自行拉取注入)。缺省按 platform 处理。
+   */
+  kind?: 'platform' | 'pool'
 }
+
+/** 号池流的待注入引导条目。 */
+export interface SsePoolSteerItem {
+  /** 入队时刻(ISO 串;回执帧 timestamp 与撤回定位共用) */
+  queuedAt: string
+  text: string
+  /** guide=可中途补充;control=设置轮(与 ai-service 同义,缺省 guide) */
+  kind?: string
+}
+
+/** 入队结果:ok=已入队(queued=当前队列长度);full=队列满;missing=流不存在/已结束。 */
+export type EnqueuePoolSteerResult =
+  | { ok: true; queued: number }
+  | { ok: false; reason: 'full' | 'missing' }
+
+/** 单流引导队列上限(与 ai-service `_STEER_QUEUE_LIMIT` 对齐)。 */
+export const MAX_POOL_STEER_ITEMS = 8
 
 /** abort 广播消息(频道 payload)。 */
 interface SseAbortBroadcast {
@@ -83,6 +106,10 @@ export interface SseStateStore {
   deleteSessionMeta(replayKey: string, expectedOwner?: string): void
   fetchSessionMeta(replayKey: string): Promise<SseSessionMeta | null>
 
+  // —— 号池流引导队列(2026-12-25;memory 进程内,redis 跨副本共享) ——
+  enqueuePoolSteer(replayKey: string, item: SsePoolSteerItem): Promise<EnqueuePoolSteerResult>
+  drainPoolSteer(replayKey: string): Promise<SsePoolSteerItem[]>
+
   // —— abort 广播(memory 实现下无远端,no-op) ——
   publishAbort(broadcast: SseAbortBroadcast): void
   /** 订阅远端 abort(绑定层注入本地执行回调;幂等,重复调用覆盖)。 */
@@ -100,6 +127,8 @@ class MemorySseStateStore implements SseStateStore {
   readonly backend = 'memory' as const
   /** 进程内元数据镜像(单副本场景仅保接口完整性;跨副本需求由 Redis 实现满足) */
   private readonly metaByReplayKey = new Map<string, SseSessionMeta>()
+  /** 号池流引导队列(单副本场景进程内即可;跨副本由 Redis List 共享) */
+  private readonly poolSteerByReplayKey = new Map<string, SsePoolSteerItem[]>()
 
   registerStream(replayKey: string, owner?: string): void {
     registerStream(replayKey, owner ?? null)
@@ -126,10 +155,30 @@ class MemorySseStateStore implements SseStateStore {
     // F-286:迟到清理不得删掉同 key 新会话的元数据
     if (expectedOwner !== undefined && cur?.owner !== expectedOwner) return
     this.metaByReplayKey.delete(replayKey)
+    this.poolSteerByReplayKey.delete(replayKey)
   }
 
   async fetchSessionMeta(replayKey: string): Promise<SseSessionMeta | null> {
     return this.metaByReplayKey.get(replayKey) ?? null
+  }
+
+  async enqueuePoolSteer(
+    replayKey: string,
+    item: SsePoolSteerItem,
+  ): Promise<EnqueuePoolSteerResult> {
+    if (!this.metaByReplayKey.has(replayKey)) return { ok: false, reason: 'missing' }
+    const queue = this.poolSteerByReplayKey.get(replayKey) ?? []
+    if (queue.length >= MAX_POOL_STEER_ITEMS) return { ok: false, reason: 'full' }
+    queue.push(item)
+    this.poolSteerByReplayKey.set(replayKey, queue)
+    return { ok: true, queued: queue.length }
+  }
+
+  async drainPoolSteer(replayKey: string): Promise<SsePoolSteerItem[]> {
+    const queue = this.poolSteerByReplayKey.get(replayKey)
+    if (!queue || queue.length === 0) return []
+    this.poolSteerByReplayKey.delete(replayKey)
+    return queue
   }
 
   /** 单副本无远端:广播即本地执行(本地执行由绑定层 abortConversationStreams 完成),无订阅对象。 */
@@ -143,6 +192,7 @@ class MemorySseStateStore implements SseStateStore {
 
   dispose(): void {
     this.metaByReplayKey.clear()
+    this.poolSteerByReplayKey.clear()
   }
 }
 
@@ -160,6 +210,8 @@ const REDIS_META_TTL_SEC = 600
 const KEY_PREFIX = 'sse:'
 const REPLAY_KEY = (replayKey: string) => `${KEY_PREFIX}replay:${replayKey}`
 const SESSION_KEY = (replayKey: string) => `${KEY_PREFIX}session:${replayKey}`
+/** 号池流引导队列(Redis List;与 SESSION_KEY 同生命周期)。 */
+const POOL_STEER_KEY = (replayKey: string) => `${KEY_PREFIX}pool-steer:${replayKey}`
 /** abort 广播频道(专用订阅连接,与命令连接隔离)。 */
 const ABORT_CHANNEL = `${KEY_PREFIX}abort`
 
@@ -296,7 +348,7 @@ class RedisSseStateStore implements SseStateStore {
         // F-286:远端元数据已被新会话覆盖时静默跳过
         if (meta.owner !== expectedOwner) return
       }
-      await redis.del(key)
+      await redis.del(key, POOL_STEER_KEY(replayKey))
     })
   }
 
@@ -306,6 +358,51 @@ class RedisSseStateStore implements SseStateStore {
       return raw ? (JSON.parse(raw) as SseSessionMeta) : null
     } catch {
       return null
+    }
+  }
+
+  async enqueuePoolSteer(
+    replayKey: string,
+    item: SsePoolSteerItem,
+  ): Promise<EnqueuePoolSteerResult> {
+    try {
+      const redis = this.getRedis()
+      // 流已收尾(会话元数据已删)后不再入队,避免残留条目等 TTL 自然过期
+      const alive = await redis.exists(SESSION_KEY(replayKey))
+      if (!alive) return { ok: false, reason: 'missing' }
+      const key = POOL_STEER_KEY(replayKey)
+      const len = await redis.llen(key)
+      if (len >= MAX_POOL_STEER_ITEMS) return { ok: false, reason: 'full' }
+      await redis.rpush(key, JSON.stringify(item))
+      await redis.expire(key, REDIS_META_TTL_SEC)
+      return { ok: true, queued: len + 1 }
+    } catch {
+      return { ok: false, reason: 'missing' }
+    }
+  }
+
+  async drainPoolSteer(replayKey: string): Promise<SsePoolSteerItem[]> {
+    try {
+      const redis = this.getRedis()
+      const key = POOL_STEER_KEY(replayKey)
+      // LRANGE + DEL 放进同一事务,避免两个副本同时拉取到同一批引导导致重复注入
+      const tx = await redis.multi().lrange(key, 0, -1).del(key).exec()
+      const rawList = (tx?.[0]?.[1] as string[] | undefined) ?? []
+      if (!Array.isArray(rawList) || rawList.length === 0) return []
+      const items: SsePoolSteerItem[] = []
+      for (const raw of rawList) {
+        try {
+          const item = JSON.parse(raw) as SsePoolSteerItem
+          if (item && typeof item.text === 'string' && typeof item.queuedAt === 'string') {
+            items.push(item)
+          }
+        } catch {
+          /* 损坏条目跳过 */
+        }
+      }
+      return items
+    } catch {
+      return []
     }
   }
 
