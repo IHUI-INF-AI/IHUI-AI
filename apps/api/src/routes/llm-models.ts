@@ -170,7 +170,7 @@ export async function attachPointsMultiplier(
     const effective = applyPromotionToMultiplier(
       base,
       promo?.discountMultiplier,
-      lookupTokenCostPer1k(tokenCostPer1k, id, displayName),
+      lookupTokenCostPer1k(tokenCostPer1k, id, displayName, provider),
     )
     return {
       ...obj,
@@ -457,8 +457,9 @@ export const llmModelsRoutes: FastifyPluginAsync = async (server) => {
       const items: AiModelInfoItem[] = sorted.map((m) => {
         // G-726(2026-09-29):三态判定。'unknown' = 本轮未取到健康度 ⇒ **省略 available 字段**,
         // 既不显示"可用"也不显示"不可用";另两态照旧给布尔(与改动前同形)。
+        const provider = inferProviderCode(m.modelCode, m.code, m.name)
         const availability = resolveProviderAvailability(
-          inferProviderCode(m.modelCode, m.code, m.name),
+          provider,
           health,
         )
         const modelKey = m.modelCode ?? m.code ?? m.name
@@ -470,7 +471,7 @@ export const llmModelsRoutes: FastifyPluginAsync = async (server) => {
         const effectiveMultiplier = applyPromotionToMultiplier(
           baseMultiplier,
           promo?.discountMultiplier,
-          lookupTokenCostPer1k(tokenCostPer1k, modelKey, m.name),
+          lookupTokenCostPer1k(tokenCostPer1k, modelKey, m.name, provider),
         )
         return {
           id: m.id,
@@ -536,7 +537,12 @@ export const llmModelsRoutes: FastifyPluginAsync = async (server) => {
       }
 
       const modelKey = m.modelCode ?? m.code ?? m.name
-      const detail = await getEffectivePointsMultiplierDetail(modelKey)
+      const detail = await getEffectivePointsMultiplierDetail(
+        modelKey,
+        m.name,
+        undefined,
+        inferProviderCode(m.modelCode, m.code, m.name),
+      )
       const item: AiModelInfoItem = {
         id: m.id,
         name: m.name,
