@@ -9,9 +9,9 @@ import { sql, type SQL, type SQLWrapper } from 'drizzle-orm'
 
 export const INTERNAL_TEST_USERNAME_PATTERN = '^(e2e|test_e2e|zz-e2e|vshot|rt-local-bench)'
 
-/** 该用户不是内部账号（系统管理员或开发测试账号）。 */
+/** 该用户不是内部账号（系统管理员、任意后台管理员角色或开发测试账号）。 */
 export function notInternalUserSql(userIdColumn: SQLWrapper): SQL {
-  return sql`not exists (select 1 from users u where u.id = ${userIdColumn} and (u.is_system_admin = true or lower(coalesce(u.username, '')) ~ ${INTERNAL_TEST_USERNAME_PATTERN}))`
+  return sql`not exists (select 1 from users u where u.id = ${userIdColumn} and (u.is_system_admin = true or coalesce(u.role_id, 0) >= 1 or lower(coalesce(u.username, '')) ~ ${INTERNAL_TEST_USERNAME_PATTERN}))`
 }
 
 /** llm_call_logs 对外业务调用条件（不带前置 and，供 Drizzle where(and(...)) 与别名查询复用）。 */

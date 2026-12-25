@@ -1019,6 +1019,7 @@ export function buildLiveInternalComputeSql(range: Pick<LiveProfitRange, 'sinceI
         and (
           coalesce(l.metadata->>'internalTest', '') = 'true'
           or coalesce(u.is_system_admin, false) = true
+          or coalesce(u.role_id, 0) >= 1
           or lower(coalesce(u.username, '')) ~ ${INTERNAL_TEST_USERNAME_PATTERN}
         )
     ),
@@ -1035,6 +1036,7 @@ export function buildLiveInternalComputeSql(range: Pick<LiveProfitRange, 'sinceI
         and (
           coalesce(r.metadata::jsonb->>'internalTest', '') = 'true'
           or coalesce(u.is_system_admin, false) = true
+          or coalesce(u.role_id, 0) >= 1
           or lower(coalesce(u.username, '')) ~ ${INTERNAL_TEST_USERNAME_PATTERN}
         )
     )
