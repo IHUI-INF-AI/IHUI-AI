@@ -927,7 +927,7 @@ fn p_f64(params: &Value, key: &str) -> Option<f64> {
 
 /// 把 JS 求值结果解析成 JSON。WebView2 对 `ExecuteScript` 的返回是"结果值的 JSON 文本";
 /// 若脚本返回的是字符串(例如二次 stringify),再解一层,避免调用方拿到 `"\"{...}\""`.
-fn parse_script_result(raw: &str) -> Result<Value, String> {
+pub(crate) fn parse_script_result(raw: &str) -> Result<Value, String> {
     let value: Value = serde_json::from_str(raw)
         .map_err(|e| format!("脚本返回值不是合法 JSON: {e}(原始前 200 字:{})", truncate(raw, 200)))?;
     if let Value::String(inner) = &value {
