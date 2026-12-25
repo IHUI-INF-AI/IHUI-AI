@@ -33,7 +33,7 @@ const FIVE = [1, 2, 3, 4, 5].map((rank) => ({
   id: 'u' + rank,
   rank,
   nickname: '用户' + rank,
-  score: 1000 - rank * 10,
+  points: 1000 - rank * 10,
 }))
 
 function makeWrapper() {
@@ -45,7 +45,7 @@ function makeWrapper() {
 
 beforeEach(() => {
   fetchApiMock.mockReset()
-  fetchApiMock.mockResolvedValue({ success: true, data: FIVE })
+  fetchApiMock.mockResolvedValue({ success: true, data: { list: FIVE, period: 'week' } })
 })
 
 afterEach(cleanup)
@@ -55,7 +55,7 @@ describe('排行榜页（Web 原生）', () => {
     render(React.createElement(RankingPageClient), { wrapper: makeWrapper() })
 
     await waitFor(() => expect(screen.getByText('用户1')).toBeTruthy())
-    expect(fetchApiMock).toHaveBeenCalledWith('/api/ranking?range=week')
+    expect(fetchApiMock).toHaveBeenCalledWith('/api/ranking/users?period=week&limit=50')
     expect(screen.getByText('用户5')).toBeTruthy()
     expect(screen.getByText('990')).toBeTruthy()
     expect(screen.getByText('4')).toBeTruthy()
@@ -69,6 +69,6 @@ describe('排行榜页（Web 原生）', () => {
     const monthTab = screen.getByRole('tab', { name: 'range.month' })
     fireEvent.mouseDown(monthTab, { button: 0 })
     fireEvent.click(monthTab)
-    await waitFor(() => expect(fetchApiMock).toHaveBeenCalledWith('/api/ranking?range=month'))
+    await waitFor(() => expect(fetchApiMock).toHaveBeenCalledWith('/api/ranking/users?period=month&limit=50'))
   })
 })
