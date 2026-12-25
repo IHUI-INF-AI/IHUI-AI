@@ -42,6 +42,7 @@
     "end_turn": "end",
     "env_init": "env_init",
     "excel_aggregate": "mcp",
+    "excel_edit": "mcp",
     "excel_filter_write": "mcp",
     "excel_read": "mcp",
     "excel_report": "mcp",

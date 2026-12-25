@@ -9118,7 +9118,11 @@
       "issuesOnly": "문제만 보기",
       "emptyFiltered": "필터 조건에 맞는 페이지가 없습니다.",
       "emptyResultA": "표시할 점검 결과가 아직 없습니다. 게시된 페이지에",
-      "emptyResultB": " 형태의 spec이 없거나 아직 점검이 실행되지 않았습니다."
+      "emptyResultB": " 형태의 spec이 없거나 아직 점검이 실행되지 않았습니다.",
+      "intervalDisabled": "미사용",
+      "intervalMinutes": "{n}분",
+      "intervalSeconds": "{n}초",
+      "intervalMilliseconds": "{n}ms"
     },
     "genUiAuditLedger": {
       "statusOk": "일치",
@@ -9170,7 +9174,11 @@
       "issuesOnly": "이상만 보기",
       "emptyNoData": "아직 감사 이벤트나 원장 파일이 없습니다.",
       "emptyNoIssues": "이상이 있는 원장이 없습니다.",
-      "footnote": "로컬 원장과 PostgreSQL은 서로 다른 저장소입니다. DB 이벤트만 삭제하면 「원장 선행」으로 표시됩니다. 하지만 API 호스트 파일 시스템에 접근할 수 있는 사람은 원장도 함께 삭제할 수 있으므로 외부 WORM이 아닙니다."
+      "footnote": "로컬 원장과 PostgreSQL은 서로 다른 저장소입니다. DB 이벤트만 삭제하면 「원장 선행」으로 표시됩니다. 하지만 API 호스트 파일 시스템에 접근할 수 있는 사람은 원장도 함께 삭제할 수 있으므로 외부 WORM이 아닙니다.",
+      "intervalDisabled": "미사용",
+      "intervalMinutes": "{n}분",
+      "intervalSeconds": "{n}초",
+      "intervalMilliseconds": "{n}ms"
     },
     "relayPrivacyMask": {
       "actionMask": "플레이스홀더 치환",
@@ -12855,6 +12863,39 @@
       "fieldWeight": "가중치",
       "fieldCreator": "작성자",
       "fieldCreatedAt": "생성 시간"
+    },
+    "memberLevelFields": {
+      "fieldId": "ID",
+      "fieldTitle": "제목",
+      "fieldLevel": "등급",
+      "fieldRemark": "비고",
+      "fieldProgress": "진행도",
+      "fieldModel1": "모델 1",
+      "fieldModel2": "모델 2",
+      "fieldCreator": "작성자",
+      "fieldCreatedTime": "생성 시간",
+      "fieldUserId": "사용자 ID",
+      "fieldOpenId": "openId",
+      "fieldVipId": "VIP ID"
+    },
+    "genUiAi": {
+      "roleAdmin": "관리자",
+      "copyFailed": "복사하지 못했습니다(브라우저가 클립보드 쓰기를 허용하지 않음). 아래 미리보기를 전체 선택해 직접 복사하세요.",
+      "provenanceManual": "수동 게시",
+      "provenanceAiGenerate": "AI 생성",
+      "provenanceAiRevise": "AI 수정",
+      "sampleLine1": "시스템 매개변수 관리 페이지 만들기(테이블 sys_config, 기본 키 config_id).",
+      "sampleLine2": "목록 열: config_key(코드 글꼴), config_value(초과 시 말줄임), config_type(badge), remark.",
+      "sampleLine3": "상단에 config_type 별 탭 필터(client): string / number / boolean / json.",
+      "sampleLine4": "폼 필드: config_key(필수), config_value(필수, textarea), config_type(select: string/number/boolean/json), remark(textarea, 두 열 차지).",
+      "sampleLine5": "새로 만들기, 편집, 삭제 허용; 삭제 시 두 번 확인.",
+      "variantDraft": "초안",
+      "variantPublished": "게시됨",
+      "publishRecord": "게시 시 기록: {source} · {actor}"
+    },
+    "genUi": {
+      "roleAdmin": "관리자",
+      "jsonParseFailed": "JSON 파싱 실패"
     }
   },
   "connectors": {

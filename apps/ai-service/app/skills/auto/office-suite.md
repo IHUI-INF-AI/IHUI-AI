@@ -6,9 +6,9 @@
 
 ---
 name: office-suite
-description: Office 成品工具套件：读 Excel/CSV、分组统计、一键多页报表、筛选另存、生成或更新 Excel、读 Word、原地改 Word、生成 Word、读 PPT、原地改 PPT、生成 PPT、一键复盘 PPT、生成图表 PNG、读 PDF 文本与表格、批量读 PDF 并抽发票字段。需要产出可打开的 xlsx/docx/pptx/png、修改已有 Office 文件或从 PDF/Excel 取数时使用；飞书云文档/云表格请用 feishu-office，不要混用。
+description: Office 成品工具套件：读 Excel/CSV、分组统计、一键多页报表、筛选另存、生成或更新 Excel、原地改 Excel 单元格与行列、读 Word、原地改 Word、生成 Word、读 PPT、原地改 PPT、生成 PPT、一键复盘 PPT、生成图表 PNG、读 PDF 文本与表格、批量读 PDF 并抽发票字段。需要产出可打开的 xlsx/docx/pptx/png、修改已有 Office 文件或从 PDF/Excel 取数时使用；飞书云文档/云表格请用 feishu-office，不要混用。
 allowed-tools: excel_read, excel_aggregate, word_read, ppt_read, pdf_read, pdf_batch_read
-version: 1.5.0
+version: 1.6.0
 ---
 
 # Office 成品工具
@@ -18,7 +18,7 @@ version: 1.5.0
 ## 什么时候用
 
 - 用户给一个 `.xlsx/.xlsm/.csv`，要读表头、数据、公式或做汇总。
-- 用户要把统计结果、对账表、台账写成新的 `.xlsx`。
+- 用户要把统计结果、对账表、台账写成新的 `.xlsx`，或在已有 `.xlsx` 上改单元格、增删行列与工作表。
 - 用户要生成合同、报告、纪要等 `.docx`，或在已有 `.docx` 上改段落、改表格。
 - 用户要生成经营复盘、汇报等 `.pptx`，或在已有 `.pptx` 上改文字、改表格、调页序。
 - 用户要把一组数据画成柱状图、折线图或饼图。
@@ -30,6 +30,7 @@ version: 1.5.0
 - 读 Word：`word_read`，参数 `path`，可选 `include_tables`、`max_chars`。返回非空段落（带 `index`）、样式、表格和正文；按公司模板写合同/报告前先读模板，不要凭空猜格式。
 - 改 Word：`word_edit`，参数 `path` 与 `operations`，可替换/插入/删除/追加段落，改表格单元格或追加表格行；段落 `index` 只数非空段落，与 `word_read` 一致。会直接改原文件，调用前先读清结构。
 - 写 Excel：`excel_write`，参数 `path` 与 `rows` 二维数组；多表用 `sheets`。字符串以 `=` 开头会写成公式；金额列用 `money_columns` 套两位小数。
+- 改 Excel：`excel_edit`，参数 `path` 与 `operations`，可改单个单元格（`set_cell`，可带 `number_format`）、单元格样式（`set_cell_style`：加粗/斜体/字体色/底色/对齐/换行）、区域（`set_range` 配二维 `values`）、合并/取消合并、列宽行高、插入/删除行列、增删改名工作表；仅支持 `.xlsx/.xlsm`，会直接改原文件。插入/删除行列不会自动改写公式引用，涉及公式需随后用 `set_cell` 更新。
 - 生成 Word：`word_create`，参数 `path`、`title`、`blocks`。块类型支持 `heading`、`paragraph`、`bullet`、`numbered`、`table`、`page_break`。
 - 读 PPT：`ppt_read`，参数 `path`。返回每页 `slide` 索引、形状 `shape` 索引/类型/文字或表格，以及备注；改已有 PPT 前先读它。
 - 改 PPT：`ppt_edit`，参数 `path` 与 `operations`，可改文本框、表格单元格、备注，删除或移动幻灯片；文本框按换行分段并保留首段字体和项目符号。会直接改原文件，调用前先 `ppt_read`。
@@ -43,7 +44,7 @@ version: 1.5.0
 
 ## 执行顺序
 
-- 先读后写：改已有工作簿先 `excel_read` 读清表头和范围，再用 `excel_write` 的 `mode=update`；改已有 Word/PPT 先 `word_read`/`ppt_read` 读清 `index`/`slide`/`shape`，再用 `word_edit`/`ppt_edit` 批量改；不要盲覆盖。
+- 先读后写：改已有工作簿先 `excel_read` 读清表头和范围；整表追加用 `excel_write` 的 `mode=update`，精确改单元格/行列/工作表用 `excel_edit`；改已有 Word/PPT 先 `word_read`/`ppt_read` 读清 `index`/`slide`/`shape`，再用 `word_edit`/`ppt_edit` 批量改；不要盲覆盖。
 - 超过 500 行的台账先用 `excel_aggregate` 或 `excel_report`，不要逐行读；需要明细时传 `detail=true` 或 `filters`。
 - 新建工作簿默认拒绝覆盖；确认覆盖已有文件必须显式传 `overwrite=true`。
 - 做 PPT 需要图表时，优先 `ppt_report` 在 `pages[].chart` 里一次生成；只有已有 PNG 或要单独复用图表时才用 `chart_create` + `ppt_create`。不要把图表数据直接写成文字代替图。
@@ -64,6 +65,6 @@ version: 1.5.0
 - 所有路径必须在工作区白名单内；拒绝读取 `.env`、密钥、凭据文件。
 - 写文件先写临时件再原子替换，避免留下半截文档。
 - 不在文档里写入与任务无关的密钥、连接器 token、内部口令。
-- `allowed-tools` 声明 `excel_read`、`excel_aggregate`、`word_read`、`ppt_read`、`pdf_read`、`pdf_batch_read` 六个只读入口；`word_edit`、`ppt_edit` 与产出工具不在授权名单里，由工具调用链按工作区写权限与审批门执行。
-- 原地编辑工具（`word_edit`/`ppt_edit`）任一操作校验失败即整批不落盘，原文件保持不变；`ppt_edit` 至少保留一页。
+- `allowed-tools` 声明 `excel_read`、`excel_aggregate`、`word_read`、`ppt_read`、`pdf_read`、`pdf_batch_read` 六个只读入口；`excel_edit`、`word_edit`、`ppt_edit` 与产出工具不在授权名单里，由工具调用链按工作区写权限与审批门执行。
+- 原地编辑工具（`excel_edit`/`word_edit`/`ppt_edit`）任一操作校验失败即整批不落盘，原文件保持不变；`ppt_edit` 至少保留一页，`excel_edit` 至少保留一张工作表。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

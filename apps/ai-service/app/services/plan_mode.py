@@ -168,6 +168,7 @@ _WRITE_OR_EXEC_TOOLS: frozenset[str] = frozenset(
         "feishu_message_send",
         # Office 产出入口(2026-12-01):会写本地文件,计划/询问模式不得直接执行。
         "excel_write",
+        "excel_edit",
         "excel_report",
         "excel_filter_write",
         "word_create",

@@ -9,11 +9,12 @@ import type { PageSpecSource } from '@/gen-ui/spec/store'
 
 export function parseJson(
   text: string,
+  fallback: string,
 ): { ok: true; value: unknown } | { ok: false; error: string } {
   try {
     return { ok: true, value: JSON.parse(text) }
   } catch (error) {
-    return { ok: false, error: toFriendlyOr(error, 'JSON 解析失败') }
+    return { ok: false, error: toFriendlyOr(error, fallback) }
   }
 }
 
@@ -50,11 +51,14 @@ export function formatGenUiTime(value: string | null): string {
 }
 
 /** 巡检间隔：按分钟/秒/毫秒选择最易读的整数单位。 */
-export function formatGenUiInterval(ms: number): string {
-  if (ms <= 0) return '未启用'
-  if (ms % 60_000 === 0) return `${ms / 60_000} 分钟`
-  if (ms % 1_000 === 0) return `${ms / 1_000} 秒`
-  return `${ms} 毫秒`
+export function formatGenUiInterval(
+  ms: number,
+  t: (key: string, values?: Record<string, number>) => string,
+): string {
+  if (ms <= 0) return t('intervalDisabled')
+  if (ms % 60_000 === 0) return t('intervalMinutes', { n: ms / 60_000 })
+  if (ms % 1_000 === 0) return t('intervalSeconds', { n: ms / 1_000 })
+  return t('intervalMilliseconds', { n: ms })
 }
 
 /** 巡检耗时：1 秒内显示毫秒，否则保留一位小数的秒。 */

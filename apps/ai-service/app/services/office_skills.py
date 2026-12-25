@@ -7,6 +7,7 @@
 
 把模型最容易做砸的 Office 任务收窄成固定入口：
 - excel_read / excel_write：xlsx/xlsm/csv 读写，支持公式、金额格式与多工作表。
+- excel_edit：原地编辑已有 xlsx/xlsm 的单元格、样式、合并、行列增删、尺寸与工作表增删改名。
 - word_create / word_edit：按结构化 blocks 生成 docx，或原地修改已有 docx 的段落与表格。
 - ppt_read / ppt_edit：读取已有 pptx 的页与文本框，或原地修改文本、表格、备注与页序。
 - ppt_create：按结构化 slides 生成 16:9 pptx，支持要点/表格/配图/备注。
@@ -49,6 +50,7 @@ logger = logging.getLogger(__name__)
 EXCEL_READ_TOOL = "excel_read"
 EXCEL_AGGREGATE_TOOL = "excel_aggregate"
 EXCEL_WRITE_TOOL = "excel_write"
+EXCEL_EDIT_TOOL = "excel_edit"
 EXCEL_REPORT_TOOL = "excel_report"
 EXCEL_FILTER_TOOL = "excel_filter_write"
 WORD_CREATE_TOOL = "word_create"
@@ -73,6 +75,7 @@ OFFICE_READ_TOOLS: tuple[str, ...] = (
 )
 OFFICE_WRITE_TOOLS: tuple[str, ...] = (
     EXCEL_WRITE_TOOL,
+    EXCEL_EDIT_TOOL,
     EXCEL_REPORT_TOOL,
     EXCEL_FILTER_TOOL,
     WORD_CREATE_TOOL,
@@ -85,6 +88,7 @@ OFFICE_WRITE_TOOLS: tuple[str, ...] = (
 OFFICE_ALL_TOOLS: tuple[str, ...] = OFFICE_READ_TOOLS + OFFICE_WRITE_TOOLS
 
 _EXCEL_EXTS = frozenset({".xlsx", ".xlsm", ".csv"})
+_EXCEL_EDIT_EXTS = frozenset({".xlsx", ".xlsm"})
 _WORD_EXTS = frozenset({".docx"})
 _PPT_EXTS = frozenset({".pptx"})
 _CHART_EXTS = frozenset({".png"})
@@ -1094,6 +1098,471 @@ def _excel_write_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         mode=mode,
         sheets=sheet_receipts,
         cells_written=total_cells,
+        bytes=path.stat().st_size,
+    )
+
+
+def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
+    from copy import copy
+
+    from openpyxl import load_workbook
+    from openpyxl.styles import Alignment, Color, Font, PatternFill
+    from openpyxl.utils import column_index_from_string, get_column_letter
+
+    tool = EXCEL_EDIT_TOOL
+    raw_operations = _as_list(arguments.get("operations"))
+    if not raw_operations:
+        return _error(tool, "INVALID_INPUT", "operations 必须是非空数组")
+    if len(raw_operations) > 200:
+        return _error(tool, "TOO_MANY_OPERATIONS", "单次最多 200 个编辑操作，请分批修改")
+    try:
+        wb = load_workbook(str(path), keep_vba=path.suffix.lower() == ".xlsm")
+    except Exception as exc:  # noqa: BLE001
+        return _error(tool, "READ_FAILED", f"工作簿打不开: {exc}")
+
+    max_row_excel = 1_048_576
+    max_col_excel = 16_384
+    max_range_cells = 100_000
+
+    def resolve_sheet(raw: Any, op_index: int) -> tuple[Any | None, dict[str, Any] | None]:
+        if raw is None or (isinstance(raw, str) and not raw.strip()):
+            ws = wb.active
+            if ws is None:
+                return None, _error(tool, "SHEET_NOT_FOUND", "工作簿没有可用工作表", operation=op_index)
+            return ws, None
+        text = _as_text(raw).strip()
+        if text.isdigit():
+            idx = int(text) - 1
+            if idx < 0 or idx >= len(wb.sheetnames):
+                return None, _error(
+                    tool,
+                    "SHEET_NOT_FOUND",
+                    f"工作表序号 {text} 超出 1-{len(wb.sheetnames)}",
+                    operation=op_index,
+                )
+            return wb[wb.sheetnames[idx]], None
+        if text in wb.sheetnames:
+            return wb[text], None
+        return None, _error(
+            tool,
+            "SHEET_NOT_FOUND",
+            f"工作表不存在: {text}；可用: {wb.sheetnames}",
+            operation=op_index,
+        )
+
+    def parse_cell(raw: Any, op_index: int) -> tuple[int | None, int | None, dict[str, Any] | None]:
+        text = _as_text(raw).strip()
+        match = re.fullmatch(r"([A-Za-z]{1,3})([1-9][0-9]*)", text)
+        if not match:
+            return None, None, _error(
+                tool, "INVALID_INPUT", f"operations[{op_index}] 的 cell 必须形如 A1", operation=op_index
+            )
+        col = column_index_from_string(match.group(1).upper())
+        row = int(match.group(2))
+        if row > max_row_excel or col > max_col_excel:
+            return None, None, _error(
+                tool, "INDEX_OUT_OF_RANGE", f"单元格 {text} 超出 Excel 范围", operation=op_index
+            )
+        return row, col, None
+
+    def parse_range(raw: Any, op_index: int) -> tuple[int | None, int | None, int | None, int | None, dict[str, Any] | None]:
+        range_text = _as_text(raw).strip()
+        match = _RANGE_RE.match(range_text)
+        if not match:
+            return None, None, None, None, _error(
+                tool, "INVALID_RANGE", f"operations[{op_index}] 的 range 必须形如 A1:C10", operation=op_index
+            )
+        c1 = column_index_from_string(match.group(1).upper())
+        r1 = int(match.group(2))
+        c2 = column_index_from_string(match.group(3).upper())
+        r2 = int(match.group(4))
+        if c1 > c2 or r1 > r2 or c2 > max_col_excel or r2 > max_row_excel:
+            return None, None, None, None, _error(
+                tool,
+                "INVALID_RANGE",
+                f"operations[{op_index}] 的 range 起点不能大于终点且需在 Excel 范围内",
+                operation=op_index,
+            )
+        return r1, c1, r2, c2, None
+
+    def parse_hex_color(raw: Any, field: str, op_index: int) -> tuple[str | None, dict[str, Any] | None]:
+        text = _as_text(raw).strip().lstrip("#").upper()
+        if not re.fullmatch(r"[0-9A-F]{6}", text):
+            return None, _error(
+                tool, "INVALID_INPUT", f"operations[{op_index}] 的 {field} 必须是 6 位十六进制颜色", operation=op_index
+            )
+        return text, None
+
+    def parse_positive_int(
+        raw: Any, field: str, op_index: int, default: int | None = None
+    ) -> tuple[int | None, dict[str, Any] | None]:
+        if raw is None and default is not None:
+            return default, None
+        if isinstance(raw, bool):
+            return None, _error(
+                tool, "INVALID_INPUT", f"operations[{op_index}] 的 {field} 必须是整数", operation=op_index
+            )
+        try:
+            value = int(raw)
+        except (TypeError, ValueError):
+            return None, _error(
+                tool, "INVALID_INPUT", f"operations[{op_index}] 的 {field} 必须是整数", operation=op_index
+            )
+        return value, None
+
+    def parse_col(raw: Any, op_index: int) -> tuple[int | None, dict[str, Any] | None]:
+        if isinstance(raw, str) and re.fullmatch(r"[A-Za-z]{1,3}", raw.strip()):
+            col = column_index_from_string(raw.strip().upper())
+            if col > max_col_excel:
+                return None, _error(tool, "INDEX_OUT_OF_RANGE", f"列 {raw} 超出 Excel 范围", operation=op_index)
+            return col, None
+        if isinstance(raw, bool):
+            return None, _error(tool, "INVALID_INPUT", f"operations[{op_index}] 缺少列号 col", operation=op_index)
+        try:
+            col = int(raw)
+        except (TypeError, ValueError):
+            return None, _error(tool, "INVALID_INPUT", f"operations[{op_index}] 缺少列号 col", operation=op_index)
+        if col < 1 or col > max_col_excel:
+            return None, _error(tool, "INDEX_OUT_OF_RANGE", f"列 {col} 超出 Excel 范围", operation=op_index)
+        return col, None
+
+    def clean_value(raw: Any, op_index: int) -> tuple[Any, dict[str, Any] | None]:
+        if isinstance(raw, (dict, list, tuple, set)):
+            return None, _error(
+                tool, "INVALID_INPUT", f"operations[{op_index}] 的单元格值只能是标量", operation=op_index
+            )
+        return raw, None
+
+    def parse_amount(raw: Any, op_index: int) -> tuple[int | None, dict[str, Any] | None]:
+        amount, err = parse_positive_int(raw, "amount", op_index, default=1)
+        if err:
+            return None, err
+        if amount is None or amount < 1 or amount > 5000:
+            return None, _error(
+                tool, "INVALID_INPUT", f"operations[{op_index}] 的 amount 必须在 1-5000", operation=op_index
+            )
+        return amount, None
+
+    applied = 0
+    cells_changed = 0
+    for op_index, raw_op in enumerate(raw_operations):
+        if not isinstance(raw_op, dict):
+            return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 不是对象")
+        op = _as_text(raw_op.get("op")).strip().lower()
+        if op == "set_cell":
+            ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
+            if err:
+                return err
+            row, col, err = parse_cell(raw_op.get("cell"), op_index)
+            if err:
+                return err
+            value, err = clean_value(raw_op.get("value"), op_index)
+            if err:
+                return err
+            cell = ws.cell(row=row, column=col)
+            cell.value = value
+            fmt = _as_text(raw_op.get("number_format") or "").strip()
+            if fmt:
+                if len(fmt) > 120:
+                    return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 的 number_format 过长", operation=op_index)
+                cell.number_format = fmt
+            cells_changed += 1
+        elif op == "set_range":
+            ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
+            if err:
+                return err
+            r1, c1, r2, c2, err = parse_range(raw_op.get("range"), op_index)
+            if err:
+                return err
+            height, width = r2 - r1 + 1, c2 - c1 + 1
+            if height * width > max_range_cells:
+                return _error(
+                    tool, "TOO_MANY_CELLS", f"operations[{op_index}] 的 range 超过 {max_range_cells} 个单元格", operation=op_index
+                )
+            values = _as_list(raw_op.get("values"))
+            if not isinstance(values, list) or len(values) != height:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 values 必须是 {height} 行数组",
+                    operation=op_index,
+                )
+            clean_rows: list[list[Any]] = []
+            for row_values in values:
+                if not isinstance(row_values, list):
+                    row_values = _as_list(row_values)
+                if not isinstance(row_values, list) or len(row_values) != width:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 values 每行必须恰好 {width} 列",
+                        operation=op_index,
+                    )
+                clean_row: list[Any] = []
+                for item in row_values:
+                    value, err = clean_value(item, op_index)
+                    if err:
+                        return err
+                    clean_row.append(value)
+                clean_rows.append(clean_row)
+            fmt = _as_text(raw_op.get("number_format") or "").strip()
+            if fmt and len(fmt) > 120:
+                return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 的 number_format 过长", operation=op_index)
+            for r_off, row_values in enumerate(clean_rows):
+                for c_off, value in enumerate(row_values):
+                    cell = ws.cell(row=r1 + r_off, column=c1 + c_off)
+                    cell.value = value
+                    if fmt:
+                        cell.number_format = fmt
+            cells_changed += height * width
+        elif op in {"insert_rows", "delete_rows"}:
+            ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
+            if err:
+                return err
+            row, err = parse_positive_int(raw_op.get("row"), "row", op_index)
+            if err:
+                return err
+            if row is None or row < 1:
+                return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 的 row 必须 >= 1", operation=op_index)
+            amount, err = parse_amount(raw_op.get("amount"), op_index)
+            if err:
+                return err
+            if op == "insert_rows":
+                if row > ws.max_row + 1 or row + amount - 1 > max_row_excel:
+                    return _error(
+                        tool,
+                        "INDEX_OUT_OF_RANGE",
+                        f"operations[{op_index}] 的起始行 {row} 超出当前工作表范围",
+                        operation=op_index,
+                    )
+                ws.insert_rows(row, amount)
+            else:
+                if row > ws.max_row:
+                    return _error(
+                        tool,
+                        "INDEX_OUT_OF_RANGE",
+                        f"operations[{op_index}] 的起始行 {row} 超出当前工作表范围",
+                        operation=op_index,
+                    )
+                ws.delete_rows(row, amount)
+        elif op in {"insert_cols", "delete_cols"}:
+            ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
+            if err:
+                return err
+            col, err = parse_col(raw_op.get("col"), op_index)
+            if err:
+                return err
+            amount, err = parse_amount(raw_op.get("amount"), op_index)
+            if err:
+                return err
+            if op == "insert_cols":
+                if col > ws.max_column + 1 or col + amount - 1 > max_col_excel:
+                    return _error(
+                        tool,
+                        "INDEX_OUT_OF_RANGE",
+                        f"operations[{op_index}] 的起始列 {col} 超出当前工作表范围",
+                        operation=op_index,
+                    )
+                ws.insert_cols(col, amount)
+            else:
+                if col > ws.max_column:
+                    return _error(
+                        tool,
+                        "INDEX_OUT_OF_RANGE",
+                        f"operations[{op_index}] 的起始列 {col} 超出当前工作表范围",
+                        operation=op_index,
+                    )
+                ws.delete_cols(col, amount)
+        elif op == "set_cell_style":
+            ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
+            if err:
+                return err
+            row, col, err = parse_cell(raw_op.get("cell"), op_index)
+            if err:
+                return err
+            font_color: str | None = None
+            if "font_color" in raw_op:
+                font_color, err = parse_hex_color(raw_op.get("font_color"), "font_color", op_index)
+                if err:
+                    return err
+            fill_color: str | None = None
+            if "fill" in raw_op:
+                fill_color, err = parse_hex_color(raw_op.get("fill"), "fill", op_index)
+                if err:
+                    return err
+            for bool_field in ("bold", "italic", "wrap_text"):
+                if bool_field in raw_op and not isinstance(raw_op.get(bool_field), bool):
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 {bool_field} 必须是布尔值",
+                        operation=op_index,
+                    )
+            horizontal: str | None = None
+            if "horizontal" in raw_op:
+                horizontal = _as_text(raw_op.get("horizontal")).strip().lower()
+                if horizontal not in {"left", "center", "right", "justify"}:
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 horizontal 不支持: {horizontal}", operation=op_index
+                    )
+            vertical: str | None = None
+            if "vertical" in raw_op:
+                vertical = _as_text(raw_op.get("vertical")).strip().lower()
+                if vertical not in {"top", "center", "bottom"}:
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 vertical 不支持: {vertical}", operation=op_index
+                    )
+            cell = ws.cell(row=row, column=col)
+            if any(key in raw_op for key in ("bold", "italic", "font_color")) or not raw_op.keys() & {
+                "fill",
+                "horizontal",
+                "vertical",
+                "wrap_text",
+            }:
+                font = copy(cell.font)
+                if "bold" in raw_op:
+                    font.bold = raw_op["bold"]
+                if "italic" in raw_op:
+                    font.italic = raw_op["italic"]
+                if font_color:
+                    font.color = Color(rgb=f"FF{font_color}")
+                cell.font = font
+            if fill_color:
+                cell.fill = PatternFill(fill_type="solid", fgColor=f"FF{fill_color}")
+            if any(key in raw_op for key in ("horizontal", "vertical", "wrap_text")):
+                alignment = copy(cell.alignment)
+                if horizontal:
+                    alignment.horizontal = horizontal
+                if vertical:
+                    alignment.vertical = vertical
+                if "wrap_text" in raw_op:
+                    alignment.wrap_text = raw_op["wrap_text"]
+                cell.alignment = alignment
+        elif op in {"merge_cells", "unmerge_cells"}:
+            ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
+            if err:
+                return err
+            r1, c1, r2, c2, err = parse_range(raw_op.get("range"), op_index)
+            if err:
+                return err
+            if r1 == r2 and c1 == c2:
+                return _error(
+                    tool, "INVALID_RANGE", f"operations[{op_index}] 的 range 至少包含两个单元格", operation=op_index
+                )
+            if op == "merge_cells":
+                for existing in ws.merged_cells.ranges:
+                    if not (
+                        existing.max_col < c1
+                        or existing.min_col > c2
+                        or existing.max_row < r1
+                        or existing.min_row > r2
+                    ):
+                        return _error(
+                            tool,
+                            "INVALID_RANGE",
+                            f"operations[{op_index}] 的 range 与已有合并区域 {existing.coord} 重叠",
+                            operation=op_index,
+                        )
+                ws.merge_cells(start_row=r1, start_column=c1, end_row=r2, end_column=c2)
+            else:
+                try:
+                    ws.unmerge_cells(start_row=r1, start_column=c1, end_row=r2, end_column=c2)
+                except ValueError as exc:
+                    return _error(
+                        tool, "INVALID_RANGE", f"operations[{op_index}] 取消合并失败: {exc}", operation=op_index
+                    )
+        elif op == "set_column_width":
+            ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
+            if err:
+                return err
+            col, err = parse_col(raw_op.get("col"), op_index)
+            if err:
+                return err
+            try:
+                width = float(raw_op.get("width"))
+            except (TypeError, ValueError):
+                return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 的 width 必须是数字", operation=op_index)
+            if width < 0 or width > 255:
+                return _error(
+                    tool, "INDEX_OUT_OF_RANGE", f"operations[{op_index}] 的 width 必须在 0-255", operation=op_index
+                )
+            ws.column_dimensions[get_column_letter(col)].width = width
+        elif op == "set_row_height":
+            ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
+            if err:
+                return err
+            row, err = parse_positive_int(raw_op.get("row"), "row", op_index)
+            if err:
+                return err
+            if row is None or row < 1 or row > max_row_excel:
+                return _error(tool, "INDEX_OUT_OF_RANGE", f"operations[{op_index}] 的 row 超出范围", operation=op_index)
+            try:
+                height = float(raw_op.get("height"))
+            except (TypeError, ValueError):
+                return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 的 height 必须是数字", operation=op_index)
+            if height < 0 or height > 409:
+                return _error(
+                    tool, "INDEX_OUT_OF_RANGE", f"operations[{op_index}] 的 height 必须在 0-409", operation=op_index
+                )
+            ws.row_dimensions[row].height = height
+        elif op == "rename_sheet":
+            ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
+            if err:
+                return err
+            new_name = _as_text(raw_op.get("new_name") or raw_op.get("name")).strip()
+            if not new_name or len(new_name) > 31 or re.search(r"[\[\]:*?/\\]", new_name):
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的新工作表名需为 1-31 字且不含 []:*?/\\",
+                    operation=op_index,
+                )
+            if new_name == ws.title:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 新工作表名与原名称相同", operation=op_index
+                )
+            if new_name in wb.sheetnames:
+                return _error(
+                    tool, "SHEET_EXISTS", f"工作表已存在: {new_name}", operation=op_index
+                )
+            ws.title = new_name
+        elif op == "add_sheet":
+            name = _as_text(raw_op.get("name")).strip()
+            if not name or len(name) > 31 or re.search(r"[\[\]:*?/\\]", name):
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的新工作表名需为 1-31 字且不含 []:*?/\\",
+                    operation=op_index,
+                )
+            if name in wb.sheetnames:
+                return _error(tool, "SHEET_EXISTS", f"工作表已存在: {name}", operation=op_index)
+            wb.create_sheet(title=name)
+        elif op == "delete_sheet":
+            ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
+            if err:
+                return err
+            if len(wb.sheetnames) <= 1:
+                return _error(tool, "INVALID_INPUT", "工作簿至少保留一张工作表", operation=op_index)
+            wb.remove(ws)
+        else:
+            return _error(tool, "INVALID_INPUT", f"不支持的 Excel 编辑操作: {op or '(空)'}", operation=op_index)
+        applied += 1
+
+    def save(tmp: str) -> None:
+        wb.save(tmp)
+
+    try:
+        _atomic_save(path, save)
+    except Exception as exc:  # noqa: BLE001
+        return _error(tool, "WRITE_FAILED", f"工作簿保存失败: {exc}")
+    return _ok(
+        tool,
+        file=str(path),
+        applied=applied,
+        cells_changed=cells_changed,
+        sheet_count=len(wb.sheetnames),
+        sheet_names=list(wb.sheetnames),
         bytes=path.stat().st_size,
     )
 
@@ -2415,6 +2884,13 @@ async def _excel_filter_write(arguments: dict[str, Any]) -> dict[str, Any]:
     return await asyncio.to_thread(_excel_filter_write_sync, source, out, arguments)
 
 
+async def _excel_edit(arguments: dict[str, Any]) -> dict[str, Any]:
+    path, err = _resolve_existing_edit_path(arguments, "path", _EXCEL_EDIT_EXTS, EXCEL_EDIT_TOOL)
+    if err:
+        return err
+    return await asyncio.to_thread(_excel_edit_sync, path, arguments)
+
+
 async def _excel_write(arguments: dict[str, Any]) -> dict[str, Any]:
     write_args = dict(arguments)
     if _as_text(arguments.get("mode") or "create").strip().lower() == "update":
@@ -2654,6 +3130,41 @@ def _excel_filter_write_tool() -> MCPTool:
                 "money_columns": {"type": "array", "items": {"type": "string"}},
             },
             "required": ["source_path", "output_path"],
+            "additionalProperties": False,
+        },
+    )
+
+
+def _excel_edit_tool() -> MCPTool:
+    return MCPTool(
+        name=EXCEL_EDIT_TOOL,
+        description=(
+            "原地编辑已有 Excel(.xlsx/.xlsm)：先用 excel_read 读清工作表名与单元格，再用 operations 批次修改。"
+            "支持 set_cell（可带 number_format）、set_cell_style（bold/italic/font_color/fill/horizontal/vertical/wrap_text）、"
+            "set_range（A1:C3 二维 values）、merge_cells/unmerge_cells、set_column_width/set_row_height、"
+            "insert_rows / delete_rows、insert_cols / delete_cols、rename_sheet、add_sheet、delete_sheet。"
+            "字符串以 = 开头写成公式；插入/删除行列不会自动改写已有公式引用，涉及公式请随后 set_cell 更新。"
+            "会直接改原文件（先写临时件再原子替换），属于高危写操作；不支持 .csv/.xls。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "path": {"type": "string", "description": "已存在的 .xlsx/.xlsm 路径，工作区内相对路径或绝对路径"},
+                "operations": {
+                    "type": "array",
+                    "description": (
+                        "编辑操作数组，最多 200 项。示例："
+                        "[{op:'set_cell',sheet:'Sheet1',cell:'C2',value:'=B2*100',number_format:'#,##0.00'},"
+                        "{op:'set_range',sheet:'Sheet1',range:'A2:B3',values:[['1月',10],['2月',20]]},"
+                        "{op:'insert_rows',sheet:'Sheet1',row:3,amount:1},"
+                        "{op:'delete_cols',sheet:'Sheet1',col:'D'},"
+                        "{op:'add_sheet',name:'汇总'},{op:'rename_sheet',sheet:'Sheet1',new_name:'明细'},"
+                        "{op:'delete_sheet',sheet:'汇总'}]"
+                    ),
+                    "items": {"type": "object"},
+                },
+            },
+            "required": ["path", "operations"],
             "additionalProperties": False,
         },
     )
@@ -3081,6 +3592,7 @@ _TOOL_DEFS: tuple[tuple[MCPTool, Callable[[dict[str, Any]], Awaitable[dict[str, 
     (_excel_aggregate_tool(), _excel_aggregate),
     (_excel_report_tool(), _excel_report),
     (_excel_filter_write_tool(), _excel_filter_write),
+    (_excel_edit_tool(), _excel_edit),
     (_excel_write_tool(), _excel_write),
     (_word_read_tool(), _word_read),
     (_word_create_tool(), _word_create),
@@ -3097,7 +3609,7 @@ _TOOL_DEFS: tuple[tuple[MCPTool, Callable[[dict[str, Any]], Awaitable[dict[str, 
 
 
 def setup_office_skill_tools() -> int:
-    """注册十六个 Office 高层工具，返回成功注册数（幂等，失败降级）。"""
+    """注册十七个 Office 高层工具，返回成功注册数（幂等，失败降级）。"""
     count = 0
     for tool, handler in _TOOL_DEFS:
         try:
@@ -3113,6 +3625,7 @@ __all__ = [
     "EXCEL_READ_TOOL",
     "EXCEL_AGGREGATE_TOOL",
     "EXCEL_WRITE_TOOL",
+    "EXCEL_EDIT_TOOL",
     "EXCEL_REPORT_TOOL",
     "EXCEL_FILTER_TOOL",
     "WORD_CREATE_TOOL",

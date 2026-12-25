@@ -22,7 +22,7 @@ import {
   LEVEL_ALL_KEYS,
   LEVEL_LABELS,
   LEVEL_EMPTY,
-  LEVEL_EXPORT,
+  buildLevelExport,
   USER_RESOURCE,
   USER_PERM,
   USER_FIELDS,
@@ -31,40 +31,57 @@ import {
   USER_ALL_KEYS,
   USER_LABELS,
   USER_EMPTY,
-  USER_EXPORT,
+  buildUserExport,
   type VipCrudConfig,
 } from './helpers'
 
-const levelConfig: VipCrudConfig = {
-  resource: LEVEL_RESOURCE,
-  perm: LEVEL_PERM,
-  fields: LEVEL_FIELDS,
-  searchFields: LEVEL_SEARCH,
-  dateFields: LEVEL_DATE_FIELDS,
-  allKeys: LEVEL_ALL_KEYS,
-  labels: LEVEL_LABELS,
-  empty: LEVEL_EMPTY,
-  exportColumns: LEVEL_EXPORT,
-  exportName: '',
-  exportMode: 'api',
+type TFn = (key: string, values?: Record<string, string | number>) => string
+
+function translateItems<T extends { label: string }>(items: T[], tf: TFn): T[] {
+  return items.map((item) => ({ ...item, label: tf(item.label) }))
 }
 
-const userConfig: VipCrudConfig = {
-  resource: USER_RESOURCE,
-  perm: USER_PERM,
-  fields: USER_FIELDS,
-  searchFields: USER_SEARCH,
-  dateFields: USER_DATE_FIELDS,
-  allKeys: USER_ALL_KEYS,
-  labels: USER_LABELS,
-  empty: USER_EMPTY,
-  exportColumns: USER_EXPORT,
-  exportName: '',
-  exportMode: 'list',
+function translateLabels(keys: string[], labels: Record<string, string>, tf: TFn): Record<string, string> {
+  return Object.fromEntries(keys.map((k) => [k, tf(labels[k] ?? '')]))
+}
+
+function buildLevelConfig(tf: TFn): VipCrudConfig {
+  return {
+    resource: LEVEL_RESOURCE,
+    perm: LEVEL_PERM,
+    fields: translateItems(LEVEL_FIELDS, tf),
+    searchFields: translateItems(LEVEL_SEARCH, tf),
+    dateFields: translateItems(LEVEL_DATE_FIELDS, tf),
+    allKeys: LEVEL_ALL_KEYS,
+    labels: translateLabels(LEVEL_ALL_KEYS, LEVEL_LABELS, tf),
+    empty: LEVEL_EMPTY,
+    exportColumns: buildLevelExport((k) => tf(k)),
+    exportName: '',
+    exportMode: 'api',
+  }
+}
+
+function buildUserConfig(tf: TFn): VipCrudConfig {
+  return {
+    resource: USER_RESOURCE,
+    perm: USER_PERM,
+    fields: translateItems(USER_FIELDS, tf),
+    searchFields: translateItems(USER_SEARCH, tf),
+    dateFields: translateItems(USER_DATE_FIELDS, tf),
+    allKeys: USER_ALL_KEYS,
+    labels: translateLabels(USER_ALL_KEYS, USER_LABELS, tf),
+    empty: USER_EMPTY,
+    exportColumns: buildUserExport((k) => tf(k)),
+    exportName: '',
+    exportMode: 'list',
+  }
 }
 
 export default function VipLevelPage() {
   const t = useTranslations('admin.membersLevels')
+  const tf = useTranslations('admin.memberLevelFields') as unknown as TFn
+  const levelConfig = React.useMemo(() => buildLevelConfig(tf), [tf])
+  const userConfig = React.useMemo(() => buildUserConfig(tf), [tf])
   const [tab, setTab] = React.useState<'level' | 'user'>('level')
   const level = useVipCrud({ ...levelConfig, exportName: t('exportNameLevel') })
   const user = useVipCrud({
@@ -97,9 +114,9 @@ export default function VipLevelPage() {
         <>
           <VipTable
             perm={LEVEL_PERM}
-            searchFields={LEVEL_SEARCH}
+            searchFields={levelConfig.searchFields}
             allKeys={LEVEL_ALL_KEYS}
-            labels={LEVEL_LABELS}
+            labels={levelConfig.labels}
             list={level.list}
             isLoading={level.isLoading}
             total={level.total}
@@ -120,8 +137,8 @@ export default function VipLevelPage() {
             open={level.open}
             editing={level.editing}
             form={level.form}
-            fields={LEVEL_FIELDS}
-            dateFields={LEVEL_DATE_FIELDS}
+            fields={levelConfig.fields}
+            dateFields={levelConfig.dateFields}
             titleCreate={t('titleCreateLevel')}
             titleEdit={t('titleEditLevel')}
             descCreate={t('descCreateLevel')}
@@ -144,9 +161,9 @@ export default function VipLevelPage() {
         <>
           <VipTable
             perm={USER_PERM}
-            searchFields={USER_SEARCH}
+            searchFields={userConfig.searchFields}
             allKeys={USER_ALL_KEYS}
-            labels={USER_LABELS}
+            labels={userConfig.labels}
             list={user.list}
             isLoading={user.isLoading}
             total={user.total}
@@ -167,8 +184,8 @@ export default function VipLevelPage() {
             open={user.open}
             editing={user.editing}
             form={user.form}
-            fields={USER_FIELDS}
-            dateFields={USER_DATE_FIELDS}
+            fields={userConfig.fields}
+            dateFields={userConfig.dateFields}
             titleCreate={t('titleCreateUser')}
             titleEdit={t('titleEditUser')}
             descCreate={t('descCreateUser')}

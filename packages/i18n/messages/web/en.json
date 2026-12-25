@@ -9088,7 +9088,11 @@
       "issuesOnly": "Issues only",
       "emptyFiltered": "No pages match the filter.",
       "emptyResultA": "No patrol results to display yet. Published pages contain no",
-      "emptyResultB": " specs, or the patrol has not run yet."
+      "emptyResultB": " specs, or the patrol has not run yet.",
+      "intervalDisabled": "Disabled",
+      "intervalMinutes": "{n} min",
+      "intervalSeconds": "{n} s",
+      "intervalMilliseconds": "{n} ms"
     },
     "genUiAuditLedger": {
       "statusOk": "Consistent",
@@ -9140,7 +9144,11 @@
       "issuesOnly": "Issues only",
       "emptyNoData": "No audit events or ledger files yet.",
       "emptyNoIssues": "No ledger issues.",
-      "footnote": "Local ledgers and PostgreSQL live in different storage; deleting DB events alone marks the ledger as \"ahead\". Anyone with access to the API host filesystem can still delete the ledger too — this is not external WORM."
+      "footnote": "Local ledgers and PostgreSQL live in different storage; deleting DB events alone marks the ledger as \"ahead\". Anyone with access to the API host filesystem can still delete the ledger too — this is not external WORM.",
+      "intervalDisabled": "Disabled",
+      "intervalMinutes": "{n} min",
+      "intervalSeconds": "{n} s",
+      "intervalMilliseconds": "{n} ms"
     },
     "relayPrivacyMask": {
       "actionMask": "Placeholder replacement",
@@ -12825,6 +12833,39 @@
       "fieldWeight": "Weight",
       "fieldCreator": "Created By",
       "fieldCreatedAt": "Created At"
+    },
+    "memberLevelFields": {
+      "fieldId": "ID",
+      "fieldTitle": "Title",
+      "fieldLevel": "Level",
+      "fieldRemark": "Remark",
+      "fieldProgress": "Progress",
+      "fieldModel1": "Model 1",
+      "fieldModel2": "Model 2",
+      "fieldCreator": "Created By",
+      "fieldCreatedTime": "Created At",
+      "fieldUserId": "User ID",
+      "fieldOpenId": "openId",
+      "fieldVipId": "VIP ID"
+    },
+    "genUiAi": {
+      "roleAdmin": "Admin",
+      "copyFailed": "Copy failed (the browser blocked clipboard access). Please select all and copy the preview below manually.",
+      "provenanceManual": "Manual publish",
+      "provenanceAiGenerate": "AI generated",
+      "provenanceAiRevise": "AI revised",
+      "sampleLine1": "Build a system config management page (table sys_config, primary key config_id).",
+      "sampleLine2": "List columns: config_key (monospace), config_value (truncate if too long), config_type (badge), remark.",
+      "sampleLine3": "Filter by config_type with tabs at the top (client): string / number / boolean / json.",
+      "sampleLine4": "Form fields: config_key (required), config_value (required, textarea), config_type (select: string/number/boolean/json), remark (textarea, spans two columns).",
+      "sampleLine5": "Allow create, edit and delete; deleting requires a second confirmation.",
+      "variantDraft": "Draft",
+      "variantPublished": "Published",
+      "publishRecord": "Publish will be recorded: {source} · {actor}"
+    },
+    "genUi": {
+      "roleAdmin": "Admin",
+      "jsonParseFailed": "Failed to parse JSON"
     }
   },
   "connectors": {

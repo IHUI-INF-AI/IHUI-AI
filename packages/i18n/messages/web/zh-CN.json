@@ -9088,7 +9088,11 @@
       "issuesOnly": "只看问题",
       "emptyFiltered": "没有符合筛选条件的页面。",
       "emptyResultA": "还没有可展示的巡检结果。已发布页面里没有",
-      "emptyResultB": "形态的 spec，或尚未运行巡检。"
+      "emptyResultB": "形态的 spec，或尚未运行巡检。",
+      "intervalDisabled": "未启用",
+      "intervalMinutes": "{n} 分钟",
+      "intervalSeconds": "{n} 秒",
+      "intervalMilliseconds": "{n} 毫秒"
     },
     "genUiAuditLedger": {
       "statusOk": "一致",
@@ -9140,7 +9144,11 @@
       "issuesOnly": "只看异常",
       "emptyNoData": "还没有任何审计事件或账本文件。",
       "emptyNoIssues": "没有异常账本。",
-      "footnote": "本地账本与 PostgreSQL 不在同一存储；单独删除数据库事件会被标成「账本领先」。但能同时访问 API 主机文件系统的人仍可把账本一起删除，这不是外部 WORM。"
+      "footnote": "本地账本与 PostgreSQL 不在同一存储；单独删除数据库事件会被标成「账本领先」。但能同时访问 API 主机文件系统的人仍可把账本一起删除，这不是外部 WORM。",
+      "intervalDisabled": "未启用",
+      "intervalMinutes": "{n} 分钟",
+      "intervalSeconds": "{n} 秒",
+      "intervalMilliseconds": "{n} 毫秒"
     },
     "relayPrivacyMask": {
       "actionMask": "占位符替换",
@@ -12825,6 +12833,39 @@
       "fieldWeight": "权重",
       "fieldCreator": "创建人",
       "fieldCreatedAt": "创建时间"
+    },
+    "memberLevelFields": {
+      "fieldId": "ID",
+      "fieldTitle": "标题",
+      "fieldLevel": "等级",
+      "fieldRemark": "备注",
+      "fieldProgress": "进度",
+      "fieldModel1": "模型1",
+      "fieldModel2": "模型2",
+      "fieldCreator": "创建人",
+      "fieldCreatedTime": "创建时间",
+      "fieldUserId": "用户ID",
+      "fieldOpenId": "openId",
+      "fieldVipId": "VIP ID"
+    },
+    "genUiAi": {
+      "roleAdmin": "管理员",
+      "copyFailed": "复制失败（浏览器不允许写剪贴板），请手动全选复制下方预览。",
+      "provenanceManual": "手动发布",
+      "provenanceAiGenerate": "AI 生成",
+      "provenanceAiRevise": "AI 修订",
+      "sampleLine1": "做一个系统参数管理页（表 sys_config，主键 config_id）。",
+      "sampleLine2": "列表列：config_key（代码字体）、config_value（超长截断）、config_type（badge）、remark。",
+      "sampleLine3": "顶部按 config_type 做 tabs 筛选（client）：string / number / boolean / json。",
+      "sampleLine4": "表单字段：config_key（必填）、config_value（必填，textarea）、config_type（select：string/number/boolean/json）、remark（textarea，占两列）。",
+      "sampleLine5": "允许新建、编辑、删除；删除需要二次确认。",
+      "variantDraft": "草稿",
+      "variantPublished": "已发布",
+      "publishRecord": "发布会记录：{source} · {actor}"
+    },
+    "genUi": {
+      "roleAdmin": "管理员",
+      "jsonParseFailed": "JSON 解析失败"
     }
   },
   "connectors": {
