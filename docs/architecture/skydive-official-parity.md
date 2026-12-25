@@ -363,6 +363,12 @@
 - **实现**:共享 `VoiceStreamClient` 新增 `connectTimeoutMs`(默认 10 秒)握手超时:超时拒绝“语音连接超时”、状态 `error`、关闭半开连接,并加 socket 当前性/`settled` 守卫,防止超时后迟到的 open/close 改状态或补发事件;异常断开补发的 `closed` 事件带 `reason:'transport'`,服务端正常关闭与本地 `stop()` 不带;`useRealtimeVoice` 收到后先复用既有 `cleanupVoiceSession()`,再置错误文案“语音连接已断开，请重新开始语音”并进入 `error` 态,重新开始后清空。未新增协议帧、界面布局或第二套清理逻辑。
 - **验证**:api-client 新增握手超时用例(拒绝、状态 error、socket 关闭,迟到 open/drop 无效) → 隔离 `vitest` **8 passed**;Web 更新异常断开用例(掉线后 error + 文案 + 关闭 HUD,再次 start 恢复 listening 且旧断开文案消失) → 隔离 Web 切片两文件 **25 passed**。边界:未做真实浏览器断网/代理黑洞 E2E,由 FakeSocket 短超时覆盖;仍不自动重连;沿用现有 errorText 展示区;无界面布局变更、无新截图。平台独占:Windows 桌面端语音前端 + 共享 api-client。
 
+**第五十三批(2026-12-25,语音启动看屏一致性合批):快速连点不重复建连 + 看屏异常拍清旧焦点**
+
+- **官方口径**:官方 Skydive 的语音开始只建立一条会话、界面始终显示当下真实画面;本批把“启动等待期间连点造成双连接/双监听泄漏”和“持续看屏单拍异常后 HUD 仍显示旧焦点”两个真实状态一致性缺口合并一次补齐。
+- **实现**:① `useRealtimeVoice` 增 `startingRef`,在 `await getDesktopSkydiveSettings()` 之前即占用启动位,`start()` 用 `try/finally` 保证任何分支复位;第二次快速 `start()` 直接忽略,不再重复创建客户端、HUD 监听与麦克风采集。② `ScreenWatcher._loop` 单拍异常清缓存后,若已公布前台焦点则清空 `_focus_window` 并复用 `_notify_state(True, "")` 通知空焦点,下一拍成功自动恢复;未新增协议字段、回调或第二套实现。
+- **验证**:Web 新增快速连点用例(设置读取挂起时连点两次 → 仅 1 个 `FakeSocket`、两组 HUD 监听各只注册一次、进入 `listening`) → 隔离 Web 切片两文件 **26 passed**;AI 服务新增 `test_screen_watcher_loop_exception_clears_cache_and_reports_empty_focus`(异常拍回报空焦点、恢复后回报真实窗口、停止回报 `(False, "")`) → 隔离 `pytest` **83 passed, 1 warning**。边界:单测模拟设置挂起与轮询抛错,未做真实 Tauri 连点/桌面桥故障注入 E2E;无界面布局变更、无新截图。平台独占:Windows 桌面端语音前端 + ai-service。
+
 ## 3. 仍未补齐的差距(不藏着)
 
 按对"像官方一样顺手"的影响排序:
