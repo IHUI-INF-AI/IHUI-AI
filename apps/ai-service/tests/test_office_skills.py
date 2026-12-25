@@ -6743,6 +6743,205 @@ async def test_excel_tables_create_style_delete_and_read(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_excel_chart_management_and_read(office_dir: Path):
+    from openpyxl import load_workbook
+
+    path = office_dir / "excel-chart-manage.xlsx"
+    written = await office._excel_write(
+        {
+            "path": str(path),
+            "rows": [["月份", "收入", "成本"], ["一月", 120, 70], ["二月", 150, 80]],
+        }
+    )
+    assert written["ok"] is True, written
+
+    added = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_range", "sheet": "Sheet1", "range": "A5:B7", "values": [["品类", "占比"], ["课程", 60], ["资料", 40]]},
+                {
+                    "op": "add_chart",
+                    "sheet": "Sheet1",
+                    "chart_type": "column",
+                    "range": "A1:C3",
+                    "title": "季度对比",
+                    "legend": True,
+                    "anchor": "E2",
+                    "width": 15,
+                    "height": 9,
+                },
+                {
+                    "op": "add_chart",
+                    "sheet": "Sheet1",
+                    "chart_type": "pie",
+                    "range": "A5:B7",
+                    "title": "品类构成",
+                    "legend": False,
+                    "anchor": "E20",
+                    "width": 8,
+                    "height": 8,
+                },
+            ],
+        }
+    )
+    assert added["ok"] is True, added
+    assert added["applied"] == 3
+
+    read = await office._excel_read({"path": str(path)})
+    assert read["ok"] is True, read
+    charts = read["sheets"][0]["charts"]
+    assert len(charts) == 2
+    first_chart = charts[0]
+    assert first_chart["index"] == 0
+    assert first_chart["chart_type"] == "column"
+    assert first_chart["title"] == "季度对比"
+    assert first_chart["legend"] is True
+    assert first_chart["legend_position"] == "r"
+    assert first_chart["anchor"] == "E2"
+    assert first_chart["width_cm"] == 15.0
+    assert first_chart["height_cm"] == 9.0
+    assert len(first_chart["series"]) == 2
+    assert "B1" in first_chart["series"][0]["name_ref"]
+    assert "$B$2" in first_chart["series"][0]["values_ref"]
+    assert "$B$3" in first_chart["series"][0]["values_ref"]
+    assert "$A$2" in first_chart["series"][0]["categories_ref"]
+    assert "$A$3" in first_chart["series"][0]["categories_ref"]
+    assert "C1" in first_chart["series"][1]["name_ref"]
+    second_chart = charts[1]
+    assert second_chart["index"] == 1
+    assert second_chart["chart_type"] == "pie"
+    assert second_chart["title"] == "品类构成"
+    assert second_chart["legend"] is False
+    assert second_chart["legend_position"] == ""
+    assert second_chart["anchor"] == "E20"
+    assert len(second_chart["series"]) == 1
+    assert "B5" in second_chart["series"][0]["name_ref"]
+
+    read_no_formulas = await office._excel_read({"path": str(path), "include_formulas": False})
+    assert read_no_formulas["ok"] is True
+    assert [chart["chart_type"] for chart in read_no_formulas["sheets"][0]["charts"]] == ["column", "pie"]
+
+    updated = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_chart_title", "sheet": "Sheet1", "index": 0, "title": "更新后的标题"},
+                {"op": "set_chart_legend", "sheet": "Sheet1", "index": 0, "legend": True, "position": "bottom"},
+                {"op": "set_chart_legend", "sheet": "Sheet1", "index": 1, "legend": True, "position": "corner"},
+            ],
+        }
+    )
+    assert updated["ok"] is True, updated
+    assert updated["applied"] == 3
+    wb = load_workbook(str(path))
+    ws = wb["Sheet1"]
+    assert len(ws._charts) == 2
+    assert ws._charts[0].legend.legendPos == "b"
+    assert ws._charts[1].legend.legendPos == "tr"
+    wb.close()
+    read_updated = await office._excel_read({"path": str(path)})
+    updated_charts = read_updated["sheets"][0]["charts"]
+    assert updated_charts[0]["title"] == "更新后的标题"
+    assert updated_charts[0]["legend"] is True
+    assert updated_charts[0]["legend_position"] == "b"
+    assert updated_charts[1]["legend"] is True
+    assert updated_charts[1]["legend_position"] == "tr"
+
+    cleared = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_chart_title", "sheet": "Sheet1", "index": 0, "title": ""},
+                {"op": "set_chart_legend", "sheet": "Sheet1", "index": 0, "legend": False},
+            ],
+        }
+    )
+    assert cleared["ok"] is True, cleared
+    wb = load_workbook(str(path))
+    ws = wb["Sheet1"]
+    assert ws._charts[0].title is None
+    assert ws._charts[0].legend is None
+    wb.close()
+    read_cleared = await office._excel_read({"path": str(path)})
+    assert read_cleared["sheets"][0]["charts"][0]["title"] == ""
+    assert read_cleared["sheets"][0]["charts"][0]["legend"] is False
+    assert read_cleared["sheets"][0]["charts"][0]["legend_position"] == ""
+
+    legend_restored = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [{"op": "set_chart_legend", "sheet": "Sheet1", "index": 0, "legend": True}],
+        }
+    )
+    assert legend_restored["ok"] is True, legend_restored
+    read_restored = await office._excel_read({"path": str(path)})
+    assert read_restored["sheets"][0]["charts"][0]["legend"] is True
+    assert read_restored["sheets"][0]["charts"][0]["legend_position"] == "r"
+
+    before = path.read_bytes()
+    failed = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_chart_title", "sheet": "Sheet1", "index": 0, "title": "临时标题"},
+                {"op": "delete_chart", "sheet": "Sheet1", "index": 99},
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INDEX_OUT_OF_RANGE"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        ({"op": "delete_chart", "sheet": "Sheet1"}, "INVALID_INPUT"),
+        ({"op": "delete_chart", "sheet": "Sheet1", "index": "x"}, "INVALID_INPUT"),
+        ({"op": "delete_chart", "sheet": "Sheet1", "index": True}, "INVALID_INPUT"),
+        ({"op": "delete_chart", "sheet": "Sheet1", "index": -1}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "delete_chart", "sheet": "Sheet1", "index": 99}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "delete_chart", "sheet": "Missing", "index": 0}, "SHEET_NOT_FOUND"),
+        ({"op": "set_chart_title", "sheet": "Sheet1", "index": 0}, "INVALID_INPUT"),
+        ({"op": "set_chart_title", "sheet": "Sheet1", "index": 0, "title": "题" * 201}, "INVALID_INPUT"),
+        ({"op": "set_chart_title", "sheet": "Sheet1", "index": 99, "title": "标题"}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_chart_legend", "sheet": "Sheet1", "index": 0}, "INVALID_INPUT"),
+        ({"op": "set_chart_legend", "sheet": "Sheet1", "index": 0, "legend": "yes"}, "INVALID_INPUT"),
+        (
+            {"op": "set_chart_legend", "sheet": "Sheet1", "index": 0, "legend": True, "position": "diagonal"},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_chart_legend", "sheet": "Sheet1", "index": 0, "legend": False, "position": "bottom"},
+            "INVALID_INPUT",
+        ),
+        ({"op": "set_chart_legend", "sheet": "Sheet1", "index": 99, "legend": True}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_chart_legend", "sheet": "Missing", "index": 0, "legend": True}, "SHEET_NOT_FOUND"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._excel_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+    deleted = await office._excel_edit(
+        {"path": str(path), "operations": [{"op": "delete_chart", "sheet": "Sheet1", "index": 1}]}
+    )
+    assert deleted["ok"] is True, deleted
+    read_after_delete = await office._excel_read({"path": str(path)})
+    assert len(read_after_delete["sheets"][0]["charts"]) == 1
+    assert read_after_delete["sheets"][0]["charts"][0]["chart_type"] == "column"
+    assert read_after_delete["sheets"][0]["charts"][0]["anchor"] == "E2"
+
+    deleted_last = await office._excel_edit(
+        {"path": str(path), "operations": [{"op": "delete_chart", "sheet": "Sheet1", "index": 0}]}
+    )
+    assert deleted_last["ok"] is True, deleted_last
+    read_empty = await office._excel_read({"path": str(path)})
+    assert read_empty["sheets"][0]["charts"] == []
+    wb = load_workbook(str(path))
+    assert len(wb["Sheet1"]._charts) == 0
+    wb.close()
+
+
+@pytest.mark.asyncio
 async def test_path_outside_workspace_and_bad_extension_denied(office_dir: Path):
     outside = Path("C:/Windows/win.ini")
     denied = await office._excel_read({"path": str(outside)})
