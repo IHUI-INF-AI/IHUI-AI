@@ -91,7 +91,7 @@ export function NewsEngineDesk() {
           </div>
         </div>
       ) : error && !data ? (
-        <div className="flex flex-col items-center gap-3 rounded-2xl bg-card px-5 py-12 text-center shadow-sm">
+        <div className="flex flex-col items-center gap-3 rounded-2xl bg-card px-5 py-12 text-center shadow-elevation-sm">
           <p className="text-body-sm text-muted-foreground">{error}</p>
           <button
             type="button"

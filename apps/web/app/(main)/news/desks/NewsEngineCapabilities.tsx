@@ -62,7 +62,7 @@ export function NewsEngineCapabilities({
 
       <div className="grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-2.5">
         {sourceTypes.map((type) => (
-          <article key={type.id} className="rounded-xl bg-card p-3.5 shadow-sm">
+          <article key={type.id} className="rounded-xl bg-card p-3.5 shadow-elevation-sm">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
                 {type.fetchMode === 'active' ? (
@@ -95,7 +95,7 @@ export function NewsEngineCapabilities({
         ))}
       </div>
 
-      <div className="rounded-2xl bg-card p-4 shadow-sm">
+      <div className="rounded-2xl bg-card p-4 shadow-elevation-sm">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5">

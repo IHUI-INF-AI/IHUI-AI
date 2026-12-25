@@ -80,7 +80,7 @@ export function NewsSubscriptionTopics({
                     className={cn(
                       'shrink-0 rounded-md px-2.5 py-1 text-caption font-medium transition-colors',
                       active
-                        ? 'bg-foreground text-background shadow-sm'
+                        ? 'bg-foreground text-background shadow-elevation-sm'
                         : 'text-muted-foreground hover:bg-accent hover:text-foreground',
                     )}
                   >
@@ -101,7 +101,7 @@ export function NewsSubscriptionTopics({
       </div>
 
       {groups.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 rounded-2xl bg-card px-5 py-10 text-center shadow-sm">
+        <div className="flex flex-col items-center gap-2 rounded-2xl bg-card px-5 py-10 text-center shadow-elevation-sm">
           <p className="text-body-sm text-muted-foreground">
             {t('subscriptionTopics.empty', { query: query.trim() })}
           </p>

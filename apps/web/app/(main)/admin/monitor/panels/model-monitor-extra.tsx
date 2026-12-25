@@ -2154,7 +2154,7 @@ export function ConnectivityAnalysisPanel({
                 className={cn(
                   'rounded-md px-2 py-0.5 transition-colors',
                   chartMode === 'realtime'
-                    ? 'bg-shell-panel text-foreground shadow-sm'
+                    ? 'bg-shell-panel text-foreground shadow-elevation-sm'
                     : 'text-muted-foreground hover:text-foreground',
                 )}
               >
@@ -2166,7 +2166,7 @@ export function ConnectivityAnalysisPanel({
                 className={cn(
                   'rounded-md px-2 py-0.5 transition-colors',
                   chartMode === 'window'
-                    ? 'bg-shell-panel text-foreground shadow-sm'
+                    ? 'bg-shell-panel text-foreground shadow-elevation-sm'
                     : 'text-muted-foreground hover:text-foreground',
                 )}
               >

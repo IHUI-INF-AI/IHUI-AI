@@ -176,7 +176,7 @@ export function ModelDetailDrawer({
         role="dialog"
         aria-modal="true"
         aria-label={t('dialogAria', { name: displayName })}
-        className="quant-live-log-in relative z-10 flex h-full w-full max-w-[540px] flex-col border-l border-line-container bg-shell-panel shadow-2xl"
+        className="quant-live-log-in relative z-10 flex h-full w-full max-w-[540px] flex-col border-l border-line-container bg-shell-panel shadow-elevation-xl"
       >
         <header className="relative flex shrink-0 items-start gap-2 overflow-hidden border-b border-line-container px-3 py-2.5">
           <span
