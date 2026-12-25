@@ -455,6 +455,8 @@ export interface OfficialScanGuidance {
   summary: string
   stepHints: string[]
   warnings: string[]
+  /** 税局页面明确拦截时的结构化原因(已申报/不在申报期/前置检测不通过),避免 AI 继续盲点或误以为还能填报 */
+  blockingReason?: string
 }
 
 /** 在内置浏览器当前电子税务局页面采集可操作元素;不取值不提交,供 AI 依据真实页面编写/校准脚本 */
@@ -712,6 +714,30 @@ const FORBIDDEN_CERTIFICATE_SCAN_BUTTON_RE = /缴款|扣款|作废|提交申报|
 
 export type OfficialScanMode = 'filing' | 'payment' | 'certificate'
 
+const OFFICIAL_SCAN_BLOCKING_RULES: Array<{ pattern: RegExp; reason: string }> = [
+  {
+    pattern: /本属期已申报|本期已申报|本期已经申报/,
+    reason: '税局提示本属期已申报，当前入口无法继续申报；请先在【申报更正与作废】核对官方记录，禁止重复提交申报',
+  },
+  {
+    pattern: /不在申报期|未到申报期|申报期未开始|非申报期/,
+    reason: '税局提示当前不在申报期，需等对应征期开放后再进入申报表',
+  },
+  {
+    pattern: /检测不通过/,
+    reason: '税局申报前置检测不通过，需按页面提示核实处理后再办理',
+  },
+]
+
+/** 识别税局页面的明确拦截提示,供自动编排停下来说明原因而不是盲点按钮 */
+export function detectOfficialScanBlockingReason(scan: Pick<TaxPageScan, 'text'>): string | null {
+  const text = String(scan.text || '')
+  for (const rule of OFFICIAL_SCAN_BLOCKING_RULES) {
+    if (rule.pattern.test(text)) return rule.reason
+  }
+  return null
+}
+
 /** 把页面扫描结果转成 AI 可执行的定位器提示与风险提醒 */
 export function buildOfficialScanGuidance(
   scan: TaxPageScan,
@@ -818,8 +844,14 @@ export function buildOfficialScanGuidance(
       `未识别到可操作元素；请确认已进入具体${payment ? '缴款' : certificate ? '完税证明' : '申报表'}页面并等待页面加载完成`,
     )
   }
+  const blockingReason = detectOfficialScanBlockingReason(scan)
+  if (blockingReason) {
+    warnings.unshift(blockingReason)
+  }
   const summary = `电子税务局${payment ? '缴款' : certificate ? '完税凭证' : ''}页面「${scan.title || scan.url || '未命名'}」：按钮 ${scan.buttons.length} 个、输入框 ${scan.inputs.length} 个、下拉 ${scan.selects.length} 个、iframe ${scan.frames.length} 个`
-  return { summary, stepHints, warnings }
+  return blockingReason
+    ? { summary, stepHints, warnings, blockingReason }
+    : { summary, stepHints, warnings }
 }
 
 export async function openTaxSession(userId?: string | null): Promise<CdpSession> {
