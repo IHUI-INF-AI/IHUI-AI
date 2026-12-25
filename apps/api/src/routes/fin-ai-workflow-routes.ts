@@ -12,7 +12,8 @@
  *   · /ledgers/:id/bank-statements/auto-voucher 自动按账套归属校验；
  *   · /clients/:id/returns/generate-current      自动按客户归属校验；
  *   · /clients/:id/returns/review-current        自动按客户归属校验；
- *   · /clients/:id/returns/submit-current        自动按客户归属校验。
+ *   · /clients/:id/returns/submit-current        自动按客户归属校验；
+ *   · /clients/:id/returns/approve-current       自动按客户归属校验。
  * 归属校验分支已由 fin-ownership.ts 的 '/clients/' 与 '/ledgers/' 通用规则覆盖。
  */
 
@@ -24,6 +25,7 @@ import { finGuard } from './fin-ownership.js'
 import { invoiceBody, badRequest, guard, userIdOf } from './fin-accounting-shared.js'
 import { getFinanceAiWorkflow } from '../services/fin-accounting/ai-workflow-service.js'
 import {
+  approveSubmittedReturns,
   generateCurrentReturns,
   reviewCurrentReturns,
   submitCurrentReturnsForReview,
@@ -114,6 +116,16 @@ export const finAiWorkflowRoutes: FastifyPluginAsync = async (server) => {
     const { id } = request.params as { id: string }
     await guard(reply, () =>
       submitCurrentReturnsForReview({
+        clientId: id,
+        userId: userIdOf(request) ?? null,
+      }),
+    )
+  })
+
+  server.post('/clients/:id/returns/approve-current', async (request, reply) => {
+    const { id } = request.params as { id: string }
+    await guard(reply, () =>
+      approveSubmittedReturns({
         clientId: id,
         userId: userIdOf(request) ?? null,
       }),
