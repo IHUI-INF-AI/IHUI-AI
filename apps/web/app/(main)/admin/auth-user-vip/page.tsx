@@ -34,7 +34,7 @@ import {
   api,
   EMPTY_FORM,
   EMPTY_SEARCH,
-  EXPORT_COLS,
+  buildExportCols,
   buildQuery,
   authUserVipToForm,
 } from './helpers'
@@ -113,7 +113,7 @@ export default function AuthUserVipPage() {
     const ok = await exportFromApi(
       `${RESOURCE}?${new URLSearchParams(params)}`,
       t('exportName'),
-      EXPORT_COLS,
+      buildExportCols((k) => t(k)),
     )
     if (!ok) toast.error(t('exportFailed'))
   }

@@ -1939,7 +1939,12 @@
       "sortOldest": "Oldest first",
       "sortMostAnswers": "Most answers first",
       "sortFewestAnswers": "Fewest answers first",
-      "defaultSort": "Default sort"
+      "defaultSort": "Default sort",
+      "tableContent": "Content",
+      "tableTags": "Tags",
+      "tableViews": "Views {count}",
+      "tableLikes": "Likes {count}",
+      "tableAnswers": "Answers {count}"
     },
     "behavior": {
       "weekday": {
@@ -11716,7 +11721,11 @@
       "retry": "Retry",
       "noMissing": "No missing keys for this language",
       "missingShort": "Missing",
-      "loadFailedShort": "Failed to load"
+      "loadFailedShort": "Failed to load",
+      "justNow": "Just now",
+      "minutesAgo": "{count} min ago",
+      "hoursAgo": "{count} h ago",
+      "daysAgo": "{count} d ago"
     },
     "usersDialogs": {
       "createTitle": "Create User",
@@ -12855,7 +12864,7 @@
     "add": "Add",
     "cancel": "Cancel",
     "colActions": "Actions",
-    "colCreatedTime": "Created At",
+    "colCreatedTime": "Created at",
     "colCreator": "Creator",
     "colProgress": "Progress",
     "colUserUuid": "User UUID",
@@ -12895,7 +12904,8 @@
     "total": "{total} records · {page}/{totalPages}",
     "updateSuccess": "Updated successfully",
     "validateRequired": "VIP ID and progress are required",
-    "yes": "Yes"
+    "yes": "Yes",
+    "colIsValid": "Valid"
   },
   "adminTool": {
     "usernamePlaceholder": "Username",
@@ -40009,7 +40019,12 @@
     "allPublic": "All Visibility",
     "publicYes": "Has public models",
     "publicNo": "No public models",
-    "reset": "Reset"
+    "reset": "Reset",
+    "errorAuth": "Auth",
+    "errorRateLimit": "Rate limit",
+    "errorTimeout": "Timeout",
+    "errorClient": "Client",
+    "errorOther": "Other"
   },
   "agentTaskCenter": {
     "pageTitle": "AI Tasks",

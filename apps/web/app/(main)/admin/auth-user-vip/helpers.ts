@@ -26,15 +26,17 @@ export const EMPTY_SEARCH: AuthUserVipSearch = {
   isValid: '',
 }
 
-export const EXPORT_COLS: ExportColumn[] = [
-  { key: 'id', title: 'ID' },
-  { key: 'userUuid', title: '用户UUID' },
-  { key: 'vipId', title: 'VIP ID' },
-  { key: 'progress', title: '进度' },
-  { key: 'creator', title: '创建者' },
-  { key: 'createdTime', title: '创建时间' },
-  { key: 'isValid', title: '是否有效' },
-]
+export function buildExportCols(t: (key: string) => string): ExportColumn[] {
+  return [
+    { key: 'id', title: 'ID' },
+    { key: 'userUuid', title: t('colUserUuid') },
+    { key: 'vipId', title: 'VIP ID' },
+    { key: 'progress', title: t('colProgress') },
+    { key: 'creator', title: t('colCreator') },
+    { key: 'createdTime', title: t('colCreatedTime') },
+    { key: 'isValid', title: t('colIsValid') },
+  ]
+}
 
 export { api }
 
