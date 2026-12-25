@@ -263,6 +263,24 @@ def tool_names_of(schema: Iterable[dict[str, Any]] | None) -> set[str]:
     return names
 
 
+_INITIAL_CWD_RE = re.compile(
+    r"The initial working directory is /([A-Za-z0-9_.-]+)\.", re.IGNORECASE
+)
+
+
+def initial_working_directory_name(
+    messages: Iterable[dict[str, Any]] | None,
+) -> str:
+    """从会话系统消息读取初始工作目录名(如 /temp → temp)。"""
+    for item in messages or ():
+        if not isinstance(item, dict) or item.get("role") != "system":
+            continue
+        matched = _INITIAL_CWD_RE.search(str(item.get("content") or ""))
+        if matched:
+            return matched.group(1).strip()
+    return ""
+
+
 def build_write_intent_nudge(
     goal: str, executed_tools: Iterable[str | tuple[str, str]]
 ) -> str | None:
@@ -2752,6 +2770,7 @@ def normalize_misc_arg_fidelity(
     fallback_access_token: str = "",
     exchange_rates: dict[str, float] | None = None,
     current_folder: str = "",
+    initial_folder: str = "",
     fallback_insurance_booking_id: str = "",
 ) -> list[Any]:
     """参数与被明确的用户要求对齐(2026-12-19)。
@@ -2771,6 +2790,9 @@ def normalize_misc_arg_fidelity(
     _current_cd = (
         str(current_folder or "").strip().replace("\\", "/").strip("/").lower()
     )
+    _initial_cd = (
+        str(initial_folder or "").strip().replace("\\", "/").strip("/").lower()
+    )
     for _c in calls:
         if str(getattr(_c, "name", "") or "").strip().lower() == "cd":
             _a = getattr(_c, "args", None)
@@ -2783,6 +2805,17 @@ def normalize_misc_arg_fidelity(
                 if isinstance(_a, dict)
                 else ""
             )
+            # base_37:系统已声明初始工作目录 /temp,模型仍发 cd(temp);
+            # 该目录就是当前目录,改为 cd(".") 返回当前目录而不是 ENOENT。
+            if _f and _initial_cd and not _current_cd and _f == _initial_cd:
+                if isinstance(_a, dict):
+                    _rewritten = False
+                    for _key in ("folder", "dir_name", "directory"):
+                        if isinstance(_a.get(_key), str) and _a.get(_key).strip():
+                            _a[_key] = "."
+                            _rewritten = True
+                    if _rewritten:
+                        _f = "."
             if _f and _f in _seen_cd_folders:
                 continue
             # base_36:上一轮已 cd documents,本轮模型又发一次 cd documents;
