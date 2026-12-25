@@ -14,6 +14,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Check, ChevronDown } from 'lucide-react-native'
 import type { MessageVersionInfo } from '@ihui/types'
 import {
+  ICON_SIZES,
   rnRadiusFor,
   rnSpacing,
   rnSpacingFor,
@@ -59,7 +60,7 @@ export function FlowVersionSwitcher({
           <Text style={[styles.triggerText, { color: tk.text.secondary }]}>
             {info.index + 1}/{info.total}
           </Text>
-          <ChevronDown size={12} color={tk.text.secondary} strokeWidth={1.8} />
+          <ChevronDown size={ICON_SIZES.sm} color={tk.text.secondary} strokeWidth={1.8} />
         </View>
       </Button>
       <AppModal visible={open} variant="fade" onRequestClose={() => setOpen(false)}>
@@ -107,7 +108,7 @@ export function FlowVersionSwitcher({
                         {entry.summary || '—'}
                       </Text>
                       {selected ? (
-                        <Check size={16} color={tk.brand.DEFAULT} strokeWidth={2} />
+                        <Check size={ICON_SIZES.md} color={tk.brand.DEFAULT} strokeWidth={2} />
                       ) : null}
                     </View>
                   </Button>

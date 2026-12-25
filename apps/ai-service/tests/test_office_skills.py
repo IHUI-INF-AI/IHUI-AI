@@ -1623,7 +1623,7 @@ async def test_excel_edit_add_native_chart(office_dir: Path):
     assert path.read_bytes() == before
 
     bad_cases = [
-        ({"op": "add_chart", "sheet": "Sheet1", "range": "A1:C4", "chart_type": "radar"}, "INVALID_INPUT"),
+        ({"op": "add_chart", "sheet": "Sheet1", "range": "A1:C4", "chart_type": "waterfall"}, "INVALID_INPUT"),
         ({"op": "add_chart", "sheet": "Sheet1", "chart_type": "column"}, "INVALID_INPUT"),
         ({"op": "add_chart", "sheet": "Sheet1", "range": "A1:A4", "chart_type": "column"}, "INVALID_RANGE"),
         ({"op": "add_chart", "sheet": "Sheet1", "range": "A1:C1", "chart_type": "column"}, "INVALID_RANGE"),
@@ -12820,6 +12820,423 @@ async def test_excel_pivot_table_create_and_read(office_dir: Path):
         bad = await office._excel_edit({"path": str(path), "operations": [op]})
         assert bad["ok"] is False, (op, bad)
         assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
+async def test_word_table_merge_cells(office_dir: Path):
+    from docx import Document
+    from docx.oxml.ns import qn
+
+    path = office_dir / "table-merge.docx"
+    created = await office._word_create(
+        {
+            "path": str(path),
+            "title": "合并测试",
+            "blocks": [
+                {
+                    "type": "table",
+                    "headers": ["项目", "金额", "备注"],
+                    "rows": [["A", "100", "x"], ["B", "200", "y"], ["C", "300", "z"]],
+                }
+            ],
+        }
+    )
+    assert created["ok"] is True, created
+    merged = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "merge_table_cells",
+                    "table": 0,
+                    "row": 0,
+                    "col": 1,
+                    "row_span": 2,
+                    "col_span": 2,
+                }
+            ],
+        }
+    )
+    assert merged["ok"] is True, merged
+    assert merged["table_cells_merged"] == 1
+    raw_doc = Document(str(path))
+    table = raw_doc.tables[0]
+    assert len(table.rows) == 4
+    assert len(table.rows[0]._tr.tc_lst) == 2
+    assert len(table.rows[1]._tr.tc_lst) == 2
+    assert len(table.rows[2]._tr.tc_lst) == 3
+    top_left = table.rows[0]._tr.tc_lst[1]
+    top_pr = top_left.tcPr
+    assert top_pr is not None
+    grid_span = top_pr.find(qn("w:gridSpan"))
+    assert grid_span is not None and grid_span.get(qn("w:val")) == "2"
+    v_merge = top_pr.find(qn("w:vMerge"))
+    assert v_merge is not None and v_merge.get(qn("w:val")) == "restart"
+    continuation = table.rows[1]._tr.tc_lst[1]
+    continuation_pr = continuation.tcPr
+    assert continuation_pr is not None
+    continuation_span = continuation_pr.find(qn("w:gridSpan"))
+    assert continuation_span is not None and continuation_span.get(qn("w:val")) == "2"
+    continuation_merge = continuation_pr.find(qn("w:vMerge"))
+    assert continuation_merge is not None and continuation_merge.get(qn("w:val")) is None
+    merged_text = "".join(node.text or "" for node in top_left.iter(qn("w:t")))
+    for piece in ("金额", "备注", "100", "x"):
+        assert piece in merged_text
+    del raw_doc
+    reopen = Document(str(path))
+    assert "金额" in reopen.tables[0].cell(0, 1).text
+    del reopen
+    read_after = await office._word_read({"path": str(path)})
+    assert read_after["ok"] is True
+
+    # 单列纵向合并
+    horizontal_path = office_dir / "table-merge-horizontal.docx"
+    created_h = await office._word_create(
+        {
+            "path": str(horizontal_path),
+            "title": "横向合并",
+            "blocks": [
+                {
+                    "type": "table",
+                    "headers": ["甲", "乙", "丙"],
+                    "rows": [["1", "2", "3"]],
+                }
+            ],
+        }
+    )
+    assert created_h["ok"] is True, created_h
+    merged_h = await office._word_edit(
+        {
+            "path": str(horizontal_path),
+            "operations": [
+                {"op": "merge_table_cells", "table": 0, "row": 0, "col": 0, "col_span": 3}
+            ],
+        }
+    )
+    assert merged_h["ok"] is True, merged_h
+    raw_h = Document(str(horizontal_path))
+    assert len(raw_h.tables[0].rows[0]._tr.tc_lst) == 1
+    assert len(raw_h.tables[0].rows[1]._tr.tc_lst) == 3
+    row0_text = "".join(node.text or "" for node in raw_h.tables[0].rows[0]._tr.iter(qn("w:t")))
+    assert all(piece in row0_text for piece in ("甲", "乙", "丙"))
+    del raw_h
+
+    before = path.read_bytes()
+    bad_cases = [
+        ({"op": "merge_table_cells", "table": 0, "row": 2, "col": 0, "col_span": 2}, "INVALID_INPUT"),
+        ({"op": "merge_table_cells", "table": 0, "row": "x", "col": 0, "col_span": 2}, "INVALID_INPUT"),
+        ({"op": "merge_table_cells", "table": 0, "row": True, "col": 0, "col_span": 2}, "INVALID_INPUT"),
+        ({"op": "merge_table_cells", "table": 0, "row": 2, "col": 0, "col_span": 1}, "INVALID_INPUT"),
+        ({"op": "merge_table_cells", "table": 0, "row": 2, "col": 0, "col_span": 0}, "INVALID_INPUT"),
+        ({"op": "merge_table_cells", "table": 0, "row": 2, "col": 0, "col_span": -1}, "INVALID_INPUT"),
+        ({"op": "merge_table_cells", "table": 0, "row": 2, "col": 2, "col_span": 2}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "merge_table_cells", "table": 0, "row": 3, "col": 0, "row_span": 2}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "merge_table_cells", "table": 0, "row": -1, "col": 0, "col_span": 2}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "merge_table_cells", "table": 0, "row": 2, "col": 0, "col_span": 2}, "INVALID_INPUT"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._word_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
+async def test_word_insert_table_of_contents(office_dir: Path):
+    import zipfile
+
+    from docx import Document
+
+    path = office_dir / "toc.docx"
+    created = await office._word_create(
+        {
+            "path": str(path),
+            "title": "目录测试",
+            "blocks": [
+                {"type": "heading", "text": "第一章 概述", "level": 1},
+                {"type": "paragraph", "text": "正文内容"},
+                {"type": "heading", "text": "1.1 背景", "level": 2},
+            ],
+        }
+    )
+    assert created["ok"] is True, created
+    inserted = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "insert_table_of_contents", "levels": 2, "title": "目录", "index": 1}
+            ],
+        }
+    )
+    assert inserted["ok"] is True, inserted
+    assert inserted["table_of_contents_inserted"] == 1
+    assert inserted["table_of_contents_count"] == 1
+    read_after = await office._word_read({"path": str(path)})
+    assert len(read_after["table_of_contents"]) == 1
+    toc_info = read_after["table_of_contents"][0]
+    assert toc_info["levels"] == 2
+    assert 'TOC \\o "1-2" \\h \\z \\u' in toc_info["instruction"]
+    assert toc_info["paragraph"] == 2
+    assert [item["text"] for item in read_after["paragraphs"][:4]] == [
+        "目录测试",
+        "目录",
+        "（目录将在打开文档时自动更新）",
+        "第一章 概述",
+    ]
+    with zipfile.ZipFile(path) as archive:
+        document_xml = archive.read("word/document.xml").decode("utf-8")
+        assert "fldChar" in document_xml
+        assert 'TOC \\o "1-2" \\h \\z \\u' in document_xml
+        settings_xml = archive.read("word/settings.xml").decode("utf-8")
+        assert "updateFields" in settings_xml
+        assert 'w:val="true"' in settings_xml
+    raw_doc = Document(str(path))
+    assert len(raw_doc.paragraphs) >= 5
+    del raw_doc
+
+    appended = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "insert_table_of_contents", "levels": 1, "title": ""}
+            ],
+        }
+    )
+    assert appended["ok"] is True, appended
+    assert appended["table_of_contents_count"] == 2
+    read_two = await office._word_read({"path": str(path)})
+    assert [item["levels"] for item in read_two["table_of_contents"]] == [2, 1]
+
+    before = path.read_bytes()
+    bad_cases = [
+        ({"op": "insert_table_of_contents", "levels": 0}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "insert_table_of_contents", "levels": 7}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "insert_table_of_contents", "levels": True}, "INVALID_INPUT"),
+        ({"op": "insert_table_of_contents", "levels": 1.5}, "INVALID_INPUT"),
+        ({"op": "insert_table_of_contents", "levels": "3"}, "INVALID_INPUT"),
+        ({"op": "insert_table_of_contents", "title": "长" * 101}, "INVALID_INPUT"),
+        ({"op": "insert_table_of_contents", "index": True}, "INVALID_INPUT"),
+        ({"op": "insert_table_of_contents", "index": 99}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "insert_table_of_contents", "index": -1}, "INDEX_OUT_OF_RANGE"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._word_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
+async def test_ppt_align_and_distribute_shapes(office_dir: Path):
+    path = office_dir / "align-shapes.pptx"
+    created = await office._ppt_create(
+        {"path": str(path), "title": "对齐测试", "slides": [{"title": "排版页", "bullets": []}]}
+    )
+    assert created["ok"] is True, created
+    added = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "add_textbox", "slide": 0, "text": "A", "left": 1, "top": 1, "width": 2, "height": 1},
+                {"op": "add_textbox", "slide": 0, "text": "B", "left": 4, "top": 2.5, "width": 3, "height": 1.2},
+                {"op": "add_textbox", "slide": 0, "text": "C", "left": 8, "top": 4, "width": 1.5, "height": 1.5},
+            ],
+        }
+    )
+    assert added["ok"] is True, added
+    read_one = await office._ppt_read({"path": str(path)})
+    slide_one = read_one["slides"][0]
+    target_texts = {"A", "B", "C"}
+    target_indices = [
+        shape["shape"]
+        for shape in slide_one["shapes"]
+        if shape.get("text") in target_texts
+    ]
+    assert len(target_indices) == 3
+
+    async def shape_snapshot():
+        read_temp = await office._ppt_read({"path": str(path)})
+        shapes = read_temp["slides"][0]["shapes"]
+        return {shape["shape"]: shape for shape in shapes}
+
+    distributed = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "distribute_shapes", "slide": 0, "shapes": target_indices, "direction": "horizontal"}
+            ],
+        }
+    )
+    assert distributed["ok"] is True, distributed
+    snapshot = await shape_snapshot()
+    ordered = sorted(
+        (snapshot[idx] for idx in target_indices), key=lambda item: item["left"]
+    )
+    gap_first = ordered[1]["left"] - (ordered[0]["left"] + ordered[0]["width"])
+    gap_second = ordered[2]["left"] - (ordered[1]["left"] + ordered[1]["width"])
+    assert abs(gap_first - gap_second) <= 0.03
+    assert abs(ordered[0]["left"] - 1.0) <= 0.02
+    assert abs((ordered[-1]["left"] + ordered[-1]["width"]) - 9.5) <= 0.02
+
+    aligned_top = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "align_shapes", "slide": 0, "shapes": target_indices, "align": "top"}
+            ],
+        }
+    )
+    assert aligned_top["ok"] is True, aligned_top
+    snapshot = await shape_snapshot()
+    tops = [snapshot[idx]["top"] for idx in target_indices]
+    assert max(tops) - min(tops) <= 0.02
+
+    aligned_right = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "align_shapes",
+                    "slide": 0,
+                    "shapes": target_indices,
+                    "align": "right",
+                    "relative_to": "slide",
+                }
+            ],
+        }
+    )
+    assert aligned_right["ok"] is True, aligned_right
+    snapshot = await shape_snapshot()
+    slide_width = read_one["slide_width_in"]
+    rights = [snapshot[idx]["left"] + snapshot[idx]["width"] for idx in target_indices]
+    assert all(abs(right - slide_width) <= 0.02 for right in rights)
+
+    aligned_middle = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "align_shapes",
+                    "slide": 0,
+                    "shapes": target_indices,
+                    "align": "middle",
+                    "relative_to": "slide",
+                }
+            ],
+        }
+    )
+    assert aligned_middle["ok"] is True, aligned_middle
+    snapshot = await shape_snapshot()
+    slide_height = read_one["slide_height_in"]
+    centers = [snapshot[idx]["top"] + snapshot[idx]["height"] / 2 for idx in target_indices]
+    assert all(abs(center - slide_height / 2) <= 0.02 for center in centers)
+
+    # 纵向等距分布：重置纵坐标后检查间距一致
+    reset = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_shape_position", "slide": 0, "shape": target_indices[0], "top": 1},
+                {"op": "set_shape_position", "slide": 0, "shape": target_indices[1], "top": 2.5},
+                {"op": "set_shape_position", "slide": 0, "shape": target_indices[2], "top": 4},
+            ],
+        }
+    )
+    assert reset["ok"] is True, reset
+    vertical = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "distribute_shapes", "slide": 0, "shapes": target_indices, "direction": "vertical"}
+            ],
+        }
+    )
+    assert vertical["ok"] is True, vertical
+    snapshot = await shape_snapshot()
+    ordered_v = sorted((snapshot[idx] for idx in target_indices), key=lambda item: item["top"])
+    gap_v1 = ordered_v[1]["top"] - (ordered_v[0]["top"] + ordered_v[0]["height"])
+    gap_v2 = ordered_v[2]["top"] - (ordered_v[1]["top"] + ordered_v[1]["height"])
+    assert abs(gap_v1 - gap_v2) <= 0.03
+    assert abs(ordered_v[0]["top"] - 1.0) <= 0.02
+    assert abs((ordered_v[-1]["top"] + ordered_v[-1]["height"]) - 5.5) <= 0.02
+
+    before = path.read_bytes()
+    bad_cases = [
+        ({"op": "align_shapes", "slide": 0, "shapes": target_indices, "align": "diagonal"}, "INVALID_INPUT"),
+        ({"op": "align_shapes", "slide": 0, "shapes": target_indices, "align": "left", "relative_to": "page"}, "INVALID_INPUT"),
+        ({"op": "align_shapes", "slide": 0, "shapes": target_indices, "align": "left", "extra": 1}, "INVALID_INPUT"),
+        ({"op": "align_shapes", "slide": 0, "shapes": [target_indices[0]], "align": "left"}, "INVALID_INPUT"),
+        ({"op": "align_shapes", "slide": 0, "shapes": "2,3,4", "align": "left"}, "INVALID_INPUT"),
+        ({"op": "align_shapes", "slide": 0, "shapes": [target_indices[0], target_indices[0]], "align": "left"}, "INVALID_INPUT"),
+        ({"op": "align_shapes", "slide": 0, "shapes": [target_indices[0], True], "align": "left"}, "INVALID_INPUT"),
+        ({"op": "align_shapes", "slide": 0, "shapes": [target_indices[0], 99], "align": "left"}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "distribute_shapes", "slide": 0, "shapes": target_indices[:2], "direction": "horizontal"}, "INVALID_INPUT"),
+        ({"op": "distribute_shapes", "slide": 0, "shapes": target_indices, "direction": "diagonal"}, "INVALID_INPUT"),
+        ({"op": "distribute_shapes", "slide": 0, "shapes": target_indices, "direction": "horizontal", "extra": 1}, "INVALID_INPUT"),
+        ({"op": "align_shapes", "slide": 9, "shapes": target_indices, "align": "left"}, "INDEX_OUT_OF_RANGE"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._ppt_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
+async def test_excel_add_chart_extended_types(office_dir: Path):
+    import zipfile
+
+    path = office_dir / "chart-types.xlsx"
+    created = await office._excel_write(
+        {
+            "path": str(path),
+            "rows": [
+                ["月份", "销售额", "成本"],
+                ["1月", 120, 80],
+                ["2月", 150, 90],
+                ["3月", 180, 100],
+            ],
+        }
+    )
+    assert created["ok"] is True, created
+    added = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "add_chart", "sheet": "Sheet1", "range": "A1:C4", "chart_type": "area", "title": "面积图", "anchor": "F2"},
+                {"op": "add_chart", "sheet": "Sheet1", "range": "A1:C4", "chart_type": "radar", "title": "雷达图", "anchor": "F20"},
+                {"op": "add_chart", "sheet": "Sheet1", "data_range": "B1:B4", "categories_range": "A2:A4", "chart_type": "doughnut", "title": "圆环图", "anchor": "F38"},
+            ],
+        }
+    )
+    assert added["ok"] is True, added
+    read_after = await office._excel_read({"path": str(path), "sheet": "Sheet1"})
+    charts = read_after["sheets"][0]["charts"]
+    assert [chart["chart_type"] for chart in charts] == ["area", "radar", "doughnut"]
+    assert [chart["title"] for chart in charts] == ["面积图", "雷达图", "圆环图"]
+    assert len(charts[0]["series"]) == 2
+    assert len(charts[1]["series"]) == 2
+    assert len(charts[2]["series"]) == 1
+    with zipfile.ZipFile(path) as archive:
+        chart_names = sorted(
+            name for name in archive.namelist() if name.startswith("xl/charts/chart") and name.endswith(".xml")
+        )
+        combined = "".join(archive.read(name).decode("utf-8") for name in chart_names)
+        assert "<areaChart" in combined
+        assert "<radarChart" in combined
+        assert "<doughnutChart" in combined
+
+    before = path.read_bytes()
+    bad = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "add_chart", "sheet": "Sheet1", "range": "A1:C4", "chart_type": "waterfall", "anchor": "F56"}
+            ],
+        }
+    )
+    assert bad["ok"] is False and bad["errorCode"] == "INVALID_INPUT"
     assert path.read_bytes() == before
 
 

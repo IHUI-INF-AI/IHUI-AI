@@ -270,13 +270,13 @@ export default function AiModelCard({
                 <Text style={styles.payDetailText}>{tStatic('uiText.purchaseDetails')}</Text>
                 {details ? (
                   <ChevronUp
-                    size={ICON_SIZES.xs}
+                    size={ICON_SIZES.sm}
                     color={tokens.brand.DEFAULT}
                     style={{ marginLeft: rnSpacing['2xs'] }}
                   />
                 ) : (
                   <ChevronDown
-                    size={ICON_SIZES.xs}
+                    size={ICON_SIZES.sm}
                     color={tokens.brand.DEFAULT}
                     style={{ marginLeft: rnSpacing['2xs'] }}
                   />

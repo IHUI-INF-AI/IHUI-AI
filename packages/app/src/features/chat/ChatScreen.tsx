@@ -164,7 +164,7 @@ export function ChatScreen({
           <Text style={styles.modelText}>
             {t('chatSettingsPage.model')}: {currentModelName}
           </Text>
-          <ChevronDown size={ICON_SIZES.sm} color={tk.text.secondary} />
+          <ChevronDown size={ICON_SIZES.md} color={tk.text.secondary} />
         </Button>
       ) : null}
 

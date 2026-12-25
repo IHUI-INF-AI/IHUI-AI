@@ -41,7 +41,7 @@ export function HomeGreeting() {
 
   return (
     <div className="flex items-center gap-3">
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-elevation-sm">
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-cta text-cta-foreground shadow-elevation-sm">
         <GraduationCap className="h-5 w-5" aria-hidden="true" />
       </span>
       <div className="min-w-0">

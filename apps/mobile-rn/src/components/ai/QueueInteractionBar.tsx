@@ -18,7 +18,7 @@ import {
   type QueueDeniedAction,
   type QueueDenyReason,
 } from '@ihui/shared/chat/input-notices'
-import { ICON_SIZES, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { ICON_SIZES, rnControlHeight, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { useQueueEdit } from '@ihui/shared/hooks/use-queue-edit'
 import { TextField } from '@ihui/rn-app'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
@@ -322,15 +322,13 @@ const styles = StyleSheet.create({
     ...cardSurface(tokens),
     marginHorizontal: rnSpacingFor.pagePadX,
     marginBottom: rnSpacing.xs,
-    borderWidth: 1,
-    borderColor: tokens.line.container,
     overflow: 'hidden',
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: rnSpacing.xs,
-    minHeight: 40,
+    minHeight: rnControlHeight.medium,
     paddingHorizontal: rnSpacing.sm,
   },
   headerTitle: {
@@ -353,7 +351,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: rnSpacing.xs,
-    minHeight: 34,
+    minHeight: rnControlHeight.regular,
   },
   itemText: {
     flex: 1,
@@ -363,7 +361,7 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
   },
   guideBtn: {
-    minHeight: 26,
+    minHeight: rnControlHeight.mini,
     borderRadius: 999,
     paddingHorizontal: rnSpacing['2xs'] + 4,
   },

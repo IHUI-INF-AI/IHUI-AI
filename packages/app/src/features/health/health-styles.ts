@@ -114,7 +114,7 @@ export function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
     },
-    bubbleTextUser: {
+    bubbleUserText: {
       color: tk.brand.ctaForeground,
     },
     link: {

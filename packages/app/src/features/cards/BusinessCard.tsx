@@ -7,14 +7,8 @@ import type { ReactNode } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
-import {
-  FONT_WEIGHTS,
-  rnCssLight,
-  rnSpacing,
-  rnSpacingFor,
-  rnType,
-  rnRadiusFor,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { QR_SURFACE_COLOR } from '../_shared/qr-surface'
 
 import { cardSurface, Avatar, AppImage, Button, Tappable } from '@ihui/ui-native'
 import type { TFunction } from '../../types'
@@ -188,7 +182,7 @@ function createStyles(tk: AppThemeTokens) {
       overflow: 'hidden',
       backgroundColor: tk.surface.inputBg,
     },
-    qrImg: { width: 48, height: 48, backgroundColor: rnCssLight.surfaceLight },
+    qrImg: { width: 48, height: 48, backgroundColor: QR_SURFACE_COLOR },
     bio: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,

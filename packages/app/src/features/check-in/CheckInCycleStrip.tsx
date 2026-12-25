@@ -51,16 +51,12 @@ export function CheckInCycleStrip({
         return (
           <View
             key={day}
-            style={[
-              styles.cell,
-              isCurrent && styles.cellCurrent,
-              isDone && styles.cellDone,
-            ]}
+            style={[styles.cell, isCurrent && styles.cellCurrent, isDone && styles.cellDone]}
             testID={`${testID}-day-${day}`}
             accessibilityLabel={`${day} +${formatZhihui(reward)}`}
           >
             {isDone ? (
-              <Check size={ICON_SIZES.xs} color={tk.surface.light} strokeWidth={3} />
+              <Check size={ICON_SIZES.xs} color={tk.brand.ctaForeground} strokeWidth={3} />
             ) : (
               <Text style={[styles.day, isCurrent && styles.dayCurrent]}>{day}</Text>
             )}
@@ -68,7 +64,7 @@ export function CheckInCycleStrip({
               style={[
                 styles.reward,
                 isCurrent && styles.rewardCurrent,
-                isDone && styles.rewardDone,
+                isDone && styles.cellDoneText,
               ]}
             >
               +{formatZhihui(reward)}
@@ -89,7 +85,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     cell: {
       flex: 1,
-      minWidth: 0,
       alignItems: 'center',
       justifyContent: 'center',
       gap: rnSpacing['2xs'],
@@ -128,8 +123,8 @@ function createStyles(tk: AppThemeTokens) {
     rewardCurrent: {
       color: tk.text.primary,
     },
-    rewardDone: {
-      color: tk.surface.light,
+    cellDoneText: {
+      color: tk.brand.ctaForeground,
     },
   })
 }

@@ -281,7 +281,7 @@ export function StructureChat({
               className={cn(
                 'font-[weight:inherit] max-w-[92%] whitespace-pre-wrap rounded-lg px-3 py-2 text-label leading-5',
                 m.role === 'user'
-                  ? 'ml-auto bg-primary text-primary-foreground'
+                  ? 'ml-auto bg-cta text-cta-foreground'
                   : 'bg-muted/60 text-foreground',
               )}
             >

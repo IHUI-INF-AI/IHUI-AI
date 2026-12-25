@@ -178,7 +178,7 @@ export function HealthViewer({
                   className={cn(
                     'font-[weight:inherit] rounded-md px-2 py-0.5 text-label transition-colors',
                     activeMeridianId === m.id
-                      ? 'bg-primary text-primary-foreground'
+                      ? 'bg-cta text-cta-foreground'
                       : 'bg-muted text-muted-foreground hover:bg-muted/70',
                   )}
                 >
@@ -247,7 +247,7 @@ export function HealthViewer({
                   className={cn(
                     'font-[weight:inherit] rounded-md px-2 py-0.5 text-label transition-colors',
                     activeFasciaId === f.id
-                      ? 'bg-primary text-primary-foreground'
+                      ? 'bg-cta text-cta-foreground'
                       : 'bg-sky-500/10 text-sky-700 hover:bg-sky-500/20 dark:text-sky-300',
                   )}
                 >
@@ -264,7 +264,7 @@ export function HealthViewer({
                   className={cn(
                     'font-[weight:inherit] rounded-md px-2 py-0.5 text-label transition-colors',
                     activeFasciaId === s.id
-                      ? 'bg-primary text-primary-foreground'
+                      ? 'bg-cta text-cta-foreground'
                       : 'bg-muted text-muted-foreground hover:bg-muted/70',
                   )}
                 >

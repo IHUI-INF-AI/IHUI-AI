@@ -3378,7 +3378,15 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             for col_idx in col_list or []:
                 ws.column_dimensions[get_column_letter(col_idx)].hidden = hidden
         elif op == "add_chart":
-            from openpyxl.chart import BarChart, LineChart, PieChart, Reference
+            from openpyxl.chart import (
+                AreaChart,
+                BarChart,
+                DoughnutChart,
+                LineChart,
+                PieChart,
+                RadarChart,
+                Reference,
+            )
 
             ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
             if err:
@@ -3390,11 +3398,11 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             else:
                 source_ws = ws
             chart_type = _as_text(raw_op.get("chart_type")).strip().lower()
-            if chart_type not in {"column", "bar", "line", "pie"}:
+            if chart_type not in {"column", "bar", "line", "pie", "area", "radar", "doughnut"}:
                 return _error(
                     tool,
                     "INVALID_INPUT",
-                    f"operations[{op_index}] 的 chart_type 仅支持 column/bar/line/pie",
+                    f"operations[{op_index}] 的 chart_type 仅支持 column/bar/line/pie/area/radar/doughnut",
                     operation=op_index,
                 )
             titles_from_data = raw_op.get("titles_from_data", True)
@@ -3556,6 +3564,17 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             elif chart_type == "line":
                 chart = LineChart()
                 chart.style = 12
+            elif chart_type == "area":
+                chart = AreaChart()
+                chart.style = 13
+                chart.grouping = "standard"
+            elif chart_type == "radar":
+                chart = RadarChart()
+                chart.style = 26
+                chart.type = "marker"
+            elif chart_type == "doughnut":
+                chart = DoughnutChart()
+                chart.style = 10
             else:
                 chart = PieChart()
             chart.add_data(data_ref, titles_from_data=add_titles)
@@ -3563,7 +3582,7 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 chart.set_categories(categories_ref)
             if title:
                 chart.title = title
-            if chart_type != "pie":
+            if chart_type not in {"pie", "doughnut"}:
                 if x_title:
                     chart.x_axis.title = x_title
                 if y_title:
@@ -7711,6 +7730,40 @@ def _word_delete_note(doc: Any, kind: str, note_id: int) -> bool:
     return True
 
 
+def _word_toc_out(doc: Any) -> list[dict[str, Any]]:
+    """读取正文中的目录域（TOC field）及其层级范围。"""
+    from docx.oxml.ns import qn
+
+    body_paragraphs = _word_body_paragraphs(doc)
+    paragraph_index = {id(para._p): index for index, para in enumerate(body_paragraphs)}
+    output: list[dict[str, Any]] = []
+    try:
+        paragraphs = list(doc.paragraphs)
+    except Exception:  # noqa: BLE001
+        return output
+    for paragraph in paragraphs:
+        instructions = "".join(
+            node.text or "" for node in paragraph._p.iter(qn("w:instrText"))
+        )
+        if not re.search(r"(^|\s)TOC(\s|$)", instructions.strip()):
+            continue
+        levels = 3
+        range_match = re.search(r'\\o\s+"(\d+)-(\d+)"', instructions)
+        if range_match:
+            try:
+                levels = max(1, min(6, int(range_match.group(2))))
+            except ValueError:
+                levels = 3
+        output.append(
+            {
+                "instruction": instructions.strip(),
+                "levels": levels,
+                "paragraph": paragraph_index.get(id(paragraph._p)),
+            }
+        )
+    return output
+
+
 def _word_comments_out(doc: Any) -> list[dict[str, Any]]:
     """读取 Word 批注及每条批注在正文中的锚定文字。"""
     from docx.oxml.ns import qn
@@ -8135,6 +8188,8 @@ def _word_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         endnotes=_word_notes_out(doc, "endnote"),
         footnote_count=len(_word_notes_out(doc, "footnote")),
         endnote_count=len(_word_notes_out(doc, "endnote")),
+        table_of_contents=_word_toc_out(doc),
+        table_of_contents_count=len(_word_toc_out(doc)),
         hyperlinks=hyperlinks_out,
         hyperlink_count=len(hyperlinks_out),
         properties=properties_out,
@@ -8395,6 +8450,8 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
     endnotes_updated = 0
     footnotes_deleted = 0
     endnotes_deleted = 0
+    table_of_contents_inserted = 0
+    table_cells_merged = 0
 
     def word_image_at(raw_index: Any, operation_index: int) -> tuple[Any | None, dict[str, Any] | None]:
         if raw_index is None:
@@ -8833,6 +8890,142 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             run.append(text_element)
             hyperlink.append(run)
             target_paragraph._p.append(hyperlink)
+        elif op == "insert_table_of_contents":
+            from docx.oxml import OxmlElement
+            from docx.oxml.ns import qn
+
+            levels = 3
+            if raw_op.get("levels") is not None:
+                raw_levels = raw_op.get("levels")
+                if isinstance(raw_levels, bool) or not isinstance(raw_levels, (int, float)):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 levels 必须是 1-6 的整数", operation=op_index
+                    )
+                try:
+                    levels = int(raw_levels)
+                except (TypeError, ValueError):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 levels 必须是 1-6 的整数", operation=op_index
+                    )
+                if isinstance(raw_levels, float) and raw_levels != levels:
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 levels 必须是 1-6 的整数", operation=op_index
+                    )
+                if levels < 1 or levels > 6:
+                    return _error(
+                        tool,
+                        "INDEX_OUT_OF_RANGE",
+                        f"operations[{op_index}] 的 levels 需在 1-6 之间",
+                        operation=op_index,
+                    )
+            if "title" in raw_op and raw_op.get("title") is not None:
+                toc_title = _as_text(raw_op.get("title")).strip()
+            else:
+                toc_title = "目录"
+            if len(toc_title) > 100:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的目录标题不能超过 100 字", operation=op_index
+                )
+            paragraphs = _word_body_paragraphs(doc)
+            toc_index: int | None = None
+            if raw_op.get("index") is not None:
+                raw_index = raw_op.get("index")
+                if isinstance(raw_index, bool):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 index 必须是整数", operation=op_index
+                    )
+                try:
+                    toc_index = int(raw_index)
+                except (TypeError, ValueError):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 index 必须是整数", operation=op_index
+                    )
+                if isinstance(raw_index, float) and raw_index != toc_index:
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 index 必须是整数", operation=op_index
+                    )
+                if toc_index < 0 or toc_index > len(paragraphs):
+                    return _error(
+                        tool,
+                        "INDEX_OUT_OF_RANGE",
+                        f"operations[{op_index}] 的目录插入位置 {toc_index} 超出范围（当前非空段落数 {len(paragraphs)}）",
+                        operation=op_index,
+                    )
+
+            def make_toc_text_run(text: str, *, bold: bool = False, size_half_points: int = 0) -> Any:
+                run_elm = OxmlElement("w:r")
+                if bold or size_half_points:
+                    rpr_elm = OxmlElement("w:rPr")
+                    if bold:
+                        rpr_elm.append(OxmlElement("w:b"))
+                    if size_half_points:
+                        sz_elm = OxmlElement("w:sz")
+                        sz_elm.set(qn("w:val"), str(size_half_points))
+                        rpr_elm.append(sz_elm)
+                        sz_cs_elm = OxmlElement("w:szCs")
+                        sz_cs_elm.set(qn("w:val"), str(size_half_points))
+                        rpr_elm.append(sz_cs_elm)
+                    run_elm.append(rpr_elm)
+                text_elm = OxmlElement("w:t")
+                text_elm.set("{http://www.w3.org/XML/1998/namespace}space", "preserve")
+                text_elm.text = text
+                run_elm.append(text_elm)
+                return run_elm
+
+            created_paragraphs: list[Any] = []
+            if toc_title:
+                title_p = OxmlElement("w:p")
+                title_ppr = OxmlElement("w:pPr")
+                title_jc = OxmlElement("w:jc")
+                title_jc.set(qn("w:val"), "center")
+                title_ppr.append(title_jc)
+                title_p.append(title_ppr)
+                title_p.append(make_toc_text_run(toc_title, bold=True, size_half_points=32))
+                created_paragraphs.append(title_p)
+            field_p = OxmlElement("w:p")
+            begin_run = OxmlElement("w:r")
+            begin_char = OxmlElement("w:fldChar")
+            begin_char.set(qn("w:fldCharType"), "begin")
+            begin_char.set(qn("w:dirty"), "true")
+            begin_run.append(begin_char)
+            field_p.append(begin_run)
+            instr_run = OxmlElement("w:r")
+            instr_elm = OxmlElement("w:instrText")
+            instr_elm.set("{http://www.w3.org/XML/1998/namespace}space", "preserve")
+            instr_elm.text = f' TOC \\o "1-{levels}" \\h \\z \\u '
+            instr_run.append(instr_elm)
+            field_p.append(instr_run)
+            separate_run = OxmlElement("w:r")
+            separate_char = OxmlElement("w:fldChar")
+            separate_char.set(qn("w:fldCharType"), "separate")
+            separate_run.append(separate_char)
+            field_p.append(separate_run)
+            field_p.append(make_toc_text_run("（目录将在打开文档时自动更新）"))
+            end_run = OxmlElement("w:r")
+            end_char = OxmlElement("w:fldChar")
+            end_char.set(qn("w:fldCharType"), "end")
+            end_run.append(end_char)
+            field_p.append(end_run)
+            created_paragraphs.append(field_p)
+            body_elm = doc.element.body
+            if toc_index is not None and toc_index < len(paragraphs):
+                anchor_elm = paragraphs[toc_index]._p
+                for created_elm in created_paragraphs:
+                    anchor_elm.addprevious(created_elm)
+            else:
+                sect_pr = body_elm.find(qn("w:sectPr"))
+                for created_elm in created_paragraphs:
+                    if sect_pr is not None:
+                        sect_pr.addprevious(created_elm)
+                    else:
+                        body_elm.append(created_elm)
+            settings_elm = doc.settings.element
+            update_fields = settings_elm.find(qn("w:updateFields"))
+            if update_fields is None:
+                update_fields = OxmlElement("w:updateFields")
+                settings_elm.append(update_fields)
+            update_fields.set(qn("w:val"), "true")
+            table_of_contents_inserted += 1
         elif op == "insert_page_break":
             from docx.enum.text import WD_BREAK
 
@@ -8890,6 +9083,7 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             "insert_table_row",
             "delete_table_row",
             "delete_table_column",
+            "merge_table_cells",
             "add_table_column",
             "set_table_cell_style",
             "set_table_cell_borders",
@@ -9009,6 +9203,168 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 grid.remove(grid_cols[col_index])
                 for row, cells in zip(table.rows, row_cells):
                     row._tr.remove(cells[col_index])
+            elif op == "merge_table_cells":
+                from docx.oxml import OxmlElement
+                from docx.oxml.ns import qn
+
+                raw_values = {}
+                for field_name in ("row", "col", "row_span", "col_span"):
+                    field_value = raw_op.get(field_name)
+                    if field_name in {"row_span", "col_span"} and field_value is None:
+                        raw_values[field_name] = 1
+                        continue
+                    if isinstance(field_value, bool):
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 {field_name} 必须是整数",
+                            operation=op_index,
+                        )
+                    try:
+                        raw_values[field_name] = int(field_value)
+                    except (TypeError, ValueError):
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 缺少整数 {field_name}",
+                            operation=op_index,
+                        )
+                    if isinstance(field_value, float) and field_value != raw_values[field_name]:
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 {field_name} 必须是整数",
+                            operation=op_index,
+                        )
+                start_row = raw_values["row"]
+                start_col = raw_values["col"]
+                row_span = raw_values["row_span"]
+                col_span = raw_values["col_span"]
+                if row_span < 1 or col_span < 1:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 row_span/col_span 必须大于 0",
+                        operation=op_index,
+                    )
+                if row_span == 1 and col_span == 1:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 至少需要合并 2 个单元格",
+                        operation=op_index,
+                    )
+                row_cells = [list(row._tr.tc_lst) for row in table.rows]
+                total_rows = len(row_cells)
+                total_cols = len(table.columns)
+                if (
+                    start_row < 0
+                    or start_col < 0
+                    or start_row + row_span > total_rows
+                    or start_col + col_span > total_cols
+                ):
+                    return _error(
+                        tool,
+                        "INDEX_OUT_OF_RANGE",
+                        f"operations[{op_index}] 合并区域 ({start_row},{start_col}) 起 {row_span}×{col_span} 超出表格 {total_rows}×{total_cols} 范围",
+                        operation=op_index,
+                    )
+                for cells in row_cells:
+                    if len(cells) != total_cols:
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            "表格含合并单元格，暂不支持再次合并",
+                            operation=op_index,
+                        )
+                    for cell_tc in cells:
+                        cell_pr = cell_tc.tcPr
+                        if cell_pr is not None and any(
+                            cell_pr.find(qn(tag)) is not None
+                            for tag in ("w:gridSpan", "w:vMerge", "w:hMerge")
+                        ):
+                            return _error(
+                                tool,
+                                "INVALID_INPUT",
+                                "表格含合并单元格，暂不支持再次合并",
+                                operation=op_index,
+                            )
+
+                def cell_has_text(paragraph_elm: Any) -> bool:
+                    return bool(
+                        "".join(node.text or "" for node in paragraph_elm.iter(qn("w:t"))).strip()
+                    )
+
+                primary_cell = row_cells[start_row][start_col]
+                absorbed_cells: list[Any] = []
+                absorbed_cells.extend(row_cells[start_row][start_col + 1 : start_col + col_span])
+                for row_offset in range(1, row_span):
+                    continuation_row = row_cells[start_row + row_offset]
+                    absorbed_cells.extend(
+                        continuation_row[start_col : start_col + col_span]
+                    )
+                absorbed_paragraphs: list[Any] = []
+                for cell_tc in absorbed_cells:
+                    for paragraph_elm in cell_tc.findall(qn("w:p")):
+                        if cell_has_text(paragraph_elm):
+                            absorbed_paragraphs.append(paragraph_elm)
+                primary_paragraphs = primary_cell.findall(qn("w:p"))
+                if absorbed_paragraphs and all(
+                    not cell_has_text(paragraph_elm) for paragraph_elm in primary_paragraphs
+                ):
+                    for paragraph_elm in primary_paragraphs:
+                        primary_cell.remove(paragraph_elm)
+                for paragraph_elm in absorbed_paragraphs:
+                    parent_elm = paragraph_elm.getparent()
+                    if parent_elm is not None:
+                        parent_elm.remove(paragraph_elm)
+                    primary_cell.append(paragraph_elm)
+
+                def apply_cell_merge(cell_tc: Any, span_value: int, merge_mode: str | None) -> None:
+                    tc_pr = cell_tc.get_or_add_tcPr()
+                    if span_value > 1:
+                        grid_span_elm = tc_pr.find(qn("w:gridSpan"))
+                        if grid_span_elm is None:
+                            grid_span_elm = OxmlElement("w:gridSpan")
+                            width_elm = tc_pr.find(qn("w:tcW"))
+                            if width_elm is not None:
+                                width_elm.addnext(grid_span_elm)
+                            else:
+                                tc_pr.insert(0, grid_span_elm)
+                        grid_span_elm.set(qn("w:val"), str(span_value))
+                    if merge_mode is not None:
+                        v_merge_elm = tc_pr.find(qn("w:vMerge"))
+                        if v_merge_elm is None:
+                            v_merge_elm = OxmlElement("w:vMerge")
+                            anchor_elm = tc_pr.find(qn("w:gridSpan"))
+                            if anchor_elm is None:
+                                anchor_elm = tc_pr.find(qn("w:tcW"))
+                            if anchor_elm is not None:
+                                anchor_elm.addnext(v_merge_elm)
+                            else:
+                                tc_pr.insert(0, v_merge_elm)
+                        if merge_mode == "restart":
+                            v_merge_elm.set(qn("w:val"), "restart")
+                        else:
+                            v_merge_elm.attrib.pop(qn("w:val"), None)
+
+                apply_cell_merge(primary_cell, col_span, "restart" if row_span > 1 else None)
+                for right_cell in row_cells[start_row][start_col + 1 : start_col + col_span]:
+                    parent_row = right_cell.getparent()
+                    if parent_row is not None:
+                        parent_row.remove(right_cell)
+                for row_offset in range(1, row_span):
+                    continuation_row = row_cells[start_row + row_offset]
+                    continuation_cell = continuation_row[start_col]
+                    apply_cell_merge(continuation_cell, col_span, "continue")
+                    for paragraph_elm in continuation_cell.findall(qn("w:p")):
+                        continuation_cell.remove(paragraph_elm)
+                    continuation_cell.append(OxmlElement("w:p"))
+                    for right_cell in continuation_row[start_col + 1 : start_col + col_span]:
+                        parent_row = right_cell.getparent()
+                        if parent_row is not None:
+                            parent_row.remove(right_cell)
+                table_cells_merged += 1
             elif op == "add_table_column":
                 from copy import deepcopy
 
@@ -11958,6 +12314,9 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         endnotes_deleted=endnotes_deleted,
         footnote_count=len(_word_notes_out(doc, "footnote")),
         endnote_count=len(_word_notes_out(doc, "endnote")),
+        table_of_contents_inserted=table_of_contents_inserted,
+        table_of_contents_count=len(_word_toc_out(doc)),
+        table_cells_merged=table_cells_merged,
         hyperlink_count=len(_word_hyperlinks_out(doc)),
         comment_count=len(list(doc.comments)),
         image_count=len(doc.inline_shapes),
@@ -16129,6 +16488,158 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 return _error(
                     tool, "INVALID_INPUT", f"operations[{op_index}] 该形状不支持设置超链接: {exc}", operation=op_index
                 )
+        elif op in {"align_shapes", "distribute_shapes"}:
+            slide, err = slide_at(raw_op.get("slide"), op_index)
+            if err:
+                return err
+            slide_shapes = list(slide.shapes)
+            raw_shapes = raw_op.get("shapes")
+            selected_indices: list[int] = []
+            if raw_shapes is None:
+                selected_indices = list(range(len(slide_shapes)))
+            else:
+                if not isinstance(raw_shapes, list):
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 shapes 必须是形状序号数组",
+                        operation=op_index,
+                    )
+                for raw_shape_index in raw_shapes:
+                    if isinstance(raw_shape_index, bool) or not isinstance(raw_shape_index, int):
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 shapes 数组元素必须是整数",
+                            operation=op_index,
+                        )
+                    if raw_shape_index in selected_indices:
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 shapes 不能包含重复序号",
+                            operation=op_index,
+                        )
+                    if raw_shape_index < 0 or raw_shape_index >= len(slide_shapes):
+                        return _error(
+                            tool,
+                            "INDEX_OUT_OF_RANGE",
+                            f"operations[{op_index}] 的形状索引 {raw_shape_index} 超出范围（当前页共 {len(slide_shapes)} 个形状）",
+                            operation=op_index,
+                        )
+                    selected_indices.append(raw_shape_index)
+            minimum_shapes = 2 if op == "align_shapes" else 3
+            if len(selected_indices) < minimum_shapes:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 至少需要选择 {minimum_shapes} 个形状",
+                    operation=op_index,
+                )
+            selected_shapes = [(idx, slide_shapes[idx]) for idx in selected_indices]
+            if op == "align_shapes":
+                allowed_keys = {"op", "slide", "shapes", "align", "relative_to"}
+                unknown_keys = set(raw_op) - allowed_keys
+                if unknown_keys:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 含未知字段: {sorted(unknown_keys)}",
+                        operation=op_index,
+                    )
+                align_mode = _as_text(raw_op.get("align")).strip().lower()
+                if align_mode not in {"left", "center", "right", "top", "middle", "bottom"}:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 align 仅支持 left/center/right/top/middle/bottom",
+                        operation=op_index,
+                    )
+                relative_to = _as_text(raw_op.get("relative_to") or "shapes").strip().lower()
+                if relative_to not in {"shapes", "slide"}:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 relative_to 仅支持 shapes/slide",
+                        operation=op_index,
+                    )
+                if relative_to == "slide":
+                    bound_left = 0
+                    bound_top = 0
+                    bound_right = int(prs.slide_width)
+                    bound_bottom = int(prs.slide_height)
+                else:
+                    bound_left = min(int(shape.left) for _, shape in selected_shapes)
+                    bound_top = min(int(shape.top) for _, shape in selected_shapes)
+                    bound_right = max(int(shape.left) + int(shape.width) for _, shape in selected_shapes)
+                    bound_bottom = max(int(shape.top) + int(shape.height) for _, shape in selected_shapes)
+                for _, shape in selected_shapes:
+                    if align_mode == "left":
+                        shape.left = bound_left
+                    elif align_mode == "center":
+                        shape.left = int(round((bound_left + bound_right) / 2 - int(shape.width) / 2))
+                    elif align_mode == "right":
+                        shape.left = int(bound_right - int(shape.width))
+                    elif align_mode == "top":
+                        shape.top = bound_top
+                    elif align_mode == "middle":
+                        shape.top = int(round((bound_top + bound_bottom) / 2 - int(shape.height) / 2))
+                    elif align_mode == "bottom":
+                        shape.top = int(bound_bottom - int(shape.height))
+            else:
+                allowed_keys = {"op", "slide", "shapes", "direction"}
+                unknown_keys = set(raw_op) - allowed_keys
+                if unknown_keys:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 含未知字段: {sorted(unknown_keys)}",
+                        operation=op_index,
+                    )
+                direction = _as_text(raw_op.get("direction") or "horizontal").strip().lower()
+                if direction not in {"horizontal", "vertical"}:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 direction 仅支持 horizontal/vertical",
+                        operation=op_index,
+                    )
+                if direction == "horizontal":
+                    ordered = sorted(selected_shapes, key=lambda item: (int(item[1].left), item[0]))
+                    first_shape = ordered[0][1]
+                    last_shape = ordered[-1][1]
+                    span = (int(last_shape.left) + int(last_shape.width)) - int(first_shape.left)
+                    total_size = sum(int(shape.width) for _, shape in ordered)
+                    if total_size > span:
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 所选形状总宽度超过分布范围，无法等距分布",
+                            operation=op_index,
+                        )
+                    gap = (span - total_size) / (len(ordered) - 1)
+                    cursor = float(first_shape.left) + float(first_shape.width) + gap
+                    for _, shape in ordered[1:-1]:
+                        shape.left = int(round(cursor))
+                        cursor += float(shape.width) + gap
+                else:
+                    ordered = sorted(selected_shapes, key=lambda item: (int(item[1].top), item[0]))
+                    first_shape = ordered[0][1]
+                    last_shape = ordered[-1][1]
+                    span = (int(last_shape.top) + int(last_shape.height)) - int(first_shape.top)
+                    total_size = sum(int(shape.height) for _, shape in ordered)
+                    if total_size > span:
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 所选形状总高度超过分布范围，无法等距分布",
+                            operation=op_index,
+                        )
+                    gap = (span - total_size) / (len(ordered) - 1)
+                    cursor = float(first_shape.top) + float(first_shape.height) + gap
+                    for _, shape in ordered[1:-1]:
+                        shape.top = int(round(cursor))
+                        cursor += float(shape.height) + gap
         else:
             return _error(tool, "INVALID_INPUT", f"不支持的 PPT 编辑操作: {op or '(空)'}", operation=op_index)
         applied += 1
@@ -16454,7 +16965,7 @@ def _excel_edit_tool() -> MCPTool:
             "set_data_validation（list 下拉、whole/decimal/textLength/date/time/custom 校验）、"
             "set_conditional_format（cellIs/formula/textContains/duplicate/unique/colorScale/dataBar 条件格式）、"
             "set_hyperlink（cell 或 range 设超链接，url 为空清除）、set_visibility（rows/cols 隐藏或取消隐藏）、"
-            "add_chart（原生柱状/条形/折线/饼图：range 自动推断首行表头首列分类，或用 data_range+categories_range 指定）、"
+            "add_chart（原生柱状/条形/折线/饼图/面积图/雷达图/圆环图：chart_type 支持 column/bar/line/pie/area/radar/doughnut，range 自动推断首行表头首列分类，或用 data_range+categories_range 指定）、"
             "delete_chart（按 0 起 index 删除本表图表）、add_chart_series（给柱状/条形/折线/面积/雷达图按 index 追加数据系列：name 系列名可选，缺省自动命名；values_range 为单行或单列数据范围，支持 D2:D5 或 数据!D2:D5（可带 $ 绝对引用），数据点数需与现有系列一致；饼图不支持追加）、delete_chart_series（按 index 与从 0 起 series 序号删除数据系列，至少保留一个系列）、set_chart_title（按 index 改/清标题）、set_chart_legend（按 index 显示或隐藏图例，可设 bottom/top/left/right/corner）、"
             "set_chart_position（按 index 移动/缩放图表：anchor 单元格、width/height 厘米 2-60）、set_chart_axis_titles（按 index 设或清 x_title/y_title）、set_chart_data_labels（按 index 开关 show，可设 show_value/show_series_name/show_category_name/show_percent/show_legend_key 与 position）、set_chart_series_color（按 index 与 series 0 起序号设置系列颜色，柱/条/饼设置填充色，折线设置线条色，color 为 6 位十六进制，none 或空字符串清除）、set_chart_point_color（按 index、series 与 point 0 起序号设置单个数据点颜色，仅柱/条/饼图，color 为 6 位十六进制，none 或空字符串清除）、set_chart_value_axis（按 index 设置数值轴刻度：min/max 最小最大值、major_unit 主要刻度单位、gridlines 是否显示主要网格线，数值传 auto/null 恢复自动）、set_chart_secondary_axis（按 index 为柱状/条形/折线/面积图设置次坐标轴：series 为放到次坐标轴的数据系列序号数组（从 0 起，按 excel_read 的 series 顺序），至少保留一个主坐标轴系列；传空数组清除次坐标轴；每次调整都会先合并再重新分配）、set_chart_number_format（按 index 设置数值轴刻度格式 axis_format 与数据标签数字格式 data_labels_format，格式代码如 0.0%、#,##0.00，传空字符串或 general 恢复常规）、"
             "add_image（插入本地 PNG/JPG 图片：image_path、anchor 默认 E2、width/height 像素 16-2000，等比缩放）、"
@@ -16501,6 +17012,8 @@ def _excel_edit_tool() -> MCPTool:
                         "{op:'set_visibility',sheet:'Sheet1',rows:'2:4',cols:['C'],hidden:true},"
                         "{op:'add_chart',sheet:'Sheet1',range:'A1:C5',chart_type:'column',title:'月度经营',anchor:'F2'},"
                         "{op:'add_chart',sheet:'Sheet1',data_range:'B1:C5',categories_range:'A2:A5',chart_type:'line',anchor:'F20'},"
+                        "{op:'add_chart',sheet:'Sheet1',range:'A1:C5',chart_type:'area',title:'趋势面积',anchor:'F40'},"
+                        "{op:'add_chart',sheet:'Sheet1',range:'A1:C5',chart_type:'radar',title:'能力雷达',anchor:'F58'},"
                         "{op:'set_chart_secondary_axis',sheet:'Sheet1',index:0,series:[1]},"
                         "{op:'create_pivot_table',sheet:'Sheet1',source_range:'A1:C5',row_fields:['部门'],column_fields:['月份'],value_fields:[{column:'金额',aggregate:'sum'}],destination:'F24',name:'部门月度汇总'},"
                         "{op:'add_image',sheet:'Sheet1',image_path:'logo.png',anchor:'E2',width:240},"
@@ -16589,7 +17102,7 @@ def _word_read_tool() -> MCPTool:
     return MCPTool(
         name=WORD_READ_TOOL,
         description=(
-            "读取 Word(.docx) 的段落（含样式、底纹 shading 与段落边框 borders）、表格、批注（id/作者/批注内容/时间/锚定文字，以及线程字段 parent_id 父批注、thread_id 根批注、resolved 是否已解决）、外部超链接列表 hyperlinks（index/text/url/所在非空段落 paragraph_index）、文档属性（标题/主题/作者/关键词/说明/分类/语言/版本/最后修改人）和正文，顶部返回页面背景色 page_background（未设置时为空字符串）、每页文字水印列表 watermarks（text/color/opacity/rotation/font_size）、未处理修订列表 revisions（id/type insert 或 delete/text/author/date/paragraph）、修订模式开关 track_changes，脚注 footnotes 与尾注 endnotes（id/type/text/所在非空段落 paragraph/anchor_text），内联图片返回宽高与裁剪 crop（四边百分比），以及每节页面设置（纸张、方向、页宽页高、页边距、页眉页脚与链接状态、首页不同开关与首页页眉页脚文本、奇偶页不同开关与偶数页页眉页脚文本、页码格式与起始页码、分栏、页面边框 page_borders 与 page_border_offset_from）；用于按公司模板改合同/报告。"
+            "读取 Word(.docx) 的段落（含样式、底纹 shading 与段落边框 borders）、表格、批注（id/作者/批注内容/时间/锚定文字，以及线程字段 parent_id 父批注、thread_id 根批注、resolved 是否已解决）、外部超链接列表 hyperlinks（index/text/url/所在非空段落 paragraph_index）、文档属性（标题/主题/作者/关键词/说明/分类/语言/版本/最后修改人）和正文，顶部返回页面背景色 page_background（未设置时为空字符串）、每页文字水印列表 watermarks（text/color/opacity/rotation/font_size）、未处理修订列表 revisions（id/type insert 或 delete/text/author/date/paragraph）、修订模式开关 track_changes，脚注 footnotes 与尾注 endnotes（id/type/text/所在非空段落 paragraph/anchor_text），正文目录域列表 table_of_contents（instruction 域代码、levels 目录层级、paragraph 所在非空段落索引），内联图片返回宽高与裁剪 crop（四边百分比），以及每节页面设置（纸张、方向、页宽页高、页边距、页眉页脚与链接状态、首页不同开关与首页页眉页脚文本、奇偶页不同开关与偶数页页眉页脚文本、页码格式与起始页码、分栏、页面边框 page_borders 与 page_border_offset_from）；用于按公司模板改合同/报告。"
             "只读，不需要审批；不处理 .doc 旧格式。"
         ),
         input_schema={
@@ -16628,7 +17141,9 @@ def _word_edit_tool() -> MCPTool:
             "replace_table_cell / append_table_row / insert_table_row / delete_table_row / add_table_column（按位置插入列，可设列宽与各行初始值）/ delete_table_column / "
             "set_table_cell_style（表格单元格字体、加粗/斜体、字号、颜色、底纹填充、水平/垂直对齐，fill 填 none 清除底纹）/ "
             "set_table_cell_borders（设置单元格四边边框：borders 对象按 top/left/bottom/right 指定，样式 single/double/dashed/dotted/thick 或 none，size 磅 0.25-6，color 十六进制）/ "
-            "insert_page_break（插入分页符，可用 index 指定插在对应非空段落之前，缺省追加末尾）/ "
+            "插入分页符（insert_page_break：可用 index 指定插在对应非空段落之前，缺省追加末尾）/ "
+            "insert_table_of_contents（在文档中插入自动目录域：levels 目录层级 1-6 默认 3，title 目录标题默认“目录”（传空字符串不生成标题），index 指定插在对应非空段落之前、缺省追加末尾；写入后设置打开文档时自动更新目录域）/ "
+            "merge_table_cells（合并 Word 表格矩形区域单元格：table、row/col 起始行列（从 0 起）、row_span 行数默认 1、col_span 列数默认 1，至少合并 2 个单元格；保留被合并单元格中的文字并写入 gridSpan/vMerge，当前仅支持无合并单元格的表格）/ "
             "add_comment（给指定非空段落加批注：index、text 批注内容、author 作者默认 AI助手、initials 缩写默认 AI，按整段文字锚定）/ reply_comment（按批注 comment 追加线程回复：text 回复内容、author、initials，可回复主批注或已有回复，统一归入该批注线程）/ resolve_comment（按 comment 将批注线程标记为已解决，resolved 传 false 可重新打开；对线程内任一回复操作均作用于整个线程）/ update_comment（按批注 id 修改批注内容 text、作者 author 或缩写 initials，至少提供一项）/ delete_comment（按批注 id 删除批注及其锚点；删除主批注时连同线程内所有回复一并删除）/ "
             "set_document_properties（文档属性：title/subject/author/keywords/description/category/language/version/last_modified_by，空值可清除）/ "
             "set_page_setup（纸张 A4/A3/A5/B5/Letter、横向/纵向、页边距、页眉页脚文本、首页不同 different_first_page 与首页页眉页脚文本 first_page_header_text/first_page_footer_text、奇偶页不同 odd_and_even_pages 与偶数页页眉页脚文本 even_page_header_text/even_page_footer_text、{page}/{pages} 页码域、页码格式 page_number_format 支持 decimal/lower_roman/upper_roman/lower_letter/upper_letter/auto、起始页码 page_number_start 1-9999 或 auto）/ "
@@ -16673,6 +17188,8 @@ def _word_edit_tool() -> MCPTool:
                         "{op:'delete_table_row',table:0,row:2},"
                         "{op:'set_table_cell_style',table:0,row:0,col:1,bold:true,font_size:11,font_color:'FFFFFF',fill:'1F4E79',align:'center',vertical_align:'center'},"
                         "{op:'set_table_cell_borders',table:0,row:0,col:1,borders:{top:{style:'single',size:1,color:'1F4E79'},bottom:'none'}},"
+                        "{op:'merge_table_cells',table:0,row:1,col:0,row_span:2,col_span:2},"
+                        "{op:'insert_table_of_contents',levels:3,title:'目录',index:1},"
                         "{op:'add_table_column',table:0,col:1,values:['备注','首单'],width:4.5},"
                         "{op:'delete_table_column',table:0,col:1},"
                         "{op:'insert_page_break',index:2},"
@@ -16735,6 +17252,8 @@ def _ppt_edit_tool() -> MCPTool:
             "set_shape_position（调整已有形状的位置与宽高，按需给 left/top/width/height 英寸）、"
             "set_shape_rotation（旋转已有形状，rotation 为角度 -360-360，按 360 度归一）、"
             "set_shape_order（调整形状叠放顺序，position 支持 front/back/forward/backward）、"
+            "align_shapes（对齐同一页多个形状：shapes 为形状序号数组，缺省全选当前页；align 支持 left/center/right 水平对齐与 top/middle/bottom 垂直对齐；relative_to 支持 shapes 按所选形状整体边界对齐（默认）或 slide 按幻灯片页面边界对齐）、"
+            "distribute_shapes（等距分布同一页至少 3 个形状：shapes 为形状序号数组，缺省全选当前页；direction 支持 horizontal 水平或 vertical 垂直，固定首尾形状位置并让中间形状间距相等）、"
             "set_shape_hyperlink（给已有形状/文本框设点击超链接 url 支持 http/https/mailto，传空字符串清除）、"
             "add_table（headers/rows 新增原生表格，可设位置/宽高，表头深色加粗）、"
             "add_chart（原生柱状/条形/折线/饼图：chart_type 支持 column/bar/line/pie，categories 1-50 项，series 1-10 组且饼图限单系列，可设 title/legend/left/top/width/height）、"
@@ -16775,6 +17294,8 @@ def _ppt_edit_tool() -> MCPTool:
                         "{op:'set_shape_position',slide:1,shape:5,left:2,top:4.5,width:4,height:1.4},"
                         "{op:'set_shape_rotation',slide:1,shape:5,rotation:15},"
                         "{op:'set_shape_order',slide:1,shape:5,position:'front'},"
+                        "{op:'align_shapes',slide:1,shapes:[2,3,4],align:'top',relative_to:'shapes'},"
+                        "{op:'distribute_shapes',slide:1,shapes:[2,3,4],direction:'horizontal'},"
                         "{op:'set_shape_hyperlink',slide:1,shape:5,url:'https://example.com'},"
                         "{op:'add_table',slide:1,headers:['项目','金额'],rows:[['课程',100],['资料',50]],left:0.6,top:4,width:8,height:1.4},"
                         "{op:'add_image',slide:1,image_path:'chart.png',left:9,top:4,width:3,alt:'销售趋势图'},"

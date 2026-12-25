@@ -553,26 +553,22 @@ export function MasterComposer({
       variant="default"
       size="sm"
       testID="master-composer-stop"
-      style={[styles.sendInShell, { backgroundColor: tk.brand.cta }]}
+      style={styles.sendInShell}
       onPress={onStop}
       accessibilityRole="button"
       accessibilityLabel={stopLabel}
     >
-      <Square
-        size={ICON_SIZES.md}
-        color={tk.brand.ctaForeground}
-        fill={tk.brand.ctaForeground}
-      />
+      <Square size={ICON_SIZES.md} color={tk.brand.ctaForeground} fill={tk.brand.ctaForeground} />
     </Button>
   ) : null
 
   const sendButtonNode = (
-    /* button-exempt: 发送钮底色按品牌 CTA token 实时切换亮暗反转，Button 变体未暴露 token 入参 */
+    /* button-exempt: 发送钮走共享 Button 的品牌 CTA 默认变体，仅保留方形尺寸样式 */
     <Button
       variant="default"
       size="sm"
       testID="master-composer-send"
-      style={[styles.sendInShell, { backgroundColor: tk.brand.cta }]}
+      style={styles.sendInShell}
       onPress={() => submitNow()}
       disabled={!canSend}
       accessibilityRole="button"

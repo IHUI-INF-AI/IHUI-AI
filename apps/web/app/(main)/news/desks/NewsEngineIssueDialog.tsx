@@ -14,7 +14,6 @@ import {
   ExternalLink,
   RefreshCw,
   TriangleAlert,
-  Wand2,
 } from 'lucide-react'
 import {
   Dialog,
@@ -26,8 +25,10 @@ import {
 } from '@ihui/ui-react'
 import { newsIssueToMarkdown, type NewsEngineIssue, type NewsIssueKind } from '@ihui/shared/news'
 import { fetchApi } from '@/lib/api'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { cn } from '@/lib/utils'
 
+const MagicIcon = semanticIconComponent('aiMagic')
 const KINDS: NewsIssueKind[] = ['daily', 'weekly', 'monthly']
 const KIND_LABEL_KEYS: Record<NewsIssueKind, string> = {
   daily: 'kindDaily',
@@ -242,9 +243,9 @@ export function NewsEngineIssueDialog({
             type="button"
             onClick={handleGenerate}
             disabled={busy !== ''}
-            className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-caption font-medium text-primary-foreground disabled:opacity-60"
+            className="inline-flex h-8 items-center gap-1.5 rounded-md bg-cta px-3 text-caption font-medium text-cta-foreground disabled:opacity-60"
           >
-            <Wand2 className="h-3.5 w-3.5" aria-hidden />
+            <MagicIcon className="h-3.5 w-3.5" aria-hidden />
             {busy === 'generate' ? t('generating') : t('generate')}
           </button>
           <button

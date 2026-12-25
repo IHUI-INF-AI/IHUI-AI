@@ -567,9 +567,9 @@ const FlowNodeCard = memo(function FlowNodeCard({
                 >
                   <View style={cardStyles.copyLabel}>
                     {collapsed ? (
-                      <ChevronDown size={ICON_SIZES.xs} color={metaColor} strokeWidth={1.8} />
+                      <ChevronDown size={ICON_SIZES.sm} color={metaColor} strokeWidth={1.8} />
                     ) : (
-                      <ChevronUp size={ICON_SIZES.xs} color={metaColor} strokeWidth={1.8} />
+                      <ChevronUp size={ICON_SIZES.sm} color={metaColor} strokeWidth={1.8} />
                     )}
                     <Text style={[cardStyles.actionText, { color: metaColor }]}>
                       {collapsed ? t('chat.msg.expand') : t('chat.msg.collapse')}
@@ -619,9 +619,9 @@ const FlowNodeCard = memo(function FlowNodeCard({
                 >
                   <View style={cardStyles.copyLabel}>
                     {copied ? (
-                      <Check size={ICON_SIZES.xs} color={tk.success.DEFAULT} strokeWidth={2} />
+                      <Check size={ICON_SIZES.sm} color={tk.success.DEFAULT} strokeWidth={2} />
                     ) : (
-                      <Copy size={ICON_SIZES.xs} color={metaColor} strokeWidth={1.8} />
+                      <Copy size={ICON_SIZES.sm} color={metaColor} strokeWidth={1.8} />
                     )}
                     <Text style={[cardStyles.actionText, { color: metaColor }]}>
                       {copied ? t('chat.flowCanvas.copied') : t('chat.flowCanvas.copy')}
@@ -1221,7 +1221,7 @@ export function ChatFlowCanvas({
             testID="flow-directory-button"
             onPress={openDirectory}
           >
-            <LocateFixed size={ICON_SIZES.xs} color={tk.text.primary} strokeWidth={1.9} />
+            <LocateFixed size={ICON_SIZES.md} color={tk.text.primary} strokeWidth={1.9} />
             <Text style={[stylesStatic.chipText, { color: tk.text.primary }]}>
               {t('chat.flowCanvas.directory')}
             </Text>
@@ -1249,7 +1249,7 @@ export function ChatFlowCanvas({
             testID="flow-zoom-out"
             onPress={() => zoomAroundCenter(viewportRef.current.zoom / 1.2)}
           >
-            <Minus size={ICON_SIZES.sm} color={tk.text.primary} strokeWidth={2} />
+            <Minus size={ICON_SIZES.md} color={tk.text.primary} strokeWidth={2} />
           </Button>
           <Button
             variant="secondary"
@@ -1269,7 +1269,7 @@ export function ChatFlowCanvas({
             testID="flow-zoom-in"
             onPress={() => zoomAroundCenter(viewportRef.current.zoom * 1.2)}
           >
-            <Plus size={ICON_SIZES.sm} color={tk.text.primary} strokeWidth={2} />
+            <Plus size={ICON_SIZES.md} color={tk.text.primary} strokeWidth={2} />
           </Button>
           <Button
             variant="secondary"
@@ -1486,7 +1486,7 @@ export function ChatFlowCanvas({
             onPress={jumpToLatest}
           >
             <View style={stylesStatic.followInner}>
-              <ArrowDown size={ICON_SIZES.xs} color={tk.brand.ctaForeground} strokeWidth={2} />
+              <ArrowDown size={ICON_SIZES.md} color={tk.brand.ctaForeground} strokeWidth={2} />
               <Text style={[stylesStatic.followText, { color: tk.brand.ctaForeground }]}>
                 {t('chat.flowCanvas.follow')}
               </Text>
@@ -1556,9 +1556,9 @@ export function ChatFlowCanvas({
                   >
                     <View style={stylesStatic.dirCopyLabel}>
                       {copiedAll ? (
-                        <Check size={ICON_SIZES.xs} color={tk.success.DEFAULT} strokeWidth={2} />
+                        <Check size={ICON_SIZES.sm} color={tk.success.DEFAULT} strokeWidth={2} />
                       ) : (
-                        <Copy size={ICON_SIZES.xs} color={tk.text.secondary} strokeWidth={1.8} />
+                        <Copy size={ICON_SIZES.sm} color={tk.text.secondary} strokeWidth={1.8} />
                       )}
                       <Text
                         style={[
@@ -1803,7 +1803,7 @@ export function ChatFlowCanvas({
                             >
                               <View style={stylesStatic.dirCopyLabel}>
                                 <Quote
-                                  size={ICON_SIZES.xs}
+                                  size={ICON_SIZES.sm}
                                   color={tk.text.secondary}
                                   strokeWidth={1.8}
                                 />
@@ -1828,13 +1828,13 @@ export function ChatFlowCanvas({
                               <View style={stylesStatic.dirCopyLabel}>
                                 {copied ? (
                                   <Check
-                                    size={ICON_SIZES.xs}
+                                    size={ICON_SIZES.sm}
                                     color={tk.success.DEFAULT}
                                     strokeWidth={2}
                                   />
                                 ) : (
                                   <Copy
-                                    size={ICON_SIZES.xs}
+                                    size={ICON_SIZES.sm}
                                     color={tk.text.secondary}
                                     strokeWidth={1.8}
                                   />
