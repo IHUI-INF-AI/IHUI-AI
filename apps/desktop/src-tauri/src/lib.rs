@@ -8912,6 +8912,8 @@ pub fn run() {
             embedded_browser_dock::embedded_browser_dock_clear_site_data,
             embedded_browser_dock::embedded_browser_dock_clear_origin_data,
             embedded_browser_dock::embedded_browser_dock_network_conditions,
+            // 设备与环境模拟：build.rs 与 capabilities/default.json 已登记，补进 invoke_handler 让远程页可直接调用。
+            embedded_browser_dock::embedded_browser_dock_emulate,
             embedded_browser_dock::embedded_browser_dock_clear_autofill,
             embedded_browser_dock_saved_data::embedded_browser_dock_saved_data_list,
             embedded_browser_dock_saved_data::embedded_browser_dock_saved_password_reveal,
