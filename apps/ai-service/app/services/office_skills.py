@@ -7525,6 +7525,50 @@ async def _ppt_report(arguments: dict[str, Any]) -> dict[str, Any]:
     return await asyncio.to_thread(_ppt_report_sync, path, arguments)
 
 
+def _pptx_axis_title(chart: Any, attr: str) -> str:
+    try:
+        axis = getattr(chart, attr)
+    except Exception:  # noqa: BLE001 - 饼图等无坐标轴图表会抛异常
+        return ""
+    if axis is None:
+        return ""
+    try:
+        if not axis.has_title:
+            return ""
+        return _as_text(axis.axis_title.text_frame.text)
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def _pptx_chart_data_labels(chart: Any) -> dict[str, Any]:
+    flag_map = (
+        ("show_value", "show_value"),
+        ("show_series_name", "show_series_name"),
+        ("show_category_name", "show_category_name"),
+        ("show_percent", "show_percentage"),
+        ("show_legend_key", "show_legend_key"),
+    )
+    result: dict[str, Any] = {"enabled": False, "position": ""}
+    for key, _ in flag_map:
+        result[key] = False
+    try:
+        if not len(chart.plots):
+            return result
+        plot = chart.plots[0]
+        if not plot.has_data_labels:
+            return result
+        labels = plot.data_labels
+        result["enabled"] = True
+        for key, attr in flag_map:
+            result[key] = bool(getattr(labels, attr, False))
+        raw_position = getattr(labels, "position", None)
+        if raw_position is not None:
+            result["position"] = _as_text(getattr(raw_position, "name", raw_position)).lower()
+    except Exception:  # noqa: BLE001
+        return {"enabled": False, "position": "", **{key: False for key, _ in flag_map}}
+    return result
+
+
 def _ppt_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
     from pptx import Presentation
     from pptx.enum.shapes import MSO_SHAPE_TYPE
@@ -7580,6 +7624,9 @@ def _ppt_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     item["title"] = (
                         _as_text(chart.chart_title.text_frame.text) if chart.has_title else ""
                     )
+                    item["x_title"] = _pptx_axis_title(chart, "category_axis")
+                    item["y_title"] = _pptx_axis_title(chart, "value_axis")
+                    item["data_labels"] = _pptx_chart_data_labels(chart)
                     item["legend"] = bool(chart.has_legend)
                     categories: list[str] = []
                     series_out: list[dict[str, Any]] = []
@@ -9233,6 +9280,150 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                             operation=op_index,
                         )
                     chart.legend.position = position_map[position_key]
+        elif op == "set_chart_axis_titles":
+            slide, err = slide_at(raw_op.get("slide"), op_index)
+            if err:
+                return err
+            shape, err = pptx_chart_shape_at(slide, raw_op.get("shape"), op_index)
+            if err:
+                return err
+            if "x_title" not in raw_op and "y_title" not in raw_op:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 至少提供 x_title 或 y_title",
+                    operation=op_index,
+                )
+            chart = shape.chart
+            x_axis = None
+            y_axis = None
+            try:
+                x_axis = chart.category_axis
+            except Exception:  # noqa: BLE001 - 饼图无分类轴
+                x_axis = None
+            try:
+                y_axis = chart.value_axis
+            except Exception:  # noqa: BLE001 - 饼图无数值轴
+                y_axis = None
+            if x_axis is None and y_axis is None:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 该图表类型不支持坐标轴标题",
+                    operation=op_index,
+                )
+            if "x_title" in raw_op and x_axis is not None:
+                x_title = _as_text(raw_op.get("x_title")).strip()
+                if len(x_title) > 200:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 x_title 不能超过 200 字",
+                        operation=op_index,
+                    )
+                if x_title:
+                    x_axis.has_title = True
+                    x_axis.axis_title.text_frame.text = x_title
+                else:
+                    x_axis.has_title = False
+            if "y_title" in raw_op and y_axis is not None:
+                y_title = _as_text(raw_op.get("y_title")).strip()
+                if len(y_title) > 200:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 y_title 不能超过 200 字",
+                        operation=op_index,
+                    )
+                if y_title:
+                    y_axis.has_title = True
+                    y_axis.axis_title.text_frame.text = y_title
+                else:
+                    y_axis.has_title = False
+        elif op == "set_chart_data_labels":
+            from pptx.enum.chart import XL_LABEL_POSITION
+
+            slide, err = slide_at(raw_op.get("slide"), op_index)
+            if err:
+                return err
+            shape, err = pptx_chart_shape_at(slide, raw_op.get("shape"), op_index)
+            if err:
+                return err
+            show_labels = raw_op.get("show")
+            if not isinstance(show_labels, bool):
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 show 必须是布尔值",
+                    operation=op_index,
+                )
+            chart = shape.chart
+            if not len(chart.plots):
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 图表没有可设置的数据系列",
+                    operation=op_index,
+                )
+            position_map = {
+                "best_fit": XL_LABEL_POSITION.BEST_FIT,
+                "center": XL_LABEL_POSITION.CENTER,
+                "inside_base": XL_LABEL_POSITION.INSIDE_BASE,
+                "inside_end": XL_LABEL_POSITION.INSIDE_END,
+                "outside_end": XL_LABEL_POSITION.OUTSIDE_END,
+                "left": XL_LABEL_POSITION.LEFT,
+                "right": XL_LABEL_POSITION.RIGHT,
+                "above": XL_LABEL_POSITION.ABOVE,
+                "below": XL_LABEL_POSITION.BELOW,
+                "top": XL_LABEL_POSITION.ABOVE,
+                "bottom": XL_LABEL_POSITION.BELOW,
+            }
+            label_flags = {
+                "show_value": "show_value",
+                "show_series_name": "show_series_name",
+                "show_category_name": "show_category_name",
+                "show_percent": "show_percentage",
+                "show_legend_key": "show_legend_key",
+            }
+            plot = chart.plots[0]
+            if not show_labels:
+                if raw_op.get("position") is not None:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 隐藏数据标签时不能设置 position",
+                        operation=op_index,
+                    )
+                plot.has_data_labels = False
+            else:
+                explicit_flags = [key for key in label_flags if key in raw_op]
+                for key in explicit_flags:
+                    if not isinstance(raw_op.get(key), bool):
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 {key} 必须是布尔值",
+                            operation=op_index,
+                        )
+                position_key = ""
+                if raw_op.get("position") is not None:
+                    position_key = _as_text(raw_op.get("position")).strip().lower()
+                    if position_key not in position_map:
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 position 不支持: {position_key}",
+                            operation=op_index,
+                        )
+                plot.has_data_labels = True
+                labels = plot.data_labels
+                if explicit_flags:
+                    for key, attr in label_flags.items():
+                        setattr(labels, attr, bool(raw_op.get(key, False)))
+                elif not position_key:
+                    labels.show_value = True
+                if position_key:
+                    labels.position = position_map[position_key]
         elif op == "add_chart":
             from pptx.chart.data import CategoryChartData
             from pptx.enum.chart import XL_CHART_TYPE
@@ -10286,6 +10477,9 @@ def _ppt_edit_tool() -> MCPTool:
             "set_shape_rotation（旋转已有形状，rotation 为角度 -360-360，按 360 度归一）、"
             "set_shape_order（调整形状叠放顺序，position 支持 front/back/forward/backward）、"
             "add_table（headers/rows 新增原生表格，可设位置/宽高，表头深色加粗）、"
+            "add_chart（原生柱状/条形/折线/饼图：chart_type 支持 column/bar/line/pie，categories 1-50 项，series 1-10 组且饼图限单系列，可设 title/legend/left/top/width/height）、"
+            "set_chart_data（按 shape 修改图表数据）、set_chart_title（按 shape 改或清标题）、set_chart_legend（显示或隐藏图例，显示时可设 bottom/corner/left/right/top）、"
+            "set_chart_axis_titles（按 shape 设或清 x_title/y_title，空值清除）、set_chart_data_labels（按 shape 开关数据标签 show，可设 show_value/show_series_name/show_category_name/show_percent/show_legend_key 与 position）、"
             "add_image（本地 PNG/JPG 图片，可设位置/宽高/等比适配/alt 替代文字）、"
             "add_slide（title/bullets/notes/to 新增文字页）、duplicate_slide（复制指定页的形状/图片/背景/备注，默认插在原页之后，可用 to 指定最终位置）、delete_slide、move_slide、delete_shape（删除指定形状）、"
             "set_slide_hidden（隐藏或取消隐藏幻灯片，hidden 默认 true）。"
