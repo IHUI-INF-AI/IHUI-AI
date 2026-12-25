@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft-07/schema",
-  "version": "1.0.0",
-  "updatedAt": "2026-09-23",
-  "description": "品牌/公司/产品/字体名 canonical 映射表,供翻译脚本和 review 流程引用",
+  "version": "1.1.0",
+  "updatedAt": "2026-12-25",
+  "description": "品牌/公司/产品/字体/核心术语 canonical 映射表,供翻译脚本、术语校验与 review 流程引用（uiTerms 是界面术语唯一真相源）",
   "brands": {
     "智谱清言": "Zhipu AI",
     "智谱清音": "Zhipu AI",
@@ -225,5 +225,165 @@
     "Response Format": "Response Format",
     "Frequency Penalty": "Frequency Penalty",
     "Presence Penalty": "Presence Penalty"
+  },
+  "uiTerms": {
+    "智能体": {
+      "en": ["Agent"],
+      "ja": ["Agent", "エージェント"],
+      "ko": ["Agent", "에이전트"],
+      "zh-TW": ["Agent", "智能體", "智慧體"]
+    },
+    "工作台": {
+      "en": ["workbench", "workspace"],
+      "ja": ["ワークベンチ", "ワークスペース"],
+      "ko": ["워크벤치", "워크스페이스"],
+      "zh-TW": ["工作臺", "工作台"]
+    },
+    "工作区": {
+      "en": ["workspace"],
+      "ja": ["ワークスペース"],
+      "ko": ["워크스페이스"],
+      "zh-TW": ["工作區"],
+      "strict": false
+    },
+    "知识库": {
+      "en": ["knowledge base"],
+      "ja": ["ナレッジベース"],
+      "ko": ["지식 베이스", "지식베이스"],
+      "zh-TW": ["知識庫"]
+    },
+    "技能": {
+      "en": ["skill"],
+      "ja": ["スキル"],
+      "ko": ["스킬"],
+      "zh-TW": ["技能"]
+    },
+    "上下文": {
+      "en": ["context"],
+      "ja": ["コンテキスト"],
+      "ko": ["컨텍스트"],
+      "zh-TW": ["上下文"]
+    },
+    "提示词": {
+      "en": ["prompt"],
+      "ja": ["プロンプト", "prompt"],
+      "ko": ["프롬프트", "prompt"],
+      "zh-TW": ["提示詞"]
+    },
+    "会话": {
+      "en": ["session"],
+      "ja": ["セッション"],
+      "ko": ["세션"],
+      "zh-TW": ["工作階段", "會話"],
+      "strict": false
+    },
+    "插件": {
+      "en": ["plugin"],
+      "ja": ["プラグイン"],
+      "ko": ["플러그인"],
+      "zh-TW": ["外掛程式", "外掛"]
+    },
+    "工作流": {
+      "en": ["workflow"],
+      "ja": ["ワークフロー"],
+      "ko": ["워크플로", "워크플로우"],
+      "zh-TW": ["工作流程", "工作流"]
+    },
+    "模型": {
+      "en": ["model"],
+      "ja": ["モデル"],
+      "ko": ["모델"],
+      "zh-TW": ["模型"]
+    },
+    "对话": {
+      "en": ["chat", "conversation"],
+      "ja": ["チャット", "会話"],
+      "ko": ["대화", "채팅"],
+      "zh-TW": ["對話"]
+    },
+    "文档": {
+      "en": ["document"],
+      "ja": ["ドキュメント"],
+      "ko": ["문서"],
+      "zh-TW": ["文件", "文檔"],
+      "strict": false
+    },
+    "文件": {
+      "en": ["file"],
+      "ja": ["ファイル"],
+      "ko": ["파일"],
+      "zh-TW": ["檔案"],
+      "strict": false
+    },
+    "工具": {
+      "en": ["tool"],
+      "ja": ["ツール"],
+      "ko": ["도구"],
+      "zh-TW": ["工具"]
+    },
+    "权限": {
+      "en": ["permission", "access"],
+      "ja": ["権限"],
+      "ko": ["권한"],
+      "zh-TW": ["權限"]
+    },
+    "设置": {
+      "en": ["setting"],
+      "ja": ["設定"],
+      "ko": ["설정"],
+      "zh-TW": ["設定"],
+      "strict": false
+    },
+    "搜索": {
+      "en": ["search"],
+      "ja": ["検索"],
+      "ko": ["검색"],
+      "zh-TW": ["搜尋"]
+    },
+    "会员": {
+      "en": ["membership", "member", "vip"],
+      "ja": ["会員", "メンバーシップ"],
+      "ko": ["멤버십", "회원"],
+      "zh-TW": ["會員"]
+    },
+    "积分": {
+      "en": ["credit", "point"],
+      "ja": ["クレジット", "ポイント"],
+      "ko": ["크레딧", "포인트"],
+      "zh-TW": ["點數", "積分"],
+      "strict": false
+    },
+    "余额": {
+      "en": ["balance"],
+      "ja": ["残高"],
+      "ko": ["잔액"],
+      "zh-TW": ["餘額"]
+    },
+    "充值": {
+      "en": ["top up", "top-up", "recharge"],
+      "ja": ["チャージ"],
+      "ko": ["충전"],
+      "zh-TW": ["儲值", "充值"]
+    },
+    "订单": {
+      "en": ["order"],
+      "ja": ["注文"],
+      "ko": ["주문"],
+      "zh-TW": ["訂單"]
+    },
+    "幻灯片": {
+      "en": ["slide", "presentation"],
+      "ja": ["スライド"],
+      "ko": ["슬라이드"],
+      "zh-TW": ["簡報", "投影片", "幻燈片"],
+      "strict": false
+    },
+    "表格": {
+      "en": ["table", "spreadsheet"],
+      "ja": ["表", "スプレッドシート"],
+      "ko": ["표", "스프레드시트"],
+      "zh-TW": ["表格"],
+      "strict": false
+    }
   }
 }
