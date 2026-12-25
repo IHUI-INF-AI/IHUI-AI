@@ -85,18 +85,29 @@ describe('Magpie Artifacts page mcp resources and prompts', () => {
   it('serves list_resources/read_resource/list_prompts/get_prompt to the shell token', async () => {
     const pub = await publishArtifact({
       html: '<!doctype html><html><body>mcp resources</body></html>',
-      capabilities: { mcp: { servers: [{ server: 'demo', tools: ['echo'] }] } },
+      capabilities: {
+        mcp: {
+          servers: [{ server: 'demo', tools: ['echo'], resources: true, prompts: true }],
+        },
+      },
     })
     const id = pub.meta.id
     const shell = await artifactShellToken(id)
     const app = Fastify()
     await app.register(magpieArtifactsPageRoutes as never)
+    const allowed = {
+      kind: 'connector',
+      artifact: '',
+      tools: ['echo'],
+      resources: true,
+      prompts: true,
+    }
     const post = (body: Record<string, unknown>) =>
       app.inject({
         method: 'POST',
         url: `/a/${id}/_api/mcp`,
         headers: { 'content-type': 'text/plain' },
-        payload: JSON.stringify({ t: shell, ...body }),
+        payload: JSON.stringify({ t: shell, allowed, ...body }),
       })
 
     const listRes = await post({ op: 'list_resources', server: 'demo' })
@@ -170,6 +181,48 @@ describe('Magpie Artifacts page mcp resources and prompts', () => {
 
     await app.close()
     await deleteArtifact(id)
+  })
+
+  it('requires resources and prompts to be declared in the manifest before forwarding', async () => {
+    const pub = await publishArtifact({
+      html: '<!doctype html><html><body>mcp tools only</body></html>',
+      capabilities: { mcp: { servers: [{ server: 'demo', tools: ['echo'] }] } },
+    })
+    const id = pub.meta.id
+    const shell = await artifactShellToken(id)
+    const app = Fastify()
+    await app.register(magpieArtifactsPageRoutes as never)
+    const allowed = {
+      kind: 'connector',
+      artifact: '',
+      tools: ['echo'],
+      resources: true,
+      prompts: true,
+    }
+    const post = (body: Record<string, unknown>) =>
+      app.inject({
+        method: 'POST',
+        url: `/a/${id}/_api/mcp`,
+        headers: { 'content-type': 'text/plain' },
+        payload: JSON.stringify({ t: shell, allowed, ...body }),
+      })
+    try {
+      for (const body of [
+        { op: 'list_resources', server: 'demo' },
+        { op: 'read_resource', server: 'demo', uri: 'file:///a.txt' },
+        { op: 'list_prompts', server: 'demo' },
+        { op: 'get_prompt', server: 'demo', prompt: 'summarize', input: {} },
+      ]) {
+        const res = await post(body)
+        expect(res.statusCode).toBe(403)
+        expect(res.json().error).toMatchObject({ code: 'not_in_manifest', server: 'demo' })
+      }
+      expect(hubMock.listHubResources).not.toHaveBeenCalled()
+      expect(hubMock.listHubPrompts).not.toHaveBeenCalled()
+    } finally {
+      await app.close()
+      await deleteArtifact(id)
+    }
   })
 
   it('exposes listResources/readResource/listPrompts/getPrompt as non-enumerable runtime methods', async () => {
