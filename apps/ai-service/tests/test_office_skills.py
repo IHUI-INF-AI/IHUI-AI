@@ -2463,6 +2463,122 @@ async def test_ppt_edit_delete_shape_and_validation(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_ppt_edit_add_table_and_image(office_dir: Path):
+    from PIL import Image
+
+    image_path = office_dir / "pic.png"
+    Image.new("RGB", (320, 180), (31, 78, 121)).save(image_path)
+    text_file = office_dir / "note.txt"
+    text_file.write_text("not image", encoding="utf-8")
+
+    path = office_dir / "table-image.pptx"
+    created = await office._ppt_create(
+        {"path": str(path), "title": "测试演示", "slides": [{"title": "原页", "bullets": ["要点一", "要点二"]}]}
+    )
+    assert created["ok"] is True, created
+
+    result = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "add_table",
+                    "slide": 0,
+                    "headers": ["项目", "金额"],
+                    "rows": [["课程", 100], ["资料", 50]],
+                    "left": 0.6,
+                    "top": 4.0,
+                    "width": 8.0,
+                    "height": 1.4,
+                },
+                {"op": "add_table", "slide": 0, "rows": [["只有正文", "1"]], "left": 0.6, "top": 2.5, "width": 4, "height": 0.5},
+                {
+                    "op": "add_image",
+                    "slide": 0,
+                    "image_path": str(image_path),
+                    "left": 9.0,
+                    "top": 4.0,
+                    "width": 3.0,
+                    "alt": "图表示意",
+                },
+                {"op": "add_image", "slide": 0, "image_path": str(image_path)},
+            ],
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["applied"] == 4
+
+    from pptx import Presentation
+    from pptx.enum.shapes import MSO_SHAPE_TYPE
+
+    prs = Presentation(str(path))
+    slide = prs.slides[0]
+    tables = [shape for shape in slide.shapes if shape.has_table]
+    assert len(tables) == 2
+    table = tables[0].table
+    assert len(table.rows) == 3 and len(table.columns) == 2
+    assert [cell.text for cell in table.rows[0].cells] == ["项目", "金额"]
+    assert [cell.text for cell in table.rows[1].cells] == ["课程", "100"]
+    assert [cell.text for cell in table.rows[2].cells] == ["资料", "50"]
+    header_run = table.cell(0, 0).text_frame.paragraphs[0].runs[0]
+    assert header_run.font.bold is True
+    assert str(header_run.font.color.rgb) == "FFFFFF"
+    assert str(table.cell(0, 0).fill.fore_color.rgb) == "1F2937"
+    body_table = tables[1].table
+    assert len(body_table.rows) == 1
+    assert [cell.text for cell in body_table.rows[0].cells] == ["只有正文", "1"]
+
+    pictures = [shape for shape in slide.shapes if shape.shape_type == MSO_SHAPE_TYPE.PICTURE]
+    assert len(pictures) == 2
+    placed = pictures[0]
+    assert placed.width / 914400 == pytest.approx(3.0, abs=0.03)
+    assert placed.height / 914400 == pytest.approx(1.6875, abs=0.03)
+    assert placed._element.nvPicPr.cNvPr.get("descr") == "图表示意"
+    centered = pictures[1]
+    slide_w = prs.slide_width / 914400
+    slide_h = prs.slide_height / 914400
+    assert centered.width <= prs.slide_width and centered.height <= prs.slide_height
+    assert centered.left / 914400 == pytest.approx((slide_w - centered.width / 914400) / 2, abs=0.05)
+    assert centered.top / 914400 == pytest.approx((slide_h - centered.height / 914400) / 2, abs=0.05)
+
+    before = path.read_bytes()
+    failed = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "add_table", "slide": 0, "headers": ["A"], "rows": [["1"]]},
+                {"op": "add_image", "slide": 0, "image_path": str(image_path), "left": 12, "width": 3},
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INVALID_INPUT"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        ({"op": "add_table", "slide": 0}, "INVALID_INPUT"),
+        ({"op": "add_table", "slide": 0, "rows": "bad"}, "INVALID_INPUT"),
+        ({"op": "add_table", "slide": 0, "rows": ["bad"]}, "INVALID_INPUT"),
+        ({"op": "add_table", "slide": 0, "headers": [{"a": 1}]}, "INVALID_INPUT"),
+        ({"op": "add_table", "slide": 0, "headers": ["1"] * 13}, "INVALID_INPUT"),
+        ({"op": "add_table", "slide": 0, "rows": [["1"]] * 31}, "INVALID_INPUT"),
+        ({"op": "add_table", "slide": 0, "headers": ["A"], "width": -1}, "INVALID_INPUT"),
+        ({"op": "add_table", "slide": 0, "headers": ["A"], "left": 13}, "INVALID_INPUT"),
+        ({"op": "add_image", "slide": 0}, "INVALID_INPUT"),
+        ({"op": "add_image", "slide": 0, "image_path": str(office_dir / "missing.png")}, "FILE_NOT_FOUND"),
+        ({"op": "add_image", "slide": 0, "image_path": str(text_file)}, "BAD_FILE_TYPE"),
+        ({"op": "add_image", "slide": 0, "image_path": str(image_path), "width": -1}, "INVALID_INPUT"),
+        ({"op": "add_image", "slide": 0, "image_path": str(image_path), "height": 0}, "INVALID_INPUT"),
+        ({"op": "add_image", "slide": 0, "image_path": str(image_path), "left": 12, "width": 3}, "INVALID_INPUT"),
+        ({"op": "add_image", "slide": 0, "image_path": str(image_path), "left": -1}, "INVALID_INPUT"),
+        ({"op": "add_table", "slide": 99, "headers": ["A"]}, "INDEX_OUT_OF_RANGE"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._ppt_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+
+
+@pytest.mark.asyncio
 async def test_path_outside_workspace_and_bad_extension_denied(office_dir: Path):
     outside = Path("C:/Windows/win.ini")
     denied = await office._excel_read({"path": str(outside)})
