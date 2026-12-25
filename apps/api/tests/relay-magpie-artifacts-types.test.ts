@@ -43,17 +43,27 @@ function textOf(r: { content?: Array<Record<string, unknown>> }): string {
 }
 
 describe('built-in artifact types and templates', () => {
-  it('exposes the 7 upstream types with bundled offline libs and rich templates', () => {
+  it('exposes the 8 upstream types with bundled offline libs and rich templates', () => {
     const types = artifactTypes()
     expect(types.map((t) => t.id)).toEqual([
       'docs',
       'slides',
+      'motion',
       'design',
       'sheets',
       'data',
       'whiteboard',
       '3d',
     ])
+    expect(artifactTypeByID(' MOTION ')).toMatchObject({
+      icon: 'film',
+      templateFile: 'templates/motion.html',
+    })
+    expect(artifactTypeByID('motion')?.capabilities).toEqual({
+      db: {},
+      comments: {},
+      downloads: {},
+    })
     expect(artifactTypeIDs()).toEqual(types.map((t) => t.id))
     expect(artifactTypeByID(' DOCS ')?.kind).toBe('live_doc')
     expect(artifactTypeByID('nope')).toBeNull()
@@ -124,6 +134,13 @@ describe('built-in artifact types and templates', () => {
     expect(p.html).toContain('/a/_libs/marked.js')
     expect(p.html).not.toContain('{{TITLE}}')
 
+    const motion = await createFromType('motion', 'Title Card', 'Keyframe intro')
+    expect(motion.meta.icon).toBe('film')
+    expect(motion.version.capabilities).toEqual({ db: {}, comments: {}, downloads: {} })
+    expect(motion.html).toContain('/a/_libs/fonts.css')
+    expect(motion.html).toContain('Title Card')
+    expect(motion.html.length).toBeGreaterThanOrEqual(2500)
+
     const d3 = await createFromType(' 3D ')
     expect(d3.meta.title).toBe('3D Scene')
     expect(d3.meta.description).toContain('Interactive shaded 3D studio')
@@ -134,7 +151,7 @@ describe('built-in artifact types and templates', () => {
     await expect(createFromType('nope')).rejects.toMatchObject({
       code: 'bad_request',
       message: expect.stringContaining(
-        'available: docs, slides, design, sheets, data, whiteboard, 3d',
+        'available: docs, slides, motion, design, sheets, data, whiteboard, 3d',
       ),
     })
 

@@ -15,7 +15,10 @@ import { transcribeWithGemini } from './gemini-transcribe.js'
 import { allowArtifactDictation } from './relay-magpie-artifacts-dictation-api.js'
 import {
   ArtifactCallError,
+  CALL_CLOSING_LEAD_MS,
+  CALL_MAX_DURATION_MS,
   artifactCallInfo,
+  callClosingState,
   configCall,
   endCall,
   startCall,
@@ -24,7 +27,6 @@ import {
   type CallTurnReply,
 } from './relay-magpie-artifacts-call.js'
 
-const CALL_WS_MAX_MS = 60 * 60 * 1000
 const CALL_WS_MAX_INPUT_BYTES = 1 << 20
 const CALL_WS_MAX_SPEECH_BYTES = 6 * 24000 * 2
 const CALL_WS_MAX_TEXT_BYTES = 32 * 1024
@@ -112,6 +114,11 @@ function frameRms(frame: Buffer): number {
     sum += v * v
   }
   return Math.sqrt(sum / n)
+}
+
+function callDeadlineTickMs(): number {
+  const n = Number(process.env.MAGPIE_CALL_DEADLINE_TICK_MS ?? '')
+  return Number.isFinite(n) && n >= 5 ? Math.min(n, 60_000) : 60_000
 }
 
 function callError(e: unknown): { code: string; message: string; close?: number } {
@@ -220,6 +227,7 @@ export async function attachArtifactCallSocket(
     let pendingFrame: { frameBase64: string; frameMime: string } | null = null
     let turnChain: Promise<void> = Promise.resolve()
     let timer: ReturnType<typeof setTimeout> | null = null
+    let closingSent = false
     let unsubscribe = (): void => {}
 
     const clearTimer = (): void => {
@@ -415,6 +423,51 @@ export async function attachArtifactCallSocket(
       }
     }
 
+    const armCallDeadline = (): void => {
+      clearTimer()
+      if (closed || !callId) return
+      const info = artifactCallInfo(artifactId, callId)
+      if (!info) return
+      const tick = (): void => {
+        timer = null
+        if (closed || !callId) return
+        const current = artifactCallInfo(artifactId, callId)
+        if (!current) return
+        const state = callClosingState(current.createdAt, Date.now(), closingSent)
+        if (state.expired) {
+          send({ type: 'error', code: 'time_limit', message: 'call reached its time limit' })
+          endCall(artifactId, { callId })
+          cleanup()
+          try {
+            socket.close(4001, 'call time limit')
+          } catch {
+            // ignore
+          }
+          return
+        }
+        if (state.warn) {
+          closingSent = true
+          send({ type: 'closing', reason: 'time_limit', remainingMs: state.remainingMs })
+        }
+        const tickMs = callDeadlineTickMs()
+        const delay = closingSent
+          ? state.remainingMs
+          : Math.max(0, state.remainingMs - CALL_CLOSING_LEAD_MS)
+        timer = setTimeout(tick, Math.max(1, Math.min(delay, tickMs)))
+        timer.unref?.()
+      }
+      const elapsed = Date.now() - info.createdAt
+      const delay = Math.max(
+        0,
+        Math.min(
+          CALL_MAX_DURATION_MS - elapsed - (CALL_CLOSING_LEAD_MS > 0 ? CALL_CLOSING_LEAD_MS : 0),
+          callDeadlineTickMs(),
+        ),
+      )
+      timer = setTimeout(tick, Math.max(1, delay))
+      timer.unref?.()
+    }
+
     const ensureCallSocket = (id: string): boolean => {
       const existing = callSockets.get(id)
       if (existing && existing !== socket) {
@@ -422,20 +475,7 @@ export async function attachArtifactCallSocket(
         return false
       }
       callSockets.set(id, socket)
-      if (!timer) {
-        timer = setTimeout(() => {
-          if (!closed) {
-            send({ type: 'error', code: 'unavailable', message: 'the call reached its hour limit' })
-            try {
-              socket.close(4001, 'call hour limit')
-            } catch {
-              // ignore
-            }
-            cleanup()
-          }
-        }, CALL_WS_MAX_MS)
-        timer.unref?.()
-      }
+      if (!timer) armCallDeadline()
       return true
     }
 

@@ -27,6 +27,32 @@ export const CALL_MAX_TOOL_RESULT = 32768
 export const CALL_MAX_FRAME_B64 = 8 << 20
 export const CALL_MAX_HISTORY_CHARS = 64 << 10
 export const CALL_MAX_AUDIO_TEXT = 2000
+/** 单次通话最长时长与结束前预警窗口（对标上游 callMaxDuration / callClosingLead）。 */
+export const CALL_MAX_DURATION_MS = 30 * 60 * 1000
+export const CALL_CLOSING_LEAD_MS = 60 * 1000
+
+/** 通话时限检查结果：warn 表示该发一次 closing，expired 表示已到时限。 */
+export interface CallClosingState {
+  warn: boolean
+  expired: boolean
+  remainingMs: number
+}
+
+/** 对标上游 callSession.closingCheck：剩余不足预警窗口时只提醒一次，到点即过期。 */
+export function callClosingState(
+  createdAt: number,
+  nowMs: number,
+  closingSent: boolean,
+): CallClosingState {
+  if (!createdAt || CALL_MAX_DURATION_MS <= 0)
+    return { warn: false, expired: false, remainingMs: 0 }
+  const remainingMs = CALL_MAX_DURATION_MS - (nowMs - createdAt)
+  if (remainingMs <= 0) return { warn: false, expired: true, remainingMs: 0 }
+  if (CALL_CLOSING_LEAD_MS > 0 && remainingMs <= CALL_CLOSING_LEAD_MS && !closingSent) {
+    return { warn: true, expired: false, remainingMs }
+  }
+  return { warn: false, expired: false, remainingMs }
+}
 
 const CALL_EDGE_RE = /^[A-Za-z]{2,3}-[A-Za-z]{2,4}-[A-Za-z0-9]+Neural$/
 const CALL_FRAME_MIME = ['image/jpeg', 'image/png', 'image/webp']
@@ -109,10 +135,16 @@ export function artifactCallActive(artifactId: string): number {
 export function artifactCallInfo(
   artifactId: string,
   callId: string,
-): { language: string; voice: string; speed: number; canShare: boolean } | null {
+): { language: string; voice: string; speed: number; canShare: boolean; createdAt: number } | null {
   const s = sessions.get(callId)
   if (!s || s.artifactId !== artifactId) return null
-  return { language: s.language, voice: s.voice, speed: s.speed, canShare: s.canShare }
+  return {
+    language: s.language,
+    voice: s.voice,
+    speed: s.speed,
+    canShare: s.canShare,
+    createdAt: s.createdAt,
+  }
 }
 
 function langOk(v: string): boolean {
@@ -192,7 +224,14 @@ export function startCall(
   artifactId: string,
   cfgRaw: unknown,
   raw: Record<string, unknown>,
-): Promise<{ callId: string; canShare: boolean } & CallTurnReply> {
+): Promise<
+  {
+    callId: string
+    canShare: boolean
+    maxDurationMs: number
+    closingLeadMs: number
+  } & CallTurnReply
+> {
   const cfg = asRecord(cfgRaw)
   const prompt = raw.prompt
   if (typeof prompt !== 'string' || !prompt.trim()) {
@@ -258,7 +297,12 @@ export function startCall(
   }
   sessions.set(session.id, session)
 
-  const base = { callId: session.id, canShare: session.canShare }
+  const base = {
+    callId: session.id,
+    canShare: session.canShare,
+    maxDurationMs: CALL_MAX_DURATION_MS,
+    closingLeadMs: CALL_CLOSING_LEAD_MS,
+  }
   if (typeof opening === 'string') {
     const text = opening.trim().slice(0, CALL_MAX_TEXT)
     if (!text) return Promise.resolve(base)
