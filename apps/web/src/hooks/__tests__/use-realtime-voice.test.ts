@@ -21,6 +21,8 @@ import {
   downsampleTo16k,
   useRealtimeVoice,
   REALTIME_VOICE_FRAME_BYTES,
+  VOICE_WATCH_ACTIVE_INTERVAL_MS,
+  VOICE_WATCH_IDLE_INTERVAL_MS,
 } from '@/hooks/use-realtime-voice'
 import {
   captureDesktopWatchFrame,
@@ -178,6 +180,12 @@ describe('floatToPcm16', () => {
 
   it('一帧 100ms 换算成 3200 字节', () => {
     expect(REALTIME_VOICE_FRAME_BYTES).toBe(3200)
+  })
+
+  it('看屏自适应节拍:画面有变化时下一拍比静态快', () => {
+    expect(VOICE_WATCH_ACTIVE_INTERVAL_MS).toBe(1200)
+    expect(VOICE_WATCH_IDLE_INTERVAL_MS).toBe(2500)
+    expect(VOICE_WATCH_ACTIVE_INTERVAL_MS).toBeLessThan(VOICE_WATCH_IDLE_INTERVAL_MS)
   })
 })
 
