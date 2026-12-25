@@ -355,7 +355,12 @@ export function StudyIndexScreen({
                 </View>
               ))
             ) : (
-              <EmptyState bare title={t('studyIndex.emptyModels')} colorScheme={colorScheme} barePadding="sm" />
+              <EmptyState
+                bare
+                title={t('studyIndex.emptyModels')}
+                colorScheme={colorScheme}
+                barePadding="sm"
+              />
             )}
           </View>
 
@@ -522,7 +527,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['sm-loose'],
       paddingHorizontal: rnSpacing.md,
       gap: rnSpacing.md,
-      marginBottom: rnSpacing.sm,
+      marginBottom: rnSpacingFor.cardGap,
     } as ViewStyle,
     previewModelIcon: {
       width: 36,

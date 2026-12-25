@@ -44,7 +44,6 @@ import {
   FONT_WEIGHTS,
   ICON_SIZES,
   RN_FONT_FAMILIES,
-  rnRadius,
   rnRadiusFor,
   rnSpacing,
   rnSpacingFor,
@@ -356,7 +355,6 @@ function FlowNodeBody({
     cardStyles.bodyText,
     isUser ? { color: tk.brand.ctaForeground } : null,
     node.kind === 'reasoning' ? { color: tk.text.secondary } : null,
-    node.kind === 'error' ? { color: tk.error.onBg } : null,
   ]
 
   if (collapsed) {
@@ -677,7 +675,10 @@ export function ChatFlowCanvas({
   )
   const latestOutputNodeId = useMemo(() => lastFlowOutputNodeId(nodes), [nodes])
 
-  const [canvasSize, setCanvasSize] = useState({ width: 0, height: 0 })
+  const [canvasSize, setCanvasSize] = useState<{ width: number; height: number }>({
+    width: rnSpacing.none,
+    height: rnSpacing.none,
+  })
   const canvasSizeRef = useRef(canvasSize)
   canvasSizeRef.current = canvasSize
   const canvasRef = useRef<View>(null)
@@ -1890,10 +1891,10 @@ const stylesStatic = StyleSheet.create({
   },
   canvasHint: {
     position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
+    top: rnSpacing.none,
+    right: rnSpacing.none,
+    bottom: rnSpacing.none,
+    left: rnSpacing.none,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: rnSpacingFor.pagePadX,
@@ -1954,8 +1955,8 @@ const stylesStatic = StyleSheet.create({
   // 对齐 Web：仅「回到最新输出」悬浮在画布底部居中；缩放簇已在顶栏右簇
   followBar: {
     position: 'absolute',
-    left: 0,
-    right: 0,
+    left: rnSpacing.none,
+    right: rnSpacing.none,
     bottom: rnSpacing.md,
     zIndex: 5,
     alignItems: 'center',
@@ -2119,9 +2120,9 @@ const stylesStatic = StyleSheet.create({
     lineHeight: rnType.bodySm.lineHeight,
   },
   dirCurrentBadge: {
-    borderRadius: rnRadius.sm,
+    borderRadius: rnRadiusFor.chip,
     paddingHorizontal: rnSpacing.xs,
-    paddingVertical: 1,
+    paddingVertical: rnSpacing['2xs'],
   },
   dirCurrentBadgeText: {
     fontSize: rnType.label.size,

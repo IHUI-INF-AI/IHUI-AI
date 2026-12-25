@@ -140,10 +140,7 @@ export function RecruitmentDetailScreen() {
                 {t('recruitmentDetailPage.requirementsTitle')}
               </Text>
               {plan.requirements.map((item, index) => (
-                <View
-                  key={`req-${index}`}
-                  style={[styles.card, cardSurface(tk)]}
-                >
+                <View key={`req-${index}`} style={[styles.card, cardSurface(tk)]}>
                   <Text style={[styles.itemTitle, { color: tk.text.primary }]}>{item.title}</Text>
                   <Text style={[styles.bodyText, { color: tk.text.secondary }]}>{item.detail}</Text>
                 </View>
@@ -155,10 +152,7 @@ export function RecruitmentDetailScreen() {
             <View style={styles.section}>
               <Text style={[styles.sectionTitle, { color: tk.text.primary }]}>我们提供</Text>
               {plan.benefits.map((item, index) => (
-                <View
-                  key={`ben-${index}`}
-                  style={[styles.card, cardSurface(tk)]}
-                >
+                <View key={`ben-${index}`} style={[styles.card, cardSurface(tk)]}>
                   <Text style={[styles.itemTitle, { color: tk.text.primary }]}>{item.title}</Text>
                   <Text style={[styles.bodyText, { color: tk.text.secondary }]}>{item.detail}</Text>
                 </View>
@@ -197,7 +191,7 @@ const styles = StyleSheet.create({
     minWidth: 100,
     gap: rnSpacing['2xs'],
   },
-  section: { gap: rnSpacing.sm, marginTop: rnSpacing.sm },
+  section: { gap: rnSpacingFor.cardGap, marginTop: rnSpacing.sm },
   sectionTitle: {
     fontSize: rnType.subtitle.size,
     lineHeight: rnType.subtitle.lineHeight,

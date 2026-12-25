@@ -12,18 +12,9 @@
  *
  * 平台无关:不 import 任何端内模块;取数 / 导航 / 二次确认全部由 props 回调注入。
  */
-import {
-  useMemo,
-  useState } from 'react'
-import { ScrollView,
-  StyleSheet,
-  Text,
-  View } from 'react-native'
-import { RefreshCw,
-  Send,
-  Sparkles,
-  Users,
-  X } from 'lucide-react-native'
+import { useMemo, useState } from 'react'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { RefreshCw, Send, Sparkles, Users, X } from 'lucide-react-native'
 
 import {
   STROKE_WIDTH,
@@ -369,14 +360,14 @@ export function AgentTeamsScreen({
                 <Input
                   value={dispatchText}
                   onChangeText={setDispatchText}
-                 
-                 
+
                   placeholder={t('agentTeamBoard.dispatchPlaceholder')}
-                 
+
                   multiline
-                 
+
                   maxLength={4000}
-                 style={styles.dispatchInput} />
+                  style={styles.dispatchInput}
+                />
                 <View style={styles.actionRow}>
                   <Button
                     variant="default"
@@ -429,11 +420,9 @@ export function AgentTeamsScreen({
             <Input
               value={createName}
               onChangeText={setCreateName}
-             
-             
+
               placeholder={t('agentTeamBoard.namePlaceholder')}
-             
-             
+
               maxLength={128}
             />
             <Button
@@ -556,7 +545,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     noticeBar: {
       ...cardSurface(tk),
-      marginBottom: rnSpacing.sm,
+      marginBottom: rnSpacingFor.cardGap,
       padding: rnSpacing.sm,
     },
     noticeText: {
@@ -637,7 +626,7 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing['md-loose'],
       gap: rnSpacing.sm,
     },
-actionRow: {
+    actionRow: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.sm,
@@ -686,7 +675,6 @@ actionRow: {
       ...cardSurface(tk),
       padding: rnSpacing['md-loose'],
       gap: rnSpacing.sm,
-      marginTop: rnSpacingFor.cardGap,
     },
     dispatchInput: { minHeight: rnControlHeight.touch * 1.4, textAlignVertical: 'top' },
     dangerBtn: {

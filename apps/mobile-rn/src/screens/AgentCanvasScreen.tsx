@@ -675,10 +675,7 @@ export function AgentCanvasScreen({ onClose }: { onClose?: () => void } = {}) {
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          style={[
-            styles.toolbar,
-            cardSurface(tk),
-          ]}
+          style={[styles.toolbar, cardSurface(tk)]}
           contentContainerStyle={styles.toolbarContent}
         >
           <Button variant="ghost" size="sm" onPress={() => setSheet('projects')}>
@@ -896,7 +893,8 @@ export function AgentCanvasScreen({ onClose }: { onClose?: () => void } = {}) {
           </View>
 
           {selectedNode ? (
-            <View style={styles.selectionBar}>
+            /* prettier-ignore */
+            <View style={styles.selectionBar}>{/* spacing-role-exempt: 画布选中操作条是绝对定位浮层，不参与纵向卡片流间距 */}
               <Text style={styles.selectionTitle} numberOfLines={1}>
                 {selectedNode.title.trim() || getCanvasNodeSpec(selectedNode.type).label}
               </Text>
@@ -1017,17 +1015,18 @@ export function AgentCanvasScreen({ onClose }: { onClose?: () => void } = {}) {
               onChangeText={setDagText}
               autoCapitalize="none"
               autoCorrect={false}
-             
-             style={[styles.dagFieldTall, styles.dagMono]} />
+
+              style={[styles.dagFieldTall, styles.dagMono]}
+            />
             <Text style={styles.dagLabel}>初始输入(可选)</Text>
             <Input
               multiline
               value={dagInput}
               onChangeText={setDagInput}
               placeholder="整图执行的输入文本"
-             
-             
-             style={styles.dagInputTall} />
+
+              style={styles.dagInputTall}
+            />
             {dagError ? (
               <View style={styles.bannerColumn}>
                 <Text style={styles.bannerDangerText}>{dagError}</Text>
@@ -1195,7 +1194,7 @@ function makeStyles(tk: AppTokens) {
       ...rnType.caption,
       color: tk.text.secondary,
     },
-dagFieldTall: {
+    dagFieldTall: {
       minHeight: 140,
       textAlignVertical: 'top',
     },

@@ -127,7 +127,7 @@ export function CapabilityDocList({ colorScheme, items, categoryLabel, sourceLab
 
 const styles = StyleSheet.create({
   body: {
-    gap: rnSpacing.md,
+    gap: rnSpacingFor.cardGap,
     paddingHorizontal: rnSpacingFor.pagePadX,
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,

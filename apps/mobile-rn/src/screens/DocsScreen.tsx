@@ -21,13 +21,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { BLOG_POSTS, getBlogPost } from '@ihui/shared/data/blog'
 import { PageShell, SearchInput, getTokens } from '@ihui/rn-app'
-import {
-  ICON_SIZES,
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnType,
-  rnSpacingFor,
-} from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
 import { Refreshable, Tappable, cardSurface } from '@ihui/ui-native'
 import { ChevronRight } from 'lucide-react-native'
 import { useTheme } from '../context/ThemeContext'
@@ -293,7 +287,7 @@ export function DocsScreen() {
           const items = visible.filter((e) => e.group === group)
           if (items.length === 0) return null
           return (
-            <View key={group} style={{ gap: rnSpacing['2xs'] }}>
+            <View key={group} style={{ gap: rnSpacingFor.cardGap }}>
               <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
                 {group}
               </Text>
@@ -326,7 +320,7 @@ export function DocsScreen() {
         })}
 
         {visiblePosts.length > 0 ? (
-          <View style={{ gap: rnSpacing['2xs'] }}>
+          <View style={{ gap: rnSpacingFor.cardGap }}>
             <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>博客</Text>
             {visiblePosts.map((post) => (
               <Tappable
@@ -362,7 +356,7 @@ export function DocsScreen() {
 
 const styles = StyleSheet.create({
   body: {
-    gap: rnSpacing.sm,
+    gap: rnSpacingFor.cardGap,
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
   },

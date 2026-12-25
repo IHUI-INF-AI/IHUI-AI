@@ -21,7 +21,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
-import { rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+import { rnRadiusFor, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import { useFocusEffect, useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -242,16 +242,19 @@ export function ResourcesScreen() {
           const cover = resourceCoverUrl(item)
           return (
             <Tappable key={item.id} onPress={() => void openDetail(item)}>
-              <View className="mb-3 p-3" style={cardSurface(tokens)}>
+              <View
+                className="p-3"
+                style={[cardSurface(tokens), { marginBottom: rnSpacingFor.cardGap }]}
+              >
                 {cover ? (
                   <AppImage
                     source={{ uri: resolveContentCoverUrl(cover) ?? cover }}
                     resizeMode="cover"
                     style={{
                       width: '100%',
-                      height: 140,
+                      height: rnSpacing['6xl'] * 2 + rnSpacing.md,
                       borderRadius: rnRadiusFor.card,
-                      marginBottom: 8,
+                      marginBottom: rnSpacing.sm,
                     }}
                   />
                 ) : null}
@@ -315,16 +318,16 @@ export function ResourcesScreen() {
           <Refreshable refreshing={detailLoading} onRefresh={() => void openDetail(resource)} />
         }
       >
-        <View className="mb-3 p-4" style={cardSurface(tokens)}>
+        <View className="p-4" style={[cardSurface(tokens), { marginBottom: rnSpacingFor.cardGap }]}>
           {cover ? (
             <AppImage
               source={{ uri: resolveContentCoverUrl(cover) ?? cover }}
               resizeMode="cover"
               style={{
                 width: '100%',
-                height: 180,
+                height: rnSpacing['6xl'] * 2 + rnSpacing['5xl'] + rnSpacing.xs,
                 borderRadius: rnRadiusFor.card,
-                marginBottom: 12,
+                marginBottom: rnSpacing.md,
               }}
             />
           ) : null}
@@ -371,7 +374,7 @@ export function ResourcesScreen() {
           </Button>
         </View>
 
-        <View className="mb-3 p-4" style={cardSurface(tokens)}>
+        <View className="p-4" style={[cardSurface(tokens), { marginBottom: rnSpacingFor.cardGap }]}>
           <Text className="text-sm font-semibold text-foreground">{t('resources.introTitle')}</Text>
           <Text className="mt-2 text-sm text-foreground">
             {introduction ? introduction : t('resources.noIntro')}
@@ -379,7 +382,10 @@ export function ResourcesScreen() {
         </View>
 
         {detailRelated.length > 0 ? (
-          <View className="mb-3 p-4" style={cardSurface(tokens)}>
+          <View
+            className="p-4"
+            style={[cardSurface(tokens), { marginBottom: rnSpacingFor.cardGap }]}
+          >
             <Text className="text-sm font-semibold text-foreground">
               {t('resources.relatedResources')}
             </Text>
@@ -396,10 +402,10 @@ export function ResourcesScreen() {
                       source={{ uri: relatedCover }}
                       resizeMode="cover"
                       style={{
-                        width: 40,
-                        height: 40,
+                        width: rnSpacing['3xl'] + rnSpacing.sm,
+                        height: rnSpacing['3xl'] + rnSpacing.sm,
                         borderRadius: rnRadiusFor.chip,
-                        marginRight: 8,
+                        marginRight: rnSpacing.sm,
                       }}
                     />
                   ) : null}

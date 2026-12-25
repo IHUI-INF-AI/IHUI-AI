@@ -182,7 +182,10 @@ export function SubagentDispatchDetailScreen() {
           refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
         >
           {/* 状态 + 目标 */}
-          <View className="p-4" style={cardSurface(tokens)}>
+          <View
+            className="p-4"
+            style={[cardSurface(tokens), { marginBottom: rnSpacingFor.cardGap }]}
+          >
             <View className="mb-2 flex-row items-center">
               <View className={`mr-2 rounded-md px-2 py-0.5 ${statusBadgeClass(status)}`}>
                 <Text className="text-caption font-medium">{statusLabel(status, t)}</Text>
@@ -202,12 +205,19 @@ export function SubagentDispatchDetailScreen() {
             {t('subagents.detailMessages')}
           </Text>
           {messages.length === 0 ? (
-            <View className="p-4" style={cardSurface(tokens)}>
+            <View
+              className="p-4"
+              style={[cardSurface(tokens), { marginBottom: rnSpacingFor.cardGap }]}
+            >
               <Text className={`text-xs ${textTertiary}`}>{t('subagents.detailNoMessages')}</Text>
             </View>
           ) : (
             messages.map((m) => (
-              <View key={m.id} className="mb-2 p-3" style={cardSurface(tokens)}>
+              <View
+                key={m.id}
+                className="p-3"
+                style={[cardSurface(tokens), { marginBottom: rnSpacingFor.cardGap }]}
+              >
                 <Text className={`mb-1 text-caption ${textTertiary}`}>
                   {m.fromAgent} → {m.toAgent} · {formatTime(m.timestamp)}
                 </Text>

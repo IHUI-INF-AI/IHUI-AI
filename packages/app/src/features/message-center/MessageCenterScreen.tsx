@@ -578,7 +578,6 @@ function createStyles(tk: AppThemeTokens) {
     chatBody: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacing.md,
-      paddingHorizontal: rnSpacing.md,
       gap: rnSpacing.sm,
     },
     chatRow: { flexDirection: 'row' },
@@ -620,7 +619,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     chatInput: { flex: 1 },
     // ── 通知设置弹层(可选 settingsModal;其它端不传零影响) ──
-    settingsBody: { gap: rnSpacing.sm, paddingBottom: rnSpacing.md },
+    settingsBody: { gap: rnSpacingFor.cardGap, paddingBottom: rnSpacing.md },
     settingsSubtitle: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
