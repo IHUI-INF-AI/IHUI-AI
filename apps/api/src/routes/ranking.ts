@@ -67,7 +67,8 @@ const rankingRoutes: FastifyPluginAsync = async (server) => {
     // 智汇值榜与账户页同口径：余额 + 当日赠送 - 预扣（不小于 0），旧口径只取 balanceCents 会少一份今日赠送。
     const today = bizDayKey(new Date())
     const availableCentsExpr = sql<number>`GREATEST(0, ${zhihuiValueAccounts.balanceCents} + CASE WHEN ${zhihuiValueAccounts.dailyDate} = ${today} THEN ${zhihuiValueAccounts.dailyCents} ELSE 0 END - ${zhihuiValueAccounts.reservedCents})`
-    const orderColumn = period === 'total' ? availableCentsExpr : zhihuiValueAccounts.experience
+    const orderColumn =
+      period === 'total' ? availableCentsExpr : sql<number>`${zhihuiValueAccounts.experience}`
 
     if (userId) {
       const targetRows = await db
