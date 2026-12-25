@@ -539,7 +539,7 @@ export const TAX_PAGE_SCAN_EXPRESSION = String.raw`(() => {
   const collectDoc = function (doc, depth) {
     const text = cleanText(doc.body ? doc.body.innerText : '').slice(0, 6000);
     const buttons = [];
-    const addButton = function (label, tag, disabled) {
+    const addButton = function (label, tag, disabled, el) {
       const textValue = cleanText(label);
       if (!textValue || textValue.length > 80) return;
       if (buttons.length >= 80) return;
@@ -551,7 +551,7 @@ export const TAX_PAGE_SCAN_EXPRESSION = String.raw`(() => {
       const el = clickables[i];
       if (!isVisible(el)) continue;
       const label = el.tagName === 'INPUT' ? (el.value || el.getAttribute('title') || '') : (el.innerText || el.textContent || el.getAttribute('title') || '');
-      addButton(label, el.tagName.toLowerCase(), el.disabled === true || el.getAttribute('aria-disabled') === 'true');
+      addButton(label, el.tagName.toLowerCase(), el.disabled === true || el.getAttribute('aria-disabled') === 'true', el);
     }
     const inputs = [];
     const inputEls = doc.querySelectorAll('input, textarea');

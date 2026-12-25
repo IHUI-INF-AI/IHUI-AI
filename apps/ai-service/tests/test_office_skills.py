@@ -1954,6 +1954,147 @@ async def test_word_edit_replace_text_and_add_table(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_word_edit_page_setup(office_dir: Path):
+    path = office_dir / "page-setup.docx"
+    created = await office._word_create(
+        {"path": str(path), "title": "页面设置测试", "blocks": [{"type": "paragraph", "text": "正文内容"}]}
+    )
+    assert created["ok"] is True, created
+
+    result = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_page_setup",
+                    "paper": "A4",
+                    "orientation": "landscape",
+                    "margins": {"top": 1.5, "bottom": 1.8, "left": 2.0, "right": 2.2},
+                    "header_distance": 1.0,
+                    "footer_distance": 1.2,
+                    "header_text": "内部资料",
+                    "footer_text": "第 {page} 页 / 共 {pages} 页",
+                    "page_number": True,
+                    "page_number_align": "right",
+                }
+            ],
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["applied"] == 1
+    assert result["page_setups"] == 1
+
+    from docx import Document
+
+    doc = Document(str(path))
+    section = doc.sections[0]
+    assert section.orientation == 1
+    assert section.page_width.cm == pytest.approx(29.7, abs=0.05)
+    assert section.page_height.cm == pytest.approx(21.0, abs=0.05)
+    assert section.top_margin.cm == pytest.approx(1.5, abs=0.02)
+    assert section.bottom_margin.cm == pytest.approx(1.8, abs=0.02)
+    assert section.left_margin.cm == pytest.approx(2.0, abs=0.02)
+    assert section.right_margin.cm == pytest.approx(2.2, abs=0.02)
+    assert section.header_distance.cm == pytest.approx(1.0, abs=0.02)
+    assert section.footer_distance.cm == pytest.approx(1.2, abs=0.02)
+    assert section.header.paragraphs[0].text == "内部资料"
+    footer_xml = section.footer._element.xml
+    assert "PAGE" in footer_xml and "NUMPAGES" in footer_xml
+    assert "fldSimple" in footer_xml
+    footer_text = section.footer.paragraphs[0].text
+    assert "第" in footer_text and "页 / 共" in footer_text
+    assert section.footer.paragraphs[0].alignment == 2
+    del doc
+
+    second = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_page_setup", "paper": "Letter", "orientation": "portrait", "margin_left": 2.5}
+            ],
+        }
+    )
+    assert second["ok"] is True, second
+    doc = Document(str(path))
+    section = doc.sections[0]
+    assert section.orientation == 0
+    assert section.page_width.cm == pytest.approx(21.59, abs=0.05)
+    assert section.page_height.cm == pytest.approx(27.94, abs=0.05)
+    assert section.left_margin.cm == pytest.approx(2.5, abs=0.02)
+    assert section.top_margin.cm == pytest.approx(1.5, abs=0.02)
+    del doc
+
+    third = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [{"op": "set_page_setup", "footer_text": "机密", "page_number": True}],
+        }
+    )
+    assert third["ok"] is True, third
+    doc = Document(str(path))
+    section = doc.sections[0]
+    assert "机密" in section.footer.paragraphs[0].text
+    assert "PAGE" in section.footer._element.xml
+    assert "NUMPAGES" not in section.footer._element.xml
+    assert section.footer.paragraphs[0].alignment == 1
+    del doc
+
+    two_path = office_dir / "two-sections.docx"
+    two_doc = Document()
+    two_doc.add_paragraph("第一节")
+    two_doc.add_section()
+    two_doc.add_paragraph("第二节")
+    two_doc.save(str(two_path))
+    del two_doc
+    scoped = await office._word_edit(
+        {
+            "path": str(two_path),
+            "operations": [{"op": "set_page_setup", "section": 2, "orientation": "landscape"}],
+        }
+    )
+    assert scoped["ok"] is True, scoped
+    assert scoped["page_setups"] == 1
+    two_doc = Document(str(two_path))
+    assert two_doc.sections[0].orientation == 0
+    assert two_doc.sections[1].orientation == 1
+    del two_doc
+
+    before = path.read_bytes()
+    failed = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_page_setup", "margin_top": 3},
+                {"op": "set_page_setup", "orientation": "sideways"},
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INVALID_INPUT"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        ({"op": "set_page_setup"}, "INVALID_INPUT"),
+        ({"op": "set_page_setup", "orientation": "sideways"}, "INVALID_INPUT"),
+        ({"op": "set_page_setup", "paper": "A2"}, "INVALID_INPUT"),
+        ({"op": "set_page_setup", "margins": {"top": -1}}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_page_setup", "margins": {"top": 16}}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_page_setup", "margins": "wide"}, "INVALID_INPUT"),
+        ({"op": "set_page_setup", "margins": {"diagonal": 1}}, "INVALID_INPUT"),
+        ({"op": "set_page_setup", "margin_top": "abc"}, "INVALID_INPUT"),
+        ({"op": "set_page_setup", "header_distance": 20}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_page_setup", "page_number": "yes"}, "INVALID_INPUT"),
+        ({"op": "set_page_setup", "page_number": True, "page_number_align": "middle"}, "INVALID_INPUT"),
+        ({"op": "set_page_setup", "section": 0, "margin_top": 1}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_page_setup", "section": 2, "margin_top": 1}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_page_setup", "header_text": "长" * 501}, "INVALID_INPUT"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._word_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+
+
+@pytest.mark.asyncio
 async def test_word_edit_is_atomic_on_invalid_operation(office_dir: Path):
     path = office_dir / "atomic.docx"
     assert (
