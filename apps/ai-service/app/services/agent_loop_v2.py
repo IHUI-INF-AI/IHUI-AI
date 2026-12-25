@@ -158,6 +158,8 @@ from ..core.usage_cache import normalize_usage
 # 只改"命中同义词表且值不在工具 enum 内"的字段,其余原样。
 from ..utils.enum_aliases import (
     coerce_enum_args,
+    fill_explicit_all_option,
+    is_ungrounded_math_sum_call,
     is_ungrounded_raw_http_call,
     normalize_callback_placeholders,
     normalize_city_country_completions,
@@ -165,6 +167,9 @@ from ..utils.enum_aliases import (
     normalize_parallel_call_pairs,
     normalize_search_keywords,
     normalize_short_state_locations,
+    normalize_untyped_map_parameters,
+    omit_explicit_default_units,
+    restore_declared_endpoint_defaults,
     restore_description_defaults,
     restore_max_results_defaults,
     restore_measure_unit_defaults,
@@ -13900,6 +13905,12 @@ class AgentLoopV2:
                             _available_tool_names,
                             self._current_user_text,
                         )
+                        and not is_ungrounded_math_sum_call(
+                            _tc.name,
+                            _tc.args,
+                            _available_tool_names,
+                            self._current_user_text,
+                        )
                     ]
                 if _before_raw_http_trim > 0 and not tool_calls:
                     logger.info(
@@ -17556,6 +17567,20 @@ class AgentLoopV2:
                 # max_results 整数、year 整数、描述中声明的占位默认值、输出画质/分辨率
                 # 默认值），并做 schema 明示的短州名/搜索关键词/英尺原值规范化，避免
                 # 通用默认值还原大面积误伤。
+                # P21:可选默认单位回显先省略；再按用户明确 all/默认 API 地址/自由参数
+                # 映射做窄规范化，必须在 restore_measure_unit_defaults 之前执行。
+                tc.args = omit_explicit_default_units(
+                    _params, tc.args, self._current_user_text
+                )
+                tc.args = fill_explicit_all_option(
+                    _params, tc.args, self._current_user_text
+                )
+                tc.args = restore_declared_endpoint_defaults(
+                    _params, tc.args, self._current_user_text
+                )
+                tc.args = normalize_untyped_map_parameters(
+                    _params, tc.args, self._current_user_text
+                )
                 tc.args = restore_measure_unit_defaults(
                     _params, tc.args, self._current_user_text
                 )

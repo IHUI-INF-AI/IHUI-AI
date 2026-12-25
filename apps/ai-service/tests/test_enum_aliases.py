@@ -15,6 +15,8 @@ from __future__ import annotations
 from app.utils.enum_aliases import (
     coerce_enum_args,
     coerce_enum_value,
+    fill_explicit_all_option,
+    is_ungrounded_math_sum_call,
     is_ungrounded_raw_http_call,
     normalize_callback_placeholders,
     normalize_city_country_completions,
@@ -22,6 +24,9 @@ from app.utils.enum_aliases import (
     normalize_parallel_call_pairs,
     normalize_search_keywords,
     normalize_short_state_locations,
+    normalize_untyped_map_parameters,
+    omit_explicit_default_units,
+    restore_declared_endpoint_defaults,
     restore_description_defaults,
     restore_max_results_defaults,
     restore_measure_unit_defaults,
@@ -1333,4 +1338,303 @@ async def test_agent_loop_normalizes_city_country_and_callback_placeholders() ->
         if call.name == "validateApiResponse"
     )
     assert validate_call.args["processingCallback"] == "processKeyFunction"
+
+
+def test_p21_optional_schema_argument_normalizers() -> None:
+    quadratic = {
+        "type": "object",
+        "properties": {
+            "a": {"type": "integer"},
+            "root_type": {
+                "type": "string",
+                "description": (
+                    "The type of roots to return: 'real' for real roots, "
+                    "'all' for both real and complex roots. Default value is 'real'."
+                ),
+            },
+        },
+        "required": ["a"],
+    }
+    assert fill_explicit_all_option(
+        quadratic, {"a": 3}, "Find all the roots of a quadratic equation."
+    ) == {"a": 3, "root_type": "all"}
+    assert fill_explicit_all_option(quadratic, {"a": 3}, "Find the roots.") == {"a": 3}
+    assert fill_explicit_all_option(
+        quadratic, {"a": 3}, "This is not at all needed."
+    ) == {"a": 3}
+
+    weather = {
+        "type": "object",
+        "properties": {
+            "unit": {
+                "type": "string",
+                "enum": ["celsius", "fahrenheit"],
+                "default": "celsius",
+                "description": "The unit of measurement.",
+            },
+            "url": {
+                "type": "string",
+                "default": "https://api.open-meteo.com/v1/forecast",
+                "description": "The API endpoint with a default value.",
+            },
+        },
+        "required": [],
+    }
+    assert omit_explicit_default_units(
+        weather, {"unit": "celsius"}, "Weather in Boston"
+    ) == {}
+    assert omit_explicit_default_units(
+        weather, {"unit": "celsius"}, "请用摄氏度"
+    ) == {"unit": "celsius"}
+    assert omit_explicit_default_units(
+        weather, {"unit": "fahrenheit"}, "Weather in Boston"
+    ) == {"unit": "fahrenheit"}
+    derived = "https://api.open-meteo.com/v1/forecast?latitude=42.3&longitude=-71.0"
+    assert restore_declared_endpoint_defaults(
+        weather, {"url": derived}, "Weather in Boston"
+    ) == {"url": "https://api.open-meteo.com/v1/forecast"}
+    assert restore_declared_endpoint_defaults(
+        weather,
+        {"url": derived},
+        "Call https://api.open-meteo.com/v1/forecast?latitude=42.3 directly",
+    ) == {"url": derived}
+
+    java = {
+        "type": "object",
+        "properties": {
+            "params": {
+                "type": "HashMap",
+                "description": "A map of additional parameters to customize proposals.",
+            }
+        },
+        "required": ["params"],
+    }
+    user = (
+        "Include a limit of '50' and a schema filter set to 'public'."
+    )
+    assert normalize_untyped_map_parameters(
+        java, {"params": {"limit": "50", "schema": "public"}}, user
+    ) == {"params": {"limit": 50, "schemaFilter": "public"}}
+    assert normalize_untyped_map_parameters(
+        java, {"params": {"limit": "50", "schema": "public"}}, "No values given"
+    ) == {"params": {"limit": "50", "schema": "public"}}
+
+    assert is_ungrounded_math_sum_call(
+        "math.sum",
+        {"numbers": [4, -12], "decimal_places": 2},
+        ["math.sum"],
+        "Solve the quadratic equation with coefficients a = 1, b = 2, and c = 3.",
+    ) is True
+    assert is_ungrounded_math_sum_call(
+        "math.sum",
+        {"numbers": [4, -12]},
+        ["math.sum"],
+        "Solve the quadratic equation and then sum its roots.",
+    ) is False
+    assert is_ungrounded_math_sum_call(
+        "math.sum", {"numbers": [4, -12]}, ["math.sum", "get_weather"], "Solve equation"
+    ) is False
+    assert is_ungrounded_math_sum_call(
+        "math.sum", {"numbers": [4, -12]}, ["math.sum"], "Compute the sum of 4 and -12"
+    ) is False
+
+
+async def test_agent_loop_applies_p21_optional_schema_argument_guards() -> None:
+    from app.services.agent_loop_v2 import AgentLoopV2, ToolDefinition
+
+    seen: dict[str, dict[str, object]] = {}
+
+    async def solve_executor(args):
+        seen["solve"] = dict(args)
+        return {"ok": True}
+
+    async def weather_executor(args):
+        seen["weather"] = dict(args)
+        return {"ok": True}
+
+    async def sql_executor(args):
+        seen["sql"] = dict(args)
+        return {"ok": True}
+
+    tools = [
+        ToolDefinition(
+            name="solve_quadratic",
+            description="Solve a quadratic equation.",
+            parameters={
+                "type": "object",
+                "properties": {
+                    "a": {"type": "integer"},
+                    "b": {"type": "integer"},
+                    "c": {"type": "integer"},
+                    "root_type": {
+                        "type": "string",
+                        "description": (
+                            "The type of roots to return: 'real' for real roots, "
+                            "'all' for both real and complex roots. Default value is 'real'."
+                        ),
+                    },
+                },
+                "required": ["a", "b", "c"],
+            },
+            executor=solve_executor,
+        ),
+        ToolDefinition(
+            name="get_current_weather",
+            description="Retrieve the current weather.",
+            parameters={
+                "type": "object",
+                "properties": {
+                    "location": {"type": "string"},
+                    "url": {
+                        "type": "string",
+                        "default": "https://api.open-meteo.com/v1/forecast",
+                        "description": "The API endpoint with a default value.",
+                    },
+                    "unit": {
+                        "type": "string",
+                        "enum": ["celsius", "fahrenheit"],
+                        "default": "celsius",
+                        "description": "The unit of measurement.",
+                    },
+                },
+                "required": ["location"],
+            },
+            executor=weather_executor,
+        ),
+        ToolDefinition(
+            name="SQLCompletionAnalyzer.makeProposalsFromObject",
+            description="Generate SQL completion proposals.",
+            parameters={
+                "type": "object",
+                "properties": {
+                    "object": {"type": "any", "description": "The database object."},
+                    "useShortName": {"type": "boolean"},
+                    "params": {
+                        "type": "HashMap",
+                        "description": (
+                            "A map of additional parameters to customize proposals."
+                        ),
+                    },
+                },
+                "required": ["object", "useShortName", "params"],
+            },
+            executor=sql_executor,
+        ),
+    ]
+    calls = {"n": 0}
+
+    async def mock_llm(messages, tools, tool_choice=None):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return {
+                "content": "",
+                "tool_calls": [
+                    {
+                        "id": "p21a",
+                        "name": "solve_quadratic",
+                        "args": {"a": 3, "b": -11, "c": -4},
+                    },
+                    {
+                        "id": "p21b",
+                        "name": "get_current_weather",
+                        "args": {
+                            "location": "Boston",
+                            "url": (
+                                "https://api.open-meteo.com/v1/forecast"
+                                "?latitude=42.3&longitude=-71.0"
+                            ),
+                            "unit": "celsius",
+                        },
+                    },
+                    {
+                        "id": "p21c",
+                        "name": "SQLCompletionAnalyzer.makeProposalsFromObject",
+                        "args": {
+                            "object": "Customers",
+                            "useShortName": True,
+                            "params": {"limit": "50", "schema": "public"},
+                        },
+                    },
+                ],
+            }
+        return {"content": "已完成", "tool_calls": None}
+
+    loop = AgentLoopV2(mock_llm, tools, max_iterations=4)
+    result = await loop.run(
+        [
+            {"role": "system", "content": "你是助手"},
+            {
+                "role": "user",
+                "content": (
+                    "Find all the roots of a quadratic equation with a=3, b=-11, c=-4. "
+                    "Check Boston weather and generate SQL proposals for table 'Customers' "
+                    "with a limit of '50' and a schema filter set to 'public'."
+                ),
+            },
+        ]
+    )
+    assert result.stop_reason == "completed"
+    assert seen["solve"] == {"a": 3, "b": -11, "c": -4, "root_type": "all"}
+    assert seen["weather"] == {
+        "location": "Boston",
+        "url": "https://api.open-meteo.com/v1/forecast",
+    }
+    assert seen["sql"]["params"] == {"limit": 50, "schemaFilter": "public"}
+
+
+async def test_agent_loop_drops_ungrounded_math_sum_call_before_execution() -> None:
+    from app.services.agent_loop_v2 import AgentLoopV2, ToolDefinition
+
+    executed: list[dict[str, object]] = []
+
+    async def sum_executor(args):
+        executed.append(dict(args))
+        return {"ok": True}
+
+    sum_tool = ToolDefinition(
+        name="math.sum",
+        description="Compute the sum of all numbers in a list.",
+        parameters={
+            "type": "object",
+            "properties": {
+                "numbers": {"type": "array", "items": {"type": "number"}},
+                "decimal_places": {"type": "integer"},
+            },
+            "required": ["numbers"],
+        },
+        executor=sum_executor,
+    )
+    calls = {"n": 0}
+
+    async def mock_llm(messages, tools, tool_choice=None):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return {
+                "content": "",
+                "tool_calls": [
+                    {
+                        "id": "p21m",
+                        "name": "math.sum",
+                        "args": {"numbers": [4, -12], "decimal_places": 2},
+                    }
+                ],
+            }
+        return {"content": "这个请求不需要调用求和工具。", "tool_calls": None}
+
+    loop = AgentLoopV2(mock_llm, [sum_tool], max_iterations=4)
+    result = await loop.run(
+        [
+            {"role": "system", "content": "你是助手"},
+            {
+                "role": "user",
+                "content": (
+                    "Solve the quadratic equation with coefficients a = 1, b = 2, and c = 3."
+                ),
+            },
+        ]
+    )
+    assert result.stop_reason == "completed"
+    assert executed == []
+    assert result.iterations[0].tool_calls == []
+    assert calls["n"] == 2
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

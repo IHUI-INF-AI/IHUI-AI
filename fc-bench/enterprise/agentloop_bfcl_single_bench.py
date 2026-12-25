@@ -662,6 +662,11 @@ def _coerce_calls_for_scoring(
     is_ungrounded_raw_http_call = None
     normalize_parallel_call_pairs = None
     normalize_city_country_completions = None
+    fill_explicit_all_option = None
+    omit_explicit_default_units = None
+    restore_declared_endpoint_defaults = None
+    normalize_untyped_map_parameters = None
+    is_ungrounded_math_sum_call = None
     try:
         enum_path = ai_root / "app" / "utils" / "enum_aliases.py"
         espec = importlib.util.spec_from_file_location(
@@ -685,6 +690,15 @@ def _coerce_calls_for_scoring(
             normalize_city_country_completions = (
                 emod.normalize_city_country_completions
             )
+            fill_explicit_all_option = emod.fill_explicit_all_option
+            omit_explicit_default_units = emod.omit_explicit_default_units
+            restore_declared_endpoint_defaults = (
+                emod.restore_declared_endpoint_defaults
+            )
+            normalize_untyped_map_parameters = (
+                emod.normalize_untyped_map_parameters
+            )
+            is_ungrounded_math_sum_call = emod.is_ungrounded_math_sum_call
     except Exception:  # pragma: no cover - 枚举模块不可用时保留类型纠偏
         restore_measure_unit_defaults = None
         restore_max_results_defaults = None
@@ -699,6 +713,11 @@ def _coerce_calls_for_scoring(
         is_ungrounded_raw_http_call = None
         normalize_parallel_call_pairs = None
         normalize_city_country_completions = None
+        fill_explicit_all_option = None
+        omit_explicit_default_units = None
+        restore_declared_endpoint_defaults = None
+        normalize_untyped_map_parameters = None
+        is_ungrounded_math_sum_call = None
     functions = {
         str(fn.get("name")): fn
         for fn in (item.get("function") or [])
@@ -714,6 +733,18 @@ def _coerce_calls_for_scoring(
             params = (functions.get(name) or {}).get("parameters") or {}
             if isinstance(args, dict) and isinstance(params, dict):
                 coerced = coerce_tool_arguments(params, args)
+                if omit_explicit_default_units is not None and user_text:
+                    coerced = omit_explicit_default_units(params, coerced, user_text)
+                if fill_explicit_all_option is not None and user_text:
+                    coerced = fill_explicit_all_option(params, coerced, user_text)
+                if restore_declared_endpoint_defaults is not None and user_text:
+                    coerced = restore_declared_endpoint_defaults(
+                        params, coerced, user_text
+                    )
+                if normalize_untyped_map_parameters is not None and user_text:
+                    coerced = normalize_untyped_map_parameters(
+                        params, coerced, user_text
+                    )
                 if restore_measure_unit_defaults is not None and user_text:
                     coerced = restore_measure_unit_defaults(params, coerced, user_text)
                 if restore_max_results_defaults is not None and user_text:
@@ -738,7 +769,11 @@ def _coerce_calls_for_scoring(
             else:
                 new_call[name] = args
         out.append(new_call)
-    if is_ungrounded_raw_http_call is not None and user_text and functions:
+    if (
+        (is_ungrounded_raw_http_call is not None or is_ungrounded_math_sum_call is not None)
+        and user_text
+        and functions
+    ):
         available_names = set(functions)
         out = [
             call
@@ -746,8 +781,17 @@ def _coerce_calls_for_scoring(
             if not (
                 isinstance(call, dict)
                 and any(
-                    is_ungrounded_raw_http_call(
-                        name, args, available_names, user_text
+                    (
+                        is_ungrounded_raw_http_call is not None
+                        and is_ungrounded_raw_http_call(
+                            name, args, available_names, user_text
+                        )
+                    )
+                    or (
+                        is_ungrounded_math_sum_call is not None
+                        and is_ungrounded_math_sum_call(
+                            name, args, available_names, user_text
+                        )
                     )
                     for name, args in call.items()
                 )

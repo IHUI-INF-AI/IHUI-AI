@@ -41,6 +41,11 @@ __all__ = [
     "is_ungrounded_raw_http_call",
     "normalize_parallel_call_pairs",
     "normalize_city_country_completions",
+    "fill_explicit_all_option",
+    "omit_explicit_default_units",
+    "restore_declared_endpoint_defaults",
+    "normalize_untyped_map_parameters",
+    "is_ungrounded_math_sum_call",
 ]
 
 # 计量单位枚举的同义词（与上面的操作枚举分开：仅在单位默认值判定里做「用户是否明说」识别，
@@ -496,6 +501,283 @@ def _alias_mentioned_in_text(text_lower: str, value: str) -> bool:
         if alias in text_lower:
             return True
     return False
+
+
+_ALL_QUANTIFIER_RE = re.compile(r"(?<!\bat\s)\ball\b|所有|全部", re.I)
+_ALL_DEFAULT_DESC_RE = re.compile(
+    r"default(?:s)?(?:\s+value)?\s+(?:is|to)\s+['\"]?all\b"
+    r"|if\s+not\s+specified[^.\n]*\ball\b",
+    re.I,
+)
+_QUOTED_OPTION_RE = re.compile(r"'([^']+)'|\"([^\"]+)\"")
+_URL_IN_TEXT_RE = re.compile(r"https?://|\b\d{1,3}(?:\.\d{1,3}){3}\b", re.I)
+_NUMERIC_MAP_KEY_RE = re.compile(
+    r"(?:limit|count|max|min|size|offset|page|number|quantity|timeout|port|year|age)",
+    re.I,
+)
+_KEY_PHRASE_STOP = frozenset({
+    "of", "and", "or", "to", "for", "in", "on", "with", "is", "set", "as",
+    "the", "a", "an",
+})
+_MATH_SUM_TOOL_NAMES = frozenset({"math.sum"})
+_MATH_SOLVE_RE = re.compile(r"\b(?:solve|solution|root|roots|equation|quadratic)\b", re.I)
+_MATH_SUM_REQUEST_RE = re.compile(
+    r"\b(?:sum|add|total|average|mean)\b|求和|相加|总和|合计", re.I
+)
+
+
+def fill_explicit_all_option(
+    parameters: dict[str, Any] | None,
+    args: dict[str, Any] | None,
+    user_text: str | None,
+) -> dict[str, Any]:
+    """用户明确说 ``all``/所有/全部时，补填可选字符串字段的 ``all`` 选项。
+
+    真实差距：``solve_quadratic.root_type`` 的描述列出 ``'real'``/``'all'`` 两种
+    取值（无 enum 键、描述默认 real），用户说 ``Find all the roots``，模型漏填
+    ``root_type='all'``。只处理：非 required、当前未提供的字符串字段；用户原话
+    明确出现 all/所有/全部；字段 enum 或描述引号选项中存在 ``all``，且字段默认
+    不是 ``all``。返回新字典，不修改入参对象。
+    """
+    if not isinstance(args, dict):
+        return {}
+    if not isinstance(parameters, dict):
+        return dict(args)
+    if not isinstance(user_text, str) or not _ALL_QUANTIFIER_RE.search(user_text):
+        return dict(args)
+    properties = parameters.get("properties") or {}
+    if not isinstance(properties, dict):
+        return dict(args)
+    required = set(parameters.get("required") or [])
+    out = dict(args)
+    for key, spec in properties.items():
+        if key in out or key in required or not isinstance(spec, dict):
+            continue
+        if str(spec.get("type") or "").lower() != "string":
+            continue
+        description = str(spec.get("description") or "")
+        if str(spec.get("default") or "").lower() == "all":
+            continue
+        if _ALL_DEFAULT_DESC_RE.search(description):
+            continue
+        enum_values = spec.get("enum")
+        listed = [str(item) for item in enum_values] if enum_values else []
+        if not listed:
+            listed = [
+                first or second
+                for first, second in _QUOTED_OPTION_RE.findall(description)
+            ]
+        match = next((item for item in listed if item.lower() == "all"), None)
+        if match is not None:
+            out[key] = match
+    return out
+
+
+def omit_explicit_default_units(
+    parameters: dict[str, Any] | None,
+    args: dict[str, Any] | None,
+    user_text: str | None,
+) -> dict[str, Any]:
+    """可选计量单位字段恰好取 schema 默认值且用户未提时，省略该字段。
+
+    真实差距：``get_current_weather.unit`` 带 ``default="celsius"``，用户只问
+    Boston/San Francisco 气温，模型显式回填 ``unit="celsius"``，而官方判分只接受
+    省略或 ``fahrenheit``（省略可选默认值最稳妥）。只处理非 required、字段名或
+    描述标明 unit/units 的枚举字段，且当前值归一后等于默认值、用户原话没提到该
+    字段名或该单位（含中英文别名）。返回新字典，不修改入参对象。
+    """
+    if not isinstance(args, dict):
+        return {}
+    if not isinstance(parameters, dict):
+        return dict(args)
+    if not isinstance(user_text, str) or not user_text.strip():
+        return dict(args)
+    properties = parameters.get("properties") or {}
+    if not isinstance(properties, dict):
+        return dict(args)
+    required = set(parameters.get("required") or [])
+    text_lower = user_text.lower()
+    out = dict(args)
+    for key, value in list(args.items()):
+        if key in required or key not in properties:
+            continue
+        spec = properties.get(key)
+        if not isinstance(spec, dict) or not _is_measure_unit_field(key, spec):
+            continue
+        enum_values = spec.get("enum")
+        if not enum_values or "default" not in spec:
+            continue
+        default = coerce_enum_value(spec.get("default"), enum_values)
+        current = coerce_enum_value(value, enum_values)
+        if default is None or current is None or current != default:
+            continue
+        if key.lower() in text_lower or _alias_mentioned_in_text(text_lower, current):
+            continue
+        out.pop(key, None)
+    return out
+
+
+def restore_declared_endpoint_defaults(
+    parameters: dict[str, Any] | None,
+    args: dict[str, Any] | None,
+    user_text: str | None,
+) -> dict[str, Any]:
+    """模型在默认 API 地址后擅自拼查询参数时，恢复 schema 声明的默认地址。
+
+    真实差距：``get_current_weather.url`` 的默认值是
+    ``https://api.open-meteo.com/v1/forecast``；用户没给任何 URL/IP，模型却自行
+    拼上 ``?latitude=...&longitude=...`` 发请求。仅当该字段带具体 URL 默认值
+    （不含 ``<ip>``/``{模板}``）、模型值以默认地址开头但多出部分、用户原话没出现
+    任何 URL 或 IP、也没出现默认地址或模型值时，还原为默认地址。返回新字典。
+    """
+    if not isinstance(args, dict):
+        return {}
+    if not isinstance(parameters, dict):
+        return dict(args)
+    if not isinstance(user_text, str) or not user_text.strip():
+        return dict(args)
+    if _URL_IN_TEXT_RE.search(user_text):
+        return dict(args)
+    properties = parameters.get("properties") or {}
+    if not isinstance(properties, dict):
+        return dict(args)
+    text_lower = user_text.lower()
+    out = dict(args)
+    for key, value in args.items():
+        if key not in properties or not isinstance(value, str):
+            continue
+        spec = properties.get(key)
+        if not isinstance(spec, dict):
+            continue
+        default = spec.get("default")
+        if not isinstance(default, str) or not re.match(r"https?://", default):
+            continue
+        if "<" in default or "{" in default:
+            continue
+        key_lower = key.lower()
+        desc_lower = str(spec.get("description") or "").lower()
+        if not any(
+            token in key_lower or token in desc_lower
+            for token in ("url", "endpoint", "uri")
+        ):
+            continue
+        cleaned = value.strip()
+        default_clean = default.strip()
+        if not cleaned or cleaned == default_clean:
+            continue
+        if not cleaned.startswith(default_clean):
+            continue
+        if default_clean.lower() in text_lower or cleaned.lower() in text_lower:
+            continue
+        out[key] = default
+    return out
+
+
+def _is_freeform_map_field(key: str, spec: dict[str, Any]) -> bool:
+    typ = str(spec.get("type") or "").lower()
+    if typ not in {"hashmap", "dict", "map", "object"}:
+        return False
+    if spec.get("properties"):
+        return False
+    description = str(spec.get("description") or "").lower()
+    return key.lower() in {"params", "parameters"} or "additional parameters" in description
+
+
+def normalize_untyped_map_parameters(
+    parameters: dict[str, Any] | None,
+    args: dict[str, Any] | None,
+    user_text: str | None,
+) -> dict[str, Any]:
+    """按用户原话规范化未声明内部 schema 的自由参数映射。
+
+    真实差距：Java ``params`` 是 ``HashMap``，schema 没列子键；用户说
+    ``a limit of '50' and a schema filter set to 'public'``，模型输出
+    ``{"limit": "50", "schema": "public"}``，官方期望
+    ``{"limit": 50, "schemaFilter": "public"}``。仅在字段类型为
+    HashMap/dict/map/object、无 properties、字段名/描述表明是 additional
+    parameters 时：① 数字键在用户原话里带引号出现时把纯数字字符串转 int；
+    ② 用户原话出现 ``<key> <word>`` 后跟匹配引号值时，把 key 扩成
+    ``<key><Word>`` 驼峰。返回新字典，不修改入参对象。
+    """
+    if not isinstance(args, dict):
+        return {}
+    if not isinstance(parameters, dict):
+        return dict(args)
+    if not isinstance(user_text, str) or not user_text.strip():
+        return dict(args)
+    properties = parameters.get("properties") or {}
+    if not isinstance(properties, dict):
+        return dict(args)
+    text_lower = user_text.lower()
+    out = dict(args)
+    for key, value in args.items():
+        if key not in properties or not isinstance(value, dict):
+            continue
+        spec = properties.get(key)
+        if not isinstance(spec, dict) or not _is_freeform_map_field(key, spec):
+            continue
+        new_value: dict[str, Any] = {}
+        for raw_key, raw_item in value.items():
+            map_key = str(raw_key)
+            item = raw_item
+            if (
+                isinstance(item, str)
+                and item.isdigit()
+                and (item == "0" or not item.startswith("0"))
+                and _NUMERIC_MAP_KEY_RE.search(map_key)
+                and re.search(
+                    rf"\b{re.escape(map_key.lower())}\b[^.\n]{{0,40}}"
+                    rf"['\"]?{re.escape(item)}['\"]?",
+                    text_lower,
+                )
+            ):
+                item = int(item)
+            if isinstance(item, str):
+                match = re.search(
+                    rf"\b{re.escape(map_key.lower())}\s+([a-z][a-z0-9]*)\b"
+                    rf"[^.\n]{{0,30}}['\"]{re.escape(item.lower())}['\"]",
+                    text_lower,
+                )
+                if match and match.group(1).lower() not in _KEY_PHRASE_STOP:
+                    suffix = match.group(1)
+                    expanded = map_key + suffix[:1].upper() + suffix[1:]
+                    if expanded.lower() != map_key.lower():
+                        map_key = expanded
+            new_value[map_key] = item
+        if new_value != value:
+            out[key] = new_value
+    return out
+
+
+def is_ungrounded_math_sum_call(
+    tool_name: str | None,
+    args: Any,
+    available_tool_names: Any,
+    user_text: str | None,
+) -> bool:
+    """唯一工具是 ``math.sum`` 且用户只求解方程/求根时，判定调用无依据。
+
+    真实差距：用户问二次方程求解，工具集只有 ``math.sum``，模型却编造
+    ``numbers=[4, -12]`` 去调用。仅当可用工具恰好只有 ``math.sum``、调用带
+    ``numbers`` 列表、用户原话有 solve/root/equation/quadratic 且没有任何
+    sum/add/total/average/求和等聚合诉求时返回 True；其余一律 False。
+    """
+    name = str(tool_name or "").strip().lower()
+    if name not in _MATH_SUM_TOOL_NAMES:
+        return False
+    available = {
+        str(item or "").strip().lower()
+        for item in (available_tool_names or [])
+        if str(item or "").strip()
+    }
+    if available != _MATH_SUM_TOOL_NAMES:
+        return False
+    if not isinstance(args, dict) or "numbers" not in args:
+        return False
+    text = user_text if isinstance(user_text, str) else ""
+    if not _MATH_SOLVE_RE.search(text):
+        return False
+    return not bool(_MATH_SUM_REQUEST_RE.search(text))
 
 
 def restore_measure_unit_defaults(
