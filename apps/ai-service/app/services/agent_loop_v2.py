@@ -160,6 +160,7 @@ from ..utils.enum_aliases import (
     coerce_enum_args,
     is_ungrounded_raw_http_call,
     normalize_callback_placeholders,
+    normalize_city_country_completions,
     normalize_city_country_locations,
     normalize_parallel_call_pairs,
     normalize_search_keywords,
@@ -13942,6 +13943,13 @@ class AgentLoopV2:
                     }
                     _refined_pairs = normalize_parallel_call_pairs(
                         _parallel_pairs,
+                        _parallel_specs,
+                        self._current_user_text,
+                    )
+                    # 2026-12-25 P20:字段描述明确要求 'City, State'/'City, Country'
+                    # 时，按离线 GeoNames 词典补齐模型遗漏的国家/州缩写。
+                    _refined_pairs = normalize_city_country_completions(
+                        _refined_pairs,
                         _parallel_specs,
                         self._current_user_text,
                     )

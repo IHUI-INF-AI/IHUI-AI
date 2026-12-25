@@ -17,6 +17,7 @@ from app.utils.enum_aliases import (
     coerce_enum_value,
     is_ungrounded_raw_http_call,
     normalize_callback_placeholders,
+    normalize_city_country_completions,
     normalize_city_country_locations,
     normalize_parallel_call_pairs,
     normalize_search_keywords,
@@ -1101,6 +1102,142 @@ async def test_agent_loop_applies_parallel_shape_guards_before_execution() -> No
     assert [args for name, args in seen if name == "get_fibonacci_sequence"] == [
         {"count": 150}
     ]
+
+
+def test_normalize_city_country_completions_by_schema_format() -> None:
+    city_country_desc = (
+        "The location for weather, in the format of 'City, Country' "
+        "(e.g., 'Paris, France')."
+    )
+    state_or_country_desc = (
+        "The location in the format of 'City, State (abbr)', such as "
+        "'San Francisco, CA' if State exists; 'City, Country' otherwise."
+    )
+    specs = {
+        "api.weather": {
+            "parameters": {"properties": {"loc": {"description": city_country_desc}}}
+        },
+        "get_current_weather": {
+            "parameters": {
+                "properties": {"location": {"description": state_or_country_desc}}
+            }
+        },
+        "find_events": {
+            "parameters": {
+                "properties": {
+                    "city": {
+                        "description": (
+                            "The city where the event happens, formatted as "
+                            "'City, State' or 'City' if the city has no state."
+                        )
+                    }
+                }
+            }
+        },
+        "database_us_census.get_population": {
+            "parameters": {
+                "properties": {
+                    "area": {
+                        "description": "Name of the city, state, or country."
+                    }
+                }
+            }
+        },
+    }
+    calls = [
+        ("api.weather", {"loc": "Ha Noi"}),
+        ("get_current_weather", {"location": "Shanghai"}),
+        ("get_current_weather", {"location": "Boston"}),
+        ("get_current_weather", {"location": "San Francisco"}),
+        ("get_current_weather", {"location": "广州, 中国"}),
+        ("get_current_weather", {"location": "北京, 中国"}),
+        ("get_current_weather", {"location": "Divinópolis, MG"}),
+        ("get_current_weather", {"location": "Paris"}),
+        ("find_events", {"city": "New York"}),
+        ("database_us_census.get_population", {"area": "New York City"}),
+    ]
+    user_text = (
+        "Compare weather in Ha Noi, Shanghai, Boston, San Francisco, "
+        "广州, 中国 and 北京, 中国; Divinópolis, MG is not needed. New York events."
+    )
+    out = normalize_city_country_completions(calls, specs, user_text)
+    assert out == [
+        ("api.weather", {"loc": "Ha Noi, Vietnam"}),
+        ("get_current_weather", {"location": "Shanghai, China"}),
+        ("get_current_weather", {"location": "Boston, MA"}),
+        ("get_current_weather", {"location": "San Francisco, CA"}),
+        ("get_current_weather", {"location": "Guangzhou, China"}),
+        ("get_current_weather", {"location": "Beijing, China"}),
+        ("get_current_weather", {"location": "Divinópolis, MG"}),
+        ("get_current_weather", {"location": "Paris"}),
+        ("find_events", {"city": "New York"}),
+        ("database_us_census.get_population", {"area": "New York City"}),
+    ]
+    assert calls[0][1]["loc"] == "Ha Noi"
+    assert normalize_city_country_completions(calls[:1], {}, user_text) == calls[:1]
+
+
+async def test_agent_loop_completes_city_country_format_from_gazetteer() -> None:
+    from app.services.agent_loop_v2 import AgentLoopV2, ToolDefinition
+
+    seen: list[dict[str, object]] = []
+
+    async def weather_executor(args):
+        seen.append(dict(args))
+        return {"ok": True}
+
+    weather_tool = ToolDefinition(
+        name="get_current_weather",
+        description="Retrieves the current weather conditions for a location.",
+        parameters={
+            "type": "object",
+            "properties": {
+                "location": {
+                    "type": "string",
+                    "description": (
+                        "The location in the format of 'City, State (abbr)' or "
+                        "'City, Country', such as 'San Francisco, CA' or 'London, UK'."
+                    ),
+                }
+            },
+            "required": ["location"],
+        },
+        executor=weather_executor,
+    )
+    calls = {"n": 0}
+
+    async def mock_llm(messages, tools, tool_choice=None):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return {
+                "content": "",
+                "tool_calls": [
+                    {
+                        "id": "w1",
+                        "name": "get_current_weather",
+                        "args": {"location": "广州, 中国"},
+                    },
+                    {
+                        "id": "w2",
+                        "name": "get_current_weather",
+                        "args": {"location": "Boston"},
+                    },
+                ],
+            }
+        return {"content": "已完成", "tool_calls": None}
+
+    loop = AgentLoopV2(mock_llm, [weather_tool], max_iterations=4)
+    result = await loop.run(
+        [
+            {"role": "system", "content": "你是助手"},
+            {
+                "role": "user",
+                "content": "查一下广州和 Boston 现在的天气状况。",
+            },
+        ]
+    )
+    assert result.stop_reason == "completed"
+    assert seen == [{"location": "Guangzhou, China"}, {"location": "Boston, MA"}]
 
 
 async def test_agent_loop_normalizes_city_country_and_callback_placeholders() -> None:

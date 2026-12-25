@@ -17,7 +17,12 @@
 
 from __future__ import annotations
 
+import gzip
+import json
 import re
+import unicodedata
+from functools import lru_cache
+from pathlib import Path
 from typing import Any
 
 __all__ = [
@@ -35,6 +40,7 @@ __all__ = [
     "restore_stated_feet_values",
     "is_ungrounded_raw_http_call",
     "normalize_parallel_call_pairs",
+    "normalize_city_country_completions",
 ]
 
 # 计量单位枚举的同义词（与上面的操作枚举分开：仅在单位默认值判定里做「用户是否明说」识别，
@@ -282,6 +288,148 @@ def normalize_parallel_call_pairs(
                 expanded[index] = (name, new_args)
 
     return expanded
+
+
+_CITY_FORMAT_DESC_RE = re.compile(r"['\"]City,\s*(?:State|Country)", re.I)
+_BARE_CITY_DESC_RE = re.compile(r"['\"]City['\"]", re.I)
+_CJK_RE = re.compile(r"[\u3400-\u9fff]")
+_US_STATE_DESC_RE = re.compile(r"City,\s*State", re.I)
+_COUNTRY_DESC_RE = re.compile(r"City,\s*Country", re.I)
+
+
+@lru_cache(maxsize=1)
+def _city_gazetteer() -> dict[str, tuple[str, str, str]]:
+    """懒加载离线城市国家词典（GeoNames cities15000 派生，只读、零网络）。
+
+    词典键为小写去重音城市名/中文名，值为 (规范英文城市名, 英文国家名, 美国州缩写)。
+    文件缺失或损坏时返回空表，调用方原样返回参数，不影响主链路。
+    """
+    path = (
+        Path(__file__).resolve().parent.parent
+        / "data"
+        / "city_country_gazetteer.json.gz"
+    )
+    try:
+        with gzip.open(path, "rt", encoding="utf-8") as fh:
+            raw = json.load(fh)
+    except Exception:
+        return {}
+    if not isinstance(raw, dict):
+        return {}
+    return {
+        str(key): (str(value[0]), str(value[1]), str(value[2]))
+        for key, value in raw.items()
+        if isinstance(value, list) and len(value) >= 3
+    }
+
+
+def _geo_key(text: str) -> str:
+    normalized = unicodedata.normalize("NFKD", text)
+    stripped = "".join(ch for ch in normalized if not unicodedata.combining(ch))
+    return re.sub(r"\s+", " ", stripped).strip().lower()
+
+
+def _needs_city_format(prop_desc: str) -> bool:
+    """字段描述明确要求带引号的 'City, State'/'City, Country' 格式，且未允许单写 City。"""
+    if not _CITY_FORMAT_DESC_RE.search(prop_desc):
+        return False
+    return not _BARE_CITY_DESC_RE.search(prop_desc)
+
+
+def _normalize_place_format_value(
+    value: str, prop_desc: str, user_text: str
+) -> str:
+    raw = value.strip()
+    if not raw:
+        return value
+    allow_state = bool(_US_STATE_DESC_RE.search(prop_desc))
+    allow_country = bool(_COUNTRY_DESC_RE.search(prop_desc))
+    parts = [part.strip() for part in raw.split(",", 1)]
+    city_text = parts[0]
+    second = parts[1] if len(parts) > 1 else ""
+    city_is_ascii = all(ord(ch) < 128 for ch in city_text)
+    city_has_cjk = bool(_CJK_RE.search(city_text))
+    if second:
+        second_is_ascii = all(ord(ch) < 128 for ch in second)
+        second_has_cjk = bool(_CJK_RE.search(second))
+        # 已有英文两段式（Paris, France / Boston, MA / Divinópolis, MG）保持原样
+        if city_is_ascii and second_is_ascii:
+            return value
+        # 拉丁字母城市（含重音）配英文州/国家缩写时保持原样
+        if second_is_ascii and not city_has_cjk:
+            return value
+        # 两段都不是中文时无法确认是本地化写法，保持原样
+        if not city_has_cjk and not second_has_cjk:
+            return value
+    entry = _city_gazetteer().get(_geo_key(city_text))
+    if not entry:
+        return value
+    canonical, country, state = entry
+    if _geo_key(city_text) not in _geo_key(user_text):
+        return value
+    display_city = canonical if city_has_cjk else city_text
+    if allow_state and state:
+        return f"{display_city}, {state}"
+    if allow_country:
+        return f"{display_city}, {country}"
+    if allow_state:
+        return f"{display_city}, {state or country}"
+    return value
+
+
+def normalize_city_country_completions(
+    calls: list[tuple[str, dict[str, Any]]],
+    function_specs: dict[str, dict[str, Any]] | None,
+    user_text: str | None = None,
+) -> list[tuple[str, dict[str, Any]]]:
+    """按字段描述要求补全 ``City, State`` / ``City, Country`` 地点格式。
+
+    真实差距：工具 schema 明确要求 ``in the format of 'City, Country'`` 等格式，
+    模型却只填城市名（``Ha Noi`` / ``Shanghai``）或输出中文两段式（``广州, 中国``）。
+    仅在以下条件同时满足时改写：
+    - 字段描述明确带引号要求 ``'City, State'`` 或 ``'City, Country'``，且没有允许单写 ``'City'``；
+    - 城市名在用户原话中出现过，并能在离线 GeoNames 精简词典里唯一命中；
+    - 已是英文两段式或拉丁重音城市配英文州缩写时保持原样，避免误改已有正确值。
+    返回新的 ``(name, args)`` 列表；无改动时返回原对象，不修改入参。
+    """
+    specs = function_specs if isinstance(function_specs, dict) else {}
+    text = user_text if isinstance(user_text, str) else ""
+    changed = False
+    out: list[tuple[str, dict[str, Any]]] = []
+    for name, args in calls or ():
+        if not isinstance(args, dict):
+            out.append((name, args))
+            continue
+        spec = specs.get(name) or {}
+        properties = ((spec or {}).get("parameters") or {}).get("properties") or {}
+        new_args: dict[str, Any] | None = None
+        for key, value in args.items():
+            prop_desc = str(((properties.get(key) or {}).get("description")) or "")
+            if not _needs_city_format(prop_desc):
+                continue
+            if isinstance(value, str):
+                new_value: Any = _normalize_place_format_value(
+                    value, prop_desc, text
+                )
+            elif isinstance(value, list):
+                new_value = [
+                    _normalize_place_format_value(item, prop_desc, text)
+                    if isinstance(item, str)
+                    else item
+                    for item in value
+                ]
+            else:
+                continue
+            if new_value != value:
+                if new_args is None:
+                    new_args = dict(args)
+                new_args[key] = new_value
+        if new_args is not None:
+            changed = True
+            out.append((name, new_args))
+        else:
+            out.append((name, args))
+    return out if changed else calls
 
 
 def coerce_enum_value(value: Any, allowed: list[str] | tuple[str, ...] | None) -> str | None:

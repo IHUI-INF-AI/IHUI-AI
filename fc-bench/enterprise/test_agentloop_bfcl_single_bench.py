@@ -631,6 +631,44 @@ def test_scoring_reuses_p19_parallel_shape_guards():
     ]
 
 
+def test_scoring_reuses_p20_city_country_completions():
+    item = {
+        "question": [
+            [
+                {
+                    "role": "user",
+                    "content": "Get weather of Ha Noi for me",
+                }
+            ]
+        ],
+        "function": [
+            {
+                "name": "api.weather",
+                "description": "Retrieve current weather for a location.",
+                "parameters": {
+                    "type": "dict",
+                    "required": ["loc"],
+                    "properties": {
+                        "loc": {
+                            "type": "string",
+                            "description": (
+                                "The location for weather, in the format of "
+                                "'City, Country' (e.g., 'Paris, France')."
+                            ),
+                        }
+                    },
+                },
+            }
+        ],
+    }
+    out = sb._coerce_calls_for_scoring(
+        item,
+        [{"api.weather": {"loc": "Ha Noi"}}],
+        user_text=sb._item_user_text(item),
+    )
+    assert out == [{"api.weather": {"loc": "Ha Noi, Vietnam"}}]
+
+
 def test_java_adapter_builds_multipoint_and_bytebuffer_literals():
     functions = [
         {
