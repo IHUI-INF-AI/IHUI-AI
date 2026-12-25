@@ -3365,6 +3365,104 @@ async def test_word_edit_page_setup(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_word_read_sections_page_setup_metadata(office_dir: Path):
+    path = office_dir / "read-page-setup.docx"
+    created = await office._word_create(
+        {"path": str(path), "title": "页面设置读取", "blocks": [{"type": "paragraph", "text": "正文内容"}]}
+    )
+    assert created["ok"] is True, created
+    initial = await office._word_read({"path": str(path)})
+    assert initial["ok"] is True, initial
+    assert initial["section_count"] == 1
+    assert len(initial["sections"]) == 1
+    first_section = initial["sections"][0]
+    assert first_section["section"] == 1
+    assert first_section["orientation"] == "portrait"
+    assert first_section["header_text"] == ""
+    assert first_section["footer_text"] == ""
+    assert isinstance(first_section["margins"]["top"], float)
+
+    updated = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_page_setup",
+                    "paper": "A4",
+                    "orientation": "landscape",
+                    "margins": {"top": 1.5, "bottom": 1.8, "left": 2.0, "right": 2.2},
+                    "header_distance": 1.0,
+                    "footer_distance": 1.2,
+                    "header_text": "内部资料",
+                    "footer_text": "第 {page} 页 / 共 {pages} 页",
+                    "page_number": True,
+                    "page_number_align": "right",
+                }
+            ],
+        }
+    )
+    assert updated["ok"] is True, updated
+    read_after = await office._word_read({"path": str(path)})
+    section_info = read_after["sections"][0]
+    assert section_info["paper"] == "A4"
+    assert section_info["orientation"] == "landscape"
+    assert section_info["page_width_cm"] == 29.7
+    assert section_info["page_height_cm"] == 21.0
+    assert section_info["margins"] == {"top": 1.5, "bottom": 1.8, "left": 2.0, "right": 2.2}
+    assert section_info["header_distance_cm"] == 1.0
+    assert section_info["footer_distance_cm"] == 1.2
+    assert section_info["header_text"] == "内部资料"
+    assert section_info["footer_text"] == "第 {page} 页 / 共 {pages} 页"
+    assert isinstance(section_info["header_linked_to_previous"], bool)
+    assert isinstance(section_info["footer_linked_to_previous"], bool)
+
+    second = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [{"op": "set_page_setup", "paper": "Letter", "orientation": "portrait", "margin_left": 2.5}],
+        }
+    )
+    assert second["ok"] is True, second
+    read_second = await office._word_read({"path": str(path)})
+    section_second = read_second["sections"][0]
+    assert section_second["paper"] == "Letter"
+    assert section_second["orientation"] == "portrait"
+    assert section_second["page_width_cm"] == 21.59
+    assert section_second["page_height_cm"] == 27.94
+    assert section_second["margins"]["left"] == 2.5
+    assert section_second["margins"]["top"] == 1.5
+    assert section_second["footer_text"] == "第 {page} 页 / 共 {pages} 页"
+
+    two_path = office_dir / "read-two-sections.docx"
+    from docx import Document
+
+    two_doc = Document()
+    two_doc.add_paragraph("第一节")
+    two_doc.add_section()
+    two_doc.add_paragraph("第二节")
+    two_doc.save(str(two_path))
+    del two_doc
+    scoped = await office._word_edit(
+        {
+            "path": str(two_path),
+            "operations": [{"op": "set_page_setup", "section": 2, "paper": "B5", "orientation": "landscape"}],
+        }
+    )
+    assert scoped["ok"] is True, scoped
+    read_two = await office._word_read({"path": str(two_path)})
+    assert read_two["section_count"] == 2
+    assert len(read_two["sections"]) == 2
+    assert read_two["sections"][0]["section"] == 1
+    assert read_two["sections"][0]["orientation"] == "portrait"
+    assert read_two["sections"][1]["section"] == 2
+    assert read_two["sections"][1]["paper"] == "B5"
+    assert read_two["sections"][1]["orientation"] == "landscape"
+    assert read_two["sections"][1]["page_width_cm"] == 25.0
+    assert read_two["sections"][1]["page_height_cm"] == 17.6
+    assert read_two["sections"][1]["header_linked_to_previous"] is True
+
+
+@pytest.mark.asyncio
 async def test_word_edit_is_atomic_on_invalid_operation(office_dir: Path):
     path = office_dir / "atomic.docx"
     assert (
@@ -6715,6 +6813,75 @@ async def test_ppt_chart_axes_and_data_labels(office_dir: Path):
         assert bad["ok"] is False, (op, bad)
         assert bad["errorCode"] == code, (op, bad)
     assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
+async def test_ppt_read_shape_geometry_metadata(office_dir: Path):
+    path = office_dir / "shape-geometry.pptx"
+    created = await office._ppt_create({"path": str(path), "title": "形状位置", "slides": [{"title": "画布"}]})
+    assert created["ok"] is True, created
+    added = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "add_textbox", "slide": 1, "text": "标注文本", "left": 1.2, "top": 2.3, "width": 4.5, "height": 0.8},
+                {
+                    "op": "add_shape",
+                    "slide": 1,
+                    "shape_type": "rounded_rect",
+                    "text": "流程节点",
+                    "left": 2.0,
+                    "top": 3.0,
+                    "width": 2.5,
+                    "height": 1.5,
+                },
+            ],
+        }
+    )
+    assert added["ok"] is True, added
+    read = await office._ppt_read({"path": str(path)})
+    shapes = read["slides"][1]["shapes"]
+    text_shape = next(item for item in shapes if item.get("text") == "标注文本")
+    assert text_shape["left"] == 1.2
+    assert text_shape["top"] == 2.3
+    assert text_shape["width"] == 4.5
+    assert text_shape["height"] == 0.8
+    assert text_shape["rotation"] == 0.0
+    rect_shape = next(item for item in shapes if item.get("text") == "流程节点")
+    assert rect_shape["left"] == 2.0
+    assert rect_shape["top"] == 3.0
+    assert rect_shape["width"] == 2.5
+    assert rect_shape["height"] == 1.5
+
+    rotated = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_shape_position",
+                    "slide": 1,
+                    "shape": rect_shape["shape"],
+                    "left": 2.5,
+                    "top": 3.5,
+                    "width": 3.0,
+                    "height": 1.2,
+                },
+                {"op": "set_shape_rotation", "slide": 1, "shape": rect_shape["shape"], "rotation": 30},
+            ],
+        }
+    )
+    assert rotated["ok"] is True, rotated
+    read_updated = await office._ppt_read({"path": str(path)})
+    updated_rect = next(
+        item
+        for item in read_updated["slides"][1]["shapes"]
+        if item.get("text") == "流程节点"
+    )
+    assert updated_rect["left"] == 2.5
+    assert updated_rect["top"] == 3.5
+    assert updated_rect["width"] == 3.0
+    assert updated_rect["height"] == 1.2
+    assert updated_rect["rotation"] == 30.0
 
 
 @pytest.mark.asyncio
