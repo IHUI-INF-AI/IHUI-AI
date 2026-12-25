@@ -37,10 +37,13 @@ vi.mock('@/components/chat/chat-flow-canvas', () => ({
     isStreaming?: boolean
     conversationKey?: string
     onQuote?: (text: string) => void
+    versionInfoByMessageId?: ReadonlyMap<string, unknown>
   }) => (
     <div
       data-testid="chat-flow-canvas-mock"
       data-count={props.messages.length}
+      data-ids={props.messages.map((m) => (m as { id?: string }).id ?? '').join(',')}
+      data-version-count={props.versionInfoByMessageId?.size ?? -1}
       data-streaming={props.isStreaming ? '1' : '0'}
       data-conversation-key={props.conversationKey ?? ''}
       data-has-quote={props.onQuote ? '1' : '0'}
@@ -139,6 +142,37 @@ describe('ChatStreamPanel · 唯一共享壳', () => {
     expect(canvas.getAttribute('data-has-quote')).toBe('1')
     expect(screen.queryByTestId('chat-stream-message-list')).toBeNull()
     expect(screen.getByTestId('chat-stream-message-input')).toBeTruthy()
+  })
+
+  it('flowCanvas 开启时按版本族只把当前激活回答交给画布,重新生成不会堆出新旧两张卡片', async () => {
+    const versionedMessages = [
+      { id: 'u1', role: 'user', content: '问' },
+      { id: 'a1', role: 'assistant', content: '旧版回答', siblingIndex: 0 },
+      { id: 'a2', role: 'assistant', content: '新版回答', parentMessageId: 'a1', siblingIndex: 1 },
+    ] as never
+    const onSelectVersion = vi.fn()
+    const { rerender } = render(
+      <ChatStreamPanel
+        {...baseProps}
+        flowCanvas
+        messages={versionedMessages}
+        flowSelectVersion={onSelectVersion}
+      />,
+    )
+    const canvas = await screen.findByTestId('chat-flow-canvas-mock')
+    expect(canvas.getAttribute('data-count')).toBe('2')
+    expect(canvas.getAttribute('data-ids')).toBe('u1,a2')
+    expect(canvas.getAttribute('data-version-count')).toBe('2')
+
+    rerender(
+      <ChatStreamPanel
+        {...baseProps}
+        flowCanvas
+        messages={versionedMessages}
+        flowActiveVersionByRoot={{ a1: 'a1' }}
+      />,
+    )
+    expect(screen.getByTestId('chat-flow-canvas-mock').getAttribute('data-ids')).toBe('u1,a1')
   })
 
   it('floatingAboveInput 浮在输入区上方且不占布局,与 beforeInput 并存', () => {
