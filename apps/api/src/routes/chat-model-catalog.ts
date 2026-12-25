@@ -56,7 +56,6 @@ import {
   type MediaBillingMode,
   type MediaModelPricing,
 } from '../services/media-model-pricing.js'
-import { isSplitTokenBillingModel } from '../services/ai-points-billing.js'
 import { getLlmPointsRates, type LlmPointsRates } from '../services/llm-points-pricing.js'
 
 type ChatModelChannel = 'platform' | 'pool'

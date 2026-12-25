@@ -99,6 +99,7 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-25**
+- 🔧 Chore/Other:批量收口本地工作区在飞改动并同步主线 (65d90669e6)
 - 🔧 Chore/Other:每日兜底补 zh-TW 六端残留门禁（暂不含 web） (a11e36f1cf)
 - 🐞 Fix:断线重连保留已收到的回复音频并播完再回聆听态 (1fdf576d7f)
 - 🔧 Chore/Other:补齐每日残留门禁并清理历史破碎译文 (2971adf48e)

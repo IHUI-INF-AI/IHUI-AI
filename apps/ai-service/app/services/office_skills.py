@@ -8897,7 +8897,7 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             levels = 3
             if raw_op.get("levels") is not None:
                 raw_levels = raw_op.get("levels")
-                if isinstance(raw_levels, bool):
+                if isinstance(raw_levels, bool) or not isinstance(raw_levels, (int, float)):
                     return _error(
                         tool, "INVALID_INPUT", f"operations[{op_index}] 的 levels 必须是 1-6 的整数", operation=op_index
                     )
@@ -9257,6 +9257,18 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 row_cells = [list(row._tr.tc_lst) for row in table.rows]
                 total_rows = len(row_cells)
                 total_cols = len(table.columns)
+                if (
+                    start_row < 0
+                    or start_col < 0
+                    or start_row + row_span > total_rows
+                    or start_col + col_span > total_cols
+                ):
+                    return _error(
+                        tool,
+                        "INDEX_OUT_OF_RANGE",
+                        f"operations[{op_index}] 合并区域 ({start_row},{start_col}) 起 {row_span}×{col_span} 超出表格 {total_rows}×{total_cols} 范围",
+                        operation=op_index,
+                    )
                 for cells in row_cells:
                     if len(cells) != total_cols:
                         return _error(
@@ -9277,18 +9289,6 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                                 "表格含合并单元格，暂不支持再次合并",
                                 operation=op_index,
                             )
-                if (
-                    start_row < 0
-                    or start_col < 0
-                    or start_row + row_span > total_rows
-                    or start_col + col_span > total_cols
-                ):
-                    return _error(
-                        tool,
-                        "INDEX_OUT_OF_RANGE",
-                        f"operations[{op_index}] 合并区域 ({start_row},{start_col}) 起 {row_span}×{col_span} 超出表格 {total_rows}×{total_cols} 范围",
-                        operation=op_index,
-                    )
 
                 def cell_has_text(paragraph_elm: Any) -> bool:
                     return bool(
@@ -16965,7 +16965,7 @@ def _excel_edit_tool() -> MCPTool:
             "set_data_validation（list 下拉、whole/decimal/textLength/date/time/custom 校验）、"
             "set_conditional_format（cellIs/formula/textContains/duplicate/unique/colorScale/dataBar 条件格式）、"
             "set_hyperlink（cell 或 range 设超链接，url 为空清除）、set_visibility（rows/cols 隐藏或取消隐藏）、"
-            "add_chart（原生柱状/条形/折线/饼图：range 自动推断首行表头首列分类，或用 data_range+categories_range 指定）、"
+            "add_chart（原生柱状/条形/折线/饼图/面积图/雷达图/圆环图：chart_type 支持 column/bar/line/pie/area/radar/doughnut，range 自动推断首行表头首列分类，或用 data_range+categories_range 指定）、"
             "delete_chart（按 0 起 index 删除本表图表）、add_chart_series（给柱状/条形/折线/面积/雷达图按 index 追加数据系列：name 系列名可选，缺省自动命名；values_range 为单行或单列数据范围，支持 D2:D5 或 数据!D2:D5（可带 $ 绝对引用），数据点数需与现有系列一致；饼图不支持追加）、delete_chart_series（按 index 与从 0 起 series 序号删除数据系列，至少保留一个系列）、set_chart_title（按 index 改/清标题）、set_chart_legend（按 index 显示或隐藏图例，可设 bottom/top/left/right/corner）、"
             "set_chart_position（按 index 移动/缩放图表：anchor 单元格、width/height 厘米 2-60）、set_chart_axis_titles（按 index 设或清 x_title/y_title）、set_chart_data_labels（按 index 开关 show，可设 show_value/show_series_name/show_category_name/show_percent/show_legend_key 与 position）、set_chart_series_color（按 index 与 series 0 起序号设置系列颜色，柱/条/饼设置填充色，折线设置线条色，color 为 6 位十六进制，none 或空字符串清除）、set_chart_point_color（按 index、series 与 point 0 起序号设置单个数据点颜色，仅柱/条/饼图，color 为 6 位十六进制，none 或空字符串清除）、set_chart_value_axis（按 index 设置数值轴刻度：min/max 最小最大值、major_unit 主要刻度单位、gridlines 是否显示主要网格线，数值传 auto/null 恢复自动）、set_chart_secondary_axis（按 index 为柱状/条形/折线/面积图设置次坐标轴：series 为放到次坐标轴的数据系列序号数组（从 0 起，按 excel_read 的 series 顺序），至少保留一个主坐标轴系列；传空数组清除次坐标轴；每次调整都会先合并再重新分配）、set_chart_number_format（按 index 设置数值轴刻度格式 axis_format 与数据标签数字格式 data_labels_format，格式代码如 0.0%、#,##0.00，传空字符串或 general 恢复常规）、"
             "add_image（插入本地 PNG/JPG 图片：image_path、anchor 默认 E2、width/height 像素 16-2000，等比缩放）、"
@@ -17012,6 +17012,8 @@ def _excel_edit_tool() -> MCPTool:
                         "{op:'set_visibility',sheet:'Sheet1',rows:'2:4',cols:['C'],hidden:true},"
                         "{op:'add_chart',sheet:'Sheet1',range:'A1:C5',chart_type:'column',title:'月度经营',anchor:'F2'},"
                         "{op:'add_chart',sheet:'Sheet1',data_range:'B1:C5',categories_range:'A2:A5',chart_type:'line',anchor:'F20'},"
+                        "{op:'add_chart',sheet:'Sheet1',range:'A1:C5',chart_type:'area',title:'趋势面积',anchor:'F40'},"
+                        "{op:'add_chart',sheet:'Sheet1',range:'A1:C5',chart_type:'radar',title:'能力雷达',anchor:'F58'},"
                         "{op:'set_chart_secondary_axis',sheet:'Sheet1',index:0,series:[1]},"
                         "{op:'create_pivot_table',sheet:'Sheet1',source_range:'A1:C5',row_fields:['部门'],column_fields:['月份'],value_fields:[{column:'金额',aggregate:'sum'}],destination:'F24',name:'部门月度汇总'},"
                         "{op:'add_image',sheet:'Sheet1',image_path:'logo.png',anchor:'E2',width:240},"
@@ -17100,7 +17102,7 @@ def _word_read_tool() -> MCPTool:
     return MCPTool(
         name=WORD_READ_TOOL,
         description=(
-            "读取 Word(.docx) 的段落（含样式、底纹 shading 与段落边框 borders）、表格、批注（id/作者/批注内容/时间/锚定文字，以及线程字段 parent_id 父批注、thread_id 根批注、resolved 是否已解决）、外部超链接列表 hyperlinks（index/text/url/所在非空段落 paragraph_index）、文档属性（标题/主题/作者/关键词/说明/分类/语言/版本/最后修改人）和正文，顶部返回页面背景色 page_background（未设置时为空字符串）、每页文字水印列表 watermarks（text/color/opacity/rotation/font_size）、未处理修订列表 revisions（id/type insert 或 delete/text/author/date/paragraph）、修订模式开关 track_changes，脚注 footnotes 与尾注 endnotes（id/type/text/所在非空段落 paragraph/anchor_text），内联图片返回宽高与裁剪 crop（四边百分比），以及每节页面设置（纸张、方向、页宽页高、页边距、页眉页脚与链接状态、首页不同开关与首页页眉页脚文本、奇偶页不同开关与偶数页页眉页脚文本、页码格式与起始页码、分栏、页面边框 page_borders 与 page_border_offset_from）；用于按公司模板改合同/报告。"
+            "读取 Word(.docx) 的段落（含样式、底纹 shading 与段落边框 borders）、表格、批注（id/作者/批注内容/时间/锚定文字，以及线程字段 parent_id 父批注、thread_id 根批注、resolved 是否已解决）、外部超链接列表 hyperlinks（index/text/url/所在非空段落 paragraph_index）、文档属性（标题/主题/作者/关键词/说明/分类/语言/版本/最后修改人）和正文，顶部返回页面背景色 page_background（未设置时为空字符串）、每页文字水印列表 watermarks（text/color/opacity/rotation/font_size）、未处理修订列表 revisions（id/type insert 或 delete/text/author/date/paragraph）、修订模式开关 track_changes，脚注 footnotes 与尾注 endnotes（id/type/text/所在非空段落 paragraph/anchor_text），正文目录域列表 table_of_contents（instruction 域代码、levels 目录层级、paragraph 所在非空段落索引），内联图片返回宽高与裁剪 crop（四边百分比），以及每节页面设置（纸张、方向、页宽页高、页边距、页眉页脚与链接状态、首页不同开关与首页页眉页脚文本、奇偶页不同开关与偶数页页眉页脚文本、页码格式与起始页码、分栏、页面边框 page_borders 与 page_border_offset_from）；用于按公司模板改合同/报告。"
             "只读，不需要审批；不处理 .doc 旧格式。"
         ),
         input_schema={
@@ -17139,7 +17141,9 @@ def _word_edit_tool() -> MCPTool:
             "replace_table_cell / append_table_row / insert_table_row / delete_table_row / add_table_column（按位置插入列，可设列宽与各行初始值）/ delete_table_column / "
             "set_table_cell_style（表格单元格字体、加粗/斜体、字号、颜色、底纹填充、水平/垂直对齐，fill 填 none 清除底纹）/ "
             "set_table_cell_borders（设置单元格四边边框：borders 对象按 top/left/bottom/right 指定，样式 single/double/dashed/dotted/thick 或 none，size 磅 0.25-6，color 十六进制）/ "
-            "insert_page_break（插入分页符，可用 index 指定插在对应非空段落之前，缺省追加末尾）/ "
+            插入分页符（insert_page_break：可用 index 指定插在对应非空段落之前，缺省追加末尾）/ "
+            "insert_table_of_contents（在文档中插入自动目录域：levels 目录层级 1-6 默认 3，title 目录标题默认“目录”（传空字符串不生成标题），index 指定插在对应非空段落之前、缺省追加末尾；写入后设置打开文档时自动更新目录域）/ "
+            "merge_table_cells（合并 Word 表格矩形区域单元格：table、row/col 起始行列（从 0 起）、row_span 行数默认 1、col_span 列数默认 1，至少合并 2 个单元格；保留被合并单元格中的文字并写入 gridSpan/vMerge，当前仅支持无合并单元格的表格）/ "
             "add_comment（给指定非空段落加批注：index、text 批注内容、author 作者默认 AI助手、initials 缩写默认 AI，按整段文字锚定）/ reply_comment（按批注 comment 追加线程回复：text 回复内容、author、initials，可回复主批注或已有回复，统一归入该批注线程）/ resolve_comment（按 comment 将批注线程标记为已解决，resolved 传 false 可重新打开；对线程内任一回复操作均作用于整个线程）/ update_comment（按批注 id 修改批注内容 text、作者 author 或缩写 initials，至少提供一项）/ delete_comment（按批注 id 删除批注及其锚点；删除主批注时连同线程内所有回复一并删除）/ "
             "set_document_properties（文档属性：title/subject/author/keywords/description/category/language/version/last_modified_by，空值可清除）/ "
             "set_page_setup（纸张 A4/A3/A5/B5/Letter、横向/纵向、页边距、页眉页脚文本、首页不同 different_first_page 与首页页眉页脚文本 first_page_header_text/first_page_footer_text、奇偶页不同 odd_and_even_pages 与偶数页页眉页脚文本 even_page_header_text/even_page_footer_text、{page}/{pages} 页码域、页码格式 page_number_format 支持 decimal/lower_roman/upper_roman/lower_letter/upper_letter/auto、起始页码 page_number_start 1-9999 或 auto）/ "
@@ -17184,6 +17188,8 @@ def _word_edit_tool() -> MCPTool:
                         "{op:'delete_table_row',table:0,row:2},"
                         "{op:'set_table_cell_style',table:0,row:0,col:1,bold:true,font_size:11,font_color:'FFFFFF',fill:'1F4E79',align:'center',vertical_align:'center'},"
                         "{op:'set_table_cell_borders',table:0,row:0,col:1,borders:{top:{style:'single',size:1,color:'1F4E79'},bottom:'none'}},"
+                        "{op:'merge_table_cells',table:0,row:1,col:0,row_span:2,col_span:2},"
+                        "{op:'insert_table_of_contents',levels:3,title:'目录',index:1},"
                         "{op:'add_table_column',table:0,col:1,values:['备注','首单'],width:4.5},"
                         "{op:'delete_table_column',table:0,col:1},"
                         "{op:'insert_page_break',index:2},"
@@ -17246,6 +17252,8 @@ def _ppt_edit_tool() -> MCPTool:
             "set_shape_position（调整已有形状的位置与宽高，按需给 left/top/width/height 英寸）、"
             "set_shape_rotation（旋转已有形状，rotation 为角度 -360-360，按 360 度归一）、"
             "set_shape_order（调整形状叠放顺序，position 支持 front/back/forward/backward）、"
+            "align_shapes（对齐同一页多个形状：shapes 为形状序号数组，缺省全选当前页；align 支持 left/center/right 水平对齐与 top/middle/bottom 垂直对齐；relative_to 支持 shapes 按所选形状整体边界对齐（默认）或 slide 按幻灯片页面边界对齐）、"
+            "distribute_shapes（等距分布同一页至少 3 个形状：shapes 为形状序号数组，缺省全选当前页；direction 支持 horizontal 水平或 vertical 垂直，固定首尾形状位置并让中间形状间距相等）、"
             "set_shape_hyperlink（给已有形状/文本框设点击超链接 url 支持 http/https/mailto，传空字符串清除）、"
             "add_table（headers/rows 新增原生表格，可设位置/宽高，表头深色加粗）、"
             "add_chart（原生柱状/条形/折线/饼图：chart_type 支持 column/bar/line/pie，categories 1-50 项，series 1-10 组且饼图限单系列，可设 title/legend/left/top/width/height）、"
@@ -17286,6 +17294,8 @@ def _ppt_edit_tool() -> MCPTool:
                         "{op:'set_shape_position',slide:1,shape:5,left:2,top:4.5,width:4,height:1.4},"
                         "{op:'set_shape_rotation',slide:1,shape:5,rotation:15},"
                         "{op:'set_shape_order',slide:1,shape:5,position:'front'},"
+                        "{op:'align_shapes',slide:1,shapes:[2,3,4],align:'top',relative_to:'shapes'},"
+                        "{op:'distribute_shapes',slide:1,shapes:[2,3,4],direction:'horizontal'},"
                         "{op:'set_shape_hyperlink',slide:1,shape:5,url:'https://example.com'},"
                         "{op:'add_table',slide:1,headers:['项目','金额'],rows:[['课程',100],['资料',50]],left:0.6,top:4,width:8,height:1.4},"
                         "{op:'add_image',slide:1,image_path:'chart.png',left:9,top:4,width:3,alt:'销售趋势图'},"
