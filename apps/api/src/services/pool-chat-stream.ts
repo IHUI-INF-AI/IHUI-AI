@@ -19,9 +19,15 @@
  * 本文件按「非本人账号轮次」的 usage 分账,onComplete 交路由结算。
  */
 import type { FastifyReply, FastifyRequest } from 'fastify'
+import { randomUUID } from 'node:crypto'
 import { config } from '../config/index.js'
 import { buildSseCorsHeaders } from '../plugins/cors-origin.js'
 import { aiServiceFetch } from '../utils/ai-service-fetch.js'
+import {
+  getSseStateStore,
+  SSE_REPLICA_ID,
+  type SsePoolSteerItem,
+} from '../utils/sse-state-store.js'
 import { estimateMessagesTokens } from '@ihui/context-compaction'
 import { forwardToChannel, pipeChannelStream } from './relay-upstream-forwarder.js'
 import { formatAiMarkingChatReply, type AiMarkingChatCommand } from './ai-marking-chat-command.js'
@@ -52,6 +58,13 @@ interface PoolChatInput {
   maxTokens?: number
   reasoningEffort?: string | number
   conversationId?: string
+  /**
+   * Steer(2026-12-25):本流在网关的 replayKey=`conversationId:messageId`。
+   * 提供后本流登记为可引导号池流,`/api/ai/chat/steer` 入队的引导在下一轮注入。
+   */
+  steerReplayKey?: string
+  /** 引导注入回执帧携带的助手消息 id(可选,与平台腿 steer 帧契约一致) */
+  steerMessageId?: string
   /**
    * 开流后的首批结构化帧(知识库 citations、压缩通知等),在 ping 之后、上游首帧之前写。
    * 与平台腿的 extraFirstEvents 同语义,避免号池模型看不到知识库/压缩状态。
@@ -476,6 +489,44 @@ export async function streamPoolChat(
   }
   messages.push(...input.messages)
 
+  // Steer(2026-12-25):登记号池流的可引导会话(与平台流同一张跨副本会话表,kind='pool')。
+  // 号池流没有 ai-service 上游会话,引导文本由本进程在轮次边界从共享队列拉取注入。
+  const steerReplayKey = input.steerReplayKey?.trim() || null
+  const steerSessionOwner = steerReplayKey ? `pool:${SSE_REPLICA_ID}:${randomUUID()}` : null
+  if (steerReplayKey && steerSessionOwner) {
+    getSseStateStore().upsertSessionMeta({
+      replayKey: steerReplayKey,
+      replicaId: SSE_REPLICA_ID,
+      upstreamSessionId: null,
+      createdAt: Date.now(),
+      owner: steerSessionOwner,
+      kind: 'pool',
+    })
+  }
+  const takePoolSteers = async (): Promise<SsePoolSteerItem[]> => {
+    if (!steerReplayKey) return []
+    try {
+      return await getSseStateStore().drainPoolSteer(steerReplayKey)
+    } catch {
+      return []
+    }
+  }
+  const applyPoolSteers = (items: SsePoolSteerItem[]): void => {
+    for (const item of items) {
+      const text = item.text.trim()
+      if (!text) continue
+      messages.push({ role: 'user', content: text })
+      writeSse(reply, {
+        type: 'steer',
+        phase: 'injected',
+        kind: item.kind ?? 'guide',
+        text,
+        timestamp: item.queuedAt,
+        ...(input.steerMessageId ? { messageId: input.steerMessageId } : {}),
+      })
+    }
+  }
+
   let tools: unknown[] = Array.isArray(input.tools) ? input.tools : []
   if (tools.length === 0 && input.agentTools?.length) {
     try {
@@ -518,7 +569,7 @@ export async function streamPoolChat(
 
   const startedAt = Date.now()
   let firstTokenAt: number | null = null
-  const maxRounds = 4
+  let maxRounds = 4
   let finalContent = ''
   const roundContentParts: string[] = []
   let reasoningText = ''
@@ -569,6 +620,9 @@ export async function streamPoolChat(
   try {
     let activeModel = input.model
     for (let round = 0; round < maxRounds; round += 1) {
+      // 2026-12-25:每轮调上游前先拉取已入队的引导(本轮开始前或上一轮工具执行期间追加的),
+      // 作为 user 消息并入上下文并回发 steer(injected) 回执。
+      applyPoolSteers(await takePoolSteers())
       const consentHeader = request.headers['x-ihui-paid-consent']
       const paidConsentToken = Array.isArray(consentHeader) ? consentHeader[0] : consentHeader
       const forwardOnce = (model: string, poolScope: PoolChatInput['poolScope']) =>
@@ -738,8 +792,21 @@ export async function streamPoolChat(
 
       const calls = extractToolCalls(toolCalls)
       if (calls.length === 0) {
-        // 工具轮里模型已经吐出的说明文字也要落进最终助手消息;只取最后一轮会丢前文。
         const finalText = stats.responseText.trim()
+        // 2026-12-25:正文刚流完时若用户点了「引导」,不直接收尾:把本轮回答留作
+        // assistant 消息,再把引导作为 user 消息追加,同一条流里继续生成后续回答。
+        const pendingSteers = await takePoolSteers()
+        if (pendingSteers.length > 0) {
+          if (round + 1 >= maxRounds && maxRounds < 6) maxRounds += 1
+          if (round + 1 < maxRounds) {
+            if (finalText) {
+              roundContentParts.push(finalText)
+              messages.push({ role: 'assistant', content: finalText })
+            }
+            applyPoolSteers(pendingSteers)
+            continue
+          }
+        }
         finalContent = [...roundContentParts, finalText].filter(Boolean).join('\n\n')
         await finish()
         return
@@ -863,6 +930,10 @@ export async function streamPoolChat(
     }
     await persistPartial()
   } finally {
+    if (steerReplayKey && steerSessionOwner) {
+      // 带归属复核删除:同 replayKey 已被新流接管时不得误清新会话的元数据/引导队列
+      getSseStateStore().deleteSessionMeta(steerReplayKey, steerSessionOwner)
+    }
     reply.raw.off('close', onClose)
     try {
       reply.raw.end()
