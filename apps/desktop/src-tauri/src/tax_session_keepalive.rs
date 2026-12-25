@@ -27,30 +27,14 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use tauri::webview::PageLoadEvent;
-use tauri::{
-    AppHandle, Manager, PhysicalPosition, PhysicalSize, Url, Webview, WebviewBuilder, WebviewUrl,
-};
+use tauri::{AppHandle, Manager, Url, Webview};
 use crate::store_browser::CookieJar;
 
 /// 保活环间隔：8 分钟（税局会话空闲超时按分钟计，8 分钟留足余量且不形成机器特征）。
 const TAX_KEEPALIVE_INTERVAL: Duration = Duration::from_secs(8 * 60);
 const TAX_DOMAIN: &str = "chinatax.gov.cn";
 const ETAX_HOST_MARK: &str = "etax.jilin.chinatax.gov.cn";
-const TPASS_HOST_MARK: &str = "tpass.jilin.chinatax.gov.cn";
 pub(crate) const TAX_LOGIN_URL: &str = "https://etax.jilin.chinatax.gov.cn:8443/loginb/";
-/// 电子税务局自己的统一认证单点登录桥接入口：由官方生成并保存 OAuth2 state，
-/// 再 302 到统一认证授权页；主会话有效时带 code 回到官方回调，完成换票并续上主会话。
-/// 不能由我们手工拼随机 state 直跳 tpass 授权页，否则官方回调校验 state 可能不认。
-const TAX_SSO_BRIDGE_URL: &str = "https://etax.jilin.chinatax.gov.cn:8443/mhzx/api/mh/tpass/ssoLogin";
-const TAX_SSO_BRIDGE_REQUEST_PATH: &str = "/mhsy/index";
-/// 每 3 轮 8 分钟心跳（24 分钟）让隐藏保活窗回访一次统一认证主入口，再返回电子税务局。
-const TAX_SSO_BOUNCE_TICKS: u32 = 3;
-/// 在统一认证主入口停留的时间：等页面脚本完成会话校验与 Cookie 刷新，再回电子税务局。
-const TAX_SSO_BOUNCE_DWELL: Duration = Duration::from_secs(15);
-/// 超过该时长没有跑过心跳，说明电脑休眠/桌面端被挂起过；恢复后立刻回访统一认证，
-/// 不再按周期计数等下一个 24 分钟，避免在睡眠恢复后的空档里把剩余主会话耗掉。
-const TAX_RESUME_GAP: Duration = Duration::from_secs(30 * 60);
 
 /// 严格按 URL 主机名判 etax 门户源：tpass 登录页的 redirect_uri 查询串里也带
 /// `etax.jilin.chinatax.gov.cn` 字样，绝不能拿 `contains` 当来源判断，否则会把
@@ -61,25 +45,32 @@ pub(crate) fn is_etax_url(url: &str) -> bool {
         .and_then(|u| u.host_str().map(|h| h.eq_ignore_ascii_case(ETAX_HOST_MARK)))
         .unwrap_or(false)
 }
-
-/// 生成电子税务局官方单点登录桥接地址，供隐藏保活窗顶层回访用。
-fn tax_sso_bounce_url() -> Option<Url> {
-    let mut url = Url::parse(TAX_SSO_BRIDGE_URL).ok()?;
-    url.query_pairs_mut()
-        .append_pair("requestPath", TAX_SSO_BRIDGE_REQUEST_PATH);
-    Some(url)
-}
-/// 隐藏保活窗（不进标签栏、不可见、不占任务栏）：只做同源心跳与 Cookie 续期，
-/// 关掉所有内置浏览器标签、把主窗收进托盘后仍持续保活；启动即常驻。
-const KEEPER_WEBVIEW_LABEL: &str = "ihui-tax-keeper";
-const KEEPER_HOST_LABEL: &str = "ihui-tax-keeper-host-panel";
-/// 保活 WebView 必须独占一个 profile 目录：WebView2 同一 user-data-folder 不允许
-/// 创建两套环境选项不同的 WebView2 环境（实测停靠浏览器 add_child 全部报
-/// `0x8007139F`，整块页面区全黑）。与停靠浏览器彻底分开，登录态通过
-/// `etax-session.json` 快照补种，互不抢目录锁。
-const KEEPER_PROFILE_DIR: &str = "builtin-browser-profile/tax-keeper-profile";
+/// 税局保活标签（停靠浏览器默认容器的后台标签，不进标签栏、不占标签位）：
+/// 与发布平台后台标签共用同一停靠 WebView2 环境，不再另起独立窗口/环境——
+/// 实测独立税局 WebView2 环境与停靠环境并存时，第 8 个后台标签起创建即报
+/// `0x80070057 参数错误`，导致其余 12 个平台根本建不出来。
+const KEEPER_TAB_TITLE: &str = "税局会话保活";
+const DOCK_PROFILE_DIR: &str = "builtin-browser-profile/dock-profile";
 
 static STARTED: AtomicBool = AtomicBool::new(false);
+/// 当前税局保活后台标签的 WebView 标签名/标签 id（由停靠浏览器分配，每次重建都会变）。
+static KEEPER_WEBVIEW: Mutex<Option<String>> = Mutex::new(None);
+static KEEPER_TAB_ID: Mutex<Option<u64>> = Mutex::new(None);
+fn keeper_label() -> Option<String> {
+    KEEPER_WEBVIEW
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone()
+}
+fn keeper_tab_id() -> Option<u64> {
+    *KEEPER_TAB_ID.lock().unwrap_or_else(|e| e.into_inner())
+}
+fn is_keeper_label(label: &str) -> bool {
+    keeper_label().as_deref() == Some(label)
+}
+fn keeper_webview(app: &AppHandle) -> Option<Webview> {
+    app.get_webview(&keeper_label()?)
+}
 /// 逐条删除已保存密码/自动填充时需要短暂释放 dock-profile 的 SQLite 独占锁：
 /// 暂停期间既不能保留旧保活窗，也不能让 30 秒巡检把它重新建出来。
 static PROFILE_WRITE_PAUSED: AtomicBool = AtomicBool::new(false);
@@ -146,8 +137,6 @@ impl Drop for HandleBusyGuard {
 ///
 /// 关键：`getUserInfo` 令牌失效时也回 HTTP 200，必须解析 JSON 里的 Data.code/msg；
 /// 只有真的拿到有效用户态才记 ok，否则记 fail 并保留 authOk=false 供排障。
-/// 统一认证主会话需要顶层导航才能执行其自身前端校验并刷新；由 Rust 定时把隐藏保活窗
-/// 静默导航到 tpass 主页再返回电子税务局，不依赖会被页面 CSP 拦截的 iframe/fetch。
 pub(crate) const TAX_KEEPALIVE_SCRIPT: &str = r#"
 (function () {
   if (window.__ihuiTaxKeepalive && window.__ihuiTaxKeepalive.timer) return;
@@ -260,21 +249,28 @@ pub(crate) async fn probe_tax_auth(wv: &tauri::webview::Webview) -> bool {
 }
 
 fn keeper_alive(app: &AppHandle) -> bool {
-    app.get_webview(KEEPER_WEBVIEW_LABEL).is_some()
+    keeper_webview(app).is_some()
 }
 
-/// 隐藏保活窗自愈：wry 创建失败（例如旧进程遗留的 WebView2 还占着 dock-profile）
-/// 时 `add_child` 仍可能返回 Ok，但永远不会有页面加载；15 秒等不到加载事件就销毁重建，
-/// 启动后每 30 秒巡检一次，直到真正加载成功。
+/// 关闭当前保活后台标签（失败重建 / 写已保存数据前暂停），并清空登记。
+fn close_keeper(app: &AppHandle) {
+    let tab_id = keeper_tab_id();
+    if let Some(id) = tab_id {
+        let _ = crate::embedded_browser_dock::close_tab(app, id);
+    }
+    *KEEPER_TAB_ID.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    *KEEPER_WEBVIEW.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    KEEPER_LOADED.store(false, Ordering::SeqCst);
+    *KEEPER_ATTEMPT.lock().unwrap_or_else(|e| e.into_inner()) = None;
+}
+
+/// 隐藏保活标签自愈：后台标签创建后 15 秒内没等到页面加载完成事件，
+/// 关掉重建。启动后每 30 秒巡检一次，直到真正加载成功。
 fn ensure_keeper(app: &AppHandle) {
     if PROFILE_WRITE_PAUSED.load(Ordering::SeqCst) {
         return;
     }
-    if let Some(wv) = app.get_webview(KEEPER_WEBVIEW_LABEL) {
-        // 即使保活宿主窗已存在，也每轮强制压回工具窗 + 隐藏，防止被任何外部消息重新显示。
-        if let Some(host) = app.get_window(KEEPER_HOST_LABEL) {
-            harden_keeper_host(&host);
-        }
+    if let Some(_wv) = keeper_webview(app) {
         if KEEPER_LOADED.load(Ordering::SeqCst) {
             return;
         }
@@ -286,14 +282,10 @@ fn ensure_keeper(app: &AppHandle) {
         if waited < Duration::from_secs(15) {
             return;
         }
-        log::warn!("[tax-session] 隐藏保活窗 15 秒未完成页面加载，判定创建失效并重建");
-        let _ = wv.close();
-        if let Some(h) = app.get_window(KEEPER_HOST_LABEL) {
-            let _ = h.close();
-        }
-        *KEEPER_ATTEMPT.lock().unwrap_or_else(|e| e.into_inner()) = None;
+        log::warn!("[tax-session] 税局保活后台标签 15 秒未完成页面加载，判定创建失效并重建");
+        close_keeper(app);
     } else if KEEPER_LOADED.swap(false, Ordering::SeqCst) {
-        log::info!("[tax-session] 隐藏保活窗已不在，准备重建");
+        log::info!("[tax-session] 税局保活后台标签已不在，准备重建");
     }
     if KEEPER_CREATING.swap(true, Ordering::SeqCst) {
         return;
@@ -305,67 +297,34 @@ fn ensure_keeper(app: &AppHandle) {
         let res = build_keeper(&app_build);
         KEEPER_CREATING.store(false, Ordering::SeqCst);
         match res {
-            Ok(()) => log::info!("[tax-session] 隐藏保活窗已创建，等待页面加载验证"),
-            Err(e) => log::warn!("[tax-session] 创建隐藏保活窗失败: {e}"),
+            Ok(()) => log::info!("[tax-session] 税局保活后台标签已创建，等待页面加载验证"),
+            Err(e) => log::warn!("[tax-session] 创建税局保活后台标签失败: {e}"),
         }
     });
     if let Err(e) = scheduled {
         KEEPER_CREATING.store(false, Ordering::SeqCst);
-        log::warn!("[tax-session] 调度隐藏保活窗创建失败: {e}");
+        log::warn!("[tax-session] 调度税局保活后台标签创建失败: {e}");
     }
 }
 
-/// 写入停靠资料库前临时关闭隐藏保活窗并阻止巡检重建，返回是否确实暂停了保活窗。
+/// 写入停靠资料库前临时关闭保活标签并阻止巡检重建，返回是否确实暂停了保活。
 pub(crate) fn suspend_keeper_for_profile_write(app: &AppHandle) -> bool {
     PROFILE_WRITE_PAUSED.store(true, Ordering::SeqCst);
-    let had_webview = app.get_webview(KEEPER_WEBVIEW_LABEL).is_some();
-    let had_host = app.get_window(KEEPER_HOST_LABEL).is_some();
-    if let Some(wv) = app.get_webview(KEEPER_WEBVIEW_LABEL) {
-        let _ = wv.close();
+    let had = keeper_tab_id().is_some() || keeper_webview(app).is_some();
+    if had {
+        close_keeper(app);
     }
-    if let Some(host) = app.get_window(KEEPER_HOST_LABEL) {
-        let _ = host.close();
-    }
-    KEEPER_LOADED.store(false, Ordering::SeqCst);
-    *KEEPER_ATTEMPT.lock().unwrap_or_else(|e| e.into_inner()) = None;
     log::info!(
-        "[tax-session] 为写入已保存数据临时关闭隐藏保活窗 webview={had_webview} host={had_host}"
+        "[tax-session] 为写入已保存数据临时关闭税局保活后台标签 had={had}"
     );
-    had_webview || had_host
+    had
 }
 
-/// 停靠资料库写完后恢复隐藏保活窗；由常驻巡检与自愈逻辑继续兜底。
+/// 停靠资料库写完后恢复保活标签；由常驻巡检与自愈逻辑继续兜底。
 pub(crate) fn resume_keeper_after_profile_write(app: &AppHandle) {
     PROFILE_WRITE_PAUSED.store(false, Ordering::SeqCst);
     ensure_keeper(app);
 }
-
-/// 把保活宿主窗钉死为“永远不可见、永不进 Alt-Tab/任务栏、永不抢焦点”的工具窗。
-///
-/// 必须在 `add_child` **之前**调用：Tauri 创建隐藏窗到 `host.hide()` 之间有一小段
-/// 可见窗口，会被用户看到闪出一个独立浏览器小窗；先把扩展样式与隐藏态落下去堵死。
-#[cfg(target_os = "windows")]
-fn harden_keeper_host(host: &tauri::Window) {
-    use windows::Win32::Foundation::HWND;
-    use windows::Win32::UI::WindowsAndMessaging::{
-        GetWindowLongPtrW, SetWindowLongPtrW, ShowWindow, GWL_EXSTYLE, SW_HIDE,
-        WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
-    };
-    if let Ok(hwnd) = host.hwnd() {
-        let native = HWND(hwnd.0);
-        unsafe {
-            let ex = GetWindowLongPtrW(native, GWL_EXSTYLE);
-            let next = ex | ((WS_EX_NOACTIVATE.0 | WS_EX_TOOLWINDOW.0) as isize);
-            if next != ex {
-                SetWindowLongPtrW(native, GWL_EXSTYLE, next);
-            }
-            let _ = ShowWindow(native, SW_HIDE);
-        }
-    }
-}
-
-#[cfg(not(target_os = "windows"))]
-fn harden_keeper_host(_host: &tauri::Window) {}
 
 fn build_keeper(app: &AppHandle) -> Result<(), String> {
     if keeper_alive(app) {
@@ -376,62 +335,16 @@ fn build_keeper(app: &AppHandle) -> Result<(), String> {
         .path()
         .app_local_data_dir()
         .map_err(|e| format!("取本机数据目录失败: {e}"))?
-        .join(KEEPER_PROFILE_DIR);
+        .join(DOCK_PROFILE_DIR);
     let _ = std::fs::create_dir_all(&profile_dir);
-    // 宿主窗口全程隐藏：不进任务栏、不可见、不能被用户点到；不放进 dock state，
-    // 因此永远不会出现在标签栏/标签计数里。
-    let host = if let Some(existing) = app.get_window(KEEPER_HOST_LABEL) {
-        existing
-    } else {
-        tauri::WindowBuilder::new(app, KEEPER_HOST_LABEL.to_string())
-            .decorations(false)
-            .shadow(false)
-            .resizable(false)
-            .skip_taskbar(true)
-            .focused(false)
-            .visible(false)
-            .position(0.0, 0.0)
-            .inner_size(320.0, 200.0)
-            .build()
-            .map_err(|e| format!("创建保活宿主窗口失败: {e}"))?
-    };
-    harden_keeper_host(&host);
-    let app_load = app.clone();
-    let builder = WebviewBuilder::new(
-        KEEPER_WEBVIEW_LABEL.to_string(),
-        WebviewUrl::External(login.clone()),
+    let (id, label) = crate::embedded_browser_dock::new_background_tab_in_default_container(
+        app,
+        login.to_string(),
+        Some(KEEPER_TAB_TITLE.to_string()),
     )
-    // 独立 profile + 独立命令行参数：不占停靠浏览器的调试端口，不与停靠页抢目录锁。
-    .additional_browser_args(&crate::embedded_browser::browser_args_for_keepalive())
-    .data_directory(profile_dir)
-    .on_page_load(move |_wv, payload| {
-        if !matches!(payload.event(), PageLoadEvent::Finished) {
-            return;
-        }
-        if !KEEPER_LOADED.swap(true, Ordering::SeqCst) {
-            log::info!("[tax-session] 隐藏保活窗已加载页面（关掉浏览器标签也继续保活）");
-        }
-        let url = payload.url().to_string();
-        if !url.contains(TAX_DOMAIN) {
-            return;
-        }
-        let app_k = app_load.clone();
-        tauri::async_runtime::spawn(async move {
-            std::thread::sleep(Duration::from_millis(300));
-            if let Some(wv) = app_k.get_webview(KEEPER_WEBVIEW_LABEL) {
-                handle_tax_page_loaded(&app_k, &wv, &url).await;
-            }
-        });
-    });
-    let wv = host
-        .add_child(
-            builder,
-            PhysicalPosition::new(0, 0),
-            PhysicalSize::new(320, 200),
-        )
-        .map_err(|e| format!("创建保活 WebView 失败: {e}"))?;
-    let _ = host.hide();
-    let _ = wv.navigate(login);
+    .ok_or_else(|| "创建停靠后台保活标签失败".to_string())?;
+    *KEEPER_TAB_ID.lock().unwrap_or_else(|e| e.into_inner()) = Some(id);
+    *KEEPER_WEBVIEW.lock().unwrap_or_else(|e| e.into_inner()) = Some(label);
     Ok(())
 }
 
@@ -445,6 +358,9 @@ pub(crate) async fn handle_tax_page_loaded(app: &AppHandle, wv: &Webview, url: &
     let url = actual_url.as_str();
     if !url.contains(TAX_DOMAIN) {
         return;
+    }
+    if is_keeper_label(wv.label()) && !KEEPER_LOADED.swap(true, Ordering::SeqCst) {
+        log::info!("[tax-session] 税局保活后台标签已加载页面（关掉浏览器标签也继续保活）");
     }
     if crate::embedded_browser_dock::is_sso_callback_url(url) {
         log::info!("[tax-session] SSO 回调页跳过补种/刷新，等待跳转门户");
@@ -461,23 +377,6 @@ pub(crate) async fn handle_tax_page_loaded(app: &AppHandle, wv: &Webview, url: &
         // tpass/znhd 等其它税局源：只覆盖种 Cookie（种完会记账，同一快照不重复）；
         // 绝不在这里跳回 etax，否则会话失效时 etax→tpass→etax 会形成重定向死循环。
         let _ = crate::embedded_browser_dock::seed_tax_session(app, wv, url).await;
-        // TPass 登录域：把跨域快照里的父域 token 副本收敛到当前主机。否则 js-cookie
-        // 先读到父域旧票，刚登录写入的新票会被旧票压住，userinfo 带旧 JWT 返回 2101
-        // 并被踢到 sessionInvalid。保持同一张票值不变，只去掉会抢顺序的旧域副本。
-        if let Ok(parsed) = Url::parse(url) {
-            if parsed
-                .host_str()
-                .map(|h| h.eq_ignore_ascii_case(TPASS_HOST_MARK))
-                .unwrap_or(false)
-            {
-                let removed = crate::store_browser::isolate_tax_host_token_cookie(wv, TPASS_HOST_MARK);
-                if removed > 0 {
-                    log::info!(
-                        "[tax-session] TPass 登录域收敛 token Cookie: 删除旧域副本 {removed} 枚，仅保留当前主机票"
-                    );
-                }
-            }
-        }
         ensure_started(app);
         return;
     }
@@ -503,7 +402,7 @@ pub(crate) async fn handle_tax_page_loaded(app: &AppHandle, wv: &Webview, url: &
 /// 登录成功/号池更新后把隐藏保活窗拉回 etax 源（它若停在 tpass 登录页，先补种新票再回门户）。
 async fn kick_keeper(app: &AppHandle) {
     ensure_keeper(app);
-    let Some(wv) = app.get_webview(KEEPER_WEBVIEW_LABEL) else {
+    let Some(wv) = keeper_webview(app) else {
         return;
     };
     let url = wv.url().map(|u| u.to_string()).unwrap_or_default();
@@ -538,19 +437,32 @@ pub(crate) fn ensure_started(app: &AppHandle) {
     }
     let app = app.clone();
     std::thread::spawn(move || {
+        // 等主界面文档就绪后再创建保活后台标签：主窗 WebView2 尚在初始化时抢建
+        // 子 WebView 容易创建失败；最多等 90 秒，与发布平台后台标签同一启动纪律。
+        for _ in 0..450 {
+            if crate::main_page_ready() {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(200));
+        }
         std::thread::sleep(Duration::from_secs(2));
+        // 发布平台启动批量开后台标签期间不碰任何 WebView（包括建税局保活标签/心跳）：
+        // 两边同时向 Windows 主线程投 WebView2 调用会偶发互等卡死（2026-12-24 实测）。
+        // 等这批标签全部建完再开始税局保活，最多等 180 秒避免异常时永不启动。
+        for _ in 0..900 {
+            if !crate::store_browser::store_background_busy() {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(200));
+        }
         // 启动阶段 token/号池可能还没就绪：6 次、每次间隔 20 秒的轻量补拉。
         for i in 0..6 {
-            tick(&app, false);
+            tick(&app);
             if i < 5 {
                 std::thread::sleep(Duration::from_secs(20));
             }
         }
-        // 启动后立刻走一次顶层授权回访：若桌面端关闭期间统一认证主票仍有效，
-        // 第一时间换新业务票并把主会话活动续上，不等第一个 24 分钟周期。
-        tick(&app, true);
         let mut last_tick = Instant::now();
-        let mut ticks_since_sso_bounce = 0u32;
         loop {
             std::thread::sleep(Duration::from_secs(30));
             ensure_keeper(&app);
@@ -565,52 +477,26 @@ pub(crate) fn ensure_started(app: &AppHandle) {
                 });
             }
             if last_tick.elapsed() >= TAX_KEEPALIVE_INTERVAL {
-                let idle = last_tick.elapsed();
                 last_tick = Instant::now();
-                let woke_from_long_pause = idle >= TAX_RESUME_GAP;
-                ticks_since_sso_bounce += 1;
-                let bounce_sso =
-                    woke_from_long_pause || ticks_since_sso_bounce >= TAX_SSO_BOUNCE_TICKS;
-                if bounce_sso {
-                    ticks_since_sso_bounce = 0;
-                }
-                tick(&app, bounce_sso);
+                tick(&app);
             }
         }
     });
 }
 
-fn tick(app: &AppHandle, bounce_sso: bool) {
+fn tick(app: &AppHandle) {
+    if crate::store_browser::store_background_busy() {
+        log::info!("[tax-session] 发布平台后台标签正在批量创建/补种，本轮税局保活延后");
+        return;
+    }
     ensure_keeper(app);
-    // 隐藏保活窗：在 etax 源就心跳 + 续期 + 回写；停在 tpass 时尝试用号池新快照拉回 etax。
-    if let Some(wv) = app.get_webview(KEEPER_WEBVIEW_LABEL) {
+    // 停靠税局保活后台标签：在 etax 源就心跳 + 续期 + 回写；停在 tpass 时尝试用号池新快照拉回 etax。
+    if let Some(wv) = keeper_webview(app) {
         let url = wv.url().map(|u| u.to_string()).unwrap_or_default();
         if url.contains(TAX_DOMAIN) {
-            if is_etax_url(&url) && !crate::embedded_browser_dock::is_sso_callback_url(&url) {
-                let bounced = if bounce_sso {
-                    match tax_sso_bounce_url() {
-                        Some(authorize) => {
-                            let _ = wv.navigate(authorize);
-                            log::info!("[tax-session] 隐藏保活窗顶层回访官方单点登录桥接入口，由官方生成 state 刷新主会话并换票");
-                            let app_k = app.clone();
-                            tauri::async_runtime::spawn(async move {
-                                tokio::time::sleep(TAX_SSO_BOUNCE_DWELL).await;
-                                if let Some(wv) = app_k.get_webview(KEEPER_WEBVIEW_LABEL) {
-                                    if let Ok(login) = Url::parse(TAX_LOGIN_URL) {
-                                        let _ = wv.navigate(login);
-                                    }
-                                }
-                            });
-                            true
-                        }
-                        None => false,
-                    }
-                } else {
-                    false
-                };
-                if !bounced {
-                    beat_tax_webview(app, &wv, "保活窗");
-                }
+            if is_etax_url(&url) && !crate::embedded_browser_dock::is_sso_callback_url(&url)
+            {
+                beat_tax_webview(app, &wv, "保活窗");
             } else {
                 let app_k = app.clone();
                 tauri::async_runtime::spawn(async move { kick_keeper(&app_k).await });
@@ -619,7 +505,11 @@ fn tick(app: &AppHandle, bounce_sso: bool) {
             let _ = wv.navigate(login);
         }
     }
+    let keeper = keeper_label();
     for (id, url) in crate::embedded_browser_dock::tab_urls(app) {
+        if keeper.as_deref() == Some(crate::embedded_browser_dock::webview_label(id).as_str()) {
+            continue;
+        }
         if !url.contains(TAX_DOMAIN) || !is_etax_url(&url) {
             continue;
         }
@@ -1037,7 +927,7 @@ async fn save_snapshot_webview_inner(app: &AppHandle, wv: &Webview, label: &str)
     );
     let _ = push_snapshot_to_vault(app, &cookies_val, &ls_obj, saved_at).await;
     // 其他标签刚完成真实登录并回写新快照：立即把停在 tpass 登录页的隐藏保活窗拉回 etax。
-    if label != KEEPER_WEBVIEW_LABEL {
+    if !is_keeper_label(&label) {
         let app_kick = app.clone();
         // 用独立线程解开 async 递归类型环（save_snapshot → kick_keeper → handle → save_snapshot）。
         std::thread::spawn(move || {
@@ -1045,21 +935,4 @@ async fn save_snapshot_webview_inner(app: &AppHandle, wv: &Webview, label: &str)
         });
     }
     true
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn sso_bounce_url_targets_official_etax_sso_bridge() {
-        let url = tax_sso_bounce_url().expect("应能生成官方单点登录桥接地址");
-        assert_eq!(url.host_str(), Some("etax.jilin.chinatax.gov.cn"));
-        assert_eq!(url.path(), "/mhzx/api/mh/tpass/ssoLogin");
-        let query: HashMap<String, String> = url.query_pairs().into_owned().collect();
-        assert_eq!(
-            query.get("requestPath").map(String::as_str),
-            Some("/mhsy/index")
-        );
-    }
 }

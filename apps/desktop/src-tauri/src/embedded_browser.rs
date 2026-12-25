@@ -240,7 +240,7 @@ pub const CHROME_UA: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebK
 /// 站点 global-error 分支点着,表现为「应用发生严重错误」,而同进程第二次加载
 /// (Tauri 已降级到 postMessage)就恢复 —— 这就是"每次冷启动必崩一次"的全部成因。
 /// 只把 `http://ipc.localhost` 这一个**本地假源**按安全源对待,不放开其他混合内容。
-pub const WEBVIEW2_BROWSER_ARGS: &str = "--renderer-process-limit=8 \
+pub const WEBVIEW2_BROWSER_ARGS: &str = "--renderer-process-limit=32 \
 --unsafely-treat-insecure-origin-as-secure=http://ipc.localhost \
 --disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,Translate,MediaRouter \
 --js-flags=--max-old-space-size=1024 --scavenger_max_new_space_capacity_mb=32 \
@@ -2117,6 +2117,18 @@ pub(crate) async fn open_tab_for_url(
     // 2026-12-17 产品规则:一律在右侧工作区开标签,不再建独立窗。
     // 店铺账号/签到等调用方只要 (id, label),由 dock 提供同一契约。
     crate::embedded_browser_dock::new_tab_labelled(&app, url, title)
+}
+
+/// 后台保活用:新建不激活、不占标签位的后台标签(店铺账号自动登录/续期)。
+pub(crate) async fn open_background_tab_for_url(
+    app: AppHandle,
+    url: String,
+    title: Option<String>,
+) -> Option<(u64, String)> {
+    if !is_browsable_url(&url) {
+        return None;
+    }
+    crate::embedded_browser_dock::new_background_tab_labelled_async(app, url, title).await
 }
 
 /// 把某个已存在的标签切到前台(批量开完标签后回到第一个)。
