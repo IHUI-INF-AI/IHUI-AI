@@ -12,6 +12,7 @@
  */
 import * as React from 'react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import {
   Activity,
   AlertTriangle,
@@ -32,6 +33,8 @@ import {
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { AdminTable } from '@/components/common/AdminTable'
 import { cn } from '@/lib/utils'
+
+type TFn = (key: string, values?: Record<string, string | number>) => string
 
 export type MonitorTechTone = 'info' | 'success' | 'warning' | 'danger' | 'neutral'
 
@@ -253,6 +256,7 @@ export function TableFilterBar({
   total: number
   children?: React.ReactNode
 }) {
+  const t = useTranslations('admin.modelMonitorExtra') as unknown as TFn
   return (
     <div className="flex flex-wrap items-center gap-1.5 border-t border-line-container px-3 py-1.5">
       <SearchInput
@@ -263,7 +267,7 @@ export function TableFilterBar({
       />
       {children}
       <span className="ml-auto text-size-badge tabular-nums text-muted-foreground">
-        {shown === total ? `共 ${total} 条` : `筛出 ${shown} / 共 ${total} 条`}
+        {shown === total ? t('filterTotal', { total }) : t('filterShown', { shown, total })}
       </span>
     </div>
   )
@@ -515,16 +519,16 @@ function fmtMult(value: number | null): string {
   return `×${value.toFixed(2)}`
 }
 
-export function fmtLatency(ms: number | null): string {
+export function fmtLatency(ms: number | null, t: TFn): string {
   if (ms === null || !Number.isFinite(ms)) return '—'
-  if (ms >= 1000) return `${(ms / 1000).toFixed(2)} 秒`
-  return `${Math.round(ms)} 毫秒`
+  if (ms >= 1000) return t('latencySec', { value: (ms / 1000).toFixed(2) })
+  return t('latencyMs', { value: Math.round(ms) })
 }
 
-function fmtTokenCount(value: number): string {
+function fmtTokenCount(value: number, t: TFn): string {
   if (!Number.isFinite(value) || value <= 0) return '0'
-  if (value >= 100_000_000) return `${(value / 100_000_000).toFixed(2)} 亿`
-  if (value >= 10_000) return `${(value / 10_000).toFixed(2)} 万`
+  if (value >= 100_000_000) return t('tokenYi', { value: (value / 100_000_000).toFixed(2) })
+  if (value >= 10_000) return t('tokenWan', { value: (value / 10_000).toFixed(2) })
   return Math.round(value).toLocaleString('zh-CN')
 }
 
@@ -548,48 +552,48 @@ export function fmtTime(iso: string | null | undefined): string {
   }).format(date)
 }
 
-export function fmtAgo(iso: string | null | undefined): string {
-  if (!iso) return '暂无记录'
+export function fmtAgo(iso: string | null | undefined, t: TFn): string {
+  if (!iso) return t('agoNone')
   const ms = Date.now() - new Date(iso).getTime()
-  if (!Number.isFinite(ms)) return '暂无记录'
-  if (ms < 60_000) return '刚刚'
+  if (!Number.isFinite(ms)) return t('agoNone')
+  if (ms < 60_000) return t('agoJust')
   const mins = Math.floor(ms / 60_000)
-  if (mins < 60) return `${mins} 分钟前`
+  if (mins < 60) return t('agoMin', { n: mins })
   const hours = Math.floor(mins / 60)
-  if (hours < 24) return `${hours} 小时前`
-  return `${Math.floor(hours / 24)} 天前`
+  if (hours < 24) return t('agoHour', { n: hours })
+  return t('agoDay', { n: Math.floor(hours / 24) })
 }
 
 const LEVEL_STYLE: Record<
   LiveMonitorInsight['level'],
-  { label: string; box: string; icon: React.ReactNode }
+  { labelKey: string; box: string; icon: React.ReactNode }
 > = {
   bad: {
-    label: '需处理',
+    labelKey: 'levelBad',
     box: 'border-destructive/30 bg-destructive/[0.05]',
     icon: <AlertTriangle className="h-3.5 w-3.5 text-danger-text" />,
   },
   warn: {
-    label: '需关注',
+    labelKey: 'levelWarn',
     box: 'border-warning/30 bg-warning/[0.08]',
     icon: <AlertTriangle className="h-3.5 w-3.5 text-warning-text" />,
   },
   good: {
-    label: '向好',
+    labelKey: 'levelGood',
     box: 'border-success/30 bg-success/[0.06]',
     icon: <CheckCircle2 className="h-3.5 w-3.5 text-success-text" />,
   },
   info: {
-    label: '提示',
+    labelKey: 'levelInfo',
     box: 'border-line-container bg-muted/30',
     icon: <Info className="h-3.5 w-3.5 text-info-text" />,
   },
 }
 
-const CATEGORY_LABEL: Record<LiveMonitorInsight['category'], string> = {
-  profit: '成本利润',
-  pricing: '倍率定价',
-  connectivity: '连通性',
+const CATEGORY_KEY: Record<LiveMonitorInsight['category'], string> = {
+  profit: 'catProfit',
+  pricing: 'catPricing',
+  connectivity: 'catConnectivity',
 }
 
 const INSIGHT_SIGNAL_BAR: Record<LiveMonitorInsight['level'], { tone: string; height: string }> = {
@@ -606,6 +610,7 @@ export function InsightsPanel({
   insights: LiveMonitorInsight[]
   onSelect?: (insight: LiveMonitorInsight) => void
 }) {
+  const t = useTranslations('admin.modelMonitorExtra') as unknown as TFn
   const [open, setOpen] = React.useState(false)
   const counts = {
     bad: insights.filter((item) => item.level === 'bad').length,
@@ -616,22 +621,22 @@ export function InsightsPanel({
   const countItems = [
     {
       key: 'bad' as const,
-      label: '需处理',
+      label: t('levelBad'),
       cls: 'border-destructive/25 bg-destructive/[0.08] text-danger-text',
     },
     {
       key: 'warn' as const,
-      label: '需关注',
+      label: t('levelWarn'),
       cls: 'border-warning/30 bg-warning/10 text-warning-text',
     },
     {
       key: 'info' as const,
-      label: '提示',
+      label: t('levelInfo'),
       cls: 'border-line-container bg-muted text-muted-foreground',
     },
     {
       key: 'good' as const,
-      label: '向好',
+      label: t('levelGood'),
       cls: 'border-success/25 bg-success/[0.08] text-success-text',
     },
   ].filter((item) => counts[item.key] > 0)
@@ -642,7 +647,7 @@ export function InsightsPanel({
         <MonitorTechIcon tone="info" size="sm">
           <Activity />
         </MonitorTechIcon>
-        <h2 className="text-label font-medium text-foreground">实时动态诊断</h2>
+        <h2 className="text-label font-medium text-foreground">{t('insightsTitle')}</h2>
         {insights.length > 0 ? (
           <span
             aria-hidden="true"
@@ -665,7 +670,7 @@ export function InsightsPanel({
           </span>
         ) : null}
         {insights.length === 0 ? (
-          <span className="text-size-badge text-muted-foreground">当前窗口平稳，暂无异常</span>
+          <span className="text-size-badge text-muted-foreground">{t('insightsStable')}</span>
         ) : (
           <div className="flex flex-wrap items-center gap-1 text-size-badge">
             {countItems.map((item) => (
@@ -695,7 +700,7 @@ export function InsightsPanel({
             aria-expanded={open}
             className="ml-auto inline-flex shrink-0 items-center gap-0.5 rounded-md px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
-            {open ? '收起' : `展开 ${insights.length} 条`}
+            {open ? t('insightsCollapse') : t('insightsExpand', { count: insights.length })}
             <ChevronDown className={cn('h-3 w-3 transition-transform', open && 'rotate-180')} />
           </button>
         ) : null}
@@ -706,7 +711,7 @@ export function InsightsPanel({
             insights.length === 0 ? 'ml-auto' : 'ml-1',
           )}
         >
-          告警中心 <ArrowUpRight className="h-3 w-3" />
+          {t('alertsCenter')} <ArrowUpRight className="h-3 w-3" />
         </Link>
       </div>
       {open && insights.length > 0 ? (
@@ -737,9 +742,9 @@ export function InsightsPanel({
                   >
                     {style.icon}
                   </MonitorTechIcon>
-                  <span>{style.label}</span>
+                  <span>{t(style.labelKey)}</span>
                   <span className="text-muted-foreground/60">·</span>
-                  <span>{CATEGORY_LABEL[item.category]}</span>
+                  <span>{t(CATEGORY_KEY[item.category])}</span>
                 </div>
                 <div className="mt-0.5 text-size-caption font-medium leading-snug text-foreground">
                   {item.title}
@@ -758,7 +763,7 @@ export function InsightsPanel({
                         onClick={() => onSelect(item)}
                         className="inline-flex items-center gap-0.5 rounded border border-info/35 bg-info/10 px-1.5 py-0.5 font-medium text-info-text hover:bg-info/20"
                       >
-                        {item.actionLabel ?? '在下方定位'} <ChevronDown className="h-3 w-3" />
+                        {item.actionLabel ?? t('locateBelow')} <ChevronDown className="h-3 w-3" />
                       </button>
                     ) : null}
                     {item.link ? (
@@ -766,7 +771,7 @@ export function InsightsPanel({
                         href={item.link}
                         className="inline-flex items-center gap-0.5 rounded border border-line-container px-1.5 py-0.5 text-foreground hover:bg-muted"
                       >
-                        去处理 <ArrowUpRight className="h-3 w-3" />
+                        {t('goHandle')} <ArrowUpRight className="h-3 w-3" />
                       </Link>
                     ) : null}
                   </span>
@@ -780,24 +785,24 @@ export function InsightsPanel({
   )
 }
 
-const MULTIPLIER_STATUS: Record<LiveMultiplierRow['status'], { label: string; cls: string }> = {
-  healthy: { label: '健康', cls: 'bg-success/10 text-success-text' },
-  high_margin: { label: '空间充足', cls: 'bg-info/10 text-info-text' },
-  low_margin: { label: '毛利偏低', cls: 'bg-warning/10 text-warning-text' },
-  loss: { label: '亏损', cls: 'bg-destructive/10 text-danger-text' },
-  unknown_cost: { label: '缺成本', cls: 'bg-warning/10 text-warning-text' },
-  unpriced: { label: '单价待补', cls: 'bg-warning/10 text-warning-text' },
-  free: { label: '免费', cls: 'bg-muted text-muted-foreground' },
-  internal: { label: '未公开', cls: 'bg-muted text-muted-foreground' },
-  unconfigured: { label: '待核对', cls: 'bg-muted text-muted-foreground' },
+const MULTIPLIER_STATUS: Record<LiveMultiplierRow['status'], { labelKey: string; cls: string }> = {
+  healthy: { labelKey: 'msHealthy', cls: 'bg-success/10 text-success-text' },
+  high_margin: { labelKey: 'msHighMargin', cls: 'bg-info/10 text-info-text' },
+  low_margin: { labelKey: 'msLowMargin', cls: 'bg-warning/10 text-warning-text' },
+  loss: { labelKey: 'msLoss', cls: 'bg-destructive/10 text-danger-text' },
+  unknown_cost: { labelKey: 'msUnknownCost', cls: 'bg-warning/10 text-warning-text' },
+  unpriced: { labelKey: 'msUnpriced', cls: 'bg-warning/10 text-warning-text' },
+  free: { labelKey: 'msFree', cls: 'bg-muted text-muted-foreground' },
+  internal: { labelKey: 'msInternal', cls: 'bg-muted text-muted-foreground' },
+  unconfigured: { labelKey: 'msUnconfigured', cls: 'bg-muted text-muted-foreground' },
 }
 
-const ACTION_LABEL: Record<LiveMultiplierRow['suggestionAction'], { label: string; cls: string }> =
+const ACTION_LABEL: Record<LiveMultiplierRow['suggestionAction'], { labelKey: string; cls: string }> =
   {
-    hold: { label: '维持', cls: 'text-muted-foreground' },
-    raise: { label: '建议上调', cls: 'text-warning-text' },
-    lower: { label: '可评估下调', cls: 'text-info-text' },
-    review: { label: '需核对', cls: 'text-danger-text' },
+    hold: { labelKey: 'actHold', cls: 'text-muted-foreground' },
+    raise: { labelKey: 'actRaise', cls: 'text-warning-text' },
+    lower: { labelKey: 'actLower', cls: 'text-info-text' },
+    review: { labelKey: 'actReview', cls: 'text-danger-text' },
   }
 
 function InlineStat(props: {
@@ -834,6 +839,7 @@ function needsMultiplierAttention(row: LiveMultiplierRow): boolean {
 }
 
 export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplierAnalysis }) {
+  const t = useTranslations('admin.modelMonitorExtra') as unknown as TFn
   const s = analysis.summary
   const [query, setQuery] = React.useState('')
   const [scope, setScope] = React.useState<'all' | 'attention' | 'lower'>('all')
@@ -852,73 +858,73 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
   const displayedRows = showAll ? visibleRows : visibleRows.slice(0, 6)
   const issuePills = [
     {
-      label: '亏损',
+      label: t('issueLoss'),
       count: s.lossModels,
       cls: 'border-destructive/25 bg-destructive/[0.08] text-danger-text',
     },
     {
-      label: '毛利偏低',
+      label: t('issueLowMargin'),
       count: s.lowMarginModels,
       cls: 'border-warning/30 bg-warning/10 text-warning-text',
     },
     {
-      label: '缺成本',
+      label: t('issueMissingCost'),
       count: s.missingCostModels,
       cls: 'border-warning/30 bg-warning/10 text-warning-text',
     },
     {
-      label: '未公开渠道',
+      label: t('issueInternal'),
       count: s.internalModels,
       cls: 'border-line-container bg-muted text-muted-foreground',
     },
     {
-      label: '单价待补',
+      label: t('issueUnpriced'),
       count: s.unpricedModels,
       cls: 'border-warning/30 bg-warning/10 text-warning-text',
     },
     {
-      label: '倍率偏差',
+      label: t('issueMismatch'),
       count: s.mismatchModels,
       cls: 'border-warning/30 bg-warning/10 text-warning-text',
     },
   ].filter((item) => item.count > 0)
-  const issueSummary = `风险检查：亏损 ${s.lossModels} · 毛利偏低 ${s.lowMarginModels} · 缺成本 ${s.missingCostModels} · 未公开渠道 ${s.internalModels} · 单价待补 ${s.unpricedModels} · 倍率偏差 ${s.mismatchModels}`
+  const issueSummary = t('issueSummary', { loss: s.lossModels, lowMargin: s.lowMarginModels, missingCost: s.missingCostModels, internal: s.internalModels, unpriced: s.unpricedModels, mismatch: s.mismatchModels })
   const statusGroups = [
     {
       key: 'healthy',
-      label: '健康 / 空间充足',
+      label: t('groupHealthy'),
       tone: 'bg-success/65',
       count: analysis.rows.filter((r) => r.status === 'healthy' || r.status === 'high_margin')
         .length,
     },
     {
       key: 'low',
-      label: '毛利偏低',
+      label: t('groupLow'),
       tone: 'bg-warning/70',
       count: analysis.rows.filter((r) => r.status === 'low_margin').length,
     },
     {
       key: 'missing',
-      label: '缺成本 / 单价待补',
+      label: t('groupMissing'),
       tone: 'bg-warning/40',
       count: analysis.rows.filter((r) => r.status === 'unknown_cost' || r.status === 'unpriced')
         .length,
     },
     {
       key: 'loss',
-      label: '亏损',
+      label: t('groupLoss'),
       tone: 'bg-destructive/75',
       count: analysis.rows.filter((r) => r.status === 'loss').length,
     },
     {
       key: 'review',
-      label: '待核对',
+      label: t('groupReview'),
       tone: 'bg-info/55',
       count: analysis.rows.filter((r) => r.status === 'unconfigured').length,
     },
     {
       key: 'quiet',
-      label: '免费 / 未公开',
+      label: t('groupQuiet'),
       tone: 'bg-muted-foreground/35',
       count: analysis.rows.filter((r) => r.status === 'free' || r.status === 'internal').length,
     },
@@ -934,10 +940,10 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
         <MonitorTechIcon tone="info" size="sm">
           <Coins />
         </MonitorTechIcon>
-        <h2 className="text-label font-medium text-foreground">模型倍率动态分析</h2>
+        <h2 className="text-label font-medium text-foreground">{t('multTitle')}</h2>
         <span
           className="inline-flex h-5 w-5 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          data-tooltip="挂牌毛利率按「1 − 成本单价合计 ÷（挂牌单价合计 × 当前有效倍率）」估算；积分活动只影响积分倍率，不改变网关接口倍率。"
+          data-tooltip={t('multTooltip')}
         >
           <Info className="h-3.5 w-3.5" />
         </span>
@@ -946,26 +952,26 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
             href="/admin/relay/models"
             className="inline-flex items-center gap-1 rounded-md border border-line-container px-1.5 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
           >
-            模型倍率管理 <ArrowUpRight className="h-3 w-3" />
+            {t('multManage')} <ArrowUpRight className="h-3 w-3" />
           </Link>
           <Link
             href="/admin/relay/peak-pricing"
             className="inline-flex items-center gap-1 rounded-md border border-line-container px-1.5 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
           >
-            分时倍率 <ArrowUpRight className="h-3 w-3" />
+            {t('peakPricing')} <ArrowUpRight className="h-3 w-3" />
           </Link>
         </div>
       </div>
 
       <div className="relative flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line-container bg-muted/20 px-3 py-1.5">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
-          <InlineStat label="公开模型" value={`${analysis.publicModels}`} />
-          <InlineStat label="活跃模型" value={`${analysis.analyzedModels}`} />
-          <InlineStat label="平均配置" value={fmtMult(analysis.averageConfiguredMultiplier)} />
-          <InlineStat label="平均有效" value={fmtMult(analysis.averageEffectiveMultiplier)} />
+          <InlineStat label={t('statPublic')} value={`${analysis.publicModels}`} />
+          <InlineStat label={t('statActive')} value={`${analysis.analyzedModels}`} />
+          <InlineStat label={t('statAvgConfig')} value={fmtMult(analysis.averageConfiguredMultiplier)} />
+          <InlineStat label={t('statAvgEffective')} value={fmtMult(analysis.averageEffectiveMultiplier)} />
           <InlineStat
-            label="分时规则"
-            value={`${analysis.activePeakRuleCount} 生效 / 共 ${analysis.peakRuleCount}`}
+            label={t('statPeakRule')}
+            value={t('statPeakRuleValue', { active: analysis.activePeakRuleCount, total: analysis.peakRuleCount })}
             tone={analysis.activePeakRuleCount > 0 ? 'default' : 'muted'}
           />
         </div>
@@ -987,7 +993,7 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
               </span>
             ))
           ) : (
-            <span className="text-size-badge text-muted-foreground">风险项 0</span>
+            <span className="text-size-badge text-muted-foreground">{t('riskZero')}</span>
           )}
         </div>
         {analysis.activePromotions.length > 0 ? (
@@ -999,10 +1005,7 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
               >
                 <Info className="h-3 w-3 shrink-0" />
                 <span>
-                  积分活动「{promo.name}」{promo.discountLabel}（至 {fmtTime(promo.endsAt)}）·
-                  仅作用于消费端，不改变网关倍率 · 命中{' '}
-                  {analysis.rows.filter((r) => r.pointsPromotion?.id === promo.id).length}{' '}
-                  个活跃模型
+                  {t('promoText', { name: promo.name, discount: promo.discountLabel, ends: fmtTime(promo.endsAt), models: analysis.rows.filter((r) => r.pointsPromotion?.id === promo.id).length })}
                 </span>
               </div>
             ))}
@@ -1025,39 +1028,39 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
 
       {analysis.rows.length === 0 ? (
         <div className="px-3 py-8 text-center text-label text-muted-foreground">
-          当前窗口暂无成功计费的网关模型，切换时间窗口或等待新调用后再查看。
+          {t('multEmpty')}
         </div>
       ) : (
         <>
           <TableFilterBar
             query={query}
             onQueryChange={setQuery}
-            placeholder="搜索模型、展示名或渠道…"
+            placeholder={t('searchModelDisplayChannel')}
             shown={visibleRows.length}
             total={analysis.rows.length}
           >
             <TableFilterChip
               active={scope === 'all'}
-              label="全部"
+              label={t('commonAll')}
               count={analysis.rows.length}
               onClick={() => setScope('all')}
             />
             <TableFilterChip
               active={scope === 'attention'}
-              label="需关注"
+              label={t('commonAttention')}
               count={attentionCount}
               onClick={() => setScope('attention')}
             />
             <TableFilterChip
               active={scope === 'lower'}
-              label="可下调"
+              label={t('filterLower')}
               count={lowerCount}
               onClick={() => setScope('lower')}
             />
           </TableFilterBar>
           {visibleRows.length === 0 ? (
             <div className="px-3 py-8 text-center text-label text-muted-foreground">
-              没有符合当前筛选条件的模型
+              {t('commonFilterEmpty')}
             </div>
           ) : (
             <>
@@ -1065,12 +1068,12 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
                 <AdminTable className="w-full min-w-[760px] text-left text-label">
                   <thead className="sticky top-0 z-10 bg-muted text-size-badge text-muted-foreground">
                     <tr>
-                      <th className="px-2 py-1.5 font-normal">模型</th>
-                      <th className="px-2 py-1.5 text-right font-normal">调用 / 实收</th>
-                      <th className="px-2 py-1.5 text-right font-normal">配置 → 有效 / 实测</th>
-                      <th className="px-2 py-1.5 text-right font-normal">毛利率（挂牌 / 实际）</th>
-                      <th className="px-2 py-1.5 font-normal">状态</th>
-                      <th className="px-2 py-1.5 font-normal">建议</th>
+                      <th className="px-2 py-1.5 font-normal">{t('colModel')}</th>
+                      <th className="px-2 py-1.5 text-right font-normal">{t('colCallsRevenue')}</th>
+                      <th className="px-2 py-1.5 text-right font-normal">{t('colMultiplier')}</th>
+                      <th className="px-2 py-1.5 text-right font-normal">{t('colMarginListed')}</th>
+                      <th className="px-2 py-1.5 font-normal">{t('colStatus')}</th>
+                      <th className="px-2 py-1.5 font-normal">{t('colSuggestion')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1111,7 +1114,7 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
                                 </span>
                               ) : null}
                               {r.configuredMultiplier !== null && !r.isPublic ? (
-                                <span className="rounded bg-muted px-1 py-0.5">未公开渠道</span>
+                                <span className="rounded bg-muted px-1 py-0.5">{t('hiddenChannel')}</span>
                               ) : null}
                               {r.pointsMultiplier !== null ? (
                                 <span
@@ -1122,7 +1125,7 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
                                       : undefined
                                   }
                                 >
-                                  积分{' '}
+                                  {t('pointsLabel')}{' '}
                                   {r.pointsBaseMultiplier !== null &&
                                   r.pointsBaseMultiplier !== r.pointsMultiplier
                                     ? `${fmtMult(r.pointsBaseMultiplier)} → ${fmtMult(r.pointsMultiplier)}`
@@ -1133,7 +1136,7 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
                             </div>
                           </td>
                           <td className="px-2 py-1.5 text-right align-top tabular-nums">
-                            <div>{r.calls} 次</div>
+                            <div>{t('callsCountUnit', { calls: r.calls })}</div>
                             <div className="text-size-badge text-muted-foreground">
                               {fmtYuan(r.revenueCents)}
                             </div>
@@ -1146,7 +1149,7 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
                             </div>
                             <div className="text-size-badge text-muted-foreground">
                               {r.peakMultiplier !== 1
-                                ? `分时×${r.peakMultiplier.toFixed(2)} · `
+                                ? t('peakMultPrefix', { value: r.peakMultiplier.toFixed(2) })
                                 : ''}
                               {r.observedMultiplier !== null ? (
                                 <span
@@ -1154,24 +1157,20 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
                                     r.multiplierMismatch && 'font-medium text-warning-text',
                                   )}
                                 >
-                                  实测 {fmtMult(r.observedMultiplier)}（{r.multiplierCalls} 次留痕
-                                  {r.multiplierMismatch && observedDiff !== null
-                                    ? ` · 偏差 ${observedDiff >= 0 ? '+' : ''}${observedDiff.toFixed(2)}`
-                                    : ''}
-                                  ）
+                                  {t('observedWith', { mult: fmtMult(r.observedMultiplier), calls: r.multiplierCalls, deviation: r.multiplierMismatch && observedDiff !== null ? t('observedDeviationSuffix', { value: `${observedDiff >= 0 ? '+' : ''}${observedDiff.toFixed(2)}` }) : '' })}
                                 </span>
                               ) : (
-                                '实测无留痕'
+                                t('observedNoRecord')
                               )}
                             </div>
                           </td>
                           <td className="px-2 py-1.5 text-right align-top tabular-nums">
                             <div className={marginTone}>
-                              挂牌{' '}
-                              {r.estimatedMargin === null ? '无法估算' : fmtPct(r.estimatedMargin)}
+                              {t('listed')}{' '}
+                              {r.estimatedMargin === null ? t('cannotEstimate') : fmtPct(r.estimatedMargin)}
                             </div>
                             <div className="text-size-badge text-muted-foreground">
-                              实际{' '}
+                              {t('actual')}{' '}
                               <span
                                 className={cn(
                                   'font-medium',
@@ -1201,21 +1200,21 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
                                   className="quant-live-blip h-1 w-1 rounded-full bg-danger-text"
                                 />
                               ) : null}
-                              {status.label}
+                              {t(status.labelKey)}
                             </span>
                             {r.multiplierMismatch ? (
                               <div className="mt-0.5 text-size-badge text-warning-text">
-                                实测偏差
+                                {t('mismatchObserved')}
                               </div>
                             ) : null}
                           </td>
                           <td className="max-w-[200px] px-2 py-1.5 align-top">
                             <div className={cn('text-size-badge font-medium', action.cls)}>
-                              {action.label}
+                              {t(action.labelKey)}
                               {r.suggestedMultiplier !== null &&
                               r.configuredMultiplier !== null &&
                               Math.abs(r.suggestedMultiplier - r.configuredMultiplier) > 0.001
-                                ? ` · 建议 ${fmtMult(r.suggestedMultiplier)}`
+                                ? t('suggestMultSuffix', { mult: fmtMult(r.suggestedMultiplier) })
                                 : ''}
                             </div>
                             <div
@@ -1238,7 +1237,7 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
                     onClick={() => setShowAll((v) => !v)}
                     className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                   >
-                    {showAll ? '收起列表' : `展开全部 ${visibleRows.length} 条`}
+                    {showAll ? t('commonCollapseList') : t('commonExpandAll', { count: visibleRows.length })}
                     <ChevronDown
                       className={cn('h-3 w-3 transition-transform', showAll && 'rotate-180')}
                     />
@@ -1253,28 +1252,28 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
   )
 }
 
-const GRADE_LABEL: Record<LiveConnectivityRow['grade']['tier'], string> = {
-  excellent: '优',
-  good: '良',
-  fair: '一般',
-  poor: '差',
-  insufficient: '样本不足',
+const GRADE_KEY: Record<LiveConnectivityRow['grade']['tier'], string> = {
+  excellent: 'gradeExcellent',
+  good: 'gradeGood',
+  fair: 'gradeFair',
+  poor: 'gradePoor',
+  insufficient: 'gradeInsufficient',
 }
 
-const TEST_STATUS_LABEL: Record<LiveConnectivityRow['testStatus'], { label: string; cls: string }> =
+const TEST_STATUS_LABEL: Record<LiveConnectivityRow['testStatus'], { labelKey: string; cls: string }> =
   {
-    PASS: { label: '探测通过', cls: 'bg-success/10 text-success-text' },
-    FAIL: { label: '探测失败', cls: 'bg-destructive/10 text-danger-text' },
-    never: { label: '未探测', cls: 'bg-muted text-muted-foreground' },
+    PASS: { labelKey: 'testPass', cls: 'bg-success/10 text-success-text' },
+    FAIL: { labelKey: 'testFail', cls: 'bg-destructive/10 text-danger-text' },
+    never: { labelKey: 'testNever', cls: 'bg-muted text-muted-foreground' },
   }
 
-const ERROR_KIND_LABEL: Array<{ key: keyof LiveConnectivityBreakdown; label: string }> = [
-  { key: 'auth', label: '鉴权' },
-  { key: 'rateLimit', label: '限流' },
-  { key: 'server', label: '服务端' },
-  { key: 'timeout', label: '超时' },
-  { key: 'client', label: '请求' },
-  { key: 'other', label: '其他' },
+const ERROR_KIND_LABEL: Array<{ key: keyof LiveConnectivityBreakdown; labelKey: string }> = [
+  { key: 'auth', labelKey: 'errAuth' },
+  { key: 'rateLimit', labelKey: 'errRateLimit' },
+  { key: 'server', labelKey: 'errServer' },
+  { key: 'timeout', labelKey: 'errTimeout' },
+  { key: 'client', labelKey: 'errClient' },
+  { key: 'other', labelKey: 'errOther' },
 ]
 
 const ERROR_KIND_TONE: Record<keyof LiveConnectivityBreakdown, string> = {
@@ -1286,14 +1285,15 @@ const ERROR_KIND_TONE: Record<keyof LiveConnectivityBreakdown, string> = {
   other: 'bg-muted-foreground/35',
 }
 
-function errorSummary(breakdown: LiveConnectivityBreakdown): string {
+function errorSummary(breakdown: LiveConnectivityBreakdown, t: TFn): string {
   const parts = ERROR_KIND_LABEL.filter(({ key }) => breakdown[key] > 0).map(
-    ({ key, label }) => `${label} ${breakdown[key]}`,
+    ({ key, labelKey }) => `${t(labelKey)} ${breakdown[key]}`,
   )
-  return parts.length > 0 ? parts.join(' · ') : '无错误'
+  return parts.length > 0 ? parts.join(' · ') : t('noError')
 }
 
 function ConnectivityTrendChart({ series }: { series: LiveConnectivityReport['series'] }) {
+  const t = useTranslations('admin.modelMonitorExtra') as unknown as TFn
   const maxCalls = Math.max(1, ...series.map((p) => p.calls))
   const peakBucket = series.reduce(
     (best, p) => (p.calls > best.calls ? p : best),
@@ -1314,14 +1314,13 @@ function ConnectivityTrendChart({ series }: { series: LiveConnectivityReport['se
     <div>
       <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-size-badge text-muted-foreground">
         <span className="inline-flex items-center gap-1">
-          <span className="inline-block h-2 w-2 rounded-sm bg-info/40" /> 调用量
+          <span className="inline-block h-2 w-2 rounded-sm bg-info/40" /> {t('trendCalls')}
         </span>
         <span className="inline-flex items-center gap-1">
-          <span className="inline-block h-2 w-2 rounded-sm bg-destructive/70" /> 失败调用
+          <span className="inline-block h-2 w-2 rounded-sm bg-destructive/70" /> {t('trendFailedCalls')}
         </span>
         <span className="ml-auto">
-          峰值 <span className="font-medium tabular-nums text-foreground">{peakBucket.calls}</span>{' '}
-          次{peakBucket.bucket !== '—' ? ` · ${peakBucket.bucket}` : ''} · 悬停柱子看单桶明细
+          {t('trendPeak', { calls: peakBucket.calls, bucket: peakBucket.bucket !== '—' ? t('trendPeakBucket', { bucket: peakBucket.bucket }) : '' })}
         </span>
       </div>
       <div className="flex h-32 items-stretch gap-2">
@@ -1338,7 +1337,7 @@ function ConnectivityTrendChart({ series }: { series: LiveConnectivityReport['se
                 <div
                   key={p.bucket}
                   className="flex h-full flex-1 items-end"
-                  data-tooltip={`${p.bucket}：调用 ${p.calls} 次，失败 ${p.errors} 次，错误率 ${fmtPct(p.errorRate)}`}
+                  data-tooltip={t('trendBucketTooltip', { bucket: p.bucket, calls: p.calls, errors: p.errors, rate: fmtPct(p.errorRate) })}
                 >
                   <div
                     className="relative w-full rounded-t bg-gradient-to-t from-info/20 to-info/55 transition-[filter] duration-200 hover:brightness-110"
@@ -1386,6 +1385,7 @@ function ConnectivityTrendChart({ series }: { series: LiveConnectivityReport['se
 }
 
 function RealtimeThroughputChart({ series }: { series: LiveConnectivityReport['realtimeSeries'] }) {
+  const t = useTranslations('admin.modelMonitorExtra') as unknown as TFn
   const maxTokens = Math.max(1, ...series.map((p) => p.tokens))
   const lastActiveIndex = series.reduce((last, p, idx) => (p.tokens > 0 ? idx : last), -1)
   const totals = series.reduce(
@@ -1400,18 +1400,17 @@ function RealtimeThroughputChart({ series }: { series: LiveConnectivityReport['r
   return (
     <div>
       <div className="mb-1.5 text-size-badge font-medium text-foreground">
-        实时吞吐趋势（最近 30 分钟）
+        {t('rtTitle')}
       </div>
       <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-size-badge text-muted-foreground">
         <span className="inline-flex items-center gap-1">
-          <span className="inline-block h-2 w-2 rounded-sm bg-info/40" /> 每分钟 Token 吞吐
+          <span className="inline-block h-2 w-2 rounded-sm bg-info/40" /> {t('rtPerMinute')}
         </span>
         <span className="inline-flex items-center gap-1">
-          <span className="inline-block h-2 w-2 rounded-sm bg-destructive/70" /> 该分钟有失败调用
+          <span className="inline-block h-2 w-2 rounded-sm bg-destructive/70" /> {t('rtMinuteFailed')}
         </span>
         <span className="ml-auto">
-          最近 30 分钟：调用 {totals.calls} 次 · 失败 {totals.errors} 次 · Token{' '}
-          {fmtTokenCount(totals.tokens)}
+          {t('rtSummary', { calls: totals.calls, errors: totals.errors, tokens: fmtTokenCount(totals.tokens, t) })}
         </span>
       </div>
       {totals.calls === 0 && totals.tokens === 0 ? (
@@ -1453,12 +1452,12 @@ function RealtimeThroughputChart({ series }: { series: LiveConnectivityReport['r
           </span>
           <span className="relative inline-flex items-center gap-1.5 rounded-full border border-line-container bg-shell-panel/85 px-2 py-0.5 text-size-badge text-muted-foreground">
             <LivePulse />
-            <span className="font-medium text-foreground">监听中</span>
+            <span className="font-medium text-foreground">{t('listening')}</span>
             <span className="text-muted-foreground/70">·</span>
-            <span>每 5 秒刷新</span>
+            <span>{t('refreshEvery5s')}</span>
           </span>
           <span className="relative text-size-badge text-muted-foreground">
-            最近 30 分钟暂无业务调用吞吐，发起调用后自动绘制实时柱图
+            {t('rtEmpty')}
           </span>
         </div>
       ) : (
@@ -1474,7 +1473,7 @@ function RealtimeThroughputChart({ series }: { series: LiveConnectivityReport['r
                 <div
                   key={p.bucket}
                   className="flex h-full flex-1 items-end"
-                  data-tooltip={`${p.bucket}：调用 ${p.calls} 次，失败 ${p.errors} 次，错误率 ${fmtPct(p.errorRate)}，Token ${p.tokens.toLocaleString('zh-CN')}，QPS ${fmtRate(p.qps)}，TPS ${fmtRate(p.tps)}`}
+                  data-tooltip={t('rtBucketTooltip', { bucket: p.bucket, calls: p.calls, errors: p.errors, rate: fmtPct(p.errorRate), tokens: p.tokens.toLocaleString('zh-CN'), qps: fmtRate(p.qps), tps: fmtRate(p.tps) })}
                 >
                   <div
                     className={cn(
@@ -1522,13 +1521,14 @@ function RealtimeThroughputChart({ series }: { series: LiveConnectivityReport['r
 
 /** 近 30 分钟每分钟 Token 轨迹：卡片内常驻微柱条 + 扫描光带，无调用时保留监听基线。 */
 function RealtimePulseStrip({ series }: { series: LiveConnectivityReport['realtimeSeries'] }) {
+  const t = useTranslations('admin.modelMonitorExtra') as unknown as TFn
   const maxTokens = Math.max(1, ...series.map((p) => p.tokens))
   const totalTokens = series.reduce((sum, p) => sum + p.tokens, 0)
   return (
     <div
       role="img"
-      aria-label={`近 30 分钟每分钟 Token 吞吐轨迹，合计 ${fmtTokenCount(totalTokens)} Token`}
-      title="近 30 分钟每分钟 Token 吞吐轨迹 · 每 5 秒随数据刷新"
+      aria-label={t('stripAria', { tokens: fmtTokenCount(totalTokens, t) })}
+      title={t('stripTitle')}
       className="relative mt-2 h-2.5 overflow-hidden rounded-sm"
     >
       <div className="flex h-full items-end gap-[2px]">
@@ -1570,6 +1570,7 @@ export function ConnectivityAnalysisPanel({
   connectivity: LiveConnectivityReport
   onSelectModel?: (model: string) => void
 }) {
+  const t = useTranslations('admin.modelMonitorExtra') as unknown as TFn
   const s = connectivity.summary
   const successRate = s.errorRate === null ? null : 1 - s.errorRate
   const last1hSuccess = s.last1h.errorRate === null ? null : 1 - s.last1h.errorRate
@@ -1640,8 +1641,8 @@ export function ConnectivityAnalysisPanel({
   const rt1m = s.realtime1m ?? s.realtime5m
   const liveActive = rt1m.calls > 0 || rt1m.tokens > 0 || realtimeActive
   const lastCallText = s.lastCallAt
-    ? `${fmtAgo(s.lastCallAt)}（${fmtTime(s.lastCallAt)}）`
-    : '窗口内暂无调用'
+    ? `${fmtAgo(s.lastCallAt, t)}（${fmtTime(s.lastCallAt)}）`
+    : t('windowNoCalls')
   const silentNow = s.calls > 0 && s.last1h.calls === 0
   const probeAgeHours = s.testSummary.lastTestedAt
     ? (Date.now() - new Date(s.testSummary.lastTestedAt).getTime()) / 3600_000
@@ -1659,16 +1660,16 @@ export function ConnectivityAnalysisPanel({
         <MonitorTechIcon tone="info" size="sm">
           <Wifi />
         </MonitorTechIcon>
-        <h2 className="text-label font-medium text-foreground">模型连通性动态分析</h2>
+        <h2 className="text-label font-medium text-foreground">{t('connTitle')}</h2>
         <span
           className="inline-flex h-5 w-5 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          data-tooltip="只统计真实业务调用（已排除测试调用）；错误率超过 20% 且样本不少于 3 次的模型标为异常；实时吞吐以近 1 分钟为主指标、近 5 分钟为参考（QPS / RPM / TPS 均为对应时段均值）；生成速度按成功调用的输出 Token ÷（总耗时 − 首字耗时）估算；探测状态来自模型配置最近一次连通性测试，超过 24 小时会标记过期。"
+          data-tooltip={t('connTooltip')}
         >
           <Info className="h-3.5 w-3.5" />
         </span>
         <span className="inline-flex items-center gap-1 rounded-full border border-info/20 bg-info/[0.06] px-1.5 py-px text-size-badge text-info-text">
           <LiveSignalMeter />
-          <span>实时监测</span>
+          <span>{t('realtimeMonitor')}</span>
         </span>
         <span
           className={cn(
@@ -1679,7 +1680,7 @@ export function ConnectivityAnalysisPanel({
                 ? 'bg-muted text-muted-foreground'
                 : 'bg-success/10 text-success-text',
           )}
-          title={`${connectivity.window === 'today' ? '今日' : connectivity.window === '1h' ? '近 1 小时' : connectivity.window === '24h' ? '近 24 小时' : connectivity.window === '7d' ? '近 7 天' : '近 30 天'}窗口评级样本 ${grade.sample} 次（不是实时状态）`}
+          title={t('windowGradeTitle', { window: connectivity.window === 'today' ? t('windowToday') : connectivity.window === '1h' ? t('window1h') : connectivity.window === '24h' ? t('window24h') : connectivity.window === '7d' ? t('window7d') : t('window30d'), sample: grade.sample })}
         >
           {grade.tier === 'poor' || grade.tier === 'fair' ? (
             <span
@@ -1687,8 +1688,7 @@ export function ConnectivityAnalysisPanel({
               className="quant-live-blip h-1.5 w-1.5 rounded-full bg-warning-text"
             />
           ) : null}
-          窗口评级：{GRADE_LABEL[grade.tier]}
-          {grade.score !== null ? `（${grade.score} 分）` : ''}
+          {grade.score !== null ? t('windowGradeScore', { grade: t(GRADE_KEY[grade.tier]), score: grade.score }) : t('windowGrade', { grade: t(GRADE_KEY[grade.tier]) })}
         </span>
         <span
           className={cn(
@@ -1697,23 +1697,23 @@ export function ConnectivityAnalysisPanel({
               ? 'border-warning/30 bg-warning/10 text-warning-text'
               : 'border-line-container bg-muted/30 text-muted-foreground',
           )}
-          title={s.lastCallAt ? `最近调用：${fmtTime(s.lastCallAt)}` : undefined}
+          title={s.lastCallAt ? t('lastCallTitle', { time: fmtTime(s.lastCallAt) }) : undefined}
         >
-          {silentNow ? '当前静默 · 近 1 小时无调用' : liveActive ? '实时有流量' : '低流量监听中'}
-          <span className="opacity-70">· 最近调用 {fmtAgo(s.lastCallAt)}</span>
+          {silentNow ? t('silentBadge') : liveActive ? t('liveTraffic') : t('lowTraffic')}
+          <span className="opacity-70">{t('lastCallAgo', { ago: fmtAgo(s.lastCallAt, t) })}</span>
         </span>
         <div className="ml-auto flex flex-wrap items-center gap-1 text-size-badge">
           <Link
             href="/admin/relay/logs"
             className="inline-flex items-center gap-1 rounded-md border border-line-container px-1.5 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
           >
-            调用日志 <ArrowUpRight className="h-3 w-3" />
+            {t('callLogs')} <ArrowUpRight className="h-3 w-3" />
           </Link>
           <Link
             href="/admin/ai-models"
             className="inline-flex items-center gap-1 rounded-md border border-line-container px-1.5 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
           >
-            模型探测 <ArrowUpRight className="h-3 w-3" />
+            {t('modelProbe')} <ArrowUpRight className="h-3 w-3" />
           </Link>
         </div>
       </div>
@@ -1736,25 +1736,25 @@ export function ConnectivityAnalysisPanel({
               >
                 <ShieldCheck />
               </MonitorTechIcon>
-              <span>窗口质量</span>
+              <span>{t('windowQuality')}</span>
             </div>
             <span className="text-size-badge tabular-nums text-muted-foreground">
-              {s.calls} 次调用
+              {t('callsCount', { calls: s.calls })}
             </span>
           </div>
           <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2">
             <span className={cn('section-title leading-none tabular-nums', successTone)}>
               {fmtPct(successRate)}
             </span>
-            <span className="text-size-badge text-muted-foreground">成功率</span>
+            <span className="text-size-badge text-muted-foreground">{t('successRate')}</span>
             <span className={cn('ml-auto text-size-badge font-medium tabular-nums', errorTone)}>
-              错误率 {fmtPct(s.errorRate)}
+              {t('errorRateValue', { rate: fmtPct(s.errorRate) })}
             </span>
           </div>
           <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5">
-            <InlineStat label="平均延迟" value={fmtLatency(s.avgLatencyMs)} />
-            <InlineStat label="95% 延迟" value={fmtLatency(s.p95LatencyMs)} />
-            <InlineStat label="首字延迟 95%" value={fmtLatency(s.ttftP95Ms)} />
+            <InlineStat label={t('statAvgLatency')} value={fmtLatency(s.avgLatencyMs, t)} />
+            <InlineStat label={t('statP95')} value={fmtLatency(s.p95LatencyMs, t)} />
+            <InlineStat label={t('statTtft')} value={fmtLatency(s.ttftP95Ms, t)} />
           </div>
           <span
             aria-hidden="true"
@@ -1795,7 +1795,7 @@ export function ConnectivityAnalysisPanel({
             <span className={cn('inline-flex', !realtimeActive && 'opacity-50')}>
               <LivePulse />
             </span>
-            <span>实时吞吐（近 1 分钟）</span>
+            <span>{t('rt1mTitle')}</span>
           </div>
           <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2">
             <span
@@ -1812,28 +1812,28 @@ export function ConnectivityAnalysisPanel({
             </span>
           </div>
           <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5">
-            <InlineStat label="近 1 分钟调用" value={`${rt1m.calls} 次`} />
+            <InlineStat label={t('stat1mCalls')} value={t('callsCountUnit', { calls: rt1m.calls })} />
             <InlineStat
-              label="失败"
-              value={`${rt1m.errors} 次`}
+              label={t('statFailed')}
+              value={t('callsCountUnit', { calls: rt1m.errors })}
               tone={rt1m.errors > 0 ? 'warn' : 'muted'}
             />
             <InlineStat
-              label="Token"
-              value={fmtTokenCount(rt1m.tokens)}
+              label={t('statToken')}
+              value={fmtTokenCount(rt1m.tokens, t)}
               tone={rt1m.tokens > 0 ? 'default' : 'muted'}
             />
             <InlineStat
-              label="近 5 分钟"
-              value={`${s.realtime5m.calls} 次 · ${fmtTokenCount(s.realtime5m.tokens)} Token`}
+              label={t('stat5m')}
+              value={t('last5mVal', { calls: s.realtime5m.calls, tokens: fmtTokenCount(s.realtime5m.tokens, t) })}
               tone="muted"
             />
             {silentNow ? (
               <span className="text-size-badge text-warning-text">
-                当前静默 · 最近调用 {fmtAgo(s.lastCallAt)}
+                {t('silenceShort', { ago: fmtAgo(s.lastCallAt, t) })}
               </span>
             ) : !liveActive ? (
-              <span className="text-size-badge text-muted-foreground">正在监听，暂无实时调用</span>
+              <span className="text-size-badge text-muted-foreground">{t('listeningNoCalls')}</span>
             ) : null}
           </div>
           <RealtimePulseStrip series={connectivity.realtimeSeries ?? []} />
@@ -1844,32 +1844,31 @@ export function ConnectivityAnalysisPanel({
               <MonitorTechIcon tone="info" size="xs">
                 <Cpu />
               </MonitorTechIcon>
-              <span>Token 与生成</span>
+              <span>{t('tokenGen')}</span>
             </div>
             <span className="min-w-0 flex-1 text-right text-size-badge leading-tight tabular-nums text-muted-foreground">
-              平均生成{' '}
-              {s.avgGenerationTps === null ? '—' : `${fmtRate(s.avgGenerationTps, 1)} Token/秒`}
+              {t('avgGen', { value: s.avgGenerationTps === null ? '—' : t('tokenPerSec', { value: fmtRate(s.avgGenerationTps, 1) }) })}
             </span>
           </div>
           <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2">
             <span className="section-title leading-none tabular-nums">
-              {fmtTokenCount(s.tokens)}
+              {fmtTokenCount(s.tokens, t)}
             </span>
-            <span className="text-size-badge text-muted-foreground">窗口 Token</span>
+            <span className="text-size-badge text-muted-foreground">{t('windowToken')}</span>
           </div>
           <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5">
-            <InlineStat label="输入" value={fmtTokenCount(s.promptTokens)} tone="muted" />
-            <InlineStat label="输出" value={fmtTokenCount(s.completionTokens)} tone="muted" />
+            <InlineStat label={t('statInput')} value={fmtTokenCount(s.promptTokens, t)} tone="muted" />
+            <InlineStat label={t('statOutput')} value={fmtTokenCount(s.completionTokens, t)} tone="muted" />
           </div>
           <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5">
-            <InlineStat label="活跃模型" value={`${s.activeModels}`} />
+            <InlineStat label={t('statActiveModels')} value={`${s.activeModels}`} />
             <InlineStat
-              label="异常模型"
+              label={t('statDegraded')}
               value={`${s.degradedModels}`}
               tone={s.degradedModels > 0 ? 'bad' : 'default'}
             />
             <InlineStat
-              label="有错误模型"
+              label={t('statErrorModels')}
               value={`${s.errorModels}`}
               tone={s.errorModels > 0 ? 'warn' : 'default'}
             />
@@ -1906,50 +1905,50 @@ export function ConnectivityAnalysisPanel({
             >
               <Radar />
             </MonitorTechIcon>
-            <span>近况与探测</span>
+            <span>{t('recentProbe')}</span>
           </div>
           <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2">
             <span className={cn('section-title leading-none tabular-nums', last1hTone)}>
               {fmtPct(s.last1h.errorRate)}
             </span>
-            <span className="text-size-badge text-muted-foreground">近 1 小时错误率</span>
+            <span className="text-size-badge text-muted-foreground">{t('last1hErr')}</span>
             <span className="ml-auto text-size-badge tabular-nums text-muted-foreground">
-              成功 {fmtPct(last1hSuccess)}
+              {t('successPct', { rate: fmtPct(last1hSuccess) })}
             </span>
           </div>
           <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5">
             <InlineStat
-              label="较前 1 小时"
+              label={t('vsPrevHour')}
               value={
                 s.errorRateDelta === null
-                  ? '无可比基数'
-                  : `${s.errorRateDelta >= 0 ? '+' : ''}${(s.errorRateDelta * 100).toFixed(1)} 个百分点`
+                  ? t('noBase')
+                  : t('ppDelta', { value: `${s.errorRateDelta >= 0 ? '+' : ''}${(s.errorRateDelta * 100).toFixed(1)}` })
               }
               tone={s.errorRateDelta !== null && s.errorRateDelta >= 0.1 ? 'warn' : 'muted'}
             />
             <InlineStat
-              label="近 1 小时 Token"
-              value={`${fmtTokenCount(s.last1h.tokens)}（${s.last1h.calls} 次调用）`}
+              label={t('last1hToken')}
+              value={t('last1hTokenVal', { tokens: fmtTokenCount(s.last1h.tokens, t), calls: s.last1h.calls })}
               tone="muted"
             />
-            <InlineStat label="前 1 小时" value={`${s.previous1h.calls} 次`} tone="muted" />
+            <InlineStat label={t('prevHour')} value={t('statsCountCalls', { calls: s.previous1h.calls })} tone="muted" />
           </div>
           <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5">
             <InlineStat
-              label="公开探测"
-              value={`通过 ${s.testSummary.pass} · 失败 ${s.testSummary.fail} · 未测 ${s.testSummary.never}`}
+              label={t('publicProbe')}
+              value={t('probeSummary', { pass: s.testSummary.pass, fail: s.testSummary.fail, never: s.testSummary.never })}
               tone={s.testSummary.fail > 0 ? 'warn' : 'default'}
             />
             <InlineStat
-              label="最近探测"
+              label={t('lastProbe')}
               value={
                 probeStale
-                  ? `${fmtTime(s.testSummary.lastTestedAt)} · 已过期 ${fmtAgo(s.testSummary.lastTestedAt)}`
+                  ? t('probeStale', { time: fmtTime(s.testSummary.lastTestedAt), ago: fmtAgo(s.testSummary.lastTestedAt, t) })
                   : fmtTime(s.testSummary.lastTestedAt)
               }
               tone={probeStale ? 'warn' : 'muted'}
             />
-            <InlineStat label="最近调用" value={lastCallText} tone="muted" />
+            <InlineStat label={t('lastCall')} value={lastCallText} tone="muted" />
           </div>
           <span
             aria-hidden="true"
@@ -1975,7 +1974,7 @@ export function ConnectivityAnalysisPanel({
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 border-b border-line-container px-3 py-1.5 text-size-badge">
-        <span className="text-muted-foreground">错误分类</span>
+        <span className="text-muted-foreground">{t('errCategory')}</span>
         <span
           aria-hidden="true"
           className="relative flex h-1.5 w-16 shrink-0 items-stretch gap-px overflow-hidden rounded-full bg-muted/60 min-[520px]:w-20"
@@ -1991,7 +1990,7 @@ export function ConnectivityAnalysisPanel({
             : null}
           <span className="quant-live-agent-scan pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-foreground/25 to-transparent [animation-duration:4.8s]" />
         </span>
-        {ERROR_KIND_LABEL.map(({ key, label }) => (
+        {ERROR_KIND_LABEL.map(({ key, labelKey }) => (
           <span
             key={key}
             className={cn(
@@ -2005,12 +2004,12 @@ export function ConnectivityAnalysisPanel({
                 className={cn('h-1.5 w-1.5 rounded-full', ERROR_KIND_TONE[key])}
               />
             ) : null}
-            {label} <span className="tabular-nums">{s.errorBreakdown[key]}</span>
+            {t(labelKey)} <span className="tabular-nums">{s.errorBreakdown[key]}</span>
           </span>
         ))}
         {s.retryableErrors > 0 ? (
           <span className="ml-auto text-muted-foreground">
-            可重试 <span className="tabular-nums text-foreground">{s.retryableErrors}</span> 次
+            {t('retryable', { count: s.retryableErrors })}
           </span>
         ) : null}
       </div>
@@ -2032,9 +2031,9 @@ export function ConnectivityAnalysisPanel({
             <MonitorTechIcon tone="success" size="xs">
               <TrendingUp />
             </MonitorTechIcon>
-            <span className="shrink-0 text-label font-medium text-foreground">趋势图表</span>
+            <span className="shrink-0 text-label font-medium text-foreground">{t('trendTitle')}</span>
             <span className="hidden truncate text-size-badge text-muted-foreground sm:inline">
-              最近 30 分钟实时吞吐 · 窗口调用趋势
+              {t('trendSub')}
             </span>
           </button>
           {trendOpen ? (
@@ -2049,7 +2048,7 @@ export function ConnectivityAnalysisPanel({
                     : 'text-muted-foreground hover:text-foreground',
                 )}
               >
-                实时吞吐 30 分钟
+                {t('tabRealtime')}
               </button>
               <button
                 type="button"
@@ -2061,7 +2060,7 @@ export function ConnectivityAnalysisPanel({
                     : 'text-muted-foreground hover:text-foreground',
                 )}
               >
-                窗口调用趋势
+                {t('tabWindow')}
               </button>
             </div>
           ) : null}
@@ -2074,7 +2073,7 @@ export function ConnectivityAnalysisPanel({
               <ConnectivityTrendChart series={connectivity.series} />
             ) : (
               <div className="rounded-md border border-line-container px-3 py-4 text-center text-size-caption text-muted-foreground">
-                当前窗口暂无调用遥测；发起业务调用后每 5 秒自动刷新趋势。
+                {t('trendEmpty')}
               </div>
             )}
           </div>
@@ -2083,48 +2082,48 @@ export function ConnectivityAnalysisPanel({
 
       {connectivity.rows.length === 0 ? (
         <div className="px-3 py-8 text-center text-label text-muted-foreground">
-          当前窗口暂无模型调用记录
+          {t('connEmpty')}
         </div>
       ) : (
         <>
           <TableFilterBar
             query={query}
             onQueryChange={setQuery}
-            placeholder="搜索模型、渠道或错误…"
+            placeholder={t('searchModelChannelError')}
             shown={visibleRows.length}
             total={connectivity.rows.length}
           >
             <span className="hidden text-size-badge text-muted-foreground lg:inline">
-              按异常优先
+              {t('sortErrorFirst')}
             </span>
             <TableFilterChip
               active={scope === 'all'}
-              label="全部"
+              label={t('commonAll')}
               count={connectivity.rows.length}
               onClick={() => setScope('all')}
             />
             <TableFilterChip
               active={scope === 'degraded'}
-              label="仅异常"
+              label={t('filterOnlyDegraded')}
               count={degradedCount}
               onClick={() => setScope('degraded')}
             />
             <TableFilterChip
               active={scope === 'error'}
-              label="有错误"
+              label={t('filterError')}
               count={errorCount}
               onClick={() => setScope('error')}
             />
             <TableFilterChip
               active={scope === 'probe_fail'}
-              label="探测失败"
+              label={t('filterProbeFail')}
               count={probeFailCount}
               onClick={() => setScope('probe_fail')}
             />
           </TableFilterBar>
           {visibleRows.length === 0 ? (
             <div className="px-3 py-8 text-center text-label text-muted-foreground">
-              没有符合当前筛选条件的模型
+              {t('commonFilterEmpty')}
             </div>
           ) : (
             <>
@@ -2132,12 +2131,12 @@ export function ConnectivityAnalysisPanel({
                 <AdminTable className="w-full min-w-[760px] text-left text-label">
                   <thead className="sticky top-0 z-10 bg-muted text-size-badge text-muted-foreground">
                     <tr>
-                      <th className="px-2 py-1.5 font-normal">模型 / 来源</th>
-                      <th className="px-2 py-1.5 text-right font-normal">调用 / 成功率</th>
-                      <th className="px-2 py-1.5 text-right font-normal">Token / 吞吐</th>
-                      <th className="px-2 py-1.5 text-right font-normal">延迟 / 生成速度</th>
-                      <th className="px-2 py-1.5 font-normal">探测 / 最近错误</th>
-                      <th className="w-8 px-1 py-1.5 font-normal" aria-label="详情" />
+                      <th className="px-2 py-1.5 font-normal">{t('colModelSource')}</th>
+                      <th className="px-2 py-1.5 text-right font-normal">{t('colCallsSuccess')}</th>
+                      <th className="px-2 py-1.5 text-right font-normal">{t('colTokenThroughput')}</th>
+                      <th className="px-2 py-1.5 text-right font-normal">{t('colLatencyGen')}</th>
+                      <th className="px-2 py-1.5 font-normal">{t('colProbeError')}</th>
+                      <th className="w-8 px-1 py-1.5 font-normal" aria-label={t('details')} />
                     </tr>
                   </thead>
                   <tbody>
@@ -2183,7 +2182,7 @@ export function ConnectivityAnalysisPanel({
                                     type="button"
                                     onClick={() => onSelectModel(r.model)}
                                     className="break-words text-left font-mono text-size-caption leading-tight text-foreground underline-offset-2 transition-colors hover:text-info-text hover:underline"
-                                    title={`${r.model} · 点击查看经营详情`}
+                                    title={t('modelDetailTitle', { model: r.model })}
                                   >
                                     {r.model}
                                   </button>
@@ -2208,10 +2207,10 @@ export function ConnectivityAnalysisPanel({
                                       : 'bg-muted text-muted-foreground',
                                   )}
                                 >
-                                  {r.source === 'relay' ? '网关计费' : '平台网关'}
+                                  {r.source === 'relay' ? t('sourceRelay') : t('sourceGateway')}
                                 </span>
                                 <span className={cn('shrink-0 rounded px-1 py-0.5', gradeTone)}>
-                                  {GRADE_LABEL[r.grade.tier]}
+                                  {t(GRADE_KEY[r.grade.tier])}
                                 </span>
                                 <span
                                   className="min-w-0 truncate"
@@ -2224,32 +2223,32 @@ export function ConnectivityAnalysisPanel({
                               </div>
                             </td>
                             <td className="w-[116px] whitespace-nowrap px-2 py-1.5 text-right align-top tabular-nums">
-                              <div>{r.calls} 次</div>
+                              <div>{t('callsCountUnit', { calls: r.calls })}</div>
                               <div className={cn('text-size-badge', rowSuccessTone)}>
-                                成功 {fmtPct(rowSuccess)}
+                                {t('rowSuccess', { rate: fmtPct(rowSuccess) })}
                               </div>
                               <div className={cn('text-size-badge', rowErrorTone)}>
-                                错误 {fmtPct(r.errorRate)}（{r.errors}）
+                                {t('rowError', { rate: fmtPct(r.errorRate), errors: r.errors })}
                               </div>
                             </td>
                             <td
                               className="w-[120px] whitespace-nowrap px-2 py-1.5 text-right align-top tabular-nums"
-                              data-tooltip={`输入 ${r.promptTokens.toLocaleString('zh-CN')} Token · 输出 ${r.completionTokens.toLocaleString('zh-CN')} Token · 最近 5 分钟 ${r.fiveMinVolume.toLocaleString('zh-CN')} Token`}
+                              data-tooltip={t('tokenTooltip', { prompt: r.promptTokens.toLocaleString('zh-CN'), completion: r.completionTokens.toLocaleString('zh-CN'), five: r.fiveMinVolume.toLocaleString('zh-CN') })}
                             >
-                              <div>{fmtTokenCount(r.tokens)} Token</div>
+                              <div>{fmtTokenCount(r.tokens, t)} Token</div>
                               <div className="text-size-badge text-muted-foreground">
-                                5 分钟 TPS {fmtRate(r.tps5m)}
+                                {t('tps5m', { rate: fmtRate(r.tps5m) })}
                               </div>
                             </td>
                             <td className="w-[184px] whitespace-nowrap px-2 py-1.5 text-right align-top tabular-nums">
                               <div>
-                                平均 {fmtLatency(r.avgLatencyMs)} · 95% {fmtLatency(r.p95LatencyMs)}
+                                {t('latencyLine', { avg: fmtLatency(r.avgLatencyMs, t), p95: fmtLatency(r.p95LatencyMs, t) })}
                               </div>
                               <div className="whitespace-nowrap text-size-badge text-muted-foreground">
-                                生成{' '}
+                                {t('genLabel')}{' '}
                                 {r.generationTps === null
                                   ? '—'
-                                  : `${fmtRate(r.generationTps, 1)} Token/秒`}
+                                  : t('tokenPerSec', { value: fmtRate(r.generationTps, 1) })}
                               </div>
                             </td>
                             <td className="w-[150px] max-w-[170px] px-2 py-1.5 align-top">
@@ -2266,10 +2265,10 @@ export function ConnectivityAnalysisPanel({
                                       className="quant-live-blip h-1.5 w-1.5 rounded-full bg-danger-text"
                                     />
                                   ) : null}
-                                  {test.label}
+                                  {t(test.labelKey)}
                                 </span>
                                 <span className="text-muted-foreground">
-                                  {r.lastTestedAt ? fmtTime(r.lastTestedAt) : '无记录'}
+                                  {r.lastTestedAt ? fmtTime(r.lastTestedAt) : t('noRecord')}
                                 </span>
                               </div>
                               {r.lastError ? (
@@ -2282,7 +2281,7 @@ export function ConnectivityAnalysisPanel({
                                 </div>
                               ) : (
                                 <div className="mt-0.5 text-size-badge text-muted-foreground">
-                                  无错误
+                                  {t('noError')}
                                 </div>
                               )}
                             </td>
@@ -2291,7 +2290,7 @@ export function ConnectivityAnalysisPanel({
                                 type="button"
                                 onClick={() => setExpandedRow(expanded ? null : rowKey)}
                                 aria-expanded={expanded}
-                                aria-label={`${expanded ? '收起' : '展开'} ${r.model} 详情`}
+                                aria-label={t('detailToggleAria', { action: expanded ? t('collapse') : t('expand'), model: r.model })}
                                 className="inline-flex h-6 w-6 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                               >
                                 <ChevronDown
@@ -2307,21 +2306,21 @@ export function ConnectivityAnalysisPanel({
                             <tr className="quant-live-log-in border-t border-line-container/40 bg-muted/15">
                               <td colSpan={6} className="px-3 py-2">
                                 <div className="grid gap-x-4 gap-y-1 [grid-template-columns:repeat(auto-fit,minmax(180px,1fr))]">
-                                  <InlineStat label="调用占比" value={fmtPct(r.callShare)} />
+                                  <InlineStat label={t('detailCallShare')} value={fmtPct(r.callShare)} />
                                   <InlineStat
-                                    label="首字延迟 95%"
-                                    value={fmtLatency(r.ttftP95Ms)}
+                                    label={t('statTtft')}
+                                    value={fmtLatency(r.ttftP95Ms, t)}
                                   />
                                   <InlineStat
-                                    label="窗口 Token"
-                                    value={`入 ${fmtTokenCount(r.promptTokens)} / 出 ${fmtTokenCount(r.completionTokens)}`}
+                                    label={t('detailWindowToken')}
+                                    value={t('detailTokenSplit', { prompt: fmtTokenCount(r.promptTokens, t), completion: fmtTokenCount(r.completionTokens, t) })}
                                   />
                                   <InlineStat
-                                    label="最近 5 分钟"
-                                    value={`${fmtTokenCount(r.fiveMinVolume)} Token（TPS ${fmtRate(r.tps5m)}）`}
+                                    label={t('stat5m')}
+                                    value={t('detailLast5mVal', { tokens: fmtTokenCount(r.fiveMinVolume, t), tps: fmtRate(r.tps5m) })}
                                   />
                                   <div className="min-w-0 text-size-badge">
-                                    <span className="text-muted-foreground">错误分类</span>
+                                    <span className="text-muted-foreground">{t('errCategory')}</span>
                                     {r.errors > 0 ? (
                                       <div className="mt-1 flex flex-wrap items-center gap-1.5">
                                         <span
@@ -2342,21 +2341,21 @@ export function ConnectivityAnalysisPanel({
                                           <span className="quant-live-agent-scan pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-foreground/25 to-transparent [animation-duration:4.8s]" />
                                         </span>
                                         <span className="break-words font-medium tabular-nums text-foreground">
-                                          {errorSummary(r.errorBreakdown)}
+                                          {errorSummary(r.errorBreakdown, t)}
                                         </span>
                                       </div>
                                     ) : (
                                       <div className="mt-0.5 font-medium text-muted-foreground">
-                                        无错误
+                                        {t('noError')}
                                       </div>
                                     )}
                                   </div>
-                                  <InlineStat label="最近调用" value={fmtTime(r.lastCallAt)} />
+                                  <InlineStat label={t('lastCall')} value={fmtTime(r.lastCallAt)} />
                                   <span className="col-span-full text-size-badge">
-                                    <span className="text-muted-foreground">最近错误：</span>
+                                    <span className="text-muted-foreground">{t('lastErrorLabel')}</span>
                                     {r.lastError
                                       ? `${r.lastHttpStatus ? `HTTP ${r.lastHttpStatus} · ` : ''}${r.lastError}`
-                                      : '无'}
+                                      : t('none')}
                                   </span>
                                 </div>
                               </td>
@@ -2375,7 +2374,7 @@ export function ConnectivityAnalysisPanel({
                     onClick={() => setShowAll((v) => !v)}
                     className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                   >
-                    {showAll ? '收起列表' : `展开全部 ${visibleRows.length} 条`}
+                    {showAll ? t('commonCollapseList') : t('commonExpandAll', { count: visibleRows.length })}
                     <ChevronDown
                       className={cn('h-3 w-3 transition-transform', showAll && 'rotate-180')}
                     />

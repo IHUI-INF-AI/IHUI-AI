@@ -415,8 +415,8 @@ export function ModelDetailDrawer({
                   />
                   <MetricBox
                     label={t('latencyLabel')}
-                    value={`${fmtLatency(conn.avgLatencyMs)} / ${fmtLatency(conn.p95LatencyMs)}`}
-                    hint={t('ttftHint', { value: fmtLatency(conn.ttftP95Ms) })}
+                    value={`${fmtLatency(conn.avgLatencyMs, t)} / ${fmtLatency(conn.p95LatencyMs, t)}`}
+                    hint={t('ttftHint', { value: fmtLatency(conn.ttftP95Ms, t) })}
                   />
                   <MetricBox
                     label={t('generationSpeed')}
@@ -429,7 +429,7 @@ export function ModelDetailDrawer({
                   />
                   <MetricBox
                     label={t('lastCall')}
-                    value={fmtAgo(conn.lastCallAt)}
+                    value={fmtAgo(conn.lastCallAt, t)}
                     hint={conn.lastCallAt ? fmtTime(conn.lastCallAt) : t('noCallsInWindow')}
                   />
                 </div>
