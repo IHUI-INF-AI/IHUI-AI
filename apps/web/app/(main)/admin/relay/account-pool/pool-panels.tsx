@@ -403,6 +403,10 @@ export function ProxyPoolPanel() {
 }
 
 export function ModelCatalogPanel() {
+  const t = useTranslations('admin.modelCatalogPanel') as unknown as (
+    key: string,
+    values?: Record<string, string | number>,
+  ) => string
   const locale = useLocale()
   const qc = useQueryClient()
   const { confirm, ConfirmDialogRenderer } = useConfirm()
@@ -433,7 +437,7 @@ export function ModelCatalogPanel() {
 
   React.useEffect(() => {
     if (isError && error) {
-      toast.error(`模型目录加载失败:${toFriendlyOr(error, '未知错误')}`)
+      toast.error(t('loadError', { msg: toFriendlyOr(error, t('unknownError')) }))
     }
   }, [isError, error])
 
@@ -451,12 +455,12 @@ export function ModelCatalogPanel() {
       return unwrapApiResult(r)
     },
     onSuccess: () => {
-      toast.success('已新增模型别名')
+      toast.success(t('aliasAdded'))
       setCreateOpen(false)
       setForm({ providerCode: '', alias: '', upstreamModel: '', displayName: '' })
       invalidate()
     },
-    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '新增模型别名失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('addAliasFailed')),
   })
 
   const deleteMut = useMutation({
@@ -467,22 +471,22 @@ export function ModelCatalogPanel() {
       return unwrapApiResult(r)
     },
     onSuccess: () => {
-      toast.success('已删除模型别名')
+      toast.success(t('aliasDeleted'))
       invalidate()
     },
-    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '删除模型别名失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('deleteAliasFailed')),
   })
 
   const submitCreate = (e: React.FormEvent) => {
     e.preventDefault()
     if (!form.providerCode) {
-      toast.error('请选择平台')
+      toast.error(t('selectProviderRequired'))
       return
     }
     const alias = form.alias.trim()
     const upstreamModel = form.upstreamModel.trim()
     if (!alias || !upstreamModel) {
-      toast.error('别名与上游模型必填')
+      toast.error(t('aliasUpstreamRequired'))
       return
     }
     const body: Record<string, unknown> = {
@@ -498,12 +502,12 @@ export function ModelCatalogPanel() {
   const catalogColumns: Column<ModelCatalogRow>[] = [
     {
       key: 'providerCode',
-      title: '平台',
+      title: t('colProvider'),
       render: (m) => <span className="text-label">{m.providerCode ?? '-'}</span>,
     },
     {
       key: 'alias',
-      title: '别名',
+      title: t('colAlias'),
       render: (m) => (
         <Tooltip content={m.alias ?? undefined}>
           <span className="block max-w-[14rem] truncate font-mono text-label">
@@ -514,7 +518,7 @@ export function ModelCatalogPanel() {
     },
     {
       key: 'upstreamModel',
-      title: '上游模型',
+      title: t('colUpstream'),
       render: (m) => (
         <Tooltip content={m.upstreamModel ?? undefined}>
           <span className="block max-w-[16rem] truncate font-mono text-label">
@@ -525,7 +529,7 @@ export function ModelCatalogPanel() {
     },
     {
       key: 'displayName',
-      title: '显示名',
+      title: t('colDisplayName'),
       render: (m) => (
         <Tooltip content={m.displayName ?? undefined}>
           <span className="block max-w-[14rem] truncate text-label">{m.displayName ?? '-'}</span>
@@ -534,7 +538,7 @@ export function ModelCatalogPanel() {
     },
     {
       key: 'enabled',
-      title: '启用',
+      title: t('colEnabled'),
       render: (m) => (
         <Badge
           variant="outline"
@@ -544,13 +548,13 @@ export function ModelCatalogPanel() {
               : 'border-transparent bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
           }
         >
-          {m.enabled === false ? '已停用' : '已启用'}
+          {m.enabled === false ? t('disabled') : t('enabled')}
         </Badge>
       ),
     },
     {
       key: 'createdAt',
-      title: '创建时间',
+      title: t('colCreatedAt'),
       render: (m) => (
         <span className="text-label text-muted-foreground">
           {m.createdAt ? fmt.format(new Date(m.createdAt)) : '-'}
@@ -559,11 +563,11 @@ export function ModelCatalogPanel() {
     },
     {
       key: 'actions',
-      title: '操作',
+      title: t('colActions'),
       align: 'right',
       render: (m) => (
         <div className="flex items-center justify-end gap-1">
-          <Tooltip content="删除别名">
+          <Tooltip content={t('deleteAlias')}>
             <span className="inline-flex">
               <RowDeleteButton
                 size="sm"
@@ -571,7 +575,7 @@ export function ModelCatalogPanel() {
                 disabled={deleteMut.isPending}
                 onClick={() => {
                   void confirm({
-                    title: `删除别名 "${m.alias ?? m.id}"?`,
+                    title: t('deleteAliasTitle', { name: m.alias ?? m.id }),
                     variant: 'destructive',
                   }).then((ok) => {
                     if (ok) deleteMut.mutate(m.id)
@@ -591,11 +595,11 @@ export function ModelCatalogPanel() {
     <>
       <div className="flex flex-wrap items-center gap-2">
         <Select value={provider || 'all'} onValueChange={(v) => setProvider(v === 'all' ? '' : v)}>
-          <SelectTrigger className={selectClass} aria-label="平台">
+          <SelectTrigger className={selectClass} aria-label={t('colProvider')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">全部平台</SelectItem>
+            <SelectItem value="all">{t('allProviders')}</SelectItem>
             {PROVIDER_OPTIONS.map((p) => (
               <SelectItem key={p} value={p}>
                 {p}
@@ -605,11 +609,11 @@ export function ModelCatalogPanel() {
         </Select>
         <Button variant="outline" onClick={() => refetch()} disabled={isFetching}>
           <RefreshCw className={`h-4 w-4 ${isFetching ? 'animate-spin' : ''}`} />
-          刷新
+          {t('refresh')}
         </Button>
         <Button onClick={() => setCreateOpen(true)}>
           <Plus className="h-4 w-4" />
-          新增别名
+          {t('addAlias')}
         </Button>
       </div>
 
@@ -618,28 +622,28 @@ export function ModelCatalogPanel() {
         data={rows}
         rowKey={(m) => m.id}
         loading={isLoading}
-        errorState={isError ? `加载失败:${toFriendlyOr(error, '未知错误')}` : undefined}
-        emptyState="暂无模型别名"
+        errorState={isError ? t('loadFailed', { msg: toFriendlyOr(error, t('unknownError')) }) : undefined}
+        emptyState={t('empty')}
       />
 
       <Dialog open={createOpen} onOpenChange={(o) => !o && setCreateOpen(false)}>
         <DialogContent>
           <form onSubmit={submitCreate} className="space-y-4">
             <DialogHeader>
-              <DialogTitle>新增模型别名</DialogTitle>
+              <DialogTitle>{t('addModelAlias')}</DialogTitle>
             </DialogHeader>
             <div className="space-y-2">
-              <Label>平台</Label>
+              <Label>{t('colProvider')}</Label>
               <Select
                 value={form.providerCode || 'none'}
                 onValueChange={(v) => v !== 'none' && setForm({ ...form, providerCode: v })}
               >
-                <SelectTrigger aria-label="模型平台">
-                  <SelectValue placeholder="选择平台" />
+                <SelectTrigger aria-label={t('modelPlatformAria')}>
+                  <SelectValue placeholder={t('selectProvider')} />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none" disabled>
-                    选择平台
+                    {t('selectProvider')}
                   </SelectItem>
                   {PROVIDER_OPTIONS.map((p) => (
                     <SelectItem key={p} value={p}>
@@ -651,42 +655,42 @@ export function ModelCatalogPanel() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-2">
-                <Label htmlFor="m-alias">对外别名</Label>
+                <Label htmlFor="m-alias">{t('externalAlias')}</Label>
                 <Input
                   id="m-alias"
                   value={form.alias}
                   onChange={(e) => setForm({ ...form, alias: e.target.value })}
-                  placeholder="如 kimi-k2"
+                  placeholder={t('aliasPlaceholder')}
                   required
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="m-upstream">上游模型</Label>
+                <Label htmlFor="m-upstream">{t('colUpstream')}</Label>
                 <Input
                   id="m-upstream"
                   value={form.upstreamModel}
                   onChange={(e) => setForm({ ...form, upstreamModel: e.target.value })}
-                  placeholder="如 kimi-k2-0905-preview"
+                  placeholder={t('upstreamPlaceholder')}
                   required
                 />
               </div>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="m-display">显示名(可选)</Label>
+              <Label htmlFor="m-display">{t('displayNameOptional')}</Label>
               <Input
                 id="m-display"
                 value={form.displayName}
                 onChange={(e) => setForm({ ...form, displayName: e.target.value })}
-                placeholder="管理面/目录回显名称"
+                placeholder={t('displayNamePlaceholder')}
               />
             </div>
             <DialogFooter>
               <Button type="button" variant="tertiary" onClick={() => setCreateOpen(false)}>
-                取消
+                {t('cancel')}
               </Button>
               <Button type="submit" disabled={createMut.isPending}>
                 {createMut.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-                保存
+                {t('save')}
               </Button>
             </DialogFooter>
           </form>
