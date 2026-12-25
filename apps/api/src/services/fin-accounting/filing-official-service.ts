@@ -849,7 +849,7 @@ export async function openTaxSession(userId?: string | null): Promise<CdpSession
     if (ensured.loginState === false) {
       const message = ensured.vaultFound
         ? ensured.vaultState === 'reauth_required'
-          ? `管理员号池的电子税务局会话已标记失效，后台正在自动续期；请稍后重试，若持续失效需重新登录一次${ensured.vaultReason ? `（${ensured.vaultReason}）` : ''}`
+          ? `管理员号池的电子税务局会话已失效，自动保活暂不能恢复登录态；请保持智汇AI桌面端在线，在内置浏览器打开 ${TAX_HOME_URL} 完成一次企业登录后再重试${ensured.vaultReason ? `（${ensured.vaultReason}）` : ''}`
           : `已自动用管理员号池保活会话补种登录态，但电子税务局页面仍未进入业务页${ensured.vaultReason ? `（${ensured.vaultReason}）` : ''}，请稍后重试或检查号池状态。`
         : '电子税务局当前停在登录页，管理员号池也没有可用登录态；请完成一次企业登录以恢复号池保活。'
       throw new AppError(message, 409, 'FILING_OFFICIAL_SESSION_MISSING')
