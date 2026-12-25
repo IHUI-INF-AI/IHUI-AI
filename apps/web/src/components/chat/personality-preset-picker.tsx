@@ -125,7 +125,7 @@ export function PersonalityPresetPicker({
             data-testid={`${testIdPrefix}-${id}`}
             onClick={() => onChange(item.prompt)}
             className={cn(
-              'rounded-lg border px-2.5 py-2 text-left transition-colors',
+              'rounded-md border px-2.5 py-2 text-left transition-colors',
               'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
               selected
                 ? 'border-line-selected bg-accent text-foreground'

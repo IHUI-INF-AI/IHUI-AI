@@ -55,14 +55,14 @@ const getArg = (name) => {
   const a = argv[i]
   return a.includes('=') ? a.slice(a.indexOf('=') + 1) : argv[i + 1]
 }
-const KNOWN = new Set(['--keys', '--target', '--apply', '--dry-run'])
+const KNOWN = new Set(['--keys', '--target', '--apply', '--dry-run', '--zh-only'])
 const VALUE_ARGS = new Set(['--keys', '--target'])
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i]
   const head = a.split('=')[0]
   if (!KNOWN.has(head)) {
     console.error(
-      `❌ 未识别的参数: ${JSON.stringify(a)}(可用: --keys <file> --target=web --apply --dry-run)`,
+      `❌ 未识别的参数: ${JSON.stringify(a)}(可用: --keys <file> --target=web --apply --dry-run --zh-only)`,
     )
     process.exit(2)
   }
@@ -99,11 +99,30 @@ if (!entries.length) {
   console.log('[i18n-add-keys] 载荷为空,无需写入')
   process.exit(0)
 }
+const zhOnly = argv.includes('--zh-only')
 for (const [key, rec] of entries) {
-  for (const l of LOCALES) {
-    if (typeof rec?.[l] !== 'string' || !rec[l]) {
-      console.error(`❌ 键 ${key} 缺语言 ${l}(五语言必须齐备)`)
+  if (!rec || typeof rec !== 'object' || Array.isArray(rec)) {
+    console.error(`❌ 键 ${key} 的译文记录不是对象`)
+    process.exit(2)
+  }
+  if (zhOnly) {
+    if (typeof rec['zh-CN'] !== 'string' || !rec['zh-CN']) {
+      console.error(`❌ 键 ${key} 缺 zh-CN 源文（--zh-only 仍要求基准语言齐备）`)
       process.exit(2)
+    }
+    for (const l of LOCALES) {
+      if (l === 'zh-CN') continue
+      if (rec[l] !== undefined && (typeof rec[l] !== 'string' || !rec[l])) {
+        console.error(`❌ 键 ${key} 的 ${l} 若提供必须是非空字符串（不填则留给 i18n-sync 异步补齐）`)
+        process.exit(2)
+      }
+    }
+  } else {
+    for (const l of LOCALES) {
+      if (typeof rec?.[l] !== 'string' || !rec[l]) {
+        console.error(`❌ 键 ${key} 缺语言 ${l}(五语言必须齐备；只写 zh-CN 请加 --zh-only)`)
+        process.exit(2)
+      }
     }
   }
 }
@@ -264,12 +283,17 @@ for (const locale of LOCALES) {
     report.failed.push(`${locale}: 文件不存在 ${file}`)
     continue
   }
+  // --zh-only：未提供的目标语种整份文件都不碰，避免写入占位值；其余语种由 i18n-sync 异步补齐。
+  const localeEntries = zhOnly
+    ? entries.filter(([, rec]) => typeof rec?.[locale] === 'string' && rec[locale])
+    : entries
+  if (zhOnly && localeEntries.length === 0) continue
   let text = fs.readFileSync(file, 'utf8')
   const textBefore = text
   let localWritten = 0
   const pretty = text.includes('\n')
 
-  for (const [fullKey, rec] of entries) {
+  for (const [fullKey, rec] of localeEntries) {
     const segs = fullKey.split('.')
     const value = rec[locale]
     // 逐段下钻到命名空间;缺任何一段就在最近的已存在父节点末尾把整条路径造出来
@@ -354,8 +378,16 @@ if (argv.includes('--apply') && !process.exitCode) {
 
 const mode = argv.includes('--apply') ? 'APPLIED' : 'DRY-RUN'
 console.log(
-  `[i18n-add-keys] ${mode}  written=${report.written}  already=${report.already}  failed=${report.failed.length}`,
+  `[i18n-add-keys] ${mode}${zhOnly ? ' zh-only' : ''}  written=${report.written}  already=${report.already}  failed=${report.failed.length}`,
 )
+if (zhOnly) {
+  const deferred = entries.filter(([, rec]) =>
+    LOCALES.some((l) => l !== 'zh-CN' && !(typeof rec?.[l] === 'string' && rec[l])),
+  ).length
+  if (deferred > 0) {
+    console.log(`  ${deferred} 个键仅写入 zh-CN，其余语种待 i18n-sync 异步补齐`)
+  }
+}
 for (const f of report.failed) console.log(`  ✗ ${f}`)
 if (report.failed.length) process.exit(1)
 if (!argv.includes('--apply')) console.log('  (未加 --apply,仅预演,未写盘)')

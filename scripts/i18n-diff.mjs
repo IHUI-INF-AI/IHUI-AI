@@ -51,6 +51,7 @@ import { execSync } from 'node:child_process'
 import { flagValue } from './lib/flag-value.mjs'
 import { gitRaw } from './lib/face-reader.mjs'
 import { collectLeafEntries } from './lib/i18n-tree.mjs'
+import { isI18nCommitTier, announceI18nCommitTierDeferred } from './lib/i18n-commit-tier.mjs'
 
 const ROOT = process.cwd()
 const isStaged = process.argv.includes('--staged')
@@ -460,6 +461,10 @@ function printReport(result, targetLangs) {
 }
 
 function main() {
+  if (isI18nCommitTier()) {
+    announceI18nCommitTierDeferred('i18n-diff')
+    process.exit(0)
+  }
   const messages = loadMessages()
   const langNames = Object.keys(messages).sort()
 

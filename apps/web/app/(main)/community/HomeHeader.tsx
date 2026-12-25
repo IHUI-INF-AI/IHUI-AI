@@ -72,7 +72,7 @@ export function HomeHeader({
           type="button"
           onClick={onSearchSubmit}
           aria-label={t('searchPlaceholder')}
-          className="ui-control flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-foreground text-background transition-opacity hover:opacity-90"
+          className="ui-control flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-foreground text-background transition-opacity hover:opacity-90"
         >
           <Search className="h-4 w-4" />
         </button>

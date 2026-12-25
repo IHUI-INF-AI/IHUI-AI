@@ -1877,14 +1877,14 @@ const stylesStatic = StyleSheet.create({
     alignItems: 'center',
     gap: rnSpacingFor.cardGap,
     padding: CARD_PAD,
-    borderRadius: rnRadius['2xl'],
+    borderRadius: rnRadiusFor.card,
     borderWidth: 1,
     borderStyle: 'dashed',
   },
   liveDot: {
     width: ICON_SIZES.xs,
     height: ICON_SIZES.xs,
-    borderRadius: rnRadius['2xl'],
+    borderRadius: ICON_SIZES.xs / 2,
   },
   topBar: {
     flexDirection: 'row',
@@ -1917,7 +1917,7 @@ const stylesStatic = StyleSheet.create({
     gap: rnSpacingFor.gapTight,
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing['2xs'],
-    borderRadius: rnRadius.xl,
+    borderRadius: rnRadiusFor.card,
     borderWidth: 1,
     ...ELEVATION_STEPS.md,
   },
@@ -1952,8 +1952,8 @@ const stylesStatic = StyleSheet.create({
   dirSheet: {
     // 运行时由 useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.businessForm) 叠加数值上限
     maxHeight: undefined,
-    borderTopLeftRadius: rnRadius['2xl'],
-    borderTopRightRadius: rnRadius['2xl'],
+    borderTopLeftRadius: rnRadiusFor.panel,
+    borderTopRightRadius: rnRadiusFor.panel,
   },
   dirHead: {
     flexDirection: 'row',

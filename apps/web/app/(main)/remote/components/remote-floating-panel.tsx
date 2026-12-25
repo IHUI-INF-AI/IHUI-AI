@@ -164,7 +164,7 @@ export function RemoteFloatingPanel(props: RemoteFloatingPanelProps) {
               type="button"
               aria-label={t('collapsePanelShort')}
               onClick={() => onPanelOpenChange(false)}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white/60 transition-colors hover:bg-white/10 hover:text-white active:scale-95"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-white/60 transition-colors hover:bg-white/10 hover:text-white active:scale-95"
             >
               <X className="h-4 w-4" />
             </button>
@@ -181,7 +181,7 @@ export function RemoteFloatingPanel(props: RemoteFloatingPanelProps) {
                   data-remote-tab={id}
                   onClick={() => setTab(id)}
                   className={
-                    'flex h-10 items-center justify-center gap-1 rounded-lg text-[0.6875rem] font-medium transition-[background-color,color] duration-150 ' +
+                    'flex h-10 items-center justify-center gap-1 rounded-md text-[0.6875rem] font-medium transition-[background-color,color] duration-150 ' +
                     (active
                       ? 'bg-white text-black shadow-sm'
                       : 'text-white/65 hover:bg-white/[0.06] hover:text-white')

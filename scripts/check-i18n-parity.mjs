@@ -40,6 +40,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { spawnSync } from 'node:child_process'
 import { requireFlagValue } from './lib/flag-value.mjs'
 import { readWorktreeFile } from './lib/face-reader.mjs'
+import { isI18nCommitTier, announceI18nCommitTierDeferred } from './lib/i18n-commit-tier.mjs'
 
 const SCRIPT_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = path.resolve(path.dirname(SCRIPT_PATH), '..')
@@ -355,6 +356,10 @@ function main() {
   if (parsed.error) {
     console.error(`[i18n-parity] ❌ ${parsed.error}`)
     process.exit(2)
+  }
+  if (isI18nCommitTier()) {
+    announceI18nCommitTierDeferred('i18n-parity')
+    process.exit(0)
   }
   const result = runCheck({ root: parsed.root, target: parsed.target })
   const reportPath = writeReport(parsed.root, result.lines)

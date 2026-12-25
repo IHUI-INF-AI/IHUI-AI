@@ -5641,7 +5641,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                                 index: categoryIndex + 1,
                                               })}
                                               data-testid={`pptx-edit-chart-cat-${activeNumber}-${chartIndex}-${categoryIndex}`}
-                                              className="h-6 w-full rounded border border-border bg-background px-1 text-label text-foreground outline-none focus-visible:border-primary"
+                                              className="h-6 w-full rounded-md border border-border bg-background px-1 text-label text-foreground outline-none focus-visible:border-primary"
                                             />
                                           </th>
                                         ))}
@@ -5668,7 +5668,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                                 index: seriesIndex + 1,
                                               })}
                                               data-testid={`pptx-edit-chart-series-name-${activeNumber}-${chartIndex}-${seriesIndex}`}
-                                              className="h-6 w-full rounded border border-border bg-background px-1 text-label text-foreground outline-none focus-visible:border-primary"
+                                              className="h-6 w-full rounded-md border border-border bg-background px-1 text-label text-foreground outline-none focus-visible:border-primary"
                                             />
                                           </td>
                                           {draft.categories.map((_, categoryIndex) => (
@@ -5707,7 +5707,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                                   category: categoryIndex + 1,
                                                 })}
                                                 data-testid={`pptx-edit-chart-value-${activeNumber}-${chartIndex}-${seriesIndex}-${categoryIndex}`}
-                                                className="h-6 w-full min-w-[72px] rounded border border-border bg-background px-1 text-right tabular-nums text-label text-foreground outline-none focus-visible:border-primary"
+                                                className="h-6 w-full min-w-[72px] rounded-md border border-border bg-background px-1 text-right tabular-nums text-label text-foreground outline-none focus-visible:border-primary"
                                               />
                                             </td>
                                           ))}

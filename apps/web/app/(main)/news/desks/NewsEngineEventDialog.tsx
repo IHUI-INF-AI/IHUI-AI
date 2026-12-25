@@ -83,7 +83,9 @@ export function NewsEngineEventDialog({
     if (hours < 1) return t('spanMinutes', { count: totalMinutes })
     if (hours < 24) {
       const minutes = totalMinutes % 60
-      return minutes >= 30 ? t('spanHoursMinutes', { hours, minutes }) : t('spanHours', { count: hours })
+      return minutes >= 30
+        ? t('spanHoursMinutes', { hours, minutes })
+        : t('spanHours', { count: hours })
     }
     const days = Math.floor(hours / 24)
     const remainingHours = hours % 24
@@ -116,9 +118,7 @@ export function NewsEngineEventDialog({
             <Sparkles className="h-4 w-4 text-primary" aria-hidden />
             {t('title')}
           </DialogTitle>
-          <DialogDescription>
-            {t('desc')}
-          </DialogDescription>
+          <DialogDescription>{t('desc')}</DialogDescription>
         </DialogHeader>
 
         <section className="space-y-3 rounded-2xl bg-muted/40 p-4">
@@ -184,10 +184,10 @@ export function NewsEngineEventDialog({
 
         <section aria-label={t('coverage')} className="space-y-2">
           <div className="flex items-baseline justify-between gap-2">
-            <h3 className="text-body-sm font-semibold tracking-tight text-foreground">{t('coverage')}</h3>
-            <span className="text-caption text-muted-foreground">
-              {t('coverageDesc')}
-            </span>
+            <h3 className="text-body-sm font-semibold tracking-tight text-foreground">
+              {t('coverage')}
+            </h3>
+            <span className="text-caption text-muted-foreground">{t('coverageDesc')}</span>
           </div>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             {brief.coverage.map((item) => (
@@ -211,10 +211,10 @@ export function NewsEngineEventDialog({
 
         <section aria-label={t('perspectives')} className="space-y-2">
           <div className="flex items-baseline justify-between gap-2">
-            <h3 className="text-body-sm font-semibold tracking-tight text-foreground">{t('perspectives')}</h3>
-            <span className="text-caption text-muted-foreground">
-              {t('perspectivesDesc')}
-            </span>
+            <h3 className="text-body-sm font-semibold tracking-tight text-foreground">
+              {t('perspectives')}
+            </h3>
+            <span className="text-caption text-muted-foreground">{t('perspectivesDesc')}</span>
           </div>
           <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {brief.sources.map((source) => (
@@ -300,7 +300,8 @@ export function NewsEngineEventDialog({
                     </span>
                   ) : (
                     <span className="rounded bg-background px-1.5 py-0.5 tabular-nums">
-                      {item.selected ? t('selected') : t('dynamicPool')} · {t('score', { score: item.score })}
+                      {item.selected ? t('selected') : t('dynamicPool')} ·{' '}
+                      {t('score', { score: item.score })}
                     </span>
                   )}
                 </div>
@@ -332,7 +333,7 @@ export function NewsEngineEventDialog({
           <button
             type="button"
             onClick={handleCopy}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-foreground px-3 text-caption font-medium text-background transition-opacity hover:opacity-90"
+            className="inline-flex h-8 items-center gap-1.5 rounded-md bg-foreground px-3 text-caption font-medium text-background transition-opacity hover:opacity-90"
           >
             {copyState === 'copied' ? (
               <Check className="h-3.5 w-3.5" aria-hidden />
