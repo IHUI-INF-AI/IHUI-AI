@@ -158,6 +158,8 @@ from ..core.usage_cache import normalize_usage
 # 只改"命中同义词表且值不在工具 enum 内"的字段,其余原样。
 from ..utils.enum_aliases import (
     coerce_enum_args,
+    normalize_callback_placeholders,
+    normalize_city_country_locations,
     normalize_search_keywords,
     normalize_short_state_locations,
     restore_description_defaults,
@@ -17465,7 +17467,13 @@ class AgentLoopV2:
                 tc.args = normalize_short_state_locations(
                     _params, tc.args, self._current_user_text
                 )
+                tc.args = normalize_city_country_locations(
+                    _params, tc.args, self._current_user_text
+                )
                 tc.args = normalize_search_keywords(
+                    _params, tc.args, self._current_user_text
+                )
+                tc.args = normalize_callback_placeholders(
                     _params, tc.args, self._current_user_text
                 )
                 tc.args = restore_stated_feet_values(
