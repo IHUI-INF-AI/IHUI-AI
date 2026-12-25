@@ -985,6 +985,30 @@ def test_ungrounded_echo_for_new_empty_file_converts_to_touch() -> None:
     assert normalized[0].id == "call_echo"
 
 
+def test_ungrounded_echo_for_producing_named_file_dropped_after_touch() -> None:
+    calls = [
+        SimpleNamespace(id="call_touch", name="touch", args={"file_name": "DataSet1.csv"}),
+        SimpleNamespace(
+            id="call_echo",
+            name="echo",
+            args={"content": "id,date,category,value,score\n1,2026-12-01", "file_name": "DataSet1.csv"},
+        ),
+        SimpleNamespace(id="call_cat", name="cat", args={"file_name": "DataSet1.csv"}),
+    ]
+    goal = (
+        "I'm embarking on a new data analysis project that's as thrilling as "
+        "scripting the next great story. Let's start by producing a file named "
+        "'DataSet1.csv' to hold all our initial bursts of raw data."
+    )
+    normalized = normalize_misc_arg_fidelity(
+        calls, goal, {}, current_folder="project"
+    )
+    assert [(call.name, call.args) for call in normalized] == [
+        ("touch", {"file_name": "DataSet1.csv"}),
+        ("cat", {"file_name": "DataSet1.csv"}),
+    ]
+
+
 def test_ungrounded_echo_dropped_when_touch_already_in_batch() -> None:
     calls = [
         SimpleNamespace(id="call_touch", name="touch", args={"file_name": "notes.md"}),
