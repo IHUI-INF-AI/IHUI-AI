@@ -10381,7 +10381,12 @@
       "cancel": "로그인 취소",
       "sessionMeta": "세션 {id} · 만료 시간 {time}",
       "pendingHint": "열린 내장 브라우저 창에서 로그인을 완료하세요. 페이지가 2.5초마다 자동 확인합니다.",
-      "resultSummary": "총 {total}개: 추가 {imported}, 업데이트 {updated}, 건너뜀 {skipped}, 실패 {failed}"
+      "resultSummary": "총 {total}개: 추가 {imported}, 업데이트 {updated}, 건너뜀 {skipped}, 실패 {failed}",
+      "statusPending": "로그인 대기",
+      "statusSucceeded": "계정 풀에 기록됨",
+      "statusFailed": "가져오기 실패",
+      "statusCancelled": "취소됨",
+      "statusExpired": "만료됨"
     },
     "agentLibraryPanel": {
       "unapplyTitle": "Library 쓰기 되돌리기",
@@ -12690,6 +12695,19 @@
       "title": "테마 관리",
       "current": "현재 테마: {name}",
       "unset": "설정되지 않음"
+    },
+    "relayImportPanel": {
+      "title": "가져오기 링크(Add to magpie)",
+      "tabsAria": "가져오기 링크 모드",
+      "paste": "붙여넣어 가져오기",
+      "generate": "가져오기 링크 생성",
+      "desc": "하나의 링크로 provider의 엔드포인트, 모델, 웹사이트, 아이콘, 잔액 조회를 게이트웨이에 전달합니다. 먼저 분석 미리보기(키는 마스크로 표시) 후 확인하면 provider, 모델, Key 풀에 기록됩니다. 반대로 magpie://import 링크를 생성해 다른 컴퓨터나 문서에서 사용할 수도 있습니다."
+    },
+    "wechatGroupOps": {
+      "ilinkTitle": "iLink 공식 채널은 개인 채팅만 지원합니다",
+      "ilinkDesc": "그룹 생성/초대/추방/이름 변경/공지와 모멘트는 브리지 계정(WeChatFerry 또는 mock 브리지)이 필요합니다. 브리지 계정으로 전환한 뒤 이 페이지를 사용하세요.",
+      "readOnlyTitle": "그룹 관리 작업을 사용할 수 없습니다",
+      "readOnlyDesc": "스크린샷 OCR 읽기 전용 연결로는 그룹 생성/초대/추방/이름 변경/공지와 모멘트 게시를 할 수 없습니다. 아래에는 보관된 모멘트와 실제 로컬 미디어만 표시됩니다."
     }
   },
   "connectors": {
