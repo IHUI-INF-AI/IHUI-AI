@@ -10969,6 +10969,58 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 shape.crop_top = crop_values["top"] / 100.0
             if "bottom" in crop_values:
                 shape.crop_bottom = crop_values["bottom"] / 100.0
+        elif op == "replace_picture_image":
+            from PIL import Image
+            from pptx.enum.shapes import MSO_SHAPE_TYPE
+            from pptx.oxml.ns import qn
+
+            slide, err = slide_at(raw_op.get("slide"), op_index)
+            if err:
+                return err
+            shape, err = shape_at(slide, raw_op.get("shape"), op_index)
+            if err:
+                return err
+            if shape.shape_type != MSO_SHAPE_TYPE.PICTURE:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的目标 shape 不是图片形状",
+                    operation=op_index,
+                )
+            raw_image = _as_text(raw_op.get("image_path") or raw_op.get("path")).strip()
+            if not raw_image:
+                return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 缺少 image_path", operation=op_index)
+            image_abs, err = _resolve_read_path(
+                {"path": raw_image, "__tool_name": tool},
+                "path",
+                frozenset({".png", ".jpg", ".jpeg"}),
+                tool,
+            )
+            if err:
+                return err
+            try:
+                with Image.open(str(image_abs)) as img:
+                    pixel_w, pixel_h = img.size
+            except Exception as exc:  # noqa: BLE001
+                return _error(tool, "READ_FAILED", f"图片无法读取: {exc}", operation=op_index)
+            if pixel_w <= 0 or pixel_h <= 0:
+                return _error(tool, "READ_FAILED", "图片尺寸无效", operation=op_index)
+            blip = shape._pic.blipFill.blip
+            old_rid = blip.rEmbed
+            try:
+                _, new_rid = slide.part.get_or_add_image_part(str(image_abs))
+            except Exception as exc:  # noqa: BLE001
+                return _error(tool, "WRITE_FAILED", f"图片写入失败: {exc}", operation=op_index)
+            blip.rEmbed = new_rid
+            if old_rid and old_rid != new_rid:
+                still_used = any(
+                    node.get(qn("r:embed")) == old_rid for node in slide._element.iter(qn("a:blip"))
+                )
+                if not still_used:
+                    try:
+                        slide.part.drop_rel(old_rid)
+                    except Exception:  # noqa: BLE001
+                        pass
         elif op == "delete_shape":
             slide, err = slide_at(raw_op.get("slide"), op_index)
             if err:
@@ -12756,7 +12808,7 @@ def _ppt_edit_tool() -> MCPTool:
             "add_chart（原生柱状/条形/折线/饼图：chart_type 支持 column/bar/line/pie，categories 1-50 项，series 1-10 组且饼图限单系列，可设 title/legend/left/top/width/height）、"
             "set_chart_data（按 shape 修改图表数据）、set_chart_title（按 shape 改或清标题）、set_chart_legend（显示或隐藏图例，显示时可设 bottom/corner/left/right/top）、"
             "set_chart_axis_titles（按 shape 设或清 x_title/y_title，空值清除）、set_chart_data_labels（按 shape 开关数据标签 show，可设 show_value/show_series_name/show_category_name/show_percent/show_legend_key 与 position）、set_chart_series_color（按 shape 与 series 0 起序号设置系列颜色，柱/条/饼设置填充色、折线设置线条色，color 为 6 位十六进制，none 或空字符串清除）、set_chart_point_color（按 shape、series 与 point 0 起序号设置单个数据点颜色，仅柱/条/饼图，color 为 6 位十六进制，none 或空字符串清除）、set_chart_value_axis（按 shape 设置数值轴刻度：min/max 最小最大值、major_unit 主要刻度单位、gridlines 是否显示主要网格线，数值传 auto/null 恢复自动）、set_chart_number_format（按 shape 设置数值轴刻度格式 axis_format 与数据标签数字格式 data_labels_format，格式代码如 0.0%、#,##0.00，传空字符串或 general 恢复常规）、"
-            "add_image（本地 PNG/JPG 图片，可设位置/宽高/等比适配/alt 替代文字）、set_picture_crop（按 slide/shape 设置图片裁剪，crop 含 left/right/top/bottom 百分比 0 到小于 100，至少一项，未给出的边保留原值，左右与上下裁剪合计须分别小于 100%）、"
+            "add_image（本地 PNG/JPG 图片，可设位置/宽高/等比适配/alt 替代文字）、set_picture_crop（按 slide/shape 设置图片裁剪，crop 含 left/right/top/bottom 百分比 0 到小于 100，至少一项，未给出的边保留原值，左右与上下裁剪合计须分别小于 100%）、replace_picture_image（替换已有图片内容：按 slide/shape 和本地 PNG/JPG image_path，保留原位置宽高、裁剪、替代文字与叠放顺序）、"
             "add_slide（title/bullets/notes/to 新增文字页）、duplicate_slide（复制指定页的形状/图片/背景/备注，默认插在原页之后，可用 to 指定最终位置）、delete_slide、move_slide、delete_shape（删除指定形状）、"
             "set_slide_size（调整整份幻灯片尺寸：preset 支持 16:9 或 4:3，或用 width/height 指定英寸 1-60，至少一项）、"
             "set_slide_hidden（隐藏或取消隐藏幻灯片，hidden 默认 true）。"
@@ -12794,6 +12846,7 @@ def _ppt_edit_tool() -> MCPTool:
                         "{op:'add_table',slide:1,headers:['项目','金额'],rows:[['课程',100],['资料',50]],left:0.6,top:4,width:8,height:1.4},"
                         "{op:'add_image',slide:1,image_path:'chart.png',left:9,top:4,width:3,alt:'销售趋势图'},"
                         "{op:'set_picture_crop',slide:1,shape:5,crop:{left:10,right:5,top:2,bottom:3}},"
+                        "{op:'replace_picture_image',slide:1,shape:5,image_path:'new-chart.png'},"
                         "{op:'add_slide',title:'下一步计划',bullets:['动作一','动作二'],notes:'补充说明',to:2},"
                         "{op:'duplicate_slide',slide:1,to:3},"
                         "{op:'move_slide',slide:2,to:1},"
