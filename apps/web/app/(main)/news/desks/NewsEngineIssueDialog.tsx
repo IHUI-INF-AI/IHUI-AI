@@ -2,19 +2,29 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-
 'use client'
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { CalendarRange, CheckCircle2, Copy, ExternalLink, RefreshCw, TriangleAlert, Wand2 } from 'lucide-react'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@ihui/ui-react'
 import {
-  newsIssueToMarkdown,
-  type NewsEngineIssue,
-  type NewsIssueKind,
-} from '@ihui/shared/news'
+  CalendarRange,
+  CheckCircle2,
+  Copy,
+  ExternalLink,
+  RefreshCw,
+  TriangleAlert,
+  Wand2,
+} from 'lucide-react'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  NativeSelect,
+} from '@ihui/ui-react'
+import { newsIssueToMarkdown, type NewsEngineIssue, type NewsIssueKind } from '@ihui/shared/news'
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
@@ -51,22 +61,27 @@ export function NewsEngineIssueDialog({
   const [message, setMessage] = React.useState('')
   const [tone, setTone] = React.useState<'ok' | 'warn'>('ok')
 
-  const loadList = React.useCallback(async (prefer?: NewsEngineIssue) => {
-    setLoading(true)
-    try {
-      const res = await fetchApi<{ issues: NewsEngineIssue[] }>('/api/news/engine/issues?limit=16')
-      if (!res.success) throw new Error(res.error || t('errLoad'))
-      setIssues(res.data.issues)
-      const next = prefer ?? res.data.issues[0] ?? null
-      setActive(next)
-      setTone('ok')
-    } catch (err) {
-      setTone('warn')
-      setMessage(toFriendlyOr(err, t('errLoad')))
-    } finally {
-      setLoading(false)
-    }
-  }, [t])
+  const loadList = React.useCallback(
+    async (prefer?: NewsEngineIssue) => {
+      setLoading(true)
+      try {
+        const res = await fetchApi<{ issues: NewsEngineIssue[] }>(
+          '/api/news/engine/issues?limit=16',
+        )
+        if (!res.success) throw new Error(res.error || t('errLoad'))
+        setIssues(res.data.issues)
+        const next = prefer ?? res.data.issues[0] ?? null
+        setActive(next)
+        setTone('ok')
+      } catch (err) {
+        setTone('warn')
+        setMessage(toFriendlyOr(err, t('errLoad')))
+      } finally {
+        setLoading(false)
+      }
+    },
+    [t],
+  )
 
   React.useEffect(() => {
     if (open) void loadList()
@@ -89,7 +104,13 @@ export function NewsEngineIssueDialog({
       if (!res.success) throw new Error(res.error || t('errGenerate'))
       setActive(res.data.issue)
       setTone('ok')
-      setMessage(t('generated', { kind: t(KIND_LABEL_KEYS[res.data.issue.kind]), period: res.data.issue.period, count: res.data.issue.itemCount }))
+      setMessage(
+        t('generated', {
+          kind: t(KIND_LABEL_KEYS[res.data.issue.kind]),
+          period: res.data.issue.period,
+          count: res.data.issue.itemCount,
+        }),
+      )
       await loadList(res.data.issue)
     } catch (err) {
       setTone('warn')
@@ -103,15 +124,21 @@ export function NewsEngineIssueDialog({
     setBusy('scheduled')
     setMessage('')
     try {
-      const res = await fetchApi<{ generated: Array<{ kind: NewsIssueKind; period: string; itemCount: number }>; skipped: Array<{ kind: NewsIssueKind; period: string; reason: string }> }>(
-        '/api/admin/news/issues/run-scheduled',
-        { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' },
-      )
+      const res = await fetchApi<{
+        generated: Array<{ kind: NewsIssueKind; period: string; itemCount: number }>
+        skipped: Array<{ kind: NewsIssueKind; period: string; reason: string }>
+      }>('/api/admin/news/issues/run-scheduled', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}',
+      })
       if (!res.success) throw new Error(res.error || t('errScheduled'))
       setTone('ok')
       setMessage(
         res.data.generated.length > 0
-          ? t('scheduledDone', { list: res.data.generated.map((g) => `${g.kind}:${g.period}`).join(t('listSeparator')) })
+          ? t('scheduledDone', {
+              list: res.data.generated.map((g) => `${g.kind}:${g.period}`).join(t('listSeparator')),
+            })
           : t('scheduledSkipped', { count: res.data.skipped.length }),
       )
       await loadList()
@@ -145,9 +172,7 @@ export function NewsEngineIssueDialog({
             <CalendarRange className="h-4 w-4 text-primary" aria-hidden />
             {t('title')}
           </DialogTitle>
-          <DialogDescription>
-            {t('desc')}
-          </DialogDescription>
+          <DialogDescription>{t('desc')}</DialogDescription>
         </DialogHeader>
 
         {message ? (
@@ -155,10 +180,16 @@ export function NewsEngineIssueDialog({
             role="status"
             className={cn(
               'flex items-start gap-2 rounded-xl px-3 py-2 text-caption',
-              tone === 'ok' ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'bg-amber-500/12 text-amber-800 dark:text-amber-300',
+              tone === 'ok'
+                ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                : 'bg-amber-500/12 text-amber-800 dark:text-amber-300',
             )}
           >
-            {tone === 'ok' ? <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden /> : <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />}
+            {tone === 'ok' ? (
+              <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+            ) : (
+              <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+            )}
             <span>{message}</span>
           </div>
         ) : null}
@@ -166,27 +197,35 @@ export function NewsEngineIssueDialog({
         <section className="flex flex-wrap items-end gap-2 rounded-2xl bg-muted/40 p-4">
           <label className="space-y-1 text-caption">
             <span className="text-muted-foreground">{t('kindLabel')}</span>
-            <select
+            <NativeSelect
               value={kind}
               onChange={(e) => setKind(e.target.value as NewsIssueKind)}
               className="h-8 rounded-lg bg-background px-2.5 outline-none focus:ring-2 focus:ring-line-focus"
             >
               {KINDS.map((item) => (
-                <option key={item} value={item}>{t(KIND_LABEL_KEYS[item])}</option>
+                <option key={item} value={item}>
+                  {t(KIND_LABEL_KEYS[item])}
+                </option>
               ))}
-            </select>
+            </NativeSelect>
           </label>
           <label className="space-y-1 text-caption">
             <span className="text-muted-foreground">{t('periodLabel')}</span>
             <input
               value={period}
               onChange={(e) => setPeriod(e.target.value)}
-              placeholder={kind === 'daily' ? '2026-12-21' : kind === 'weekly' ? '2026-W52' : '2026-12'}
+              placeholder={
+                kind === 'daily' ? '2026-12-21' : kind === 'weekly' ? '2026-W52' : '2026-12'
+              }
               className="h-8 w-36 rounded-lg bg-background px-2.5 outline-none focus:ring-2 focus:ring-line-focus"
             />
           </label>
           <label className="inline-flex h-8 items-center gap-1.5 text-caption">
-            <input type="checkbox" checked={useModel} onChange={(e) => setUseModel(e.target.checked)} />
+            <input
+              type="checkbox"
+              checked={useModel}
+              onChange={(e) => setUseModel(e.target.checked)}
+            />
             {t('useModel')}
           </label>
           <label className="space-y-1 text-caption">
@@ -214,7 +253,10 @@ export function NewsEngineIssueDialog({
             disabled={busy !== ''}
             className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-background px-3 text-caption font-medium text-foreground disabled:opacity-60"
           >
-            <RefreshCw className={cn('h-3.5 w-3.5', busy === 'scheduled' && 'animate-spin')} aria-hidden />
+            <RefreshCw
+              className={cn('h-3.5 w-3.5', busy === 'scheduled' && 'animate-spin')}
+              aria-hidden
+            />
             {busy === 'scheduled' ? t('scheduling') : t('scheduled')}
           </button>
         </section>
@@ -223,9 +265,15 @@ export function NewsEngineIssueDialog({
           <section className="space-y-2">
             <h3 className="text-body-sm font-semibold">{t('archiveTitle')}</h3>
             {loading && issues.length === 0 ? (
-              <div className="h-40 animate-pulse rounded-2xl bg-muted" role="status" aria-label={t('loadingAria')} />
+              <div
+                className="h-40 animate-pulse rounded-2xl bg-muted"
+                role="status"
+                aria-label={t('loadingAria')}
+              />
             ) : issues.length === 0 ? (
-              <p className="rounded-xl bg-muted/40 p-3 text-caption text-muted-foreground">{t('empty')}</p>
+              <p className="rounded-xl bg-muted/40 p-3 text-caption text-muted-foreground">
+                {t('empty')}
+              </p>
             ) : (
               <ul className="space-y-1.5">
                 {issues.map((issue) => {
@@ -242,7 +290,9 @@ export function NewsEngineIssueDialog({
                       >
                         <span className="flex items-center justify-between gap-2 font-medium">
                           <span>{issue.title}</span>
-                          <span className="shrink-0 text-muted-foreground">{t('itemCount', { count: issue.itemCount })}</span>
+                          <span className="shrink-0 text-muted-foreground">
+                            {t('itemCount', { count: issue.itemCount })}
+                          </span>
                         </span>
                         <span className="mt-1 block text-[11px] text-muted-foreground">
                           {t('generatedAt', { time: formatTime(issue.generatedAt, locale) })}
@@ -263,7 +313,9 @@ export function NewsEngineIssueDialog({
                     <h3 className="text-title-sm font-semibold">{active.title}</h3>
                     <p className="mt-1 text-caption text-muted-foreground">
                       {t('meta', { items: active.itemCount })}
-                      {active.flashes.length > 0 ? t('flashCount', { count: active.flashes.length }) : ''}
+                      {active.flashes.length > 0
+                        ? t('flashCount', { count: active.flashes.length })
+                        : ''}
                       {t('metaTail', { sources: active.sourceCount })}
                       {active.model ? t('modelUsed', { model: active.model }) : t('ruleEngine')}
                     </p>
@@ -278,7 +330,9 @@ export function NewsEngineIssueDialog({
                   </button>
                 </div>
                 {active.overview ? (
-                  <p className="rounded-xl bg-background/70 p-3 text-body-sm leading-relaxed">{active.overview}</p>
+                  <p className="rounded-xl bg-background/70 p-3 text-body-sm leading-relaxed">
+                    {active.overview}
+                  </p>
                 ) : null}
                 <div className="space-y-4">
                   {active.sections.map((section) => (
@@ -286,7 +340,9 @@ export function NewsEngineIssueDialog({
                       <div>
                         <h4 className="text-body-sm font-semibold">{section.title}</h4>
                         {section.intro ? (
-                          <p className="mt-0.5 text-caption text-muted-foreground">{section.intro}</p>
+                          <p className="mt-0.5 text-caption text-muted-foreground">
+                            {section.intro}
+                          </p>
                         ) : null}
                       </div>
                       <ol className="space-y-2">
@@ -306,10 +362,15 @@ export function NewsEngineIssueDialog({
                                   <span>{item.title}</span>
                                   <ExternalLink className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />
                                 </a>
-                                <p className="mt-1 text-caption leading-relaxed text-muted-foreground">{item.summary}</p>
+                                <p className="mt-1 text-caption leading-relaxed text-muted-foreground">
+                                  {item.summary}
+                                </p>
                                 <p className="mt-1 text-[11px] text-muted-foreground">
-                                  {item.sourceName} · {item.sourceTier} · {t('score', { score: item.score })}
-                                  {item.recurring ? t('recurring', { count: item.appearances ?? 0 }) : ''}
+                                  {item.sourceName} · {item.sourceTier} ·{' '}
+                                  {t('score', { score: item.score })}
+                                  {item.recurring
+                                    ? t('recurring', { count: item.appearances ?? 0 })
+                                    : ''}
                                 </p>
                               </div>
                             </div>
@@ -322,11 +383,16 @@ export function NewsEngineIssueDialog({
                     <div className="space-y-2">
                       <div>
                         <h4 className="text-body-sm font-semibold">{t('flashesTitle')}</h4>
-                        <p className="mt-0.5 text-caption text-muted-foreground">{t('flashesDesc')}</p>
+                        <p className="mt-0.5 text-caption text-muted-foreground">
+                          {t('flashesDesc')}
+                        </p>
                       </div>
                       <ul className="space-y-1.5">
                         {active.flashes.map((item) => (
-                          <li key={item.id} className="flex items-start justify-between gap-3 rounded-lg bg-background/60 px-3 py-2 text-caption">
+                          <li
+                            key={item.id}
+                            className="flex items-start justify-between gap-3 rounded-lg bg-background/60 px-3 py-2 text-caption"
+                          >
                             <a
                               href={item.url}
                               target="_blank"
@@ -336,7 +402,8 @@ export function NewsEngineIssueDialog({
                               {item.title}
                             </a>
                             <span className="shrink-0 text-[11px] text-muted-foreground">
-                              {item.sourceName}{item.reason ? ` · ${item.reason}` : ''}
+                              {item.sourceName}
+                              {item.reason ? ` · ${item.reason}` : ''}
                             </span>
                           </li>
                         ))}
@@ -346,7 +413,9 @@ export function NewsEngineIssueDialog({
                 </div>
               </>
             ) : (
-              <p className="py-10 text-center text-caption text-muted-foreground">{t('emptyDetail')}</p>
+              <p className="py-10 text-center text-caption text-muted-foreground">
+                {t('emptyDetail')}
+              </p>
             )}
           </section>
         </div>

@@ -18,6 +18,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
+  Textarea,
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { api, STATUS_BADGE, textareaClass } from './helpers'
@@ -121,11 +122,7 @@ export function TicketDetailDialog({
         </DialogHeader>
 
         <div className="space-y-4">
-          {err && (
-            <div className="form-error">
-              {err}
-            </div>
-          )}
+          {err && <div className="form-error">{err}</div>}
 
           <div className="rounded-md bg-muted/40 px-3 py-2 text-body">
             <div className="mb-1 text-label font-medium text-muted-foreground">
@@ -163,7 +160,7 @@ export function TicketDetailDialog({
 
           <div className="space-y-2">
             <Label htmlFor="user-reply">{t('replyLabel')}</Label>
-            <textarea
+            <Textarea
               id="user-reply"
               value={reply}
               onChange={(e) => setReply(e.target.value)}
@@ -209,9 +206,7 @@ export function TicketDetailDialog({
                   />
                 ))}
               </div>
-              {existingRating.comment && (
-                <p className="page-subtitle">{existingRating.comment}</p>
-              )}
+              {existingRating.comment && <p className="page-subtitle">{existingRating.comment}</p>}
             </div>
           ) : canRate ? (
             <div className="space-y-2 rounded-md border px-3 py-2">
@@ -233,7 +228,7 @@ export function TicketDetailDialog({
                   </button>
                 ))}
               </div>
-              <textarea
+              <Textarea
                 value={ratingComment}
                 onChange={(e) => setRatingComment(e.target.value)}
                 rows={2}

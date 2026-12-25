@@ -680,7 +680,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
           {source?.kind === 'pptx' ? (
             <label className="flex max-w-[280px] flex-col gap-1">
               <span className="text-muted-foreground">{t('slideLayoutLabel')}</span>
-              <select
+              <NativeSelect
                 className={SELECT_CLASS}
                 value={slideLayout}
                 disabled={busyAny}
@@ -697,7 +697,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
                 <option value="handout2">{t('slideLayoutHandout2')}</option>
                 <option value="handout4">{t('slideLayoutHandout4')}</option>
                 <option value="handout6">{t('slideLayoutHandout6')}</option>
-              </select>
+              </NativeSelect>
             </label>
           ) : null}
 

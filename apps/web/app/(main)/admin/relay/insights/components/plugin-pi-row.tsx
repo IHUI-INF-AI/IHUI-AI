@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 'use client'
 
-import { Button } from '@ihui/ui-react'
+import { Button, NativeSelect } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 
 export interface PiModelView {
@@ -29,7 +29,12 @@ export interface PiProviderView {
 export interface PiLoginSnapshot {
   providerId: string
   status: 'prompt' | 'pending' | 'done' | 'error'
-  prompt?: { message: string; type: string; placeholder?: string; options?: { label: string; value: string }[] }
+  prompt?: {
+    message: string
+    type: string
+    placeholder?: string
+    options?: { label: string; value: string }[]
+  }
   auth?: { url?: string; instructions?: string; method?: string }
   error?: string
 }
@@ -76,19 +81,29 @@ export function PluginPiRow({
           <div className="flex flex-wrap items-center gap-2 text-label font-medium">
             {p.name}
             <code className="text-caption text-muted-foreground">{p.id}</code>
-            <span className="rounded bg-muted px-1.5 py-0.5 text-caption text-muted-foreground">{p.api}</span>
+            <span className="rounded bg-muted px-1.5 py-0.5 text-caption text-muted-foreground">
+              {p.api}
+            </span>
             <span className="rounded bg-muted px-1.5 py-0.5 text-caption text-muted-foreground">
               {p.signedIn ? t('signedIn', { method: p.authMethod }) : t('notSignedIn')}
             </span>
-            <span className="text-caption text-muted-foreground">{t('modelCount', { count: p.modelCount })}</span>
+            <span className="text-caption text-muted-foreground">
+              {t('modelCount', { count: p.modelCount })}
+            </span>
           </div>
           <p className="text-label text-muted-foreground">
-            {t('pluginPrefix')}{p.plugin}
+            {t('pluginPrefix')}
+            {p.plugin}
             {p.baseUrl ? ` · ${p.baseUrl}` : ''}
           </p>
           {p.models.length > 0 ? (
             <p className="text-caption text-muted-foreground">
-              {t('gatewayModels', { models: p.models.slice(0, 6).map((m) => `pi/${p.id}/${m.id}`).join('、') })}
+              {t('gatewayModels', {
+                models: p.models
+                  .slice(0, 6)
+                  .map((m) => `pi/${p.id}/${m.id}`)
+                  .join('、'),
+              })}
               {p.models.length > 6 ? t('gatewayModelsMore', { count: p.models.length }) : ''}
             </p>
           ) : null}
@@ -108,12 +123,21 @@ export function PluginPiRow({
             {busy === `test:${p.id}` ? t('testing') : t('testRequest')}
           </Button>
           {p.signedIn ? (
-            <Button size="sm" variant="outline" onClick={onLogout} disabled={busy === `logout:${p.id}`}>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={onLogout}
+              disabled={busy === `logout:${p.id}`}
+            >
               {t('logout')}
             </Button>
           ) : (
             <Button size="sm" onClick={onStart} disabled={busy === `start:${p.id}`}>
-              {busy === `start:${p.id}` ? t('starting') : p.oauthName ? t('loginWith', { name: p.oauthName }) : t('login')}
+              {busy === `start:${p.id}`
+                ? t('starting')
+                : p.oauthName
+                  ? t('loginWith', { name: p.oauthName })
+                  : t('login')}
             </Button>
           )}
         </div>
@@ -121,7 +145,9 @@ export function PluginPiRow({
 
       {login ? (
         <div className="space-y-2 rounded-md bg-surface-inputBg p-2">
-          <div className="text-label text-muted-foreground">{t('loginStatus', { status: loginStatusText(login) })}</div>
+          <div className="text-label text-muted-foreground">
+            {t('loginStatus', { status: loginStatusText(login) })}
+          </div>
           {login.auth?.url ? (
             <p className="text-label">
               {t('authLink')}
@@ -137,14 +163,18 @@ export function PluginPiRow({
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-label">{login.prompt.message}</span>
               {login.prompt.type === 'select' && login.prompt.options ? (
-                <select value={answer} onChange={(e) => onAnswerChange(e.target.value)} className={`min-w-[170px] ${FIELD_CLASS}`}>
+                <NativeSelect
+                  value={answer}
+                  onChange={(e) => onAnswerChange(e.target.value)}
+                  className={`min-w-[170px] ${FIELD_CLASS}`}
+                >
                   <option value="">{t('selectPlaceholder')}</option>
                   {login.prompt.options.map((opt) => (
                     <option key={opt.value} value={opt.value}>
                       {opt.label}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
               ) : (
                 <input
                   type={login.prompt.type === 'password' ? 'password' : 'text'}
