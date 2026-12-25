@@ -28,6 +28,7 @@ import type { CheckpointScope } from '@/api/checkpoint-api'
 import { CheckpointRollbackConfirm } from '@/components/ai/checkpoint-rollback-confirm'
 import { prepareImpactFiles } from '@/components/ai/checkpoint-impact'
 import {
+  editResendFailureKey,
   editResendPhaseKey,
   isEditResendFailurePhase,
   needsPartialRollbackWarning,
@@ -107,7 +108,7 @@ export function EditResendRollbackConfirm({
               data-edit-resend-failure={phase}
               className="mt-2 rounded-md bg-destructive/5 px-3 py-2 text-label text-destructive"
             >
-              {t(`failure.${phase}`)}
+              {t(editResendFailureKey(phase))}
             </p>
           )}
           {!failure && phase === 'executing' && (
