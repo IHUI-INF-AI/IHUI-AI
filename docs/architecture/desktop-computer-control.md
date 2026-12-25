@@ -1060,6 +1060,20 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **测试**:隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_desktop_actions.py` **71 passed, 1 warning**,3 个相关 Python 文件 `py_compile` 通过;新增“显示器总数从 2 缩到 1 后裁掉旧第2块屏且晚到 `displayIndex=1` 帧被忽略”单测,并扩展现有 WS 用例验证下一轮 `screen_context` 不再出现旧第2块屏摘要;共享 api-client `vitest run` **5 passed**;隔离 Web 切片两文件 **23 passed**。
 - **边界(如实说明)**:本批只解决多屏数量变化时旧屏摘要残留与晚到旧帧回写,仍是 2.5 秒变化帧采样,不是逐帧视频流;WS 用例里的视觉摘要为模拟模型结果,未做真实拔插显示器 E2E;无界面文案变更、未新增 Tauri 命令或第二套截屏通道。
 
+### 8.94 官方 Skydive 对齐第四十三批:恢复确认后的重试动作在途改口同样先收尾再接管(平台独占:ai-service + Windows 桌面端语音链路)
+
+- **真实缺陷**:第四十批只给首次目标流程加了独立任务 + `asyncio.shield` + 排空接管;`_retry_desktop_goal_after_resume()` 仍直接 `await` 重试调用,用户在其重试动作在途改口时会立刻取消重试并按 `cancelled_in_flight` 补发急停 + 本机确认,即使当前动作几十毫秒就能自然收尾,需要再确认一次。
+- **实现**:`_retry_desktop_goal_after_resume(payload, user_id, activity)` 把恢复确认后的重试也放进独立任务并用 `asyncio.shield` 等待;被新话/打字打断时复用同一个 `_drain_in_flight_desktop_goal(retry_work, activity)`:重试还没动手就立即取消,有动作在途则在既有 `_TAKEOVER_DRAIN_TIMEOUT_S`(12 秒)内等当前一步自然收尾,`stop_requested` 阻止后续旧步骤派发,收尾后不补 `session_stop`,新口令接管同一会话;超时或排空期间再次打断仍返回 `stop_needed=True` 回退急停 + 本机确认。`run_desktop_goal()` 捕获 `DesktopGoalInterrupted` 后原样上抛,不再被外层 `cancelled_in_flight` 覆盖真实接管结论。
+- **测试**:隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_desktop_actions.py` **73 passed, 1 warning**,两个相关 Python 文件 `py_compile` 通过;新增两项用例:①恢复确认后重试的两步计划在首步动作在途被改口,首步自然收尾、第二步不再派发、不补急停、只做了一次 `session_resume`;②重试动作卡死超过排空上限仍补发 `stop_desktop_session_after_interrupt` 且缓存清空。
+- **边界(如实说明)**:仍只在当前动作 12 秒内自然收尾时实现无感接管;动作超过 12 秒未收尾或排空期间再次被打断时仍需急停与本机确认恢复;不新增工具名、桌面动作、Tauri 命令/权限或第二套动作通道;本批为服务端语音链路改动,无界面变更。
+
+### 8.95 官方 Skydive 对齐第四十四批:持续看屏摘要绑定最新帧与失败清旧(平台独占:ai-service)
+
+- **真实缺陷**:`LiveScreenFrameContext._analyze()` 看图返回后直接写摘要,如果同一块屏在等视觉模型期间又来了更新一帧,旧帧结果仍会覆盖摘要;如果最新一帧视觉分析失败或返回空摘要,上一帧的旧摘要还会留在 `_summaries` 里,下一轮语音可能把旧画面当当前画面播报。
+- **实现**:为每块屏维护 `_generations` 帧序号,`submit()` 接收新帧时递增;`_analyze()` 在调用视觉前记录当前序号,返回后先核对显示器上限与序号,序号已变化就丢弃旧帧结果(更新帧仍在 `_pending` 里,会继续分析最新帧);最新帧分析失败、异常或返回空摘要时清掉该屏旧摘要;显示器总数缩小时同步清掉超出数量的帧序号,`close()` 清空全部帧序号。仍复用既有 `LiveScreenFrameContext` / `_tool_vision_analyze` / `take_images_with_report` 链路,不新增第二套截屏或看图实现。
+- **测试**:隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_desktop_actions.py` **75 passed, 1 warning**,两个相关 Python 文件 `py_compile` 通过;新增两项用例:①第一帧在途看图时同屏提交新帧,旧结果丢弃、最终摘要为最新帧且只统计一次成功分析;②最新帧视觉失败后旧摘要被清空,不再回传旧画面。
+- **边界(如实说明)**:本批只保证服务端摘要与最新收到帧一致,仍是 2.5 秒变化帧采样,不是逐帧视频流;单测视觉模型为模拟返回,未做真实视觉模型实时 E2E;无界面变更。
+
 ## 9. 验证
 
 ```powershell
