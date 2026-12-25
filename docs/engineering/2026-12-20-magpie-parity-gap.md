@@ -4206,3 +4206,14 @@
 - **验证读数**：隔离 Vitest 的 `relay-magpie-artifacts-shell-tools.test.ts` 10/10 通过（从 `origin/main` 导出的临时副本 + `vi.mock`，验证后删除临时文件）；修改文件 Prettier 通过。
 - **复用说明**：复用既有 `handleShareComments` 的 list/create/reply/resolve/delete 与文件锁/限流/持久化、`sharedArtifact`/`shareCommentsOn`、`threadMatchesFilter`、`trow` 按钮样式与 `load()` 列表刷新链路，未新增第二套分享评论存储或第二套评论接口。
 - **边界说明**：本批未做真实浏览器截图验收，也未部署生产；分享线程只支持文本回复/解决/删除，不支持图片附件与评论编辑；尚未接入访客评论实时推送（需刷新/重载列表才能看到新增访客评论）；`Have {agent} change the page`、`{agent} is done`、`Update link` 与访客评论转代理修改页面仍留待后续批次。
+
+### 第 543 批（2026-12-25）：分享页评论深链与访客线程复制链接
+
+- **缺口与目标**：上游 magpie 的评论链接用 `#comment=<id>` 直达并高亮线程；我们上一批已让查看器能看到并处理分享链接访客评论，但分享页悬浮评论面板既不识别 `#comment=<id>`，也没有单条线程复制入口，查看器里的访客线程还隐藏了 `Copy link`。目标是让分享页支持评论深链（打开面板、滚动定位、高亮卡片与锚点元素、监听 `hashchange`），并让分享页与查看器都能复制直达该访客线程的链接。
+- **实现**：
+  - `relay-magpie-artifacts-share-live.ts`：分享页悬浮评论组件新增 `hashThread` / `threadURL` / `copyLink` / `focusThread` / `openHash`；每张线程卡片都提供 `Copy link`（复制 `location.origin + pathname + search + "#comment=<id>"`，剪贴板失败时回退临时 textarea + `execCommand("copy")`，均失败时显示链接）；加载或哈希变化命中 `#comment=<id>` 时自动展开面板、滚动到目标线程并复用 `msc-flash` 高亮，若线程带锚点则同时 `revealAnchor`；列表刷新后重新聚焦目标线程。
+  - `relay-magpie-artifacts-shell.ts`：`commentDeepLink(tid, link)` 对分享访客线程改用 `inviteState.url` 拼出 `/s/<shareId>/#comment=<id>`，本地线程仍用查看器当前地址；`copyCommentLink` 透传 `link` 标记；查看器不再对访客线程隐藏 `Copy link`，按钮标题区分访客评论。
+  - `tests/relay-magpie-artifacts-share-comments.test.ts` 与 `tests/relay-magpie-artifacts-shell-tools.test.ts`：补充分享页深链与复制按钮静态断言、JS 语法解析保持通过，并新增访客评论链接构造行为用例（分享页地址、尾斜杠归一、本地回退、查询串保留）。
+- **验证读数**：隔离 Vitest 两个测试文件全部通过（从 `origin/main` 导出的临时副本 + `vi.mock`，验证后删除临时文件）；修改文件 Prettier 通过。
+- **复用说明**：复用既有分享页 `msc-flash` / `revealAnchor` / `scrollIntoView`、悬浮评论列表与复制到剪贴板的既有交互，以及查看器 `commentDeepLink` / `copyCommentLink` / `inviteState.url` 与 `#comment=` 深链协议，未新增第二套分享地址或评论链接格式。
+- **边界说明**：本批未做真实浏览器截图验收，也未部署生产；分享页深链只定位当前加载的线程，若目标线程已删除或不在当前列表则不额外提示；访客评论实时推送、图片附件、评论编辑、`Have {agent} change the page` 与 `Update link` 仍留待后续批次。

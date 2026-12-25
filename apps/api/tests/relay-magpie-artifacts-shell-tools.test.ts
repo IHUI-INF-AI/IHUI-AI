@@ -88,6 +88,9 @@ describe('Magpie Artifacts shell tools: version diff and DB browser', () => {
     expect(ARTIFACT_SHELL_JS).toContain('openHashThread')
     expect(ARTIFACT_SHELL_JS).toContain('copyCommentLink')
     expect(ARTIFACT_SHELL_JS).toContain('#comment=')
+    expect(ARTIFACT_SHELL_JS).toContain('function commentDeepLink(tid,link)')
+    expect(ARTIFACT_SHELL_JS).toContain('copyCommentLink(t.id,t.link)')
+    expect(ARTIFACT_SHELL_JS).toContain('/#comment=')
     expect(ARTIFACT_SHELL_JS).toContain('function threadIsHere')
     expect(ARTIFACT_SHELL_JS).toContain('function versionURLFor')
     expect(ARTIFACT_SHELL_JS).toContain('function renderOtherThreads')
@@ -1587,6 +1590,29 @@ describe('Magpie Artifacts shell tools: version diff and DB browser', () => {
     expect(matches(visitorThread)).toBe(true)
     authorFilter.value = 'all'
     expect(matches(visitorThread)).toBe(true)
+  })
+
+  it('builds visitor comment links on the shared page URL', () => {
+    const start = ARTIFACT_SHELL_JS.indexOf('function commentDeepLink(tid,link){')
+    const end = ARTIFACT_SHELL_JS.indexOf('\nfunction copyCommentLink', start)
+    expect(start).toBeGreaterThan(-1)
+    expect(end).toBeGreaterThan(start)
+    const src = ARTIFACT_SHELL_JS.slice(start, end)
+    const make = new Function('location', 'inviteState', `${src}\nreturn commentDeepLink`) as (
+      location: { origin: string; pathname: string; search: string },
+      inviteState: { url?: string } | null,
+    ) => (tid: string, link?: boolean) => string
+    const shared = make(
+      { origin: 'https://artifacts.example', pathname: '/a/abc/', search: '' },
+      { url: 'https://share.example/s/s1' },
+    )
+    expect(shared('t+1', true)).toBe('https://share.example/s/s1/#comment=t%2B1')
+    expect(shared('t+1')).toBe('https://artifacts.example/a/abc/#comment=t%2B1')
+    const local = make(
+      { origin: 'https://artifacts.example', pathname: '/a/abc/', search: '?v=2' },
+      { url: '' },
+    )
+    expect(local('t2', true)).toBe('https://artifacts.example/a/abc/?v=2#comment=t2')
   })
 
   it('folds comments from other versions and follows comment links across versions', () => {
