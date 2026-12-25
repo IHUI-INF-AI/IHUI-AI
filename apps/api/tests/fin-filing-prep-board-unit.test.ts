@@ -308,6 +308,9 @@ describe('办税总控:无自动取数器税种的手工录入动作', () => {
       'enter_manual_amount',
     )
     expect(derivePrepNextAction('pending', [], undefined, undefined, false)).toBe('generate_return')
+    expect(derivePrepNextAction('drafted', [], undefined, undefined, false, true)).toBe(
+      'generate_return',
+    )
   })
 
   it('确定性取数只认现有五类取数器,其他税种走手工录入', () => {
