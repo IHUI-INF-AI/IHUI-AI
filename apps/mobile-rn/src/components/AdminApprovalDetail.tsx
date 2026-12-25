@@ -912,7 +912,7 @@ export function AdminApprovalDetail({
         <>
           {actionOk ? (
             <Text style={{ color: tk.text.primary, fontSize: rnType.bodySm.size }}>
-              ✓ 已处理，列表已刷新
+              已处理，列表已刷新
             </Text>
           ) : null}
           {actionError ? (
