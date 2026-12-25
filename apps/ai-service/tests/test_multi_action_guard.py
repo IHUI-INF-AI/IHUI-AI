@@ -941,4 +941,67 @@ def test_misc_args_fall_back_to_previous_session_access_token() -> None:
         fallback_access_token="access_token_abc123",
     )
     assert normalized_new[0].args["access_token"] == "NEWTOKEN999"
+
+
+def test_misc_args_prefix_cd_for_to_the_named_directory_phrase() -> None:
+    calls = [
+        SimpleNamespace(
+            name="touch",
+            args={"file_name": "summary.txt"},
+        )
+    ]
+    goal = (
+        "Pop on over to the 'Documents' directory and craft a new file "
+        "dubbed 'summary.txt', would you? If it already exists, return an error"
+    )
+    normalized = normalize_misc_arg_fidelity(calls, goal, {}, current_folder="")
+    assert [(call.name, call.args) for call in normalized] == [
+        ("cd", {"folder": "Documents"}),
+        ("touch", {"file_name": "summary.txt"}),
+    ]
+
+
+def test_ungrounded_echo_for_new_empty_file_converts_to_touch() -> None:
+    calls = [
+        SimpleNamespace(
+            id="call_echo",
+            name="echo",
+            args={
+                "content": "# Meeting Notes\n\n## Highlights\n",
+                "file_name": "notes.md",
+            },
+        )
+    ]
+    goal = (
+        "Inside this directory, get cracking on a new file, call it "
+        "'notes.md', to capture all the highlights from our meetings."
+    )
+    normalized = normalize_misc_arg_fidelity(
+        calls, goal, {}, current_folder="Projects"
+    )
+    assert [(call.name, call.args) for call in normalized] == [
+        ("touch", {"file_name": "notes.md"}),
+    ]
+    assert normalized[0].id == "call_echo"
+
+
+def test_ungrounded_echo_dropped_when_touch_already_in_batch() -> None:
+    calls = [
+        SimpleNamespace(id="call_touch", name="touch", args={"file_name": "notes.md"}),
+        SimpleNamespace(
+            id="call_echo",
+            name="echo",
+            args={"content": "fabricated content", "file_name": "notes.md"},
+        ),
+    ]
+    goal = (
+        "Inside this directory, get cracking on a new file, call it "
+        "'notes.md', to capture all the highlights from our meetings."
+    )
+    normalized = normalize_misc_arg_fidelity(
+        calls, goal, {}, current_folder="Projects"
+    )
+    assert [(call.name, call.args) for call in normalized] == [
+        ("touch", {"file_name": "notes.md"}),
+    ]
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

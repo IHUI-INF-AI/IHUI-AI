@@ -9,6 +9,7 @@
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
+import { rnRadius } from '@ihui/design-tokens'
 import { createPortal } from 'react-dom'
 import { ChevronLeft, ChevronRight, Loader2, MessageSquare, Play, Sparkles, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -224,7 +225,15 @@ function BasicShapeView({ shape }: { shape: PptxBasicShape }) {
         {shape.preset === 'ellipse' ? (
           <ellipse cx="50" cy="50" rx="49" ry="49" {...shapeProps} />
         ) : shape.preset === 'roundRect' ? (
-          <rect x="1" y="1" width="98" height="98" rx="10" ry="10" {...shapeProps} />
+          <rect
+            x="1"
+            y="1"
+            width="98"
+            height="98"
+            rx={rnRadius.xl}
+            ry={rnRadius.xl}
+            {...shapeProps}
+          />
         ) : shape.preset === 'rightArrow' ? (
           <polygon points="0,25 55,25 55,5 100,50 55,95 55,75 0,75" {...shapeProps} />
         ) : shape.preset === 'leftArrow' ? (
@@ -418,7 +427,7 @@ function ChartShapeView({ shape }: { shape: PptxChartShape }) {
   )
   return (
     <div
-      className="absolute overflow-hidden rounded-[2px] border border-line-container bg-white"
+      className="absolute overflow-hidden rounded-xs border border-line-container bg-white"
       style={{
         left: `${shape.x * 100}%`,
         top: `${shape.y * 100}%`,
@@ -435,7 +444,12 @@ function ChartShapeView({ shape }: { shape: PptxChartShape }) {
         </text>
         {series.map((item, index) => (
           <g key={item.name + index} transform={`translate(${52 + index * 68}, 34)`}>
-            <rect width="9" height="9" rx="1.5" fill={CHART_COLORS[index % CHART_COLORS.length]} />
+            <rect
+              width="9"
+              height="9"
+              rx={rnRadius.xs}
+              fill={CHART_COLORS[index % CHART_COLORS.length]}
+            />
             <text x="13" y="8.5" fontSize="8" fill="#374151">
               {item.name.slice(0, 9)}
             </text>
@@ -545,7 +559,7 @@ function DiagramShapeView({ shape }: { shape: PptxDiagramShape }) {
   const items = shape.items.slice(0, 24)
   return (
     <div
-      className="absolute overflow-hidden rounded-[2px] border border-line-container bg-white p-[0.6cqw]"
+      className="absolute overflow-hidden rounded-xs border border-line-container bg-white p-[0.6cqw]"
       style={{
         left: `${shape.x * 100}%`,
         top: `${shape.y * 100}%`,
@@ -562,7 +576,7 @@ function DiagramShapeView({ shape }: { shape: PptxDiagramShape }) {
           return (
             <div
               key={`${index}-${item}`}
-              className="flex min-w-0 max-w-full items-center justify-center rounded-[3px] border px-[0.7cqw] py-[0.35cqw] text-center font-medium leading-tight"
+              className="flex min-w-0 max-w-full items-center justify-center rounded-xs border px-[0.7cqw] py-[0.35cqw] text-center font-medium leading-tight"
               style={{
                 backgroundColor: tone.background,
                 borderColor: tone.border,

@@ -43,23 +43,23 @@ const SHARE_SHELL_CSS = `
 #mss-bar button,#mss-bar a.mss-btn{font:inherit}
 .mss-more{width:34px;height:34px;border-radius:999px;border:1px solid rgba(0,0,0,.14);background:rgba(255,255,255,.94);color:#111;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.16);display:grid;place-items:center;font-size:18px;line-height:1;padding:0}
 .mss-more:hover{background:#fff}
-.mss-menu{display:none;position:absolute;top:42px;right:0;width:232px;padding:6px;border-radius:12px;border:1px solid rgba(0,0,0,.12);background:#fff;box-shadow:0 12px 34px rgba(0,0,0,.2);color:#111}
+.mss-menu{display:none;position:absolute;top:42px;right:0;width:232px;padding:6px;border-radius:var(--radius-xl,12px);border:1px solid rgba(0,0,0,.12);background:#fff;box-shadow:0 12px 34px rgba(0,0,0,.2);color:#111}
 .mss-menu[data-open="1"]{display:block}
-.mss-item{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;box-sizing:border-box;padding:7px 9px;border:0;border-radius:8px;background:transparent;color:inherit;text-align:left;cursor:pointer;text-decoration:none}
+.mss-item{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;box-sizing:border-box;padding:7px 9px;border:0;border-radius:var(--radius-md,6px);background:transparent;color:inherit;text-align:left;cursor:pointer;text-decoration:none}
 .mss-item:hover{background:rgba(0,0,0,.06)}
 .mss-sep{height:1px;margin:5px 4px;background:rgba(0,0,0,.08)}
 .mss-lab{padding:5px 9px 2px;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:#777}
 .mss-opts{display:flex;gap:4px;padding:0 6px 4px}
-.mss-opt{flex:1;padding:4px 0;border:1px solid rgba(0,0,0,.12);border-radius:7px;background:#fff;color:#333;cursor:pointer;font-size:11px}
+.mss-opt{flex:1;padding:4px 0;border:1px solid rgba(0,0,0,.12);border-radius:var(--radius-md,6px);background:#fff;color:#333;cursor:pointer;font-size:11px}
 .mss-opt[aria-pressed="true"]{background:#111;border-color:#111;color:#fff}
 .mss-modal{display:none;position:fixed;inset:0;z-index:2147483100;background:rgba(0,0,0,.52);align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
 .mss-modal[data-open="1"]{display:flex}
-.mss-card{width:min(560px,100%);max-height:86vh;overflow:auto;background:#fff;color:#111;border-radius:14px;box-shadow:0 24px 70px rgba(0,0,0,.35);padding:18px;box-sizing:border-box}
+.mss-card{width:min(560px,100%);max-height:86vh;overflow:auto;background:#fff;color:#111;border-radius:var(--radius-xl,12px);box-shadow:0 24px 70px rgba(0,0,0,.35);padding:18px;box-sizing:border-box}
 .mss-card h2{margin:0 0 10px;font-size:16px;line-height:1.3}
 .mss-card p{margin:0 0 10px;font-size:13px;color:#555}
 .mss-row{display:flex;gap:8px;align-items:center;margin:8px 0}
-.mss-row input{flex:1;min-width:0;padding:8px 10px;border:1px solid #ccc;border-radius:8px;font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#fafafa;color:#111}
-.mss-btn{padding:8px 12px;border:1px solid #ccc;border-radius:8px;background:#fff;color:#111;cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.mss-row input{flex:1;min-width:0;padding:8px 10px;border:1px solid #ccc;border-radius:var(--radius-md,6px);font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#fafafa;color:#111}
+.mss-btn{padding:8px 12px;border:1px solid #ccc;border-radius:var(--radius-md,6px);background:#fff;color:#111;cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
 .mss-btn:hover{background:#f5f5f5}
 .mss-btn-primary{background:#111;border-color:#111;color:#fff}
 .mss-btn-primary:hover{background:#222}
@@ -69,22 +69,22 @@ const SHARE_SHELL_CSS = `
 .mss-qr-url{margin-top:8px;font:11px/1.4 ui-monospace,monospace;word-break:break-all;color:#555;text-align:center}
 .mss-note{font-size:12px;color:#666;margin-top:8px}
 .mss-tabs{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 10px}
-.mss-tab{padding:4px 8px;border:1px solid #ccc;border-radius:999px;background:#fff;cursor:pointer;font-size:11px}
+.mss-tab{padding:4px 8px;border:1px solid #ccc;border-radius:var(--radius-md,6px);background:#fff;cursor:pointer;font-size:11px}
 .mss-tab[aria-pressed="true"]{background:#111;border-color:#111;color:#fff}
-.mss-pre{margin:0;padding:10px;border-radius:8px;background:#111;color:#f5f5f5;font:12px/1.45 ui-monospace,monospace;white-space:pre-wrap;word-break:break-word;max-height:52vh;overflow:auto}
+.mss-pre{margin:0;padding:10px;border-radius:var(--radius-lg,8px);background:#111;color:#f5f5f5;font:12px/1.45 ui-monospace,monospace;white-space:pre-wrap;word-break:break-word;max-height:52vh;overflow:auto}
 .mss-status{font-size:12px;color:#555;min-height:18px;margin-top:6px}
 .mss-card-wide{width:min(700px,100%)}
-.mss-section{border:1px solid #e5e5e5;border-radius:10px;padding:10px;margin:10px 0}
+.mss-section{border:1px solid #e5e5e5;border-radius:var(--radius-lg,8px);padding:10px;margin:10px 0}
 .mss-section h3{margin:0 0 8px;font-size:13px}
 .mss-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
 .mss-field{display:flex;flex-direction:column;gap:3px;font-size:12px;color:#555}
-.mss-field select,.mss-field input{padding:6px 8px;border:1px solid #ccc;border-radius:7px;font:12px/1.4 system-ui,sans-serif;color:#111;background:#fff}
+.mss-field select,.mss-field input{padding:6px 8px;border:1px solid #ccc;border-radius:var(--radius-md,6px);font:12px/1.4 system-ui,sans-serif;color:#111;background:#fff}
 .mss-check{display:flex;align-items:center;gap:6px;font-size:12px;margin-top:6px}
 .mss-list-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px dashed #eee;font-size:12px}
 .mss-list-row:first-child{border-top:0}
 .mss-list-main{min-width:0;word-break:break-word}
 .mss-list-sub{color:#777;font-size:11px}
-.mss-mini{padding:3px 8px;border:1px solid #ccc;border-radius:6px;background:#fff;cursor:pointer;font-size:11px;white-space:nowrap}
+.mss-mini{padding:3px 8px;border:1px solid #ccc;border-radius:var(--radius-md,6px);background:#fff;cursor:pointer;font-size:11px;white-space:nowrap}
 .mss-mini:hover{background:#f5f5f5}
 .mss-empty{color:#888;font-size:12px;padding:4px 0}
 .mss-signout{color:#b00020;border-color:#e5b3b3}

@@ -1354,10 +1354,10 @@ function ConnectivityTrendChart({ series }: { series: LiveConnectivityReport['se
     <div>
       <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-size-badge text-muted-foreground">
         <span className="inline-flex items-center gap-1">
-          <span className="inline-block h-2 w-2 rounded-sm bg-info/40" /> {t('trendCalls')}
+          <span className="inline-block h-2 w-2 rounded-xs bg-info/40" /> {t('trendCalls')}
         </span>
         <span className="inline-flex items-center gap-1">
-          <span className="inline-block h-2 w-2 rounded-sm bg-destructive/70" />{' '}
+          <span className="inline-block h-2 w-2 rounded-xs bg-destructive/70" />{' '}
           {t('trendFailedCalls')}
         </span>
         <span className="ml-auto">
@@ -1452,10 +1452,10 @@ function RealtimeThroughputChart({ series }: { series: LiveConnectivityReport['r
       <div className="mb-1.5 text-size-badge font-medium text-foreground">{t('rtTitle')}</div>
       <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-size-badge text-muted-foreground">
         <span className="inline-flex items-center gap-1">
-          <span className="inline-block h-2 w-2 rounded-sm bg-info/40" /> {t('rtPerMinute')}
+          <span className="inline-block h-2 w-2 rounded-xs bg-info/40" /> {t('rtPerMinute')}
         </span>
         <span className="inline-flex items-center gap-1">
-          <span className="inline-block h-2 w-2 rounded-sm bg-destructive/70" />{' '}
+          <span className="inline-block h-2 w-2 rounded-xs bg-destructive/70" />{' '}
           {t('rtMinuteFailed')}
         </span>
         <span className="ml-auto">
@@ -1588,7 +1588,7 @@ function RealtimePulseStrip({ series }: { series: LiveConnectivityReport['realti
       role="img"
       aria-label={t('stripAria', { tokens: fmtTokenCount(totalTokens, t) })}
       title={t('stripTitle')}
-      className="relative mt-2 h-2.5 overflow-hidden rounded-sm"
+      className="relative mt-2 h-2.5 overflow-hidden rounded-xs"
     >
       <div className="flex h-full items-end gap-[2px]">
         {series.length > 0 ? (
@@ -1599,7 +1599,7 @@ function RealtimePulseStrip({ series }: { series: LiveConnectivityReport['realti
               <span
                 key={p.bucket}
                 className={cn(
-                  'min-w-0 flex-1 rounded-t-[1px] transition-[height] duration-500',
+                  'min-w-0 flex-1 rounded-t-xs transition-[height] duration-500',
                   p.errors > 0
                     ? 'bg-gradient-to-t from-destructive/35 to-destructive/75'
                     : p.tokens > 0
@@ -1611,7 +1611,7 @@ function RealtimePulseStrip({ series }: { series: LiveConnectivityReport['realti
             )
           })
         ) : (
-          <span className="h-[10%] w-full rounded-sm bg-info/20" />
+          <span className="h-[10%] w-full rounded-xs bg-info/20" />
         )}
       </div>
       <span

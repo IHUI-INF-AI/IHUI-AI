@@ -8,9 +8,9 @@
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#0b0e16;color:#f4f4f5;font:13px/1.4 'Inter',-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;overflow:hidden}
-.hud{position:fixed;top:14px;left:14px;z-index:2;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;border-radius:12px;background:rgba(17,20,30,.82);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(8px)}
+.hud{position:fixed;top:14px;left:14px;z-index:2;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;border-radius:var(--radius-xl,12px);background:rgba(17,20,30,.82);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(8px)}
 .hud strong{margin-right:6px;font-family:'Space Grotesk','Inter',sans-serif}
-button{font:inherit;padding:4px 9px;border-radius:7px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;cursor:pointer}
+button{font:inherit;padding:4px 9px;border-radius:var(--radius-lg,8px);border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;cursor:pointer}
 button.on{background:#3b82f6;border-color:#3b82f6}
 canvas{display:block;width:100%;height:100%;cursor:grab}
 canvas:active{cursor:grabbing}

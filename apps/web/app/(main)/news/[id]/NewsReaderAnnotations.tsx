@@ -34,7 +34,7 @@ import {
 const ANNOTATION_STYLE = `
   #news-reader-body mark[data-news-annotation-id] {
     color: inherit;
-    border-radius: 2px;
+    border-radius: var(--radius-xs,2px);
     padding: 0 1px;
     cursor: pointer;
     box-decoration-break: clone;
