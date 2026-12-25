@@ -13,7 +13,7 @@ interface UsePaginationOptions {
   initialPage?: number
 }
 
-interface UsePaginationReturn {
+export interface UsePaginationReturn {
   page: number
   pageSize: number
   total: number

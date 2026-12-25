@@ -66,7 +66,7 @@ export type VoiceStreamEvent =
   | { type: 'turn_end'; metrics: VoiceTurnMetrics }
   | { type: 'interrupted'; reason: string }
   | { type: 'screen_watch'; enabled: boolean; focusWindow?: string }
-  | { type: 'closed'; sessionId: string }
+  | { type: 'closed'; sessionId: string; reason?: string }
   | { type: 'error'; stage: string; message: string }
 
 /** 浏览器/RN 通用 WebSocket 的最小形状(只取本客户端用到的成员) */
@@ -244,6 +244,11 @@ export class VoiceStreamClient {
     if (!this.socket || this.socket.readyState !== 1) return false
     this.sendJson({ type: 'text', text: trimmed })
     return true
+  }
+
+  /** 恢复持续看屏(幂等):断线重连成功后按既有看屏意图重新请服务端开启 */
+  startScreenWatch(): void {
+    this.sendJson({ type: 'watch_start' })
   }
 
   /** 发一帧持续看屏变化画面(PNG/JPEG data URL);桌面帧门控后低频调用,空/超限/非图片返回 false */
