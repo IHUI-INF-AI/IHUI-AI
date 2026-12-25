@@ -20,8 +20,18 @@ import {
   replyCommentThread,
   resolveCommentThread,
   saveCommentImage,
+  setCommentThreadDraft,
+  setCommentThreadRun,
   startCommentThread,
 } from './relay-magpie-artifacts-comments.js'
+import {
+  artifactDraftChangedNames,
+  artifactDraftFingerprint,
+  artifactDraftLabel,
+  publishArtifactDraft,
+  readArtifactDraftSource,
+  removeArtifactDraft,
+} from './relay-magpie-artifacts-drafts.js'
 import {
   commentAgentInfo,
   resolveSendAgent,
@@ -908,6 +918,111 @@ export async function handleArtifactComments(
     if (op === 'unshare') {
       await unshareArtifact(resolved.id)
       return jsonReply(reply, 200, await shellShareState(resolved.id))
+    }
+    if (op === 'changes') {
+      const tid = str(body.tid) || str(body.thread)
+      const thread = await getCommentThread(resolved.id, tid)
+      const draft = thread.draft
+      if (!draft) {
+        throw new ArtifactRuntimeError('not_found', 'this thread has no draft to look at', 404)
+      }
+      const latestN = meta.versions[meta.versions.length - 1]?.n ?? 0
+      if (latestN !== draft.baseVersion) {
+        throw new ArtifactRuntimeError(
+          'changed',
+          'The page has changed since, and this no longer fits it.',
+          409,
+        )
+      }
+      let names: string[]
+      let sum: string
+      try {
+        names = await artifactDraftChangedNames(resolved.id, tid, draft.baseVersion)
+        sum = await artifactDraftFingerprint(resolved.id, tid, draft.baseVersion)
+      } catch (e) {
+        if (e instanceof ArtifactError && e.code === 'not_found') {
+          throw new ArtifactRuntimeError('changed', 'The page has changed. Look again.', 409)
+        }
+        throw e
+      }
+      const files: Array<{ name: string; much?: boolean; rows?: ShellDiffRow[] }> = []
+      for (const name of names) {
+        const oldSrc = await readVersionSource(resolved.id, draft.baseVersion, name)
+        const newSrc = await readArtifactDraftSource(resolved.id, tid, name, SHELL_MAX_SOURCE_BYTES)
+        if (oldSrc.bin || newSrc.bin) {
+          files.push({ name, much: true })
+          continue
+        }
+        const diff = diffRows(oldSrc.text, newSrc.text)
+        if (diff.ok && diff.rows.length === 0 && oldSrc.had === newSrc.had) continue
+        if (diff.ok) files.push({ name, ...(diff.rows.length ? { rows: diff.rows } : {}) })
+        else files.push({ name, much: true })
+      }
+      return jsonReply(reply, 200, { files, sum })
+    }
+    if (op === 'use' || op === 'discard') {
+      const tid = str(body.tid) || str(body.thread)
+      const thread = await getCommentThread(resolved.id, tid)
+      const draft = thread.draft
+      if (!draft) {
+        throw new ArtifactRuntimeError('not_found', 'this thread has no draft', 404)
+      }
+      const wantSum = str(body.sum)
+      let curSum = ''
+      try {
+        curSum = await artifactDraftFingerprint(resolved.id, tid, draft.baseVersion)
+      } catch {
+        throw new ArtifactRuntimeError('changed', 'The page has changed. Look again.', 409)
+      }
+      if (wantSum && wantSum !== curSum) {
+        throw new ArtifactRuntimeError('changed', 'The page has changed. Look again.', 409)
+      }
+      if (op === 'discard') {
+        await removeArtifactDraft(resolved.id, tid)
+        await setCommentThreadDraft(resolved.id, tid, undefined)
+        return jsonReply(reply, 200, { ok: true })
+      }
+      const latestN = meta.versions[meta.versions.length - 1]?.n ?? 0
+      if (latestN !== draft.baseVersion) {
+        throw new ArtifactRuntimeError(
+          'changed',
+          'The page has changed since, and this no longer fits it.',
+          409,
+        )
+      }
+      let names: string[]
+      try {
+        names = await artifactDraftChangedNames(resolved.id, tid, draft.baseVersion)
+      } catch {
+        throw new ArtifactRuntimeError('changed', 'The page has changed. Look again.', 409)
+      }
+      if (!names.length) {
+        await removeArtifactDraft(resolved.id, tid)
+        await setCommentThreadDraft(resolved.id, tid, undefined)
+        return jsonReply(reply, 200, { ok: true, unchanged: true })
+      }
+      let published: { version: { n: number } }
+      try {
+        published = await publishArtifactDraft(resolved.id, tid, {
+          baseVersion: draft.baseVersion,
+          agent: draft.agent,
+          label: artifactDraftLabel(thread),
+        })
+      } catch (e) {
+        if (e instanceof ArtifactError && (e.code === 'conflict' || e.code === 'not_found')) {
+          throw new ArtifactRuntimeError('changed', 'The page has changed. Look again.', 409)
+        }
+        throw e
+      }
+      await removeArtifactDraft(resolved.id, tid)
+      await setCommentThreadDraft(resolved.id, tid, undefined)
+      await setCommentThreadRun(resolved.id, tid, {
+        agent: draft.agent,
+        state: 'done',
+        at: new Date().toISOString(),
+        version: published.version.n,
+      }).catch(() => {})
+      return jsonReply(reply, 200, { ok: true, version: published.version.n })
     }
     if (op === 'diff') {
       const latestV = meta.versions[meta.versions.length - 1]?.n ?? 0

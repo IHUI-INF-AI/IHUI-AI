@@ -4161,3 +4161,17 @@
 - **验证读数**：`relay-magpie-artifacts-shell-tools.test.ts` 6/6 通过（隔离临时副本，并用 `vi.mock` 指向从 `origin/main` 导出的 shell-api，验证后已删除临时文件）；修改文件 Prettier 通过。
 - **复用说明**：复用既有 `#vbtn`/`#vmenu` 静态骨架、菜单按钮样式、`openDiffDrawer`/`openDBBrowser`/`openSourceDrawer`/`downloadExport`、`shown/latest` 版本状态与既有焦点/外部点击模式，未新增第二套版本菜单或第二套对比抽屉。
 - **边界说明**：本批未做真实浏览器截图验收，也未部署生产；版本菜单仍沿用既有顶栏下方固定定位（`top:44px;right:12px`），未改成上游按版本按钮位置动态计算的底部弹出层；菜单项图标仍是文字勾选符号，未引入上游 SVG 图标集。
+
+### 第 539 批（2026-12-25）：查看器草稿改动 `changes` / 采用 `use` / 放弃 `discard`
+
+- **缺口与目标**：上游 `shell.js` 在评论线程下展示代理草稿状态行（「{agent} is done / {agent} changed nothing」「See the change」），点击后在「Changes」抽屉里按文件查看增删行差异，并可用「Discard / Use it」放弃或采用草稿；服务端提供 `changes`、`use`、`discard` 三个动作与草稿指纹 `sum`，基线版本变化或草稿指纹不符时返回 `changed` 并要求重新查看。我们此前所有代理运行都直接发布新版本，comments 线程只有 `run` 没有 `draft`，这三个动作和变更抽屉均未实现。目标是补齐草稿暂存、差异计算、审阅后发布/清理和外壳交互。
+- **实现**：
+  - 新增 `apps/api/src/services/relay-magpie-artifacts-drafts.ts`：`artifactDraftDir` 定位制品目录下 `.drafts/<threadId>/`；`stageArtifactDraft` 把最新版本（`index.html` 与全部伴随文件）原子复制为草稿；`artifactDraftChangedNames` 逐文件比较草稿与基线版本；`artifactDraftFingerprint` 生成 `sum` 指纹；`readArtifactDraftSource` 提供草稿文本读取（限制大小、识别二进制、拒绝符号链接）；`publishArtifactDraft` 复用既有 `publishArtifact`，按基线版本乐观锁发布草稿（含新增、删除伴随文件、继承能力/契约），并把发送代理 id 映射到发布者 id；`removeArtifactDraft` 递归清理草稿目录；`artifactDraftLabel` 取线程标签或最近一条非代理评论生成版本标签。
+  - `relay-magpie-artifacts-comments.ts`：新增 `ShellDraft` 类型（`changes/baseVersion/agent/at/said?`）与线程可选字段 `draft`，新增 `setCommentThreadDraft` 原子写入/清除草稿状态；comments.json 仍走既有文件锁与事件广播。
+  - `relay-magpie-artifacts-send.ts`：`runOne` 启动前清除旧草稿并暂存当前最新版本，代理以草稿目录为工作目录运行（失败/取消清理草稿，运行失败状态保持不变）；`sendPrompt` 新增草稿模式提示词，要求只修改草稿文件且不要发布；运行结束后若线上版本未变，按草稿实际差异写入线程 `draft={changes:true/false,baseVersion,agent,at}`（无改动时删除草稿目录）；若代理绕过提示直接发布了新版本，则按既有直发语义清理草稿并沿用 run.version；后续交互仍使用现有回复评论流程。
+  - `relay-magpie-artifacts-shell-api.ts`：新增 `changes`、`use`、`discard` 三个外壳动作。`changes` 校验草稿存在且基线版本仍是最新版本，复用现有 `diffRows` / `readVersionSource` / `SHELL_MAX_SOURCE_BYTES` 输出 `{files:[{name,much?,rows?}],sum}`；`use` 校验 `sum` 与基线版本后调用 `publishArtifactDraft` 发布新版本，清理草稿并把线程 run 更新为带 `version` 的 done；`discard` 校验 `sum` 后删除草稿并清除 `draft`；基线变化、指纹不符或发布冲突统一返回 409 `changed`。
+  - `relay-magpie-artifacts-shell.ts`：线程卡片在存在 `draft` 时显示「{agent} is done / {agent} changed nothing」状态行，有改动时追加「See the change」按钮并隐藏原通用 run 行；新增 `openChanges(id)` 复用现有 `openDrawer` 与 `appendDiffRows` 渲染「Changes」抽屉中的文件差异，提供「Discard」「Use it」按钮，展示「Too much changed to show here.」、基线变化提示与 409 `changed` 重载逻辑。
+  - 测试：新增 `apps/api/tests/relay-magpie-artifacts-drafts.test.ts`，端到端覆盖：代理写草稿并增删伴随文件后 `changes` 返回三文件差异与 64 位 `sum`；错误指纹 409 `changed`；`use` 发布 v2、写入版本标签与发布者、删除旧伴随文件、清理草稿并更新线程 run；无改动运行写入 `changes:false`；`discard` 不发布版本并清理草稿；基线版本推进后 `changes`/`use` 均拒绝；外壳脚本包含草稿行、`openChanges` 与全部新文案。更新 `apps/api/tests/relay-magpie-artifacts-send.test.ts` 的代理工作目录断言为草稿目录并断言草稿提示词。
+- **验证读数**：隔离 Vitest 3 个测试文件共 14/14 通过（drafts 4/4、send 4/4、shell-tools 6/6）；修改文件 Prettier 通过；临时隔离副本已删除。
+- **复用说明**：复用既有 `publishArtifact` 版本发布与乐观锁、comments.json 原子写入与事件广播、shell-api 的 `diffRows`/`readVersionSource`/`SHELL_MAX_SOURCE_BYTES`/`errorReply`、外壳的 `openDrawer`/`appendDiffRows` 抽屉与差异渲染、`agentName` 代理名称映射，未新增第二套版本发布或差异算法。
+- **边界说明**：本批未做真实浏览器截图验收，也未部署生产；代理遵循提示词改草稿目录，若个别代理绕过直接发布版本则回落到既有直发流程而不留草稿；二进制文件或超过 512 KiB/差异矩阵上限的文件在抽屉中标记为 `much` 并禁用「Use it」；草稿审阅目前只支持查看差异、采用或放弃，不能在外壳内直接二次编辑草稿文件。
