@@ -966,6 +966,8 @@ def build_screen_mosaic(labelled_images: list[tuple[str, str]]) -> str | None:
 
 
 LIVE_SCREEN_MAX_DISPLAYS = 4
+# 同一块屏最多允许两帧在途看图(有界并发多帧):新帧不再干等上一帧,慢看图时吞吐翻倍,但仍合并更新帧并保证摘要单调向新帧前进。
+LIVE_SCREEN_MAX_ANALYSIS_PER_DISPLAY = 2
 
 
 class LiveScreenFrameContext:
@@ -989,7 +991,7 @@ class LiveScreenFrameContext:
         self._last_display: int | None = None
         self._display_limit = LIVE_SCREEN_MAX_DISPLAYS
         self._task: asyncio.Task[Any] | None = None
-        self._inflight: dict[int, asyncio.Task[Any]] = {}
+        self._inflight: dict[int, set[asyncio.Task[Any]]] = {}
         self._closed = False
         self._foreground_blocked = False
         self._accepted = 0
@@ -1036,9 +1038,9 @@ class LiveScreenFrameContext:
                     bucket.pop(stale, None)
             self._pending = {index for index in self._pending if index < limit}
             for stale in [index for index in self._inflight if index >= limit]:
-                task = self._inflight.pop(stale)
-                if not task.done():
-                    task.cancel()
+                for task in self._inflight.pop(stale):
+                    if not task.done():
+                        task.cancel()
             self._wake.set()
         self._display_limit = limit
 
@@ -1069,14 +1071,22 @@ class LiveScreenFrameContext:
             self._task = asyncio.create_task(self._analyze())
         return True
 
+    def _has_capacity(self, index: int) -> bool:
+        return (
+            len(self._inflight.get(index, ()))
+            < LIVE_SCREEN_MAX_ANALYSIS_PER_DISPLAY
+        )
+
     def _next_pending_display(self, now: float) -> int | None:
         ready = {
-            index for index in self._pending if index not in self._inflight
+            index
+            for index in self._pending
+            if self._has_capacity(index)
         }
         ready.update(
             index
             for index, ready_at in self._retry_at.items()
-            if ready_at <= now and index not in self._inflight
+            if ready_at <= now and self._has_capacity(index)
         )
         return min(ready) if ready else None
 
@@ -1084,8 +1094,11 @@ class LiveScreenFrameContext:
         self, index: int, task: asyncio.Task[Any], done: asyncio.Task[Any]
     ) -> None:
         """单屏看图任务结束(成功/失败/被取消)时摘掉在途标记并唤醒调度循环。"""
-        if self._inflight.get(index) is task:
-            self._inflight.pop(index, None)
+        tasks = self._inflight.get(index)
+        if tasks is not None and task in tasks:
+            tasks.discard(task)
+            if not tasks:
+                self._inflight.pop(index, None)
         try:
             done.exception()
         except (asyncio.CancelledError, Exception):
@@ -1129,7 +1142,7 @@ class LiveScreenFrameContext:
             task = asyncio.create_task(
                 self._analyze_one(vision_tool, index, current, generation, epoch)
             )
-            self._inflight[index] = task
+            self._inflight.setdefault(index, set()).add(task)
             task.add_done_callback(
                 lambda done, display=index, expected=task: self._on_analyze_done(
                     display, expected, done
@@ -1173,10 +1186,17 @@ class LiveScreenFrameContext:
                 vision.get("analysis"), _SCREEN_FRAME_SUMMARY_MAX_CHARS
             ).rstrip("。！？!?；;，, ")
         if self._generations.get(index, 0) != generation:
-            # 看图期间又来了更新帧:旧帧结果只有比当前已发布摘要更新时才先补位,
-            # 避免画面持续变化时每帧都在看图完成前被超越、摘要永远空白;
-            # 它绝不覆盖更新帧的摘要,随后下一轮仍会分析最新帧;旧帧空/失败也不清现有摘要。
-            if summary and generation > self._summary_generations.get(index, -1):
+            # 看图期间又来了更新帧:旧帧结果只有比当前已发布摘要更新、且更新帧仍在排队/在途时才先补位,
+# 避免画面持续变化时摘要永远空白;更新帧已失败清旧后旧帧不得把过期画面又写回。
+            newer_active = index in self._pending or any(
+                other is not asyncio.current_task() and not other.done()
+                for other in self._inflight.get(index, ())
+            )
+            if (
+                summary
+                and newer_active
+                and generation > self._summary_generations.get(index, -1)
+            ):
                 self._summaries[index] = summary
                 self._summary_generations[index] = generation
                 self._analyzed += 1
@@ -1210,7 +1230,9 @@ class LiveScreenFrameContext:
         self._failures.clear()
         self._retry_at.clear()
         self._pending.clear()
-        for task in list(self._inflight.values()):
+        for task in [
+            item for tasks in self._inflight.values() for item in tasks
+        ]:
             if not task.done():
                 task.cancel()
         self._inflight.clear()
@@ -1250,7 +1272,9 @@ class LiveScreenFrameContext:
             except (asyncio.CancelledError, Exception):
                 pass
         self._task = None
-        inflight = list(self._inflight.values())
+        inflight = [
+            item for tasks in self._inflight.values() for item in tasks
+        ]
         for task in inflight:
             if not task.done():
                 task.cancel()
