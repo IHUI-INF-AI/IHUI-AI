@@ -977,8 +977,9 @@ export function SidebarUserRow({
         {unreadCount > 0 && (
           <UnreadCountBadge
             count={unreadCount}
+            withRing
             data-testid="sidebar-avatar-unread-badge"
-            className="absolute -right-1 -top-1 ring-2 ring-background"
+            className="absolute -right-1 -top-1"
           />
         )}
       </span>

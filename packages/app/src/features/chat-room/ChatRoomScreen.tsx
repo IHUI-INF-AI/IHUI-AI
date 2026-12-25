@@ -32,7 +32,7 @@ import {
   FONT_WEIGHTS,
 } from '@ihui/design-tokens'
 
-import { CloseButton, AppImage, AppModal, Avatar, Tappable } from '@ihui/ui-native'
+import { CloseButton, AppImage, AppModal, Avatar, Tappable, UnreadCountBadge } from '@ihui/ui-native'
 // ── 类型定义(强类型,禁用 any;内联定义对齐 MessageChatScreen 模式) ──
 
 /** 媒体消息类型(对齐历史 mediaType 推断) */
@@ -387,11 +387,7 @@ export function ChatRoomScreen({
                   {item.name}
                 </Text>
                 {item.unreadCount > 0 ? (
-                  <View style={styles.unreadBadge}>
-                    <Text style={styles.unreadText}>
-                      {item.unreadCount > 99 ? '99+' : item.unreadCount}
-                    </Text>
-                  </View>
+                  <UnreadCountBadge count={item.unreadCount} style={styles.unreadBadge} />
                 ) : null}
                 <Text style={styles.roomTime}>{item.time}</Text>
               </View>
@@ -610,19 +606,9 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
       maxWidth: 150, // rpx(300)
     },
+    // 未读角标外观走唯一组件 `UnreadCountBadge`，这里只负责与房间名之间的间距。
     unreadBadge: {
-      minWidth: 16, // rpx(32)
-      height: 16, // rpx(32)
-      borderRadius: rnRadiusFor.chip,
-      backgroundColor: tk.danger.DEFAULT,
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingHorizontal: rnSpacing.xs, // rpx(8)
       marginLeft: rnSpacing['xs-loose'], // rpx(12)
-    },
-    unreadText: {
-      fontSize: rnType.badge.size, // rpx(20)
-      color: tk.surface.light,
     },
     roomTime: {
       marginLeft: 'auto',

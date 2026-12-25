@@ -3888,6 +3888,8 @@
         "queueTitle": "Message queue {count}",
         "expandQueue": "Expand message queue",
         "collapseQueue": "Collapse message queue",
+        "moveUp": "Move up",
+        "moveDown": "Move down",
         "sendNow": "Send next",
         "sendNowAria": "Move to front of queue; this message will be sent next",
         "ariaLabel": "Queued message actions",

@@ -19,7 +19,7 @@ import type { LucideIcon } from 'lucide-react'
 import { isComponentType } from '../../../lib/is-component-type'
 import { useNavigate } from 'react-router-dom'
 import { useI18n } from '../../../src/i18n'
-import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@ihui/ui-react'
+import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider, UnreadCountBadge } from '@ihui/ui-react'
 
 export interface AppItem {
   /** 内部路由路径(优先) */
@@ -32,8 +32,8 @@ export interface AppItem {
   titleKey: string
   /** 描述 i18n key */
   descKey: string
-  /** 角标(如未读数、状态等) */
-  badge?: string | number
+  /** 未读角标数字（0 不渲染；显示口径由 UnreadCountBadge 统一） */
+  badge?: number
   /** 是否即将上线(灰色禁用) */
   comingSoon?: boolean
 }
@@ -90,11 +90,7 @@ export function AppListPage({ titleKey, items }: AppListPageProps) {
                   )}
                 </span>
                 <span className="text-sm font-medium flex-1 truncate">{t(item.titleKey)}</span>
-                {item.badge ? (
-                  <span className="min-w-4 h-4 px-1 bg-destructive text-primary-foreground text-size-badge font-semibold rounded-md inline-flex items-center justify-center leading-none">
-                    {item.badge}
-                  </span>
-                ) : null}
+                {item.badge ? <UnreadCountBadge count={item.badge} /> : null}
                 {isExternal && !item.comingSoon ? (
                   <TooltipProvider>
                     <Tooltip>

@@ -7,6 +7,7 @@
  * - {op:"read_resource", server, uri} 与 {op:"get_prompt", server, prompt, input?} 返回读取结果；
  * - {op:"describe", server, tool} 返回工具 schema 与注解；
  * - {op:"call", server, tool, input, watch?} 返回 {result, annotations?}；
+ * - 可选 {allowed}：查看器外壳带上其按清单范围批准的授权，服务端复核工具/资源/提示是否在授权内，不足返回 approval_required；
  * - 错误体 {error:{code,message,server?,...}}，状态码按错误类型映射。
  */
 import type { FastifyReply, FastifyRequest } from 'fastify'
@@ -79,6 +80,32 @@ function errorReply(reply: FastifyReply, e: unknown) {
     .send(JSON.stringify({ error }))
 }
 
+function checkAllowed(raw: unknown, op: string, server: string, tool?: string): void {
+  if (raw === undefined) return
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new ArtifactPageMcpError('bad_request', 'allowed must be a scope object', 400, server)
+  }
+  const a = raw as Record<string, unknown>
+  const deny = (what: string) => {
+    throw new ArtifactPageMcpError(
+      'approval_required',
+      "the viewer hasn't allowed " + what + ' for this page',
+      403,
+      server,
+      { retryable: true },
+    )
+  }
+  if (op === 'call' || op === 'describe') {
+    if (tool && (!Array.isArray(a.tools) || !a.tools.includes(tool))) {
+      deny(server + "'s " + tool)
+    }
+  } else if (op === 'list_resources' || op === 'read_resource') {
+    if (a.resources !== true) deny(server + "'s resources")
+  } else if (op === 'list_prompts' || op === 'get_prompt') {
+    if (a.prompts !== true) deny(server + "'s prompts")
+  }
+}
+
 export async function handleArtifactPageMcp(
   request: FastifyRequest,
   reply: FastifyReply,
@@ -145,6 +172,7 @@ export async function handleArtifactPageMcp(
       if (!server) {
         throw new ArtifactPageMcpError('bad_request', 'server is a required string')
       }
+      checkAllowed(body.allowed, op, server)
       let out: Record<string, unknown>
       if (op === 'list_resources') {
         out = await listArtifactPageResources(ref.id, manifest, server)
@@ -181,6 +209,7 @@ export async function handleArtifactPageMcp(
     if (!server || !tool) {
       throw new ArtifactPageMcpError('bad_request', 'server and tool are required strings')
     }
+    checkAllowed(body.allowed, op, server, tool)
     const out =
       op === 'describe'
         ? await describeArtifactPageMcp(manifest, server, tool)

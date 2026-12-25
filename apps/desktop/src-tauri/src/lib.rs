@@ -5226,7 +5226,18 @@ fn resolve_close_choice(
 //     (与侧边栏 `text-badge` 10px/600 同观感);位数多到超宽时等比缩小字号;
 //     GDI+ 初始化失败或非 Windows 平台回退 5×7 点阵,保证任何环境都有数字;
 //   · 条数 1–999 原样画真实数字,>999 折成「999+」—— 与 Web 头像右上角未读角标
-//     `@ihui/shared/ui/unread-badge-spec` 同一数字、同一封顶(2026-12-22 李总定档)。
+//     `@ihui/shared/ui/unread-badge-spec` 同一数字、同一封顶(2026-12-22 李总定档);
+//   · 2026-12-25 李总实拍指出「任务栏角标数字太细、缺描边,跟头像角标不一致」:
+//     侧栏头像角标 `UnreadCountBadge` 是 `font-semibold`(600) + 外圈 `ring-2 ring-background`,
+//     而 GDI+ 的 "Segoe UI Semibold" 纯 fill 画出来只有 1px 细线、也没有那圈浅色描边。
+//     这一版把样式规格收敛到 `@ihui/shared/ui/unread-badge-spec` 的 `UNREAD_BADGE_STYLE`
+//     (`BADGE_RADIUS_RATIO/BADGE_RING_RATIO/BADGE_FONT_RATIO/BADGE_STROKE_RATIO/BADGE_RED_RGB/
+//     BADGE_RING_RGB` 逐项对齐):
+//     · 先铺外圈 `ring-background`(#F5F5F5)圆角方块,再在内部画 `red-500`(#EF4444)红底
+//       ⇒ 任务栏槽位里也能看到头像角标那圈 `ring-2` 描边(侧栏总视觉 20px 收进 16px 槽位 ×0.8 = 1.6/16);
+//     · 字形改为 GDI+ 路径(`GdipAddPathString`)填充 + 同色 0.4/24 画布宽圆角描边,
+//       把 `font-semibold` 的粗度补回来(纯 fill 的 Segoe UI Semibold 比 WebView 的 600 细);
+//     · 保留 1–999 真实逐位 / >999 显示 999+ 的口径;超宽时仍按红底内宽等比缩字号。
 
 /// 最近一次推送的未读数(DPI 变化时要用它按新画布重建:命令本身不会再被调一次)。
 static LAST_BADGE_UNREAD: AtomicU32 = AtomicU32::new(0);
@@ -5237,6 +5248,20 @@ const BADGE_SUPERSAMPLE: u32 = 4;
 /// 任务栏角标封顶，必须与 `packages/shared/src/ui/unread-badge-spec.ts` 的
 /// `UNREAD_BADGE_MAX_COUNT = 999` 逐字对齐（头像角标与任务栏角标同数字同封顶）。
 const BADGE_MAX_UNREAD: u32 = 999;
+
+/// 角标视觉规格 —— 与 `packages/shared/src/ui/unread-badge-spec.ts` 的
+/// `UNREAD_BADGE_STYLE` 逐项对齐（跨端单一真相源,改这里必须同步改那边）:
+/// - 圆角 6/16 画布 ↔ 侧栏 `UnreadCountBadge` 的 `rounded-md`(6px @16px 高);
+/// - 外圈描边 1.6/16 画布 ↔ 头像处 `ring-2 ring-background`(红块 16 + 两侧 2 = 20px 总视觉,
+///   任务栏固定 16px 槽位等比收进:2 × 16/20 = 1.6px);
+/// - 字号 10/16 画布 ↔ `text-badge`(10px);字重描边 0.4/24 画布 ↔ `font-semibold`(600);
+/// - 红底 `red-500` #EF4444,外圈 `ring-background` #F5F5F5,字白 #FFFFFF。
+const BADGE_RADIUS_RATIO: f32 = 6.0 / 16.0;
+const BADGE_RING_RATIO: f32 = 1.6 / 16.0;
+const BADGE_FONT_RATIO: f32 = 10.0 / 16.0;
+const BADGE_STROKE_RATIO: f32 = 0.4 / 24.0;
+const BADGE_RED_RGB: [u8; 3] = [239, 68, 68];
+const BADGE_RING_RGB: [u8; 3] = [245, 245, 245];
 
 /// 任务栏 overlay 的目标边长(物理像素)。Windows 用 SM_CXSMICON 画 overlay:
 /// 96dpi=16 / 120=20 / 144=24 / 168=28 / 192=32 —— 正是 16 × scale_factor。
@@ -5346,6 +5371,7 @@ fn in_badge_glyph(x: f32, y: f32, gx: f32, gy: f32, cell: f32, glyphs: &[usize])
 
 /// 兜底点阵数字:铺在红底上(GDI+ 失败或非 Windows 时走这里)。
 /// 字高 7/16 画布(对应 10px 字号在 16px 角标里的字面大小),逐位居中;超宽时等比缩小。
+/// 宽度以红底内宽为准(扣掉外圈描边),避免字形压到浅色描边上。
 fn draw_badge_text_bitmap(buf: &mut [u8], canvas: u32, glyphs: &[usize]) {
     let canvas_f = canvas as f32;
     let n = glyphs.len().max(1) as f32;
@@ -5353,7 +5379,7 @@ fn draw_badge_text_bitmap(buf: &mut [u8], canvas: u32, glyphs: &[usize]) {
     let cells_h = 7.0;
     let pad = (canvas_f / 16.0).max(1.0);
     let max_h = canvas_f * 7.0 / 16.0;
-    let max_w = canvas_f - pad * 2.0;
+    let max_w = canvas_f * (1.0 - BADGE_RING_RATIO * 2.0) - pad * 2.0;
     let cell = (max_h / cells_h).min(max_w / cells_w);
     let gx = (canvas_f - cells_w * cell) / 2.0;
     let gy = (canvas_f - cells_h * cell) / 2.0;
@@ -5397,19 +5423,23 @@ fn draw_badge_text_with_gdiplus(buf: &mut [u8], canvas: u32, text: &str) -> bool
     ok
 }
 
+/// GDI+ 路径白字:Segoe UI Bold + 同色圆角描边,把侧栏 `font-semibold`(600) 的粗度补回来。
+/// 绘制范围收在红底内侧(扣掉外圈描边),多位数/999+ 超宽时按红底内宽等比缩小字号。
 #[cfg(target_os = "windows")]
 unsafe fn draw_badge_text_gdiplus_bgra(buf: &mut [u8], canvas: u32, text: &str) -> bool {
     use windows::core::{w, PCWSTR};
     use windows::Win32::Graphics::GdiPlus::{
-        GdipCreateBitmapFromScan0, GdipCreateFont, GdipCreateFontFamilyFromName,
-        GdipCreateSolidFill, GdipCreateStringFormat, GdipDeleteBrush, GdipDeleteFont,
-        GdipDeleteFontFamily, GdipDeleteGraphics, GdipDeleteStringFormat, GdipDisposeImage,
-        GdipDrawString, GdipGetImageGraphicsContext, GdipMeasureString, GdipSetPixelOffsetMode,
-        GdipSetStringFormatAlign, GdipSetStringFormatFlags, GdipSetStringFormatLineAlign,
-        GdipSetTextRenderingHint, FontStyleBold, FontStyleRegular, GpBitmap, GpBrush, GpFont,
-        GpFontFamily, GpGraphics, GpImage, GpSolidFill, GpStringFormat, PixelOffsetModeHighQuality,
-        RectF, Status, StringAlignmentCenter, StringFormatFlagsNoWrap,
-        TextRenderingHintAntiAliasGridFit, UnitPixel,
+        FillModeAlternate, FontStyleBold, FontStyleRegular, GdipAddPathString,
+        GdipCreateBitmapFromScan0, GdipCreateFontFamilyFromName, GdipCreatePath, GdipCreatePen1,
+        GdipCreateSolidFill, GdipCreateStringFormat, GdipDeleteBrush, GdipDeleteFontFamily,
+        GdipDeleteGraphics, GdipDeletePath, GdipDeletePen, GdipDeleteStringFormat, GdipDrawPath,
+        GdipDisposeImage, GdipFillPath, GdipGetImageGraphicsContext, GdipGetPathWorldBounds,
+        GdipSetPenLineJoin, GdipSetPixelOffsetMode, GdipSetSmoothingMode, GdipSetStringFormatAlign,
+        GdipSetStringFormatFlags, GdipSetStringFormatLineAlign, GdipSetTextRenderingHint, GpBitmap,
+        GpBrush, GpFontFamily, GpGraphics, GpImage, GpPath, GpPen, GpSolidFill, GpStringFormat,
+        LineJoinRound, PixelOffsetModeHighQuality, RectF, SmoothingModeAntiAlias, Status,
+        StringAlignmentCenter, StringFormatFlagsNoWrap, TextRenderingHintAntiAliasGridFit,
+        UnitPixel,
     };
 
     let size = canvas as i32;
@@ -5417,7 +5447,6 @@ unsafe fn draw_badge_text_gdiplus_bgra(buf: &mut [u8], canvas: u32, text: &str) 
     let mut bitmap: *mut GpBitmap = std::ptr::null_mut();
     let mut graphics: *mut GpGraphics = std::ptr::null_mut();
     let mut family: *mut GpFontFamily = std::ptr::null_mut();
-    let mut font: *mut GpFont = std::ptr::null_mut();
     let mut format: *mut GpStringFormat = std::ptr::null_mut();
     let mut brush: *mut GpSolidFill = std::ptr::null_mut();
     let mut ok = false;
@@ -5430,104 +5459,129 @@ unsafe fn draw_badge_text_gdiplus_bgra(buf: &mut [u8], canvas: u32, text: &str) 
         0x0026_200A,
         Some(buf.as_ptr()),
         &mut bitmap,
-    ) == Status(0)
+    ) != Status(0)
     {
-        if GdipGetImageGraphicsContext(bitmap as *mut GpImage, &mut graphics) == Status(0) {
-            let _ = GdipSetTextRenderingHint(graphics, TextRenderingHintAntiAliasGridFit);
-            let _ = GdipSetPixelOffsetMode(graphics, PixelOffsetModeHighQuality);
+        return false;
+    }
 
-            let mut style = FontStyleRegular;
-            if GdipCreateFontFamilyFromName(
+    if GdipGetImageGraphicsContext(bitmap as *mut GpImage, &mut graphics) == Status(0) {
+        let _ = GdipSetTextRenderingHint(graphics, TextRenderingHintAntiAliasGridFit);
+        let _ = GdipSetPixelOffsetMode(graphics, PixelOffsetModeHighQuality);
+        // 字形走矢量路径(GdipFillPath/GdipDrawPath),抗锯齿由 SmoothingMode 决定
+        let _ = GdipSetSmoothingMode(graphics, SmoothingModeAntiAlias);
+
+        // 侧栏头像角标是 font-semibold(600):优先 Segoe UI Bold + 同色描边;
+        // 取不到再退 Segoe UI Semibold(与 2026-12-22 版同一族)。
+        let mut style = FontStyleBold;
+        let mut family_ok = GdipCreateFontFamilyFromName(
+            w!("Segoe UI"),
+            std::ptr::null_mut(),
+            &mut family,
+        ) == Status(0);
+        if !family_ok {
+            family = std::ptr::null_mut();
+            style = FontStyleRegular;
+            family_ok = GdipCreateFontFamilyFromName(
                 w!("Segoe UI Semibold"),
                 std::ptr::null_mut(),
                 &mut family,
-            ) != Status(0)
-            {
-                family = std::ptr::null_mut();
-                style = FontStyleBold;
-                let _ = GdipCreateFontFamilyFromName(
-                    w!("Segoe UI"),
-                    std::ptr::null_mut(),
-                    &mut family,
-                );
+            ) == Status(0);
+        }
+
+        if family_ok && GdipCreateStringFormat(0, 0, &mut format) == Status(0) {
+            let _ = GdipSetStringFormatAlign(format, StringAlignmentCenter);
+            let _ = GdipSetStringFormatLineAlign(format, StringAlignmentCenter);
+            let _ = GdipSetStringFormatFlags(format, StringFormatFlagsNoWrap.0);
+
+            let text_w: Vec<u16> = text.encode_utf16().chain(std::iter::once(0)).collect();
+            let pcw = PCWSTR(text_w.as_ptr());
+            // 必须显式给字符数:实测 GdipAddPathString 传 -1 时多位数只画出首位字符
+            let text_len = (text_w.len() - 1) as i32;
+
+            let ring = canvas_f * BADGE_RING_RATIO;
+            let inner = canvas_f - ring * 2.0;
+            let pad = (canvas_f / 16.0).max(1.0);
+            let max_w = inner - pad * 2.0;
+            let mut font_px = canvas_f * BADGE_FONT_RATIO;
+
+            let mut path: *mut GpPath = std::ptr::null_mut();
+            // 先按默认位置建路径;超宽按红底内宽等比缩字号,再按字形包围盒平移到
+            // 画布正中心(数字上下留白才均匀,不依赖字体基线)。最多重排 5 次。
+            let mut off_x = 0.0f32;
+            let mut off_y = 0.0f32;
+            for _ in 0..5 {
+                if GdipCreatePath(FillModeAlternate, &mut path) != Status(0) {
+                    path = std::ptr::null_mut();
+                    break;
+                }
+                // 排版框给足 3 倍画布宽:实测 GdipAddPathString 的排版框窄于整串时
+                // 只会把首位字符加进路径;居中和收窄改由后面的字形包围盒平移完成。
+                let layout = RectF {
+                    X: -canvas_f + off_x,
+                    Y: ring + off_y,
+                    Width: canvas_f * 3.0,
+                    Height: inner,
+                };
+                if GdipAddPathString(path, pcw, text_len, family, style.0, font_px, &layout, format)
+                    != Status(0)
+                {
+                    let _ = GdipDeletePath(path);
+                    path = std::ptr::null_mut();
+                    break;
+                }
+                let mut bounds = RectF::default();
+                if GdipGetPathWorldBounds(path, &mut bounds, std::ptr::null(), std::ptr::null())
+                    != Status(0)
+                {
+                    break;
+                }
+                if bounds.Width > max_w && bounds.Width > 0.0 {
+                    let _ = GdipDeletePath(path);
+                    path = std::ptr::null_mut();
+                    font_px = (font_px * max_w / bounds.Width).max(1.0);
+                    off_x = 0.0;
+                    off_y = 0.0;
+                    continue;
+                }
+                let cx = bounds.X + bounds.Width * 0.5;
+                let cy = bounds.Y + bounds.Height * 0.5;
+                let dx = canvas_f * 0.5 - cx;
+                let dy = canvas_f * 0.5 - cy;
+                if dx.abs() > 0.05 || dy.abs() > 0.05 {
+                    let _ = GdipDeletePath(path);
+                    path = std::ptr::null_mut();
+                    off_x += dx;
+                    off_y += dy;
+                    continue;
+                }
+                break;
             }
 
-            if !family.is_null() && GdipCreateStringFormat(0, 0, &mut format) == Status(0) {
-                let _ = GdipSetStringFormatAlign(format, StringAlignmentCenter);
-                let _ = GdipSetStringFormatLineAlign(format, StringAlignmentCenter);
-                let _ = GdipSetStringFormatFlags(format, StringFormatFlagsNoWrap.0);
-
-                let mut font_px = canvas_f * 10.0 / 16.0; // 侧边栏 text-badge = 10px,16px 高
-                if GdipCreateFont(family, font_px, style.0, UnitPixel, &mut font) == Status(0) {
-                    let text_w: Vec<u16> =
-                        text.encode_utf16().chain(std::iter::once(0)).collect();
-                    let pcw = PCWSTR(text_w.as_ptr());
-                    let measure_rect = RectF {
-                        X: 0.0,
-                        Y: 0.0,
-                        Width: 1000.0,
-                        Height: 1000.0,
-                    };
-                    let mut bounds = RectF::default();
-                    let mut fitted: i32 = 0;
-                    let mut lines: i32 = 0;
-                    if GdipMeasureString(
-                        graphics,
-                        pcw,
-                        -1,
-                        font,
-                        &measure_rect,
-                        format,
-                        &mut bounds,
-                        &mut fitted,
-                        &mut lines,
+            if !path.is_null() {
+                if GdipCreateSolidFill(0xFFFF_FFFF, &mut brush) == Status(0)
+                    && GdipFillPath(graphics, brush as *mut GpBrush, path) == Status(0)
+                {
+                    // 同色描边加粗(0.4/24 画布宽):纯 fill 的 Segoe UI Bold 仍比 WebView 600 细
+                    let mut pen: *mut GpPen = std::ptr::null_mut();
+                    if GdipCreatePen1(
+                        0xFFFF_FFFF,
+                        canvas_f * BADGE_STROKE_RATIO,
+                        UnitPixel,
+                        &mut pen,
                     ) == Status(0)
                     {
-                        let pad = (canvas_f / 16.0).max(1.0);
-                        let max_w = canvas_f - pad * 2.0;
-                        if bounds.Width > max_w && bounds.Width > 0.0 {
-                            font_px = (font_px * max_w / bounds.Width).max(1.0);
-                            let _ = GdipDeleteFont(font);
-                            font = std::ptr::null_mut();
-                            if GdipCreateFont(family, font_px, style.0, UnitPixel, &mut font)
-                                != Status(0)
-                            {
-                                font = std::ptr::null_mut();
-                            }
-                        }
-                    }
-                    if !font.is_null()
-                        && GdipCreateSolidFill(0xFFFF_FFFF, &mut brush) == Status(0)
-                    {
-                        let layout = RectF {
-                            X: 0.0,
-                            Y: 0.0,
-                            Width: canvas_f,
-                            Height: canvas_f,
-                        };
-                        if GdipDrawString(
-                            graphics,
-                            pcw,
-                            -1,
-                            font,
-                            &layout,
-                            format,
-                            brush as *mut GpBrush,
-                        ) == Status(0)
-                        {
-                            ok = true;
-                        }
+                        let _ = GdipSetPenLineJoin(pen, LineJoinRound);
+                        ok = GdipDrawPath(graphics, pen, path) == Status(0);
+                        let _ = GdipDeletePen(pen);
                     }
                 }
+                let _ = GdipDeletePath(path);
             }
         }
     }
 
     if !brush.is_null() {
         let _ = GdipDeleteBrush(brush as *mut GpBrush);
-    }
-    if !font.is_null() {
-        let _ = GdipDeleteFont(font);
     }
     if !format.is_null() {
         let _ = GdipDeleteStringFormat(format);
@@ -5544,6 +5598,52 @@ unsafe fn draw_badge_text_gdiplus_bgra(buf: &mut [u8], canvas: u32, text: &str) 
     ok
 }
 
+/// 在 RGBA 画布上按 4×4 超采样画一个圆角矩形(source-over 混合,保留底层描边)。
+fn fill_round_rect(
+    buf: &mut [u8],
+    canvas: u32,
+    x0: f32,
+    y0: f32,
+    w: f32,
+    h: f32,
+    radius: f32,
+    rgb: [u8; 3],
+) {
+    let step = 1.0 / BADGE_SUPERSAMPLE as f32;
+    let samples = (BADGE_SUPERSAMPLE * BADGE_SUPERSAMPLE) as f32;
+    let (x1, y1) = (x0 + w, y0 + h);
+    for py in 0..canvas {
+        for px in 0..canvas {
+            let mut cov = 0.0f32;
+            for sy in 0..BADGE_SUPERSAMPLE {
+                for sx in 0..BADGE_SUPERSAMPLE {
+                    let x = px as f32 + (sx as f32 + 0.5) * step;
+                    let y = py as f32 + (sy as f32 + 0.5) * step;
+                    if in_round_rect(x, y, x0, y0, x1, y1, radius) {
+                        cov += 1.0;
+                    }
+                }
+            }
+            if cov <= 0.0 {
+                continue;
+            }
+            let a = cov / samples;
+            let idx = ((py * canvas + px) * 4) as usize;
+            let dst_a = buf[idx + 3] as f32 / 255.0;
+            let out_a = a + dst_a * (1.0 - a);
+            if out_a <= 0.0 {
+                continue;
+            }
+            for c in 0..3 {
+                let dst = buf[idx + c] as f32;
+                buf[idx + c] =
+                    ((rgb[c] as f32 * a + dst * dst_a * (1.0 - a)) / out_a).round() as u8;
+            }
+            buf[idx + 3] = (out_a * 255.0).round() as u8;
+        }
+    }
+}
+
 /// 画一枚未读徽标 RGBA(纯像素运算 + Windows 下叠系统字体,不依赖窗口/宿主,因此可单测)。
 /// 返回 `(像素, 宽, 高)`;`unread == 0` 时返回全透明画布(调用方应直接清 overlay)。
 fn build_badge_rgba(unread: u32, canvas: u32) -> (Vec<u8>, u32, u32) {
@@ -5554,34 +5654,32 @@ fn build_badge_rgba(unread: u32, canvas: u32) -> (Vec<u8>, u32, u32) {
         return (buf, canvas, canvas);
     }
 
-    // 红圆角方块铺满画布(半径 6/16 画布),与侧边栏 h-4 rounded-md bg-red-500 同比例,无描边
+    // 2026-12-25 与侧栏头像 `UnreadCountBadge + ring-2 ring-background` 对齐:
+    // 先铺外圈浅色描边圆角方块(#F5F5F5,6/16 圆角),再在内部画 red-500 红底圆角方块。
     let canvas_f = canvas as f32;
-    let radius = canvas_f * 6.0 / 16.0;
-    let step = 1.0 / BADGE_SUPERSAMPLE as f32;
-    let samples = (BADGE_SUPERSAMPLE * BADGE_SUPERSAMPLE) as f32;
-    for py in 0..canvas {
-        for px in 0..canvas {
-            let mut cov = 0.0f32;
-            for sy in 0..BADGE_SUPERSAMPLE {
-                for sx in 0..BADGE_SUPERSAMPLE {
-                    let x = px as f32 + (sx as f32 + 0.5) * step;
-                    let y = py as f32 + (sy as f32 + 0.5) * step;
-                    if in_round_rect(x, y, 0.0, 0.0, canvas_f, canvas_f, radius) {
-                        cov += 1.0;
-                    }
-                }
-            }
-            let alpha = (cov / samples * 255.0).round() as u8;
-            if alpha == 0 {
-                continue;
-            }
-            let idx = ((py * canvas + px) * 4) as usize;
-            buf[idx] = 239;
-            buf[idx + 1] = 68;
-            buf[idx + 2] = 68;
-            buf[idx + 3] = alpha;
-        }
-    }
+    let radius = canvas_f * BADGE_RADIUS_RATIO;
+    let ring = canvas_f * BADGE_RING_RATIO;
+    fill_round_rect(
+        &mut buf,
+        canvas,
+        0.0,
+        0.0,
+        canvas_f,
+        canvas_f,
+        radius,
+        BADGE_RING_RGB,
+    );
+    let inner = canvas_f - ring * 2.0;
+    fill_round_rect(
+        &mut buf,
+        canvas,
+        ring,
+        ring,
+        inner,
+        inner,
+        radius - ring,
+        BADGE_RED_RGB,
+    );
 
     #[cfg(target_os = "windows")]
     {
@@ -5720,9 +5818,9 @@ mod desktop_badge_tests {
     }
 
     #[test]
-    fn 徽标是铺满画布的红色圆角方块_四角透明且没有深色描边() {
-        // 2026-12-22 与侧边栏头像角标统一:不再是 74% 高的小圆 + 深色描边,而是满画布
-        // 红色圆角方块(半径 6/16 画布、#EF4444),绝不出现旧的 #121212 描边。
+    fn 徽标是带浅色描边的红底圆角方块_四角透明且没有深色描边() {
+        // 2026-12-25 与侧栏头像角标统一:外圈 ring-background(#F5F5F5)描边 + 内圈 red-500
+        // (#EF4444)圆角方块(半径 6/16 画布),绝不出现旧的 #121212 深色描边;整枚角标仍铺满画布。
         for canvas in [16u32, 20, 24, 32, 48] {
             let (rgba, w, h) = build_badge_rgba(3, canvas);
             let (x0, y0, x1, y1) = alpha_bounds(&rgba, w).expect("单字符必须画得出像素");
@@ -5734,8 +5832,18 @@ mod desktop_badge_tests {
             assert_eq!(rgba[3], 0, "画布 {canvas}: 左上角圆角外必须透明");
             let top_mid = ((canvas / 2) * 4) as usize; // (x=canvas/2, y=0) 顶边中点
             assert_eq!(rgba[top_mid + 3], 255, "画布 {canvas}: 顶边中点必须不透明");
+            assert_eq!(
+                (rgba[top_mid], rgba[top_mid + 1], rgba[top_mid + 2]),
+                (245, 245, 245),
+                "画布 {canvas}: 顶边中点应是 ring-background #F5F5F5 外圈描边"
+            );
             let left_mid = ((canvas / 2) * canvas * 4) as usize; // (x=0, y=canvas/2)
             assert_eq!(rgba[left_mid + 3], 255, "画布 {canvas}: 左边中点必须不透明");
+            assert_eq!(
+                (rgba[left_mid], rgba[left_mid + 1], rgba[left_mid + 2]),
+                (245, 245, 245),
+                "画布 {canvas}: 左边中点应是 ring-background #F5F5F5 外圈描边"
+            );
 
             let mut dark = 0u32;
             let mut red = 0u32;
@@ -5747,14 +5855,14 @@ mod desktop_badge_tests {
                 if px[3] > 240 && px[0] < 60 && px[1] < 60 && px[2] < 60 {
                     dark += 1;
                 }
-                // 红底主色 #EF4444 = (239,68,68),允许抗锯齿混入少量白/透明
+                // 红底主色 #EF4444 = (239,68,68),允许抗锯齿混入少量白/描边
                 if px[0] > 180 && px[1] < 120 && px[2] < 120 {
                     red += 1;
                 }
             }
             assert_eq!(dark, 0, "画布 {canvas}: 不应再出现深色描边像素");
             assert!(
-                red * 100 >= canvas * h * 55,
+                red * 100 >= canvas * h * 35,
                 "画布 {canvas}: 红色底面积过小({red}/{})",
                 canvas * h
             );
@@ -5762,20 +5870,26 @@ mod desktop_badge_tests {
     }
 
     #[test]
-    fn 单字符红底与侧边栏同尺寸_圆角半径是六比十六() {
-        // 侧边栏头像角标:h-4 = 16px、rounded-md = 6px、bg-red-500、无描边。
-        // 任务栏 16px 画布应与它完全同形同色。
+    fn 单字符红底与侧边栏同尺寸_圆角半径是六比十六_外圈有描边() {
+        // 侧边栏头像角标:h-4 = 16px、rounded-md = 6px、bg-red-500 + ring-2 ring-background。
+        // 任务栏 16px 画布与它同形同色:20px 总视觉等比收进 16px 槽位,外圈 #F5F5F5 描边 1.6/16,内圈 #EF4444 红底。
         let (rgba, w, _) = build_badge_rgba(1, 16);
         assert_eq!(w, 16);
         let a = |x: usize, y: usize| rgba[(y * 16 + x) * 4 + 3];
+        let rgb = |x: usize, y: usize| {
+            let i = (y * 16 + x) * 4;
+            (rgba[i], rgba[i + 1], rgba[i + 2])
+        };
         assert_eq!(a(0, 0), 0, "左上角应透明");
         assert_eq!(a(2, 0), 0, "顶边靠近圆角处应透明(半径 6)");
-        assert_eq!(a(8, 0), 255, "顶边中点应不透明");
-        assert_eq!(a(0, 8), 255, "左边中点应不透明");
+        assert_eq!(a(8, 0), 255, "顶边中点不透明");
+        assert_eq!(rgb(8, 0), (245, 245, 245), "顶边外圈应是 ring-background #F5F5F5");
+        assert_eq!(a(0, 8), 255, "左边中点不透明");
+        assert_eq!(rgb(0, 8), (245, 245, 245), "左边外圈应是 ring-background #F5F5F5");
         assert_eq!(a(15, 15), 0, "右下角应透明");
-        // 取左边直边上的 (1,8) 避开白字,核对底色 #EF4444
-        let idx = (8 * 16 + 1) * 4;
-        assert_eq!((rgba[idx], rgba[idx + 1], rgba[idx + 2]), (239, 68, 68));
+        // 取红底直边内的整像素 (2,8)(避开白字):内圈应是 red-500 #EF4444
+        assert_eq!(rgb(2, 8), (239, 68, 68), "内圈应是 red-500 #EF4444");
+        assert_eq!(a(2, 8), 255);
     }
 
     #[test]
@@ -5856,6 +5970,31 @@ mod desktop_badge_tests {
             .filter(|px| px[0] > 200 && px[1] > 200 && px[2] > 200)
             .count();
         assert!(white > 0, "GDI+ 返回成功但没有画出白色字形");
+    }
+
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn 字重与头像角标_font_semibold_一致_笔画不再细成一条线() {
+        // 2026-12-25 李总实拍:旧版 GDI+ 纯 fill "Segoe UI Semibold" 在 24px 画布上
+        // 数字"6"只有 ~29 个亮白像素(细成一条线),侧边栏 600 字重实测 ~62 个。
+        // 现在 Bold + 同色圆角描边,按红底内区统计必须明显变粗(>=45)。
+        let (rgba, w, _) = build_badge_rgba(6, 24);
+        assert_eq!(w, 24);
+        let mut white = 0u32;
+        // 取内区 5..19,避开 2.25/24 的外圈描边
+        for y in 5..19u32 {
+            for x in 5..19u32 {
+                let i = ((y * 24 + x) * 4) as usize;
+                let is_white = rgba[i + 3] > 200
+                    && rgba[i] > 200
+                    && rgba[i + 1] > 160
+                    && rgba[i + 2] > 160;
+                if is_white {
+                    white += 1;
+                }
+            }
+        }
+        assert!(white >= 45, "数字 6 白字像素只有 {white} 个,笔画仍太细(旧版约 29)");
     }
 }
 

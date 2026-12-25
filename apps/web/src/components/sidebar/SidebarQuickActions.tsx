@@ -20,6 +20,7 @@ import { useAiPanelStore } from '@/stores/ai-panel'
 import { useChatStore } from '@/stores/chat'
 import { useMasterPendingCount } from '@/hooks/use-master-pending-count'
 import { TapTarget } from '@ihui/ui-react'
+import { formatUnreadBadgeText } from '@ihui/shared/ui/unread-badge-spec'
 
 /** 待确认角标：与悬浮窗状态条、托盘徽章同一口径（useMasterPendingCount）。 */
 function MasterPendingBadge({ count, className }: { count: number; className?: string }) {
@@ -32,7 +33,7 @@ function MasterPendingBadge({ count, className }: { count: number; className?: s
         className,
       )}
     >
-      {count > 99 ? '99+' : count}
+      {formatUnreadBadgeText(count)}
     </span>
   )
 }

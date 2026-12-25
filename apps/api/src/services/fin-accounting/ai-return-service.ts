@@ -15,7 +15,7 @@
 import { and, eq, inArray } from 'drizzle-orm'
 
 import { db } from '../../db/index.js'
-import { finFilingReturn } from '@ihui/database'
+import { finFilingReturn, finFilingTask } from '@ihui/database'
 import { getClient } from './ledger-service.js'
 import { listFilingTasks } from './tax-service.js'
 import {
@@ -32,6 +32,12 @@ import {
   readReconcile,
   type ReconcileResult,
 } from './filing-reconcile-service.js'
+import {
+  evaluateFilingOfficialReadiness,
+  isReturnAutoCheckOkForCurrentTask,
+  isUncertainOfficialRun,
+  loadFilingOfficialScript,
+} from './filing-official-service.js'
 import { selectActionableFilingTasks } from './ai-workflow-service.js'
 import { taxTypeLabel } from './filing-prep-guide.js'
 import { ymd } from '../../utils/ymd.js'
@@ -185,6 +191,94 @@ export async function listSubmittedForPrefill(clientId: string): Promise<AiPrefi
   return {
     total: items.length,
     pendingCount: items.filter((item) => !item.reconcileOk).length,
+    items,
+  }
+}
+
+export interface AiOfficialReturnItem {
+  returnId: string
+  taskId: string
+  taxType: string
+  taxTypeName: string
+  period: string
+  formCode: string
+  formName: string
+  taxAmount: string | null
+  status: string
+  ready: boolean
+  code?: string
+  message?: string
+}
+
+export interface AiOfficialPendingResult {
+  total: number
+  readyCount: number
+  blockedCount: number
+  items: AiOfficialReturnItem[]
+}
+
+/**
+ * 列出复核通过、等待正式报送的申报表及就绪状态，供 AI 流程页在用户明确确认后调用既有正式报送接口。
+ * 只读，不修改任何申报表；正式报送仍走既有 /filing/returns/official/batch-run（必须 confirm=true）。
+ */
+export async function listApprovedForOfficial(
+  clientId: string,
+): Promise<AiOfficialPendingResult> {
+  await getClient(clientId)
+  const rows = await db
+    .select()
+    .from(finFilingReturn)
+    .where(and(eq(finFilingReturn.clientId, clientId), eq(finFilingReturn.status, 'approved')))
+  const sorted = [...rows].sort(
+    (a, b) =>
+      a.period.localeCompare(b.period) ||
+      a.taxType.localeCompare(b.taxType) ||
+      a.formCode.localeCompare(b.formCode),
+  )
+  const taskIds = [...new Set(sorted.map((row) => row.taskId))]
+  const taskRows = taskIds.length
+    ? await db
+        .select({
+          id: finFilingTask.id,
+          taxableBase: finFilingTask.taxableBase,
+          taxAmount: finFilingTask.taxAmount,
+        })
+        .from(finFilingTask)
+        .where(inArray(finFilingTask.id, taskIds))
+    : []
+  const taskById = new Map(taskRows.map((task) => [task.id, task]))
+
+  const items: AiOfficialReturnItem[] = []
+  for (const row of sorted) {
+    const task = taskById.get(row.taskId)
+    const script = await loadFilingOfficialScript(row.taxType)
+    const readiness = evaluateFilingOfficialReadiness({
+      status: row.status,
+      autoCheckOk: isReturnAutoCheckOkForCurrentTask(row, task),
+      reconcileOk: readReconcile(row.payload)?.ok,
+      calibrated: script.calibrated,
+      steps: script.steps,
+      uncertainPriorRun: isUncertainOfficialRun(row.payload),
+    })
+    items.push({
+      returnId: row.id,
+      taskId: row.taskId,
+      taxType: row.taxType,
+      taxTypeName: taxTypeLabel(row.taxType),
+      period: row.period,
+      formCode: row.formCode,
+      formName: row.formName,
+      taxAmount: row.taxAmount ?? null,
+      status: row.status,
+      ready: readiness.ok,
+      ...(readiness.ok ? {} : { code: readiness.code, message: readiness.message }),
+    })
+  }
+  const readyCount = items.filter((item) => item.ready).length
+  return {
+    total: items.length,
+    readyCount,
+    blockedCount: items.length - readyCount,
     items,
   }
 }

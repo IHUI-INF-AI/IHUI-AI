@@ -98,6 +98,7 @@ export interface FinanceWorkflowView {
     pendingReviewReturnCount: number
     pendingPrefillCount: number
     approvedReturnCount: number
+    filedReturnCount: number
     currentDueDate: string | null
     overdueTaskCount: number
     acceptedTaskCount: number
@@ -169,6 +170,7 @@ export function buildFinanceWorkflow(input: FinanceWorkflowInput): FinanceWorkfl
   const pendingReviewReturnCount = nonNegativeInt(input.returnStatusCounts?.submitted)
   const pendingPrefillCount = nonNegativeInt(input.pendingPrefillCount)
   const approvedReturnCount = nonNegativeInt(input.returnStatusCounts?.approved)
+  const filedReturnCount = nonNegativeInt(input.returnStatusCounts?.filed)
   const unpaidAccepted = acceptedTasks.filter(isPayableTask)
   const activeTaxTypes = activeProfiles.map((p) => taxTypeLabel(p.taxType))
 
@@ -278,8 +280,10 @@ export function buildFinanceWorkflow(input: FinanceWorkflowInput): FinanceWorkfl
                 ? `有 ${pendingReviewReturnCount} 张申报表已提交复核，其中 ${pendingPrefillCount} 张还没完成税局预填数比对；先填写预填比对并保存，再点「AI 复核审批」`
                 : `有 ${pendingReviewReturnCount} 张申报表已完成税局预填数比对，可点「AI 复核审批」确认通过；通过后再到税务申报页正式报送`
               : approvedReturnCount > 0
-                ? `有 ${approvedReturnCount} 张申报表已复核通过，下一步到税务申报页正式报送并保存回执`
-                : submittedTasks.length > 0
+                ? `有 ${approvedReturnCount} 张申报表已复核通过，可在下方核对后就地确认正式报送并保存回执`
+                : filedReturnCount > 0
+                  ? `已有 ${filedReturnCount} 张申报表正式报送成功，下一步核对缴款并保存完税凭证`
+                  : submittedTasks.length > 0
                   ? `有 ${submittedTasks.length} 项已提交复核，等待复核结果`
                   : pendingTasks.length > 0
                     ? '申报表生成后，先人工复核再提交，AI 不会替你直接扣款'
@@ -290,6 +294,7 @@ export function buildFinanceWorkflow(input: FinanceWorkflowInput): FinanceWorkfl
           : draftedTasks.length > 0 ||
               pendingReviewReturnCount > 0 ||
               approvedReturnCount > 0 ||
+              filedReturnCount > 0 ||
               submittedTasks.length > 0
             ? 'active'
             : pendingTasks.length > 0
@@ -302,7 +307,9 @@ export function buildFinanceWorkflow(input: FinanceWorkflowInput): FinanceWorkfl
             ? '去复核审批'
             : approvedReturnCount > 0
               ? '去正式报送'
-              : '查看申报任务',
+              : filedReturnCount > 0
+                ? '查看报送结果'
+                : '查看申报任务',
       targetTab: 'tax',
     },
     {
@@ -366,7 +373,12 @@ export function buildFinanceWorkflow(input: FinanceWorkflowInput): FinanceWorkfl
   }
   if (approvedReturnCount > 0) {
     insights.push(
-      `有 ${approvedReturnCount} 张申报表已复核通过，可到税务申报页正式报送并保存回执。`,
+      `有 ${approvedReturnCount} 张申报表已复核通过，可在流程页核对后就地确认正式报送；系统不会自动报送或自动扣款。`,
+    )
+  }
+  if (filedReturnCount > 0) {
+    insights.push(
+      `已有 ${filedReturnCount} 张申报表正式报送成功，请继续核对缴款并保存完税凭证留档。`,
     )
   }
   if (overdueTasks.length > 0) {
@@ -398,6 +410,7 @@ export function buildFinanceWorkflow(input: FinanceWorkflowInput): FinanceWorkfl
       pendingReviewReturnCount,
       pendingPrefillCount,
       approvedReturnCount,
+      filedReturnCount,
       currentDueDate: filingWindow.dueDate,
       overdueTaskCount: overdueTasks.length,
       acceptedTaskCount: acceptedTasks.length,

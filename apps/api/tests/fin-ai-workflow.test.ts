@@ -118,6 +118,37 @@ describe('AI 财税工作流', () => {
     expect(view.headline).toContain('当前没有待办')
   })
 
+  it('复核通过后提示就地正式报送，正式报送成功后提示继续缴款和保存完税凭证', () => {
+    const base = {
+      client: CLIENT,
+      profiles: PROFILES,
+      tasks: [{ ...TASKS[0]!, status: 'accepted' }],
+      ledgers: [{ id: 'l1', name: '默认账套', currentPeriod: '2026-12' }],
+      selectedLedger: { id: 'l1', name: '默认账套', currentPeriod: '2026-12' },
+      invoiceCount: 3,
+      inPeriodInvoiceCount: 1,
+      bankStatementCount: 4,
+      voucherCount: 3,
+      today: '2026-12-25',
+    }
+    const approved = buildFinanceWorkflow({
+      ...base,
+      returnStatusCounts: { draft: 0, submitted: 0, approved: 1, rejected: 0, filed: 0 },
+    })
+    expect(approved.metrics.approvedReturnCount).toBe(1)
+    expect(approved.metrics.filedReturnCount).toBe(0)
+    expect(approved.steps.find((s) => s.key === 'submit')?.description).toContain('确认正式报送')
+    expect(approved.insights.join('\n')).toContain('不会自动报送')
+
+    const filed = buildFinanceWorkflow({
+      ...base,
+      returnStatusCounts: { draft: 0, submitted: 0, approved: 0, rejected: 0, filed: 1 },
+    })
+    expect(filed.metrics.filedReturnCount).toBe(1)
+    expect(filed.steps.find((s) => s.key === 'submit')?.description).toContain('完税凭证')
+    expect(filed.insights.join('\n')).toContain('正式报送成功')
+  })
+
   it('本期申报窗口只取逾期和最近一个截止日，不提前纳入后续周期', () => {
     const tasks = [
       { id: 'overdue', status: 'pending', dueDate: '2026-12-20' },
@@ -241,7 +272,7 @@ describe('AI 财税工作流', () => {
     expect(view.metrics.approvedReturnCount).toBe(1)
     const submitStep = view.steps.find((s) => s.key === 'submit')
     expect(submitStep?.status).toBe('active')
-    expect(submitStep?.description).toContain('已复核通过，下一步到税务申报页正式报送')
+    expect(submitStep?.description).toContain('就地确认正式报送')
     expect(submitStep?.actionLabel).toBe('去正式报送')
     expect(view.insights.join('\n')).toContain('已复核通过')
   })

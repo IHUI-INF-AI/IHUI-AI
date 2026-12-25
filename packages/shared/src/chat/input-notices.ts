@@ -45,9 +45,9 @@ export const COMPACTION_BLOCK_REASONS = [
   'insufficientCredits',
   'noTurnBoundary',
 ] as const
-type CompactionBlockReason = (typeof COMPACTION_BLOCK_REASONS)[number]
+export type CompactionBlockReason = (typeof COMPACTION_BLOCK_REASONS)[number]
 
-interface CompactionBlockContext {
+export interface CompactionBlockContext {
   /** 当前 Turn 是否仍在运行(运行中 ⇒ 压缩只能排队到本轮结束) */
   readonly turnRunning: boolean
   /** 积分是否足够支付本次压缩(压缩会消耗少量积分) */

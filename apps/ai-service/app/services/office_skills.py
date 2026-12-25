@@ -725,6 +725,90 @@ def _excel_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     entries.append((series, secondary))
             return entries
 
+        def excel_trendline_info(series: Any) -> dict[str, Any] | None:
+            trendline = getattr(series, "trendline", None)
+            if trendline is None:
+                return None
+            trendline_type_map = {
+                "linear": "linear",
+                "poly": "polynomial",
+                "movingAvg": "moving_average",
+                "exp": "exponential",
+                "log": "logarithmic",
+                "power": "power",
+            }
+            raw_type = _as_text(getattr(trendline, "trendlineType", "") or "")
+            color = ""
+            try:
+                sp_pr = getattr(trendline, "spPr", None)
+                line_props = getattr(sp_pr, "line", None) if sp_pr is not None else None
+                solid_fill = getattr(line_props, "solidFill", None) if line_props is not None else None
+                color = excel_color_hex(solid_fill)
+            except Exception:  # noqa: BLE001
+                color = ""
+
+            def trend_number(raw: Any) -> Any:
+                if raw is None or isinstance(raw, bool):
+                    return None
+                if isinstance(raw, (int, float)):
+                    value = float(raw)
+                    return int(value) if value.is_integer() else round(value, 4)
+                try:
+                    value = float(raw)
+                except (TypeError, ValueError, OverflowError):
+                    return None
+                return int(value) if value.is_integer() else round(value, 4)
+
+            return {
+                "type": trendline_type_map.get(raw_type, raw_type.lower()),
+                "order": trend_number(getattr(trendline, "order", None)),
+                "period": trend_number(getattr(trendline, "period", None)),
+                "forward": trend_number(getattr(trendline, "forward", None)),
+                "backward": trend_number(getattr(trendline, "backward", None)),
+                "intercept": trend_number(getattr(trendline, "intercept", None)),
+                "display_equation": bool(getattr(trendline, "dispEq", False)),
+                "display_r_squared": bool(getattr(trendline, "dispRSqr", False)),
+                "color": color,
+            }
+
+        def excel_error_bars_info(series: Any) -> dict[str, Any] | None:
+            error_bars = getattr(series, "errBars", None)
+            if error_bars is None:
+                return None
+            value_type_map = {
+                "fixedVal": "fixed",
+                "percentage": "percentage",
+                "stdDev": "standard_deviation",
+                "stdErr": "standard_error",
+                "cust": "custom",
+            }
+            raw_value_type = _as_text(getattr(error_bars, "errValType", "") or "")
+            raw_val = getattr(error_bars, "val", None)
+            if raw_val is not None and not isinstance(raw_val, bool):
+                try:
+                    numeric_val = float(raw_val)
+                    raw_val = int(numeric_val) if numeric_val.is_integer() else round(numeric_val, 4)
+                except (TypeError, ValueError, OverflowError):
+                    raw_val = None
+            raw_direction = _as_text(getattr(error_bars, "errBarType", "both") or "both").lower()
+            raw_axis = _as_text(getattr(error_bars, "errDir", "") or "").lower()
+            color = ""
+            try:
+                sp_pr = getattr(error_bars, "spPr", None)
+                line_props = getattr(sp_pr, "line", None) if sp_pr is not None else None
+                solid_fill = getattr(line_props, "solidFill", None) if line_props is not None else None
+                color = excel_color_hex(solid_fill)
+            except Exception:  # noqa: BLE001
+                color = ""
+            return {
+                "type": value_type_map.get(raw_value_type, raw_value_type.lower()),
+                "value": raw_val,
+                "direction": raw_direction if raw_direction in {"both", "plus", "minus"} else "both",
+                "axis": raw_axis if raw_axis in {"x", "y"} else "",
+                "no_end_cap": bool(getattr(error_bars, "noEndCap", False)),
+                "color": color,
+            }
+
         def excel_chart_series_info(chart: Any) -> list[dict[str, Any]]:
             chart_type_name = excel_chart_type_name(chart)
             is_line_chart = chart_type_name == "line"
@@ -815,6 +899,12 @@ def _excel_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                             max(point_map) + 1,
                         )
                         item["point_colors"] = [point_map.get(index, "") for index in range(point_count)]
+                trendline_info = excel_trendline_info(series)
+                if trendline_info is not None:
+                    item["trendline"] = trendline_info
+                error_bars_info = excel_error_bars_info(series)
+                if error_bars_info is not None:
+                    item["error_bars"] = error_bars_info
                 series_out.append(item)
             return series_out
 
@@ -2060,6 +2150,9 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
     chart_series_deleted = 0
     chart_secondary_axis_updated = 0
     pivot_tables_created = 0
+    chart_trendlines_updated = 0
+    chart_error_bars_updated = 0
+    table_totals_updated = 0
     images_added = 0
     for op_index, raw_op in enumerate(raw_operations):
         if not isinstance(raw_op, dict):
@@ -4321,49 +4414,23 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                             operation=op_index,
                         )
             raw_value_fields = raw_op.get("value_fields")
-            if not isinstance(raw_value_fields, list) or len(raw_value_fields) != 1:
+            if (
+                not isinstance(raw_value_fields, list)
+                or not (1 <= len(raw_value_fields) <= 5)
+            ):
                 return _error(
                     tool,
                     "INVALID_INPUT",
-                    f"operations[{op_index}] 的 value_fields 必须是包含 1 个汇总值对象的数组",
+                    f"operations[{op_index}] 的 value_fields 必须是包含 1-5 个汇总值对象的数组",
                     operation=op_index,
                 )
-            raw_value_field = raw_value_fields[0]
-            if not isinstance(raw_value_field, dict):
+            if column_field and len(raw_value_fields) > 1:
                 return _error(
                     tool,
                     "INVALID_INPUT",
-                    f"operations[{op_index}] 的 value_fields 元素必须是对象",
+                    f"operations[{op_index}] 带列字段的数据透视表仅支持 1 个汇总值；多个汇总值请不传 column_fields",
                     operation=op_index,
                 )
-            unknown_value_keys = set(raw_value_field) - {"column", "aggregate", "name"}
-            if unknown_value_keys:
-                return _error(
-                    tool,
-                    "INVALID_INPUT",
-                    f"operations[{op_index}] 的汇总值对象含未知字段: {sorted(unknown_value_keys)}",
-                    operation=op_index,
-                )
-            value_column = _as_text(raw_value_field.get("column")).strip()
-            if not value_column:
-                return _error(
-                    tool, "INVALID_INPUT", f"operations[{op_index}] 缺少汇总列 column", operation=op_index
-                )
-            if value_column not in header_index:
-                return _error(
-                    tool,
-                    "COLUMN_NOT_FOUND",
-                    f"operations[{op_index}] 汇总列不存在: {value_column}；可用: {headers}",
-                    operation=op_index,
-                )
-            if value_column in {row_field, column_field}:
-                return _error(
-                    tool,
-                    "INVALID_INPUT",
-                    f"operations[{op_index}] 汇总列不能与行字段或列字段相同",
-                    operation=op_index,
-                )
-            aggregate = _as_text(raw_value_field.get("aggregate") or "sum").strip().lower()
             aggregate_labels = {
                 "sum": "求和项",
                 "count": "计数项",
@@ -4371,22 +4438,79 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 "max": "最大值项",
                 "min": "最小值项",
             }
-            if aggregate not in aggregate_labels:
-                return _error(
-                    tool,
-                    "INVALID_INPUT",
-                    f"operations[{op_index}] 的 aggregate 仅支持 sum/count/average/max/min",
-                    operation=op_index,
-                )
-            value_caption = _as_text(raw_value_field.get("name") or "").strip()
-            if not value_caption:
-                value_caption = f"{aggregate_labels[aggregate]}:{value_column}"
-            if len(value_caption) > 100:
-                return _error(
-                    tool,
-                    "INVALID_INPUT",
-                    f"operations[{op_index}] 的汇总值名称不能超过 100 字",
-                    operation=op_index,
+            value_specs: list[dict[str, Any]] = []
+            seen_value_captions: set[str] = set()
+            for value_field_position, raw_value_field in enumerate(raw_value_fields):
+                if not isinstance(raw_value_field, dict):
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 value_fields[{value_field_position}] 必须是对象",
+                        operation=op_index,
+                    )
+                unknown_value_keys = set(raw_value_field) - {"column", "aggregate", "name"}
+                if unknown_value_keys:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 value_fields[{value_field_position}] 含未知字段: {sorted(unknown_value_keys)}",
+                        operation=op_index,
+                    )
+                value_column = _as_text(raw_value_field.get("column")).strip()
+                if not value_column:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 value_fields[{value_field_position}] 缺少汇总列 column",
+                        operation=op_index,
+                    )
+                if value_column not in header_index:
+                    return _error(
+                        tool,
+                        "COLUMN_NOT_FOUND",
+                        f"operations[{op_index}] 汇总列不存在: {value_column}；可用: {headers}",
+                        operation=op_index,
+                    )
+                if value_column in {row_field, column_field}:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 汇总列不能与行字段或列字段相同",
+                        operation=op_index,
+                    )
+                aggregate = _as_text(raw_value_field.get("aggregate") or "sum").strip().lower()
+                if aggregate not in aggregate_labels:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 aggregate 仅支持 sum/count/average/max/min",
+                        operation=op_index,
+                    )
+                value_caption = _as_text(raw_value_field.get("name") or "").strip()
+                if not value_caption:
+                    value_caption = f"{aggregate_labels[aggregate]}:{value_column}"
+                if len(value_caption) > 100:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的汇总值名称不能超过 100 字",
+                        operation=op_index,
+                    )
+                if value_caption in seen_value_captions:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的汇总值名称重复: {value_caption}，请为 name 指定不同名称",
+                        operation=op_index,
+                    )
+                seen_value_captions.add(value_caption)
+                value_specs.append(
+                    {
+                        "column": value_column,
+                        "index": header_index[value_column],
+                        "aggregate": aggregate,
+                        "caption": value_caption,
+                    }
                 )
             data_rows: list[list[Any]] = []
             for row_index in range(min_row + 1, max_row + 1):
@@ -4411,7 +4535,7 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
 
             row_field_index = header_index[row_field]
             column_field_index = header_index[column_field] if column_field else -1
-            value_field_index = header_index[value_column]
+            value_field_indices = {spec["index"] for spec in value_specs}
             row_values: list[str] = []
             column_values_list: list[str] = []
             for row_values_raw in data_rows:
@@ -4428,30 +4552,33 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     return int(number)
                 return round(number, 6)
 
-            def aggregate_rows(selected_rows: list[list[Any]]) -> Any:
-                if aggregate == "count":
+            def aggregate_rows(selected_rows: list[list[Any]], spec: dict[str, Any]) -> Any:
+                spec_aggregate = spec["aggregate"]
+                spec_index = spec["index"]
+                if spec_aggregate == "count":
                     return sum(
                         1
                         for item in selected_rows
-                        if item[value_field_index] is not None
-                        and _as_text(item[value_field_index]) != ""
+                        if item[spec_index] is not None
+                        and _as_text(item[spec_index]) != ""
                     )
                 numbers: list[float] = []
                 for item in selected_rows:
-                    raw_value = item[value_field_index]
+                    raw_value = item[spec_index]
                     if isinstance(raw_value, bool):
                         continue
                     if isinstance(raw_value, (int, float)) and math.isfinite(float(raw_value)):
                         numbers.append(float(raw_value))
-                if aggregate == "sum":
+                if spec_aggregate == "sum":
                     return normalize_number(sum(numbers)) if numbers else 0
-                if aggregate == "average":
+                if spec_aggregate == "average":
                     return normalize_number(sum(numbers) / len(numbers)) if numbers else ""
-                if aggregate == "max":
+                if spec_aggregate == "max":
                     return normalize_number(max(numbers)) if numbers else ""
                 return normalize_number(min(numbers)) if numbers else ""
 
             if column_field:
+                single_spec = value_specs[0]
                 matrix: list[list[Any]] = [
                     [f"{row_field}\\{column_field}", *column_values_list, "总计"]
                 ]
@@ -4470,11 +4597,12 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                                         item
                                         for item in row_subset
                                         if pivot_label(item[column_field_index]) == column_label
-                                    ]
+                                    ],
+                                    single_spec,
                                 )
                                 for column_label in column_values_list
                             ],
-                            aggregate_rows(row_subset),
+                            aggregate_rows(row_subset, single_spec),
                         ]
                     )
                 matrix.append(
@@ -4486,23 +4614,34 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                                     item
                                     for item in data_rows
                                     if pivot_label(item[column_field_index]) == column_label
-                                ]
+                                ],
+                                single_spec,
                             )
                             for column_label in column_values_list
                         ],
-                        aggregate_rows(data_rows),
+                        aggregate_rows(data_rows, single_spec),
                     ]
                 )
             else:
-                matrix = [[row_field, value_caption]]
+                matrix = [[row_field, *[spec["caption"] for spec in value_specs]]]
                 for row_label in row_values:
                     row_subset = [
                         item
                         for item in data_rows
                         if pivot_label(item[row_field_index]) == row_label
                     ]
-                    matrix.append([row_label, aggregate_rows(row_subset)])
-                matrix.append(["总计", aggregate_rows(data_rows)])
+                    matrix.append(
+                        [
+                            row_label,
+                            *[aggregate_rows(row_subset, spec) for spec in value_specs],
+                        ]
+                    )
+                matrix.append(
+                    [
+                        "总计",
+                        *[aggregate_rows(data_rows, spec) for spec in value_specs],
+                    ]
+                )
 
             target_sheet_name = _as_text(raw_op.get("target_sheet") or "").strip()
             if target_sheet_name:
@@ -4653,7 +4792,7 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                             ),
                         )
                     )
-                elif idx == value_field_index:
+                elif idx in value_field_indices:
                     has_number = any(
                         isinstance(item[idx], (int, float))
                         and not isinstance(item[idx], bool)
@@ -4756,7 +4895,7 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                             subtotalTop=False,
                         )
                     )
-                elif idx == value_field_index:
+                elif idx in value_field_indices:
                     pivot_fields_def.append(
                         PivotField(
                             dataField=True,
@@ -4799,7 +4938,12 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 "rowFields": [RowColField(x=row_field_index)],
                 "rowItems": row_items,
                 "dataFields": [
-                    DataField(name=value_caption, fld=value_field_index, subtotal=aggregate)
+                    DataField(
+                        name=spec["caption"],
+                        fld=spec["index"],
+                        subtotal=spec["aggregate"],
+                    )
+                    for spec in value_specs
                 ],
                 "pivotTableStyleInfo": PivotTableStyle(
                     name="PivotStyleLight16",
@@ -4915,6 +5059,394 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 axis.majorUnit = new_unit
             if "gridlines" in raw_op:
                 axis.majorGridlines = ChartLines() if raw_op.get("gridlines") else None
+        elif op == "set_chart_error_bars":
+            from openpyxl.chart.error_bar import ErrorBars
+            from openpyxl.chart.shapes import GraphicalProperties
+            from openpyxl.drawing.line import LineProperties
+
+            ws, chart, chart_index, err = resolve_sheet_chart(raw_op, op_index)
+            if err:
+                return err
+            chart_type_name = _excel_chart_type_name(chart)
+            if chart_type_name not in {"column", "bar", "line", "area"}:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 {chart_type_name} 图表不支持设置误差线（仅柱状/条形/折线/面积图）",
+                    operation=op_index,
+                )
+            allowed_keys = {
+                "op",
+                "sheet",
+                "index",
+                "series",
+                "enabled",
+                "error_type",
+                "value",
+                "direction",
+                "no_end_cap",
+                "color",
+            }
+            unknown_keys = set(raw_op) - allowed_keys
+            if unknown_keys:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 含未知字段: {sorted(unknown_keys)}",
+                    operation=op_index,
+                )
+            raw_series_index = raw_op.get("series")
+            if isinstance(raw_series_index, bool) or not isinstance(raw_series_index, int):
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 series 必须是整数",
+                    operation=op_index,
+                )
+            subcharts = list(getattr(chart, "_charts", None) or [chart])
+            if chart not in subcharts:
+                subcharts = [chart] + subcharts
+            all_series = [
+                series_item
+                for subchart in subcharts
+                for series_item in list(getattr(subchart, "ser", []) or [])
+            ]
+            if raw_series_index < 0 or raw_series_index >= len(all_series):
+                return _error(
+                    tool,
+                    "INDEX_OUT_OF_RANGE",
+                    f"operations[{op_index}] 系列索引 {raw_series_index} 超出范围（当前共 {len(all_series)} 个系列）",
+                    operation=op_index,
+                )
+            target_series = all_series[raw_series_index]
+            enabled = raw_op.get("enabled", True)
+            if not isinstance(enabled, bool):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 enabled 必须是布尔值", operation=op_index
+                )
+            if not enabled:
+                target_series.errBars = None
+                chart_error_bars_updated += 1
+            else:
+                error_type_map = {
+                    "fixed": "fixedVal",
+                    "fixed_value": "fixedVal",
+                    "percentage": "percentage",
+                    "percent": "percentage",
+                    "standard_deviation": "stdDev",
+                    "std_dev": "stdDev",
+                    "stdev": "stdDev",
+                    "standard_error": "stdErr",
+                    "std_err": "stdErr",
+                    "stderr": "stdErr",
+                }
+                raw_error_type = _as_text(raw_op.get("error_type") or "standard_error").strip().lower()
+                if raw_error_type not in error_type_map:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 error_type 仅支持 fixed/percentage/standard_deviation/standard_error",
+                        operation=op_index,
+                    )
+                error_value_type = error_type_map[raw_error_type]
+                raw_value = raw_op.get("value")
+                error_value: float | None = None
+                if error_value_type in {"fixedVal", "percentage", "stdDev"}:
+                    if raw_value is None:
+                        if error_value_type in {"fixedVal", "percentage"}:
+                            return _error(
+                                tool,
+                                "INVALID_INPUT",
+                                f"operations[{op_index}] 的 {raw_error_type} 误差线需要提供 value",
+                                operation=op_index,
+                            )
+                        error_value = 1.0
+                    else:
+                        if isinstance(raw_value, bool) or not isinstance(raw_value, (int, float)):
+                            return _error(
+                                tool,
+                                "INVALID_INPUT",
+                                f"operations[{op_index}] 的 value 必须是数字",
+                                operation=op_index,
+                            )
+                        error_value = float(raw_value)
+                        if not math.isfinite(error_value):
+                            return _error(
+                                tool, "INVALID_INPUT", f"operations[{op_index}] 的 value 必须是有效数字", operation=op_index
+                            )
+                        if error_value_type == "fixedVal" and (error_value < 0 or error_value > 1e9):
+                            return _error(
+                                tool,
+                                "INVALID_INPUT",
+                                f"operations[{op_index}] 固定值误差线的 value 需在 0-1000000000 之间",
+                                operation=op_index,
+                            )
+                        if error_value_type == "percentage" and (error_value < 0 or error_value > 100):
+                            return _error(
+                                tool,
+                                "INVALID_INPUT",
+                                f"operations[{op_index}] 百分比误差线的 value 需在 0-100 之间",
+                                operation=op_index,
+                            )
+                        if error_value_type == "stdDev" and (error_value <= 0 or error_value > 100):
+                            return _error(
+                                tool,
+                                "INVALID_INPUT",
+                                f"operations[{op_index}] 标准差倍数 value 需大于 0 且不超过 100",
+                                operation=op_index,
+                            )
+                elif raw_value is not None:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 标准误差不支持设置 value",
+                        operation=op_index,
+                    )
+                raw_direction = _as_text(raw_op.get("direction") or "both").strip().lower()
+                if raw_direction not in {"both", "plus", "minus"}:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 direction 仅支持 both/plus/minus",
+                        operation=op_index,
+                    )
+                no_end_cap = raw_op.get("no_end_cap")
+                if no_end_cap is not None and not isinstance(no_end_cap, bool):
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 no_end_cap 必须是布尔值",
+                        operation=op_index,
+                    )
+                error_bar_color: str | None = None
+                if raw_op.get("color") is not None:
+                    raw_color = _as_text(raw_op.get("color")).strip()
+                    if raw_color.lower() not in {"", "none"}:
+                        color_value, err = parse_hex_color(raw_color, "color", op_index)
+                        if err:
+                            return err
+                        error_bar_color = color_value
+                error_bars = ErrorBars(
+                    errDir="x" if chart_type_name == "bar" else "y",
+                    errBarType=raw_direction,
+                    errValType=error_value_type,
+                    noEndCap=no_end_cap,
+                    val=error_value,
+                )
+                if error_bar_color is not None:
+                    error_bars.spPr = GraphicalProperties()
+                    error_bars.spPr.line = LineProperties(solidFill=error_bar_color)
+                target_series.errBars = error_bars
+                chart_error_bars_updated += 1
+        elif op == "set_chart_trendline":
+            from openpyxl.chart.shapes import GraphicalProperties
+            from openpyxl.chart.trendline import Trendline
+            from openpyxl.drawing.line import LineProperties
+
+            ws, chart, chart_index, err = resolve_sheet_chart(raw_op, op_index)
+            if err:
+                return err
+            chart_type_name = _excel_chart_type_name(chart)
+            if chart_type_name not in {"column", "bar", "line", "area"}:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 {chart_type_name} 图表不支持设置趋势线（仅柱状/条形/折线/面积图）",
+                    operation=op_index,
+                )
+            allowed_keys = {
+                "op",
+                "sheet",
+                "index",
+                "series",
+                "enabled",
+                "trendline_type",
+                "order",
+                "period",
+                "forward",
+                "backward",
+                "intercept",
+                "display_equation",
+                "display_r_squared",
+                "color",
+            }
+            unknown_keys = set(raw_op) - allowed_keys
+            if unknown_keys:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 含未知字段: {sorted(unknown_keys)}",
+                    operation=op_index,
+                )
+            raw_series_index = raw_op.get("series")
+            if isinstance(raw_series_index, bool) or not isinstance(raw_series_index, int):
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 series 必须是整数",
+                    operation=op_index,
+                )
+            subcharts = list(getattr(chart, "_charts", None) or [chart])
+            if chart not in subcharts:
+                subcharts = [chart] + subcharts
+            all_series = [
+                series_item
+                for subchart in subcharts
+                for series_item in list(getattr(subchart, "ser", []) or [])
+            ]
+            if raw_series_index < 0 or raw_series_index >= len(all_series):
+                return _error(
+                    tool,
+                    "INDEX_OUT_OF_RANGE",
+                    f"operations[{op_index}] 系列索引 {raw_series_index} 超出范围（当前共 {len(all_series)} 个系列）",
+                    operation=op_index,
+                )
+            target_series = all_series[raw_series_index]
+            enabled = raw_op.get("enabled", True)
+            if not isinstance(enabled, bool):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 enabled 必须是布尔值", operation=op_index
+                )
+            if not enabled:
+                target_series.trendline = None
+                chart_trendlines_updated += 1
+            else:
+                trendline_type_map = {
+                    "linear": "linear",
+                    "polynomial": "poly",
+                    "poly": "poly",
+                    "moving_average": "movingAvg",
+                    "moving_avg": "movingAvg",
+                    "movingavg": "movingAvg",
+                    "exponential": "exp",
+                    "exp": "exp",
+                    "logarithmic": "log",
+                    "log": "log",
+                    "power": "power",
+                }
+                raw_type_key = _as_text(raw_op.get("trendline_type") or "linear").strip().lower()
+                if raw_type_key not in trendline_type_map:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 trendline_type 仅支持 linear/polynomial/moving_average/exponential/logarithmic/power",
+                        operation=op_index,
+                    )
+                trendline_type = trendline_type_map[raw_type_key]
+                order_value = None
+                if trendline_type == "poly":
+                    raw_order = raw_op.get("order", 2)
+                    if isinstance(raw_order, bool) or not isinstance(raw_order, int) or raw_order < 2 or raw_order > 6:
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 order 仅适用于多项式趋势线且需为 2-6 的整数",
+                            operation=op_index,
+                        )
+                    order_value = raw_order
+                elif raw_op.get("order") is not None:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 仅多项式趋势线支持 order",
+                        operation=op_index,
+                    )
+                period_value = None
+                if trendline_type == "movingAvg":
+                    raw_period = raw_op.get("period", 2)
+                    if (
+                        isinstance(raw_period, bool)
+                        or not isinstance(raw_period, int)
+                        or raw_period < 2
+                        or raw_period > 255
+                    ):
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 period 仅适用于移动平均趋势线且需为 2-255 的整数",
+                            operation=op_index,
+                        )
+                    period_value = raw_period
+                elif raw_op.get("period") is not None:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 仅移动平均趋势线支持 period",
+                        operation=op_index,
+                    )
+
+                def trend_optional_number(key: str, minimum: float, maximum: float) -> float | None:
+                    raw_number = raw_op.get(key)
+                    if raw_number is None:
+                        return None
+                    if isinstance(raw_number, bool) or not isinstance(raw_number, (int, float)):
+                        return None
+                    numeric = float(raw_number)
+                    if not math.isfinite(numeric) or numeric < minimum or numeric > maximum:
+                        return None
+                    return numeric
+
+                forward_value = None
+                backward_value = None
+                intercept_value = None
+                for field_key, minimum_value, maximum_value in (
+                    ("forward", 0.0, 1000.0),
+                    ("backward", 0.0, 1000.0),
+                    ("intercept", -1e9, 1e9),
+                ):
+                    raw_field = raw_op.get(field_key)
+                    if raw_field is None:
+                        continue
+                    parsed_value = trend_optional_number(field_key, minimum_value, maximum_value)
+                    if parsed_value is None:
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 {field_key} 必须是有效数字且在 {minimum_value}-{maximum_value} 之间",
+                            operation=op_index,
+                        )
+                    if field_key == "forward":
+                        forward_value = parsed_value
+                    elif field_key == "backward":
+                        backward_value = parsed_value
+                    else:
+                        intercept_value = parsed_value
+                display_equation = raw_op.get("display_equation")
+                display_r_squared = raw_op.get("display_r_squared")
+                for field_key, field_value in (
+                    ("display_equation", display_equation),
+                    ("display_r_squared", display_r_squared),
+                ):
+                    if field_value is not None and not isinstance(field_value, bool):
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 {field_key} 必须是布尔值",
+                            operation=op_index,
+                        )
+                trendline_color: str | None = None
+                if raw_op.get("color") is not None:
+                    raw_color = _as_text(raw_op.get("color")).strip()
+                    if raw_color.lower() not in {"", "none"}:
+                        color_value, err = parse_hex_color(raw_color, "color", op_index)
+                        if err:
+                            return err
+                        trendline_color = color_value
+                trendline = Trendline(
+                    trendlineType=trendline_type,
+                    order=order_value,
+                    period=period_value,
+                    forward=forward_value,
+                    backward=backward_value,
+                    intercept=intercept_value,
+                    dispEq=display_equation,
+                    dispRSqr=display_r_squared,
+                )
+                if trendline_color is not None:
+                    trendline.spPr = GraphicalProperties()
+                    trendline.spPr.line = LineProperties(solidFill=trendline_color)
+                target_series.trendline = trendline
+                chart_trendlines_updated += 1
         elif op == "set_chart_secondary_axis":
             from copy import deepcopy as _chart_deepcopy
 
@@ -6286,10 +6818,17 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     if sheet is not ws:
                         continue
                     try:
-                        tr1, tc1, tr2, tc2 = range_boundaries(_as_text(table.ref).upper())
+                        tmin_col, tmin_row, tmax_col, tmax_row = range_boundaries(
+                            _as_text(table.ref).upper()
+                        )
                     except Exception:  # noqa: BLE001
                         continue
-                    if not (tr2 < r1 or tr1 > r2 or tc2 < c1 or tc1 > c2):
+                    if not (
+                        tmax_row < r1
+                        or tmin_row > r2
+                        or tmax_col < c1
+                        or tmin_col > c2
+                    ):
                         return _error(
                             tool,
                             "TABLE_EXISTS",
@@ -6446,6 +6985,190 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     showRowStripes=resolved_flags["show_row_stripes"],
                     showColumnStripes=resolved_flags["show_column_stripes"],
                 )
+        elif op == "set_table_totals":
+            from openpyxl.utils import get_column_letter, range_boundaries
+
+            table, ws, err = resolve_excel_table(raw_op, op_index)
+            if err:
+                return err
+            allowed_keys = {"op", "name", "sheet", "enabled", "columns", "label", "label_column"}
+            unknown_keys = set(raw_op) - allowed_keys
+            if unknown_keys:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 含未知字段: {sorted(unknown_keys)}",
+                    operation=op_index,
+                )
+            enabled = raw_op.get("enabled", True)
+            if not isinstance(enabled, bool):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 enabled 必须是布尔值", operation=op_index
+                )
+            try:
+                min_col, min_row, max_col, max_row = range_boundaries(_as_text(table.ref).upper())
+            except Exception:  # noqa: BLE001
+                return _error(
+                    tool,
+                    "INVALID_RANGE",
+                    f"operations[{op_index}] 的表格区域无法解析: {table.ref}",
+                    operation=op_index,
+                )
+            existing_totals = int(getattr(table, "totalsRowCount", 0) or 0) > 0
+            if not enabled:
+                if existing_totals:
+                    for col_index in range(min_col, max_col + 1):
+                        ws.cell(row=max_row, column=col_index).value = None
+                    new_max_row = max_row - 1
+                    table.ref = (
+                        f"{get_column_letter(min_col)}{min_row}:"
+                        f"{get_column_letter(max_col)}{new_max_row}"
+                    )
+                    table.totalsRowCount = None
+                    table.totalsRowShown = False
+                    auto_filter = getattr(table, "autoFilter", None)
+                    if auto_filter is not None:
+                        auto_filter.ref = (
+                            f"{get_column_letter(min_col)}{min_row}:"
+                            f"{get_column_letter(max_col)}{new_max_row}"
+                        )
+                    table_totals_updated += 1
+            else:
+                raw_columns = raw_op.get("columns")
+                if not isinstance(raw_columns, dict) or not raw_columns:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 columns 必须是非空对象（表头名称 -> 汇总函数）",
+                        operation=op_index,
+                    )
+                header_map: dict[str, tuple[int, str]] = {}
+                for col_index in range(min_col, max_col + 1):
+                    raw_header = ws.cell(row=min_row, column=col_index).value
+                    header_text = _as_text(raw_header).strip()
+                    if header_text:
+                        header_map[header_text.lower()] = (col_index, header_text)
+                function_map = {
+                    "sum": "109",
+                    "average": "101",
+                    "avg": "101",
+                    "count": "103",
+                    "count_numbers": "102",
+                    "count_numeric": "102",
+                    "max": "104",
+                    "min": "105",
+                }
+                resolved_columns: list[tuple[int, str, str]] = []
+                for raw_key, raw_function in raw_columns.items():
+                    if not isinstance(raw_key, str) or not raw_key.strip():
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 columns 表头名称必须是非空字符串",
+                            operation=op_index,
+                        )
+                    header_key = raw_key.strip().lower()
+                    if header_key not in header_map:
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 columns 指定了不存在的表头: {raw_key.strip()}",
+                            operation=op_index,
+                        )
+                    function_key = _as_text(raw_function).strip().lower()
+                    if function_key not in function_map:
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的汇总函数仅支持 sum/average/count/count_numbers/max/min: {raw_function}",
+                            operation=op_index,
+                        )
+                    target_col, header_text = header_map[header_key]
+                    resolved_columns.append((target_col, header_text, function_map[function_key]))
+                if not existing_totals:
+                    new_totals_row = max_row + 1
+                    for key in ws.tables.keys():
+                        other_table = ws.tables[key]
+                        if other_table is table:
+                            continue
+                        try:
+                            omin_col, omin_row, omax_col, omax_row = range_boundaries(
+                                _as_text(other_table.ref).upper()
+                            )
+                        except Exception:  # noqa: BLE001
+                            continue
+                        if not (
+                            omax_row < new_totals_row
+                            or omin_row > new_totals_row
+                            or omax_col < min_col
+                            or omin_col > max_col
+                        ):
+                            return _error(
+                                tool,
+                                "TABLE_EXISTS",
+                                f"operations[{op_index}] 的合计行与已有表格 {getattr(other_table, 'displayName', key)} 重叠",
+                                operation=op_index,
+                            )
+                    for merged in ws.merged_cells.ranges:
+                        if not (
+                            merged.max_row < new_totals_row
+                            or merged.min_row > new_totals_row
+                            or merged.max_col < min_col
+                            or merged.min_col > max_col
+                        ):
+                            return _error(
+                                tool,
+                                "INVALID_RANGE",
+                                f"operations[{op_index}] 的合计行位置与合并单元格 {merged} 冲突",
+                                operation=op_index,
+                            )
+                    auto_filter = getattr(table, "autoFilter", None)
+                    if auto_filter is not None:
+                        auto_filter.ref = (
+                            f"{get_column_letter(min_col)}{min_row}:"
+                            f"{get_column_letter(max_col)}{max_row}"
+                        )
+                    table.ref = (
+                        f"{get_column_letter(min_col)}{min_row}:"
+                        f"{get_column_letter(max_col)}{new_totals_row}"
+                    )
+                    table.totalsRowCount = 1
+                    table.totalsRowShown = True
+                    totals_row = new_totals_row
+                else:
+                    totals_row = max_row
+                label_text = ""
+                if raw_op.get("label") is not None:
+                    label_text = _as_text(raw_op.get("label")).strip()
+                label_column_key = ""
+                if raw_op.get("label_column") is not None:
+                    label_column_key = _as_text(raw_op.get("label_column")).strip().lower()
+                    if label_column_key not in header_map:
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 label_column 指定了不存在的表头: {raw_op.get('label_column')}",
+                            operation=op_index,
+                        )
+                elif label_text:
+                    label_column_key = header_map and next(iter(header_map))
+                if label_text:
+                    if label_column_key:
+                        label_col_index, _ = header_map[label_column_key]
+                        if any(col_index == label_col_index for col_index, _, _ in resolved_columns):
+                            return _error(
+                                tool,
+                                "INVALID_INPUT",
+                                f"operations[{op_index}] 的 label_column 不能同时作为汇总公式列",
+                                operation=op_index,
+                            )
+                        ws.cell(row=totals_row, column=label_col_index).value = label_text
+                for col_index, header_text, subtotal_code in resolved_columns:
+                    header_ref = header_text.replace("'", "''").replace("]", "']")
+                    ws.cell(row=totals_row, column=col_index).value = (
+                        f"=SUBTOTAL({subtotal_code},[{header_ref}])"
+                    )
+                table_totals_updated += 1
         else:
             return _error(tool, "INVALID_INPUT", f"不支持的 Excel 编辑操作: {op or '(空)'}", operation=op_index)
         applied += 1
@@ -6469,6 +7192,9 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         chart_series_deleted=chart_series_deleted,
         chart_secondary_axis_updated=chart_secondary_axis_updated,
         pivot_tables_created=pivot_tables_created,
+        chart_trendlines_updated=chart_trendlines_updated,
+        chart_error_bars_updated=chart_error_bars_updated,
+        table_totals_updated=table_totals_updated,
         images_added=images_added,
         sheet_count=len(wb.sheetnames),
         sheet_names=list(wb.sheetnames),
@@ -8088,10 +8814,56 @@ def _word_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             break
 
     tables_out: list[list[list[str]]] = []
+    table_borders_out: list[dict[str, dict[str, Any]]] = []
     if include_tables:
         for table in doc.tables[:50]:
             rows = [[cell.text.strip() for cell in row.cells] for row in table.rows]
             tables_out.append(rows)
+            borders_map: dict[str, dict[str, Any]] = {}
+            try:
+                tbl_pr_element = table._tbl.tblPr
+                tbl_borders_element = (
+                    tbl_pr_element.find(qn("w:tblBorders")) if tbl_pr_element is not None else None
+                )
+                if tbl_borders_element is not None:
+                    side_map = {
+                        "top": "top",
+                        "left": "left",
+                        "bottom": "bottom",
+                        "right": "right",
+                        "insideH": "inside_horizontal",
+                        "insideV": "inside_vertical",
+                    }
+                    for child in list(tbl_borders_element):
+                        local_name = child.tag.split("}")[-1]
+                        side_name = side_map.get(local_name)
+                        if side_name is None:
+                            continue
+                        border_val = child.get(qn("w:val"))
+                        if not border_val:
+                            continue
+                        if border_val.lower() in {"nil", "none"}:
+                            borders_map[side_name] = {"style": "none"}
+                            continue
+                        side_info: dict[str, Any] = {"style": border_val}
+                        size_raw = child.get(qn("w:sz"))
+                        if size_raw:
+                            try:
+                                side_info["size"] = round(int(size_raw) / 8, 2)
+                            except (TypeError, ValueError):
+                                pass
+                        color_raw = child.get(qn("w:color"))
+                        side_info["color"] = (color_raw or "auto").upper()
+                        space_raw = child.get(qn("w:space"))
+                        if space_raw:
+                            try:
+                                side_info["space"] = int(space_raw)
+                            except (TypeError, ValueError):
+                                pass
+                        borders_map[side_name] = side_info
+            except Exception:  # noqa: BLE001
+                borders_map = {}
+            table_borders_out.append(borders_map)
 
     images_out: list[dict[str, Any]] = []
     for shape_index, shape in enumerate(doc.inline_shapes):
@@ -8331,6 +9103,7 @@ def _word_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         paragraph_count=len(paragraphs),
         paragraphs=paragraphs,
         tables=tables_out,
+        table_borders=table_borders_out,
         table_count=len(doc.tables),
         images=images_out,
         image_count=len(images_out),
@@ -8371,15 +9144,49 @@ def _word_body_paragraphs(doc: Any) -> list[Any]:
     return [para for para in doc.paragraphs if para.text.strip()]
 
 
+def _word_table_grid_entries(table: Any) -> list[list[tuple[Any, int, int, str | None]]]:
+    """按逻辑网格解析 Word 表格每行的单元格：返回 (tc, 起始列, 跨列数, 纵向合并模式)。"""
+    from docx.oxml.ns import qn
+
+    total_cols = len(table._tbl.tblGrid.findall(qn("w:gridCol")))
+    entries_by_row: list[list[tuple[Any, int, int, str | None]]] = []
+    for row_index, row in enumerate(table.rows):
+        cursor = 0
+        entries: list[tuple[Any, int, int, str | None]] = []
+        for row_cell_tc in row._tr.tc_lst:
+            cell_pr = row_cell_tc.tcPr
+            span = 1
+            v_merge_mode: str | None = None
+            if cell_pr is not None:
+                span_elm = cell_pr.find(qn("w:gridSpan"))
+                if span_elm is not None:
+                    try:
+                        span = int(span_elm.get(qn("w:val")) or "1")
+                    except (TypeError, ValueError):
+                        span = 0
+                v_merge_elm = cell_pr.find(qn("w:vMerge"))
+                if v_merge_elm is not None:
+                    v_merge_mode = v_merge_elm.get(qn("w:val")) or "continue"
+            entries.append((row_cell_tc, cursor, span, v_merge_mode))
+            cursor += span
+        if cursor != total_cols:
+            raise ValueError(f"第 {row_index + 1} 行的网格宽度与表格列数不一致")
+        entries_by_row.append(entries)
+    return entries_by_row
+
+
 def _parse_word_borders(
-    raw_borders: Any, tool: str, op_index: int
+    raw_borders: Any,
+    tool: str,
+    op_index: int,
+    sides: tuple[str, ...] = ("top", "left", "bottom", "right"),
 ) -> tuple[dict[str, dict[str, str] | None] | None, dict[str, Any] | None]:
-    """解析段落/页面边框参数：side -> 样式属性 或 None（清除），失败返回错误。"""
+    """解析段落/页面/表格边框参数：side -> 样式属性 或 None（清除），失败返回错误。"""
     if not isinstance(raw_borders, dict) or not raw_borders:
         return None, _error(
             tool, "INVALID_INPUT", f"operations[{op_index}] 的 borders 必须是非空对象", operation=op_index
         )
-    side_order = ["top", "left", "bottom", "right"]
+    side_order = list(sides)
     unknown_sides = set(raw_borders) - set(side_order)
     if unknown_sides:
         return None, _error(
@@ -8608,6 +9415,7 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
     endnotes_deleted = 0
     table_of_contents_inserted = 0
     table_cells_merged = 0
+    table_cells_split = 0
     header_footer_images_set = 0
 
     def word_image_at(raw_index: Any, operation_index: int) -> tuple[Any | None, dict[str, Any] | None]:
@@ -9240,9 +10048,11 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             "delete_table_row",
             "delete_table_column",
             "merge_table_cells",
+            "split_table_cells",
             "add_table_column",
             "set_table_cell_style",
             "set_table_cell_borders",
+            "set_table_borders",
             "set_table_column_width",
             "set_table_row_height",
             "set_table_alignment",
@@ -9410,8 +10220,11 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                         f"operations[{op_index}] 至少需要合并 2 个单元格",
                         operation=op_index,
                     )
-                row_cells = [list(row._tr.tc_lst) for row in table.rows]
-                total_rows = len(row_cells)
+                try:
+                    grid_entries = _word_table_grid_entries(table)
+                except ValueError as exc:
+                    return _error(tool, "INVALID_INPUT", f"operations[{op_index}] {exc}", operation=op_index)
+                total_rows = len(grid_entries)
                 total_cols = len(table.columns)
                 if (
                     start_row < 0
@@ -9425,40 +10238,34 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                         f"operations[{op_index}] 合并区域 ({start_row},{start_col}) 起 {row_span}×{col_span} 超出表格 {total_rows}×{total_cols} 范围",
                         operation=op_index,
                     )
-                for cells in row_cells:
-                    if len(cells) != total_cols:
-                        return _error(
-                            tool,
-                            "INVALID_INPUT",
-                            "表格含合并单元格，暂不支持再次合并",
-                            operation=op_index,
-                        )
-                    for cell_tc in cells:
-                        cell_pr = cell_tc.tcPr
-                        if cell_pr is not None and any(
-                            cell_pr.find(qn(tag)) is not None
-                            for tag in ("w:gridSpan", "w:vMerge", "w:hMerge")
-                        ):
-                            return _error(
-                                tool,
-                                "INVALID_INPUT",
-                                "表格含合并单元格，暂不支持再次合并",
-                                operation=op_index,
-                            )
+                target_grid_rows = grid_entries[start_row : start_row + row_span]
+                for row_entries in target_grid_rows:
+                    for cell_tc, entry_col, entry_span, entry_v_mode in row_entries:
+                        if entry_col < start_col + col_span and entry_col + entry_span > start_col:
+                            if entry_span > 1 or entry_v_mode is not None:
+                                return _error(
+                                    tool,
+                                    "INVALID_INPUT",
+                                    f"operations[{op_index}] 合并范围包含已合并单元格，无法合并",
+                                    operation=op_index,
+                                )
 
                 def cell_has_text(paragraph_elm: Any) -> bool:
                     return bool(
                         "".join(node.text or "" for node in paragraph_elm.iter(qn("w:t"))).strip()
                     )
 
-                primary_cell = row_cells[start_row][start_col]
+                primary_cell, _, _, _ = next(
+                    entry for entry in target_grid_rows[0] if entry[1] == start_col
+                )
                 absorbed_cells: list[Any] = []
-                absorbed_cells.extend(row_cells[start_row][start_col + 1 : start_col + col_span])
-                for row_offset in range(1, row_span):
-                    continuation_row = row_cells[start_row + row_offset]
-                    absorbed_cells.extend(
-                        continuation_row[start_col : start_col + col_span]
-                    )
+                for row_offset, row_entries in enumerate(target_grid_rows):
+                    for entry_tc, entry_col, entry_span, _ in row_entries:
+                        if row_offset == 0:
+                            if start_col < entry_col < start_col + col_span:
+                                absorbed_cells.append(entry_tc)
+                        elif start_col <= entry_col < start_col + col_span:
+                            absorbed_cells.append(entry_tc)
                 absorbed_paragraphs: list[Any] = []
                 for cell_tc in absorbed_cells:
                     for paragraph_elm in cell_tc.findall(qn("w:p")):
@@ -9505,22 +10312,265 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                             v_merge_elm.attrib.pop(qn("w:val"), None)
 
                 apply_cell_merge(primary_cell, col_span, "restart" if row_span > 1 else None)
-                for right_cell in row_cells[start_row][start_col + 1 : start_col + col_span]:
-                    parent_row = right_cell.getparent()
-                    if parent_row is not None:
-                        parent_row.remove(right_cell)
+                for entry_tc, entry_col, _, _ in target_grid_rows[0]:
+                    if start_col < entry_col < start_col + col_span:
+                        parent_row = entry_tc.getparent()
+                        if parent_row is not None:
+                            parent_row.remove(entry_tc)
                 for row_offset in range(1, row_span):
-                    continuation_row = row_cells[start_row + row_offset]
-                    continuation_cell = continuation_row[start_col]
+                    continuation_entries = target_grid_rows[row_offset]
+                    continuation_cell = next(
+                        entry for entry in continuation_entries if entry[1] == start_col
+                    )[0]
                     apply_cell_merge(continuation_cell, col_span, "continue")
                     for paragraph_elm in continuation_cell.findall(qn("w:p")):
                         continuation_cell.remove(paragraph_elm)
                     continuation_cell.append(OxmlElement("w:p"))
-                    for right_cell in continuation_row[start_col + 1 : start_col + col_span]:
-                        parent_row = right_cell.getparent()
-                        if parent_row is not None:
-                            parent_row.remove(right_cell)
+                    for entry_tc, entry_col, _, _ in continuation_entries:
+                        if start_col < entry_col < start_col + col_span:
+                            parent_row = entry_tc.getparent()
+                            if parent_row is not None:
+                                parent_row.remove(entry_tc)
                 table_cells_merged += 1
+            elif op == "split_table_cells":
+                from copy import deepcopy
+
+                from docx.oxml import OxmlElement
+                from docx.oxml.ns import qn
+
+                allowed_keys = {"op", "table", "row", "col"}
+                unknown_keys = set(raw_op) - allowed_keys
+                if unknown_keys:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 含未知字段: {sorted(unknown_keys)}",
+                        operation=op_index,
+                    )
+                raw_row_value = raw_op.get("row")
+                raw_col_value = raw_op.get("col")
+                if (
+                    isinstance(raw_row_value, bool)
+                    or isinstance(raw_col_value, bool)
+                    or not isinstance(raw_row_value, int)
+                    or not isinstance(raw_col_value, int)
+                ):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 row/col 必须是整数", operation=op_index
+                    )
+                start_row_target = raw_row_value
+                target_col = raw_col_value
+                grid_cols = table._tbl.tblGrid.findall(qn("w:gridCol"))
+                total_cols = len(grid_cols)
+                grid_widths = [grid_col.get(qn("w:w")) for grid_col in grid_cols]
+                total_rows = len(table.rows)
+                if (
+                    start_row_target < 0
+                    or start_row_target >= total_rows
+                    or target_col < 0
+                    or target_col >= total_cols
+                ):
+                    return _error(
+                        tool,
+                        "INDEX_OUT_OF_RANGE",
+                        f"operations[{op_index}] 单元格 ({start_row_target},{target_col}) 超出表格 {total_rows}×{total_cols} 范围",
+                        operation=op_index,
+                    )
+
+                def row_grid_entries(row_index: int) -> list[tuple[Any, int, int, str | None]]:
+                    entries: list[tuple[Any, int, int, str | None]] = []
+                    cursor = 0
+                    for row_cell_tc in table.rows[row_index]._tr.tc_lst:
+                        cell_pr = row_cell_tc.tcPr
+                        span = 1
+                        v_merge_mode: str | None = None
+                        if cell_pr is not None:
+                            span_elm = cell_pr.find(qn("w:gridSpan"))
+                            if span_elm is not None:
+                                try:
+                                    span = int(span_elm.get(qn("w:val")) or "1")
+                                except (TypeError, ValueError):
+                                    span = 0
+                            v_merge_elm = cell_pr.find(qn("w:vMerge"))
+                            if v_merge_elm is not None:
+                                v_merge_mode = v_merge_elm.get(qn("w:val")) or "continue"
+                        entries.append((row_cell_tc, cursor, span, v_merge_mode))
+                        cursor += span
+                    if cursor != total_cols:
+                        raise ValueError(
+                            f"第 {row_index + 1} 行的网格宽度与表格列数不一致"
+                        )
+                    return entries
+
+                try:
+                    target_entries = row_grid_entries(start_row_target)
+                except ValueError as exc:
+                    return _error(tool, "INVALID_INPUT", f"operations[{op_index}] {exc}", operation=op_index)
+                target_entry = next(
+                    (
+                        entry
+                        for entry in target_entries
+                        if entry[1] <= target_col < entry[1] + entry[2]
+                    ),
+                    None,
+                )
+                if target_entry is None:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 无法定位单元格 ({start_row_target},{target_col})",
+                        operation=op_index,
+                    )
+                anchor_tc, anchor_col, horizontal_span, target_v_mode = target_entry
+                if horizontal_span <= 0:
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 表格网格跨度无效", operation=op_index
+                    )
+                anchor_row = start_row_target
+                anchor_entries = target_entries
+                if target_v_mode == "continue":
+                    cursor_row = start_row_target - 1
+                    while cursor_row >= 0:
+                        try:
+                            row_entries = row_grid_entries(cursor_row)
+                        except ValueError as exc:
+                            return _error(tool, "INVALID_INPUT", f"operations[{op_index}] {exc}", operation=op_index)
+                        entry = next(
+                            (
+                                item
+                                for item in row_entries
+                                if item[1] == anchor_col
+                            ),
+                            None,
+                        )
+                        if entry is None or entry[2] != horizontal_span:
+                            return _error(
+                                tool,
+                                "INVALID_INPUT",
+                                f"operations[{op_index}] 纵向合并区域网格不一致，无法拆分",
+                                operation=op_index,
+                            )
+                        anchor_row = cursor_row
+                        anchor_tc = entry[0]
+                        anchor_entries = row_entries
+                        if entry[3] != "continue":
+                            break
+                        cursor_row -= 1
+                    else:
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 找不到纵向合并起始单元格，无法拆分",
+                            operation=op_index,
+                        )
+                anchor_entry = next(
+                    entry for entry in anchor_entries if entry[0] is anchor_tc
+                )
+                if anchor_entry[3] == "continue":
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 找不到纵向合并起始单元格，无法拆分",
+                        operation=op_index,
+                    )
+                vertical_span = 1
+                if anchor_entry[3] is not None:
+                    cursor_row = anchor_row + 1
+                    while cursor_row < total_rows:
+                        try:
+                            row_entries = row_grid_entries(cursor_row)
+                        except ValueError as exc:
+                            return _error(tool, "INVALID_INPUT", f"operations[{op_index}] {exc}", operation=op_index)
+                        entry = next(
+                            (item for item in row_entries if item[1] == anchor_col),
+                            None,
+                        )
+                        if (
+                            entry is None
+                            or entry[2] != horizontal_span
+                            or entry[3] != "continue"
+                        ):
+                            break
+                        vertical_span += 1
+                        cursor_row += 1
+                is_merged = horizontal_span > 1 or vertical_span > 1 or anchor_entry[3] is not None
+                if not is_merged:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 单元格 ({start_row_target},{target_col}) 不是合并单元格",
+                        operation=op_index,
+                    )
+
+                def strip_merge_attrs(tc_element: Any) -> None:
+                    cell_pr = tc_element.tcPr
+                    if cell_pr is None:
+                        return
+                    for tag_name in ("w:gridSpan", "w:vMerge", "w:hMerge"):
+                        merge_elm = cell_pr.find(qn(tag_name))
+                        if merge_elm is not None:
+                            cell_pr.remove(merge_elm)
+
+                def clear_cell_content(tc_element: Any) -> None:
+                    for child in list(tc_element):
+                        if child.tag in {qn("w:p"), qn("w:tbl")}:
+                            tc_element.remove(child)
+                    tc_element.append(OxmlElement("w:p"))
+
+                def set_cell_grid_width(tc_element: Any, col_index: int) -> None:
+                    width_value = grid_widths[col_index] if col_index < len(grid_widths) else None
+                    if not width_value:
+                        return
+                    cell_pr = tc_element.get_or_add_tcPr()
+                    tc_w = cell_pr.find(qn("w:tcW"))
+                    if tc_w is None:
+                        tc_w = OxmlElement("w:tcW")
+                        cell_pr.insert(0, tc_w)
+                    tc_w.set(qn("w:w"), str(width_value))
+                    tc_w.set(qn("w:type"), "dxa")
+
+                blank_template = deepcopy(anchor_tc)
+                strip_merge_attrs(blank_template)
+                clear_cell_content(blank_template)
+                for row_offset in range(vertical_span):
+                    row_index = anchor_row + row_offset
+                    try:
+                        row_entries = row_grid_entries(row_index)
+                    except ValueError as exc:
+                        return _error(tool, "INVALID_INPUT", f"operations[{op_index}] {exc}", operation=op_index)
+                    entry = next(
+                        (item for item in row_entries if item[1] == anchor_col),
+                        None,
+                    )
+                    if entry is None or entry[2] != horizontal_span:
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 合并区域在拆分时网格不一致，无法拆分",
+                            operation=op_index,
+                        )
+                    old_cell_tc = entry[0]
+                    if row_offset == 0:
+                        strip_merge_attrs(old_cell_tc)
+                        set_cell_grid_width(old_cell_tc, anchor_col)
+                        current_tc = old_cell_tc
+                        for col_offset in range(1, horizontal_span):
+                            new_tc = deepcopy(blank_template)
+                            set_cell_grid_width(new_tc, anchor_col + col_offset)
+                            current_tc.addnext(new_tc)
+                            current_tc = new_tc
+                    else:
+                        new_cells: list[Any] = []
+                        for col_offset in range(horizontal_span):
+                            new_tc = deepcopy(blank_template)
+                            set_cell_grid_width(new_tc, anchor_col + col_offset)
+                            new_cells.append(new_tc)
+                        for new_tc in new_cells:
+                            old_cell_tc.addprevious(new_tc)
+                        parent_row_element = old_cell_tc.getparent()
+                        if parent_row_element is not None:
+                            parent_row_element.remove(old_cell_tc)
+                table_cells_split += 1
             elif op == "add_table_column":
                 from copy import deepcopy
 
@@ -9957,6 +11007,76 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                         break
                 if not inserted:
                     tc_pr.append(new_tc_borders)
+            elif op == "set_table_borders":
+                from docx.oxml import OxmlElement
+                from docx.oxml.ns import qn
+
+                parsed_borders, err = _parse_word_borders(
+                    raw_op.get("borders"),
+                    tool,
+                    op_index,
+                    sides=(
+                        "top",
+                        "left",
+                        "bottom",
+                        "right",
+                        "inside_horizontal",
+                        "inside_vertical",
+                    ),
+                )
+                if err:
+                    return err
+                assert parsed_borders is not None
+                xml_side_order = ["top", "left", "bottom", "right", "insideH", "insideV"]
+                xml_side_map = {
+                    "top": "top",
+                    "left": "left",
+                    "bottom": "bottom",
+                    "right": "right",
+                    "inside_horizontal": "insideH",
+                    "inside_vertical": "insideV",
+                }
+                tbl_pr = table._tbl.tblPr
+                existing_tbl_borders = tbl_pr.find(qn("w:tblBorders"))
+                existing_children: dict[str, Any] = {}
+                if existing_tbl_borders is not None:
+                    for child in list(existing_tbl_borders):
+                        local_name = child.tag.split("}")[-1]
+                        if local_name in xml_side_order:
+                            existing_children[local_name] = child
+                    tbl_pr.remove(existing_tbl_borders)
+                for side, spec in parsed_borders.items():
+                    xml_side = xml_side_map[side]
+                    edge = OxmlElement(f"w:{xml_side}")
+                    if spec is None:
+                        edge.set(qn("w:val"), "nil")
+                    else:
+                        edge.set(qn("w:val"), spec["val"])
+                        edge.set(qn("w:sz"), spec["sz"])
+                        edge.set(qn("w:space"), spec["space"])
+                        edge.set(qn("w:color"), spec["color"])
+                    existing_children[xml_side] = edge
+                new_tbl_borders = OxmlElement("w:tblBorders")
+                for xml_side in xml_side_order:
+                    if xml_side in existing_children:
+                        new_tbl_borders.append(existing_children[xml_side])
+                insert_before_tags = {
+                    "w:shd",
+                    "w:tblLayout",
+                    "w:tblCellMar",
+                    "w:tblLook",
+                    "w:tblCaption",
+                    "w:tblDescription",
+                    "w:tblPrChange",
+                }
+                inserted = False
+                for child in list(tbl_pr):
+                    if child.tag in {qn(tag) for tag in insert_before_tags}:
+                        child.addprevious(new_tbl_borders)
+                        inserted = True
+                        break
+                if not inserted:
+                    tbl_pr.append(new_tbl_borders)
             elif op == "set_table_column_width":
                 from docx.oxml import OxmlElement
                 from docx.oxml.ns import qn
@@ -12611,6 +13731,7 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         table_of_contents_inserted=table_of_contents_inserted,
         table_of_contents_count=len(_word_toc_out(doc)),
         table_cells_merged=table_cells_merged,
+        table_cells_split=table_cells_split,
         header_footer_images_set=header_footer_images_set,
         hyperlink_count=len(_word_hyperlinks_out(doc)),
         comment_count=len(list(doc.comments)),
@@ -13484,6 +14605,53 @@ def _pptx_chart_data_labels(chart: Any) -> dict[str, Any]:
     return result
 
 
+def _ppt_cell_borders_info(cell: Any) -> dict[str, dict[str, Any]]:
+    from pptx.oxml.ns import qn
+
+    tc_pr = getattr(cell._tc, "tcPr", None)
+    if tc_pr is None:
+        return {}
+    side_map = {"lnL": "left", "lnR": "right", "lnT": "top", "lnB": "bottom"}
+    borders: dict[str, dict[str, Any]] = {}
+    for tag_name, side in side_map.items():
+        edge = tc_pr.find(qn(f"a:{tag_name}"))
+        if edge is None:
+            continue
+        if edge.find(qn("a:noFill")) is not None:
+            borders[side] = {"style": "none"}
+            continue
+        raw_width = edge.get("w")
+        size_pt = 0.0
+        if raw_width:
+            try:
+                size_pt = round(int(raw_width) / 12700, 2)
+            except (TypeError, ValueError):
+                size_pt = 0.0
+        srgb = edge.find(".//" + qn("a:srgbClr"))
+        color = ""
+        if srgb is not None and srgb.get("val"):
+            color = srgb.get("val").strip().upper()
+        dash_element = edge.find(qn("a:prstDash"))
+        dash_value = _as_text(dash_element.get("val") if dash_element is not None else "solid")
+        compound = _as_text(edge.get("cmpd") or "sng").lower()
+        if compound == "dbl":
+            style = "double"
+        elif dash_value in {"dash", "sysDash", "lgDash"}:
+            style = "dashed"
+        elif dash_value in {"dot", "sysDot"}:
+            style = "dotted"
+        elif "dash" in dash_value.lower() and "dot" in dash_value.lower():
+            style = "dash_dot"
+        else:
+            style = "thick" if size_pt >= 2.0 else "single"
+        info: dict[str, Any] = {"style": style}
+        if size_pt:
+            info["size"] = size_pt
+        info["color"] = color
+        borders[side] = info
+    return borders
+
+
 def _ppt_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
     from pptx import Presentation
     from pptx.enum.shapes import MSO_SHAPE_TYPE
@@ -13594,6 +14762,14 @@ def _ppt_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 item["values"] = [
                     [table.cell(r, c).text for c in range(cols)] for r in range(rows)
                 ]
+                cell_borders_map: dict[str, dict[str, dict[str, Any]]] = {}
+                for r in range(rows):
+                    for c in range(cols):
+                        cell_borders = _ppt_cell_borders_info(table.cell(r, c))
+                        if cell_borders:
+                            cell_borders_map[f"{r},{c}"] = cell_borders
+                if cell_borders_map:
+                    item["cell_borders"] = cell_borders_map
             elif getattr(shape, "has_text_frame", False):
                 item["kind"] = "text"
                 text = _as_text(shape.text_frame.text)
@@ -14821,6 +15997,183 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                         run.font.bold = bold
                     if italic is not None:
                         run.font.italic = italic
+        elif op == "set_table_cell_borders":
+            from pptx.oxml import parse_xml
+            from pptx.oxml.ns import nsdecls, qn
+
+            slide, err = slide_at(raw_op.get("slide"), op_index)
+            if err:
+                return err
+            shape, err = shape_at(slide, raw_op.get("shape"), op_index)
+            if err:
+                return err
+            if not getattr(shape, "has_table", False):
+                return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 目标不是表格", operation=op_index)
+            table = shape.table
+            raw_row = raw_op.get("row")
+            raw_col = raw_op.get("col")
+            if (
+                isinstance(raw_row, bool)
+                or isinstance(raw_col, bool)
+                or not isinstance(raw_row, int)
+                or not isinstance(raw_col, int)
+            ):
+                return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 的 row/col 必须是整数", operation=op_index)
+            row = raw_row
+            col = raw_col
+            if row < 0 or row >= len(table.rows) or col < 0 or col >= len(table.columns):
+                return _error(
+                    tool,
+                    "INDEX_OUT_OF_RANGE",
+                    f"单元格 ({row}, {col}) 超出表格 {len(table.rows)}×{len(table.columns)} 范围",
+                    operation=op_index,
+                )
+            allowed_keys = {"op", "slide", "shape", "row", "col", "borders"}
+            unknown_keys = set(raw_op) - allowed_keys
+            if unknown_keys:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 含未知字段: {sorted(unknown_keys)}",
+                    operation=op_index,
+                )
+            raw_borders = raw_op.get("borders")
+            if not isinstance(raw_borders, dict) or not raw_borders:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 borders 必须是非空对象",
+                    operation=op_index,
+                )
+            side_order = ["top", "left", "bottom", "right"]
+            unknown_sides = set(raw_borders) - set(side_order)
+            if unknown_sides:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 borders 含未知边: {sorted(unknown_sides)}",
+                    operation=op_index,
+                )
+            border_styles = {"single", "double", "dashed", "dotted", "thick", "dash_dot"}
+            parsed_borders: dict[str, dict[str, Any]] = {}
+            for side, raw_spec in raw_borders.items():
+                if isinstance(raw_spec, str):
+                    style_text = raw_spec.strip().lower()
+                    if style_text in {"none", "nil", "off"}:
+                        parsed_borders[side] = {"val": "none"}
+                        continue
+                    if style_text in border_styles:
+                        parsed_borders[side] = {
+                            "val": style_text,
+                            "size": 2.25 if style_text == "thick" else 0.5,
+                            "color": "000000",
+                        }
+                        continue
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 borders.{side} 样式仅支持 {', '.join(sorted(border_styles))} 或 none",
+                        operation=op_index,
+                    )
+                if not isinstance(raw_spec, dict):
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 borders.{side} 必须是对象或 none",
+                        operation=op_index,
+                    )
+                unknown_spec_keys = set(raw_spec) - {"style", "size", "color"}
+                if unknown_spec_keys:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 borders.{side} 含未知字段: {sorted(unknown_spec_keys)}",
+                        operation=op_index,
+                    )
+                style_text = _as_text(raw_spec.get("style") or "single").strip().lower()
+                if style_text in {"none", "nil", "off"}:
+                    parsed_borders[side] = {"val": "none"}
+                    continue
+                if style_text not in border_styles:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 borders.{side}.style 仅支持 {', '.join(sorted(border_styles))} 或 none",
+                        operation=op_index,
+                    )
+                size_pt = 2.25 if style_text == "thick" else 0.5
+                if raw_spec.get("size") is not None:
+                    raw_size = raw_spec.get("size")
+                    if isinstance(raw_size, bool) or not isinstance(raw_size, (int, float)):
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 borders.{side}.size 必须是数字（磅）",
+                            operation=op_index,
+                        )
+                    size_pt = float(raw_size)
+                    if not math.isfinite(size_pt) or size_pt < 0.25 or size_pt > 20:
+                        return _error(
+                            tool,
+                            "INDEX_OUT_OF_RANGE",
+                            f"operations[{op_index}] 的 borders.{side}.size 需在 0.25-20 磅之间",
+                            operation=op_index,
+                        )
+                color_hex = "000000"
+                if raw_spec.get("color") is not None:
+                    color_hex = _as_text(raw_spec.get("color")).strip().lstrip("#").upper()
+                    if not re.fullmatch(r"[0-9A-F]{6}", color_hex):
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 borders.{side}.color 必须是 6 位十六进制颜色",
+                            operation=op_index,
+                        )
+                parsed_borders[side] = {
+                    "val": style_text,
+                    "size": size_pt,
+                    "color": color_hex,
+                }
+            edge_tags = {"top": "lnT", "left": "lnL", "bottom": "lnB", "right": "lnR"}
+            edge_order = ["lnL", "lnR", "lnT", "lnB"]
+            tc_pr = table.cell(row, col)._tc.get_or_add_tcPr()
+            existing_edges: dict[str, Any] = {}
+            for tag_name in edge_order:
+                existing_edge = tc_pr.find(qn(f"a:{tag_name}"))
+                if existing_edge is not None:
+                    existing_edges[tag_name] = existing_edge
+                    tc_pr.remove(existing_edge)
+            dash_map = {
+                "single": "solid",
+                "double": "solid",
+                "dashed": "dash",
+                "dotted": "dot",
+                "thick": "solid",
+                "dash_dot": "dashDot",
+            }
+            for side, spec in parsed_borders.items():
+                tag_name = edge_tags[side]
+                if spec["val"] == "none":
+                    edge_xml = (
+                        f'<a:{tag_name} {nsdecls("a")} w="0" cap="flat" cmpd="sng" algn="ctr">'
+                        f'<a:noFill/></a:{tag_name}>'
+                    )
+                else:
+                    width_emu = max(1, int(round(spec["size"] * 12700)))
+                    compound = "dbl" if spec["val"] == "double" else "sng"
+                    dash_value = dash_map[spec["val"]]
+                    edge_xml = (
+                        f'<a:{tag_name} {nsdecls("a")} w="{width_emu}" cap="flat" '
+                        f'cmpd="{compound}" algn="ctr">'
+                        f'<a:solidFill><a:srgbClr val="{spec["color"]}"/></a:solidFill>'
+                        f'<a:prstDash val="{dash_value}"/></a:{tag_name}>'
+                    )
+                existing_edges[tag_name] = parse_xml(edge_xml)
+            ordered_edges = [
+                existing_edges[tag_name] for tag_name in edge_order if tag_name in existing_edges
+            ]
+            for insert_index, edge_element in enumerate(ordered_edges):
+                tc_pr.insert(insert_index, edge_element)
         elif op == "set_table_cell_margins":
             from pptx.util import Inches
 
@@ -16889,6 +18242,80 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                             operation=op_index,
                         )
             table.cell(row, col).merge(table.cell(end_row, end_col))
+        elif op == "split_table_cells":
+            slide, err = slide_at(raw_op.get("slide"), op_index)
+            if err:
+                return err
+            shape, err = shape_at(slide, raw_op.get("shape"), op_index)
+            if err:
+                return err
+            if not getattr(shape, "has_table", False):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 目标不是表格", operation=op_index
+                )
+            allowed_keys = {"op", "slide", "shape", "row", "col"}
+            unknown_keys = set(raw_op) - allowed_keys
+            if unknown_keys:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 含未知字段: {sorted(unknown_keys)}",
+                    operation=op_index,
+                )
+            raw_row = raw_op.get("row")
+            raw_col = raw_op.get("col")
+            if (
+                isinstance(raw_row, bool)
+                or isinstance(raw_col, bool)
+                or not isinstance(raw_row, int)
+                or not isinstance(raw_col, int)
+            ):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 row/col 必须是整数", operation=op_index
+                )
+            table = shape.table
+            row_count = len(table.rows)
+            col_count = len(table.columns)
+            if raw_row < 0 or raw_row >= row_count or raw_col < 0 or raw_col >= col_count:
+                return _error(
+                    tool,
+                    "INDEX_OUT_OF_RANGE",
+                    f"单元格 ({raw_row}, {raw_col}) 超出表格 {row_count}×{col_count} 范围",
+                    operation=op_index,
+                )
+            anchor_row: int | None = None
+            anchor_col: int | None = None
+            for scan_row in range(row_count):
+                for scan_col in range(col_count):
+                    candidate = table.cell(scan_row, scan_col)
+                    if not candidate.is_merge_origin:
+                        continue
+                    span_h = int(candidate.span_height or 1)
+                    span_w = int(candidate.span_width or 1)
+                    if (
+                        scan_row <= raw_row < scan_row + span_h
+                        and scan_col <= raw_col < scan_col + span_w
+                    ):
+                        anchor_row = scan_row
+                        anchor_col = scan_col
+                        break
+                if anchor_row is not None:
+                    break
+            if anchor_row is None or anchor_col is None:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 单元格 ({raw_row}, {raw_col}) 不是合并单元格",
+                    operation=op_index,
+                )
+            origin_cell = table.cell(anchor_row, anchor_col)
+            span_height = int(origin_cell.span_height or 1)
+            span_width = int(origin_cell.span_width or 1)
+            for split_row in range(anchor_row, anchor_row + span_height):
+                for split_col in range(anchor_col, anchor_col + span_width):
+                    cell_tc = table.cell(split_row, split_col)._tc
+                    for attr_name in ("rowSpan", "gridSpan", "hMerge", "vMerge"):
+                        cell_tc.attrib.pop(attr_name, None)
         elif op == "set_slide_transition":
             from lxml import etree
             from pptx.oxml.ns import qn
@@ -17536,13 +18963,14 @@ def _excel_edit_tool() -> MCPTool:
             "set_hyperlink（cell 或 range 设超链接，url 为空清除）、set_visibility（rows/cols 隐藏或取消隐藏）、"
             "add_chart（原生柱状/条形/折线/饼图/面积图/雷达图/圆环图：chart_type 支持 column/bar/line/pie/area/radar/doughnut，range 自动推断首行表头首列分类，或用 data_range+categories_range 指定）、"
             "delete_chart（按 0 起 index 删除本表图表）、add_chart_series（给柱状/条形/折线/面积/雷达图按 index 追加数据系列：name 系列名可选，缺省自动命名；values_range 为单行或单列数据范围，支持 D2:D5 或 数据!D2:D5（可带 $ 绝对引用），数据点数需与现有系列一致；饼图不支持追加）、delete_chart_series（按 index 与从 0 起 series 序号删除数据系列，至少保留一个系列）、set_chart_title（按 index 改/清标题）、set_chart_legend（按 index 显示或隐藏图例，可设 bottom/top/left/right/corner）、"
-            "set_chart_position（按 index 移动/缩放图表：anchor 单元格、width/height 厘米 2-60）、set_chart_axis_titles（按 index 设或清 x_title/y_title）、set_chart_data_labels（按 index 开关 show，可设 show_value/show_series_name/show_category_name/show_percent/show_legend_key 与 position）、set_chart_series_color（按 index 与 series 0 起序号设置系列颜色，柱/条/饼设置填充色，折线设置线条色，color 为 6 位十六进制，none 或空字符串清除）、set_chart_point_color（按 index、series 与 point 0 起序号设置单个数据点颜色，仅柱/条/饼图，color 为 6 位十六进制，none 或空字符串清除）、set_chart_value_axis（按 index 设置数值轴刻度：min/max 最小最大值、major_unit 主要刻度单位、gridlines 是否显示主要网格线，数值传 auto/null 恢复自动）、set_chart_secondary_axis（按 index 为柱状/条形/折线/面积图设置次坐标轴：series 为放到次坐标轴的数据系列序号数组（从 0 起，按 excel_read 的 series 顺序），至少保留一个主坐标轴系列；传空数组清除次坐标轴；每次调整都会先合并再重新分配）、set_chart_number_format（按 index 设置数值轴刻度格式 axis_format 与数据标签数字格式 data_labels_format，格式代码如 0.0%、#,##0.00，传空字符串或 general 恢复常规）、"
+            "set_chart_position（按 index 移动/缩放图表：anchor 单元格、width/height 厘米 2-60）、set_chart_axis_titles（按 index 设或清 x_title/y_title）、set_chart_data_labels（按 index 开关 show，可设 show_value/show_series_name/show_category_name/show_percent/show_legend_key 与 position）、set_chart_series_color（按 index 与 series 0 起序号设置系列颜色，柱/条/饼设置填充色，折线设置线条色，color 为 6 位十六进制，none 或空字符串清除）、set_chart_trendline（按 index 与 series 0 起序号设置或清除趋势线：enabled 默认 true 传 false 清除；trendline_type 支持 linear/polynomial/moving_average/exponential/logarithmic/power 默认 linear；多项式可设 order 2-6 默认 2，移动平均可设 period 2-255 默认 2；可设 forward/backward 0-1000、intercept、display_equation、display_r_squared、color 6 位十六进制或 none；仅柱状/条形/折线/面积图支持，excel_read 的 series 在已设置时返回 trendline 对象）、set_chart_point_color（按 index、series 与 point 0 起序号设置单个数据点颜色，仅柱/条/饼图，color 为 6 位十六进制，none 或空字符串清除）、set_chart_value_axis（按 index 设置数值轴刻度：min/max 最小最大值、major_unit 主要刻度单位、gridlines 是否显示主要网格线，数值传 auto/null 恢复自动）、set_chart_error_bars（按 index 与 series 0 起序号设置或清除误差线：enabled 默认 true 传 false 清除；error_type 支持 fixed/percentage/standard_deviation/standard_error 默认 standard_error；fixed/percentage 需提供 value（百分比 0-100，固定值 0-1000000000），standard_deviation 可设倍数 value 默认 1（0-100，不含 0），standard_error 不接受 value；direction 支持 both/plus/minus 默认 both；no_end_cap 布尔值控制是否无端帽；color 6 位十六进制或 none；仅柱状/条形/折线/面积图支持，excel_read 的 series 在已设置时返回 error_bars 对象）、set_chart_secondary_axis（按 index 为柱状/条形/折线/面积图设置次坐标轴：series 为放到次坐标轴的数据系列序号数组（从 0 起，按 excel_read 的 series 顺序），至少保留一个主坐标轴系列；传空数组清除次坐标轴；每次调整都会先合并再重新分配）、set_chart_number_format（按 index 设置数值轴刻度格式 axis_format 与数据标签数字格式 data_labels_format，格式代码如 0.0%、#,##0.00，传空字符串或 general 恢复常规）、"
             "add_image（插入本地 PNG/JPG 图片：image_path、anchor 默认 E2、width/height 像素 16-2000，等比缩放）、"
             "delete_image（按 index 0 起的图片序号删除本表图片）、"
             "set_print_setup（纸张/横向纵向/缩放或适应页宽/打印区域/打印标题行列/页边距/居中/打印网格线/页眉页脚含 {page}、{pages}）、"
             "set_page_breaks（手动分页符：row_breaks 为行号数组，在该行之后分页；col_breaks 为列字母或列号数组，在该列之后分页；传空数组清除对应方向分页符）、"
             "set_comment（cell 批注，可设 author/width/height，text 为空清除）、"
-            "create_pivot_table（在源数据表创建原生数据透视表并同时写入汇总结果：source_range 默认从 A1 连续区域推断，row_fields 为 1 个行字段列名，column_fields 可选 1 个列字段列名，value_fields 为 1 个汇总值对象 {column 汇总列, aggregate 支持 sum/count/average/max/min, name 可选汇总值标题}，target_sheet 可选目标工作表默认同源表，destination 目标起始单元格如 F2（默认源表右侧空两列），name 透视表名称默认自动编号；源表与目标表同表时目标区域不能与源区域重叠）、"
+            "set_table_totals（为已有 Excel 表格按 name 开启或关闭合计行：enabled 默认 true；开启时 columns 为非空对象，键为表头名称、值为汇总函数 sum/average/count/count_numbers/max/min，可设 label 与 label_column（默认首列表头）；合计行自动扩展表格区域并写入 SUBTOTAL 公式，与其它表格或合并单元格冲突会报错；关闭时清除合计行并收缩表格区域）、"
+            "create_pivot_table（在源数据表创建原生数据透视表并同时写入汇总结果：source_range 默认从 A1 连续区域推断，row_fields 为 1 个行字段列名，column_fields 可选 1 个列字段列名，value_fields 为 1-5 个汇总值对象 {column 汇总列, aggregate 支持 sum/count/average/max/min, name 可选汇总值标题}，多个汇总值时每列分别汇总并自动列出各汇总值标题（此时不支持 column_fields），target_sheet 可选目标工作表默认同源表，destination 目标起始单元格如 F2（默认源表右侧空两列），name 透视表名称默认自动编号；源表与目标表同表时目标区域不能与源区域重叠）、"
             "merge_cells/unmerge_cells、set_column_width/set_row_height、"
             "set_freeze_panes（冻结窗格，cell 为空/none 取消）、set_auto_filter（自动筛选，range 为空取消）、"
             "set_sheet_view（gridlines 网格线显示、zoom 缩放 10-400）、"
@@ -17584,12 +19012,16 @@ def _excel_edit_tool() -> MCPTool:
                         "{op:'add_chart',sheet:'Sheet1',range:'A1:C5',chart_type:'area',title:'趋势面积',anchor:'F40'},"
                         "{op:'add_chart',sheet:'Sheet1',range:'A1:C5',chart_type:'radar',title:'能力雷达',anchor:'F58'},"
                         "{op:'set_chart_secondary_axis',sheet:'Sheet1',index:0,series:[1]},"
+                        "{op:'set_chart_trendline',sheet:'Sheet1',index:0,series:0,trendline_type:'linear',display_equation:true,display_r_squared:true,color:'C00000'},"
+                        "{op:'set_chart_error_bars',sheet:'Sheet1',index:0,series:0,error_type:'percentage',value:5,direction:'both',color:'C00000'},"
                         "{op:'create_pivot_table',sheet:'Sheet1',source_range:'A1:C5',row_fields:['部门'],column_fields:['月份'],value_fields:[{column:'金额',aggregate:'sum'}],destination:'F24',name:'部门月度汇总'},"
                         "{op:'add_image',sheet:'Sheet1',image_path:'logo.png',anchor:'E2',width:240},"
                         "{op:'delete_image',sheet:'Sheet1',index:0},"
                         "{op:'set_print_setup',sheet:'Sheet1',paper:'A4',orientation:'landscape',fit_to_width:1,print_area:'A1:C5',print_title_rows:'1:1',header_text:'内部资料',footer_text:'第 {page} 页 / 共 {pages} 页'},"
                         "{op:'set_page_breaks',sheet:'Sheet1',row_breaks:[20,40],col_breaks:['D']},"
                         "{op:'set_comment',sheet:'Sheet1',cell:'B2',text:'请核对金额',author:'智汇AI',width:260,height:120},"
+                        "{op:'set_table_totals',sheet:'Sheet1',name:'Table1',enabled:true,columns:{'收入':'sum','成本':'average'},label:'合计'},"
+                        "{op:'set_table_totals',sheet:'Sheet1',name:'Table1',enabled:false},"
                         "{op:'set_cell_style',sheet:'Sheet1',range:'A1:B1',bold:true,fill:'1F4E79',font_color:'FFFFFF',horizontal:'center',border:'thin'},"
                         "{op:'set_freeze_panes',sheet:'Sheet1',cell:'A2'},"
                         "{op:'set_auto_filter',sheet:'Sheet1',range:'A1:B3'},"
@@ -17710,10 +19142,10 @@ def _word_edit_tool() -> MCPTool:
             "delete_image（按 index 0 起序号删除内联图片）/ "
             "replace_table_cell / append_table_row / insert_table_row / delete_table_row / add_table_column（按位置插入列，可设列宽与各行初始值）/ delete_table_column / "
             "set_table_cell_style（表格单元格字体、加粗/斜体、字号、颜色、底纹填充、水平/垂直对齐，fill 填 none 清除底纹）/ "
-            "set_table_cell_borders（设置单元格四边边框：borders 对象按 top/left/bottom/right 指定，样式 single/double/dashed/dotted/thick 或 none，size 磅 0.25-6，color 十六进制）/ "
+            "set_table_cell_borders（设置单元格四边边框：borders 对象按 top/left/bottom/right 指定，样式 single/double/dashed/dotted/thick 或 none，size 磅 0.25-6，color 十六进制）/ set_table_borders（设置整张表格边框：borders 对象可按 top/left/bottom/right/inside_horizontal/inside_vertical 指定，样式与单元格一致，size 磅 0.25-6，space 0-31，color 十六进制，未列出的边保持原样；word_read 返回 table_borders 列表）/ "
             "插入分页符（insert_page_break：可用 index 指定插在对应非空段落之前，缺省追加末尾）/ "
             "insert_table_of_contents（在文档中插入自动目录域：levels 目录层级 1-6 默认 3，title 目录标题默认“目录”（传空字符串不生成标题），index 指定插在对应非空段落之前、缺省追加末尾；写入后设置打开文档时自动更新目录域）/ "
-            "merge_table_cells（合并 Word 表格矩形区域单元格：table、row/col 起始行列（从 0 起）、row_span 行数默认 1、col_span 列数默认 1，至少合并 2 个单元格；保留被合并单元格中的文字并写入 gridSpan/vMerge，当前仅支持无合并单元格的表格）/ "
+            "merge_table_cells（合并 Word 表格矩形区域单元格：table、row/col 起始行列（从 0 起）、row_span 行数默认 1、col_span 列数默认 1，至少合并 2 个单元格；保留被合并单元格中的文字并写入 gridSpan/vMerge；合并区域不能包含已有合并单元格，表格其他位置的合并区域不受影响）/ split_table_cells（拆分 Word 表格中已合并的单元格：table、row/col 指向合并区域内任意单元格，支持横向与纵向合并；首格保留原内容，其余拆分出的单元格清空并恢复各网格列宽，其他合并区域不受影响，响应返回 table_cells_split）/ "
             "add_comment（给指定非空段落加批注：index、text 批注内容、author 作者默认 AI助手、initials 缩写默认 AI，按整段文字锚定）/ reply_comment（按批注 comment 追加线程回复：text 回复内容、author、initials，可回复主批注或已有回复，统一归入该批注线程）/ resolve_comment（按 comment 将批注线程标记为已解决，resolved 传 false 可重新打开；对线程内任一回复操作均作用于整个线程）/ update_comment（按批注 id 修改批注内容 text、作者 author 或缩写 initials，至少提供一项）/ delete_comment（按批注 id 删除批注及其锚点；删除主批注时连同线程内所有回复一并删除）/ "
             "set_document_properties（文档属性：title/subject/author/keywords/description/category/language/version/last_modified_by，空值可清除）/ "
             "set_page_setup（纸张 A4/A3/A5/B5/Letter、横向/纵向、页边距、页眉页脚文本、首页不同 different_first_page 与首页页眉页脚文本 first_page_header_text/first_page_footer_text、奇偶页不同 odd_and_even_pages 与偶数页页眉页脚文本 even_page_header_text/even_page_footer_text、{page}/{pages} 页码域、页码格式 page_number_format 支持 decimal/lower_roman/upper_roman/lower_letter/upper_letter/auto、起始页码 page_number_start 1-9999 或 auto）/ "
@@ -17795,7 +19227,7 @@ def _ppt_read_tool() -> MCPTool:
         name=PPT_READ_TOOL,
         description=(
             "读取已有 PowerPoint(.pptx)。返回每页 slide 索引、各 shape 的索引/名称/类型/位置宽高（left/top/width/height，英寸）/旋转角度 rotation/文字或表格内容，形状点击超链接返回 hyperlink、文字内超链接返回 text_hyperlinks（text 与 url 列表）、图片形状返回裁剪 crop（四边百分比）与 image_width_px/image_height_px/image_format，"
-            "以及备注 notes 与隐藏标记 hidden，图表系列返回 name/values/color/point_colors（point_colors 为显式单点配色列表，未设置时为空），数值轴刻度和网格线返回 value_axis（min/max/major_unit/gridlines），数字格式返回 axis_number_format 与 data_labels_number_format；并返回幻灯片尺寸 slide_width_in/slide_height_in（英寸）与预设 slide_size_preset（16:9/4:3/custom）。改已有 PPT 前先用它看清 slide 与 shape，再调 ppt_edit。只读，不需要审批。"
+            "以及备注 notes 与隐藏标记 hidden，表格单元格显式边框返回 cell_borders（按“行,列”映射四边样式/磅值/颜色），图表系列返回 name/values/color/point_colors（point_colors 为显式单点配色列表，未设置时为空），数值轴刻度和网格线返回 value_axis（min/max/major_unit/gridlines），数字格式返回 axis_number_format 与 data_labels_number_format；并返回幻灯片尺寸 slide_width_in/slide_height_in（英寸）与预设 slide_size_preset（16:9/4:3/custom）。改已有 PPT 前先用它看清 slide 与 shape，再调 ppt_edit。只读，不需要审批。"
         ),
         input_schema={
             "type": "object",
@@ -17816,7 +19248,7 @@ def _ppt_edit_tool() -> MCPTool:
             "原地编辑已有 PowerPoint(.pptx)：先用 ppt_read 看清 slide/shape 索引，再用 operations 批次修改。"
             "支持 set_shape_text（文本框按换行分段，保留首段字体与原项目符号）、set_shape_rich_text（设置文本框富文本：paragraphs 段落数组，每段含 runs 运行数组及可选 align/level；每个 run 可设 text 与 bold/italic/underline/color/font_size/font_name，实现同一段落内局部强调）、"
             "set_shape_style（文本框/形状设填充色、填充透明度 fill_transparency 0-100、边框色/粗细/透明度 line_transparency 0-100、边框虚线样式 line_dash 支持 solid/dash/dot/square_dot/round_dot/dash_dot/dash_dot_dot/long_dash/long_dash_dot、阴影开关 shadow、字体色/字号/加粗/斜体、水平与垂直对齐、段落行距 line_spacing 0.5-5、段前/段后间距 space_before/space_after 0-200 磅、项目符号 bullet 布尔值或单个字符与符号颜色 bullet_color，颜色填 none 清除）、"
-            "set_table_cell、set_table_cell_style（表格单元格填充色或 none、字体色/字号/加粗/斜体、水平与垂直对齐）、set_table_cell_margins（单元格内边距 margins：left/right/top/bottom 英寸 0-3）、merge_table_cells（合并连续单元格：row/col 起点、row_span/col_span 行数与列数）、set_table_row_height、set_table_column_width、"
+            "set_table_cell、set_table_cell_style（表格单元格填充色或 none、字体色/字号/加粗/斜体、水平与垂直对齐）、set_table_cell_borders（设置表格单元格四边边框 borders，按 top/left/bottom/right 指定样式 single/double/dashed/dotted/thick/dash_dot 或 none，size 磅 0.25-20，color 六位十六进制）、set_table_cell_margins（单元格内边距 margins：left/right/top/bottom 英寸 0-3）、merge_table_cells（合并连续单元格：row/col 起点、row_span/col_span 行数与列数）、split_table_cells（拆分已合并单元格：row/col 指向合并区域内任意单元格，清除合并跨度标记，首格保留原内容、其余拆分格清空，其他单元格不受影响）、set_table_row_height、set_table_column_width、"
             "add_table_row（在指定位置插入或末尾追加行，可设行高与各行初值）、delete_table_row、add_table_column（插入列，可设列宽与各行初值）、delete_table_column、set_notes、"
             "set_slide_background（设置指定页纯色背景 color，填 none 清除）、set_slide_transition（设置或清除切换动画：effect 支持 none/fade/push/wipe/cover，speed 支持 slow/med/fast，push/wipe/cover 可设 direction left/right/up/down）、"
             "add_textbox（在指定页新增文本框，可设位置/宽高/字号/加粗/颜色/对齐）、"
@@ -17849,6 +19281,7 @@ def _ppt_edit_tool() -> MCPTool:
                         "{op:'set_shape_style',slide:1,shape:4,fill:'1F4E79',line_color:'FFFFFF',line_width:1.5,font_color:'FFFFFF',font_size:24,bold:true,align:'center',vertical_align:'middle'},"
                         "{op:'set_table_cell',slide:1,shape:6,row:1,col:2,text:'新值'},"
                         "{op:'set_table_cell_style',slide:1,shape:6,row:0,col:1,fill:'1F2937',font_color:'FFFFFF',bold:true,font_size:14,align:'center',vertical_align:'middle'},"
+                        "{op:'set_table_cell_borders',slide:1,shape:6,row:0,col:1,borders:{top:{style:'single',size:1.5,color:'1F4E79'},bottom:'none',left:'dotted'}},"
                         "{op:'set_table_cell_margins',slide:1,shape:6,row:0,col:1,margins:{left:0.12,right:0.12,top:0.06,bottom:0.06}},"
                         "{op:'merge_table_cells',slide:1,shape:6,row:0,col:0,row_span:1,col_span:2},"
                         "{op:'set_table_row_height',slide:1,shape:6,row:1,height:0.5},"

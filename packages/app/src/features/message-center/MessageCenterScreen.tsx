@@ -32,13 +32,13 @@ import { ErrorToast } from '../../components/ErrorToast'
 import { SectionHeader } from '../../components/SectionHeader'
 import {
   Avatar,
-  badgeTextStyle,
   cardSurface,
   Button,
   Input,
   Sheet,
   Switch,
   Tappable,
+  UnreadCountBadge,
 } from '@ihui/ui-native'
 import { assertRequiredPort } from '../../host/ports'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
@@ -252,14 +252,18 @@ export function MessageCenterScreen({
           </View>
         ) : null}
 
-        {/* 消息分类切换走全仓唯一分段页签(未读数走 item.count 徽章,不再自画胶囊) */}
+        {/* 消息分类切换走全仓唯一分段页签(未读数走 unreadCount，统一用 UnreadCountBadge) */}
         <SegmentedTabs
           testID="message-center-tab-switch"
           colorScheme={colorScheme}
           value={activeTab}
           onChange={(id) => onSelectTab(id as MessageTab)}
           style={styles.tabsSwitch}
-          items={tabList.map((tab) => ({ id: tab.key, label: tab.label, count: tab.unread }))}
+          items={tabList.map((tab) => ({
+            id: tab.key,
+            label: tab.label,
+            unreadCount: tab.unread,
+          }))}
         />
 
         <ErrorToast message={error} />
@@ -307,11 +311,7 @@ export function MessageCenterScreen({
                                 textColor={tk.text.primary}
                               />
                               {conv.unread && conv.unread > 0 ? (
-                                <View style={[styles.badge, styles.convUnread]}>
-                                  <Text style={styles.badgeText}>
-                                    {conv.unread > 99 ? '99+' : conv.unread}
-                                  </Text>
-                                </View>
+                                <UnreadCountBadge count={conv.unread} style={styles.convUnread} />
                               ) : null}
                             </View>
                             <View style={styles.convContent}>
@@ -503,20 +503,7 @@ function createStyles(tk: AppThemeTokens) {
     tabsSwitch: {
       marginVertical: rnSpacing.xs,
     },
-    // 未读徽标唯一形状(tab 与会话头像角标共用;角标只叠加定位)
-    badge: {
-      minWidth: 16,
-      height: 16,
-      borderRadius: rnRadiusFor.chip,
-      backgroundColor: tk.error.onBg,
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingHorizontal: rnSpacing['2xs'],
-    },
-    badgeText: {
-      ...badgeTextStyle,
-      color: tk.surface.light,
-    },
+    // 未读角标外观走唯一组件 `UnreadCountBadge`，这里只叠加会话头像右上角定位。
     // 2026-12-15 真机:此前 ScrollView 没给 style,按内容高度撑开。Android 的
     // SwipeRefreshLayout 在父级高度不足/不确定时会把转圈圆盘(CircleImageView,40dp 白圆)
     // 停在列表顶部可见位置,压住首条通知的时间戳且五秒不退。显式 flex:1 占满剩余高度后,

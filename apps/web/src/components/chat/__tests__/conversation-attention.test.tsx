@@ -6,7 +6,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, cleanup, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { TooltipProvider } from '@radix-ui/react-tooltip'
+import { TooltipProvider } from '@/components/feedback'
 
 vi.mock('next-intl', () => ({
   useTranslations: () => (key: string, params?: Record<string, number>) => {
@@ -63,7 +63,7 @@ describe('ConversationAttentionBadges 四态', () => {
   })
 
   // unread 徽章现走项目 Tooltip(§4 禁原生提示窗)→ 与文件内既有写法一致,需 provider 包裹
-  it('unread:渲染未读数徽章(确定性居中模板类)', () => {
+  it('unread:未读数字走唯一 UnreadCountBadge 组件,铃铛与无障碍状态在外层', () => {
     render(
       <TooltipProvider>
         <ConversationAttentionBadges state="unread" unreadCount={7} />
@@ -71,19 +71,14 @@ describe('ConversationAttentionBadges 四态', () => {
     )
     const badge = screen.getByTestId('attention-badge-unread')
     expect(badge.textContent).toContain('7')
-    // AGENTS.md 数字徽章强制模板:inline-flex + 定高 + 最小宽 + 双向居中 + leading-none + 等宽数字
-    for (const cls of [
-      'inline-flex',
-      'h-4',
-      'min-w-4',
-      'items-center',
-      'justify-center',
-      'leading-none',
-      'tabular-nums',
-    ]) {
-      expect(badge.classList.contains(cls)).toBe(true)
-    }
     expect(badge.getAttribute('aria-label')).toBe('有 7 条未读更新')
+    const countBadge = badge.querySelector('span[aria-hidden="true"]') as HTMLElement | null
+    expect(countBadge).toBeTruthy()
+    expect(countBadge?.textContent).toBe('7')
+    expect(countBadge?.className).toContain('tabular-nums')
+    expect(countBadge?.style.height).toBe('16px')
+    expect(countBadge?.style.minWidth).toBe('16px')
+    expect(countBadge?.style.borderRadius).toBe('6px')
     expect(screen.queryByTestId('attention-badge-waiting')).toBeNull()
   })
 
@@ -98,13 +93,19 @@ describe('ConversationAttentionBadges 四态', () => {
     expect(badge.textContent).toContain('2')
   })
 
-  it('未读超 99 封顶 99+', () => {
-    render(
+  it('1–999 原样，超过 999 封顶 999+', () => {
+    const { rerender } = render(
       <TooltipProvider>
         <ConversationAttentionBadges state="unread" unreadCount={150} />
       </TooltipProvider>,
     )
-    expect(screen.getByTestId('attention-badge-unread').textContent).toContain('99+')
+    expect(screen.getByTestId('attention-badge-unread').textContent).toContain('150')
+    rerender(
+      <TooltipProvider>
+        <ConversationAttentionBadges state="unread" unreadCount={1200} />
+      </TooltipProvider>,
+    )
+    expect(screen.getByTestId('attention-badge-unread').textContent).toContain('999+')
   })
 
   it('未读徽章由项目 Tooltip 承载提示,不再挂原生 title(§4)', () => {
@@ -115,9 +116,9 @@ describe('ConversationAttentionBadges 四态', () => {
     )
     const badge = screen.getByTestId('attention-badge-unread')
     expect(badge.getAttribute('title')).toBeNull()
-    // Radix Trigger 用 asChild 合到本 span:aria-describedby 在关闭态也已挂,
-    // 足以证明 hover 提示已由项目 Tooltip 接管(无需模拟 hover → 不受 300ms 时延抖动影响)。
-    expect(badge.getAttribute('aria-describedby')).toBeTruthy()
+    // 项目 Tooltip 在关闭态也把统一标记挂到触发节点上,足以证明 hover 提示已由项目 Tooltip 接管
+    // (无需模拟 hover → 不受 300ms 时延抖动影响)。
+    expect(badge.getAttribute('data-unified-tooltip')).toBe('true')
     expect(badge.getAttribute('aria-label')).toBe('有 7 条未读更新')
   })
 })

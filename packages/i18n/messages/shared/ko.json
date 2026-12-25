@@ -3774,6 +3774,8 @@
         "queueTitle": "메시지 대기열 {count}",
         "expandQueue": "메시지 대기열 펼치기",
         "collapseQueue": "메시지 대기열 접기",
+        "moveUp": "위로",
+        "moveDown": "아래로",
         "sendNow": "다음 전송",
         "sendNowAria": "대기열 맨 앞으로 이동합니다. 이 메시지가 다음에 전송됩니다",
         "ariaLabel": "대기 메시지 조작 바",

@@ -45,6 +45,12 @@ import {
   selectActivePointsPromotion,
   toPublicPointsPromotion,
 } from '../../services/points-promotion.js'
+import { getLlmPointsRates } from '../../services/llm-points-pricing.js'
+import { applySplitTokenPromotion } from '../../services/ai-points-billing.js'
+import {
+  loadMediaModelPricingMap,
+  lookupMediaModelPricing,
+} from '../../services/media-model-pricing.js'
 import { assertPricedForPublish } from '../../services/model-pricing-admin.js'
 
 const listQuerySchema = paginationSchema.extend({
@@ -148,6 +154,7 @@ const relayModelsRoutes: FastifyPluginAsync = async (server) => {
             providerCode: aiModelConfig.providerCode,
             configName: aiModelConfig.name,
             configEnabled: aiModelConfig.enabled,
+            isPlatformConfig: sql<boolean>`${aiModelConfig.ownerUuid} is null`,
           })
           .from(aiModelConfigModels)
           .innerJoin(aiModelConfig, eq(aiModelConfigModels.configId, aiModelConfig.id))
@@ -165,39 +172,64 @@ const relayModelsRoutes: FastifyPluginAsync = async (server) => {
           .innerJoin(aiModelConfig, eq(aiModelConfigModels.configId, aiModelConfig.id))
           .where(finalWhere),
       ])
-      // 2026-12-21:平台运维列表与用户选择器、扣费同源——同逻辑模型全渠道显示同一基准倍率，
-      // 且活动期同时返回日常基准价与实际生效活动价(不再做任何 /30 展示换算)。
-      const [overrides, activePromotions, tokenCostPer1k] = await Promise.all([
+      // 2026-12-25:平台运维列表与用户选择器、扣费同源——按「渠道 × 模型」真实分项售价展示，
+      // 活动期同时返回日常基准价与实际生效活动价(不再做任何 /30 展示换算)。
+      const [overrides, activePromotions, tokenCostPer1k, mediaPricing] = await Promise.all([
         loadPointsMultiplierOverrides(),
         getActivePointsPromotions(),
         loadTokenCostPer1kMap(),
+        loadMediaModelPricingMap().catch(() => new Map()),
       ])
-      const hydrated = list.map((row) => {
-        const canonical = lookupPointsMultiplierForProvider(
-          overrides,
-          row.providerCode,
-          row.modelId,
-          row.displayName,
-        )
-        const base =
-          canonical ??
-          parsePointsMultiplierOverride(row.pointsMultiplier) ??
-          inferPointsMultiplier(row.modelId)
-        const promo = selectActivePointsPromotion(activePromotions, row.modelId, row.displayName)
-        const effective = applyPromotionToMultiplier(
-          base,
-          promo?.discountMultiplier,
-          lookupTokenCostPer1k(tokenCostPer1k, row.modelId, row.displayName, row.providerCode),
-        )
-        return {
-          ...row,
-          pointsMultiplier: effective.toFixed(4),
-          basePointsMultiplier: base.toFixed(4),
-          ...(promo && effective !== base
-            ? { promotion: toPublicPointsPromotion(promo) }
-            : {}),
-        }
-      })
+      // 预热分项费率缓存（一次载入全部全局配置行），避免本页每行并发重复查库。
+      if (list.length > 0) {
+        await getLlmPointsRates(list[0]!.modelId, {
+          providerCode: list[0]!.providerCode,
+        }).catch(() => null)
+      }
+      const hydrated = await Promise.all(
+        list.map(async (row) => {
+          const { isPlatformConfig, ...publicRow } = row
+          const promo = selectActivePointsPromotion(activePromotions, row.modelId, row.displayName)
+          // 2026-12-25：平台启用 token 行优先按「渠道 × 模型」真实分项售价展示，与用户目录、实际扣费同源；
+          // 不再让旧 points_multiplier（人工统一档/历史遗留 1x）盖掉真实售价。媒体行、个人 BYOK 行与停用行仍按原倍率/单位价。
+          const mediaHit = lookupMediaModelPricing(mediaPricing, row.modelId)
+          const splitRates =
+            isPlatformConfig && row.enabled && row.configEnabled && !mediaHit
+              ? await getLlmPointsRates(row.modelId, { providerCode: row.providerCode }).catch(
+                  () => null,
+                )
+              : null
+          let base: number
+          let effective: number
+          if (splitRates) {
+            base = Math.max(splitRates.inputPointsPer1k, splitRates.outputPointsPer1k)
+            const promoted = applySplitTokenPromotion(splitRates, promo?.discountMultiplier)
+            effective = Math.max(promoted.inputPointsPer1k, promoted.outputPointsPer1k)
+          } else {
+            const canonical = lookupPointsMultiplierForProvider(
+              overrides,
+              row.providerCode,
+              row.modelId,
+              row.displayName,
+            )
+            base =
+              canonical ??
+              parsePointsMultiplierOverride(row.pointsMultiplier) ??
+              inferPointsMultiplier(row.modelId)
+            effective = applyPromotionToMultiplier(
+              base,
+              promo?.discountMultiplier,
+              lookupTokenCostPer1k(tokenCostPer1k, row.modelId, row.displayName, row.providerCode),
+            )
+          }
+          return {
+            ...publicRow,
+            pointsMultiplier: effective.toFixed(4),
+            basePointsMultiplier: base.toFixed(4),
+            ...(promo && effective !== base ? { promotion: toPublicPointsPromotion(promo) } : {}),
+          }
+        }),
+      )
       return reply.send(success({ list: hydrated, total: totalRows[0]?.c ?? 0, page, pageSize }))
     } catch (e) {
       request.log.error(e)
@@ -505,8 +537,6 @@ const relayModelsRoutes: FastifyPluginAsync = async (server) => {
       return reply.status(500).send(error(500, '手动登记模型失败'))
     }
   })
-
-
 }
 
 export default relayModelsRoutes

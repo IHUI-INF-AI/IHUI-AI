@@ -22,6 +22,8 @@ import base64
 import inspect
 import io
 import logging
+import math
+import os
 import re
 import time
 from typing import Any, Callable
@@ -107,6 +109,23 @@ _CONTROL_RESUME_TIMEOUT_S = 35.0
 _CANCEL_STOP_TIMEOUT_S = 2.0
 # 用户改口时当前在途动作最多等这么久收尾;超时仍未结束就回退急停 + 本机确认恢复
 _TAKEOVER_DRAIN_TIMEOUT_S = 12.0
+_TAKEOVER_DRAIN_TIMEOUT_ENV = "VOICE_TAKEOVER_DRAIN_TIMEOUT_S"
+_TAKEOVER_DRAIN_TIMEOUT_MIN_S = 1.0
+_TAKEOVER_DRAIN_TIMEOUT_MAX_S = 60.0
+
+
+def _takeover_drain_timeout_s() -> float:
+    """读取改口接管等待上限;环境变量可调,非法值回落默认,有效值限制在 1-60 秒。"""
+    raw = os.environ.get(_TAKEOVER_DRAIN_TIMEOUT_ENV)
+    if raw is None or not raw.strip():
+        return _TAKEOVER_DRAIN_TIMEOUT_S
+    try:
+        value = float(raw)
+    except ValueError:
+        return _TAKEOVER_DRAIN_TIMEOUT_S
+    if not math.isfinite(value):
+        return _TAKEOVER_DRAIN_TIMEOUT_S
+    return min(max(value, _TAKEOVER_DRAIN_TIMEOUT_MIN_S), _TAKEOVER_DRAIN_TIMEOUT_MAX_S)
 _STOP_CONTROL_PHRASES = frozenset(
     {
         "停",
@@ -1728,7 +1747,7 @@ async def _drain_in_flight_desktop_goal(
         return bool(activity.cancelled_in_flight)
     try:
         await asyncio.wait_for(
-            asyncio.shield(work), timeout=_TAKEOVER_DRAIN_TIMEOUT_S
+            asyncio.shield(work), timeout=_takeover_drain_timeout_s()
         )
         return False
     except TimeoutError:
