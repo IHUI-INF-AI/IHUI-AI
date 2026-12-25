@@ -1006,6 +1006,16 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **真实音频输入双屏 E2E**:离线 `edge-tts` 合成中文口令“同时看看我的两块屏幕”→ 16k 单声道 PCM 2.54 秒(128 个 20ms 音频帧,非文字帧、非真实麦克风采集)→ 真实 `/api/voice/stream` → 真实 SenseVoice 转写“同时看看我的2块屏幕。”( `sttMs` 138.3ms、`preStt=true` )→ 真实 Tauri 桌面桥两块活动显示器真实截屏(display0 `\\.\DISPLAY1` 2560×1440 缩为 1280×720、display1 `\\.\DISPLAY2` 3440×1440 缩为 1280×536,协议 `displays=2` )→ 真实视觉模型拼图摘要 → 口语回复“现在看到 2 块屏，拼成一张图一起看的：第1块屏……；第2块屏……”。E2E `ok:true`,无致命错误、无 TTS 错误,`engineMs` 19829.2ms、`totalMs` 20735.2ms;优化前同一真实双屏语音链路 `engineMs` 86.7 秒且回复“看清了 1 块、第1块屏没看清”。
 - **验证与证据**:隔离 `pytest --noconftest -o addopts="" -q tests/test_voice_desktop_actions.py` → **60 passed**;`py_compile` 通过;证据 `voice-real-audio-result.json`、`voice_real_audio6.log`、`screen-3-d0.png`、`screen-4-d1.png`。**边界**:仍是显式口令触发的按需双屏看屏,不是持续多屏视频流;本轮输入是真实 PCM 音频流,但语音由离线合成产生,不是真实麦克风设备采集;真实麦克风到主窗自动发送仍未做。
 
+### 8.87 官方 Skydive 对齐第三十六批:持续看屏多屏轮询与服务端按屏摘要汇总(平台独占:Windows 桌面端 + ai-service + Web)
+
+- **背景**:第三十批的持续看屏每 2.5 秒只调用 `watch-frame` 跟随前台单屏;Tauri 侧 `desktop_hud_window.rs` 已有 `watch-frame` / `watch-frame:<显示器序号>` 窄桥且截屏回执带 `displays` 元数据与 `displayIndex`,Web 端 `captureDesktopWatchFrame(displayIndex?)` 也早已支持指定显示器;本批原地扩展轮询与服务端上下文,不改 Tauri 命令、不改 `screen_frame` 帧协议、不新增第二套看屏链路。
+- **前端采集**:`apps/web/src/lib/desktop-hud-voice.ts` 的 `DesktopWatchFrame` 新增可选 `displayCount`;新增常量 `MAX_DESKTOP_WATCH_DISPLAYS=4` 与纯函数 `nextDesktopWatchDisplayIndex(lastDisplayIndex, displayCount)`(单屏或旧壳无屏数返回 `undefined` 保持跟随前台屏;多屏按 `last % min(count,4) + 1` 轮询);`captureDesktopWatchFrame` 从回执 `displays` 数组长度取 `displayCount`,变化帧、未变化帧与截图缺失帧都保留 `displayIndex/displayCount`,供下一拍推进。
+- **前端轮询**:`apps/web/src/hooks/use-realtime-voice.ts` 新增 `watchDisplayCountRef`、`watchNextDisplayRef`,每次看屏节拍读取下一块显示器序号传给 `captureDesktopWatchFrame(requestedDisplay)`,依据回执 `displayIndex/displayCount` 推进下一拍;指定屏取帧失败(返回空)时也推进序号,避免卡在同一块副屏;上送仍走既有 `sendScreenFrame(image, displayIndex, changedRatio)`,帧格式未变;`start()` 与看屏 effect 建立时重置状态。
+- **服务端按屏汇总**:`apps/ai-service/app/services/voice_desktop_actions.py` 新增 `LIVE_SCREEN_MAX_DISPLAYS=4`;`LiveScreenFrameContext` 改为按显示器保存 `_latest_images`、`_summaries`、`_pending`,后台分析任务按 `_last_display` 轮转挑选待分析屏幕避免高序号屏饿死,`submit(image, display_index=None)` 把序号归一化到 0–3(否则按 0),`summary()` 在只有屏幕 0 时返回原文兼容旧行为,多屏或非零号屏返回 `第N块屏：...` 并以 `；` 拼接;`stats` 与 `close()` 同步清理全部字典;`apps/ai-service/app/routers/voice_stream.py` 的 `screen_frame` 分支把 `payload_obj.get("displayIndex")` 一并传给 `submit`。
+- **测试与验证**:隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_desktop_actions.py` → **61 passed, 1 warning**;`py_compile` 通过;新增 `test_live_screen_frame_context_combines_displays` 断言两块屏摘要精确合并为 `第1块屏：...；第2块屏：...` 且 `stats == (2,2)`,WS 用例传 `displayIndex: 1` 断言下一轮上下文含 `第2块屏：...`;隔离 Web 单测 `desktop-hud-voice.test.ts` 6 + `use-realtime-voice.test.ts` 16 → **22 passed**(含 `nextDesktopWatchDisplayIndex` 纯函数与两拍轮询调用参数断言),Prettier 检查通过。
+- **边界**:本批只完成代码与隔离单测,未新增真实双显示器上的持续看屏多屏轮询 E2E;持续看屏仍是显式开启后的 2.5 秒变化帧采样,不是持续视频流,轮询上限为前 4 块屏;真实物理麦克风设备采集到主窗自动发送仍未做。
+- **复用说明**:复用桌面壳既有 `watch-frame:<显示器序号>` 窄桥与 `displays` 回执、`captureDesktopWatchFrame`、VoiceStream 既有 `screen_frame` 文本帧、`LiveScreenFrameContext` 与既有 `vision_analyze`;未新增 Tauri 命令/权限、桌面动作、工具名或第二套看屏链路。平台独占:Windows 桌面端 + ai-service + Web。
+
 ## 9. 验证
 
 ```powershell

@@ -160,6 +160,32 @@ export interface DesktopWatchFrame {
   image?: string
   displayIndex?: number
   changedRatio?: number
+  /** 桌面壳回执里的活动显示器总数,用于多屏轮询;旧壳不返回。 */
+  displayCount?: number
+}
+
+/** 持续看屏最多轮询前 4 块屏,与按需多屏观察上限保持一致,避免无限扩张采集。 */
+export const MAX_DESKTOP_WATCH_DISPLAYS = 4
+
+/**
+ * 根据本帧回执的显示器序号与总数,算出下一拍要轮询的显示器序号。
+ * 单屏或旧壳没有屏幕总数时返回 undefined,保持原有"跟随前台屏幕"行为。
+ */
+export function nextDesktopWatchDisplayIndex(
+  lastDisplayIndex: number | undefined,
+  displayCount: number | undefined,
+): number | undefined {
+  if (typeof displayCount !== 'number' || !Number.isInteger(displayCount) || displayCount <= 1) {
+    return undefined
+  }
+  const count = Math.min(displayCount, MAX_DESKTOP_WATCH_DISPLAYS)
+  const base =
+    typeof lastDisplayIndex === 'number' &&
+    Number.isInteger(lastDisplayIndex) &&
+    lastDisplayIndex >= 0
+      ? lastDisplayIndex % count
+      : 0
+  return (base + 1) % count
 }
 
 /**
@@ -180,16 +206,26 @@ export async function captureDesktopWatchFrame(
       action,
     })
     if (!raw || typeof raw !== 'object') return null
-    if (raw.changed === false) return { changed: false }
-    const screenshot = typeof raw.screenshot === 'string' ? raw.screenshot : ''
-    if (!screenshot || screenshot.length > 5_000_000) return { changed: true }
-    const ratio = typeof raw.changedRatio === 'number' ? raw.changedRatio : 0
     const rawIndex = raw.displayIndex
+    const displayIndexValue =
+      typeof rawIndex === 'number' && Number.isInteger(rawIndex) && rawIndex >= 0
+        ? rawIndex
+        : undefined
+    const displayCount =
+      Array.isArray(raw.displays) && raw.displays.length > 0 ? raw.displays.length : undefined
+    const meta: Pick<DesktopWatchFrame, 'displayIndex' | 'displayCount'> = {}
+    if (displayIndexValue !== undefined) meta.displayIndex = displayIndexValue
+    if (displayCount !== undefined) meta.displayCount = displayCount
+    if (raw.changed === false) return { changed: false, ...meta }
+    const screenshot = typeof raw.screenshot === 'string' ? raw.screenshot : ''
+    if (!screenshot || screenshot.length > 5_000_000) return { changed: true, ...meta }
+    const ratio = typeof raw.changedRatio === 'number' ? raw.changedRatio : 0
     return {
       changed: true,
       image: `data:image/png;base64,${screenshot}`,
-      displayIndex: typeof rawIndex === 'number' && Number.isInteger(rawIndex) ? rawIndex : 0,
+      displayIndex: displayIndexValue ?? 0,
       changedRatio: ratio,
+      ...(displayCount !== undefined ? { displayCount } : {}),
     }
   } catch {
     return null
