@@ -282,6 +282,10 @@ export async function translateWithPool(items, opts = {}) {
   const model = opts.model || process.env.IHUI_I18N_MODEL || 'raccoon/sn-glm-5-3-flash'
   const fetchImpl = opts.fetchImpl || globalThis.fetch
   const timeoutMs = opts.timeoutMs ?? 60000
+  const retries = Number.isInteger(opts.retries) && opts.retries >= 0 ? opts.retries : 2
+  const retryDelayMs =
+    Number.isFinite(opts.retryDelayMs) && opts.retryDelayMs >= 0 ? opts.retryDelayMs : 1000
+  const retryableStatus = new Set([401, 408, 425, 429, 500, 502, 503, 504])
   const translated = {}
   const failures = []
   const errors = []
@@ -333,69 +337,94 @@ export async function translateWithPool(items, opts = {}) {
       `目标语言：${localeLabel[lang]}\n` +
       '请翻译下面 JSON 中每个 key 的中文文案，返回键名相同的 JSON 对象：\n' +
       JSON.stringify(Object.fromEntries(batch.map((it) => [it.key, it.source])), null, 2)
-    const headers = { 'Content-Type': 'application/json' }
-    if (jwtSecret || staticTicket) {
-      // 账号池网关对 X-Ihui-Account-Pool-Only 只认内部服务票；Bearer 用网关约定的占位值。
-      headers.Authorization = 'Bearer account-pool-service'
-      headers['X-Ihui-Account-Pool-Only'] = '1'
-      headers['x-internal-service-ticket'] = jwtSecret
-        ? mintInternalServiceTicket(jwtSecret)
-        : staticTicket
-    } else if (apiKey) {
-      // 只配普通转发 key 时走普通 relay 鉴权；带 pool-only 头反而会被网关以「缺内部票」401 拒绝。
-      headers.Authorization = `Bearer ${apiKey}`
-    }
-    let content = ''
-    try {
-      const controller = new AbortController()
-      const timer = setTimeout(() => controller.abort(), timeoutMs)
+    let parsed = null
+    let lastError = ''
+    for (let attempt = 0; attempt <= retries; attempt++) {
+      if (attempt > 0 && retryDelayMs > 0) {
+        await new Promise((resolve) => setTimeout(resolve, retryDelayMs * attempt))
+      }
+      const headers = { 'Content-Type': 'application/json' }
+      if (jwtSecret || staticTicket) {
+        // 账号池网关对 X-Ihui-Account-Pool-Only 只认内部服务票；Bearer 用网关约定的占位值。
+        headers.Authorization = 'Bearer account-pool-service'
+        headers['X-Ihui-Account-Pool-Only'] = '1'
+        headers['x-internal-service-ticket'] = jwtSecret
+          ? mintInternalServiceTicket(jwtSecret)
+          : staticTicket
+      } else if (apiKey) {
+        // 只配普通转发 key 时走普通 relay 鉴权；带 pool-only 头反而会被网关以「缺内部票」401 拒绝。
+        headers.Authorization = `Bearer ${apiKey}`
+      }
       try {
-        const resp = await fetchImpl(endpoint, {
-          method: 'POST',
-          headers,
-          signal: controller.signal,
-          body: JSON.stringify({
-            model,
-            temperature: 0.1,
-            messages: [
-              { role: 'system', content: system },
-              { role: 'user', content: user },
-            ],
-          }),
-        })
+        const controller = new AbortController()
+        const timer = setTimeout(() => controller.abort(), timeoutMs)
+        let resp
+        let data
+        try {
+          resp = await fetchImpl(endpoint, {
+            method: 'POST',
+            headers,
+            signal: controller.signal,
+            body: JSON.stringify({
+              model,
+              temperature: 0.1,
+              messages: [
+                { role: 'system', content: system },
+                { role: 'user', content: user },
+              ],
+            }),
+          })
+          if (resp.ok) data = await resp.json()
+        } finally {
+          clearTimeout(timer)
+        }
         if (!resp.ok) {
-          errors.push(`${lang}: HTTP ${resp.status}`)
+          lastError = `HTTP ${resp.status}`
+          if (attempt < retries && retryableStatus.has(resp.status)) continue
+          break
+        }
+        const content = data?.choices?.[0]?.message?.content ?? data?.content ?? ''
+        const cleaned = String(content)
+          .trim()
+          .replace(/^```(?:json)?\s*/i, '')
+          .replace(/```$/i, '')
+          .trim()
+        const start = cleaned.indexOf('{')
+        const end = cleaned.lastIndexOf('}')
+        if (start < 0 || end <= start) {
+          lastError = '账号池返回不是 JSON 对象'
           continue
         }
-        const data = await resp.json()
-        content = data?.choices?.[0]?.message?.content ?? data?.content ?? ''
-      } finally {
-        clearTimeout(timer)
+        try {
+          parsed = JSON.parse(cleaned.slice(start, end + 1))
+        } catch {
+          lastError = '账号池返回不是合法 JSON'
+          continue
+        }
+        if (!parsed || typeof parsed !== 'object') {
+          parsed = null
+          lastError = '账号池返回不是 JSON 对象'
+          continue
+        }
+        lastError = ''
+        break
+      } catch (e) {
+        lastError = e?.name === 'AbortError' ? '请求超时' : (e?.message ?? String(e))
+        if (attempt < retries) continue
+        break
       }
-      const cleaned = String(content)
-        .trim()
-        .replace(/^```(?:json)?\s*/i, '')
-        .replace(/```$/i, '')
-        .trim()
-      const start = cleaned.indexOf('{')
-      const end = cleaned.lastIndexOf('}')
-      if (start < 0 || end <= start) {
-        errors.push(`${lang}: 账号池返回不是 JSON 对象`)
-        continue
-      }
-      const parsed = JSON.parse(cleaned.slice(start, end + 1))
-      const map =
-        parsed?.translations && typeof parsed.translations === 'object'
-          ? parsed.translations
-          : parsed
-      for (const item of batch) {
-        const value = map?.[item.key]
-        const reason = validateTranslation(lang, item.source, value)
-        if (reason) failures.push({ locale: lang, key: item.key, reason })
-        else translated[lang][item.key] = value
-      }
-    } catch (e) {
-      errors.push(`${lang}: ${e?.name === 'AbortError' ? '请求超时' : (e?.message ?? e)}`)
+    }
+    if (!parsed) {
+      errors.push(`${lang}: ${lastError || '账号池请求失败'}`)
+      continue
+    }
+    const map =
+      parsed?.translations && typeof parsed.translations === 'object' ? parsed.translations : parsed
+    for (const item of batch) {
+      const value = map?.[item.key]
+      const reason = validateTranslation(lang, item.source, value)
+      if (reason) failures.push({ locale: lang, key: item.key, reason })
+      else translated[lang][item.key] = value
     }
   }
   return { translated, failures, errors }
