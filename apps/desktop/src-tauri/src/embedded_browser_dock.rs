@@ -3843,6 +3843,38 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     if (!obj) return;
     try { Object.defineProperty(obj, key, { get: getter, configurable: true }); } catch (e) {}
   };
+  // Chromium 的 window.outerWidth/outerHeight 在任意子帧都取顶层窗口矩形（RootWindowRect），
+  // 停靠子窗无边框时即顶层视口尺寸；先捕获原生 getter，供跨域/沙箱子帧与顶层共用同一
+  // 有效屏幕尺寸和窗口外框，避免各帧各算一套 screen/outer 被指纹关联拆穿。
+  const nativeRootDims = (function () {
+    try {
+      const wd = Object.getOwnPropertyDescriptor(window, 'outerWidth') || (window.Window && Object.getOwnPropertyDescriptor(Window.prototype, 'outerWidth'));
+      const hd = Object.getOwnPropertyDescriptor(window, 'outerHeight') || (window.Window && Object.getOwnPropertyDescriptor(Window.prototype, 'outerHeight'));
+      if (wd && typeof wd.get === 'function' && hd && typeof hd.get === 'function') {
+        return function () {
+          try {
+            const w = Number(wd.get.call(window)) || 0;
+            const h = Number(hd.get.call(window)) || 0;
+            return [w, h];
+          } catch (e) { return [0, 0]; }
+        };
+      }
+    } catch (e) {}
+    return function () { return [0, 0]; };
+  })();
+  const topViewport = function () {
+    const iw = Number(window.innerWidth) || 0;
+    const ih = Number(window.innerHeight) || 0;
+    if (window === window.top) return [iw, ih];
+    try {
+      const tw = Number(window.top.innerWidth) || 0;
+      const th = Number(window.top.innerHeight) || 0;
+      if (tw > 0 && th > 0) return [tw, th];
+    } catch (e) {}
+    const root = nativeRootDims();
+    if (root[0] > 0 && root[1] > 0) return root;
+    return [iw, ih];
+  };
   // 停靠窗实际视口可能大于容器配置屏幕：JS 的 screen 宽高随视口自动撑到至少容纳
   // 窗口外框（16px 左右边框、88px 标签/地址栏），可用区域继续按平台系统栏扣减。
   // 与 Rust 侧 container_effective_screen_dims 同口径：撑开或移动端容器遇到方向相反时
@@ -3851,8 +3883,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   const screenDims = function () {
     let w = SW, h = SH;
     let expanded = false;
-    const iw = Number(window.innerWidth) || 0;
-    const ih = Number(window.innerHeight) || 0;
+    const vp = topViewport();
+    const iw = vp[0], ih = vp[1];
     if (w !== null && iw > 0) {
       const needW = iw + 16;
       if (needW > w) { w = needW; expanded = true; }
@@ -4015,14 +4047,14 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   // 并与已配置的屏幕可用区域保持 outer <= avail，避免出现比可用桌面还大的窗口。
   try {
     const outerW = function () {
-      const iw = Number(window.innerWidth) || 0;
+      const iw = topViewport()[0];
       const plus = iw + 16;
       const awNow = screenAvail()[0];
       if (SW === null || AW === null) return plus;
       return plus > awNow ? Math.max(iw, awNow) : plus;
     };
     const outerH = function () {
-      const ih = Number(window.innerHeight) || 0;
+      const ih = topViewport()[1];
       const plus = ih + 88;
       const ahNow = screenAvail()[1];
       if (SH === null || AH === null) return plus;
@@ -22132,6 +22164,11 @@ mod tests {
         assert!(orientation_js.contains("def(screen, 'availTop', 0)"));
         assert!(orientation_js.contains("ScreenOrientation.prototype"));
         assert!(orientation_js.contains("__ihuiScreenPatched"));
+        assert!(orientation_js.contains("const nativeRootDims = (function ()"));
+        assert!(orientation_js.contains("const topViewport = function ()"));
+        assert!(orientation_js.contains("const vp = topViewport();"));
+        assert!(orientation_js.contains("const iw = topViewport()[0];"));
+        assert!(orientation_js.contains("const ih = topViewport()[1];"));
         assert!(orientation_js.contains("defGet(window, 'outerWidth', outerW)"));
         assert!(orientation_js.contains("defGet(window, 'outerHeight', outerH)"));
         assert!(orientation_js.contains("defGet(Window.prototype, 'outerWidth', outerW)"));

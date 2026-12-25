@@ -38,14 +38,13 @@ import {
   selectActivePointsPromotion,
   toPublicPointsPromotion,
 } from '../services/points-promotion.js'
-import { isSplitTokenBillingModel } from '../services/ai-points-billing.js'
 import { getLlmPointsRates } from '../services/llm-points-pricing.js'
 
 /**
  * 2026-12-21:公开模型定价与用户实际扣费同源。
- * 用户侧已恢复 WorkBuddy 倍率计费(每千 token 扣 1 智汇值 × 模型倍率,输入/输出同价),
- * 本接口的 inputPrice/outputPrice 单位是「分/千 token」,而 1 智汇值 = 1 分,
- * 所以 token 计费行直接按模型倍率覆盖价格( currencies 统一 CNY),
+ * 2026-12-25:所有 token 模型统一读取「渠道 × 模型」真实分项售价（取各平台最低可售档），
+ * 输入/输出分开计价并在活动期同一口径应用折扣与成本保底；仅无可用分项费率时回落旧单倍率。
+ * 本接口的 inputPrice/outputPrice 单位是「分/千 token」,1 智汇值 = 1 分，
  * 图片/视频/按次调用保持各自报价不动。
  */
 async function withMultiplierPricing<
@@ -72,8 +71,8 @@ async function withMultiplierPricing<
       if (item.billingMode && item.billingMode !== 'token') {
         if (typeof item.perUnitPrice !== 'number' || !promo) return item
         const mediaCost =
-          lookupMediaModelPricing(mediaPricing, item.modelId, item.billingMode as MediaBillingMode)?.costUnitPrice ??
-          null
+          lookupMediaModelPricing(mediaPricing, item.modelId, item.billingMode as MediaBillingMode)
+            ?.costUnitPrice ?? null
         const discounted = applyPromotionToUnitPrice(
           item.perUnitPrice,
           promo.discountMultiplier,
@@ -87,23 +86,22 @@ async function withMultiplierPricing<
           promotion: toPublicPointsPromotion(promo),
         }
       }
-      // 2026-12-22:TTS/:batch 按输入/输出分项费率扣费,价目接口必须展示真实分项费率
-      // (含成本×1.8 活动保底),不能用单一 points_multiplier 覆盖成同价。
-      if (
-        (!item.billingMode || item.billingMode === 'token') &&
-        isSplitTokenBillingModel(item.modelId)
-      ) {
+      // 2026-12-25:token 模型一律展示真实分项费率（含成本×1.8 活动保底），不能再让旧
+      // points_multiplier 把输入/输出压成同价或覆盖真实售价；扣费与目录使用同一口径。
+      if (!item.billingMode || item.billingMode === 'token') {
         const splitRates = await getLlmPointsRates(item.modelId)
         if (splitRates) {
           const effectiveInput = applyPromotionToUnitPrice(
             splitRates.inputPointsPer1k,
             promo?.discountMultiplier,
             splitRates.costBasis === 'config' ? splitRates.inputCostPer1k : null,
+            6,
           )
           const effectiveOutput = applyPromotionToUnitPrice(
             splitRates.outputPointsPer1k,
             promo?.discountMultiplier,
             splitRates.costBasis === 'config' ? splitRates.outputCostPer1k : null,
+            6,
           )
           const splitChanged =
             effectiveInput !== splitRates.inputPointsPer1k ||

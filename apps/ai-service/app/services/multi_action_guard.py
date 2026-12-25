@@ -4170,6 +4170,102 @@ def normalize_scoped_exploration_calls(
         out.append(call)
         index += 1
     return out
+
+
+_ENTER_DIRECTORY_RE = re.compile(
+    r"\b(?:go|move|head|navigate|change|switch|cd|dive|jump|step|pop)\s+(?:in)?to\b"
+    r"|\b(?:enter|visit)\b|进入|切换到",
+    re.IGNORECASE,
+)
+_RETURN_TO_PARENT_RE = re.compile(
+    r"\b(?:go|come|get|move|head|return|step|jump|pull|back|cd)\b[^.\n]{0,40}"
+    r"\b(?:back|up|out|parent|previous|root)\b"
+    r"|\b(?:back|up)\s+(?:to|into)\s+(?:the\s+)?(?:parent|previous|root|original)\b"
+    r"|\b(?:parent|previous|root)\s+(?:directory|folder)\b"
+    r"|\b(?:leave|exit)\s+(?:the\s+)?(?:folder|directory)\b"
+    r"|\bcd\s+\.\.(?:/\.\.)*\b|返回|回到|上级目录|父目录",
+    re.IGNORECASE,
+)
+_READ_ONLY_EXPLORATION_TOOLS = _READ_ONLY_FILE_TOOLS | frozenset({"head", "sort"})
+
+
+def trim_unsolicited_parent_navigation(
+    tool_calls: Iterable[Any], goal: str
+) -> list[Any]:
+    """用户让进入某目录后，裁掉模型自行 `cd('..')` 离开该目录的只读探查尾巴。
+
+    BFCL base_48 实测:用户要求“go into there”进入 `test` 找文件，模型进入后
+    又 `cd('..')` 回根目录并继续只读探查，下一回合仍在 `test` 内要求的 `wc`
+    因此全部找不到文件。只在目标目录名出现在当前用户原话、存在明确进入指令、
+    用户未说返回/上级目录，且离开后的尾巴全是只读探查时，截断到离开调用之前，
+    让当前工作目录留在用户要求进入的目录里；有写入或用户要求返回时不改。
+    """
+    calls = list(tool_calls)
+    if not calls or not goal:
+        return calls
+    if _RETURN_TO_PARENT_RE.search(goal) or not _ENTER_DIRECTORY_RE.search(goal):
+        return calls
+    entered_index = -1
+    for index, call in enumerate(calls):
+        if str(getattr(call, "name", "") or "").strip().lower() != "cd":
+            continue
+        args = getattr(call, "args", None)
+        folder = (
+            str(args.get("folder", "") or "").strip().replace("\\", "/")
+            if isinstance(args, dict)
+            else ""
+        )
+        trimmed = folder.strip("/")
+        if not trimmed or trimmed in {".", ".."} or trimmed.startswith("../"):
+            continue
+        tail = trimmed.rsplit("/", 1)[-1]
+        if (
+            entered_index < 0
+            and tail
+            and re.search(
+                r"(?<![A-Za-z0-9_.-])" + re.escape(tail) + r"(?![A-Za-z0-9_.-])",
+                goal,
+                re.IGNORECASE,
+            )
+        ):
+            entered_index = index
+    if entered_index < 0:
+        return calls
+    depth = 1
+    exit_index = -1
+    for index in range(entered_index + 1, len(calls)):
+        call = calls[index]
+        if str(getattr(call, "name", "") or "").strip().lower() != "cd":
+            continue
+        args = getattr(call, "args", None)
+        folder = (
+            str(args.get("folder", "") or "").strip().replace("\\", "/")
+            if isinstance(args, dict)
+            else ""
+        )
+        for segment in folder.split("/"):
+            if segment in {"", "."}:
+                continue
+            if segment == "..":
+                depth -= 1
+                if depth <= 0:
+                    exit_index = index
+                    break
+            else:
+                depth += 1
+        if exit_index >= 0:
+            break
+    if exit_index < 0:
+        return calls
+    suffix_names = [
+        str(getattr(call, "name", "") or "").strip().lower()
+        for call in calls[exit_index + 1 :]
+    ]
+    if all(name in _READ_ONLY_EXPLORATION_TOOLS for name in suffix_names):
+        return calls[:exit_index]
+    return calls
+
+
 _PARENT_RELATIVE_READ_TOOLS = frozenset(
     {"cat", "grep", "tail", "head", "wc", "sort"}
 )

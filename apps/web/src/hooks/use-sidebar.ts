@@ -4,6 +4,8 @@
 
 'use client'
 
+import { formatUnreadBadgeText } from '@ihui/shared/ui/unread-badge-spec'
+
 
 
 
@@ -33,11 +35,10 @@ export function resolveConversationAttention(
   return 'idle'
 }
 
-/** 未读数徽章文案:99 封顶(99+),非正数归零。数字徽章本体只渲染本函数结果,不拼其他文案。 */
+/** 未读数徽章文案：与未读角标唯一口径同源（1–999 原样、>999 显示 999+）；非正数归零。 */
 export function formatUnreadCount(count: number): string {
   if (!Number.isFinite(count) || count <= 0) return '0'
-  if (count > 99) return '99+'
-  return String(Math.floor(count))
+  return formatUnreadBadgeText(count)
 }
 
 /**

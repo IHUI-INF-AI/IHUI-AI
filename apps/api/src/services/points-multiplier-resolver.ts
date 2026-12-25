@@ -26,10 +26,13 @@ import {
 } from './points-multiplier.js'
 import {
   applyPromotionToMultiplier,
+  applyPromotionToUnitPrice,
   toPublicPointsPromotion,
   type PublicPointsPromotion,
 } from './points-promotion.js'
 import { getActivePointsPromotionForModel } from './points-promotion-resolver.js'
+import { getLlmPointsRates } from './llm-points-pricing.js'
+import { loadMediaModelPricingMap, lookupMediaModelPricing } from './media-model-pricing.js'
 
 /** 覆盖表构造/查找的纯实现住在 points-multiplier.ts,本层只做 IO 与缓存。 */
 export {
@@ -181,11 +184,38 @@ export async function getEffectivePointsMultiplierDetail(
   extraAliases?: ReadonlyArray<string | null | undefined>,
   providerCode?: string | null,
 ): Promise<EffectivePointsMultiplierDetail> {
-  const [map, costMap, promo] = await Promise.all([
+  const [map, costMap, promo, mediaPricing] = await Promise.all([
     loadPointsMultiplierOverrides(),
     loadTokenCostPer1kMap(),
     getActivePointsPromotionForModel(modelId, displayName, extraAliases),
+    loadMediaModelPricingMap().catch(() => new Map()),
   ])
+  // 2026-12-25:token 模型以「渠道 × 模型」真实分项售价为真源；媒体模型仍走单位价/旧倍率逻辑。
+  const splitRates = lookupMediaModelPricing(mediaPricing, modelId)
+    ? null
+    : await getLlmPointsRates(modelId, { providerCode }).catch(() => null)
+  if (splitRates) {
+    const baseMultiplier = Math.max(splitRates.inputPointsPer1k, splitRates.outputPointsPer1k)
+    const inputCost = splitRates.costBasis === 'config' ? splitRates.inputCostPer1k : null
+    const outputCost = splitRates.costBasis === 'config' ? splitRates.outputCostPer1k : null
+    const input = applyPromotionToUnitPrice(
+      splitRates.inputPointsPer1k,
+      promo?.discountMultiplier,
+      inputCost,
+      6,
+    )
+    const output = applyPromotionToUnitPrice(
+      splitRates.outputPointsPer1k,
+      promo?.discountMultiplier,
+      outputCost,
+      6,
+    )
+    return {
+      baseMultiplier,
+      multiplier: Math.max(input, output),
+      promotion: promo ? toPublicPointsPromotion(promo) : null,
+    }
+  }
   const baseMultiplier = resolvePointsMultiplierWithOverride(
     modelId,
     lookupPointsMultiplierForProvider(map, providerCode, modelId, displayName),

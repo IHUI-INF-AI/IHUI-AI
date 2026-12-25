@@ -10,6 +10,7 @@ import * as React from 'react'
 import type { ChatMessage, ToolCall } from '@/stores/chat'
 import type { MessageVersionInfo } from '@ihui/types'
 import type { InlineDiffInfo } from '@/components/ai/types'
+import type { MessageVersionInfo } from '@/lib/message-version-family-index'
 import {
   buildFlowNodes as buildSharedFlowNodes,
   reuseFlowNodes as reuseSharedFlowNodes,
@@ -91,9 +92,10 @@ export interface ChatFlowCanvasProps {
   onQuote?: (text: string) => void
   /** 错误消息重试 / 最新回答重新生成(由宿主接重新生成链路;不传则隐藏对应按钮) */
   onRetry?: (messageId: string) => void
-  /** 版本位置索引(键为消息 id,仅多版本族存在) */
+  /** 版本族索引(按消息 id 取版本位置;缺省或单版本不渲染切换器) */
   versionInfoByMessageId?: ReadonlyMap<string, MessageVersionInfo>
-  /** 切换当前回答版本(只改读投影,不写库、不发请求) */
+  /** 切换版本族激活版本 */
+
   onSelectMessageVersion?: (rootId: string, messageId: string) => void
 }
 

@@ -93,6 +93,8 @@ export {
 } from './dialog'
 export { Avatar, type AvatarProps } from './avatar'
 export { Badge, badgeVariants, type BadgeProps } from './badge'
+/** 未读数字角标唯一组件：与 Web `UnreadCountBadge` 同读 `UNREAD_BADGE_STYLE`（999+ 封顶）。 */
+export { UnreadCountBadge, type UnreadCountBadgeProps } from './unread-badge'
 // 只读徽标的几何唯一档(2026-12-15):三根面 `badge`/`statusBadge`/`typeBadge` 同一张脸,
 // 颜色仍由调用方按语义叠加 —— 导出缺了这一行,全端 30+ 处 import 会整片 TS2305。
 export {

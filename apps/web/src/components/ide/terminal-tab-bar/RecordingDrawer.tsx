@@ -15,6 +15,7 @@ import { PortalPanel } from '@/components/feedback/portal-panel'
 import { formatRecordingDuration, formatRecordingStartedAt } from './model'
 import { TapTarget } from '@ihui/ui-react'
 import { IconDeleteButton } from '@/components/common/row-delete-button'
+import { formatUnreadBadgeText } from '@ihui/shared/ui/unread-badge-spec'
 
 interface RecordingDrawerProps {
   recordings: TerminalRecordingListItem[]
@@ -58,7 +59,7 @@ export function RecordingDrawer({ recordings, onRefresh, onPlay, onDelete }: Rec
       </Tooltip>
       {recordings.length > 0 && (
         <span className="absolute -right-0.5 -top-0.5 flex h-3 min-w-3 items-center justify-center rounded-md bg-accent px-0.5 text-size-badge font-medium text-accent-foreground">
-          {recordings.length > 99 ? '99+' : recordings.length}
+          {formatUnreadBadgeText(recordings.length)}
         </span>
       )}
       <PortalPanel

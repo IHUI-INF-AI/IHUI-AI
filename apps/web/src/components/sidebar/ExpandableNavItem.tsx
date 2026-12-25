@@ -14,6 +14,7 @@ import {
   NAV_CHILD_CLASS,
 } from '@/lib/nav-styles'
 import { Dropdown } from '@/components/feedback'
+import { UnreadCountBadge } from '@ihui/ui-react'
 import { useNavigateWithProgress, useOptimisticNavStore } from '@/stores/navigation'
 import { useNotificationStore } from '@/stores/notification'
 import type { NavItem, RegisterRef } from './types'
@@ -178,9 +179,7 @@ const ExpandableNavItem = React.memo(function ExpandableNavItem({
             <ChildIcon className="h-4 w-4 shrink-0" />
             <span className="min-w-0 truncate text-left">{childLabel}</span>
             {badgeCount > 0 && (
-              <span className="ml-auto shrink-0 rounded-md bg-red-500 px-1.5 text-size-badge font-medium leading-4 text-white">
-                {badgeCount > 99 ? '99+' : badgeCount}
-              </span>
+              <UnreadCountBadge count={badgeCount} className="ml-auto shrink-0" />
             )}
           </Link>
         )

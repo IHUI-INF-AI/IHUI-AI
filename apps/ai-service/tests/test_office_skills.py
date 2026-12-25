@@ -8733,10 +8733,10 @@ async def test_excel_tables_create_style_delete_and_read(office_dir: Path):
         ({"op": "create_table", "sheet": "Sheet1", "range": "M1:N2"}, "INVALID_RANGE"),
         ({"op": "create_table", "sheet": "Sheet1", "range": "B2:D4", "name": "Overlap2"}, "TABLE_EXISTS"),
         ({"op": "create_table", "sheet": "Sheet1", "range": "A1:C3", "name": "table1"}, "TABLE_EXISTS"),
-        ({"op": "create_table", "sheet": "Sheet1", "range": "G1:I2", "name": "1bad"}, "INVALID_INPUT"),
-        ({"op": "create_table", "sheet": "Sheet1", "range": "G1:I2", "name": "A1"}, "INVALID_INPUT"),
-        ({"op": "create_table", "sheet": "Sheet1", "range": "G1:I2", "name": "bad name"}, "INVALID_INPUT"),
-        ({"op": "create_table", "sheet": "Sheet1", "range": "G1:I2", "name": "x" * 65}, "INVALID_INPUT"),
+        ({"op": "create_table", "sheet": "Sheet1", "range": "O1:P2", "name": "1bad"}, "INVALID_INPUT"),
+        ({"op": "create_table", "sheet": "Sheet1", "range": "O1:P2", "name": "A1"}, "INVALID_INPUT"),
+        ({"op": "create_table", "sheet": "Sheet1", "range": "O1:P2", "name": "bad name"}, "INVALID_INPUT"),
+        ({"op": "create_table", "sheet": "Sheet1", "range": "O1:P2", "name": "x" * 65}, "INVALID_INPUT"),
         (
             {"op": "create_table", "sheet": "Sheet1", "range": "O1:P2", "style": "TableStyleSuper1"},
             "INVALID_INPUT",
@@ -12924,7 +12924,7 @@ async def test_word_table_merge_cells(office_dir: Path):
 
     before = path.read_bytes()
     bad_cases = [
-        ({"op": "merge_table_cells", "table": 0, "row": 2, "col": 0, "col_span": 2}, "INVALID_INPUT"),
+        ({"op": "merge_table_cells", "table": 0, "row": 0, "col": 0, "col_span": 2}, "INVALID_INPUT"),
         ({"op": "merge_table_cells", "table": 0, "row": "x", "col": 0, "col_span": 2}, "INVALID_INPUT"),
         ({"op": "merge_table_cells", "table": 0, "row": True, "col": 0, "col_span": 2}, "INVALID_INPUT"),
         ({"op": "merge_table_cells", "table": 0, "row": 2, "col": 0, "col_span": 1}, "INVALID_INPUT"),
@@ -12933,7 +12933,7 @@ async def test_word_table_merge_cells(office_dir: Path):
         ({"op": "merge_table_cells", "table": 0, "row": 2, "col": 2, "col_span": 2}, "INDEX_OUT_OF_RANGE"),
         ({"op": "merge_table_cells", "table": 0, "row": 3, "col": 0, "row_span": 2}, "INDEX_OUT_OF_RANGE"),
         ({"op": "merge_table_cells", "table": 0, "row": -1, "col": 0, "col_span": 2}, "INDEX_OUT_OF_RANGE"),
-        ({"op": "merge_table_cells", "table": 0, "row": 2, "col": 0, "col_span": 2}, "INVALID_INPUT"),
+        ({"op": "merge_table_cells", "table": 0, "row": 0, "col": 0, "col_span": 2}, "INVALID_INPUT"),
     ]
     for op, code in bad_cases:
         bad = await office._word_edit({"path": str(path), "operations": [op]})
@@ -13610,6 +13610,1457 @@ async def test_ppt_set_shape_line_dash(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_word_split_table_cells(office_dir: Path):
+    from docx import Document
+    from docx.oxml.ns import qn
+
+    path = office_dir / "word-split-cells.docx"
+    created = await office._word_create(
+        {
+            "path": str(path),
+            "title": "拆分合并单元格",
+            "blocks": [
+                {
+                    "type": "table",
+                    "headers": ["列1", "列2", "列3"],
+                    "rows": [["A1", "B1", "C1"], ["A2", "B2", "C2"], ["A3", "B3", "C3"]],
+                }
+            ],
+        }
+    )
+    assert created["ok"] is True, created
+    merged = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "merge_table_cells", "table": 0, "row": 1, "col": 0, "row_span": 2, "col_span": 2}
+            ],
+        }
+    )
+    assert merged["ok"] is True, merged
+    raw_doc = Document(str(path))
+    raw_rows = [[tc for tc in row._tr.tc_lst] for row in raw_doc.tables[0].rows]
+    assert [len(cells) for cells in raw_rows] == [3, 2, 2, 3]
+    del raw_doc
+
+    split = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [{"op": "split_table_cells", "table": 0, "row": 2, "col": 1}],
+        }
+    )
+    assert split["ok"] is True, split
+    assert split["table_cells_split"] == 1
+    raw_doc = Document(str(path))
+    table = raw_doc.tables[0]
+    raw_rows = [[tc for tc in row._tr.tc_lst] for row in table.rows]
+    assert [len(cells) for cells in raw_rows] == [3, 3, 3, 3]
+    for row_cells in raw_rows:
+        for cell_tc in row_cells:
+            cell_pr = cell_tc.tcPr
+            if cell_pr is not None:
+                assert cell_pr.find(qn("w:gridSpan")) is None
+                assert cell_pr.find(qn("w:vMerge")) is None
+    assert "A1" in table.cell(1, 0).text and "B1" in table.cell(1, 0).text
+    assert "A2" in table.cell(1, 0).text and "B2" in table.cell(1, 0).text
+    assert table.cell(1, 1).text.strip() == ""
+    assert table.cell(2, 0).text.strip() == ""
+    assert table.cell(2, 1).text.strip() == ""
+    assert table.cell(1, 2).text == "C1"
+    assert table.cell(2, 2).text == "C2"
+    assert table.cell(3, 0).text == "A3"
+    assert table.cell(3, 1).text == "B3"
+    assert table.cell(3, 2).text == "C3"
+    del raw_doc
+
+    vertical_merged = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "merge_table_cells", "table": 0, "row": 1, "col": 1, "row_span": 2, "col_span": 1},
+                {"op": "replace_table_cell", "table": 0, "row": 1, "col": 1, "text": "纵向合并"},
+            ],
+        }
+    )
+    assert vertical_merged["ok"] is True, vertical_merged
+    vertical_split = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [{"op": "split_table_cells", "table": 0, "row": 2, "col": 1}],
+        }
+    )
+    assert vertical_split["ok"] is True, vertical_split
+    raw_doc = Document(str(path))
+    table = raw_doc.tables[0]
+    assert [len(row._tr.tc_lst) for row in table.rows] == [3, 3, 3, 3]
+    assert table.cell(1, 1).text == "纵向合并"
+    assert table.cell(2, 1).text.strip() == ""
+    for row in table.rows:
+        for cell_tc in row._tr.tc_lst:
+            cell_pr = cell_tc.tcPr
+            if cell_pr is not None:
+                assert cell_pr.find(qn("w:gridSpan")) is None
+                assert cell_pr.find(qn("w:vMerge")) is None
+    del raw_doc
+
+    horizontal_path = office_dir / "word-split-horizontal.docx"
+    created_horizontal = await office._word_create(
+        {
+            "path": str(horizontal_path),
+            "title": "横向拆分",
+            "blocks": [
+                {
+                    "type": "table",
+                    "headers": ["H1", "H2", "H3"],
+                    "rows": [["A1", "B1", "C1"]],
+                }
+            ],
+        }
+    )
+    assert created_horizontal["ok"] is True, created_horizontal
+    merged_horizontal = await office._word_edit(
+        {
+            "path": str(horizontal_path),
+            "operations": [
+                {"op": "merge_table_cells", "table": 0, "row": 0, "col": 0, "col_span": 2}
+            ],
+        }
+    )
+    assert merged_horizontal["ok"] is True, merged_horizontal
+    split_horizontal = await office._word_edit(
+        {
+            "path": str(horizontal_path),
+            "operations": [{"op": "split_table_cells", "table": 0, "row": 0, "col": 1}],
+        }
+    )
+    assert split_horizontal["ok"] is True, split_horizontal
+    raw_doc = Document(str(horizontal_path))
+    table = raw_doc.tables[0]
+    assert all(len(row._tr.tc_lst) == 3 for row in table.rows)
+    assert "H1" in table.cell(0, 0).text and "H2" in table.cell(0, 0).text
+    assert table.cell(0, 1).text.strip() == ""
+    assert table.cell(0, 2).text == "H3"
+    del raw_doc
+
+    second_merge = await office._word_edit(
+        {
+            "path": str(horizontal_path),
+            "operations": [
+                {"op": "merge_table_cells", "table": 0, "row": 1, "col": 1, "col_span": 2}
+            ],
+        }
+    )
+    assert second_merge["ok"] is True, second_merge
+    raw_doc = Document(str(horizontal_path))
+    table = raw_doc.tables[0]
+    assert [len(row._tr.tc_lst) for row in table.rows] == [3, 2]
+    assert table.cell(1, 1).text and "B1" in table.cell(1, 1).text and "C1" in table.cell(1, 1).text
+    del raw_doc
+    overlap_merge = await office._word_edit(
+        {
+            "path": str(horizontal_path),
+            "operations": [
+                {"op": "merge_table_cells", "table": 0, "row": 1, "col": 0, "col_span": 2}
+            ],
+        }
+    )
+    assert overlap_merge["ok"] is False, overlap_merge
+    assert overlap_merge["errorCode"] == "INVALID_INPUT"
+
+    before_bad = path.read_bytes()
+    bad_cases = [
+        ({"op": "split_table_cells", "table": 0, "row": 0, "col": 1}, "INVALID_INPUT"),
+        ({"op": "split_table_cells", "table": 0, "row": 0}, "INVALID_INPUT"),
+        ({"op": "split_table_cells", "table": 0, "row": True, "col": 1}, "INVALID_INPUT"),
+        ({"op": "split_table_cells", "table": 0, "row": "0", "col": 1}, "INVALID_INPUT"),
+        ({"op": "split_table_cells", "table": 0, "row": 9, "col": 1}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "split_table_cells", "table": 0, "row": 0, "col": 9}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "split_table_cells", "table": 9, "row": 0, "col": 0}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "split_table_cells", "row": 0, "col": 0}, "INVALID_INPUT"),
+        ({"op": "split_table_cells", "table": 0, "row": 0, "col": 0, "extra": 1}, "INVALID_INPUT"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._word_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before_bad
+
+
+@pytest.mark.asyncio
+async def test_word_set_table_borders(office_dir: Path):
+    from docx import Document
+    from docx.oxml.ns import qn
+
+    path = office_dir / "word-table-borders.docx"
+    created = await office._word_create(
+        {
+            "path": str(path),
+            "title": "表格边框",
+            "blocks": [
+                {"type": "paragraph", "text": "下表设置整张表格边框："},
+                {
+                    "type": "table",
+                    "headers": ["项目", "金额", "备注"],
+                    "rows": [["课程", "100", "线上"], ["资料", "50", "电子版"]],
+                },
+            ],
+        }
+    )
+    assert created["ok"] is True, created
+    initial_read = await office._word_read({"path": str(path), "include_tables": True})
+    assert initial_read["table_borders"] == [{}]
+
+    configured = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_table_borders",
+                    "table": 0,
+                    "borders": {
+                        "top": {"style": "single", "size": 1.5, "color": "1F4E79"},
+                        "left": {"style": "thick", "size": 2.25, "color": "#c00000"},
+                        "bottom": "none",
+                        "inside_horizontal": {"style": "dotted", "size": 0.75, "color": "00AA00"},
+                        "inside_vertical": "none",
+                    },
+                }
+            ],
+        }
+    )
+    assert configured["ok"] is True, configured
+    assert configured["applied"] == 1
+    read_after = await office._word_read({"path": str(path), "include_tables": True})
+    borders = read_after["table_borders"][0]
+    assert borders["top"] == {"style": "single", "size": 1.5, "color": "1F4E79", "space": 1}
+    assert borders["left"] == {"style": "thick", "size": 2.25, "color": "C00000", "space": 1}
+    assert borders["bottom"] == {"style": "none"}
+    assert borders["inside_horizontal"] == {
+        "style": "dotted",
+        "size": 0.75,
+        "color": "00AA00",
+        "space": 1,
+    }
+    assert borders["inside_vertical"] == {"style": "none"}
+    assert "right" not in borders
+
+    raw_doc = Document(str(path))
+    tbl_pr = raw_doc.tables[0]._tbl.tblPr
+    tbl_borders = tbl_pr.find(qn("w:tblBorders"))
+    assert tbl_borders is not None
+    assert [child.tag.split("}")[-1] for child in list(tbl_borders)] == [
+        "top",
+        "left",
+        "bottom",
+        "insideH",
+        "insideV",
+    ]
+    tbl_pr_children = [child.tag.split("}")[-1] for child in list(tbl_pr)]
+    assert tbl_pr_children.index("tblBorders") < tbl_pr_children.index("tblLook")
+    del raw_doc
+
+    updated = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_table_borders",
+                    "table": 0,
+                    "borders": {
+                        "top": {"style": "double", "size": 3, "color": "123456", "space": 0}
+                    },
+                }
+            ],
+        }
+    )
+    assert updated["ok"] is True, updated
+    read_updated = await office._word_read({"path": str(path)})
+    updated_borders = read_updated["table_borders"][0]
+    assert updated_borders["top"] == {"style": "double", "size": 3, "color": "123456", "space": 0}
+    assert updated_borders["bottom"] == {"style": "none"}
+    assert updated_borders["inside_horizontal"]["style"] == "dotted"
+    assert updated_borders["inside_vertical"] == {"style": "none"}
+    assert updated_borders["left"]["style"] == "thick"
+
+    cleared_top = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [{"op": "set_table_borders", "table": 0, "borders": {"top": "none"}}],
+        }
+    )
+    assert cleared_top["ok"] is True, cleared_top
+    read_cleared = await office._word_read({"path": str(path)})
+    assert read_cleared["table_borders"][0]["top"] == {"style": "none"}
+    assert read_cleared["table_borders"][0]["left"]["style"] == "thick"
+
+    before_bad = path.read_bytes()
+    bad_cases = [
+        ({"op": "set_table_borders", "borders": {"top": "single"}}, "INVALID_INPUT"),
+        ({"op": "set_table_borders", "table": 5, "borders": {"top": "single"}}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_table_borders", "table": 0, "borders": {}}, "INVALID_INPUT"),
+        ({"op": "set_table_borders", "table": 0, "borders": []}, "INVALID_INPUT"),
+        (
+            {"op": "set_table_borders", "table": 0, "borders": {"diagonal": "single"}},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_table_borders", "table": 0, "borders": {"top": "wavy"}},
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_table_borders",
+                "table": 0,
+                "borders": {"top": {"style": "single", "extra": 1}},
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_table_borders",
+                "table": 0,
+                "borders": {"top": {"style": "single", "size": True}},
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_table_borders",
+                "table": 0,
+                "borders": {"top": {"style": "single", "size": 0.1}},
+            },
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {
+                "op": "set_table_borders",
+                "table": 0,
+                "borders": {"top": {"style": "single", "size": 7}},
+            },
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {
+                "op": "set_table_borders",
+                "table": 0,
+                "borders": {"top": {"style": "single", "color": "red"}},
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_table_borders",
+                "table": 0,
+                "borders": {"top": {"style": "single", "space": -1}},
+            },
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {
+                "op": "set_table_borders",
+                "table": 0,
+                "borders": {"top": {"style": "single", "space": 32}},
+            },
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {
+                "op": "set_table_borders",
+                "table": 0,
+                "borders": {"top": {"style": "single", "space": 1.5}},
+            },
+            "INVALID_INPUT",
+        ),
+    ]
+    for op, code in bad_cases:
+        bad = await office._word_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before_bad
+
+
+@pytest.mark.asyncio
+async def test_excel_pivot_multiple_value_fields(office_dir: Path):
+    import zipfile
+
+    path = office_dir / "pivot-multi-values.xlsx"
+    created = await office._excel_write(
+        {
+            "path": str(path),
+            "rows": [
+                ["部门", "金额", "成本"],
+                ["销售", 100, 50],
+                ["销售", 150, 70],
+                ["技术", 200, 90],
+                ["技术", 120, 30],
+            ],
+        }
+    )
+    assert created["ok"] is True, created
+    created_pivot = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "create_pivot_table",
+                    "sheet": "Sheet1",
+                    "source_range": "A1:C5",
+                    "row_fields": ["部门"],
+                    "value_fields": [
+                        {"column": "金额", "aggregate": "sum"},
+                        {"column": "成本", "aggregate": "average"},
+                        {"column": "金额", "aggregate": "max", "name": "最高金额"},
+                    ],
+                    "destination": "F2",
+                    "name": "部门多指标",
+                }
+            ],
+        }
+    )
+    assert created_pivot["ok"] is True, created_pivot
+    assert created_pivot["pivot_tables_created"] == 1
+    read_after = await office._excel_read({"path": str(path), "sheet": "Sheet1"})
+    sheet = read_after["sheets"][0]
+    assert len(sheet["pivot_tables"]) == 1
+    pivot_info = sheet["pivot_tables"][0]
+    assert pivot_info["name"] == "部门多指标"
+    assert pivot_info["location"] == "F2:I5"
+    assert pivot_info["row_fields"] == ["部门"]
+    assert pivot_info["column_fields"] == []
+    assert pivot_info["value_fields"] == [
+        {"field": "金额", "column": "求和项:金额", "aggregate": "sum"},
+        {"field": "成本", "column": "平均值项:成本", "aggregate": "average"},
+        {"field": "金额", "column": "最高金额", "aggregate": "max"},
+    ]
+    values = sheet["values"]
+    assert values[0][5:9] == ["部门", "求和项:金额", "平均值项:成本", "最高金额"]
+    assert values[1][5:9] == ["销售", 250, 60, 150]
+    assert values[2][5:9] == ["技术", 320, 60, 200]
+    assert values[3][5:9] == ["总计", 570, 60, 200]
+    with zipfile.ZipFile(path) as archive:
+        pivot_xml = archive.read("xl/pivotTables/pivotTable1.xml").decode("utf-8")
+        assert "求和项:金额" in pivot_xml
+        assert "平均值项:成本" in pivot_xml
+        assert "最高金额" in pivot_xml
+        assert pivot_xml.count("<dataField ") == 3
+
+    before_bad = path.read_bytes()
+    bad_cases = [
+        (
+            {
+                "op": "create_pivot_table",
+                "sheet": "Sheet1",
+                "row_fields": ["部门"],
+                "value_fields": [{"column": "金额"} for _ in range(6)],
+                "destination": "L2",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "create_pivot_table",
+                "sheet": "Sheet1",
+                "row_fields": ["部门"],
+                "column_fields": ["金额"],
+                "value_fields": [{"column": "金额", "aggregate": "sum"}, {"column": "成本", "aggregate": "sum"}],
+                "destination": "L2",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "create_pivot_table",
+                "sheet": "Sheet1",
+                "row_fields": ["部门"],
+                "value_fields": [{"column": "金额", "aggregate": "sum"}, {"column": "金额", "aggregate": "sum"}],
+                "destination": "L2",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "create_pivot_table",
+                "sheet": "Sheet1",
+                "row_fields": ["部门"],
+                "value_fields": [
+                    {"column": "金额", "aggregate": "sum", "name": "同名"},
+                    {"column": "成本", "aggregate": "sum", "name": "同名"},
+                ],
+                "destination": "L2",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "create_pivot_table",
+                "sheet": "Sheet1",
+                "row_fields": ["部门"],
+                "value_fields": [{"column": "金额", "aggregate": "sum"}, "bad"],
+                "destination": "L2",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "create_pivot_table",
+                "sheet": "Sheet1",
+                "row_fields": ["部门"],
+                "value_fields": [
+                    {"column": "金额", "aggregate": "sum"},
+                    {"column": "成本", "aggregate": "sum", "extra": 1},
+                ],
+                "destination": "L2",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "create_pivot_table",
+                "sheet": "Sheet1",
+                "row_fields": ["部门"],
+                "value_fields": [
+                    {"column": "金额", "aggregate": "sum"},
+                    {"column": "成本", "aggregate": "median"},
+                ],
+                "destination": "L2",
+            },
+            "INVALID_INPUT",
+        ),
+    ]
+    for op, code in bad_cases:
+        bad = await office._excel_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before_bad
+
+
+@pytest.mark.asyncio
+async def test_excel_set_table_totals(office_dir: Path):
+    from openpyxl import load_workbook
+    from openpyxl.worksheet.table import Table
+
+    path = office_dir / "excel-table-totals.xlsx"
+    written = await office._excel_write(
+        {
+            "path": str(path),
+            "rows": [
+                ["月份", "收入", "成本"],
+                ["一月", 120, 70],
+                ["二月", 150, 80],
+                ["三月", 180, 90],
+            ],
+        }
+    )
+    assert written["ok"] is True, written
+    created = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "create_table",
+                    "sheet": "Sheet1",
+                    "range": "A1:C4",
+                    "name": "SalesTable",
+                    "style": "TableStyleMedium9",
+                }
+            ],
+        }
+    )
+    assert created["ok"] is True, created
+    initial_read = await office._excel_read({"path": str(path)})
+    assert initial_read["sheets"][0]["tables"][0]["totals_row_count"] == 0
+
+    enabled = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_table_totals",
+                    "sheet": "Sheet1",
+                    "name": "SalesTable",
+                    "columns": {"收入": "sum", "成本": "average"},
+                    "label": "合计",
+                }
+            ],
+        }
+    )
+    assert enabled["ok"] is True, enabled
+    assert enabled["table_totals_updated"] == 1
+    read_enabled = await office._excel_read({"path": str(path)})
+    assert read_enabled["sheets"][0]["tables"][0]["totals_row_count"] == 1
+    assert read_enabled["sheets"][0]["values"][-1] == [
+        "合计",
+        "=SUBTOTAL(109,[收入])",
+        "=SUBTOTAL(101,[成本])",
+    ]
+    wb = load_workbook(str(path))
+    ws = wb["Sheet1"]
+    table = ws.tables["SalesTable"]
+    assert table.ref == "A1:C5"
+    assert int(table.totalsRowCount) == 1
+    assert bool(table.totalsRowShown) is True
+    assert table.autoFilter is not None and table.autoFilter.ref == "A1:C4"
+    assert ws["A5"].value == "合计"
+    assert ws["B5"].value == "=SUBTOTAL(109,[收入])"
+    assert ws["C5"].value == "=SUBTOTAL(101,[成本])"
+    wb.close()
+
+    updated = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_table_totals",
+                    "sheet": "Sheet1",
+                    "name": "SalesTable",
+                    "columns": {"收入": "count_numbers", "成本": "min"},
+                    "label": "总计",
+                }
+            ],
+        }
+    )
+    assert updated["ok"] is True, updated
+    wb = load_workbook(str(path))
+    ws = wb["Sheet1"]
+    table = ws.tables["SalesTable"]
+    assert table.ref == "A1:C5"
+    assert ws["A5"].value == "总计"
+    assert ws["B5"].value == "=SUBTOTAL(102,[收入])"
+    assert ws["C5"].value == "=SUBTOTAL(105,[成本])"
+    wb.close()
+
+    before_bad = path.read_bytes()
+    bad_cases = [
+        ({"op": "set_table_totals", "columns": {"收入": "sum"}}, "INVALID_INPUT"),
+        (
+            {"op": "set_table_totals", "name": "MissingTable", "columns": {"收入": "sum"}},
+            "TABLE_NOT_FOUND",
+        ),
+        (
+            {"op": "set_table_totals", "name": "SalesTable", "enabled": "yes", "columns": {"收入": "sum"}},
+            "INVALID_INPUT",
+        ),
+        ({"op": "set_table_totals", "name": "SalesTable"}, "INVALID_INPUT"),
+        ({"op": "set_table_totals", "name": "SalesTable", "columns": {}}, "INVALID_INPUT"),
+        ({"op": "set_table_totals", "name": "SalesTable", "columns": []}, "INVALID_INPUT"),
+        (
+            {"op": "set_table_totals", "name": "SalesTable", "columns": {"不存在": "sum"}},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_table_totals", "name": "SalesTable", "columns": {"收入": "median"}},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_table_totals", "name": "SalesTable", "columns": {123: "sum"}},
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_table_totals",
+                "name": "SalesTable",
+                "columns": {"收入": "sum"},
+                "label": "合计",
+                "label_column": "收入",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_table_totals",
+                "name": "SalesTable",
+                "columns": {"收入": "sum"},
+                "label_column": "不存在",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_table_totals", "name": "SalesTable", "columns": {"收入": "sum"}, "extra": 1},
+            "INVALID_INPUT",
+        ),
+    ]
+    for op, code in bad_cases:
+        bad = await office._excel_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before_bad
+
+    cleared = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_table_totals", "sheet": "Sheet1", "name": "SalesTable", "enabled": False}
+            ],
+        }
+    )
+    assert cleared["ok"] is True, cleared
+    assert cleared["table_totals_updated"] == 1
+    read_cleared = await office._excel_read({"path": str(path)})
+    assert read_cleared["sheets"][0]["tables"][0]["totals_row_count"] == 0
+    assert all(
+        not any(
+            (isinstance(cell_value, str) and cell_value.startswith("=SUBTOTAL("))
+            for cell_value in row
+        )
+        for row in read_cleared["sheets"][0]["values"]
+    )
+    wb = load_workbook(str(path))
+    ws = wb["Sheet1"]
+    table = ws.tables["SalesTable"]
+    assert table.ref == "A1:C4"
+    assert not table.totalsRowCount
+    assert table.autoFilter is not None and table.autoFilter.ref == "A1:C4"
+    wb.close()
+    cleared_again = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_table_totals", "sheet": "Sheet1", "name": "SalesTable", "enabled": False}
+            ],
+        }
+    )
+    assert cleared_again["ok"] is True, cleared_again
+    assert cleared_again["table_totals_updated"] == 0
+
+    wb = load_workbook(str(path))
+    ws = wb["Sheet1"]
+    ws.merge_cells("A5:B5")
+    wb.save(str(path))
+    wb.close()
+    merged_conflict = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_table_totals",
+                    "sheet": "Sheet1",
+                    "name": "SalesTable",
+                    "columns": {"收入": "sum"},
+                }
+            ],
+        }
+    )
+    assert merged_conflict["ok"] is False, merged_conflict
+    assert merged_conflict["errorCode"] == "INVALID_RANGE"
+
+    wb = load_workbook(str(path))
+    ws = wb["Sheet1"]
+    ws.unmerge_cells("A5:B5")
+    ws["A5"], ws["B5"], ws["C5"] = "月份", "收入", "成本"
+    ws["A6"], ws["B6"], ws["C6"] = "四月", 200, 100
+    ws["A7"], ws["B7"], ws["C7"] = "五月", 210, 110
+    ws.add_table(Table(displayName="OtherTable", ref="A5:C7"))
+    wb.save(str(path))
+    wb.close()
+    table_conflict = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_table_totals",
+                    "sheet": "Sheet1",
+                    "name": "SalesTable",
+                    "columns": {"收入": "sum"},
+                }
+            ],
+        }
+    )
+    assert table_conflict["ok"] is False, table_conflict
+    assert table_conflict["errorCode"] == "TABLE_EXISTS"
+
+
+@pytest.mark.asyncio
+async def test_excel_create_table_adjacent_and_overlap(office_dir: Path):
+    path = office_dir / "excel-table-geometry.xlsx"
+    written = await office._excel_write(
+        {
+            "path": str(path),
+            "rows": [
+                ["A列", "B列", "C列", "", "E列", "F列", "G列"],
+                ["a1", 1, 2, "", "e1", 3, 4],
+                ["a2", 5, 6, "", "e2", 7, 8],
+            ],
+        }
+    )
+    assert written["ok"] is True, written
+    created = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "create_table", "sheet": "Sheet1", "range": "A1:C3", "name": "LeftTable"},
+                {"op": "create_table", "sheet": "Sheet1", "range": "E1:G3", "name": "RightTable"},
+            ],
+        }
+    )
+    assert created["ok"] is True, created
+    read_after = await office._excel_read({"path": str(path)})
+    assert sorted(item["name"] for item in read_after["sheets"][0]["tables"]) == [
+        "LeftTable",
+        "RightTable",
+    ]
+    before = path.read_bytes()
+    overlap = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "create_table", "sheet": "Sheet1", "range": "B1:D3", "name": "OverlapTable"}
+            ],
+        }
+    )
+    assert overlap["ok"] is False, overlap
+    assert overlap["errorCode"] == "TABLE_EXISTS"
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
+async def test_excel_chart_error_bars(office_dir: Path):
+    path = office_dir / "excel-chart-error-bars.xlsx"
+    written = await office._excel_write(
+        {
+            "path": str(path),
+            "rows": [["月份", "收入", "成本"], ["一月", 120, 70], ["二月", 150, 80], ["三月", 180, 90]],
+        }
+    )
+    assert written["ok"] is True, written
+    added = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "add_chart",
+                    "sheet": "Sheet1",
+                    "chart_type": "column",
+                    "range": "A1:C4",
+                    "anchor": "E2",
+                },
+                {
+                    "op": "add_chart",
+                    "sheet": "Sheet1",
+                    "chart_type": "pie",
+                    "range": "A1:B4",
+                    "anchor": "E20",
+                },
+                {
+                    "op": "add_chart",
+                    "sheet": "Sheet1",
+                    "chart_type": "bar",
+                    "range": "A1:C4",
+                    "anchor": "E38",
+                },
+            ],
+        }
+    )
+    assert added["ok"] is True, added
+    configured = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_chart_error_bars",
+                    "sheet": "Sheet1",
+                    "index": 0,
+                    "series": 0,
+                    "error_type": "fixed",
+                    "value": 5,
+                    "direction": "plus",
+                    "no_end_cap": True,
+                    "color": "#00aa00",
+                },
+                {
+                    "op": "set_chart_error_bars",
+                    "sheet": "Sheet1",
+                    "index": 0,
+                    "series": 1,
+                    "error_type": "standard_error",
+                },
+                {
+                    "op": "set_chart_error_bars",
+                    "sheet": "Sheet1",
+                    "index": 2,
+                    "series": 0,
+                    "error_type": "standard_deviation",
+                },
+            ],
+        }
+    )
+    assert configured["ok"] is True, configured
+    assert configured["chart_error_bars_updated"] == 3
+    read_after = await office._excel_read({"path": str(path)})
+    charts = read_after["sheets"][0]["charts"]
+    assert charts[0]["series"][0]["error_bars"] == {
+        "type": "fixed",
+        "value": 5,
+        "direction": "plus",
+        "axis": "y",
+        "no_end_cap": True,
+        "color": "00AA00",
+    }
+    assert charts[0]["series"][1]["error_bars"] == {
+        "type": "standard_error",
+        "value": None,
+        "direction": "both",
+        "axis": "y",
+        "no_end_cap": False,
+        "color": "",
+    }
+    assert charts[2]["series"][0]["error_bars"]["axis"] == "x"
+    assert charts[2]["series"][0]["error_bars"]["value"] == 1
+
+    updated = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_chart_error_bars",
+                    "sheet": "Sheet1",
+                    "index": 0,
+                    "series": 1,
+                    "error_type": "percentage",
+                    "value": 12.5,
+                    "direction": "minus",
+                    "no_end_cap": False,
+                    "color": "none",
+                },
+                {
+                    "op": "set_chart_error_bars",
+                    "sheet": "Sheet1",
+                    "index": 0,
+                    "series": 0,
+                    "error_type": "standard_deviation",
+                    "value": 2,
+                },
+            ],
+        }
+    )
+    assert updated["ok"] is True, updated
+    read_updated = await office._excel_read({"path": str(path)})
+    updated_series = read_updated["sheets"][0]["charts"][0]["series"]
+    assert updated_series[0]["error_bars"]["type"] == "standard_deviation"
+    assert updated_series[0]["error_bars"]["value"] == 2
+    assert updated_series[0]["error_bars"]["direction"] == "both"
+    assert updated_series[0]["error_bars"]["no_end_cap"] is False
+    assert updated_series[0]["error_bars"]["color"] == ""
+    assert updated_series[1]["error_bars"]["type"] == "percentage"
+    assert updated_series[1]["error_bars"]["value"] == 12.5
+    assert updated_series[1]["error_bars"]["direction"] == "minus"
+
+    before_bad = path.read_bytes()
+    bad_cases = [
+        (
+            {"op": "set_chart_error_bars", "sheet": "Sheet1", "index": 0, "series": True},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_chart_error_bars", "sheet": "Sheet1", "index": 0, "series": "0"},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_chart_error_bars", "sheet": "Sheet1", "index": 0, "series": 2},
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {"op": "set_chart_error_bars", "sheet": "Sheet1", "index": 1, "series": 0},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_chart_error_bars", "sheet": "Sheet1", "index": 0, "series": 0, "enabled": 1},
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_error_bars",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "error_type": "bad",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_error_bars",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "error_type": "fixed",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_error_bars",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "error_type": "percentage",
+                "value": -1,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_error_bars",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "error_type": "percentage",
+                "value": 101,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_error_bars",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "error_type": "percentage",
+                "value": "5",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_error_bars",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "error_type": "fixed",
+                "value": True,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_error_bars",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "error_type": "fixed",
+                "value": 1000000001,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_error_bars",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "error_type": "standard_deviation",
+                "value": 0,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_error_bars",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "error_type": "standard_deviation",
+                "value": 101,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_error_bars",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "error_type": "standard_error",
+                "value": 1,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_error_bars",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "direction": "left",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_error_bars",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "no_end_cap": "yes",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_chart_error_bars", "sheet": "Sheet1", "index": 0, "series": 0, "color": "red"},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_chart_error_bars", "sheet": "Sheet1", "index": 0, "series": 0, "extra": 1},
+            "INVALID_INPUT",
+        ),
+    ]
+    for op, code in bad_cases:
+        bad = await office._excel_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before_bad
+
+    cleared = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_chart_error_bars", "sheet": "Sheet1", "index": 0, "series": 0, "enabled": False}
+            ],
+        }
+    )
+    assert cleared["ok"] is True, cleared
+    read_cleared = await office._excel_read({"path": str(path)})
+    assert "error_bars" not in read_cleared["sheets"][0]["charts"][0]["series"][0]
+    assert read_cleared["sheets"][0]["charts"][0]["series"][1]["error_bars"]["type"] == "percentage"
+
+
+@pytest.mark.asyncio
+async def test_excel_chart_trendline(office_dir: Path):
+    path = office_dir / "excel-chart-trendline.xlsx"
+    written = await office._excel_write(
+        {
+            "path": str(path),
+            "rows": [["月份", "收入", "成本"], ["一月", 120, 70], ["二月", 150, 80], ["三月", 180, 90]],
+        }
+    )
+    assert written["ok"] is True, written
+    added = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "add_chart",
+                    "sheet": "Sheet1",
+                    "chart_type": "line",
+                    "range": "A1:C4",
+                    "anchor": "E2",
+                },
+                {
+                    "op": "add_chart",
+                    "sheet": "Sheet1",
+                    "chart_type": "pie",
+                    "range": "A1:B4",
+                    "anchor": "E20",
+                },
+            ],
+        }
+    )
+    assert added["ok"] is True, added
+    configured = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_chart_trendline",
+                    "sheet": "Sheet1",
+                    "index": 0,
+                    "series": 0,
+                    "trendline_type": "linear",
+                    "forward": 2,
+                    "backward": 1,
+                    "intercept": 0.5,
+                    "display_equation": True,
+                    "display_r_squared": True,
+                    "color": "#c00000",
+                },
+                {
+                    "op": "set_chart_trendline",
+                    "sheet": "Sheet1",
+                    "index": 0,
+                    "series": 1,
+                    "trendline_type": "polynomial",
+                    "order": 3,
+                },
+            ],
+        }
+    )
+    assert configured["ok"] is True, configured
+    assert configured["chart_trendlines_updated"] == 2
+    read_after = await office._excel_read({"path": str(path)})
+    line_chart = read_after["sheets"][0]["charts"][0]
+    assert line_chart["series"][0]["trendline"] == {
+        "type": "linear",
+        "order": None,
+        "period": None,
+        "forward": 2,
+        "backward": 1,
+        "intercept": 0.5,
+        "display_equation": True,
+        "display_r_squared": True,
+        "color": "C00000",
+    }
+    assert line_chart["series"][1]["trendline"]["type"] == "polynomial"
+    assert line_chart["series"][1]["trendline"]["order"] == 3
+    assert line_chart["series"][1]["trendline"]["color"] == ""
+
+    moving_average = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_chart_trendline",
+                    "sheet": "Sheet1",
+                    "index": 0,
+                    "series": 1,
+                    "trendline_type": "moving_average",
+                    "period": 3,
+                }
+            ],
+        }
+    )
+    assert moving_average["ok"] is True, moving_average
+    read_moving = await office._excel_read({"path": str(path)})
+    moving_trend = read_moving["sheets"][0]["charts"][0]["series"][1]["trendline"]
+    assert moving_trend["type"] == "moving_average"
+    assert moving_trend["period"] == 3
+    assert moving_trend["order"] is None
+
+    before_bad = path.read_bytes()
+    bad_cases = [
+        (
+            {"op": "set_chart_trendline", "sheet": "Sheet1", "index": 0, "series": True},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_chart_trendline", "sheet": "Sheet1", "index": 0, "series": "0"},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_chart_trendline", "sheet": "Sheet1", "index": 0, "series": 2},
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {"op": "set_chart_trendline", "sheet": "Sheet1", "index": 1, "series": 0},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_chart_trendline", "sheet": "Sheet1", "index": 0, "series": 0, "enabled": "yes"},
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_trendline",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "trendline_type": "bad",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_trendline",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "trendline_type": "polynomial",
+                "order": 1,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_trendline",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "trendline_type": "polynomial",
+                "order": 7,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_trendline",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "trendline_type": "polynomial",
+                "order": 3.0,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_trendline",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "trendline_type": "polynomial",
+                "order": True,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_trendline",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "trendline_type": "linear",
+                "order": 2,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_trendline",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "trendline_type": "moving_average",
+                "period": 1,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_trendline",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "trendline_type": "moving_average",
+                "period": 256,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_trendline",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "trendline_type": "moving_average",
+                "period": "3",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_trendline",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "trendline_type": "linear",
+                "period": 3,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_trendline",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "forward": -1,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_trendline",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "backward": 1001,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_trendline",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "forward": "2",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_trendline",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "backward": True,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_trendline",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "intercept": "x",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_trendline",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "display_equation": "yes",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_trendline",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "display_r_squared": 1,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_trendline",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "color": "red",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_chart_trendline", "sheet": "Sheet1", "index": 0, "series": 0, "extra": 1},
+            "INVALID_INPUT",
+        ),
+    ]
+    for op, code in bad_cases:
+        bad = await office._excel_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before_bad
+
+    cleared = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_chart_trendline", "sheet": "Sheet1", "index": 0, "series": 0, "enabled": False}
+            ],
+        }
+    )
+    assert cleared["ok"] is True, cleared
+    read_cleared = await office._excel_read({"path": str(path)})
+    assert "trendline" not in read_cleared["sheets"][0]["charts"][0]["series"][0]
+    assert read_cleared["sheets"][0]["charts"][0]["series"][1]["trendline"]["type"] == "moving_average"
+
+
+@pytest.mark.asyncio
 async def test_word_replace_text_preserves_run_formatting(office_dir: Path):
     from docx import Document
     from docx.shared import RGBColor
@@ -13665,6 +15116,370 @@ async def test_word_replace_text_preserves_run_formatting(office_dir: Path):
     assert cross_para.runs[0].bold is not True
     assert cross_para.runs[1].bold is True
     del raw_doc
+
+
+@pytest.mark.asyncio
+async def test_ppt_split_table_cells(office_dir: Path):
+    from pptx import Presentation
+
+    path = office_dir / "ppt-split-cells.pptx"
+    created = await office._ppt_create({"path": str(path), "title": "拆分合并", "slides": [{"title": "内容"}]})
+    assert created["ok"] is True, created
+    added = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "add_table",
+                    "slide": 1,
+                    "headers": ["列1", "列2", "列3"],
+                    "rows": [["1", "2", "3"], ["4", "5", "6"]],
+                    "left": 0.6,
+                    "top": 2.0,
+                    "width": 8.0,
+                    "height": 1.5,
+                },
+                {
+                    "op": "add_textbox",
+                    "slide": 1,
+                    "text": "说明",
+                    "left": 0.6,
+                    "top": 4.5,
+                    "width": 3.0,
+                    "height": 0.8,
+                },
+            ],
+        }
+    )
+    assert added["ok"] is True, added
+    read_initial = await office._ppt_read({"path": str(path)})
+    shapes = read_initial["slides"][1]["shapes"]
+    table_shape = next(item["shape"] for item in shapes if item.get("kind") == "table")
+    textbox_shape = next(item["shape"] for item in shapes if item.get("kind") == "text")
+    merged = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "merge_table_cells",
+                    "slide": 1,
+                    "shape": table_shape,
+                    "row": 0,
+                    "col": 0,
+                    "row_span": 2,
+                    "col_span": 2,
+                }
+            ],
+        }
+    )
+    assert merged["ok"] is True, merged
+    openpyxl_check = Presentation(str(path))
+    table = next(shape.table for shape in openpyxl_check.slides[1].shapes if shape.has_table)
+    assert table.cell(0, 0).is_merge_origin is True
+    assert table.cell(1, 1).is_spanned is True
+    del openpyxl_check
+
+    split = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "split_table_cells", "slide": 1, "shape": table_shape, "row": 1, "col": 1}
+            ],
+        }
+    )
+    assert split["ok"] is True, split
+    read_after = await office._ppt_read({"path": str(path)})
+    table_item = next(
+        item for item in read_after["slides"][1]["shapes"] if item.get("kind") == "table"
+    )
+    assert table_item["rows"] == 3 and table_item["cols"] == 3
+    values = table_item["values"]
+    assert "列1" in values[0][0] and "1" in values[0][0] and "2" in values[0][0]
+    assert values[0][1] == ""
+    assert values[1][0] == ""
+    assert values[1][1] == ""
+    assert values[0][2] == "列3"
+    assert values[1][2] == "3"
+    assert values[2] == ["4", "5", "6"]
+    prs = Presentation(str(path))
+    table = next(shape.table for shape in prs.slides[1].shapes if shape.has_table)
+    for r in range(3):
+        for c in range(3):
+            cell = table.cell(r, c)
+            assert cell.is_merge_origin is False
+            assert cell.is_spanned is False
+            for attr_name in ("rowSpan", "gridSpan", "hMerge", "vMerge"):
+                assert attr_name not in cell._tc.attrib
+    del prs
+
+    before_bad = path.read_bytes()
+    bad_cases = [
+        (
+            {"op": "split_table_cells", "slide": 1, "shape": table_shape, "row": 1, "col": 2},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "split_table_cells", "slide": 1, "shape": table_shape, "row": 0},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "split_table_cells", "slide": 1, "shape": table_shape, "row": True, "col": 0},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "split_table_cells", "slide": 1, "shape": table_shape, "row": "0", "col": 0},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "split_table_cells", "slide": 1, "shape": table_shape, "row": 9, "col": 0},
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {"op": "split_table_cells", "slide": 1, "shape": table_shape, "row": 0, "col": 9},
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {"op": "split_table_cells", "slide": 1, "shape": textbox_shape, "row": 0, "col": 0},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "split_table_cells", "slide": 1, "shape": table_shape, "row": 0, "col": 0, "extra": 1},
+            "INVALID_INPUT",
+        ),
+    ]
+    for op, code in bad_cases:
+        bad = await office._ppt_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before_bad
+
+
+@pytest.mark.asyncio
+async def test_ppt_set_table_cell_borders(office_dir: Path):
+    from pptx import Presentation
+    from pptx.oxml.ns import qn
+
+    path = office_dir / "ppt-table-cell-borders.pptx"
+    created = await office._ppt_create({"path": str(path), "title": "单元格边框", "slides": [{"title": "内容"}]})
+    assert created["ok"] is True, created
+    added = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "add_table",
+                    "slide": 1,
+                    "headers": ["项目", "金额"],
+                    "rows": [["课程", 100], ["资料", 50]],
+                    "left": 0.6,
+                    "top": 2.0,
+                    "width": 8.0,
+                    "height": 1.5,
+                },
+                {
+                    "op": "add_textbox",
+                    "slide": 1,
+                    "text": "说明",
+                    "left": 0.6,
+                    "top": 4.5,
+                    "width": 3.0,
+                    "height": 0.8,
+                },
+            ],
+        }
+    )
+    assert added["ok"] is True, added
+    read_initial = await office._ppt_read({"path": str(path)})
+    shapes = read_initial["slides"][1]["shapes"]
+    table_shape = next(item["shape"] for item in shapes if item.get("kind") == "table")
+    textbox_shape = next(item["shape"] for item in shapes if item.get("kind") == "text")
+    table_item = next(item for item in shapes if item.get("kind") == "table")
+    assert "cell_borders" not in table_item
+
+    styled = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_table_cell_style",
+                    "slide": 1,
+                    "shape": table_shape,
+                    "row": 0,
+                    "col": 0,
+                    "fill": "FEF3C7",
+                },
+                {
+                    "op": "set_table_cell_borders",
+                    "slide": 1,
+                    "shape": table_shape,
+                    "row": 0,
+                    "col": 0,
+                    "borders": {
+                        "top": {"style": "single", "size": 1.5, "color": "1F4E79"},
+                        "left": "thick",
+                        "bottom": "none",
+                        "right": {"style": "double", "size": 0.75, "color": "#c00000"},
+                    },
+                },
+                {
+                    "op": "set_table_cell_borders",
+                    "slide": 1,
+                    "shape": table_shape,
+                    "row": 1,
+                    "col": 1,
+                    "borders": {"top": "dotted", "left": "dash_dot"},
+                },
+            ],
+        }
+    )
+    assert styled["ok"] is True, styled
+    read_borders = await office._ppt_read({"path": str(path)})
+    table_item = next(
+        item for item in read_borders["slides"][1]["shapes"] if item.get("kind") == "table"
+    )
+    assert table_item["cell_borders"]["0,0"] == {
+        "top": {"style": "single", "size": 1.5, "color": "1F4E79"},
+        "left": {"style": "thick", "size": 2.25, "color": "000000"},
+        "bottom": {"style": "none"},
+        "right": {"style": "double", "size": 0.75, "color": "C00000"},
+    }
+    assert table_item["cell_borders"]["1,1"] == {
+        "top": {"style": "dotted", "size": 0.5, "color": "000000"},
+        "left": {"style": "dash_dot", "size": 0.5, "color": "000000"},
+    }
+    assert "0,1" not in table_item["cell_borders"]
+
+    prs = Presentation(str(path))
+    table = next(shape.table for shape in prs.slides[1].shapes if shape.has_table)
+    tc_pr = table.cell(0, 0)._tc.tcPr
+    assert [child.tag.split("}")[-1] for child in list(tc_pr)][:4] == [
+        "lnL",
+        "lnR",
+        "lnT",
+        "lnB",
+    ]
+    assert tc_pr.find(qn("a:solidFill")) is not None
+    right_edge = tc_pr.find(qn("a:lnR"))
+    assert right_edge is not None
+    assert right_edge.get("cmpd") == "dbl"
+    right_dash = right_edge.find(qn("a:prstDash"))
+    assert right_dash is not None and right_dash.get("val") == "solid"
+    bottom_edge = tc_pr.find(qn("a:lnB"))
+    assert bottom_edge is not None and bottom_edge.find(qn("a:noFill")) is not None
+    top_edge = tc_pr.find(qn("a:lnT"))
+    assert top_edge is not None and top_edge.get("w") == "19050"
+    del prs
+
+    updated = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_table_cell_borders",
+                    "slide": 1,
+                    "shape": table_shape,
+                    "row": 0,
+                    "col": 0,
+                    "borders": {
+                        "top": {"style": "double", "size": 2, "color": "123456"},
+                        "right": "none",
+                    },
+                }
+            ],
+        }
+    )
+    assert updated["ok"] is True, updated
+    read_updated = await office._ppt_read({"path": str(path)})
+    updated_item = next(
+        item for item in read_updated["slides"][1]["shapes"] if item.get("kind") == "table"
+    )
+    updated_cell = updated_item["cell_borders"]["0,0"]
+    assert updated_cell["top"] == {"style": "double", "size": 2.0, "color": "123456"}
+    assert updated_cell["right"] == {"style": "none"}
+    assert updated_cell["left"] == {"style": "thick", "size": 2.25, "color": "000000"}
+    assert updated_cell["bottom"] == {"style": "none"}
+    prs = Presentation(str(path))
+    table = next(shape.table for shape in prs.slides[1].shapes if shape.has_table)
+    cell_fill = table.cell(0, 0).fill
+    assert str(cell_fill.fore_color.rgb) == "FEF3C7"
+    del prs
+
+    before_bad = path.read_bytes()
+    bad_cases = [
+        (
+            {"op": "set_table_cell_borders", "slide": 1, "shape": table_shape, "col": 0, "borders": {"top": "single"}},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_table_cell_borders", "slide": 1, "shape": table_shape, "row": 0, "col": "0", "borders": {"top": "single"}},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_table_cell_borders", "slide": 1, "shape": table_shape, "row": True, "col": 0, "borders": {"top": "single"}},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_table_cell_borders", "slide": 1, "shape": table_shape, "row": 9, "col": 0, "borders": {"top": "single"}},
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {"op": "set_table_cell_borders", "slide": 1, "shape": textbox_shape, "row": 0, "col": 0, "borders": {"top": "single"}},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_table_cell_borders", "slide": 1, "shape": table_shape, "row": 0, "col": 0},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_table_cell_borders", "slide": 1, "shape": table_shape, "row": 0, "col": 0, "borders": {}},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_table_cell_borders", "slide": 1, "shape": table_shape, "row": 0, "col": 0, "borders": []},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_table_cell_borders", "slide": 1, "shape": table_shape, "row": 0, "col": 0, "borders": {"inside_horizontal": "single"}},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_table_cell_borders", "slide": 1, "shape": table_shape, "row": 0, "col": 0, "borders": {"top": "wavy"}},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_table_cell_borders", "slide": 1, "shape": table_shape, "row": 0, "col": 0, "borders": {"top": {"style": "single", "extra": 1}}},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_table_cell_borders", "slide": 1, "shape": table_shape, "row": 0, "col": 0, "borders": {"top": {"style": "single", "size": True}}},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_table_cell_borders", "slide": 1, "shape": table_shape, "row": 0, "col": 0, "borders": {"top": {"style": "single", "size": "1"}}},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_table_cell_borders", "slide": 1, "shape": table_shape, "row": 0, "col": 0, "borders": {"top": {"style": "single", "size": 0.1}}},
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {"op": "set_table_cell_borders", "slide": 1, "shape": table_shape, "row": 0, "col": 0, "borders": {"top": {"style": "single", "size": 20.1}}},
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {"op": "set_table_cell_borders", "slide": 1, "shape": table_shape, "row": 0, "col": 0, "borders": {"top": {"style": "single", "color": "red"}}},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_table_cell_borders", "slide": 1, "shape": table_shape, "row": 0, "col": 0, "borders": {"top": "single"}, "extra": 1},
+            "INVALID_INPUT",
+        ),
+    ]
+    for op, code in bad_cases:
+        bad = await office._ppt_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before_bad
 
 
 @pytest.mark.asyncio

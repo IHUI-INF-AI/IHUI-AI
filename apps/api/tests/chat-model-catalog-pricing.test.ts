@@ -184,8 +184,8 @@ describe('applyPromotionToCatalogGroup', () => {
 
   it('普通 token 倍率活动价同样守住成本×1.8:薄利模型不下折,成本×3 照常 6 折', () => {
     const tokenCostPer1k = new Map<string, number>([
-      ['glm-5.4', 3.168],
-      ['gpt-6', 12],
+      ['p:test|glm-5.4', 3.168],
+      ['p:test|gpt-6', 12],
     ])
     const results = applyPromotionToCatalogGroup(
       [

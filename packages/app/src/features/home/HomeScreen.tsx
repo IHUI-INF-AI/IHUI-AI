@@ -28,7 +28,7 @@ import {
 } from '@ihui/shared/ui/home-layout-spec'
 
 import {
-  badgeTextStyle,
+  UnreadCountBadge,
   Button,
   cardSurface,
   ProgressBar,
@@ -150,13 +150,7 @@ export function HomeScreen({
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >
               <Bell size={ICON_SIZES.md} color={tk.text.medium} />
-              {unreadCount > 0 ? (
-                <View style={styles.badge}>
-                  <Text style={styles.badgeText}>
-                    {unreadCount > 99 ? '99+' : String(unreadCount)}
-                  </Text>
-                </View>
-              ) : null}
+              <UnreadCountBadge count={unreadCount} style={styles.badge} />
             </Button>
           </View>
         </View>
@@ -364,21 +358,11 @@ function createStyles(tk: AppThemeTokens) {
     dotOn: { backgroundColor: tk.success.DEFAULT },
     dotOff: { backgroundColor: tk.text.secondary },
     bellBtn: { position: 'relative' },
+    // 未读角标外观走唯一组件 `UnreadCountBadge`，这里只负责定位。
     badge: {
       position: 'absolute',
       right: -4,
       top: -4,
-      minWidth: 16,
-      height: 16,
-      paddingHorizontal: rnSpacing.xs,
-      borderRadius: rnRadiusFor.chip,
-      backgroundColor: tk.danger.DEFAULT,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    badgeText: {
-      ...badgeTextStyle,
-      color: tk.surface.onBrand,
     },
     section: { paddingHorizontal: HOME_PAGE_GUTTER_X_PX, marginTop: rnSpacing['2xl'] },
     // 「发现」是入口区里唯一没有卡片底的板块，和下方 AI 卡/进度卡读成两层底；
