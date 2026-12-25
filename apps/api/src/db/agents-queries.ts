@@ -10,6 +10,7 @@ import {
   agentCategories,
   agentDefinitions,
   agentSettlements,
+  zhsAgentBuy,
   agentExamines,
   agentThumbs,
   agentCollects,
@@ -21,6 +22,7 @@ import {
 } from '@ihui/database'
 // 拉取详情只允许刷新 Agent 缓存列；avatar / agent_model / cover 的保留理由见映射源。
 import type { AgentAgentPatch } from '../lib/agent-bot-config.js'
+import { notInternalUserSql } from '../services/external-business-scope.js'
 
 // =============================================================================
 // Agents 智能体
@@ -338,7 +340,14 @@ export async function findSettlementList(
   return { list, total: totalRows[0]?.count ?? 0, page, pageSize }
 }
 
-/** 结算汇总：总金额、已结算金额、未结算金额、记录数。 */
+/** 结算汇总排除内部自用账号购买的订单；未关联购买记录的旧台账仍保留。 */
+const externalSettlementCondition = sql`not exists (
+  select 1 from zhs_agent_buy
+  where zhs_agent_buy.id = ${agentSettlements.buyRecordId}
+    and not ${notInternalUserSql(zhsAgentBuy.userId)}
+)`
+
+/** 结算汇总：总金额、已结算金额、未结算金额、记录数（仅对外口径）。 */
 export async function findSettlementSummary(): Promise<{
   totalAmount: number
   settledAmount: number
@@ -357,6 +366,7 @@ export async function findSettlementSummary(): Promise<{
       unsettledCount: sql<number>`count(*) filter (where ${agentSettlements.status} = 'unsettled')::int`,
     })
     .from(agentSettlements)
+    .where(externalSettlementCondition)
   const r = rows[0]
   return {
     totalAmount: toSafeAmount(r?.totalAmount),
