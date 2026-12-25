@@ -47,7 +47,7 @@ import {
   type ProxyStatus,
   type ProxyPoolRow,
   type ModelCatalogRow,
-  PROXY_STATUS_LABEL,
+  PROXY_STATUS_LABEL_KEY,
   PROXY_STATUS_CLASS,
   toProxyStatus,
   pickList,
@@ -176,9 +176,9 @@ export function ProxyPoolPanel() {
       key: 'proxyUrl',
       title: t('colProxyUrl'),
       render: (p) => (
-        <Tooltip content={p.proxyUrl ? maskProxyDisplay(p.proxyUrl) : undefined}>
+        <Tooltip content={p.proxyUrl ? maskProxyDisplay(p.proxyUrl, t('hiddenProxy')) : undefined}>
           <span className="block max-w-[18rem] truncate font-mono text-label">
-            {maskProxyDisplay(p.proxyUrl)}
+            {maskProxyDisplay(p.proxyUrl, t('hiddenProxy'))}
           </span>
         </Tooltip>
       ),
@@ -206,7 +206,7 @@ export function ProxyPoolPanel() {
         const rowStatus = toProxyStatus(p.status)
         return (
           <Badge variant="outline" className={PROXY_STATUS_CLASS[rowStatus]}>
-            {PROXY_STATUS_LABEL[rowStatus]}
+            {t(PROXY_STATUS_LABEL_KEY[rowStatus])}
           </Badge>
         )
       },

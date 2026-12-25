@@ -54,7 +54,7 @@ import {
   storePlatformLogin,
   PAGE_SIZE,
   type ProviderCode,
-  LOCAL_LOGIN_LABEL,
+  localLoginLabel,
   type AccountRow,
   type ListData,
   type CheckinStatusItem,
@@ -71,6 +71,8 @@ export default function AdminRelayAccountPoolPage() {
   const locale = useLocale()
   const t = useTranslations('accountPool')
   const tCheckin = useTranslations('checkin')
+  const tColumns = useTranslations('admin.accountPoolColumns') as unknown as (key: string, values?: Record<string, string | number>) => string
+  const tShared = useTranslations('admin.accountPoolShared') as unknown as (key: string, values?: Record<string, string | number>) => string
   const qc = useQueryClient()
   const { confirm, ConfirmDialogRenderer } = useConfirm()
   const [page, setPage] = React.useState(1)
@@ -365,7 +367,7 @@ export default function AdminRelayAccountPoolPage() {
       return unwrapApiResult(r)
     },
     onSuccess: (d) => {
-      const label = LOCAL_LOGIN_LABEL[d.providerCode as ProviderCode] ?? d.providerCode
+      const label = localLoginLabel(d.providerCode as ProviderCode, tShared)
       const replaced = d.replacedUid ? `,已替换原登录 ${d.replacedUid}` : ''
       const clientName = d.clientProduct || label
       const clientNote = d.clientWasRunning
@@ -444,7 +446,7 @@ export default function AdminRelayAccountPoolPage() {
       return unwrapApiResult(r)
     },
     onSuccess: (d) => {
-      if (d.ok && d.quota) toast.success(formatQuotaLine(d.quota))
+      if (d.ok && d.quota) toast.success(formatQuotaLine(d.quota, tShared))
       else toast.error(`余额查询失败:${d.error ?? '未判定'}`)
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '余额查询失败'),
@@ -802,6 +804,7 @@ export default function AdminRelayAccountPoolPage() {
   }
 
   const accountColumns = buildAccountColumns({
+    tf: tColumns,
     checkinItems,
     checkinRunMut,
     resyncMut,

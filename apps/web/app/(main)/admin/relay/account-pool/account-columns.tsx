@@ -25,17 +25,19 @@ import {
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { Tooltip } from '@/components/feedback'
 import type { Column } from '@/components/data/DataTable'
+
+type TFn = (key: string, values?: Record<string, string | number>) => string
 import {
   HEALTH_CLASS,
-  HEALTH_LABEL,
-  LOCAL_LOGIN_LABEL,
+  HEALTH_LABEL_KEY,
   LOCAL_LOGIN_RESTARTS_CLIENT,
-  LOCAL_LOGIN_UNSUPPORTED,
+  LOCAL_LOGIN_UNSUPPORTED_KEY,
   MASKED_PHONE_NAME,
   RenewalNote,
   VERDICT_CLASS,
-  VERDICT_HINT,
-  VERDICT_LABEL,
+  VERDICT_HINT_KEY,
+  VERDICT_LABEL_KEY,
+  localLoginLabel,
   failRatePct,
   fmtNum,
   relayWebLoginCap,
@@ -61,6 +63,7 @@ interface ConfirmConfigLike {
 }
 
 interface AccountColumnsContext {
+  tf: TFn
   checkinItems: Record<string, CheckinStatusItem>
   checkinRunMut: MutationFlag<string>
   resyncMut: MutationFlag<string>
@@ -100,6 +103,7 @@ export function accountRowState(k: AccountRow, checkinItems: Record<string, Chec
 
 export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountRow>[] {
   const {
+    tf,
     checkinItems,
     checkinRunMut,
     resyncMut,
@@ -127,29 +131,29 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
   return [
     {
       key: 'name',
-      title: '名称',
+      title: tf('colName'),
       render: (k) => (
         <>
           <div className="flex flex-wrap items-center gap-1 font-medium">
             {k.name}
             {k.ownerUserId && (
               <span className="whitespace-nowrap rounded-md bg-sky-500/10 px-1.5 py-0.5 text-label font-normal text-sky-600 dark:text-sky-400">
-                个人池
+                {tf('personalPool')}
               </span>
             )}
             {k.sharedToOps && (
               <span className="whitespace-nowrap rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-label font-normal text-emerald-600 dark:text-emerald-400">
-                已共享
+                {tf('sharedBadge')}
               </span>
             )}
             {k.expiresSoon === true && (
               <span className="rounded-md bg-amber-500/10 px-1.5 py-0.5 text-label font-normal text-amber-600 dark:text-amber-400">
-                即将过期
+                {tf('expiringSoon')}
               </span>
             )}
             {MASKED_PHONE_NAME.test(k.name) && (
               <span className="rounded-md bg-amber-500/10 px-1.5 py-0.5 text-label font-normal text-amber-600 dark:text-amber-400">
-                待补全
+                {tf('needsCompleteBadge')}
               </span>
             )}
           </div>
@@ -165,27 +169,27 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
     },
     {
       key: 'shared',
-      title: '共享',
+      title: tf('colShared'),
       render: (k) =>
         k.ownerUserId ? (
           <div className="flex items-center gap-2">
-            <Tooltip content="开：对所有用户/匿名开放（进入运营选路）；关：仅个人池可用">
+            <Tooltip content={tf('sharedTooltip')}>
               <span className="inline-flex">
                 <Switch
                   checked={k.sharedToOps}
                   disabled={setSharedMut.isPending}
                   onCheckedChange={() => setSharedMut.mutate({ id: k.id, shared: !k.sharedToOps })}
-                  aria-label={`${k.name} 共享到运营池开关`}
+                  aria-label={tf('sharedAria', { name: k.name })}
                 />
               </span>
             </Tooltip>
             <span className="whitespace-nowrap text-label text-muted-foreground">
-              {k.sharedToOps ? '共享中' : '仅个人'}
+              {k.sharedToOps ? tf('sharing') : tf('personalOnly')}
             </span>
           </div>
         ) : (
           <span className="whitespace-nowrap rounded-md bg-emerald-500/10 px-2 py-0.5 text-label text-emerald-600 dark:text-emerald-400">
-            运营池(全局)
+            {tf('opsPoolGlobal')}
           </span>
         ),
     },
@@ -193,12 +197,12 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
       key: 'provider',
       title: (
         <div className="flex flex-wrap items-center gap-1">
-          <span>平台</span>
+          <span>{tf('colProvider')}</span>
           {/* 能力位读数没到手时明确说"未判定",不能让整列空白冒充"全平台都能续期" */}
           {renewalCapabilityQuery.isError && (
-            <Tooltip content="续期能力位读数未到手,本列的平台标注不可用">
+            <Tooltip content={tf('renewalUnverifiedHint')}>
               <span className="whitespace-nowrap rounded-md bg-muted px-1.5 py-0.5 text-size-badge font-normal text-muted-foreground">
-                续期能力未判定
+                {tf('renewalUnverified')}
               </span>
             </Tooltip>
           )}
@@ -222,7 +226,7 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
                 {k.uid.length > 12 ? `${k.uid.slice(0, 8)}…` : k.uid}
               </span>
             </Tooltip>
-            <Tooltip content="复制 uid">
+            <Tooltip content={tf('copyUid')}>
               <span className="inline-flex">
                 <Button size="icon-3xs" onClick={() => copyUid(k.uid!)} variant="icon-muted">
                   <Copy />
@@ -236,27 +240,30 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
     },
     {
       key: 'health',
-      title: '健康',
+      title: tf('colHealth'),
       render: (k) => (
         <span
           className={`whitespace-nowrap rounded-md px-2 py-0.5 text-label ${
             HEALTH_CLASS[k.healthStatus] ?? HEALTH_CLASS.unknown
           }`}
         >
-          {HEALTH_LABEL[k.healthStatus] ?? k.healthStatus}
+          {HEALTH_LABEL_KEY[k.healthStatus] ? tf(HEALTH_LABEL_KEY[k.healthStatus]!) : k.healthStatus}
         </span>
       ),
     },
     {
       key: 'verdict',
-      title: '体检',
+      title: tf('colVerdict'),
       render: (k) =>
         k.verdict ? (
           <Tooltip
             content={
-              VERDICT_HINT[k.verdict]
-                ? `${k.verdict}：${VERDICT_HINT[k.verdict]}`
-                : `剩余 ${k.tokenRemainingDays ?? '?'} 天`
+              VERDICT_HINT_KEY[k.verdict]
+                ? tf('verdictTooltip', {
+                    verdict: VERDICT_LABEL_KEY[k.verdict] ? tf(VERDICT_LABEL_KEY[k.verdict]!) : k.verdict,
+                    hint: tf(VERDICT_HINT_KEY[k.verdict]!),
+                  })
+                : tf('remainingDays', { days: k.tokenRemainingDays ?? '?' })
             }
           >
             <span className="inline-flex items-center gap-1">
@@ -265,11 +272,11 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
                   VERDICT_CLASS[k.verdict] ?? VERDICT_CLASS.indeterminate
                 }`}
               >
-                {VERDICT_LABEL[k.verdict] ?? k.verdict}
+                {VERDICT_LABEL_KEY[k.verdict] ? tf(VERDICT_LABEL_KEY[k.verdict]!) : k.verdict}
               </span>
               {typeof k.idleDays === 'number' && (
                 <span className="text-label tabular-nums text-muted-foreground">
-                  闲置{Math.round(k.idleDays)}天
+                  {tf('idleDays', { days: Math.round(k.idleDays) })}
                 </span>
               )}
             </span>
@@ -280,14 +287,14 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
     },
     {
       key: 'circuit',
-      title: '熔断',
+      title: tf('colCircuit'),
       render: (k) =>
         k.circuitBreakReason ? (
           <Tooltip content={k.circuitBreakReason}>
             <span className="inline-flex">
               <span className="flex items-center gap-1 rounded-md bg-red-500/10 px-2 py-0.5 text-label text-red-600 dark:text-red-400">
                 <ShieldAlert className="h-3 w-3" />
-                熔断
+                {tf('circuitBroken')}
               </span>
             </span>
           </Tooltip>
@@ -297,29 +304,29 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
     },
     {
       key: 'checkin',
-      title: '签到',
+      title: tf('colCheckin'),
       render: (k) => {
         const { ci } = rowState(k)
         if (k.checkinSync?.pending === true) {
           return (
             <Tooltip
-              content={`${
-                k.checkinSync.pendingKind === 'state' ? '状态' : '凭证'
-              }同步待重试(第 ${k.checkinSync.attempts ?? 0} 次)${
-                k.checkinSync.lastError ? `:${k.checkinSync.lastError}` : ''
-              }`}
+              content={tf('checkinPendingTooltip', {
+                kind: k.checkinSync.pendingKind === 'state' ? tf('pendingKindState') : tf('pendingKindCredential'),
+                attempts: k.checkinSync.attempts ?? 0,
+                error: k.checkinSync.lastError ? `:${k.checkinSync.lastError}` : '',
+              })}
             >
               <span className="inline-flex">
                 <span className="flex items-center gap-1 rounded-md bg-amber-500/10 px-2 py-0.5 text-label text-amber-600 dark:text-amber-400">
                   <RefreshCw className="h-3 w-3" />
-                  待重试
+                  {tf('retryPending')}
                 </span>
               </span>
             </Tooltip>
           )
         }
         if (ci?.noEngine === true) {
-          return <span className="text-label text-muted-foreground">无签到引擎</span>
+          return <span className="text-label text-muted-foreground">{tf('noCheckinEngine')}</span>
         }
         if (ci) {
           return (
@@ -332,34 +339,34 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
                       : 'text-muted-foreground'
                   }
                 >
-                  {ci.lastRecord?.ok ? '已签' : '未签'}
+                  {ci.lastRecord?.ok ? tf('checkedIn') : tf('notCheckedIn')}
                 </span>
                 {ci.lastRecord?.credits !== null && ci.lastRecord?.credits !== undefined && (
                   <span className="tabular-nums text-muted-foreground">
-                    积分 {ci.lastRecord.credits}
+                    {tf('credits', { credits: ci.lastRecord.credits })}
                   </span>
                 )}
                 {ci.cooldownUntil && (
                   <span className="text-amber-600 dark:text-amber-400">
-                    冷却至 {fmt.format(new Date(ci.cooldownUntil))}
+                    {tf('cooldownUntil', { time: fmt.format(new Date(ci.cooldownUntil)) })}
                   </span>
                 )}
               </div>
             </div>
           )
         }
-        return <span className="text-label text-muted-foreground">未同步</span>
+        return <span className="text-label text-muted-foreground">{tf('notSynced')}</span>
       },
     },
     {
       key: 'usage24h',
-      title: '24h 用量',
+      title: tf('colUsage24h'),
       align: 'right',
       render: (k) => {
         const { failPct } = rowState(k)
         return k.usageSummary ? (
           <div className="flex flex-col items-end gap-0.5 text-label tabular-nums">
-            <span>{fmtNum(k.usageSummary.calls24h)} 次</span>
+            <span>{tf('callsCount', { count: fmtNum(k.usageSummary.calls24h) })}</span>
             <span className="text-muted-foreground">{fmtNum(k.usageSummary.tokens24h)} tok</span>
             <span
               className={
@@ -378,7 +385,7 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
     },
     {
       key: 'tokenExpiresAt',
-      title: 'token 到期',
+      title: tf('colTokenExpiresAt'),
       render: (k) => {
         const { expMs, expired, expiringSoon } = rowState(k)
         return expMs !== null ? (
@@ -400,52 +407,52 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
     },
     {
       key: 'priority',
-      title: '优先级',
+      title: tf('colPriority'),
       align: 'right',
       render: (k) => <span className="tabular-nums">{k.priority}</span>,
     },
     {
       key: 'weight',
-      title: '权重',
+      title: tf('colWeight'),
       align: 'right',
       render: (k) => <span className="tabular-nums">{k.weight}</span>,
     },
     {
       key: 'totalCalls',
-      title: '累计调用',
+      title: tf('colTotalCalls'),
       align: 'right',
       render: (k) => <span className="tabular-nums">{k.totalCalls}</span>,
     },
     {
       key: 'consecutiveFailures',
-      title: '连续失败',
+      title: tf('colConsecutiveFailures'),
       align: 'right',
       render: (k) => <span className="tabular-nums">{k.consecutiveFailures}</span>,
     },
     {
       key: 'refreshFailureCount',
-      title: '刷新失败',
+      title: tf('colRefreshFailureCount'),
       align: 'right',
       render: (k) => <span className="tabular-nums">{k.refreshFailureCount}</span>,
     },
     {
       key: 'proxy',
-      title: '代理',
+      title: tf('colProxy'),
       render: (k) =>
         k.hasProxy ? (
-          <Tooltip content={`代理：${k.proxyUrlMasked ?? '已配置（脱敏）'}`}>
+          <Tooltip content={tf('proxyTooltip', { url: k.proxyUrlMasked ?? tf('proxyMaskedConfigured') })}>
             <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-label text-emerald-600 dark:text-emerald-400">
               <ShieldCheck className="h-3 w-3" />
-              私有
+              {tf('proxyPrivate')}
             </span>
           </Tooltip>
         ) : (
-          <span className="text-label text-muted-foreground">直连</span>
+          <span className="text-label text-muted-foreground">{tf('proxyDirect')}</span>
         ),
     },
     {
       key: 'lastUsedAt',
-      title: '最近使用',
+      title: tf('colLastUsed'),
       render: (k) => (
         <span className="text-label text-muted-foreground">
           {k.lastUsedAt ? fmt.format(new Date(k.lastUsedAt)) : '-'}
@@ -454,18 +461,20 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
     },
     {
       key: 'claim',
-      title: '认领',
+      title: tf('colClaim'),
       render: (k) => {
         const { claimed } = rowState(k)
         return claimed ? (
           <Tooltip
-            content={`认领人:${k.claimedBy ?? '-'} 时间:${
-              k.claimedAt ? fmt.format(new Date(k.claimedAt)) : '-'
-            } 备注:${k.claimNote ?? '-'}`}
+            content={tf('claimedTooltip', {
+              by: k.claimedBy ?? '-',
+              at: k.claimedAt ? fmt.format(new Date(k.claimedAt)) : '-',
+              note: k.claimNote ?? '-',
+            })}
           >
             <span className="inline-flex">
               <span className="max-w-[10rem] truncate rounded-md bg-blue-500/10 px-2 py-0.5 text-label text-blue-600 dark:text-blue-400">
-                已认领{k.claimedBy ? ` · ${k.claimedBy}` : ''}
+                {tf('claimedBadge', { by: k.claimedBy ? tf('claimedBySuffix', { by: k.claimedBy }) : '' })}
               </span>
             </span>
           </Tooltip>
@@ -476,23 +485,23 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
     },
     {
       key: 'enabled',
-      title: '启用',
+      title: tf('colEnabled'),
       render: (k) => (
         <Switch
           checked={k.isEnabled}
           disabled={toggleMut.isPending}
           onCheckedChange={() => toggleMut.mutate(k.id)}
-          aria-label={`${k.name} 启用开关`}
+          aria-label={tf('enableAria', { name: k.name })}
         />
       ),
     },
     {
       key: 'tempUnschedulable',
-      title: '摘除',
+      title: tf('colRemoved'),
       render: (k) =>
         k.tempUnschedulable ? (
           <span className="rounded-md bg-amber-500/10 px-2 py-0.5 text-label text-amber-600 dark:text-amber-400">
-            已摘除
+            {tf('removedBadge')}
           </span>
         ) : (
           <span className="text-label text-muted-foreground">-</span>
@@ -500,7 +509,7 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
     },
     {
       key: 'actions',
-      title: '操作',
+      title: tf('colActions'),
       align: 'right',
       render: (k) => {
         const { claimed, relCap } = rowState(k)
@@ -515,10 +524,10 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
                   setCompleting(k)
                 }}
               >
-                补全
+                {tf('complete')}
               </Button>
             )}
-            <Tooltip content="健康检查">
+            <Tooltip content={tf('healthCheck')}>
               <span className="inline-flex">
                 <Button
                   size="sm"
@@ -534,12 +543,12 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
                 </Button>
               </span>
             </Tooltip>
-            <Tooltip content="重推签到同步">
+            <Tooltip content={tf('resyncCheckin')}>
               <span className="inline-flex">
                 <Button
                   size="sm"
                   variant="ghost"
-                  aria-label="重推签到同步"
+                  aria-label={tf('resyncCheckin')}
                   disabled={resyncMut.isPending}
                   onClick={() => resyncMut.mutate(k.id)}
                 >
@@ -551,12 +560,12 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
                 </Button>
               </span>
             </Tooltip>
-            <Tooltip content="立即签到">
+            <Tooltip content={tf('checkinNow')}>
               <span className="inline-flex">
                 <Button
                   size="sm"
                   variant="ghost"
-                  aria-label="立即签到"
+                  aria-label={tf('checkinNow')}
                   disabled={checkinRunMut.isPending}
                   onClick={() => checkinRunMut.mutate(k.id)}
                 >
@@ -570,34 +579,34 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
             </Tooltip>
             {(() => {
               const provider = k.providerCode as ProviderCode
-              const unsupported = LOCAL_LOGIN_UNSUPPORTED[provider]
-              const label = LOCAL_LOGIN_LABEL[provider] ?? k.providerCode
+              const unsupportedKey = LOCAL_LOGIN_UNSUPPORTED_KEY[provider]
+              const unsupported = unsupportedKey ? tf(unsupportedKey) : undefined
+              const label = localLoginLabel(provider, tf)
               const willRestart = LOCAL_LOGIN_RESTARTS_CLIENT.has(provider)
               return (
                 <Tooltip
                   content={
                     unsupported
-                      ? `登录本机不可用:${unsupported}`
-                      : `登录本机:把该号写进本机 ${label} 客户端登录态(写前自动备份原文件,可回滚)${
-                          willRestart
-                            ? ';写前自动关闭客户端、写完自动重新打开'
-                            : ';CLI 下次启动即生效'
-                        }`
+                      ? tf('loginLocalUnavailable', { reason: unsupported })
+                      : tf('loginLocalTooltip', {
+                          label,
+                          suffix: willRestart ? tf('loginLocalRestartSuffix') : tf('loginLocalCliSuffix'),
+                        })
                   }
                 >
                   <span className="inline-flex">
                     <Button
                       size="sm"
                       variant="ghost"
-                      aria-label="登录本机"
+                      aria-label={tf('loginLocalAria')}
                       disabled={loginLocalMut.isPending || Boolean(unsupported)}
                       onClick={() => {
                         void confirm({
-                          title: `把「${k.name}」登录到本机 ${label}?`,
+                          title: tf('loginLocalConfirmTitle', { name: k.name, label }),
                           description: willRestart
-                            ? `会替换本机当前 ${label} 登录态(写入前自动备份原文件)。写入前会自动关闭 ${label} 并在写入完成后重新打开 —— 客户端运行中直接写会被它退出时的内存态覆盖,所以必须先关后写。请先保存手头未保存的文件。`
-                            : `会替换本机当前 ${label} 登录态(写入前自动备份原文件)。CLI 每次启动现读登录态,写完即生效,无需重启。`,
-                          confirmText: '写入并替换',
+                            ? tf('loginLocalConfirmDescRestart', { label })
+                            : tf('loginLocalConfirmDescCli', { label }),
+                          confirmText: tf('writeAndReplace'),
                         }).then((ok) => {
                           if (ok) loginLocalMut.mutate(k.id)
                         })
@@ -617,16 +626,16 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
               content={
                 relCap
                   ? relCap.kind !== 'none'
-                    ? '一键重登:停靠浏览器打开登录页,换新票自动覆盖凭证(保留原 refreshToken)'
+                    ? tf('reloginTooltipReady')
                     : relCap.reason
-                  : '该平台未登记网页重登链(出路见告警话术:导入账号 JSON)'
+                  : tf('reloginTooltipUnlisted')
               }
             >
               <span className="inline-flex">
                 <Button
                   size="sm"
                   variant="ghost"
-                  aria-label="一键重登"
+                  aria-label={tf('reloginAria')}
                   disabled={relogin !== null || !desktop}
                   onClick={() => startRelogin(k)}
                 >
@@ -638,7 +647,7 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
                 </Button>
               </span>
             </Tooltip>
-            <Tooltip content="查余额">
+            <Tooltip content={tf('queryQuota')}>
               <span className="inline-flex">
                 <Button
                   size="sm"
@@ -654,7 +663,7 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
                 </Button>
               </span>
             </Tooltip>
-            <Tooltip content="可用模型">
+            <Tooltip content={tf('availableModels')}>
               <span className="inline-flex">
                 <Button
                   size="sm"
@@ -670,14 +679,14 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
                 </Button>
               </span>
             </Tooltip>
-            <Tooltip content="调用日志">
+            <Tooltip content={tf('callLogs')}>
               <span className="inline-flex">
                 <Button size="sm" variant="ghost" onClick={() => setUsageAccountId(k.id)}>
                   <FileText className="h-4 w-4" />
                 </Button>
               </span>
             </Tooltip>
-            <Tooltip content="切换启用">
+            <Tooltip content={tf('toggleEnabled')}>
               <span className="inline-flex">
                 <Button
                   size="sm"
@@ -695,16 +704,16 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
               className="px-2 text-label"
               onClick={() => openClaimDialog([k.id], claimed ? 'release' : 'claim')}
             >
-              {claimed ? '释放' : '认领'}
+              {claimed ? tf('releaseAction') : tf('claimAction')}
             </Button>
-            <Tooltip content="编辑">
+            <Tooltip content={tf('editAction')}>
               <span className="inline-flex">
                 <Button size="sm" variant="ghost" onClick={() => openEdit(k)}>
                   <Pencil className="h-4 w-4" />
                 </Button>
               </span>
             </Tooltip>
-            <Tooltip content="删除">
+            <Tooltip content={tf('deleteAction')}>
               <span className="inline-flex">
                 <RowDeleteButton
                   size="sm"
@@ -712,7 +721,7 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
                   disabled={deleteMut.isPending}
                   onClick={() => {
                     void confirm({
-                      title: `删除账号 "${k.name}"?`,
+                      title: tf('deleteConfirmTitle', { name: k.name }),
                       variant: 'destructive',
                     }).then((ok) => {
                       if (ok) deleteMut.mutate(k.id)

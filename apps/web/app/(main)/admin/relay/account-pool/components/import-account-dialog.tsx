@@ -30,7 +30,7 @@ import {
 
 import {
   EXAMPLE_JSON,
-  IMPORT_STATUS_LABEL,
+  IMPORT_STATUS_LABEL_KEY,
   PROVIDER_OPTIONS,
   textareaClass,
   type ImportItem,
@@ -183,7 +183,10 @@ export function ImportAccountDialog({
     {
       key: 'status',
       title: t('colStatus'),
-      render: (it) => IMPORT_STATUS_LABEL[it.status] ?? it.status,
+      render: (it) => {
+        const key = IMPORT_STATUS_LABEL_KEY[it.status]
+        return key ? t(key) : it.status
+      },
     },
     {
       key: 'reason',
