@@ -29,7 +29,7 @@ export const LIVE_INTERNAL_TEST_FILTER = sql`and ${externalLlmCallCondition(sql`
  * ai_cost_records 对外业务成本记录过滤（不带前置 and；可直接放入 Drizzle and()，
  * 原始 SQL 里需要显式写成 `and ${...}`）。
  */
-export const LIVE_COST_RECORD_INTERNAL_TEST_FILTER = sql`coalesce(metadata::jsonb->>'internalTest', '') <> 'true' and ${notInternalUserSql(sql`ai_cost_records.user_id`)}`
+export const LIVE_COST_RECORD_INTERNAL_TEST_FILTER = sql`coalesce(metadata::jsonb->>'internalTest', '') <> 'true' and coalesce(metadata::jsonb->>'isTestCall', '') <> 'true' and ${notInternalUserSql(sql`ai_cost_records.user_id`)}`
 
 /** 消费端智汇值流水对外业务过滤（带前置 and）。 */
 export const LIVE_CONSUMER_ADMIN_FILTER = sql`and ${notInternalUserSql(sql`zhihui_value_transactions.user_id`)}`

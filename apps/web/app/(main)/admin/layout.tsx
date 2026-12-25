@@ -6,6 +6,7 @@
 
 import * as React from 'react'
 import { usePathname, useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { useAuthStore } from '@/stores/auth'
 import { useAuthBootstrap } from '@/hooks/use-auth-bootstrap'
 import { isSessionLoggedOut } from '@/lib/session-marker'
@@ -47,6 +48,10 @@ const RECOVER_GRACE_MS = 3_000
 const FULL_BLEED_PREFIXES = ['/admin/monitor/panels'] as const
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
+  const t = useTranslations('admin.layout') as unknown as (
+    key: string,
+    values?: Record<string, string | number>,
+  ) => string
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
   const userRoleId = useAuthStore((s) => s.user?.roleId)
   // 守卫等的是「bootstrap 判完了」,不是「挂载了」:两把宽限计时器都从本 effect 起算,
@@ -80,34 +85,37 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   React.useEffect(() => {
     if (pathname === null) return
     // 页面自带 metadata 时 Next 已写好标题,这里不能覆盖(全后台仅 /admin/ai-skills 一页属此列)。
-    if (!document.title.startsWith('工作区')) return
+    const isDefaultTitle = ['工作区', '工作區', 'Workspace', 'ワークスペース', '워크스페이스'].some((prefix) =>
+      document.title.startsWith(prefix),
+    )
+    if (!isDefaultTitle) return
     const seg = pathname.replace(/^\/admin\/?/, '').split('/')[0] ?? ''
-    const MODULE_LABELS: Record<string, string> = {
-      agents: '智能体管理',
-      users: '用户管理',
-      models: '模型管理',
-      finance: '财务管理',
-      'fin-accounting': '财务核算',
-      edu: '教务管理',
-      hr: '人事管理',
-      relay: '网关运营',
-      gen: '生成器',
-      'gen-apps': '生成应用',
-      'gen-ui': '界面生成',
-      monitor: '监控',
-      logs: '日志',
-      settings: '系统设置',
-      theme: '主题设置',
-      workflows: '工作流',
-      'sensitive-word': '敏感词',
-      'sensitive-words': '敏感词',
-      tags: '标签',
-      skills: '技能',
-      skill: '技能',
+    const MODULE_KEYS: Record<string, string> = {
+      agents: 'moduleAgents',
+      users: 'moduleUsers',
+      models: 'moduleModels',
+      finance: 'moduleFinance',
+      'fin-accounting': 'moduleFinAccounting',
+      edu: 'moduleEdu',
+      hr: 'moduleHr',
+      relay: 'moduleRelay',
+      gen: 'moduleGen',
+      'gen-apps': 'moduleGenApps',
+      'gen-ui': 'moduleGenUi',
+      monitor: 'moduleMonitor',
+      logs: 'moduleLogs',
+      settings: 'moduleSettings',
+      theme: 'moduleTheme',
+      workflows: 'moduleWorkflows',
+      'sensitive-word': 'moduleSensitiveWord',
+      'sensitive-words': 'moduleSensitiveWord',
+      tags: 'moduleTags',
+      skills: 'moduleSkills',
+      skill: 'moduleSkills',
     }
-    const label = MODULE_LABELS[seg]
-    document.title = label ? `${label} · 管理后台 | IHUI AI` : '管理后台 | IHUI AI'
-  }, [pathname])
+    const labelKey = MODULE_KEYS[seg]
+    document.title = labelKey ? t('titleWithModule', { label: t(labelKey) }) : t('baseTitle')
+  }, [pathname, t])
 
   React.useEffect(() => {
     if (!hydrated) return // 等 hydration 完成后再判断,避免 SSR 初始值导致的误重定向
@@ -188,7 +196,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     return (
       <div className="mx-auto w-full max-w-7xl p-sm">
         <div className="flex h-64 items-center justify-center text-body text-muted-foreground">
-          正在校验管理员权限…
+          {t('verifying')}
         </div>
       </div>
     )
