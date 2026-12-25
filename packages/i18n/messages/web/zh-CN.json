@@ -24449,7 +24449,37 @@
       "editDocument": "编辑文档",
       "annotations": "文档批注",
       "annotationsShort": "批注",
-      "annotationLoadFailed": "批注加载失败：{error}"
+      "annotationLoadFailed": "批注加载失败：{error}",
+      "minutesEntry": "会议纪要",
+      "minutesTitle": "AI 会议纪要",
+      "minutesHint": "支持会议录音（m4a/mp3/wav/aac/flac，≤25MB）或转写稿、会议文档（≤20MB）。AI 会整理议题要点、决议和行动项，结果可导出为 Word。",
+      "minutesTopicPlaceholder": "会议主题（选填，默认按文件名生成）",
+      "minutesStart": "生成会议纪要",
+      "minutesStartAudio": "转写并生成会议纪要",
+      "minutesTranscribing": "正在转写会议录音…",
+      "minutesGenerating": "正在整理会议纪要…",
+      "minutesFailed": "AI 生成会议纪要失败，请重试",
+      "minutesSttFailed": "录音转写失败，请检查文件或稍后重试",
+      "minutesEmpty": "录音里没有识别到有效内容，请换一段录音或改用转写稿",
+      "minutesAudioTooLarge": "录音超过 25MB，请压缩或分段后再试",
+      "minutesUnsupported": "当前文件暂不支持生成会议纪要（支持会议录音和可读正文的文档）",
+      "minutesTranscript": "查看转写文本",
+      "minutesOverview": "会议概览",
+      "minutesTopics": "议题要点",
+      "minutesDecisions": "决议事项",
+      "minutesActionItems": "行动项",
+      "minutesRisks": "风险与待确认",
+      "minutesOwner": "负责人：{value}",
+      "minutesDue": "截止：{value}",
+      "minutesExportWord": "导出 Word",
+      "minutesExporting": "正在导出…",
+      "minutesExported": "已导出 Word 文档",
+      "minutesExportFailed": "导出 Word 失败，请重试",
+      "minutesCopy": "复制 Markdown",
+      "minutesCopied": "已复制",
+      "minutesRegenerate": "重新生成",
+      "minutesSource": "基于 {chars} 个字符",
+      "minutesTruncated": "内容较长，已截取开头与结尾"
     },
     "navAgent": "Agent 开发",
     "navApi": "API 参考",
@@ -30796,6 +30826,18 @@
     "eduAiNavAria": "AI 教学工具导航",
     "eduServicesNavAria": "教育服务导航",
     "pendingCountAria": "{count} 条待确认"
+,
+    "agentPlanNav": "智能体计划"
+,
+    "openclawWorkspace": "OpenClaw 工作台"
+,
+    "vipDetails": "VIP 详情"
+,
+    "vipEnterprise": "企业版"
+,
+    "vipLicense": "授权说明"
+,
+    "vipRefund": "退款说明"
   },
   "news": {
     "allCategories": "全部分类",

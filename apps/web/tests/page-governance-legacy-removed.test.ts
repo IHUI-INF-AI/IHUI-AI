@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -258,6 +259,8 @@ const legacyExactPaths = [
   '/ecosystem/expert-packs/:slug',
   '/models/api-docs',
   '/models/billing',
+  // 2026-12-24 体检 9.56 重复联系页（含假联系方式）已删，统一走 /contact；2026-12-25 被批量收口回潮一次，永久列入黑名单
+  '/models/contact',
   '/models/chats',
   '/models/groups',
   '/models/keys',
@@ -1719,5 +1722,96 @@ describe('2026-12-25 模型联系页旧路由零保留守卫', () => {
     ]) {
       expect(read(rel), rel + ' 不得残留旧 /models/contact').not.toContain('/models/contact')
     }
+  })
+})
+
+describe('2026-12-26 防复活删除台账守卫（回潮根治）', () => {
+  const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+  const ledgerRel = 'scripts/data/intentional-file-deletions.jsonl'
+
+  it('台账每一条已删路径都不得重新进入 git 跟踪：回潮即红，现场可读', () => {
+    const raw = readFileSync(join(root, ledgerRel), 'utf8')
+    let tracked: Set<string>
+    try {
+      tracked = new Set(
+        execFileSync('git', ['-C', root, 'ls-files', '-z'], {
+          encoding: 'utf8',
+          maxBuffer: 64 * 1024 * 1024,
+        }).split('\0'),
+      )
+    } catch (e) {
+      throw new Error('读不到 git 跟踪清单，无法判定台账路径是否回潮：' + String(e))
+    }
+    const revived: string[] = []
+    const malformed: string[] = []
+    const ledgerPaths = new Set<string>()
+    let count = 0
+    for (const [i, line] of raw.split(/\r?\n/).entries()) {
+      if (!line.trim() || line.trimStart().startsWith('//')) continue
+      let entry: { path?: unknown; pathB64?: unknown; reason?: unknown; until?: unknown }
+      try {
+        entry = JSON.parse(line) as typeof entry
+      } catch {
+        malformed.push(`第 ${i + 1} 行 JSON 解不开`)
+        continue
+      }
+      let p = typeof entry.path === 'string' ? entry.path : ''
+      if (!p && typeof entry.pathB64 === 'string') {
+        p = Buffer.from(entry.pathB64, 'base64').toString('utf8')
+      }
+      p = p.replace(/\\/g, '/').replace(/^\.\//, '').trim()
+      if (!p) malformed.push(`第 ${i + 1} 行缺 path/pathB64`)
+      if (typeof entry.reason !== 'string' || entry.reason.trim().length < 10) {
+        malformed.push(`第 ${i + 1} 行 reason 缺失或未成句`)
+      }
+      if (
+        entry.until !== null &&
+        entry.until !== undefined &&
+        !/^\d{4}-\d{2}-\d{2}$/.test(String(entry.until))
+      ) {
+        malformed.push(`第 ${i + 1} 行 until 不是 ISO 日期`)
+      }
+      if (!p) continue
+      ledgerPaths.add(p)
+      count++
+      if (tracked.has(p)) revived.push(p)
+    }
+    expect(malformed, '台账条目形状必须合法（否则台账形同虚设）').toEqual([])
+    expect(count, '台账不得为空').toBeGreaterThan(1000)
+    expect(
+      revived,
+      '这些已删除路径又回到了 git 跟踪（旧页/死模块回潮）；确需重用的请先从台账移除并说明理由',
+    ).toEqual([])
+    // 反方向：HEAD 删除历史里有、台账却没有 = 台账过期（12-22~12-25 清理批次全未入账就是这样漏的）。
+    let historyDeleted: string[] = []
+    try {
+      historyDeleted = execFileSync(
+        'git',
+        [
+          '-C',
+          root,
+          'log',
+          '-m',
+          '--diff-filter=D',
+          '--name-only',
+          '--no-renames',
+          '--since=2026-11-01',
+          '--format=',
+          '-z',
+          'HEAD',
+        ],
+        { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
+      )
+        .split('\0')
+        .map((s) => s.trim())
+        .filter(Boolean)
+    } catch (e) {
+      throw new Error('读不到 git 删除历史，无法判定台账是否过期：' + String(e))
+    }
+    const missing = [...new Set(historyDeleted)].filter((p) => !tracked.has(p) && !ledgerPaths.has(p))
+    expect(
+      missing.slice(0, 20),
+      `台账过期：HEAD 删除历史中 ${missing.length} 个已删路径未入账（重建口径见 check-staged-resurrection.mjs 头注）`,
+    ).toEqual([])
   })
 })
