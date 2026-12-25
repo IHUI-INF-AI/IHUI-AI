@@ -21,19 +21,26 @@ export interface PublishProvenance {
   instruction: string | null
 }
 
-export const PROVENANCE_LABEL: Record<PublishSource, string> = {
-  manual: '手动发布',
-  'ai-generate': 'AI 生成',
-  'ai-revise': 'AI 修订',
+export const PROVENANCE_KEYS: Record<
+  PublishSource,
+  'provenanceManual' | 'provenanceAiGenerate' | 'provenanceAiRevise'
+> = {
+  manual: 'provenanceManual',
+  'ai-generate': 'provenanceAiGenerate',
+  'ai-revise': 'provenanceAiRevise',
 }
 
-export const SAMPLE_REQUIREMENT = [
-  '做一个系统参数管理页（表 sys_config，主键 config_id）。',
-  '列表列：config_key（代码字体）、config_value（超长截断）、config_type（badge）、remark。',
-  '顶部按 config_type 做 tabs 筛选（client）：string / number / boolean / json。',
-  '表单字段：config_key（必填）、config_value（必填，textarea）、config_type（select：string/number/boolean/json）、remark（textarea，占两列）。',
-  '允许新建、编辑、删除；删除需要二次确认。',
-].join('\n')
+export const SAMPLE_REQUIREMENT_KEYS = [
+  'sampleLine1',
+  'sampleLine2',
+  'sampleLine3',
+  'sampleLine4',
+  'sampleLine5',
+] as const
+
+export function buildSampleRequirement(t: (key: string) => string): string {
+  return SAMPLE_REQUIREMENT_KEYS.map((key) => t(key)).join('\n')
+}
 
 export const AREA_CLASS =
   'w-full resize-y rounded-md border border-line-container bg-transparent p-3 font-mono text-xs leading-relaxed shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
@@ -55,7 +62,7 @@ export function FieldLabel({ children, hint }: { children: React.ReactNode; hint
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /** 写剪贴板并生成结果提示；浏览器禁止写入时给出降级提示 */
-export async function copyTextFeedback(text: string, okText: string): Promise<string> {
+export async function copyTextFeedback(text: string, okText: string, failText: string): Promise<string> {
   const ok = await copyTextToClipboard(text)
-  return ok ? okText : '复制失败（浏览器不允许写剪贴板），请手动全选复制下方预览。'
+  return ok ? okText : failText
 }

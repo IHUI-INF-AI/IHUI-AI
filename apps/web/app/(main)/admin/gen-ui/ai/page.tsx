@@ -61,21 +61,26 @@ import { loadPageSpec, publishPageSpec, savePageSpec } from '@/gen-ui/spec/store
 import { webSpecStore } from '@/gen-ui/spec/store-web'
 import {
   MagicIcon,
-  PROVENANCE_LABEL,
-  SAMPLE_REQUIREMENT,
+  PROVENANCE_KEYS,
+  buildSampleRequirement,
   AREA_CLASS,
   generatedTableFromSpec,
   FieldLabel,
   copyTextFeedback,
   type PublishProvenance,
 } from './gen-ui-helpers'
+import { useTranslations } from 'next-intl'
 import { useAuth } from '@/hooks/use-auth'
 import { PageShell } from '@/components/common'
 import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 export default function GenUiAiPage() {
+  const tf = useTranslations('admin.genUiAi') as unknown as (
+    key: string,
+    values?: Record<string, string | number>,
+  ) => string
   const { user } = useAuth()
-  const actor = user?.nickname || user?.username || user?.email || '管理员'
-  const [requirement, setRequirement] = React.useState(SAMPLE_REQUIREMENT)
+  const actor = user?.nickname || user?.username || user?.email || tf('roleAdmin')
+  const [requirement, setRequirement] = React.useState(() => buildSampleRequirement((key) => tf(key)))
   const [tableHint, setTableHint] = React.useState(
     'sys_config(config_id:int, config_key:varchar, config_value:text, config_type:varchar, remark:varchar)',
   )
@@ -130,7 +135,7 @@ export default function GenUiAiPage() {
   )
 
   async function copyText(text: string, okText: string) {
-    setMessage(await copyTextFeedback(text, okText))
+    setMessage(await copyTextFeedback(text, okText, tf('copyFailed')))
   }
 
   /**
@@ -145,7 +150,7 @@ export default function GenUiAiPage() {
   async function loadExistingSpec(input?: { id?: string; variant?: SpecVariant }) {
     const id = (input?.id ?? existingSpecId).trim()
     const variant = input?.variant ?? loadVariant
-    const variantLabel = variant === 'draft' ? '草稿' : '已发布'
+    const variantLabel = variant === 'draft' ? tf('variantDraft') : tf('variantPublished')
     if (!id) {
       setMessage('先填一个 spec id，例如 ai.e2e_gen_widget')
       return
@@ -542,8 +547,8 @@ export default function GenUiAiPage() {
             className="font-[weight:inherit] h-9 rounded-md border border-line-container bg-transparent px-2 text-label"
             aria-label="加载版本"
           >
-            <option value="published">已发布</option>
-            <option value="draft">草稿</option>
+            <option value="published">{tf('variantPublished')}</option>
+            <option value="draft">{tf('variantDraft')}</option>
           </NativeSelect>
           <Button
             variant="outline"
@@ -751,7 +756,7 @@ export default function GenUiAiPage() {
 
         {parsed?.ok && (
           <p data-testid="gen-ui-ai-provenance" className="text-size-caption text-muted-foreground">
-            发布会记录：{PROVENANCE_LABEL[provenance.source]} · {actor}
+            {tf('publishRecord', { source: tf(PROVENANCE_KEYS[provenance.source]), actor })}
             {provenance.source !== 'manual' && provenance.model
               ? ` · 模型 ${provenance.model}`
               : ''}
