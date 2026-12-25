@@ -49,6 +49,7 @@ export interface WorkflowFilingTask {
   status: string
   taxAmount?: string | null
   paidAmount?: string | null
+  draftRef?: string | null
 }
 
 export interface FinanceWorkflowInput {
@@ -98,6 +99,8 @@ export interface FinanceWorkflowView {
   metrics: {
     activeTaxCount: number
     pendingTaskCount: number
+    currentTaskCount: number
+    currentDueDate: string | null
     overdueTaskCount: number
     acceptedTaskCount: number
     invoiceCount: number
@@ -113,6 +116,34 @@ export interface FinanceWorkflowView {
 
 function nonNegativeInt(value: number | null | undefined): number {
   return Number.isFinite(value) && Number(value) > 0 ? Math.floor(Number(value)) : 0
+}
+
+export interface ActionableFilingWindow<T> {
+  tasks: T[]
+  dueDate: string | null
+  laterCount: number
+}
+
+/**
+ * 纯函数：挑出「当前该处理」的申报任务。
+ * 规则：已提交/已受理的不再编表；逾期未办的全部纳入，再加最近一个未来截止日的那一组，
+ * 后续周期的任务只在到期前才会进入当前待办，避免把明年的一堆任务误算成本期欠办。
+ */
+export function selectActionableFilingTasks<T extends { status: string; dueDate: string }>(
+  tasks: T[],
+  today: string,
+): ActionableFilingWindow<T> {
+  const open = tasks.filter((t) => t.status !== 'submitted' && t.status !== 'accepted')
+  if (open.length === 0) return { tasks: [], dueDate: null, laterCount: 0 }
+  const nextDue =
+    open
+      .map((t) => t.dueDate)
+      .filter((d): d is string => typeof d === 'string' && d >= today)
+      .sort()[0] ?? null
+  const picked = nextDue
+    ? open.filter((t) => !t.dueDate || t.dueDate <= nextDue)
+    : open
+  return { tasks: picked, dueDate: nextDue, laterCount: open.length - picked.length }
 }
 
 function isPayableTask(task: WorkflowFilingTask): boolean {
@@ -133,9 +164,11 @@ export function buildFinanceWorkflow(input: FinanceWorkflowInput): FinanceWorkfl
 
   const tasks = input.tasks
   const acceptedTasks = tasks.filter((t) => t.status === 'accepted')
-  const pendingTasks = tasks.filter((t) => t.status !== 'accepted')
+  const filingWindow = selectActionableFilingTasks(tasks, input.today)
+  // 「本期待办」只算逾期未办 + 最近一个截止日的一组，不把后续周期任务算成当期欠办。
+  const pendingTasks = filingWindow.tasks
   const overdueTasks = pendingTasks.filter((t) => !!t.dueDate && t.dueDate < input.today)
-  const draftedTasks = tasks.filter((t) => t.status === 'computed' || t.status === 'drafted')
+  const draftedTasks = pendingTasks.filter((t) => t.status === 'computed' || t.status === 'drafted')
   const submittedTasks = tasks.filter((t) => t.status === 'submitted')
   const unpaidAccepted = acceptedTasks.filter(isPayableTask)
   const activeTaxTypes = activeProfiles.map((p) => taxTypeLabel(p.taxType))
@@ -222,16 +255,18 @@ export function buildFinanceWorkflow(input: FinanceWorkflowInput): FinanceWorkfl
         tasks.length === 0
           ? '当前还没有申报任务，先在税种核定里生成申报日历'
           : draftedTasks.length > 0
-            ? `已有 ${draftedTasks.length} 项申报表草稿，下一步核对数据是否完整`
+            ? `本期已有 ${draftedTasks.length} 项申报表草稿，可点「AI 生成草稿申报表」补齐其余待办，再核对数据是否完整`
             : pendingTasks.length > 0
-              ? `有 ${pendingTasks.length} 项待申报任务，先补齐数据再生成申报表`
-              : '当前申报任务已全部完成',
+              ? `本期有 ${pendingTasks.length} 项待申报任务${filingWindow.dueDate ? `（最近截止 ${filingWindow.dueDate}）` : ''}，可点「AI 生成草稿申报表」自动取数`
+              : '本期申报任务已全部完成',
       status:
         tasks.length === 0
           ? 'todo'
           : draftedTasks.length > 0 || acceptedTasks.length > 0 || submittedTasks.length > 0
             ? 'done'
-            : 'active',
+            : pendingTasks.length > 0
+              ? 'active'
+              : 'done',
       actionLabel: draftedTasks.length > 0 ? '查看申报表' : '去生成申报表',
       targetTab: 'tax',
     },
@@ -325,6 +360,8 @@ export function buildFinanceWorkflow(input: FinanceWorkflowInput): FinanceWorkfl
     metrics: {
       activeTaxCount: activeProfiles.length,
       pendingTaskCount: pendingTasks.length,
+      currentTaskCount: pendingTasks.length,
+      currentDueDate: filingWindow.dueDate,
       overdueTaskCount: overdueTasks.length,
       acceptedTaskCount: acceptedTasks.length,
       invoiceCount,
@@ -442,6 +479,7 @@ export async function getFinanceAiWorkflow(
       status: t.status,
       taxAmount: t.taxAmount,
       paidAmount: t.paidAmount,
+      draftRef: t.draftRef,
     })),
     ledgers,
     selectedLedger,
