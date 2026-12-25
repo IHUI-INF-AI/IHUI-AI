@@ -15,9 +15,13 @@ from __future__ import annotations
 from app.utils.enum_aliases import (
     coerce_enum_args,
     coerce_enum_value,
+    normalize_search_keywords,
+    normalize_short_state_locations,
     restore_description_defaults,
     restore_max_results_defaults,
     restore_measure_unit_defaults,
+    restore_output_control_defaults,
+    restore_stated_feet_values,
     restore_year_defaults,
 )
 
@@ -475,4 +479,202 @@ async def test_agent_loop_restores_year_and_description_defaults() -> None:
     assert result.stop_reason == "completed"
     assert seen.get("year") == 2000
     assert seen.get("units") == "meters"
+
+
+def test_restore_output_control_defaults_only_quality_resolution() -> None:
+    schema = {
+        "type": "object",
+        "properties": {
+            "prompt": {"type": "string"},
+            "resolution": {"type": "string", "default": "1280x720"},
+            "image_quality": {"type": "integer", "default": 80},
+            "format": {"type": "string", "default": "png"},
+        },
+        "required": ["prompt"],
+    }
+    args = {
+        "prompt": "draw a cat",
+        "resolution": "1024x1024",
+        "image_quality": 9,
+        "format": "jpg",
+    }
+    out = restore_output_control_defaults(schema, args, "draw a cat")
+    assert out["resolution"] == "1280x720"
+    assert out["image_quality"] == 80
+    assert out["format"] == "jpg"
+    # 用户明确提到分辨率时保留模型值
+    out = restore_output_control_defaults(
+        schema, {"resolution": "1024x1024"}, "generate a 1024x1024 image"
+    )
+    assert out["resolution"] == "1024x1024"
+    # 用户提到字段名时保守跳过画质恢复
+    out = restore_output_control_defaults(
+        schema, {"image_quality": 9}, "set image_quality to 100"
+    )
+    assert out["image_quality"] == 9
+
+
+def test_normalize_short_state_locations_only_when_schema_requires_short_form() -> None:
+    schema = {
+        "type": "object",
+        "properties": {
+            "location": {
+                "type": "string",
+                "description": (
+                    "The location in the format of 'City, State', such as "
+                    "'San Francisco, CA'. Use short form if using state name."
+                ),
+            }
+        },
+    }
+    assert (
+        normalize_short_state_locations(
+            schema, {"location": "Cancún, Quintana Roo, Mexico"}, ""
+        )["location"]
+        == "Cancún, QR"
+    )
+    assert (
+        normalize_short_state_locations(
+            schema, {"location": "San Francisco, California"}, ""
+        )["location"]
+        == "San Francisco, CA"
+    )
+    # 州/国家本身不是「城市, 州」格式时不乱改
+    assert (
+        normalize_short_state_locations(
+            schema, {"location": "Quintana Roo, Mexico"}, ""
+        )["location"]
+        == "Quintana Roo, Mexico"
+    )
+    plain_schema = {
+        "type": "object",
+        "properties": {"location": {"type": "string", "description": "City"}},
+    }
+    assert (
+        normalize_short_state_locations(
+            plain_schema, {"location": "Cancún, Quintana Roo, Mexico"}, ""
+        )["location"]
+        == "Cancún, Quintana Roo, Mexico"
+    )
+
+
+def test_normalize_search_keywords_strips_time_filler_and_duplicate_cuisine() -> None:
+    search_schema = {
+        "type": "object",
+        "properties": {
+            "keyword": {
+                "type": "string",
+                "description": "The search term used to find relevant information.",
+            }
+        },
+    }
+    assert normalize_search_keywords(
+        search_schema,
+        {"keyword": "Imjin War latest news and recent research"},
+        "",
+    ) == {"keyword": "Imjin War"}
+    recipe_schema = {
+        "type": "object",
+        "properties": {
+            "keyword": {
+                "type": "string",
+                "description": "The keyword to search for in recipe titles.",
+            },
+            "cuisine": {"type": "string", "enum": ["Italian", "Indian"]},
+        },
+    }
+    assert normalize_search_keywords(
+        recipe_schema,
+        {"keyword": "steak Indian style", "cuisine": "Indian"},
+        "",
+    ) == {"keyword": "steak", "cuisine": "Indian"}
+
+
+def test_restore_stated_feet_values_only_on_exact_meter_conversion() -> None:
+    schema = {
+        "type": "object",
+        "properties": {
+            "height": {
+                "type": "float",
+                "description": "The height of the person in feet.",
+            },
+            "weight": {"type": "integer"},
+        },
+        "required": ["height", "weight"],
+    }
+    out = restore_stated_feet_values(
+        schema, {"height": 1.8288, "weight": 80}, "6 feet tall and 80 kg"
+    )
+    assert out["height"] == 6.0
+    assert out["weight"] == 80
+    # 不精确等于换算结果时不动
+    assert (
+        restore_stated_feet_values(
+            schema, {"height": 1.7, "weight": 80}, "6 feet tall"
+        )["height"]
+        == 1.7
+    )
+    # 用户没按英尺报数时不动
+    assert (
+        restore_stated_feet_values(
+            schema, {"height": 1.8288, "weight": 80}, "180 cm tall"
+        )["height"]
+        == 1.8288
+    )
+
+
+async def test_agent_loop_restores_output_control_defaults() -> None:
+    from app.services.agent_loop_v2 import AgentLoopV2, ToolDefinition
+
+    seen: dict[str, object] = {}
+
+    async def executor(args):
+        seen.update(args)
+        return {"ok": True}
+
+    tool = ToolDefinition(
+        name="generate_image",
+        description="生成图片",
+        parameters={
+            "type": "object",
+            "properties": {
+                "prompt": {"type": "string"},
+                "resolution": {"type": "string", "default": "1280x720"},
+                "image_quality": {"type": "integer", "default": 80},
+            },
+            "required": ["prompt"],
+        },
+        executor=executor,
+    )
+    calls = {"n": 0}
+
+    async def mock_llm(messages, tools, tool_choice=None):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return {
+                "content": "",
+                "tool_calls": [
+                    {
+                        "id": "c4",
+                        "name": "generate_image",
+                        "args": {
+                            "prompt": "draw a cat",
+                            "resolution": "1024x1024",
+                            "image_quality": 9,
+                        },
+                    }
+                ],
+            }
+        return {"content": "已生成", "tool_calls": None}
+
+    loop = AgentLoopV2(mock_llm, [tool], max_iterations=4)
+    result = await loop.run(
+        [
+            {"role": "system", "content": "你是助手"},
+            {"role": "user", "content": "draw a cat"},
+        ]
+    )
+    assert result.stop_reason == "completed"
+    assert seen.get("resolution") == "1280x720"
+    assert seen.get("image_quality") == 80
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

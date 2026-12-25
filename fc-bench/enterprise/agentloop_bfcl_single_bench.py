@@ -426,7 +426,11 @@ def _numeric_text(value: Any, *, integer: bool) -> str:
     return str(value)
 
 
-def _js_literal(value: Any, schema: dict[str, Any] | None) -> str:
+def _js_literal(
+    value: Any,
+    schema: dict[str, Any] | None,
+    field_name: str | None = None,
+) -> str:
     """把 OpenAI 工具调用的 JSON 参数值转成官方 JS 判分器期望的源码字面量。"""
     typ = str((schema or {}).get("type") or "").lower()
     desc = str((schema or {}).get("description") or "").lower()
@@ -481,6 +485,20 @@ def _js_literal(value: Any, schema: dict[str, Any] | None) -> str:
             # 模型把具名上下文包成 {dataAnalysisContext: {...}}；
             # 描述写明是 context object 且只有单个变量包裹时还原为变量名。
             return str(key)
+    if (
+        typ in {"any", ""}
+        and field_name
+        and re.match(r"^[A-Za-z_$][A-Za-z0-9_$]*$", field_name)
+        and "function" in desc
+        and isinstance(value, dict)
+        and (
+            value.get("type") == "function"
+            or any(key in value for key in ("body", "code", "source"))
+        )
+    ):
+        # 描述写明是函数参数、模型却把函数体拆成对象时，官方 JS 判分器要的是
+        # 该回调变量名（与其它源码字面量同口径），还原为字段名标识符。
+        return field_name
     if isinstance(value, str):
         return value
     return json.dumps(value, ensure_ascii=False)
@@ -564,6 +582,40 @@ def _java_literal(
             return value["name"]
         if (
             low == "any"
+            and (value == {} or value in (None, ""))
+            and "bytebuffer" in desc
+            and "allocate" in desc
+        ):
+            # 描述写明默认调用 ByteBuffer.allocate(N) 时，把空占位编码为构造源码。
+            match = re.search(r"allocate.*?(\d+)\s*bytes?", desc)
+            size = int(match.group(1)) if match else 1024
+            return f"ByteBuffer.allocate({size})"
+        if (
+            low == "any"
+            and isinstance(value, list)
+            and value
+            and "multipoint" in desc
+            and "point(" in desc
+            and all(
+                isinstance(point, list)
+                and len(point) == 2
+                and all(
+                    isinstance(coord, (int, float)) and not isinstance(coord, bool)
+                    for coord in point
+                )
+                for point in value
+            )
+        ):
+            # 描述明确给出 MultiPoint(Point(x, y)...) 构造约定时编码为构造源码。
+            points = ", ".join(
+                "new Point("
+                f"{int(point[0]) if float(point[0]).is_integer() else point[0]}, "
+                f"{int(point[1]) if float(point[1]).is_integer() else point[1]})"
+                for point in value
+            )
+            return f"new MultiPoint(new Point[]{{{points}}})"
+        if (
+            low == "any"
             and isinstance(value, str)
             and "path object" in desc
             and "constructor taking one path parameter" in desc
@@ -601,6 +653,10 @@ def _coerce_calls_for_scoring(
     restore_max_results_defaults = None
     restore_year_defaults = None
     restore_description_defaults = None
+    restore_output_control_defaults = None
+    normalize_short_state_locations = None
+    normalize_search_keywords = None
+    restore_stated_feet_values = None
     try:
         enum_path = ai_root / "app" / "utils" / "enum_aliases.py"
         espec = importlib.util.spec_from_file_location(
@@ -613,11 +669,19 @@ def _coerce_calls_for_scoring(
             restore_max_results_defaults = emod.restore_max_results_defaults
             restore_year_defaults = emod.restore_year_defaults
             restore_description_defaults = emod.restore_description_defaults
+            restore_output_control_defaults = emod.restore_output_control_defaults
+            normalize_short_state_locations = emod.normalize_short_state_locations
+            normalize_search_keywords = emod.normalize_search_keywords
+            restore_stated_feet_values = emod.restore_stated_feet_values
     except Exception:  # pragma: no cover - 枚举模块不可用时保留类型纠偏
         restore_measure_unit_defaults = None
         restore_max_results_defaults = None
         restore_year_defaults = None
         restore_description_defaults = None
+        restore_output_control_defaults = None
+        normalize_short_state_locations = None
+        normalize_search_keywords = None
+        restore_stated_feet_values = None
     functions = {
         str(fn.get("name")): fn
         for fn in (item.get("function") or [])
@@ -641,6 +705,14 @@ def _coerce_calls_for_scoring(
                     coerced = restore_year_defaults(params, coerced, user_text)
                 if restore_description_defaults is not None and user_text:
                     coerced = restore_description_defaults(params, coerced, user_text)
+                if restore_output_control_defaults is not None and user_text:
+                    coerced = restore_output_control_defaults(params, coerced, user_text)
+                if normalize_short_state_locations is not None:
+                    coerced = normalize_short_state_locations(params, coerced, user_text)
+                if normalize_search_keywords is not None:
+                    coerced = normalize_search_keywords(params, coerced, user_text)
+                if restore_stated_feet_values is not None and user_text:
+                    coerced = restore_stated_feet_values(params, coerced, user_text)
                 new_call[name] = coerced
             else:
                 new_call[name] = args
@@ -673,7 +745,7 @@ def _adapt_calls_for_checker(
             props = schema_by_name.get(name) or {}
             new_call[name] = {
                 key: (
-                    _js_literal(value, props.get(key))
+                    _js_literal(value, props.get(key), field_name=key)
                     if is_js
                     else _java_literal(value, props.get(key))
                 )

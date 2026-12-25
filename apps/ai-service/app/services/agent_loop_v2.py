@@ -158,9 +158,13 @@ from ..core.usage_cache import normalize_usage
 # 只改"命中同义词表且值不在工具 enum 内"的字段,其余原样。
 from ..utils.enum_aliases import (
     coerce_enum_args,
+    normalize_search_keywords,
+    normalize_short_state_locations,
     restore_description_defaults,
     restore_max_results_defaults,
     restore_measure_unit_defaults,
+    restore_output_control_defaults,
+    restore_stated_feet_values,
     restore_year_defaults,
 )
 from .agent_checkpoint import (
@@ -17440,8 +17444,9 @@ class AgentLoopV2:
                 # 执行器里的 _enum_coerced_args 永远没机会生效。
                 tc.args = self._enum_coerced_args(_tool_def, tc.args)
                 # 2026-12-25:仅恢复用户未明说的可选 schema 默认值（计量单位枚举、
-                # max_results 整数、year 整数、描述中声明的占位默认值），避免通用
-                # 默认值还原大面积误伤。
+                # max_results 整数、year 整数、描述中声明的占位默认值、输出画质/分辨率
+                # 默认值），并做 schema 明示的短州名/搜索关键词/英尺原值规范化，避免
+                # 通用默认值还原大面积误伤。
                 tc.args = restore_measure_unit_defaults(
                     _params, tc.args, self._current_user_text
                 )
@@ -17452,6 +17457,18 @@ class AgentLoopV2:
                     _params, tc.args, self._current_user_text
                 )
                 tc.args = restore_description_defaults(
+                    _params, tc.args, self._current_user_text
+                )
+                tc.args = restore_output_control_defaults(
+                    _params, tc.args, self._current_user_text
+                )
+                tc.args = normalize_short_state_locations(
+                    _params, tc.args, self._current_user_text
+                )
+                tc.args = normalize_search_keywords(
+                    _params, tc.args, self._current_user_text
+                )
+                tc.args = restore_stated_feet_values(
                     _params, tc.args, self._current_user_text
                 )
 

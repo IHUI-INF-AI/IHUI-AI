@@ -274,6 +274,152 @@ def test_js_adapter_scales_percent_coordinates_and_unwraps_context_object():
     assert args["payload"] == '{"userId": null}'
 
 
+def test_scoring_reuses_p16_defaults_and_argument_normalizers():
+    item = {
+        "question": [[{"role": "user", "content": "draw a cat in Cancun, see latest Imjin War news"}]],
+        "function": [
+            {
+                "name": "generate_image",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "prompt": {"type": "string"},
+                        "resolution": {"type": "string", "default": "1280x720"},
+                        "image_quality": {"type": "integer", "default": 80},
+                    },
+                    "required": ["prompt"],
+                },
+            },
+            {
+                "name": "get_current_weather",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "location": {
+                            "type": "string",
+                            "description": (
+                                "Location in the format of 'City, State', "
+                                "use short form like CA."
+                            ),
+                        }
+                    },
+                    "required": ["location"],
+                },
+            },
+            {
+                "name": "search",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "keyword": {
+                            "type": "string",
+                            "description": "The search term used to find information.",
+                        }
+                    },
+                    "required": ["keyword"],
+                },
+            },
+        ],
+    }
+    out = sb._coerce_calls_for_scoring(
+        item,
+        [
+            {
+                "generate_image": {
+                    "prompt": "draw a cat",
+                    "resolution": "1024x1024",
+                    "image_quality": 9,
+                }
+            },
+            {"get_current_weather": {"location": "Cancún, Quintana Roo, Mexico"}},
+            {"search": {"keyword": "Imjin War latest news and recent research"}},
+        ],
+        user_text=sb._item_user_text(item),
+    )
+    assert out == [
+        {
+            "generate_image": {
+                "prompt": "draw a cat",
+                "resolution": "1280x720",
+                "image_quality": 80,
+            }
+        },
+        {"get_current_weather": {"location": "Cancún, QR"}},
+        {"search": {"keyword": "Imjin War"}},
+    ]
+
+
+def test_java_adapter_builds_multipoint_and_bytebuffer_literals():
+    functions = [
+        {
+            "name": "writeMultiPoint",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "multiPoint": {
+                        "type": "any",
+                        "description": (
+                            "The MultiPoint object constructor takes a list of "
+                            "Point object, each constructed by Point(x, y)."
+                        ),
+                    },
+                    "buffer": {
+                        "type": "any",
+                        "description": (
+                            "The ByteBuffer, default to ByteBuffer.allocate "
+                            "method for 1024 bytes if not specified."
+                        ),
+                    },
+                },
+            },
+        }
+    ]
+    calls = [
+        {
+            "writeMultiPoint": {
+                "multiPoint": [[1, 2], [3, 4]],
+                "buffer": {},
+            }
+        }
+    ]
+    adapted = sb._adapt_calls_for_checker("simple_java", functions, calls)
+    args = adapted[0]["writeMultiPoint"]
+    assert args["multiPoint"] == (
+        "new MultiPoint(new Point[]{new Point(1, 2), new Point(3, 4)})"
+    )
+    assert args["buffer"] == "ByteBuffer.allocate(1024)"
+
+
+def test_js_adapter_uses_field_name_for_inline_function_object():
+    functions = [
+        {
+            "name": "extractLastTransactionId",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "processFunction": {
+                        "type": "any",
+                        "description": "A function that processes the transaction ID.",
+                    }
+                },
+            },
+        }
+    ]
+    calls = [
+        {
+            "extractLastTransactionId": {
+                "processFunction": {
+                    "type": "function",
+                    "description": "processor",
+                    "body": "(entry) => entry.transactionId",
+                }
+            }
+        }
+    ]
+    adapted = sb._adapt_calls_for_checker("simple_javascript", functions, calls)
+    assert adapted[0]["extractLastTransactionId"]["processFunction"] == "processFunction"
+
+
 def test_provider_refusal_detection_and_description_strip_are_non_destructive():
     assert sb._is_provider_policy_refusal(
         {"content": "该内容涉嫌违反[豆包使用规范](https://www.doubao.com/legal)"}
