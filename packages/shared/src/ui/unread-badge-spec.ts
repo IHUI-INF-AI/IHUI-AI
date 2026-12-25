@@ -17,22 +17,28 @@
 export const UNREAD_BADGE_MAX_COUNT = 999
 
 /**
- * 角标视觉规格（头像右上角角标、头像菜单 trailing、Windows 任务栏 overlay 共用口径）。
+ * 角标视觉规格（Web 头像右上角角标、头像菜单 trailing、Windows 任务栏 overlay 唯一规格源）。
  *
- * 与 Rust `apps/desktop/src-tauri/src/lib.rs` 的 `BADGE_*` 常量逐项对齐，改这里必须同步
- * 改那边（`unread-badge-spec.test.ts` 有跨端锁）：
- * - `height/radius`：16px 基准画布、圆角 6px（= `h-4 rounded-md`）；
- * - `ringWidth`：外圈描边 1.5/16 —— 头像处 CSS 是 `ring-2 ring-background`（总视觉 20px），
- *   任务栏 16px 槽位收进后取 1.5px；颜色 `ring` = light 主题 `--color-background` #F5F5F5；
- * - `fontSize/fontWeight`：`text-badge` 10px / `font-semibold` 600（Rust 用 Segoe UI Bold +
- *   0.4/24 画布宽同色圆角描边复现 600 字重，纯 fill 的 GDI+ 字形比 WebView 细）；
- * - `red`：`red-500` #EF4444；`text`：#FFFFFF。
+ * `UnreadCountBadge` 直接消费本对象生成样式，不再在组件里另写一套 Tailwind 字面值；
+ * Rust 侧 `apps/desktop/src-tauri/src/lib.rs` 的 `BADGE_*` 常量按本表对齐
+ * （`unread-badge-spec.test.ts` 有跨端锁）：
+ * - `height/minWidth/paddingX`：16px 基准画布、最小宽 16px、左右 4px（= `h-4 min-w-4 px-1`）；
+ * - `radius`：6px（= `rounded-md`）；
+ * - `ringWidth`：外圈描边 2px（= 头像处 `ring-2 ring-background`，总视觉 20px）；
+ *   Windows 任务栏是固定 16px 槽位，Rust 按 20px→16px（×0.8）收进为 1.6/16，不另起规格；
+ * - `fontSize/lineHeight/fontWeight`：10px / 1 / 600（= `text-badge leading-none font-semibold`）；
+ *   Rust 用 Segoe UI Bold + 0.4/24 画布宽同色圆角描边复现 600 字重（纯 fill 的 GDI+ 字形更细）；
+ * - `red`：`red-500` #EF4444；`ring`：light 主题 `--color-background` 兜底色 #F5F5F5
+ *   （页面内优先读 CSS 变量，暗色主题自动跟随）；`text`：#FFFFFF。
  */
 export const UNREAD_BADGE_STYLE = {
   height: 16,
+  minWidth: 16,
+  paddingX: 4,
   radius: 6,
-  ringWidth: 1.5,
+  ringWidth: 2,
   fontSize: 10,
+  lineHeight: 1,
   fontWeight: 600,
   red: '#ef4444',
   ring: '#f5f5f5',
