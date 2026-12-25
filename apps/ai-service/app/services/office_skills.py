@@ -1776,7 +1776,19 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 if err:
                     return err
                 target_cells = [ws.cell(row=row, column=col)]
-            style_fields = ("bold", "italic", "font_color", "fill", "horizontal", "vertical", "wrap_text", "border", "number_format")
+            style_fields = (
+                "bold",
+                "italic",
+                "font_color",
+                "fill",
+                "horizontal",
+                "vertical",
+                "wrap_text",
+                "border",
+                "number_format",
+                "locked",
+                "formula_hidden",
+            )
             if not any(key in raw_op for key in style_fields):
                 return _error(
                     tool, "INVALID_INPUT", f"operations[{op_index}] 至少提供一个样式字段", operation=op_index
@@ -1791,7 +1803,7 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 fill_color, err = parse_hex_color(raw_op.get("fill"), "fill", op_index)
                 if err:
                     return err
-            for bool_field in ("bold", "italic", "wrap_text"):
+            for bool_field in ("bold", "italic", "wrap_text", "locked", "formula_hidden"):
                 if bool_field in raw_op and not isinstance(raw_op.get(bool_field), bool):
                     return _error(
                         tool,
@@ -1877,6 +1889,13 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     cell.border = copy(border)
                 if number_format:
                     cell.number_format = number_format
+                if "locked" in raw_op or "formula_hidden" in raw_op:
+                    cell_protection = copy(cell.protection)
+                    if "locked" in raw_op:
+                        cell_protection.locked = raw_op["locked"]
+                    if "formula_hidden" in raw_op:
+                        cell_protection.hidden = raw_op["formula_hidden"]
+                    cell.protection = cell_protection
         elif op in {"merge_cells", "unmerge_cells"}:
             ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
             if err:
@@ -2008,6 +2027,92 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 ws.sheet_view.showGridLines = raw_op["gridlines"]
             if zoom is not None:
                 ws.sheet_view.zoomScale = zoom
+        elif op == "set_tab_color":
+            ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
+            if err:
+                return err
+            if "color" not in raw_op:
+                return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 缺少 color", operation=op_index)
+            raw_color = raw_op.get("color")
+            if raw_color is None or _as_text(raw_color).strip().lower() in {"", "none"}:
+                ws.sheet_properties.tabColor = None
+            else:
+                tab_color, err = parse_hex_color(raw_color, "color", op_index)
+                if err:
+                    return err
+                ws.sheet_properties.tabColor = f"FF{tab_color}"
+        elif op == "set_sheet_protection":
+            ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
+            if err:
+                return err
+            protected = raw_op.get("protected", True)
+            if not isinstance(protected, bool):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 protected 必须是布尔值", operation=op_index
+                )
+            permission_fields = (
+                "format_cells",
+                "format_columns",
+                "format_rows",
+                "insert_columns",
+                "insert_rows",
+                "insert_hyperlinks",
+                "delete_columns",
+                "delete_rows",
+                "sort",
+                "auto_filter",
+                "select_locked_cells",
+                "select_unlocked_cells",
+            )
+            permissions: dict[str, bool] = {}
+            for field in permission_fields:
+                if raw_op.get(field) is not None:
+                    if not isinstance(raw_op.get(field), bool):
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 {field} 必须是布尔值",
+                            operation=op_index,
+                        )
+                    permissions[field] = raw_op.get(field)
+            password = ""
+            if raw_op.get("password") is not None:
+                if not isinstance(raw_op.get("password"), str):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 password 必须是文本", operation=op_index
+                    )
+                password = raw_op.get("password")
+                if len(password) > 100:
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 password 不能超过 100 字", operation=op_index
+                    )
+            from openpyxl.worksheet.protection import SheetProtection
+
+            if not protected:
+                ws.protection = SheetProtection(sheet=False)
+            else:
+                # openpyxl 的保护布尔含义是“该项被保护/禁止”，这里对外用更直觉的“允许动作”语义。
+                protection = SheetProtection(
+                    sheet=True,
+                    objects=False,
+                    scenarios=False,
+                    pivotTables=False,
+                    formatCells=not permissions.get("format_cells", False),
+                    formatColumns=not permissions.get("format_columns", False),
+                    formatRows=not permissions.get("format_rows", False),
+                    insertColumns=not permissions.get("insert_columns", False),
+                    insertRows=not permissions.get("insert_rows", False),
+                    insertHyperlinks=not permissions.get("insert_hyperlinks", False),
+                    deleteColumns=not permissions.get("delete_columns", False),
+                    deleteRows=not permissions.get("delete_rows", False),
+                    sort=not permissions.get("sort", False),
+                    autoFilter=not permissions.get("auto_filter", False),
+                    selectLockedCells=not permissions.get("select_locked_cells", True),
+                    selectUnlockedCells=not permissions.get("select_unlocked_cells", True),
+                )
+                if password:
+                    protection.set_password(password)
+                ws.protection = protection
         elif op == "set_hyperlink":
             ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
             if err:
@@ -5501,6 +5606,28 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 return err
             text = _as_text(raw_op.get("text"))
             slide.notes_slide.notes_text_frame.text = text
+        elif op == "set_slide_background":
+            from pptx.dml.color import RGBColor
+
+            slide, err = slide_at(raw_op.get("slide"), op_index)
+            if err:
+                return err
+            if "color" not in raw_op:
+                return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 缺少 color", operation=op_index)
+            raw_color = raw_op.get("color")
+            if raw_color is None or _as_text(raw_color).strip().lower() in {"", "none"}:
+                slide.background.fill.background()
+            else:
+                color_hex = _as_text(raw_color).strip().lstrip("#").upper()
+                if not re.fullmatch(r"[0-9A-F]{6}", color_hex):
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 color 必须是 6 位十六进制颜色或 none",
+                        operation=op_index,
+                    )
+                slide.background.fill.solid()
+                slide.background.fill.fore_color.rgb = RGBColor.from_string(color_hex)
         elif op == "add_textbox":
             from pptx.dml.color import RGBColor
             from pptx.enum.text import PP_ALIGN
@@ -6276,7 +6403,7 @@ def _excel_edit_tool() -> MCPTool:
         name=EXCEL_EDIT_TOOL,
         description=(
             "原地编辑已有 Excel(.xlsx/.xlsm)：先用 excel_read 读清工作表名与单元格，再用 operations 批次修改。"
-            "支持 set_cell（可带 number_format）、set_cell_style（cell 或 range，可设 bold/italic/font_color/fill/horizontal/vertical/wrap_text/border/border_color/number_format）、"
+            "支持 set_cell（可带 number_format）、set_cell_style（cell 或 range，可设 bold/italic/font_color/fill/horizontal/vertical/wrap_text/border/border_color/number_format/locked/formula_hidden）、"
             "set_range（A1:C3 二维 values）、clear_range（清空 contents 内容或 all 内容与格式）、"
             "fill_range（单行/单列按源单元格自动填充，公式自动平移引用）、fill_series（按 start/step 填数字序列）、"
             "sort_range（按 keys 多列排序，header 默认首行表头，列可写字母或表头名）、remove_duplicates（按 keys 去重保留首次出现）、"
@@ -6292,6 +6419,8 @@ def _excel_edit_tool() -> MCPTool:
             "merge_cells/unmerge_cells、set_column_width/set_row_height、"
             "set_freeze_panes（冻结窗格，cell 为空/none 取消）、set_auto_filter（自动筛选，range 为空取消）、"
             "set_sheet_view（gridlines 网格线显示、zoom 缩放 10-400）、"
+            "set_tab_color（工作表标签颜色，color 为空/none 清除）、"
+            "set_sheet_protection（protected 默认 true，可设 password 与允许动作 format_cells/format_columns/format_rows/insert_columns/insert_rows/insert_hyperlinks/delete_columns/delete_rows/sort/auto_filter/select_locked_cells/select_unlocked_cells，未列出的动作默认禁止；protected=false 取消保护）、"
             "insert_rows / delete_rows、insert_cols / delete_cols、rename_sheet、add_sheet、delete_sheet。"
             "字符串以 = 开头写成公式；插入/删除行列不会自动改写已有公式引用，涉及公式请随后 set_cell 更新。"
             "会直接改原文件（先写临时件再原子替换），属于高危写操作；不支持 .csv/.xls。"
@@ -6326,6 +6455,9 @@ def _excel_edit_tool() -> MCPTool:
                         "{op:'set_freeze_panes',sheet:'Sheet1',cell:'A2'},"
                         "{op:'set_auto_filter',sheet:'Sheet1',range:'A1:B3'},"
                         "{op:'set_sheet_view',sheet:'Sheet1',gridlines:false,zoom:120},"
+                        "{op:'set_tab_color',sheet:'Sheet1',color:'1F4E79'},"
+                        "{op:'set_sheet_protection',sheet:'Sheet1',protected:true,password:'1234',format_cells:true,auto_filter:true},"
+                        "{op:'set_cell_style',sheet:'Sheet1',cell:'B2',locked:false},"
                         "{op:'insert_rows',sheet:'Sheet1',row:3,amount:1},"
                         "{op:'delete_cols',sheet:'Sheet1',col:'D'},"
                         "{op:'add_sheet',name:'汇总'},{op:'rename_sheet',sheet:'Sheet1',new_name:'明细'},"
@@ -6480,6 +6612,7 @@ def _ppt_edit_tool() -> MCPTool:
             "支持 set_shape_text（文本框按换行分段，保留首段字体与原项目符号）、"
             "set_shape_style（文本框/形状设填充色、边框色与粗细、字体色/字号/加粗/斜体、水平与垂直对齐，颜色填 none 清除）、"
             "set_table_cell、set_notes、"
+            "set_slide_background（设置指定页纯色背景 color，填 none 清除）、"
             "add_textbox（在指定页新增文本框，可设位置/宽高/字号/加粗/颜色/对齐）、"
             "add_table（headers/rows 新增原生表格，可设位置/宽高，表头深色加粗）、"
             "add_image（本地 PNG/JPG 图片，可设位置/宽高/等比适配/alt 替代文字）、"
@@ -6498,6 +6631,7 @@ def _ppt_edit_tool() -> MCPTool:
                         "{op:'set_shape_style',slide:1,shape:4,fill:'1F4E79',line_color:'FFFFFF',line_width:1.5,font_color:'FFFFFF',font_size:24,bold:true,align:'center',vertical_align:'middle'},"
                         "{op:'set_table_cell',slide:1,shape:6,row:1,col:2,text:'新值'},"
                         "{op:'set_notes',slide:1,text:'讲稿备注'},"
+                        "{op:'set_slide_background',slide:1,color:'F7F9FC'},"
                         "{op:'add_textbox',slide:1,text:'补充说明',left:1,top:5,width:6,height:1.2,font_size:16,bold:true},"
                         "{op:'add_table',slide:1,headers:['项目','金额'],rows:[['课程',100],['资料',50]],left:0.6,top:4,width:8,height:1.4},"
                         "{op:'add_image',slide:1,image_path:'chart.png',left:9,top:4,width:3,alt:'销售趋势图'},"
