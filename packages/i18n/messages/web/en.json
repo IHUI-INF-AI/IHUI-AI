@@ -4565,7 +4565,10 @@
       "exportFeedback": "Feedback",
       "exportFeedbackPath": "Feedback Image",
       "exportCreator": "Creator",
-      "exportCreatedAt": "Created At"
+      "exportCreatedAt": "Created At",
+      "altImage": "Feedback image",
+      "altAttachment": "Feedback attachment",
+      "ariaDelete": "Delete feedback"
     },
     "help": {
       "colActions": "Actions",
@@ -5025,7 +5028,10 @@
       "subtitle": "Manage sidebar menu CRUD and hierarchy",
       "title": "Menu Management",
       "topMenu": "Top Menu",
-      "visible": "Visible"
+      "visible": "Visible",
+      "ariaEdit": "Edit menu",
+      "ariaAddChild": "Add submenu",
+      "ariaDelete": "Delete menu"
     },
     "menuPermission": {
       "approve": "Approve",
@@ -5632,7 +5638,10 @@
       "unpublish": "Unpublish",
       "unpublishSuccess": "Unpublished",
       "unpublished": "Unpublished",
-      "updateSuccess": "Updated successfully"
+      "updateSuccess": "Updated successfully",
+      "categoryTreeTitle": "Product Category Tree",
+      "categoryTreeSubtitle": "View products, prices and listing status by parent-child hierarchy; create, edit and delete in Product Management.",
+      "categoryTreeLoadFailed": "Failed to load category tree"
     },
     "roles": {
       "actions": "Actions",
@@ -12665,6 +12674,11 @@
       "subtitle": "Manage classification types for member companies",
       "back": "Back to company list",
       "create": "New type"
+    },
+    "themeLayout": {
+      "title": "Theme Management",
+      "current": "Current theme: {name}",
+      "unset": "Not set"
     }
   },
   "connectors": {
@@ -17865,7 +17879,9 @@
           "music": "Music",
           "palette": "Art",
           "video": "Video"
-        }
+        },
+        "sitesLoadFailed": "Failed to load AI news sites",
+        "retry": "Retry"
       }
     },
     "title": "AI World",

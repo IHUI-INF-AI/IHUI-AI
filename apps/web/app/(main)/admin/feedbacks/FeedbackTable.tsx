@@ -87,7 +87,7 @@ export function FeedbackTable({
       title: t('image'),
       render: (fb) =>
         fb.filePath ? (
-          <img src={fb.filePath} alt="反馈图片" className="h-10 w-10 rounded object-cover" />
+          <img src={fb.filePath} alt={t('altImage')} className="h-10 w-10 rounded object-cover" />
         ) : (
           <span className="text-label text-muted-foreground">-</span>
         ),
@@ -132,7 +132,7 @@ export function FeedbackTable({
         fb.feedbackPath ? (
           <img
             src={fb.feedbackPath}
-            alt={fb.feedback?.slice(0, 30) || '反馈附件'}
+            alt={fb.feedback?.slice(0, 30) || t('altAttachment')}
             className="h-10 w-10 rounded object-cover"
           />
         ) : (
@@ -165,7 +165,7 @@ export function FeedbackTable({
           </Button>
           <HasPermi code="ai:userfeedback:remove">
             <RowDeleteButton
-              aria-label="删除反馈"
+              aria-label={t('ariaDelete')}
               size="sm"
               variant="ghost"
               className="text-destructive"

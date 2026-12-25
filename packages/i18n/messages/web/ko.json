@@ -4595,7 +4595,10 @@
       "exportFeedback": "피드백",
       "exportFeedbackPath": "피드백 이미지",
       "exportCreator": "작성자",
-      "exportCreatedAt": "생성일시"
+      "exportCreatedAt": "생성일시",
+      "altImage": "피드백 이미지",
+      "altAttachment": "피드백 첨부 파일",
+      "ariaDelete": "피드백 삭제"
     },
     "help": {
       "colActions": "작업",
@@ -5055,7 +5058,10 @@
       "subtitle": "관리자 사이드바 메뉴 CRUD 및 계층 관리",
       "title": "메뉴 관리",
       "topMenu": "최상위 메뉴",
-      "visible": "표시"
+      "visible": "표시",
+      "ariaEdit": "메뉴 편집",
+      "ariaAddChild": "하위 메뉴 추가",
+      "ariaDelete": "메뉴 삭제"
     },
     "menuPermission": {
       "approve": "승인",
@@ -5662,7 +5668,10 @@
       "unpublish": "게시 중단",
       "unpublishSuccess": "게시 중단",
       "unpublished": "미발행",
-      "updateSuccess": "업데이트성공"
+      "updateSuccess": "업데이트성공",
+      "categoryTreeTitle": "상품 분류 트리",
+      "categoryTreeSubtitle": "부모-자식 계층으로 상품, 가격, 판매 상태를 확인합니다. 추가, 수정, 삭제는 상품 관리에서 합니다.",
+      "categoryTreeLoadFailed": "분류 트리를 불러오지 못했습니다"
     },
     "roles": {
       "actions": "작업",
@@ -12695,6 +12704,11 @@
       "subtitle": "회원 회사의 분류 유형을 관리",
       "back": "회사 목록으로 돌아가기",
       "create": "새 유형"
+    },
+    "themeLayout": {
+      "title": "테마 관리",
+      "current": "현재 테마: {name}",
+      "unset": "설정되지 않음"
     }
   },
   "connectors": {
@@ -17895,7 +17909,9 @@
           "music": "음악",
           "palette": "그림",
           "video": "영상"
-        }
+        },
+        "sitesLoadFailed": "AI 뉴스 사이트를 불러오지 못했습니다",
+        "retry": "다시 시도"
       }
     },
     "title": "AI 월드",

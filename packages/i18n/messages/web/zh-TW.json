@@ -4866,7 +4866,10 @@
       "exportFeedback": "回饋",
       "exportFeedbackPath": "回饋圖片",
       "exportCreator": "建立人",
-      "exportCreatedAt": "建立時間"
+      "exportCreatedAt": "建立時間",
+      "altImage": "回饋圖片",
+      "altAttachment": "回饋附件",
+      "ariaDelete": "刪除回饋"
     },
     "help": {
       "colActions": "操作",
@@ -5326,7 +5329,10 @@
       "subtitle": "管理後臺側邊欄菜單的增刪改查與層級關系",
       "title": "菜單管理",
       "topMenu": "頂級菜單",
-      "visible": "顯示"
+      "visible": "顯示",
+      "ariaEdit": "編輯選單",
+      "ariaAddChild": "新增子選單",
+      "ariaDelete": "刪除選單"
     },
     "menuPermission": {
       "approve": "通過",
@@ -5933,7 +5939,10 @@
       "unpublish": "下架",
       "unpublishSuccess": "已下架",
       "unpublished": "未發布",
-      "updateSuccess": "更新成功"
+      "updateSuccess": "更新成功",
+      "categoryTreeTitle": "商品分類樹",
+      "categoryTreeSubtitle": "依父子層級檢視產品、價格與上架狀態；新增修改刪除仍在產品管理。",
+      "categoryTreeLoadFailed": "分類樹載入失敗"
     },
     "roles": {
       "actions": "操作",
@@ -12665,6 +12674,11 @@
       "subtitle": "管理會員公司的分類類型",
       "back": "返回公司列表",
       "create": "新建類型"
+    },
+    "themeLayout": {
+      "title": "主題管理",
+      "current": "目前主題: {name}",
+      "unset": "未設定"
     }
   },
   "connectors": {
@@ -17865,7 +17879,9 @@
           "music": "音樂",
           "palette": "繪畫",
           "video": "影片"
-        }
+        },
+        "sitesLoadFailed": "AI 資訊站點載入失敗",
+        "retry": "重試"
       }
     },
     "title": "AI 世界",
