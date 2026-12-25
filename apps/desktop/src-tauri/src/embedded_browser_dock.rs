@@ -16002,27 +16002,34 @@ fn install_dock_accelerator(
                     return Ok(());
                 }
                 // 记住"谁开的这个窗口"：新标签建好后要给它注入代理 opener。
-                {
+                let fallback_container = active_container_id(&app_new);
+                let opener_container = {
                     let mut s = state(&app_new);
                     s.pending_openers.retain(|(u, _)| u != &uri);
                     s.pending_openers.push((uri.clone(), tab_id));
                     if s.pending_openers.len() > 16 {
                         s.pending_openers.remove(0);
                     }
-                }
+                    popup_target_container_for(&s.tabs, tab_id, &fallback_container)
+                };
                 // 不再交给前端去建标签：前端遇到同站点标签会"复用导航"，弹窗关系就丢了。
                 // 这里由宿主自己建标签（异步，绕开 COM 回调线程不能 add_child 的限制），
                 // 建完立刻绑定 opener。标签栏由 new_tab 内部的 tabs 事件同步。
                 let app_spawn = app_new.clone();
                 let uri_spawn = uri.clone();
+                let container_spawn = opener_container.clone();
                 tauri::async_runtime::spawn(async move {
-                    if let Err(e) = new_tab(&app_spawn, Some(uri_spawn.clone())) {
+                    if let Err(e) = new_tab_in_container(
+                        &app_spawn,
+                        Some(uri_spawn.clone()),
+                        Some(container_spawn.clone()),
+                    ) {
                         log::warn!(
-                            "[embedded-browser-dock] 弹窗开标签失败 opener={tab_id} url={uri_spawn}: {e}"
+                            "[embedded-browser-dock] 弹窗开标签失败 opener={tab_id} container={container_spawn} url={uri_spawn}: {e}"
                         );
                     } else {
                         log::info!(
-                            "[embedded-browser-dock] 弹窗已开为标签 opener={tab_id} url={uri_spawn}"
+                            "[embedded-browser-dock] 弹窗已开为标签 opener={tab_id} container={container_spawn} url={uri_spawn}"
                         );
                     }
                 });
@@ -17610,16 +17617,25 @@ pub async fn open_link(app: AppHandle, url: String) -> Result<Value, String> {
     Ok(state_value)
 }
 
+/// 第 104 批：弹窗目标标签应继承发起标签的身份容器：WebView2 `NewWindowRequested`
+/// （`<a target="_blank">` 等原生通道）与页面脚本 `window.open` 通道必须共用这一规则，
+/// 不能落到当前选中容器，否则多容器并存时弹窗会带着另一套指纹和登录态打开。
+fn popup_target_container_for(tabs: &[DockTab], opener_id: u64, fallback: &str) -> String {
+    tabs.iter()
+        .find(|t| t.id == opener_id)
+        .map(|t| t.container.trim())
+        .filter(|c| !c.is_empty())
+        .map(str::to_string)
+        .unwrap_or_else(|| fallback.to_string())
+}
+
 /// 页面 `window.open` 出来的弹窗标签：建标签，并把 opener / 窗口 key 绑上。
 fn new_popup_tab(app: &AppHandle, url: String, parent: u64, key: String) -> Result<u64, String> {
     // 弹窗属于发起页所在的同一身份容器，否则 SSO 弹窗里的登录态回不到主标签。
+    let fallback_container = active_container_id(app);
     let parent_container = {
         let s = state(app);
-        s.tabs
-            .iter()
-            .find(|t| t.id == parent)
-            .map(|t| t.container.clone())
-            .unwrap_or_else(|| active_container_id(app))
+        popup_target_container_for(&s.tabs, parent, &fallback_container)
     };
     let (_value, id) = new_tab_with_id_container(app, Some(url), Some(parent_container))?;
     {
@@ -22448,6 +22464,26 @@ mod tests {
         let gen = arm_service_worker_watch(987654);
         assert!(service_worker_watch_alive(987654, gen));
         assert!(!service_worker_watch_alive(987654, gen.saturating_sub(1)));
+    }
+
+    #[test]
+    fn popup_target_container_inherits_opener_tab_not_active() {
+        let tab = |id: u64, container: &str| DockTab {
+            id,
+            url: String::new(),
+            title: String::new(),
+            active: false,
+            favicon: String::new(),
+            muted: false,
+            pinned: false,
+            discarded: false,
+            container: container.to_string(),
+            background: false,
+        };
+        let tabs = vec![tab(1, "default"), tab(2, "mac-de"), tab(3, "   ")];
+        assert_eq!(popup_target_container_for(&tabs, 2, "default"), "mac-de");
+        assert_eq!(popup_target_container_for(&tabs, 3, "default"), "default");
+        assert_eq!(popup_target_container_for(&tabs, 99, "default"), "default");
     }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
