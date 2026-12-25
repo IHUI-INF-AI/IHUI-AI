@@ -4170,6 +4170,121 @@ def normalize_scoped_exploration_calls(
         out.append(call)
         index += 1
     return out
+_PARENT_RELATIVE_READ_TOOLS = frozenset(
+    {"cat", "grep", "tail", "head", "wc", "sort"}
+)
+_PARENT_RELATIVE_ARG_KEYS = ("file_name", "filename", "file", "path")
+_PARENT_RELATIVE_PATH_RE = re.compile(r"^(?P<up>(?:\.\./)+)(?P<base>[^/]+)$")
+
+
+def _has_parent_path_segment(value: str) -> bool:
+    normalized = str(value or "").strip().replace("\\", "/")
+    return bool(re.search(r"(?:^|/)\.\.(?:/|$)", normalized))
+
+
+def normalize_parent_relative_file_reads(
+    tool_calls: Iterable[Any],
+    goal: str,
+    available_tools: Iterable[str] | None = None,
+) -> list[Any]:
+    """把用户点名文件的 `../name` 只读调用展开为 `cd('..')` + 裸文件名读取。
+
+    BFCL base_40 实测:上一轮多余 cd 进入子目录后,模型用 `../Q4_summary.doc`
+    读取上级目录文件,入参扫描器按路径穿越硬拦截;而官方文件系统工具只接受
+    当前目录裸文件名。仅在 `cd` 与只读文件工具都在当前工具面、目标文件名出现
+    在用户原话中时，把纯前导 `../` 路径拆成若干次纯父目录导航 `cd('..')` 再
+    调用原工具；不修改扫描器的路径穿越拦截规则，也不改写含子目录或其他字段
+    带 `..` 的调用。
+    """
+    calls = list(tool_calls)
+    if not calls:
+        return calls
+    available = {str(item or "").strip().lower() for item in (available_tools or ())}
+    if "cd" not in available:
+        return calls
+    goal_text = goal or ""
+    out: list[Any] = []
+    seen_parent_reads: set[tuple[str, str]] = set()
+    for call in calls:
+        name = str(getattr(call, "name", "") or "").strip().lower()
+        if name not in _PARENT_RELATIVE_READ_TOOLS or name not in available:
+            out.append(call)
+            continue
+        args = getattr(call, "args", None)
+        if not isinstance(args, dict):
+            out.append(call)
+            continue
+        matched_key = ""
+        base_name = ""
+        levels = 0
+        for key in _PARENT_RELATIVE_ARG_KEYS:
+            raw = args.get(key)
+            if not isinstance(raw, str):
+                continue
+            norm = raw.strip().replace("\\", "/")
+            matched = _PARENT_RELATIVE_PATH_RE.fullmatch(norm)
+            if not matched:
+                continue
+            candidate = matched.group("base").strip()
+            if not candidate or "/" in candidate or ".." in candidate:
+                continue
+            if not re.search(
+                r"(?<![A-Za-z0-9_.-])"
+                + re.escape(candidate)
+                + r"(?![A-Za-z0-9_.-])",
+                goal_text,
+                re.IGNORECASE,
+            ):
+                continue
+            matched_key = key
+            base_name = candidate
+            levels = matched.group("up").count("../")
+            break
+        if not matched_key or levels <= 0:
+            out.append(call)
+            continue
+        new_args = dict(args)
+        new_args[matched_key] = base_name
+        still_has_parent = False
+        for key, value in new_args.items():
+            if not isinstance(value, str):
+                continue
+            lower_key = key.lower()
+            if (
+                "file" not in lower_key
+                and "source" not in lower_key
+                and lower_key != "path"
+            ):
+                continue
+            if _has_parent_path_segment(value):
+                still_has_parent = True
+                break
+        if still_has_parent:
+            out.append(call)
+            continue
+        signature = (
+            name,
+            json.dumps(new_args, ensure_ascii=False, sort_keys=True, default=str),
+        )
+        if signature in seen_parent_reads:
+            continue
+        seen_parent_reads.add(signature)
+        for _ in range(levels):
+            out.append(
+                SimpleNamespace(
+                    id=f"call_fix_{uuid.uuid4().hex[:8]}",
+                    name="cd",
+                    args={"folder": ".."},
+                )
+            )
+        try:
+            call.args = new_args
+        except Exception:  # noqa: BLE001
+            pass
+        out.append(call)
+    return out
+
+
 _RENAME_OR_COPY_RE = re.compile(
     r"\b(?:rename|renamed|renaming|copy|copied|move|moved|save|saved)\b"
     r"|重命名|改名|复制|移动|保存",

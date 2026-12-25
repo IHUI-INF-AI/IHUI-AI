@@ -19,6 +19,7 @@ from app.services.multi_action_guard import (
     is_write_intent_goal,
     normalize_content_fidelity,
     normalize_misc_arg_fidelity,
+    normalize_parent_relative_file_reads,
     normalize_sort_intent,
     normalize_target_name_fidelity,
     normalize_travel_airport_codes,
@@ -1019,6 +1020,59 @@ def test_misc_args_cd_to_initial_working_directory_becomes_current_dir() -> None
         calls2, "count lines", {}, current_folder="documents", initial_folder="temp"
     )
     assert normalized2[0].args["folder"] == "temp"
+
+
+def test_parent_relative_read_expands_to_cd_then_bare_file() -> None:
+    calls = [
+        SimpleNamespace(
+            id="call_tail",
+            name="tail",
+            args={"file_name": "../Q4_summary.doc", "lines": 10},
+        )
+    ]
+    normalized = normalize_parent_relative_file_reads(
+        calls,
+        "Reveal the last lines of 'Q4_summary.doc' so we can ascertain how "
+        "the report wraps up.",
+        {"cd", "tail"},
+    )
+    assert [(call.name, call.args) for call in normalized] == [
+        ("cd", {"folder": ".."}),
+        ("tail", {"file_name": "Q4_summary.doc", "lines": 10}),
+    ]
+
+
+def test_parent_relative_read_keeps_non_goal_file_and_nested_path_untouched() -> None:
+    calls = [
+        SimpleNamespace(
+            id="call_tail_other",
+            name="tail",
+            args={"file_name": "../secret.txt", "lines": 10},
+        ),
+        SimpleNamespace(
+            id="call_tail_nested",
+            name="tail",
+            args={"file_name": "../Documents/Q4_summary.doc", "lines": 10},
+        ),
+    ]
+    normalized = normalize_parent_relative_file_reads(
+        calls,
+        "Reveal the last lines of 'Q4_summary.doc'.",
+        {"cd", "tail"},
+    )
+    assert normalized == calls
+
+
+def test_remember_file_focus_parent_nav_updates_current_folder() -> None:
+    loop = AgentLoopV2.__new__(AgentLoopV2)
+    loop._cwd_parts = []
+    loop._current_folder = ""
+    loop._focus_folders = []
+    loop._remember_file_focus("cd", {"folder": "Documents"})
+    loop._remember_file_focus("cd", {"folder": "Reports"})
+    loop._remember_file_focus("cd", {"folder": ".."})
+    assert loop._current_folder == "Documents"
+    assert loop._focus_folders == ["Documents", "Reports"]
 
 
 def test_ungrounded_echo_for_new_empty_file_converts_to_touch() -> None:
