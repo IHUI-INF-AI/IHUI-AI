@@ -405,7 +405,7 @@ const styles = StyleSheet.create({
     right: 6,
     top: 3,
     height: 1,
-    borderRadius: 1,
+    borderRadius: rnRadiusFor.tiny,
     backgroundColor: ELECTRIC_RAIL_PALETTE.gloss,
   },
   sweep: {

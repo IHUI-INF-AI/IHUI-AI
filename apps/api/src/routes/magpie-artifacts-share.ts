@@ -187,11 +187,11 @@ function accessRequestReply(reply: FastifyReply, shareId: string, shareUrl: stri
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Shared page</title>
 <style>body{margin:0;display:grid;place-items:center;min-height:100vh;font:15px/1.5 system-ui,sans-serif;background:#f5f5f5;color:#111}
-main{width:min(420px,92vw);background:#fff;border:1px solid #ddd;border-radius:12px;padding:24px}
+main{width:min(420px,92vw);background:#fff;border:1px solid #ddd;border-radius:var(--radius-xl,12px);padding:24px}
 h1{font-size:18px;margin:0 0 8px}h2{font-size:15px;margin:0 0 8px}p{margin:0 0 16px;color:#555}
 hr{border:0;border-top:1px solid #eee;margin:20px 0}
-label{display:block;font-size:13px;margin:12px 0 4px}input,textarea{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #ccc;border-radius:8px;font:inherit}
-button{margin-top:16px;width:100%;padding:10px;border:0;border-radius:8px;background:#111;color:#fff;font:inherit;cursor:pointer}
+label{display:block;font-size:13px;margin:12px 0 4px}input,textarea{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #ccc;border-radius:var(--radius-lg,8px);font:inherit}
+button{margin-top:16px;width:100%;padding:10px;border:0;border-radius:var(--radius-lg,8px);background:#111;color:#fff;font:inherit;cursor:pointer}
 button:disabled{opacity:.5}#msg,#emsg{margin-top:12px;font-size:13px;color:#555}#cf{display:none}</style></head>
 <body><main><h1>Shared page</h1><p>This shared artifact needs an invite link or the owner's approval.</p>
 <form id="f"><label for="name">Your name</label><input id="name" name="name" maxlength="80" required>
@@ -280,7 +280,7 @@ function shareOembed(
 ): Record<string, unknown> {
   const url = share.url.replace(/\/+$/, '')
   const embedUrl = `${url}/?embed=1`
-  const iframe = `<iframe src="${escapeHtmlAttr(embedUrl)}" width="960" height="640" style="border:0;border-radius:12px;max-width:100%" loading="lazy" allowfullscreen title="${escapeHtmlAttr(title)}"></iframe>`
+  const iframe = `<iframe src="${escapeHtmlAttr(embedUrl)}" width="960" height="640" style="border:0;border-radius:var(--radius-xl,12px);max-width:100%" loading="lazy" allowfullscreen title="${escapeHtmlAttr(title)}"></iframe>`
   let origin = url
   try {
     origin = new URL(url).origin

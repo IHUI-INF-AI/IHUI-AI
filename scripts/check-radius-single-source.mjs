@@ -358,6 +358,21 @@ const OUT_OF_SCOPE = [
     why: '一键部署辅助静态页:独立于 8 端应用,不参与 pnpm workspace 构建、不进发布 UI,页面自带 :root 色值表但没有 tokens.css 的 --radius-* 变量可解析;圆角只影响这两张部署说明页自身。登记于 2026-12-06(判据 C 报出 connect.html 7 处、start.html 10 处)',
     bExempt: true,
   },
+  {
+    re: /^apps\/api\/src\/services\/wechat-hub\/personal-card\.ts$/,
+    why: '微信个人名片分享图 SVG(1080×1350 成图画布):rx 是成图比例定制的卡片绘制值,不是端内应用界面圆角;内容产物同 ai-service 内容渲染分支口径。登记于 2026-12-25(实读 12 处 rx=26/28/34/40)',
+    bExempt: true,
+  },
+  {
+    re: /^apps\/desktop\/src-tauri\/shell\/[^/]+\.html$/,
+    why: 'Tauri 桌面端独立原生窗口壳页面(屏幕标注/光标/HUD/设置/统计):各自内联静态 CSS、不加载端内 tokens.css,圆角服务于独立悬浮小窗,不属于 8 端应用页面 UI;纳入档位扫描会把悬浮胶囊/状态点误当端内容器。登记于 2026-12-25(判据 C 实报 5 个壳文件)',
+    bExempt: true,
+  },
+  {
+    re: /^apps\/desktop\/src-tauri\/resources\/ihui-agent-tools\.js$/,
+    why: '桌面端内置浏览器 WebView2 注入脚本(AI 定位与页面动作辅助层):只生成临时高亮框/标签的注入 DOM,不加载端内 tokens.css、不属于 8 端应用界面。登记于 2026-12-25(判据 C 实报 2 处内联边框半径)',
+    bExempt: true,
+  },
 ]
 
 const RADIUS_TOKEN_RE =
@@ -744,9 +759,23 @@ export function scanText(rel, text, table) {
     //   静态 .svg 资产里没有 JS/CSS 变量通道,故只要求「取值等于档位」或带 radius-exempt 标记;
     //   JSX 内联 SVG 可以引用档位,按 rnRadius.<step> 要求。
     const staticSvg = /\.svg$/i.test(rel)
+    // SVG `<ellipse>` 的 rx/ry 是椭圆的两条半轴长度，不是圆角矩形转角：
+    // 把它们当圆角档位改小会把椭圆轮廓压扁，甚至与 ry 不等破坏图形本身。
+    const isEllipseAxisAt = (lineIdx, col) => {
+      const head = lines
+        .slice(Math.max(0, lineIdx - 12), lineIdx)
+        .concat(line.slice(0, col))
+        .join('\n')
+      const lt = head.lastIndexOf('<')
+      if (lt < 0) return false
+      if (head.lastIndexOf('>') > lt) return false
+      const tag = /^<([A-Za-z][\w.:-]*)/.exec(head.slice(lt))
+      return tag?.[1]?.toLowerCase() === 'ellipse'
+    }
     const reRx = /\b(rx|ry)\s*=\s*"([0-9.]+)(px)?"|\b(rx|ry)\s*=\s*\{\s*([0-9.]+)\s*\}/g
     let r5
     while ((r5 = reRx.exec(line))) {
+      if (isEllipseAxisAt(i, r5.index)) continue
       // 分支 1(rx="8")命中组 2;分支 2(rx={8})命中组 5 —— 下标取错会算出 NaN
       const raw = r5[2] ?? r5[5]
       const px = Number(raw)
@@ -1354,6 +1383,18 @@ async function selfTest() {
       f: 'apps/web/src/a.tsx',
       s: '<rect rx="8" ry="8" />',
       red: true,
+    },
+    {
+      name: 'B5 ellipse 的 rx/ry 是椭圆半轴而非圆角，不得误判',
+      f: 'apps/web/src/a.tsx',
+      s: '<ellipse cx="50" cy="50" rx="49" ry="49" />',
+      red: false,
+    },
+    {
+      name: 'B5 多行 JSX ellipse 的 rx/ry 仍不得误判',
+      f: 'apps/web/src/a.tsx',
+      s: '<ellipse\n  cx="12"\n  cy="10"\n  rx="10"\n  ry="3.2"\n  fill="#fff"\n/>',
+      red: false,
     },
     {
       name: 'B2 常量名不含 RADIUS 也要拦(BAR_RX 形态)',
