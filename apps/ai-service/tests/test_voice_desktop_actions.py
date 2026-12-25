@@ -1410,6 +1410,8 @@ def test_desktop_screen_view_command_only_matches_multi_screen_view_requests() -
         "看看两块显示器",
         "把每个屏幕都看一下",
         "看看多屏",
+        "看两块屏幕",
+        "同时看看我的两块屏幕",
     ):
         assert voice_desktop_actions.desktop_screen_view_command(text) == "all", text
     for text in (
@@ -1420,6 +1422,10 @@ def test_desktop_screen_view_command_only_matches_multi_screen_view_requests() -
         "同时看两块屏并点击确定",
         "把所有屏幕都截屏",
         "把记事本最小化",
+        "刚才你看到两块屏幕上分别显示了什么",
+        "刚才两块屏幕分别显示什么",
+        "帮我看看刚才两块屏幕显示什么",
+        "刚才后台收到的第1帧和第2帧分别显示了什么",
     ):
         assert voice_desktop_actions.desktop_screen_view_command(text) is None, text
 
@@ -1831,4 +1837,79 @@ def test_ws_screen_frame_visual_summary_enters_next_turn_context(monkeypatch) ->
         time.sleep(0.25)
         turn = _send_text_collect(ws, "这个页面上写了什么")
         assert "连续看屏最新画面：第2块屏：记事本里刚打完一行待办" in direct_calls[-1]["screen_context"]
+        assert turn and any(e.get("type") == "final" for e in turn)
+
+
+def test_ws_screen_frame_recall_question_uses_live_summary_without_rescreenshot(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    app = FastAPI()
+    app.include_router(voice_stream.router, prefix="/api")
+    monkeypatch.setattr(voice_stream, "verify_access_token", lambda _t: {"userId": _USER, "roleId": 1})
+    monkeypatch.setattr(voice_desktop_actions, "SCREEN_WATCH_INTERVAL_S", 0.05)
+    _capture_watchers(monkeypatch)
+    direct_calls: list[dict] = []
+    rescreenshot_calls: list[str] = []
+    vision_replies = iter(["记事本里刚打完一行待办", "浏览器打开了项目文档"])
+
+    async def fake_screen(_user_id: str) -> str:
+        return "前台窗口：「记事本」（应用：记事本）"
+
+    async def fake_vision(_arguments: dict) -> dict:
+        return {"ok": True, "analysis": next(vision_replies)}
+
+    async def fake_screen_view(_user_id: str) -> str:
+        rescreenshot_calls.append(_user_id)
+        return "不应该重新截屏"
+
+    async def fake_direct(_thread_id: str, text: str, _user_id: str, _role_id: int, screen_context: str = ""):
+        direct_calls.append({"text": text, "screen_context": screen_context})
+        yield "第1块屏记事本、第2块屏浏览器。"
+
+    async def _fake_stt(_wav: bytes, _language):
+        return "你好"
+
+    async def _fake_tts(_text: str, _voice: str) -> bytes:
+        return b"ID3-fake-mp3"
+
+    async def _fake_thread(_u: str, _r: int) -> str:
+        return "th_voice_frame_recall"
+
+    monkeypatch.setattr(voice_stream, "_stt", _fake_stt)
+    monkeypatch.setattr(voice_stream, "_tts", _fake_tts)
+    monkeypatch.setattr(voice_stream, "_new_thread", _fake_thread)
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_screen)
+    monkeypatch.setattr(voice_desktop_actions, "run_desktop_screen_view", fake_screen_view)
+    monkeypatch.setattr(voice_stream, "_direct_stream", fake_direct)
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+
+    client = TestClient(app)
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        assert ws.receive_json()["type"] == "ready"
+        ws.send_json({"type": "start"})
+        assert ws.receive_json()["type"] == "started"
+        _send_text_collect(ws, "开始看屏")
+        ws.send_json(
+            {
+                "type": "screen_frame",
+                "image": "data:image/png;base64,AAAA",
+                "displayIndex": 0,
+                "changedRatio": 0.25,
+            }
+        )
+        time.sleep(0.2)
+        ws.send_json(
+            {
+                "type": "screen_frame",
+                "image": "data:image/png;base64,BBBB",
+                "displayIndex": 1,
+                "changedRatio": 0.25,
+            }
+        )
+        time.sleep(0.25)
+        turn = _send_text_collect(ws, "刚才你看到两块屏幕上分别显示了什么?用口语简单说。")
+        context = direct_calls[-1]["screen_context"]
+        assert rescreenshot_calls == []
+        assert "第1块屏：记事本里刚打完一行待办" in context
+        assert "第2块屏：浏览器打开了项目文档" in context
         assert turn and any(e.get("type") == "final" for e in turn)

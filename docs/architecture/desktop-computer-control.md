@@ -1024,6 +1024,13 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **真实端到端验收**:隔离最新 `voice_only_app:app` 经真实 `/api/voice/stream` WS 发送“开始看屏”成功开启 `ScreenWatcher`(回复“好,我盯着屏幕了;不想让我看就说‘别看了’。”);真实 Tauri 桌面桥 `active_window` 预热 128ms 返回“内置浏览器AI功能待开发点 - 豆包”/“智汇AI”;随后经真实 `screen_frame` 文本帧上送 `displayIndex 0/1` 两张真实 Tauri 截屏(display0 当下实时截屏 1280×720、365694 bytes;display1 为同一真实 Tauri 双屏会话 2026-12-25T06:39:29Z 拍下的真实截屏 1280×536、329133 bytes),服务端 `LiveScreenFrameContext` 独立跑真实视觉摘要合并为 `第1块屏：...；第2块屏：...`;故意避开“看/屏”等一次性多屏查看触发词的问句“刚才后台收到的第1帧和第2帧分别显示了什么?用口语简单说。”得到真实回复:第1帧为豆包工作区项目文档与终端验证截图,第2帧为 QQ 邮箱已发送工单与邓氏编码聊天;`ok:true`、`engineMs=23266.3ms`,全程 `screenshot_screen` 成功次数保持 1→1(仅验收前获取 display0 的那一次),证明回复确实来自按屏摘要而不是重新截屏。
 - **验证边界(如实说明)**:验收期间本机活动显示器由 2 块变为 1 块(GameViewer 虚拟副屏中途退出),因此最后这次会话的 display0 是当下真实 Tauri 实时截屏,display1 复用同一次真实双屏会话稍早拍下的真实截屏,未伪称“单次会话里两块屏同时在线复跑”;两张均是真实 Tauri 截屏,未用示意图、模拟图或合成图。第三十一/三十五批已覆盖真实双显示器同时取帧与双屏语音看屏;本批补齐的是 `active_window` 真实桥载荷修复与 `screen_frame` 按屏视觉摘要进入下一轮的真实链路证据。持续看屏仍非逐帧视频流,上限仍为前 4 块屏,真实物理麦克风设备采集到主窗自动发送仍未做。
 
+### 8.89 官方 Skydive 对齐第三十八批:多屏回看问句不再误触发重新截屏(平台独占:ai-service + Windows 桌面端语音链路)
+
+- **真实缺陷**:第三十七批真实验收时为了不让提问被 `desktop_screen_view_command` 误判为一次性多屏查看,只能避开“看/屏”等词;根因是该函数把裸单字“看”当作查看动词,且不区分“现在再看一下”和“刚才看到的两块屏”,导致“刚才你看到两块屏幕上分别显示了什么”在持续看屏开启时仍会调用 `run_desktop_screen_view()` 重新截屏,既多等一次视觉摘要又丢掉此前按屏缓存。
+- **修复**:`apps/ai-service/app/services/voice_desktop_actions.py` 的 `desktop_screen_view_command()` 去掉裸“看”子串兜底,改为明确的查看动词列表加“请/帮我/同时/现在/再/先 + 看 + 屏幕/两块/多屏”祈使句正则;同时新增回看标记(`刚才/刚刚/之前/前面/上面收到/已收到/收到/后台收到/历史`),命中且没有“重新/刷新/现在”明确刷新词时直接返回 `None`,让句子回落到既有 `needs_screen_context()` + `live_screen.summary()` 链路,直接带 `连续看屏最新画面：第1块屏：...；第2块屏：...` 给文本语音模型,不重新截屏。未新增工具名、桌面动作、Tauri 命令/权限或新帧类型。
+- **测试**:`tests/test_voice_desktop_actions.py` 扩展 `test_desktop_screen_view_command_only_matches_multi_screen_view_requests`(保留“同时看两块屏/看看所有屏幕/看两块屏幕”等祈使句正例,新增四条回看问句反例);新增 `test_ws_screen_frame_recall_question_uses_live_summary_without_rescreenshot`,经真实 FastAPI WS、`screen_frame` 两屏帧与 `LiveScreenFrameContext` 后发“刚才你看到两块屏幕上分别显示了什么?用口语简单说。”,断言 `run_desktop_screen_view` 一次未调用,下一轮上下文含两条按屏视觉摘要。隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_desktop_actions.py` → **63 passed, 1 warning**,`py_compile` 通过。
+- **边界**:本批是语言分流与上下文回归,不改变持续看屏的 2.5 秒变化帧采样机制与最多前 4 块屏上限;若用户明确说“现在重新看两块屏幕/刷新看看多屏”仍走既有一次性多屏查看,回看问句才复用连续看屏按屏摘要。
+
 ## 9. 验证
 
 ```powershell
