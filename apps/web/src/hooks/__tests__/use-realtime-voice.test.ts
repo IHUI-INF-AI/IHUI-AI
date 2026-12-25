@@ -534,13 +534,15 @@ describe('useRealtimeVoice', () => {
       ),
     )
     act(() => sock.drop())
-    expect(result.current.state).toBe('idle')
+    expect(result.current.state).toBe('error')
+    expect(result.current.errorText).toBe('语音连接已断开，请重新开始语音')
     await waitFor(() => expect(closeDesktopHudVoice).toHaveBeenCalled())
     await act(async () => {
       await result.current.start()
     })
     await waitFor(() => expect(FakeSocket.instances.length).toBe(2))
     expect(result.current.state).toBe('listening')
+    expect(result.current.errorText).not.toBe('语音连接已断开，请重新开始语音')
   })
 
   it('stop 会发 close 并回到待命', async () => {
