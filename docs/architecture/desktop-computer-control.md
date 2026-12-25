@@ -1158,6 +1158,13 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **测试**:更新旧帧补位用例为“同屏两帧并发看图,旧帧先完成先补位、新帧完成后覆盖为最终摘要”;新增 `test_live_screen_frame_context_bounds_concurrency_and_keeps_summary_monotonic`:同一屏连送 AAA0/BBB0/CCC0 时前两帧同时在看图、第三帧排队;BBB0 先完成发布“画面BBB0”,旧帧 AAA0 后完成不倒写;空位释放后 CCC0 完成发布“画面CCC0”,统计 `(3,2)`。隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_desktop_actions.py` → **87 passed, 1 warning**,2 个相关 Python 文件 `py_compile` 通过。
 - **边界(如实说明)**:同屏并发上限 2 是本机有界并发,不是官方那种逐帧视频流;帧仍由桌面壳每 2.5 秒变化门控上送,高速变化时最新摘要仍可能滞后;单测为事件屏障模拟视觉时延,未做真实视觉模型时延/高速画面 E2E;无界面变更、无新截图。
 
+### 9.08 官方 Skydive 对齐第五十七批:语音断线重连续接同一服务端对话线程
+
+- **真实缺陷**:第五十四批自动重连后虽然恢复了看屏意图与界面文本,但新连接 `start` 帧没带上一轮的 `threadId`,服务端会新建线程,导致服务端多轮历史(`_VOICE_HISTORY`)与引擎线程上下文丢失;用户重连后问“刚才那个呢”会接不上。
+- **实现**:复用服务端既有 `start.threadId` 能力,不新增协议。`VoiceStreamClient` 记录 `started` 回执的 `threadId` 并提供 `getThreadId()`;`useRealtimeVoice` 在收到 `started` 时保存到 `voiceThreadIdRef`,仅断线自动重连时把该 `threadId` 随 `start` 帧带回,服务端沿用同一线程及最近 6 轮历史;全新开始、手动重开或三次重连耗尽后的最终收尾清空该标识,不串到下一场会话。
+- **测试**:api-client 新增 `started` 回执记录线程标识用例(10 passed);Web 重连用例断言第二连接 `start` 帧带 `threadId='th_voice_1'`,并断言三次重连失败后手动重开的新 `start` 帧不带旧线程标识(28 passed)。无服务端改动。
+- **边界(如实说明)**:只续接服务端对话线程与最近 6 轮文本历史,不恢复断线前未提交的 PCM 音频缓冲、正在生成/播放的当轮回复;仍缺真实浏览器断网/代理黑洞 E2E;无界面变更、无新截图。
+
 ## 9. 验证
 
 ```powershell

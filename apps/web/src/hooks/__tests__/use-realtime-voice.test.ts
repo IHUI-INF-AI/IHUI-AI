@@ -556,6 +556,7 @@ describe('useRealtimeVoice', () => {
         frameBytes: 3200,
       })
       sock.emit({ type: 'final', text: '上一轮回复' })
+      sock.emit({ type: 'started', threadId: 'th_voice_1' })
       sock.emit({ type: 'screen_watch', enabled: true, focusWindow: '记事本' })
     })
     await waitFor(() =>
@@ -576,6 +577,7 @@ describe('useRealtimeVoice', () => {
       .filter((s): s is string => typeof s === 'string')
       .map((s) => JSON.parse(s) as Record<string, unknown>)
     expect(frames[0]?.type).toBe('start')
+    expect(frames[0]?.threadId).toBe('th_voice_1')
     expect(frames[1]?.type).toBe('watch_start')
     expect(result.current.reply).toBe('上一轮回复')
     expect(result.current.errorText).not.toContain('正在重连语音')
@@ -600,6 +602,7 @@ describe('useRealtimeVoice', () => {
       await result.current.start()
     })
     FakeSocket.failConnectRemaining = 3
+    FakeSocket.instances[0]!.emit({ type: 'started', threadId: 'th_old_session' })
     act(() => FakeSocket.instances[0]!.drop())
     await waitFor(() => expect(result.current.state).toBe('error'), { timeout: 1500 })
     expect(result.current.errorText).toBe('语音连接已断开，请重新开始语音')
@@ -609,6 +612,8 @@ describe('useRealtimeVoice', () => {
     })
     await waitFor(() => expect(FakeSocket.instances.length).toBe(5))
     await waitFor(() => expect(result.current.state).toBe('listening'))
+    const manualStart = JSON.parse(String(FakeSocket.instances[4]!.sent[0])) as Record<string, unknown>
+    expect(manualStart.threadId).toBeUndefined()
     expect(result.current.errorText).not.toBe('语音连接已断开，请重新开始语音')
   })
 

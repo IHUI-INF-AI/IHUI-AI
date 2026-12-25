@@ -115,6 +115,8 @@ export class VoiceStreamClient {
   private readonly audioListeners = new Set<(chunk: VoiceAudioChunk) => void>()
   private status: VoiceStreamStatus = 'idle'
   private sessionId = ''
+  /** 服务端 started 事件回执的对话线程标识;断线重连时带回 start 帧以接续上下文 */
+  private threadId = ''
   private currentIndex = 0
   /** 服务端已主动下发 closed 时不再重复补发;本地 close 也不伪造服务端关闭事件。 */
   private closedDelivered = false
@@ -128,6 +130,11 @@ export class VoiceStreamClient {
 
   getSessionId(): string {
     return this.sessionId
+  }
+
+  /** 当前会话的对话线程标识(空串表示服务端尚未回执 started) */
+  getThreadId(): string {
+    return this.threadId
   }
 
   /** 订阅事件,返回退订函数 */
@@ -241,6 +248,9 @@ export class VoiceStreamClient {
         const parsed: unknown = JSON.parse(data)
         if (isVoiceEvent(parsed)) {
           if (parsed.type === 'ready') this.sessionId = parsed.sessionId
+          if (parsed.type === 'started' && typeof parsed.threadId === 'string') {
+            this.threadId = parsed.threadId
+          }
           if (parsed.type === 'segment_start') this.currentIndex = parsed.index
           if (parsed.type === 'closed') this.closedDelivered = true
           for (const listener of this.listeners) listener(parsed)
