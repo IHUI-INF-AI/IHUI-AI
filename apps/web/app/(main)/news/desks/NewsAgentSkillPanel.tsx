@@ -28,7 +28,7 @@ export function NewsAgentSkillPanel({ onOpenMcp }: { onOpenMcp: () => void }) {
   ]
 
   return (
-    <section className="space-y-4 rounded-2xl bg-card p-5 shadow-elevation-sm">
+    <section className="space-y-4 rounded-xl bg-card p-5 shadow-elevation-sm">
       <div className="flex items-start gap-3">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-500/12 text-sky-600 dark:text-sky-300">
           <Bot className="h-4.5 w-4.5" aria-hidden />

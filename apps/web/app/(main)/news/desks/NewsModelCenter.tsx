@@ -107,7 +107,7 @@ export function NewsModelCenter({
                   aria-selected={active}
                   aria-controls={`model-center-panel-${tab.key}`}
                   onClick={() => switchView(tab.key)}
-                  className={`flex items-center gap-3 rounded-xl px-3.5 py-3 text-left transition-colors ${
+                  className={`flex items-center gap-3 rounded-md px-3.5 py-3 text-left transition-colors ${
                     active ? 'text-white' : 'text-slate-300 hover:bg-white/[0.04] hover:text-white'
                   }`}
                   style={

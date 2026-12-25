@@ -773,7 +773,7 @@ export function DockContainersMenu({
       role="dialog"
       aria-label={t('dockContainersTitle')}
       data-testid="dock-containers-menu"
-      className="absolute z-[1400] w-80 rounded-lg border border-line-container-strong bg-popover p-2 shadow-elevation-lg"
+      className="absolute z-[1400] w-80 rounded-md border border-line-container-strong bg-popover p-2 shadow-elevation-lg"
       style={{ left: x, top: y }}
     >
       <div className="flex items-start justify-between gap-2 px-1 pb-1.5">
@@ -1991,7 +1991,7 @@ export function DockTabSearchMenu({
       role="dialog"
       aria-label={t('dockTabSearchTitle')}
       data-testid="dock-tab-search-menu"
-      className="absolute z-[1400] w-80 rounded-lg border border-line-container-strong bg-popover p-2 shadow-elevation-lg"
+      className="absolute z-[1400] w-80 rounded-md border border-line-container-strong bg-popover p-2 shadow-elevation-lg"
       style={{ left: x, top: y }}
     >
       <div className="flex items-center justify-between gap-2 px-1 pb-1.5">

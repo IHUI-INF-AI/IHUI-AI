@@ -114,7 +114,7 @@ export function ToolsTab({
           type="button"
           disabled={!streaming}
           onClick={onPushClipboard}
-          className="flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-white/[0.06] px-3 text-xs font-medium text-white/85 transition-colors hover:bg-white/[0.12] active:scale-[0.98] active:bg-white/20 disabled:pointer-events-none disabled:opacity-35"
+          className="flex h-10 w-full items-center justify-center gap-1.5 rounded-md bg-white/[0.06] px-3 text-xs font-medium text-white/85 transition-colors hover:bg-white/[0.12] active:scale-[0.98] active:bg-white/20 disabled:pointer-events-none disabled:opacity-35"
         >
           <Send className="h-3.5 w-3.5 shrink-0" />
           <span className="truncate">{t('pushClipboardShort')}</span>
@@ -168,7 +168,7 @@ export function ToolsTab({
           }}
           placeholder={t('pcPathPlaceholder')}
           aria-label={t('retrieveFromPc')}
-          className="mt-1.5 h-10 w-full rounded-xl bg-white/[0.06] px-3 text-xs text-white outline-none ring-1 ring-transparent transition-colors placeholder:text-white/30 focus:bg-white/[0.09] focus:ring-line-inverse dark:focus:ring-line-container-strong"
+          className="mt-1.5 h-10 w-full rounded-md bg-white/[0.06] px-3 text-xs text-white outline-none ring-1 ring-transparent transition-colors placeholder:text-white/30 focus:bg-white/[0.09] focus:ring-line-inverse dark:focus:ring-line-container-strong"
         />
         {transfer && (
           <div className="mt-1.5 rounded-xl bg-white/[0.06] px-3 py-2">

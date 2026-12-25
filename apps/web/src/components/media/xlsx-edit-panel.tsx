@@ -3377,7 +3377,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                         setRenamingId(null)
                       }
                     }}
-                    className="h-6 w-24 rounded border border-line-selected bg-background px-1.5 text-size-badge text-foreground outline-none"
+                    className="h-6 w-24 rounded-md border border-line-selected bg-background px-1.5 text-size-badge text-foreground outline-none"
                   />
                 ) : (
                   <button
@@ -4019,7 +4019,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                   event.currentTarget.value = String(clamped)
                   setSelectionSize('colWidth', clamped)
                 }}
-                className="h-5 w-14 rounded border border-border bg-background px-1 text-label tabular-nums text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected disabled:opacity-60"
+                className="h-5 w-14 rounded-md border border-border bg-background px-1 text-label tabular-nums text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected disabled:opacity-60"
               />
             </label>
             <label
@@ -4055,7 +4055,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                   event.currentTarget.value = String(clamped)
                   setSelectionSize('rowHeight', clamped)
                 }}
-                className="h-5 w-14 rounded border border-border bg-background px-1 text-label tabular-nums text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected disabled:opacity-60"
+                className="h-5 w-14 rounded-md border border-border bg-background px-1 text-label tabular-nums text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected disabled:opacity-60"
               />
             </label>
             <ToolButton
@@ -4438,7 +4438,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                               })
                             }
                             data-testid={`xlsx-edit-chart-item-type-${draft.id}`}
-                            className="h-6 rounded border border-border bg-background px-1 text-size-badge text-foreground outline-none"
+                            className="h-6 rounded-md border border-border bg-background px-1 text-size-badge text-foreground outline-none"
                           >
                             <option value="bar">{t('chartTypeBar')}</option>
                             <option value="line">{t('chartTypeLine')}</option>
@@ -4452,7 +4452,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                             }
                             aria-label={t('chartTitleLabel')}
                             data-testid={`xlsx-edit-chart-item-title-${draft.id}`}
-                            className="h-6 w-32 rounded border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary"
+                            className="h-6 w-32 rounded-md border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary"
                           />
                           <input
                             value={draft.range}
@@ -4461,7 +4461,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                             }
                             aria-label={t('chartRangeLabel')}
                             data-testid={`xlsx-edit-chart-item-range-${draft.id}`}
-                            className="h-6 w-24 rounded border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary"
+                            className="h-6 w-24 rounded-md border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary"
                           />
                           <span className="text-size-badge text-muted-foreground">
                             {owner?.name ?? draft.sheetName}
@@ -4841,14 +4841,14 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                               <button
                                 type="button"
                                 onClick={() => clearColumnFilter(col)}
-                                className="rounded px-1.5 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground"
+                                className="rounded-md px-1.5 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground"
                               >
                                 {t('clearCol')}
                               </button>
                               <button
                                 type="button"
                                 onClick={() => applyColumnFilter(col)}
-                                className="rounded bg-primary px-2 py-0.5 text-size-badge text-primary-foreground hover:opacity-90"
+                                className="rounded-md bg-primary px-2 py-0.5 text-size-badge text-primary-foreground hover:opacity-90"
                               >
                                 {t('confirm')}
                               </button>

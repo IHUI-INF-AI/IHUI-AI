@@ -1744,7 +1744,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                                         aria-pressed={isPinned}
                                         title={isPinned ? t('pinRemoveTitle') : t('pinAddTitle')}
                                         className={cn(
-                                          'shrink-0 rounded p-0.5 transition-colors hover:bg-muted',
+                                          'shrink-0 rounded-md p-0.5 transition-colors hover:bg-muted',
                                           isPinned
                                             ? 'text-warning-text'
                                             : 'text-muted-foreground/50 hover:text-foreground',

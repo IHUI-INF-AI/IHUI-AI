@@ -133,7 +133,7 @@ export function ChatWindow({ memberId, memberName, onBack }: ChatWindowProps) {
             type="button"
             onClick={onBack}
             aria-label={tc('back')}
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground md:hidden"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground md:hidden"
           >
             <ArrowLeft className="h-4 w-4" />
           </button>
@@ -216,7 +216,9 @@ export function ChatWindow({ memberId, memberName, onBack }: ChatWindowProps) {
 
       {/* 发送区 */}
       <div className="p-3">
-        {sendError && <ErrorState message={t('sendFailed')} hint={sendError} dense className="mb-2" />}
+        {sendError && (
+          <ErrorState message={t('sendFailed')} hint={sendError} dense className="mb-2" />
+        )}
         <div className="flex items-center gap-2">
           <Input
             value={draft}

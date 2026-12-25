@@ -210,7 +210,7 @@ export function PromotionPanel() {
   }
 
   return (
-    <section className="rounded-lg border border-line-container bg-card p-3">
+    <section className="rounded-xl border border-line-container bg-card p-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h2 className="text-title font-semibold">{t('title')}</h2>
