@@ -430,7 +430,18 @@ def _excel_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             }
             return type_map.get(class_name, class_name.replace("Chart", "").lower() or "unknown")
 
+        def excel_color_hex(raw: Any) -> str:
+            if raw is None:
+                return ""
+            if isinstance(raw, str):
+                return raw.strip().upper()
+            srgb = getattr(raw, "srgbClr", None)
+            if srgb:
+                return _as_text(srgb).strip().upper()
+            return ""
+
         def excel_chart_series_info(chart: Any) -> list[dict[str, Any]]:
+            is_line_chart = type(chart).__name__ in {"LineChart", "LineChart3D"}
             series_out: list[dict[str, Any]] = []
             for series in list(getattr(chart, "series", []) or [])[:10]:
                 item: dict[str, Any] = {
@@ -439,6 +450,7 @@ def _excel_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     "values_ref": "",
                     "categories_ref": "",
                     "values": [],
+                    "color": "",
                 }
                 tx = getattr(series, "tx", None)
                 if tx is not None:
@@ -483,6 +495,14 @@ def _excel_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                         item["categories_ref"] = _as_text(getattr(cat_str_ref, "f", ""))
                     elif cat_num_ref is not None:
                         item["categories_ref"] = _as_text(getattr(cat_num_ref, "f", ""))
+                graphical = getattr(series, "graphicalProperties", None)
+                if graphical is not None:
+                    if is_line_chart:
+                        line_props = getattr(graphical, "line", None)
+                        if line_props is not None:
+                            item["color"] = excel_color_hex(getattr(line_props, "solidFill", None))
+                    else:
+                        item["color"] = excel_color_hex(getattr(graphical, "solidFill", None))
                 series_out.append(item)
             return series_out
 
@@ -3445,6 +3465,67 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                         )
                     labels.dLblPos = position_map[position_key]
                 chart.dLbls = labels
+        elif op == "set_chart_series_color":
+            from openpyxl.chart.shapes import GraphicalProperties
+            from openpyxl.drawing.line import LineProperties
+
+            ws, chart, chart_index, err = resolve_sheet_chart(raw_op, op_index)
+            if err:
+                return err
+            raw_series_index = raw_op.get("series")
+            if isinstance(raw_series_index, bool):
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 series 必须是整数",
+                    operation=op_index,
+                )
+            try:
+                series_index = int(raw_series_index)
+            except (TypeError, ValueError):
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 缺少整数 series",
+                    operation=op_index,
+                )
+            chart_series = list(getattr(chart, "series", []) or [])
+            if series_index < 0 or series_index >= len(chart_series):
+                return _error(
+                    tool,
+                    "INDEX_OUT_OF_RANGE",
+                    f"系列索引 {series_index} 超出范围（当前共 {len(chart_series)} 个系列）",
+                    operation=op_index,
+                )
+            if "color" not in raw_op or raw_op.get("color") is None:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 缺少 color（清除可传 none 或空字符串）",
+                    operation=op_index,
+                )
+            raw_color = _as_text(raw_op.get("color")).strip()
+            is_line_chart = type(chart).__name__ in {"LineChart", "LineChart3D"}
+            series = chart_series[series_index]
+            graphical = getattr(series, "graphicalProperties", None) or GraphicalProperties()
+            if raw_color.lower() in {"", "none"}:
+                if is_line_chart:
+                    line_props = getattr(graphical, "line", None)
+                    if line_props is not None:
+                        line_props.solidFill = None
+                else:
+                    graphical.solidFill = None
+            else:
+                color_value, err = parse_hex_color(raw_color, "color", op_index)
+                if err:
+                    return err
+                if is_line_chart:
+                    if graphical.line is None:
+                        graphical.line = LineProperties()
+                    graphical.line.solidFill = color_value
+                else:
+                    graphical.solidFill = color_value
+            series.graphicalProperties = graphical
         elif op == "add_image":
             from openpyxl.drawing.image import Image as XLImage
             from PIL import Image
@@ -10445,7 +10526,7 @@ def _excel_edit_tool() -> MCPTool:
             "set_hyperlink（cell 或 range 设超链接，url 为空清除）、set_visibility（rows/cols 隐藏或取消隐藏）、"
             "add_chart（原生柱状/条形/折线/饼图：range 自动推断首行表头首列分类，或用 data_range+categories_range 指定）、"
             "delete_chart（按 0 起 index 删除本表图表）、set_chart_title（按 index 改/清标题）、set_chart_legend（按 index 显示或隐藏图例，可设 bottom/top/left/right/corner）、"
-            "set_chart_position（按 index 移动/缩放图表：anchor 单元格、width/height 厘米 2-60）、set_chart_axis_titles（按 index 设或清 x_title/y_title）、set_chart_data_labels（按 index 开关 show，可设 show_value/show_series_name/show_category_name/show_percent/show_legend_key 与 position）、"
+            "set_chart_position（按 index 移动/缩放图表：anchor 单元格、width/height 厘米 2-60）、set_chart_axis_titles（按 index 设或清 x_title/y_title）、set_chart_data_labels（按 index 开关 show，可设 show_value/show_series_name/show_category_name/show_percent/show_legend_key 与 position）、set_chart_series_color（按 index 与 series 0 起序号设置系列颜色，柱/条/饼设置填充色，折线设置线条色，color 为 6 位十六进制，none 或空字符串清除）、"
             "add_image（插入本地 PNG/JPG 图片：image_path、anchor 默认 E2、width/height 像素 16-2000，等比缩放）、"
             "delete_image（按 index 0 起的图片序号删除本表图片）、"
             "set_print_setup（纸张/横向纵向/缩放或适应页宽/打印区域/打印标题行列/页边距/居中/打印网格线/页眉页脚含 {page}、{pages}）、"
