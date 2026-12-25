@@ -52,8 +52,8 @@
  *  - `indexBlobOf` 返回 UNKNOWN(索引问不到)旧写法进 `failed` 并说成"他人已暂存"——
  *    那是**编造归因**;现归 `undetermined` 并如实说"问不到"。
  */
-import { existsSync, unlinkSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { existsSync, readdirSync, rmdirSync, unlinkSync } from 'node:fs'
+import { dirname, resolve, sep } from 'node:path'
 
 import { ABSENT, UNKNOWN, alignSharedIndex, git, headBlobOf, indexBlobOf } from './bypass-git.mjs'
 
@@ -193,6 +193,25 @@ export function alignLandingPaths({ root, paths, parentRef, ref = 'HEAD' }) {
           }
           try {
             unlinkSync(diskPath)
+            // 顺手收掉因这次清理而变空的父目录(例如旧页目录只剩一个被删文件):
+            // 留空目录会让「旧目录不得回潮」类目录判据假红,也容易被下一次 git add -A 误判。
+            const rootAbs = resolve(root)
+            let dir = dirname(diskPath)
+            while (resolve(dir) !== rootAbs && resolve(dir).startsWith(rootAbs + sep)) {
+              let entries
+              try {
+                entries = readdirSync(dir)
+              } catch {
+                break
+              }
+              if (entries.length > 0) break
+              try {
+                rmdirSync(dir)
+              } catch {
+                break
+              }
+              dir = dirname(dir)
+            }
             removedFromDisk.push(p)
           } catch (e) {
             failed.push({
