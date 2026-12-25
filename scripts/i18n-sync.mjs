@@ -45,11 +45,20 @@ import {
   listAvailableTargets,
   loadTargetMessages,
   matchPrefix,
+  mergeLedgerKeysForKeys,
   pruneOrphanKeys,
   scopeLedgerKeys,
   validateTranslation,
 } from './lib/i18n-sync-core.mjs'
 import { getNestedValue } from './lib/i18n-tree.mjs'
+import { collectIcuErrorsForValues } from './check-i18n-icu-syntax.mjs'
+import {
+  GLOSSARY_REL,
+  buildGlossaryPromptBlock,
+  loadGlossary,
+  validateGlossaryTranslation,
+} from './lib/i18n-glossary.mjs'
+import { partitionAutoSafeItems, summarizeAutoSafeSkipped } from './lib/i18n-auto-safe.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const SYNC_LOCK_REL = '.ihui-agent/state/i18n-sync.lock'
@@ -73,6 +82,7 @@ function usage() {
     '  --baseline           只重建源文哈希账本；与 --apply 连用才落盘（默认不译、不改语言包）',
     '  --prune              与 --apply 连用：清理目标语言包里 zh-CN 已不存在的孤儿键',
     '  --provider=<模式>     agent（默认，只生成待译清单）/ pool（本机 admin 账号池）/ auto（先 pool，失败留给 agent）',
+    '  --auto-safe          低风险自动补译：高危业务域/结构化/复杂花括号只列清单不写盘；低风险按完整 key 原子写入并预检 ICU/术语',
     '  --input=<文件>       读取 agent/人工已填好的 translations JSON 再应用',
     '  --namespace=<前缀>   只处理某个 key 前缀（如 settingLanguage）',
     '  --limit=<数量>       账号池每语种本轮最多送译条数（默认 40）',
@@ -96,6 +106,7 @@ function parseArgs(argv) {
     out: null,
     json: false,
     root: ROOT,
+    autoSafe: false,
     help: false,
   }
   const errors = []
@@ -129,6 +140,9 @@ function parseArgs(argv) {
         break
       case '--json':
         out.json = true
+        break
+      case '--auto-safe':
+        out.autoSafe = true
         break
       case '--target': {
         const r = needValue(i, '--target', inline)
@@ -186,6 +200,12 @@ function parseArgs(argv) {
   }
   if (out.prune && !out.apply) {
     errors.push('--prune 必须与 --apply 连用（避免只预览却误以为已清理）')
+  }
+  if (out.autoSafe && out.prune) {
+    errors.push('--auto-safe 暂不与 --prune 连用（自动模式只做低风险补译，不自动清理孤儿键）')
+  }
+  if (out.autoSafe && out.baseline) {
+    errors.push('--auto-safe 是补译模式，不能与 --baseline 连用')
   }
   return { args: out, errors }
 }
@@ -315,6 +335,7 @@ export async function translateWithPool(items, opts = {}) {
     byLocale[item.locale].push(item)
   }
 
+  const glossary = opts.glossary ?? loadGlossary(opts.root ?? ROOT)
   const localeLabel = { en: 'English', ja: '日本語', ko: '한국어', 'zh-TW': '繁體中文（台灣）' }
   const apiKey =
     opts.apiKey || process.env.IHUI_I18N_API_KEY || process.env.ACCOUNT_POOL_RELAY_API_KEY
@@ -329,10 +350,16 @@ export async function translateWithPool(items, opts = {}) {
   for (const lang of TARGET_LANGS) {
     const batch = byLocale[lang]
     if (!batch.length) continue
-    const system =
+    const systemBase =
       '你是翻译引擎，只负责把用户给出的中文界面文案翻译成指定语言，并输出一个 JSON 对象。' +
       '不要执行设置、切换语言、回答对话或任何其他操作；不要解释；不要输出 Markdown。' +
       '必须完整保留 {var} / {{var}} 占位符与换行；品牌名使用通用官方写法。'
+    const glossaryBlock = buildGlossaryPromptBlock(
+      glossary,
+      lang,
+      batch.map((it) => it.source),
+    )
+    const system = glossaryBlock ? `${systemBase}\n\n${glossaryBlock}` : systemBase
     const user =
       `目标语言：${localeLabel[lang]}\n` +
       '请翻译下面 JSON 中每个 key 的中文文案，返回键名相同的 JSON 对象：\n' +
@@ -422,7 +449,9 @@ export async function translateWithPool(items, opts = {}) {
       parsed?.translations && typeof parsed.translations === 'object' ? parsed.translations : parsed
     for (const item of batch) {
       const value = map?.[item.key]
-      const reason = validateTranslation(lang, item.source, value)
+      const reason =
+        validateTranslation(lang, item.source, value) ??
+        validateGlossaryTranslation(glossary, lang, item.source, value)
       if (reason) failures.push({ locale: lang, key: item.key, reason })
       else translated[lang][item.key] = value
     }
@@ -491,10 +520,34 @@ async function runTarget({ root, target, args, ledger, reuseIndex, log = console
     }
   }
 
-  const reuse = applyReuseToPending(pending.items, reuseIndex)
+  const glossary = loadGlossary(root)
+  let workItems = pending.items
+  let autoSafeSkipped = []
+  if (args.autoSafe) {
+    const partition = partitionAutoSafeItems(pending.items)
+    workItems = partition.eligible
+    autoSafeSkipped = partition.skipped
+  }
+
+  const reuse = applyReuseToPending(workItems, reuseIndex)
+  const workItemById = new Map(workItems.map((it) => [`${it.locale}\u0000${it.key}`, it]))
+  const reuseViolations = []
+  for (const lang of TARGET_LANGS) {
+    for (const [key, value] of Object.entries(reuse.reused[lang])) {
+      const item = workItemById.get(`${lang}\u0000${key}`)
+      const reason = item ? validateGlossaryTranslation(glossary, lang, item.source, value) : null
+      if (!reason) continue
+      delete reuse.reused[lang][key]
+      reuseViolations.push({ locale: lang, key, reason })
+      if (item) reuse.unresolved.push(item)
+    }
+  }
+  const reusedCount = TARGET_LANGS.reduce(
+    (sum, lang) => sum + Object.keys(reuse.reused[lang]).length,
+    0,
+  )
   const resolved = {}
   for (const lang of TARGET_LANGS) resolved[lang] = { ...reuse.reused[lang] }
-  let unresolved = [...reuse.unresolved]
   const poolInfo = { attempted: 0, translated: 0, errors: [], failures: [] }
 
   let externalTranslations = null
@@ -511,10 +564,13 @@ async function runTarget({ root, target, args, ledger, reuseIndex, log = console
     for (const key of Object.keys(resolved[lang])) resolvedSet.add(`${lang}\u0000${key}`)
   }
   const resolutions = {}
+  const validateItemValue = (item, value) =>
+    validateTranslation(item.locale, item.source, value) ??
+    validateGlossaryTranslation(glossary, item.locale, item.source, value)
   const tryResolve = (item, value, sourceLabel) => {
     const id = itemKey(item)
     if (resolvedSet.has(id)) return
-    const reason = validateTranslation(item.locale, item.source, value)
+    const reason = validateItemValue(item, value)
     if (reason) {
       resolutions[id] = { status: 'invalid', reason, source: sourceLabel }
       return
@@ -526,11 +582,11 @@ async function runTarget({ root, target, args, ledger, reuseIndex, log = console
 
   // 外部输入优先（agent/人工填好的译文可以覆盖复用索引的候选）
   if (externalTranslations) {
-    for (const item of pending.items) {
+    for (const item of workItems) {
       const external = externalTranslations?.[item.locale]?.[item.key]
       if (external === undefined) continue
       const id = itemKey(item)
-      const reason = validateTranslation(item.locale, item.source, external)
+      const reason = validateItemValue(item, external)
       if (reason) {
         delete resolved[item.locale][item.key]
         resolvedSet.delete(id)
@@ -545,7 +601,7 @@ async function runTarget({ root, target, args, ledger, reuseIndex, log = console
 
   // 账号池只处理仍没有译文的项
   if (args.provider === 'pool' || args.provider === 'auto') {
-    const need = pending.items.filter(
+    const need = workItems.filter(
       (it) => !resolvedSet.has(itemKey(it)) && !resolutions[itemKey(it)],
     )
     poolInfo.attempted = need.length
@@ -555,6 +611,7 @@ async function runTarget({ root, target, args, ledger, reuseIndex, log = console
           limit: args.limit,
           fetchImpl: args.fetchImpl,
           jwtSecret: loadJwtSecret(root),
+          glossary,
         })
         poolInfo.errors = result.errors
         poolInfo.failures = result.failures
@@ -571,11 +628,42 @@ async function runTarget({ root, target, args, ledger, reuseIndex, log = console
     }
   }
 
-  unresolved = pending.items.filter((it) => {
+  const unresolved = workItems.filter((it) => {
     const r = resolutions[itemKey(it)]
     if (r?.status === 'invalid') return true
     return !resolvedSet.has(itemKey(it))
   })
+
+  // 按完整 key 判定就绪：同一 key 的所有待译语种都补齐后才写入，
+  // 避免部分语种写盘后账本（key 级源文哈希）与剩余待译语种状态不一致。
+  const pendingByKey = new Map()
+  for (const it of workItems) {
+    if (!pendingByKey.has(it.key)) pendingByKey.set(it.key, [])
+    pendingByKey.get(it.key).push(it)
+  }
+  let readyKeys = new Set()
+  if (args.autoSafe) {
+    for (const [key, items] of pendingByKey) {
+      if (items.every((it) => resolvedSet.has(itemKey(it)))) readyKeys.add(key)
+    }
+  } else if (unresolved.length === 0) {
+    readyKeys = new Set(pendingByKey.keys())
+  }
+  const readyItems = workItems.filter((it) => readyKeys.has(it.key))
+  const deferredItems = workItems.filter((it) => !readyKeys.has(it.key))
+  const skippedSummary = summarizeAutoSafeSkipped(autoSafeSkipped)
+
+  const translationsForPayload = {}
+  for (const lang of TARGET_LANGS) translationsForPayload[lang] = {}
+  if (args.autoSafe) {
+    for (const it of readyItems) {
+      translationsForPayload[it.locale][it.key] = resolved[it.locale][it.key]
+    }
+  } else {
+    for (const lang of TARGET_LANGS) {
+      Object.assign(translationsForPayload[lang], resolved[lang])
+    }
+  }
 
   const paths = targetPaths(root, args.out, target)
   const pendingOut = {
@@ -584,8 +672,34 @@ async function runTarget({ root, target, args, ledger, reuseIndex, log = console
     messagesDir: dirRel,
     baseKeyCount: pending.baseKeyCount,
     stats: pending.stats,
+    autoSafe: args.autoSafe
+      ? {
+          enabled: true,
+          eligible: workItems.length,
+          ...skippedSummary,
+          skipped: Object.fromEntries(
+            TARGET_LANGS.map((lang) => [
+              lang,
+              autoSafeSkipped
+                .filter((it) => it.locale === lang)
+                .map((it) => ({
+                  key: it.key,
+                  type: it.type,
+                  source: it.source,
+                  skipReason: it.skipReason,
+                  ...(it.riskToken ? { riskToken: it.riskToken } : {}),
+                })),
+            ]),
+          ),
+        }
+      : undefined,
+    glossary: {
+      source: GLOSSARY_REL,
+      loaded: Boolean(glossary),
+      violations: reuseViolations,
+    },
     reused: {
-      total: reuse.reusedCount,
+      total: reusedCount,
       byLocale: Object.fromEntries(
         TARGET_LANGS.map((l) => [l, Object.keys(reuse.reused[l]).length]),
       ),
@@ -614,6 +728,11 @@ async function runTarget({ root, target, args, ledger, reuseIndex, log = console
       '1. 补全 unresolved 中缺失的 key（可把译文直接写入 translations.json 对应语种对象，或另存文件后用 --input 传入）',
       `2. 运行 node scripts/i18n-sync.mjs --target=${target} --apply --input=<填好的 translations.json>`,
       '3. 如本机 admin 账号池可用，可改用 --provider=pool 或 --provider=auto 自动处理剩余项（零付费，不回落官方 key/StepFun）',
+      ...(args.autoSafe
+        ? [
+            '4. autoSafe.skipped 中的高危业务域/结构化/复杂花括号项不会自动写盘，请人工审校后用 --input 应用',
+          ]
+        : []),
     ],
   }
 
@@ -621,9 +740,12 @@ async function runTarget({ root, target, args, ledger, reuseIndex, log = console
     target,
     messagesDir: dirRel,
     translatedAt: new Date().toISOString(),
-    translatedBy: `i18n-sync(reuse${poolInfo.translated ? '+pool' : ''}${externalTranslations ? '+input' : ''})`,
+    translatedBy: `i18n-sync(reuse${poolInfo.translated ? '+pool' : ''}${externalTranslations ? '+input' : ''}${args.autoSafe ? '+auto-safe' : ''})`,
     translations: Object.fromEntries(
-      TARGET_LANGS.filter((l) => Object.keys(resolved[l]).length > 0).map((l) => [l, resolved[l]]),
+      TARGET_LANGS.filter((l) => Object.keys(translationsForPayload[l]).length > 0).map((l) => [
+        l,
+        translationsForPayload[l],
+      ]),
     ),
   }
   writeJson(paths.pendingFile, pendingOut)
@@ -637,30 +759,100 @@ async function runTarget({ root, target, args, ledger, reuseIndex, log = console
     baseKeyCount: pending.baseKeyCount,
     pendingTotal: pending.stats.total,
     pendingByLocale: pending.stats.byLocale,
-    reusedCount: reuse.reusedCount,
+    reusedCount,
     poolTranslated: poolInfo.translated,
     unresolvedTotal: unresolved.length,
     unresolvedByLocale: Object.fromEntries(
       TARGET_LANGS.map((l) => [l, unresolved.filter((it) => it.locale === l).length]),
     ),
+    ...(args.autoSafe
+      ? {
+          autoSafe: {
+            eligible: workItems.length,
+            readyKeys: readyKeys.size,
+            readyItems: readyItems.length,
+            deferredKeys: new Set(deferredItems.map((it) => it.key)).size,
+            ...skippedSummary,
+          },
+          skippedTotal: autoSafeSkipped.length,
+          deferredTotal: deferredItems.length,
+        }
+      : {}),
+    glossaryLoaded: Boolean(glossary),
+    glossaryViolations: reuseViolations.length,
     pendingFile: path.relative(root, paths.pendingFile),
     translationsFile: Object.keys(translationsPayload.translations).length
       ? path.relative(root, paths.translationsFile)
       : null,
   }
 
-  if (unresolved.length > 0) {
-    summary.status = args.apply ? 'blocked-pending' : 'pending'
-    summary.poolErrors = poolInfo.errors
-    return summary
-  }
   if (!args.apply) {
-    summary.status = pending.stats.total === 0 ? 'clean' : 'ready'
+    if (args.autoSafe) {
+      summary.status =
+        pending.stats.total === 0 ? 'clean' : unresolved.length > 0 ? 'pending' : 'ready'
+    } else {
+      summary.status =
+        unresolved.length > 0 ? 'pending' : pending.stats.total === 0 ? 'clean' : 'ready'
+    }
+    if (summary.status === 'pending' && poolInfo.errors.length) summary.poolErrors = poolInfo.errors
     return summary
   }
 
-  // ── --apply：全部待译项已就绪才写盘 ──
-  if (pending.stats.total > 0) {
+  if (args.autoSafe && pending.stats.total === 0) {
+    summary.status = 'clean'
+    return summary
+  }
+  if (!args.autoSafe && unresolved.length > 0) {
+    summary.status = 'blocked-pending'
+    summary.poolErrors = poolInfo.errors
+    return summary
+  }
+  if (args.autoSafe && readyItems.length === 0) {
+    summary.status = unresolved.length > 0 ? 'blocked-pending' : 'review-required'
+    if (poolInfo.errors.length) summary.poolErrors = poolInfo.errors
+    return summary
+  }
+
+  // ── 写入前预检：自动安全模式必须再过一遍术语 + 标准 ICU 解析，失败不写任何语言包 ──
+  if (args.autoSafe) {
+    for (const item of readyItems) {
+      const value = resolved[item.locale]?.[item.key]
+      const reason = validateItemValue(item, value)
+      if (reason) {
+        summary.status = 'failed'
+        summary.error = `低风险自动补译预检失败：${item.locale}/${item.key} ${reason}`
+        return summary
+      }
+    }
+    try {
+      const icuErrors = await collectIcuErrorsForValues({
+        target,
+        root,
+        entries: readyItems.map((item) => ({
+          locale: item.locale,
+          key: item.key,
+          value: resolved[item.locale]?.[item.key],
+        })),
+      })
+      if (icuErrors.length > 0) {
+        summary.status = 'failed'
+        summary.error = `低风险自动补译 ICU 预检失败：${icuErrors
+          .slice(0, 5)
+          .map((e) => `${e.id} ${e.message}`)
+          .join('；')}`
+        summary.icuErrors = icuErrors.slice(0, 20)
+        return summary
+      }
+    } catch (e) {
+      summary.status = 'failed'
+      summary.error = `低风险自动补译 ICU 预检无法完成：${e?.message ?? e}`
+      return summary
+    }
+  }
+
+  // ── --apply：全部待译项已就绪（或低风险模式 readyKeys 已就绪）才写盘 ──
+  const expectedApplyItems = args.autoSafe ? readyItems : pending.items
+  if (expectedApplyItems.length > 0) {
     const applyPath = path.join(root, 'scripts', 'i18n-apply.mjs')
     if (!fs.existsSync(applyPath)) {
       return {
@@ -685,10 +877,10 @@ async function runTarget({ root, target, args, ledger, reuseIndex, log = console
     summary.applyStdout = res.stdout ?? ''
     summary.applyStderr = res.stderr ?? ''
     if (res.status !== 0) {
-      // i18n-apply 写盘后会校验整端 parity；--namespace 局部同步时，命名空间外未处理的缺口
-      // 会让它退出 1。只要本命名空间的待译项确已落盘，就按局部同步成功处理并如实标注。
+      // i18n-apply 写盘后会校验整端 parity；局部同步或低风险自动模式只写一部分 key 时，
+      // 范围外仍存在的缺口会让它退出 1。只要本轮应写项确已落盘，就按成功处理并如实标注。
       const afterApplyMessages =
-        args.namespace && res.status === 1
+        res.status === 1 && (args.namespace || args.autoSafe)
           ? (() => {
               try {
                 return loadTargetMessages(root, target).messages
@@ -697,20 +889,43 @@ async function runTarget({ root, target, args, ledger, reuseIndex, log = console
               }
             })()
           : null
-      const allNamespaceItemsApplied =
+      const allExpectedItemsApplied =
         Boolean(afterApplyMessages) &&
-        pending.items.every((it) => {
+        expectedApplyItems.every((it) => {
           const value = getNestedValue(afterApplyMessages[it.locale] ?? {}, it.key)
           return value !== undefined && !isUntranslated(it.locale, value, it.source, it.key)
         })
-      if (allNamespaceItemsApplied) {
-        summary.applyParityOutsideNamespace = true
-        summary.applyNote = `命名空间 ${args.namespace} 已写入；i18n-apply 退出码 1 来自命名空间外仍存在的整端 parity 缺口`
+      if (allExpectedItemsApplied) {
+        if (args.autoSafe) summary.applyParityOutsideScope = true
+        else summary.applyParityOutsideNamespace = true
+        summary.applyNote = args.autoSafe
+          ? '低风险补译项已写入；i18n-apply 退出码 1 来自本轮未纳入自动范围的其余待译/跳过项'
+          : `命名空间 ${args.namespace} 已写入；i18n-apply 退出码 1 来自命名空间外仍存在的整端 parity 缺口`
       } else {
         summary.status = 'failed'
         summary.error = `i18n-apply 退出码 ${res.status ?? 'unknown'}`
         return summary
       }
+    }
+    // 写后回读核对：本轮应写项必须全部实际落盘，否则明确失败（不冒充成功）
+    try {
+      const afterMessages = loadTargetMessages(root, target).messages
+      const missingApplied = expectedApplyItems.filter((it) => {
+        const value = getNestedValue(afterMessages[it.locale] ?? {}, it.key)
+        return value === undefined || isUntranslated(it.locale, value, it.source, it.key)
+      })
+      if (missingApplied.length > 0) {
+        summary.status = 'failed'
+        summary.error = `写入后回读仍有 ${missingApplied.length} 项未生效：${missingApplied
+          .slice(0, 5)
+          .map((it) => `${it.locale}/${it.key}`)
+          .join('、')}`
+        return summary
+      }
+    } catch (e) {
+      summary.status = 'failed'
+      summary.error = `写入后回读失败：${e?.message ?? e}`
+      return summary
     }
   }
 
@@ -742,20 +957,36 @@ async function runTarget({ root, target, args, ledger, reuseIndex, log = console
   }
 
   // 成功后以当前语言包重建账本（acceptCurrent=true：本轮已把缺失/变化项补齐或确认）。
-  // 指定 --namespace 时只回写该命名空间的账本条目，避免把未处理的 stale 源文误标成已同步。
+  // 指定 --namespace 时只回写该命名空间的账本条目；--auto-safe 时只接受本轮完整补齐的 key，
+  // 避免把未处理的高危 stale、未完成 key 误标成已同步。
   const latest = loadTargetMessages(root, target)
   const rebuiltKeys = buildLedgerKeys(latest.messages, {
     previousKeys: prevKeys,
     acceptCurrent: true,
   })
-  const nextKeys = scopeLedgerKeys(prevKeys, rebuiltKeys, args.namespace)
-  const removedLedger = Object.keys(prevKeys).filter(
-    (k) => matchPrefix(k, args.namespace) && !(k in nextKeys),
-  ).length
+  const nextKeys = args.autoSafe
+    ? mergeLedgerKeysForKeys(prevKeys, rebuiltKeys, readyKeys)
+    : scopeLedgerKeys(prevKeys, rebuiltKeys, args.namespace)
+  const removedLedger = args.autoSafe
+    ? 0
+    : Object.keys(prevKeys).filter((k) => matchPrefix(k, args.namespace) && !(k in nextKeys)).length
   setLedgerTarget(ledger, target, nextKeys)
   saveLedger(root, ledger)
   summary.status = 'applied'
-  summary.applied = pending.stats.total
+  summary.applied = args.autoSafe ? readyItems.length : pending.stats.total
+  if (args.autoSafe) {
+    summary.appliedKeys = readyKeys.size
+    summary.deferredKeys = new Set(deferredItems.map((it) => it.key)).size
+    summary.deferredByReason = {
+      unresolved: unresolved.length,
+      ...Object.fromEntries(
+        Object.entries(skippedSummary.byReason).map(([reason, count]) => [
+          `skipped:${reason}`,
+          count,
+        ]),
+      ),
+    }
+  }
   summary.pruneRemoved = pruneRemoved
   summary.ledgerKeyCount = Object.keys(nextKeys).length
   summary.ledgerRemoved = removedLedger
@@ -783,6 +1014,11 @@ function printSummary(summary, asJson) {
       `账号池=${r.poolTranslated ?? 0}`,
       `未解决=${r.unresolvedTotal ?? 0}`,
     ]
+    if (r.autoSafe) {
+      parts.push(`安全候选=${r.autoSafe.eligible}`)
+      parts.push(`就绪key=${r.autoSafe.readyKeys}`)
+      parts.push(`跳过=${r.skippedTotal ?? 0}`)
+    }
     if (r.applied) parts.push(`已写入=${r.applied}`)
     if (r.pruneRemoved && Object.keys(r.pruneRemoved).length) {
       parts.push(`清理孤儿=${Object.values(r.pruneRemoved).reduce((a, b) => a + b, 0)}`)
@@ -813,6 +1049,19 @@ function printSummary(summary, asJson) {
     if (r.status === 'failed') {
       console.log(`  ${C.red}失败原因: ${r.error || '未知'}${C.reset}`)
       if (r.applyStderr) console.log(r.applyStderr.trim())
+    }
+    if (r.autoSafe && r.skippedTotal > 0) {
+      console.log(
+        `  ${C.yellow}跳过自动写盘: ${Object.entries(r.autoSafe.byReason ?? {})
+          .map(([reason, n]) => `${reason}=${n}`)
+          .join('  ')}（详见 pending.json 的 autoSafe.skipped）${C.reset}`,
+      )
+    }
+    if (r.applyParityOutsideScope && r.applyNote) {
+      console.log(`  ${C.yellow}提示: ${r.applyNote}${C.reset}`)
+    }
+    if (r.status === 'review-required') {
+      console.log(`  ${C.yellow}本轮仅有需人工审校项，未自动写盘${C.reset}`)
     }
     if (r.status === 'applied' && r.ledgerKeyCount !== undefined) {
       console.log(`  账本: ${r.ledgerKeyCount} key（清理 ${r.ledgerRemoved}）`)
