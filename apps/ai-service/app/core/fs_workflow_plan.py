@@ -1506,7 +1506,7 @@ def build_company_stock_info_plan(
 
 def _city_distance_route(goal: str) -> tuple[str, str] | None:
     text = goal or ""
-    if not re.search(r"\bdistance\b", text, re.IGNORECASE):
+    if not re.search(r"\b(?:distance|how\s+far)\b", text, re.IGNORECASE):
         return None
     city = r"([A-Z][A-Za-z]+(?:\s+[A-Z][A-Za-z]+)?)"
     between = re.search(
@@ -1552,6 +1552,23 @@ def _city_distance_route(goal: str) -> tuple[str, str] | None:
                     destination_fallback = destination_names[0].strip()
                     if origin_fallback.lower() != destination_fallback.lower():
                         return origin_fallback, destination_fallback
+        # 题面也可用“搬去 A…去 B 旅行”这类两个带方向的到达地表达两座城市
+        # (如 moved to San Francisco…trip to Rivermist)，只取出行语义的 to。
+        travel_to = re.findall(
+            r"\b(?i:recently\s+moved|moved|moving|move|trip|travel(?:l?ing)?|"
+            r"journey|drive|driving|go|going|head|heading|fly|flying|"
+            r"commute|commuting)\s+(?i:to)\s+" + city,
+            text,
+        )
+        travel_cities: list[str] = []
+        for name in travel_to:
+            cleaned = name.strip()
+            if cleaned and cleaned.lower() not in {
+                existing.lower() for existing in travel_cities
+            }:
+                travel_cities.append(cleaned)
+        if len(travel_cities) == 2:
+            return travel_cities[0], travel_cities[1]
         return None
     origin = from_match.group(1).strip()
     destination = to_match.group(1).strip()
