@@ -145,7 +145,7 @@ export function HomeRoi() {
 
       <div className="grid grid-cols-1 gap-3 min-[560px]:grid-cols-2 min-[1024px]:grid-cols-4">
         {rois.map(({ icon: Icon, title, value, description, calculation }, i) => (
-          <Card key={title} className="group flex h-full flex-col rounded-xl bg-card p-4">
+          <Card key={title} className="group flex h-full flex-col rounded-lg bg-card p-4">
             <div className="flex items-center justify-between gap-2">
               <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted text-foreground">
                 <Icon className="h-4 w-4" aria-hidden="true" />

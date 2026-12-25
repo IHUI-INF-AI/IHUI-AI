@@ -101,7 +101,9 @@ export function MagpieMcpWhitelistPanel() {
           </h2>
           <p className="text-label text-muted-foreground">
             {t('descPrefix')}
-            <code className="mx-1">{t('serverName')}</code>{t('descOr')}<code className="mx-1">{t('serverToolName')}</code>。
+            <code className="mx-1">{t('serverName')}</code>
+            {t('descOr')}
+            <code className="mx-1">{t('serverToolName')}</code>。
           </p>
         </div>
         <span className="rounded bg-muted px-2 py-0.5 text-label text-muted-foreground">
@@ -119,9 +121,7 @@ export function MagpieMcpWhitelistPanel() {
           ) : q.error ? (
             <p className="text-label text-destructive">{toUserFriendlyMessage(q.error)}</p>
           ) : keys.length === 0 ? (
-            <p className="text-label text-muted-foreground">
-              {t('noKeys')}
-            </p>
+            <p className="text-label text-muted-foreground">{t('noKeys')}</p>
           ) : (
             keys.map((k) => {
               const draft = drafts[k.id] ?? k.mcp.join(', ')
@@ -143,7 +143,12 @@ export function MagpieMcpWhitelistPanel() {
                         )}
                       </div>
                       <p className="text-label text-muted-foreground">
-                        {t('summary', { models: k.modelsUnrestricted ? t('modelAll') : t('modelCount', { count: k.modelCount }), mcp: k.mcpAll ? t('mcpAll') : t('mcpWhitelist', { count: k.mcp.length }) })}
+                        {t('summary', {
+                          models: k.modelsUnrestricted
+                            ? t('modelAll')
+                            : t('modelCount', { count: k.modelCount }),
+                          mcp: k.mcpAll ? t('mcpAll') : t('mcpWhitelist', { count: k.mcp.length }),
+                        })}
                       </p>
                     </div>
                   </div>
@@ -182,7 +187,7 @@ export function MagpieMcpWhitelistPanel() {
                         <button
                           key={s.name}
                           type="button"
-                          className="rounded bg-background px-2 py-0.5 text-label text-muted-foreground hover:text-foreground"
+                          className="rounded-md bg-background px-2 py-0.5 text-label text-muted-foreground hover:text-foreground"
                           onClick={() =>
                             setDrafts((prev) => ({
                               ...prev,

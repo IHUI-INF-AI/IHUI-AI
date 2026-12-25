@@ -25,11 +25,7 @@ interface Props {
 export function NewsResetProviderTabs({ providers, activeId, onChange }: Props) {
   const t = useTranslations('aiNews')
   return (
-    <div
-      className="flex flex-wrap gap-1.5"
-      role="tablist"
-      aria-label={t('resetMonitor.tabsAria')}
-    >
+    <div className="flex flex-wrap gap-1.5" role="tablist" aria-label={t('resetMonitor.tabsAria')}>
       {providers.map((item) => {
         const active = item.id === activeId
         return (
@@ -40,7 +36,7 @@ export function NewsResetProviderTabs({ providers, activeId, onChange }: Props) 
             aria-selected={active}
             onClick={() => onChange(item.id)}
             className={cn(
-              'inline-flex items-center gap-2 rounded-xl px-3 py-2 text-body-sm font-medium transition-colors',
+              'inline-flex items-center gap-2 rounded-md px-3 py-2 text-body-sm font-medium transition-colors',
               active
                 ? (ACCENT_ACTIVE[item.accent] ?? 'bg-foreground text-background')
                 : 'bg-muted text-muted-foreground hover:bg-muted/70 hover:text-foreground',
@@ -57,10 +53,7 @@ export function NewsResetProviderTabs({ providers, activeId, onChange }: Props) 
             </span>
             {item.pendingCount > 0 ? (
               <span
-                className={cn(
-                  'h-1.5 w-1.5 rounded-full',
-                  active ? 'bg-white' : 'bg-orange-500',
-                )}
+                className={cn('h-1.5 w-1.5 rounded-full', active ? 'bg-white' : 'bg-orange-500')}
                 aria-label={t('resetMonitor.pendingAria')}
               />
             ) : null}

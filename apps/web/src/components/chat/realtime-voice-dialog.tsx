@@ -342,7 +342,7 @@ export function RealtimeVoiceDialog({
             type="button"
             aria-label={active ? t('realtimeVoiceEnd') : t('realtimeVoiceStart')}
             disabled={voice.state === 'connecting'}
-            className="shrink-0 rounded-2xl bg-background text-foreground hover:bg-background/90 disabled:opacity-40"
+            className="shrink-0 rounded-md bg-background text-foreground hover:bg-background/90 disabled:opacity-40"
             onClick={() => {
               if (active) voice.stop()
               else void voice.start()

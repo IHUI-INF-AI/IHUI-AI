@@ -46,7 +46,7 @@ export function HomePersonas() {
           return (
             <Card
               key={persona.id}
-              className="group relative flex h-full flex-col overflow-hidden rounded-xl bg-card p-4"
+              className="group relative flex h-full flex-col overflow-hidden rounded-lg bg-card p-4"
             >
               <span
                 className="font-edix pointer-events-none absolute right-4 top-3 select-none text-3xl font-bold leading-none tracking-tight text-foreground/5 transition-colors group-hover:text-foreground/10"
@@ -60,9 +60,7 @@ export function HomePersonas() {
                   <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
                 </span>
                 <div className="min-w-0 flex-1 pr-8">
-                  <h3 className="section-title-sm leading-snug text-foreground">
-                    {persona.name}
-                  </h3>
+                  <h3 className="section-title-sm leading-snug text-foreground">{persona.name}</h3>
                   <p className="mt-1 text-size-caption leading-relaxed text-muted-foreground">
                     {persona.summary}
                   </p>

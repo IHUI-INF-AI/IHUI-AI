@@ -96,7 +96,7 @@ export function NewsEngineLatest({
             aria-label={t('newsEngine.latestSourceAria')}
             value={sourceId}
             onChange={(event) => setSourceId(event.target.value)}
-            className="h-8 rounded-lg bg-muted/60 px-2.5 text-caption font-medium text-foreground outline-none focus:outline-2 focus:outline-line-focus"
+            className="h-8 rounded-md bg-muted/60 px-2.5 text-caption font-medium text-foreground outline-none focus:outline-2 focus:outline-line-focus"
           >
             <option value="all">{t('newsEngine.latestAllSources')}</option>
             {sourceOptions.map((source) => (
@@ -177,7 +177,7 @@ export function NewsEngineLatest({
             <button
               type="button"
               onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
-              className="inline-flex h-8 items-center rounded-lg bg-muted px-3 text-caption font-medium text-foreground transition-colors hover:bg-accent"
+              className="inline-flex h-8 items-center rounded-md bg-muted px-3 text-caption font-medium text-foreground transition-colors hover:bg-accent"
             >
               {t('newsEngine.latestShowMore', {
                 shown: Math.min(PAGE_SIZE, filtered.length - visibleCount),

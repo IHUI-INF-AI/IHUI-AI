@@ -65,19 +65,15 @@ export function NewsResetCalendar({ events, selectedDay, onSelectDay, locale: lo
     <section className="rounded-2xl bg-card px-4 py-3" aria-label={t('resetMonitor.calendarAria')}>
       <div className="flex items-center justify-between gap-2">
         <div>
-          <h3 className="section-title-sm text-foreground">
-            {t('resetMonitor.calendarTitle')}
-          </h3>
-          <p className="text-caption text-muted-foreground">
-            {t('resetMonitor.calendarHint')}
-          </p>
+          <h3 className="section-title-sm text-foreground">{t('resetMonitor.calendarTitle')}</h3>
+          <p className="text-caption text-muted-foreground">{t('resetMonitor.calendarHint')}</p>
         </div>
         <div className="flex items-center gap-1">
           <button
             type="button"
             aria-label={t('resetMonitor.prevMonth')}
             onClick={() => shiftMonth(-1)}
-            className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted text-muted-foreground transition-colors hover:text-foreground"
+            className="flex h-8 w-8 items-center justify-center rounded-md bg-muted text-muted-foreground transition-colors hover:text-foreground"
           >
             <ChevronLeft className="h-4 w-4" aria-hidden />
           </button>
@@ -88,7 +84,7 @@ export function NewsResetCalendar({ events, selectedDay, onSelectDay, locale: lo
             type="button"
             aria-label={t('resetMonitor.nextMonth')}
             onClick={() => shiftMonth(1)}
-            className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted text-muted-foreground transition-colors hover:text-foreground"
+            className="flex h-8 w-8 items-center justify-center rounded-md bg-muted text-muted-foreground transition-colors hover:text-foreground"
           >
             <ChevronRight className="h-4 w-4" aria-hidden />
           </button>
@@ -128,7 +124,7 @@ export function NewsResetCalendar({ events, selectedDay, onSelectDay, locale: lo
                       : cell.date
                   }
                   className={cn(
-                    'relative flex h-12 flex-col items-center justify-center rounded-xl text-body-sm tabular-nums transition-colors',
+                    'relative flex h-12 flex-col items-center justify-center rounded-md text-body-sm tabular-nums transition-colors',
                     cell.inMonth ? 'text-foreground' : 'text-muted-foreground/45',
                     clickable ? 'bg-muted/60 hover:bg-muted' : 'bg-transparent',
                     cell.isToday ? 'ring-2 ring-line-focus' : '',

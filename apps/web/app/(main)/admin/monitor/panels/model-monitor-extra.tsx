@@ -641,7 +641,7 @@ export function InsightsPanel({
     },
   ].filter((item) => counts[item.key] > 0)
   return (
-    <section className="group relative overflow-hidden rounded-lg border border-line-container bg-shell-panel transition-colors duration-300 hover:border-info/30">
+    <section className="group relative overflow-hidden rounded-xl border border-line-container bg-shell-panel transition-colors duration-300 hover:border-info/30">
       <MonitorBeam delay="-0.4s" />
       <div className="flex items-center gap-2 px-3 py-2">
         <MonitorTechIcon tone="info" size="sm">
@@ -797,13 +797,15 @@ const MULTIPLIER_STATUS: Record<LiveMultiplierRow['status'], { labelKey: string;
   unconfigured: { labelKey: 'msUnconfigured', cls: 'bg-muted text-muted-foreground' },
 }
 
-const ACTION_LABEL: Record<LiveMultiplierRow['suggestionAction'], { labelKey: string; cls: string }> =
-  {
-    hold: { labelKey: 'actHold', cls: 'text-muted-foreground' },
-    raise: { labelKey: 'actRaise', cls: 'text-warning-text' },
-    lower: { labelKey: 'actLower', cls: 'text-info-text' },
-    review: { labelKey: 'actReview', cls: 'text-danger-text' },
-  }
+const ACTION_LABEL: Record<
+  LiveMultiplierRow['suggestionAction'],
+  { labelKey: string; cls: string }
+> = {
+  hold: { labelKey: 'actHold', cls: 'text-muted-foreground' },
+  raise: { labelKey: 'actRaise', cls: 'text-warning-text' },
+  lower: { labelKey: 'actLower', cls: 'text-info-text' },
+  review: { labelKey: 'actReview', cls: 'text-danger-text' },
+}
 
 function InlineStat(props: {
   label: string
@@ -888,7 +890,14 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
       cls: 'border-warning/30 bg-warning/10 text-warning-text',
     },
   ].filter((item) => item.count > 0)
-  const issueSummary = t('issueSummary', { loss: s.lossModels, lowMargin: s.lowMarginModels, missingCost: s.missingCostModels, internal: s.internalModels, unpriced: s.unpricedModels, mismatch: s.mismatchModels })
+  const issueSummary = t('issueSummary', {
+    loss: s.lossModels,
+    lowMargin: s.lowMarginModels,
+    missingCost: s.missingCostModels,
+    internal: s.internalModels,
+    unpriced: s.unpricedModels,
+    mismatch: s.mismatchModels,
+  })
   const statusGroups = [
     {
       key: 'healthy',
@@ -934,7 +943,7 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
     statusGroups.reduce((sum, group) => sum + group.count, 0),
   )
   return (
-    <section className="group relative overflow-hidden rounded-lg border border-line-container bg-shell-panel transition-colors duration-300 hover:border-info/30">
+    <section className="group relative overflow-hidden rounded-xl border border-line-container bg-shell-panel transition-colors duration-300 hover:border-info/30">
       <MonitorBeam delay="-2.2s" />
       <div className="flex flex-wrap items-center gap-2 border-b border-line-container px-3 py-1.5">
         <MonitorTechIcon tone="info" size="sm">
@@ -967,11 +976,20 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
         <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
           <InlineStat label={t('statPublic')} value={`${analysis.publicModels}`} />
           <InlineStat label={t('statActive')} value={`${analysis.analyzedModels}`} />
-          <InlineStat label={t('statAvgConfig')} value={fmtMult(analysis.averageConfiguredMultiplier)} />
-          <InlineStat label={t('statAvgEffective')} value={fmtMult(analysis.averageEffectiveMultiplier)} />
+          <InlineStat
+            label={t('statAvgConfig')}
+            value={fmtMult(analysis.averageConfiguredMultiplier)}
+          />
+          <InlineStat
+            label={t('statAvgEffective')}
+            value={fmtMult(analysis.averageEffectiveMultiplier)}
+          />
           <InlineStat
             label={t('statPeakRule')}
-            value={t('statPeakRuleValue', { active: analysis.activePeakRuleCount, total: analysis.peakRuleCount })}
+            value={t('statPeakRuleValue', {
+              active: analysis.activePeakRuleCount,
+              total: analysis.peakRuleCount,
+            })}
             tone={analysis.activePeakRuleCount > 0 ? 'default' : 'muted'}
           />
         </div>
@@ -1005,7 +1023,12 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
               >
                 <Info className="h-3 w-3 shrink-0" />
                 <span>
-                  {t('promoText', { name: promo.name, discount: promo.discountLabel, ends: fmtTime(promo.endsAt), models: analysis.rows.filter((r) => r.pointsPromotion?.id === promo.id).length })}
+                  {t('promoText', {
+                    name: promo.name,
+                    discount: promo.discountLabel,
+                    ends: fmtTime(promo.endsAt),
+                    models: analysis.rows.filter((r) => r.pointsPromotion?.id === promo.id).length,
+                  })}
                 </span>
               </div>
             ))}
@@ -1114,7 +1137,9 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
                                 </span>
                               ) : null}
                               {r.configuredMultiplier !== null && !r.isPublic ? (
-                                <span className="rounded bg-muted px-1 py-0.5">{t('hiddenChannel')}</span>
+                                <span className="rounded bg-muted px-1 py-0.5">
+                                  {t('hiddenChannel')}
+                                </span>
                               ) : null}
                               {r.pointsMultiplier !== null ? (
                                 <span
@@ -1157,7 +1182,16 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
                                     r.multiplierMismatch && 'font-medium text-warning-text',
                                   )}
                                 >
-                                  {t('observedWith', { mult: fmtMult(r.observedMultiplier), calls: r.multiplierCalls, deviation: r.multiplierMismatch && observedDiff !== null ? t('observedDeviationSuffix', { value: `${observedDiff >= 0 ? '+' : ''}${observedDiff.toFixed(2)}` }) : '' })}
+                                  {t('observedWith', {
+                                    mult: fmtMult(r.observedMultiplier),
+                                    calls: r.multiplierCalls,
+                                    deviation:
+                                      r.multiplierMismatch && observedDiff !== null
+                                        ? t('observedDeviationSuffix', {
+                                            value: `${observedDiff >= 0 ? '+' : ''}${observedDiff.toFixed(2)}`,
+                                          })
+                                        : '',
+                                  })}
                                 </span>
                               ) : (
                                 t('observedNoRecord')
@@ -1167,7 +1201,9 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
                           <td className="px-2 py-1.5 text-right align-top tabular-nums">
                             <div className={marginTone}>
                               {t('listed')}{' '}
-                              {r.estimatedMargin === null ? t('cannotEstimate') : fmtPct(r.estimatedMargin)}
+                              {r.estimatedMargin === null
+                                ? t('cannotEstimate')
+                                : fmtPct(r.estimatedMargin)}
                             </div>
                             <div className="text-size-badge text-muted-foreground">
                               {t('actual')}{' '}
@@ -1237,7 +1273,9 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
                     onClick={() => setShowAll((v) => !v)}
                     className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                   >
-                    {showAll ? t('commonCollapseList') : t('commonExpandAll', { count: visibleRows.length })}
+                    {showAll
+                      ? t('commonCollapseList')
+                      : t('commonExpandAll', { count: visibleRows.length })}
                     <ChevronDown
                       className={cn('h-3 w-3 transition-transform', showAll && 'rotate-180')}
                     />
@@ -1260,12 +1298,14 @@ const GRADE_KEY: Record<LiveConnectivityRow['grade']['tier'], string> = {
   insufficient: 'gradeInsufficient',
 }
 
-const TEST_STATUS_LABEL: Record<LiveConnectivityRow['testStatus'], { labelKey: string; cls: string }> =
-  {
-    PASS: { labelKey: 'testPass', cls: 'bg-success/10 text-success-text' },
-    FAIL: { labelKey: 'testFail', cls: 'bg-destructive/10 text-danger-text' },
-    never: { labelKey: 'testNever', cls: 'bg-muted text-muted-foreground' },
-  }
+const TEST_STATUS_LABEL: Record<
+  LiveConnectivityRow['testStatus'],
+  { labelKey: string; cls: string }
+> = {
+  PASS: { labelKey: 'testPass', cls: 'bg-success/10 text-success-text' },
+  FAIL: { labelKey: 'testFail', cls: 'bg-destructive/10 text-danger-text' },
+  never: { labelKey: 'testNever', cls: 'bg-muted text-muted-foreground' },
+}
 
 const ERROR_KIND_LABEL: Array<{ key: keyof LiveConnectivityBreakdown; labelKey: string }> = [
   { key: 'auth', labelKey: 'errAuth' },
@@ -1317,10 +1357,15 @@ function ConnectivityTrendChart({ series }: { series: LiveConnectivityReport['se
           <span className="inline-block h-2 w-2 rounded-sm bg-info/40" /> {t('trendCalls')}
         </span>
         <span className="inline-flex items-center gap-1">
-          <span className="inline-block h-2 w-2 rounded-sm bg-destructive/70" /> {t('trendFailedCalls')}
+          <span className="inline-block h-2 w-2 rounded-sm bg-destructive/70" />{' '}
+          {t('trendFailedCalls')}
         </span>
         <span className="ml-auto">
-          {t('trendPeak', { calls: peakBucket.calls, bucket: peakBucket.bucket !== '—' ? t('trendPeakBucket', { bucket: peakBucket.bucket }) : '' })}
+          {t('trendPeak', {
+            calls: peakBucket.calls,
+            bucket:
+              peakBucket.bucket !== '—' ? t('trendPeakBucket', { bucket: peakBucket.bucket }) : '',
+          })}
         </span>
       </div>
       <div className="flex h-32 items-stretch gap-2">
@@ -1337,7 +1382,12 @@ function ConnectivityTrendChart({ series }: { series: LiveConnectivityReport['se
                 <div
                   key={p.bucket}
                   className="flex h-full flex-1 items-end"
-                  data-tooltip={t('trendBucketTooltip', { bucket: p.bucket, calls: p.calls, errors: p.errors, rate: fmtPct(p.errorRate) })}
+                  data-tooltip={t('trendBucketTooltip', {
+                    bucket: p.bucket,
+                    calls: p.calls,
+                    errors: p.errors,
+                    rate: fmtPct(p.errorRate),
+                  })}
                 >
                   <div
                     className="relative w-full rounded-t bg-gradient-to-t from-info/20 to-info/55 transition-[filter] duration-200 hover:brightness-110"
@@ -1399,18 +1449,21 @@ function RealtimeThroughputChart({ series }: { series: LiveConnectivityReport['r
   const tickIdx = new Set([0, 7, 14, 21, series.length - 1])
   return (
     <div>
-      <div className="mb-1.5 text-size-badge font-medium text-foreground">
-        {t('rtTitle')}
-      </div>
+      <div className="mb-1.5 text-size-badge font-medium text-foreground">{t('rtTitle')}</div>
       <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-size-badge text-muted-foreground">
         <span className="inline-flex items-center gap-1">
           <span className="inline-block h-2 w-2 rounded-sm bg-info/40" /> {t('rtPerMinute')}
         </span>
         <span className="inline-flex items-center gap-1">
-          <span className="inline-block h-2 w-2 rounded-sm bg-destructive/70" /> {t('rtMinuteFailed')}
+          <span className="inline-block h-2 w-2 rounded-sm bg-destructive/70" />{' '}
+          {t('rtMinuteFailed')}
         </span>
         <span className="ml-auto">
-          {t('rtSummary', { calls: totals.calls, errors: totals.errors, tokens: fmtTokenCount(totals.tokens, t) })}
+          {t('rtSummary', {
+            calls: totals.calls,
+            errors: totals.errors,
+            tokens: fmtTokenCount(totals.tokens, t),
+          })}
         </span>
       </div>
       {totals.calls === 0 && totals.tokens === 0 ? (
@@ -1456,9 +1509,7 @@ function RealtimeThroughputChart({ series }: { series: LiveConnectivityReport['r
             <span className="text-muted-foreground/70">·</span>
             <span>{t('refreshEvery5s')}</span>
           </span>
-          <span className="relative text-size-badge text-muted-foreground">
-            {t('rtEmpty')}
-          </span>
+          <span className="relative text-size-badge text-muted-foreground">{t('rtEmpty')}</span>
         </div>
       ) : (
         <div className="flex h-28 flex-col">
@@ -1473,7 +1524,15 @@ function RealtimeThroughputChart({ series }: { series: LiveConnectivityReport['r
                 <div
                   key={p.bucket}
                   className="flex h-full flex-1 items-end"
-                  data-tooltip={t('rtBucketTooltip', { bucket: p.bucket, calls: p.calls, errors: p.errors, rate: fmtPct(p.errorRate), tokens: p.tokens.toLocaleString('zh-CN'), qps: fmtRate(p.qps), tps: fmtRate(p.tps) })}
+                  data-tooltip={t('rtBucketTooltip', {
+                    bucket: p.bucket,
+                    calls: p.calls,
+                    errors: p.errors,
+                    rate: fmtPct(p.errorRate),
+                    tokens: p.tokens.toLocaleString('zh-CN'),
+                    qps: fmtRate(p.qps),
+                    tps: fmtRate(p.tps),
+                  })}
                 >
                   <div
                     className={cn(
@@ -1654,7 +1713,7 @@ export function ConnectivityAnalysisPanel({
   const tokenPromptPct = tokenSplitTotal > 0 ? (tokenPrompt / tokenSplitTotal) * 100 : 50
   const tokenCompletionPct = 100 - tokenPromptPct
   return (
-    <section className="group relative overflow-hidden rounded-lg border border-line-container bg-shell-panel transition-colors duration-300 hover:border-info/30">
+    <section className="group relative overflow-hidden rounded-xl border border-line-container bg-shell-panel transition-colors duration-300 hover:border-info/30">
       <MonitorBeam delay="-4.1s" />
       <div className="flex flex-wrap items-center gap-2 border-b border-line-container px-3 py-1.5">
         <MonitorTechIcon tone="info" size="sm">
@@ -1680,7 +1739,19 @@ export function ConnectivityAnalysisPanel({
                 ? 'bg-muted text-muted-foreground'
                 : 'bg-success/10 text-success-text',
           )}
-          title={t('windowGradeTitle', { window: connectivity.window === 'today' ? t('windowToday') : connectivity.window === '1h' ? t('window1h') : connectivity.window === '24h' ? t('window24h') : connectivity.window === '7d' ? t('window7d') : t('window30d'), sample: grade.sample })}
+          title={t('windowGradeTitle', {
+            window:
+              connectivity.window === 'today'
+                ? t('windowToday')
+                : connectivity.window === '1h'
+                  ? t('window1h')
+                  : connectivity.window === '24h'
+                    ? t('window24h')
+                    : connectivity.window === '7d'
+                      ? t('window7d')
+                      : t('window30d'),
+            sample: grade.sample,
+          })}
         >
           {grade.tier === 'poor' || grade.tier === 'fair' ? (
             <span
@@ -1688,7 +1759,9 @@ export function ConnectivityAnalysisPanel({
               className="quant-live-blip h-1.5 w-1.5 rounded-full bg-warning-text"
             />
           ) : null}
-          {grade.score !== null ? t('windowGradeScore', { grade: t(GRADE_KEY[grade.tier]), score: grade.score }) : t('windowGrade', { grade: t(GRADE_KEY[grade.tier]) })}
+          {grade.score !== null
+            ? t('windowGradeScore', { grade: t(GRADE_KEY[grade.tier]), score: grade.score })
+            : t('windowGrade', { grade: t(GRADE_KEY[grade.tier]) })}
         </span>
         <span
           className={cn(
@@ -1812,7 +1885,10 @@ export function ConnectivityAnalysisPanel({
             </span>
           </div>
           <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5">
-            <InlineStat label={t('stat1mCalls')} value={t('callsCountUnit', { calls: rt1m.calls })} />
+            <InlineStat
+              label={t('stat1mCalls')}
+              value={t('callsCountUnit', { calls: rt1m.calls })}
+            />
             <InlineStat
               label={t('statFailed')}
               value={t('callsCountUnit', { calls: rt1m.errors })}
@@ -1825,7 +1901,10 @@ export function ConnectivityAnalysisPanel({
             />
             <InlineStat
               label={t('stat5m')}
-              value={t('last5mVal', { calls: s.realtime5m.calls, tokens: fmtTokenCount(s.realtime5m.tokens, t) })}
+              value={t('last5mVal', {
+                calls: s.realtime5m.calls,
+                tokens: fmtTokenCount(s.realtime5m.tokens, t),
+              })}
               tone="muted"
             />
             {silentNow ? (
@@ -1847,7 +1926,12 @@ export function ConnectivityAnalysisPanel({
               <span>{t('tokenGen')}</span>
             </div>
             <span className="min-w-0 flex-1 text-right text-size-badge leading-tight tabular-nums text-muted-foreground">
-              {t('avgGen', { value: s.avgGenerationTps === null ? '—' : t('tokenPerSec', { value: fmtRate(s.avgGenerationTps, 1) }) })}
+              {t('avgGen', {
+                value:
+                  s.avgGenerationTps === null
+                    ? '—'
+                    : t('tokenPerSec', { value: fmtRate(s.avgGenerationTps, 1) }),
+              })}
             </span>
           </div>
           <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2">
@@ -1857,8 +1941,16 @@ export function ConnectivityAnalysisPanel({
             <span className="text-size-badge text-muted-foreground">{t('windowToken')}</span>
           </div>
           <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5">
-            <InlineStat label={t('statInput')} value={fmtTokenCount(s.promptTokens, t)} tone="muted" />
-            <InlineStat label={t('statOutput')} value={fmtTokenCount(s.completionTokens, t)} tone="muted" />
+            <InlineStat
+              label={t('statInput')}
+              value={fmtTokenCount(s.promptTokens, t)}
+              tone="muted"
+            />
+            <InlineStat
+              label={t('statOutput')}
+              value={fmtTokenCount(s.completionTokens, t)}
+              tone="muted"
+            />
           </div>
           <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5">
             <InlineStat label={t('statActiveModels')} value={`${s.activeModels}`} />
@@ -1922,28 +2014,44 @@ export function ConnectivityAnalysisPanel({
               value={
                 s.errorRateDelta === null
                   ? t('noBase')
-                  : t('ppDelta', { value: `${s.errorRateDelta >= 0 ? '+' : ''}${(s.errorRateDelta * 100).toFixed(1)}` })
+                  : t('ppDelta', {
+                      value: `${s.errorRateDelta >= 0 ? '+' : ''}${(s.errorRateDelta * 100).toFixed(1)}`,
+                    })
               }
               tone={s.errorRateDelta !== null && s.errorRateDelta >= 0.1 ? 'warn' : 'muted'}
             />
             <InlineStat
               label={t('last1hToken')}
-              value={t('last1hTokenVal', { tokens: fmtTokenCount(s.last1h.tokens, t), calls: s.last1h.calls })}
+              value={t('last1hTokenVal', {
+                tokens: fmtTokenCount(s.last1h.tokens, t),
+                calls: s.last1h.calls,
+              })}
               tone="muted"
             />
-            <InlineStat label={t('prevHour')} value={t('statsCountCalls', { calls: s.previous1h.calls })} tone="muted" />
+            <InlineStat
+              label={t('prevHour')}
+              value={t('statsCountCalls', { calls: s.previous1h.calls })}
+              tone="muted"
+            />
           </div>
           <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5">
             <InlineStat
               label={t('publicProbe')}
-              value={t('probeSummary', { pass: s.testSummary.pass, fail: s.testSummary.fail, never: s.testSummary.never })}
+              value={t('probeSummary', {
+                pass: s.testSummary.pass,
+                fail: s.testSummary.fail,
+                never: s.testSummary.never,
+              })}
               tone={s.testSummary.fail > 0 ? 'warn' : 'default'}
             />
             <InlineStat
               label={t('lastProbe')}
               value={
                 probeStale
-                  ? t('probeStale', { time: fmtTime(s.testSummary.lastTestedAt), ago: fmtAgo(s.testSummary.lastTestedAt, t) })
+                  ? t('probeStale', {
+                      time: fmtTime(s.testSummary.lastTestedAt),
+                      ago: fmtAgo(s.testSummary.lastTestedAt, t),
+                    })
                   : fmtTime(s.testSummary.lastTestedAt)
               }
               tone={probeStale ? 'warn' : 'muted'}
@@ -2031,7 +2139,9 @@ export function ConnectivityAnalysisPanel({
             <MonitorTechIcon tone="success" size="xs">
               <TrendingUp />
             </MonitorTechIcon>
-            <span className="shrink-0 text-label font-medium text-foreground">{t('trendTitle')}</span>
+            <span className="shrink-0 text-label font-medium text-foreground">
+              {t('trendTitle')}
+            </span>
             <span className="hidden truncate text-size-badge text-muted-foreground sm:inline">
               {t('trendSub')}
             </span>
@@ -2042,7 +2152,7 @@ export function ConnectivityAnalysisPanel({
                 type="button"
                 onClick={() => setChartMode('realtime')}
                 className={cn(
-                  'rounded px-2 py-0.5 transition-colors',
+                  'rounded-md px-2 py-0.5 transition-colors',
                   chartMode === 'realtime'
                     ? 'bg-shell-panel text-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground',
@@ -2054,7 +2164,7 @@ export function ConnectivityAnalysisPanel({
                 type="button"
                 onClick={() => setChartMode('window')}
                 className={cn(
-                  'rounded px-2 py-0.5 transition-colors',
+                  'rounded-md px-2 py-0.5 transition-colors',
                   chartMode === 'window'
                     ? 'bg-shell-panel text-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground',
@@ -2133,7 +2243,9 @@ export function ConnectivityAnalysisPanel({
                     <tr>
                       <th className="px-2 py-1.5 font-normal">{t('colModelSource')}</th>
                       <th className="px-2 py-1.5 text-right font-normal">{t('colCallsSuccess')}</th>
-                      <th className="px-2 py-1.5 text-right font-normal">{t('colTokenThroughput')}</th>
+                      <th className="px-2 py-1.5 text-right font-normal">
+                        {t('colTokenThroughput')}
+                      </th>
                       <th className="px-2 py-1.5 text-right font-normal">{t('colLatencyGen')}</th>
                       <th className="px-2 py-1.5 font-normal">{t('colProbeError')}</th>
                       <th className="w-8 px-1 py-1.5 font-normal" aria-label={t('details')} />
@@ -2233,7 +2345,11 @@ export function ConnectivityAnalysisPanel({
                             </td>
                             <td
                               className="w-[120px] whitespace-nowrap px-2 py-1.5 text-right align-top tabular-nums"
-                              data-tooltip={t('tokenTooltip', { prompt: r.promptTokens.toLocaleString('zh-CN'), completion: r.completionTokens.toLocaleString('zh-CN'), five: r.fiveMinVolume.toLocaleString('zh-CN') })}
+                              data-tooltip={t('tokenTooltip', {
+                                prompt: r.promptTokens.toLocaleString('zh-CN'),
+                                completion: r.completionTokens.toLocaleString('zh-CN'),
+                                five: r.fiveMinVolume.toLocaleString('zh-CN'),
+                              })}
                             >
                               <div>{fmtTokenCount(r.tokens, t)} Token</div>
                               <div className="text-size-badge text-muted-foreground">
@@ -2242,7 +2358,10 @@ export function ConnectivityAnalysisPanel({
                             </td>
                             <td className="w-[184px] whitespace-nowrap px-2 py-1.5 text-right align-top tabular-nums">
                               <div>
-                                {t('latencyLine', { avg: fmtLatency(r.avgLatencyMs, t), p95: fmtLatency(r.p95LatencyMs, t) })}
+                                {t('latencyLine', {
+                                  avg: fmtLatency(r.avgLatencyMs, t),
+                                  p95: fmtLatency(r.p95LatencyMs, t),
+                                })}
                               </div>
                               <div className="whitespace-nowrap text-size-badge text-muted-foreground">
                                 {t('genLabel')}{' '}
@@ -2290,8 +2409,11 @@ export function ConnectivityAnalysisPanel({
                                 type="button"
                                 onClick={() => setExpandedRow(expanded ? null : rowKey)}
                                 aria-expanded={expanded}
-                                aria-label={t('detailToggleAria', { action: expanded ? t('collapse') : t('expand'), model: r.model })}
-                                className="inline-flex h-6 w-6 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                                aria-label={t('detailToggleAria', {
+                                  action: expanded ? t('collapse') : t('expand'),
+                                  model: r.model,
+                                })}
+                                className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                               >
                                 <ChevronDown
                                   className={cn(
@@ -2306,21 +2428,32 @@ export function ConnectivityAnalysisPanel({
                             <tr className="quant-live-log-in border-t border-line-container/40 bg-muted/15">
                               <td colSpan={6} className="px-3 py-2">
                                 <div className="grid gap-x-4 gap-y-1 [grid-template-columns:repeat(auto-fit,minmax(180px,1fr))]">
-                                  <InlineStat label={t('detailCallShare')} value={fmtPct(r.callShare)} />
+                                  <InlineStat
+                                    label={t('detailCallShare')}
+                                    value={fmtPct(r.callShare)}
+                                  />
                                   <InlineStat
                                     label={t('statTtft')}
                                     value={fmtLatency(r.ttftP95Ms, t)}
                                   />
                                   <InlineStat
                                     label={t('detailWindowToken')}
-                                    value={t('detailTokenSplit', { prompt: fmtTokenCount(r.promptTokens, t), completion: fmtTokenCount(r.completionTokens, t) })}
+                                    value={t('detailTokenSplit', {
+                                      prompt: fmtTokenCount(r.promptTokens, t),
+                                      completion: fmtTokenCount(r.completionTokens, t),
+                                    })}
                                   />
                                   <InlineStat
                                     label={t('stat5m')}
-                                    value={t('detailLast5mVal', { tokens: fmtTokenCount(r.fiveMinVolume, t), tps: fmtRate(r.tps5m) })}
+                                    value={t('detailLast5mVal', {
+                                      tokens: fmtTokenCount(r.fiveMinVolume, t),
+                                      tps: fmtRate(r.tps5m),
+                                    })}
                                   />
                                   <div className="min-w-0 text-size-badge">
-                                    <span className="text-muted-foreground">{t('errCategory')}</span>
+                                    <span className="text-muted-foreground">
+                                      {t('errCategory')}
+                                    </span>
                                     {r.errors > 0 ? (
                                       <div className="mt-1 flex flex-wrap items-center gap-1.5">
                                         <span
@@ -2352,7 +2485,9 @@ export function ConnectivityAnalysisPanel({
                                   </div>
                                   <InlineStat label={t('lastCall')} value={fmtTime(r.lastCallAt)} />
                                   <span className="col-span-full text-size-badge">
-                                    <span className="text-muted-foreground">{t('lastErrorLabel')}</span>
+                                    <span className="text-muted-foreground">
+                                      {t('lastErrorLabel')}
+                                    </span>
                                     {r.lastError
                                       ? `${r.lastHttpStatus ? `HTTP ${r.lastHttpStatus} · ` : ''}${r.lastError}`
                                       : t('none')}
@@ -2374,7 +2509,9 @@ export function ConnectivityAnalysisPanel({
                     onClick={() => setShowAll((v) => !v)}
                     className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                   >
-                    {showAll ? t('commonCollapseList') : t('commonExpandAll', { count: visibleRows.length })}
+                    {showAll
+                      ? t('commonCollapseList')
+                      : t('commonExpandAll', { count: visibleRows.length })}
                     <ChevronDown
                       className={cn('h-3 w-3 transition-transform', showAll && 'rotate-180')}
                     />

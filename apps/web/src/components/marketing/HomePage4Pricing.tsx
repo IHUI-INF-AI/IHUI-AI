@@ -48,8 +48,8 @@ export function HomePage4Pricing() {
               <Card
                 className={
                   isRecommended
-                    ? 'relative flex h-full w-full flex-col rounded-xl border-2 border-line-focus bg-card p-4'
-                    : 'relative flex h-full w-full flex-col rounded-xl border border-line-container bg-card p-4'
+                    ? 'relative flex h-full w-full flex-col rounded-lg border-2 border-line-focus bg-card p-4'
+                    : 'relative flex h-full w-full flex-col rounded-lg border border-line-container bg-card p-4'
                 }
               >
                 <div className="mb-2 flex min-h-5 justify-end">
@@ -93,7 +93,7 @@ export function HomePage4Pricing() {
                 <Button
                   asChild
                   variant={isRecommended ? 'default' : 'outline'}
-                  className="w-full rounded-lg"
+                  className="w-full rounded-md"
                   size="sm"
                 >
                   <Link href="/pricing" prefetch={false}>
