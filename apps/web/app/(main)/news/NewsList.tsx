@@ -231,7 +231,7 @@ export function NewsList({
                       />
                       <article
                         className={cn(
-                          'relative overflow-hidden rounded-2xl bg-card shadow-elevation-sm',
+                          'relative overflow-hidden rounded-2xl bg-card shadow-elevation-sm transition-shadow hover:shadow-elevation-md',
                           read && 'opacity-65',
                         )}
                       >

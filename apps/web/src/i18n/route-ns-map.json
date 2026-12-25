@@ -634,7 +634,6 @@
   ],
   "/admin/ai-cost": [
     "a11y",
-    "admin",
     "adminWorkspace",
     "agentStatus",
     "agentTaskCenter",
@@ -896,7 +895,6 @@
   ],
   "/admin/ai-world/sites": [
     "a11y",
-    "admin",
     "adminWorkspace",
     "agentStatus",
     "agentTaskCenter",
@@ -1099,7 +1097,6 @@
   ],
   "/admin/auth-user-vip": [
     "a11y",
-    "admin",
     "adminAuthUserVip",
     "adminWorkspace",
     "agent",
@@ -1151,7 +1148,6 @@
   ],
   "/admin/backend-health": [
     "a11y",
-    "admin",
     "adminTools",
     "adminWorkspace",
     "agentStatus",
@@ -1252,7 +1248,6 @@
   ],
   "/admin/behavior": [
     "a11y",
-    "admin",
     "adminWorkspace",
     "agent",
     "agentStatus",
@@ -1808,7 +1803,6 @@
   ],
   "/admin/customer-service": [
     "a11y",
-    "admin",
     "adminWorkspace",
     "agentStatus",
     "agentTaskCenter",
@@ -2116,7 +2110,6 @@
   ],
   "/admin/distribution/rules": [
     "a11y",
-    "admin",
     "adminWorkspace",
     "agentStatus",
     "agentTaskCenter",
@@ -5188,7 +5181,6 @@
   ],
   "/admin/hr-approval": [
     "a11y",
-    "admin",
     "adminHub",
     "adminWorkspace",
     "agentStatus",
@@ -5247,7 +5239,6 @@
   ],
   "/admin/hr-attendance": [
     "a11y",
-    "admin",
     "adminHub",
     "adminWorkspace",
     "agentStatus",
@@ -5306,7 +5297,6 @@
   ],
   "/admin/hr-data": [
     "a11y",
-    "admin",
     "adminHub",
     "adminWorkspace",
     "agentStatus",
@@ -6534,7 +6524,6 @@
   ],
   "/admin/meta-learner": [
     "a11y",
-    "admin",
     "adminWorkspace",
     "agentStatus",
     "agentTaskCenter",
@@ -8105,7 +8094,6 @@
   ],
   "/admin/relay/channels": [
     "a11y",
-    "admin",
     "adminWorkspace",
     "agentStatus",
     "agentTaskCenter",
@@ -8507,7 +8495,6 @@
   ],
   "/admin/relay/logs": [
     "a11y",
-    "admin",
     "adminWorkspace",
     "agentStatus",
     "agentTaskCenter",
@@ -10121,7 +10108,6 @@
   ],
   "/admin/social-insurance": [
     "a11y",
-    "admin",
     "adminHub",
     "adminWorkspace",
     "agentStatus",
@@ -10183,7 +10169,6 @@
   ],
   "/admin/statistics": [
     "a11y",
-    "admin",
     "adminWorkspace",
     "agentStatus",
     "agentTaskCenter",
@@ -11388,7 +11373,6 @@
   ],
   "/admin/vip-enterprise-leads": [
     "a11y",
-    "admin",
     "adminWorkspace",
     "agentStatus",
     "agentTaskCenter",
@@ -11438,7 +11422,6 @@
   ],
   "/admin/vip-funnel": [
     "a11y",
-    "admin",
     "adminWorkspace",
     "agentStatus",
     "agentTaskCenter",

@@ -127,7 +127,9 @@ export function ContextBreakdownPanel() {
             <CardContent className="min-[640px]:p-3 space-y-2 p-3">
               <div className="text-body font-medium">{t('agentsTitle')}</div>
               {(view?.agents.length ?? 0) === 0 ? (
-                <p className="text-label text-muted-foreground">{t('emptyAgents')}</p>
+                <p className="text-label text-muted-foreground">
+                  {t('emptyAgents')}
+                </p>
               ) : (
                 <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
                   {view?.agents.map((a) => (
@@ -141,11 +143,7 @@ export function ContextBreakdownPanel() {
                         </span>
                       </div>
                       <div className="text-muted-foreground">
-                        {t('stats', {
-                          requests: a.requests,
-                          avg: fmtTokens(a.avgTokens),
-                          max: fmtTokens(a.maxTokens),
-                        })}
+                        {t('stats', { requests: a.requests, avg: fmtTokens(a.avgTokens), max: fmtTokens(a.maxTokens) })}
                       </div>
                       <div className="flex flex-wrap gap-1">
                         {a.labels.map((l) => (
@@ -203,11 +201,7 @@ export function ContextBreakdownPanel() {
                       <div
                         className="flex h-2 w-full overflow-hidden rounded-xs bg-background"
                         role="img"
-                        aria-label={t('ariaComposition', {
-                          items: e.buckets
-                            .map((b) => `${labelOf(b.category)} ${b.tokens} token`)
-                            .join(t('separator')),
-                        })}
+                        aria-label={t('ariaComposition', { items: e.buckets.map((b) => `${labelOf(b.category)} ${b.tokens} token`).join(t('separator')) })}
                       >
                         {e.buckets.map((b) =>
                           b.share > 0 ? (
@@ -215,11 +209,7 @@ export function ContextBreakdownPanel() {
                               key={b.category}
                               className={BUCKET_COLOR[b.category]}
                               style={{ width: `${b.share}%` }}
-                              data-tooltip={t('bucketTitle', {
-                                label: labelOf(b.category),
-                                tokens: b.tokens,
-                                share: b.share,
-                              })}
+                              title={t('bucketTitle', { label: labelOf(b.category), tokens: b.tokens, share: b.share })}
                             />
                           ) : null,
                         )}
@@ -229,11 +219,7 @@ export function ContextBreakdownPanel() {
                           .filter((b) => b.tokens > 0)
                           .map((b) => (
                             <span key={b.category}>
-                              {t('bucketItem', {
-                                label: labelOf(b.category),
-                                tokens: fmtTokens(b.tokens),
-                                share: b.share,
-                              })}
+                              {t('bucketItem', { label: labelOf(b.category), tokens: fmtTokens(b.tokens), share: b.share })}
                             </span>
                           ))}
                       </div>

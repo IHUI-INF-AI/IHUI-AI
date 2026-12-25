@@ -39,8 +39,8 @@ describe('QueueInteractionBar 收口:不再渲染底部打断/模式控件', () 
     expect(container.textContent).toContain('补一条测试')
     expect(container.textContent).toContain('ai.pane.queueOps.queueTitle')
     expect(container.textContent).toContain('ai.pane.queueOps.guide')
-    expect(container.querySelector('[aria-label="ai.pane.queueOps.undo"]')).not.toBeNull()
-    expect(container.querySelector('[aria-label="ai.pane.queueOps.edit"]')).not.toBeNull()
+    expect(container.textContent).toContain('ai.pane.queueOps.undo')
+    expect(container.textContent).toContain('ai.pane.queueOps.edit')
   }
 
   it('③ 传 true ⇒ 引导按钮逐条独立:点击只上抛被点条目的 id,旧打断/模式仍不渲染', () => {
@@ -53,7 +53,6 @@ describe('QueueInteractionBar 收口:不再渲染底部打断/模式控件', () 
         streaming={true}
         mode="steer"
         runtimeSupportsInterjection={true}
-        initiallyExpanded={true}
         onInterruptAndRun={onInterruptAndRun}
         onModeChange={onModeChange}
         onGuide={onGuide}
@@ -77,7 +76,6 @@ describe('QueueInteractionBar 收口:不再渲染底部打断/模式控件', () 
         items={items}
         streaming={true}
         mode="steer"
-        initiallyExpanded={true}
         onInterruptAndRun={onInterruptAndRun}
       />,
     )
@@ -92,7 +90,6 @@ describe('QueueInteractionBar 收口:不再渲染底部打断/模式控件', () 
         streaming={true}
         mode="steer"
         runtimeSupportsInterjection={false}
-        initiallyExpanded={true}
       />,
     )
     assertClean(container)
@@ -107,7 +104,6 @@ describe('QueueInteractionBar 收口:不再渲染底部打断/模式控件', () 
         streaming={true}
         mode="steer"
         runtimeSupportsInterjection={true}
-        initiallyExpanded={true}
         onInterruptAndRun={onInterruptAndRun}
         onModeChange={onModeChange}
       />,

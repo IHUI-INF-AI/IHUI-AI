@@ -1,0 +1,201 @@
+import { AppError } from '../../errors/AppError.js';
+import { fromCents, toCents } from './money.js';
+
+
+const IIT_TEMPLATE_VERSION = '扣缴端明细(通用列) v1'
+
+/** 列顺序即扣缴端"正常工资薪金"导入页的阅读顺序,别随意调换。 */
+export const IIT_COLUMNS = [
+  '所得期间起',
+  '所得期间止',
+  '工号',
+  '姓名',
+  '证件类型',
+  '证件号码',
+  '收入额',
+  '免税收入',
+  '减除费用',
+  '专项扣除',
+  '专项附加扣除',
+  '其他扣除',
+  '应纳税所得额',
+  '税率',
+  '速算扣除数',
+  '应纳税额',
+  '减免税额',
+  '已缴税额',
+  '应补(退)税额',
+  '备注',
+] as const
+
+export interface IitPayrollItemInput {
+  employeeNo: string
+  name: string
+  idNumber: string | null
+  grossPay: string
+  insurancePersonal: string
+  housingFundPersonal: string
+  otherDeduction: string
+  taxableIncome: string
+  incomeTax: string
+}
+
+interface IitExportRow {
+  periodStart: string
+  periodEnd: string
+  employeeNo: string
+  name: string
+  idType: string
+  idNumber: string
+  income: string
+  taxFreeIncome: string
+  basicDeduction: string
+  specialDeduction: string
+  specialAdditionalDeduction: string
+  otherDeduction: string
+  taxableIncome: string
+  taxRate: string
+  quickDeduction: string
+  taxAmount: string
+  taxRelief: string
+  paidTax: string
+  refundable: string
+  remark: string
+}
+
+interface IitExportPayload {
+  templateVersion: string
+  period: string
+  periodStart: string
+  periodEnd: string
+  headcount: number
+  totals: { income: string; specialDeduction: string; taxableIncome: string; taxAmount: string }
+  needsManualInput: string[]
+  warnings: string[]
+  rows: ReadonlyArray<IitExportRow>
+}
+
+const MONTHLY_BASIC_DEDUCTION_CENTS = 500_000 // 5000.00
+
+/** 期间边界:YYYY-MM → 当月 1 日 / 当月最后一日(不依赖本地时区)。 */
+export function iitPeriodBounds(period: string): { start: string; end: string } {
+  const m = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(period)
+  if (!m) {
+    throw new AppError(`所得期间须为 YYYY-MM,收到 ${period}`, 400, 'FIN_IIT_EXPORT_BAD_PERIOD')
+  }
+  const year = Number(m[1])
+  const month = Number(m[2])
+  const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate()
+  const mm = String(month).padStart(2, '0')
+  return { start: `${m[1]}-${mm}-01`, end: `${m[1]}-${mm}-${String(lastDay).padStart(2, '0')}` }
+}
+
+/**
+ * 纯映射:工资明细 → 扣缴端行。证件号码缺失抛 409 并点名,不生成半份表。
+ */
+export function mapIitRows(items: ReadonlyArray<IitPayrollItemInput>, period: string): IitExportRow[] {
+  const bounds = iitPeriodBounds(period)
+  const missing = items.filter((i) => !i.idNumber || !i.idNumber.trim()).map((i) => `${i.name}(${i.employeeNo})`)
+  if (missing.length > 0) {
+    throw new AppError(
+      `以下员工缺证件号码,扣缴端不收空证件号:${missing.join('、')};请先在人事档案补全再导出`,
+      409,
+      'FIN_IIT_EXPORT_ID_MISSING',
+    )
+  }
+  return items.map((i) => {
+    const specialCents = toCents(i.insurancePersonal) + toCents(i.housingFundPersonal)
+    return {
+      periodStart: bounds.start,
+      periodEnd: bounds.end,
+      employeeNo: i.employeeNo,
+      name: i.name,
+      idType: '居民身份证',
+      idNumber: i.idNumber!.trim(),
+      income: fromCents(toCents(i.grossPay)),
+      taxFreeIncome: '0.00',
+      basicDeduction: fromCents(MONTHLY_BASIC_DEDUCTION_CENTS),
+      specialDeduction: fromCents(specialCents),
+      specialAdditionalDeduction: '',
+      otherDeduction: fromCents(toCents(i.otherDeduction)),
+      taxableIncome: fromCents(toCents(i.taxableIncome)),
+      taxRate: '',
+      quickDeduction: '',
+      taxAmount: fromCents(toCents(i.incomeTax)),
+      taxRelief: '0.00',
+      paidTax: '0.00',
+      refundable: fromCents(toCents(i.incomeTax)),
+      remark: '税额取算薪逐人累计预扣结果;专项附加扣除未在算薪登记,由扣缴端按员工填报重算',
+    }
+  })
+}
+
+/** 汇总 + 提醒。合计按行求和,与明细永远自洽。 */
+export function summarizeIitRows(rows: ReadonlyArray<IitExportRow>, period: string): IitExportPayload {
+  const bounds = iitPeriodBounds(period)
+  let income = 0
+  let special = 0
+  let taxable = 0
+  let tax = 0
+  for (const r of rows) {
+    income += toCents(r.income)
+    special += toCents(r.specialDeduction)
+    taxable += toCents(r.taxableIncome)
+    tax += toCents(r.taxAmount)
+  }
+  return {
+    templateVersion: IIT_TEMPLATE_VERSION,
+    period,
+    periodStart: bounds.start,
+    periodEnd: bounds.end,
+    headcount: rows.length,
+    totals: {
+      income: fromCents(income),
+      specialDeduction: fromCents(special),
+      taxableIncome: fromCents(taxable),
+      taxAmount: fromCents(tax),
+    },
+    needsManualInput: ['专项附加扣除', '税率', '速算扣除数'],
+    warnings: [
+      '专项附加扣除留空:算薪未登记逐人专附,扣缴端会按员工自行填报数重算,税额以扣缴端为准',
+      '本期已缴税额按 0 导出;若为补发/更正所属期,请在扣缴端改"已缴税额"后再申报',
+    ],
+    rows,
+  }
+}
+
+function csvCell(v: string): string {
+  return /[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v
+}
+
+/** CSV:UTF-8 BOM + CRLF,Excel 双击即正;列序与 IIT_COLUMNS 一致。 */
+export function buildIitCsv(payload: IitExportPayload): string {
+  const header = IIT_COLUMNS.join(',')
+  const lines = payload.rows.map((r) =>
+    [
+      r.periodStart,
+      r.periodEnd,
+      r.employeeNo,
+      r.name,
+      r.idType,
+      r.idNumber,
+      r.income,
+      r.taxFreeIncome,
+      r.basicDeduction,
+      r.specialDeduction,
+      r.specialAdditionalDeduction,
+      r.otherDeduction,
+      r.taxableIncome,
+      r.taxRate,
+      r.quickDeduction,
+      r.taxAmount,
+      r.taxRelief,
+      r.paidTax,
+      r.refundable,
+      r.remark,
+    ]
+      .map(csvCell)
+      .join(','),
+  )
+  return `\uFEFF${[header, ...lines].join('\r\n')}\r\n`
+}

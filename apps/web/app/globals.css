@@ -4171,13 +4171,13 @@ html.high-contrast .ink-scenery {
 .quant-live-flash-up {
   margin: 0 -4px;
   padding: 0 4px;
-  border-radius: var(--radius-md);
+  border-radius: 6px;
   animation: quant-live-flash-up 0.85s ease-out;
 }
 .quant-live-flash-down {
   margin: 0 -4px;
   padding: 0 4px;
-  border-radius: var(--radius-md);
+  border-radius: 6px;
   animation: quant-live-flash-down 0.85s ease-out;
 }
 @keyframes quant-live-bar {
@@ -4225,7 +4225,7 @@ html.high-contrast .ink-scenery {
 }
 .quant-live-floating-line {
   /* 豁免类别:quant-live 标题栏底边流动光带辉光,效果光不是层级投影 */
-  box-shadow: 0 0 10px color-mix(in srgb, #22d3ee 55%, transparent);
+  box-shadow: 0 0 10px rgba(34, 211, 238, 0.55);
   background: linear-gradient(
     90deg,
     rgba(52, 211, 153, 0.05),
@@ -4289,7 +4289,7 @@ html.high-contrast .ink-scenery {
   bottom: 0;
   left: 0;
   width: 34%;
-  border-radius: var(--radius-xs);
+  border-radius: 999px;
   background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.95), transparent);
   filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.85));
   animation: quant-live-accent-glint 4.8s ease-in-out infinite;
@@ -4337,11 +4337,10 @@ html.high-contrast .ink-scenery {
 .quant-live-signal-bar {
   width: 2px;
   height: 7px;
-  border-radius: var(--radius-xs);
+  border-radius: 999px;
   background: currentColor;
   transform-origin: center;
-  /* 豁免类别：quant-live 信号条辉光，效果光非层级投影 */
-  box-shadow: 0 0 4px color-mix(in srgb, #22d3ee 45%, transparent);
+  box-shadow: 0 0 4px rgba(34, 211, 238, 0.45);
   animation: quant-live-signal 1.15s ease-in-out infinite;
 }
 .quant-live-signal-bar:nth-child(2) {
@@ -4558,7 +4557,7 @@ main[data-workspace-has-frame] {
   left: -34%;
   width: 32%;
   height: 1.5px;
-  border-radius: var(--radius-xs);
+  border-radius: 999px;
   background: linear-gradient(
     90deg,
     transparent,
@@ -4590,7 +4589,7 @@ main[data-workspace-has-frame] {
   top: -3px;
   width: 32%;
   height: 8px;
-  border-radius: var(--radius-xs);
+  border-radius: 999px;
   background: linear-gradient(
     90deg,
     transparent,
@@ -4785,9 +4784,9 @@ main[data-workspace-has-frame] {
   width: 38%;
   animation: quant-live-agent-scan 2.8s ease-in-out infinite;
 }
-/* 赛博朋克图标框：圆角收纳 + 霓虹图标光晕 */
+/* 赛博朋克图标框：切角装甲 + 霓虹图标光晕 */
 .quant-live-icon-frame {
-  border-radius: var(--radius-lg);
+  clip-path: polygon(20% 0, 100% 0, 100% 80%, 80% 100%, 0 100%, 0 20%);
 }
 .quant-live-icon-frame svg {
   filter: drop-shadow(0 0 3px currentColor);
@@ -4833,7 +4832,7 @@ main[data-workspace-has-frame] {
   }
 }
 .quant-live-icon-ripple {
-  border-color: currentColor;
+  border-color: color-mix(in srgb, currentColor 36%, transparent);
   animation: quant-live-icon-ripple 3.8s ease-out infinite;
   pointer-events: none;
 }
@@ -4901,7 +4900,6 @@ main[data-workspace-has-frame] {
   margin-top: -1px;
   border-radius: 999px;
   background: color-mix(in srgb, currentColor 82%, #fff);
-  /* 豁免类别：quant-live 图标火花辉光，效果光非层级投影 */
   box-shadow:
     0 0 4px color-mix(in srgb, currentColor 85%, transparent),
     0 0 9px color-mix(in srgb, currentColor 52%, transparent);
@@ -4917,7 +4915,6 @@ main[data-workspace-has-frame] {
   height: 2.5px;
   margin-left: -1.25px;
   margin-top: -0.5px;
-  /* 豁免类别：quant-live 第二层图标火花辉光，效果光非层级投影 */
   box-shadow:
     0 0 3px color-mix(in srgb, currentColor 75%, transparent),
     0 0 6px color-mix(in srgb, currentColor 40%, transparent);
@@ -5067,8 +5064,7 @@ main[data-workspace-has-frame] {
       #2563eb 86%,
       #071b46 100%
     );
-  border: 1px solid rgba(147, 197, 253, 0.34); /* stroke-exempt: 电气导轨艺术边框 */
-  /* 豁免类别：电气导轨内高光与底部压暗内阴影，效果光非层级投影 */
+  border: 1px solid rgba(147, 197, 253, 0.34);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.42),
     inset 0 -2px 6px rgba(2, 6, 23, 0.52),
@@ -5081,7 +5077,7 @@ main[data-workspace-has-frame] {
   right: 6px;
   top: 3px;
   height: 1px;
-  border-radius: var(--radius-xs);
+  border-radius: 9999px;
   pointer-events: none;
   background: linear-gradient(
     90deg,
@@ -5140,19 +5136,17 @@ main[data-workspace-has-frame] {
 }
 .ihui-electric-node {
   background: rgba(240, 249, 255, 0.9);
-  /* 豁免类别：电气节点发光与硬边描边，效果光非层级投影 */
   box-shadow:
-    0 0 6px color-mix(in srgb, #bae6fd 90%, transparent),
-    0 0 0 1px color-mix(in srgb, #082f49 38%, transparent);
+    0 0 6px rgba(186, 230, 253, 0.9),
+    0 0 0 1px rgba(8, 47, 73, 0.38);
 }
 .ihui-electric-knob {
   background: linear-gradient(180deg, #ffffff 0%, #eff6ff 58%, #dbeafe 100%);
-  border: 1px solid rgba(255, 255, 255, 0.92); /* stroke-exempt: 电气旋钮艺术边框 */
-  /* 豁免类别：电气旋钮蓝色辉光与描边，效果光非层级投影 */
+  border: 1px solid rgba(255, 255, 255, 0.92);
   box-shadow:
-    0 2px 10px color-mix(in srgb, #0284c7 50%, transparent),
-    0 0 0 1px color-mix(in srgb, #2563eb 26%, transparent),
-    0 0 14px color-mix(in srgb, #38bdf8 38%, transparent);
+    0 2px 10px rgba(2, 132, 199, 0.5),
+    0 0 0 1px rgba(37, 99, 235, 0.26),
+    0 0 14px rgba(56, 189, 248, 0.38);
 }
 @keyframes ihui-electric-sweep {
   from {

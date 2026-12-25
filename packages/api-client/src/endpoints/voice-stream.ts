@@ -66,7 +66,7 @@ export type VoiceStreamEvent =
   | { type: 'turn_end'; metrics: VoiceTurnMetrics }
   | { type: 'interrupted'; reason: string }
   | { type: 'screen_watch'; enabled: boolean; focusWindow?: string }
-  | { type: 'closed'; sessionId: string; reason?: 'transport' }
+  | { type: 'closed'; sessionId: string }
   | { type: 'error'; stage: string; message: string }
 
 /** 浏览器/RN 通用 WebSocket 的最小形状(只取本客户端用到的成员) */
@@ -88,12 +88,9 @@ interface VoiceStreamOptions {
   tokenProvider: () => string | null
   /** WebSocket 工厂(测试/特殊宿主注入;不传用全局 WebSocket) */
   webSocketFactory?: (url: string) => VoiceSocketLike
-  /** 建连超时(毫秒,默认 10 秒;<=0 关闭超时) */
-  connectTimeoutMs?: number
 }
 
 type VoiceStreamStatus = 'idle' | 'connecting' | 'open' | 'closed' | 'error'
-const DEFAULT_CONNECT_TIMEOUT_MS = 10_000
 
 function buildVoiceWsUrl(baseUrl: string, token: string): string {
   const url = new URL(baseUrl)
@@ -115,12 +112,7 @@ export class VoiceStreamClient {
   private readonly audioListeners = new Set<(chunk: VoiceAudioChunk) => void>()
   private status: VoiceStreamStatus = 'idle'
   private sessionId = ''
-  /** 服务端 started 事件回执的对话线程标识;断线重连时带回 start 帧以接续上下文 */
-  private threadId = ''
   private currentIndex = 0
-  /** 服务端已主动下发 closed 时不再重复补发;本地 close 也不伪造服务端关闭事件。 */
-  private closedDelivered = false
-  private closingLocally = false
 
   constructor(private readonly options: VoiceStreamOptions) {}
 
@@ -130,11 +122,6 @@ export class VoiceStreamClient {
 
   getSessionId(): string {
     return this.sessionId
-  }
-
-  /** 当前会话的对话线程标识(空串表示服务端尚未回执 started) */
-  getThreadId(): string {
-    return this.threadId
   }
 
   /** 订阅事件,返回退订函数 */
@@ -154,8 +141,6 @@ export class VoiceStreamClient {
     if (this.socket) {
       throw new Error('语音连接已存在,先 close 再 connect')
     }
-    this.closedDelivered = false
-    this.closingLocally = false
     const token = this.options.tokenProvider()
     if (!token) {
       this.status = 'error'
@@ -172,43 +157,16 @@ export class VoiceStreamClient {
     }
     this.socket = socket
     this.status = 'connecting'
-    const timeoutMs = this.options.connectTimeoutMs ?? DEFAULT_CONNECT_TIMEOUT_MS
     return new Promise<void>((resolve, reject) => {
       let settled = false
-      let opened = false
-      let timer: ReturnType<typeof setTimeout> | null = null
-      const clearTimer = () => {
-        if (timer !== null) {
-          clearTimeout(timer)
-          timer = null
+      socket.onopen = () => {
+        this.status = 'open'
+        if (!settled) {
+          settled = true
+          resolve()
         }
       }
-      if (timeoutMs > 0) {
-        timer = setTimeout(() => {
-          timer = null
-          if (settled) return
-          settled = true
-          this.status = 'error'
-          this.closingLocally = true
-          if (this.socket === socket) this.socket = null
-          try {
-            socket.close(1000, 'connect timeout')
-          } catch {
-            /* 已关闭 */
-          }
-          reject(new Error('语音连接超时'))
-        }, timeoutMs)
-      }
-      socket.onopen = () => {
-        clearTimer()
-        if (settled) return
-        opened = true
-        this.status = 'open'
-        settled = true
-        resolve()
-      }
       socket.onerror = () => {
-        clearTimer()
         this.status = 'error'
         if (!settled) {
           settled = true
@@ -216,26 +174,11 @@ export class VoiceStreamClient {
         }
       }
       socket.onclose = () => {
-        clearTimer()
-        const current = this.socket === socket
-        if (current) this.socket = null
+        this.status = 'closed'
+        this.socket = null
         if (!settled) {
           settled = true
-          this.status = 'closed'
           reject(new Error('语音连接已关闭'))
-          return
-        }
-        if (current && this.status !== 'error') this.status = 'closed'
-        // 连上后对端异常断开/网络掉线时补发一次 closed,让上层清理会话与看屏状态;
-        // 服务端已经下发过 closed 或本地主动 close 时不重复补发。
-        if (current && opened && !this.closedDelivered && !this.closingLocally) {
-          this.closedDelivered = true
-          const event: VoiceStreamEvent = {
-            type: 'closed',
-            sessionId: this.sessionId,
-            reason: 'transport',
-          }
-          for (const listener of this.listeners) listener(event)
         }
       }
       socket.onmessage = (ev: { data: unknown }) => this.handleMessage(ev.data)
@@ -248,11 +191,7 @@ export class VoiceStreamClient {
         const parsed: unknown = JSON.parse(data)
         if (isVoiceEvent(parsed)) {
           if (parsed.type === 'ready') this.sessionId = parsed.sessionId
-          if (parsed.type === 'started' && typeof parsed.threadId === 'string') {
-            this.threadId = parsed.threadId
-          }
           if (parsed.type === 'segment_start') this.currentIndex = parsed.index
-          if (parsed.type === 'closed') this.closedDelivered = true
           for (const listener of this.listeners) listener(parsed)
         }
       } catch {
@@ -304,13 +243,6 @@ export class VoiceStreamClient {
     if (!trimmed) return false
     if (!this.socket || this.socket.readyState !== 1) return false
     this.sendJson({ type: 'text', text: trimmed })
-    return true
-  }
-
-  /** 重连后恢复用户断线前已开启的持续看屏:服务端幂等,仅连接 open 时发送 */
-  startScreenWatch(): boolean {
-    if (!this.socket || this.socket.readyState !== 1) return false
-    this.sendJson({ type: 'watch_start' })
     return true
   }
 
@@ -367,7 +299,6 @@ export class VoiceStreamClient {
 
   /** 正常收尾 */
   close(): void {
-    this.closingLocally = true
     this.sendJson({ type: 'close' })
     try {
       this.socket?.close(1000, 'client close')

@@ -18,7 +18,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg'
-import { rnRadiusFor, STROKE_WIDTH } from '@ihui/design-tokens'
+import { rnRadiusFor } from '@ihui/design-tokens'
 import { Button } from '@ihui/ui-native'
 import { ELECTRIC_RAIL_PALETTE } from '@ihui/shared/ui/electric-rail-spec'
 
@@ -385,7 +385,6 @@ const styles = StyleSheet.create({
   railShadow: {
     height: RAIL_HEIGHT,
     borderRadius: rnRadiusFor.chip,
-    // 豁免类别：电气滑轨发光表面效果，非层级投影
     shadowColor: ELECTRIC_RAIL_PALETTE.railShadow,
     shadowOpacity: 0.34,
     shadowRadius: 8,
@@ -396,8 +395,8 @@ const styles = StyleSheet.create({
     flex: 1,
     borderRadius: rnRadiusFor.chip,
     overflow: 'hidden',
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: ELECTRIC_RAIL_PALETTE.railBorder, // stroke-exempt: 电气滑轨艺术边框
+    borderWidth: 1,
+    borderColor: ELECTRIC_RAIL_PALETTE.railBorder,
     backgroundColor: ELECTRIC_RAIL_PALETTE.railSurface,
   },
   gloss: {
@@ -433,9 +432,8 @@ const styles = StyleSheet.create({
     marginLeft: -NODE_INSET,
     borderRadius: NODE_INSET,
     backgroundColor: ELECTRIC_RAIL_PALETTE.nodeFill,
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: ELECTRIC_RAIL_PALETTE.nodeBorder, // stroke-exempt: 电气导轨节点艺术边框
-    // 豁免类别：电气导轨节点发光效果，非层级投影
+    borderWidth: 1,
+    borderColor: ELECTRIC_RAIL_PALETTE.nodeBorder,
     shadowColor: ELECTRIC_RAIL_PALETTE.nodeShadow,
     shadowOpacity: 0.9,
     shadowRadius: 3,
@@ -450,9 +448,8 @@ const styles = StyleSheet.create({
     height: KNOB_SIZE,
     borderRadius: rnRadiusFor.card,
     backgroundColor: ELECTRIC_RAIL_PALETTE.knobFill,
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: ELECTRIC_RAIL_PALETTE.knobBorder, // stroke-exempt: 电气导轨旋钮艺术边框
-    // 豁免类别：电气导轨旋钮立体质感效果，非层级投影
+    borderWidth: 1,
+    borderColor: ELECTRIC_RAIL_PALETTE.knobBorder,
     shadowColor: ELECTRIC_RAIL_PALETTE.knobShadow,
     shadowOpacity: 0.5,
     shadowRadius: 8,

@@ -58,7 +58,6 @@ const styles = StyleSheet.create({
   shell: {
     minWidth: 0,
     borderRadius: RADIUS,
-    // 豁免类别：黑金与金色主按钮的彩色立体效果光，非层级投影
     shadowOffset: { width: 0, height: 3 },
     shadowRadius: 8,
     shadowOpacity: 0.2,
@@ -73,7 +72,6 @@ const styles = StyleSheet.create({
     shadowColor: GOLD_END,
   },
   shellCompact: {
-    // 豁免类别：黑金与金色紧凑按钮的彩色立体效果光，非层级投影
     shadowOffset: { width: 0, height: 2 },
     shadowRadius: 6,
     shadowOpacity: 0.2,
@@ -92,11 +90,11 @@ const styles = StyleSheet.create({
   },
   buttonGold: {
     borderWidth: STROKE_WIDTH.base,
-    borderColor: rnCssLight.white35, // stroke-exempt: 黑金与金色主按钮品牌描边
+    borderColor: rnCssLight.white35,
   },
   buttonObsidian: {
     borderWidth: STROKE_WIDTH.base,
-    borderColor: withAlpha(GOLD, 0.68), // stroke-exempt: 黑金主按钮品牌描边
+    borderColor: withAlpha(GOLD, 0.68),
   },
   buttonCompact: {
     height: rnControlHeight.touch,
@@ -155,12 +153,12 @@ const styles = StyleSheet.create({
   iconTileGold: {
     backgroundColor: INK,
     borderWidth: STROKE_WIDTH.base,
-    borderColor: withAlpha(GOLD, 0.36), // stroke-exempt: 金色图标块品牌描边
+    borderColor: withAlpha(GOLD, 0.36),
   },
   iconTileObsidian: {
     backgroundColor: GOLD,
     borderWidth: STROKE_WIDTH.base,
-    borderColor: rnCssLight.white35, // stroke-exempt: 黑金与金色主按钮品牌描边
+    borderColor: rnCssLight.white35,
   },
   title: {
     flex: 1,
@@ -197,7 +195,7 @@ const styles = StyleSheet.create({
   },
   arrowTileObsidian: {
     backgroundColor: rnCssLight.white12,
-    borderColor: withAlpha(GOLD, 0.44), // stroke-exempt: 黑金箭头块品牌描边
+    borderColor: withAlpha(GOLD, 0.44),
   },
 })
 

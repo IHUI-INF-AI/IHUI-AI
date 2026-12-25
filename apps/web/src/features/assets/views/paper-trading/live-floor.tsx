@@ -806,7 +806,7 @@ export function LiveTradingFloor({
             return (
               <div
                 key={agent.role}
-                data-tooltip={agent.detail}
+                title={agent.detail}
                 className="quant-live-agent relative overflow-hidden rounded-lg bg-white/[0.035] p-2.5"
               >
                 <div className="flex items-center justify-between gap-2">

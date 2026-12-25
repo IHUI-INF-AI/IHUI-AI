@@ -19,7 +19,6 @@ interface Props {
 
 export function DepartmentTable({ list, isLoading, onEdit, onDelete }: Props) {
   const t = useTranslations('common')
-  const tf = useTranslations('admin.departmentFields') as unknown as (key: string) => string
   return (
     <PermissionItemTable
       list={list}
@@ -27,7 +26,7 @@ export function DepartmentTable({ list, isLoading, onEdit, onDelete }: Props) {
       onEdit={onEdit}
       onDelete={onDelete}
       allKeys={ALL_KEYS}
-      labels={Object.fromEntries(ALL_KEYS.map((k) => [k, tf(LABELS[k] ?? '')]))}
+      labels={LABELS}
       perm={PERM}
       emptyIcon={Network}
       actionClassName="space-x-2"

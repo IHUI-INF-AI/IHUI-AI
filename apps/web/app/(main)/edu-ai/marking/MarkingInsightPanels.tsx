@@ -135,8 +135,8 @@ function RateBar({ label, rate, right }: { label: string; rate: number; right?: 
         <span className="min-w-0 truncate">{label}</span>
         <span className="shrink-0 tabular-nums text-muted-foreground">{right ?? `${rate}%`}</span>
       </div>
-      <div className="h-2 w-full overflow-hidden rounded-xs bg-muted">
-        <div className="h-full rounded-xs bg-primary" style={{ width: `${width}%` }} />
+      <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+        <div className="h-full rounded-full bg-primary" style={{ width: `${width}%` }} />
       </div>
     </div>
   )

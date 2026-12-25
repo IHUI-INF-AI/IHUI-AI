@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-desktop-hud-voice-update"
+description = "Enables the desktop_hud_voice_update command without any pre-configured scope."
+commands.allow = ["desktop_hud_voice_update"]
+
+[[permission]]
+identifier = "deny-desktop-hud-voice-update"
+description = "Denies the desktop_hud_voice_update command without any pre-configured scope."
+commands.deny = ["desktop_hud_voice_update"]

@@ -16,7 +16,6 @@ from app.utils.enum_aliases import (
     coerce_enum_args,
     coerce_enum_value,
     fill_explicit_all_option,
-    fill_missing_react_context,
     is_ungrounded_math_sum_call,
     is_ungrounded_raw_http_call,
     normalize_callback_placeholders,
@@ -1438,95 +1437,6 @@ def test_p21_optional_schema_argument_normalizers() -> None:
     assert is_ungrounded_math_sum_call(
         "math.sum", {"numbers": [4, -12]}, ["math.sum"], "Compute the sum of 4 and -12"
     ) is False
-
-
-def test_p22_fill_missing_react_context() -> None:
-    schema = {
-        "type": "object",
-        "required": ["store", "context", "hooks"],
-        "properties": {
-            "store": {"type": "object"},
-            "context": {
-                "type": "any",
-                "description": "The React context object for the component tree.",
-            },
-            "hooks": {"type": "object"},
-        },
-    }
-    base = {
-        "store": {"initialState": "initialStateObject"},
-        "hooks": {"useStateSelector": "useStateSelectorHook"},
-    }
-    assert fill_missing_react_context(
-        schema, base, "Write React state initialization code."
-    ) == {**base, "context": "React.createContext()"}
-    assert fill_missing_react_context(schema, base, "Write JS code.") == base
-    assert fill_missing_react_context(
-        schema, {**base, "context": "customContext"}, "React app"
-    ) == {**base, "context": "customContext"}
-    assert fill_missing_react_context(
-        schema, {"hooks": {"useStateSelector": "useStateSelectorHook"}}, "React app"
-    ) == {"hooks": {"useStateSelector": "useStateSelectorHook"}}
-
-
-async def test_agent_loop_applies_p22_react_context_default() -> None:
-    from app.services.agent_loop_v2 import AgentLoopV2, ToolDefinition
-
-    seen: dict[str, object] = {}
-
-    async def manage_executor(args):
-        seen.update(args)
-        return {"ok": True}
-
-    tool = ToolDefinition(
-        name="manageReactState",
-        description="Encapsulates React state management logic.",
-        parameters={
-            "type": "object",
-            "properties": {
-                "store": {"type": "object"},
-                "context": {
-                    "type": "any",
-                    "description": "The React context object for the component tree.",
-                },
-                "hooks": {"type": "object"},
-            },
-            "required": ["store", "context", "hooks"],
-        },
-        executor=manage_executor,
-    )
-    calls = {"n": 0}
-
-    async def mock_llm(messages, tools, tool_choice=None):
-        calls["n"] += 1
-        if calls["n"] == 1:
-            return {
-                "content": "",
-                "tool_calls": [
-                    {
-                        "id": "r1",
-                        "name": "manageReactState",
-                        "args": {
-                            "store": {"initialState": "initialStateObject"},
-                            "hooks": {"useStateSelector": "useStateSelectorHook"},
-                        },
-                    }
-                ],
-            }
-        return {"content": "已完成", "tool_calls": None}
-
-    loop = AgentLoopV2(mock_llm, [tool], max_iterations=4)
-    result = await loop.run(
-        [
-            {"role": "system", "content": "你是助手"},
-            {
-                "role": "user",
-                "content": "Write a line of JS code to initialize a React state manager.",
-            },
-        ]
-    )
-    assert result.stop_reason == "completed"
-    assert seen["context"] == "React.createContext()"
 
 
 async def test_agent_loop_applies_p21_optional_schema_argument_guards() -> None:

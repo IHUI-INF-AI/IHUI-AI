@@ -611,7 +611,7 @@ function MessageInputImpl(props: MessageInputProps) {
               data-testid="ai-marking-quick-prompt"
               disabled={quickMarkingDisabled}
               onClick={handleMarkingQuickAction}
-              data-tooltip={tMarking('chatQuickPromptHint')}
+              title={tMarking('chatQuickPromptHint')}
               aria-label={`${tMarking('chatQuickPrompt')} · ${tMarking('chatQuickPromptHint')}`}
               className={cn(
                 'inline-flex h-auto items-center gap-1.5 rounded-md bg-background px-3 py-1.5 text-label font-medium text-foreground/80 transition-all',
@@ -771,7 +771,7 @@ function MessageInputImpl(props: MessageInputProps) {
                       ? tChat('workspaceContextUpdate')
                       : tChat('workspaceContextQuote')
                   }
-                  data-tooltip={
+                  title={
                     workspaceContext
                       ? tChat('workspaceContextUpdate')
                       : tChat('workspaceContextQuote')

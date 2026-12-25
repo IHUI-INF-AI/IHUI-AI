@@ -728,7 +728,7 @@ export function DockAiTimelineModal({
                     <div className="min-w-0 flex-1">
                       <div
                         className="truncate text-[11px] font-medium text-foreground"
-                        data-tooltip={workflow.name}
+                        title={workflow.name}
                       >
                         {workflow.name}
                       </div>
@@ -856,7 +856,7 @@ export function DockAiTimelineModal({
                       {item.target ? (
                         <div
                           className="mt-0.5 truncate text-[10px] text-muted-foreground"
-                          data-tooltip={item.target}
+                          title={item.target}
                         >
                           {item.target}
                         </div>
