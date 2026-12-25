@@ -9644,6 +9644,115 @@ async def test_ppt_picture_crop_read_and_edit(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_word_even_page_header_footer(office_dir: Path):
+    from docx import Document
+
+    path = office_dir / "even-page-header-footer.docx"
+    created = await office._word_create(
+        {"path": str(path), "title": "奇偶页页眉页脚", "blocks": [{"type": "paragraph", "text": "正文内容"}]}
+    )
+    assert created["ok"] is True, created
+    initial = await office._word_read({"path": str(path)})
+    assert initial["odd_and_even_pages"] is False
+    assert initial["sections"][0]["even_page_header_text"] == ""
+    assert initial["sections"][0]["even_page_footer_text"] == ""
+
+    auto_enabled = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_page_setup",
+                    "even_page_header_text": "偶数页页眉",
+                    "even_page_footer_text": "偶数页页脚 {page}",
+                }
+            ],
+        }
+    )
+    assert auto_enabled["ok"] is True, auto_enabled
+    after = await office._word_read({"path": str(path)})
+    assert after["odd_and_even_pages"] is True
+    assert after["sections"][0]["even_page_header_text"] == "偶数页页眉"
+    assert after["sections"][0]["even_page_footer_text"] == "偶数页页脚 {page}"
+    raw_doc = Document(str(path))
+    assert raw_doc.settings.odd_and_even_pages_header_footer is True
+    assert raw_doc.sections[0].even_page_header.paragraphs[0].text == "偶数页页眉"
+    assert "PAGE" in raw_doc.sections[0].even_page_footer._element.xml
+    del raw_doc
+
+    partial = await office._word_edit(
+        {"path": str(path), "operations": [{"op": "set_page_setup", "even_page_footer_text": "新偶数页脚"}]}
+    )
+    assert partial["ok"] is True, partial
+    after_partial = await office._word_read({"path": str(path)})
+    assert after_partial["odd_and_even_pages"] is True
+    assert after_partial["sections"][0]["even_page_header_text"] == "偶数页页眉"
+    assert after_partial["sections"][0]["even_page_footer_text"] == "新偶数页脚"
+
+    disabled = await office._word_edit(
+        {"path": str(path), "operations": [{"op": "set_page_setup", "odd_and_even_pages": False}]}
+    )
+    assert disabled["ok"] is True, disabled
+    after_disabled = await office._word_read({"path": str(path)})
+    assert after_disabled["odd_and_even_pages"] is False
+    assert after_disabled["sections"][0]["even_page_header_text"] == ""
+    assert after_disabled["sections"][0]["even_page_footer_text"] == ""
+
+    reenabled = await office._word_edit(
+        {"path": str(path), "operations": [{"op": "set_page_setup", "odd_and_even_pages": True}]}
+    )
+    assert reenabled["ok"] is True, reenabled
+    after_reenabled = await office._word_read({"path": str(path)})
+    assert after_reenabled["odd_and_even_pages"] is True
+    assert after_reenabled["sections"][0]["even_page_header_text"] == "偶数页页眉"
+    assert after_reenabled["sections"][0]["even_page_footer_text"] == "新偶数页脚"
+
+    two_path = office_dir / "even-page-two-sections.docx"
+    two_doc = Document()
+    two_doc.add_paragraph("第一节")
+    two_doc.add_section()
+    two_doc.add_paragraph("第二节")
+    two_doc.save(str(two_path))
+    del two_doc
+    scoped = await office._word_edit(
+        {
+            "path": str(two_path),
+            "operations": [
+                {"op": "set_page_setup", "section": 1, "even_page_header_text": "第一节偶数页眉"},
+                {"op": "set_page_setup", "section": 2, "even_page_header_text": "第二节偶数页眉"},
+            ],
+        }
+    )
+    assert scoped["ok"] is True, scoped
+    read_two = await office._word_read({"path": str(two_path)})
+    assert read_two["odd_and_even_pages"] is True
+    assert read_two["sections"][0]["even_page_header_text"] == "第一节偶数页眉"
+    assert read_two["sections"][1]["even_page_header_text"] == "第二节偶数页眉"
+    raw_doc = Document(str(two_path))
+    assert raw_doc.sections[0].even_page_header.paragraphs[0].text == "第一节偶数页眉"
+    assert raw_doc.sections[1].even_page_header.paragraphs[0].text == "第二节偶数页眉"
+    assert raw_doc.sections[1].even_page_header.is_linked_to_previous is False
+    del raw_doc
+
+    before = path.read_bytes()
+    bad_cases = [
+        ({"op": "set_page_setup", "odd_and_even_pages": "yes"}, "INVALID_INPUT"),
+        ({"op": "set_page_setup", "even_page_header_text": "长" * 501}, "INVALID_INPUT"),
+        ({"op": "set_page_setup", "even_page_footer_text": "长" * 501}, "INVALID_INPUT"),
+        (
+            {"op": "set_page_setup", "odd_and_even_pages": False, "even_page_header_text": "冲突"},
+            "INVALID_INPUT",
+        ),
+        ({"op": "set_page_setup", "even_page_header_text": "偶数页", "section": 2}, "INDEX_OUT_OF_RANGE"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._word_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
 async def test_word_first_page_header_footer(office_dir: Path):
     from docx import Document
 
