@@ -22,6 +22,14 @@ export function externalLlmCallCondition(
   return sql`coalesce(${metadataColumn}->>'internalTest', '') <> 'true' and (${metadataColumn}->>'isTestCall') is distinct from 'true' and ${notInternalUserSql(userIdColumn)}`
 }
 
+/** llm_call_logs 内部自用调用条件（对外业务条件的精确补集，供原始日志按口径分流）。 */
+export function internalLlmCallCondition(
+  metadataColumn: SQLWrapper,
+  userIdColumn: SQLWrapper,
+): SQL {
+  return sql`(coalesce(${metadataColumn}->>'internalTest', '') = 'true' or (${metadataColumn}->>'isTestCall') = 'true' or exists (select 1 from users u where u.id = ${userIdColumn} and (u.is_system_admin = true or coalesce(u.role_id, 0) >= 1 or lower(coalesce(u.username, '')) ~ ${INTERNAL_TEST_USERNAME_PATTERN})))`
+}
+
 /** llm_call_logs 对外业务调用过滤（带前置 and，用于已有 WHERE 子句之后）。 */
 export const LIVE_INTERNAL_TEST_FILTER = sql`and ${externalLlmCallCondition(sql`metadata`, sql`llm_call_logs.user_id`)}`
 
