@@ -10,7 +10,7 @@ import { unwrapApiResult } from '@/lib/api-result'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { useLocale } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
 import { fetchApi } from '@/lib/api'
 
@@ -56,6 +56,10 @@ import {
 import { createDateFormatter } from '@/lib/date-format'
 
 export function ProxyPoolPanel() {
+  const t = useTranslations('admin.proxyPoolPanel') as unknown as (
+    key: string,
+    values?: Record<string, string | number>,
+  ) => string
   const locale = useLocale()
   const qc = useQueryClient()
   const { confirm, ConfirmDialogRenderer } = useConfirm()
@@ -82,7 +86,7 @@ export function ProxyPoolPanel() {
 
   React.useEffect(() => {
     if (isError && error) {
-      toast.error(`代理池加载失败:${toFriendlyOr(error, '未知错误')}`)
+      toast.error(t('loadError', { msg: toFriendlyOr(error, t('unknownError')) }))
     }
   }, [isError, error])
 
@@ -101,12 +105,12 @@ export function ProxyPoolPanel() {
       return unwrapApiResult(r)
     },
     onSuccess: () => {
-      toast.success('已新增代理')
+      toast.success(t('proxyAdded'))
       setCreateOpen(false)
       setForm({ proxyUrl: '', providerCode: '', boundAccountId: '' })
       invalidate()
     },
-    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '新增代理失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('addProxyFailed')),
   })
 
   const statusMut = useMutation({
@@ -119,10 +123,10 @@ export function ProxyPoolPanel() {
       return unwrapApiResult(r)
     },
     onSuccess: () => {
-      toast.success('代理状态已更新')
+      toast.success(t('proxyStatusUpdated'))
       invalidate()
     },
-    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '更新代理状态失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('updateProxyStatusFailed')),
   })
 
   const deleteMut = useMutation({
@@ -131,10 +135,10 @@ export function ProxyPoolPanel() {
       return unwrapApiResult(r)
     },
     onSuccess: () => {
-      toast.success('代理已删除')
+      toast.success(t('proxyDeleted'))
       invalidate()
     },
-    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '删除代理失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('deleteProxyFailed')),
   })
 
   const checkMut = useMutation({
@@ -147,17 +151,17 @@ export function ProxyPoolPanel() {
       return unwrapApiResult(r)
     },
     onSuccess: (_d, vars) => {
-      toast.success(vars.alive ? '已标记为存活' : '已标记为失效')
+      toast.success(vars.alive ? t('markedAlive') : t('markedDead'))
       invalidate()
     },
-    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '活性标记失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('markFailed')),
   })
 
   const submitCreate = (e: React.FormEvent) => {
     e.preventDefault()
     const proxyUrl = form.proxyUrl.trim()
     if (!proxyUrl) {
-      toast.error('代理地址必填')
+      toast.error(t('proxyUrlRequired'))
       return
     }
     const body: Record<string, unknown> = { proxyUrl }
@@ -170,7 +174,7 @@ export function ProxyPoolPanel() {
   const proxyColumns: Column<ProxyPoolRow>[] = [
     {
       key: 'proxyUrl',
-      title: '代理地址',
+      title: t('colProxyUrl'),
       render: (p) => (
         <Tooltip content={p.proxyUrl ? maskProxyDisplay(p.proxyUrl) : undefined}>
           <span className="block max-w-[18rem] truncate font-mono text-label">
@@ -181,12 +185,12 @@ export function ProxyPoolPanel() {
     },
     {
       key: 'providerCode',
-      title: '平台',
+      title: t('colProvider'),
       render: (p) => <span className="text-label">{p.providerCode ?? '-'}</span>,
     },
     {
       key: 'boundAccountId',
-      title: '绑定账号',
+      title: t('colBoundAccount'),
       render: (p) => (
         <Tooltip content={p.boundAccountId ?? undefined}>
           <span className="block max-w-[12rem] truncate font-mono text-label">
@@ -197,7 +201,7 @@ export function ProxyPoolPanel() {
     },
     {
       key: 'status',
-      title: '状态',
+      title: t('colStatus'),
       render: (p) => {
         const rowStatus = toProxyStatus(p.status)
         return (
@@ -209,13 +213,13 @@ export function ProxyPoolPanel() {
     },
     {
       key: 'failCount',
-      title: '失败次数',
+      title: t('colFailCount'),
       align: 'right',
       render: (p) => <span className="tabular-nums">{p.failCount ?? 0}</span>,
     },
     {
       key: 'lastPickedAt',
-      title: '最近取用',
+      title: t('colLastPicked'),
       render: (p) => (
         <span className="text-label text-muted-foreground">
           {p.lastPickedAt ? fmt.format(new Date(p.lastPickedAt)) : '-'}
@@ -224,7 +228,7 @@ export function ProxyPoolPanel() {
     },
     {
       key: 'lastCheckedAt',
-      title: '最近检测',
+      title: t('colLastChecked'),
       render: (p) => (
         <span className="text-label text-muted-foreground">
           {p.lastCheckedAt ? fmt.format(new Date(p.lastCheckedAt)) : '-'}
@@ -233,7 +237,7 @@ export function ProxyPoolPanel() {
     },
     {
       key: 'actions',
-      title: '操作',
+      title: t('colActions'),
       align: 'right',
       render: (p) => {
         const rowStatus = toProxyStatus(p.status)
@@ -243,13 +247,13 @@ export function ProxyPoolPanel() {
               value={rowStatus}
               onValueChange={(v) => statusMut.mutate({ id: p.id, status: v as ProxyStatus })}
             >
-              <SelectTrigger className={selectClass} aria-label="修改代理状态">
+              <SelectTrigger className={selectClass} aria-label={t('changeStatusAria')}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="active">可用</SelectItem>
-                <SelectItem value="dead">失效</SelectItem>
-                <SelectItem value="exhausted">耗尽</SelectItem>
+                <SelectItem value="active">{t('statusActive')}</SelectItem>
+                <SelectItem value="dead">{t('statusDead')}</SelectItem>
+                <SelectItem value="exhausted">{t('statusExhausted')}</SelectItem>
               </SelectContent>
             </Select>
             <Button
@@ -259,7 +263,7 @@ export function ProxyPoolPanel() {
               disabled={checkMut.isPending}
               onClick={() => checkMut.mutate({ id: p.id, alive: true })}
             >
-              有效
+              {t('markAliveBtn')}
             </Button>
             <Button
               size="xs"
@@ -268,9 +272,9 @@ export function ProxyPoolPanel() {
               disabled={checkMut.isPending}
               onClick={() => checkMut.mutate({ id: p.id, alive: false })}
             >
-              失效
+              {t('markDeadBtn')}
             </Button>
-            <Tooltip content="删除代理">
+            <Tooltip content={t('deleteProxy')}>
               <span className="inline-flex">
                 <RowDeleteButton
                   size="sm"
@@ -278,7 +282,7 @@ export function ProxyPoolPanel() {
                   disabled={deleteMut.isPending}
                   onClick={() => {
                     void confirm({
-                      title: `删除代理 "${p.proxyUrl ?? p.id}"?`,
+                      title: t('deleteProxyTitle', { name: p.proxyUrl ?? p.id }),
                       variant: 'destructive',
                     }).then((ok) => {
                       if (ok) deleteMut.mutate(p.id)
@@ -305,23 +309,23 @@ export function ProxyPoolPanel() {
             setStatus(v as 'all' | ProxyStatus)
           }}
         >
-          <SelectTrigger className={selectClass} aria-label="代理状态">
+          <SelectTrigger className={selectClass} aria-label={t('proxyStatusAria')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">全部状态</SelectItem>
-            <SelectItem value="active">可用</SelectItem>
-            <SelectItem value="dead">失效</SelectItem>
-            <SelectItem value="exhausted">耗尽</SelectItem>
+            <SelectItem value="all">{t('allStatuses')}</SelectItem>
+            <SelectItem value="active">{t('statusActive')}</SelectItem>
+            <SelectItem value="dead">{t('statusDead')}</SelectItem>
+            <SelectItem value="exhausted">{t('statusExhausted')}</SelectItem>
           </SelectContent>
         </Select>
         <Button variant="outline" onClick={() => refetch()} disabled={isFetching}>
           <RefreshCw className={`h-4 w-4 ${isFetching ? 'animate-spin' : ''}`} />
-          刷新
+          {t('refresh')}
         </Button>
         <Button onClick={() => setCreateOpen(true)}>
           <Plus className="h-4 w-4" />
-          新增代理
+          {t('addProxy')}
         </Button>
       </div>
 
@@ -330,8 +334,8 @@ export function ProxyPoolPanel() {
         data={rows}
         rowKey={(p) => p.id}
         loading={isLoading}
-        errorState={isError ? `加载失败:${toFriendlyOr(error, '未知错误')}` : undefined}
-        emptyState="暂无代理"
+        errorState={isError ? t('loadFailed', { msg: toFriendlyOr(error, t('unknownError')) }) : undefined}
+        emptyState={t('empty')}
         pagination={{ page, pageSize: PAGE_SIZE, total }}
         onPageChange={(p) => setPage(p)}
       />
@@ -340,10 +344,10 @@ export function ProxyPoolPanel() {
         <DialogContent>
           <form onSubmit={submitCreate} className="space-y-4">
             <DialogHeader>
-              <DialogTitle>新增代理</DialogTitle>
+              <DialogTitle>{t('addProxy')}</DialogTitle>
             </DialogHeader>
             <div className="space-y-2">
-              <Label htmlFor="p-url">代理地址</Label>
+              <Label htmlFor="p-url">{t('colProxyUrl')}</Label>
               <Input
                 id="p-url"
                 value={form.proxyUrl}
@@ -353,16 +357,16 @@ export function ProxyPoolPanel() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="p-provider">平台(可选)</Label>
+              <Label htmlFor="p-provider">{t('providerOptional')}</Label>
               <Select
                 value={form.providerCode || 'none'}
                 onValueChange={(v) => setForm({ ...form, providerCode: v === 'none' ? '' : v })}
               >
-                <SelectTrigger id="p-provider" aria-label="代理平台">
-                  <SelectValue placeholder="不限平台" />
+                <SelectTrigger id="p-provider" aria-label={t('providerAria')}>
+                  <SelectValue placeholder={t('anyProvider')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">不限平台</SelectItem>
+                  <SelectItem value="none">{t('anyProvider')}</SelectItem>
                   {PROVIDER_OPTIONS.map((p) => (
                     <SelectItem key={p} value={p}>
                       {p}
@@ -372,21 +376,21 @@ export function ProxyPoolPanel() {
               </Select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="p-bound">绑定账号 id(可选)</Label>
+              <Label htmlFor="p-bound">{t('boundAccountOptional')}</Label>
               <Input
                 id="p-bound"
                 value={form.boundAccountId}
                 onChange={(e) => setForm({ ...form, boundAccountId: e.target.value })}
-                placeholder="留空则作为共享代理轮换"
+                placeholder={t('boundAccountPlaceholder')}
               />
             </div>
             <DialogFooter>
               <Button type="button" variant="tertiary" onClick={() => setCreateOpen(false)}>
-                取消
+                {t('cancel')}
               </Button>
               <Button type="submit" disabled={createMut.isPending}>
                 {createMut.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-                保存
+                {t('save')}
               </Button>
             </DialogFooter>
           </form>
