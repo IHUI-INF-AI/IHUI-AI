@@ -4162,7 +4162,8 @@
         "title": "受講生管理",
         "totalItems": "{total}",
         "totalStudents": "受講生総数",
-        "updateSuccess": "更新しました"
+        "updateSuccess": "更新しました",
+        "viewDetail": "詳細を見る"
       },
       "teacher": {
         "backToEdu": "教育管理に戻る",
@@ -4236,7 +4237,8 @@
         "subtitle": "講師情報・担当コース・受講者数を管理",
         "title": "講師管理",
         "totalItems": "{total}",
-        "updateSuccess": "更新しました"
+        "updateSuccess": "更新しました",
+        "viewDetail": "詳細を見る"
       },
       "title": "教育管理"
     },
@@ -5072,7 +5074,9 @@
       "reject": "却下",
       "searchPlaceholder": "メニュー名を検索",
       "title": "メニューと権限",
-      "total": "合計 {total} 件"
+      "total": "合計 {total} 件",
+      "approved": "承認済み",
+      "rejected": "却下済み"
     },
     "messageTemplates": {
       "colActions": "操作",
@@ -5535,7 +5539,8 @@
       "title": "返金審査管理",
       "total": "合計 {total} 件",
       "userId": "User Id",
-      "view": "テーブル"
+      "view": "テーブル",
+      "statsUnavailable": "返金統計は一時的に利用できません。値は「—」で表示しています。後で更新してください。"
     },
     "relayParamOps": {
       "actions": "操作",
@@ -5885,7 +5890,9 @@
         "unavailableHint": "Prometheus サービスへの接続に失敗しました。",
         "unavailableTitle": "リソース監視は利用できません",
         "unitCores": "コア",
-        "usageBarLabel": "{label} 使用率"
+        "usageBarLabel": "{label} 使用率",
+        "queryFailed": "クエリに失敗しました",
+        "networkError": "ネットワークエラー：{message}"
       },
       "quota": {
         "aiTokens": "AI トークン",
@@ -6832,7 +6839,9 @@
       "refresh": "更新",
       "title": "国安級脅威モニタリング",
       "watchedIpsDesc": "ブロック閾値未満の高リスク IP、継続監視",
-      "watchedIpsTitle": "監視中 IP"
+      "watchedIpsTitle": "監視中 IP",
+      "loadFailed": "脅威ダッシュボードの読み込みに失敗しました",
+      "retry": "再試行"
     },
     "tool": {
       "gen": {
@@ -6841,7 +6850,9 @@
         "generate": "生成",
         "moduleName": "モジュール名",
         "success": "生成に成功しました",
-        "title": "コードジェネレーター"
+        "title": "コードジェネレーター",
+        "loadTemplateMetaFailed": "テンプレートメタ情報の読み込みに失敗しました",
+        "selectFieldRequired": "少なくとも 1 つのフィールドを設定してください"
       }
     },
     "users": {
@@ -6895,7 +6906,9 @@
       "phoneInvalid": "携帯番号の形式が正しくありません",
       "passwordMin": "パスワードは 6 文字以上にしてください",
       "avatarUpdated": "アバターを更新しました",
-      "defaultSortLabel": "既定の並び替え"
+      "defaultSortLabel": "既定の並び替え",
+      "uploadFailed": "アップロードに失敗しました",
+      "dragToSort": "ドラッグして並べ替え"
     },
     "videoLogs": {
       "colDuration": "視聴時間",
@@ -6904,7 +6917,8 @@
       "colVideo": "動画",
       "loading": "読み込み中...",
       "noData": "データなし",
-      "title": "ログ"
+      "title": "ログ",
+      "loadFailed": "視聴記録の読み込みに失敗しました"
     },
     "wallet": {
       "colBalance": "利用可能残高",
@@ -9688,7 +9702,8 @@
       "modelPlaceholder": "例：doubao-pro-32k。空欄ならグローバル WECHAT_HUB_AGENT_MODEL を使用",
       "modelHint": "このアカウントの AI 自動返信（agent ルール）にのみ影響します。グループチャットの消費を抑えたい場合は小さいモデルに変更できます。",
       "cancel": "キャンセル",
-      "save": "保存"
+      "save": "保存",
+      "keywordsPlaceholder": "不正注文\nキャッシュバック誘導"
     },
     "wechatJobs": {
       "day0": "毎日",
@@ -39783,7 +39798,9 @@
     "ctIndefinite": "無期契約",
     "ctInternship": "インターン",
     "ctParttime": "パート",
-    "ctLabor": "業務委託"
+    "ctLabor": "業務委託",
+    "tabComp": "シフト・賞与・補償",
+    "resignCertificateFileName": "退職証明書-{no}.txt"
   },
   "hrApproval": {
     "title": "休暇多段承認",

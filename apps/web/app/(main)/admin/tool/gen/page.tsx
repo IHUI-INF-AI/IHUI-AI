@@ -60,7 +60,7 @@ export default function ToolGenPage() {
           setFields(first.defaultFields)
         }
       } else {
-        toast.error(r.error ?? '加载模板元信息失败')
+        toast.error(r.error ?? t('loadTemplateMetaFailed'))
       }
       setLoadingMeta(false)
     }
@@ -84,7 +84,7 @@ export default function ToolGenPage() {
       return
     }
     if (fields.length === 0) {
-      toast.error('请至少配置一个字段')
+      toast.error(t('selectFieldRequired'))
       return
     }
     setPending(true)

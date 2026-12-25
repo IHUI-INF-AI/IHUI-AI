@@ -200,7 +200,7 @@ export default function SettingsDialog({
               onChange={(e) => setBlockedWords(e.target.value)}
               rows={3}
               className="font-[weight:inherit] w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-body outline-none focus:border-line-focus"
-              placeholder="刷单&#10;返利"
+              placeholder={t('keywordsPlaceholder')}
             />
           </div>
           <div className="space-y-1">

@@ -4433,7 +4433,8 @@
         "title": "學員管理",
         "totalItems": "共 {total} 條",
         "totalStudents": "學員總數",
-        "updateSuccess": "更新成功"
+        "updateSuccess": "更新成功",
+        "viewDetail": "查看詳情"
       },
       "teacher": {
         "backToEdu": "返回教育後臺",
@@ -4507,7 +4508,8 @@
         "subtitle": "管理講師信息、課程與學生數",
         "title": "講師管理",
         "totalItems": "共 {total} 條",
-        "updateSuccess": "更新成功"
+        "updateSuccess": "更新成功",
+        "viewDetail": "查看詳情"
       },
       "title": "教育管理"
     },
@@ -5343,7 +5345,9 @@
       "reject": "駁回",
       "searchPlaceholder": "搜索",
       "title": "菜單權限",
-      "total": "共 {total} 條"
+      "total": "共 {total} 條",
+      "approved": "已通過",
+      "rejected": "已拒絕"
     },
     "messageTemplates": {
       "colActions": "操作",
@@ -5806,7 +5810,8 @@
       "title": "退款審核管理",
       "total": "共 {total} 條",
       "userId": "用戶ID",
-      "view": "查看詳情"
+      "view": "查看詳情",
+      "statsUnavailable": "退款統計暫不可用，數值以「—」佔位，請稍後重新整理"
     },
     "relayParamOps": {
       "actions": "操作",
@@ -6156,7 +6161,9 @@
         "unavailableHint": "Prometheus 服務連接失敗,容器指標無法獲取。",
         "unavailableTitle": "資源監控暫不可用",
         "unitCores": "核",
-        "usageBarLabel": "{label} 使用率"
+        "usageBarLabel": "{label} 使用率",
+        "queryFailed": "查詢失敗",
+        "networkError": "網路異常:{message}"
       },
       "quota": {
         "aiTokens": "AI Token",
@@ -7103,7 +7110,9 @@
       "refresh": "刷新",
       "title": "國安級威脅監控",
       "watchedIpsDesc": "高風險但未達封禁閾值的 IP,持續觀察",
-      "watchedIpsTitle": "監控中 IP"
+      "watchedIpsTitle": "監控中 IP",
+      "loadFailed": "威脅看板載入失敗",
+      "retry": "重試"
     },
     "tool": {
       "gen": {
@@ -7112,7 +7121,9 @@
         "generate": "生成",
         "moduleName": "模塊名稱",
         "success": "生成成功",
-        "title": "代碼生成器"
+        "title": "代碼生成器",
+        "loadTemplateMetaFailed": "載入範本元資訊失敗",
+        "selectFieldRequired": "請至少設定一個欄位"
       }
     },
     "users": {
@@ -7166,7 +7177,9 @@
       "phoneInvalid": "手機號格式不正確",
       "passwordMin": "密碼至少 6 位",
       "avatarUpdated": "頭像已更新",
-      "defaultSortLabel": "預設排序"
+      "defaultSortLabel": "預設排序",
+      "uploadFailed": "上傳失敗",
+      "dragToSort": "拖曳以排序"
     },
     "videoLogs": {
       "colDuration": "觀看時長",
@@ -7175,7 +7188,8 @@
       "colVideo": "視頻",
       "loading": "加載中...",
       "noData": "暫無數據",
-      "title": "視頻日誌"
+      "title": "視頻日誌",
+      "loadFailed": "觀看記錄載入失敗"
     },
     "wallet": {
       "colBalance": "餘額",
@@ -9658,7 +9672,8 @@
       "modelPlaceholder": "如 doubao-pro-32k；留空用全域 WECHAT_HUB_AGENT_MODEL",
       "modelHint": "只影響本帳號的 AI 自動回覆（agent 規則）；群聊怕燒額度可以單獨換成小模型。",
       "cancel": "取消",
-      "save": "儲存"
+      "save": "儲存",
+      "keywordsPlaceholder": "刷單\n返利"
     },
     "wechatJobs": {
       "day0": "每天",
@@ -39794,7 +39809,9 @@
     "ctIndefinite": "無固定期限",
     "ctInternship": "實習",
     "ctParttime": "兼職",
-    "ctLabor": "勞務"
+    "ctLabor": "勞務",
+    "tabComp": "排班/獎金/補償",
+    "resignCertificateFileName": "離職證明-{no}.txt"
   },
   "hrApproval": {
     "title": "請假多級審批",

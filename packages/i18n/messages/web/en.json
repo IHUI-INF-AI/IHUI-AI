@@ -4132,7 +4132,8 @@
         "title": "Student Management",
         "totalItems": "Total {total} items",
         "totalStudents": "Total Students",
-        "updateSuccess": "Updated successfully"
+        "updateSuccess": "Updated successfully",
+        "viewDetail": "View details"
       },
       "teacher": {
         "backToEdu": "Back to Education",
@@ -4206,7 +4207,8 @@
         "subtitle": "Manage teacher info, courses and student count",
         "title": "Teacher Management",
         "totalItems": "Total {total} items",
-        "updateSuccess": "Updated successfully"
+        "updateSuccess": "Updated successfully",
+        "viewDetail": "View details"
       },
       "title": "Education Management"
     },
@@ -5042,7 +5044,9 @@
       "reject": "Reject",
       "searchPlaceholder": "Search menu name",
       "title": "Menus & permissions",
-      "total": "Total {total}"
+      "total": "Total {total}",
+      "approved": "Approved",
+      "rejected": "Rejected"
     },
     "messageTemplates": {
       "colActions": "Actions",
@@ -5505,7 +5509,8 @@
       "title": "Refund Audit Management",
       "total": "{total} records",
       "userId": "User ID",
-      "view": "View Detail"
+      "view": "View Detail",
+      "statsUnavailable": "Refund stats are temporarily unavailable; values show “—” for now. Please refresh later."
     },
     "relayParamOps": {
       "actions": "Actions",
@@ -5855,7 +5860,9 @@
         "unavailableHint": "Failed to connect to Prometheus. Container metrics are unreachable.",
         "unavailableTitle": "Resource monitoring unavailable",
         "unitCores": "cores",
-        "usageBarLabel": "{label} usage"
+        "usageBarLabel": "{label} usage",
+        "queryFailed": "Query failed",
+        "networkError": "Network error: {message}"
       },
       "quota": {
         "aiTokens": "AI Tokens",
@@ -6802,7 +6809,9 @@
       "refresh": "Refresh",
       "title": "National Security Threat Monitor",
       "watchedIpsDesc": "High-risk IPs below block threshold, under observation",
-      "watchedIpsTitle": "Watched IPs"
+      "watchedIpsTitle": "Watched IPs",
+      "loadFailed": "Failed to load threat dashboard",
+      "retry": "Retry"
     },
     "tool": {
       "gen": {
@@ -6811,7 +6820,9 @@
         "generate": "Generate",
         "moduleName": "Module Name",
         "success": "Generated successfully",
-        "title": "Code Generator"
+        "title": "Code Generator",
+        "loadTemplateMetaFailed": "Failed to load template metadata",
+        "selectFieldRequired": "Configure at least one field"
       }
     },
     "users": {
@@ -6865,7 +6876,9 @@
       "phoneInvalid": "Invalid phone number format",
       "passwordMin": "Password must be at least 6 characters",
       "avatarUpdated": "Avatar updated",
-      "defaultSortLabel": "Default Sort"
+      "defaultSortLabel": "Default Sort",
+      "uploadFailed": "Upload failed",
+      "dragToSort": "Drag to reorder"
     },
     "videoLogs": {
       "colDuration": "Duration",
@@ -6874,7 +6887,8 @@
       "colVideo": "Video",
       "loading": "Loading...",
       "noData": "No Data",
-      "title": "Title"
+      "title": "Title",
+      "loadFailed": "Failed to load watch history"
     },
     "wallet": {
       "colBalance": "Balance",
@@ -9658,7 +9672,8 @@
       "modelPlaceholder": "e.g. doubao-pro-32k; empty uses global WECHAT_HUB_AGENT_MODEL",
       "modelHint": "Only affects AI auto-replies (agent rules) for this account; use a smaller model for group chats to save quota.",
       "cancel": "Cancel",
-      "save": "Save"
+      "save": "Save",
+      "keywordsPlaceholder": "Fake orders\nCashback abuse"
     },
     "wechatJobs": {
       "day0": "Every day",
@@ -39779,7 +39794,9 @@
     "ctIndefinite": "Indefinite",
     "ctInternship": "Internship",
     "ctParttime": "Part-time",
-    "ctLabor": "Labor service"
+    "ctLabor": "Labor service",
+    "tabComp": "Shifts / Bonuses / Compensation",
+    "resignCertificateFileName": "Resignation Certificate-{no}.txt"
   },
   "hrApproval": {
     "title": "Leave Approval",

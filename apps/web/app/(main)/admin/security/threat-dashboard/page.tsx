@@ -153,10 +153,10 @@ export default function ThreatDashboardPage() {
           {t('title')}
         </AdminPageTitle>
         <ErrorState
-          message="威胁看板加载失败"
+          message={t('loadFailed')}
           hint={toUserFriendlyMessage(error)}
           onRetry={() => void refetch()}
-          retryLabel="重试"
+          retryLabel={t('retry')}
         />
       </AdminPageContainer>
     )
