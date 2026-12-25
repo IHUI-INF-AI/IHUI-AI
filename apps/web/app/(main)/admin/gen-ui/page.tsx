@@ -192,7 +192,7 @@ export default function GenUiConsolePage() {
         status: result.valid ? 'valid' : 'invalid',
         message: result.valid
           ? tf('verifyPassed', { hash: result.computedHash?.slice(0, 12) ?? '' })
-          : tf('verifyFailed', { reason: result.reason }),
+          : tf('verifyFailed', { reason: result.reason ?? '' }),
       })
     } catch (error) {
       setAuditVerify({

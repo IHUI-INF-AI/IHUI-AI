@@ -860,7 +860,7 @@ export default function GenUiAiPage() {
                 </span>
                 <span className="ml-2 font-mono text-muted-foreground">
                   {tf('driftColumns', {
-                    table: drift.report.table,
+                    table: drift.report.table ?? '',
                     spec: drift.report.specColumns,
                     tableCols: drift.report.tableColumns,
                   })}
