@@ -5963,6 +5963,199 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     operation=op_index,
                 )
             _set_ppt_text_frame_text(table.cell(row, col).text_frame, _as_text(raw_op.get("text")))
+        elif op in {"add_table_row", "delete_table_row", "add_table_column", "delete_table_column"}:
+            from copy import deepcopy
+
+            from pptx.oxml.ns import qn
+            from pptx.util import Inches
+
+            slide, err = slide_at(raw_op.get("slide"), op_index)
+            if err:
+                return err
+            shape, err = shape_at(slide, raw_op.get("shape"), op_index)
+            if err:
+                return err
+            if not getattr(shape, "has_table", False):
+                return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 目标不是表格", operation=op_index)
+            table = shape.table
+            tbl_element = table._tbl
+            tbl_grid = tbl_element.find(qn("a:tblGrid"))
+            tr_elements = tbl_element.findall(qn("a:tr"))
+            if tbl_grid is None:
+                return _error(tool, "READ_FAILED", f"operations[{op_index}] 表格结构缺少列定义", operation=op_index)
+            grid_cols = tbl_grid.findall(qn("a:gridCol"))
+            if len(grid_cols) != len(table.columns) or any(len(tr.findall(qn("a:tc"))) != len(table.columns) for tr in tr_elements):
+                return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 表格结构不一致，无法调整行列", operation=op_index)
+            for tr in tr_elements:
+                for tc in tr.findall(qn("a:tc")):
+                    if any(tc.get(attr) is not None for attr in ("gridSpan", "rowSpan", "hMerge", "vMerge")):
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 表格含合并单元格，暂不支持调整行列结构",
+                            operation=op_index,
+                        )
+            if op in {"add_table_row", "delete_table_row"}:
+                raw_row = raw_op.get("row")
+                if raw_row is None and op == "delete_table_row":
+                    return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 缺少整数 row", operation=op_index)
+                if raw_row is not None and isinstance(raw_row, bool):
+                    return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 的 row 必须是整数", operation=op_index)
+                if raw_row is not None:
+                    try:
+                        row_index = int(raw_row)
+                    except (TypeError, ValueError):
+                        return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 的 row 必须是整数", operation=op_index)
+                else:
+                    row_index = len(table.rows) if op == "add_table_row" else -1
+                if op == "add_table_row":
+                    old_rows = len(table.rows)
+                    if row_index < 0 or row_index > old_rows:
+                        return _error(
+                            tool,
+                            "INDEX_OUT_OF_RANGE",
+                            f"插入行位置 {row_index} 超出范围（当前共 {old_rows} 行）",
+                            operation=op_index,
+                        )
+                    raw_values = raw_op.get("values")
+                    values_list: list[str] = []
+                    if raw_values is not None:
+                        if not isinstance(raw_values, list):
+                            return _error(
+                                tool, "INVALID_INPUT", f"operations[{op_index}] 的 values 必须是数组", operation=op_index
+                            )
+                        if len(raw_values) > len(table.columns):
+                            return _error(
+                                tool,
+                                "INVALID_INPUT",
+                                f"values 长度 {len(raw_values)} 超过表格列数 {len(table.columns)}",
+                                operation=op_index,
+                            )
+                        values_list = [_as_text(item) for item in raw_values]
+                    height_in: float | None = None
+                    if raw_op.get("height") is not None:
+                        raw_height = raw_op.get("height")
+                        if isinstance(raw_height, bool):
+                            return _error(
+                                tool, "INVALID_INPUT", f"operations[{op_index}] 的 height 必须是数字", operation=op_index
+                            )
+                        try:
+                            height_in = float(raw_height)
+                        except (TypeError, ValueError, OverflowError):
+                            return _error(
+                                tool, "INVALID_INPUT", f"operations[{op_index}] 的 height 必须是数字", operation=op_index
+                            )
+                        if height_in != height_in or height_in < 0.1 or height_in > 10:
+                            return _error(
+                                tool, "INDEX_OUT_OF_RANGE", f"operations[{op_index}] 的 height 需在 0.1-10 英寸之间", operation=op_index
+                            )
+                    template_tr = deepcopy(tr_elements[row_index if row_index < old_rows else old_rows - 1])
+                    if row_index < old_rows:
+                        tr_elements[row_index].addprevious(template_tr)
+                    else:
+                        tbl_element.append(template_tr)
+                    for col_index in range(len(table.columns)):
+                        value = values_list[col_index] if col_index < len(values_list) else ""
+                        _set_ppt_text_frame_text(table.cell(row_index, col_index).text_frame, value)
+                    if height_in is not None:
+                        table.rows[row_index].height = Inches(height_in)
+                else:
+                    if row_index < 0 or row_index >= len(table.rows):
+                        return _error(
+                            tool,
+                            "INDEX_OUT_OF_RANGE",
+                            f"行索引 {row_index} 超出范围（当前共 {len(table.rows)} 行）",
+                            operation=op_index,
+                        )
+                    if len(table.rows) <= 1:
+                        return _error(tool, "INVALID_INPUT", "表格至少保留一行，不能删除最后一行", operation=op_index)
+                    tbl_element.remove(tr_elements[row_index])
+            else:
+                raw_col = raw_op.get("col")
+                if raw_col is None and op == "delete_table_column":
+                    return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 缺少整数 col", operation=op_index)
+                if raw_col is None:
+                    col_index = len(table.columns)
+                elif isinstance(raw_col, bool):
+                    return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 的 col 必须是整数", operation=op_index)
+                else:
+                    try:
+                        col_index = int(raw_col)
+                    except (TypeError, ValueError):
+                        return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 的 col 必须是整数", operation=op_index)
+                if op == "add_table_column":
+                    old_cols = len(table.columns)
+                    if col_index < 0 or col_index > old_cols:
+                        return _error(
+                            tool,
+                            "INDEX_OUT_OF_RANGE",
+                            f"插入列位置 {col_index} 超出范围（当前共 {old_cols} 列）",
+                            operation=op_index,
+                        )
+                    raw_values = raw_op.get("values")
+                    values_list = []
+                    if raw_values is not None:
+                        if not isinstance(raw_values, list):
+                            return _error(
+                                tool, "INVALID_INPUT", f"operations[{op_index}] 的 values 必须是数组", operation=op_index
+                            )
+                        if len(raw_values) > len(table.rows):
+                            return _error(
+                                tool,
+                                "INVALID_INPUT",
+                                f"values 长度 {len(raw_values)} 超过表格行数 {len(table.rows)}",
+                                operation=op_index,
+                            )
+                        values_list = [_as_text(item) for item in raw_values]
+                    width_in: float | None = None
+                    if raw_op.get("width") is not None:
+                        raw_width = raw_op.get("width")
+                        if isinstance(raw_width, bool):
+                            return _error(
+                                tool, "INVALID_INPUT", f"operations[{op_index}] 的 width 必须是数字", operation=op_index
+                            )
+                        try:
+                            width_in = float(raw_width)
+                        except (TypeError, ValueError, OverflowError):
+                            return _error(
+                                tool, "INVALID_INPUT", f"operations[{op_index}] 的 width 必须是数字", operation=op_index
+                            )
+                        if width_in != width_in or width_in < 0.1 or width_in > 30:
+                            return _error(
+                                tool, "INDEX_OUT_OF_RANGE", f"operations[{op_index}] 的 width 需在 0.1-30 英寸之间", operation=op_index
+                            )
+                    reference_col = col_index if col_index < old_cols else old_cols - 1
+                    new_grid_col = deepcopy(grid_cols[reference_col])
+                    if width_in is not None:
+                        new_grid_col.set("w", str(int(Inches(width_in))))
+                    if col_index < old_cols:
+                        grid_cols[col_index].addprevious(new_grid_col)
+                    else:
+                        tbl_grid.append(new_grid_col)
+                    for row_index in range(len(table.rows)):
+                        current_tr = tbl_element.findall(qn("a:tr"))[row_index]
+                        tc_list = current_tr.findall(qn("a:tc"))
+                        new_tc = deepcopy(tc_list[reference_col])
+                        if col_index < old_cols:
+                            tc_list[col_index].addprevious(new_tc)
+                        else:
+                            current_tr.append(new_tc)
+                        value = values_list[row_index] if row_index < len(values_list) else ""
+                        _set_ppt_text_frame_text(table.cell(row_index, col_index).text_frame, value)
+                else:
+                    if col_index < 0 or col_index >= len(table.columns):
+                        return _error(
+                            tool,
+                            "INDEX_OUT_OF_RANGE",
+                            f"列索引 {col_index} 超出范围（当前共 {len(table.columns)} 列）",
+                            operation=op_index,
+                        )
+                    if len(table.columns) <= 1:
+                        return _error(tool, "INVALID_INPUT", "表格至少保留一列，不能删除最后一列", operation=op_index)
+                    tbl_grid.remove(grid_cols[col_index])
+                    for current_tr in tr_elements:
+                        tc_list = current_tr.findall(qn("a:tc"))
+                        current_tr.remove(tc_list[col_index])
         elif op == "set_notes":
             slide, err = slide_at(raw_op.get("slide"), op_index)
             if err:
@@ -7279,7 +7472,7 @@ def _ppt_edit_tool() -> MCPTool:
             "原地编辑已有 PowerPoint(.pptx)：先用 ppt_read 看清 slide/shape 索引，再用 operations 批次修改。"
             "支持 set_shape_text（文本框按换行分段，保留首段字体与原项目符号）、"
             "set_shape_style（文本框/形状设填充色、边框色与粗细、字体色/字号/加粗/斜体、水平与垂直对齐，颜色填 none 清除）、"
-            "set_table_cell、set_notes、"
+            "set_table_cell、add_table_row（在指定位置插入或末尾追加行，可设行高与各行初值）、delete_table_row、add_table_column（插入列，可设列宽与各行初值）、delete_table_column、set_notes、"
             "set_slide_background（设置指定页纯色背景 color，填 none 清除）、"
             "add_textbox（在指定页新增文本框，可设位置/宽高/字号/加粗/颜色/对齐）、"
             "add_shape（新增矩形/圆角矩形/椭圆/三角/菱形/箭头/箭头条/星形/五边形/六边形等矢量形状，可设位置/宽高/填充/边框/文字与字体）、"
@@ -7300,6 +7493,9 @@ def _ppt_edit_tool() -> MCPTool:
                         "[{op:'set_shape_text',slide:1,shape:4,text:'新标题'},"
                         "{op:'set_shape_style',slide:1,shape:4,fill:'1F4E79',line_color:'FFFFFF',line_width:1.5,font_color:'FFFFFF',font_size:24,bold:true,align:'center',vertical_align:'middle'},"
                         "{op:'set_table_cell',slide:1,shape:6,row:1,col:2,text:'新值'},"
+                        "{op:'add_table_row',slide:1,shape:6,row:2,values:['服务费','30'],height:0.5},"
+                        "{op:'add_table_column',slide:1,shape:6,col:2,values:['备注','首期'],width:2},"
+                        "{op:'delete_table_column',slide:1,shape:6,col:2},"
                         "{op:'set_notes',slide:1,text:'讲稿备注'},"
                         "{op:'set_slide_background',slide:1,color:'F7F9FC'},"
                         "{op:'add_textbox',slide:1,text:'补充说明',left:1,top:5,width:6,height:1.2,font_size:16,bold:true},"
