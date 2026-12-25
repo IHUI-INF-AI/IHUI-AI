@@ -152,11 +152,11 @@ function GeneratedCover({ title, theme }: { title: string; theme: CoverTheme }) 
         aria-hidden="true"
       />
       <div
-        className="absolute -right-7 bottom-[-34px] h-24 w-24 rotate-12 rounded-2xl border border-white/15"
+        className="absolute -right-7 bottom-[-34px] h-24 w-24 rotate-12 rounded-2xl border border-line-inverse"
         aria-hidden="true"
       />
       <div
-        className="absolute -bottom-10 right-12 h-16 w-16 -rotate-12 rounded-2xl border border-white/10"
+        className="absolute -bottom-10 right-12 h-16 w-16 -rotate-12 rounded-2xl border border-line-inverse"
         aria-hidden="true"
       />
       <span

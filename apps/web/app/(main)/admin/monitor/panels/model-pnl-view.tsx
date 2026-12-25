@@ -523,7 +523,7 @@ function PnlTrendChart({
             <span
               className={cn(
                 l.dashed
-                  ? 'w-4 border-t border-dashed border-muted-foreground'
+                  ? 'w-4 border-t border-dashed border-line-divider'
                   : cn('h-0.5 w-4 rounded-xs', l.swatch),
               )}
             />
@@ -846,7 +846,7 @@ function BusinessFunnel({
   return (
     <section
       aria-label={t('funnelAria')}
-      className="group relative overflow-hidden rounded-lg border border-line-container bg-shell-panel px-3 py-2 transition-colors duration-300 hover:border-info/30"
+      className="group relative overflow-hidden rounded-lg border border-line-container bg-shell-panel px-3 py-2 transition-colors duration-300 hover:border-line-container-strong"
     >
       <MonitorBeam delay="-2.3s" />
       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
@@ -862,7 +862,7 @@ function BusinessFunnel({
           })}
         </span>
         {s.refundedCalls > 0 ? (
-          <span className="ml-auto inline-flex items-center rounded-md border border-warning/30 bg-warning/10 px-1.5 py-px text-size-badge text-warning-text">
+          <span className="ml-auto inline-flex items-center rounded-md bg-warning/10 px-1.5 py-px text-size-badge text-warning-text">
             {t('funnelRefundedBadge', {
               calls: s.refundedCalls,
               revenue: fmtYuan(s.refundedRevenueCents),
@@ -878,7 +878,7 @@ function BusinessFunnel({
         {steps.map((step, idx) => (
           <div
             key={step.key}
-            className="relative min-w-0 overflow-hidden rounded-md border border-line-container/70 bg-muted/15 px-2.5 py-1.5"
+            className="relative min-w-0 overflow-hidden rounded-md bg-muted/15 px-2.5 py-1.5"
           >
             <div className="flex items-baseline gap-1.5">
               <span className="text-size-badge text-muted-foreground">
@@ -906,7 +906,7 @@ function BusinessFunnel({
             {idx < steps.length - 1 ? (
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute -right-[7px] top-1/2 z-10 hidden h-3 w-3 -translate-y-1/2 rotate-45 border-r border-t border-line-container bg-shell-panel xl:block"
+                className="pointer-events-none absolute -right-[7px] top-1/2 z-10 hidden h-3 w-3 -translate-y-1/2 rotate-45 border-r border-t border-line-divider bg-shell-panel xl:block"
               />
             ) : null}
           </div>
@@ -1169,7 +1169,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
   return (
     <div className="flex min-h-full shrink-0 flex-col">
       {/* 豁免类别：吸顶页头底缘方向性边缘影，非层级投影 */}
-      <header className="group/header relative sticky top-0 z-20 flex shrink-0 flex-wrap items-center gap-2 overflow-hidden border-b border-line-container bg-shell-panel px-3 py-1.5 shadow-[0_8px_20px_-18px_rgba(0,0,0,0.55)]">
+      <header className="group/header relative sticky top-0 z-20 flex shrink-0 flex-wrap items-center gap-2 overflow-hidden border-b border-line-divider bg-shell-panel px-3 py-1.5 shadow-[0_8px_20px_-18px_rgba(0,0,0,0.55)]">
         <span
           aria-hidden="true"
           className="quant-live-header-aura pointer-events-none absolute inset-0"
@@ -1216,10 +1216,10 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
             className={cn(
               'ml-0.5 inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-size-badge tabular-nums',
               paused
-                ? 'border-warning/30 bg-warning/10 text-warning-text'
+                ? 'bg-warning/10 text-warning-text'
                 : isStale
-                  ? 'border-warning/30 bg-warning/10 text-warning-text'
-                  : 'border-line-container/70 bg-muted/30 text-muted-foreground',
+                  ? 'bg-warning/10 text-warning-text'
+                  : 'border-line-divider bg-muted/30 text-muted-foreground',
             )}
             data-tooltip={
               data
@@ -1274,7 +1274,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
 
       <div className="mx-auto w-full max-w-[1600px] space-y-2.5 p-3">
         {isStale ? (
-          <div className="flex flex-wrap items-center gap-2 rounded-md border border-warning/30 bg-warning/10 px-3 py-1.5 text-size-caption text-warning-text">
+          <div className="flex flex-wrap items-center gap-2 rounded-md bg-warning/10 px-3 py-1.5 text-size-caption text-warning-text">
             <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
             <span>
               {t('staleNotice', { seconds: staleSeconds, time: fmtClock(data?.generatedAt) })}
@@ -1283,7 +1283,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
               variant="bare"
               type="button"
               onClick={() => void query.refetch()}
-              className="ml-auto h-auto rounded-md border border-warning/40 px-2 py-0.5 text-size-badge text-warning-text hover:bg-warning/20"
+              className="ml-auto h-auto rounded-md border border-line-container px-2 py-0.5 text-size-badge text-warning-text hover:bg-warning/20"
             >
               {t('retryNow')}
             </Button>
@@ -1439,8 +1439,8 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                 className={cn(
                   'flex flex-wrap items-center gap-2 rounded-md border px-3 py-1.5 text-size-caption',
                   s.costCoverage < 0.5
-                    ? 'border-destructive/30 bg-destructive/[0.07] text-danger-text'
-                    : 'border-warning/30 bg-warning/10 text-warning-text',
+                    ? 'bg-destructive/[0.07] text-danger-text'
+                    : 'bg-warning/10 text-warning-text',
                 )}
               >
                 <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
@@ -1454,7 +1454,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                 </span>
                 <Link
                   href="/admin/relay/models"
-                  className="ml-auto inline-flex items-center gap-1 rounded-md border border-current/30 px-2 py-0.5 text-size-badge hover:bg-current/10"
+                  className="ml-auto inline-flex items-center gap-1 rounded-md border border-line-container px-2 py-0.5 text-size-badge hover:bg-current/10"
                 >
                   {t('goCheckCost')} <ArrowUpRight className="h-3 w-3" />
                 </Link>
@@ -1462,7 +1462,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
             ) : null}
 
             {s.revenueCents > 0 && s.revenueCostCoverage < 1 ? (
-              <div className="flex flex-wrap items-center gap-2 rounded-md border border-warning/30 bg-warning/10 px-3 py-1.5 text-size-caption text-warning-text">
+              <div className="flex flex-wrap items-center gap-2 rounded-md bg-warning/10 px-3 py-1.5 text-size-caption text-warning-text">
                 <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                 <span>
                   {t('warningRevenue', {
@@ -1474,7 +1474,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                 </span>
                 <Link
                   href="/admin/relay/models"
-                  className="ml-auto inline-flex items-center gap-1 rounded-md border border-warning/40 px-2 py-0.5 text-size-badge hover:bg-warning/20"
+                  className="ml-auto inline-flex items-center gap-1 rounded-md border border-line-container px-2 py-0.5 text-size-badge hover:bg-warning/20"
                 >
                   {t('goFillCost')} <ArrowUpRight className="h-3 w-3" />
                 </Link>
@@ -1516,7 +1516,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                 </span>
               </button>
               {trendOpen ? (
-                <div className="border-t border-line-container px-3 pb-2 pt-2">
+                <div className="border-t border-line-divider px-3 pb-2 pt-2">
                   <div className="mb-1.5 flex flex-wrap items-center gap-1.5 text-size-badge">
                     <button
                       type="button"
@@ -1524,7 +1524,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                       className={cn(
                         'rounded-md border px-1.5 py-0.5 transition-colors',
                         trendMode === 'window'
-                          ? 'border-info/40 bg-info/10 text-info-text'
+                          ? 'bg-info/10 text-info-text'
                           : 'border-line-container text-muted-foreground hover:bg-muted',
                       )}
                     >
@@ -1536,7 +1536,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                       className={cn(
                         'rounded-md border px-1.5 py-0.5 transition-colors',
                         trendMode === 'realtime'
-                          ? 'border-info/40 bg-info/10 text-info-text'
+                          ? 'bg-info/10 text-info-text'
                           : 'border-line-container text-muted-foreground hover:bg-muted',
                       )}
                     >
@@ -1571,10 +1571,10 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
 
             <div
               ref={costRef}
-              className="group relative scroll-mt-16 overflow-hidden rounded-lg border border-line-container bg-shell-panel transition-colors duration-300 hover:border-info/30"
+              className="group relative scroll-mt-16 overflow-hidden rounded-lg border border-line-container bg-shell-panel transition-colors duration-300 hover:border-line-container-strong"
             >
               <MonitorBeam delay="-5.6s" />
-              <div className="flex flex-wrap items-center gap-2 border-b border-line-container px-3 py-1.5">
+              <div className="flex flex-wrap items-center gap-2 border-b border-line-divider px-3 py-1.5">
                 <MonitorTechIcon tone="info" size="sm">
                   <Coins />
                 </MonitorTechIcon>
@@ -1715,7 +1715,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                                 <tr
                                   key={rowKey}
                                   className={cn(
-                                    'border-t border-line-container/70 hover:bg-muted/30',
+                                    'border-t border-line-divider hover:bg-muted/30',
                                     isPinned && 'bg-warning/[0.04]',
                                   )}
                                 >
@@ -1844,16 +1844,16 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                         </AdminTable>
                       </div>
                       {costUnknownFootnote ? (
-                        <div className="border-t border-line-container/70 px-3 py-1.5 text-size-badge leading-relaxed text-muted-foreground">
+                        <div className="border-t border-line-divider px-3 py-1.5 text-size-badge leading-relaxed text-muted-foreground">
                           {t('footnoteUnknown')}
                         </div>
                       ) : (
-                        <div className="border-t border-line-container/70 px-3 py-1.5 text-size-badge text-muted-foreground">
+                        <div className="border-t border-line-divider px-3 py-1.5 text-size-badge text-muted-foreground">
                           {t('footnoteNormal')}
                         </div>
                       )}
                       {sortedCostRows.length > 6 ? (
-                        <div className="flex justify-center border-t border-line-container/70 py-1.5">
+                        <div className="flex justify-center border-t border-line-divider py-1.5">
                           <button
                             type="button"
                             onClick={() => setCostRowsExpanded((v) => !v)}
@@ -1882,7 +1882,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                 <ChevronDown className="h-3 w-3 transition-transform group-open:rotate-180" />
                 {t('metricsSummary')}
               </summary>
-              <div className="mt-2 space-y-1.5 border-t border-line-container/70 pt-2 text-size-badge leading-relaxed text-muted-foreground">
+              <div className="mt-2 space-y-1.5 border-t border-line-divider pt-2 text-size-badge leading-relaxed text-muted-foreground">
                 <p>{t('docP1')}</p>
                 <p>{t('docP2')}</p>
                 <p>{t('docP3')}</p>

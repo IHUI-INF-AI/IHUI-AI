@@ -186,7 +186,7 @@ export function NewsSearchCommandModal({
             />
             {isLoading ? (
               <span
-                className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-muted border-t-foreground"
+                className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-line-divider border-t-line-focus"
                 aria-hidden
               />
             ) : null}

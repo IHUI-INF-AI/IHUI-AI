@@ -29,7 +29,7 @@ import {
   X,
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Button, Textarea, NativeSelect } from '@ihui/ui-react'
+import { Button, Textarea, NativeSelect, Input } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { toast } from '@/components/common'
 import { downloadBlob } from '@/lib/download'
@@ -220,6 +220,8 @@ interface UiTableCell extends PptxEditableTableCell {
   readonly patchStyle: PptxTableCellStyle
 }
 
+const PPTX_CELL_BORDER_LINE_COLOR = '#94A3B8'
+
 const DEFAULT_TABLE_CELL_STYLE: PptxTableCellStyle = {
   fontSizePt: 18,
   bold: false,
@@ -229,7 +231,7 @@ const DEFAULT_TABLE_CELL_STYLE: PptxTableCellStyle = {
   align: 'left',
   fill: null,
   borderWidthPt: null,
-  borderColor: null,
+  borderColor: null, // stroke-exempt: 文档表格单元格内容边框默认值
 }
 
 const CELL_BORDER_WIDTH_OPTIONS: readonly { readonly value: string; readonly labelKey: string }[] =
@@ -3170,7 +3172,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
         data-testid="pptx-edit-image-input"
         onChange={(event) => void handleImageInputChange(event)}
       />
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line-divider px-4 py-2">
         <div className="min-w-0 text-label text-muted-foreground">
           <span className="font-medium text-foreground">{t('headerTitle')}</span>
           <span className="mx-1.5">·</span>
@@ -3220,7 +3222,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
           </div>
         ) : (
           <>
-            <aside className="w-52 shrink-0 overflow-y-auto border-r border-border bg-background p-2">
+            <aside className="w-52 shrink-0 overflow-y-auto border-r border-line-divider bg-background p-2">
               <div className="mb-1 px-1 text-size-badge text-muted-foreground">
                 {t('slidesCount', { count: slides.length })}
               </div>
@@ -3408,7 +3410,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                   </div>
 
                   <div
-                    className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-background px-3 py-2"
+                    className="flex flex-wrap items-center gap-2 rounded-md bg-muted/20 px-3 py-2"
                     data-testid="pptx-edit-slide-size-card"
                   >
                     <span className="text-label font-medium text-foreground">
@@ -3430,7 +3432,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                       }}
                       aria-label={t('slideSizeLabel')}
                       data-testid="pptx-edit-slide-size"
-                      className="h-7 rounded-md border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary"
+                      className="h-7 rounded-md border border-line-container bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-line-focus"
                     >
                       {activeSlidePreset === 'custom' ? (
                         <option value="custom">{t('slideSizeCustom')}</option>
@@ -3464,25 +3466,25 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                   </div>
 
                   <div
-                    className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-background px-3 py-2 text-label text-foreground"
+                    className="flex flex-wrap items-center gap-2 rounded-md bg-muted/20 px-3 py-2 text-label text-foreground"
                     data-testid="pptx-edit-find-card"
                   >
                     <span className="font-medium">{t('findReplaceTitle')}</span>
-                    <input
+                    <Input
                       value={findQuery}
                       onChange={(event) => setFindQuery(event.target.value)}
                       placeholder={t('findPlaceholder')}
                       aria-label={t('findPlaceholder')}
                       data-testid="pptx-edit-find-input"
-                      className="h-7 w-32 rounded-md border border-border bg-background px-2 text-label text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-primary"
+                      className="h-7 w-32 rounded-md border border-line-container bg-background px-2 text-label text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-line-focus"
                     />
-                    <input
+                    <Input
                       value={replaceQuery}
                       onChange={(event) => setReplaceQuery(event.target.value)}
                       placeholder={t('replacePlaceholder')}
                       aria-label={t('replacePlaceholder')}
                       data-testid="pptx-edit-replace-input"
-                      className="h-7 w-32 rounded-md border border-border bg-background px-2 text-label text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-primary"
+                      className="h-7 w-32 rounded-md border border-line-container bg-background px-2 text-label text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-line-focus"
                     />
                     <label className="inline-flex cursor-pointer items-center gap-1 text-size-badge text-muted-foreground">
                       <input
@@ -3515,7 +3517,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                   </div>
 
                   <div
-                    className="rounded-md border border-border bg-background px-3 py-2 text-label text-muted-foreground"
+                    className="rounded-md bg-muted/20 px-3 py-2 text-label text-muted-foreground"
                     data-testid={`pptx-edit-background-card-${activeNumber}`}
                   >
                     <div className="mb-1.5 flex items-center justify-between gap-2">
@@ -3563,7 +3565,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                         }
                         aria-label={t('slideBackgroundColorAria', { number: activeNumber })}
                         data-testid={`pptx-edit-background-select-${activeNumber}`}
-                        className="h-7 rounded-md border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary"
+                        className="h-7 rounded-md border border-line-container bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-line-focus"
                       >
                         {SLIDE_BACKGROUND_OPTIONS.map((option) => (
                           <option key={option.value} value={option.value}>
@@ -3577,7 +3579,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                           <option value={activeBackground}>{t('currentColor')}</option>
                         ) : null}
                       </NativeSelect>
-                      <label className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-border bg-background px-1.5 text-size-badge text-muted-foreground hover:bg-muted">
+                      <label className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-line-container bg-background px-1.5 text-size-badge text-muted-foreground hover:bg-muted">
                         <input
                           type="color"
                           value={safeHexColor(activeEffectiveBackground)}
@@ -3591,7 +3593,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                         {t('customColor')}
                       </label>
                       <span
-                        className="h-5 w-5 rounded border border-border"
+                        className="h-5 w-5 rounded border border-line-container"
                         style={{ backgroundColor: safeHexColor(activeEffectiveBackground) }}
                         aria-hidden
                       />
@@ -3599,7 +3601,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                   </div>
 
                   <div
-                    className="rounded-md border border-border bg-background px-3 py-2 text-label text-muted-foreground"
+                    className="rounded-md bg-muted/20 px-3 py-2 text-label text-muted-foreground"
                     data-testid={`pptx-edit-transition-card-${activeNumber}`}
                   >
                     <div className="mb-1.5 flex items-center justify-between gap-2">
@@ -3661,7 +3663,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                         }}
                         aria-label={t('transitionAria', { number: activeNumber })}
                         data-testid={`pptx-edit-transition-select-${activeNumber}`}
-                        className="h-7 rounded-md border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary"
+                        className="h-7 rounded-md border border-line-container bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-line-focus"
                       >
                         {SLIDE_TRANSITION_OPTIONS.map((option) => (
                           <option key={option.value} value={option.value}>
@@ -3684,7 +3686,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                         }}
                         aria-label={t('transitionSpeedAria', { number: activeNumber })}
                         data-testid={`pptx-edit-transition-speed-${activeNumber}`}
-                        className="h-7 rounded-md border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary disabled:cursor-not-allowed disabled:opacity-50"
+                        className="h-7 rounded-md border border-line-container bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-line-focus disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         {SLIDE_TRANSITION_SPEED_OPTIONS.map((option) => (
                           <option key={option.value} value={option.value}>
@@ -3694,7 +3696,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                       </NativeSelect>
                       <label className="inline-flex items-center gap-1 text-size-badge text-muted-foreground">
                         {t('transitionAutoAdvance')}
-                        <input
+                        <Input
                           type="number"
                           min={1}
                           max={600}
@@ -3729,7 +3731,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                           }}
                           aria-label={t('transitionAutoAdvanceAria', { number: activeNumber })}
                           data-testid={`pptx-edit-transition-advance-${activeNumber}`}
-                          className="h-7 w-16 rounded-md border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary disabled:cursor-not-allowed disabled:opacity-50"
+                          className="h-7 w-16 rounded-md border border-line-container bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-line-focus disabled:cursor-not-allowed disabled:opacity-50"
                         />
                         {t('transitionAutoAdvanceUnit')}
                       </label>
@@ -3737,7 +3739,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                   </div>
 
                   <div
-                    className="rounded-md border border-border bg-background px-3 py-2 text-label text-muted-foreground"
+                    className="rounded-md bg-muted/20 px-3 py-2 text-label text-muted-foreground"
                     data-testid={`pptx-edit-slideshow-card-${activeNumber}`}
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -3763,7 +3765,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                   </div>
 
                   <div
-                    className="rounded-md border border-border bg-background px-3 py-2 text-label text-muted-foreground"
+                    className="rounded-md bg-muted/20 px-3 py-2 text-label text-muted-foreground"
                     data-testid={`pptx-edit-notes-card-${activeNumber}`}
                   >
                     <div className="mb-1.5 flex items-center justify-between gap-2">
@@ -3888,12 +3890,12 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                               ? opacityPresets
                               : [...opacityPresets, state.opacity].sort((a, b) => a - b)
                             const selectClass =
-                              'h-7 rounded-md border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary'
+                              'h-7 rounded-md border border-line-container bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-line-focus'
                             return (
                               <div
                                 key={shape.id}
                                 data-testid={`pptx-edit-shape-${activeNumber}-${shape.sourceIndex}`}
-                                className="rounded-lg border border-border bg-background p-3"
+                                className="rounded-lg bg-muted/20 p-3"
                               >
                                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                                   <div className="flex min-w-0 items-center gap-1.5 text-label">
@@ -4163,7 +4165,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                   </label>
                                   <label className="inline-flex items-center gap-1">
                                     <span>{t('shapeRotation')}</span>
-                                    <input
+                                    <Input
                                       type="number"
                                       min={-360}
                                       max={360}
@@ -4179,7 +4181,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                       }}
                                       aria-label={t('shapeRotationAria', { name: shape.name })}
                                       data-testid={`pptx-edit-shape-rotation-${activeNumber}-${shape.sourceIndex}`}
-                                      className="h-7 w-14 rounded-md border border-border bg-background px-1.5 text-right tabular-nums text-label text-foreground outline-none focus-visible:border-primary"
+                                      className="h-7 w-14 rounded-md border border-line-container bg-background px-1.5 text-right tabular-nums text-label text-foreground outline-none focus-visible:border-line-focus"
                                     />
                                     <span>°</span>
                                   </label>
@@ -4210,10 +4212,10 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                     <label
                                       key={field.key}
                                       title={t('geometryPercentTitle', { label: t(field.ariaKey) })}
-                                      className="inline-flex h-7 cursor-text items-center gap-1 rounded-md border border-border bg-background px-1.5 hover:bg-muted"
+                                      className="inline-flex h-7 cursor-text items-center gap-1 rounded-md border border-line-container bg-background px-1.5 hover:bg-muted"
                                     >
                                       <span>{t(field.labelKey)}</span>
-                                      <input
+                                      <Input
                                         type="number"
                                         min={field.key === 'w' || field.key === 'h' ? 1 : 0}
                                         max={100}
@@ -4236,7 +4238,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                 <div className="mb-2 flex flex-wrap items-center gap-1.5 text-size-badge text-muted-foreground">
                                   <label className="inline-flex min-w-0 flex-1 items-center gap-1">
                                     <span className="shrink-0">{t('shapeLink')}</span>
-                                    <input
+                                    <Input
                                       type="text"
                                       inputMode="url"
                                       value={state.hyperlink}
@@ -4246,7 +4248,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                       placeholder={t('shapeLinkPlaceholder')}
                                       aria-label={t('shapeLinkAria', { name: shape.name })}
                                       data-testid={`pptx-edit-shape-link-${activeNumber}-${shape.sourceIndex}`}
-                                      className="h-7 min-w-[180px] flex-1 rounded-md border border-border bg-background px-2 text-label text-foreground outline-none focus-visible:border-primary"
+                                      className="h-7 min-w-[180px] flex-1 rounded-md border border-line-container bg-background px-2 text-label text-foreground outline-none focus-visible:border-line-focus"
                                     />
                                   </label>
                                 </div>
@@ -4333,7 +4335,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                           <div
                             key={image.id}
                             data-testid={`pptx-edit-image-${activeNumber}-${image.sourceIndex}`}
-                            className="rounded-lg border border-border bg-background p-3"
+                            className="rounded-lg bg-muted/20 p-3"
                           >
                             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                               <div className="flex min-w-0 items-center gap-2 text-label">
@@ -4400,10 +4402,10 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                 <label
                                   key={field.key}
                                   title={t('geometryPercentTitle', { label: t(field.ariaKey) })}
-                                  className="inline-flex h-7 cursor-text items-center gap-1 rounded-md border border-border bg-background px-1.5 hover:bg-muted"
+                                  className="inline-flex h-7 cursor-text items-center gap-1 rounded-md border border-line-container bg-background px-1.5 hover:bg-muted"
                                 >
                                   <span>{t(field.labelKey)}</span>
-                                  <input
+                                  <Input
                                     type="number"
                                     min={field.key === 'w' || field.key === 'h' ? 1 : 0}
                                     max={100}
@@ -4426,7 +4428,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                             <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-size-badge text-muted-foreground">
                               <label className="inline-flex min-w-0 flex-1 items-center gap-1">
                                 <span className="shrink-0">{t('shapeLink')}</span>
-                                <input
+                                <Input
                                   type="text"
                                   inputMode="url"
                                   value={imageState.hyperlink}
@@ -4436,17 +4438,17 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                   placeholder={t('shapeLinkPlaceholder')}
                                   aria-label={t('shapeLinkAria', { name: image.name })}
                                   data-testid={`pptx-edit-image-link-${activeNumber}-${image.sourceIndex}`}
-                                  className="h-7 min-w-[180px] flex-1 rounded-md border border-border bg-background px-2 text-label text-foreground outline-none focus-visible:border-primary"
+                                  className="h-7 min-w-[180px] flex-1 rounded-md border border-line-container bg-background px-2 text-label text-foreground outline-none focus-visible:border-line-focus"
                                 />
                               </label>
                             </div>
                             <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-size-badge text-muted-foreground">
                               <label
                                 title={t('imageRotationTitle')}
-                                className="inline-flex h-7 cursor-text items-center gap-1 rounded-md border border-border bg-background px-1.5 hover:bg-muted"
+                                className="inline-flex h-7 cursor-text items-center gap-1 rounded-md border border-line-container bg-background px-1.5 hover:bg-muted"
                               >
                                 <span>{t('shapeRotation')}</span>
-                                <input
+                                <Input
                                   type="number"
                                   min={-360}
                                   max={360}
@@ -4473,10 +4475,10 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                 <label
                                   key={side}
                                   title={t('cropPercentTitle', { label })}
-                                  className="inline-flex h-7 cursor-text items-center gap-1 rounded-md border border-border bg-background px-1.5 hover:bg-muted"
+                                  className="inline-flex h-7 cursor-text items-center gap-1 rounded-md border border-line-container bg-background px-1.5 hover:bg-muted"
                                 >
                                   <span>{label}</span>
-                                  <input
+                                  <Input
                                     type="number"
                                     min={0}
                                     max={98}
@@ -4545,7 +4547,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                           <div
                             key={block.id}
                             data-testid={`pptx-edit-block-${activeNumber}-${block.sourceIndex}`}
-                            className="rounded-lg border border-border bg-background p-3"
+                            className="rounded-lg bg-muted/20 p-3"
                           >
                             <div className="mb-1.5 flex items-center justify-between gap-2">
                               <div className="flex min-w-0 items-center gap-1.5 text-label">
@@ -4603,7 +4605,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                 aria-label={t('fontSizeAria', { name: block.name })}
                                 title={t('fontSizeTitle')}
                                 data-testid={`pptx-edit-fontsize-${activeNumber}-${block.sourceIndex}`}
-                                className="h-7 rounded-md border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary"
+                                className="h-7 rounded-md border border-line-container bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-line-focus"
                               >
                                 {sizeOptions.map((size) => (
                                   <option key={size} value={size}>
@@ -4619,7 +4621,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                 aria-label={t('fontAria', { name: block.name })}
                                 title={t('fontTitle')}
                                 data-testid={`pptx-edit-fontfamily-${activeNumber}-${block.sourceIndex}`}
-                                className="h-7 max-w-[7.5rem] rounded-md border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary"
+                                className="h-7 max-w-[7.5rem] rounded-md border border-line-container bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-line-focus"
                               >
                                 {style.fontFamily &&
                                 !FONT_FAMILY_OPTIONS.some(
@@ -4643,7 +4645,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                 aria-label={t('letterSpacingFieldAria', { name: block.name })}
                                 title={t('letterSpacingTitle')}
                                 data-testid={`pptx-edit-letterspacing-${activeNumber}-${block.sourceIndex}`}
-                                className="h-7 rounded-md border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary"
+                                className="h-7 rounded-md border border-line-container bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-line-focus"
                               >
                                 {!LETTER_SPACING_OPTIONS.some(
                                   (item) => item.value === style.letterSpacingPt,
@@ -4662,7 +4664,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                   </option>
                                 ))}
                               </NativeSelect>
-                              <span className="mx-0.5 h-4 w-px bg-border" aria-hidden />
+                              <span className="mx-0.5 h-4 w-px bg-line-divider" aria-hidden />
                               <Button
                                 variant="ghost"
                                 size="sm"
@@ -4712,7 +4714,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                               >
                                 <Strikethrough className="h-3.5 w-3.5" />
                               </Button>
-                              <span className="mx-0.5 h-4 w-px bg-border" aria-hidden />
+                              <span className="mx-0.5 h-4 w-px bg-line-divider" aria-hidden />
                               {ALIGN_OPTIONS.map((item) => (
                                 <Button
                                   key={item.value}
@@ -4728,8 +4730,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                   {alignIconOf(item.value)}
                                 </Button>
                               ))}
-                              <span className="mx-0.5 h-4 w-px bg-border" aria-hidden />
-                              <label className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-border bg-background px-1.5 text-size-badge text-muted-foreground hover:bg-muted">
+                              <span className="mx-0.5 h-4 w-px bg-line-divider" aria-hidden />
+                              <label className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-line-container bg-background px-1.5 text-size-badge text-muted-foreground hover:bg-muted">
                                 <input
                                   type="color"
                                   value={safeHexColor(style.color)}
@@ -4757,7 +4759,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                 aria-label={t('highlightAria', { name: block.name })}
                                 title={t('highlightTitle')}
                                 data-testid={`pptx-edit-highlight-${activeNumber}-${block.sourceIndex}`}
-                                className="h-7 rounded-md border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary"
+                                className="h-7 rounded-md border border-line-container bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-line-focus"
                               >
                                 {HIGHLIGHT_OPTIONS.map((option) => (
                                   <option key={option.value} value={option.value}>
@@ -4777,7 +4779,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                   <X className="h-3.5 w-3.5" />
                                 </Button>
                               ) : null}
-                              <span className="mx-0.5 h-4 w-px bg-border" aria-hidden />
+                              <span className="mx-0.5 h-4 w-px bg-line-divider" aria-hidden />
                               <NativeSelect
                                 value={style.lineSpacing}
                                 onChange={(event) =>
@@ -4788,7 +4790,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                 aria-label={t('lineSpacingAria', { name: block.name })}
                                 title={t('lineSpacing')}
                                 data-testid={`pptx-edit-linespacing-${activeNumber}-${block.sourceIndex}`}
-                                className="h-7 rounded-md border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary"
+                                className="h-7 rounded-md border border-line-container bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-line-focus"
                               >
                                 {[100, 115, 150, 200].map((spacing) => (
                                   <option key={spacing} value={spacing}>
@@ -4806,7 +4808,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                 aria-label={t('bulletAria', { name: block.name })}
                                 title={t('bullet')}
                                 data-testid={`pptx-edit-bullet-${activeNumber}-${block.sourceIndex}`}
-                                className="h-7 rounded-md border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary"
+                                className="h-7 rounded-md border border-line-container bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-line-focus"
                               >
                                 <option value="none">{t('bulletNone')}</option>
                                 <option value="dot">{t('bulletDot')}</option>
@@ -4822,7 +4824,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                 aria-label={t('verticalAlignAria', { name: block.name })}
                                 title={t('verticalAlign')}
                                 data-testid={`pptx-edit-valign-${activeNumber}-${block.sourceIndex}`}
-                                className="h-7 rounded-md border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary"
+                                className="h-7 rounded-md border border-line-container bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-line-focus"
                               >
                                 {VERTICAL_ALIGN_OPTIONS.map((option) => (
                                   <option key={option.value} value={option.value}>
@@ -4840,10 +4842,10 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                   <label
                                     key={field.key}
                                     title={t('geometryPercentTitle', { label: t(field.ariaKey) })}
-                                    className="inline-flex h-7 cursor-text items-center gap-1 rounded-md border border-border bg-background px-1.5 hover:bg-muted"
+                                    className="inline-flex h-7 cursor-text items-center gap-1 rounded-md border border-line-container bg-background px-1.5 hover:bg-muted"
                                   >
                                     <span>{t(field.labelKey)}</span>
-                                    <input
+                                    <Input
                                       type="number"
                                       min={field.key === 'w' || field.key === 'h' ? 1 : 0}
                                       max={100}
@@ -4868,7 +4870,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                               <div className="mb-2 flex flex-wrap items-center gap-1.5 text-size-badge text-muted-foreground">
                                 <label className="inline-flex min-w-0 flex-1 items-center gap-1">
                                   <span className="shrink-0">{t('shapeLink')}</span>
-                                  <input
+                                  <Input
                                     type="text"
                                     inputMode="url"
                                     value={link}
@@ -4876,7 +4878,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                     placeholder={t('shapeLinkPlaceholder')}
                                     aria-label={t('shapeLinkAria', { name: block.name })}
                                     data-testid={`pptx-edit-text-link-${activeNumber}-${block.sourceIndex}`}
-                                    className="h-7 min-w-[180px] flex-1 rounded-md border border-border bg-background px-2 text-label text-foreground outline-none focus-visible:border-primary"
+                                    className="h-7 min-w-[180px] flex-1 rounded-md border border-line-container bg-background px-2 text-label text-foreground outline-none focus-visible:border-line-focus"
                                   />
                                 </label>
                               </div>
@@ -4944,7 +4946,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                           <div
                             key={table.id}
                             data-testid={`pptx-edit-table-${activeNumber}-${table.sourceIndex}`}
-                            className="rounded-lg border border-border bg-background p-3"
+                            className="rounded-lg bg-muted/20 p-3"
                           >
                             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                               <div className="flex min-w-0 items-center gap-1.5 text-label">
@@ -4980,7 +4982,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                             <div className="mb-2 flex flex-wrap items-center gap-1.5 text-size-badge text-muted-foreground">
                               <label className="inline-flex min-w-0 flex-1 items-center gap-1">
                                 <span className="shrink-0">{t('shapeLink')}</span>
-                                <input
+                                <Input
                                   type="text"
                                   inputMode="url"
                                   value={tableLinkDrafts[table.id] ?? table.hyperlink ?? ''}
@@ -4988,7 +4990,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                   placeholder={t('shapeLinkPlaceholder')}
                                   aria-label={t('shapeLinkAria', { name: table.name })}
                                   data-testid={`pptx-edit-table-link-${activeNumber}-${table.sourceIndex}`}
-                                  className="h-7 min-w-[180px] flex-1 rounded-md border border-border bg-background px-2 text-label text-foreground outline-none focus-visible:border-primary"
+                                  className="h-7 min-w-[180px] flex-1 rounded-md border border-line-container bg-background px-2 text-label text-foreground outline-none focus-visible:border-line-focus"
                                 />
                               </label>
                             </div>
@@ -5065,7 +5067,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                 <Trash2 className="h-3 w-3" />
                                 {t('tableDeleteCol')}
                               </Button>
-                              <span className="mx-0.5 h-4 w-px bg-border" aria-hidden />
+                              <span className="mx-0.5 h-4 w-px bg-line-divider" aria-hidden />
                               <Button
                                 variant="outline"
                                 size="xs"
@@ -5160,7 +5162,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                 >
                                   <Strikethrough className="h-3.5 w-3.5" />
                                 </Button>
-                                <span className="mx-0.5 h-4 w-px bg-border" aria-hidden />
+                                <span className="mx-0.5 h-4 w-px bg-line-divider" aria-hidden />
                                 {ALIGN_OPTIONS.map((item) => (
                                   <Button
                                     key={item.value}
@@ -5180,7 +5182,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                     {alignIconOf(item.value)}
                                   </Button>
                                 ))}
-                                <span className="mx-0.5 h-4 w-px bg-border" aria-hidden />
+                                <span className="mx-0.5 h-4 w-px bg-line-divider" aria-hidden />
                                 <NativeSelect
                                   value={
                                     FONT_SIZE_OPTIONS.includes(selectedCellStyle.fontSizePt)
@@ -5195,7 +5197,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                   aria-label={t('fontSizeAria', { name: selectedCell.name })}
                                   title={t('fontSizeTitle')}
                                   data-testid={`pptx-edit-cell-fontsize-${activeNumber}-${table.sourceIndex}`}
-                                  className="h-7 rounded-md border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary"
+                                  className="h-7 rounded-md border border-line-container bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-line-focus"
                                 >
                                   {FONT_SIZE_OPTIONS.map((size) => (
                                     <option key={size} value={size}>
@@ -5213,7 +5215,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                   aria-label={t('fontAria', { name: selectedCell.name })}
                                   title={t('fontTitle')}
                                   data-testid={`pptx-edit-cell-fontfamily-${activeNumber}-${table.sourceIndex}`}
-                                  className="h-7 max-w-[7.5rem] rounded-md border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary"
+                                  className="h-7 max-w-[7.5rem] rounded-md border border-line-container bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-line-focus"
                                 >
                                   {(selectedCellStyle.fontFamily ?? '') &&
                                   !FONT_FAMILY_OPTIONS.some(
@@ -5241,7 +5243,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                   })}
                                   title={t('letterSpacingTitle')}
                                   data-testid={`pptx-edit-cell-letterspacing-${activeNumber}-${table.sourceIndex}`}
-                                  className="h-7 rounded-md border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary"
+                                  className="h-7 rounded-md border border-line-container bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-line-focus"
                                 >
                                   {!LETTER_SPACING_OPTIONS.some(
                                     (item) =>
@@ -5272,7 +5274,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                   }
                                   aria-label={t('cellFillAria', { name: selectedCell.name })}
                                   data-testid={`pptx-edit-cell-fill-${activeNumber}-${table.sourceIndex}`}
-                                  className="h-7 rounded-md border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary"
+                                  className="h-7 rounded-md border border-line-container bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-line-focus"
                                 >
                                   {colorOptionsWith(
                                     SHAPE_FILL_OPTIONS,
@@ -5292,7 +5294,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                   }
                                   aria-label={t('cellHighlightAria', { name: selectedCell.name })}
                                   data-testid={`pptx-edit-cell-highlight-${activeNumber}-${table.sourceIndex}`}
-                                  className="h-7 rounded-md border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary"
+                                  className="h-7 rounded-md border border-line-container bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-line-focus"
                                 >
                                   {colorOptionsWith(
                                     HIGHLIGHT_OPTIONS,
@@ -5303,7 +5305,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                     </option>
                                   ))}
                                 </NativeSelect>
-                                <label className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-border bg-background px-1.5 text-size-badge text-muted-foreground hover:bg-muted">
+                                <label className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-line-container bg-background px-1.5 text-size-badge text-muted-foreground hover:bg-muted">
                                   <input
                                     type="color"
                                     value={safeHexColor(selectedCellStyle.color)}
@@ -5319,7 +5321,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                   />
                                   {t('textColorShort')}
                                 </label>
-                                <span className="mx-0.5 h-4 w-px bg-border" aria-hidden />
+                                <span className="mx-0.5 h-4 w-px bg-line-divider" aria-hidden />
                                 <label className="inline-flex items-center gap-1">
                                   <span>{t('shapeBorder')}</span>
                                   <NativeSelect
@@ -5333,7 +5335,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                       if (raw === '') {
                                         setCellStyle(selectedCell, {
                                           borderWidthPt: null,
-                                          borderColor: null,
+                                          borderColor: null, // stroke-exempt: 文档表格单元格内容边框默认值
                                         })
                                         return
                                       }
@@ -5342,13 +5344,14 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                         borderWidthPt: width,
                                         borderColor:
                                           width > 0
-                                            ? (selectedCellStyle.borderColor ?? '#94A3B8')
+                                            ? (selectedCellStyle.borderColor ??
+                                              PPTX_CELL_BORDER_LINE_COLOR)
                                             : selectedCellStyle.borderColor,
                                       })
                                     }}
                                     aria-label={t('cellBorderAria', { name: selectedCell.name })}
                                     data-testid={`pptx-edit-cell-borderwidth-${activeNumber}-${table.sourceIndex}`}
-                                    className="h-7 rounded-md border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary"
+                                    className="h-7 rounded-md border border-line-container bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-line-focus"
                                   >
                                     {CELL_BORDER_WIDTH_OPTIONS.map((option) => (
                                       <option key={option.value} value={option.value}>
@@ -5357,13 +5360,15 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                     ))}
                                   </NativeSelect>
                                 </label>
-                                <label className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-border bg-background px-1.5 text-size-badge text-muted-foreground hover:bg-muted">
+                                <label className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-line-container bg-background px-1.5 text-size-badge text-muted-foreground hover:bg-muted">
                                   <input
                                     type="color"
-                                    value={safeHexColor(selectedCellStyle.borderColor ?? '#94A3B8')}
+                                    value={safeHexColor(
+                                      selectedCellStyle.borderColor ?? PPTX_CELL_BORDER_LINE_COLOR,
+                                    )}
                                     onChange={(event) =>
                                       setCellStyle(selectedCell, {
-                                        borderColor: event.target.value.toUpperCase(),
+                                        borderColor: event.target.value.toUpperCase(), // stroke-exempt: 文档表格单元格内容边框颜色
                                         borderWidthPt:
                                           selectedCellStyle.borderWidthPt &&
                                           selectedCellStyle.borderWidthPt > 0
@@ -5379,10 +5384,10 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                   />
                                   {t('borderColorLabel')}
                                 </label>
-                                <span className="mx-0.5 h-4 w-px bg-border" aria-hidden />
-                                <label className="inline-flex h-7 cursor-text items-center gap-1 rounded-md border border-border bg-background px-1.5 hover:bg-muted">
+                                <span className="mx-0.5 h-4 w-px bg-line-divider" aria-hidden />
+                                <label className="inline-flex h-7 cursor-text items-center gap-1 rounded-md border border-line-container bg-background px-1.5 hover:bg-muted">
                                   <span>{t('colWidth')}</span>
-                                  <input
+                                  <Input
                                     type="number"
                                     min={0.3}
                                     max={50}
@@ -5407,9 +5412,9 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                   />
                                   <span>{t('cm')}</span>
                                 </label>
-                                <label className="inline-flex h-7 cursor-text items-center gap-1 rounded-md border border-border bg-background px-1.5 hover:bg-muted">
+                                <label className="inline-flex h-7 cursor-text items-center gap-1 rounded-md border border-line-container bg-background px-1.5 hover:bg-muted">
                                   <span>{t('rowHeight')}</span>
-                                  <input
+                                  <Input
                                     type="number"
                                     min={0.3}
                                     max={50}
@@ -5440,11 +5445,11 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                               <table className="w-full table-fixed border-collapse">
                                 <thead>
                                   <tr>
-                                    <th className="w-8 border border-border bg-muted/40 px-2 py-1 text-size-badge font-normal text-muted-foreground" />
+                                    <th className="w-8 border border-line-container bg-muted/40 px-2 py-1 text-size-badge font-normal text-muted-foreground" />
                                     {Array.from({ length: table.colCount }, (_, col) => (
                                       <th
                                         key={col}
-                                        className="border border-border bg-muted/40 px-2 py-1 text-size-badge font-normal text-muted-foreground"
+                                        className="border border-line-container bg-muted/40 px-2 py-1 text-size-badge font-normal text-muted-foreground"
                                       >
                                         {col + 1}
                                       </th>
@@ -5454,7 +5459,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                 <tbody>
                                   {Array.from({ length: table.rowCount }, (_, row) => (
                                     <tr key={row}>
-                                      <td className="border border-border bg-muted/40 px-2 py-1 text-center text-size-badge text-muted-foreground">
+                                      <td className="border border-line-container bg-muted/40 px-2 py-1 text-center text-size-badge text-muted-foreground">
                                         {row + 1}
                                       </td>
                                       {table.cells
@@ -5483,10 +5488,10 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                               }
                                               className={
                                                 modified
-                                                  ? 'border border-primary/60 bg-primary/5 p-1 align-top'
+                                                  ? 'border border-line-selected bg-primary/5 p-1 align-top'
                                                   : selected
-                                                    ? 'border border-border bg-primary/5 p-1 align-top ring-1 ring-inset ring-primary/40'
-                                                    : 'border border-border p-1 align-top'
+                                                    ? 'border border-line-container bg-primary/5 p-1 align-top ring-1 ring-inset ring-line-selected'
+                                                    : 'border border-line-container p-1 align-top'
                                               }
                                             >
                                               <Textarea
@@ -5554,7 +5559,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                               <div
                                 key={chart.id}
                                 data-testid={`pptx-edit-chart-${activeNumber}-${chartIndex}`}
-                                className="rounded-lg border border-border bg-background p-3"
+                                className="rounded-lg bg-muted/20 p-3"
                               >
                                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                                   <div className="flex min-w-0 items-center gap-1.5 text-label">
@@ -5598,7 +5603,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                 </p>
                                 <label className="mb-2 flex items-center gap-2 text-size-badge text-muted-foreground">
                                   <span className="shrink-0">{t('chartTitle')}</span>
-                                  <input
+                                  <Input
                                     type="text"
                                     value={draft.title}
                                     onChange={(event) =>
@@ -5608,22 +5613,22 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                       }))
                                     }
                                     data-testid={`pptx-edit-chart-title-${activeNumber}-${chartIndex}`}
-                                    className="h-7 min-w-[180px] flex-1 rounded-md border border-border bg-background px-2 text-label text-foreground outline-none focus-visible:border-primary"
+                                    className="h-7 min-w-[180px] flex-1 rounded-md border border-line-container bg-background px-2 text-label text-foreground outline-none focus-visible:border-line-focus"
                                   />
                                 </label>
                                 <div className="overflow-x-auto">
                                   <table className="w-full border-collapse text-size-badge">
                                     <thead>
                                       <tr>
-                                        <th className="border border-border bg-muted/40 px-2 py-1 text-left font-normal text-muted-foreground">
+                                        <th className="border border-line-container bg-muted/40 px-2 py-1 text-left font-normal text-muted-foreground">
                                           {t('chartSeries')}
                                         </th>
                                         {draft.categories.map((_, categoryIndex) => (
                                           <th
                                             key={categoryIndex}
-                                            className="min-w-[88px] border border-border bg-muted/40 p-1 font-normal"
+                                            className="min-w-[88px] border border-line-container bg-muted/40 p-1 font-normal"
                                           >
-                                            <input
+                                            <Input
                                               type="text"
                                               value={draft.categories[categoryIndex] ?? ''}
                                               onChange={(event) =>
@@ -5641,7 +5646,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                                 index: categoryIndex + 1,
                                               })}
                                               data-testid={`pptx-edit-chart-cat-${activeNumber}-${chartIndex}-${categoryIndex}`}
-                                              className="h-6 w-full rounded-md border border-border bg-background px-1 text-label text-foreground outline-none focus-visible:border-primary"
+                                              className="h-6 w-full rounded-md border border-line-container bg-background px-1 text-label text-foreground outline-none focus-visible:border-line-focus"
                                             />
                                           </th>
                                         ))}
@@ -5650,8 +5655,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                     <tbody>
                                       {draft.series.map((series, seriesIndex) => (
                                         <tr key={seriesIndex}>
-                                          <td className="border border-border p-1">
-                                            <input
+                                          <td className="border border-line-container p-1">
+                                            <Input
                                               type="text"
                                               value={series.name}
                                               onChange={(event) =>
@@ -5668,15 +5673,15 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                                 index: seriesIndex + 1,
                                               })}
                                               data-testid={`pptx-edit-chart-series-name-${activeNumber}-${chartIndex}-${seriesIndex}`}
-                                              className="h-6 w-full rounded-md border border-border bg-background px-1 text-label text-foreground outline-none focus-visible:border-primary"
+                                              className="h-6 w-full rounded-md border border-line-container bg-background px-1 text-label text-foreground outline-none focus-visible:border-line-focus"
                                             />
                                           </td>
                                           {draft.categories.map((_, categoryIndex) => (
                                             <td
                                               key={categoryIndex}
-                                              className="border border-border p-1"
+                                              className="border border-line-container p-1"
                                             >
-                                              <input
+                                              <Input
                                                 type="text"
                                                 inputMode="decimal"
                                                 value={String(series.values[categoryIndex] ?? 0)}
@@ -5707,7 +5712,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                                   category: categoryIndex + 1,
                                                 })}
                                                 data-testid={`pptx-edit-chart-value-${activeNumber}-${chartIndex}-${seriesIndex}-${categoryIndex}`}
-                                                className="h-6 w-full min-w-[72px] rounded-md border border-border bg-background px-1 text-right tabular-nums text-label text-foreground outline-none focus-visible:border-primary"
+                                                className="h-6 w-full min-w-[72px] rounded-md border border-line-container bg-background px-1 text-right tabular-nums text-label text-foreground outline-none focus-visible:border-line-focus"
                                               />
                                             </td>
                                           ))}

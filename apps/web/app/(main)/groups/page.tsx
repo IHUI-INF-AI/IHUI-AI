@@ -195,7 +195,7 @@ function MemberPanel({ group }: { group: Group }) {
             {members.map((member) => (
               <li
                 key={member.id}
-                className="flex items-center gap-2 rounded-md border border-line-subtle px-2.5 py-1.5"
+                className="flex items-center gap-2 rounded-md border border-line-divider px-2.5 py-1.5"
               >
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-label font-medium text-foreground">

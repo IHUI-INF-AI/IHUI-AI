@@ -293,7 +293,7 @@ export default function TrendPage() {
                     return point
                   })}
                 >
-                  <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
+                  <CartesianGrid strokeDasharray="3 3" className="stroke-line-divider" />
                   <XAxis dataKey="examName" className="text-label" />
                   <YAxis className="text-label" />
                   <ChartTip />
@@ -340,7 +340,7 @@ export default function TrendPage() {
             <div className="h-72">
               <ResponsiveContainer width="100%" height="100%">
                 <RadarChart data={radarData}>
-                  <PolarGrid className="stroke-border" />
+                  <PolarGrid className="stroke-line-divider" />
                   <PolarAngleAxis dataKey="subject" className="text-label" />
                   <PolarRadiusAxis angle={90} domain={[0, 100]} className="text-label" />
                   <Radar

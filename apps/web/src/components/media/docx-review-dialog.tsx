@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { CheckCheck, FileDiff, Loader2, RotateCcw, Upload, X } from 'lucide-react'
-import { Button, Dialog, DialogContent, DialogHeader, DialogTitle } from '@ihui/ui-react'
+import { Button, Dialog, DialogContent, DialogHeader, DialogTitle, Input } from '@ihui/ui-react'
 import { toast } from '@/components/common'
 import { downloadBlob } from '@/lib/download'
 import {
@@ -181,7 +181,7 @@ export function DocxReviewDialog({ open, onClose, file, name }: DocxReviewDialog
         </DialogHeader>
 
         <div className="mt-3 space-y-4 text-label">
-          <section className="space-y-2 rounded-md border border-border bg-muted/30 p-3">
+          <section className="space-y-2 rounded-md bg-muted/30 p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <div className="font-medium text-foreground">{t('existingTitle')}</div>
@@ -225,7 +225,7 @@ export function DocxReviewDialog({ open, onClose, file, name }: DocxReviewDialog
                   {revisions.map((revision) => (
                     <li
                       key={revision.id}
-                      className="flex items-start gap-2 rounded border border-border/70 px-2 py-1.5"
+                      className="flex items-start gap-2 rounded border border-line-divider px-2 py-1.5"
                       data-testid={`docx-review-item-${revision.id}`}
                     >
                       <span
@@ -286,19 +286,19 @@ export function DocxReviewDialog({ open, onClose, file, name }: DocxReviewDialog
             )}
           </section>
 
-          <section className="space-y-2 rounded-md border border-border p-3">
+          <section className="space-y-2 rounded-md bg-muted/20 p-3">
             <div>
               <div className="font-medium text-foreground">{t('compareTitle')}</div>
               <p className="text-muted-foreground">{t('compareHint')}</p>
             </div>
             <label className="flex flex-col gap-1">
               <span className="text-muted-foreground">{t('authorLabel')}</span>
-              <input
+              <Input
                 type="text"
                 value={author}
                 onChange={(event) => setAuthor(event.target.value)}
                 data-testid="docx-review-author"
-                className="h-8 w-full rounded-md border border-border bg-background px-2 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected"
+                className="h-8 w-full rounded-md border border-line-container bg-background px-2 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected"
                 placeholder={t('authorPlaceholder')}
               />
             </label>
@@ -381,7 +381,7 @@ export function DocxReviewDialog({ open, onClose, file, name }: DocxReviewDialog
                   </p>
                 ) : (
                   <ul
-                    className="max-h-44 space-y-1.5 overflow-y-auto rounded-md border border-border/70 p-2"
+                    className="max-h-44 space-y-1.5 overflow-y-auto rounded-md border-t border-line-divider p-2"
                     data-testid="docx-review-compare-list"
                   >
                     {compareResult.changes.map((change) => (

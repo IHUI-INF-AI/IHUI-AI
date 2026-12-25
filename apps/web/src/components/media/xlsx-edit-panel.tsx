@@ -40,7 +40,7 @@ import {
   X,
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button, NativeSelect, Input } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { toast } from '@/components/common'
 import { downloadBlob } from '@/lib/download'
@@ -3287,7 +3287,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
 
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-shell-panel">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line-divider px-4 py-2">
         <div className="min-w-0 text-label text-muted-foreground">
           <span className="font-medium text-foreground">{t('titleEdit')}</span>
           <span className="mx-1.5">·</span>
@@ -3357,11 +3357,11 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
         </div>
       ) : (
         <>
-          <div className="flex flex-wrap items-center gap-1 border-b border-border bg-muted/30 px-3 py-1.5">
+          <div className="flex flex-wrap items-center gap-1 border-b border-line-divider bg-muted/30 px-3 py-1.5">
             {workbookState.sheets.map((sheet, sheetIndex) => (
               <div key={sheet.id} className="inline-flex items-center">
                 {renamingId === sheet.id ? (
-                  <input
+                  <Input
                     ref={renameInputRef}
                     value={renameValue}
                     onChange={(event) => setRenameValue(event.target.value)}
@@ -3509,7 +3509,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                 onChange={(event) => {
                   if (activeSheet) setSheetTabColor(activeSheet.id, event.target.value)
                 }}
-                className="ml-1 h-6 max-w-[120px] rounded-md border border-border bg-background px-1 text-size-badge text-foreground outline-none disabled:opacity-45"
+                className="ml-1 h-6 max-w-[120px] rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground outline-none disabled:opacity-45"
                 data-testid="xlsx-edit-tab-color"
               >
                 {TAB_COLOR_OPTIONS.map((option) => (
@@ -3529,7 +3529,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
             ) : null}
           </div>
 
-          <div className="flex flex-wrap items-center gap-1 border-b border-border bg-background px-3 py-1.5">
+          <div className="flex flex-wrap items-center gap-1 border-b border-line-divider bg-background px-3 py-1.5">
             <ToolButton
               title={t('undoTitle')}
               aria-label={t('undo')}
@@ -3548,7 +3548,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
             >
               <Redo2 className="h-3.5 w-3.5" />
             </ToolButton>
-            <span className="mx-0.5 h-5 w-px bg-border" />
+            <span className="mx-0.5 h-5 w-px bg-line-divider" />
             <ToolButton
               title={t('findTitle')}
               aria-label={t('find')}
@@ -3592,7 +3592,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
             >
               {t('sortDesc')}
             </ToolButton>
-            <span className="mx-0.5 h-5 w-px bg-border" />
+            <span className="mx-0.5 h-5 w-px bg-line-divider" />
             <ToolButton
               title={t('bold')}
               aria-label={t('bold')}
@@ -3641,7 +3641,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
               onChange={(event) =>
                 applyStylePatchFromSelection({ fontFamily: event.target.value || null })
               }
-              className="h-7 max-w-[112px] rounded-md border border-border bg-background px-1 text-size-badge text-foreground outline-none disabled:opacity-45"
+              className="h-7 max-w-[112px] rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground outline-none disabled:opacity-45"
               data-testid="xlsx-edit-font-family"
             >
               {FONT_FAMILIES.map((option) => (
@@ -3661,7 +3661,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
               onChange={(event) =>
                 applyStylePatchFromSelection({ fontSize: Number(event.target.value) })
               }
-              className="h-7 rounded-md border border-border bg-background px-1 text-size-badge text-foreground outline-none disabled:opacity-45"
+              className="h-7 rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground outline-none disabled:opacity-45"
             >
               {fontSizeOptions.map((size) => (
                 <option key={size} value={String(size)}>
@@ -3671,7 +3671,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
             </NativeSelect>
             <label
               className={cn(
-                'inline-flex h-7 items-center gap-1 rounded-md border border-border px-1.5 text-size-badge text-muted-foreground',
+                'inline-flex h-7 items-center gap-1 rounded-md border border-line-container px-1.5 text-size-badge text-muted-foreground',
                 (!stylesSupported || !activeSheet) && 'opacity-45',
               )}
             >
@@ -3687,7 +3687,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
             </label>
             <label
               className={cn(
-                'inline-flex h-7 items-center gap-1 rounded-md border border-border px-1.5 text-size-badge text-muted-foreground',
+                'inline-flex h-7 items-center gap-1 rounded-md border border-line-container px-1.5 text-size-badge text-muted-foreground',
                 (!stylesSupported || !activeSheet) && 'opacity-45',
               )}
             >
@@ -3703,7 +3703,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
             </label>
             <label
               className={cn(
-                'inline-flex h-7 items-center gap-1 rounded-md border border-border px-1.5 text-size-badge text-muted-foreground',
+                'inline-flex h-7 items-center gap-1 rounded-md border border-line-container px-1.5 text-size-badge text-muted-foreground',
                 (!stylesSupported || !activeSheet) && 'opacity-45',
               )}
             >
@@ -3726,7 +3726,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                 const preset = event.target.value as BorderPreset
                 if (preset) applyBorderPreset(preset, borderColor)
               }}
-              className="h-7 max-w-[104px] rounded-md border border-border bg-background px-1 text-size-badge text-foreground outline-none disabled:opacity-45"
+              className="h-7 max-w-[104px] rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground outline-none disabled:opacity-45"
               data-testid="xlsx-edit-border-preset"
             >
               <option value="">{t('borderSelect')}</option>
@@ -3792,7 +3792,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                   vertical: value ? (value as 'top' | 'center' | 'bottom') : null,
                 })
               }}
-              className="h-7 max-w-[88px] rounded-md border border-border bg-background px-1 text-size-badge text-foreground outline-none disabled:opacity-45"
+              className="h-7 max-w-[88px] rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground outline-none disabled:opacity-45"
               data-testid="xlsx-edit-vertical-align"
             >
               <option value="">{t('verticalSelect')}</option>
@@ -3809,7 +3809,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                 const level = Number(event.target.value)
                 applyStylePatchFromSelection({ indent: level > 0 ? level : null })
               }}
-              className="h-7 max-w-[96px] rounded-md border border-border bg-background px-1 text-size-badge text-foreground outline-none disabled:opacity-45"
+              className="h-7 max-w-[96px] rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground outline-none disabled:opacity-45"
               data-testid="xlsx-edit-indent"
             >
               <option value="0">{t('indentNone')}</option>
@@ -3828,7 +3828,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                 const degrees = Number(event.target.value)
                 applyStylePatchFromSelection({ rotation: degrees !== 0 ? degrees : null })
               }}
-              className="h-7 max-w-[112px] rounded-md border border-border bg-background px-1 text-size-badge text-foreground outline-none disabled:opacity-45"
+              className="h-7 max-w-[112px] rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground outline-none disabled:opacity-45"
               data-testid="xlsx-edit-rotation"
             >
               <option value="0">{t('rotationNone')}</option>
@@ -3845,7 +3845,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
               onChange={(event) =>
                 applyStylePatchFromSelection({ numFmt: event.target.value || null })
               }
-              className="h-7 max-w-[104px] rounded-md border border-border bg-background px-1 text-size-badge text-foreground outline-none disabled:opacity-45"
+              className="h-7 max-w-[104px] rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground outline-none disabled:opacity-45"
             >
               {NUM_FMT_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
@@ -3886,7 +3886,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
             >
               {t('fillRight')}
             </ToolButton>
-            <span className="mx-0.5 h-5 w-px bg-border" />
+            <span className="mx-0.5 h-5 w-px bg-line-divider" />
             <ToolButton
               title={t('mergeTitle')}
               onClick={mergeSelection}
@@ -3904,7 +3904,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
             >
               {t('unmerge')}
             </ToolButton>
-            <span className="mx-0.5 h-5 w-px bg-border" />
+            <span className="mx-0.5 h-5 w-px bg-line-divider" />
             <ToolButton title={t('addRowTitle')} onClick={addRow} disabled={!activeSheet}>
               <Plus className="h-3.5 w-3.5" />
               {t('addRow')}
@@ -3958,12 +3958,12 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
             ) : null}
           </div>
 
-          <div className="flex items-center gap-2 border-b border-border bg-background px-3 py-1.5 text-label">
+          <div className="flex items-center gap-2 border-b border-line-divider bg-background px-3 py-1.5 text-label">
             <span className="min-w-16 max-w-40 shrink-0 truncate rounded bg-muted px-1 py-0.5 text-center tabular-nums">
               {selectedRangeRef || '—'}
             </span>
             <span className="shrink-0 text-muted-foreground">fx</span>
-            <input
+            <Input
               data-testid="xlsx-edit-formula-input"
               value={editValue}
               disabled={!activePoint}
@@ -3983,17 +3983,17 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                   moveFocus(0, event.shiftKey ? -1 : 1)
                 }
               }}
-              className="h-7 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected disabled:opacity-60"
+              className="h-7 min-w-0 flex-1 rounded-md border border-line-container bg-background px-2 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected disabled:opacity-60"
             />
-            <span className="mx-0.5 h-5 w-px shrink-0 bg-border" />
+            <span className="mx-0.5 h-5 w-px shrink-0 bg-line-divider" />
             <label
               className={cn(
-                'inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-border px-1.5 text-size-badge text-muted-foreground',
+                'inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-line-container px-1.5 text-size-badge text-muted-foreground',
                 (!sizesSupported || !activePoint) && 'opacity-45',
               )}
             >
               <span aria-hidden>{t('colWidth')}</span>
-              <input
+              <Input
                 key={`col-width-${sizeInputKey}`}
                 data-testid="xlsx-edit-col-width"
                 type="number"
@@ -4019,17 +4019,17 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                   event.currentTarget.value = String(clamped)
                   setSelectionSize('colWidth', clamped)
                 }}
-                className="h-5 w-14 rounded-md border border-border bg-background px-1 text-label tabular-nums text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected disabled:opacity-60"
+                className="h-5 w-14 rounded-md border border-line-container bg-background px-1 text-label tabular-nums text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected disabled:opacity-60"
               />
             </label>
             <label
               className={cn(
-                'inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-border px-1.5 text-size-badge text-muted-foreground',
+                'inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-line-container px-1.5 text-size-badge text-muted-foreground',
                 (!sizesSupported || !activePoint) && 'opacity-45',
               )}
             >
               <span aria-hidden>{t('rowHeight')}</span>
-              <input
+              <Input
                 key={`row-height-${sizeInputKey}`}
                 data-testid="xlsx-edit-row-height"
                 type="number"
@@ -4055,7 +4055,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                   event.currentTarget.value = String(clamped)
                   setSelectionSize('rowHeight', clamped)
                 }}
-                className="h-5 w-14 rounded-md border border-border bg-background px-1 text-label tabular-nums text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected disabled:opacity-60"
+                className="h-5 w-14 rounded-md border border-line-container bg-background px-1 text-label tabular-nums text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected disabled:opacity-60"
               />
             </label>
             <ToolButton
@@ -4083,7 +4083,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                 const [nextRows, nextCols] = event.target.value.split(':').map(Number)
                 setFrozenPanes(nextRows || 0, nextCols || 0)
               }}
-              className="h-7 max-w-[128px] rounded-md border border-border bg-background px-1 text-size-badge text-foreground outline-none disabled:opacity-45"
+              className="h-7 max-w-[128px] rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground outline-none disabled:opacity-45"
               data-testid="xlsx-edit-freeze-panes"
             >
               {FREEZE_PRESETS.map((option) => (
@@ -4118,7 +4118,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                 })}
               </span>
             ) : null}
-            <span className="mx-0.5 h-5 w-px bg-border" />
+            <span className="mx-0.5 h-5 w-px bg-line-divider" />
             <ToolButton
               title={activeRowHidden ? t('unhideRowTitle') : t('hideRowTitle')}
               onClick={() => toggleHiddenSelection('row')}
@@ -4194,14 +4194,14 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
 
           {featurePanel === 'cond' ? (
             <div
-              className="flex flex-wrap items-center gap-1.5 border-b border-border bg-muted/20 px-3 py-1.5 text-label"
+              className="flex flex-wrap items-center gap-1.5 border-b border-line-divider bg-muted/20 px-3 py-1.5 text-label"
               data-testid="xlsx-edit-cond-panel"
             >
               <NativeSelect
                 aria-label={t('condRuleLabel')}
                 value={condKind}
                 onChange={(event) => setCondKind(event.target.value as XlsxConditionalKind)}
-                className="h-7 rounded-md border border-border bg-background px-1 text-size-badge text-foreground outline-none"
+                className="h-7 rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground outline-none"
               >
                 <option value="greaterThan">{t('condGreaterThan')}</option>
                 <option value="lessThan">{t('condLessThan')}</option>
@@ -4211,24 +4211,24 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                 <option value="duplicate">{t('condDuplicate')}</option>
               </NativeSelect>
               {condKind !== 'duplicate' ? (
-                <input
+                <Input
                   value={condValue}
                   onChange={(event) => setCondValue(event.target.value)}
                   placeholder={
                     condKind === 'contains' ? t('condTextPlaceholder') : t('condValuePlaceholder')
                   }
-                  className="h-7 w-24 rounded-md border border-border bg-background px-2 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected"
+                  className="h-7 w-24 rounded-md border border-line-container bg-background px-2 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected"
                 />
               ) : null}
               {condKind === 'between' ? (
-                <input
+                <Input
                   value={condValue2}
                   onChange={(event) => setCondValue2(event.target.value)}
                   placeholder={t('condValue2Placeholder')}
-                  className="h-7 w-24 rounded-md border border-border bg-background px-2 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected"
+                  className="h-7 w-24 rounded-md border border-line-container bg-background px-2 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected"
                 />
               ) : null}
-              <label className="inline-flex h-7 items-center gap-1 rounded-md border border-border px-1.5 text-size-badge text-muted-foreground">
+              <label className="inline-flex h-7 items-center gap-1 rounded-md border border-line-container px-1.5 text-size-badge text-muted-foreground">
                 <span>{t('condFillLabel')}</span>
                 <input
                   type="color"
@@ -4238,7 +4238,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                   className="h-4 w-5 cursor-pointer border-0 bg-transparent p-0"
                 />
               </label>
-              <label className="inline-flex h-7 items-center gap-1 rounded-md border border-border px-1.5 text-size-badge text-muted-foreground">
+              <label className="inline-flex h-7 items-center gap-1 rounded-md border border-line-container px-1.5 text-size-badge text-muted-foreground">
                 <span>{t('condColorLabel')}</span>
                 <input
                   type="color"
@@ -4271,7 +4271,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
 
           {featurePanel === 'validate' ? (
             <div
-              className="flex flex-wrap items-center gap-1.5 border-b border-border bg-muted/20 px-3 py-1.5 text-label"
+              className="flex flex-wrap items-center gap-1.5 border-b border-line-divider bg-muted/20 px-3 py-1.5 text-label"
               data-testid="xlsx-edit-validation-panel"
             >
               <NativeSelect
@@ -4280,7 +4280,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                 onChange={(event) =>
                   setValidationType(event.target.value as XlsxDataValidationType)
                 }
-                className="h-7 rounded-md border border-border bg-background px-1 text-size-badge text-foreground outline-none"
+                className="h-7 rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground outline-none"
               >
                 <option value="list">{t('validationList')}</option>
                 <option value="whole">{t('validationWhole')}</option>
@@ -4294,7 +4294,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                   onChange={(event) =>
                     setValidationOperator(event.target.value as XlsxDataValidationOperator)
                   }
-                  className="h-7 rounded-md border border-border bg-background px-1 text-size-badge text-foreground outline-none"
+                  className="h-7 rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground outline-none"
                 >
                   <option value="between">{t('opBetween')}</option>
                   <option value="notBetween">{t('opNotBetween')}</option>
@@ -4305,7 +4305,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                   <option value="lessThanOrEqual">{t('opLte')}</option>
                 </NativeSelect>
               ) : null}
-              <input
+              <Input
                 value={validationFormula1}
                 onChange={(event) => setValidationFormula1(event.target.value)}
                 placeholder={
@@ -4313,22 +4313,22 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                     ? t('validationListPlaceholder')
                     : t('validationFormula1Placeholder')
                 }
-                className="h-7 w-40 rounded-md border border-border bg-background px-2 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected"
+                className="h-7 w-40 rounded-md border border-line-container bg-background px-2 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected"
               />
               {validationType !== 'list' &&
               (validationOperator === 'between' || validationOperator === 'notBetween') ? (
-                <input
+                <Input
                   value={validationFormula2}
                   onChange={(event) => setValidationFormula2(event.target.value)}
                   placeholder={t('validationFormula2Placeholder')}
-                  className="h-7 w-24 rounded-md border border-border bg-background px-2 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected"
+                  className="h-7 w-24 rounded-md border border-line-container bg-background px-2 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected"
                 />
               ) : null}
-              <input
+              <Input
                 value={validationPrompt}
                 onChange={(event) => setValidationPrompt(event.target.value)}
                 placeholder={t('validationPromptPlaceholder')}
-                className="h-7 w-36 rounded-md border border-border bg-background px-2 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected"
+                className="h-7 w-36 rounded-md border border-line-container bg-background px-2 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected"
               />
               <ToolButton
                 title={t('validationApplyTitle')}
@@ -4353,7 +4353,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
 
           {featurePanel === 'chart' ? (
             <div
-              className="border-b border-border bg-muted/20 px-3 py-2 text-label"
+              className="border-b border-line-divider bg-muted/20 px-3 py-2 text-label"
               data-testid="xlsx-edit-chart-panel"
             >
               <div className="flex flex-wrap items-center gap-1.5">
@@ -4363,36 +4363,36 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                   value={chartType}
                   onChange={(event) => setChartType(event.target.value as XlsxChartType)}
                   data-testid="xlsx-edit-chart-type"
-                  className="h-7 rounded-md border border-border bg-background px-1 text-size-badge text-foreground outline-none"
+                  className="h-7 rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground outline-none"
                 >
                   <option value="bar">{t('chartTypeBar')}</option>
                   <option value="line">{t('chartTypeLine')}</option>
                   <option value="pie">{t('chartTypePie')}</option>
                   <option value="area">{t('chartTypeArea')}</option>
                 </NativeSelect>
-                <input
+                <Input
                   value={chartTitle}
                   onChange={(event) => setChartTitle(event.target.value)}
                   placeholder={t('chartTitlePlaceholder')}
                   aria-label={t('chartTitleLabel')}
                   data-testid="xlsx-edit-chart-title-input"
-                  className="h-7 w-36 rounded-md border border-border bg-background px-2 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected"
+                  className="h-7 w-36 rounded-md border border-line-container bg-background px-2 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected"
                 />
-                <input
+                <Input
                   value={chartRange}
                   onChange={(event) => setChartRange(event.target.value)}
                   placeholder={t('chartRangePlaceholder')}
                   aria-label={t('chartRangeLabel')}
                   data-testid="xlsx-edit-chart-range-input"
-                  className="h-7 w-28 rounded-md border border-border bg-background px-2 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected"
+                  className="h-7 w-28 rounded-md border border-line-container bg-background px-2 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected"
                 />
-                <input
+                <Input
                   value={chartAnchor}
                   onChange={(event) => setChartAnchor(event.target.value)}
                   placeholder={t('chartAnchorPlaceholder')}
                   aria-label={t('chartAnchorLabel')}
                   data-testid="xlsx-edit-chart-anchor-input"
-                  className="h-7 w-20 rounded-md border border-border bg-background px-2 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected"
+                  className="h-7 w-20 rounded-md border border-line-container bg-background px-2 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected"
                 />
                 <ToolButton
                   title={t('chartInsert')}
@@ -4426,7 +4426,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                       <div
                         key={draft.id}
                         data-testid={`xlsx-edit-chart-item-${draft.id}`}
-                        className="rounded-md border border-border bg-background p-2"
+                        className="rounded-md bg-muted/20 p-2"
                       >
                         <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
                           <NativeSelect
@@ -4438,30 +4438,30 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                               })
                             }
                             data-testid={`xlsx-edit-chart-item-type-${draft.id}`}
-                            className="h-6 rounded-md border border-border bg-background px-1 text-size-badge text-foreground outline-none"
+                            className="h-6 rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground outline-none"
                           >
                             <option value="bar">{t('chartTypeBar')}</option>
                             <option value="line">{t('chartTypeLine')}</option>
                             <option value="pie">{t('chartTypePie')}</option>
                             <option value="area">{t('chartTypeArea')}</option>
                           </NativeSelect>
-                          <input
+                          <Input
                             value={draft.title}
                             onChange={(event) =>
                               updateChartDraft(draft.id, { title: event.target.value })
                             }
                             aria-label={t('chartTitleLabel')}
                             data-testid={`xlsx-edit-chart-item-title-${draft.id}`}
-                            className="h-6 w-32 rounded-md border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary"
+                            className="h-6 w-32 rounded-md border border-line-container bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-line-focus"
                           />
-                          <input
+                          <Input
                             value={draft.range}
                             onChange={(event) =>
                               updateChartDraft(draft.id, { range: event.target.value })
                             }
                             aria-label={t('chartRangeLabel')}
                             data-testid={`xlsx-edit-chart-item-range-${draft.id}`}
-                            className="h-6 w-24 rounded-md border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary"
+                            className="h-6 w-24 rounded-md border border-line-container bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-line-focus"
                           />
                           <span className="text-size-badge text-muted-foreground">
                             {owner?.name ?? draft.sheetName}
@@ -4495,25 +4495,25 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
 
           {featurePanel === 'pivot' ? (
             <div
-              className="border-b border-border bg-muted/20 px-3 py-2 text-label"
+              className="border-b border-line-divider bg-muted/20 px-3 py-2 text-label"
               data-testid="xlsx-edit-pivot-panel"
             >
               <div className="flex flex-wrap items-center gap-1.5">
                 <Table2 className="h-3.5 w-3.5 text-muted-foreground" />
-                <input
+                <Input
                   value={pivotRange}
                   onChange={(event) => setPivotRange(event.target.value)}
                   placeholder={t('pivotRangePlaceholder')}
                   aria-label={t('pivotRangeLabel')}
                   data-testid="xlsx-edit-pivot-range"
-                  className="h-7 w-28 rounded-md border border-border bg-background px-2 text-size-badge text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected"
+                  className="h-7 w-28 rounded-md border border-line-container bg-background px-2 text-size-badge text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected"
                 />
                 <NativeSelect
                   aria-label={t('pivotRowField')}
                   value={pivotRowField}
                   onChange={(event) => setPivotRowField(Number(event.target.value))}
                   data-testid="xlsx-edit-pivot-row-field"
-                  className="h-7 rounded-md border border-border bg-background px-1 text-size-badge text-foreground outline-none"
+                  className="h-7 rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground outline-none"
                 >
                   {pivotFields.map((field, index) => (
                     <option key={`row-${index}`} value={index}>
@@ -4530,7 +4530,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                     )
                   }
                   data-testid="xlsx-edit-pivot-column-field"
-                  className="h-7 rounded-md border border-border bg-background px-1 text-size-badge text-foreground outline-none"
+                  className="h-7 rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground outline-none"
                 >
                   <option value="">{t('pivotNoColumnField')}</option>
                   {pivotFields.map((field, index) => (
@@ -4544,7 +4544,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                   value={pivotValueField}
                   onChange={(event) => setPivotValueField(Number(event.target.value))}
                   data-testid="xlsx-edit-pivot-value-field"
-                  className="h-7 rounded-md border border-border bg-background px-1 text-size-badge text-foreground outline-none"
+                  className="h-7 rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground outline-none"
                 >
                   {pivotFields.map((field, index) => (
                     <option key={`value-${index}`} value={index}>
@@ -4559,7 +4559,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                     setPivotAggregation(event.target.value as XlsxPivotAggregation)
                   }
                   data-testid="xlsx-edit-pivot-aggregation"
-                  className="h-7 rounded-md border border-border bg-background px-1 text-size-badge text-foreground outline-none"
+                  className="h-7 rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground outline-none"
                 >
                   <option value="sum">{t('pivotSum')}</option>
                   <option value="count">{t('pivotCount')}</option>
@@ -4585,13 +4585,13 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                     {t('pivotRecordCount', { count: pivotResult.recordCount })}
                   </p>
                   <div
-                    className="mt-2 max-h-[260px] overflow-auto rounded-md border border-border bg-background"
+                    className="mt-2 max-h-[260px] overflow-auto rounded-md bg-muted/20"
                     data-testid="xlsx-edit-pivot-preview"
                   >
                     <table className="w-full border-collapse text-size-badge">
                       <thead>
                         <tr className="bg-muted/50 text-foreground">
-                          <th className="border-b border-r border-border px-2 py-1 text-left font-medium">
+                          <th className="border-b border-r border-line-divider px-2 py-1 text-left font-medium">
                             {pivotFields[pivotRowField] ?? t('pivotRowField')}
                           </th>
                           {(pivotColumnField === null || pivotResult.columnLabels.length === 0
@@ -4600,12 +4600,12 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                           ).map((label, index) => (
                             <th
                               key={`pivot-head-${index}`}
-                              className="border-b border-r border-border px-2 py-1 text-right font-medium"
+                              className="border-b border-r border-line-divider px-2 py-1 text-right font-medium"
                             >
                               {label}
                             </th>
                           ))}
-                          <th className="border-b border-border px-2 py-1 text-right font-medium">
+                          <th className="border-b border-line-divider px-2 py-1 text-right font-medium">
                             {t('pivotTotal')}
                           </th>
                         </tr>
@@ -4613,30 +4613,30 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                       <tbody>
                         {pivotResult.rowLabels.map((label, r) => (
                           <tr key={`pivot-row-${label}-${r}`}>
-                            <th className="border-b border-r border-border px-2 py-1 text-left font-normal text-foreground">
+                            <th className="border-b border-r border-line-divider px-2 py-1 text-left font-normal text-foreground">
                               {label}
                             </th>
                             {(pivotResult.values[r] ?? []).map((value, c) => (
                               <td
                                 key={`pivot-cell-${r}-${c}`}
-                                className="border-b border-r border-border px-2 py-1 text-right tabular-nums text-foreground"
+                                className="border-b border-r border-line-divider px-2 py-1 text-right tabular-nums text-foreground"
                               >
                                 {formatPivotPreviewValue(value)}
                               </td>
                             ))}
-                            <td className="border-b border-border px-2 py-1 text-right font-medium tabular-nums text-foreground">
+                            <td className="border-b border-line-divider px-2 py-1 text-right font-medium tabular-nums text-foreground">
                               {formatPivotPreviewValue(pivotResult.rowTotals[r] ?? null)}
                             </td>
                           </tr>
                         ))}
                         <tr className="bg-muted/30 font-medium text-foreground">
-                          <th className="border-r border-border px-2 py-1 text-left">
+                          <th className="border-r border-line-divider px-2 py-1 text-left">
                             {t('pivotTotal')}
                           </th>
                           {pivotResult.columnTotals.map((value, c) => (
                             <td
                               key={`pivot-col-total-${c}`}
-                              className="border-r border-border px-2 py-1 text-right tabular-nums"
+                              className="border-r border-line-divider px-2 py-1 text-right tabular-nums"
                             >
                               {formatPivotPreviewValue(value)}
                             </td>
@@ -4662,12 +4662,12 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
 
           {linkOpen ? (
             <div
-              className="flex flex-wrap items-center gap-1.5 border-b border-border bg-muted/20 px-3 py-1.5 text-label"
+              className="flex flex-wrap items-center gap-1.5 border-b border-line-divider bg-muted/20 px-3 py-1.5 text-label"
               data-testid="xlsx-edit-link-panel"
             >
               <Link2 className="h-3.5 w-3.5 text-muted-foreground" />
               <span className="text-size-badge font-medium text-foreground">{selectedRef}</span>
-              <input
+              <Input
                 value={linkDraft}
                 onChange={(event) => {
                   setLinkDraft(event.target.value)
@@ -4683,7 +4683,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                 }}
                 placeholder={t('linkPlaceholder')}
                 data-testid="xlsx-edit-link-input"
-                className="h-7 w-72 rounded-md border border-border bg-background px-2 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected"
+                className="h-7 w-72 rounded-md border border-line-container bg-background px-2 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected"
               />
               <ToolButton
                 title={t('linkSave')}
@@ -4727,7 +4727,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
           ) : null}
 
           {findOpen ? (
-            <div className="flex flex-wrap items-center gap-1.5 border-b border-border bg-muted/20 px-3 py-1.5 text-label">
+            <div className="flex flex-wrap items-center gap-1.5 border-b border-line-divider bg-muted/20 px-3 py-1.5 text-label">
               <SearchInput
                 value={findText}
                 onChange={(event) => setFindText(event.target.value)}
@@ -4741,11 +4741,11 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                 wrapperClassName="w-44"
                 data-testid="xlsx-edit-find-input"
               />
-              <input
+              <Input
                 value={replaceText}
                 onChange={(event) => setReplaceText(event.target.value)}
                 placeholder={t('replacePlaceholder')}
-                className="h-7 w-40 rounded-md border border-border bg-background px-2 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected"
+                className="h-7 w-40 rounded-md border border-line-container bg-background px-2 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected"
               />
               <ToolButton title={t('findNextTitle')} onClick={findNext}>
                 {t('findNext')}
@@ -4811,7 +4811,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                         {autoFilterActive && filterPopoverCol === col ? (
                           <div
                             data-testid="xlsx-edit-filter-popover"
-                            className="absolute left-0 top-full z-50 mt-0.5 w-44 rounded-md border border-border bg-card p-2 text-left text-label font-normal normal-case text-foreground shadow-elevation-lg"
+                            className="absolute left-0 top-full z-50 mt-0.5 w-44 rounded-md border border-line-container bg-card p-2 text-left text-label font-normal normal-case text-foreground shadow-elevation-lg"
                           >
                             <div className="max-h-44 space-y-0.5 overflow-auto pr-1">
                               {uniqueFilterValues(col).map((value) => (
@@ -4837,7 +4837,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                                 </label>
                               ))}
                             </div>
-                            <div className="mt-1.5 flex items-center justify-between gap-1 border-t border-border pt-1.5">
+                            <div className="mt-1.5 flex items-center justify-between gap-1 border-t border-line-divider pt-1.5">
                               <button
                                 type="button"
                                 onClick={() => clearColumnFilter(col)}
@@ -4992,7 +4992,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                             )}
                           >
                             {isSingleCell ? (
-                              <input
+                              <Input
                                 ref={cellInputRef}
                                 value={rawValue}
                                 onChange={(event) =>

@@ -128,8 +128,8 @@ export function HomeBanner() {
                 className="relative hidden h-28 w-28 shrink-0 items-center justify-center min-[420px]:flex min-[640px]:h-32 min-[640px]:w-40"
                 aria-hidden="true"
               >
-                <span className="absolute right-1 top-1/2 h-24 w-24 -translate-y-1/2 rotate-12 rounded-2xl border border-white/10 bg-white/[0.04] min-[640px]:right-4 min-[640px]:h-28 min-[640px]:w-28" />
-                <span className="absolute right-4 top-1/2 h-20 w-20 -translate-y-1/2 -rotate-6 rounded-2xl border border-white/20 bg-white/[0.06] shadow-elevation-sm backdrop-blur-sm min-[640px]:right-9 min-[640px]:h-24 min-[640px]:w-24" />
+                <span className="absolute right-1 top-1/2 h-24 w-24 -translate-y-1/2 rotate-12 rounded-2xl border border-line-inverse bg-white/[0.04] min-[640px]:right-4 min-[640px]:h-28 min-[640px]:w-28" />
+                <span className="absolute right-4 top-1/2 h-20 w-20 -translate-y-1/2 -rotate-6 rounded-2xl border border-line-inverse bg-white/[0.06] shadow-elevation-sm backdrop-blur-sm min-[640px]:right-9 min-[640px]:h-24 min-[640px]:w-24" />
                 <span className="relative flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15 text-white shadow-elevation-sm backdrop-blur-md min-[640px]:h-14 min-[640px]:w-14">
                   <Icon className="h-6 w-6 min-[640px]:h-7 min-[640px]:w-7" aria-hidden="true" />
                 </span>

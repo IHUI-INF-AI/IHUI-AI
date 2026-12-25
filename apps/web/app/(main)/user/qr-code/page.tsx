@@ -27,7 +27,7 @@ function QrImage({ svg, label }: { svg: string; label: string }) {
     <div
       role="img"
       aria-label={label}
-      className="mx-auto flex w-56 items-center justify-center rounded-md border border-border bg-white p-2 [&_svg]:h-full [&_svg]:w-full"
+      className="mx-auto flex w-56 items-center justify-center rounded-md bg-white p-2 [&_svg]:h-full [&_svg]:w-full"
       dangerouslySetInnerHTML={{ __html: svg }}
     />
   )
@@ -79,7 +79,7 @@ export default function QrCodePage() {
           <span>{t('loading')}</span>
         </div>
       ) : q.isError ? (
-        <div className="rounded-lg border border-border bg-card p-3 text-center">
+        <div className="rounded-lg bg-muted/20 p-3 text-center">
           <p className="mb-3 text-body text-muted-foreground">{t('loadFailed')}</p>
           <Button variant="outline" size="sm" onClick={() => void q.refetch()}>
             <RotateCw className="mr-2 h-4 w-4" />

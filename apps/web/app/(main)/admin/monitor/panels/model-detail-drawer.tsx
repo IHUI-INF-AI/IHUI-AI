@@ -74,7 +74,7 @@ function MetricBox({
             ? 'text-muted-foreground'
             : 'text-foreground'
   return (
-    <div className="min-w-0 rounded-md border border-line-container/70 bg-muted/20 px-2.5 py-1.5">
+    <div className="min-w-0 rounded-md bg-muted/20 px-2.5 py-1.5">
       <div className="text-size-badge text-muted-foreground">{label}</div>
       <div className={cn('mt-0.5 truncate text-label font-semibold tabular-nums', toneCls)}>
         {value}
@@ -176,9 +176,9 @@ export function ModelDetailDrawer({
         role="dialog"
         aria-modal="true"
         aria-label={t('dialogAria', { name: displayName })}
-        className="quant-live-log-in relative z-10 flex h-full w-full max-w-[540px] flex-col border-l border-line-container bg-shell-panel shadow-elevation-xl"
+        className="quant-live-log-in relative z-10 flex h-full w-full max-w-[540px] flex-col border-l border-line-divider bg-shell-panel shadow-elevation-xl"
       >
-        <header className="relative flex shrink-0 items-start gap-2 overflow-hidden border-b border-line-container px-3 py-2.5">
+        <header className="relative flex shrink-0 items-start gap-2 overflow-hidden border-b border-line-divider px-3 py-2.5">
           <span
             aria-hidden="true"
             className="quant-live-agent-scan pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-info/[0.08] to-transparent"
@@ -304,7 +304,7 @@ export function ModelDetailDrawer({
                   />
                 </div>
                 {hasCostGap ? (
-                  <div className="rounded-md border border-warning/30 bg-warning/[0.08] px-2.5 py-1.5 text-size-badge leading-relaxed text-warning-text">
+                  <div className="rounded-md bg-warning/[0.08] px-2.5 py-1.5 text-size-badge leading-relaxed text-warning-text">
                     {t('costGapWarning', {
                       gap: costGap,
                       calls: profitRow.calls,
@@ -321,7 +321,7 @@ export function ModelDetailDrawer({
           </section>
 
           {multiplierRow ? (
-            <section className="space-y-2 border-t border-line-container/70 pt-2.5">
+            <section className="space-y-2 border-t border-line-divider pt-2.5">
               <div className="flex items-center justify-between gap-2">
                 <SectionTitle icon={<Gauge />}>{t('pricingMultiplier')}</SectionTitle>
                 <span
@@ -382,7 +382,7 @@ export function ModelDetailDrawer({
                   }
                 />
               </div>
-              <div className="rounded-md border border-line-container/70 bg-muted/20 px-2.5 py-1.5 text-size-badge leading-relaxed text-muted-foreground">
+              <div className="rounded-md bg-muted/20 px-2.5 py-1.5 text-size-badge leading-relaxed text-muted-foreground">
                 <span className="font-medium text-foreground">{t('suggestionLabel')}</span>
                 {multiplierRow.suggestionText}
                 {multiplierRow.pointsPromotion ? (
@@ -393,13 +393,13 @@ export function ModelDetailDrawer({
               </div>
             </section>
           ) : (
-            <section className="space-y-1 border-t border-line-container/70 pt-2.5">
+            <section className="space-y-1 border-t border-line-divider pt-2.5">
               <SectionTitle icon={<Gauge />}>{t('pricingMultiplier')}</SectionTitle>
               <div className="text-size-badge text-muted-foreground">{t('noMultiplierMatch')}</div>
             </section>
           )}
 
-          <section className="space-y-2 border-t border-line-container/70 pt-2.5">
+          <section className="space-y-2 border-t border-line-divider pt-2.5">
             <div className="flex items-center justify-between gap-2">
               <SectionTitle icon={<Wifi />}>{t('connectivity')}</SectionTitle>
               {conn?.degraded ? (
@@ -467,7 +467,7 @@ export function ModelDetailDrawer({
                   />
                 </div>
                 {errorKinds.length > 0 ? (
-                  <div className="space-y-1 rounded-md border border-line-container/70 bg-muted/15 px-2.5 py-2">
+                  <div className="space-y-1 rounded-md bg-muted/15 px-2.5 py-2">
                     <div className="text-size-badge font-medium text-foreground">
                       {t('errorBreakdown')}
                     </div>
@@ -490,7 +490,7 @@ export function ModelDetailDrawer({
                   </div>
                 ) : null}
                 {conn.lastError ? (
-                  <div className="rounded-md border border-destructive/25 bg-destructive/[0.05] px-2.5 py-1.5">
+                  <div className="rounded-md bg-destructive/[0.05] px-2.5 py-1.5">
                     <div className="text-size-badge font-medium text-danger-text">
                       {t('lastError')}
                       {conn.lastHttpStatus
@@ -511,7 +511,7 @@ export function ModelDetailDrawer({
           </section>
         </div>
 
-        <footer className="flex shrink-0 flex-wrap items-center gap-1.5 border-t border-line-container px-3 py-2">
+        <footer className="flex shrink-0 flex-wrap items-center gap-1.5 border-t border-line-divider px-3 py-2">
           {recentActions.map((action) => (
             <Link
               key={action.href}

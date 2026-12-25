@@ -20,7 +20,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
-import { Button, NativeSelect, Textarea } from '@ihui/ui-react'
+import { Button, NativeSelect, Textarea, Input } from '@ihui/ui-react'
 import { toast } from '@/components/common'
 import { fetchApi } from '@/lib/api'
 import { RichTextEditor, type RichTextEditorHandle } from '@/components/editor/RichTextEditor'
@@ -68,6 +68,8 @@ import {
   type DocxTableBorders,
   type DocxTablePatch,
 } from '@/lib/docx-revision'
+
+const DOC_TABLE_CELL_BORDER_LINE_COLOR = '#000000'
 
 const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
 
@@ -2039,7 +2041,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
 
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-shell-panel">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line-divider px-4 py-2">
         <div className="min-w-0 text-label text-muted-foreground">
           <span className="font-medium text-foreground">{t('headerTitle')}</span>
           <span className="mx-1.5">·</span>
@@ -2131,10 +2133,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
           </div>
         ) : (
           <div className="mx-auto w-full max-w-4xl">
-            <div
-              className="mb-4 rounded-lg border border-border bg-background p-3"
-              data-testid="doc-edit-page-layout"
-            >
+            <div className="mb-4 rounded-lg bg-muted/20 p-3" data-testid="doc-edit-page-layout">
               <div className="mb-2 flex flex-wrap items-center gap-2 text-label">
                 <Settings2 className="h-4 w-4 shrink-0 text-muted-foreground" />
                 <span className="font-medium text-foreground">{t('pageSection')}</span>
@@ -2157,7 +2156,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                 {insertSectionBreak ? (
                   <label className="flex items-center gap-1">
                     {t('sectionBreakAfterParagraph')}
-                    <input
+                    <Input
                       type="number"
                       min={1}
                       value={sectionBreakParagraph}
@@ -2167,7 +2166,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                         setSectionBreakParagraph(value)
                       }}
                       data-testid="doc-edit-section-break-paragraph"
-                      className="h-8 w-16 rounded-md border border-border bg-background px-1 text-label text-foreground"
+                      className="h-8 w-16 rounded-md border border-line-container bg-background px-1 text-label text-foreground"
                     />
                   </label>
                 ) : null}
@@ -2192,7 +2191,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                       }))
                     }
                     data-testid="doc-edit-page-paper"
-                    className="h-8 rounded-md border border-border bg-background px-2 text-label text-foreground"
+                    className="h-8 rounded-md border border-line-container bg-background px-2 text-label text-foreground"
                   >
                     {originalPageLayout.paper === 'custom' ? (
                       <option value="custom">{t('paperOriginal')}</option>
@@ -2213,7 +2212,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                       }))
                     }
                     data-testid="doc-edit-page-orientation"
-                    className="h-8 rounded-md border border-border bg-background px-2 text-label text-foreground"
+                    className="h-8 rounded-md border border-line-container bg-background px-2 text-label text-foreground"
                   >
                     <option value="portrait">{t('portrait')}</option>
                     <option value="landscape">{t('landscape')}</option>
@@ -2235,7 +2234,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                       }))
                     }}
                     data-testid="doc-edit-page-margin"
-                    className="h-8 rounded-md border border-border bg-background px-2 text-label text-foreground"
+                    className="h-8 rounded-md border border-line-container bg-background px-2 text-label text-foreground"
                   >
                     {originalPageLayout.margin === 'custom' ? (
                       <option value="custom">{t('marginOriginal')}</option>
@@ -2256,7 +2255,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                       }))
                     }
                     data-testid="doc-edit-page-columns"
-                    className="h-8 rounded-md border border-border bg-background px-2 text-label text-foreground"
+                    className="h-8 rounded-md border border-line-container bg-background px-2 text-label text-foreground"
                   >
                     <option value="1">{t('columnsOne')}</option>
                     <option value="2">{t('columnsTwo')}</option>
@@ -2279,7 +2278,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                   >
                     {t(labelKey)}
                     <div className="flex items-center gap-1">
-                      <input
+                      <Input
                         type="number"
                         min={0}
                         max={20}
@@ -2295,7 +2294,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                           }))
                         }}
                         data-testid={testId}
-                        className="h-8 w-full rounded-md border border-border bg-background px-2 text-label text-foreground"
+                        className="h-8 w-full rounded-md border border-line-container bg-background px-2 text-label text-foreground"
                       />
                       <span>{t('cm')}</span>
                     </div>
@@ -2316,7 +2315,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                   >
                     {t(labelKey)}
                     <div className="flex items-center gap-1">
-                      <input
+                      <Input
                         type="number"
                         min={0}
                         max={20}
@@ -2328,7 +2327,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                           setPageLayout((prev) => ({ ...prev, [field]: twips }))
                         }}
                         data-testid={testId}
-                        className="h-8 w-full rounded-md border border-border bg-background px-2 text-label text-foreground"
+                        className="h-8 w-full rounded-md border border-line-container bg-background px-2 text-label text-foreground"
                       />
                       <span>{t('cm')}</span>
                     </div>
@@ -2348,7 +2347,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                       }))
                     }
                     data-testid="doc-edit-page-background-color"
-                    className="h-6 w-8 cursor-pointer rounded-md border border-border bg-background p-0"
+                    className="h-6 w-8 cursor-pointer rounded-md border border-line-container bg-background p-0"
                   />
                 </label>
                 {pageLayout.backgroundColor ? (
@@ -2361,7 +2360,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                       }))
                     }
                     data-testid="doc-edit-page-background-clear"
-                    className="rounded-md border border-border px-2 py-1 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground"
+                    className="rounded-md border border-line-container px-2 py-1 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground"
                   >
                     {t('colorDefault')}
                   </button>
@@ -2389,7 +2388,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                       }))
                     }
                     data-testid="doc-edit-page-border-toggle"
-                    className="h-3.5 w-3.5 rounded border-border"
+                    className="h-3.5 w-3.5 rounded border-line-container"
                   />
                   {t('pageBorder')}
                 </label>
@@ -2411,7 +2410,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                         }))
                       }
                       data-testid="doc-edit-page-border-style"
-                      className="h-6 rounded-md border border-border bg-background px-1 text-size-badge text-foreground"
+                      className="h-6 rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground"
                     >
                       <option value="single">{t('borderStyleSingle')}</option>
                       <option value="double">{t('borderStyleDouble')}</option>
@@ -2420,7 +2419,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                     </NativeSelect>
                     <label className="flex items-center gap-1">
                       {t('borderSize')}
-                      <input
+                      <Input
                         type="number"
                         min={0.25}
                         max={12}
@@ -2437,7 +2436,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                           }))
                         }}
                         data-testid="doc-edit-page-border-size"
-                        className="h-6 w-16 rounded-md border border-border bg-background px-1 text-size-badge text-foreground"
+                        className="h-6 w-16 rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground"
                       />
                       pt
                     </label>
@@ -2456,7 +2455,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                         }))
                       }
                       data-testid="doc-edit-page-border-color"
-                      className="h-6 w-8 cursor-pointer rounded-md border border-border bg-background p-0"
+                      className="h-6 w-8 cursor-pointer rounded-md border border-line-container bg-background p-0"
                     />
                   </>
                 ) : null}
@@ -2464,7 +2463,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 <label className="flex flex-col gap-1 text-size-badge text-muted-foreground">
                   {t('headerContent')}
-                  <input
+                  <Input
                     type="text"
                     value={pageLayout.header}
                     onChange={(event) =>
@@ -2472,12 +2471,12 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                     }
                     placeholder={t('headerPlaceholder')}
                     data-testid="doc-edit-header-text"
-                    className="h-8 rounded-md border border-border bg-background px-2 text-label text-foreground placeholder:text-muted-foreground"
+                    className="h-8 rounded-md border border-line-container bg-background px-2 text-label text-foreground placeholder:text-muted-foreground"
                   />
                 </label>
                 <label className="flex flex-col gap-1 text-size-badge text-muted-foreground">
                   {t('footerContent')}
-                  <input
+                  <Input
                     type="text"
                     value={pageLayout.footer}
                     onChange={(event) =>
@@ -2485,14 +2484,14 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                     }
                     placeholder={t('footerPlaceholder')}
                     data-testid="doc-edit-footer-text"
-                    className="h-8 rounded-md border border-border bg-background px-2 text-label text-foreground placeholder:text-muted-foreground"
+                    className="h-8 rounded-md border border-line-container bg-background px-2 text-label text-foreground placeholder:text-muted-foreground"
                   />
                 </label>
               </div>
               <div className="mt-3 grid items-end gap-3 sm:grid-cols-2">
                 <label className="flex flex-col gap-1 text-size-badge text-muted-foreground">
                   {t('watermarkContent')}
-                  <input
+                  <Input
                     type="text"
                     value={pageLayout.watermark}
                     onChange={(event) =>
@@ -2500,7 +2499,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                     }
                     placeholder={t('watermarkPlaceholder')}
                     data-testid="doc-edit-watermark-text"
-                    className="h-8 rounded-md border border-border bg-background px-2 text-label text-foreground placeholder:text-muted-foreground"
+                    className="h-8 rounded-md border border-line-container bg-background px-2 text-label text-foreground placeholder:text-muted-foreground"
                   />
                 </label>
                 <label className="inline-flex h-8 items-center gap-1.5 text-label text-foreground">
@@ -2528,7 +2527,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                           }))
                         }
                         data-testid="doc-edit-page-number-format"
-                        className="h-8 rounded-md border border-border bg-background px-1 text-label text-foreground"
+                        className="h-8 rounded-md border border-line-container bg-background px-1 text-label text-foreground"
                       >
                         <option value="decimal">{t('pageNumDecimal')}</option>
                         <option value="upperRoman">{t('pageNumUpperRoman')}</option>
@@ -2539,7 +2538,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                     </label>
                     <label className="flex items-center gap-1 text-label text-foreground">
                       {t('pageNumberStart')}
-                      <input
+                      <Input
                         type="number"
                         min={1}
                         max={9999}
@@ -2556,7 +2555,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                           setPageLayout((prev) => ({ ...prev, pageNumberStart: value }))
                         }}
                         data-testid="doc-edit-page-number-start"
-                        className="h-8 w-20 rounded-md border border-border bg-background px-2 text-label text-foreground placeholder:text-muted-foreground"
+                        className="h-8 w-20 rounded-md border border-line-container bg-background px-2 text-label text-foreground placeholder:text-muted-foreground"
                       />
                     </label>
                   </>
@@ -2580,24 +2579,24 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
                   <label className="flex flex-col gap-1 text-size-badge text-muted-foreground">
                     {t('firstHeader')}
-                    <input
+                    <Input
                       value={pageLayout.firstHeader}
                       onChange={(event) =>
                         setPageLayout((prev) => ({ ...prev, firstHeader: event.target.value }))
                       }
                       data-testid="doc-edit-first-header"
-                      className="h-8 rounded-md border border-border bg-background px-2 text-label text-foreground"
+                      className="h-8 rounded-md border border-line-container bg-background px-2 text-label text-foreground"
                     />
                   </label>
                   <label className="flex flex-col gap-1 text-size-badge text-muted-foreground">
                     {t('firstFooter')}
-                    <input
+                    <Input
                       value={pageLayout.firstFooter}
                       onChange={(event) =>
                         setPageLayout((prev) => ({ ...prev, firstFooter: event.target.value }))
                       }
                       data-testid="doc-edit-first-footer"
-                      className="h-8 rounded-md border border-border bg-background px-2 text-label text-foreground"
+                      className="h-8 rounded-md border border-line-container bg-background px-2 text-label text-foreground"
                     />
                   </label>
                 </div>
@@ -2622,24 +2621,24 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                 <div className="mt-2 grid gap-3 sm:grid-cols-2">
                   <label className="flex flex-col gap-1 text-size-badge text-muted-foreground">
                     {t('evenHeader')}
-                    <input
+                    <Input
                       value={pageLayout.evenHeader}
                       onChange={(event) =>
                         setPageLayout((prev) => ({ ...prev, evenHeader: event.target.value }))
                       }
                       data-testid="doc-edit-even-header"
-                      className="h-8 rounded-md border border-border bg-background px-2 text-label text-foreground"
+                      className="h-8 rounded-md border border-line-container bg-background px-2 text-label text-foreground"
                     />
                   </label>
                   <label className="flex flex-col gap-1 text-size-badge text-muted-foreground">
                     {t('evenFooter')}
-                    <input
+                    <Input
                       value={pageLayout.evenFooter}
                       onChange={(event) =>
                         setPageLayout((prev) => ({ ...prev, evenFooter: event.target.value }))
                       }
                       data-testid="doc-edit-even-footer"
-                      className="h-8 rounded-md border border-border bg-background px-2 text-label text-foreground"
+                      className="h-8 rounded-md border border-line-container bg-background px-2 text-label text-foreground"
                     />
                   </label>
                 </div>
@@ -2657,7 +2656,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                       }))
                     }
                     data-testid="doc-edit-vertical-alignment"
-                    className="h-8 rounded-md border border-border bg-background px-1 text-label text-foreground"
+                    className="h-8 rounded-md border border-line-container bg-background px-1 text-label text-foreground"
                   >
                     <option value="top">{t('verticalAlignTop')}</option>
                     <option value="center">{t('verticalAlignCenter')}</option>
@@ -2710,7 +2709,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                           )
                         }}
                         data-testid="doc-edit-line-numbering-restart"
-                        className="h-8 rounded-md border border-border bg-background px-1 text-label text-foreground"
+                        className="h-8 rounded-md border border-line-container bg-background px-1 text-label text-foreground"
                       >
                         <option value="continuous">{t('lineNumContinuous')}</option>
                         <option value="newPage">{t('lineNumNewPage')}</option>
@@ -2719,7 +2718,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                     </label>
                     <label className="flex items-center gap-1">
                       {t('lineNumberingCountBy')}
-                      <input
+                      <Input
                         type="number"
                         min={1}
                         max={9999}
@@ -2737,12 +2736,12 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                           )
                         }}
                         data-testid="doc-edit-line-numbering-count-by"
-                        className="h-8 w-16 rounded-md border border-border bg-background px-1 text-label text-foreground"
+                        className="h-8 w-16 rounded-md border border-line-container bg-background px-1 text-label text-foreground"
                       />
                     </label>
                     <label className="flex items-center gap-1">
                       {t('lineNumberingStart')}
-                      <input
+                      <Input
                         type="number"
                         min={1}
                         max={9999}
@@ -2757,7 +2756,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                           )
                         }}
                         data-testid="doc-edit-line-numbering-start"
-                        className="h-8 w-16 rounded-md border border-border bg-background px-1 text-label text-foreground"
+                        className="h-8 w-16 rounded-md border border-line-container bg-background px-1 text-label text-foreground"
                       />
                     </label>
                   </>
@@ -2766,10 +2765,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
               <p className="mt-2 text-size-badge text-muted-foreground">{t('pageHint')}</p>
             </div>
             {tables.length > 0 ? (
-              <div
-                className="mb-4 rounded-lg border border-border bg-background p-3"
-                data-testid="doc-edit-tables"
-              >
+              <div className="mb-4 rounded-lg bg-muted/20 p-3" data-testid="doc-edit-tables">
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-label">
                     <Table2 className="h-4 w-4 shrink-0 text-muted-foreground" />
@@ -2823,7 +2819,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                       <div
                         key={table.sourceIndex}
                         data-testid={`doc-edit-table-${table.sourceIndex}`}
-                        className="rounded-lg border border-border bg-background p-3"
+                        className="rounded-lg bg-muted/20 p-3"
                       >
                         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                           <div className="flex min-w-0 items-center gap-2 text-label">
@@ -2897,7 +2893,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                               value={tableAlign ?? ''}
                               onChange={(event) => setTableAlign(table, event.target.value)}
                               data-testid={`doc-edit-table-align-${table.sourceIndex}`}
-                              className="h-6 rounded-md border border-border bg-background px-1 text-size-badge text-foreground"
+                              className="h-6 rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground"
                             >
                               <option value="">{t('tableAlignDefault')}</option>
                               <option value="left">{t('alignLeft')}</option>
@@ -2913,13 +2909,13 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                 setTableRepeatHeader(table, event.target.checked)
                               }
                               data-testid={`doc-edit-table-repeat-header-${table.sourceIndex}`}
-                              className="h-3.5 w-3.5 rounded border-border"
+                              className="h-3.5 w-3.5 rounded border-line-container"
                             />
                             {t('repeatHeaderRow')}
                           </label>
                           <label className="flex items-center gap-1 text-muted-foreground">
                             {t('cellPadding')}
-                            <input
+                            <Input
                               type="number"
                               min={0}
                               max={10}
@@ -2933,7 +2929,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                               }
                               onChange={(event) => setTableCellPadding(table, event.target.value)}
                               data-testid={`doc-edit-table-cell-padding-${table.sourceIndex}`}
-                              className="h-6 w-16 rounded-md border border-border bg-background px-1 text-size-badge text-foreground"
+                              className="h-6 w-16 rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground"
                             />
                             <span>{t('cm')}</span>
                           </label>
@@ -2943,7 +2939,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                               value={tableBordersPresetOf(tableBorders)}
                               onChange={(event) => setTableBordersPreset(table, event.target.value)}
                               data-testid={`doc-edit-table-borders-${table.sourceIndex}`}
-                              className="h-6 rounded-md border border-border bg-background px-1 text-size-badge text-foreground"
+                              className="h-6 rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground"
                             >
                               <option value="">{t('tableAlignDefault')}</option>
                               <option value="all">{t('borderAll')}</option>
@@ -3020,7 +3016,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                           </Button>
                         </div>
                         <div
-                          className="mb-2 flex flex-wrap items-center gap-2 rounded-md border border-border bg-muted/20 px-2 py-1.5 text-size-badge"
+                          className="mb-2 flex flex-wrap items-center gap-2 rounded-md bg-muted/20 px-2 py-1.5 text-size-badge"
                           data-testid={`doc-edit-table-style-bar-${table.sourceIndex}`}
                         >
                           {activeHere && activeTableCell ? (
@@ -3033,7 +3029,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                               </span>
                               <label className="flex items-center gap-1 text-muted-foreground">
                                 {t('colWidth')}
-                                <input
+                                <Input
                                   type="number"
                                   min={0.1}
                                   max={50}
@@ -3047,13 +3043,13 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                     )
                                   }
                                   data-testid={`doc-edit-table-col-width-${table.sourceIndex}`}
-                                  className="h-6 w-16 rounded-md border border-border bg-background px-1 text-size-badge text-foreground"
+                                  className="h-6 w-16 rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground"
                                 />
                                 <span>{t('cm')}</span>
                               </label>
                               <label className="flex items-center gap-1 text-muted-foreground">
                                 {t('rowHeight')}
-                                <input
+                                <Input
                                   type="number"
                                   min={0.1}
                                   max={50}
@@ -3067,7 +3063,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                     )
                                   }
                                   data-testid={`doc-edit-table-row-height-${table.sourceIndex}`}
-                                  className="h-6 w-16 rounded-md border border-border bg-background px-1 text-size-badge text-foreground"
+                                  className="h-6 w-16 rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground"
                                 />
                                 <span>{t('cm')}</span>
                               </label>
@@ -3164,7 +3160,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                     )
                                   }
                                   data-testid={`doc-edit-table-cell-font-size-${table.sourceIndex}`}
-                                  className="h-6 rounded-md border border-border bg-background px-1 text-size-badge text-foreground"
+                                  className="h-6 rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground"
                                 >
                                   <option value="">{t('colorDefault')}</option>
                                   {[8, 9, 10, 10.5, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36].map(
@@ -3190,7 +3186,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                     )
                                   }
                                   data-testid={`doc-edit-table-cell-color-${table.sourceIndex}`}
-                                  className="h-5 w-6 cursor-pointer rounded-md border border-border bg-background p-0"
+                                  className="h-5 w-6 cursor-pointer rounded-md border border-line-container bg-background p-0"
                                 />
                                 {activeStyle?.color ? (
                                   <button
@@ -3225,7 +3221,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                     )
                                   }
                                   data-testid={`doc-edit-table-cell-shade-${table.sourceIndex}`}
-                                  className="h-6 rounded-md border border-border bg-background px-1 text-size-badge text-foreground"
+                                  className="h-6 rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground"
                                 >
                                   {shadeOptions.map((option) => (
                                     <option key={option.value} value={option.value}>
@@ -3247,7 +3243,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                     )
                                   }
                                   data-testid={`doc-edit-table-cell-vertical-${table.sourceIndex}`}
-                                  className="h-6 rounded-md border border-border bg-background px-1 text-size-badge text-foreground"
+                                  className="h-6 rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground"
                                 >
                                   <option value="">{t('verticalDefault')}</option>
                                   <option value="top">{t('verticalTop')}</option>
@@ -3268,7 +3264,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                     )
                                   }
                                   data-testid={`doc-edit-table-cell-border-${table.sourceIndex}`}
-                                  className="h-6 rounded-md border border-border bg-background px-1 text-size-badge text-foreground"
+                                  className="h-6 rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground"
                                 >
                                   <option value="">{t('borderDefault')}</option>
                                   <option value="all">{t('borderAll')}</option>
@@ -3310,7 +3306,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                 {Array.from({ length: colCount }, (_, colIndex) => (
                                   <th
                                     key={colIndex}
-                                    className="border border-border bg-muted/30 p-1 align-middle"
+                                    className="border border-line-container bg-muted/30 p-1 align-middle"
                                   >
                                     <div className="flex items-center justify-center gap-1 whitespace-nowrap">
                                       <button
@@ -3351,7 +3347,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                     </div>
                                   </th>
                                 ))}
-                                <th className="w-px border border-border bg-muted/30 p-1 text-size-badge font-normal text-muted-foreground">
+                                <th className="w-px border border-line-container bg-muted/30 p-1 text-size-badge font-normal text-muted-foreground">
                                   {t('rowHeader')}
                                 </th>
                               </tr>
@@ -3375,7 +3371,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                         key={colIndex}
                                         rowSpan={merge?.rowSpan}
                                         colSpan={merge?.colSpan}
-                                        className="border border-border p-0 align-top"
+                                        className="border border-line-container p-0 align-top"
                                         style={
                                           cellStyle?.shade ||
                                           cellStyle?.vertical ||
@@ -3402,16 +3398,16 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                                         ? 'solid'
                                                         : 'none',
                                                       borderTopColor: cellStyle.borders.top
-                                                        ? '#000000'
+                                                        ? DOC_TABLE_CELL_BORDER_LINE_COLOR
                                                         : undefined,
                                                       borderRightColor: cellStyle.borders.right
-                                                        ? '#000000'
+                                                        ? DOC_TABLE_CELL_BORDER_LINE_COLOR
                                                         : undefined,
                                                       borderBottomColor: cellStyle.borders.bottom
-                                                        ? '#000000'
+                                                        ? DOC_TABLE_CELL_BORDER_LINE_COLOR
                                                         : undefined,
                                                       borderLeftColor: cellStyle.borders.left
-                                                        ? '#000000'
+                                                        ? DOC_TABLE_CELL_BORDER_LINE_COLOR
                                                         : undefined,
                                                     }
                                                   : {}),
@@ -3473,7 +3469,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                       </td>
                                     )
                                   })}
-                                  <td className="border border-border bg-muted/20 p-1 align-middle">
+                                  <td className="border border-line-container bg-muted/20 p-1 align-middle">
                                     <div className="flex items-center gap-1 whitespace-nowrap">
                                       <button
                                         type="button"
@@ -3526,10 +3522,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
               </div>
             ) : null}
 
-            <div
-              className="mb-4 rounded-lg border border-border bg-background p-3"
-              data-testid="doc-edit-extras"
-            >
+            <div className="mb-4 rounded-lg bg-muted/20 p-3" data-testid="doc-edit-extras">
               <div className="mb-2 text-label font-medium text-foreground">
                 {t('extrasSection')}
               </div>
@@ -3548,13 +3541,13 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                         .map((comment) => (
                           <li
                             key={comment.id}
-                            className="flex items-center justify-between gap-2 rounded border border-border px-2 py-1"
+                            className="flex items-center justify-between gap-2 rounded border border-line-container px-2 py-1"
                           >
                             <span className="min-w-0 flex-1 break-words">
                               <span className="mr-1 font-medium text-foreground">
                                 {comment.author}
                               </span>
-                              <input
+                              <Input
                                 value={commentEdits[comment.id] ?? comment.text}
                                 onChange={(event) =>
                                   setCommentEdits((prev) => ({
@@ -3563,7 +3556,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                   }))
                                 }
                                 data-testid={`doc-edit-comment-edit-${comment.id}`}
-                                className="ml-1 h-6 w-[calc(100%-4rem)] rounded-md border border-border bg-background px-1 text-size-badge text-foreground"
+                                className="ml-1 h-6 w-[calc(100%-4rem)] rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground"
                               />
                             </span>
                             <button
@@ -3574,7 +3567,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                 )
                               }
                               data-testid={`doc-edit-comment-delete-${comment.id}`}
-                              className="shrink-0 rounded-md border border-border px-2 py-0.5 text-muted-foreground hover:bg-muted hover:text-destructive"
+                              className="shrink-0 rounded-md border border-line-container px-2 py-0.5 text-muted-foreground hover:bg-muted hover:text-destructive"
                             >
                               {t('deleteComment')}
                             </button>
@@ -3585,7 +3578,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                   <div className="mt-2 flex flex-wrap items-end gap-2">
                     <label className="flex flex-col gap-1 text-muted-foreground">
                       {t('paragraphNumber')}
-                      <input
+                      <Input
                         type="number"
                         min={1}
                         max={Math.max(
@@ -3595,16 +3588,16 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                         value={commentParagraph}
                         onChange={(event) => setCommentParagraph(Number(event.target.value) || 1)}
                         data-testid="doc-edit-comment-paragraph"
-                        className="h-7 w-20 rounded-md border border-border bg-background px-2 text-size-badge text-foreground"
+                        className="h-7 w-20 rounded-md border border-line-container bg-background px-2 text-size-badge text-foreground"
                       />
                     </label>
                     <label className="flex min-w-[200px] flex-1 flex-col gap-1 text-muted-foreground">
                       {t('commentContent')}
-                      <input
+                      <Input
                         value={commentText}
                         onChange={(event) => setCommentText(event.target.value)}
                         data-testid="doc-edit-comment-text"
-                        className="h-7 w-full rounded-md border border-border bg-background px-2 text-size-badge text-foreground"
+                        className="h-7 w-full rounded-md border border-line-container bg-background px-2 text-size-badge text-foreground"
                       />
                     </label>
                   </div>
@@ -3623,9 +3616,9 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                         .map((footnote) => (
                           <li
                             key={footnote.id}
-                            className="flex items-center gap-2 rounded border border-border px-2 py-1"
+                            className="flex items-center gap-2 rounded border border-line-container px-2 py-1"
                           >
-                            <input
+                            <Input
                               value={footnoteEdits[footnote.id] ?? footnote.text}
                               onChange={(event) =>
                                 setFootnoteEdits((prev) => ({
@@ -3634,7 +3627,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                 }))
                               }
                               data-testid={`doc-edit-footnote-edit-${footnote.id}`}
-                              className="h-6 min-w-0 flex-1 rounded-md border border-border bg-background px-1 text-size-badge text-foreground"
+                              className="h-6 min-w-0 flex-1 rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground"
                             />
                             <button
                               type="button"
@@ -3644,7 +3637,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                 )
                               }
                               data-testid={`doc-edit-footnote-delete-${footnote.id}`}
-                              className="shrink-0 rounded-md border border-border px-2 py-0.5 text-muted-foreground hover:bg-muted hover:text-destructive"
+                              className="shrink-0 rounded-md border border-line-container px-2 py-0.5 text-muted-foreground hover:bg-muted hover:text-destructive"
                             >
                               {t('deleteComment')}
                             </button>
@@ -3655,7 +3648,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                   <div className="mt-2 flex flex-wrap items-end gap-2">
                     <label className="flex flex-col gap-1 text-muted-foreground">
                       {t('paragraphNumber')}
-                      <input
+                      <Input
                         type="number"
                         min={1}
                         max={Math.max(
@@ -3665,16 +3658,16 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                         value={footnoteParagraph}
                         onChange={(event) => setFootnoteParagraph(Number(event.target.value) || 1)}
                         data-testid="doc-edit-footnote-paragraph"
-                        className="h-7 w-20 rounded-md border border-border bg-background px-2 text-size-badge text-foreground"
+                        className="h-7 w-20 rounded-md border border-line-container bg-background px-2 text-size-badge text-foreground"
                       />
                     </label>
                     <label className="flex min-w-[200px] flex-1 flex-col gap-1 text-muted-foreground">
                       {t('footnoteContent')}
-                      <input
+                      <Input
                         value={footnoteText}
                         onChange={(event) => setFootnoteText(event.target.value)}
                         data-testid="doc-edit-footnote-text"
-                        className="h-7 w-full rounded-md border border-border bg-background px-2 text-size-badge text-foreground"
+                        className="h-7 w-full rounded-md border border-line-container bg-background px-2 text-size-badge text-foreground"
                       />
                     </label>
                   </div>
@@ -3688,7 +3681,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                       if (!event.target.checked) setTocUpdateRequested(false)
                     }}
                     data-testid="doc-edit-toc-toggle"
-                    className="h-3.5 w-3.5 rounded border-border"
+                    className="h-3.5 w-3.5 rounded border-line-container"
                   />
                   {t('tocToggle')}
                 </label>
@@ -3713,10 +3706,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
               </div>
             </div>
 
-            <div
-              className="mb-4 rounded-lg border border-border bg-background p-3"
-              data-testid="doc-edit-controls"
-            >
+            <div className="mb-4 rounded-lg bg-muted/20 p-3" data-testid="doc-edit-controls">
               <div className="mb-2 flex flex-wrap items-center gap-2 text-label">
                 <span className="font-medium text-foreground">{t('contentControlsSection')}</span>
                 <span className="text-size-badge text-muted-foreground">
@@ -3733,7 +3723,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                       <li
                         key={control.index}
                         data-testid={`doc-edit-control-${control.index}`}
-                        className="flex flex-wrap items-center gap-2 rounded border border-border px-2 py-1.5"
+                        className="flex flex-wrap items-center gap-2 rounded border border-line-container px-2 py-1.5"
                       >
                         <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-muted-foreground">
                           {controlKindLabel(control.kind)}
@@ -3747,14 +3737,14 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                             checked={controlCheckedOf(control)}
                             onChange={(event) => setControlChecked(control, event.target.checked)}
                             data-testid={`doc-edit-control-check-${control.index}`}
-                            className="h-3.5 w-3.5 rounded border-border"
+                            className="h-3.5 w-3.5 rounded border-line-container"
                           />
                         ) : control.kind === 'dropdown' ? (
                           <NativeSelect
                             value={controlValueOf(control)}
                             onChange={(event) => setControlValue(control, event.target.value)}
                             data-testid={`doc-edit-control-select-${control.index}`}
-                            className="h-7 min-w-28 rounded-md border border-border bg-background px-2 text-size-badge text-foreground"
+                            className="h-7 min-w-28 rounded-md border border-line-container bg-background px-2 text-size-badge text-foreground"
                           >
                             {(control.options ?? []).map((option) => (
                               <option key={option} value={option}>
@@ -3763,12 +3753,12 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                             ))}
                           </NativeSelect>
                         ) : (
-                          <input
+                          <Input
                             type={control.kind === 'date' ? 'date' : 'text'}
                             value={controlValueOf(control)}
                             onChange={(event) => setControlValue(control, event.target.value)}
                             data-testid={`doc-edit-control-input-${control.index}`}
-                            className="h-7 min-w-36 rounded-md border border-border bg-background px-2 text-size-badge text-foreground"
+                            className="h-7 min-w-36 rounded-md border border-line-container bg-background px-2 text-size-badge text-foreground"
                           />
                         )}
                       </li>
@@ -3776,7 +3766,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                   })}
                 </ul>
               )}
-              <div className="mt-3 flex flex-wrap items-end gap-2 border-t border-border pt-2 text-size-badge">
+              <div className="mt-3 flex flex-wrap items-end gap-2 border-t border-line-divider pt-2 text-size-badge">
                 <label className="flex flex-col gap-1 text-muted-foreground">
                   {t('controlType')}
                   <NativeSelect
@@ -3786,7 +3776,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                       setNewControlValue('')
                     }}
                     data-testid="doc-edit-control-kind"
-                    className="h-7 rounded-md border border-border bg-background px-2 text-size-badge text-foreground"
+                    className="h-7 rounded-md border border-line-container bg-background px-2 text-size-badge text-foreground"
                   >
                     <option value="checkbox">{t('controlCheckbox')}</option>
                     <option value="dropdown">{t('controlDropdown')}</option>
@@ -3796,11 +3786,11 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                 </label>
                 <label className="flex min-w-32 flex-1 flex-col gap-1 text-muted-foreground">
                   {t('controlTitle')}
-                  <input
+                  <Input
                     value={newControlTitle}
                     onChange={(event) => setNewControlTitle(event.target.value)}
                     data-testid="doc-edit-control-title"
-                    className="h-7 w-full rounded-md border border-border bg-background px-2 text-size-badge text-foreground"
+                    className="h-7 w-full rounded-md border border-line-container bg-background px-2 text-size-badge text-foreground"
                   />
                 </label>
                 {newControlKind === 'checkbox' ? (
@@ -3810,7 +3800,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                       checked={newControlValue === '1'}
                       onChange={(event) => setNewControlValue(event.target.checked ? '1' : '0')}
                       data-testid="doc-edit-control-checked-new"
-                      className="h-3.5 w-3.5 rounded border-border"
+                      className="h-3.5 w-3.5 rounded border-line-container"
                     />
                     {t('controlDefaultChecked')}
                   </label>
@@ -3818,24 +3808,24 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                 {newControlKind === 'dropdown' ? (
                   <label className="flex min-w-32 flex-1 flex-col gap-1 text-muted-foreground">
                     {t('controlOptions')}
-                    <input
+                    <Input
                       value={newControlOptions}
                       onChange={(event) => setNewControlOptions(event.target.value)}
                       placeholder={t('controlOptionsPlaceholder')}
                       data-testid="doc-edit-control-options"
-                      className="h-7 w-full rounded-md border border-border bg-background px-2 text-size-badge text-foreground"
+                      className="h-7 w-full rounded-md border border-line-container bg-background px-2 text-size-badge text-foreground"
                     />
                   </label>
                 ) : null}
                 {newControlKind !== 'checkbox' ? (
                   <label className="flex min-w-28 flex-col gap-1 text-muted-foreground">
                     {t('controlValue')}
-                    <input
+                    <Input
                       type={newControlKind === 'date' ? 'date' : 'text'}
                       value={newControlValue}
                       onChange={(event) => setNewControlValue(event.target.value)}
                       data-testid="doc-edit-control-value"
-                      className="h-7 w-full rounded-md border border-border bg-background px-2 text-size-badge text-foreground"
+                      className="h-7 w-full rounded-md border border-line-container bg-background px-2 text-size-badge text-foreground"
                     />
                   </label>
                 ) : null}
@@ -3855,7 +3845,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                     <li
                       key={`${control.kind}-${index}`}
                       data-testid={`doc-edit-control-pending-${index}`}
-                      className="flex items-center justify-between gap-2 rounded border border-dashed border-border px-2 py-1"
+                      className="flex items-center justify-between gap-2 rounded border border-dashed border-line-container px-2 py-1"
                     >
                       <span className="min-w-0 flex-1 truncate">
                         {controlKindLabel(control.kind)} · {control.title || t('untitled')}
@@ -3873,7 +3863,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                           setPendingControls((prev) => prev.filter((_, i) => i !== index))
                         }
                         data-testid={`doc-edit-control-remove-${index}`}
-                        className="shrink-0 rounded-md border border-border px-2 py-0.5 text-muted-foreground hover:bg-muted hover:text-destructive"
+                        className="shrink-0 rounded-md border border-line-container px-2 py-0.5 text-muted-foreground hover:bg-muted hover:text-destructive"
                       >
                         {t('removeControl')}
                       </button>
@@ -3883,10 +3873,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
               ) : null}
             </div>
 
-            <div
-              className="mb-4 rounded-lg border border-border bg-background p-3"
-              data-testid="doc-edit-images"
-            >
+            <div className="mb-4 rounded-lg bg-muted/20 p-3" data-testid="doc-edit-images">
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-label">
                   <span className="font-medium text-foreground">{t('imagesSection')}</span>
@@ -3942,7 +3929,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                       <div
                         key={image.id}
                         data-testid={`doc-edit-image-${key}`}
-                        className="rounded-lg border border-border bg-background p-3"
+                        className="rounded-lg bg-muted/20 p-3"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex min-w-0 items-center gap-2 text-label">
@@ -4014,10 +4001,10 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                             <label
                               key={item.field}
                               title={t('sizeTitle', { label: item.aria })}
-                              className="inline-flex h-7 cursor-text items-center gap-1 rounded-md border border-border bg-background px-1.5 hover:bg-muted"
+                              className="inline-flex h-7 cursor-text items-center gap-1 rounded-md border border-line-container bg-background px-1.5 hover:bg-muted"
                             >
                               <span>{item.label}</span>
-                              <input
+                              <Input
                                 type="number"
                                 min={0.2}
                                 max={100}
@@ -4043,10 +4030,10 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                         <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-size-badge text-muted-foreground">
                           <label
                             title={t('imageFieldAria', { name: image.name, label: t('rotation') })}
-                            className="inline-flex h-7 cursor-text items-center gap-1 rounded-md border border-border bg-background px-1.5 hover:bg-muted"
+                            className="inline-flex h-7 cursor-text items-center gap-1 rounded-md border border-line-container bg-background px-1.5 hover:bg-muted"
                           >
                             <span>{t('rotation')}</span>
-                            <input
+                            <Input
                               type="number"
                               min={-360}
                               max={360}
@@ -4077,10 +4064,10 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                             <label
                               key={item.side}
                               title={t('imageFieldAria', { name: image.name, label: item.label })}
-                              className="inline-flex h-7 cursor-text items-center gap-1 rounded-md border border-border bg-background px-1.5 hover:bg-muted"
+                              className="inline-flex h-7 cursor-text items-center gap-1 rounded-md border border-line-container bg-background px-1.5 hover:bg-muted"
                             >
                               <span>{item.label}</span>
-                              <input
+                              <Input
                                 type="number"
                                 min={0}
                                 max={98}
@@ -4103,7 +4090,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                           ))}
                           <label
                             title={t('imageFieldAria', { name: image.name, label: t('wrap') })}
-                            className="inline-flex h-7 items-center gap-1 rounded-md border border-border bg-background px-1.5 text-size-badge text-muted-foreground hover:bg-muted"
+                            className="inline-flex h-7 items-center gap-1 rounded-md border border-line-container bg-background px-1.5 text-size-badge text-muted-foreground hover:bg-muted"
                           >
                             <span className="font-medium text-foreground">{t('wrap')}</span>
                             <NativeSelect
@@ -4143,10 +4130,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
             </div>
 
             {aiOpen ? (
-              <div
-                className="mb-2 rounded-lg border border-border bg-background p-2.5"
-                data-testid="doc-edit-ai-panel"
-              >
+              <div className="mb-2 rounded-lg bg-muted/20 p-2.5" data-testid="doc-edit-ai-panel">
                 <div className="flex flex-wrap items-center gap-1.5">
                   {SELECTION_AI_ACTIONS.map((item) => (
                     <Button
@@ -4176,7 +4160,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                   </Button>
                 </div>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
-                  <input
+                  <Input
                     type="text"
                     value={aiInstruction}
                     onChange={(event) => setAiInstruction(event.target.value)}
@@ -4189,7 +4173,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                     placeholder={t('aiInstructionPlaceholder')}
                     aria-label={t('aiInstructionPlaceholder')}
                     data-testid="doc-edit-ai-instruction"
-                    className="h-8 min-w-48 flex-1 rounded-md border border-border bg-background px-2 text-label text-foreground placeholder:text-muted-foreground"
+                    className="h-8 min-w-48 flex-1 rounded-md border border-line-container bg-background px-2 text-label text-foreground placeholder:text-muted-foreground"
                   />
                   <Button
                     size="sm"
@@ -4209,7 +4193,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                 <p className="mt-1.5 text-size-badge text-muted-foreground">{t('aiHint')}</p>
                 {aiResult ? (
                   <div
-                    className="mt-2 rounded-md border border-border bg-muted/30 p-2.5"
+                    className="mt-2 rounded-md bg-muted/30 p-2.5"
                     data-testid="doc-edit-ai-result"
                   >
                     <div className="text-size-badge font-medium text-muted-foreground">
@@ -4244,26 +4228,26 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
             ) : null}
             {findOpen ? (
               <div
-                className="mb-2 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-background p-2.5"
+                className="mb-2 flex flex-wrap items-center gap-2 rounded-lg bg-muted/20 p-2.5"
                 data-testid="doc-edit-find-panel"
               >
-                <input
+                <Input
                   type="text"
                   value={findText}
                   onChange={(event) => setFindText(event.target.value)}
                   placeholder={t('findPlaceholder')}
                   aria-label={t('findPlaceholder')}
                   data-testid="doc-edit-find-input"
-                  className="h-8 w-40 rounded-md border border-border bg-background px-2 text-label text-foreground placeholder:text-muted-foreground"
+                  className="h-8 w-40 rounded-md border border-line-container bg-background px-2 text-label text-foreground placeholder:text-muted-foreground"
                 />
-                <input
+                <Input
                   type="text"
                   value={replaceText}
                   onChange={(event) => setReplaceText(event.target.value)}
                   placeholder={t('replacePlaceholder')}
                   aria-label={t('replacePlaceholder')}
                   data-testid="doc-edit-replace-input"
-                  className="h-8 w-40 rounded-md border border-border bg-background px-2 text-label text-foreground placeholder:text-muted-foreground"
+                  className="h-8 w-40 rounded-md border border-line-container bg-background px-2 text-label text-foreground placeholder:text-muted-foreground"
                 />
                 <label className="flex items-center gap-1.5 text-size-badge text-muted-foreground">
                   <input

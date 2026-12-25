@@ -6,7 +6,16 @@
 
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
-import { ArrowUpRight, FileText, Flame, Hash, Newspaper, Radio, Search, Sparkles } from 'lucide-react'
+import {
+  ArrowUpRight,
+  FileText,
+  Flame,
+  Hash,
+  Newspaper,
+  Radio,
+  Search,
+  Sparkles,
+} from 'lucide-react'
 import { buildNewsTopicHref, type NewsSearchResponse } from '@ihui/shared/news'
 import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
@@ -91,13 +100,15 @@ export function NewsSearchResults({
           href={data.answerHref}
           data-news-search-item=""
           onClick={onItemSelect}
-          className="flex items-center gap-3 rounded-xl bg-foreground px-3.5 py-3 text-background transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex items-center gap-3 rounded-xl bg-foreground px-3.5 py-3 text-background transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus"
         >
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-background/15">
             <Sparkles className="h-4 w-4" aria-hidden />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="line-clamp-1 text-body-sm font-semibold">{t('aiAnswerTitle', { query })}</span>
+            <span className="line-clamp-1 text-body-sm font-semibold">
+              {t('aiAnswerTitle', { query })}
+            </span>
             <span className="mt-0.5 line-clamp-1 text-caption text-background/70">
               {t('aiAnswerDesc')}
             </span>
@@ -145,8 +156,12 @@ export function NewsSearchResults({
                   ) : null}
                   <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-caption text-muted-foreground">
                     <span>{item.sourceName}</span>
-                    {item.publishedAt ? <span>{formatNewsSearchTime(item.publishedAt, locale)}</span> : null}
-                    {item.aiScore !== null ? <span>{t('aiScore', { score: item.aiScore })}</span> : null}
+                    {item.publishedAt ? (
+                      <span>{formatNewsSearchTime(item.publishedAt, locale)}</span>
+                    ) : null}
+                    {item.aiScore !== null ? (
+                      <span>{t('aiScore', { score: item.aiScore })}</span>
+                    ) : null}
                   </span>
                 </span>
               </Link>
@@ -226,7 +241,8 @@ export function NewsSearchResults({
                 <FileText className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
                 <span className="min-w-0 flex-1">
                   <span className="line-clamp-1 text-body-sm font-medium text-foreground">
-                    {report.title || `${reportKindLabel(report.kind, reportLabels)} ${report.period}`}
+                    {report.title ||
+                      `${reportKindLabel(report.kind, reportLabels)} ${report.period}`}
                   </span>
                   {report.summary ? (
                     <span className="mt-0.5 line-clamp-1 text-caption text-muted-foreground">

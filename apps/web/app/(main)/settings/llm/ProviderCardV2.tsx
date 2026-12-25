@@ -203,7 +203,8 @@ export function ProviderCardV2({
         else toast.success(message, options)
       }
     },
-    onError: (e: Error) => toast.error(t('syncModelsFailed'), { description: toUserFriendlyMessage(e) }),
+    onError: (e: Error) =>
+      toast.error(t('syncModelsFailed'), { description: toUserFriendlyMessage(e) }),
   })
 
   // 拉取上游 model
@@ -226,7 +227,8 @@ export function ProviderCardV2({
       invalidate()
       onDeleted(provider.id)
     },
-    onError: (e: Error) => toast.error(t('deleteFailed'), { description: toUserFriendlyMessage(e) }),
+    onError: (e: Error) =>
+      toast.error(t('deleteFailed'), { description: toUserFriendlyMessage(e) }),
   })
 
   // Model 操作
@@ -236,7 +238,8 @@ export function ProviderCardV2({
       toast.success(t('modelDeleted'))
       invalidate()
     },
-    onError: (e: Error) => toast.error(t('deleteFailed'), { description: toUserFriendlyMessage(e) }),
+    onError: (e: Error) =>
+      toast.error(t('deleteFailed'), { description: toUserFriendlyMessage(e) }),
   })
 
   const testModelMut = useMutation({
@@ -298,7 +301,7 @@ export function ProviderCardV2({
               {!provider.hasApiKey ? (
                 <Badge
                   variant="outline"
-                  className="shrink-0 whitespace-nowrap border-amber-500 text-label text-amber-600"
+                  className="shrink-0 whitespace-nowrap text-label text-amber-600"
                 >
                   {t('noKey')}
                 </Badge>

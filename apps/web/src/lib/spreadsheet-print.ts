@@ -301,14 +301,14 @@ export function buildSpreadsheetPrintHtml(
     `html,body{margin:0;padding:0;color:#111827;font-family:"Microsoft YaHei","PingFang SC",Arial,sans-serif;font-size:10.5pt;}` +
     `body{-webkit-print-color-adjust:exact;print-color-adjust:exact;}` +
     `section.sheet{width:100%;}` +
-    `.print-header{font-size:9pt;color:#4b5563;border-bottom:0.5pt solid #9ca3af;padding-bottom:4px;margin-bottom:8px;}` +
-    `.print-footer{font-size:9pt;color:#6b7280;border-top:0.5pt solid #d1d5db;padding-top:4px;margin-top:8px;text-align:right;}` +
+    `.print-header{font-size:9pt;color:#4b5563;border-bottom:0.5pt solid #9ca3af;/* stroke-exempt: 打印稿分页边框，按纸张磅值输出 */padding-bottom:4px;margin-bottom:8px;}` +
+    `.print-footer{font-size:9pt;color:#6b7280;border-top:0.5pt solid #d1d5db;/* stroke-exempt: 打印稿分页边框，按纸张磅值输出 */padding-top:4px;margin-top:8px;text-align:right;}` +
     `.sheet-title{font-size:12pt;font-weight:700;margin:0 0 6px 0;}` +
     `.sheet-table{border-collapse:collapse;table-layout:fixed;page-break-inside:auto;}` +
     `.sheet-table tr{page-break-inside:avoid;break-inside:avoid;}` +
     `.sheet-table thead{display:table-header-group;}` +
     `.sheet-table td{padding:4px 6px;vertical-align:middle;overflow:hidden;word-break:break-word;white-space:pre-wrap;}` +
-    `.sheet-table.gridlines td{border:0.5pt solid #9ca3af;}` +
+    `.sheet-table.gridlines td{border:0.5pt solid #9ca3af;/* stroke-exempt: 打印稿表格网格线，按纸张磅值输出 */}` +
     `@media print{section.sheet:last-child{page-break-after:auto;}}` +
     fitCss +
     monoCss +

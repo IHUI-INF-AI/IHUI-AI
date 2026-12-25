@@ -1088,13 +1088,13 @@ export function ChatFlowCanvas({
                         {excerptSegments.map((segment, segmentIndex) =>
                           segment.match ? (
                             <mark
-                              key={`outline-hit-${segmentIndex}`}
+                              key={`flow-hit-${segmentIndex}`}
                               className="rounded-md bg-secondary px-0.5 text-foreground"
                             >
                               {segment.text}
                             </mark>
                           ) : (
-                            <React.Fragment key={`outline-text-${segmentIndex}`}>
+                            <React.Fragment key={`flow-text-${segmentIndex}`}>
                               {segment.text}
                             </React.Fragment>
                           ),

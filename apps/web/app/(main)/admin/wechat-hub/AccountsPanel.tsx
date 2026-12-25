@@ -19,11 +19,7 @@ import CreateAccountDialog from './CreateAccountDialog'
 import DeleteAccountDialog from './DeleteAccountDialog'
 import QrLoginDialog from './QrLoginDialog'
 import SettingsDialog from './SettingsDialog'
-import {
-  readWechatPushHealth,
-  WECHAT_STATUS_DOT_CLASS,
-  WechatStatusBadge,
-} from './status-badge'
+import { readWechatPushHealth, WECHAT_STATUS_DOT_CLASS, WechatStatusBadge } from './status-badge'
 import { wechatHubApi } from './wechat-hub-api'
 import { formatWechatMonthDayTime } from './format-time'
 import { AiAlert } from '@/components/ai/ai-assist'
@@ -101,9 +97,7 @@ export default function AccountsPanel({
                 {t('onlineCount', { online: onlineCount, total: accounts.length })}
               </Badge>
             </div>
-            <p className="mt-1 text-label text-muted-foreground">
-              {t('desc')}
-            </p>
+            <p className="mt-1 text-label text-muted-foreground">{t('desc')}</p>
           </div>
           <CreateAccountDialog onCreated={invalidate} />
         </div>
@@ -120,9 +114,7 @@ export default function AccountsPanel({
         {accounts.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 rounded-lg bg-muted/40 px-3 py-8 text-center">
             <MessageSquare className="h-5 w-5 text-muted-foreground" aria-hidden />
-            <p className="text-body text-muted-foreground">
-              {t('empty')}
-            </p>
+            <p className="text-body text-muted-foreground">{t('empty')}</p>
           </div>
         ) : (
           <div className="space-y-1">
@@ -149,7 +141,7 @@ export default function AccountsPanel({
                       <MessageSquare className="h-5 w-5" aria-hidden />
                       <span
                         className={cn(
-                          'absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-card',
+                          'absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-line-inverse',
                           WECHAT_STATUS_DOT_CLASS[account.status],
                         )}
                         aria-hidden
@@ -163,9 +155,7 @@ export default function AccountsPanel({
                           <Badge
                             variant="success"
                             className="shrink-0"
-                            title={
-                              masterBound ? t('masterBound') : t('masterPending')
-                            }
+                            title={masterBound ? t('masterBound') : t('masterPending')}
                           >
                             {t('masterBadge')}
                           </Badge>
@@ -180,7 +170,10 @@ export default function AccountsPanel({
                               ? tCommon('backendMock')
                               : account.backend}
                         {account.allowlistEnabled ? ` · ${t('allowlist')}` : ''}
-                        {account.externalId ? ` · ${account.externalId}` : ''} · {t('lastPoll', { time: formatWechatMonthDayTime(account.lastPollAt, t('never')) })}
+                        {account.externalId ? ` · ${account.externalId}` : ''} ·{' '}
+                        {t('lastPoll', {
+                          time: formatWechatMonthDayTime(account.lastPollAt, t('never')),
+                        })}
                       </span>
                       {account.lastError ? (
                         <span className="mt-0.5 block line-clamp-2 break-words text-label text-destructive">
@@ -189,8 +182,7 @@ export default function AccountsPanel({
                       ) : null}
                       {masterEnabled && pushHealth && !pushHealth.ready ? (
                         <span className="mt-0.5 block text-label text-amber-700 dark:text-amber-300">
-                          {pushHealth.reason ??
-                            t('pushPending')}
+                          {pushHealth.reason ?? t('pushPending')}
                         </span>
                       ) : null}
                       {masterEnabled && !masterBound ? (

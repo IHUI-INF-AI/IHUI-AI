@@ -149,7 +149,10 @@ export default function TeamKnowledgePage() {
         ) : (
           <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
             {spaces.map((space) => (
-              <Card key={space.id} className={space.id === selectedId ? 'border-cta' : undefined}>
+              <Card
+                key={space.id}
+                className={space.id === selectedId ? 'border-line-selected' : undefined}
+              >
                 <button
                   type="button"
                   className="w-full text-left"

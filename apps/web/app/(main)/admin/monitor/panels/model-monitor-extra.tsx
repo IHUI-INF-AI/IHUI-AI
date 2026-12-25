@@ -40,22 +40,22 @@ export type MonitorTechTone = 'info' | 'success' | 'warning' | 'danger' | 'neutr
 
 const MONITOR_TECH_TONE: Record<MonitorTechTone, { frame: string; sheen: string; scan: string }> = {
   info: {
-    frame: 'bg-info/10 text-info-text ring-1 ring-inset ring-info/25',
+    frame: 'bg-info/10 text-info-text ',
     sheen: 'from-info/30 via-info/10 to-transparent',
     scan: 'via-info-text/50',
   },
   success: {
-    frame: 'bg-success/10 text-success-text ring-1 ring-inset ring-success/25',
+    frame: 'bg-success/10 text-success-text ',
     sheen: 'from-success/30 via-success/10 to-transparent',
     scan: 'via-success-text/50',
   },
   warning: {
-    frame: 'bg-warning/10 text-warning-text ring-1 ring-inset ring-warning/30',
+    frame: 'bg-warning/10 text-warning-text ',
     sheen: 'from-warning/30 via-warning/10 to-transparent',
     scan: 'via-warning-text/50',
   },
   danger: {
-    frame: 'bg-destructive/10 text-danger-text ring-1 ring-inset ring-destructive/25',
+    frame: 'bg-destructive/10 text-danger-text ',
     sheen: 'from-destructive/30 via-destructive/10 to-transparent',
     scan: 'via-danger-text/50',
   },
@@ -145,7 +145,7 @@ export function MonitorTechIcon({
       <span className="relative z-[1] inline-flex items-center justify-center">{children}</span>
       {active ? (
         <span
-          className="quant-live-blip absolute right-0 top-0 z-[2] h-1.5 w-1.5 rounded-full bg-success-text ring-2 ring-shell-panel"
+          className="quant-live-blip absolute right-0 top-0 z-[2] h-1.5 w-1.5 rounded-full bg-success-text ring-2 ring-background"
           aria-hidden="true"
         />
       ) : null}
@@ -231,7 +231,7 @@ export function TableFilterChip({
       className={cn(
         'inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-size-badge transition-colors',
         active
-          ? 'border-primary/40 bg-primary/10 text-foreground'
+          ? 'border-line-selected bg-primary/10 text-foreground'
           : 'border-line-container text-muted-foreground hover:bg-muted hover:text-foreground',
       )}
     >
@@ -258,7 +258,7 @@ export function TableFilterBar({
 }) {
   const t = useTranslations('admin.modelMonitorExtra') as unknown as TFn
   return (
-    <div className="flex flex-wrap items-center gap-1.5 border-t border-line-container px-3 py-1.5">
+    <div className="flex flex-wrap items-center gap-1.5 border-t border-line-divider px-3 py-1.5">
       <SearchInput
         value={query}
         onChange={(e) => onQueryChange(e.target.value)}
@@ -570,17 +570,17 @@ const LEVEL_STYLE: Record<
 > = {
   bad: {
     labelKey: 'levelBad',
-    box: 'border-destructive/30 bg-destructive/[0.05]',
+    box: 'bg-destructive/[0.05]',
     icon: <AlertTriangle className="h-3.5 w-3.5 text-danger-text" />,
   },
   warn: {
     labelKey: 'levelWarn',
-    box: 'border-warning/30 bg-warning/[0.08]',
+    box: 'bg-warning/[0.08]',
     icon: <AlertTriangle className="h-3.5 w-3.5 text-warning-text" />,
   },
   good: {
     labelKey: 'levelGood',
-    box: 'border-success/30 bg-success/[0.06]',
+    box: 'bg-success/[0.06]',
     icon: <CheckCircle2 className="h-3.5 w-3.5 text-success-text" />,
   },
   info: {
@@ -622,12 +622,12 @@ export function InsightsPanel({
     {
       key: 'bad' as const,
       label: t('levelBad'),
-      cls: 'border-destructive/25 bg-destructive/[0.08] text-danger-text',
+      cls: 'bg-destructive/[0.08] text-danger-text',
     },
     {
       key: 'warn' as const,
       label: t('levelWarn'),
-      cls: 'border-warning/30 bg-warning/10 text-warning-text',
+      cls: 'bg-warning/10 text-warning-text',
     },
     {
       key: 'info' as const,
@@ -637,11 +637,11 @@ export function InsightsPanel({
     {
       key: 'good' as const,
       label: t('levelGood'),
-      cls: 'border-success/25 bg-success/[0.08] text-success-text',
+      cls: 'bg-success/[0.08] text-success-text',
     },
   ].filter((item) => counts[item.key] > 0)
   return (
-    <section className="group relative overflow-hidden rounded-xl border border-line-container bg-shell-panel transition-colors duration-300 hover:border-info/30">
+    <section className="group relative overflow-hidden rounded-xl border border-line-container bg-shell-panel transition-colors duration-300 hover:border-line-container-strong">
       <MonitorBeam delay="-0.4s" />
       <div className="flex items-center gap-2 px-3 py-2">
         <MonitorTechIcon tone="info" size="sm">
@@ -715,7 +715,7 @@ export function InsightsPanel({
         </Link>
       </div>
       {open && insights.length > 0 ? (
-        <div className="grid gap-1.5 border-t border-line-container p-2 md:grid-cols-2">
+        <div className="grid gap-1.5 border-t border-line-divider p-2 md:grid-cols-2">
           {insights.map((item, idx) => {
             const style = LEVEL_STYLE[item.level]
             return (
@@ -761,7 +761,7 @@ export function InsightsPanel({
                       <button
                         type="button"
                         onClick={() => onSelect(item)}
-                        className="inline-flex items-center gap-0.5 rounded border border-info/35 bg-info/10 px-1.5 py-0.5 font-medium text-info-text hover:bg-info/20"
+                        className="inline-flex items-center gap-0.5 rounded bg-info/10 px-1.5 py-0.5 font-medium text-info-text hover:bg-info/20"
                       >
                         {item.actionLabel ?? t('locateBelow')} <ChevronDown className="h-3 w-3" />
                       </button>
@@ -862,17 +862,17 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
     {
       label: t('issueLoss'),
       count: s.lossModels,
-      cls: 'border-destructive/25 bg-destructive/[0.08] text-danger-text',
+      cls: 'bg-destructive/[0.08] text-danger-text',
     },
     {
       label: t('issueLowMargin'),
       count: s.lowMarginModels,
-      cls: 'border-warning/30 bg-warning/10 text-warning-text',
+      cls: 'bg-warning/10 text-warning-text',
     },
     {
       label: t('issueMissingCost'),
       count: s.missingCostModels,
-      cls: 'border-warning/30 bg-warning/10 text-warning-text',
+      cls: 'bg-warning/10 text-warning-text',
     },
     {
       label: t('issueInternal'),
@@ -882,12 +882,12 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
     {
       label: t('issueUnpriced'),
       count: s.unpricedModels,
-      cls: 'border-warning/30 bg-warning/10 text-warning-text',
+      cls: 'bg-warning/10 text-warning-text',
     },
     {
       label: t('issueMismatch'),
       count: s.mismatchModels,
-      cls: 'border-warning/30 bg-warning/10 text-warning-text',
+      cls: 'bg-warning/10 text-warning-text',
     },
   ].filter((item) => item.count > 0)
   const issueSummary = t('issueSummary', {
@@ -943,9 +943,9 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
     statusGroups.reduce((sum, group) => sum + group.count, 0),
   )
   return (
-    <section className="group relative overflow-hidden rounded-xl border border-line-container bg-shell-panel transition-colors duration-300 hover:border-info/30">
+    <section className="group relative overflow-hidden rounded-xl border border-line-container bg-shell-panel transition-colors duration-300 hover:border-line-container-strong">
       <MonitorBeam delay="-2.2s" />
-      <div className="flex flex-wrap items-center gap-2 border-b border-line-container px-3 py-1.5">
+      <div className="flex flex-wrap items-center gap-2 border-b border-line-divider px-3 py-1.5">
         <MonitorTechIcon tone="info" size="sm">
           <Coins />
         </MonitorTechIcon>
@@ -972,7 +972,7 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
         </div>
       </div>
 
-      <div className="relative flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line-container bg-muted/20 px-3 py-1.5">
+      <div className="relative flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line-divider bg-muted/20 px-3 py-1.5">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
           <InlineStat label={t('statPublic')} value={`${analysis.publicModels}`} />
           <InlineStat label={t('statActive')} value={`${analysis.analyzedModels}`} />
@@ -1019,7 +1019,7 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
             {analysis.activePromotions.map((promo) => (
               <div
                 key={promo.id}
-                className="flex flex-wrap items-center gap-1 rounded border border-info/25 bg-info/[0.05] px-1.5 py-0.5 text-size-badge text-info-text"
+                className="flex flex-wrap items-center gap-1 rounded bg-info/[0.05] px-1.5 py-0.5 text-size-badge text-info-text"
               >
                 <Info className="h-3 w-3 shrink-0" />
                 <span>
@@ -1119,7 +1119,7 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
                         <tr
                           key={r.model}
                           className={cn(
-                            'border-t border-line-container/70 transition-colors duration-200 hover:bg-muted/30',
+                            'border-t border-line-divider transition-colors duration-200 hover:bg-muted/30',
                             r.multiplierMismatch && 'bg-warning/[0.04]',
                           )}
                         >
@@ -1267,7 +1267,7 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
                 </AdminTable>
               </div>
               {visibleRows.length > 6 ? (
-                <div className="flex justify-center border-t border-line-container/70 py-1.5">
+                <div className="flex justify-center border-t border-line-divider py-1.5">
                   <button
                     type="button"
                     onClick={() => setShowAll((v) => !v)}
@@ -1370,7 +1370,7 @@ function ConnectivityTrendChart({ series }: { series: LiveConnectivityReport['se
       </div>
       <div className="flex h-32 items-stretch gap-2">
         <div className="flex w-full flex-col">
-          <div className="relative flex flex-1 items-end gap-1 overflow-hidden rounded-md border border-line-container/70 bg-muted/20 px-2 pt-2">
+          <div className="relative flex flex-1 items-end gap-1 overflow-hidden rounded-md bg-muted/20 px-2 pt-2">
             <span
               aria-hidden="true"
               className="quant-live-agent-scan pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-info/[0.08] to-transparent [animation-duration:5.6s]"
@@ -1467,7 +1467,7 @@ function RealtimeThroughputChart({ series }: { series: LiveConnectivityReport['r
         </span>
       </div>
       {totals.calls === 0 && totals.tokens === 0 ? (
-        <div className="relative flex h-28 flex-col items-center justify-center gap-2 overflow-hidden rounded-md border border-line-container/70 bg-muted/20 px-3">
+        <div className="relative flex h-28 flex-col items-center justify-center gap-2 overflow-hidden rounded-md bg-muted/20 px-3">
           <span
             aria-hidden="true"
             className="quant-live-agent-scan pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-info/[0.08] to-transparent [animation-duration:5.2s]"
@@ -1513,7 +1513,7 @@ function RealtimeThroughputChart({ series }: { series: LiveConnectivityReport['r
         </div>
       ) : (
         <div className="flex h-28 flex-col">
-          <div className="relative flex flex-1 items-end gap-1 overflow-hidden rounded-md border border-line-container/70 bg-muted/20 px-2 pt-2">
+          <div className="relative flex flex-1 items-end gap-1 overflow-hidden rounded-md bg-muted/20 px-2 pt-2">
             <span
               aria-hidden="true"
               className="quant-live-agent-scan pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-info/[0.08] to-transparent [animation-duration:5.2s]"
@@ -1713,9 +1713,9 @@ export function ConnectivityAnalysisPanel({
   const tokenPromptPct = tokenSplitTotal > 0 ? (tokenPrompt / tokenSplitTotal) * 100 : 50
   const tokenCompletionPct = 100 - tokenPromptPct
   return (
-    <section className="group relative overflow-hidden rounded-xl border border-line-container bg-shell-panel transition-colors duration-300 hover:border-info/30">
+    <section className="group relative overflow-hidden rounded-xl border border-line-container bg-shell-panel transition-colors duration-300 hover:border-line-container-strong">
       <MonitorBeam delay="-4.1s" />
-      <div className="flex flex-wrap items-center gap-2 border-b border-line-container px-3 py-1.5">
+      <div className="flex flex-wrap items-center gap-2 border-b border-line-divider px-3 py-1.5">
         <MonitorTechIcon tone="info" size="sm">
           <Wifi />
         </MonitorTechIcon>
@@ -1726,7 +1726,7 @@ export function ConnectivityAnalysisPanel({
         >
           <Info className="h-3.5 w-3.5" />
         </span>
-        <span className="inline-flex items-center gap-1 rounded-md border border-info/20 bg-info/[0.06] px-1.5 py-px text-size-badge text-info-text">
+        <span className="inline-flex items-center gap-1 rounded-md bg-info/[0.06] px-1.5 py-px text-size-badge text-info-text">
           <LiveSignalMeter />
           <span>{t('realtimeMonitor')}</span>
         </span>
@@ -1767,7 +1767,7 @@ export function ConnectivityAnalysisPanel({
           className={cn(
             'inline-flex items-center gap-1 rounded-md border px-1.5 py-px text-size-badge',
             silentNow
-              ? 'border-warning/30 bg-warning/10 text-warning-text'
+              ? 'bg-warning/10 text-warning-text'
               : 'border-line-container bg-muted/30 text-muted-foreground',
           )}
           title={s.lastCallAt ? t('lastCallTitle', { time: fmtTime(s.lastCallAt) }) : undefined}
@@ -1791,7 +1791,7 @@ export function ConnectivityAnalysisPanel({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-px border-b border-line-container bg-line-container/60 min-[520px]:grid-cols-2 min-[860px]:grid-cols-4">
+      <div className="grid grid-cols-1 gap-px border-b border-line-divider bg-line-container/60 min-[520px]:grid-cols-2 min-[860px]:grid-cols-4">
         <div className="relative overflow-hidden bg-shell-panel px-3 py-2 transition-colors duration-300 hover:bg-muted/20">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-size-badge font-medium text-foreground">
@@ -2081,7 +2081,7 @@ export function ConnectivityAnalysisPanel({
           </span>
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 border-b border-line-container px-3 py-1.5 text-size-badge">
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 border-b border-line-divider px-3 py-1.5 text-size-badge">
         <span className="text-muted-foreground">{t('errCategory')}</span>
         <span
           aria-hidden="true"
@@ -2122,7 +2122,7 @@ export function ConnectivityAnalysisPanel({
         ) : null}
       </div>
 
-      <div className="border-b border-line-container px-3 py-1.5">
+      <div className="border-b border-line-divider px-3 py-1.5">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -2176,7 +2176,7 @@ export function ConnectivityAnalysisPanel({
           ) : null}
         </div>
         {trendOpen ? (
-          <div className="mt-2 rounded-md border border-line-container/70 bg-muted/10 p-2">
+          <div className="mt-2 rounded-md bg-muted/10 p-2">
             {chartMode === 'realtime' ? (
               <RealtimeThroughputChart series={connectivity.realtimeSeries ?? []} />
             ) : seriesMaxCalls > 0 ? (
@@ -2283,7 +2283,7 @@ export function ConnectivityAnalysisPanel({
                         <React.Fragment key={rowKey}>
                           <tr
                             className={cn(
-                              'border-t border-line-container/70 transition-colors duration-200 hover:bg-muted/30',
+                              'border-t border-line-divider transition-colors duration-200 hover:bg-muted/30',
                               r.degraded && 'bg-destructive/[0.04]',
                             )}
                           >
@@ -2425,7 +2425,7 @@ export function ConnectivityAnalysisPanel({
                             </td>
                           </tr>
                           {expanded ? (
-                            <tr className="quant-live-log-in border-t border-line-container/40 bg-muted/15">
+                            <tr className="quant-live-log-in border-t border-line-divider bg-muted/15">
                               <td colSpan={6} className="px-3 py-2">
                                 <div className="grid gap-x-4 gap-y-1 [grid-template-columns:repeat(auto-fit,minmax(180px,1fr))]">
                                   <InlineStat
@@ -2503,7 +2503,7 @@ export function ConnectivityAnalysisPanel({
                 </AdminTable>
               </div>
               {visibleRows.length > 6 ? (
-                <div className="flex justify-center border-t border-line-container/70 py-1.5">
+                <div className="flex justify-center border-t border-line-divider py-1.5">
                   <button
                     type="button"
                     onClick={() => setShowAll((v) => !v)}

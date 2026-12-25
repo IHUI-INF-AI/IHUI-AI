@@ -16,7 +16,7 @@ import { StatusBar } from './status-bar'
 function PanelLoading() {
   return (
     <div className="flex min-h-[120px] flex-1 items-center justify-center" aria-hidden="true">
-      <span className="h-5 w-5 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-foreground" />
+      <span className="h-5 w-5 animate-spin rounded-full border-2 border-line-divider border-t-line-focus" />
     </div>
   )
 }

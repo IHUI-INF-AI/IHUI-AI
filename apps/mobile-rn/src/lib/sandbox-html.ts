@@ -7,7 +7,7 @@ import { rnLightTokens } from '@ihui/design-tokens'
 function wrapSandboxHtml(input: string): string {
   const csp =
     '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src data:; font-src data:;">'
-  const baseStyle = `<style>html,body{margin:0;padding:16px;background:${rnLightTokens.surface.card};color:${rnLightTokens.text.primary};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;line-height:1.65;word-break:break-word}img{max-width:100%;height:auto}pre{white-space:pre-wrap;overflow-wrap:anywhere}table{border-collapse:collapse;max-width:100%}td,th{border:1px solid ${rnLightTokens.gray[200]};padding:6px 8px}</style>`
+  const baseStyle = `<style>html,body{margin:0;padding:16px;background:${rnLightTokens.surface.card};color:${rnLightTokens.text.primary};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;line-height:1.65;word-break:break-word}img{max-width:100%;height:auto}pre{white-space:pre-wrap;overflow-wrap:anywhere}table{border-collapse:collapse;max-width:100%}td,th{border:1px solid ${rnLightTokens.line.container};padding:6px 8px}</style>`
   const headInjection = csp + baseStyle
   if (/<head[^>]*>/i.test(input)) {
     return input.replace(/<head[^>]*>/i, (m) => m + headInjection)

@@ -13,7 +13,14 @@ import { useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Check, ChevronDown } from 'lucide-react-native'
 import type { MessageVersionInfo } from '@ihui/types'
-import { rnRadiusFor, rnSpacing, rnSpacingFor, rnType, rnCssLight } from '@ihui/design-tokens'
+import {
+  rnRadiusFor,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnCssLight,
+  STROKE_WIDTH,
+} from '@ihui/design-tokens'
 import { AppModal, Button, Tappable } from '@ihui/ui-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
@@ -132,12 +139,12 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacingFor.gap,
     },
     sheet: {
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderRadius: rnRadiusFor.card,
       padding: rnSpacing.md,
       maxHeight: '70%',
       backgroundColor: tk.surface.card,
-      borderColor: tk.line.divider,
+      borderColor: tk.line.divider, // stroke-exempt: 版本切换弹层边界，属浮层非静息卡面
     },
     sheetTitle: {
       fontSize: rnType.bodySm.size,

@@ -217,7 +217,7 @@ export default function PaperTradingView() {
     <>
       <WorkspaceFrame className="rounded-xl bg-[#07111f] text-slate-100">
         <WorkspaceToolbar
-          className="quant-workspace-header border-b-2 border-white/[0.06] py-2"
+          className="quant-workspace-header border-b-2 border-line-inverse py-2"
           leading={
             <>
               <Tooltip content="返回资产总览">
@@ -232,9 +232,7 @@ export default function PaperTradingView() {
               <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-cyan-400/10 text-cyan-300">
                 <CyberSparkIcon className="h-4 w-4" />
               </span>
-              <span className="truncate section-title-sm text-slate-50">
-                AI 量化交易大屏
-              </span>
+              <span className="truncate section-title-sm text-slate-50">AI 量化交易大屏</span>
               <span className="flex shrink-0 items-center gap-1.5 text-label text-slate-400">
                 <span
                   className={`h-1.5 w-1.5 rounded-full ${
@@ -318,7 +316,7 @@ export default function PaperTradingView() {
                     <MoreHorizontal className="h-4 w-4" />
                   </summary>
                 </Tooltip>
-                <div className="absolute right-0 z-50 mt-1 w-36 rounded-lg border border-white/10 bg-[#0b1727] p-1 shadow-elevation-xl">
+                <div className="absolute right-0 z-50 mt-1 w-36 rounded-lg border border-line-inverse bg-[#0b1727] p-1 shadow-elevation-xl">
                   <button
                     type="button"
                     disabled={busy === 'reset'}
