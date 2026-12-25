@@ -5,6 +5,7 @@
 'use client'
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { useTranslations } from 'next-intl'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { makeCloseFormHandler, openEditFormDialog, openFormDialog } from '@/lib/form-dialog'
@@ -15,7 +16,10 @@ import { PAGE_SIZE, type VipCrudConfig } from './helpers'
 import { apiOrThrow } from '@/lib/api'
 import type { Item, FormState } from './types'
 
+type TFn = (key: string, values?: Record<string, string | number>) => string
+
 export function useVipCrud(config: VipCrudConfig) {
+  const t = useTranslations('admin.membersLevels') as unknown as TFn
   const qc = useQueryClient()
 
   const [search, setSearch] = React.useState<FormState>(
@@ -59,7 +63,7 @@ export function useVipCrud(config: VipCrudConfig) {
         : apiOrThrow(config.resource, { method: 'POST', body: JSON.stringify(form) }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin', config.perm] })
-      toast.success(editing ? '更新成功' : '创建成功')
+      toast.success(editing ? t('updateSuccess') : t('createSuccess'))
       closeDialog()
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
@@ -69,7 +73,7 @@ export function useVipCrud(config: VipCrudConfig) {
     mutationFn: (id: string) => apiOrThrow(`${config.resource}/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin', config.perm] })
-      toast.success('删除成功')
+      toast.success(t('deleteSuccess'))
       setDelId(null)
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
@@ -101,7 +105,7 @@ export function useVipCrud(config: VipCrudConfig) {
     e.preventDefault()
     for (const f of config.fields)
       if (f.required && !form[f.key]?.trim()) {
-        toast.error(`${f.label}为必填项`)
+        toast.error(t('requiredField', { label: f.label }))
         return
       }
     saveMut.mutate()
@@ -117,7 +121,7 @@ export function useVipCrud(config: VipCrudConfig) {
         config.exportName,
         config.exportColumns,
       )
-      if (!ok) toast.error('导出失败')
+      if (!ok) toast.error(t('exportFailed'))
     } else {
       exportToExcel(
         config.exportName,

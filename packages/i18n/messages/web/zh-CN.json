@@ -1931,7 +1931,10 @@
         "save": "保存",
         "searchAgentPlaceholder": "搜索Agent名称",
         "total": "共 {total} 条",
-        "updateSuccess": "更新成功"
+        "updateSuccess": "更新成功",
+        "colStartName": "联系人",
+        "colFollow": "关注",
+        "colPrologue": "开场白"
       },
       "fieldAvatar": "头像",
       "fieldCategory": "分类",
@@ -2187,7 +2190,10 @@
       "search": "查询",
       "subtitle": "查询平台异常行为事件，支持 IP 与最低分数过滤",
       "title": "异常事件列表",
-      "total": "共 {total} 条异常事件"
+      "total": "共 {total} 条异常事件",
+      "recBlock": "阻断",
+      "recMonitor": "监控",
+      "recAllow": "放行"
     },
     "asks": {
       "audit": "审核",
@@ -5268,36 +5274,11 @@
       "statsUnavailable": "会员统计暂不可用，数值以「—」占位，请稍后刷新"
     },
     "membersLevels": {
-      "cancel": "取消",
-      "colActions": "操作",
-      "create": "新增",
-      "delete": "删除",
-      "deleteDesc": "确定要删除该记录吗？此操作不可撤销。",
-      "deleteTitle": "确认删除",
-      "descCreateLevel": "添加新的VIP等级",
-      "descCreateUser": "添加新的用户VIP",
-      "descEditLevel": "修改VIP等级",
-      "descEditUser": "修改用户VIP进度",
-      "edit": "编辑",
-      "empty": "暂无数据",
-      "export": "导出",
-      "exportNameLevel": "VIP等级",
-      "exportNameUser": "用户VIP",
-      "loading": "加载中…",
-      "next": "下一页",
-      "prev": "上一页",
-      "reset": "重置",
-      "save": "保存",
-      "search": "搜索",
-      "searchPlaceholder": "搜索{label}",
-      "tabLevel": "VIP等级",
-      "tabUser": "用户VIP",
-      "title": "VIP管理",
-      "titleCreateLevel": "新增VIP等级",
-      "titleCreateUser": "新增用户VIP",
-      "titleEditLevel": "编辑VIP等级",
-      "titleEditUser": "编辑用户VIP",
-      "total": "共 {total} 条 · {page}/{totalPages}"
+      "updateSuccess": "更新成功",
+      "createSuccess": "创建成功",
+      "deleteSuccess": "删除成功",
+      "requiredField": "{label}为必填项",
+      "exportFailed": "导出失败"
     },
     "menu": {
       "cancel": "取消",
