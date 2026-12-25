@@ -11,6 +11,7 @@ import {
   type NotificationItem,
 } from '@ihui/api-client'
 import { Card, CardContent } from '@ihui/ui-react'
+import { formatUnreadBadgeText } from '@ihui/shared/ui/unread-badge-spec'
 import { useI18n } from '../../../src/i18n'
 import { fmtDate } from '../../../lib/date-utils'
 import {
@@ -113,7 +114,7 @@ export default function NotificationsPage() {
             onClick={onMarkAll}
             className="text-xs text-primary bg-transparent border-none cursor-pointer hover:underline py-1 px-1"
           >
-            {t('notification.markAllRead')}({unread})
+            {t('notification.markAllRead')}({formatUnreadBadgeText(unread)})
           </button>
         ) : null}
       </div>
