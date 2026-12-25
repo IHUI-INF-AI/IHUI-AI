@@ -269,6 +269,42 @@ export function useRealtimeVoice(
     playHeadRef.current = 0
   }, [])
 
+  /** 统一收尾语音会话:本地 stop、服务端 closed 或底层异常断开都走这一份清理,保证可再次 start。 */
+  const cleanupVoiceSession = React.useCallback(() => {
+    stoppedRef.current = true
+    voiceQuickUnlistenRef.current?.()
+    voiceQuickUnlistenRef.current = null
+    voiceMuteUnlistenRef.current?.()
+    voiceMuteUnlistenRef.current = null
+    voiceTextUnlistenRef.current?.()
+    voiceTextUnlistenRef.current = null
+    applyMuted(false)
+    clientRef.current?.close()
+    clientRef.current = null
+    procRef.current?.disconnect()
+    procRef.current = null
+    streamRef.current?.getTracks().forEach((t) => t.stop())
+    streamRef.current = null
+    if (volumeTimerRef.current !== null) {
+      window.clearInterval(volumeTimerRef.current)
+      volumeTimerRef.current = null
+    }
+    stopAllAudio()
+    pendingRef.current = []
+    pendingSamplesRef.current = 0
+    volumeRef.current = 0
+    speakingRef.current = false
+    loudFramesRef.current = 0
+    watchFrameBusyRef.current = false
+    watchDisplayCountRef.current = undefined
+    watchNextDisplayRef.current = undefined
+    setVolume(0)
+    setSpeakingText('')
+    setScreenWatch({ enabled: false, focusWindow: '' })
+    setState('idle')
+    void closeDesktopHudVoice()
+  }, [applyMuted, stopAllAudio])
+
   const playNext = React.useCallback(() => {
     const ctx = playCtxRef.current
     if (!ctx) return
@@ -346,14 +382,13 @@ export function useRealtimeVoice(
           setState('error')
           break
         case 'closed':
-          setScreenWatch({ enabled: false, focusWindow: '' })
-          setState('idle')
+          cleanupVoiceSession()
           break
         default:
           break
       }
     },
-    [options, stopAllAudio],
+    [cleanupVoiceSession, options, stopAllAudio],
   )
 
   const sendText = React.useCallback(
@@ -409,7 +444,11 @@ export function useRealtimeVoice(
       tokenProvider: () => useAuthStore.getState().token,
     })
     clientRef.current = client
-    client.onEvent(handleEvent)
+    client.onEvent((ev) => {
+      // 旧连接的迟到事件不能影响已经重新开启的新会话。
+      if (clientRef.current !== client) return
+      handleEvent(ev)
+    })
     // 语音口令被 HUD 本地确定层命中时,HUD 已开始执行;这里立刻静音并打断本轮模型回复。
     void onDesktopHudVoiceQuickMatch(() => {
       if (stoppedRef.current || clientRef.current !== client) return
@@ -564,37 +603,8 @@ export function useRealtimeVoice(
   }, [applyMuted, enqueueSamples, ensureCaptureCtx, ensurePlayCtx, handleEvent, playNext, sendText])
 
   const stop = React.useCallback(() => {
-    stoppedRef.current = true
-    voiceQuickUnlistenRef.current?.()
-    voiceQuickUnlistenRef.current = null
-    voiceMuteUnlistenRef.current?.()
-    voiceMuteUnlistenRef.current = null
-    voiceTextUnlistenRef.current?.()
-    voiceTextUnlistenRef.current = null
-    applyMuted(false)
-    clientRef.current?.close()
-    clientRef.current = null
-    procRef.current?.disconnect()
-    procRef.current = null
-    streamRef.current?.getTracks().forEach((t) => t.stop())
-    streamRef.current = null
-    if (volumeTimerRef.current !== null) {
-      window.clearInterval(volumeTimerRef.current)
-      volumeTimerRef.current = null
-    }
-    stopAllAudio()
-    pendingRef.current = []
-    pendingSamplesRef.current = 0
-    volumeRef.current = 0
-    speakingRef.current = false
-    loudFramesRef.current = 0
-    watchFrameBusyRef.current = false
-    setVolume(0)
-    setSpeakingText('')
-    setScreenWatch({ enabled: false, focusWindow: '' })
-    setState('idle')
-    void closeDesktopHudVoice()
-  }, [applyMuted, stopAllAudio])
+    cleanupVoiceSession()
+  }, [cleanupVoiceSession])
 
   const toggleMute = React.useCallback(() => {
     applyMuted(!mutedRef.current)
