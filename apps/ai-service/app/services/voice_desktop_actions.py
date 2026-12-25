@@ -989,6 +989,7 @@ class LiveScreenFrameContext:
         self._last_display: int | None = None
         self._display_limit = LIVE_SCREEN_MAX_DISPLAYS
         self._task: asyncio.Task[Any] | None = None
+        self._inflight: dict[int, asyncio.Task[Any]] = {}
         self._closed = False
         self._foreground_blocked = False
         self._accepted = 0
@@ -1034,6 +1035,10 @@ class LiveScreenFrameContext:
                 for stale in [index for index in bucket if index >= limit]:
                     bucket.pop(stale, None)
             self._pending = {index for index in self._pending if index < limit}
+            for stale in [index for index in self._inflight if index >= limit]:
+                task = self._inflight.pop(stale)
+                if not task.done():
+                    task.cancel()
             self._wake.set()
         self._display_limit = limit
 
@@ -1065,44 +1070,52 @@ class LiveScreenFrameContext:
         return True
 
     def _next_pending_display(self, now: float) -> int | None:
-        ready = set(self._pending)
+        ready = {
+            index for index in self._pending if index not in self._inflight
+        }
         ready.update(
-            index for index, ready_at in self._retry_at.items() if ready_at <= now
+            index
+            for index, ready_at in self._retry_at.items()
+            if ready_at <= now and index not in self._inflight
         )
-        if not ready:
-            return None
-        ordered = sorted(ready)
-        if self._last_display is not None:
-            for index in ordered:
-                if index > self._last_display:
-                    return index
-        return ordered[0]
+        return min(ready) if ready else None
 
-    async def _wait_for_retry_or_new_frame(self) -> None:
-        if not self._retry_at:
-            return
-        wait_s = min(self._retry_at.values()) - time.monotonic()
-        if wait_s > 0:
-            self._wake.clear()
-            try:
-                await asyncio.wait_for(self._wake.wait(), timeout=wait_s)
-            except asyncio.TimeoutError:
-                pass
-        # 新帧提交会唤醒等待;到期或提前唤醒后回到主循环重新取可分析屏。
+    def _on_analyze_done(
+        self, index: int, task: asyncio.Task[Any], done: asyncio.Task[Any]
+    ) -> None:
+        """单屏看图任务结束(成功/失败/被取消)时摘掉在途标记并唤醒调度循环。"""
+        if self._inflight.get(index) is task:
+            self._inflight.pop(index, None)
+        try:
+            done.exception()
+        except (asyncio.CancelledError, Exception):
+            pass
+        self._wake.set()
 
     async def _analyze(self) -> None:
+        """按屏并发看图调度:同一块屏同时只跑一帧(新帧合并到下一轮),不同屏互不阻塞。"""
         from . import mcp_server
-        from .agent_security_prefs import security_principal_scope
 
         vision_tool = getattr(mcp_server, "_tool_vision_analyze", None)
         if not callable(vision_tool):
             return
         while not self._closed:
-            index = self._next_pending_display(time.monotonic())
+            now = time.monotonic()
+            index = self._next_pending_display(now)
             if index is None:
-                await self._wait_for_retry_or_new_frame()
-                if not self._pending and not self._retry_at:
+                if not self._pending and not self._retry_at and not self._inflight:
                     return
+                wait_s: float | None = None
+                if self._retry_at:
+                    wait_s = max(0.0, min(self._retry_at.values()) - now)
+                self._wake.clear()
+                try:
+                    if wait_s is None:
+                        await self._wake.wait()
+                    else:
+                        await asyncio.wait_for(self._wake.wait(), timeout=wait_s)
+                except asyncio.TimeoutError:
+                    pass
                 continue
             self._pending.discard(index)
             self._retry_at.pop(index, None)
@@ -1113,55 +1126,78 @@ class LiveScreenFrameContext:
                 continue
             epoch = self._epoch
             generation = self._generations.get(index, 0)
-            try:
-                with security_principal_scope(self._user_id):
-                    vision = await asyncio.wait_for(
-                        vision_tool(
-                            {"image_url": current, "task": _SCREEN_FRAME_VISION_TASK}
-                        ),
-                        timeout=SCREEN_VIEW_VISION_TIMEOUT_S,
-                    )
-            except asyncio.CancelledError:
-                raise
-            except Exception as exc:  # noqa: BLE001 - 后台看图失败不打断语音主链路
-                logger.info("[voice-desktop] 连续看屏帧分析失败: %s", exc)
-                vision = None
-            if index >= self._display_limit:
-                continue
-            if self._epoch != epoch:
-                # 看图期间发生过隐私屏蔽/停止看屏清空:旧画面结果直接作废,绝不写回。
-                continue
-            self._last_display = index
-            summary = ""
-            if isinstance(vision, dict) and vision.get("ok"):
-                summary = _clip(
-                    vision.get("analysis"), _SCREEN_FRAME_SUMMARY_MAX_CHARS
-                ).rstrip("。！？!?；;，, ")
-            if self._generations.get(index, 0) != generation:
-                # 看图期间又来了更新帧:旧帧结果只有比当前已发布摘要更新时才先补位,
-                # 避免画面持续变化时每帧都在看图完成前被超越、摘要永远空白;
-                # 它绝不覆盖更新帧的摘要,随后下一轮仍会分析最新帧;旧帧空/失败也不清现有摘要。
-                if summary and generation > self._summary_generations.get(index, -1):
-                    self._summaries[index] = summary
-                    self._summary_generations[index] = generation
-                    self._analyzed += 1
-                continue
-            if summary:
+            task = asyncio.create_task(
+                self._analyze_one(vision_tool, index, current, generation, epoch)
+            )
+            self._inflight[index] = task
+            task.add_done_callback(
+                lambda done, display=index, expected=task: self._on_analyze_done(
+                    display, expected, done
+                )
+            )
+
+    async def _analyze_one(
+        self,
+        vision_tool: Any,
+        index: int,
+        current: str,
+        generation: int,
+        epoch: int,
+    ) -> None:
+        from .agent_security_prefs import security_principal_scope
+
+        if self._closed:
+            return
+        try:
+            with security_principal_scope(self._user_id):
+                vision = await asyncio.wait_for(
+                    vision_tool(
+                        {"image_url": current, "task": _SCREEN_FRAME_VISION_TASK}
+                    ),
+                    timeout=SCREEN_VIEW_VISION_TIMEOUT_S,
+                )
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - 后台看图失败不打断语音主链路
+            logger.info("[voice-desktop] 连续看屏帧分析失败: %s", exc)
+            vision = None
+        if self._closed or index >= self._display_limit:
+            return
+        if self._epoch != epoch:
+            # 看图期间发生过隐私屏蔽/停止看屏清空:旧画面结果直接作废,绝不写回。
+            return
+        self._last_display = index
+        summary = ""
+        if isinstance(vision, dict) and vision.get("ok"):
+            summary = _clip(
+                vision.get("analysis"), _SCREEN_FRAME_SUMMARY_MAX_CHARS
+            ).rstrip("。！？!?；;，, ")
+        if self._generations.get(index, 0) != generation:
+            # 看图期间又来了更新帧:旧帧结果只有比当前已发布摘要更新时才先补位,
+            # 避免画面持续变化时每帧都在看图完成前被超越、摘要永远空白;
+            # 它绝不覆盖更新帧的摘要,随后下一轮仍会分析最新帧;旧帧空/失败也不清现有摘要。
+            if summary and generation > self._summary_generations.get(index, -1):
                 self._summaries[index] = summary
                 self._summary_generations[index] = generation
                 self._analyzed += 1
-                self._failures.pop(index, None)
-                self._retry_at.pop(index, None)
-                continue
-            # 最新一帧没看清/返回空摘要:清掉这块屏的旧摘要,避免下一轮把旧画面当当前画面。
-            self._summaries.pop(index, None)
-            self._summary_generations.pop(index, None)
-            attempts = self._failures.get(index, 0) + 1
-            self._failures[index] = attempts
-            if attempts <= len(LIVE_SCREEN_RETRY_DELAYS_S):
-                # 静态屏不会再来变化帧:保留这张最新图,按退避间隔自动重试,避免一次抖动永久失明。
-                delay = max(0.0, float(LIVE_SCREEN_RETRY_DELAYS_S[attempts - 1]))
-                self._retry_at[index] = time.monotonic() + delay
+            return
+        if summary:
+            self._summaries[index] = summary
+            self._summary_generations[index] = generation
+            self._analyzed += 1
+            self._failures.pop(index, None)
+            self._retry_at.pop(index, None)
+            return
+        # 最新一帧没看清/返回空摘要:清掉这块屏的旧摘要,避免下一轮把旧画面当当前画面。
+        self._summaries.pop(index, None)
+        self._summary_generations.pop(index, None)
+        attempts = self._failures.get(index, 0) + 1
+        self._failures[index] = attempts
+        if attempts <= len(LIVE_SCREEN_RETRY_DELAYS_S):
+            # 静态屏不会再来变化帧:保留这张最新图,按退避间隔自动重试,避免一次抖动永久失明。
+            delay = max(0.0, float(LIVE_SCREEN_RETRY_DELAYS_S[attempts - 1]))
+            self._retry_at[index] = time.monotonic() + delay
+            self._wake.set()
 
     def clear(self) -> None:
         """清空所有屏幕画面与摘要(前台进入隐私屏蔽/读不到当前窗口时),并让在途旧帧结果失效。"""
@@ -1174,6 +1210,10 @@ class LiveScreenFrameContext:
         self._failures.clear()
         self._retry_at.clear()
         self._pending.clear()
+        for task in list(self._inflight.values()):
+            if not task.done():
+                task.cancel()
+        self._inflight.clear()
         self._last_display = None
         self._wake.set()
 
@@ -1210,6 +1250,13 @@ class LiveScreenFrameContext:
             except (asyncio.CancelledError, Exception):
                 pass
         self._task = None
+        inflight = list(self._inflight.values())
+        for task in inflight:
+            if not task.done():
+                task.cancel()
+        if inflight:
+            await asyncio.gather(*inflight, return_exceptions=True)
+        self._inflight.clear()
         self._epoch += 1
         self._latest_images.clear()
         self._summaries.clear()

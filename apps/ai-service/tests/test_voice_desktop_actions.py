@@ -2273,6 +2273,10 @@ def test_live_screen_frame_context_publishes_completed_frame_while_newer_pending
         # 第一帧还在看图时,同一块屏又来了更新的一帧;旧帧完成时先补位,避免持续变化下摘要永远空白,
         # 随后继续分析更新帧并把它作为最终摘要。
         await ctx.submit("data:image/png;base64,BBB0", 0)
+        await asyncio.sleep(0.05)
+        # 同一块屏仍保持串行:旧帧没返回前不会同时再开第二个同类视觉调用。
+        assert not second_entered.is_set()
+        assert analyzed_tags == ["AAA0"]
         release_first.set()
         await asyncio.wait_for(second_entered.wait(), timeout=1.0)
         interim_summary = ctx.summary()
@@ -2468,6 +2472,48 @@ def test_live_screen_frame_context_combines_displays(monkeypatch) -> None:
     ok0, ok1, summary, stats = asyncio.run(run())
     assert ok0 is True and ok1 is True
     assert summary == "第1块屏：画面AAA0；第2块屏：画面AAA1"
+    assert stats == (2, 2)
+
+
+def test_live_screen_frame_context_analyzes_displays_concurrently(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    first_started = asyncio.Event()
+    release_first = asyncio.Event()
+    second_done = asyncio.Event()
+
+    async def fake_vision(arguments: dict) -> dict:
+        tag = str(arguments.get("image_url", ""))[-4:]
+        if tag == "AAA0":
+            first_started.set()
+            await release_first.wait()
+            return {"ok": True, "analysis": "慢屏"}
+        second_done.set()
+        return {"ok": True, "analysis": "快屏"}
+
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+
+    async def run() -> tuple[str, str, tuple[int, int]]:
+        ctx = voice_desktop_actions.LiveScreenFrameContext(_USER)
+        await ctx.submit("data:image/png;base64,AAA0", 0)
+        await asyncio.wait_for(first_started.wait(), timeout=1.0)
+        # 第1块屏的视觉调用还没返回时,第2块屏的新帧必须立刻并行分析,不能排队等第1块屏。
+        await ctx.submit("data:image/png;base64,BBB1", 1)
+        await asyncio.wait_for(second_done.wait(), timeout=1.0)
+        before = ctx.summary()
+        release_first.set()
+        for _ in range(100):
+            if "慢屏" in ctx.summary():
+                break
+            await asyncio.sleep(0.01)
+        after = ctx.summary()
+        stats = ctx.stats
+        await ctx.close()
+        return before, after, stats
+
+    before, after, stats = asyncio.run(run())
+    assert before == "第2块屏：快屏"
+    assert after == "第1块屏：慢屏；第2块屏：快屏"
     assert stats == (2, 2)
 
 

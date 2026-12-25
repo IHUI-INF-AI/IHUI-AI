@@ -1144,6 +1144,13 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **测试**:Web 隔离切片两文件 → **28 passed**(新增断线自动重连并恢复看屏/保留对话文本、三次重连失败后可手动重开、等待重连期间 stop 取消不再建连);共享 api-client 隔离 → **9 passed**(新增 `watch_start` 仅在 open 连接发送);AI 服务隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_desktop_actions.py` → **85 passed, 1 warning**(新增 `watch_start` 恢复看屏且不触发聊天、屏幕不可读时回报禁用),2 个相关 Python 文件 `py_compile` 通过。
 - **边界(如实说明)**:重连由 FakeSocket 与短退避单测覆盖,未做真实浏览器断网/代理黑洞 E2E;重连会建立服务端新会话(对话上下文由新会话重建,不恢复未完成音频缓冲);无界面布局变更、无新截图。
 
+### 9.06 官方 Skydive 对齐第五十五批:多屏连续看屏并发看图(平台独占:ai-service)
+
+- **真实缺陷**:`LiveScreenFrameContext._analyze()` 是单循环串行调用视觉模型,两块屏同时有变化时第 2 块屏必须等第 1 块屏看完(单次视觉可能数秒到三十多秒),副屏摘要与用户追问都被慢屏拖住。这仍不是逐帧视频流,但属于“并发多帧/多屏理解”的可落地一步。
+- **实现**:把单循环拆成“按屏调度 + 每屏至多一个在途看图任务”:同一块屏仍保持串行并合并最新帧(旧帧完成时按既有单调代次补位/丢弃规则处理,不会并发重复看同一块屏),不同显示器则各自并发调用视觉模型、互不阻塞;`clear()`/显示器裁减/`close()` 会取消对应在途任务并由既有 epoch 守卫彻底作废旧结果。复用现有重试退避、隐私门控、摘要发布逻辑,未新增协议字段或视觉通道。
+- **测试**:新增 `test_live_screen_frame_context_analyzes_displays_concurrently`:第 1 块屏视觉调用挂起不返回时,第 2 块屏新帧先完成并产出摘要“第2块屏：快屏”,放行第 1 块屏后合并为“第1块屏：慢屏；第2块屏：快屏”、统计 `(2,2)`;原有旧帧补位用例增加断言“同屏旧帧未返回前不启动第二个视觉调用”,证明同屏仍严格串行。隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_desktop_actions.py` → **86 passed, 1 warning**,2 个相关 Python 文件 `py_compile` 通过。
+- **边界(如实说明)**:多屏并发只在单测用事件屏障验证,本机仅 1 块活动显示器未做双屏实时 E2E;同一屏仍是每 2.5 秒变化帧采样 + 串行最新帧分析,不是逐帧视频流;屏幕高速变化时单屏摘要仍可能滞后;无界面变更、无新截图。
+
 ## 9. 验证
 
 ```powershell
