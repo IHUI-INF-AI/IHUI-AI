@@ -5521,6 +5521,11 @@ def _word_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         "EVEN_PAGE": "even_page",
         "ODD_PAGE": "odd_page",
     }
+    odd_and_even_pages = False
+    try:
+        odd_and_even_pages = bool(doc.settings.odd_and_even_pages_header_footer)
+    except Exception:  # noqa: BLE001
+        odd_and_even_pages = False
     for section_index, section in enumerate(doc.sections):
         width_cm = section_cm(section.page_width)
         height_cm = section_cm(section.page_height)
@@ -5551,6 +5556,15 @@ def _word_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             except Exception:  # noqa: BLE001
                 first_page_header_text = ""
                 first_page_footer_text = ""
+        even_page_header_text = ""
+        even_page_footer_text = ""
+        if odd_and_even_pages:
+            try:
+                even_page_header_text = _word_story_text(section.even_page_header)
+                even_page_footer_text = _word_story_text(section.even_page_footer)
+            except Exception:  # noqa: BLE001
+                even_page_header_text = ""
+                even_page_footer_text = ""
         sections_out.append(
             {
                 "section": section_index + 1,
@@ -5578,6 +5592,8 @@ def _word_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 "different_first_page": different_first_page,
                 "first_page_header_text": first_page_header_text,
                 "first_page_footer_text": first_page_footer_text,
+                "even_page_header_text": even_page_header_text,
+                "even_page_footer_text": even_page_footer_text,
                 "header_linked_to_previous": header_linked,
                 "footer_linked_to_previous": footer_linked,
                 "text_columns": word_section_text_columns(section),
@@ -5612,6 +5628,7 @@ def _word_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         char_count=chars,
         truncated=truncated,
         section_count=len(doc.sections),
+        odd_and_even_pages=odd_and_even_pages,
         sections=sections_out,
     )
 
@@ -7613,6 +7630,48 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 )
             if first_page_texts_provided and different_first_page is None:
                 different_first_page = True
+            odd_and_even_pages: bool | None = None
+            if "odd_and_even_pages" in raw_op and raw_op.get("odd_and_even_pages") is not None:
+                if not isinstance(raw_op.get("odd_and_even_pages"), bool):
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 odd_and_even_pages 必须是布尔值",
+                        operation=op_index,
+                    )
+                odd_and_even_pages = bool(raw_op.get("odd_and_even_pages"))
+            even_page_header_text: str | None = None
+            if "even_page_header_text" in raw_op:
+                even_page_header_text = _as_text(raw_op.get("even_page_header_text"))
+                if len(even_page_header_text) > 500:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 even_page_header_text 不能超过 500 字",
+                        operation=op_index,
+                    )
+            even_page_footer_text: str | None = None
+            if "even_page_footer_text" in raw_op:
+                even_page_footer_text = _as_text(raw_op.get("even_page_footer_text"))
+                if len(even_page_footer_text) > 500:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 even_page_footer_text 不能超过 500 字",
+                        operation=op_index,
+                    )
+            even_page_texts_provided = (
+                "even_page_header_text" in raw_op or "even_page_footer_text" in raw_op
+            )
+            if even_page_texts_provided and odd_and_even_pages is False:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 关闭 odd_and_even_pages 时不能设置偶数页页眉页脚",
+                    operation=op_index,
+                )
+            if even_page_texts_provided and odd_and_even_pages is None:
+                odd_and_even_pages = True
             page_number = raw_op.get("page_number", False)
             if not isinstance(page_number, bool):
                 return _error(
@@ -7721,6 +7780,8 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 and "footer_text" not in raw_op
                 and different_first_page is None
                 and not first_page_texts_provided
+                and odd_and_even_pages is None
+                and not even_page_texts_provided
                 and not page_number
                 and not page_number_format_set
                 and not page_number_start_set
@@ -7782,6 +7843,8 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     para.alignment = align
 
             updated_sections = 0
+            if odd_and_even_pages is not None:
+                doc.settings.odd_and_even_pages_header_footer = odd_and_even_pages
             for section in target_sections:
                 if paper is not None:
                     is_landscape = (
@@ -7847,6 +7910,18 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     except Exception:  # noqa: BLE001
                         pass
                     set_story_text(section.first_page_footer, first_page_footer_text or "")
+                if "even_page_header_text" in raw_op:
+                    try:
+                        section.even_page_header.is_linked_to_previous = False
+                    except Exception:  # noqa: BLE001
+                        pass
+                    set_story_text(section.even_page_header, even_page_header_text or "")
+                if "even_page_footer_text" in raw_op:
+                    try:
+                        section.even_page_footer.is_linked_to_previous = False
+                    except Exception:  # noqa: BLE001
+                        pass
+                    set_story_text(section.even_page_footer, even_page_footer_text or "")
                 if page_number_format_set or page_number_start_set:
                     sect_pr = section._sectPr
                     pg_num = sect_pr.find(qn("w:pgNumType"))
@@ -12382,7 +12457,7 @@ def _word_read_tool() -> MCPTool:
     return MCPTool(
         name=WORD_READ_TOOL,
         description=(
-            "读取 Word(.docx) 的段落、样式、表格、文档属性（标题/主题/作者/关键词/说明/分类/语言/版本/最后修改人）和正文，内联图片返回宽高与裁剪 crop（四边百分比），以及每节页面设置（纸张、方向、页宽页高、页边距、页眉页脚与链接状态、首页不同开关与首页页眉页脚文本、页码格式与起始页码、分栏）；用于按公司模板改合同/报告。"
+            "读取 Word(.docx) 的段落、样式、表格、文档属性（标题/主题/作者/关键词/说明/分类/语言/版本/最后修改人）和正文，内联图片返回宽高与裁剪 crop（四边百分比），以及每节页面设置（纸张、方向、页宽页高、页边距、页眉页脚与链接状态、首页不同开关与首页页眉页脚文本、奇偶页不同开关与偶数页页眉页脚文本、页码格式与起始页码、分栏）；用于按公司模板改合同/报告。"
             "只读，不需要审批；不处理 .doc 旧格式。"
         ),
         input_schema={
@@ -12416,7 +12491,7 @@ def _word_edit_tool() -> MCPTool:
             "set_table_cell_borders（设置单元格四边边框：borders 对象按 top/left/bottom/right 指定，样式 single/double/dashed/dotted/thick 或 none，size 磅 0.25-6，color 十六进制）/ "
             "insert_page_break（插入分页符，可用 index 指定插在对应非空段落之前，缺省追加末尾）/ "
             "set_document_properties（文档属性：title/subject/author/keywords/description/category/language/version/last_modified_by，空值可清除）/ "
-            "set_page_setup（纸张 A4/A3/A5/B5/Letter、横向/纵向、页边距、页眉页脚文本、首页不同 different_first_page 与首页页眉页脚文本 first_page_header_text/first_page_footer_text、{page}/{pages} 页码域、页码格式 page_number_format 支持 decimal/lower_roman/upper_roman/lower_letter/upper_letter/auto、起始页码 page_number_start 1-9999 或 auto）/ "
+            "set_page_setup（纸张 A4/A3/A5/B5/Letter、横向/纵向、页边距、页眉页脚文本、首页不同 different_first_page 与首页页眉页脚文本 first_page_header_text/first_page_footer_text、奇偶页不同 odd_and_even_pages 与偶数页页眉页脚文本 even_page_header_text/even_page_footer_text、{page}/{pages} 页码域、页码格式 page_number_format 支持 decimal/lower_roman/upper_roman/lower_letter/upper_letter/auto、起始页码 page_number_start 1-9999 或 auto）/ "
             "set_section_columns（分栏：columns 1-6、spacing_cm 栏间距 0-10、separator 分隔线，可用 section 指定节）/ "
             "insert_section_break（插入分节符，可用 index 指定插在对应非空段落之前，缺省追加末尾；start_type 支持 continuous/next_page/even_page/odd_page，默认 next_page）；"
             "段落 index 只数非空段落，操作按顺序逐个生效。"
