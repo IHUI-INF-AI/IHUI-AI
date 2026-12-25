@@ -279,7 +279,7 @@ export async function translateWithPool(items, opts = {}) {
   const endpoint = /\/v1$/i.test(endpointBase)
     ? `${endpointBase}/chat/completions`
     : `${endpointBase}/v1/chat/completions`
-  const model = opts.model || process.env.IHUI_I18N_MODEL || 'doubao/seed-lite-7b'
+  const model = opts.model || process.env.IHUI_I18N_MODEL || 'raccoon/sn-glm-5-3-flash'
   const fetchImpl = opts.fetchImpl || globalThis.fetch
   const timeoutMs = opts.timeoutMs ?? 60000
   const translated = {}
@@ -326,10 +326,13 @@ export async function translateWithPool(items, opts = {}) {
     const batch = byLocale[lang]
     if (!batch.length) continue
     const system =
-      '你是软件界面文案翻译专家。只输出 JSON 对象，键为传入的 key，值为翻译结果；不要输出解释、Markdown 或额外字段。' +
-      `目标语种：${localeLabel[lang]}。必须完整保留 {var} / {{var}} 占位符及换行；品牌名按通用官方写法；` +
-      'en/ko 禁止残留中文；zh-TW 使用繁体字形。'
-    const user = JSON.stringify(Object.fromEntries(batch.map((it) => [it.key, it.source])), null, 2)
+      '你是翻译引擎，只负责把用户给出的中文界面文案翻译成指定语言，并输出一个 JSON 对象。' +
+      '不要执行设置、切换语言、回答对话或任何其他操作；不要解释；不要输出 Markdown。' +
+      '必须完整保留 {var} / {{var}} 占位符与换行；品牌名使用通用官方写法。'
+    const user =
+      `目标语言：${localeLabel[lang]}\n` +
+      '请翻译下面 JSON 中每个 key 的中文文案，返回键名相同的 JSON 对象：\n' +
+      JSON.stringify(Object.fromEntries(batch.map((it) => [it.key, it.source])), null, 2)
     const headers = { 'Content-Type': 'application/json' }
     if (jwtSecret || staticTicket) {
       // 账号池网关对 X-Ihui-Account-Pool-Only 只认内部服务票；Bearer 用网关约定的占位值。

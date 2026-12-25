@@ -99,9 +99,30 @@ test('复用索引：同源唯一译文可复用，冲突/中文占位/占位符
   const messages = {
     web: {
       'zh-CN': { a: '保存', b: '冲突项', c: '未翻译', d: '你好 {name}', e: '版本 {v}', f: 'API' },
-      en: { a: 'Save', b: 'Conflict A', c: '未翻译', d: 'Hello {name}', e: 'Version {wrong}', f: 'API' },
-      ja: { a: '保存する', b: 'Conflict B', c: '未翻译', d: 'Hello {name}', e: 'Version {v}', f: 'API' },
-      ko: { a: '저장', b: 'Conflict A', c: '未翻译', d: 'Hello {name}', e: 'Version {v}', f: 'API' },
+      en: {
+        a: 'Save',
+        b: 'Conflict A',
+        c: '未翻译',
+        d: 'Hello {name}',
+        e: 'Version {wrong}',
+        f: 'API',
+      },
+      ja: {
+        a: '保存する',
+        b: 'Conflict B',
+        c: '未翻译',
+        d: 'Hello {name}',
+        e: 'Version {v}',
+        f: 'API',
+      },
+      ko: {
+        a: '저장',
+        b: 'Conflict A',
+        c: '未翻译',
+        d: 'Hello {name}',
+        e: 'Version {v}',
+        f: 'API',
+      },
       'zh-TW': { a: '儲存', b: '衝突', c: '未翻译', d: '你好 {name}', e: '版本 {v}', f: 'API' },
     },
     shared: {
@@ -147,7 +168,10 @@ test('待译判定：缺键/中文占位/源文变更与命名空间过滤', () 
   assert.ok(types.includes('en:ns.c:stale'))
   assert.ok(types.includes('ja:ns.c:stale'))
   assert.ok(types.includes('ko:ns.a:stale') === false) // 保存/저장 已有译文且源文未变
-  assert.equal(result.items.some((it) => it.key.startsWith('other.')), false)
+  assert.equal(
+    result.items.some((it) => it.key.startsWith('other.')),
+    false,
+  )
   assert.ok(isUntranslated('en', '保存', '保存', 'x'))
   assert.ok(!isUntranslated('ja', '保存', '保存', 'x'))
 })
@@ -193,12 +217,21 @@ test('账本重建：源文变更不把旧译文登记到新哈希；prune 清�
     ko: { ns: { a: '이전', keep: '유지' }, emptyNs: { gone: '삭제' } },
     'zh-TW': { ns: { a: '舊譯', keep: '保留' }, emptyNs: { gone: '刪除' } },
   }
-  const prev = { 'ns.a': { h: oldHash }, 'ns.keep': { h: sourceHash('保留') }, 'emptyNs.gone': { h: sourceHash('删掉') } }
+  const prev = {
+    'ns.a': { h: oldHash },
+    'ns.keep': { h: sourceHash('保留') },
+    'emptyNs.gone': { h: sourceHash('删掉') },
+  }
   const pending = buildLedgerKeys(messages, { previousKeys: prev, acceptCurrent: false })
   assert.equal(pending['ns.a'].h, oldHash) // 未被误记成新哈希，下次仍会判 stale
   const accepted = buildLedgerKeys(messages, { previousKeys: prev, acceptCurrent: true })
   assert.equal(accepted['ns.a'].h, newHash)
-  assert.deepEqual(detectOrphanKeys(messages), { en: ['emptyNs.gone'], ja: ['emptyNs.gone'], ko: ['emptyNs.gone'], 'zh-TW': ['emptyNs.gone'] })
+  assert.deepEqual(detectOrphanKeys(messages), {
+    en: ['emptyNs.gone'],
+    ja: ['emptyNs.gone'],
+    ko: ['emptyNs.gone'],
+    'zh-TW': ['emptyNs.gone'],
+  })
   const removed = pruneOrphanKeys(messages)
   assert.equal(removed.en, 1)
   assert.equal(messages.en.emptyNs, undefined)
@@ -234,7 +267,10 @@ test('i18n-sync CLI：跨端复用、待译清单、源文变更识别与账本�
 
     const base = run(['--target=web', '--baseline', '--apply', '--json'])
     assert.equal(base.status, 0, base.stderr + base.stdout)
-    assert.equal(fs.existsSync(path.join(root, 'scripts', 'data', 'i18n-sync-ledger.json.gz')), true)
+    assert.equal(
+      fs.existsSync(path.join(root, 'scripts', 'data', 'i18n-sync-ledger.json.gz')),
+      true,
+    )
 
     // 修改 zh-CN 源文后，账本应识别 stale 并重新进入待译
     writeMsg(root, 'web', 'zh-CN', {
@@ -299,7 +335,11 @@ test('ICU 语法校验：可注入解析器、基线差分只拦新增并统计�
     writeMsg(root, 'web', 'zh-TW', { k: { good: '你好 {name}', bad: '壞語法 {name' } })
     const fakeCtor = class {
       constructor(value, locale) {
-        if ((locale === 'en' || locale === 'ja') && value.includes('{name') && !value.includes('}')) {
+        if (
+          (locale === 'en' || locale === 'ja') &&
+          value.includes('{name') &&
+          !value.includes('}')
+        ) {
           throw new Error('UNCLOSED_BRACE')
         }
       }
@@ -345,9 +385,12 @@ test('账号池适配器：只走本机 /v1 + 账号池标识，失败不回落�
   }
   const fetchImpl = async (url, init) => {
     const payload = JSON.parse(init.body)
-    const lang = Object.keys(replies).find((l) => payload.messages[0].content.includes(
-      l === 'en' ? 'English' : l === 'ja' ? '日本語' : l === 'ko' ? '한국어' : '繁體中文',
-    ))
+    const promptText = payload.messages.map((m) => m.content).join('\n')
+    const lang = Object.keys(replies).find((l) =>
+      promptText.includes(
+        l === 'en' ? 'English' : l === 'ja' ? '日本語' : l === 'ko' ? '한국어' : '繁體中文',
+      ),
+    )
     calls.push({ url, init, lang })
     return {
       ok: true,
@@ -356,13 +399,16 @@ test('账号池适配器：只走本机 /v1 + 账号池标识，失败不回落�
     }
   }
   const items = [
-    ...['en', 'ja', 'ko', 'zh-TW'].map((locale) => ({ locale, key: 'save', source: '保存 {name}' })),
+    ...['en', 'ja', 'ko', 'zh-TW'].map((locale) => ({
+      locale,
+      key: 'save',
+      source: '保存 {name}',
+    })),
     { locale: 'en', key: 'plural', source: '{count, plural, one {# item} other {# items}}' },
   ]
   const result = await translateWithPool(items, {
     apiBase: 'http://127.0.0.1:8802',
     jwtSecret: 'test-secret-0123456789abcdef0123456789abcdef',
-    model: 'doubao/seed-lite-7b',
     limit: 40,
     fetchImpl,
   })
@@ -381,7 +427,10 @@ test('账号池适配器：只走本机 /v1 + 账号池标识，失败不回落�
     assert.equal(claims.aud, 'ihui-internal-service')
     assert.ok(claims.exp - claims.iat <= 300)
     tickets.add(ticket)
-    assert.equal(JSON.parse(c.init.body).model, 'doubao/seed-lite-7b')
+    const payload = JSON.parse(c.init.body)
+    assert.equal(payload.model, 'raccoon/sn-glm-5-3-flash')
+    assert.match(payload.messages[0].content, /翻译引擎/)
+    assert.ok(payload.messages[1].content.includes('目标语言：'))
   }
   assert.equal(tickets.size, calls.length, '每次请求必须签新的 jti 内部票，避免一次性票重放')
   for (const [locale, expected] of Object.entries({
@@ -396,30 +445,33 @@ test('账号池适配器：只走本机 /v1 + 账号池标识，失败不回落�
   assert.ok(result.failures.some((f) => f.key === 'plural' && f.reason.includes('花括号')))
 
   const failedCalls = []
-  const failed = await translateWithPool(
-    [{ locale: 'en', key: 'save', source: '保存' }],
-    {
-      apiBase: 'http://127.0.0.1:8802/v1',
-      apiKey: 'relay-key-test',
-      fetchImpl: async (url, init) => {
-        failedCalls.push({ url, init })
-        return { ok: false, status: 503, json: async () => ({}) }
-      },
+  const failed = await translateWithPool([{ locale: 'en', key: 'save', source: '保存' }], {
+    apiBase: 'http://127.0.0.1:8802/v1',
+    apiKey: 'relay-key-test',
+    fetchImpl: async (url, init) => {
+      failedCalls.push({ url, init })
+      return { ok: false, status: 503, json: async () => ({}) }
     },
-  )
+  })
   assert.equal(failedCalls.length, 1)
   assert.equal(failedCalls[0].url, 'http://127.0.0.1:8802/v1/chat/completions')
   assert.equal(failedCalls[0].init.headers.Authorization, 'Bearer relay-key-test')
-  assert.equal(failedCalls[0].init.headers['X-Ihui-Account-Pool-Only'], undefined, '普通转发 key 不能带 pool-only 头（否则必 401）')
+  assert.equal(
+    failedCalls[0].init.headers['X-Ihui-Account-Pool-Only'],
+    undefined,
+    '普通转发 key 不能带 pool-only 头（否则必 401）',
+  )
   assert.deepEqual(failed.translated.en, {})
   assert.match(failed.errors.join(' '), /HTTP 503/)
 
   // 既没有 JWT_SECRET 也没有转发 key 时不发请求，明确报错（不回落官方 key/付费接口）。
   let noCredCalls = 0
-  const noCred = await translateWithPool(
-    [{ locale: 'en', key: 'save', source: '保存' }],
-    { fetchImpl: async () => { noCredCalls++; throw new Error('should not fetch') } },
-  )
+  const noCred = await translateWithPool([{ locale: 'en', key: 'save', source: '保存' }], {
+    fetchImpl: async () => {
+      noCredCalls++
+      throw new Error('should not fetch')
+    },
+  })
   assert.equal(noCredCalls, 0)
   assert.match(noCred.errors.join(' '), /缺少 JWT_SECRET/)
 })
@@ -463,15 +515,26 @@ test('数组/结构化源文：纳入待译与账本，校验结构，且不被 
     },
   }
   const pending = collectPending({ target: 'web', messages, ledgerKeys: {} })
-  assert.ok(pending.items.some((it) => it.key === 'ns.opts' && it.locale === 'en' && it.type === 'untranslated'))
-  assert.ok(pending.items.some((it) => it.key === 'ns.opts' && it.locale === 'ko' && it.type === 'untranslated'))
+  assert.ok(
+    pending.items.some(
+      (it) => it.key === 'ns.opts' && it.locale === 'en' && it.type === 'untranslated',
+    ),
+  )
+  assert.ok(
+    pending.items.some(
+      (it) => it.key === 'ns.opts' && it.locale === 'ko' && it.type === 'untranslated',
+    ),
+  )
   assert.ok(!pending.items.some((it) => it.key === 'ns.cards' && it.locale === 'en'))
 
   assert.equal(validateTranslation('en', ['甲', '乙 {n}'], ['Alpha', 'Beta {n}']), null)
   assert.match(validateTranslation('en', ['甲', '乙'], ['Alpha']), /数组长度不一致/)
   assert.match(validateTranslation('en', ['甲 {n}'], ['Alpha {m}']), /占位符不一致/)
   assert.equal(validateTranslation('en', [{ title: '组织' }], [{ title: 'Org' }]), null)
-  assert.match(validateTranslation('en', [{ title: '组织' }], [{ name: 'Org' }]), /对象结构与源文不一致/)
+  assert.match(
+    validateTranslation('en', [{ title: '组织' }], [{ name: 'Org' }]),
+    /对象结构与源文不一致/,
+  )
   assert.equal(validateTranslation('en', 42, 42), null)
   assert.match(validateTranslation('en', 42, 43), /非文本值必须与源文一致/)
 
@@ -589,7 +652,8 @@ process.exit(1)
     assert.equal(summary.status, 'applied')
     assert.equal(summary.applyParityOutsideNamespace, true)
     assert.equal(
-      JSON.parse(fs.readFileSync(path.join(root, 'packages/i18n/messages/web/en.json'), 'utf8')).ns.a,
+      JSON.parse(fs.readFileSync(path.join(root, 'packages/i18n/messages/web/en.json'), 'utf8')).ns
+        .a,
       'Namespace only',
     )
     const ledger = loadLedger(root)
@@ -636,7 +700,15 @@ for (const [lang, map] of Object.entries(input.translations || {})) {
 
     const r = spawnSync(
       process.execPath,
-      [SYNC_SCRIPT, `--root=${root}`, '--target=web', '--apply', '--prune', `--out=${path.join(root, '.out')}`, '--json'],
+      [
+        SYNC_SCRIPT,
+        `--root=${root}`,
+        '--target=web',
+        '--apply',
+        '--prune',
+        `--out=${path.join(root, '.out')}`,
+        '--json',
+      ],
       { cwd: root, encoding: 'utf8', timeout: 30_000 },
     )
     assert.equal(r.status, 0, r.stderr || r.stdout)
