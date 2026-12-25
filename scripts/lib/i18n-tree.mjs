@@ -112,3 +112,28 @@ export function mergeMessages(base, over) {
 export function loadLocaleJson(msgDir, lang) {
   return readJsonFile(join(msgDir, `${lang}.json`))
 }
+
+/** 按点号路径删除叶子值；删除后若父级对象变空则一并回收，避免留下空壳命名空间。 */
+export function deleteNested(obj, dotPath) {
+  const keys = dotPath.split('.')
+  const stack = []
+  let cur = obj
+  for (let i = 0; i < keys.length - 1; i++) {
+    if (!cur || typeof cur !== 'object' || !(keys[i] in cur)) return false
+    stack.push([cur, keys[i]])
+    cur = cur[keys[i]]
+  }
+  const leaf = keys[keys.length - 1]
+  if (!cur || typeof cur !== 'object' || !(leaf in cur)) return false
+  delete cur[leaf]
+  for (let i = stack.length - 1; i >= 0; i--) {
+    const [parent, key] = stack[i]
+    const value = parent[key]
+    if (value && typeof value === 'object' && Object.keys(value).length === 0) {
+      delete parent[key]
+    } else {
+      break
+    }
+  }
+  return true
+}

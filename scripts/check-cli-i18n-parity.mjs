@@ -20,6 +20,7 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, join } from 'node:path'
 import { requireWorktreeFace } from './lib/face-reader.mjs'
+import { isI18nCommitTier, announceI18nCommitTierDeferred } from './lib/i18n-commit-tier.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const CLI_I18N_DIR = join(root, 'packages/i18n/messages/cli')
@@ -108,7 +109,13 @@ async function main() {
 // §22d:CLI 直接执行才跑主流程;镜像测试 import 判据函数时不得有副作用
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 
-if (isDirectRun) requireWorktreeFace()
+if (isDirectRun) {
+  if (isI18nCommitTier()) {
+    announceI18nCommitTierDeferred('check-cli-i18n-parity')
+    process.exit(0)
+  }
+  requireWorktreeFace()
+}
 
 if (isDirectRun) {
   main().catch((e) => {
