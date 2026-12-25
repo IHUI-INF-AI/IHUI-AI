@@ -10,6 +10,7 @@ import { chatElementPacks } from '@ihui/database'
 import { createWorker, QUEUE_NAMES, type AICallbackJobData, type Job } from '../plugins/queue.js'
 import { db } from '../db/index.js'
 import { createMessage, findMessageById, updateMessage } from '../db/chat-queries.js'
+import { isUuidString } from '../utils/uuid.js'
 import { consumeElementPackFrames } from '../db/element-pack-queries.js'
 import { resolveAiCost } from '../plugins/ai-cost.js'
 import { attachUsageCostSnapshot } from '../services/usage-cost-snapshot.js'
@@ -213,9 +214,14 @@ export function startAiCallbackWorker(server: FastifyInstance): Worker {
       }
 
       if (!savedMessage) {
-        // 直接创建新的 assistant 消息
+        // 直接创建新的 assistant 消息。
+        // 客户端（Web / RN 同契约）用 UUID 作为本轮助手占位 messageId；update 没命中说明
+        // 该行尚未存在，create 时沿用同一个 UUID，后续 regenerate / 版本族按它查根才对得上
+        // （旧客户端传非 UUID 或未传 ⇒ 不写 id，仍由 DB 生成，存量形态不变）。
         try {
+          const clientMessageId = isUuidString(messageId) ? messageId : undefined
           savedMessage = await createMessage({
+            ...(clientMessageId ? { id: clientMessageId } : {}),
             conversationId,
             role: 'assistant',
             content,
@@ -225,7 +231,7 @@ export function startAiCallbackWorker(server: FastifyInstance): Worker {
             userMessageId,
             // 票59(3/3):regenerate 的新回复以 sibling 身份入族(坐标缺省 = 普通消息,
             // Drizzle 落列默认 null,与存量行为逐字一致)。update 路径不接坐标:
-            // regenerate 流的占位 messageId 是前端 UUID,DB 里不存在,必走本分支。
+            // 该行未存在，必走本分支。
             parentMessageId,
             siblingIndex,
             metadata: {

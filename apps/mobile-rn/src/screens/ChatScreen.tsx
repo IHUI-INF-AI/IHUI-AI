@@ -90,6 +90,7 @@ import {
   claimShareFirstReward,
   compactConversation,
   createChatSessionHandoff,
+  createConversation,
   deleteAgent,
   deleteConversation,
   fetchChatModels,
@@ -156,6 +157,7 @@ import { apiFailureToText, logger, toFriendlyOr, UPLOAD_DOCUMENT_MIMES } from '@
 import { FALLBACK_MODELS as SHARED_FALLBACK_MODELS, toUserFriendlyMessage } from '@ihui/shared'
 // 按子路径取:RN 的 vitest 把 `@ihui/shared/utils` 父别名指向测试替身, 父入口取不到本模块
 import { resolveEffectiveContextLimit } from '@ihui/shared/utils/context-window-tiers'
+import { createUuidV4 } from '@ihui/shared/utils/client-id'
 import { isMaxTokensTruncatedFinishReason } from '@ihui/shared/utils/finish-reason'
 import { formatZhihui } from '@ihui/shared/utils/format'
 import { publicModelLabel } from '@ihui/shared/model-vendor'
@@ -1227,7 +1229,6 @@ export function ChatScreen() {
   // G-248 R2:本轮帧级 traceId。`undefined` = 本轮没见过,这一态不得折成空串
   // (与 api-client 错误上报体同纪律:没见过就不写这个键)。
   const roundTraceIdRef = useRef<string | undefined>(undefined)
-  const idCounter = useRef(0)
   const listRef = useRef<FlatList<ChatMessage> | null>(null)
   // ── 多端一致聊天滚动淡出 ──
   // 消息 FlatList 由跨端包 @ihui/rn-app 内部创建(web/小程序共同消费,本票禁改),RN 侧只经
@@ -1259,7 +1260,9 @@ export function ChatScreen() {
   const qrCodeViewRef = useRef<View | null>(null)
   // 消息气泡节点 Map(长按截图用,id → 原生节点)
   const messageRefs = useRef<Map<string, View | null>>(new Map())
-  const nextId = (): string => `msg-${++idCounter.current}`
+  // 端侧消息 ID 用严格 UUID：既要传给网关落库（userMessageId/messageId），
+  // 也要在重新生成时充当服务端消息主键（regenerateConversation 按 UUID 查行）。
+  const nextId = (): string => createUuidV4()
   const nextMaterialCardId = (): string => `card-${++materialCardIdCounter.current}`
 
   // FloatBox 浮层提示状态(替代单按钮原生 Alert 的非阻塞反馈)
@@ -1945,6 +1948,20 @@ export function ChatScreen() {
     const roundContextCapacity =
       normalizeContextLength(models.find((m) => m.id === roundModel)?.context_length) ??
       getModelContextCapacity(roundModel)
+    // 新会话首条发送先建服务端会话（对齐 Web send-message.ts）：之后的消息才带 conversationId
+    // 落库，重新生成才有版本族根可挂；创建失败不阻断发送，退化为旧文本流（错误由流本身呈现）。
+    let roundConversationId = conversationId
+    if (!regenerateVersion && !roundConversationId) {
+      try {
+        const created = await createConversation({ model: roundModel })
+        if (created.success && created.data?.conversation?.id) {
+          roundConversationId = created.data.conversation.id
+          setConversationId(roundConversationId)
+        }
+      } catch {
+        // 网络失败沿用旧本地新聊链路，不把建会话失败当成发送失败
+      }
+    }
     await streamChat({
       model: roundModel,
       // 显式声明:平台行也发 platform,服务端据此跳过按 id 的号池反查。
@@ -1991,11 +2008,19 @@ export function ChatScreen() {
         mode: 'build',
         ...(mergedSystemPrompt ? { systemPrompt: mergedSystemPrompt } : {}),
       },
-      ...(conversationId
+      ...(roundConversationId
         ? {
             metadata: {
-              conversationId,
+              conversationId: roundConversationId,
               messageId: aiMsg.id,
+              // 与 Web send-message.ts 同契约：用户消息带 UUID 提前落库（顺序屏障），
+              // 助手回调沿用同一个 messageId 落成同一条行，重新生成才能按它查族根。
+              ...(userMsg
+                ? {
+                    userMessageId: userMsg.id,
+                    userMessageContent: text,
+                  }
+                : {}),
               ...(regenerateVersion
                 ? {
                     parentMessageId: regenerateVersion.rootId,

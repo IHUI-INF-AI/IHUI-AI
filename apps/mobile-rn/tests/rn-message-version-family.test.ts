@@ -96,5 +96,16 @@ describe('RN 消息版本族 · 接线与跨端同源', () => {
       expect(j.ai?.messageVersion?.regenerateFailed).toBeTruthy()
     }
   })
+
+  it('⑦ 新会话首条发送先建服务端会话、消息 ID 用 UUID、metadata 带用户消息屏障', () => {
+    expect(SCREEN).toContain('createConversation,')
+    expect(SCREEN).toContain('await createConversation({ model: roundModel })')
+    expect(SCREEN).toContain('setConversationId(roundConversationId)')
+    expect(SCREEN).toContain('const nextId = (): string => createUuidV4()')
+    expect(SCREEN).not.toContain('msg-${++idCounter.current}')
+    expect(SCREEN).toContain('userMessageId: userMsg.id,')
+    expect(SCREEN).toContain('userMessageContent: text,')
+    expect(SCREEN).toContain("from '@ihui/shared/utils/client-id'")
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

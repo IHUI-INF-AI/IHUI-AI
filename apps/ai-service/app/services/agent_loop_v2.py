@@ -8930,7 +8930,11 @@ class AgentLoopV2:
         )
         return [*tool_calls, *appended]
 
-    def _maybe_multi_action_nudge(self, iteration: int) -> str | None:
+    def _maybe_multi_action_nudge(
+        self,
+        iteration: int,
+        tools_schema: list[dict[str, Any]] | None = None,
+    ) -> str | None:
         """完成分支的补步判据:多动作目标 + 去重后成功动作不足两个 + 还有轮次。"""
         if self._multi_action_nudges >= 2:
             return None
@@ -8949,13 +8953,26 @@ class AgentLoopV2:
         )
         from ..core.tool_name_sets import FILE_WRITE_TOOLS
 
+        # 写动作判据必须贴合本轮真实工具面(2026-12-25 P23):BFCL 工作流题只提供
+        # clone_repo/create_a_docker_file/... 这类领域工具,和 FILE_WRITE_TOOLS
+        # 没有交集;若仍按内置写工具名数“写操作=0”,五个目标工具都执行完还会被
+        # 反复催办并重复调用。工具面里没有任何内置写工具时,不启用写动作缺口判据。
+        write_tools: frozenset[str] = FILE_WRITE_TOOLS
+        if tools_schema is not None:
+            available = {str(name).lower() for name in tool_names_of(tools_schema)}
+            write_tools = (
+                FILE_WRITE_TOOLS
+                if available & FILE_WRITE_TOOLS
+                else frozenset()
+            )
+
         # 目录删除硬判据(2026-12-12):用户明确说“删掉文件并把目录也删掉”时,
         # 不管动作分句怎么切,只要工具面有 rmdir 而成功动作里没有 rmdir,就不许
         # 收尾。BFCL case38 实测模型做完 rm 后自称“工具预算用尽”,连续三次都
         # 漏掉 rmdir;这条不依赖 is_multi_action_goal 的分句判定。
         executed_names = {name for name, _fingerprint in actions}
         if (
-            "rmdir" in FILE_WRITE_TOOLS
+            "rmdir" in write_tools
             and requires_directory_removal(goal)
             and "rmdir" not in executed_names
         ):
@@ -8966,9 +8983,7 @@ class AgentLoopV2:
                 "`rmdir` 删除它；如果目录非空或没有权限，明确说出卡在哪一步。"
             )
 
-        return build_completion_nudge(
-            goal, actions, write_tools=FILE_WRITE_TOOLS
-        )
+        return build_completion_nudge(goal, actions, write_tools=write_tools)
 
     @staticmethod
     def _goal_explicitly_forbids_tools(goal: str) -> bool:
@@ -13648,7 +13663,7 @@ class AgentLoopV2:
                     # 只完成一步就收尾时,不立刻记 completed;把已经写进历史的这半段
                     # 答复留在上下文里,补一条 user 提示要求继续,最多两次。补步轮
                     # 仍受 max_iterations 约束,不会把正常短回答拖成无限循环。
-                    _multi_nudge = self._maybe_multi_action_nudge(i)
+                    _multi_nudge = self._maybe_multi_action_nudge(i, tools_schema)
                     if _multi_nudge is not None:
                         messages.append({"role": "user", "content": _multi_nudge})
                         self._multi_action_nudges += 1

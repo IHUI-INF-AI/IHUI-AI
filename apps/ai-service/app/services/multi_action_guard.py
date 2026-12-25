@@ -52,7 +52,9 @@ _EN_ACTION_VERB = re.compile(
     r"go|navigate|enter|"
     r"calculate|verify|validate|download|upload|parse|extract|delete|remove|move|"
     r"copy|create|make|mkdir|touch|sort|write|rename|rmdir|edit|append|replace|"
-    r"patch|save)\b",
+    r"patch|save|clone|analyse|analyze|update|add|commit|push|build|deploy|run|"
+    r"test|install|configure|checkout|merge|rebase|tag|release|generate|modify|"
+    r"apply|publish)\b",
     re.IGNORECASE,
 )
 
@@ -86,14 +88,39 @@ def _action_clause_count(text: str) -> int:
     return sum(1 for c in clauses if _ACTION_VERB.search(c) or _EN_ACTION_VERB.search(c))
 
 
+#: 显式编号步骤行：支持 `1.`、`1)`、`2.1 create...` 等常见写法；只认行首编号，
+#: 避免把正文里的版本号或小数当步骤。
+_NUMBERED_STEP_LINE = re.compile(
+    r"(?m)^\s*(?:step\s+)?\d+(?:\.\d+)*[\.\)、:：]\s*(\S.+?)\s*$", re.IGNORECASE
+)
+
+
+def _numbered_action_step_count(text: str) -> int:
+    """显式编号且含动作动词的步骤行数。
+
+    常见任务做法是用户列 `1. clone ... 2. analyse ... 3. commit/push` 这种
+    编号清单，不一定出现 `then/然后` 或中文逗号；旧判据因此返回单动作，
+    补步守卫整条不触发。这里只数带动作动词的编号行，不做步骤语义猜测。
+    """
+    steps = [match.group(1) for match in _NUMBERED_STEP_LINE.finditer(text or "")]
+    return sum(
+        1
+        for step in steps
+        if _ACTION_VERB.search(step) or _EN_ACTION_VERB.search(step)
+    )
+
+
 def required_action_count(goal: str) -> int:
     """目标显式要求的最低动作数,夹在 [2, 4]。
 
     为什么按"动作分句数"而不是"动作词数":同一分句里的两个动词("打开并查看")
     可能只是一件事;分句计数只数各处分别说要做的。上限 4 是防长目标把补步要求
-    抬到七八步,下限 2 与旧行为一致。
+    抬到七八步,下限 2 与旧行为一致。显式编号步骤清单同样计入动作分句数，
+    避免 `1. clone 2. analyse 3. create 4. push` 被当成单动作目标。
     """
-    return max(2, min(4, _action_clause_count(goal)))
+    clause_count = _action_clause_count(goal)
+    numbered_count = _numbered_action_step_count(goal)
+    return max(2, min(4, max(clause_count, numbered_count)))
 
 
 _WRITE_ACTION_VERB = re.compile(
@@ -144,6 +171,8 @@ def is_multi_action_goal(goal: str) -> bool:
     if len(text) < 4:
         return False
     if _DIRECTORY_WRITE_RE.search(text):
+        return True
+    if _numbered_action_step_count(text) >= 2:
         return True
     if not (_SEQUENTIAL.search(text) or _EN_SEQUENTIAL.search(text)):
         if _action_clause_count(text) < 2:
