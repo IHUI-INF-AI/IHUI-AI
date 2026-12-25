@@ -1450,10 +1450,22 @@ function normalizeGridRow(row: readonly string[] | undefined, colCount: number):
   return Array.from({ length: colCount }, (_, index) => row?.[index] ?? '')
 }
 
-function shiftFormulaReferences(
+interface FormulaCellRef {
+  /** 1 基行号 */
+  row: number
+  /** 0 基列号 */
+  col: number
+  absRow: boolean
+  absCol: boolean
+}
+
+/**
+ * 公式单元格引用的唯一扫描器：跳过字符串字面量与函数名，只在真正引用单元格时回调。
+ * 插入/删除行列的引用迁移与选区填充偏移共用这一份实现，避免两套正则各自漂移。
+ */
+function rewriteFormulaReferences(
   formula: string,
-  rowShift?: GridShift | null,
-  colShift?: GridShift | null,
+  transform: (ref: FormulaCellRef) => FormulaCellRef | '#REF!' | null,
 ): string {
   if (!formula.trim().startsWith('=')) return formula
   let result = ''
@@ -1482,30 +1494,22 @@ function shiftFormulaReferences(
       const match = /^(\$?)([A-Za-z]{1,3})(\$?)([1-9]\d*)/.exec(formula.slice(index))
       const nextChar = match ? (formula[index + match[0].length] ?? '') : ''
       if (match && nextChar !== '(' && !/[A-Za-z0-9_]/.test(nextChar)) {
-        let row = Number(match[4])
         let col = 0
         for (const letter of match[2]!.toUpperCase()) col = col * 26 + (letter.charCodeAt(0) - 64)
         col -= 1
-        let deleted = false
-        if (rowShift && !match[3]) {
-          if (rowShift.mode === 'insert') {
-            if (row >= rowShift.index) row += 1
-          } else if (row === rowShift.index) {
-            deleted = true
-          } else if (row > rowShift.index) {
-            row -= 1
-          }
+        const next = transform({
+          row: Number(match[4]),
+          col,
+          absRow: Boolean(match[3]),
+          absCol: Boolean(match[1]),
+        })
+        if (next === null) {
+          result += match[0]
+        } else if (next === '#REF!') {
+          result += '#REF!'
+        } else {
+          result += `${next.absCol ? '$' : ''}${xlsxColumnRef(next.col)}${next.absRow ? '$' : ''}${next.row}`
         }
-        if (!deleted && colShift && !match[1]) {
-          if (colShift.mode === 'insert') {
-            if (col >= colShift.index) col += 1
-          } else if (col === colShift.index) {
-            deleted = true
-          } else if (col > colShift.index) {
-            col -= 1
-          }
-        }
-        result += deleted ? '#REF!' : `${match[1]}${xlsxColumnRef(col)}${match[3]}${row}`
         index += match[0].length
         continue
       }
@@ -1514,6 +1518,51 @@ function shiftFormulaReferences(
     index += 1
   }
   return result
+}
+
+function shiftFormulaReferences(
+  formula: string,
+  rowShift?: GridShift | null,
+  colShift?: GridShift | null,
+): string {
+  return rewriteFormulaReferences(formula, (ref) => {
+    let row = ref.row
+    let col = ref.col
+    let deleted = false
+    if (rowShift && !ref.absRow) {
+      if (rowShift.mode === 'insert') {
+        if (row >= rowShift.index) row += 1
+      } else if (row === rowShift.index) {
+        deleted = true
+      } else if (row > rowShift.index) {
+        row -= 1
+      }
+    }
+    if (!deleted && colShift && !ref.absCol) {
+      if (colShift.mode === 'insert') {
+        if (col >= colShift.index) col += 1
+      } else if (col === colShift.index) {
+        deleted = true
+      } else if (col > colShift.index) {
+        col -= 1
+      }
+    }
+    return deleted ? '#REF!' : { row, col, absRow: ref.absRow, absCol: ref.absCol }
+  })
+}
+
+/**
+ * 选区填充用：把公式里的相对引用按行列偏移量改写，$ 绝对引用保持不动。
+ * 供「AI 公式填入选区」等整块填充复用，与插入/删除行列的引用迁移同一套扫描器。
+ */
+export function shiftFormulaByOffset(formula: string, rowDelta: number, colDelta: number): string {
+  if (rowDelta === 0 && colDelta === 0) return formula
+  return rewriteFormulaReferences(formula, (ref) => ({
+    row: Math.max(1, ref.row + (ref.absRow ? 0 : rowDelta)),
+    col: Math.max(0, ref.col + (ref.absCol ? 0 : colDelta)),
+    absRow: ref.absRow,
+    absCol: ref.absCol,
+  }))
 }
 
 function shiftFormulaRaws(

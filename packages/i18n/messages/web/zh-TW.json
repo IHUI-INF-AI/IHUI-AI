@@ -49204,7 +49204,21 @@
     "showSheetAria": "取消隱藏工作表 {name}",
     "collabOnline": "{count} 人在線",
     "collabConnected": "多人即時協同中,儲存格修改會立即同步",
-    "collabSelf": "我"
+    "collabSelf": "我",
+    "aiFormula": "AI 公式",
+    "aiFormulaTitle": "用 AI 產生公式",
+    "aiFormulaPlaceholder": "用一句話描述要計算什麼，例如：根據銷量和單價計算銷售額",
+    "aiFormulaRun": "產生公式",
+    "aiFormulaHint": "表頭、選取範圍內的前幾行樣本和你的要求會傳送給 AI，確認後才會寫入儲存格。",
+    "aiFormulaEmpty": "請先選取要寫入公式的儲存格",
+    "aiFormulaInstructionRequired": "請先填寫公式要求",
+    "aiFormulaFailed": "AI 產生公式失敗，請稍後重試",
+    "aiFormulaPreviewTitle": "AI 建議公式（尚未寫入）",
+    "aiFormulaApply": "填入選取範圍",
+    "aiFormulaDiscard": "放棄",
+    "aiFormulaApplied": "已填入公式",
+    "aiFormulaRangeChanged": "選取的儲存格已變更，請重新選取後再產生",
+    "aiFormulaSummary": "將填入 {count} 個儲存格"
   },
   "socialInsuranceAssist": {
     "registerRef": "登記受理號",
