@@ -3564,6 +3564,10 @@
         "restoreAction": "恢复"
       }
     }
+,
+    "adminDataMonitor": {
+      "hotPagesTop5": "热门页面 Top 5"
+    }
   },
   "circles": {
     "post": {
