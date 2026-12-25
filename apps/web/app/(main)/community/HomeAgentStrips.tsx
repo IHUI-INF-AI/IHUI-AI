@@ -5,10 +5,9 @@
 'use client'
 
 import Link from 'next/link'
-import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 import { Bot, ChevronRight, Clock3, Loader2 } from 'lucide-react'
-import { toMediaImageUrl } from '@/lib/media-proxy'
+import { Avatar } from '@/components/data/Avatar'
 
 export interface RecentRow {
   agentId?: string
@@ -20,23 +19,7 @@ export interface RecentRow {
 }
 
 function AvatarDot({ src, name }: { src?: string | null; name: string }) {
-  if (src) {
-    return (
-      <Image
-        src={toMediaImageUrl(src)}
-        alt={name}
-        width={32}
-        height={32}
-        unoptimized
-        className="h-8 w-8 shrink-0 rounded-lg object-cover"
-      />
-    )
-  }
-  return (
-    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-caption font-medium text-secondary-foreground">
-      {name.slice(0, 1).toUpperCase()}
-    </span>
-  )
+  return <Avatar src={src ?? undefined} name={name} size="sm" />
 }
 
 export function HomeRecentSection({

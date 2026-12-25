@@ -779,7 +779,7 @@ export default function AdminRelayAccountPoolPage() {
                 : result.status === 'no_window'
                   ? tp('reloginWindowClosed')
                   : tp('reloginNoCookie')
-            toast.error(tp('reloginFailed', { msg }))
+            toast.error(tp('reloginFailed', { msg: msg ?? '' }))
           }
         } else if (probe.status === 'waiting' && probe.windowGone && reloginDockSeenRef.current) {
           stopped = true

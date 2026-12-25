@@ -5,11 +5,7 @@
 import { useTranslations } from 'next-intl'
 import { AlertTriangle, Info, ShieldCheck, X } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
-import {
-  scanBadgeClass,
-  scanKindLabel,
-  type LibraryScanReport,
-} from './agent-library-scan-types'
+import { scanBadgeClass, scanKindLabel, type LibraryScanReport } from './agent-library-scan-types'
 
 type TFn = (key: string, values?: Record<string, string | number>) => string
 
@@ -34,7 +30,7 @@ export function AgentLibraryScanSheet({
   const notes = report.summary?.notes ?? 0
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+      className="fixed inset-0 z-modal flex items-center justify-center bg-black/40 p-4"
       role="dialog"
       aria-modal="true"
       aria-label={t('detailAria')}
@@ -76,7 +72,8 @@ export function AgentLibraryScanSheet({
                   ) : (
                     <Info className="mr-1 inline h-3 w-3" aria-hidden />
                   )}
-                  {f.severity === 'warning' ? t('severityWarning') : t('severityNote')} · {scanKindLabel(f.kind, t)}
+                  {f.severity === 'warning' ? t('severityWarning') : t('severityNote')} ·{' '}
+                  {scanKindLabel(f.kind, t)}
                 </span>
                 <span className="text-label text-muted-foreground">
                   {f.file}:{f.line}
