@@ -866,7 +866,7 @@ function buildLiveProfitTotalsSql(range: { sinceIso: string; untilIso: string })
     created_at >= ${sinceIso}::timestamptz
     and created_at <= ${untilIso}::timestamptz
     and request_type like 'media_%'
-    ${LIVE_COST_RECORD_INTERNAL_TEST_FILTER}
+    and ${LIVE_COST_RECORD_INTERNAL_TEST_FILTER}
   `
   const mediaCostedCond = sql`
     cost is not null and coalesce(cost_status, '') <> 'unknown'
@@ -954,7 +954,7 @@ function buildLiveProfitTotalsSql(range: { sinceIso: string; untilIso: string })
         where created_at >= ${sinceIso}::timestamptz
           and created_at <= ${untilIso}::timestamptz
           and request_type not like 'media_%'
-          ${LIVE_COST_RECORD_INTERNAL_TEST_FILTER}
+          and ${LIVE_COST_RECORD_INTERNAL_TEST_FILTER}
       ) x
       order by ref_key, created_at desc
     ),
@@ -1089,7 +1089,7 @@ export async function getLiveProfitReport(
     created_at >= ${sinceIso}::timestamptz
     and created_at <= ${untilIso}::timestamptz
     and request_type like 'media_%'
-    ${LIVE_COST_RECORD_INTERNAL_TEST_FILTER}
+    and ${LIVE_COST_RECORD_INTERNAL_TEST_FILTER}
   `
   const mediaCostedCond = sql`
     cost is not null and coalesce(cost_status, '') <> 'unknown'
