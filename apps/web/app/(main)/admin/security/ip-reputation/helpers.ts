@@ -28,18 +28,18 @@ export async function unblockIp(ip: string): Promise<UnblockIpResponse> {
 }
 
 export function scoreLabel(score: number): string {
-  if (score >= 80) return '极高风险'
-  if (score >= 50) return '高风险'
-  if (score >= 20) return '中风险'
-  return '低风险'
+  if (score >= 80) return 'riskExtreme'
+  if (score >= 50) return 'riskHigh'
+  if (score >= 20) return 'riskMedium'
+  return 'riskLow'
 }
 
 // 预设封禁时长选项(秒 + 显示名)
-export const DURATION_OPTIONS: ReadonlyArray<{ value: number; label: string }> = [
-  { value: 3600, label: '1 小时' },
-  { value: 6 * 3600, label: '6 小时' },
-  { value: 24 * 3600, label: '24 小时' },
-  { value: 7 * 24 * 3600, label: '7 天' },
-  { value: 30 * 24 * 3600, label: '30 天' },
+export const DURATION_OPTIONS: ReadonlyArray<{ value: number; labelKey: string }> = [
+  { value: 3600, labelKey: 'duration1h' },
+  { value: 6 * 3600, labelKey: 'duration6h' },
+  { value: 24 * 3600, labelKey: 'duration24h' },
+  { value: 7 * 24 * 3600, labelKey: 'duration7d' },
+  { value: 30 * 24 * 3600, labelKey: 'duration30d' },
 ]
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

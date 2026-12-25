@@ -2229,7 +2229,13 @@
       "titlePlaceholder": "請輸入問題標題",
       "total": "共 {total} 條",
       "unresolved": "未解決",
-      "updateSuccess": "更新成功"
+      "updateSuccess": "更新成功",
+      "sortDefault": "預設",
+      "sortNewest": "最新優先",
+      "sortOldest": "最早優先",
+      "sortMostAnswers": "回答多優先",
+      "sortFewestAnswers": "回答少優先",
+      "defaultSort": "預設排序"
     },
     "behavior": {
       "weekday": {
@@ -4934,7 +4940,17 @@
       "title": "IP 信譽查詢",
       "unblock": "解封 IP",
       "unblockConfirm": "確認解封該 IP?",
-      "unblockSuccess": "解封成功"
+      "unblockSuccess": "解封成功",
+      "riskExtreme": "極高風險",
+      "riskHigh": "高風險",
+      "riskMedium": "中風險",
+      "riskLow": "低風險",
+      "duration1h": "1 小時",
+      "duration6h": "6 小時",
+      "duration24h": "24 小時",
+      "duration7d": "7 天",
+      "duration30d": "30 天",
+      "loadFailed": "IP 信譽查詢失敗"
     },
     "learn": {
       "backToLearn": "返回課程管理",
@@ -12342,6 +12358,39 @@
       "empty": "暫無主題,點擊右上角\"建立主題\"開始",
       "editAria": "編輯主題",
       "deleteAria": "刪除"
+    },
+    "userMarginPage": {
+      "title": "使用者額度",
+      "exportName": "使用者額度",
+      "export": "匯出",
+      "create": "新增",
+      "exportFailed": "匯出失敗",
+      "updateSuccess": "更新成功",
+      "createSuccess": "建立成功",
+      "required": "{label}為必填項",
+      "pagerSummary": "共 {total} 筆 · {page}/{totalPages}",
+      "prevPage": "上一頁",
+      "nextPage": "下一頁"
+    },
+    "userMarginDialog": {
+      "editTitle": "編輯使用者額度",
+      "createTitle": "新增使用者額度",
+      "editDesc": "修改使用者額度",
+      "createDesc": "新增使用者額度",
+      "cancel": "取消",
+      "save": "儲存",
+      "deleteTitle": "確認刪除",
+      "deleteDesc": "確定要刪除該筆記錄嗎？此操作不可復原。",
+      "delete": "刪除"
+    },
+    "articlesPage": {
+      "title": "文章管理",
+      "subtitle": "管理文章內容、發布狀態與分類",
+      "updateSuccess": "更新成功",
+      "createSuccess": "建立成功",
+      "deleteSuccess": "刪除成功",
+      "titleRequired": "請輸入文章標題",
+      "deleteConfirm": "確認刪除該文章?"
     }
   },
   "connectors": {
