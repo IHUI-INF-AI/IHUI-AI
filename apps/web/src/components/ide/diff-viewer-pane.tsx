@@ -578,13 +578,15 @@ export function DiffViewerPane({ pullRequestUrl, pullRequestNumber }: DiffViewer
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
           <div className="flex items-center gap-1 px-2 py-1 text-label">
             <TapTarget
+              aria-label={t('diffReview.toggleFileList')}
+              aria-expanded={showFileList}
               onClick={() => setShowFileList(!showFileList)}
               className="flex items-center rounded-md p-0.5 text-muted-foreground hover:bg-muted/50 hover:text-foreground"
             >
               {showFileList ? (
-                <ChevronDown className="h-3 w-3" />
+                <ChevronDown className="h-3 w-3" aria-hidden="true" />
               ) : (
-                <ChevronRight className="h-3 w-3" />
+                <ChevronRight className="h-3 w-3" aria-hidden="true" />
               )}
             </TapTarget>
             <span className="truncate text-muted-foreground">
@@ -614,10 +616,16 @@ export function DiffViewerPane({ pullRequestUrl, pullRequestNumber }: DiffViewer
               </div>
             )}
             <TapTarget
+              aria-label={t('diffReview.toggleFullscreen')}
+              aria-pressed={isFullscreen}
               onClick={() => setIsFullscreen(!isFullscreen)}
               className="ml-auto rounded-md p-0.5 text-muted-foreground hover:bg-muted/50 hover:text-foreground"
             >
-              {isFullscreen ? <Minimize2 className="h-3 w-3" /> : <Maximize2 className="h-3 w-3" />}
+              {isFullscreen ? (
+                <Minimize2 className="h-3 w-3" aria-hidden="true" />
+              ) : (
+                <Maximize2 className="h-3 w-3" aria-hidden="true" />
+              )}
             </TapTarget>
           </div>
           {effectiveDiff && <ChangeSummary file={effectiveDiff} />}

@@ -251,18 +251,20 @@ export default function EduShopPage() {
                     <Button
                       variant="outline"
                       size="sm"
+                      aria-label={t('prev')}
                       disabled={coursesPage <= 1}
                       onClick={() => setCoursesPage((p) => p - 1)}
                     >
-                      <ChevronLeft className="h-4 w-4" />
+                      <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                     </Button>
                     <Button
                       variant="outline"
                       size="sm"
+                      aria-label={t('next')}
                       disabled={coursesPage >= coursesTotalPages}
                       onClick={() => setCoursesPage((p) => p + 1)}
                     >
-                      <ChevronRight className="h-4 w-4" />
+                      <ChevronRight className="h-4 w-4" aria-hidden="true" />
                     </Button>
                   </div>
                 </div>
@@ -360,18 +362,20 @@ export default function EduShopPage() {
                     <Button
                       variant="outline"
                       size="sm"
+                      aria-label={t('prev')}
                       disabled={ordersPage <= 1}
                       onClick={() => setOrdersPage((p) => p - 1)}
                     >
-                      <ChevronLeft className="h-4 w-4" />
+                      <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                     </Button>
                     <Button
                       variant="outline"
                       size="sm"
+                      aria-label={t('next')}
                       disabled={ordersPage >= ordersTotalPages}
                       onClick={() => setOrdersPage((p) => p + 1)}
                     >
-                      <ChevronRight className="h-4 w-4" />
+                      <ChevronRight className="h-4 w-4" aria-hidden="true" />
                     </Button>
                   </div>
                 </div>

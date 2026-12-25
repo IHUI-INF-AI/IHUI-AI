@@ -216,8 +216,15 @@ export function TicketDetailDialog({
               </div>
               <div className="flex items-center gap-1">
                 {[1, 2, 3, 4, 5].map((n) => (
-                  <button key={n} type="button" onClick={() => setRating(n)}>
+                  <button
+                    key={n}
+                    type="button"
+                    aria-label={`${t('serviceRating')} ${n}`}
+                    aria-pressed={n <= rating}
+                    onClick={() => setRating(n)}
+                  >
                     <Star
+                      aria-hidden="true"
                       className={cn(
                         'h-6 w-6 transition-colors',
                         n <= rating

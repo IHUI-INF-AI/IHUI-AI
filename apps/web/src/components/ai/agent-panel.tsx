@@ -528,10 +528,10 @@ export function AgentPanel() {
                     onClick={handleClear}
                     disabled={lines.length === 0}
                     className="border border-line-container text-muted-foreground hover:text-foreground"
-                    title={t('clear')}
+                    aria-label={t('clear')}
                     variant="icon-muted"
                   >
-                    <RotateCcw />
+                    <RotateCcw aria-hidden="true" />
                   </Button>
                   <Button
                     type="button"

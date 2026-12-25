@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { Tooltip } from '@ihui/ui-react/tooltip'
 import { createChartYScale } from '@ihui/shared/utils/chart-scale'
 import { fmtPrice, fmtTime, type PaperEquityPoint, type PaperOrder } from './types'
 
@@ -262,7 +263,10 @@ export function PriceTradeChart({
         strokeWidth="2"
       />
       {markers.map(({ order, cx, cy }) => (
-        <g key={order.id}>
+        <Tooltip
+          key={order.id}
+          content={`${order.side === 'buy' ? '模拟买入' : '模拟卖出'} ${fmtPrice(order.priceCents)} · ${fmtTime(order.createdAt)}`}
+        >
           <circle
             cx={cx}
             cy={cy}
@@ -271,11 +275,7 @@ export function PriceTradeChart({
             stroke="#07111f"
             strokeWidth="1.6"
           />
-          <title>
-            {order.side === 'buy' ? '模拟买入' : '模拟卖出'} {fmtPrice(order.priceCents)} ·{' '}
-            {fmtTime(order.createdAt)}
-          </title>
-        </g>
+        </Tooltip>
       ))}
       {labelIndexes.map((index) => (
         <text

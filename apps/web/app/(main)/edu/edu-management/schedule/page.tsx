@@ -503,8 +503,13 @@ export default function SchedulePage() {
                 ))}
               </SelectContent>
             </Select>
-            <Button variant="outline" size="sm" onClick={() => setTermDialogOpen(true)}>
-              <Plus className="h-3.5 w-3.5" />
+            <Button
+              variant="outline"
+              size="sm"
+              aria-label={t('createTerm')}
+              onClick={() => setTermDialogOpen(true)}
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             </Button>
           </div>
 
@@ -536,8 +541,13 @@ export default function SchedulePage() {
                 ))}
               </SelectContent>
             </Select>
-            <Button variant="outline" size="sm" onClick={() => setClassDialogOpen(true)}>
-              <Plus className="h-3.5 w-3.5" />
+            <Button
+              variant="outline"
+              size="sm"
+              aria-label={t('createClass')}
+              onClick={() => setClassDialogOpen(true)}
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             </Button>
           </div>
 
@@ -635,8 +645,13 @@ export default function SchedulePage() {
                   : ''}
               </CardTitle>
               <div className="flex items-center gap-1">
-                <Button variant="ghost" size="sm" onClick={() => setWeekOffset((o) => o - 1)}>
-                  <ChevronLeft className="h-4 w-4" />
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-label={t('prevWeek')}
+                  onClick={() => setWeekOffset((o) => o - 1)}
+                >
+                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                 </Button>
                 <Button
                   variant="ghost"
@@ -646,8 +661,13 @@ export default function SchedulePage() {
                 >
                   {t('thisWeek')}
                 </Button>
-                <Button variant="ghost" size="sm" onClick={() => setWeekOffset((o) => o + 1)}>
-                  <ChevronRight className="h-4 w-4" />
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-label={t('nextWeek')}
+                  onClick={() => setWeekOffset((o) => o + 1)}
+                >
+                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
                 </Button>
               </div>
             </CardHeader>
@@ -737,8 +757,13 @@ export default function SchedulePage() {
                 })}
               </CardTitle>
               <div className="flex items-center gap-1">
-                <Button variant="ghost" size="sm" onClick={() => setMonthOffset((o) => o - 1)}>
-                  <ChevronLeft className="h-4 w-4" />
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-label={t('prevMonth')}
+                  onClick={() => setMonthOffset((o) => o - 1)}
+                >
+                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                 </Button>
                 <Button
                   variant="ghost"
@@ -748,8 +773,13 @@ export default function SchedulePage() {
                 >
                   {t('thisMonth')}
                 </Button>
-                <Button variant="ghost" size="sm" onClick={() => setMonthOffset((o) => o + 1)}>
-                  <ChevronRight className="h-4 w-4" />
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-label={t('nextMonth')}
+                  onClick={() => setMonthOffset((o) => o + 1)}
+                >
+                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
                 </Button>
               </div>
             </CardHeader>

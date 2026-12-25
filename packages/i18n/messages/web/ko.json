@@ -26943,7 +26943,9 @@
       "openWithSplit": "분할로 열기",
       "openWithUnified": "통합으로 열기",
       "openInEditor": "에디터에서 열기",
-      "viewPullRequest": "풀 리퀘스트 보기"
+      "viewPullRequest": "풀 리퀘스트 보기",
+      "toggleFileList": "파일 목록 표시 전환",
+      "toggleFullscreen": "전체 화면 전환"
     },
     "diffStats": {
       "commit": "변경 커밋",
@@ -38869,7 +38871,11 @@
     "saveFailed": "강좌를 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.",
     "deleteFailed": "강좌를 삭제하지 못했습니다. 잠시 후 다시 시도해 주세요.",
     "saveTermFailed": "학기를 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.",
-    "saveClassFailed": "반을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요."
+    "saveClassFailed": "반을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+    "prevWeek": "이전 주",
+    "nextWeek": "다음 주",
+    "prevMonth": "이전 달",
+    "nextMonth": "다음 달"
   },
   "eduHomework": {
     "aiGradingPrompt": "담당 교사의 관점에서 이 학생의 숙제를 평가하여 완성도, 정확성, 표현의 질을 판단하세요.",

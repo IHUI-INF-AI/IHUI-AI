@@ -36,6 +36,7 @@ import {
 import { fetchApi } from '@/lib/api'
 import { unwrapApiResult } from '@/lib/api-result'
 import { Button, SelectableChip, NativeSelect } from '@ihui/ui-react'
+import { Tooltip } from '@ihui/ui-react/tooltip'
 import { formatPrice, toFriendlyOr } from '@ihui/shared/utils'
 import { cn } from '@/lib/utils'
 import { AdminTable } from '@/components/common/AdminTable'
@@ -688,22 +689,22 @@ function PnlTrendChart({
           />
         </g>
         {trend.map((p, i) => (
-          <circle
+          <Tooltip
             key={`${p.bucket}-dot-${i}`}
-            cx={xOf(i)}
-            cy={yOf(p.profitCents)}
-            r={2.4}
-            className={cn('fill-current', profitTone)}
+            content={t('pointTitle', {
+              bucket: p.bucket,
+              revenue: fmtYuan(p.revenueCents),
+              cost: fmtYuan(p.costCents),
+              profit: fmtYuan(p.profitCents),
+            })}
           >
-            <title>
-              {t('pointTitle', {
-                bucket: p.bucket,
-                revenue: fmtYuan(p.revenueCents),
-                cost: fmtYuan(p.costCents),
-                profit: fmtYuan(p.profitCents),
-              })}
-            </title>
-          </circle>
+            <circle
+              cx={xOf(i)}
+              cy={yOf(p.profitCents)}
+              r={2.4}
+              className={cn('fill-current', profitTone)}
+            />
+          </Tooltip>
         ))}
         {lastPoint ? (
           <g className={profitTone}>
