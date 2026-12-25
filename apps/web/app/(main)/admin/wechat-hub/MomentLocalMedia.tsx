@@ -12,11 +12,13 @@
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { Image as ImageIcon, Loader2, Play } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import type { WechatMomentMediaFileView } from '@ihui/types'
 import { formatBytes } from '@/lib/format'
 import { wechatHubApi } from './wechat-hub-api'
+type TFn = (key: string, values?: Record<string, string | number>) => string
 
 export default function MomentLocalMedia({
   accountId,
@@ -25,6 +27,7 @@ export default function MomentLocalMedia({
   accountId: string
   momentId: string
 }) {
+  const t = useTranslations('admin.wechatMomentMedia') as unknown as TFn
   const [files, setFiles] = React.useState<WechatMomentMediaFileView[] | null>(null)
   const [urls, setUrls] = React.useState<Record<string, string>>({})
   const [open, setOpen] = React.useState(false)
@@ -100,7 +103,7 @@ export default function MomentLocalMedia({
       if (current !== generation.current) return
       setFiles(null)
       clearObjectUrls()
-      setError(toFriendlyOr(e, '读取本地媒体失败'))
+      setError(toFriendlyOr(e, t('readFailed')))
     } finally {
       if (current === generation.current) setLoading(false)
     }
@@ -125,14 +128,14 @@ export default function MomentLocalMedia({
         ) : (
           <ImageIcon className="mr-2 h-4 w-4" />
         )}
-        <span>本地媒体</span>
+        <span>{t('title')}</span>
       </Button>
       {open ? (
         <div className="mt-2 space-y-2 p-2">
           {error ? <p className="font-[weight:inherit] text-label text-danger">{error}</p> : null}
           {!loading && files?.length === 0 ? (
             <p className="font-[weight:inherit] text-label text-muted-foreground">
-              该动态没有本地媒体文件。
+              {t('empty')}
             </p>
           ) : null}
           {files && files.length > 0 ? (
@@ -158,7 +161,7 @@ export default function MomentLocalMedia({
                 if (url) {
                   return (
                     <a
-                      aria-label={`查看图片 ${file.name}`}
+                      aria-label={t('viewImage', { name: file.name })}
                       key={file.name}
                       href={url}
                       target="_blank"
@@ -183,7 +186,7 @@ export default function MomentLocalMedia({
                     <span className="mt-1 text-muted-foreground">
                       {Number.isFinite(file.size) && file.size > 0
                         ? formatBytes(file.size, { group: false, digits: 1 })
-                        : '未知大小'}
+                        : t('unknownSize')}
                     </span>
                     {isVideo ? (
                       <button
@@ -197,7 +200,7 @@ export default function MomentLocalMedia({
                         ) : (
                           <Play className="h-3 w-3" />
                         )}
-                        <span>{loadingName === file.name ? '加载中' : '加载视频'}</span>
+                        <span>{loadingName === file.name ? t('loading') : t('loadVideo')}</span>
                       </button>
                     ) : null}
                   </div>

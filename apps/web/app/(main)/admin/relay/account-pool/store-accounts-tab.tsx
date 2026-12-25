@@ -4,12 +4,15 @@
 
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Button, Loader2, MonitorDown, Plus, RefreshCw } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { STORE_CATEGORY_LABEL, STORE_PLATFORMS } from '@ihui/shared/constants/store-platforms'
 import type { StoreProbeReport } from '@/lib/tauri-bridge'
 import { type AccountRow } from './account-pool-shared'
 import { StoreAddDialog, StoreProbeDialog } from './components/store-account-dialogs'
+
+type TFn = (key: string, values?: Record<string, string | number>) => string
 
 interface StoreAccountsTabProps {
   storeColumns: Column<AccountRow>[]
@@ -37,6 +40,7 @@ export function StoreAccountsTab(props: StoreAccountsTabProps) {
     seedPending,
     onSeed,
   } = props
+  const t = useTranslations('admin.apStoreAccounts') as unknown as TFn
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3 rounded-lg bg-card px-4 py-3">
@@ -47,17 +51,13 @@ export function StoreAccountsTab(props: StoreAccountsTabProps) {
             {STORE_CATEGORY_LABEL}
           </div>
 
-          <p className="max-w-3xl text-label text-muted-foreground">
-            这里只存程序发布平台后台(应用商店、小程序、浏览器商店等)的账号标识与登录入口,不存密码。桌面端用工作区内置浏览器标签打开后台,登录态保存在本机浏览器配置中;打开后每
-            10 分钟自动发起一次同源保活请求并续期登录
-            Cookie。平台侧会话过期、风控或要求重新扫码时仍需人工重登一次。
-          </p>
+          <p className="max-w-3xl text-label text-muted-foreground">{t('desc')}</p>
         </div>
 
         <div className="flex items-center gap-2">
           <Button variant="outline" onClick={() => onStoreAddOpenChange(true)}>
             <Plus className="h-4 w-4" />
-            新增账号
+            {t('addAccount')}
           </Button>
 
           <Button
@@ -72,7 +72,7 @@ export function StoreAccountsTab(props: StoreAccountsTabProps) {
             disabled={storeQuery.isFetching}
           >
             <RefreshCw className={`h-4 w-4 ${storeQuery.isFetching ? 'animate-spin' : ''}`} />
-            刷新
+            {t('refresh')}
           </Button>
         </div>
       </div>
@@ -91,7 +91,7 @@ export function StoreAccountsTab(props: StoreAccountsTabProps) {
         emptyState={
           <div className="py-4 text-center">
             <p className="text-muted-foreground">
-              {STORE_CATEGORY_LABEL}账号还没写入号池(内置 {STORE_PLATFORMS.length} 个平台可一键补齐)
+              {STORE_CATEGORY_LABEL}{t('emptySuffix', { count: STORE_PLATFORMS.length })}
             </p>
 
             <Button
@@ -106,7 +106,7 @@ export function StoreAccountsTab(props: StoreAccountsTabProps) {
               ) : (
                 <Plus className="h-4 w-4" />
               )}
-              写入内置 {STORE_PLATFORMS.length} 个平台
+              {t('seed', { count: STORE_PLATFORMS.length })}
             </Button>
           </div>
         }
