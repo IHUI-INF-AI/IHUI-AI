@@ -205,6 +205,7 @@ const EXACT_MAP: Readonly<Record<string, CategoryKey>> = {
   excel_read: 'mcp',
   excel_aggregate: 'mcp',
   excel_write: 'mcp',
+  excel_edit: 'mcp',
   excel_report: 'mcp',
   excel_filter_write: 'mcp',
   word_read: 'mcp',
