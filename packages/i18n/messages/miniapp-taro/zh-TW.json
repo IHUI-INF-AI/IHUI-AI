@@ -5248,8 +5248,8 @@
     "rules": "分傭規則",
     "rateTitle": "分傭比例",
     "openVip": "開通 VIP 會員 參與分傭計畫",
-    "rateEmpty": "暫無分佣比例",
-    "aiAskPrompt": "分佣比例還沒有資料,幫我看看佣金怎麼產生、比例怎麼算"
+    "rateEmpty": "暫無分傭比例",
+    "aiAskPrompt": "分傭比例還沒有資料,幫我看看佣金怎麼產生、比例怎麼算"
   },
   "examQuestion": {
     "loadFailed": "載入試卷失敗",
@@ -6971,7 +6971,7 @@
     "featureBudgetDesc": "預算區間雙向選擇",
     "featureFast": "快速回應",
     "featureFastDesc": "24h 內對接",
-    "featureGuarantee": "平台擔保",
+    "featureGuarantee": "平臺擔保",
     "featureGuaranteeDesc": "資金安全保障",
     "enter": "進入廣場",
     "publish": "發布需求 ＋",
@@ -7449,7 +7449,7 @@
   },
   "devEnterCover": {
     "title": "開發者入駐",
-    "desc": "成為平台開發者，發布智慧體、課程和服務，獲取佣金收益。",
+    "desc": "成為平臺開發者，發布智慧體、課程和服務，獲取佣金收益。",
     "choosePlan": "選擇入駐方案",
     "monthlyPlan": "月度方案",
     "monthPrice": "¥99/月",
