@@ -164,6 +164,24 @@ describe('办税总控:下一步动作优先级', () => {
     ).toBe('completed')
   })
 
+  it('已受理任务有成功自动缴款记录但已缴金额异常偏小:先核对缴款,不再提示再次缴款', () => {
+    expect(
+      derivePrepNextAction(
+        'accepted',
+        [],
+        {
+          taxAmount: '100.00',
+          paidAmount: '0.00',
+          certificateArchived: false,
+          hasLedger: true,
+          hasPaymentVoucher: false,
+          officialPaymentSucceeded: true,
+        },
+        undefined,
+      ),
+    ).toBe('reconcile_payment')
+  })
+
   it('已受理任务:已归档凭证但缺账套或缺缴税凭证时给出补制动作', () => {
     expect(
       derivePrepNextAction('accepted', [], {
