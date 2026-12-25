@@ -172,7 +172,7 @@ jobs:
         run: node scripts/i18n-report.mjs --target=all --json --out=.ihui-agent/tmp/i18n-report.json --fail-on-pending
 
       # 提交链只拦结构门，以下中文残留与破碎英文检查在提交档延后，每日在这里异步兜底。
-      # ja 覆盖七端；ko 纯中文判红、半翻译仅告警；zh-TW 除 web 外六端已清零先接入，web 面仍有历史台/臺等异体字债，待清理后再纳入。
+      # ja 覆盖七端；ko 纯中文判红、半翻译仅告警；zh-TW 七端均接入（web 面已清理合法异体字误报与残留）。
       - name: i18n 中文残留扫描(ja 七端)
         id: i18n-residue-ja
         if: steps.install.outcome == 'success'
@@ -183,10 +183,10 @@ jobs:
         if: steps.install.outcome == 'success'
         run: for t in web extension shared api cli miniapp-taro mobile-rn; do node scripts/scan-i18n-zh-residue.mjs ko --target="$t" || exit 1; done
 
-      - name: i18n 中文残留扫描(zh-TW 六端，暂不含 web)
+      - name: i18n 中文残留扫描(zh-TW 七端)
         id: i18n-residue-zh-tw
         if: steps.install.outcome == 'success'
-        run: for t in extension shared api cli miniapp-taro mobile-rn; do node scripts/scan-i18n-zh-residue.mjs zh-TW --target="$t" || exit 1; done
+        run: for t in web extension shared api cli miniapp-taro mobile-rn; do node scripts/scan-i18n-zh-residue.mjs zh-TW --target="$t" || exit 1; done
 
       - name: i18n 破碎英文扫描(web/extension/shared)
         id: i18n-broken-en

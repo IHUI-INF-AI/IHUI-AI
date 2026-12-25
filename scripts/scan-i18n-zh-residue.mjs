@@ -188,6 +188,30 @@ function isFileStaged(relPath) {
 }
 
 // zh-TW: opencc-js 简→繁字形转换检测 (与 scan-zh-tw-simp.mjs 等价)
+// OpenCC 会把台湾本就通行/合法的正体字按词硬转：
+//   - 台/臺 均为台湾通行字形（平台、台帐等），「台」是正体字而非简体
+//   - 「只」在台湾作副词（只影响）时本来就不转「隻」
+//   - 上游/漏斗/仪表板/表结构/画布 都是合法正体词，按字转换会变成上游的「遊」、漏斗的「鬥」、仪表板的「錶」、画布的「佈」
+// 先用占位符保护这些合法用法，再做整句转换；真正的简体字（时间/游戲/斗爭/占位符）仍会被拦下。
+const ZH_TW_VALID_CHARS = ['台', '只']
+const ZH_TW_VALID_VARIANTS = ['上游', '漏斗', '儀表板', '表結構', '畫布']
+function maskZhTwValidVariants(text) {
+  let masked = text
+  const words = []
+  for (const char of ZH_TW_VALID_CHARS) {
+    const token = String.fromCharCode(0xe100 + words.length)
+    words.push(char)
+    masked = masked.split(char).join(token)
+  }
+  for (const phrase of ZH_TW_VALID_VARIANTS) {
+    const token = String.fromCharCode(0xe100 + words.length)
+    words.push(phrase)
+    masked = masked.split(phrase).join(token)
+  }
+  const restore = (value) =>
+    value.replace(/[\uE100-\uE1FF]/g, (ch) => words[ch.charCodeAt(0) - 0xe100] ?? ch)
+  return { masked, restore }
+}
 function scanZhTw(text) {
   // 'cn' → 'tw': 简体→繁体 (台湾字形，不改用词)
   // 不同于 'twp' (会改用词如 智能→智慧)，'tw' 只做字形转换
@@ -202,7 +226,8 @@ function scanZhTw(text) {
     if (!value) continue
     if (LANGUAGE_AUTOGLOSSONYMS.has(value)) continue
     if (!HAN_RE.test(value)) continue
-    const converted = converter(value)
+    const { masked, restore } = maskZhTwValidVariants(value)
+    const converted = restore(converter(masked))
     if (converted !== value) {
       issues.push({ line: i + 1, key, value, converted })
     }
