@@ -3774,6 +3774,8 @@
         "queueTitle": "メッセージキュー {count}",
         "expandQueue": "メッセージキューを展開",
         "collapseQueue": "メッセージキューを折りたたむ",
+        "moveUp": "上へ",
+        "moveDown": "下へ",
         "sendNow": "次に送る",
         "sendNowAria": "キューの先頭に移動し、このメッセージが次に送信されます",
         "ariaLabel": "キューメッセージ操作バー",

@@ -3888,6 +3888,8 @@
         "queueTitle": "消息队列 {count}",
         "expandQueue": "展开消息队列",
         "collapseQueue": "收起消息队列",
+        "moveUp": "上移",
+        "moveDown": "下移",
         "sendNow": "插到队首",
         "sendNowAria": "插到队首，这条消息将最先发送",
         "ariaLabel": "排队消息操作条",

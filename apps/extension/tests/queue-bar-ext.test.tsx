@@ -9,10 +9,9 @@
  *   A. 渲染对账(真词表 oracle):mock 的 t 走 **真 mergeMessages(shared ⊕ extension)
  *      + translate**(与 src/i18n/index.tsx 同一条取词链),因此任何"取词回显键名"
  *      (键在本端消息面不可解析)都会让断言当场变红。
- *      · steer 偏好 + runtime=false ⇒ 显式渲染降级句(shared 原句,非键名);
- *      · interruptAndRun 被许可门拒 ⇒ 拒绝行渲染同一原句,且带 data-denied-key;
- *      · 流式中 ⇒ 重排仍可用(队列等待中允许改序),不凭空出现 denied.reorder 拒绝行,
- *        且任何位置都不许回显原始键名;
+ *      · 默认折叠为一行「消息队列 N」,点击展开后按序看到队列项与轻量动作;
+ *      · 多条才出现 ↑/↓ 重排箭头;流式中重排仍可用,不凭空出现 denied.reorder 拒绝行;
+ *      · 不再展示旧重面板里的模式下拉、降级句与打断按钮;
  *      · 输出面任何位置都不得出现 "ai.pane." 原始键名。
  *   B. 装车证明(源级反查消费点,守门 57 "造好没装车"同型防线):
  *      ChatPage 必须 import 并渲染 QueueBar、必须经 lib/ext-queue-ops 派发队列动词;
@@ -60,8 +59,6 @@ vi.mock('@ihui/ui-react', async () => {
 import QueueBar from '../entrypoints/sidepanel/components/QueueBar'
 import type { ExtQueueItem } from '../lib/ext-queue-ops'
 
-const DEGRADED_SENTENCE = '当前 Runtime 不支持插话，消息将继续排队'
-
 // 与 packages/i18n/messages/extension/zh-CN.json 的 ai.pane.inputNotices.queue.denied.reorder 同值;
 // 下方用例同时断言 markup 里**不出现**该键的字面量 ⇒ 这是"解析成功"而不是"回显键名"
 const REORDER_DENIED_SENTENCE = '无法调整排队顺序'
@@ -90,42 +87,57 @@ function renderBar(over: Partial<React.ComponentProps<typeof QueueBar>> = {}) {
 }
 
 describe('D38 QueueBar 渲染对账(真词表,禁回显键名)', () => {
-  it('空闲 + steer 偏好 + runtime=false ⇒ 显式降级句渲染为原句(非键名),队列三项按序可见', () => {
+  it('默认折叠:只渲染一行「消息队列 3」摘要与展开按钮,不渲染队列项与动作', () => {
     const markup = renderBar()
     expect(markup).toContain('data-testid="ext-queue-bar"')
-    // 词表可解析证明:降级行含 shared 原句
-    expect(markup).toContain('data-testid="ext-queue-degraded"')
-    expect(markup).toContain(DEGRADED_SENTENCE)
-    // 队列项按序渲染
+    expect(markup).toContain('data-testid="ext-queue-toggle"')
+    expect(markup).toContain('aria-expanded="false"')
+    expect(markup).toContain('消息队列 3')
+    expect(markup).not.toContain('第一条排队')
+    expect(markup).not.toContain('ext-queue-up-a')
+    expect(markup).not.toContain('ext-queue-undo-a')
+  })
+
+  it('展开后每行:单行正文 + 撤回/编辑图标按钮;多条时出现上下重排箭头;不再展示模式下拉与打断按钮', () => {
+    const markup = renderBar({ initiallyExpanded: true })
+    expect(markup).toContain('aria-expanded="true"')
     for (const text of ['第一条排队', '第二条排队', '第三条排队']) {
       expect(markup).toContain(text)
     }
-    // 空闲非流式 ⇒ canReorder=true,重排引导句渲染(shared 既有键)
-    expect(markup).toContain('data-testid="ext-queue-reorder-aria"')
+    expect(markup).toContain('data-testid="ext-queue-up-a"')
+    expect(markup).toContain('data-testid="ext-queue-down-a"')
+    expect(markup).toContain('data-testid="ext-queue-undo-a"')
+    expect(markup).toContain('data-testid="ext-queue-edit-a"')
+    expect(markup).toContain('aria-label="上移"')
+    expect(markup).toContain('aria-label="下移"')
+    expect(markup).not.toContain('ext-queue-mode')
+    expect(markup).not.toContain('ext-queue-interrupt')
+    expect(markup).not.toContain('ext-queue-degraded')
   })
 
-  it('interruptAndRun 被许可门拒(runtime=false)⇒ 拒绝行渲染且携带 denied.interject 键与本端原句', () => {
-    const markup = renderBar()
-    expect(markup).toContain('data-testid="ext-queue-denied-interruptAndRun"')
-    expect(markup).toContain('data-denied-key="denied.interject"')
-    expect(markup).toContain(DEGRADED_SENTENCE)
+  it('单条队列不渲染重排箭头(无可调整顺序),仍保留撤回/编辑图标按钮', () => {
+    const singleItem: ExtQueueItem = { id: 'a', text: '第一条排队', createdAt: 1 }
+    const markup = renderBar({ items: [singleItem], initiallyExpanded: true })
+    expect(markup).not.toContain('ext-queue-up-a')
+    expect(markup).not.toContain('ext-queue-down-a')
+    expect(markup).toContain('data-testid="ext-queue-undo-a"')
+    expect(markup).toContain('data-testid="ext-queue-edit-a"')
   })
 
-  it('流式中不锁重排:引导行仍在、按钮不禁用,不渲染 denied.reorder', () => {
-    const markup = renderBar({ streaming: true })
-    expect(markup).toContain('data-testid="ext-queue-reorder-aria"')
-    expect(markup).not.toContain('data-testid="ext-queue-denied-reorder"')
+  it('流式中不锁重排:非队首项上移箭头仍可用,不渲染 denied.reorder', () => {
+    const markup = renderBar({ streaming: true, initiallyExpanded: true })
+    expect(markup).not.toContain('ext-queue-denied-reorder')
     expect(markup).not.toContain(REORDER_DENIED_SENTENCE)
     expect(markup).not.toContain('ai.pane.inputNotices')
-    // 被拒的插话入口仍标记 aria-disabled(视觉可辨,不是隐藏式静默)
-    expect(markup).toContain('data-testid="ext-queue-up-a"')
+    expect(markup).toMatch(/aria-disabled="false"[^>]*data-testid="ext-queue-up-b"/)
   })
 
   it('任何渲染分支都不得把词键原样打给用户', () => {
     for (const markup of [
       renderBar(),
-      renderBar({ streaming: true }),
-      renderBar({ mode: 'queue' }),
+      renderBar({ initiallyExpanded: true }),
+      renderBar({ streaming: true, initiallyExpanded: true }),
+      renderBar({ mode: 'queue', initiallyExpanded: true }),
     ]) {
       expect(markup).not.toContain('ai.pane.')
     }
@@ -156,8 +168,11 @@ describe('D38 装车证明(消费点反查,防"造好没装车")', () => {
   it('QueueBar 只经适配器取判据,不得绕过端内唯一出口直调共享判定函数', () => {
     expect(queueBar).toContain("from '../../../lib/ext-queue-ops'")
     expect(queueBar).toContain('extQueueInteractionAllowed(')
-    expect(queueBar).toContain('extResolveFollowUpMode(')
     expect(queueBar).toContain('extDeniedNoticeKey(')
+    // 折叠轻量形态:保留折叠头,不再渲染旧重面板里的模式下拉与打断按钮
+    expect(queueBar).toContain('data-queue-toggle')
+    expect(queueBar).not.toContain('ext-queue-mode')
+    expect(queueBar).not.toContain('ext-queue-interrupt')
     // 判定入口一个都不允许在组件里直调(那是第二套消费面,许可门必须单点)
     for (const banned of [
       'queueInteractionPerms(',
