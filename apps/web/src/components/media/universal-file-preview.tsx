@@ -90,6 +90,7 @@ export function UniversalFilePreview({
           url={src}
           type="image"
           name={displayName}
+          ext={resolvedExt}
           className={className}
           gallery={gallery}
           galleryIndex={galleryIndex}
@@ -161,7 +162,15 @@ export function UniversalFilePreview({
         />
       )
     case 'three':
-      return <FilePreview url={src} type="3d" name={displayName} className={className} />
+      return (
+        <FilePreview
+          url={src}
+          type="3d"
+          name={displayName}
+          ext={resolvedExt}
+          className={className}
+        />
+      )
     case 'text':
       return <FilePreview url={src} type="text" name={displayName} className={className} />
     case 'download':

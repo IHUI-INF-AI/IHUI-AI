@@ -136,6 +136,7 @@ export function FilePreview({
       <ImagePreview
         url={url}
         name={name}
+        ext={normalizedExt}
         className={className}
         gallery={gallery}
         galleryIndex={galleryIndex}
@@ -268,6 +269,7 @@ function TextPreview({ url, className }: { url: string; className?: string }) {
 function ImagePreview({
   url,
   name,
+  ext,
   className,
   gallery,
   galleryIndex,
@@ -275,6 +277,8 @@ function ImagePreview({
 }: {
   url: string
   name?: string
+  /** 归一化扩展名:本地打开的 blob: 地址本身没有后缀,必须靠它和文件名判 video。 */
+  ext?: string
   className?: string
   gallery?: readonly ImagePreviewItem[]
   galleryIndex?: number
@@ -316,7 +320,8 @@ function ImagePreview({
   // ---- G-856:video 分支(单个持久 <video> 元素 + 切项复位/暂停) --------------------------
   // 对位上游 image-preview-dialog:切到别的 item 就 pause()(:222-228);loading/unsupported
   // 三态里解码失败只收口当前 item(:477-478),不能关闭预览或影响相邻媒体。
-  const currentIsVideo = previewKindOf(previewExtOf(current.url)) === 'video'
+  const currentIsVideo =
+    previewKindOf(previewExtOf(current.name || '') || ext || previewExtOf(current.url)) === 'video'
   const videoRef = React.useRef<HTMLVideoElement | null>(null)
   const [videoState, setVideoState] = React.useState<'loading' | 'ready' | 'unsupported'>('loading')
 
