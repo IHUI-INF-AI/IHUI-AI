@@ -1,0 +1,154 @@
+{
+  "bench": "bfcl-v4-single-turn-p21-replay",
+  "source": "fc-bench/bfcl-data/single-all13-full-20261223.json",
+  "scope": "原始单轮输出在判分前复用生产 coerce_tool_arguments + 默认值护栏 + Java/JS 字面量与构造适配 + P17 城市国家三段地点补全/回调占位还原 + P18 无 URL/IP 依据的通用 requests.get 调用移除 + P19 单实体数组拆分/同名调用名称前缀裁回/up-to 整数绑定 + P20 按字段描述补齐 City, State/City, Country 格式 + P21 明确 all 选项补填/显式默认单位省略/默认 API 地址还原本源/自由参数映射键值规范化/无依据 math.sum 调用移除（全部零模型调用）",
+  "base": 2980,
+  "prevValid": 3034,
+  "new": 3035,
+  "delta": 55,
+  "deltaFromPrev": 1,
+  "total": 3641,
+  "macroScore": 0.8415,
+  "fixed": [
+    "simple_python_13",
+    "simple_python_82",
+    "simple_python_87",
+    "simple_python_103",
+    "simple_java_1",
+    "simple_java_7",
+    "parallel_9",
+    "parallel_multiple_67",
+    "live_parallel_0-0-0",
+    "live_parallel_3-0-3",
+    "live_simple_116-72-0",
+    "live_irrelevance_4-0-4",
+    "live_irrelevance_304-76-2",
+    "live_irrelevance_310-76-8",
+    "live_irrelevance_311-76-9",
+    "live_irrelevance_318-76-16",
+    "live_irrelevance_326-76-24",
+    "live_irrelevance_328-76-26",
+    "live_irrelevance_343-81-4",
+    "live_irrelevance_345-81-6",
+    "live_irrelevance_347-81-8",
+    "live_irrelevance_348-81-9",
+    "live_irrelevance_350-81-11",
+    "live_irrelevance_351-81-12",
+    "live_irrelevance_352-81-13",
+    "live_irrelevance_353-81-14",
+    "live_irrelevance_358-81-19",
+    "live_irrelevance_365-81-26",
+    "live_irrelevance_366-81-27",
+    "live_irrelevance_376-81-37",
+    "live_irrelevance_384-81-45",
+    "live_irrelevance_385-81-46",
+    "live_irrelevance_387-81-48",
+    "live_irrelevance_388-81-49",
+    "live_irrelevance_389-81-50",
+    "live_irrelevance_390-81-51",
+    "live_irrelevance_392-81-53",
+    "live_irrelevance_413-93-0",
+    "live_irrelevance_454-121-1",
+    "live_irrelevance_459-125-0",
+    "live_irrelevance_462-127-0",
+    "live_irrelevance_503-148-0",
+    "live_irrelevance_504-148-1",
+    "live_irrelevance_505-148-2",
+    "live_irrelevance_506-148-3",
+    "live_irrelevance_509-150-0",
+    "live_irrelevance_511-151-0",
+    "live_irrelevance_512-151-1",
+    "live_irrelevance_513-152-0",
+    "live_irrelevance_515-154-0",
+    "live_irrelevance_516-154-1",
+    "live_irrelevance_521-158-0",
+    "live_irrelevance_816-314-0",
+    "live_irrelevance_846-336-0",
+    "live_irrelevance_859-348-0"
+  ],
+  "fixedFromPrev": [
+    "simple_java_1"
+  ],
+  "broke": [],
+  "brokeFromPrev": [],
+  "categoryStats": {
+    "simple_python": {
+      "base": 372,
+      "prev": 376,
+      "new": 376,
+      "total": 400
+    },
+    "simple_java": {
+      "base": 72,
+      "prev": 73,
+      "new": 74,
+      "total": 100
+    },
+    "simple_javascript": {
+      "base": 41,
+      "prev": 41,
+      "new": 41,
+      "total": 50
+    },
+    "multiple": {
+      "base": 187,
+      "prev": 187,
+      "new": 187,
+      "total": 200
+    },
+    "parallel": {
+      "base": 181,
+      "prev": 182,
+      "new": 182,
+      "total": 200
+    },
+    "parallel_multiple": {
+      "base": 179,
+      "prev": 180,
+      "new": 180,
+      "total": 200
+    },
+    "irrelevance": {
+      "base": 201,
+      "prev": 201,
+      "new": 201,
+      "total": 240
+    },
+    "live_relevance": {
+      "base": 15,
+      "prev": 15,
+      "new": 15,
+      "total": 16
+    },
+    "live_parallel": {
+      "base": 10,
+      "prev": 12,
+      "new": 12,
+      "total": 16
+    },
+    "live_parallel_multiple": {
+      "base": 17,
+      "prev": 17,
+      "new": 17,
+      "total": 24
+    },
+    "live_simple": {
+      "base": 230,
+      "prev": 231,
+      "new": 231,
+      "total": 258
+    },
+    "live_multiple": {
+      "base": 838,
+      "prev": 838,
+      "new": 838,
+      "total": 1053
+    },
+    "live_irrelevance": {
+      "base": 637,
+      "prev": 681,
+      "new": 681,
+      "total": 884
+    }
+  }
+}

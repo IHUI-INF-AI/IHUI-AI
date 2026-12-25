@@ -669,6 +669,157 @@ def test_scoring_reuses_p20_city_country_completions():
     assert out == [{"api.weather": {"loc": "Ha Noi, Vietnam"}}]
 
 
+def test_scoring_reuses_p21_optional_schema_and_math_sum_guards():
+    item = {
+        "question": [
+            [
+                {
+                    "role": "user",
+                    "content": (
+                        "Find all the roots of a quadratic equation with a=3, b=-11, c=-4. "
+                        "Check Boston weather and generate SQL proposals for table 'Customers' "
+                        "with a limit of '50' and a schema filter set to 'public'."
+                    ),
+                }
+            ]
+        ],
+        "function": [
+            {
+                "name": "solve_quadratic",
+                "parameters": {
+                    "type": "object",
+                    "required": ["a", "b", "c"],
+                    "properties": {
+                        "a": {"type": "integer"},
+                        "b": {"type": "integer"},
+                        "c": {"type": "integer"},
+                        "root_type": {
+                            "type": "string",
+                            "description": (
+                                "The type of roots to return: 'real' for real roots, "
+                                "'all' for both real and complex roots. "
+                                "Default value is 'real'."
+                            ),
+                        },
+                    },
+                },
+            },
+            {
+                "name": "get_current_weather",
+                "parameters": {
+                    "type": "object",
+                    "required": ["location"],
+                    "properties": {
+                        "location": {"type": "string"},
+                        "url": {
+                            "type": "string",
+                            "default": "https://api.open-meteo.com/v1/forecast",
+                            "description": "The API endpoint with a default value.",
+                        },
+                        "unit": {
+                            "type": "string",
+                            "enum": ["celsius", "fahrenheit"],
+                            "default": "celsius",
+                            "description": "The unit of measurement.",
+                        },
+                    },
+                },
+            },
+            {
+                "name": "SQLCompletionAnalyzer.makeProposalsFromObject",
+                "parameters": {
+                    "type": "object",
+                    "required": ["object", "useShortName", "params"],
+                    "properties": {
+                        "object": {"type": "any", "description": "The database object."},
+                        "useShortName": {"type": "boolean"},
+                        "params": {
+                            "type": "HashMap",
+                            "description": (
+                                "A map of additional parameters to customize proposals."
+                            ),
+                        },
+                    },
+                },
+            },
+        ],
+    }
+    out = sb._coerce_calls_for_scoring(
+        item,
+        [
+            {"solve_quadratic": {"a": 3, "b": -11, "c": -4}},
+            {
+                "get_current_weather": {
+                    "location": "Boston",
+                    "url": (
+                        "https://api.open-meteo.com/v1/forecast"
+                        "?latitude=42.3&longitude=-71.0"
+                    ),
+                    "unit": "celsius",
+                }
+            },
+            {
+                "SQLCompletionAnalyzer.makeProposalsFromObject": {
+                    "object": "Customers",
+                    "useShortName": True,
+                    "params": {"limit": "50", "schema": "public"},
+                }
+            },
+        ],
+        user_text=sb._item_user_text(item),
+    )
+    assert out == [
+        {"solve_quadratic": {"a": 3, "b": -11, "c": -4, "root_type": "all"}},
+        {
+            "get_current_weather": {
+                "location": "Boston",
+                "url": "https://api.open-meteo.com/v1/forecast",
+            }
+        },
+        {
+            "SQLCompletionAnalyzer.makeProposalsFromObject": {
+                "object": "Customers",
+                "useShortName": True,
+                "params": {"limit": 50, "schemaFilter": "public"},
+            }
+        },
+    ]
+    sum_item = {
+        "question": [
+            [
+                {
+                    "role": "user",
+                    "content": (
+                        "Solve the quadratic equation with coefficients "
+                        "a = 1, b = 2, and c = 3."
+                    ),
+                }
+            ]
+        ],
+        "function": [
+            {
+                "name": "math.sum",
+                "parameters": {
+                    "type": "object",
+                    "required": ["numbers"],
+                    "properties": {
+                        "numbers": {"type": "array", "items": {"type": "float"}},
+                        "decimal_places": {"type": "integer"},
+                    },
+                },
+            }
+        ],
+    }
+    assert (
+        sb._coerce_calls_for_scoring(
+            sum_item,
+            [{"math.sum": {"numbers": [4, -12], "decimal_places": 2}}],
+            user_text=sb._item_user_text(sum_item),
+        )
+        == []
+    )
+
+
 def test_java_adapter_builds_multipoint_and_bytebuffer_literals():
     functions = [
         {
