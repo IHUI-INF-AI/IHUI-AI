@@ -333,7 +333,7 @@ export function HomeCapabilityAtlas() {
         <button
           type="button"
           onClick={askAi}
-          className="inline-flex items-center gap-1 rounded-lg bg-primary px-2.5 py-0.5 font-semibold text-primary-foreground shadow-elevation-sm transition-colors hover:bg-primary/90"
+          className="inline-flex items-center gap-1 rounded-lg bg-cta px-2.5 py-0.5 font-semibold text-cta-foreground shadow-elevation-sm transition-colors hover:bg-cta/90"
         >
           <Sparkles className="h-3 w-3" aria-hidden="true" />
           {t('askAi')}

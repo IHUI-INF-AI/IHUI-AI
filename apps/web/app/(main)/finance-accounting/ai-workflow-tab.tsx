@@ -26,14 +26,7 @@ import { Card, Empty, field } from './tabs'
 
 type WorkflowStatus = 'done' | 'active' | 'todo' | 'warning'
 type WorkflowTabKey =
-  | 'clients'
-  | 'ledger'
-  | 'vouchers'
-  | 'docs'
-  | 'reports'
-  | 'taxprofile'
-  | 'tax'
-  | 'gap'
+  'clients' | 'ledger' | 'vouchers' | 'docs' | 'reports' | 'taxprofile' | 'tax' | 'gap'
 
 interface WorkflowStep {
   key: string
@@ -301,14 +294,19 @@ export function AiWorkflowTab({
   const [preview, setPreview] = React.useState<string | null>(null)
   const [draft, setDraft] = React.useState<InvoiceDraft | null>(null)
   const [captureMessage, setCaptureMessage] = React.useState<string | null>(null)
-  const [bankVoucherResult, setBankVoucherResult] = React.useState<BankAutoVoucherResult | null>(null)
+  const [bankVoucherResult, setBankVoucherResult] = React.useState<BankAutoVoucherResult | null>(
+    null,
+  )
   const [returnResult, setReturnResult] = React.useState<ReturnGenerateResult | null>(null)
-  const [returnReviewResult, setReturnReviewResult] =
-    React.useState<ReturnReviewResult | null>(null)
-  const [returnSubmitResult, setReturnSubmitResult] =
-    React.useState<ReturnSubmitResult | null>(null)
-  const [returnApproveResult, setReturnApproveResult] =
-    React.useState<ReturnApproveResult | null>(null)
+  const [returnReviewResult, setReturnReviewResult] = React.useState<ReturnReviewResult | null>(
+    null,
+  )
+  const [returnSubmitResult, setReturnSubmitResult] = React.useState<ReturnSubmitResult | null>(
+    null,
+  )
+  const [returnApproveResult, setReturnApproveResult] = React.useState<ReturnApproveResult | null>(
+    null,
+  )
   const [confirmReturnSubmit, setConfirmReturnSubmit] = React.useState(false)
   const [confirmReturnApprove, setConfirmReturnApprove] = React.useState(false)
   const fileInputRef = React.useRef<HTMLInputElement | null>(null)
@@ -339,25 +337,34 @@ export function AiWorkflowTab({
 
   const analyzeMutation = useMutation({
     mutationFn: (image: string) =>
-      api<AnalyzeResponse>(`${FIN_RESOURCE}/ledgers/${workflow?.selectedLedgerId ?? ledgerId}/invoices/analyze`, {
-        method: 'POST',
-        body: JSON.stringify({ image }),
-        timeoutMs: 100_000,
-      }),
+      api<AnalyzeResponse>(
+        `${FIN_RESOURCE}/ledgers/${workflow?.selectedLedgerId ?? ledgerId}/invoices/analyze`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ image }),
+          timeoutMs: 100_000,
+        },
+      ),
     onSuccess: (res) => {
       setDraft(res.draft)
       setCaptureMessage(null)
-      toast.success(res.draft.looksLikeInvoice ? '识别完成，请核对后保存' : '已提取文字，请确认是否为发票')
+      toast.success(
+        res.draft.looksLikeInvoice ? '识别完成，请核对后保存' : '已提取文字，请确认是否为发票',
+      )
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const saveMutation = useMutation({
     mutationFn: (next: InvoiceDraft) =>
-      api<{ invoice: { id: string; invoiceNo: string }; voucherId: string | null; voucherError: string | null }>(
-        `${FIN_RESOURCE}/ledgers/${workflow?.selectedLedgerId ?? ledgerId}/invoices/capture`,
-        { method: 'POST', body: JSON.stringify(draftToPayload(next)) },
-      ),
+      api<{
+        invoice: { id: string; invoiceNo: string }
+        voucherId: string | null
+        voucherError: string | null
+      }>(`${FIN_RESOURCE}/ledgers/${workflow?.selectedLedgerId ?? ledgerId}/invoices/capture`, {
+        method: 'POST',
+        body: JSON.stringify(draftToPayload(next)),
+      }),
     onSuccess: (res) => {
       setCaptureMessage(
         res.voucherId
@@ -405,10 +412,13 @@ export function AiWorkflowTab({
   const returnGenerateMutation = useMutation({
     mutationFn: () => {
       if (!clientId) throw new Error('请先选择客户')
-      return api<ReturnGenerateResult>(`${FIN_RESOURCE}/clients/${clientId}/returns/generate-current`, {
-        method: 'POST',
-        body: JSON.stringify({}),
-      })
+      return api<ReturnGenerateResult>(
+        `${FIN_RESOURCE}/clients/${clientId}/returns/generate-current`,
+        {
+          method: 'POST',
+          body: JSON.stringify({}),
+        },
+      )
     },
     onSuccess: (res) => {
       setReturnResult(res)
@@ -497,10 +507,13 @@ export function AiWorkflowTab({
   const returnApproveMutation = useMutation({
     mutationFn: () => {
       if (!clientId) throw new Error('请先选择客户')
-      return api<ReturnApproveResult>(`${FIN_RESOURCE}/clients/${clientId}/returns/approve-current`, {
-        method: 'POST',
-        body: JSON.stringify({}),
-      })
+      return api<ReturnApproveResult>(
+        `${FIN_RESOURCE}/clients/${clientId}/returns/approve-current`,
+        {
+          method: 'POST',
+          body: JSON.stringify({}),
+        },
+      )
     },
     onSuccess: (res) => {
       setConfirmReturnApprove(false)
@@ -624,11 +637,11 @@ export function AiWorkflowTab({
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {[
                 [
-                '本期待办',
-                (workflow.metrics.currentTaskCount ?? workflow.metrics.pendingTaskCount) +
-                  (workflow.metrics.pendingReviewReturnCount ?? 0) +
-                  (workflow.metrics.approvedReturnCount ?? 0),
-              ],
+                  '本期待办',
+                  (workflow.metrics.currentTaskCount ?? workflow.metrics.pendingTaskCount) +
+                    (workflow.metrics.pendingReviewReturnCount ?? 0) +
+                    (workflow.metrics.approvedReturnCount ?? 0),
+                ],
                 ['已有票据', workflow.metrics.invoiceCount],
                 ['银行流水', workflow.metrics.bankStatementCount],
                 ['凭证数量', workflow.metrics.voucherCount],
@@ -789,8 +802,9 @@ export function AiWorkflowTab({
                   </button>
                 </div>
                 <p className="mt-1 leading-relaxed text-muted-foreground">
-                  扫描 {returnSubmitResult.scanned} 张草稿：已提交复核 {returnSubmitResult.submitted.length}{' '}
-                  张，未提交 {returnSubmitResult.failed.length} 张。
+                  扫描 {returnSubmitResult.scanned} 张草稿：已提交复核{' '}
+                  {returnSubmitResult.submitted.length} 张，未提交{' '}
+                  {returnSubmitResult.failed.length} 张。
                 </p>
                 {returnSubmitResult.submitted.length > 0 && (
                   <ul className="mt-1.5 space-y-1 pl-4 text-muted-foreground">
@@ -839,8 +853,8 @@ export function AiWorkflowTab({
                 </div>
                 <p className="mt-1 leading-relaxed text-muted-foreground">
                   扫描 {returnApproveResult.scanned} 张待复核申报表：复核通过{' '}
-                  {returnApproveResult.approved.length} 张，未通过 {returnApproveResult.failed.length}{' '}
-                  张。
+                  {returnApproveResult.approved.length} 张，未通过{' '}
+                  {returnApproveResult.failed.length} 张。
                 </p>
                 {returnApproveResult.approved.length > 0 && (
                   <ul className="mt-1.5 space-y-1 pl-4 text-muted-foreground">
@@ -947,7 +961,11 @@ export function AiWorkflowTab({
                       </p>
                     </div>
                     {step.key === 'invoice' ? (
-                      <Button size="sm" variant="outline" onClick={() => fileInputRef.current?.click()}>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => fileInputRef.current?.click()}
+                      >
                         <Camera className="h-3.5 w-3.5" />
                         {step.actionLabel}
                       </Button>
@@ -1041,7 +1059,11 @@ export function AiWorkflowTab({
                         )}
                       </div>
                     ) : step.targetTab && onNavigate ? (
-                      <Button size="sm" variant="outline" onClick={() => onNavigate(step.targetTab!)}>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => onNavigate(step.targetTab!)}
+                      >
                         {step.actionLabel}
                       </Button>
                     ) : null}
@@ -1068,7 +1090,7 @@ export function AiWorkflowTab({
                   </Button>
                   <Button
                     size="sm"
-                    variant="outline"
+                    variant="tertiary"
                     disabled={returnSubmitMutation.isPending}
                     onClick={() => setConfirmReturnSubmit(false)}
                   >
@@ -1096,7 +1118,7 @@ export function AiWorkflowTab({
                   </Button>
                   <Button
                     size="sm"
-                    variant="outline"
+                    variant="tertiary"
                     disabled={returnApproveMutation.isPending}
                     onClick={() => setConfirmReturnApprove(false)}
                   >
@@ -1148,11 +1170,7 @@ export function AiWorkflowTab({
         ) : (
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
-              <Button
-                size="sm"
-                disabled={scanning}
-                onClick={() => fileInputRef.current?.click()}
-              >
+              <Button size="sm" disabled={scanning} onClick={() => fileInputRef.current?.click()}>
                 <Camera className="h-3.5 w-3.5" />
                 {scanning ? '正在识别…' : '一键拍照 / 上传票据'}
               </Button>
@@ -1179,7 +1197,7 @@ export function AiWorkflowTab({
             )}
 
             {preview && (
-              <div className="flex justify-center rounded-md border border-line-container bg-muted/20 p-2">
+              <div className="flex justify-center rounded-md bg-muted/20 p-2">
                 <Image
                   src={preview}
                   alt="票据预览"
