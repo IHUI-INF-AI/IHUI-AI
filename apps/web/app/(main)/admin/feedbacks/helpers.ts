@@ -39,17 +39,19 @@ export const EMPTY_CREATE: CreateForm = {
   feedbackPath: '',
 }
 
-export const EXPORT_COLUMNS = [
-  { key: 'id', title: 'ID' },
-  { key: 'title', title: '标题' },
-  { key: 'context', title: '内容' },
-  { key: 'filePath', title: '图片' },
-  { key: 'status', title: '状态' },
-  { key: 'feedback', title: '反馈' },
-  { key: 'feedbackPath', title: '反馈图片' },
-  { key: 'creator', title: '创建人' },
-  { key: 'createdAt', title: '创建时间' },
-]
+export function buildFeedbackExportColumns(t: (key: string) => string) {
+  return [
+    { key: 'id', title: 'ID' },
+    { key: 'title', title: t('exportTitle') },
+    { key: 'context', title: t('exportContext') },
+    { key: 'filePath', title: t('exportFilePath') },
+    { key: 'status', title: t('exportStatus') },
+    { key: 'feedback', title: t('exportFeedback') },
+    { key: 'feedbackPath', title: t('exportFeedbackPath') },
+    { key: 'creator', title: t('exportCreator') },
+    { key: 'createdAt', title: t('exportCreatedAt') },
+  ]
+}
 
 export { selectClass } from '@/lib/form-styles'
 

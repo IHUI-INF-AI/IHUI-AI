@@ -1449,7 +1449,12 @@
       "subtitle": "Manage agent extension rules and parameters",
       "title": "Agent Rules Management",
       "total": "{total} records",
-      "updateSuccess": "Updated successfully"
+      "updateSuccess": "Updated successfully",
+      "colName": "Name",
+      "colCode": "Code",
+      "colType": "Type",
+      "colPriority": "Priority",
+      "colStatus": "Status"
     },
     "agentTask": {
       "approve": "Approve",
@@ -4547,7 +4552,15 @@
       "pending": "Pending",
       "reviewing": "Reviewing",
       "resolved": "Resolved",
-      "closed": "Closed"
+      "closed": "Closed",
+      "exportTitle": "Title",
+      "exportContext": "Content",
+      "exportFilePath": "Image",
+      "exportStatus": "Status",
+      "exportFeedback": "Feedback",
+      "exportFeedbackPath": "Feedback Image",
+      "exportCreator": "Creator",
+      "exportCreatedAt": "Created At"
     },
     "help": {
       "colActions": "Actions",
@@ -11654,7 +11667,15 @@
       "confirmDeleteSelected": "Delete {count} selected records?",
       "delete": "Delete",
       "export": "Export",
-      "summary": "{total} total · {page}/{totalPages}"
+      "summary": "{total} total · {page}/{totalPages}",
+      "colPostCode": "Job Code",
+      "colPostName": "Job Title",
+      "colSort": "Sort",
+      "colStatus": "Status",
+      "colRemark": "Remark",
+      "colCreatedAt": "Created At",
+      "statusNormal": "Active",
+      "statusDisabled": "Disabled"
     },
     "i18nDashboard": {
       "loadFailed": "Failed to load i18n data: {reason}",
@@ -12448,6 +12469,23 @@
       "failed": "Failed",
       "complete": "✅ Session completed",
       "error": "❌ Execution failed: {content}"
+    },
+    "ordersTable": {
+      "orderNo": "Order No.",
+      "user": "User",
+      "product": "Product",
+      "amount": "Amount",
+      "commission": "Commission",
+      "status": "Status",
+      "time": "Time",
+      "empty": "No distribution orders yet",
+      "stPending": "Pending settlement",
+      "stPaid": "Paid",
+      "stSettled": "Settled",
+      "stApproved": "Approved",
+      "stCancelled": "Cancelled",
+      "stRejected": "Rejected",
+      "stRefunded": "Refunded"
     }
   },
   "connectors": {

@@ -1479,7 +1479,12 @@
       "subtitle": "에이전트 확장 규칙 및 매개변수 관리",
       "title": "Agent 규칙 관리",
       "total": "총 {total}건",
-      "updateSuccess": "업데이트 성공"
+      "updateSuccess": "업데이트 성공",
+      "colName": "이름",
+      "colCode": "코드",
+      "colType": "유형",
+      "colPriority": "우선순위",
+      "colStatus": "상태"
     },
     "agentTask": {
       "approve": "심사",
@@ -4577,7 +4582,15 @@
       "pending": "대기 중",
       "reviewing": "처리 중",
       "resolved": "해결됨",
-      "closed": "종료됨"
+      "closed": "종료됨",
+      "exportTitle": "제목",
+      "exportContext": "내용",
+      "exportFilePath": "이미지",
+      "exportStatus": "상태",
+      "exportFeedback": "피드백",
+      "exportFeedbackPath": "피드백 이미지",
+      "exportCreator": "작성자",
+      "exportCreatedAt": "생성일시"
     },
     "help": {
       "colActions": "작업",
@@ -11684,7 +11697,15 @@
       "confirmDeleteSelected": "선택한 {count}건을 삭제하시겠습니까?",
       "delete": "삭제",
       "export": "내보내기",
-      "summary": "총 {total}건 · {page}/{totalPages}"
+      "summary": "총 {total}건 · {page}/{totalPages}",
+      "colPostCode": "직무 코드",
+      "colPostName": "직무명",
+      "colSort": "정렬",
+      "colStatus": "상태",
+      "colRemark": "비고",
+      "colCreatedAt": "생성일시",
+      "statusNormal": "정상",
+      "statusDisabled": "비활성"
     },
     "i18nDashboard": {
       "loadFailed": "i18n 데이터를 불러오지 못했습니다: {reason}",
@@ -12478,6 +12499,23 @@
       "failed": "실패",
       "complete": "✅ 세션 완료",
       "error": "❌ 실행 실패: {content}"
+    },
+    "ordersTable": {
+      "orderNo": "주문번호",
+      "user": "사용자",
+      "product": "상품",
+      "amount": "금액",
+      "commission": "커미션",
+      "status": "상태",
+      "time": "시간",
+      "empty": "아직 추천 주문이 없습니다",
+      "stPending": "정산 대기",
+      "stPaid": "결제 완료",
+      "stSettled": "정산 완료",
+      "stApproved": "승인됨",
+      "stCancelled": "취소됨",
+      "stRejected": "거부됨",
+      "stRefunded": "환불됨"
     }
   },
   "connectors": {

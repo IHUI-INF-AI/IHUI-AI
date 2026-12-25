@@ -43,22 +43,26 @@ export function dotCls(enabled: boolean) {
   return cn('h-1.5 w-1.5 rounded-md', enabled ? 'bg-emerald-500' : 'bg-muted-foreground')
 }
 
-export const RULES_EXPORT_COLS = [
-  { key: 'id', title: 'ID' },
-  { key: 'agentId', title: 'Agent ID' },
-  { key: 'ruleName', title: '名称' },
-  { key: 'ruleCode', title: '编码' },
-  { key: 'ruleType', title: '类型' },
-  { key: 'priority', title: '优先级' },
-  { key: 'status', title: '状态' },
-] as const
+export function buildRulesExportCols(t: (key: string) => string) {
+  return [
+    { key: 'id', title: 'ID' },
+    { key: 'agentId', title: 'Agent ID' },
+    { key: 'ruleName', title: t('colName') },
+    { key: 'ruleCode', title: t('colCode') },
+    { key: 'ruleType', title: t('colType') },
+    { key: 'priority', title: t('colPriority') },
+    { key: 'status', title: t('colStatus') },
+  ]
+}
 
-export const PARAMS_EXPORT_COLS = [
-  { key: 'id', title: 'ID' },
-  { key: 'ruleId', title: 'Rule ID' },
-  { key: 'name', title: '名称' },
-  { key: 'paramKey', title: 'Key' },
-  { key: 'paramValue', title: 'Value' },
-  { key: 'paramType', title: '类型' },
-] as const
+export function buildParamsExportCols(t: (key: string) => string) {
+  return [
+    { key: 'id', title: 'ID' },
+    { key: 'ruleId', title: 'Rule ID' },
+    { key: 'name', title: t('colName') },
+    { key: 'paramKey', title: 'Key' },
+    { key: 'paramValue', title: 'Value' },
+    { key: 'paramType', title: t('colType') },
+  ]
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

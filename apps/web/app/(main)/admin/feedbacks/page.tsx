@@ -20,7 +20,7 @@ import { exportToExcel } from '@/lib/export-utils'
 import { FeedbackFilter } from './FeedbackFilter'
 import { FeedbackTable } from './FeedbackTable'
 import { FeedbackEditDialog, FeedbackCreateDialog } from './FeedbackDialog'
-import { PAGE_SIZE, EMPTY_CREATE, EMPTY_SEARCH, EMPTY_EDIT_FORM, EXPORT_COLUMNS } from './helpers'
+import { PAGE_SIZE, EMPTY_CREATE, EMPTY_SEARCH, EMPTY_EDIT_FORM, buildFeedbackExportColumns } from './helpers'
 import type { AdminFeedbackItem, ListData, SearchState, EditForm, CreateForm } from './types'
 import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
@@ -163,7 +163,7 @@ export default function AdminFeedbacksPage() {
   function handleExport() {
     exportToExcel(
       `feedbacks_${Date.now()}`,
-      EXPORT_COLUMNS,
+      buildFeedbackExportColumns((k) => t(k)),
       (data?.list ?? []) as unknown as Record<string, unknown>[],
     )
   }
