@@ -5478,6 +5478,28 @@ def _word_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         separator = count > 1 and cols.get(qn("w:sep")) in {"1", "true", "on"}
         return {"count": count, "spacing_cm": spacing_cm, "separator": separator}
 
+    def word_section_page_number(section: Any) -> tuple[str, int | None]:
+        from docx.oxml.ns import qn
+
+        pg_num = section._sectPr.find(qn("w:pgNumType"))
+        raw_fmt = pg_num.get(qn("w:fmt")) if pg_num is not None else None
+        fmt_map = {
+            "decimal": "decimal",
+            "lowerRoman": "lower_roman",
+            "upperRoman": "upper_roman",
+            "lowerLetter": "lower_letter",
+            "upperLetter": "upper_letter",
+        }
+        page_format = fmt_map.get(raw_fmt or "", raw_fmt or "decimal")
+        raw_start = pg_num.get(qn("w:start")) if pg_num is not None else None
+        page_start: int | None = None
+        if raw_start is not None:
+            try:
+                page_start = int(raw_start)
+            except (TypeError, ValueError):
+                page_start = None
+        return page_format, page_start
+
     sections_out: list[dict[str, Any]] = []
     section_start_names = {
         "CONTINUOUS": "continuous",
@@ -5505,12 +5527,15 @@ def _word_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         except Exception:  # noqa: BLE001
             header_linked = False
             footer_linked = False
+        page_number_format, page_number_start = word_section_page_number(section)
         sections_out.append(
             {
                 "section": section_index + 1,
                 "start_type": section_start_names.get(
                     getattr(section.start_type, "name", ""), "next_page"
                 ),
+                "page_number_format": page_number_format,
+                "page_number_start": page_number_start,
                 "paper": paper_name,
                 "orientation": "landscape"
                 if section.orientation == WD_ORIENT.LANDSCAPE
@@ -7282,6 +7307,84 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                         f"operations[{op_index}] 的 page_number_align 仅支持 left/center/right",
                         operation=op_index,
                     )
+            page_number_format_set = False
+            page_number_format_value: str | None = None
+            if "page_number_format" in raw_op:
+                page_number_format_set = True
+                raw_format = raw_op.get("page_number_format")
+                if raw_format is not None:
+                    if not isinstance(raw_format, str):
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 page_number_format 仅支持 decimal/lower_roman/upper_roman/lower_letter/upper_letter/auto",
+                            operation=op_index,
+                        )
+                    format_key = raw_format.strip().lower().replace("_", "")
+                    format_map = {
+                        "": None,
+                        "auto": None,
+                        "default": None,
+                        "none": None,
+                        "decimal": "decimal",
+                        "lowerroman": "lowerRoman",
+                        "upperroman": "upperRoman",
+                        "lowerletter": "lowerLetter",
+                        "upperletter": "upperLetter",
+                    }
+                    if format_key not in format_map:
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 page_number_format 仅支持 decimal/lower_roman/upper_roman/lower_letter/upper_letter/auto",
+                            operation=op_index,
+                        )
+                    page_number_format_value = format_map[format_key]
+            page_number_start_set = False
+            page_number_start_value: int | None = None
+            if "page_number_start" in raw_op:
+                page_number_start_set = True
+                raw_start = raw_op.get("page_number_start")
+                if raw_start is not None:
+                    if isinstance(raw_start, bool):
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 page_number_start 必须是 1-9999 的整数",
+                            operation=op_index,
+                        )
+                    if isinstance(raw_start, str) and raw_start.strip().lower() in {
+                        "",
+                        "auto",
+                        "none",
+                        "default",
+                    }:
+                        page_number_start_value = None
+                    else:
+                        try:
+                            page_start_number = int(raw_start)
+                        except (TypeError, ValueError):
+                            return _error(
+                                tool,
+                                "INVALID_INPUT",
+                                f"operations[{op_index}] 的 page_number_start 必须是 1-9999 的整数",
+                                operation=op_index,
+                            )
+                        if isinstance(raw_start, float) and raw_start != page_start_number:
+                            return _error(
+                                tool,
+                                "INVALID_INPUT",
+                                f"operations[{op_index}] 的 page_number_start 必须是 1-9999 的整数",
+                                operation=op_index,
+                            )
+                        if page_start_number < 1 or page_start_number > 9999:
+                            return _error(
+                                tool,
+                                "INDEX_OUT_OF_RANGE",
+                                f"operations[{op_index}] 的 page_number_start 需在 1-9999 之间",
+                                operation=op_index,
+                            )
+                        page_number_start_value = page_start_number
             if (
                 orientation is None
                 and paper is None
@@ -7291,6 +7394,8 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 and "header_text" not in raw_op
                 and "footer_text" not in raw_op
                 and not page_number
+                and not page_number_format_set
+                and not page_number_start_set
             ):
                 return _error(
                     tool,
@@ -7392,6 +7497,43 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                         WD_ALIGN.CENTER if page_number else None
                     )
                     set_story_text(section.footer, footer_value, footer_align)
+                if page_number_format_set or page_number_start_set:
+                    sect_pr = section._sectPr
+                    pg_num = sect_pr.find(qn("w:pgNumType"))
+                    if pg_num is None:
+                        pg_num = OxmlElement("w:pgNumType")
+                        successors = (
+                            "w:cols",
+                            "w:formProt",
+                            "w:vAlign",
+                            "w:noEndnote",
+                            "w:titlePg",
+                            "w:textDirection",
+                            "w:bidi",
+                            "w:rtlGutter",
+                            "w:docGrid",
+                            "w:printerSettings",
+                            "w:sectPrChange",
+                        )
+                        for successor_tag in successors:
+                            successor = sect_pr.find(qn(successor_tag))
+                            if successor is not None:
+                                successor.addprevious(pg_num)
+                                break
+                        else:
+                            sect_pr.append(pg_num)
+                    if page_number_format_set:
+                        if page_number_format_value is None:
+                            pg_num.attrib.pop(qn("w:fmt"), None)
+                        else:
+                            pg_num.set(qn("w:fmt"), page_number_format_value)
+                    if page_number_start_set:
+                        if page_number_start_value is None:
+                            pg_num.attrib.pop(qn("w:start"), None)
+                        else:
+                            pg_num.set(qn("w:start"), str(page_number_start_value))
+                    if not any(pg_num.attrib):
+                        sect_pr.remove(pg_num)
                 updated_sections += 1
             page_setups_total += updated_sections
         elif op == "set_section_columns":
@@ -11918,7 +12060,7 @@ def _word_edit_tool() -> MCPTool:
             "set_table_cell_borders（设置单元格四边边框：borders 对象按 top/left/bottom/right 指定，样式 single/double/dashed/dotted/thick 或 none，size 磅 0.25-6，color 十六进制）/ "
             "insert_page_break（插入分页符，可用 index 指定插在对应非空段落之前，缺省追加末尾）/ "
             "set_document_properties（文档属性：title/subject/author/keywords/description/category/language/version/last_modified_by，空值可清除）/ "
-            "set_page_setup（纸张 A4/A3/A5/B5/Letter、横向/纵向、页边距、页眉页脚文本、{page}/{pages} 页码域）/ "
+            "set_page_setup（纸张 A4/A3/A5/B5/Letter、横向/纵向、页边距、页眉页脚文本、{page}/{pages} 页码域、页码格式 page_number_format 支持 decimal/lower_roman/upper_roman/lower_letter/upper_letter/auto、起始页码 page_number_start 1-9999 或 auto）/ "
             "set_section_columns（分栏：columns 1-6、spacing_cm 栏间距 0-10、separator 分隔线，可用 section 指定节）/ "
             "insert_section_break（插入分节符，可用 index 指定插在对应非空段落之前，缺省追加末尾；start_type 支持 continuous/next_page/even_page/odd_page，默认 next_page）；"
             "段落 index 只数非空段落，操作按顺序逐个生效。"
@@ -11955,7 +12097,7 @@ def _word_edit_tool() -> MCPTool:
                         "{op:'delete_table_column',table:0,col:1},"
                         "{op:'insert_page_break',index:2},"
                         "{op:'set_document_properties',title:'2026 年度报告',author:'智汇AI',keywords:'年度,报告'},"
-                        "{op:'set_page_setup',paper:'A4',orientation:'landscape',margins:{top:2.2,bottom:2.2,left:2.4,right:2.4},header_text:'公司内部资料',footer_text:'第 {page} 页 / 共 {pages} 页',page_number:true},"
+                        "{op:'set_page_setup',paper:'A4',orientation:'landscape',margins:{top:2.2,bottom:2.2,left:2.4,right:2.4},header_text:'公司内部资料',footer_text:'第 {page} 页 / 共 {pages} 页',page_number:true,page_number_format:'decimal',page_number_start:1},"
                         "{op:'set_section_columns',columns:2,spacing_cm:1.27,separator:true},"
                         "{op:'insert_section_break',index:2,start_type:'next_page'}]"
                     ),
