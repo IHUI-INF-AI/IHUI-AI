@@ -33,7 +33,7 @@ version: 1.6.0
 - 改 Excel：`excel_edit`，参数 `path` 与 `operations`，可改单个单元格（`set_cell`，可带 `number_format`）、单元格样式（`set_cell_style`：加粗/斜体/字体色/底色/对齐/换行）、区域（`set_range` 配二维 `values`）、合并/取消合并、列宽行高、插入/删除行列、增删改名工作表；仅支持 `.xlsx/.xlsm`，会直接改原文件。插入/删除行列不会自动改写公式引用，涉及公式需随后用 `set_cell` 更新。
 - 生成 Word：`word_create`，参数 `path`、`title`、`blocks`。块类型支持 `heading`、`paragraph`、`bullet`、`numbered`、`table`、`page_break`。
 - 读 PPT：`ppt_read`，参数 `path`。返回每页 `slide` 索引、形状 `shape` 索引/类型/文字或表格，以及备注；改已有 PPT 前先读它。
-- 改 PPT：`ppt_edit`，参数 `path` 与 `operations`，可改文本框、表格单元格、备注，删除或移动幻灯片；文本框按换行分段并保留首段字体和项目符号。会直接改原文件，调用前先 `ppt_read`。
+- 改 PPT：`ppt_edit`，参数 `path` 与 `operations`，可改文本框、表格单元格、备注，新增文字页（`add_slide`：标题/要点/备注/插入位置），删除或移动幻灯片；文本框按换行分段并保留首段字体和项目符号。会直接改原文件，调用前先 `ppt_read`。
 - 生成 PPT：`ppt_create`，参数 `path`、`title`、`slides`。每页支持 `title`、`bullets`、`table`、`image_path`、`notes`。
 - 一键复盘 PPT：`ppt_report`，参数 `path`、`title`、`pages`，可选 `expected_slides`、`subtitle`。每页可带 `chart` 自动生成并插入 PNG；`expected_slides` 会强制校验总页数，少页直接报错。
 - 生成图表：`chart_create`，参数 `path`、`chart_type`、`categories`、`series`；输出 PNG 可直接给 `ppt_create` 的 `image_path`。
