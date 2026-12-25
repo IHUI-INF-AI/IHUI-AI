@@ -16,6 +16,7 @@ import {
   Circle,
   Lightbulb,
   RefreshCw,
+  Rocket,
   Save,
   Sparkles,
 } from 'lucide-react'
@@ -52,6 +53,7 @@ interface FinanceWorkflow {
     pendingReviewReturnCount?: number
     pendingPrefillCount?: number
     approvedReturnCount?: number
+    filedReturnCount?: number
     currentDueDate?: string | null
     overdueTaskCount: number
     acceptedTaskCount: number
@@ -229,6 +231,54 @@ interface PrefillPendingResult {
   items: PrefillReturnItem[]
 }
 
+interface OfficialReturnItem {
+  returnId: string
+  taskId: string
+  taxType: string
+  taxTypeName: string
+  period: string
+  formCode: string
+  formName: string
+  taxAmount: string | null
+  status: string
+  ready: boolean
+  code?: string
+  message?: string
+}
+
+interface OfficialPendingResult {
+  total: number
+  readyCount: number
+  blockedCount: number
+  items: OfficialReturnItem[]
+}
+
+interface OfficialBatchResult {
+  ok: boolean
+  total: number
+  runnable: number
+  attempted: number
+  succeeded: number
+  failed: number
+  remaining: number
+  results: Array<{
+    returnId: string
+    ok: boolean
+    officialRef?: string | null
+    summary?: string | null
+    code?: string
+    message?: string
+  }>
+  skipped: Array<{
+    returnId: string
+    formName: string
+    taxType: string
+    code: string
+    message: string
+  }>
+  stoppedAt: { returnId: string; code: string; message: string } | null
+}
+
 const STATUS_STYLE: Record<WorkflowStatus, string> = {
   done: 'border-success/30 bg-success/5',
   active: 'border-primary/40 bg-primary/5',
@@ -337,6 +387,9 @@ export function AiWorkflowTab({
   )
   const [confirmReturnSubmit, setConfirmReturnSubmit] = React.useState(false)
   const [confirmReturnApprove, setConfirmReturnApprove] = React.useState(false)
+  const [confirmOfficial, setConfirmOfficial] = React.useState(false)
+  const [officialChecked, setOfficialChecked] = React.useState(false)
+  const [officialResult, setOfficialResult] = React.useState<OfficialBatchResult | null>(null)
   const [prefillOpenId, setPrefillOpenId] = React.useState<string | null>(null)
   const [prefillAmount, setPrefillAmount] = React.useState('')
   const [prefillManual, setPrefillManual] = React.useState(false)
@@ -367,6 +420,7 @@ export function AiWorkflowTab({
   const workflow = workflowQ.data
   const activeLedgerId = workflow?.selectedLedgerId ?? ledgerId
   const pendingPrefillCount = workflow?.metrics.pendingPrefillCount ?? 0
+  const approvedReturnCount = workflow?.metrics.approvedReturnCount ?? 0
 
   const prefillQ = useQuery({
     queryKey: ['fin', 'returnPrefillPending', clientId],
@@ -374,6 +428,20 @@ export function AiWorkflowTab({
       api<PrefillPendingResult>(`${FIN_RESOURCE}/clients/${clientId}/returns/prefill-pending`),
     enabled: Boolean(clientId) && (workflow?.metrics.pendingReviewReturnCount ?? 0) > 0,
   })
+
+  const officialQ = useQuery({
+    queryKey: ['fin', 'returnOfficialPending', clientId],
+    queryFn: () =>
+      api<OfficialPendingResult>(`${FIN_RESOURCE}/clients/${clientId}/returns/official-pending`),
+    enabled: Boolean(clientId) && approvedReturnCount > 0,
+  })
+
+  React.useEffect(() => {
+    if (approvedReturnCount === 0) {
+      setConfirmOfficial(false)
+      setOfficialChecked(false)
+    }
+  }, [approvedReturnCount])
 
   const analyzeMutation = useMutation({
     mutationFn: (image: string) =>
@@ -574,11 +642,46 @@ export function AiWorkflowTab({
         toast.success('本期暂无待复核审批的申报表')
       }
       void qc.invalidateQueries({ queryKey: ['fin', 'ai-workflow', clientId] })
+      void qc.invalidateQueries({ queryKey: ['fin', 'returnOfficialPending', clientId] })
       void qc.invalidateQueries({ queryKey: ['fin', 'filingTasks'] })
       void qc.invalidateQueries({ queryKey: ['fin', 'filingReturns'] })
       void qc.invalidateQueries({ queryKey: ['fin', 'filingReturnsSummary'] })
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
+  })
+
+  const officialMutation = useMutation({
+    mutationFn: () => {
+      if (!clientId) throw new Error('请先选择客户')
+      if (!officialChecked) throw new Error('请先勾选确认已核对申报表和应纳税额')
+      return api<OfficialBatchResult>(`${FIN_RESOURCE}/filing/returns/official/batch-run`, {
+        method: 'POST',
+        body: JSON.stringify({ clientId, confirm: true }),
+        timeoutMs: 180_000,
+      })
+    },
+    onSuccess: (res) => {
+      setConfirmOfficial(false)
+      setOfficialChecked(false)
+      setOfficialResult(res)
+      if (res.succeeded > 0 && !res.stoppedAt) {
+        toast.success(`已正式报送成功 ${res.succeeded} 张申报表`)
+      } else if (res.stoppedAt || res.failed > 0) {
+        toast.error('正式报送已停止，请查看下方原因')
+      } else {
+        toast.error('当前没有满足正式报送条件的申报表，请查看原因')
+      }
+      void qc.invalidateQueries({ queryKey: ['fin', 'ai-workflow', clientId] })
+      void qc.invalidateQueries({ queryKey: ['fin', 'returnOfficialPending', clientId] })
+      void qc.invalidateQueries({ queryKey: ['fin', 'filingTasks'] })
+      void qc.invalidateQueries({ queryKey: ['fin', 'filingReturns'] })
+      void qc.invalidateQueries({ queryKey: ['fin', 'filingReturnsSummary'] })
+    },
+    onError: (e: Error) => {
+      toast.error(toUserFriendlyMessage(e))
+      void qc.invalidateQueries({ queryKey: ['fin', 'returnOfficialPending', clientId] })
+      void qc.invalidateQueries({ queryKey: ['fin', 'ai-workflow', clientId] })
+    },
   })
 
   const prefillMutation = useMutation({
@@ -1101,7 +1204,8 @@ export function AiWorkflowTab({
                       </div>
                     ) : step.key === 'submit' &&
                       ((workflow.metrics.currentDraftTaskCount ?? 0) > 0 ||
-                        (workflow.metrics.pendingReviewReturnCount ?? 0) > 0) ? (
+                        (workflow.metrics.pendingReviewReturnCount ?? 0) > 0 ||
+                        approvedReturnCount > 0) ? (
                       <div className="flex shrink-0 flex-col items-end gap-1.5">
                         {(workflow.metrics.currentDraftTaskCount ?? 0) > 0 && (
                           <Button
@@ -1137,6 +1241,19 @@ export function AiWorkflowTab({
                               {returnApproveMutation.isPending ? '正在审批…' : 'AI 复核审批'}
                             </Button>
                           )}
+                        {approvedReturnCount > 0 && (
+                          <Button
+                            size="sm"
+                            disabled={!clientId}
+                            onClick={() => {
+                              setConfirmOfficial(true)
+                              setOfficialChecked(false)
+                            }}
+                          >
+                            <Rocket className="h-3.5 w-3.5" />
+                            去正式报送
+                          </Button>
+                        )}
                         {step.targetTab && onNavigate && (
                           <Button
                             size="sm"
@@ -1295,6 +1412,167 @@ export function AiWorkflowTab({
                 ) : (
                   <p className="mt-2 text-muted-foreground">当前没有待预填比对的申报表。</p>
                 )}
+              </div>
+            )}
+
+            {approvedReturnCount > 0 && (
+              <div className="rounded-lg border border-line-container p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-sm font-medium">
+                    <Rocket className="h-4 w-4 text-primary" />
+                    正式报送（用户确认后执行）
+                  </div>
+                  <span className="text-size-caption text-muted-foreground">
+                    已复核通过 {approvedReturnCount} 张，满足条件 {officialQ.data?.readyCount ?? 0}{' '}
+                    张
+                  </span>
+                </div>
+                <p className="mt-1 text-size-caption leading-relaxed text-muted-foreground">
+                  只有自动复核、税局预填比对和电子税务局页面步骤脚本都通过，才会正式报送；系统不会自动报送，也不会自动扣款。
+                </p>
+                {officialQ.isLoading ? (
+                  <p className="mt-2 text-muted-foreground">正在检查正式报送条件…</p>
+                ) : officialQ.isError ? (
+                  <p className="mt-2 text-destructive">
+                    正式报送条件读取失败，请稍后重试：{toUserFriendlyMessage(officialQ.error)}
+                  </p>
+                ) : (officialQ.data?.items.length ?? 0) === 0 ? (
+                  <p className="mt-2 text-muted-foreground">当前没有待正式报送的申报表。</p>
+                ) : (
+                  <div className="mt-2 space-y-2">
+                    {officialQ.data!.items.map((item) => (
+                      <div
+                        key={item.returnId}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded border border-line-container px-2.5 py-2 text-size-caption"
+                      >
+                        <div>
+                          <div className="font-medium">
+                            {item.formName} · {item.period}
+                          </div>
+                          <div className="mt-0.5 text-muted-foreground">
+                            {item.taxTypeName} · 应纳税额 ¥{item.taxAmount ?? '0.00'}
+                          </div>
+                        </div>
+                        <span className={item.ready ? 'text-success' : 'text-warning'}>
+                          {item.ready
+                            ? '满足条件，可正式报送'
+                            : `暂不能报送：${item.message ?? '条件未满足'}`}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {(officialQ.data?.readyCount ?? 0) === 0 &&
+                  !officialQ.isLoading &&
+                  !officialQ.isError && (
+                    <p className="mt-2 text-size-caption text-warning">
+                      当前没有满足正式报送条件的申报表；请先按上方原因补齐（常见是尚未在「税务申报」页完成电子税务局页面步骤校准）。
+                    </p>
+                  )}
+                {(officialQ.data?.readyCount ?? 0) > 0 && !confirmOfficial && (
+                  <div className="mt-3">
+                    <Button
+                      size="sm"
+                      disabled={officialQ.isFetching}
+                      onClick={() => {
+                        setConfirmOfficial(true)
+                        setOfficialChecked(false)
+                      }}
+                    >
+                      <Rocket className="h-3.5 w-3.5" />
+                      核对并确认正式报送
+                    </Button>
+                  </div>
+                )}
+                {confirmOfficial && (
+                  <div className="mt-3 rounded-lg border border-warning/40 bg-warning/5 p-3 text-size-caption">
+                    <p className="font-medium">确认向电子税务局正式报送？</p>
+                    <ul className="mt-1.5 space-y-1 pl-5 leading-relaxed text-muted-foreground">
+                      {(officialQ.data?.items ?? [])
+                        .filter((item) => item.ready)
+                        .map((item) => (
+                          <li key={item.returnId} className="list-disc">
+                            {item.formName}（{item.taxTypeName}，所属期 {item.period}，应纳税额 ¥
+                            {item.taxAmount ?? '0.00'}）
+                          </li>
+                        ))}
+                    </ul>
+                    <p className="mt-2 leading-relaxed text-muted-foreground">
+                      正式报送会向电子税务局提交申报，提交成功后不能当作草稿撤回；本操作不会自动扣款，缴款仍需另行确认。
+                    </p>
+                    <label className="mt-2 flex items-start gap-2 leading-relaxed">
+                      <input
+                        type="checkbox"
+                        className="mt-0.5"
+                        checked={officialChecked}
+                        onChange={(e) => setOfficialChecked(e.target.checked)}
+                      />
+                      我已核对上述申报表、所属期和应纳税额，确认正式报送
+                    </label>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <Button
+                        size="sm"
+                        disabled={!officialChecked || officialMutation.isPending}
+                        onClick={() => officialMutation.mutate()}
+                      >
+                        <Rocket className="h-3.5 w-3.5" />
+                        {officialMutation.isPending ? '正在正式报送…' : '确认正式报送'}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={officialMutation.isPending}
+                        onClick={() => {
+                          setConfirmOfficial(false)
+                          setOfficialChecked(false)
+                        }}
+                      >
+                        取消
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {officialResult && (
+              <div className="rounded-lg border border-line-container bg-muted/20 p-3 text-size-caption">
+                <div className="font-medium">正式报送结果</div>
+                <p className="mt-1 leading-relaxed text-muted-foreground">
+                  成功 {officialResult.succeeded} 张 · 失败 {officialResult.failed} 张 · 未执行{' '}
+                  {officialResult.skipped.length} 张 · 剩余 {officialResult.remaining} 张
+                </p>
+                {officialResult.results.length > 0 && (
+                  <ul className="mt-2 space-y-1 pl-5 leading-relaxed">
+                    {officialResult.results.map((item) => (
+                      <li
+                        key={item.returnId}
+                        className={item.ok ? 'list-disc text-success' : 'list-disc text-destructive'}
+                      >
+                        {item.ok
+                          ? `报送成功${item.officialRef ? `，回执号 ${item.officialRef}` : ''}${item.summary ? `（${item.summary}）` : ''}`
+                          : `报送失败：${item.message ?? item.code ?? '请稍后核对申报状态'}`}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {officialResult.skipped.length > 0 && (
+                  <ul className="mt-2 space-y-1 pl-5 leading-relaxed text-warning">
+                    {officialResult.skipped.map((item) => (
+                      <li key={item.returnId} className="list-disc">
+                        未报送：{item.formName}，{item.message}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {officialResult.stoppedAt && (
+                  <p className="mt-2 leading-relaxed text-destructive">
+                    已停止后续报送：{officialResult.stoppedAt.message}
+                  </p>
+                )}
+                <p className="mt-2 leading-relaxed text-muted-foreground">
+                  正式报送完成后，请继续核对缴款并保存完税凭证留档；本操作未自动扣款。
+                </p>
               </div>
             )}
 
