@@ -704,6 +704,84 @@ async def test_excel_edit_atomic_and_validation(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_excel_edit_style_merge_and_dimensions(office_dir: Path):
+    path = office_dir / "styled.xlsx"
+    assert (
+        await office._excel_write({"path": str(path), "rows": [["旧标题", "金额"], ["项目", 100]]})
+    )["ok"] is True
+
+    styled = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_cell", "sheet": "Sheet1", "cell": "A1", "value": "合并标题"},
+                {
+                    "op": "set_cell_style",
+                    "sheet": "Sheet1",
+                    "cell": "A1",
+                    "bold": True,
+                    "font_color": "#FFFFFF",
+                    "fill": "#1F4E79",
+                    "horizontal": "center",
+                    "vertical": "center",
+                    "wrap_text": True,
+                },
+                {"op": "merge_cells", "sheet": "Sheet1", "range": "A1:B1"},
+                {"op": "set_column_width", "sheet": "Sheet1", "col": "A", "width": 24},
+                {"op": "set_row_height", "sheet": "Sheet1", "row": 1, "height": 30},
+            ],
+        }
+    )
+    assert styled["ok"] is True, styled
+    assert styled["applied"] == 5
+
+    from openpyxl import load_workbook
+
+    wb = load_workbook(path)
+    ws = wb["Sheet1"]
+    assert ws["A1"].value == "合并标题"
+    assert ws["A1"].font.bold is True
+    assert ws["A1"].font.color.rgb.endswith("FFFFFF")
+    assert ws["A1"].fill.fill_type == "solid"
+    assert ws["A1"].fill.fgColor.rgb.endswith("1F4E79")
+    assert ws["A1"].alignment.horizontal == "center"
+    assert ws["A1"].alignment.vertical == "center"
+    assert ws["A1"].alignment.wrap_text is True
+    assert "A1:B1" in {str(r) for r in ws.merged_cells.ranges}
+    assert ws.column_dimensions["A"].width == 24
+    assert ws.row_dimensions[1].height == 30
+    wb.close()
+
+    overlap = await office._excel_edit(
+        {"path": str(path), "operations": [{"op": "merge_cells", "sheet": "Sheet1", "range": "B1:C1"}]}
+    )
+    assert overlap["ok"] is False and overlap["errorCode"] == "INVALID_RANGE"
+
+    unmerged = await office._excel_edit(
+        {"path": str(path), "operations": [{"op": "unmerge_cells", "sheet": "Sheet1", "range": "A1:B1"}]}
+    )
+    assert unmerged["ok"] is True, unmerged
+    wb = load_workbook(path)
+    ws = wb["Sheet1"]
+    assert not list(ws.merged_cells.ranges)
+    assert ws["A1"].value == "合并标题"
+    wb.close()
+
+    bad_cases = [
+        ({"op": "merge_cells", "range": "A1:A1"}, "INVALID_RANGE"),
+        ({"op": "unmerge_cells", "range": "A1:B1"}, "INVALID_RANGE"),
+        ({"op": "set_cell_style", "cell": "A1", "font_color": "red"}, "INVALID_INPUT"),
+        ({"op": "set_cell_style", "cell": "A1", "horizontal": "magic"}, "INVALID_INPUT"),
+        ({"op": "set_column_width", "col": "A", "width": "abc"}, "INVALID_INPUT"),
+        ({"op": "set_row_height", "row": 1, "height": 999}, "INDEX_OUT_OF_RANGE"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._excel_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+
+
+@pytest.mark.asyncio
 async def test_word_read_indexes_and_edit_paragraphs_tables(office_dir: Path):
     path = office_dir / "editable.docx"
     assert (
