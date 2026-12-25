@@ -3122,7 +3122,6 @@
   },
   "webViewPortal": {
     "pluginMarket": "プラグインマーケット",
-    "dramaStudio": "短編ドラマ脚本",
     "title": "Web 機能ポータル",
     "hint": "以下は Web 版機能の入口です。内蔵ブラウザで開きます",
     "sections": {
@@ -3142,18 +3141,19 @@
       "openPlatform": "オープンプラットフォーム",
       "company": "OPC 会社"
     },
+    "docs": {
+      "faq": "よくある質問"
+    },
+    "knowledgePlanet": "ナレッジプラネット",
+    "dramaStudio": "短編ドラマ脚本",
+    "fundData": "ファンド",
     "publish": {
       "workspace": "作品ライブラリ"
     },
     "stock": "株式",
-    "fundData": "ファンド",
-    "docs": {
-      "faq": "よくある質問"
-    },
     "workflows": {
       "schedule": "スケジュールタスク"
-    },
-    "knowledgePlanet": "ナレッジプラネット"
+    }
   },
   "accountPool": {
     "title": "マイアカウントプール",
@@ -3824,6 +3824,9 @@
     "empty": "まだメッセージはありません。最初の投稿をしましょう",
     "placeholder": "何か話してください...",
     "send": "送信"
+  },
+  "livePlaybackList": {
+    "title": "再生リスト"
   },
   "livePlayback": {
     "duration": "長さ",
@@ -5800,9 +5803,6 @@
     "navigationNotWired": "画面遷移は未接続です",
     "pageUnsupported": "このページはまだ対応していません"
   },
-  "livePlaybackList": {
-    "title": "再生リスト"
-  },
   "devices": {
     "title": "デバイス管理",
     "pairTitle": "ペアリングコード",
@@ -5943,7 +5943,6 @@
     "stateStreaming": "生成中"
   },
   "businessCardManage": {
-    "title": "マイ名刺",
     "myCards": "マイカード",
     "favorites": "お気に入りカード",
     "emptyMine": "カードがありません。まず作成してください",
@@ -5959,6 +5958,7 @@
     "unfavoriteFail": "お気に入り解除に失敗しました",
     "shareLinkCopied": "共有リンクをコピーしました",
     "shareFail": "共有に失敗しました",
+    "title": "マイ名刺",
     "screenTitle": "名刺管理",
     "aiAskCreate": "まだ名刺がありません。名刺の作成と共有の方法を教えてください",
     "aiAskFavorite": "まだお気に入りの名刺がありません。お気に入りの使い方と、保存する価値のある名刺の見つけ方を教えてください"
@@ -6067,6 +6067,9 @@
     "untitledNode": "ノード {n}"
   },
   "newsDesk": {
+    "selected": "厳選",
+    "aiScore": "AI スコア",
+    "recommendReason": "おすすめ理由",
     "heading": "AI インテリジェンスデスク",
     "viewFeed": "フィード",
     "viewHot": "ホットイベント",
@@ -6078,38 +6081,35 @@
     "favoritesEmpty": "保存した記事はまだありません",
     "favoritesEmptyHint": "ニュースカードまたは記事ページで「保存」をタップすると、ここに表示されます。",
     "favoritesLoadFailed": "保存した記事を読み込めませんでした。しばらくしてから再度お試しください。",
-    "onlyUnread": "未読のみ",
-    "unreadEmptyTitle": "このページに未読記事はありません",
-    "unreadEmptyHint": "別のページへ移動するか、「未読のみ」を解除してすべて表示してください。",
     "sortLatest": "最新",
     "sortScore": "スコア順",
-    "allTopics": "すべてのトピック",
-    "recommendReason": "おすすめ理由",
-    "aiScore": "AI スコア",
-    "readOriginal": "原文を読む",
-    "readDetail": "解説を読む",
-    "hotBoard": "マルチソース・ホットイベント",
-    "sources": "{n} メディア",
-    "participants": "{n} 人が参加",
-    "signals": "{n} シグナル",
-    "reportEmpty": "レポートはまだありません。自動で更新されます。",
-    "loadingReport": "レポートを読み込み中",
-    "highlights": "注目ポイント",
-    "flashes": "速報",
-    "hotEmpty": "ホットイベントはありません",
     "statsArticles": "収録記事",
     "statsSources": "ソース",
     "statsSelected": "厳選",
     "statsHot": "ホットイベント",
     "statsMaxScore": "最高 AI スコア",
-    "updatedAt": "更新 {time}",
-    "archive": "バックナンバー",
-    "copiedReport": "コピーしました",
-    "copyReport": "全文をコピー",
-    "latestReport": "最新号",
-    "overview": "概要",
+    "hotBoard": "マルチソース・ホットイベント",
+    "sources": "{n} メディア",
+    "participants": "{n} 人が参加",
+    "signals": "{n} シグナル",
+    "readDetail": "解説を読む",
+    "readOriginal": "原文を読む",
+    "hotEmpty": "ホットイベントはありません",
+    "reportEmpty": "レポートはまだありません。自動で更新されます。",
+    "loadingReport": "レポートを読み込み中",
+    "highlights": "注目ポイント",
+    "flashes": "速報",
+    "allTopics": "すべてのトピック",
     "readMoreDaily": "AI レポートを見る",
-    "selected": "厳選",
+    "latestReport": "最新号",
+    "archive": "バックナンバー",
+    "copyReport": "全文をコピー",
+    "copiedReport": "コピーしました",
+    "overview": "概要",
+    "updatedAt": "更新 {time}",
+    "onlyUnread": "未読のみ",
+    "unreadEmptyHint": "別のページへ移動するか、「未読のみ」を解除してすべて表示してください。",
+    "unreadEmptyTitle": "このページに未読記事はありません",
     "answerTitle": "インテリジェンス直答",
     "answerHint": "サイト内ニュースを自動要約 · 原文付き",
     "answerLoading": "サイト内ニュースを検索中…",

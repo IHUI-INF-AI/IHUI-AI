@@ -671,11 +671,6 @@
     "empty": "注文がありません"
   },
   "agent": {
-    "mainAll": "すべて",
-    "mainWriting": "執筆",
-    "mainCoding": "コーディング",
-    "mainOffice": "オフィス",
-    "mainLearning": "学習",
     "config": "設定",
     "runtimeTitle": "ランタイム",
     "runtimeClear": "クリア",
@@ -694,7 +689,12 @@
     "fieldCategory": "カテゴリ",
     "fieldDescription": "説明",
     "fieldPrice": "価格",
-    "createTitle": "エージェント"
+    "createTitle": "エージェント",
+    "mainAll": "すべて",
+    "mainWriting": "執筆",
+    "mainCoding": "コーディング",
+    "mainOffice": "オフィス",
+    "mainLearning": "学習"
   },
   "chatRoom": {
     "incompleteUserInfo": "先にユーザー情報を完了してください",
@@ -1104,6 +1104,8 @@
     "loadFailed": "読み込みに失敗しました",
     "admissionAhead": "前に {n} 件あります",
     "hookFailureTitle": "Hook の実行に失敗:{name}",
+    "questionNoSession": "セッションを特定できないため、この質問には回答できません",
+    "questionFailed": "送信に失敗しました。再試行してください",
     "modeAsk": "質問",
     "modeAskDesc": "AIは質問にのみ回答し、ツールを実行しません",
     "modeBuild": "ビルド",
@@ -1119,8 +1121,6 @@
     "questionSubmit": "送信",
     "questionWithdraw": "取り消し",
     "questionAnswer": "回答",
-    "questionNoSession": "セッションを特定できないため、この質問には回答できません",
-    "questionFailed": "送信に失敗しました。再試行してください",
     "streamInspectorTitle": "ストリームフレーム検査",
     "streamInspectorSubtitle": "生の SSE フレームをメモリ上にのみ保持。取得中は会話内容を含む場合があります。",
     "streamInspectorOpen": "ストリーム診断",
@@ -1505,7 +1505,6 @@
   },
   "common": {
     "askAi": "AI に聞く",
-    "free": "無料",
     "backToTop": "一番上へ",
     "ok": "OK",
     "gotIt": "了解しました",
@@ -1551,6 +1550,7 @@
     "user": "ユーザー",
     "retryShort": "再試行",
     "known": "了解",
+    "free": "無料",
     "cannotOpenLink": "このリンクを開けません。対応するアプリがインストールされているかご確認ください。",
     "cannotOpenSettings": "設定を開けませんでした。手動で設定から権限を有効にしてください。",
     "mcp": {
@@ -2805,8 +2805,7 @@
     "title": "アクティビティタイムライン",
     "totalEvents": "イベント総数",
     "totalTokens": "総トークン",
-    "totalCost": "総コスト"
-,
+    "totalCost": "総コスト",
     "recent": "最近表示したもの"
   },
   "modelsEval": {
@@ -3968,6 +3967,12 @@
     "callFail": "発信できません。端末を確認"
   },
   "vip": {
+    "enterprise": {
+      "title": "エンタープライズ · チーム／シートプラン",
+      "desc": "無料のエンタープライズ診断（オンライン 30 分）｜プライベートナレッジベース＋専用納品",
+      "points": "年額プランとシート料金はチーム規模により算定、プライベートデプロイ対応",
+      "action": "エンタープライズプランを見る"
+    },
     "benefitList": {
       "unlimitedChat": "無制限チャット",
       "exclusiveModel": "専用モデル",
@@ -4015,12 +4020,6 @@
     "viewNow": "今すぐ見る",
     "balancePaid": "残高払いが完了しました。注文 {orderNo}",
     "balancePay": "残高払い",
-    "enterprise": {
-      "title": "エンタープライズ · チーム／シートプラン",
-      "desc": "無料のエンタープライズ診断（オンライン 30 分）｜プライベートナレッジベース＋専用納品",
-      "points": "年額プランとシート料金はチーム規模により算定、プライベートデプロイ対応",
-      "action": "エンタープライズプランを見る"
-    },
     "viewEnterprise": "エンタープライズ版を見る",
     "privilege": {
       "title": "会員特典",
@@ -6046,7 +6045,6 @@
       "execPolicyApproved": "実行ポリシーで許可",
       "autoSkipApproval": "自動承認(承認スキップ)",
       "autoReviewAllow": "自動レビューで許可",
-      "networkApproved": "ネットワーク アクセスが承認されました",
       "skillGrantSkipApproval": "スキルの許可により承認をスキップ",
       "hookAllowSkipApproval": "フックの許可により承認をスキップ",
       "hookAskRequireApproval": "フックにより人工の確認が必要",
@@ -6056,7 +6054,8 @@
       "approvalPolicyDeny": "ポリシーが実行を拒否",
       "policySkipsApproval": "ポリシーにより承認省略",
       "guardianReviewSuggested": "レビューがより安全な手順を提案",
-      "guardianReviewAlternativeApplied": "レビュー提案の手順を採用"
+      "guardianReviewAlternativeApplied": "レビュー提案の手順を採用",
+      "networkApproved": "ネットワーク アクセスが承認されました"
     },
     "perm": {
       "allow": "許可しました",
@@ -8497,6 +8496,42 @@
     "netHistory": "純資産価値の履歴",
     "noNetHistory": "純資産価値の記録なし"
   },
+  "outboundScreen": {
+    "title": "AI アウトバウンド",
+    "create": "新規キャンペーン",
+    "name": "キャンペーン名",
+    "script": "通話スクリプト",
+    "phones": "電話番号リスト（カンマまたは改行区切り）",
+    "createAction": "作成",
+    "creating": "作成中…",
+    "total": "総呼び出し",
+    "answered": "応答",
+    "failed": "失敗",
+    "start": "開始",
+    "stop": "停止",
+    "stats": "統計",
+    "pending": "待機",
+    "answerRate": "応答率",
+    "empty": "キャンペーンなし"
+  },
+  "tboxScreen": {
+    "title": "TBox デバイス",
+    "register": "デバイス登録",
+    "deviceNo": "デバイス番号",
+    "deviceName": "デバイス名",
+    "deviceType": "デバイス種別（既定 tbox）",
+    "registerAction": "登録",
+    "registering": "登録中…",
+    "signal": "信号",
+    "battery": "バッテリー",
+    "commands": "コマンド履歴",
+    "noCommands": "コマンドなし",
+    "empty": "デバイスなし",
+    "cmdReboot": "再起動",
+    "cmdLock": "ロック",
+    "cmdUnlock": "ロック解除",
+    "cmdUpgrade": "アップグレード"
+  },
   "dramaScreen": {
     "scriptId": "台本ID",
     "scriptTitle": "タイトル（任意）",
@@ -8613,42 +8648,6 @@
     "paid": "決済済み",
     "refunded": "返金済み",
     "empty": "収益記録なし"
-  },
-  "outboundScreen": {
-    "title": "AI アウトバウンド",
-    "create": "新規キャンペーン",
-    "name": "キャンペーン名",
-    "script": "通話スクリプト",
-    "phones": "電話番号リスト（カンマまたは改行区切り）",
-    "createAction": "作成",
-    "creating": "作成中…",
-    "total": "総呼び出し",
-    "answered": "応答",
-    "failed": "失敗",
-    "start": "開始",
-    "stop": "停止",
-    "stats": "統計",
-    "pending": "待機",
-    "answerRate": "応答率",
-    "empty": "キャンペーンなし"
-  },
-  "tboxScreen": {
-    "title": "TBox デバイス",
-    "register": "デバイス登録",
-    "deviceNo": "デバイス番号",
-    "deviceName": "デバイス名",
-    "deviceType": "デバイス種別（既定 tbox）",
-    "registerAction": "登録",
-    "registering": "登録中…",
-    "signal": "信号",
-    "battery": "バッテリー",
-    "commands": "コマンド履歴",
-    "noCommands": "コマンドなし",
-    "empty": "デバイスなし",
-    "cmdReboot": "再起動",
-    "cmdLock": "ロック",
-    "cmdUnlock": "ロック解除",
-    "cmdUpgrade": "アップグレード"
   },
   "forgotPassword": {
     "description": "登録済みの電話番号を入力し、認証コードを受け取って新しいパスワードを設定します。",
@@ -9008,30 +9007,6 @@
     "title": "試験申込",
     "cancelBtn": "申込キャンセル"
   },
-  "newsChannels": {
-    "aria": "ニュースチャンネル",
-    "labelSelected": "注目",
-    "captionSelected": "AI が全情報源を確認し、時間をかける価値のある重要ニュースと深掘りだけを残します。",
-    "labelAll": "すべて",
-    "captionAll": "速報やコミュニティの議論を含む、時系列順の全ニュース。",
-    "labelFirstParty": "一次情報",
-    "captionFirstParty": "公式ブログ、お知らせ、一次情報源から当事者の発信を直接確認できます。",
-    "labelModelRelease": "モデル",
-    "captionModelRelease": "新モデルの発表、機能更新、ベンチマーク結果。",
-    "labelProduct": "プロダクト",
-    "captionProduct": "AI プロダクトの新登場、機能更新、体験レビュー。",
-    "labelIndustry": "業界",
-    "captionIndustry": "資金調達、企業、政策、業界動向。",
-    "labelPaper": "論文",
-    "captionPaper": "論文解説、研究の進展、技術レポート。",
-    "labelTutorial": "チュートリアル",
-    "captionTutorial": "実践チュートリアル、オープンソースプロジェクト、ツールの使い方。",
-    "labelOpinion": "オピニオン",
-    "captionOpinion": "業界観察、インタビュー、議論。"
-  },
-  "aiDraft": {
-    "toneLabel": "トーン"
-  },
   "newsDesk": {
     "selected": "厳選",
     "aiScore": "AI スコア",
@@ -9097,6 +9072,30 @@
     "tocTitle": "目次",
     "copyLink": "この号のリンクをコピー",
     "copiedLink": "リンクをコピーしました"
+  },
+  "aiDraft": {
+    "toneLabel": "トーン"
+  },
+  "newsChannels": {
+    "aria": "ニュースチャンネル",
+    "labelSelected": "注目",
+    "captionSelected": "AI が全情報源を確認し、時間をかける価値のある重要ニュースと深掘りだけを残します。",
+    "labelAll": "すべて",
+    "captionAll": "速報やコミュニティの議論を含む、時系列順の全ニュース。",
+    "labelFirstParty": "一次情報",
+    "captionFirstParty": "公式ブログ、お知らせ、一次情報源から当事者の発信を直接確認できます。",
+    "labelModelRelease": "モデル",
+    "captionModelRelease": "新モデルの発表、機能更新、ベンチマーク結果。",
+    "labelProduct": "プロダクト",
+    "captionProduct": "AI プロダクトの新登場、機能更新、体験レビュー。",
+    "labelIndustry": "業界",
+    "captionIndustry": "資金調達、企業、政策、業界動向。",
+    "labelPaper": "論文",
+    "captionPaper": "論文解説、研究の進展、技術レポート。",
+    "labelTutorial": "チュートリアル",
+    "captionTutorial": "実践チュートリアル、オープンソースプロジェクト、ツールの使い方。",
+    "labelOpinion": "オピニオン",
+    "captionOpinion": "業界観察、インタビュー、議論。"
   },
   "aiNews": {
     "newsStories": {

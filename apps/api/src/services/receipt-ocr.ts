@@ -73,6 +73,7 @@ export async function ocrReceiptText(image: string): Promise<ReceiptOcrResult | 
       maxBuffer: 8 * 1024 * 1024,
       windowsHide: true,
       encoding: 'utf8',
+      env: { ...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8' },
     })
     const parsed = JSON.parse(stdout.trim() || '{}') as {
       text?: string
