@@ -24,6 +24,8 @@ import { ErrorState } from '@/components/common/ErrorState'
 
 const ARCHIVE_PAGE_SIZE = 50
 
+type TFn = (key: string, values?: Record<string, string | number>) => string
+
 const STORAGE_KEYS: Record<WechatMomentArchiveView['storage'], 'storageDatabase' | 'storageBridge' | 'storageNone'> = {
   database: 'storageDatabase',
   bridge: 'storageBridge',
@@ -32,6 +34,7 @@ const STORAGE_KEYS: Record<WechatMomentArchiveView['storage'], 'storageDatabase'
 
 export default function MomentArchivePanel({ accountId }: { accountId: string }) {
   const t = useTranslations('admin.wechatMomentArchive')
+  const tf = useTranslations('admin.wechatMomentFormat') as unknown as TFn
   const archiveQuery = useInfiniteQuery({
     queryKey: ['wechat-hub', 'moments-archive', accountId, 'pages'],
     initialPageParam: 0,
@@ -99,7 +102,7 @@ export default function MomentArchivePanel({ accountId }: { accountId: string })
       {archive && moments.length > 0 ? (
         <div className="max-h-64 space-y-2 overflow-auto pr-1">
           {moments.map((moment) => {
-            const commentView = formatMomentComments(moment.commentsData)
+            const commentView = formatMomentComments(moment.commentsData, tf)
             const previewLines = commentView.lines.slice(0, 2)
             const likes = dedupeMomentLikeUsers(moment.likeUsers)
             return (

@@ -19,6 +19,8 @@ import type {
 /** 与 @/components/feedback 的 Alert variant 对齐的可告警档位。 */
 type MomentStatusTone = 'success' | 'warning' | 'danger'
 
+type TFn = (key: string, values?: Record<string, string | number>) => string
+
 interface MomentStatusMeta {
   tone: MomentStatusTone
   title: string
@@ -32,13 +34,11 @@ interface MomentStatusInput {
   fetched: number
 }
 
-const PAGE_LIMIT_TITLE = '已到页数上限，后续可能还有数据'
-
-function pageLimitMeta(fetched: number, tail: string): MomentStatusMeta {
+function pageLimitMeta(fetched: number, tail: string, t: TFn): MomentStatusMeta {
   return {
     tone: 'success',
-    title: PAGE_LIMIT_TITLE,
-    description: `本次抓到 ${fetched} 条动态；${tail}`,
+    title: t('titlePageLimit'),
+    description: t('pageLimitDesc', { fetched, tail }),
   }
 }
 
@@ -46,74 +46,74 @@ function pageLimitMeta(fetched: number, tail: string): MomentStatusMeta {
  * 把遍历结果翻译成卡片上的 Alert 文案。终止原因缺失时按「有数据 / 无数据」兜底，
  * 不再回退到 partial 这类旧字段做一刀切。
  */
-export function describeMomentFetchStatus(input: MomentStatusInput): MomentStatusMeta {
+export function describeMomentFetchStatus(input: MomentStatusInput, t: TFn): MomentStatusMeta {
   const { stopReason, limitReached, occludedBy, fetched } = input
 
   switch (stopReason) {
     case 'page-limit':
-      return pageLimitMeta(fetched, '达到页数上限，后续可能还有数据，可提高页数继续遍历。')
+      return pageLimitMeta(fetched, t('pageLimitTailFull'), t)
     case 'occluded': {
       const windowName = occludedBy?.trim() ?? ''
       return {
         tone: 'warning',
-        title: '微信窗口被遮挡',
+        title: t('occludedTitle'),
         description: windowName
-          ? `被「${windowName}」遮挡，后台滚轮无效；把微信窗口露出后再遍历。`
-          : '微信窗口被其它窗口遮挡，后台滚轮无效；把微信窗口露出后再遍历。',
+          ? t('occludedByName', { window: windowName })
+          : t('occludedGeneric'),
       }
     }
     case 'scroll-stalled':
       return {
         tone: 'warning',
-        title: '滚轮没有改变页面',
-        description: '可能已到底部，或当前微信版本不响应后台滚轮。',
+        title: t('scrollStalledTitle'),
+        description: t('scrollStalledDesc'),
       }
     case 'no-more-data':
       return {
         tone: 'success',
-        title: '已到朋友圈底部，没有更多',
-        description: `本次抓到 ${fetched} 条动态。`,
+        title: t('bottomTitle'),
+        description: t('bottomDesc', { fetched }),
       }
     case 'no-content':
       return {
         tone: 'warning',
-        title: '未识别到正文',
-        description: '页面抓到了，但没识别到正文，可能是图片动态。',
+        title: t('noContentTitle'),
+        description: t('noContentDesc'),
       }
     case 'error':
       return {
         tone: 'danger',
-        title: '遍历出错',
-        description: '驱动、截图或脚本执行失败，可把微信窗口露出后重试。',
+        title: t('errorTitle'),
+        description: t('errorDesc'),
       }
     case 'unsupported':
       return {
         tone: 'warning',
-        title: '当前后端不支持',
-        description: '当前后端不支持朋友圈遍历。',
+        title: t('unsupportedTitle'),
+        description: t('unsupportedDesc'),
       }
     case null:
       if (limitReached) {
-        return pageLimitMeta(fetched, '达到页数上限，后续可能还有数据。')
+        return pageLimitMeta(fetched, t('pageLimitTailShort'), t)
       }
       if (fetched > 0) {
         return {
           tone: 'success',
-          title: `抓到 ${fetched} 条`,
-          description: '本次遍历未报告终止原因。',
+          title: t('fetchedTitle', { fetched }),
+          description: t('fetchedDesc'),
         }
       }
       return {
         tone: 'warning',
-        title: '没有抓到动态',
-        description: '未识别到新的动态，可调整页数或窗口位置后重试。',
+        title: t('noDataTitle'),
+        description: t('noDataDesc'),
       }
   }
 
   return {
     tone: 'warning',
-    title: '未识别的终止原因',
-    description: '后端返回了前端尚未认识的状态，可刷新后重试。',
+    title: t('unknownTitle'),
+    description: t('unknownDesc'),
   }
 }
 
@@ -123,16 +123,18 @@ export function describeMomentFetchStatus(input: MomentStatusInput): MomentStatu
  */
 export function formatMomentFields(
   fields: WechatMomentFieldAvailability | null | undefined,
+  t: TFn,
 ): string | null {
   if (!fields) return null
+  const yesNo = (value: boolean): string => (value ? t('fieldYes') : t('fieldNo'))
   const segments = [
-    `图片${fields.media ? '可得' : '不可得'}`,
-    `点赞${fields.likes ? '可得' : '不可得'}`,
-    `评论${fields.comments ? '可得' : '不可得'}`,
-    `作者身份${fields.authorIdentity ? '可得' : '不可得'}`,
+    `${t('fieldMedia')}${yesNo(fields.media)}`,
+    `${t('fieldLikes')}${yesNo(fields.likes)}`,
+    `${t('fieldComments')}${yesNo(fields.comments)}`,
+    `${t('fieldAuthor')}${yesNo(fields.authorIdentity)}`,
   ]
-  const tail = fields.reason ? `；${fields.reason}` : ''
-  return `字段可得性：${segments.join('、')}${tail}`
+  const tail = fields.reason ? t('fieldsReasonTail', { reason: fields.reason }) : ''
+  return `${t('fieldsPrefix')}${segments.join(t('fieldsSep'))}${tail}`
 }
 
 /**
@@ -152,16 +154,17 @@ export function formatMomentMediaStats(
       >
     | null
     | undefined,
+  t: TFn,
 ): string | null {
   if (!input || input.downloadMedia !== true) return null
   const count = (value: number | undefined): number =>
     typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.floor(value) : 0
-  const segments = [`媒体落盘 ${count(input.downloadedMedia)} 个`]
-  if (input.localCacheOnly === true) segments.push('只读本地缓存')
-  segments.push(`缓存命中 ${count(input.mediaCacheHits)}`)
-  segments.push(`缓存未命中 ${count(input.mediaCacheMisses)}`)
+  const segments = [t('mediaSaved', { count: count(input.downloadedMedia) })]
+  if (input.localCacheOnly === true) segments.push(t('localCacheOnly'))
+  segments.push(t('cacheHits', { count: count(input.mediaCacheHits) }))
+  segments.push(t('cacheMisses', { count: count(input.mediaCacheMisses) }))
   if (count(input.mediaDownloadErrors) > 0) {
-    segments.push(`URL 下载失败 ${count(input.mediaDownloadErrors)}`)
+    segments.push(t('downloadFailed', { count: count(input.mediaDownloadErrors) }))
   }
   return segments.join(' · ')
 }
@@ -192,16 +195,19 @@ function validLikeUsers(moment: WechatMomentView): string[] {
  * 单条动态的摘要行：图片数量 · 相对时间 · 点赞人数 · 评论条数，按这个顺序用「 · 」拼接。
  * 任一项缺失或为脏值都自动不显示；四项都没有时返回 null，由调用方决定是否渲染。
  */
-export function formatMomentExtra(moment: WechatMomentView | null | undefined): string | null {
+export function formatMomentExtra(
+  moment: WechatMomentView | null | undefined,
+  t: TFn,
+): string | null {
   if (!moment) return null
   const segments: string[] = []
   const imageCount = positiveImageCount(moment)
-  if (imageCount !== undefined) segments.push(`${imageCount} 张图片`)
+  if (imageCount !== undefined) segments.push(t('imageCount', { count: imageCount }))
   const timeText = typeof moment.timeText === 'string' ? moment.timeText.trim() : ''
   if (timeText) segments.push(timeText)
   const likes = validLikeUsers(moment)
-  if (likes.length > 0) segments.push(`${likes.length} 人点赞`)
+  if (likes.length > 0) segments.push(t('likesCount', { count: likes.length }))
   const comments = validCommentTexts(moment)
-  if (comments.length > 0) segments.push(`${comments.length} 条评论`)
+  if (comments.length > 0) segments.push(t('commentsCount', { count: comments.length }))
   return segments.length > 0 ? segments.join(' · ') : null
 }

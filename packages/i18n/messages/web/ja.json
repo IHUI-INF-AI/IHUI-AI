@@ -10570,7 +10570,9 @@
       "envLabel": "環境変数（1 行 KEY=VALUE）",
       "headersLabel": "リクエストヘッダー（1 行 KEY=VALUE）",
       "saveChanges": "変更を保存",
-      "addMcp": "MCP を追加"
+      "addMcp": "MCP を追加",
+      "kvFormatInvalid": "キーと値の形式は KEY=VALUE にしてください：{line}",
+      "argsInvalid": "args は文字列配列または 1 行に 1 引数で指定してください"
     },
     "agentLibraryRemoteMarket": {
       "kindInstructions": "指令",
@@ -12739,7 +12741,9 @@
       "importFailed": "インポートに失敗しました",
       "tooLarge": "ファイルが 20MB を超えています。複数ファイルに分割してインポートしてください",
       "parseFailed": "ファイルの解析に失敗しました",
-      "button": "履歴をインポート"
+      "button": "履歴をインポート",
+      "emptyFile": "ファイルが空です",
+      "invalidJsonLine": "{line} 行目は有効な JSON ではありません"
     },
     "wechatQrLogin": {
       "title": "WeChat QR コードでログイン",
@@ -13969,6 +13973,51 @@
       "statsCountCalls": "{calls} 回",
       "windowNoCalls": "期間内に呼び出しなし",
       "last5mVal": "{calls} 回 · {tokens} Token"
+    },
+    "wechatMomentFormat": {
+      "titlePageLimit": "ページ上限に達しました。続きのデータがある可能性があります",
+      "pageLimitDesc": "今回は {fetched} 件のモーメントを取得しました。{tail}",
+      "pageLimitTailFull": "ページ上限に達しました。続きのデータがある可能性があります。ページ数を増やして続行できます。",
+      "pageLimitTailShort": "ページ上限に達しました。続きのデータがある可能性があります。",
+      "occludedTitle": "WeChat ウィンドウが隠れています",
+      "occludedByName": "「{window}」に隠れています。バックグラウンドのスクロールは無効です。WeChat ウィンドウを前面に出してから再試行してください。",
+      "occludedGeneric": "WeChat ウィンドウが他のウィンドウに隠れています。バックグラウンドのスクロールは無効です。WeChat ウィンドウを前面に出してから再試行してください。",
+      "scrollStalledTitle": "ホイールでページが変わりません",
+      "scrollStalledDesc": "すでに最下部に到達しているか、現在の WeChat バージョンがバックグラウンドのホイールに反応しない可能性があります。",
+      "bottomTitle": "モーメンツの最下部に到達しました。これ以上ありません",
+      "bottomDesc": "今回は {fetched} 件のモーメントを取得しました。",
+      "noContentTitle": "本文を認識できませんでした",
+      "noContentDesc": "ページは取得できましたが、本文を認識できませんでした。画像のみのモーメントの可能性があります。",
+      "errorTitle": "巡回中にエラーが発生しました",
+      "errorDesc": "ドライバー、スクリーンショット、またはスクリプトの実行に失敗しました。WeChat ウィンドウを前面に出して再試行してください。",
+      "unsupportedTitle": "現在のバックエンドでは非対応です",
+      "unsupportedDesc": "現在のバックエンドはモーメンツの巡回に対応していません。",
+      "fetchedTitle": "{fetched} 件取得しました",
+      "fetchedDesc": "今回の巡回では終了理由が報告されませんでした。",
+      "noDataTitle": "モーメントを取得できませんでした",
+      "noDataDesc": "新しいモーメントを認識できませんでした。ページ数やウィンドウ位置を調整して再試行してください。",
+      "unknownTitle": "認識できない終了理由",
+      "unknownDesc": "バックエンドがフロントエンドで未認識の状態を返しました。更新して再試行してください。",
+      "fieldsPrefix": "フィールド取得可否：",
+      "fieldMedia": "画像",
+      "fieldLikes": "いいね",
+      "fieldComments": "コメント",
+      "fieldAuthor": "投稿者情報",
+      "fieldYes": "取得可",
+      "fieldNo": "取得不可",
+      "fieldsSep": "、",
+      "fieldsReasonTail": "；{reason}",
+      "mediaSaved": "メディア保存 {count} 件",
+      "localCacheOnly": "ローカルキャッシュのみ",
+      "cacheHits": "キャッシュヒット {count}",
+      "cacheMisses": "キャッシュミス {count}",
+      "downloadFailed": "URL ダウンロード失敗 {count}",
+      "imageCount": "画像 {count} 枚",
+      "likesCount": "いいね {count} 人",
+      "commentsCount": "コメント {count} 件",
+      "anonymous": "匿名",
+      "replyLine": "{from} が {target} に返信：{content}",
+      "commentLine": "{from}：{content}"
     }
   },
   "connectors": {
