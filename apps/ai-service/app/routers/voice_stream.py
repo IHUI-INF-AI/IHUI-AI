@@ -756,6 +756,117 @@ class _Conn:
             await self.ws.send_bytes(data)
 
 
+# 断线时正在生成/下发的当轮回复暂存:客户端重连带回同一 threadId 时先重放已缓冲事件,
+# 生成仍在进行则把后续事件直接续送到新连接;只保留有限时间,避免内存无限增长。
+_VOICE_PENDING_TURNS: dict[str, "_VoiceTurnSink"] = {}
+_VOICE_PENDING_TURN_TTL_S = float(os.environ.get("VOICE_PENDING_TURN_TTL_S") or "60")
+_VOICE_PENDING_TURN_MAX_EVENTS = int(os.environ.get("VOICE_PENDING_TURN_MAX_EVENTS") or "240")
+
+
+class _VoiceTurnSink:
+    """把一轮回复的文本/音频事件送给当前连接;连接断开时先缓冲,重连后按序补发。"""
+
+    def __init__(
+        self,
+        thread_id: str,
+        user_id: str,
+        session_id: str,
+        conn: "_Conn",
+        task: "asyncio.Task[Any] | None",
+    ) -> None:
+        self.thread_id = thread_id
+        self.user_id = user_id
+        self.session_id = session_id
+        self.task = task
+        self.conn: _Conn | None = conn
+        self.events: list[tuple[str, Any]] = []
+        self.audio_started = False
+        self.done = False
+        self.updated_at = time.monotonic()
+        self._lock = asyncio.Lock()
+
+    @property
+    def attached(self) -> bool:
+        return self.conn is not None
+
+    async def _send(self, conn: _Conn, kind: str, payload: Any) -> None:
+        if kind == "text":
+            await conn.text(payload)
+        else:
+            await conn.binary(payload)
+
+    async def _emit(self, kind: str, payload: Any) -> None:
+        async with self._lock:
+            if kind == "binary":
+                self.audio_started = True
+            if self.conn is not None:
+                try:
+                    await self._send(self.conn, kind, payload)
+                    return
+                except Exception:  # noqa: BLE001 - 旧连接已断:转入缓冲,等重连补发
+                    self.conn = None
+                    self.updated_at = time.monotonic()
+            self.events.append((kind, payload))
+            if len(self.events) > _VOICE_PENDING_TURN_MAX_EVENTS:
+                del self.events[: len(self.events) - _VOICE_PENDING_TURN_MAX_EVENTS]
+
+    async def text(self, payload: dict[str, Any]) -> None:
+        await self._emit("text", payload)
+
+    async def binary(self, data: bytes) -> None:
+        await self._emit("binary", data)
+
+    def detach(self, conn: _Conn) -> None:
+        """旧连接收尾时只摘掉自己,不误摘新连接。"""
+        if self.conn is conn:
+            self.conn = None
+            self.updated_at = time.monotonic()
+
+    async def attach_and_flush(self, conn: _Conn) -> bool:
+        """新连接接管:先按原顺序补发缓冲事件,之后新事件直接下发。"""
+        async with self._lock:
+            pending = self.events
+            self.events = []
+            self.conn = conn
+            for index, (kind, payload) in enumerate(pending):
+                try:
+                    await self._send(conn, kind, payload)
+                except Exception:  # noqa: BLE001 - 新连接又断了:剩余事件继续留着
+                    self.conn = None
+                    self.events = pending[index:] + self.events
+                    self.updated_at = time.monotonic()
+                    return False
+            self.updated_at = time.monotonic()
+            return True
+
+
+def _finish_pending_turn(sink: _VoiceTurnSink) -> None:
+    """一轮结束:仍在连接上就立即销账;已断线则留给重连补发,结束后按 TTL 老化。"""
+    sink.done = True
+    sink.updated_at = time.monotonic()
+    if _VOICE_PENDING_TURNS.get(sink.thread_id) is sink and sink.attached:
+        _VOICE_PENDING_TURNS.pop(sink.thread_id, None)
+    entry = _VOICE_CUSTOM_INSTRUCTIONS.get(sink.thread_id)
+    if entry and entry[0] == sink.session_id:
+        _VOICE_CUSTOM_INSTRUCTIONS.pop(sink.thread_id, None)
+    speed_entry = _VOICE_MODEL_SPEED.get(sink.thread_id)
+    if speed_entry and speed_entry[0] == sink.session_id:
+        _VOICE_MODEL_SPEED.pop(sink.thread_id, None)
+    _prune_pending_turns()
+
+
+def _prune_pending_turns() -> None:
+    if not _VOICE_PENDING_TURNS:
+        return
+    now = time.monotonic()
+    for thread_id, sink in list(_VOICE_PENDING_TURNS.items()):
+        if now - sink.updated_at <= _VOICE_PENDING_TURN_TTL_S:
+            continue
+        _VOICE_PENDING_TURNS.pop(thread_id, None)
+        if sink.task is not None and not sink.task.done():
+            sink.task.cancel()
+
+
 def _ws_token(ws: WebSocket) -> str:
     """握手取 token:?token= 优先,其次 Authorization: Bearer。"""
     query_token = ws.query_params.get("token")
@@ -846,11 +957,13 @@ async def voice_stream_ws(ws: WebSocket) -> None:
     barge_voiced_ms = 0  # 思考阶段连续人声累计(只有连续有声才计入)
     # (快照字节, 转写任务):边说边转写,commit 时能命中就省掉整段等待。
     pre_stt: tuple[bytes, asyncio.Task[str]] | None = None
+    graceful_close = False
 
     async def _cancel_turn() -> None:
         nonlocal turn
-        if turn is not None and not turn.done():
-            turn.cancel()
+        if turn is not None:
+            if not turn.done():
+                turn.cancel()
             try:
                 await turn
             except (asyncio.CancelledError, Exception):
@@ -898,6 +1011,14 @@ async def voice_stream_ws(ws: WebSocket) -> None:
         typed_text: str | None = None,
     ) -> None:
         """一次发言:WAV → STT → 引擎 → 分句 TTS 逐段下发;typed_text 非空时跳过 STT。"""
+        turn_task = asyncio.current_task()
+        sink = _VoiceTurnSink(thread_id, user_id, session_id, conn, turn_task)
+        if thread_id and turn_task is not None:
+            old = _VOICE_PENDING_TURNS.get(thread_id)
+            if old is not None and old is not sink and old.task is not None and not old.task.done():
+                old.task.cancel()
+            _VOICE_PENDING_TURNS[thread_id] = sink
+            turn_task.add_done_callback(lambda _t, s=sink: _finish_pending_turn(s))
         t0 = time.perf_counter()
         transcript = ""
         stt_hit = False
@@ -927,7 +1048,7 @@ async def voice_stream_ws(ws: WebSocket) -> None:
             try:
                 wav = _pcm_to_wav(pcm)
             except Exception as e:  # noqa: BLE001 - 编码失败回错误帧
-                await conn.text({"type": "error", "stage": "encode", "message": str(e)})
+                await sink.text({"type": "error", "stage": "encode", "message": str(e)})
                 return
             try:
                 # 超时兜底(2026-12-03 现场):转写排队时实测能拖到 11 秒,那段时间
@@ -944,7 +1065,7 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                     except Exception:  # noqa: BLE001 - 预转写也没戏就只能报错
                         transcript = ""
                 if not transcript:
-                    await conn.text(
+                    await sink.text(
                         {
                             "type": "error",
                             "stage": "stt",
@@ -955,12 +1076,12 @@ async def voice_stream_ws(ws: WebSocket) -> None:
             except asyncio.CancelledError:
                 raise
             except Exception as e:  # noqa: BLE001 - STT 失败不炸连接
-                await conn.text({"type": "error", "stage": "stt", "message": f"{type(e).__name__}: {e}"})
+                await sink.text({"type": "error", "stage": "stt", "message": f"{type(e).__name__}: {e}"})
                 return
 
         stt_ms = round((time.perf_counter() - t0) * 1000, 1)
         if not transcript:
-            await conn.text(
+            await sink.text(
                 {
                     "type": "stt",
                     "text": "",
@@ -970,7 +1091,7 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                 }
             )
             return
-        await conn.text({"type": "stt", "text": transcript, "sttMs": stt_ms, "preStt": stt_hit})
+        await sink.text({"type": "stt", "text": transcript, "sttMs": stt_ms, "preStt": stt_hit})
 
         # 真流式(2026-12-01 第二刀):正文一吐句子就进合成队列,合成与生成并行。
         # 早先的做法是「整段正文到手 → split_speech_segments → 逐段合成」,首段音频
@@ -996,7 +1117,7 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                 except asyncio.CancelledError:
                     raise
                 except Exception as e:  # noqa: BLE001 - 某段合成失败:跳过该段,继续后面的
-                    await conn.text(
+                    await sink.text(
                         {
                             "type": "error",
                             "stage": "tts",
@@ -1010,14 +1131,14 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                 # 空音频帧会让客户端解码报错，而为了让这几个字出声去走一次网络回落，
                 # 代价是一次 30 秒级超时（2026-12-03 现场：4 段全回落，探针 75 秒没等到收尾）。
                 if not is_filler:
-                    await conn.text({"type": "segment_start", "index": index, "text": segment})
+                    await sink.text({"type": "segment_start", "index": index, "text": segment})
                 if audio:
                     turn_audio_started = True
                     if first_audio[0] is None:
                         first_audio[0] = round((time.perf_counter() - t0) * 1000, 1)
-                    await conn.binary(audio)
+                    await sink.binary(audio)
                 if not is_filler:
-                    await conn.text({"type": "segment_end", "index": index})
+                    await sink.text({"type": "segment_end", "index": index})
                     emitted[0] += 1
 
         worker = asyncio.create_task(_speak_worker())
@@ -1091,15 +1212,15 @@ async def voice_stream_ws(ws: WebSocket) -> None:
             (time.perf_counter() - t0) * 1000, 1
         )
         if error_frame is None:
-            await conn.text({"type": "final", "text": reply, "engineMs": reply_ms})
+            await sink.text({"type": "final", "text": reply, "engineMs": reply_ms})
         else:
             # 有正文就先给文本,再报错误帧;一条都没有才只报错
             if reply:
-                await conn.text({"type": "final", "text": reply, "engineMs": reply_ms})
-            await conn.text(error_frame)
+                await sink.text({"type": "final", "text": reply, "engineMs": reply_ms})
+            await sink.text(error_frame)
 
         total_ms = round((time.perf_counter() - t0) * 1000, 1)
-        await conn.text(
+        await sink.text(
             {
                 "type": "turn_end",
                 "metrics": {
@@ -1255,6 +1376,20 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                     else:
                         _VOICE_MODEL_SPEED.pop(thread_id, None)
                 await conn.text({"type": "started", "threadId": thread_id})
+                # 断线重连带回同一线程且上一轮还在生成/已生成完:接管它,先补发
+                # 断线期间缓冲的文本与音频,再继续收后续事件;新会话(无该线程)不会进这里。
+                _prune_pending_turns()
+                pending = _VOICE_PENDING_TURNS.get(thread_id)
+                if pending is not None and pending.user_id == user_id:
+                    attached = await pending.attach_and_flush(conn)
+                    if attached:
+                        if pending.done or (pending.task is not None and pending.task.done()):
+                            _VOICE_PENDING_TURNS.pop(thread_id, None)
+                            await _cancel_turn()
+                            turn = None
+                        else:
+                            turn = pending.task
+                            turn_audio_started = pending.audio_started
                 continue
 
             if kind == "commit":
@@ -1350,6 +1485,7 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                 continue
 
             if kind == "close":
+                graceful_close = True
                 audit_session["state"] = STATE_CLOSED
                 await screen_watcher.stop()
                 await live_screen.close()
@@ -1369,9 +1505,16 @@ async def voice_stream_ws(ws: WebSocket) -> None:
         audit_session["state"] = STATE_CLOSED
         await screen_watcher.stop()
         await live_screen.close()
-        await _cancel_turn()
+        detached_pending = False
+        if thread_id and not graceful_close and turn is not None and not turn.done():
+            pending = _VOICE_PENDING_TURNS.get(thread_id)
+            if pending is not None and pending.task is turn:
+                pending.detach(conn)
+                detached_pending = True
+        if not detached_pending:
+            await _cancel_turn()
         _cancel_pre_stt()
-        if thread_id:
+        if thread_id and not detached_pending:
             entry = _VOICE_CUSTOM_INSTRUCTIONS.get(thread_id)
             if entry and entry[0] == session_id:
                 _VOICE_CUSTOM_INSTRUCTIONS.pop(thread_id, None)

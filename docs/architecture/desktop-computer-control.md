@@ -1186,6 +1186,13 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **测试**:隔离 Web 切片两文件 **31 passed**(新增重连等待期间音频源不被 `stop`/不被换掉、重连成功后仍保持 `speaking`、播完才回 `listening`;既有 30 passed 全部通过)。
 - **边界(如实说明)**:只保留断线前已经下发到浏览器的回复音频段继续播完;服务端在断开时仍会取消当轮生成,尚未生成/未下发的后续回复段不会跨断线续接;由 FakeSocket/FakeAudioContext 单测验证,未做真实浏览器断网 E2E;无界面变更、无新截图。
 
+### 9.12 官方 Skydive 对齐第六十一批:断线时正在生成的当轮回复可续接
+
+- **真实缺陷**:第五十七批虽让重连带回同一 `threadId`,但服务端在连接 `finally` 中仍无条件 `_cancel_turn()`;断线瞬间正在转写/生成/合成的当轮回复被直接取消,重连后既收不到已生成一半的音频,也收不到完整 `final`,只剩已经下发到浏览器的那部分(第六十批)。
+- **实现**:新增每轮独立的 `_VoiceTurnSink` 并按 `threadId` 登记;`_run_turn` 内所有文本/音频事件改由该发送器下发,发送失败或已脱离连接时按序缓冲。异常断线(非客户端显式 `close`、非 `interrupt/commit/text` 主动打断)且该轮仍在生成时,连接收尾只摘掉旧连接、不取消生成任务;重连 `start` 带回同一 `threadId` 且用户一致时,先补发断线期间缓冲的 `stt/segment_start/音频/segment_end/final/turn_end`(若已生成完),或接上仍在进行的一轮继续实时下发后续事件,重连后可继续用 `interrupt/text/close` 取消或接管;显式关闭与用户主动打断仍立即取消。缓冲只在进程内存保留:默认 60 秒 TTL(`VOICE_PENDING_TURN_TTL_S`)、最多 240 条事件(`VOICE_PENDING_TURN_MAX_EVENTS`),超出裁剪最旧事件;同时修正 `_cancel_turn` 对已结束任务未取回异常的问题。
+- **测试**:AI 服务隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_stream_ws.py` → **19 passed, 1 warning**(新增 2 例:断线后生成继续、同线程重连补齐完整回复;重连赶上生成中、后续段直接续送到新连接;既有 17 例全部通过);自定义指令与桌面动作回归 2 文件 **92 passed, 1 warning**;`py_compile` 通过。
+- **边界(如实说明)**:只覆盖单进程内存暂存,多 worker 部署或服务端重启不共享/不保留;重连需在默认 60 秒 TTL 内并带回同一 `threadId`;超过 240 条事件会丢最旧缓冲;未做真实浏览器断网/代理黑洞 E2E(由 TestClient 断开连接复现);无界面变更、无新截图。
+
 ## 9. 验证
 
 ```powershell
