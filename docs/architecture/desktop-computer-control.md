@@ -953,6 +953,50 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **验证(2026-12-25 现读)**:隔离目录四文件回归(`test_voice_desktop_actions.py`、`test_voice_stream_ws.py`、`test_voice_custom_instructions.py`、`test_voice_first_segment.py`)→ **79 passed, 1 warning**(新增 `ScreenWatcher` 开始/窗口切换/停止通知顺序测试,既有持续看屏 WS 用例补 `screen_watch` 帧断言);隔离 Web 单测(`desktop-hud-voice.test.ts` 3、`use-realtime-voice.test.ts` 15)→ **18 passed**;`py_compile`、`node --check desktop-hud.js` 通过;Rust 桌面端 `cargo check --lib --offline` 通过(26.77s);完整 `cargo test --lib screen_watch_state` 测试二进制编译通过(51.70s),本机仍因 VC 运行库入口点错误 `0xc0000139` 无法启动,改用从本批源码原样抽取的同源函数与单测在独立 Rust 工程跑通 **1 passed**;内置浏览器真实打开 `desktop-hud.html?preview=watch` 核对并截图 `hud-voice-watching-b28.png`(仍是静态页面预览,真实语音连接端到端未跑)。
 - **复用说明**:复用既有 `ScreenWatcher`/`poll_once`/`stop`、语音 WebSocket 文本帧通道与 `VoiceStreamEvent`、`useRealtimeVoice` 的 HUD 同步 effect、`syncDesktopHudVoice`/`desktop_hud_voice_update`、HUD `computer.watching`/`focusWindow` 快照字段与 `derivePhase`;未新增 Tauri 命令/权限、桌面动作、工具名、第二套看屏或第二套 HUD 状态存储。平台独占:Windows 桌面端 + ai-service + Web。
 
+### 8.80 官方 Skydive 对齐第二十九批:多屏看屏拼图与坏图回落(平台独占:Windows 桌面端 + ai-service)
+
+第二十八批的多屏看屏只把截图按序逐块交给视觉模型,模型看不到屏幕布局关系。本批在既有语音看屏链路上原地补多屏拼图,不新增工具名、桌面动作或通道:
+
+- **拼图复用点**:`apps/ai-service/app/services/voice_desktop_actions.py` 新增 `build_screen_mosaic`,把两块及以上有效屏幕图按左到右、上到下拼成一张带编号的图,在 `run_desktop_screen_view` 中优先调用一次既有 `_tool_vision_analyze` 同时看全所有屏;任意一块坏图、拼图失败或视觉调用失败时自动回落原有逐屏分析,单屏行为不变。
+- **数据面**:继续复用 `desktop_observe(allDisplays)`、`take_images_with_report` 与 `vision_analyze`,不改截图、暂存或工具协议。
+- **验证**:`tests/test_voice_desktop_actions.py` 新增多屏拼图与坏图回落用例;本轮隔离目录复跑该文件 **60 passed**(2026-12-25 现读);`py_compile` 通过。
+
+### 8.81 官方 Skydive 对齐第三十批:连续看屏变化帧按需上送 + 服务端后台视觉摘要(平台独占:Windows 桌面端 + ai-service + Web)
+
+第二十二/二十七批的持续看屏只轮询前台窗口文字摘要,没有画面理解。本批沿既有语音流与 HUD 动作窄桥补“变化帧按需上送 + 服务端后台视觉摘要进入下一轮”,不新增 Tauri 命令、桌面动作或第二套截屏通道:
+
+- **桌面取帧窄桥**:`apps/desktop/src-tauri/src/desktop_hud_window.rs` 的 `desktop_hud_action` 新增 `watch-frame` / `watch-frame:<显示器>` 分派,复用既有 `desktop_computer::execute_action("screenshot_screen", ...)` 并固定 `changedOnly:true`、`maxWidth:960`,直接复用 WGC 变化帧门控、隐私屏蔽与安全门。
+- **客户端上送**:`packages/api-client/src/endpoints/voice-stream.ts` 新增 `screen_frame` 上行帧(限 PNG/JPEG data URL、≤5MB);`apps/web/src/hooks/use-realtime-voice.ts` 在持续看屏开启且语音会话活跃时每 2.5 秒最多取一帧变化画面上送,关闭看屏立即停止。
+- **服务端上下文**:`apps/ai-service` 新增 `LiveScreenFrameContext`,看屏未开启时拒绝帧;开启时只保留最新一帧并在后台调用既有 `vision_analyze` 生成 120 字内摘要,下一轮语音/文字回合把“连续看屏最新画面”并入上下文;连接关闭即取消任务并清空。
+- **验证**:Python 四例、Web 三例、api-client 两例与 Rust 纯函数单测;当时隔离现读 Python **60 passed**、Web **21 passed**、api-client **4 passed**、Rust 隔离编译通过且纯函数 **1 passed**。
+
+### 8.82 官方 Skydive 对齐第三十一批:静态副屏无新帧回落为无变化 + 真实双显示器取帧 E2E(平台独占:Windows 桌面端)
+
+- **静态屏回落**:`desktop_hud_window.rs` 的 `watch-frame` 窄桥在 WGC 1.8 秒内未采到新帧(`EXECUTION_FAILED` 且信息含“WGC 在”)时返回 `{"changed":false}`,由前端按“本周期画面没变”跳过上送;其它截屏错误仍原样报错,不吞异常。
+- **真实双显示器验收(2026-12-25 04:09 本机现读)**:真实 Tauri 桌面端(`IHUI_STORE_EXTERNAL_BROWSER=1`、`IHUI_DESKTOP_COMPUTER_CONTROL=1`,CDP 连接真实窗口)调用 `desktop_hud_action` 的 `watch-frame:0` / `watch-frame:1` / `watch-frame`;两块真实显示器分别取到 **960×540**、**960×402** 的 PNG 变化帧,移动窗口后再次取到新帧,静态屏返回 `changed:false`,最终 `BOTH_DISPLAYS_CAPTURE true`。证据:`watch-frame-result.json`、`tauri-main.png`;本批复用同一 `screenshot_screen` 抓帧实现,没有单独第二套取帧代码。
+
+### 8.83 官方 Skydive 对齐第三十二批:全局快捷键与标注悬停单删真实 Tauri 端到端 + 点击穿透修复(平台独占:Windows 桌面端)
+
+- **快捷键真实端到端**:真实 Tauri 桌面端由 OS 级按键注入触发 `Ctrl+Alt+D`,HUD 状态回读 `before` 打字模式=false、`afterOn` 打字模式=true、`afterOff` 打字模式=false,`ok:true`(证据:`hotkey-result.json`);这条是待命态打字开场开/关真实链路,不是浏览器模拟按键。
+- **标注点击穿透修复**:`desktop_annotation_overlay.rs` 新增 Windows 专用 `set_click_through`,直接切 `WS_EX_TRANSPARENT` 并 `SetWindowPos(SWP_FRAMECHANGED)`,替代 Tauri `set_ignore_cursor_events`(预热窗 `visible(false)` 建出后由 Win32 显示,状态不同步会误把窗口隐藏),四处显隐/悬停点统一改走该函数;新增仅在环境变量 `IHUI_ANNOTATION_DEBUG_PORT` 为纯数字时生效的标注层 CDP 测试钩子,生产不设即无行为。
+- **标注真实端到端**:真实 Tauri 窗口创建常驻标注后,OS `SendInput` 把指针移到小 × 命中圈,标注页显示悬停删除按钮;再次真实点击后 DOM 列表删除该条,Rust 二次 `remove` 返回“这条标注已经不在了”,证明点击由真实鼠标事件命中单条删除;证据:`annotation-result.json`、`annotation-before-click.png`、`annotation-hover.png`(2026-12-25 现读 `ok:true`、`clickEvent:true`、`domRemoved:true`)。
+
+### 8.84 官方 Skydive 对齐第三十三批:模型速度默认/最快两档真实语音时延对比与快档配置纠偏(平台独占:Windows 桌面端 + ai-service)
+
+- **对比方法**:用隔离最新 ai-service 切片启动 `voice_only_app:app`(端口 8899),通过真实 `ws://127.0.0.1:8899/api/voice/stream` 交替跑默认/最快各 4 轮,每轮新建 WS,发送文字回合“请用一句简短的话向我问好。”,记录模型首字 `engineMs`、首段真实音频 `firstRealAudioMs` 与整轮 `totalMs`。
+- **实测中位数**:
+  - 默认档 `kimi-k3.1-pro`:engineMs `[6708.3, 9516.3, 5534.6, 5369]` → 中位 **6121.5ms**;firstRealAudioMs 中位 **6315ms**;totalMs 中位 **6492.9ms**。
+  - 最快档(进程环境 `MASTER_FAST_MODEL=mimo-v2.6-flash`):engineMs `[1407.3, 1505.6, 1239.1, 1275.1]` → 中位 **1341.2ms**,约 **4.56 倍**首字提速;firstRealAudioMs 中位 **4042.5ms**;totalMs 中位 **8550.6ms**(部分长句受本地 piper onnxruntime 报错回落 edge-tts 拉长总时长,模型首字仍稳定 1.2–1.5s,无失败回合)。
+- **配置纠偏**:实测发现本地 `.env` 与 `.env.example` 的 `MASTER_FAST_MODEL=Doubao-Seed-2.1-Turbo`/`deepseek-v4-pro` 在当前 `ihui_relay` 分组均 404;该分组 22 个可用模型中 `mimo-v2.6-flash` 流式首字 1.5–1.9s 最快可用。本批把 `.env.example` 与本地 `.env` 改为 `mimo-v2.6-flash`;生产部署若启用最快档需在对应 ai-service 环境配置同名变量,未在本批改动生产配置或重启生产进程。
+- **验证证据**:`voice-latency-result.json`、`voice_latency.log`;对比脚本 `voice_latency.mjs`。
+
+### 8.85 官方 Skydive 对齐第三十四批:语音看屏真实连接验收与看屏超时放宽(平台独占:Windows 桌面端 + ai-service)
+
+- **超时放宽**:`voice_desktop_actions.py` 的 `SCREEN_VIEW_OBSERVE_TIMEOUT_S` 6.0→**20.0 秒**、`SCREEN_VIEW_VISION_TIMEOUT_S` 8.0→**35.0 秒**;原 8 秒视觉超时在本机冷启动路由+视觉模型(实测单次约 8–17 秒)时会把成功请求误判为失败,20 秒覆盖最多 4 块屏顺序截屏。
+- **真实语音连接 E2E(单活动显示器)**:隔离最新语音服务经真实 WS 发送“同时看看我的两块屏幕”,服务端走 `desktop_observe(allDisplays)` → 真实 Tauri 桌面原生桥 → 本地协议兼容模拟 API(转发 `agent_control` 通知)→ 真实截屏 2560×1440(约 570–666KB)→ 真实视觉模型摘要 → 口语回复;最终回复“现在看到 1 块屏:屏幕上打开的是……”,`ok:true`,无致命错误、无 TTS 错误,最终 `engineMs` 8535.6ms、`totalMs` 26184.8ms;直接调用 `run_desktop_screen_view` 另测 17.06 秒返回真实单屏摘要。
+- **为什么是单屏**:本机 2026-12-25 11:25 重启后当前仅 1 块活动显示器(GameViewer 虚拟副屏未激活),因此当次真实语音连接复测只覆盖 1 块真实屏;双显示器真实取帧由第三十一批真实 Tauri E2E 覆盖(display0 960×540、display1 960×402、`BOTH_DISPLAYS_CAPTURE true`),多屏拼图与逐屏/部分失败逻辑由 `test_voice_desktop_actions.py` **60 passed** 覆盖。未把单屏实测写成双物理屏语音全链路已验收。
+- **验证证据**:`voice-single-fallback-result.json`、`screen-6-d0.png`、`probe_screen_view` 输出;隔离 `pytest --noconftest -o addopts="" -q tests/test_voice_desktop_actions.py` → **60 passed**;`py_compile` 通过。
+
 ## 9. 验证
 
 ```powershell
