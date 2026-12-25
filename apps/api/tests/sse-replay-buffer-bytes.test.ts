@@ -157,6 +157,48 @@ describe('G-714 组③:条数没超、droppedCount=0,却仍判放弃(本票新�
     }
   })
 
+  it('写队列已刷净但上游静默 >30s：write 回调先把未确认清零，下一帧不得误判 unacked-grace', () => {
+    vi.useFakeTimers()
+    const base = Date.now()
+    const nowSpy = vi.spyOn(Date, 'now').mockImplementation(() => base)
+    try {
+      const key = freshKey()
+      const callbacks: Array<() => void> = []
+      const stub = {
+        writableLength: 0,
+        write: (_chunk: string, callback?: () => void) => {
+          if (callback) callbacks.push(callback)
+          return true
+        },
+        end: () => {},
+        on: () => {},
+        off: () => {},
+      }
+      const session = createSession(stub as unknown as FastifyReply['raw'], new AbortController(), key)
+      stub.writableLength = 512 // 首帧刚写出时写队列短暂非零
+      emitUpstreamLine(session, 'data: {"n":1}')
+      expect(getReplayWindowStatus(key, 1).unackedBytes).toBe(512)
+
+      // socket 把首帧刷干净：write 回调触发实测复核，未确认归零
+      stub.writableLength = 0
+      for (const callback of callbacks.splice(0)) callback()
+      expect(getReplayWindowStatus(key, 1).unackedBytes).toBe(0)
+
+      // 上游静默超过宽限窗后下一帧才到（模型路由回退/引导续轮常见）
+      nowSpy.mockImplementation(() => base + REPLAY_UNACKED_GRACE_MS + 1)
+      stub.writableLength = 256 // 新帧刚写出时队列再次短暂非零
+      emitUpstreamLine(session, 'data: {"n":2}')
+      const st = getReplayWindowStatus(key, 2)
+      expect(st.abandoned).toBe(false)
+      expect(st.abandonReason).toBe(null)
+      expect(st.unackedBytes).toBe(256)
+      finishSession(session)
+    } finally {
+      nowSpy.mockRestore()
+      vi.useRealTimers()
+    }
+  })
+
   it('只有 registerStream 换代才归零 —— 一次放弃不得被同 key 的下一轮流读成永久放弃', () => {
     const key = freshKey()
     registerStream(key)

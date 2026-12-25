@@ -513,9 +513,10 @@ export function useRealtimeVoice(
         ...(modelSpeed === 'fastest' ? { modelSpeed } : {}),
       })
     } catch (e) {
+      // 首次建连失败也走统一收尾:解绑 HUD 监听、关闭半开客户端、清空看屏/音频状态,再保留错误提示
+      cleanupVoiceSession()
       setErrorText(toFriendlyOr(e, '连接失败'))
       setState('error')
-      clientRef.current = null
       return
     }
     // 开麦(失败则退回"仅自测"模式,不强行要求权限)
@@ -600,7 +601,7 @@ export function useRealtimeVoice(
       // 连接还在,允许走 feedAudioBlob 自测
       setState('listening')
     }
-  }, [applyMuted, enqueueSamples, ensureCaptureCtx, ensurePlayCtx, handleEvent, playNext, sendText])
+  }, [applyMuted, cleanupVoiceSession, enqueueSamples, ensureCaptureCtx, ensurePlayCtx, handleEvent, playNext, sendText])
 
   const stop = React.useCallback(() => {
     cleanupVoiceSession()
