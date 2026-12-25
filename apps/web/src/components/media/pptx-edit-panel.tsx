@@ -3239,52 +3239,60 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                   </Button>
                 </Tooltip>
                 <Tooltip content={t('duplicateSlide')}>
-                  <Button
-                    variant="ghost"
-                    size="icon-2xs"
-                    onClick={duplicateSlide}
-                    disabled={!active}
-                    aria-label={t('duplicateSlide')}
-                    data-testid="pptx-edit-duplicate-slide"
-                  >
-                    <Copy className="h-3.5 w-3.5" />
-                  </Button>
+                  <span className="inline-flex">
+                    <Button
+                      variant="ghost"
+                      size="icon-2xs"
+                      onClick={duplicateSlide}
+                      disabled={!active}
+                      aria-label={t('duplicateSlide')}
+                      data-testid="pptx-edit-duplicate-slide"
+                    >
+                      <Copy className="h-3.5 w-3.5" />
+                    </Button>
+                  </span>
                 </Tooltip>
                 <Tooltip content={t('deleteSlide')}>
-                  <Button
-                    variant="ghost"
-                    size="icon-2xs"
-                    onClick={deleteSlide}
-                    disabled={!active || slides.length <= 1}
-                    aria-label={t('deleteSlide')}
-                    data-testid="pptx-edit-delete-slide"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
+                  <span className="inline-flex">
+                    <Button
+                      variant="ghost"
+                      size="icon-2xs"
+                      onClick={deleteSlide}
+                      disabled={!active || slides.length <= 1}
+                      aria-label={t('deleteSlide')}
+                      data-testid="pptx-edit-delete-slide"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </span>
                 </Tooltip>
                 <Tooltip content={t('moveSlideUp')}>
-                  <Button
-                    variant="ghost"
-                    size="icon-2xs"
-                    onClick={() => moveSlide(-1)}
-                    disabled={!active || activeNumber <= 1}
-                    aria-label={t('moveSlideUp')}
-                    data-testid="pptx-edit-move-up"
-                  >
-                    <ArrowUp className="h-3.5 w-3.5" />
-                  </Button>
+                  <span className="inline-flex">
+                    <Button
+                      variant="ghost"
+                      size="icon-2xs"
+                      onClick={() => moveSlide(-1)}
+                      disabled={!active || activeNumber <= 1}
+                      aria-label={t('moveSlideUp')}
+                      data-testid="pptx-edit-move-up"
+                    >
+                      <ArrowUp className="h-3.5 w-3.5" />
+                    </Button>
+                  </span>
                 </Tooltip>
                 <Tooltip content={t('moveSlideDown')}>
-                  <Button
-                    variant="ghost"
-                    size="icon-2xs"
-                    onClick={() => moveSlide(1)}
-                    disabled={!active || activeNumber >= slides.length}
-                    aria-label={t('moveSlideDown')}
-                    data-testid="pptx-edit-move-down"
-                  >
-                    <ArrowDown className="h-3.5 w-3.5" />
-                  </Button>
+                  <span className="inline-flex">
+                    <Button
+                      variant="ghost"
+                      size="icon-2xs"
+                      onClick={() => moveSlide(1)}
+                      disabled={!active || activeNumber >= slides.length}
+                      aria-label={t('moveSlideDown')}
+                      data-testid="pptx-edit-move-down"
+                    >
+                      <ArrowDown className="h-3.5 w-3.5" />
+                    </Button>
+                  </span>
                 </Tooltip>
               </div>
               <div className="flex flex-col gap-1">
@@ -4211,7 +4219,9 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                   {GEOMETRY_FIELDS.map((field) => (
                                     <label
                                       key={field.key}
-                                      title={t('geometryPercentTitle', { label: t(field.ariaKey) })}
+                                      data-tooltip={t('geometryPercentTitle', {
+                                        label: t(field.ariaKey),
+                                      })}
                                       className="inline-flex h-7 cursor-text items-center gap-1 rounded-md border border-line-container bg-background px-1.5 hover:bg-muted"
                                     >
                                       <span>{t(field.labelKey)}</span>
@@ -4401,7 +4411,9 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                               {GEOMETRY_FIELDS.map((field) => (
                                 <label
                                   key={field.key}
-                                  title={t('geometryPercentTitle', { label: t(field.ariaKey) })}
+                                  data-tooltip={t('geometryPercentTitle', {
+                                    label: t(field.ariaKey),
+                                  })}
                                   className="inline-flex h-7 cursor-text items-center gap-1 rounded-md border border-line-container bg-background px-1.5 hover:bg-muted"
                                 >
                                   <span>{t(field.labelKey)}</span>
@@ -4444,7 +4456,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                             </div>
                             <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-size-badge text-muted-foreground">
                               <label
-                                title={t('imageRotationTitle')}
+                                data-tooltip={t('imageRotationTitle')}
                                 className="inline-flex h-7 cursor-text items-center gap-1 rounded-md border border-line-container bg-background px-1.5 hover:bg-muted"
                               >
                                 <span>{t('shapeRotation')}</span>
@@ -4474,7 +4486,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                               ).map(([side, label]) => (
                                 <label
                                   key={side}
-                                  title={t('cropPercentTitle', { label })}
+                                  data-tooltip={t('cropPercentTitle', { label })}
                                   className="inline-flex h-7 cursor-text items-center gap-1 rounded-md border border-line-container bg-background px-1.5 hover:bg-muted"
                                 >
                                   <span>{label}</span>
@@ -4671,7 +4683,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                 onClick={() => setBlockStyle(block, { bold: !style.bold })}
                                 aria-label={t('boldAria', { name: block.name })}
                                 aria-pressed={style.bold}
-                                title={t('boldTitle')}
+                                data-tooltip={t('boldTitle')}
                                 data-testid={`pptx-edit-bold-${activeNumber}-${block.sourceIndex}`}
                                 className={toggleButtonClass(style.bold)}
                               >
@@ -4683,7 +4695,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                 onClick={() => setBlockStyle(block, { italic: !style.italic })}
                                 aria-label={t('italicAria', { name: block.name })}
                                 aria-pressed={style.italic}
-                                title={t('italicTitle')}
+                                data-tooltip={t('italicTitle')}
                                 data-testid={`pptx-edit-italic-${activeNumber}-${block.sourceIndex}`}
                                 className={toggleButtonClass(style.italic)}
                               >
@@ -4697,7 +4709,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                 }
                                 aria-label={t('underlineAria', { name: block.name })}
                                 aria-pressed={style.underline}
-                                title={t('underlineTitle')}
+                                data-tooltip={t('underlineTitle')}
                                 data-testid={`pptx-edit-underline-${activeNumber}-${block.sourceIndex}`}
                                 className={toggleButtonClass(style.underline)}
                               >
@@ -4723,7 +4735,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                   onClick={() => setBlockStyle(block, { align: item.value })}
                                   aria-label={`${block.name} ${t(item.labelKey)}`}
                                   aria-pressed={style.align === item.value}
-                                  title={t(item.labelKey)}
+                                  data-tooltip={t(item.labelKey)}
                                   data-testid={`pptx-edit-align-${item.value}-${activeNumber}-${block.sourceIndex}`}
                                   className={toggleButtonClass(style.align === item.value)}
                                 >
@@ -4741,7 +4753,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                     })
                                   }
                                   aria-label={t('textColorAria', { name: block.name })}
-                                  title={t('textColorTitle')}
+                                  data-tooltip={t('textColorTitle')}
                                   data-testid={`pptx-edit-color-${activeNumber}-${block.sourceIndex}`}
                                   className="h-4 w-4 cursor-pointer border-0 bg-transparent p-0"
                                 />
@@ -4773,7 +4785,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                   size="icon-2xs"
                                   onClick={() => setBlockStyle(block, { highlight: null })}
                                   aria-label={t('clearHighlightAria', { name: block.name })}
-                                  title={t('clearHighlight')}
+                                  data-tooltip={t('clearHighlight')}
                                   data-testid={`pptx-edit-highlight-clear-${activeNumber}-${block.sourceIndex}`}
                                 >
                                   <X className="h-3.5 w-3.5" />
@@ -4841,7 +4853,9 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                 {GEOMETRY_FIELDS.map((field) => (
                                   <label
                                     key={field.key}
-                                    title={t('geometryPercentTitle', { label: t(field.ariaKey) })}
+                                    data-tooltip={t('geometryPercentTitle', {
+                                      label: t(field.ariaKey),
+                                    })}
                                     className="inline-flex h-7 cursor-text items-center gap-1 rounded-md border border-line-container bg-background px-1.5 hover:bg-muted"
                                   >
                                     <span>{t(field.labelKey)}</span>
@@ -5109,7 +5123,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                   }
                                   aria-label={t('boldAria', { name: selectedCell.name })}
                                   aria-pressed={selectedCellStyle.bold}
-                                  title={t('boldTitle')}
+                                  data-tooltip={t('boldTitle')}
                                   data-testid={`pptx-edit-cell-bold-${activeNumber}-${table.sourceIndex}`}
                                   className={toggleButtonClass(selectedCellStyle.bold)}
                                 >
@@ -5125,7 +5139,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                   }
                                   aria-label={t('italicAria', { name: selectedCell.name })}
                                   aria-pressed={selectedCellStyle.italic}
-                                  title={t('italicTitle')}
+                                  data-tooltip={t('italicTitle')}
                                   data-testid={`pptx-edit-cell-italic-${activeNumber}-${table.sourceIndex}`}
                                   className={toggleButtonClass(selectedCellStyle.italic)}
                                 >
@@ -5141,7 +5155,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                   }
                                   aria-label={t('underlineAria', { name: selectedCell.name })}
                                   aria-pressed={selectedCellStyle.underline}
-                                  title={t('underlineTitle')}
+                                  data-tooltip={t('underlineTitle')}
                                   data-testid={`pptx-edit-cell-underline-${activeNumber}-${table.sourceIndex}`}
                                   className={toggleButtonClass(selectedCellStyle.underline)}
                                 >
@@ -5173,7 +5187,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                     }
                                     aria-label={`${selectedCell.name} ${t(item.labelKey)}`}
                                     aria-pressed={selectedCellStyle.align === item.value}
-                                    title={t(item.labelKey)}
+                                    data-tooltip={t(item.labelKey)}
                                     data-testid={`pptx-edit-cell-align-${item.value}-${activeNumber}-${table.sourceIndex}`}
                                     className={toggleButtonClass(
                                       selectedCellStyle.align === item.value,
@@ -5315,7 +5329,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                       })
                                     }
                                     aria-label={t('textColorAria', { name: selectedCell.name })}
-                                    title={t('textColorTitle')}
+                                    data-tooltip={t('textColorTitle')}
                                     data-testid={`pptx-edit-cell-color-${activeNumber}-${table.sourceIndex}`}
                                     className="h-4 w-4 cursor-pointer border-0 bg-transparent p-0"
                                   />

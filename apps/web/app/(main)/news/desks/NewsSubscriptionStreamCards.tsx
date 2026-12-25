@@ -92,7 +92,7 @@ export function NewsFeedStreamCard({
                 href={link.path}
                 target="_blank"
                 rel="noreferrer"
-                title={`${option.label} · ${link.path}`}
+                data-tooltip={`${option.label} · ${link.path}`}
                 className={cn(
                   'rounded-md px-1.5 py-1 text-badge font-medium transition-colors',
                   active
@@ -142,7 +142,7 @@ export function NewsFeedTopicCard({
             href={newsFeedLinkFor(topic, option.id).path}
             target="_blank"
             rel="noreferrer"
-            title={`${option.label} · ${topic.label}`}
+            data-tooltip={`${option.label} · ${topic.label}`}
             className={cn(
               'rounded-md px-1.5 py-1 text-badge font-medium transition-colors',
               option.id === format

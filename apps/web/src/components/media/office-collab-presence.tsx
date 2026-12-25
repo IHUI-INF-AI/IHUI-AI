@@ -29,14 +29,14 @@ export function OfficeCollabPresence({
       className="mr-1 flex items-center gap-1.5"
       data-testid={`${testIdPrefix}-presence`}
       data-collab-count={peers.length}
-      title={t('connected')}
+      data-tooltip={t('connected')}
     >
       <div className="flex -space-x-1.5">
         {peers.slice(0, 5).map((peer) => (
           <span
             key={peer.peerId}
             data-testid={`${testIdPrefix}-peer`}
-            title={peer.isSelf ? `${peer.name} · ${t('self')}` : peer.name}
+            data-tooltip={peer.isSelf ? `${peer.name} · ${t('self')}` : peer.name}
             className="inline-flex h-6 w-6 items-center justify-center rounded-lg ring-2 ring-background text-[10px] font-semibold text-white"
             style={{ backgroundColor: peer.color }}
           >

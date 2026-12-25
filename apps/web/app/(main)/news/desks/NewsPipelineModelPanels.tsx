@@ -58,7 +58,7 @@ function StepStatCard({ stat }: { stat: NewsModelStepStats }) {
       </div>
       <p
         className="truncate text-caption text-muted-foreground"
-        title={stat.currentModel || '未配置模型'}
+        data-tooltip={stat.currentModel || '未配置模型'}
       >
         当前模型：{stat.currentModel || '未配置'}
       </p>
@@ -254,7 +254,7 @@ export function NewsPipelineModelPanels({ refreshKey = 0 }: { refreshKey?: numbe
                 key={entry.model}
                 className="grid grid-cols-2 gap-2 rounded-xl bg-background/70 px-3 py-2 text-caption sm:grid-cols-4 lg:grid-cols-7"
               >
-                <span className="truncate font-medium" title={entry.model}>
+                <span className="truncate font-medium" data-tooltip={entry.model}>
                   #{entry.rank} {entry.model}
                 </span>
                 <span className="tabular-nums">{pct(entry.report.f1)}</span>

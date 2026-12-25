@@ -166,7 +166,11 @@ export function BindingsManagement() {
         </CardHeader>
         <CardContent>
           {actionError && (
-            <ErrorState dense message={t('actionFailed')} hint={toUserFriendlyMessage(actionError)} />
+            <ErrorState
+              dense
+              message={t('actionFailed')}
+              hint={toUserFriendlyMessage(actionError)}
+            />
           )}
           {error ? (
             <ParentErrorState message={t('bindingRecordsLoadFailed')} onRetry={() => refetch()} />
@@ -225,15 +229,17 @@ export function BindingsManagement() {
                       </>
                     )}
                     <Tooltip content={t('actionDelete')}>
-                      <IconDeleteButton
-                        as="tap"
-                        aria-label={t('actionDelete')}
-                        disabled={actionPending}
-                        loading={deleteMutation.isPending && showDeleteId === b.id}
-                        onClick={() => setShowDeleteId(b.id)}
-                        className="rounded-md p-2 text-muted-foreground transition-colors hover:bg-accent disabled:opacity-50"
-                        iconClassName={'h-4 w-4'}
-                      />
+                      <span className="inline-flex">
+                        <IconDeleteButton
+                          as="tap"
+                          aria-label={t('actionDelete')}
+                          disabled={actionPending}
+                          loading={deleteMutation.isPending && showDeleteId === b.id}
+                          onClick={() => setShowDeleteId(b.id)}
+                          className="rounded-md p-2 text-muted-foreground transition-colors hover:bg-accent disabled:opacity-50"
+                          iconClassName={'h-4 w-4'}
+                        />
+                      </span>
                     </Tooltip>
                   </div>
                 </div>

@@ -63,7 +63,7 @@ function MatchedAs({ model, original }: { model: string; original: string }) {
   return (
     <p
       className="mt-2 truncate text-size-badge text-muted-foreground/80"
-      title={t('authorityMatchedAs', { model })}
+      data-tooltip={t('authorityMatchedAs', { model })}
     >
       {t('authorityMatchedAs', { model })}
     </p>

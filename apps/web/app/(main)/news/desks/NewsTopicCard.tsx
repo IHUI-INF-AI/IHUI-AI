@@ -47,15 +47,7 @@ function deltaOf(topic: NewsTrendCatalogTopic, t: Translate): { text: string; to
   return { text: t('newsTopics.cardFlat'), tone: 'bg-muted text-muted-foreground' }
 }
 
-function TopicSparkline({
-  counts,
-  days,
-  t,
-}: {
-  counts?: number[]
-  days: number
-  t: Translate
-}) {
+function TopicSparkline({ counts, days, t }: { counts?: number[]; days: number; t: Translate }) {
   const values = Array.from({ length: days }, (_, index) => counts?.[index] ?? 0)
   const max = Math.max(1, ...values)
   const summary = values
@@ -66,7 +58,7 @@ function TopicSparkline({
       className="mt-2 flex h-5 max-w-[180px] items-end gap-[2px]"
       role="img"
       aria-label={t('newsTopics.sparkAria', { days, summary })}
-      title={t('newsTopics.sparkTitle', { days })}
+      data-tooltip={t('newsTopics.sparkTitle', { days })}
     >
       {values.map((count, index) => (
         <span

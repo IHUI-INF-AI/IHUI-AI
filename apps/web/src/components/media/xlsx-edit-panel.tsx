@@ -3416,7 +3416,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                         ? t('showSheetAria', { name: sheet.name })
                         : t('hideSheetAria', { name: sheet.name })
                     }
-                    title={
+                    data-tooltip={
                       sheet.hidden
                         ? t('showSheetAria', { name: sheet.name })
                         : t('hideSheetAria', { name: sheet.name })
@@ -4792,7 +4792,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                             <button
                               type="button"
                               aria-label={t('filterColAria', { index: col + 1 })}
-                              title={t('filterColTitle')}
+                              data-tooltip={t('filterColTitle')}
                               data-testid={`xlsx-edit-filter-${col}`}
                               onMouseDown={(event) => event.stopPropagation()}
                               onClick={(event) => {

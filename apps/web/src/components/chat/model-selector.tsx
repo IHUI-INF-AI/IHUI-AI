@@ -617,7 +617,7 @@ export function ModelSelector({
           />
           <span
             className="min-w-0 truncate"
-            title={resolveVendorDisplayName(platformGroup.vendor, t)}
+            data-tooltip={resolveVendorDisplayName(platformGroup.vendor, t)}
           >
             {resolveVendorDisplayName(platformGroup.vendor, t)}
           </span>
@@ -733,7 +733,7 @@ export function ModelSelector({
                     role="radio"
                     aria-checked={active}
                     disabled={disabled}
-                    title={disabled ? t('modelScopePersonalEmpty') : undefined}
+                    data-tooltip={disabled ? t('modelScopePersonalEmpty') : undefined}
                     onClick={() => {
                       if (disabled || active) return
                       const nextRoutes = filterRoutesByScope(options, item.value)

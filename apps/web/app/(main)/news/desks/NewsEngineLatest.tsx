@@ -156,7 +156,7 @@ export function NewsEngineLatest({
                   </span>
                   <span
                     className="min-w-0 flex-1 truncate text-muted-foreground"
-                    title={item.scoreReason}
+                    data-tooltip={item.scoreReason}
                   >
                     {item.scoreReason}
                   </span>

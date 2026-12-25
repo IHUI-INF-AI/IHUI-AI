@@ -95,7 +95,7 @@ export function DockQrDialog({ url, title, t, onCopy, onSaveImage, onClose }: Do
           {title ? (
             <div
               className="mt-3 truncate text-center text-label font-medium text-foreground"
-              title={title}
+              data-tooltip={title}
             >
               {title}
             </div>

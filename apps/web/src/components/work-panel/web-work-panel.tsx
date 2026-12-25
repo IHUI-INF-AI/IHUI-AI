@@ -3095,28 +3095,30 @@ export function WebWorkPanel() {
         </Tooltip>
         {dockExtensions.map((ext) => (
           <Tooltip key={ext.id} content={`${ext.name} · ${tr('extensionsOpenPopup')}`}>
-            <Button
-              type="button"
-              size="icon-2xs"
-              variant="icon-muted"
-              aria-label={`${tr('extensionsOpenPopup')}: ${ext.name}`}
-              data-testid={`dock-extension-action-${ext.id}`}
-              disabled={dockExtensionBusy === ext.id}
-              onClick={() => void handleOpenExtensionPopup(ext)}
-            >
-              {ext.iconDataUrl ? (
-                <img
-                  src={ext.iconDataUrl}
-                  alt=""
-                  className="h-3.5 w-3.5 rounded-xs object-contain"
-                  onError={(e) => {
-                    e.currentTarget.style.display = 'none'
-                  }}
-                />
-              ) : (
-                <Puzzle aria-hidden="true" className="h-3.5 w-3.5" />
-              )}
-            </Button>
+            <span className="inline-flex">
+              <Button
+                type="button"
+                size="icon-2xs"
+                variant="icon-muted"
+                aria-label={`${tr('extensionsOpenPopup')}: ${ext.name}`}
+                data-testid={`dock-extension-action-${ext.id}`}
+                disabled={dockExtensionBusy === ext.id}
+                onClick={() => void handleOpenExtensionPopup(ext)}
+              >
+                {ext.iconDataUrl ? (
+                  <img
+                    src={ext.iconDataUrl}
+                    alt=""
+                    className="h-3.5 w-3.5 rounded-xs object-contain"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none'
+                    }}
+                  />
+                ) : (
+                  <Puzzle aria-hidden="true" className="h-3.5 w-3.5" />
+                )}
+              </Button>
+            </span>
           </Tooltip>
         ))}
         <Tooltip content={tw('sitePermissions')}>

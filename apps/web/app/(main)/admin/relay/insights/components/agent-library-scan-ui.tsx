@@ -25,7 +25,7 @@ export function ScanTags({
     <button
       type="button"
       onClick={() => onOpen(report)}
-      title={t('title')}
+      data-tooltip={t('title')}
       aria-label={t('aria', { name: report.name })}
       className="inline-flex items-center gap-0.5 rounded bg-amber-500/10 px-1.5 py-0.5 text-label text-amber-600 hover:bg-amber-500/20"
     >
@@ -47,16 +47,8 @@ export function ScanTags({
 export function ScanLegend({ off, hasWarnings }: { off?: boolean; hasWarnings?: boolean }) {
   const t = useTranslations('admin.agentLibraryScan') as unknown as TFn
   if (off) {
-    return (
-      <p className="text-label text-muted-foreground">
-        {t('offLegend')}
-      </p>
-    )
+    return <p className="text-label text-muted-foreground">{t('offLegend')}</p>
   }
   if (!hasWarnings) return null
-  return (
-    <p className="text-label text-amber-700">
-      {t('warningLegend')}
-    </p>
-  )
+  return <p className="text-label text-amber-700">{t('warningLegend')}</p>
 }

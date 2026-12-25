@@ -1153,7 +1153,7 @@ export function ChatFlowCanvas({
               className="cursor-pointer rounded-md px-0.5 text-size-caption tabular-nums text-foreground hover:bg-secondary focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-line-focus"
               data-testid="flow-search-position"
               aria-label={t('flow.searchRecenter')}
-              title={t('flow.searchRecenter')}
+              data-tooltip={t('flow.searchRecenter')}
               onClick={() => {
                 if (activeSearchNodeId) jumpToNode(activeSearchNodeId, searchNav.query)
               }}

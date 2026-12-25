@@ -328,7 +328,10 @@ export function DocxReviewDialog({ open, onClose, file, name }: DocxReviewDialog
                 {t('chooseRevised')}
               </Button>
               {revisedFile ? (
-                <span className="min-w-0 truncate text-muted-foreground" title={revisedFile.name}>
+                <span
+                  className="min-w-0 truncate text-muted-foreground"
+                  data-tooltip={revisedFile.name}
+                >
                   {t('revisedFileLabel', { name: revisedFile.name })}
                 </span>
               ) : null}
