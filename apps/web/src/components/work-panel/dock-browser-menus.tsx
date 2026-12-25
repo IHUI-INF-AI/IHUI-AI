@@ -867,7 +867,7 @@ export function DockContainersMenu({
                       {c.proxy ? (
                         <span
                           className="shrink-0 text-muted-foreground"
-                          title={`${c.proxy.protocol}://${c.proxy.host}:${c.proxy.port}`}
+                          data-tooltip={`${c.proxy.protocol}://${c.proxy.host}:${c.proxy.port}`}
                           aria-label={`${t('dockContainerProxy')}: ${c.proxy.protocol}://${c.proxy.host}:${c.proxy.port}`}
                         >
                           <Globe aria-hidden="true" className="h-3 w-3" />
@@ -885,7 +885,7 @@ export function DockContainersMenu({
                       variant="icon-muted"
                       disabled={busy}
                       aria-label={`${t('dockContainerOpenTab')}: ${c.name}`}
-                      title={t('dockContainerOpenTab')}
+                      data-tooltip={t('dockContainerOpenTab')}
                       onClick={() => {
                         onClose()
                         onOpenTabIn(c.id)
@@ -899,7 +899,7 @@ export function DockContainersMenu({
                       variant="icon-muted"
                       disabled={busy}
                       aria-label={`${t('dockContainerRename')}: ${c.name}`}
-                      title={t('dockContainerRename')}
+                      data-tooltip={t('dockContainerRename')}
                       onClick={() => startRename(c)}
                     >
                       <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
@@ -924,7 +924,7 @@ export function DockContainersMenu({
                           ? t('dockContainerDeleteConfirm')
                           : `${t('dockContainerDelete')}: ${c.name}`
                       }
-                      title={t('dockContainerDelete')}
+                      data-tooltip={t('dockContainerDelete')}
                       onClick={() => void handleDelete(c)}
                     >
                       {confirmDelete ? (
@@ -2066,7 +2066,7 @@ export function DockTabSearchMenu({
                   size="icon-2xs"
                   variant="icon-muted"
                   aria-label={`${t('dockDuplicateTab')}: ${tab.title || tab.url}`}
-                  title={t('dockDuplicateTab')}
+                  data-tooltip={t('dockDuplicateTab')}
                   onClick={() => {
                     onClose()
                     onDuplicateTab(tab.id)

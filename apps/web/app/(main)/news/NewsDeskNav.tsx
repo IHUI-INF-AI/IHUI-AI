@@ -84,7 +84,7 @@ export function NewsDeskActions({ onRefresh, isRefreshing = false }: ActionsProp
           onClick={onRefresh}
           disabled={isRefreshing}
           aria-label={tf('refresh')}
-          title={tf('refresh')}
+          data-tooltip={tf('refresh')}
           className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-50"
         >
           <RefreshCw

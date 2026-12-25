@@ -151,7 +151,7 @@ export function AgentDefinitionCard({
                 ? t(SCOPE_LABELS[item.scope] ?? 'unknownScope')
                 : t('unknownScope')}
             </span>
-            <span title={item.id}>· #{item.id.slice(0, 6)}</span>
+            <span data-tooltip={item.id}>· #{item.id.slice(0, 6)}</span>
             <span>· {roleT(masterRoleLabelKey(item.role))}</span>
             <span>· v{item.version}</span>
             <span>· {t('toolsCount', { count: item.tools.length })}</span>

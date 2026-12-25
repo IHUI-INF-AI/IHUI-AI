@@ -490,7 +490,7 @@ export function ArtifactsAdminPanel() {
                             {iconLabel && (
                               <span
                                 className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-label leading-none text-muted-foreground"
-                                title={t('iconTitle')}
+                                data-tooltip={t('iconTitle')}
                                 data-testid={`artifact-icon-${item.id}`}
                               >
                                 {iconLabel}

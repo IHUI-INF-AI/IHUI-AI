@@ -817,7 +817,7 @@ export function AiPipMonitor({
               type="button"
               onClick={onMinimize}
               aria-label={collapsed ? labels.expandWindow : labels.minimize}
-              title={collapsed ? labels.expandWindow : labels.minimize}
+              data-tooltip={collapsed ? labels.expandWindow : labels.minimize}
               className="grid h-6 w-6 place-items-center rounded-md text-slate-400 transition-colors hover:bg-white/10 hover:text-slate-200"
             >
               {collapsed ? <Maximize2 className="h-3 w-3" /> : <Minus className="h-3 w-3" />}
@@ -829,7 +829,7 @@ export function AiPipMonitor({
               onClick={onToggleMaximize}
               disabled={maxBusy}
               aria-label={maximized ? labels.restore : labels.maximize}
-              title={maximized ? labels.restore : labels.maximize}
+              data-tooltip={maximized ? labels.restore : labels.maximize}
               className="grid h-6 w-6 place-items-center rounded-md text-slate-400 transition-colors hover:bg-white/10 hover:text-slate-200 disabled:opacity-50"
             >
               {maximized ? <Minimize2 className="h-3 w-3" /> : <Maximize2 className="h-3 w-3" />}
@@ -841,7 +841,7 @@ export function AiPipMonitor({
               onClick={() => void togglePin()}
               disabled={pinBusy}
               aria-label={pinned ? labels.unpin : labels.pin}
-              title={pinned ? labels.unpin : labels.pin}
+              data-tooltip={pinned ? labels.unpin : labels.pin}
               className="grid h-6 w-6 place-items-center rounded-md text-slate-400 transition-colors hover:bg-white/10 hover:text-slate-200 disabled:opacity-50"
             >
               {pinned ? <Pin className="h-3 w-3" /> : <PinOff className="h-3 w-3" />}
@@ -851,7 +851,7 @@ export function AiPipMonitor({
             type="button"
             onClick={reconnect}
             aria-label={labels.reconnect}
-            title={labels.reconnect}
+            data-tooltip={labels.reconnect}
             className="grid h-6 w-6 place-items-center rounded-md text-slate-400 transition-colors hover:bg-white/10 hover:text-slate-200"
           >
             <RefreshCw
@@ -863,7 +863,7 @@ export function AiPipMonitor({
               type="button"
               onClick={onClose}
               aria-label={labels.close}
-              title={labels.close}
+              data-tooltip={labels.close}
               className="grid h-6 w-6 place-items-center rounded-md text-slate-400 transition-colors hover:bg-red-500/20 hover:text-red-300"
             >
               <X className="h-3 w-3" />
@@ -924,7 +924,7 @@ export function AiPipMonitor({
                   onClick={() => setTaskExpanded(false)}
                   aria-expanded
                   aria-label={labels.collapseTask}
-                  title={labels.collapseTask}
+                  data-tooltip={labels.collapseTask}
                   className="grid h-5 w-5 flex-none place-items-center rounded-md text-slate-400 hover:bg-white/10 hover:text-slate-200"
                 >
                   <ChevronUp className="h-3 w-3" />

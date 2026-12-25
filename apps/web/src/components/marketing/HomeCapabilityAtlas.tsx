@@ -209,7 +209,7 @@ export function HomeCapabilityAtlas() {
                                 : undefined
                             }
                             prefetch={false}
-                            title={`${item.name}：${item.desc}`}
+                            data-tooltip={`${item.name}：${item.desc}`}
                             {...bindHover(item)}
                             className="group flex items-start gap-1 rounded-lg bg-secondary/60 px-2 py-1 transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-line-focus dark:bg-secondary/40 dark:hover:bg-secondary/70"
                           >
@@ -267,7 +267,7 @@ export function HomeCapabilityAtlas() {
                               : undefined
                           }
                           prefetch={false}
-                          title={`${item.name}：${item.desc}`}
+                          data-tooltip={`${item.name}：${item.desc}`}
                           {...bindHover(item)}
                           className="inline-block rounded-md bg-secondary/70 px-0.5 py-0.5 text-label leading-4 text-foreground/80 transition-colors hover:bg-foreground hover:text-background focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-line-focus min-[1100px]:px-1 dark:bg-secondary/50"
                         >

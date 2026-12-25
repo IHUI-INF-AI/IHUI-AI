@@ -234,7 +234,11 @@ export default function ParentBindPage() {
         </CardHeader>
         <CardContent>
           {actionError && (
-            <ErrorState dense message={tParent('actionFailed')} hint={toUserFriendlyMessage(actionError)} />
+            <ErrorState
+              dense
+              message={tParent('actionFailed')}
+              hint={toUserFriendlyMessage(actionError)}
+            />
           )}
           {error ? (
             <ErrorState
@@ -298,15 +302,17 @@ export default function ParentBindPage() {
                       </>
                     )}
                     <Tooltip content={tc('delete')}>
-                      <IconDeleteButton
-                        as="tap"
-                        aria-label={tc('delete')}
-                        disabled={actionPending}
-                        loading={deleteMutation.isPending && showDeleteId === b.id}
-                        onClick={() => setShowDeleteId(b.id)}
-                        className="rounded-md p-2 text-muted-foreground transition-colors hover:bg-accent disabled:opacity-50"
-                        iconClassName={'h-4 w-4'}
-                      />
+                      <span className="inline-flex">
+                        <IconDeleteButton
+                          as="tap"
+                          aria-label={tc('delete')}
+                          disabled={actionPending}
+                          loading={deleteMutation.isPending && showDeleteId === b.id}
+                          onClick={() => setShowDeleteId(b.id)}
+                          className="rounded-md p-2 text-muted-foreground transition-colors hover:bg-accent disabled:opacity-50"
+                          iconClassName={'h-4 w-4'}
+                        />
+                      </span>
                     </Tooltip>
                   </div>
                 </div>

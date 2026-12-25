@@ -73,7 +73,7 @@ export function NewsHeader({
             onClick={onRefresh}
             disabled={isRefreshing}
             aria-label={tf('refresh')}
-            title={tf('refresh')}
+            data-tooltip={tf('refresh')}
             className="shrink-0 rounded-xl"
           >
             <RefreshCw className={'h-3.5 w-3.5' + (isRefreshing ? ' animate-spin' : '')} />

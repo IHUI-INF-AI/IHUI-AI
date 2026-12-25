@@ -245,7 +245,7 @@ export function AiPaidPolicyCard() {
                               <label
                                 key={`${ch.id}-${m.modelId}`}
                                 className="flex cursor-pointer items-center gap-1.5 text-label text-foreground"
-                                title={ch.name}
+                                data-tooltip={ch.name}
                               >
                                 <input
                                   type="checkbox"

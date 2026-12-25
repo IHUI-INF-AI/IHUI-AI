@@ -47,7 +47,7 @@ function MasterAgentLinksImpl({ toolCalls }: { toolCalls?: readonly AgentLinkToo
             href={`/master?talk=${encodeURIComponent(link.id)}`}
             data-testid="master-agent-link"
             data-agent-id={link.id}
-            title={t('talkWithAgent', { name: label })}
+            data-tooltip={t('talkWithAgent', { name: label })}
             onClick={(event) => {
               if (!onMasterPage()) return
               // 在驾驶舱里就地叫起单聊抽屉，不整页刷新；其余页面走既有 ?talk= 直达入口。
