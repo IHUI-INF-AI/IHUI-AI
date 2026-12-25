@@ -6446,7 +6446,8 @@
         },
         "title": "출금 관리",
         "total": "총 {total}건 · {page}/{totalPages} 페이지"
-      }
+      },
+      "imageReadFailed": "이미지를 읽지 못했습니다. 다시 시도하세요."
     },
     "signinRule": {
       "add": "추가",
@@ -12817,6 +12818,15 @@
       "invitePlaceholder": "초대 토큰을 따로 제공할 때 입력",
       "importing": "가져오는 중…",
       "importBtn": "가져오기"
+    },
+    "meta": {
+      "aiSkillsTitle": "AI Skill 통계 | 관리자 | IHUI AI",
+      "aiSkillsDesc": "AI Skill 사용 통계, 성공률, 추세 분석.",
+      "modelPricingTitle": "모델 가격 대시보드 | IHUI AI",
+      "modelPricingDesc": "IHUI AI 모델 가격 대시보드: 단일 가격 소스의 전체 스냅샷으로 주요 공급사 모델별 정가, 공급사별 대체 가격, 런타임 덮어쓰기 주입, 적용률 통계를 포함합니다. USD per 1M tokens.",
+      "siteMapTitle": "전체 사이트 페이지 색인 · 관리자",
+      "siteMapDesc": "IHUI 전체 사이트 페이지 읽기 전용 색인: 경로 깊이와 업무 버킷으로 기존 페이지를 찾을 수 있으며 모든 링크는 원래 페이지로 연결됩니다.",
+      "monitorTitle": "모니터링 패널 — IHUI AI"
     }
   },
   "connectors": {
@@ -39026,7 +39036,8 @@
     "batchVerified": "확인 완료",
     "batchRejected": "반려됨",
     "batchUnknown": "알 수 없음",
-    "emptyValue": "null"
+    "emptyValue": "null",
+    "loadFailed": "불러오지 못했습니다"
   },
   "superAgent": {
     "verdictAct": "조치",

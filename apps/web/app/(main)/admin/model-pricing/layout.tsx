@@ -5,15 +5,18 @@
 // 模型定价看板页 metadata(SEO):服务端 wrapper 注入唯一 title。
 
 import type { Metadata } from 'next'
+import { getTranslations } from 'next-intl/server'
 import { ChildrenLayout } from '@/components/common/children-layout'
 
-export const metadata: Metadata = {
-  title: {
-    absolute: '模型定价看板 | IHUI AI',
-  },
-  description:
-    'IHUI AI 模型定价看板:单一价目源全量快照,覆盖主流厂商模型级牌价/厂商级兜底/运行时覆盖注入与覆盖率统计,USD per 1M tokens。',
-  alternates: { canonical: '/admin/model-pricing' },
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('admin.meta')
+  return {
+    title: {
+      absolute: t('modelPricingTitle'),
+    },
+    description: t('modelPricingDesc'),
+    alternates: { canonical: '/admin/model-pricing' },
+  }
 }
 
 export default ChildrenLayout
