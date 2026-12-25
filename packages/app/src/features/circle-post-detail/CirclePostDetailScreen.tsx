@@ -169,7 +169,7 @@ export function CirclePostDetailScreen({
                     accessibilityLabel={t('circlePostDetail.deleteComment')}
                     style={styles.commentDelete}
                   >
-                    <Trash2 size={ICON_SIZES.xs} color={tk.text.secondary} />
+                    <Trash2 size={ICON_SIZES.sm} color={tk.text.secondary} />
                     <Text style={styles.metaText}>{t('circlePostDetail.deleteComment')}</Text>
                   </Button>
                 ) : null}

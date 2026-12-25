@@ -69,7 +69,11 @@ export function NewsFreeTokenOfferCard({
         </View>
         <View style={styles.offerAmountWrap}>
           <Text style={styles.offerAmount}>
-            {offer.amountCents > 0 ? t('aiNews.freeTokens.offer.approxYuan', { amount: formatFreeTokenYuan(offer.amountCents) }) : t('aiNews.freeTokens.offer.unpriced')}
+            {offer.amountCents > 0
+              ? t('aiNews.freeTokens.offer.approxYuan', {
+                  amount: formatFreeTokenYuan(offer.amountCents),
+                })
+              : t('aiNews.freeTokens.offer.unpriced')}
           </Text>
           {offer.amountText ? (
             <Text style={styles.offerAmountText} numberOfLines={2}>
@@ -90,23 +94,31 @@ export function NewsFreeTokenOfferCard({
         </View>
         {offer.threshold ? (
           <View style={styles.tag}>
-            <Text style={styles.tagText}>{t('aiNews.freeTokens.offer.threshold', { value: offer.threshold })}</Text>
+            <Text style={styles.tagText}>
+              {t('aiNews.freeTokens.offer.threshold', { value: offer.threshold })}
+            </Text>
           </View>
         ) : null}
         {offer.deadline ? (
           <View style={styles.tag}>
-            <Text style={styles.tagText}>{t('aiNews.freeTokens.offer.deadline', { date: formatFreeTokenDay(offer.deadline) })}</Text>
+            <Text style={styles.tagText}>
+              {t('aiNews.freeTokens.offer.deadline', { date: formatFreeTokenDay(offer.deadline) })}
+            </Text>
           </View>
         ) : null}
         {verified ? (
           <View style={styles.tag}>
             <Text style={[styles.tagText, styles.tagTextSuccess]}>
-              {t('aiNews.freeTokens.offer.verified', { date: formatFreeTokenDay(offer.verifiedAt) })}
+              {t('aiNews.freeTokens.offer.verified', {
+                date: formatFreeTokenDay(offer.verifiedAt),
+              })}
             </Text>
           </View>
         ) : (
           <View style={styles.tag}>
-            <Text style={[styles.tagText, styles.tagTextWarn]}>{t('aiNews.freeTokens.offer.unverified')}</Text>
+            <Text style={[styles.tagText, styles.tagTextWarn]}>
+              {t('aiNews.freeTokens.offer.unverified')}
+            </Text>
           </View>
         )}
       </View>
@@ -152,7 +164,7 @@ export function NewsFreeTokenOfferCard({
                   ? t('aiNews.freeTokens.offer.openClient')
                   : t('aiNews.freeTokens.offer.goClaim')}
               </Text>
-              <ExternalLink size={ICON_SIZES.xs} color={tk.brandAccent.deep} />
+              <ExternalLink size={ICON_SIZES.sm} color={tk.brandAccent.deep} />
             </Button>
           ) : null}
           {offer.deepLink && offer.downloadUrl ? (
@@ -177,7 +189,9 @@ export function NewsFreeTokenOfferCard({
               >
                 <View style={styles.claimButtonRow}>
                   <Bot size={ICON_SIZES.sm} color={agentInk} />
-                  <Text style={[styles.actionText, { color: agentInk }]}>{t('aiNews.freeTokens.offer.agentClaim')}</Text>
+                  <Text style={[styles.actionText, { color: agentInk }]}>
+                    {t('aiNews.freeTokens.offer.agentClaim')}
+                  </Text>
                 </View>
               </Button>
             ) : null}
