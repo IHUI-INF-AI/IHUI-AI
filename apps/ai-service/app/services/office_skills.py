@@ -7,7 +7,7 @@
 
 把模型最容易做砸的 Office 任务收窄成固定入口：
 - excel_read / excel_write：xlsx/xlsm/csv 读写，支持公式、金额格式与多工作表。
-- excel_edit：原地编辑已有 xlsx/xlsm 的单元格、区域、行列增删与工作表增删改名。
+- excel_edit：原地编辑已有 xlsx/xlsm 的单元格、样式、合并、行列增删、尺寸与工作表增删改名。
 - word_create / word_edit：按结构化 blocks 生成 docx，或原地修改已有 docx 的段落与表格。
 - ppt_read / ppt_edit：读取已有 pptx 的页与文本框，或原地修改文本、表格、备注与页序。
 - ppt_create：按结构化 slides 生成 16:9 pptx，支持要点/表格/配图/备注。
@@ -1103,8 +1103,11 @@ def _excel_write_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
 
 
 def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
+    from copy import copy
+
     from openpyxl import load_workbook
-    from openpyxl.utils import column_index_from_string
+    from openpyxl.styles import Alignment, Color, Font, PatternFill
+    from openpyxl.utils import column_index_from_string, get_column_letter
 
     tool = EXCEL_EDIT_TOOL
     raw_operations = _as_list(arguments.get("operations"))
@@ -1161,6 +1164,34 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 tool, "INDEX_OUT_OF_RANGE", f"单元格 {text} 超出 Excel 范围", operation=op_index
             )
         return row, col, None
+
+    def parse_range(raw: Any, op_index: int) -> tuple[int | None, int | None, int | None, int | None, dict[str, Any] | None]:
+        range_text = _as_text(raw).strip()
+        match = _RANGE_RE.match(range_text)
+        if not match:
+            return None, None, None, None, _error(
+                tool, "INVALID_RANGE", f"operations[{op_index}] 的 range 必须形如 A1:C10", operation=op_index
+            )
+        c1 = column_index_from_string(match.group(1).upper())
+        r1 = int(match.group(2))
+        c2 = column_index_from_string(match.group(3).upper())
+        r2 = int(match.group(4))
+        if c1 > c2 or r1 > r2 or c2 > max_col_excel or r2 > max_row_excel:
+            return None, None, None, None, _error(
+                tool,
+                "INVALID_RANGE",
+                f"operations[{op_index}] 的 range 起点不能大于终点且需在 Excel 范围内",
+                operation=op_index,
+            )
+        return r1, c1, r2, c2, None
+
+    def parse_hex_color(raw: Any, field: str, op_index: int) -> tuple[str | None, dict[str, Any] | None]:
+        text = _as_text(raw).strip().lstrip("#").upper()
+        if not re.fullmatch(r"[0-9A-F]{6}", text):
+            return None, _error(
+                tool, "INVALID_INPUT", f"operations[{op_index}] 的 {field} 必须是 6 位十六进制颜色", operation=op_index
+            )
+        return text, None
 
     def parse_positive_int(
         raw: Any, field: str, op_index: int, default: int | None = None
@@ -1240,20 +1271,9 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
             if err:
                 return err
-            range_text = _as_text(raw_op.get("range")).strip()
-            match = _RANGE_RE.match(range_text)
-            if not match:
-                return _error(
-                    tool, "INVALID_RANGE", f"operations[{op_index}] 的 range 必须形如 A1:C10", operation=op_index
-                )
-            c1 = column_index_from_string(match.group(1).upper())
-            r1 = int(match.group(2))
-            c2 = column_index_from_string(match.group(3).upper())
-            r2 = int(match.group(4))
-            if c1 > c2 or r1 > r2 or c2 > max_col_excel or r2 > max_row_excel:
-                return _error(
-                    tool, "INVALID_RANGE", f"operations[{op_index}] 的 range 起点不能大于终点且需在 Excel 范围内", operation=op_index
-                )
+            r1, c1, r2, c2, err = parse_range(raw_op.get("range"), op_index)
+            if err:
+                return err
             height, width = r2 - r1 + 1, c2 - c1 + 1
             if height * width > max_range_cells:
                 return _error(
@@ -1353,6 +1373,138 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                         operation=op_index,
                     )
                 ws.delete_cols(col, amount)
+        elif op == "set_cell_style":
+            ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
+            if err:
+                return err
+            row, col, err = parse_cell(raw_op.get("cell"), op_index)
+            if err:
+                return err
+            font_color: str | None = None
+            if "font_color" in raw_op:
+                font_color, err = parse_hex_color(raw_op.get("font_color"), "font_color", op_index)
+                if err:
+                    return err
+            fill_color: str | None = None
+            if "fill" in raw_op:
+                fill_color, err = parse_hex_color(raw_op.get("fill"), "fill", op_index)
+                if err:
+                    return err
+            for bool_field in ("bold", "italic", "wrap_text"):
+                if bool_field in raw_op and not isinstance(raw_op.get(bool_field), bool):
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 {bool_field} 必须是布尔值",
+                        operation=op_index,
+                    )
+            horizontal: str | None = None
+            if "horizontal" in raw_op:
+                horizontal = _as_text(raw_op.get("horizontal")).strip().lower()
+                if horizontal not in {"left", "center", "right", "justify"}:
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 horizontal 不支持: {horizontal}", operation=op_index
+                    )
+            vertical: str | None = None
+            if "vertical" in raw_op:
+                vertical = _as_text(raw_op.get("vertical")).strip().lower()
+                if vertical not in {"top", "center", "bottom"}:
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 vertical 不支持: {vertical}", operation=op_index
+                    )
+            cell = ws.cell(row=row, column=col)
+            if any(key in raw_op for key in ("bold", "italic", "font_color")) or not raw_op.keys() & {
+                "fill",
+                "horizontal",
+                "vertical",
+                "wrap_text",
+            }:
+                font = copy(cell.font)
+                if "bold" in raw_op:
+                    font.bold = raw_op["bold"]
+                if "italic" in raw_op:
+                    font.italic = raw_op["italic"]
+                if font_color:
+                    font.color = Color(rgb=f"FF{font_color}")
+                cell.font = font
+            if fill_color:
+                cell.fill = PatternFill(fill_type="solid", fgColor=f"FF{fill_color}")
+            if any(key in raw_op for key in ("horizontal", "vertical", "wrap_text")):
+                alignment = copy(cell.alignment)
+                if horizontal:
+                    alignment.horizontal = horizontal
+                if vertical:
+                    alignment.vertical = vertical
+                if "wrap_text" in raw_op:
+                    alignment.wrap_text = raw_op["wrap_text"]
+                cell.alignment = alignment
+        elif op in {"merge_cells", "unmerge_cells"}:
+            ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
+            if err:
+                return err
+            r1, c1, r2, c2, err = parse_range(raw_op.get("range"), op_index)
+            if err:
+                return err
+            if r1 == r2 and c1 == c2:
+                return _error(
+                    tool, "INVALID_RANGE", f"operations[{op_index}] 的 range 至少包含两个单元格", operation=op_index
+                )
+            if op == "merge_cells":
+                for existing in ws.merged_cells.ranges:
+                    if not (
+                        existing.max_col < c1
+                        or existing.min_col > c2
+                        or existing.max_row < r1
+                        or existing.min_row > r2
+                    ):
+                        return _error(
+                            tool,
+                            "INVALID_RANGE",
+                            f"operations[{op_index}] 的 range 与已有合并区域 {existing.coord} 重叠",
+                            operation=op_index,
+                        )
+                ws.merge_cells(start_row=r1, start_column=c1, end_row=r2, end_column=c2)
+            else:
+                try:
+                    ws.unmerge_cells(start_row=r1, start_column=c1, end_row=r2, end_column=c2)
+                except ValueError as exc:
+                    return _error(
+                        tool, "INVALID_RANGE", f"operations[{op_index}] 取消合并失败: {exc}", operation=op_index
+                    )
+        elif op == "set_column_width":
+            ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
+            if err:
+                return err
+            col, err = parse_col(raw_op.get("col"), op_index)
+            if err:
+                return err
+            try:
+                width = float(raw_op.get("width"))
+            except (TypeError, ValueError):
+                return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 的 width 必须是数字", operation=op_index)
+            if width < 0 or width > 255:
+                return _error(
+                    tool, "INDEX_OUT_OF_RANGE", f"operations[{op_index}] 的 width 必须在 0-255", operation=op_index
+                )
+            ws.column_dimensions[get_column_letter(col)].width = width
+        elif op == "set_row_height":
+            ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
+            if err:
+                return err
+            row, err = parse_positive_int(raw_op.get("row"), "row", op_index)
+            if err:
+                return err
+            if row is None or row < 1 or row > max_row_excel:
+                return _error(tool, "INDEX_OUT_OF_RANGE", f"operations[{op_index}] 的 row 超出范围", operation=op_index)
+            try:
+                height = float(raw_op.get("height"))
+            except (TypeError, ValueError):
+                return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 的 height 必须是数字", operation=op_index)
+            if height < 0 or height > 409:
+                return _error(
+                    tool, "INDEX_OUT_OF_RANGE", f"operations[{op_index}] 的 height 必须在 0-409", operation=op_index
+                )
+            ws.row_dimensions[row].height = height
         elif op == "rename_sheet":
             ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
             if err:
@@ -2988,7 +3140,8 @@ def _excel_edit_tool() -> MCPTool:
         name=EXCEL_EDIT_TOOL,
         description=(
             "原地编辑已有 Excel(.xlsx/.xlsm)：先用 excel_read 读清工作表名与单元格，再用 operations 批次修改。"
-            "支持 set_cell（可带 number_format）、set_range（A1:C3 二维 values）、"
+            "支持 set_cell（可带 number_format）、set_cell_style（bold/italic/font_color/fill/horizontal/vertical/wrap_text）、"
+            "set_range（A1:C3 二维 values）、merge_cells/unmerge_cells、set_column_width/set_row_height、"
             "insert_rows / delete_rows、insert_cols / delete_cols、rename_sheet、add_sheet、delete_sheet。"
             "字符串以 = 开头写成公式；插入/删除行列不会自动改写已有公式引用，涉及公式请随后 set_cell 更新。"
             "会直接改原文件（先写临时件再原子替换），属于高危写操作；不支持 .csv/.xls。"
