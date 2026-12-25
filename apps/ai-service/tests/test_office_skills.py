@@ -6075,6 +6075,441 @@ async def test_ppt_edit_add_chart(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_word_edit_table_margins_and_row_properties(office_dir: Path):
+    from docx import Document
+    from docx.oxml.ns import qn
+    from docx.shared import Cm
+
+    path = office_dir / "table-margins.docx"
+    created = await office._word_create(
+        {
+            "path": str(path),
+            "blocks": [
+                {"type": "paragraph", "text": "表格边距测试"},
+                {"type": "table", "headers": ["项目", "金额", "备注"], "rows": [["课程", "100", "首期"], ["资料", "50", "尾款"]]},
+            ],
+        }
+    )
+    assert created["ok"] is True, created
+
+    result = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_table_cell_margins",
+                    "table": 0,
+                    "row": 0,
+                    "col": 0,
+                    "margins": {"left": 0.3, "right": 0.2, "top": 0.1, "bottom": 0.15},
+                },
+                {
+                    "op": "set_table_cell_margins",
+                    "table": 0,
+                    "row": 1,
+                    "col": 1,
+                    "margins": {"left": 0.4},
+                },
+                {"op": "set_table_row_properties", "table": 0, "row": 0, "header": True, "cant_split": True},
+            ],
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["applied"] == 3
+    document = Document(str(path))
+    table = document.tables[0]
+    tc_mar = table.cell(0, 0)._tc.tcPr.find(qn("w:tcMar"))
+    assert tc_mar is not None
+    assert [child.tag for child in list(tc_mar)] == [
+        qn("w:top"),
+        qn("w:left"),
+        qn("w:bottom"),
+        qn("w:right"),
+    ]
+    expected_twips = {
+        "top": int(Cm(0.1).twips),
+        "left": int(Cm(0.3).twips),
+        "bottom": int(Cm(0.15).twips),
+        "right": int(Cm(0.2).twips),
+    }
+    for side, expected in expected_twips.items():
+        edge = tc_mar.find(qn(f"w:{side}"))
+        assert edge is not None
+        assert int(edge.get(qn("w:w"))) == expected
+        assert edge.get(qn("w:type")) == "dxa"
+    second_tc_mar = table.cell(1, 1)._tc.tcPr.find(qn("w:tcMar"))
+    assert second_tc_mar is not None
+    assert [child.tag for child in list(second_tc_mar)] == [qn("w:left")]
+    assert int(second_tc_mar.find(qn("w:left")).get(qn("w:w"))) == int(Cm(0.4).twips)
+    row_zero_tr_pr = table.rows[0]._tr.trPr
+    header_element = row_zero_tr_pr.find(qn("w:tblHeader"))
+    cant_split_element = row_zero_tr_pr.find(qn("w:cantSplit"))
+    assert header_element is not None and cant_split_element is not None
+    assert list(row_zero_tr_pr).index(cant_split_element) < list(row_zero_tr_pr).index(header_element)
+
+    updated = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_table_cell_margins",
+                    "table": 0,
+                    "row": 0,
+                    "col": 0,
+                    "margins": {"left": 0.5},
+                },
+                {"op": "set_table_row_height", "table": 0, "row": 0, "height": 1.0, "rule": "exact"},
+                {"op": "set_table_row_properties", "table": 0, "row": 0, "header": False},
+            ],
+        }
+    )
+    assert updated["ok"] is True, updated
+    document = Document(str(path))
+    table = document.tables[0]
+    tc_mar = table.cell(0, 0)._tc.tcPr.find(qn("w:tcMar"))
+    assert [child.tag for child in list(tc_mar)] == [
+        qn("w:top"),
+        qn("w:left"),
+        qn("w:bottom"),
+        qn("w:right"),
+    ]
+    assert int(tc_mar.find(qn("w:top")).get(qn("w:w"))) == int(Cm(0.1).twips)
+    assert int(tc_mar.find(qn("w:left")).get(qn("w:w"))) == int(Cm(0.5).twips)
+    assert int(tc_mar.find(qn("w:bottom")).get(qn("w:w"))) == int(Cm(0.15).twips)
+    assert int(tc_mar.find(qn("w:right")).get(qn("w:w"))) == int(Cm(0.2).twips)
+    row_zero_tr_pr = table.rows[0]._tr.trPr
+    assert row_zero_tr_pr.find(qn("w:tblHeader")) is None
+    assert row_zero_tr_pr.find(qn("w:cantSplit")) is not None
+    tags = [child.tag for child in list(row_zero_tr_pr)]
+    assert tags.index(qn("w:cantSplit")) < tags.index(qn("w:trHeight"))
+
+    toggled = await office._word_edit(
+        {"path": str(path), "operations": [{"op": "set_table_row_properties", "table": 0, "row": 0, "cant_split": False}]}
+    )
+    assert toggled["ok"] is True, toggled
+    document = Document(str(path))
+    row_zero_tr_pr = document.tables[0].rows[0]._tr.trPr
+    assert row_zero_tr_pr is None or row_zero_tr_pr.find(qn("w:cantSplit")) is None
+    assert row_zero_tr_pr is None or row_zero_tr_pr.find(qn("w:tblHeader")) is None
+
+    before = path.read_bytes()
+    failed = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_table_cell_margins", "table": 0, "row": 0, "col": 0, "margins": {"left": 0.9}},
+                {"op": "set_table_cell_margins", "table": 0, "row": 0, "col": 99, "margins": {"left": 0.9}},
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INDEX_OUT_OF_RANGE"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        ({"op": "set_table_cell_margins", "table": 0, "row": 0, "col": 0}, "INVALID_INPUT"),
+        ({"op": "set_table_cell_margins", "table": 0, "row": 0, "col": 0, "margins": {}}, "INVALID_INPUT"),
+        ({"op": "set_table_cell_margins", "table": 0, "row": 0, "col": 0, "margins": []}, "INVALID_INPUT"),
+        (
+            {"op": "set_table_cell_margins", "table": 0, "row": 0, "col": 0, "margins": {"diagonal": 1}},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_table_cell_margins", "table": 0, "row": 0, "col": 0, "margins": {"left": "x"}},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_table_cell_margins", "table": 0, "row": 0, "col": 0, "margins": {"left": True}},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_table_cell_margins", "table": 0, "row": 0, "col": 0, "margins": {"left": -0.1}},
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {"op": "set_table_cell_margins", "table": 0, "row": 0, "col": 0, "margins": {"left": 5.1}},
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {"op": "set_table_cell_margins", "table": 0, "row": 0, "col": 0, "margins": {"left": float("nan")}},
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {"op": "set_table_cell_margins", "table": 0, "row": True, "col": 0, "margins": {"left": 0.2}},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_table_cell_margins", "table": 0, "row": 0, "col": "x", "margins": {"left": 0.2}},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_table_cell_margins", "table": 0, "row": -1, "col": 0, "margins": {"left": 0.2}},
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {"op": "set_table_cell_margins", "table": 0, "row": 0, "col": 99, "margins": {"left": 0.2}},
+            "INDEX_OUT_OF_RANGE",
+        ),
+        ({"op": "set_table_row_properties", "table": 0, "row": 0}, "INVALID_INPUT"),
+        ({"op": "set_table_row_properties", "table": 0, "row": 0, "header": "yes"}, "INVALID_INPUT"),
+        ({"op": "set_table_row_properties", "table": 0, "row": 0, "cant_split": 1}, "INVALID_INPUT"),
+        ({"op": "set_table_row_properties", "table": 0, "row": True, "header": True}, "INVALID_INPUT"),
+        ({"op": "set_table_row_properties", "table": 0, "row": 99, "header": True}, "INDEX_OUT_OF_RANGE"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._word_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
+async def test_ppt_chart_management_and_read(office_dir: Path):
+    from pptx import Presentation
+    from pptx.enum.chart import XL_CHART_TYPE, XL_LEGEND_POSITION
+
+    path = office_dir / "chart-manage.pptx"
+    created = await office._ppt_create({"path": str(path), "title": "图表管理", "slides": [{"title": "数据页"}]})
+    assert created["ok"] is True, created
+
+    added = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "add_textbox", "slide": 1, "text": "图表说明", "left": 0.5, "top": 6.6, "width": 4, "height": 0.5},
+                {
+                    "op": "add_chart",
+                    "slide": 1,
+                    "chart_type": "column",
+                    "categories": ["一月", "二月", "三月"],
+                    "series": [
+                        {"name": "收入", "values": [120, 150, 90]},
+                        {"name": "成本", "values": [70, 80, 55]},
+                    ],
+                    "title": "季度对比",
+                    "legend": True,
+                    "left": 0.6,
+                    "top": 1.5,
+                    "width": 6,
+                    "height": 4,
+                },
+                {
+                    "op": "add_chart",
+                    "slide": 1,
+                    "chart_type": "pie",
+                    "categories": ["A", "B", "C"],
+                    "series": [{"name": "占比", "values": [50, 30, 20]}],
+                    "legend": False,
+                    "left": 7,
+                    "top": 1.5,
+                    "width": 4,
+                    "height": 4,
+                },
+            ],
+        }
+    )
+    assert added["ok"] is True, added
+    read = await office._ppt_read({"path": str(path)})
+    assert read["ok"] is True, read
+    slide_shapes = read["slides"][1]["shapes"]
+    chart_items = [item for item in slide_shapes if item.get("kind") == "chart"]
+    assert len(chart_items) == 2
+    column_item = next(item for item in chart_items if item.get("chart_type") == "column")
+    pie_item = next(item for item in chart_items if item.get("chart_type") == "pie")
+    text_item = next(item for item in slide_shapes if item.get("kind") == "text")
+    column_shape_index = column_item["shape"]
+    pie_shape_index = pie_item["shape"]
+    text_shape_index = text_item["shape"]
+    assert column_item["title"] == "季度对比"
+    assert column_item["legend"] is True
+    assert column_item["categories"] == ["一月", "二月", "三月"]
+    assert column_item["series"] == [
+        {"name": "收入", "values": [120.0, 150.0, 90.0]},
+        {"name": "成本", "values": [70.0, 80.0, 55.0]},
+    ]
+    assert pie_item["title"] == ""
+    assert pie_item["legend"] is False
+    assert pie_item["categories"] == ["A", "B", "C"]
+    assert pie_item["series"] == [{"name": "占比", "values": [50.0, 30.0, 20.0]}]
+
+    updated = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_chart_data",
+                    "slide": 1,
+                    "shape": column_shape_index,
+                    "categories": ["Q1", "Q2", "Q3", "Q4"],
+                    "series": [
+                        {"name": "营收", "values": [10, 20, 30, 40]},
+                        {"name": "利润", "values": [2, 4, 6, 8]},
+                    ],
+                },
+                {"op": "set_chart_title", "slide": 1, "shape": column_shape_index, "title": "更新后的标题"},
+                {
+                    "op": "set_chart_legend",
+                    "slide": 1,
+                    "shape": column_shape_index,
+                    "legend": True,
+                    "position": "bottom",
+                },
+            ],
+        }
+    )
+    assert updated["ok"] is True, updated
+    assert updated["applied"] == 3
+    prs = Presentation(str(path))
+    chart_shapes = [shape for shape in prs.slides[1].shapes if shape.has_chart]
+    column_chart = next(
+        shape.chart for shape in chart_shapes if shape.chart.chart_type == XL_CHART_TYPE.COLUMN_CLUSTERED
+    )
+    plot = column_chart.plots[0]
+    assert list(plot.categories) == ["Q1", "Q2", "Q3", "Q4"]
+    assert [series.name for series in plot.series] == ["营收", "利润"]
+    assert [list(series.values) for series in plot.series] == [
+        [10.0, 20.0, 30.0, 40.0],
+        [2.0, 4.0, 6.0, 8.0],
+    ]
+    assert column_chart.has_title is True
+    assert column_chart.chart_title.text_frame.text == "更新后的标题"
+    assert column_chart.has_legend is True
+    assert column_chart.legend.position == XL_LEGEND_POSITION.BOTTOM
+
+    read_updated = await office._ppt_read({"path": str(path)})
+    assert read_updated["ok"] is True
+    updated_column = next(
+        item for item in read_updated["slides"][1]["shapes"] if item.get("kind") == "chart" and item.get("chart_type") == "column"
+    )
+    assert updated_column["title"] == "更新后的标题"
+    assert updated_column["legend"] is True
+    assert updated_column["categories"] == ["Q1", "Q2", "Q3", "Q4"]
+    assert updated_column["series"] == [
+        {"name": "营收", "values": [10.0, 20.0, 30.0, 40.0]},
+        {"name": "利润", "values": [2.0, 4.0, 6.0, 8.0]},
+    ]
+
+    cleared = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_chart_title", "slide": 1, "shape": column_shape_index, "title": ""},
+                {"op": "set_chart_legend", "slide": 1, "shape": column_shape_index, "legend": False},
+            ],
+        }
+    )
+    assert cleared["ok"] is True, cleared
+    prs = Presentation(str(path))
+    column_chart = next(
+        shape.chart
+        for shape in prs.slides[1].shapes
+        if shape.has_chart and shape.chart.chart_type == XL_CHART_TYPE.COLUMN_CLUSTERED
+    )
+    assert column_chart.has_title is False
+    assert column_chart.has_legend is False
+
+    pie_updated = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_chart_data",
+                    "slide": 1,
+                    "shape": pie_shape_index,
+                    "categories": ["X", "Y"],
+                    "series": [{"name": "份额", "values": [70, 30]}],
+                },
+                {"op": "set_chart_title", "slide": 1, "shape": pie_shape_index, "title": "份额分布"},
+                {"op": "set_chart_legend", "slide": 1, "shape": pie_shape_index, "legend": True, "position": "right"},
+            ],
+        }
+    )
+    assert pie_updated["ok"] is True, pie_updated
+    read_pie = await office._ppt_read({"path": str(path)})
+    pie_read_item = next(
+        item for item in read_pie["slides"][1]["shapes"] if item.get("kind") == "chart" and item.get("chart_type") == "pie"
+    )
+    assert pie_read_item["title"] == "份额分布"
+    assert pie_read_item["legend"] is True
+    assert pie_read_item["categories"] == ["X", "Y"]
+    assert pie_read_item["series"] == [{"name": "份额", "values": [70.0, 30.0]}]
+
+    before = path.read_bytes()
+    failed = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_chart_data",
+                    "slide": 1,
+                    "shape": column_shape_index,
+                    "categories": ["A", "B"],
+                    "series": [{"name": "N", "values": [1, 2]}],
+                },
+                {
+                    "op": "set_chart_data",
+                    "slide": 1,
+                    "shape": pie_shape_index,
+                    "categories": ["A", "B"],
+                    "series": [
+                        {"name": "N", "values": [1, 2]},
+                        {"name": "M", "values": [3, 4]},
+                    ],
+                },
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INVALID_INPUT"
+    assert path.read_bytes() == before
+
+    valid_data = {
+        "op": "set_chart_data",
+        "slide": 1,
+        "shape": column_shape_index,
+        "categories": ["A", "B"],
+        "series": [{"name": "N", "values": [1, 2]}],
+    }
+    bad_cases = [
+        ({**valid_data, "categories": []}, "INVALID_INPUT"),
+        ({**valid_data, "categories": ["A"]}, "INVALID_INPUT"),
+        ({**valid_data, "series": []}, "INVALID_INPUT"),
+        ({**valid_data, "series": [{"name": "N", "values": [True, 2]}]}, "INVALID_INPUT"),
+        ({**valid_data, "shape": 99}, "INDEX_OUT_OF_RANGE"),
+        ({**valid_data, "shape": "x"}, "INVALID_INPUT"),
+        ({**valid_data, "shape": text_shape_index}, "INVALID_INPUT"),
+        ({"op": "set_chart_title", "slide": 1, "shape": column_shape_index}, "INVALID_INPUT"),
+        ({"op": "set_chart_title", "slide": 1, "shape": column_shape_index, "title": "题" * 201}, "INVALID_INPUT"),
+        ({"op": "set_chart_title", "slide": 1, "shape": text_shape_index, "title": "x"}, "INVALID_INPUT"),
+        ({"op": "set_chart_title", "slide": 99, "shape": column_shape_index, "title": "x"}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_chart_legend", "slide": 1, "shape": column_shape_index}, "INVALID_INPUT"),
+        ({"op": "set_chart_legend", "slide": 1, "shape": column_shape_index, "legend": "yes"}, "INVALID_INPUT"),
+        (
+            {"op": "set_chart_legend", "slide": 1, "shape": column_shape_index, "legend": True, "position": "diagonal"},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_chart_legend", "slide": 1, "shape": column_shape_index, "legend": False, "position": "bottom"},
+            "INVALID_INPUT",
+        ),
+        ({"op": "set_chart_legend", "slide": 1, "shape": text_shape_index, "legend": True}, "INVALID_INPUT"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._ppt_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+    deleted = await office._ppt_edit(
+        {"path": str(path), "operations": [{"op": "delete_shape", "slide": 1, "shape": pie_shape_index}]}
+    )
+    assert deleted["ok"] is True, deleted
+    read_deleted = await office._ppt_read({"path": str(path)})
+    remaining_charts = [
+        item for item in read_deleted["slides"][1]["shapes"] if item.get("kind") == "chart"
+    ]
+    assert len(remaining_charts) == 1 and remaining_charts[0]["chart_type"] == "column"
+
+
+@pytest.mark.asyncio
 async def test_path_outside_workspace_and_bad_extension_denied(office_dir: Path):
     outside = Path("C:/Windows/win.ini")
     denied = await office._excel_read({"path": str(outside)})
