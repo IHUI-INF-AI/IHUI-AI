@@ -21,6 +21,9 @@ import numpy as np
 
 
 def main() -> int:
+    # Windows 服务进程默认按系统代码页输出，父进程按 UTF-8 解析会整段乱码；统一强制 UTF-8。
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     try:
         if len(sys.argv) >= 3 and sys.argv[1] == "--file":
             payload = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8-sig") or "{}")
