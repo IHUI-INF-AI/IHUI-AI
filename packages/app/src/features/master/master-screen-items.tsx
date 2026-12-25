@@ -347,7 +347,7 @@ export function MasterAgentRow({
                 onPress={() => onOpenAgentChat?.(item.definitionId ?? '', item.name)}
                 accessibilityLabel={t('master.items.chatA11y', { name: item.name })}
               >
-                <MessageSquare size={ICON_SIZES.xs} color={tk.text.secondary} />
+                <MessageSquare size={ICON_SIZES.sm} color={tk.text.secondary} />
                 <Text style={styles.agentActionText}>{t('master.items.chat')}</Text>
               </Button>
             ) : null}
