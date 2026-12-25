@@ -1063,4 +1063,34 @@ def test_ungrounded_echo_dropped_when_touch_already_in_batch() -> None:
     assert [(call.name, call.args) for call in normalized] == [
         ("touch", {"file_name": "notes.md"}),
     ]
+
+
+def test_ungrounded_echo_dropped_for_name_derived_file_creation() -> None:
+    calls = [
+        SimpleNamespace(
+            id="call_echo_1",
+            name="echo",
+            args={"content": "79", "file_name": "79.pdf"},
+        ),
+        SimpleNamespace(
+            id="call_touch",
+            name="touch",
+            args={"file_name": "79.pdf"},
+        ),
+        SimpleNamespace(
+            id="call_echo_2",
+            name="echo",
+            args={"content": "79", "file_name": "79.pdf"},
+        ),
+    ]
+    goal = (
+        "Create a file name based on the number of byte used. It should be in "
+        "'number.pdf' format."
+    )
+    normalized = normalize_misc_arg_fidelity(
+        calls, goal, {}, current_folder="VisionX"
+    )
+    assert [(call.name, call.args) for call in normalized] == [
+        ("touch", {"file_name": "79.pdf"}),
+    ]
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

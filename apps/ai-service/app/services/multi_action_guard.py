@@ -4212,12 +4212,12 @@ _FILE_TOKEN_RE = re.compile(r"['\"]([A-Za-z0-9][A-Za-z0-9_.-]*\.[A-Za-z0-9]{1,8}
 
 
 def _drop_ungrounded_echo_creation(calls: list[Any], goal_text: str) -> list[Any]:
-    """base_2/base_10:用户只要求创建空文档,模型却 echo 一大段自编模板内容。
+    """base_2/base_10/base_29:用户只要求创建空文档或按规则起名,模型却 echo 自编内容。
 
-    仅当目标明确是“创建某个文档”且没有给出任何内容线索(除文件名外没有
-    引号材料,也没有 with content/write/fill/copy 等字样)时,丢掉对该文档
-    的 echo 写入;若同批已有 touch,保留真实创建动作;若同批只有编内容的
-    echo,则把第一枚改写成 touch,避免删空后文件根本没建出来。
+    仅当目标明确是“创建某个文档”或“只按规则创建文件名”且没有给出任何内容线索
+    (除文件名/格式占位外没有引号材料,也没有 with content/write/fill/copy 等字样)
+    时,丢掉对该文档的 echo 写入;若同批已有 touch,保留真实创建动作;若同批只有
+    编内容的 echo,则把第一枚改写成 touch,避免删空后文件根本没建出来。
     """
 
     if not goal_text:
@@ -4229,7 +4229,17 @@ def _drop_ungrounded_echo_creation(calls: list[Any], goal_text: str) -> list[Any
         goal_text,
         re.IGNORECASE,
     )
-    if not file_match:
+    derived_file_name_goal = bool(
+        not file_match
+        and re.search(
+            r"\b(?:creat(?:e|es|ing)|mak(?:e|es|ing)|touch(?:ing)?)\b"
+            r"[^.\n]{0,50}\bfile\s*name\b"
+            r"|\bfile\s*name\b[^.\n]{0,50}\b(?:based\s+on|from|using)\b",
+            goal_text,
+            re.IGNORECASE,
+        )
+    )
+    if not file_match and not derived_file_name_goal:
         return calls
     if not re.search(
         r"\b(?:creat(?:e|es|ed|ing)|mak(?:e|es|ing)|touch(?:ing)?|"
@@ -4255,7 +4265,21 @@ def _drop_ungrounded_echo_creation(calls: list[Any], goal_text: str) -> list[Any
     )
     if len(quotes) > 1:
         return calls
-    target = file_match.group(1).strip().lower()
+    target = ""
+    if file_match:
+        target = file_match.group(1).strip().lower()
+    else:
+        for call in calls:
+            call_name = str(getattr(call, "name", "") or "").strip().lower()
+            call_args = getattr(call, "args", None)
+            if call_name not in {"echo", "touch"} or not isinstance(call_args, dict):
+                continue
+            candidate = str(call_args.get("file_name") or "").strip().lower()
+            if candidate:
+                target = candidate
+                break
+        if not target:
+            return calls
     has_target_touch = any(
         str(getattr(call, "name", "") or "").strip().lower() == "touch"
         and isinstance(getattr(call, "args", None), dict)
