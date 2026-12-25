@@ -13144,6 +13144,30 @@
       "displayNamePlaceholder": "관리 화면/카탈로그 표시 이름",
       "cancel": "취소",
       "save": "저장"
+    },
+    "layout": {
+      "verifying": "관리자 권한을 확인하는 중…",
+      "titleWithModule": "{label} · 관리자 | IHUI AI",
+      "baseTitle": "관리자 | IHUI AI",
+      "moduleAgents": "에이전트 관리",
+      "moduleUsers": "사용자 관리",
+      "moduleModels": "모델 관리",
+      "moduleFinance": "재무 관리",
+      "moduleFinAccounting": "재무 회계",
+      "moduleEdu": "학사 관리",
+      "moduleHr": "인사 관리",
+      "moduleRelay": "게이트웨이 운영",
+      "moduleGen": "생성기",
+      "moduleGenApps": "생성 앱",
+      "moduleGenUi": "UI 생성",
+      "moduleMonitor": "모니터링",
+      "moduleLogs": "로그",
+      "moduleSettings": "시스템 설정",
+      "moduleTheme": "테마 설정",
+      "moduleWorkflows": "워크플로",
+      "moduleSensitiveWord": "민감 단어",
+      "moduleTags": "태그",
+      "moduleSkills": "스킬"
     }
   },
   "connectors": {
