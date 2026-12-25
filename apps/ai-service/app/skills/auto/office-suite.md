@@ -28,7 +28,7 @@ version: 1.6.0
 
 - 读 Excel：`excel_read`，参数 `path`，可选 `sheet`、`range`、`max_rows`、`max_cols`。返回每张表的 `headers`、`values`、`formulas`。
 - 读 Word：`word_read`，参数 `path`，可选 `include_tables`、`max_chars`。返回非空段落（带 `index`）、样式、表格和正文；按公司模板写合同/报告前先读模板，不要凭空猜格式。
-- 改 Word：`word_edit`，参数 `path` 与 `operations`，可替换/插入/删除/追加段落，改表格单元格或追加表格行；段落 `index` 只数非空段落，与 `word_read` 一致。会直接改原文件，调用前先读清结构。
+- 改 Word：`word_edit`，参数 `path` 与 `operations`，可替换/插入/删除/追加段落，设置段落字体样式（`set_paragraph_style`：加粗/斜体/下划线/字号/颜色/字体/对齐），改表格单元格，追加/指定位置插入/删除表格行，删除表格列；段落 `index` 只数非空段落，与 `word_read` 一致。会直接改原文件，调用前先读清结构。
 - 写 Excel：`excel_write`，参数 `path` 与 `rows` 二维数组；多表用 `sheets`。字符串以 `=` 开头会写成公式；金额列用 `money_columns` 套两位小数。
 - 改 Excel：`excel_edit`，参数 `path` 与 `operations`，可改单个单元格（`set_cell`，可带 `number_format`）、单元格样式（`set_cell_style`：加粗/斜体/字体色/底色/对齐/换行）、区域（`set_range` 配二维 `values`）、合并/取消合并、列宽行高、插入/删除行列、增删改名工作表；仅支持 `.xlsx/.xlsm`，会直接改原文件。插入/删除行列不会自动改写公式引用，涉及公式需随后用 `set_cell` 更新。
 - 生成 Word：`word_create`，参数 `path`、`title`、`blocks`。块类型支持 `heading`、`paragraph`、`bullet`、`numbered`、`table`、`page_break`。
