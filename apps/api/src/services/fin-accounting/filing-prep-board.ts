@@ -21,7 +21,7 @@ import { supportsDeterministicFilingDerivation } from './filing-derive-service.j
 import { fromCents, toCents } from './money.js'
 import { readReconcile } from './filing-reconcile-service.js'
 import { filingScriptKey } from './filing-official-service.js'
-import { paymentScriptKey } from './filing-payment-service.js'
+import { hasSuccessfulPaymentRun, paymentScriptKey } from './filing-payment-service.js'
 import { loadOfficialScriptStates } from '../social-insurance-official-job.js'
 import {
   cycleOfPeriod,
@@ -94,6 +94,8 @@ export interface PrepTaxContext {
   certificateArchived?: boolean
   hasLedger?: boolean
   hasPaymentVoucher?: boolean
+  /** 已有成功的官方自动缴款记录：即使已缴金额异常偏小也先去核对，不再提示再次缴款 */
+  officialPaymentSucceeded?: boolean
 }
 
 export interface PrepScriptGate {
@@ -196,6 +198,7 @@ export function derivePrepNextAction(
     const paidCents = safeCents(tax.paidAmount)
     if (taxCents <= 0) return 'completed'
     if (paidCents < taxCents) {
+      if (tax.officialPaymentSucceeded) return 'reconcile_payment'
       if (paidCents === 0) {
         return scripts && !scripts.payment.calibrated ? 'calibrate_payment_script' : 'pay_tax'
       }
@@ -527,6 +530,7 @@ export async function filingPrepBoard(params?: {
             certificateArchived,
             hasLedger: Boolean(r.ledgerId),
             hasPaymentVoucher: Boolean(paymentVoucherId),
+            officialPaymentSucceeded: hasSuccessfulPaymentRun(r.receiptPayload),
           }
         : undefined,
       scriptInfo.view,
