@@ -79,7 +79,7 @@ export function UsageDetailSheet({
         key: c,
         title: c,
         render: (row) => {
-          const text = fmtDetailValue(row[c], fmt)
+          const text = fmtDetailValue(row[c], fmt, { yes: t('boolYes'), no: t('boolNo') })
           return (
             <Tooltip content={text}>
               <span className="block max-w-[12rem] truncate">{text}</span>
@@ -87,7 +87,7 @@ export function UsageDetailSheet({
           )
         },
       })),
-    [detailCols, fmt],
+    [detailCols, fmt, t],
   )
 
   return (
