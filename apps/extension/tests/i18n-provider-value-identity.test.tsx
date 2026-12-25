@@ -27,7 +27,7 @@
  * 本端 vitest 默认 environment=node 且未安装 @testing-library/react,
  * 故与 tests/plaza-page-error-identity.test.tsx 同法:自建容器 + react-dom/client + act。
  */
-import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { act, useEffect } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { I18nProvider, useI18n } from '../src/i18n'
@@ -168,6 +168,22 @@ describe('extension I18nProvider:context value 与 t 的身份必须跨渲染稳
     expect(last.t).not.toBe(beforeT)
     // 且消费方的 effect 必须感知到这一次真实变化(1 = 挂载那一次,2 = 加上切语言这一次)
     expect(tDependentEffectRuns).toBe(2)
+  })
+
+  it('缺键时 t() 返回可读兜底文案而不是裸键名,并按键去重日志', async () => {
+    await mount()
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      const { t } = lastSeen()
+      const key = '__missing_extension_runtime_key__'
+      expect(t(key, { a: 1 })).toBe('文案暂不可用')
+      expect(t(key)).toBe('文案暂不可用')
+      expect(warn).toHaveBeenCalledTimes(1)
+      expect(warn.mock.calls[0]?.[0]).toContain('extension')
+      expect(warn.mock.calls[0]?.[0]).toContain(key)
+    } finally {
+      warn.mockRestore()
+    }
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

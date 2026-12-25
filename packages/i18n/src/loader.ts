@@ -22,11 +22,70 @@ export function getValueByPath(obj: unknown, path: string): unknown {
   return current
 }
 
-interface TranslateOptions {
+export interface TranslateOptions {
   fallback?: Messages
   params?: Record<string, string | number>
   /** ICU plural/number 所依 locale;缺省为运行时 ICU 语言(由消息包语言登记,见 getMessagesForLocale) */
   locale?: string
+  /** 运行期可读占位:缺键(目标语言与 fallback 均无字符串)时返回可读兜底文案,不再把键名直接显示给用户 */
+  readableFallback?: boolean
+  /** 运行期缺键回调(只在目标语言与 fallback 都没有字符串时触发),供各端接入去重后的轻量日志 */
+  onMissingKey?: (key: string, locale?: string) => void
+}
+
+/** 五语言共有的「文案暂不可用」兜底键(shared 语言包自带) */
+export const TEXT_UNAVAILABLE_KEY = 'common.textUnavailable'
+/** 词库连兜底键都缺失时的最终硬兜底文案(按 locale 取内置五语种,避免给英文用户显示中文) */
+const HARD_TEXT_UNAVAILABLE_BY_LOCALE: Record<string, string> = {
+  'zh-CN': '文案暂不可用',
+  'zh-TW': '文案暫不可用',
+  en: 'Text unavailable',
+  ja: 'テキストを表示できません',
+  ko: '텍스트를 표시할 수 없습니다',
+}
+export const HARD_FALLBACK_TEXT = HARD_TEXT_UNAVAILABLE_BY_LOCALE['zh-CN'] ?? '文案暂不可用'
+
+/** 取可读兜底文案:当前词库 → fallback 词库 → 按 locale 的内置五语种硬兜底 */
+export function runtimeFallbackText(
+  messages: Messages,
+  fallback?: Messages,
+  locale?: string,
+): string {
+  for (const tree of [messages, fallback]) {
+    const value = getValueByPath(tree, TEXT_UNAVAILABLE_KEY)
+    if (typeof value === 'string' && value.trim()) return value
+  }
+  return (locale && HARD_TEXT_UNAVAILABLE_BY_LOCALE[locale]) || HARD_FALLBACK_TEXT
+}
+
+export type MissingKeyReporter = (key: string, locale?: string) => void
+
+export interface MissingKeyReporterOptions {
+  /** 最多记录多少个唯一的端+语种+键,防止异常调用无限占用内存 */
+  maxKeys?: number
+  log?: (line: string) => void
+}
+
+const DEFAULT_MAX_MISSING_KEYS = 200
+
+/** 各端运行期轻量缺键日志:按「端/语种/键」去重并封顶,避免每帧刷屏 */
+export function createMissingKeyReporter(
+  end: string,
+  options: MissingKeyReporterOptions = {},
+): MissingKeyReporter {
+  const seen = new Set<string>()
+  const maxKeys = options.maxKeys ?? DEFAULT_MAX_MISSING_KEYS
+  const log =
+    options.log ??
+    ((line: string) => {
+      console.warn(line)
+    })
+  return (key: string, locale?: string) => {
+    const id = `${locale ?? ''}\u0000${key}`
+    if (seen.has(id) || seen.size >= maxKeys) return
+    seen.add(id)
+    log(`[i18n] 缺键 ${end}/${locale ?? 'unknown'}: ${key} —— 已用可读兜底文案`)
+  }
 }
 
 function interpolate(
@@ -52,6 +111,14 @@ export function translate(messages: Messages, key: string, options?: TranslateOp
     value = getValueByPath(options.fallback, key)
   }
   if (typeof value !== 'string') {
+    // 兼容动态模板键(如 t('hello {{name}}', { name })):带占位符的键按原文插值,不算缺键
+    if (options?.params && /\{\{?\w+\}?\}/.test(key)) {
+      return interpolate(key, options.params, options.locale)
+    }
+    options?.onMissingKey?.(key, options.locale)
+    if (options?.readableFallback) {
+      return runtimeFallbackText(messages, options.fallback, options.locale)
+    }
     if (!options?.params) return key
     // 当 key 未找到且有 params 时,对 key 本身做插值(如 t('hello {{name}}', {name:'IHUI'}))
     return interpolate(key, options.params, options.locale)

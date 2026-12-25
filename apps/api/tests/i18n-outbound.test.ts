@@ -6,12 +6,12 @@
  *
  * 三条硬判据:
  *  ① 行为零变化:zh-CN 渲染值与旧源码硬编码**逐字相同**(原样钉死,改一个字都判红);
- *  ② 取词出口:插值参数替换正确、缺键回退 zh-CN、终极回退 = 键名;
+ *  ② 取词出口:插值参数替换正确、缺键回退 zh-CN、终极回退 = 可读兜底文案(不再发裸键名);
  *  ③ 五语言同枚:api/*.json 的 apiOutbound 键集五端逐键一致(parity 门之外的本仓内对照)。
  */
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   OUTBOUND_HARD_CUT_MARK,
   OUTBOUND_MAX_CHARS_PER_SEGMENT,
@@ -83,9 +83,24 @@ describe('G-815926 ② 取词出口 t():插值与回退', () => {
     expect(t('apiOutbound.foldNotice', { count: 1 }, 'zh-CN')).toBe(expected)
   })
 
-  it('终极回退 = 键名(文案缺失不得抛错、不得返回 undefined)', () => {
-    expect(t('apiOutbound.__noSuchKey__')).toBe('apiOutbound.__noSuchKey__')
-    expect(t('apiOutbound.__noSuchKey__', { a: 1 }, 'ja')).toBe('apiOutbound.__noSuchKey__')
+  it('终极回退 = 可读兜底文案(文案缺失不得抛错、不得把裸键名发给用户)', () => {
+    expect(t('apiOutbound.__noSuchKey__')).toBe('文案暂不可用')
+    expect(t('apiOutbound.__noSuchKey__', { a: 1 }, 'ja')).toBe('テキストを表示できません')
+    expect(t('apiOutbound.__noSuchKey__', { a: 1 }, 'xx-XX')).toBe('文案暂不可用')
+  })
+
+  it('缺键记一条去重日志,同一端/语种/键不重复刷屏', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      const key = 'apiOutbound.__missing_runtime_fallback__'
+      expect(t(key, undefined, 'ko')).toBe('텍스트를 표시할 수 없습니다')
+      expect(t(key, { a: 1 }, 'ko')).toBe('텍스트를 표시할 수 없습니다')
+      expect(warn).toHaveBeenCalledTimes(1)
+      expect(warn.mock.calls[0]?.[0]).toContain('api/ko')
+      expect(warn.mock.calls[0]?.[0]).toContain(key)
+    } finally {
+      warn.mockRestore()
+    }
   })
 })
 
@@ -184,7 +199,10 @@ describe('G-1058621 ⑤ locale 归一化 + 出站分段按用户语言渲染', (
 
   it('planOutboundMessages 传 locale:折叠告知按该语言渲染(出站文案 = 用户收到的正文)', () => {
     const text = '字'.repeat(OUTBOUND_MAX_CHARS_PER_SEGMENT * 3)
-    const { rendered } = planOutboundMessages({ messageType: 'text', text }, { maxSegments: 2, locale: 'ko' })
+    const { rendered } = planOutboundMessages(
+      { messageType: 'text', text },
+      { maxSegments: 2, locale: 'ko' },
+    )
     expect(rendered).not.toBeNull()
     expect(rendered!.omittedSegmentCount).toBe(1)
     const noticeKo = renderWith(rawTemplate('ko', 'apiOutbound.foldNotice'), { count: 1 })
@@ -229,9 +247,7 @@ function renderWith(template: string, params: Record<string, string | number>): 
 
 describe('G-815926 ③ 五语言同枚', () => {
   it('api/*.json 的 apiOutbound 键集五端逐键一致', () => {
-    const keySets = LOCALES.map((locale) =>
-      flattenKeys(loadApiMessages(locale).apiOutbound).sort(),
-    )
+    const keySets = LOCALES.map((locale) => flattenKeys(loadApiMessages(locale).apiOutbound).sort())
     for (const locale of LOCALES.slice(1)) {
       expect(keySets[0]).toEqual(keySets[LOCALES.indexOf(locale)])
     }
