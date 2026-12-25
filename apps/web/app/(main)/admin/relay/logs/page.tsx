@@ -11,7 +11,7 @@ import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import { Clock, Coins, Eye, FileText } from 'lucide-react'
+import { Clock, Coins, Download, Eye, FileText } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
 import {
   Button,
@@ -38,6 +38,8 @@ import { createDateFormatter } from '@/lib/date-format'
 import { createNumberFormatter } from '@/lib/format'
 
 const PAGE_SIZE = 20
+
+type LogScope = 'all' | 'external' | 'internal'
 
 interface LogRow {
   /** llm_call_logs.id 是 uuid 主键(旧标注 number 是笔误:详情面要拿它拼 URL) */
@@ -84,21 +86,32 @@ export default function AdminRelayLogsPage() {
   const [search, setSearch] = React.useState('')
   const [model, setModel] = React.useState('')
   const [status, setStatus] = React.useState<'all' | 'success' | 'error'>('all')
+  const [scope, setScope] = React.useState<LogScope>('all')
   const [startDate, setStartDate] = React.useState('')
   const [endDate, setEndDate] = React.useState('')
   const [groupBy, setGroupBy] = React.useState<'model' | 'day' | 'user'>('model')
   /** 打开详情抽屉的行 id(null = 关闭) */
   const [detailId, setDetailId] = React.useState<string | null>(null)
 
-  const qs = React.useMemo(() => {
-    const p = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE) })
+  const filterQs = React.useMemo(() => {
+    const p = new URLSearchParams()
     if (search) p.set('search', search)
     if (model) p.set('model', model)
     if (status !== 'all') p.set('status', status)
+    if (scope !== 'all') p.set('scope', scope)
     if (startDate) p.set('startDate', startDate)
     if (endDate) p.set('endDate', endDate)
     return p.toString()
-  }, [page, search, model, status, startDate, endDate])
+  }, [search, model, status, scope, startDate, endDate])
+
+  const qs = React.useMemo(() => {
+    const p = new URLSearchParams(filterQs)
+    p.set('page', String(page))
+    p.set('pageSize', String(PAGE_SIZE))
+    return p.toString()
+  }, [page, filterQs])
+
+  const exportHref = `/api/admin/export/relay-logs.csv${filterQs ? `?${filterQs}` : ''}`
 
   const statsQs = React.useMemo(() => {
     const p = new URLSearchParams({ groupBy })
@@ -371,6 +384,22 @@ export default function AdminRelayLogsPage() {
             <SelectItem value="error">{t('statusError')}</SelectItem>
           </SelectContent>
         </Select>
+        <Select
+          value={scope}
+          onValueChange={(v) => {
+            setPage(1)
+            setScope(v as LogScope)
+          }}
+        >
+          <SelectTrigger className={selectClassCompactAuto} aria-label={t('colScope')}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{t('scopeAll')}</SelectItem>
+            <SelectItem value="external">{t('scopeExternal')}</SelectItem>
+            <SelectItem value="internal">{t('scopeInternal')}</SelectItem>
+          </SelectContent>
+        </Select>
         <Input
           type="date"
           value={startDate}
@@ -385,6 +414,12 @@ export default function AdminRelayLogsPage() {
           className="h-8 w-36 text-label"
           aria-label={t('endDate')}
         />
+        <Button variant="outline" size="sm" asChild>
+          <a href={exportHref} download>
+            <Download className="h-4 w-4" />
+            {t('exportCsv')}
+          </a>
+        </Button>
       </div>
 
       <section className="space-y-2">
