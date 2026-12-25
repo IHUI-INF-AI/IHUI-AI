@@ -1214,6 +1214,14 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **实测结果**:`ok:true`。`/alive` 连接跨过两个心跳周期后仍 `open`,服务端记录 `alivePings=2`、`alivePongs=2`; `/blackhole` 收到 ready 后浏览器底层始终没有 `onclose`,共享客户端在 **20013ms** 主动判死并补发一次 `closed(reason:'transport')`,`blackholePingsIgnored=1`,页面与服务端均无异常。证据:`D:/DevCaches/Temp/ihui-b63-browser/heartbeat-browser-result.json`(含 userAgent、事件序列、计时与服务端计数)。
 - **说明与边界**:本批仅补真实验收与文档,不改业务代码、无新单测、无界面变更、无新截图;验证的是共享客户端层 + 真实浏览器 + 真实 WebSocket 的静默黑洞心跳判死,不含麦克风采集、主输入框自动发送与音频播放整页,也不替代真实物理麦克风整链路验收;临时 Edge 进程与 profile 已清理,仅保留结果 JSON 与日志。
 
+### 9.16 官方 Skydive 对齐第六十五批:动作接管等待可配置与单进程部署契约封板
+
+- **背景**:第四十批/第四十三批把“当前动作在 12 秒内自然收尾即可无感改口接管”固定成了常量;不同机器上的长动作可能需要更长等待,但此前只能改源码。同时架构文档把“断线暂存只在单进程内存有效”写成待补差距,而生产启动契约本就强制单进程。
+- **实现**:`apps/ai-service/app/services/voice_desktop_actions.py` 新增 `_takeover_drain_timeout_s()` 读取可选环境变量 `VOICE_TAKEOVER_DRAIN_TIMEOUT_S`(默认仍为 12 秒,有效范围 1–60 秒,留空/非法/NaN/无穷回落默认值),`_drain_in_flight_desktop_goal()` 改为调用该函数;未改 `asyncio.shield` 收尾、取消或急停回退逻辑,不新增动作/工具/Tauri 命令。`apps/ai-service/.env.example` 补配置说明与默认样例。
+- **单进程契约**:`deploy/scripts/prod-bundle/svc/run-ai.ps1` 头注明令禁止 `--workers`/`--reload` 等多进程形态(连接计数、每日任务、断线回合暂存等都在单进程内成立);`apps/ai-service/app/core/conn_guard.py` 与 `services/checkin_outbound.py` 同口径。生产按该契约单进程运行,`_VOICE_PENDING_TURNS` 在进程内即全量视角,多 worker 不是本项目支持的部署形态;进程重启仍会丢未完成暂存回合(客户端按既有重连/重试链路恢复),不新增跨进程存储。
+- **测试**:AI 服务隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_desktop_actions.py tests/test_voice_stream_ws.py tests/test_voice_custom_instructions.py` → **113 passed, 1 warning**(新增 1 例覆盖默认 12 秒、常量回落、环境变量生效、1–60 秒夹紧与非法值回落)。`py_compile` 通过。
+- **边界(如实说明)**:本批只把等待上限做成部署可调并封板单进程契约,默认仍保守取 12 秒;超过上限未收尾或排空期间再次被打断仍需急停与本机确认恢复;无界面变更、无新截图。
+
 ## 9. 验证
 
 ```powershell

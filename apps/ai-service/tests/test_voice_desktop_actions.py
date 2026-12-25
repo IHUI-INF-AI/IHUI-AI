@@ -24,6 +24,23 @@ _USER = "11111111-1111-4111-8111-111111111111"
 _USER2 = "33333333-3333-4333-8333-333333333333"
 
 
+def test_takeover_drain_timeout_env_is_bounded(monkeypatch) -> None:
+    env = "VOICE_TAKEOVER_DRAIN_TIMEOUT_S"
+    monkeypatch.delenv(env, raising=False)
+    assert voice_desktop_actions._takeover_drain_timeout_s() == 12.0
+    monkeypatch.setattr(voice_desktop_actions, "_TAKEOVER_DRAIN_TIMEOUT_S", 7.5)
+    assert voice_desktop_actions._takeover_drain_timeout_s() == 7.5
+    monkeypatch.setenv(env, "20")
+    assert voice_desktop_actions._takeover_drain_timeout_s() == 20.0
+    monkeypatch.setenv(env, "0.1")
+    assert voice_desktop_actions._takeover_drain_timeout_s() == 1.0
+    monkeypatch.setenv(env, "999")
+    assert voice_desktop_actions._takeover_drain_timeout_s() == 60.0
+    for bad in ("", "abc", "nan", "inf"):
+        monkeypatch.setenv(env, bad)
+        assert voice_desktop_actions._takeover_drain_timeout_s() == 7.5, bad
+
+
 def test_looks_like_desktop_command_positive_cases() -> None:
     for text in (
         "帮我打开记事本并输入你好",
