@@ -632,6 +632,88 @@ fn container_spec_is_mobile(spec: &DockContainer) -> bool {
         || plat.contains("android")
 }
 
+/// 从已转小写的容器 UA 中取指定标记后的首个数字段作为主版本号。
+fn container_ua_major_after(ua_lower: &str, marker: &str) -> Option<u32> {
+    let idx = ua_lower.find(marker)?;
+    let rest = &ua_lower[idx + marker.len()..];
+    let digits: String = rest.chars().take_while(|c| c.is_ascii_digit()).collect();
+    digits.parse().ok()
+}
+
+/// 移动端容器需要隐藏的宿主 WebView2 桌面专属 API。
+/// 返回 (window 全局键, navigator 键) 两张清单，供注入脚本从 window/原型上删除。
+/// 真实移动端 Chrome 的支持门槛：
+/// - File System Access 选择器：Android Chrome 132+（此前无接口）；
+/// - WebUSB：Android Chrome 117+；Web Serial：Android Chrome 148+（完整支持）；
+/// - WebHID：Android Chrome 158+ 且 Android 17+；
+/// - Document Picture-in-Picture、Launch Handler、Local Font Access：Android 至今不支持。
+/// 非 Android 移动端（iPhone/iPad）一律按不支持处理。
+fn container_mobile_hide_desktop_apis(
+    spec: &DockContainer,
+) -> (Vec<&'static str>, Vec<&'static str>) {
+    if !container_spec_is_mobile(spec) {
+        return (Vec::new(), Vec::new());
+    }
+    let ua = spec.user_agent.as_deref().unwrap_or("").to_ascii_lowercase();
+    let is_android = ua.contains("android");
+    let android_major = container_ua_major_after(&ua, "android ");
+    let chrome_major = container_ua_major_after(&ua, "chrome/")
+        .or_else(|| container_ua_major_after(&ua, "chromium/"))
+        .or_else(|| container_ua_major_after(&ua, "edga/"));
+    let below = |value: Option<u32>, min: u32| value.map_or(true, |v| v < min);
+
+    let mut win: Vec<&'static str> = vec![
+        "documentPictureInPicture",
+        "DocumentPictureInPicture",
+        "launchQueue",
+        "LaunchQueue",
+        "LaunchParams",
+        "queryLocalFonts",
+        "FontData",
+        "getScreenDetails",
+        "ScreenDetails",
+        "ScreenDetailed",
+    ];
+    let mut nav: Vec<&'static str> = Vec::new();
+
+    if !is_android || below(chrome_major, 132) {
+        win.extend([
+            "showOpenFilePicker",
+            "showSaveFilePicker",
+            "showDirectoryPicker",
+        ]);
+    }
+    if !is_android || below(chrome_major, 117) {
+        win.extend([
+            "USB",
+            "USBConnectionEvent",
+            "USBDevice",
+            "USBConfiguration",
+            "USBInterface",
+            "USBAlternateInterface",
+            "USBEndpoint",
+            "USBInTransferResult",
+            "USBOutTransferResult",
+            "USBControlTransferParameters",
+        ]);
+        nav.push("usb");
+    }
+    if !is_android || below(chrome_major, 148) {
+        win.extend(["Serial", "SerialPort"]);
+        nav.push("serial");
+    }
+    if !is_android || below(chrome_major, 158) || below(android_major, 17) {
+        win.extend([
+            "HID",
+            "HIDDevice",
+            "HIDConnectionEvent",
+            "HIDInputReportEvent",
+        ]);
+        nav.push("hid");
+    }
+    (win, nav)
+}
+
 /// 容器是否应按宿主平台的滚动条形态使用自动隐藏/叠加滚动条：macOS 默认
 /// 叠加滚动条（不占布局宽度，实测 width=0），iOS/Android 移动端同样不占布局；
 /// Windows/Linux 桌面 Chrome 为经典滚动条（占 15px 布局宽度）。
@@ -708,11 +790,82 @@ fn container_touch_media_blink_settings(spec: &DockContainer) -> Option<&'static
     }
 }
 
+/// 真实桌面浏览器窗口外框相对视口多出的逻辑像素：
+/// 左右边框共 16px、标签栏/地址栏共 88px。与注入脚本 screenDims 保持同一口径。
+const DOCK_SCREEN_OUTER_FRAME_W: u32 = 16;
+const DOCK_SCREEN_OUTER_FRAME_H: u32 = 88;
+
+/// 停靠窗实际视口大于容器配置屏幕时，把有效屏幕尺寸撑到至少容纳窗口外框 + 平台系统栏，
+/// 保证 `innerWidth <= screen.width`、`outerWidth > innerWidth`、`outer <= avail` 同时成立。
+/// 未超过配置屏幕时保持原配置不变；viewport 为 None 时按原配置返回（单测/离线路径）。
+/// 撑开或移动端容器在停靠视口方向与屏幕方向相反时交换宽高，保证 `screen.orientation`
+/// 与 CSS `orientation` 媒体查询同口径；桌面未撑开的小窗口保留原屏幕方向（竖屏显示器可开横屏小窗）。
+fn container_effective_screen_dims(
+    spec: &DockContainer,
+    viewport: Option<(u32, u32)>,
+) -> (Option<u32>, Option<u32>) {
+    let (_, inset_y) = container_screen_avail_inset(spec);
+    let mut expanded = false;
+    let mut sw = spec.screen_width;
+    if let (Some(w), Some((vw, _))) = (sw, viewport) {
+        if vw > 0 {
+            let need_w = vw.saturating_add(DOCK_SCREEN_OUTER_FRAME_W);
+            if need_w > w {
+                sw = Some(need_w);
+                expanded = true;
+            }
+        }
+    }
+    let mut sh = spec.screen_height;
+    if let (Some(h), Some((_, vh))) = (sh, viewport) {
+        if vh > 0 {
+            let need_h = vh
+                .saturating_add(DOCK_SCREEN_OUTER_FRAME_H)
+                .saturating_add(inset_y);
+            if need_h > h {
+                sh = Some(need_h);
+                expanded = true;
+            }
+        }
+    }
+    if let (Some(w), Some(h), Some((vw, vh))) = (sw, sh, viewport) {
+        if vw > 0
+            && vh > 0
+            && (container_spec_is_mobile(spec) || expanded)
+            && ((vw >= vh) != (w >= h))
+        {
+            return (Some(h), Some(w));
+        }
+    }
+    (sw, sh)
+}
+
+/// 供 CDP 屏幕覆盖读取的当前停靠视口逻辑尺寸（CSS 像素）。
+#[cfg(target_os = "windows")]
+fn dock_screen_viewport_hint() -> Option<(u32, u32)> {
+    let guard = LAST_DOCK_RECT.lock().ok()?;
+    let rect = (*guard)?;
+    let w = rect.width.round();
+    let h = (rect.height - NATIVE_TAB_H as f64).round();
+    if w > 0.0 && h > 0.0 {
+        Some((w as u32, h as u32))
+    } else {
+        None
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+fn dock_screen_viewport_hint() -> Option<(u32, u32)> {
+    None
+}
+
 /// 把容器环境配置翻译成 CDP 覆盖调用参数（按需生成，空配置不调用）。
 fn container_screen_cdp_call(spec: &DockContainer) -> Option<(&'static str, String)> {
     if spec.screen_width.is_none() && spec.screen_height.is_none() && spec.device_pixel_ratio.is_none() {
         return None;
     }
+    let (effective_sw, effective_sh) =
+        container_effective_screen_dims(spec, dock_screen_viewport_hint());
     let mut payload = json!({
         "width": 0,
         "height": 0,
@@ -722,10 +875,10 @@ fn container_screen_cdp_call(spec: &DockContainer) -> Option<(&'static str, Stri
     if let Some(dpr) = spec.device_pixel_ratio {
         payload["deviceScaleFactor"] = json!(dpr);
     }
-    if let Some(w) = spec.screen_width {
+    if let Some(w) = effective_sw {
         payload["screenWidth"] = json!(w);
     }
-    if let Some(h) = spec.screen_height {
+    if let Some(h) = effective_sh {
         payload["screenHeight"] = json!(h);
     }
     Some(("Emulation.setDeviceMetricsOverride", payload.to_string()))
@@ -3379,6 +3532,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         && clipboard_permission.is_none()
         && locale.is_none()
         && timezone.is_none()
+        && !container_spec_is_mobile(spec)
     {
         return None;
     }
@@ -3689,12 +3843,63 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     if (!obj) return;
     try { Object.defineProperty(obj, key, { get: getter, configurable: true }); } catch (e) {}
   };
+  // 停靠窗实际视口可能大于容器配置屏幕：JS 的 screen 宽高随视口自动撑到至少容纳
+  // 窗口外框（16px 左右边框、88px 标签/地址栏），可用区域继续按平台系统栏扣减。
+  // 与 Rust 侧 container_effective_screen_dims 同口径：撑开或移动端容器遇到方向相反时
+  // 交换宽高，保证 screen.orientation 与 CSS orientation 一致；避免 innerWidth > screen.width
+  // 与 outerWidth === innerWidth 暴露停靠 WebView 环境，并保证 CSS device-width 同源。
+  const screenDims = function () {
+    let w = SW, h = SH;
+    let expanded = false;
+    const iw = Number(window.innerWidth) || 0;
+    const ih = Number(window.innerHeight) || 0;
+    if (w !== null && iw > 0) {
+      const needW = iw + 16;
+      if (needW > w) { w = needW; expanded = true; }
+    }
+    if (h !== null && ih > 0) {
+      const insetY = (SH !== null && AH !== null) ? Math.max(0, SH - AH) : 0;
+      const needH = ih + 88 + insetY;
+      if (needH > h) { h = needH; expanded = true; }
+    }
+    if (w !== null && h !== null && iw > 0 && ih > 0 && (MOBILE || expanded)) {
+      if ((iw >= ih) !== (w >= h)) { const t = w; w = h; h = t; }
+    }
+    return [w, h];
+  };
+  const screenAvail = function () {
+    const dims = screenDims();
+    let aw = AW, ah = AH;
+    if (AW !== null && dims[0] !== null) {
+      const insetX = (SW !== null && AW !== null) ? Math.max(0, SW - AW) : 0;
+      aw = Math.max(0, dims[0] - insetX);
+    }
+    if (AH !== null && dims[1] !== null) {
+      const insetY = (SH !== null && AH !== null) ? Math.max(0, SH - AH) : 0;
+      ah = Math.max(0, dims[1] - insetY);
+    }
+    return [aw, ah];
+  };
+  const screenOrientationType = function () {
+    const dims = screenDims();
+    const w = dims[0] !== null ? dims[0] : (Number(window.screen && screen.width) || 0);
+    const h = dims[1] !== null ? dims[1] : (Number(window.screen && screen.height) || 0);
+    return h > w ? 'portrait-primary' : 'landscape-primary';
+  };
+  // 真实移动端浏览器横屏时方向角为 90°、window.orientation 同为 90；桌面保持 0。
+  const screenOrientationAngle = function () {
+    if (!MOBILE) return 0;
+    const dims = screenDims();
+    const w = dims[0] !== null ? dims[0] : (Number(window.screen && screen.width) || 0);
+    const h = dims[1] !== null ? dims[1] : (Number(window.screen && screen.height) || 0);
+    return w > h ? 90 : 0;
+  };
   try {
     if (window.Screen && Screen.prototype) {
-      def(Screen.prototype, 'width', SW);
-      def(Screen.prototype, 'height', SH);
-      def(Screen.prototype, 'availWidth', AW);
-      def(Screen.prototype, 'availHeight', AH);
+      if (SW !== null) defGet(Screen.prototype, 'width', function () { return screenDims()[0]; });
+      if (SH !== null) defGet(Screen.prototype, 'height', function () { return screenDims()[1]; });
+      if (AW !== null) defGet(Screen.prototype, 'availWidth', function () { return screenAvail()[0]; });
+      if (AH !== null) defGet(Screen.prototype, 'availHeight', function () { return screenAvail()[1]; });
       def(Screen.prototype, 'availLeft', 0);
       def(Screen.prototype, 'availTop', 0);
       def(Screen.prototype, 'colorDepth', CDEPTH);
@@ -3703,10 +3908,10 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   } catch (e) {}
   try {
     if (window.screen) {
-      def(screen, 'width', SW);
-      def(screen, 'height', SH);
-      def(screen, 'availWidth', AW);
-      def(screen, 'availHeight', AH);
+      if (SW !== null) defGet(screen, 'width', function () { return screenDims()[0]; });
+      if (SH !== null) defGet(screen, 'height', function () { return screenDims()[1]; });
+      if (AW !== null) defGet(screen, 'availWidth', function () { return screenAvail()[0]; });
+      if (AH !== null) defGet(screen, 'availHeight', function () { return screenAvail()[1]; });
       def(screen, 'availLeft', 0);
       def(screen, 'availTop', 0);
       def(screen, 'colorDepth', CDEPTH);
@@ -3718,55 +3923,48 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   // 但桌面 Chrome 才暴露该 API，Android/iOS Chrome 没有 getScreenDetails、
   // ScreenDetails/ScreenDetailed 与 screen.isExtended；移动端容器必须删除宿主 WebView2 暴露的接口。
   if (HAS_SCREEN) {
-    if (MOBILE) {
-      try { delete window.getScreenDetails; } catch (e) {}
-      try { if (window.Window && Window.prototype) delete Window.prototype.getScreenDetails; } catch (e) {}
-      try { delete window.ScreenDetails; } catch (e) {}
-      try { delete window.ScreenDetailed; } catch (e) {}
-      try { if (window.Screen && Screen.prototype) delete Screen.prototype.isExtended; } catch (e) {}
-      try { if (window.screen) delete screen.isExtended; } catch (e) {}
-    }
     if (!MOBILE) {
     try {
       if (window.Screen && Screen.prototype) def(Screen.prototype, 'isExtended', false);
       if (window.screen) def(screen, 'isExtended', false);
     } catch (e) {}
     try {
-      const sdW = SW !== null ? SW : (Number(window.screen && screen.width) || 0);
-      const sdH = SH !== null ? SH : (Number(window.screen && screen.height) || 0);
-      const sdAW = AW !== null ? AW : (Number(window.screen && screen.availWidth) || sdW);
-      const sdAH = AH !== null ? AH : (Number(window.screen && screen.availHeight) || sdH);
-      const sdDpr = DPR !== null ? DPR : (Number(window.devicePixelRatio) || 1);
-      const sdDepth = CDEPTH !== null ? CDEPTH : (Number(window.screen && (screen.colorDepth || screen.pixelDepth)) || 24);
-      const sdOrient = sdH > sdW ? 'portrait-primary' : 'landscape-primary';
       const sdProto = (window.ScreenDetailed && ScreenDetailed.prototype) || (window.Screen && Screen.prototype) || Object.prototype;
       const detailed = Object.create(sdProto);
       const orientation = {
-        type: sdOrient,
         angle: 0,
         onchange: null,
         addEventListener: function () {},
         removeEventListener: function () {},
         dispatchEvent: function () { return true; },
       };
-      const detailProps = {
-        width: sdW,
-        height: sdH,
-        availWidth: sdAW,
-        availHeight: sdAH,
-        availLeft: 0,
-        availTop: 0,
-        left: 0,
-        top: 0,
-        colorDepth: sdDepth,
-        pixelDepth: sdDepth,
-        devicePixelRatio: sdDpr,
-        isExtended: false,
-        isInternal: true,
-        label: '',
+      try { Object.defineProperty(orientation, 'type', { get: screenOrientationType, enumerable: true, configurable: true }); } catch (e) { orientation.type = screenOrientationType(); }
+      const detailGetters = {
+        width: function () { const d = screenDims(); return d[0] !== null ? d[0] : (Number(window.screen && screen.width) || 0); },
+        height: function () { const d = screenDims(); return d[1] !== null ? d[1] : (Number(window.screen && screen.height) || 0); },
+        availWidth: function () {
+          const d = screenDims(), a = screenAvail();
+          const w = d[0] !== null ? d[0] : (Number(window.screen && screen.width) || 0);
+          return a[0] !== null ? a[0] : (Number(window.screen && screen.availWidth) || w);
+        },
+        availHeight: function () {
+          const d = screenDims(), a = screenAvail();
+          const h = d[1] !== null ? d[1] : (Number(window.screen && screen.height) || 0);
+          return a[1] !== null ? a[1] : (Number(window.screen && screen.availHeight) || h);
+        },
+        availLeft: function () { return 0; },
+        availTop: function () { return 0; },
+        left: function () { return 0; },
+        top: function () { return 0; },
+        colorDepth: function () { return CDEPTH !== null ? CDEPTH : (Number(window.screen && (screen.colorDepth || screen.pixelDepth)) || 24); },
+        pixelDepth: function () { return CDEPTH !== null ? CDEPTH : (Number(window.screen && (screen.pixelDepth || screen.colorDepth)) || 24); },
+        devicePixelRatio: function () { return DPR !== null ? DPR : (Number(window.devicePixelRatio) || 1); },
+        isExtended: function () { return false; },
+        isInternal: function () { return true; },
+        label: function () { return ''; },
       };
-      Object.keys(detailProps).forEach(function (k) {
-        try { Object.defineProperty(detailed, k, { get: function () { return detailProps[k]; }, enumerable: true, configurable: true }); } catch (e) {}
+      Object.keys(detailGetters).forEach(function (k) {
+        try { Object.defineProperty(detailed, k, { get: detailGetters[k], enumerable: true, configurable: true }); } catch (e) {}
       });
       try { Object.defineProperty(detailed, 'orientation', { get: function () { return orientation; }, enumerable: true, configurable: true }); } catch (e) {}
       try { Object.defineProperty(detailed, Symbol.toStringTag, { value: 'ScreenDetailed', configurable: true }); } catch (e) {}
@@ -3799,16 +3997,15 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   }
   try {
     if (SW !== null && SH !== null) {
-      const OTYPE = SH > SW ? 'portrait-primary' : 'landscape-primary';
       if (window.ScreenOrientation && ScreenOrientation.prototype) {
-        def(ScreenOrientation.prototype, 'type', OTYPE);
-        def(ScreenOrientation.prototype, 'angle', 0);
+        defGet(ScreenOrientation.prototype, 'type', screenOrientationType);
+        defGet(ScreenOrientation.prototype, 'angle', screenOrientationAngle);
       }
       if (window.screen && screen.orientation) {
-        def(screen.orientation, 'type', OTYPE);
-        def(screen.orientation, 'angle', 0);
+        defGet(screen.orientation, 'type', screenOrientationType);
+        defGet(screen.orientation, 'angle', screenOrientationAngle);
       }
-      def(window, 'orientation', 0);
+      defGet(window, 'orientation', screenOrientationAngle);
     }
   } catch (e) {}
   try { def(window, 'devicePixelRatio', DPR); } catch (e) {}
@@ -3820,14 +4017,16 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     const outerW = function () {
       const iw = Number(window.innerWidth) || 0;
       const plus = iw + 16;
+      const awNow = screenAvail()[0];
       if (SW === null || AW === null) return plus;
-      return plus > AW ? Math.max(iw, AW) : plus;
+      return plus > awNow ? Math.max(iw, awNow) : plus;
     };
     const outerH = function () {
       const ih = Number(window.innerHeight) || 0;
       const plus = ih + 88;
+      const ahNow = screenAvail()[1];
       if (SH === null || AH === null) return plus;
-      return plus > AH ? Math.max(ih, AH) : plus;
+      return plus > ahNow ? Math.max(ih, ahNow) : plus;
     };
     defGet(window, 'outerWidth', outerW);
     defGet(window, 'outerHeight', outerH);
@@ -3842,6 +4041,33 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       defGet(Window.prototype, 'screenY', function () { return 0; });
       defGet(Window.prototype, 'screenLeft', function () { return 0; });
       defGet(Window.prototype, 'screenTop', function () { return 0; });
+    }
+  } catch (e) {}
+  // 非整数 DPR/高缩放下 visualViewport.width 会返回 1699.333… 这类小数，而 innerWidth 是取整后的 1699；
+  // 停靠窗没有捏合缩放，按 innerWidth/innerHeight 归一化亚像素差，避免视口宽高被拿来识别 WebView。
+  try {
+    if (window.VisualViewport && VisualViewport.prototype) {
+      const vvProto = VisualViewport.prototype;
+      const vvW = Object.getOwnPropertyDescriptor(vvProto, 'width');
+      const vvH = Object.getOwnPropertyDescriptor(vvProto, 'height');
+      if (vvW && vvW.get) {
+        const vvWidthGetter = function () {
+          const raw = vvW.get.call(this);
+          const iw = Number(window.innerWidth) || 0;
+          return iw > 0 && Math.abs(raw - iw) < 2 ? iw : raw;
+        };
+        try { __ihuiMarkNative(vvWidthGetter, 'get width'); } catch (e) {}
+        defGet(vvProto, 'width', vvWidthGetter);
+      }
+      if (vvH && vvH.get) {
+        const vvHeightGetter = function () {
+          const raw = vvH.get.call(this);
+          const ih = Number(window.innerHeight) || 0;
+          return ih > 0 && Math.abs(raw - ih) < 2 ? ih : raw;
+        };
+        try { __ihuiMarkNative(vvHeightGetter, 'get height'); } catch (e) {}
+        defGet(vvProto, 'height', vvHeightGetter);
+      }
     }
   } catch (e) {}
   // 只改 screen.width / devicePixelRatio 会被 CSS 媒体查询拆穿：
@@ -3877,15 +4103,19 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         const v = String(value || '').trim();
         if (f === 'device-width' || f === 'min-device-width' || f === 'max-device-width') {
           if (SW === null) return null;
+          const ew = screenDims()[0];
+          if (ew === null) return null;
           const n = parsePx(v);
           if (n === null) return null;
-          return f === 'device-width' ? Math.abs(SW - n) <= EPS : f === 'min-device-width' ? SW >= n : SW <= n;
+          return f === 'device-width' ? Math.abs(ew - n) <= EPS : f === 'min-device-width' ? ew >= n : ew <= n;
         }
         if (f === 'device-height' || f === 'min-device-height' || f === 'max-device-height') {
           if (SH === null) return null;
+          const eh = screenDims()[1];
+          if (eh === null) return null;
           const n = parsePx(v);
           if (n === null) return null;
-          return f === 'device-height' ? Math.abs(SH - n) <= EPS : f === 'min-device-height' ? SH >= n : SH <= n;
+          return f === 'device-height' ? Math.abs(eh - n) <= EPS : f === 'min-device-height' ? eh >= n : eh <= n;
         }
         if (f === 'resolution' || f === 'min-resolution' || f === 'max-resolution') {
           if (DPR === null) return null;
@@ -3901,9 +4131,11 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         }
         if (f === 'device-aspect-ratio' || f === 'min-device-aspect-ratio' || f === 'max-device-aspect-ratio') {
           if (SW === null || SH === null) return null;
+          const ed = screenDims();
+          if (ed[0] === null || ed[1] === null) return null;
           const n = parseRatio(v);
           if (n === null || !isFinite(n)) return null;
-          const cur = SW / SH;
+          const cur = ed[0] / ed[1];
           return f === 'device-aspect-ratio' ? Math.abs(cur - n) <= EPS : f === 'min-device-aspect-ratio' ? cur + EPS >= n : cur - EPS <= n;
         }
         if (f === 'orientation') {
@@ -4076,6 +4308,40 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         .replace("__DYNAMIC_RANGE__", &dynamic_range_json)
         .replace("__PREFERS_REDUCED_DATA__", &prefers_reduced_data_json);
         js.push_str(&screen);
+    }
+    if container_spec_is_mobile(spec) {
+        let (hide_win, hide_nav) = container_mobile_hide_desktop_apis(spec);
+        let hide_win_json = serde_json::to_string(&hide_win).unwrap_or_else(|_| "[]".to_string());
+        let hide_nav_json = serde_json::to_string(&hide_nav).unwrap_or_else(|_| "[]".to_string());
+        let mobile_apis = r#"(function () {
+  if (__ihuiGuard['__ihuiMobileDesktopApiHidden']) return;
+  __ihuiGuard['__ihuiMobileDesktopApiHidden'] = true;
+  const WIN = __WIN__;
+  const NAV = __NAV__;
+  const drop = function (obj, key) {
+    if (!obj) return;
+    try { delete obj[key]; } catch (e) {}
+    try {
+      if (Object.prototype.hasOwnProperty.call(obj, key)) {
+        Object.defineProperty(obj, key, { value: undefined, configurable: true, writable: true });
+      }
+    } catch (e) {}
+  };
+  for (let i = 0; i < WIN.length; i++) {
+    drop(window, WIN[i]);
+    try { if (window.Window && Window.prototype) drop(Window.prototype, WIN[i]); } catch (e) {}
+  }
+  for (let i = 0; i < NAV.length; i++) {
+    drop(window.navigator, NAV[i]);
+    try { if (window.Navigator && Navigator.prototype) drop(Navigator.prototype, NAV[i]); } catch (e) {}
+  }
+  try { if (window.Screen && Screen.prototype) drop(Screen.prototype, 'isExtended'); } catch (e) {}
+  try { if (window.screen) drop(window.screen, 'isExtended'); } catch (e) {}
+})();
+"#
+            .replace("__WIN__", &hide_win_json)
+            .replace("__NAV__", &hide_nav_json);
+        js.push_str(&mobile_apis);
     }
     if canvas_noise {
         let canvas = r#"(function () {
@@ -6307,10 +6573,12 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     };
   });
   const query = function () { return Promise.resolve(list.slice()); };
-  try {
-    Object.defineProperty(window, 'queryLocalFonts', { configurable: true, writable: true, value: query });
-  } catch (e) {
-    try { window.queryLocalFonts = query; } catch (e2) {}
+  if (!__IS_MOBILE__) {
+    try {
+      Object.defineProperty(window, 'queryLocalFonts', { configurable: true, writable: true, value: query });
+    } catch (e) {
+      try { window.queryLocalFonts = query; } catch (e2) {}
+    }
   }
   const FALLBACK = __FALLBACK__;
   const GENERIC = new Set(['sans-serif', 'serif', 'monospace', 'cursive', 'fantasy', 'system-ui', 'ui-sans-serif', 'ui-serif', 'ui-monospace', '-apple-system', 'blinkmacsystemfont', 'inherit', 'initial', 'unset']);
@@ -6443,7 +6711,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
             .replace("__FALLBACK__", &fallback_json)
             .replace("__ISOLATION_FAMILIES__", &isolation_families_json)
             .replace("__ISOLATION_CSS__", &isolation_css_json)
-            .replace("__BLOCKED_LOCAL__", &blocked_local_json);
+            .replace("__BLOCKED_LOCAL__", &blocked_local_json)
+            .replace("__IS_MOBILE__", if container_spec_is_mobile(spec) { "true" } else { "false" });
         js.push_str(&font_js);
     }
     if let Some(voices) = speech_voices {
@@ -9521,6 +9790,9 @@ fn set_bounds_impl(app: &AppHandle, id: u64, rect: DockRect, _extend_to_window: 
         let content_h = ((rect.height * scale) - NATIVE_TAB_H as f64).max(80.0).round() as u32;
         let _ = wv.set_position(PhysicalPosition::new(0, NATIVE_TAB_H));
         let _ = wv.set_size(PhysicalSize::new(content_w.max(1), content_h.max(1)));
+        if active {
+            schedule_dock_screen_cdp_sync(app, id);
+        }
         let url = {
             let s = state(app);
             s.tabs
@@ -14440,6 +14712,58 @@ fn forget_tab_emulation(tab_id: u64) {
     }
 }
 
+/// 停靠窗拖拽/缩放后，把新视口对应的有效屏幕尺寸防抖同步到 CDP：
+/// JS 侧 screen 宽高是动态 getter 会立即跟上，但 CSS `(device-width)` 媒体查询
+/// 依赖 CDP 覆盖，若不重下发会停在旧视口对应的屏幕宽度。180ms 防抖让最后一次
+/// 落位生效，相同有效尺寸去重，避免拖分隔条时每帧发一次 CDP。
+static DOCK_SCREEN_CDP_SYNC: OnceLock<Mutex<HashMap<u64, String>>> = OnceLock::new();
+
+fn schedule_dock_screen_cdp_sync(app: &AppHandle, tab_id: u64) {
+    static SYNC_GEN: AtomicU64 = AtomicU64::new(0);
+    let gen_id = SYNC_GEN.fetch_add(1, Ordering::SeqCst) + 1;
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(Duration::from_millis(180)).await;
+        if SYNC_GEN.load(Ordering::SeqCst) != gen_id {
+            return;
+        }
+        if tab_emulation_viewport_active(tab_id) {
+            return;
+        }
+        let Some(spec) = tab_container_spec(&app, tab_id) else {
+            return;
+        };
+        if spec.screen_width.is_none()
+            && spec.screen_height.is_none()
+            && spec.device_pixel_ratio.is_none()
+        {
+            return;
+        }
+        let Some(call) = container_screen_cdp_call(&spec) else {
+            return;
+        };
+        let key = format!("{}:{}", call.0, call.1);
+        {
+            let store = DOCK_SCREEN_CDP_SYNC.get_or_init(|| Mutex::new(HashMap::new()));
+            let mut guard = store.lock().unwrap_or_else(|e| e.into_inner());
+            if guard.get(&tab_id).map(String::as_str) == Some(key.as_str()) {
+                return;
+            }
+            guard.insert(tab_id, key);
+        }
+        let applied = if let Some(wv) = app.get_webview(&tab_label(tab_id)) {
+            run_container_cdp_calls(&wv, vec![call]).await
+        } else {
+            false
+        };
+        if !applied {
+            if let Some(store) = DOCK_SCREEN_CDP_SYNC.get() {
+                store.lock().unwrap_or_else(|e| e.into_inner()).remove(&tab_id);
+            }
+        }
+    });
+}
+
 fn emulation_viewport(v: &Value) -> Result<DockEmulationViewport, String> {
     let obj = v.as_object().ok_or_else(|| {
         "emulate 的 viewport 必须是对象，例如 {width:390,height:844,deviceScaleFactor:2,mobile:true}"
@@ -18440,6 +18764,7 @@ pub fn switch_tab(app: &AppHandle, id: u64) -> Result<(), String> {
     }
     apply_rect_to_all(app, rect_of(app));
     show_only(app, target);
+    schedule_dock_screen_cdp_sync(app, target);
     emit_tabs(app);
     Ok(())
 }
@@ -20995,14 +21320,18 @@ mod tests {
         assert_eq!(container_screen_avail_inset(&spec), (0, 40));
         let win_js = container_fingerprint_script(&spec).unwrap();
         assert!(win_js.contains("const AW = 1920, AH = 1040;"));
-        assert!(win_js.contains("def(Screen.prototype, 'availWidth', AW)"));
-        assert!(win_js.contains("def(Screen.prototype, 'availHeight', AH)"));
-        assert!(win_js.contains("def(screen, 'availWidth', AW)"));
-        assert!(win_js.contains("def(screen, 'availHeight', AH)"));
-        assert!(win_js.contains("availWidth: sdAW"));
-        assert!(win_js.contains("availHeight: sdAH"));
+        assert!(win_js.contains("if (AW !== null) defGet(Screen.prototype, 'availWidth'"));
+        assert!(win_js.contains("if (AH !== null) defGet(Screen.prototype, 'availHeight'"));
+        assert!(win_js.contains("if (AW !== null) defGet(screen, 'availWidth'"));
+        assert!(win_js.contains("if (AH !== null) defGet(screen, 'availHeight'"));
+        assert!(win_js.contains("const screenDims = function ()"));
+        assert!(win_js.contains("const screenAvail = function ()"));
+        assert!(win_js.contains("const needW = iw + 16;"));
+        assert!(win_js.contains("const needH = ih + 88 + insetY;"));
         assert!(win_js.contains("if (SW === null || AW === null) return plus;"));
-        assert!(win_js.contains("return plus > AH ? Math.max(ih, AH) : plus;"));
+        assert!(win_js.contains("return plus > ahNow ? Math.max(ih, ahNow) : plus;"));
+        assert!(win_js.contains("__ihuiMarkNative(vvWidthGetter, 'get width')"));
+        assert!(win_js.contains("__ihuiMarkNative(vvHeightGetter, 'get height')"));
         assert!(!win_js.contains("__AW__"));
         assert!(!win_js.contains("__AH__"));
 
@@ -21031,6 +21360,212 @@ mod tests {
         let height_js = container_fingerprint_script(&height_only).unwrap();
         assert!(height_js.contains("const SW = null, SH = 900,"));
         assert!(height_js.contains("const AW = null, AH = 860;"));
+    }
+
+    #[test]
+    fn container_mobile_hides_desktop_only_apis_by_ua_version() {
+        let mut android131 = default_container();
+        android131.user_agent = Some(
+            "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+                .to_string(),
+        );
+        android131.platform = Some("Linux armv8l".to_string());
+        let (win, nav) = container_mobile_hide_desktop_apis(&android131);
+        for key in [
+            "documentPictureInPicture",
+            "DocumentPictureInPicture",
+            "launchQueue",
+            "LaunchQueue",
+            "LaunchParams",
+            "queryLocalFonts",
+            "FontData",
+            "getScreenDetails",
+            "ScreenDetails",
+            "ScreenDetailed",
+            "showOpenFilePicker",
+            "showSaveFilePicker",
+            "showDirectoryPicker",
+            "Serial",
+            "SerialPort",
+            "HID",
+            "HIDDevice",
+            "HIDConnectionEvent",
+            "HIDInputReportEvent",
+        ] {
+            assert!(win.contains(&key), "Android 131 应隐藏桌面接口 {key}");
+        }
+        // Chrome Android 117+ 已支持 WebUSB，131 容器必须保留。
+        assert!(!win.contains(&"USB"));
+        assert!(nav.contains(&"serial"));
+        assert!(nav.contains(&"hid"));
+        assert!(!nav.contains(&"usb"));
+
+        // 仅配置移动端 UA（没有任何其它指纹项）也必须注入隐藏脚本。
+        let js = container_fingerprint_script(&android131)
+            .expect("移动端容器仅凭 UA 就应生成隐藏桌面 API 的注入脚本");
+        assert!(js.contains("__ihuiMobileDesktopApiHidden"));
+        assert!(js.contains("showOpenFilePicker"));
+        assert!(js.contains("documentPictureInPicture"));
+
+        // 字体档位脚本在移动端不得重新注入 queryLocalFonts。
+        let mut android_font = android131.clone();
+        android_font.font_profile = Some("minimal".to_string());
+        let font_js = container_fingerprint_script(&android_font).unwrap();
+        assert!(font_js.contains("if (!true) {"));
+        assert!(!font_js.contains("if (!__IS_MOBILE__)"));
+
+        // Chrome Android 160 + Android 17：文件选择器/Web Serial/WebHID/WebUSB 均已支持，保留。
+        let mut android160 = default_container();
+        android160.user_agent = Some(
+            "Mozilla/5.0 (Linux; Android 17; Pixel 10) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/160.0.0.0 Mobile Safari/537.36"
+                .to_string(),
+        );
+        android160.platform = Some("Linux armv8l".to_string());
+        let (win160, nav160) = container_mobile_hide_desktop_apis(&android160);
+        assert!(!win160.iter().any(|k| k.starts_with("USB")));
+        assert!(!win160.contains(&"showOpenFilePicker"));
+        assert!(!win160.contains(&"Serial"));
+        assert!(!win160.contains(&"HID"));
+        assert!(!nav160.contains(&"usb"));
+        assert!(!nav160.contains(&"serial"));
+        assert!(!nav160.contains(&"hid"));
+        assert!(win160.contains(&"documentPictureInPicture"));
+        assert!(win160.contains(&"queryLocalFonts"));
+        assert!(win160.contains(&"getScreenDetails"));
+
+        // Chrome 158 但系统仍是 Android 14：WebHID 需要 Android 17，仍隐藏；其余保留。
+        let mut android14_158 = default_container();
+        android14_158.user_agent = Some(
+            "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36"
+                .to_string(),
+        );
+        android14_158.platform = Some("Linux armv8l".to_string());
+        let (win158, nav158) = container_mobile_hide_desktop_apis(&android14_158);
+        assert!(nav158.contains(&"hid"));
+        assert!(!nav158.contains(&"serial"));
+        assert!(!nav158.contains(&"usb"));
+        assert!(!win158.contains(&"showOpenFilePicker"));
+        assert!(win158.contains(&"HID"));
+
+        // iPhone 容器：所有桌面 USB/Serial/HID/文件选择器接口都不应出现。
+        let mut iphone = default_container();
+        iphone.user_agent = Some(
+            "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
+                .to_string(),
+        );
+        iphone.platform = Some("iPhone".to_string());
+        let (win_ios, nav_ios) = container_mobile_hide_desktop_apis(&iphone);
+        assert!(win_ios.contains(&"showOpenFilePicker"));
+        assert!(win_ios.contains(&"USB"));
+        assert!(win_ios.contains(&"Serial"));
+        assert!(win_ios.contains(&"HID"));
+        assert!(nav_ios.contains(&"usb"));
+        assert!(nav_ios.contains(&"serial"));
+        assert!(nav_ios.contains(&"hid"));
+
+        // 桌面 Mac 容器保持全部宿主桌面接口，不注入移动端隐藏脚本。
+        let mut mac = default_container();
+        mac.platform = Some("MacIntel".to_string());
+        mac.screen_width = Some(1440);
+        mac.screen_height = Some(900);
+        mac.font_profile = Some("macos".to_string());
+        let (mac_win, mac_nav) = container_mobile_hide_desktop_apis(&mac);
+        assert!(mac_win.is_empty() && mac_nav.is_empty());
+        let mac_js = container_fingerprint_script(&mac).unwrap();
+        assert!(!mac_js.contains("__ihuiMobileDesktopApiHidden"));
+        assert!(mac_js.contains("if (!false) {"));
+    }
+
+    #[test]
+    fn container_effective_screen_dims_fit_dock_viewport() {
+        let mut mac = default_container();
+        mac.platform = Some("MacIntel".to_string());
+        mac.screen_width = Some(900);
+        mac.screen_height = Some(1600);
+        // 没有视口线索时保持容器配置不变，旧单测/离线反推不受影响。
+        assert_eq!(
+            container_effective_screen_dims(&mac, None),
+            (Some(900), Some(1600))
+        );
+        // 停靠视口 1699×904：屏幕宽至少 1699+16=1715，高 1600 已足够。
+        assert_eq!(
+            container_effective_screen_dims(&mac, Some((1699, 904))),
+            (Some(1715), Some(1600))
+        );
+        // 视口 1000×1500：屏幕高至少 1500+88+25(macOS 菜单栏)=1613。
+        assert_eq!(
+            container_effective_screen_dims(&mac, Some((1000, 1500))),
+            (Some(1016), Some(1613))
+        );
+        // 视口小于配置屏幕时保持配置值。
+        assert_eq!(
+            container_effective_screen_dims(&mac, Some((800, 800))),
+            (Some(900), Some(1600))
+        );
+        // 常见 1440×900 Mac 容器遇到 1699×904 停靠视口：宽 1715，高 904+88+25=1017。
+        mac.screen_width = Some(1440);
+        mac.screen_height = Some(900);
+        assert_eq!(
+            container_effective_screen_dims(&mac, Some((1699, 904))),
+            (Some(1715), Some(1017))
+        );
+        let mut width_only = default_container();
+        width_only.screen_width = Some(1280);
+        assert_eq!(
+            container_effective_screen_dims(&width_only, Some((1699, 904))),
+            (Some(1715), None)
+        );
+    }
+
+    #[test]
+    fn container_effective_screen_dims_align_orientation_with_viewport() {
+        let mut android = default_container();
+        android.user_agent = Some(
+            "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+                .to_string(),
+        );
+        android.platform = Some("Linux armv8l".to_string());
+        android.screen_width = Some(800);
+        android.screen_height = Some(1600);
+        // 移动端竖屏配置遇到横屏停靠视口：有效屏幕随横屏视口翻转为 1600×1537，
+        // 避免 screen.orientation=portrait 与 CSS orientation=landscape 互相拆穿。
+        assert_eq!(
+            container_effective_screen_dims(&android, Some((1521, 584))),
+            (Some(1600), Some(1537))
+        );
+        // 移动端竖屏配置遇到竖屏视口：保持竖屏，不翻转。
+        assert_eq!(
+            container_effective_screen_dims(&android, Some((700, 1200))),
+            (Some(800), Some(1600))
+        );
+        // 移动端横屏配置遇到竖屏停靠视口：翻转回竖屏并保证覆盖视口外框。
+        android.screen_width = Some(1600);
+        android.screen_height = Some(800);
+        assert_eq!(
+            container_effective_screen_dims(&android, Some((700, 1200))),
+            (Some(1288), Some(1600))
+        );
+
+        let mut mac = default_container();
+        mac.platform = Some("MacIntel".to_string());
+        mac.screen_width = Some(900);
+        mac.screen_height = Some(1600);
+        // 桌面未撑开时保持原配置（竖屏显示器允许打开横屏小窗）。
+        assert_eq!(
+            container_effective_screen_dims(&mac, Some((800, 800))),
+            (Some(900), Some(1600))
+        );
+        // 桌面被停靠横屏视口撑开后仍为竖屏时翻转，保证与视口方向一致。
+        assert_eq!(
+            container_effective_screen_dims(&mac, Some((1521, 584))),
+            (Some(1600), Some(1537))
+        );
+        let js = container_fingerprint_script(&android).unwrap();
+        assert!(js.contains("const screenOrientationAngle = function ()"));
+        assert!(js.contains("return w > h ? 90 : 0;"));
+        assert!(js.contains("defGet(ScreenOrientation.prototype, 'angle', screenOrientationAngle)"));
+        assert!(js.contains("defGet(window, 'orientation', screenOrientationAngle)"));
+        assert!(js.contains("if ((iw >= ih) !== (w >= h)) { const t = w; w = h; h = t; }"));
     }
 
     #[test]
@@ -21587,7 +22122,12 @@ mod tests {
         orientation_only.screen_width = Some(1080);
         orientation_only.screen_height = Some(1920);
         let orientation_js = container_fingerprint_script(&orientation_only).unwrap();
-        assert!(orientation_js.contains("SH > SW ? 'portrait-primary' : 'landscape-primary'"));
+        assert!(orientation_js.contains("return h > w ? 'portrait-primary' : 'landscape-primary';"));
+        assert!(orientation_js.contains("defGet(ScreenOrientation.prototype, 'type', screenOrientationType)"));
+        assert!(orientation_js.contains("const screenOrientationType = function ()"));
+        assert!(orientation_js.contains("const screenOrientationAngle = function ()"));
+        assert!(orientation_js.contains("defGet(ScreenOrientation.prototype, 'angle', screenOrientationAngle)"));
+        assert!(orientation_js.contains("defGet(window, 'orientation', screenOrientationAngle)"));
         assert!(orientation_js.contains("def(Screen.prototype, 'availLeft', 0)"));
         assert!(orientation_js.contains("def(screen, 'availTop', 0)"));
         assert!(orientation_js.contains("ScreenOrientation.prototype"));
