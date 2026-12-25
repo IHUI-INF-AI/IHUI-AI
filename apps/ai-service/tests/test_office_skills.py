@@ -13386,6 +13386,230 @@ async def test_ppt_add_chart_extended_types_and_stacked(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_word_header_footer_image_set_replace_clear(office_dir: Path):
+    import zipfile
+
+    from docx import Document
+    from PIL import Image
+
+    header_png = office_dir / "header-logo.png"
+    Image.new("RGB", (240, 80), (31, 78, 121)).save(header_png)
+    footer_png = office_dir / "footer-mark.png"
+    Image.new("RGB", (120, 120), (46, 125, 50)).save(footer_png)
+    path = office_dir / "header-footer-image.docx"
+    created = await office._word_create(
+        {
+            "path": str(path),
+            "title": "页眉图片测试",
+            "blocks": [{"type": "paragraph", "text": "正文内容"}],
+        }
+    )
+    assert created["ok"] is True, created
+    setup = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [{"op": "set_page_setup", "header_text": "公司内部资料"}],
+        }
+    )
+    assert setup["ok"] is True, setup
+    added = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_header_footer_image",
+                    "position": "header",
+                    "image_path": str(header_png),
+                    "width": 3,
+                    "align": "center",
+                },
+                {
+                    "op": "set_header_footer_image",
+                    "position": "footer",
+                    "image_path": str(footer_png),
+                    "width": 2,
+                    "height": 1,
+                    "align": "right",
+                },
+            ],
+        }
+    )
+    assert added["ok"] is True, added
+    assert added["header_footer_images_set"] == 2
+    read_one = await office._word_read({"path": str(path)})
+    section_one = read_one["sections"][0]
+    assert section_one["header_text"] == "公司内部资料"
+    assert section_one["header_image_count"] == 1
+    assert section_one["footer_image_count"] == 1
+    with zipfile.ZipFile(path) as archive:
+        names = archive.namelist()
+        media = [name for name in names if name.startswith("word/media/")]
+        assert len(media) >= 2
+        header_names = [name for name in names if name.startswith("word/header")]
+        footer_names = [name for name in names if name.startswith("word/footer")]
+        assert any("w:drawing" in archive.read(name).decode("utf-8") for name in header_names)
+        assert any("w:drawing" in archive.read(name).decode("utf-8") for name in footer_names)
+
+    replaced = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_header_footer_image",
+                    "position": "header",
+                    "image_path": str(footer_png),
+                    "width": 4,
+                    "align": "left",
+                }
+            ],
+        }
+    )
+    assert replaced["ok"] is True, replaced
+    read_replaced = await office._word_read({"path": str(path)})
+    section_replaced = read_replaced["sections"][0]
+    assert section_replaced["header_text"] == "公司内部资料"
+    assert section_replaced["header_image_count"] == 1
+    assert section_replaced["footer_image_count"] == 1
+
+    cleared = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_header_footer_image", "position": "header", "clear": True}
+            ],
+        }
+    )
+    assert cleared["ok"] is True, cleared
+    read_cleared = await office._word_read({"path": str(path)})
+    section_cleared = read_cleared["sections"][0]
+    assert section_cleared["header_text"] == "公司内部资料"
+    assert section_cleared["header_image_count"] == 0
+    assert section_cleared["footer_image_count"] == 1
+    raw_doc = Document(str(path))
+    assert len(raw_doc.sections) == 1
+    del raw_doc
+
+    before = path.read_bytes()
+    bad_cases = [
+        ({"op": "set_header_footer_image", "position": "header"}, "INVALID_INPUT"),
+        ({"op": "set_header_footer_image", "position": "header", "image_path": str(header_png), "clear": "yes"}, "INVALID_INPUT"),
+        ({"op": "set_header_footer_image", "position": "body", "image_path": str(header_png)}, "INVALID_INPUT"),
+        ({"op": "set_header_footer_image", "position": "header", "image_path": str(header_png), "align": "justify"}, "INVALID_INPUT"),
+        ({"op": "set_header_footer_image", "position": "header", "image_path": str(header_png), "width": 0.4}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_header_footer_image", "position": "header", "image_path": str(header_png), "height": 31}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_header_footer_image", "position": "header", "image_path": str(header_png), "width": True}, "INVALID_INPUT"),
+        ({"op": "set_header_footer_image", "position": "header", "image_path": str(header_png), "section": 0}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_header_footer_image", "position": "header", "image_path": str(header_png), "section": 3}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_header_footer_image", "position": "header", "image_path": str(header_png), "section": True}, "INVALID_INPUT"),
+        ({"op": "set_header_footer_image", "position": "header", "image_path": str(office_dir / "missing.png")}, "FILE_NOT_FOUND"),
+        ({"op": "set_header_footer_image", "position": "header", "image_path": str(header_png), "extra": 1}, "INVALID_INPUT"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._word_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
+async def test_ppt_set_shape_line_dash(office_dir: Path):
+    from pptx import Presentation
+    from pptx.enum.dml import MSO_LINE_DASH_STYLE
+
+    path = office_dir / "shape-line-dash.pptx"
+    created = await office._ppt_create(
+        {"path": str(path), "title": "线型测试", "slides": [{"title": "虚线边框", "bullets": []}]}
+    )
+    assert created["ok"] is True, created
+    added = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "add_textbox",
+                    "slide": 0,
+                    "text": "虚线框",
+                    "left": 1,
+                    "top": 1.5,
+                    "width": 3,
+                    "height": 1,
+                }
+            ],
+        }
+    )
+    assert added["ok"] is True, added
+    read_one = await office._ppt_read({"path": str(path)})
+    target_shape = next(
+        shape for shape in read_one["slides"][0]["shapes"] if shape.get("text") == "虚线框"
+    )["shape"]
+
+    styled = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_shape_style",
+                    "slide": 0,
+                    "shape": target_shape,
+                    "line_color": "1F4E79",
+                    "line_width": 2,
+                    "line_dash": "dash",
+                }
+            ],
+        }
+    )
+    assert styled["ok"] is True, styled
+    prs = Presentation(str(path))
+    target = list(prs.slides[0].shapes)[target_shape]
+    assert target.line.dash_style == MSO_LINE_DASH_STYLE.DASH
+    assert round(float(target.line.width) / 12700, 1) == 2.0
+    prs2_dash = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_shape_style",
+                    "slide": 0,
+                    "shape": target_shape,
+                    "line_dash": "dash_dot_dot",
+                }
+            ],
+        }
+    )
+    assert prs2_dash["ok"] is True, prs2_dash
+    prs = Presentation(str(path))
+    target = list(prs.slides[0].shapes)[target_shape]
+    assert target.line.dash_style == MSO_LINE_DASH_STYLE.DASH_DOT_DOT
+
+    before = path.read_bytes()
+    bad_cases = [
+        (
+            {"op": "set_shape_style", "slide": 0, "shape": target_shape, "line_dash": "zigzag"},
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_shape_style",
+                "slide": 0,
+                "shape": target_shape,
+                "line_color": "none",
+                "line_dash": "dash",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_shape_style", "slide": 0, "shape": target_shape, "fill": "12345"},
+            "INVALID_INPUT",
+        ),
+    ]
+    for op, code in bad_cases:
+        bad = await office._ppt_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
 async def test_sensitive_file_is_denied(office_dir: Path):
     secret = office_dir / ".env"
     secret.write_text("TOKEN=secret", encoding="utf-8")
