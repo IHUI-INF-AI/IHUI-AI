@@ -15,7 +15,8 @@ export function createNewsFreeTokenClaimStyles(tk: AppThemeTokens) {
       justifyContent: 'flex-end',
     },
     sheet: {
-      maxHeight: '88%',
+      // 运行时由 useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.nearFull) 叠加数值上限
+      maxHeight: undefined,
       width: '100%',
       ...cardSurface(tk),
       borderBottomLeftRadius: 0,

@@ -76,7 +76,6 @@ import { queueInteractionPerms } from '@ihui/shared/chat/input-notices'
 // Runtime 插话能力声明的**唯一回落判点**(未声明 ⇒ false,与写死 false 同形)
 // G-171a:审批待决事实源(turn-status-line 的 waitingConfirm 同一位,不另取数)
 import { refillDraftAfterWithdraw } from '@ihui/shared/chat/steer-admission'
-import { type FollowUpMode } from '@ihui/shared/chat/queue-interactions'
 import { MASTER_COMPOSER_STREAM_SLOTS } from '@ihui/shared/ui/master-composer-spec'
 
 import { useChatDocRevisionStore } from '@/stores/chat-doc-revision'
@@ -251,7 +250,6 @@ function MessageInputImpl(props: MessageInputProps) {
     fileInputRef,
     fillInput,
     floatHeader,
-    followUpQueueMode,
     forceToolbarText,
     handleApplyAnnotation,
     handleChange,
@@ -262,14 +260,15 @@ function MessageInputImpl(props: MessageInputProps) {
     handleDragOverWithConversation,
     handleDropWithConversation,
     handleFileInputChange,
-    handleInterruptAndRun,
     handleKeyDown,
     handlePasteWithReferencePreview,
     handlePolish,
+    handleQueueGuidePending,
     handleQueueRemove,
     handleRemoveLastAttachment,
     handleRemoveReference,
     handleReviseReference,
+    handleSideQueueGuide,
     handleSideTaskAction,
     handleTemplateSelect,
     handleUnifiedSelect,
@@ -489,6 +488,7 @@ function MessageInputImpl(props: MessageInputProps) {
           queueItems={pendingMessages}
           onQueueRemove={handleQueueRemove}
           onQueueReorder={reorderPendingMessage}
+          onQueueGuide={handleQueueGuidePending}
         />
         {/* D124:图片位图标注编辑器(全局单实例,open 由 annotateTarget 决定;
             标注结果经 handleApplyAnnotation 摘旧附件 + commitFileReference 回填) */}
@@ -544,7 +544,6 @@ function MessageInputImpl(props: MessageInputProps) {
             queueChanged: false,
             sourceMatches: false,
           }}
-          mode={followUpQueueMode}
           runtimeSupportsInterjection={runtimeSupportsInterjection}
           streaming={isStreaming}
           onReorder={(from, to) => {
@@ -566,8 +565,7 @@ function MessageInputImpl(props: MessageInputProps) {
           onEdit={(id, text) => {
             if (conversationId) chatStore.getState().editQueued(conversationId, id, text)
           }}
-          onModeChange={(mode: FollowUpMode) => chatStore.getState().setFollowUpQueueMode(mode)}
-          onInterruptAndRun={handleInterruptAndRun}
+          onGuide={handleSideQueueGuide}
         />
         {/* D75 侧任务生命周期卡(G-102,2026-11-01 装最小真实腿):挂在本会话侧问队列
             真正渲染的位置(与 QueueInteractionBar 同一个输入区插槽)。卡片不取数,
@@ -978,8 +976,8 @@ function MessageInputImpl(props: MessageInputProps) {
                       <AgentPicker variant="row" />
                       {/* 2026-12-25:参照豆包/Trae/Qoder 收口输入框主操作位 ——
                           流式中只有「草稿非空才出现的发送」+「独立停止」两枚;
-                          不再常驻 Steer / 打断并发送。跟进行为(排队 / 插话优先)由
-                          输入框上方队列条与 followUpQueueMode 决定,停止是独立动作。 */}
+                          不再常驻 Steer / 打断并发送。运行中发送一律先入队,要中途
+                          补充就点该条队列项自己的「引导」,停止是独立动作。 */}
                     </div>
                   }
                 />

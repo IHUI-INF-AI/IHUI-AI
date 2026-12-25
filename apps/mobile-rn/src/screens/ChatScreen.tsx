@@ -53,7 +53,6 @@ import { AgentCanvasScreen } from './AgentCanvasScreen'
 import { AppModal } from '../components/common/AppModal'
 import { ListDialog } from '../components/common/ListDialog'
 import type { FlatList } from 'react-native'
-import AsyncStorage from '@react-native-async-storage/async-storage'
 import * as MediaLibrary from '@/platform/media-library'
 import { captureRef } from 'react-native-view-shot'
 import { useIsFocused, useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
@@ -128,24 +127,16 @@ import { AI_MARKING_QUICK_PROMPT } from '@ihui/shared/constants/edu-marking-quic
 import { useToolApprovalQueue } from '../components/ai/ToolApprovalSheet'
 // D77(承 G-106):业务表单卡 RN 腿 —— 投影与判定全部走 @ihui/shared, 端内只负责 RN 形态。
 import { useBusinessFormQueue } from '../components/ai/BusinessFormSheet'
-// D38(承 G-42):队列交互宿主 —— 排队/撤回/编辑/重排/打断并执行入口。
-// 判定复用 @ihui/shared 的 D69+D38(queueInteractionPerms/interactionAllowed/
-// effectiveMode/reorderQueue/applyQueueEdit/interruptPlan), 端内不另立第二套判定;
+// D38(承 G-42):队列交互宿主 —— 排队/撤回/编辑/重排 + 每条独立「引导」。
+// 判定复用 @ihui/shared(queueInteractionPerms/interactionAllowed/planQueuedSteer/
+// reorderQueue/applyQueueEdit), 端内不另立第二套判定;
 // 组件形态对齐 web queue-interaction-bar.tsx(hover → 按压态, 拖拽 → ↑/↓ 重排)。
 import { QueueInteractionBar } from '../components/ai/QueueInteractionBar'
 import {
-  admitRunningSteer,
-  runningSteerRejectCopyKey,
+  planQueuedSteer,
   steerCapabilityOf,
 } from '@ihui/shared/chat/steer-admission'
-import {
-  FOLLOW_UP_MODE_STORAGE_KEY,
-  applyQueueEdit,
-  interruptPlan,
-  parseFollowUpMode,
-  reorderQueue,
-  type FollowUpMode,
-} from '@ihui/shared/chat/queue-interactions'
+import { applyQueueEdit, reorderQueue } from '@ihui/shared/chat/queue-interactions'
 // 差距①第 ① 腿:发送准入回执的稳定输入 ID —— 生成的唯一实现在共享层, 端内不造第二源。
 import { createInputId } from '@ihui/shared/chat/send-admission'
 import {
@@ -1168,38 +1159,10 @@ export function ChatScreen() {
   // D38:侧问队列(端内本地态;web 在 chat store sideQueueByConversation,RN 无 store 层,
   // 项形与 D38 EditableQueueItem 同构:id/text/createdAt)
   const [sideQueue, setSideQueue] = useState<{ id: string; text: string; createdAt: number }[]>([])
-  // D38 收口:队列模式偏好持久化(AsyncStorage,与本端 theme/i18n 同一存储手段)。
-  // 初值恒 'queue',挂载后异步读回;写侧在 onModeChange 里同步落盘。坏值按缺省处理。
-  const [followUpMode, setFollowUpMode] = useState<FollowUpMode>('queue')
   // 服务端 done 帧声明的插话能力(true/false/null 未声明);与 Web runtimeInterjection 同口径,
-  // 决定「插话优先」在运行中发送时是真插话还是自动转排队并提示。
+  // 只在单条「引导」时用于准入判断:明确不支持就保持排队并提示,不再有全局模式分流。
   const [runtimeInterjection, setRuntimeInterjection] = useState<boolean | null>(null)
   const queueIdCounter = useRef(0)
-
-  // 跟进方式偏好读回:首次进屏与每次重新聚焦(从设置页返回)都读一次,设置页改完即刻生效。
-  // 键与解析走 @ihui/shared 单一真相源,不在端内重写存储键。
-  useEffect(() => {
-    if (!isFocused) return
-    let cancelled = false
-    AsyncStorage.getItem(FOLLOW_UP_MODE_STORAGE_KEY)
-      .then((v) => {
-        if (cancelled || v === null) return
-        setFollowUpMode(parseFollowUpMode(v))
-      })
-      .catch(() => {
-        // 读不到就沿用当前值(默认 queue;存储层故障不阻塞进屏)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [isFocused])
-
-  const handleFollowUpModeChange = useCallback((mode: FollowUpMode): void => {
-    setFollowUpMode(mode)
-    void AsyncStorage.setItem(FOLLOW_UP_MODE_STORAGE_KEY, mode).catch(() => {
-      // 落盘失败静默:偏好丢失只是回退缺省,不值得打扰用户
-    })
-  }, [])
 
   const abortRef = useRef<AbortController | null>(null)
   // D3(2026-11-12):本轮两泵的 flush 桥(停止钮/换档终止在 send 闭包外,经 ref 触达)。
@@ -1740,23 +1703,21 @@ export function ChatScreen() {
     setPrompt('')
   }
 
-  /** Steer(中途引导)唯一出口：与 Web use-message-send.dispatchRunningSteer 共用同一准入表。 */
-  const dispatchRunningSteer = async (text: string): Promise<void> => {
-    if (!text || !isStreaming) return
-    const admission = admitRunningSteer({
+  /**
+   * 单条队列「引导」唯一出口(Qoder 口径,与 Web/小程序共用共享 planQueuedSteer):
+   * 只把被点的这一条作为中途补充交给当前任务;准入被拒保持队列并出示原因,成功才移出该条。
+   */
+  const guideQueuedItem = async (itemId: string): Promise<void> => {
+    const plan = planQueuedSteer(sideQueue, itemId, {
       capability: steerCapabilityOf(runtimeInterjection),
       awaitingApproval: toolApproval.awaitingApproval,
       isControlCommand: false,
       queueChanged: false,
-      hasRunningTurn: Boolean(conversationId && streamingAssistantId),
+      hasRunningTurn: Boolean(conversationId && streamingAssistantId && isStreaming),
     })
-    if (admission.disposition === 'hold') {
-      showToast('warning', t(`ai.pane.inputNotices.${runningSteerRejectCopyKey(admission.reason)}`))
-      return
-    }
-    if (admission.disposition === 'queue') {
-      enqueueRunningFollowUp(text)
-      showToast('warning', t(`ai.pane.inputNotices.${runningSteerRejectCopyKey(admission.reason)}`))
+    if (plan.action === 'missing') return
+    if (plan.action === 'keep') {
+      showToast('warning', t(`ai.pane.inputNotices.${plan.copyKey}`))
       return
     }
     if (!conversationId || !streamingAssistantId) return
@@ -1764,13 +1725,13 @@ export function ChatScreen() {
       const result = await steerChatStream({
         conversationId,
         messageId: streamingAssistantId,
-        text,
+        text: plan.item.text,
       })
       if (!result.success) {
         showToast('warning', t('chat.steerFailed'))
         return
       }
-      setPrompt('')
+      setSideQueue((prev) => prev.filter((q) => q.id !== itemId))
     } catch {
       showToast('warning', t('chat.steerFailed'))
     }
@@ -1815,12 +1776,7 @@ export function ChatScreen() {
     const text = (typeof overrideText === 'string' ? overrideText : prompt).trim()
     if (!text) return
     if (isStreaming) {
-      // 对齐 Web:流式中发送走既有 followUpMode —— 排队优先(默认)入侧问队列,本轮结束出队补答;
-      // 插话优先时走统一准入表 dispatchRunningSteer(安全边界注入,不直接停流)。
-      if (followUpMode === 'steer') {
-        await dispatchRunningSteer(text)
-        return
-      }
+      // 对齐豆包/Trae/Qoder:运行中发送一律先进队列;要中途补充就点该条的「引导」。
       enqueueRunningFollowUp(text)
       return
     }
@@ -2530,15 +2486,8 @@ export function ChatScreen() {
   const handleQueueEdit = (itemId: string, text: string): void => {
     setSideQueue((prev) => [...applyQueueEdit(prev, itemId, { text })])
   }
-  const handleInterruptAndRun = (): void => {
-    // 计划由 interruptPlan 产出(stopFirst/thenRun);停流走 W2 abort 通道,
-    // 队首由上方流结束 effect 补答。
-    const plan = interruptPlan(
-      { streaming: isStreaming, streamingMessageId: streamingAssistantId },
-      sideQueue[0] ?? null,
-    )
-    if (!plan.thenRun) return
-    if (plan.stopFirst) stop()
+  const handleQueueGuide = (itemId: string): void => {
+    void guideQueuedItem(itemId)
   }
   const retryLastTurn = useCallback((): void => {
     const lastUserIdx = messages.map((m) => m.role).lastIndexOf('user')
@@ -4332,19 +4281,17 @@ export function ChatScreen() {
             }
             queueSlot={
               <>
-                {/* D38:队列交互条(排队消息 撤回/编辑/重排 + 打断并执行入口 + 模式切换;空队列零占位) */}
+                {/* D38:队列交互条(排队消息 引导/撤回/编辑/重排;空队列零占位) */}
                 <QueueInteractionBar
                   items={sideQueue}
                   streaming={isStreaming}
-                  mode={followUpMode}
-                  runtimeSupportsInterjection={Boolean(conversationId && streamingAssistantId)}
+                  runtimeSupportsInterjection={steerCapabilityOf(runtimeInterjection) !== 'unsupported'}
                   // G-171a:待决审批事实喂入许可门(真实来源 = useToolApprovalQueue 的 pending 非空)
                   awaitingApproval={toolApproval.awaitingApproval}
                   onReorder={handleQueueReorder}
                   onUndo={handleQueueUndo}
                   onEdit={handleQueueEdit}
-                  onInterruptAndRun={handleInterruptAndRun}
-                  onModeChange={handleFollowUpModeChange}
+                  onGuide={handleQueueGuide}
                 />
                 {/*
                 D154(2026-10-01 收口渲染面):MCP 连接状态行,位置与小程序端一致(输入条上方)。
@@ -4383,9 +4330,9 @@ export function ChatScreen() {
         <ChatInputBar
           prompt={prompt}
           onPromptChange={updatePrompt}
-          // D38 + 2026-12-25 与 Web 同批:发送钮在流式中只负责发送(草稿非空)→ 按 followUpMode 入队/插话;
+          // D38 + 2026-12-25 与 Web 同批:发送钮在流式中只负责发送(草稿非空)→ 一律先入队;
           // 停止是独立按钮(onStop)。不再传 onInterruptAndSend / onSteer(旧三色三按钮已收口,
-          // 跟进行为在输入框上方 QueueInteractionBar 的模式切换与「打断并执行」处理)。
+          // 中途补充由输入框上方 QueueInteractionBar 每条排队项自己的「引导」处理)。
           onSend={() => send()}
           onStop={stop}
           modelName={models.find((m) => m.id === model)?.name}

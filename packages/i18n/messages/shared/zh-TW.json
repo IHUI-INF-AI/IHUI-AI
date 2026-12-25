@@ -3879,6 +3879,9 @@
         "unknownStatus": "未知"
       },
       "queueOps": {
+        "guide": "引導",
+        "guideAria": "將這則訊息作為中途補充交給目前任務",
+        "queueTitle": "訊息佇列 {count}",
         "sendNow": "插到隊首",
         "sendNowAria": "插到隊首，這條訊息將最先發送",
         "ariaLabel": "排隊訊息操作列",

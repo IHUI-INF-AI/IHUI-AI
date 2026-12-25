@@ -88,10 +88,12 @@ import {
   AppModal,
   Button,
   CloseButton,
+  DIALOG_HEIGHT_RATIOS,
   OptionChip,
   Tappable,
   badgeBox,
   badgeTextStyle,
+  useDialogMaxHeightStyle,
 } from '@ihui/ui-native'
 import { EmptyState } from '../../components/ScreenStates'
 import { SearchInput } from '../../components/SearchInput'
@@ -635,6 +637,7 @@ export function ChatFlowCanvas({
 }: ChatFlowCanvasProps) {
   const tk = getTokens(colorScheme)
   const cardStyles = useMemo(() => createCardStyles(tk), [tk])
+  const dirSheetMaxStyle = useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.businessForm)
 
   const cacheRef = useRef<FlowBuildCache<FlowToolCallLike>>({ byMessageId: new Map() })
   const nodes = useMemo(
@@ -1480,7 +1483,7 @@ export function ChatFlowCanvas({
           <View
             accessibilityViewIsModal
             onAccessibilityEscape={closeDirectory}
-            style={[stylesStatic.dirSheet, { backgroundColor: tk.surface.card }]}
+            style={[stylesStatic.dirSheet, dirSheetMaxStyle, { backgroundColor: tk.surface.card }]}
           >
             <View style={[stylesStatic.dirHead, { borderBottomColor: tk.line.divider }]}>
               <View style={stylesStatic.dirHeadText}>
@@ -1914,7 +1917,8 @@ const stylesStatic = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   dirSheet: {
-    maxHeight: '78%',
+    // 运行时由 useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.businessForm) 叠加数值上限
+    maxHeight: undefined,
     borderTopLeftRadius: rnRadius['2xl'],
     borderTopRightRadius: rnRadius['2xl'],
   },

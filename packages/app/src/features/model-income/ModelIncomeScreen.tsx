@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
-import { View, Text, FlatList, ScrollView, Pressable, StyleSheet } from 'react-native'
+import { View, Text, FlatList, ScrollView, StyleSheet } from 'react-native'
 import { ChevronRight } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
@@ -21,17 +21,15 @@ import {
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { MoneyNumberText } from '../../components/MoneyNumberText'
-import {
-  moneyNumberFormatYuan,
-  moneyNumberFormatYuanCount,
-} from '@ihui/shared/ui'
+import { moneyNumberFormatYuan, moneyNumberFormatYuanCount } from '@ihui/shared/ui'
 
 import {
-  AppModal,
   Avatar,
   cardSurface,
   Button,
   buttonForeground,
+  DIALOG_HEIGHT_RATIOS,
+  Dialog,
   Input,
   Sheet,
   Refreshable,
@@ -248,12 +246,7 @@ export function ModelIncomeScreen({
       <Text style={styles.tip}>{t('modelIncome.tip')}</Text>
       {feeTip ? <Text style={styles.feeTip}>{feeTip}</Text> : null}
       {cashEntry ? (
-        <Button
-          variant="ghost"
-          size="mini"
-          onPress={cashEntry.onPress}
-          style={styles.cashEntry}
-        >
+        <Button variant="ghost" size="mini" onPress={cashEntry.onPress} style={styles.cashEntry}>
           <Text style={styles.cashEntryLabel}>{cashEntry.label}</Text>
           <ChevronRight size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
         </Button>
@@ -394,56 +387,60 @@ export function ModelIncomeScreen({
         </Button>
       </Sheet>
 
-      <AppModal
+      <Dialog
         visible={withdrawAmountModal?.visible ?? false}
-        variant="fade"
-        onRequestClose={() => withdrawAmountModal?.onCancel()}
+        onClose={() => withdrawAmountModal?.onCancel()}
+        title={withdrawAmountModal?.title}
+        heightRatio={DIALOG_HEIGHT_RATIOS.businessForm}
+        maxWidth={360}
+        padding={rnSpacing['md-loose']}
+        footer={
+          withdrawAmountModal ? (
+            <View style={styles.modalActions}>
+              <Button
+                variant="tertiary"
+                style={styles.modalButton}
+                onPress={withdrawAmountModal.onCancel}
+              >
+                {withdrawAmountModal.cancelLabel}
+              </Button>
+              <Button
+                style={styles.modalButton}
+                loading={Boolean(withdrawAmountModal.submitting)}
+                disabled={Boolean(withdrawAmountModal.submitting)}
+                onPress={withdrawAmountModal.onConfirm}
+              >
+                {withdrawAmountModal.confirmLabel}
+              </Button>
+            </View>
+          ) : null
+        }
       >
         {withdrawAmountModal ? (
-          <Pressable style={styles.modalOverlay} onPress={withdrawAmountModal.onCancel}>
-            <Pressable style={styles.modalCard} onPress={(event) => event.stopPropagation()}>
-              <Text style={styles.modalTitle}>{withdrawAmountModal.title}</Text>
-              <Text style={styles.modalAvailable}>{withdrawAmountModal.availableLabel}</Text>
-              <View style={styles.amountField}>
-                <Text style={styles.amountSymbol}>¥</Text>
-                <Input
-                  value={withdrawAmountModal.amountValue}
-                  onChangeText={withdrawAmountModal.onAmountChange}
-                  placeholder={withdrawAmountModal.placeholder}
-                  accessibilityLabel={withdrawAmountModal.placeholder}
-                  keyboardType="decimal-pad"
-                  style={styles.amountInput}
-                />
-              </View>
-              <Button
-                variant="ghost"
-                size="mini"
-                onPress={withdrawAmountModal.onAll}
-                style={styles.allRow}
-              >
-                <Text style={styles.allText}>{withdrawAmountModal.allLabel}</Text>
-              </Button>
-              <View style={styles.modalActions}>
-                <Button
-                  variant="tertiary"
-                  style={styles.modalButton}
-                  onPress={withdrawAmountModal.onCancel}
-                >
-                  {withdrawAmountModal.cancelLabel}
-                </Button>
-                <Button
-                  style={styles.modalButton}
-                  loading={Boolean(withdrawAmountModal.submitting)}
-                  disabled={Boolean(withdrawAmountModal.submitting)}
-                  onPress={withdrawAmountModal.onConfirm}
-                >
-                  {withdrawAmountModal.confirmLabel}
-                </Button>
-              </View>
-            </Pressable>
-          </Pressable>
+          <>
+            <Text style={styles.modalAvailable}>{withdrawAmountModal.availableLabel}</Text>
+            <View style={styles.amountField}>
+              <Text style={styles.amountSymbol}>¥</Text>
+              <Input
+                value={withdrawAmountModal.amountValue}
+                onChangeText={withdrawAmountModal.onAmountChange}
+                placeholder={withdrawAmountModal.placeholder}
+                accessibilityLabel={withdrawAmountModal.placeholder}
+                keyboardType="decimal-pad"
+                style={styles.amountInput}
+              />
+            </View>
+            <Button
+              variant="ghost"
+              size="mini"
+              onPress={withdrawAmountModal.onAll}
+              style={styles.allRow}
+            >
+              <Text style={styles.allText}>{withdrawAmountModal.allLabel}</Text>
+            </Button>
+          </>
         ) : null}
-      </AppModal>
+      </Dialog>
     </PageShell>
   )
 }
@@ -639,32 +636,11 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       color: tk.text.secondary,
     },
-    modalOverlay: {
-      flex: 1,
-      backgroundColor: tk.overlay.modal,
-      justifyContent: 'center',
-      padding: rnSpacing['2xl'],
-    },
-    modalCard: {
-      backgroundColor: tk.surface.card,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
-      borderRadius: rnRadiusFor.panel,
-      padding: rnSpacing['md-loose'],
-    },
-    modalTitle: {
-      fontSize: rnType.subtitle.size,
-      lineHeight: rnType.subtitle.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-      textAlign: 'center',
-    },
     modalAvailable: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.text.medium,
-      textAlign: 'center',
     },
     amountField: {
       flexDirection: 'row',
@@ -704,7 +680,6 @@ function createStyles(tk: AppThemeTokens) {
     modalActions: {
       flexDirection: 'row',
       gap: rnSpacing['sm-loose'],
-      marginTop: rnSpacing['xs-loose'],
     },
     modalButton: { flex: 1 },
     payOption: {

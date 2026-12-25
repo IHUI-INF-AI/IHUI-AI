@@ -3,20 +3,15 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 首页 AI 输入框「模型选择」弹窗:高度按内容自适应、到 70% 上限后内部滚动。
+ * 首页模型选择弹窗:高度按内容自适应、到 70% 上限后内部滚动。
  *
- * 缺陷现场(修复前):HomeScreen.tsx 的弹层样式写 `maxHeight: '70%'`,列表块写 `flex: 1`。
- * RN 0.86 Fabric 下百分比上限不给子节点确定高度,`flex: 1` 在「高度由子内容决定」的父级里
- * 拿不到可分配空间 ⇒ 列表实际高度 0,弹窗只剩把手/标题/分类条,模型行一条都看不见。
+ * 2026-12-25 起首页与对话页已统一委托 ModelPickerDialog → ListDialog 唯一底座,
+ * 旧首页自持的 modelModalSheet / ModelList / AgentList 样式与回传已全部删除。
  *
  * 本套件两条腿:
  * ① 纯函数:内容小取内容高、内容大取上限、未测量先给上限(保证列表有确定高度可渲染并上报)。
- * ② 源码接线:HomeScreen 弹层不再写百分比上限、列表不再写 `flex: 1`,且两个列表
- *    (ModelList / AgentList)都把内容尺寸回传给弹层。
- *
- * 说明:本仓库的 react-native 测试替身是 DOM stub,没有 Yoga 布局引擎,无法在测试里
- * 真的量出「0 高」。这里锁的是几何输入(谁给高度、上限多少)与纯函数行为;真机验证仍需
- * 人工按验收步骤执行。
+ * ② 源码接线:首页只保留 ModelPickerDialog 调用,不再自绘旧弹层/百分比上限;
+ *    共用底座 ListDialog 继续按 standard 70% 比例档产出确定高度。
  */
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -29,15 +24,14 @@ import {
 
 /** vitest 的 root 固定在本包目录,用 cwd 取源码(import.meta.url 在 jsdom 下非 file 协议) */
 const homeSrc = readFileSync(resolve(process.cwd(), 'src/screens/HomeScreen.tsx'), 'utf8')
-
-/** 按样式键切出对象源码(到同缩进的 `} as const,` 收尾,弹层样式块内部无嵌套对象) */
-function styleBlockOf(src: string, key: string): string {
-  const start = src.indexOf(`${key}: {`)
-  expect(start, `未找到样式块 ${key}`).toBeGreaterThan(-1)
-  const end = src.indexOf('\n  } as const,', start)
-  expect(end, `样式块 ${key} 未闭合`).toBeGreaterThan(start)
-  return src.slice(start, end)
-}
+const pickerSrc = readFileSync(
+  resolve(process.cwd(), 'src/components/ModelPickerDialog.tsx'),
+  'utf8',
+)
+const listDialogSrc = readFileSync(
+  resolve(process.cwd(), 'src/components/common/ListDialog.tsx'),
+  'utf8',
+)
 
 describe('adaptiveDialogContentHeight(纯函数)', () => {
   it('内容小于上限时按内容撑开(内容小则矮)', () => {
@@ -61,27 +55,26 @@ describe('adaptiveDialogContentHeight(纯函数)', () => {
   })
 })
 
-describe('HomeScreen 模型弹窗接线(防回归)', () => {
-  it('弹层样式不再写百分比上限(百分比在 Fabric 下不给子节点确定高度)', () => {
-    expect(styleBlockOf(homeSrc, 'modelModalSheet')).not.toContain("maxHeight: '70%'")
+describe('首页模型弹窗接线(防回归)', () => {
+  it('首页只调用共用 ModelPickerDialog,不再自持旧弹层/百分比上限', () => {
+    expect(homeSrc).toContain('<ModelPickerDialog')
+    expect(homeSrc).not.toContain('modelModalSheet:')
+    expect(homeSrc).not.toContain('modelModalListBody:')
+    expect(homeSrc).not.toContain("maxHeight: '70%'")
+    expect(homeSrc).not.toContain('setModelModalContentHeight')
   })
 
-  it('列表块不再写 flex: 1(父级无确定高度时会被压成 0)', () => {
-    expect(styleBlockOf(homeSrc, 'modelModalListBody')).not.toContain('flex: 1')
+  it('ModelPickerDialog 只做外壳委托,列表与高度统一交 ListDialog', () => {
+    expect(pickerSrc).toContain('<ListDialog')
+    expect(pickerSrc).toContain('widthPercent={96}')
+    expect(pickerSrc).not.toContain('maxHeight')
+    expect(pickerSrc).not.toContain('onContentSizeChange')
   })
 
-  it('弹层高度由「测得内容高 + 统一上限」产出,并保留 70% 上限', () => {
-    expect(homeSrc).toContain('adaptiveDialogContentHeight')
-    expect(homeSrc).toContain('useDialogMaxHeightStyle')
-    expect(homeSrc).toContain('dialogMaxHeightStyle')
-    expect(homeSrc).toContain('modelModalMaxHeight')
-    expect(homeSrc).toContain('modelModalListMaxHeight')
-    expect(homeSrc).toContain('modelModalListHeight')
-  })
-
-  it('ModelList 与 AgentList 都把内容尺寸回传给弹层', () => {
-    expect(homeSrc.split('onContentSizeChange=').length - 1).toBeGreaterThanOrEqual(2)
-    expect(homeSrc.split('setModelModalContentHeight').length - 1).toBeGreaterThanOrEqual(2)
+  it('ListDialog 用统一 standard 70% 档产出确定高度,不写裸百分比', () => {
+    expect(listDialogSrc).toContain('heightRatio ?? DIALOG_HEIGHT_RATIOS.standard')
+    expect(listDialogSrc).toContain('useDialogHeightStyle(ratio)')
+    expect(listDialogSrc).not.toMatch(/\bmaxHeight:\s*'\d+%'/)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

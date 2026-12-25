@@ -112,13 +112,18 @@ import {
 import { resolveInterjectionSupport } from '@/hooks/use-chat/runtime-capabilities'
 // G-171a:审批待决事实源(turn-status-line 的 waitingConfirm 同一位,不另取数)
 import { useToolApprovalPending } from '@/components/ai/tool-approval-helpers'
-import { refillDraftAfterWithdraw } from '@ihui/shared/chat/steer-admission'
+import {
+  planQueuedSteer,
+  refillDraftAfterWithdraw,
+  steerCapabilityOf,
+} from '@ihui/shared/chat/steer-admission'
+import { INPUT_NOTICES_NAMESPACE } from '@ihui/shared/chat/input-notices'
 import { followUpAutoFlushAllowed, QUEUE_OPS_NAMESPACE } from '@ihui/shared/chat/queue-interactions'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useFileHandoffStore } from '@/stores/file-handoff'
 import { useChatDocRevisionStore } from '@/stores/chat-doc-revision'
 
-import { getMessages } from '@ihui/api-client'
+import { getMessages, steerChatStream } from '@ihui/api-client'
 // 插件目录(约 100KB 静态数据)只用于还原已选工具的名称/连接器标记,首屏未选工具时不需要;
 // 改为选中工具后再按需加载,避免整套目录进入全站首屏核心包。
 // 连接器能力的虚拟 pluginId(2026-11-25 立,同日扩写):与 use-chat/tool-config.ts 的
@@ -291,6 +296,7 @@ export function useMessageInputController(props: MessageInputProps) {
   const voiceCompanionId = React.useId()
 
   const tq = useTranslations(QUEUE_OPS_NAMESPACE)
+  const tn = useTranslations(INPUT_NOTICES_NAMESPACE)
 
   const chatStore = usePaneChatStore()
 
@@ -523,6 +529,7 @@ export function useMessageInputController(props: MessageInputProps) {
     removePendingMessage,
     sendPendingMessage,
     reorderPendingMessage,
+    guidePendingMessage,
     steer,
     interruptAndSend,
   } = useMessageSend({
@@ -633,8 +640,6 @@ export function useMessageInputController(props: MessageInputProps) {
   const [sideTaskConfirmOpen, setSideTaskConfirmOpen] = React.useState(false)
 
   const [cleanedSideTasks, setCleanedSideTasks] = React.useState<CleanedSideTaskEntry[]>([])
-
-  const followUpQueueMode = chatStore((s) => s.followUpQueueMode)
 
   const runtimeInterjection = chatStore((s) => s.runtimeInterjection)
 
@@ -1271,16 +1276,55 @@ export function useMessageInputController(props: MessageInputProps) {
     requestAnimationFrame(() => inputCoreRef.current?.resize())
   }
 
-  const handleInterruptAndRun = React.useCallback(
-    (plan: { readonly stopFirst: boolean; readonly thenRun: string | null }) => {
-      if (!conversationId || !plan.thenRun) return
-      if (plan.stopFirst) onStop()
-      const head = chatStore.getState().interruptAndRun(conversationId)
-      // G-171b:「打断并执行」的补答同样是队列项 → 带 id 落终态台账
-      if (head && head.id === plan.thenRun) answerWithToast(head.text, head.id)
+  const handleQueueGuidePending = (i: number): void => {
+    void guidePendingMessage(i)
+  }
+
+  /**
+   * 侧问队列单条「引导」唯一出口(Qoder 口径,与 RN/小程序共用 planQueuedSteer):
+   * 只把被点的这一条作为中途补充交给当前任务;准入被拒保持队列并出示原因,成功才移出该条。
+   */
+  const handleSideQueueGuide = React.useCallback(
+    async (itemId: string): Promise<void> => {
+      if (!conversationId) return
+      const store = chatStore.getState()
+      const items = store.sideQueueByConversation[conversationId] ?? []
+      const messageId = store.streamingAssistantId
+      const plan = planQueuedSteer(items, itemId, {
+        capability: steerCapabilityOf(store.runtimeInterjection),
+        awaitingApproval,
+        isControlCommand: false,
+        queueChanged: false,
+        hasRunningTurn: Boolean(isStreaming && messageId),
+      })
+      if (plan.action === 'missing') return
+      if (plan.action === 'keep') {
+        toast.warning(tn(plan.copyKey))
+        return
+      }
+      if (!messageId) return
+      try {
+        const result = await steerChatStream({
+          conversationId,
+          messageId,
+          text: plan.item.text,
+        })
+        if (!result.success) {
+          toast.warning(t('steerFailed'))
+          return
+        }
+        store.recordQueueSendOutcome(conversationId, itemId, 'deferred')
+        store.removeQueued(conversationId, itemId)
+        store.appendSteerNotice(messageId, {
+          text: plan.item.text,
+          phase: 'queued',
+          queuedAt: result.data?.queuedAt ?? new Date().toISOString(),
+        })
+      } catch {
+        toast.warning(t('steerFailed'))
+      }
     },
-    // answerWithToast 是 useCallback 稳定引用,列入依赖防闭包读旧 conversationId
-    [conversationId, onStop, answerWithToast, chatStore],
+    [conversationId, awaitingApproval, isStreaming, chatStore, t, tn],
   )
 
   const streamingHint = t('streamingIndicatorHint')
@@ -1366,6 +1410,8 @@ export function useMessageInputController(props: MessageInputProps) {
     removePendingMessage,
     sendPendingMessage,
     reorderPendingMessage,
+    guidePendingMessage,
+    handleQueueGuidePending,
     steer,
     interruptAndSend,
     submitAndDismissLinkPreview,
@@ -1392,7 +1438,6 @@ export function useMessageInputController(props: MessageInputProps) {
     setSideTaskConfirmOpen,
     cleanedSideTasks,
     setCleanedSideTasks,
-    followUpQueueMode,
     runtimeInterjection,
     runtimeSupportsInterjection,
     editQueueDrift,
@@ -1450,7 +1495,7 @@ export function useMessageInputController(props: MessageInputProps) {
     handleCompact,
     handleKeyDown,
     handleQueueRemove,
-    handleInterruptAndRun,
+    handleSideQueueGuide,
     streamingHint,
     effectivePlaceholder,
   }

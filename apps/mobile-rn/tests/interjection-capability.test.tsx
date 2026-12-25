@@ -1,11 +1,9 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-// 队列条收口 RN 回归测试(2026-12-25):底部「打断并执行 / 模式切换」控件已移除
-//
-// 对齐豆包工作、Trae、Qoder:输入框上方的队列条只负责列出排队消息与撤回/编辑/重排,
-// 不再常驻「打断并执行」「队列模式」「插话优先 / 排队优先」这排按钮。
-// 能力位/模式偏好/打断回调仍可作为 props 传入(兼容),但不得再渲染任何可点控件或降级句。
+// 队列条收口 RN 回归测试(2026-12-25):底部「打断并执行 / 模式切换」控件已移除,
+// 新增队列标题与每条独立的「引导」按钮(Qoder 口径:点哪条才把哪条作为中途补充,
+// 不再用全局「插话优先」模式分流);撤回/编辑仍保留,旧兼容 props 传入也不得渲染。
 //
 // 注:react-native mock 把 Pressable 渲染成 <button>;RN mock 的 t() 返回键名,
 // 故断言走文本(键路径)。React DOM 会丢弃 testID,不按 testID 取元素。
@@ -37,11 +35,39 @@ describe('QueueInteractionBar 收口:不再渲染底部打断/模式控件', () 
     }
     expect(container.textContent).not.toContain(DENIED_INTERJECT)
     expect(container.textContent).not.toContain(DEGRADED)
-    // 队列项本身与其撤回/编辑动作仍保留
+    // 队列项本身与其撤回/编辑/引导动作仍保留
     expect(container.textContent).toContain('补一条测试')
+    expect(container.textContent).toContain('ai.pane.queueOps.queueTitle')
+    expect(container.textContent).toContain('ai.pane.queueOps.guide')
     expect(container.textContent).toContain('ai.pane.queueOps.undo')
     expect(container.textContent).toContain('ai.pane.queueOps.edit')
   }
+
+  it('③ 传 true ⇒ 引导按钮逐条独立:点击只上抛被点条目的 id,旧打断/模式仍不渲染', () => {
+    const onInterruptAndRun = vi.fn()
+    const onModeChange = vi.fn()
+    const onGuide = vi.fn()
+    const { container } = render(
+      <QueueInteractionBar
+        items={items}
+        streaming={true}
+        mode="steer"
+        runtimeSupportsInterjection={true}
+        onInterruptAndRun={onInterruptAndRun}
+        onModeChange={onModeChange}
+        onGuide={onGuide}
+      />,
+    )
+    assertClean(container)
+    const guide = Array.from(container.querySelectorAll('button')).find((btn) =>
+      btn.textContent?.includes('ai.pane.queueOps.guide'),
+    )
+    expect(guide).toBeTruthy()
+    guide!.click()
+    expect(onGuide).toHaveBeenCalledWith('sq-1')
+    expect(onInterruptAndRun).not.toHaveBeenCalled()
+    expect(onModeChange).not.toHaveBeenCalled()
+  })
 
   it('① 不传 runtimeSupportsInterjection(声明缺失)⇒ 不出现打断/模式控件与降级句', () => {
     const onInterruptAndRun = vi.fn()
