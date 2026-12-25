@@ -5445,6 +5445,58 @@ def _word_comments_out(doc: Any) -> list[dict[str, Any]]:
     return output
 
 
+def _word_external_hyperlink_elements(doc: Any) -> list[Any]:
+    """按文档顺序返回正文中带外部关系的外部超链接元素。"""
+    from docx.oxml.ns import qn
+
+    elements: list[Any] = []
+    try:
+        for element in doc.element.body.iter(qn("w:hyperlink")):
+            rid = element.get(qn("r:id"))
+            if not rid:
+                continue
+            try:
+                relation = doc.part.rels.get(rid)
+            except Exception:  # noqa: BLE001
+                relation = None
+            if relation is None or not getattr(relation, "is_external", False):
+                continue
+            elements.append(element)
+    except Exception:  # noqa: BLE001
+        return elements
+    return elements
+
+
+def _word_hyperlinks_out(doc: Any) -> list[dict[str, Any]]:
+    """读取 Word 正文外部超链接及其所在非空段落序号。"""
+    from docx.oxml.ns import qn
+
+    body_paragraphs = _word_body_paragraphs(doc)
+    paragraph_index_by_element = {id(para._p): index for index, para in enumerate(body_paragraphs)}
+    output: list[dict[str, Any]] = []
+    for element in _word_external_hyperlink_elements(doc)[:200]:
+        rid = element.get(qn("r:id"))
+        try:
+            relation = doc.part.rels.get(rid)
+            url = _as_text(getattr(relation, "target_ref", "") or "")
+        except Exception:  # noqa: BLE001
+            url = ""
+        text = "".join(node.text or "" for node in element.iter(qn("w:t")))
+        parent = element.getparent()
+        while parent is not None and parent.tag != qn("w:p"):
+            parent = parent.getparent()
+        paragraph_index = paragraph_index_by_element.get(id(parent)) if parent is not None else None
+        output.append(
+            {
+                "index": len(output),
+                "text": _as_text(text)[:500],
+                "url": url[:2000],
+                "paragraph_index": paragraph_index,
+            }
+        )
+    return output
+
+
 def _word_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
     from docx import Document
     from docx.enum.section import WD_ORIENT
@@ -5661,6 +5713,7 @@ def _word_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
 
     text_all = "\n".join(p["text"] for p in paragraphs)
     comments_out = _word_comments_out(doc)
+    hyperlinks_out = _word_hyperlinks_out(doc)
     return _ok(
         tool,
         file=str(path),
@@ -5672,6 +5725,8 @@ def _word_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         image_count=len(images_out),
         comments=comments_out,
         comment_count=len(comments_out),
+        hyperlinks=hyperlinks_out,
+        hyperlink_count=len(hyperlinks_out),
         properties=properties_out,
         text=text_all,
         char_count=chars,
@@ -5765,6 +5820,7 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
     comments_added = 0
     comments_deleted = 0
     comments_updated = 0
+    hyperlinks_deleted = 0
 
     def word_image_at(raw_index: Any, operation_index: int) -> tuple[Any | None, dict[str, Any] | None]:
         if raw_index is None:
@@ -8441,6 +8497,37 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             if "initials" in update_fields:
                 target_comment.initials = update_fields["initials"]
             comments_updated += 1
+        elif op == "delete_hyperlink":
+            raw_link_index = raw_op.get("index")
+            if raw_link_index is None or isinstance(raw_link_index, bool):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 缺少整数 index", operation=op_index
+                )
+            try:
+                link_index = int(raw_link_index)
+            except (TypeError, ValueError):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 index 必须是整数", operation=op_index
+                )
+            if isinstance(raw_link_index, float) and raw_link_index != link_index:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 index 必须是整数", operation=op_index
+                )
+            link_elements = _word_external_hyperlink_elements(doc)
+            if link_index < 0 or link_index >= len(link_elements):
+                return _error(
+                    tool,
+                    "INDEX_OUT_OF_RANGE",
+                    f"operations[{op_index}] 的超链接索引 {link_index} 超出范围（当前共 {len(link_elements)} 个）",
+                    operation=op_index,
+                )
+            target_link = link_elements[link_index]
+            link_parent = target_link.getparent()
+            if link_parent is not None:
+                for child in list(target_link):
+                    target_link.addprevious(child)
+                link_parent.remove(target_link)
+            hyperlinks_deleted += 1
         elif op == "set_document_properties":
             property_map = {
                 "title": "title",
@@ -8504,6 +8591,8 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         comments_added=comments_added,
         comments_deleted=comments_deleted,
         comments_updated=comments_updated,
+        hyperlinks_deleted=hyperlinks_deleted,
+        hyperlink_count=len(_word_hyperlinks_out(doc)),
         comment_count=len(list(doc.comments)),
         image_count=len(doc.inline_shapes),
         paragraph_count=len(paragraphs),
@@ -12829,7 +12918,7 @@ def _word_read_tool() -> MCPTool:
     return MCPTool(
         name=WORD_READ_TOOL,
         description=(
-            "读取 Word(.docx) 的段落、样式、表格、批注（id/作者/批注内容/时间/锚定文字）、文档属性（标题/主题/作者/关键词/说明/分类/语言/版本/最后修改人）和正文，内联图片返回宽高与裁剪 crop（四边百分比），以及每节页面设置（纸张、方向、页宽页高、页边距、页眉页脚与链接状态、首页不同开关与首页页眉页脚文本、奇偶页不同开关与偶数页页眉页脚文本、页码格式与起始页码、分栏）；用于按公司模板改合同/报告。"
+            "读取 Word(.docx) 的段落、样式、表格、批注（id/作者/批注内容/时间/锚定文字）、外部超链接列表 hyperlinks（index/text/url/所在非空段落 paragraph_index）、文档属性（标题/主题/作者/关键词/说明/分类/语言/版本/最后修改人）和正文，内联图片返回宽高与裁剪 crop（四边百分比），以及每节页面设置（纸张、方向、页宽页高、页边距、页眉页脚与链接状态、首页不同开关与首页页眉页脚文本、奇偶页不同开关与偶数页页眉页脚文本、页码格式与起始页码、分栏）；用于按公司模板改合同/报告。"
             "只读，不需要审批；不处理 .doc 旧格式。"
         ),
         input_schema={
@@ -12852,7 +12941,7 @@ def _word_edit_tool() -> MCPTool:
             "原地编辑已有 Word(.docx)：先 word_read 看清非空段落 index 与表格索引，再用 operations 批次修改。"
             "支持 replace_paragraph / insert_paragraph / delete_paragraph / append_paragraph / "
             "replace_text（按原文批量替换，scope 可选 all/body/tables）/ add_table（末尾追加带表头表格）/ delete_table（按 table 索引删除整张表格）/ "
-            "add_hyperlink（添加外部链接：url 支持 http/https/mailto，text 可自定义链接文字，index 指定追加到非空段落末尾，缺省新建段落）/ "
+            "add_hyperlink（添加外部链接：url 支持 http/https/mailto，text 可自定义链接文字，index 指定追加到非空段落末尾，缺省新建段落）/ delete_hyperlink（按 word_read 返回的超链接 index 移除链接并保留显示文字）/ "
             "set_paragraph_style（style 段落样式名如 Heading 1/Title/Quote/List Bullet，bold/italic/underline/font_size/font_color/font_name/align，以及段落格式 line_spacing/space_before/space_after/first_line_indent/left_indent/keep_with_next/page_break_before）/ "
             "add_image（插入本地 PNG/JPG：image_path、width/height 厘米 0.5-30、align、caption 图注、index 指定插在非空段落前，缺省追加末尾）/ "
             "set_image_size（按 index 调整内联图片宽高：width/height 厘米 0.5-30，至少一项；只给一项时等比缩放）/ "
@@ -12885,6 +12974,7 @@ def _word_edit_tool() -> MCPTool:
                         "{op:'replace_text',find:'旧公司名',replace:'新公司名',scope:'all'},"
                         "{op:'add_hyperlink',url:'https://example.com',text:'访问官网'},"
                         "{op:'add_hyperlink',index:0,url:'mailto:service@example.com',text:'联系邮箱'},"
+                        "{op:'delete_hyperlink',index:0},"
                         "{op:'add_table',headers:['项目','金额'],rows:[['课程费','1000']]},"
                         "{op:'delete_table',table:1},"
                         "{op:'set_paragraph_style',index:1,style:'Heading 1',font_size:14,font_color:'1F4E79',align:'center'},"
