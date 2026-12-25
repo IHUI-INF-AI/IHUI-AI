@@ -34,6 +34,9 @@ const MUSTACHE_NORMALIZED_TARGETS = new Set([
 // 由 panel-render 再替换 {{var}}，因此只豁免该前缀，普通 web 双花括号仍按语法错误拦截。
 const RAW_MUSTACHE_KEY_PREFIXES = ['admin.monitorPanels.labels.']
 const SIMPLE_MUSTACHE_RE = /\{\{(\w+)\}\}/g
+// 与 packages/i18n/src/icu.ts 的 hasIcuSyntax 同口径：原生端只有命中 plural/select/number
+// 才会进入 formatIcu，其余花括号（字面 JSON、CLI 示例等）由普通插值路径原样保留，不算 ICU 语法错误。
+const ICU_SYNTAX_RE = /\{\s*[\w$]+\s*,\s*(?:plural|select|selectordinal|number)\b/u
 
 function normalizeMustachePlaceholders(text) {
   return text.replace(SIMPLE_MUSTACHE_RE, '{$1}')
@@ -171,6 +174,7 @@ export async function collectIcuErrors({
         for (const [leafKey, text] of expandStringLeaves(key, value)) {
           if (!text.includes('{') && !text.includes('}')) continue
           scanned++
+          if (MUSTACHE_NORMALIZED_TARGETS.has(t) && !ICU_SYNTAX_RE.test(text)) continue
           const parseText = allowsMustacheTemplate(t, leafKey)
             ? normalizeMustachePlaceholders(text)
             : text
