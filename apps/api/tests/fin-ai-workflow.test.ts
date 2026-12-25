@@ -145,6 +145,7 @@ describe('AI 财税工作流', () => {
       returnStatusCounts: { draft: 0, submitted: 0, approved: 0, rejected: 0, filed: 1 },
     })
     expect(filed.metrics.filedReturnCount).toBe(1)
+    expect(filed.steps.find((s) => s.key === 'submit')?.status).toBe('done')
     expect(filed.steps.find((s) => s.key === 'submit')?.description).toContain('完税凭证')
     expect(filed.insights.join('\n')).toContain('正式报送成功')
   })
