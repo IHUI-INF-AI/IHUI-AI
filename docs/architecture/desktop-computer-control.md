@@ -1046,6 +1046,13 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **测试**:`tests/test_voice_desktop_actions.py` 将原“在途打断必急停”用例升级为两项:①在途短动作 20ms 内收尾时旧计划第二步不再派发、不补急停、缓存清空;②在途动作卡死超过排空上限时仍调用 `stop_desktop_session_after_interrupt`。连同既有 68 项隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_desktop_actions.py` → **70 passed, 1 warning**,四文件 `py_compile` 通过。
 - **边界(如实说明)**:只在当前动作能于 12 秒内自然收尾时实现动作在途改口的无确认接管;动作超过 12 秒或再次被打断时保守回退到既有急停 + 本机确认恢复;不新增工具名、桌面动作、Tauri 命令/权限或第二套动作通道;本批为服务端语音/快判链路改动,无界面变更。
 
+### 8.92 官方 Skydive 对齐第四十一批:持续看屏同一拍遍历多屏(平台独占:Windows 桌面端 Tauri 语音前端)
+
+- **真实缺陷**:第三十六批多屏持续看屏虽覆盖前 4 块屏,但每 2.5 秒一拍只取一块屏并轮转,两块屏时每块屏 5 秒、四块屏时每块屏 10 秒才刷新一次,副屏变化要等到后面的拍才上送。
+- **实现**:`apps/web/src/hooks/use-realtime-voice.ts` 的持续看屏 `tick` 改为每 2.5 秒一拍内在同一拍里按桌面壳回执的显示器总数遍历最多前 4 块屏(复用 `MAX_DESKTOP_WATCH_DISPLAYS` 单一常量与 `nextDesktopWatchDisplayIndex`),每块屏仍走既有 `watch-frame[:序号]` 窄桥、变化帧门控与隐私屏蔽,画面没变不传大图;单屏或旧壳不返回显示器总数时仍只取一帧并跟随前台屏幕;`watchFrameBusyRef` 防重入,取消、急停或连接关闭立即停在当前帧;单块屏取帧失败计入本轮,避免下拍仍卡在同一副屏。
+- **测试**:隔离 Web 切片 `vitest run` 两文件 **23 passed**(`use-realtime-voice.test.ts` 17 项、`desktop-hud-voice.test.ts` 6 项)。新增三屏用例钉住同一拍按 `[undefined, 1, 2]` 取完三块屏且变化帧按屏序号顺序上送;原两块屏轮询用例继续通过。
+- **边界(如实说明)**:仍是 2.5 秒一拍的变化帧采样,不是逐帧视频流;无语音连接时不后台看屏;本机当前只有一块活动显示器,本批未重跑真实双显示器 Tauri 实时 E2E(同拍多屏由隔离单测覆盖,双屏真实取帧与视觉摘要沿用第三十七批真实会话留证);无界面文案变更、未新增 Tauri 命令或第二套截屏通道。
+
 ## 9. 验证
 
 ```powershell
