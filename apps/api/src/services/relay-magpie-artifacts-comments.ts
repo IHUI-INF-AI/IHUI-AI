@@ -71,6 +71,14 @@ export interface ShellRun {
   version?: number
 }
 
+export interface ShellDraft {
+  changes: boolean
+  baseVersion: number
+  agent: string
+  at: string
+  said?: string
+}
+
 export interface ShellThread {
   id: string
   anchor?: ShellAnchor
@@ -83,6 +91,7 @@ export interface ShellThread {
   resolved?: boolean
   comments: ShellComment[]
   run?: ShellRun
+  draft?: ShellDraft
 }
 
 export type CommentErrorCode =
@@ -387,6 +396,25 @@ export async function setCommentThreadRun(
     const current = { ...threads[i]! }
     if (run) current.run = run
     else delete current.run
+    return {
+      threads: threads.map((t, n) => (n === i ? current : t)),
+      result: undefined,
+    }
+  })
+}
+
+/** 写入/清除线程的代理草稿状态（供查看器 changes 抽屉与采用/放弃使用）。 */
+export async function setCommentThreadDraft(
+  id: string,
+  tid: string,
+  draft: ShellDraft | undefined,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<void> {
+  await changeThreads(id, env, (threads) => {
+    const i = threadIndex(threads, tid)
+    const current = { ...threads[i]! }
+    if (draft) current.draft = { ...draft }
+    else delete current.draft
     return {
       threads: threads.map((t, n) => (n === i ? current : t)),
       result: undefined,
