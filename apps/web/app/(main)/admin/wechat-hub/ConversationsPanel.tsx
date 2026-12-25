@@ -9,7 +9,7 @@ import { useTranslations } from 'next-intl'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AudioLines, Loader2, MessageSquare, RefreshCw, Users } from 'lucide-react'
-import { Button, Card, CardContent, TapTarget } from '@ihui/ui-react'
+import { Button, Card, CardContent, TapTarget, UnreadCountBadge } from '@ihui/ui-react'
 
 import type { WechatMessageView } from '@ihui/types'
 import { cn } from '@/lib/utils'
@@ -21,7 +21,10 @@ import { wechatHubApi } from './wechat-hub-api'
 import { formatWechatMonthDayTime } from './format-time'
 import { ErrorState } from '@/components/common/ErrorState'
 
-const MESSAGE_KIND_KEYS: Record<string, 'kindText' | 'kindImage' | 'kindFile' | 'kindVoice' | 'kindVideo'> = {
+const MESSAGE_KIND_KEYS: Record<
+  string,
+  'kindText' | 'kindImage' | 'kindFile' | 'kindVoice' | 'kindVideo'
+> = {
   text: 'kindText',
   image: 'kindImage',
   file: 'kindFile',
@@ -198,7 +201,9 @@ export default function ConversationsPanel({
               <div className="min-w-0">
                 <p className="section-title-sm">{t('listTitle')}</p>
                 <p className="mt-0.5 text-label text-muted-foreground">
-                  {conversationsQuery.isLoading ? t('loading') : t('conversationCount', { count: conversations.length })}
+                  {conversationsQuery.isLoading
+                    ? t('loading')
+                    : t('conversationCount', { count: conversations.length })}
                 </p>
               </div>
               <Button
@@ -286,11 +291,7 @@ export default function ConversationsPanel({
                           {formatWechatMonthDayTime(item.lastMessageAt)}
                         </span>
                       </span>
-                      {item.unreadCount > 0 ? (
-                        <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-md bg-cta px-1.5 text-size-badge font-semibold leading-none tabular-nums text-cta-foreground">
-                          {item.unreadCount > 99 ? '99+' : item.unreadCount}
-                        </span>
-                      ) : null}
+                      <UnreadCountBadge count={item.unreadCount} className="shrink-0" />
                     </TapTarget>
                   )
                 })
@@ -336,11 +337,7 @@ export default function ConversationsPanel({
                       <span className="max-w-[180px] truncate">
                         {item.title || item.platformChatId}
                       </span>
-                      {item.unreadCount > 0 ? (
-                        <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-cta px-1 text-size-badge font-semibold leading-none tabular-nums text-cta-foreground">
-                          {item.unreadCount > 99 ? '99+' : item.unreadCount}
-                        </span>
-                      ) : null}
+                      <UnreadCountBadge count={item.unreadCount} className="shrink-0" />
                     </TapTarget>
                   )
                 })}
