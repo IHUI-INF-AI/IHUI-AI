@@ -9499,6 +9499,151 @@ async def test_excel_chart_position_axes_and_data_labels(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_ppt_picture_crop_read_and_edit(office_dir: Path):
+    from PIL import Image
+    from pptx import Presentation
+    from pptx.util import Inches
+
+    image_path = office_dir / "crop-source.png"
+    Image.new("RGB", (320, 180), (31, 78, 121)).save(image_path)
+    path = office_dir / "picture-crop.pptx"
+    prs = Presentation()
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    slide.shapes.add_picture(str(image_path), Inches(1), Inches(1), Inches(3))
+    textbox = slide.shapes.add_textbox(Inches(5), Inches(1), Inches(2), Inches(0.6))
+    textbox.text_frame.text = "非图片"
+    prs.save(str(path))
+    del prs
+
+    read_initial = await office._ppt_read({"path": str(path)})
+    assert read_initial["ok"] is True, read_initial
+    picture_initial = read_initial["slides"][0]["shapes"][0]
+    assert picture_initial["kind"] == "picture"
+    assert picture_initial["crop"] == {"left": 0.0, "right": 0.0, "top": 0.0, "bottom": 0.0}
+    assert picture_initial["image_width_px"] == 320
+    assert picture_initial["image_height_px"] == 180
+    assert picture_initial["image_format"] == "png"
+
+    cropped = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_picture_crop",
+                    "slide": 0,
+                    "shape": 0,
+                    "crop": {"left": 10, "right": 5, "top": 2, "bottom": 3},
+                }
+            ],
+        }
+    )
+    assert cropped["ok"] is True, cropped
+    assert cropped["applied"] == 1
+    read_after = await office._ppt_read({"path": str(path)})
+    assert read_after["slides"][0]["shapes"][0]["crop"] == {
+        "left": 10.0,
+        "right": 5.0,
+        "top": 2.0,
+        "bottom": 3.0,
+    }
+    reloaded = Presentation(str(path))
+    raw_picture = reloaded.slides[0].shapes[0]
+    assert float(raw_picture.crop_left) == pytest.approx(0.10, abs=1e-6)
+    assert float(raw_picture.crop_right) == pytest.approx(0.05, abs=1e-6)
+    assert float(raw_picture.crop_top) == pytest.approx(0.02, abs=1e-6)
+    assert float(raw_picture.crop_bottom) == pytest.approx(0.03, abs=1e-6)
+    del reloaded
+
+    partial = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [{"op": "set_picture_crop", "slide": 0, "shape": 0, "crop": {"left": 20}}],
+        }
+    )
+    assert partial["ok"] is True, partial
+    read_partial = await office._ppt_read({"path": str(path)})
+    assert read_partial["slides"][0]["shapes"][0]["crop"] == {
+        "left": 20.0,
+        "right": 5.0,
+        "top": 2.0,
+        "bottom": 3.0,
+    }
+
+    reset = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_picture_crop",
+                    "slide": 0,
+                    "shape": 0,
+                    "crop": {"left": 0, "right": 0, "top": 0, "bottom": 0},
+                }
+            ],
+        }
+    )
+    assert reset["ok"] is True, reset
+    read_reset = await office._ppt_read({"path": str(path)})
+    assert read_reset["slides"][0]["shapes"][0]["crop"] == {
+        "left": 0.0,
+        "right": 0.0,
+        "top": 0.0,
+        "bottom": 0.0,
+    }
+
+    before = path.read_bytes()
+    bad_cases = [
+        ({"op": "set_picture_crop", "slide": 0, "shape": 0}, "INVALID_INPUT"),
+        ({"op": "set_picture_crop", "slide": 0, "shape": 0, "crop": "left"}, "INVALID_INPUT"),
+        ({"op": "set_picture_crop", "slide": 0, "shape": 0, "crop": []}, "INVALID_INPUT"),
+        ({"op": "set_picture_crop", "slide": 0, "shape": 0, "crop": {}}, "INVALID_INPUT"),
+        (
+            {"op": "set_picture_crop", "slide": 0, "shape": 0, "crop": {"center": 10}},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_picture_crop", "slide": 0, "shape": 0, "crop": {"left": True}},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_picture_crop", "slide": 0, "shape": 0, "crop": {"left": "abc"}},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_picture_crop", "slide": 0, "shape": 0, "crop": {"left": -1}},
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {"op": "set_picture_crop", "slide": 0, "shape": 0, "crop": {"right": 100}},
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {"op": "set_picture_crop", "slide": 0, "shape": 0, "crop": {"left": 95, "right": 10}},
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {"op": "set_picture_crop", "slide": 0, "shape": 0, "crop": {"top": 60, "bottom": 40}},
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {"op": "set_picture_crop", "slide": 0, "shape": 1, "crop": {"left": 10}},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_picture_crop", "slide": 0, "shape": 0, "crop": {"left": 10}, "left": 20},
+            "INVALID_INPUT",
+        ),
+        ({"op": "set_picture_crop", "slide": 1, "shape": 0, "crop": {"left": 10}}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_picture_crop", "slide": 0, "shape": 2, "crop": {"left": 10}}, "INDEX_OUT_OF_RANGE"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._ppt_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
 async def test_word_section_columns_read_and_edit(office_dir: Path):
     path = office_dir / "section-columns.docx"
     created = await office._word_create(
