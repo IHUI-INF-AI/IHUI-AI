@@ -324,7 +324,7 @@ export function useRealtimeVoice(
       voiceThreadIdRef.current = ''
       audioOutboxRef.current = []
     }
-    reconnectingRef.current = keepCapture
+    reconnectingRef.current = keepReconnectIntent
     if (!keepCapture) stoppedRef.current = true
     voiceQuickUnlistenRef.current?.()
     voiceQuickUnlistenRef.current = null
@@ -347,15 +347,17 @@ export function useRealtimeVoice(
       pendingRef.current = []
       pendingSamplesRef.current = 0
     }
-    stopAllAudio()
+    if (!keepReconnectIntent) {
+      stopAllAudio()
+      speakingRef.current = false
+      setSpeakingText('')
+    }
     volumeRef.current = 0
-    speakingRef.current = false
     loudFramesRef.current = 0
     watchFrameBusyRef.current = false
     watchDisplayCountRef.current = undefined
     watchNextDisplayRef.current = undefined
     setVolume(0)
-    setSpeakingText('')
     setScreenWatch({ enabled: false, focusWindow: '' })
     if (!keepReconnectIntent) {
       setState('idle')
@@ -390,7 +392,9 @@ export function useRealtimeVoice(
     const next = playQueueRef.current.shift()
     if (!next) {
       speakingRef.current = false
-      setState((prev) => (prev === 'speaking' ? 'listening' : prev))
+      setState((prev) =>
+        prev === 'speaking' ? (reconnectingRef.current ? 'connecting' : 'listening') : prev,
+      )
       return
     }
     const startAt = Math.max(ctx.currentTime + 0.02, playHeadRef.current)
@@ -413,7 +417,9 @@ export function useRealtimeVoice(
       if (playQueueRef.current.length > 0) playNext()
       else if (sourcesRef.current.size === 0) {
         speakingRef.current = false
-        setState((prev) => (prev === 'speaking' ? 'listening' : prev))
+        setState((prev) =>
+          prev === 'speaking' ? (reconnectingRef.current ? 'connecting' : 'listening') : prev,
+        )
       }
     }
   }, [])
@@ -422,7 +428,8 @@ export function useRealtimeVoice(
     (ev: VoiceStreamEvent) => {
       switch (ev.type) {
         case 'ready':
-          setState('listening')
+          // 重连时上一轮已缓冲的回复可能还在播,不能让 ready 把 speaking 压回 listening。
+          setState((prev) => (prev === 'speaking' ? prev : 'listening'))
           break
         case 'started':
           if (typeof ev.threadId === 'string' && ev.threadId) voiceThreadIdRef.current = ev.threadId
@@ -642,7 +649,7 @@ export function useRealtimeVoice(
     reconnectAttemptRef.current = 0
     if (streamRef.current && procRef.current) {
       // 重连期间采集未中断:不重复申请麦克风,继续用同一条采集管线。
-      setState('listening')
+      setState(speakingRef.current ? 'speaking' : 'listening')
       return
     }
     // 开麦(失败则退回"仅自测"模式,不强行要求权限)
@@ -697,7 +704,7 @@ export function useRealtimeVoice(
       source.connect(proc)
       proc.connect(ctx.destination)
       procRef.current = proc
-      setState('listening')
+      setState(speakingRef.current ? 'speaking' : 'listening')
       // 音量 10Hz 上报给 UI(逐帧 setState 会让手机在语音时掉帧)
       if (volumeTimerRef.current === null) {
         volumeTimerRef.current = window.setInterval(() => {
@@ -725,7 +732,7 @@ export function useRealtimeVoice(
           : '麦克风不可用,可用「用音频文件测试」验证链路',
       )
       // 连接还在,允许走 feedAudioBlob 自测
-      setState('listening')
+      setState(speakingRef.current ? 'speaking' : 'listening')
     }
   } finally {
         startingRef.current = false
