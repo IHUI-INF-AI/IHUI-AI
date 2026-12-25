@@ -6942,6 +6942,176 @@ async def test_excel_chart_management_and_read(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_excel_chart_position_axes_and_data_labels(office_dir: Path):
+    from openpyxl import load_workbook
+
+    path = office_dir / "excel-chart-position-labels.xlsx"
+    written = await office._excel_write(
+        {
+            "path": str(path),
+            "rows": [["月份", "收入"], ["一月", 120], ["二月", 150]],
+        }
+    )
+    assert written["ok"] is True, written
+
+    added = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "add_chart",
+                    "sheet": "Sheet1",
+                    "chart_type": "column",
+                    "range": "A1:B3",
+                    "title": "月度收入",
+                    "anchor": "E2",
+                    "width": 15,
+                    "height": 9,
+                },
+                {
+                    "op": "add_chart",
+                    "sheet": "Sheet1",
+                    "chart_type": "pie",
+                    "range": "A1:B3",
+                    "title": "收入构成",
+                    "anchor": "E20",
+                    "width": 8,
+                    "height": 8,
+                },
+            ],
+        }
+    )
+    assert added["ok"] is True, added
+    assert added["applied"] == 2
+
+    initial = await office._excel_read({"path": str(path)})
+    initial_charts = initial["sheets"][0]["charts"]
+    assert initial_charts[0]["x_title"] == ""
+    assert initial_charts[0]["y_title"] == ""
+    assert initial_charts[0]["data_labels"]["enabled"] is False
+    assert initial_charts[0]["data_labels"]["position"] == ""
+    assert initial_charts[1]["data_labels"]["enabled"] is False
+
+    updated = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_chart_axis_titles", "sheet": "Sheet1", "index": 0, "x_title": "月份", "y_title": "收入（元）"},
+                {
+                    "op": "set_chart_data_labels",
+                    "sheet": "Sheet1",
+                    "index": 0,
+                    "show": True,
+                    "show_value": True,
+                    "position": "outside_end",
+                },
+                {"op": "set_chart_position", "sheet": "Sheet1", "index": 0, "anchor": "B10", "width": 18, "height": 11},
+                {
+                    "op": "set_chart_data_labels",
+                    "sheet": "Sheet1",
+                    "index": 1,
+                    "show": True,
+                    "show_category_name": True,
+                    "show_percent": True,
+                    "position": "center",
+                },
+                {"op": "set_chart_position", "sheet": "Sheet1", "index": 1, "anchor": "H2"},
+            ],
+        }
+    )
+    assert updated["ok"] is True, updated
+    assert updated["applied"] == 5
+
+    read_updated = await office._excel_read({"path": str(path)})
+    charts = read_updated["sheets"][0]["charts"]
+    first = charts[0]
+    assert first["anchor"] == "B10"
+    assert first["width_cm"] == 18.0
+    assert first["height_cm"] == 11.0
+    assert first["x_title"] == "月份"
+    assert first["y_title"] == "收入（元）"
+    assert first["data_labels"]["enabled"] is True
+    assert first["data_labels"]["show_value"] is True
+    assert first["data_labels"]["show_category_name"] is False
+    assert first["data_labels"]["position"] == "outEnd"
+    second = charts[1]
+    assert second["anchor"] == "H2"
+    assert second["width_cm"] == 8.0
+    assert second["height_cm"] == 8.0
+    assert second["data_labels"]["enabled"] is True
+    assert second["data_labels"]["show_category_name"] is True
+    assert second["data_labels"]["show_percent"] is True
+    assert second["data_labels"]["show_value"] is False
+    assert second["data_labels"]["position"] == "ctr"
+
+    cleared = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_chart_axis_titles", "sheet": "Sheet1", "index": 0, "x_title": "", "y_title": ""},
+                {"op": "set_chart_data_labels", "sheet": "Sheet1", "index": 0, "show": False},
+            ],
+        }
+    )
+    assert cleared["ok"] is True, cleared
+    read_cleared = await office._excel_read({"path": str(path)})
+    first_cleared = read_cleared["sheets"][0]["charts"][0]
+    assert first_cleared["x_title"] == ""
+    assert first_cleared["y_title"] == ""
+    assert first_cleared["data_labels"]["enabled"] is False
+    wb = load_workbook(str(path))
+    assert wb["Sheet1"]._charts[0].dLbls is None
+    wb.close()
+
+    before = path.read_bytes()
+    failed = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_chart_position", "sheet": "Sheet1", "index": 0, "anchor": "C3"},
+                {"op": "set_chart_position", "sheet": "Sheet1", "index": 99, "width": 10},
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INDEX_OUT_OF_RANGE"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        ({"op": "set_chart_position", "sheet": "Sheet1", "index": 0}, "INVALID_INPUT"),
+        ({"op": "set_chart_position", "sheet": "Sheet1", "index": 0, "width": True}, "INVALID_INPUT"),
+        ({"op": "set_chart_position", "sheet": "Sheet1", "index": 0, "width": "wide"}, "INVALID_INPUT"),
+        ({"op": "set_chart_position", "sheet": "Sheet1", "index": 0, "width": 1}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_chart_position", "sheet": "Sheet1", "index": 0, "height": 61}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_chart_position", "sheet": "Sheet1", "index": 0, "anchor": "bad"}, "INVALID_INPUT"),
+        ({"op": "set_chart_position", "sheet": "Sheet1", "index": 0, "anchor": ""}, "INVALID_INPUT"),
+        ({"op": "set_chart_axis_titles", "sheet": "Sheet1", "index": 0}, "INVALID_INPUT"),
+        ({"op": "set_chart_axis_titles", "sheet": "Sheet1", "index": 0, "x_title": "轴" * 201}, "INVALID_INPUT"),
+        ({"op": "set_chart_axis_titles", "sheet": "Sheet1", "index": 1, "x_title": "饼图无轴"}, "INVALID_INPUT"),
+        ({"op": "set_chart_axis_titles", "sheet": "Sheet1", "index": 99, "x_title": "越界"}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_chart_data_labels", "sheet": "Sheet1", "index": 0}, "INVALID_INPUT"),
+        ({"op": "set_chart_data_labels", "sheet": "Sheet1", "index": 0, "show": "yes"}, "INVALID_INPUT"),
+        (
+            {"op": "set_chart_data_labels", "sheet": "Sheet1", "index": 0, "show": True, "show_value": "yes"},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_chart_data_labels", "sheet": "Sheet1", "index": 0, "show": True, "position": "diagonal"},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_chart_data_labels", "sheet": "Sheet1", "index": 0, "show": False, "position": "center"},
+            "INVALID_INPUT",
+        ),
+        ({"op": "set_chart_data_labels", "sheet": "Sheet1", "index": 99, "show": True}, "INDEX_OUT_OF_RANGE"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._excel_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
 async def test_path_outside_workspace_and_bad_extension_denied(office_dir: Path):
     outside = Path("C:/Windows/win.ini")
     denied = await office._excel_read({"path": str(outside)})
