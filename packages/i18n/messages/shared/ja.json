@@ -3450,6 +3450,10 @@
         "restoreAction": "復元"
       }
     }
+,
+    "adminDataMonitor": {
+      "hotPagesTop5": "人気ページ Top 5"
+    }
   },
   "circles": {
     "post": {

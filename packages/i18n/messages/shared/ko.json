@@ -3450,6 +3450,10 @@
         "restoreAction": "복원"
       }
     }
+,
+    "adminDataMonitor": {
+      "hotPagesTop5": "인기 페이지 Top 5"
+    }
   },
   "circles": {
     "post": {

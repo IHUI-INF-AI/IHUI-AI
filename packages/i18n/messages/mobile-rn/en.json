@@ -2806,6 +2806,8 @@
     "totalEvents": "Total events",
     "totalTokens": "Total tokens",
     "totalCost": "Total cost"
+,
+    "recent": "Recently viewed"
   },
   "modelsEval": {
     "title": "Model evaluation"

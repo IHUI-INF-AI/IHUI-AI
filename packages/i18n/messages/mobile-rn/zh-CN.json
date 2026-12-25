@@ -2806,6 +2806,8 @@
     "totalEvents": "事件总数",
     "totalTokens": "总 Token",
     "totalCost": "总成本"
+,
+    "recent": "最近查看"
   },
   "modelsEval": {
     "title": "模型评测"
