@@ -19,6 +19,7 @@ const hoisted = vi.hoisted(() => ({
   pipeLines: [] as string[][],
   responseTexts: [] as string[],
   toolResult: { ok: true, content: [{ type: 'text', text: 'done' }] },
+  pipeHook: null as null | (() => void),
 }))
 
 vi.mock('../../config/index.js', () => ({
@@ -33,6 +34,7 @@ vi.mock('../relay-upstream-forwarder.js', () => ({
     return hoisted.forwardResults.shift() ?? null
   }),
   pipeChannelStream: vi.fn(async (_resp: unknown, opts: { writeLine: (line: string) => void }) => {
+    hoisted.pipeHook?.()
     const lines = hoisted.pipeLines.shift() ?? []
     // 与真实 pipeChannelStream 一致:上游 [DONE] 一律吞掉,由调用方统一收尾。
     for (const line of lines) {
@@ -113,6 +115,7 @@ beforeEach(() => {
   hoisted.forwardArgs = []
   hoisted.pipeLines = []
   hoisted.responseTexts = []
+  hoisted.pipeHook = null
 })
 
 describe('streamPoolChat', () => {
@@ -336,6 +339,56 @@ describe('streamPoolChat', () => {
     expect(errors).toHaveLength(1)
     expect(errors[0]?.code).toBe('POOL_NO_CAPACITY')
     expect(chunks.filter((c) => c.includes('[DONE]'))).toHaveLength(0)
+  })
+
+  it('号池流引导:首轮结束前入队,正文流完后续轮注入并在同流回发 steer(injected)', async () => {
+    const { getSseStateStore } = await import('../../utils/sse-state-store.js')
+    hoisted.forwardResults = [
+      { ok: true, response: new Response(''), channel: { providerCode: 'workbuddy' } },
+      { ok: true, response: new Response(''), channel: { providerCode: 'workbuddy' } },
+    ]
+    hoisted.pipeLines = [
+      ['data: {"choices":[{"delta":{"content":"第一段"}}]}\n\n'],
+      ['data: {"choices":[{"delta":{"content":"第二段"}}]}\n\n'],
+    ]
+    hoisted.responseTexts = ['第一段', '第二段']
+    let hooked = false
+    hoisted.pipeHook = () => {
+      if (hooked) return
+      hooked = true
+      void getSseStateStore().enqueuePoolSteer('c-1:m-1', {
+        queuedAt: '2026-12-25T08:00:00.000Z',
+        text: '重点简短一点',
+        kind: 'guide',
+      })
+    }
+    const { reply, chunks } = makeReply()
+    await streamPoolChat(request, reply, {
+      model: 'workbuddy/hy4flash-free',
+      messages: [{ role: 'user', content: '原问题' }],
+      steerReplayKey: 'c-1:m-1',
+      steerMessageId: 'm-1',
+    })
+    expect(hoisted.forwardArgs).toHaveLength(2)
+    const secondMessages = (hoisted.forwardArgs[1]?.messages ?? []) as Array<
+      Record<string, unknown>
+    >
+    expect(secondMessages.map((m) => m.role)).toEqual(['user', 'assistant', 'user'])
+    expect(secondMessages[1]?.content).toBe('第一段')
+    expect(secondMessages[2]?.content).toBe('重点简短一点')
+    const steers = frame(chunks, 'steer')
+    expect(steers).toHaveLength(1)
+    expect(steers[0]).toMatchObject({
+      phase: 'injected',
+      kind: 'guide',
+      text: '重点简短一点',
+      messageId: 'm-1',
+    })
+    expect(chunks.join('')).toContain('第二段')
+    expect(chunks.filter((c) => c.includes('[DONE]'))).toHaveLength(1)
+    // 收尾后会话元数据与队列必须清理干净
+    expect(await getSseStateStore().fetchSessionMeta('c-1:m-1')).toBeNull()
+    expect(await getSseStateStore().drainPoolSteer('c-1:m-1')).toEqual([])
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
