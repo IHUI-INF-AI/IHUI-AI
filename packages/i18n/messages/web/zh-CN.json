@@ -1750,7 +1750,12 @@
       "subtitle": "管理智能体扩展规则与规则参数",
       "title": "Agent 规则管理",
       "total": "共 {total} 条",
-      "updateSuccess": "更新成功"
+      "updateSuccess": "更新成功",
+      "colName": "名称",
+      "colCode": "编码",
+      "colType": "类型",
+      "colPriority": "优先级",
+      "colStatus": "状态"
     },
     "agentTask": {
       "approve": "审批",
@@ -4848,7 +4853,15 @@
       "pending": "待处理",
       "reviewing": "处理中",
       "resolved": "已解决",
-      "closed": "已关闭"
+      "closed": "已关闭",
+      "exportTitle": "标题",
+      "exportContext": "内容",
+      "exportFilePath": "图片",
+      "exportStatus": "状态",
+      "exportFeedback": "反馈",
+      "exportFeedbackPath": "反馈图片",
+      "exportCreator": "创建人",
+      "exportCreatedAt": "创建时间"
     },
     "help": {
       "colActions": "操作",
@@ -11654,7 +11667,15 @@
       "confirmDeleteSelected": "确认删除选中的 {count} 条记录？",
       "delete": "删除",
       "export": "导出",
-      "summary": "共 {total} 条 · {page}/{totalPages}"
+      "summary": "共 {total} 条 · {page}/{totalPages}",
+      "colPostCode": "岗位编码",
+      "colPostName": "岗位名称",
+      "colSort": "排序",
+      "colStatus": "状态",
+      "colRemark": "备注",
+      "colCreatedAt": "创建时间",
+      "statusNormal": "正常",
+      "statusDisabled": "停用"
     },
     "i18nDashboard": {
       "loadFailed": "i18n 数据加载失败:{reason}",
@@ -12448,6 +12469,23 @@
       "failed": "失败",
       "complete": "✅ 会话执行完成",
       "error": "❌ 执行失败: {content}"
+    },
+    "ordersTable": {
+      "orderNo": "订单号",
+      "user": "用户",
+      "product": "商品",
+      "amount": "金额",
+      "commission": "佣金",
+      "status": "状态",
+      "time": "时间",
+      "empty": "暂无分销订单",
+      "stPending": "待结算",
+      "stPaid": "已支付",
+      "stSettled": "已结算",
+      "stApproved": "已通过",
+      "stCancelled": "已取消",
+      "stRejected": "已拒绝",
+      "stRefunded": "已退款"
     }
   },
   "connectors": {

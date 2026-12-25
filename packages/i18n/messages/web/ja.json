@@ -1479,7 +1479,12 @@
       "subtitle": "エージェントの拡張ルールとパラメータを管理",
       "title": "Agentルール",
       "total": "{total}",
-      "updateSuccess": "更新しました"
+      "updateSuccess": "更新しました",
+      "colName": "名前",
+      "colCode": "コード",
+      "colType": "種類",
+      "colPriority": "優先度",
+      "colStatus": "状態"
     },
     "agentTask": {
       "approve": "承認",
@@ -4577,7 +4582,15 @@
       "pending": "未対応",
       "reviewing": "対応中",
       "resolved": "解決済み",
-      "closed": "クローズ"
+      "closed": "クローズ",
+      "exportTitle": "タイトル",
+      "exportContext": "内容",
+      "exportFilePath": "画像",
+      "exportStatus": "状態",
+      "exportFeedback": "フィードバック",
+      "exportFeedbackPath": "フィードバック画像",
+      "exportCreator": "作成者",
+      "exportCreatedAt": "作成日時"
     },
     "help": {
       "colActions": "操作",
@@ -11684,7 +11697,15 @@
       "confirmDeleteSelected": "選択した {count} 件を削除しますか?",
       "delete": "削除",
       "export": "エクスポート",
-      "summary": "全 {total} 件 · {page}/{totalPages}"
+      "summary": "全 {total} 件 · {page}/{totalPages}",
+      "colPostCode": "職位コード",
+      "colPostName": "職位名",
+      "colSort": "並び順",
+      "colStatus": "状態",
+      "colRemark": "備考",
+      "colCreatedAt": "作成日時",
+      "statusNormal": "有効",
+      "statusDisabled": "無効"
     },
     "i18nDashboard": {
       "loadFailed": "i18n データの読み込みに失敗しました: {reason}",
@@ -12478,6 +12499,23 @@
       "failed": "失敗",
       "complete": "✅ セッション完了",
       "error": "❌ 実行失敗: {content}"
+    },
+    "ordersTable": {
+      "orderNo": "注文番号",
+      "user": "ユーザー",
+      "product": "商品",
+      "amount": "金額",
+      "commission": "報酬",
+      "status": "状態",
+      "time": "時間",
+      "empty": "紹介注文はまだありません",
+      "stPending": "精算待ち",
+      "stPaid": "支払済み",
+      "stSettled": "精算済み",
+      "stApproved": "承認済み",
+      "stCancelled": "キャンセル済み",
+      "stRejected": "却下済み",
+      "stRefunded": "返金済み"
     }
   },
   "connectors": {

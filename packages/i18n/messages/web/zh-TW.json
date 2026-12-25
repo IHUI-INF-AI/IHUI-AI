@@ -1750,7 +1750,12 @@
       "subtitle": "管理智能體擴展規則與規則參數",
       "title": "Agent 規則管理",
       "total": "共 {total} 條",
-      "updateSuccess": "更新成功"
+      "updateSuccess": "更新成功",
+      "colName": "名稱",
+      "colCode": "編碼",
+      "colType": "類型",
+      "colPriority": "優先級",
+      "colStatus": "狀態"
     },
     "agentTask": {
       "approve": "審批",
@@ -4848,7 +4853,15 @@
       "pending": "待處理",
       "reviewing": "處理中",
       "resolved": "已解決",
-      "closed": "已關閉"
+      "closed": "已關閉",
+      "exportTitle": "標題",
+      "exportContext": "內容",
+      "exportFilePath": "圖片",
+      "exportStatus": "狀態",
+      "exportFeedback": "回饋",
+      "exportFeedbackPath": "回饋圖片",
+      "exportCreator": "建立人",
+      "exportCreatedAt": "建立時間"
     },
     "help": {
       "colActions": "操作",
@@ -11654,7 +11667,15 @@
       "confirmDeleteSelected": "確認刪除選取的 {count} 筆記錄？",
       "delete": "刪除",
       "export": "匯出",
-      "summary": "共 {total} 筆 · {page}/{totalPages}"
+      "summary": "共 {total} 筆 · {page}/{totalPages}",
+      "colPostCode": "崗位編碼",
+      "colPostName": "崗位名稱",
+      "colSort": "排序",
+      "colStatus": "狀態",
+      "colRemark": "備註",
+      "colCreatedAt": "建立時間",
+      "statusNormal": "正常",
+      "statusDisabled": "停用"
     },
     "i18nDashboard": {
       "loadFailed": "i18n 資料載入失敗:{reason}",
@@ -12448,6 +12469,23 @@
       "failed": "失敗",
       "complete": "✅ 工作階段執行完成",
       "error": "❌ 執行失敗: {content}"
+    },
+    "ordersTable": {
+      "orderNo": "訂單號",
+      "user": "使用者",
+      "product": "商品",
+      "amount": "金額",
+      "commission": "佣金",
+      "status": "狀態",
+      "time": "時間",
+      "empty": "暫無分銷訂單",
+      "stPending": "待結算",
+      "stPaid": "已支付",
+      "stSettled": "已結算",
+      "stApproved": "已通過",
+      "stCancelled": "已取消",
+      "stRejected": "已拒絕",
+      "stRefunded": "已退款"
     }
   },
   "connectors": {
