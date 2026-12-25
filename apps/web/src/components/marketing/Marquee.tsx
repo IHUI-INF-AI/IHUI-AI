@@ -161,7 +161,7 @@ export function Marquee({ items }: MarqueeProps) {
       <Link
         href="/news/announcements"
         aria-label={t('viewAll')}
-        className="flex shrink-0 items-center gap-1.5 rounded-md bg-primary px-2 py-1 text-label font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
+        className="flex shrink-0 items-center gap-1.5 rounded-md bg-cta px-2 py-1 text-label font-semibold text-cta-foreground transition-colors hover:bg-cta/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
       >
         <Megaphone className="h-3.5 w-3.5" aria-hidden="true" />
         {t('label')}

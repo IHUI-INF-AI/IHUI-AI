@@ -312,6 +312,7 @@ function analyzeText(text, file = '') {
       return isWhiteColorText(e.text)
     }
     const text = e.getText(sf)
+    if (ts.isIdentifier(e) && text === 'QR_SURFACE_COLOR') return true
     return /\brnCssLight\.(?:surfaceLight|card)\b|\brnLightTokens\.surface\.light\b|\brnLightTokens\.surfaceLight\b/.test(
       text,
     )

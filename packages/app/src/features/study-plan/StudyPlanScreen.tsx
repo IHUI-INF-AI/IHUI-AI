@@ -9,6 +9,7 @@ import {
   rnSpacingFor,
   rnType,
   rnRadiusFor,
+  rnControlHeight,
 } from '@ihui/design-tokens'
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 
@@ -226,8 +227,14 @@ export function StudyPlanScreen({
         onRequestClose={() => addPlanModal?.onCancel()}
       >
         {addPlanModal ? (
-          <Pressable style={styles.modalOverlay} onPress={addPlanModal.onCancel}>
-            <Pressable style={styles.modalCard} onPress={(event) => event.stopPropagation()}>
+          <View style={styles.modalOverlay}>
+            <Pressable
+              style={StyleSheet.absoluteFill}
+              accessibilityRole="button"
+              accessibilityLabel={t('common.close')}
+              onPress={addPlanModal.onCancel}
+            />
+            <View style={styles.modalCard}>
               <Text style={styles.modalTitle}>{addPlanModal.title}</Text>
               <Input
                 value={addPlanModal.titleValue}
@@ -262,8 +269,8 @@ export function StudyPlanScreen({
                   {addPlanModal.confirmLabel}
                 </Button>
               </View>
-            </Pressable>
-          </Pressable>
+            </View>
+          </View>
         ) : null}
       </AppModal>
     </PageShell>
@@ -363,7 +370,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     footerAction: {
       alignSelf: 'stretch',
-      height: 50,
+      height: rnControlHeight.touch,
       justifyContent: 'center',
       alignItems: 'center',
     },
@@ -388,7 +395,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
       marginBottom: rnSpacing.xs,
     },
-    modalInput: { height: 48 },
+    modalInput: { height: rnControlHeight.touch },
     modalActions: {
       flexDirection: 'row',
       gap: rnSpacing['sm-loose'],

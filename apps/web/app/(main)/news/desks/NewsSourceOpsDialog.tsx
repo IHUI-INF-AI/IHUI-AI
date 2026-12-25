@@ -308,7 +308,7 @@ export function NewsSourceOpsDialog({
                   type="button"
                   onClick={handleIngest}
                   disabled={busy !== ''}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-caption font-medium text-primary-foreground disabled:opacity-60"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md bg-cta px-3 text-caption font-medium text-cta-foreground disabled:opacity-60"
                 >
                   <RefreshCw
                     className={cn('h-3.5 w-3.5', busy === 'ingest' && 'animate-spin')}
@@ -444,7 +444,7 @@ export function NewsSourceOpsDialog({
                 type="button"
                 onClick={handleAdd}
                 disabled={!newName.trim() || !newUrl.trim() || busy !== ''}
-                className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-caption font-medium text-primary-foreground disabled:opacity-50"
+                className="inline-flex h-8 items-center gap-1.5 rounded-md bg-cta px-3 text-caption font-medium text-cta-foreground disabled:opacity-50"
               >
                 {busy === 'add' ? t('saving') : t('saveSource')}
               </button>

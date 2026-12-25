@@ -25,8 +25,8 @@ import {
   rnType,
   FONT_WEIGHTS,
   rnRadiusFor,
-  rnCssLight,
 } from '@ihui/design-tokens'
+import { QR_SURFACE_COLOR } from '../_shared/qr-surface'
 import { formatPrice } from '@ihui/shared/utils'
 import { moneyNumberFormatMoney, moneyNumberFormatMoneyCount } from '@ihui/shared/ui'
 import { MoneyNumberText } from '../../components/MoneyNumberText'
@@ -569,7 +569,7 @@ function createStyles(tk: AppThemeTokens) {
       height: 180,
       padding: rnSpacing.xs,
       borderRadius: rnRadiusFor.panel,
-      backgroundColor: rnCssLight.surfaceLight,
+      backgroundColor: QR_SURFACE_COLOR,
     },
     qrPlaceholder: {
       fontSize: rnType.caption.size,

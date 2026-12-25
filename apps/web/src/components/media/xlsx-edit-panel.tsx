@@ -4848,7 +4848,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                               <button
                                 type="button"
                                 onClick={() => applyColumnFilter(col)}
-                                className="rounded-md bg-primary px-2 py-0.5 text-size-badge text-primary-foreground hover:opacity-90"
+                                className="rounded-md bg-cta px-2 py-0.5 text-size-badge text-cta-foreground hover:opacity-90"
                               >
                                 {t('confirm')}
                               </button>

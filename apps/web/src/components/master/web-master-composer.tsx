@@ -371,7 +371,7 @@ export function WebMasterComposer({
                 data-stream-slot={MASTER_COMPOSER_STREAM_SLOTS[0]}
                 aria-label={t('stop')}
                 onClick={() => onStop?.()}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-foreground transition hover:opacity-90"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-cta text-cta-foreground transition hover:opacity-90"
               >
                 <Square className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -382,7 +382,7 @@ export function WebMasterComposer({
                 aria-label={t('send')}
                 disabled={!canSubmit}
                 onClick={submit}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-foreground transition hover:opacity-90 disabled:opacity-40"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-cta text-cta-foreground transition hover:opacity-90 disabled:opacity-40"
               >
                 <ArrowUp className="h-4 w-4" aria-hidden="true" />
               </button>

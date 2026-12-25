@@ -2767,6 +2767,7 @@ const styles = StyleSheet.create({
     width: 24,
     height: 24,
     borderRadius: rnRadius.md,
+    // r3-cta-exempt: 头像编辑角标为纯图标砖，图标前景使用 ctaForeground，非文字容器 until 2027-02-23
     backgroundColor: tokens.brand.cta,
     alignItems: 'center',
     justifyContent: 'center',

@@ -190,7 +190,7 @@ export default function H5SharePage(): React.JSX.Element {
                   ) : null}
 
                   <div className="flex justify-end">
-                    <div className="max-w-[85%] rounded-2xl bg-primary px-3.5 py-2 text-body text-primary-foreground">
+                    <div className="max-w-[85%] rounded-2xl bg-cta px-3.5 py-2 text-body text-cta-foreground">
                       {data.question}
                     </div>
                   </div>
