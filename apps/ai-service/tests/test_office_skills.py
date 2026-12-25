@@ -6510,6 +6510,239 @@ async def test_ppt_chart_management_and_read(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_excel_tables_create_style_delete_and_read(office_dir: Path):
+    from openpyxl import load_workbook
+
+    path = office_dir / "excel-tables.xlsx"
+    written = await office._excel_write(
+        {
+            "path": str(path),
+            "rows": [["名称", "金额", "状态"], ["课程", 100, "完成"], ["资料", 50, "待办"]],
+        }
+    )
+    assert written["ok"] is True, written
+
+    created = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "create_table",
+                    "sheet": "Sheet1",
+                    "range": "A1:C3",
+                    "name": "SalesTable",
+                    "style": "TableStyleMedium9",
+                    "show_row_stripes": True,
+                    "show_column_stripes": False,
+                    "show_first_column": True,
+                    "show_last_column": False,
+                },
+                {
+                    "op": "set_range",
+                    "sheet": "Sheet1",
+                    "range": "E1:F2",
+                    "values": [["代码", "值"], ["A", 1]],
+                },
+                {"op": "create_table", "sheet": "Sheet1", "range": "E1:F2", "style": "none"},
+                {"op": "set_range", "sheet": "Sheet1", "range": "H1:I2", "values": [["编号", "名称"], [1, "甲"]]},
+                {"op": "set_range", "sheet": "Sheet1", "range": "J1:K2", "values": [["同名", "同名"], ["a", "b"]]},
+                {"op": "set_range", "sheet": "Sheet1", "range": "M1:N2", "values": [["合并", None], ["x", "y"]]},
+                {"op": "merge_cells", "sheet": "Sheet1", "range": "M1:N1"},
+                {"op": "set_range", "sheet": "Sheet1", "range": "O1:P2", "values": [["列一", "列二"], [1, 2]]},
+            ],
+        }
+    )
+    assert created["ok"] is True, created
+    assert created["applied"] == 8
+    wb = load_workbook(str(path))
+    ws = wb["Sheet1"]
+    assert set(ws.tables.keys()) == {"SalesTable", "Table1"}
+    sales_table = ws.tables["SalesTable"]
+    assert sales_table.ref == "A1:C3"
+    assert sales_table.tableStyleInfo.name == "TableStyleMedium9"
+    assert sales_table.tableStyleInfo.showRowStripes is True
+    assert sales_table.tableStyleInfo.showColumnStripes is False
+    assert sales_table.tableStyleInfo.showFirstColumn is True
+    assert sales_table.tableStyleInfo.showLastColumn is False
+    assert ws.tables["Table1"].ref == "E1:F2"
+    assert ws.tables["Table1"].tableStyleInfo is None
+    wb.close()
+
+    read = await office._excel_read({"path": str(path)})
+    assert read["ok"] is True, read
+    tables = read["sheets"][0]["tables"]
+    assert [table["name"] for table in tables] == ["SalesTable", "Table1"]
+    sales_read = tables[0]
+    assert sales_read["range"] == "A1:C3"
+    assert sales_read["style"] == "TableStyleMedium9"
+    assert sales_read["show_row_stripes"] is True
+    assert sales_read["show_column_stripes"] is False
+    assert sales_read["show_first_column"] is True
+    assert sales_read["show_last_column"] is False
+    assert sales_read["header_row_count"] == 1
+    assert sales_read["totals_row_count"] == 0
+    assert tables[1]["style"] == ""
+    assert tables[1]["show_row_stripes"] is False
+
+    read_no_formulas = await office._excel_read({"path": str(path), "include_formulas": False})
+    assert read_no_formulas["ok"] is True
+    assert [table["name"] for table in read_no_formulas["sheets"][0]["tables"]] == ["SalesTable", "Table1"]
+    assert read_no_formulas["sheets"][0]["tables"][0]["style"] == "TableStyleMedium9"
+
+    styled = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_table_style",
+                    "sheet": "Sheet1",
+                    "name": "SalesTable",
+                    "style": "TableStyleDark11",
+                    "show_row_stripes": False,
+                    "show_last_column": True,
+                },
+                {
+                    "op": "set_table_style",
+                    "name": "Table1",
+                    "style": "TableStyleLight1",
+                    "show_column_stripes": True,
+                },
+            ],
+        }
+    )
+    assert styled["ok"] is True, styled
+    wb = load_workbook(str(path))
+    ws = wb["Sheet1"]
+    sales_style = ws.tables["SalesTable"].tableStyleInfo
+    assert sales_style.name == "TableStyleDark11"
+    assert sales_style.showRowStripes is False
+    assert sales_style.showLastColumn is True
+    assert sales_style.showFirstColumn is True
+    assert sales_style.showColumnStripes is False
+    first_style = ws.tables["Table1"].tableStyleInfo
+    assert first_style.name == "TableStyleLight1"
+    assert first_style.showColumnStripes is True
+    assert first_style.showRowStripes is False
+    wb.close()
+
+    flags_only = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_table_style", "name": "SalesTable", "show_column_stripes": True},
+            ],
+        }
+    )
+    assert flags_only["ok"] is True, flags_only
+    wb = load_workbook(str(path))
+    sales_style = wb["Sheet1"].tables["SalesTable"].tableStyleInfo
+    assert sales_style.name == "TableStyleDark11"
+    assert sales_style.showColumnStripes is True
+    assert sales_style.showRowStripes is False
+    wb.close()
+
+    cleared = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [{"op": "set_table_style", "name": "Table1", "style": "none"}],
+        }
+    )
+    assert cleared["ok"] is True, cleared
+    wb = load_workbook(str(path))
+    assert wb["Sheet1"].tables["Table1"].tableStyleInfo is None
+    wb.close()
+
+    deleted = await office._excel_edit(
+        {"path": str(path), "operations": [{"op": "delete_table", "sheet": "Sheet1", "name": "Table1"}]}
+    )
+    assert deleted["ok"] is True, deleted
+    read_after_delete = await office._excel_read({"path": str(path)})
+    assert [table["name"] for table in read_after_delete["sheets"][0]["tables"]] == ["SalesTable"]
+
+    default_named = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "create_table", "sheet": "Sheet1", "range": "H1:I2"},
+            ],
+        }
+    )
+    assert default_named["ok"] is True, default_named
+    wb = load_workbook(str(path))
+    assert "Table1" in wb["Sheet1"].tables
+    assert "Table2" not in wb["Sheet1"].tables
+    wb.close()
+
+    second_default = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "delete_table", "name": "SalesTable"},
+                {"op": "create_table", "sheet": "Sheet1", "range": "A1:C3"},
+            ],
+        }
+    )
+    assert second_default["ok"] is True, second_default
+    wb = load_workbook(str(path))
+    assert set(wb["Sheet1"].tables.keys()) == {"Table1", "Table2"}
+    wb.close()
+
+    before = path.read_bytes()
+    failed = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_table_style", "name": "Table1", "style": "TableStyleLight2"},
+                {"op": "create_table", "sheet": "Sheet1", "range": "B2:D4", "name": "OverlapTable"},
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "TABLE_EXISTS"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        ({"op": "create_table", "sheet": "Sheet1"}, "INVALID_INPUT"),
+        ({"op": "create_table", "sheet": "Sheet1", "range": "A1:C1"}, "INVALID_INPUT"),
+        ({"op": "create_table", "sheet": "Sheet1", "range": "C3:A1"}, "INVALID_RANGE"),
+        ({"op": "create_table", "sheet": "Sheet1", "range": "bad"}, "INVALID_RANGE"),
+        ({"op": "create_table", "sheet": "Sheet1", "range": "G5:I6"}, "INVALID_RANGE"),
+        ({"op": "create_table", "sheet": "Sheet1", "range": "J1:K2"}, "INVALID_RANGE"),
+        ({"op": "create_table", "sheet": "Sheet1", "range": "M1:N2"}, "INVALID_RANGE"),
+        ({"op": "create_table", "sheet": "Sheet1", "range": "B2:D4", "name": "Overlap2"}, "TABLE_EXISTS"),
+        ({"op": "create_table", "sheet": "Sheet1", "range": "A1:C3", "name": "table1"}, "TABLE_EXISTS"),
+        ({"op": "create_table", "sheet": "Sheet1", "range": "G1:I2", "name": "1bad"}, "INVALID_INPUT"),
+        ({"op": "create_table", "sheet": "Sheet1", "range": "G1:I2", "name": "A1"}, "INVALID_INPUT"),
+        ({"op": "create_table", "sheet": "Sheet1", "range": "G1:I2", "name": "bad name"}, "INVALID_INPUT"),
+        ({"op": "create_table", "sheet": "Sheet1", "range": "G1:I2", "name": "x" * 65}, "INVALID_INPUT"),
+        (
+            {"op": "create_table", "sheet": "Sheet1", "range": "O1:P2", "style": "TableStyleSuper1"},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "create_table", "sheet": "Sheet1", "range": "O1:P2", "show_row_stripes": "yes"},
+            "INVALID_INPUT",
+        ),
+        ({"op": "delete_table", "sheet": "Sheet1"}, "INVALID_INPUT"),
+        ({"op": "delete_table", "name": "NoSuchTable"}, "TABLE_NOT_FOUND"),
+        ({"op": "delete_table", "sheet": "Sheet1", "name": "NoSuchTable"}, "TABLE_NOT_FOUND"),
+        ({"op": "set_table_style", "sheet": "Sheet1"}, "INVALID_INPUT"),
+        ({"op": "set_table_style", "name": "NoSuchTable", "style": "TableStyleLight1"}, "TABLE_NOT_FOUND"),
+        ({"op": "set_table_style", "name": "Table1"}, "INVALID_INPUT"),
+        ({"op": "set_table_style", "name": "Table1", "style": "TableStyleSuper1"}, "INVALID_INPUT"),
+        (
+            {"op": "set_table_style", "name": "Table1", "style": "none", "show_row_stripes": True},
+            "INVALID_INPUT",
+        ),
+        ({"op": "set_table_style", "name": "Table1", "show_row_stripes": "yes"}, "INVALID_INPUT"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._excel_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
 async def test_path_outside_workspace_and_bad_extension_denied(office_dir: Path):
     outside = Path("C:/Windows/win.ini")
     denied = await office._excel_read({"path": str(outside)})
