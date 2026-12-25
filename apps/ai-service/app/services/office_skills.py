@@ -1254,7 +1254,81 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(raw_op, dict):
             return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 不是对象")
         op = _as_text(raw_op.get("op")).strip().lower()
-        if op == "set_cell":
+        if op == "set_workbook_protection":
+            from openpyxl.workbook.protection import WorkbookProtection
+
+            protected = raw_op.get("protected", True)
+            if not isinstance(protected, bool):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 protected 必须是布尔值", operation=op_index
+                )
+            lock_structure = raw_op.get("lock_structure", True)
+            lock_windows = raw_op.get("lock_windows", False)
+            if not isinstance(lock_structure, bool) or not isinstance(lock_windows, bool):
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 lock_structure/lock_windows 必须是布尔值",
+                    operation=op_index,
+                )
+            password = ""
+            if raw_op.get("password") is not None:
+                raw_password = raw_op.get("password")
+                if not isinstance(raw_password, str):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 password 必须是文本", operation=op_index
+                    )
+                if len(raw_password) > 64:
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 password 不能超过 64 字", operation=op_index
+                    )
+                password = raw_password
+            if not protected:
+                wb.security = WorkbookProtection(lockStructure=False, lockWindows=False)
+            else:
+                protection = WorkbookProtection()
+                protection.lockStructure = lock_structure
+                protection.lockWindows = lock_windows
+                if password:
+                    protection.set_workbook_password(password)
+                wb.security = protection
+        elif op == "set_workbook_properties":
+            property_map = {
+                "title": "title",
+                "subject": "subject",
+                "creator": "creator",
+                "keywords": "keywords",
+                "description": "description",
+                "category": "category",
+                "language": "language",
+                "version": "version",
+                "last_modified_by": "lastModifiedBy",
+            }
+            updated_properties = 0
+            for field, attr_name in property_map.items():
+                if field not in raw_op:
+                    continue
+                value = raw_op.get(field)
+                if value is None:
+                    value = ""
+                if not isinstance(value, str):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 {field} 必须是文本", operation=op_index
+                    )
+                if len(value) > 1000:
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 {field} 不能超过 1000 字", operation=op_index
+                    )
+                setattr(wb.properties, attr_name, value)
+                updated_properties += 1
+            if updated_properties == 0:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 至少提供 title/subject/creator/keywords/description/category/language/version/last_modified_by 之一",
+                    operation=op_index,
+                )
+        elif op == "set_cell":
             ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
             if err:
                 return err
@@ -5963,6 +6037,199 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     operation=op_index,
                 )
             _set_ppt_text_frame_text(table.cell(row, col).text_frame, _as_text(raw_op.get("text")))
+        elif op == "set_table_cell_style":
+            from pptx.dml.color import RGBColor
+            from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
+            from pptx.util import Pt
+
+            slide, err = slide_at(raw_op.get("slide"), op_index)
+            if err:
+                return err
+            shape, err = shape_at(slide, raw_op.get("shape"), op_index)
+            if err:
+                return err
+            if not getattr(shape, "has_table", False):
+                return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 目标不是表格", operation=op_index)
+            table = shape.table
+            raw_row = raw_op.get("row")
+            raw_col = raw_op.get("col")
+            if isinstance(raw_row, bool) or isinstance(raw_col, bool):
+                return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 的 row/col 必须是整数", operation=op_index)
+            try:
+                row = int(raw_row)
+                col = int(raw_col)
+            except (TypeError, ValueError):
+                return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 缺少整数 row/col", operation=op_index)
+            if row < 0 or row >= len(table.rows) or col < 0 or col >= len(table.columns):
+                return _error(
+                    tool,
+                    "INDEX_OUT_OF_RANGE",
+                    f"单元格 ({row}, {col}) 超出表格 {len(table.rows)}×{len(table.columns)} 范围",
+                    operation=op_index,
+                )
+            style_keys = {"fill", "font_color", "font_size", "bold", "italic", "align", "vertical_align"}
+            if not any(key in raw_op for key in style_keys):
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 至少提供 fill/font_color/font_size/bold/italic/align/vertical_align 之一",
+                    operation=op_index,
+                )
+            bold: bool | None = None
+            italic: bool | None = None
+            for bool_key in ("bold", "italic"):
+                if raw_op.get(bool_key) is not None:
+                    if not isinstance(raw_op.get(bool_key), bool):
+                        return _error(
+                            tool, "INVALID_INPUT", f"operations[{op_index}] 的 {bool_key} 必须是布尔值", operation=op_index
+                        )
+                    if bool_key == "bold":
+                        bold = raw_op.get(bool_key)
+                    else:
+                        italic = raw_op.get(bool_key)
+            font_size: float | None = None
+            if raw_op.get("font_size") is not None:
+                raw_size = raw_op.get("font_size")
+                if isinstance(raw_size, bool):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 font_size 必须是数字", operation=op_index
+                    )
+                try:
+                    font_size = float(raw_size)
+                except (TypeError, ValueError, OverflowError):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 font_size 必须是数字", operation=op_index
+                    )
+                if font_size != font_size or font_size < 6 or font_size > 96:
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 font_size 需在 6-96 之间", operation=op_index
+                    )
+            font_hex: str | None = None
+            if raw_op.get("font_color") is not None:
+                font_hex = _as_text(raw_op.get("font_color")).strip().lstrip("#").upper()
+                if not re.fullmatch(r"[0-9A-F]{6}", font_hex):
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 font_color 必须是 6 位十六进制颜色",
+                        operation=op_index,
+                    )
+            fill_none = False
+            fill_hex: str | None = None
+            if "fill" in raw_op:
+                raw_fill = raw_op.get("fill")
+                if raw_fill is None or _as_text(raw_fill).strip().lower() in {"", "none"}:
+                    fill_none = True
+                else:
+                    fill_hex = _as_text(raw_fill).strip().lstrip("#").upper()
+                    if not re.fullmatch(r"[0-9A-F]{6}", fill_hex):
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 fill 必须是 6 位十六进制颜色或 none",
+                            operation=op_index,
+                        )
+            align_map = {"left": PP_ALIGN.LEFT, "center": PP_ALIGN.CENTER, "right": PP_ALIGN.RIGHT}
+            p_align = None
+            if raw_op.get("align") is not None:
+                align_key = _as_text(raw_op.get("align")).strip().lower()
+                if align_key not in align_map:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 align 仅支持 left/center/right",
+                        operation=op_index,
+                    )
+                p_align = align_map[align_key]
+            anchor_map = {"top": MSO_ANCHOR.TOP, "middle": MSO_ANCHOR.MIDDLE, "bottom": MSO_ANCHOR.BOTTOM}
+            v_anchor = None
+            if raw_op.get("vertical_align") is not None:
+                anchor_key = _as_text(raw_op.get("vertical_align")).strip().lower()
+                if anchor_key not in anchor_map:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 vertical_align 仅支持 top/middle/bottom",
+                        operation=op_index,
+                    )
+                v_anchor = anchor_map[anchor_key]
+            cell = table.cell(row, col)
+            if fill_none:
+                cell.fill.background()
+            elif fill_hex is not None:
+                cell.fill.solid()
+                cell.fill.fore_color.rgb = RGBColor.from_string(fill_hex)
+            if v_anchor is not None:
+                cell.vertical_anchor = v_anchor
+            for paragraph in cell.text_frame.paragraphs:
+                if p_align is not None:
+                    paragraph.alignment = p_align
+                for run in paragraph.runs:
+                    if font_hex is not None:
+                        run.font.color.rgb = RGBColor.from_string(font_hex)
+                    if font_size is not None:
+                        run.font.size = Pt(font_size)
+                    if bold is not None:
+                        run.font.bold = bold
+                    if italic is not None:
+                        run.font.italic = italic
+        elif op in {"set_table_row_height", "set_table_column_width"}:
+            from pptx.util import Inches
+
+            slide, err = slide_at(raw_op.get("slide"), op_index)
+            if err:
+                return err
+            shape, err = shape_at(slide, raw_op.get("shape"), op_index)
+            if err:
+                return err
+            if not getattr(shape, "has_table", False):
+                return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 目标不是表格", operation=op_index)
+            table = shape.table
+            is_row = op == "set_table_row_height"
+            index_key = "row" if is_row else "col"
+            size_key = "height" if is_row else "width"
+            raw_index = raw_op.get(index_key)
+            if isinstance(raw_index, bool):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 {index_key} 必须是整数", operation=op_index
+                )
+            try:
+                target_index = int(raw_index)
+            except (TypeError, ValueError):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 缺少整数 {index_key}", operation=op_index
+                )
+            count = len(table.rows) if is_row else len(table.columns)
+            if target_index < 0 or target_index >= count:
+                return _error(
+                    tool,
+                    "INDEX_OUT_OF_RANGE",
+                    f"{index_key} 索引 {target_index} 超出范围（当前共 {count} {'行' if is_row else '列'}）",
+                    operation=op_index,
+                )
+            raw_size = raw_op.get(size_key)
+            if isinstance(raw_size, bool):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 {size_key} 必须是数字", operation=op_index
+                )
+            try:
+                size_in = float(raw_size)
+            except (TypeError, ValueError, OverflowError):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 {size_key} 必须是数字", operation=op_index
+                )
+            max_size = 10 if is_row else 30
+            if size_in != size_in or size_in < 0.1 or size_in > max_size:
+                return _error(
+                    tool,
+                    "INDEX_OUT_OF_RANGE",
+                    f"operations[{op_index}] 的 {size_key} 需在 0.1-{max_size} 英寸之间",
+                    operation=op_index,
+                )
+            if is_row:
+                table.rows[target_index].height = Inches(size_in)
+            else:
+                table.columns[target_index].width = Inches(size_in)
         elif op in {"add_table_row", "delete_table_row", "add_table_column", "delete_table_column"}:
             from copy import deepcopy
 
@@ -7278,6 +7545,8 @@ def _excel_edit_tool() -> MCPTool:
             "set_sheet_view（gridlines 网格线显示、zoom 缩放 10-400）、"
             "set_tab_color（工作表标签颜色，color 为空/none 清除）、"
             "set_sheet_protection（protected 默认 true，可设 password 与允许动作 format_cells/format_columns/format_rows/insert_columns/insert_rows/insert_hyperlinks/delete_columns/delete_rows/sort/auto_filter/select_locked_cells/select_unlocked_cells，未列出的动作默认禁止；protected=false 取消保护）、"
+            "set_workbook_protection（工作簿结构/窗口保护：protected 默认 true，可设 password、lock_structure、lock_windows；protected=false 取消）、"
+            "set_workbook_properties（文档属性：title/subject/creator/keywords/description/category/language/version/last_modified_by，空值可清除）、"
             "insert_rows / delete_rows、insert_cols / delete_cols、rename_sheet、add_sheet、delete_sheet。"
             "字符串以 = 开头写成公式；插入/删除行列不会自动改写已有公式引用，涉及公式请随后 set_cell 更新。"
             "会直接改原文件（先写临时件再原子替换），属于高危写操作；不支持 .csv/.xls。"
@@ -7315,6 +7584,8 @@ def _excel_edit_tool() -> MCPTool:
                         "{op:'set_sheet_view',sheet:'Sheet1',gridlines:false,zoom:120},"
                         "{op:'set_tab_color',sheet:'Sheet1',color:'1F4E79'},"
                         "{op:'set_sheet_protection',sheet:'Sheet1',protected:true,password:'1234',format_cells:true,auto_filter:true},"
+                        "{op:'set_workbook_protection',protected:true,password:'1234',lock_structure:true},"
+                        "{op:'set_workbook_properties',title:'2026 经营报表',creator:'智汇AI',keywords:'经营,月报'},"
                         "{op:'set_cell_style',sheet:'Sheet1',cell:'B2',locked:false},"
                         "{op:'insert_rows',sheet:'Sheet1',row:3,amount:1},"
                         "{op:'delete_cols',sheet:'Sheet1',col:'D'},"
@@ -7472,7 +7743,8 @@ def _ppt_edit_tool() -> MCPTool:
             "原地编辑已有 PowerPoint(.pptx)：先用 ppt_read 看清 slide/shape 索引，再用 operations 批次修改。"
             "支持 set_shape_text（文本框按换行分段，保留首段字体与原项目符号）、"
             "set_shape_style（文本框/形状设填充色、边框色与粗细、字体色/字号/加粗/斜体、水平与垂直对齐，颜色填 none 清除）、"
-            "set_table_cell、add_table_row（在指定位置插入或末尾追加行，可设行高与各行初值）、delete_table_row、add_table_column（插入列，可设列宽与各行初值）、delete_table_column、set_notes、"
+            "set_table_cell、set_table_cell_style（表格单元格填充色或 none、字体色/字号/加粗/斜体、水平与垂直对齐）、set_table_row_height、set_table_column_width、"
+            "add_table_row（在指定位置插入或末尾追加行，可设行高与各行初值）、delete_table_row、add_table_column（插入列，可设列宽与各行初值）、delete_table_column、set_notes、"
             "set_slide_background（设置指定页纯色背景 color，填 none 清除）、"
             "add_textbox（在指定页新增文本框，可设位置/宽高/字号/加粗/颜色/对齐）、"
             "add_shape（新增矩形/圆角矩形/椭圆/三角/菱形/箭头/箭头条/星形/五边形/六边形等矢量形状，可设位置/宽高/填充/边框/文字与字体）、"
@@ -7493,6 +7765,9 @@ def _ppt_edit_tool() -> MCPTool:
                         "[{op:'set_shape_text',slide:1,shape:4,text:'新标题'},"
                         "{op:'set_shape_style',slide:1,shape:4,fill:'1F4E79',line_color:'FFFFFF',line_width:1.5,font_color:'FFFFFF',font_size:24,bold:true,align:'center',vertical_align:'middle'},"
                         "{op:'set_table_cell',slide:1,shape:6,row:1,col:2,text:'新值'},"
+                        "{op:'set_table_cell_style',slide:1,shape:6,row:0,col:1,fill:'1F2937',font_color:'FFFFFF',bold:true,font_size:14,align:'center',vertical_align:'middle'},"
+                        "{op:'set_table_row_height',slide:1,shape:6,row:1,height:0.5},"
+                        "{op:'set_table_column_width',slide:1,shape:6,col:1,width:2.2},"
                         "{op:'add_table_row',slide:1,shape:6,row:2,values:['服务费','30'],height:0.5},"
                         "{op:'add_table_column',slide:1,shape:6,col:2,values:['备注','首期'],width:2},"
                         "{op:'delete_table_column',slide:1,shape:6,col:2},"

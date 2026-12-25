@@ -2095,6 +2095,110 @@ async def test_excel_edit_page_breaks(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_excel_edit_workbook_protection_and_properties(office_dir: Path):
+    from openpyxl import load_workbook
+
+    path = office_dir / "workbook-meta.xlsx"
+    created = await office._excel_write({"path": str(path), "rows": [["项目", "金额"], ["课程", 100]]})
+    assert created["ok"] is True, created
+
+    result = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_workbook_protection",
+                    "protected": True,
+                    "password": "abc123",
+                    "lock_structure": True,
+                    "lock_windows": False,
+                },
+                {
+                    "op": "set_workbook_properties",
+                    "title": "2026 经营报表",
+                    "subject": "月报",
+                    "creator": "智汇AI",
+                    "keywords": "经营,月报",
+                    "description": "说明文字",
+                    "category": "报表",
+                    "language": "zh-CN",
+                    "version": "1.2",
+                    "last_modified_by": "李总",
+                },
+            ],
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["applied"] == 2
+
+    wb = load_workbook(path)
+    assert wb.security.lockStructure is True
+    assert wb.security.lockWindows is False
+    assert wb.security.workbookPassword is not None
+    assert wb.security.workbookPassword != "abc123"
+    assert wb.properties.title == "2026 经营报表"
+    assert wb.properties.subject == "月报"
+    assert wb.properties.creator == "智汇AI"
+    assert wb.properties.keywords == "经营,月报"
+    assert wb.properties.description == "说明文字"
+    assert wb.properties.category == "报表"
+    assert wb.properties.language == "zh-CN"
+    assert wb.properties.version == "1.2"
+    assert wb.properties.lastModifiedBy == "李总"
+    wb.close()
+
+    cleared = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_workbook_protection", "protected": False},
+                {"op": "set_workbook_properties", "title": "", "keywords": None, "subject": "新主题"},
+            ],
+        }
+    )
+    assert cleared["ok"] is True, cleared
+    wb = load_workbook(path)
+    assert not wb.security.lockStructure
+    assert not wb.security.lockWindows
+    assert not wb.security.workbookPassword
+    assert not (wb.properties.title or "")
+    assert not (wb.properties.keywords or "")
+    assert wb.properties.subject == "新主题"
+    assert wb.properties.creator == "智汇AI"
+    wb.close()
+
+    before = path.read_bytes()
+    failed = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_workbook_properties", "title": "临时标题"},
+                {"op": "set_workbook_protection", "protected": "yes"},
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INVALID_INPUT"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        ({"op": "set_workbook_protection", "protected": 1}, "INVALID_INPUT"),
+        ({"op": "set_workbook_protection", "lock_structure": 1}, "INVALID_INPUT"),
+        ({"op": "set_workbook_protection", "lock_windows": "no"}, "INVALID_INPUT"),
+        ({"op": "set_workbook_protection", "password": 123456}, "INVALID_INPUT"),
+        ({"op": "set_workbook_protection", "password": "x" * 65}, "INVALID_INPUT"),
+        ({"op": "set_workbook_properties"}, "INVALID_INPUT"),
+        ({"op": "set_workbook_properties", "unknown": "x"}, "INVALID_INPUT"),
+        ({"op": "set_workbook_properties", "title": 123}, "INVALID_INPUT"),
+        ({"op": "set_workbook_properties", "subject": "x" * 1001}, "INVALID_INPUT"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._excel_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
 async def test_excel_edit_images(office_dir: Path):
     import zipfile
 
@@ -3786,6 +3890,184 @@ async def test_ppt_edit_add_shape_and_position(office_dir: Path):
         ({"op": "set_shape_position", "slide": 1, "shape": text_shape_index, "width": 0.01}, "INDEX_OUT_OF_RANGE"),
         ({"op": "set_shape_position", "slide": 1, "shape": text_shape_index, "left": 150}, "INDEX_OUT_OF_RANGE"),
         ({"op": "set_shape_position", "slide": 1, "shape": text_shape_index, "height": "x"}, "INVALID_INPUT"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._ppt_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
+async def test_ppt_edit_table_cell_style_and_dimensions(office_dir: Path):
+    from pptx import Presentation
+    from pptx.dml.color import RGBColor
+    from pptx.enum.dml import MSO_FILL
+    from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
+    from pptx.util import Inches, Pt
+
+    path = office_dir / "table-style.pptx"
+    created = await office._ppt_create({"path": str(path), "title": "表格样式", "slides": [{"title": "内容"}]})
+    assert created["ok"] is True, created
+    added = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "add_table",
+                    "slide": 1,
+                    "headers": ["项目", "金额"],
+                    "rows": [["课程", 100], ["资料", 50]],
+                    "left": 0.6,
+                    "top": 2.0,
+                    "width": 8.0,
+                    "height": 1.5,
+                }
+            ],
+        }
+    )
+    assert added["ok"] is True, added
+    read = await office._ppt_read({"path": str(path)})
+    table_shape = next(item["shape"] for item in read["slides"][1]["shapes"] if item.get("kind") == "table")
+
+    styled = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_table_cell_style",
+                    "slide": 1,
+                    "shape": table_shape,
+                    "row": 0,
+                    "col": 0,
+                    "fill": "1F2937",
+                    "font_color": "FFFFFF",
+                    "font_size": 16,
+                    "bold": True,
+                    "italic": True,
+                    "align": "center",
+                    "vertical_align": "middle",
+                },
+                {
+                    "op": "set_table_cell_style",
+                    "slide": 1,
+                    "shape": table_shape,
+                    "row": 1,
+                    "col": 1,
+                    "fill": "FEF3C7",
+                    "font_color": "92400E",
+                    "font_size": 12,
+                    "bold": False,
+                    "align": "right",
+                    "vertical_align": "bottom",
+                },
+                {"op": "set_table_row_height", "slide": 1, "shape": table_shape, "row": 1, "height": 0.6},
+                {"op": "set_table_column_width", "slide": 1, "shape": table_shape, "col": 0, "width": 2.5},
+            ],
+        }
+    )
+    assert styled["ok"] is True, styled
+    assert styled["applied"] == 4
+
+    prs = Presentation(str(path))
+    table = next(shape for shape in prs.slides[1].shapes if shape.has_table).table
+    header_cell = table.cell(0, 0)
+    assert header_cell.fill.type == MSO_FILL.SOLID
+    assert header_cell.fill.fore_color.rgb == RGBColor(0x1F, 0x29, 0x37)
+    assert header_cell.vertical_anchor == MSO_ANCHOR.MIDDLE
+    assert header_cell.text_frame.paragraphs[0].alignment == PP_ALIGN.CENTER
+    header_run = header_cell.text_frame.paragraphs[0].runs[0]
+    assert header_run.font.bold is True
+    assert header_run.font.italic is True
+    assert header_run.font.size == Pt(16)
+    assert header_run.font.color.rgb == RGBColor(0xFF, 0xFF, 0xFF)
+    body_cell = table.cell(1, 1)
+    assert body_cell.fill.type == MSO_FILL.SOLID
+    assert body_cell.fill.fore_color.rgb == RGBColor(0xFE, 0xF3, 0xC7)
+    assert body_cell.vertical_anchor == MSO_ANCHOR.BOTTOM
+    assert body_cell.text_frame.paragraphs[0].alignment == PP_ALIGN.RIGHT
+    body_run = body_cell.text_frame.paragraphs[0].runs[0]
+    assert body_run.font.bold is False
+    assert body_run.font.size == Pt(12)
+    assert body_run.font.color.rgb == RGBColor(0x92, 0x40, 0x0E)
+    assert table.rows[1].height == Inches(0.6)
+    assert table.columns[0].width == Inches(2.5)
+
+    cleared = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_table_cell_style",
+                    "slide": 1,
+                    "shape": table_shape,
+                    "row": 0,
+                    "col": 1,
+                    "fill": "none",
+                    "bold": False,
+                }
+            ],
+        }
+    )
+    assert cleared["ok"] is True, cleared
+    prs = Presentation(str(path))
+    table = next(shape for shape in prs.slides[1].shapes if shape.has_table).table
+    cleared_cell = table.cell(0, 1)
+    assert cleared_cell.fill.type == MSO_FILL.BACKGROUND
+    assert cleared_cell.text_frame.paragraphs[0].runs[0].font.bold is False
+
+    before = path.read_bytes()
+    failed = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_table_cell_style",
+                    "slide": 1,
+                    "shape": table_shape,
+                    "row": 1,
+                    "col": 0,
+                    "bold": True,
+                },
+                {"op": "set_table_row_height", "slide": 1, "shape": table_shape, "row": 99, "height": 0.5},
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INDEX_OUT_OF_RANGE"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        ({"op": "set_table_cell_style", "slide": 1, "shape": 0, "row": 0, "col": 0, "bold": True}, "INVALID_INPUT"),
+        ({"op": "set_table_cell_style", "slide": 99, "shape": table_shape, "row": 0, "col": 0, "bold": True}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_table_cell_style", "slide": 1, "shape": table_shape, "row": True, "col": 0, "bold": True}, "INVALID_INPUT"),
+        ({"op": "set_table_cell_style", "slide": 1, "shape": table_shape, "row": 0, "col": "x", "bold": True}, "INVALID_INPUT"),
+        ({"op": "set_table_cell_style", "slide": 1, "shape": table_shape, "row": 99, "col": 0, "bold": True}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_table_cell_style", "slide": 1, "shape": table_shape, "row": 0, "col": 99, "bold": True}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_table_cell_style", "slide": 1, "shape": table_shape, "row": 0, "col": 0}, "INVALID_INPUT"),
+        ({"op": "set_table_cell_style", "slide": 1, "shape": table_shape, "row": 0, "col": 0, "bold": "yes"}, "INVALID_INPUT"),
+        ({"op": "set_table_cell_style", "slide": 1, "shape": table_shape, "row": 0, "col": 0, "italic": 1}, "INVALID_INPUT"),
+        ({"op": "set_table_cell_style", "slide": 1, "shape": table_shape, "row": 0, "col": 0, "font_size": 4}, "INVALID_INPUT"),
+        ({"op": "set_table_cell_style", "slide": 1, "shape": table_shape, "row": 0, "col": 0, "font_size": True}, "INVALID_INPUT"),
+        ({"op": "set_table_cell_style", "slide": 1, "shape": table_shape, "row": 0, "col": 0, "font_size": "x"}, "INVALID_INPUT"),
+        ({"op": "set_table_cell_style", "slide": 1, "shape": table_shape, "row": 0, "col": 0, "font_color": "bad"}, "INVALID_INPUT"),
+        ({"op": "set_table_cell_style", "slide": 1, "shape": table_shape, "row": 0, "col": 0, "fill": "blue"}, "INVALID_INPUT"),
+        ({"op": "set_table_cell_style", "slide": 1, "shape": table_shape, "row": 0, "col": 0, "align": "middle"}, "INVALID_INPUT"),
+        ({"op": "set_table_cell_style", "slide": 1, "shape": table_shape, "row": 0, "col": 0, "vertical_align": "center"}, "INVALID_INPUT"),
+        ({"op": "set_table_row_height", "slide": 1, "shape": 0, "row": 0, "height": 0.5}, "INVALID_INPUT"),
+        ({"op": "set_table_row_height", "slide": 1, "shape": table_shape, "height": 0.5}, "INVALID_INPUT"),
+        ({"op": "set_table_row_height", "slide": 1, "shape": table_shape, "row": True, "height": 0.5}, "INVALID_INPUT"),
+        ({"op": "set_table_row_height", "slide": 1, "shape": table_shape, "row": 0, "height": 0.01}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_table_row_height", "slide": 1, "shape": table_shape, "row": 0, "height": 11}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_table_row_height", "slide": 1, "shape": table_shape, "row": 0, "height": "x"}, "INVALID_INPUT"),
+        ({"op": "set_table_row_height", "slide": 1, "shape": table_shape, "row": 0, "height": True}, "INVALID_INPUT"),
+        ({"op": "set_table_row_height", "slide": 1, "shape": table_shape, "row": 99, "height": 0.5}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_table_column_width", "slide": 1, "shape": 0, "col": 0, "width": 2}, "INVALID_INPUT"),
+        ({"op": "set_table_column_width", "slide": 1, "shape": table_shape, "width": 2}, "INVALID_INPUT"),
+        ({"op": "set_table_column_width", "slide": 1, "shape": table_shape, "col": True, "width": 2}, "INVALID_INPUT"),
+        ({"op": "set_table_column_width", "slide": 1, "shape": table_shape, "col": 0, "width": 0.01}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_table_column_width", "slide": 1, "shape": table_shape, "col": 0, "width": 31}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_table_column_width", "slide": 1, "shape": table_shape, "col": 0, "width": "x"}, "INVALID_INPUT"),
+        ({"op": "set_table_column_width", "slide": 1, "shape": table_shape, "col": 99, "width": 2}, "INDEX_OUT_OF_RANGE"),
     ]
     for op, code in bad_cases:
         bad = await office._ppt_edit({"path": str(path), "operations": [op]})
