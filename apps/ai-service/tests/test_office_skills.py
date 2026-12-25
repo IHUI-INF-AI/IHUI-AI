@@ -8733,10 +8733,10 @@ async def test_excel_tables_create_style_delete_and_read(office_dir: Path):
         ({"op": "create_table", "sheet": "Sheet1", "range": "M1:N2"}, "INVALID_RANGE"),
         ({"op": "create_table", "sheet": "Sheet1", "range": "B2:D4", "name": "Overlap2"}, "TABLE_EXISTS"),
         ({"op": "create_table", "sheet": "Sheet1", "range": "A1:C3", "name": "table1"}, "TABLE_EXISTS"),
-        ({"op": "create_table", "sheet": "Sheet1", "range": "G1:I2", "name": "1bad"}, "INVALID_INPUT"),
-        ({"op": "create_table", "sheet": "Sheet1", "range": "G1:I2", "name": "A1"}, "INVALID_INPUT"),
-        ({"op": "create_table", "sheet": "Sheet1", "range": "G1:I2", "name": "bad name"}, "INVALID_INPUT"),
-        ({"op": "create_table", "sheet": "Sheet1", "range": "G1:I2", "name": "x" * 65}, "INVALID_INPUT"),
+        ({"op": "create_table", "sheet": "Sheet1", "range": "O1:P2", "name": "1bad"}, "INVALID_INPUT"),
+        ({"op": "create_table", "sheet": "Sheet1", "range": "O1:P2", "name": "A1"}, "INVALID_INPUT"),
+        ({"op": "create_table", "sheet": "Sheet1", "range": "O1:P2", "name": "bad name"}, "INVALID_INPUT"),
+        ({"op": "create_table", "sheet": "Sheet1", "range": "O1:P2", "name": "x" * 65}, "INVALID_INPUT"),
         (
             {"op": "create_table", "sheet": "Sheet1", "range": "O1:P2", "style": "TableStyleSuper1"},
             "INVALID_INPUT",
@@ -12924,7 +12924,7 @@ async def test_word_table_merge_cells(office_dir: Path):
 
     before = path.read_bytes()
     bad_cases = [
-        ({"op": "merge_table_cells", "table": 0, "row": 2, "col": 0, "col_span": 2}, "INVALID_INPUT"),
+        ({"op": "merge_table_cells", "table": 0, "row": 0, "col": 0, "col_span": 2}, "INVALID_INPUT"),
         ({"op": "merge_table_cells", "table": 0, "row": "x", "col": 0, "col_span": 2}, "INVALID_INPUT"),
         ({"op": "merge_table_cells", "table": 0, "row": True, "col": 0, "col_span": 2}, "INVALID_INPUT"),
         ({"op": "merge_table_cells", "table": 0, "row": 2, "col": 0, "col_span": 1}, "INVALID_INPUT"),
@@ -12933,7 +12933,7 @@ async def test_word_table_merge_cells(office_dir: Path):
         ({"op": "merge_table_cells", "table": 0, "row": 2, "col": 2, "col_span": 2}, "INDEX_OUT_OF_RANGE"),
         ({"op": "merge_table_cells", "table": 0, "row": 3, "col": 0, "row_span": 2}, "INDEX_OUT_OF_RANGE"),
         ({"op": "merge_table_cells", "table": 0, "row": -1, "col": 0, "col_span": 2}, "INDEX_OUT_OF_RANGE"),
-        ({"op": "merge_table_cells", "table": 0, "row": 2, "col": 0, "col_span": 2}, "INVALID_INPUT"),
+        ({"op": "merge_table_cells", "table": 0, "row": 0, "col": 0, "col_span": 2}, "INVALID_INPUT"),
     ]
     for op, code in bad_cases:
         bad = await office._word_edit({"path": str(path), "operations": [op]})
@@ -13610,6 +13610,183 @@ async def test_ppt_set_shape_line_dash(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_word_split_table_cells(office_dir: Path):
+    from docx import Document
+    from docx.oxml.ns import qn
+
+    path = office_dir / "word-split-cells.docx"
+    created = await office._word_create(
+        {
+            "path": str(path),
+            "title": "拆分合并单元格",
+            "blocks": [
+                {
+                    "type": "table",
+                    "headers": ["列1", "列2", "列3"],
+                    "rows": [["A1", "B1", "C1"], ["A2", "B2", "C2"], ["A3", "B3", "C3"]],
+                }
+            ],
+        }
+    )
+    assert created["ok"] is True, created
+    merged = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "merge_table_cells", "table": 0, "row": 1, "col": 0, "row_span": 2, "col_span": 2}
+            ],
+        }
+    )
+    assert merged["ok"] is True, merged
+    raw_doc = Document(str(path))
+    raw_rows = [[tc for tc in row._tr.tc_lst] for row in raw_doc.tables[0].rows]
+    assert [len(cells) for cells in raw_rows] == [3, 2, 2, 3]
+    del raw_doc
+
+    split = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [{"op": "split_table_cells", "table": 0, "row": 2, "col": 1}],
+        }
+    )
+    assert split["ok"] is True, split
+    assert split["table_cells_split"] == 1
+    raw_doc = Document(str(path))
+    table = raw_doc.tables[0]
+    raw_rows = [[tc for tc in row._tr.tc_lst] for row in table.rows]
+    assert [len(cells) for cells in raw_rows] == [3, 3, 3, 3]
+    for row_cells in raw_rows:
+        for cell_tc in row_cells:
+            cell_pr = cell_tc.tcPr
+            if cell_pr is not None:
+                assert cell_pr.find(qn("w:gridSpan")) is None
+                assert cell_pr.find(qn("w:vMerge")) is None
+    assert "A1" in table.cell(1, 0).text and "B1" in table.cell(1, 0).text
+    assert "A2" in table.cell(1, 0).text and "B2" in table.cell(1, 0).text
+    assert table.cell(1, 1).text.strip() == ""
+    assert table.cell(2, 0).text.strip() == ""
+    assert table.cell(2, 1).text.strip() == ""
+    assert table.cell(1, 2).text == "C1"
+    assert table.cell(2, 2).text == "C2"
+    assert table.cell(3, 0).text == "A3"
+    assert table.cell(3, 1).text == "B3"
+    assert table.cell(3, 2).text == "C3"
+    del raw_doc
+
+    vertical_merged = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "merge_table_cells", "table": 0, "row": 1, "col": 1, "row_span": 2, "col_span": 1},
+                {"op": "replace_table_cell", "table": 0, "row": 1, "col": 1, "text": "纵向合并"},
+            ],
+        }
+    )
+    assert vertical_merged["ok"] is True, vertical_merged
+    vertical_split = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [{"op": "split_table_cells", "table": 0, "row": 2, "col": 1}],
+        }
+    )
+    assert vertical_split["ok"] is True, vertical_split
+    raw_doc = Document(str(path))
+    table = raw_doc.tables[0]
+    assert [len(row._tr.tc_lst) for row in table.rows] == [3, 3, 3, 3]
+    assert table.cell(1, 1).text == "纵向合并"
+    assert table.cell(2, 1).text.strip() == ""
+    for row in table.rows:
+        for cell_tc in row._tr.tc_lst:
+            cell_pr = cell_tc.tcPr
+            if cell_pr is not None:
+                assert cell_pr.find(qn("w:gridSpan")) is None
+                assert cell_pr.find(qn("w:vMerge")) is None
+    del raw_doc
+
+    horizontal_path = office_dir / "word-split-horizontal.docx"
+    created_horizontal = await office._word_create(
+        {
+            "path": str(horizontal_path),
+            "title": "横向拆分",
+            "blocks": [
+                {
+                    "type": "table",
+                    "headers": ["H1", "H2", "H3"],
+                    "rows": [["A1", "B1", "C1"]],
+                }
+            ],
+        }
+    )
+    assert created_horizontal["ok"] is True, created_horizontal
+    merged_horizontal = await office._word_edit(
+        {
+            "path": str(horizontal_path),
+            "operations": [
+                {"op": "merge_table_cells", "table": 0, "row": 0, "col": 0, "col_span": 2}
+            ],
+        }
+    )
+    assert merged_horizontal["ok"] is True, merged_horizontal
+    split_horizontal = await office._word_edit(
+        {
+            "path": str(horizontal_path),
+            "operations": [{"op": "split_table_cells", "table": 0, "row": 0, "col": 1}],
+        }
+    )
+    assert split_horizontal["ok"] is True, split_horizontal
+    raw_doc = Document(str(horizontal_path))
+    table = raw_doc.tables[0]
+    assert all(len(row._tr.tc_lst) == 3 for row in table.rows)
+    assert "H1" in table.cell(0, 0).text and "H2" in table.cell(0, 0).text
+    assert table.cell(0, 1).text.strip() == ""
+    assert table.cell(0, 2).text == "H3"
+    del raw_doc
+
+    second_merge = await office._word_edit(
+        {
+            "path": str(horizontal_path),
+            "operations": [
+                {"op": "merge_table_cells", "table": 0, "row": 1, "col": 1, "col_span": 2}
+            ],
+        }
+    )
+    assert second_merge["ok"] is True, second_merge
+    raw_doc = Document(str(horizontal_path))
+    table = raw_doc.tables[0]
+    assert [len(row._tr.tc_lst) for row in table.rows] == [3, 2]
+    assert table.cell(1, 1).text and "B1" in table.cell(1, 1).text and "C1" in table.cell(1, 1).text
+    del raw_doc
+    overlap_merge = await office._word_edit(
+        {
+            "path": str(horizontal_path),
+            "operations": [
+                {"op": "merge_table_cells", "table": 0, "row": 1, "col": 0, "col_span": 2}
+            ],
+        }
+    )
+    assert overlap_merge["ok"] is False, overlap_merge
+    assert overlap_merge["errorCode"] == "INVALID_INPUT"
+
+    before_bad = path.read_bytes()
+    bad_cases = [
+        ({"op": "split_table_cells", "table": 0, "row": 0, "col": 1}, "INVALID_INPUT"),
+        ({"op": "split_table_cells", "table": 0, "row": 0}, "INVALID_INPUT"),
+        ({"op": "split_table_cells", "table": 0, "row": True, "col": 1}, "INVALID_INPUT"),
+        ({"op": "split_table_cells", "table": 0, "row": "0", "col": 1}, "INVALID_INPUT"),
+        ({"op": "split_table_cells", "table": 0, "row": 9, "col": 1}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "split_table_cells", "table": 0, "row": 0, "col": 9}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "split_table_cells", "table": 9, "row": 0, "col": 0}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "split_table_cells", "row": 0, "col": 0}, "INVALID_INPUT"),
+        ({"op": "split_table_cells", "table": 0, "row": 0, "col": 0, "extra": 1}, "INVALID_INPUT"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._word_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before_bad
+
+
+@pytest.mark.asyncio
 async def test_word_set_table_borders(office_dir: Path):
     from docx import Document
     from docx.oxml.ns import qn
@@ -13797,6 +13974,161 @@ async def test_word_set_table_borders(office_dir: Path):
     ]
     for op, code in bad_cases:
         bad = await office._word_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before_bad
+
+
+@pytest.mark.asyncio
+async def test_excel_pivot_multiple_value_fields(office_dir: Path):
+    import zipfile
+
+    path = office_dir / "pivot-multi-values.xlsx"
+    created = await office._excel_write(
+        {
+            "path": str(path),
+            "rows": [
+                ["部门", "金额", "成本"],
+                ["销售", 100, 50],
+                ["销售", 150, 70],
+                ["技术", 200, 90],
+                ["技术", 120, 30],
+            ],
+        }
+    )
+    assert created["ok"] is True, created
+    created_pivot = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "create_pivot_table",
+                    "sheet": "Sheet1",
+                    "source_range": "A1:C5",
+                    "row_fields": ["部门"],
+                    "value_fields": [
+                        {"column": "金额", "aggregate": "sum"},
+                        {"column": "成本", "aggregate": "average"},
+                        {"column": "金额", "aggregate": "max", "name": "最高金额"},
+                    ],
+                    "destination": "F2",
+                    "name": "部门多指标",
+                }
+            ],
+        }
+    )
+    assert created_pivot["ok"] is True, created_pivot
+    assert created_pivot["pivot_tables_created"] == 1
+    read_after = await office._excel_read({"path": str(path), "sheet": "Sheet1"})
+    sheet = read_after["sheets"][0]
+    assert len(sheet["pivot_tables"]) == 1
+    pivot_info = sheet["pivot_tables"][0]
+    assert pivot_info["name"] == "部门多指标"
+    assert pivot_info["location"] == "F2:I5"
+    assert pivot_info["row_fields"] == ["部门"]
+    assert pivot_info["column_fields"] == []
+    assert pivot_info["value_fields"] == [
+        {"field": "金额", "column": "求和项:金额", "aggregate": "sum"},
+        {"field": "成本", "column": "平均值项:成本", "aggregate": "average"},
+        {"field": "金额", "column": "最高金额", "aggregate": "max"},
+    ]
+    values = sheet["values"]
+    assert values[0][5:9] == ["部门", "求和项:金额", "平均值项:成本", "最高金额"]
+    assert values[1][5:9] == ["销售", 250, 60, 150]
+    assert values[2][5:9] == ["技术", 320, 60, 200]
+    assert values[3][5:9] == ["总计", 570, 60, 200]
+    with zipfile.ZipFile(path) as archive:
+        pivot_xml = archive.read("xl/pivotTables/pivotTable1.xml").decode("utf-8")
+        assert "求和项:金额" in pivot_xml
+        assert "平均值项:成本" in pivot_xml
+        assert "最高金额" in pivot_xml
+        assert pivot_xml.count("<dataField ") == 3
+
+    before_bad = path.read_bytes()
+    bad_cases = [
+        (
+            {
+                "op": "create_pivot_table",
+                "sheet": "Sheet1",
+                "row_fields": ["部门"],
+                "value_fields": [{"column": "金额"} for _ in range(6)],
+                "destination": "L2",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "create_pivot_table",
+                "sheet": "Sheet1",
+                "row_fields": ["部门"],
+                "column_fields": ["金额"],
+                "value_fields": [{"column": "金额", "aggregate": "sum"}, {"column": "成本", "aggregate": "sum"}],
+                "destination": "L2",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "create_pivot_table",
+                "sheet": "Sheet1",
+                "row_fields": ["部门"],
+                "value_fields": [{"column": "金额", "aggregate": "sum"}, {"column": "金额", "aggregate": "sum"}],
+                "destination": "L2",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "create_pivot_table",
+                "sheet": "Sheet1",
+                "row_fields": ["部门"],
+                "value_fields": [
+                    {"column": "金额", "aggregate": "sum", "name": "同名"},
+                    {"column": "成本", "aggregate": "sum", "name": "同名"},
+                ],
+                "destination": "L2",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "create_pivot_table",
+                "sheet": "Sheet1",
+                "row_fields": ["部门"],
+                "value_fields": [{"column": "金额", "aggregate": "sum"}, "bad"],
+                "destination": "L2",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "create_pivot_table",
+                "sheet": "Sheet1",
+                "row_fields": ["部门"],
+                "value_fields": [
+                    {"column": "金额", "aggregate": "sum"},
+                    {"column": "成本", "aggregate": "sum", "extra": 1},
+                ],
+                "destination": "L2",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "create_pivot_table",
+                "sheet": "Sheet1",
+                "row_fields": ["部门"],
+                "value_fields": [
+                    {"column": "金额", "aggregate": "sum"},
+                    {"column": "成本", "aggregate": "median"},
+                ],
+                "destination": "L2",
+            },
+            "INVALID_INPUT",
+        ),
+    ]
+    for op, code in bad_cases:
+        bad = await office._excel_edit({"path": str(path), "operations": [op]})
         assert bad["ok"] is False, (op, bad)
         assert bad["errorCode"] == code, (op, bad)
     assert path.read_bytes() == before_bad
@@ -14035,6 +14367,49 @@ async def test_excel_set_table_totals(office_dir: Path):
     )
     assert table_conflict["ok"] is False, table_conflict
     assert table_conflict["errorCode"] == "TABLE_EXISTS"
+
+
+@pytest.mark.asyncio
+async def test_excel_create_table_adjacent_and_overlap(office_dir: Path):
+    path = office_dir / "excel-table-geometry.xlsx"
+    written = await office._excel_write(
+        {
+            "path": str(path),
+            "rows": [
+                ["A列", "B列", "C列", "", "E列", "F列", "G列"],
+                ["a1", 1, 2, "", "e1", 3, 4],
+                ["a2", 5, 6, "", "e2", 7, 8],
+            ],
+        }
+    )
+    assert written["ok"] is True, written
+    created = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "create_table", "sheet": "Sheet1", "range": "A1:C3", "name": "LeftTable"},
+                {"op": "create_table", "sheet": "Sheet1", "range": "E1:G3", "name": "RightTable"},
+            ],
+        }
+    )
+    assert created["ok"] is True, created
+    read_after = await office._excel_read({"path": str(path)})
+    assert sorted(item["name"] for item in read_after["sheets"][0]["tables"]) == [
+        "LeftTable",
+        "RightTable",
+    ]
+    before = path.read_bytes()
+    overlap = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "create_table", "sheet": "Sheet1", "range": "B1:D3", "name": "OverlapTable"}
+            ],
+        }
+    )
+    assert overlap["ok"] is False, overlap
+    assert overlap["errorCode"] == "TABLE_EXISTS"
+    assert path.read_bytes() == before
 
 
 @pytest.mark.asyncio
@@ -14741,6 +15116,142 @@ async def test_word_replace_text_preserves_run_formatting(office_dir: Path):
     assert cross_para.runs[0].bold is not True
     assert cross_para.runs[1].bold is True
     del raw_doc
+
+
+@pytest.mark.asyncio
+async def test_ppt_split_table_cells(office_dir: Path):
+    from pptx import Presentation
+
+    path = office_dir / "ppt-split-cells.pptx"
+    created = await office._ppt_create({"path": str(path), "title": "拆分合并", "slides": [{"title": "内容"}]})
+    assert created["ok"] is True, created
+    added = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "add_table",
+                    "slide": 1,
+                    "headers": ["列1", "列2", "列3"],
+                    "rows": [["1", "2", "3"], ["4", "5", "6"]],
+                    "left": 0.6,
+                    "top": 2.0,
+                    "width": 8.0,
+                    "height": 1.5,
+                },
+                {
+                    "op": "add_textbox",
+                    "slide": 1,
+                    "text": "说明",
+                    "left": 0.6,
+                    "top": 4.5,
+                    "width": 3.0,
+                    "height": 0.8,
+                },
+            ],
+        }
+    )
+    assert added["ok"] is True, added
+    read_initial = await office._ppt_read({"path": str(path)})
+    shapes = read_initial["slides"][1]["shapes"]
+    table_shape = next(item["shape"] for item in shapes if item.get("kind") == "table")
+    textbox_shape = next(item["shape"] for item in shapes if item.get("kind") == "text")
+    merged = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "merge_table_cells",
+                    "slide": 1,
+                    "shape": table_shape,
+                    "row": 0,
+                    "col": 0,
+                    "row_span": 2,
+                    "col_span": 2,
+                }
+            ],
+        }
+    )
+    assert merged["ok"] is True, merged
+    openpyxl_check = Presentation(str(path))
+    table = next(shape.table for shape in openpyxl_check.slides[1].shapes if shape.has_table)
+    assert table.cell(0, 0).is_merge_origin is True
+    assert table.cell(1, 1).is_spanned is True
+    del openpyxl_check
+
+    split = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "split_table_cells", "slide": 1, "shape": table_shape, "row": 1, "col": 1}
+            ],
+        }
+    )
+    assert split["ok"] is True, split
+    read_after = await office._ppt_read({"path": str(path)})
+    table_item = next(
+        item for item in read_after["slides"][1]["shapes"] if item.get("kind") == "table"
+    )
+    assert table_item["rows"] == 3 and table_item["cols"] == 3
+    values = table_item["values"]
+    assert "列1" in values[0][0] and "1" in values[0][0] and "2" in values[0][0]
+    assert values[0][1] == ""
+    assert values[1][0] == ""
+    assert values[1][1] == ""
+    assert values[0][2] == "列3"
+    assert values[1][2] == "3"
+    assert values[2] == ["4", "5", "6"]
+    prs = Presentation(str(path))
+    table = next(shape.table for shape in prs.slides[1].shapes if shape.has_table)
+    for r in range(3):
+        for c in range(3):
+            cell = table.cell(r, c)
+            assert cell.is_merge_origin is False
+            assert cell.is_spanned is False
+            for attr_name in ("rowSpan", "gridSpan", "hMerge", "vMerge"):
+                assert attr_name not in cell._tc.attrib
+    del prs
+
+    before_bad = path.read_bytes()
+    bad_cases = [
+        (
+            {"op": "split_table_cells", "slide": 1, "shape": table_shape, "row": 1, "col": 2},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "split_table_cells", "slide": 1, "shape": table_shape, "row": 0},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "split_table_cells", "slide": 1, "shape": table_shape, "row": True, "col": 0},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "split_table_cells", "slide": 1, "shape": table_shape, "row": "0", "col": 0},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "split_table_cells", "slide": 1, "shape": table_shape, "row": 9, "col": 0},
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {"op": "split_table_cells", "slide": 1, "shape": table_shape, "row": 0, "col": 9},
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {"op": "split_table_cells", "slide": 1, "shape": textbox_shape, "row": 0, "col": 0},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "split_table_cells", "slide": 1, "shape": table_shape, "row": 0, "col": 0, "extra": 1},
+            "INVALID_INPUT",
+        ),
+    ]
+    for op, code in bad_cases:
+        bad = await office._ppt_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before_bad
 
 
 @pytest.mark.asyncio
