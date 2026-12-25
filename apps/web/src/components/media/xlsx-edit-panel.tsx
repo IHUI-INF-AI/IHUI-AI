@@ -3380,8 +3380,9 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                     className="h-6 w-24 rounded-md border border-line-selected bg-background px-1.5 text-size-badge text-foreground outline-none"
                   />
                 ) : (
-                  <button
+                  <Button
                     type="button"
+                    variant="bare"
                     data-testid="xlsx-edit-sheet-tab"
                     aria-label={
                       sheetsSupported ? t('sheetRenameAria', { name: sheet.name }) : sheet.name
@@ -3389,7 +3390,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                     onClick={() => switchSheet(sheet.id)}
                     onDoubleClick={() => startRename(sheet)}
                     className={cn(
-                      'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-size-badge transition-colors',
+                      'h-auto inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-size-badge transition-colors',
                       sheet.id === activeSheet?.id
                         ? 'bg-primary/10 font-medium text-foreground'
                         : 'text-muted-foreground hover:bg-muted',
@@ -3405,11 +3406,12 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                       />
                     ) : null}
                     {sheet.name}
-                  </button>
+                  </Button>
                 )}
                 {sheetsSupported ? (
-                  <button
+                  <Button
                     type="button"
+                    variant="bare"
                     data-testid="xlsx-edit-sheet-hide"
                     aria-label={
                       sheet.hidden
@@ -3425,14 +3427,15 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                       event.stopPropagation()
                       toggleSheetHidden(sheet.id)
                     }}
-                    className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                    className="h-auto w-auto rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground [&_svg]:size-3"
                   >
                     {sheet.hidden ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
-                  </button>
+                  </Button>
                 ) : null}
                 {sheetsSupported ? (
-                  <button
+                  <Button
                     type="button"
+                    variant="bare"
                     data-testid="xlsx-edit-sheet-move-left"
                     aria-label={t('moveSheetLeftAria', { name: sheet.name })}
                     disabled={sheetIndex === 0}
@@ -3440,14 +3443,15 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                       event.stopPropagation()
                       moveSheet(sheet.id, -1)
                     }}
-                    className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-30"
+                    className="h-auto w-auto rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-30 disabled:pointer-events-auto [&_svg]:size-3"
                   >
                     <ChevronLeft className="h-3 w-3" />
-                  </button>
+                  </Button>
                 ) : null}
                 {sheetsSupported ? (
-                  <button
+                  <Button
                     type="button"
+                    variant="bare"
                     data-testid="xlsx-edit-sheet-move-right"
                     aria-label={t('moveSheetRightAria', { name: sheet.name })}
                     disabled={sheetIndex === workbookState.sheets.length - 1}
@@ -3455,50 +3459,53 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                       event.stopPropagation()
                       moveSheet(sheet.id, 1)
                     }}
-                    className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-30"
+                    className="h-auto w-auto rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-30 disabled:pointer-events-auto [&_svg]:size-3"
                   >
                     <ChevronRight className="h-3 w-3" />
-                  </button>
+                  </Button>
                 ) : null}
                 {sheetsSupported ? (
-                  <button
+                  <Button
                     type="button"
+                    variant="bare"
                     data-testid="xlsx-edit-sheet-duplicate"
                     aria-label={t('duplicateSheetAria', { name: sheet.name })}
                     onClick={(event) => {
                       event.stopPropagation()
                       duplicateSheet(sheet.id)
                     }}
-                    className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                    className="h-auto w-auto rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground [&_svg]:size-3"
                   >
                     <Copy className="h-3 w-3" />
-                  </button>
+                  </Button>
                 ) : null}
                 {sheetsSupported && workbookState.sheets.length > 1 ? (
-                  <button
+                  <Button
                     type="button"
+                    variant="bare"
                     aria-label={t('deleteSheetAria', { name: sheet.name })}
                     onClick={(event) => {
                       event.stopPropagation()
                       deleteSheet(sheet.id)
                     }}
-                    className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-destructive"
+                    className="h-auto w-auto rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-destructive [&_svg]:size-3"
                   >
                     <X className="h-3 w-3" />
-                  </button>
+                  </Button>
                 ) : null}
               </div>
             ))}
             {sheetsSupported ? (
-              <button
+              <Button
                 type="button"
+                variant="bare"
                 aria-label={t('addSheetAria')}
                 onClick={addSheet}
-                className="inline-flex h-6 items-center gap-0.5 rounded-md px-1.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground"
+                className="h-6 gap-0.5 px-1.5 py-0 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground"
               >
                 <Plus className="h-3 w-3" />
                 {t('sheetLabel')}
-              </button>
+              </Button>
             ) : null}
             {sheetsSupported ? (
               <NativeSelect
@@ -4715,14 +4722,15 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
               {linkError ? (
                 <span className="text-size-badge text-destructive">{t('linkInvalid')}</span>
               ) : null}
-              <button
+              <Button
                 type="button"
+                variant="bare"
                 aria-label={t('closeFind')}
                 onClick={() => setLinkOpen(false)}
-                className="ml-auto rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                className="ml-auto h-auto w-auto rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground [&_svg]:size-3.5"
               >
                 <X className="h-3.5 w-3.5" />
-              </button>
+              </Button>
             </div>
           ) : null}
 
@@ -4753,14 +4761,15 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
               <ToolButton title={t('replaceAllTitle')} onClick={replaceAll}>
                 {t('replaceAll')}
               </ToolButton>
-              <button
+              <Button
                 type="button"
+                variant="bare"
                 aria-label={t('closeFind')}
                 onClick={() => setFindOpen(false)}
-                className="ml-auto rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                className="ml-auto h-auto w-auto rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground [&_svg]:size-3.5"
               >
                 <X className="h-3.5 w-3.5" />
-              </button>
+              </Button>
             </div>
           ) : null}
 
@@ -4789,8 +4798,9 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                         <div className="flex items-center justify-between gap-1">
                           <span>{xlsxColumnRef((activeSheet?.startCol ?? 0) + col)}</span>
                           {autoFilterActive ? (
-                            <button
+                            <Button
                               type="button"
+                              variant="bare"
                               aria-label={t('filterColAria', { index: col + 1 })}
                               data-tooltip={t('filterColTitle')}
                               data-testid={`xlsx-edit-filter-${col}`}
@@ -4800,12 +4810,12 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                                 openFilterPopover(col)
                               }}
                               className={cn(
-                                'inline-flex h-4 w-4 items-center justify-center rounded text-muted-foreground hover:bg-background hover:text-foreground',
+                                'inline-flex h-4 w-4 items-center justify-center rounded p-0 text-muted-foreground hover:bg-background hover:text-foreground [&_svg]:size-3',
                                 filterColumns[col] && 'bg-primary/15 text-foreground',
                               )}
                             >
                               <Filter className="h-3 w-3" />
-                            </button>
+                            </Button>
                           ) : null}
                         </div>
                         {autoFilterActive && filterPopoverCol === col ? (
@@ -4838,20 +4848,22 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                               ))}
                             </div>
                             <div className="mt-1.5 flex items-center justify-between gap-1 border-t border-line-divider pt-1.5">
-                              <button
+                              <Button
                                 type="button"
+                                variant="bare"
                                 onClick={() => clearColumnFilter(col)}
-                                className="rounded-md px-1.5 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground"
+                                className="h-auto rounded-md px-1.5 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground"
                               >
                                 {t('clearCol')}
-                              </button>
-                              <button
+                              </Button>
+                              <Button
                                 type="button"
+                                variant="bare"
                                 onClick={() => applyColumnFilter(col)}
-                                className="rounded-md bg-cta px-2 py-0.5 text-size-badge text-cta-foreground hover:opacity-90"
+                                className="h-auto rounded-md bg-cta px-2 py-0.5 text-size-badge text-cta-foreground hover:opacity-90"
                               >
                                 {t('confirm')}
-                              </button>
+                              </Button>
                             </div>
                           </div>
                         ) : null}
@@ -5074,15 +5086,17 @@ function ToolButton({
   children,
 }: ToolButtonProps) {
   return (
-    <button
+    <Button
       type="button"
+      variant="bare"
+      size="xs"
       aria-label={ariaLabel ?? title}
       data-testid={testId}
       disabled={disabled}
       onMouseDown={(event) => event.preventDefault()}
       onClick={onClick}
       className={cn(
-        'inline-flex h-7 min-w-7 items-center justify-center gap-1 rounded-md border px-1.5 text-size-badge transition-colors',
+        'min-w-7 items-center justify-center gap-1 rounded-md border px-1.5 text-size-badge transition-colors',
         active
           ? 'border-line-selected bg-primary/10 text-foreground'
           : 'border-transparent text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -5090,7 +5104,7 @@ function ToolButton({
       )}
     >
       {children}
-    </button>
+    </Button>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
