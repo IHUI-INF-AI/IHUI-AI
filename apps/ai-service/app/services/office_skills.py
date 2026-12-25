@@ -5541,6 +5541,16 @@ def _word_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             header_linked = False
             footer_linked = False
         page_number_format, page_number_start = word_section_page_number(section)
+        different_first_page = bool(section.different_first_page_header_footer)
+        first_page_header_text = ""
+        first_page_footer_text = ""
+        if different_first_page:
+            try:
+                first_page_header_text = _word_story_text(section.first_page_header)
+                first_page_footer_text = _word_story_text(section.first_page_footer)
+            except Exception:  # noqa: BLE001
+                first_page_header_text = ""
+                first_page_footer_text = ""
         sections_out.append(
             {
                 "section": section_index + 1,
@@ -5565,6 +5575,9 @@ def _word_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 "footer_distance_cm": section_cm(section.footer_distance),
                 "header_text": _word_story_text(section.header),
                 "footer_text": _word_story_text(section.footer),
+                "different_first_page": different_first_page,
+                "first_page_header_text": first_page_header_text,
+                "first_page_footer_text": first_page_footer_text,
                 "header_linked_to_previous": header_linked,
                 "footer_linked_to_previous": footer_linked,
                 "text_columns": word_section_text_columns(section),
@@ -7558,6 +7571,48 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     return _error(
                         tool, "INVALID_INPUT", f"operations[{op_index}] 的 footer_text 不能超过 500 字", operation=op_index
                     )
+            different_first_page: bool | None = None
+            if "different_first_page" in raw_op and raw_op.get("different_first_page") is not None:
+                if not isinstance(raw_op.get("different_first_page"), bool):
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 different_first_page 必须是布尔值",
+                        operation=op_index,
+                    )
+                different_first_page = bool(raw_op.get("different_first_page"))
+            first_page_header_text: str | None = None
+            if "first_page_header_text" in raw_op:
+                first_page_header_text = _as_text(raw_op.get("first_page_header_text"))
+                if len(first_page_header_text) > 500:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 first_page_header_text 不能超过 500 字",
+                        operation=op_index,
+                    )
+            first_page_footer_text: str | None = None
+            if "first_page_footer_text" in raw_op:
+                first_page_footer_text = _as_text(raw_op.get("first_page_footer_text"))
+                if len(first_page_footer_text) > 500:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 first_page_footer_text 不能超过 500 字",
+                        operation=op_index,
+                    )
+            first_page_texts_provided = (
+                "first_page_header_text" in raw_op or "first_page_footer_text" in raw_op
+            )
+            if first_page_texts_provided and different_first_page is False:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 关闭 different_first_page 时不能设置首页页眉页脚",
+                    operation=op_index,
+                )
+            if first_page_texts_provided and different_first_page is None:
+                different_first_page = True
             page_number = raw_op.get("page_number", False)
             if not isinstance(page_number, bool):
                 return _error(
@@ -7664,6 +7719,8 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 and footer_distance is None
                 and "header_text" not in raw_op
                 and "footer_text" not in raw_op
+                and different_first_page is None
+                and not first_page_texts_provided
                 and not page_number
                 and not page_number_format_set
                 and not page_number_start_set
@@ -7759,6 +7816,10 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 if footer_distance is not None:
                     section.footer_distance = Cm(footer_distance)
                 if "header_text" in raw_op:
+                    try:
+                        section.header.is_linked_to_previous = False
+                    except Exception:  # noqa: BLE001
+                        pass
                     set_story_text(section.header, header_text or "")
                 if "footer_text" in raw_op or page_number:
                     footer_value = footer_text if "footer_text" in raw_op else ""
@@ -7767,7 +7828,25 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     footer_align = align_map[page_number_align] if page_number_align else (
                         WD_ALIGN.CENTER if page_number else None
                     )
+                    try:
+                        section.footer.is_linked_to_previous = False
+                    except Exception:  # noqa: BLE001
+                        pass
                     set_story_text(section.footer, footer_value, footer_align)
+                if different_first_page is not None:
+                    section.different_first_page_header_footer = different_first_page
+                if "first_page_header_text" in raw_op:
+                    try:
+                        section.first_page_header.is_linked_to_previous = False
+                    except Exception:  # noqa: BLE001
+                        pass
+                    set_story_text(section.first_page_header, first_page_header_text or "")
+                if "first_page_footer_text" in raw_op:
+                    try:
+                        section.first_page_footer.is_linked_to_previous = False
+                    except Exception:  # noqa: BLE001
+                        pass
+                    set_story_text(section.first_page_footer, first_page_footer_text or "")
                 if page_number_format_set or page_number_start_set:
                     sect_pr = section._sectPr
                     pg_num = sect_pr.find(qn("w:pgNumType"))
@@ -12303,7 +12382,7 @@ def _word_read_tool() -> MCPTool:
     return MCPTool(
         name=WORD_READ_TOOL,
         description=(
-            "读取 Word(.docx) 的段落、样式、表格、文档属性（标题/主题/作者/关键词/说明/分类/语言/版本/最后修改人）和正文，内联图片返回宽高与裁剪 crop（四边百分比），以及每节页面设置（纸张、方向、页宽页高、页边距、页眉页脚与链接状态、页码格式与起始页码、分栏）；用于按公司模板改合同/报告。"
+            "读取 Word(.docx) 的段落、样式、表格、文档属性（标题/主题/作者/关键词/说明/分类/语言/版本/最后修改人）和正文，内联图片返回宽高与裁剪 crop（四边百分比），以及每节页面设置（纸张、方向、页宽页高、页边距、页眉页脚与链接状态、首页不同开关与首页页眉页脚文本、页码格式与起始页码、分栏）；用于按公司模板改合同/报告。"
             "只读，不需要审批；不处理 .doc 旧格式。"
         ),
         input_schema={
@@ -12337,7 +12416,7 @@ def _word_edit_tool() -> MCPTool:
             "set_table_cell_borders（设置单元格四边边框：borders 对象按 top/left/bottom/right 指定，样式 single/double/dashed/dotted/thick 或 none，size 磅 0.25-6，color 十六进制）/ "
             "insert_page_break（插入分页符，可用 index 指定插在对应非空段落之前，缺省追加末尾）/ "
             "set_document_properties（文档属性：title/subject/author/keywords/description/category/language/version/last_modified_by，空值可清除）/ "
-            "set_page_setup（纸张 A4/A3/A5/B5/Letter、横向/纵向、页边距、页眉页脚文本、{page}/{pages} 页码域、页码格式 page_number_format 支持 decimal/lower_roman/upper_roman/lower_letter/upper_letter/auto、起始页码 page_number_start 1-9999 或 auto）/ "
+            "set_page_setup（纸张 A4/A3/A5/B5/Letter、横向/纵向、页边距、页眉页脚文本、首页不同 different_first_page 与首页页眉页脚文本 first_page_header_text/first_page_footer_text、{page}/{pages} 页码域、页码格式 page_number_format 支持 decimal/lower_roman/upper_roman/lower_letter/upper_letter/auto、起始页码 page_number_start 1-9999 或 auto）/ "
             "set_section_columns（分栏：columns 1-6、spacing_cm 栏间距 0-10、separator 分隔线，可用 section 指定节）/ "
             "insert_section_break（插入分节符，可用 index 指定插在对应非空段落之前，缺省追加末尾；start_type 支持 continuous/next_page/even_page/odd_page，默认 next_page）；"
             "段落 index 只数非空段落，操作按顺序逐个生效。"
