@@ -81,7 +81,7 @@
 3. `node scripts/i18n-sync.mjs --target=all --json --out=.ihui-agent/tmp/i18n-sync`（只生成待译清单，不写语言包）
 4. 上述三步以 `steps.install.outcome == 'success'` 为运行条件：即使前面的死键扫描失败（例如新死键让 scan 判红）也会执行并上传；同时 `dead-key-audit` job 以 `if: ${{ !cancelled() }}` 接在 `unit-tests` 之后，单测 job 失败也不会把每日看板、ICU 与同步盘点整体跳过；该 job 超时由 10 分钟放宽到 15 分钟，避免新增步骤导致末尾上传被取消。
 5. 上传 `i18n-report.json` 与各端 `pending.json` 构建产物，并把新步骤接入 `ci-failure-triage`。
-6. 同工作流的 `unit-tests` job 增挂 `i18n-sync.test.mjs` 与 `i18n-commit-tier.test.mjs`（共 8 个测试文件），保证每日兜底新链路本身也被持续验证；工作流 YAML 已用本地 `yaml` 解析器校验通过（2 个 job，本节落地时 10 个步骤；第 10 节补中文残留与破碎英文三步后当前为 13 个步骤）。
+6. 同工作流的 `unit-tests` job 增挂 `i18n-sync.test.mjs` 与 `i18n-commit-tier.test.mjs`（共 8 个测试文件），保证每日兜底新链路本身也被持续验证；工作流 YAML 已用本地 `yaml` 解析器校验通过（2 个 job，本节落地时 10 个步骤；第 10 节补中文残留与破碎英文四步后当前为 14 个步骤）。
 
 ## 4. 运行期可读兜底逐端核对（P2，第三阶段前核对；运行期兜底已在第 9 节落地）
 
@@ -136,7 +136,7 @@
 - `node scripts/check-i18n-icu-syntax.mjs`：通过，扫描 30,215 条，存量 0/0 条，无新增；原生端 mustache 已归一且无 ICU 关键字的普通插值/字面 JSON 不再误报，web/shared 保持严格 ICU，仅 `admin.monitorPanels.labels.*` 监控图例原始模板按前缀豁免。
 - `node scripts/i18n-report.mjs --json`：七端 28 个端×语种覆盖率 100%，67,006 个基准键待处理 0。
 - 第二轮 ICU 清零复验（2026-12-25）：`node scripts/check-i18n-icu-syntax.mjs --json` 实测 `baselineCount=0, currentCount=0, scanned=30215, newCount=0, fixedCount=0`；`node scripts/i18n-sync.mjs --target=web/shared --apply --input=...` 重对账账本后 `node scripts/i18n-report.mjs --json` 待处理 0；`node --test scripts/tests/i18n-sync.test.mjs` 16/16 通过；11 文件回归 **353/353** 通过（同时清理了 HEAD 既有的 `miniapp-taro/zh-TW.json`、`mobile-rn/zh-TW.json` 共 9 处繁体字残留与 `scripts/data/i18n-key-removals.json` 609 条重复声明）。
-- `.github/workflows/i18n-dead-key-audit.yml`：用本地 `yaml` 解析器校验通过；`unit-tests` job 共 8 个测试文件（新增 `i18n-sync.test.mjs`、`i18n-commit-tier.test.mjs`），`dead-key-audit` job 本节落地时共 10 个步骤（含看板、ICU、全端同步盘点与上传）；第 10 节补三步后当前为 13 个步骤。
+- `.github/workflows/i18n-dead-key-audit.yml`：用本地 `yaml` 解析器校验通过；`unit-tests` job 共 8 个测试文件（新增 `i18n-sync.test.mjs`、`i18n-commit-tier.test.mjs`），`dead-key-audit` job 本节落地时共 10 个步骤（含看板、ICU、全端同步盘点与上传）；第 10 节补四步后当前为 14 个步骤。
 - 工作流兜底步骤解耦后复验：YAML 解析通过且三步 `if` 均绑定 `steps.install.outcome == 'success'`；`node scripts/check-i18n-icu-syntax.mjs` 扫描 30,216 条、存量 57/57、无新增；`i18n-sync.test.mjs` 16/16 与 `i18n-commit-tier.test.mjs` 2/2 合计 18/18 通过；`node scripts/i18n-report.mjs --json` 七端 67,006 个基准键、待处理 0。
 
 ## 7. 已知边界与后续建议
@@ -178,9 +178,10 @@
 
 在第三阶段运行期兜底之上，做了一轮翻译质量体检，发现两个残留问题：提交档延后的 `scan-i18n-zh-residue` / `check-i18n-broken-en` 未接入每日异步任务；同时历史机翻在日文/韩文里留下了高置信破碎译文（如 `なしデータ`、`てステータス`、`ごエージェント`、`るリスト`、`없음데이마음`、`성이름`、`캐릭마음` 等），以及多处未翻译的中文短语。
 
-1. **每日残留门禁补齐**：`.github/workflows/i18n-dead-key-audit.yml` 新增三个步骤并接入失败分诊（`TRIAGE_IDS` 与环境变量同步补齐）：
+1. **每日残留门禁补齐**：`.github/workflows/i18n-dead-key-audit.yml` 新增四个步骤并接入失败分诊（`TRIAGE_IDS` 与环境变量同步补齐）：
    - `i18n-residue-ja`：七端日文简体字残留，硬门；
    - `i18n-residue-ko`：七端韩文纯中文残留判红、半翻译仅告警；
+   - `i18n-residue-zh-tw`：除 web 外六端繁体残留，硬门（web 面历史异体字债未清前暂不纳入）；
    - `i18n-broken-en`：web/extension/shared 破碎英文，硬门。
    zh-TW 的 web 面仍有历史「台/臺」等异体字债（226 处，OpenCC 判据会把台湾常用「平台」等算作差异），暂不接入每日硬门，避免恒红；其余六端 zh-TW 已无残留。
 2. **斜杠命令共享判据**：`stripBuiltinSlashCommands` 收敛到 `scripts/lib/i18n-script-families.mjs`，`check-i18n-broken-en.mjs` 与 `scan-i18n-zh-residue.mjs` 共用；产品内置中文命令（如 `/汇报`）不再被误报为中文残留，并新增回归测试锁住「只含 `/汇报` 不报、命令外仍有简体仍报」。
