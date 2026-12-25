@@ -10057,6 +10057,116 @@ async def test_word_comments_add_read_delete(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_word_update_comment(office_dir: Path):
+    path = office_dir / "update-comment.docx"
+    created = await office._word_create(
+        {
+            "path": str(path),
+            "title": "批注修改",
+            "blocks": [{"type": "paragraph", "text": "第二段需要审阅"}],
+        }
+    )
+    assert created["ok"] is True, created
+    added = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "add_comment",
+                    "index": 1,
+                    "text": "原批注",
+                    "author": "初稿人",
+                    "initials": "初",
+                }
+            ],
+        }
+    )
+    assert added["ok"] is True, added
+
+    updated_all = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "update_comment",
+                    "comment": 0,
+                    "text": "新批注第一行\n新批注第二行",
+                    "author": "终审人",
+                    "initials": "终",
+                }
+            ],
+        }
+    )
+    assert updated_all["ok"] is True, updated_all
+    assert updated_all["comments_updated"] == 1
+    after = await office._word_read({"path": str(path)})
+    comment = after["comments"][0]
+    assert comment["text"] == "新批注第一行\n新批注第二行"
+    assert comment["author"] == "终审人"
+    assert comment["initials"] == "终"
+    assert comment["anchor_text"] == "第二段需要审阅"
+
+    text_only = await office._word_edit(
+        {"path": str(path), "operations": [{"op": "update_comment", "comment": 0, "text": "单行新批注"}]}
+    )
+    assert text_only["ok"] is True, text_only
+    after_text = await office._word_read({"path": str(path)})
+    assert after_text["comments"][0]["text"] == "单行新批注"
+    assert after_text["comments"][0]["author"] == "终审人"
+    assert after_text["comments"][0]["initials"] == "终"
+    assert after_text["comments"][0]["anchor_text"] == "第二段需要审阅"
+
+    author_only = await office._word_edit(
+        {"path": str(path), "operations": [{"op": "update_comment", "comment": 0, "author": "复核人"}]}
+    )
+    assert author_only["ok"] is True, author_only
+    after_author = await office._word_read({"path": str(path)})
+    assert after_author["comments"][0]["text"] == "单行新批注"
+    assert after_author["comments"][0]["author"] == "复核人"
+    assert after_author["comments"][0]["initials"] == "终"
+
+    initials_only = await office._word_edit(
+        {"path": str(path), "operations": [{"op": "update_comment", "comment": 0, "initials": "复"}]}
+    )
+    assert initials_only["ok"] is True, initials_only
+    after_initials = await office._word_read({"path": str(path)})
+    assert after_initials["comments"][0]["author"] == "复核人"
+    assert after_initials["comments"][0]["initials"] == "复"
+    assert after_initials["comments"][0]["text"] == "单行新批注"
+
+    before = path.read_bytes()
+    bad_cases = [
+        ({"op": "update_comment", "text": "缺编号"}, "INVALID_INPUT"),
+        ({"op": "update_comment", "comment": True, "text": "布尔编号"}, "INVALID_INPUT"),
+        ({"op": "update_comment", "comment": "abc", "text": "非数字"}, "INVALID_INPUT"),
+        ({"op": "update_comment", "comment": 99, "text": "不存在"}, "COMMENT_NOT_FOUND"),
+        ({"op": "update_comment", "comment": 0}, "INVALID_INPUT"),
+        ({"op": "update_comment", "comment": 0, "text": "   "}, "INVALID_INPUT"),
+        ({"op": "update_comment", "comment": 0, "text": "长" * 2001}, "INVALID_INPUT"),
+        ({"op": "update_comment", "comment": 0, "author": "长" * 51}, "INVALID_INPUT"),
+        ({"op": "update_comment", "comment": 0, "initials": "长" * 11}, "INVALID_INPUT"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._word_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    mixed = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "update_comment", "comment": 0, "text": "整批回滚测试"},
+                {"op": "update_comment", "comment": 99, "text": "不存在"},
+            ],
+        }
+    )
+    assert mixed["ok"] is False
+    assert mixed["errorCode"] == "COMMENT_NOT_FOUND"
+    assert path.read_bytes() == before
+    unchanged = await office._word_read({"path": str(path)})
+    assert unchanged["comments"][0]["text"] == "单行新批注"
+
+
+@pytest.mark.asyncio
 async def test_word_first_page_header_footer(office_dir: Path):
     from docx import Document
 
