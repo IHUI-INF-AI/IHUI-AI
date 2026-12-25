@@ -376,12 +376,22 @@ const SHELL_MAX_EXPORT_BYTES = 64 << 20
 
 async function shellShareState(id: string): Promise<Record<string, unknown>> {
   const share = await sharedArtifact(id)
-  if (!share) return { shared: false }
+  if (!share) return { shared: false, can: true, on: false }
+  const on = shareCommentsOn(share)
+  let host = ''
+  try {
+    host = new URL(share.url).host
+  } catch {
+    host = ''
+  }
   return {
     shared: true,
+    can: true,
+    on,
+    host,
     url: share.url,
     version: share.version,
-    comments: shareCommentsOn(share),
+    comments: on,
     access: share.access,
     defaultRole: share.defaultRole,
   }
@@ -869,8 +879,17 @@ export async function handleArtifactComments(
     if (op === 'invite') {
       return jsonReply(reply, 200, await shellShareState(resolved.id))
     }
-    if (op === 'invite-on' || op === 'invite-off') {
-      await setShareAccess(resolved.id, { comments: op === 'invite-on' })
+    if (op === 'invite-on') {
+      const existing = await sharedArtifact(resolved.id)
+      if (!existing) {
+        await shareArtifactLatest(resolved.id, process.env, undefined, { comments: true })
+      } else {
+        await setShareAccess(resolved.id, { comments: true })
+      }
+      return jsonReply(reply, 200, await shellShareState(resolved.id))
+    }
+    if (op === 'invite-off') {
+      await setShareAccess(resolved.id, { comments: false })
       return jsonReply(reply, 200, await shellShareState(resolved.id))
     }
     if (op === 'link-update') {
@@ -1130,8 +1149,20 @@ export async function serveArtifactShellEvents(request: FastifyRequest, reply: F
       }
     })
     let stamp = await commentsStamp(id)
+    const shareKeyOf = async () => {
+      const share = await sharedArtifact(id).catch(() => null)
+      return share ? `${share.version}:${shareCommentsOn(share) ? 1 : 0}:${share.url || ''}` : ''
+    }
+    let shareKey = await shareKeyOf()
     const poll = setInterval(() => {
       if (closed) return
+      void shareKeyOf()
+        .then((next) => {
+          if (closed || next === shareKey) return
+          shareKey = next
+          send({ link: true })
+        })
+        .catch(() => {})
       void commentsStamp(id)
         .then((next) => {
           if (closed || next === stamp) return
