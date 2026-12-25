@@ -268,6 +268,40 @@ describe('财税全流程自动闭环编排', () => {
     expect(result.stages.bookkeeping.status).toBe('done')
   })
 
+  it('批次返回失败但未带停止点时也立即停住,不继续后续阶段', async () => {
+    const runPaymentBatch = vi.fn()
+    const runCertificateBatch = vi.fn()
+    const filingFailed = await runFinTaxFullCycle(
+      { confirm: true, expectedTotalTaxAmount: '100.00' },
+      undefined,
+      {
+        runAutomation: vi.fn(async () => prepSummary),
+        runOfficialBatch: vi.fn(async () => officialResult({ ok: false, stoppedAt: null })),
+        runPaymentBatch,
+        runCertificateBatch,
+      },
+    )
+    expect(filingFailed.ok).toBe(false)
+    expect(filingFailed.stoppedAt).toMatchObject({ stage: 'filing' })
+    expect(runPaymentBatch).not.toHaveBeenCalled()
+    expect(runCertificateBatch).not.toHaveBeenCalled()
+
+    const certRun = vi.fn()
+    const paymentFailed = await runFinTaxFullCycle(
+      { confirm: true, expectedTotalTaxAmount: '100.00' },
+      undefined,
+      {
+        runAutomation: vi.fn(async () => prepSummary),
+        runOfficialBatch: vi.fn(async () => officialResult()),
+        runPaymentBatch: vi.fn(async () => paymentResult({ ok: false, stoppedAt: null })),
+        runCertificateBatch: certRun,
+      },
+    )
+    expect(paymentFailed.ok).toBe(false)
+    expect(paymentFailed.stoppedAt).toMatchObject({ stage: 'payment' })
+    expect(certRun).not.toHaveBeenCalled()
+  })
+
   it('完税凭证阶段有失败项时返回失败阶段并提示可单独重试', async () => {
     const result = await runFinTaxFullCycle(
       { confirm: true, expectedTotalTaxAmount: '100.00' },

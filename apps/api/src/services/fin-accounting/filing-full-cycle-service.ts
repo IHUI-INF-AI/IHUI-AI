@@ -189,6 +189,22 @@ export async function runFinTaxFullCycle(
     }
   }
   stages.filing = reviewBatch(filing)
+  if (stages.filing.status === 'stopped') {
+    return {
+      ok: false,
+      stoppedAt: {
+        stage: 'filing',
+        code: stages.filing.code ?? 'FILING_FULL_CYCLE_STAGE_FAILED',
+        message: stages.filing.message ?? '本阶段存在失败项，后续阶段已停止',
+      },
+      stages,
+      prep,
+      filing,
+      payment: null,
+      certificate: null,
+      bookkeeping: null,
+    }
+  }
 
   let payment: PaymentBatchRunResult | null = null
   if (!hasExpectedAmount(input.expectedTotalTaxAmount)) {
@@ -250,6 +266,22 @@ export async function runFinTaxFullCycle(
         }
       }
       stages.payment = reviewBatch(payment)
+      if (stages.payment.status === 'stopped') {
+        return {
+          ok: false,
+          stoppedAt: {
+            stage: 'payment',
+            code: stages.payment.code ?? 'FILING_FULL_CYCLE_STAGE_FAILED',
+            message: stages.payment.message ?? '本阶段存在失败项，后续阶段已停止',
+          },
+          stages,
+          prep,
+          filing,
+          payment,
+          certificate: null,
+          bookkeeping: null,
+        }
+      }
     }
   }
 
