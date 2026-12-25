@@ -486,6 +486,34 @@ def _excel_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 series_out.append(item)
             return series_out
 
+        def excel_chart_axis_titles(chart: Any) -> tuple[str, str]:
+            x_axis = getattr(chart, "x_axis", None)
+            y_axis = getattr(chart, "y_axis", None)
+            x_title = excel_chart_title_text(x_axis) if x_axis is not None else ""
+            y_title = excel_chart_title_text(y_axis) if y_axis is not None else ""
+            return x_title, y_title
+
+        def excel_chart_data_labels(chart: Any) -> dict[str, Any]:
+            labels = getattr(chart, "dLbls", None)
+            flag_map = (
+                ("show_value", "showVal"),
+                ("show_series_name", "showSerName"),
+                ("show_category_name", "showCatName"),
+                ("show_percent", "showPercent"),
+                ("show_legend_key", "showLegendKey"),
+            )
+            if labels is None:
+                result: dict[str, Any] = {key: False for key, _ in flag_map}
+                result["enabled"] = False
+                result["position"] = ""
+                return result
+            result = {}
+            for key, attr in flag_map:
+                result[key] = bool(getattr(labels, attr, False))
+            result["enabled"] = any(result[key] for key, _ in flag_map)
+            result["position"] = _as_text(getattr(labels, "dLblPos", "") or "")
+            return result
+
         sheets_out: list[dict[str, Any]] = []
         for sheet_name in selected:
             ws = wb[sheet_name]
@@ -620,15 +648,19 @@ def _excel_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                                     height = float(anchor_ext.cy) / 360000.0
                             except (TypeError, ValueError, OverflowError):
                                 pass
+                        x_title, y_title = excel_chart_axis_titles(chart)
                         charts_out.append(
                             {
                                 "index": chart_index,
                                 "chart_type": excel_chart_type_name(chart),
                                 "title": excel_chart_title_text(chart),
+                                "x_title": x_title,
+                                "y_title": y_title,
                                 "legend": legend is not None,
                                 "legend_position": _as_text(getattr(legend, "legendPos", ""))
                                 if legend is not None
                                 else "",
+                                "data_labels": excel_chart_data_labels(chart),
                                 "anchor": anchor_cell,
                                 "width_cm": round(float(width), 2)
                                 if isinstance(width, (int, float))
@@ -3208,6 +3240,211 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                             operation=op_index,
                         )
                     chart.legend.legendPos = position_map[position_key]
+        elif op == "set_chart_position":
+            from openpyxl.utils import get_column_letter as chart_col_letter
+
+            ws, chart, chart_index, err = resolve_sheet_chart(raw_op, op_index)
+            if err:
+                return err
+            if not any(raw_op.get(key) is not None for key in ("anchor", "width", "height")):
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 至少提供 anchor/width/height 之一",
+                    operation=op_index,
+                )
+            anchor = getattr(chart, "anchor", None)
+            current_cell = ""
+            if isinstance(anchor, str):
+                current_cell = anchor
+            else:
+                from_marker = getattr(anchor, "_from", None)
+                if from_marker is not None:
+                    try:
+                        current_cell = (
+                            f"{chart_col_letter(int(from_marker.col) + 1)}"
+                            f"{int(from_marker.row) + 1}"
+                        )
+                    except Exception:  # noqa: BLE001
+                        current_cell = ""
+            target_cell = current_cell or "H2"
+            if raw_op.get("anchor") is not None:
+                anchor_text = _as_text(raw_op.get("anchor")).strip()
+                if not anchor_text:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 anchor 必须是单元格地址",
+                        operation=op_index,
+                    )
+                anchor_row, anchor_col, err = parse_cell(anchor_text, op_index)
+                if err:
+                    return err
+                if anchor_row is None or anchor_col is None:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 anchor 必须是单元格地址",
+                        operation=op_index,
+                    )
+                target_cell = f"{chart_col_letter(anchor_col)}{anchor_row}"
+            current_width = float(getattr(chart, "width", None) or 15.0)
+            current_height = float(getattr(chart, "height", None) or 9.0)
+            anchor_ext = getattr(anchor, "ext", None)
+            if anchor_ext is not None:
+                try:
+                    if getattr(anchor_ext, "cx", None) is not None:
+                        current_width = float(anchor_ext.cx) / 360000.0
+                    if getattr(anchor_ext, "cy", None) is not None:
+                        current_height = float(anchor_ext.cy) / 360000.0
+                except (TypeError, ValueError, OverflowError):
+                    pass
+
+            def chart_size_value(key: str, default: float) -> tuple[float | None, dict[str, Any] | None]:
+                if raw_op.get(key) is None:
+                    return default, None
+                if isinstance(raw_op.get(key), bool):
+                    return None, _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 {key} 必须是数字",
+                        operation=op_index,
+                    )
+                try:
+                    size = float(raw_op.get(key))
+                except (TypeError, ValueError):
+                    return None, _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 {key} 必须是数字",
+                        operation=op_index,
+                    )
+                if size != size or size < 2 or size > 60:
+                    return None, _error(
+                        tool,
+                        "INDEX_OUT_OF_RANGE",
+                        f"operations[{op_index}] 的 {key} 需在 2-60 之间（厘米）",
+                        operation=op_index,
+                    )
+                return size, None
+
+            new_width, err = chart_size_value("width", current_width)
+            if err:
+                return err
+            new_height, err = chart_size_value("height", current_height)
+            if err:
+                return err
+            chart.width = new_width
+            chart.height = new_height
+            # 重新指定锚点字符串可让 openpyxl 按新宽高重建图表锚点尺寸
+            chart.anchor = target_cell
+        elif op == "set_chart_axis_titles":
+            ws, chart, chart_index, err = resolve_sheet_chart(raw_op, op_index)
+            if err:
+                return err
+            if "x_title" not in raw_op and "y_title" not in raw_op:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 至少提供 x_title 或 y_title",
+                    operation=op_index,
+                )
+            x_axis = getattr(chart, "x_axis", None)
+            y_axis = getattr(chart, "y_axis", None)
+            if x_axis is None and y_axis is None:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 该图表类型不支持坐标轴标题",
+                    operation=op_index,
+                )
+            if "x_title" in raw_op and x_axis is not None:
+                x_title = _as_text(raw_op.get("x_title")).strip()
+                if len(x_title) > 200:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 x_title 不能超过 200 字",
+                        operation=op_index,
+                    )
+                x_axis.title = x_title or None
+            if "y_title" in raw_op and y_axis is not None:
+                y_title = _as_text(raw_op.get("y_title")).strip()
+                if len(y_title) > 200:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 y_title 不能超过 200 字",
+                        operation=op_index,
+                    )
+                y_axis.title = y_title or None
+        elif op == "set_chart_data_labels":
+            from openpyxl.chart.label import DataLabelList
+
+            ws, chart, chart_index, err = resolve_sheet_chart(raw_op, op_index)
+            if err:
+                return err
+            show_labels = raw_op.get("show")
+            if not isinstance(show_labels, bool):
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 show 必须是布尔值",
+                    operation=op_index,
+                )
+            label_flags = {
+                "show_value": "showVal",
+                "show_series_name": "showSerName",
+                "show_category_name": "showCatName",
+                "show_percent": "showPercent",
+                "show_legend_key": "showLegendKey",
+            }
+            position_map = {
+                "best_fit": "bestFit",
+                "center": "ctr",
+                "inside_base": "inBase",
+                "inside_end": "inEnd",
+                "outside_end": "outEnd",
+                "left": "l",
+                "right": "r",
+                "top": "t",
+                "bottom": "b",
+            }
+            if not show_labels:
+                if raw_op.get("position") is not None:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 隐藏数据标签时不能设置 position",
+                        operation=op_index,
+                    )
+                chart.dLbls = None
+            else:
+                labels = getattr(chart, "dLbls", None) or DataLabelList()
+                explicit_flags = [key for key in label_flags if key in raw_op]
+                if not explicit_flags and raw_op.get("position") is None:
+                    labels.showVal = True
+                for key in explicit_flags:
+                    flag_value = raw_op.get(key)
+                    if not isinstance(flag_value, bool):
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 {key} 必须是布尔值",
+                            operation=op_index,
+                        )
+                    setattr(labels, label_flags[key], flag_value)
+                if raw_op.get("position") is not None:
+                    position_key = _as_text(raw_op.get("position")).strip().lower()
+                    if position_key not in position_map:
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 position 不支持: {position_key}",
+                            operation=op_index,
+                        )
+                    labels.dLblPos = position_map[position_key]
+                chart.dLbls = labels
         elif op == "add_image":
             from openpyxl.drawing.image import Image as XLImage
             from PIL import Image
@@ -9806,6 +10043,8 @@ def _excel_edit_tool() -> MCPTool:
             "set_conditional_format（cellIs/formula/textContains/duplicate/unique/colorScale/dataBar 条件格式）、"
             "set_hyperlink（cell 或 range 设超链接，url 为空清除）、set_visibility（rows/cols 隐藏或取消隐藏）、"
             "add_chart（原生柱状/条形/折线/饼图：range 自动推断首行表头首列分类，或用 data_range+categories_range 指定）、"
+            "delete_chart（按 0 起 index 删除本表图表）、set_chart_title（按 index 改/清标题）、set_chart_legend（按 index 显示或隐藏图例，可设 bottom/top/left/right/corner）、"
+            "set_chart_position（按 index 移动/缩放图表：anchor 单元格、width/height 厘米 2-60）、set_chart_axis_titles（按 index 设或清 x_title/y_title）、set_chart_data_labels（按 index 开关 show，可设 show_value/show_series_name/show_category_name/show_percent/show_legend_key 与 position）、"
             "add_image（插入本地 PNG/JPG 图片：image_path、anchor 默认 E2、width/height 像素 16-2000，等比缩放）、"
             "delete_image（按 index 0 起的图片序号删除本表图片）、"
             "set_print_setup（纸张/横向纵向/缩放或适应页宽/打印区域/打印标题行列/页边距/居中/打印网格线/页眉页脚含 {page}、{pages}）、"
