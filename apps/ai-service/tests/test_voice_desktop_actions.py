@@ -2104,6 +2104,38 @@ def test_live_screen_frame_context_combines_displays(monkeypatch) -> None:
     assert stats == (2, 2)
 
 
+def test_live_screen_frame_context_trims_stale_displays_after_count_shrinks(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    async def fake_vision(arguments: dict) -> dict:
+        tag = str(arguments.get("image_url", ""))[-4:]
+        await asyncio.sleep(0.01)
+        return {"ok": True, "analysis": f"画面{tag}"}
+
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+
+    async def run() -> tuple[str, bool, bool, str, tuple[int, int]]:
+        ctx = voice_desktop_actions.LiveScreenFrameContext(_USER)
+        await ctx.submit("data:image/png;base64,AAA0", 0, 2)
+        await ctx.submit("data:image/png;base64,AAA1", 1, 2)
+        await asyncio.sleep(0.08)
+        before = ctx.summary()
+        # 副屏拔掉后桌面壳随帧回执 displayCount=1：先丢掉旧第2块屏,旧布局晚到的 index=1 帧静默忽略。
+        late = await ctx.submit("data:image/png;base64,BBB1", 1, 1)
+        ok0 = await ctx.submit("data:image/png;base64,CCC0", 0, 1)
+        await asyncio.sleep(0.08)
+        after = ctx.summary()
+        stats = ctx.stats
+        await ctx.close()
+        return before, late, ok0, after, stats
+
+    before, late, ok0, after, stats = asyncio.run(run())
+    assert before == "第1块屏：画面AAA0；第2块屏：画面AAA1"
+    assert late is True and ok0 is True
+    assert after == "画面CCC0"
+    assert stats == (3, 3)
+
+
 def test_screen_frame_ws_requires_watch_enabled(monkeypatch) -> None:
     client = _make_ws_client(monkeypatch)
     with client.websocket_connect("/api/voice/stream?token=t") as ws:
@@ -2133,8 +2165,11 @@ def test_ws_screen_frame_visual_summary_enters_next_turn_context(monkeypatch) ->
     async def fake_screen(_user_id: str) -> str:
         return "前台窗口：「记事本」（应用：记事本）"
 
-    async def fake_vision(_arguments: dict) -> dict:
-        return {"ok": True, "analysis": "记事本里刚打完一行待办"}
+    async def fake_vision(arguments: dict) -> dict:
+        tag = str(arguments.get("image_url", ""))[-4:]
+        if tag == "AAAA":
+            return {"ok": True, "analysis": "记事本里刚打完一行待办"}
+        return {"ok": True, "analysis": f"记事本里新内容{tag}"}
 
     async def fake_direct(_thread_id: str, text: str, _user_id: str, _role_id: int, screen_context: str = ""):
         direct_calls.append({"text": text, "screen_context": screen_context})
@@ -2168,12 +2203,29 @@ def test_ws_screen_frame_visual_summary_enters_next_turn_context(monkeypatch) ->
                 "image": "data:image/png;base64,AAAA",
                 "displayIndex": 1,
                 "changedRatio": 0.25,
+                "displayCount": 2,
             }
         )
         time.sleep(0.25)
         turn = _send_text_collect(ws, "这个页面上写了什么")
         assert "连续看屏最新画面：第2块屏：记事本里刚打完一行待办" in direct_calls[-1]["screen_context"]
         assert turn and any(e.get("type") == "final" for e in turn)
+        # 副屏拔掉后桌面壳回执 displayCount=1，旧第2块屏摘要必须从下一轮上下文消失。
+        ws.send_json(
+            {
+                "type": "screen_frame",
+                "image": "data:image/png;base64,BBBB",
+                "displayIndex": 0,
+                "changedRatio": 0.3,
+                "displayCount": 1,
+            }
+        )
+        time.sleep(0.25)
+        _send_text_collect(ws, "现在屏幕上是什么")
+        latest_context = direct_calls[-1]["screen_context"]
+        assert "连续看屏最新画面：记事本里新内容BBBB" in latest_context
+        assert "第2块屏" not in latest_context
+        assert "一行待办" not in latest_context
 
 
 def test_ws_screen_frame_recall_question_uses_live_summary_without_rescreenshot(monkeypatch) -> None:

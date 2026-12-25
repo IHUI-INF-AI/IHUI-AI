@@ -975,6 +975,7 @@ class LiveScreenFrameContext:
         self._summaries: dict[int, str] = {}
         self._pending: set[int] = set()
         self._last_display: int | None = None
+        self._display_limit = LIVE_SCREEN_MAX_DISPLAYS
         self._task: asyncio.Task[Any] | None = None
         self._closed = False
         self._accepted = 0
@@ -1000,10 +1001,33 @@ class LiveScreenFrameContext:
             return value
         return 0
 
-    async def submit(self, image: Any, display_index: Any = None) -> bool:
+    @staticmethod
+    def normalize_display_count(value: Any) -> int | None:
+        if isinstance(value, int) and not isinstance(value, bool) and value > 0:
+            return min(value, LIVE_SCREEN_MAX_DISPLAYS)
+        return None
+
+    def _apply_display_limit(self, limit: int) -> None:
+        """按桌面壳回执的当前显示器总数裁掉已拔掉/已移出布局的旧屏摘要与待分析帧。"""
+        if limit < self._display_limit:
+            for bucket in (self._latest_images, self._summaries):
+                for stale in [index for index in bucket if index >= limit]:
+                    bucket.pop(stale, None)
+            self._pending = {index for index in self._pending if index < limit}
+        self._display_limit = limit
+
+    async def submit(
+        self, image: Any, display_index: Any = None, display_count: Any = None
+    ) -> bool:
         if self._closed or not self.valid_image(image):
             return False
+        limit = self.normalize_display_count(display_count)
+        if limit is not None:
+            self._apply_display_limit(limit)
         index = self.normalize_display_index(display_index)
+        if index >= self._display_limit:
+            # 旧布局的屏帧晚到:静默丢弃,别把已经裁掉的旧屏摘要又写回来。
+            return True
         self._latest_images[index] = str(image)
         self._pending.add(index)
         self._accepted += 1
@@ -1033,6 +1057,8 @@ class LiveScreenFrameContext:
             if index is None:
                 return
             self._pending.discard(index)
+            if index >= self._display_limit:
+                continue
             current = self._latest_images.get(index, "")
             if not current:
                 continue
@@ -1049,6 +1075,8 @@ class LiveScreenFrameContext:
             except Exception as exc:  # noqa: BLE001 - 后台看图失败不打断语音主链路
                 logger.info("[voice-desktop] 连续看屏帧分析失败: %s", exc)
                 vision = None
+            if index >= self._display_limit:
+                continue
             self._last_display = index
             if isinstance(vision, dict) and vision.get("ok"):
                 summary = _clip(
@@ -1087,6 +1115,7 @@ class LiveScreenFrameContext:
         self._summaries.clear()
         self._pending.clear()
         self._last_display = None
+        self._display_limit = LIVE_SCREEN_MAX_DISPLAYS
 
 
 def _compose_screen_view_reply(

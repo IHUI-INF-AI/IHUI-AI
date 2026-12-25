@@ -682,6 +682,9 @@ export function useRealtimeVoice(
                 image: frame.image,
                 displayIndex: frame.displayIndex,
                 changedRatio: frame.changedRatio,
+                ...(typeof count === 'number' && Number.isInteger(count) && count > 0
+                  ? { displayCount: count }
+                  : {}),
               })
             }
             if (bounded === undefined) {

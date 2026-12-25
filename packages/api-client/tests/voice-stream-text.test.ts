@@ -94,6 +94,7 @@ describe('VoiceStreamClient.sendScreenFrame', () => {
         image: 'data:image/png;base64,AAAA',
         displayIndex: 1,
         changedRatio: 0.42,
+        displayCount: 2,
       }),
     ).toBe(true)
     expect(socket.jsonFrames()).toEqual([
@@ -102,7 +103,31 @@ describe('VoiceStreamClient.sendScreenFrame', () => {
         image: 'data:image/png;base64,AAAA',
         displayIndex: 1,
         changedRatio: 0.42,
+        displayCount: 2,
       },
+    ])
+    client.close()
+  })
+
+  it('显示器总数非法时不带 displayCount，避免把旧客户端误判成单屏', async () => {
+    const { client, socket } = await connectedClient()
+    expect(
+      client.sendScreenFrame({
+        image: 'data:image/png;base64,AAAA',
+        displayIndex: 0,
+        displayCount: 0,
+      }),
+    ).toBe(true)
+    expect(
+      client.sendScreenFrame({
+        image: 'data:image/png;base64,BBBB',
+        displayIndex: 0,
+        displayCount: 1.5,
+      }),
+    ).toBe(true)
+    expect(socket.jsonFrames()).toEqual([
+      { type: 'screen_frame', image: 'data:image/png;base64,AAAA', displayIndex: 0, changedRatio: 0 },
+      { type: 'screen_frame', image: 'data:image/png;base64,BBBB', displayIndex: 0, changedRatio: 0 },
     ])
     client.close()
   })
