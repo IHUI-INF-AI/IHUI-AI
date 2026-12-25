@@ -7,6 +7,8 @@
  * - 所有标题/描述都做 XML 转义，注入 HTML 时做属性转义。
  */
 
+import { rnRadius } from '@ihui/design-tokens'
+
 export interface ArtifactOgMeta {
   title: string
   description?: string
@@ -126,11 +128,11 @@ export function renderArtifactOgSvg(card: ArtifactOgCardInput): string {
     : ''
   const initialEl = initial
     ? `<text x="1028" y="198" text-anchor="middle" fill="#ffffff" fill-opacity="0.92" font-family="system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', sans-serif" font-size="118" font-weight="800">${xmlEscape(initial)}</text>`
-    : `<g transform="translate(958 112)" fill="none" stroke="#ffffff" stroke-opacity="0.92" stroke-width="8" stroke-linejoin="round"><rect x="0" y="0" width="140" height="140" rx="18"/><path d="M26 108 L74 58 L100 84 L114 70 L114 114 L26 114 Z" fill="#ffffff" fill-opacity="0.88" stroke="none"/><circle cx="48" cy="42" r="12" fill="#ffffff" fill-opacity="0.88" stroke="none"/></g>`
+    : `<g transform="translate(958 112)" fill="none" stroke="#ffffff" stroke-opacity="0.92" stroke-width="8" stroke-linejoin="round"><rect x="0" y="0" width="140" height="140" rx="${rnRadius['2xl']}"/><path d="M26 108 L74 58 L100 84 L114 70 L114 114 L26 114 Z" fill="#ffffff" fill-opacity="0.88" stroke="none"/><circle cx="48" cy="42" r="12" fill="#ffffff" fill-opacity="0.88" stroke="none"/></g>`
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${OG_WIDTH}" height="${OG_HEIGHT}" viewBox="0 0 ${OG_WIDTH} ${OG_HEIGHT}" role="img" aria-label="${attrEscape(title)}">`,
     `<rect width="${OG_WIDTH}" height="${OG_HEIGHT}" rx="0" fill="${color}"/>`,
-    `<rect x="56" y="56" width="${OG_WIDTH - 112}" height="${OG_HEIGHT - 112}" rx="28" fill="none" stroke="#ffffff" stroke-opacity="0.16" stroke-width="2"/>`,
+    `<rect x="56" y="56" width="${OG_WIDTH - 112}" height="${OG_HEIGHT - 112}" rx="${rnRadius['2xl']}" fill="none" stroke="#ffffff" stroke-opacity="0.16" stroke-width="2"/>`,
     initialEl,
     titleTspans,
     descriptionEl,

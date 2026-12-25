@@ -5,6 +5,8 @@
  * 站内资讯封面生成：外部聚合源自带的 OG 图带第三方品牌，本站不再直连展示，
  * 统一改由这里按标题生成智汇 AI 自有深空科技风 SVG 封面（无外链依赖、无第三方水印、秒开可缓存）。
  */
+import { rnRadius } from '@ihui/design-tokens'
+
 export const runtime = 'nodejs'
 
 const WIDTH = 1200
@@ -159,13 +161,13 @@ export async function GET(request: Request): Promise<Response> {
     <path d="M900 590 L1180 370" stroke="${accent}" stroke-opacity="0.1" stroke-width="1.5"/>
   </g>
   <g transform="translate(80 58)">
-    <rect width="40" height="40" rx="11" fill="${accent}"/>
+    <rect width="40" height="40" rx="${rnRadius.xl}" fill="${accent}"/>
     <path d="M11 28 L20 11 L29 28 M15.5 22 H24.5" fill="none" stroke="#06111f" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
     <text x="54" y="27" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Noto Sans CJK SC',sans-serif" font-size="25" font-weight="700" fill="#e2e8f0">智汇 AI · 资讯</text>
-    <rect x="982" y="-2" width="58" height="32" rx="10" fill="rgba(255,255,255,0.06)" stroke="${accent}" stroke-opacity="0.35"/>
+    <rect x="982" y="-2" width="58" height="32" rx="${rnRadius.lg}" fill="rgba(255,255,255,0.06)" stroke="${accent}" stroke-opacity="0.35"/>
     <text x="1011" y="20" text-anchor="middle" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif" font-size="14" font-weight="700" fill="${accent}">AI</text>
   </g>
-  <rect x="80" y="138" width="92" height="5" rx="2.5" fill="${accent}"/>
+  <rect x="80" y="138" width="92" height="5" rx="${rnRadius.xs}" fill="${accent}"/>
   <text x="188" y="148" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif" font-size="18" font-weight="600" fill="${accent}" letter-spacing="3">AI INTELLIGENCE</text>
   <g font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Noto Sans CJK SC',sans-serif">${tspans}</g>
   <rect x="80" y="${HEIGHT - 118}" width="360" height="2" fill="url(#bar)"/>

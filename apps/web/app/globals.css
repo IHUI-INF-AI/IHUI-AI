@@ -4171,13 +4171,13 @@ html.high-contrast .ink-scenery {
 .quant-live-flash-up {
   margin: 0 -4px;
   padding: 0 4px;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   animation: quant-live-flash-up 0.85s ease-out;
 }
 .quant-live-flash-down {
   margin: 0 -4px;
   padding: 0 4px;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   animation: quant-live-flash-down 0.85s ease-out;
 }
 @keyframes quant-live-bar {
@@ -4289,7 +4289,7 @@ html.high-contrast .ink-scenery {
   bottom: 0;
   left: 0;
   width: 34%;
-  border-radius: 999px;
+  border-radius: var(--radius-xs);
   background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.95), transparent);
   filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.85));
   animation: quant-live-accent-glint 4.8s ease-in-out infinite;
@@ -4337,7 +4337,7 @@ html.high-contrast .ink-scenery {
 .quant-live-signal-bar {
   width: 2px;
   height: 7px;
-  border-radius: 999px;
+  border-radius: var(--radius-xs);
   background: currentColor;
   transform-origin: center;
   box-shadow: 0 0 4px rgba(34, 211, 238, 0.45);
@@ -4557,7 +4557,7 @@ main[data-workspace-has-frame] {
   left: -34%;
   width: 32%;
   height: 1.5px;
-  border-radius: 999px;
+  border-radius: var(--radius-xs);
   background: linear-gradient(
     90deg,
     transparent,
@@ -4589,7 +4589,7 @@ main[data-workspace-has-frame] {
   top: -3px;
   width: 32%;
   height: 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-xs);
   background: linear-gradient(
     90deg,
     transparent,
@@ -4784,9 +4784,9 @@ main[data-workspace-has-frame] {
   width: 38%;
   animation: quant-live-agent-scan 2.8s ease-in-out infinite;
 }
-/* 赛博朋克图标框：切角装甲 + 霓虹图标光晕 */
+/* 赛博朋克图标框：圆角收纳 + 霓虹图标光晕 */
 .quant-live-icon-frame {
-  clip-path: polygon(20% 0, 100% 0, 100% 80%, 80% 100%, 0 100%, 0 20%);
+  border-radius: var(--radius-lg);
 }
 .quant-live-icon-frame svg {
   filter: drop-shadow(0 0 3px currentColor);
