@@ -15,6 +15,7 @@ import {
   Label,
   NativeSelect,
 } from '@ihui/ui-react'
+import { STROKE_WIDTH } from '@ihui/design-tokens'
 import { AiAlert } from '@/components/ai/ai-assist'
 import { ColorField } from './color-field'
 
@@ -37,7 +38,7 @@ export const EMPTY_THEME_FORM: ThemeFormData = {
   accentColor: '#456f88',
   bgColor: '#ffffff',
   textColor: '#1f2937',
-  borderColor: '#e5e7eb',
+  borderColor: '#e5e7eb', // stroke-exempt: 主题配色表单默认值
   radius: '8',
   font: 'system-ui',
 }
@@ -153,8 +154,8 @@ export function ThemeEditorForm({
               backgroundColor: form.bgColor,
               color: form.textColor,
               borderRadius: Number(form.radius) || 0,
-              borderColor: form.borderColor,
-              borderWidth: 1,
+              borderColor: form.borderColor, // stroke-exempt: 主题实时预览边框
+              borderWidth: STROKE_WIDTH.base,
               fontFamily: form.font,
             }}
           >
@@ -170,7 +171,11 @@ export function ThemeEditorForm({
                 </span>
                 <span
                   className="rounded-md px-3 py-1 text-label font-medium"
-                  style={{ borderColor: form.borderColor, borderWidth: 1, color: form.textColor }}
+                  style={{
+                    borderColor: form.borderColor, // stroke-exempt: 主题实时预览边框
+                    borderWidth: STROKE_WIDTH.base,
+                    color: form.textColor,
+                  }}
                 >
                   {t('secondary')}
                 </span>

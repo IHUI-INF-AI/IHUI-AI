@@ -333,7 +333,7 @@ export function GlobalStockRadar() {
             aria-label="搜索全球真实股票"
             clearAriaLabel="清除搜索"
             variant="bare"
-            wrapperClassName="dark quant-stock-search-input shrink-0 [&_[data-search-surface]]:h-8 [&_[data-search-surface]]:gap-1.5 [&_[data-search-surface]]:rounded-md [&_[data-search-surface]]:bg-white/[0.06] [&_[data-search-surface]]:px-2 [&_[data-search-surface]]:focus-within:ring-1 [&_[data-search-surface]]:focus-within:ring-cyan-400/50 [&_input]:text-[11px] [&_input]:text-slate-100 [&_input]:placeholder:text-slate-500 [&_svg]:h-3.5 [&_svg]:w-3.5 [&_svg]:text-cyan-300/80"
+            wrapperClassName="dark quant-stock-search-input shrink-0 [&_[data-search-surface]]:h-8 [&_[data-search-surface]]:gap-1.5 [&_[data-search-surface]]:rounded-md [&_[data-search-surface]]:bg-white/[0.06] [&_[data-search-surface]]:px-2 [&_[data-search-surface]]:focus-within:ring-1 [&_[data-search-surface]]:focus-within:ring-line-focus [&_input]:text-[11px] [&_input]:text-slate-100 [&_input]:placeholder:text-slate-500 [&_svg]:h-3.5 [&_svg]:w-3.5 [&_svg]:text-cyan-300/80"
           />
         </div>
 

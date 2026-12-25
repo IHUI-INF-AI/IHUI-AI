@@ -29,6 +29,7 @@ import {
   rnRadiusFor,
   rnSpacing,
   rnType,
+  STROKE_WIDTH,
 } from '@ihui/design-tokens'
 import { DIALOG_HEIGHT_RATIOS, type DialogHeightRatio } from './dialog-geometry'
 import { useDialogMaxHeightStyle } from './use-dialog-height'
@@ -269,7 +270,12 @@ export function Sheet({
         if (delta > SWIPE_THRESHOLD) {
           onOpenChange?.(false)
         }
-        Animated.spring(drag, { toValue: 0, useNativeDriver: false, tension: 80, friction: 10 }).start()
+        Animated.spring(drag, {
+          toValue: 0,
+          useNativeDriver: false,
+          tension: 80,
+          friction: 10,
+        }).start()
       },
       onPanResponderTerminate: () => {
         Animated.spring(drag, { toValue: 0, useNativeDriver: false }).start()
@@ -380,11 +386,7 @@ export function Sheet({
           // 父级 maxHeight 已封顶:这里必须可收缩,否则超长内容把卡片撑出屏幕
           style={pops ? [popsContentSizeStyle, { flexShrink: 1 }] : { flexShrink: 1 }}
           contentContainerStyle={
-            pops
-              ? POPS_STYLES.contentInner
-              : contentGap
-                ? { gap: SHEET_CONTENT_GAP_PX }
-                : undefined
+            pops ? POPS_STYLES.contentInner : contentGap ? { gap: SHEET_CONTENT_GAP_PX } : undefined
           }
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
@@ -407,10 +409,7 @@ export function Sheet({
       {/* 半透明遮罩(点击关闭);遮罩随 progress 淡入淡出,与面板滑入同一时长 */}
       <Animated.View
         pointerEvents="auto"
-        style={[
-          StyleSheet.absoluteFill,
-          { backgroundColor: popsMaskColor, opacity: progress },
-        ]}
+        style={[StyleSheet.absoluteFill, { backgroundColor: popsMaskColor, opacity: progress }]}
       >
         <Tappable
           feedback={false}
@@ -431,8 +430,8 @@ export function Sheet({
             backgroundColor: tk.surface.card,
             borderTopLeftRadius: SHEET_RADIUS_BY_TIER[SHEET_RADIUS_TIER],
             borderTopRightRadius: SHEET_RADIUS_BY_TIER[SHEET_RADIUS_TIER],
-            borderWidth: 1,
-            borderColor: tk.line.container,
+            borderWidth: STROKE_WIDTH.base,
+            borderColor: tk.line.container, // stroke-exempt: 底部弹层上沿边界，属浮层非静息卡面
             paddingBottom: bottomInset,
             transform: [{ translateY }],
           },
@@ -448,12 +447,7 @@ export function Sheet({
   if (pops && !open && !modalVisible) return null
 
   return (
-    <AppModal
-      visible={modalVisible}
-      variant="none"
-      sameWindow={pops}
-      onRequestClose={close}
-    >
+    <AppModal visible={modalVisible} variant="none" sameWindow={pops} onRequestClose={close}>
       {pops ? (
         // 键盘避让必须住在 Modal 内部并包住内容:RN Modal 是独立原生窗,挂在外面的避让对弹层输入框无效
         <KeyboardAware style={POPS_STYLES.root}>{popsBody}</KeyboardAware>

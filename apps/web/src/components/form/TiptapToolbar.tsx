@@ -349,7 +349,7 @@ export function TiptapToolbar({
                   title={item.label}
                   value={current}
                   onChange={(event) => applyTextStyle({ [item.name]: event.target.value || null })}
-                  className="h-8 max-w-[9.5rem] rounded-md border border-border bg-background px-1.5 text-xs text-foreground outline-none focus-visible:border-primary"
+                  className="h-8 max-w-[9.5rem] rounded-md border border-line-container bg-background px-1.5 text-xs text-foreground outline-none focus-visible:border-line-focus"
                 >
                   <option value="">{`${item.label}：${t('optionDefault')}`}</option>
                   {options.map((value) => (
@@ -360,7 +360,7 @@ export function TiptapToolbar({
                 </NativeSelect>
               )
             })}
-            <label className="inline-flex h-8 items-center gap-1 rounded-md border border-border bg-background px-1.5 text-xs text-foreground">
+            <label className="inline-flex h-8 items-center gap-1 rounded-md border border-line-container bg-background px-1.5 text-xs text-foreground">
               <span>{t('textColor')}</span>
               <input
                 type="color"
@@ -380,7 +380,7 @@ export function TiptapToolbar({
                 </button>
               ) : null}
             </label>
-            <label className="inline-flex h-8 items-center gap-1 rounded-md border border-border bg-background px-1.5 text-xs text-foreground">
+            <label className="inline-flex h-8 items-center gap-1 rounded-md border border-line-container bg-background px-1.5 text-xs text-foreground">
               <span>{t('highlightColor')}</span>
               <input
                 type="color"
@@ -420,7 +420,7 @@ export function TiptapToolbar({
                   title={item.label}
                   value={current}
                   onChange={(event) => setBlockAttr(item.name, event.target.value)}
-                  className="h-8 max-w-[8.5rem] rounded-md border border-border bg-background px-1.5 text-xs text-foreground outline-none focus-visible:border-primary"
+                  className="h-8 max-w-[8.5rem] rounded-md border border-line-container bg-background px-1.5 text-xs text-foreground outline-none focus-visible:border-line-focus"
                 >
                   <option value="">{`${item.label}：${t('optionDefault')}`}</option>
                   {options.map((value) => (

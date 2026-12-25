@@ -137,8 +137,8 @@ export function CompareModelsDialog({ open, providers, initialSelectedIds, onClo
                     onClick={() => toggle(model.id)}
                     className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-label transition-colors ${
                       checked
-                        ? 'border-brand-accent-deep bg-primary/10 text-primary'
-                        : 'border-input bg-background hover:bg-accent'
+                        ? 'border-line-selected bg-primary/10 text-primary'
+                        : 'border-line-container bg-background hover:bg-accent'
                     }`}
                   >
                     {checked ? (

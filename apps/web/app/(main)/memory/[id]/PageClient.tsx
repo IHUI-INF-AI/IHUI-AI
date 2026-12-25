@@ -23,7 +23,7 @@ import { cn } from '@/lib/utils'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 const textareaCls =
-  'flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus resize-y'
+  'flex w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-sm shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus resize-y'
 
 export default function MemoryDetailPage() {
   const params = useParams<{ id: string }>()
@@ -128,7 +128,7 @@ export default function MemoryDetailPage() {
       </header>
 
       {error && (
-        <div className="flex items-center gap-2 rounded-md border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
+        <div className="flex items-center gap-2 rounded-md bg-destructive/10 p-3 text-body text-destructive">
           <AlertCircle className="h-4 w-4 shrink-0" />
           {error}
         </div>

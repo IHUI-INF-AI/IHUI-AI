@@ -50,6 +50,7 @@ import {
   rnSpacingFor,
   rnType,
   rnCssLight,
+  STROKE_WIDTH,
 } from '@ihui/design-tokens'
 import {
   FLOW_DIRECTORY_FILTERS,
@@ -216,18 +217,18 @@ function estimateNodeHeight(node: FlowNode, cardWidth: number, collapsed: boolea
 function kindTone(
   kind: FlowNodeKind,
   tk: AppThemeTokens,
-): { fg: string; bg: string; border: string } {
+): { fg: string; bg: string; line: string } {
   switch (kind) {
     case 'user':
-      return { fg: tk.brand.ctaForeground, bg: tk.brand.cta, border: tk.brand.cta }
+      return { fg: tk.brand.ctaForeground, bg: tk.brand.cta, line: tk.line.inverse }
     case 'error':
-      return { fg: tk.error.onBg, bg: tk.error.bg, border: tk.error.text }
+      return { fg: tk.error.onBg, bg: tk.error.bg, line: tk.line.danger }
     case 'pending':
-      return { fg: tk.text.secondary, bg: tk.surface.card, border: tk.line.container }
+      return { fg: tk.text.secondary, bg: tk.surface.card, line: tk.line.container }
     case 'reasoning':
-      return { fg: tk.text.secondary, bg: tk.surface.muted, border: tk.line.divider }
+      return { fg: tk.text.secondary, bg: tk.surface.muted, line: tk.line.divider }
     default:
-      return { fg: tk.text.primary, bg: tk.surface.card, border: tk.line.container }
+      return { fg: tk.text.primary, bg: tk.surface.card, line: tk.line.container }
   }
 }
 
@@ -325,16 +326,7 @@ function FlowNodeBody({
               </Text>
             </Button>
             {errorDetailOpen ? (
-              <View
-                style={[
-                  stylesStatic.errorRawBox,
-                  {
-                    backgroundColor: tk.surface.card,
-                    borderColor: tk.line.divider,
-                    borderWidth: 1,
-                  },
-                ]}
-              >
+              <View style={[stylesStatic.errorRawBox, { backgroundColor: tk.surface.muted }]}>
                 <Text
                   style={[stylesStatic.errorRawText, { color: tk.text.secondary }]}
                   selectable
@@ -373,10 +365,7 @@ function FlowNodeBody({
       <View style={cardStyles.segmentWrap}>
         {splitCodeSegments(node.text).map((segment, index) =>
           segment.code ? (
-            <View
-              key={`code-${index}`}
-              style={[cardStyles.codeBox, { borderColor: tk.line.container, borderWidth: 1 }]}
-            >
+            <View key={`code-${index}`} style={cardStyles.codeBox}>
               <Text style={[cardStyles.codeText, { color: tk.text.primary }]} selectable>
                 {segment.text}
               </Text>
@@ -486,8 +475,8 @@ const FlowNodeCard = memo(function FlowNodeCard({
             cardStyles.card,
             {
               backgroundColor: tone.bg,
-              borderColor: highlighted ? tk.brand.DEFAULT : tone.border,
-              borderWidth: highlighted ? 2 : 1,
+              borderColor: highlighted ? tk.line.focus : tone.line,
+              borderWidth: highlighted ? STROKE_WIDTH.emphasis : STROKE_WIDTH.base,
             },
             node.kind === 'pending' ? cardStyles.cardPending : null,
           ]}
@@ -510,10 +499,7 @@ const FlowNodeCard = memo(function FlowNodeCard({
           {matchQuery?.trim() && node.text ? (
             <View
               testID={`flow-node-match-${node.id}`}
-              style={[
-                stylesStatic.matchBox,
-                { backgroundColor: tk.surface.card, borderColor: tk.line.divider, borderWidth: 1 },
-              ]}
+              style={[stylesStatic.matchBox, { backgroundColor: tk.surface.muted }]}
             >
               <Text style={[stylesStatic.matchLabel, { color: tk.text.secondary }]}>
                 {t('chat.flowCanvas.searchHit')}
@@ -1304,7 +1290,11 @@ export function ChatFlowCanvas({
           <View
             style={[
               stylesStatic.searchNavCard,
-              { backgroundColor: tk.surface.card, borderColor: tk.line.divider, borderWidth: 1 },
+              {
+                backgroundColor: tk.surface.card,
+                borderColor: tk.line.divider,
+                borderWidth: STROKE_WIDTH.base /* stroke-exempt: 画布搜索导航浮层卡片 */,
+              },
             ]}
           >
             <Button
@@ -1418,16 +1408,7 @@ export function ChatFlowCanvas({
 
         {empty ? (
           <View style={stylesStatic.canvasHint} pointerEvents="none">
-            <View
-              style={[
-                stylesStatic.canvasHintCard,
-                {
-                  backgroundColor: tk.surface.card,
-                  borderColor: tk.line.container,
-                  borderWidth: 1,
-                },
-              ]}
-            >
+            <View style={[stylesStatic.canvasHintCard, { backgroundColor: tk.surface.card }]}>
               <View style={[badgeBox, { backgroundColor: tk.surface.muted }]}>
                 <Text style={[badgeTextStyle, { color: tk.text.secondary }]}>
                   {t('chat.flowCanvas.emptyBadge')}
@@ -1532,7 +1513,7 @@ export function ChatFlowCanvas({
             <View
               style={[
                 stylesStatic.dirHead,
-                { borderBottomColor: tk.line.divider, borderBottomWidth: 1 },
+                { borderBottomColor: tk.line.divider, borderBottomWidth: STROKE_WIDTH.base },
               ]}
             >
               <View style={stylesStatic.dirHeadText}>
@@ -1604,7 +1585,7 @@ export function ChatFlowCanvas({
             <View
               style={[
                 stylesStatic.dirSearchRow,
-                { borderBottomColor: tk.line.divider, borderBottomWidth: 1 },
+                { borderBottomColor: tk.line.divider, borderBottomWidth: STROKE_WIDTH.base },
               ]}
             >
               <SearchInput
@@ -1630,7 +1611,7 @@ export function ChatFlowCanvas({
               keyboardShouldPersistTaps="handled"
               style={[
                 stylesStatic.dirKindWrap,
-                { borderBottomColor: tk.line.divider, borderBottomWidth: 1 },
+                { borderBottomColor: tk.line.divider, borderBottomWidth: STROKE_WIDTH.base },
               ]}
               contentContainerStyle={stylesStatic.dirKindRow}
             >
@@ -1712,7 +1693,7 @@ export function ChatFlowCanvas({
                       key={node.id}
                       style={[
                         stylesStatic.dirItem,
-                        { borderColor: tk.line.divider, borderBottomWidth: 1 },
+                        { borderColor: tk.line.divider, borderBottomWidth: STROKE_WIDTH.base },
                       ]}
                       onLayout={(event) => {
                         const y = event.nativeEvent.layout.y
@@ -1735,7 +1716,11 @@ export function ChatFlowCanvas({
                         <View
                           style={[
                             badgeBox,
-                            { backgroundColor: tone.bg, borderColor: tone.border, borderWidth: 1 },
+                            {
+                              backgroundColor: tone.bg,
+                              borderColor: tone.line,
+                              borderWidth: STROKE_WIDTH.base,
+                            },
                           ]}
                         >
                           <Text style={[badgeTextStyle, { color: tone.fg }]}>{nodeKindLabel}</Text>

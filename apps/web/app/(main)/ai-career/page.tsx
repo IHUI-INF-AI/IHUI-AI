@@ -145,8 +145,8 @@ export default function AICareerPage() {
           onClick={() => onChange(opt)}
           className={`rounded-md border px-3 py-1.5 text-body transition-colors ${
             value === opt
-              ? 'border-brand-accent-deep bg-cta text-cta-foreground'
-              : 'border-border hover:bg-muted'
+              ? 'border-line-selected bg-cta text-cta-foreground'
+              : 'border-line-container hover:bg-muted'
           }`}
         >
           {opt}

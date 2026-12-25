@@ -37,14 +37,14 @@ export function OfficeCollabPresence({
             key={peer.peerId}
             data-testid={`${testIdPrefix}-peer`}
             title={peer.isSelf ? `${peer.name} · ${t('self')}` : peer.name}
-            className="inline-flex h-6 w-6 items-center justify-center rounded-lg border-2 border-background text-[10px] font-semibold text-white"
+            className="inline-flex h-6 w-6 items-center justify-center rounded-lg ring-2 ring-background text-[10px] font-semibold text-white"
             style={{ backgroundColor: peer.color }}
           >
             {Array.from(peer.name.trim())[0] ?? '协'}
           </span>
         ))}
         {peers.length > 5 ? (
-          <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-lg border-2 border-background bg-muted px-1 text-[10px] font-semibold text-muted-foreground">
+          <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-lg ring-2 ring-background bg-muted px-1 text-[10px] font-semibold text-muted-foreground">
             +{peers.length - 5}
           </span>
         ) : null}

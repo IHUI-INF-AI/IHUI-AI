@@ -401,7 +401,7 @@ export function RealtimeVoiceDialog({
 
         {active && typing ? (
           <div
-            className="flex w-full items-center gap-1.5 border-t border-background/10 pt-1.5"
+            className="flex w-full items-center gap-1.5 border-t border-line-inverse pt-1.5"
             data-testid="realtime-voice-type-row"
           >
             <Button

@@ -114,7 +114,7 @@ export function MemberOverviewPanel() {
   ]
 
   return (
-    <Card className="border-primary/15 bg-primary/[0.03]">
+    <Card className="border-line-selected bg-primary/[0.03]">
       <CardContent className="space-y-3 p-3 min-[640px]:p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -157,7 +157,7 @@ export function MemberOverviewPanel() {
                 <Link
                   key={key}
                   href={href}
-                  className="flex items-center gap-2 rounded-lg border border-line-container bg-background/60 px-2.5 py-2 transition-colors hover:border-primary/40"
+                  className="flex items-center gap-2 rounded-lg border border-line-container bg-background/60 px-2.5 py-2 transition-colors hover:border-line-container-strong"
                 >
                   <Icon className="h-4 w-4 shrink-0 text-primary" aria-hidden />
                   <div className="min-w-0">

@@ -23,7 +23,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
 import { ChevronRight, FolderPlus, Layers, Loader2 } from 'lucide-react'
 
-import { Button } from '@ihui/ui-react'
+import { Button, Input } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { TruncatedText } from '@/components/common'
 import { createGroupV2, deleteGroupV2 } from './helpers-v2'
@@ -71,7 +71,8 @@ export function GroupSidebar({ groups, activeGroup, onChange }: Props) {
       setShowAddInput(false)
       qc.invalidateQueries({ queryKey: ['v2-providers'] })
     },
-    onError: (e: Error) => toast.error(t('createFailed'), { description: toUserFriendlyMessage(e) }),
+    onError: (e: Error) =>
+      toast.error(t('createFailed'), { description: toUserFriendlyMessage(e) }),
   })
 
   const deleteGroupMut = useMutation({
@@ -81,7 +82,8 @@ export function GroupSidebar({ groups, activeGroup, onChange }: Props) {
       void qc.invalidateQueries({ queryKey: ['v2-providers'] })
       void qc.invalidateQueries({ queryKey: ['v2-groups'] })
     },
-    onError: (e: Error) => toast.error(t('deleteFailed'), { description: toUserFriendlyMessage(e) }),
+    onError: (e: Error) =>
+      toast.error(t('deleteFailed'), { description: toUserFriendlyMessage(e) }),
   })
 
   function handleAddGroup(e: React.FormEvent) {
@@ -131,12 +133,12 @@ export function GroupSidebar({ groups, activeGroup, onChange }: Props) {
 
       {showAddInput ? (
         <form onSubmit={handleAddGroup} className="space-y-1 px-2 pb-2">
-          <input
+          <Input
             type="text"
             value={newGroupName}
             onChange={(e) => setNewGroupName(e.target.value)}
             placeholder={t('groupPlaceholder')}
-            className="w-full rounded-md border border-input bg-background px-2 py-1 text-label focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+            className="w-full rounded-md border border-line-container bg-background px-2 py-1 text-label focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
             ref={(el) => {
               if (el) el.focus()
             }}

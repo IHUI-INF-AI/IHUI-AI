@@ -54,7 +54,7 @@
 .image-gen-create-chip.active {
   background: var(--color-primary);
   color: var(--color-primary-foreground);
-  border-color: var(--color-primary);
+  border-color: var(--color-line-selected);
 }
 
 .image-gen-create-primary,

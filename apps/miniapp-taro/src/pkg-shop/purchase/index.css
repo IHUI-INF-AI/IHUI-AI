@@ -75,7 +75,7 @@
 .purchase-quick.active {
   background: var(--color-primary);
   color: var(--color-primary-foreground);
-  border-color: var(--color-primary);
+  border-color: var(--color-line-selected);
 }
 
 .purchase-methods {
@@ -99,7 +99,7 @@
 .purchase-method.active {
   background: var(--color-primary);
   color: var(--color-primary-foreground);
-  border-color: var(--color-primary);
+  border-color: var(--color-line-selected);
 }
 
 .purchase-note {

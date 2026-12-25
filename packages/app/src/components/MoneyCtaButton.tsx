@@ -92,11 +92,11 @@ const styles = StyleSheet.create({
   },
   buttonGold: {
     borderWidth: STROKE_WIDTH.base,
-    borderColor: rnCssLight.white35,
+    borderColor: rnCssLight.white35, // stroke-exempt: 黑金与金色主按钮品牌描边
   },
   buttonObsidian: {
     borderWidth: STROKE_WIDTH.base,
-    borderColor: withAlpha(GOLD, 0.68),
+    borderColor: withAlpha(GOLD, 0.68), // stroke-exempt: 黑金主按钮品牌描边
   },
   buttonCompact: {
     height: rnControlHeight.touch,
@@ -155,12 +155,12 @@ const styles = StyleSheet.create({
   iconTileGold: {
     backgroundColor: INK,
     borderWidth: STROKE_WIDTH.base,
-    borderColor: withAlpha(GOLD, 0.36),
+    borderColor: withAlpha(GOLD, 0.36), // stroke-exempt: 金色图标块品牌描边
   },
   iconTileObsidian: {
     backgroundColor: GOLD,
     borderWidth: STROKE_WIDTH.base,
-    borderColor: rnCssLight.white35,
+    borderColor: rnCssLight.white35, // stroke-exempt: 黑金与金色主按钮品牌描边
   },
   title: {
     flex: 1,
@@ -197,7 +197,7 @@ const styles = StyleSheet.create({
   },
   arrowTileObsidian: {
     backgroundColor: rnCssLight.white12,
-    borderColor: withAlpha(GOLD, 0.44),
+    borderColor: withAlpha(GOLD, 0.44), // stroke-exempt: 黑金箭头块品牌描边
   },
 })
 
