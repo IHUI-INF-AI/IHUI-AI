@@ -29,7 +29,7 @@ import {
   type MagpieBrowserImportResult,
   type StoreProbeReport,
 } from '@/lib/tauri-bridge'
-import { STORE_CATEGORY_LABEL, isStoreLoggedOutUrl } from '@ihui/shared/constants/store-platforms'
+import { isStoreLoggedOutUrl } from '@ihui/shared/constants/store-platforms'
 
 import { ImportAccountDialog } from './components/import-account-dialog'
 import { DoubaoLoginDialog } from './components/doubao-login-dialog'
@@ -54,7 +54,7 @@ import {
   storePlatformLogin,
   PAGE_SIZE,
   type ProviderCode,
-  LOCAL_LOGIN_LABEL,
+  localLoginLabel,
   type AccountRow,
   type ListData,
   type CheckinStatusItem,
@@ -71,6 +71,9 @@ export default function AdminRelayAccountPoolPage() {
   const locale = useLocale()
   const t = useTranslations('accountPool')
   const tCheckin = useTranslations('checkin')
+  const tColumns = useTranslations('admin.accountPoolColumns') as unknown as (key: string, values?: Record<string, string | number>) => string
+  const tShared = useTranslations('admin.accountPoolShared') as unknown as (key: string, values?: Record<string, string | number>) => string
+  const tp = useTranslations('admin.accountPoolPage') as unknown as (key: string, values?: Record<string, string | number>) => string
   const qc = useQueryClient()
   const { confirm, ConfirmDialogRenderer } = useConfirm()
   const [page, setPage] = React.useState(1)
@@ -169,10 +172,10 @@ export default function AdminRelayAccountPoolPage() {
       return unwrapApiResult(r)
     },
     onSuccess: (d) => {
-      toast.success(`已补齐 ${d.inserted} 个平台(${d.existing} 个已存在)`)
+      toast.success(tp('seedSuccess', { inserted: d.inserted, existing: d.existing }))
       void qc.invalidateQueries({ queryKey: ['admin', 'relay', 'account-pool'] })
     },
-    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '写入程序发布账号失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || tp('seedFailed')),
   })
 
   // 同平台多账号:每个账号独立浏览器配置,新增/切换/删除都在独立弹窗与本页表格完成
@@ -235,11 +238,11 @@ export default function AdminRelayAccountPoolPage() {
       return unwrapApiResult(r)
     },
     onSuccess: (d) => {
-      toast.success(`已重推签到同步(成功 ${d.pushed} 条)`)
+      toast.success(tp('resyncSuccess', { pushed: d.pushed }))
       invalidate()
       void checkinStatusQuery.refetch()
     },
-    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '重推签到同步失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || tp('resyncFailed')),
   })
 
   const checkinRunMut = useMutation({
@@ -283,10 +286,10 @@ export default function AdminRelayAccountPoolPage() {
       return unwrapApiResult(r)
     },
     onSuccess: (d) => {
-      toast.success(d.isEnabled ? '已启用' : '已禁用')
+      toast.success(d.isEnabled ? tp('enabledToast') : tp('disabledToast'))
       invalidate()
     },
-    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '操作失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || tp('actionFailedShort')),
   })
 
   // 共享到运营池(2026-11-07 立,全局开放标记模型):保留个人归属的同时对他人/匿名全局开放
@@ -300,10 +303,10 @@ export default function AdminRelayAccountPoolPage() {
       return r.data
     },
     onSuccess: (d) => {
-      toast.success(d.sharedToOps ? '已共享到运营池(全局开放)' : '已取消共享(仅个人池)')
+      toast.success(d.sharedToOps ? tp('sharedSuccess') : tp('unsharedSuccess'))
       invalidate()
     },
-    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '共享操作失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || tp('shareFailed')),
   })
 
   // 批量取消共享(2026-11-23):选中项逐个走 unshare 出口(服务端唯一正当出口,含 cred bump
@@ -327,12 +330,15 @@ export default function AdminRelayAccountPoolPage() {
     },
     onSuccess: (d) => {
       toast.success(
-        `已取消共享 ${d.ok} 个账号${d.failed.length > 0 ? `，${d.failed.length} 个失败` : ''}`,
+        tp('unshareBatchSuccess', {
+          ok: d.ok,
+          failed: d.failed.length > 0 ? tp('unshareBatchFailedSuffix', { count: d.failed.length }) : '',
+        }),
         d.failed.length > 0 ? { description: d.failed.join('\n') } : undefined,
       )
       invalidate()
     },
-    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '批量取消共享失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || tp('unshareBatchFailed')),
   })
 
   // 登录本机(2026-10-27 全平台):把号池账号写进本机客户端登录态(写前自动备份)
@@ -365,27 +371,33 @@ export default function AdminRelayAccountPoolPage() {
       return unwrapApiResult(r)
     },
     onSuccess: (d) => {
-      const label = LOCAL_LOGIN_LABEL[d.providerCode as ProviderCode] ?? d.providerCode
-      const replaced = d.replacedUid ? `,已替换原登录 ${d.replacedUid}` : ''
+      const label = localLoginLabel(d.providerCode as ProviderCode, tShared)
+      const replaced = d.replacedUid ? tp('replacedLogin', { uid: d.replacedUid }) : ''
       const clientName = d.clientProduct || label
       const clientNote = d.clientWasRunning
         ? d.clientRestarted
-          ? `\n写前已${d.clientForced ? '强制' : '自动'}关闭 ${clientName} 并重新打开(运行中的客户端会用内存态覆写登录态)`
-          : `\n写前已关闭 ${clientName},但未能自动重新打开${d.clientLaunchError ? `(${d.clientLaunchError})` : ''}:请手动打开客户端`
+          ? tp(d.clientForced ? 'clientNoteForced' : 'clientNoteAuto', { client: clientName })
+          : tp('clientNoteClosed', {
+              client: clientName,
+              error: d.clientLaunchError ? `(${d.clientLaunchError})` : '',
+            })
         : ''
-      toast.success(`已把 uid=${d.uid} 写进本机 ${label}${replaced};${d.restartHint}`, {
+      toast.success(tp('loginLocalSuccess', { uid: d.uid, label, replaced, hint: d.restartHint }), {
         description:
-          `落点:${d.targetFile}\n备份:${d.backupFile || '(原文件不存在,本次为新建)'}` +
+          tp('targetBackupLine', {
+            file: d.targetFile,
+            backup: d.backupFile || tp('backupNewFile'),
+          }) +
           clientNote +
           (d.notes.length > 0 ? `\n${d.notes.join('\n')}` : '') +
           (d.tokenNearExpiry
-            ? '\n这枚票已临期:客户端启动后会自行续期' +
-              (d.providerCode === 'trae' ? ',号池由 10 分钟一次的同步回灌' : '')
+            ? tp('tokenNearExpiryNote') +
+              (d.providerCode === 'trae' ? tp('traeSyncNote') : '')
             : ''),
       })
       invalidate()
     },
-    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '写入本机登录态失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || tp('loginLocalFailed')),
   })
 
   // 安装桌面切号快捷方式(2026-11-15 立):一键驱动 api 宿主机跑仓内唯一真相源安装器
@@ -406,18 +418,18 @@ export default function AdminRelayAccountPoolPage() {
     },
     onSuccess: (d) => {
       if (d.installed.length === 0) {
-        toast.warning('安装器已跑完,但没有新建快捷方式(桌面入口缺失会被点名跳过)', {
+        toast.warning(tp('shortcutNone'), {
           description: d.warnings.length > 0 ? d.warnings.join('\n') : undefined,
         })
         return
       }
-      toast.success(`已在桌面生成 ${d.installed.length} 枚「AI 客户端一键切号」快捷方式`, {
+      toast.success(tp('shortcutSuccess', { count: d.installed.length }), {
         description:
-          d.installed.map((s) => `${s.link}\n  目标:${s.target}\n  图标:${s.icon}`).join('\n') +
+          d.installed.map((s) => tp('shortcutItem', { link: s.link, target: s.target, icon: s.icon })).join('\n') +
           (d.warnings.length > 0 ? `\n${d.warnings.join('\n')}` : ''),
       })
     },
-    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '桌面切号快捷方式安装失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || tp('shortcutInstallFailed')),
   })
 
   const healthMut = useMutation({
@@ -429,11 +441,11 @@ export default function AdminRelayAccountPoolPage() {
       return unwrapApiResult(r)
     },
     onSuccess: (d) => {
-      if (d.ok) toast.success('健康检查通过')
-      else toast.error(`健康检查异常:${d.error ?? '未知错误'}`)
+      if (d.ok) toast.success(tp('healthOk'))
+      else toast.error(tp('healthBad', { error: d.error ?? tp('unknownError') }))
       invalidate()
     },
-    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '健康检查失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || tp('healthFailed')),
   })
 
   const quotaMut = useMutation({
@@ -444,10 +456,10 @@ export default function AdminRelayAccountPoolPage() {
       return unwrapApiResult(r)
     },
     onSuccess: (d) => {
-      if (d.ok && d.quota) toast.success(formatQuotaLine(d.quota))
-      else toast.error(`余额查询失败:${d.error ?? '未判定'}`)
+      if (d.ok && d.quota) toast.success(formatQuotaLine(d.quota, tShared))
+      else toast.error(tp('quotaFailed', { error: d.error ?? tp('undetermined') }))
     },
-    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '余额查询失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || tp('quotaFailedPlain')),
   })
 
   // 模型清单点查:成功弹 Dialog(清单可能 10+ 条,toast 放不下);失败 toast 如实报
@@ -466,10 +478,10 @@ export default function AdminRelayAccountPoolPage() {
         const acc = list.find((k) => k.id === id)
         setModelsView({ name: acc?.name ?? id, result: d })
       } else {
-        toast.error(`模型清单查询失败:${d.error ?? '未判定'}`)
+        toast.error(tp('modelsFailed', { error: d.error ?? tp('undetermined') }))
       }
     },
-    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '模型清单查询失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || tp('modelsFailedPlain')),
   })
 
   const deleteMut = useMutation({
@@ -480,10 +492,10 @@ export default function AdminRelayAccountPoolPage() {
       return unwrapApiResult(r)
     },
     onSuccess: () => {
-      toast.success('已删除')
+      toast.success(tp('deleted'))
       invalidate()
     },
-    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '删除失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || tp('deleteFailed')),
   })
 
   const sweepMut = useMutation({
@@ -496,11 +508,11 @@ export default function AdminRelayAccountPoolPage() {
       return unwrapApiResult(r)
     },
     onSuccess: (_d, ids) => {
-      toast.success(`已提交 ${ids.length} 个账号的巡检`)
+      toast.success(tp('sweepSubmitted', { count: ids.length }))
       setSelectedIds([])
       invalidate()
     },
-    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '巡检失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || tp('sweepFailed')),
   })
 
   const openClaimDialog = (ids: string[], action: 'claim' | 'release') => {
@@ -539,7 +551,7 @@ export default function AdminRelayAccountPoolPage() {
       return
     }
     if (!desktop || embedBrowser) {
-      toast.error('一键重登要在桌面主窗里用:内嵌浏览器内容页没有 IPC,读不到登录 Cookie')
+      toast.error(tp('reloginDesktopOnly'))
       return
     }
     reloginDockSeenRef.current = false
@@ -605,7 +617,7 @@ export default function AdminRelayAccountPoolPage() {
   const openStoreLogin = async (row: AccountRow) => {
     const { platform, loginUrl } = storePlatformLogin(row)
     if (!loginUrl) {
-      toast.error('该平台未登记登录入口')
+      toast.error(tp('storeLoginUnlisted'))
       return
     }
     const label = platform?.label ?? row.providerCode
@@ -624,21 +636,21 @@ export default function AdminRelayAccountPoolPage() {
         toast.error(err)
         return
       }
-      toast.success(`已打开 ${label} 后台标签`, {
-        description: '登录态保存在本机浏览器配置中,启动桌面端会自动打开并持续保活',
+      toast.success(tp('storeOpened', { label }), {
+        description: tp('storeOpenedDesc'),
       })
       void storeSessionQuery.refetch()
       return
     }
     window.open(loginUrl, '_blank', 'noopener,noreferrer')
-    toast.success(`已在新标签打开 ${label} 登录页`, {
-      description: '浏览器保存 Cookie 后,刷新号池页面仍是登录态',
+    toast.success(tp('storeOpenedTab', { label }), {
+      description: tp('storeOpenedTabDesc'),
     })
   }
 
   const detectStoreSession = async (row: AccountRow) => {
     if (!desktop || embedBrowser) {
-      toast.error('登录态检测要在桌面主窗里用')
+      toast.error(tp('sessionDesktopOnly'))
       return
     }
     const key = storeProfileKey(row)
@@ -648,25 +660,29 @@ export default function AdminRelayAccountPoolPage() {
       storeAccountKeepaliveTarget(key),
     ])
     if (!url) {
-      toast.info('该账号的后台标签还没打开,点「打开 / 切换」后登录一次')
+      toast.info(tp('sessionNotOpened'))
       void storeSessionQuery.refetch()
       return
     }
     const { platform } = storePlatformLogin(row)
     if (platform && isStoreLoggedOutUrl(url, platform)) {
-      toast.error(`${platform.label} 已掉线,请点「打开 / 切换」重新登录`)
+      toast.error(tp('sessionLoggedOut', { label: platform.label }))
     } else {
       const detail = cookie
-        ? `Cookie 持久 ${cookie.persistentCookies} · 会话 ${cookie.sessionCookies} · HttpOnly 持久 ${cookie.httpOnlyPersistentCookies}`
-        : '未能读取 Cookie 摘要'
-      const ping = keepalive ? `保活接口 GET ${keepalive}` : '保活接口未识别(回退站点根)'
+        ? tp('cookieDetail', {
+            persistent: cookie.persistentCookies,
+            session: cookie.sessionCookies,
+            httpOnly: cookie.httpOnlyPersistentCookies,
+          })
+        : tp('cookieUnreadable')
+      const ping = keepalive ? tp('keepaliveGet', { url: keepalive }) : tp('keepaliveUnknown')
       if (cookie && cookie.httpOnlyPersistentCookies === 0 && cookie.httpOnlySessionCookies > 0) {
-        toast.warning('当前只有会话 Cookie,关闭窗口或重启后可能掉线', {
-          description: `登录时请勾选「记住我 / 保持登录」。${detail};${ping}`,
+        toast.warning(tp('sessionOnlyTitle'), {
+          description: tp('sessionOnlyDesc', { detail, ping }),
         })
       } else {
-        toast.success('未检测到登录跳转', {
-          description: `${detail};${ping};平台未暴露登录态接口,如窗口里要求登录,点「打开 / 切换」重登即可`,
+        toast.success(tp('sessionOkTitle'), {
+          description: tp('sessionOkDesc', { detail, ping }),
         })
       }
     }
@@ -677,10 +693,9 @@ export default function AdminRelayAccountPoolPage() {
     const { platform } = storePlatformLogin(row)
     const label = platform?.label ?? row.providerCode
     void confirm({
-      title: `删除「${label} · ${row.name}」?`,
-      description:
-        '只删除号池里的账号条目,不会清除本机该账号的独立浏览器登录态;重新添加同一平台 + 同一 uid 会接回原登录态。',
-      confirmText: '删除',
+      title: tp('deleteStoreTitle', { label, name: row.name }),
+      description: tp('deleteStoreDesc'),
+      confirmText: tp('deleteConfirm'),
       variant: 'destructive',
     }).then((ok) => {
       if (ok) deleteMut.mutate(row.id)
@@ -689,22 +704,21 @@ export default function AdminRelayAccountPoolPage() {
 
   const analyzeStoreAccount = async (row: AccountRow) => {
     if (!desktop || embedBrowser) {
-      toast.error('接口分析要在桌面主窗里用')
+      toast.error(tp('analyzeDesktopOnly'))
       return
     }
     let report: StoreProbeReport | null
     try {
       report = await storeAccountProbe(storeProfileKey(row))
     } catch (e) {
-      toast.error('接口分析命令不可用,桌面端可能还是旧版本', {
-        description: `${toFriendlyOr(e, '操作失败，请稍后重试')};重新构建/更新桌面端后再试`,
+      toast.error(tp('probeUnavailableTitle'), {
+        description: tp('probeUnavailableDesc', { error: toFriendlyOr(e, tp('actionFailedShort')) }),
       })
       return
     }
     if (!report || report.rows.length === 0) {
-      toast.info('还没抓到请求', {
-        description:
-          '分析只对通过本页「打开 / 切换」打开的后台标签生效;请先打开平台并停留一会儿,等页面加载出自身请求后再分析',
+      toast.info(tp('probeEmptyTitle'), {
+        description: tp('probeEmptyDesc'),
       })
       return
     }
@@ -756,22 +770,22 @@ export default function AdminRelayAccountPoolPage() {
           }
           setRelogin(null)
           if (result.status === 'ok') {
-            toast.success(`重登完成:号池已写入 ${result.imported} 个账号`)
+            toast.success(tp('reloginImported', { count: result.imported }))
             invalidate()
           } else {
             const msg =
               result.status === 'not_logged_in' || result.status === 'error'
                 ? result.message
                 : result.status === 'no_window'
-                  ? '登录窗口已关闭,重登未完成'
-                  : '没读到登录 Cookie,请确认已登录完成'
-            toast.error(`重登失败:${msg}`)
+                  ? tp('reloginWindowClosed')
+                  : tp('reloginNoCookie')
+            toast.error(tp('reloginFailed', { msg }))
           }
         } else if (probe.status === 'waiting' && probe.windowGone && reloginDockSeenRef.current) {
           stopped = true
           endReloginDock()
           setRelogin(null)
-          toast.error('登录窗已关闭,重登未完成')
+          toast.error(tp('reloginWindowClosedShort'))
         }
       } catch {
         // 瞬态(窗口未建好/IPC 注入竞态):下一轮再试
@@ -790,18 +804,19 @@ export default function AdminRelayAccountPoolPage() {
     const timer = setTimeout(() => {
       endReloginDock()
       setRelogin(null)
-      toast.error('等了 6 分半还没等到登录完成,已退出;确认网络后可再点一次重试')
+      toast.error(tp('reloginTimeout'))
     }, 390_000)
     return () => clearTimeout(timer)
   }, [relogin, endReloginDock])
 
   const copyUid = async (uid: string) => {
     const ok = await copyTextToClipboard(uid)
-    if (ok) toast.success('已复制 uid')
-    else toast.error('复制失败')
+    if (ok) toast.success(tp('copiedUid'))
+    else toast.error(tp('copyFailed'))
   }
 
   const accountColumns = buildAccountColumns({
+    tf: tColumns,
     checkinItems,
     checkinRunMut,
     resyncMut,
@@ -839,10 +854,10 @@ export default function AdminRelayAccountPoolPage() {
       />
       <Tabs value={tab} onValueChange={(v) => setTab(v as PoolTab)}>
         <TabsList>
-          <TabsTrigger value="accounts">账号池</TabsTrigger>
-          <TabsTrigger value="store">{STORE_CATEGORY_LABEL}</TabsTrigger>
-          <TabsTrigger value="proxy">代理池</TabsTrigger>
-          <TabsTrigger value="catalog">模型目录</TabsTrigger>
+          <TabsTrigger value="accounts">{tp('tabAccounts')}</TabsTrigger>
+          <TabsTrigger value="store">{tp('tabStore')}</TabsTrigger>
+          <TabsTrigger value="proxy">{tp('tabProxy')}</TabsTrigger>
+          <TabsTrigger value="catalog">{tp('tabCatalog')}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="accounts" className="space-y-4">
@@ -870,7 +885,7 @@ export default function AdminRelayAccountPoolPage() {
           />
           {isError ? (
             <div className="rounded-md px-3 py-8 text-center text-red-500">
-              加载失败:{toFriendlyOr(error, '未知错误')}
+              {tp('loadFailed', { error: toFriendlyOr(error, tp('unknownError')) })}
             </div>
           ) : (
             <DataTable
@@ -885,16 +900,16 @@ export default function AdminRelayAccountPoolPage() {
               rowClassName={(k) =>
                 accountRowState(k, checkinItems).soon ? 'bg-amber-500/5' : undefined
               }
-              emptyState={<div className="py-4 text-center text-muted-foreground">暂无数据</div>}
+              emptyState={<div className="py-4 text-center text-muted-foreground">{tp('emptyData')}</div>}
             />
           )}
           <ListPager
-            summary={`共 ${total} 条`}
+            summary={tp('totalSummary', { total })}
             page={page}
             totalPages={totalPages}
             pageLabel={`${page} / ${totalPages}`}
-            prevLabel={'上一页'}
-            nextLabel={'下一页'}
+            prevLabel={tp('prevPage')}
+            nextLabel={tp('nextPage')}
             onPrev={() => setPage((p) => Math.max(1, p - 1))}
             onNext={() => setPage((p) => p + 1)}
           />

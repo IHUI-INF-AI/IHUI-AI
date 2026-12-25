@@ -230,9 +230,7 @@ export function evaluateMultiplierVerdict(input: MultiplierVerdictInput): Multip
   const poolCostPer1k = isTokenPool
     ? personalPoolCostPer1kTokensCents(input.config?.providerCode, input.config?.pointsMultiplier)
     : null
-  const costIn = isTokenPool
-    ? poolCostPer1k
-    : nonNegativeNumber(input.config?.costInputPricePer1k)
+  const costIn = isTokenPool ? poolCostPer1k : nonNegativeNumber(input.config?.costInputPricePer1k)
   const costOut = isTokenPool
     ? poolCostPer1k
     : nonNegativeNumber(input.config?.costOutputPricePer1k)
@@ -317,10 +315,7 @@ export function evaluateMultiplierVerdict(input: MultiplierVerdictInput): Multip
   if (costIn !== null && costIn > 0) {
     if (priceIn > 0) {
       sideMargins.push(1 - costIn / (priceIn * effective))
-      requiredEffective = Math.max(
-        requiredEffective,
-        costIn / (priceIn * (1 - TARGET_MARGIN)),
-      )
+      requiredEffective = Math.max(requiredEffective, costIn / (priceIn * (1 - TARGET_MARGIN)))
     } else {
       sideMargins.push(-1)
     }
@@ -328,10 +323,7 @@ export function evaluateMultiplierVerdict(input: MultiplierVerdictInput): Multip
   if (costOut !== null && costOut > 0) {
     if (priceOut > 0) {
       sideMargins.push(1 - costOut / (priceOut * effective))
-      requiredEffective = Math.max(
-        requiredEffective,
-        costOut / (priceOut * (1 - TARGET_MARGIN)),
-      )
+      requiredEffective = Math.max(requiredEffective, costOut / (priceOut * (1 - TARGET_MARGIN)))
     } else {
       sideMargins.push(-1)
     }
@@ -582,7 +574,10 @@ export async function collectModelMultiplierAnalysis(args: {
     const resultPoolProvider = normalizePersonalPoolProvider(providerCode)
     const resultPoolCost =
       resultPoolProvider === 'trae' || resultPoolProvider === 'workbuddy'
-        ? personalPoolCostPer1kTokensCents(providerCode, selectedCost?.pointsMultiplier ?? selected?.pointsMultiplier)
+        ? personalPoolCostPer1kTokensCents(
+            providerCode,
+            selectedCost?.pointsMultiplier ?? selected?.pointsMultiplier,
+          )
         : null
     const displayCostInputPer1k =
       resultPoolProvider === 'trae' || resultPoolProvider === 'workbuddy'
@@ -854,7 +849,7 @@ export function buildMonitorInsights(input: {
       level: 'info',
       category: 'pricing',
       title: `积分活动「${promo.name}」生效中（${promo.discountLabel}，至 ${end}）`,
-      detail: `活动只作用于消费端积分倍率，不改变中转接口倍率；当前有 ${multiplier.rows.filter((r) => r.pointsPromotion).length} 个活跃计费模型命中活动。`,
+      detail: `活动只作用于消费端积分倍率，不改变网关接口倍率；当前有 ${multiplier.rows.filter((r) => r.pointsPromotion).length} 个活跃计费模型命中活动。`,
       suggestion: '核对积分活动毛利率，活动结束后倍率会自动恢复日常基准。',
       link: '/admin/relay/models',
     })
@@ -936,7 +931,7 @@ export function buildMonitorInsights(input: {
       category: 'connectivity',
       title: `${conn.degradedModels} 个模型连通性异常（错误率超过 20%）`,
       detail: degraded
-        ? `最需关注 ${degraded.model}（${degraded.source === 'gateway' ? '平台网关' : '中转计费'}）：${degraded.calls} 次调用中失败 ${degraded.errors} 次，错误率 ${fmtPctValue(degraded.errorRate)}${degraded.lastError ? `；最近错误：${degraded.lastError.slice(0, 80)}` : ''}。`
+        ? `最需关注 ${degraded.model}（${degraded.source === 'gateway' ? '平台网关' : '网关计费'}）：${degraded.calls} 次调用中失败 ${degraded.errors} 次，错误率 ${fmtPctValue(degraded.errorRate)}${degraded.lastError ? `；最近错误：${degraded.lastError.slice(0, 80)}` : ''}。`
         : '有模型在窗口内错误率偏高。',
       suggestion: '按连通性明细核对错误分类与最近错误，优先处理限流、鉴权、服务端 5xx 或超时问题。',
       link: '/admin/relay/channels',
