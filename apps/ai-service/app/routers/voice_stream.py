@@ -455,10 +455,12 @@ async def _voice_turn_stream(
             desktop_reply = await voice_desktop_actions.run_desktop_goal(
                 text, user_id=user_id, observation=screen_context
             )
-        except asyncio.CancelledError:
+        except asyncio.CancelledError as exc:
             if screen_cache is not None:
                 screen_cache.clear()
-            await voice_desktop_actions.stop_desktop_session_after_interrupt(user_id)
+            # 未动手或两步之间改口时端侧没有动作在途,不补急停,新口令可直接接管同一会话
+            if getattr(exc, "desktop_stop_needed", True):
+                await voice_desktop_actions.stop_desktop_session_after_interrupt(user_id)
             raise
         if desktop_reply is not None:
             if screen_cache is not None:
