@@ -6607,7 +6607,7 @@ const APP_SHELL_PREWARM_ROUTES = Array.from(new Set([
   '/learn/review', '/learn/topic', '/legal/service-specific-terms', '/legal/supported-regions', '/legal/terms',
   '/legal/usage-policy', '/live/host', '/master/approvals', '/member/addresses', '/member/coupons',
   '/member/history', '/memory/new',
-  '/models/channels', '/models/contact', '/models/eval', '/models/openclaw', '/models/prompts',
+  '/models/channels', '/models/eval', '/models/openclaw', '/models/prompts',
   '/models/trajectory', '/models/usage',
   '/news/blog', '/news/daily', '/news/hot', '/news/leaderboard', '/news/stories', '/news/topics',
   '/plan/new', '/publish/account-pool', '/publish/accounts', '/publish/ai-draft', '/publish/analytics',
