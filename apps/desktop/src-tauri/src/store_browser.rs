@@ -55,8 +55,14 @@ static PENDING_SEED: Mutex<Vec<(u64, String)>> = Mutex::new(Vec::new());
 static PENDING_SEED_WORKER: AtomicBool = AtomicBool::new(false);
 /// 空白页标签已补发过一次首次导航（每标签只补一次，避免死循环刷日志/占满线程）。
 static BLANK_NAV_RETRY_TABS: Mutex<Vec<u64>> = Mutex::new(Vec::new());
-/// 同一时刻只允许一个标签做种子注入/回写（Cookie 读写串行化）。
-static PAGE_LOADED_LOCK: Mutex<()> = Mutex::new(());
+/// 补种线程收尾时自动复位 `PENDING_SEED_WORKER`：即使线程中途 panic 也不会把
+/// 保活线程永远卡在「等首航种子收尾」的等待里。
+struct PendingSeedWorkerReset;
+impl Drop for PendingSeedWorkerReset {
+    fn drop(&mut self) {
+        PENDING_SEED_WORKER.store(false, Ordering::SeqCst);
+    }
+}
 
 pub(crate) fn store_background_busy() -> bool {
     store_tabs_opening()
@@ -75,6 +81,7 @@ fn start_pending_seed_worker(app: &AppHandle) {
     }
     let app_worker = app.clone();
     std::thread::spawn(move || {
+        let _reset = PendingSeedWorkerReset;
         // 等批量建标签/首帧导航稳下来再统一补种，避免页面回调早于 remember_store_tab
         // 登记而丢失（实测 19 个平台里只有 5 个收到注入，其余永远停在登录页）。
         std::thread::sleep(Duration::from_millis(1500));
@@ -193,7 +200,6 @@ fn start_pending_seed_worker(app: &AppHandle) {
                 std::thread::sleep(Duration::from_millis(400));
             }
         }
-        PENDING_SEED_WORKER.store(false, Ordering::SeqCst);
     });
 }
 
@@ -699,6 +705,42 @@ fn native_webview_eval_json_sync(
     _timeout: Duration,
 ) -> Option<serde_json::Value> {
     None
+}
+
+/// 带超时投递 eval：后台保活线程绝不能因为某个标签页渲染进程卡死而被
+/// `wv.eval` 的无超时等待拖死（`wv.eval` 在 tracing 开启时会同步等回执）。
+#[cfg(target_os = "windows")]
+fn native_webview_eval_bounded(wv: &tauri::webview::Webview, script: &str, timeout: Duration) -> bool {
+    use webview2_com::ExecuteScriptCompletedHandler;
+    use windows_core::HSTRING;
+    let (tx, rx) = std::sync::mpsc::channel::<()>();
+    let tx_call = tx.clone();
+    let script_owned = script.to_string();
+    let delivered = wv.with_webview(move |pw| {
+        let outcome = (|| -> windows::core::Result<()> {
+            let core = unsafe { pw.controller().CoreWebView2()? };
+            let tx_handler = tx.clone();
+            let handler = ExecuteScriptCompletedHandler::create(Box::new(
+                move |_hr, _raw: String| {
+                    let _ = tx_handler.send(());
+                    Ok(())
+                },
+            ));
+            unsafe {
+                core.ExecuteScript(&HSTRING::from(script_owned.as_str()), &handler)?;
+            }
+            Ok(())
+        })();
+        if outcome.is_err() {
+            let _ = tx_call.send(());
+        }
+    });
+    delivered.is_ok() && rx.recv_timeout(timeout).is_ok()
+}
+
+#[cfg(not(target_os = "windows"))]
+fn native_webview_eval_bounded(_wv: &tauri::webview::Webview, _script: &str, _timeout: Duration) -> bool {
+    false
 }
 
 /// 采集当前平台主控制台域(与 `STORE_PLATFORM_LOGIN_HOSTS` 同一份)的 localStorage/sessionStorage。
@@ -2188,7 +2230,6 @@ fn on_browser_page_loaded_inner(
     wv: &tauri::webview::Webview,
     code: &str,
 ) {
-    let _serial = PAGE_LOADED_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     // Google 的旧票失效/域副本冲突时,登录页会直接变成 CookieMismatch 提示页,
     // 用户连账号登录入口都看不到。仅针对这一个明确错误页清掉该平台失效旧票
     // (保留种子哨兵,避免下轮又把旧票补回来),再回到正常登录入口。
@@ -2412,8 +2453,20 @@ fn ensure_keepalive(app: &AppHandle) {
             // 19 个后台标签逐个建宿位+预种+首航可能超过 60 秒；首轮保活必须等所有
             // 标签开完、首航种子 worker 收尾后再开始，否则会和正在首航的标签并发抢
             // 主线程，拖慢建标签甚至把首航导航饿死。
-            while store_tabs_opening() || PENDING_SEED_WORKER.load(Ordering::SeqCst) {
+            // 最多等 60 秒让建标签/首航补种收尾；万一某个标签或被风控页卡住，
+            // 绝不能无限等下去（实测重启后曾因此整轮保活永不启动）。
+            let wait_start = std::time::Instant::now();
+            while (store_tabs_opening() || PENDING_SEED_WORKER.load(Ordering::SeqCst))
+                && wait_start.elapsed() < Duration::from_secs(60)
+            {
                 std::thread::sleep(Duration::from_millis(500));
+            }
+            if store_tabs_opening() || PENDING_SEED_WORKER.load(Ordering::SeqCst) {
+                log::warn!(
+                    "[store-browser] 首航等待超过 60s(opening={} seed_worker={})，跳过等待直接开始本轮保活",
+                    store_tabs_opening(),
+                    PENDING_SEED_WORKER.load(Ordering::SeqCst)
+                );
             }
             std::thread::sleep(Duration::from_secs(2));
         // ① 内置浏览器里的商店标签(默认形态):同一份续期逻辑作用到子 webview 上。
@@ -2448,7 +2501,7 @@ fn ensure_keepalive(app: &AppHandle) {
                 .unwrap_or_else(|| {
                     "window.__ihuiStoreKeepalive && window.__ihuiStoreKeepalive();".to_string()
                 });
-            let _ = wv.eval(keepalive_js);
+            let _ = native_webview_eval_bounded(&wv, &keepalive_js, Duration::from_secs(4));
             let renewed = renew_store_cookies(&wv, true, Some(domain.as_str()));
             if renewed > 0 {
                 log::info!("[store-browser] 标签 {} 续期 {} 枚 Cookie", code, renewed);
