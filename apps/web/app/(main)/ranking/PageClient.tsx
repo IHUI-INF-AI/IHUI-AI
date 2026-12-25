@@ -10,6 +10,7 @@ import { useTranslations } from 'next-intl'
 import { Loader2, Trophy, Medal } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
+import { toRankingRows } from '@ihui/shared'
 import {
   Card,
   CardContent,
@@ -25,13 +26,6 @@ import {
   TabsContent,
 } from '@ihui/ui-react'
 import { PageShell } from '@/components/common'
-
-interface RankItem {
-  id: string
-  rank: number
-  nickname: string
-  score: number
-}
 
 type RankRange = 'week' | 'month' | 'total'
 
@@ -51,9 +45,9 @@ export default function RankingPageClient() {
   const { data: list = [], isLoading } = useQuery({
     queryKey: ['ranking', range],
     queryFn: async () => {
-      const r = await fetchApi<RankItem[]>(`/api/ranking?range=${range}`)
-      if (r.success && r.data) return r.data
-      return []
+      // 统一走用户智汇值榜，并用共享 toRankingRows 解信封（与 RN 端同一口径）。
+      const r = await fetchApi<unknown>(`/api/ranking/users?period=${range}&limit=50`)
+      return r.success ? toRankingRows(r.data) : []
     },
   })
 
@@ -108,7 +102,7 @@ export default function RankingPageClient() {
                           </TableCell>
                           <TableCell className="px-4 py-2.5">{item.nickname}</TableCell>
                           <TableCell className="px-4 py-2.5 text-right font-medium">
-                            {item.score}
+                            {item.points}
                           </TableCell>
                         </TableRow>
                       ))}
