@@ -13610,6 +13610,343 @@ async def test_ppt_set_shape_line_dash(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_excel_chart_trendline(office_dir: Path):
+    path = office_dir / "excel-chart-trendline.xlsx"
+    written = await office._excel_write(
+        {
+            "path": str(path),
+            "rows": [["月份", "收入", "成本"], ["一月", 120, 70], ["二月", 150, 80], ["三月", 180, 90]],
+        }
+    )
+    assert written["ok"] is True, written
+    added = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "add_chart",
+                    "sheet": "Sheet1",
+                    "chart_type": "line",
+                    "range": "A1:C4",
+                    "anchor": "E2",
+                },
+                {
+                    "op": "add_chart",
+                    "sheet": "Sheet1",
+                    "chart_type": "pie",
+                    "range": "A1:B4",
+                    "anchor": "E20",
+                },
+            ],
+        }
+    )
+    assert added["ok"] is True, added
+    configured = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_chart_trendline",
+                    "sheet": "Sheet1",
+                    "index": 0,
+                    "series": 0,
+                    "trendline_type": "linear",
+                    "forward": 2,
+                    "backward": 1,
+                    "intercept": 0.5,
+                    "display_equation": True,
+                    "display_r_squared": True,
+                    "color": "#c00000",
+                },
+                {
+                    "op": "set_chart_trendline",
+                    "sheet": "Sheet1",
+                    "index": 0,
+                    "series": 1,
+                    "trendline_type": "polynomial",
+                    "order": 3,
+                },
+            ],
+        }
+    )
+    assert configured["ok"] is True, configured
+    assert configured["chart_trendlines_updated"] == 2
+    read_after = await office._excel_read({"path": str(path)})
+    line_chart = read_after["sheets"][0]["charts"][0]
+    assert line_chart["series"][0]["trendline"] == {
+        "type": "linear",
+        "order": None,
+        "period": None,
+        "forward": 2,
+        "backward": 1,
+        "intercept": 0.5,
+        "display_equation": True,
+        "display_r_squared": True,
+        "color": "C00000",
+    }
+    assert line_chart["series"][1]["trendline"]["type"] == "polynomial"
+    assert line_chart["series"][1]["trendline"]["order"] == 3
+    assert line_chart["series"][1]["trendline"]["color"] == ""
+
+    moving_average = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_chart_trendline",
+                    "sheet": "Sheet1",
+                    "index": 0,
+                    "series": 1,
+                    "trendline_type": "moving_average",
+                    "period": 3,
+                }
+            ],
+        }
+    )
+    assert moving_average["ok"] is True, moving_average
+    read_moving = await office._excel_read({"path": str(path)})
+    moving_trend = read_moving["sheets"][0]["charts"][0]["series"][1]["trendline"]
+    assert moving_trend["type"] == "moving_average"
+    assert moving_trend["period"] == 3
+    assert moving_trend["order"] is None
+
+    before_bad = path.read_bytes()
+    bad_cases = [
+        (
+            {"op": "set_chart_trendline", "sheet": "Sheet1", "index": 0, "series": True},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_chart_trendline", "sheet": "Sheet1", "index": 0, "series": "0"},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_chart_trendline", "sheet": "Sheet1", "index": 0, "series": 2},
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {"op": "set_chart_trendline", "sheet": "Sheet1", "index": 1, "series": 0},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_chart_trendline", "sheet": "Sheet1", "index": 0, "series": 0, "enabled": "yes"},
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_trendline",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "trendline_type": "bad",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_trendline",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "trendline_type": "polynomial",
+                "order": 1,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_trendline",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "trendline_type": "polynomial",
+                "order": 7,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_trendline",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "trendline_type": "polynomial",
+                "order": 3.0,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_trendline",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "trendline_type": "polynomial",
+                "order": True,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_trendline",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "trendline_type": "linear",
+                "order": 2,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_trendline",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "trendline_type": "moving_average",
+                "period": 1,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_trendline",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "trendline_type": "moving_average",
+                "period": 256,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_trendline",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "trendline_type": "moving_average",
+                "period": "3",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_trendline",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "trendline_type": "linear",
+                "period": 3,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_trendline",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "forward": -1,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_trendline",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "backward": 1001,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_trendline",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "forward": "2",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_trendline",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "backward": True,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_trendline",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "intercept": "x",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_trendline",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "display_equation": "yes",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_trendline",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "display_r_squared": 1,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_trendline",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "color": "red",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_chart_trendline", "sheet": "Sheet1", "index": 0, "series": 0, "extra": 1},
+            "INVALID_INPUT",
+        ),
+    ]
+    for op, code in bad_cases:
+        bad = await office._excel_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before_bad
+
+    cleared = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_chart_trendline", "sheet": "Sheet1", "index": 0, "series": 0, "enabled": False}
+            ],
+        }
+    )
+    assert cleared["ok"] is True, cleared
+    read_cleared = await office._excel_read({"path": str(path)})
+    assert "trendline" not in read_cleared["sheets"][0]["charts"][0]["series"][0]
+    assert read_cleared["sheets"][0]["charts"][0]["series"][1]["trendline"]["type"] == "moving_average"
+
+
+@pytest.mark.asyncio
 async def test_word_replace_text_preserves_run_formatting(office_dir: Path):
     from docx import Document
     from docx.shared import RGBColor
