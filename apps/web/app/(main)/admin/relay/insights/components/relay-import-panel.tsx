@@ -4,6 +4,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { Link2 } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { RelayImportForm } from './relay-import-form'
@@ -12,9 +13,12 @@ import { RelayImportProviders } from './relay-import-providers'
 import { RelayRemoteMagpiePanel } from './relay-remote-magpie-panel'
 import { RelaySignInPanel } from './relay-signin-panel'
 
+type TFn = (key: string, values?: Record<string, string | number>) => string
+
 type Tab = 'import' | 'generate'
 
 export function RelayImportPanel() {
+  const t = useTranslations('admin.relayImportPanel') as unknown as TFn
   const [tab, setTab] = React.useState<Tab>('import')
   const [pendingLink, setPendingLink] = React.useState('')
 
@@ -29,9 +33,9 @@ export function RelayImportPanel() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-body font-medium">
             <Link2 className="h-4 w-4" aria-hidden />
-            导入链接（Add to magpie）
+            {t('title')}
           </div>
-          <div className="flex items-center gap-1" role="tablist" aria-label="导入链接模式">
+          <div className="flex items-center gap-1" role="tablist" aria-label={t('tabsAria')}>
             <Button
               size="sm"
               variant={tab === 'import' ? 'default' : 'outline'}
@@ -39,7 +43,7 @@ export function RelayImportPanel() {
               aria-selected={tab === 'import'}
               onClick={() => setTab('import')}
             >
-              粘贴导入
+              {t('paste')}
             </Button>
             <Button
               size="sm"
@@ -48,15 +52,13 @@ export function RelayImportPanel() {
               aria-selected={tab === 'generate'}
               onClick={() => setTab('generate')}
             >
-              生成导入链接
+              {t('generate')}
             </Button>
           </div>
         </div>
 
         <p className="text-label text-muted-foreground">
-          用一条链接把 provider
-          的端点、模型、官网、图标与余额查询交给网关：先解析预览（密钥只显示掩码），确认后再写入
-          provider、模型与 Key 池；也可以反向生成 magpie://import 链接给其他电脑或文档使用。
+          {t('desc')}
         </p>
 
         {tab === 'import' ? (
