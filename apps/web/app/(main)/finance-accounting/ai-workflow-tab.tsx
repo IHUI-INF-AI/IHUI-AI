@@ -1482,7 +1482,7 @@ export function AiWorkflowTab({
                   </div>
                 )}
                 {confirmOfficial && (
-                  <div className="mt-3 rounded-lg border border-warning/40 bg-warning/5 p-3 text-size-caption">
+                  <div className="mt-3 rounded-lg bg-warning/5 p-3 text-size-caption">
                     <p className="font-medium">确认向电子税务局正式报送？</p>
                     <ul className="mt-1.5 space-y-1 pl-5 leading-relaxed text-muted-foreground">
                       {(officialQ.data?.items ?? [])
@@ -1517,7 +1517,7 @@ export function AiWorkflowTab({
                       </Button>
                       <Button
                         size="sm"
-                        variant="outline"
+                        variant="tertiary"
                         disabled={officialMutation.isPending}
                         onClick={() => {
                           setConfirmOfficial(false)
@@ -1544,7 +1544,9 @@ export function AiWorkflowTab({
                     {officialResult.results.map((item) => (
                       <li
                         key={item.returnId}
-                        className={item.ok ? 'list-disc text-success' : 'list-disc text-destructive'}
+                        className={
+                          item.ok ? 'list-disc text-success' : 'list-disc text-destructive'
+                        }
                       >
                         {item.ok
                           ? `报送成功${item.officialRef ? `，回执号 ${item.officialRef}` : ''}${item.summary ? `（${item.summary}）` : ''}`

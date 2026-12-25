@@ -8,7 +8,6 @@
  */
 import * as React from 'react'
 import type { ChatMessage, ToolCall } from '@/stores/chat'
-import type { MessageVersionInfo } from '@ihui/types'
 import type { InlineDiffInfo } from '@/components/ai/types'
 import type { MessageVersionInfo } from '@/lib/message-version-family-index'
 import {
