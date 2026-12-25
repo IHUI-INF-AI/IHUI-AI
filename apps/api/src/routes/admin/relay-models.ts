@@ -187,7 +187,7 @@ const relayModelsRoutes: FastifyPluginAsync = async (server) => {
         const effective = applyPromotionToMultiplier(
           base,
           promo?.discountMultiplier,
-          lookupTokenCostPer1k(tokenCostPer1k, row.modelId, row.displayName),
+          lookupTokenCostPer1k(tokenCostPer1k, row.modelId, row.displayName, row.providerCode),
         )
         return {
           ...row,

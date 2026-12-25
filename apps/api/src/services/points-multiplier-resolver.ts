@@ -19,8 +19,9 @@ import { aiModelConfig, aiModelConfigModels } from '@ihui/database'
 import { dbRead } from '../db/index.js'
 import {
   buildPointsMultiplierOverrideMap,
+  buildTokenCostPer1kMap,
   lookupPointsMultiplierForProvider,
-  normalizePointsModelId,
+  lookupTokenCostPer1kFromMap,
   resolvePointsMultiplierWithOverride,
 } from './points-multiplier.js'
 import {
@@ -43,14 +44,6 @@ let cache: { at: number; map: Map<string, number> } | null = null
 let loading: Promise<Map<string, number>> | null = null
 let costCache: { at: number; map: Map<string, number> } | null = null
 let costLoading: Promise<Map<string, number>> | null = null
-
-/** 构造模型键:完整 id 与最后一段裸名都登记,便于号池/平台前缀不同时命中同一模型。 */
-function tokenCostKeys(modelId: string): string[] {
-  const normalized = normalizePointsModelId(modelId)
-  if (!normalized) return []
-  const bare = normalized.split('/').pop() || ''
-  return bare && bare !== normalized ? [normalized, bare] : [normalized]
-}
 
 /** 主动失效(后台保存倍率后调用),下一轮请求重新读库。 */
 export function invalidatePointsMultiplierOverrides(): void {
@@ -130,6 +123,7 @@ export async function loadTokenCostPer1kMap(force = false): Promise<Map<string, 
     try {
       const rows = await dbRead
         .select({
+          providerCode: aiModelConfig.providerCode,
           modelId: aiModelConfigModels.modelId,
           costInput: aiModelConfigModels.costInputPricePer1k,
           costOutput: aiModelConfigModels.costOutputPricePer1k,
@@ -143,19 +137,7 @@ export async function loadTokenCostPer1kMap(force = false): Promise<Map<string, 
             eq(aiModelConfigModels.enabled, true),
           ),
         )
-      const map = new Map<string, number>()
-      for (const row of rows) {
-        const inputCost = Number(row.costInput)
-        const outputCost = Number(row.costOutput)
-        if (!Number.isFinite(inputCost) || !Number.isFinite(outputCost)) continue
-        const cost = Math.max(inputCost, outputCost)
-        if (cost <= 0) continue
-        for (const key of tokenCostKeys(row.modelId)) {
-          const prev = map.get(key) ?? 0
-          if (cost > prev) map.set(key, cost)
-        }
-      }
-      return map
+      return buildTokenCostPer1kMap(rows)
     } catch {
       return new Map<string, number>()
     }
@@ -175,14 +157,9 @@ export function lookupTokenCostPer1k(
   map: ReadonlyMap<string, number>,
   modelId: string,
   displayName?: string | null,
+  providerCode?: string | null,
 ): number | null {
-  const candidates = [...tokenCostKeys(modelId)]
-  if (displayName) candidates.push(...tokenCostKeys(displayName))
-  for (const key of candidates) {
-    const hit = map.get(key)
-    if (hit !== undefined && hit > 0) return hit
-  }
-  return null
+  return lookupTokenCostPer1kFromMap(map, modelId, displayName, providerCode)
 }
 
 interface EffectivePointsMultiplierDetail {
@@ -213,7 +190,7 @@ export async function getEffectivePointsMultiplierDetail(
     modelId,
     lookupPointsMultiplierForProvider(map, providerCode, modelId, displayName),
   )
-  const costPer1k = lookupTokenCostPer1k(costMap, modelId, displayName)
+  const costPer1k = lookupTokenCostPer1k(costMap, modelId, displayName, providerCode)
   const multiplier = applyPromotionToMultiplier(
     baseMultiplier,
     promo?.discountMultiplier,
