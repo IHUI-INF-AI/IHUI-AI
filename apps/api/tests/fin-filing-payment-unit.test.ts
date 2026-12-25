@@ -8,6 +8,7 @@ import {
   buildPaymentVars,
   evaluatePaymentPreflight,
   evaluatePaymentReadiness,
+  hasSuccessfulPaymentRun,
   isUncertainPaymentRun,
   parseCapturedPaymentAmount,
   paymentScriptKey,
@@ -171,6 +172,7 @@ describe('缴款正式执行硬闸门', () => {
       [{ ...ready, paidAmountCents: 500_000 }, 'FILING_PAYMENT_PARTIAL_PAID'],
       [{ ...ready, taxAmountCents: 0, expectedAmountCents: 0 }, 'FILING_PAYMENT_ZERO_AMOUNT'],
       [{ ...ready, uncertainPriorRun: true }, 'FILING_PAYMENT_PRIOR_RUN_UNCERTAIN'],
+      [{ ...ready, priorSuccessfulRun: true }, 'FILING_PAYMENT_ALREADY_PAID_OFFICIAL'],
       [{ ...ready, calibrated: false }, 'FILING_PAYMENT_SCRIPT_NOT_CALIBRATED'],
       [
         { ...ready, steps: [{ type: 'clickText', text: '缴款' }] },
@@ -396,6 +398,30 @@ describe('批量缴款选单与确认', () => {
       'culture-uncertain': 'FILING_PAYMENT_PRIOR_RUN_UNCERTAIN',
       'vat-bad-amount': 'FILING_PAYMENT_AMOUNT_INVALID',
     })
+  })
+
+  it('已有成功自动缴款记录时,即使已缴金额被改回 0 也禁止再次扣款', () => {
+    const paidPayload = { officialPayment: { ok: true, committed: true } }
+    expect(hasSuccessfulPaymentRun(paidPayload)).toBe(true)
+    expect(hasSuccessfulPaymentRun({ officialPayment: { ok: false, committed: true } })).toBe(false)
+    const plan = planPaymentBatch(
+      [
+        {
+          ...rows[0]!,
+          id: 'vat-success-record',
+          paidAmount: '0.00',
+          receiptPayload: paidPayload,
+        },
+      ],
+      scriptOf,
+    )
+    expect(plan.runnable).toEqual([])
+    expect(plan.skipped).toEqual([
+      expect.objectContaining({
+        taskId: 'vat-success-record',
+        code: 'FILING_PAYMENT_ALREADY_PAID_OFFICIAL',
+      }),
+    ])
   })
 
   it('没有可缴任务时汇总为 0 且全部列入跳过原因', () => {
