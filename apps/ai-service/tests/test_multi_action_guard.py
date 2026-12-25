@@ -961,6 +961,41 @@ def test_misc_args_prefix_cd_for_to_the_named_directory_phrase() -> None:
     ]
 
 
+def test_misc_args_prefix_cd_for_file_read_in_named_folder() -> None:
+    calls = [
+        SimpleNamespace(
+            id="call_cat",
+            name="cat",
+            args={"file_name": "project_analysis.txt"},
+        )
+    ]
+    goal = (
+        "There's a file I cooked up earlier named 'project_analysis.txt' in "
+        "workspace folder, and I've just realized it desperately needs some "
+        "extensive updating. Could you roll the content out for me to have a look-see?"
+    )
+    normalized = normalize_misc_arg_fidelity(calls, goal, {}, current_folder="")
+    assert [(call.name, call.args) for call in normalized] == [
+        ("cd", {"folder": "workspace"}),
+        ("cat", {"file_name": "project_analysis.txt"}),
+    ]
+
+
+def test_misc_args_no_cd_for_read_when_file_is_destination() -> None:
+    calls = [
+        SimpleNamespace(
+            id="call_cat",
+            name="cat",
+            args={"file_name": "notes.txt"},
+        )
+    ]
+    goal = "Copy 'notes.txt' into workspace folder and then cat 'notes.txt'."
+    normalized = normalize_misc_arg_fidelity(calls, goal, {}, current_folder="")
+    assert [(call.name, call.args) for call in normalized] == [
+        ("cat", {"file_name": "notes.txt"}),
+    ]
+
+
 def test_ungrounded_echo_for_new_empty_file_converts_to_touch() -> None:
     calls = [
         SimpleNamespace(
