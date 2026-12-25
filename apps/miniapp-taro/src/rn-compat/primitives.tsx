@@ -630,6 +630,15 @@ export function Image(props: RNBaseProps) {
           nativeEvent: { source: { width: w, height: h, uri: uri ?? '' }, width: w, height: h },
         })
       }}
+      /**
+       * onError 桥(2026-12-26):Taro 图片失败事件在 detail.errMsg，RN 消费面(onError)此前
+       * 完全收不到 —— AppImage/Carousel 的失败摘除链断在小程序端。这里补成 RN 形状事件。
+       */
+      onError={(e) => {
+        const detail = (e as { detail?: { errMsg?: string } }).detail
+        const onError = props.onError as ((ev: unknown) => void) | undefined
+        onError?.({ nativeEvent: { error: detail?.errMsg ?? 'image load failed' } })
+      }}
     />
   )
 }
@@ -727,24 +736,53 @@ function ScrollViewInner(props: RNBaseProps, ref: ForwardedRef<ScrollViewHandle>
     },
     [],
   )
-  const userScroll = throttledScroll(props.onScroll as ScrollEventHandler, throttleMs)
+  /**
+   * 滚动回调必须保持稳定引用(2026-12-26 真机实证)。
+   *
+   * 旧写法每次父级 render 都新建 `throttledScroll(...)` 包装和 `onScrollInternal`，HomeScreen
+   * 滚动越过 600 触发 `setShowBackTop` 重渲染时，Taro 把新的 onScroll 函数写进 scroll-view
+   * 原生节点并下发 setData —— 微信 scroll-view 属性一更新就跳回 scrollTop=0，表现为滚到一半
+   * 一秒后整体弹回顶部。把最新 props 收进 ref、只向原生节点传一枚挂载期固定的事件函数，
+   * 父级重渲染不再触碰 scroll-view 节点。
+   */
+  const userScrollRef = useRef<ScrollEventHandler>(undefined)
+  userScrollRef.current = throttledScroll(props.onScroll as ScrollEventHandler, throttleMs)
+  const momentumRef = useRef(momentumHandler)
+  momentumRef.current = momentumHandler
+  const onScrollInternalRef = useRef<NonNullable<ScrollEventHandler> | null>(null)
+  if (onScrollInternalRef.current === null) {
+    onScrollInternalRef.current = (event) => {
+      const rnEvent = toRnScrollEvent(event)
+      lastScrollEvent.current = rnEvent
+      userScrollRef.current?.(rnEvent as never)
+      if (momentumRef.current) {
+        if (momentumTimer.current) clearTimeout(momentumTimer.current)
+        momentumTimer.current = setTimeout(() => momentumRef.current?.(lastScrollEvent.current), 120)
+      }
+    }
+  }
   const onScrollInternal: NonNullable<ScrollEventHandler> | undefined =
-    userScroll || momentumHandler
-      ? (event) => {
-          const rnEvent = toRnScrollEvent(event)
-          lastScrollEvent.current = rnEvent
-          userScroll?.(rnEvent as never)
-          if (momentumHandler) {
-            if (momentumTimer.current) clearTimeout(momentumTimer.current)
-            momentumTimer.current = setTimeout(() => momentumHandler(lastScrollEvent.current), 120)
-          }
-        }
-      : undefined
+    userScrollRef.current || momentumHandler ? onScrollInternalRef.current : undefined
   const [imperative, setImperative] = useState<{
     top?: number
     left?: number
     animated?: boolean
   }>({})
+  /**
+   * 命令式 `scrollTo({ y: 0 })` 收敛(2026-12-26 真机实证)。
+   *
+   * imperative.top 一旦落成 0 就长期留在 state 里,后续父级任何一次重渲染(首页滚动越过 600
+   * 显示返回顶部按钮)都会把 scroll-top=0 再次喂给微信 scroll-view,用户刚滑下去就被弹回顶部。
+   * 回到顶部落位后把 top 清回 undefined(滚到 0 后删属性无视觉变化),此后 scroll-view
+   * 不再携带 scroll-top 绑定,父级重渲染不会重放旧的滚动命令。
+   */
+  useEffect(() => {
+    if (imperative.top !== 0) return
+    const timer = setTimeout(() => {
+      setImperative((prev) => (prev.top === 0 ? { ...prev, top: undefined } : prev))
+    }, 400)
+    return () => clearTimeout(timer)
+  }, [imperative.top])
   /**
    * 高度边界(2026-11-06):Taro scroll-view 必须有确定高度才会滚(官方 ScrollView.d.ts 明示)。
    * 共享层习惯写 `style={{flex:1}}`,在 RN 由父 flex 算高度,在 Taro 不成立 ——
@@ -836,6 +874,19 @@ function ScrollViewInner(props: RNBaseProps, ref: ForwardedRef<ScrollViewHandle>
    * 此前三参全被丢弃 ⇒ 共享层 113 处下拉刷新在小程序端整条静默(§0.9 装好了没覆盖=没有)。
    */
   const rc = resolveRefreshControl(props.refreshControl)
+  const rcRef = useRef(rc)
+  rcRef.current = rc
+  const onRefresherRefreshRef = useRef<() => void>(() => {
+    rcRef.current?.onRefresh?.()
+  })
+  const onEndReachedRef = useRef(props.onEndReached)
+  onEndReachedRef.current = props.onEndReached
+  const onScrollToLowerRef = useRef<NonNullable<ScrollToLowerEventHandler> | null>(null)
+  if (onScrollToLowerRef.current === null) {
+    onScrollToLowerRef.current = (event) => {
+      onEndReachedRef.current?.(event as never)
+    }
+  }
   // RN 的 showsHorizontal/VerticalScrollIndicator 缺省 true;只有消费面显式给 false 才关滚动条
   // (旧写法硬编码 showScrollbar={false},与 RN 缺省相反 ⇒ 纯视觉分叉)。
   const showScrollbar = !(
@@ -863,15 +914,17 @@ function ScrollViewInner(props: RNBaseProps, ref: ForwardedRef<ScrollViewHandle>
       enhanced
       // 命令式滚动承载(2026-11-05):RN 端 `FlatList.scrollToEnd` 是 ref 方法,小程序侧没有
       // 对应实例方法 ⇒ 由 FlatList 适配层改写成 scrollTop 递增 + scrollWithAnimation,经此透传。
-      scrollTop={scrollTop}
-      scrollLeft={scrollLeft}
-      scrollWithAnimation={scrollWithAnimation}
+      // 2026-12-26:无值时整键不传 — 旧写法传 scrollTop={undefined}，Taro 仍把它挂在节点属性上，
+      // 父级一重渲染就可能被当成 scroll-top 变更下发、把原生滚动位置打回 0。
+      {...(typeof scrollTop === 'number' ? { scrollTop } : null)}
+      {...(typeof scrollLeft === 'number' ? { scrollLeft } : null)}
+      {...(typeof scrollWithAnimation === 'boolean' ? { scrollWithAnimation } : null)}
       // SectionList 的 scrollToLocation 翻译成 Taro 的 scrollIntoView(id 定位)
-      scrollIntoView={typeof props.scrollIntoView === 'string' ? props.scrollIntoView : undefined}
+      {...(typeof props.scrollIntoView === 'string' ? { scrollIntoView: props.scrollIntoView } : null)}
       showScrollbar={showScrollbar}
       refresherEnabled={rc?.enabled === true}
       refresherTriggered={rc?.refreshing === true}
-      onRefresherRefresh={rc?.onRefresh ? () => rc.onRefresh?.() : undefined}
+      {...(rc?.onRefresh ? { onRefresherRefresh: onRefresherRefreshRef.current } : null)}
       className={typeof props.className === 'string' ? props.className : undefined}
       // viewportBox.innerStyle:flex 场景补 height/width:100%,给原生 scroll-view 一个确定基准
       style={toTaroStyle(
@@ -887,7 +940,7 @@ function ScrollViewInner(props: RNBaseProps, ref: ForwardedRef<ScrollViewHandle>
       // ⇒ 由这一层按同样的节奏收口:两次回调之间至少隔 throttleMs,超出窗口的直接吞掉
       onScroll={onScrollInternal}
       lowerThreshold={lowerThreshold}
-      onScrollToLower={props.onEndReached as ScrollToLowerEventHandler}
+      {...(props.onEndReached ? { onScrollToLower: onScrollToLowerRef.current } : null)}
     >
       {props.refreshControl as ReactNode}
       {/* 2026-11-26 修:内容容器必须跟着 horizontal 走 row。

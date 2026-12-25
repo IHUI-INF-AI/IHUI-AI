@@ -97,19 +97,32 @@ export function useAppFrameWidth(): number {
   return frameW
 }
 
+/**
+ * 小程序/H5 构建产物里的包内静态图路径（如 `/mobile-rn/assets/images/...`）。
+ * 这类字符串是 webpack/Taro 产出的本地资产地址，不是后端站内相对路径，绝不能再经
+ * resolveContentCoverUrl 拼到 Web 域名上（否则真机变成 `https://aizhs.top/mobile-rn/...` 404）。
+ */
+function isBundledLocalAssetPath(raw: string): boolean {
+  return /^\/?mobile-rn\/assets\//.test(raw)
+}
+
 /** RN Image source:本地资源在 Metro web 下是 { uri } 资产对象(TS 标注 number,运行时按对象)、
  *  原生下是 require number,两者原样透传;远端 URL 包一层 { uri }。
  *  导出供本端其他 <Image> 渲染远端/本地混合图源处复用(如 CourseCarousel swiper)。 */
 export function toImageSource(img: CarouselSlideImg): number | { uri: string } {
   if (typeof img === 'number') return img
-  if (typeof img === 'string') return { uri: resolveContentCoverUrl(img) ?? img }
+  if (typeof img === 'string') {
+    if (isBundledLocalAssetPath(img)) return { uri: img }
+    return { uri: resolveContentCoverUrl(img) ?? img }
+  }
   return img as unknown as { uri: string }
 }
 
-/** 只有远端 http(s) 图源参与超时判死;本地 require 资产同步可得,不该被计时器误杀。 */
+/** 只有远端 http(s) 图源参与超时判死;本地 require / 包内静态路径同步可得,不该被计时器误杀。 */
 function isRemoteSource(img: CarouselSlideImg): boolean {
   const raw = typeof img === 'string' ? img : (img as { uri?: unknown }).uri
   if (typeof raw !== 'string') return false
+  if (isBundledLocalAssetPath(raw)) return false
   return /^https?:\/\//i.test(resolveContentCoverUrl(raw) ?? raw)
 }
 
