@@ -2781,6 +2781,329 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                         formula=[expr], fill=rule_fill, font=rule_font, stopIfTrue=stop_if_true
                     )
                 ws.conditional_formatting.add(target, cond_rule)
+        elif op == "set_print_setup":
+            from openpyxl.worksheet.page import PageMargins
+            from openpyxl.worksheet.properties import PageSetupProperties
+
+            ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
+            if err:
+                return err
+            recognized = {
+                "orientation",
+                "paper",
+                "fit_to_width",
+                "fit_to_height",
+                "scale",
+                "print_area",
+                "print_title_rows",
+                "print_title_cols",
+                "margins",
+                "center_horizontally",
+                "center_vertically",
+                "gridlines",
+                "header_text",
+                "footer_text",
+                "header_align",
+                "footer_align",
+            }
+            if not any(key in raw_op for key in recognized):
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 set_print_setup 至少提供一项打印设置",
+                    operation=op_index,
+                )
+            orientation_value: str | None = None
+            if raw_op.get("orientation") is not None:
+                orientation_value = _as_text(raw_op.get("orientation")).strip().lower()
+                if orientation_value not in {"portrait", "landscape"}:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 orientation 仅支持 portrait/landscape",
+                        operation=op_index,
+                    )
+            paper_map = {
+                "a4": 9,
+                "a3": 8,
+                "a5": 11,
+                "letter": 1,
+                "legal": 5,
+                "b5": 13,
+            }
+            paper_value: int | None = None
+            if raw_op.get("paper") is not None:
+                paper_key = _as_text(raw_op.get("paper")).strip().lower()
+                if paper_key not in paper_map:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 paper 仅支持 A4/A3/A5/B5/Letter/Legal",
+                        operation=op_index,
+                    )
+                paper_value = paper_map[paper_key]
+
+            def parse_bounded_int(key: str, low: int, high: int) -> tuple[int | None, dict[str, Any] | None]:
+                if key not in raw_op or raw_op.get(key) is None:
+                    return None, None
+                raw_value = raw_op.get(key)
+                if isinstance(raw_value, bool):
+                    return None, _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 {key} 必须是整数", operation=op_index
+                    )
+                try:
+                    number = float(raw_value)
+                    value = int(number)
+                except (TypeError, ValueError, OverflowError):
+                    return None, _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 {key} 必须是整数", operation=op_index
+                    )
+                if number != number or value != number:
+                    return None, _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 {key} 必须是整数", operation=op_index
+                    )
+                if value < low or value > high:
+                    return None, _error(
+                        tool,
+                        "INDEX_OUT_OF_RANGE",
+                        f"operations[{op_index}] 的 {key} 需在 {low}-{high} 之间",
+                        operation=op_index,
+                    )
+                return value, None
+
+            fit_width, err = parse_bounded_int("fit_to_width", 1, 100)
+            if err:
+                return err
+            fit_height, err = parse_bounded_int("fit_to_height", 0, 100)
+            if err:
+                return err
+            scale, err = parse_bounded_int("scale", 10, 400)
+            if err:
+                return err
+            if scale is not None and (fit_width is not None or fit_height is not None):
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 scale 不能与 fit_to_width/fit_to_height 同时使用",
+                    operation=op_index,
+                )
+            print_area_value: str | None = None
+            clear_print_area = False
+            if "print_area" in raw_op:
+                raw_area = raw_op.get("print_area")
+                if raw_area is None or not _as_text(raw_area).strip():
+                    clear_print_area = True
+                else:
+                    pr1, pc1, pr2, pc2, err = parse_range(raw_area, op_index)
+                    if err:
+                        return err
+                    if pr1 is None or pc1 is None or pr2 is None or pc2 is None:
+                        return _error(
+                            tool, "INVALID_RANGE", f"operations[{op_index}] 的 print_area 无效", operation=op_index
+                        )
+                    print_area_value = f"{get_column_letter(pc1)}{pr1}:{get_column_letter(pc2)}{pr2}"
+            title_rows: str | None = None
+            clear_title_rows = False
+            if "print_title_rows" in raw_op:
+                raw_title_rows = raw_op.get("print_title_rows")
+                if raw_title_rows is None or not _as_text(raw_title_rows).strip():
+                    clear_title_rows = True
+                else:
+                    title_rows_text = _as_text(raw_title_rows).strip()
+                    rows_match = re.fullmatch(r"([1-9][0-9]*):([1-9][0-9]*)", title_rows_text)
+                    if not rows_match:
+                        return _error(
+                            tool,
+                            "INVALID_RANGE",
+                            f"operations[{op_index}] 的 print_title_rows 必须形如 1:3",
+                            operation=op_index,
+                        )
+                    r_start, r_end = int(rows_match.group(1)), int(rows_match.group(2))
+                    if r_start > r_end or r_end > max_row_excel:
+                        return _error(
+                            tool,
+                            "INVALID_RANGE",
+                            f"operations[{op_index}] 的 print_title_rows 范围无效或超出 Excel 范围",
+                            operation=op_index,
+                        )
+                    title_rows = f"{r_start}:{r_end}"
+            title_cols: str | None = None
+            clear_title_cols = False
+            if "print_title_cols" in raw_op:
+                raw_title_cols = raw_op.get("print_title_cols")
+                if raw_title_cols is None or not _as_text(raw_title_cols).strip():
+                    clear_title_cols = True
+                else:
+                    title_cols_text = _as_text(raw_title_cols).strip()
+                    cols_match = re.fullmatch(r"([A-Za-z]{1,3}):([A-Za-z]{1,3})", title_cols_text)
+                    if not cols_match:
+                        return _error(
+                            tool,
+                            "INVALID_RANGE",
+                            f"operations[{op_index}] 的 print_title_cols 必须形如 A:C",
+                            operation=op_index,
+                        )
+                    c_start = column_index_from_string(cols_match.group(1).upper())
+                    c_end = column_index_from_string(cols_match.group(2).upper())
+                    if c_start > c_end or c_end > max_col_excel:
+                        return _error(
+                            tool,
+                            "INVALID_RANGE",
+                            f"operations[{op_index}] 的 print_title_cols 范围无效或超出 Excel 范围",
+                            operation=op_index,
+                        )
+                    title_cols = f"{get_column_letter(c_start)}:{get_column_letter(c_end)}"
+            parsed_margins: dict[str, float] = {}
+            if "margins" in raw_op and raw_op.get("margins") is not None:
+                raw_margins = raw_op.get("margins")
+                if not isinstance(raw_margins, dict):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 margins 必须是对象", operation=op_index
+                    )
+                allowed_margins = {"left", "right", "top", "bottom", "header", "footer"}
+                unknown_margins = set(raw_margins) - allowed_margins
+                if unknown_margins:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 margins 含未知字段: {sorted(unknown_margins)}",
+                        operation=op_index,
+                    )
+                for side in allowed_margins:
+                    if side not in raw_margins or raw_margins[side] is None:
+                        continue
+                    raw_margin = raw_margins[side]
+                    if isinstance(raw_margin, bool):
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 margin {side} 必须是数字",
+                            operation=op_index,
+                        )
+                    try:
+                        margin_value = float(raw_margin)
+                    except (TypeError, ValueError):
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 margin {side} 必须是数字",
+                            operation=op_index,
+                        )
+                    if margin_value != margin_value or margin_value < 0 or margin_value > 10:
+                        return _error(
+                            tool,
+                            "INDEX_OUT_OF_RANGE",
+                            f"operations[{op_index}] 的 margin {side} 需在 0-10 英寸之间",
+                            operation=op_index,
+                        )
+                    parsed_margins[side] = margin_value
+            bool_values: dict[str, bool] = {}
+            for key in ("center_horizontally", "center_vertically", "gridlines"):
+                if key in raw_op and raw_op.get(key) is not None:
+                    if not isinstance(raw_op.get(key), bool):
+                        return _error(
+                            tool, "INVALID_INPUT", f"operations[{op_index}] 的 {key} 必须是布尔值", operation=op_index
+                        )
+                    bool_values[key] = raw_op.get(key)
+            align_map = {"left": "left", "center": "center", "right": "right"}
+            header_align = "center"
+            if raw_op.get("header_align") is not None:
+                header_align = _as_text(raw_op.get("header_align")).strip().lower()
+                if header_align not in align_map:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 header_align 仅支持 left/center/right",
+                        operation=op_index,
+                    )
+            footer_align = "center"
+            if raw_op.get("footer_align") is not None:
+                footer_align = _as_text(raw_op.get("footer_align")).strip().lower()
+                if footer_align not in align_map:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 footer_align 仅支持 left/center/right",
+                        operation=op_index,
+                    )
+            header_text: str | None = None
+            if "header_text" in raw_op:
+                header_text = _as_text(raw_op.get("header_text"))
+                if len(header_text) > 200:
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 header_text 不能超过 200 字", operation=op_index
+                    )
+            footer_text: str | None = None
+            if "footer_text" in raw_op:
+                footer_text = _as_text(raw_op.get("footer_text"))
+                if len(footer_text) > 200:
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 footer_text 不能超过 200 字", operation=op_index
+                    )
+
+            if orientation_value is not None:
+                ws.page_setup.orientation = orientation_value
+            if paper_value is not None:
+                ws.page_setup.paperSize = paper_value
+            if scale is not None:
+                ws.page_setup.scale = scale
+                if ws.sheet_properties.pageSetUpPr is None:
+                    ws.sheet_properties.pageSetUpPr = PageSetupProperties(fitToPage=False)
+                ws.sheet_properties.pageSetUpPr.fitToPage = False
+            if fit_width is not None or fit_height is not None:
+                if ws.sheet_properties.pageSetUpPr is None:
+                    ws.sheet_properties.pageSetUpPr = PageSetupProperties(fitToPage=True)
+                ws.sheet_properties.pageSetUpPr.fitToPage = True
+                ws.page_setup.scale = None
+                if fit_width is not None:
+                    ws.page_setup.fitToWidth = fit_width
+                if fit_height is not None:
+                    ws.page_setup.fitToHeight = fit_height
+            if clear_print_area:
+                ws.print_area = None
+            elif print_area_value is not None:
+                ws.print_area = print_area_value
+            if clear_title_rows:
+                ws._print_rows = None
+            elif title_rows is not None:
+                ws.print_title_rows = title_rows
+            if clear_title_cols:
+                ws._print_cols = None
+            elif title_cols is not None:
+                ws.print_title_cols = title_cols
+            if parsed_margins:
+                current = ws.page_margins
+                margin_kwargs = {
+                    "left": current.left if current.left is not None else 0.75,
+                    "right": current.right if current.right is not None else 0.75,
+                    "top": current.top if current.top is not None else 1.0,
+                    "bottom": current.bottom if current.bottom is not None else 1.0,
+                    "header": current.header if current.header is not None else 0.5,
+                    "footer": current.footer if current.footer is not None else 0.5,
+                }
+                margin_kwargs.update(parsed_margins)
+                ws.page_margins = PageMargins(**margin_kwargs)
+            if "center_horizontally" in bool_values:
+                ws.print_options.horizontalCentered = bool_values["center_horizontally"]
+            if "center_vertically" in bool_values:
+                ws.print_options.verticalCentered = bool_values["center_vertically"]
+            if "gridlines" in bool_values:
+                ws.print_options.gridLines = bool_values["gridlines"]
+
+            def to_excel_hf_text(text: str) -> str:
+                escaped = text.replace("&", "&&")
+                return escaped.replace("{page}", "&P").replace("{pages}", "&N")
+
+            def apply_hf(story: Any, text: str, align: str) -> None:
+                for part in ("left", "center", "right"):
+                    getattr(story, part).text = None
+                if text:
+                    getattr(story, align).text = to_excel_hf_text(text)
+
+            if "header_text" in raw_op:
+                apply_hf(ws.oddHeader, header_text or "", header_align)
+            if "footer_text" in raw_op:
+                apply_hf(ws.oddFooter, footer_text or "", footer_align)
         elif op == "rename_sheet":
             ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
             if err:
@@ -5365,6 +5688,7 @@ def _excel_edit_tool() -> MCPTool:
             "set_conditional_format（cellIs/formula/textContains/duplicate/unique/colorScale/dataBar 条件格式）、"
             "set_hyperlink（cell 或 range 设超链接，url 为空清除）、set_visibility（rows/cols 隐藏或取消隐藏）、"
             "add_chart（原生柱状/条形/折线/饼图：range 自动推断首行表头首列分类，或用 data_range+categories_range 指定）、"
+            "set_print_setup（纸张/横向纵向/缩放或适应页宽/打印区域/打印标题行列/页边距/居中/打印网格线/页眉页脚含 {page}、{pages}）、"
             "merge_cells/unmerge_cells、set_column_width/set_row_height、"
             "set_freeze_panes（冻结窗格，cell 为空/none 取消）、set_auto_filter（自动筛选，range 为空取消）、"
             "set_sheet_view（gridlines 网格线显示、zoom 缩放 10-400）、"
@@ -5394,6 +5718,7 @@ def _excel_edit_tool() -> MCPTool:
                         "{op:'set_visibility',sheet:'Sheet1',rows:'2:4',cols:['C'],hidden:true},"
                         "{op:'add_chart',sheet:'Sheet1',range:'A1:C5',chart_type:'column',title:'月度经营',anchor:'F2'},"
                         "{op:'add_chart',sheet:'Sheet1',data_range:'B1:C5',categories_range:'A2:A5',chart_type:'line',anchor:'F20'},"
+                        "{op:'set_print_setup',sheet:'Sheet1',paper:'A4',orientation:'landscape',fit_to_width:1,print_area:'A1:C5',print_title_rows:'1:1',header_text:'内部资料',footer_text:'第 {page} 页 / 共 {pages} 页'},"
                         "{op:'set_cell_style',sheet:'Sheet1',range:'A1:B1',bold:true,fill:'1F4E79',font_color:'FFFFFF',horizontal:'center',border:'thin'},"
                         "{op:'set_freeze_panes',sheet:'Sheet1',cell:'A2'},"
                         "{op:'set_auto_filter',sheet:'Sheet1',range:'A1:B3'},"
