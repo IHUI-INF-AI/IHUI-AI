@@ -69,6 +69,7 @@ import {
   sharedArtifact,
   unshareArtifact,
 } from './relay-magpie-artifacts-share.js'
+import { handleShareComments } from './relay-magpie-artifacts-share-comments.js'
 
 const REF_RE = /^([a-z2-7]{26})(?:@(\d+))?$/
 
@@ -443,6 +444,94 @@ async function shellShareAcl(id: string): Promise<Array<Record<string, unknown>>
   }))
 }
 
+function recordOf(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {}
+}
+
+function isoOf(value: unknown): string {
+  return typeof value === 'number' && Number.isFinite(value) ? new Date(value).toISOString() : ''
+}
+
+/** 分享链接访客线程转为查看器评论线程形状；只读映射，不写本地 comments.json。 */
+function shellLinkThreads(raw: unknown): Array<Record<string, unknown>> {
+  if (!Array.isArray(raw)) return []
+  const out: Array<Record<string, unknown>> = []
+  for (const item of raw) {
+    const t = recordOf(item)
+    const tid = str(t.id)
+    if (!tid) continue
+    const comments: Array<Record<string, unknown>> = []
+    for (const rawComment of Array.isArray(t.comments) ? t.comments : []) {
+      const c = recordOf(rawComment)
+      const cid = str(c.id)
+      const text = str(c.text)
+      if (!cid || !text) continue
+      const owner = str(c.authorId) === 'owner'
+      const comment: Record<string, unknown> = {
+        id: cid,
+        author: owner ? 'owner' : str(c.authorName) || 'Visitor',
+        text,
+        at: isoOf(c.at),
+      }
+      if (!owner) comment.guest = true
+      comments.push(comment)
+    }
+    const thread: Record<string, unknown> = {
+      id: tid,
+      version: typeof t.version === 'number' && t.version > 0 ? t.version : 1,
+      author: str(t.authorId) === 'owner' ? 'owner' : str(t.authorName) || 'Visitor',
+      created: isoOf(t.created),
+      comments,
+      link: true,
+    }
+    if (t.resolved === true) thread.resolved = true
+    const label = str(t.label)
+    if (label) thread.label = label
+    const quote = str(t.quote)
+    if (quote) thread.quote = quote
+    const anchor = recordOf(t.anchor)
+    if (typeof anchor.x === 'number' && typeof anchor.y === 'number') {
+      const mapped: Record<string, unknown> = { x: anchor.x, y: anchor.y }
+      if (typeof anchor.path === 'string' && anchor.path) mapped.path = anchor.path
+      if (typeof anchor.w === 'number') mapped.w = anchor.w
+      if (typeof anchor.h === 'number') mapped.h = anchor.h
+      thread.anchor = mapped
+    }
+    out.push(thread)
+  }
+  return out
+}
+
+function shellShareViewer(
+  share: NonNullable<Awaited<ReturnType<typeof sharedArtifact>>>,
+  artifactVersion: number,
+) {
+  return {
+    id: 'owner',
+    name: 'Owner',
+    owner: true,
+    role: 'owner',
+    version: share.version,
+    artifactVersion,
+    on: shareCommentsOn(share),
+  }
+}
+
+async function shellLinkCommentOp(
+  id: string,
+  artifactVersion: number,
+  body: Record<string, unknown>,
+): Promise<Record<string, unknown>> {
+  const share = await sharedArtifact(id)
+  if (!share) throw new ArtifactRuntimeError('not_shared', "it isn't shared", 409)
+  const out = await handleShareComments(share, shellShareViewer(share, artifactVersion), body, {
+    ip: 'owner',
+  })
+  return recordOf(out)
+}
+
 export async function handleArtifactComments(
   request: FastifyRequest,
   reply: FastifyReply,
@@ -503,12 +592,28 @@ export async function handleArtifactComments(
     }
     if (op === 'list') {
       const threads = await listCommentThreads(resolved.id)
+      let linkThreads: Array<Record<string, unknown>> = []
+      const share = await sharedArtifact(resolved.id)
+      if (share && shareCommentsOn(share)) {
+        try {
+          const listed = await handleShareComments(
+            share,
+            shellShareViewer(share, resolved.version || latest),
+            { op: 'list' },
+            { ip: 'owner' },
+          )
+          linkThreads = shellLinkThreads(listed.threads)
+        } catch {
+          linkThreads = []
+        }
+      }
       const versionCaps = meta.versions.find(
         (v) => v.n === (resolved.version || latest),
       )?.capabilities
       const commentsCap = versionCaps?.comments as Record<string, unknown> | undefined
       return jsonReply(reply, 200, {
         threads,
+        linkThreads,
         version: latest,
         versions: meta.versions
           .slice()
@@ -551,6 +656,19 @@ export async function handleArtifactComments(
     }
     if (op === 'reply') {
       const tid = str(body.tid) || str(body.thread)
+      if (body.link === true) {
+        if (!tid) throw new ArtifactRuntimeError('invalid_argument', 'tid is required', 400)
+        const out = await shellLinkCommentOp(resolved.id, resolved.version || latest, {
+          op: 'reply',
+          thread: tid,
+          text: body.text,
+        })
+        return jsonReply(reply, 200, {
+          ...out,
+          threadId: tid,
+          commentId: str(recordOf(out.reply).id),
+        })
+      }
       const wantsSend = body.send === true || body.sent === true
       let target: ReturnType<typeof resolveSendAgent> | undefined
       if (wantsSend) {
@@ -573,6 +691,16 @@ export async function handleArtifactComments(
       })
     }
     if (op === 'resolve') {
+      const tid = str(body.tid) || str(body.thread)
+      if (body.link === true) {
+        if (!tid) throw new ArtifactRuntimeError('invalid_argument', 'tid is required', 400)
+        await shellLinkCommentOp(resolved.id, resolved.version || latest, {
+          op: 'resolve',
+          thread: tid,
+          resolved: body.resolved !== false,
+        })
+        return jsonReply(reply, 200, { ok: true })
+      }
       const thread = await resolveCommentThread(
         resolved.id,
         str(body.tid) || str(body.thread),
@@ -597,6 +725,14 @@ export async function handleArtifactComments(
     }
     if (op === 'delete') {
       const tid = str(body.tid) || str(body.thread)
+      if (body.link === true) {
+        if (!tid) throw new ArtifactRuntimeError('invalid_argument', 'tid is required', 400)
+        await shellLinkCommentOp(resolved.id, resolved.version || latest, {
+          op: 'delete',
+          thread: tid,
+        })
+        return jsonReply(reply, 200, { ok: true })
+      }
       if (resolved.role === 'shell' && !tid && !str(body.cid)) {
         await deleteArtifact(resolved.id)
         return jsonReply(reply, 200, { deleted: true })
