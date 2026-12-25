@@ -5456,7 +5456,36 @@ def _word_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         "B5": (17.6, 25.0),
         "Letter": (21.59, 27.94),
     }
+
+    def word_section_text_columns(section: Any) -> dict[str, Any]:
+        from docx.oxml.ns import qn
+
+        cols = section._sectPr.find(qn("w:cols"))
+        if cols is None:
+            return {"count": 1, "spacing_cm": 1.27, "separator": False}
+        raw_count = cols.get(qn("w:num"))
+        try:
+            count = max(1, int(raw_count)) if raw_count is not None else 1
+        except (TypeError, ValueError):
+            count = 1
+        raw_space = cols.get(qn("w:space"))
+        spacing_cm = 1.27
+        if raw_space is not None:
+            try:
+                spacing_cm = round(int(raw_space) * 2.54 / 1440, 2)
+            except (TypeError, ValueError):
+                pass
+        separator = count > 1 and cols.get(qn("w:sep")) in {"1", "true", "on"}
+        return {"count": count, "spacing_cm": spacing_cm, "separator": separator}
+
     sections_out: list[dict[str, Any]] = []
+    section_start_names = {
+        "CONTINUOUS": "continuous",
+        "NEW_COLUMN": "new_column",
+        "NEW_PAGE": "next_page",
+        "EVEN_PAGE": "even_page",
+        "ODD_PAGE": "odd_page",
+    }
     for section_index, section in enumerate(doc.sections):
         width_cm = section_cm(section.page_width)
         height_cm = section_cm(section.page_height)
@@ -5479,6 +5508,9 @@ def _word_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         sections_out.append(
             {
                 "section": section_index + 1,
+                "start_type": section_start_names.get(
+                    getattr(section.start_type, "name", ""), "next_page"
+                ),
                 "paper": paper_name,
                 "orientation": "landscape"
                 if section.orientation == WD_ORIENT.LANDSCAPE
@@ -5497,6 +5529,7 @@ def _word_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 "footer_text": _word_story_text(section.footer),
                 "header_linked_to_previous": header_linked,
                 "footer_linked_to_previous": footer_linked,
+                "text_columns": word_section_text_columns(section),
             }
         )
 
@@ -5606,6 +5639,8 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
     applied = 0
     replaced_total = 0
     page_setups_total = 0
+    section_columns_total = 0
+    section_breaks_total = 0
     images_added = 0
     for op_index, raw_op in enumerate(raw_operations):
         if not isinstance(raw_op, dict):
@@ -7359,6 +7394,239 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     set_story_text(section.footer, footer_value, footer_align)
                 updated_sections += 1
             page_setups_total += updated_sections
+        elif op == "set_section_columns":
+            from docx.oxml import OxmlElement
+            from docx.oxml.ns import qn
+
+            unknown_keys = set(raw_op) - {"op", "section", "columns", "spacing_cm", "separator"}
+            if unknown_keys:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 set_section_columns 含未知字段: {sorted(unknown_keys)}",
+                    operation=op_index,
+                )
+            if not any(key in raw_op for key in ("columns", "spacing_cm", "separator")):
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 至少提供 columns/spacing_cm/separator 之一",
+                    operation=op_index,
+                )
+            columns_value: int | None = None
+            if "columns" in raw_op and raw_op.get("columns") is not None:
+                raw_columns = raw_op.get("columns")
+                if isinstance(raw_columns, bool):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 columns 必须是整数", operation=op_index
+                    )
+                try:
+                    columns_value = int(raw_columns)
+                except (TypeError, ValueError):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 columns 必须是整数", operation=op_index
+                    )
+                if isinstance(raw_columns, float) and raw_columns != columns_value:
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 columns 必须是整数", operation=op_index
+                    )
+                if columns_value < 1 or columns_value > 6:
+                    return _error(
+                        tool,
+                        "INDEX_OUT_OF_RANGE",
+                        f"operations[{op_index}] 的 columns 需在 1-6 之间",
+                        operation=op_index,
+                    )
+            spacing_twips: int | None = None
+            if "spacing_cm" in raw_op and raw_op.get("spacing_cm") is not None:
+                raw_spacing = raw_op.get("spacing_cm")
+                if isinstance(raw_spacing, bool):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 spacing_cm 必须是厘米数字", operation=op_index
+                    )
+                try:
+                    spacing_value = float(raw_spacing)
+                except (TypeError, ValueError):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 spacing_cm 必须是厘米数字", operation=op_index
+                    )
+                if spacing_value != spacing_value or spacing_value < 0 or spacing_value > 10:
+                    return _error(
+                        tool,
+                        "INDEX_OUT_OF_RANGE",
+                        f"operations[{op_index}] 的 spacing_cm 需在 0-10 厘米之间",
+                        operation=op_index,
+                    )
+                spacing_twips = int(round(spacing_value * 1440 / 2.54))
+            separator_value: bool | None = None
+            if "separator" in raw_op and raw_op.get("separator") is not None:
+                if not isinstance(raw_op.get("separator"), bool):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 separator 必须是布尔值", operation=op_index
+                    )
+                separator_value = bool(raw_op.get("separator"))
+
+            target_sections = list(doc.sections)
+            if raw_op.get("section") is not None:
+                raw_section = raw_op.get("section")
+                if isinstance(raw_section, bool):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 section 必须是整数", operation=op_index
+                    )
+                try:
+                    section_index = int(raw_section)
+                except (TypeError, ValueError):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 section 必须是整数", operation=op_index
+                    )
+                if section_index < 1 or section_index > len(target_sections):
+                    return _error(
+                        tool,
+                        "INDEX_OUT_OF_RANGE",
+                        f"operations[{op_index}] 的 section 超出范围（1-{len(target_sections)}）",
+                        operation=op_index,
+                    )
+                target_sections = [target_sections[section_index - 1]]
+
+            def existing_int(raw: str | None, default: int) -> int:
+                if raw is None:
+                    return default
+                try:
+                    return int(raw)
+                except (TypeError, ValueError):
+                    return default
+
+            updated_columns = 0
+            for section in target_sections:
+                sect_pr = section._sectPr
+                cols = sect_pr.find(qn("w:cols"))
+                if cols is None:
+                    cols = OxmlElement("w:cols")
+                    successors = (
+                        "w:formProt",
+                        "w:vAlign",
+                        "w:noEndnote",
+                        "w:titlePg",
+                        "w:textDirection",
+                        "w:bidi",
+                        "w:rtlGutter",
+                        "w:docGrid",
+                        "w:printerSettings",
+                        "w:sectPrChange",
+                    )
+                    for successor_tag in successors:
+                        successor = sect_pr.find(qn(successor_tag))
+                        if successor is not None:
+                            successor.addprevious(cols)
+                            break
+                    else:
+                        sect_pr.append(cols)
+                current_count = max(1, existing_int(cols.get(qn("w:num")), 1))
+                current_space = existing_int(cols.get(qn("w:space")), 720)
+                current_separator = cols.get(qn("w:sep")) in {"1", "true", "on"}
+                final_count = columns_value if columns_value is not None else current_count
+                final_space = spacing_twips if spacing_twips is not None else current_space
+                final_separator = separator_value if separator_value is not None else current_separator
+                if final_count > 1:
+                    cols.set(qn("w:num"), str(final_count))
+                else:
+                    cols.attrib.pop(qn("w:num"), None)
+                cols.set(qn("w:space"), str(final_space))
+                if final_separator and final_count > 1:
+                    cols.set(qn("w:sep"), "1")
+                else:
+                    cols.attrib.pop(qn("w:sep"), None)
+                updated_columns += 1
+            section_columns_total += updated_columns
+        elif op == "insert_section_break":
+            from docx.enum.section import WD_SECTION
+            from docx.oxml.ns import qn
+
+            unknown_keys = set(raw_op) - {"op", "index", "start_type"}
+            if unknown_keys:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 insert_section_break 含未知字段: {sorted(unknown_keys)}",
+                    operation=op_index,
+                )
+            start_type_map = {
+                "continuous": WD_SECTION.CONTINUOUS,
+                "next_page": WD_SECTION.NEW_PAGE,
+                "even_page": WD_SECTION.EVEN_PAGE,
+                "odd_page": WD_SECTION.ODD_PAGE,
+            }
+            raw_start_type = raw_op.get("start_type")
+            start_type_key = "next_page"
+            if raw_start_type is not None:
+                if not isinstance(raw_start_type, str):
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 start_type 仅支持 continuous/next_page/even_page/odd_page",
+                        operation=op_index,
+                    )
+                start_type_key = raw_start_type.strip().lower()
+                if start_type_key not in start_type_map:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 start_type 仅支持 continuous/next_page/even_page/odd_page",
+                        operation=op_index,
+                    )
+            target_paragraph: Any = None
+            if raw_op.get("index") is not None:
+                raw_index = raw_op.get("index")
+                if isinstance(raw_index, bool):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 index 必须是整数", operation=op_index
+                    )
+                try:
+                    break_index = int(raw_index)
+                except (TypeError, ValueError):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 index 必须是整数", operation=op_index
+                    )
+                if isinstance(raw_index, float) and raw_index != break_index:
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 index 必须是整数", operation=op_index
+                    )
+                paragraphs_before = _word_body_paragraphs(doc)
+                if break_index < 0 or break_index >= len(paragraphs_before):
+                    return _error(
+                        tool,
+                        "INDEX_OUT_OF_RANGE",
+                        f"operations[{op_index}] 的 index 超出范围（0-{max(0, len(paragraphs_before) - 1)}）",
+                        operation=op_index,
+                    )
+                target_paragraph = paragraphs_before[break_index]
+            if target_paragraph is not None:
+                body = doc.element.body
+                containing_sect_pr = None
+                seen_target = False
+                for child in body:
+                    if child is target_paragraph._p:
+                        seen_target = True
+                    if not seen_target:
+                        continue
+                    if child.tag == qn("w:p"):
+                        p_pr = child.find(qn("w:pPr"))
+                        para_sect_pr = p_pr.find(qn("w:sectPr")) if p_pr is not None else None
+                        if para_sect_pr is not None:
+                            containing_sect_pr = para_sect_pr
+                            break
+                    elif child.tag == qn("w:sectPr"):
+                        containing_sect_pr = child
+                        break
+                if containing_sect_pr is None:
+                    containing_sect_pr = body.sectPr
+                break_para = doc.add_paragraph()
+                break_para._p.set_sectPr(containing_sect_pr.clone())
+                target_paragraph._p.addprevious(break_para._p)
+                containing_sect_pr.start_type = start_type_map[start_type_key]
+            else:
+                doc.add_section(start_type_map[start_type_key])
+            section_breaks_total += 1
         elif op == "set_document_properties":
             property_map = {
                 "title": "title",
@@ -7413,6 +7681,8 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         applied=applied,
         replaced_texts=replaced_total,
         page_setups=page_setups_total,
+        section_columns=section_columns_total,
+        section_breaks_added=section_breaks_total,
         images_added=images_added,
         image_count=len(doc.inline_shapes),
         paragraph_count=len(paragraphs),
@@ -11533,7 +11803,9 @@ def _word_edit_tool() -> MCPTool:
             "set_table_cell_borders（设置单元格四边边框：borders 对象按 top/left/bottom/right 指定，样式 single/double/dashed/dotted/thick 或 none，size 磅 0.25-6，color 十六进制）/ "
             "insert_page_break（插入分页符，可用 index 指定插在对应非空段落之前，缺省追加末尾）/ "
             "set_document_properties（文档属性：title/subject/author/keywords/description/category/language/version/last_modified_by，空值可清除）/ "
-            "set_page_setup（纸张 A4/A3/A5/B5/Letter、横向/纵向、页边距、页眉页脚文本、{page}/{pages} 页码域）；"
+            "set_page_setup（纸张 A4/A3/A5/B5/Letter、横向/纵向、页边距、页眉页脚文本、{page}/{pages} 页码域）/ "
+            "set_section_columns（分栏：columns 1-6、spacing_cm 栏间距 0-10、separator 分隔线，可用 section 指定节）/ "
+            "insert_section_break（插入分节符，可用 index 指定插在对应非空段落之前，缺省追加末尾；start_type 支持 continuous/next_page/even_page/odd_page，默认 next_page）；"
             "段落 index 只数非空段落，操作按顺序逐个生效。"
             "会直接改原文件（先写临时件再原子替换），属于高危写操作。"
         ),
@@ -11568,7 +11840,9 @@ def _word_edit_tool() -> MCPTool:
                         "{op:'delete_table_column',table:0,col:1},"
                         "{op:'insert_page_break',index:2},"
                         "{op:'set_document_properties',title:'2026 年度报告',author:'智汇AI',keywords:'年度,报告'},"
-                        "{op:'set_page_setup',paper:'A4',orientation:'landscape',margins:{top:2.2,bottom:2.2,left:2.4,right:2.4},header_text:'公司内部资料',footer_text:'第 {page} 页 / 共 {pages} 页',page_number:true}]"
+                        "{op:'set_page_setup',paper:'A4',orientation:'landscape',margins:{top:2.2,bottom:2.2,left:2.4,right:2.4},header_text:'公司内部资料',footer_text:'第 {page} 页 / 共 {pages} 页',page_number:true},"
+                        "{op:'set_section_columns',columns:2,spacing_cm:1.27,separator:true},"
+                        "{op:'insert_section_break',index:2,start_type:'next_page'}]"
                     ),
                     "items": {"type": "object"},
                 },

@@ -9499,6 +9499,211 @@ async def test_excel_chart_position_axes_and_data_labels(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_word_section_columns_read_and_edit(office_dir: Path):
+    path = office_dir / "section-columns.docx"
+    created = await office._word_create(
+        {"path": str(path), "title": "分栏排版", "blocks": [{"type": "paragraph", "text": "正文内容"}]}
+    )
+    assert created["ok"] is True, created
+    initial = await office._word_read({"path": str(path)})
+    assert initial["ok"] is True, initial
+    assert initial["sections"][0]["text_columns"] == {
+        "count": 1,
+        "spacing_cm": 1.27,
+        "separator": False,
+    }
+
+    updated = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [{"op": "set_section_columns", "columns": 2, "spacing_cm": 1.5, "separator": True}],
+        }
+    )
+    assert updated["ok"] is True, updated
+    assert updated["section_columns"] == 1
+    after = await office._word_read({"path": str(path)})
+    assert after["sections"][0]["text_columns"] == {"count": 2, "spacing_cm": 1.5, "separator": True}
+
+    spacing_only = await office._word_edit(
+        {"path": str(path), "operations": [{"op": "set_section_columns", "spacing_cm": 0.8}]}
+    )
+    assert spacing_only["ok"] is True, spacing_only
+    after_spacing = await office._word_read({"path": str(path)})
+    assert after_spacing["sections"][0]["text_columns"] == {"count": 2, "spacing_cm": 0.8, "separator": True}
+
+    reset = await office._word_edit({"path": str(path), "operations": [{"op": "set_section_columns", "columns": 1}]})
+    assert reset["ok"] is True, reset
+    after_reset = await office._word_read({"path": str(path)})
+    assert after_reset["sections"][0]["text_columns"] == {"count": 1, "spacing_cm": 0.8, "separator": False}
+
+    from docx import Document
+    from docx.oxml.ns import qn
+
+    two_path = office_dir / "section-columns-two.docx"
+    two_doc = Document()
+    two_doc.add_paragraph("第一节")
+    two_doc.add_section()
+    two_doc.add_paragraph("第二节")
+    two_doc.save(str(two_path))
+    del two_doc
+    scoped = await office._word_edit(
+        {
+            "path": str(two_path),
+            "operations": [
+                {"op": "set_section_columns", "section": 2, "columns": 3, "spacing_cm": 0.6, "separator": True}
+            ],
+        }
+    )
+    assert scoped["ok"] is True, scoped
+    read_two = await office._word_read({"path": str(two_path)})
+    assert read_two["sections"][0]["text_columns"]["count"] == 1
+    assert read_two["sections"][1]["text_columns"] == {"count": 3, "spacing_cm": 0.6, "separator": True}
+
+    all_sections = await office._word_edit(
+        {"path": str(two_path), "operations": [{"op": "set_section_columns", "columns": 2, "separator": False}]}
+    )
+    assert all_sections["ok"] is True, all_sections
+    assert all_sections["section_columns"] == 2
+    read_all = await office._word_read({"path": str(two_path)})
+    assert read_all["sections"][0]["text_columns"] == {"count": 2, "spacing_cm": 1.27, "separator": False}
+    assert read_all["sections"][1]["text_columns"] == {"count": 2, "spacing_cm": 0.6, "separator": False}
+
+    missing_path = office_dir / "section-columns-missing-node.docx"
+    missing_doc = Document()
+    missing_doc.add_paragraph("无分栏节点")
+    missing_sect = missing_doc.sections[0]._sectPr
+    missing_cols = missing_sect.find(qn("w:cols"))
+    assert missing_cols is not None
+    missing_sect.remove(missing_cols)
+    missing_doc.save(str(missing_path))
+    del missing_doc
+    missing_before = await office._word_read({"path": str(missing_path)})
+    assert missing_before["sections"][0]["text_columns"] == {"count": 1, "spacing_cm": 1.27, "separator": False}
+    inserted = await office._word_edit(
+        {
+            "path": str(missing_path),
+            "operations": [{"op": "set_section_columns", "columns": 2, "spacing_cm": 1.27, "separator": True}],
+        }
+    )
+    assert inserted["ok"] is True, inserted
+    missing_after = await office._word_read({"path": str(missing_path)})
+    assert missing_after["sections"][0]["text_columns"] == {"count": 2, "spacing_cm": 1.27, "separator": True}
+
+    before = path.read_bytes()
+    bad_cases = [
+        ({"op": "set_section_columns"}, "INVALID_INPUT"),
+        ({"op": "set_section_columns", "columns": 0}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_section_columns", "columns": 7}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_section_columns", "columns": 1.5}, "INVALID_INPUT"),
+        ({"op": "set_section_columns", "columns": True}, "INVALID_INPUT"),
+        ({"op": "set_section_columns", "columns": "two"}, "INVALID_INPUT"),
+        ({"op": "set_section_columns", "spacing_cm": -0.1}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_section_columns", "spacing_cm": 10.1}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_section_columns", "spacing_cm": True}, "INVALID_INPUT"),
+        ({"op": "set_section_columns", "separator": "yes"}, "INVALID_INPUT"),
+        ({"op": "set_section_columns", "columns": 2, "section": 0}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_section_columns", "columns": 2, "section": 2}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_section_columns", "columns": 2, "num": 2}, "INVALID_INPUT"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._word_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
+async def test_word_insert_section_break_and_columns(office_dir: Path):
+    from docx import Document
+
+    path = office_dir / "section-break.docx"
+    doc = Document()
+    doc.add_paragraph("第一段")
+    doc.add_paragraph("第二段")
+    doc.add_paragraph("第三段")
+    doc.save(str(path))
+    del doc
+
+    initial = await office._word_read({"path": str(path)})
+    assert initial["ok"] is True, initial
+    assert initial["paragraph_count"] == 3
+    assert initial["section_count"] == 1
+    assert initial["sections"][0]["start_type"] == "next_page"
+    assert initial["sections"][0]["text_columns"]["count"] == 1
+
+    appended = await office._word_edit(
+        {"path": str(path), "operations": [{"op": "insert_section_break"}]}
+    )
+    assert appended["ok"] is True, appended
+    assert appended["section_breaks_added"] == 1
+    after_append = await office._word_read({"path": str(path)})
+    assert after_append["paragraph_count"] == 3
+    assert after_append["text"] == "第一段\n第二段\n第三段"
+    assert after_append["section_count"] == 2
+    assert [item["start_type"] for item in after_append["sections"]] == ["next_page", "next_page"]
+
+    styled = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [{"op": "set_section_columns", "section": 2, "columns": 2, "separator": True}],
+        }
+    )
+    assert styled["ok"] is True, styled
+    after_styled = await office._word_read({"path": str(path)})
+    assert after_styled["sections"][0]["text_columns"]["count"] == 1
+    assert after_styled["sections"][1]["text_columns"] == {"count": 2, "spacing_cm": 1.27, "separator": True}
+
+    inserted = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "insert_section_break", "index": 1, "start_type": "continuous"},
+                {"op": "set_section_columns", "section": 2, "columns": 2, "spacing_cm": 0.75, "separator": True},
+            ],
+        }
+    )
+    assert inserted["ok"] is True, inserted
+    assert inserted["section_breaks_added"] == 1
+    assert inserted["section_columns"] == 1
+    after_insert = await office._word_read({"path": str(path)})
+    assert after_insert["paragraph_count"] == 3
+    assert after_insert["text"] == "第一段\n第二段\n第三段"
+    assert after_insert["section_count"] == 3
+    assert [item["start_type"] for item in after_insert["sections"]] == ["next_page", "continuous", "next_page"]
+    assert after_insert["sections"][0]["text_columns"]["count"] == 1
+    assert after_insert["sections"][1]["text_columns"] == {"count": 2, "spacing_cm": 0.75, "separator": True}
+    assert after_insert["sections"][2]["text_columns"] == {"count": 2, "spacing_cm": 1.27, "separator": True}
+
+    odd = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [{"op": "insert_section_break", "start_type": "odd_page"}],
+        }
+    )
+    assert odd["ok"] is True, odd
+    after_odd = await office._word_read({"path": str(path)})
+    assert after_odd["section_count"] == 4
+    assert after_odd["sections"][3]["start_type"] == "odd_page"
+
+    before = path.read_bytes()
+    bad_cases = [
+        ({"op": "insert_section_break", "index": -1}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "insert_section_break", "index": 3}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "insert_section_break", "index": 1.5}, "INVALID_INPUT"),
+        ({"op": "insert_section_break", "index": True}, "INVALID_INPUT"),
+        ({"op": "insert_section_break", "index": "one"}, "INVALID_INPUT"),
+        ({"op": "insert_section_break", "start_type": "new_column"}, "INVALID_INPUT"),
+        ({"op": "insert_section_break", "start_type": 2}, "INVALID_INPUT"),
+        ({"op": "insert_section_break", "type": "next_page"}, "INVALID_INPUT"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._word_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
 async def test_path_outside_workspace_and_bad_extension_denied(office_dir: Path):
     outside = Path("C:/Windows/win.ini")
     denied = await office._excel_read({"path": str(outside)})
