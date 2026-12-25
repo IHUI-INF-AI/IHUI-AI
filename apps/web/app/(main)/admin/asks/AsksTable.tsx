@@ -211,12 +211,12 @@ export function AsksTable({
       renderExpandedRow={(row) => (
         <div className="space-y-2 text-body">
           <div>
-            <div className="text-label font-medium text-muted-foreground">内容</div>
+            <div className="text-label font-medium text-muted-foreground">{t('tableContent')}</div>
             <div className="mt-1 whitespace-pre-wrap">{row.original.content || '-'}</div>
           </div>
           {row.original.tags && row.original.tags.length > 0 && (
             <div>
-              <div className="text-label font-medium text-muted-foreground">标签</div>
+              <div className="text-label font-medium text-muted-foreground">{t('tableTags')}</div>
               <div className="mt-1 flex flex-wrap gap-1">
                 {row.original.tags.map((tag) => (
                   <span
@@ -230,9 +230,9 @@ export function AsksTable({
             </div>
           )}
           <div className="flex flex-wrap gap-4 text-label text-muted-foreground">
-            <span>浏览 {row.original.viewCount}</span>
-            <span>点赞 {row.original.likeCount}</span>
-            <span>回答 {row.original.answerCount}</span>
+            <span>{t('tableViews', { count: row.original.viewCount })}</span>
+            <span>{t('tableLikes', { count: row.original.likeCount })}</span>
+            <span>{t('tableAnswers', { count: row.original.answerCount })}</span>
           </div>
         </div>
       )}

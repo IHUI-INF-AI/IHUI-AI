@@ -2240,7 +2240,12 @@
       "sortOldest": "最早優先",
       "sortMostAnswers": "回答多優先",
       "sortFewestAnswers": "回答少優先",
-      "defaultSort": "預設排序"
+      "defaultSort": "預設排序",
+      "tableContent": "內容",
+      "tableTags": "標籤",
+      "tableViews": "瀏覽 {count}",
+      "tableLikes": "按讚 {count}",
+      "tableAnswers": "回答 {count}"
     },
     "behavior": {
       "weekday": {
@@ -11716,7 +11721,11 @@
       "retry": "重試",
       "noMissing": "此語言無缺失 Key",
       "missingShort": "缺失",
-      "loadFailedShort": "載入失敗"
+      "loadFailedShort": "載入失敗",
+      "justNow": "剛剛",
+      "minutesAgo": "{count} 分鐘前",
+      "hoursAgo": "{count} 小時前",
+      "daysAgo": "{count} 天前"
     },
     "usersDialogs": {
       "createTitle": "建立使用者",
@@ -12855,10 +12864,10 @@
     "add": "新增",
     "cancel": "取消",
     "colActions": "操作",
-    "colCreatedTime": "創建時間",
-    "colCreator": "創建者",
+    "colCreatedTime": "建立時間",
+    "colCreator": "建立者",
     "colProgress": "進度",
-    "colUserUuid": "用戶UUID",
+    "colUserUuid": "使用者UUID",
     "colValid": "有效",
     "colVipId": "VIP ID",
     "createDesc": "添加新的用戶VIP進度",
@@ -12895,7 +12904,8 @@
     "total": "共 {total} 條 · {page}/{totalPages}",
     "updateSuccess": "更新成功",
     "validateRequired": "VIP ID 和 進度 為必填項",
-    "yes": "是"
+    "yes": "是",
+    "colIsValid": "是否有效"
   },
   "adminTool": {
     "usernamePlaceholder": "用戶名",
@@ -40024,7 +40034,12 @@
     "allPublic": "全部公開性",
     "publicYes": "有公開模型",
     "publicNo": "無公開模型",
-    "reset": "重設"
+    "reset": "重設",
+    "errorAuth": "驗證",
+    "errorRateLimit": "限流",
+    "errorTimeout": "逾時",
+    "errorClient": "用戶端",
+    "errorOther": "其他"
   },
   "agentTaskCenter": {
     "pageTitle": "AI 任務",
