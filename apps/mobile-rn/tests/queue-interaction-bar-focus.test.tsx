@@ -45,12 +45,15 @@ const renderEditing = () => {
       items={[{ id: 'sq-1', text: '原始队列内容' }]}
       streaming={false}
       mode="queue"
+      initiallyExpanded={true}
       onEdit={onEdit}
     />,
   )
   // 未进编辑态 ⇒ 屏幕上没有输入框;点「编辑」才出现(量的就是这条真实交互链)
   expect(r.container.querySelectorAll('input')).toHaveLength(0)
-  fireEvent.click(r.getByText(EDIT_TEXT))
+  const editButton = r.container.querySelector(`[aria-label="${EDIT_TEXT}"]`)
+  expect(editButton).not.toBeNull()
+  fireEvent.click(editButton!)
   const inputs = r.container.querySelectorAll('input')
   expect(inputs).toHaveLength(1)
   return { ...r, input: inputs[0] as HTMLInputElement, onEdit }

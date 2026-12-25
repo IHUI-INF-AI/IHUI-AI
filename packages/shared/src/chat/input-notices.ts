@@ -218,7 +218,7 @@ export function queueReasonView(ctx: QueueInteractionContext): QueueReasonView |
 // ---------------------------------------------------------------------------
 
 export interface QueueInteractionPerms {
-  /** 是否可拖动调整排队顺序(流式中锁定 —— 重排会打乱 W27 出队顺序预期) */
+  /** 是否可调整排队顺序(队列非空且无并发变更即可；流式中队列仍在等待，必须允许改序) */
   readonly canReorder: boolean
   /** 是否可撤回排队消息(只要还在队列里就可撤;队列空自然无可撤) */
   readonly canUndo: boolean
@@ -255,8 +255,9 @@ export function queueInteractionPerms(ctx: QueueInteractionContext): QueueIntera
   // 插话门:能力协商 ∧ 非审批待决 ∧ 非「控制命令撞运行中的 Turn」(六格同优先级)。
   const canInterject =
     ctx.runtimeSupportsInterjection && !awaitingApproval && !(isControlCommand && ctx.streaming)
-  // 重排门:原有两条锁定(流式/队列空)之外,队列并发变更时用户看到的是旧顺序 ⇒ 锁定。
-  const canReorder = ctx.hasQueuedMessages && !ctx.streaming && !queueChanged
+  // 重排门:队列非空即可；流式中队列正是待执行项，允许随时改序(Qoder/VSCode 口径)。
+  // 队列并发变更时用户看到的是旧顺序 ⇒ 仅此时锁定。
+  const canReorder = ctx.hasQueuedMessages && !queueChanged
   // 撤回门:项仍在队列即可撤;并发变更后目标项可能已被外部动过 ⇒ 让行到最新状态。
   const canUndo = ctx.hasQueuedMessages && !queueChanged
 
@@ -488,9 +489,8 @@ export function queueActionBlockView(
       if (!ctx.hasRunningTurn) return blockedActionView('noRunningTurn')
       return QUEUE_ACTION_ALLOWED_VIEW
     case 'reorder':
-      // 重排:并发变更(看到的是旧队列)> 等待中的请求尚未处理完(W27 顺序等待)。
+      // 重排:并发变更(看到的是旧队列)即拒绝；队列非空时流式中同样可改序。
       if (ctx.queueChanged) return blockedActionView('queueChanged')
-      if (ctx.hasWaitingRequests) return blockedActionView('waitingRequestFirst')
       return QUEUE_ACTION_ALLOWED_VIEW
     case 'undo':
     case 'edit':

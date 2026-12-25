@@ -11,8 +11,8 @@
  *      (键在本端消息面不可解析)都会让断言当场变红。
  *      · steer 偏好 + runtime=false ⇒ 显式渲染降级句(shared 原句,非键名);
  *      · interruptAndRun 被许可门拒 ⇒ 拒绝行渲染同一原句,且带 data-denied-key;
- *      · 流式中 ⇒ 重排提示行撤下;denied.reorder 现已可在本端解析(词包缺口已闭合),
- *        但**没有尝试动作就不该凭空出现拒绝行**,且任何位置都不许回显原始键名;
+ *      · 流式中 ⇒ 重排仍可用(队列等待中允许改序),不凭空出现 denied.reorder 拒绝行,
+ *        且任何位置都不许回显原始键名;
  *      · 输出面任何位置都不得出现 "ai.pane." 原始键名。
  *   B. 装车证明(源级反查消费点,守门 57 "造好没装车"同型防线):
  *      ChatPage 必须 import 并渲染 QueueBar、必须经 lib/ext-queue-ops 派发队列动词;
@@ -50,7 +50,11 @@ vi.mock('@ihui/ui-react', async () => {
   const passthrough =
     (tag: string) => (props: Record<string, unknown> & { children?: ReactNode }) =>
       createElement(tag, props)
-  return { Button: passthrough('button'), Input: passthrough('input') }
+  return {
+    Button: passthrough('button'),
+    Input: passthrough('input'),
+    NativeSelect: passthrough('select'),
+  }
 })
 
 import QueueBar from '../entrypoints/sidepanel/components/QueueBar'
@@ -107,16 +111,13 @@ describe('D38 QueueBar 渲染对账(真词表,禁回显键名)', () => {
     expect(markup).toContain(DEGRADED_SENTENCE)
   })
 
-  it('流式中 ⇒ 重排许可被撤:引导行撤下、按钮 aria-disabled,且 denied.reorder 渲染**本端译文**', () => {
+  it('流式中不锁重排:引导行仍在、按钮不禁用,不渲染 denied.reorder', () => {
     const markup = renderBar({ streaming: true })
-    expect(markup).not.toContain('data-testid="ext-queue-reorder-aria"')
-    // 词包缺口已闭合 ⇒ 这行现在必须出现,并且出现的是 extension 词包里的原句,
-    // 不是键名、也不是"静默把拒绝藏起来"
-    expect(markup).toContain('data-testid="ext-queue-denied-reorder"')
-    expect(markup).toContain('data-denied-key="denied.reorder"')
-    expect(markup).toContain(REORDER_DENIED_SENTENCE)
+    expect(markup).toContain('data-testid="ext-queue-reorder-aria"')
+    expect(markup).not.toContain('data-testid="ext-queue-denied-reorder"')
+    expect(markup).not.toContain(REORDER_DENIED_SENTENCE)
     expect(markup).not.toContain('ai.pane.inputNotices')
-    // 被拒的按钮仍标记 aria-disabled(视觉可辨,不是隐藏式静默)
+    // 被拒的插话入口仍标记 aria-disabled(视觉可辨,不是隐藏式静默)
     expect(markup).toContain('data-testid="ext-queue-up-a"')
   })
 

@@ -56,10 +56,10 @@ describe('D38 extension 许可门(共享层 queueInteractionPerms + interactionA
     expect(v.deniedKey).toBe('denied.interject')
   })
 
-  it('流式中锁定重排,队列非空可撤回;reasonKey 优先级按本端协商位如实取(shared 判定:无插话能力 > 流式中)', () => {
+  it('流式中不锁重排(队列非空即可改序),队列非空可撤回;reasonKey 优先级按本端协商位如实取(shared 判定:无插话能力 > 流式中)', () => {
     // 本端 runtime=false ⇒ reasonKey 恒取 runtimeNoInterject(D69 判据优先级)
     const perms = extQueuePerms(facts({ hasQueuedMessages: true, streaming: true }))
-    expect(perms.canReorder).toBe(false)
+    expect(perms.canReorder).toBe(true)
     expect(perms.canUndo).toBe(true)
     expect(perms.reasonKey).toBe('reason.runtimeNoInterject')
     // 对照面:协商位为 true 时同事实流 ⇒ reason.turnRunning(判定完全跟随输入)
@@ -71,8 +71,8 @@ describe('D38 extension 许可门(共享层 queueInteractionPerms + interactionA
       'reorder',
       facts({ hasQueuedMessages: true, streaming: true }),
     )
-    expect(v.allowed).toBe(false)
-    expect(v.deniedKey).toBe('denied.reorder')
+    expect(v.allowed).toBe(true)
+    expect(v.deniedKey).toBeNull()
   })
 
   it('空队列时 undo/edit 被拒(denied.undo 族);非流式且队列非空 ⇒ reorder/undo/edit 放行', () => {

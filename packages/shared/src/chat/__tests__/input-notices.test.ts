@@ -131,14 +131,24 @@ describe('D69 排队许可 / queueInteractionPerms 正反例', () => {
     ).toBe(false)
   })
 
-  it('流式中 → canReorder=false(重排会打乱 W27 出队顺序预期)', () => {
+  it('流式中 → canReorder=true(队列只在运行中出现,允许改序;原因仍为 turnRunning)', () => {
     const perms = queueInteractionPerms({
       runtimeSupportsInterjection: true,
       streaming: true,
       hasQueuedMessages: true,
     })
-    expect(perms.canReorder).toBe(false)
+    expect(perms.canReorder).toBe(true)
     expect(perms.reasonKey).toBe(queueReasonKey('turnRunning'))
+  })
+
+  it('并发变更 → canReorder=false(队列已变,重排会覆盖新顺序)', () => {
+    const perms = queueInteractionPerms({
+      runtimeSupportsInterjection: true,
+      streaming: true,
+      hasQueuedMessages: true,
+      queueChanged: true,
+    })
+    expect(perms.canReorder).toBe(false)
   })
 
   it('队列空 → canReorder/canUndo=false 且 reasonKey=null(无排队之事,不给原因)', () => {
@@ -171,7 +181,7 @@ describe('D69 排队许可 / queueInteractionPerms 正反例', () => {
       hasQueuedMessages: true,
     })
     expect(perms.canUndo).toBe(true)
-    expect(perms.canReorder).toBe(false)
+    expect(perms.canReorder).toBe(true)
   })
 })
 
