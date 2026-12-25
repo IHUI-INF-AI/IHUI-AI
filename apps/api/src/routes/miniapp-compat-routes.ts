@@ -33,6 +33,7 @@ import { requireAdmin } from '../plugins/require-permission.js'
 // 绑定手机/邮箱要在写库前消费验证码(与 auth-extended 的 /auth/change-phone/confirm 同一份验证码存储)
 import { verifyCode } from '../utils/code-store.js'
 import { db, dbRead } from '../db/index.js'
+import { notInternalUserSql } from '../services/external-business-scope.js'
 import { findMessagesBetween, markMessagesReadWithPeer } from '../db/notification-queries.js'
 import { deductToken } from '../db/commission-queries.js'
 import { syncAgentBuyToSettlement } from '../services/settlement-service.js'
@@ -889,6 +890,7 @@ export const miniappCompatRoutes: FastifyPluginAsync = async (server) => {
         COALESCE(AVG(lr.progress)::int, 0) AS progress
       FROM lesson_records lr
       JOIN users u ON u.id = lr.user_id
+      WHERE ${notInternalUserSql(sql`lr.user_id`)}
       GROUP BY lr.user_id, u.nickname, u.avatar
       ORDER BY completed_count DESC, watch_duration DESC
       LIMIT ${parsed.data.limit}
@@ -1938,7 +1940,7 @@ export const miniappCompatRoutes: FastifyPluginAsync = async (server) => {
         createdAt: users.createdAt,
       })
       .from(users)
-      .where(eq(users.status, 1))
+      .where(and(eq(users.status, 1), notInternalUserSql(users.id)))
       .orderBy(desc(users.level), desc(users.createdAt))
       .limit(100)
     return reply.send(success({ list, total: list.length }))
@@ -2575,6 +2577,7 @@ export const miniappCompatRoutes: FastifyPluginAsync = async (server) => {
         COALESCE(AVG(lr.progress)::int, 0) AS progress
       FROM lesson_records lr
       JOIN users u ON u.id = lr.user_id
+      WHERE ${notInternalUserSql(sql`lr.user_id`)}
       GROUP BY lr.user_id, u.nickname, u.avatar
       ORDER BY completed_count DESC, watch_duration DESC
       LIMIT ${parsed.data.limit}
