@@ -1229,6 +1229,14 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **实测结果**:`ok:true`。① `active_window` 成功返回窗口信息,但 `controlsError = 隐私界面已拦截操作` 且没有返回控件列表;② `screenshot_screen` 返回 `success:false`、`errorCode=PRIVACY_SHIELDED`、`error=隐私界面已拦截截屏`(4ms,未产出截图);③ `mouse_move` 返回 `success:false`、`errorCode=PRIVACY_SHIELDED`、`error=隐私保护，已拦下这次操作:隐私界面已拦截操作`(2ms)。证据:`D:/DevCaches/Temp/ihui-b65-privacy/privacy-e2e-result.json` 与同目录 `mock-api.log`。
 - **清理与边界**:测试后用窗口级 `WM_CLOSE` 关闭凭据管理器窗口(未杀 `explorer` 进程),确认无残留凭据窗口、WebView2 进程 0、临时 profile 与 79MB 可执行副本已删除。本次真实窗口命中内置标题关键词保护路径;第三方密码管理器进程名路径与密码输入框焦点路径仍由既有 Rust 纯判定/单测覆盖,未逐一安装真实第三方密码管理器验收;不截图属于隐私底线本身,证据为真实窗口探测与桌面协议回执,无界面变更、无新截图。
 
+### 9.18 官方 Skydive 对齐第六十七批:高速变化画面真实视觉时延 E2E
+
+- **背景**:此前持续看屏只做过双屏静态/变化帧摘要验收,没有在真实快速变化画面上测过“桌面端连续截屏 + 服务端帧槽合并 + 真实视觉模型摘要”的时延。本批补基准实测,不改业务代码。
+- **验收方式**:启动真实 WinForms 快速变化窗口(8 个高对比整屏色块与大号标记 `B66-1`–`B66-8`,每 400ms 切换一次,置顶在真实桌面),再用真实桌面端隔离副本(独立 WebView2 profile + 本地 `/api/agent-control` 协议转发桥,不启动任何浏览器内核)连续 4 次下发 `screenshot_screen(displayIndex=0, maxWidth=1280, format=png)`;把截得的 4 张真实 PNG 依次送入当前提交的 `LiveScreenFrameContext` 帧槽,并直连真实视觉模型 `agnes-3.0-flash`(非桩、非合成图),记录真实调用耗时与摘要发布时刻。
+- **实测结果**:`ok:true`。① 真实桌面端连续 4 次截屏全部成功(1280×720,139855/149772/111212/112686 字节),单次截屏耗时 1086/1088/1215/1288ms(平均 1169ms、最大 1288ms),4 帧 SHA-256 各不相同,像素采样出现蓝/粉/绿/粉等大色块变化;② 冷启动真实视觉调用 13250ms;③ 单帧提交到摘要发布 **5375ms**,摘要准确识别 `B66-3` 与“蓝色”;④ 以 350ms 间隔连续提交 4 帧:帧槽接收 4 帧、实际合并为 **3 次**真实视觉调用(调用耗时 4078/4922/2359ms,全部成功),最终摘要帧序号推进到 4,最后一帧提交到最终摘要发布 **5390ms**,首帧提交到最终摘要 **6468ms**,最终摘要准确识别 `B66-7` 与“粉色”。
+- **证据**:`D:/DevCaches/Temp/ihui-b66-fastvisual/capture-result.json`、`fast-visual-result.json`、`screen-1-d0.png`–`screen-4-d0.png`、`mock-api.log`。
+- **清理与边界**:临时桌面端可执行副本、WebView2 profile 目录与快速变化窗口均已清理/关闭,无残留进程;证据文件保留在本地。该基准验证的是“真实桌面端截屏 → 帧槽合并 → 真实视觉摘要”链路,不是完整语音 WebSocket 整轮对话,也不是逐帧持续视频流;高速变化时仍由变化帧采样驱动,单次截屏约 1.1 秒、热态视觉摘要约 2.4–5.4 秒,无界面变更、无新截图交付。
+
 ## 9. 验证
 
 ```powershell
