@@ -1635,7 +1635,25 @@ describe('2026-12-25 学员中心旧 /student 目录零保留守卫', () => {
       'scripts/data/rn-linking-coverage.json',
       'apps/mobile-rn/src/navigation/linking.screens.generated.ts',
       'apps/mobile-rn/src/constants/ui-routes.generated.ts',
+      'deploy/win/edge-bundle-app-routes.json',
+      'deploy/win/build-edge-js-bundles.mjs',
+      'deploy/win/public-edge/css-bundles/manifest.json',
+      'deploy/win/public-edge/js-bundles/manifest.json',
+      'deploy/win/public-edge/i18n-trim/app-keys.json',
     ]) {
+      if (rel.endsWith('.json')) {
+        const parsed = JSON.parse(read(rel)) as unknown
+        const routeKeys = Array.isArray(parsed)
+          ? parsed
+          : Object.keys((parsed as { routes?: Record<string, unknown> }).routes ?? {})
+        expect(
+          routeKeys.some(
+            (key) => typeof key === 'string' && (key === '/student' || key.startsWith('/student/')),
+          ),
+          rel + ' 不得残留旧 /student 路由',
+        ).toBe(false)
+        continue
+      }
       const src = read(rel)
       expect(src, rel + ' 不得残留旧 /student 路由').not.toMatch(/['"](?:\/)?student(?:\/|['"])/)
     }
@@ -1672,5 +1690,34 @@ describe('2026-12-25 学员中心旧 /student 目录零保留守卫', () => {
       for (const m of src.matchAll(labelRe)) hits.push(file.slice(root.length + 1) + ' -> ' + m[0])
     }
     expect([...new Set(hits)], '旧 /student 入口、跳转与标签规则不得回潮').toEqual([])
+  })
+})
+
+describe('2026-12-25 模型联系页旧路由零保留守卫', () => {
+  const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+  const read = (rel: string) => readFileSync(join(root, rel), 'utf8')
+
+  it('已收敛到全站 /contact 的 /models/contact 目录、入口与映射不得回潮', () => {
+    expect(
+      existsSync(join(root, 'apps/web/app/(main)/models/contact')),
+      '旧 /models/contact 目录不得回潮',
+    ).toBe(false)
+    expect(
+      UI_ROUTES.some((route) => route.path === '/models/contact'),
+      '旧 /models/contact 路由不得回到路由清单',
+    ).toBe(false)
+    expect(UI_ROUTES.some((route) => route.path === '/contact')).toBe(true)
+    const namespaces = JSON.parse(read('apps/web/src/i18n/route-ns-map.json')) as Record<
+      string,
+      unknown
+    >
+    expect('/models/contact' in namespaces).toBe(false)
+    for (const rel of [
+      'apps/web/src/components/sidebar/nav-data.ts',
+      'scripts/data/web-rn-screen-map.jsonl',
+      'deploy/win/edge-bundle-app-routes.json',
+    ]) {
+      expect(read(rel), rel + ' 不得残留旧 /models/contact').not.toContain('/models/contact')
+    }
   })
 })

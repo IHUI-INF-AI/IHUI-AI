@@ -881,7 +881,7 @@
    "head": "head-cd2c11f9df32.js",
    "tail": "tail-72f40a8dc076.js"
   },
-  "/student": {
+  "/learn/me": {
    "extra": "route-e4d4ef593e7c.js",
    "extraChunks": [
     "/_next/static/chunks/05cd861d11li5.js",
@@ -3171,18 +3171,6 @@
    "head": "head-cd2c11f9df32.js",
    "tail": "tail-72f40a8dc076.js"
   },
-  "/models/contact": {
-   "extra": "route-0076d3947e2c.js",
-   "extraChunks": [
-    "/_next/static/chunks/0n-0lx_zio8wk.js",
-    "/_next/static/chunks/17e869-n_-hys.js",
-    "/_next/static/chunks/2nr2us4imevid.js",
-    "/_next/static/chunks/38f0fgkcbfkd5.js",
-    "/_next/static/chunks/41vv9ux78scu2.js"
-   ],
-   "head": "head-cd2c11f9df32.js",
-   "tail": "tail-72f40a8dc076.js"
-  },
   "/models/eval": {
    "extra": "route-5fdc2e183b50.js",
    "extraChunks": [
@@ -4057,7 +4045,7 @@
    "head": "head-cd2c11f9df32.js",
    "tail": "tail-72f40a8dc076.js"
   },
-  "/student/certificates": {
+  "/learn/me/certificates": {
    "extra": "route-be483caabc16.js",
    "extraChunks": [
     "/_next/static/chunks/0n-0lx_zio8wk.js",
@@ -4068,7 +4056,7 @@
    "head": "head-cd2c11f9df32.js",
    "tail": "tail-72f40a8dc076.js"
   },
-  "/student/my-articles": {
+  "/learn/me/my-articles": {
    "extra": "route-ad8d436d1c70.js",
    "extraChunks": [
     "/_next/static/chunks/0n-0lx_zio8wk.js",
@@ -4079,7 +4067,7 @@
    "head": "head-cd2c11f9df32.js",
    "tail": "tail-72f40a8dc076.js"
   },
-  "/student/my-asks": {
+  "/learn/me/my-asks": {
    "extra": "route-d367dc1b3d16.js",
    "extraChunks": [
     "/_next/static/chunks/0n-0lx_zio8wk.js",
@@ -4090,7 +4078,7 @@
    "head": "head-cd2c11f9df32.js",
    "tail": "tail-72f40a8dc076.js"
   },
-  "/student/my-circles": {
+  "/learn/me/my-circles": {
    "extra": "route-4e49f301dd3e.js",
    "extraChunks": [
     "/_next/static/chunks/0n-0lx_zio8wk.js",
@@ -4101,7 +4089,7 @@
    "head": "head-cd2c11f9df32.js",
    "tail": "tail-72f40a8dc076.js"
   },
-  "/student/my-lessons": {
+  "/learn/me/my-lessons": {
    "extra": "route-d01f1004ab91.js",
    "extraChunks": [
     "/_next/static/chunks/0n-0lx_zio8wk.js",
@@ -4112,7 +4100,7 @@
    "head": "head-cd2c11f9df32.js",
    "tail": "tail-72f40a8dc076.js"
   },
-  "/student/my-resources": {
+  "/learn/me/my-resources": {
    "extra": "route-eeaaa06d1568.js",
    "extraChunks": [
     "/_next/static/chunks/0n-0lx_zio8wk.js",
@@ -4123,7 +4111,7 @@
    "head": "head-cd2c11f9df32.js",
    "tail": "tail-72f40a8dc076.js"
   },
-  "/student/notes": {
+  "/learn/me/notes": {
    "extra": "route-4397e5515a8e.js",
    "extraChunks": [
     "/_next/static/chunks/0n-0lx_zio8wk.js",
@@ -4135,7 +4123,7 @@
    "head": "head-cd2c11f9df32.js",
    "tail": "tail-72f40a8dc076.js"
   },
-  "/student/offline-records": {
+  "/learn/me/offline-records": {
    "extra": "route-47b02885fe5d.js",
    "extraChunks": [
     "/_next/static/chunks/0n-0lx_zio8wk.js",
@@ -4147,7 +4135,7 @@
    "head": "head-cd2c11f9df32.js",
    "tail": "tail-72f40a8dc076.js"
   },
-  "/student/papers": {
+  "/learn/me/papers": {
    "extra": "route-a10b75fc504a.js",
    "extraChunks": [
     "/_next/static/chunks/0n-0lx_zio8wk.js",

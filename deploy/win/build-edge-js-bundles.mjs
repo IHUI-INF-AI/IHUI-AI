@@ -30,12 +30,15 @@ import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = join(HERE, '..', '..')
-const BUILD_LOG = process.env.IHUI_EDGE_BUILD_LOG || join(REPO_ROOT, 'logs', 'edge-bundle-build.log')
+const BUILD_LOG =
+  process.env.IHUI_EDGE_BUILD_LOG || join(REPO_ROOT, 'logs', 'edge-bundle-build.log')
 const BUILD_STARTED_AT = Date.now()
 function mark(msg) {
   const line = `${new Date().toISOString()} +${Date.now() - BUILD_STARTED_AT}ms ${msg}`
   console.log(line)
-  try { appendFileSync(BUILD_LOG, line + '\n', 'utf8') } catch {}
+  try {
+    appendFileSync(BUILD_LOG, line + '\n', 'utf8')
+  } catch {}
 }
 const OUT_DIR = process.env.IHUI_EDGE_JS_OUT_DIR || join(HERE, 'public-edge', 'js-bundles')
 const BASE = process.env.IHUI_EDGE_BUILD_BASE || 'http://127.0.0.1:8801'
@@ -122,7 +125,7 @@ const BASE_ROUTES = [
   '/checkin',
   '/context',
   '/schedule',
-  '/student',
+  '/learn/me',
   '/exam',
   '/comments',
   '/following',
@@ -156,8 +159,15 @@ const PATTERN_SPECS = existsSync(PATTERN_ROUTE_FILE)
 const TURBO_RUNTIME_RE = /\/turbopack-[^/]+\.js$/
 const WEBPACK_RUNTIME_RE = /\/webpack-[0-9a-f]+\.js$/
 
-const httpKeepAliveAgent = new http.Agent({ keepAlive: true, maxSockets: 32, keepAliveMsecs: 10000 })
-const ROUTE_FETCH_CONCURRENCY = Math.max(1, Number(process.env.IHUI_EDGE_BUNDLE_FETCH_CONCURRENCY || 8) || 8)
+const httpKeepAliveAgent = new http.Agent({
+  keepAlive: true,
+  maxSockets: 32,
+  keepAliveMsecs: 10000,
+})
+const ROUTE_FETCH_CONCURRENCY = Math.max(
+  1,
+  Number(process.env.IHUI_EDGE_BUNDLE_FETCH_CONCURRENCY || 8) || 8,
+)
 
 // 默认走上游路由 8801；离线路径已识别活跃配色后改为直连该色端口（8851/8852），
 // 避开蓝绿切流瞬间 8801 路由连接挂起造成的 45s×N 超时。
@@ -169,7 +179,14 @@ function requestOnce(_client, path, headers) {
     delete h[':method']
     delete h[':path']
     const req = http.request(
-      { host: u.hostname, port: Number(u.port || 80), method: 'GET', path, headers: h, agent: httpKeepAliveAgent },
+      {
+        host: u.hostname,
+        port: Number(u.port || 80),
+        method: 'GET',
+        path,
+        headers: h,
+        agent: httpKeepAliveAgent,
+      },
       (res) => {
         const chunks = []
         res.on('data', (d) => chunks.push(d))
@@ -390,7 +407,10 @@ function entryJsFilesOf(file) {
       else if (c === '"') inStr = false
       continue
     }
-    if (c === '"') { inStr = true; continue }
+    if (c === '"') {
+      inStr = true
+      continue
+    }
     if (c === '{') depth++
     else if (c === '}') {
       depth--
@@ -429,9 +449,15 @@ async function main() {
     existsSync(join(startBuild.dir, 'build-manifest.json'))
   ) {
     try {
-      const appPaths = JSON.parse(readFileSync(join(startBuild.dir, 'app-path-routes-manifest.json'), 'utf8'))
-      const buildManifest = JSON.parse(readFileSync(join(startBuild.dir, 'build-manifest.json'), 'utf8'))
-      const rootMainFiles = Array.isArray(buildManifest.rootMainFiles) ? buildManifest.rootMainFiles : []
+      const appPaths = JSON.parse(
+        readFileSync(join(startBuild.dir, 'app-path-routes-manifest.json'), 'utf8'),
+      )
+      const buildManifest = JSON.parse(
+        readFileSync(join(startBuild.dir, 'build-manifest.json'), 'utf8'),
+      )
+      const rootMainFiles = Array.isArray(buildManifest.rootMainFiles)
+        ? buildManifest.rootMainFiles
+        : []
       if (!rootMainFiles.length || !appPaths || typeof appPaths !== 'object') {
         throw new Error('missing rootMainFiles/appPaths in build output')
       }
@@ -448,15 +474,27 @@ async function main() {
         const segs = String(route).split('/').filter(Boolean)
         const out = []
         for (const [k] of entries) {
-          const ks = k.replace(/\/page$/, '').split('/').filter(Boolean).filter((s) => !/^\(.+\)$/.test(s))
+          const ks = k
+            .replace(/\/page$/, '')
+            .split('/')
+            .filter(Boolean)
+            .filter((s) => !/^\(.+\)$/.test(s))
           let i = 0
           let j = 0
           let ok = true
           while (i < ks.length && j < segs.length) {
             const a = ks[i]
             const b = segs[j]
-            if (/^\[\.\.\..+\]$/.test(a)) { i++; j = segs.length; break }
-            if (/^\[.+\]$/.test(a) || a === b) { i++; j++; continue }
+            if (/^\[\.\.\..+\]$/.test(a)) {
+              i++
+              j = segs.length
+              break
+            }
+            if (/^\[.+\]$/.test(a) || a === b) {
+              i++
+              j++
+              continue
+            }
             ok = false
             break
           }
@@ -472,11 +510,21 @@ async function main() {
         let found = false
         for (const k of keys) {
           const dirKey = k.replace(/\/page$/, '')
-          const f = join(startBuild.dir, 'server', 'app', dirKey, 'page_client-reference-manifest.js')
+          const f = join(
+            startBuild.dir,
+            'server',
+            'app',
+            dirKey,
+            'page_client-reference-manifest.js',
+          )
           if (!existsSync(f)) continue
           let entry = entryCache.get(f)
           if (entry === undefined) {
-            try { entry = entryJsFilesOf(f) } catch { entry = null }
+            try {
+              entry = entryJsFilesOf(f)
+            } catch {
+              entry = null
+            }
             entryCache.set(f, entry)
           }
           if (!entry) continue
@@ -496,7 +544,9 @@ async function main() {
         const actual = [...new Set(externalChunkScripts(res.body.toString('utf8')))].sort()
         const off = offlineScripts(sample) || []
         if (actual.length !== off.length || actual.some((u, i) => u !== off[i])) {
-          throw new Error(`offline scripts mismatch at ${sample} (http ${actual.length} vs offline ${off.length})`)
+          throw new Error(
+            `offline scripts mismatch at ${sample} (http ${actual.length} vs offline ${off.length})`,
+          )
         }
       }
       let skipped = 0
@@ -504,7 +554,9 @@ async function main() {
         const scripts = offlineScripts(route)
         if (!scripts || scripts.length === 0) {
           skipped++
-          console.log(`SKIP ${route} (no page manifest in active build, edge falls back raw upstream)`)
+          console.log(
+            `SKIP ${route} (no page manifest in active build, edge falls back raw upstream)`,
+          )
           continue
         }
         scriptsByRoute.set(route, scripts)
@@ -512,7 +564,9 @@ async function main() {
       }
       resolveOfflineScripts = offlineScripts
       offlineUsed = true
-      mark(`routes resolved offline count=${builtRoutes.length}/${ROUTES.length} skipped=${skipped}`)
+      mark(
+        `routes resolved offline count=${builtRoutes.length}/${ROUTES.length} skipped=${skipped}`,
+      )
     } catch (err) {
       console.log(`offline route extraction unavailable -> fallback HTTP scan: ${err.message}`)
       scriptsByRoute.clear()
@@ -760,7 +814,8 @@ async function main() {
   // 默认占用 14 个逻辑核（留出余量给边缘转发、部署健康门禁与后台任务），可由
   // IHUI_EDGE_COMPRESS_WORKERS 显式覆盖。
   const configuredWorkers = Number.parseInt(process.env.IHUI_EDGE_COMPRESS_WORKERS || '', 10)
-  const maxWorkers = Number.isFinite(configuredWorkers) && configuredWorkers > 0 ? configuredWorkers : 14
+  const maxWorkers =
+    Number.isFinite(configuredWorkers) && configuredWorkers > 0 ? configuredWorkers : 14
   const workerCount = Math.max(1, Math.min(queue.length, Math.min(cpus().length, maxWorkers)))
   const buckets = Array.from({ length: workerCount }, () => [])
   queue.forEach((name, i) => buckets[i % workerCount].push(name))
@@ -808,7 +863,9 @@ async function main() {
   mark(`compress done bundles=${outputs.size}`)
   const endBuildSnapshot = readActiveBuildInfo(REPO_ROOT).snapshot
   if (!startBuildSnapshot || !endBuildSnapshot || endBuildSnapshot !== startBuildSnapshot) {
-    throw new Error(`upstream build changed during bundle build (${startBuildSnapshot || 'unknown'} -> ${endBuildSnapshot || 'unknown'}), refusing stale manifest`)
+    throw new Error(
+      `upstream build changed during bundle build (${startBuildSnapshot || 'unknown'} -> ${endBuildSnapshot || 'unknown'}), refusing stale manifest`,
+    )
   }
   {
     const route = '/'
@@ -849,15 +906,16 @@ async function main() {
   }
   // 预构建写的是非标准清单名，不能动当前活跃色仍在使用的旧产物。
   const cleanupOld = manifestName === 'manifest.json'
-  if (cleanupOld) for (const file of readdirSync(OUT_DIR)) {
-    if (!/^(?:app|core|route|idle|head|tail)-[0-9a-f]{12}\.js(?:\.br|\.gz)?$/.test(file)) continue
-    const base = file.replace(/\.(?:br|gz)$/, '')
-    if (!keep.has(base)) {
-      try {
-        unlinkSync(join(OUT_DIR, file))
-      } catch {}
+  if (cleanupOld)
+    for (const file of readdirSync(OUT_DIR)) {
+      if (!/^(?:app|core|route|idle|head|tail)-[0-9a-f]{12}\.js(?:\.br|\.gz)?$/.test(file)) continue
+      const base = file.replace(/\.(?:br|gz)$/, '')
+      if (!keep.has(base)) {
+        try {
+          unlinkSync(join(OUT_DIR, file))
+        } catch {}
+      }
     }
-  }
 
   let rawTotal = 0,
     brTotal = 0,
@@ -900,7 +958,9 @@ async function main() {
       `ROUTE ${route.padEnd(24)} scripts=${String(scriptsByRoute.get(route).length).padStart(2)} extras=${String(extras.length).padStart(2)} bundle_br=${headBr + tailBr + extraBr}`,
     )
   }
-  try { httpKeepAliveAgent.destroy() } catch {}
+  try {
+    httpKeepAliveAgent.destroy()
+  } catch {}
 }
 
 if (!isMainThread && workerData && workerData.__ihuiCompress) {
