@@ -1095,6 +1095,13 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **测试**:`tests/test_voice_desktop_actions.py` 新增两项:①`LiveScreenFrameContext.clear()` 清空旧摘要并让看图期间在途的旧帧结果无法写回,之后新帧正常生成摘要;②真实语音 WS 用例中先上送屏幕帧生成摘要并确认进入下一轮上下文,再把 `read_screen_context` 切为空模拟进入隐私屏蔽/前台读不到,等 `ScreenWatcher` 报空焦点后下一轮上下文不再含“连续看屏最新画面”或旧摘要。隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_desktop_actions.py` → **80 passed, 1 warning**,3 个相关 Python 文件 `py_compile` 通过。
 - **边界(如实说明)**:在服务端能感知“当前前台窗口读不到/被隐私屏蔽”的边界清旧摘要;不改变桌面端 `screenshot_screen` 自身的隐私屏蔽规则,也不做真实密码管理器窗口的桌面端 E2E(单测用 `read_screen_context` 返回空模拟隐私屏蔽后的空焦点);仍是 2.5 秒变化帧采样而非逐帧视频流;无界面变更、未新增工具或 Tauri 命令。
 
+### 8.99 官方 Skydive 对齐第四十八批:首次语音建连失败也走统一收尾并允许立即重试(平台独占:Windows 桌面端语音前端)
+
+- **真实缺陷**:`useRealtimeVoice.start()` 在首次 `client.connect()` 失败时只把状态改为 `error`、把 `clientRef` 置空,没有走第四十五批抽出的统一 `cleanupVoiceSession()`:建连前注册的 HUD 快捷口令、静音切换与 HUD 文字框监听没有解绑,半开/仍处于 connecting 的 `VoiceStreamClient` 没被 `close()`,看屏与音频态也未清空。后果是用户首次连接失败后再次点开始,旧 HUD 监听闭包残留并可能不断累积,旧底层 socket 只能等自身超时才释放。
+- **实现**:`start()` 的 `connect/start` 异常分支先调用唯一 `cleanupVoiceSession()`(解绑三路 HUD 监听、关闭半开客户端并释放引用、停止采集/播放/音量定时器、清空看屏状态与桌面 HUD),再设置用户可读错误文案并把状态置为 `error`,同时把 `cleanupVoiceSession` 补进 `start` 的依赖数组。未新增第二套清理函数、协议字段、Tauri 命令或界面文案。
+- **测试**:`apps/web/src/hooks/__tests__/use-realtime-voice.test.ts` 的 `FakeSocket` 新增一次性首连失败开关,新增用例模拟首次 `onerror`(未 `onopen`)→ 断言状态为 `error`、错误文案为“语音连接失败”、两路 HUD 监听已解绑、关闭 HUD 已调用、失败 socket 已关闭;随后再次 `start()` 能新建连接并正常进入 `listening`、重新注册 HUD 监听。隔离 Web 切片两文件 `vitest run` → **25 passed**(`use-realtime-voice.test.ts` 19 项、`desktop-hud-voice.test.ts` 6 项)。
+- **边界(如实说明)**:本批只补齐首次建连失败的统一收尾,不新增自动重连(重连仍是用户重新开启的新会话);首次连接失败未做真实浏览器断网 E2E,由 `FakeSocket` 模拟底层 `onerror`;无界面变更、无新截图。
+
 ## 9. 验证
 
 ```powershell

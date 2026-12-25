@@ -77,6 +77,7 @@ vi.mock('@/stores/auth', () => ({
 
 class FakeSocket {
   static instances: FakeSocket[] = []
+  static failConnectOnce = false
   readyState = 0
   binaryType = ''
   sent: Array<string | ArrayBuffer | Uint8Array> = []
@@ -88,6 +89,13 @@ class FakeSocket {
   constructor(public url: string) {
     FakeSocket.instances.push(this)
     queueMicrotask(() => {
+      if (FakeSocket.failConnectOnce) {
+        FakeSocket.failConnectOnce = false
+        this.readyState = 3
+        this.onerror?.({})
+        this.onclose?.({})
+        return
+      }
       this.readyState = 1
       this.onopen?.({})
     })
@@ -158,6 +166,7 @@ describe('downsampleTo16k', () => {
 describe('useRealtimeVoice', () => {
   beforeEach(() => {
     FakeSocket.instances = []
+    FakeSocket.failConnectOnce = false
     quickHandlerRef.current = null
     voiceTextHandlerRef.current = null
     vi.stubGlobal('WebSocket', FakeSocket as unknown as typeof WebSocket)
@@ -221,6 +230,30 @@ describe('useRealtimeVoice', () => {
       }),
     )
     expect(result.current.state).toBe('listening')
+  })
+
+  it('首次建连失败也走统一收尾：报错态、解绑 HUD 监听、关闭半开客户端，并允许再次 start', async () => {
+    FakeSocket.failConnectOnce = true
+    vi.mocked(closeDesktopHudVoice).mockClear()
+    const { result } = renderHook(() => useRealtimeVoice())
+    await act(async () => {
+      await result.current.start()
+    })
+    await waitFor(() => expect(FakeSocket.instances.length).toBe(1))
+    expect(result.current.state).toBe('error')
+    expect(result.current.errorText).toBe('语音连接失败')
+    expect(quickHandlerRef.current).toBeNull()
+    expect(voiceTextHandlerRef.current).toBeNull()
+    expect(closeDesktopHudVoice).toHaveBeenCalled()
+    expect(FakeSocket.instances[0]!.readyState).toBe(3)
+
+    await act(async () => {
+      await result.current.start()
+    })
+    await waitFor(() => expect(FakeSocket.instances.length).toBe(2))
+    expect(result.current.state).toBe('listening')
+    expect(quickHandlerRef.current).not.toBeNull()
+    expect(voiceTextHandlerRef.current).not.toBeNull()
   })
 
   it('静音开关只切换本地上行状态，不关闭语音连接', async () => {
