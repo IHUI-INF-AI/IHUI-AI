@@ -803,6 +803,9 @@ _DEFAULT_HIGH_RISK_TOOLS: frozenset[str] = frozenset({
     "feishu_doc_create",
     "feishu_sheet_write",
     "feishu_message_send",
+    # 已有 Office 文件的原地编辑(2026-12-25):会直接改写用户原文件,必须进审批门。
+    "word_edit",
+    "ppt_edit",
 })
 
 # 前缀高危:computer_* 系列(电脑控制)整体视为高危;terminal_* 是 terminal 拆分后的
@@ -942,7 +945,7 @@ BRIDGE_ENTRY_RUNTIME_TOOLS: frozenset[str] = frozenset({
     "feishu_sheet_write",
     "feishu_bitable_query",
     "feishu_message_send",
-    # Office 十二个成品工具同样在 lifespan 注入,静态快照看不到。
+    # Office 成品与原地编辑工具同样在 lifespan 注入,静态快照看不到。
     "excel_read",
     "excel_aggregate",
     "excel_write",
@@ -950,7 +953,10 @@ BRIDGE_ENTRY_RUNTIME_TOOLS: frozenset[str] = frozenset({
     "excel_filter_write",
     "word_read",
     "word_create",
+    "word_edit",
     "ppt_create",
+    "ppt_read",
+    "ppt_edit",
     "ppt_report",
     "chart_create",
     "pdf_read",

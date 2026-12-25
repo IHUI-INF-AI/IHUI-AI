@@ -71,7 +71,7 @@ export default function HrLifecyclePage() {
     { key: 'interview', label: t('tabInterview'), icon: MessagesSquare },
     { key: 'resign', label: t('tabResign'), icon: LogOut },
     { key: 'payout', label: t('tabPayout'), icon: Banknote },
-    { key: 'comp', label: '排班/奖金/补偿', icon: ClipboardList },
+    { key: 'comp', label: t('tabComp'), icon: ClipboardList },
     { key: 'grade', label: tG('tabGrade'), icon: Layers },
     { key: 'perf', label: tG('tabPerf'), icon: Target },
     { key: 'training', label: tG('tabTraining'), icon: GraduationCap },

@@ -15,24 +15,23 @@
 `onClick` → `onTap`,`overflowX:auto` → `ScrollView` 等),本目录为 Taro 端**薄适配层**,
 复用 `packages/app` 的 props 契约、状态机、主题 token 注入逻辑,仅替换 web 元素。
 
-## 2. 当前已迁移(3 个,全部已在 page 接线)
+## 2. 当前已迁移(2 个,全部已在 page 接线)
 
 | 共享组件                      | Taro 适配文件             | 行数 | 替换要点                                                                              |
-| ----------------------------- | ------------------------- | ---- | -------------------------------------------------------------------------------------- |
+| ----------------------------- | ------------------------- | ---- | ------------------------------------------------------------------------------------- |
 | `packages/app/SectionHeader`  | `SectionHeader.taro.tsx`  | ~95  | `div`/`span` → `View`/`Text`;`onClick` → `onTap`;rpx 单位转换                         |
 | `packages/app/ColorfulLoader` | `ColorfulLoader.taro.tsx` | ~88  | `div`/`span` → `View`;HSL 着色算法保留;`document` keyframes → Tailwind `animate-spin` |
 | `packages/app/Selecter`       | `Selecter.taro.tsx`       | ~280 | `div + overflowX:auto` → `ScrollView scrollX`;`onClick` → `onTap`;5 种 type 行为保留  |
 
-接线点:`pkg-learn/course/list` + `course-planet` + `pkg-shop/wallet/commission`(SectionHeader /
-ColorfulLoader)+ `components/ModelConfigDialog`(Selecter)。
+接线点:`components/ColorfulLoader` 的页面消费方与 `components/ModelConfigDialog`(Selecter)。
 
 ### 三批清理台账(2026-09-22,合计移除 4662 行零引用死代码)
 
-| 批次 | 对象 | 行数 | 判据 |
-| ---- | ---- | ---- | ---- |
-| 一批 | 9 个屏级适配器(Feedback/Settings/Order/Wallet/MessageCenter/StudyPlan/Certificate/NoteList/NoteDetail) | 3078 | 小程序端 9 个对应屏均有自有页面在跑,接线即造第三份实现 |
-| 二批 | PayButton / TabBar / Toolbar 适配器 + 端内孤儿 `components/PayButton.tsx` | 953 | 支付能力由 `PayPopup` 承接;TabBar 走原生 tabBar + `setTabBarStyle`;Toolbar 仅有职责不同的 `BottomActionBar` |
-| 三批 | Carousel / NavBar / UserInfoCard 适配器 | 631 | **同名 ≠ 同契约**(见下) |
+| 批次 | 对象                                                                                                   | 行数 | 判据                                                                                                        |
+| ---- | ------------------------------------------------------------------------------------------------------ | ---- | ----------------------------------------------------------------------------------------------------------- |
+| 一批 | 9 个屏级适配器(Feedback/Settings/Order/Wallet/MessageCenter/StudyPlan/Certificate/NoteList/NoteDetail) | 3078 | 小程序端 9 个对应屏均有自有页面在跑,接线即造第三份实现                                                      |
+| 二批 | PayButton / TabBar / Toolbar 适配器 + 端内孤儿 `components/PayButton.tsx`                              | 953  | 支付能力由 `PayPopup` 承接;TabBar 走原生 tabBar + `setTabBarStyle`;Toolbar 仅有职责不同的 `BottomActionBar` |
+| 三批 | Carousel / NavBar / UserInfoCard 适配器                                                                | 631  | **同名 ≠ 同契约**(见下)                                                                                     |
 
 **三批判据(本目录最重要的教训)**:适配器复用 `packages/app` 的 props 契约,而端内同名组件早在
 P2-F 立项前就已各自演进,两者是**不重叠的两套接口**,接线等于掉功能:
@@ -55,7 +54,7 @@ P2-F 立项前就已各自演进,两者是**不重叠的两套接口**,接线等
 
 - ✅ 复用 `packages/design-tokens` 的 `getRnTokens(colorScheme)` 注入主题(与 `packages/app/theme/tokens` 同源,mobile-rn 端 1:1 对齐)
 - ✅ 复用 `packages/app/src/components/*.tsx` 的 5 种 type 配置、状态机逻辑、HSL 着色算法
-- ✅ props 字段名 + 类型完全对齐(`SectionHeaderProps` / `PayButtonProps` / `SelecterProps` 等)
+- ✅ props 字段名 + 类型完全对齐(`ColorfulLoaderProps` / `SelecterProps` 等)
 - ❌ 禁止在适配层重新声明业务逻辑(如 PayButton 的 type→颜色映射、Selecter 的 ratio 二级选择)
 - ❌ 禁止复制 `TFunction` 类型,直接 `import type { TFunction } from '@ihui/types'`
 
@@ -91,7 +90,7 @@ pnpm --filter @ihui/miniapp-taro typecheck      # TS 严格类型 0 错误
 pnpm --filter @ihui/miniapp-taro lint           # ESLint 0 错误(含 no-explicit-any)
 ```
 
-> 当前适配层保留 **3 个**适配器(SectionHeader / ColorfulLoader / Selecter),**全部已在 page 接线**
+> 当前适配层保留 **2 个**适配器(ColorfulLoader / Selecter),**全部已在 page 接线**
 > (`pkg-learn/course/list` + `course-planet` + `pkg-shop/wallet/commission` + `components/ModelConfigDialog`)。
 > 2026-09-22 三批清理零引用死代码合计 **4662 行**:一批 9 个屏级适配器 3078 行、
 > 二批 PayButton/TabBar/Toolbar + 端内孤儿 PayButton 共 953 行、
@@ -113,6 +112,6 @@ pnpm --filter @ihui/miniapp-taro lint           # ESLint 0 错误(含 no-explici
 - 禁止新增 `onClick` / `onMouseDown` / `onKeyDown`(Taro 端统一 `onTap`)
 - 新增适配器必须**接线**且与 `packages/app` 契约一致 — 由**守门 64** `check-adapter-wiring.mjs` 强制(基线已清零,零豁免)
 - 端内同名组件**不必然**要被适配器替换:三批清理的结论是,当两侧 props 契约不重叠时,端内版才是页面真正依赖的实现,
-  正确处置是删适配器(现存 3 个 SectionHeader / ColorfulLoader / Selecter 是契约确实一致的那批),而不是反过来迁就适配器。
+  正确处置是删适配器(现存 2 个 ColorfulLoader / Selecter 是契约确实一致的那批),而不是反过来迁就适配器。
 
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

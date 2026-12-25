@@ -7,7 +7,11 @@ import { ScrollView, Text, View } from 'react-native'
 import { Button, OptionChip, Refreshable } from '@ihui/ui-native'
 import { SearchInput } from '../../components/SearchInput'
 import { useNewsStoriesArchive } from '@ihui/shared/hooks/use-news-stories-archive'
-import { useNewsStoriesFilters, type NewsStoriesArchiveSort as ArchiveSort, type NewsStoriesStatusFilter as StatusFilter } from '@ihui/shared/hooks/use-news-stories-filters'
+import {
+  useNewsStoriesFilters,
+  type NewsStoriesArchiveSort as ArchiveSort,
+  type NewsStoriesStatusFilter as StatusFilter,
+} from '@ihui/shared/hooks/use-news-stories-filters'
 import {
   newsTopicLabel,
   normalizeNewsStoryStatus,
@@ -97,7 +101,6 @@ export function NewsStoriesBoard({ t, colorScheme = 'light', header, onOpenArtic
     return chips
   }, [data.topTopics, topic])
 
-
   const showInitialSkeleton = archive.isLoading && data.entries.length === 0
 
   return (
@@ -105,14 +108,17 @@ export function NewsStoriesBoard({ t, colorScheme = 'light', header, onOpenArtic
       <ScrollView
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
-        refreshControl={<Refreshable refreshing={archive.isFetching && !showInitialSkeleton} onRefresh={archive.refresh} />}
+        refreshControl={
+          <Refreshable
+            refreshing={archive.isFetching && !showInitialSkeleton}
+            onRefresh={archive.refresh}
+          />
+        }
       >
         {header}
         <View style={styles.hero}>
           <Text style={styles.title}>{t('aiNews.newsStories.title')}</Text>
-          <Text style={styles.desc}>
-            {t('aiNews.newsStories.subtitle')}
-          </Text>
+          <Text style={styles.desc}>{t('aiNews.newsStories.subtitle')}</Text>
           <SearchInput
             colorScheme={colorScheme}
             value={searchInput}
@@ -190,7 +196,11 @@ export function NewsStoriesBoard({ t, colorScheme = 'light', header, onOpenArtic
         ) : data.entries.length === 0 ? (
           <EmptyState
             dense
-            title={hasActiveFilter ? t('aiNews.newsStories.emptyFilteredMessage') : t('aiNews.newsStories.emptyNoneMessage')}
+            title={
+              hasActiveFilter
+                ? t('aiNews.newsStories.emptyFilteredMessage')
+                : t('aiNews.newsStories.emptyNoneMessage')
+            }
             actionLabel={hasActiveFilter ? t('aiNews.newsStories.clearFilters') : undefined}
             onAction={hasActiveFilter ? resetFilters : undefined}
             colorScheme={colorScheme}
@@ -214,7 +224,11 @@ export function NewsStoriesBoard({ t, colorScheme = 'light', header, onOpenArtic
             totalPages={pageCount}
             onPageChange={setPage}
             colorScheme={colorScheme}
-            pageInfo={t('aiNews.newsStories.pageInfoShort', { page: shownPage, pages: pageCount, total: data.total })}
+            pageInfo={t('aiNews.newsStories.pageInfoShort', {
+              page: shownPage,
+              pages: pageCount,
+              total: data.total,
+            })}
             showBounds
             firstLabel={t('aiNews.newsStories.first')}
             lastLabel={t('aiNews.newsStories.last')}
@@ -223,6 +237,7 @@ export function NewsStoriesBoard({ t, colorScheme = 'light', header, onOpenArtic
         ) : null}
       </ScrollView>
       <NewsStoryDetailModal
+        t={t}
         storyId={storyId}
         colorScheme={colorScheme}
         onClose={() => setStoryId(null)}
@@ -251,7 +266,11 @@ function StoryCard({
         <View
           style={[
             styles.statusBadge,
-            status === 'active' ? styles.statusActive : status === 'watching' ? styles.statusWatching : null,
+            status === 'active'
+              ? styles.statusActive
+              : status === 'watching'
+                ? styles.statusWatching
+                : null,
           ]}
         >
           <Text
@@ -287,8 +306,12 @@ function StoryCard({
         </View>
       ) : null}
       <View style={styles.chipRow}>
-        <Text style={styles.metaLine}>{t('aiNews.newsStories.sourceCount', { count: entry.sourceCount })}</Text>
-        <Text style={styles.metaLine}>{t('aiNews.newsStories.reportCount', { count: entry.reportCount })}</Text>
+        <Text style={styles.metaLine}>
+          {t('aiNews.newsStories.sourceCount', { count: entry.sourceCount })}
+        </Text>
+        <Text style={styles.metaLine}>
+          {t('aiNews.newsStories.reportCount', { count: entry.reportCount })}
+        </Text>
         {entry.coverageCount > 0 ? (
           <View style={styles.coverageBadge}>
             <Text style={styles.coverageText}>

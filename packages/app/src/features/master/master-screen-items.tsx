@@ -63,6 +63,7 @@ export function MasterMessageRow({
   onOpenAgentChat?: (definitionId: string, name: string) => void
   resolveImageUrl?: (url: string) => string
 }) {
+  const t = useMasterT()
   const isUser = item.role === 'user'
   const [copied, setCopied] = useState(false)
 
@@ -100,7 +101,8 @@ export function MasterMessageRow({
           >
             <Wrench size={ICON_SIZES.sm} color={tk.text.secondary} />
             <Text numberOfLines={2} style={[msgStyles.toolText, { color: tk.text.secondary }]}>
-              {toolNames.join(' · ') || `工具调用 ×${toolCalls.length}`}
+              {toolNames.join(' · ') ||
+                t('master.messageRow.toolCalls', { count: toolCalls.length })}
             </Text>
           </View>
         ) : null}
@@ -129,15 +131,21 @@ export function MasterMessageRow({
                   inactiveBg: tk.surface.muted,
                   inactiveBorder: tk.line.container,
                 }}
-                onPress={() => onOpenAgentChat(link.id, link.displayName || '智能体')}
-                accessibilityLabel={`和 ${link.displayName || '这个智能体'} 聊聊`}
+                onPress={() =>
+                  onOpenAgentChat(link.id, link.displayName || t('master.messageRow.agentFallback'))
+                }
+                accessibilityLabel={t('master.messageRow.chatA11y', {
+                  name: link.displayName || t('master.messageRow.agentNameFallback'),
+                })}
                 style={msgStyles.agentChip}
                 label={
                   <Text
                     numberOfLines={1}
                     style={[msgStyles.agentChipText, { color: tk.text.primary }]}
                   >
-                    {`找 ${link.displayName || '这个智能体'} 聊聊`}
+                    {t('master.messageRow.findChat', {
+                      name: link.displayName || t('master.messageRow.agentNameFallback'),
+                    })}
                   </Text>
                 }
               />
@@ -151,7 +159,9 @@ export function MasterMessageRow({
                 variant="icon-muted"
                 size="icon-sm"
                 onPress={copyReply}
-                accessibilityLabel={copied ? '已复制' : '复制回复'}
+                accessibilityLabel={
+                  copied ? t('master.messageRow.copied') : t('master.messageRow.copyReply')
+                }
               >
                 {copied ? (
                   <Check size={ICON_SIZES.md} color={tk.text.secondary} />

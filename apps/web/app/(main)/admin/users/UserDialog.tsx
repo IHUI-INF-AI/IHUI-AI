@@ -76,7 +76,7 @@ export function UserDialog({
       })
       onAvatarUploaded({ ...detailUser, avatar: resp.user.avatar ?? detailUser.avatar })
     } catch (err) {
-      toast.error(toFriendlyOr(err, '上传失败'))
+      toast.error(toFriendlyOr(err, t('uploadFailed')))
     } finally {
       setUploading(false)
       if (fileRef.current) fileRef.current.value = ''

@@ -18,8 +18,8 @@ import {
   type MasterTurnState,
 } from '@ihui/shared/master/chat'
 import { createSseParser } from './sse-parse'
+import { resolveMasterT } from './master-i18n'
 import {
-  FAIL_TEXT,
   type MasterMemoryDistilled,
   type MasterStreamStarter,
   type MasterToolCallView,
@@ -52,6 +52,8 @@ export interface StreamReplyResult {
 
 export async function runStreamReply(options: StreamReplyOptions): Promise<StreamReplyResult> {
   const { apiBase, body, stream, flush, onSession, onMemory, onTools, isAlive, signal } = options
+  const t = resolveMasterT()
+  const failText = t('master.chatTypes.failText')
   let turn: MasterTurnState = INITIAL_MASTER_TURN_STATE
   let streamError = ''
 
@@ -62,7 +64,7 @@ export async function runStreamReply(options: StreamReplyOptions): Promise<Strea
     flush('')
     const parser = createSseParser((evt) => {
       if (aborted()) return
-      const event = parseMasterSseEvent(evt.name, evt.data, FAIL_TEXT)
+      const event = parseMasterSseEvent(evt.name, evt.data, failText)
       if (!event) return
       turn = reduceMasterTurn(turn, event)
       if (event.type === 'token') {
@@ -71,17 +73,17 @@ export async function runStreamReply(options: StreamReplyOptions): Promise<Strea
         if (event.stage === 'tool_call' && !turn.answer) {
           flush(masterStageText(event.tools))
         } else if (event.stage === 'tool_result' && !turn.answer) {
-          flush('工具跑完了，正在整理结果…')
+          flush(t('master.chatFeed.toolRunning'))
         } else if (event.stage === 'summarize' && !turn.answer) {
-          flush('正在整理结果…')
+          flush(t('master.chatFeed.organizing'))
         }
       } else if (event.type === 'final') {
         if (turn.finalReply?.tool_calls) {
           onTools?.(toMasterToolCalls(turn.finalReply.tool_calls))
         }
-        flush(masterTurnText(turn, '这次没有拿到回复内容。'))
+        flush(masterTurnText(turn, t('master.chatHook.emptyReply')))
       } else if (event.type === 'error') {
-        streamError = event.message || FAIL_TEXT
+        streamError = event.message || failText
       }
     })
 
@@ -90,7 +92,7 @@ export async function runStreamReply(options: StreamReplyOptions): Promise<Strea
 
     if (turn.sessionId) onSession(turn.sessionId)
     if (turn.hasMemory) onMemory?.(turn.memory ?? null)
-    if (!turn.finalReply && !streamError) flush('这次没有拿到回复内容。')
+    if (!turn.finalReply && !streamError) flush(t('master.chatHook.emptyReply'))
     return { handled: true, error: streamError }
   } catch (err) {
     // 用户主动停止：这是正常收尾，不是通道故障，不能再回落非流式重发一遍。

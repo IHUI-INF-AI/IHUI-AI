@@ -4433,7 +4433,8 @@
         "title": "學員管理",
         "totalItems": "共 {total} 條",
         "totalStudents": "學員總數",
-        "updateSuccess": "更新成功"
+        "updateSuccess": "更新成功",
+        "viewDetail": "查看詳情"
       },
       "teacher": {
         "backToEdu": "返回教育後臺",
@@ -4507,7 +4508,8 @@
         "subtitle": "管理講師信息、課程與學生數",
         "title": "講師管理",
         "totalItems": "共 {total} 條",
-        "updateSuccess": "更新成功"
+        "updateSuccess": "更新成功",
+        "viewDetail": "查看詳情"
       },
       "title": "教育管理"
     },
@@ -5292,7 +5294,36 @@
       "createSuccess": "建立成功",
       "deleteSuccess": "刪除成功",
       "requiredField": "{label}為必填項",
-      "exportFailed": "匯出失敗"
+      "exportFailed": "匯出失敗",
+      "cancel": "取消",
+      "colActions": "操作",
+      "create": "新增",
+      "delete": "刪除",
+      "deleteDesc": "確定要刪除該記錄嗎？此操作不可撤銷。",
+      "deleteTitle": "確認刪除",
+      "descCreateLevel": "添加新的VIP等級",
+      "descCreateUser": "添加新的用戶VIP",
+      "descEditLevel": "修改VIP等級",
+      "descEditUser": "修改用戶VIP進度",
+      "edit": "編輯",
+      "empty": "暫無數據",
+      "export": "導出",
+      "exportNameLevel": "VIP等級",
+      "exportNameUser": "用戶VIP",
+      "next": "下一頁",
+      "prev": "上一頁",
+      "reset": "重置",
+      "save": "保存",
+      "search": "搜索",
+      "searchPlaceholder": "搜索{label}",
+      "tabLevel": "VIP等級",
+      "tabUser": "用戶VIP",
+      "title": "VIP管理",
+      "titleCreateLevel": "新增VIP等級",
+      "titleCreateUser": "新增用戶VIP",
+      "titleEditLevel": "編輯VIP等級",
+      "titleEditUser": "編輯用戶VIP",
+      "total": "共 {total} 條 · {page}/{totalPages}"
     },
     "menu": {
       "cancel": "取消",
@@ -5343,7 +5374,9 @@
       "reject": "駁回",
       "searchPlaceholder": "搜索",
       "title": "菜單權限",
-      "total": "共 {total} 條"
+      "total": "共 {total} 條",
+      "approved": "已通過",
+      "rejected": "已拒絕"
     },
     "messageTemplates": {
       "colActions": "操作",
@@ -5806,7 +5839,8 @@
       "title": "退款審核管理",
       "total": "共 {total} 條",
       "userId": "用戶ID",
-      "view": "查看詳情"
+      "view": "查看詳情",
+      "statsUnavailable": "退款統計暫不可用，數值以「—」佔位，請稍後重新整理"
     },
     "relayParamOps": {
       "actions": "操作",
@@ -6156,7 +6190,9 @@
         "unavailableHint": "Prometheus 服務連接失敗,容器指標無法獲取。",
         "unavailableTitle": "資源監控暫不可用",
         "unitCores": "核",
-        "usageBarLabel": "{label} 使用率"
+        "usageBarLabel": "{label} 使用率",
+        "queryFailed": "查詢失敗",
+        "networkError": "網路異常:{message}"
       },
       "quota": {
         "aiTokens": "AI Token",
@@ -6681,7 +6717,8 @@
         },
         "title": "提現管理",
         "total": "共 {total} 條 · 第 {page}/{totalPages} 頁"
-      }
+      },
+      "imageReadFailed": "讀取圖片失敗，請重試"
     },
     "signinRule": {
       "add": "添加",
@@ -7103,7 +7140,9 @@
       "refresh": "刷新",
       "title": "國安級威脅監控",
       "watchedIpsDesc": "高風險但未達封禁閾值的 IP,持續觀察",
-      "watchedIpsTitle": "監控中 IP"
+      "watchedIpsTitle": "監控中 IP",
+      "loadFailed": "威脅看板載入失敗",
+      "retry": "重試"
     },
     "tool": {
       "gen": {
@@ -7112,7 +7151,9 @@
         "generate": "生成",
         "moduleName": "模塊名稱",
         "success": "生成成功",
-        "title": "代碼生成器"
+        "title": "代碼生成器",
+        "loadTemplateMetaFailed": "載入範本元資訊失敗",
+        "selectFieldRequired": "請至少設定一個欄位"
       }
     },
     "users": {
@@ -7166,7 +7207,9 @@
       "phoneInvalid": "手機號格式不正確",
       "passwordMin": "密碼至少 6 位",
       "avatarUpdated": "頭像已更新",
-      "defaultSortLabel": "預設排序"
+      "defaultSortLabel": "預設排序",
+      "uploadFailed": "上傳失敗",
+      "dragToSort": "拖曳以排序"
     },
     "videoLogs": {
       "colDuration": "觀看時長",
@@ -7175,7 +7218,8 @@
       "colVideo": "視頻",
       "loading": "加載中...",
       "noData": "暫無數據",
-      "title": "視頻日誌"
+      "title": "視頻日誌",
+      "loadFailed": "觀看記錄載入失敗"
     },
     "wallet": {
       "colBalance": "餘額",
@@ -9658,7 +9702,8 @@
       "modelPlaceholder": "如 doubao-pro-32k；留空用全域 WECHAT_HUB_AGENT_MODEL",
       "modelHint": "只影響本帳號的 AI 自動回覆（agent 規則）；群聊怕燒額度可以單獨換成小模型。",
       "cancel": "取消",
-      "save": "儲存"
+      "save": "儲存",
+      "keywordsPlaceholder": "刷單\n返利"
     },
     "wechatJobs": {
       "day0": "每天",
@@ -12743,6 +12788,43 @@
       "invitePlaceholder": "單獨提供邀請權杖時填寫",
       "importing": "匯入中…",
       "importBtn": "匯入"
+    },
+    "meta": {
+      "aiSkillsTitle": "AI Skill 統計 | 管理後台 | 智匯 AI",
+      "aiSkillsDesc": "AI Skill 使用統計、成功率、趨勢分析。",
+      "modelPricingTitle": "模型定價看板 | IHUI AI",
+      "modelPricingDesc": "IHUI AI 模型定價看板:單一價目源全量快照,涵蓋主流廠商模型級牌價/廠商級兜底/執行時覆寫注入與覆蓋率統計,USD per 1M tokens。",
+      "siteMapTitle": "全站頁面索引 · 管理後台",
+      "siteMapDesc": "IHUI 全站頁面唯讀索引：依路徑深度與業務桶查找既有頁面，連結全部指回原頁面。",
+      "monitorTitle": "監控面板 — IHUI AI"
+    },
+    "wechatGroupActionErrors": {
+      "groupWritesDisabled": "群寫動作未開啟，請先在群管理面板開啟",
+      "confirmRequired": "缺少確認權杖，請先重新預覽影響面",
+      "confirmExpired": "預覽已過期，請重新預覽後再執行",
+      "targetsExceeded": "本次操作人數超過單次上限，請減少目標成員後重試",
+      "rateLimited": "操作過於頻繁，每小時次數已達上限，請稍後再試",
+      "conversationRequired": "缺少目標群，請先選擇要操作的群",
+      "accountNotFound": "帳號不存在或已離線，請重新整理帳號列表後重試",
+      "unknown": "群動作失敗"
+    },
+    "userMarginFields": {
+      "fieldUserUuid": "使用者UUID",
+      "fieldTokenQuantity": "Token總量",
+      "fieldTokenFree": "免費Token",
+      "fieldAument": "增量",
+      "fieldField1": "擴充欄位1",
+      "fieldField2": "擴充欄位2",
+      "fieldField3": "擴充欄位3",
+      "fieldCreatedTime": "建立時間"
+    },
+    "departmentFields": {
+      "fieldDeptCode": "部門編碼",
+      "fieldParentCode": "父級編碼",
+      "fieldCorporateId": "企業ID",
+      "fieldWeight": "權重",
+      "fieldCreator": "建立人",
+      "fieldCreatedAt": "建立時間"
     }
   },
   "connectors": {
@@ -39173,7 +39255,8 @@
     "batchVerified": "已核對",
     "batchRejected": "已駁回",
     "batchUnknown": "未知狀態",
-    "emptyValue": "空"
+    "emptyValue": "空",
+    "loadFailed": "載入失敗"
   },
   "superAgent": {
     "verdictAct": "需處理",
@@ -39794,7 +39877,9 @@
     "ctIndefinite": "無固定期限",
     "ctInternship": "實習",
     "ctParttime": "兼職",
-    "ctLabor": "勞務"
+    "ctLabor": "勞務",
+    "tabComp": "排班/獎金/補償",
+    "resignCertificateFileName": "離職證明-{no}.txt"
   },
   "hrApproval": {
     "title": "請假多級審批",

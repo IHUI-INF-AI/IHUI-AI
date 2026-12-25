@@ -4132,7 +4132,8 @@
         "title": "Student Management",
         "totalItems": "Total {total} items",
         "totalStudents": "Total Students",
-        "updateSuccess": "Updated successfully"
+        "updateSuccess": "Updated successfully",
+        "viewDetail": "View details"
       },
       "teacher": {
         "backToEdu": "Back to Education",
@@ -4206,7 +4207,8 @@
         "subtitle": "Manage teacher info, courses and student count",
         "title": "Teacher Management",
         "totalItems": "Total {total} items",
-        "updateSuccess": "Updated successfully"
+        "updateSuccess": "Updated successfully",
+        "viewDetail": "View details"
       },
       "title": "Education Management"
     },
@@ -4991,7 +4993,36 @@
       "createSuccess": "Created",
       "deleteSuccess": "Deleted",
       "requiredField": "{label} is required",
-      "exportFailed": "Export failed"
+      "exportFailed": "Export failed",
+      "cancel": "Cancel",
+      "colActions": "Actions",
+      "create": "Add",
+      "delete": "Delete",
+      "deleteDesc": "Are you sure you want to delete this record? This action cannot be undone.",
+      "deleteTitle": "Confirm Delete",
+      "descCreateLevel": "Add a new VIP level",
+      "descCreateUser": "Add new user VIP",
+      "descEditLevel": "Modify VIP level",
+      "descEditUser": "Modify user VIP progress",
+      "edit": "Edit",
+      "empty": "No data",
+      "export": "Export",
+      "exportNameLevel": "VIP Levels",
+      "exportNameUser": "User VIP",
+      "next": "Next",
+      "prev": "Prev",
+      "reset": "Reset",
+      "save": "Save",
+      "search": "Search",
+      "searchPlaceholder": "Search {label}",
+      "tabLevel": "VIP Levels",
+      "tabUser": "User VIP",
+      "title": "VIP Management",
+      "titleCreateLevel": "Add VIP Level",
+      "titleCreateUser": "Add User VIP",
+      "titleEditLevel": "Edit VIP Level",
+      "titleEditUser": "Edit User VIP",
+      "total": "{total} items · {page}/{totalPages}"
     },
     "menu": {
       "cancel": "Cancel",
@@ -5042,7 +5073,9 @@
       "reject": "Reject",
       "searchPlaceholder": "Search menu name",
       "title": "Menus & permissions",
-      "total": "Total {total}"
+      "total": "Total {total}",
+      "approved": "Approved",
+      "rejected": "Rejected"
     },
     "messageTemplates": {
       "colActions": "Actions",
@@ -5505,7 +5538,8 @@
       "title": "Refund Audit Management",
       "total": "{total} records",
       "userId": "User ID",
-      "view": "View Detail"
+      "view": "View Detail",
+      "statsUnavailable": "Refund stats are temporarily unavailable; values show “—” for now. Please refresh later."
     },
     "relayParamOps": {
       "actions": "Actions",
@@ -5855,7 +5889,9 @@
         "unavailableHint": "Failed to connect to Prometheus. Container metrics are unreachable.",
         "unavailableTitle": "Resource monitoring unavailable",
         "unitCores": "cores",
-        "usageBarLabel": "{label} usage"
+        "usageBarLabel": "{label} usage",
+        "queryFailed": "Query failed",
+        "networkError": "Network error: {message}"
       },
       "quota": {
         "aiTokens": "AI Tokens",
@@ -6380,7 +6416,8 @@
         },
         "title": "Withdrawal Management",
         "total": "Total {total} · Page {page}/{totalPages}"
-      }
+      },
+      "imageReadFailed": "Failed to read the image. Please try again."
     },
     "signinRule": {
       "add": "Add",
@@ -6802,7 +6839,9 @@
       "refresh": "Refresh",
       "title": "National Security Threat Monitor",
       "watchedIpsDesc": "High-risk IPs below block threshold, under observation",
-      "watchedIpsTitle": "Watched IPs"
+      "watchedIpsTitle": "Watched IPs",
+      "loadFailed": "Failed to load threat dashboard",
+      "retry": "Retry"
     },
     "tool": {
       "gen": {
@@ -6811,7 +6850,9 @@
         "generate": "Generate",
         "moduleName": "Module Name",
         "success": "Generated successfully",
-        "title": "Code Generator"
+        "title": "Code Generator",
+        "loadTemplateMetaFailed": "Failed to load template metadata",
+        "selectFieldRequired": "Configure at least one field"
       }
     },
     "users": {
@@ -6865,7 +6906,9 @@
       "phoneInvalid": "Invalid phone number format",
       "passwordMin": "Password must be at least 6 characters",
       "avatarUpdated": "Avatar updated",
-      "defaultSortLabel": "Default Sort"
+      "defaultSortLabel": "Default Sort",
+      "uploadFailed": "Upload failed",
+      "dragToSort": "Drag to reorder"
     },
     "videoLogs": {
       "colDuration": "Duration",
@@ -6874,7 +6917,8 @@
       "colVideo": "Video",
       "loading": "Loading...",
       "noData": "No Data",
-      "title": "Title"
+      "title": "Title",
+      "loadFailed": "Failed to load watch history"
     },
     "wallet": {
       "colBalance": "Balance",
@@ -9658,7 +9702,8 @@
       "modelPlaceholder": "e.g. doubao-pro-32k; empty uses global WECHAT_HUB_AGENT_MODEL",
       "modelHint": "Only affects AI auto-replies (agent rules) for this account; use a smaller model for group chats to save quota.",
       "cancel": "Cancel",
-      "save": "Save"
+      "save": "Save",
+      "keywordsPlaceholder": "Fake orders\nCashback abuse"
     },
     "wechatJobs": {
       "day0": "Every day",
@@ -12743,6 +12788,43 @@
       "invitePlaceholder": "Fill in when providing the invite token separately",
       "importing": "Importing…",
       "importBtn": "Import"
+    },
+    "meta": {
+      "aiSkillsTitle": "AI Skill Analytics | Admin | IHUI AI",
+      "aiSkillsDesc": "AI Skill usage statistics, success rate, and trend analysis.",
+      "modelPricingTitle": "Model Pricing Dashboard | IHUI AI",
+      "modelPricingDesc": "IHUI AI model pricing dashboard: a full snapshot of the single price source, covering model-level list prices, provider-level fallbacks, runtime overrides, and coverage statistics. USD per 1M tokens.",
+      "siteMapTitle": "Site Page Index · Admin",
+      "siteMapDesc": "Read-only index of all IHUI pages: find existing pages by path depth and business bucket; every link points back to the original page.",
+      "monitorTitle": "Monitoring Dashboard — IHUI AI"
+    },
+    "wechatGroupActionErrors": {
+      "groupWritesDisabled": "Group writes are disabled. Enable them in the group management panel first.",
+      "confirmRequired": "Confirmation token missing. Preview the impact again first.",
+      "confirmExpired": "The preview has expired. Preview again before executing.",
+      "targetsExceeded": "The number of targets exceeds the per-operation limit. Reduce target members and try again.",
+      "rateLimited": "Too many operations. The hourly limit has been reached; try again later.",
+      "conversationRequired": "No target group selected. Choose a group first.",
+      "accountNotFound": "The account does not exist or is offline. Refresh the account list and try again.",
+      "unknown": "Group action failed"
+    },
+    "userMarginFields": {
+      "fieldUserUuid": "User UUID",
+      "fieldTokenQuantity": "Total Tokens",
+      "fieldTokenFree": "Free Tokens",
+      "fieldAument": "Increment",
+      "fieldField1": "Extra Field 1",
+      "fieldField2": "Extra Field 2",
+      "fieldField3": "Extra Field 3",
+      "fieldCreatedTime": "Created At"
+    },
+    "departmentFields": {
+      "fieldDeptCode": "Department Code",
+      "fieldParentCode": "Parent Code",
+      "fieldCorporateId": "Company ID",
+      "fieldWeight": "Weight",
+      "fieldCreator": "Created By",
+      "fieldCreatedAt": "Created At"
     }
   },
   "connectors": {
@@ -39158,7 +39240,8 @@
     "batchVerified": "Verified",
     "batchRejected": "Rejected",
     "batchUnknown": "Unknown",
-    "emptyValue": "null"
+    "emptyValue": "null",
+    "loadFailed": "Failed to load"
   },
   "superAgent": {
     "verdictAct": "Act",
@@ -39779,7 +39862,9 @@
     "ctIndefinite": "Indefinite",
     "ctInternship": "Internship",
     "ctParttime": "Part-time",
-    "ctLabor": "Labor service"
+    "ctLabor": "Labor service",
+    "tabComp": "Shifts / Bonuses / Compensation",
+    "resignCertificateFileName": "Resignation Certificate-{no}.txt"
   },
   "hrApproval": {
     "title": "Leave Approval",

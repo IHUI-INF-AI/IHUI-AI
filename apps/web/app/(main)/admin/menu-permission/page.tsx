@@ -68,7 +68,7 @@ export default function AdminMenuPermissionPage() {
         body: JSON.stringify({ status }),
       }),
     onSuccess: (_d, v) => {
-      toast.success(v.status === 'published' ? '已通过' : '已拒绝')
+      toast.success(v.status === 'published' ? t('approved') : t('rejected'))
       qc.invalidateQueries({ queryKey: ['admin', 'menu-permission'] })
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),

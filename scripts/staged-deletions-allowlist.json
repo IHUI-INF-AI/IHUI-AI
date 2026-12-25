@@ -230,6 +230,10 @@
       "path": "apps/api/src/routes/__tests__/openclaw-routes.test.ts",
       "reason": "PR #299 合 main 后 openclaw 路由已由 7a93e9b0d58 整体下线：本测试仍 import 已删除的 openclaw-routes.js，使 API tsc 直接失败；全仓已无 openclaw 路由/组件消费面，属产品面退役而非误删。删除后以 codex 路由测试与 missing-user-routes 测试承接同域覆盖。",
       "until": "2026-12-31"
+    },
+    {
+      "path": "apps/miniapp-taro/src/components/adapters/SectionHeader.taro.tsx",
+      "reason": "9.101 页面统一化收口有意删除：该 Taro 适配器已无任何页面或组件消费方（唯一引用是同目录 barrel 导出与文档、生成产物输入清单，均随本笔同步清除），按守门 64「无用适配器必须删除」落地。原页面区段头改由页面内统一排版原语承载，删除不减少任何用户功能；同日重跑 generate-ui-routes 更新产物钉集合，并收缩适配器样式基线。问责复跑：node scripts/check-adapter-wiring.mjs --worktree 与 node scripts/check-adapter-style-parity.mjs --worktree。"
     }
   ]
 }

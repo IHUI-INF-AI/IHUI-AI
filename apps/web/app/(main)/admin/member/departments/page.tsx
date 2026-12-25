@@ -28,7 +28,7 @@ import {
   RESOURCE,
   PERM,
   EMPTY,
-  EXPORT_COLS,
+  buildExportCols,
   SEARCH_FIELDS,
   FIELDS,
   itemToForm,
@@ -42,6 +42,7 @@ import { finishMutationSave, finishMutationDelete } from '@/lib/mutation-feedbac
 
 export default function UserDeptPage() {
   const t = useTranslations('admin.userDeptPage') as unknown as TFn
+  const tf = useTranslations('admin.departmentFields') as unknown as TFn
   const qc = useQueryClient()
   const [search, setSearch] = React.useState<FormState>(
     Object.fromEntries(SEARCH_FIELDS.map((f) => [f.key, ''])),
@@ -113,7 +114,7 @@ export default function UserDeptPage() {
     },
     validate: () => {
       const missing = FIELDS.find((f) => f.required && !form[f.key]?.trim())
-      return missing ? t('required', { label: missing.label }) : null
+      return missing ? t('required', { label: tf(missing.label) }) : null
     },
     onSubmit: () => saveMut.mutate(),
   })
@@ -125,7 +126,7 @@ export default function UserDeptPage() {
     const ok = await exportFromApi(
       `${RESOURCE}?${new URLSearchParams(params)}`,
       t('exportName'),
-      EXPORT_COLS,
+      buildExportCols((k) => tf(k)),
     )
     if (!ok) toast.error(t('exportFailed'))
   }

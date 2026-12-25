@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { SearchFilterBar } from '@/components/admin/search-filter-bar'
 import { SEARCH_DATE_FIELDS, SEARCH_FIELDS } from './helpers'
 import type { FormState } from './types'
@@ -16,12 +17,15 @@ interface Props {
   onReset: () => void
 }
 
+type TFn = (key: string, values?: Record<string, string | number>) => string
+
 export function UserMarginFilter({ search, setSearch, onSearch, onReset }: Props) {
+  const t = useTranslations('admin.userMarginFields') as unknown as TFn
   return (
     <SearchFilterBar
       search={search}
-      fields={SEARCH_FIELDS}
-      dateFields={SEARCH_DATE_FIELDS}
+      fields={SEARCH_FIELDS.map((f) => ({ ...f, label: t(f.label) }))}
+      dateFields={SEARCH_DATE_FIELDS.map((d) => ({ ...d, label: t(d.label) }))}
       onFieldChange={(key, value) => setSearch((prev) => ({ ...prev, [key]: value }))}
       onSearch={onSearch}
       onReset={onReset}

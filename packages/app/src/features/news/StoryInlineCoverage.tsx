@@ -19,11 +19,6 @@ interface Props {
   onPressArticle?: (articleId: string) => void
 }
 
-function tr(t: TFunction, key: string, vars: Record<string, string | number>, fallback: string) {
-  const out = t(key, vars)
-  return !out || out === key ? fallback : out
-}
-
 function formatCoverageTime(value?: string | null): string {
   if (!value) return ''
   const d = new Date(value)
@@ -62,9 +57,7 @@ export function StoryInlineCoverage({
     return (
       <View style={styles.panel} accessibilityRole="progressbar">
         <Loading size={ICON_SIZES.xl} color={tk.brandAccent.deep} />
-        <Text style={styles.muted}>
-          {tr(t, 'common.loading', {}, '加载中…')}
-        </Text>
+        <Text style={styles.muted}>{t('common.loading')}</Text>
       </View>
     )
   }
@@ -73,7 +66,8 @@ export function StoryInlineCoverage({
     return (
       <ErrorState
         dense
-        message={error || tr(t, 'common.loadFailed', {}, '加载失败')}
+        message={error || t('common.loadFailed')}
+        retryLabel={t('common.retry')}
         onRetry={refresh}
         colorScheme={colorScheme}
       />
@@ -81,16 +75,14 @@ export function StoryInlineCoverage({
   }
 
   const developments = data.developments ?? []
-  const coverage = data.coverage
-    .filter((row) => row.id !== excludeArticleId)
-    .slice(0, 5)
+  const coverage = data.coverage.filter((row) => row.id !== excludeArticleId).slice(0, 5)
 
   return (
     <View style={styles.panelBody}>
       {developments.length > 0 ? (
         <View>
           <Text style={styles.sectionTitle}>
-            {tr(t, 'newsFeedUi.storyDevelopment', { count: developments.length }, `${developments.length} 条进展`)}
+            {t('newsFeedUi.storyDevelopment', { count: developments.length })}
           </Text>
           {developments.slice(0, 4).map((row) => (
             <View key={row.factId} style={styles.row}>
@@ -107,7 +99,7 @@ export function StoryInlineCoverage({
       {coverage.length > 0 ? (
         <View>
           <Text style={styles.sectionTitle}>
-            {tr(t, 'newsFeedUi.storyOtherCoverage', { count: coverage.length }, `另外 ${coverage.length} 家也报道了`)}
+            {t('newsFeedUi.storyOtherCoverage', { count: coverage.length })}
           </Text>
           {coverage.map((row) => (
             <Tappable
@@ -129,9 +121,7 @@ export function StoryInlineCoverage({
       ) : null}
 
       {developments.length === 0 && coverage.length === 0 ? (
-        <Text style={styles.muted}>
-          {tr(t, 'newsFeedUi.storyChronicle', {}, '事件脉络')}
-        </Text>
+        <Text style={styles.muted}>{t('newsFeedUi.storyChronicle')}</Text>
       ) : null}
     </View>
   )

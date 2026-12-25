@@ -21,7 +21,15 @@ import { ErrorToast } from '../../components/ErrorToast'
 import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
 
-import { AppModal, badgeBox, Button, cardSurface, Input, ProgressBar, Refreshable } from '@ihui/ui-native'
+import {
+  AppModal,
+  badgeBox,
+  Button,
+  cardSurface,
+  Input,
+  ProgressBar,
+  Refreshable,
+} from '@ihui/ui-native'
 /** 学习计划/Props 类型 re-export(单一来源 @ihui/types) */
 
 /**
@@ -146,7 +154,7 @@ export function StudyPlanScreen({
           {items.length === 0 ? (
             <EmptyState
               title={t('studyPlan.empty')}
-              aiPrompt={`我是「智汇AI」App 的用户，刚从「学习计划」页点了「问 AI」。已知事实：1. 该页显示「暂无学习计划」；2. 智汇AI 的学习计划页展示的是已报名课程产生的学习进度，目前账号没有已报名课程记录；3. 该页本身没有直接新建个人学习计划的入口，可以到「全部功能 → 学习 → 课程」报名课程，报名后这里会生成学习记录。请只依据以上事实直接回答，不要编造不存在的按钮、分类或功能，也不要让我联系客服、重装、换 App 或重新登录。用简短中文分两点说清：为什么为空、现在具体从哪里进入。`}
+              aiPrompt={t('studyPlan.aiPrompt')}
               colorScheme={colorScheme}
             />
           ) : (
@@ -238,7 +246,11 @@ export function StudyPlanScreen({
                 style={styles.modalInput}
               />
               <View style={styles.modalActions}>
-                <Button variant="tertiary" style={styles.modalButton} onPress={addPlanModal.onCancel}>
+                <Button
+                  variant="tertiary"
+                  style={styles.modalButton}
+                  onPress={addPlanModal.onCancel}
+                >
                   {addPlanModal.cancelLabel}
                 </Button>
                 <Button

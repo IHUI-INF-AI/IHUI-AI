@@ -56,13 +56,20 @@ vi.mock('@ihui/ui-native', () => ({
     createElement('button', { onClick: p.onPress }, p.children),
   useReduceMotionEnabled: () => true,
   badgeBox: {},
+  badgeTextStyle: {},
+  AppModal: (p: { visible?: boolean; children?: ReactNode }) =>
+    p.visible ? createElement('div', { 'data-modal': 'true' }, p.children) : null,
+  Loading: () => null,
   cardSurface: () => ({}),
   buttonForeground: () => '#111111',
   openExternal: vi.fn(),
 }))
 
 vi.mock('react-native', () => ({
-  Platform: { OS: 'ios', select: (choices: Record<string, string>) => choices.default ?? choices.ios ?? '' },
+  Platform: {
+    OS: 'ios',
+    select: (choices: Record<string, string>) => choices.default ?? choices.ios ?? '',
+  },
   useWindowDimensions: () => ({ width: 390, height: 844, scale: 2, fontScale: 1 }),
   ActivityIndicator: () => createElement('span', null, '…'),
   View: (p: { children?: ReactNode }) => createElement('div', null, p.children),
@@ -74,14 +81,21 @@ vi.mock('react-native', () => ({
   Animated: {
     Value: class {
       setValue() {}
-      interpolate() { return 0 }
+      interpolate() {
+        return 0
+      }
     },
     View: (p: { children?: ReactNode }) => createElement('div', null, p.children),
     timing: () => ({ start: () => ({ stop() {} }) }),
     loop: () => ({ start() {}, stop() {} }),
     sequence: () => ({ start() {} }),
   },
-  Easing: { inOut: (f: unknown) => f, ease: (v: number) => v, out: (f: unknown) => f, quad: (v: number) => v },
+  Easing: {
+    inOut: (f: unknown) => f,
+    ease: (v: number) => v,
+    out: (f: unknown) => f,
+    quad: (v: number) => v,
+  },
 }))
 
 beforeEach(() => {

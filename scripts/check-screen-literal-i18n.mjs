@@ -22,6 +22,7 @@
 import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs'
 import path from 'node:path'
+import { stripTsComments } from './lib/scan-utils.mjs'
 
 const ROOT = process.cwd()
 const FEATURES = path.join(ROOT, 'packages/app/src/features')
@@ -38,13 +39,13 @@ const LIST = args.includes('--list')
 
 /** 逐文件数「含中文的字符串字面量」条数 */
 function countFile(abs) {
-  const src = readFileSync(abs, 'utf8')
+  const src = stripTsComments(readFileSync(abs, 'utf8'))
   let n = 0
   const hits = []
   for (const m of src.matchAll(LITERAL)) {
     const body = m[2]
     if (!CJK.test(body)) continue
-    // 纯注释里的中文不在引号内,不会命中;这里再排除极短的符号串
+    // 先剥注释再扫,避免注释里带引号的中文示例被误计成界面字面量
     if (body.trim().length === 0) continue
     n++
     if (LIST && hits.length < 6) hits.push(body.slice(0, 40))
@@ -69,15 +70,21 @@ function walk(dir, acc = []) {
 /** 索引面读法:git show :<rel>,取不到回落工作区并标注 */
 function readStaged(rel) {
   try {
-    return execFileSync('git', ['show', `:${rel}`], { windowsHide: true, cwd: ROOT, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 })
+    return execFileSync('git', ['show', `:${rel}`], {
+      windowsHide: true,
+      cwd: ROOT,
+      encoding: 'utf8',
+      maxBuffer: 32 * 1024 * 1024,
+    })
   } catch {
     return null
   }
 }
 
 function countStaged(rel) {
-  const src = readStaged(rel)
-  if (src === null) return null
+  const raw = readStaged(rel)
+  if (raw === null) return null
+  const src = stripTsComments(raw)
   let n = 0
   for (const m of src.matchAll(LITERAL)) {
     if (CJK.test(m[2]) && m[2].trim().length > 0) n++
@@ -138,7 +145,9 @@ if (UPDATE) {
   process.exit(0)
 }
 
-console.log(`判定面=${STAGED ? '索引(--staged)' : '工作区'} 扫描文件=${files.length} 面=packages/app/src/features(不含 __tests__)`)
+console.log(
+  `判定面=${STAGED ? '索引(--staged)' : '工作区'} 扫描文件=${files.length} 面=packages/app/src/features(不含 __tests__)`,
+)
 console.log(`存量合计=${totalNow} 条 / 基线=${totalBase} 条`)
 if (LIST) {
   top.sort((a, b) => b.n - a.n)

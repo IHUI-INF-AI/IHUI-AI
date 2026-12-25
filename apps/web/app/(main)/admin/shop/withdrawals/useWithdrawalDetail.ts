@@ -19,11 +19,11 @@ import {
 } from './types'
 import { useConfirm } from '@/hooks/use-confirm'
 
-function fileToDataUrl(file: File): Promise<string> {
+function fileToDataUrl(file: File, failMessage: string): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
     reader.onload = () => resolve(String(reader.result ?? ''))
-    reader.onerror = () => reject(new Error('读取图片失败，请重试'))
+    reader.onerror = () => reject(new Error(failMessage))
     reader.readAsDataURL(file)
   })
 }
@@ -265,7 +265,7 @@ export function useWithdrawalDetail(
     }
     setFailAiLoading(true)
     try {
-      const dataUrl = await fileToDataUrl(file)
+      const dataUrl = await fileToDataUrl(file, t('imageReadFailed'))
       const result = await api<WithdrawalReceiptAiResult>(
         `/api/admin/shop/withdrawals/${failForm.id}/ai-return-receipt`,
         { method: 'POST', body: JSON.stringify({ image: dataUrl }) },

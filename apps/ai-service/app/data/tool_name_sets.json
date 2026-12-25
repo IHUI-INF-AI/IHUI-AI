@@ -79,6 +79,8 @@
     "pdf_read": "mcp",
     "permission_request": "user_interaction",
     "ppt_create": "mcp",
+    "ppt_edit": "mcp",
+    "ppt_read": "mcp",
     "ppt_report": "mcp",
     "preview_url": "preview",
     "read_dir": "file_read",
@@ -114,6 +116,7 @@
     "video_gen": "video_gen",
     "web_search": "web_search",
     "word_create": "mcp",
+    "word_edit": "mcp",
     "word_read": "mcp",
     "workspace_init": "env_init",
     "write_file": "file_write"

@@ -15,12 +15,7 @@ import type {
   MasterToolCallView,
 } from '@ihui/shared/master/chat'
 
-export type {
-  MasterHistoryRow,
-  MasterMemoryDistilled,
-  MasterPageContext,
-  MasterToolCallView,
-}
+export type { MasterHistoryRow, MasterMemoryDistilled, MasterPageContext, MasterToolCallView }
 
 /**
  * 会话列表里的一条沿用屏体的同名类型(定义在 MasterScreen.tsx)。
@@ -138,5 +133,3 @@ export interface UseMasterChatResult {
   /** 按 added_ids 逐条撤销刚新增的记忆；返回成功条数供宿主提示 */
   undoMemoryNotice: () => Promise<{ ok: boolean; undone: number; error?: string }>
 }
-
-export const FAIL_TEXT = '总管暂时没接上,稍后再试。'

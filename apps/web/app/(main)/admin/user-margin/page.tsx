@@ -31,7 +31,7 @@ import {
   FIELDS,
   ALL_SEARCH,
   EMPTY,
-  EXPORT_COLS,
+  buildExportCols,
   itemToForm,
 } from './helpers'
 import type { Item, FormState, ListData } from './types'
@@ -42,6 +42,7 @@ type TFn = (key: string, values?: Record<string, string | number>) => string
 
 export default function UserMarginPage() {
   const t = useTranslations('admin.userMarginPage') as unknown as TFn
+  const tf = useTranslations('admin.userMarginFields') as unknown as TFn
   const qc = useQueryClient()
   const [search, setSearch] = React.useState<FormState>(
     Object.fromEntries(ALL_SEARCH.map((f) => [f.key, ''])),
@@ -102,7 +103,7 @@ export default function UserMarginPage() {
     },
     validate: () => {
       const missing = FIELDS.find((f) => f.required && !form[f.key]?.trim())
-      return missing ? t('required', { label: missing.label }) : null
+      return missing ? t('required', { label: tf(missing.label) }) : null
     },
     onSubmit: () => saveMut.mutate(),
   })
@@ -114,7 +115,7 @@ export default function UserMarginPage() {
     const ok = await exportFromApi(
       `${RESOURCE}?${new URLSearchParams(params)}`,
       t('exportName'),
-      EXPORT_COLS,
+      buildExportCols((k) => tf(k)),
     )
     if (!ok) toast.error(t('exportFailed'))
   }
