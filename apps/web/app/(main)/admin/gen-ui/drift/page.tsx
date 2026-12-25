@@ -250,7 +250,7 @@ export default function GenUiDriftPage() {
                 {patrolQuery.isLoading
                   ? t('reading')
                   : patrol?.enabled
-                    ? t('everyInterval', { interval: intervalLabel(patrol.intervalMs) })
+                    ? t('everyInterval', { interval: intervalLabel(patrol.intervalMs, t) })
                     : t('disabled')}
               </span>
             </div>

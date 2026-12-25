@@ -60,6 +60,7 @@ import { validateSpec } from '@/gen-ui/spec/validate'
 import { TableImportPanel } from './components/table-import-panel'
 import { SpecAuditPanel, type AuditVerifyState } from './components/spec-audit-panel'
 import { SpecHistoryPanel } from './components/spec-history-panel'
+import { useTranslations } from 'next-intl'
 import { parseJson, pretty, TEXTAREA_CLASS } from './gen-ui-shared'
 import { PageShell } from '@/components/common'
 import { AdminPageTitle } from '@/components/common/AdminPageTitle'
@@ -69,7 +70,11 @@ export default function GenUiConsolePage() {
   const queryClient = useQueryClient()
   const { user } = useAuth()
   const { confirm, ConfirmDialogRenderer } = useConfirm()
-  const actor = user?.nickname || user?.username || user?.email || '管理员'
+  const tf = useTranslations('admin.genUi') as unknown as (
+    key: string,
+    values?: Record<string, string | number>,
+  ) => string
+  const actor = user?.nickname || user?.username || user?.email || tf('roleAdmin')
   const listQuery = useQuery({
     queryKey: ['gen-ui', 'specs'],
     queryFn: () => listPageSpecRows(webSpecStore),
@@ -227,7 +232,7 @@ export default function GenUiConsolePage() {
     setPendingRollback(null)
   }
 
-  const parsed = React.useMemo(() => parseJson(text), [text])
+  const parsed = React.useMemo(() => parseJson(text, tf('jsonParseFailed')), [text, tf])
   const validation = React.useMemo(() => (parsed.ok ? validateSpec(parsed.value) : null), [parsed])
   const rollbackDiff = React.useMemo(() => {
     if (!pendingRollback || !liveSpecQuery.data?.spec) return null
@@ -631,7 +636,7 @@ export default function GenUiConsolePage() {
                 </div>
               ) : (
                 <div className="font-[weight:inherit] rounded-md bg-destructive/10 px-3 py-2 text-label text-destructive">
-                  JSON 解析失败：{parsed.ok ? '' : parsed.error}
+                  {tf('jsonParseFailed')}：{parsed.ok ? '' : parsed.error}
                 </div>
               )}
 
