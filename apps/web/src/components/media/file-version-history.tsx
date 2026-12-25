@@ -136,7 +136,7 @@ export function FileVersionHistory({ fileId, name }: { fileId: string; name?: st
             onClick={() => void download(row)}
             disabled={downloading === row.version}
             aria-label={`${t('versionDownload')} v${row.version}`}
-            title={t('versionDownload')}
+            data-tooltip={t('versionDownload')}
             className="shrink-0 rounded p-1.5 text-muted-foreground hover:bg-muted disabled:opacity-50"
           >
             {downloading === row.version ? (

@@ -94,8 +94,9 @@ function parseRule(value: unknown): DockNetworkRule | null {
   if (status !== undefined) rule.status = status
   if (isRecord(value.headers)) {
     rule.headers = Object.fromEntries(
-      Object.entries(value.headers)
-        .filter((entry): entry is [string, string] => typeof entry[1] === 'string'),
+      Object.entries(value.headers).filter(
+        (entry): entry is [string, string] => typeof entry[1] === 'string',
+      ),
     )
   }
   if (typeof value.contentType === 'string') rule.contentType = value.contentType
@@ -104,8 +105,9 @@ function parseRule(value: unknown): DockNetworkRule | null {
   if (typeof value.redirectTo === 'string') rule.redirectTo = value.redirectTo
   if (isRecord(value.requestHeaders)) {
     rule.requestHeaders = Object.fromEntries(
-      Object.entries(value.requestHeaders)
-        .filter((entry): entry is [string, string] => typeof entry[1] === 'string'),
+      Object.entries(value.requestHeaders).filter(
+        (entry): entry is [string, string] => typeof entry[1] === 'string',
+      ),
     )
   }
   if (Array.isArray(value.removeRequestHeaders)) {
@@ -148,7 +150,9 @@ async function defaultLoadNetworkSummary(): Promise<DockNetworkSummary> {
   }
 }
 
-function parseHeaderLines(text: string): { ok: true; value: Record<string, string> } | { ok: false } {
+function parseHeaderLines(
+  text: string,
+): { ok: true; value: Record<string, string> } | { ok: false } {
   const value: Record<string, string> = {}
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.trim()
@@ -394,7 +398,9 @@ export function DockNetworkDebugPanel({
         return
       }
       const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 19)
-      const saver = saveExport ?? ((name: string, data: string) => saveDockJsonFile(name, data, t('netExportFailed')))
+      const saver =
+        saveExport ??
+        ((name: string, data: string) => saveDockJsonFile(name, data, t('netExportFailed')))
       const err = await saver(`ihui-network-${stamp}.har`, JSON.stringify(har, null, 2))
       if (err === 'canceled') return
       if (err) {
@@ -438,7 +444,10 @@ export function DockNetworkDebugPanel({
   }
 
   return (
-    <section className="border-b border-line-container px-4 py-2.5" data-testid="dock-network-debug">
+    <section
+      className="border-b border-line-container px-4 py-2.5"
+      data-testid="dock-network-debug"
+    >
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-1.5 text-label font-medium text-foreground">
           <Network aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
@@ -502,7 +511,11 @@ export function DockNetworkDebugPanel({
           className="mt-2 space-y-2 rounded-lg bg-background/60 p-2"
           data-testid="dock-network-rule-form"
         >
-          <div className="flex flex-wrap items-center gap-1" role="group" aria-label={t('aiNetworkActionAria')}>
+          <div
+            className="flex flex-wrap items-center gap-1"
+            role="group"
+            aria-label={t('aiNetworkActionAria')}
+          >
             {(['allow', 'block', 'mock', 'redirect'] as const).map((item) => (
               <Button
                 key={item}
@@ -616,11 +629,7 @@ export function DockNetworkDebugPanel({
               type="button"
               size="2xs"
               variant="secondary"
-              disabled={
-                saving ||
-                !pattern.trim() ||
-                (action === 'redirect' && !redirectTo.trim())
-              }
+              disabled={saving || !pattern.trim() || (action === 'redirect' && !redirectTo.trim())}
               data-testid="dock-network-save-rule"
               onClick={() => void handleAddRule()}
             >
@@ -657,11 +666,14 @@ export function DockNetworkDebugPanel({
                 {ruleSummary(rule)}
               </span>
               <div className="min-w-0 flex-1">
-                <div className="truncate text-[11px] text-foreground" title={rule.pattern}>
+                <div className="truncate text-[11px] text-foreground" data-tooltip={rule.pattern}>
                   {rule.pattern}
                 </div>
                 {rule.bodyPreview ? (
-                  <div className="truncate text-[10px] text-muted-foreground" title={rule.bodyPreview}>
+                  <div
+                    className="truncate text-[10px] text-muted-foreground"
+                    data-tooltip={rule.bodyPreview}
+                  >
                     {rule.bodyPreview}
                   </div>
                 ) : null}

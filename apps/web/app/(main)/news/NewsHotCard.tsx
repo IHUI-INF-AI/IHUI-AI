@@ -48,7 +48,7 @@ function ParticipantStack({
           {list.map((p, index) => (
             <span
               key={`${p.sourceId || p.name}-${index}`}
-              title={`${p.name}${p.kind === 'editorial' ? ht('newsHot.kindEditorial') : p.kind === 'signal' ? ht('newsHot.kindSignal') : ''}`}
+              data-tooltip={`${p.name}${p.kind === 'editorial' ? ht('newsHot.kindEditorial') : p.kind === 'signal' ? ht('newsHot.kindSignal') : ''}`}
               className="inline-flex h-5 w-5 items-center justify-center overflow-hidden rounded-md border border-line-inverse bg-muted text-[10px] font-semibold text-muted-foreground"
             >
               {p.iconUrl ? (

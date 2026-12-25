@@ -36,7 +36,11 @@ import { ModelCompareBar } from './ModelCompareBar'
 import { ModelCompareDialog } from './ModelCompareDialog'
 import { LeaderboardFrontier } from './LeaderboardFrontier'
 import { LeaderboardSliceBar } from './LeaderboardInsights'
-import { applyLeaderboardSlice, leaderboardEntryTraits, type LeaderboardSliceKey } from '@ihui/shared/news'
+import {
+  applyLeaderboardSlice,
+  leaderboardEntryTraits,
+  type LeaderboardSliceKey,
+} from '@ihui/shared/news'
 import { parseNumeric, highlight } from './text-utils'
 // 向后兼容:旧导入 `import { parseNumeric } from './Leaderboard'` 仍可用
 
@@ -287,12 +291,16 @@ export function Leaderboard({ entries }: Props) {
     setActiveSlice('all')
     setSearchQuery('')
     if (!scopeEntries.some((e) => e.vendor === vendor)) {
-      const nextCategory = (primaryCategory && primaryCategory !== 'overall' ? primaryCategory : 'llm') as LeaderboardCategory
+      const nextCategory = (
+        primaryCategory && primaryCategory !== 'overall' ? primaryCategory : 'llm'
+      ) as LeaderboardCategory
       if (CATEGORY_TABS.some((tab) => tab.key === nextCategory)) {
         setActiveCategory(nextCategory)
         if (nextCategory === 'llm') {
           const subcats = entries
-            .filter((e) => e.category === 'llm' && !e.isOverall && e.vendor === vendor && e.subcategory)
+            .filter(
+              (e) => e.category === 'llm' && !e.isOverall && e.vendor === vendor && e.subcategory,
+            )
             .map((e) => e.subcategory as string)
           setActiveSubcat(subcats[0] ?? 'general')
         }
@@ -899,7 +907,7 @@ export function Leaderboard({ entries }: Props) {
                         href={`/news/models/${encodeURIComponent(entry.modelId || entry.id)}`}
                         onClick={(e) => e.stopPropagation()}
                         aria-label={t('modelPage.detailLink')}
-                        title={t('modelPage.detailLink')}
+                        data-tooltip={t('modelPage.detailLink')}
                         className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground/60 transition-colors hover:bg-accent hover:text-foreground"
                       >
                         <ChevronRight className="h-3.5 w-3.5" />

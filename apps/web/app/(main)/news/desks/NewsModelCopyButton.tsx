@@ -47,7 +47,7 @@ export function NewsModelCopyButton({
       type="button"
       onClick={() => void handleCopy()}
       aria-label={copied ? copiedLabel : label}
-      title={copied ? copiedLabel : label}
+      data-tooltip={copied ? copiedLabel : label}
       className={cn(
         'inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md text-size-badge font-medium transition-colors',
         compact ? 'h-6 w-6' : 'px-2.5 py-1.5',

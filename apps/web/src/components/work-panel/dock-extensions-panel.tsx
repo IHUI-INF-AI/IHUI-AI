@@ -181,36 +181,40 @@ export function DockExtensionsPanel({ t, onCountChange }: DockExtensionsPanelPro
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-label font-medium text-foreground">{ext.name}</div>
-                  <div className="truncate text-[10px] text-muted-foreground" title={ext.id}>
+                  <div className="truncate text-[10px] text-muted-foreground" data-tooltip={ext.id}>
                     {t('extensionsId', { id: ext.id })}
                   </div>
                 </div>
                 {ext.popupPath ? (
                   <Tooltip content={t('extensionsOpenPopup')}>
-                    <Button
-                      type="button"
-                      size="icon-2xs"
-                      variant="icon-muted"
-                      disabled={disabled || rowBusy || !ext.enabled}
-                      aria-label={`${t('extensionsOpenPopup')}: ${ext.name}`}
-                      onClick={() => void handleOpenPage(ext, 'popup')}
-                    >
-                      <AppWindow aria-hidden="true" className="h-3.5 w-3.5" />
-                    </Button>
+                    <span className="inline-flex">
+                      <Button
+                        type="button"
+                        size="icon-2xs"
+                        variant="icon-muted"
+                        disabled={disabled || rowBusy || !ext.enabled}
+                        aria-label={`${t('extensionsOpenPopup')}: ${ext.name}`}
+                        onClick={() => void handleOpenPage(ext, 'popup')}
+                      >
+                        <AppWindow aria-hidden="true" className="h-3.5 w-3.5" />
+                      </Button>
+                    </span>
                   </Tooltip>
                 ) : null}
                 {ext.optionsPath ? (
                   <Tooltip content={t('extensionsOpenOptions')}>
-                    <Button
-                      type="button"
-                      size="icon-2xs"
-                      variant="icon-muted"
-                      disabled={disabled || rowBusy || !ext.enabled}
-                      aria-label={`${t('extensionsOpenOptions')}: ${ext.name}`}
-                      onClick={() => void handleOpenPage(ext, 'options')}
-                    >
-                      <Settings aria-hidden="true" className="h-3.5 w-3.5" />
-                    </Button>
+                    <span className="inline-flex">
+                      <Button
+                        type="button"
+                        size="icon-2xs"
+                        variant="icon-muted"
+                        disabled={disabled || rowBusy || !ext.enabled}
+                        aria-label={`${t('extensionsOpenOptions')}: ${ext.name}`}
+                        onClick={() => void handleOpenPage(ext, 'options')}
+                      >
+                        <Settings aria-hidden="true" className="h-3.5 w-3.5" />
+                      </Button>
+                    </span>
                   </Tooltip>
                 ) : null}
                 <span

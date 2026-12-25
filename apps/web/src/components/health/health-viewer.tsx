@@ -143,7 +143,7 @@ export function HealthViewer({
                 key={layer.id}
                 type="button"
                 aria-pressed={active}
-                title={layer.hint}
+                data-tooltip={layer.hint}
                 onClick={() => onToggleLayer(layer.id)}
                 className={cn(
                   'font-[weight:inherit] inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-label transition-colors',
@@ -243,7 +243,7 @@ export function HealthViewer({
                   type="button"
                   aria-pressed={activeFasciaId === f.id}
                   onClick={() => onSelect({ kind: 'fascia', id: f.id })}
-                  title={f.enName}
+                  data-tooltip={f.enName}
                   className={cn(
                     'font-[weight:inherit] rounded-md px-2 py-0.5 text-label transition-colors',
                     activeFasciaId === f.id
@@ -260,7 +260,7 @@ export function HealthViewer({
                   type="button"
                   aria-pressed={activeFasciaId === s.id}
                   onClick={() => onSelect({ kind: 'fascia', id: s.id })}
-                  title={`${s.enName} · ${s.region}`}
+                  data-tooltip={`${s.enName} · ${s.region}`}
                   className={cn(
                     'font-[weight:inherit] rounded-md px-2 py-0.5 text-label transition-colors',
                     activeFasciaId === s.id

@@ -90,7 +90,7 @@ export function StoryHeatPanel({ story }: { story: NewsStoryDetail }) {
                 <div
                   key={point.hour ?? index}
                   className="flex h-full flex-1 items-end"
-                  title={`${point.hour ? formatDateTime(point.hour) : ''}${heat === null ? ' · 暂无数据' : ` · 热度 ${formatNewsHeat(heat)}${point.participants ? ` · ${point.participants} 参与` : ''}`}`}
+                  data-tooltip={`${point.hour ? formatDateTime(point.hour) : ''}${heat === null ? ' · 暂无数据' : ` · 热度 ${formatNewsHeat(heat)}${point.participants ? ` · ${point.participants} 参与` : ''}`}`}
                 >
                   <span
                     className={cn(

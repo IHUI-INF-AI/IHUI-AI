@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft-07/schema",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "updatedAt": "2026-12-25",
   "description": "品牌/公司/产品/字体/核心术语 canonical 映射表,供翻译脚本、术语校验与 review 流程引用（uiTerms 是界面术语唯一真相源）",
   "brands": {
@@ -247,15 +247,15 @@
       "strict": false
     },
     "知识库": {
-      "en": ["knowledge base"],
-      "ja": ["ナレッジベース"],
-      "ko": ["지식 베이스", "지식베이스"],
+      "en": ["knowledge base", "knowledge", "knowledge-base", "knowledgebase", "kb"],
+      "ja": ["ナレッジベース", "知識ベース", "ナレッジ"],
+      "ko": ["지식 베이스", "지식베이스", "지식"],
       "zh-TW": ["知識庫"]
     },
     "技能": {
       "en": ["skill"],
       "ja": ["スキル"],
-      "ko": ["스킬"],
+      "ko": ["스킬", "기술"],
       "zh-TW": ["技能"]
     },
     "上下文": {
@@ -268,7 +268,7 @@
       "en": ["prompt"],
       "ja": ["プロンプト", "prompt"],
       "ko": ["프롬프트", "prompt"],
-      "zh-TW": ["提示詞"]
+      "zh-TW": ["提示詞", "prompt"]
     },
     "会话": {
       "en": ["session"],
@@ -278,9 +278,9 @@
       "strict": false
     },
     "插件": {
-      "en": ["plugin"],
-      "ja": ["プラグイン"],
-      "ko": ["플러그인"],
+      "en": ["plugin", "extension"],
+      "ja": ["プラグイン", "拡張"],
+      "ko": ["플러그인", "확장"],
       "zh-TW": ["外掛程式", "外掛", "插件"]
     },
     "工作流": {
@@ -323,9 +323,9 @@
     },
     "权限": {
       "en": ["permission", "access"],
-      "ja": ["権限"],
-      "ko": ["권한"],
-      "zh-TW": ["權限"]
+      "ja": ["権限", "アクセス", "許可"],
+      "ko": ["권한", "허용"],
+      "zh-TW": ["權限", "授權"]
     },
     "设置": {
       "en": ["setting"],
@@ -342,7 +342,7 @@
     },
     "会员": {
       "en": ["membership", "member", "vip"],
-      "ja": ["会員", "メンバーシップ", "VIP"],
+      "ja": ["会員", "メンバーシップ", "メンバー", "VIP"],
       "ko": ["멤버십", "회원", "멤버", "VIP"],
       "zh-TW": ["會員"]
     },

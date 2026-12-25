@@ -168,7 +168,7 @@ describe('AI 财税工作流', () => {
     expect(view.steps.find((s) => s.key === 'submit')?.description).toContain('AI 复核草稿申报表')
   })
 
-  it('提交复核后工作流提示等待复核结果，不再当作待生成草稿', () => {
+  it('提交复核后工作流提示待复核审批，不再当作待生成草稿', () => {
     const view = buildFinanceWorkflow({
       client: CLIENT,
       profiles: PROFILES,
@@ -179,15 +179,44 @@ describe('AI 财税工作流', () => {
       inPeriodInvoiceCount: 2,
       bankStatementCount: 5,
       voucherCount: 2,
+      returnStatusCounts: { draft: 0, submitted: 1, approved: 0, rejected: 0, filed: 0 },
       today: '2026-12-25',
     })
 
     expect(view.metrics.currentTaskCount).toBe(0)
     expect(view.metrics.currentDraftTaskCount).toBe(0)
+    expect(view.metrics.pendingReviewReturnCount).toBe(1)
+    expect(view.metrics.approvedReturnCount).toBe(0)
     expect(view.steps.find((s) => s.key === 'return')?.description).toContain('已提交复核')
-    expect(view.steps.find((s) => s.key === 'submit')?.description).toContain(
-      '等待复核通过后再正式报送',
-    )
+    const submitStep = view.steps.find((s) => s.key === 'submit')
+    expect(submitStep?.status).toBe('active')
+    expect(submitStep?.description).toContain('AI 复核审批')
+    expect(submitStep?.actionLabel).toBe('去复核审批')
+    expect(view.insights.join('\n')).toContain('AI 复核审批')
+  })
+
+  it('申报表复核通过后工作流提示正式报送并保留当前步骤', () => {
+    const view = buildFinanceWorkflow({
+      client: CLIENT,
+      profiles: PROFILES,
+      tasks: [{ ...TASKS[0]!, status: 'submitted' }],
+      ledgers: [{ id: 'l1', name: '默认账套', currentPeriod: '2026-12' }],
+      selectedLedger: { id: 'l1', name: '默认账套', currentPeriod: '2026-12' },
+      invoiceCount: 2,
+      inPeriodInvoiceCount: 2,
+      bankStatementCount: 5,
+      voucherCount: 3,
+      returnStatusCounts: { draft: 0, submitted: 0, approved: 1, rejected: 0, filed: 0 },
+      today: '2026-12-25',
+    })
+
+    expect(view.metrics.pendingReviewReturnCount).toBe(0)
+    expect(view.metrics.approvedReturnCount).toBe(1)
+    const submitStep = view.steps.find((s) => s.key === 'submit')
+    expect(submitStep?.status).toBe('active')
+    expect(submitStep?.description).toContain('已复核通过，下一步到税务申报页正式报送')
+    expect(submitStep?.actionLabel).toBe('去正式报送')
+    expect(view.insights.join('\n')).toContain('已复核通过')
   })
 })
 

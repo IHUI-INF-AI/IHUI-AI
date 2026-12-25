@@ -59,20 +59,22 @@ function ToolbarBtn({
 }) {
   return (
     <Tooltip content={title}>
-      <Button
-        type="button"
-        variant="icon-muted"
-        size="icon"
-        onClick={onClick}
-        disabled={disabled}
-        aria-label={title}
-        aria-pressed={active}
-        className={cn(
-          active && 'bg-primary/10 text-primary hover:bg-primary/10 hover:text-primary',
-        )}
-      >
-        <Icon className="h-4 w-4" />
-      </Button>
+      <span className="inline-flex">
+        <Button
+          type="button"
+          variant="icon-muted"
+          size="icon"
+          onClick={onClick}
+          disabled={disabled}
+          aria-label={title}
+          aria-pressed={active}
+          className={cn(
+            active && 'bg-primary/10 text-primary hover:bg-primary/10 hover:text-primary',
+          )}
+        >
+          <Icon className="h-4 w-4" />
+        </Button>
+      </span>
     </Tooltip>
   )
 }

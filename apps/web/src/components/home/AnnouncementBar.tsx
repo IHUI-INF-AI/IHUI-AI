@@ -130,7 +130,7 @@ export function AnnouncementBar() {
           {noticeItem ? (
             <button
               type="button"
-              title={noticeItem.text}
+              data-tooltip={noticeItem.text}
               onClick={() => setOpenNotice(noticeItem)}
               className="min-w-0 flex-1 truncate text-left text-body-sm text-foreground/80 transition-colors hover:text-primary"
             >
@@ -139,14 +139,14 @@ export function AnnouncementBar() {
           ) : current.href ? (
             <Link
               href={current.href}
-              title={current.text}
+              data-tooltip={current.text}
               className="min-w-0 flex-1 truncate text-body-sm text-foreground/80 transition-colors hover:text-primary"
             >
               {current.text}
             </Link>
           ) : (
             <span
-              title={current.text}
+              data-tooltip={current.text}
               className="min-w-0 flex-1 truncate text-body-sm text-foreground/80"
             >
               {current.text}

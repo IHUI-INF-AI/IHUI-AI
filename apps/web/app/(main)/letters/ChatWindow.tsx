@@ -169,16 +169,18 @@ export function ChatWindow({ memberId, memberName, onBack }: ChatWindowProps) {
             const isDeleting = deletingId === msg.id
             const deleteBtn = (
               <Tooltip content={t('delete')}>
-                <IconDeleteButton
-                  as="tap"
-                  type="button"
-                  aria-label={t('delete')}
-                  disabled={isDeleting}
-                  onClick={() => setDeleteTarget(msg)}
-                  className="shrink-0 rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-line-focus disabled:opacity-40"
-                  loading={isDeleting}
-                  iconClassName={'h-3.5 w-3.5'}
-                />
+                <span className="inline-flex">
+                  <IconDeleteButton
+                    as="tap"
+                    type="button"
+                    aria-label={t('delete')}
+                    disabled={isDeleting}
+                    onClick={() => setDeleteTarget(msg)}
+                    className="shrink-0 rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-line-focus disabled:opacity-40"
+                    loading={isDeleting}
+                    iconClassName={'h-3.5 w-3.5'}
+                  />
+                </span>
               </Tooltip>
             )
             return (

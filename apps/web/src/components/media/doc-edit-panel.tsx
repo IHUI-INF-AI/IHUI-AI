@@ -2070,7 +2070,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
           </Button>
           <label
             className="inline-flex items-center gap-1.5 px-2 text-label text-muted-foreground"
-            title={t('trackChangesHint')}
+            data-tooltip={t('trackChangesHint')}
           >
             <input
               type="checkbox"
@@ -3199,7 +3199,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                         '',
                                       )
                                     }
-                                    title={t('colorDefault')}
+                                    data-tooltip={t('colorDefault')}
                                     aria-label={t('colorDefault')}
                                     data-testid={`doc-edit-table-cell-color-clear-${table.sourceIndex}`}
                                     className="rounded-md px-1 text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -3314,7 +3314,9 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                         onClick={() => insertTableColumn(table, colIndex, 'left')}
                                         disabled={colCount >= 100 || merges.length > 0}
                                         aria-label={t('insertColLeftAria', { index: colIndex + 1 })}
-                                        title={t('insertColLeftAria', { index: colIndex + 1 })}
+                                        data-tooltip={t('insertColLeftAria', {
+                                          index: colIndex + 1,
+                                        })}
                                         data-testid={`doc-edit-table-col-left-${table.sourceIndex}-${colIndex}`}
                                         className="rounded-md px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
                                       >
@@ -3327,7 +3329,9 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                         aria-label={t('insertColRightAria', {
                                           index: colIndex + 1,
                                         })}
-                                        title={t('insertColRightAria', { index: colIndex + 1 })}
+                                        data-tooltip={t('insertColRightAria', {
+                                          index: colIndex + 1,
+                                        })}
                                         data-testid={`doc-edit-table-col-right-${table.sourceIndex}-${colIndex}`}
                                         className="rounded-md px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
                                       >
@@ -3338,7 +3342,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                         onClick={() => removeTableColumnAt(table, colIndex)}
                                         disabled={colCount <= 1 || merges.length > 0}
                                         aria-label={t('deleteColAria', { index: colIndex + 1 })}
-                                        title={t('deleteColAria', { index: colIndex + 1 })}
+                                        data-tooltip={t('deleteColAria', { index: colIndex + 1 })}
                                         data-testid={`doc-edit-table-col-delete-${table.sourceIndex}-${colIndex}`}
                                         className="rounded-md px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-destructive disabled:cursor-not-allowed disabled:opacity-40"
                                       >
@@ -3478,7 +3482,9 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                         aria-label={t('insertRowAboveAria', {
                                           index: rowIndex + 1,
                                         })}
-                                        title={t('insertRowAboveAria', { index: rowIndex + 1 })}
+                                        data-tooltip={t('insertRowAboveAria', {
+                                          index: rowIndex + 1,
+                                        })}
                                         data-testid={`doc-edit-table-row-above-${table.sourceIndex}-${rowIndex}`}
                                         className="rounded-md px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
                                       >
@@ -3491,7 +3497,9 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                         aria-label={t('insertRowBelowAria', {
                                           index: rowIndex + 1,
                                         })}
-                                        title={t('insertRowBelowAria', { index: rowIndex + 1 })}
+                                        data-tooltip={t('insertRowBelowAria', {
+                                          index: rowIndex + 1,
+                                        })}
                                         data-testid={`doc-edit-table-row-below-${table.sourceIndex}-${rowIndex}`}
                                         className="rounded-md px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
                                       >
@@ -3502,7 +3510,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                         onClick={() => removeTableRowAt(table, rowIndex)}
                                         disabled={rowCount <= 1 || merges.length > 0}
                                         aria-label={t('deleteRowAria', { index: rowIndex + 1 })}
-                                        title={t('deleteRowAria', { index: rowIndex + 1 })}
+                                        data-tooltip={t('deleteRowAria', { index: rowIndex + 1 })}
                                         data-testid={`doc-edit-table-row-delete-${table.sourceIndex}-${rowIndex}`}
                                         className="rounded-md px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-destructive disabled:cursor-not-allowed disabled:opacity-40"
                                       >
@@ -4000,7 +4008,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                           ).map((item) => (
                             <label
                               key={item.field}
-                              title={t('sizeTitle', { label: item.aria })}
+                              data-tooltip={t('sizeTitle', { label: item.aria })}
                               className="inline-flex h-7 cursor-text items-center gap-1 rounded-md border border-line-container bg-background px-1.5 hover:bg-muted"
                             >
                               <span>{item.label}</span>
@@ -4029,7 +4037,10 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                         </div>
                         <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-size-badge text-muted-foreground">
                           <label
-                            title={t('imageFieldAria', { name: image.name, label: t('rotation') })}
+                            data-tooltip={t('imageFieldAria', {
+                              name: image.name,
+                              label: t('rotation'),
+                            })}
                             className="inline-flex h-7 cursor-text items-center gap-1 rounded-md border border-line-container bg-background px-1.5 hover:bg-muted"
                           >
                             <span>{t('rotation')}</span>
@@ -4063,7 +4074,10 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                           ).map((item) => (
                             <label
                               key={item.side}
-                              title={t('imageFieldAria', { name: image.name, label: item.label })}
+                              data-tooltip={t('imageFieldAria', {
+                                name: image.name,
+                                label: item.label,
+                              })}
                               className="inline-flex h-7 cursor-text items-center gap-1 rounded-md border border-line-container bg-background px-1.5 hover:bg-muted"
                             >
                               <span>{item.label}</span>
@@ -4089,7 +4103,10 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                             </label>
                           ))}
                           <label
-                            title={t('imageFieldAria', { name: image.name, label: t('wrap') })}
+                            data-tooltip={t('imageFieldAria', {
+                              name: image.name,
+                              label: t('wrap'),
+                            })}
                             className="inline-flex h-7 items-center gap-1 rounded-md border border-line-container bg-background px-1.5 text-size-badge text-muted-foreground hover:bg-muted"
                           >
                             <span className="font-medium text-foreground">{t('wrap')}</span>

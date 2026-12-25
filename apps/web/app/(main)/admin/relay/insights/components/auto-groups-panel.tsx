@@ -49,7 +49,9 @@ export function AutoGroupsPanel() {
     },
     onSuccess: (data, input) => {
       toast.success(
-        input.action === 'hide' ? t('hiddenToast', { slug: data.slug }) : t('restoredToast', { slug: data.slug }),
+        input.action === 'hide'
+          ? t('hiddenToast', { slug: data.slug })
+          : t('restoredToast', { slug: data.slug }),
       )
       setManual('')
       void qc.invalidateQueries({ queryKey: AUTO_GROUPS_KEY })
@@ -132,9 +134,7 @@ export function AutoGroupsPanel() {
                   {t('availableTitle', { count: view?.available.length ?? 0 })}
                 </div>
                 {(view?.available.length ?? 0) === 0 ? (
-                  <p className="text-label text-muted-foreground">
-                    {t('emptyAvailable')}
-                  </p>
+                  <p className="text-label text-muted-foreground">{t('emptyAvailable')}</p>
                 ) : (
                   <div className="flex flex-wrap gap-1.5">
                     {view?.available.map((slug) => (
@@ -144,7 +144,7 @@ export function AutoGroupsPanel() {
                         variant="outline"
                         disabled={busy}
                         onClick={() => mutate.mutate({ action: 'hide', slug })}
-                        title={t('hideTitle', { slug })}
+                        data-tooltip={t('hideTitle', { slug })}
                       >
                         <EyeOff className="h-3.5 w-3.5" aria-hidden />
                         {slug}

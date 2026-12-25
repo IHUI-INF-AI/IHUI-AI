@@ -57,7 +57,7 @@ function ClusterCard({
             {typeof cluster.confidence === 'number' && cluster.itemCount > 1 ? (
               <span
                 className="text-caption tabular-nums text-muted-foreground"
-                title={t('newsEngine.clusterConfidenceTitle')}
+                data-tooltip={t('newsEngine.clusterConfidenceTitle')}
               >
                 {t('newsEngine.clusterConfidence', { confidence: cluster.confidence })}
               </span>
