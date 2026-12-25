@@ -9,7 +9,8 @@
  * 设计理念(2026-07-24 立,与 i18n-diff.mjs 配套):
  *   - 本脚本只做"读取 AI agent 写入的翻译结果 + 应用到 locale 文件"
  *   - 翻译能力由 AI 编程 agent 自带,不调用任何 LLM API
- *   - 应用后自动保持 key 顺序与 zh-CN 基准一致
+ *   - 默认保留目标语言现有 key 顺序(只更新译文值/追加缺失键,最小 diff);
+ *     显式 `--reorder` 时才按 zh-CN 基准重排,供需要统一键序时手动对齐
  *
  * 输入: .ihui-agent/tmp/i18n-translations.json
  *   {
@@ -33,6 +34,7 @@
  *   node scripts/i18n-apply.mjs --target=<端>    # 端名须与 packages/i18n/messages/ 目录名逐字相同:
  *                                                #   web / extension / miniapp-taro / shared /
  *                                                #   mobile-rn / cli / api(全部读写 .json)
+ *   node scripts/i18n-apply.mjs --reorder        # 显式按 zh-CN 基准重排目标语言 key 顺序(默认保留原顺序)
  *
  * 三道防误操作的机制(2026-09-25 立):
  *   1. 未知 / 拼错的 --target → exit 2 并点名错误值 + 列出可用端,不再回落到 web。
@@ -78,6 +80,7 @@ const targetArg = process.argv.find((a) => a.startsWith('--target='))
 const TARGET = targetArg ? targetArg.split('=')[1] : 'web'
 const TARGET_IS_EXPLICIT = targetArg !== undefined
 const denyOverwrite = process.argv.includes('--deny-overwrite')
+const reorderKeys = process.argv.includes('--reorder')
 
 /**
  * 参数守卫(2026-09-25 立,起因是一起真实事故)。
@@ -92,7 +95,7 @@ const denyOverwrite = process.argv.includes('--deny-overwrite')
  * ② 未识别的参数(含裸位置参数)一律 exit 2 并点名,**不降级成默认动作**;
  * ③ 拒写时盘上零变化是本函数的契约,由镜像测试用"跑完 git status 必须为空"钉死。
  */
-const KNOWN_FLAGS = new Set(['check', 'check-first', 'input', 'target', 'deny-overwrite', 'allow-stale'])
+const KNOWN_FLAGS = new Set(['check', 'check-first', 'input', 'target', 'deny-overwrite', 'allow-stale', 'reorder'])
 
 function parseArgs(argv) {
   const out = { help: false, unknown: [], allowStaleReason: '' }
@@ -209,7 +212,7 @@ function checkStampVerdict({ stamp, inputSha256, target }) {
 
 function usageText() {
   return [
-    '用法: node scripts/i18n-apply.mjs [--target=<端>] [--input <path>] [--check] [--deny-overwrite] [--allow-stale=<原因>]',
+    '用法: node scripts/i18n-apply.mjs [--target=<端>] [--input <path>] [--check] [--deny-overwrite] [--allow-stale=<原因>] [--reorder]',
     '',
     '  --check                 只校验五语 parity,不写任何文件(跑过就留本轮对账凭据)',
     '  --check-first           同一次调用内先跑 --check 那段对账并记凭据,再继续应用(单命令出路)',
@@ -217,6 +220,7 @@ function usageText() {
     '  --input <path>          指定翻译结果 JSON(默认 .ihui-agent/tmp/i18n-translations.json)',
     '  --deny-overwrite          已有键会被改写/丢弃时直接拒写(默认只点名,不拦)',
     '  --allow-stale=<原因>      放行"载荷比盘上旧"这一守卫,**必须写原因**;无原因不算放行',
+    '  --reorder               显式按 zh-CN 基准重排目标语言 key 顺序(默认保留目标语言现有顺序,最小 diff)',
     '',
     '写盘准入:① 本轮必须先对过账(先跑 --check,或直接用 --check-first;凭据吃载荷 sha256 + 端名,换一样即失效);',
     '           ② 载荷 translatedAt 早于目标语言包盘上最新 mtime ⇒ 拒写(除非 ② 用 --allow-stale 带原因放行)。',
@@ -412,7 +416,7 @@ function reorderToBase(baseObj, targetObj) {
   return reordered
 }
 
-function applyTranslations(translations, messages) {
+function applyTranslations(translations, messages, { reorder = false } = {}) {
   const base = messages[BASE_LANG]
   if (!base) {
     console.error(`${C.red}❌ 基准语言 ${BASE_LANG}${MESSAGE_EXT} 不存在${C.reset}`)
@@ -451,8 +455,12 @@ function applyTranslations(translations, messages) {
       applied++
     }
 
-    // 重排 key 顺序与 zh-CN 一致
-    messages[lang] = reorderToBase(base, langObj)
+    // 默认保留目标语言现有 key 顺序:setByPath 原地更新已有键、缺失键追加到末尾,
+    // 避免共享/extension 等历史键序未对齐的语言包因一次小改动整文件重排产生数千行 diff。
+    // 需要显式统一成 zh-CN 基准顺序时由调用方传 --reorder。
+    if (reorder) {
+      messages[lang] = reorderToBase(base, langObj)
+    }
   }
 
   return { applied, skipped, errors }
@@ -698,7 +706,7 @@ function main() {
   }
 
   // 应用模式:写入翻译结果
-  const result = applyTranslations(translations, messages)
+  const result = applyTranslations(translations, messages, { reorder: reorderKeys })
   console.log(
     `应用: ${C.green}${result.applied}${C.reset} 处,跳过: ${C.yellow}${result.skipped}${C.reset} 语言,错误: ${C.red}${result.errors.length}${C.reset}`,
   )
@@ -802,8 +810,8 @@ function main() {
   console.log(`${C.green}✅ parity 校验通过${C.reset}`)
   console.log('')
 
-  // 异常大 diff 检测(2026-07-26 工程债 #11):i18n-apply 不应触发 >100 行改动
-  // 原因:reorderToBase 重排 5 语言时,如果 base 顺序变更,4 语言整段 reorder 会产生大量 diff
+  // 异常大 diff 检测(2026-07-26 工程债 #11):默认保留目标顺序时不应触发 >100 行改动
+  // 原因:显式 --reorder 对齐基准,或历史键序漂移在一次性对齐时会产生大量 diff
   // 仅警告,不阻断;--strict 标志可升级为 blocking
   try {
     // 2026-10-26 G-54:git 派生收口到 face-reader(gitRaw 内部已带绝对路径 git + safe.directory
@@ -814,7 +822,7 @@ function main() {
     const insertions = m ? parseInt(m[1], 10) : 0
     if (insertions > 100) {
       console.warn(
-        `${C.yellow}⚠️ i18n apply 触发 ${insertions} 行 insertions(>100 阈值),可能 reorderToBase 重排了 5 语言${C.reset}`,
+        `${C.yellow}⚠️ i18n apply 触发 ${insertions} 行 insertions(>100 阈值),可能使用了 --reorder 重排了 5 语言${C.reset}`,
       )
       console.warn(
         `${C.yellow}   建议:git diff --stat 核对是否仅预期小 diff(只新增翻译 key 即可,不应大量 reorder)${C.reset}`,

@@ -12,7 +12,7 @@
  *      - messages[lang] 不存在 → errors++,跳过该语言
  *      - 翻译值非 string → errors++,跳过该 key
  *      - setByPath 按 dot-path 写入,自动创建中间对象
- *   4. reorderToBase:按 zh-CN 基准 key 顺序重排,目标语言多余 key 追加到末尾
+ *   4. key 顺序:默认保留目标语言现有顺序(最小 diff),仅 --reorder 显式按 zh-CN 基准重排
  *   5. --check 模式:只校验 parity 不写入,通过 exit 0 / 失败 exit 1
  *   6. --target=<x>:web/extension/miniapp-taro/shared 切换 messages 目录
  *   7. 应用后自动 parity 校验:仍有 missing key → exit 1
@@ -347,8 +347,8 @@ describe('核心应用规则 — 翻译值写入 + 计数 + 写回格式', () =>
   })
 })
 
-describe('reorderToBase — 按 zh-CN 基准重排 key 顺序', () => {
-  test('目标语言 key 顺序与 zh-CN 不一致,应用后按 zh-CN 重排', () => {
+describe('key 顺序 — 默认保留目标语言现有顺序(最小 diff),仅 --reorder 显式对齐 zh-CN', () => {
+  test('默认不重排:目标语言原顺序保持不变,只更新译文值', () => {
     const root = createTempProject()
     try {
       // zh-CN 顺序: a, b, c;en 故意乱序: c, b, a
@@ -365,33 +365,60 @@ describe('reorderToBase — 按 zh-CN 基准重排 key 顺序', () => {
       const r = runScript([], { cwd: root })
       assert.equal(r.status, 0)
       const en = readMessages(root, 'web', 'en')
-      // 重排后 key 顺序应为 a, b, c(与 zh-CN 一致)
-      assert.deepEqual(Object.keys(en), ['a', 'b', 'c'], 'en 应按 zh-CN 顺序重排')
+      assert.deepEqual(Object.keys(en), ['c', 'b', 'a'], '默认不得整文件重排')
       assert.equal(en.a, 'A-new')
+      assert.equal(en.b, 'B')
+      assert.equal(en.c, 'C')
     } finally {
       fs.rmSync(root, { recursive: true, force: true })
     }
   })
 
-  test('目标语言多余的 key(base 缺失)追加到末尾,不丢失', () => {
+  test('默认缺失键追加到末尾,目标语言多余键不丢失', () => {
     const root = createTempProject()
     try {
       writeFullFixture(root, {
-        base: { a: '甲', b: '乙' },
+        base: { a: '甲', b: '乙', c: '丙' },
         langs: {
-          en: { a: 'A', b: 'B', extraKey: 'Extra' }, // extraKey 不在 base
-          ja: { a: '甲', b: '乙' },
-          ko: { a: '갑', b: '을' },
-          'zh-TW': { a: '甲', b: '乙' },
+          en: { c: 'C', extraKey: 'Extra' }, // 缺 a/b,且 extraKey 不在 base
+          ja: { a: '甲', b: '乙', c: '丙' },
+          ko: { a: '갑', b: '을', c: '병' },
+          'zh-TW': { a: '甲', b: '乙', c: '丙' },
         },
-        translations: { en: { a: 'A-new' } },
+        translations: { en: { a: 'A', b: 'B' } },
       })
       const r = runScript([], { cwd: root })
       assert.equal(r.status, 0)
       const en = readMessages(root, 'web', 'en')
-      // base 的 key 在前,extraKey 追加到末尾
-      assert.deepEqual(Object.keys(en), ['a', 'b', 'extraKey'])
+      assert.deepEqual(Object.keys(en), ['c', 'extraKey', 'a', 'b'])
       assert.equal(en.extraKey, 'Extra', '多余 key 不应丢失')
+      assert.equal(en.a, 'A')
+      assert.equal(en.b, 'B')
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true })
+    }
+  })
+
+  test('--reorder 显式按 zh-CN 基准对齐 key 顺序', () => {
+    const root = createTempProject()
+    try {
+      writeFullFixture(root, {
+        base: { a: '甲', b: '乙', c: '丙' },
+        langs: {
+          en: { c: 'C', b: 'B', a: 'A' },
+          ja: { a: '甲', b: '乙', c: '丙' },
+          ko: { a: '갑', b: '을', c: '병' },
+          'zh-TW': { a: '甲', b: '乙', c: '丙' },
+        },
+        translations: { en: { a: 'A-new' } },
+      })
+      const r = runScript(['--reorder'], { cwd: root })
+      assert.equal(r.status, 0, `stdout: ${r.stdout}\nstderr: ${r.stderr}`)
+      const en = readMessages(root, 'web', 'en')
+      assert.deepEqual(Object.keys(en), ['a', 'b', 'c'], '--reorder 应按 zh-CN 顺序重排')
+      assert.equal(en.a, 'A-new')
+      assert.equal(en.b, 'B')
+      assert.equal(en.c, 'C')
     } finally {
       fs.rmSync(root, { recursive: true, force: true })
     }
