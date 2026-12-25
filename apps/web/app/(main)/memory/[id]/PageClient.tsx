@@ -9,7 +9,7 @@ import { useEffect, useId, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft, Brain, Loader2, AlertCircle, Save, Pencil, X } from 'lucide-react'
-import { Button, Input } from '@ihui/ui-react'
+import { Button, Input, Textarea } from '@ihui/ui-react'
 import {
   fetchMemory,
   deleteMemory,
@@ -174,7 +174,7 @@ export default function MemoryDetailPage() {
                 >
                   内容
                 </label>
-                <textarea
+                <Textarea
                   id={`${fid}-editText`}
                   value={editText}
                   onChange={(e) => setEditText(e.target.value)}

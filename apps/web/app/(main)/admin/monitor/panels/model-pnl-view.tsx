@@ -35,7 +35,7 @@ import {
 
 import { fetchApi } from '@/lib/api'
 import { unwrapApiResult } from '@/lib/api-result'
-import { Button, SelectableChip } from '@ihui/ui-react'
+import { Button, SelectableChip, NativeSelect } from '@ihui/ui-react'
 import { formatPrice, toFriendlyOr } from '@ihui/shared/utils'
 import { cn } from '@/lib/utils'
 import { AdminTable } from '@/components/common/AdminTable'
@@ -696,7 +696,12 @@ function PnlTrendChart({
             className={cn('fill-current', profitTone)}
           >
             <title>
-              {t('pointTitle', { bucket: p.bucket, revenue: fmtYuan(p.revenueCents), cost: fmtYuan(p.costCents), profit: fmtYuan(p.profitCents) })}
+              {t('pointTitle', {
+                bucket: p.bucket,
+                revenue: fmtYuan(p.revenueCents),
+                cost: fmtYuan(p.costCents),
+                profit: fmtYuan(p.profitCents),
+              })}
             </title>
           </circle>
         ))}
@@ -785,7 +790,11 @@ function BusinessFunnel({
       key: 'total',
       label: t('stepTotal'),
       value: total,
-      sub: t('stepTotalSub', { success: conn.successCalls, errors: conn.errors, rate: conn.errorRate === null ? '' : t('errRateSuffix', { rate: fmtPct(conn.errorRate) }) }),
+      sub: t('stepTotalSub', {
+        success: conn.successCalls,
+        errors: conn.errors,
+        rate: conn.errorRate === null ? '' : t('errRateSuffix', { rate: fmtPct(conn.errorRate) }),
+      }),
       tone: 'info',
       width: 100,
     },
@@ -793,7 +802,11 @@ function BusinessFunnel({
       key: 'booked',
       label: t('stepBooked'),
       value: s.calls,
-      sub: t('stepBookedSub', { relay: relayCalls, gateway: s.gatewayCalls > 0 ? t('gatewayCallsSuffix', { calls: s.gatewayCalls }) : '', media: s.mediaCalls > 0 ? t('mediaCallsSuffix', { calls: s.mediaCalls }) : '' }),
+      sub: t('stepBookedSub', {
+        relay: relayCalls,
+        gateway: s.gatewayCalls > 0 ? t('gatewayCallsSuffix', { calls: s.gatewayCalls }) : '',
+        media: s.mediaCalls > 0 ? t('mediaCallsSuffix', { calls: s.mediaCalls }) : '',
+      }),
       tone: 'info',
       width: total > 0 ? Math.max(3, (s.calls / total) * 100) : 0,
     },
@@ -801,7 +814,10 @@ function BusinessFunnel({
       key: 'revenue',
       label: t('stepRevenue'),
       value: s.revenueCalls,
-      sub: t('stepRevenueSub', { ratio: relayCalls > 0 ? fmtPct(s.revenueCalls / relayCalls) : '—', revenue: fmtYuan(s.revenueCents) }),
+      sub: t('stepRevenueSub', {
+        ratio: relayCalls > 0 ? fmtPct(s.revenueCalls / relayCalls) : '—',
+        revenue: fmtYuan(s.revenueCents),
+      }),
       tone: 'success',
       width: s.calls > 0 ? Math.max(2, (s.revenueCalls / s.calls) * 100) : 0,
     },
@@ -838,11 +854,18 @@ function BusinessFunnel({
         </MonitorTechIcon>
         <h2 className="text-size-caption font-medium text-foreground">{t('funnelTitle')}</h2>
         <span className="text-size-badge text-muted-foreground">
-          {t('funnelDesc', { total, internalCalls: profit.internalCompute.calls, internalCost: fmtYuan(profit.internalCompute.costCents) })}
+          {t('funnelDesc', {
+            total,
+            internalCalls: profit.internalCompute.calls,
+            internalCost: fmtYuan(profit.internalCompute.costCents),
+          })}
         </span>
         {s.refundedCalls > 0 ? (
           <span className="ml-auto inline-flex items-center rounded-full border border-warning/30 bg-warning/10 px-1.5 py-px text-size-badge text-warning-text">
-            {t('funnelRefundedBadge', { calls: s.refundedCalls, revenue: fmtYuan(s.refundedRevenueCents) })}
+            {t('funnelRefundedBadge', {
+              calls: s.refundedCalls,
+              revenue: fmtYuan(s.refundedRevenueCents),
+            })}
           </span>
         ) : (
           <span className="ml-auto text-size-badge text-muted-foreground">
@@ -1213,7 +1236,11 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
             <span key={data?.generatedAt ?? 'loading'} className="quant-live-log-in">
               {fmtClock(data?.generatedAt)}
             </span>
-            {paused ? <span>{t('pausedBadge')}</span> : isStale ? <span>{t('staleBadge', { seconds: staleSeconds })}</span> : null}
+            {paused ? (
+              <span>{t('pausedBadge')}</span>
+            ) : isStale ? (
+              <span>{t('staleBadge', { seconds: staleSeconds })}</span>
+            ) : null}
           </span>
           <Button
             variant="bare"
@@ -1263,7 +1290,9 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
         {query.isError ? (
           <div className="flex items-center gap-2 rounded-md bg-destructive/[0.08] px-3 py-1.5 text-size-caption text-danger-text">
             <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-            <span>{t('loadFailed', { message: toFriendlyOr(query.error, t('fallbackError')) })}</span>
+            <span>
+              {t('loadFailed', { message: toFriendlyOr(query.error, t('fallbackError')) })}
+            </span>
             <Button
               variant="bare"
               type="button"
@@ -1286,21 +1315,36 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                 <KpiCard
                   label={t('kpiRevenue')}
                   value={fmtYuan(s.revenueCents)}
-                  hint={t('kpiRevenueHint', { revenueCalls: s.revenueCalls, calls: s.calls, refund: s.refundedCalls > 0 ? t('refundedSuffix', { calls: s.refundedCalls }) : '', cmp: cmp ? ` · ${fmtComparePct(t, cmp.revenueDeltaPct)}` : '' })}
+                  hint={t('kpiRevenueHint', {
+                    revenueCalls: s.revenueCalls,
+                    calls: s.calls,
+                    refund:
+                      s.refundedCalls > 0 ? t('refundedSuffix', { calls: s.refundedCalls }) : '',
+                    cmp: cmp ? ` · ${fmtComparePct(t, cmp.revenueDeltaPct)}` : '',
+                  })}
                   icon={<Wallet className="h-3.5 w-3.5" />}
                   tone="default"
                 />
                 <KpiCard
                   label={t('kpiCost')}
                   value={fmtYuan(s.costCents)}
-                  hint={t('kpiCostHint', { costed: s.revenueCostedCalls, total: s.revenueCalls, cmp: cmp ? ` · ${fmtCompareYuan(t, cmp.costDeltaCents)}` : '' })}
+                  hint={t('kpiCostHint', {
+                    costed: s.revenueCostedCalls,
+                    total: s.revenueCalls,
+                    cmp: cmp ? ` · ${fmtCompareYuan(t, cmp.costDeltaCents)}` : '',
+                  })}
                   icon={<Coins className="h-3.5 w-3.5" />}
                   tone="warn"
                 />
                 <KpiCard
                   label={t('kpiProfit')}
                   value={fmtYuan(s.profitCents)}
-                  hint={t('kpiProfitHint', { margin: fmtPct(s.margin), samples: s.revenueCalls, cmp: cmp ? ` · ${fmtCompareYuan(t, cmp.profitDeltaCents)}` : '', negative: s.negativeModels })}
+                  hint={t('kpiProfitHint', {
+                    margin: fmtPct(s.margin),
+                    samples: s.revenueCalls,
+                    cmp: cmp ? ` · ${fmtCompareYuan(t, cmp.profitDeltaCents)}` : '',
+                    negative: s.negativeModels,
+                  })}
                   icon={<TrendingUp className="h-3.5 w-3.5" />}
                   tone={negative ? 'bad' : 'ok'}
                 />
@@ -1309,8 +1353,14 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                   value={s.calls <= 0 ? '—' : fmtPct(s.costCoverage)}
                   hint={
                     s.calls <= 0
-                      ? t('kpiCoverageNoCalls', { coverage: s.revenueCents <= 0 ? '—' : fmtPct(s.revenueCostCoverage) })
-                      : t('kpiCoverageHint', { costed: s.costedCalls, calls: s.calls, coverage: s.revenueCents <= 0 ? '—' : fmtPct(s.revenueCostCoverage) })
+                      ? t('kpiCoverageNoCalls', {
+                          coverage: s.revenueCents <= 0 ? '—' : fmtPct(s.revenueCostCoverage),
+                        })
+                      : t('kpiCoverageHint', {
+                          costed: s.costedCalls,
+                          calls: s.calls,
+                          coverage: s.revenueCents <= 0 ? '—' : fmtPct(s.revenueCostCoverage),
+                        })
                   }
                   icon={<ShieldCheck className="h-3.5 w-3.5" />}
                   tone={fullCoverageTone}
@@ -1320,21 +1370,40 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                 <SecondaryMetric
                   label={t('secGateway')}
                   value={fmtYuan(s.gatewayCostCents)}
-                  hint={t('secGatewayHint', { calls: s.gatewayCalls, costed: s.gatewayCostedCalls, pending: s.gatewayUnknownCostCalls > 0 ? t('pendingCostSuffix', { calls: s.gatewayUnknownCostCalls }) : '' })}
+                  hint={t('secGatewayHint', {
+                    calls: s.gatewayCalls,
+                    costed: s.gatewayCostedCalls,
+                    pending:
+                      s.gatewayUnknownCostCalls > 0
+                        ? t('pendingCostSuffix', { calls: s.gatewayUnknownCostCalls })
+                        : '',
+                  })}
                   icon={<Server className="h-3.5 w-3.5" />}
                   tone={s.gatewayUnknownCostCalls > 0 ? 'warn' : 'default'}
                 />
                 <SecondaryMetric
                   label={t('secMedia')}
                   value={fmtYuan(s.mediaProfitCents)}
-                  hint={t('secMediaHint', { revenue: fmtYuan(s.mediaRevenueCents), cost: fmtYuan(s.mediaCostCents), calls: s.mediaCalls })}
+                  hint={t('secMediaHint', {
+                    revenue: fmtYuan(s.mediaRevenueCents),
+                    cost: fmtYuan(s.mediaCostCents),
+                    calls: s.mediaCalls,
+                  })}
                   icon={<ImageIcon className="h-3.5 w-3.5" />}
                   tone={s.mediaProfitCents > 0 ? 'ok' : s.mediaProfitCents < 0 ? 'bad' : 'default'}
                 />
                 <SecondaryMetric
                   label={t('secConsumer')}
                   value={fmtYuan(s.consumerProfitCents)}
-                  hint={t('secConsumerHint', { revenue: fmtYuan(s.consumerRevenueCents), cost: fmtYuan(s.consumerCostCents), calls: s.consumerCalls, unknown: s.consumerUnknownCostCalls > 0 ? t('consumerUnknownSuffix', { calls: s.consumerUnknownCostCalls }) : '' })}
+                  hint={t('secConsumerHint', {
+                    revenue: fmtYuan(s.consumerRevenueCents),
+                    cost: fmtYuan(s.consumerCostCents),
+                    calls: s.consumerCalls,
+                    unknown:
+                      s.consumerUnknownCostCalls > 0
+                        ? t('consumerUnknownSuffix', { calls: s.consumerUnknownCostCalls })
+                        : '',
+                  })}
                   icon={<MessageSquare className="h-3.5 w-3.5" />}
                   tone={
                     s.consumerProfitCents > 0 ? 'ok' : s.consumerProfitCents < 0 ? 'bad' : 'default'
@@ -1343,7 +1412,18 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                 <SecondaryMetric
                   label={t('secInternal')}
                   value={fmtYuan(data.internalCompute.costCents)}
-                  hint={t('secInternalHint', { llm: fmtYuan(data.internalCompute.llmCostCents), gateway: fmtYuan(data.internalCompute.gatewayCostCents), media: fmtYuan(data.internalCompute.mediaCostCents), calls: data.internalCompute.calls, unknown: data.internalCompute.unknownCostCalls > 0 ? t('internalUnknownSuffix', { calls: data.internalCompute.unknownCostCalls }) : '' })}
+                  hint={t('secInternalHint', {
+                    llm: fmtYuan(data.internalCompute.llmCostCents),
+                    gateway: fmtYuan(data.internalCompute.gatewayCostCents),
+                    media: fmtYuan(data.internalCompute.mediaCostCents),
+                    calls: data.internalCompute.calls,
+                    unknown:
+                      data.internalCompute.unknownCostCalls > 0
+                        ? t('internalUnknownSuffix', {
+                            calls: data.internalCompute.unknownCostCalls,
+                          })
+                        : '',
+                  })}
                   icon={<Activity className="h-3.5 w-3.5" />}
                   tone={data.internalCompute.costCents > 0 ? 'warn' : 'default'}
                 />
@@ -1363,7 +1443,12 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
               >
                 <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                 <span>
-                  {t('warningCoverage', { coverage: fmtPct(s.costCoverage), calls: s.calls, unknown: s.unknownCostCalls, margin: fmtPct(s.margin) })}
+                  {t('warningCoverage', {
+                    coverage: fmtPct(s.costCoverage),
+                    calls: s.calls,
+                    unknown: s.unknownCostCalls,
+                    margin: fmtPct(s.margin),
+                  })}
                 </span>
                 <Link
                   href="/admin/relay/models"
@@ -1378,7 +1463,12 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
               <div className="flex flex-wrap items-center gap-2 rounded-md border border-warning/30 bg-warning/10 px-3 py-1.5 text-size-caption text-warning-text">
                 <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                 <span>
-                  {t('warningRevenue', { coverage: fmtPct(s.revenueCostCoverage), costed: s.revenueCostedCalls, calls: s.revenueCalls, gap: fmtYuan(s.gapRevenueCents) })}
+                  {t('warningRevenue', {
+                    coverage: fmtPct(s.revenueCostCoverage),
+                    costed: s.revenueCostedCalls,
+                    calls: s.revenueCalls,
+                    gap: fmtYuan(s.gapRevenueCents),
+                  })}
                 </span>
                 <Link
                   href="/admin/relay/models"
@@ -1407,9 +1497,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                 <MonitorTechIcon tone="success" size="xs">
                   <TrendingUp />
                 </MonitorTechIcon>
-                <span className="text-label font-medium text-foreground">
-                  {t('trendTitle')}
-                </span>
+                <span className="text-label font-medium text-foreground">{t('trendTitle')}</span>
                 <span className="hidden text-size-badge text-muted-foreground sm:inline">
                   {trendMode === 'realtime'
                     ? t('trendSubRealtime')
@@ -1496,7 +1584,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                     : ''}
                 </span>
                 <div className="ml-auto flex flex-wrap items-center gap-1">
-                  <select
+                  <NativeSelect
                     aria-label={t('sortAria')}
                     value={sortKey}
                     onChange={(e) => setSortKey(e.target.value as CostSortKey)}
@@ -1510,13 +1598,15 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                     <option value="margin">{t('sortMargin')}</option>
                     <option value="coverage">{t('sortCoverage')}</option>
                     <option value="name">{t('sortName')}</option>
-                  </select>
+                  </NativeSelect>
                   <button
                     type="button"
                     disabled={sortKey === 'default'}
                     onClick={() => setSortDir((v) => (v === 'desc' ? 'asc' : 'desc'))}
                     className="h-6 rounded-md border border-line-container px-1.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
-                    title={sortKey === 'default' ? t('sortDirTitleDisabled') : t('sortDirTitleActive')}
+                    title={
+                      sortKey === 'default' ? t('sortDirTitleDisabled') : t('sortDirTitleActive')
+                    }
                   >
                     {sortDir === 'desc' ? t('sortDesc') : t('sortAsc')}
                   </button>
@@ -1588,12 +1678,22 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                             <tr>
                               <th className="px-2 py-1.5 font-normal">{t('colSource')}</th>
                               <th className="px-2 py-1.5 font-normal">{t('colModel')}</th>
-                              <th className="px-2 py-1.5 text-right font-normal">{t('colCalls')}</th>
-                              <th className="px-2 py-1.5 text-right font-normal">{t('colRevenue')}</th>
+                              <th className="px-2 py-1.5 text-right font-normal">
+                                {t('colCalls')}
+                              </th>
+                              <th className="px-2 py-1.5 text-right font-normal">
+                                {t('colRevenue')}
+                              </th>
                               <th className="px-2 py-1.5 text-right font-normal">{t('colCost')}</th>
-                              <th className="px-2 py-1.5 text-right font-normal">{t('colProfit')}</th>
-                              <th className="px-2 py-1.5 text-right font-normal">{t('colMargin')}</th>
-                              <th className="px-2 py-1.5 text-right font-normal">{t('colCoverage')}</th>
+                              <th className="px-2 py-1.5 text-right font-normal">
+                                {t('colProfit')}
+                              </th>
+                              <th className="px-2 py-1.5 text-right font-normal">
+                                {t('colMargin')}
+                              </th>
+                              <th className="px-2 py-1.5 text-right font-normal">
+                                {t('colCoverage')}
+                              </th>
                             </tr>
                           </thead>
                           <tbody>
@@ -1637,7 +1737,9 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                                         type="button"
                                         onClick={() => togglePin(rowKey)}
                                         aria-label={
-                                          isPinned ? t('pinRemoveAria', { model: r.model }) : t('pinAddAria', { model: r.model })
+                                          isPinned
+                                            ? t('pinRemoveAria', { model: r.model })
+                                            : t('pinAddAria', { model: r.model })
                                         }
                                         aria-pressed={isPinned}
                                         title={isPinned ? t('pinRemoveTitle') : t('pinAddTitle')}
@@ -1685,7 +1787,9 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                                       ? t('pending')
                                       : fmtYuan(r.costCents)}
                                     {costGap > 0 && costGap < r.calls ? (
-                                      <span className="ml-0.5 text-size-badge">{t('pendingBadge', { gap: costGap })}</span>
+                                      <span className="ml-0.5 text-size-badge">
+                                        {t('pendingBadge', { gap: costGap })}
+                                      </span>
                                     ) : null}
                                   </td>
                                   <td
@@ -1717,7 +1821,10 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                                   </td>
                                   <td
                                     className="px-2 py-1.5 text-right tabular-nums"
-                                    title={t('coverageTooltip', { coverage: fmtPct(r.costCoverage), revenueCoverage: fmtPct(r.revenueCostCoverage) })}
+                                    title={t('coverageTooltip', {
+                                      coverage: fmtPct(r.costCoverage),
+                                      revenueCoverage: fmtPct(r.revenueCostCoverage),
+                                    })}
                                   >
                                     <span
                                       className={cn(
@@ -1750,7 +1857,9 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                             onClick={() => setCostRowsExpanded((v) => !v)}
                             className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                           >
-                            {costRowsExpanded ? t('collapseDetail') : t('expandAll', { count: sortedCostRows.length })}
+                            {costRowsExpanded
+                              ? t('collapseDetail')
+                              : t('expandAll', { count: sortedCostRows.length })}
                             <ChevronDown
                               className={cn(
                                 'h-3 w-3 transition-transform',

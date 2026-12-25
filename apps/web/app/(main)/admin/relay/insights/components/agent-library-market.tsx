@@ -15,6 +15,7 @@ import type { LibraryScanList, LibraryScanReport } from './agent-library-scan-ty
 import { AgentLibraryMarketCard } from './agent-library-market-card'
 import { AgentLibraryScanSheet } from './agent-library-scan-sheet'
 import { ScanLegend } from './agent-library-scan-ui'
+import { NativeSelect } from '@ihui/ui-react'
 
 const KINDS: Array<{
   value: string
@@ -170,7 +171,7 @@ export function AgentLibraryMarket() {
             </button>
           ))}
         </div>
-        <select
+        <NativeSelect
           value={kind}
           onChange={(e) => setKind(e.target.value)}
           className="h-8 rounded-lg border border-line-container bg-background px-2 text-label"
@@ -181,8 +182,8 @@ export function AgentLibraryMarket() {
               {t(k.labelKey)}
             </option>
           ))}
-        </select>
-        <select
+        </NativeSelect>
+        <NativeSelect
           value={sort}
           onChange={(e) => setSort(e.target.value)}
           className="h-8 rounded-lg border border-line-container bg-background px-2 text-label"
@@ -193,7 +194,7 @@ export function AgentLibraryMarket() {
               {t(s.labelKey)}
             </option>
           ))}
-        </select>
+        </NativeSelect>
         <SearchInput
           value={q}
           onChange={(e) => setQ(e.target.value)}

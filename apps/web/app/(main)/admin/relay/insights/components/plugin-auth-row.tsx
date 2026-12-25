@@ -5,7 +5,7 @@
 
 import { useTranslations } from 'next-intl'
 import { Loader2 } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { Button, NativeSelect } from '@ihui/ui-react'
 import { PluginAuthUsageCard, type AuthUsageView } from './plugin-auth-usage'
 import { PluginAuthCheckinButton, type AuthCheckinView } from './plugin-auth-checkin'
 
@@ -161,7 +161,7 @@ export function PluginAuthRow({
           {row.methods.length > 1 ? (
             <label className="flex flex-col gap-1">
               <span className="text-muted-foreground">{t('loginMethod')}</span>
-              <select
+              <NativeSelect
                 value={methodIndex}
                 onChange={(e) => onMethodPick(Number(e.target.value))}
                 className={FIELD_CLASS}
@@ -171,7 +171,7 @@ export function PluginAuthRow({
                     {t('methodOption', { label: m.label, type: m.type })}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </label>
           ) : (
             <span className="text-muted-foreground">
@@ -183,7 +183,7 @@ export function PluginAuthRow({
             <label key={prompt.key} className="flex flex-col gap-1">
               <span className="text-muted-foreground">{prompt.message}</span>
               {prompt.type === 'select' && prompt.options ? (
-                <select
+                <NativeSelect
                   value={methodInputs[prompt.key] ?? ''}
                   onChange={(e) => onInput(prompt.key, e.target.value)}
                   className={`min-w-[160px] ${FIELD_CLASS}`}
@@ -194,7 +194,7 @@ export function PluginAuthRow({
                       {opt.label}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
               ) : (
                 <input
                   type={prompt.type === 'password' ? 'password' : 'text'}

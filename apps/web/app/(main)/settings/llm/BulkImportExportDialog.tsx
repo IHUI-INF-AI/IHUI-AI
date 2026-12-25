@@ -32,6 +32,7 @@ import {
   TabsContent,
   TabsList,
   TabsTrigger,
+  Textarea,
 } from '@ihui/ui-react'
 
 import { createProviderV2, createModelV2 } from './helpers-v2'
@@ -357,7 +358,7 @@ export function BulkImportExportDialog({ open, onClose }: Props) {
                   }}
                 />
               </div>
-              <textarea
+              <Textarea
                 id="importText"
                 value={importText}
                 onChange={(e) => setImportText(e.target.value)}

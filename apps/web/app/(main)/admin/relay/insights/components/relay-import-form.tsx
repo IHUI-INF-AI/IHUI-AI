@@ -7,7 +7,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Loader2, PlusCircle, Search } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
-import { Button, Input, Label } from '@ihui/ui-react'
+import { Button, Input, Label, Textarea } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 import { RelayImportCommitView, RelayImportPreview } from './relay-import-preview'
@@ -88,10 +88,8 @@ export function RelayImportForm({ initialLink = '', onConsumeInitialLink }: Prop
   return (
     <div className="space-y-2.5" data-testid="relay-import-form">
       <div className="space-y-1">
-        <Label htmlFor="relay-import-link">
-          {t('linkLabel')}
-        </Label>
-        <textarea
+        <Label htmlFor="relay-import-link">{t('linkLabel')}</Label>
+        <Textarea
           id="relay-import-link"
           value={link}
           onChange={(e) => {
@@ -138,18 +136,14 @@ export function RelayImportForm({ initialLink = '', onConsumeInitialLink }: Prop
           )}
           {t('confirmAdd')}
         </Button>
-        <span className="text-label text-muted-foreground">
-          {t('hint')}
-        </span>
+        <span className="text-label text-muted-foreground">{t('hint')}</span>
       </div>
 
       {preview ? (
         <div className="space-y-2">
           <RelayImportPreview preview={preview} />
           {preview.needsKey ? (
-            <p className="text-label text-amber-600 dark:text-amber-400">
-              {t('needsKeyWarning')}
-            </p>
+            <p className="text-label text-amber-600 dark:text-amber-400">{t('needsKeyWarning')}</p>
           ) : null}
         </div>
       ) : null}

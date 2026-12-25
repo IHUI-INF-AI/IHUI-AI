@@ -11,7 +11,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Loader2, Save } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle, NativeSelect } from '@ihui/ui-react'
 import { updateHealthProfile } from '@ihui/api-client'
 import { bmiCategory, computeBmi, type HealthProfile, type HealthRecord } from '@ihui/shared/health'
 
@@ -108,7 +108,7 @@ export function ProfileForm({ profile, records, onSaved }: ProfileFormProps) {
           </label>
           <label className="space-y-1 text-[11px] text-muted-foreground">
             <span>{t('profileSex')}</span>
-            <select
+            <NativeSelect
               className={FIELD_CLASS}
               value={form.sex ?? ''}
               onChange={(e) => set('sex', (e.target.value || null) as HealthProfile['sex'])}
@@ -117,7 +117,7 @@ export function ProfileForm({ profile, records, onSaved }: ProfileFormProps) {
               <option value="male">{t('sexMale')}</option>
               <option value="female">{t('sexFemale')}</option>
               <option value="other">{t('sexOther')}</option>
-            </select>
+            </NativeSelect>
           </label>
           <label className="space-y-1 text-[11px] text-muted-foreground">
             <span>{t('profileBloodType')}</span>

@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Loader2, Plus, Save, Trash2 } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
-import { Button, Input, Label } from '@ihui/ui-react'
+import { Button, Input, Label, Textarea } from '@ihui/ui-react'
 import {
   LIBRARY_QUERY_KEY,
   libraryRequest,
@@ -85,9 +85,7 @@ export function AgentLibraryInstructions({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="text-body font-medium">{t('title')}</h3>
-          <p className="text-label text-muted-foreground">
-            {t('desc')}
-          </p>
+          <p className="text-label text-muted-foreground">{t('desc')}</p>
         </div>
         <div className="flex items-center gap-2">
           <Button size="sm" variant="outline" onClick={addSet} type="button">
@@ -107,7 +105,7 @@ export function AgentLibraryInstructions({
 
       <div className="space-y-1.5">
         <Label htmlFor="lib-shared-instructions">{t('sharedLabel')}</Label>
-        <textarea
+        <Textarea
           id="lib-shared-instructions"
           value={shared}
           onChange={(e) => setShared(e.target.value)}
@@ -147,7 +145,7 @@ export function AgentLibraryInstructions({
                   <Trash2 className="h-4 w-4" aria-hidden />
                 </Button>
               </div>
-              <textarea
+              <Textarea
                 aria-label={t('setTextAria', { id: s.id })}
                 value={s.text}
                 onChange={(e) => patchSet(idx, { text: e.target.value })}
