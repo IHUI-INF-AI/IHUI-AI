@@ -13114,6 +13114,30 @@
       "displayNamePlaceholder": "管理面/目錄回顯名稱",
       "cancel": "取消",
       "save": "儲存"
+    },
+    "layout": {
+      "verifying": "正在驗證管理員權限…",
+      "titleWithModule": "{label} · 管理後台 | IHUI AI",
+      "baseTitle": "管理後台 | IHUI AI",
+      "moduleAgents": "智慧體管理",
+      "moduleUsers": "使用者管理",
+      "moduleModels": "模型管理",
+      "moduleFinance": "財務管理",
+      "moduleFinAccounting": "財務核算",
+      "moduleEdu": "教務管理",
+      "moduleHr": "人事管理",
+      "moduleRelay": "閘道營運",
+      "moduleGen": "生成器",
+      "moduleGenApps": "生成應用",
+      "moduleGenUi": "介面生成",
+      "moduleMonitor": "監控",
+      "moduleLogs": "日誌",
+      "moduleSettings": "系統設定",
+      "moduleTheme": "主題設定",
+      "moduleWorkflows": "工作流",
+      "moduleSensitiveWord": "敏感詞",
+      "moduleTags": "標籤",
+      "moduleSkills": "技能"
     }
   },
   "connectors": {

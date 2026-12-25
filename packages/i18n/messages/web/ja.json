@@ -13144,6 +13144,30 @@
       "displayNamePlaceholder": "管理画面・カタログに表示される名前",
       "cancel": "キャンセル",
       "save": "保存"
+    },
+    "layout": {
+      "verifying": "管理者権限を確認しています…",
+      "titleWithModule": "{label} · 管理画面 | IHUI AI",
+      "baseTitle": "管理画面 | IHUI AI",
+      "moduleAgents": "エージェント管理",
+      "moduleUsers": "ユーザー管理",
+      "moduleModels": "モデル管理",
+      "moduleFinance": "財務管理",
+      "moduleFinAccounting": "財務会計",
+      "moduleEdu": "教務管理",
+      "moduleHr": "人事管理",
+      "moduleRelay": "ゲートウェイ運用",
+      "moduleGen": "ジェネレーター",
+      "moduleGenApps": "生成アプリ",
+      "moduleGenUi": "UI 生成",
+      "moduleMonitor": "モニタリング",
+      "moduleLogs": "ログ",
+      "moduleSettings": "システム設定",
+      "moduleTheme": "テーマ設定",
+      "moduleWorkflows": "ワークフロー",
+      "moduleSensitiveWord": "センシティブワード",
+      "moduleTags": "タグ",
+      "moduleSkills": "スキル"
     }
   },
   "connectors": {
