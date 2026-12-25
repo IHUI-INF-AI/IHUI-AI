@@ -12,6 +12,7 @@
  * 用法:
  *   node scripts/upload-miniapp.mjs --version 0.0.5 --desc "发版说明"
  *   node scripts/upload-miniapp.mjs --key D:\keys\private.wx27028e276ffdbc5d.key --robot 1
+ *   node scripts/upload-miniapp.mjs --preview --qr-out miniapp-preview.png --page pages/index/index
  *
  * 前置:
  *   1. 已构建产物: pnpm --filter @ihui/miniapp-taro build:weapp  → apps/miniapp-taro/dist/
@@ -33,57 +34,8 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const APP_DIR = join(ROOT, 'apps', 'miniapp-taro')
 const PROJECT_CONFIG = join(APP_DIR, 'project.config.json')
 const DIST_DIR = join(APP_DIR, 'dist')
-// 微信上传接口白名单按 IPv4 配置；但本机开着 TUN 代理时，系统 DNS 给微信域名
-// 返回 fake-ip，代理内核会自行按域名重解析并优先走 IPv6，出口变成宽带 IPv6，
-// 触发 -10008 invalid ip。这里对微信域名用公网 DoH 取真实 A 记录并把真实 IPv4
-// 交给 Node 直连，TUN 看到的是真实 IPv4 目的地，代理内核便只走 IPv4 出口。
-const ipv4FirstRequire = createRequire(import.meta.url)
-const dnsModule = ipv4FirstRequire('node:dns')
-const netModule = ipv4FirstRequire('node:net')
-dnsModule.setDefaultResultOrder('ipv4first')
-netModule.setDefaultAutoSelectFamily(false)
-const originalDnsLookup = dnsModule.lookup
-const wechatIPv4Cache = new Map()
-const WECHAT_HOST_RE = /(^|\.)(servicewechat\.com|weixin\.qq\.com|qq\.com)$/i
-function resolveWechatRealIPv4(hostname) {
-  const key = hostname.toLowerCase()
-  if (!wechatIPv4Cache.has(key)) {
-    wechatIPv4Cache.set(
-      key,
-      fetch(`https://dns.alidns.com/resolve?name=${encodeURIComponent(key)}&type=A`, {
-        headers: { accept: 'application/dns-json' },
-        signal: AbortSignal.timeout(8000),
-      })
-        .then((res) => (res.ok ? res.json() : { Answer: [] }))
-        .then((json) => [
-          ...new Set(
-            (json.Answer || [])
-              .filter((a) => a.type === 1 && /^\d{1,3}(?:\.\d{1,3}){3}$/.test(String(a.data)))
-              .map((a) => String(a.data)),
-          ),
-        ])
-        .catch(() => []),
-    )
-  }
-  return wechatIPv4Cache.get(key)
-}
-dnsModule.lookup = function lookupWeChatIPv4(hostname, options, callback) {
-  if (typeof options === 'function') { callback = options; options = {} }
-  const opts = typeof options === 'number' ? { family: options } : { ...(options || {}) }
-  if (typeof hostname === 'string' && WECHAT_HOST_RE.test(hostname)) {
-    resolveWechatRealIPv4(hostname).then((ips) => {
-      if (!ips.length) {
-        originalDnsLookup.call(dnsModule, hostname, { ...opts, family: 4 }, callback)
-        return
-      }
-      const list = ips.map((address) => ({ address, family: 4 }))
-      if (opts.all) callback(null, list)
-      else callback(null, list[0].address, 4)
-    })
-    return
-  }
-  return originalDnsLookup.call(dnsModule, hostname, opts, callback)
-}
+// 微信上传/预览接口白名单按 IPv4 配置；本机 TUN 代理下由 legacy-uuid-v4.cjs
+// 对微信域名走公网 DoH 取真实 IPv4（唯一实现，主进程与子进程共用）。
 
 // summer-compiler 默认 10 分钟自毁；本项目 10MB/2500+ 文件在高负载构建机上
 // 会超过该阈值，显式放宽到 30 分钟，避免编译完成前子进程被自杀。
@@ -158,7 +110,6 @@ function parseArgs(argv) {
   return out
 }
 
-
 const args = parseArgs(process.argv.slice(2))
 
 // 默认直接在 apps/miniapp-taro 上传；`--project` 可指向只含
@@ -223,7 +174,8 @@ try {
       // pnpm 提升目录下 Babel 7.29 的 helper 会解析到 lru-cache@11 的命名导出对象；
       // 该 helper 仍按 v5 语义 new 构造函数，这里回退到同名 LRUCache 类。
       const loaded = originalLoad.call(this, request, parent, isMain)
-      if (typeof loaded !== 'function' && loaded && typeof loaded.LRUCache === 'function') return loaded.LRUCache
+      if (typeof loaded !== 'function' && loaded && typeof loaded.LRUCache === 'function')
+        return loaded.LRUCache
       return loaded
     }
     return originalLoad.call(this, request, parent, isMain)
@@ -254,13 +206,31 @@ try {
       const distRoot = process.env.IHUI_MINI_DIST
       const archiveKeys = Object.keys(fixed)
       const indexKey = archiveKeys.find((k) => k.replace(/^\//, '') === 'pages/index/index.js')
-      console.error('[archive-summary]', JSON.stringify({ total: archiveKeys.length, js: archiveKeys.filter((k) => k.endsWith('.js')).length, indexKey: indexKey || null, indexType: indexKey ? typeof fixed[indexKey] : null, sampleJs: archiveKeys.filter((k) => k.endsWith('.js')).slice(0, 8) }))
+      console.error(
+        '[archive-summary]',
+        JSON.stringify({
+          total: archiveKeys.length,
+          js: archiveKeys.filter((k) => k.endsWith('.js')).length,
+          indexKey: indexKey || null,
+          indexType: indexKey ? typeof fixed[indexKey] : null,
+          sampleJs: archiveKeys.filter((k) => k.endsWith('.js')).slice(0, 8),
+        }),
+      )
       for (const [key, value] of Object.entries(fixed)) {
         if (typeof value === 'string' || Buffer.isBuffer(value)) continue
         const cleanKey = key.replace(/^[/\\]+/, '')
         const candidate = distRoot ? join(distRoot, ...cleanKey.split('/')) : ''
         const exists = Boolean(candidate && existsSync(candidate) && statSync(candidate).isFile())
-        console.error('[pack-fallback]', JSON.stringify({ key, type: typeof value, ctor: value && value.constructor ? value.constructor.name : '', dist: exists, size: exists ? statSync(candidate).size : 0 }))
+        console.error(
+          '[pack-fallback]',
+          JSON.stringify({
+            key,
+            type: typeof value,
+            ctor: value && value.constructor ? value.constructor.name : '',
+            dist: exists,
+            size: exists ? statSync(candidate).size : 0,
+          }),
+        )
         if (exists) fixed[key] = readFileSync(candidate)
       }
       return origPack(fixed)
@@ -269,7 +239,10 @@ try {
     packMod.pack = wrappedPack
   }
 } catch (packWrapError) {
-  console.error('[pack-fallback] wrap failed:', packWrapError instanceof Error ? packWrapError.message : String(packWrapError))
+  console.error(
+    '[pack-fallback] wrap failed:',
+    packWrapError instanceof Error ? packWrapError.message : String(packWrapError),
+  )
 }
 
 const now = new Date()
@@ -292,9 +265,15 @@ function readMarketingVersion() {
   }
 }
 
-const version = args.version || process.env.MINIAPP_VERSION || readMarketingVersion() || `0.0.${stamp}`
+const version =
+  args.version || process.env.MINIAPP_VERSION || readMarketingVersion() || `0.0.${stamp}`
 const desc = args.desc || `IHUI-AI 小程序 ${version}`
 const robot = Number(args.robot || 1)
+const previewMode = Boolean(args.preview)
+const previewPage = String(args.page || 'pages/index/index')
+const previewQrOut = args['qr-out']
+  ? resolve(String(args['qr-out']))
+  : join(ROOT, 'miniapp-preview.png')
 
 console.log(`→ appid    : ${appid}`)
 console.log(`→ 工程目录 : ${projectDir}`)
@@ -302,6 +281,11 @@ console.log(`→ 产物目录 : ${DIST_DIR}`)
 console.log(`→ 版本     : ${version}`)
 console.log(`→ 描述     : ${desc}`)
 console.log(`→ robot    : ${robot}`)
+if (previewMode) {
+  console.log(`→ 模式     : 真机预览`)
+  console.log(`→ 页面     : ${previewPage}`)
+  console.log(`→ 二维码   : ${previewQrOut}`)
+}
 
 const project = new ci.Project({
   appid,
@@ -312,20 +296,38 @@ const project = new ci.Project({
 })
 
 try {
-  await ci.upload({
-    project,
-    version,
-    desc,
-    robot,
-    setting: { es6: true, minify: true, minifyJS: false, autoPrefixWXSS: true },
-    onProgressUpdate: (t) => {
-      if (t && typeof t === 'object' && '_msg' in t) console.log(`  ${t._msg}`)
-    },
-  })
-  console.log('✅ 上传成功,请到 微信公众平台 → 版本管理 提交审核')
+  if (previewMode) {
+    await ci.preview({
+      project,
+      desc,
+      robot,
+      setting: { es6: true, minify: true, minifyJS: false, autoPrefixWXSS: true },
+      qrcodeFormat: 'image',
+      qrcodeOutputDest: previewQrOut,
+      pagePath: previewPage,
+      onProgressUpdate: (t) => {
+        if (t && typeof t === 'object' && '_msg' in t) console.log(`  ${t._msg}`)
+      },
+    })
+    console.log(`✅ 预览二维码已生成: ${previewQrOut}`)
+  } else {
+    await ci.upload({
+      project,
+      version,
+      desc,
+      robot,
+      setting: { es6: true, minify: true, minifyJS: false, autoPrefixWXSS: true },
+      onProgressUpdate: (t) => {
+        if (t && typeof t === 'object' && '_msg' in t) console.log(`  ${t._msg}`)
+      },
+    })
+    console.log('✅ 上传成功,请到 微信公众平台 → 版本管理 提交审核')
+  }
 } catch (err) {
-  console.error('❌ 上传失败:', err instanceof Error ? err.message : err)
+  console.error(
+    previewMode ? '❌ 预览生成失败:' : '❌ 上传失败:',
+    err instanceof Error ? err.message : err,
+  )
   process.exit(1)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
