@@ -7,6 +7,7 @@
 import { useTranslations } from 'next-intl'
 import { NativeSelect } from '@ihui/ui-react'
 import { findNewsTopic, NEWS_TOPIC_GROUPS } from '@ihui/shared/news'
+import { formatUnreadBadgeText } from '@ihui/shared/ui/unread-badge-spec'
 import { cn } from '@/lib/utils'
 
 export type NewsDeskView = 'feed' | 'favorites'
@@ -86,7 +87,7 @@ export function NewsFeedToolbar({
               )}
             >
               {t('onlyUnread')}
-              {unreadCount > 0 ? ` ${unreadCount}` : ''}
+              {unreadCount > 0 ? ` ${formatUnreadBadgeText(unreadCount)}` : ''}
             </button>
           )}
           <div
