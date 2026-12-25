@@ -15,12 +15,14 @@ import { describe, expect, it } from 'vitest'
 import { inferPointsMultiplierFromRules } from '@ihui/shared'
 import {
   buildPointsMultiplierOverrideMap,
+  buildTokenCostPer1kMap,
   findPointsMultiplierGroupMembers,
   inferPointsMultiplier,
   isProviderScopedPointsMultiplierProvider,
   lookupPointsMultiplierForProvider,
   lookupPointsMultiplierOverride,
   lookupProviderPointsMultiplierOverride,
+  lookupTokenCostPer1kFromMap,
   normalizePointsModelId,
   parsePointsMultiplierOverride,
   resolvePointsMultiplierWithOverride,
@@ -443,4 +445,27 @@ describe('points multiplier 委托一致性(收敛到共享规则源)', () => {
     }
   })
 })
+describe('token 活动保底成本按渠道隔离', () => {
+  const map = buildTokenCostPer1kMap([
+    { providerCode: 'codearts', modelId: 'kimi-k3.1-pro', costInput: 1.872, costOutput: 9.36 },
+    { providerCode: 'trae', modelId: 'kimi-k3.1-pro', costInput: 1.3, costOutput: 6.8 },
+    { providerCode: 'swiftapi', modelId: 'kimi-k3.1-pro', costInput: 0.1872, costOutput: 0.936 },
+  ])
+
+  it('同名模型按各自渠道取成本，不跨渠道取最高', () => {
+    expect(lookupTokenCostPer1kFromMap(map, 'kimi-k3.1-pro', null, 'trae')).toBe(6.8)
+    expect(lookupTokenCostPer1kFromMap(map, 'kimi-k3.1-pro', null, 'swiftapi')).toBe(0.936)
+    expect(lookupTokenCostPer1kFromMap(map, 'kimi-k3.1-pro', null, 'codearts')).toBe(9.36)
+  })
+
+  it('渠道缺成本时返回 null，不借别家高价压低折扣', () => {
+    expect(lookupTokenCostPer1kFromMap(map, 'kimi-k3.1-pro', null, 'workbuddy')).toBeNull()
+  })
+
+  it('无渠道上下文时才回落全局兜底', () => {
+    expect(lookupTokenCostPer1kFromMap(map, 'kimi-k3.1-pro')).toBe(9.36)
+    expect(lookupTokenCostPer1kFromMap(map, 'unknown-model')).toBeNull()
+  })
+})
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

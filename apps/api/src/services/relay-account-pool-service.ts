@@ -2997,7 +2997,7 @@ export async function listUserPoolModels(
           return applyPromotionToMultiplier(
             base,
             promo?.discountMultiplier,
-            lookupTokenCostPer1k(tokenCostPer1k, preset.id, preset.name),
+            lookupTokenCostPer1k(tokenCostPer1k, preset.id, preset.name, code),
           )
         })(),
         ...(preset.contextLength ? { contextLength: preset.contextLength } : {}),
@@ -3052,7 +3052,7 @@ export async function listUserPoolModels(
           return applyPromotionToMultiplier(
             base,
             promo?.discountMultiplier,
-            lookupTokenCostPer1k(tokenCostPer1k, id, upstreamId),
+            lookupTokenCostPer1k(tokenCostPer1k, id, upstreamId, code),
           )
         })(),
         ...(bareMeta?.contextLength !== undefined ? { contextLength: bareMeta.contextLength } : {}),
