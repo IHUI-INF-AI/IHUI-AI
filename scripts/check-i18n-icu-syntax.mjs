@@ -22,6 +22,30 @@ import { VALID_TARGETS, loadTargetMessages } from './lib/i18n-sync-core.mjs'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const BASELINE_REL = 'scripts/data/i18n-icu-syntax-baseline.json'
 
+// 原生端 @ihui/i18n loader 同时支持 {{name}} 与 {name} 插值，校验前把简单 mustache 归一成 ICU 单花括号。
+const MUSTACHE_NORMALIZED_TARGETS = new Set([
+  'api',
+  'cli',
+  'extension',
+  'miniapp-taro',
+  'mobile-rn',
+])
+// Web 端经 next-intl 走标准 ICU；仅监控面板图例是 translateRuntime 取出的原始模板，
+// 由 panel-render 再替换 {{var}}，因此只豁免该前缀，普通 web 双花括号仍按语法错误拦截。
+const RAW_MUSTACHE_KEY_PREFIXES = ['admin.monitorPanels.labels.']
+const SIMPLE_MUSTACHE_RE = /\{\{(\w+)\}\}/g
+
+function normalizeMustachePlaceholders(text) {
+  return text.replace(SIMPLE_MUSTACHE_RE, '{$1}')
+}
+
+function allowsMustacheTemplate(target, key) {
+  return (
+    MUSTACHE_NORMALIZED_TARGETS.has(target) ||
+    RAW_MUSTACHE_KEY_PREFIXES.some((prefix) => key.startsWith(prefix))
+  )
+}
+
 function parseArgs(argv) {
   const out = {
     target: 'all',
@@ -147,8 +171,11 @@ export async function collectIcuErrors({
         for (const [leafKey, text] of expandStringLeaves(key, value)) {
           if (!text.includes('{') && !text.includes('}')) continue
           scanned++
+          const parseText = allowsMustacheTemplate(t, leafKey)
+            ? normalizeMustachePlaceholders(text)
+            : text
           try {
-            new IntlMessageFormat(text, locale)
+            new IntlMessageFormat(parseText, locale)
           } catch (e) {
             errors.push({
               id: `${t}/${locale}/${leafKey}`,

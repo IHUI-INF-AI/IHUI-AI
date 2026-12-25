@@ -13368,7 +13368,7 @@
       "viewFullPrompt": "View full prompt ({count} chars)",
       "outputHint": "Parses a raw JSON, a ```json code block, or text with explanation around it",
       "outputLabel": "Model output",
-      "outputPlaceholder": "Paste the full model response here, e.g. {\"version\":\"1.0\", ...}",
+      "outputPlaceholder": "Paste the full model response here, e.g. '{'\"version\":\"1.0\", ...'}'",
       "parseBtn": "Parse and validate",
       "repairCopied": "Repair prompt copied; send it back to the model together with the original requirement.",
       "copyRepairBtn": "Copy repair prompt",
@@ -15796,7 +15796,7 @@
         },
         "discount": {
           "active": "Off-peak discount in progress",
-          "upcoming": "Off-peak discount starts in {{time}}"
+          "upcoming": "Off-peak discount starts in {time}"
         },
         "duration": {
           "hour": "h",
@@ -20665,12 +20665,12 @@
     "issueUnbindFailed": "Failed to unbind issue",
     "selectionAnnotations": {
       "hoverHint": "Hover to view annotations",
-      "selectedText": "{{index}}. Selected text",
+      "selectedText": "{index}. Selected text",
       "noComment": "No comment yet",
       "commentPlaceholder": "Add an optional comment…",
       "commentAriaLabel": "Selection annotation comment",
       "addComment": "Add comment",
-      "removeOne": "Remove annotation {{index}}",
+      "removeOne": "Remove annotation {index}",
       "removeAll": "Remove all selection annotations",
       "add": "Annotate"
     },
@@ -21775,7 +21775,7 @@
       "triggerValueCustom": "Custom",
       "clearParam": "Reset {name}",
       "useModelDefault": "Use model default",
-      "triggerActive": "Sampling · {{count}} overrides",
+      "triggerActive": "Sampling · {count} overrides",
       "triggerAria": "Open sampling parameters",
       "personalityCustom": "Custom"
     },
@@ -26785,7 +26785,7 @@
     "fieldNotifyMessage": "Message template",
     "notifyMessageHint": "Supports the {event} {tool} {args} variables",
     "notifyWebhookUrlHint": "When Webhook is selected, a notification is sent to this URL (shared with the Webhook action)",
-    "notifyMessagePlaceholder": "{{event}} triggered",
+    "notifyMessagePlaceholder": "{event} triggered",
     "fieldLogMessage": "Log message template",
     "logMessageHint": "Supports the {event} {tool} {args} variables and writes to the system log",
     "channel": {

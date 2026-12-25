@@ -361,6 +361,48 @@ test('ICU 语法校验：可注入解析器、基线差分只拦新增并统计�
   }
 })
 
+test('ICU 语法校验：原生端 mustache 归一，web 仅监控原始模板豁免，普通双花括号仍判错', async () => {
+  const root = mkScratch('ihui-i18n-icu-mustache-')
+  try {
+    const locales = ['zh-CN', 'en', 'ja', 'ko', 'zh-TW']
+    for (const lang of locales) {
+      writeMsg(root, 'mobile-rn', lang, {
+        raw: 'Hi {{name}}',
+        broken: 'Bad {name',
+      })
+    }
+    for (const lang of locales) {
+      writeMsg(root, 'web', lang, {
+        admin: { monitorPanels: { labels: { labc: '{{volume}} 读' } } },
+        normal: 'Hi {{name}}',
+      })
+    }
+    const fakeCtor = class {
+      constructor(value) {
+        if (value.includes('{{')) throw new Error('MUSTACHE')
+        if (value.includes('{name') && !value.includes('}')) throw new Error('UNCLOSED_BRACE')
+      }
+    }
+    const sortedLocales = ['en', 'ja', 'ko', 'zh-CN', 'zh-TW']
+    const native = await collectIcuErrors({
+      root,
+      target: 'mobile-rn',
+      IntlMessageFormat: fakeCtor,
+    })
+    assert.deepEqual(
+      native.errors.map((e) => e.id),
+      sortedLocales.map((lang) => `mobile-rn/${lang}/broken`),
+    )
+    const web = await collectIcuErrors({ root, target: 'web', IntlMessageFormat: fakeCtor })
+    assert.deepEqual(
+      web.errors.map((e) => e.id),
+      sortedLocales.map((lang) => `web/${lang}/normal`),
+    )
+  } finally {
+    rmScratch(root)
+  }
+})
+
 test('loadAllMessages 读取全部端，缺失文件不崩溃', () => {
   const root = mkScratch('ihui-i18n-load-')
   try {

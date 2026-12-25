@@ -1036,9 +1036,9 @@
     },
     "terminal": {
       "waitingInput": "Waiting for your input",
-      "promptLabel": "Command prompt: {{prompt}}",
+      "promptLabel": "Command prompt: {prompt}",
       "submit": "Send",
-      "timeoutNoInput": "No input received within {{seconds}} seconds",
+      "timeoutNoInput": "No input received within {seconds} seconds",
       "mobileUnsupported": "This command needs keyboard input. Mobile can't answer it - handle it on desktop or stop this run."
     },
     "compactionNotice": "Context auto-compacted: {before} → {after} ({removed} messages removed)",
@@ -3563,8 +3563,7 @@
         "empty": "No unsubscribes yet",
         "restoreAction": "Restore"
       }
-    }
-,
+    },
     "adminDataMonitor": {
       "hotPagesTop5": "Top 5 pages"
     }

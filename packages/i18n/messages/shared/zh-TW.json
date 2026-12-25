@@ -1036,9 +1036,9 @@
     },
     "terminal": {
       "waitingInput": "等待你的輸入",
-      "promptLabel": "命令提示：{{prompt}}",
+      "promptLabel": "命令提示：{prompt}",
       "submit": "傳送",
-      "timeoutNoInput": "{{seconds}} 秒內未收到輸入",
+      "timeoutNoInput": "{seconds} 秒內未收到輸入",
       "mobileUnsupported": "此命令需要鍵盤輸入，手機端暫不能代答，請在桌面端處理或停止本次執行"
     },
     "compactionNotice": "上下文已自動壓縮:{before} → {after}(移除 {removed} 條歷史)",
@@ -3563,8 +3563,7 @@
         "empty": "暫無退訂記錄",
         "restoreAction": "恢復"
       }
-    }
-,
+    },
     "adminDataMonitor": {
       "hotPagesTop5": "熱門頁面 Top 5"
     }
