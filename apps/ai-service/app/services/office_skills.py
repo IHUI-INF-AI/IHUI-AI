@@ -7724,6 +7724,39 @@ def _pptx_shape_geometry(shape: Any) -> dict[str, float]:
     return geometry
 
 
+def _pptx_is_line_chart_type(chart_type: Any) -> bool:
+    from pptx.enum.chart import XL_CHART_TYPE
+
+    line_types = set()
+    for name in ("LINE", "LINE_MARKERS", "LINE_STACKED", "LINE_STACKED_100"):
+        value = getattr(XL_CHART_TYPE, name, None)
+        if value is not None:
+            line_types.add(value)
+    return chart_type in line_types
+
+
+def _pptx_series_color(series: Any, is_line: bool) -> str:
+    from pptx.enum.dml import MSO_FILL
+
+    try:
+        chart_format = series.format
+        if is_line:
+            try:
+                rgb = chart_format.line.color.rgb
+            except Exception:  # noqa: BLE001 - 未设置颜色时抛 AttributeError
+                return ""
+            return str(rgb).upper() if rgb is not None else ""
+        if chart_format.fill.type != MSO_FILL.SOLID:
+            return ""
+        try:
+            rgb = chart_format.fill.fore_color.rgb
+        except Exception:  # noqa: BLE001
+            return ""
+        return str(rgb).upper() if rgb is not None else ""
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 def _pptx_axis_title(chart: Any, attr: str) -> str:
     try:
         axis = getattr(chart, attr)
@@ -7843,7 +7876,15 @@ def _ppt_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                                     values_out.append(float(value))
                                 except (TypeError, ValueError, OverflowError):
                                     values_out.append(_as_text(value))
-                            series_out.append({"name": _as_text(series.name), "values": values_out})
+                            series_out.append(
+                                {
+                                    "name": _as_text(series.name),
+                                    "values": values_out,
+                                    "color": _pptx_series_color(
+                                        series, _pptx_is_line_chart_type(chart.chart_type)
+                                    ),
+                                }
+                            )
                     item["categories"] = categories
                     item["series"] = series_out
                 except Exception:  # noqa: BLE001
@@ -9715,6 +9756,72 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     labels.show_value = True
                 if position_key:
                     labels.position = position_map[position_key]
+        elif op == "set_chart_series_color":
+            from pptx.dml.color import RGBColor
+
+            slide, err = slide_at(raw_op.get("slide"), op_index)
+            if err:
+                return err
+            shape, err = pptx_chart_shape_at(slide, raw_op.get("shape"), op_index)
+            if err:
+                return err
+            chart = shape.chart
+            if not len(chart.plots):
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 图表没有可设置的数据系列",
+                    operation=op_index,
+                )
+            raw_series_index = raw_op.get("series")
+            if isinstance(raw_series_index, bool) or not isinstance(raw_series_index, int):
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 缺少整数 series",
+                    operation=op_index,
+                )
+            series_index = raw_series_index
+            series_list = list(chart.plots[0].series)
+            if series_index < 0 or series_index >= len(series_list):
+                return _error(
+                    tool,
+                    "INDEX_OUT_OF_RANGE",
+                    f"系列索引 {series_index} 超出范围（当前共 {len(series_list)} 个系列）",
+                    operation=op_index,
+                )
+            if "color" not in raw_op or raw_op.get("color") is None:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 缺少 color（清除可传 none 或空字符串）",
+                    operation=op_index,
+                )
+            raw_color = _as_text(raw_op.get("color")).strip()
+            series = series_list[series_index]
+            is_line = _pptx_is_line_chart_type(chart.chart_type)
+            if raw_color.lower() in {"", "none"}:
+                if is_line:
+                    series.format.line.fill.background()
+                else:
+                    series.format.fill.background()
+            else:
+                color_text = raw_color.lstrip("#").upper()
+                if not re.fullmatch(r"[0-9A-F]{6}", color_text):
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 color 必须是 6 位十六进制颜色",
+                        operation=op_index,
+                    )
+                rgb = RGBColor(
+                    int(color_text[0:2], 16), int(color_text[2:4], 16), int(color_text[4:6], 16)
+                )
+                if is_line:
+                    series.format.line.color.rgb = rgb
+                else:
+                    series.format.fill.solid()
+                    series.format.fill.fore_color.rgb = rgb
         elif op == "add_chart":
             from pptx.chart.data import CategoryChartData
             from pptx.enum.chart import XL_CHART_TYPE
@@ -10738,7 +10845,7 @@ def _ppt_read_tool() -> MCPTool:
         name=PPT_READ_TOOL,
         description=(
             "读取已有 PowerPoint(.pptx)。返回每页 slide 索引、各 shape 的索引/名称/类型/位置宽高（left/top/width/height，英寸）/旋转角度 rotation/文字或表格内容，"
-            "以及备注 notes 与隐藏标记 hidden，并返回幻灯片尺寸 slide_width_in/slide_height_in（英寸）与预设 slide_size_preset（16:9/4:3/custom）。改已有 PPT 前先用它看清 slide 与 shape，再调 ppt_edit。只读，不需要审批。"
+            "以及备注 notes 与隐藏标记 hidden，图表系列返回 name/values/color；并返回幻灯片尺寸 slide_width_in/slide_height_in（英寸）与预设 slide_size_preset（16:9/4:3/custom）。改已有 PPT 前先用它看清 slide 与 shape，再调 ppt_edit。只读，不需要审批。"
         ),
         input_schema={
             "type": "object",
@@ -10770,7 +10877,7 @@ def _ppt_edit_tool() -> MCPTool:
             "add_table（headers/rows 新增原生表格，可设位置/宽高，表头深色加粗）、"
             "add_chart（原生柱状/条形/折线/饼图：chart_type 支持 column/bar/line/pie，categories 1-50 项，series 1-10 组且饼图限单系列，可设 title/legend/left/top/width/height）、"
             "set_chart_data（按 shape 修改图表数据）、set_chart_title（按 shape 改或清标题）、set_chart_legend（显示或隐藏图例，显示时可设 bottom/corner/left/right/top）、"
-            "set_chart_axis_titles（按 shape 设或清 x_title/y_title，空值清除）、set_chart_data_labels（按 shape 开关数据标签 show，可设 show_value/show_series_name/show_category_name/show_percent/show_legend_key 与 position）、"
+            "set_chart_axis_titles（按 shape 设或清 x_title/y_title，空值清除）、set_chart_data_labels（按 shape 开关数据标签 show，可设 show_value/show_series_name/show_category_name/show_percent/show_legend_key 与 position）、set_chart_series_color（按 shape 与 series 0 起序号设置系列颜色，柱/条/饼设置填充色、折线设置线条色，color 为 6 位十六进制，none 或空字符串清除）、"
             "add_image（本地 PNG/JPG 图片，可设位置/宽高/等比适配/alt 替代文字）、"
             "add_slide（title/bullets/notes/to 新增文字页）、duplicate_slide（复制指定页的形状/图片/背景/备注，默认插在原页之后，可用 to 指定最终位置）、delete_slide、move_slide、delete_shape（删除指定形状）、"
             "set_slide_size（调整整份幻灯片尺寸：preset 支持 16:9 或 4:3，或用 width/height 指定英寸 1-60，至少一项）、"
