@@ -13114,6 +13114,30 @@
       "displayNamePlaceholder": "管理面/目录回显名称",
       "cancel": "取消",
       "save": "保存"
+    },
+    "layout": {
+      "verifying": "正在校验管理员权限…",
+      "titleWithModule": "{label} · 管理后台 | IHUI AI",
+      "baseTitle": "管理后台 | IHUI AI",
+      "moduleAgents": "智能体管理",
+      "moduleUsers": "用户管理",
+      "moduleModels": "模型管理",
+      "moduleFinance": "财务管理",
+      "moduleFinAccounting": "财务核算",
+      "moduleEdu": "教务管理",
+      "moduleHr": "人事管理",
+      "moduleRelay": "网关运营",
+      "moduleGen": "生成器",
+      "moduleGenApps": "生成应用",
+      "moduleGenUi": "界面生成",
+      "moduleMonitor": "监控",
+      "moduleLogs": "日志",
+      "moduleSettings": "系统设置",
+      "moduleTheme": "主题设置",
+      "moduleWorkflows": "工作流",
+      "moduleSensitiveWord": "敏感词",
+      "moduleTags": "标签",
+      "moduleSkills": "技能"
     }
   },
   "connectors": {

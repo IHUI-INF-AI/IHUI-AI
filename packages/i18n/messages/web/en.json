@@ -13114,6 +13114,30 @@
       "displayNamePlaceholder": "Name shown in admin console / catalog",
       "cancel": "Cancel",
       "save": "Save"
+    },
+    "layout": {
+      "verifying": "Verifying administrator permissions…",
+      "titleWithModule": "{label} · Admin | IHUI AI",
+      "baseTitle": "Admin | IHUI AI",
+      "moduleAgents": "Agents",
+      "moduleUsers": "Users",
+      "moduleModels": "Models",
+      "moduleFinance": "Finance",
+      "moduleFinAccounting": "Accounting",
+      "moduleEdu": "Academic affairs",
+      "moduleHr": "HR",
+      "moduleRelay": "Gateway ops",
+      "moduleGen": "Generators",
+      "moduleGenApps": "Generated apps",
+      "moduleGenUi": "UI generation",
+      "moduleMonitor": "Monitoring",
+      "moduleLogs": "Logs",
+      "moduleSettings": "System settings",
+      "moduleTheme": "Theme settings",
+      "moduleWorkflows": "Workflows",
+      "moduleSensitiveWord": "Sensitive words",
+      "moduleTags": "Tags",
+      "moduleSkills": "Skills"
     }
   },
   "connectors": {
