@@ -4006,6 +4006,7 @@
 - **验证读数**：`relay-magpie-artifacts-endpoints.test.ts` 6/6 通过；隔离 TypeScript `[api] TOTAL_DIAGS 55 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有 `matchEndpointPath`/端点声明校验、`invokeArtifactEndpoint` 单一执行入口和本地/分享/MCP 三条调用链；未新增接口或第二套端点执行器。
 - **边界说明**：只校验 `application/json` 与 `application/*+json` 的 `requestBody` schema，表单/二进制请求体不按 JSON schema 校验；外部 `$ref`、`format` 语义校验（如邮箱格式）与循环 `$ref` 不做拒绝；未做真实浏览器页面调用验收，生产独立服务器尚未部署本批。
+
 ### 第 526 批（2026-12-25）：通话 WebSocket 管线 `/a/{ref}/_api/call/ws` 与页面外壳接入
 
 - **缺口与目标**：上游通话页面的语音走一条 WebSocket 管线（麦克风 PCM 字节流上行、语音活动切句、识别后进入制品模型回合、回复文本与音频回推、可打断/持麦/收麦/类型输入）；本仓此前只有 HTTP 回合接口，页面外壳靠 MediaRecorder 加轮询式 HTTP 听写，缺少长连接实时管线。
@@ -4105,6 +4106,7 @@
 - **验证读数**：`relay-magpie-artifacts-runtime.test.ts` 12/12 通过；`relay-magpie-artifacts-uicontrol.test.ts` 3/3 通过；`relay-magpie-artifacts-share-live.test.ts` 14/14 通过；`relay-magpie-artifacts-share.test.ts` 11/11 通过；`relay-magpie-artifacts-share-shell.test.ts` 1/1 通过；Prettier 通过。
 - **复用说明**：复用既有分享运行令牌校验、`assertLiveShareAccess`/`shareAclRole`/`shareRuntimeViewerId`、分享访问申请与 ACL 数据结构、运行时 `fetch` 与冻结 profile 形态，未新增第二套分享用户存储或第二套权限判断。
 - **边界说明**：自托管没有上游的全局用户目录，`familiar` 仅按协议接收不改变结果集；店主显示名固定 `Owner`、店主 agent 未作为独立用户；直接邀请的访客若无姓名则返回空姓名；被授权访客的 `guest` 按是否已验证邮箱判定；截至本批只完成本地单元/接口测试，尚未部署生产做真实浏览器验收。
+
 ### 第 534 批（2026-12-25）：`embed.picture()` 懒加载预览与完整 `embed.render()` 句柄
 
 - **缺口与目标**：上游 `embed` 能力除基础 `render` 外，还提供 `embed.picture(el, linkOrId)`：在宿主元素 shadow root 内放一个 `sandbox="allow-scripts"`、`inert`、`pointer-events:none` 的预览 iframe，用 `IntersectionObserver`（`rootMargin:200px`）按可见性挂载/摘除并最多保留 12 个屏外 iframe；同时 `embed.render` 句柄完整支持 `hello → init` 握手、父子 `input`/`takes` 传递、`onMessage` 先到消息缓冲（最多 64 条）、`onKey`、`zooms/zoom/pan/drag` 手势桥接、`chip` 角标、`__frame_embed_status` 状态同步、同 `ref@version` 复用 iframe、以及最多 16 个活跃 iframe 的池化停放（超限置 `fallback/over_cap`）。我们此前 `embedRender` 只有基础挂载、`takes/chip/zooms` 是空桩、没有 `picture`、也没有子页面接收 `init/input/takes` 与上报按键/滚轮。目标是按上游行为补齐整套 embed 协议。
@@ -4120,8 +4122,19 @@
 - **缺口与目标**：上游 `shell.js` 在查看器外壳里内置「Install as app」流程：`location.hash === "#install"` 触发安装询问并清掉 hash；非 pinned 且有 `C.app` 时注册 `C.app + "/app-sw.js"`（scope 剥掉末尾 `_api`），监听 `beforeinstallprompt` 保存事件并在工具栏「更多」按钮前动态插入 `Install app` 按钮；点击安装调用 `e.prompt()` 后事件即作废并移除按钮；`appinstalled` 清理事件、按钮与弹窗；2 秒内没有安装事件就用浏览器/平台对应的安装说明作答；独立窗口模式（`display-mode: standalone` 或 `navigator.standalone`）不显示按钮。我们此前外壳没有 `app` 配置、没有 manifest/图标 link、外壳 CSP 未放行 `manifest-src` 与 `worker-src`、也没有注册 Service Worker 或任何安装入口，PWA 资源只服务原始页面请求。目标是按上游行为把「安装为应用」接进外壳。
 - **实现**：
   - `relay-magpie-artifacts-shell.ts`：`ArtifactShellConfig` 新增可选 `app?: string`；`artifactShellCsp` 增加 `manifest-src 'self'` 与 `worker-src 'self'`；`artifactShellHtml` 在非 pinned 且带 `app` 时于 `<head>` 输出 `<link rel="manifest" href="${app}/app.webmanifest">` 与 `<link rel="icon" type="image/png" sizes="192x192" href="${app}/app-icon-192.png">`；CSS 遮罩与隐藏选择器纳入新增的 `#installDlg`；HTML 末尾新增安装确认弹窗（`installTitle`/`installMsg`/`installCancel`/`installOk`）。`ARTIFACT_SHELL_JS` 新增完整安装区块：解析 `#install` 后 `history.replaceState(null,"",location.pathname+location.search)` 清 hash；检测 `matchMedia("(display-mode: standalone)")`/`navigator.standalone`；非 pinned 且 `S.app` 时注册 `S.app + "/app-sw.js"`（scope 用 `S.app.replace(/_api$/,"")`）；监听 `beforeinstallprompt` 时 `preventDefault()` 保存事件，非独立窗口且尚无按钮时创建 `#installBtn`（文本 `Install app`，title `Install as app`）并插入 `#bar` 中 `#moreBtn` 之前；`#install` 询问在有安装事件时显示 `Install "<title>"?` + Cancel/Install，没有事件则按 UA 区分 Safari（`File › Add to Dock`）/Chrome（地址栏安装图标）/不支持三类提示 + OK；2 秒超时仍待安装则给出说明；点击 Install 或弹窗 Install 调用 `prompt()`，调用前清空事件并移除按钮；`appinstalled` 清事件、移除按钮并关闭弹窗；Esc 可关闭安装弹窗。
-  - `magpie-artifacts-page.ts`：查看器外壳配置在非 pinned 版本追加 `app: \`/a/${ref.id}/_api\``，与既有 PWA 路由 `/a/:ref/_api/app.webmanifest|app-sw.js|app-icon-*.png` 及 `Service-Worker-Allowed` 对齐；pinned 外壳不带 `app`。
+  - `magpie-artifacts-page.ts`：查看器外壳配置在非 pinned 版本追加 `app: \`/a/${ref.id}/_api\``，与既有 PWA 路由 `/a/:ref/_api/app.webmanifest|app-sw.js|app-icon-*.png`及`Service-Worker-Allowed`对齐；pinned 外壳不带`app`。
   - `tests/relay-magpie-artifacts-pwa.test.ts`：新增 1 条用例，覆盖 `artifactShellHtml` 输出 manifest 链接与安装弹窗、pinned 外壳不输出 manifest、外壳脚本含 `beforeinstallprompt`/`appinstalled`/`#install`/`serviceWorker`/`app-sw.js`/`Add to Dock`、`artifactShellCsp` 含 `manifest-src`/`worker-src`；并通过 Fastify 以 `Sec-Fetch-Dest: document` 请求最新版外壳与 pinned 外套，断言响应头 CSP 放行、HTML 含 manifest 链接与弹窗、外壳配置 `app`/`pinned` 正确、pinned 外壳无 manifest 链接。
 - **验证读数**：`relay-magpie-artifacts-pwa.test.ts` 3/3 通过；`relay-magpie-artifacts-shell-tools.test.ts` 3/3 通过；三个改动文件 Prettier 通过。
 - **复用说明**：复用既有 PWA 资源路由与 `injectArtifactPwaHead` 同一套 manifest/图标/Service Worker 产出、既有 `artifactShellHtml` 的 `#bar`/`#moreBtn` 与 `.dlgCard` 弹窗样式、既有外壳 CSP 与配置注入链路，未新增第二套 PWA 资源路由或第二个 Service Worker。
 - **边界说明**：本批只在服务端/单元测试层验证外壳安装协议与配置接线，未在真实浏览器里触发 `beforeinstallprompt` 做安装截图验收，也未部署生产；真实浏览器安装弹窗与独立窗口行为仍需以线上 HTTPS 页面实测为准。
+
+### 第 536 批（2026-12-25）：查看器外壳非阻塞操作弹层（替换原生 `window.prompt` / `window.confirm`）
+
+- **缺口与目标**：上游 `shell.js` 对改名、删除与危险操作使用自定义非阻塞弹层（`openRenamePop`、`confirmPop`、`confirmDeleteArtifact`、`confirmSave`），不调用浏览器原生对话框；我们此前外壳仍用 `window.prompt("Rename artifact",…)` 和 `window.confirm(…)`。原生弹窗会阻塞页面脚本、样式不可控，也无法在异步请求提交中保持界面状态与错误提示。目标是把外壳里的改名与危险确认流程统一迁到非阻塞 `#actionDlg` 弹层。
+- **实现**：
+  - `relay-magpie-artifacts-shell.ts`：新增通用操作弹层 `#actionDlg`（`actionTitle`、`actionMsg`、可选 `actionInput`、`actionCancel`、`actionOk`），补充遮罩/隐藏选择器与输入框、危险按钮样式。新增 `askAction(opts)` / `askConfirm(title,message,ok,onOk,danger)` / `submitAction()` / `closeAction(result)`：支持输入与纯确认两种模式；输入为空时显示 `emptyMessage`（改名为 `Title cannot be empty`）并保留弹层；`onOk` 返回 Promise 时提交中禁用两个按钮，失败则在弹层内显示错误并恢复按钮，成功自动关闭；支持 Enter 提交、Escape 取消、点击遮罩取消，提交中忽略取消/关闭；打开后自动聚焦输入框并全选（纯确认时聚焦确认按钮）。删除操作按钮使用 `danger` 红色样式。
+  - 以下流程不再使用原生对话框，全部改用 `askAction`/`askConfirm`：改名（成功后同步更新 `S.title`、`document.title`、`#title` 与内嵌 `frame.title`）、停止分享、撤销邀请链接、移除某人的直接访问、清理存储（保留 `Clear <what>?` 标题）、删除制品、删除单条评论、删除评论线程。分享、存储与评论操作失败时错误显示在弹层内而不是仅写状态栏。
+  - `tests/relay-magpie-artifacts-shell-tools.test.ts`：新增静态断言（HTML 含 `#actionDlg` 与全部子节点、脚本含 `askAction`/`askConfirm`/`submitAction` 和空标题提示，且不再含 `window.prompt(` 及七处被替换的 `window.confirm` 文案）；新增 1 条行为用例，用模拟 DOM 驱动弹层，验证空输入校验、Enter 提交、异步失败保留弹层并展示错误、提交中禁用按钮与 Escape 不关闭、成功自动关闭、取消/点击遮罩返回 `false`、危险按钮样式与输入框隐藏切换。
+- **验证读数**：`relay-magpie-artifacts-shell-tools.test.ts` 4/4 通过（含新增行为用例）；修改文件 Prettier 通过。
+- **复用说明**：复用既有 `.dlgCard` 弹窗样式、`#dlg`/`#fdlg`/`#installDlg` 同一套遮罩隐藏规则、既有 `api()` 调用与 `setStatus()` 状态提示，以及原有改名/分享/清理/删除操作逻辑，未新增第二套弹窗框架或原生确认封装。
+- **边界说明**：设备权限、评论授权与 Full Computer Access 三处属于授权确认，仍保留 `window.confirm`，不在本批数据操作与危险删除范围内；本批只用模拟 DOM 单测验证弹层行为，未做真实浏览器截图验收，也未部署生产。
