@@ -4519,6 +4519,19 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             )
         return shapes[index], None
 
+    def pptx_inches(raw: Any, field: str, default: float, op_index: int) -> tuple[float | None, dict[str, Any] | None]:
+        if raw is None:
+            return default, None
+        if isinstance(raw, bool):
+            return None, _error(tool, "INVALID_INPUT", f"operations[{op_index}] 的 {field} 必须是数字", operation=op_index)
+        try:
+            value = float(raw)
+        except (TypeError, ValueError):
+            return None, _error(tool, "INVALID_INPUT", f"operations[{op_index}] 的 {field} 必须是数字", operation=op_index)
+        if value != value or value in (float("inf"), float("-inf")):
+            return None, _error(tool, "INVALID_INPUT", f"operations[{op_index}] 的 {field} 必须是有效数字", operation=op_index)
+        return value, None
+
     applied = 0
     for op_index, raw_op in enumerate(raw_operations):
         if not isinstance(raw_op, dict):
@@ -4825,6 +4838,207 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 return err
             element = shape._element
             element.getparent().remove(element)
+        elif op == "add_table":
+            from pptx.dml.color import RGBColor
+            from pptx.util import Inches, Pt
+
+            slide, err = slide_at(raw_op.get("slide"), op_index)
+            if err:
+                return err
+            raw_headers = raw_op.get("headers")
+            raw_rows = raw_op.get("rows")
+            headers_input = [] if raw_headers is None else raw_headers
+            rows_input = [] if raw_rows is None else raw_rows
+            if not isinstance(headers_input, (list, tuple)) or not isinstance(rows_input, (list, tuple)):
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 headers 与 rows 必须是数组",
+                    operation=op_index,
+                )
+
+            def table_cell_text(value: Any) -> str | None:
+                if isinstance(value, (dict, list, tuple, set)):
+                    return None
+                return _as_text(value)
+
+            headers: list[str] = []
+            for value in headers_input:
+                text = table_cell_text(value)
+                if text is None:
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的表格单元格只能是标量", operation=op_index
+                    )
+                headers.append(text)
+            rows: list[list[str]] = []
+            for row_value in rows_input:
+                if not isinstance(row_value, (list, tuple)):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 rows 每行必须是数组", operation=op_index
+                    )
+                converted: list[str] = []
+                for value in row_value:
+                    text = table_cell_text(value)
+                    if text is None:
+                        return _error(
+                            tool, "INVALID_INPUT", f"operations[{op_index}] 的表格单元格只能是标量", operation=op_index
+                        )
+                    converted.append(text)
+                rows.append(converted)
+            if not headers and not rows:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 add_table 至少提供 headers 或 rows", operation=op_index
+                )
+            cols = max([len(headers)] + [len(row) for row in rows] + [1])
+            has_header = bool(headers)
+            n_rows = len(rows) + (1 if has_header else 0)
+            if cols > 12 or n_rows > 30:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 表格最多 30 行、12 列",
+                    operation=op_index,
+                )
+            headers = headers + [""] * (cols - len(headers))
+            rows = [row + [""] * (cols - len(row)) for row in rows]
+            slide_w_in = prs.slide_width / 914400
+            slide_h_in = prs.slide_height / 914400
+            left_in, err = pptx_inches(raw_op.get("left"), "left", 0.6, op_index)
+            if err:
+                return err
+            top_in, err = pptx_inches(raw_op.get("top"), "top", 1.6, op_index)
+            if err:
+                return err
+            width_in, err = pptx_inches(raw_op.get("width"), "width", slide_w_in - 1.2, op_index)
+            if err:
+                return err
+            default_height = min(0.42 * n_rows, slide_h_in - (top_in or 0) - 0.3)
+            height_in, err = pptx_inches(raw_op.get("height"), "height", default_height, op_index)
+            if err:
+                return err
+            if left_in is None or top_in is None or width_in is None or height_in is None:
+                return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 的表格位置尺寸无效", operation=op_index)
+            if left_in < 0 or top_in < 0 or width_in <= 0 or height_in <= 0:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的表格位置不能为负且宽高必须大于 0",
+                    operation=op_index,
+                )
+            if left_in + width_in > slide_w_in + 0.02 or top_in + height_in > slide_h_in + 0.02:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的表格超出页面范围", operation=op_index
+                )
+            table_shape = slide.shapes.add_table(
+                n_rows, cols, Inches(left_in), Inches(top_in), Inches(width_in), Inches(height_in)
+            )
+            table = table_shape.table
+            for c_idx, value in enumerate(headers):
+                table.cell(0, c_idx).text = value
+            for r_idx, row in enumerate(rows, start=1 if has_header else 0):
+                for c_idx, value in enumerate(row):
+                    table.cell(r_idx, c_idx).text = value
+            if has_header:
+                for c_idx in range(cols):
+                    cell = table.cell(0, c_idx)
+                    cell.fill.solid()
+                    cell.fill.fore_color.rgb = RGBColor(0x1F, 0x29, 0x37)
+                    for paragraph in cell.text_frame.paragraphs:
+                        for run in paragraph.runs:
+                            run.font.name = "微软雅黑"
+                            run.font.bold = True
+                            run.font.size = Pt(12)
+                            run.font.color.rgb = RGBColor(0xFF, 0xFF, 0xFF)
+            body_start = 1 if has_header else 0
+            for r_idx in range(body_start, n_rows):
+                for c_idx in range(cols):
+                    cell = table.cell(r_idx, c_idx)
+                    for paragraph in cell.text_frame.paragraphs:
+                        for run in paragraph.runs:
+                            run.font.name = "微软雅黑"
+                            run.font.size = Pt(11)
+                            run.font.color.rgb = RGBColor(0x1F, 0x29, 0x37)
+        elif op == "add_image":
+            from PIL import Image
+            from pptx.util import Inches
+
+            slide, err = slide_at(raw_op.get("slide"), op_index)
+            if err:
+                return err
+            raw_image = _as_text(raw_op.get("image_path") or raw_op.get("path")).strip()
+            if not raw_image:
+                return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 缺少 image_path", operation=op_index)
+            image_abs, err = _resolve_read_path(
+                {"path": raw_image, "__tool_name": tool},
+                "path",
+                frozenset({".png", ".jpg", ".jpeg"}),
+                tool,
+            )
+            if err:
+                return err
+            try:
+                with Image.open(str(image_abs)) as img:
+                    pixel_w, pixel_h = img.size
+            except Exception as exc:  # noqa: BLE001
+                return _error(tool, "READ_FAILED", f"图片无法读取: {exc}", operation=op_index)
+            if pixel_w <= 0 or pixel_h <= 0:
+                return _error(tool, "READ_FAILED", "图片尺寸无效", operation=op_index)
+            slide_w_in = prs.slide_width / 914400
+            slide_h_in = prs.slide_height / 914400
+            raw_width = raw_op.get("width")
+            raw_height = raw_op.get("height")
+            width_in: float | None = None
+            height_in: float | None = None
+            if raw_width is not None:
+                width_in, err = pptx_inches(raw_width, "width", 0.0, op_index)
+                if err:
+                    return err
+                if width_in is not None and width_in <= 0:
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 width 必须大于 0", operation=op_index
+                    )
+            if raw_height is not None:
+                height_in, err = pptx_inches(raw_height, "height", 0.0, op_index)
+                if err:
+                    return err
+                if height_in is not None and height_in <= 0:
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 height 必须大于 0", operation=op_index
+                    )
+            if width_in is None and height_in is None:
+                max_w = max(slide_w_in - 1.6, 0.2)
+                max_h = max(slide_h_in - 1.6, 0.2)
+                scale = min(max_w / pixel_w, max_h / pixel_h)
+                width_in = pixel_w * scale
+                height_in = pixel_h * scale
+            elif width_in is not None and height_in is None:
+                height_in = width_in * pixel_h / pixel_w
+            elif height_in is not None and width_in is None:
+                width_in = height_in * pixel_w / pixel_h
+            if width_in is None or height_in is None:
+                return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 的图片尺寸无效", operation=op_index)
+            left_in, err = pptx_inches(raw_op.get("left"), "left", (slide_w_in - width_in) / 2, op_index)
+            if err:
+                return err
+            top_in, err = pptx_inches(raw_op.get("top"), "top", (slide_h_in - height_in) / 2, op_index)
+            if err:
+                return err
+            if left_in is None or top_in is None:
+                return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 的图片位置无效", operation=op_index)
+            if left_in < 0 or top_in < 0:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的图片位置不能为负", operation=op_index
+                )
+            if left_in + width_in > slide_w_in + 0.02 or top_in + height_in > slide_h_in + 0.02:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的图片超出页面范围", operation=op_index
+                )
+            picture = slide.shapes.add_picture(
+                str(image_abs), Inches(left_in), Inches(top_in), width=Inches(width_in), height=Inches(height_in)
+            )
+            alt_text = _as_text(raw_op.get("alt")).strip()
+            if alt_text:
+                picture._element.nvPicPr.cNvPr.set("descr", alt_text[:500])
         else:
             return _error(tool, "INVALID_INPUT", f"不支持的 PPT 编辑操作: {op or '(空)'}", operation=op_index)
         applied += 1
@@ -5334,6 +5548,8 @@ def _ppt_edit_tool() -> MCPTool:
             "原地编辑已有 PowerPoint(.pptx)：先用 ppt_read 看清 slide/shape 索引，再用 operations 批次修改。"
             "支持 set_shape_text（文本框按换行分段，保留首段字体与原项目符号）、set_table_cell、set_notes、"
             "add_textbox（在指定页新增文本框，可设位置/宽高/字号/加粗/颜色/对齐）、"
+            "add_table（headers/rows 新增原生表格，可设位置/宽高，表头深色加粗）、"
+            "add_image（本地 PNG/JPG 图片，可设位置/宽高/等比适配/alt 替代文字）、"
             "add_slide（title/bullets/notes/to 新增文字页）、delete_slide、move_slide、delete_shape（删除指定形状）。"
             "会直接改原文件（先写临时件再原子替换），属于高危写操作。"
         ),
@@ -5349,6 +5565,8 @@ def _ppt_edit_tool() -> MCPTool:
                         "{op:'set_table_cell',slide:1,shape:6,row:1,col:2,text:'新值'},"
                         "{op:'set_notes',slide:1,text:'讲稿备注'},"
                         "{op:'add_textbox',slide:1,text:'补充说明',left:1,top:5,width:6,height:1.2,font_size:16,bold:true},"
+                        "{op:'add_table',slide:1,headers:['项目','金额'],rows:[['课程',100],['资料',50]],left:0.6,top:4,width:8,height:1.4},"
+                        "{op:'add_image',slide:1,image_path:'chart.png',left:9,top:4,width:3,alt:'销售趋势图'},"
                         "{op:'add_slide',title:'下一步计划',bullets:['动作一','动作二'],notes:'补充说明',to:2},"
                         "{op:'move_slide',slide:2,to:1},"
                         "{op:'delete_shape',slide:1,shape:3},"
