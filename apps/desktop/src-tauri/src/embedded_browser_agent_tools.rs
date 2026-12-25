@@ -1835,6 +1835,17 @@ fn dialog_registered() -> &'static Mutex<HashSet<String>> {
 #[cfg(windows)]
 pub(crate) fn install_dialog_handler(wv: &tauri::webview::Webview) {
     let label = wv.label().to_string();
+    // on_page_load 对每次导航/子帧都会回调：已注册过的 label 直接返回，避免重复
+    // 投递 with_webview（主线程 COM 往返）并把日志刷爆、冲掉保活续期记录。
+    {
+        let set = match dialog_registered().lock() {
+            Ok(g) => g,
+            Err(p) => p.into_inner(),
+        };
+        if set.contains(&label) {
+            return;
+        }
+    }
     let label_for_install = label.clone();
     let delivered = wv.with_webview(move |pw| {
         let core = match unsafe { pw.controller().CoreWebView2() } {
