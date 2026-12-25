@@ -5234,7 +5234,7 @@ fn resolve_close_choice(
 //     (`BADGE_RADIUS_RATIO/BADGE_RING_RATIO/BADGE_FONT_RATIO/BADGE_STROKE_RATIO/BADGE_RED_RGB/
 //     BADGE_RING_RGB` 逐项对齐):
 //     · 先铺外圈 `ring-background`(#F5F5F5)圆角方块,再在内部画 `red-500`(#EF4444)红底
-//       ⇒ 任务栏槽位里也能看到头像角标那圈 `ring-2` 描边(16px 槽位按 1.5/16 比例收敛);
+//       ⇒ 任务栏槽位里也能看到头像角标那圈 `ring-2` 描边(侧栏总视觉 20px 收进 16px 槽位 ×0.8 = 1.6/16);
 //     · 字形改为 GDI+ 路径(`GdipAddPathString`)填充 + 同色 0.4/24 画布宽圆角描边,
 //       把 `font-semibold` 的粗度补回来(纯 fill 的 Segoe UI Semibold 比 WebView 的 600 细);
 //     · 保留 1–999 真实逐位 / >999 显示 999+ 的口径;超宽时仍按红底内宽等比缩字号。
@@ -5252,11 +5252,12 @@ const BADGE_MAX_UNREAD: u32 = 999;
 /// 角标视觉规格 —— 与 `packages/shared/src/ui/unread-badge-spec.ts` 的
 /// `UNREAD_BADGE_STYLE` 逐项对齐（跨端单一真相源,改这里必须同步改那边）:
 /// - 圆角 6/16 画布 ↔ 侧栏 `UnreadCountBadge` 的 `rounded-md`(6px @16px 高);
-/// - 外圈描边 1.5/16 画布 ↔ 头像处 `ring-2 ring-background`(总视觉 20px 缩进 16px 槽位);
+/// - 外圈描边 1.6/16 画布 ↔ 头像处 `ring-2 ring-background`(红块 16 + 两侧 2 = 20px 总视觉,
+///   任务栏固定 16px 槽位等比收进:2 × 16/20 = 1.6px);
 /// - 字号 10/16 画布 ↔ `text-badge`(10px);字重描边 0.4/24 画布 ↔ `font-semibold`(600);
 /// - 红底 `red-500` #EF4444,外圈 `ring-background` #F5F5F5,字白 #FFFFFF。
 const BADGE_RADIUS_RATIO: f32 = 6.0 / 16.0;
-const BADGE_RING_RATIO: f32 = 1.5 / 16.0;
+const BADGE_RING_RATIO: f32 = 1.6 / 16.0;
 const BADGE_FONT_RATIO: f32 = 10.0 / 16.0;
 const BADGE_STROKE_RATIO: f32 = 0.4 / 24.0;
 const BADGE_RED_RGB: [u8; 3] = [239, 68, 68];
@@ -5861,7 +5862,7 @@ mod desktop_badge_tests {
             }
             assert_eq!(dark, 0, "画布 {canvas}: 不应再出现深色描边像素");
             assert!(
-                red * 100 >= canvas * h * 40,
+                red * 100 >= canvas * h * 35,
                 "画布 {canvas}: 红色底面积过小({red}/{})",
                 canvas * h
             );
@@ -5871,7 +5872,7 @@ mod desktop_badge_tests {
     #[test]
     fn 单字符红底与侧边栏同尺寸_圆角半径是六比十六_外圈有描边() {
         // 侧边栏头像角标:h-4 = 16px、rounded-md = 6px、bg-red-500 + ring-2 ring-background。
-        // 任务栏 16px 画布与它同形同色:外圈 #F5F5F5 描边 1.5/16,内圈 #EF4444 红底。
+        // 任务栏 16px 画布与它同形同色:20px 总视觉等比收进 16px 槽位,外圈 #F5F5F5 描边 1.6/16,内圈 #EF4444 红底。
         let (rgba, w, _) = build_badge_rgba(1, 16);
         assert_eq!(w, 16);
         let a = |x: usize, y: usize| rgba[(y * 16 + x) * 4 + 3];

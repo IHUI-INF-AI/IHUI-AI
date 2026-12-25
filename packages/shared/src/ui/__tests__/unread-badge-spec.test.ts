@@ -49,13 +49,16 @@ describe('unread-badge-spec 未读数字角标唯一口径', () => {
 
   it('跨端锁:任务栏与头像角标共用 UNREAD_BADGE_STYLE(描边/字重/色值/圆角),不再只有红底白字', () => {
     // 2026-12-25 李总实拍指出任务栏角标「数字太细、缺描边」——把视觉规格也变成跨端锁:
-    // 头像角标 = 16px/6px 圆角/red-500/10px 600 白字/ring-2 ring-background;
-    // Rust 任务栏 overlay 必须逐项对齐,否则同数字两处长得不一样。
+    // 头像角标 = 16px/6px 圆角/red-500/10px 600 白字/ring-2 ring-background(总视觉 20px);
+    // Rust 任务栏 overlay 固定 16px 槽位按 20px→16px 等比收进(2px×0.8=1.6/16),逐项对齐。
     expect(UNREAD_BADGE_STYLE).toEqual({
       height: 16,
+      minWidth: 16,
+      paddingX: 4,
       radius: 6,
-      ringWidth: 1.5,
+      ringWidth: 2,
       fontSize: 10,
+      lineHeight: 1,
       fontWeight: 600,
       red: '#ef4444',
       ring: '#f5f5f5',
@@ -66,7 +69,7 @@ describe('unread-badge-spec 未读数字角标唯一口径', () => {
       'utf8',
     )
     expect(rust).toContain('const BADGE_RADIUS_RATIO: f32 = 6.0 / 16.0;')
-    expect(rust).toContain('const BADGE_RING_RATIO: f32 = 1.5 / 16.0;')
+    expect(rust).toContain('const BADGE_RING_RATIO: f32 = 1.6 / 16.0;')
     expect(rust).toContain('const BADGE_FONT_RATIO: f32 = 10.0 / 16.0;')
     expect(rust).toContain('const BADGE_STROKE_RATIO: f32 = 0.4 / 24.0;')
     expect(rust).toContain('const BADGE_RED_RGB: [u8; 3] = [239, 68, 68];')
@@ -75,5 +78,34 @@ describe('unread-badge-spec 未读数字角标唯一口径', () => {
     expect(rust).toContain('GdipFillPath')
     expect(rust).toContain('GdipDrawPath')
     expect(rust).toContain('GdipAddPathString')
+  })
+
+  it('Web 唯一组件真正消费 UNREAD_BADGE_STYLE,组件与调用方不再手写第二套视觉值', () => {
+    const badge = readFileSync(
+      resolve(__dirname, '../../../../ui-react/src/components/unread-badge.tsx'),
+      'utf8',
+    )
+    expect(badge).toContain('UNREAD_BADGE_STYLE')
+    expect(badge).toContain('backgroundColor: s.red')
+    expect(badge).toContain('boxShadow: `0 0 0 ${s.ringWidth}px var(--color-background, ${s.ring})`')
+    // 组件里不得回潮 Tailwind 视觉字面值(否则规格改了组件不跟)
+    for (const literal of [
+      "'bg-red-500",
+      'bg-red-500',
+      'rounded-md',
+      'text-badge',
+      'font-semibold',
+      'h-4',
+      'min-w-4',
+      'ring-2 ring-background',
+    ]) {
+      expect(badge).not.toContain(literal)
+    }
+    const sidebar = readFileSync(
+      resolve(__dirname, '../../../../../apps/web/src/components/sidebar/SidebarUserRow.tsx'),
+      'utf8',
+    )
+    expect(sidebar).toContain('withRing')
+    expect(sidebar).not.toContain('ring-2 ring-background')
   })
 })
