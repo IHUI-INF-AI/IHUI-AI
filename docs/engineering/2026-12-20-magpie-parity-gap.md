@@ -4175,3 +4175,13 @@
 - **验证读数**：隔离 Vitest 3 个测试文件共 14/14 通过（drafts 4/4、send 4/4、shell-tools 6/6）；修改文件 Prettier 通过；临时隔离副本已删除。
 - **复用说明**：复用既有 `publishArtifact` 版本发布与乐观锁、comments.json 原子写入与事件广播、shell-api 的 `diffRows`/`readVersionSource`/`SHELL_MAX_SOURCE_BYTES`/`errorReply`、外壳的 `openDrawer`/`appendDiffRows` 抽屉与差异渲染、`agentName` 代理名称映射，未新增第二套版本发布或差异算法。
 - **边界说明**：本批未做真实浏览器截图验收，也未部署生产；代理遵循提示词改草稿目录，若个别代理绕过直接发布版本则回落到既有直发流程而不留草稿；二进制文件或超过 512 KiB/差异矩阵上限的文件在抽屉中标记为 `much` 并禁用「Use it」；草稿审阅目前只支持查看差异、采用或放弃，不能在外壳内直接二次编辑草稿文件。
+
+### 第 540 批（2026-12-25）：查看器外壳剩余权限确认统一改为非阻塞弹层
+
+- **缺口与目标**：第 536 批把改名、分享与删除等数据操作迁到通用 `#actionDlg` 非阻塞弹层后，仍留下设备权限（摄像头/麦克风/定位等）、评论授权与 Full Computer Access 三处 `window.confirm`。上游 `shell.js` 对这三类授权也都使用自定义弹层（Allow / Don't allow），不调用浏览器原生对话框。本批目标是把最后三处原生确认也统一迁到 `askAction`，并让设备/评论授权保持原有的允许、拒绝与持久化语义。
+- **实现**：
+  - `relay-magpie-artifacts-shell.ts`：`askAction` 新增可选 `cancel` 文案，打开弹层时写入 `actionCancel.textContent`，未指定时恢复默认 `Cancel`。`askDeviceConsent(cap)` 改为调用 `askAction`（标题 `Let “<title>” use <device>?`，按钮 `Allow` / `Don't allow`），确认后按原来逻辑调用 `devGrantChange(cap, ok ? "allow" : "deny")`，已允许/已拒绝的缓存路径仍直接返回或拒绝。`consent()` 改为返回 `Promise<boolean>`：已允许/已拒绝直接返回，待询问时调用 `askAction`（标题 `Let “<title>” comment as you?`，按钮 `Allow` / `Don't allow`），再调用 `consentSet(ok)` 持久化；评论回复、`postComment`、页面 comments 写操作请求与权限面板 `permAskAll` 四处调用改为异步等待结果。权限面板的 Full 档按钮改为调用 `askAction`（标题 `Grant Full Computer Access?`、说明完整电脑访问风险、`Allow` / `Don't allow`），确认后才执行 `setDesktopTier("full")`；Default/App 档行为不变。
+  - `apps/api/tests/relay-magpie-artifacts-shell-tools.test.ts`：静态断言收紧为整个外壳脚本不再包含 `window.confirm(`，并断言 `actionCancel.textContent=opts.cancel||"Cancel"`、`cancel:"Don't allow"`、`Grant Full Computer Access?`、不再存在 `if(!consent())` 且三处写评论入口都走 `consent().then(...)`。弹层行为用例新增 `cancel` 文案设置与下一次弹层恢复默认 `Cancel`。新增 1 条用例，通过提取并执行 `askDeviceConsent` 与 `consent`：验证设备询问标题/Allow/Don't allow、拒绝写 deny 并抛 `not_granted`、允许写 allow 并返回 true、已有 allow/deny 缓存不再弹层；验证评论询问标题、拒绝/允许持久化到 localStorage 与再次调用不再询问；同时静态断言 Full Computer Access 分支使用 `askAction` 且带完整风险说明。
+- **验证读数**：隔离 Vitest 的 `relay-magpie-artifacts-shell-tools.test.ts` 7/7 通过（用从 `origin/main` 导出的 shell-api/comments/send/drafts/session-content 临时副本与 `vi.mock`，并替换为补丁后的 shell 临时副本；验证后已删除全部临时文件）；`shell-new.ts` 与 `shell-tools-test-new.ts` Prettier 通过。
+- **复用说明**：复用第 536 批的 `askAction` / `#actionDlg` 单弹层、既有 `devGet`/`devGrantChange` 设备授权缓存、`consentState`/`consentSet` 评论授权持久化、`permAskAll` 串行询问队列与 `setDesktopTier` 桌面权限接口，未新增第二套弹窗或第二套授权存储。
+- **边界说明**：本批未做真实浏览器截图验收，也未部署生产；设备/评论授权弹层被取消或按 Esc 时按原有 `window.confirm` 语义写入拒绝（未像上游那样区分「点 Don't allow」与「直接关闭」）；Full Computer Access 走同一个 `askAction` 并只做静态检查，未在模拟 DOM 中整体驱动权限面板。

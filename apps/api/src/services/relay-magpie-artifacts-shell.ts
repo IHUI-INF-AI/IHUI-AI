@@ -148,9 +148,10 @@ function reloadFrame(){pageThere=false;if(!frame||!frame.parentNode)return;var u
 function devGrantChange(cap,v){var was=devGet(cap);devSet(cap,v);if(was!==v&&(was==="allow"||v==="allow")){syncFrameAllow();scheduleFrameReload()}}
 function askDeviceConsent(cap){
   var c=devGet(cap);if(c==="allow")return Promise.resolve(true);if(c==="deny")return Promise.reject({code:"not_granted",message:"the viewer didn't allow this page to use "+cap});
-  var ok=true;try{ok=window.confirm("\u201c"+(S.title||S.id||"This page")+"\u201d would like to use "+DEV_NAMES[cap]+".")}catch(e){ok=true}
-  devGrantChange(cap,ok?"allow":"deny");
-  return ok?Promise.resolve(true):Promise.reject({code:"not_granted",message:"the viewer didn't allow this page to use "+cap});
+  return askAction({title:"Let \u201c"+(S.title||S.id||"This page")+"\u201d use "+(DEV_NAMES[cap]||cap)+"?",ok:"Allow",cancel:"Don't allow",onOk:function(){return true}}).then(function(ok){
+    devGrantChange(cap,ok?"allow":"deny");
+    return ok?Promise.resolve(true):Promise.reject({code:"not_granted",message:"the viewer didn't allow this page to use "+cap});
+  });
 }
 var threads=[],versions=[],latest=S.version||0,shown=S.version||0,pageThere=false,pageFollows=false,hotGen=0,hotPending=null,hotWait=null,mode=false,composing=null,consentKey="magpie.artifact."+S.id+".comments";
 var themeKey="magpie.artifact."+S.id+".theme",defaultTheme=S.theme==="light"||S.theme==="dark"?S.theme:"system";
@@ -913,7 +914,7 @@ function askAction(opts){
     actionInput.hidden=!withInput;
     actionInput.value=withInput?(opts.input.value||""):"";
     actionInput.placeholder=withInput?(opts.input.placeholder||""):"";
-    actionOk.textContent=opts.ok||"OK";actionOk.className=opts.danger?"danger":"";
+    actionOk.textContent=opts.ok||"OK";actionCancel.textContent=opts.cancel||"Cancel";actionOk.className=opts.danger?"danger":"";
     actionOk.disabled=false;actionCancel.disabled=false;actionCancel.hidden=!!opts.hideCancel;
     actionDlg.hidden=false;
     setTimeout(function(){
@@ -1196,11 +1197,9 @@ function consentState(){try{var v=localStorage.getItem(consentKey);if(v==="denie
 function consentSet(allow){try{localStorage.setItem(consentKey,allow?"granted":"denied")}catch(e){}permPush()}
 function consent(){
   var s=consentState();
-  if(s==="deny")return false;
-  if(s==="allow")return true;
-  var ok=true;try{ok=window.confirm("Let “"+(S.title||S.id)+"” comment as you?")}catch(e){ok=true}
-  consentSet(ok);
-  return ok;
+  if(s==="deny")return Promise.resolve(false);
+  if(s==="allow")return Promise.resolve(true);
+  return askAction({title:"Let “"+(S.title||S.id)+"” comment as you?",ok:"Allow",cancel:"Don't allow",onOk:function(){return true}}).then(function(ok){consentSet(ok);return ok});
 }
 function openComposer(data){
   voiceStop();
@@ -1603,9 +1602,11 @@ function renderThreads(){
     var send=el("button","","Reply");send.type="button";
     send.addEventListener("click",function(){
       var text=reply.value;if(!text.trim())return;
-      if(!consent()){setStatus("Commenting as you was declined");return}
-      var rp={tid:t.id,text:text};if(replyImages.length)rp.images=replyImages.slice();
-      api("reply",rp).then(function(){replyImages.length=0;renderImageStrip(replyImgs,replyImages);return load()}).catch(function(e){setStatus(e.message||String(e))});
+      consent().then(function(ok){
+        if(!ok){setStatus("Commenting as you was declined");return}
+        var rp={tid:t.id,text:text};if(replyImages.length)rp.images=replyImages.slice();
+        api("reply",rp).then(function(){replyImages.length=0;renderImageStrip(replyImgs,replyImages);return load()}).catch(function(e){setStatus(e.message||String(e))});
+      });
     });
     row.appendChild(send);
     row.appendChild(replyAttach);row.appendChild(replyFile);
@@ -1659,8 +1660,11 @@ document.getElementById("postComment").addEventListener("click",function(){
   if(!composing){return}
   var text=composerText.value;if(!text.trim())return;
   var ctx=composerCtx();
-  if(!ctx.pageId&&!consent()){setStatus("Commenting as you was declined");return}
-  sendComment("post",text,ctx,null);
+  if(ctx.pageId){sendComment("post",text,ctx,null);return}
+  consent().then(function(ok){
+    if(!ok){setStatus("Commenting as you was declined");return}
+    sendComment("post",text,ctx,null);
+  });
 });
 sendAgent.addEventListener("click",function(){
   if(!composing){return}
@@ -2066,7 +2070,7 @@ function permAskAll(names){
     if(DEV_CAPS.indexOf(c)>=0&&permWanted(names,c)&&devGet(c)==="prompt")step(function(){return askDeviceConsent(c)});
   });
   if(S.files&&permWanted(names,"files")&&fconsent()==="prompt")step(function(){return ensureFilesConsent()});
-  if(S.comments&&!S.composerOnly&&permWanted(names,"comments")&&consentState()==="prompt")step(function(){consent()});
+  if(S.comments&&!S.composerOnly&&permWanted(names,"comments")&&consentState()==="prompt")step(function(){return consent()});
   if(S.mcp)S.mcp.servers.forEach(function(s){
     if(permWanted(names,"mcp",s.server)&&mcpConsentGet(s.server)==="prompt")step(function(){return ensureMcpConsent(s.server)});
   });
@@ -2103,8 +2107,9 @@ function permShow(){
       [["default","Default"],["app","App"],["full","Full"]].forEach(function(pair){
         var b=el("button","",pair[1]);b.type="button";if(deskTier===pair[0])b.className="on";b.setAttribute("aria-pressed",deskTier===pair[0]?"true":"false");
         b.onclick=function(){
-          if(pair[0]==="full"&&!window.confirm("Full Computer Access lets this page read/write any file and run commands on this computer. Continue?"))return;
-          setDesktopTier(pair[0]).then(function(j){if(j&&j.ok&&j.value&&j.value.tier){deskTier=j.value.tier;permShow()}});
+          var go=function(){return setDesktopTier(pair[0]).then(function(j){if(j&&j.ok&&j.value&&j.value.tier){deskTier=j.value.tier;permShow()}})};
+          if(pair[0]==="full")return askAction({title:"Grant Full Computer Access?",message:"Full Computer Access lets this page read/write any file and run commands on this computer.",ok:"Allow",cancel:"Don't allow",onOk:go});
+          go();
         };
         drow.appendChild(b);
       });
@@ -2714,8 +2719,10 @@ window.addEventListener("message",function(e){
   }
   if(S.composerOnly){respond(id,false,{code:"not_granted",message:"this page only opens the composer; the shell writes comments"});return}
   if(!PAGE_OPS[op]){respond(id,false,{code:"consent_required",message:"the shell only writes comments; this op is "+op});return}
-  if(!consent()){respond(id,false,{code:"not_granted",message:"commenting as you was declined"});return}
-  api(op,payload).then(function(j){respond(id,true,j);return load()}).catch(function(err){respond(id,false,{code:err.code||"unavailable",message:err.message||String(err)})});
+  consent().then(function(ok){
+    if(!ok){respond(id,false,{code:"not_granted",message:"commenting as you was declined"});return}
+    return api(op,payload).then(function(j){respond(id,true,j);return load()}).catch(function(err){respond(id,false,{code:err.code||"unavailable",message:err.message||String(err)})});
+  });
 });
 function frameSrc(){
   var u=location.pathname+location.search;
