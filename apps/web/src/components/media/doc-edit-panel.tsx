@@ -2843,10 +2843,10 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                             {modified ? (
                               <Button
                                 variant="ghost"
-                                size="sm"
+                                size="xs"
                                 onClick={() => resetTable(table)}
                                 data-testid={`doc-edit-table-reset-${table.sourceIndex}`}
-                                className="h-7 gap-1"
+                                className="gap-1"
                               >
                                 <RotateCcw className="h-3.5 w-3.5" />
                                 {t('restoreTable')}
@@ -2854,41 +2854,37 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                             ) : null}
                             <Button
                               variant="ghost"
-                              size="sm"
+                              size="xs"
                               onClick={() => addTableRow(table)}
                               disabled={rowCount >= 200}
                               data-testid={`doc-edit-table-add-row-${table.sourceIndex}`}
-                              className="h-7"
                             >
                               {t('addLastRow')}
                             </Button>
                             <Button
                               variant="ghost"
-                              size="sm"
+                              size="xs"
                               onClick={() => addTableColumn(table)}
                               disabled={colCount >= 100}
                               data-testid={`doc-edit-table-add-col-${table.sourceIndex}`}
-                              className="h-7"
                             >
                               {t('addLastCol')}
                             </Button>
                             <Button
                               variant="ghost"
-                              size="sm"
+                              size="xs"
                               onClick={() => removeTableRow(table)}
                               disabled={rowCount <= 1 || merges.length > 0}
                               data-testid={`doc-edit-table-delete-row-${table.sourceIndex}`}
-                              className="h-7"
                             >
                               {t('deleteLastRow')}
                             </Button>
                             <Button
                               variant="ghost"
-                              size="sm"
+                              size="xs"
                               onClick={() => removeTableColumn(table)}
                               disabled={colCount <= 1 || merges.length > 0}
                               data-testid={`doc-edit-table-delete-col-${table.sourceIndex}`}
-                              className="h-7"
                             >
                               {t('deleteLastCol')}
                             </Button>
@@ -3700,11 +3696,11 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                   <div className="flex items-center gap-2">
                     <Button
                       variant="ghost"
-                      size="sm"
+                      size="xs"
                       onClick={() => setTocUpdateRequested(true)}
                       disabled={tocUpdateRequested}
                       data-testid="doc-edit-toc-update"
-                      className="h-7 gap-1 px-2 text-size-badge"
+                      className="gap-1 px-2 text-size-badge"
                     >
                       <RefreshCw className="h-3.5 w-3.5" />
                       {tocUpdateRequested ? t('tocUpdateQueued') : t('tocUpdate')}
@@ -3845,11 +3841,10 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                 ) : null}
                 <Button
                   variant="outline"
-                  size="sm"
+                  size="xs"
                   onClick={addPendingControl}
                   disabled={newControlKind === 'dropdown' && !newControlOptions.trim()}
                   data-testid="doc-edit-control-add"
-                  className="h-7"
                 >
                   {t('insertControl')}
                 </Button>
@@ -3909,10 +3904,10 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                 </div>
                 <Button
                   variant="outline"
-                  size="sm"
+                  size="xs"
                   onClick={chooseAddImage}
                   data-testid="doc-edit-add-image"
-                  className="h-7 gap-1"
+                  className="gap-1"
                 >
                   <ImagePlus className="h-3.5 w-3.5" />
                   {t('insertImage')}
@@ -3974,11 +3969,11 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                             {modified && !image.added ? (
                               <Button
                                 variant="ghost"
-                                size="sm"
+                                size="xs"
                                 onClick={() => resetImage(image)}
                                 aria-label={t('resetImageAria', { name: image.name })}
                                 data-testid={`doc-edit-image-reset-${key}`}
-                                className="h-7 gap-1"
+                                className="gap-1"
                               >
                                 <RotateCcw className="h-3.5 w-3.5" />
                                 {t('restoreOriginal')}
@@ -3986,21 +3981,21 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                             ) : null}
                             <Button
                               variant="ghost"
-                              size="sm"
+                              size="xs"
                               onClick={() => chooseReplaceImage(image)}
                               aria-label={t('replaceImageAria', { name: image.name })}
                               data-testid={`doc-edit-image-replace-${key}`}
-                              className="h-7 gap-1"
+                              className="gap-1"
                             >
                               {t('replaceImage')}
                             </Button>
                             <Button
                               variant="ghost"
-                              size="sm"
+                              size="icon-2xs"
                               onClick={() => deleteImage(image)}
                               aria-label={t('deleteImageAria', { name: image.name })}
                               data-testid={`doc-edit-image-delete-${key}`}
-                              className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive"
+                              className="text-muted-foreground hover:text-destructive"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </Button>
@@ -4161,7 +4156,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                       disabled={aiBusyAction !== null}
                       onClick={() => void runSelectionAi(item.action)}
                       data-testid={`doc-edit-ai-${item.action}`}
-                      className="h-8 gap-1.5"
+                      className="gap-1.5"
                     >
                       {aiBusyAction === item.action ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -4171,11 +4166,11 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                   ))}
                   <Button
                     variant="ghost"
-                    size="sm"
+                    size="icon-xs"
                     onClick={() => setAiOpen(false)}
                     aria-label={t('aiClose')}
                     data-testid="doc-edit-ai-close"
-                    className="ml-auto h-8 w-8 p-0"
+                    className="ml-auto"
                   >
                     <X className="h-3.5 w-3.5" />
                   </Button>
@@ -4201,7 +4196,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                     disabled={aiBusyAction !== null || !aiInstruction.trim()}
                     onClick={() => void runSelectionAi('custom')}
                     data-testid="doc-edit-ai-custom"
-                    className="h-8 gap-1.5"
+                    className="gap-1.5"
                   >
                     {aiBusyAction === 'custom' ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -4228,7 +4223,6 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                         size="sm"
                         onClick={applySelectionAiResult}
                         data-testid="doc-edit-ai-apply"
-                        className="h-8"
                       >
                         {t('aiApply')}
                       </Button>
@@ -4240,7 +4234,6 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                           aiRangeRef.current = null
                         }}
                         data-testid="doc-edit-ai-discard"
-                        className="h-8"
                       >
                         {t('aiDiscard')}
                       </Button>
@@ -4282,21 +4275,16 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                   />
                   {t('matchCase')}
                 </label>
-                <Button
-                  size="sm"
-                  onClick={replaceAllInDocument}
-                  data-testid="doc-edit-replace-all"
-                  className="h-8"
-                >
+                <Button size="sm" onClick={replaceAllInDocument} data-testid="doc-edit-replace-all">
                   {t('replaceAll')}
                 </Button>
                 <Button
                   variant="ghost"
-                  size="sm"
+                  size="icon-xs"
                   onClick={() => setFindOpen(false)}
                   aria-label={t('closeFind')}
                   data-testid="doc-edit-find-close"
-                  className="ml-auto h-8 w-8 p-0"
+                  className="ml-auto"
                 >
                   <X className="h-3.5 w-3.5" />
                 </Button>

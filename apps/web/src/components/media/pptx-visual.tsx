@@ -1339,11 +1339,12 @@ export function PptxPreview({
                 </span>
                 <Button
                   variant="bare"
+                  size="sm"
                   type="button"
                   onClick={closeSlideshow}
                   aria-label={t('pptxSlideshowExit')}
                   data-testid="pptx-slideshow-exit"
-                  className="flex h-8 items-center gap-1 rounded-md border border-white/20 px-2.5 text-label text-white transition-colors hover:bg-white/10"
+                  className="flex items-center gap-1 rounded-md border border-white/20 px-2.5 text-label text-white transition-colors hover:bg-white/10"
                 >
                   <X className="h-4 w-4" />
                   {t('pptxSlideshowExit')}
@@ -1383,7 +1384,7 @@ export function PptxPreview({
                   }
                   aria-label={t('pptxSlideshowPrev')}
                   data-testid="pptx-slideshow-prev"
-                  className="flex h-9 items-center gap-1 rounded-md border border-white/20 px-3 text-label text-white transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="flex items-center gap-1 rounded-md border border-white/20 px-3 text-label text-white transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <ChevronLeft className="h-4 w-4" />
                   {t('pptxSlideshowPrev')}
@@ -1395,7 +1396,7 @@ export function PptxPreview({
                   disabled={slideshowPosition >= playableSlides.length - 1 && !hasPendingAnimation}
                   aria-label={t('pptxSlideshowNext')}
                   data-testid="pptx-slideshow-next"
-                  className="flex h-9 items-center gap-1 rounded-md border border-white/20 px-3 text-label text-white transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="flex items-center gap-1 rounded-md border border-white/20 px-3 text-label text-white transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   {t('pptxSlideshowNext')}
                   <ChevronRight className="h-4 w-4" />
