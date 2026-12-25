@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl'
 import { useIDEWorkspace } from '@/stores/ide-workspace'
 import type { ViewPanelType } from '@ihui/types'
 import { cn } from '@/lib/utils'
+import { formatUnreadBadgeText } from '@ihui/shared/ui/unread-badge-spec'
 import { FileSearch, Search, GitBranch, Bug, AppWindow, Settings } from 'lucide-react'
 import { TapTarget } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
@@ -77,7 +78,7 @@ export function ActivityBar() {
                   <item.icon className="h-5 w-5" />
                   {showBadge && (
                     <span className="absolute -right-0.5 -top-0.5 flex h-3.5 min-w-[14px] items-center justify-center rounded-md bg-cta px-1 text-size-badge font-semibold leading-none text-cta-foreground">
-                      {badgeCount > 99 ? '99+' : badgeCount}
+                      {formatUnreadBadgeText(badgeCount)}
                     </span>
                   )}
                 </TapTarget>
