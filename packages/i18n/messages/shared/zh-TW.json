@@ -3564,6 +3564,10 @@
         "restoreAction": "恢復"
       }
     }
+,
+    "adminDataMonitor": {
+      "hotPagesTop5": "熱門頁面 Top 5"
+    }
   },
   "circles": {
     "post": {
