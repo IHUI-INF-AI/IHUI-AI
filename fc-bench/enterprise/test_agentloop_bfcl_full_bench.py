@@ -133,3 +133,40 @@ def test_prefix_checks_are_isolated_between_turns() -> None:
             bench._checker_model_name(row["id"], index),
         )
         assert verdict["valid"] is True, verdict
+
+
+def test_effective_turn_totals_count_passes_in_partial_items() -> None:
+    # 部分题发生 infra 后后续回合未执行;已执行且通过的非 infra 回合仍须计入分子。
+    results = [
+        {
+            "id": "partial_item",
+            "turns": 5,
+            "passed": 3,
+            "full": False,
+            "infraTurns": 2,
+            "effective": False,
+            "rounds": [
+                {"turn": 0, "ok": True, "infra": False},
+                {"turn": 1, "ok": True, "infra": False},
+                {"turn": 2, "ok": True, "infra": False},
+                {"turn": 3, "ok": False, "infra": True},
+            ],
+        },
+        {
+            "id": "full_item",
+            "turns": 2,
+            "passed": 2,
+            "full": True,
+            "infraTurns": 0,
+            "effective": True,
+            "rounds": [
+                {"turn": 0, "ok": True, "infra": False},
+                {"turn": 1, "ok": True, "infra": False},
+            ],
+        },
+    ]
+    assert bench._effective_turn_totals(results) == (5, 5)
+    results[0]["rounds"].append({"turn": 4, "ok": True, "infra": False})
+    assert bench._effective_turn_totals(results) == (6, 6)
+    results[0]["rounds"][1]["ok"] = False
+    assert bench._effective_turn_totals(results) == (6, 5)
