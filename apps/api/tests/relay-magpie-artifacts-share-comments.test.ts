@@ -985,6 +985,7 @@ describe('comment seal during take-down (batch 434)', () => {
       expect(page.body).toContain('Copy link')
       expect(page.body).toContain('Link copied')
       expect(page.body).toContain('#comment=')
+      expect(page.body).toContain('Comment not found')
 
       const m = /<div id="magpie-share-comments"[^>]*><\/div><script>([\s\S]*?)<\/script>/.exec(
         page.body,

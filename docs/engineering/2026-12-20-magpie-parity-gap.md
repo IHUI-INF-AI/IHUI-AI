@@ -4217,3 +4217,18 @@
 - **验证读数**：隔离 Vitest 两个测试文件全部通过（从 `origin/main` 导出的临时副本 + `vi.mock`，验证后删除临时文件）；修改文件 Prettier 通过。
 - **复用说明**：复用既有分享页 `msc-flash` / `revealAnchor` / `scrollIntoView`、悬浮评论列表与复制到剪贴板的既有交互，以及查看器 `commentDeepLink` / `copyCommentLink` / `inviteState.url` 与 `#comment=` 深链协议，未新增第二套分享地址或评论链接格式。
 - **边界说明**：本批未做真实浏览器截图验收，也未部署生产；分享页深链只定位当前加载的线程，若目标线程已删除或不在当前列表则不额外提示；访客评论实时推送、图片附件、评论编辑、`Have {agent} change the page` 与 `Update link` 仍留待后续批次。
+
+### 第 544 批（2026-12-25）：Artifacts 评论对标收尾——访客线程交给代理改页、实时收件箱、版本菜单定位与图标
+
+- **缺口与目标**：收尾第 541–543 批列出的全部遗留项：① 查看器访客评论只能手动刷新，未接入实时 SSE；② 上游 `visitorAgent` 提案与「Have {agent} change the page」缺失，访客线程不能交给代理改页，也缺少草稿/采用/答复回写和「Update link」行；③ 版本菜单仍是固定 top/right 定位与文字勾选符号；④ 分享页评论深链目标线程不存在时没有提示。目标是逐项补齐并在同一批完成验证与收尾。
+- **实现**：
+  - `relay-magpie-artifacts-events.ts`（复用未改）+ `relay-magpie-artifacts-shell-api.ts`：外壳 SSE 订阅当前分享的 `share:<shareId>` 事件通道，分享评论写入/回复/解决/删除时向查看器推送 `{comments:true}`，复用查看器现有 `if(m.comments)load()` 刷新链路；分享创建/变更时自动切换订阅通道并在断开时清理。
+  - `relay-magpie-artifacts-comments.ts`：新增 `linkMirror` 标记与 `ensureLinkMirrorThread`，把分享访客线程的可见快照写入/更新为本地镜像线程，仅用于承接代理 run/draft 队列；`shell list` 将镜像线程从本地 `threads` 中排除，并把其 `run`/`draft` 叠加到 `linkThreads` 上。
+  - `relay-magpie-artifacts-shell-api.ts`：`list` 新增 `visitorAgent` 提案（本机代理可用时 `can:true`，否则 `can:false, why:"model"`）；`send` 支持 `link:true` 与 `comments:[id…]`，按可见评论快照建立/更新镜像线程后复用 `resolveSendAgent` / `sendThreadToAgent` 排队与草稿流程；`changes` / `use` / `discard` 直接复用本地镜像线程；发布后沿用本仓「发布自动更新分享版本」语义，`link-update` 仍可用于版本回拉/对齐。
+  - `relay-magpie-artifacts-send.ts`：镜像线程运行结束后除写入本地线程答复外，复用 `handleShareComments` 的 `reply` 把代理最终答复回写到分享评论线程，访客可在分享页看到店主/代理回复。
+  - `relay-magpie-artifacts-shell.ts`：`load()` 接收 `visitorAgent`；新增 `visitorRows` / `giveVisitors` / `heldRow` / `visitorWhy`，访客线程未解决且代理可用时显示「Have {agent} change the page」，不可用时显示五种 `WHYNOT` 原因；有草稿时复用「{agent} is done / changed nothing」「See the change」与 Changes 抽屉；`use` 后链接版本落后时显示「Version {n} isn't on the link yet」与 `Update link`；版本菜单新增 `placeVersionMenu` 按版本按钮位置动态定位（含窗口 resize 跟随与底部空间不足时上翻）及 `svgIcon` 生成的 SVG 勾选/Diff 图标（测试沙箱无 `createElementNS` 时回退文字）。
+  - `relay-magpie-artifacts-share-live.ts`：深链目标线程不在当前列表时显示「Comment not found」并清空待聚焦 id；`hashchange` 在面板已打开时改为仅重载列表，由渲染完成后的 `focusThread` 统一聚焦，避免误报。
+  - 测试：新增 `relay-magpie-artifacts-visitor-agent.test.ts` 端到端覆盖访客线程送代理、镜像隐藏、草稿叠加、代理答复回写分享评论、`changes`/`use` 发布 v2、`invite`/`link-update` 版本以及外壳 SSE 实时推送；`relay-magpie-artifacts-shell-tools.test.ts` 与 `relay-magpie-artifacts-share-comments.test.ts` 补充静态断言。
+- **验证读数**：隔离 Vitest 3 个测试文件共 20/20 通过（shell-tools 11、share-comments 7、visitor-agent 2；从 `origin/main` 导出临时副本与 `vi.mock`，验证后删除临时文件）；9 个修改文件 Prettier 通过。
+- **复用说明**：复用既有外壳 SSE 与 `m.comments` 刷新、`sendThreadToAgent` / `runOne` 草稿队列、`changes/use/discard`、`handleShareComments` 分享评论存储与 reply、`inviteState` 与 `link-update`、`#vmenu` 菜单与外部关闭/焦点逻辑，未新增第二套队列、第二套评论存储或第二套版本菜单。
+- **边界说明**：本批未做真实浏览器截图验收，未部署生产；本仓发布新版本会自动把已分享链接更新到最新版，因此「Update link」行只会在分享版本落后于最新版（如历史版本/并发状态）时出现；代理运行失败时访客线程只显示失败状态复用既有 run 行，不展示上游 `Try again` 专属按钮；设备/评论授权弹层关闭语义仍按既有第 540 批边界处理。至此第 541–543 批台账列出的 Artifacts 评论与版本菜单遗留项已全部关闭，无未登记的后续 Artifacts 批次。
