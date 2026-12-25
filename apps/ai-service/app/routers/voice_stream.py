@@ -796,7 +796,12 @@ async def voice_stream_ws(ws: WebSocket) -> None:
         # 看屏中突然读不到当前前台窗口(含桌面端 PRIVACY_SHIELDED 隐私屏蔽/读取失败):
         # 不能继续把隐私窗口之前的旧截图摘要当当前屏幕,立刻清空画面与摘要、作废在途看图,
         # 并在可读前拒绝晚到的旧帧;前台上报恢复可读后才重新放行新帧。
-        live_screen.set_foreground_available(bool(focus_window) if enabled else True)
+        if enabled:
+            live_screen.set_foreground_available(bool(focus_window))
+        else:
+            # 停止看屏也清空画面与摘要:同一会话再次开始看屏不能复用上一次看屏的旧画面。
+            live_screen.clear()
+            live_screen.set_foreground_available(True)
         try:
             await conn.text(
                 {
