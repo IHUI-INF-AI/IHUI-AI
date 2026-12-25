@@ -146,6 +146,14 @@ describe('VoiceStreamClient.sendScreenFrame', () => {
     expect(client.startScreenWatch()).toBe(false)
   })
 
+  it('记录服务端 started 回执的对话线程标识，供重连续接上下文', async () => {
+    const { client, socket } = await connectedClient()
+    expect(client.getThreadId()).toBe('')
+    socket.onmessage?.({ data: JSON.stringify({ type: 'started', threadId: 'th_voice_1' }) })
+    expect(client.getThreadId()).toBe('th_voice_1')
+    client.close()
+  })
+
   it('拒绝非 PNG/JPEG 帧和超大帧，未连接也不假装发送成功', async () => {
     const { client } = await connectedClient()
     expect(client.sendScreenFrame({ image: 'data:image/webp;base64,AAAA' })).toBe(false)

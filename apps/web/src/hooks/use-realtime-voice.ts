@@ -181,6 +181,8 @@ export function useRealtimeVoice(
   const reconnectAttemptRef = React.useRef(0)
   /** 用户是否在断线前明确开启了持续看屏;重连成功后据此自动恢复看屏 */
   const wantScreenWatchRef = React.useRef(false)
+  /** 服务端回执的语音对话线程标识;断线重连带回以续接服务端多轮上下文,全新会话/最终收尾时清空 */
+  const voiceThreadIdRef = React.useRef('')
   const startRef = React.useRef<(opts?: { reconnect?: boolean }) => Promise<void>>(async () => {})
   const reconnectDelaysMs = React.useMemo(() => {
     const custom = options.reconnectDelaysMs
@@ -299,6 +301,7 @@ export function useRealtimeVoice(
       clearReconnectTimer()
       reconnectAttemptRef.current = 0
       wantScreenWatchRef.current = false
+      voiceThreadIdRef.current = ''
     }
     stoppedRef.current = true
     voiceQuickUnlistenRef.current?.()
@@ -397,6 +400,9 @@ export function useRealtimeVoice(
         case 'ready':
           setState('listening')
           break
+        case 'started':
+          if (typeof ev.threadId === 'string' && ev.threadId) voiceThreadIdRef.current = ev.threadId
+          break
         case 'stt':
           setTranscript(ev.text)
           setState(ev.text ? 'thinking' : 'listening')
@@ -479,6 +485,7 @@ export function useRealtimeVoice(
           clearReconnectTimer()
           reconnectAttemptRef.current = 0
           wantScreenWatchRef.current = false
+          voiceThreadIdRef.current = ''
           setErrorText('')
           setTranscript('')
           setReply('')
@@ -578,6 +585,9 @@ export function useRealtimeVoice(
       await client.connect()
       client.start({
         autoCommit: true,
+        ...(isReconnect && voiceThreadIdRef.current
+          ? { threadId: voiceThreadIdRef.current }
+          : {}),
         ...(customInstructions ? { customInstructions } : {}),
         ...(modelSpeed === 'fastest' ? { modelSpeed } : {}),
       })
