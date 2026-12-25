@@ -4149,3 +4149,15 @@
 - **验证读数**：`relay-magpie-artifacts-shell-tools.test.ts` 5/5 通过（使用隔离临时副本与 `vi.mock` 指向补丁后的 shell-api，验证后已删除临时文件，未污染工作树）；修改文件 Prettier 通过。
 - **复用说明**：复用既有 `shellShareState` / `invite-on` / `invite-off` / `unshare` 接口、`shareArtifactLatest` 的 `{comments:true}` 选项、`setShareAccess`、SSE 轮询机制、`#bar`/`#moreMenu`/`#vmenu` 样式与第 536 批 `askConfirm` 非阻塞弹层，未新增第二套分享存储或第二套弹窗框架。
 - **边界说明**：本批未做真实浏览器截图验收，也未部署生产；上游 `invite.can` 的精确服务端判定未能核对上游 Go 源码，本仓对可打开外壳的制品统一返回 `can:true`，未按制品类型细分评论支持；SSE `link` 事件采用每 2 秒分享指纹轮询而非文件监听；上游 `changes`（访客线程草稿改动与代理采用/放弃）仍未覆盖，留待后续批次。
+
+### 第 538 批（2026-12-25）：查看器外壳版本菜单交互升级（勾选 / Latest / Diff / 键盘导航 / 焦点恢复）
+
+- **缺口与目标**：上游 `shell.js` 的版本切换器为完整菜单：当前版本显示勾选，最新版本带 `Latest` 标签，每个非当前版本有可直接打开对比抽屉的 `Diff` 小按钮；菜单支持 `ArrowUp/ArrowDown/Home/End/Escape/Tab` 键盘操作、打开时聚焦当前版本、关闭时恢复焦点、点击外部或窗口失焦关闭，并在版本列表刷新时保留已聚焦的版本。我们此前 `renderVersions` 只是普通按钮列表，`vbtn` 仅简单切换 `vmenu.hidden`，没有勾选、标签、快入口、键盘导航、外部关闭或焦点管理。目标是按上游交互补齐版本菜单体验。
+- **实现**：
+  - `relay-magpie-artifacts-shell.ts` 样式与 HTML：`#vbtn` 补 `title="Versions"`、`aria-label`、`aria-haspopup="menu"`、`aria-expanded="false"`；`#vmenu` 补 `role="menu"` 与 `aria-label="Versions"`；新增 `#bar button.on` 高亮与版本菜单项样式（`.ver-item` 弹性布局、`.ver-tick` 勾选、`.ver-body`/`.ver-title`/`.ver-name`/`.ver-tag` Latest 胶囊、`.ver-note`、`.ver-diff-btn`、当前项浅底纹）。
+  - `renderVersions` 重写：当前版本统一取 `shown||latest`；每个版本为 `role="menuitemradio"`、`aria-checked`、`data-version`、`tabIndex=-1` 的菜单项，当前项显示 `✓` 勾选，标题为 `vN · label`，最新项追加 `Latest` 标签，副标题保留来源（`agentName` / `Saved from the page`）与相对时间；非当前版本追加可点击、可键盘 `Enter/Space` 触发的 `Diff` 小按钮，点击后关闭菜单并调用 `openDiffDrawer(v.n, current)`；点击版本项走 `switchVersion`，当前非 pinned 版本点击不再重复导航；比较/浏览数据/查看源码/导出 HTML/ZIP 统一先 `closeVersionMenu()`；版本菜单处于打开状态时重新渲染会记住当前聚焦的 `data-version` 并重新打开恢复焦点。
+  - 新增 `openVersionMenu(focusVersion)`、`closeVersionMenu(focus)`、`versionOutside`、`versionLost`、`switchVersion`：打开时关闭「更多」菜单与邀请菜单，聚焦指定版本或当前版本，挂载 `document pointerdown` 捕获监听与 `window blur` 监听并设置 `on`/`aria-expanded`；关闭时拆除监听、清理高亮与属性，传 `true` 时把焦点还给 `vbtn`；`vmenu.onkeydown` 实现 `ArrowDown/ArrowUp/Home/End` 循环移动、`Escape` 关闭并恢复焦点、`Tab` 关闭；`vbtn` 点击在 `openVersionMenu()` 与 `closeVersionMenu(true)` 间切换；`moreBtn` 与 `openInviteMenu` 改为调用 `closeVersionMenu()` 而非直接隐藏。
+  - `tests/relay-magpie-artifacts-shell-tools.test.ts`：补充静态断言（`vbtn`/`vmenu` 语义属性、`menuitemradio`、`aria-checked`、`ver-diff-btn`、`ver-tick`、`versionOutside`、键盘按键与切换接线）；新增模拟 DOM 行为用例，验证当前版本勾选与 `aria-checked`、Latest 标签、非当前项 Diff 按钮、当前项无 Diff、点击当前版本不导航、打开聚焦当前版本、`ArrowDown/ArrowUp/Home/End/Escape` 键盘导航与焦点恢复、点击外部与窗口失焦关闭、Diff 按钮 `Enter` 打开对比并关闭菜单、切换普通/最新版本 URL、刷新重渲染保持焦点、`Tab` 关闭。
+- **验证读数**：`relay-magpie-artifacts-shell-tools.test.ts` 6/6 通过（隔离临时副本，并用 `vi.mock` 指向从 `origin/main` 导出的 shell-api，验证后已删除临时文件）；修改文件 Prettier 通过。
+- **复用说明**：复用既有 `#vbtn`/`#vmenu` 静态骨架、菜单按钮样式、`openDiffDrawer`/`openDBBrowser`/`openSourceDrawer`/`downloadExport`、`shown/latest` 版本状态与既有焦点/外部点击模式，未新增第二套版本菜单或第二套对比抽屉。
+- **边界说明**：本批未做真实浏览器截图验收，也未部署生产；版本菜单仍沿用既有顶栏下方固定定位（`top:44px;right:12px`），未改成上游按版本按钮位置动态计算的底部弹出层；菜单项图标仍是文字勾选符号，未引入上游 SVG 图标集。
