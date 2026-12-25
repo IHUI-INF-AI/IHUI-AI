@@ -31,6 +31,7 @@ import { redactCredentialText } from '../../plugins/log-sanitizer.js'
 import { toSafeCount } from '../../utils/safe-count.js'
 import { buildSensitiveKeySet, sanitizeData } from '../../plugins/response-sanitizer.js'
 import { sumRelayCostCentsSql } from '../../services/relay-cost.js'
+import { externalLlmCallCondition } from '../../services/external-business-scope.js'
 
 const listQuerySchema = paginationSchema.extend({
   userId: z.transform(emptyToUndefined).pipe(z.uuid().optional()),
@@ -439,10 +440,10 @@ const relayLogsRoutes: FastifyPluginAsync = async (server) => {
       return reply.status(400).send(error(400, q.error.issues[0]?.message ?? '参数错误'))
     const { startDate, endDate, groupBy } = q.data
 
-    const conds: SQL[] = []
+    const conds: SQL[] = [externalLlmCallCondition(llmCallLogs.metadata, llmCallLogs.userId)]
     if (startDate) conds.push(gte(llmCallLogs.createdAt, new Date(`${startDate}T00:00:00Z`)))
     if (endDate) conds.push(lte(llmCallLogs.createdAt, new Date(`${endDate}T23:59:59Z`)))
-    const where = conds.length > 0 ? and(...conds) : undefined
+    const where = and(...conds)
 
     try {
       let groupCol: SQL
@@ -506,6 +507,7 @@ const relayLogsRoutes: FastifyPluginAsync = async (server) => {
     const conds: SQL[] = [
       eq(llmCallLogs.status, 'error'),
       sql`${llmCallLogs.errorMessage} IS NOT NULL`,
+      externalLlmCallCondition(llmCallLogs.metadata, llmCallLogs.userId),
     ]
     if (startDate) conds.push(gte(llmCallLogs.createdAt, new Date(`${startDate}T00:00:00Z`)))
     if (endDate) conds.push(lte(llmCallLogs.createdAt, new Date(`${endDate}T23:59:59Z`)))
