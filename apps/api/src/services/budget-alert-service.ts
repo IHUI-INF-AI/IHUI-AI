@@ -36,6 +36,7 @@ import { sendEmail } from './email-service.js'
 import { renderSystemAlertEmail } from './email-templates.js'
 import { flattenUntrustedText, sanitizeAlertMessage } from '../utils/alert-text.js'
 import { acquireOnce, releaseOnce } from '../utils/window-counter.js'
+import { LIVE_COST_RECORD_INTERNAL_TEST_FILTER } from './external-business-scope.js'
 
 // ---------------------------------------------------------------------------
 // 常量
@@ -307,7 +308,7 @@ async function aggregateUsageForUsers(userIds: string[]): Promise<BudgetAggregat
       monthlyCost: sql<string>`COALESCE(SUM(CASE WHEN ${aiCostRecords.createdAt} >= ${monthStart}::timestamptz THEN ${aiCostRecords.cost} ELSE 0 END), 0)::text`,
     })
     .from(aiCostRecords)
-    .where(inArrayUserIds(userIds))
+    .where(and(inArrayUserIds(userIds), LIVE_COST_RECORD_INTERNAL_TEST_FILTER))
     .groupBy(aiCostRecords.userId)
 
   return rows.map((r) => ({
