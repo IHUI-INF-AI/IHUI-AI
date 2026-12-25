@@ -5764,6 +5764,7 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
     images_cropped = 0
     comments_added = 0
     comments_deleted = 0
+    comments_updated = 0
 
     def word_image_at(raw_index: Any, operation_index: int) -> tuple[Any | None, dict[str, Any] | None]:
         if raw_index is None:
@@ -8362,6 +8363,84 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     if el.getparent() is not None:
                         el.getparent().remove(el)
             comments_deleted += 1
+        elif op == "update_comment":
+            raw_comment_id = raw_op.get("comment")
+            if raw_comment_id is None:
+                raw_comment_id = raw_op.get("id")
+            if raw_comment_id is None or isinstance(raw_comment_id, bool):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 缺少整数 comment", operation=op_index
+                )
+            try:
+                update_comment_id = int(raw_comment_id)
+            except (TypeError, ValueError):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 comment 必须是整数", operation=op_index
+                )
+            if isinstance(raw_comment_id, float) and raw_comment_id != update_comment_id:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 comment 必须是整数", operation=op_index
+                )
+            update_fields: dict[str, Any] = {}
+            if "text" in raw_op:
+                update_text = _as_text(raw_op.get("text"))
+                if not update_text.strip():
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的批注内容 text 不能为空", operation=op_index
+                    )
+                if len(update_text) > 2000:
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的批注内容不能超过 2000 字", operation=op_index
+                    )
+                update_fields["text"] = update_text
+            if "author" in raw_op:
+                update_author = _as_text(raw_op.get("author")).strip()
+                if len(update_author) > 50:
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 author 不能超过 50 字", operation=op_index
+                    )
+                update_fields["author"] = update_author
+            if "initials" in raw_op:
+                update_initials = _as_text(raw_op.get("initials")).strip()
+                if len(update_initials) > 10:
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 initials 不能超过 10 字", operation=op_index
+                    )
+                update_fields["initials"] = update_initials
+            if not update_fields:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 至少提供 text/author/initials 之一",
+                    operation=op_index,
+                )
+            target_comment = doc.comments.get(update_comment_id)
+            if target_comment is None:
+                return _error(
+                    tool,
+                    "COMMENT_NOT_FOUND",
+                    f"operations[{op_index}] 未找到批注 {update_comment_id}",
+                    operation=op_index,
+                )
+            if "text" in update_fields:
+                new_lines = update_fields["text"].split("\n")
+                comment_paragraphs = list(target_comment.paragraphs)
+                for extra_paragraph in comment_paragraphs[1:]:
+                    parent = extra_paragraph._element.getparent()
+                    if parent is not None:
+                        parent.remove(extra_paragraph._element)
+                if target_comment.paragraphs:
+                    first_comment_para = target_comment.paragraphs[0]
+                else:
+                    first_comment_para = target_comment.add_paragraph("")
+                _set_word_paragraph_text(first_comment_para, new_lines[0])
+                for line in new_lines[1:]:
+                    target_comment.add_paragraph(line)
+            if "author" in update_fields:
+                target_comment.author = update_fields["author"]
+            if "initials" in update_fields:
+                target_comment.initials = update_fields["initials"]
+            comments_updated += 1
         elif op == "set_document_properties":
             property_map = {
                 "title": "title",
@@ -8424,6 +8503,7 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         images_cropped=images_cropped,
         comments_added=comments_added,
         comments_deleted=comments_deleted,
+        comments_updated=comments_updated,
         comment_count=len(list(doc.comments)),
         image_count=len(doc.inline_shapes),
         paragraph_count=len(paragraphs),
@@ -12782,7 +12862,7 @@ def _word_edit_tool() -> MCPTool:
             "set_table_cell_style（表格单元格字体、加粗/斜体、字号、颜色、底纹填充、水平/垂直对齐，fill 填 none 清除底纹）/ "
             "set_table_cell_borders（设置单元格四边边框：borders 对象按 top/left/bottom/right 指定，样式 single/double/dashed/dotted/thick 或 none，size 磅 0.25-6，color 十六进制）/ "
             "insert_page_break（插入分页符，可用 index 指定插在对应非空段落之前，缺省追加末尾）/ "
-            "add_comment（给指定非空段落加批注：index、text 批注内容、author 作者默认 AI助手、initials 缩写默认 AI，按整段文字锚定）/ delete_comment（按批注 id 删除批注及其锚点）/ "
+            "add_comment（给指定非空段落加批注：index、text 批注内容、author 作者默认 AI助手、initials 缩写默认 AI，按整段文字锚定）/ update_comment（按批注 id 修改批注内容 text、作者 author 或缩写 initials，至少提供一项）/ delete_comment（按批注 id 删除批注及其锚点）/ "
             "set_document_properties（文档属性：title/subject/author/keywords/description/category/language/version/last_modified_by，空值可清除）/ "
             "set_page_setup（纸张 A4/A3/A5/B5/Letter、横向/纵向、页边距、页眉页脚文本、首页不同 different_first_page 与首页页眉页脚文本 first_page_header_text/first_page_footer_text、奇偶页不同 odd_and_even_pages 与偶数页页眉页脚文本 even_page_header_text/even_page_footer_text、{page}/{pages} 页码域、页码格式 page_number_format 支持 decimal/lower_roman/upper_roman/lower_letter/upper_letter/auto、起始页码 page_number_start 1-9999 或 auto）/ "
             "set_section_columns（分栏：columns 1-6、spacing_cm 栏间距 0-10、separator 分隔线，可用 section 指定节）/ "
@@ -12824,6 +12904,7 @@ def _word_edit_tool() -> MCPTool:
                         "{op:'delete_table_column',table:0,col:1},"
                         "{op:'insert_page_break',index:2},"
                         "{op:'add_comment',index:1,text:'请核对金额',author:'审阅人'},"
+                        "{op:'update_comment',comment:0,text:'已核对无误',author:'审阅人'},"
                         "{op:'delete_comment',comment:0},"
                         "{op:'set_document_properties',title:'2026 年度报告',author:'智汇AI',keywords:'年度,报告'},"
                         "{op:'set_page_setup',paper:'A4',orientation:'landscape',margins:{top:2.2,bottom:2.2,left:2.4,right:2.4},header_text:'公司内部资料',footer_text:'第 {page} 页 / 共 {pages} 页',page_number:true,page_number_format:'decimal',page_number_start:1},"
