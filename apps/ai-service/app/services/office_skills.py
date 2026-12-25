@@ -2783,6 +2783,89 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 return err
             text = _as_text(raw_op.get("text"))
             slide.notes_slide.notes_text_frame.text = text
+        elif op == "add_slide":
+            from pptx.dml.color import RGBColor
+            from pptx.util import Inches, Pt
+
+            title = _as_text(raw_op.get("title") or "").strip()
+            raw_bullets = raw_op.get("bullets") or raw_op.get("points") or []
+            if isinstance(raw_bullets, str):
+                parsed_bullets = _as_list(raw_bullets)
+                raw_bullets = parsed_bullets if parsed_bullets is not None else [raw_bullets]
+            bullets = (
+                [str(item) for item in raw_bullets[:9]]
+                if isinstance(raw_bullets, list)
+                else []
+            )
+            notes = _as_text(raw_op.get("notes") or "").strip()
+            if not title and not bullets and not notes:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 add_slide 至少提供 title/bullets/notes", operation=op_index
+                )
+            to_index: int | None = None
+            if raw_op.get("to") is not None:
+                if isinstance(raw_op.get("to"), bool):
+                    return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 的 to 必须是整数", operation=op_index)
+                try:
+                    to_index = int(raw_op.get("to"))
+                except (TypeError, ValueError):
+                    return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 的 to 必须是整数", operation=op_index)
+                old_count = len(prs.slides)
+                if to_index < 0 or to_index > old_count:
+                    return _error(
+                        tool,
+                        "INDEX_OUT_OF_RANGE",
+                        f"目标位置 {to_index} 超出范围（当前共 {old_count} 页）",
+                        operation=op_index,
+                    )
+            layouts = list(prs.slide_layouts)
+            if not layouts:
+                return _error(tool, "READ_FAILED", "演示文稿没有可用版式", operation=op_index)
+            blank = layouts[6] if len(layouts) > 6 else layouts[-1]
+            slide = prs.slides.add_slide(blank)
+            if title:
+                box = slide.shapes.add_textbox(
+                    Inches(0.6), Inches(0.45), prs.slide_width - Inches(1.2), Inches(0.9)
+                )
+                frame = box.text_frame
+                frame.clear()
+                frame.word_wrap = True
+                paragraph = frame.paragraphs[0]
+                run = paragraph.add_run()
+                run.text = title.replace("\n", " ")
+                run.font.name = "微软雅黑"
+                run.font.size = Pt(28)
+                run.font.bold = True
+                run.font.color.rgb = RGBColor(0x1F, 0x29, 0x37)
+            if bullets:
+                top_in = 1.55 if title else 0.6
+                box = slide.shapes.add_textbox(
+                    Inches(0.7),
+                    Inches(top_in),
+                    prs.slide_width - Inches(1.4),
+                    prs.slide_height - Inches(top_in + 0.5),
+                )
+                frame = box.text_frame
+                frame.clear()
+                frame.word_wrap = True
+                size = 18 if len(bullets) <= 5 else 15
+                for b_idx, item in enumerate(bullets):
+                    paragraph = frame.paragraphs[0] if b_idx == 0 else frame.add_paragraph()
+                    paragraph.space_after = Pt(8)
+                    paragraph.line_spacing = 1.15
+                    run = paragraph.add_run()
+                    run.text = f"• {item}"
+                    run.font.name = "微软雅黑"
+                    run.font.size = Pt(size)
+                    run.font.color.rgb = RGBColor(0x1F, 0x29, 0x37)
+            if notes:
+                slide.notes_slide.notes_text_frame.text = notes
+            if to_index is not None and to_index < len(prs.slides) - 1:
+                slide_id_list = prs.slides._sldIdLst
+                element = list(slide_id_list)[-1]
+                slide_id_list.remove(element)
+                remaining = list(slide_id_list)
+                remaining[to_index].addprevious(element)
         elif op == "delete_slide":
             slide, err = slide_at(raw_op.get("slide"), op_index)
             if err:
@@ -3294,7 +3377,8 @@ def _ppt_edit_tool() -> MCPTool:
         description=(
             "原地编辑已有 PowerPoint(.pptx)：先用 ppt_read 看清 slide/shape 索引，再用 operations 批次修改。"
             "支持 set_shape_text（文本框按换行分段，保留首段字体与原项目符号）、set_table_cell、set_notes、"
-            "delete_slide、move_slide。会直接改原文件（先写临时件再原子替换），属于高危写操作。"
+            "add_slide（title/bullets/notes/to 新增文字页）、delete_slide、move_slide。"
+            "会直接改原文件（先写临时件再原子替换），属于高危写操作。"
         ),
         input_schema={
             "type": "object",
@@ -3307,6 +3391,7 @@ def _ppt_edit_tool() -> MCPTool:
                         "[{op:'set_shape_text',slide:1,shape:4,text:'新标题'},"
                         "{op:'set_table_cell',slide:1,shape:6,row:1,col:2,text:'新值'},"
                         "{op:'set_notes',slide:1,text:'讲稿备注'},"
+                        "{op:'add_slide',title:'下一步计划',bullets:['动作一','动作二'],notes:'补充说明',to:2},"
                         "{op:'move_slide',slide:2,to:1},"
                         "{op:'delete_slide',slide:3}]"
                     ),
