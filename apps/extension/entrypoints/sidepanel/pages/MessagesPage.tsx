@@ -16,6 +16,7 @@ import { toFriendlyOr } from '@ihui/shared/utils'
 import { useEffect, useState } from 'react'
 import { fetchApi, markAllMessagesRead, type MessageItem, type PageData } from '@ihui/api-client'
 import { Card, CardContent } from '@ihui/ui-react'
+import { formatUnreadBadgeText } from '@ihui/shared/ui/unread-badge-spec'
 import { useI18n } from '../../../src/i18n'
 import { fmtDate } from '../../../lib/date-utils'
 import { openInWeb as openItemInWeb } from '../../../lib/open-in-web'
@@ -94,7 +95,7 @@ export default function MessagesPage() {
             onClick={onMarkAll}
             className="text-xs text-primary bg-transparent border-none cursor-pointer hover:underline py-1 px-1"
           >
-            {t('notification.markAllRead')}({unreadCount})
+            {t('notification.markAllRead')}({formatUnreadBadgeText(unreadCount)})
           </button>
         ) : null}
       </div>

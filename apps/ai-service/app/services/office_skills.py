@@ -1912,6 +1912,97 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             )
         return r1, c1, r2, c2, None
 
+    def resolve_chart_data_columns(
+        raw_op: dict[str, Any], op_index: int
+    ) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
+        """解析图表 range/data_range/categories_range，返回数据区域与标题/分类信息。"""
+        titles_from_data = raw_op.get("titles_from_data", True)
+        if not isinstance(titles_from_data, bool):
+            return None, _error(
+                tool,
+                "INVALID_INPUT",
+                f"operations[{op_index}] 的 titles_from_data 必须是布尔值",
+                operation=op_index,
+            )
+        raw_data_range = raw_op.get("data_range")
+        raw_range = raw_op.get("range")
+        raw_cat_range = raw_op.get("categories_range")
+        if raw_data_range is not None and _as_text(raw_data_range).strip():
+            dr1, dc1, dr2, dc2, err = parse_range(raw_data_range, op_index)
+            if err:
+                return None, err
+            data_points = dr2 - dr1 + 1
+            if titles_from_data and data_points < 2:
+                return None, _error(
+                    tool,
+                    "INVALID_RANGE",
+                    f"operations[{op_index}] 启用 titles_from_data 时 data_range 至少需要表头加一行数据",
+                    operation=op_index,
+                )
+            if (dr2 - dr1 + 1) * (dc2 - dc1 + 1) > max_range_cells:
+                return None, _error(
+                    tool,
+                    "INVALID_RANGE",
+                    f"operations[{op_index}] 的 data_range 超过 {max_range_cells} 个单元格",
+                    operation=op_index,
+                )
+            categories_bounds = None
+            if raw_cat_range is not None and _as_text(raw_cat_range).strip():
+                cr1, cc1, cr2, cc2, err = parse_range(raw_cat_range, op_index)
+                if err:
+                    return None, err
+                expected_points = (dr2 - dr1) if titles_from_data else (dr2 - dr1 + 1)
+                single_col = cc1 == cc2 and (cr2 - cr1 + 1) == expected_points
+                single_row = cr1 == cr2 and (cc2 - cc1 + 1) == expected_points
+                if not (single_col or single_row):
+                    return None, _error(
+                        tool,
+                        "INVALID_RANGE",
+                        f"operations[{op_index}] 的 categories_range 需为单行或单列且数量与数据点一致",
+                        operation=op_index,
+                    )
+                categories_bounds = (cr1, cc1, cr2, cc2)
+            return {
+                "data_r1": dr1,
+                "data_c1": dc1,
+                "data_r2": dr2,
+                "data_c2": dc2,
+                "titles_from_data": titles_from_data,
+                "categories_bounds": categories_bounds,
+            }, None
+        if raw_range is not None and _as_text(raw_range).strip():
+            r1, c1, r2, c2, err = parse_range(raw_range, op_index)
+            if err:
+                return None, err
+            if r2 - r1 < 1 or c2 - c1 < 1:
+                return None, _error(
+                    tool,
+                    "INVALID_RANGE",
+                    f"operations[{op_index}] 使用 range 推断时至少需要两行两列（首行表头、首列分类）",
+                    operation=op_index,
+                )
+            if (r2 - r1 + 1) * (c2 - c1 + 1) > max_range_cells:
+                return None, _error(
+                    tool,
+                    "INVALID_RANGE",
+                    f"operations[{op_index}] 的 range 超过 {max_range_cells} 个单元格",
+                    operation=op_index,
+                )
+            return {
+                "data_r1": r1,
+                "data_c1": c1 + 1,
+                "data_r2": r2,
+                "data_c2": c2,
+                "titles_from_data": True,
+                "categories_bounds": (r1 + 1, c1, r2, c1),
+            }, None
+        return None, _error(
+            tool,
+            "INVALID_INPUT",
+            f"operations[{op_index}] 需要 range 或 data_range",
+            operation=op_index,
+        )
+
     def parse_hex_color(raw: Any, field: str, op_index: int) -> tuple[str | None, dict[str, Any] | None]:
         text = _as_text(raw).strip().lstrip("#").upper()
         if not re.fullmatch(r"[0-9A-F]{6}", text):
@@ -3498,103 +3589,24 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     f"operations[{op_index}] 的 chart_type 仅支持 column/bar/line/pie/area/radar/doughnut",
                     operation=op_index,
                 )
-            titles_from_data = raw_op.get("titles_from_data", True)
-            if not isinstance(titles_from_data, bool):
-                return _error(
-                    tool,
-                    "INVALID_INPUT",
-                    f"operations[{op_index}] 的 titles_from_data 必须是布尔值",
-                    operation=op_index,
+            chart_data, err = resolve_chart_data_columns(raw_op, op_index)
+            if err:
+                return err
+            assert chart_data is not None
+            data_ref = Reference(
+                source_ws,
+                min_col=chart_data["data_c1"],
+                min_row=chart_data["data_r1"],
+                max_col=chart_data["data_c2"],
+                max_row=chart_data["data_r2"],
+            )
+            categories_ref = None
+            if chart_data["categories_bounds"] is not None:
+                cr1, cc1, cr2, cc2 = chart_data["categories_bounds"]
+                categories_ref = Reference(
+                    source_ws, min_col=cc1, min_row=cr1, max_col=cc2, max_row=cr2
                 )
-            raw_data_range = raw_op.get("data_range")
-            raw_range = raw_op.get("range")
-            raw_cat_range = raw_op.get("categories_range")
-            if raw_data_range is not None and _as_text(raw_data_range).strip():
-                dr1, dc1, dr2, dc2, err = parse_range(raw_data_range, op_index)
-                if err:
-                    return err
-                if dr1 is None or dc1 is None or dr2 is None or dc2 is None:
-                    return _error(
-                        tool, "INVALID_RANGE", f"operations[{op_index}] 的 data_range 无效", operation=op_index
-                    )
-                data_points = dr2 - dr1 + 1
-                if titles_from_data and data_points < 2:
-                    return _error(
-                        tool,
-                        "INVALID_RANGE",
-                        f"operations[{op_index}] 启用 titles_from_data 时 data_range 至少需要表头加一行数据",
-                        operation=op_index,
-                    )
-                if (dr2 - dr1 + 1) * (dc2 - dc1 + 1) > max_range_cells:
-                    return _error(
-                        tool,
-                        "INVALID_RANGE",
-                        f"operations[{op_index}] 的 data_range 超过 {max_range_cells} 个单元格",
-                        operation=op_index,
-                    )
-                data_ref = Reference(
-                    source_ws, min_col=dc1, min_row=dr1, max_col=dc2, max_row=dr2
-                )
-                categories_ref = None
-                if raw_cat_range is not None and _as_text(raw_cat_range).strip():
-                    cr1, cc1, cr2, cc2, err = parse_range(raw_cat_range, op_index)
-                    if err:
-                        return err
-                    if cr1 is None or cc1 is None or cr2 is None or cc2 is None:
-                        return _error(
-                            tool,
-                            "INVALID_RANGE",
-                            f"operations[{op_index}] 的 categories_range 无效",
-                            operation=op_index,
-                        )
-                    expected_points = (dr2 - dr1) if titles_from_data else (dr2 - dr1 + 1)
-                    single_col = cc1 == cc2 and (cr2 - cr1 + 1) == expected_points
-                    single_row = cr1 == cr2 and (cc2 - cc1 + 1) == expected_points
-                    if not (single_col or single_row):
-                        return _error(
-                            tool,
-                            "INVALID_RANGE",
-                            f"operations[{op_index}] 的 categories_range 需为单行或单列且数量与数据点一致",
-                            operation=op_index,
-                        )
-                    categories_ref = Reference(
-                        source_ws, min_col=cc1, min_row=cr1, max_col=cc2, max_row=cr2
-                    )
-                add_titles = titles_from_data
-            elif raw_range is not None and _as_text(raw_range).strip():
-                r1, c1, r2, c2, err = parse_range(raw_range, op_index)
-                if err:
-                    return err
-                if r1 is None or c1 is None or r2 is None or c2 is None:
-                    return _error(
-                        tool, "INVALID_RANGE", f"operations[{op_index}] 的 range 无效", operation=op_index
-                    )
-                if r2 - r1 < 1 or c2 - c1 < 1:
-                    return _error(
-                        tool,
-                        "INVALID_RANGE",
-                        f"operations[{op_index}] 使用 range 推断时至少需要两行两列（首行表头、首列分类）",
-                        operation=op_index,
-                    )
-                if (r2 - r1 + 1) * (c2 - c1 + 1) > max_range_cells:
-                    return _error(
-                        tool,
-                        "INVALID_RANGE",
-                        f"operations[{op_index}] 的 range 超过 {max_range_cells} 个单元格",
-                        operation=op_index,
-                    )
-                data_ref = Reference(
-                    source_ws, min_col=c1 + 1, min_row=r1, max_col=c2, max_row=r2
-                )
-                categories_ref = Reference(source_ws, min_col=c1, min_row=r1 + 1, max_row=r2)
-                add_titles = True
-            else:
-                return _error(
-                    tool,
-                    "INVALID_INPUT",
-                    f"operations[{op_index}] 需要 range 或 data_range",
-                    operation=op_index,
-                )
+            add_titles = bool(chart_data["titles_from_data"])
             title = _as_text(raw_op.get("title")).strip()
             x_title = _as_text(raw_op.get("x_title")).strip()
             y_title = _as_text(raw_op.get("y_title")).strip()
@@ -3685,6 +3697,249 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             chart.width = width_cm
             chart.height = height_cm
             ws.add_chart(chart, f"{get_column_letter(anchor_col)}{anchor_row}")
+            charts_added += 1
+        elif op == "add_combo_chart":
+            from openpyxl.chart import AreaChart, BarChart, LineChart, Reference
+
+            ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
+            if err:
+                return err
+            if raw_op.get("source_sheet") is not None and _as_text(raw_op.get("source_sheet")).strip():
+                source_ws, err = resolve_sheet(raw_op.get("source_sheet"), op_index)
+                if err:
+                    return err
+            else:
+                source_ws = ws
+            allowed_keys = {
+                "op",
+                "sheet",
+                "source_sheet",
+                "range",
+                "data_range",
+                "categories_range",
+                "titles_from_data",
+                "chart_type",
+                "secondary_chart_type",
+                "secondary_series",
+                "title",
+                "x_title",
+                "y_title",
+                "secondary_y_title",
+                "anchor",
+                "width",
+                "height",
+                "legend",
+            }
+            unknown_keys = set(raw_op) - allowed_keys
+            if unknown_keys:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 含未知字段: {sorted(unknown_keys)}",
+                    operation=op_index,
+                )
+            primary_type = _as_text(raw_op.get("chart_type") or "column").strip().lower()
+            secondary_type = _as_text(raw_op.get("secondary_chart_type") or "line").strip().lower()
+            combo_primary_types = {"column", "bar", "line", "area"}
+            combo_secondary_types = {"line", "column", "bar"}
+            if primary_type not in combo_primary_types:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 chart_type 仅支持 column/bar/line/area",
+                    operation=op_index,
+                )
+            if secondary_type not in combo_secondary_types:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 secondary_chart_type 仅支持 line/column/bar（面积图仅支持作为主图）",
+                    operation=op_index,
+                )
+            if primary_type == secondary_type:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的主图与次图类型不能相同，同类型双轴请使用 add_chart 与 set_chart_secondary_axis",
+                    operation=op_index,
+                )
+            chart_data, err = resolve_chart_data_columns(raw_op, op_index)
+            if err:
+                return err
+            assert chart_data is not None
+            data_c1 = chart_data["data_c1"]
+            data_c2 = chart_data["data_c2"]
+            series_count = data_c2 - data_c1 + 1
+            if series_count < 2:
+                return _error(
+                    tool,
+                    "INVALID_RANGE",
+                    f"operations[{op_index}] 组合图至少需要 2 个数据系列（主图系列与次图系列各至少 1 个）",
+                    operation=op_index,
+                )
+            raw_secondary_series = raw_op.get("secondary_series")
+            if raw_secondary_series is None:
+                secondary_series_indices = [series_count - 1]
+            else:
+                if not isinstance(raw_secondary_series, list) or not raw_secondary_series:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 secondary_series 必须是非空整数数组（系列序号从 0 起）",
+                        operation=op_index,
+                    )
+                secondary_series_indices = []
+                for raw_series_index in raw_secondary_series:
+                    if isinstance(raw_series_index, bool) or not isinstance(raw_series_index, int):
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 secondary_series 元素必须是整数",
+                            operation=op_index,
+                        )
+                    if raw_series_index < 0 or raw_series_index >= series_count:
+                        return _error(
+                            tool,
+                            "INDEX_OUT_OF_RANGE",
+                            f"operations[{op_index}] 次坐标轴系列序号 {raw_series_index} 超出范围（共 {series_count} 个系列）",
+                            operation=op_index,
+                        )
+                    if raw_series_index in secondary_series_indices:
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 secondary_series 不能重复",
+                            operation=op_index,
+                        )
+                    secondary_series_indices.append(raw_series_index)
+            if len(secondary_series_indices) >= series_count:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 至少需要保留一个主坐标轴系列",
+                    operation=op_index,
+                )
+            primary_series_indices = [
+                index for index in range(series_count) if index not in secondary_series_indices
+            ]
+            title = _as_text(raw_op.get("title")).strip()
+            x_title = _as_text(raw_op.get("x_title")).strip()
+            y_title = _as_text(raw_op.get("y_title")).strip()
+            secondary_y_title = _as_text(raw_op.get("secondary_y_title")).strip()
+            if (
+                len(title) > 200
+                or len(x_title) > 200
+                or len(y_title) > 200
+                or len(secondary_y_title) > 200
+            ):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的图表标题不能超过 200 字", operation=op_index
+                )
+            raw_anchor = raw_op.get("anchor", "H2")
+            anchor_text = _as_text(raw_anchor).strip() or "H2"
+            anchor_row, anchor_col, err = parse_cell(anchor_text, op_index)
+            if err:
+                return err
+            if anchor_row is None or anchor_col is None:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 anchor 必须是单元格地址", operation=op_index
+                )
+
+            def combo_chart_size(key: str, default: float) -> tuple[float | None, dict[str, Any] | None]:
+                if key not in raw_op or raw_op.get(key) is None:
+                    return default, None
+                if isinstance(raw_op.get(key), bool):
+                    return None, _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 {key} 必须是数字", operation=op_index
+                    )
+                try:
+                    size = float(raw_op.get(key))
+                except (TypeError, ValueError):
+                    return None, _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 {key} 必须是数字", operation=op_index
+                    )
+                if size != size or size < 2 or size > 60:
+                    return None, _error(
+                        tool,
+                        "INDEX_OUT_OF_RANGE",
+                        f"operations[{op_index}] 的 {key} 需在 2-60 之间（厘米）",
+                        operation=op_index,
+                    )
+                return size, None
+
+            width_cm, err = combo_chart_size("width", 15.0)
+            if err:
+                return err
+            height_cm, err = combo_chart_size("height", 9.0)
+            if err:
+                return err
+            legend = raw_op.get("legend", True)
+            if not isinstance(legend, bool):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 legend 必须是布尔值", operation=op_index
+                )
+            categories_ref = None
+            if chart_data["categories_bounds"] is not None:
+                cr1, cc1, cr2, cc2 = chart_data["categories_bounds"]
+                categories_ref = Reference(
+                    source_ws, min_col=cc1, min_row=cr1, max_col=cc2, max_row=cr2
+                )
+
+            def make_combo_chart(kind: str, series_indices: list[int]) -> Any:
+                if kind == "column":
+                    chart_obj = BarChart()
+                    chart_obj.type = "col"
+                    chart_obj.style = 10
+                    chart_obj.grouping = "clustered"
+                elif kind == "bar":
+                    chart_obj = BarChart()
+                    chart_obj.type = "bar"
+                    chart_obj.style = 10
+                    chart_obj.grouping = "clustered"
+                elif kind == "line":
+                    chart_obj = LineChart()
+                    chart_obj.style = 12
+                else:
+                    chart_obj = AreaChart()
+                    chart_obj.style = 13
+                    chart_obj.grouping = "standard"
+                for series_index in series_indices:
+                    series_col = data_c1 + series_index
+                    series_ref = Reference(
+                        source_ws,
+                        min_col=series_col,
+                        min_row=chart_data["data_r1"],
+                        max_row=chart_data["data_r2"],
+                    )
+                    chart_obj.add_data(
+                        series_ref, titles_from_data=bool(chart_data["titles_from_data"])
+                    )
+                if categories_ref is not None:
+                    chart_obj.set_categories(categories_ref)
+                return chart_obj
+
+            primary_chart = make_combo_chart(primary_type, primary_series_indices)
+            secondary_chart = make_combo_chart(secondary_type, secondary_series_indices)
+            primary_chart.y_axis.axId = 100
+            primary_chart.x_axis.axId = 200
+            secondary_chart.y_axis.axId = 300
+            secondary_chart.y_axis.crosses = "max"
+            secondary_chart.y_axis.majorGridlines = None
+            if title:
+                primary_chart.title = title
+            if x_title:
+                primary_chart.x_axis.title = x_title
+            if y_title:
+                primary_chart.y_axis.title = y_title
+            if secondary_y_title:
+                secondary_chart.y_axis.title = secondary_y_title
+            if not legend:
+                primary_chart.legend = None
+                secondary_chart.legend = None
+            primary_chart.width = width_cm
+            primary_chart.height = height_cm
+            primary_chart += secondary_chart
+            ws.add_chart(primary_chart, f"{get_column_letter(anchor_col)}{anchor_row}")
             charts_added += 1
         elif op == "delete_chart":
             ws, chart, chart_index, err = resolve_sheet_chart(raw_op, op_index)
@@ -19199,7 +19454,7 @@ def _excel_edit_tool() -> MCPTool:
             "set_data_validation（list 下拉、whole/decimal/textLength/date/time/custom 校验）、"
             "set_conditional_format（cellIs/formula/textContains/duplicate/unique/colorScale/dataBar 条件格式）、"
             "set_hyperlink（cell 或 range 设超链接，url 为空清除）、set_visibility（rows/cols 隐藏或取消隐藏）、"
-            "add_chart（原生柱状/条形/折线/饼图/面积图/雷达图/圆环图：chart_type 支持 column/bar/line/pie/area/radar/doughnut，range 自动推断首行表头首列分类，或用 data_range+categories_range 指定）、"
+            "add_chart（原生柱状/条形/折线/饼图/面积图/雷达图/圆环图：chart_type 支持 column/bar/line/pie/area/radar/doughnut，range 自动推断首行表头首列分类，或用 data_range+categories_range 指定）、add_combo_chart（组合图：chart_type 主图类型支持 column/bar/line/area 默认 column，secondary_chart_type 次图类型支持 line/column/bar 默认 line 且不能与主图相同（面积图仅支持作为主图）；range/data_range/categories_range/titles_from_data 解析同 add_chart，至少 2 个数据系列；secondary_series 为放到次坐标轴的 0 起系列序号数组，缺省将最后一个系列放次坐标轴，至少保留一个主系列；可设 title/x_title/y_title/secondary_y_title、legend、anchor、width/height 厘米 2-60）、"
             "delete_chart（按 0 起 index 删除本表图表）、add_chart_series（给柱状/条形/折线/面积/雷达图按 index 追加数据系列：name 系列名可选，缺省自动命名；values_range 为单行或单列数据范围，支持 D2:D5 或 数据!D2:D5（可带 $ 绝对引用），数据点数需与现有系列一致；饼图不支持追加）、delete_chart_series（按 index 与从 0 起 series 序号删除数据系列，至少保留一个系列）、set_chart_title（按 index 改/清标题）、set_chart_legend（按 index 显示或隐藏图例，可设 bottom/top/left/right/corner）、"
             "set_chart_position（按 index 移动/缩放图表：anchor 单元格、width/height 厘米 2-60）、set_chart_axis_titles（按 index 设或清 x_title/y_title）、set_chart_data_labels（按 index 开关 show，可设 show_value/show_series_name/show_category_name/show_percent/show_legend_key 与 position）、set_chart_series_color（按 index 与 series 0 起序号设置系列颜色，柱/条/饼设置填充色，折线设置线条色，color 为 6 位十六进制，none 或空字符串清除）、set_chart_trendline（按 index 与 series 0 起序号设置或清除趋势线：enabled 默认 true 传 false 清除；trendline_type 支持 linear/polynomial/moving_average/exponential/logarithmic/power 默认 linear；多项式可设 order 2-6 默认 2，移动平均可设 period 2-255 默认 2；可设 forward/backward 0-1000、intercept、display_equation、display_r_squared、color 6 位十六进制或 none；仅柱状/条形/折线/面积图支持，excel_read 的 series 在已设置时返回 trendline 对象）、set_chart_point_color（按 index、series 与 point 0 起序号设置单个数据点颜色，仅柱/条/饼图，color 为 6 位十六进制，none 或空字符串清除）、set_chart_value_axis（按 index 设置数值轴刻度：min/max 最小最大值、major_unit 主要刻度单位、gridlines 是否显示主要网格线，数值传 auto/null 恢复自动）、set_chart_error_bars（按 index 与 series 0 起序号设置或清除误差线：enabled 默认 true 传 false 清除；error_type 支持 fixed/percentage/standard_deviation/standard_error 默认 standard_error；fixed/percentage 需提供 value（百分比 0-100，固定值 0-1000000000），standard_deviation 可设倍数 value 默认 1（0-100，不含 0），standard_error 不接受 value；direction 支持 both/plus/minus 默认 both；no_end_cap 布尔值控制是否无端帽；color 6 位十六进制或 none；仅柱状/条形/折线/面积图支持，excel_read 的 series 在已设置时返回 error_bars 对象）、set_chart_secondary_axis（按 index 为柱状/条形/折线/面积图设置次坐标轴：series 为放到次坐标轴的数据系列序号数组（从 0 起，按 excel_read 的 series 顺序），至少保留一个主坐标轴系列；传空数组清除次坐标轴；每次调整都会先合并再重新分配）、set_chart_number_format（按 index 设置数值轴刻度格式 axis_format 与数据标签数字格式 data_labels_format，格式代码如 0.0%、#,##0.00，传空字符串或 general 恢复常规）、"
             "add_image（插入本地 PNG/JPG 图片：image_path、anchor 默认 E2、width/height 像素 16-2000，等比缩放）、"
@@ -19246,6 +19501,7 @@ def _excel_edit_tool() -> MCPTool:
                         "{op:'set_hyperlink',sheet:'Sheet1',cell:'A2',url:'https://example.com',text:'查看详情'},"
                         "{op:'set_visibility',sheet:'Sheet1',rows:'2:4',cols:['C'],hidden:true},"
                         "{op:'add_chart',sheet:'Sheet1',range:'A1:C5',chart_type:'column',title:'月度经营',anchor:'F2'},"
+                        "{op:'add_combo_chart',sheet:'Sheet1',range:'A1:C5',chart_type:'column',secondary_chart_type:'line',secondary_series:[1],title:'收入与利润',secondary_y_title:'利润率',anchor:'F40'},"
                         "{op:'add_chart',sheet:'Sheet1',data_range:'B1:C5',categories_range:'A2:A5',chart_type:'line',anchor:'F20'},"
                         "{op:'add_chart',sheet:'Sheet1',range:'A1:C5',chart_type:'area',title:'趋势面积',anchor:'F40'},"
                         "{op:'add_chart',sheet:'Sheet1',range:'A1:C5',chart_type:'radar',title:'能力雷达',anchor:'F58'},"

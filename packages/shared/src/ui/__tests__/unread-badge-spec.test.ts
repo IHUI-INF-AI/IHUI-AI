@@ -220,4 +220,34 @@ describe('unread-badge-spec 未读数字角标唯一口径', () => {
       'rounded-md bg-master-red px-1 pt-px text-size-badge leading-none tabular-nums text-white',
     )
   })
+
+  it('未读数字文案在各端收口到共享格式化，RN 头像角标消费共享描边规格', () => {
+    const readRepo = (rel: string) =>
+      readFileSync(resolve(__dirname, '../../../../..', rel), 'utf8')
+
+    expect(readRepo('apps/extension/entrypoints/sidepanel/pages/NotificationsPage.tsx')).toContain(
+      'formatUnreadBadgeText(unread)',
+    )
+    expect(readRepo('apps/extension/entrypoints/sidepanel/pages/MessagesPage.tsx')).toContain(
+      'formatUnreadBadgeText(unreadCount)',
+    )
+    expect(readRepo('apps/web/app/(main)/notifications/page.tsx')).toContain(
+      'formatUnreadBadgeText(unread)',
+    )
+    expect(readRepo('apps/web/app/(main)/news/NewsFeedToolbar.tsx')).toContain(
+      'formatUnreadBadgeText(unreadCount)',
+    )
+    expect(readRepo('packages/app/src/features/agent-teams/AgentTeamsScreen.tsx')).toContain(
+      'formatUnreadBadgeText(unreadOwnCount)',
+    )
+
+    const rnBadge = readRepo('packages/ui-native/src/unread-badge.tsx')
+    expect(rnBadge).toContain('withRing')
+    expect(rnBadge).toContain('S.ringWidth')
+    const messageCenter = readRepo(
+      'packages/app/src/features/message-center/MessageCenterScreen.tsx',
+    )
+    expect(messageCenter).toContain('withRing')
+    expect(messageCenter).toContain('ringColor={tk.surface.card}')
+  })
 })
