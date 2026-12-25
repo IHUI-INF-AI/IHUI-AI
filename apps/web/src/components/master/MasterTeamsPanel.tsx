@@ -55,7 +55,7 @@ import { masterApi } from './master-api'
 import { isDispatchFailed, isOwnUnread } from '@ihui/shared/agent-teams'
 import { createClientId } from '@/lib/client-id'
 import { createDateFormatter } from '@/lib/date-format'
-import { NativeSelect } from '@ihui/ui-react'
+import { Button, NativeSelect } from '@ihui/ui-react'
 
 const TIME_FORMAT = createDateFormatter('zh-CN', 'monthNumericDayTime')
 
@@ -528,8 +528,9 @@ export function MasterTeamsPanel({
     return (
       <div className={`flex h-full min-h-0 flex-col overflow-auto ${className}`}>
         <div className="flex shrink-0 items-center gap-2 px-4 py-3 sm:px-6">
-          <button
+          <Button
             type="button"
+            variant="bare"
             onClick={() => {
               setSelected(null)
               setMembers([])
@@ -540,11 +541,11 @@ export function MasterTeamsPanel({
               // 提示只属于刚才那一屏（如“已发到团队通讯”），回列表后不要带着走。
               setNotice('')
             }}
-            className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-size-label text-master-ink-muted transition hover:bg-master-soft-4 hover:text-master-ink"
+            className="h-auto gap-1.5 rounded-md px-2 py-1 text-size-label text-master-ink-muted transition hover:bg-master-soft-4 hover:text-master-ink [&_svg]:size-3.5"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             {t('teamsBackToList')}
-          </button>
+          </Button>
         </div>
 
         {notice && (
@@ -569,14 +570,16 @@ export function MasterTeamsPanel({
                 </p>
               </div>
               {selected.team.status === 'active' && (
-                <button
+                <Button
                   type="button"
+                  variant="bare"
+                  size="sm"
                   disabled={busy}
                   onClick={() => setConfirmDissolve(true)}
-                  className="inline-flex h-8 items-center rounded-md border border-master-line-3 bg-master-canvas px-3 text-size-label text-master-red transition hover:bg-master-soft-2 disabled:opacity-50"
+                  className="border border-master-line-3 bg-master-canvas text-size-label text-master-red transition hover:bg-master-soft-2 disabled:opacity-50"
                 >
                   {t('teamsDissolveTeam')}
-                </button>
+                </Button>
               )}
             </div>
 
@@ -599,15 +602,17 @@ export function MasterTeamsPanel({
                       {member.memberKind === 'human' ? t('teamsKindHuman') : t('teamsKindAgent')} ·{' '}
                       {member.role === 'lead' ? t('teamsRoleLead') : t('teamsRoleMember')}
                       {selected.team.status === 'active' && member.memberKind === 'agent' && (
-                        <button
+                        <Button
                           type="button"
+                          variant="icon-muted"
+                          size="icon-3xs"
                           disabled={memberBusy}
                           aria-label={t('teamsRemoveMemberAria', { name: label })}
                           onClick={() => void removeMember(member)}
-                          className="inline-flex h-6 w-6 items-center justify-center rounded-md text-master-ink-faint transition hover:bg-master-soft-4 hover:text-master-red disabled:opacity-40"
+                          className="text-master-ink-faint hover:bg-master-soft-4 hover:text-master-red disabled:opacity-40 [&_svg]:size-3"
                         >
                           <X className="h-3 w-3" />
-                        </button>
+                        </Button>
                       )}
                     </span>
                   </div>
@@ -630,15 +635,17 @@ export function MasterTeamsPanel({
                     </option>
                   ))}
                 </NativeSelect>
-                <button
+                <Button
                   type="button"
+                  variant="bare"
+                  size="sm"
                   disabled={!agentPick || memberBusy}
                   onClick={() => void addMember()}
-                  className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md border border-master-line-3 bg-master-canvas px-2.5 text-size-label text-master-ink transition hover:bg-master-soft-2 disabled:opacity-40"
+                  className="shrink-0 gap-1 border border-master-line-3 bg-master-canvas px-2.5 text-size-label text-master-ink transition hover:bg-master-soft-2 disabled:opacity-40 [&_svg]:size-3.5"
                 >
                   <UserPlus className="h-3.5 w-3.5" />
                   {t('teamsAddBtn')}
-                </button>
+                </Button>
               </div>
             )}
             {selected.team.status === 'active' && agentLoadError && (
@@ -662,26 +669,30 @@ export function MasterTeamsPanel({
                 <Inbox className="h-3.5 w-3.5 text-master-ink-muted" />
                 {t('teamsInboxTitle')}
               </p>
-              <button
+              <Button
                 type="button"
+                variant="bare"
+                size="xs"
                 onClick={() => void refreshInbox(selected.team.id)}
                 aria-label={t('teamsInboxRefreshAria')}
-                className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md border border-master-soft-4 px-2 text-size-label text-master-ink transition hover:bg-master-soft-4"
+                className="shrink-0 gap-1.5 border border-master-soft-4 px-2 text-size-label text-master-ink transition hover:bg-master-soft-4 [&_svg]:size-3.5"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${inboxLoading ? 'animate-spin' : ''}`} />
                 {t('teamsInboxSeeReplies')}
-              </button>
+              </Button>
               {inbox.some((entry) => isOwnUnread(entry, viewer)) && (
-                <button
+                <Button
                   type="button"
+                  variant="bare"
+                  size="xs"
                   disabled={readingAll}
                   onClick={() => void markAllRead()}
                   aria-label={t('teamsInboxMarkAllAria')}
-                  className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md border border-master-soft-4 px-2 text-size-label text-master-ink transition hover:bg-master-soft-4 disabled:opacity-50"
+                  className="shrink-0 gap-1.5 border border-master-soft-4 px-2 text-size-label text-master-ink transition hover:bg-master-soft-4 disabled:opacity-50 [&_svg]:size-3.5"
                 >
                   <CheckCheck className="h-3.5 w-3.5" />
                   {readingAll ? t('teamsInboxMarking') : t('teamsInboxMarkAll')}
-                </button>
+                </Button>
               )}
             </div>
             <p className="mt-1 text-size-body-sm leading-5 text-master-ink-faint">
@@ -716,29 +727,33 @@ export function MasterTeamsPanel({
                       maxLength={4000}
                       className="h-8 min-w-0 flex-1 rounded-md border border-master-line bg-master-surface px-2 text-size-label text-master-ink outline-none transition placeholder:text-master-ink-faint focus:border-stroke-focus"
                     />
-                    <button
+                    <Button
                       type="button"
+                      variant="bare"
+                      size="sm"
                       aria-label={t('teamsSendAria')}
                       disabled={!msgPick || !msgText.trim() || sending || discussing}
                       onClick={() => void sendMessage()}
-                      className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md border border-master-line-3 bg-master-canvas px-2.5 text-size-label text-master-ink transition hover:bg-master-soft-2 disabled:opacity-40"
+                      className="shrink-0 gap-1 border border-master-line-3 bg-master-canvas px-2.5 text-size-label text-master-ink transition hover:bg-master-soft-2 disabled:opacity-40 [&_svg]:size-3.5"
                     >
                       <Send className="h-3.5 w-3.5" />
                       {sending ? t('teamsSending') : t('teamsSend')}
-                    </button>
+                    </Button>
                   </div>
 
                   {agentMembers.length >= 2 && (
                     <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <button
+                      <Button
                         type="button"
+                        variant="bare"
+                        size="sm"
                         disabled={!msgText.trim() || discussing || sending}
                         onClick={() => void discuss()}
-                        className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md border border-master-line-3 bg-master-canvas px-2.5 text-size-label text-master-ink transition hover:bg-master-soft-2 disabled:opacity-40"
+                        className="shrink-0 gap-1 border border-master-line-3 bg-master-canvas px-2.5 text-size-label text-master-ink transition hover:bg-master-soft-2 disabled:opacity-40 [&_svg]:size-3.5"
                       >
                         <Users className="h-3.5 w-3.5" />
                         {discussing ? t('teamsDiscussing') : t('teamsDiscuss')}
-                      </button>
+                      </Button>
                       <span className="text-size-body-sm leading-5 text-master-ink-faint">
                         {t('teamsDiscussHint')}
                       </span>
@@ -851,15 +866,16 @@ export function MasterTeamsPanel({
                             />
                           )}
                           {canMarkRead(entry) && (
-                            <button
+                            <Button
                               type="button"
+                              variant="bare"
                               disabled={readingId === entry.id}
                               onClick={() => void markRead(entry)}
-                              className="inline-flex items-center gap-0.5 rounded-md px-1 py-0.5 text-master-ink-faint transition hover:bg-master-soft-4 hover:text-master-ink disabled:opacity-40"
+                              className="h-auto gap-0.5 rounded-md px-1 py-0.5 text-master-ink-faint transition hover:bg-master-soft-4 hover:text-master-ink disabled:opacity-40 [&_svg]:size-3"
                             >
                               <CheckCheck className="h-3 w-3" />
                               {t('teamsMarkRead')}
-                            </button>
+                            </Button>
                           )}
                         </span>
                       </div>
@@ -916,14 +932,16 @@ export function MasterTeamsPanel({
           <Users className="h-4 w-4 text-master-ink-muted" />
           {t('teamsPanelTitle')}
         </div>
-        <button
+        <Button
           type="button"
+          variant="icon-muted"
+          size="icon-2xs"
           onClick={() => void load()}
           aria-label={t('teamsRefreshAria')}
-          className="inline-flex h-7 w-7 items-center justify-center rounded-md text-master-ink-muted transition hover:bg-master-soft-4 hover:text-master-ink"
+          className="text-master-ink-muted hover:bg-master-soft-4 hover:text-master-ink [&_svg]:size-3.5"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-        </button>
+        </Button>
       </div>
 
       <div className="shrink-0 px-4 pb-2 sm:px-6">
@@ -939,15 +957,16 @@ export function MasterTeamsPanel({
             maxLength={128}
             className="h-9 min-w-0 flex-1 rounded-md border border-master-line bg-master-surface px-3 text-size-label text-master-ink outline-none transition placeholder:text-master-ink-faint focus:border-stroke-focus"
           />
-          <button
+          <Button
             type="button"
+            variant="bare"
             disabled={!name.trim() || creating}
             onClick={() => void create()}
-            className="inline-flex h-9 shrink-0 items-center gap-1 rounded-md bg-master-ink px-3 text-size-label font-medium text-white transition hover:opacity-90 disabled:opacity-40"
+            className="shrink-0 gap-1 rounded-md bg-master-ink px-3 py-0 text-size-label font-medium text-white transition hover:opacity-90 disabled:opacity-40 [&_svg]:size-3.5"
           >
             <Plus className="h-3.5 w-3.5" />
             {creating ? t('teamsCreating') : t('teamsCreate')}
-          </button>
+          </Button>
         </div>
         <p className="mt-1.5 text-size-body-sm leading-5 text-master-ink-faint">
           {t('teamsIntro')}
@@ -964,9 +983,9 @@ export function MasterTeamsPanel({
           <div className="mb-2 flex items-start gap-2 rounded-md border border-master-red-soft bg-master-soft-2 p-3 text-size-label text-master-red">
             <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             <span className="min-w-0 flex-1">{error}</span>
-            <button type="button" onClick={() => void load()} className="shrink-0 underline">
+            <Button variant="bare" type="button" onClick={() => void load()} className="h-auto shrink-0 p-0 underline">
               {t('teamsRetry')}
-            </button>
+            </Button>
           </div>
         )}
 
@@ -1010,14 +1029,16 @@ export function MasterTeamsPanel({
                   </p>
                 </div>
               </div>
-              <button
+              <Button
                 type="button"
+                variant="bare"
+                size="sm"
                 onClick={coordinateMaster}
-                className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md bg-master-ink px-2.5 text-size-label font-medium text-white transition hover:opacity-90"
+                className="shrink-0 gap-1 rounded-md bg-master-ink px-2.5 text-size-label font-medium text-white transition hover:opacity-90 [&_svg]:size-3.5"
               >
                 <Sparkles className="h-3.5 w-3.5" />
                 {t('teamsCoordinate')}
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -1027,11 +1048,12 @@ export function MasterTeamsPanel({
             const active = row.team.status === 'active'
             return (
               <li key={row.team.id}>
-                <button
+                <Button
                   type="button"
+                  variant="bare"
                   disabled={!active}
                   onClick={() => void openTeam(row)}
-                  className={`flex w-full items-center gap-2 rounded-md px-2 py-2 text-left transition ${
+                  className={`h-auto flex w-full items-center justify-start gap-2 rounded-md px-2 py-2 text-left transition ${
                     active ? 'hover:bg-master-soft-2' : 'opacity-70'
                   }`}
                 >
@@ -1055,7 +1077,7 @@ export function MasterTeamsPanel({
                   {active && (
                     <ChevronRight className="h-3.5 w-3.5 shrink-0 text-master-ink-faint" />
                   )}
-                </button>
+                </Button>
               </li>
             )
           })}
