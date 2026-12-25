@@ -158,6 +158,7 @@ from ..core.usage_cache import normalize_usage
 # 只改"命中同义词表且值不在工具 enum 内"的字段,其余原样。
 from ..utils.enum_aliases import (
     coerce_enum_args,
+    is_ungrounded_raw_http_call,
     normalize_callback_placeholders,
     normalize_city_country_locations,
     normalize_search_keywords,
@@ -13879,6 +13880,47 @@ class AgentLoopV2:
                 )
                 tool_calls = _normalize_tool_args(tool_calls, tools_schema)
                 tool_calls = _normalize_file_path_args(tool_calls, tools_schema)
+                # 2026-12-25:唯一工具是通用 requests.get 且用户原话未给任何 URL/IP
+                # 时，模型自行编造第三方接口地址的调用不应执行；整批移除后转纯文本收尾。
+                _before_raw_http_trim = len(tool_calls)
+                if _before_raw_http_trim:
+                    # 用业务工具集（self._tools），不算 _build_tools_schema 固定追加的
+                    # get_context_remaining 系统元工具。
+                    _available_tool_names = set(self._tools.keys())
+                    tool_calls = [
+                        _tc
+                        for _tc in tool_calls
+                        if not is_ungrounded_raw_http_call(
+                            _tc.name,
+                            _tc.args,
+                            _available_tool_names,
+                            self._current_user_text,
+                        )
+                    ]
+                if _before_raw_http_trim > 0 and not tool_calls:
+                    logger.info(
+                        "无地址依据的通用 HTTP 调用已移除:原 %d 条 → 0 条,转纯文本收尾(iteration=%d)",
+                        _before_raw_http_trim,
+                        i,
+                    )
+                    iteration.tool_calls = []
+                    iteration.end_time = datetime.now(UTC).isoformat()
+                    iteration.duration_ms = (
+                        (datetime.now(UTC) - iter_start).total_seconds() * 1000
+                    )
+                    iterations.append(iteration)
+                    self._suppress_tools_for_turn = True
+                    messages.append(
+                        {
+                            "role": "user",
+                            "content": (
+                                "系统已移除本轮没有明确 URL 或 IP 依据的通用 HTTP 请求。"
+                                "请不要再调用任何工具，直接向用户说明需要具体 URL/接口地址，"
+                                "或基于已有信息给出最终答复。"
+                            ),
+                        }
+                    )
+                    continue
                 tool_calls = _drop_unfilled_required_calls(
                     tool_calls, self._original_tools_schema()
                 )

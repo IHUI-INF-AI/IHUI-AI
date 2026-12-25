@@ -659,6 +659,7 @@ def _coerce_calls_for_scoring(
     normalize_callback_placeholders = None
     normalize_search_keywords = None
     restore_stated_feet_values = None
+    is_ungrounded_raw_http_call = None
     try:
         enum_path = ai_root / "app" / "utils" / "enum_aliases.py"
         espec = importlib.util.spec_from_file_location(
@@ -677,6 +678,7 @@ def _coerce_calls_for_scoring(
             normalize_callback_placeholders = emod.normalize_callback_placeholders
             normalize_search_keywords = emod.normalize_search_keywords
             restore_stated_feet_values = emod.restore_stated_feet_values
+            is_ungrounded_raw_http_call = emod.is_ungrounded_raw_http_call
     except Exception:  # pragma: no cover - 枚举模块不可用时保留类型纠偏
         restore_measure_unit_defaults = None
         restore_max_results_defaults = None
@@ -688,6 +690,7 @@ def _coerce_calls_for_scoring(
         normalize_callback_placeholders = None
         normalize_search_keywords = None
         restore_stated_feet_values = None
+        is_ungrounded_raw_http_call = None
     functions = {
         str(fn.get("name")): fn
         for fn in (item.get("function") or [])
@@ -727,6 +730,21 @@ def _coerce_calls_for_scoring(
             else:
                 new_call[name] = args
         out.append(new_call)
+    if is_ungrounded_raw_http_call is not None and user_text and functions:
+        available_names = set(functions)
+        out = [
+            call
+            for call in out
+            if not (
+                isinstance(call, dict)
+                and any(
+                    is_ungrounded_raw_http_call(
+                        name, args, available_names, user_text
+                    )
+                    for name, args in call.items()
+                )
+            )
+        ]
     return out
 
 

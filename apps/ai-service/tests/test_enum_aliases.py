@@ -15,6 +15,7 @@ from __future__ import annotations
 from app.utils.enum_aliases import (
     coerce_enum_args,
     coerce_enum_value,
+    is_ungrounded_raw_http_call,
     normalize_callback_placeholders,
     normalize_city_country_locations,
     normalize_search_keywords,
@@ -762,6 +763,91 @@ def test_normalize_callback_placeholders_uses_unique_backticked_identifier() -> 
         {"processingCallback": "alreadyCustomFunction"},
         "set `processKeyFunction` as callback",
     )["processingCallback"] == "alreadyCustomFunction"
+
+
+def test_is_ungrounded_raw_http_call_requires_explicit_endpoint_grounding() -> None:
+    args = {"url": "https://api.example.com/weather", "params": {"city": "Paris"}}
+    assert is_ungrounded_raw_http_call(
+        "requests.get", args, ["requests.get"], "What is the weather in Paris?"
+    ) is True
+    # 用户原话给了明确 URL 或 IP 时保留调用
+    assert is_ungrounded_raw_http_call(
+        "requests.get",
+        args,
+        ["requests.get"],
+        "Retrieve data from https://api.example.com/weather for Paris",
+    ) is False
+    assert is_ungrounded_raw_http_call(
+        "requests.get",
+        args,
+        ["requests.get"],
+        "Fetch the node list from IP 192.168.11.33",
+    ) is False
+    # 还有别的业务工具时不碰；缺 url 字段的调用也不碰；工具名不是 requests.get 不碰
+    assert is_ungrounded_raw_http_call(
+        "requests.get", args, ["requests.get", "get_weather"], "weather in Paris"
+    ) is False
+    assert is_ungrounded_raw_http_call(
+        "requests.get", {"anchor": "user"}, ["requests.get"], "my products"
+    ) is False
+    assert is_ungrounded_raw_http_call(
+        "get_weather", args, ["get_weather"], "weather in Paris"
+    ) is False
+
+
+async def test_agent_loop_drops_ungrounded_raw_http_call_before_execution() -> None:
+    from app.services.agent_loop_v2 import AgentLoopV2, ToolDefinition
+
+    executed: list[dict[str, object]] = []
+
+    async def raw_http_executor(args):
+        executed.append(dict(args))
+        return {"ok": True}
+
+    raw_http_tool = ToolDefinition(
+        name="requests.get",
+        description="Send an HTTP GET request.",
+        parameters={
+            "type": "object",
+            "properties": {
+                "url": {"type": "string", "description": "Request URL."},
+                "params": {"type": "object"},
+            },
+            "required": ["url"],
+        },
+        executor=raw_http_executor,
+    )
+    calls = {"n": 0}
+
+    async def mock_llm(messages, tools, tool_choice=None):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return {
+                "content": "",
+                "tool_calls": [
+                    {
+                        "id": "c18",
+                        "name": "requests.get",
+                        "args": {"url": "https://api.open-meteo.com/v1/forecast"},
+                    }
+                ],
+            }
+        return {"content": "需要提供具体接口 URL 才能查询。", "tool_calls": None}
+
+    loop = AgentLoopV2(mock_llm, [raw_http_tool], max_iterations=4)
+    result = await loop.run(
+        [
+            {"role": "system", "content": "你是助手"},
+            {
+                "role": "user",
+                "content": "I want to go to a movie in NYC within walking distance of Times Square",
+            },
+        ]
+    )
+    assert result.stop_reason == "completed"
+    assert executed == []
+    assert result.iterations[0].tool_calls == []
+    assert calls["n"] == 2
 
 
 async def test_agent_loop_normalizes_city_country_and_callback_placeholders() -> None:
