@@ -4154,6 +4154,7 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             "delete_table_column",
             "add_table_column",
             "set_table_cell_style",
+            "set_table_cell_borders",
         }:
             try:
                 table_index = int(raw_op.get("table"))
@@ -4531,6 +4532,176 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                             run.font.italic = italic
                         if font_color:
                             run.font.color.rgb = RGBColor.from_string(font_color)
+            elif op == "set_table_cell_borders":
+                from copy import deepcopy
+
+                from docx.oxml import OxmlElement
+                from docx.oxml.ns import qn
+
+                raw_row = raw_op.get("row")
+                raw_col = raw_op.get("col")
+                if isinstance(raw_row, bool) or isinstance(raw_col, bool):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 row/col 必须是整数", operation=op_index
+                    )
+                try:
+                    row_index = int(raw_row)
+                    col_index = int(raw_col)
+                except (TypeError, ValueError):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 缺少整数 row/col", operation=op_index
+                    )
+                if (
+                    row_index < 0
+                    or row_index >= len(table.rows)
+                    or col_index < 0
+                    or col_index >= len(table.columns)
+                ):
+                    return _error(
+                        tool,
+                        "INDEX_OUT_OF_RANGE",
+                        f"单元格 ({row_index}, {col_index}) 超出表格 {len(table.rows)}×{len(table.columns)} 范围",
+                        operation=op_index,
+                    )
+                raw_borders = raw_op.get("borders")
+                if not isinstance(raw_borders, dict) or not raw_borders:
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 borders 必须是非空对象", operation=op_index
+                    )
+                side_order = ["top", "left", "bottom", "right"]
+                unknown_sides = set(raw_borders) - set(side_order)
+                if unknown_sides:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 borders 含未知边: {sorted(unknown_sides)}",
+                        operation=op_index,
+                    )
+                border_styles = {"single", "double", "dashed", "dotted", "thick"}
+                parsed_borders: dict[str, dict[str, Any]] = {}
+                for side, raw_spec in raw_borders.items():
+                    if isinstance(raw_spec, str):
+                        style_text = raw_spec.strip().lower()
+                        if style_text in {"none", "nil", "off"}:
+                            parsed_borders[side] = {"val": "nil"}
+                            continue
+                        if style_text in border_styles:
+                            parsed_borders[side] = {"val": style_text, "sz": "4", "color": "000000"}
+                            continue
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 borders.{side} 样式仅支持 {', '.join(sorted(border_styles))} 或 none",
+                            operation=op_index,
+                        )
+                    if not isinstance(raw_spec, dict):
+                        return _error(
+                            tool, "INVALID_INPUT", f"operations[{op_index}] 的 borders.{side} 必须是对象或 none", operation=op_index
+                        )
+                    unknown_keys = set(raw_spec) - {"style", "size", "color"}
+                    if unknown_keys:
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 borders.{side} 含未知字段: {sorted(unknown_keys)}",
+                            operation=op_index,
+                        )
+                    style_text = _as_text(raw_spec.get("style") or "single").strip().lower()
+                    if style_text in {"none", "nil", "off"}:
+                        parsed_borders[side] = {"val": "nil"}
+                        continue
+                    if style_text not in border_styles:
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 borders.{side}.style 仅支持 {', '.join(sorted(border_styles))} 或 none",
+                            operation=op_index,
+                        )
+                    size_pt = 0.5
+                    if raw_spec.get("size") is not None:
+                        raw_size = raw_spec.get("size")
+                        if isinstance(raw_size, bool):
+                            return _error(
+                                tool,
+                                "INVALID_INPUT",
+                                f"operations[{op_index}] 的 borders.{side}.size 必须是数字（磅）",
+                                operation=op_index,
+                            )
+                        try:
+                            size_pt = float(raw_size)
+                        except (TypeError, ValueError, OverflowError):
+                            return _error(
+                                tool,
+                                "INVALID_INPUT",
+                                f"operations[{op_index}] 的 borders.{side}.size 必须是数字（磅）",
+                                operation=op_index,
+                            )
+                        if size_pt != size_pt or size_pt < 0.25 or size_pt > 6:
+                            return _error(
+                                tool,
+                                "INDEX_OUT_OF_RANGE",
+                                f"operations[{op_index}] 的 borders.{side}.size 需在 0.25-6 磅之间",
+                                operation=op_index,
+                            )
+                    color_hex = "000000"
+                    if raw_spec.get("color") is not None:
+                        color_hex = _as_text(raw_spec.get("color")).strip().lstrip("#").upper()
+                        if not re.fullmatch(r"[0-9A-F]{6}", color_hex):
+                            return _error(
+                                tool,
+                                "INVALID_INPUT",
+                                f"operations[{op_index}] 的 borders.{side}.color 必须是 6 位十六进制颜色",
+                                operation=op_index,
+                            )
+                    parsed_borders[side] = {
+                        "val": style_text,
+                        "sz": str(max(2, min(96, int(round(size_pt * 8))))),
+                        "color": color_hex,
+                    }
+                cell = table.cell(row_index, col_index)
+                tc_pr = cell._tc.get_or_add_tcPr()
+                existing_tc_borders = tc_pr.find(qn("w:tcBorders"))
+                existing_children: dict[str, Any] = {}
+                if existing_tc_borders is not None:
+                    for child in list(existing_tc_borders):
+                        local_name = child.tag.split("}")[-1]
+                        if local_name in side_order:
+                            existing_children[local_name] = deepcopy(child)
+                    tc_pr.remove(existing_tc_borders)
+                for side, spec in parsed_borders.items():
+                    edge = OxmlElement(f"w:{side}")
+                    edge.set(qn("w:val"), spec["val"])
+                    if spec["val"] != "nil":
+                        edge.set(qn("w:sz"), spec["sz"])
+                        edge.set(qn("w:space"), "0")
+                        edge.set(qn("w:color"), spec["color"])
+                    existing_children[side] = edge
+                new_tc_borders = OxmlElement("w:tcBorders")
+                for side in side_order:
+                    if side in existing_children:
+                        new_tc_borders.append(existing_children[side])
+                insert_before_tags = {
+                    "w:shd",
+                    "w:noWrap",
+                    "w:tcMar",
+                    "w:textDirection",
+                    "w:tcFitText",
+                    "w:vAlign",
+                    "w:hideMark",
+                    "w:headers",
+                    "w:cellIns",
+                    "w:cellDel",
+                    "w:cellMerge",
+                    "w:tcPrChange",
+                }
+                inserted = False
+                for child in list(tc_pr):
+                    if child.tag in {qn(tag) for tag in insert_before_tags}:
+                        child.addprevious(new_tc_borders)
+                        inserted = True
+                        break
+                if not inserted:
+                    tc_pr.append(new_tc_borders)
         elif op == "add_image":
             from docx.enum.text import WD_ALIGN_PARAGRAPH as WD_ALIGN
             from docx.oxml.ns import qn
@@ -7678,6 +7849,7 @@ def _word_edit_tool() -> MCPTool:
             "add_image（插入本地 PNG/JPG：image_path、width/height 厘米 0.5-30、align、caption 图注、index 指定插在非空段落前，缺省追加末尾）/ "
             "replace_table_cell / append_table_row / insert_table_row / delete_table_row / add_table_column（按位置插入列，可设列宽与各行初始值）/ delete_table_column / "
             "set_table_cell_style（表格单元格字体、加粗/斜体、字号、颜色、底纹填充、水平/垂直对齐，fill 填 none 清除底纹）/ "
+            "set_table_cell_borders（设置单元格四边边框：borders 对象按 top/left/bottom/right 指定，样式 single/double/dashed/dotted/thick 或 none，size 磅 0.25-6，color 十六进制）/ "
             "set_page_setup（纸张 A4/A3/A5/B5/Letter、横向/纵向、页边距、页眉页脚文本、{page}/{pages} 页码域）；"
             "段落 index 只数非空段落，操作按顺序逐个生效。"
             "会直接改原文件（先写临时件再原子替换），属于高危写操作。"
@@ -7704,6 +7876,7 @@ def _word_edit_tool() -> MCPTool:
                         "{op:'insert_table_row',table:0,row:1,values:['插入行','90']},"
                         "{op:'delete_table_row',table:0,row:2},"
                         "{op:'set_table_cell_style',table:0,row:0,col:1,bold:true,font_size:11,font_color:'FFFFFF',fill:'1F4E79',align:'center',vertical_align:'center'},"
+                        "{op:'set_table_cell_borders',table:0,row:0,col:1,borders:{top:{style:'single',size:1,color:'1F4E79'},bottom:'none'}},"
                         "{op:'add_table_column',table:0,col:1,values:['备注','首单'],width:4.5},"
                         "{op:'delete_table_column',table:0,col:1},"
                         "{op:'set_page_setup',paper:'A4',orientation:'landscape',margins:{top:2.2,bottom:2.2,left:2.4,right:2.4},header_text:'公司内部资料',footer_text:'第 {page} 页 / 共 {pages} 页',page_number:true}]"
