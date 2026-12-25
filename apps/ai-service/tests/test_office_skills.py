@@ -2010,6 +2010,91 @@ async def test_excel_edit_protection_and_tab_color(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_excel_edit_page_breaks(office_dir: Path):
+    from openpyxl import load_workbook
+
+    path = office_dir / "page-breaks.xlsx"
+    created = await office._excel_write(
+        {"path": str(path), "rows": [["序号", "名称", "金额"], [1, "课程", 100], [2, "资料", 50]]}
+    )
+    assert created["ok"] is True, created
+
+    result = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_page_breaks", "sheet": "Sheet1", "row_breaks": [20, 10, "10"], "col_breaks": ["C", 5]}
+            ],
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["applied"] == 1
+    wb = load_workbook(path)
+    ws = wb["Sheet1"]
+    assert [item.id for item in ws.row_breaks.brk] == [10, 20]
+    assert [item.id for item in ws.col_breaks.brk] == [3, 5]
+    wb.close()
+
+    cleared_rows = await office._excel_edit(
+        {"path": str(path), "operations": [{"op": "set_page_breaks", "sheet": "Sheet1", "row_breaks": []}]}
+    )
+    assert cleared_rows["ok"] is True, cleared_rows
+    wb = load_workbook(path)
+    ws = wb["Sheet1"]
+    assert len(ws.row_breaks.brk) == 0
+    assert [item.id for item in ws.col_breaks.brk] == [3, 5]
+    wb.close()
+
+    replaced = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [{"op": "set_page_breaks", "sheet": "Sheet1", "row_breaks": [8], "col_breaks": None}],
+        }
+    )
+    assert replaced["ok"] is True, replaced
+    wb = load_workbook(path)
+    ws = wb["Sheet1"]
+    assert [item.id for item in ws.row_breaks.brk] == [8]
+    assert len(ws.col_breaks.brk) == 0
+    wb.close()
+
+    before = path.read_bytes()
+    failed = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_page_breaks", "sheet": "Sheet1", "row_breaks": [15]},
+                {"op": "set_page_breaks", "sheet": "Sheet1", "row_breaks": [0]},
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INDEX_OUT_OF_RANGE"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        ({"op": "set_page_breaks", "sheet": "Sheet1"}, "INVALID_INPUT"),
+        ({"op": "set_page_breaks", "sheet": "Sheet1", "row_breaks": "bad"}, "INVALID_INPUT"),
+        ({"op": "set_page_breaks", "sheet": "Sheet1", "row_breaks": [0]}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_page_breaks", "sheet": "Sheet1", "row_breaks": [-1]}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_page_breaks", "sheet": "Sheet1", "row_breaks": [1048576]}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_page_breaks", "sheet": "Sheet1", "row_breaks": ["x"]}, "INVALID_INPUT"),
+        ({"op": "set_page_breaks", "sheet": "Sheet1", "row_breaks": [True]}, "INVALID_INPUT"),
+        ({"op": "set_page_breaks", "sheet": "Sheet1", "row_breaks": [1.5]}, "INVALID_INPUT"),
+        ({"op": "set_page_breaks", "sheet": "Sheet1", "row_breaks": list(range(1, 202))}, "INVALID_INPUT"),
+        ({"op": "set_page_breaks", "sheet": "Sheet1", "col_breaks": "bad"}, "INVALID_INPUT"),
+        ({"op": "set_page_breaks", "sheet": "Sheet1", "col_breaks": [0]}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_page_breaks", "sheet": "Sheet1", "col_breaks": ["XFD"]}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_page_breaks", "sheet": "Sheet1", "col_breaks": ["A1"]}, "INVALID_INPUT"),
+        ({"op": "set_page_breaks", "sheet": "不存在", "row_breaks": [5]}, "SHEET_NOT_FOUND"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._excel_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
 async def test_excel_edit_images(office_dir: Path):
     import zipfile
 
@@ -3290,6 +3375,122 @@ async def test_ppt_edit_slide_background(office_dir: Path):
         bad = await office._ppt_edit({"path": str(path), "operations": [op]})
         assert bad["ok"] is False, (op, bad)
         assert bad["errorCode"] == code, (op, bad)
+
+
+@pytest.mark.asyncio
+async def test_ppt_edit_duplicate_slide(office_dir: Path):
+    from PIL import Image
+    from pptx import Presentation
+    from pptx.enum.dml import MSO_FILL
+    from pptx.enum.shapes import MSO_SHAPE_TYPE
+
+    image_path = office_dir / "dup-pic.png"
+    Image.new("RGB", (240, 120), (46, 125, 50)).save(image_path)
+    path = office_dir / "duplicate-slide.pptx"
+    created = await office._ppt_create(
+        {
+            "path": str(path),
+            "title": "演示",
+            "slides": [{"title": "第一页", "bullets": ["要点A"]}, {"title": "第二页", "bullets": ["要点B"]}],
+        }
+    )
+    assert created["ok"] is True, created
+
+    decorated = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "add_textbox", "slide": 1, "text": "可复制文本", "left": 1, "top": 5, "width": 5, "height": 1},
+                {"op": "add_image", "slide": 1, "image_path": str(image_path), "left": 7, "top": 5, "width": 2},
+                {"op": "set_notes", "slide": 1, "text": "原页备注"},
+                {"op": "set_slide_background", "slide": 1, "color": "F7F9FC"},
+            ],
+        }
+    )
+    assert decorated["ok"] is True, decorated
+    read_before = await office._ppt_read({"path": str(path)})
+    source_texts = [item.get("text") for item in read_before["slides"][1]["shapes"]]
+    assert "可复制文本" in source_texts
+
+    result = await office._ppt_edit(
+        {"path": str(path), "operations": [{"op": "duplicate_slide", "slide": 1}]}
+    )
+    assert result["ok"] is True, result
+    assert result["applied"] == 1
+    assert result["slide_count"] == 4
+
+    prs = Presentation(str(path))
+    assert len(prs.slides) == 4
+    source_slide = prs.slides[1]
+    duplicate_slide = prs.slides[2]
+    assert len(duplicate_slide.shapes) == len(source_slide.shapes)
+    for source_shape, duplicate_shape in zip(source_slide.shapes, duplicate_slide.shapes):
+        assert source_shape._element is not duplicate_shape._element
+    source_pics = [s for s in source_slide.shapes if s.shape_type == MSO_SHAPE_TYPE.PICTURE]
+    duplicate_pics = [s for s in duplicate_slide.shapes if s.shape_type == MSO_SHAPE_TYPE.PICTURE]
+    assert len(source_pics) == 1 and len(duplicate_pics) == 1
+    assert duplicate_pics[0].image.blob == source_pics[0].image.blob
+    assert duplicate_slide.background.fill.type == MSO_FILL.SOLID
+    assert duplicate_slide.background.fill.fore_color.rgb == source_slide.background.fill.fore_color.rgb
+    assert duplicate_slide.notes_slide.notes_text_frame.text == "原页备注"
+
+    read_after = await office._ppt_read({"path": str(path)})
+    assert read_after["slides"][2]["notes"] == "原页备注"
+    assert [item.get("text") for item in read_after["slides"][2]["shapes"]] == source_texts
+
+    duplicate_shapes = read_after["slides"][2]["shapes"]
+    textbox_index = next(i for i, item in enumerate(duplicate_shapes) if item.get("text") == "可复制文本")
+    modified = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_shape_text", "slide": 2, "shape": textbox_index, "text": "复制后修改"}
+            ],
+        }
+    )
+    assert modified["ok"] is True, modified
+    read_modified = await office._ppt_read({"path": str(path)})
+    assert any(item.get("text") == "复制后修改" for item in read_modified["slides"][2]["shapes"])
+    assert not any(item.get("text") == "复制后修改" for item in read_modified["slides"][1]["shapes"])
+    assert any(item.get("text") == "可复制文本" for item in read_modified["slides"][1]["shapes"])
+
+    positioned = await office._ppt_edit(
+        {"path": str(path), "operations": [{"op": "duplicate_slide", "slide": 3, "to": 0}]}
+    )
+    assert positioned["ok"] is True, positioned
+    assert positioned["slide_count"] == 5
+    read_positioned = await office._ppt_read({"path": str(path)})
+    assert any(item.get("text") == "第二页" for item in read_positioned["slides"][0]["shapes"])
+    assert any(item.get("text") == "第二页" for item in read_positioned["slides"][4]["shapes"])
+
+    before = path.read_bytes()
+    failed = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "duplicate_slide", "slide": 0},
+                {"op": "duplicate_slide", "slide": 99},
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INDEX_OUT_OF_RANGE"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        ({"op": "duplicate_slide"}, "INVALID_INPUT"),
+        ({"op": "duplicate_slide", "slide": "x"}, "INVALID_INPUT"),
+        ({"op": "duplicate_slide", "slide": True}, "INVALID_INPUT"),
+        ({"op": "duplicate_slide", "slide": 99}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "duplicate_slide", "slide": 0, "to": "x"}, "INVALID_INPUT"),
+        ({"op": "duplicate_slide", "slide": 0, "to": True}, "INVALID_INPUT"),
+        ({"op": "duplicate_slide", "slide": 0, "to": -1}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "duplicate_slide", "slide": 0, "to": 99}, "INDEX_OUT_OF_RANGE"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._ppt_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
 
 
 @pytest.mark.asyncio
