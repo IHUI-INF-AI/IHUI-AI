@@ -14,6 +14,8 @@
 
 from __future__ import annotations
 
+import json
+
 from app.core.llm_gateway import _parse_text_tool_calls
 
 LT = "<"
@@ -99,4 +101,30 @@ def test_plain_text_is_untouched() -> None:
     cleaned, calls = _parse_text_tool_calls(text, {"read_file"})
     assert calls == []
     assert cleaned == text
+
+
+def test_js_object_literal_wrapped_tool_calls() -> None:
+    text = (
+        '{"tool_calls":[{"name":"manageReactState","arguments":'
+        '{"store":{"initialState":initialStateObject,'
+        '"enhancers":[applyMiddleware(\'myMiddleWare\')]},'
+        '"hooks":{"useStateSelector":useStateSelectorHook}}}]}'
+    )
+    cleaned, calls = _parse_text_tool_calls(text, {"manageReactState"})
+    assert cleaned == ""
+    assert len(calls) == 1
+    assert json.loads(calls[0]["function"]["arguments"]) == {
+        "store": {
+            "initialState": "initialStateObject",
+            "enhancers": ["applyMiddleware('myMiddleWare')"],
+        },
+        "hooks": {"useStateSelector": "useStateSelectorHook"},
+    }
+
+
+def test_unrelated_js_literal_is_not_recovered_as_tool_call() -> None:
+    _, calls = _parse_text_tool_calls(
+        '{"foo":"bar","count":1}', {"manageReactState"}
+    )
+    assert calls == []
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
