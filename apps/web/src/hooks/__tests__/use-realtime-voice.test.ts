@@ -123,6 +123,48 @@ class FakeSocket {
   }
 }
 
+class FakeScriptProcessor {
+  onaudioprocess: ((e: { inputBuffer: { getChannelData: () => Float32Array } }) => void) | null = null
+  connect() {}
+  disconnect() {}
+}
+
+class FakeAudioContext {
+  static last: FakeAudioContext | null = null
+  sampleRate = 16000
+  destination = {}
+  proc: FakeScriptProcessor | null = null
+
+  constructor() {
+    FakeAudioContext.last = this
+  }
+
+  createMediaStreamSource() {
+    return { connect() {} }
+  }
+
+  createScriptProcessor() {
+    this.proc = new FakeScriptProcessor()
+    return this.proc
+  }
+
+  createAnalyser() {
+    return { fftSize: 256, smoothingTimeConstant: 0, connect() {}, getByteTimeDomainData() {} }
+  }
+
+  resume() {
+    return Promise.resolve()
+  }
+
+  close() {
+    return Promise.resolve()
+  }
+
+  decodeAudioData() {
+    return Promise.reject(new Error('unused'))
+  }
+}
+
 describe('floatToPcm16', () => {
   it('把 ±1 量化到 s16 边界且不溢出', () => {
     const out = floatToPcm16([1, -1, 0, 2, -3])
@@ -592,6 +634,45 @@ describe('useRealtimeVoice', () => {
         { enabled: true, focusWindow: '记事本' },
       ),
     )
+  })
+
+  it('断线重连期间不中断采集，缓存的语音帧在建连后按序补发', async () => {
+    const getUserMedia = vi
+      .fn()
+      .mockResolvedValue({ getTracks: () => [{ stop: vi.fn() }] })
+    Object.defineProperty(globalThis.navigator, 'mediaDevices', {
+      configurable: true,
+      value: { getUserMedia },
+    })
+    FakeAudioContext.last = null
+    vi.stubGlobal('AudioContext', FakeAudioContext)
+    vi.stubGlobal('webkitAudioContext', FakeAudioContext)
+    const { result } = renderHook(() =>
+      useRealtimeVoice({ reconnectDelaysMs: [80, 80, 80] }),
+    )
+    await act(async () => {
+      await result.current.start()
+    })
+    await waitFor(() => expect(FakeSocket.instances.length).toBe(1))
+    const sock = FakeSocket.instances[0]!
+    const proc = FakeAudioContext.last!.proc!
+    expect(getUserMedia).toHaveBeenCalledTimes(1)
+    act(() => {
+      sock.drop()
+      const event = { inputBuffer: { getChannelData: () => new Float32Array(1024).fill(0.25) } }
+      proc.onaudioprocess?.(event)
+      proc.onaudioprocess?.(event)
+    })
+    expect(result.current.state).toBe('connecting')
+    await waitFor(() => expect(FakeSocket.instances.length).toBe(2))
+    await waitFor(() => expect(result.current.state).toBe('listening'))
+    const reconnected = FakeSocket.instances[1]!
+    const binaryFrames = reconnected.sent.filter(
+      (item): item is Uint8Array => item instanceof Uint8Array,
+    )
+    expect(binaryFrames).toHaveLength(1)
+    expect(binaryFrames[0]!.byteLength).toBe(REALTIME_VOICE_FRAME_BYTES)
+    expect(getUserMedia).toHaveBeenCalledTimes(1)
   })
 
   it('自动重连三次都失败后进入错误态，用户可手动重新开始', async () => {
