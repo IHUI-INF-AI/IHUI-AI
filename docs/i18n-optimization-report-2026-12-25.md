@@ -6,7 +6,7 @@
 
 # i18n 降本优化落地报告（2026-12-25）
 
-> 口径说明：本项目保留现有 `packages/i18n/messages/<端>/<locale>.json` 五语种语言包为唯一真相源，不新建 TM 数据层，不改运行时与业务调用点；所有新增能力落在脚本层。本报告数字为 2026-12-25 本机实测快照，实时数字请重跑 `node scripts/i18n-report.mjs`。
+> 口径说明：本项目保留现有 `packages/i18n/messages/<端>/<locale>.json` 五语种语言包为唯一真相源，不新建 TM 数据层；第一阶段及第二阶段的脚本层优化不改运行时与业务调用点，第三阶段（第 9 节）已按确认补齐五端运行期缺键可读兜底。本报告数字为 2026-12-25 本机实测快照，实时数字请重跑 `node scripts/i18n-report.mjs`。
 
 ## 1. 结论
 
@@ -81,9 +81,9 @@
 3. `node scripts/i18n-sync.mjs --target=all --json --out=.ihui-agent/tmp/i18n-sync`（只生成待译清单，不写语言包）
 4. 上述三步以 `steps.install.outcome == 'success'` 为运行条件：即使前面的死键扫描失败（例如新死键让 scan 判红）也会执行并上传；同时 `dead-key-audit` job 以 `if: ${{ !cancelled() }}` 接在 `unit-tests` 之后，单测 job 失败也不会把每日看板、ICU 与同步盘点整体跳过；该 job 超时由 10 分钟放宽到 15 分钟，避免新增步骤导致末尾上传被取消。
 5. 上传 `i18n-report.json` 与各端 `pending.json` 构建产物，并把新步骤接入 `ci-failure-triage`。
-6. 同工作流的 `unit-tests` job 增挂 `i18n-sync.test.mjs` 与 `i18n-commit-tier.test.mjs`（共 8 个测试文件），保证每日兜底新链路本身也被持续验证；工作流 YAML 已用本地 `yaml` 解析器校验通过（2 个 job，10 个步骤）。
+6. 同工作流的 `unit-tests` job 增挂 `i18n-sync.test.mjs` 与 `i18n-commit-tier.test.mjs`（共 8 个测试文件），保证每日兜底新链路本身也被持续验证；工作流 YAML 已用本地 `yaml` 解析器校验通过（2 个 job，本节落地时 10 个步骤；第 10 节补中文残留与破碎英文三步后当前为 13 个步骤）。
 
-## 4. 运行期可读兜底逐端核对（P2，只核对不改运行时）
+## 4. 运行期可读兜底逐端核对（P2，第三阶段前核对；运行期兜底已在第 9 节落地）
 
 | 端 | 兜底实现 | 目标语缺键 | 目标语与 zh-CN 都缺 | 错误上报/可读性结论 |
 |----|----------|------------|---------------------|---------------------|
@@ -95,7 +95,7 @@
 | api | `apps/api/src/services/i18n-outbound.ts` 按 `locale → zh-CN → key` 回退 | 回退 zh-CN | 返回原始 key；语言包解析失败为空字典 | 外发通知不崩溃但可能显示 key；无错误上报 |
 | shared | `packages/shared/src/master/i18n.ts` 自带中文兜底映射；`packages/i18n/messages/shared` 由 web/mobile/miniapp 合并消费 | 由消费端兜底 | 由消费端兜底；master 映射缺失返回 key | 无独立运行时；跟随承载端 |
 
-**结论**：当前七端缺键为 0，短期内不会暴露原始 key；未来若允许改运行时，优先给 mobile-rn / miniapp-taro / extension / cli / api 补「缺键可读占位 + 轻量日志」，但本次按已确认方案边界不改运行时与调用点。
+**结论**：当前七端缺键为 0，短期内不会暴露原始 key；上表指出的 mobile-rn / miniapp-taro / extension / cli / api 五端缺键可读占位与轻量日志，已在第 9 节统一补齐（web 既有 next-intl 兜底保持不变）。
 
 ## 5. P4 裁语种评估（结论：维持五语种、暂不拆分）
 
@@ -136,7 +136,7 @@
 - `node scripts/check-i18n-icu-syntax.mjs`：通过，扫描 30,215 条，存量 0/0 条，无新增；原生端 mustache 已归一且无 ICU 关键字的普通插值/字面 JSON 不再误报，web/shared 保持严格 ICU，仅 `admin.monitorPanels.labels.*` 监控图例原始模板按前缀豁免。
 - `node scripts/i18n-report.mjs --json`：七端 28 个端×语种覆盖率 100%，67,006 个基准键待处理 0。
 - 第二轮 ICU 清零复验（2026-12-25）：`node scripts/check-i18n-icu-syntax.mjs --json` 实测 `baselineCount=0, currentCount=0, scanned=30215, newCount=0, fixedCount=0`；`node scripts/i18n-sync.mjs --target=web/shared --apply --input=...` 重对账账本后 `node scripts/i18n-report.mjs --json` 待处理 0；`node --test scripts/tests/i18n-sync.test.mjs` 16/16 通过；11 文件回归 **353/353** 通过（同时清理了 HEAD 既有的 `miniapp-taro/zh-TW.json`、`mobile-rn/zh-TW.json` 共 9 处繁体字残留与 `scripts/data/i18n-key-removals.json` 609 条重复声明）。
-- `.github/workflows/i18n-dead-key-audit.yml`：用本地 `yaml` 解析器校验通过；`unit-tests` job 共 8 个测试文件（新增 `i18n-sync.test.mjs`、`i18n-commit-tier.test.mjs`），`dead-key-audit` job 共 10 个步骤（含看板、ICU、全端同步盘点与上传）。
+- `.github/workflows/i18n-dead-key-audit.yml`：用本地 `yaml` 解析器校验通过；`unit-tests` job 共 8 个测试文件（新增 `i18n-sync.test.mjs`、`i18n-commit-tier.test.mjs`），`dead-key-audit` job 本节落地时共 10 个步骤（含看板、ICU、全端同步盘点与上传）；第 10 节补三步后当前为 13 个步骤。
 - 工作流兜底步骤解耦后复验：YAML 解析通过且三步 `if` 均绑定 `steps.install.outcome == 'success'`；`node scripts/check-i18n-icu-syntax.mjs` 扫描 30,216 条、存量 57/57、无新增；`i18n-sync.test.mjs` 16/16 与 `i18n-commit-tier.test.mjs` 2/2 合计 18/18 通过；`node scripts/i18n-report.mjs --json` 七端 67,006 个基准键、待处理 0。
 
 ## 7. 已知边界与后续建议
@@ -145,7 +145,7 @@
 2. 账号池 provider 已修复真实鉴权缺陷：`X-Ihui-Account-Pool-Only: 1` 在网关侧硬要求同请求带 `x-internal-service-ticket`（HS256，`aud=ihui-internal-service`、`scope=account-pool-chat`、`sub=service:ai-service`、一次性 `jti`、TTL≤300s），旧适配器只发普通 `Authorization: Bearer <key>` 必然 401。现 `translateWithPool` 优先用 `JWT_SECRET`（环境变量或 `apps/api/.env`，不落盘）按请求现签 60 秒票并配 `Bearer account-pool-service`；只有普通转发 key 时不带 pool-only 头走普通 relay；两者都无才提前报错不请求。单元测试已覆盖内部票 claims/每请求唯一 `jti`/无 `JWT_SECRET` 不发请求/普通 key 不带 pool-only 头/临时 502 重试并重新签票/400 不重试。后续实测确认：`doubao/seed-lite-7b` 对 ja/ko/zh-TW 触发内容安全拒答，不作默认；已改为默认 `raccoon/sn-glm-5-3-flash` 并把「只做翻译、只输出 JSON」写进用户消息，实测四语种可返回合法 JSON 译文；账号池上游偶发 502/504/401 时默认退避重试 2 次，仍失败则按失败记入待译、不落盘，待池恢复后重跑即可补译。
 3. 数组/对象型文案不进入账号池自动翻译与自动复用，只生成结构化待译项由 agent/人工填 `translations.json`，经递归校验后 `--apply` 写入；这是有意的保守策略，避免模型改坏 JSON 结构。
 4. `check-i18n-broken-en` 的 3 条误报已修复（品牌/桥接名白名单 + 中文斜杠命令剥离），未修改任何语言包文案；后续新品牌名应先补白名单而不是放宽检测规则。
-5. 若未来允许改运行时，可按第 4 节表格补齐缺键可读占位与上报；当前依据「不改运行时」边界暂不实施。
+5. 运行期缺键兜底已在第 9 节按确认补齐；剩余缺口是历史机翻遗留的破碎译文与未接入每日异步的残留检查，见第 10 节。
 6. ICU 基线已清零（203 → 57 → 0）：原生端无 ICU 关键字的普通插值/字面 JSON 按 `hasIcuSyntax` 同口径跳过标准 ICU 解析，web/shared 仍严格校验；新增 ICU 语法错误将直接阻塞。web 文案如需字面输出花括号，整段连续花括号用单引号包裹（`'{...}'`、`'}}'`），不要逐字符转义（ICU 会把相邻 `''` 解析为字面单引号）。
 
 ## 8. 第二阶段：低风险自动补译闭环与术语单一真相源（2026-12-25 继续）
@@ -173,4 +173,22 @@
 2. **五端接线**：mobile-rn 三处取词入口（`tGlobal`/Provider `t`/静态 `t`）、miniapp-taro（Provider `t`/静态 `t`/tabBar 预检/`useTt` 保留调用方 `fb` 语义）、extension（Provider `t` + `model-catalog` 分类/历史文案）、cli（自定义查找器）统一复用 loader 能力；api 出站 `i18n-outbound.ts` 因不依赖 `@ihui/i18n` 包，采用同口径本地兜底（按 locale 返回 `文案暂不可用 / Text unavailable / …`，缺键同样去重日志）。
 3. **行为边界**：有译文的文案零变化；仅目标语言与 zh-CN 都缺的键才触发可读兜底与日志。web 既有 next-intl 兜底保持不变。
 4. **验证**：新增 `packages/i18n/tests/loader.test.ts` 运行期兜底/去重/封顶/动态模板回归用例，并更新 mobile-rn、miniapp-taro、extension、cli、api 相关 i18n 测试；文档 `docs/I18N.md` §13.2 同步更新口径。
+
+## 10. 第四阶段：历史破碎译文清理与每日残留门禁补齐（2026-12-25 继续）
+
+在第三阶段运行期兜底之上，做了一轮翻译质量体检，发现两个残留问题：提交档延后的 `scan-i18n-zh-residue` / `check-i18n-broken-en` 未接入每日异步任务；同时历史机翻在日文/韩文里留下了高置信破碎译文（如 `なしデータ`、`てステータス`、`ごエージェント`、`るリスト`、`없음데이마음`、`성이름`、`캐릭마음` 等），以及多处未翻译的中文短语。
+
+1. **每日残留门禁补齐**：`.github/workflows/i18n-dead-key-audit.yml` 新增三个步骤并接入失败分诊（`TRIAGE_IDS` 与环境变量同步补齐）：
+   - `i18n-residue-ja`：七端日文简体字残留，硬门；
+   - `i18n-residue-ko`：七端韩文纯中文残留判红、半翻译仅告警；
+   - `i18n-broken-en`：web/extension/shared 破碎英文，硬门。
+   zh-TW 的 web 面仍有历史「台/臺」等异体字债（226 处，OpenCC 判据会把台湾常用「平台」等算作差异），暂不接入每日硬门，避免恒红；其余六端 zh-TW 已无残留。
+2. **斜杠命令共享判据**：`stripBuiltinSlashCommands` 收敛到 `scripts/lib/i18n-script-families.mjs`，`check-i18n-broken-en.mjs` 与 `scan-i18n-zh-residue.mjs` 共用；产品内置中文命令（如 `/汇报`）不再被误报为中文残留，并新增回归测试锁住「只含 `/汇报` 不报、命令外仍有简体仍报」。
+3. **清理中文残留与破碎译文**：
+   - 七端 `ja` 简体字残留清零；`shared/zh-TW` 清零；
+   - 修复 web 的 `workflows` 命名空间、miniapp/mobile 的 `searchHistoryPage`、`eduAiPage`、`aiNews` 日文「榜」单字混用（统一为 `ランキング`）等一批高置信错译；将 `暂无数据/名称/角色/返回列表/名称不能为空/联系销售` 等破碎机翻按源文改为可读日文/韩文；
+   - 修复 mobile-rn `searchHistoryPage.subtitle` 日/韩文串成文档说明、`subPkg.topupDesc`「ポイント充值」、`orderDetail.paidLine1`、`sr.footnote`、`publish.platformShipinhao` 等明显错译；
+   - 术语基线随存量下降缩表：**855 → 816**，仍只拦新增；ICU 语法 0 违规/0 新增；七端待译 0（基准键 67,006）。
+4. **验证**：`node --test scripts/tests/scan-i18n-zh-residue.test.mjs scripts/tests/check-i18n-broken-en.test.mjs` 39/39 通过；ja/ko 七端残留扫描通过；broken-en 三端通过；`check-i18n-glossary --json` 816/816/0 新增；`check-i18n-icu-syntax --json` 0/0；`i18n-report --target=all --json` 待处理 0；`i18n-apply --check-first` 五语 parity 校验通过。
+5. **后续边界**：本阶段只修高置信的破碎译文与已确认残留，不批量改写语义正确但措辞可优化的线上文案；术语基线剩余 816 条作为只拦新增的棘轮保留；web zh-TW 的历史异体字债待专项清理后再接入每日硬门。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
