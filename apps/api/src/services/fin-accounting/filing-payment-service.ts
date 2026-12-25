@@ -246,6 +246,15 @@ export function isUncertainPaymentRun(
   return run['ok'] === false && run['committed'] === true
 }
 
+/** 是否已有成功的官方自动缴款记录(即使人工把已缴金额改回 0 也禁止再次扣款) */
+export function hasSuccessfulPaymentRun(
+  payload: Record<string, unknown> | null | undefined,
+): boolean {
+  const raw = payload?.['officialPayment']
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return false
+  return (raw as Record<string, unknown>)['ok'] === true
+}
+
 /** 缴款预检闸门:任务已受理 + 脚本合法且只有一个最终缴款动作 */
 export function evaluatePaymentPreflight(input: {
   status: string
@@ -271,11 +280,18 @@ export function evaluatePaymentReadiness(input: {
   paidAmountCents: number
   expectedAmountCents: number
   uncertainPriorRun?: boolean
+  priorSuccessfulRun?: boolean
 }): OfficialReadinessResult {
   if (input.uncertainPriorRun) {
     return fail(
       'FILING_PAYMENT_PRIOR_RUN_UNCERTAIN',
       '上次自动缴款已进入缴款阶段但结果不确定，禁止重复扣款；请先到电子税务局核对缴款记录与税票，再人工处理后续',
+    )
+  }
+  if (input.priorSuccessfulRun) {
+    return fail(
+      'FILING_PAYMENT_ALREADY_PAID_OFFICIAL',
+      '该任务已有成功的自动缴款记录，禁止重复扣款；如需更正已缴税额请先人工核对缴款记录与税票',
     )
   }
   if (input.status !== 'accepted') {
@@ -592,6 +608,7 @@ export async function runFilingTaskPaymentOfficial(
     paidAmountCents,
     expectedAmountCents: expectedCents,
     uncertainPriorRun: isUncertainPaymentRun(task.receiptPayload),
+    priorSuccessfulRun: hasSuccessfulPaymentRun(task.receiptPayload),
   })
   if (!readiness.ok) throw new AppError(readiness.message, 409, readiness.code)
 
@@ -746,6 +763,7 @@ export function planPaymentBatch(
       paidAmountCents,
       expectedAmountCents: taxAmountCents,
       uncertainPriorRun: isUncertainPaymentRun(row.receiptPayload),
+      priorSuccessfulRun: hasSuccessfulPaymentRun(row.receiptPayload),
     })
     if (readiness.ok) {
       runnable.push(row.id)
