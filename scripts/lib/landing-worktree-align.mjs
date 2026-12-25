@@ -21,8 +21,20 @@
  *     会留下"索引有、磁盘无"的同类残局;而构建读的是磁盘,缺文件就是编译失败。
  *
  * 失败/让路**逐条点名**,不做静默跳过:调用方必须把返回值里的 `failed` / `skipped` / `undetermined`
- * 原样打印。删除路径(want=ABSENT)由 `alignSharedIndex` 清掉索引残留,本层不碰磁盘
- * (不删别人的工作树副本)。
+ * 原样打印。删除路径(want=ABSENT)由 `alignSharedIndex` 清掉索引残留;磁盘副本只在「证明是纯残留」
+ * 时清理(2026-12-26 回潮根治,见下),其余一律不代删并点名。
+ *
+ * ## 删除路径的磁盘残留清理(2026-12-26 立,根治 65d90669e6 回潮事故)
+ *
+ * 事故:12-22~12-25 的清理批次走对象空间直写删除路径,只清索引/树不动共享工作树磁盘;磁盘上留着的
+ * 旧副本后来被一次「批量收口本地工作区在飞改动」(`git add -A` 快照,且跳过全部钩子)整批加回主线,
+ * 528 个已删文件(含重复旧页 /models/contact、成批死模块、旧品牌资源)原样回潮。
+ * 口径:删除路径(want=ABSENT)且新 ref 可达时,若磁盘仍存在该文件,仅当
+ *   ① 索引里不是他人暂存的第三个 blob(`indexBlobOf ∈ {ABSENT, 父提交 blob}`),且
+ *   ② 磁盘文件哈希(`git hash-object`)逐字节等于父提交 blob(证明它就是被删的那份、没人改过),
+ * 才 `unlinkSync` 删掉磁盘副本并计入 `removedFromDisk`;其余(内容不同/归属问不到/索引被他人暂存)
+ * 一律不删,分别进 `undetermined` / `skipped`,由调用方点名并影响退出码。
+ * 这样「对象空间删除」不再在共享工作树里留下可被下一次快照整批带回的残骸。
  *
  * ## 崩因(Z42 实测 → Z63 修,2026-11-06)
  *
@@ -40,7 +52,7 @@
  *  - `indexBlobOf` 返回 UNKNOWN(索引问不到)旧写法进 `failed` 并说成"他人已暂存"——
  *    那是**编造归因**;现归 `undetermined` 并如实说"问不到"。
  */
-import { existsSync } from 'node:fs'
+import { existsSync, unlinkSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 import { ABSENT, UNKNOWN, alignSharedIndex, git, headBlobOf, indexBlobOf } from './bypass-git.mjs'
@@ -122,6 +134,7 @@ export function alignLandingPaths({ root, paths, parentRef, ref = 'HEAD' }) {
   const already = pick('already')
   const skipped = pick('skipped')
   const undetFromAlign = pick('undetermined')
+  const removedFromDisk = []
 
   if (align.lockAbandoned)
     failed.push({ path: '(.git/index.lock)', reason: '锁龄超上限:不代删别人的锁' })
@@ -140,7 +153,55 @@ export function alignLandingPaths({ root, paths, parentRef, ref = 'HEAD' }) {
           })
           continue
         }
-        continue // 本次提交把它删了:索引残留已由 alignSharedIndex 清掉
+        // 本次提交把它删了:索引残留已由 alignSharedIndex 清掉。
+        // 磁盘若还留着「与父提交逐字节相同的旧副本」(对象空间删除不碰工作树的残骸),就地删掉,
+        // 否则下一次整工作区快照收口会把它整批加回主线(2026-12-25 65d90669e6 回潮 528 枚的根因)。
+        const diskPath = resolve(root, p)
+        if (existsSync(diskPath)) {
+          const parentBlob = headBlobOf(parentRef, p, { root })
+          const idxNow = indexBlobOf(p, { root })
+          if (parentBlob === ABSENT || parentBlob === UNKNOWN || idxNow === UNKNOWN) {
+            undetermined.push({
+              path: p,
+              reason: `新 ${ref} 已删该路径但磁盘仍有旧副本,且父提交/索引归属问不到(${String(parentBlob).slice(0, 9)}/${String(idxNow).slice(0, 9)}) ⇒ 不代删、不报绿`,
+            })
+            continue
+          }
+          if (idxNow !== ABSENT && idxNow !== parentBlob) {
+            skipped.push({
+              path: p,
+              reason: `删除路径的磁盘旧副本×索引是他人暂存 blob(${String(idxNow).slice(0, 9)}) ⇒ 不代删`,
+            })
+            continue
+          }
+          let diskBlob = null
+          try {
+            diskBlob = git(['hash-object', '--', p], { root, allowFail: true })
+          } catch {
+            diskBlob = null
+          }
+          if (!diskBlob) {
+            undetermined.push({ path: p, reason: '删除路径的磁盘旧副本哈希算不出 ⇒ 不代删、不报绿' })
+            continue
+          }
+          if (diskBlob !== parentBlob) {
+            skipped.push({
+              path: p,
+              reason: `删除路径的磁盘副本与父提交不一致(${diskBlob.slice(0, 9)} ≠ ${parentBlob.slice(0, 9)}) ⇒ 可能有人正在改，不代删`,
+            })
+            continue
+          }
+          try {
+            unlinkSync(diskPath)
+            removedFromDisk.push(p)
+          } catch (e) {
+            failed.push({
+              path: p,
+              reason: `清理删除路径的磁盘残骸失败:${String(e?.message ?? e).slice(0, 160)}`,
+            })
+          }
+        }
+        continue
       }
       const cur = indexBlobOf(p, { root })
       if (existsSync(resolve(root, p))) continue
@@ -183,6 +244,7 @@ export function alignLandingPaths({ root, paths, parentRef, ref = 'HEAD' }) {
   return {
     aligned: [...moved, ...already],
     checkedOut,
+    removedFromDisk,
     skipped,
     undetermined: [...undetFromAlign, ...undetermined],
     failed,
