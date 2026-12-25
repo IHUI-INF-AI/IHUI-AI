@@ -22,6 +22,7 @@ import { RateLimiter } from '../services/security-service.js'
 import { db } from '../db/index.js'
 import { visitLogs } from '@ihui/database'
 import { eq, desc, and, gte, lte, sql, like, isNotNull } from 'drizzle-orm'
+import { notInternalUserSql } from '../services/external-business-scope.js'
 
 // =============================================================================
 // 服务端观测面(真值化,2026-10-23 立)
@@ -622,11 +623,11 @@ export const adminVisitTrackingRoutes: FastifyPluginAsync = async (server) => {
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     }
-    const conds = []
+    const conds = [notInternalUserSql(visitLogs.userId)]
     if (parsed.data.startTime)
       conds.push(gte(visitLogs.visitDate, parsed.data.startTime.slice(0, 10)))
     if (parsed.data.endTime) conds.push(lte(visitLogs.visitDate, parsed.data.endTime.slice(0, 10)))
-    const where = conds.length > 0 ? and(...conds) : undefined
+    const where = and(...conds)
 
     const [topIps, topUserAgents, topReferers] = await Promise.all([
       db
@@ -680,10 +681,10 @@ export const adminVisitTrackingRoutes: FastifyPluginAsync = async (server) => {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     }
     const { startTime, endTime, granularity } = parsed.data
-    const conds = []
+    const conds = [notInternalUserSql(visitLogs.userId)]
     if (startTime) conds.push(gte(visitLogs.visitDate, startTime.slice(0, 10)))
     if (endTime) conds.push(lte(visitLogs.visitDate, endTime.slice(0, 10)))
-    const where = conds.length > 0 ? and(...conds) : undefined
+    const where = and(...conds)
     const bucket =
       granularity === 'hour'
         ? sql<string>`to_char(${visitLogs.createdAt}, 'YYYY-MM-DD HH24:00')`
@@ -707,7 +708,7 @@ export const adminVisitTrackingRoutes: FastifyPluginAsync = async (server) => {
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     }
-    const conds = [isNotNull(visitLogs.url)]
+    const conds = [isNotNull(visitLogs.url), notInternalUserSql(visitLogs.userId)]
     if (parsed.data.startTime)
       conds.push(gte(visitLogs.visitDate, parsed.data.startTime.slice(0, 10)))
     if (parsed.data.endTime) conds.push(lte(visitLogs.visitDate, parsed.data.endTime.slice(0, 10)))
@@ -757,11 +758,11 @@ export const adminVisitTrackingRoutes: FastifyPluginAsync = async (server) => {
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     }
-    const conds = []
+    const conds = [notInternalUserSql(visitLogs.userId)]
     if (parsed.data.startTime)
       conds.push(gte(visitLogs.visitDate, parsed.data.startTime.slice(0, 10)))
     if (parsed.data.endTime) conds.push(lte(visitLogs.visitDate, parsed.data.endTime.slice(0, 10)))
-    const where = conds.length > 0 ? and(...conds) : undefined
+    const where = and(...conds)
     const [row] = await db
       .select({
         totalRequests: sql<number>`count(*)::int`,
@@ -849,11 +850,11 @@ export const adminVisitTrackingRoutes: FastifyPluginAsync = async (server) => {
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     }
-    const conds = []
+    const conds = [notInternalUserSql(visitLogs.userId)]
     if (parsed.data.startTime)
       conds.push(gte(visitLogs.visitDate, parsed.data.startTime.slice(0, 10)))
     if (parsed.data.endTime) conds.push(lte(visitLogs.visitDate, parsed.data.endTime.slice(0, 10)))
-    const where = conds.length > 0 ? and(...conds) : undefined
+    const where = and(...conds)
 
     const [summary, dailyTrend, topPages, topIps] = await Promise.all([
       db
@@ -879,7 +880,7 @@ export const adminVisitTrackingRoutes: FastifyPluginAsync = async (server) => {
           pv: sql<number>`count(*)::int`,
         })
         .from(visitLogs)
-        .where(and(...(conds.length > 0 ? conds : [sql`true`]), isNotNull(visitLogs.url)))
+        .where(and(...conds, isNotNull(visitLogs.url)))
         .groupBy(visitLogs.url)
         .orderBy(desc(sql`count(*)`))
         .limit(20),

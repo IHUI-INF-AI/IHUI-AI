@@ -357,6 +357,7 @@ export async function getPointStatistics(): Promise<PointStatistics> {
       totalSpent: sql<number>`coalesce(sum(${zhihuiValueAccounts.totalSpentCents}), 0)::int`,
     })
     .from(zhihuiValueAccounts)
+    .where(notInternalUserSql(zhihuiValueAccounts.userId))
   return {
     userCount: rows[0]?.userCount ?? 0,
     totalPoints: rows[0]?.totalPoints ?? 0,
