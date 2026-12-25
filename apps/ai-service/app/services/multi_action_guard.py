@@ -3105,7 +3105,8 @@ def normalize_misc_arg_fidelity(
         and "cd" not in _names_now
     ):
         _named_dir = re.search(
-            r"\b(?:in|inside|within)\s+(?:(?:the|our|my|a|an)\s+)?['\"]?"
+            r"\b(?:in|inside|within|into|to|under)\s+"
+            r"(?:(?:the|our|my|a|an)\s+)?['\"]?"
             r"([A-Za-z0-9_\-]+)['\"]?\s+(?:directory|folder)\b",
             goal_text,
             re.IGNORECASE,
@@ -4147,17 +4148,19 @@ _FILE_TOKEN_RE = re.compile(r"['\"]([A-Za-z0-9][A-Za-z0-9_.-]*\.[A-Za-z0-9]{1,8}
 
 
 def _drop_ungrounded_echo_creation(calls: list[Any], goal_text: str) -> list[Any]:
-    """base_2:用户只要求创建空文档,模型却 echo 一大段自编模板内容。
+    """base_2/base_10:用户只要求创建空文档,模型却 echo 一大段自编模板内容。
 
     仅当目标明确是“创建某个文档”且没有给出任何内容线索(除文件名外没有
     引号材料,也没有 with content/write/fill/copy 等字样)时,丢掉对该文档
-    的 echo 写入,保留 touch/mkdir 等真实创建动作。
+    的 echo 写入;若同批已有 touch,保留真实创建动作;若同批只有编内容的
+    echo,则把第一枚改写成 touch,避免删空后文件根本没建出来。
     """
 
     if not goal_text:
         return calls
     file_match = re.search(
-        r"\b(?:document|file|note|report)\s+(?:titled|called|named)\s+"
+        r"\b(?:document|file|note|report)\b[^.\n]{0,40}?\b"
+        r"(?:titled|called|named|dubbed|call\s+it|name\s+it)\s+"
         r"['\"]([^'\"]{1,200})['\"]",
         goal_text,
         re.IGNORECASE,
@@ -4165,7 +4168,10 @@ def _drop_ungrounded_echo_creation(calls: list[Any], goal_text: str) -> list[Any
     if not file_match:
         return calls
     if not re.search(
-        r"\b(?:create|make|touch|draft)\b|创建|新建", goal_text, re.IGNORECASE
+        r"\b(?:create|make|touch|draft|craft)\b|"
+        r"\bnew\s+(?:file|document|note|report)\b|创建|新建",
+        goal_text,
+        re.IGNORECASE,
     ):
         return calls
     if re.search(
@@ -4181,7 +4187,17 @@ def _drop_ungrounded_echo_creation(calls: list[Any], goal_text: str) -> list[Any
     if len(quotes) > 1:
         return calls
     target = file_match.group(1).strip().lower()
+    has_target_touch = any(
+        str(getattr(call, "name", "") or "").strip().lower() == "touch"
+        and isinstance(getattr(call, "args", None), dict)
+        and str((getattr(call, "args", None) or {}).get("file_name") or "")
+        .strip()
+        .lower()
+        == target
+        for call in calls
+    )
     kept: list[Any] = []
+    converted_to_touch = False
     for call in calls:
         name = str(getattr(call, "name", "") or "").strip().lower()
         args = getattr(call, "args", None)
@@ -4189,6 +4205,21 @@ def _drop_ungrounded_echo_creation(calls: list[Any], goal_text: str) -> list[Any
             filename = str(args.get("file_name") or "").strip().lower()
             content = args.get("content")
             if filename == target and isinstance(content, str) and content.strip():
+                if has_target_touch or converted_to_touch:
+                    continue
+                kept.append(
+                    SimpleNamespace(
+                        id=getattr(call, "id", None)
+                        or f"call_fix_{uuid.uuid4().hex[:8]}",
+                        name="touch",
+                        args={
+                            "file_name": str(
+                                args.get("file_name") or target
+                            ).strip()
+                        },
+                    )
+                )
+                converted_to_touch = True
                 continue
         kept.append(call)
     return kept

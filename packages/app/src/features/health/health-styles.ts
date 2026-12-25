@@ -62,7 +62,7 @@ export function createStyles(tk: AppThemeTokens) {
     input: {
       borderWidth: STROKE_WIDTH.base,
       borderColor: tk.line.container,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.sm,
       backgroundColor: tk.surface.inputBg,
@@ -139,7 +139,7 @@ export function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.bodySm.lineHeight,
       color: tk.text.secondary,
       backgroundColor: tk.surface.muted,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.card,
       padding: rnSpacing.sm,
     },
     reportHistory: {

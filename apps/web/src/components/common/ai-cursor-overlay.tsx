@@ -5,6 +5,7 @@
 // 与内置浏览器页内光标、桌面电脑控制指针保持同一套视觉语言。
 
 import * as React from 'react'
+import { rnRadius } from '@ihui/design-tokens'
 
 import { AI_CURSOR_EVENT, aiCursorLabel, type AiCursorEventDetail } from '@/lib/ai-cursor'
 
@@ -259,7 +260,7 @@ export function AiCursorOverlay() {
                 flex: 'none',
                 width: 3,
                 height: 14,
-                borderRadius: 2,
+                borderRadius: rnRadius.xs,
                 background: 'linear-gradient(180deg, #e0f2fe 0%, #38bdf8 100%)',
                 boxShadow: '0 0 8px rgba(56, 189, 248, 0.45)',
                 transformOrigin: 'center',

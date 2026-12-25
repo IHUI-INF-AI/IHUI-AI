@@ -68,13 +68,13 @@ export function StoryInlineCoverage({ storyId, excludeArticleId }: Props) {
           <ol className="space-y-1.5">
             {developments.slice(0, 4).map((row) => (
               <li key={row.factId} className="flex items-start gap-2 text-caption leading-relaxed">
-                <span aria-hidden className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-sm bg-primary/70" />
+                <span
+                  aria-hidden
+                  className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-xs bg-primary/70"
+                />
                 <span className="min-w-0 flex-1 text-foreground/80">
                   {row.representative?.id ? (
-                    <Link
-                      href={`/news/${row.representative.id}`}
-                      className="hover:text-primary"
-                    >
+                    <Link href={`/news/${row.representative.id}`} className="hover:text-primary">
                       {row.title}
                     </Link>
                   ) : (
@@ -100,7 +100,7 @@ export function StoryInlineCoverage({ storyId, excludeArticleId }: Props) {
               <li key={row.id} className="flex items-start gap-2 text-caption leading-relaxed">
                 <span
                   aria-hidden
-                  className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-sm bg-muted-foreground/40"
+                  className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-xs bg-muted-foreground/40"
                 />
                 <Link href={`/news/${row.id}`} className="min-w-0 flex-1 hover:text-primary">
                   <span className="font-medium text-foreground/70">
@@ -132,4 +132,3 @@ export function StoryInlineCoverage({ storyId, excludeArticleId }: Props) {
     </div>
   )
 }
-
