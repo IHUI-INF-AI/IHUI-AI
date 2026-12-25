@@ -30781,6 +30781,18 @@
     "eduAiNavAria": "AI 教授ツールナビゲーション",
     "eduServicesNavAria": "教育サービスナビゲーション",
     "pendingCountAria": "確認待ち {count} 件"
+,
+    "agentPlanNav": "エージェントプラン"
+,
+    "openclawWorkspace": "OpenClaw ワークスペース"
+,
+    "vipDetails": "VIP 詳細"
+,
+    "vipEnterprise": "エンタープライズ"
+,
+    "vipLicense": "ライセンスについて"
+,
+    "vipRefund": "返金について"
   },
   "news": {
     "allCategories": "All categories",

@@ -30792,6 +30792,18 @@
     "eduAiNavAria": "AI 教學工具導航",
     "eduServicesNavAria": "教育服務導航",
     "pendingCountAria": "{count} 則待確認"
+,
+    "agentPlanNav": "智能體計畫"
+,
+    "openclawWorkspace": "OpenClaw 工作臺"
+,
+    "vipDetails": "VIP 詳情"
+,
+    "vipEnterprise": "企業版"
+,
+    "vipLicense": "授權說明"
+,
+    "vipRefund": "退款說明"
   },
   "news": {
     "allCategories": "全部分類",
