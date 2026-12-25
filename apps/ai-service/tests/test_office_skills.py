@@ -1890,6 +1890,126 @@ async def test_excel_edit_comments(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_excel_edit_protection_and_tab_color(office_dir: Path):
+    from openpyxl import load_workbook
+
+    path = office_dir / "protection.xlsx"
+    created = await office._excel_write(
+        {"path": str(path), "rows": [["名称", "数量", "金额"], ["课程", 2, 100], ["资料", 1, 50]]}
+    )
+    assert created["ok"] is True, created
+
+    result = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_cell_style", "sheet": "Sheet1", "cell": "B2", "locked": False},
+                {"op": "set_cell_style", "sheet": "Sheet1", "cell": "C2", "formula_hidden": True},
+                {"op": "set_tab_color", "sheet": "Sheet1", "color": "#1F4E79"},
+                {
+                    "op": "set_sheet_protection",
+                    "sheet": "Sheet1",
+                    "protected": True,
+                    "password": "1234",
+                    "format_cells": True,
+                    "auto_filter": True,
+                    "select_locked_cells": False,
+                },
+            ],
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["applied"] == 4
+
+    wb = load_workbook(path)
+    ws = wb["Sheet1"]
+    assert str(ws.sheet_properties.tabColor.rgb).endswith("1F4E79")
+    protection = ws.protection
+    assert protection.sheet is True
+    assert protection.password and protection.password != "1234"
+    # openpyxl 属性为 True 表示该项被禁止；接口入参为“允许的动作”
+    assert protection.formatCells is False
+    assert protection.autoFilter is False
+    assert protection.formatColumns is True
+    assert protection.insertRows is True
+    assert protection.deleteColumns is True
+    assert protection.sort is True
+    assert protection.selectLockedCells is True
+    assert protection.selectUnlockedCells is False
+    assert ws["B2"].protection.locked is False
+    assert ws["C2"].protection.hidden is True
+    assert ws["A2"].protection.locked is True
+    wb.close()
+
+    cleared = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_tab_color", "sheet": "Sheet1", "color": "none"},
+                {"op": "set_sheet_protection", "sheet": "Sheet1", "protected": False},
+            ],
+        }
+    )
+    assert cleared["ok"] is True, cleared
+    wb = load_workbook(path)
+    ws = wb["Sheet1"]
+    assert ws.sheet_properties.tabColor is None
+    assert ws.protection.sheet is False
+    assert not ws.protection.password
+    wb.close()
+
+    default_protect = await office._excel_edit(
+        {"path": str(path), "operations": [{"op": "set_sheet_protection", "sheet": "Sheet1"}]}
+    )
+    assert default_protect["ok"] is True, default_protect
+    wb = load_workbook(path)
+    ws = wb["Sheet1"]
+    protection = ws.protection
+    assert protection.sheet is True
+    assert not protection.password
+    assert protection.formatCells is True
+    assert protection.autoFilter is True
+    assert protection.insertRows is True
+    assert protection.deleteRows is True
+    assert protection.selectLockedCells is False
+    assert protection.selectUnlockedCells is False
+    wb.close()
+
+    before = path.read_bytes()
+    failed = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_tab_color", "sheet": "Sheet1", "color": "FF0000"},
+                {"op": "set_sheet_protection", "sheet": "Sheet1", "password": 1234},
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INVALID_INPUT"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        ({"op": "set_tab_color", "sheet": "Sheet1"}, "INVALID_INPUT"),
+        ({"op": "set_tab_color", "sheet": "Sheet1", "color": "red"}, "INVALID_INPUT"),
+        ({"op": "set_tab_color", "sheet": "不存在", "color": "1F4E79"}, "SHEET_NOT_FOUND"),
+        ({"op": "set_sheet_protection", "sheet": "Sheet1", "protected": "yes"}, "INVALID_INPUT"),
+        ({"op": "set_sheet_protection", "sheet": "Sheet1", "password": 1234}, "INVALID_INPUT"),
+        ({"op": "set_sheet_protection", "sheet": "Sheet1", "password": "x" * 101}, "INVALID_INPUT"),
+        ({"op": "set_sheet_protection", "sheet": "Sheet1", "format_cells": "yes"}, "INVALID_INPUT"),
+        ({"op": "set_sheet_protection", "sheet": "Sheet1", "auto_filter": 1}, "INVALID_INPUT"),
+        ({"op": "set_sheet_protection", "sheet": "Sheet1", "select_locked_cells": "no"}, "INVALID_INPUT"),
+        ({"op": "set_sheet_protection", "sheet": "不存在"}, "SHEET_NOT_FOUND"),
+        ({"op": "set_cell_style", "sheet": "Sheet1", "cell": "A1", "locked": "yes"}, "INVALID_INPUT"),
+        ({"op": "set_cell_style", "sheet": "Sheet1", "cell": "A1", "formula_hidden": 1}, "INVALID_INPUT"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._excel_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
 async def test_excel_edit_images(office_dir: Path):
     import zipfile
 
@@ -3106,6 +3226,65 @@ async def test_ppt_edit_shape_style(office_dir: Path):
         ({"op": "set_shape_style", "slide": 0, "shape": base_count, "vertical_align": "center"}, "INVALID_INPUT"),
         ({"op": "set_shape_style", "slide": 0, "shape": 99, "fill": "1F4E79"}, "INDEX_OUT_OF_RANGE"),
         ({"op": "set_shape_style", "slide": 99, "shape": 0, "fill": "1F4E79"}, "INDEX_OUT_OF_RANGE"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._ppt_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+
+
+@pytest.mark.asyncio
+async def test_ppt_edit_slide_background(office_dir: Path):
+    from pptx import Presentation
+    from pptx.dml.color import RGBColor
+    from pptx.enum.dml import MSO_FILL
+
+    path = office_dir / "slide-background.pptx"
+    created = await office._ppt_create(
+        {"path": str(path), "title": "背景演示", "slides": [{"title": "第一页", "bullets": ["一"]}, {"title": "第二页", "bullets": ["二"]}]}
+    )
+    assert created["ok"] is True, created
+
+    result = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_slide_background", "slide": 0, "color": "#1F4E79"},
+                {"op": "set_slide_background", "slide": 2, "color": "FDE9E7"},
+                {"op": "set_slide_background", "slide": 2, "color": "none"},
+            ],
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["applied"] == 3
+
+    prs = Presentation(str(path))
+    assert len(prs.slides) == 3
+    first_bg = prs.slides[0].background.fill
+    assert first_bg.type == MSO_FILL.SOLID
+    assert first_bg.fore_color.rgb == RGBColor(0x1F, 0x4E, 0x79)
+    assert prs.slides[1].background.fill.type == MSO_FILL.BACKGROUND
+    assert prs.slides[2].background.fill.type == MSO_FILL.BACKGROUND
+
+    before = path.read_bytes()
+    failed = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_slide_background", "slide": 0, "color": "FF0000"},
+                {"op": "set_slide_background", "slide": 0, "color": "红色"},
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INVALID_INPUT"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        ({"op": "set_slide_background", "slide": 0}, "INVALID_INPUT"),
+        ({"op": "set_slide_background", "slide": 0, "color": "blue"}, "INVALID_INPUT"),
+        ({"op": "set_slide_background", "slide": 0, "color": "#12345"}, "INVALID_INPUT"),
+        ({"op": "set_slide_background", "slide": 99, "color": "1F4E79"}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_slide_background", "slide": "x", "color": "1F4E79"}, "INVALID_INPUT"),
     ]
     for op, code in bad_cases:
         bad = await office._ppt_edit({"path": str(path), "operations": [op]})
