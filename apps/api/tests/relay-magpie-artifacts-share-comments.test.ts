@@ -978,6 +978,14 @@ describe('comment seal during take-down (batch 434)', () => {
       expect(page.body).toContain('revealAnchor')
       expect(page.body).toContain('scrollIntoView')
       expect(page.body).toContain('msc-flash')
+      expect(page.body).toContain('function hashThread')
+      expect(page.body).toContain('function threadURL')
+      expect(page.body).toContain('addEventListener("hashchange",openHash)')
+      expect(page.body).toContain('function focusThread')
+      expect(page.body).toContain('Copy link')
+      expect(page.body).toContain('Link copied')
+      expect(page.body).toContain('#comment=')
+
       const m = /<div id="magpie-share-comments"[^>]*><\/div><script>([\s\S]*?)<\/script>/.exec(
         page.body,
       )

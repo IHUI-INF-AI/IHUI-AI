@@ -1517,11 +1517,11 @@ function openThreadVersion(t){
   if(!S.base||!S.id)return;
   location.assign(versionURLFor(t.version||1)+"#comment="+encodeURIComponent(t.id));
 }
-function commentDeepLink(tid){return location.origin+location.pathname+location.search+"#comment="+encodeURIComponent(tid)}
-function copyCommentLink(tid){
-  var link=commentDeepLink(tid);
-  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(link).then(function(){setStatus("Comment link copied")}).catch(function(){setStatus(link)})}
-  else setStatus(link);
+function commentDeepLink(tid,link){if(link&&inviteState&&inviteState.url)return String(inviteState.url).replace(/\/+$/,"")+"/#comment="+encodeURIComponent(tid);return location.origin+location.pathname+location.search+"#comment="+encodeURIComponent(tid)}
+function copyCommentLink(tid,link){
+  var linkUrl=commentDeepLink(tid,link);
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(linkUrl).then(function(){setStatus("Comment link copied")}).catch(function(){setStatus(linkUrl)})}
+  else setStatus(linkUrl);
 }
 function openHashThread(){
   var m=/^#comment=(.+)$/.exec(location.hash||"");if(!m)return;
@@ -1652,11 +1652,9 @@ function renderThreads(){
     reply.addEventListener("keydown",function(e){if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){e.preventDefault();if(e.shiftKey&&sendA)sendA.click();else send.click()}});
     res.addEventListener("click",function(){var rq={tid:t.id,resolved:!t.resolved};if(t.link)rq.link=true;api("resolve",rq).then(load).catch(function(e){setStatus(e.message||String(e))})});
     row.appendChild(res);
-    if(!t.link){
-      var copyLink=el("button","","Copy link");copyLink.type="button";copyLink.title="Copy link to this comment";
-      copyLink.addEventListener("click",function(){copyCommentLink(t.id)});
-      row.appendChild(copyLink);
-    }
+    var copyLink=el("button","","Copy link");copyLink.type="button";copyLink.title=t.link?"Copy link to this visitor comment":"Copy link to this comment";
+    copyLink.addEventListener("click",function(){copyCommentLink(t.id,t.link)});
+    row.appendChild(copyLink);
     var del=el("button","","Delete");del.type="button";
     del.addEventListener("click",function(){
       askConfirm("Delete this comment thread?","This cannot be undone.","Delete",function(){var dq={tid:t.id};if(t.link)dq.link=true;return api("delete",dq).then(load)},true);
