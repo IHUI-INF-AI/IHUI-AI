@@ -45,6 +45,20 @@ async function postJson(url: string, body: unknown) {
 }
 
 describe('Magpie Artifacts shell tools: version diff and DB browser', () => {
+  it('prefixes share URLs with the artifact title like upstream', () => {
+    const source = ARTIFACT_SHELL_JS.match(/function titledShareUrl\(url\)\{[\s\S]*?\n\}/)
+    expect(source).not.toBeNull()
+    const build = (title: string) =>
+      new Function('S', `${source![0]}; return titledShareUrl`)({ title }) as (
+        url: string,
+      ) => string
+    expect(build('Quarterly review')('https://share.example/s/abc')).toBe(
+      'Quarterly review https://share.example/s/abc',
+    )
+    expect(build('  Untitled  ')('https://share.example/s/abc')).toBe('https://share.example/s/abc')
+    expect(build('')('https://share.example/s/abc')).toBe('https://share.example/s/abc')
+  })
+
   it('exposes the diff drawer and DB browser in the viewer shell', () => {
     const html = artifactShellHtml(
       {
@@ -87,6 +101,25 @@ describe('Magpie Artifacts shell tools: version diff and DB browser', () => {
     expect(html).toContain('id="actionInput"')
     expect(html).toContain('id="actionCancel"')
     expect(html).toContain('id="actionOk"')
+    expect(html).toContain('id="inviteMenu"')
+    expect(html).toContain('role="dialog" aria-label="Invite comments"')
+    expect(ARTIFACT_SHELL_JS).toContain('function titledShareUrl')
+    expect(ARTIFACT_SHELL_JS).toContain('function copyText')
+    expect(ARTIFACT_SHELL_JS).toContain('function setInvite')
+    expect(ARTIFACT_SHELL_JS).toContain('function loadInvite')
+    expect(ARTIFACT_SHELL_JS).toContain('function drawInvite')
+    expect(ARTIFACT_SHELL_JS).toContain('function openInviteMenu')
+    expect(ARTIFACT_SHELL_JS).toContain('function closeInviteMenu')
+    expect(ARTIFACT_SHELL_JS).toContain('Invite and copy link')
+    expect(ARTIFACT_SHELL_JS).toContain('Stop comments')
+    expect(ARTIFACT_SHELL_JS).toContain('Stop sharing?')
+    expect(ARTIFACT_SHELL_JS).toContain('ClipboardItem')
+    expect(ARTIFACT_SHELL_JS).toContain('execCommand("copy")')
+    expect(ARTIFACT_SHELL_JS).toContain('if(!S.pinned)loadInvite()')
+    expect(ARTIFACT_SHELL_JS).toContain('if(m.link&&!S.pinned)loadInvite()')
+    expect(ARTIFACT_SHELL_JS).toContain('inviteBtn')
+    expect(ARTIFACT_SHELL_JS).toContain('aria-expanded')
+    expect(ARTIFACT_SHELL_JS).toContain('if(st&&typeof st.can==="boolean")setInvite(st)')
     expect(ARTIFACT_SHELL_JS).toContain('function askAction')
     expect(ARTIFACT_SHELL_JS).toContain('function askConfirm')
     expect(ARTIFACT_SHELL_JS).toContain('function submitAction')
@@ -471,10 +504,20 @@ describe('Magpie Artifacts shell tools: version diff and DB browser', () => {
       expect(pageInvite.status).toBe(403)
       const beforeShare = await postJson(base, { t: shellToken, op: 'invite' })
       expect(beforeShare.status).toBe(200)
-      expect(beforeShare.json).toEqual({ shared: false })
-      const notShared = await postJson(base, { t: shellToken, op: 'invite-on' })
-      expect(notShared.status).toBe(409)
-      expect((notShared.json.error as Record<string, unknown>).code).toBe('not_shared')
+      expect(beforeShare.json).toEqual({ shared: false, can: true, on: false })
+      const firstInviteOn = await postJson(base, { t: shellToken, op: 'invite-on' })
+      expect(firstInviteOn.status).toBe(200)
+      expect(firstInviteOn.json).toMatchObject({
+        shared: true,
+        can: true,
+        on: true,
+        comments: true,
+      })
+      expect(String(firstInviteOn.json.url)).toContain('/s/')
+      expect(firstInviteOn.json.host).toBe(new URL(String(firstInviteOn.json.url)).host)
+      const firstUnshare = await postJson(base, { t: shellToken, op: 'unshare' })
+      expect(firstUnshare.status).toBe(200)
+      expect(firstUnshare.json).toEqual({ shared: false, can: true, on: false })
       const updateUnshared = await postJson(base, {
         t: shellToken,
         op: 'link-update',
@@ -488,11 +531,14 @@ describe('Magpie Artifacts shell tools: version diff and DB browser', () => {
       expect(shared.status).toBe(200)
       expect(shared.json).toMatchObject({
         shared: true,
+        can: true,
+        on: false,
         version: 1,
         comments: false,
         access: 'anyone',
       })
       expect(String(shared.json.url)).toContain('/s/')
+      expect(shared.json.host).toBe(new URL(String(shared.json.url)).host)
 
       await publishArtifact({ id, html: `${html}\n<p>v2</p>` })
       const updated = await postJson(base, {
@@ -511,22 +557,34 @@ describe('Magpie Artifacts shell tools: version diff and DB browser', () => {
 
       const inviteOn = await postJson(base, { t: shellToken, op: 'invite-on' })
       expect(inviteOn.status).toBe(200)
-      expect(inviteOn.json).toMatchObject({ shared: true, comments: true })
+      expect(inviteOn.json).toMatchObject({
+        shared: true,
+        can: true,
+        on: true,
+        comments: true,
+      })
       const inviteOff = await postJson(base, { t: shellToken, op: 'invite-off' })
       expect(inviteOff.status).toBe(200)
-      expect(inviteOff.json).toMatchObject({ shared: true, comments: false })
+      expect(inviteOff.json).toMatchObject({
+        shared: true,
+        can: true,
+        on: false,
+        comments: false,
+      })
       const unshared = await postJson(base, { t: shellToken, op: 'unshare' })
       expect(unshared.status).toBe(200)
-      expect(unshared.json).toEqual({ shared: false })
+      expect(unshared.json).toEqual({ shared: false, can: true, on: false })
       const afterUnshare = await postJson(base, { t: shellToken, op: 'invite' })
       expect(afterUnshare.status).toBe(200)
-      expect(afterUnshare.json).toEqual({ shared: false })
+      expect(afterUnshare.json).toEqual({ shared: false, can: true, on: false })
       const pageShare = await postJson(base, { t: pageToken, op: 'share' })
       expect(pageShare.status).toBe(403)
       const sharedByShell = await postJson(base, { t: shellToken, op: 'share' })
       expect(sharedByShell.status).toBe(200)
       expect(sharedByShell.json).toMatchObject({
         shared: true,
+        can: true,
+        on: false,
         version: 2,
         comments: false,
         access: 'anyone',
