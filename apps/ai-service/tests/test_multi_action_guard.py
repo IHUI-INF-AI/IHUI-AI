@@ -14,6 +14,7 @@ from app.services.agent_loop_v2 import _IMPERATIVE_ACTION_RE, AgentLoopV2, ToolD
 from app.services.multi_action_guard import (
     build_completion_nudge,
     build_write_intent_nudge,
+    initial_working_directory_name,
     is_multi_action_goal,
     is_write_intent_goal,
     normalize_content_fidelity,
@@ -994,6 +995,30 @@ def test_misc_args_no_cd_for_read_when_file_is_destination() -> None:
     assert [(call.name, call.args) for call in normalized] == [
         ("cat", {"file_name": "notes.txt"}),
     ]
+
+
+def test_initial_working_directory_name_parsed_from_system_message() -> None:
+    messages = [
+        {"role": "system", "content": "You are a precise API tool agent."},
+        {"role": "system", "content": "The initial working directory is /temp."},
+        {"role": "user", "content": "count lines"},
+    ]
+    assert initial_working_directory_name(messages) == "temp"
+    assert initial_working_directory_name([]) == ""
+
+
+def test_misc_args_cd_to_initial_working_directory_becomes_current_dir() -> None:
+    calls = [SimpleNamespace(name="cd", args={"folder": "temp"})]
+    normalized = normalize_misc_arg_fidelity(
+        calls, "count lines", {}, current_folder="", initial_folder="temp"
+    )
+    assert normalized[0].args["folder"] == "."
+    # 已成功导航到别的目录后不再把同名目录当成当前目录。
+    calls2 = [SimpleNamespace(name="cd", args={"folder": "temp"})]
+    normalized2 = normalize_misc_arg_fidelity(
+        calls2, "count lines", {}, current_folder="documents", initial_folder="temp"
+    )
+    assert normalized2[0].args["folder"] == "temp"
 
 
 def test_ungrounded_echo_for_new_empty_file_converts_to_touch() -> None:
