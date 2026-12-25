@@ -5027,6 +5027,19 @@ def _word_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             }
         )
 
+    core = doc.core_properties
+    properties_out = {
+        "title": _as_text(getattr(core, "title", "") or ""),
+        "subject": _as_text(getattr(core, "subject", "") or ""),
+        "author": _as_text(getattr(core, "author", "") or ""),
+        "keywords": _as_text(getattr(core, "keywords", "") or ""),
+        "description": _as_text(getattr(core, "comments", "") or ""),
+        "category": _as_text(getattr(core, "category", "") or ""),
+        "language": _as_text(getattr(core, "language", "") or ""),
+        "version": _as_text(getattr(core, "version", "") or ""),
+        "last_modified_by": _as_text(getattr(core, "last_modified_by", "") or ""),
+    }
+
     text_all = "\n".join(p["text"] for p in paragraphs)
     return _ok(
         tool,
@@ -5037,6 +5050,7 @@ def _word_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         table_count=len(doc.tables),
         images=images_out,
         image_count=len(images_out),
+        properties=properties_out,
         text=text_all,
         char_count=chars,
         truncated=truncated,
@@ -7794,10 +7808,23 @@ def _ppt_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 "hidden": slide._element.get("show") == "0",
             }
         )
+    slide_width_in = round(float(prs.slide_width) / 914400.0, 2)
+    slide_height_in = round(float(prs.slide_height) / 914400.0, 2)
+    slide_ratio = slide_width_in / slide_height_in if slide_height_in else 0
+    slide_size_preset = (
+        "16:9"
+        if abs(slide_ratio - 16 / 9) <= 0.02
+        else "4:3"
+        if abs(slide_ratio - 4 / 3) <= 0.02
+        else "custom"
+    )
     return _ok(
         tool,
         file=str(path),
         slide_count=len(prs.slides),
+        slide_width_in=slide_width_in,
+        slide_height_in=slide_height_in,
+        slide_size_preset=slide_size_preset,
         slides=slides_out,
         truncated=truncated,
     )
@@ -9291,6 +9318,84 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 slide_id_list.remove(new_id_element)
                 remaining_ids = list(slide_id_list)
                 remaining_ids[target_pos].addprevious(new_id_element)
+        elif op == "set_slide_size":
+            from pptx.util import Inches
+
+            raw_preset = raw_op.get("preset")
+            preset_key = ""
+            if raw_preset is not None:
+                preset_key = _as_text(raw_preset).strip().lower().replace("：", ":")
+            size_presets = {
+                "16:9": (13.333, 7.5),
+                "4:3": (10.0, 7.5),
+            }
+            raw_width = raw_op.get("width")
+            raw_height = raw_op.get("height")
+            has_width = raw_width is not None
+            has_height = raw_height is not None
+            if preset_key and (has_width or has_height):
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 preset 与 width/height 不能同时设置",
+                    operation=op_index,
+                )
+            if preset_key:
+                if preset_key not in size_presets:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 preset 仅支持 16:9 或 4:3",
+                        operation=op_index,
+                    )
+                target_width, target_height = size_presets[preset_key]
+            else:
+                if not has_width and not has_height:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 需要 preset 或 width/height",
+                        operation=op_index,
+                    )
+
+                def slide_size_value(key: str, raw_value: Any, fallback: float) -> tuple[float | None, dict[str, Any] | None]:
+                    if raw_value is None:
+                        return fallback, None
+                    if isinstance(raw_value, bool):
+                        return None, _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 {key} 必须是数字（英寸）",
+                            operation=op_index,
+                        )
+                    try:
+                        number = float(raw_value)
+                    except (TypeError, ValueError):
+                        return None, _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 {key} 必须是数字（英寸）",
+                            operation=op_index,
+                        )
+                    if number != number or number < 1 or number > 60:
+                        return None, _error(
+                            tool,
+                            "INDEX_OUT_OF_RANGE",
+                            f"operations[{op_index}] 的 {key} 需在 1-60 英寸之间",
+                            operation=op_index,
+                        )
+                    return number, None
+
+                current_width = float(prs.slide_width) / 914400.0
+                current_height = float(prs.slide_height) / 914400.0
+                target_width, err = slide_size_value("width", raw_width, current_width)
+                if err:
+                    return err
+                target_height, err = slide_size_value("height", raw_height, current_height)
+                if err:
+                    return err
+            prs.slide_width = Inches(target_width)
+            prs.slide_height = Inches(target_height)
         elif op == "set_chart_data":
             from pptx.chart.data import CategoryChartData
             from pptx.enum.chart import XL_CHART_TYPE
@@ -10470,7 +10575,7 @@ def _word_read_tool() -> MCPTool:
     return MCPTool(
         name=WORD_READ_TOOL,
         description=(
-            "读取 Word(.docx) 的段落、样式、表格和正文，以及每节页面设置（纸张、方向、页宽页高、页边距、页眉页脚与链接状态）；用于按公司模板改合同/报告。"
+            "读取 Word(.docx) 的段落、样式、表格、文档属性（标题/主题/作者/关键词/说明/分类/语言/版本/最后修改人）和正文，以及每节页面设置（纸张、方向、页宽页高、页边距、页眉页脚与链接状态）；用于按公司模板改合同/报告。"
             "只读，不需要审批；不处理 .doc 旧格式。"
         ),
         input_schema={
@@ -10552,7 +10657,7 @@ def _ppt_read_tool() -> MCPTool:
         name=PPT_READ_TOOL,
         description=(
             "读取已有 PowerPoint(.pptx)。返回每页 slide 索引、各 shape 的索引/名称/类型/位置宽高（left/top/width/height，英寸）/旋转角度 rotation/文字或表格内容，"
-            "以及备注 notes 与隐藏标记 hidden。改已有 PPT 前先用它看清 slide 与 shape，再调 ppt_edit。只读，不需要审批。"
+            "以及备注 notes 与隐藏标记 hidden，并返回幻灯片尺寸 slide_width_in/slide_height_in（英寸）与预设 slide_size_preset（16:9/4:3/custom）。改已有 PPT 前先用它看清 slide 与 shape，再调 ppt_edit。只读，不需要审批。"
         ),
         input_schema={
             "type": "object",
@@ -10587,6 +10692,7 @@ def _ppt_edit_tool() -> MCPTool:
             "set_chart_axis_titles（按 shape 设或清 x_title/y_title，空值清除）、set_chart_data_labels（按 shape 开关数据标签 show，可设 show_value/show_series_name/show_category_name/show_percent/show_legend_key 与 position）、"
             "add_image（本地 PNG/JPG 图片，可设位置/宽高/等比适配/alt 替代文字）、"
             "add_slide（title/bullets/notes/to 新增文字页）、duplicate_slide（复制指定页的形状/图片/背景/备注，默认插在原页之后，可用 to 指定最终位置）、delete_slide、move_slide、delete_shape（删除指定形状）、"
+            "set_slide_size（调整整份幻灯片尺寸：preset 支持 16:9 或 4:3，或用 width/height 指定英寸 1-60，至少一项）、"
             "set_slide_hidden（隐藏或取消隐藏幻灯片，hidden 默认 true）。"
             "会直接改原文件（先写临时件再原子替换），属于高危写操作。"
         ),

@@ -3463,6 +3463,57 @@ async def test_word_read_sections_page_setup_metadata(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_word_read_document_properties_metadata(office_dir: Path):
+    path = office_dir / "read-properties.docx"
+    created = await office._word_create(
+        {"path": str(path), "title": "属性测试", "blocks": [{"type": "paragraph", "text": "正文内容"}]}
+    )
+    assert created["ok"] is True, created
+    updated = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_document_properties",
+                    "title": "年度经营报告",
+                    "subject": "经营分析",
+                    "author": "智汇AI",
+                    "keywords": "经营,报告",
+                    "description": "内部资料",
+                    "category": "报告",
+                    "language": "zh-CN",
+                    "version": "2.0",
+                    "last_modified_by": "李总",
+                }
+            ],
+        }
+    )
+    assert updated["ok"] is True, updated
+    read = await office._word_read({"path": str(path)})
+    assert read["ok"] is True, read
+    assert read["properties"] == {
+        "title": "年度经营报告",
+        "subject": "经营分析",
+        "author": "智汇AI",
+        "keywords": "经营,报告",
+        "description": "内部资料",
+        "category": "报告",
+        "language": "zh-CN",
+        "version": "2.0",
+        "last_modified_by": "李总",
+    }
+
+    cleared = await office._word_edit(
+        {"path": str(path), "operations": [{"op": "set_document_properties", "title": ""}]}
+    )
+    assert cleared["ok"] is True, cleared
+    read_cleared = await office._word_read({"path": str(path)})
+    assert read_cleared["properties"]["title"] == ""
+    assert read_cleared["properties"]["author"] == "智汇AI"
+    assert read_cleared["properties"]["description"] == "内部资料"
+
+
+@pytest.mark.asyncio
 async def test_word_edit_is_atomic_on_invalid_operation(office_dir: Path):
     path = office_dir / "atomic.docx"
     assert (
@@ -6882,6 +6933,76 @@ async def test_ppt_read_shape_geometry_metadata(office_dir: Path):
     assert updated_rect["width"] == 3.0
     assert updated_rect["height"] == 1.2
     assert updated_rect["rotation"] == 30.0
+
+
+@pytest.mark.asyncio
+async def test_ppt_slide_size_read_and_edit(office_dir: Path):
+    path = office_dir / "slide-size.pptx"
+    created = await office._ppt_create({"path": str(path), "title": "尺寸测试", "slides": [{"title": "第一页"}]})
+    assert created["ok"] is True, created
+    initial = await office._ppt_read({"path": str(path)})
+    assert initial["slide_width_in"] == 13.33
+    assert initial["slide_height_in"] == 7.5
+    assert initial["slide_size_preset"] == "16:9"
+
+    to_standard = await office._ppt_edit(
+        {"path": str(path), "operations": [{"op": "set_slide_size", "preset": "4:3"}]}
+    )
+    assert to_standard["ok"] is True, to_standard
+    assert to_standard["applied"] == 1
+    read_standard = await office._ppt_read({"path": str(path)})
+    assert read_standard["slide_width_in"] == 10.0
+    assert read_standard["slide_height_in"] == 7.5
+    assert read_standard["slide_size_preset"] == "4:3"
+
+    custom = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [{"op": "set_slide_size", "width": 12, "height": 8}],
+        }
+    )
+    assert custom["ok"] is True, custom
+    read_custom = await office._ppt_read({"path": str(path)})
+    assert read_custom["slide_width_in"] == 12.0
+    assert read_custom["slide_height_in"] == 8.0
+    assert read_custom["slide_size_preset"] == "custom"
+
+    height_only = await office._ppt_edit(
+        {"path": str(path), "operations": [{"op": "set_slide_size", "height": 9}]}
+    )
+    assert height_only["ok"] is True, height_only
+    read_height_only = await office._ppt_read({"path": str(path)})
+    assert read_height_only["slide_width_in"] == 12.0
+    assert read_height_only["slide_height_in"] == 9.0
+    assert read_height_only["slide_size_preset"] == "4:3"
+
+    before = path.read_bytes()
+    failed = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_slide_size", "preset": "16:9"},
+                {"op": "set_slide_size", "preset": "21:9"},
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INVALID_INPUT"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        ({"op": "set_slide_size"}, "INVALID_INPUT"),
+        ({"op": "set_slide_size", "preset": "21:9"}, "INVALID_INPUT"),
+        ({"op": "set_slide_size", "preset": "16:9", "width": 10}, "INVALID_INPUT"),
+        ({"op": "set_slide_size", "width": "wide"}, "INVALID_INPUT"),
+        ({"op": "set_slide_size", "width": True}, "INVALID_INPUT"),
+        ({"op": "set_slide_size", "width": 0}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_slide_size", "height": 61}, "INDEX_OUT_OF_RANGE"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._ppt_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
 
 
 @pytest.mark.asyncio
