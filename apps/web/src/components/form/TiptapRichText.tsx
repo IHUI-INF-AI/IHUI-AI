@@ -206,9 +206,28 @@ const DocxParagraphFormat = Extension.create({
   },
 })
 
+export interface TiptapTextSelection {
+  from: number
+  to: number
+  text: string
+}
+
 export interface TiptapEditorHandle {
   getHTML: () => string
   focus: () => void
+  /** 读取当前正文选区；没有选区或只选中空白时返回 null。 */
+  getTextSelection: () => TiptapTextSelection | null
+  /** 用纯文本替换指定区间；区间内容与 expected 不一致时拒绝替换，避免异步结果覆盖错位。 */
+  replaceTextRange: (from: number, to: number, expected: string, text: string) => boolean
+}
+
+function escapeTextForEditor(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/\r\n?/g, '\n')
+    .replace(/\n/g, '<br />')
 }
 
 interface TiptapRichTextProps {
@@ -293,6 +312,25 @@ export const TiptapRichText = React.memo(
       () => ({
         getHTML: () => editor?.getHTML() ?? '',
         focus: () => editor?.commands.focus(),
+        getTextSelection: () => {
+          if (!editor) return null
+          const { from, to } = editor.state.selection
+          if (from === to) return null
+          const text = editor.state.doc.textBetween(from, to, '\n', '\n')
+          if (!text.trim()) return null
+          return { from, to, text }
+        },
+        replaceTextRange: (from, to, expected, text) => {
+          if (!editor) return false
+          const docSize = editor.state.doc.content.size
+          if (from < 0 || to > docSize || from >= to) return false
+          if (editor.state.doc.textBetween(from, to, '\n', '\n') !== expected) return false
+          return editor
+            .chain()
+            .focus()
+            .insertContentAt({ from, to }, escapeTextForEditor(text))
+            .run()
+        },
       }),
       [editor],
     )

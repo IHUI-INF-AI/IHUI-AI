@@ -15,12 +15,14 @@ import {
   Save,
   Search,
   Settings2,
+  Sparkles,
   Table2,
   Trash2,
   X,
 } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { toast } from '@/components/common'
+import { fetchApi } from '@/lib/api'
 import { RichTextEditor, type RichTextEditorHandle } from '@/components/editor/RichTextEditor'
 import { downloadBlob } from '@/lib/download'
 import { useOfficeCollabDocument } from '@/hooks/use-office-collab-document'
@@ -68,6 +70,19 @@ import {
 } from '@/lib/docx-revision'
 
 const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+
+type SelectionAiAction = 'polish' | 'shorten' | 'expand' | 'translate' | 'continue' | 'custom'
+
+const SELECTION_AI_ACTIONS: ReadonlyArray<{
+  action: Exclude<SelectionAiAction, 'custom'>
+  labelKey: string
+}> = [
+  { action: 'polish', labelKey: 'aiPolish' },
+  { action: 'shorten', labelKey: 'aiShorten' },
+  { action: 'expand', labelKey: 'aiExpand' },
+  { action: 'translate', labelKey: 'aiTranslate' },
+  { action: 'continue', labelKey: 'aiContinue' },
+]
 
 const DEFAULT_PAGE_LAYOUT: DocxPageLayout = {
   paper: 'A4',
@@ -609,6 +624,63 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
   const nextImageKey = React.useRef(0)
   const imageInputRef = React.useRef<HTMLInputElement>(null)
   const imageInputTarget = React.useRef<string | null>(null)
+  const [aiOpen, setAiOpen] = React.useState(false)
+  const [aiInstruction, setAiInstruction] = React.useState('')
+  const [aiResult, setAiResult] = React.useState('')
+  const [aiBusyAction, setAiBusyAction] = React.useState<SelectionAiAction | null>(null)
+  const aiRangeRef = React.useRef<{ from: number; to: number; text: string } | null>(null)
+
+  async function runSelectionAi(action: SelectionAiAction) {
+    const selection = editorRef.current?.getTextSelection?.()
+    if (!selection) {
+      toast.error(t('aiSelectionEmpty'))
+      return
+    }
+    const instruction = aiInstruction.trim()
+    if (action === 'custom' && !instruction) {
+      toast.error(t('aiInstructionRequired'))
+      return
+    }
+    setAiBusyAction(action)
+    setAiResult('')
+    try {
+      const res = await fetchApi<{ content: string; action: string }>('/api/office/transform', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          text: selection.text,
+          action,
+          ...(action === 'custom' ? { instruction } : {}),
+        }),
+        timeoutMs: 120_000,
+      })
+      if (!res.success) throw new Error(res.error || 'AI_ERROR')
+      aiRangeRef.current = selection
+      setAiResult(res.data.content)
+    } catch {
+      toast.error(t('aiFailed'))
+    } finally {
+      setAiBusyAction(null)
+    }
+  }
+
+  function applySelectionAiResult() {
+    const range = aiRangeRef.current
+    if (!range || !aiResult) return
+    const replaced = editorRef.current?.replaceTextRange?.(
+      range.from,
+      range.to,
+      range.text,
+      aiResult,
+    )
+    if (!replaced) {
+      toast.error(t('aiRangeChanged'))
+      return
+    }
+    aiRangeRef.current = null
+    setAiResult('')
+    toast.success(t('aiApplied'))
+  }
 
   React.useEffect(() => {
     let cancelled = false
@@ -2007,6 +2079,18 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
             />
             {t('trackChanges')}
           </label>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setAiOpen((value) => !value)}
+            aria-expanded={aiOpen}
+            disabled={loading || !!loadError}
+            data-testid="doc-edit-ai-toggle"
+            className="gap-1.5"
+          >
+            <Sparkles className="h-4 w-4" />
+            {t('aiRewrite')}
+          </Button>
           <Button
             variant="ghost"
             size="sm"
@@ -4063,6 +4147,108 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
               )}
             </div>
 
+            {aiOpen ? (
+              <div
+                className="mb-2 rounded-lg border border-border bg-background p-2.5"
+                data-testid="doc-edit-ai-panel"
+              >
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {SELECTION_AI_ACTIONS.map((item) => (
+                    <Button
+                      key={item.action}
+                      variant="outline"
+                      size="sm"
+                      disabled={aiBusyAction !== null}
+                      onClick={() => void runSelectionAi(item.action)}
+                      data-testid={`doc-edit-ai-${item.action}`}
+                      className="h-8 gap-1.5"
+                    >
+                      {aiBusyAction === item.action ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : null}
+                      {t(item.labelKey)}
+                    </Button>
+                  ))}
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setAiOpen(false)}
+                    aria-label={t('aiClose')}
+                    data-testid="doc-edit-ai-close"
+                    className="ml-auto h-8 w-8 p-0"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <input
+                    type="text"
+                    value={aiInstruction}
+                    onChange={(event) => setAiInstruction(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' && aiBusyAction === null) {
+                        event.preventDefault()
+                        void runSelectionAi('custom')
+                      }
+                    }}
+                    placeholder={t('aiInstructionPlaceholder')}
+                    aria-label={t('aiInstructionPlaceholder')}
+                    data-testid="doc-edit-ai-instruction"
+                    className="h-8 min-w-48 flex-1 rounded border border-border bg-background px-2 text-label text-foreground placeholder:text-muted-foreground"
+                  />
+                  <Button
+                    size="sm"
+                    disabled={aiBusyAction !== null || !aiInstruction.trim()}
+                    onClick={() => void runSelectionAi('custom')}
+                    data-testid="doc-edit-ai-custom"
+                    className="h-8 gap-1.5"
+                  >
+                    {aiBusyAction === 'custom' ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Sparkles className="h-3.5 w-3.5" />
+                    )}
+                    {t('aiRun')}
+                  </Button>
+                </div>
+                <p className="mt-1.5 text-size-badge text-muted-foreground">{t('aiHint')}</p>
+                {aiResult ? (
+                  <div
+                    className="mt-2 rounded-md border border-border bg-muted/30 p-2.5"
+                    data-testid="doc-edit-ai-result"
+                  >
+                    <div className="text-size-badge font-medium text-muted-foreground">
+                      {t('aiPreviewTitle')}
+                    </div>
+                    <div className="mt-1 whitespace-pre-wrap text-label leading-6 text-foreground">
+                      {aiResult}
+                    </div>
+                    <div className="mt-2 flex items-center gap-2">
+                      <Button
+                        size="sm"
+                        onClick={applySelectionAiResult}
+                        data-testid="doc-edit-ai-apply"
+                        className="h-8"
+                      >
+                        {t('aiApply')}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          setAiResult('')
+                          aiRangeRef.current = null
+                        }}
+                        data-testid="doc-edit-ai-discard"
+                        className="h-8"
+                      >
+                        {t('aiDiscard')}
+                      </Button>
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
             {findOpen ? (
               <div
                 className="mb-2 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-background p-2.5"
