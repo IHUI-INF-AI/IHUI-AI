@@ -13,7 +13,7 @@
  * 协议(与 ai-service `routers/voice_stream.py`、主 API `plugins/ws-voice-stream.ts` 一致):
  *   上行文本: {type:'start',threadId?,sttLanguage?,ttsVoice?,autoCommit?,customInstructions?,modelSpeed?} /
  *             {type:'text',text}(文字回合:跳过转写,直接生成并语音回复) /
- *             {type:'screen_frame',image,displayIndex?,changedRatio?}(持续看屏变化帧,仅看屏开启时) /
+ *             {type:'screen_frame',image,displayIndex?,changedRatio?,displayCount?}(持续看屏变化帧,仅看屏开启时) /
  *             commit / interrupt / close
  *   上行二进制: PCM 16kHz 单声道 16bit 小端,建议 100ms 一帧(3200 字节)
  *   下行文本: ready / started / frame / stt / final / segment_start / segment_end /
@@ -251,6 +251,8 @@ export class VoiceStreamClient {
     image: string
     displayIndex?: number
     changedRatio?: number
+    /** 桌面壳回执的活动显示器总数;仅正整数时随帧上送,供服务端裁剪已拔掉的旧屏摘要 */
+    displayCount?: number
   }): boolean {
     const image = typeof input.image === 'string' ? input.image : ''
     if (
@@ -269,11 +271,18 @@ export class VoiceStreamClient {
       typeof input.changedRatio === 'number' && Number.isFinite(input.changedRatio)
         ? input.changedRatio
         : 0
+    const displayCount =
+      typeof input.displayCount === 'number' &&
+      Number.isInteger(input.displayCount) &&
+      input.displayCount > 0
+        ? Math.min(input.displayCount, 16)
+        : undefined
     this.sendJson({
       type: 'screen_frame',
       image,
       displayIndex: Math.max(0, Math.min(displayIndex, 15)),
       changedRatio: Math.max(0, Math.min(ratio, 1)),
+      ...(displayCount !== undefined ? { displayCount } : {}),
     })
     return true
   }

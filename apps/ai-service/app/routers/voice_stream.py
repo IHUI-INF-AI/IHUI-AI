@@ -1304,7 +1304,9 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                     )
                     continue
                 accepted = await live_screen.submit(
-                    payload_obj.get("image"), payload_obj.get("displayIndex")
+                    payload_obj.get("image"),
+                    payload_obj.get("displayIndex"),
+                    payload_obj.get("displayCount"),
                 )
                 if not accepted:
                     await conn.text(

@@ -396,10 +396,12 @@ describe('useRealtimeVoice', () => {
         expect(first.image).toBe('data:image/png;base64,AAAA')
         expect(first.displayIndex).toBe(1)
         expect(first.changedRatio).toBe(0.42)
+        expect(first.displayCount).toBe(2)
         const second = JSON.parse(frames[1]!) as Record<string, unknown>
         expect(second.image).toBe('data:image/png;base64,BBBB')
         expect(second.displayIndex).toBe(0)
         expect(second.changedRatio).toBe(0.18)
+        expect(second.displayCount).toBe(2)
       },
       { timeout: 5000 },
     )
@@ -461,7 +463,9 @@ describe('useRealtimeVoice', () => {
       .filter((s) => s.includes('"type":"screen_frame"'))
       .map((s) => JSON.parse(s) as Record<string, unknown>)
     expect(frames[0]!.displayIndex).toBe(0)
+    expect(frames[0]!.displayCount).toBe(3)
     expect(frames[1]!.displayIndex).toBe(2)
+    expect(frames[1]!.displayCount).toBe(3)
   })
 
   it('stop 会发 close 并回到待命', async () => {
