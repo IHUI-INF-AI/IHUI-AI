@@ -172,6 +172,17 @@ test('判据取自门体本体:gate.detectBroken 正反都有料(本文件不再
   assert.equal(gate.detectBroken('这里是中文残留'), 'zh-residue', '中文残留兜底必须仍在')
   assert.equal(gate.detectBroken('Data Pipeline'), null, '正常英文不得判破(反向)')
   assert.equal(gate.detectBroken('IHUI AI (智汇 AI)'), null, '括号内中文品牌标注必须豁免')
+  assert.equal(
+    gate.detectBroken('Open "WeChatClawBot" and connect to the WeChatFerry bridge.'),
+    null,
+    '项目品牌/桥接名不得被误判为三段无空格拼接',
+  )
+  assert.equal(
+    gate.detectBroken('You can also send /汇报 in WeChat to view or toggle them.'),
+    null,
+    '产品内中文斜杠命令不得被误判为中文残留',
+  )
+  assert.equal(gate.detectBroken('这是中文残留 /汇报 仍然有中文'), 'zh-residue', '剥离斜杠命令后仍须拦住真正中文残留')
 })
 
 test('--readme 档退出码契约:违规⇒ rc=1、干净⇒ rc=0(main() 改返回值后仍要成立)', () => {

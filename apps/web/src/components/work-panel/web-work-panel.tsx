@@ -720,9 +720,7 @@ export function WebWorkPanel() {
     const loadExtensions = () => {
       void getDockedBrowserExtensions().then((res) => {
         if (!alive) return
-        setDockExtensions(
-          res.items.filter((item) => item.enabled && Boolean(item.popupPath)),
-        )
+        setDockExtensions(res.items.filter((item) => item.enabled && Boolean(item.popupPath)))
       })
     }
     loadExtensions()
@@ -1001,9 +999,7 @@ export function WebWorkPanel() {
           }
           const restoreOrder = prioritizeActiveSessionEntry(missing)
           const savedActiveUrl = saved.find((e) => e.active)?.url
-          let anchorId = dockTabs.find(
-            (t) => t.active && /^https?:/i.test(t.url || ''),
-          )?.id
+          let anchorId = dockTabs.find((t) => t.active && /^https?:/i.test(t.url || ''))?.id
           // 启动参数/外部链接已打开目标页时，整套恢复都围绕它进行，结束时也必须回到它。
           const startupAnchorId = anchorId
           // 启动参数已打开真实页面时，同样先等它完成加载与首绘再开始补回后台标签。
@@ -1385,7 +1381,9 @@ export function WebWorkPanel() {
     if (!isDockedMode) return
     const seq = ++dockOverlaySeqRef.current
     if (!modalOpen) {
-      void setDockPageVisibleWithRetry(setDockedBrowserPageVisible, true, { fallbackMessage: tr('toggleDockPageFailed') }).then((error) => {
+      void setDockPageVisibleWithRetry(setDockedBrowserPageVisible, true, {
+        fallbackMessage: tr('toggleDockPageFailed'),
+      }).then((error) => {
         // 只有确认原生页已恢复才撤掉垫底快照；失败时保留快照，避免停在空白宿位。
         if (!error && seq === dockOverlaySeqRef.current) setDockOverlaySnapshot(null)
       })
@@ -1413,13 +1411,17 @@ export function WebWorkPanel() {
         })
         if (cancelled || seq !== dockOverlaySeqRef.current) return
       }
-      void setDockPageVisibleWithRetry(setDockedBrowserPageVisible, false, { fallbackMessage: tr('toggleDockPageFailed') })
+      void setDockPageVisibleWithRetry(setDockedBrowserPageVisible, false, {
+        fallbackMessage: tr('toggleDockPageFailed'),
+      })
     }
     void hidePageWithSnapshot()
     return () => {
       cancelled = true
       // 离开/切换浮层前恢复原生页；快照由下一次 effect 在确认恢复后再撤，避免闪白。
-      void setDockPageVisibleWithRetry(setDockedBrowserPageVisible, true, { fallbackMessage: tr('toggleDockPageFailed') })
+      void setDockPageVisibleWithRetry(setDockedBrowserPageVisible, true, {
+        fallbackMessage: tr('toggleDockPageFailed'),
+      })
     }
   }, [isDockedMode, modalOpen])
 
@@ -1924,14 +1926,18 @@ export function WebWorkPanel() {
       toast.error(twRef.current('sendPageFailed', { error: res.error ?? '' }))
       return
     }
-    const text = buildDockedPageReference(res.context, { title, url }, {
-      pageHeader: tr('refPageHeader'),
-      title: tr('refTitle', { value: '{value}' }),
-      url: tr('refUrl', { value: '{value}' }),
-      description: tr('refDescription', { value: '{value}' }),
-      selectionHeader: tr('refSelectionHeader'),
-      bodyHeader: tr('refBodyHeader'),
-    })
+    const text = buildDockedPageReference(
+      res.context,
+      { title, url },
+      {
+        pageHeader: tr('refPageHeader'),
+        title: tr('refTitle', { value: '{value}' }),
+        url: tr('refUrl', { value: '{value}' }),
+        description: tr('refDescription', { value: '{value}' }),
+        selectionHeader: tr('refSelectionHeader'),
+        bodyHeader: tr('refBodyHeader'),
+      },
+    )
     if (!text) {
       toast.info(twRef.current('sendPageEmpty'))
       return
@@ -2019,7 +2025,9 @@ export function WebWorkPanel() {
   const handleImportSession = React.useCallback(async () => {
     if (!isDockedMode) return
     setPageToolsMenu(null)
-    const path = await pickFile([{ name: twRef.current('sessionSnapshotName'), extensions: ['json'] }])
+    const path = await pickFile([
+      { name: twRef.current('sessionSnapshotName'), extensions: ['json'] },
+    ])
     if (!path) {
       toast.info(twRef.current('sessionImportPickCancelled'))
       return
@@ -2223,9 +2231,7 @@ export function WebWorkPanel() {
     const selection = pageContextMenu?.selection ?? ''
     setPageContextMenu(null)
     if (!selection) return
-    const err = await dockedBrowserNewTab(
-      searchEngineUrl(selection, browserSettings.searchEngine),
-    )
+    const err = await dockedBrowserNewTab(searchEngineUrl(selection, browserSettings.searchEngine))
     if (err) toast.error(err)
   }, [browserSettings.searchEngine, pageContextMenu])
 
@@ -2236,14 +2242,18 @@ export function WebWorkPanel() {
       toast.info(twRef.current('sendPageEmpty'))
       return
     }
-    const text = buildDockedSelectionReference(selection, { title, url }, {
-      pageHeader: tr('refPageHeader'),
-      title: tr('refTitle', { value: '{value}' }),
-      url: tr('refUrl', { value: '{value}' }),
-      description: tr('refDescription', { value: '{value}' }),
-      selectionHeader: tr('refSelectionHeader'),
-      bodyHeader: tr('refBodyHeader'),
-    })
+    const text = buildDockedSelectionReference(
+      selection,
+      { title, url },
+      {
+        pageHeader: tr('refPageHeader'),
+        title: tr('refTitle', { value: '{value}' }),
+        url: tr('refUrl', { value: '{value}' }),
+        description: tr('refDescription', { value: '{value}' }),
+        selectionHeader: tr('refSelectionHeader'),
+        bodyHeader: tr('refBodyHeader'),
+      },
+    )
     if (!text) {
       toast.info(twRef.current('sendPageEmpty'))
       return
@@ -3317,10 +3327,7 @@ export function WebWorkPanel() {
           (info.id ? `#${clean(info.id)}` : '') ||
           clean(info.tag) ||
           tr('elementFallback')
-        const lines = [
-          tr('pickedHeader'),
-          tr('pickedSelector', { selector }),
-        ]
+        const lines = [tr('pickedHeader'), tr('pickedSelector', { selector })]
         if (info.tag) lines.push(tr('pickedTag', { tag: `<${clean(info.tag)}>` }))
         const pickedText = clean(info.text).slice(0, 200)
         if (pickedText) lines.push(tr('pickedText', { text: pickedText }))
@@ -4123,7 +4130,7 @@ export function WebWorkPanel() {
             role="menu"
             aria-label={tr('contextMenuAria')}
             data-testid="dock-page-context-menu"
-            className="absolute z-[1400] w-56 rounded-lg border border-line-container-strong bg-popover p-1 shadow-elevation-lg"
+            className="absolute z-[1400] w-56 rounded-md border border-line-container-strong bg-popover p-1 shadow-elevation-lg"
             style={{ left: pageContextMenu.x, top: pageContextMenu.y }}
           >
             {pageContextMenu.selection ? (
@@ -4342,10 +4349,7 @@ export function WebWorkPanel() {
       {containerMenu && isDockedMode ? (
         <>
           {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 透明点击遮罩用于关闭身份容器菜单 */}
-          <div
-            className="absolute inset-0 z-[1390]"
-            onMouseDown={() => setContainerMenu(null)}
-          />
+          <div className="absolute inset-0 z-[1390]" onMouseDown={() => setContainerMenu(null)} />
           <DockContainersMenu
             t={tr}
             x={containerMenu.x}
@@ -4362,10 +4366,7 @@ export function WebWorkPanel() {
       {tabSearchMenu && isDockedMode ? (
         <>
           {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 透明点击遮罩用于关闭标签搜索菜单 */}
-          <div
-            className="absolute inset-0 z-[1390]"
-            onMouseDown={() => setTabSearchMenu(null)}
-          />
+          <div className="absolute inset-0 z-[1390]" onMouseDown={() => setTabSearchMenu(null)} />
           <DockTabSearchMenu
             t={tr}
             x={tabSearchMenu.x}

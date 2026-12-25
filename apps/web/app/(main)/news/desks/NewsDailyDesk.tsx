@@ -66,8 +66,8 @@ export function NewsDailyDesk({
         ? t('newsDaily.kindWeekly')
         : t('newsDaily.kindMonthly')
   const [kind, setKind] = React.useState<NewsReportKind>(initialKind)
-  const [period, setPeriod] = React.useState<string | undefined>(() =>
-    initialPeriod?.trim() || undefined,
+  const [period, setPeriod] = React.useState<string | undefined>(
+    () => initialPeriod?.trim() || undefined,
   )
   const [copied, setCopied] = React.useState(false)
   const [linkCopied, setLinkCopied] = React.useState(false)
@@ -495,7 +495,7 @@ export function NewsDailyDesk({
                     <button
                       type="button"
                       onClick={() => selectReport(kind, olderEntry.period)}
-                      className="rounded-xl bg-card p-3 text-left shadow-elevation-sm transition-colors hover:bg-accent"
+                      className="rounded-md bg-card p-3 text-left shadow-elevation-sm transition-colors hover:bg-accent"
                     >
                       <span className="block text-caption font-medium text-muted-foreground">
                         ← {olderEntry.period}
@@ -513,7 +513,7 @@ export function NewsDailyDesk({
                     <button
                       type="button"
                       onClick={() => selectReport(kind, newerEntry.period)}
-                      className="rounded-xl bg-card p-3 text-right shadow-elevation-sm transition-colors hover:bg-accent"
+                      className="rounded-md bg-card p-3 text-right shadow-elevation-sm transition-colors hover:bg-accent"
                     >
                       <span className="block text-caption font-medium text-muted-foreground">
                         {newerEntry.period} →

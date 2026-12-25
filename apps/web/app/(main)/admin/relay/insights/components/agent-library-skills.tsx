@@ -189,7 +189,7 @@ export function AgentLibrarySkills({
             value={content}
             onChange={(e) => setContent(e.target.value)}
             placeholder={t('contentPlaceholder')}
-            className="min-h-20 w-full rounded-lg border border-line-container bg-background px-3 py-2 text-label"
+            className="min-h-20 w-full rounded-md border border-line-container bg-background px-3 py-2 text-label"
           />
         </div>
         <Button size="sm" onClick={() => createMut.mutate()} disabled={createMut.isPending}>

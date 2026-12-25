@@ -34,16 +34,14 @@ export function NewsResetCrossTimeline({ overview, onSwitchProvider }: Props) {
         <Layers className="h-4 w-4 text-sky-600" aria-hidden />
         {t('resetMonitor.timelineTitle')}
       </h3>
-      <p className="mt-0.5 text-caption text-muted-foreground">
-        {t('resetMonitor.timelineDesc')}
-      </p>
+      <p className="mt-0.5 text-caption text-muted-foreground">{t('resetMonitor.timelineDesc')}</p>
       <ul className="mt-2 space-y-1.5">
         {overview.timeline.slice(0, 12).map((item) => (
           <li key={`${item.provider}-${item.eventId}`}>
             <button
               type="button"
               onClick={() => onSwitchProvider(item.provider)}
-              className="flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-left transition-colors hover:bg-muted"
+              className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-muted"
             >
               <span className="w-16 shrink-0 text-caption tabular-nums text-muted-foreground">
                 {dayLabel(item.day, locale, t('resetMonitor.timeTbd'))}

@@ -1117,7 +1117,9 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
     if len(raw_operations) > 200:
         return _error(tool, "TOO_MANY_OPERATIONS", "单次最多 200 个编辑操作，请分批修改")
     try:
-        wb = load_workbook(str(path), keep_vba=path.suffix.lower() == ".xlsm")
+        wb = load_workbook(
+            str(path), keep_vba=path.suffix.lower() == ".xlsm", rich_text=True
+        )
     except Exception as exc:  # noqa: BLE001
         return _error(tool, "READ_FAILED", f"工作簿打不开: {exc}")
 
@@ -1334,7 +1336,128 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(raw_op, dict):
             return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 不是对象")
         op = _as_text(raw_op.get("op")).strip().lower()
-        if op == "set_workbook_protection":
+        if op == "set_cell_rich_text":
+            from openpyxl.cell.rich_text import CellRichText, TextBlock
+            from openpyxl.cell.text import InlineFont
+
+            ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
+            if err:
+                return err
+            row, col, err = parse_cell(raw_op.get("cell"), op_index)
+            if err:
+                return err
+            raw_runs = raw_op.get("runs")
+            if not isinstance(raw_runs, list) or not raw_runs:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 runs 必须是非空数组", operation=op_index
+                )
+            if len(raw_runs) > 64:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 runs 不能超过 64 段", operation=op_index
+                )
+            allowed_run_keys = {"text", "bold", "italic", "underline", "strike", "color", "font_name", "font_size"}
+            total_length = 0
+            blocks = []
+            for run_index, raw_run in enumerate(raw_runs):
+                if not isinstance(raw_run, dict):
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 runs[{run_index}] 必须是对象",
+                        operation=op_index,
+                    )
+                unknown_keys = set(raw_run) - allowed_run_keys
+                if unknown_keys:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 runs[{run_index}] 含未知字段: {sorted(unknown_keys)}",
+                        operation=op_index,
+                    )
+                run_text = raw_run.get("text")
+                if not isinstance(run_text, str) or run_text == "":
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 runs[{run_index}] 缺少非空 text",
+                        operation=op_index,
+                    )
+                total_length += len(run_text)
+                if total_length > 32767:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的富文本总长度不能超过 32767 字",
+                        operation=op_index,
+                    )
+                font_kwargs: dict[str, Any] = {}
+                for flag_key, font_key in (
+                    ("bold", "b"),
+                    ("italic", "i"),
+                    ("underline", "u"),
+                    ("strike", "strike"),
+                ):
+                    if flag_key not in raw_run:
+                        continue
+                    flag_value = raw_run.get(flag_key)
+                    if not isinstance(flag_value, bool):
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 runs[{run_index}].{flag_key} 必须是布尔值",
+                            operation=op_index,
+                        )
+                    if flag_key == "underline":
+                        font_kwargs[font_key] = "single" if flag_value else "none"
+                    else:
+                        font_kwargs[font_key] = flag_value if flag_value else None
+                if raw_run.get("color") is not None:
+                    run_color, err = parse_hex_color(
+                        raw_run.get("color"), f"runs[{run_index}].color", op_index
+                    )
+                    if err:
+                        return err
+                    font_kwargs["color"] = Color(rgb=f"FF{run_color}")
+                if raw_run.get("font_name") is not None:
+                    font_name = _as_text(raw_run.get("font_name")).strip()
+                    if not font_name or len(font_name) > 64:
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 runs[{run_index}].font_name 不能为空且不超过 64 字",
+                            operation=op_index,
+                        )
+                    font_kwargs["rFont"] = font_name
+                if raw_run.get("font_size") is not None:
+                    raw_size = raw_run.get("font_size")
+                    if isinstance(raw_size, bool):
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 runs[{run_index}].font_size 必须是数字",
+                            operation=op_index,
+                        )
+                    try:
+                        font_size = float(raw_size)
+                    except (TypeError, ValueError, OverflowError):
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 runs[{run_index}].font_size 必须是数字",
+                            operation=op_index,
+                        )
+                    if font_size != font_size or font_size < 6 or font_size > 72:
+                        return _error(
+                            tool,
+                            "INDEX_OUT_OF_RANGE",
+                            f"operations[{op_index}] 的 runs[{run_index}].font_size 需在 6-72 之间",
+                            operation=op_index,
+                        )
+                    font_kwargs["sz"] = font_size
+                blocks.append(TextBlock(InlineFont(**font_kwargs), run_text))
+            ws.cell(row=row, column=col).value = CellRichText(blocks)
+            cells_changed += 1
+        elif op == "set_workbook_protection":
             from openpyxl.workbook.protection import WorkbookProtection
 
             protected = raw_op.get("protected", True)
@@ -4428,6 +4551,79 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 )
             element = paragraphs[index]._element
             element.getparent().remove(element)
+        elif op == "add_hyperlink":
+            from docx.opc.constants import RELATIONSHIP_TYPE as RT
+            from docx.oxml import OxmlElement
+            from docx.oxml.ns import qn
+
+            url = _as_text(raw_op.get("url")).strip()
+            if (
+                not url
+                or len(url) > 2000
+                or not (
+                    re.match(r"^https?://[^\s]+$", url, re.IGNORECASE)
+                    or re.match(r"^mailto:[^\s]+@[^\s]+$", url, re.IGNORECASE)
+                )
+            ):
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 url 必须是 http://、https:// 或 mailto: 开头的有效链接且不超过 2000 字",
+                    operation=op_index,
+                )
+            link_text = (
+                _as_text(raw_op.get("text"))
+                if raw_op.get("text") is not None
+                else url
+            )
+            if not link_text.strip() or len(link_text) > 500:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的链接文字不能为空且不超过 500 字",
+                    operation=op_index,
+                )
+            if raw_op.get("index") is not None:
+                if isinstance(raw_op.get("index"), bool):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 index 必须是整数", operation=op_index
+                    )
+                try:
+                    link_index = int(raw_op.get("index"))
+                except (TypeError, ValueError):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 index 必须是整数", operation=op_index
+                    )
+                paragraphs = _word_body_paragraphs(doc)
+                if link_index < 0 or link_index >= len(paragraphs):
+                    return _error(
+                        tool,
+                        "INDEX_OUT_OF_RANGE",
+                        f"段落索引 {link_index} 超出范围（当前非空段落数 {len(paragraphs)}）",
+                        operation=op_index,
+                    )
+                target_paragraph = paragraphs[link_index]
+            else:
+                target_paragraph = doc.add_paragraph()
+            relationship_id = target_paragraph.part.relate_to(url, RT.HYPERLINK, is_external=True)
+            hyperlink = OxmlElement("w:hyperlink")
+            hyperlink.set(qn("r:id"), relationship_id)
+            hyperlink.set(qn("w:history"), "1")
+            run = OxmlElement("w:r")
+            run_props = OxmlElement("w:rPr")
+            color = OxmlElement("w:color")
+            color.set(qn("w:val"), "0563C1")
+            run_props.append(color)
+            underline = OxmlElement("w:u")
+            underline.set(qn("w:val"), "single")
+            run_props.append(underline)
+            run.append(run_props)
+            text_element = OxmlElement("w:t")
+            text_element.set("{http://www.w3.org/XML/1998/namespace}space", "preserve")
+            text_element.text = link_text
+            run.append(text_element)
+            hyperlink.append(run)
+            target_paragraph._p.append(hyperlink)
         elif op == "insert_page_break":
             from docx.enum.text import WD_BREAK
 
@@ -7832,6 +8028,126 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             alt_text = _as_text(raw_op.get("alt")).strip()
             if alt_text:
                 picture._element.nvPicPr.cNvPr.set("descr", alt_text[:500])
+        elif op == "merge_table_cells":
+            slide, err = slide_at(raw_op.get("slide"), op_index)
+            if err:
+                return err
+            shape, err = shape_at(slide, raw_op.get("shape"), op_index)
+            if err:
+                return err
+            if not getattr(shape, "has_table", False):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 目标不是表格", operation=op_index
+                )
+            table = shape.table
+            parsed: dict[str, int] = {}
+            for key in ("row", "col", "row_span", "col_span"):
+                default = 1 if key in {"row_span", "col_span"} else None
+                raw_value = raw_op.get(key, default)
+                if raw_value is None or isinstance(raw_value, bool):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 {key} 必须是整数", operation=op_index
+                    )
+                try:
+                    parsed[key] = int(raw_value)
+                except (TypeError, ValueError):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 {key} 必须是整数", operation=op_index
+                    )
+            row = parsed["row"]
+            col = parsed["col"]
+            row_span = parsed["row_span"]
+            col_span = parsed["col_span"]
+            if row_span < 1 or col_span < 1 or row_span > 100 or col_span > 100:
+                return _error(
+                    tool,
+                    "INDEX_OUT_OF_RANGE",
+                    f"operations[{op_index}] 的 row_span/col_span 需在 1-100 之间",
+                    operation=op_index,
+                )
+            if row_span == 1 and col_span == 1:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 至少合并两格（row_span 或 col_span 大于 1）", operation=op_index
+                )
+            row_count = len(table.rows)
+            col_count = len(table.columns)
+            if row < 0 or col < 0 or row >= row_count or col >= col_count:
+                return _error(
+                    tool,
+                    "INDEX_OUT_OF_RANGE",
+                    f"起始单元格 ({row}, {col}) 超出表格 {row_count}×{col_count} 范围",
+                    operation=op_index,
+                )
+            end_row = row + row_span - 1
+            end_col = col + col_span - 1
+            if end_row >= row_count or end_col >= col_count:
+                return _error(
+                    tool,
+                    "INDEX_OUT_OF_RANGE",
+                    f"合并范围 ({row},{col})-({end_row},{end_col}) 超出表格 {row_count}×{col_count} 范围",
+                    operation=op_index,
+                )
+            for check_row in range(row, end_row + 1):
+                for check_col in range(col, end_col + 1):
+                    target_cell = table.cell(check_row, check_col)
+                    if target_cell.is_spanned or target_cell.is_merge_origin:
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"合并范围包含已合并单元格 ({check_row}, {check_col})",
+                            operation=op_index,
+                        )
+            table.cell(row, col).merge(table.cell(end_row, end_col))
+        elif op == "set_slide_transition":
+            from lxml import etree
+            from pptx.oxml.ns import qn
+
+            slide, err = slide_at(raw_op.get("slide"), op_index)
+            if err:
+                return err
+            effect = _as_text(raw_op.get("effect")).strip().lower()
+            if effect not in {"none", "fade", "push", "wipe", "cover"}:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 effect 仅支持 none/fade/push/wipe/cover",
+                    operation=op_index,
+                )
+            speed = _as_text(raw_op.get("speed") or "med").strip().lower()
+            if speed not in {"slow", "med", "fast"}:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 speed 仅支持 slow/med/fast",
+                    operation=op_index,
+                )
+            direction = _as_text(raw_op.get("direction") or "left").strip().lower()
+            direction_map = {"left": "l", "right": "r", "up": "u", "down": "d"}
+            if direction not in direction_map:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 direction 仅支持 left/right/up/down",
+                    operation=op_index,
+                )
+            slide_element = slide._element
+            for existing in list(slide_element.findall(qn("p:transition"))):
+                slide_element.remove(existing)
+            if effect != "none":
+                transition = etree.Element(qn("p:transition"))
+                transition.set("spd", speed)
+                effect_element = etree.SubElement(transition, qn(f"p:{effect}"))
+                if effect in {"push", "wipe", "cover"}:
+                    effect_element.set("dir", direction_map[direction])
+                color_map_override = slide_element.find(qn("p:clrMapOvr"))
+                if color_map_override is not None:
+                    color_map_override.addnext(transition)
+                else:
+                    common_slide_data = slide_element.find(qn("p:cSld"))
+                    if common_slide_data is not None:
+                        common_slide_data.addnext(transition)
+                    else:
+                        slide_element.insert(0, transition)
         elif op == "set_slide_hidden":
             slide, err = slide_at(raw_op.get("slide"), op_index)
             if err:
@@ -8222,7 +8538,7 @@ def _excel_edit_tool() -> MCPTool:
         name=EXCEL_EDIT_TOOL,
         description=(
             "原地编辑已有 Excel(.xlsx/.xlsm)：先用 excel_read 读清工作表名与单元格，再用 operations 批次修改。"
-            "支持 set_cell（可带 number_format）、set_cell_style（cell 或 range，可设 bold/italic/font_color/fill/horizontal/vertical/wrap_text/border/border_color/number_format/locked/formula_hidden）、"
+            "支持 set_cell（可带 number_format）、set_cell_rich_text（runs 分段设置同一单元格内局部字体、加粗、斜体、下划线、删除线、颜色、字号与字体）、set_cell_style（cell 或 range，可设 bold/italic/font_color/fill/horizontal/vertical/wrap_text/border/border_color/number_format/locked/formula_hidden）、"
             "set_range（A1:C3 二维 values）、clear_range（清空 contents 内容或 all 内容与格式）、"
             "fill_range（单行/单列按源单元格自动填充，公式自动平移引用）、fill_series（按 start/step 填数字序列）、"
             "sort_range（按 keys 多列排序，header 默认首行表头，列可写字母或表头名）、remove_duplicates（按 keys 去重保留首次出现）、"
@@ -8260,6 +8576,7 @@ def _excel_edit_tool() -> MCPTool:
                     "description": (
                         "编辑操作数组，最多 200 项。示例："
                         "[{op:'set_cell',sheet:'Sheet1',cell:'C2',value:'=B2*100',number_format:'#,##0.00'},"
+                        "{op:'set_cell_rich_text',sheet:'Sheet1',cell:'A1',runs:[{text:'重点',bold:true,color:'1F4E79',font_size:12},{text:'说明',italic:true,underline:true}]},"
                         "{op:'set_range',sheet:'Sheet1',range:'A2:B3',values:[['1月',10],['2月',20]]},"
                         "{op:'clear_range',sheet:'Sheet1',range:'B2:B3',mode:'contents'},"
                         "{op:'fill_range',sheet:'Sheet1',range:'C2:C10',source:'C2'},"
@@ -8382,6 +8699,7 @@ def _word_edit_tool() -> MCPTool:
             "原地编辑已有 Word(.docx)：先 word_read 看清非空段落 index 与表格索引，再用 operations 批次修改。"
             "支持 replace_paragraph / insert_paragraph / delete_paragraph / append_paragraph / "
             "replace_text（按原文批量替换，scope 可选 all/body/tables）/ add_table（末尾追加带表头表格）/ delete_table（按 table 索引删除整张表格）/ "
+            "add_hyperlink（添加外部链接：url 支持 http/https/mailto，text 可自定义链接文字，index 指定追加到非空段落末尾，缺省新建段落）/ "
             "set_paragraph_style（style 段落样式名如 Heading 1/Title/Quote/List Bullet，bold/italic/underline/font_size/font_color/font_name/align，以及段落格式 line_spacing/space_before/space_after/first_line_indent/left_indent/keep_with_next/page_break_before）/ "
             "add_image（插入本地 PNG/JPG：image_path、width/height 厘米 0.5-30、align、caption 图注、index 指定插在非空段落前，缺省追加末尾）/ "
             "replace_table_cell / append_table_row / insert_table_row / delete_table_row / add_table_column（按位置插入列，可设列宽与各行初始值）/ delete_table_column / "
@@ -8406,6 +8724,8 @@ def _word_edit_tool() -> MCPTool:
                         "{op:'delete_paragraph',index:3},"
                         "{op:'append_paragraph',text:'追加段'},"
                         "{op:'replace_text',find:'旧公司名',replace:'新公司名',scope:'all'},"
+                        "{op:'add_hyperlink',url:'https://example.com',text:'访问官网'},"
+                        "{op:'add_hyperlink',index:0,url:'mailto:service@example.com',text:'联系邮箱'},"
                         "{op:'add_table',headers:['项目','金额'],rows:[['课程费','1000']]},"
                         "{op:'delete_table',table:1},"
                         "{op:'set_paragraph_style',index:1,style:'Heading 1',font_size:14,font_color:'1F4E79',align:'center'},"
@@ -8459,9 +8779,9 @@ def _ppt_edit_tool() -> MCPTool:
             "原地编辑已有 PowerPoint(.pptx)：先用 ppt_read 看清 slide/shape 索引，再用 operations 批次修改。"
             "支持 set_shape_text（文本框按换行分段，保留首段字体与原项目符号）、"
             "set_shape_style（文本框/形状设填充色、边框色与粗细、字体色/字号/加粗/斜体、水平与垂直对齐，颜色填 none 清除）、"
-            "set_table_cell、set_table_cell_style（表格单元格填充色或 none、字体色/字号/加粗/斜体、水平与垂直对齐）、set_table_cell_margins（单元格内边距 margins：left/right/top/bottom 英寸 0-3）、set_table_row_height、set_table_column_width、"
+            "set_table_cell、set_table_cell_style（表格单元格填充色或 none、字体色/字号/加粗/斜体、水平与垂直对齐）、set_table_cell_margins（单元格内边距 margins：left/right/top/bottom 英寸 0-3）、merge_table_cells（合并连续单元格：row/col 起点、row_span/col_span 行数与列数）、set_table_row_height、set_table_column_width、"
             "add_table_row（在指定位置插入或末尾追加行，可设行高与各行初值）、delete_table_row、add_table_column（插入列，可设列宽与各行初值）、delete_table_column、set_notes、"
-            "set_slide_background（设置指定页纯色背景 color，填 none 清除）、"
+            "set_slide_background（设置指定页纯色背景 color，填 none 清除）、set_slide_transition（设置或清除切换动画：effect 支持 none/fade/push/wipe/cover，speed 支持 slow/med/fast，push/wipe/cover 可设 direction left/right/up/down）、"
             "add_textbox（在指定页新增文本框，可设位置/宽高/字号/加粗/颜色/对齐）、"
             "add_shape（新增矩形/圆角矩形/椭圆/三角/菱形/箭头/箭头条/星形/五边形/六边形等矢量形状，可设位置/宽高/填充/边框/文字与字体）、"
             "set_shape_position（调整已有形状的位置与宽高，按需给 left/top/width/height 英寸）、"
@@ -8486,6 +8806,7 @@ def _ppt_edit_tool() -> MCPTool:
                         "{op:'set_table_cell',slide:1,shape:6,row:1,col:2,text:'新值'},"
                         "{op:'set_table_cell_style',slide:1,shape:6,row:0,col:1,fill:'1F2937',font_color:'FFFFFF',bold:true,font_size:14,align:'center',vertical_align:'middle'},"
                         "{op:'set_table_cell_margins',slide:1,shape:6,row:0,col:1,margins:{left:0.12,right:0.12,top:0.06,bottom:0.06}},"
+                        "{op:'merge_table_cells',slide:1,shape:6,row:0,col:0,row_span:1,col_span:2},"
                         "{op:'set_table_row_height',slide:1,shape:6,row:1,height:0.5},"
                         "{op:'set_table_column_width',slide:1,shape:6,col:1,width:2.2},"
                         "{op:'add_table_row',slide:1,shape:6,row:2,values:['服务费','30'],height:0.5},"
@@ -8493,6 +8814,9 @@ def _ppt_edit_tool() -> MCPTool:
                         "{op:'delete_table_column',slide:1,shape:6,col:2},"
                         "{op:'set_notes',slide:1,text:'讲稿备注'},"
                         "{op:'set_slide_background',slide:1,color:'F7F9FC'},"
+                        "{op:'set_slide_transition',slide:1,effect:'fade',speed:'med'},"
+                        "{op:'set_slide_transition',slide:1,effect:'push',direction:'left',speed:'fast'},"
+                        "{op:'set_slide_transition',slide:1,effect:'none'},"
                         "{op:'add_textbox',slide:1,text:'补充说明',left:1,top:5,width:6,height:1.2,font_size:16,bold:true},"
                         "{op:'add_shape',slide:1,shape_type:'rounded_rect',text:'关键节点',left:1,top:5,width:3,height:1.2,fill:'E8F1FB',line_color:'2E75B6',font_color:'1F4E79',font_size:16,bold:true},"
                         "{op:'set_shape_position',slide:1,shape:5,left:2,top:4.5,width:4,height:1.4},"

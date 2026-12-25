@@ -33,7 +33,7 @@ export function NewsDailyCard({ intelligence, onOpenDaily }: Props) {
   const daily = intelligence.reports.daily
 
   return (
-    <article className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 p-4 text-slate-100 shadow-elevation-sm">
+    <article className="relative overflow-hidden rounded-lg bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 p-4 text-slate-100 shadow-elevation-sm">
       <div
         aria-hidden
         className="pointer-events-none absolute -right-12 -top-16 h-44 w-44 rounded-full bg-indigo-500/20 blur-2xl"

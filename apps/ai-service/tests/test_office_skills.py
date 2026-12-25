@@ -5313,6 +5313,471 @@ async def test_ppt_edit_set_slide_hidden(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_excel_edit_cell_rich_text(office_dir: Path):
+    from openpyxl import load_workbook
+    from openpyxl.cell.rich_text import CellRichText
+
+    path = office_dir / "cell-rich-text.xlsx"
+    created = await office._excel_write(
+        {"path": str(path), "rows": [["标题", "备注"], ["原值", "x"]]}
+    )
+    assert created["ok"] is True, created
+
+    result = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_cell_rich_text",
+                    "sheet": "Sheet1",
+                    "cell": "A1",
+                    "runs": [
+                        {"text": "重点", "bold": True, "color": "1F4E79", "font_size": 12, "font_name": "微软雅黑"},
+                        {"text": "说明", "italic": True, "underline": True, "strike": True, "color": "C0392B"},
+                        {"text": "普通"},
+                    ],
+                },
+                {"op": "set_cell", "sheet": "Sheet1", "cell": "B2", "value": "后续修改"},
+            ],
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["applied"] == 2
+    assert result["cells_changed"] == 2
+    wb = load_workbook(path, rich_text=True)
+    value = wb["Sheet1"]["A1"].value
+    assert isinstance(value, CellRichText)
+    assert str(value) == "重点说明普通"
+    blocks = list(value)
+    assert len(blocks) == 3
+    assert blocks[0].text == "重点"
+    assert blocks[0].font.b is True
+    assert str(blocks[0].font.color.rgb) == "FF1F4E79"
+    assert blocks[0].font.sz == 12
+    assert blocks[0].font.rFont == "微软雅黑"
+    assert blocks[1].text == "说明"
+    assert blocks[1].font.i is True
+    assert blocks[1].font.u == "single"
+    assert blocks[1].font.strike is True
+    assert str(blocks[1].font.color.rgb) == "FFC0392B"
+    assert blocks[2].text == "普通"
+    assert not blocks[2].font.b
+    assert wb["Sheet1"]["B2"].value == "后续修改"
+    wb.close()
+
+    before = path.read_bytes()
+    failed = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_cell_rich_text", "sheet": "Sheet1", "cell": "C3", "runs": [{"text": "临时"}]},
+                {
+                    "op": "set_cell_rich_text",
+                    "sheet": "Sheet1",
+                    "cell": "C4",
+                    "runs": [{"text": "坏颜色", "color": "XYZ"}],
+                },
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INVALID_INPUT"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        ({"op": "set_cell_rich_text", "sheet": "Sheet1", "cell": "A1"}, "INVALID_INPUT"),
+        ({"op": "set_cell_rich_text", "sheet": "Sheet1", "cell": "A1", "runs": []}, "INVALID_INPUT"),
+        ({"op": "set_cell_rich_text", "sheet": "Sheet1", "cell": "A1", "runs": "x"}, "INVALID_INPUT"),
+        ({"op": "set_cell_rich_text", "sheet": "Sheet1", "cell": "A1", "runs": ["x"]}, "INVALID_INPUT"),
+        ({"op": "set_cell_rich_text", "sheet": "Sheet1", "cell": "A1", "runs": [{"text": 1}]}, "INVALID_INPUT"),
+        ({"op": "set_cell_rich_text", "sheet": "Sheet1", "cell": "A1", "runs": [{"text": ""}]}, "INVALID_INPUT"),
+        (
+            {"op": "set_cell_rich_text", "sheet": "Sheet1", "cell": "A1", "runs": [{"text": "x", "size": 12}]},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_cell_rich_text", "sheet": "Sheet1", "cell": "A1", "runs": [{"text": "x", "bold": "yes"}]},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_cell_rich_text", "sheet": "Sheet1", "cell": "A1", "runs": [{"text": "x", "color": "ZZZZZZ"}]},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_cell_rich_text", "sheet": "Sheet1", "cell": "A1", "runs": [{"text": "x", "font_name": ""}]},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_cell_rich_text", "sheet": "Sheet1", "cell": "A1", "runs": [{"text": "x", "font_size": 5}]},
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {"op": "set_cell_rich_text", "sheet": "Sheet1", "cell": "A1", "runs": [{"text": "x", "font_size": True}]},
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_cell_rich_text",
+                "sheet": "Sheet1",
+                "cell": "A1",
+                "runs": [{"text": "x"}] * 65,
+            },
+            "INVALID_INPUT",
+        ),
+        ({"op": "set_cell_rich_text", "sheet": "Sheet1", "runs": [{"text": "x"}]}, "INVALID_INPUT"),
+        ({"op": "set_cell_rich_text", "sheet": "不存在", "cell": "A1", "runs": [{"text": "x"}]}, "SHEET_NOT_FOUND"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._excel_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
+async def test_word_edit_add_hyperlink(office_dir: Path):
+    from docx import Document
+
+    path = office_dir / "hyperlink.docx"
+    created = await office._word_create(
+        {"path": str(path), "blocks": [{"type": "paragraph", "text": "访问官网"}]}
+    )
+    assert created["ok"] is True, created
+
+    result = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "add_hyperlink",
+                    "index": 0,
+                    "url": "https://example.com/path?a=1",
+                    "text": "官网链接",
+                },
+                {
+                    "op": "add_hyperlink",
+                    "url": "mailto:service@example.com",
+                    "text": "联系我们",
+                },
+            ],
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["applied"] == 2
+    doc = Document(str(path))
+    paragraphs = doc.paragraphs
+    assert paragraphs[0].text == "访问官网官网链接"
+    first_link = paragraphs[0].hyperlinks[0]
+    assert first_link.address == "https://example.com/path?a=1"
+    assert first_link.text == "官网链接"
+    assert paragraphs[-1].text == "联系我们"
+    last_link = paragraphs[-1].hyperlinks[0]
+    assert last_link.address == "mailto:service@example.com"
+    assert last_link.text == "联系我们"
+    first_xml = paragraphs[0]._p.xml
+    assert "0563C1" in first_xml and 'w:u w:val="single"' in first_xml
+
+    read = await office._word_read({"path": str(path)})
+    assert read["ok"] is True
+    assert "官网链接" in (read.get("text") or "")
+
+    before = path.read_bytes()
+    failed = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "add_hyperlink", "url": "https://example.com/new", "text": "新链接"},
+                {"op": "add_hyperlink", "index": 99, "url": "https://example.com/bad", "text": "坏位置"},
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INDEX_OUT_OF_RANGE"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        ({"op": "add_hyperlink", "text": "缺少链接"}, "INVALID_INPUT"),
+        ({"op": "add_hyperlink", "url": "javascript:alert(1)"}, "INVALID_INPUT"),
+        ({"op": "add_hyperlink", "url": "ftp://example.com/a"}, "INVALID_INPUT"),
+        ({"op": "add_hyperlink", "url": "https://"}, "INVALID_INPUT"),
+        ({"op": "add_hyperlink", "url": "https://example.com/a b"}, "INVALID_INPUT"),
+        ({"op": "add_hyperlink", "url": "mailto:not-an-email"}, "INVALID_INPUT"),
+        ({"op": "add_hyperlink", "url": "https://example.com", "text": "   "}, "INVALID_INPUT"),
+        ({"op": "add_hyperlink", "url": "https://example.com", "text": "长" * 501}, "INVALID_INPUT"),
+        ({"op": "add_hyperlink", "url": "https://example.com", "index": -1}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "add_hyperlink", "url": "https://example.com", "index": 99}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "add_hyperlink", "url": "https://example.com", "index": True}, "INVALID_INPUT"),
+        ({"op": "add_hyperlink", "url": "https://example.com", "index": "x"}, "INVALID_INPUT"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._word_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
+async def test_ppt_edit_merge_table_cells(office_dir: Path):
+    from pptx import Presentation
+
+    path = office_dir / "merge-table.pptx"
+    created = await office._ppt_create(
+        {"path": str(path), "title": "合并单元格", "slides": [{"title": "数据页"}]}
+    )
+    assert created["ok"] is True, created
+    added = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "add_table",
+                    "slide": 1,
+                    "headers": ["项目", "金额", "备注"],
+                    "rows": [["课程", 100, "线上"], ["资料", 50, "配套"]],
+                    "left": 0.6,
+                    "top": 3.0,
+                    "width": 8.0,
+                    "height": 1.8,
+                }
+            ],
+        }
+    )
+    assert added["ok"] is True, added
+    read = await office._ppt_read({"path": str(path)})
+    slide_shapes = read["slides"][1]["shapes"]
+    table_shape = next(item["shape"] for item in slide_shapes if item.get("kind") == "table")
+    text_shape = next(item["shape"] for item in slide_shapes if item.get("kind") == "text")
+
+    merged = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "merge_table_cells",
+                    "slide": 1,
+                    "shape": table_shape,
+                    "row": 1,
+                    "col": 0,
+                    "row_span": 2,
+                    "col_span": 2,
+                }
+            ],
+        }
+    )
+    assert merged["ok"] is True, merged
+    assert merged["applied"] == 1
+    prs = Presentation(str(path))
+    table = next(shape for shape in prs.slides[1].shapes if shape.has_table).table
+    origin = table.cell(1, 0)
+    assert origin.is_merge_origin is True
+    assert origin.span_height == 2 and origin.span_width == 2
+    assert "课程" in origin.text and "资料" in origin.text
+    for r, c in ((1, 1), (2, 0), (2, 1)):
+        assert table.cell(r, c).is_spanned is True
+    assert table.cell(0, 0).text == "项目"
+    assert table.cell(0, 2).text == "备注"
+
+    before = path.read_bytes()
+    failed = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "merge_table_cells",
+                    "slide": 1,
+                    "shape": table_shape,
+                    "row": 0,
+                    "col": 2,
+                    "row_span": 2,
+                    "col_span": 1,
+                },
+                {
+                    "op": "merge_table_cells",
+                    "slide": 99,
+                    "shape": table_shape,
+                    "row": 0,
+                    "col": 0,
+                    "row_span": 2,
+                    "col_span": 1,
+                },
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INDEX_OUT_OF_RANGE"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        (
+            {"op": "merge_table_cells", "slide": 1, "shape": table_shape, "row": 1, "col": 1, "row_span": 2},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "merge_table_cells", "slide": 1, "shape": table_shape, "row": 1, "col": 0},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "merge_table_cells", "slide": 1, "shape": table_shape, "row": 0},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "merge_table_cells", "slide": 1, "shape": table_shape, "row": -1, "col": 0, "row_span": 2},
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {"op": "merge_table_cells", "slide": 1, "shape": table_shape, "row": 99, "col": 0, "row_span": 2},
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {"op": "merge_table_cells", "slide": 1, "shape": table_shape, "row": 0, "col": 99, "col_span": 2},
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {"op": "merge_table_cells", "slide": 1, "shape": table_shape, "row": 2, "col": 2, "row_span": 2},
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {"op": "merge_table_cells", "slide": 1, "shape": table_shape, "row": 0, "col": 0, "row_span": True},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "merge_table_cells", "slide": 1, "shape": table_shape, "row": 0, "col": 0, "col_span": "x"},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "merge_table_cells", "slide": 1, "shape": table_shape, "row": 0, "col": 0, "row_span": 0},
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {"op": "merge_table_cells", "slide": 1, "shape": table_shape, "row": 0, "col": 0, "row_span": 101},
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {"op": "merge_table_cells", "slide": 1, "shape": text_shape, "row": 0, "col": 0, "row_span": 2},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "merge_table_cells", "slide": 1, "shape": 99, "row": 0, "col": 0, "row_span": 2},
+            "INDEX_OUT_OF_RANGE",
+        ),
+    ]
+    for op, code in bad_cases:
+        bad = await office._ppt_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
+async def test_ppt_edit_slide_transition(office_dir: Path):
+    from pptx import Presentation
+    from pptx.oxml.ns import qn
+
+    path = office_dir / "slide-transition.pptx"
+    created = await office._ppt_create(
+        {
+            "path": str(path),
+            "title": "切换动画",
+            "slides": [{"title": "第一页"}, {"title": "第二页"}],
+        }
+    )
+    assert created["ok"] is True, created
+
+    result = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_slide_transition", "slide": 1, "effect": "fade"},
+                {
+                    "op": "set_slide_transition",
+                    "slide": 2,
+                    "effect": "push",
+                    "direction": "right",
+                    "speed": "fast",
+                },
+            ],
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["applied"] == 2
+    prs = Presentation(str(path))
+    first_slide_element = prs.slides[1]._element
+    transitions = first_slide_element.findall(qn("p:transition"))
+    assert len(transitions) == 1
+    first_transition = transitions[0]
+    assert first_transition.get("spd") == "med"
+    assert [child.tag for child in list(first_transition)] == [qn("p:fade")]
+    children = list(first_slide_element)
+    tags = [child.tag for child in children]
+    clr_map_index = tags.index(qn("p:clrMapOvr")) if qn("p:clrMapOvr") in tags else tags.index(qn("p:cSld"))
+    assert tags.index(qn("p:transition")) == clr_map_index + 1
+
+    second_transition = prs.slides[2]._element.find(qn("p:transition"))
+    assert second_transition is not None
+    assert second_transition.get("spd") == "fast"
+    push = second_transition.find(qn("p:push"))
+    assert push is not None and push.get("dir") == "r"
+
+    updated = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_slide_transition",
+                    "slide": 1,
+                    "effect": "wipe",
+                    "direction": "up",
+                    "speed": "slow",
+                }
+            ],
+        }
+    )
+    assert updated["ok"] is True, updated
+    prs = Presentation(str(path))
+    slide_element = prs.slides[1]._element
+    assert len(slide_element.findall(qn("p:transition"))) == 1
+    transition = slide_element.find(qn("p:transition"))
+    assert transition.get("spd") == "slow"
+    wipe = transition.find(qn("p:wipe"))
+    assert wipe is not None and wipe.get("dir") == "u"
+
+    cleared = await office._ppt_edit(
+        {"path": str(path), "operations": [{"op": "set_slide_transition", "slide": 1, "effect": "none"}]}
+    )
+    assert cleared["ok"] is True, cleared
+    prs = Presentation(str(path))
+    assert prs.slides[1]._element.find(qn("p:transition")) is None
+    assert prs.slides[2]._element.find(qn("p:transition")) is not None
+
+    before = path.read_bytes()
+    failed = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_slide_transition", "slide": 0, "effect": "fade"},
+                {"op": "set_slide_transition", "slide": 99, "effect": "fade"},
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INDEX_OUT_OF_RANGE"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        ({"op": "set_slide_transition", "slide": 0}, "INVALID_INPUT"),
+        ({"op": "set_slide_transition", "slide": 0, "effect": "spin"}, "INVALID_INPUT"),
+        ({"op": "set_slide_transition", "slide": 0, "effect": "fade", "speed": "slowest"}, "INVALID_INPUT"),
+        (
+            {"op": "set_slide_transition", "slide": 0, "effect": "push", "direction": "diagonal"},
+            "INVALID_INPUT",
+        ),
+        ({"op": "set_slide_transition", "slide": 99, "effect": "fade"}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_slide_transition", "slide": "x", "effect": "fade"}, "INVALID_INPUT"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._ppt_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
 async def test_path_outside_workspace_and_bad_extension_denied(office_dir: Path):
     outside = Path("C:/Windows/win.ini")
     denied = await office._excel_read({"path": str(outside)})

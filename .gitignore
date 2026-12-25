@@ -1090,6 +1090,8 @@ target/
 
 # ---- 归档 / 编译中间件 / 原生二进制 ----
 **/*.gz
+# i18n 源文哈希账本（gzip 压缩约 1MB，非归档产物，入库以便全端共享基线）
+!scripts/data/i18n-sync-ledger.json.gz
 **/*.bz2
 **/*.xz
 **/*.zst
