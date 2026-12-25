@@ -2006,6 +2006,169 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 ws.sheet_view.showGridLines = raw_op["gridlines"]
             if zoom is not None:
                 ws.sheet_view.zoomScale = zoom
+        elif op == "set_hyperlink":
+            ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
+            if err:
+                return err
+            raw_target = raw_op.get("cell") if raw_op.get("cell") is not None else raw_op.get("range")
+            if raw_target is None or not _as_text(raw_target).strip():
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 需要 cell 或 range", operation=op_index
+                )
+            target_text = _as_text(raw_target).strip()
+            if ":" in target_text:
+                r1, c1, r2, c2, err = parse_range(target_text, op_index)
+                if err:
+                    return err
+            else:
+                row, col, err = parse_cell(target_text, op_index)
+                if err:
+                    return err
+                r1, c1, r2, c2 = row, col, row, col
+            if r1 is None or c1 is None or r2 is None or c2 is None:
+                return _error(tool, "INVALID_RANGE", f"operations[{op_index}] 的目标区域无效", operation=op_index)
+            if (r2 - r1 + 1) * (c2 - c1 + 1) > max_range_cells:
+                return _error(
+                    tool,
+                    "INVALID_RANGE",
+                    f"operations[{op_index}] 的区域超过 {max_range_cells} 个单元格",
+                    operation=op_index,
+                )
+            raw_link = raw_op.get("url")
+            link = "" if raw_link is None else _as_text(raw_link).strip()
+            if len(link) > 2000:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 url 不能超过 2000 字", operation=op_index
+                )
+            if link and re.match(r"^(?:javascript|data|vbscript):", link, re.IGNORECASE):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 url 协议不安全", operation=op_index
+                )
+            display_text: str | None = None
+            if "text" in raw_op and raw_op.get("text") is not None:
+                display_text = _as_text(raw_op.get("text"))
+            style_link = raw_op.get("style", True)
+            if not isinstance(style_link, bool):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 style 必须是布尔值", operation=op_index
+                )
+            changed_links = 0
+            for row in ws.iter_rows(min_row=r1, max_row=r2, min_col=c1, max_col=c2):
+                for cell in row:
+                    if isinstance(cell, MergedCell):
+                        continue
+                    if link:
+                        cell.hyperlink = link
+                        if display_text is not None:
+                            cell.value = display_text
+                        if style_link:
+                            font = copy(cell.font)
+                            font.color = Color(rgb="FF0563C1")
+                            font.underline = "single"
+                            cell.font = font
+                    else:
+                        cell.hyperlink = None
+                    changed_links += 1
+            cells_changed += changed_links
+        elif op == "set_visibility":
+            ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
+            if err:
+                return err
+            if "rows" not in raw_op and "cols" not in raw_op:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 至少提供 rows 或 cols", operation=op_index
+                )
+            hidden = raw_op.get("hidden", True)
+            if not isinstance(hidden, bool):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 hidden 必须是布尔值", operation=op_index
+                )
+
+            def expand_indices(
+                raw: Any, *, kind: str
+            ) -> tuple[list[int] | None, dict[str, Any] | None]:
+                if raw is None:
+                    return [], None
+                items = raw if isinstance(raw, (list, tuple)) else [raw]
+                result: list[int] = []
+                for item in items:
+                    if isinstance(item, bool) or item is None:
+                        return None, _error(
+                            tool, "INVALID_INPUT", f"operations[{op_index}] 的 {kind} 取值无效", operation=op_index
+                        )
+                    if isinstance(item, int):
+                        result.append(item)
+                        continue
+                    text = _as_text(item).strip()
+                    if not text:
+                        return None, _error(
+                            tool, "INVALID_INPUT", f"operations[{op_index}] 的 {kind} 不能为空", operation=op_index
+                        )
+                    for part in text.split(","):
+                        piece = part.strip()
+                        if not piece:
+                            return None, _error(
+                                tool, "INVALID_INPUT", f"operations[{op_index}] 的 {kind} 含空项", operation=op_index
+                            )
+                        span = re.fullmatch(r"([^:]+):([^:]+)", piece)
+                        tokens = [span.group(1), span.group(2)] if span else [piece]
+                        values: list[int] = []
+                        for token in tokens:
+                            tok = token.strip()
+                            if kind == "rows" and tok.isdigit():
+                                values.append(int(tok))
+                            elif kind == "cols" and re.fullmatch(r"[A-Za-z]{1,3}", tok):
+                                values.append(column_index_from_string(tok.upper()))
+                            else:
+                                return None, _error(
+                                    tool,
+                                    "INVALID_INPUT",
+                                    f"operations[{op_index}] 的 {kind} 项无效: {piece}",
+                                    operation=op_index,
+                                )
+                        if span:
+                            lo, hi = values
+                            if lo > hi:
+                                return None, _error(
+                                    tool,
+                                    "INVALID_INPUT",
+                                    f"operations[{op_index}] 的 {kind} 范围起点大于终点: {piece}",
+                                    operation=op_index,
+                                )
+                            result.extend(range(lo, hi + 1))
+                        else:
+                            result.extend(values)
+                limit = max_row_excel if kind == "rows" else max_col_excel
+                if any(v < 1 or v > limit for v in result):
+                    return None, _error(
+                        tool,
+                        "INDEX_OUT_OF_RANGE",
+                        f"operations[{op_index}] 的 {kind} 超出 Excel 范围",
+                        operation=op_index,
+                    )
+                if len(result) > 5000:
+                    return None, _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 单次最多调整 5000 个 {kind}",
+                        operation=op_index,
+                    )
+                return result, None
+
+            row_list, err = expand_indices(raw_op.get("rows"), kind="rows")
+            if err:
+                return err
+            col_list, err = expand_indices(raw_op.get("cols"), kind="cols")
+            if err:
+                return err
+            if not row_list and not col_list:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] rows 与 cols 不能都为空", operation=op_index
+                )
+            for row_idx in row_list or []:
+                ws.row_dimensions[row_idx].hidden = hidden
+            for col_idx in col_list or []:
+                ws.column_dimensions[get_column_letter(col_idx)].hidden = hidden
         elif op == "find_replace":
             raw_find = raw_op.get("find")
             if not isinstance(raw_find, str) or not raw_find:
@@ -4532,6 +4695,7 @@ def _excel_edit_tool() -> MCPTool:
             "find_replace（不指定 sheet 时全工作簿查找替换，可配 range/match_case/whole_cell）、"
             "set_data_validation（list 下拉、whole/decimal/textLength/date/time/custom 校验）、"
             "set_conditional_format（cellIs/formula/textContains/duplicate/unique/colorScale/dataBar 条件格式）、"
+            "set_hyperlink（cell 或 range 设超链接，url 为空清除）、set_visibility（rows/cols 隐藏或取消隐藏）、"
             "merge_cells/unmerge_cells、set_column_width/set_row_height、"
             "set_freeze_panes（冻结窗格，cell 为空/none 取消）、set_auto_filter（自动筛选，range 为空取消）、"
             "set_sheet_view（gridlines 网格线显示、zoom 缩放 10-400）、"
@@ -4557,6 +4721,8 @@ def _excel_edit_tool() -> MCPTool:
                         "{op:'find_replace',sheet:'Sheet1',range:'A2:C10',find:'旧名称',replace:'新名称',whole_cell:true},"
                         "{op:'set_data_validation',sheet:'Sheet1',range:'B2:B10',type:'list',source:['低','中','高']},"
                         "{op:'set_conditional_format',sheet:'Sheet1',range:'C2:C10',rule:'cellIs',operator:'greaterThan',value1:1000,fill:'FDE9E7',font_color:'C0392B'},"
+                        "{op:'set_hyperlink',sheet:'Sheet1',cell:'A2',url:'https://example.com',text:'查看详情'},"
+                        "{op:'set_visibility',sheet:'Sheet1',rows:'2:4',cols:['C'],hidden:true},"
                         "{op:'set_cell_style',sheet:'Sheet1',range:'A1:B1',bold:true,fill:'1F4E79',font_color:'FFFFFF',horizontal:'center',border:'thin'},"
                         "{op:'set_freeze_panes',sheet:'Sheet1',cell:'A2'},"
                         "{op:'set_auto_filter',sheet:'Sheet1',range:'A1:B3'},"

@@ -937,7 +937,7 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
         <h2 className="text-label font-medium text-foreground">模型倍率动态分析</h2>
         <span
           className="inline-flex h-5 w-5 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          data-tooltip="挂牌毛利率按「1 − 成本单价合计 ÷（挂牌单价合计 × 当前有效倍率）」估算；积分活动只影响积分倍率，不改变中转接口倍率。"
+          data-tooltip="挂牌毛利率按「1 − 成本单价合计 ÷（挂牌单价合计 × 当前有效倍率）」估算；积分活动只影响积分倍率，不改变网关接口倍率。"
         >
           <Info className="h-3.5 w-3.5" />
         </span>
@@ -1000,7 +1000,7 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
                 <Info className="h-3 w-3 shrink-0" />
                 <span>
                   积分活动「{promo.name}」{promo.discountLabel}（至 {fmtTime(promo.endsAt)}）·
-                  仅作用于消费端，不改变中转倍率 · 命中{' '}
+                  仅作用于消费端，不改变网关倍率 · 命中{' '}
                   {analysis.rows.filter((r) => r.pointsPromotion?.id === promo.id).length}{' '}
                   个活跃模型
                 </span>
@@ -1025,7 +1025,7 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
 
       {analysis.rows.length === 0 ? (
         <div className="px-3 py-8 text-center text-label text-muted-foreground">
-          当前窗口暂无成功计费的中转模型，切换时间窗口或等待新调用后再查看。
+          当前窗口暂无成功计费的网关模型，切换时间窗口或等待新调用后再查看。
         </div>
       ) : (
         <>
@@ -2208,7 +2208,7 @@ export function ConnectivityAnalysisPanel({
                                       : 'bg-muted text-muted-foreground',
                                   )}
                                 >
-                                  {r.source === 'relay' ? '中转计费' : '平台网关'}
+                                  {r.source === 'relay' ? '网关计费' : '平台网关'}
                                 </span>
                                 <span className={cn('shrink-0 rounded px-1 py-0.5', gradeTone)}>
                                   {GRADE_LABEL[r.grade.tier]}
