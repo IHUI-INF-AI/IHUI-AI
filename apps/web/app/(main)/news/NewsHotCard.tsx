@@ -150,7 +150,7 @@ export function NewsHotCard({ topic, variant = 'featured' }: Props) {
   const coverage = topic.coverageCount ?? 0
   if (variant === 'compact') {
     return (
-      <li className="rounded-2xl bg-card px-4 py-3 shadow-elevation-sm">
+      <li className="rounded-lg bg-card px-4 py-3 shadow-elevation-sm">
         <div className="flex items-start gap-3">
           <RankBadge rank={rank} />
           <div className="min-w-0 flex-1">

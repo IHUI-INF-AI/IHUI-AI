@@ -523,7 +523,7 @@ function PnlTrendChart({
               className={cn(
                 l.dashed
                   ? 'w-4 border-t border-dashed border-muted-foreground'
-                  : cn('h-0.5 w-4 rounded-full', l.swatch),
+                  : cn('h-0.5 w-4 rounded-xs', l.swatch),
               )}
             />
             {l.label}
@@ -861,7 +861,7 @@ function BusinessFunnel({
           })}
         </span>
         {s.refundedCalls > 0 ? (
-          <span className="ml-auto inline-flex items-center rounded-full border border-warning/30 bg-warning/10 px-1.5 py-px text-size-badge text-warning-text">
+          <span className="ml-auto inline-flex items-center rounded-md border border-warning/30 bg-warning/10 px-1.5 py-px text-size-badge text-warning-text">
             {t('funnelRefundedBadge', {
               calls: s.refundedCalls,
               revenue: fmtYuan(s.refundedRevenueCents),
@@ -893,9 +893,9 @@ function BusinessFunnel({
             <div className="mt-0.5 truncate text-size-badge text-muted-foreground" title={step.sub}>
               {step.sub}
             </div>
-            <span className="mt-1 block h-1 overflow-hidden rounded-full bg-muted/60">
+            <span className="mt-1 block h-1 overflow-hidden rounded-xs bg-muted/60">
               <span
-                className={cn('quant-live-bar block h-full rounded-full', barTone[step.tone])}
+                className={cn('quant-live-bar block h-full rounded-xs', barTone[step.tone])}
                 style={{
                   width: `${Math.min(100, step.width)}%`,
                   animationDuration: `${2.4 + idx * 0.4}s`,

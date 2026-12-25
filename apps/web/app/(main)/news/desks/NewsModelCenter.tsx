@@ -76,11 +76,11 @@ export function NewsModelCenter({
         />
         <div
           aria-hidden
-          className="pointer-events-none absolute -left-24 -top-24 h-64 w-64 rounded-full bg-cyan-500/20 blur-3xl"
+          className="pointer-events-none absolute -left-24 -top-24 h-64 w-64 rounded-2xl bg-cyan-500/20 blur-3xl"
         />
         <div
           aria-hidden
-          className="pointer-events-none absolute -bottom-32 right-0 h-72 w-72 rounded-full bg-indigo-500/25 blur-3xl"
+          className="pointer-events-none absolute -bottom-32 right-0 h-72 w-72 rounded-2xl bg-indigo-500/25 blur-3xl"
         />
         <div className="relative">
           <div className="flex items-center gap-2 text-size-badge font-semibold uppercase tracking-[0.18em] text-cyan-300">
