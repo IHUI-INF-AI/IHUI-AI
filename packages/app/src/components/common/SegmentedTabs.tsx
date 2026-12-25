@@ -12,7 +12,11 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native'
-import { badgeTextStyle, BUTTON_DISABLED_OPACITY as DISABLED_OPACITY, Tappable } from '@ihui/ui-native'
+import { BUTTON_DISABLED_OPACITY as DISABLED_OPACITY, Tappable } from '@ihui/ui-native'
+import {
+  UNREAD_BADGE_STYLE,
+  formatUnreadBadgeText,
+} from '@ihui/shared/ui/unread-badge-spec'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ColorSchemeName } from '../category/types'
@@ -37,7 +41,7 @@ interface SegmentedTabItem {
   id: string
   /** 文案(由调用方传 i18n,不在组件内取词) */
   label: string
-  /** 未读数(选填,0/未填不画;>99 显示 99+) */
+  /** 未读数(选填,0/未填不画;1–999 原样,>999 显示 999+) */
   count?: number
   /**
    * 前置图标(选填)。教育/法务两处页签原本自带 13px 线图标,统一后仍保留语义,
@@ -140,7 +144,7 @@ export function SegmentedTabs({
                   <Text
                     style={[styles.countBadgeText, active ? styles.countBadgeTextActive : null]}
                   >
-                    {item.count > 99 ? '99+' : item.count}
+                    {formatUnreadBadgeText(item.count)}
                   </Text>
                 </View>
               ) : null}
@@ -192,20 +196,21 @@ function createStyles(tk: AppThemeTokens) {
     },
     segmentTextActive: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     segmentTextDense: { fontSize: rnType.bodySm.size },
-    // 未读计数徽章:按项目「数字计数徽章模板」收口(h-4/min-w-4/圆角 chip/10 号字/tabular)
+    // 未读计数徽章几何/字阶读未读角标唯一规格；底色仍用页签中性/反色两态(不抢主红)。
     segmentInner: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
     countBadge: {
-      minWidth: 16,
-      height: 16,
-      paddingHorizontal: rnSpacing.xs,
-      borderRadius: rnRadiusFor.chip,
+      minWidth: UNREAD_BADGE_STYLE.minWidth,
+      height: UNREAD_BADGE_STYLE.height,
+      paddingHorizontal: UNREAD_BADGE_STYLE.paddingX,
+      borderRadius: UNREAD_BADGE_STYLE.radius,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: tk.surface.muted,
     },
     countBadgeText: {
-      ...badgeTextStyle,
+      fontSize: UNREAD_BADGE_STYLE.fontSize,
       lineHeight: rnType.badge.lineHeight,
+      fontWeight: UNREAD_BADGE_STYLE.fontWeight,
       color: tk.text.secondary,
       fontVariant: ['tabular-nums'],
     },

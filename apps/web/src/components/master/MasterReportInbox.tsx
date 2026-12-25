@@ -24,6 +24,7 @@ import { useTranslations } from 'next-intl'
 import { CheckCheck, Inbox, Loader2, LogIn, RefreshCw } from 'lucide-react'
 
 import { nextReportLimit } from '@ihui/shared/master'
+import { formatUnreadBadgeText } from '@ihui/shared/ui/unread-badge-spec'
 import { Button, TapTarget } from '@ihui/ui-react'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { MasterReportGroups } from './MasterReportGroups'
@@ -102,12 +103,12 @@ export function MasterReportInbox({
         <span>{t('title')}</span>
         {v.unread > 0 ? (
           <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-master-red px-1 pt-px text-size-badge leading-none tabular-nums text-white">
-            {v.unread > 99 ? '99+' : v.unread}
+            {formatUnreadBadgeText(v.unread)}
           </span>
         ) : v.pendingCount > 0 ? (
           <Tooltip content={t('pendingTitle', { count: v.pendingCount })}>
             <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-master-red-soft px-1 pt-px text-size-badge leading-none tabular-nums text-master-red">
-              {v.pendingCount > 99 ? '99+' : v.pendingCount}
+              {formatUnreadBadgeText(v.pendingCount)}
             </span>
           </Tooltip>
         ) : null}
