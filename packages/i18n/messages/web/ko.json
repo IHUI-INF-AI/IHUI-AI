@@ -13368,7 +13368,7 @@
       "viewFullPrompt": "전체 프롬프트 보기({count}자)",
       "outputHint": "전체 JSON, ```json 코드 블록, 앞뒤 설명이 붙은 텍스트도 파싱합니다",
       "outputLabel": "모델 출력",
-      "outputPlaceholder": "모델이 반환한 전체 내용을 붙여넣으세요. 예: {\"version\":\"1.0\", ...}",
+      "outputPlaceholder": "모델이 반환한 전체 내용을 붙여넣으세요. 예: '{'\"version\":\"1.0\", ...'}'",
       "parseBtn": "파싱 및 검증",
       "repairCopied": "수정 프롬프트가 복사되었습니다. 원래 요구사항과 함께 모델에 다시 보내세요.",
       "copyRepairBtn": "수정 프롬프트 복사",
@@ -15796,7 +15796,7 @@
         },
         "discount": {
           "active": "한산 시간대 할인 진행 중",
-          "upcoming": "{{time}} 후 한산 시간대 할인 시작"
+          "upcoming": "{time} 후 한산 시간대 할인 시작"
         },
         "duration": {
           "hour": "시간",
@@ -21775,7 +21775,7 @@
       "triggerValueCustom": "사용자 지정",
       "clearParam": "{name} 초기화",
       "useModelDefault": "모델 기본값 사용",
-      "triggerActive": "샘플링 · {{count}}개 재정의",
+      "triggerActive": "샘플링 · {count}개 재정의",
       "triggerAria": "샘플링 파라미터 열기",
       "personalityCustom": "사용자 지정"
     },
@@ -26789,7 +26789,7 @@
     "fieldNotifyMessage": "메시지 템플릿",
     "notifyMessageHint": "{event} {tool} {args} 변수 사용 가능",
     "notifyWebhookUrlHint": "웹 콜백을 선택하면 이 주소로 알림을 보냅니다(웹 콜백 동작과 같은 전송 경로)",
-    "notifyMessagePlaceholder": "{{event}} 발동됨",
+    "notifyMessagePlaceholder": "{event} 발동됨",
     "fieldLogMessage": "로그 메시지 템플릿",
     "logMessageHint": "{event} {tool} {args} 변수 사용 가능, 시스템 로그에 기록",
     "channel": {

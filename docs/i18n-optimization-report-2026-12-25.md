@@ -38,8 +38,8 @@
 | 修改 | `.github/workflows/i18n-dead-key-audit.yml` | 每日多语言看板 + ICU 校验 + 全端同步盘点（干跑），上传产物，接入 CI 分诊 |
 | 修改 | `package.json` | 新增 `i18n:sync`、`i18n:add`、`i18n:report`、`i18n:baseline`、`check:i18n-icu-syntax` |
 | 数据 | `scripts/data/i18n-sync-ledger.json.gz` | 七端全量账本基线（gzip 后约 1 MB，原始 JSON 约 3.4 MB） |
-| 数据 | `scripts/data/i18n-icu-syntax-baseline.json` | ICU 存量错误基线 203 条（9,486 字节） |
-| 测试 | `scripts/tests/i18n-sync.test.mjs` | 15 条：账本、复用冲突、待译、账号池适配器（默认模型/提示词/重试）、数组/空数组防误删、结构化校验、ICU、prune、命名空间隔离、局部应用整端 parity 退出码容忍、`--apply --prune` 夹具等 |
+| 数据 | `scripts/data/i18n-icu-syntax-baseline.json` | ICU 存量错误基线 57 条（2,719 字节；由 203 条缩减，只减不增） |
+| 测试 | `scripts/tests/i18n-sync.test.mjs` | 16 条：账本、复用冲突、待译、账号池适配器（默认模型/提示词/重试）、数组/空数组防误删、结构化校验、ICU（含原生 mustache 归一、web 监控原始模板豁免、普通双花括号判错）、prune、命名空间隔离、局部应用整端 parity 退出码容忍、`--apply --prune` 夹具等 |
 | 测试 | `scripts/tests/i18n-commit-tier.test.mjs` | 2 条：开关只认环境变量、6 个脚本提交档延后行为 |
 | 测试 | `scripts/tests/check-cli-i18n-parity.test.mjs` | 补齐夹具依赖闭包并保留原有 16 条测试 |
 | 文档 | `docs/I18N.md` §13 | 新工具链、命令与门禁分层口径 |
@@ -50,19 +50,19 @@
 
 | 端 | 基准叶键 | 账本键 | 待处理 | 中文占位 | 源文变更 |
 |----|---------:|-------:|------:|--------:|--------:|
-| web | 42,005 | 41,998 | 0 | 0 | 0 |
+| web | 43,997 | 43,990 | 0 | 0 | 0 |
 | extension | 559 | 559 | 0 | 0 | 0 |
-| miniapp-taro | 6,178 | 6,178 | 0 | 0 | 0 |
-| shared | 6,533 | 6,533 | 0 | 0 | 0 |
-| mobile-rn | 9,087 | 9,087 | 0 | 0 | 0 |
+| miniapp-taro | 6,196 | 6,196 | 0 | 0 | 0 |
+| shared | 6,550 | 6,550 | 0 | 0 | 0 |
+| mobile-rn | 9,102 | 9,102 | 0 | 0 | 0 |
 | cli | 533 | 533 | 0 | 0 | 0 |
 | api | 69 | 69 | 0 | 0 | 0 |
-| **合计** | **64,964** | **64,957** | **0** | **0** | **0** |
+| **合计** | **67,006** | **66,999** | **0** | **0** | **0** |
 
 - 差额 7 个是 web 的空数组（如 `eduSchedulePage.weekdays: []`），无可翻译内容，账本不记。快照生成期间另有并发会话继续追加文案键，实时数字会小幅变化，复现请重跑命令。
 - 七端四个目标语种（en/ja/ko/zh-TW）覆盖率均为 **100%**（28 个端×语种组合，待处理 0）。
-- 复用索引（跨端全量字符串源文）：可复用唯一源文 en **29,965**、ja **29,731**、ko **30,223**、zh-TW **29,470**；同源多译文冲突（不复用）en 3,576、ja 3,466、ko 3,321、zh-TW 1,216；占位符不一致跳过 en 128、ja 122、ko 123、zh-TW 121；未译占位跳过 ja 1,775、zh-TW 8,739。
-- ICU 校验：扫描 28,521 条含花括号文案，存量 203 条，本次新增 0。
+- 复用索引（跨端全量字符串源文）：可复用唯一源文 en **31,335**、ja **31,093**、ko **31,600**、zh-TW **30,770**；同源多译文冲突（不复用）en 3,653、ja 3,538、ko 3,390、zh-TW 1,242；占位符不一致跳过 en 129、ja 123、ko 124、zh-TW 122；未译占位跳过 ja 1,823、zh-TW 9,023。
+- ICU 校验：扫描 30,216 条含花括号文案，当前存量 **57** 条（基线 57），本次新增 0；本轮把原生端 mustache 归一为标准 ICU、仅对 web 监控图例原始模板前缀豁免，修复 web 存量双花括号误写与 `outputPlaceholder` 字面 JSON 花括号转义，基线由 203 条合法缩减到 57 条（只减不增）。
 
 ### 3.2 门禁盘点（P0）
 
@@ -124,19 +124,19 @@
 
 ## 6. 验证记录
 
-- `node --test scripts/tests/i18n-sync.test.mjs`：15/15 通过（含数组/结构化源文、账号池适配器及默认模型/提示词/自动重试断言、`--apply --prune` 真实写入器调用链夹具、空数组防误删、命名空间局部 prune/账本隔离、局部应用时真实 i18n-apply 整端 parity 退出码 1 容忍测试）。
+- `node --test scripts/tests/i18n-sync.test.mjs`：16/16 通过（含数组/结构化源文、账号池适配器及默认模型/提示词/自动重试断言、`--apply --prune` 真实写入器调用链夹具、空数组防误删、命名空间局部 prune/账本隔离、局部应用时真实 i18n-apply 整端 parity 退出码 1 容忍测试、ICU 原生 mustache 归一与 web 原始模板豁免测试）。
 - `node --test scripts/tests/i18n-commit-tier.test.mjs scripts/tests/check-cli-i18n-parity.test.mjs`：18/18 通过。
-- 最终回归批（`i18n-sync`、`i18n-commit-tier`、`check-cli-i18n-parity`、`check-i18n-keys`、`check-i18n-keys-direct-import`、`i18n-diff`、`check-i18n-parity`、`i18n-apply`、`i18n-write-lock`、`check-i18n-broken-en`、`scan-i18n-zh-residue`）：**234/234 通过**（2026-12-25 默认档复跑；`i18n-apply` 49 条含默认保留键序与显式 `--reorder` 对齐用例）。
+- 最终回归批（`i18n-sync`、`i18n-commit-tier`、`check-cli-i18n-parity`、`check-i18n-keys`、`check-i18n-keys-direct-import`、`i18n-diff`、`check-i18n-parity`、`i18n-apply`、`i18n-write-lock`、`check-i18n-broken-en`、`scan-i18n-zh-residue`）：**235/235 通过**（2026-12-25 默认档复跑；`i18n-apply` 49 条含默认保留键序与显式 `--reorder` 对齐用例）。
 - `i18n-apply` 默认保留目标语言现有 key 顺序（原地更新译文、缺失键追加到末尾，最小 diff），避免 `shared` 等历史键序漂移语言包在补译时触发数千行整文件重排与并发冲突；确需按 `zh-CN` 基准统一键序时显式加 `--reorder`。
 - 命名空间隔离与真实写入器衔接修复：`i18n-sync --namespace=<前缀> --apply/--prune` 只更新/清理该前缀的账本与孤儿键，不会把节点外其它命名空间的 stale 源文误标为已同步，也不会误删外部孤儿键；若真实 `i18n-apply` 写盘后因命名空间外整端 parity 缺口返回退出码 1，只要本命名空间待译项已实际落盘，同步器会按局部同步成功处理并在结果中标注 `applyParityOutsideNamespace`，避免「已写入却报失败、账本不更新」。
 - `check-i18n-broken-en` 原有 3 条误报已修复：将项目合法品牌/桥接名 `WeChatClawBot`、`WeChatFerry` 加入白名单，并在中文残留检测前剥离产品内置中文斜杠命令（如 `/汇报`）；真实中文残留仍判红，门体对 web/extension/shared 均输出「通过 (0 处破碎英文)」。
 - `node scripts/i18n-sync.mjs --target=web --namespace=kanban --json`：`status=clean`，5 个键、待处理 0。
 - `node scripts/i18n-sync.mjs --target=all --json`（工作流同命令）：退出码 0，七端均 `clean`。
 - `node scripts/i18n-sync.mjs --target=all --baseline --apply`：退出码 0，账本覆盖七端 64,957 个非空源文键；验证 `detectOrphanKeys` 对 web/miniapp-taro/shared/mobile-rn 均为空，`--prune` 不会误删 92 个数组型键。
-- `node scripts/check-i18n-icu-syntax.mjs`：通过，扫描 28,521 条，存量 203/203。
-- `node scripts/i18n-report.mjs --json`：七端 28 个端×语种覆盖率 100%，待处理 0。
+- `node scripts/check-i18n-icu-syntax.mjs`：通过，扫描 30,216 条，存量 57/57 条，无新增；原生端 mustache 已归一，web/shared 保持严格 ICU，仅 `admin.monitorPanels.labels.*` 监控图例原始模板按前缀豁免。
+- `node scripts/i18n-report.mjs --json`：七端 28 个端×语种覆盖率 100%，67,006 个基准键待处理 0。
 - `.github/workflows/i18n-dead-key-audit.yml`：用本地 `yaml` 解析器校验通过；`unit-tests` job 共 8 个测试文件（新增 `i18n-sync.test.mjs`、`i18n-commit-tier.test.mjs`），`dead-key-audit` job 共 10 个步骤（含看板、ICU、全端同步盘点与上传）。
-- 工作流兜底步骤解耦后复验：YAML 解析通过且三步 `if` 均绑定 `steps.install.outcome == 'success'`；`node scripts/check-i18n-icu-syntax.mjs` 扫描 28,521 条、存量 203/203、无新增；`i18n-sync.test.mjs` 15/15 与 `i18n-commit-tier.test.mjs` 2/2 合计 17/17 通过；`node scripts/i18n-report.mjs --json` 七端 64,964 个基准键、待处理 0。
+- 工作流兜底步骤解耦后复验：YAML 解析通过且三步 `if` 均绑定 `steps.install.outcome == 'success'`；`node scripts/check-i18n-icu-syntax.mjs` 扫描 30,216 条、存量 57/57、无新增；`i18n-sync.test.mjs` 16/16 与 `i18n-commit-tier.test.mjs` 2/2 合计 18/18 通过；`node scripts/i18n-report.mjs --json` 七端 67,006 个基准键、待处理 0。
 
 ## 7. 已知边界与后续建议
 
@@ -145,4 +145,5 @@
 3. 数组/对象型文案不进入账号池自动翻译与自动复用，只生成结构化待译项由 agent/人工填 `translations.json`，经递归校验后 `--apply` 写入；这是有意的保守策略，避免模型改坏 JSON 结构。
 4. `check-i18n-broken-en` 的 3 条误报已修复（品牌/桥接名白名单 + 中文斜杠命令剥离），未修改任何语言包文案；后续新品牌名应先补白名单而不是放宽检测规则。
 5. 若未来允许改运行时，可按第 4 节表格补齐缺键可读占位与上报；当前依据「不改运行时」边界暂不实施。
+6. ICU 基线剩余 57 条不是新增红灯：包括 web 字面 JSON/代码示例（多为 `t.raw` 展示或历史未转义文案）、shared `chat.icuProbe.flowState`/`taskStatus.*` 与 mobile-rn `financeAi.*Ph` 等历史存量、cli `INVALID_TAG` 假阳性；基线棘轮阻止继续增加，后续可按清单逐项治理并继续缩表。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

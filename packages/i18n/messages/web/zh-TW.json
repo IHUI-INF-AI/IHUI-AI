@@ -13368,7 +13368,7 @@
       "viewFullPrompt": "查看完整提示詞（{count} 字元）",
       "outputHint": "整個 JSON、```json 程式碼區塊、前後帶說明都能解析",
       "outputLabel": "模型輸出",
-      "outputPlaceholder": "把模型回傳的整段內容貼進來，例如 {\"version\":\"1.0\", ...}",
+      "outputPlaceholder": "把模型回傳的整段內容貼進來，例如 '{'\"version\":\"1.0\", ...'}'",
       "parseBtn": "解析並校驗",
       "repairCopied": "修復提示詞已複製，連同原始需求一起發回模型即可。",
       "copyRepairBtn": "複製修復提示詞",

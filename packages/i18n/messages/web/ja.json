@@ -13368,7 +13368,7 @@
       "viewFullPrompt": "完全なプロンプトを表示（{count} 文字）",
       "outputHint": "JSON 全体、```json コードブロック、前後に説明が付いたものも解析できます",
       "outputLabel": "モデル出力",
-      "outputPlaceholder": "モデルの返答全体を貼り付けます。例：{\"version\":\"1.0\", ...}",
+      "outputPlaceholder": "モデルの返答全体を貼り付けます。例：'{'\"version\":\"1.0\", ...'}'",
       "parseBtn": "解析して検証",
       "repairCopied": "修正プロンプトをコピーしました。元の要件と一緒にモデルへ送り返してください。",
       "copyRepairBtn": "修正プロンプトをコピー",
@@ -15796,7 +15796,7 @@
         },
         "discount": {
           "active": "オフピーク割引を実施中",
-          "upcoming": "{{time}}後にオフピーク割引が開始"
+          "upcoming": "{time}後にオフピーク割引が開始"
         },
         "duration": {
           "hour": "時間",
@@ -21775,7 +21775,7 @@
       "triggerValueCustom": "カスタム",
       "clearParam": "{name}をリセット",
       "useModelDefault": "モデルのデフォルトを使用",
-      "triggerActive": "サンプリング · {{count}} 項を上書き",
+      "triggerActive": "サンプリング · {count} 項を上書き",
       "triggerAria": "サンプリングパラメータを開く",
       "personalityCustom": "カスタム"
     },
@@ -26789,7 +26789,7 @@
     "fieldNotifyMessage": "メッセージテンプレート",
     "notifyMessageHint": "{event} {tool} {args} 変数を使用できます",
     "notifyWebhookUrlHint": "「Web コールバック」を選択するとこの URL に通知を送信します（Web コールバックアクションと同じ送信経路）",
-    "notifyMessagePlaceholder": "{{event}} が発火しました",
+    "notifyMessagePlaceholder": "{event} が発火しました",
     "fieldLogMessage": "ログメッセージテンプレート",
     "logMessageHint": "{event} {tool} {args} 変数を使用でき、システムログに書き込みます",
     "channel": {

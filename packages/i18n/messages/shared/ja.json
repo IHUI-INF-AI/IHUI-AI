@@ -922,9 +922,9 @@
     },
     "terminal": {
       "waitingInput": "入力をお待ちしています",
-      "promptLabel": "コマンドのプロンプト：{{prompt}}",
+      "promptLabel": "コマンドのプロンプト：{prompt}",
       "submit": "送信",
-      "timeoutNoInput": "{{seconds}} 秒間、入力がありませんでした",
+      "timeoutNoInput": "{seconds} 秒間、入力がありませんでした",
       "mobileUnsupported": "このコマンドはキーボード入力が必要です。モバイルでは代行できません。デスクトップで処理するか、この実行を停止してください"
     },
     "compactionNotice": "コンテキストを自動圧縮しました:{before} → {after}({removed} 件削除)",
@@ -3449,8 +3449,7 @@
         "empty": "解約記録がありません",
         "restoreAction": "復元"
       }
-    }
-,
+    },
     "adminDataMonitor": {
       "hotPagesTop5": "人気ページ Top 5"
     }

@@ -1036,9 +1036,9 @@
     },
     "terminal": {
       "waitingInput": "等待你的输入",
-      "promptLabel": "命令提示：{{prompt}}",
+      "promptLabel": "命令提示：{prompt}",
       "submit": "发送",
-      "timeoutNoInput": "{{seconds}} 秒内未收到输入",
+      "timeoutNoInput": "{seconds} 秒内未收到输入",
       "mobileUnsupported": "此命令需要键盘输入，手机端暂不能代答，请在桌面端处理或停止本次执行"
     },
     "compactionNotice": "上下文已自动压缩:{before} → {after}(移除 {removed} 条历史)",
@@ -3563,8 +3563,7 @@
         "empty": "暂无退订记录",
         "restoreAction": "恢复"
       }
-    }
-,
+    },
     "adminDataMonitor": {
       "hotPagesTop5": "热门页面 Top 5"
     }
