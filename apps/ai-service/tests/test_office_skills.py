@@ -1823,6 +1823,73 @@ async def test_excel_edit_print_setup(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_excel_edit_comments(office_dir: Path):
+    path = office_dir / "comments.xlsx"
+    created = await office._excel_write(
+        {"path": str(path), "rows": [["名称", "金额", "备注"], ["课程", 100, "一年级"], ["资料", 50, "二年级"]]}
+    )
+    assert created["ok"] is True, created
+
+    result = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_comment", "sheet": "Sheet1", "cell": "B2", "text": "请核对金额", "author": "李总", "width": 300, "height": 150},
+                {"op": "set_comment", "sheet": "Sheet1", "cell": "B3", "text": "第二条批注"},
+                {"op": "set_comment", "sheet": "Sheet1", "cell": "B3", "text": "  "},
+            ],
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["applied"] == 3
+
+    from openpyxl import load_workbook
+
+    wb = load_workbook(path)
+    ws = wb["Sheet1"]
+    comment = ws["B2"].comment
+    assert comment is not None
+    assert comment.text == "请核对金额"
+    assert comment.author == "李总"
+    assert ws["B3"].comment is None
+    assert ws["C2"].comment is None
+    wb.close()
+    import zipfile
+
+    with zipfile.ZipFile(path) as archive:
+        vml = archive.read("xl/drawings/commentsDrawing1.vml").decode("utf-8")
+    assert "width:300px;height:150px" in vml
+
+    before = path.read_bytes()
+    failed = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_comment", "sheet": "Sheet1", "cell": "C2", "text": "有效批注"},
+                {"op": "set_comment", "sheet": "Sheet1", "cell": "BAD", "text": "无效单元格"},
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INVALID_INPUT"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        ({"op": "set_comment", "sheet": "Sheet1", "text": "缺单元格"}, "INVALID_INPUT"),
+        ({"op": "set_comment", "sheet": "Sheet1", "cell": "A1"}, "INVALID_INPUT"),
+        ({"op": "set_comment", "sheet": "Sheet1", "cell": "A1", "text": "长" * 1001}, "INVALID_INPUT"),
+        ({"op": "set_comment", "sheet": "Sheet1", "cell": "A1", "text": "x", "author": "名" * 51}, "INVALID_INPUT"),
+        ({"op": "set_comment", "sheet": "Sheet1", "cell": "A1", "text": "x", "width": 20}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_comment", "sheet": "Sheet1", "cell": "A1", "text": "x", "height": 900}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_comment", "sheet": "Sheet1", "cell": "A1", "text": "x", "width": "abc"}, "INVALID_INPUT"),
+        ({"op": "set_comment", "sheet": "Sheet1", "cell": "A1", "text": "x", "width": True}, "INVALID_INPUT"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._excel_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+
+
+@pytest.mark.asyncio
 async def test_word_read_indexes_and_edit_paragraphs_tables(office_dir: Path):
     path = office_dir / "editable.docx"
     assert (

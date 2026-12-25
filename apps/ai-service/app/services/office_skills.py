@@ -3104,6 +3104,67 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 apply_hf(ws.oddHeader, header_text or "", header_align)
             if "footer_text" in raw_op:
                 apply_hf(ws.oddFooter, footer_text or "", footer_align)
+        elif op == "set_comment":
+            from openpyxl.comments import Comment
+
+            ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
+            if err:
+                return err
+            row, col, err = parse_cell(raw_op.get("cell"), op_index)
+            if err:
+                return err
+            if row is None or col is None:
+                return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 缺少有效 cell", operation=op_index)
+            if "text" not in raw_op or raw_op.get("text") is None:
+                return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 缺少 text", operation=op_index)
+            comment_text = _as_text(raw_op.get("text"))
+            if len(comment_text) > 1000:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的批注不能超过 1000 字", operation=op_index
+                )
+            author = raw_op.get("author")
+            if author is None or not _as_text(author).strip():
+                author_text = "智汇AI"
+            else:
+                author_text = _as_text(author).strip()
+                if len(author_text) > 50:
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 author 不能超过 50 字", operation=op_index
+                    )
+            dimension_values: dict[str, int] = {}
+            for key in ("width", "height"):
+                if key not in raw_op or raw_op.get(key) is None:
+                    continue
+                raw_dim = raw_op.get(key)
+                if isinstance(raw_dim, bool):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 {key} 必须是整数", operation=op_index
+                    )
+                try:
+                    dim_number = float(raw_dim)
+                    dim_value = int(dim_number)
+                except (TypeError, ValueError, OverflowError):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 {key} 必须是整数", operation=op_index
+                    )
+                if dim_number != dim_number or dim_value != dim_number or dim_value < 50 or dim_value > 800:
+                    return _error(
+                        tool,
+                        "INDEX_OUT_OF_RANGE",
+                        f"operations[{op_index}] 的 {key} 需在 50-800 像素之间",
+                        operation=op_index,
+                    )
+                dimension_values[key] = dim_value
+            cell = ws.cell(row=row, column=col)
+            if not comment_text.strip():
+                cell.comment = None
+            else:
+                cell.comment = Comment(
+                    comment_text,
+                    author_text,
+                    width=dimension_values.get("width", 144),
+                    height=dimension_values.get("height", 79),
+                )
         elif op == "rename_sheet":
             ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
             if err:
@@ -5689,6 +5750,7 @@ def _excel_edit_tool() -> MCPTool:
             "set_hyperlink（cell 或 range 设超链接，url 为空清除）、set_visibility（rows/cols 隐藏或取消隐藏）、"
             "add_chart（原生柱状/条形/折线/饼图：range 自动推断首行表头首列分类，或用 data_range+categories_range 指定）、"
             "set_print_setup（纸张/横向纵向/缩放或适应页宽/打印区域/打印标题行列/页边距/居中/打印网格线/页眉页脚含 {page}、{pages}）、"
+            "set_comment（cell 批注，可设 author/width/height，text 为空清除）、"
             "merge_cells/unmerge_cells、set_column_width/set_row_height、"
             "set_freeze_panes（冻结窗格，cell 为空/none 取消）、set_auto_filter（自动筛选，range 为空取消）、"
             "set_sheet_view（gridlines 网格线显示、zoom 缩放 10-400）、"
@@ -5719,6 +5781,7 @@ def _excel_edit_tool() -> MCPTool:
                         "{op:'add_chart',sheet:'Sheet1',range:'A1:C5',chart_type:'column',title:'月度经营',anchor:'F2'},"
                         "{op:'add_chart',sheet:'Sheet1',data_range:'B1:C5',categories_range:'A2:A5',chart_type:'line',anchor:'F20'},"
                         "{op:'set_print_setup',sheet:'Sheet1',paper:'A4',orientation:'landscape',fit_to_width:1,print_area:'A1:C5',print_title_rows:'1:1',header_text:'内部资料',footer_text:'第 {page} 页 / 共 {pages} 页'},"
+                        "{op:'set_comment',sheet:'Sheet1',cell:'B2',text:'请核对金额',author:'智汇AI',width:260,height:120},"
                         "{op:'set_cell_style',sheet:'Sheet1',range:'A1:B1',bold:true,fill:'1F4E79',font_color:'FFFFFF',horizontal:'center',border:'thin'},"
                         "{op:'set_freeze_panes',sheet:'Sheet1',cell:'A2'},"
                         "{op:'set_auto_filter',sheet:'Sheet1',range:'A1:B3'},"
