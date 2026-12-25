@@ -1573,6 +1573,70 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     tool, "INDEX_OUT_OF_RANGE", f"operations[{op_index}] 的 height 必须在 0-409", operation=op_index
                 )
             ws.row_dimensions[row].height = height
+        elif op == "set_freeze_panes":
+            ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
+            if err:
+                return err
+            raw_cell = raw_op.get("cell")
+            if raw_cell is None or _as_text(raw_cell).strip().lower() in {"", "none", "off"}:
+                ws.freeze_panes = None
+            else:
+                row, col, err = parse_cell(raw_cell, op_index)
+                if err:
+                    return err
+                ws.freeze_panes = None if row <= 1 and col <= 1 else f"{get_column_letter(col)}{row}"
+        elif op == "set_auto_filter":
+            ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
+            if err:
+                return err
+            raw_range = raw_op.get("range")
+            if raw_range is None or not _as_text(raw_range).strip():
+                ws.auto_filter.ref = None
+            else:
+                r1, c1, r2, c2, err = parse_range(raw_range, op_index)
+                if err:
+                    return err
+                if r1 == r2:
+                    return _error(
+                        tool,
+                        "INVALID_RANGE",
+                        f"operations[{op_index}] 的自动筛选区域至少包含两行（表头与数据）",
+                        operation=op_index,
+                    )
+                ws.auto_filter.ref = f"{get_column_letter(c1)}{r1}:{get_column_letter(c2)}{r2}"
+        elif op == "set_sheet_view":
+            ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
+            if err:
+                return err
+            if "gridlines" not in raw_op and "zoom" not in raw_op:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 至少提供 gridlines 或 zoom", operation=op_index
+                )
+            if "gridlines" in raw_op and not isinstance(raw_op.get("gridlines"), bool):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 gridlines 必须是布尔值", operation=op_index
+                )
+            zoom: int | None = None
+            if "zoom" in raw_op:
+                if isinstance(raw_op.get("zoom"), bool):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 zoom 必须是数字", operation=op_index
+                    )
+                try:
+                    zoom_value = float(raw_op.get("zoom"))
+                except (TypeError, ValueError):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 zoom 必须是数字", operation=op_index
+                    )
+                if zoom_value != zoom_value or zoom_value < 10 or zoom_value > 400:
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 zoom 需在 10-400 之间", operation=op_index
+                    )
+                zoom = int(round(zoom_value))
+            if "gridlines" in raw_op:
+                ws.sheet_view.showGridLines = raw_op["gridlines"]
+            if zoom is not None:
+                ws.sheet_view.zoomScale = zoom
         elif op == "rename_sheet":
             ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
             if err:
@@ -3596,6 +3660,8 @@ def _excel_edit_tool() -> MCPTool:
             "原地编辑已有 Excel(.xlsx/.xlsm)：先用 excel_read 读清工作表名与单元格，再用 operations 批次修改。"
             "支持 set_cell（可带 number_format）、set_cell_style（cell 或 range，可设 bold/italic/font_color/fill/horizontal/vertical/wrap_text/border/border_color/number_format）、"
             "set_range（A1:C3 二维 values）、merge_cells/unmerge_cells、set_column_width/set_row_height、"
+            "set_freeze_panes（冻结窗格，cell 为空/none 取消）、set_auto_filter（自动筛选，range 为空取消）、"
+            "set_sheet_view（gridlines 网格线显示、zoom 缩放 10-400）、"
             "insert_rows / delete_rows、insert_cols / delete_cols、rename_sheet、add_sheet、delete_sheet。"
             "字符串以 = 开头写成公式；插入/删除行列不会自动改写已有公式引用，涉及公式请随后 set_cell 更新。"
             "会直接改原文件（先写临时件再原子替换），属于高危写操作；不支持 .csv/.xls。"
@@ -3611,6 +3677,9 @@ def _excel_edit_tool() -> MCPTool:
                         "[{op:'set_cell',sheet:'Sheet1',cell:'C2',value:'=B2*100',number_format:'#,##0.00'},"
                         "{op:'set_range',sheet:'Sheet1',range:'A2:B3',values:[['1月',10],['2月',20]]},"
                         "{op:'set_cell_style',sheet:'Sheet1',range:'A1:B1',bold:true,fill:'1F4E79',font_color:'FFFFFF',horizontal:'center',border:'thin'},"
+                        "{op:'set_freeze_panes',sheet:'Sheet1',cell:'A2'},"
+                        "{op:'set_auto_filter',sheet:'Sheet1',range:'A1:B3'},"
+                        "{op:'set_sheet_view',sheet:'Sheet1',gridlines:false,zoom:120},"
                         "{op:'insert_rows',sheet:'Sheet1',row:3,amount:1},"
                         "{op:'delete_cols',sheet:'Sheet1',col:'D'},"
                         "{op:'add_sheet',name:'汇总'},{op:'rename_sheet',sheet:'Sheet1',new_name:'明细'},"
