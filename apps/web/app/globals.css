@@ -2457,7 +2457,8 @@ html[data-workbench-immersive='true'] aside[data-main-sidebar] {
     z-index: var(--z-sticky);
     top: auto;
     bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-    width: clamp(400px, 45vw, 480px) !important;
+    /* prettier-ignore */
+    width: clamp(400px, 45vw, 480px) !important; /* -- ihui-allow-important: 预水合浮窗宽度 */
     height: 88vh;
     height: min(calc(100vh - 16px), max(88vh, clamp(360px, 72vh, 520px)));
     height: min(calc(100dvh - 16px), max(88dvh, clamp(360px, 72dvh, 520px)));
@@ -3847,21 +3848,21 @@ html.high-contrast .ink-scenery {
 
   /* 统一办公打印（printHtmlDocument）：只显示独立打印根节点，整页交给打印稿自身样式 */
   html[data-ihui-print-mode='html'] body > *:not(#ihui-print-root) {
-    display: none !important;
+    display: none !important; /* -- ihui-allow-important: 打印模式隔离应用壳，需压过内联样式只出文档 */
   }
   html[data-ihui-print-mode='html'] body > #ihui-print-root {
-    display: block !important;
+    display: block !important; /* -- ihui-allow-important: 打印模式隔离应用壳，需压过内联样式只出文档 */
   }
   html[data-ihui-print-mode='html'],
   html[data-ihui-print-mode='html'] body {
-    display: block !important;
-    width: auto !important;
-    height: auto !important;
-    min-height: 0 !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    overflow: visible !important;
-    background: #fff !important;
+    display: block !important; /* -- ihui-allow-important: 打印模式隔离应用壳，需压过内联样式只出文档 */
+    width: auto !important; /* -- ihui-allow-important: 打印模式隔离应用壳，需压过内联样式只出文档 */
+    height: auto !important; /* -- ihui-allow-important: 打印模式隔离应用壳，需压过内联样式只出文档 */
+    min-height: 0 !important; /* -- ihui-allow-important: 打印模式隔离应用壳，需压过内联样式只出文档 */
+    margin: 0 !important; /* -- ihui-allow-important: 打印模式隔离应用壳，需压过内联样式只出文档 */
+    padding: 0 !important; /* -- ihui-allow-important: 打印模式隔离应用壳，需压过内联样式只出文档 */
+    overflow: visible !important; /* -- ihui-allow-important: 打印模式隔离应用壳，需压过内联样式只出文档 */
+    background: #fff !important; /* -- ihui-allow-important: 打印模式隔离应用壳，需压过内联样式只出文档 */
   }
 
   /* 原生系统打印（Ctrl+P 等）：隐藏全局壳层，不把侧边栏、顶栏、AI 面板带上纸 */
@@ -3873,7 +3874,7 @@ html.high-contrast .ink-scenery {
   html:not([data-ihui-print-mode='html'])
     [data-file-viewer-content]
     > :not([data-file-viewer-preview]) {
-    display: none !important;
+    display: none !important; /* -- ihui-allow-important: 打印模式隔离应用壳，需压过内联样式只出文档 */
   }
   html:not([data-ihui-print-mode='html']) [data-global-shell],
   html:not([data-ihui-print-mode='html']) [data-ai-row],
@@ -3881,62 +3882,62 @@ html.high-contrast .ink-scenery {
   html:not([data-ihui-print-mode='html']) [data-work-area-content],
   html:not([data-ihui-print-mode='html']) [data-workspace-card],
   html:not([data-ihui-print-mode='html']) #main {
-    display: block !important;
-    height: auto !important;
-    max-height: none !important;
-    min-height: 0 !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    overflow: visible !important;
-    border: 0 !important;
-    border-radius: 0 !important;
-    background: #fff !important;
+    display: block !important; /* -- ihui-allow-important: 打印模式隔离应用壳，需压过内联样式只出文档 */
+    height: auto !important; /* -- ihui-allow-important: 打印模式隔离应用壳，需压过内联样式只出文档 */
+    max-height: none !important; /* -- ihui-allow-important: 打印模式隔离应用壳，需压过内联样式只出文档 */
+    min-height: 0 !important; /* -- ihui-allow-important: 打印模式隔离应用壳，需压过内联样式只出文档 */
+    margin: 0 !important; /* -- ihui-allow-important: 打印模式隔离应用壳，需压过内联样式只出文档 */
+    padding: 0 !important; /* -- ihui-allow-important: 打印模式隔离应用壳，需压过内联样式只出文档 */
+    overflow: visible !important; /* -- ihui-allow-important: 打印模式隔离应用壳，需压过内联样式只出文档 */
+    border: 0 !important; /* -- ihui-allow-important: 打印模式隔离应用壳，需压过内联样式只出文档 */
+    border-radius: 0 !important; /* -- ihui-allow-important: 打印模式隔离应用壳，需压过内联样式只出文档 */
+    background: #fff !important; /* -- ihui-allow-important: 打印模式隔离应用壳，需压过内联样式只出文档 */
   }
   html:not([data-ihui-print-mode='html'])[data-file-viewer-open='true']
     body
     > *:not(:has([data-file-viewer-dialog])) {
-    display: none !important;
+    display: none !important; /* -- ihui-allow-important: 打印模式隔离应用壳，需压过内联样式只出文档 */
   }
   html:not([data-ihui-print-mode='html'])[data-file-viewer-open='true']
     [data-workspace-card]
     > :not([data-file-viewer-dialog]) {
-    display: none !important;
+    display: none !important; /* -- ihui-allow-important: 打印模式隔离应用壳，需压过内联样式只出文档 */
   }
   html:not([data-ihui-print-mode='html'])[data-file-viewer-open='true'] [data-file-viewer-dialog] {
-    position: static !important;
-    inset: auto !important;
-    width: auto !important;
-    height: auto !important;
-    max-width: none !important;
-    max-height: none !important;
-    transform: none !important;
-    translate: none !important;
-    display: block !important;
-    overflow: visible !important;
-    border: 0 !important;
-    border-radius: 0 !important;
-    box-shadow: none !important;
-    background: #fff !important;
-    z-index: auto !important;
+    position: static !important; /* -- ihui-allow-important: 打印模式隔离应用壳，需压过内联样式只出文档 */
+    inset: auto !important; /* -- ihui-allow-important: 打印模式隔离应用壳，需压过内联样式只出文档 */
+    width: auto !important; /* -- ihui-allow-important: 打印模式隔离应用壳，需压过内联样式只出文档 */
+    height: auto !important; /* -- ihui-allow-important: 打印模式隔离应用壳，需压过内联样式只出文档 */
+    max-width: none !important; /* -- ihui-allow-important: 打印模式隔离应用壳，需压过内联样式只出文档 */
+    max-height: none !important; /* -- ihui-allow-important: 打印模式隔离应用壳，需压过内联样式只出文档 */
+    transform: none !important; /* -- ihui-allow-important: 打印模式隔离应用壳，需压过内联样式只出文档 */
+    translate: none !important; /* -- ihui-allow-important: 打印模式隔离应用壳，需压过内联样式只出文档 */
+    display: block !important; /* -- ihui-allow-important: 打印模式隔离应用壳，需压过内联样式只出文档 */
+    overflow: visible !important; /* -- ihui-allow-important: 打印模式隔离应用壳，需压过内联样式只出文档 */
+    border: 0 !important; /* -- ihui-allow-important: 打印模式隔离应用壳，需压过内联样式只出文档 */
+    border-radius: 0 !important; /* -- ihui-allow-important: 打印模式隔离应用壳，需压过内联样式只出文档 */
+    box-shadow: none !important; /* -- ihui-allow-important: 打印模式隔离应用壳，需压过内联样式只出文档 */
+    background: #fff !important; /* -- ihui-allow-important: 打印模式隔离应用壳，需压过内联样式只出文档 */
+    z-index: auto !important; /* -- ihui-allow-important: 打印模式隔离应用壳，需压过内联样式只出文档 */
   }
   html:not([data-ihui-print-mode='html'])[data-file-viewer-open='true'] [data-file-viewer-content] {
-    display: block !important;
-    min-height: 0 !important;
-    max-height: none !important;
-    overflow: visible !important;
-    padding: 0 !important;
+    display: block !important; /* -- ihui-allow-important: 打印模式隔离应用壳，需压过内联样式只出文档 */
+    min-height: 0 !important; /* -- ihui-allow-important: 打印模式隔离应用壳，需压过内联样式只出文档 */
+    max-height: none !important; /* -- ihui-allow-important: 打印模式隔离应用壳，需压过内联样式只出文档 */
+    overflow: visible !important; /* -- ihui-allow-important: 打印模式隔离应用壳，需压过内联样式只出文档 */
+    padding: 0 !important; /* -- ihui-allow-important: 打印模式隔离应用壳，需压过内联样式只出文档 */
   }
   html:not([data-ihui-print-mode='html'])[data-file-viewer-open='true'] [data-file-viewer-preview] {
-    min-height: 0 !important;
-    max-height: none !important;
-    overflow: visible !important;
+    min-height: 0 !important; /* -- ihui-allow-important: 打印模式隔离应用壳，需压过内联样式只出文档 */
+    max-height: none !important; /* -- ihui-allow-important: 打印模式隔离应用壳，需压过内联样式只出文档 */
+    overflow: visible !important; /* -- ihui-allow-important: 打印模式隔离应用壳，需压过内联样式只出文档 */
   }
 }
 
 /* 常驻脉冲 CTA 一律停用：一条 infinite opacity 动画会让 WebView2 GPU
    在静置时持续 60fps 合成（实测多出 20%+ CPU）。需要强调时用静态描边/阴影。 */
 [class*='animate-[pulse'] {
-  animation: none !important;
+  animation: none;
 }
 
 /* 后台裸表统一底座（2026-12-13）

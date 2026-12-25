@@ -1244,6 +1244,86 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             )
         return amount, None
 
+    def parse_outline_indices(
+        raw: Any, kind: str, op_index: int
+    ) -> tuple[list[int] | None, dict[str, Any] | None]:
+        if raw is None:
+            return None, _error(
+                tool, "INVALID_INPUT", f"operations[{op_index}] 缺少 {kind}", operation=op_index
+            )
+        items = raw if isinstance(raw, (list, tuple)) else [raw]
+        result: list[int] = []
+        for item in items:
+            if isinstance(item, bool) or item is None:
+                return None, _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 {kind} 取值无效", operation=op_index
+                )
+            if isinstance(item, int):
+                result.append(item)
+                continue
+            text = _as_text(item).strip()
+            if not text:
+                return None, _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 {kind} 不能为空", operation=op_index
+                )
+            for part in text.split(","):
+                piece = part.strip()
+                if not piece:
+                    return None, _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 {kind} 含空项", operation=op_index
+                    )
+                span = re.fullmatch(r"([^:]+):([^:]+)", piece)
+                tokens = [span.group(1), span.group(2)] if span else [piece]
+                values: list[int] = []
+                for token in tokens:
+                    tok = token.strip()
+                    if kind == "rows" and tok.isdigit():
+                        values.append(int(tok))
+                    elif kind == "cols" and re.fullmatch(r"[A-Za-z]{1,3}", tok):
+                        values.append(column_index_from_string(tok.upper()))
+                    else:
+                        return None, _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 {kind} 项无效: {piece}",
+                            operation=op_index,
+                        )
+                if span:
+                    lo, hi = values
+                    if lo > hi:
+                        return None, _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 {kind} 范围起点大于终点: {piece}",
+                            operation=op_index,
+                        )
+                    result.extend(range(lo, hi + 1))
+                else:
+                    result.extend(values)
+        limit = max_row_excel if kind == "rows" else max_col_excel
+        if any(value < 1 or value > limit for value in result):
+            return None, _error(
+                tool,
+                "INDEX_OUT_OF_RANGE",
+                f"operations[{op_index}] 的 {kind} 超出 Excel 范围",
+                operation=op_index,
+            )
+        unique_sorted = sorted(set(result))
+        if len(unique_sorted) > 5000:
+            return None, _error(
+                tool, "INVALID_INPUT", f"operations[{op_index}] 的 {kind} 不能超过 5000 项", operation=op_index
+            )
+        return unique_sorted, None
+
+    def contiguous_runs(indices: list[int]) -> list[tuple[int, int]]:
+        runs: list[tuple[int, int]] = []
+        for value in indices:
+            if runs and value == runs[-1][1] + 1:
+                runs[-1] = (runs[-1][0], value)
+            else:
+                runs.append((value, value))
+        return runs
+
     applied = 0
     cells_changed = 0
     removed_total = 0
@@ -3603,6 +3683,108 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     wb.active = wb.sheetnames.index(other_visible[0].title)
             else:
                 ws.sheet_state = "visible"
+        elif op in {"set_named_range", "delete_named_range"}:
+            from openpyxl.workbook.defined_name import DefinedName
+
+            name = _as_text(raw_op.get("name")).strip()
+            is_cell_like = re.fullmatch(r"([A-Za-z]{1,3})([1-9][0-9]*)", name)
+            if (
+                not name
+                or len(name) > 255
+                or not re.fullmatch(r"[A-Za-z_\u4e00-\u9fff][A-Za-z0-9_.\u4e00-\u9fff]{0,254}", name)
+                or name.upper() in {"TRUE", "FALSE"}
+                or re.fullmatch(r"[Rr][0-9]+[Cc][0-9]+", name)
+                or (
+                    is_cell_like
+                    and column_index_from_string(is_cell_like.group(1).upper()) <= max_col_excel
+                    and 1 <= int(is_cell_like.group(2).lstrip("0") or "1") <= max_row_excel
+                )
+            ):
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的名称无效：需以字母/下划线/汉字开头，仅含字母数字下划线点，且不能与单元格地址重名",
+                    operation=op_index,
+                )
+            if op == "delete_named_range":
+                if name not in wb.defined_names:
+                    return _error(
+                        tool, "INVALID_INPUT", f"命名区域不存在: {name}", operation=op_index
+                    )
+                wb.defined_names.pop(name)
+            else:
+                ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
+                if err:
+                    return err
+                r1, c1, r2, c2, err = parse_range(raw_op.get("range"), op_index)
+                if err:
+                    return err
+                if r1 is None or c1 is None or r2 is None or c2 is None:
+                    return _error(
+                        tool, "INVALID_RANGE", f"operations[{op_index}] 的 range 无效", operation=op_index
+                    )
+                sheet_ref = "'" + ws.title.replace("'", "''") + "'"
+                attr_text = (
+                    f"{sheet_ref}!${get_column_letter(c1)}${r1}:${get_column_letter(c2)}${r2}"
+                )
+                wb.defined_names[name] = DefinedName(name, attr_text=attr_text)
+        elif op in {"group_rows", "ungroup_rows", "group_cols", "ungroup_cols"}:
+            ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
+            if err:
+                return err
+            is_rows = "rows" in op
+            kind = "rows" if is_rows else "cols"
+            if raw_op.get(kind) is None:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 缺少 {kind}", operation=op_index
+                )
+            indices, err = parse_outline_indices(raw_op.get(kind), kind, op_index)
+            if err:
+                return err
+            if indices is None or not indices:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 {kind} 为空", operation=op_index
+                )
+            is_group = op.startswith("group_")
+            level = 0
+            collapsed = False
+            if is_group:
+                raw_level = raw_op.get("level", 1)
+                if isinstance(raw_level, bool):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 level 必须是整数", operation=op_index
+                    )
+                try:
+                    level_float = float(raw_level)
+                    level = int(level_float)
+                except (TypeError, ValueError, OverflowError):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 level 必须是整数", operation=op_index
+                    )
+                if level_float != level or level < 1 or level > 7:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 level 必须在 1-7 之间",
+                        operation=op_index,
+                    )
+                collapsed = raw_op.get("collapsed", False)
+                if not isinstance(collapsed, bool):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 collapsed 必须是布尔值", operation=op_index
+                    )
+            for lo, hi in contiguous_runs(indices):
+                if is_rows:
+                    ws.row_dimensions.group(
+                        lo, hi, outline_level=level, hidden=collapsed if is_group else False
+                    )
+                else:
+                    ws.column_dimensions.group(
+                        get_column_letter(lo),
+                        get_column_letter(hi),
+                        outline_level=level,
+                        hidden=collapsed if is_group else False,
+                    )
         elif op == "rename_sheet":
             ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
             if err:
@@ -4206,6 +4388,36 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 )
             element = paragraphs[index]._element
             element.getparent().remove(element)
+        elif op == "insert_page_break":
+            from docx.enum.text import WD_BREAK
+
+            paragraphs = _word_body_paragraphs(doc)
+            if raw_op.get("index") is not None:
+                raw_index = raw_op.get("index")
+                if isinstance(raw_index, bool):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 index 必须是整数", operation=op_index
+                    )
+                try:
+                    break_index = int(raw_index)
+                except (TypeError, ValueError):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 index 必须是整数", operation=op_index
+                    )
+                if break_index < 0 or break_index > len(paragraphs):
+                    return _error(
+                        tool,
+                        "INDEX_OUT_OF_RANGE",
+                        f"分页位置 {break_index} 超出范围（当前非空段落数 {len(paragraphs)}，可传 0-{len(paragraphs)}）",
+                        operation=op_index,
+                    )
+                if break_index < len(paragraphs):
+                    break_para = paragraphs[break_index].insert_paragraph_before()
+                else:
+                    break_para = doc.add_paragraph()
+            else:
+                break_para = doc.add_paragraph()
+            break_para.add_run().add_break(WD_BREAK.PAGE)
         elif op in {
             "replace_table_cell",
             "append_table_row",
@@ -5158,6 +5370,42 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     set_story_text(section.footer, footer_value, footer_align)
                 updated_sections += 1
             page_setups_total += updated_sections
+        elif op == "set_document_properties":
+            property_map = {
+                "title": "title",
+                "subject": "subject",
+                "author": "author",
+                "keywords": "keywords",
+                "description": "comments",
+                "category": "category",
+                "language": "language",
+                "version": "version",
+                "last_modified_by": "last_modified_by",
+            }
+            updated_properties = 0
+            for field, attr_name in property_map.items():
+                if field not in raw_op:
+                    continue
+                value = raw_op.get(field)
+                if value is None:
+                    value = ""
+                if not isinstance(value, str):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 {field} 必须是文本", operation=op_index
+                    )
+                if len(value) > 1000:
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 {field} 不能超过 1000 字", operation=op_index
+                    )
+                setattr(doc.core_properties, attr_name, value)
+                updated_properties += 1
+            if updated_properties == 0:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 至少提供 title/subject/author/keywords/description/category/language/version/last_modified_by 之一",
+                    operation=op_index,
+                )
         else:
             return _error(tool, "INVALID_INPUT", f"不支持的 Word 编辑操作: {op or '(空)'}", operation=op_index)
         applied += 1
@@ -7516,6 +7764,66 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             alt_text = _as_text(raw_op.get("alt")).strip()
             if alt_text:
                 picture._element.nvPicPr.cNvPr.set("descr", alt_text[:500])
+        elif op == "set_shape_rotation":
+            slide, err = slide_at(raw_op.get("slide"), op_index)
+            if err:
+                return err
+            shape, err = shape_at(slide, raw_op.get("shape"), op_index)
+            if err:
+                return err
+            raw_rotation = raw_op.get("rotation")
+            if raw_rotation is None or isinstance(raw_rotation, bool):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 rotation 必须是数字", operation=op_index
+                )
+            try:
+                rotation = float(raw_rotation)
+            except (TypeError, ValueError, OverflowError):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 rotation 必须是数字", operation=op_index
+                )
+            if rotation != rotation or rotation in (float("inf"), float("-inf")):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 rotation 必须是有效数字", operation=op_index
+                )
+            if rotation < -360 or rotation > 360:
+                return _error(
+                    tool,
+                    "INDEX_OUT_OF_RANGE",
+                    f"operations[{op_index}] 的 rotation 需在 -360-360 之间（度）",
+                    operation=op_index,
+                )
+            shape.rotation = rotation % 360
+        elif op == "set_shape_order":
+            slide, err = slide_at(raw_op.get("slide"), op_index)
+            if err:
+                return err
+            shape, err = shape_at(slide, raw_op.get("shape"), op_index)
+            if err:
+                return err
+            position = _as_text(raw_op.get("position")).strip().lower()
+            if position not in {"front", "back", "forward", "backward"}:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 position 仅支持 front/back/forward/backward",
+                    operation=op_index,
+                )
+            shapes = list(slide.shapes)
+            shape_index = next(i for i, item in enumerate(shapes) if item._element is shape._element)
+            element = shape._element
+            if position == "front" and shape_index < len(shapes) - 1:
+                element.getparent().remove(element)
+                shapes[-1]._element.addnext(element)
+            elif position == "back" and shape_index > 0:
+                element.getparent().remove(element)
+                shapes[0]._element.addprevious(element)
+            elif position == "forward" and shape_index < len(shapes) - 1:
+                element.getparent().remove(element)
+                shapes[shape_index + 1]._element.addnext(element)
+            elif position == "backward" and shape_index > 0:
+                element.getparent().remove(element)
+                shapes[shape_index - 1]._element.addprevious(element)
         else:
             return _error(tool, "INVALID_INPUT", f"不支持的 PPT 编辑操作: {op or '(空)'}", operation=op_index)
         applied += 1
@@ -7855,6 +8163,8 @@ def _excel_edit_tool() -> MCPTool:
             "set_workbook_protection（工作簿结构/窗口保护：protected 默认 true，可设 password、lock_structure、lock_windows；protected=false 取消）、"
             "set_workbook_properties（文档属性：title/subject/creator/keywords/description/category/language/version/last_modified_by，空值可清除）、"
             "set_sheet_visibility（工作表显示状态 state：visible/hidden/very_hidden，或 visible 布尔值；至少保留一张可见表）、"
+            "set_named_range（定义或更新命名区域：name 与 range，可指定 sheet 默认当前表）、delete_named_range（按 name 删除）、"
+            "group_rows/group_cols（按范围或列表分组：rows/cols 如 '2:5' 或 ['B','D']，可设 level 1-7、collapsed 折叠隐藏）、ungroup_rows/ungroup_cols（取消分组）、"
             "insert_rows / delete_rows、insert_cols / delete_cols、rename_sheet、add_sheet、delete_sheet。"
             "字符串以 = 开头写成公式；插入/删除行列不会自动改写已有公式引用，涉及公式请随后 set_cell 更新。"
             "会直接改原文件（先写临时件再原子替换），属于高危写操作；不支持 .csv/.xls。"
@@ -7895,6 +8205,11 @@ def _excel_edit_tool() -> MCPTool:
                         "{op:'set_workbook_protection',protected:true,password:'1234',lock_structure:true},"
                         "{op:'set_workbook_properties',title:'2026 经营报表',creator:'智汇AI',keywords:'经营,月报'},"
                         "{op:'set_sheet_visibility',sheet:'Sheet1',state:'visible'},"
+                        "{op:'set_named_range',name:'销售数据',sheet:'Sheet1',range:'A1:B10'},"
+                        "{op:'group_rows',sheet:'Sheet1',rows:'2:5',level:1},"
+                        "{op:'group_cols',sheet:'Sheet1',cols:['B','D'],collapsed:true},"
+                        "{op:'ungroup_rows',sheet:'Sheet1',rows:'2:5'},"
+                        "{op:'delete_named_range',name:'销售数据'},"
                         "{op:'set_cell_style',sheet:'Sheet1',cell:'B2',locked:false},"
                         "{op:'insert_rows',sheet:'Sheet1',row:3,amount:1},"
                         "{op:'delete_cols',sheet:'Sheet1',col:'D'},"
@@ -7988,6 +8303,8 @@ def _word_edit_tool() -> MCPTool:
             "replace_table_cell / append_table_row / insert_table_row / delete_table_row / add_table_column（按位置插入列，可设列宽与各行初始值）/ delete_table_column / "
             "set_table_cell_style（表格单元格字体、加粗/斜体、字号、颜色、底纹填充、水平/垂直对齐，fill 填 none 清除底纹）/ "
             "set_table_cell_borders（设置单元格四边边框：borders 对象按 top/left/bottom/right 指定，样式 single/double/dashed/dotted/thick 或 none，size 磅 0.25-6，color 十六进制）/ "
+            "insert_page_break（插入分页符，可用 index 指定插在对应非空段落之前，缺省追加末尾）/ "
+            "set_document_properties（文档属性：title/subject/author/keywords/description/category/language/version/last_modified_by，空值可清除）/ "
             "set_page_setup（纸张 A4/A3/A5/B5/Letter、横向/纵向、页边距、页眉页脚文本、{page}/{pages} 页码域）；"
             "段落 index 只数非空段落，操作按顺序逐个生效。"
             "会直接改原文件（先写临时件再原子替换），属于高危写操作。"
@@ -8018,6 +8335,8 @@ def _word_edit_tool() -> MCPTool:
                         "{op:'set_table_cell_borders',table:0,row:0,col:1,borders:{top:{style:'single',size:1,color:'1F4E79'},bottom:'none'}},"
                         "{op:'add_table_column',table:0,col:1,values:['备注','首单'],width:4.5},"
                         "{op:'delete_table_column',table:0,col:1},"
+                        "{op:'insert_page_break',index:2},"
+                        "{op:'set_document_properties',title:'2026 年度报告',author:'智汇AI',keywords:'年度,报告'},"
                         "{op:'set_page_setup',paper:'A4',orientation:'landscape',margins:{top:2.2,bottom:2.2,left:2.4,right:2.4},header_text:'公司内部资料',footer_text:'第 {page} 页 / 共 {pages} 页',page_number:true}]"
                     ),
                     "items": {"type": "object"},
@@ -8061,6 +8380,8 @@ def _ppt_edit_tool() -> MCPTool:
             "add_textbox（在指定页新增文本框，可设位置/宽高/字号/加粗/颜色/对齐）、"
             "add_shape（新增矩形/圆角矩形/椭圆/三角/菱形/箭头/箭头条/星形/五边形/六边形等矢量形状，可设位置/宽高/填充/边框/文字与字体）、"
             "set_shape_position（调整已有形状的位置与宽高，按需给 left/top/width/height 英寸）、"
+            "set_shape_rotation（旋转已有形状，rotation 为角度 -360-360，按 360 度归一）、"
+            "set_shape_order（调整形状叠放顺序，position 支持 front/back/forward/backward）、"
             "add_table（headers/rows 新增原生表格，可设位置/宽高，表头深色加粗）、"
             "add_image（本地 PNG/JPG 图片，可设位置/宽高/等比适配/alt 替代文字）、"
             "add_slide（title/bullets/notes/to 新增文字页）、duplicate_slide（复制指定页的形状/图片/背景/备注，默认插在原页之后，可用 to 指定最终位置）、delete_slide、move_slide、delete_shape（删除指定形状）。"
@@ -8089,6 +8410,8 @@ def _ppt_edit_tool() -> MCPTool:
                         "{op:'add_textbox',slide:1,text:'补充说明',left:1,top:5,width:6,height:1.2,font_size:16,bold:true},"
                         "{op:'add_shape',slide:1,shape_type:'rounded_rect',text:'关键节点',left:1,top:5,width:3,height:1.2,fill:'E8F1FB',line_color:'2E75B6',font_color:'1F4E79',font_size:16,bold:true},"
                         "{op:'set_shape_position',slide:1,shape:5,left:2,top:4.5,width:4,height:1.4},"
+                        "{op:'set_shape_rotation',slide:1,shape:5,rotation:15},"
+                        "{op:'set_shape_order',slide:1,shape:5,position:'front'},"
                         "{op:'add_table',slide:1,headers:['项目','金额'],rows:[['课程',100],['资料',50]],left:0.6,top:4,width:8,height:1.4},"
                         "{op:'add_image',slide:1,image_path:'chart.png',left:9,top:4,width:3,alt:'销售趋势图'},"
                         "{op:'add_slide',title:'下一步计划',bullets:['动作一','动作二'],notes:'补充说明',to:2},"
