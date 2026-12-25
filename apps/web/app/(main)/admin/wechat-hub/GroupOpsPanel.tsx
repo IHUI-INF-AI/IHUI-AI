@@ -8,10 +8,13 @@
 
 'use client'
 
+import { useTranslations } from 'next-intl'
 import type { WechatBackend } from '@ihui/types'
 import { Alert } from '@/components/feedback'
 import GroupWriteSection from './GroupWriteSection'
 import MomentCard from './MomentCard'
+
+type TFn = (key: string, values?: Record<string, string | number>) => string
 
 export default function GroupOpsPanel({
   accountId,
@@ -22,12 +25,13 @@ export default function GroupOpsPanel({
   backend: WechatBackend
   readOnly?: boolean
 }) {
+  const t = useTranslations('admin.wechatGroupOps') as unknown as TFn
   if (backend === 'ilink') {
     return (
       <Alert
         variant="info"
-        title="iLink 官方通道仅支持私聊"
-        description="群创建/邀请/踢人/改名/公告与朋友圈需要桥接账号（WeChatFerry 或 mock 桥）。请切换到桥接账号后再使用本页。"
+        title={t('ilinkTitle')}
+        description={t('ilinkDesc')}
       />
     )
   }
@@ -36,8 +40,8 @@ export default function GroupOpsPanel({
       <div className="space-y-3">
         <Alert
           variant="info"
-          title="群管理动作不可用"
-          description="截图 OCR 只读接入不能建群/邀请/踢人/改名/公告，也不能发布朋友圈；下方只展示已归档的朋友圈和真实本地媒体。"
+          title={t('readOnlyTitle')}
+          description={t('readOnlyDesc')}
         />
         <MomentCard accountId={accountId} readOnly />
       </div>

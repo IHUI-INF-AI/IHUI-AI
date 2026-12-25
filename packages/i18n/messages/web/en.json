@@ -10351,7 +10351,12 @@
       "cancel": "Cancel sign-in",
       "sessionMeta": "Session {id} · expires {time}",
       "pendingHint": "Complete sign-in in the built-in browser window that opened; the page checks every 2.5 seconds.",
-      "resultSummary": "Total {total}: {imported} added, {updated} updated, {skipped} skipped, {failed} failed"
+      "resultSummary": "Total {total}: {imported} added, {updated} updated, {skipped} skipped, {failed} failed",
+      "statusPending": "Waiting for sign-in",
+      "statusSucceeded": "Written to account pool",
+      "statusFailed": "Import failed",
+      "statusCancelled": "Cancelled",
+      "statusExpired": "Expired"
     },
     "agentLibraryPanel": {
       "unapplyTitle": "Revert Library writes",
@@ -12660,6 +12665,19 @@
       "title": "Theme Management",
       "current": "Current theme: {name}",
       "unset": "Not set"
+    },
+    "relayImportPanel": {
+      "title": "Import link (Add to magpie)",
+      "tabsAria": "Import link mode",
+      "paste": "Paste to import",
+      "generate": "Generate import link",
+      "desc": "Use one link to hand a provider’s endpoints, models, website, icons and balance query to the gateway: parse and preview first (keys are masked), then confirm to write the provider, models and Key pool; you can also generate a magpie://import link in reverse for other computers or documents."
+    },
+    "wechatGroupOps": {
+      "ilinkTitle": "iLink official channel supports private chats only",
+      "ilinkDesc": "Group creation/invites/removals/renames/announcements and Moments require a bridged account (WeChatFerry or mock bridge). Switch to a bridged account before using this page.",
+      "readOnlyTitle": "Group management actions unavailable",
+      "readOnlyDesc": "Screenshot OCR read-only access cannot create groups/invite/remove/rename/announce or post Moments; below only archived Moments and real local media are shown."
     }
   },
   "connectors": {
