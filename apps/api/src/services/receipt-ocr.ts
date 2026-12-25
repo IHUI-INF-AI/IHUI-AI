@@ -14,17 +14,29 @@
 
 import { execFile } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { promises as fs } from 'node:fs'
+import { existsSync, promises as fs } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { promisify } from 'node:util'
 
 const execFileAsync = promisify(execFile)
 
+function resolveOcrAsset(relative: string, legacy: string): string {
+  const candidates = [
+    path.resolve(process.cwd(), 'apps/ai-service', relative),
+    path.resolve(process.cwd(), '../ai-service', relative),
+    path.resolve(process.cwd(), relative),
+    legacy,
+  ]
+  return candidates.find((candidate) => existsSync(candidate)) ?? candidates[0]!
+}
+
 const DEFAULT_PYTHON =
-  process.env.RECEIPT_OCR_PYTHON || 'C:\\IHUI-AI\\apps\\ai-service\\.venv\\Scripts\\python.exe'
+  process.env.RECEIPT_OCR_PYTHON ||
+  resolveOcrAsset(path.join('.venv', 'Scripts', 'python.exe'), 'C:\\IHUI-AI\\apps\\ai-service\\.venv\\Scripts\\python.exe')
 const DEFAULT_WORKER =
-  process.env.RECEIPT_OCR_WORKER || 'C:\\IHUI-AI\\apps\\ai-service\\scripts\\ocr_receipt_worker.py'
+  process.env.RECEIPT_OCR_WORKER ||
+  resolveOcrAsset(path.join('scripts', 'ocr_receipt_worker.py'), 'C:\\IHUI-AI\\apps\\ai-service\\scripts\\ocr_receipt_worker.py')
 
 interface ReceiptOcrResult {
   text: string

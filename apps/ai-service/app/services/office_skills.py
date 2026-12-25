@@ -378,11 +378,10 @@ def _excel_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
 
         range_arg = _as_text(arguments.get("range") or "").strip()
         cached_wb = None
-        if include_formulas:
-            try:
-                cached_wb = load_workbook(str(path), data_only=True, read_only=False)
-            except Exception:  # noqa: BLE001 - 缓存值读不到不影响公式读取
-                cached_wb = None
+        try:
+            cached_wb = load_workbook(str(path), data_only=True, read_only=False)
+        except Exception:  # noqa: BLE001
+            cached_wb = None
 
         sheets_out: list[dict[str, Any]] = []
         for sheet_name in selected:
@@ -437,6 +436,52 @@ def _excel_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             effective_max_row = min_row + max(0, len(values) - 1)
             headers = values[0] if header and values else []
             data_values = values[1:] if header and values else values
+            tables_out: list[dict[str, Any]] = []
+            tables_ws = None
+            if cached_wb is not None:
+                try:
+                    if sheet_name in cached_wb.sheetnames:
+                        tables_ws = cached_wb[sheet_name]
+                except Exception:  # noqa: BLE001
+                    tables_ws = None
+            if tables_ws is not None:
+                try:
+                    for table_key in list(tables_ws.tables.keys())[:50]:
+                        table = tables_ws.tables[table_key]
+                        style_info = getattr(table, "tableStyleInfo", None)
+                        tables_out.append(
+                            {
+                                "name": _as_text(getattr(table, "displayName", table_key)),
+                                "range": _as_text(getattr(table, "ref", "")),
+                                "style": _as_text(getattr(style_info, "name", "") or "")
+                                if style_info is not None
+                                else "",
+                                "show_row_stripes": bool(
+                                    getattr(style_info, "showRowStripes", False)
+                                )
+                                if style_info is not None
+                                else False,
+                                "show_column_stripes": bool(
+                                    getattr(style_info, "showColumnStripes", False)
+                                )
+                                if style_info is not None
+                                else False,
+                                "show_first_column": bool(
+                                    getattr(style_info, "showFirstColumn", False)
+                                )
+                                if style_info is not None
+                                else False,
+                                "show_last_column": bool(
+                                    getattr(style_info, "showLastColumn", False)
+                                )
+                                if style_info is not None
+                                else False,
+                                "header_row_count": int(getattr(table, "headerRowCount", 1) or 0),
+                                "totals_row_count": int(getattr(table, "totalsRowCount", 0) or 0),
+                            }
+                        )
+                except Exception:  # noqa: BLE001
+                    tables_out = []
             sheets_out.append(
                 {
                     "name": sheet_name,
@@ -446,6 +491,7 @@ def _excel_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     "max_col": int(ws.max_column or 0),
                     "range": f"{get_column_letter(min_col)}{min_row}:{get_column_letter(max_col)}{effective_max_row}",
                     "formulas": formulas[:500],
+                    "tables": tables_out,
                     "truncated": truncated,
                 }
             )
@@ -1325,6 +1371,70 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             else:
                 runs.append((value, value))
         return runs
+
+    def parse_table_bool(
+        raw_op: dict[str, Any], field: str, op_index: int, default: bool | None = None
+    ) -> tuple[bool | None, dict[str, Any] | None]:
+        if field not in raw_op or raw_op.get(field) is None:
+            return default, None
+        raw_value = raw_op.get(field)
+        if not isinstance(raw_value, bool):
+            return None, _error(
+                tool, "INVALID_INPUT", f"operations[{op_index}] 的 {field} 必须是布尔值", operation=op_index
+            )
+        return raw_value, None
+
+    def parse_table_style_name(
+        raw: Any, op_index: int, *, allow_none: bool = False
+    ) -> tuple[str | None, dict[str, Any] | None]:
+        text = _as_text(raw).strip()
+        if allow_none and text.lower() in {"", "none"}:
+            return "", None
+        if not re.fullmatch(r"TableStyle(?:Light|Medium|Dark)\d{1,2}", text):
+            return None, _error(
+                tool,
+                "INVALID_INPUT",
+                f"operations[{op_index}] 的 style 需形如 TableStyleMedium9，可选 none 清除样式",
+                operation=op_index,
+            )
+        return text, None
+
+    def resolve_excel_table(
+        raw_op: dict[str, Any], op_index: int
+    ) -> tuple[Any | None, Any | None, dict[str, Any] | None]:
+        raw_name = _as_text(raw_op.get("name")).strip()
+        if not raw_name:
+            return None, None, _error(
+                tool, "INVALID_INPUT", f"operations[{op_index}] 缺少表格名称 name", operation=op_index
+            )
+        raw_sheet = raw_op.get("sheet")
+        if raw_sheet is not None and _as_text(raw_sheet).strip():
+            ws, err = resolve_sheet(raw_sheet, op_index)
+            if err:
+                return None, None, err
+            for key in ws.tables.keys():
+                table = ws.tables[key]
+                display_name = _as_text(getattr(table, "displayName", key)).strip()
+                if display_name.lower() == raw_name.lower():
+                    return table, ws, None
+            return None, None, _error(
+                tool,
+                "TABLE_NOT_FOUND",
+                f"工作表「{ws.title}」中不存在表格: {raw_name}",
+                operation=op_index,
+            )
+        matches: list[tuple[Any, Any]] = []
+        for sheet in wb.worksheets:
+            for key in sheet.tables.keys():
+                table = sheet.tables[key]
+                display_name = _as_text(getattr(table, "displayName", key)).strip()
+                if display_name.lower() == raw_name.lower():
+                    matches.append((table, sheet))
+        if not matches:
+            return None, None, _error(
+                tool, "TABLE_NOT_FOUND", f"工作簿中不存在表格: {raw_name}", operation=op_index
+            )
+        return matches[0][0], matches[0][1], None
 
     applied = 0
     cells_changed = 0
@@ -3988,6 +4098,213 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             if len(wb.sheetnames) <= 1:
                 return _error(tool, "INVALID_INPUT", "工作簿至少保留一张工作表", operation=op_index)
             wb.remove(ws)
+        elif op == "create_table":
+            from openpyxl.utils import range_boundaries
+            from openpyxl.worksheet.table import Table, TableStyleInfo
+
+            ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
+            if err:
+                return err
+            if raw_op.get("range") is None:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 缺少 range", operation=op_index
+                )
+            r1, c1, r2, c2, err = parse_range(raw_op.get("range"), op_index)
+            if err:
+                return err
+            if r2 - r1 < 1:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的表格至少需要表头行和一行数据",
+                    operation=op_index,
+                )
+            if (r2 - r1 + 1) * (c2 - c1 + 1) > max_range_cells:
+                return _error(
+                    tool,
+                    "INVALID_RANGE",
+                    f"operations[{op_index}] 的表格区域超过 {max_range_cells} 个单元格",
+                    operation=op_index,
+                )
+            for merged in ws.merged_cells.ranges:
+                if not (
+                    merged.max_row < r1 or merged.min_row > r2 or merged.max_col < c1 or merged.min_col > c2
+                ):
+                    return _error(
+                        tool,
+                        "INVALID_RANGE",
+                        f"operations[{op_index}] 的表格区域不能包含合并单元格",
+                        operation=op_index,
+                    )
+            existing_names: set[str] = set()
+            for sheet in wb.worksheets:
+                for key in sheet.tables.keys():
+                    table = sheet.tables[key]
+                    display_name = _as_text(getattr(table, "displayName", key)).strip()
+                    existing_names.add(display_name.lower())
+                    if sheet is not ws:
+                        continue
+                    try:
+                        tr1, tc1, tr2, tc2 = range_boundaries(_as_text(table.ref).upper())
+                    except Exception:  # noqa: BLE001
+                        continue
+                    if not (tr2 < r1 or tr1 > r2 or tc2 < c1 or tc1 > c2):
+                        return _error(
+                            tool,
+                            "TABLE_EXISTS",
+                            f"operations[{op_index}] 的表格区域与已有表格 {display_name} 重叠",
+                            operation=op_index,
+                        )
+            raw_name = raw_op.get("name")
+            if raw_name is None or not _as_text(raw_name).strip():
+                suffix_index = 1
+                while f"Table{suffix_index}".lower() in existing_names:
+                    suffix_index += 1
+                table_name = f"Table{suffix_index}"
+            else:
+                table_name = _as_text(raw_name).strip()
+                if (
+                    len(table_name) > 64
+                    or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_.]*", table_name)
+                    or re.fullmatch(r"[A-Za-z]{1,3}[0-9]+", table_name)
+                ):
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的表格名称需以字母或下划线开头，仅含字母/数字/下划线/点，且不能与单元格地址相同",
+                        operation=op_index,
+                    )
+                if table_name.lower() in existing_names:
+                    return _error(
+                        tool, "TABLE_EXISTS", f"表格名称已存在: {table_name}", operation=op_index
+                    )
+            seen_headers: set[str] = set()
+            for column in range(c1, c2 + 1):
+                header_value = ws.cell(row=r1, column=column).value
+                if (
+                    header_value is None
+                    or (isinstance(header_value, str) and not header_value.strip())
+                    or isinstance(header_value, (dict, list, tuple, set))
+                ):
+                    return _error(
+                        tool,
+                        "INVALID_RANGE",
+                        f"operations[{op_index}] 的表格首行表头不能为空或非标量",
+                        operation=op_index,
+                    )
+                header_key = str(header_value).strip().lower()
+                if header_key in seen_headers:
+                    return _error(
+                        tool,
+                        "INVALID_RANGE",
+                        f"operations[{op_index}] 的表格表头不能重复: {str(header_value).strip()}",
+                        operation=op_index,
+                    )
+                seen_headers.add(header_key)
+            raw_style = raw_op.get("style")
+            if raw_style is None:
+                style_name = "TableStyleMedium9"
+            else:
+                style_name, err = parse_table_style_name(raw_style, op_index, allow_none=True)
+                if err:
+                    return err
+            show_row_stripes, err = parse_table_bool(raw_op, "show_row_stripes", op_index, True)
+            if err:
+                return err
+            show_column_stripes, err = parse_table_bool(raw_op, "show_column_stripes", op_index, False)
+            if err:
+                return err
+            show_first_column, err = parse_table_bool(raw_op, "show_first_column", op_index, False)
+            if err:
+                return err
+            show_last_column, err = parse_table_bool(raw_op, "show_last_column", op_index, False)
+            if err:
+                return err
+            ref_text = f"{get_column_letter(c1)}{r1}:{get_column_letter(c2)}{r2}"
+            table = Table(displayName=table_name, ref=ref_text)
+            if style_name:
+                table.tableStyleInfo = TableStyleInfo(
+                    name=style_name,
+                    showFirstColumn=show_first_column,
+                    showLastColumn=show_last_column,
+                    showRowStripes=show_row_stripes,
+                    showColumnStripes=show_column_stripes,
+                )
+            else:
+                table.tableStyleInfo = None
+            ws.add_table(table)
+        elif op == "delete_table":
+            table, ws, err = resolve_excel_table(raw_op, op_index)
+            if err:
+                return err
+            ws.tables.pop(table.displayName, None)
+        elif op == "set_table_style":
+            from openpyxl.worksheet.table import TableStyleInfo
+
+            table, ws, err = resolve_excel_table(raw_op, op_index)
+            if err:
+                return err
+            style_provided = "style" in raw_op and raw_op.get("style") is not None
+            style_name: str | None = None
+            if style_provided:
+                style_name, err = parse_table_style_name(raw_op.get("style"), op_index, allow_none=True)
+                if err:
+                    return err
+            flag_values: dict[str, bool | None] = {}
+            for field in (
+                "show_row_stripes",
+                "show_column_stripes",
+                "show_first_column",
+                "show_last_column",
+            ):
+                value, err = parse_table_bool(raw_op, field, op_index, None)
+                if err:
+                    return err
+                flag_values[field] = value
+            if not style_provided and all(value is None for value in flag_values.values()):
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 至少提供 style 或一个表格样式开关",
+                    operation=op_index,
+                )
+            if style_provided and style_name == "":
+                if any(value is not None for value in flag_values.values()):
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 清除表格样式时不能同时设置条纹或首尾列开关",
+                        operation=op_index,
+                    )
+                table.tableStyleInfo = None
+            else:
+                existing_style = table.tableStyleInfo
+                resolved_name = (
+                    style_name
+                    if style_provided and style_name
+                    else (_as_text(getattr(existing_style, "name", "")).strip() or "TableStyleMedium9")
+                )
+                resolved_flags = {
+                    "show_row_stripes": flag_values["show_row_stripes"]
+                    if flag_values["show_row_stripes"] is not None
+                    else bool(getattr(existing_style, "showRowStripes", False)),
+                    "show_column_stripes": flag_values["show_column_stripes"]
+                    if flag_values["show_column_stripes"] is not None
+                    else bool(getattr(existing_style, "showColumnStripes", False)),
+                    "show_first_column": flag_values["show_first_column"]
+                    if flag_values["show_first_column"] is not None
+                    else bool(getattr(existing_style, "showFirstColumn", False)),
+                    "show_last_column": flag_values["show_last_column"]
+                    if flag_values["show_last_column"] is not None
+                    else bool(getattr(existing_style, "showLastColumn", False)),
+                }
+                table.tableStyleInfo = TableStyleInfo(
+                    name=resolved_name,
+                    showFirstColumn=resolved_flags["show_first_column"],
+                    showLastColumn=resolved_flags["show_last_column"],
+                    showRowStripes=resolved_flags["show_row_stripes"],
+                    showColumnStripes=resolved_flags["show_column_stripes"],
+                )
         else:
             return _error(tool, "INVALID_INPUT", f"不支持的 Excel 编辑操作: {op or '(空)'}", operation=op_index)
         applied += 1

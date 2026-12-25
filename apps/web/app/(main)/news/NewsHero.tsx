@@ -43,14 +43,19 @@ function StatChip({ label, value }: { label: string; value: number | string }) {
 
 /** 迷你 24 小时热度曲线：数据不足时返回占位短横线，不画假趋势。 */
 function HotSpark({ spark }: { spark?: Array<number | null> }) {
-  const points = (spark ?? []).filter((v): v is number => typeof v === 'number' && Number.isFinite(v))
+  const points = (spark ?? []).filter(
+    (v): v is number => typeof v === 'number' && Number.isFinite(v),
+  )
   if (points.length < 3) return <span className="hidden w-12 shrink-0 sm:block" aria-hidden />
   const min = Math.min(...points)
   const max = Math.max(...points)
   const span = max - min || 1
   const step = 52 / (points.length - 1)
   const polyline = points
-    .map((value, index) => `${(index * step).toFixed(1)},${(17 - ((value - min) / span) * 14).toFixed(1)}`)
+    .map(
+      (value, index) =>
+        `${(index * step).toFixed(1)},${(17 - ((value - min) / span) * 14).toFixed(1)}`,
+    )
     .join(' ')
   return (
     <svg
@@ -85,8 +90,7 @@ function HotMeta({ topic }: { topic: NewsHotTopic }) {
       : trend?.tone === 'down' || (trend?.pctText?.startsWith('-') ?? false)
         ? 'down'
         : 'flat'
-  const TrendIcon =
-    trendTone === 'up' ? TrendingUp : trendTone === 'down' ? TrendingDown : Minus
+  const TrendIcon = trendTone === 'up' ? TrendingUp : trendTone === 'down' ? TrendingDown : Minus
   const participants = (topic.participants ?? []).slice(0, 3)
 
   return (
@@ -193,7 +197,7 @@ export function NewsHero({ intelligence, isLoading, onOpenHot }: Props) {
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-md bg-emerald-500/10 px-2 py-0.5 font-medium text-emerald-700 dark:text-emerald-300">
             <span className="relative flex h-1.5 w-1.5">
-              <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-60 motion-safe:animate-ping" />
+              <span className="absolute inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500 opacity-60 motion-safe:animate-ping" />
               <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
             </span>
             {t('eyebrow')}
@@ -242,38 +246,38 @@ export function NewsHero({ intelligence, isLoading, onOpenHot }: Props) {
             {hotList.map((topic, index) => {
               const displayRank = index + 1
               return (
-              <li key={topic.storyPublicId}>
-                <Link
-                  href={`/news/story/${encodeURIComponent(topic.storyPublicId)}`}
-                  className="group flex items-center gap-2.5 rounded-lg px-1 py-1.5 transition-colors hover:bg-accent/60"
-                >
-                  <span
-                    className={
-                      'w-4 shrink-0 text-center text-body-sm font-bold tabular-nums ' +
-                      (displayRank === 1
-                        ? 'text-rose-500'
-                        : displayRank === 2
-                          ? 'text-amber-500'
-                          : displayRank === 3
-                            ? 'text-sky-500'
-                            : 'text-muted-foreground/70')
-                    }
+                <li key={topic.storyPublicId}>
+                  <Link
+                    href={`/news/story/${encodeURIComponent(topic.storyPublicId)}`}
+                    className="group flex items-center gap-2.5 rounded-lg px-1 py-1.5 transition-colors hover:bg-accent/60"
                   >
-                    {displayRank}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="line-clamp-1 text-body-sm font-medium leading-snug text-foreground transition-colors group-hover:text-primary">
-                      {topic.title}
+                    <span
+                      className={
+                        'w-4 shrink-0 text-center text-body-sm font-bold tabular-nums ' +
+                        (displayRank === 1
+                          ? 'text-rose-500'
+                          : displayRank === 2
+                            ? 'text-amber-500'
+                            : displayRank === 3
+                              ? 'text-sky-500'
+                              : 'text-muted-foreground/70')
+                      }
+                    >
+                      {displayRank}
                     </span>
-                    <HotMeta topic={topic} />
-                  </span>
-                  <HotSpark spark={topic.spark} />
-                  <ArrowUpRight
-                    className="hidden h-3.5 w-3.5 shrink-0 text-muted-foreground/40 transition-all group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary sm:block"
-                    aria-hidden
-                  />
-                </Link>
-              </li>
+                    <span className="min-w-0 flex-1">
+                      <span className="line-clamp-1 text-body-sm font-medium leading-snug text-foreground transition-colors group-hover:text-primary">
+                        {topic.title}
+                      </span>
+                      <HotMeta topic={topic} />
+                    </span>
+                    <HotSpark spark={topic.spark} />
+                    <ArrowUpRight
+                      className="hidden h-3.5 w-3.5 shrink-0 text-muted-foreground/40 transition-all group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary sm:block"
+                      aria-hidden
+                    />
+                  </Link>
+                </li>
               )
             })}
           </ol>

@@ -204,7 +204,7 @@ export function SamplingParamsPanel({
                 <span className="flex items-center gap-1.5 text-label font-medium">
                   {t('advancedSection')}
                   {developerCount > 0 ? (
-                    <span className="rounded-full bg-muted px-1.5 py-0.5 text-size-caption font-normal text-muted-foreground">
+                    <span className="rounded-md bg-muted px-1.5 py-0.5 text-size-caption font-normal text-muted-foreground">
                       {t('advancedBadge', { count: developerCount })}
                     </span>
                   ) : null}

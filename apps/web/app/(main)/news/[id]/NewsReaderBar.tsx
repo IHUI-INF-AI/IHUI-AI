@@ -347,7 +347,7 @@ export function NewsReaderBar({
                 <Square className="h-3 w-3" aria-hidden />
               </Button>
             </span>
-            <div className="h-1 w-full overflow-hidden rounded-full bg-muted">
+            <div className="h-1 w-full overflow-hidden rounded-xs bg-muted">
               <div
                 className="h-full bg-primary transition-all"
                 style={{ width: `${speechProgress}%` }}

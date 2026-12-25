@@ -285,10 +285,7 @@ export function QueueInteractionBar({
       data-testid={testId}
       data-queue-ops=""
     >
-      <div
-        className="px-0.5 text-size-caption text-muted-foreground"
-        data-queue-header=""
-      >
+      <div className="px-0.5 text-size-caption text-muted-foreground" data-queue-header="">
         {t('queueTitle', { count: items.length })}
       </div>
       {items.map((item, index) => {
@@ -367,7 +364,7 @@ export function QueueInteractionBar({
                 </span>
                 <button
                   type="button"
-                  className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-label font-medium text-primary hover:bg-primary/15"
+                  className="shrink-0 rounded-md bg-primary/10 px-2 py-0.5 text-label font-medium text-primary hover:bg-primary/15"
                   aria-label={t('guideAria')}
                   data-queue-op="guide"
                   data-item-id={item.id}

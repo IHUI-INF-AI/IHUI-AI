@@ -475,10 +475,8 @@ export default function UserLlmConfigsPage() {
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="section-title-sm text-foreground">
-                      {tV2('byok.welcomeTitle')}
-                    </p>
-                    <span className="inline-flex shrink-0 items-center rounded-full bg-muted px-2 py-0.5 text-size-caption font-medium text-foreground">
+                    <p className="section-title-sm text-foreground">{tV2('byok.welcomeTitle')}</p>
+                    <span className="inline-flex shrink-0 items-center rounded-md bg-muted px-2 py-0.5 text-size-caption font-medium text-foreground">
                       {tV2('byok.zeroFeeBadge')}
                     </span>
                   </div>

@@ -92,7 +92,7 @@ export function MonitorTechIcon({
     <span
       aria-hidden="true"
       className={cn(
-        'quant-live-icon-orb group/icon relative inline-flex shrink-0 items-center justify-center rounded-full transition-transform duration-300 group-hover:scale-110',
+        'quant-live-icon-orb group/icon relative inline-flex shrink-0 items-center justify-center rounded-md transition-transform duration-300 group-hover:scale-110',
         live && 'quant-live-icon-orb-live',
         sizeCls,
         t.frame,
@@ -100,33 +100,33 @@ export function MonitorTechIcon({
       )}
     >
       <span
-        className="quant-live-icon-halo pointer-events-none absolute -inset-1 rounded-full"
+        className="quant-live-icon-halo pointer-events-none absolute -inset-1 rounded-md"
         aria-hidden="true"
       />
       {active ? (
         <span
-          className="quant-live-icon-ripple pointer-events-none absolute -inset-1 rounded-full border"
+          className="quant-live-icon-ripple pointer-events-none absolute -inset-1 rounded-md border"
           aria-hidden="true"
         />
       ) : null}
       {live ? (
         <>
           <span
-            className="quant-live-icon-orbit pointer-events-none absolute -inset-0.5 rounded-full"
+            className="quant-live-icon-orbit pointer-events-none absolute -inset-0.5 rounded-md"
             aria-hidden="true"
           />
           <span
-            className="quant-live-icon-spark pointer-events-none absolute -inset-0.5 rounded-full"
+            className="quant-live-icon-spark pointer-events-none absolute -inset-0.5 rounded-md"
             aria-hidden="true"
           />
           <span
-            className="quant-live-icon-spark quant-live-icon-spark-2 pointer-events-none absolute -inset-0.5 rounded-full"
+            className="quant-live-icon-spark quant-live-icon-spark-2 pointer-events-none absolute -inset-0.5 rounded-md"
             aria-hidden="true"
           />
         </>
       ) : null}
       <span
-        className="pointer-events-none absolute inset-0 overflow-hidden rounded-full"
+        className="pointer-events-none absolute inset-0 overflow-hidden rounded-md"
         aria-hidden="true"
       >
         <span className={cn('absolute inset-0 bg-gradient-to-br', t.sheen)} />
@@ -179,12 +179,12 @@ export function LivePulse({ busy = false }: { busy?: boolean }) {
     >
       <span
         className={cn(
-          'quant-live-ping absolute inline-flex h-full w-full rounded-full',
+          'quant-live-ping absolute inline-flex h-2 w-2 rounded-full',
           busy ? 'bg-warning/60' : 'bg-success/60',
         )}
       />
       {!busy ? (
-        <span className="quant-live-ping quant-live-ping-late absolute inline-flex h-full w-full rounded-full bg-success/45" />
+        <span className="quant-live-ping quant-live-ping-late absolute inline-flex h-2 w-2 rounded-full bg-success/45" />
       ) : null}
       <span
         className={cn('relative h-1.5 w-1.5 rounded-full', busy ? 'bg-warning' : 'bg-success')}
@@ -657,7 +657,7 @@ export function InsightsPanel({
               <span
                 key={item.id}
                 className={cn(
-                  'quant-live-bar w-[2px] rounded-full opacity-80',
+                  'quant-live-bar w-0.5 rounded-xs opacity-80',
                   INSIGHT_SIGNAL_BAR[item.level].height,
                   INSIGHT_SIGNAL_BAR[item.level].tone,
                 )}
@@ -677,7 +677,7 @@ export function InsightsPanel({
               <span
                 key={item.key}
                 className={cn(
-                  'inline-flex items-center gap-1 rounded-full border px-1.5 py-px tabular-nums',
+                  'inline-flex items-center gap-1 rounded-md border px-1.5 py-px tabular-nums',
                   item.cls,
                 )}
               >
@@ -1002,7 +1002,7 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
               <span
                 key={item.label}
                 className={cn(
-                  'inline-flex items-center gap-1 rounded-full border px-1.5 py-px tabular-nums',
+                  'inline-flex items-center gap-1 rounded-md border px-1.5 py-px tabular-nums',
                   item.cls,
                 )}
               >
@@ -1503,7 +1503,7 @@ function RealtimeThroughputChart({ series }: { series: LiveConnectivityReport['r
               />
             </svg>
           </span>
-          <span className="relative inline-flex items-center gap-1.5 rounded-full border border-line-container bg-shell-panel/85 px-2 py-0.5 text-size-badge text-muted-foreground">
+          <span className="relative inline-flex items-center gap-1.5 rounded-md border border-line-container bg-shell-panel/85 px-2 py-0.5 text-size-badge text-muted-foreground">
             <LivePulse />
             <span className="font-medium text-foreground">{t('listening')}</span>
             <span className="text-muted-foreground/70">·</span>
@@ -1726,7 +1726,7 @@ export function ConnectivityAnalysisPanel({
         >
           <Info className="h-3.5 w-3.5" />
         </span>
-        <span className="inline-flex items-center gap-1 rounded-full border border-info/20 bg-info/[0.06] px-1.5 py-px text-size-badge text-info-text">
+        <span className="inline-flex items-center gap-1 rounded-md border border-info/20 bg-info/[0.06] px-1.5 py-px text-size-badge text-info-text">
           <LiveSignalMeter />
           <span>{t('realtimeMonitor')}</span>
         </span>
@@ -1765,7 +1765,7 @@ export function ConnectivityAnalysisPanel({
         </span>
         <span
           className={cn(
-            'inline-flex items-center gap-1 rounded-full border px-1.5 py-px text-size-badge',
+            'inline-flex items-center gap-1 rounded-md border px-1.5 py-px text-size-badge',
             silentNow
               ? 'border-warning/30 bg-warning/10 text-warning-text'
               : 'border-line-container bg-muted/30 text-muted-foreground',
@@ -2085,7 +2085,7 @@ export function ConnectivityAnalysisPanel({
         <span className="text-muted-foreground">{t('errCategory')}</span>
         <span
           aria-hidden="true"
-          className="relative flex h-1.5 w-16 shrink-0 items-stretch gap-px overflow-hidden rounded-full bg-muted/60 min-[520px]:w-20"
+          className="relative flex h-1.5 w-16 shrink-0 items-stretch gap-px overflow-hidden rounded-xs bg-muted/60 min-[520px]:w-20"
         >
           {totalErrors > 0
             ? ERROR_KIND_LABEL.filter(({ key }) => s.errorBreakdown[key] > 0).map(({ key }) => (
@@ -2458,7 +2458,7 @@ export function ConnectivityAnalysisPanel({
                                       <div className="mt-1 flex flex-wrap items-center gap-1.5">
                                         <span
                                           aria-hidden="true"
-                                          className="relative flex h-1.5 w-14 shrink-0 items-stretch gap-px overflow-hidden rounded-full bg-muted/60"
+                                          className="relative flex h-1.5 w-14 shrink-0 items-stretch gap-px overflow-hidden rounded-xs bg-muted/60"
                                         >
                                           {ERROR_KIND_LABEL.filter(
                                             ({ key }) => r.errorBreakdown[key] > 0,

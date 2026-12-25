@@ -91,13 +91,13 @@ export function HomePersonas() {
       </div>
 
       <div className="flex flex-wrap items-center justify-center gap-2">
-        <Button variant="outline" size="sm" asChild className="rounded-full">
+        <Button variant="outline" size="sm" asChild>
           <Link href="/all" prefetch={false}>
             {ta('browseAll')}
             <ArrowUpRight className="ml-1 h-3.5 w-3.5" aria-hidden="true" />
           </Link>
         </Button>
-        <Button size="sm" onClick={askAi} className="rounded-full">
+        <Button size="sm" onClick={askAi}>
           <Sparkles className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
           {ta('askAi')}
         </Button>
