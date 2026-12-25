@@ -138,6 +138,14 @@ describe('VoiceStreamClient.sendScreenFrame', () => {
     client.close()
   })
 
+  it('重连后恢复看屏控制帧只在连接 open 时发送，未连接返回 false', async () => {
+    const { client, socket } = await connectedClient()
+    expect(client.startScreenWatch()).toBe(true)
+    expect(socket.jsonFrames().at(-1)).toEqual({ type: 'watch_start' })
+    client.close()
+    expect(client.startScreenWatch()).toBe(false)
+  })
+
   it('拒绝非 PNG/JPEG 帧和超大帧，未连接也不假装发送成功', async () => {
     const { client } = await connectedClient()
     expect(client.sendScreenFrame({ image: 'data:image/webp;base64,AAAA' })).toBe(false)

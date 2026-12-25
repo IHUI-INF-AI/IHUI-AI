@@ -82,6 +82,8 @@ interface RealtimeVoiceApi {
 const TARGET_SAMPLE_RATE = 16000
 const FRAME_SAMPLES = 1600 // 100ms @16k
 const FRAME_BYTES = FRAME_SAMPLES * 2
+/** 语音异常断开自动重连退避(毫秒):最多三次,仍失败才交由用户手动重开 */
+export const VOICE_RECONNECT_DELAYS_MS = [500, 1500, 3000] as const
 
 /**
  * 本地打断阈值(与服务端 `voice_barge_in.py` 的 VOICED_RMS_THRESHOLD 同值)。
@@ -140,7 +142,11 @@ function frameRms(input: Float32Array): number {
 }
 
 export function useRealtimeVoice(
-  options: { onTurnEnd?: (metrics: VoiceTurnMetrics) => void } = {},
+  options: {
+    onTurnEnd?: (metrics: VoiceTurnMetrics) => void
+    /** 测试与特殊宿主可覆盖自动重连退避间隔;不传用默认 500/1500/3000ms */
+    reconnectDelaysMs?: readonly number[]
+  } = {},
 ): RealtimeVoiceApi {
   const [state, setState] = React.useState<RealtimeVoiceState>('idle')
   const [transcript, setTranscript] = React.useState('')
@@ -171,6 +177,15 @@ export function useRealtimeVoice(
   const stoppedRef = React.useRef(false)
   /** 正在等待桌面设置/建连的 start 进行中标记:挡住连点造成的双连接、双麦克风采集与监听泄漏 */
   const startingRef = React.useRef(false)
+  const reconnectTimerRef = React.useRef<number | null>(null)
+  const reconnectAttemptRef = React.useRef(0)
+  /** 用户是否在断线前明确开启了持续看屏;重连成功后据此自动恢复看屏 */
+  const wantScreenWatchRef = React.useRef(false)
+  const startRef = React.useRef<(opts?: { reconnect?: boolean }) => Promise<void>>(async () => {})
+  const reconnectDelaysMs = React.useMemo(() => {
+    const custom = options.reconnectDelaysMs
+    return custom && custom.length > 0 ? custom : VOICE_RECONNECT_DELAYS_MS
+  }, [options.reconnectDelaysMs])
   const volumeRef = React.useRef(0)
   /** 镜像"正在播",给采集回调读(采集回调拿不到最新的 React state 闭包) */
   const speakingRef = React.useRef(false)
@@ -271,8 +286,20 @@ export function useRealtimeVoice(
     playHeadRef.current = 0
   }, [])
 
+  const clearReconnectTimer = React.useCallback(() => {
+    if (reconnectTimerRef.current !== null) {
+      window.clearTimeout(reconnectTimerRef.current)
+      reconnectTimerRef.current = null
+    }
+  }, [])
+
   /** 统一收尾语音会话:本地 stop、服务端 closed 或底层异常断开都走这一份清理,保证可再次 start。 */
-  const cleanupVoiceSession = React.useCallback(() => {
+  const cleanupVoiceSession = React.useCallback((keepReconnectIntent = false) => {
+    if (!keepReconnectIntent) {
+      clearReconnectTimer()
+      reconnectAttemptRef.current = 0
+      wantScreenWatchRef.current = false
+    }
     stoppedRef.current = true
     voiceQuickUnlistenRef.current?.()
     voiceQuickUnlistenRef.current = null
@@ -303,9 +330,32 @@ export function useRealtimeVoice(
     setVolume(0)
     setSpeakingText('')
     setScreenWatch({ enabled: false, focusWindow: '' })
-    setState('idle')
-    void closeDesktopHudVoice()
-  }, [applyMuted, stopAllAudio])
+    if (!keepReconnectIntent) {
+      setState('idle')
+      void closeDesktopHudVoice()
+    }
+  }, [applyMuted, clearReconnectTimer, stopAllAudio])
+
+  /** 异常断开后的有界自动重连:保留用户开启看屏的意图与当前对话文本,退避耗尽才报错。 */
+  const scheduleReconnect = React.useCallback(() => {
+    const attemptIndex = reconnectAttemptRef.current
+    if (attemptIndex >= reconnectDelaysMs.length) {
+      cleanupVoiceSession(false)
+      setErrorText('语音连接已断开，请重新开始语音')
+      setState('error')
+      return
+    }
+    reconnectAttemptRef.current = attemptIndex + 1
+    cleanupVoiceSession(true)
+    setState('connecting')
+    setErrorText(`网络波动，正在重连语音（${attemptIndex + 1}/${reconnectDelaysMs.length}）…`)
+    clearReconnectTimer()
+    const delay = Math.max(0, reconnectDelaysMs[attemptIndex] ?? 0)
+    reconnectTimerRef.current = window.setTimeout(() => {
+      reconnectTimerRef.current = null
+      void startRef.current({ reconnect: true })
+    }, delay)
+  }, [cleanupVoiceSession, clearReconnectTimer, reconnectDelaysMs])
 
   const playNext = React.useCallback(() => {
     const ctx = playCtxRef.current
@@ -374,6 +424,7 @@ export function useRealtimeVoice(
           setState((prev) => (prev === 'listening' ? prev : 'listening'))
           break
         case 'screen_watch':
+          wantScreenWatchRef.current = ev.enabled === true
           setScreenWatch({
             enabled: ev.enabled === true,
             focusWindow: typeof ev.focusWindow === 'string' ? ev.focusWindow : '',
@@ -384,18 +435,18 @@ export function useRealtimeVoice(
           setState('error')
           break
         case 'closed':
-          cleanupVoiceSession()
           if (ev.reason === 'transport') {
-            // 对端异常断开/网络掉线:清理后明确告知用户,不再静默回到待命让人以为还在听。
-            setErrorText('语音连接已断开，请重新开始语音')
-            setState('error')
+            // 对端异常断开/网络掉线:先保留用户意图走有界自动重连;三次都失败才报错让用户手动重开。
+            scheduleReconnect()
+          } else {
+            cleanupVoiceSession()
           }
           break
         default:
           break
       }
     },
-    [cleanupVoiceSession, options, stopAllAudio],
+    [cleanupVoiceSession, options, scheduleReconnect, stopAllAudio],
   )
 
   const sendText = React.useCallback(
@@ -418,17 +469,26 @@ export function useRealtimeVoice(
     [stopAllAudio],
   )
 
-  const start = React.useCallback(async () => {
-    if (clientRef.current || startingRef.current) return
-    startingRef.current = true
-    try {
-      setErrorText('')
-    setTranscript('')
-    setReply('')
-    setScreenWatch({ enabled: false, focusWindow: '' })
-    applyMuted(false)
-    setState('connecting')
-    stoppedRef.current = false
+  const start = React.useCallback(
+    async (opts?: { reconnect?: boolean }) => {
+      const isReconnect = opts?.reconnect === true
+      if (clientRef.current || startingRef.current) return
+      startingRef.current = true
+      try {
+        if (!isReconnect) {
+          clearReconnectTimer()
+          reconnectAttemptRef.current = 0
+          wantScreenWatchRef.current = false
+          setErrorText('')
+          setTranscript('')
+          setReply('')
+          setScreenWatch({ enabled: false, focusWindow: '' })
+          applyMuted(false)
+        } else {
+          setErrorText('')
+        }
+        setState('connecting')
+        stoppedRef.current = false
     watchFrameBusyRef.current = false
     watchDisplayCountRef.current = undefined
     watchNextDisplayRef.current = undefined
@@ -521,13 +581,23 @@ export function useRealtimeVoice(
         ...(customInstructions ? { customInstructions } : {}),
         ...(modelSpeed === 'fastest' ? { modelSpeed } : {}),
       })
+      if (isReconnect && wantScreenWatchRef.current) {
+        // 断线前用户已明确开启持续看屏:新会话建好后用幂等控制帧恢复看屏,无需用户再说一遍。
+        client.startScreenWatch()
+      }
     } catch (e) {
+      if (isReconnect) {
+        // 重连这一次没成功:保留用户意图继续按退避表尝试下一次,不先闪错让用户手动重开。
+        scheduleReconnect()
+        return
+      }
       // 首次建连失败也走统一收尾:解绑 HUD 监听、关闭半开客户端、清空看屏/音频状态,再保留错误提示
       cleanupVoiceSession()
       setErrorText(toFriendlyOr(e, '连接失败'))
       setState('error')
       return
     }
+    reconnectAttemptRef.current = 0
     // 开麦(失败则退回"仅自测"模式,不强行要求权限)
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -611,9 +681,23 @@ export function useRealtimeVoice(
       setState('listening')
     }
   } finally {
-      startingRef.current = false
-    }
-  }, [applyMuted, cleanupVoiceSession, enqueueSamples, ensureCaptureCtx, ensurePlayCtx, handleEvent, playNext, sendText])
+        startingRef.current = false
+      }
+    },
+    [
+      applyMuted,
+      cleanupVoiceSession,
+      clearReconnectTimer,
+      enqueueSamples,
+      ensureCaptureCtx,
+      ensurePlayCtx,
+      handleEvent,
+      playNext,
+      scheduleReconnect,
+      sendText,
+    ],
+  )
+  startRef.current = start
 
   const stop = React.useCallback(() => {
     cleanupVoiceSession()
@@ -761,6 +845,7 @@ export function useRealtimeVoice(
   React.useEffect(() => {
     return () => {
       stoppedRef.current = true
+      clearReconnectTimer()
       voiceQuickUnlistenRef.current?.()
       voiceQuickUnlistenRef.current = null
       voiceMuteUnlistenRef.current?.()

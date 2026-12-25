@@ -2519,6 +2519,67 @@ def test_screen_frame_ws_requires_watch_enabled(monkeypatch) -> None:
         assert ws.receive_json()["type"] == "closed"
 
 
+def test_ws_watch_start_control_restores_watch_without_chat_turn(monkeypatch) -> None:
+    client = _make_ws_client(monkeypatch)
+    created = _capture_watchers(monkeypatch)
+    direct_calls: list[str] = []
+
+    async def fake_screen(_user_id: str) -> str:
+        return "前台窗口：「记事本」（应用：记事本）"
+
+    async def fake_direct(*_args, **_kwargs):
+        direct_calls.append("called")
+        yield "不该产生对话回复。"
+
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_screen)
+    monkeypatch.setattr(voice_stream, "_direct_stream", fake_direct)
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        assert ws.receive_json()["type"] == "ready"
+        ws.send_json({"type": "start"})
+        assert ws.receive_json()["type"] == "started"
+        ws.send_json({"type": "watch_start"})
+        event = ws.receive_json()
+        assert event == {
+            "type": "screen_watch",
+            "enabled": True,
+            "focusWindow": "记事本",
+        }
+        watcher = created[0]
+        assert watcher.enabled and "记事本" in watcher._cache.get()
+        ws.send_json({"type": "close"})
+        assert ws.receive_json() == {
+            "type": "screen_watch",
+            "enabled": False,
+            "focusWindow": "",
+        }
+        assert ws.receive_json()["type"] == "closed"
+    assert not watcher.enabled
+    assert direct_calls == []
+
+
+def test_ws_watch_start_when_unreadable_reports_disabled(monkeypatch) -> None:
+    client = _make_ws_client(monkeypatch)
+    created = _capture_watchers(monkeypatch)
+
+    async def empty_screen(_user_id: str) -> str:
+        return ""
+
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", empty_screen)
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        assert ws.receive_json()["type"] == "ready"
+        ws.send_json({"type": "start"})
+        assert ws.receive_json()["type"] == "started"
+        ws.send_json({"type": "watch_start"})
+        assert ws.receive_json() == {
+            "type": "screen_watch",
+            "enabled": False,
+            "focusWindow": "",
+        }
+        assert not created[0].enabled
+        ws.send_json({"type": "close"})
+        assert ws.receive_json()["type"] == "closed"
+
+
 def test_ws_screen_frame_visual_summary_enters_next_turn_context(monkeypatch) -> None:
     from app.services import mcp_server
 
