@@ -274,8 +274,9 @@ describe('Admin Stats 三聚合端点(dashboard/revenue/users)', () => {
       ['edu_refunds'],
       ['orders'],
     ])
-    // 营收/时间窗查询(0,1,2,4)与退款(5)/趋势(6)都带过滤;订单总数(3)无过滤
-    expect([0, 1, 2, 4, 5, 6].map((i) => selectRecords[i]!.hasWhere)).toEqual([
+    // 全部订单查询都带状态/时间窗与内部账号排除过滤
+    expect([0, 1, 2, 3, 4, 5, 6].map((i) => selectRecords[i]!.hasWhere)).toEqual([
+      true,
       true,
       true,
       true,
@@ -283,7 +284,6 @@ describe('Admin Stats 三聚合端点(dashboard/revenue/users)', () => {
       true,
       true,
     ])
-    expect(selectRecords[3]!.hasWhere).toBe(false)
     expect(selectRecords[6]!.groupByCount).toBe(1)
   })
 
@@ -370,8 +370,10 @@ describe('Admin Stats 三聚合端点(dashboard/revenue/users)', () => {
     expect(tableSeq[9]).toEqual(['users'])
     expect(tableSeq[10]).toEqual(['visit_logs', 'users'])
     expect(tableSeq[11]).toEqual(['users'])
-    // 新增/活跃/增长查询(1-5,7)都带时间过滤;总数(0)与按角色分布(6)无过滤
-    expect([1, 2, 3, 4, 5, 7].map((i) => selectRecords[i]!.hasWhere)).toEqual([
+    // 全部用户/活跃/留存查询均带内部账号排除过滤(总数/按角色不再裸露全量)
+    expect([0, 1, 2, 3, 4, 5, 6, 7].map((i) => selectRecords[i]!.hasWhere)).toEqual([
+      true,
+      true,
       true,
       true,
       true,
@@ -379,8 +381,6 @@ describe('Admin Stats 三聚合端点(dashboard/revenue/users)', () => {
       true,
       true,
     ])
-    expect(selectRecords[0]!.hasWhere).toBe(false)
-    expect(selectRecords[6]!.hasWhere).toBe(false)
     // 增长趋势按天分组
     expect(selectRecords[7]!.groupByCount).toBe(1)
   })
