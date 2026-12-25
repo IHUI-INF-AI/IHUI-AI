@@ -1109,6 +1109,13 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **测试**:新增 `test_live_screen_frame_context_foreground_unavailable_blocks_late_frames`:先正常生成摘要→置为不可读后旧摘要立刻清空且晚到帧被静默拒绝(统计不增、视觉模型未收到该帧)→恢复可读后新帧重新生成摘要。扩展现有 WS 用例 `test_ws_screen_frame_summary_cleared_when_foreground_unreadable_after_privacy`:隐私屏蔽期间发送晚到帧 `BBBB` 后下一轮语音上下文仍无“连续看屏最新画面”或旧摘要且视觉调用序列不含 `BBBB`;前台恢复可读后再送 `CCCC` 才进入下一轮上下文(视觉调用序列恰为 `AAAA`、`CCCC`)。隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_desktop_actions.py` → **81 passed, 1 warning**,3 个相关 Python 文件 `py_compile` 通过。
 - **边界(如实说明)**:仍只在服务端能感知前台窗口为空(隐私屏蔽/读取失败)时触发门控;不改变桌面端 `screenshot_screen` 自身隐私规则,未做真实密码管理器窗口桌面端 E2E(单测用 `read_screen_context` 返回空模拟);仍是 2.5 秒变化帧采样而非逐帧视频流;无界面变更、无新截图。
 
+### 9.01 官方 Skydive 对齐第五十批:停止看屏再重新开始时清掉上一轮画面摘要(平台独占:ai-service)
+
+- **真实缺陷**:同一语音会话里用户说“别看了”停掉持续看屏后,`ScreenWatcher.stop()` 只清了前台文字缓存,`LiveScreenFrameContext` 里上一轮的截图摘要仍保留;随后再说“开始看屏”时,在新一轮第一帧变化画面到达并被分析之前,下一轮语音的“连续看屏最新画面”会直接复用上一次看屏留下的旧摘要,既不是当前画面,也可能在停止看屏后继续残留旧屏幕内容。
+- **实现**:`voice_stream._sync_screen_watch_state()` 在持续看屏关闭(`enabled=False`)时调用既有的 `live_screen.clear()`(清空最新图、摘要、帧序号、失败/重试与待分析集合,并作废在途旧帧结果),再解除前台门控;开启时仍按 `set_foreground_available(bool(focus_window))` 做隐私与可读性门控。复用既有 `clear()` 与 `set_foreground_available()` 单一实现,未新增字段、协议、工具或第二套清理逻辑。
+- **测试**:新增 `test_ws_screen_frame_summary_cleared_when_watch_stops_and_restarts`:先开启看屏并上送 `AAAA` 生成“上一轮看屏的旧画面摘要”→ 说“别看了”停止 → 同一连接再说“开始看屏” → 在新帧到达前提问,上下文仍保留当前前台窗口文字但不含“连续看屏最新画面”和上一轮旧摘要 → 上送 `CCCC` 后才生成“重新开始看屏后的新画面”并进入上下文(视觉调用序列恰为 `AAAA`、`CCCC`)。隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_desktop_actions.py` → **82 passed, 1 warning**,2 个相关 Python 文件 `py_compile` 通过。
+- **边界(如实说明)**:只清理停止后残留的上一轮视觉画面摘要,不改变“必须显式说开始看屏才会看屏”的产品约束,也不做自动后台看屏;单测视觉模型为模拟返回,未做真实视觉模型实时 E2E;无界面变更、无新截图。
+
 ## 9. 验证
 
 ```powershell
