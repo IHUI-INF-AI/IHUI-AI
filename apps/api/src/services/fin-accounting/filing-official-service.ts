@@ -36,7 +36,7 @@ import {
 } from '../official-channel/step-runner.js'
 import { resolveOfficialPreflightSteps } from '../official-channel/preflight-steps.js'
 import { loadOfficialScript, saveOfficialScript } from '../social-insurance-official-job.js'
-import { autoCheckBriefOf } from './filing-automation-service.js'
+import { autoCheckReturn } from './filing-return-auto-check.js'
 import { readReconcile } from './filing-reconcile-service.js'
 import { getReturn } from './filing-return-service.js'
 
@@ -147,6 +147,23 @@ export function isUncertainOfficialRun(
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return false
   const run = raw as Record<string, unknown>
   return run['ok'] === false && run['committed'] === true
+}
+
+/** 用申报任务当前金额实时复核申报表，避免任务改数后仍使用旧表里的复核结论 */
+export function isReturnAutoCheckOkForCurrentTask(
+  row: Pick<FilingOfficialVarsRow, 'formCode' | 'taxType' | 'period' | 'taxableBase' | 'taxAmount' | 'payload'>,
+  task: { taxableBase: string | null; taxAmount: string | null } | null | undefined,
+): boolean {
+  if (!task) return false
+  return autoCheckReturn({
+    formCode: row.formCode,
+    taxType: row.taxType,
+    period: row.period,
+    taxableBase: row.taxableBase,
+    taxAmount: row.taxAmount,
+    payload: row.payload,
+    task: { taxableBase: task.taxableBase, taxAmount: task.taxAmount },
+  }).ok
 }
 
 /** 自动报送前硬闸门:复核通过、预填一致、脚本已校准且有提交动作 */
@@ -969,10 +986,14 @@ export async function runFilingReturnOfficial(
     )
   }
   const row = await getReturn(returnId)
+  const [task] = await db
+    .select({ taxableBase: finFilingTask.taxableBase, taxAmount: finFilingTask.taxAmount })
+    .from(finFilingTask)
+    .where(eq(finFilingTask.id, row.taskId))
   const script = await loadFilingOfficialScript(row.taxType)
   const readiness = evaluateFilingOfficialReadiness({
     status: row.status,
-    autoCheckOk: autoCheckBriefOf(row.payload)?.ok === true,
+    autoCheckOk: isReturnAutoCheckOkForCurrentTask(row, task),
     reconcileOk: readReconcile(row.payload)?.ok === true,
     calibrated: script.calibrated,
     steps: script.steps,
@@ -1140,13 +1161,26 @@ export async function runFilingOfficialBatch(input: {
     const loaded = await loadFilingOfficialScript(row.taxType)
     scripts.set(row.taxType, { calibrated: loaded.calibrated, steps: loaded.steps })
   }
+  const taskIds = [...new Set(rows.map((row) => row.taskId))]
+  const taskRows =
+    taskIds.length === 0
+      ? []
+      : await db
+          .select({
+            id: finFilingTask.id,
+            taxableBase: finFilingTask.taxableBase,
+            taxAmount: finFilingTask.taxAmount,
+          })
+          .from(finFilingTask)
+          .where(inArray(finFilingTask.id, taskIds))
+  const taskById = new Map(taskRows.map((task) => [task.id, task]))
   const plan = planOfficialBatch(
     rows.map((row) => ({
       id: row.id,
       formName: row.formName,
       taxType: row.taxType,
       status: row.status,
-      autoCheckOk: autoCheckBriefOf(row.payload)?.ok === true,
+      autoCheckOk: isReturnAutoCheckOkForCurrentTask(row, taskById.get(row.taskId)),
       reconcileOk: readReconcile(row.payload)?.ok ?? null,
       uncertainPriorRun: isUncertainOfficialRun(row.payload),
     })),
