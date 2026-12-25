@@ -1151,6 +1151,13 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **测试**:新增 `test_live_screen_frame_context_analyzes_displays_concurrently`:第 1 块屏视觉调用挂起不返回时,第 2 块屏新帧先完成并产出摘要“第2块屏：快屏”,放行第 1 块屏后合并为“第1块屏：慢屏；第2块屏：快屏”、统计 `(2,2)`;原有旧帧补位用例增加断言“同屏旧帧未返回前不启动第二个视觉调用”,证明同屏仍严格串行。隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_desktop_actions.py` → **86 passed, 1 warning**,2 个相关 Python 文件 `py_compile` 通过。
 - **边界(如实说明)**:多屏并发只在单测用事件屏障验证,本机仅 1 块活动显示器未做双屏实时 E2E;同一屏仍是每 2.5 秒变化帧采样 + 串行最新帧分析,不是逐帧视频流;屏幕高速变化时单屏摘要仍可能滞后;无界面变更、无新截图。
 
+### 9.07 官方 Skydive 对齐第五十六批:同屏有界并发多帧看图(平台独占:ai-service)
+
+- **真实缺陷**:上一批只让不同显示器并行,同一块屏仍严格一帧看完再开下一帧;高速变化画面下若单次视觉耗时 10~30 秒,新帧只能干等,吞吐只有 1 帧/耗时。这离“并发多帧理解”仍差一步。
+- **实现**:`LiveScreenFrameContext` 在途表改为每屏任务集合,常数 `LIVE_SCREEN_MAX_ANALYSIS_PER_DISPLAY = 2`:同一块屏最多两帧并发看图,第三帧排队等待空位,不无限刷视觉模型;旧帧完成时仅在更新帧仍在排队/在途且自身摘要更新时才临时补位,若更新帧已成功发布或失败清空则旧帧结果绝不倒写/复活过期画面(`_generations` 单调守卫 + `newer_active` 检查);`clear()`、显示器裁减、`close()` 取消该屏全部在途任务。复用现有 epoch 隐私门控、重试退避与多屏并发调度,未新增协议字段。
+- **测试**:更新旧帧补位用例为“同屏两帧并发看图,旧帧先完成先补位、新帧完成后覆盖为最终摘要”;新增 `test_live_screen_frame_context_bounds_concurrency_and_keeps_summary_monotonic`:同一屏连送 AAA0/BBB0/CCC0 时前两帧同时在看图、第三帧排队;BBB0 先完成发布“画面BBB0”,旧帧 AAA0 后完成不倒写;空位释放后 CCC0 完成发布“画面CCC0”,统计 `(3,2)`。隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_desktop_actions.py` → **87 passed, 1 warning**,2 个相关 Python 文件 `py_compile` 通过。
+- **边界(如实说明)**:同屏并发上限 2 是本机有界并发,不是官方那种逐帧视频流;帧仍由桌面壳每 2.5 秒变化门控上送,高速变化时最新摘要仍可能滞后;单测为事件屏障模拟视觉时延,未做真实视觉模型时延/高速画面 E2E;无界面变更、无新截图。
+
 ## 9. 验证
 
 ```powershell

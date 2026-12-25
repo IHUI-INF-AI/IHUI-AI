@@ -2270,15 +2270,16 @@ def test_live_screen_frame_context_publishes_completed_frame_while_newer_pending
         ctx = voice_desktop_actions.LiveScreenFrameContext(_USER)
         await ctx.submit("data:image/png;base64,AAA0", 0)
         await asyncio.wait_for(first_entered.wait(), timeout=1.0)
-        # 第一帧还在看图时,同一块屏又来了更新的一帧;旧帧完成时先补位,避免持续变化下摘要永远空白,
-        # 随后继续分析更新帧并把它作为最终摘要。
+        # 第一帧还在看图时同一块屏来了更新的一帧:有界并发让新帧立刻开始看图,
+        # 旧帧先完成时先补位旧摘要,新帧完成后以新摘要为准。
         await ctx.submit("data:image/png;base64,BBB0", 0)
-        await asyncio.sleep(0.05)
-        # 同一块屏仍保持串行:旧帧没返回前不会同时再开第二个同类视觉调用。
-        assert not second_entered.is_set()
-        assert analyzed_tags == ["AAA0"]
-        release_first.set()
         await asyncio.wait_for(second_entered.wait(), timeout=1.0)
+        assert analyzed_tags == ["AAA0", "BBB0"]
+        release_first.set()
+        for _ in range(100):
+            if ctx.summary():
+                break
+            await asyncio.sleep(0.01)
         interim_summary = ctx.summary()
         interim_stats = ctx.stats
         release_second.set()
@@ -2297,6 +2298,62 @@ def test_live_screen_frame_context_publishes_completed_frame_while_newer_pending
     assert interim_stats == (2, 1)
     assert final_summary == "新画面"
     assert final_stats == (2, 2)
+
+
+def test_live_screen_frame_context_bounds_concurrency_and_keeps_summary_monotonic(
+    monkeypatch,
+) -> None:
+    from app.services import mcp_server
+
+    entered: list[str] = []
+    started: dict[str, asyncio.Event] = {}
+    release: dict[str, asyncio.Event] = {}
+
+    def event_for(bucket: dict[str, asyncio.Event], tag: str) -> asyncio.Event:
+        return bucket.setdefault(tag, asyncio.Event())
+
+    async def fake_vision(arguments: dict) -> dict:
+        tag = str(arguments.get("image_url", ""))[-4:]
+        entered.append(tag)
+        event_for(started, tag).set()
+        await event_for(release, tag).wait()
+        return {"ok": True, "analysis": f"画面{tag}"}
+
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+
+    async def wait_summary(ctx, expected: str) -> None:
+        for _ in range(100):
+            if ctx.summary() == expected:
+                return
+            await asyncio.sleep(0.01)
+        raise AssertionError(f"摘要未等到 {expected!r},当前为 {ctx.summary()!r}")
+
+    async def run() -> tuple[list[str], str, tuple[int, int]]:
+        ctx = voice_desktop_actions.LiveScreenFrameContext(_USER)
+        await ctx.submit("data:image/png;base64,AAA0", 0)
+        await asyncio.wait_for(event_for(started, "AAA0").wait(), timeout=1.0)
+        await ctx.submit("data:image/png;base64,BBB0", 0)
+        await asyncio.wait_for(event_for(started, "BBB0").wait(), timeout=1.0)
+        # 同一块屏最多两帧在途:第三帧先排队,不无限并发刷视觉模型。
+        await ctx.submit("data:image/png;base64,CCC0", 0)
+        await asyncio.sleep(0.05)
+        before_release = list(entered)
+        event_for(release, "BBB0").set()
+        await wait_summary(ctx, "画面BBB0")
+        event_for(release, "AAA0").set()
+        await asyncio.sleep(0.05)
+        after_stale = ctx.summary()
+        await asyncio.wait_for(event_for(started, "CCC0").wait(), timeout=1.0)
+        event_for(release, "CCC0").set()
+        await wait_summary(ctx, "画面CCC0")
+        stats = ctx.stats
+        await ctx.close()
+        return before_release, after_stale, stats
+
+    before_release, after_stale, stats = asyncio.run(run())
+    assert before_release == ["AAA0", "BBB0"]
+    assert after_stale == "画面BBB0"
+    assert stats == (3, 2)
 
 
 def test_live_screen_frame_context_clears_old_summary_when_latest_frame_fails(
