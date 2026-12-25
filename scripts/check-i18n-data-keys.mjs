@@ -147,6 +147,23 @@ if (argv.includes('--self-test')) {
   const ok12 =
     extractKeyRefs("export const CHART = { valueKey: 'items' }\n", { orphanDataKeys: true }).refs
       .length === 0
+  // 同名翻译器多组件档(2026-12-25 实测):同一文件两个组件各自 const t = useTranslations('a'/'b'),
+  // 字面量必须按调用位置归属到各自的命名空间,不能用后一个声明覆盖前一个造成整段误红。
+  const multiNs = extractLiteralRefs(
+    "export function A() { const t = useTranslations('nsA'); return t('onlyA') }\n" +
+      "export function B() { const t = useTranslations('nsB'); return t('onlyB') }\n",
+  )
+  const ok13 =
+    multiNs.length === 2 &&
+    multiNs.find((x) => x.key === 'onlyA')?.ns === 'nsA' &&
+    multiNs.find((x) => x.key === 'onlyB')?.ns === 'nsB'
+  // 形参遮蔽档:辅助函数 `function helper(t: Translate)` 拿的是调用方传入的翻译器,
+  // 文件里其它组件的 useTranslations 声明不得套到它头上造成误报。
+  const helperShadow = extractLiteralRefs(
+    "export function A() { const t = useTranslations('nsA'); return t('aKey') }\n" +
+      'function helper(n: number, t: Translate) { return t("helperKey") }\n',
+  )
+  const ok14 = helperShadow.length === 1 && helperShadow[0].key === 'aKey'
   const cases = [
     ['字段提取', ok1],
     ['全局缺失档', ok2],
@@ -160,13 +177,14 @@ if (argv.includes('--self-test')) {
     ['常量映射表档', ok10],
     ['valueKey 完整路径档', ok11],
     ['valueKey 技术字段不误收', ok12],
+    ['同名翻译器多组件档', ok13],
+    ['形参遮蔽不误报档', ok14],
   ]
   for (const [name, ok] of cases) {
     console.log(`${ok ? '✓' : '✗'} ${name}`)
   }
   process.exit(cases.every(([, ok]) => ok) ? 0 : 1)
 }
-
 
 /** shared + web 合并的消息集(与 apps/web/src/providers/i18n-provider.tsx 的取数口径同源) */
 function loadMessages(locale) {
@@ -225,8 +243,7 @@ if (!allFiles.length) {
 
 /** 暂存区改动文件(仅源码)；只改语言包时按全量数据键重扫，防止删词漏判 */
 const stagedRaw = isStaged ? stagedFilesOf(REPO_ROOT) : null
-const toRel = (f) =>
-  (path.isAbsolute(f) ? path.relative(REPO_ROOT, f) : f).replace(/\\/g, '/')
+const toRel = (f) => (path.isAbsolute(f) ? path.relative(REPO_ROOT, f) : f).replace(/\\/g, '/')
 const messagesChanged = Boolean(
   stagedRaw?.some((f) => toRel(f).startsWith('packages/i18n/messages/')),
 )
@@ -248,7 +265,9 @@ function verdictsByLocale(r, extra) {
   return bad
 }
 function kindOf(bad, fallback) {
-  return bad.some((x) => x.verdict === 'missing-global') ? 'missing-global' : bad[0]?.verdict ?? fallback
+  return bad.some((x) => x.verdict === 'missing-global')
+    ? 'missing-global'
+    : (bad[0]?.verdict ?? fallback)
 }
 function missingLocalesOf(bad) {
   return bad.map((x) => x.locale).join(',')

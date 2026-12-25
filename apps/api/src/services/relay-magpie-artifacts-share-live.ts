@@ -352,7 +352,7 @@ async function resolveShareReadsTarget(
   }
 }
 
-/** 分享页 window.claude 配置：只暴露 db / room，user 恒由运行时提供且按访客身份返回非 owner。 */
+/** 分享页 window.claude 配置：按制品声明暴露 db / room 等能力，并始终带 user 的 profile 作用域供 user.search 搜索可见用户。 */
 export async function sharedPageRuntimeConfig(
   share: ArtifactShareRecord,
   meta: ArtifactMeta,
@@ -365,7 +365,7 @@ export async function sharedPageRuntimeConfig(
   const asked = share.requests.find((r) => r.visitor === visitorId)
   const owner = shareVisitorIsOwner(share, visitorId)
   const role = shareWriterRole(share, inviteToken, visitorId)
-  const caps: Record<string, unknown> = {}
+  const caps: Record<string, unknown> = { user: { scopes: ['profile'] } }
   if (declared.db) caps.db = declared.db
   if (declared.room) caps.room = declared.room
   if (declared.endpoints) caps.endpoints = declared.endpoints
@@ -879,6 +879,89 @@ export async function serveShareReadsEvents(
     raw.on('error', cleanup)
   } catch (e) {
     apiError(reply, e)
+  }
+}
+
+export interface ShareSearchUser {
+  id: string
+  name: string
+  guest: boolean
+}
+
+const SHARE_SEARCH_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+/**
+ * 分享页用户搜索（对标上游 `user.search(query,{familiar})`）：只返回店主、调用者本人，
+ * 以及调用者是店主或已授权访客时 ACL 内已获授权的访客；不返回仅申请未批准的人，
+ * 也不返回仅按邮箱邀请的地址本身。自托管没有全网用户目录，familiar 仅作协议字段接收。
+ */
+export function searchShareUsers(
+  share: ArtifactShareRecord,
+  visitorId: string,
+  queryInput: string,
+): { users: ShareSearchUser[] } {
+  const raw = typeof queryInput === 'string' ? queryInput : ''
+  if (Array.from(raw).length > 100) return { users: [] }
+  const q = raw.trim().toLowerCase()
+  const owner = shareVisitorIsOwner(share, visitorId)
+  const asked = share.requests.find((r) => r.visitor === visitorId)
+  const callerId = shareRuntimeViewerId(share, visitorId)
+  const directEntry = share.acl.find((entry) => entry.subject === visitorId)
+  const entryName = (label: string | undefined, subject: string): string => {
+    const name = String(label ?? '').trim()
+    if (!name || name === subject || SHARE_SEARCH_EMAIL_RE.test(name)) return ''
+    return name
+  }
+  const callerName = owner
+    ? 'Owner'
+    : (asked?.name ?? '').trim() || entryName(directEntry?.label, visitorId)
+  const seen = new Set<string>()
+  const users: ShareSearchUser[] = []
+  const add = (id: string, name: string, guest: boolean): void => {
+    if (!id || seen.has(id)) return
+    if (q && !id.toLowerCase().includes(q) && !name.toLowerCase().includes(q)) return
+    seen.add(id)
+    users.push({ id, name, guest })
+  }
+  add('owner', 'Owner', false)
+  add(callerId, callerName, !owner && !share.visitorEmails?.[visitorId])
+  if (owner || shareAclRole(share, visitorId) !== null) {
+    for (const entry of share.acl) {
+      const subject = String(entry.subject ?? '')
+      const label = String(entry.label ?? '')
+      if (SHARE_SEARCH_EMAIL_RE.test(subject) || SHARE_SEARCH_EMAIL_RE.test(label)) continue
+      if (!VISITOR_RE.test(subject)) continue
+      add(
+        shareRuntimeViewerId(share, subject),
+        entryName(label, subject),
+        !share.visitorEmails?.[subject],
+      )
+    }
+  }
+  return { users }
+}
+
+/** 分享页 `user.search` 的 HTTP 入口：`POST /api/shares/:shareId/rt/search`。 */
+export async function handleShareSearchPost(
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<unknown> {
+  try {
+    const shareId = String((request.params as { shareId?: string }).shareId ?? '')
+    const body = parseBody(request)
+    const visitorId = await verifyShareRuntimeToken(shareId, strField(body.t))
+    if (!visitorId) throw new ArtifactRuntimeError('not_granted', 'invalid visitor token', 403)
+    const share = await resolveSharedArtifact(shareId)
+    if (!share) throw new ArtifactRuntimeError('revoked', 'this shared artifact is gone', 404)
+    assertLiveShareAccess(share, request, visitorId)
+    const out = searchShareUsers(share, visitorId, typeof body.query === 'string' ? body.query : '')
+    return reply
+      .header('Content-Type', 'application/json; charset=utf-8')
+      .header('Cache-Control', 'no-store')
+      .header('X-Content-Type-Options', 'nosniff')
+      .send(JSON.stringify(out))
+  } catch (e) {
+    return apiError(reply, e)
   }
 }
 

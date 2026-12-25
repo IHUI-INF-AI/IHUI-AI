@@ -806,7 +806,7 @@ export function AdminConsoleScreen() {
 
             <View style={[styles.card, card]}>
               <Text style={{ color: tk.text.primary, fontSize: rnType.bodySm.size }}>
-                热门页面 Top 5
+                {t('admin.adminDataMonitor.hotPagesTop5')}
               </Text>
               {(mobileStats?.topPages ?? []).length === 0 ? (
                 <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>

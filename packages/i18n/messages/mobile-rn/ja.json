@@ -2806,6 +2806,8 @@
     "totalEvents": "イベント総数",
     "totalTokens": "総トークン",
     "totalCost": "総コスト"
+,
+    "recent": "最近表示したもの"
   },
   "modelsEval": {
     "title": "モデル評価"
@@ -5654,6 +5656,10 @@
     "markAllRead": "すべて既読"
   },
   "ai": {
+    "messageVersion": {
+      "history": "履歴",
+      "regenerateFailed": "再生成に失敗しました"
+    },
     "pane": {
       "businessForms": {
         "ariaLabel": "業務フォームカード",

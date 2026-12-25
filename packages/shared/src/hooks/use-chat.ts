@@ -146,6 +146,10 @@ export interface ChatMessage {
    *  permissionMode 等随历史接口原样下发;客户端自报不采信 —— 缺失 = 老消息/未绑定
    *  工作区,安静降级,不得据此编造 default)。 */
   metadata?: Record<string, unknown>
+  /** 版本族坐标：所属族根消息 id（服务端盖章下发；未开族的消息缺省） */
+  parentMessageId?: string | null
+  /** 版本族序号：0 为族根，重新生成按递增序号入族（服务端盖章下发） */
+  siblingIndex?: number | null
 }
 
 /**

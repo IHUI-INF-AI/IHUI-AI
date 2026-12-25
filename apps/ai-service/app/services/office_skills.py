@@ -1106,6 +1106,7 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
     from copy import copy
 
     from openpyxl import load_workbook
+    from openpyxl.cell.cell import MergedCell
     from openpyxl.styles import Alignment, Border, Color, Font, PatternFill, Side
     from openpyxl.utils import column_index_from_string, get_column_letter
 
@@ -1315,6 +1316,158 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     if fmt:
                         cell.number_format = fmt
             cells_changed += height * width
+        elif op == "clear_range":
+            ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
+            if err:
+                return err
+            r1, c1, r2, c2, err = parse_range(raw_op.get("range"), op_index)
+            if err:
+                return err
+            height, width = r2 - r1 + 1, c2 - c1 + 1
+            if height * width > max_range_cells:
+                return _error(
+                    tool, "TOO_MANY_CELLS", f"operations[{op_index}] 的 range 超过 {max_range_cells} 个单元格", operation=op_index
+                )
+            mode = _as_text(raw_op.get("mode") or "contents").strip().lower()
+            if mode not in {"contents", "all"}:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 mode 仅支持 contents/all", operation=op_index
+                )
+            for r in range(r1, r2 + 1):
+                for c in range(c1, c2 + 1):
+                    cell = ws.cell(row=r, column=c)
+                    if isinstance(cell, MergedCell):
+                        continue
+                    cell.value = None
+                    if mode == "all":
+                        cell.font = Font()
+                        cell.fill = PatternFill(fill_type=None)
+                        cell.border = Border()
+                        cell.alignment = Alignment()
+                        cell.number_format = "General"
+            cells_changed += height * width
+        elif op in {"fill_range", "fill_series"}:
+            ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
+            if err:
+                return err
+            r1, c1, r2, c2, err = parse_range(raw_op.get("range"), op_index)
+            if err:
+                return err
+            if r1 != r2 and c1 != c2:
+                return _error(
+                    tool,
+                    "INVALID_RANGE",
+                    f"operations[{op_index}] 的 range 仅支持单行或单列",
+                    operation=op_index,
+                )
+            if r1 == r2 and c1 == c2:
+                return _error(
+                    tool, "INVALID_RANGE", f"operations[{op_index}] 的 range 至少包含两个单元格", operation=op_index
+                )
+            target_cells = [
+                ws.cell(row=r, column=c)
+                for r in range(r1, r2 + 1)
+                for c in range(c1, c2 + 1)
+                if not isinstance(ws.cell(row=r, column=c), MergedCell)
+            ]
+            if len(target_cells) < 2:
+                return _error(
+                    tool, "INVALID_RANGE", f"operations[{op_index}] 的可填充单元格不足两个", operation=op_index
+                )
+            if op == "fill_range":
+                from openpyxl.formula.translate import Translator
+
+                raw_source = raw_op.get("source")
+                if raw_source is None or not _as_text(raw_source).strip():
+                    source_cell = target_cells[0]
+                else:
+                    sr, sc, err = parse_cell(raw_source, op_index)
+                    if err:
+                        return err
+                    source_cell = ws.cell(row=sr, column=sc)
+                source_value = source_cell.value
+                if source_value is None:
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 source 单元格没有值", operation=op_index
+                    )
+                source_coord = source_cell.coordinate
+                source_format = source_cell.number_format
+                translated: list[Any] = []
+                for cell in target_cells:
+                    if isinstance(source_value, str) and source_value.startswith("="):
+                        try:
+                            new_value = Translator(source_value, origin=source_coord).translate_formula(
+                                cell.coordinate
+                            )
+                        except Exception as exc:  # noqa: BLE001
+                            return _error(
+                                tool,
+                                "INVALID_INPUT",
+                                f"operations[{op_index}] 的公式无法平移: {exc}",
+                                operation=op_index,
+                            )
+                    else:
+                        new_value = source_value
+                    translated.append(new_value)
+                for cell, new_value in zip(target_cells, translated):
+                    cell.value = new_value
+                    if source_format:
+                        cell.number_format = source_format
+            else:
+                raw_start = raw_op.get("start")
+                if raw_start is None:
+                    first_value = target_cells[0].value
+                    if isinstance(first_value, bool) or not isinstance(first_value, (int, float)):
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 缺少数字 start（或先在首个单元格填起始值）",
+                            operation=op_index,
+                        )
+                    start = float(first_value)
+                else:
+                    if isinstance(raw_start, bool):
+                        return _error(
+                            tool, "INVALID_INPUT", f"operations[{op_index}] 的 start 必须是数字", operation=op_index
+                        )
+                    try:
+                        start = float(raw_start)
+                    except (TypeError, ValueError):
+                        return _error(
+                            tool, "INVALID_INPUT", f"operations[{op_index}] 的 start 必须是数字", operation=op_index
+                        )
+                if start != start or start in (float("inf"), float("-inf")):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 start 必须是有效数字", operation=op_index
+                    )
+                raw_step = raw_op.get("step")
+                if raw_step is None:
+                    step = 1.0
+                else:
+                    if isinstance(raw_step, bool):
+                        return _error(
+                            tool, "INVALID_INPUT", f"operations[{op_index}] 的 step 必须是数字", operation=op_index
+                        )
+                    try:
+                        step = float(raw_step)
+                    except (TypeError, ValueError):
+                        return _error(
+                            tool, "INVALID_INPUT", f"operations[{op_index}] 的 step 必须是数字", operation=op_index
+                        )
+                    if step != step or step in (float("inf"), float("-inf")):
+                        return _error(
+                            tool, "INVALID_INPUT", f"operations[{op_index}] 的 step 必须是有效数字", operation=op_index
+                        )
+                if step == 0:
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 step 不能为 0", operation=op_index
+                    )
+                for idx, cell in enumerate(target_cells):
+                    value = start + step * idx
+                    if value.is_integer():
+                        value = int(value)
+                    cell.value = value
+            cells_changed += len(target_cells)
         elif op in {"insert_rows", "delete_rows"}:
             ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
             if err:
@@ -1753,6 +1906,33 @@ def _set_run_font(run: Any, name: str, size: float | None = None, bold: bool | N
         run.font.color.rgb = RGBColor.from_string(color.replace("#", "").upper())
 
 
+def _apply_word_table_style(table: Any, headers: list[Any], rows: list[list[Any]]) -> None:
+    """统一 Word 表格样式：网格边框、表头底纹与字体。"""
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+
+    table.style = "Table Grid"
+    cols = len(table.columns)
+    if headers:
+        for col, value in enumerate(headers[:cols]):
+            cell = table.cell(0, col)
+            cell.text = _as_text(value)
+            shading = OxmlElement("w:shd")
+            shading.set(qn("w:fill"), "D9E2F3")
+            cell._tc.get_or_add_tcPr().append(shading)
+            for run in cell.paragraphs[0].runs:
+                _set_run_font(run, "微软雅黑", 9.5, True)
+    start = 1 if headers else 0
+    for r_off, row in enumerate(rows, start=start):
+        if not isinstance(row, list):
+            continue
+        for c_off, value in enumerate(row[:cols]):
+            cell = table.cell(r_off, c_off)
+            cell.text = _as_text(value)
+            for run in cell.paragraphs[0].runs:
+                _set_run_font(run, "微软雅黑", 9.5)
+
+
 def _word_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
     from docx import Document
 
@@ -1871,6 +2051,7 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         return _error(tool, "READ_FAILED", f"Word 读取失败: {exc}")
 
     applied = 0
+    replaced_total = 0
     for op_index, raw_op in enumerate(raw_operations):
         if not isinstance(raw_op, dict):
             return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 不是对象")
@@ -1911,6 +2092,68 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     paragraphs[0].insert_paragraph_before(text, style=style)
                 else:
                     paragraphs[index].insert_paragraph_before(text, style=style)
+        elif op == "replace_text":
+            find = _as_text(raw_op.get("find"))
+            if not find:
+                return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 缺少 find", operation=op_index)
+            replacement = _as_text(raw_op.get("replace")) if raw_op.get("replace") is not None else ""
+            scope = _as_text(raw_op.get("scope") or "all").strip().lower()
+            if scope not in {"all", "body", "tables"}:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 scope 仅支持 all/body/tables", operation=op_index
+                )
+            replaced_count = 0
+
+            def replace_in_paragraph(para: Any) -> None:
+                nonlocal replaced_count
+                text = para.text
+                if find not in text:
+                    return
+                replaced_count += text.count(find)
+                _set_word_paragraph_text(para, text.replace(find, replacement))
+
+            if scope in {"all", "body"}:
+                for para in doc.paragraphs:
+                    replace_in_paragraph(para)
+            if scope in {"all", "tables"}:
+                seen: set[Any] = set()
+                for table in doc.tables:
+                    for row in table.rows:
+                        for cell in row.cells:
+                            for para in cell.paragraphs:
+                                key = para._p
+                                if key in seen:
+                                    continue
+                                seen.add(key)
+                                replace_in_paragraph(para)
+            replaced_total += replaced_count
+        elif op == "add_table":
+            headers_raw = raw_op.get("headers") or []
+            rows_raw = raw_op.get("rows") or []
+            if not isinstance(headers_raw, list) or not isinstance(rows_raw, list):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 headers/rows 必须是数组", operation=op_index
+                )
+            headers = [_as_text(value) for value in headers_raw]
+            rows: list[list[Any]] = []
+            for row in rows_raw:
+                if not isinstance(row, list):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 rows 每行必须是数组", operation=op_index
+                    )
+                rows.append([_as_text(value) for value in row])
+            if not headers and not rows:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 add_table 至少提供 headers 或 rows", operation=op_index
+                )
+            cols = max([len(headers)] + [len(row) for row in rows] + [1])
+            total_rows = len(rows) + (1 if headers else 0)
+            if cols > 50 or total_rows > 500:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的表格最多 50 列、500 行", operation=op_index
+                )
+            table = doc.add_table(rows=total_rows, cols=cols)
+            _apply_word_table_style(table, headers, rows)
         elif op == "set_paragraph_style":
             from docx.enum.text import WD_ALIGN_PARAGRAPH
             from docx.oxml.ns import qn
@@ -2165,6 +2408,7 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         tool,
         file=str(path),
         applied=applied,
+        replaced_texts=replaced_total,
         paragraph_count=len(paragraphs),
         table_count=len(doc.tables),
         bytes=path.stat().st_size,
@@ -2181,7 +2425,6 @@ async def _word_edit(arguments: dict[str, Any]) -> dict[str, Any]:
 def _word_create_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
     from docx import Document
     from docx.enum.text import WD_ALIGN_PARAGRAPH
-    from docx.oxml import OxmlElement
     from docx.oxml.ns import qn
     from docx.shared import Cm, Pt
 
@@ -2280,24 +2523,7 @@ def _word_create_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 return _error(tool, "INVALID_INPUT", "table.headers/rows 必须是数组")
             cols = max([len(headers)] + [len(r) for r in rows if isinstance(r, list)] + [1])
             table = doc.add_table(rows=len(rows) + (1 if headers else 0), cols=cols)
-            table.style = "Table Grid"
-            if headers:
-                for col, value in enumerate(headers[:cols]):
-                    cell = table.cell(0, col)
-                    cell.text = _as_text(value)
-                    shading = OxmlElement("w:shd")
-                    shading.set(qn("w:fill"), "D9E2F3")
-                    cell._tc.get_or_add_tcPr().append(shading)
-                    for run in cell.paragraphs[0].runs:
-                        _set_run_font(run, "微软雅黑", 9.5, True)
-            for r_off, row in enumerate(rows, start=1 if headers else 0):
-                if not isinstance(row, list):
-                    continue
-                for c_off, value in enumerate(row[:cols]):
-                    cell = table.cell(r_off, c_off)
-                    cell.text = _as_text(value)
-                    for run in cell.paragraphs[0].runs:
-                        _set_run_font(run, "微软雅黑", 9.5)
+            _apply_word_table_style(table, headers, rows)
             tables += 1
         elif btype == "page_break":
             doc.add_page_break()
@@ -3341,6 +3567,15 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 slide_id_list.append(element)
             else:
                 remaining[to].addprevious(element)
+        elif op == "delete_shape":
+            slide, err = slide_at(raw_op.get("slide"), op_index)
+            if err:
+                return err
+            shape, err = shape_at(slide, raw_op.get("shape"), op_index)
+            if err:
+                return err
+            element = shape._element
+            element.getparent().remove(element)
         else:
             return _error(tool, "INVALID_INPUT", f"不支持的 PPT 编辑操作: {op or '(空)'}", operation=op_index)
         applied += 1
@@ -3659,7 +3894,9 @@ def _excel_edit_tool() -> MCPTool:
         description=(
             "原地编辑已有 Excel(.xlsx/.xlsm)：先用 excel_read 读清工作表名与单元格，再用 operations 批次修改。"
             "支持 set_cell（可带 number_format）、set_cell_style（cell 或 range，可设 bold/italic/font_color/fill/horizontal/vertical/wrap_text/border/border_color/number_format）、"
-            "set_range（A1:C3 二维 values）、merge_cells/unmerge_cells、set_column_width/set_row_height、"
+            "set_range（A1:C3 二维 values）、clear_range（清空 contents 内容或 all 内容与格式）、"
+            "fill_range（单行/单列按源单元格自动填充，公式自动平移引用）、fill_series（按 start/step 填数字序列）、"
+            "merge_cells/unmerge_cells、set_column_width/set_row_height、"
             "set_freeze_panes（冻结窗格，cell 为空/none 取消）、set_auto_filter（自动筛选，range 为空取消）、"
             "set_sheet_view（gridlines 网格线显示、zoom 缩放 10-400）、"
             "insert_rows / delete_rows、insert_cols / delete_cols、rename_sheet、add_sheet、delete_sheet。"
@@ -3676,6 +3913,9 @@ def _excel_edit_tool() -> MCPTool:
                         "编辑操作数组，最多 200 项。示例："
                         "[{op:'set_cell',sheet:'Sheet1',cell:'C2',value:'=B2*100',number_format:'#,##0.00'},"
                         "{op:'set_range',sheet:'Sheet1',range:'A2:B3',values:[['1月',10],['2月',20]]},"
+                        "{op:'clear_range',sheet:'Sheet1',range:'B2:B3',mode:'contents'},"
+                        "{op:'fill_range',sheet:'Sheet1',range:'C2:C10',source:'C2'},"
+                        "{op:'fill_series',sheet:'Sheet1',range:'A2:A10',start:1,step:1},"
                         "{op:'set_cell_style',sheet:'Sheet1',range:'A1:B1',bold:true,fill:'1F4E79',font_color:'FFFFFF',horizontal:'center',border:'thin'},"
                         "{op:'set_freeze_panes',sheet:'Sheet1',cell:'A2'},"
                         "{op:'set_auto_filter',sheet:'Sheet1',range:'A1:B3'},"
@@ -3766,6 +4006,7 @@ def _word_edit_tool() -> MCPTool:
         description=(
             "原地编辑已有 Word(.docx)：先 word_read 看清非空段落 index 与表格索引，再用 operations 批次修改。"
             "支持 replace_paragraph / insert_paragraph / delete_paragraph / append_paragraph / "
+            "replace_text（按原文批量替换，scope 可选 all/body/tables）/ add_table（末尾追加带表头表格）/ "
             "set_paragraph_style（bold/italic/underline/font_size/font_color/font_name/align）/ "
             "replace_table_cell / append_table_row / insert_table_row / delete_table_row / delete_table_column；"
             "段落 index 只数非空段落，操作按顺序逐个生效。"
@@ -3783,6 +4024,8 @@ def _word_edit_tool() -> MCPTool:
                         "{op:'insert_paragraph',index:2,text:'插入段'},"
                         "{op:'delete_paragraph',index:3},"
                         "{op:'append_paragraph',text:'追加段'},"
+                        "{op:'replace_text',find:'旧公司名',replace:'新公司名',scope:'all'},"
+                        "{op:'add_table',headers:['项目','金额'],rows:[['课程费','1000']]},"
                         "{op:'set_paragraph_style',index:1,bold:true,font_size:14,font_color:'1F4E79',align:'center'},"
                         "{op:'replace_table_cell',table:0,row:1,col:1,text:'新值'},"
                         "{op:'append_table_row',table:0,values:['新行','100']},"
@@ -3825,7 +4068,7 @@ def _ppt_edit_tool() -> MCPTool:
             "原地编辑已有 PowerPoint(.pptx)：先用 ppt_read 看清 slide/shape 索引，再用 operations 批次修改。"
             "支持 set_shape_text（文本框按换行分段，保留首段字体与原项目符号）、set_table_cell、set_notes、"
             "add_textbox（在指定页新增文本框，可设位置/宽高/字号/加粗/颜色/对齐）、"
-            "add_slide（title/bullets/notes/to 新增文字页）、delete_slide、move_slide。"
+            "add_slide（title/bullets/notes/to 新增文字页）、delete_slide、move_slide、delete_shape（删除指定形状）。"
             "会直接改原文件（先写临时件再原子替换），属于高危写操作。"
         ),
         input_schema={
@@ -3842,6 +4085,7 @@ def _ppt_edit_tool() -> MCPTool:
                         "{op:'add_textbox',slide:1,text:'补充说明',left:1,top:5,width:6,height:1.2,font_size:16,bold:true},"
                         "{op:'add_slide',title:'下一步计划',bullets:['动作一','动作二'],notes:'补充说明',to:2},"
                         "{op:'move_slide',slide:2,to:1},"
+                        "{op:'delete_shape',slide:1,shape:3},"
                         "{op:'delete_slide',slide:3}]"
                     ),
                     "items": {"type": "object"},

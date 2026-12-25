@@ -977,6 +977,155 @@ async def test_excel_edit_freeze_filter_and_sheet_view(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_excel_edit_clear_range_contents_and_all(office_dir: Path):
+    path = office_dir / "clear-range.xlsx"
+    created = await office._excel_write(
+        {
+            "path": str(path),
+            "rows": [
+                ["项目", "金额"],
+                ["课程费", 1000],
+                ["材料费", 500],
+            ],
+        }
+    )
+    assert created["ok"] is True, created
+
+    result = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_cell_style", "sheet": "Sheet1", "cell": "A2", "bold": True, "fill": "FFF2CC"},
+                {"op": "set_cell_style", "sheet": "Sheet1", "cell": "B2", "number_format": "#,##0.00"},
+                {"op": "set_cell_style", "sheet": "Sheet1", "cell": "B3", "border": "thin"},
+                {"op": "clear_range", "sheet": "Sheet1", "range": "B2:B3", "mode": "contents"},
+                {"op": "clear_range", "sheet": "Sheet1", "range": "A2:A2", "mode": "all"},
+                {"op": "merge_cells", "sheet": "Sheet1", "range": "A1:B1"},
+                {"op": "clear_range", "sheet": "Sheet1", "range": "A1:B1", "mode": "contents"},
+            ],
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["applied"] == 7
+    assert result["cells_changed"] == 5
+
+    from openpyxl import load_workbook
+
+    wb = load_workbook(path)
+    ws = wb["Sheet1"]
+    assert ws["A2"].value is None
+    assert not ws["A2"].font.bold
+    assert ws["A2"].fill.fill_type is None
+    assert ws["B2"].value is None
+    assert ws["B2"].number_format == "#,##0.00"
+    assert ws["B3"].value is None
+    assert ws["B3"].border.left.style == "thin"
+    assert ws["A1"].value is None
+    assert ws["B1"].value is None
+    assert "A1:B1" in {str(r) for r in ws.merged_cells.ranges}
+    assert ws["A3"].value == "材料费"
+    wb.close()
+
+    bad_cases = [
+        ({"op": "clear_range", "range": "A1"}, "INVALID_RANGE"),
+        ({"op": "clear_range", "range": "A1:A3", "mode": "format"}, "INVALID_INPUT"),
+        ({"op": "clear_range", "range": "A1:XFD100"}, "TOO_MANY_CELLS"),
+        ({"op": "clear_range", "sheet": "不存在", "range": "A1:A2"}, "SHEET_NOT_FOUND"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._excel_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+
+
+@pytest.mark.asyncio
+async def test_excel_edit_fill_range_and_series(office_dir: Path):
+    path = office_dir / "fill.xlsx"
+    created = await office._excel_write(
+        {
+            "path": str(path),
+            "rows": [
+                ["项目", "金额", "税后", None, None, None, None],
+                ["A", 100, "=B2*0.9", None, None, None, None],
+                ["B", 200, None, None, None, None, None],
+                ["C", 300, None, None, None, None, None],
+            ],
+        }
+    )
+    assert created["ok"] is True, created
+
+    result = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_cell", "sheet": "Sheet1", "cell": "D1", "value": "=B2*2"},
+                {"op": "set_cell", "sheet": "Sheet1", "cell": "D2", "value": "固定"},
+                {"op": "set_cell", "sheet": "Sheet1", "cell": "E5", "value": 100},
+                {"op": "set_cell_style", "sheet": "Sheet1", "cell": "C2", "number_format": "0.00"},
+                {"op": "fill_range", "sheet": "Sheet1", "range": "C2:C4", "source": "C2"},
+                {"op": "fill_range", "sheet": "Sheet1", "range": "D2:D4", "source": "D2"},
+                {"op": "fill_range", "sheet": "Sheet1", "range": "D1:F1", "source": "D1"},
+                {"op": "fill_series", "sheet": "Sheet1", "range": "A5:A8", "start": 10, "step": 5},
+                {"op": "fill_series", "sheet": "Sheet1", "range": "G2:I2", "start": 2, "step": 0.5},
+                {"op": "fill_series", "sheet": "Sheet1", "range": "E5:E7"},
+            ],
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["applied"] == 10
+
+    from openpyxl import load_workbook
+
+    wb = load_workbook(path)
+    ws = wb["Sheet1"]
+    assert ws["C2"].value == "=B2*0.9"
+    assert ws["C3"].value == "=B3*0.9"
+    assert ws["C4"].value == "=B4*0.9"
+    assert ws["C2"].number_format == "0.00"
+    assert ws["C3"].number_format == "0.00"
+    assert ws["C4"].number_format == "0.00"
+    assert [ws[f"D{r}"].value for r in (2, 3, 4)] == ["固定", "固定", "固定"]
+    assert ws["D1"].value == "=B2*2"
+    assert ws["E1"].value == "=C2*2"
+    assert ws["F1"].value == "=D2*2"
+    assert [ws[f"A{r}"].value for r in range(5, 9)] == [10, 15, 20, 25]
+    assert [ws[c].value for c in ("G2", "H2", "I2")] == [2, 2.5, 3]
+    assert [ws[f"E{r}"].value for r in (5, 6, 7)] == [100, 101, 102]
+    assert ws["B2"].value == 100
+    wb.close()
+
+    before = path.read_bytes()
+    failed = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "fill_range", "sheet": "Sheet1", "range": "C2:C4", "source": "C2"},
+                {"op": "fill_series", "sheet": "Sheet1", "range": "G5:G7", "start": "abc"},
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INVALID_INPUT"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        ({"op": "fill_range", "sheet": "Sheet1", "range": "A1:B2", "source": "A1"}, "INVALID_RANGE"),
+        ({"op": "fill_range", "sheet": "Sheet1", "range": "A1:A1", "source": "A1"}, "INVALID_RANGE"),
+        ({"op": "fill_range", "sheet": "Sheet1", "range": "H1:H3", "source": "H1"}, "INVALID_INPUT"),
+        ({"op": "fill_range", "sheet": "Sheet1", "range": "H1:H3", "source": "bad"}, "INVALID_INPUT"),
+        ({"op": "fill_series", "sheet": "Sheet1", "range": "G5:G7"}, "INVALID_INPUT"),
+        ({"op": "fill_series", "sheet": "Sheet1", "range": "G5:G7", "start": "abc"}, "INVALID_INPUT"),
+        ({"op": "fill_series", "sheet": "Sheet1", "range": "G5:G7", "start": True}, "INVALID_INPUT"),
+        ({"op": "fill_series", "sheet": "Sheet1", "range": "G5:G7", "start": 1, "step": 0}, "INVALID_INPUT"),
+        ({"op": "fill_series", "sheet": "Sheet1", "range": "G5:H6", "start": 1}, "INVALID_RANGE"),
+        ({"op": "fill_series", "sheet": "Sheet1", "range": "G5:G5", "start": 1}, "INVALID_RANGE"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._excel_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+
+
+@pytest.mark.asyncio
 async def test_word_read_indexes_and_edit_paragraphs_tables(office_dir: Path):
     path = office_dir / "editable.docx"
     assert (
@@ -1160,6 +1309,89 @@ async def test_word_edit_paragraph_style_and_table_structure(office_dir: Path):
         {"path": str(merged), "operations": [{"op": "delete_table_column", "table": 0, "col": 0}]}
     )
     assert merged_denied["ok"] is False and merged_denied["errorCode"] == "INVALID_INPUT"
+
+
+@pytest.mark.asyncio
+async def test_word_edit_replace_text_and_add_table(office_dir: Path):
+    path = office_dir / "replace-add-table.docx"
+    created = await office._word_create(
+        {
+            "path": str(path),
+            "blocks": [
+                {"type": "paragraph", "text": "甲方：旧公司，旧公司负责服务。"},
+                {"type": "paragraph", "text": "其他内容"},
+                {"type": "table", "headers": ["名称", "旧状态"], "rows": [["旧公司", "旧状态"]]},
+            ],
+        }
+    )
+    assert created["ok"] is True, created
+
+    result = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "replace_text", "find": "旧公司", "replace": "新公司", "scope": "all"},
+                {"op": "replace_text", "find": "旧状态", "replace": "新状态", "scope": "tables"},
+                {"op": "replace_text", "find": "其他内容", "replace": "其他内容已改", "scope": "body"},
+                {
+                    "op": "add_table",
+                    "headers": ["项目", "金额"],
+                    "rows": [["课程费", "1000"], ["材料费", "500"]],
+                },
+            ],
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["applied"] == 4
+    assert result["replaced_texts"] == 6
+    assert result["table_count"] == 2
+
+    read = await office._word_read({"path": str(path), "include_tables": True})
+    texts = [p["text"] for p in read["paragraphs"]]
+    assert texts == ["甲方：新公司，新公司负责服务。", "其他内容已改"]
+    assert read["tables"][0] == [["名称", "新状态"], ["新公司", "新状态"]]
+    assert read["tables"][1] == [
+        ["项目", "金额"],
+        ["课程费", "1000"],
+        ["材料费", "500"],
+    ]
+
+    from docx import Document
+
+    doc = Document(str(path))
+    assert doc.tables[0].style.name == "Table Grid"
+    new_table = doc.tables[1]
+    assert new_table.style.name == "Table Grid"
+    header_run = new_table.cell(0, 0).paragraphs[0].runs[0]
+    assert header_run.font.bold is True
+    assert header_run.font.name == "微软雅黑"
+
+    before = path.read_bytes()
+    failed = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "add_table", "headers": ["不应落盘"], "rows": [["x"]]},
+                {"op": "replace_text", "find": ""},
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INVALID_INPUT"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        ({"op": "replace_text"}, "INVALID_INPUT"),
+        ({"op": "replace_text", "find": "x", "scope": "headers"}, "INVALID_INPUT"),
+        ({"op": "add_table"}, "INVALID_INPUT"),
+        ({"op": "add_table", "headers": "项目,金额"}, "INVALID_INPUT"),
+        ({"op": "add_table", "rows": [["正常"], "坏行"]}, "INVALID_INPUT"),
+        ({"op": "add_table", "headers": [f"列{i}" for i in range(51)]}, "INVALID_INPUT"),
+        ({"op": "add_table", "rows": [[str(i)] for i in range(501)]}, "INVALID_INPUT"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._word_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
 
 
 @pytest.mark.asyncio
@@ -1471,6 +1703,58 @@ async def test_ppt_edit_add_textbox_styles_and_validation(office_dir: Path):
         ({"op": "add_textbox", "slide": 0, "text": "x", "align": "justify"}, "INVALID_INPUT"),
         ({"op": "add_textbox", "slide": 0, "text": "x", "bold": "yes"}, "INVALID_INPUT"),
         ({"op": "add_textbox", "slide": 0, "text": "x", "left": True}, "INVALID_INPUT"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._ppt_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+
+
+@pytest.mark.asyncio
+async def test_ppt_edit_delete_shape_and_validation(office_dir: Path):
+    path = office_dir / "delete-shape.pptx"
+    created = await office._ppt_create(
+        {
+            "path": str(path),
+            "title": "季度复盘",
+            "slides": [{"title": "第一页", "bullets": ["要点一", "要点二"]}],
+        }
+    )
+    assert created["ok"] is True, created
+    before_read = await office._ppt_read({"path": str(path)})
+    content_shapes = before_read["slides"][1]["shapes"]
+    body_shape = next(s for s in content_shapes if s.get("kind") == "text" and "要点一" in s.get("text", ""))
+    body_index = body_shape["shape"]
+    before_count = len(content_shapes)
+
+    result = await office._ppt_edit(
+        {"path": str(path), "operations": [{"op": "delete_shape", "slide": 1, "shape": body_index}]}
+    )
+    assert result["ok"] is True, result
+    assert result["applied"] == 1
+    after_read = await office._ppt_read({"path": str(path)})
+    after_shapes = after_read["slides"][1]["shapes"]
+    assert len(after_shapes) == before_count - 1
+    assert not any("要点一" in s.get("text", "") for s in after_shapes)
+    assert any("第一页" in s.get("text", "") for s in after_shapes)
+
+    raw_before = path.read_bytes()
+    failed = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "delete_shape", "slide": 1, "shape": 0},
+                {"op": "delete_shape", "slide": 1, "shape": 99},
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INDEX_OUT_OF_RANGE"
+    assert path.read_bytes() == raw_before
+
+    bad_cases = [
+        ({"op": "delete_shape", "slide": 1}, "INVALID_INPUT"),
+        ({"op": "delete_shape", "shape": 0}, "INVALID_INPUT"),
+        ({"op": "delete_shape", "slide": 99, "shape": 0}, "INDEX_OUT_OF_RANGE"),
     ]
     for op, code in bad_cases:
         bad = await office._ppt_edit({"path": str(path), "operations": [op]})

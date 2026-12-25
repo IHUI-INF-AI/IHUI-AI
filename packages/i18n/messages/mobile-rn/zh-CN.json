@@ -2806,6 +2806,8 @@
     "totalEvents": "事件总数",
     "totalTokens": "总 Token",
     "totalCost": "总成本"
+,
+    "recent": "最近查看"
   },
   "modelsEval": {
     "title": "模型评测"
@@ -5654,6 +5656,10 @@
     "markAllRead": "全部已读"
   },
   "ai": {
+    "messageVersion": {
+      "history": "历史版本",
+      "regenerateFailed": "重新生成失败"
+    },
     "pane": {
       "businessForms": {
         "ariaLabel": "业务表单卡",

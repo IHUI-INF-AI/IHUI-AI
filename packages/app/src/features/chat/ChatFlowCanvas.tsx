@@ -99,6 +99,8 @@ import { EmptyState } from '../../components/ScreenStates'
 import { SearchInput } from '../../components/SearchInput'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
+import type { MessageVersionInfo } from '@ihui/types'
+import { FlowVersionSwitcher } from './FlowVersionSwitcher'
 
 export interface ChatFlowCanvasProps {
   t: TFunction
@@ -112,6 +114,10 @@ export interface ChatFlowCanvasProps {
   onCopy?: (text: string) => void
   /** 错误节点一键重试 / 最新回答重新生成(传了才显示对应按钮) */
   onRetry?: (messageId: string) => void
+  /** 版本位置索引（键为消息 id，仅多版本族存在；来自共享 buildVersionInfoByMessageId） */
+  versionInfoByMessageId?: ReadonlyMap<string, MessageVersionInfo>
+  /** 切换当前回答版本（宿主只改读投影指针，不写库、不发请求） */
+  onSelectMessageVersion?: (rootId: string, messageId: string) => void
   /** 切换到经典消息列表(保留气泡模式全部既有功能入口) */
   onShowClassic?: () => void
   style?: StyleProp<ViewStyle>
@@ -395,6 +401,7 @@ interface FlowNodeCardProps {
   viewport: Viewport
   t: TFunction
   tk: AppThemeTokens
+  colorScheme: 'light' | 'dark'
   cardStyles: ReturnType<typeof createCardStyles>
   highlighted: boolean
   copied: boolean
@@ -407,6 +414,8 @@ interface FlowNodeCardProps {
   onQuote: (text: string) => void
   onCopy: (nodeId: string, text: string) => void
   onRetryPress?: () => void
+  versionInfo?: MessageVersionInfo
+  onSelectMessageVersion?: (rootId: string, messageId: string) => void
   onToggleCollapse: (nodeId: string) => void
   onHeight: (id: string, height: number) => void
 }
@@ -417,6 +426,7 @@ const FlowNodeCard = memo(function FlowNodeCard({
   viewport,
   t,
   tk,
+  colorScheme,
   cardStyles,
   highlighted,
   copied,
@@ -428,6 +438,8 @@ const FlowNodeCard = memo(function FlowNodeCard({
   onQuote,
   onCopy,
   onRetryPress,
+  versionInfo,
+  onSelectMessageVersion,
   onToggleCollapse,
   onHeight,
 }: FlowNodeCardProps) {
@@ -547,6 +559,7 @@ const FlowNodeCard = memo(function FlowNodeCard({
           {(canQuote ||
             canCopy ||
             collapsible ||
+            Boolean(versionInfo) ||
             (node.kind === 'output' && Boolean(onRetryPress))) &&
           node.text ? (
             <View style={cardStyles.actionRow}>
@@ -570,6 +583,15 @@ const FlowNodeCard = memo(function FlowNodeCard({
                     </Text>
                   </View>
                 </Button>
+              ) : null}
+              {versionInfo && onSelectMessageVersion ? (
+                <FlowVersionSwitcher
+                  t={t}
+                  info={versionInfo}
+                  colorScheme={colorScheme}
+                  onSelect={onSelectMessageVersion}
+                  testID={`flow-node-version-${node.id}`}
+                />
               ) : null}
               {node.kind === 'output' && onRetryPress ? (
                 <Button
@@ -631,6 +653,8 @@ export function ChatFlowCanvas({
   onQuote,
   onCopy,
   onRetry,
+  versionInfoByMessageId,
+  onSelectMessageVersion,
   onShowClassic,
   style,
   testID = 'chat-flow-canvas',
@@ -1426,6 +1450,7 @@ export function ChatFlowCanvas({
               viewport={viewport}
               t={t}
               tk={tk}
+              colorScheme={colorScheme}
               cardStyles={cardStyles}
               highlighted={focus.highlighted}
               copied={copiedId === item.node.id}
@@ -1444,6 +1469,14 @@ export function ChatFlowCanvas({
                   ? () => onRetry(item.node.messageId as string)
                   : undefined
               }
+              versionInfo={
+                item.node.kind === 'output' &&
+                item.node.messageId &&
+                item.node.id === `${item.node.messageId}-c-0`
+                  ? versionInfoByMessageId?.get(item.node.messageId)
+                  : undefined
+              }
+              onSelectMessageVersion={onSelectMessageVersion}
               onToggleCollapse={toggleNodeCollapsed}
               onHeight={handleNodeHeight}
             />

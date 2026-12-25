@@ -357,6 +357,8 @@ export {
 export { ChatScreen } from './features/chat/ChatScreen'
 export { ChatFlowCanvas } from './features/chat/ChatFlowCanvas'
 export type { ChatFlowCanvasProps } from './features/chat/ChatFlowCanvas'
+export { FlowVersionSwitcher } from './features/chat/FlowVersionSwitcher'
+export type { FlowVersionSwitcherProps } from './features/chat/FlowVersionSwitcher'
 export { ChatCollapsibleCard, ChatCompactionBanner } from './features/chat/ChatHeader'
 
 /** G-403/G-225(2026-10-25):上下文占用归因面板单独导出 —— RN 主聊天屏自绘导航栏并传  * `showModelBar={false}`,走不到 ChatScreen 内部那一处渲染位,缓存两维因此在 RN 无入口。  * 导出的是**同一个组件**(不是第三份实现):web 用 ring、小程序用归因条、RN 用这块面板,  * 三者共用 computeContextAttribution 与同一套三态口径(数字含 0=真回报,null=没采到)。 */
