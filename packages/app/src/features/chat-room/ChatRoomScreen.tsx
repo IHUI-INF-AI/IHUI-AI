@@ -263,8 +263,12 @@ export function ChatRoomScreen({
               <Text style={styles.bubbleText}>{item.content}</Text>
             )}
             {/* AI 生成内容显式标识(《人工智能生成合成内容标识办法》要求;对齐 OPPO 深度合成资质审核) */}
-            {showAiLabel && !isUser && <Text style={styles.aiLabel}>{t('chatRoom.aiGenerated')}</Text>}
-            {isUser && item.read && !media ? <Text style={styles.readStatus}>{t('chatRoom.read')}</Text> : null}
+            {showAiLabel && !isUser && (
+              <Text style={styles.aiLabel}>{t('chatRoom.aiGenerated')}</Text>
+            )}
+            {isUser && item.read && !media ? (
+              <Text style={styles.readStatus}>{t('chatRoom.read')}</Text>
+            ) : null}
           </View>
           {isUser && (
             <Avatar
@@ -397,7 +401,9 @@ export function ChatRoomScreen({
             </View>
           </Tappable>
         )}
-        ListEmptyComponent={<EmptyState title={t('chatRoom.noResults')} colorScheme={colorScheme} />}
+        ListEmptyComponent={
+          <EmptyState title={t('chatRoom.noResults')} colorScheme={colorScheme} />
+        }
       />
     </PageShell>
   )
@@ -474,7 +480,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacingFor.pageBottom, // rpx(60)
     },
     chatListContentOverlay: {
-      paddingBottom: 96,
+      paddingBottom: rnSpacing['6xl'] + rnSpacing['3xl'],
     },
     messageRow: {
       flexDirection: 'row',

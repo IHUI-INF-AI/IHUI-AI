@@ -22,18 +22,9 @@ import {
   listMemoryEntries,
 } from '@ihui/api-client'
 import { formatZhihui } from '@ihui/shared/utils/format'
-import {
-  Tappable,
-  cardSurface,
-} from '@ihui/ui-native'
+import { Tappable, cardSurface } from '@ihui/ui-native'
 import { PageShell } from '@ihui/rn-app'
-import {
-  FONT_WEIGHTS,
-  rnRadiusFor,
-  rnSpacing,
-  rnSpacingFor,
-  rnType,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -208,7 +199,7 @@ const styles = StyleSheet.create({
   list: {
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
-    gap: rnSpacing['sm-loose'],
+    gap: rnSpacingFor.cardGap,
   },
   card: { borderRadius: rnRadiusFor.card, padding: rnSpacing.lg, gap: rnSpacing.xs },
   cardTitle: { fontSize: rnType.bodySm.size },

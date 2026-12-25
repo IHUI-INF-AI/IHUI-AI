@@ -171,7 +171,7 @@ export function PluginMarketScreen() {
                   size="mini"
                   onPress={() => {
                     const externalUrl = toAbsoluteUrl(p.url, WEB_BASE_URL)
-                  if (externalUrl) void openExternal(externalUrl)
+                    if (externalUrl) void openExternal(externalUrl)
                   }}
                 >
                   <Text style={[styles.link, { color: tk.brand.cta }]}>
@@ -191,7 +191,7 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   body: { flex: 1 },
   bodyContent: {
-    gap: rnSpacing.md,
+    gap: rnSpacingFor.cardGap,
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
   },
