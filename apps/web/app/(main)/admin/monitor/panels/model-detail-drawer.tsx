@@ -5,6 +5,7 @@
  * 复用实时监控已经返回的数据，不新增第二套计算；深挖入口统一跳现有模型配置/日志页。
  */
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { AlertTriangle, ArrowUpRight, Coins, Gauge, TrendingUp, Wifi, X } from 'lucide-react'
 
@@ -33,22 +34,22 @@ export interface ProfitRowDetail {
   revenueCostCoverage: number
 }
 
-const SOURCE_LABEL: Record<ProfitRowDetail['source'], string> = {
-  relay: '中转计费',
-  gateway: '平台网关',
-  media: '媒体生成',
+const SOURCE_KEYS: Record<ProfitRowDetail['source'], string> = {
+  relay: 'sourceRelay',
+  gateway: 'sourceGateway',
+  media: 'sourceMedia',
 }
 
-const MULT_STATUS_LABEL: Record<LiveMultiplierRow['status'], string> = {
-  healthy: '健康',
-  high_margin: '空间充足',
-  low_margin: '毛利偏低',
-  loss: '亏损',
-  unknown_cost: '缺成本',
-  unpriced: '单价待补',
-  free: '免费',
-  internal: '未公开',
-  unconfigured: '待核对',
+const MULT_STATUS_KEYS: Record<LiveMultiplierRow['status'], string> = {
+  healthy: 'statusHealthy',
+  high_margin: 'statusHighMargin',
+  low_margin: 'statusLowMargin',
+  loss: 'statusLoss',
+  unknown_cost: 'statusUnknownCost',
+  unpriced: 'statusUnpriced',
+  free: 'statusFree',
+  internal: 'statusInternal',
+  unconfigured: 'statusUnconfigured',
 }
 
 function MetricBox({
@@ -117,6 +118,10 @@ export function ModelDetailDrawer({
   windowLabel: string
   onClose: () => void
 }) {
+  const t = useTranslations('admin.modelDetailDrawer') as unknown as (
+    key: string,
+    values?: Record<string, string | number>,
+  ) => string
   React.useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => {
@@ -140,21 +145,21 @@ export function ModelDetailDrawer({
   const recentActions = [
     {
       href: '/admin/relay/models',
-      label: multiplierRow ? '调倍率 / 补单价' : '去模型定价',
+      label: multiplierRow ? t('actionAdjustMultiplier') : t('actionGoPricing'),
     },
-    { href: '/admin/relay/logs', label: '查调用日志' },
-    { href: '/admin/ai-models', label: '模型探测与配置' },
-    { href: '/admin/monitor/alerts', label: '告警中心' },
+    { href: '/admin/relay/logs', label: t('actionLogs') },
+    { href: '/admin/ai-models', label: t('actionModels') },
+    { href: '/admin/monitor/alerts', label: t('actionAlerts') },
   ]
   const errorKinds = conn
     ? (
         [
-          ['鉴权', conn.errorBreakdown.auth, 'bg-destructive/70'],
-          ['限流', conn.errorBreakdown.rateLimit, 'bg-warning/70'],
-          ['服务端', conn.errorBreakdown.server, 'bg-destructive/50'],
-          ['超时', conn.errorBreakdown.timeout, 'bg-warning/50'],
-          ['请求', conn.errorBreakdown.client, 'bg-info/60'],
-          ['其他', conn.errorBreakdown.other, 'bg-muted-foreground/40'],
+          [t('errAuth'), conn.errorBreakdown.auth, 'bg-destructive/70'],
+          [t('errRateLimit'), conn.errorBreakdown.rateLimit, 'bg-warning/70'],
+          [t('errServer'), conn.errorBreakdown.server, 'bg-destructive/50'],
+          [t('errTimeout'), conn.errorBreakdown.timeout, 'bg-warning/50'],
+          [t('errClient'), conn.errorBreakdown.client, 'bg-info/60'],
+          [t('errOther'), conn.errorBreakdown.other, 'bg-muted-foreground/40'],
         ] as const
       ).filter(([, count]) => count > 0)
     : []
@@ -163,14 +168,14 @@ export function ModelDetailDrawer({
     <div className="fixed inset-0 z-50 flex justify-end">
       <button
         type="button"
-        aria-label="关闭模型经营详情"
+        aria-label={t('close')}
         onClick={onClose}
         className="absolute inset-0 cursor-default bg-black/35 backdrop-blur-[1px]"
       />
       <aside
         role="dialog"
         aria-modal="true"
-        aria-label={`模型经营详情：${displayName}`}
+        aria-label={t('dialogAria', { name: displayName })}
         className="quant-live-log-in relative z-10 flex h-full w-full max-w-[540px] flex-col border-l border-line-container bg-shell-panel shadow-2xl"
       >
         <header className="relative flex shrink-0 items-start gap-2 overflow-hidden border-b border-line-container px-3 py-2.5">
@@ -196,24 +201,24 @@ export function ModelDetailDrawer({
                       : 'bg-info/10 text-info-text',
                 )}
               >
-                {SOURCE_LABEL[profitRow?.source ?? (source as ProfitRowDetail['source'])]}
+                {t(SOURCE_KEYS[profitRow?.source ?? (source as ProfitRowDetail['source'])])}
               </span>
               {hasCostGap ? (
                 <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-warning/10 px-1.5 py-0.5 text-size-badge text-warning-text">
-                  <AlertTriangle className="h-3 w-3" /> 成本待补 {costGap} 次
+                  <AlertTriangle className="h-3 w-3" /> {t('costPending', { count: costGap })}
                 </span>
               ) : null}
             </div>
             <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-size-badge text-muted-foreground">
               {displayName !== model ? <span className="break-all">{model}</span> : null}
-              {provider ? <span>供应商 {provider}</span> : null}
-              <span>窗口 {windowLabel}</span>
+              {provider ? <span>{t('provider', { name: provider })}</span> : null}
+              <span>{t('window', { label: windowLabel })}</span>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="关闭模型经营详情"
+            aria-label={t('close')}
             className="relative rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             <X className="h-4 w-4" />
@@ -224,11 +229,11 @@ export function ModelDetailDrawer({
           <section className="space-y-2">
             <div className="flex items-center justify-between gap-2">
               <SectionTitle icon={<Coins />}>
-                {isGateway ? '平台网关成本' : '成本与利润'}
+                {isGateway ? t('gatewayCost') : t('costAndProfit')}
               </SectionTitle>
               {profitRow ? (
                 <span className="text-size-badge tabular-nums text-muted-foreground">
-                  {profitRow.calls} 次成功调用 · 成本留痕 {profitRow.costedCalls} 次
+                  {t('successCallsSummary', { calls: profitRow.calls, costed: profitRow.costedCalls })}
                 </span>
               ) : null}
             </div>
@@ -236,43 +241,43 @@ export function ModelDetailDrawer({
               <>
                 <div className="grid grid-cols-2 gap-1.5">
                   <MetricBox
-                    label={isGateway ? '对外实收' : '对外实收'}
-                    value={isGateway ? '成本中心' : fmtYuan(profitRow.revenueCents)}
+                    label={t('externalRevenue')}
+                    value={isGateway ? t('costCenter') : fmtYuan(profitRow.revenueCents)}
                     hint={
                       isGateway
-                        ? '平台网关不产生对外实收'
-                        : `${profitRow.calls} 次调用 · 有收入成本覆盖 ${fmtPct(profitRow.revenueCostCoverage)}`
+                        ? t('gatewayNoRevenue')
+                        : t('callsRevenueCoverage', { calls: profitRow.calls, coverage: fmtPct(profitRow.revenueCostCoverage) })
                     }
                     tone={isGateway ? 'muted' : 'default'}
                   />
                   <MetricBox
-                    label="已留痕成本"
+                    label={t('costedCost')}
                     value={fmtYuan(profitRow.costCents)}
                     hint={
-                      costGap > 0 ? `${costGap} 次调用缺成本留痕` : '窗口内成功调用均有成本留痕'
+                      costGap > 0 ? t('costMissingCalls', { count: costGap }) : t('allCallsCosted')
                     }
                     tone={costGap > 0 ? 'warn' : isGateway ? 'default' : 'warn'}
                   />
                   <MetricBox
-                    label={isGateway ? '成本中心' : '毛利'}
+                    label={isGateway ? t('costCenter') : t('grossProfit')}
                     value={
                       isGateway
                         ? '—'
                         : profitRow.costedRevenueCents <= 0 && profitRow.revenueCents > 0
-                          ? '未计'
+                          ? t('notCounted')
                           : fmtYuan(profitRow.profitCents ?? 0)
                     }
                     hint={
                       isGateway
-                        ? '不参与对外毛利'
+                        ? t('notInExternalProfit')
                         : revenueGapCents > 0
-                          ? '仅按已留痕部分计算，缺成本部分未计毛利'
-                          : '已留痕实收 − 已留痕成本'
+                          ? t('onlyCostedPart')
+                          : t('costedRevenueMinusCost')
                     }
                     tone={isGateway ? 'muted' : (profitRow.profitCents ?? 0) < 0 ? 'bad' : 'ok'}
                   />
                   <MetricBox
-                    label="毛利率"
+                    label={t('grossMargin')}
                     value={
                       isGateway || profitRow.margin === null || profitRow.revenueCents <= 0
                         ? '—'
@@ -280,8 +285,8 @@ export function ModelDetailDrawer({
                     }
                     hint={
                       isGateway
-                        ? '成本中心不计算毛利率'
-                        : '全量成本留痕率 ' + fmtPct(profitRow.costCoverage)
+                        ? t('costCenterNoMargin')
+                        : t('fullCostCoverage', { coverage: fmtPct(profitRow.costCoverage) })
                     }
                     tone={
                       profitRow.margin !== null && profitRow.margin < 0
@@ -294,15 +299,13 @@ export function ModelDetailDrawer({
                 </div>
                 {hasCostGap ? (
                   <div className="rounded-md border border-warning/30 bg-warning/[0.08] px-2.5 py-1.5 text-size-badge leading-relaxed text-warning-text">
-                    {costGap} / {profitRow.calls} 次成功调用没有成本留痕，全量成本留痕率{' '}
-                    {fmtPct(profitRow.costCoverage)}
-                    ；成本未知的部分只计收入、不计毛利，当前毛利不代表全部成功调用。
+                    {t('costGapWarning', { gap: costGap, calls: profitRow.calls, coverage: fmtPct(profitRow.costCoverage) })}
                   </div>
                 ) : null}
               </>
             ) : (
               <div className="rounded-md border border-line-container bg-muted/20 px-2.5 py-2 text-size-badge text-muted-foreground">
-                当前窗口没有该模型的成功计费记录，可能只有失败调用或仅出现在连通性统计中；下方连通性数据仍可定位错误原因。
+                {t('noProfitRecord')}
               </div>
             )}
           </section>
@@ -310,7 +313,7 @@ export function ModelDetailDrawer({
           {multiplierRow ? (
             <section className="space-y-2 border-t border-line-container/70 pt-2.5">
               <div className="flex items-center justify-between gap-2">
-                <SectionTitle icon={<Gauge />}>定价与倍率</SectionTitle>
+                <SectionTitle icon={<Gauge />}>{t('pricingMultiplier')}</SectionTitle>
                 <span
                   className={cn(
                     'rounded px-1.5 py-0.5 text-size-badge',
@@ -325,38 +328,43 @@ export function ModelDetailDrawer({
                           : 'bg-muted text-muted-foreground',
                   )}
                 >
-                  {MULT_STATUS_LABEL[multiplierRow.status]}
+                  {t(MULT_STATUS_KEYS[multiplierRow.status])}
                 </span>
               </div>
               <div className="grid grid-cols-2 gap-1.5">
                 <MetricBox
-                  label="配置 / 有效倍率"
+                  label={t('configuredEffective')}
                   value={`${multiplierRow.configuredMultiplier === null ? '—' : `×${multiplierRow.configuredMultiplier.toFixed(2)}`} / ${multiplierRow.effectiveRelayMultiplier === null ? '—' : `×${multiplierRow.effectiveRelayMultiplier.toFixed(2)}`}`}
                   hint={
                     multiplierRow.peakMultiplier > 1
-                      ? `含分时倍率 ×${multiplierRow.peakMultiplier.toFixed(2)}${multiplierRow.peakRuleName ? `（${multiplierRow.peakRuleName}）` : ''}`
-                      : '当前无命中分时上浮'
+                      ? multiplierRow.peakRuleName
+                        ? t('peakMultiplierWithRule', {
+                            peak: multiplierRow.peakMultiplier.toFixed(2),
+                            rule: multiplierRow.peakRuleName,
+                          })
+                        : t('peakMultiplier', { peak: multiplierRow.peakMultiplier.toFixed(2) })
+                      : t('noPeakMultiplier')
                   }
                 />
                 <MetricBox
-                  label="窗口实测倍率"
+                  label={t('observedMultiplier')}
                   value={
                     multiplierRow.observedMultiplier === null
                       ? '—'
                       : `×${multiplierRow.observedMultiplier.toFixed(2)}`
                   }
-                  hint={`${multiplierRow.multiplierCalls} 次调用记录${multiplierRow.multiplierMismatch ? ' · 与配置偏差超 0.1' : ''}`}
+                  hint={`${t('multiplierCallsHint', { calls: multiplierRow.multiplierCalls })}${multiplierRow.multiplierMismatch ? t('multiplierMismatchSuffix') : ''}`}
                   tone={multiplierRow.multiplierMismatch ? 'warn' : 'default'}
                 />
                 <MetricBox
-                  label="挂牌单价（输入 / 输出）"
+                  label={t('listPrice')}
                   value={`${multiplierRow.inputPricePer1k ?? '—'} / ${multiplierRow.outputPricePer1k ?? '—'}`}
-                  hint="单位：元 / 1K Token"
+                  hint={t('priceUnitHint')}
                 />
                 <MetricBox
-                  label="采购成本单价（输入 / 输出）"
+                  label={t('costPrice')}
                   value={`${multiplierRow.costInputPricePer1k ?? '—'} / ${multiplierRow.costOutputPricePer1k ?? '—'}`}
-                  hint={`挂牌毛利率 ${fmtPct(multiplierRow.estimatedMargin)}`}
+                  hint={t('estimatedMarginHint', { margin: fmtPct(multiplierRow.estimatedMargin) })}
                   tone={
                     multiplierRow.estimatedMargin !== null && multiplierRow.estimatedMargin < 0
                       ? 'bad'
@@ -365,34 +373,34 @@ export function ModelDetailDrawer({
                 />
               </div>
               <div className="rounded-md border border-line-container/70 bg-muted/20 px-2.5 py-1.5 text-size-badge leading-relaxed text-muted-foreground">
-                <span className="font-medium text-foreground">建议：</span>
+                <span className="font-medium text-foreground">{t('suggestionLabel')}</span>
                 {multiplierRow.suggestionText}
                 {multiplierRow.pointsPromotion ? (
                   <span className="ml-1 text-info-text">
-                    积分活动「{multiplierRow.pointsPromotion.name}」命中。
+                    {t('pointsPromotionHit', { name: multiplierRow.pointsPromotion.name })}
                   </span>
                 ) : null}
               </div>
             </section>
           ) : (
             <section className="space-y-1 border-t border-line-container/70 pt-2.5">
-              <SectionTitle icon={<Gauge />}>定价与倍率</SectionTitle>
+              <SectionTitle icon={<Gauge />}>{t('pricingMultiplier')}</SectionTitle>
               <div className="text-size-badge text-muted-foreground">
-                未在倍率分析中匹配到该模型（可能是平台网关、媒体生成或未纳入公开模型倍率表）。可前往模型定价页核对配置。
+                {t('noMultiplierMatch')}
               </div>
             </section>
           )}
 
           <section className="space-y-2 border-t border-line-container/70 pt-2.5">
             <div className="flex items-center justify-between gap-2">
-              <SectionTitle icon={<Wifi />}>连通性与错误定位</SectionTitle>
+              <SectionTitle icon={<Wifi />}>{t('connectivity')}</SectionTitle>
               {conn?.degraded ? (
                 <span className="rounded bg-destructive/10 px-1.5 py-0.5 text-size-badge text-danger-text">
-                  异常：错误率超过 20%
+                  {t('degradedWarning')}
                 </span>
               ) : conn ? (
                 <span className="text-size-badge text-muted-foreground">
-                  调用占比 {fmtPct(conn.callShare)}
+                  {t('callShare', { share: fmtPct(conn.callShare) })}
                 </span>
               ) : null}
             </div>
@@ -400,47 +408,47 @@ export function ModelDetailDrawer({
               <>
                 <div className="grid grid-cols-2 gap-1.5">
                   <MetricBox
-                    label="成功率 / 错误率"
+                    label={t('successErrorRate')}
                     value={`${fmtPct(conn.errorRate === null ? null : 1 - conn.errorRate)} / ${fmtPct(conn.errorRate)}`}
-                    hint={`${conn.calls} 次调用 · ${conn.errors} 次失败${conn.retryableErrors > 0 ? ` · ${conn.retryableErrors} 次可重试` : ''}`}
+                    hint={`${t('connCallsHint', { calls: conn.calls, errors: conn.errors })}${conn.retryableErrors > 0 ? t('retryableSuffix', { count: conn.retryableErrors }) : ''}`}
                     tone={conn.degraded ? 'bad' : (conn.errorRate ?? 0) > 0.02 ? 'warn' : 'ok'}
                   />
                   <MetricBox
-                    label="平均延迟 / 95% 延迟"
+                    label={t('latencyLabel')}
                     value={`${fmtLatency(conn.avgLatencyMs)} / ${fmtLatency(conn.p95LatencyMs)}`}
-                    hint={`首字延迟 95% ${fmtLatency(conn.ttftP95Ms)}`}
+                    hint={t('ttftHint', { value: fmtLatency(conn.ttftP95Ms) })}
                   />
                   <MetricBox
-                    label="生成速度"
+                    label={t('generationSpeed')}
                     value={
                       conn.generationTps === null
                         ? '—'
-                        : `${conn.generationTps.toFixed(1)} Token/秒`
+                        : t('tpsValue', { tps: conn.generationTps.toFixed(1) })
                     }
-                    hint={`近 5 分钟吞吐 ${conn.tps5m.toFixed(2)} TPS`}
+                    hint={t('tps5mHint', { value: conn.tps5m.toFixed(2) })}
                   />
                   <MetricBox
-                    label="最近调用"
+                    label={t('lastCall')}
                     value={fmtAgo(conn.lastCallAt)}
-                    hint={conn.lastCallAt ? fmtTime(conn.lastCallAt) : '窗口内暂无调用'}
+                    hint={conn.lastCallAt ? fmtTime(conn.lastCallAt) : t('noCallsInWindow')}
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-1.5">
                   <MetricBox
-                    label="输入 / 输出 Token"
+                    label={t('ioTokens')}
                     value={`${conn.promptTokens.toLocaleString('zh-CN')} / ${conn.completionTokens.toLocaleString('zh-CN')}`}
-                    hint={`合计 ${conn.tokens.toLocaleString('zh-CN')} Token`}
+                    hint={t('tokensTotal', { total: conn.tokens.toLocaleString('zh-CN') })}
                   />
                   <MetricBox
-                    label="最近探测"
+                    label={t('lastProbe')}
                     value={
                       conn.testStatus === 'PASS'
-                        ? '通过'
+                        ? t('probePass')
                         : conn.testStatus === 'FAIL'
-                          ? '失败'
-                          : '未测'
+                          ? t('probeFail')
+                          : t('probeUntested')
                     }
-                    hint={conn.lastTestedAt ? fmtTime(conn.lastTestedAt) : '暂无探测记录'}
+                    hint={conn.lastTestedAt ? fmtTime(conn.lastTestedAt) : t('noProbeRecord')}
                     tone={
                       conn.testStatus === 'FAIL'
                         ? 'warn'
@@ -452,7 +460,7 @@ export function ModelDetailDrawer({
                 </div>
                 {errorKinds.length > 0 ? (
                   <div className="space-y-1 rounded-md border border-line-container/70 bg-muted/15 px-2.5 py-2">
-                    <div className="text-size-badge font-medium text-foreground">错误构成</div>
+                    <div className="text-size-badge font-medium text-foreground">{t('errorBreakdown')}</div>
                     {errorKinds.map(([label, count, tone]) => (
                       <div key={label} className="flex items-center gap-2 text-size-badge">
                         <span className="w-9 shrink-0 text-muted-foreground">{label}</span>
@@ -474,8 +482,8 @@ export function ModelDetailDrawer({
                 {conn.lastError ? (
                   <div className="rounded-md border border-destructive/25 bg-destructive/[0.05] px-2.5 py-1.5">
                     <div className="text-size-badge font-medium text-danger-text">
-                      最近错误
-                      {conn.lastHttpStatus ? `（HTTP ${conn.lastHttpStatus}）` : ''}
+                      {t('lastError')}
+                      {conn.lastHttpStatus ? t('httpStatusSuffix', { status: conn.lastHttpStatus }) : ''}
                     </div>
                     <p className="mt-0.5 break-words text-size-badge leading-relaxed text-muted-foreground">
                       {conn.lastError}
@@ -485,7 +493,7 @@ export function ModelDetailDrawer({
               </>
             ) : (
               <div className="rounded-md border border-line-container bg-muted/20 px-2.5 py-2 text-size-badge text-muted-foreground">
-                当前窗口连通性明细中没有匹配到该模型，可能调用已按网关/上游模型别名归并，详见调用日志。
+                {t('noConnectivityMatch')}
               </div>
             )}
           </section>
