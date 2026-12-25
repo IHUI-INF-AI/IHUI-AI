@@ -6,12 +6,9 @@
 
 import { toFriendlyOr } from '@ihui/shared/utils'
 import * as React from 'react'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { AppModal } from './common/AppModal'
+import { StyleSheet, Text, View } from 'react-native'
 import BlockLoading from './common/Loading'
-import { Button, Checkbox, Tappable, cardSurfaceRaised } from '@ihui/ui-native'
-import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
-import { useDialogMaxHeightStyle } from '../lib/use-dialog-height'
+import { Button, Checkbox, DIALOG_HEIGHT_RATIOS, Dialog, Tappable } from '@ihui/ui-native'
 import { apiOrThrow } from '@ihui/api-client'
 import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
 import { FieldError } from '@ihui/rn-app'
@@ -97,7 +94,6 @@ export function PaidConsentModal(): React.JSX.Element | null {
   const [saving, setSaving] = React.useState(false)
   const [saveError, setSaveError] = React.useState('')
   const initializedSig = React.useRef('')
-  const modalMaxHeightStyle = useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.nearFull)
 
   const requiredModels = React.useMemo<PaidConsentModel[]>(() => {
     const explicit = (request?.requiredModels ?? []).filter((item) => item.modelId.trim())
@@ -262,137 +258,116 @@ export function PaidConsentModal(): React.JSX.Element | null {
     requiredModels.map((item) => item.modelId).join('、') || request.modelId || '未能识别模型名'
 
   return (
-    <AppModal
+    <Dialog
       visible={open}
-      variant="fade"
-      statusBarTranslucent={false}
-      onRequestClose={() => {
+      onClose={() => {
         if (!saving) close()
       }}
-    >
-      <View style={styles.modalRoot}>
-        <View style={[styles.modalCard, modalMaxHeightStyle]}>
-          <Text style={styles.modalTitle}>需要你同意使用付费模型</Text>
-          <Text style={styles.modalDesc}>
-            AI
-            这次请求用到了平台付费模型。平台默认全部拦截，只有你在这里同意并勾选的模型才能用于本次请求。
-          </Text>
-
-          <View style={styles.requestBox}>
-            <Text style={styles.caption}>本次 AI 请求的模型</Text>
-            <Text style={styles.modelName}>{primaryName}</Text>
-            {requiredModels.length > 1 ? (
-              <Text style={styles.caption}>本次需要同时勾选以上全部模型才能继续</Text>
-            ) : null}
-          </View>
-
-          {loading ? <BlockLoading text="正在加载付费模型清单…" /> : null}
-          <FieldError
-            message={loadError ? `模型清单加载失败：${loadError}` : null}
-            colorScheme={currentRnTheme()}
-          />
-
-          <ScrollView style={styles.list} contentContainerStyle={styles.listContent}>
-            {shownChannels.map((channel) => (
-              <View key={channel.providerCode} style={styles.channelBlock}>
-                <Text style={styles.channelName}>{channel.name}</Text>
-                {channel.models.map((model) => {
-                  const key = entryKey(channel.providerCode, model.modelId)
-                  const checked = selected.has(key)
-                  const required = requiredKeySet.has(key)
-                  return (
-                    <Tappable
-                      key={key}
-                      accessibilityRole="checkbox"
-                      accessibilityState={{ checked }}
-                      onPress={() => toggle(key)}
-                      style={styles.modelRow}
-                    >
-                      <Checkbox checked={checked} />
-                      <View style={styles.modelTextWrap}>
-                        <Text style={styles.modelLabel}>
-                          {model.displayName || model.modelId}
-                          {required ? '（本次需要）' : ''}
-                        </Text>
-                        <Text style={styles.caption}>{model.modelId}</Text>
-                      </View>
-                    </Tappable>
-                  )
-                })}
-              </View>
-            ))}
-          </ScrollView>
-
-          {allChannels.length > requiredKeys.length ? (
-            <Button
-              variant="ghost"
-              size="mini"
-              className="h-auto"
-              onPress={() => setShowAll((prev) => !prev)}
-              style={styles.expandBtn}
-              accessibilityLabel={showAll ? '只看本次需要的模型' : '展开全部付费模型'}
-            >
-              <Text style={styles.linkText}>
-                {showAll ? '只看本次需要的模型' : '展开全部付费模型'}
-              </Text>
-            </Button>
-          ) : null}
-
-          {missingRequired.length > 0 ? (
-            <Text style={styles.warningText}>
-              要同意本次请求，请保留本次需要模型的勾选；不想使用可以点「暂不允许」。
-            </Text>
-          ) : null}
-          <FieldError message={saveError} colorScheme={currentRnTheme()} />
-
-          <View style={styles.modalActions}>
-            <Button
-              variant="ghost"
-              size="regular"
-              disabled={saving}
-              onPress={close}
-              accessibilityLabel="暂不允许"
-            >
-              暂不允许
-            </Button>
-            <Button
-              variant="default"
-              size="regular"
-              loading={saving}
-              disabled={!canSubmit}
-              onPress={() => {
-                void onConfirm()
-              }}
-              accessibilityLabel="同意并继续"
-              style={styles.actionBtn}
-            >
-              同意并继续
-            </Button>
-          </View>
+      title="需要你同意使用付费模型"
+      heightRatio={DIALOG_HEIGHT_RATIOS.nearFull}
+      padding={rnSpacing.lg}
+      scroll
+      footer={
+        <View style={styles.modalActions}>
+          <Button
+            variant="ghost"
+            size="regular"
+            disabled={saving}
+            onPress={close}
+            accessibilityLabel="暂不允许"
+          >
+            暂不允许
+          </Button>
+          <Button
+            variant="default"
+            size="regular"
+            loading={saving}
+            disabled={!canSubmit}
+            onPress={() => {
+              void onConfirm()
+            }}
+            accessibilityLabel="同意并继续"
+            style={styles.actionBtn}
+          >
+            同意并继续
+          </Button>
         </View>
+      }
+    >
+      <Text style={styles.modalDesc}>
+        AI
+        这次请求用到了平台付费模型。平台默认全部拦截，只有你在这里同意并勾选的模型才能用于本次请求。
+      </Text>
+
+      <View style={styles.requestBox}>
+        <Text style={styles.caption}>本次 AI 请求的模型</Text>
+        <Text style={styles.modelName}>{primaryName}</Text>
+        {requiredModels.length > 1 ? (
+          <Text style={styles.caption}>本次需要同时勾选以上全部模型才能继续</Text>
+        ) : null}
       </View>
-    </AppModal>
+
+      {loading ? <BlockLoading text="正在加载付费模型清单…" /> : null}
+      <FieldError
+        message={loadError ? `模型清单加载失败：${loadError}` : null}
+        colorScheme={currentRnTheme()}
+      />
+
+      <View style={styles.listContent}>
+        {shownChannels.map((channel) => (
+          <View key={channel.providerCode} style={styles.channelBlock}>
+            <Text style={styles.channelName}>{channel.name}</Text>
+            {channel.models.map((model) => {
+              const key = entryKey(channel.providerCode, model.modelId)
+              const checked = selected.has(key)
+              const required = requiredKeySet.has(key)
+              return (
+                <Tappable
+                  key={key}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked }}
+                  onPress={() => toggle(key)}
+                  style={styles.modelRow}
+                >
+                  <Checkbox checked={checked} />
+                  <View style={styles.modelTextWrap}>
+                    <Text style={styles.modelLabel}>
+                      {model.displayName || model.modelId}
+                      {required ? '（本次需要）' : ''}
+                    </Text>
+                    <Text style={styles.caption}>{model.modelId}</Text>
+                  </View>
+                </Tappable>
+              )
+            })}
+          </View>
+        ))}
+      </View>
+
+      {allChannels.length > requiredKeys.length ? (
+        <Button
+          variant="ghost"
+          size="mini"
+          className="h-auto"
+          onPress={() => setShowAll((prev) => !prev)}
+          style={styles.expandBtn}
+          accessibilityLabel={showAll ? '只看本次需要的模型' : '展开全部付费模型'}
+        >
+          <Text style={styles.linkText}>{showAll ? '只看本次需要的模型' : '展开全部付费模型'}</Text>
+        </Button>
+      ) : null}
+
+      {missingRequired.length > 0 ? (
+        <Text style={styles.warningText}>
+          要同意本次请求，请保留本次需要模型的勾选；不想使用可以点「暂不允许」。
+        </Text>
+      ) : null}
+      <FieldError message={saveError} colorScheme={currentRnTheme()} />
+    </Dialog>
   )
 }
 
 const styles = StyleSheet.create({
-  modalRoot: {
-    flex: 1,
-    backgroundColor: tokens.overlay.modal,
-    justifyContent: 'center',
-    padding: rnSpacing.lg,
-  },
-  modalCard: {
-    ...cardSurfaceRaised(tokens, 'subtle'),
-    // 运行时由 useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.nearFull) 叠加数值上限
-    gap: rnSpacing.xs,
-    padding: rnSpacing.lg,
-  },
-  modalTitle: {
-    color: tokens.text.primary,
-    fontSize: rnType.strong.size,
-    fontWeight: FONT_WEIGHTS.semibold,
-  },
   modalDesc: {
     color: tokens.text.secondary,
     fontSize: rnType.bodySm.size,
@@ -410,9 +385,6 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
     fontSize: rnType.bodySm.size,
     fontWeight: FONT_WEIGHTS.medium,
-  },
-  list: {
-    maxHeight: 260,
   },
   listContent: {
     gap: rnSpacing.xs,
@@ -458,7 +430,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'flex-end',
     gap: rnSpacing.sm,
-    marginTop: rnSpacing.sm,
   },
   actionBtn: {
     minWidth: 88,

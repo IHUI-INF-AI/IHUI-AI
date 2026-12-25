@@ -31,7 +31,7 @@ import {
 import type { AppThemeTokens } from '../../theme/tokens'
 import type { createMasterStyles } from './master-styles'
 
-import { Tappable } from '@ihui/ui-native'
+import { DIALOG_HEIGHT_RATIOS, Tappable, useDialogMaxHeightStyle } from '@ihui/ui-native'
 import { ICON_SIZES } from '@ihui/design-tokens'
 import { useMasterT } from './master-i18n'
 export function MasterMoreSheet({
@@ -126,6 +126,7 @@ export function MasterMoreSheet({
   groupObserveLabel?: string
 }) {
   const t = useMasterT()
+  const sheetMaxStyle = useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.nearFull)
   if (!open) return null
   const r = {
     memoryLabel: memoryLabel ?? t('master.more.memory'),
@@ -360,7 +361,7 @@ export function MasterMoreSheet({
         accessibilityRole="button"
         accessibilityLabel={t('master.more.closeA11y')}
       />
-      <View style={styles.moreSheet}>
+      <View style={[styles.moreSheet, sheetMaxStyle]}>
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.moreSheetScrollContent}

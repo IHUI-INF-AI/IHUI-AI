@@ -116,7 +116,8 @@ export function createStyles(tk: AppThemeTokens) {
       ...cardSurface(tk),
       padding: rnSpacing.lg,
       gap: rnSpacing.sm,
-      maxHeight: '80%',
+      // 运行时由 useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.tall) 叠加数值上限
+      maxHeight: undefined,
     },
   })
 }

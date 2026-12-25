@@ -15,7 +15,13 @@ import {
   type FreeTokenOffer,
 } from '@ihui/api-client'
 import { ICON_SIZES } from '@ihui/design-tokens'
-import { AppModal, Button, buttonForeground } from '@ihui/ui-native'
+import {
+  AppModal,
+  Button,
+  buttonForeground,
+  DIALOG_HEIGHT_RATIOS,
+  useDialogMaxHeightStyle,
+} from '@ihui/ui-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { NewsFreeTokenClaimStatus } from './NewsFreeTokenClaimStatus'
@@ -51,6 +57,7 @@ export function NewsFreeTokenClaimModal({
 }: Props) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createNewsFreeTokenClaimStyles(tk), [tk])
+  const sheetMaxStyle = useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.nearFull)
   const primaryInk = buttonForeground(tk, 'primary')
   const secondaryInk = buttonForeground(tk, 'secondary')
   const [runId, setRunId] = useState<string | null>(null)
@@ -73,9 +80,7 @@ export function NewsFreeTokenClaimModal({
       if (!alive) return
       setStarting(false)
       if (!res.success || !res.data) {
-        setServerError(
-          res.success ? t('aiNews.freeTokens.claim.startFailed') : (res.error ?? ''),
-        )
+        setServerError(res.success ? t('aiNews.freeTokens.claim.startFailed') : (res.error ?? ''))
         return
       }
       setCapability(res.data.capability)
@@ -94,9 +99,7 @@ export function NewsFreeTokenClaimModal({
       const res = await getFreeTokenAgentClaimRun(runId)
       if (!alive) return
       if (!res.success || !res.data) {
-        setServerError(
-          res.success ? t('aiNews.freeTokens.claim.pollFailed') : (res.error ?? ''),
-        )
+        setServerError(res.success ? t('aiNews.freeTokens.claim.pollFailed') : (res.error ?? ''))
         return
       }
       const payload = res.data
@@ -135,14 +138,16 @@ export function NewsFreeTokenClaimModal({
   return (
     <AppModal visible variant="slide" onRequestClose={onClose}>
       <View style={styles.overlay}>
-        <View style={styles.sheet}>
+        <View style={[styles.sheet, sheetMaxStyle]}>
           <View style={styles.headerRow}>
             <View style={styles.headerText}>
               <Text style={styles.provider}>{offer.provider}</Text>
               <Text style={styles.title}>{t('aiNews.freeTokens.claim.title')}</Text>
             </View>
             <Button variant="tertiary" size="mini" onPress={onClose}>
-              <Text style={[styles.actionText, { color: secondaryInk }]}>{t('aiNews.freeTokens.claim.close')}</Text>
+              <Text style={[styles.actionText, { color: secondaryInk }]}>
+                {t('aiNews.freeTokens.claim.close')}
+              </Text>
             </Button>
           </View>
 
@@ -234,7 +239,8 @@ export function NewsFreeTokenClaimModal({
                   style={[styles.logLine, line.ok === false && styles.logLineDanger]}
                   numberOfLines={2}
                 >
-                  {line.ok === false ? '×' : '·'} {line.label || t('aiNews.freeTokens.claim.logFallback')}
+                  {line.ok === false ? '×' : '·'}{' '}
+                  {line.label || t('aiNews.freeTokens.claim.logFallback')}
                   {line.detail ? ` — ${line.detail}` : ''}
                 </Text>
               ))}
@@ -259,7 +265,9 @@ export function NewsFreeTokenClaimModal({
                   accessibilityLabel={t('aiNews.freeTokens.claim.manualLabel')}
                 >
                   <View style={styles.footerActions}>
-                    <Text style={[styles.linkText, { color: secondaryInk }]}>{t('aiNews.freeTokens.claim.manual')}</Text>
+                    <Text style={[styles.linkText, { color: secondaryInk }]}>
+                      {t('aiNews.freeTokens.claim.manual')}
+                    </Text>
                     <ExternalLink size={ICON_SIZES.sm} color={secondaryInk} />
                   </View>
                 </Button>
