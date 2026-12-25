@@ -5439,7 +5439,20 @@ def _word_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         except Exception:  # noqa: BLE001
             width_cm = None
             height_cm = None
-        images_out.append({"index": shape_index, "width_cm": width_cm, "height_cm": height_cm})
+        crop_out = {"left": 0.0, "right": 0.0, "top": 0.0, "bottom": 0.0}
+        try:
+            crop_nodes = shape._inline.xpath(".//a:srcRect")
+            if crop_nodes:
+                crop_node = crop_nodes[0]
+                for attr, side in (("l", "left"), ("r", "right"), ("t", "top"), ("b", "bottom")):
+                    raw_crop = crop_node.get(attr)
+                    if raw_crop is not None:
+                        crop_out[side] = round(int(raw_crop) / 1000.0, 2)
+        except Exception:  # noqa: BLE001
+            pass
+        images_out.append(
+            {"index": shape_index, "width_cm": width_cm, "height_cm": height_cm, "crop": crop_out}
+        )
 
     def section_cm(value: Any) -> float | None:
         if value is None:
@@ -5667,6 +5680,51 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
     section_columns_total = 0
     section_breaks_total = 0
     images_added = 0
+    images_deleted = 0
+    images_resized = 0
+    images_cropped = 0
+
+    def word_image_at(raw_index: Any, operation_index: int) -> tuple[Any | None, dict[str, Any] | None]:
+        if raw_index is None:
+            return None, _error(
+                tool,
+                "INVALID_INPUT",
+                f"operations[{operation_index}] 缺少整数 index",
+                operation=operation_index,
+            )
+        if isinstance(raw_index, bool):
+            return None, _error(
+                tool,
+                "INVALID_INPUT",
+                f"operations[{operation_index}] 的 index 必须是整数",
+                operation=operation_index,
+            )
+        try:
+            image_index = int(raw_index)
+        except (TypeError, ValueError):
+            return None, _error(
+                tool,
+                "INVALID_INPUT",
+                f"operations[{operation_index}] 的 index 必须是整数",
+                operation=operation_index,
+            )
+        if isinstance(raw_index, float) and raw_index != image_index:
+            return None, _error(
+                tool,
+                "INVALID_INPUT",
+                f"operations[{operation_index}] 的 index 必须是整数",
+                operation=operation_index,
+            )
+        inline_shapes = list(doc.inline_shapes)
+        if image_index < 0 or image_index >= len(inline_shapes):
+            return None, _error(
+                tool,
+                "INDEX_OUT_OF_RANGE",
+                f"operations[{operation_index}] 的图片索引超出范围（当前共 {len(inline_shapes)} 张）",
+                operation=operation_index,
+            )
+        return inline_shapes[image_index], None
+
     for op_index, raw_op in enumerate(raw_operations):
         if not isinstance(raw_op, dict):
             return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 不是对象")
@@ -7166,6 +7224,219 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 caption_run.font.italic = True
                 caption_run.font.color.rgb = RGBColor(0x66, 0x66, 0x66)
             images_added += 1
+        elif op == "delete_image":
+            unknown_keys = set(raw_op) - {"op", "index"}
+            if unknown_keys:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 delete_image 含未知字段: {sorted(unknown_keys)}",
+                    operation=op_index,
+                )
+            shape, err = word_image_at(raw_op.get("index"), op_index)
+            if err:
+                return err
+            image_element = shape._inline
+            image_parent = image_element.getparent()
+            if image_parent is not None:
+                image_parent.remove(image_element)
+            images_deleted += 1
+        elif op == "set_image_size":
+            from docx.shared import Cm
+
+            unknown_keys = set(raw_op) - {"op", "index", "width", "height"}
+            if unknown_keys:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 set_image_size 含未知字段: {sorted(unknown_keys)}",
+                    operation=op_index,
+                )
+            shape, err = word_image_at(raw_op.get("index"), op_index)
+            if err:
+                return err
+            size_cm: dict[str, float] = {}
+            for key in ("width", "height"):
+                if key not in raw_op or raw_op.get(key) is None:
+                    continue
+                raw_value = raw_op.get(key)
+                if isinstance(raw_value, bool):
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 {key} 必须是 0.5-30 的厘米数字",
+                        operation=op_index,
+                    )
+                try:
+                    size_value = float(raw_value)
+                except (TypeError, ValueError, OverflowError):
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 {key} 必须是 0.5-30 的厘米数字",
+                        operation=op_index,
+                    )
+                if size_value != size_value or size_value in (float("inf"), float("-inf")):
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 {key} 必须是 0.5-30 的厘米数字",
+                        operation=op_index,
+                    )
+                if size_value < 0.5 or size_value > 30:
+                    return _error(
+                        tool,
+                        "INDEX_OUT_OF_RANGE",
+                        f"operations[{op_index}] 的 {key} 需在 0.5-30 之间（厘米）",
+                        operation=op_index,
+                    )
+                size_cm[key] = size_value
+            if not size_cm:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 set_image_size 至少提供 width/height 之一",
+                    operation=op_index,
+                )
+            old_width = int(shape.width)
+            old_height = int(shape.height)
+            if "width" in size_cm and "height" in size_cm:
+                new_width = int(Cm(size_cm["width"]))
+                new_height = int(Cm(size_cm["height"]))
+            elif "width" in size_cm:
+                new_width = int(Cm(size_cm["width"]))
+                new_height = (
+                    int(round(new_width * old_height / old_width))
+                    if old_width > 0 and old_height > 0
+                    else old_height
+                )
+            else:
+                new_height = int(Cm(size_cm["height"]))
+                new_width = (
+                    int(round(new_height * old_width / old_height))
+                    if old_width > 0 and old_height > 0
+                    else old_width
+                )
+            shape.width = new_width
+            shape.height = new_height
+            images_resized += 1
+        elif op == "set_image_crop":
+            from docx.oxml import OxmlElement
+            from docx.oxml.ns import qn
+
+            unknown_keys = set(raw_op) - {"op", "index", "crop"}
+            if unknown_keys:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 set_image_crop 含未知字段: {sorted(unknown_keys)}",
+                    operation=op_index,
+                )
+            shape, err = word_image_at(raw_op.get("index"), op_index)
+            if err:
+                return err
+            raw_crop = raw_op.get("crop")
+            if not isinstance(raw_crop, dict):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 crop 必须是对象", operation=op_index
+                )
+            unknown_sides = set(raw_crop) - {"left", "right", "top", "bottom"}
+            if unknown_sides:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 crop 含未知字段: {sorted(unknown_sides)}",
+                    operation=op_index,
+                )
+            crop_values: dict[str, float] = {}
+            for side in ("left", "right", "top", "bottom"):
+                if side not in raw_crop or raw_crop.get(side) is None:
+                    continue
+                raw_value = raw_crop.get(side)
+                if isinstance(raw_value, bool):
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 crop.{side} 必须是 0-100 的百分比数字",
+                        operation=op_index,
+                    )
+                try:
+                    crop_value = float(raw_value)
+                except (TypeError, ValueError, OverflowError):
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 crop.{side} 必须是 0-100 的百分比数字",
+                        operation=op_index,
+                    )
+                if crop_value != crop_value or crop_value < 0 or crop_value >= 100:
+                    return _error(
+                        tool,
+                        "INDEX_OUT_OF_RANGE",
+                        f"operations[{op_index}] 的 crop.{side} 需在 0 到小于 100 之间（百分比）",
+                        operation=op_index,
+                    )
+                crop_values[side] = crop_value
+            if not crop_values:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 crop 至少提供 left/right/top/bottom 之一",
+                    operation=op_index,
+                )
+            current_crop = {"left": 0.0, "right": 0.0, "top": 0.0, "bottom": 0.0}
+            crop_nodes = shape._inline.xpath(".//a:srcRect")
+            if crop_nodes:
+                crop_node = crop_nodes[0]
+                for attr, side in (("l", "left"), ("r", "right"), ("t", "top"), ("b", "bottom")):
+                    raw_existing = crop_node.get(attr)
+                    if raw_existing is not None:
+                        try:
+                            current_crop[side] = int(raw_existing) / 1000.0
+                        except (TypeError, ValueError):
+                            current_crop[side] = 0.0
+            final_crop = {**current_crop, **crop_values}
+            if final_crop["left"] + final_crop["right"] >= 100:
+                return _error(
+                    tool,
+                    "INDEX_OUT_OF_RANGE",
+                    f"operations[{op_index}] 的左右裁剪合计必须小于 100%",
+                    operation=op_index,
+                )
+            if final_crop["top"] + final_crop["bottom"] >= 100:
+                return _error(
+                    tool,
+                    "INDEX_OUT_OF_RANGE",
+                    f"operations[{op_index}] 的上下裁剪合计必须小于 100%",
+                    operation=op_index,
+                )
+            blips = shape._inline.xpath(".//a:blip")
+            if not blips:
+                return _error(
+                    tool,
+                    "READ_FAILED",
+                    f"operations[{op_index}] 目标图片缺少图像节点，无法设置裁剪",
+                    operation=op_index,
+                )
+            blip_fill = blips[0].getparent()
+            if blip_fill is None:
+                return _error(
+                    tool,
+                    "READ_FAILED",
+                    f"operations[{op_index}] 目标图片缺少填充节点，无法设置裁剪",
+                    operation=op_index,
+                )
+            src_rect = blip_fill.find(qn("a:srcRect"))
+            if all(abs(final_crop[side]) < 1e-9 for side in ("left", "right", "top", "bottom")):
+                if src_rect is not None:
+                    blip_fill.remove(src_rect)
+            else:
+                if src_rect is None:
+                    src_rect = OxmlElement("a:srcRect")
+                    blips[0].addnext(src_rect)
+                for attr, side in (("l", "left"), ("r", "right"), ("t", "top"), ("b", "bottom")):
+                    src_rect.set(attr, str(int(round(final_crop[side] * 1000))))
+            images_cropped += 1
         elif op == "set_page_setup":
             from docx.enum.section import WD_ORIENT
             from docx.enum.text import WD_ALIGN_PARAGRAPH as WD_ALIGN
@@ -7826,6 +8097,9 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         section_columns=section_columns_total,
         section_breaks_added=section_breaks_total,
         images_added=images_added,
+        images_deleted=images_deleted,
+        images_resized=images_resized,
+        images_cropped=images_cropped,
         image_count=len(doc.inline_shapes),
         paragraph_count=len(paragraphs),
         table_count=len(doc.tables),
@@ -12029,7 +12303,7 @@ def _word_read_tool() -> MCPTool:
     return MCPTool(
         name=WORD_READ_TOOL,
         description=(
-            "读取 Word(.docx) 的段落、样式、表格、文档属性（标题/主题/作者/关键词/说明/分类/语言/版本/最后修改人）和正文，以及每节页面设置（纸张、方向、页宽页高、页边距、页眉页脚与链接状态）；用于按公司模板改合同/报告。"
+            "读取 Word(.docx) 的段落、样式、表格、文档属性（标题/主题/作者/关键词/说明/分类/语言/版本/最后修改人）和正文，内联图片返回宽高与裁剪 crop（四边百分比），以及每节页面设置（纸张、方向、页宽页高、页边距、页眉页脚与链接状态、页码格式与起始页码、分栏）；用于按公司模板改合同/报告。"
             "只读，不需要审批；不处理 .doc 旧格式。"
         ),
         input_schema={
@@ -12055,6 +12329,9 @@ def _word_edit_tool() -> MCPTool:
             "add_hyperlink（添加外部链接：url 支持 http/https/mailto，text 可自定义链接文字，index 指定追加到非空段落末尾，缺省新建段落）/ "
             "set_paragraph_style（style 段落样式名如 Heading 1/Title/Quote/List Bullet，bold/italic/underline/font_size/font_color/font_name/align，以及段落格式 line_spacing/space_before/space_after/first_line_indent/left_indent/keep_with_next/page_break_before）/ "
             "add_image（插入本地 PNG/JPG：image_path、width/height 厘米 0.5-30、align、caption 图注、index 指定插在非空段落前，缺省追加末尾）/ "
+            "set_image_size（按 index 调整内联图片宽高：width/height 厘米 0.5-30，至少一项；只给一项时等比缩放）/ "
+            "set_image_crop（按 index 裁剪内联图片：crop 含 left/right/top/bottom 百分比 0 到小于 100，至少一项，未给出的边保留原值，左右与上下裁剪合计须分别小于 100%）/ "
+            "delete_image（按 index 0 起序号删除内联图片）/ "
             "replace_table_cell / append_table_row / insert_table_row / delete_table_row / add_table_column（按位置插入列，可设列宽与各行初始值）/ delete_table_column / "
             "set_table_cell_style（表格单元格字体、加粗/斜体、字号、颜色、底纹填充、水平/垂直对齐，fill 填 none 清除底纹）/ "
             "set_table_cell_borders（设置单元格四边边框：borders 对象按 top/left/bottom/right 指定，样式 single/double/dashed/dotted/thick 或 none，size 磅 0.25-6，color 十六进制）/ "
@@ -12087,6 +12364,9 @@ def _word_edit_tool() -> MCPTool:
                         "{op:'set_paragraph_style',index:2,style:'List Bullet'},"
                         "{op:'set_paragraph_style',index:1,line_spacing:1.5,space_before:12,space_after:6,first_line_indent:21,keep_with_next:true},"
                         "{op:'add_image',image_path:'chart.png',width:12,align:'center',caption:'图 1 销售趋势'},"
+                        "{op:'set_image_size',index:0,width:8},"
+                        "{op:'set_image_crop',index:0,crop:{left:10,right:5,top:2,bottom:3}},"
+                        "{op:'delete_image',index:1},"
                         "{op:'replace_table_cell',table:0,row:1,col:1,text:'新值'},"
                         "{op:'append_table_row',table:0,values:['新行','100']},"
                         "{op:'insert_table_row',table:0,row:1,values:['插入行','90']},"
