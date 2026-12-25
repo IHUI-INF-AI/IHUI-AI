@@ -127,7 +127,7 @@ export default function BehaviorPage() {
         ) : statsError ? (
           <ErrorState
             dense
-            message="行为统计加载失败"
+            message={t('statsLoadFailed')}
             hint={toUserFriendlyMessage(statsError)}
             onRetry={() => void refetchStats()}
           />
@@ -162,7 +162,7 @@ export default function BehaviorPage() {
             listError ? (
               <ErrorState
                 dense
-                message="浏览记录加载失败"
+                message={t('listLoadFailed')}
                 hint={toUserFriendlyMessage(listError)}
                 onRetry={() => void refetchList()}
               />

@@ -35,12 +35,12 @@ interface CompareData {
   rightLocale: string
 }
 
-const LOCALES = [
-  { value: 'zh-CN', label: '简体中文' },
-  { value: 'en', label: 'English' },
-  { value: 'ja', label: '日本語' },
-  { value: 'ko', label: '한국어' },
-  { value: 'zh-TW', label: '繁體中文' },
+const LOCALES: Array<{ value: string; labelKey: string }> = [
+  { value: 'zh-CN', labelKey: 'langZhCN' },
+  { value: 'en', labelKey: 'langEn' },
+  { value: 'ja', labelKey: 'langJa' },
+  { value: 'ko', labelKey: 'langKo' },
+  { value: 'zh-TW', labelKey: 'langZhTW' },
 ]
 
 export default function I18nComparePage() {
@@ -117,7 +117,7 @@ export default function I18nComparePage() {
               >
                 {LOCALES.map((l) => (
                   <option key={l.value} value={l.value}>
-                    {l.label}
+                    {t(l.labelKey)}
                   </option>
                 ))}
               </NativeSelect>
@@ -132,7 +132,7 @@ export default function I18nComparePage() {
               >
                 {LOCALES.map((l) => (
                   <option key={l.value} value={l.value}>
-                    {l.label}
+                    {t(l.labelKey)}
                   </option>
                 ))}
               </NativeSelect>
