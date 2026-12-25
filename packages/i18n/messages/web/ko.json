@@ -12650,6 +12650,42 @@
       "enabledCount": "{enabled} / {total} 사용 중",
       "refresh": "목록 새로고침",
       "empty": "플러그인 카탈로그에 아직 search hook을 선언한 플러그인이 없습니다. search 내보내기가 있는 플러그인을 ~/.ihui-relay/plugins에 넣고 새로고침하면 발견됩니다."
+    },
+    "wechatHistoryImport": {
+      "importedSummary": "{imported}개 가져옴, {skipped}개 건너뜀, {conversations}개 대화 포함",
+      "importedErrors": "; {count}개 행 오류, 첫 오류는 {index}번째 행: {reason}",
+      "importFailed": "가져오기 실패",
+      "tooLarge": "파일이 20MB를 초과합니다. 여러 파일로 나누어 가져오세요",
+      "parseFailed": "파일 분석 실패",
+      "button": "기록 가져오기"
+    },
+    "wechatQrLogin": {
+      "title": "WeChat QR 코드 로그인",
+      "desc": "아래 QR 코드를 WeChat으로 스캔하고 휴대폰에서 확인하세요. 확인하면 이 페이지가 자동으로 온라인으로 전환됩니다.",
+      "alt": "WeChat 로그인 QR 코드",
+      "notReady": "QR 코드가 아직 생성되지 않았습니다. 잠시 후 다시 시도하세요.",
+      "status": "상태: {status}",
+      "close": "닫기"
+    },
+    "wechatConversationExport": {
+      "htmlSingle": "HTML 단일 파일",
+      "exported": "{count}개 내보냄",
+      "exportFailed": "내보내기 실패",
+      "formatAria": "내보내기 형식",
+      "exportBtn": "내보내기"
+    },
+    "wechatHistorySync": {
+      "unsupported": "현재 백엔드는 자동 백필을 지원하지 않습니다",
+      "summary": "{fetched}개 가져옴, {imported}개 반영, {skipped}개 건너뜀, {conversations}개 대화 포함",
+      "errors": ", {count}개 행 오류",
+      "failed": "자동 백필 실패",
+      "button": "자동 백필"
+    },
+    "companyTypeFilter": {
+      "title": "회사 유형 관리",
+      "subtitle": "회원 회사의 분류 유형을 관리",
+      "back": "회사 목록으로 돌아가기",
+      "create": "새 유형"
     }
   },
   "connectors": {

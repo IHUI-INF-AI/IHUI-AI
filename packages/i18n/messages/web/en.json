@@ -12620,6 +12620,42 @@
       "enabledCount": "{enabled} / {total} enabled",
       "refresh": "Refresh list",
       "empty": "No plugins with a search hook are declared in the plugin catalog yet. Put a plugin with a search export into ~/.ihui-relay/plugins and refresh to discover it."
+    },
+    "wechatHistoryImport": {
+      "importedSummary": "Imported {imported}, skipped {skipped}, covering {conversations} conversations",
+      "importedErrors": "; {count} invalid rows, first at line {index}: {reason}",
+      "importFailed": "Import failed",
+      "tooLarge": "The file exceeds 20MB; split it into multiple files and import them separately",
+      "parseFailed": "Failed to parse file",
+      "button": "Import history"
+    },
+    "wechatQrLogin": {
+      "title": "Sign in with WeChat QR code",
+      "desc": "Scan the QR code below with WeChat and confirm on your phone; this page will switch to online automatically.",
+      "alt": "WeChat sign-in QR code",
+      "notReady": "QR code not generated yet, please try again later.",
+      "status": "Status: {status}",
+      "close": "Close"
+    },
+    "wechatConversationExport": {
+      "htmlSingle": "Single-file HTML",
+      "exported": "Exported {count} messages",
+      "exportFailed": "Export failed",
+      "formatAria": "Export format",
+      "exportBtn": "Export"
+    },
+    "wechatHistorySync": {
+      "unsupported": "The current backend does not support automatic backfill",
+      "summary": "Fetched {fetched}, imported {imported}, skipped {skipped}, covering {conversations} conversations",
+      "errors": ", {count} invalid rows",
+      "failed": "Automatic backfill failed",
+      "button": "Auto backfill"
+    },
+    "companyTypeFilter": {
+      "title": "Company Type Management",
+      "subtitle": "Manage classification types for member companies",
+      "back": "Back to company list",
+      "create": "New type"
     }
   },
   "connectors": {
