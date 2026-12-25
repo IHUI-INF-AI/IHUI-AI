@@ -53,6 +53,7 @@ export function PostDetailScreen() {
   const [preview, setPreview] = useState<{ urls: string[]; index: number } | null>(null)
 
   const { reloadKey, reload } = useReloadKey()
+  const { onNavigate, onToast } = useHostPorts()
 
   useEffect(() => {
     let cancelled = false
@@ -122,7 +123,7 @@ export function PostDetailScreen() {
     if (!isAuthenticated) {
       appAlert('点赞', '请先登录后再点赞', [
         { text: t('common.cancel'), style: 'cancel' },
-        { text: t('common.login'), onPress: () => navigation.navigate('Login') },
+        { text: t('common.login'), onPress: () => onNavigate('Login') },
       ])
       return
     }
@@ -151,13 +152,11 @@ export function PostDetailScreen() {
     } finally {
       setLikePending(false)
     }
-  }, [isAuthenticated, likePending, navigation, post, t])
+  }, [isAuthenticated, likePending, onNavigate, post, t])
 
   const handleCommentTotal = useCallback((total: number): void => {
     setPost((prev) => (prev ? { ...prev, comments: total } : prev))
   }, [])
-
-  const { onNavigate, onToast } = useHostPorts()
 
   return (
     <>

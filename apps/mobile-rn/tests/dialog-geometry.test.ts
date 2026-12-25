@@ -84,9 +84,9 @@ const BOTTOM_POPS_DELEGATES = [
   // 屏幕级的贴底弹层同样是本族消费者:分类详情从前自绘遮罩 + 标题行 + 关闭钮,
   // 2026-12-12 整块交底座(import 路径多一层 components/,断言用相对路径正则)。
   'screens/AgentCategoriesScreen.tsx',
-  // 2026-12-12:文章详情评论弹层。原 slide + absolute 遮罩 + 手写顶部圆角 + 字符 ×
-  // 关闭钮,且底部输入框没有键盘避让 —— 收编后一并解决。
-  'screens/ArticleDetailScreen.tsx',
+  // 2026-12-25:文章/帖子详情的评论弹层已抽成共用 CommentPanel(单一实现),
+  // 由该件委托 BottomPops;详情屏本身不再自持贴底容器。
+  'components/CommentPanel.tsx',
   // 2026-12-12:发布账号面板与发布日历详情。两屏同型(遮罩 + 顶部圆角 + 标题行 + X),
   // 收编后扫码内容/改期表单都进底座自带 ScrollView。
   'screens/PublishAccountsScreen.tsx',
@@ -135,13 +135,11 @@ const PANELS = [
   },
   {
     rel: 'screens/HomeScreen.tsx',
-    keys: ['shellStyles.modelModalSheet', 'shellStyles.materialSheet'],
-    // 模型弹窗改为「只取数值上限 + 实测内容高」的自适应面板:上限用 dialogMaxHeightStyle,
-    // 仍是单一真相源产出的运行时像素值,故并入同一组可接受变量。
-    // 2026-12-12:素材详情弹窗收编 ListDialog 后,它的 dialogHeightStyle 使用点与本屏
-    // 自持的 standard 档一并退场(样式段只剩内容 body)。
-    vars: ['materialHeightStyle', 'dialogMaxHeightStyle'],
-    min: 2,
+    // 2026-12-25:模型选择弹窗已收编共用 ModelPickerDialog/ListDialog,本屏只剩素材库
+    // 滑动弹层一处自持限高;高度档仍取自单一真相源。
+    keys: ['shellStyles.materialSheet'],
+    vars: ['materialHeightStyle'],
+    min: 1,
     hook: 'useDialogHeightStyle(DIALOG_HEIGHT_RATIOS.tall)',
   },
   // 2026-12-12:等级介绍弹层收编 BottomPops(tall 档)后不再自持 hook,
@@ -163,8 +161,20 @@ const CARRIERS = [
     hook: 'useDialogMaxHeightStyle(heightRatio ?? DIALOG_HEIGHT_RATIOS.tall)',
     // 2026-12-23 BottomPops 收编为 ui-native Sheet(layout='pops')薄适配层:
     // 限高算出后传给 Sheet 的 contentMaxHeight,Modal/键盘避让/动画归 Sheet,适配层不重造。
-    required: ['useWindowDimensions()', 'sheetMaxHeight', 'useDialogMaxHeightStyle', '<Sheet', 'layout="pops"'],
-    forbidden: ['Dimensions.get', 'SHEET_HIDDEN_OFFSET', 'type DimensionValue', '<AppModal', '<KeyboardAware'],
+    required: [
+      'useWindowDimensions()',
+      'sheetMaxHeight',
+      'useDialogMaxHeightStyle',
+      '<Sheet',
+      'layout="pops"',
+    ],
+    forbidden: [
+      'Dimensions.get',
+      'SHEET_HIDDEN_OFFSET',
+      'type DimensionValue',
+      '<AppModal',
+      '<KeyboardAware',
+    ],
   },
   {
     rel: 'components/PrivacyPolicyModal.tsx',
@@ -358,9 +368,9 @@ describe('居中列表对话框唯一底座 + 四件委托(2026-12-12 收编终�
       expect(src, rel).not.toContain('listDialogClose')
     }
   })
-  it('聊天主屏四处使用点全部委托底座(素材库这一处滑动弹层不在此族,保留原样)', () => {
+  it('聊天主屏三处使用点全部委托底座(语音面板已抽成 VoicePanel,素材库滑动弹层不在此族)', () => {
     const src = readSrc('screens/ChatScreen.tsx')
-    expect(countOf(src, '<ListDialog')).toBe(4)
+    expect(countOf(src, '<ListDialog')).toBe(3)
     expect(src).not.toContain('listDialogContent')
     expect(src).not.toContain('listDialogHeader')
     expect(src).not.toContain('listDialogTitle')
@@ -436,17 +446,24 @@ describe('居中列表对话框唯一底座 + 四件委托(2026-12-12 收编终�
 })
 
 describe('贴底弹层委托 BottomPops(2026-12-12 第二/三批)', () => {
-  it('两件只留内容段:零 hook、零自绘遮罩/标题/顶部圆角,按 businessForm 具名档封顶', () => {
+  it('该族只留内容段:零 hook、零自绘遮罩/标题/顶部圆角,按具名档封顶', () => {
     for (const rel of BOTTOM_POPS_DELEGATES) {
       const src = readSrc(rel)
       expect(HOOK_RE.test(src), rel).toBe(false)
-      expect(src, rel).toMatch(/from '\.\.\/(?:components\/)?BottomPops'/)
+      expect(src, rel).toMatch(/from '(?:\.\.\/|\.\/)(?:components\/)?BottomPops'/)
       expect(src, rel).toMatch(/DIALOG_HEIGHT_RATIOS\.\w+/)
       expect(src, rel).not.toContain('AppModal')
       expect(src, rel).not.toContain('<KeyboardAware')
       expect(src, rel).not.toContain('maxHeight: undefined')
       expect(src, rel).not.toContain('borderTopLeftRadius')
     }
+  })
+
+  it('文章详情评论弹层委托共用 CommentPanel,屏内不再自绘贴底容器', () => {
+    const src = readSrc('screens/ArticleDetailScreen.tsx')
+    expect(src).toContain('<CommentPanel')
+    expect(src).not.toContain('<BottomPops')
+    expect(src).not.toContain('<AppModal')
   })
 
   it('业务表单:标题与状态徽标交给底座 header,决策按钮行留在内容区(不随表单滚)', () => {
@@ -586,13 +603,23 @@ describe('共享层 Sheet 底座能力(2026-12-12 下沉第一步)', () => {
     expect(src).not.toContain('borderTopLeftRadius')
   })
 
-  it('服务商表单的下拉选择器同走该底座:手写 70% 贴底卡与自拼标题行退场', () => {
-    const src = readShared('app/src/features/llm-settings/provider-form-sheet.tsx')
-    expect(src).toContain('<Sheet')
-    expect(src).toContain('heightRatio={DIALOG_HEIGHT_RATIOS.standard}')
-    expect(src).toContain('headerAction={')
-    expect(src).not.toContain("maxHeight: '70%'")
-    expect(src).not.toContain('borderTopLeftRadius: rnRadius.xl')
+  it('付费模型授权确认弹窗走统一 Dialog:高度档与滚动交给底座,不再自绘遮罩卡片', () => {
+    const src = readSrc('components/PaidConsentModal.tsx')
+    expect(src).toContain('<Dialog')
+    expect(src).toContain('heightRatio={DIALOG_HEIGHT_RATIOS.nearFull}')
+    expect(src).toContain('scroll')
+    expect(src).not.toContain('<AppModal')
+    expect(src).not.toContain('styles.modalRoot')
+    expect(src).not.toContain('styles.modalCard')
+    expect(src).not.toContain('useDialogMaxHeightStyle')
+  })
+
+  it('模型设置屏:新手向导走全屏 AppModal,两件现状文件均无裸百分比限高', () => {
+    const screen = readShared('app/src/features/llm-settings/LlmSettingsScreen.tsx')
+    expect(screen).toContain('<AppModal visible={wizardOpen} variant="full"')
+    expect(screen).not.toMatch(/\bmaxHeight:\s*'\d+%'/)
+    const byok = readShared('app/src/features/llm-settings/byok-providers.tsx')
+    expect(byok).not.toMatch(/\bmaxHeight:\s*'\d+%'/)
   })
 
   it('居中 Dialog 底座补上宽度/高度档/内边距/标题栏/底部区,调用方可原样沿用旧值', () => {
@@ -647,29 +674,6 @@ describe('共享层 Sheet 底座能力(2026-12-12 下沉第一步)', () => {
     expect(src).not.toMatch(/\bmaxHeight\s*:\s*'\d+%'/)
     expect(src).not.toContain('styles.mask')
     expect(src).not.toContain("justifyContent: 'flex-end'")
-  })
-
-  it('LLM 设置族五件双态弹层共用同一个双态承载件,卡片宽度各自保留', () => {
-    const SHELL = readShared('app/src/features/llm-settings/form-surface-shell.tsx')
-    expect(SHELL).toContain("export type LlmFormLayout = 'sheet' | 'dialog'")
-    // 限高改走统一比例档(此前是内联 90% 字面量)
-    expect(SHELL).toContain('useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.nearFull)')
-    expect(SHELL).not.toMatch(/\bmaxHeight:\s*'\d+%'/)
-
-    const cases: [string, number][] = [
-      ['bulk-dialog', 680],
-      ['compare-dialog', 900],
-      ['copy-model-dialog', 520],
-      ['model-form-sheet', 620],
-      ['provider-form-sheet', 560],
-    ]
-    for (const [name, width] of cases) {
-      const src = readShared(`app/src/features/llm-settings/${name}.tsx`)
-      expect(src).toContain('<FormSurfaceShell')
-      expect(src).toContain(`maxWidth={${width}}`)
-      expect(src).not.toContain('<AppModal')
-      expect(src).not.toContain('isDialog')
-    }
   })
 
   it('底座可关闭统一内容间距:字段自带外边距时不再叠成双倍行距', () => {
@@ -752,25 +756,45 @@ describe('共享层 Sheet 底座能力(2026-12-12 下沉第一步)', () => {
     expect(src).not.toContain('styles.modalContent')
   })
 
-  it('共享层限高不再写裸百分比:五处一律走统一比例档(门 217 R3 归零)', () => {
+  it('共享层限高不再写裸百分比:九处统一走比例档(门 217 R3 清零)', () => {
     const pct = /\bmaxHeight:\s*'\d+%'/
     // 消费方各自按档取高,样式表只剩网格与配色
     for (const rel of [
-      'app/src/features/llm-settings/form-surface-shell.tsx',
+      'app/src/features/chat/ChatFlowCanvas.tsx',
       'app/src/features/master/master-styles-editor.ts',
+      'app/src/features/master/master-styles-menu.ts',
+      'app/src/features/news/news-free-token-claim-styles.ts',
+      'app/src/features/news/news-stories-styles.ts',
+      'app/src/features/news/news-topics-styles.ts',
+      'app/src/features/traders/TraderScreen.styles.ts',
       'app/src/features/vip/VipScreen.tsx',
       'app/src/features/vip-benefit/VipBenefitScreen.tsx',
     ]) {
       expect(readShared(rel)).not.toMatch(pct)
     }
+    expect(readShared('app/src/features/chat/ChatFlowCanvas.tsx')).toContain(
+      'useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.businessForm)',
+    )
+    expect(readShared('app/src/features/master/master-screen-more-sheet.tsx')).toContain(
+      'useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.nearFull)',
+    )
+    expect(readShared('app/src/features/news/NewsFreeTokenClaimModal.tsx')).toContain(
+      'useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.nearFull)',
+    )
+    expect(readShared('app/src/features/news/NewsStoryDetailModal.tsx')).toContain(
+      'useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.nearFull)',
+    )
+    expect(readShared('app/src/features/news/NewsTopicChronicleModal.tsx')).toContain(
+      'useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.nearFull)',
+    )
+    expect(readShared('app/src/features/traders/TraderScreen.tsx')).toContain(
+      'useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.tall)',
+    )
     expect(readShared('app/src/features/vip/VipScreen.tsx')).toContain(
       'useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.extraTall)',
     )
     expect(readShared('app/src/features/vip-benefit/VipBenefitScreen.tsx')).toContain(
       'useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.extraTall)',
-    )
-    expect(readShared('app/src/features/llm-settings/form-surface-shell.tsx')).toContain(
-      'useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.nearFull)',
     )
   })
 })
