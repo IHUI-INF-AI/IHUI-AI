@@ -1953,6 +1953,10 @@ function callWsHandle(ev){
     return;
   }
   if(t==="state"){if(ev.state)setCallState(ev.state,ev.reason||"");return}
+  if(t==="closing"){
+    emitCallEv({type:"closing",reason:ev.reason||"time_limit",remainingMs:typeof ev.remainingMs==="number"?ev.remainingMs:0});
+    return;
+  }
   if(t==="user"){emitCallEv({type:"user",text:ev.text||""});return}
   if(t==="tool"){emitCallEv({type:"tool",id:ev.id,name:ev.name,input:ev.input});return}
   if(t==="replyText"){

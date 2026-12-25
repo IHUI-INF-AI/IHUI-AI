@@ -1,7 +1,7 @@
 /**
  * Artifacts 内置类型生态与模板（对齐上游 internal/artifact/types.go，2026-12-23 第 370 批）。
  *
- * 7 个预置类型（docs / slides / design / sheets / data / whiteboard / 3d）：
+ * 8 个预置类型（docs / slides / motion / design / sheets / data / whiteboard / 3d）：
  * - 每个类型带推荐能力、离线库/字体说明、设计约定与离线交互启动模板；
  * - 模板内 {{TITLE}} / {{DESC}} 在渲染时做 HTML 转义替换；
  * - publish_artifact 传 type 即可创建带推荐能力的起始制品，artifact_guide 可查类型清单。
@@ -77,6 +77,22 @@ const BUILT_IN_TYPES: ArtifactType[] = [
     designNotes:
       'Keep each slide crisp in a 16:9 stage with slide rail, layout switching (title/bullets/metrics), speaker notes, P presenter mode, db persistence, and @media print one slide per page.',
     templateFile: 'templates/slides.html',
+  },
+  {
+    id: 'motion',
+    name: 'Motion Studio',
+    description:
+      '16:9 interactive keyframe motion graphics studio with timeline scrubbing, easing curves, layer inspector, db persistence, and PNG/WebM export.',
+    icon: 'film',
+    capabilities: {
+      db: {},
+      comments: {},
+      downloads: {},
+    },
+    offlineLibs: ['/a/_libs/fonts.css'],
+    designNotes:
+      'Use a 16:9 HTML5 Canvas stage with timeline scrubber, cubic/spring/back easing, editable animated layers, db autosave, and PNG/WebM export via downloads.save().',
+    templateFile: 'templates/motion.html',
   },
   {
     id: 'design',
@@ -185,7 +201,7 @@ function cloneJson<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T
 }
 
-/** 返回内置类型清单的深拷贝（7 个，顺序与上游一致）。 */
+/** 返回内置类型清单的深拷贝（8 个，顺序与上游一致）。 */
 export function artifactTypes(): ArtifactType[] {
   return cloneJson(BUILT_IN_TYPES)
 }

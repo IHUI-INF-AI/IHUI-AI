@@ -879,19 +879,65 @@ export interface EndpointScheduleRun {
 }
 
 export const ENDPOINT_SCHEDULE_LOG_FILE = 'endpoint_schedules.json'
+export const ENDPOINT_SCHEDULE_LAST_FILE = 'endpoint_schedules_last.json'
 export const ENDPOINT_SCHEDULE_MAX_LOGS = 50
 let scheduleLogChain: Promise<unknown> = Promise.resolve()
+let scheduleLastChain: Promise<unknown> = Promise.resolve()
+
+/** 上次运行记录存在但读不出来（对标上游 errScheduleLast）。 */
+class EndpointScheduleLastUnreadable extends Error {}
 
 export async function listEndpointScheduleLogs(
   id: string,
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<EndpointScheduleRun[]> {
   try {
-    const raw = await fs.readFile(join(artifactFolder(id, env), ENDPOINT_SCHEDULE_LOG_FILE), 'utf8')
+    return await readEndpointScheduleLogsStrict(id, env)
+  } catch {
+    return []
+  }
+}
+
+/** 读日志：不存在算空，其它读错误抛出，JSON 坏了算空（对齐上游 EndpointScheduleLogs）。 */
+async function readEndpointScheduleLogsStrict(
+  id: string,
+  env: NodeJS.ProcessEnv,
+): Promise<EndpointScheduleRun[]> {
+  let raw: string
+  try {
+    raw = await fs.readFile(join(artifactFolder(id, env), ENDPOINT_SCHEDULE_LOG_FILE), 'utf8')
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException)?.code === 'ENOENT') return []
+    throw e
+  }
+  try {
     const parsed = JSON.parse(raw) as unknown
     return Array.isArray(parsed) ? (parsed as EndpointScheduleRun[]) : []
   } catch {
     return []
+  }
+}
+
+/**
+ * 写制品目录下的计划文件；制品已被删除时不重建目录
+ * （对标上游 writeSchedule 先看 meta.json 是否还在）。
+ */
+async function writeEndpointScheduleFile(
+  id: string,
+  name: string,
+  data: string,
+  env: NodeJS.ProcessEnv,
+): Promise<void> {
+  const folder = artifactFolder(id, env)
+  await fs.access(join(folder, 'meta.json'))
+  const path = join(folder, name)
+  const tmp = `${path}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2)}.tmp`
+  try {
+    await fs.writeFile(tmp, data, { encoding: 'utf8', mode: 0o600 })
+    await fs.rename(tmp, path)
+  } catch (e) {
+    await fs.rm(tmp, { force: true }).catch(() => undefined)
+    throw e
   }
 }
 
@@ -900,12 +946,11 @@ async function appendEndpointScheduleLog(
   run: EndpointScheduleRun,
   env: NodeJS.ProcessEnv,
 ): Promise<void> {
-  const folder = artifactFolder(id, env)
   const job = scheduleLogChain.then(async () => {
     let list: EndpointScheduleRun[] = []
     try {
       const parsed = JSON.parse(
-        await fs.readFile(join(folder, ENDPOINT_SCHEDULE_LOG_FILE), 'utf8'),
+        await fs.readFile(join(artifactFolder(id, env), ENDPOINT_SCHEDULE_LOG_FILE), 'utf8'),
       ) as unknown
       if (Array.isArray(parsed)) list = parsed as EndpointScheduleRun[]
     } catch {
@@ -915,12 +960,96 @@ async function appendEndpointScheduleLog(
     if (list.length > ENDPOINT_SCHEDULE_MAX_LOGS) {
       list = list.slice(list.length - ENDPOINT_SCHEDULE_MAX_LOGS)
     }
-    await fs.mkdir(folder, { recursive: true })
-    await fs.writeFile(join(folder, ENDPOINT_SCHEDULE_LOG_FILE), JSON.stringify(list, null, 2), {
-      mode: 0o600,
-    })
+    try {
+      await writeEndpointScheduleFile(
+        id,
+        ENDPOINT_SCHEDULE_LOG_FILE,
+        JSON.stringify(list, null, 2),
+        env,
+      )
+    } catch {
+      // 制品在运行期间被删除：不重建目录，写日志失败也不盖住运行结果
+    }
   })
   scheduleLogChain = job.catch(() => undefined)
+  return job
+}
+
+/**
+ * 各计划上次开始的时间（与 50 条运行日志分开记账，对标上游 scheduleLast）：
+ * 日志只留最近 50 次运行，每分钟一次的计划会把每日计划挤出日志导致它反复重跑；
+ * 没有上次运行文件时回落到日志里各计划最晚的一条。
+ */
+export async function readEndpointScheduleLast(
+  id: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<Map<string, number>> {
+  const last = new Map<string, number>()
+  let raw: string
+  try {
+    raw = await fs.readFile(join(artifactFolder(id, env), ENDPOINT_SCHEDULE_LAST_FILE), 'utf8')
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException)?.code !== 'ENOENT') throw e
+    const logs = await readEndpointScheduleLogsStrict(id, env)
+    for (const record of logs) {
+      const t = Date.parse(record.ranAt)
+      if (!Number.isFinite(t)) continue
+      const prev = last.get(record.schedule)
+      if (prev === undefined || t > prev) last.set(record.schedule, t)
+    }
+    return last
+  }
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(raw)
+  } catch {
+    throw new EndpointScheduleLastUnreadable("the schedules' last runs don't read")
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new EndpointScheduleLastUnreadable("the schedules' last runs don't read")
+  }
+  for (const [name, value] of Object.entries(parsed as Record<string, unknown>)) {
+    const t = typeof value === 'string' ? Date.parse(value) : Number.NaN
+    if (!Number.isFinite(t)) {
+      throw new EndpointScheduleLastUnreadable("the schedules' last runs don't read")
+    }
+    last.set(name, t)
+  }
+  return last
+}
+
+/**
+ * 记下这些计划在 at 时开始过：保留原有记录但丢掉 keep 拒绝的名字（null 保留全部），
+ * 坏掉的旧文件从头开始，读不出的旧文件直接报错（对标上游 markScheduleRun）。
+ */
+export async function markEndpointScheduleRun(
+  id: string,
+  atMs: number,
+  keep: ((name: string) => boolean) | null,
+  names: string[],
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<void> {
+  const job = scheduleLastChain.then(async () => {
+    let last: Map<string, number>
+    try {
+      last = await readEndpointScheduleLast(id, env)
+    } catch (e) {
+      if (!(e instanceof EndpointScheduleLastUnreadable)) throw e
+      last = new Map()
+    }
+    if (keep) {
+      for (const name of [...last.keys()]) {
+        if (!keep(name)) last.delete(name)
+      }
+    }
+    for (const name of names) last.set(name, atMs)
+    const out: Record<string, string> = {}
+    for (const name of [...last.keys()].sort()) {
+      out[name] = new Date(last.get(name)!).toISOString()
+    }
+    await writeEndpointScheduleFile(id, ENDPOINT_SCHEDULE_LAST_FILE, JSON.stringify(out), env)
+  })
+  scheduleLastChain = job.catch(() => undefined)
   return job
 }
 
@@ -939,6 +1068,7 @@ export async function runEndpointSchedule(
   version: number,
   scheduleName: string,
   env: NodeJS.ProcessEnv = process.env,
+  nowMs?: number,
 ): Promise<{ run: EndpointScheduleRun; response?: EndpointResponse }> {
   const meta = await readArtifactMeta(id, env)
   const ver =
@@ -950,7 +1080,9 @@ export async function runEndpointSchedule(
   if (!target) {
     throw new ArtifactError('invalid_argument', `no schedule named ${JSON.stringify(scheduleName)}`)
   }
-  const started = Date.now()
+  const started = nowMs ?? Date.now()
+  // 对标上游 RunEndpointSchedule：开跑前先记下开始时间（失败不影响手动触发本身）
+  await markEndpointScheduleRun(id, started, null, [target.name], env).catch(() => undefined)
   const run: EndpointScheduleRun = {
     schedule: target.name,
     method: target.method,
@@ -979,6 +1111,8 @@ export async function runEndpointSchedule(
 /**
  * 扫描全部本地制品的最近版本，对声明了 endpoints.schedules 且距上次运行已超过
  * everySeconds 的计划执行一次（对标上游 RunDueEndpointSchedules）。
+ * 无人开页时计划只有把本次运行先写进 endpoint_schedules_last.json 才跑：
+ * 上次记录读不出（或这次写不进）就等待，不会每个 tick 反复重跑。
  * 返回本轮实际触发（含失败）的计划数；单个制品或单个计划失败不影响其它计划。
  */
 export async function runDueEndpointSchedules(
@@ -995,22 +1129,49 @@ export async function runDueEndpointSchedules(
   let ran = 0
   for (const meta of metas.artifacts) {
     try {
+      if (meta.archived) continue
       const version = meta.versions[meta.versions.length - 1]
       if (!version) continue
       const schedules = endpointSchedulesOfVersion(version)
       if (!schedules.length) continue
-      const logs = await listEndpointScheduleLogs(meta.id, env)
-      const lastByName = new Map<string, number>()
-      for (const record of logs) {
-        const t = Date.parse(record.ranAt)
-        if (!Number.isFinite(t)) continue
-        const prev = lastByName.get(record.schedule)
-        if (prev === undefined || t > prev) lastByName.set(record.schedule, t)
+      const declared = (name: string): boolean => schedules.some((s) => s.name === name)
+      let last: Map<string, number>
+      try {
+        last = await readEndpointScheduleLast(meta.id, env)
+      } catch (e) {
+        if (e instanceof EndpointScheduleLastUnreadable) {
+          // 上次运行时间丢了：每个计划都从现在起重新等一个间隔
+          await markEndpointScheduleRun(
+            meta.id,
+            nowMs,
+            declared,
+            schedules.map((s) => s.name),
+            env,
+          ).catch(() => undefined)
+        }
+        continue
       }
       for (const schedule of schedules) {
-        const last = lastByName.get(schedule.name)
-        if (last !== undefined && nowMs - last < schedule.everySeconds * 1000) continue
-        await runEndpointSchedule(meta.id, version.n, schedule.name, env).catch(() => undefined)
+        const prev = last.get(schedule.name)
+        if (prev !== undefined) {
+          const since = nowMs - prev
+          // 记录里的上次运行在未来，是时钟曾经不准：不因此被压住一个间隔
+          if (since >= 0 && since < schedule.everySeconds * 1000) continue
+        }
+        const marked = await markEndpointScheduleRun(
+          meta.id,
+          nowMs,
+          declared,
+          [schedule.name],
+          env,
+        ).then(
+          () => true,
+          () => false,
+        )
+        if (!marked) break
+        await runEndpointSchedule(meta.id, version.n, schedule.name, env, nowMs).catch(
+          () => undefined,
+        )
         ran += 1
       }
     } catch {
