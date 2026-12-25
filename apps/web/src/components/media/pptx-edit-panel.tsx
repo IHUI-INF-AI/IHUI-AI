@@ -292,6 +292,9 @@ interface UiImage extends PptxEditableImage {
   readonly added?: boolean
 }
 
+type CollabUiImage = Omit<UiImage, 'patchSrc'> & { readonly patchSrc?: string }
+type CollabUiSlide = Omit<UiSlide, 'images'> & { readonly images: readonly CollabUiImage[] }
+
 interface ImageDraftState {
   readonly rotation: number
   readonly crop: PptxImageCrop
@@ -3027,9 +3030,21 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
     }
   }
 
+  const collabSlides = React.useMemo<CollabUiSlide[]>(
+    () =>
+      slides.map((slide) => ({
+        ...slide,
+        images: slide.images.map((image) => {
+          const { patchSrc, ...rest } = image
+          return patchSrc === undefined ? image : rest
+        }),
+      })),
+    [slides],
+  )
+
   const collabFields = React.useMemo(
     () => ({
-      slides,
+      slides: collabSlides,
       drafts,
       tableOpsDrafts,
       cellStyleDrafts,
@@ -3049,7 +3064,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
       slideSizeDraft,
     }),
     [
-      slides,
+      collabSlides,
       drafts,
       tableOpsDrafts,
       cellStyleDrafts,
@@ -3072,7 +3087,13 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
 
   const applyRemoteFields = React.useCallback((patch: Record<string, unknown>) => {
     if (Array.isArray(patch.slides)) {
-      const nextSlides = patch.slides as UiSlide[]
+      const nextSlides = (patch.slides as CollabUiSlide[]).map((slide) => ({
+        ...slide,
+        images: slide.images.map((image) => ({
+          ...image,
+          patchSrc: image.patchSrc ?? image.src,
+        })),
+      }))
       setSlides(nextSlides)
       setActiveSlideKey((currentKey) => {
         if (nextSlides.some((slide) => slide.key === currentKey)) return currentKey

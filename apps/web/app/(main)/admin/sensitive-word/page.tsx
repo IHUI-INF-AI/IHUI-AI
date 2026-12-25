@@ -89,7 +89,7 @@ export default function AdminSensitiveWordPage() {
       key: 'category',
       title: t('colCategory'),
       render: (w) => (
-        <span className="text-muted-foreground">{CATEGORY_KEYS[w.category] ? tf(CATEGORY_KEYS[w.category]) : w.category}</span>
+        <span className="text-muted-foreground">{CATEGORY_KEYS[w.category] ? tf(CATEGORY_KEYS[w.category]!) : w.category}</span>
       ),
     },
     {

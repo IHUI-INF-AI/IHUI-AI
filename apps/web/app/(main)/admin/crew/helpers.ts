@@ -35,25 +35,25 @@ function eventToLogText(evt: CrewStreamEvent, t: TFn): string {
     case 'plan':
       return t('planGenerated', { count: evt.tasks?.length ?? 0 })
     case 'task_start':
-      return t('taskStart', { index: evt.taskIndex, role: evt.role })
+      return t('taskStart', { index: evt.taskIndex ?? 0, role: evt.role ?? '' })
     case 'task_complete':
-      return t('taskComplete', { index: evt.taskIndex, role: evt.role })
+      return t('taskComplete', { index: evt.taskIndex ?? 0, role: evt.role ?? '' })
     case 'task_error':
-      return t('taskError', { index: evt.taskIndex, role: evt.role, content: evt.content ?? '' })
+      return t('taskError', { index: evt.taskIndex ?? 0, role: evt.role ?? '', content: evt.content ?? '' })
     case 'tool_call': {
       const tc = evt.toolCall
-      if (!tc) return t('toolCallEmpty', { index: evt.taskIndex })
+      if (!tc) return t('toolCallEmpty', { index: evt.taskIndex ?? 0 })
       const argsStr = Object.keys(tc.args).length > 0 ? JSON.stringify(tc.args) : '{}'
-      return t('toolCall', { index: evt.taskIndex, name: tc.name, args: argsStr })
+      return t('toolCall', { index: evt.taskIndex ?? 0, name: tc.name, args: argsStr })
     }
     case 'tool_result': {
       const tr = evt.toolResult
-      if (!tr) return t('toolResultEmpty', { index: evt.taskIndex })
+      if (!tr) return t('toolResultEmpty', { index: evt.taskIndex ?? 0 })
       const status = tr.success ? '✅' : '❌'
       const outStr = tr.success
         ? (typeof tr.output === 'string' ? tr.output : JSON.stringify(tr.output)).slice(0, 200)
         : (tr.error ?? t('failed'))
-      return t('toolResult', { index: evt.taskIndex, status, name: tr.name, duration: tr.durationMs, output: outStr })
+      return t('toolResult', { index: evt.taskIndex ?? 0, status, name: tr.name, duration: tr.durationMs, output: outStr })
     }
     case 'complete':
       return t('complete')

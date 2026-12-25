@@ -195,6 +195,9 @@ interface UiDocImage {
   readonly added?: boolean
 }
 
+/** 协同上行时省略与 src 重复的 patchSrc，避免图片数据在状态补丁里成倍膨胀。 */
+type CollabDocImage = Omit<UiDocImage, 'patchSrc'> & { readonly patchSrc?: string }
+
 interface UiDocImageDraft {
   readonly widthCm: number
   readonly heightCm: number
@@ -1839,10 +1842,19 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
 
   const stats = React.useMemo(() => countWords(html), [html])
 
+  const collabImages = React.useMemo<CollabDocImage[]>(
+    () =>
+      images.map((image) => {
+        const { patchSrc, ...rest } = image
+        return patchSrc === undefined ? image : rest
+      }),
+    [images],
+  )
+
   const collabFields = React.useMemo(
     () => ({
       html,
-      images,
+      images: collabImages,
       tables,
       pageLayout,
       sectionCount,
@@ -1864,7 +1876,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
     }),
     [
       html,
-      images,
+      collabImages,
       tables,
       pageLayout,
       sectionCount,
@@ -1888,7 +1900,14 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
 
   const applyRemoteFields = React.useCallback((patch: Record<string, unknown>) => {
     if (typeof patch.html === 'string') setHtml(patch.html)
-    if (Array.isArray(patch.images)) setImages(patch.images as UiDocImage[])
+    if (Array.isArray(patch.images)) {
+      setImages(
+        (patch.images as CollabDocImage[]).map((image) => ({
+          ...image,
+          patchSrc: image.patchSrc ?? image.src,
+        })),
+      )
+    }
     if (Array.isArray(patch.tables)) setTables(patch.tables as DocxEditableTable[])
     if (typeof patch.pageLayout === 'object' && patch.pageLayout !== null) {
       setPageLayout(patch.pageLayout as DocxPageLayout)
