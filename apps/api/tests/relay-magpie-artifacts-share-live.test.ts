@@ -18,6 +18,10 @@ import {
   shareRuntimeToken,
 } from '../src/services/relay-magpie-artifacts-share-live.js'
 import { shareStoreFolder } from '../src/services/relay-magpie-artifacts-share-store.js'
+import {
+  createShareAccessRequest,
+  setShareAccess,
+} from '../src/services/relay-magpie-artifacts-share.js'
 
 let root = ''
 let work = ''
@@ -462,7 +466,7 @@ describe('self-hosted live sharing runtime (batch 378)', () => {
       const shareId = (shared.structuredContent as { shareId: string }).shareId
       const page = await server.inject({ method: 'GET', url: `/s/${shareId}/` })
       const cfg = runtimeConfigOf(page.body)
-      expect(cfg.caps).toEqual({})
+      expect(cfg.caps).toEqual({ user: { scopes: ['profile'] } })
       const res = await dbCall(server, shareId, String(cfg.token), { op: 'get', path: 'x/y' })
       expect(res.status).toBe(403)
       expect(res.json).toMatchObject({ error: { code: 'not_granted' } })
@@ -1402,6 +1406,95 @@ describe('self-hosted live sharing runtime (batch 378)', () => {
       })
       const creates = after.requests.map((r) => r.created)
       expect(creates).toEqual([...creates].sort((a, b) => a - b))
+    } finally {
+      await server.close()
+    }
+  })
+
+  it('share user.search returns owner, caller and authorized visitors without pending or emailed invitees', async () => {
+    const { server } = await newServer()
+    try {
+      const caller = { dir: work, agent: 'claude' }
+      const pub = await publishArtifact({
+        html: '<!doctype html><html><head><title>Search</title></head><body><p>search</p></body></html>',
+        capabilities: {},
+        caller,
+      })
+      const id = pub.meta.id
+      const shared = await callArtifactsMcpTool('share_artifact', { id }, caller)
+      const shareId = (shared.structuredContent as { shareId: string }).shareId
+      const alice = 'visitorAlice000000001'
+      const bob = 'visitorBob0000000001'
+      const pending = 'visitorPending00000001'
+      await setShareAccess(id, { access: 'invited', defaultRole: 'view' })
+      await setShareAccess(id, { inviteEmail: 'hidden@example.com', inviteRole: 'view' })
+      await setShareAccess(id, { inviteVisitor: alice, inviteRole: 'view' })
+      const req = await createShareAccessRequest(shareId, bob, 'Bob Builder', 'let me in')
+      await setShareAccess(id, {
+        decideRequestId: req.id,
+        decision: 'approve',
+        inviteRole: 'view',
+      })
+      await createShareAccessRequest(shareId, pending, 'Pending Pat', 'waiting')
+
+      const ownerLink = await callArtifactsMcpTool(
+        'share_artifact',
+        { id, action: 'owner_link' },
+        caller,
+      )
+      const ownerUrl = (ownerLink.structuredContent as { url: string }).url
+      const code = /#owner=([A-Za-z0-9_-]+)/.exec(ownerUrl)?.[1] ?? ''
+      const exchange = await server.inject({
+        method: 'POST',
+        url: `/api/shares/${shareId}/owner`,
+        payload: { code },
+      })
+      const ownerVisitor = (JSON.parse(exchange.body) as { visitor: string }).visitor
+
+      const pageToken = async (visitor: string) => {
+        const cookie = `magpie_visitor_${shareId}=${visitor}`
+        const page = await server.inject({
+          method: 'GET',
+          url: `/s/${shareId}/`,
+          headers: { cookie },
+        })
+        expect(page.statusCode).toBe(200)
+        const cfg = runtimeConfigOf(page.body)
+        return { cookie, cfg, token: String(cfg.token) }
+      }
+      const search = async (token: string, cookie: string, body: Record<string, unknown>) => {
+        const res = await server.inject({
+          method: 'POST',
+          url: `/api/shares/${shareId}/rt/search`,
+          headers: { 'content-type': 'text/plain', cookie },
+          payload: JSON.stringify({ t: token, ...body }),
+        })
+        return {
+          status: res.statusCode,
+          json: JSON.parse(res.body) as { users?: Array<Record<string, unknown>> },
+        }
+      }
+
+      const owner = await pageToken(ownerVisitor)
+      expect(owner.cfg).toMatchObject({ caps: { user: { scopes: ['profile'] } } })
+      const ownerHits = await search(owner.token, owner.cookie, { query: '' })
+      expect(ownerHits.status).toBe(200)
+      expect(ownerHits.json.users).toEqual([
+        { id: 'owner', name: 'Owner', guest: false },
+        { id: `v-${alice}`, name: '', guest: true },
+        { id: `v-${bob}`, name: 'Bob Builder', guest: true },
+      ])
+
+      const bobPage = await pageToken(bob)
+      const bobHits = await search(bobPage.token, bobPage.cookie, { query: 'BOB', familiar: true })
+      expect(bobHits.json.users).toEqual([{ id: `v-${bob}`, name: 'Bob Builder', guest: true }])
+      const bobAll = await search(bobPage.token, bobPage.cookie, { query: '' })
+      expect(bobAll.json.users?.map((u) => u.id)).toEqual(['owner', `v-${bob}`, `v-${alice}`])
+
+      const tooLong = await search(owner.token, owner.cookie, { query: 'x'.repeat(101) })
+      expect(tooLong.json).toEqual({ users: [] })
+      const badToken = await search('nope', owner.cookie, { query: '' })
+      expect(badToken.status).toBe(403)
     } finally {
       await server.close()
     }

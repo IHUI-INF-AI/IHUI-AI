@@ -1388,4 +1388,85 @@ describe('artifact runtime HTTP api', () => {
       },
     )
   })
+
+  it('user.search posts to /search and gates on shared, profile scope and query length', async () => {
+    const run = async (
+      cfg: Record<string, unknown>,
+      fetchImpl: (...args: unknown[]) => Promise<unknown>,
+    ) => {
+      const win: Record<string, unknown> = { __MAGPIE_ARTIFACT__: cfg }
+      const ctx = {
+        window: win,
+        fetch: fetchImpl,
+        setTimeout,
+        setInterval,
+        clearInterval,
+        console,
+        document: { querySelector: () => null },
+        location: { reload: () => {} },
+        Promise,
+        Object,
+        Array,
+        JSON,
+        String,
+        Error,
+        Uint8Array,
+      }
+      runInNewContext(ARTIFACT_RUNTIME_JS, ctx)
+      const claude = win.claude as { use: (name: string) => Promise<Record<string, unknown>> }
+      return (await claude.use('user')) as unknown as {
+        search: (q: unknown, opts?: unknown) => Promise<Array<Record<string, unknown>>>
+      }
+    }
+    const calls: Array<{ url: string; body: string }> = []
+    const fetchOk = async (url: unknown, init?: { body?: string }) => {
+      calls.push({ url: String(url), body: String(init?.body ?? '') })
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          users: [
+            { id: 'owner', name: 'Owner', guest: false },
+            { id: 'v-bob', name: 'Bob Builder', guest: true },
+            { id: '' },
+          ],
+        }),
+      }
+    }
+    const sharedCfg = {
+      api: '/api/shares/s1/rt',
+      token: 'tok',
+      caps: { user: { scopes: ['profile'] } },
+      version: 1,
+      pinned: false,
+      home: '/s/s1/',
+      shared: true,
+      viewer: { id: 'v-bob', name: 'Bob Builder', owner: false, guest: true },
+    }
+    const user = await run(sharedCfg, fetchOk)
+    const hits = await user.search('Bo', { familiar: true })
+    expect(hits).toHaveLength(2)
+    expect(hits[0]).toMatchObject({ id: 'owner', name: 'Owner', guest: false, isMe: false })
+    expect(hits[1]).toMatchObject({ id: 'v-bob', name: 'Bob Builder', guest: true, isMe: true })
+    expect(String(hits[0]!.avatarUrl)).toContain('data:image/svg+xml,')
+    expect(calls[0]).toMatchObject({ url: '/api/shares/s1/rt/search' })
+    expect(JSON.parse(calls[0]!.body)).toEqual({ t: 'tok', query: 'Bo', familiar: true })
+    // 查询不是字符串按空串发；超过 100 个码点直接返回空数组且不发请求。
+    await user.search(42)
+    expect(JSON.parse(calls[1]!.body)).toEqual({ t: 'tok', query: '', familiar: false })
+    const before = calls.length
+    expect(await user.search('字'.repeat(101))).toEqual([])
+    expect(calls.length).toBe(before)
+    // 非共享页 / 缺 profile 作用域 / 服务失败都返回空数组。
+    expect(await (await run({ ...sharedCfg, shared: false }, fetchOk)).search('a')).toEqual([])
+    expect(await (await run({ ...sharedCfg, caps: {} }, fetchOk)).search('a')).toEqual([])
+    expect(
+      await (
+        await run({ ...sharedCfg, caps: { user: { scopes: ['email'] } } }, fetchOk)
+      ).search('a'),
+    ).toEqual([])
+    expect(
+      await (await run(sharedCfg, async () => ({ ok: false, status: 503 }))).search('a'),
+    ).toEqual([])
+  })
 })

@@ -75,7 +75,11 @@ function runUIRuntime(parent: Record<string, unknown> | null, caps: Record<strin
   parentObj.postMessage = (m: Record<string, unknown>) => {
     posted.push(m)
   }
-  class FakeHTMLElement {}
+  class FakeHTMLElement {
+    getBoundingClientRect() {
+      return { x: 0, y: 0, width: 0, height: 0 }
+    }
+  }
   const ctx = {
     window: win,
     navigator: win.navigator,
@@ -83,6 +87,7 @@ function runUIRuntime(parent: Record<string, unknown> | null, caps: Record<strin
     location: win.location,
     CSS: { escape: (s: string) => s },
     HTMLElement: FakeHTMLElement,
+    Element: FakeHTMLElement,
     customElements: {
       get: (tag: string) => defined[tag],
       define: (tag: string, cls: unknown) => {
@@ -111,7 +116,7 @@ function runUIRuntime(parent: Record<string, unknown> | null, caps: Record<strin
     Uint8Array,
   }
   runInNewContext(ARTIFACT_RUNTIME_JS, ctx)
-  return { win, listeners, posted, defined }
+  return { win, listeners, posted, defined, FakeHTMLElement }
 }
 
 describe('Magpie Artifacts ui capability', () => {
@@ -139,6 +144,8 @@ describe('Magpie Artifacts ui capability', () => {
     expect(ARTIFACT_SHELL_JS).toContain('uiBuildState')
     expect(ARTIFACT_SHELL_JS).toContain('handleUIAction')
     expect(ARTIFACT_SHELL_JS).toContain('ui-hello')
+    expect(ARTIFACT_SHELL_JS).toContain('uiAvoidRect')
+    expect(ARTIFACT_SHELL_JS).toContain('applyUIAvoid')
     expect(() => new Function(ARTIFACT_SHELL_JS)).not.toThrow()
     const app = Fastify()
     await app.register(magpieArtifactsPageRoutes)
@@ -155,7 +162,7 @@ describe('Magpie Artifacts ui capability', () => {
 
   it('drives share/comment/people controls, composer and custom elements from shell ui-state', async () => {
     const parent: Record<string, unknown> = {}
-    const { win, listeners, posted, defined } = runUIRuntime(parent, {
+    const { win, listeners, posted, defined, FakeHTMLElement } = runUIRuntime(parent, {
       ui: { composer: true },
     })
     expect(posted).toEqual([])
@@ -219,6 +226,34 @@ describe('Magpie Artifacts ui capability', () => {
 
     const comment = await ui.comment({ change: () => {} })
     expect(comment).toBeTruthy()
+    const avoid = Object.create(FakeHTMLElement.prototype) as {
+      getBoundingClientRect: () => { x: number; y: number; width: number; height: number }
+    }
+    avoid.getBoundingClientRect = () => ({ x: 10.4, y: 20.6, width: 100.2, height: 30.5 })
+    await (comment as { set: (p: unknown) => Promise<void> }).set({ avoid })
+    expect(posted[posted.length - 1]).toEqual({
+      source: 'magpie-page',
+      t: 'ui-action',
+      kind: 'comment',
+      popupAt: { x: 10, y: 21, width: 100, height: 31 },
+    })
+    avoid.getBoundingClientRect = () => ({ x: -4, y: -2, width: -1, height: 8 })
+    await (comment as { set: (p: unknown) => Promise<void> }).set({ avoid })
+    expect(posted[posted.length - 1]).toMatchObject({
+      kind: 'comment',
+      popupAt: { x: 0, y: 0, width: 0, height: 8 },
+    })
+    await (comment as { set: (p: unknown) => Promise<void> }).set({ avoid: null })
+    expect(posted[posted.length - 1]).toEqual({
+      source: 'magpie-page',
+      t: 'ui-action',
+      kind: 'comment',
+      popupAt: null,
+    })
+    const share2 = await ui.share({ change: () => {} })
+    await share2.set({ avoid })
+    expect(posted[posted.length - 1]).toMatchObject({ kind: 'share' })
+    expect('popupAt' in posted[posted.length - 1]).toBe(false)
 
     const states: unknown[] = []
     const composer = await ui.composer({ change: (s: unknown) => states.push(s) })

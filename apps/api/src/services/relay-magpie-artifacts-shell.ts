@@ -984,8 +984,16 @@ function sendUIState(){
   var s=uiBuildState();
   toPage({t:"ui-state",share:s.share,comment:s.comment,people:s.people});
 }
+var uiAvoidRect=null;
 function handleUIAction(d){
   if(d.kind==="comment"){
+    if(d.popupAt!==undefined){
+      if(d.popupAt&&typeof d.popupAt==="object"){
+        var fr=frame.getBoundingClientRect();
+        var ax=fr.left+(Number(d.popupAt.x)||0),ay=fr.top+(Number(d.popupAt.y)||0);
+        uiAvoidRect={left:ax,top:ay,right:ax+Math.max(0,Number(d.popupAt.width)||0),bottom:ay+Math.max(0,Number(d.popupAt.height)||0)};
+      }else uiAvoidRect=null;
+    }
     if(d.menu!==undefined||d.list!==undefined){
       var show=d.menu!==undefined?!!d.menu:!!d.list;
       panel.hidden=!show;toggle.setAttribute("aria-pressed",String(show));
@@ -1050,6 +1058,19 @@ function focusThread(tid,revealPath){
   else if(revealPath&&frame.contentWindow){try{frame.contentWindow.postMessage({magpie:"artifact-shell",t:"reveal",path:revealPath},"*")}catch(e){}}
 }
 function hidePinHover(){if(hoverEl)hoverEl.hidden=true}
+function applyUIAvoid(left,top,hw,hh,vw,vh){
+  if(!uiAvoidRect)return {left:left,top:top};
+  var fr=frame.getBoundingClientRect();
+  var a={left:uiAvoidRect.left-fr.left,top:uiAvoidRect.top-fr.top,right:uiAvoidRect.right-fr.left,bottom:uiAvoidRect.bottom-fr.top},gap=8;
+  var hits=left<a.right+gap&&left+hw>a.left-gap&&top<a.bottom+gap&&top+hh>a.top-gap;
+  if(hits){
+    if(a.bottom+gap+hh<=vh-8)top=a.bottom+gap;
+    else if(a.top-gap-hh>=8)top=a.top-gap-hh;
+    else if(a.right+gap+hw<=vw-8)left=a.right+gap;
+    else if(a.left-gap-hw>=8)left=a.left-gap-hw;
+  }
+  return {left:left,top:top};
+}
 function showPinHover(t,i,x,y,vw,vh){
   if(!hoverEl)return;
   var first=(t.comments&&t.comments[0])||{};
@@ -1061,6 +1082,7 @@ function showPinHover(t,i,x,y,vw,vh){
   var hw=hoverEl.offsetWidth||220,hh=hoverEl.offsetHeight||60,left=x+14,top=y+14;
   if(left+hw>vw-8)left=Math.max(8,x-hw-14);
   if(top+hh>vh-8)top=Math.max(8,y-hh-14);
+  var adj=applyUIAvoid(left,top,hw,hh,vw,vh);left=adj.left;top=adj.top;
   hoverEl.style.left=left+"px";hoverEl.style.top=top+"px";
 }
 function drawPins(){
@@ -2355,6 +2377,7 @@ function syncFrame(){
 }
 frame.addEventListener("load",function(){
   try{pageThere=!!(frame.contentWindow&&frame.contentWindow.claude&&frame.contentWindow.claude.use)}catch(e){pageThere=false}
+  uiAvoidRect=null;
   toPage({t:"hi"});
   caReg=null;caPlaced={};
   if(followBar){followBar.hidden=true;followBar.textContent=""}
