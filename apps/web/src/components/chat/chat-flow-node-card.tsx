@@ -9,6 +9,8 @@ import { Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import type { InlineDiffInfo } from '@/components/ai/types'
 import { MarkdownStream } from '@/components/ai/markdown-stream'
+import { MessageVersionMenu } from '@/components/chat/message-list/message-version-menu'
+import type { MessageVersionInfo } from '@/lib/message-version-family-index'
 import { cn } from '@/lib/utils'
 import {
   classifyFlowError,
@@ -67,6 +69,10 @@ interface FlowNodeCardProps {
   onApplyDiff?: (messageId: string, toolCallId: string, diffInfo: InlineDiffInfo) => Promise<void>
   onRejectDiff?: (messageId: string, toolCallId: string) => void
   onRetry?: (messageId: string) => void
+  /** 版本族位置(缺省 = 不渲染版本切换器) */
+  versionInfo?: MessageVersionInfo | undefined
+  /** 切换版本族激活版本 */
+  onSelectMessageVersion?: ((rootId: string, messageId: string) => void) | undefined
 }
 
 export const FlowNodeCard = React.memo(function FlowNodeCard({
@@ -82,6 +88,8 @@ export const FlowNodeCard = React.memo(function FlowNodeCard({
   onApplyDiff,
   onRejectDiff,
   onRetry,
+  versionInfo,
+  onSelectMessageVersion,
 }: FlowNodeCardProps) {
   const t = useTranslations('chat')
   const ta = useTranslations('a11y')
@@ -178,6 +186,13 @@ export const FlowNodeCard = React.memo(function FlowNodeCard({
         </div>
         {node.text && (
           <div className="flex shrink-0 items-center gap-0.5">
+            {versionInfo && onSelectMessageVersion && node.messageId && (
+              <MessageVersionMenu
+                versions={versionInfo.entries}
+                activeId={node.messageId}
+                onSelect={(id) => onSelectMessageVersion(versionInfo.rootId, id)}
+              />
+            )}
             {collapsible && onToggleCollapse && (
               <Button
                 type="button"
