@@ -11,6 +11,7 @@
       (真流式之后 segment 与 final 的先后不固定,final 只需早于 turn_end)
     · 打断:turn 在飞时 interrupt → 收 interrupted,turn 被取消
     · 协议错误:未知文本帧类型回 error 而不是断连
+    · 心跳:任意阶段收到 ping 都立即回 pong,不开启对话回合、不改会话状态
 
 刻意不测什么:不测 whisper 转写质量、不测 edge-tts 音质、不测真实引擎回复内容
 ——那三件属于集成测试,本文件只钉「协议与时序」。
@@ -732,4 +733,20 @@ def test_close_marks_session_closed(client):
         closed = ws.receive_json()
         assert closed["type"] == "closed"
         assert closed["sessionId"].startswith("vsl_")
+
+
+def test_ping_returns_pong_before_and_after_start(client):
+    """心跳探测:任意阶段 ping 都立即回 pong,不开启回复回合,也不影响后续 start/close。"""
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        assert ws.receive_json()["type"] == "ready"
+        ws.send_json({"type": "ping"})
+        assert ws.receive_json() == {"type": "pong"}
+        ws.send_json({"type": "ping"})
+        assert ws.receive_json() == {"type": "pong"}
+        ws.send_json({"type": "start"})
+        assert ws.receive_json()["type"] == "started"
+        ws.send_json({"type": "ping"})
+        assert ws.receive_json() == {"type": "pong"}
+        ws.send_json({"type": "close"})
+        assert ws.receive_json()["type"] == "closed"
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

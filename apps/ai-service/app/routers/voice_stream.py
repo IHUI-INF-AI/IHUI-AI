@@ -36,9 +36,10 @@
 协议(客户端 ↔ 服务端):
     上行文本: {"type":"start","threadId":null,"sttLanguage":"zh","ttsVoice":"zh-CN-XiaoxiaoNeural","autoCommit":true}
               {"type":"text","text":"把会议纪要整理成三条要点"}(文字回合:跳过 STT,直接进引擎并语音回复)
+              {"type":"ping"}(心跳探测,服务端立即回 pong,不开启回合、不改会话状态)
               {"type":"commit"} / {"type":"interrupt"} / {"type":"close"}
     上行二进制: PCM 16kHz 单声道 16bit 小端(每次 100ms = 3200 字节为佳,不强制)
-    下行文本: ready / frame / stt / final / segment_start / segment_end / turn_end /
+    下行文本: ready / pong / frame / stt / final / segment_start / segment_end / turn_end /
               interrupted / error / screen_watch(持续看屏开关与当前前台窗口变化)
     下行二进制: 逐段音频块(piper 出 WAV、edge-tts 出 MP3,客户端按 `audio/*` 解码)
 """
@@ -905,9 +906,14 @@ async def voice_stream_ws(ws: WebSocket) -> None:
     async def _sync_screen_watch_state(enabled: bool, focus_window: str) -> None:
         """把持续看屏状态同步给桌面 HUD;连接已断/发送失败不影响看屏本身。"""
         # 看屏中突然读不到当前前台窗口(含桌面端 PRIVACY_SHIELDED 隐私屏蔽/读取失败):
-        # 不能继续把隐私窗口之前的旧截图摘要当当前屏幕,立刻清空画面与摘要,在途看图结果也作废。
-        if enabled and not focus_window:
+        # 不能继续把隐私窗口之前的旧截图摘要当当前屏幕,立刻清空画面与摘要、作废在途看图,
+        # 并在可读前拒绝晚到的旧帧;前台上报恢复可读后才重新放行新帧。
+        if enabled:
+            live_screen.set_foreground_available(bool(focus_window))
+        else:
+            # 停止看屏也清空画面与摘要:同一会话再次开始看屏不能复用上一次看屏的旧画面。
             live_screen.clear()
+            live_screen.set_foreground_available(True)
         try:
             await conn.text(
                 {
@@ -1431,6 +1437,18 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                 turn = asyncio.ensure_future(_run_turn(b"", None, typed_text=typed))
                 continue
 
+            if kind == "watch_start":
+                # 断线重连后客户端恢复此前已开启的持续看屏;幂等,不产生额外对话回复。
+                if not screen_watcher.enabled:
+                    await voice_desktop_actions.run_desktop_watch(
+                        "start", watcher=screen_watcher
+                    )
+                if not screen_watcher.enabled:
+                    await conn.text(
+                        {"type": "screen_watch", "enabled": False, "focusWindow": ""}
+                    )
+                continue
+
             if kind == "screen_frame":
                 # 连续看屏帧:只在会话已显式开启持续看屏时接收,后台做视觉摘要供下一轮上下文
                 if not screen_watcher.enabled:
@@ -1455,6 +1473,12 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                             "message": "画面格式不支持或超过大小上限",
                         }
                     )
+                continue
+
+            if kind == "ping":
+                # 连接心跳:代理/运营商静默黑洞时浏览器可能迟迟不回调 onclose,
+                # 客户端靠 ping/pong 在有限时间内判死连接并自动重连;不占回合、不动状态。
+                await conn.text({"type": "pong"})
                 continue
 
             if kind == "interrupt":

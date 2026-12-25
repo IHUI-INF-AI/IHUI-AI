@@ -14,9 +14,10 @@
  *   上行文本: {type:'start',threadId?,sttLanguage?,ttsVoice?,autoCommit?,customInstructions?,modelSpeed?} /
  *             {type:'text',text}(文字回合:跳过转写,直接生成并语音回复) /
  *             {type:'screen_frame',image,displayIndex?,changedRatio?,displayCount?}(持续看屏变化帧,仅看屏开启时) /
+ *             {type:'ping'}(连接打开后每 10 秒一次,探测被代理/运营商静默黑洞的连接) /
  *             commit / interrupt / close
  *   上行二进制: PCM 16kHz 单声道 16bit 小端,建议 100ms 一帧(3200 字节)
- *   下行文本: ready / started / frame / stt / final / segment_start / segment_end /
+ *   下行文本: ready / started / pong / frame / stt / final / segment_start / segment_end /
  *             turn_end / interrupted / closed / error / screen_watch(持续看屏状态与当前前台窗口)
  *   下行二进制: 逐段音频块(piper 出 WAV / edge-tts 出 MP3,按 audio/* 解码)
  *
@@ -66,7 +67,7 @@ export type VoiceStreamEvent =
   | { type: 'turn_end'; metrics: VoiceTurnMetrics }
   | { type: 'interrupted'; reason: string }
   | { type: 'screen_watch'; enabled: boolean; focusWindow?: string }
-  | { type: 'closed'; sessionId: string; reason?: string }
+  | { type: 'closed'; sessionId: string; reason?: 'transport' }
   | { type: 'error'; stage: string; message: string }
 
 /** 浏览器/RN 通用 WebSocket 的最小形状(只取本客户端用到的成员) */
@@ -88,9 +89,20 @@ interface VoiceStreamOptions {
   tokenProvider: () => string | null
   /** WebSocket 工厂(测试/特殊宿主注入;不传用全局 WebSocket) */
   webSocketFactory?: (url: string) => VoiceSocketLike
+  /** 建连超时(毫秒,默认 10 秒;<=0 关闭超时) */
+  connectTimeoutMs?: number
+  /** 心跳探测周期(毫秒,默认 10 秒;<=0 关闭心跳) */
+  heartbeatIntervalMs?: number
+  /** 心跳应答超时(毫秒,默认 10 秒;<=0 关闭心跳) */
+  heartbeatTimeoutMs?: number
 }
 
 type VoiceStreamStatus = 'idle' | 'connecting' | 'open' | 'closed' | 'error'
+const DEFAULT_CONNECT_TIMEOUT_MS = 10_000
+/** 心跳探测周期:连接打开后每 10 秒发一次 ping。 */
+export const VOICE_HEARTBEAT_INTERVAL_MS = 10_000
+/** 心跳应答超时:ping 发出后 10 秒内没收到服务端任何下行帧即判定连接已死。 */
+export const VOICE_HEARTBEAT_TIMEOUT_MS = 10_000
 
 function buildVoiceWsUrl(baseUrl: string, token: string): string {
   const url = new URL(baseUrl)
@@ -112,7 +124,14 @@ export class VoiceStreamClient {
   private readonly audioListeners = new Set<(chunk: VoiceAudioChunk) => void>()
   private status: VoiceStreamStatus = 'idle'
   private sessionId = ''
+  /** 服务端 started 事件回执的对话线程标识;断线重连时带回 start 帧以接续上下文 */
+  private threadId = ''
   private currentIndex = 0
+  /** 服务端已主动下发 closed 时不再重复补发;本地 close 也不伪造服务端关闭事件。 */
+  private closedDelivered = false
+  private closingLocally = false
+  private heartbeatTimer: ReturnType<typeof setInterval> | null = null
+  private heartbeatDeadlineTimer: ReturnType<typeof setTimeout> | null = null
 
   constructor(private readonly options: VoiceStreamOptions) {}
 
@@ -122,6 +141,11 @@ export class VoiceStreamClient {
 
   getSessionId(): string {
     return this.sessionId
+  }
+
+  /** 当前会话的对话线程标识(空串表示服务端尚未回执 started) */
+  getThreadId(): string {
+    return this.threadId
   }
 
   /** 订阅事件,返回退订函数 */
@@ -141,6 +165,8 @@ export class VoiceStreamClient {
     if (this.socket) {
       throw new Error('语音连接已存在,先 close 再 connect')
     }
+    this.closedDelivered = false
+    this.closingLocally = false
     const token = this.options.tokenProvider()
     if (!token) {
       this.status = 'error'
@@ -157,16 +183,44 @@ export class VoiceStreamClient {
     }
     this.socket = socket
     this.status = 'connecting'
+    const timeoutMs = this.options.connectTimeoutMs ?? DEFAULT_CONNECT_TIMEOUT_MS
     return new Promise<void>((resolve, reject) => {
       let settled = false
-      socket.onopen = () => {
-        this.status = 'open'
-        if (!settled) {
-          settled = true
-          resolve()
+      let opened = false
+      let timer: ReturnType<typeof setTimeout> | null = null
+      const clearTimer = () => {
+        if (timer !== null) {
+          clearTimeout(timer)
+          timer = null
         }
       }
+      if (timeoutMs > 0) {
+        timer = setTimeout(() => {
+          timer = null
+          if (settled) return
+          settled = true
+          this.status = 'error'
+          this.closingLocally = true
+          if (this.socket === socket) this.socket = null
+          try {
+            socket.close(1000, 'connect timeout')
+          } catch {
+            /* 已关闭 */
+          }
+          reject(new Error('语音连接超时'))
+        }, timeoutMs)
+      }
+      socket.onopen = () => {
+        clearTimer()
+        if (settled) return
+        opened = true
+        this.status = 'open'
+        settled = true
+        this.startHeartbeat(socket)
+        resolve()
+      }
       socket.onerror = () => {
+        clearTimer()
         this.status = 'error'
         if (!settled) {
           settled = true
@@ -174,24 +228,105 @@ export class VoiceStreamClient {
         }
       }
       socket.onclose = () => {
-        this.status = 'closed'
-        this.socket = null
+        clearTimer()
+        const current = this.socket === socket
+        if (current) {
+          this.stopHeartbeat()
+          this.socket = null
+        }
         if (!settled) {
           settled = true
+          this.status = 'closed'
           reject(new Error('语音连接已关闭'))
+          return
+        }
+        if (current && this.status !== 'error') this.status = 'closed'
+        // 连上后对端异常断开/网络掉线时补发一次 closed,让上层清理会话与看屏状态;
+        // 服务端已经下发过 closed 或本地主动 close 时不重复补发。
+        if (current && opened && !this.closedDelivered && !this.closingLocally) {
+          this.closedDelivered = true
+          const event: VoiceStreamEvent = {
+            type: 'closed',
+            sessionId: this.sessionId,
+            reason: 'transport',
+          }
+          for (const listener of this.listeners) listener(event)
         }
       }
       socket.onmessage = (ev: { data: unknown }) => this.handleMessage(ev.data)
     })
   }
 
+  /** 打开连接后启动心跳:定期发 ping;任一服务端下行帧都会清掉超时计时。 */
+  private startHeartbeat(socket: VoiceSocketLike): void {
+    this.stopHeartbeat()
+    const intervalMs = this.options.heartbeatIntervalMs ?? VOICE_HEARTBEAT_INTERVAL_MS
+    const timeoutMs = this.options.heartbeatTimeoutMs ?? VOICE_HEARTBEAT_TIMEOUT_MS
+    if (intervalMs <= 0 || timeoutMs <= 0) return
+    this.heartbeatTimer = setInterval(() => {
+      if (this.socket !== socket || socket.readyState !== 1) return
+      if (this.heartbeatDeadlineTimer !== null) return
+      this.sendJson({ type: 'ping' })
+      this.heartbeatDeadlineTimer = setTimeout(() => {
+        this.heartbeatDeadlineTimer = null
+        if (this.socket !== socket) return
+        this.failTransport(socket)
+      }, timeoutMs)
+    }, intervalMs)
+  }
+
+  private clearHeartbeatDeadline(): void {
+    if (this.heartbeatDeadlineTimer !== null) {
+      clearTimeout(this.heartbeatDeadlineTimer)
+      this.heartbeatDeadlineTimer = null
+    }
+  }
+
+  private stopHeartbeat(): void {
+    if (this.heartbeatTimer !== null) {
+      clearInterval(this.heartbeatTimer)
+      this.heartbeatTimer = null
+    }
+    this.clearHeartbeatDeadline()
+  }
+
+  /** 心跳超时:静默黑洞不会回调底层 onclose,主动判死并补发一次 transport closed,交给上层重连。 */
+  private failTransport(socket: VoiceSocketLike): void {
+    if (this.socket !== socket) return
+    this.stopHeartbeat()
+    this.socket = null
+    this.status = 'closed'
+    try {
+      socket.close(4000, 'heartbeat timeout')
+    } catch {
+      /* 已关闭 */
+    }
+    if (!this.closedDelivered && !this.closingLocally) {
+      this.closedDelivered = true
+      const event: VoiceStreamEvent = {
+        type: 'closed',
+        sessionId: this.sessionId,
+        reason: 'transport',
+      }
+      for (const listener of this.listeners) listener(event)
+    }
+  }
+
   private handleMessage(data: unknown): void {
+    this.clearHeartbeatDeadline()
     if (typeof data === 'string') {
       try {
         const parsed: unknown = JSON.parse(data)
         if (isVoiceEvent(parsed)) {
           if (parsed.type === 'ready') this.sessionId = parsed.sessionId
+          if (parsed.type === 'started' && typeof parsed.threadId === 'string') {
+            this.threadId = parsed.threadId
+          }
           if (parsed.type === 'segment_start') this.currentIndex = parsed.index
+          if (parsed.type === 'closed') {
+            this.closedDelivered = true
+            this.stopHeartbeat()
+          }
           for (const listener of this.listeners) listener(parsed)
         }
       } catch {
@@ -246,9 +381,11 @@ export class VoiceStreamClient {
     return true
   }
 
-  /** 恢复持续看屏(幂等):断线重连成功后按既有看屏意图重新请服务端开启 */
-  startScreenWatch(): void {
+  /** 重连后恢复用户断线前已开启的持续看屏:服务端幂等,仅连接 open 时发送 */
+  startScreenWatch(): boolean {
+    if (!this.socket || this.socket.readyState !== 1) return false
     this.sendJson({ type: 'watch_start' })
+    return true
   }
 
   /** 发一帧持续看屏变化画面(PNG/JPEG data URL);桌面帧门控后低频调用,空/超限/非图片返回 false */
@@ -304,6 +441,8 @@ export class VoiceStreamClient {
 
   /** 正常收尾 */
   close(): void {
+    this.closingLocally = true
+    this.stopHeartbeat()
     this.sendJson({ type: 'close' })
     try {
       this.socket?.close(1000, 'client close')
