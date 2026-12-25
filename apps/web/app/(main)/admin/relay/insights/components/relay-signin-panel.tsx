@@ -24,7 +24,7 @@ import {
 } from '@/lib/tauri-bridge'
 import { libraryRequest } from './agent-library-types'
 import {
-  SIGNIN_STATUS_LABEL,
+  SIGNIN_STATUS_KEY,
   signInBrowserCapabilityOf,
   signInCapabilityOf,
   type SignInSession,
@@ -233,7 +233,7 @@ export function RelaySignInPanel() {
       {session ? (
         <div className="space-y-1 rounded-lg bg-muted/40 p-3 text-label">
           <p className="text-body font-medium">
-            {session.agent} · {SIGNIN_STATUS_LABEL[session.status]}
+            {session.agent} · {t(SIGNIN_STATUS_KEY[session.status])}
           </p>
           <p className="text-muted-foreground">
             {t('sessionMeta', { id: session.id, time: new Date(session.expiresAt).toLocaleTimeString() })}

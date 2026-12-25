@@ -10381,7 +10381,12 @@
       "cancel": "ログインをキャンセル",
       "sessionMeta": "セッション {id} · 有効期限 {time}",
       "pendingHint": "開いた内蔵ブラウザーウィンドウでログインを完了してください。ページは 2.5 秒ごとに自動検出します。",
-      "resultSummary": "合計 {total} 件：追加 {imported}、更新 {updated}、スキップ {skipped}、失敗 {failed}"
+      "resultSummary": "合計 {total} 件：追加 {imported}、更新 {updated}、スキップ {skipped}、失敗 {failed}",
+      "statusPending": "ログイン待ち",
+      "statusSucceeded": "アカウントプールに書き込み済み",
+      "statusFailed": "インポートに失敗しました",
+      "statusCancelled": "キャンセル済み",
+      "statusExpired": "期限切れ"
     },
     "agentLibraryPanel": {
       "unapplyTitle": "Library の書き込みを元に戻す",
@@ -12690,6 +12695,19 @@
       "title": "テーマ管理",
       "current": "現在のテーマ: {name}",
       "unset": "未設定"
+    },
+    "relayImportPanel": {
+      "title": "インポートリンク（Add to magpie）",
+      "tabsAria": "インポートリンクモード",
+      "paste": "貼り付けてインポート",
+      "generate": "インポートリンクを生成",
+      "desc": "1 本のリンクで provider のエンドポイント、モデル、公式サイト、アイコン、残高照会をゲートウェイに渡します。まず解析プレビュー（キーはマスク表示）し、確認後に provider、モデル、Key プールへ書き込みます。逆に magpie://import リンクを生成して他の PC や文書で使うこともできます。"
+    },
+    "wechatGroupOps": {
+      "ilinkTitle": "iLink 公式チャネルは個人チャットのみ対応",
+      "ilinkDesc": "グループ作成/招待/退出/名前変更/お知らせとモーメンツにはブリッジアカウント（WeChatFerry または mock ブリッジ）が必要です。ブリッジアカウントに切り替えてからご利用ください。",
+      "readOnlyTitle": "グループ管理操作は利用できません",
+      "readOnlyDesc": "スクリーンショット OCR の読み取り専用接続ではグループ作成/招待/退出/名前変更/お知らせやモーメンツ投稿はできません。下にはアーカイブ済みのモーメンツと実際のローカルメディアのみ表示されます。"
     }
   },
   "connectors": {

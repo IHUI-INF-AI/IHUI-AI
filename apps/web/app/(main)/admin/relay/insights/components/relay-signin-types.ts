@@ -28,12 +28,12 @@ export interface SignInSession {
   error?: string
 }
 
-export const SIGNIN_STATUS_LABEL: Record<SignInSession['status'], string> = {
-  pending: '等待登录',
-  succeeded: '已写入号池',
-  failed: '导入失败',
-  cancelled: '已取消',
-  expired: '已过期',
+export const SIGNIN_STATUS_KEY: Record<SignInSession['status'], string> = {
+  pending: 'statusPending',
+  succeeded: 'statusSucceeded',
+  failed: 'statusFailed',
+  cancelled: 'statusCancelled',
+  expired: 'statusExpired',
 }
 
 interface SignInBrowserCapability {
