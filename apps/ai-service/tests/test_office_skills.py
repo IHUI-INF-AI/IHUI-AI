@@ -13610,6 +13610,301 @@ async def test_ppt_set_shape_line_dash(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_word_replace_text_preserves_run_formatting(office_dir: Path):
+    from docx import Document
+    from docx.shared import RGBColor
+
+    path = office_dir / "replace-preserve.docx"
+    created = await office._word_create(
+        {"path": str(path), "title": "格式保留", "blocks": [{"type": "paragraph", "text": "占位"}]}
+    )
+    assert created["ok"] is True, created
+    raw_doc = Document(str(path))
+    paragraph = raw_doc.add_paragraph()
+    first_run = paragraph.add_run("合同金额为")
+    first_run.bold = True
+    color_run = paragraph.add_run("一百元")
+    color_run.font.color.rgb = RGBColor(0xC0, 0, 0)
+    tail_run = paragraph.add_run("，请确认")
+    tail_run.italic = True
+    cross_paragraph = raw_doc.add_paragraph()
+    cross_paragraph.add_run("前缀")
+    cross_bold = cross_paragraph.add_run("跨段")
+    cross_bold.bold = True
+    cross_italic = cross_paragraph.add_run("文字")
+    cross_italic.italic = True
+    raw_doc.save(str(path))
+    del raw_doc
+
+    replaced = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "replace_text", "find": "一百元", "replace": "二百元", "scope": "body"},
+                {"op": "replace_text", "find": "跨段文字", "replace": "合并替换", "scope": "body"},
+            ],
+        }
+    )
+    assert replaced["ok"] is True, replaced
+    assert replaced["replaced_texts"] == 2
+    read_after = await office._word_read({"path": str(path)})
+    assert "合同金额为二百元，请确认" in read_after["text"]
+    assert "前缀合并替换" in read_after["text"]
+    raw_doc = Document(str(path))
+    formatted_paragraph = next(
+        paragraph for paragraph in raw_doc.paragraphs if "合同金额为" in paragraph.text
+    )
+    runs = formatted_paragraph.runs
+    assert [run.text for run in runs] == ["合同金额为", "二百元", "，请确认"]
+    assert runs[0].bold is True
+    assert runs[1].font.color.rgb == RGBColor(0xC0, 0, 0)
+    assert runs[1].bold is not True
+    assert runs[2].italic is True
+    cross_para = next(paragraph for paragraph in raw_doc.paragraphs if "前缀合并替换" in paragraph.text)
+    assert [run.text for run in cross_para.runs] == ["前缀", "合并替换"]
+    assert cross_para.runs[0].bold is not True
+    assert cross_para.runs[1].bold is True
+    del raw_doc
+
+
+@pytest.mark.asyncio
+async def test_ppt_set_shape_rich_text(office_dir: Path):
+    from pptx import Presentation
+    from pptx.dml.color import RGBColor
+    from pptx.enum.text import PP_ALIGN
+
+    path = office_dir / "shape-rich-text.pptx"
+    created = await office._ppt_create(
+        {"path": str(path), "title": "富文本测试", "slides": [{"title": "富文本", "bullets": []}]}
+    )
+    assert created["ok"] is True, created
+    added = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "add_textbox",
+                    "slide": 0,
+                    "text": "占位",
+                    "left": 1,
+                    "top": 1.5,
+                    "width": 5,
+                    "height": 2,
+                }
+            ],
+        }
+    )
+    assert added["ok"] is True, added
+    read_one = await office._ppt_read({"path": str(path)})
+    target_shape = next(
+        shape for shape in read_one["slides"][0]["shapes"] if shape.get("text") == "占位"
+    )["shape"]
+    styled = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_shape_rich_text",
+                    "slide": 0,
+                    "shape": target_shape,
+                    "paragraphs": [
+                        {
+                            "align": "center",
+                            "runs": [
+                                {
+                                    "text": "重点：",
+                                    "bold": True,
+                                    "color": "#c00000",
+                                    "font_size": 20,
+                                    "font_name": "微软雅黑",
+                                },
+                                {
+                                    "text": "普通说明",
+                                    "italic": True,
+                                    "underline": True,
+                                    "font_size": 14,
+                                },
+                            ],
+                        },
+                        {
+                            "align": "right",
+                            "level": 1,
+                            "runs": [{"text": "第二段"}],
+                        },
+                    ],
+                }
+            ],
+        }
+    )
+    assert styled["ok"] is True, styled
+    prs = Presentation(str(path))
+    target = list(prs.slides[0].shapes)[target_shape]
+    paragraphs = list(target.text_frame.paragraphs)
+    assert len(paragraphs) == 2
+    assert paragraphs[0].alignment == PP_ALIGN.CENTER
+    first_runs = list(paragraphs[0].runs)
+    assert [run.text for run in first_runs] == ["重点：", "普通说明"]
+    assert first_runs[0].font.bold is True
+    assert first_runs[0].font.color.rgb == RGBColor(0xC0, 0, 0)
+    assert round(float(first_runs[0].font.size) / 12700) == 20
+    assert first_runs[0].font.name == "微软雅黑"
+    assert first_runs[1].font.italic is True
+    assert first_runs[1].font.underline is True
+    assert round(float(first_runs[1].font.size) / 12700) == 14
+    assert paragraphs[1].alignment == PP_ALIGN.RIGHT
+    assert paragraphs[1].level == 1
+    assert [run.text for run in paragraphs[1].runs] == ["第二段"]
+    assert target.text_frame.text == "重点：普通说明\n第二段"
+
+    before = path.read_bytes()
+    bad_cases = [
+        (
+            {"op": "set_shape_rich_text", "slide": 0, "shape": target_shape, "paragraphs": []},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_shape_rich_text", "slide": 0, "shape": target_shape, "paragraphs": "x"},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_shape_rich_text", "slide": 0, "shape": target_shape, "paragraphs": [{}]},
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_shape_rich_text",
+                "slide": 0,
+                "shape": target_shape,
+                "paragraphs": [{"runs": []}],
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_shape_rich_text",
+                "slide": 0,
+                "shape": target_shape,
+                "paragraphs": [{"runs": [{"text": ""}]}],
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_shape_rich_text",
+                "slide": 0,
+                "shape": target_shape,
+                "paragraphs": [{"runs": [{"text": "x", "bold": "yes"}]}],
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_shape_rich_text",
+                "slide": 0,
+                "shape": target_shape,
+                "paragraphs": [{"runs": [{"text": "x", "color": "red"}]}],
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_shape_rich_text",
+                "slide": 0,
+                "shape": target_shape,
+                "paragraphs": [{"runs": [{"text": "x", "font_size": 5}]}],
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_shape_rich_text",
+                "slide": 0,
+                "shape": target_shape,
+                "paragraphs": [{"runs": [{"text": "x", "font_size": 201}]}],
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_shape_rich_text",
+                "slide": 0,
+                "shape": target_shape,
+                "paragraphs": [{"runs": [{"text": "x", "font_size": "14"}]}],
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_shape_rich_text",
+                "slide": 0,
+                "shape": target_shape,
+                "paragraphs": [{"runs": [{"text": "x", "font_name": ""}]}],
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_shape_rich_text",
+                "slide": 0,
+                "shape": target_shape,
+                "paragraphs": [{"runs": [{"text": "x"}], "align": "justify"}],
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_shape_rich_text",
+                "slide": 0,
+                "shape": target_shape,
+                "paragraphs": [{"runs": [{"text": "x"}], "level": -1}],
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_shape_rich_text",
+                "slide": 0,
+                "shape": target_shape,
+                "paragraphs": [{"runs": [{"text": "x"}], "level": 9}],
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_shape_rich_text",
+                "slide": 0,
+                "shape": target_shape,
+                "paragraphs": [{"runs": [{"text": "x"}], "level": True}],
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_shape_rich_text",
+                "slide": 0,
+                "shape": target_shape,
+                "paragraphs": [{"runs": [{"text": "x"}], "extra": 1}],
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_shape_rich_text",
+                "slide": 0,
+                "shape": target_shape,
+                "paragraphs": [{"runs": [{"text": "x", "extra": 1}]}],
+            },
+            "INVALID_INPUT",
+        ),
+    ]
+    for op, code in bad_cases:
+        bad = await office._ppt_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
 async def test_sensitive_file_is_denied(office_dir: Path):
     secret = office_dir / ".env"
     secret.write_text("TOKEN=secret", encoding="utf-8")
