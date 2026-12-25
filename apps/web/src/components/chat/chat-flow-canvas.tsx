@@ -89,6 +89,8 @@ export function ChatFlowCanvas({
   onRejectDiff,
   onQuote,
   onRetry,
+  versionInfoByMessageId,
+  onSelectMessageVersion,
 }: ChatFlowCanvasProps) {
   const t = useTranslations('chat')
   const tCommon = useTranslations('common')
@@ -844,6 +846,12 @@ export function ChatFlowCanvas({
                         ? onRetry
                         : undefined
                   }
+                  versionInfo={
+                    node.kind === 'output' && node.id === `${node.messageId}-c-0`
+                      ? versionInfoByMessageId?.get(node.messageId ?? '')
+                      : undefined
+                  }
+                  onSelectMessageVersion={onSelectMessageVersion}
                   onApplyDiff={onApplyDiff}
                   onRejectDiff={onRejectDiff}
                 />

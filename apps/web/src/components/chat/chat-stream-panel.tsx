@@ -28,6 +28,8 @@ import { useTranslations } from 'next-intl'
 
 import { MessageInput } from '@/components/chat/message-input'
 import { EmptyState } from '@/components/chat/message-list/EmptyState'
+import { projectActiveMessages } from '@/lib/message-version-family'
+import { buildVersionInfoByMessageId } from '@/lib/message-version-family-index'
 import { cn } from '@/lib/utils'
 
 // 2026-12-20 首屏减负:消息列表 / 无限画布这两个重展示层各自拖着 Markdown 渲染管线
@@ -113,6 +115,10 @@ export interface ChatStreamPanelProps extends Omit<
   flowQuote?: (text: string) => void
   /** 流式画布错误节点「重试」回调 */
   flowRetry?: (messageId: string) => void
+  /** 流式画布版本族切换态:重新生成后只把当前激活版本交给画布,避免新旧回答同时堆成两张卡片 */
+  flowActiveVersionByRoot?: Readonly<Record<string, string>>
+  /** 流式画布输出节点切换查看某个版本(写回宿主读投影,不写库) */
+  flowSelectVersion?: (rootId: string, messageId: string) => void
   /** MessageList 的其余透传项(空态文案、历史分页、diff、模板等) */
   messageListProps?: Partial<MessageListExtras>
   /** MessageInput 的其余透传项(紧凑态、浮窗头、附件限制等) */
@@ -145,6 +151,8 @@ export function ChatStreamPanel({
   flowConversationKey,
   flowQuote,
   flowRetry,
+  flowActiveVersionByRoot,
+  flowSelectVersion,
   messageListProps,
   inputProps,
   composerSlot,
@@ -157,6 +165,14 @@ export function ChatStreamPanel({
   const showEmpty = empty !== undefined && messages.length === 0 && !isStreaming
   // 无限画布空态同步直出(与 ChatFlowCanvas 的非 compact 空态同结构),避免等待懒加载分包。
   const showFlowEmpty = !showEmpty && flowCanvas && messages.length === 0 && !isStreaming
+  const flowMessages = React.useMemo(
+    () => (flowCanvas ? projectActiveMessages(messages, flowActiveVersionByRoot) : messages),
+    [flowCanvas, messages, flowActiveVersionByRoot],
+  )
+  const flowVersionInfoByMessageId = React.useMemo(
+    () => (flowCanvas && flowSelectVersion ? buildVersionInfoByMessageId(messages) : undefined),
+    [flowCanvas, flowSelectVersion, messages],
+  )
   const resolvedSendLabel = sendLabel ?? t('send')
   const resolvedStopLabel = stopLabel ?? t('stop')
   const resolvedModelLabel = modelLabel ?? t('model')
@@ -180,7 +196,8 @@ export function ChatStreamPanel({
       document.removeEventListener('pointerdown', onIntent, true)
       document.removeEventListener('keydown', onIntent, true)
       window.removeEventListener('load', scheduleIdle)
-      if (idleId && typeof idleWindow.cancelIdleCallback === 'function') idleWindow.cancelIdleCallback(idleId)
+      if (idleId && typeof idleWindow.cancelIdleCallback === 'function')
+        idleWindow.cancelIdleCallback(idleId)
       if (timerId !== undefined) clearTimeout(timerId)
     }
     const runPreload = () => {
@@ -198,9 +215,11 @@ export function ChatStreamPanel({
     }
     const scheduleIdle = () => {
       if (fired) return
-      const connection = (navigator as Navigator & {
-        connection?: { saveData?: boolean; effectiveType?: string }
-      }).connection
+      const connection = (
+        navigator as Navigator & {
+          connection?: { saveData?: boolean; effectiveType?: string }
+        }
+      ).connection
       if (connection?.saveData) return
       if (connection?.effectiveType && /(^|-)2g$/.test(connection.effectiveType)) return
       if (typeof idleWindow.requestIdleCallback === 'function') {
@@ -259,7 +278,7 @@ export function ChatStreamPanel({
             ) : flowCanvas ? (
               <ChatFlowCanvas
                 className="min-h-0 flex-1"
-                messages={messages}
+                messages={flowMessages}
                 isStreaming={isStreaming}
                 isLoading={messageListProps?.isLoading}
                 loadingLabel={messageListProps?.loadingLabel}
@@ -276,6 +295,8 @@ export function ChatStreamPanel({
                 conversationKey={flowConversationKey}
                 onQuote={flowQuote}
                 onRetry={flowRetry}
+                versionInfoByMessageId={flowVersionInfoByMessageId}
+                onSelectMessageVersion={flowSelectVersion}
               />
             ) : (
               <MessageList

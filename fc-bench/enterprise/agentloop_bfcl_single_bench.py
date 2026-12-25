@@ -655,6 +655,8 @@ def _coerce_calls_for_scoring(
     restore_description_defaults = None
     restore_output_control_defaults = None
     normalize_short_state_locations = None
+    normalize_city_country_locations = None
+    normalize_callback_placeholders = None
     normalize_search_keywords = None
     restore_stated_feet_values = None
     try:
@@ -671,6 +673,8 @@ def _coerce_calls_for_scoring(
             restore_description_defaults = emod.restore_description_defaults
             restore_output_control_defaults = emod.restore_output_control_defaults
             normalize_short_state_locations = emod.normalize_short_state_locations
+            normalize_city_country_locations = emod.normalize_city_country_locations
+            normalize_callback_placeholders = emod.normalize_callback_placeholders
             normalize_search_keywords = emod.normalize_search_keywords
             restore_stated_feet_values = emod.restore_stated_feet_values
     except Exception:  # pragma: no cover - 枚举模块不可用时保留类型纠偏
@@ -680,6 +684,8 @@ def _coerce_calls_for_scoring(
         restore_description_defaults = None
         restore_output_control_defaults = None
         normalize_short_state_locations = None
+        normalize_city_country_locations = None
+        normalize_callback_placeholders = None
         normalize_search_keywords = None
         restore_stated_feet_values = None
     functions = {
@@ -709,8 +715,12 @@ def _coerce_calls_for_scoring(
                     coerced = restore_output_control_defaults(params, coerced, user_text)
                 if normalize_short_state_locations is not None:
                     coerced = normalize_short_state_locations(params, coerced, user_text)
+                if normalize_city_country_locations is not None:
+                    coerced = normalize_city_country_locations(params, coerced, user_text)
                 if normalize_search_keywords is not None:
                     coerced = normalize_search_keywords(params, coerced, user_text)
+                if normalize_callback_placeholders is not None:
+                    coerced = normalize_callback_placeholders(params, coerced, user_text)
                 if restore_stated_feet_values is not None and user_text:
                     coerced = restore_stated_feet_values(params, coerced, user_text)
                 new_call[name] = coerced

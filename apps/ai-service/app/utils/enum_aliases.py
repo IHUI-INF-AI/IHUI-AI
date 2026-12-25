@@ -29,6 +29,8 @@ __all__ = [
     "restore_description_defaults",
     "restore_output_control_defaults",
     "normalize_short_state_locations",
+    "normalize_city_country_locations",
+    "normalize_callback_placeholders",
     "normalize_search_keywords",
     "restore_stated_feet_values",
 ]
@@ -511,6 +513,122 @@ def normalize_short_state_locations(
             output[key] = f"{parts[0]}, {state}"
         elif len(parts) == 2:
             output[key] = f"{parts[0]}, {state}"
+    return output
+
+
+def normalize_city_country_locations(
+    parameters: dict[str, Any] | None,
+    args: dict[str, Any] | None,
+    user_text: str | None,
+) -> dict[str, Any]:
+    """地点字段允许 ``City, Country`` 时，去掉用户未提及的中间行政州段。
+
+    真实差距：``get_current_weather.location`` 描述允许 ``City, State (abbr)``
+    或 ``City, Country``；用户只问 Hyderabad，模型却填
+    ``Hyderabad, Telangana, India``，官方只认 ``Hyderabad, India``。
+    只处理字段名/描述标明 location、描述显式含 ``city, country``、值为三段式
+    ``City, Region, Country`` 且中间 Region 未在用户原话出现的字符串参数；
+    其余原样返回。返回新字典，不修改入参对象。
+    """
+    if not isinstance(args, dict):
+        return {}
+    if not isinstance(parameters, dict):
+        return dict(args)
+    if not isinstance(user_text, str) or not user_text.strip():
+        return dict(args)
+    properties = parameters.get("properties") or {}
+    if not isinstance(properties, dict):
+        return dict(args)
+    user_lower = user_text.lower()
+    output = dict(args)
+    for key, value in args.items():
+        if not isinstance(value, str):
+            continue
+        spec = properties.get(key)
+        if not isinstance(spec, dict):
+            continue
+        description = str(spec.get("description") or "")
+        desc_lower = description.lower()
+        if key.lower() not in _LOCATION_KEY_WORDS and "location" not in desc_lower:
+            continue
+        if "city, country" not in desc_lower:
+            continue
+        parts = [part.strip() for part in value.split(",")]
+        if len(parts) != 3 or not all(parts):
+            continue
+        if parts[1].lower() in user_lower:
+            continue
+        output[key] = f"{parts[0]}, {parts[2]}"
+    return output
+
+
+def normalize_callback_placeholders(
+    parameters: dict[str, Any] | None,
+    args: dict[str, Any] | None,
+    user_text: str | None,
+) -> dict[str, Any]:
+    """回调/函数字段值只是字段名占位回显时，换成用户原话里唯一的反引号标识符。
+
+    真实差距：``validateApiResponse.processingCallback`` 的模型值是字段名
+    大小写变体 ``processingCallBack``，而用户原话明确写
+    ``set ... `processKeyFunction` as processingCallBack variable``。
+    只处理非 enum 的 any/空类型回调字段、值忽略大小写等于字段名、用户原话
+    恰好留下一个未被其他参数使用的合法标识符；其余原样返回。
+    """
+    if not isinstance(args, dict):
+        return {}
+    if not isinstance(parameters, dict):
+        return dict(args)
+    if not isinstance(user_text, str) or not user_text.strip():
+        return dict(args)
+    properties = parameters.get("properties") or {}
+    if not isinstance(properties, dict):
+        return dict(args)
+    backticked: list[str] = []
+    for raw in re.findall(r"`([^`\n]+)`", user_text):
+        candidate = raw.strip()
+        if candidate and candidate not in backticked:
+            backticked.append(candidate)
+    if not backticked:
+        return dict(args)
+    used_lower = {
+        str(value).strip().lower()
+        for value in args.values()
+        if isinstance(value, str)
+    }
+    output = dict(args)
+    for key, value in args.items():
+        if not isinstance(value, str):
+            continue
+        spec = properties.get(key)
+        if not isinstance(spec, dict):
+            continue
+        spec_type = str(spec.get("type") or "").lower()
+        if spec_type not in {"any", ""}:
+            continue
+        description = str(spec.get("description") or "").lower()
+        key_lower = key.lower()
+        if not (
+            "callback" in key_lower
+            or "function" in key_lower
+            or "callback" in description
+            or "function" in description
+        ):
+            continue
+        value_token = value.strip().lower()
+        if value_token != key_lower:
+            continue
+        candidates: list[str] = []
+        for tick in backticked:
+            tick_lower = tick.lower()
+            if tick_lower in {key_lower, value_token} or tick_lower in used_lower:
+                continue
+            if not re.fullmatch(r"[A-Za-z_$][\w$]*", tick):
+                continue
+            if tick not in candidates:
+                candidates.append(tick)
+        if len(candidates) == 1:
+            output[key] = candidates[0]
     return output
 
 

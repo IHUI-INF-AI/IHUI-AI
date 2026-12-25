@@ -11720,7 +11720,12 @@
       "justNow": "Just now",
       "minutesAgo": "{count} min ago",
       "hoursAgo": "{count} h ago",
-      "daysAgo": "{count} d ago"
+      "daysAgo": "{count} d ago",
+      "langZhCN": "简体中文",
+      "langEn": "English",
+      "langJa": "日本語",
+      "langKo": "한국어",
+      "langZhTW": "繁體中文"
     },
     "usersDialogs": {
       "createTitle": "Create User",
@@ -18578,7 +18583,9 @@
     "userTotal": "Watch Users",
     "watchDuration": "Watch Duration",
     "watchList": "Watch List",
-    "watchTotal": "Total Watch Count"
+    "watchTotal": "Total Watch Count",
+    "statsLoadFailed": "Failed to load behavior statistics",
+    "listLoadFailed": "Failed to load browsing history"
   },
   "blog": {
     "backToList": "Back to blog",
