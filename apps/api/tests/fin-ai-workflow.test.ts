@@ -6,7 +6,10 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-import { buildFinanceWorkflow } from '../src/services/fin-accounting/ai-workflow-service.js'
+import {
+  buildFinanceWorkflow,
+  selectActionableFilingTasks,
+} from '../src/services/fin-accounting/ai-workflow-service.js'
 import { classifyBankStatement } from '../src/services/fin-accounting/bank-auto-voucher.js'
 import { DEFAULT_CHART, resolveChart } from '../src/services/fin-accounting/chart-of-accounts.js'
 import { parseInvoiceText } from '../src/services/fin-accounting/invoice-capture-service.js'
@@ -113,6 +116,54 @@ describe('AI 财税工作流', () => {
 
     expect(view.nextStepKey).toBeNull()
     expect(view.headline).toContain('当前没有待办')
+  })
+
+  it('本期申报窗口只取逾期和最近一个截止日，不提前纳入后续周期', () => {
+    const tasks = [
+      { id: 'overdue', status: 'pending', dueDate: '2026-12-20' },
+      { id: 'current-vat', status: 'drafted', dueDate: '2027-01-15' },
+      { id: 'current-iit', status: 'pending', dueDate: '2027-01-15' },
+      { id: 'later-iit', status: 'pending', dueDate: '2027-02-15' },
+      { id: 'later-vat', status: 'pending', dueDate: '2027-04-15' },
+      { id: 'done', status: 'accepted', dueDate: '2026-10-15' },
+      { id: 'submitted', status: 'submitted', dueDate: '2027-01-15' },
+    ]
+    const window = selectActionableFilingTasks(tasks, '2026-12-25')
+    expect(window.tasks.map((t) => t.id)).toEqual(['overdue', 'current-vat', 'current-iit'])
+    expect(window.dueDate).toBe('2027-01-15')
+    expect(window.laterCount).toBe(2)
+  })
+
+  it('工作流本期待办不再把后续季度任务算进当前待办', () => {
+    const view = buildFinanceWorkflow({
+      client: CLIENT,
+      profiles: PROFILES,
+      tasks: [
+        { ...TASKS[0]!, status: 'drafted', taxAmount: '0.00' },
+        { ...TASKS[1]!, status: 'pending' },
+        {
+          id: 'future',
+          taxType: 'IIT',
+          period: '2027-02',
+          dueDate: '2027-03-15',
+          status: 'pending',
+          taxAmount: null,
+          paidAmount: null,
+        },
+      ],
+      ledgers: [{ id: 'l1', name: '默认账套', currentPeriod: '2026-12' }],
+      selectedLedger: { id: 'l1', name: '默认账套', currentPeriod: '2026-12' },
+      invoiceCount: 2,
+      inPeriodInvoiceCount: 2,
+      bankStatementCount: 5,
+      voucherCount: 2,
+      today: '2026-12-25',
+    })
+
+    expect(view.metrics.currentTaskCount).toBe(2)
+    expect(view.metrics.pendingTaskCount).toBe(2)
+    expect(view.metrics.currentDueDate).toBe('2027-01-15')
+    expect(view.steps.find((s) => s.key === 'return')?.description).toContain('本期已有 1 项申报表草稿')
   })
 })
 
