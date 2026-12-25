@@ -954,6 +954,23 @@ mod store_cookie_domain_tests {
             &[],
             &serde_json::json!({"savedAt": 200})
         ));
+        // 旧 host-only "1" 排在新 v2 哨兵前面时，仍必须识别出新种子需要刷新。
+        let both_legacy_first = vec![
+            Cookie::new("__ihui_seed_v1", "1"),
+            Cookie::new("__ihui_seed_v1", "v2:100"),
+        ];
+        assert!(seed_needs_refresh(
+            &both_legacy_first,
+            &serde_json::json!({"savedAt": 200})
+        ));
+        let both_newest_first = vec![
+            Cookie::new("__ihui_seed_v1", "v2:100"),
+            Cookie::new("__ihui_seed_v1", "1"),
+        ];
+        assert!(seed_needs_refresh(
+            &both_newest_first,
+            &serde_json::json!({"savedAt": 200})
+        ));
     }
 }
 
@@ -1155,7 +1172,9 @@ fn seed_native_cookies_with_policy<W: CookieJar>(
 }
 
 /// 号池里的种子 savedAt 比 profile 上次落种的哨兵更新 ⇒ 需要清旧票重种。
-/// 旧版哨兵值 "1" 没有时间戳，不做判断，避免误清窗口里刚产生的新登录态。
+/// 旧版哨兵值 "1" 没有时间戳，不做判断，避免误清窗口里刚产生的新登录态；
+/// 同一 profile 可能同时存在旧 host-only `"1"` 与新 `.domain` 的 `v2:` 哨兵，
+/// 必须取所有 `v2:` 哨兵里最新的时间戳，不能被遍历到的第一枚旧哨兵挡住。
 fn seed_needs_refresh(cs: &[Cookie<'static>], seed: &serde_json::Value) -> bool {
     let Some(saved) = seed.get("savedAt").and_then(|v| v.as_i64()) else {
         return false;
@@ -1163,15 +1182,13 @@ fn seed_needs_refresh(cs: &[Cookie<'static>], seed: &serde_json::Value) -> bool 
     if saved <= 0 {
         return false;
     }
-    let Some(old) = cs
+    let newest = cs
         .iter()
-        .find(|c| c.name() == "__ihui_seed_v1")
-        .and_then(|c| c.value().strip_prefix("v2:"))
-        .and_then(|s| s.parse::<i64>().ok())
-    else {
-        return false;
-    };
-    old < saved
+        .filter(|c| c.name() == "__ihui_seed_v1")
+        .filter_map(|c| c.value().strip_prefix("v2:"))
+        .filter_map(|s| s.parse::<i64>().ok())
+        .max();
+    matches!(newest, Some(old) if old < saved)
 }
 
 /// 后台商店标签**首次导航前**预种 Cookie/存储脚本。
