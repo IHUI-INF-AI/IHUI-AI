@@ -32,6 +32,7 @@ import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { Search, X } from 'lucide-react'
 import { guardEscKeyDown, mergeEscStackRef, useEscStackId } from '../lib/use-esc-stack'
 import { cn } from '../lib/utils'
+import { Button } from './button'
 
 type LegacySearchInputSize = 'sm' | 'md' | 'lg'
 
@@ -329,15 +330,17 @@ const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
             )}
           >
             {onSearchIconPress ? (
-              <button
+              <Button
                 type="button"
+                variant="icon-muted"
+                size="icon-2xs"
                 aria-label={triggerLabel}
                 disabled={disabled}
                 onClick={onSearchIconPress}
-                className="text-muted-foreground hover:bg-muted hover:text-foreground inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition-colors disabled:pointer-events-none"
+                className="hover:bg-muted hover:text-foreground disabled:pointer-events-none"
               >
                 <Search size={16} aria-hidden="true" />
-              </button>
+              </Button>
             ) : (
               <Search size={16} aria-hidden="true" className="text-muted-foreground shrink-0" />
             )}
@@ -364,16 +367,18 @@ const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
             />
 
             {showClear ? (
-              <button
+              <Button
                 type="button"
+                variant="icon-muted"
+                size="icon-2xs"
                 aria-label={clearAriaLabel}
                 data-testid={clearTestId}
                 disabled={disabled}
                 onClick={handleClear}
-                className="text-muted-foreground hover:bg-muted hover:text-foreground inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition-colors"
+                className="hover:bg-muted hover:text-foreground"
               >
                 <X size={14} aria-hidden="true" />
-              </button>
+              </Button>
             ) : null}
 
             {trailingSlot}
@@ -399,23 +404,26 @@ const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
             )}
           >
             {onSearchIconPress ? (
-              <button
+              <Button
                 type="button"
+                variant="icon-muted"
+                size="icon-2xs"
                 aria-label={triggerLabel}
                 disabled={disabled}
                 onClick={onSearchIconPress}
-                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none"
+                className="hover:bg-muted hover:text-foreground disabled:pointer-events-none"
               >
                 <Search size={16} aria-hidden="true" />
-              </button>
+              </Button>
             ) : null}
 
-            <button
+            <Button
               type="button"
+              variant="bare"
               disabled={disabled}
               aria-label={triggerLabel}
               onClick={() => setPanelOpen(true)}
-              className="flex h-full min-w-0 flex-1 items-center gap-2 rounded-md bg-transparent text-left focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus disabled:cursor-not-allowed"
+              className="flex h-full min-w-0 flex-1 items-center gap-2 rounded-md bg-transparent p-0 text-left text-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus disabled:cursor-not-allowed"
             >
               {onSearchIconPress ? null : (
                 <Search size={16} aria-hidden="true" className="shrink-0 text-muted-foreground" />
@@ -428,11 +436,13 @@ const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
               >
                 {currentValue || placeholder || ''}
               </span>
-            </button>
+            </Button>
 
             {showClear ? (
-              <button
+              <Button
                 type="button"
+                variant="icon-muted"
+                size="icon-2xs"
                 aria-label={clearAriaLabel}
                 data-testid={panelOpen ? undefined : clearTestId}
                 disabled={disabled}
@@ -440,10 +450,10 @@ const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
                   event.stopPropagation()
                   handleClear()
                 }}
-                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none"
+                className="hover:bg-muted hover:text-foreground disabled:pointer-events-none"
               >
                 <X size={14} aria-hidden="true" />
-              </button>
+              </Button>
             ) : null}
 
             {trailingSlot}
@@ -470,15 +480,17 @@ const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
                 <div className="flex items-center gap-2 px-1">
                   <div className="flex h-11 min-w-0 flex-1 items-center gap-2">
                     {onSearchIconPress ? (
-                      <button
+                      <Button
                         type="button"
+                        variant="icon-muted"
+                        size="icon"
                         aria-label={triggerLabel}
                         disabled={disabled}
                         onClick={onSearchIconPress}
-                        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none"
+                        className="text-muted-foreground hover:bg-muted hover:text-foreground [&_svg]:size-5 disabled:pointer-events-none"
                       >
                         <Search size={20} aria-hidden="true" />
-                      </button>
+                      </Button>
                     ) : (
                       <Search
                         size={20}
@@ -509,8 +521,10 @@ const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
                     />
 
                     {showClear ? (
-                      <button
+                      <Button
                         type="button"
+                        variant="icon-muted"
+                        size="icon"
                         aria-label={clearAriaLabel}
                         data-testid={panelOpen ? clearTestId : undefined}
                         disabled={disabled}
@@ -518,22 +532,24 @@ const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
                           handleClear()
                           inputElRef.current?.focus()
                         }}
-                        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none"
+                        className="hover:bg-muted hover:text-foreground"
                       >
                         <X size={16} aria-hidden="true" />
-                      </button>
+                      </Button>
                     ) : null}
 
                     {trailingSlot}
                   </div>
 
-                  <button
+                  <Button
                     type="button"
+                    variant="bare"
+                    size="sm"
                     onClick={() => setPanelOpen(false)}
-                    className="inline-flex h-8 min-w-8 shrink-0 items-center justify-center rounded-md px-1 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    className="min-w-8 shrink-0 px-1 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
                   >
                     取消
-                  </button>
+                  </Button>
                 </div>
 
                 {panelExtra ? <div className="mt-2.5 w-full px-1">{panelExtra}</div> : null}
