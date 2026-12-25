@@ -1140,6 +1140,18 @@ class LiveScreenFrameContext:
                 delay = max(0.0, float(LIVE_SCREEN_RETRY_DELAYS_S[attempts - 1]))
                 self._retry_at[index] = time.monotonic() + delay
 
+    def clear(self) -> None:
+        """清空所有屏幕画面与摘要(前台进入隐私屏蔽/读不到当前窗口时),并让在途旧帧结果失效。"""
+        for index in list(self._generations):
+            self._generations[index] = self._generations.get(index, 0) + 1
+        self._latest_images.clear()
+        self._summaries.clear()
+        self._failures.clear()
+        self._retry_at.clear()
+        self._pending.clear()
+        self._last_display = None
+        self._wake.set()
+
     def summary(self) -> str:
         if not self._summaries:
             return ""
