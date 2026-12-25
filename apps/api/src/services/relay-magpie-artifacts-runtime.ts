@@ -1294,12 +1294,33 @@ var viewerOwner=!C.shared||!!(C.viewer&&C.viewer.owner);
 var viewerCanEdit=level>=LEVELS.admin;
 var viewerCan={"data.write":level>=LEVELS.interact,"files.write":!C.shared||level>=LEVELS.admin,"assets.write":!C.shared||level>=LEVELS.admin,"people.add":!C.shared||level>=LEVELS.admin};
 var me=freeze({id:uid,name:(C.viewer&&C.viewer.name)||"",avatarUrl:"data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="16" fill="#5E81AC"/><circle cx="16" cy="12.5" r="5.5" fill="#fff"/><path d="M6.5 27a9.5 9.5 0 0 1 19 0" fill="#fff"/></svg>'),color:"#5E81AC",email:null,isOwner:viewerOwner,canEdit:viewerCanEdit});
+var userPalette=["#5E81AC","#A3785F","#6F8F72","#8E6C8A","#B0884A","#5F8A8B","#9C6B6B","#7A7F8C"];
+function userColorOf(id){var h=0;for(var i=0;i<id.length;i++)h=(h*31+id.charCodeAt(i))>>>0;return userPalette[h%userPalette.length]}
+function userAvatar(color){return "data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="16" fill="'+color+'"/><circle cx="16" cy="12.5" r="5.5" fill="#fff" fill-opacity=".85"/><path d="M6.5 27a9.5 9.5 0 0 1 19 0" fill="#fff" fill-opacity=".85"/></svg>')}
+function sharedSearchUser(query,familiar){
+  if(!C.api||!C.token)return Promise.resolve(freeze([]));
+  return fetch(C.api+"/search",{method:"POST",body:JSON.stringify({t:C.token,query:query,familiar:!!familiar}),headers:{"Content-Type":"text/plain"},cache:"no-store"}).then(function(r){return r&&r.ok?r.json():null},function(){return null}).then(function(j){
+    var rows=j&&Array.isArray(j.users)?j.users:[],out=[];
+    for(var i=0;i<rows.length;i++){
+      var u=rows[i];if(!u||typeof u.id!=="string"||!u.id)continue;
+      var c=userColorOf(u.id);
+      out.push(freeze({id:u.id,name:typeof u.name==="string"?u.name:"",avatarUrl:userAvatar(c),color:c,email:null,isMe:u.id===uid,guest:!!u.guest,roles:null}));
+    }
+    return freeze(out);
+  });
+}
 var user=freeze({
   isOwner:function(){return Promise.resolve(viewerOwner)},canEdit:function(){return Promise.resolve(viewerCanEdit)},
   can:function(name){return Promise.resolve(viewerCan[name]===true)},me:function(){return Promise.resolve(me)},id:function(){return Promise.resolve(uid)},
   name:function(){return Promise.resolve(me.name)},avatarUrl:function(){return Promise.resolve(me.avatarUrl)},email:function(){return Promise.resolve(null)},
   profiles:function(ids){var out={};[].concat(ids==null?[]:ids).forEach(function(x){out[String(x)]=freeze({id:String(x),name:"",avatarUrl:"",color:"#5E81AC",email:null,isMe:String(x)===uid,guest:false,roles:null})});return Promise.resolve(freeze(out))},
-  search:function(){return Promise.resolve(freeze([]))}
+  search:function(query,opts){
+    var cu=C.caps&&C.caps.user;if(!cu||!Array.isArray(cu.scopes)||cu.scopes.indexOf("profile")<0)return Promise.resolve(freeze([]));
+    var q=typeof query==="string"?query:"";
+    if(Array.from(q).length>100)return Promise.resolve(freeze([]));
+    if(!C.shared)return Promise.resolve(freeze([]));
+    return sharedSearchUser(q,!!(opts&&typeof opts==="object"&&opts.familiar===true));
+  }
 });
 var DEVICE_CAPS=["camera","microphone","geolocation","midi","motion","screenshare","speech"];
 function permDevList(){var caps=C.caps||{};return DEVICE_CAPS.filter(function(dc){return !!caps[dc]})}
@@ -4804,6 +4825,13 @@ if(C.caps&&C.caps.embed&&typeof customElements!=="undefined"&&typeof HTMLElement
         if(patch.open!==undefined)msg.open=!!patch.open;
         if(patch.menu!==undefined)msg.menu=!!patch.menu;
         if(patch.list!==undefined)msg.list=!!patch.list;
+        if(kind==="comment"&&Object.prototype.hasOwnProperty.call(patch,"avoid")){
+          if(patch.avoid===null){msg.popupAt=null;}
+          else if(typeof Element!=="undefined"&&patch.avoid instanceof Element){
+            var ar=patch.avoid.getBoundingClientRect();
+            msg.popupAt={x:Math.max(0,Math.round(ar.x)),y:Math.max(0,Math.round(ar.y)),width:Math.max(0,Math.round(ar.width)),height:Math.max(0,Math.round(ar.height))};
+          }
+        }
         if(window.parent&&window.parent!==window){try{window.parent.postMessage(msg,"*")}catch(_){}}
         return Promise.resolve();
       },
