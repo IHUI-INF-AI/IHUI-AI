@@ -16,6 +16,29 @@
  */
 export const UNREAD_BADGE_MAX_COUNT = 999
 
+/**
+ * 角标视觉规格（头像右上角角标、头像菜单 trailing、Windows 任务栏 overlay 共用口径）。
+ *
+ * 与 Rust `apps/desktop/src-tauri/src/lib.rs` 的 `BADGE_*` 常量逐项对齐，改这里必须同步
+ * 改那边（`unread-badge-spec.test.ts` 有跨端锁）：
+ * - `height/radius`：16px 基准画布、圆角 6px（= `h-4 rounded-md`）；
+ * - `ringWidth`：外圈描边 1.5/16 —— 头像处 CSS 是 `ring-2 ring-background`（总视觉 20px），
+ *   任务栏 16px 槽位收进后取 1.5px；颜色 `ring` = light 主题 `--color-background` #F5F5F5；
+ * - `fontSize/fontWeight`：`text-badge` 10px / `font-semibold` 600（Rust 用 Segoe UI Bold +
+ *   0.4/24 画布宽同色圆角描边复现 600 字重，纯 fill 的 GDI+ 字形比 WebView 细）；
+ * - `red`：`red-500` #EF4444；`text`：#FFFFFF。
+ */
+export const UNREAD_BADGE_STYLE = {
+  height: 16,
+  radius: 6,
+  ringWidth: 1.5,
+  fontSize: 10,
+  fontWeight: 600,
+  red: '#ef4444',
+  ring: '#f5f5f5',
+  text: '#ffffff',
+} as const
+
 /** 未读数归一：只接受有限正数，向下取整；其余按 0（不显示角标）。 */
 export function normalizeUnreadCount(value: number): number {
   return Number.isFinite(value) && value > 0 ? Math.floor(value) : 0
