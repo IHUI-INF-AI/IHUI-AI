@@ -28,7 +28,7 @@ export const OFFICE_COLLAB_MAX_PEERS = 64
 export const OFFICE_COLLAB_MAX_CELLS = 5_000
 export const OFFICE_COLLAB_MAX_RAW_LENGTH = 4_000
 export const OFFICE_COLLAB_REF_RE = /^[A-Z]{1,3}[1-9][0-9]{0,6}$/
-export const OFFICE_COLLAB_MAX_ROOM_STATE_BYTES = 12_000_000
+export const OFFICE_COLLAB_MAX_ROOM_STATE_BYTES = 36_000_000
 
 export interface OfficeCollabPeerView {
   peerId: string

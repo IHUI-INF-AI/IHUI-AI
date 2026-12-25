@@ -157,44 +157,48 @@ export const workspaceCollabRoutes: FastifyPluginAsync = async (server) => {
     return reply.send(success(applied))
   })
 
-  server.post('/files/:id/collab/state', { bodyLimit: 6 * 1024 * 1024 }, async (request, reply) => {
-    const auth = await authorize(request, reply)
-    if (!auth) return
-    const parsed = stateBody.safeParse(request.body ?? {})
-    if (!parsed.success) return reply.status(400).send(error(400, '文档状态补丁不合法'))
-    let applied: { seq: number; scope: 'xlsx' | 'docx' | 'pptx'; fields: Record<string, unknown> }
-    try {
-      applied = officeCollabHub.applyState(auth.fileId, parsed.data)
-    } catch (err) {
-      if (err instanceof OfficeCollabRoomFullError) {
-        return reply.status(429).send(error(429, err.message))
-      }
-      if (err instanceof OfficeCollabInvalidOpError) {
-        return reply.status(400).send(error(400, err.message))
-      }
-      throw err
-    }
-    try {
-      const evt = officeCollabStateEvent({
-        fileId: auth.fileId,
-        scope: applied.scope,
-        peerId: parsed.data.peerId,
-        fields: applied.fields,
-        seq: applied.seq,
-      })
-      const recipients = await projectMemberIds(auth.projectId, auth.uploadedBy)
-      for (const userId of recipients) {
-        try {
-          server.broadcastToUser(userId, evt.event, evt.data)
-        } catch (err) {
-          request.log.warn({ err, fileId: auth.fileId }, 'office collab state broadcast failed')
+  server.post(
+    '/files/:id/collab/state',
+    { bodyLimit: 16 * 1024 * 1024 },
+    async (request, reply) => {
+      const auth = await authorize(request, reply)
+      if (!auth) return
+      const parsed = stateBody.safeParse(request.body ?? {})
+      if (!parsed.success) return reply.status(400).send(error(400, '文档状态补丁不合法'))
+      let applied: { seq: number; scope: 'xlsx' | 'docx' | 'pptx'; fields: Record<string, unknown> }
+      try {
+        applied = officeCollabHub.applyState(auth.fileId, parsed.data)
+      } catch (err) {
+        if (err instanceof OfficeCollabRoomFullError) {
+          return reply.status(429).send(error(429, err.message))
         }
+        if (err instanceof OfficeCollabInvalidOpError) {
+          return reply.status(400).send(error(400, err.message))
+        }
+        throw err
       }
-    } catch (err) {
-      request.log.warn({ err, fileId: auth.fileId }, 'office collab state fan-out failed')
-    }
-    return reply.send(success(applied))
-  })
+      try {
+        const evt = officeCollabStateEvent({
+          fileId: auth.fileId,
+          scope: applied.scope,
+          peerId: parsed.data.peerId,
+          fields: applied.fields,
+          seq: applied.seq,
+        })
+        const recipients = await projectMemberIds(auth.projectId, auth.uploadedBy)
+        for (const userId of recipients) {
+          try {
+            server.broadcastToUser(userId, evt.event, evt.data)
+          } catch (err) {
+            request.log.warn({ err, fileId: auth.fileId }, 'office collab state broadcast failed')
+          }
+        }
+      } catch (err) {
+        request.log.warn({ err, fileId: auth.fileId }, 'office collab state fan-out failed')
+      }
+      return reply.send(success(applied))
+    },
+  )
 
   server.post('/files/:id/collab/leave', async (request, reply) => {
     const auth = await authorize(request, reply)
