@@ -5,18 +5,19 @@
 
 """Office 成品工具(2026-12-01 立)。
 
-把模型最容易做砸的 Office 任务收窄成十二个固定入口：
+把模型最容易做砸的 Office 任务收窄成固定入口：
 - excel_read / excel_write：xlsx/xlsm/csv 读写，支持公式、金额格式与多工作表。
-- word_create：按结构化 blocks 生成 docx，支持标题/段落/列表/表格/分页。
+- word_create / word_edit：按结构化 blocks 生成 docx，或原地修改已有 docx 的段落与表格。
+- ppt_read / ppt_edit：读取已有 pptx 的页与文本框，或原地修改文本、表格、备注与页序。
 - ppt_create：按结构化 slides 生成 16:9 pptx，支持要点/表格/配图/备注。
 - chart_create：按数据生成 PNG 图表，供 ppt_create 引用。
 - pdf_read：抽取 PDF 正文与表格，供发票/合同等场景使用。
 
 设计边界：
 - 所有路径必须落在工作区白名单内，读路径额外拒绝凭据/密钥类文件。
-- 写工具默认拒绝覆盖已有文件，调用方必须显式 overwrite=true；
-  父目录自动创建，产物先写临时文件再原子替换，避免半截文件。
-- 不执行宏、不运行 Office 进程、不接触外部网络；只生成标准 OOXML。
+- 新建写工具默认拒绝覆盖已有文件，调用方必须显式 overwrite=true；
+  原地编辑工具只允许改工作区内已存在的文件，并先写临时文件再原子替换。
+- 不执行宏、不运行 Office 进程、不接触外部网络；只读写标准 OOXML。
 """
 
 from __future__ import annotations
@@ -52,7 +53,10 @@ EXCEL_REPORT_TOOL = "excel_report"
 EXCEL_FILTER_TOOL = "excel_filter_write"
 WORD_CREATE_TOOL = "word_create"
 WORD_READ_TOOL = "word_read"
+WORD_EDIT_TOOL = "word_edit"
 PPT_CREATE_TOOL = "ppt_create"
+PPT_READ_TOOL = "ppt_read"
+PPT_EDIT_TOOL = "ppt_edit"
 CHART_CREATE_TOOL = "chart_create"
 PDF_READ_TOOL = "pdf_read"
 PDF_BATCH_TOOL = "pdf_batch_read"
@@ -63,6 +67,7 @@ OFFICE_READ_TOOLS: tuple[str, ...] = (
     EXCEL_READ_TOOL,
     EXCEL_AGGREGATE_TOOL,
     WORD_READ_TOOL,
+    PPT_READ_TOOL,
     PDF_READ_TOOL,
     PDF_BATCH_TOOL,
 )
@@ -71,7 +76,9 @@ OFFICE_WRITE_TOOLS: tuple[str, ...] = (
     EXCEL_REPORT_TOOL,
     EXCEL_FILTER_TOOL,
     WORD_CREATE_TOOL,
+    WORD_EDIT_TOOL,
     PPT_CREATE_TOOL,
+    PPT_EDIT_TOOL,
     PPT_REPORT_TOOL,
     CHART_CREATE_TOOL,
 )
@@ -219,6 +226,23 @@ def _resolve_write_path(
     except OSError as exc:
         return None, _error(tool, "WRITE_FAILED", f"父目录创建失败: {exc}")
     return path, None
+
+
+def _resolve_existing_edit_path(
+    arguments: dict[str, Any],
+    field: str,
+    allowed_exts: frozenset[str],
+    fallback_tool: str,
+) -> tuple[Path | None, dict[str, Any] | None]:
+    """原地编辑专用：文件必须已存在、可读且同时通过写路径校验。"""
+    tool = _tool_name(arguments, fallback_tool)
+    path, err = _resolve_read_path(arguments, field, allowed_exts, fallback_tool)
+    if err:
+        return None, err
+    ok, info = _validate_write_path_in_workspace(str(path))
+    if not ok:
+        return None, _error(tool, "PATH_NOT_ALLOWED", str(info))
+    return Path(info), None
 
 
 def _atomic_save(path: Path, save: Callable[[str], None]) -> None:
@@ -1146,7 +1170,9 @@ def _word_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             text = text[: max(0, max_chars - chars)]
             truncated = True
         chars += len(text)
-        paragraphs.append({"text": text, "style": para.style.name if para.style else ""})
+        paragraphs.append(
+            {"index": len(paragraphs), "text": text, "style": para.style.name if para.style else ""}
+        )
         if chars >= max_chars:
             truncated = True
             break
@@ -1177,6 +1203,200 @@ async def _word_read(arguments: dict[str, Any]) -> dict[str, Any]:
     if err:
         return err
     return await asyncio.to_thread(_word_read_sync, path, arguments)
+
+
+def _word_body_paragraphs(doc: Any) -> list[Any]:
+    """与 word_read 对齐：只把非空段落计入操作索引。"""
+    return [para for para in doc.paragraphs if para.text.strip()]
+
+
+def _word_resolve_style(doc: Any, raw: Any) -> tuple[str | None, str | None]:
+    name = _as_text(raw).strip()
+    if not name:
+        return None, None
+    try:
+        doc.styles[name]
+    except KeyError:
+        return None, f"未知段落样式: {name}"
+    return name, None
+
+
+def _set_word_paragraph_text(para: Any, text: str) -> None:
+    """替换整段文字，尽量保留首个 run 的字体格式。"""
+    from docx.oxml.ns import qn
+
+    p = para._p
+    for hyperlink in p.findall(qn("w:hyperlink")):
+        p.remove(hyperlink)
+    runs = para.runs
+    if runs:
+        first = runs[0]
+        first.text = text
+        for run in runs[1:]:
+            run._element.getparent().remove(run._element)
+    elif text:
+        para.add_run(text)
+
+
+def _set_word_cell_text(cell: Any, text: str) -> None:
+    lines = text.split("\n")
+    first = cell.paragraphs[0]
+    style = first.style.name if first.style else ""
+    _set_word_paragraph_text(first, lines[0])
+    for extra in cell.paragraphs[1:]:
+        extra._element.getparent().remove(extra._element)
+    for line in lines[1:]:
+        para = cell.add_paragraph()
+        if style:
+            try:
+                para.style = style
+            except KeyError:
+                pass
+        _set_word_paragraph_text(para, line)
+
+
+def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
+    from docx import Document
+
+    tool = WORD_EDIT_TOOL
+    raw_operations = _as_list(arguments.get("operations"))
+    if not raw_operations:
+        return _error(tool, "INVALID_INPUT", "operations 必须是非空数组")
+    if len(raw_operations) > 200:
+        return _error(tool, "TOO_MANY_OPERATIONS", "单次最多 200 个编辑操作，请分批修改")
+    try:
+        doc = Document(str(path))
+    except Exception as exc:  # noqa: BLE001
+        return _error(tool, "READ_FAILED", f"Word 读取失败: {exc}")
+
+    applied = 0
+    for op_index, raw_op in enumerate(raw_operations):
+        if not isinstance(raw_op, dict):
+            return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 不是对象")
+        op = _as_text(raw_op.get("op")).strip().lower()
+        if op in {"replace_paragraph", "insert_paragraph", "append_paragraph"}:
+            text = _as_text(raw_op.get("text"))
+            if op != "append_paragraph" and not text.strip():
+                return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 缺少 text", operation=op_index)
+            style, style_err = _word_resolve_style(doc, raw_op.get("style"))
+            if style_err:
+                return _error(tool, "INVALID_INPUT", style_err, operation=op_index)
+            paragraphs = _word_body_paragraphs(doc)
+            if op == "append_paragraph":
+                doc.add_paragraph(text, style=style)
+            else:
+                raw_index = raw_op.get("index")
+                try:
+                    index = int(raw_index)
+                except (TypeError, ValueError):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 缺少整数 index", operation=op_index
+                    )
+                if op == "replace_paragraph":
+                    if index < 0 or index >= len(paragraphs):
+                        return _error(
+                            tool,
+                            "INDEX_OUT_OF_RANGE",
+                            f"段落索引 {index} 超出范围（当前非空段落数 {len(paragraphs)}）",
+                            operation=op_index,
+                        )
+                    target = paragraphs[index]
+                    _set_word_paragraph_text(target, text)
+                    if style:
+                        target.style = style
+                elif index >= len(paragraphs):
+                    doc.add_paragraph(text, style=style)
+                elif index <= 0:
+                    paragraphs[0].insert_paragraph_before(text, style=style)
+                else:
+                    paragraphs[index].insert_paragraph_before(text, style=style)
+        elif op == "delete_paragraph":
+            paragraphs = _word_body_paragraphs(doc)
+            try:
+                index = int(raw_op.get("index"))
+            except (TypeError, ValueError):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 缺少整数 index", operation=op_index
+                )
+            if index < 0 or index >= len(paragraphs):
+                return _error(
+                    tool,
+                    "INDEX_OUT_OF_RANGE",
+                    f"段落索引 {index} 超出范围（当前非空段落数 {len(paragraphs)}）",
+                    operation=op_index,
+                )
+            element = paragraphs[index]._element
+            element.getparent().remove(element)
+        elif op in {"replace_table_cell", "append_table_row"}:
+            try:
+                table_index = int(raw_op.get("table"))
+            except (TypeError, ValueError):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 缺少整数 table", operation=op_index
+                )
+            if table_index < 0 or table_index >= len(doc.tables):
+                return _error(
+                    tool,
+                    "INDEX_OUT_OF_RANGE",
+                    f"表格索引 {table_index} 超出范围（当前表格数 {len(doc.tables)}）",
+                    operation=op_index,
+                )
+            table = doc.tables[table_index]
+            if op == "replace_table_cell":
+                try:
+                    row = int(raw_op.get("row"))
+                    col = int(raw_op.get("col"))
+                except (TypeError, ValueError):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 缺少整数 row/col", operation=op_index
+                    )
+                if row < 0 or row >= len(table.rows) or col < 0 or col >= len(table.columns):
+                    return _error(
+                        tool,
+                        "INDEX_OUT_OF_RANGE",
+                        f"单元格 ({row}, {col}) 超出表格 {len(table.rows)}×{len(table.columns)} 范围",
+                        operation=op_index,
+                    )
+                _set_word_cell_text(table.cell(row, col), _as_text(raw_op.get("text")))
+            else:
+                values = _as_list(raw_op.get("values"))
+                if values is None or len(values) > len(table.columns):
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"values 必须是数组且不超过表格列数 {len(table.columns)}",
+                        operation=op_index,
+                    )
+                row_obj = table.add_row()
+                for col, value in enumerate(values):
+                    _set_word_cell_text(row_obj.cells[col], _as_text(value))
+        else:
+            return _error(tool, "INVALID_INPUT", f"不支持的 Word 编辑操作: {op or '(空)'}", operation=op_index)
+        applied += 1
+
+    def save(tmp: str) -> None:
+        doc.save(tmp)
+
+    try:
+        _atomic_save(path, save)
+    except Exception as exc:  # noqa: BLE001
+        return _error(tool, "WRITE_FAILED", f"Word 保存失败: {exc}")
+    paragraphs = _word_body_paragraphs(doc)
+    return _ok(
+        tool,
+        file=str(path),
+        applied=applied,
+        paragraph_count=len(paragraphs),
+        table_count=len(doc.tables),
+        bytes=path.stat().st_size,
+    )
+
+
+async def _word_edit(arguments: dict[str, Any]) -> dict[str, Any]:
+    path, err = _resolve_existing_edit_path(arguments, "path", _WORD_EXTS, WORD_EDIT_TOOL)
+    if err:
+        return err
+    return await asyncio.to_thread(_word_edit_sync, path, arguments)
 
 
 def _word_create_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
@@ -1866,6 +2086,301 @@ async def _ppt_report(arguments: dict[str, Any]) -> dict[str, Any]:
     return await asyncio.to_thread(_ppt_report_sync, path, arguments)
 
 
+def _ppt_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
+    from pptx import Presentation
+    from pptx.enum.shapes import MSO_SHAPE_TYPE
+
+    tool = PPT_READ_TOOL
+    max_chars = max(1000, min(int(arguments.get("max_chars") or 120_000), 500_000))
+    try:
+        prs = Presentation(str(path))
+    except Exception as exc:  # noqa: BLE001
+        return _error(tool, "READ_FAILED", f"PPT 读取失败: {exc}")
+    slides_out: list[dict[str, Any]] = []
+    chars = 0
+    truncated = False
+    for slide_index, slide in enumerate(prs.slides):
+        if slide_index >= _MAX_PPT_SLIDES:
+            truncated = True
+            break
+        shapes_out: list[dict[str, Any]] = []
+        for shape_index, shape in enumerate(slide.shapes):
+            if shape_index >= 100:
+                truncated = True
+                break
+            item: dict[str, Any] = {
+                "shape": shape_index,
+                "name": _as_text(getattr(shape, "name", "")),
+            }
+            if getattr(shape, "has_table", False):
+                item["kind"] = "table"
+                table = shape.table
+                rows = min(len(table.rows), 200)
+                cols = min(len(table.columns), 50)
+                item["rows"] = rows
+                item["cols"] = cols
+                item["values"] = [
+                    [table.cell(r, c).text for c in range(cols)] for r in range(rows)
+                ]
+            elif getattr(shape, "has_text_frame", False):
+                item["kind"] = "text"
+                text = _as_text(shape.text_frame.text)
+                remaining = max_chars - chars
+                if remaining <= 0:
+                    truncated = True
+                    break
+                if len(text) > remaining:
+                    text = text[:remaining]
+                    truncated = True
+                chars += len(text)
+                item["text"] = text
+            elif getattr(shape, "shape_type", None) == MSO_SHAPE_TYPE.PICTURE:
+                item["kind"] = "picture"
+            else:
+                item["kind"] = "other"
+            shapes_out.append(item)
+        notes = ""
+        try:
+            if slide.has_notes_slide:
+                notes = _as_text(slide.notes_slide.notes_text_frame.text)
+        except Exception:  # noqa: BLE001
+            notes = ""
+        slides_out.append({"slide": slide_index, "shapes": shapes_out, "notes": notes})
+    return _ok(
+        tool,
+        file=str(path),
+        slide_count=len(prs.slides),
+        slides=slides_out,
+        truncated=truncated,
+    )
+
+
+async def _ppt_read(arguments: dict[str, Any]) -> dict[str, Any]:
+    path, err = _resolve_read_path(arguments, "path", _PPT_EXTS, PPT_READ_TOOL)
+    if err:
+        return err
+    return await asyncio.to_thread(_ppt_read_sync, path, arguments)
+
+
+def _ppt_copy_run_font(source: Any, target: Any) -> None:
+    font = getattr(source, "font", None)
+    if font is None:
+        return
+    try:
+        if font.name:
+            target.font.name = font.name
+        if font.size:
+            target.font.size = font.size
+        target.font.bold = font.bold
+        target.font.italic = font.italic
+        target.font.underline = font.underline
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        if font.color and font.color.type is not None and font.color.rgb is not None:
+            target.font.color.rgb = font.color.rgb
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def _set_ppt_text_frame_text(frame: Any, text: str) -> None:
+    """替换文本框/单元格文字，保留首段格式与原有项目符号前缀。"""
+    from copy import deepcopy
+
+    lines = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    paragraphs = list(frame.paragraphs)
+    template = paragraphs[0] if paragraphs else frame.paragraphs[0]
+    original_lines = [p.text for p in paragraphs if p.text.strip()]
+    bullet_prefix = "• " if original_lines and all(line.startswith("• ") for line in original_lines) else ""
+    if bullet_prefix and not any(line.startswith(bullet_prefix) for line in lines if line.strip()):
+        lines = [f"{bullet_prefix}{line}" if line.strip() else line for line in lines]
+    template_ppr = deepcopy(template._p.pPr) if template._p.pPr is not None else None
+    template_run = template.runs[0] if template.runs else None
+
+    for extra in paragraphs[1:]:
+        extra._p.getparent().remove(extra._p)
+    first = frame.paragraphs[0]
+    for run in list(first.runs):
+        first._p.remove(run._r)
+    if template_ppr is not None:
+        existing = first._p.pPr
+        if existing is not None:
+            first._p.remove(existing)
+        first._p.insert(0, deepcopy(template_ppr))
+
+    for index, line in enumerate(lines):
+        paragraph = first if index == 0 else frame.add_paragraph()
+        if index > 0 and template_ppr is not None:
+            existing = paragraph._p.pPr
+            if existing is not None:
+                paragraph._p.remove(existing)
+            paragraph._p.insert(0, deepcopy(template_ppr))
+        run = paragraph.add_run()
+        run.text = line
+        if template_run is not None:
+            _ppt_copy_run_font(template_run, run)
+
+
+def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
+    from pptx import Presentation
+
+    tool = PPT_EDIT_TOOL
+    raw_operations = _as_list(arguments.get("operations"))
+    if not raw_operations:
+        return _error(tool, "INVALID_INPUT", "operations 必须是非空数组")
+    if len(raw_operations) > 200:
+        return _error(tool, "TOO_MANY_OPERATIONS", "单次最多 200 个编辑操作，请分批修改")
+    try:
+        prs = Presentation(str(path))
+    except Exception as exc:  # noqa: BLE001
+        return _error(tool, "READ_FAILED", f"PPT 读取失败: {exc}")
+
+    def slide_at(raw: Any, op_index: int) -> tuple[Any | None, dict[str, Any] | None]:
+        try:
+            index = int(raw)
+        except (TypeError, ValueError):
+            return None, _error(tool, "INVALID_INPUT", f"operations[{op_index}] 缺少整数 slide", operation=op_index)
+        slides = list(prs.slides)
+        if index < 0 or index >= len(slides):
+            return None, _error(
+                tool,
+                "INDEX_OUT_OF_RANGE",
+                f"幻灯片索引 {index} 超出范围（当前共 {len(slides)} 页）",
+                operation=op_index,
+            )
+        return slides[index], None
+
+    def shape_at(slide: Any, raw: Any, op_index: int) -> tuple[Any | None, dict[str, Any] | None]:
+        try:
+            index = int(raw)
+        except (TypeError, ValueError):
+            return None, _error(tool, "INVALID_INPUT", f"operations[{op_index}] 缺少整数 shape", operation=op_index)
+        shapes = list(slide.shapes)
+        if index < 0 or index >= len(shapes):
+            return None, _error(
+                tool,
+                "INDEX_OUT_OF_RANGE",
+                f"形状索引 {index} 超出范围（当前页共 {len(shapes)} 个形状）",
+                operation=op_index,
+            )
+        return shapes[index], None
+
+    applied = 0
+    for op_index, raw_op in enumerate(raw_operations):
+        if not isinstance(raw_op, dict):
+            return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 不是对象")
+        op = _as_text(raw_op.get("op")).strip().lower()
+        if op == "set_shape_text":
+            slide, err = slide_at(raw_op.get("slide"), op_index)
+            if err:
+                return err
+            shape, err = shape_at(slide, raw_op.get("shape"), op_index)
+            if err:
+                return err
+            if not getattr(shape, "has_text_frame", False):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 目标不是文本框", operation=op_index
+                )
+            text = _as_text(raw_op.get("text"))
+            if not text.strip():
+                return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 缺少 text", operation=op_index)
+            _set_ppt_text_frame_text(shape.text_frame, text)
+        elif op == "set_table_cell":
+            slide, err = slide_at(raw_op.get("slide"), op_index)
+            if err:
+                return err
+            shape, err = shape_at(slide, raw_op.get("shape"), op_index)
+            if err:
+                return err
+            if not getattr(shape, "has_table", False):
+                return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 目标不是表格", operation=op_index)
+            table = shape.table
+            try:
+                row = int(raw_op.get("row"))
+                col = int(raw_op.get("col"))
+            except (TypeError, ValueError):
+                return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 缺少整数 row/col", operation=op_index)
+            if row < 0 or row >= len(table.rows) or col < 0 or col >= len(table.columns):
+                return _error(
+                    tool,
+                    "INDEX_OUT_OF_RANGE",
+                    f"单元格 ({row}, {col}) 超出表格 {len(table.rows)}×{len(table.columns)} 范围",
+                    operation=op_index,
+                )
+            _set_ppt_text_frame_text(table.cell(row, col).text_frame, _as_text(raw_op.get("text")))
+        elif op == "set_notes":
+            slide, err = slide_at(raw_op.get("slide"), op_index)
+            if err:
+                return err
+            text = _as_text(raw_op.get("text"))
+            slide.notes_slide.notes_text_frame.text = text
+        elif op == "delete_slide":
+            slide, err = slide_at(raw_op.get("slide"), op_index)
+            if err:
+                return err
+            slide_count = len(prs.slides)
+            if slide_count <= 1:
+                return _error(tool, "INVALID_INPUT", "演示文稿至少保留一页，不能删除最后一页", operation=op_index)
+            slide_id_list = prs.slides._sldIdLst
+            element = list(slide_id_list)[int(raw_op.get("slide"))]
+            r_id = element.get(
+                "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
+            )
+            slide_id_list.remove(element)
+            if r_id:
+                prs.part.drop_rel(r_id)
+        elif op == "move_slide":
+            slide, err = slide_at(raw_op.get("slide"), op_index)
+            if err:
+                return err
+            try:
+                to = int(raw_op.get("to"))
+            except (TypeError, ValueError):
+                return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 缺少整数 to", operation=op_index)
+            slide_count = len(prs.slides)
+            if to < 0 or to >= slide_count:
+                return _error(
+                    tool,
+                    "INDEX_OUT_OF_RANGE",
+                    f"目标位置 {to} 超出范围（当前共 {slide_count} 页）",
+                    operation=op_index,
+                )
+            slide_id_list = prs.slides._sldIdLst
+            elements = list(slide_id_list)
+            element = elements[int(raw_op.get("slide"))]
+            slide_id_list.remove(element)
+            remaining = list(slide_id_list)
+            if to >= len(remaining):
+                slide_id_list.append(element)
+            else:
+                remaining[to].addprevious(element)
+        else:
+            return _error(tool, "INVALID_INPUT", f"不支持的 PPT 编辑操作: {op or '(空)'}", operation=op_index)
+        applied += 1
+
+    def save(tmp: str) -> None:
+        prs.save(tmp)
+
+    try:
+        _atomic_save(path, save)
+    except Exception as exc:  # noqa: BLE001
+        return _error(tool, "WRITE_FAILED", f"PPT 保存失败: {exc}")
+    return _ok(
+        tool,
+        file=str(path),
+        applied=applied,
+        slide_count=len(prs.slides),
+        bytes=path.stat().st_size,
+    )
+
+
+async def _ppt_edit(arguments: dict[str, Any]) -> dict[str, Any]:
+    path, err = _resolve_existing_edit_path(arguments, "path", _PPT_EXTS, PPT_EDIT_TOOL)
+    if err:
+        return err
+    return await asyncio.to_thread(_ppt_edit_sync, path, arguments)
+
+
 async def _excel_read(arguments: dict[str, Any]) -> dict[str, Any]:
     path, err = _resolve_read_path(arguments, "path", _EXCEL_EXTS, EXCEL_READ_TOOL)
     if err:
@@ -2210,6 +2725,89 @@ def _word_read_tool() -> MCPTool:
     )
 
 
+def _word_edit_tool() -> MCPTool:
+    return MCPTool(
+        name=WORD_EDIT_TOOL,
+        description=(
+            "原地编辑已有 Word(.docx)：先 word_read 看清非空段落 index 与表格索引，再用 operations 批次修改。"
+            "支持 replace_paragraph / insert_paragraph / delete_paragraph / append_paragraph / "
+            "replace_table_cell / append_table_row；段落 index 只数非空段落，操作按顺序逐个生效。"
+            "会直接改原文件（先写临时件再原子替换），属于高危写操作。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "path": {"type": "string", "description": "已存在的 .docx 路径，工作区内相对路径或绝对路径"},
+                "operations": {
+                    "type": "array",
+                    "description": (
+                        "编辑操作数组，最多 200 项。示例："
+                        "[{op:'replace_paragraph',index:1,text:'新正文',style:'Heading 1'},"
+                        "{op:'insert_paragraph',index:2,text:'插入段'},"
+                        "{op:'delete_paragraph',index:3},"
+                        "{op:'append_paragraph',text:'追加段'},"
+                        "{op:'replace_table_cell',table:0,row:1,col:1,text:'新值'},"
+                        "{op:'append_table_row',table:0,values:['新行','100']}]"
+                    ),
+                    "items": {"type": "object"},
+                },
+            },
+            "required": ["path", "operations"],
+            "additionalProperties": False,
+        },
+    )
+
+
+def _ppt_read_tool() -> MCPTool:
+    return MCPTool(
+        name=PPT_READ_TOOL,
+        description=(
+            "读取已有 PowerPoint(.pptx)。返回每页 slide 索引、各 shape 的索引/名称/类型/文字或表格内容，"
+            "以及备注 notes。改已有 PPT 前先用它看清 slide 与 shape，再调 ppt_edit。只读，不需要审批。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "path": {"type": "string", "description": "已存在的 .pptx 路径，工作区内相对路径或绝对路径"},
+                "max_chars": {"type": "integer", "description": "最多返回的正文字符数，默认 120000"},
+            },
+            "required": ["path"],
+            "additionalProperties": False,
+        },
+    )
+
+
+def _ppt_edit_tool() -> MCPTool:
+    return MCPTool(
+        name=PPT_EDIT_TOOL,
+        description=(
+            "原地编辑已有 PowerPoint(.pptx)：先用 ppt_read 看清 slide/shape 索引，再用 operations 批次修改。"
+            "支持 set_shape_text（文本框按换行分段，保留首段字体与原项目符号）、set_table_cell、set_notes、"
+            "delete_slide、move_slide。会直接改原文件（先写临时件再原子替换），属于高危写操作。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "path": {"type": "string", "description": "已存在的 .pptx 路径，工作区内相对路径或绝对路径"},
+                "operations": {
+                    "type": "array",
+                    "description": (
+                        "编辑操作数组，最多 200 项。示例："
+                        "[{op:'set_shape_text',slide:1,shape:4,text:'新标题'},"
+                        "{op:'set_table_cell',slide:1,shape:6,row:1,col:2,text:'新值'},"
+                        "{op:'set_notes',slide:1,text:'讲稿备注'},"
+                        "{op:'move_slide',slide:2,to:1},"
+                        "{op:'delete_slide',slide:3}]"
+                    ),
+                    "items": {"type": "object"},
+                },
+            },
+            "required": ["path", "operations"],
+            "additionalProperties": False,
+        },
+    )
+
+
 def _word_create_tool() -> MCPTool:
     return MCPTool(
         name=WORD_CREATE_TOOL,
@@ -2486,7 +3084,10 @@ _TOOL_DEFS: tuple[tuple[MCPTool, Callable[[dict[str, Any]], Awaitable[dict[str, 
     (_excel_write_tool(), _excel_write),
     (_word_read_tool(), _word_read),
     (_word_create_tool(), _word_create),
+    (_word_edit_tool(), _word_edit),
     (_ppt_create_tool(), _ppt_create),
+    (_ppt_read_tool(), _ppt_read),
+    (_ppt_edit_tool(), _ppt_edit),
     (_ppt_report_tool(), _ppt_report),
     (_chart_create_tool(), _chart_create),
     (_pdf_read_tool(), _pdf_read),
@@ -2496,7 +3097,7 @@ _TOOL_DEFS: tuple[tuple[MCPTool, Callable[[dict[str, Any]], Awaitable[dict[str, 
 
 
 def setup_office_skill_tools() -> int:
-    """注册十三个 Office 高层工具，返回成功注册数（幂等，失败降级）。"""
+    """注册十六个 Office 高层工具，返回成功注册数（幂等，失败降级）。"""
     count = 0
     for tool, handler in _TOOL_DEFS:
         try:
@@ -2516,7 +3117,10 @@ __all__ = [
     "EXCEL_FILTER_TOOL",
     "WORD_CREATE_TOOL",
     "WORD_READ_TOOL",
+    "WORD_EDIT_TOOL",
     "PPT_CREATE_TOOL",
+    "PPT_READ_TOOL",
+    "PPT_EDIT_TOOL",
     "PPT_REPORT_TOOL",
     "CHART_CREATE_TOOL",
     "PDF_READ_TOOL",

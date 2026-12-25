@@ -1489,6 +1489,10 @@ _TOOL_DANGER_LEVELS: dict[str, str] = {
     "announce_update": "high",
     "carousel_create": "high",
     "carousel_update": "high",
+    # 已有 Office 文件原地编辑(2026-12-25):直接改写用户原文件,判 high 走审批门;
+    # 只读的 word_read / ppt_read 不在本表,免审批。
+    "word_edit": "high",
+    "ppt_edit": "high",
 }
 
 

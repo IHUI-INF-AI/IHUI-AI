@@ -345,6 +345,7 @@ _READ_ONLY_EXACT: frozenset[str] = frozenset(
         "excel_read",
         "excel_aggregate",
         "word_read",
+        "ppt_read",
         "pdf_read",
         "pdf_batch_read",
         "publish_preflight",
