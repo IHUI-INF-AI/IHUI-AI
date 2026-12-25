@@ -1469,7 +1469,7 @@ class DesktopGoalInterrupted(asyncio.CancelledError):
 
 
 async def _retry_desktop_goal_after_resume(
-    payload: dict[str, Any], user_id: str
+    payload: dict[str, Any], user_id: str, activity: Any
 ) -> str | None:
     """急停/接管后收到明确新桌面口令:走既有 session_resume 本机确认,确认后只重试一次。"""
     from . import mcp_server
@@ -1505,9 +1505,17 @@ async def _retry_desktop_goal_after_resume(
         return desktop_failure_reply(resume_result if isinstance(resume_result, dict) else {})
     try:
         with security_principal_scope(user_id):
-            retry = await mcp_server._tool_desktop_act(payload)
-    except asyncio.CancelledError:
+            retry_work = asyncio.create_task(mcp_server._tool_desktop_act(payload))
+            try:
+                retry = await asyncio.shield(retry_work)
+            except asyncio.CancelledError:
+                # 恢复确认后的重试同样允许当前一步动作先自然收尾,再让新口令接管;超时/二次打断才急停。
+                stop_needed = await _drain_in_flight_desktop_goal(retry_work, activity)
+                raise DesktopGoalInterrupted(stop_needed=stop_needed) from None
+    except DesktopGoalInterrupted:
         raise
+    except asyncio.CancelledError:
+        raise DesktopGoalInterrupted(stop_needed=bool(activity.cancelled_in_flight)) from None
     except Exception as exc:  # noqa: BLE001 - 恢复确认后重试异常要如实播报
         logger.warning("[voice-desktop] 恢复后重试桌面目标异常: %s", exc)
         return _FAILURE_REPLIES["PLAN_FAILED"]
@@ -1600,7 +1608,9 @@ async def run_desktop_goal(goal: str, *, user_id: str, observation: str = "") ->
         code = str(result.get("errorCode") or "").strip()
         if code == "USER_TAKEOVER" and not _has_executed_desktop_steps(result):
             try:
-                resumed = await _retry_desktop_goal_after_resume(payload, user_id)
+                resumed = await _retry_desktop_goal_after_resume(payload, user_id, activity)
+            except DesktopGoalInterrupted:
+                raise
             except asyncio.CancelledError:
                 raise DesktopGoalInterrupted(
                     stop_needed=bool(activity.cancelled_in_flight)
