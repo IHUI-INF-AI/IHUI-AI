@@ -830,6 +830,144 @@ async def test_word_read_indexes_and_edit_paragraphs_tables(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_word_edit_paragraph_style_and_table_structure(office_dir: Path):
+    from docx import Document
+    from docx.dml.color import RGBColor
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+    from docx.shared import Pt
+
+    path = office_dir / "style-table.docx"
+    assert (
+        await office._word_create(
+            {
+                "path": str(path),
+                "blocks": [
+                    {"type": "paragraph", "text": "第一段"},
+                    {"type": "paragraph", "text": "第二段"},
+                    {
+                        "type": "table",
+                        "headers": ["项目", "金额", "备注"],
+                        "rows": [["课程费", "100", "首期"], ["材料费", "50", "尾款"]],
+                    },
+                ],
+            }
+        )
+    )["ok"] is True
+
+    result = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_paragraph_style",
+                    "index": 1,
+                    "bold": True,
+                    "italic": True,
+                    "underline": True,
+                    "font_size": 15,
+                    "font_color": "C00000",
+                    "font_name": "微软雅黑",
+                    "align": "center",
+                },
+                {"op": "set_paragraph_style", "index": 0, "bold": False},
+                {"op": "insert_table_row", "table": 0, "row": 1, "values": ["服务费", "30", "新增"]},
+                {"op": "delete_table_row", "table": 0, "row": 2},
+                {"op": "delete_table_column", "table": 0, "col": 2},
+            ],
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["applied"] == 5
+
+    doc = Document(str(path))
+    styled = doc.paragraphs[1]
+    assert styled.alignment == WD_ALIGN_PARAGRAPH.CENTER
+    styled_run = styled.runs[0]
+    assert styled_run.font.bold is True
+    assert styled_run.font.italic is True
+    assert styled_run.font.underline is True
+    assert styled_run.font.size == Pt(15)
+    assert styled_run.font.name == "微软雅黑"
+    assert styled_run.font.color.rgb == RGBColor(0xC0, 0x00, 0x00)
+    first_run = doc.paragraphs[0].runs[0]
+    assert first_run.font.bold is False
+
+    read = await office._word_read({"path": str(path), "include_tables": True})
+    assert read["tables"][0] == [
+        ["项目", "金额"],
+        ["服务费", "30"],
+        ["材料费", "50"],
+    ]
+    assert len(doc.tables[0].rows) == 3
+    assert len(doc.tables[0].columns) == 2
+
+    before = path.read_bytes()
+    failed = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "delete_table_row", "table": 0, "row": 1},
+                {"op": "delete_table_row", "table": 0, "row": 99},
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INDEX_OUT_OF_RANGE"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        ({"op": "set_paragraph_style", "index": 0}, "INVALID_INPUT"),
+        ({"op": "set_paragraph_style", "index": 99, "bold": True}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_paragraph_style", "index": 0, "bold": "yes"}, "INVALID_INPUT"),
+        ({"op": "set_paragraph_style", "index": 0, "italic": 1}, "INVALID_INPUT"),
+        ({"op": "set_paragraph_style", "index": 0, "underline": "no"}, "INVALID_INPUT"),
+        ({"op": "set_paragraph_style", "index": 0, "font_size": 4}, "INVALID_INPUT"),
+        ({"op": "set_paragraph_style", "index": 0, "font_size": True}, "INVALID_INPUT"),
+        ({"op": "set_paragraph_style", "index": 0, "font_color": "blue"}, "INVALID_INPUT"),
+        ({"op": "set_paragraph_style", "index": 0, "font_name": ""}, "INVALID_INPUT"),
+        ({"op": "set_paragraph_style", "index": 0, "align": "middle"}, "INVALID_INPUT"),
+        ({"op": "insert_table_row", "table": 0, "row": 99, "values": ["x", "1"]}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "insert_table_row", "table": 0, "row": 1, "values": ["x", "1", "2", "超长"]}, "INVALID_INPUT"),
+        ({"op": "delete_table_row", "table": 0, "row": 99}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "delete_table_column", "table": 0, "col": 99}, "INDEX_OUT_OF_RANGE"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._word_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+
+    single = office_dir / "single-row-col.docx"
+    doc = Document(str(path))
+    table = doc.tables[0]
+    # 单行单列边界：分别保留一行/一列时不允许再删除
+    while len(table.rows) > 1:
+        table._tbl.remove(table.rows[-1]._tr)
+    while len(table.columns) > 1:
+        from docx.oxml.ns import qn
+
+        table._tbl.tblGrid.remove(table._tbl.tblGrid.findall(qn("w:gridCol"))[-1])
+        for row in table.rows:
+            row._tr.remove(row._tr.tc_lst[-1])
+    doc.save(str(single))
+    last_row = await office._word_edit(
+        {"path": str(single), "operations": [{"op": "delete_table_row", "table": 0, "row": 0}]}
+    )
+    assert last_row["ok"] is False and last_row["errorCode"] == "INVALID_INPUT"
+    last_col = await office._word_edit(
+        {"path": str(single), "operations": [{"op": "delete_table_column", "table": 0, "col": 0}]}
+    )
+    assert last_col["ok"] is False and last_col["errorCode"] == "INVALID_INPUT"
+
+    merged = office_dir / "merged.docx"
+    doc = Document(str(path))
+    doc.tables[0].cell(0, 0).merge(doc.tables[0].cell(0, 1))
+    doc.save(str(merged))
+    merged_denied = await office._word_edit(
+        {"path": str(merged), "operations": [{"op": "delete_table_column", "table": 0, "col": 0}]}
+    )
+    assert merged_denied["ok"] is False and merged_denied["errorCode"] == "INVALID_INPUT"
+
+
+@pytest.mark.asyncio
 async def test_word_edit_is_atomic_on_invalid_operation(office_dir: Path):
     path = office_dir / "atomic.docx"
     assert (

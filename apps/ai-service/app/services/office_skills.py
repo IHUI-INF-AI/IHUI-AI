@@ -1779,6 +1779,110 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     paragraphs[0].insert_paragraph_before(text, style=style)
                 else:
                     paragraphs[index].insert_paragraph_before(text, style=style)
+        elif op == "set_paragraph_style":
+            from docx.enum.text import WD_ALIGN_PARAGRAPH
+            from docx.oxml.ns import qn
+            from docx.shared import Pt, RGBColor
+
+            style_keys = ("bold", "italic", "underline", "font_size", "font_color", "font_name", "align")
+            if not any(raw_op.get(key) is not None for key in style_keys):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 至少提供一个样式字段", operation=op_index
+                )
+            try:
+                index = int(raw_op.get("index"))
+            except (TypeError, ValueError):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 缺少整数 index", operation=op_index
+                )
+            paragraphs = _word_body_paragraphs(doc)
+            if index < 0 or index >= len(paragraphs):
+                return _error(
+                    tool,
+                    "INDEX_OUT_OF_RANGE",
+                    f"段落索引 {index} 超出范围（当前非空段落数 {len(paragraphs)}）",
+                    operation=op_index,
+                )
+            bold = raw_op.get("bold")
+            if bold is not None and not isinstance(bold, bool):
+                return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 的 bold 必须是布尔值", operation=op_index)
+            italic = raw_op.get("italic")
+            if italic is not None and not isinstance(italic, bool):
+                return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 的 italic 必须是布尔值", operation=op_index)
+            underline = raw_op.get("underline")
+            if underline is not None and not isinstance(underline, bool):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 underline 必须是布尔值", operation=op_index
+                )
+            font_size: float | None = None
+            if raw_op.get("font_size") is not None:
+                if isinstance(raw_op.get("font_size"), bool):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 font_size 必须是数字", operation=op_index
+                    )
+                try:
+                    font_size = float(raw_op.get("font_size"))
+                except (TypeError, ValueError):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 font_size 必须是数字", operation=op_index
+                    )
+                if font_size != font_size or font_size < 6 or font_size > 96:
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 font_size 需在 6-96 之间", operation=op_index
+                    )
+            font_color: str | None = None
+            if raw_op.get("font_color") is not None:
+                font_color = _as_text(raw_op.get("font_color")).strip().lstrip("#").upper()
+                if not re.fullmatch(r"[0-9A-F]{6}", font_color):
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 font_color 必须是 6 位十六进制颜色",
+                        operation=op_index,
+                    )
+            font_name: str | None = None
+            if raw_op.get("font_name") is not None:
+                font_name = _as_text(raw_op.get("font_name")).strip()
+                if not font_name or len(font_name) > 64:
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 font_name 不能为空且不超过 64 字", operation=op_index
+                    )
+            align_map = {
+                "left": WD_ALIGN_PARAGRAPH.LEFT,
+                "center": WD_ALIGN_PARAGRAPH.CENTER,
+                "right": WD_ALIGN_PARAGRAPH.RIGHT,
+                "justify": WD_ALIGN_PARAGRAPH.JUSTIFY,
+            }
+            raw_align: str | None = None
+            if raw_op.get("align") is not None:
+                raw_align = _as_text(raw_op.get("align")).strip().lower()
+                if raw_align not in align_map:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 align 仅支持 left/center/right/justify",
+                        operation=op_index,
+                    )
+            target = paragraphs[index]
+            runs = list(target.runs)
+            if not runs:
+                runs = [target.add_run("")]
+            for run in runs:
+                if font_name:
+                    run.font.name = font_name
+                    _rpr_fonts(run._element).set(qn("w:eastAsia"), font_name)
+                if font_size is not None:
+                    run.font.size = Pt(font_size)
+                if bold is not None:
+                    run.font.bold = bold
+                if italic is not None:
+                    run.font.italic = italic
+                if underline is not None:
+                    run.font.underline = underline
+                if font_color:
+                    run.font.color.rgb = RGBColor.from_string(font_color)
+            if raw_align:
+                target.alignment = align_map[raw_align]
         elif op == "delete_paragraph":
             paragraphs = _word_body_paragraphs(doc)
             try:
@@ -1796,7 +1900,13 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 )
             element = paragraphs[index]._element
             element.getparent().remove(element)
-        elif op in {"replace_table_cell", "append_table_row"}:
+        elif op in {
+            "replace_table_cell",
+            "append_table_row",
+            "insert_table_row",
+            "delete_table_row",
+            "delete_table_column",
+        }:
             try:
                 table_index = int(raw_op.get("table"))
             except (TypeError, ValueError):
@@ -1827,7 +1937,7 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                         operation=op_index,
                     )
                 _set_word_cell_text(table.cell(row, col), _as_text(raw_op.get("text")))
-            else:
+            elif op in {"append_table_row", "insert_table_row"}:
                 values = _as_list(raw_op.get("values"))
                 if values is None or len(values) > len(table.columns):
                     return _error(
@@ -1836,9 +1946,77 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                         f"values 必须是数组且不超过表格列数 {len(table.columns)}",
                         operation=op_index,
                     )
+                if op == "insert_table_row":
+                    try:
+                        row_index = int(raw_op.get("row"))
+                    except (TypeError, ValueError):
+                        return _error(
+                            tool, "INVALID_INPUT", f"operations[{op_index}] 缺少整数 row", operation=op_index
+                        )
+                    old_rows = len(table.rows)
+                    if row_index < 0 or row_index > old_rows:
+                        return _error(
+                            tool,
+                            "INDEX_OUT_OF_RANGE",
+                            f"插入行位置 {row_index} 超出范围（当前共 {old_rows} 行）",
+                            operation=op_index,
+                        )
                 row_obj = table.add_row()
+                if op == "insert_table_row" and row_index < old_rows:
+                    table.rows[row_index]._tr.addprevious(row_obj._tr)
                 for col, value in enumerate(values):
                     _set_word_cell_text(row_obj.cells[col], _as_text(value))
+            elif op == "delete_table_row":
+                try:
+                    row_index = int(raw_op.get("row"))
+                except (TypeError, ValueError):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 缺少整数 row", operation=op_index
+                    )
+                if row_index < 0 or row_index >= len(table.rows):
+                    return _error(
+                        tool, "INDEX_OUT_OF_RANGE", f"行索引 {row_index} 超出范围", operation=op_index
+                    )
+                if len(table.rows) <= 1:
+                    return _error(tool, "INVALID_INPUT", "表格至少保留一行，不能删除最后一行", operation=op_index)
+                tr = table.rows[row_index]._tr
+                tr.getparent().remove(tr)
+            elif op == "delete_table_column":
+                from docx.oxml.ns import qn
+
+                try:
+                    col_index = int(raw_op.get("col"))
+                except (TypeError, ValueError):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 缺少整数 col", operation=op_index
+                    )
+                if col_index < 0 or col_index >= len(table.columns):
+                    return _error(
+                        tool, "INDEX_OUT_OF_RANGE", f"列索引 {col_index} 超出范围", operation=op_index
+                    )
+                if len(table.columns) <= 1:
+                    return _error(tool, "INVALID_INPUT", "表格至少保留一列，不能删除最后一列", operation=op_index)
+                row_cells = [row._tr.tc_lst for row in table.rows]
+                for cells in row_cells:
+                    for tc in cells:
+                        tc_pr = tc.tcPr
+                        if tc_pr is not None and tc_pr.find(qn("w:gridSpan")) is not None:
+                            return _error(
+                                tool, "INVALID_INPUT", "表格含合并单元格，暂不支持删除列", operation=op_index
+                            )
+                    if len(cells) <= col_index:
+                        return _error(
+                            tool, "INVALID_INPUT", f"第 {col_index} 列在部分行中不存在，无法删除", operation=op_index
+                        )
+                grid = table._tbl.tblGrid
+                grid_cols = grid.findall(qn("w:gridCol"))
+                if len(grid_cols) <= col_index:
+                    return _error(
+                        tool, "INVALID_INPUT", "表格列定义与单元格不一致，无法删除列", operation=op_index
+                    )
+                grid.remove(grid_cols[col_index])
+                for row, cells in zip(table.rows, row_cells):
+                    row._tr.remove(cells[col_index])
         else:
             return _error(tool, "INVALID_INPUT", f"不支持的 Word 编辑操作: {op or '(空)'}", operation=op_index)
         applied += 1
@@ -3450,7 +3628,9 @@ def _word_edit_tool() -> MCPTool:
         description=(
             "原地编辑已有 Word(.docx)：先 word_read 看清非空段落 index 与表格索引，再用 operations 批次修改。"
             "支持 replace_paragraph / insert_paragraph / delete_paragraph / append_paragraph / "
-            "replace_table_cell / append_table_row；段落 index 只数非空段落，操作按顺序逐个生效。"
+            "set_paragraph_style（bold/italic/underline/font_size/font_color/font_name/align）/ "
+            "replace_table_cell / append_table_row / insert_table_row / delete_table_row / delete_table_column；"
+            "段落 index 只数非空段落，操作按顺序逐个生效。"
             "会直接改原文件（先写临时件再原子替换），属于高危写操作。"
         ),
         input_schema={
@@ -3465,8 +3645,12 @@ def _word_edit_tool() -> MCPTool:
                         "{op:'insert_paragraph',index:2,text:'插入段'},"
                         "{op:'delete_paragraph',index:3},"
                         "{op:'append_paragraph',text:'追加段'},"
+                        "{op:'set_paragraph_style',index:1,bold:true,font_size:14,font_color:'1F4E79',align:'center'},"
                         "{op:'replace_table_cell',table:0,row:1,col:1,text:'新值'},"
-                        "{op:'append_table_row',table:0,values:['新行','100']}]"
+                        "{op:'append_table_row',table:0,values:['新行','100']},"
+                        "{op:'insert_table_row',table:0,row:1,values:['插入行','90']},"
+                        "{op:'delete_table_row',table:0,row:2},"
+                        "{op:'delete_table_column',table:0,col:1}]"
                     ),
                     "items": {"type": "object"},
                 },
