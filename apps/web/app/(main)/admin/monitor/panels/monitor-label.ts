@@ -20,5 +20,5 @@ export function localizeMonitorLabel(text: string): string {
   if (!text || !CJK_RE.test(text)) return text
   const key = 'labels.' + monitorLabelKey(text)
   const out = translateRuntime(NS, key)
-  return out === NS + '.' + key ? text : out
+  return out === key ? text : out
 }
