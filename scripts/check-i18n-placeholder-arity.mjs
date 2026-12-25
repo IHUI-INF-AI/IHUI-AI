@@ -96,6 +96,20 @@ if (argv.includes('--self-test')) {
     '占位符提取-plural 只取参数不取类型',
     JSON.stringify(placeholdersOf('{count, plural, one{# 条} other{# 条}}')) === '["count"]',
   )
+  ok(
+    '占位符提取-select 分支字面量不是参数',
+    JSON.stringify(
+      placeholdersOf('{state, select, running {Searching} completed {Searched} other {Search}}'),
+    ) === '["state"]',
+  )
+  ok(
+    '占位符提取-select 分支内嵌套参数仍计入',
+    JSON.stringify(
+      placeholdersOf(
+        '{c, select, a {{name} ran} other {{count, plural, one {# item} other {# items}}}}',
+      ),
+    ) === '["c","name","count"]',
+  )
   ok('占位符提取-无参数', placeholdersOf('纯文案').length === 0)
 
   const srcNone = "const t = useTranslations('a')\n{t('k')}\n"
@@ -152,7 +166,6 @@ if (argv.includes('--self-test')) {
   for (const [name, cond] of cases) console.log(`${cond ? '✓' : '✗'} ${name}`)
   process.exit(cases.every(([, c]) => c) ? 0 : 1)
 }
-
 
 /** 每语言 merged 树(shared + web,与 apps/web/src/providers/i18n-provider.tsx 同源) */
 const messagesByLocale = {}
