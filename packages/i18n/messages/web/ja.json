@@ -12855,6 +12855,20 @@
       "fieldWeight": "重み",
       "fieldCreator": "作成者",
       "fieldCreatedAt": "作成日時"
+    },
+    "memberLevelFields": {
+      "fieldId": "ID",
+      "fieldTitle": "タイトル",
+      "fieldLevel": "レベル",
+      "fieldRemark": "備考",
+      "fieldProgress": "進捗",
+      "fieldModel1": "モデル1",
+      "fieldModel2": "モデル2",
+      "fieldCreator": "作成者",
+      "fieldCreatedTime": "作成日時",
+      "fieldUserId": "ユーザーID",
+      "fieldOpenId": "openId",
+      "fieldVipId": "VIP ID"
     }
   },
   "connectors": {
