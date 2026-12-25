@@ -177,6 +177,19 @@ describe('Magpie Artifacts shell tools: version diff and DB browser', () => {
     expect(ARTIFACT_SHELL_JS).toContain('Access removed')
     expect(ARTIFACT_SHELL_JS).toContain('openDiffDrawer')
     expect(ARTIFACT_SHELL_JS).toContain('openDBBrowser')
+    expect(html).toContain('id="vbtn" type="button" title="Versions"')
+    expect(html).toContain('id="vmenu" hidden role="menu" aria-label="Versions"')
+    expect(ARTIFACT_SHELL_JS).toContain('function openVersionMenu')
+    expect(ARTIFACT_SHELL_JS).toContain('function closeVersionMenu')
+    expect(ARTIFACT_SHELL_JS).toContain('function switchVersion')
+    expect(ARTIFACT_SHELL_JS).toContain('menuitemradio')
+    expect(ARTIFACT_SHELL_JS).toContain('aria-checked')
+    expect(ARTIFACT_SHELL_JS).toContain('ver-diff-btn')
+    expect(ARTIFACT_SHELL_JS).toContain('ver-tick')
+    expect(ARTIFACT_SHELL_JS).toContain('ArrowDown')
+    expect(ARTIFACT_SHELL_JS).toContain('ArrowUp')
+    expect(ARTIFACT_SHELL_JS).toContain('versionOutside')
+    expect(ARTIFACT_SHELL_JS).toContain('vmenu.hidden?openVersionMenu():closeVersionMenu(true)')
     expect(ARTIFACT_SHELL_JS).toContain('Compare versions')
     expect(ARTIFACT_SHELL_JS).toContain('Browse data')
     expect(ARTIFACT_SHELL_JS).toContain('db_browse')
@@ -758,6 +771,331 @@ describe('Magpie Artifacts shell tools: version diff and DB browser', () => {
     } finally {
       await app.close()
     }
+  })
+
+  it('drives the version menu with checkmarks, latest tag, diff chips and keyboard focus', () => {
+    type FakeHandler = (event: {
+      key?: string
+      target?: unknown
+      preventDefault: () => void
+      stopPropagation: () => void
+    }) => void
+    type FakeNode = {
+      tagName: string
+      className: string
+      hidden: boolean
+      textContent: string
+      dataset: Record<string, string>
+      tabIndex: number
+      type: string
+      attrs: Record<string, string>
+      children: FakeNode[]
+      parent: FakeNode | null
+      classList: {
+        add: (c: string) => void
+        remove: (c: string) => void
+        contains: (c: string) => boolean
+      }
+      appendChild: (child: FakeNode) => FakeNode
+      setAttribute: (name: string, value: string) => void
+      getAttribute: (name: string) => string | null
+      addEventListener: (type: string, fn: FakeHandler) => void
+      fire: (type: string, event?: Partial<Parameters<FakeHandler>[0]>) => void
+      click: () => void
+      focus: () => void
+      contains: (node: unknown) => boolean
+      querySelector: (sel: string) => FakeNode | null
+      querySelectorAll: (sel: string) => FakeNode[]
+      onkeydown?: FakeHandler
+    }
+    const docState: { activeElement: FakeNode | null } = { activeElement: null }
+    const makeNode = (tagName: string): FakeNode => {
+      let rawText = ''
+      const handlers: Record<string, FakeHandler[]> = {}
+      const node: FakeNode = {
+        tagName,
+        className: '',
+        hidden: false,
+        get textContent() {
+          return node.children.length ? node.children.map((c) => c.textContent).join(' ') : rawText
+        },
+        set textContent(value: string) {
+          rawText = String(value)
+          if (rawText === '') node.children.length = 0
+        },
+        dataset: {},
+        tabIndex: -1,
+        type: '',
+        attrs: {},
+        children: [],
+        parent: null,
+        classList: {
+          add(c) {
+            const parts = node.className.split(/\s+/).filter(Boolean)
+            if (!parts.includes(c)) parts.push(c)
+            node.className = parts.join(' ')
+          },
+          remove(c) {
+            node.className = node.className
+              .split(/\s+/)
+              .filter((x) => x && x !== c)
+              .join(' ')
+          },
+          contains(c) {
+            return node.className.split(/\s+/).includes(c)
+          },
+        },
+        appendChild(child) {
+          child.parent = node
+          node.children.push(child)
+          return child
+        },
+        setAttribute(name, value) {
+          node.attrs[name] = String(value)
+        },
+        getAttribute(name) {
+          return node.attrs[name] ?? null
+        },
+        addEventListener(type, fn) {
+          ;(handlers[type] ??= []).push(fn)
+        },
+        fire(type, event) {
+          for (const fn of handlers[type] ?? []) {
+            fn({ preventDefault() {}, stopPropagation() {}, ...event })
+          }
+        },
+        click() {
+          node.fire('click')
+        },
+        focus() {
+          docState.activeElement = node
+        },
+        contains(target) {
+          let cur = target as FakeNode | null
+          while (cur) {
+            if (cur === node) return true
+            cur = cur.parent
+          }
+          return false
+        },
+        querySelector(sel) {
+          return node.querySelectorAll(sel)[0] ?? null
+        },
+        querySelectorAll(sel) {
+          const out: FakeNode[] = []
+          const versionSel = /^\[data-version="(.+)"\]$/.exec(sel)
+          const match = (n: FakeNode) => {
+            if (versionSel) return n.dataset.version === versionSel[1]
+            if (sel === 'button') return n.tagName === 'button'
+            if (sel.startsWith('.')) return n.classList.contains(sel.slice(1))
+            return false
+          }
+          const walk = (n: FakeNode) => {
+            for (const child of n.children) {
+              if (match(child)) out.push(child)
+              walk(child)
+            }
+          }
+          walk(node)
+          return out
+        },
+      }
+      return node
+    }
+    const docHandlers: Record<string, FakeHandler[]> = {}
+    const winHandlers: Record<string, FakeHandler[]> = {}
+    const fakeDocument = {
+      get activeElement() {
+        return docState.activeElement
+      },
+      addEventListener(type: string, fn: FakeHandler) {
+        ;(docHandlers[type] ??= []).push(fn)
+      },
+      removeEventListener(type: string, fn: FakeHandler) {
+        const list = docHandlers[type]
+        if (!list) return
+        const i = list.indexOf(fn)
+        if (i >= 0) list.splice(i, 1)
+      },
+      getElementById() {
+        return null
+      },
+    }
+    const fakeWindow = {
+      addEventListener(type: string, fn: FakeHandler) {
+        ;(winHandlers[type] ??= []).push(fn)
+      },
+      removeEventListener(type: string, fn: FakeHandler) {
+        const list = winHandlers[type]
+        if (!list) return
+        const i = list.indexOf(fn)
+        if (i >= 0) list.splice(i, 1)
+      },
+    }
+    let assigned = ''
+    const location = {
+      assign(url: string) {
+        assigned = url
+      },
+    }
+    const elFn = (tag: string, cls?: string | null, text?: string) => {
+      const n = makeNode(tag)
+      if (cls) n.className = cls
+      if (text !== undefined) n.textContent = text
+      return n
+    }
+    const vbtn = makeNode('button')
+    vbtn.hidden = true
+    const vmenu = makeNode('div')
+    vmenu.hidden = true
+    const moreMenu = makeNode('div')
+    const moreBtn = makeNode('button')
+    moreBtn.setAttribute('aria-expanded', 'false')
+    const inviteMenu = makeNode('div')
+    inviteMenu.hidden = true
+    const versions = [
+      { n: 1, label: 'alpha', agentName: 'Alex', at: 't1' },
+      { n: 2, label: 'beta', at: 't2' },
+      { n: 3, at: 't3' },
+    ]
+    let diffArgs: [number, number] | null = null
+    const start = ARTIFACT_SHELL_JS.indexOf('function renderVersions(){')
+    const end = ARTIFACT_SHELL_JS.indexOf('\nvar inviteState=null')
+    expect(start).toBeGreaterThan(-1)
+    expect(end).toBeGreaterThan(start)
+    const menuSrc = ARTIFACT_SHELL_JS.slice(start, end)
+    const api = new Function(
+      'document',
+      'window',
+      'location',
+      'el',
+      'vbtn',
+      'vmenu',
+      'versions',
+      'latest',
+      'shown',
+      'S',
+      'fmtRel',
+      'openDiffDrawer',
+      'openDBBrowser',
+      'openSourceDrawer',
+      'downloadExport',
+      'closeInviteMenu',
+      'moreMenu',
+      'moreBtn',
+      'inviteMenu',
+      `${menuSrc}\nreturn {renderVersions:renderVersions,openVersionMenu:openVersionMenu,closeVersionMenu:closeVersionMenu}`,
+    )(
+      fakeDocument,
+      fakeWindow,
+      location,
+      elFn,
+      vbtn,
+      vmenu,
+      versions,
+      3,
+      2,
+      { base: '/a/', id: 'abc', pinned: false, version: null },
+      () => 'just now',
+      (from: number, to: number) => {
+        diffArgs = [from, to]
+      },
+      () => {},
+      () => {},
+      () => {},
+      () => {},
+      moreMenu,
+      moreBtn,
+      inviteMenu,
+    ) as {
+      renderVersions: () => void
+      openVersionMenu: (focusVersion?: string | null) => void
+      closeVersionMenu: (focus?: boolean) => void
+    }
+
+    api.renderVersions()
+    expect(vbtn.hidden).toBe(false)
+    expect(vbtn.textContent).toBe('v2')
+    expect(vbtn.getAttribute('aria-expanded')).toBe('false')
+    const items = vmenu.querySelectorAll('.ver-item')
+    expect(items).toHaveLength(3)
+    expect(items[0]!.getAttribute('aria-checked')).toBe('false')
+    expect(items[0]!.dataset.version).toBe('1')
+    expect(items[0]!.querySelector('.ver-diff-btn')?.textContent).toBe('Diff')
+    expect(items[0]!.textContent).toContain('v1 · alpha')
+    expect(items[0]!.textContent).toContain('Alex · just now')
+    expect(items[1]!.getAttribute('aria-checked')).toBe('true')
+    expect(items[1]!.querySelector('.ver-diff-btn')).toBeNull()
+    expect(items[2]!.querySelector('.ver-tag')?.textContent).toBe('Latest')
+    expect(items[2]!.querySelector('.ver-diff-btn')?.textContent).toBe('Diff')
+    expect(vmenu.querySelectorAll('button')).toHaveLength(8)
+
+    items[1]!.click()
+    expect(assigned).toBe('')
+
+    api.openVersionMenu()
+    expect(vmenu.hidden).toBe(false)
+    expect(vbtn.getAttribute('aria-expanded')).toBe('true')
+    expect(vbtn.classList.contains('on')).toBe(true)
+    expect(docState.activeElement).toBe(items[1])
+    const press = (key: string) =>
+      vmenu.onkeydown!({ key, preventDefault() {}, stopPropagation() {} })
+    press('ArrowDown')
+    expect(docState.activeElement).toBe(items[2])
+    press('ArrowDown')
+    expect(docState.activeElement).toBe(items[0])
+    press('ArrowUp')
+    expect(docState.activeElement).toBe(items[2])
+    press('Home')
+    expect(docState.activeElement).toBe(items[0])
+    press('End')
+    expect(docState.activeElement).toBe(items[2])
+    press('Escape')
+    expect(vmenu.hidden).toBe(true)
+    expect(docState.activeElement).toBe(vbtn)
+    expect(vbtn.getAttribute('aria-expanded')).toBe('false')
+
+    api.openVersionMenu()
+    expect((docHandlers.pointerdown ?? []).length).toBe(1)
+    const outside = makeNode('div')
+    for (const fn of [...(docHandlers.pointerdown ?? [])]) {
+      fn({ target: outside, preventDefault() {}, stopPropagation() {} })
+    }
+    expect(vmenu.hidden).toBe(true)
+    expect((docHandlers.pointerdown ?? []).length).toBe(0)
+
+    api.openVersionMenu()
+    for (const fn of [...(winHandlers.blur ?? [])]) {
+      fn({ preventDefault() {}, stopPropagation() {} })
+    }
+    expect(vmenu.hidden).toBe(true)
+
+    api.openVersionMenu()
+    const chip = items[0]!.querySelector('.ver-diff-btn')!
+    chip.fire('keydown', { key: 'Enter' })
+    expect(diffArgs).toEqual([1, 2])
+    expect(vmenu.hidden).toBe(true)
+
+    api.openVersionMenu()
+    items[0]!.click()
+    expect(assigned).toBe('/a/abc@1/')
+    api.openVersionMenu()
+    items[2]!.click()
+    expect(assigned).toBe('/a/abc/')
+
+    api.openVersionMenu()
+    items[0]!.focus()
+    expect(docState.activeElement).toBe(items[0])
+    api.renderVersions()
+    expect(vmenu.hidden).toBe(false)
+    const refreshed = vmenu.querySelectorAll('.ver-item')
+    expect(refreshed).toHaveLength(3)
+    expect(docState.activeElement).toBe(refreshed[0])
+    expect(vbtn.getAttribute('aria-expanded')).toBe('true')
+    const pressRefreshed = (key: string) =>
+      vmenu.onkeydown!({ key, preventDefault() {}, stopPropagation() {} })
+    pressRefreshed('Tab')
+    expect(vmenu.hidden).toBe(true)
   })
 
   it('drives the non-blocking action dialog without native browser prompts', async () => {
