@@ -119,12 +119,28 @@ describe('G-856 切离即暂停(media-release 三臂)', () => {
     // 渐进分支(非 FLV/HLS)同步挂源
     expect(video.getAttribute('src')).toBe(proxied('https://example.com/live.mp4'))
     emulatePlaybackState(video)
-
     view.rerender(<LivePlayer src="https://example.com/live.mp4" active={false} />)
 
     // effect 体内捕获节点后收口:hls 销毁 + releaseMediaElement(暂停 + 摘源)
     expect(video.getAttribute('src')).toBeNull()
     expect(video.paused).toBe(true)
+  })
+
+  it('⑤ 本地文件以 blob: 地址 + ext=mp4 打开时进入 video 分支,不落成 img 破图', () => {
+    const view = render(
+      <FilePreview
+        type="image"
+        url="blob:https://www.aizhs.top/local-video-uuid"
+        ext="mp4"
+        name="测试-视频.mp4"
+      />,
+    )
+    const video = view.container.querySelector(
+      'video[data-testid="image-preview-video"]',
+    ) as HTMLVideoElement | null
+    expect(video).not.toBeNull()
+    expect(video?.getAttribute('src')).toBe('blob:https://www.aizhs.top/local-video-uuid')
+    expect(view.container.querySelector('[data-testid="image-preview-img"]')).toBeNull()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
