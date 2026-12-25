@@ -15,7 +15,12 @@ import {
 import { I18nManager } from 'react-native'
 import { MasterTProvider } from '@ihui/rn-app/features/master/master-i18n'
 import { LOCALE_STORAGE_KEY } from '@ihui/shared/constants'
-import { mergeMessages, translate, getValueByPath } from '@ihui/i18n/loader'
+import {
+  mergeMessages,
+  translate,
+  getValueByPath,
+  createMissingKeyReporter,
+} from '@ihui/i18n/loader'
 import { DEFAULT_LOCALE, type Locale, type Messages } from '@ihui/i18n/types'
 import { updatePreferences } from '@ihui/api-client'
 import { createAsyncStorageTransport } from '../stores/storage-adapter'
@@ -48,6 +53,8 @@ const messages: Record<Locale, Messages> = {
 }
 
 export { messages, getValueByPath }
+
+const reportMissingKey = createMissingKeyReporter('mobile-rn')
 
 /**
  * 设备/App 语言标签 → 本端支持的 Locale。
@@ -138,6 +145,9 @@ export function tGlobal(key: string, params?: Record<string, string | number>): 
   return translate(messages[currentLocale], resolvedKey, {
     fallback: messages[DEFAULT_LOCALE],
     params,
+    locale: currentLocale,
+    readableFallback: true,
+    onMissingKey: reportMissingKey,
   })
 }
 
@@ -200,6 +210,9 @@ export function I18nProvider({
       return translate(messages[locale], resolvedKey, {
         fallback: messages[DEFAULT_LOCALE],
         params,
+        locale,
+        readableFallback: true,
+        onMissingKey: reportMissingKey,
       })
     },
     [locale],
@@ -236,6 +249,9 @@ export function t(key: string, params?: Record<string, string | number>): string
   return translate(messages[currentLocale], resolvedKey, {
     fallback: messages[DEFAULT_LOCALE],
     params,
+    locale: currentLocale,
+    readableFallback: true,
+    onMissingKey: reportMissingKey,
   })
 }
 
