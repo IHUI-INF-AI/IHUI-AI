@@ -2,13 +2,14 @@
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-"""Office 十六个高层工具契约测试(2026-12-01 立,2026-12-25 增原地编辑)。
+"""Office 十七个高层工具契约测试(2026-12-01 立,2026-12-25 增原地编辑)。
 
 覆盖:
 - 注册幂等与 _TOOLS/_TOOL_HANDLERS 双射
-- 十六个入口都登记进运行时盲区豁免;只读/写分类与计划模式边界
+- 十七个入口都登记进运行时盲区豁免;只读/写分类与计划模式边界
 - xlsx 写入/读取/公式/金额格式/覆盖保护/更新追加
 - excel_aggregate 分组、筛选、多聚合与未知列报错
+- xlsx 原地编辑单元格/区域/行列/工作表与失败不落盘
 - docx 标题/段落/表格可被 python-docx 回读,word_edit 原地段落/表格编辑
 - pptx 页数/图片/备注可被 python-pptx 回读,ppt_read/ppt_edit 原地编辑
 - 原地编辑高危判定与审批门
@@ -54,8 +55,8 @@ def office_dir() -> Path:
         shutil.rmtree(base, ignore_errors=True)
 
 
-def test_setup_registers_sixteen_tools_and_is_idempotent():
-    assert office.setup_office_skill_tools() == 16
+def test_setup_registers_seventeen_tools_and_is_idempotent():
+    assert office.setup_office_skill_tools() == 17
     assert office.setup_office_skill_tools() == 0
     names = {t.name for t in mcp_server._TOOLS}
     handler_names = set(mcp_server._TOOL_HANDLERS)
@@ -68,14 +69,17 @@ def test_edit_tools_are_high_risk_and_ppt_read_is_readonly():
     from app.routers.llm import _TOOL_DANGER_LEVELS
     from app.services.tool_approval_descriptor import is_mutating_tool
 
+    assert "excel_edit" in loop._DEFAULT_HIGH_RISK_TOOLS
     assert "word_edit" in loop._DEFAULT_HIGH_RISK_TOOLS
     assert "ppt_edit" in loop._DEFAULT_HIGH_RISK_TOOLS
+    assert _TOOL_DANGER_LEVELS["excel_edit"] == "high"
     assert _TOOL_DANGER_LEVELS["word_edit"] == "high"
     assert _TOOL_DANGER_LEVELS["ppt_edit"] == "high"
     assert "ppt_read" not in loop._DEFAULT_HIGH_RISK_TOOLS
     assert _TOOL_DANGER_LEVELS.get("ppt_read") in (None, "low")
     assert "ppt_read" in READONLY_TOOLS
     assert is_mutating_tool("ppt_read") is False
+    assert is_mutating_tool("excel_edit") is True
     assert is_mutating_tool("word_edit") is True
     assert is_mutating_tool("ppt_edit") is True
 
@@ -551,6 +555,230 @@ async def test_pdf_batch_read_extracts_invoice_hints(office_dir: Path):
     assert summary["amount_total"] == 3000.0
     assert summary["tax_total"] == 180.0
     assert summary["total_total"] == 3180.0
+
+
+@pytest.mark.asyncio
+async def test_excel_edit_roundtrip_cells_ranges_rows_cols_and_sheets(office_dir: Path):
+    path = office_dir / "editable.xlsx"
+    assert (
+        await office._excel_write(
+            {
+                "path": str(path),
+                "rows": [
+                    ["月份", "报名数", "缴费金额", "核对"],
+                    ["1月", 12, 1200.5, None],
+                    ["2月", 15, 1500, "原始"],
+                ],
+                "money_columns": ["C"],
+            }
+        )
+    )["ok"] is True
+
+    result = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_cell", "sheet": "Sheet1", "cell": "B2", "value": 20},
+                {
+                    "op": "set_cell",
+                    "sheet": "Sheet1",
+                    "cell": "D2",
+                    "value": "=C2*100",
+                    "number_format": "#,##0.00",
+                },
+                {"op": "set_range", "sheet": "Sheet1", "range": "A4:C4", "values": [["3月", 18, 1800]]},
+                {"op": "insert_rows", "sheet": "Sheet1", "row": 2, "amount": 1},
+                {"op": "delete_rows", "sheet": "Sheet1", "row": 2, "amount": 1},
+                {"op": "insert_cols", "sheet": "Sheet1", "col": "B", "amount": 1},
+                {"op": "delete_cols", "sheet": "Sheet1", "col": 2, "amount": 1},
+                {"op": "add_sheet", "name": "临时"},
+                {"op": "delete_sheet", "sheet": "临时"},
+                {"op": "add_sheet", "name": "汇总"},
+                {"op": "set_cell", "sheet": "汇总", "cell": "A1", "value": "合计"},
+                {"op": "rename_sheet", "sheet": "汇总", "new_name": "统计"},
+            ],
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["applied"] == 12
+    assert result["cells_changed"] == 6
+    assert result["sheet_count"] == 2
+    assert result["sheet_names"] == ["Sheet1", "统计"]
+
+    from openpyxl import load_workbook
+
+    wb = load_workbook(path, data_only=False)
+    ws = wb["Sheet1"]
+    assert [ws.cell(row=2, column=c).value for c in range(1, 5)] == ["1月", 20, 1200.5, "=C2*100"]
+    assert ws["D2"].number_format == "#,##0.00"
+    assert [ws.cell(row=3, column=c).value for c in range(1, 5)] == ["2月", 15, 1500, "原始"]
+    assert [ws.cell(row=4, column=c).value for c in range(1, 4)] == ["3月", 18, 1800]
+    assert wb["统计"]["A1"].value == "合计"
+    wb.close()
+
+    read = await office._excel_read({"path": str(path), "sheet": "Sheet1", "header": True})
+    assert read["ok"] is True, read
+    sheet = read["sheets"][0]
+    assert sheet["values"][0] == ["1月", 20, 1200.5, "=C2*100"]
+    assert sheet["values"][2] == ["3月", 18, 1800, None]
+    assert {f["cell"] for f in sheet["formulas"]} == {"D2"}
+
+
+@pytest.mark.asyncio
+async def test_excel_edit_atomic_and_validation(office_dir: Path):
+    path = office_dir / "atomic.xlsx"
+    assert (
+        await office._excel_write(
+            {"path": str(path), "rows": [["项目", "金额"], ["课程费", 100]]}
+        )
+    )["ok"] is True
+    before = path.read_bytes()
+    failed = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_cell", "sheet": "Sheet1", "cell": "A2", "value": "不应落盘"},
+                {"op": "delete_rows", "sheet": "Sheet1", "row": 99},
+            ],
+        }
+    )
+    assert failed["ok"] is False
+    assert failed["errorCode"] == "INDEX_OUT_OF_RANGE"
+    assert path.read_bytes() == before
+
+    cases = [
+        ({"op": "set_cell", "cell": "A0", "value": 1}, "INVALID_INPUT"),
+        ({"op": "set_cell", "cell": "A1", "value": {"x": 1}}, "INVALID_INPUT"),
+        ({"op": "set_range", "range": "B2:A1", "values": [[1]]}, "INVALID_RANGE"),
+        ({"op": "set_range", "range": "A1:B2", "values": [[1]]}, "INVALID_INPUT"),
+        ({"op": "set_cell", "sheet": "不存在", "cell": "A1", "value": 1}, "SHEET_NOT_FOUND"),
+        ({"op": "add_sheet", "name": "Sheet1"}, "SHEET_EXISTS"),
+        ({"op": "add_sheet", "name": "A/B"}, "INVALID_INPUT"),
+        ({"op": "insert_rows", "row": 0}, "INVALID_INPUT"),
+        ({"op": "insert_rows", "row": 99}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "insert_cols", "col": 0}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "rename_sheet", "sheet": "Sheet1", "new_name": "Sheet1"}, "INVALID_INPUT"),
+    ]
+    for op, code in cases:
+        bad = await office._excel_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    # 把工作表改成另一个已存在的表名才报 SHEET_EXISTS。
+    assert (
+        await office._excel_edit({"path": str(path), "operations": [{"op": "add_sheet", "name": "其他"}]})
+    )["ok"] is True
+    dup = await office._excel_edit(
+        {"path": str(path), "operations": [{"op": "rename_sheet", "sheet": "其他", "new_name": "Sheet1"}]}
+    )
+    assert dup["ok"] is False and dup["errorCode"] == "SHEET_EXISTS"
+
+    last = await office._excel_edit(
+        {"path": str(path), "operations": [{"op": "delete_sheet", "sheet": "其他"}]}
+    )
+    assert last["ok"] is True
+    keep = await office._excel_edit(
+        {"path": str(path), "operations": [{"op": "delete_sheet", "sheet": "Sheet1"}]}
+    )
+    assert keep["ok"] is False and keep["errorCode"] == "INVALID_INPUT"
+    assert len((await office._excel_read({"path": str(path)}))["sheets"]) == 1
+
+    empty = await office._excel_edit({"path": str(path), "operations": []})
+    assert empty["ok"] is False and empty["errorCode"] == "INVALID_INPUT"
+    too_many = await office._excel_edit(
+        {"path": str(path), "operations": [{"op": "set_cell", "cell": "A1", "value": 1}] * 201}
+    )
+    assert too_many["ok"] is False and too_many["errorCode"] == "TOO_MANY_OPERATIONS"
+    unknown = await office._excel_edit({"path": str(path), "operations": [{"op": "magic"}]})
+    assert unknown["ok"] is False and unknown["errorCode"] == "INVALID_INPUT"
+
+    csv_path = office_dir / "not-editable.csv"
+    csv_path.write_text("a,b\n1,2\n", encoding="utf-8")
+    wrong_ext = await office._excel_edit(
+        {"path": str(csv_path), "operations": [{"op": "set_cell", "cell": "A1", "value": 1}]}
+    )
+    assert wrong_ext["ok"] is False and wrong_ext["errorCode"] == "BAD_FILE_TYPE"
+    missing = await office._excel_edit(
+        {"path": str(office_dir / "missing.xlsx"), "operations": [{"op": "set_cell", "cell": "A1", "value": 1}]}
+    )
+    assert missing["ok"] is False and missing["errorCode"] == "FILE_NOT_FOUND"
+
+
+@pytest.mark.asyncio
+async def test_excel_edit_style_merge_and_dimensions(office_dir: Path):
+    path = office_dir / "styled.xlsx"
+    assert (
+        await office._excel_write({"path": str(path), "rows": [["旧标题", "金额"], ["项目", 100]]})
+    )["ok"] is True
+
+    styled = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_cell", "sheet": "Sheet1", "cell": "A1", "value": "合并标题"},
+                {
+                    "op": "set_cell_style",
+                    "sheet": "Sheet1",
+                    "cell": "A1",
+                    "bold": True,
+                    "font_color": "#FFFFFF",
+                    "fill": "#1F4E79",
+                    "horizontal": "center",
+                    "vertical": "center",
+                    "wrap_text": True,
+                },
+                {"op": "merge_cells", "sheet": "Sheet1", "range": "A1:B1"},
+                {"op": "set_column_width", "sheet": "Sheet1", "col": "A", "width": 24},
+                {"op": "set_row_height", "sheet": "Sheet1", "row": 1, "height": 30},
+            ],
+        }
+    )
+    assert styled["ok"] is True, styled
+    assert styled["applied"] == 5
+
+    from openpyxl import load_workbook
+
+    wb = load_workbook(path)
+    ws = wb["Sheet1"]
+    assert ws["A1"].value == "合并标题"
+    assert ws["A1"].font.bold is True
+    assert ws["A1"].font.color.rgb.endswith("FFFFFF")
+    assert ws["A1"].fill.fill_type == "solid"
+    assert ws["A1"].fill.fgColor.rgb.endswith("1F4E79")
+    assert ws["A1"].alignment.horizontal == "center"
+    assert ws["A1"].alignment.vertical == "center"
+    assert ws["A1"].alignment.wrap_text is True
+    assert "A1:B1" in {str(r) for r in ws.merged_cells.ranges}
+    assert ws.column_dimensions["A"].width == 24
+    assert ws.row_dimensions[1].height == 30
+    wb.close()
+
+    overlap = await office._excel_edit(
+        {"path": str(path), "operations": [{"op": "merge_cells", "sheet": "Sheet1", "range": "B1:C1"}]}
+    )
+    assert overlap["ok"] is False and overlap["errorCode"] == "INVALID_RANGE"
+
+    unmerged = await office._excel_edit(
+        {"path": str(path), "operations": [{"op": "unmerge_cells", "sheet": "Sheet1", "range": "A1:B1"}]}
+    )
+    assert unmerged["ok"] is True, unmerged
+    wb = load_workbook(path)
+    ws = wb["Sheet1"]
+    assert not list(ws.merged_cells.ranges)
+    assert ws["A1"].value == "合并标题"
+    wb.close()
+
+    bad_cases = [
+        ({"op": "merge_cells", "range": "A1:A1"}, "INVALID_RANGE"),
+        ({"op": "unmerge_cells", "range": "A1:B1"}, "INVALID_RANGE"),
+        ({"op": "set_cell_style", "cell": "A1", "font_color": "red"}, "INVALID_INPUT"),
+        ({"op": "set_cell_style", "cell": "A1", "horizontal": "magic"}, "INVALID_INPUT"),
+        ({"op": "set_column_width", "col": "A", "width": "abc"}, "INVALID_INPUT"),
+        ({"op": "set_row_height", "row": 1, "height": 999}, "INDEX_OUT_OF_RANGE"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._excel_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
 
 
 @pytest.mark.asyncio

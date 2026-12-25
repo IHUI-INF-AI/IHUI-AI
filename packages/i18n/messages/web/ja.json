@@ -9118,7 +9118,11 @@
       "issuesOnly": "問題のみ",
       "emptyFiltered": "絞り込み条件に一致するページはありません。",
       "emptyResultA": "表示できる巡検結果がまだありません。公開ページに",
-      "emptyResultB": " 形式の spec がないか、まだ巡検が実行されていません。"
+      "emptyResultB": " 形式の spec がないか、まだ巡検が実行されていません。",
+      "intervalDisabled": "無効",
+      "intervalMinutes": "{n} 分",
+      "intervalSeconds": "{n} 秒",
+      "intervalMilliseconds": "{n} ms"
     },
     "genUiAuditLedger": {
       "statusOk": "一致",
@@ -9170,7 +9174,11 @@
       "issuesOnly": "異常のみ",
       "emptyNoData": "監査イベントも台帳ファイルもまだありません。",
       "emptyNoIssues": "異常な台帳はありません。",
-      "footnote": "ローカル台帳と PostgreSQL は別ストレージです。DB イベントだけを削除すると「台帳が先行」と表示されます。ただし API ホストのファイルシステムにアクセスできる人は台帳も削除できるため、外部 WORM ではありません。"
+      "footnote": "ローカル台帳と PostgreSQL は別ストレージです。DB イベントだけを削除すると「台帳が先行」と表示されます。ただし API ホストのファイルシステムにアクセスできる人は台帳も削除できるため、外部 WORM ではありません。",
+      "intervalDisabled": "無効",
+      "intervalMinutes": "{n} 分",
+      "intervalSeconds": "{n} 秒",
+      "intervalMilliseconds": "{n} ms"
     },
     "relayPrivacyMask": {
       "actionMask": "プレースホルダー置換",
@@ -12855,6 +12863,39 @@
       "fieldWeight": "重み",
       "fieldCreator": "作成者",
       "fieldCreatedAt": "作成日時"
+    },
+    "memberLevelFields": {
+      "fieldId": "ID",
+      "fieldTitle": "タイトル",
+      "fieldLevel": "レベル",
+      "fieldRemark": "備考",
+      "fieldProgress": "進捗",
+      "fieldModel1": "モデル1",
+      "fieldModel2": "モデル2",
+      "fieldCreator": "作成者",
+      "fieldCreatedTime": "作成日時",
+      "fieldUserId": "ユーザーID",
+      "fieldOpenId": "openId",
+      "fieldVipId": "VIP ID"
+    },
+    "genUiAi": {
+      "roleAdmin": "管理者",
+      "copyFailed": "コピーに失敗しました（ブラウザがクリップボードへの書き込みを許可していません）。下のプレビューを全選択して手動でコピーしてください。",
+      "provenanceManual": "手動公開",
+      "provenanceAiGenerate": "AI 生成",
+      "provenanceAiRevise": "AI 修正",
+      "sampleLine1": "システムパラメータ管理ページを作成（テーブル sys_config、主キー config_id）。",
+      "sampleLine2": "一覧列：config_key（コードフォント）、config_value（長すぎる場合は省略）、config_type（バッジ）、remark。",
+      "sampleLine3": "上部に config_type ごとのタブ絞り込み（client）：string / number / boolean / json。",
+      "sampleLine4": "フォーム項目：config_key（必須）、config_value（必須、textarea）、config_type（select：string/number/boolean/json）、remark（textarea、2列を占有）。",
+      "sampleLine5": "新規作成・編集・削除を許可；削除は二次確認が必要。",
+      "variantDraft": "下書き",
+      "variantPublished": "公開済み",
+      "publishRecord": "公開時に記録：{source} · {actor}"
+    },
+    "genUi": {
+      "roleAdmin": "管理者",
+      "jsonParseFailed": "JSON の解析に失敗しました"
     }
   },
   "connectors": {
