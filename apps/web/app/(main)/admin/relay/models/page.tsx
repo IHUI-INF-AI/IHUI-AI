@@ -178,7 +178,7 @@ export default function AdminRelayModelsPage() {
         const daily = m.basePointsMultiplier !== undefined ? Number(m.basePointsMultiplier) : null
         const hasPromo = Boolean(m.promotion) && daily !== null && daily !== effective
         return (
-          <div className="flex flex-col items-end leading-tight" title={m.promotion?.name}>
+          <div className="flex flex-col items-end leading-tight" data-tooltip={m.promotion?.name}>
             <span
               className={`tabular-nums ${hasPromo ? 'font-medium text-orange-600 dark:text-orange-400' : ''}`}
             >
@@ -186,7 +186,8 @@ export default function AdminRelayModelsPage() {
             </span>
             {hasPromo && daily !== null ? (
               <span className="text-size-badge tabular-nums text-muted-foreground line-through">
-                {t('daily')}{daily.toFixed(2)}
+                {t('daily')}
+                {daily.toFixed(2)}
               </span>
             ) : null}
             {hasPromo && m.promotion ? (
@@ -217,7 +218,11 @@ export default function AdminRelayModelsPage() {
                 : 'bg-muted text-muted-foreground'
           }`}
         >
-          {!m.enabled ? t('statusDisabled') : m.isRelayPublic ? t('statusPublic') : t('statusPrivate')}
+          {!m.enabled
+            ? t('statusDisabled')
+            : m.isRelayPublic
+              ? t('statusPublic')
+              : t('statusPrivate')}
         </span>
       ),
     },
@@ -392,7 +397,10 @@ export default function AdminRelayModelsPage() {
       <Dialog open={editTarget !== null} onOpenChange={(v) => !v && setEditTarget(null)}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>{t('editTitle')}{editTarget ? ` · ${editTarget.modelId}` : ''}</DialogTitle>
+            <DialogTitle>
+              {t('editTitle')}
+              {editTarget ? ` · ${editTarget.modelId}` : ''}
+            </DialogTitle>
           </DialogHeader>
           <form onSubmit={submitEdit} className="space-y-3">
             <div className="space-y-1.5">
@@ -415,9 +423,7 @@ export default function AdminRelayModelsPage() {
                   value={form.pointsMultiplier}
                   onChange={(e) => setForm((f) => ({ ...f, pointsMultiplier: e.target.value }))}
                 />
-                <p className="text-label text-muted-foreground">
-                  {t('pointsHint')}
-                </p>
+                <p className="text-label text-muted-foreground">{t('pointsHint')}</p>
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="model-price">{t('priceLabel')}</Label>

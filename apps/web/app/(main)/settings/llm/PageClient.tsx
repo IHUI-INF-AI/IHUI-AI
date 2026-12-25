@@ -535,7 +535,7 @@ export default function UserLlmConfigsPage() {
                         href={ch.signupUrl || undefined}
                         target="_blank"
                         rel="noopener noreferrer"
-                        title={ch.quota ? `${ch.name} · ${ch.quota}` : ch.name}
+                        data-tooltip={ch.quota ? `${ch.name} · ${ch.quota}` : ch.name}
                         className="group flex min-w-0 flex-col gap-0.5 rounded-lg border border-line-divider bg-card px-2.5 py-1.5 transition-colors hover:border-line-container hover:bg-muted/40"
                       >
                         <span className="truncate text-label font-medium text-foreground">
@@ -738,7 +738,7 @@ export default function UserLlmConfigsPage() {
                             <button
                               key={item.key}
                               type="button"
-                              title={item.quota}
+                              data-tooltip={item.quota}
                               onClick={() => openCreateProviderFromQuick(item)}
                               className="inline-flex max-w-full items-center rounded-md border border-line-container bg-card px-2.5 py-1 text-label font-medium text-foreground transition-colors hover:border-line-container-strong hover:bg-muted/40"
                             >

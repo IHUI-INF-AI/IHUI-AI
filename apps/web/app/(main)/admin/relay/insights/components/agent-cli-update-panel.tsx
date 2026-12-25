@@ -81,10 +81,18 @@ export function AgentCliUpdatePanel() {
       }>(`/api/admin/relay/agent-config/cli/${encodeURIComponent(agent.id)}/update`, {
         method: 'POST',
       })
-      toast.success(t('updated', { name: res.agent.name, before: res.before || t('unknown'), version: res.agent.version }))
+      toast.success(
+        t('updated', {
+          name: res.agent.name,
+          before: res.before || t('unknown'),
+          version: res.agent.version,
+        }),
+      )
       return true
     } catch (e) {
-      toast.error(e instanceof Error ? toUserFriendlyMessage(e) : t('updateFailed', { name: agent.name }))
+      toast.error(
+        e instanceof Error ? toUserFriendlyMessage(e) : t('updateFailed', { name: agent.name }),
+      )
       return false
     } finally {
       setUpdatingId(null)
@@ -119,9 +127,7 @@ export function AgentCliUpdatePanel() {
               {t('platformOnly')}
             </span>
           </h3>
-          <p className="text-label text-muted-foreground">
-            {t('desc')}
-          </p>
+          <p className="text-label text-muted-foreground">{t('desc')}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {updatable.length > 0 && (
@@ -156,9 +162,7 @@ export function AgentCliUpdatePanel() {
           {q.error instanceof Error ? toUserFriendlyMessage(q.error) : t('loadFailed')}
         </p>
       ) : agents.length === 0 ? (
-        <p className="text-label text-muted-foreground">
-          {t('empty')}
-        </p>
+        <p className="text-label text-muted-foreground">{t('empty')}</p>
       ) : (
         <div className="grid gap-2 min-[640px]:grid-cols-2">
           {agents.map((a) => {
@@ -212,10 +216,12 @@ export function AgentCliUpdatePanel() {
                     {a.latest && a.update ? (
                       <span className="text-muted-foreground"> → {a.latest}</span>
                     ) : a.latest ? (
-                      <span className="text-muted-foreground">{t('latestSuffix', { version: a.latest })}</span>
+                      <span className="text-muted-foreground">
+                        {t('latestSuffix', { version: a.latest })}
+                      </span>
                     ) : null}
                   </p>
-                  <p className="truncate text-label text-muted-foreground" title={a.path}>
+                  <p className="truncate text-label text-muted-foreground" data-tooltip={a.path}>
                     {a.path}
                   </p>
                   {a.command && (
@@ -229,7 +235,10 @@ export function AgentCliUpdatePanel() {
                       data-testid={`agent-cli-running-${a.id}`}
                     >
                       <Loader2 className="mr-1 inline h-3.5 w-3.5 animate-spin" aria-hidden />
-                      {t('runningSeconds', { seconds: Math.max(0, Math.round(run.elapsedMs / 1000)) })} · {run.line || run.command}
+                      {t('runningSeconds', {
+                        seconds: Math.max(0, Math.round(run.elapsedMs / 1000)),
+                      })}{' '}
+                      · {run.line || run.command}
                     </p>
                   )}
                 </CardContent>

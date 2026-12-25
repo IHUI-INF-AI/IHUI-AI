@@ -164,7 +164,9 @@ export default function BusinessCardPage() {
                 card={card}
                 footer={
                   <div className="flex items-center gap-2 pt-1.5 text-label">
-                    <span className="text-muted-foreground">{formatWithDateFormatter(card.createdAt, dateFmt, '')}</span>
+                    <span className="text-muted-foreground">
+                      {formatWithDateFormatter(card.createdAt, dateFmt, '')}
+                    </span>
                     <div className="flex flex-1 justify-end gap-1">
                       <Tooltip content={t('share')}>
                         <Link
@@ -185,14 +187,16 @@ export default function BusinessCardPage() {
                         </Link>
                       </Tooltip>
                       <Tooltip content={t('delete')}>
-                        <IconDeleteButton
-                          as="tap"
-                          type="button"
-                          onClick={() => removeMut.mutate(card.id)}
-                          disabled={removeMut.isPending}
-                          className="inline-flex items-center rounded p-1 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
-                          iconClassName={'h-3.5 w-3.5'}
-                        />
+                        <span className="inline-flex">
+                          <IconDeleteButton
+                            as="tap"
+                            type="button"
+                            onClick={() => removeMut.mutate(card.id)}
+                            disabled={removeMut.isPending}
+                            className="inline-flex items-center rounded p-1 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                            iconClassName={'h-3.5 w-3.5'}
+                          />
+                        </span>
                       </Tooltip>
                     </div>
                   </div>

@@ -57,7 +57,7 @@ function EngineSourceCard({ source }: { source: NewsEngineSource }) {
               {source.name}
             </h3>
           </div>
-          <p className="mt-1 truncate text-caption text-muted-foreground" title={source.url}>
+          <p className="mt-1 truncate text-caption text-muted-foreground" data-tooltip={source.url}>
             {hostOf(source.url)}
           </p>
         </div>
@@ -103,7 +103,7 @@ function EngineSourceCard({ source }: { source: NewsEngineSource }) {
         {source.lastError ? (
           <span
             className="mt-1 block line-clamp-2 text-rose-600 dark:text-rose-300"
-            title={source.lastError}
+            data-tooltip={source.lastError}
           >
             {t('newsEngine.sourceFailure', { error: source.lastError })}
           </span>

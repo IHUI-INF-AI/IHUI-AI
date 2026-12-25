@@ -140,13 +140,25 @@ export function RoutingGroupsAdminPanel() {
                   </div>
                   <div className="space-y-0.5 text-muted-foreground">
                     <div>
-                      {t('summary', { strategy: g.strategy, stays: g.stays ?? 'auto', enabled: enabledMembers, total: members.length })}
+                      {t('summary', {
+                        strategy: g.strategy,
+                        stays: g.stays ?? 'auto',
+                        enabled: enabledMembers,
+                        total: members.length,
+                      })}
                     </div>
                     <div>
-                      {t('rules', { count: ruleCount, classifier: g.classifier || t('unset'), timeout: g.classifyTimeout ?? 15 })}
+                      {t('rules', {
+                        count: ruleCount,
+                        classifier: g.classifier || t('unset'),
+                        timeout: g.classifyTimeout ?? 15,
+                      })}
                     </div>
                     {members.length > 0 ? (
-                      <div className="truncate" title={members.map((m) => m.model).join(' → ')}>
+                      <div
+                        className="truncate"
+                        data-tooltip={members.map((m) => m.model).join(' → ')}
+                      >
                         {t('members', { members: members.map((m) => m.model).join(' → ') })}
                       </div>
                     ) : null}

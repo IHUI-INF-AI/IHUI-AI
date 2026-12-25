@@ -71,7 +71,7 @@ export function NewsAlertDeliveryRow({ delivery }: { delivery: NewsAlertDelivery
             <span
               key={`${delivery.id}-${item.channel}`}
               className="rounded-lg bg-background px-1.5 py-0.5 text-caption text-muted-foreground"
-              title={item.detail}
+              data-tooltip={item.detail}
             >
               {t('channelResult', {
                 channel: t(CHANNEL_LABEL_KEYS[item.channel] ?? 'channelFallback'),

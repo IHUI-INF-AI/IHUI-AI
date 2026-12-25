@@ -345,7 +345,7 @@ function KpiCard(props: {
       </div>
       <div
         className="mt-1 text-size-badge leading-4 text-muted-foreground [overflow-wrap:anywhere]"
-        title={props.hint}
+        data-tooltip={props.hint}
       >
         {props.hint}
       </div>
@@ -397,7 +397,7 @@ function SecondaryMetric(props: {
         </span>
         <span
           className="min-w-0 text-size-badge leading-4 text-muted-foreground [overflow-wrap:anywhere]"
-          title={props.hint}
+          data-tooltip={props.hint}
         >
           {props.hint}
         </span>
@@ -891,7 +891,10 @@ function BusinessFunnel({
               </span>
               <span className="text-size-badge text-muted-foreground">{t('unitCalls')}</span>
             </div>
-            <div className="mt-0.5 truncate text-size-badge text-muted-foreground" title={step.sub}>
+            <div
+              className="mt-0.5 truncate text-size-badge text-muted-foreground"
+              data-tooltip={step.sub}
+            >
               {step.sub}
             </div>
             <span className="mt-1 block h-1 overflow-hidden rounded-xs bg-muted/60">
@@ -1606,7 +1609,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                     disabled={sortKey === 'default'}
                     onClick={() => setSortDir((v) => (v === 'desc' ? 'asc' : 'desc'))}
                     className="h-6 rounded-md border border-line-container px-1.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
-                    title={
+                    data-tooltip={
                       sortKey === 'default' ? t('sortDirTitleDisabled') : t('sortDirTitleActive')
                     }
                   >
@@ -1616,7 +1619,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                     type="button"
                     onClick={exportCsv}
                     className="inline-flex h-6 items-center gap-1 rounded-md border border-line-container px-1.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                    title={t('exportTitle')}
+                    data-tooltip={t('exportTitle')}
                   >
                     <Download className="h-3 w-3" /> {t('exportButton')}
                   </button>
@@ -1744,7 +1747,9 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                                             : t('pinAddAria', { model: r.model })
                                         }
                                         aria-pressed={isPinned}
-                                        title={isPinned ? t('pinRemoveTitle') : t('pinAddTitle')}
+                                        data-tooltip={
+                                          isPinned ? t('pinRemoveTitle') : t('pinAddTitle')
+                                        }
                                         className={cn(
                                           'shrink-0 rounded-md p-0.5 transition-colors hover:bg-muted',
                                           isPinned
@@ -1762,7 +1767,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                                           setSelectedModel({ model: r.model, source: r.source })
                                         }
                                         className="min-w-0 truncate text-left font-mono text-size-caption text-foreground underline-offset-2 transition-colors hover:text-info-text hover:underline"
-                                        title={t('modelTitle', { model: r.model })}
+                                        data-tooltip={t('modelTitle', { model: r.model })}
                                       >
                                         {r.model}
                                       </button>
@@ -1777,7 +1782,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                                       'px-2 py-1.5 text-right tabular-nums',
                                       costUnknown && 'text-warning-text',
                                     )}
-                                    title={
+                                    data-tooltip={
                                       costGap > 0
                                         ? isGateway
                                           ? t('gapGatewayTooltip', { gap: costGap })
@@ -1823,7 +1828,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                                   </td>
                                   <td
                                     className="px-2 py-1.5 text-right tabular-nums"
-                                    title={t('coverageTooltip', {
+                                    data-tooltip={t('coverageTooltip', {
                                       coverage: fmtPct(r.costCoverage),
                                       revenueCoverage: fmtPct(r.revenueCostCoverage),
                                     })}

@@ -406,6 +406,28 @@ def _excel_series_point_count(series: Any) -> int:
     return 0
 
 
+def _excel_chart_type_name(chart: Any) -> str:
+    class_name = type(chart).__name__
+    if class_name in {"BarChart", "BarChart3D"}:
+        return "bar" if _as_text(getattr(chart, "type", "col")).lower() == "bar" else "column"
+    type_map = {
+        "LineChart": "line",
+        "LineChart3D": "line",
+        "PieChart": "pie",
+        "PieChart3D": "pie",
+        "DoughnutChart": "doughnut",
+        "ScatterChart": "scatter",
+        "AreaChart": "area",
+        "AreaChart3D": "area",
+        "RadarChart": "radar",
+        "BubbleChart": "bubble",
+        "StockChart": "stock",
+        "SurfaceChart": "surface",
+        "SurfaceChart3D": "surface",
+    }
+    return type_map.get(class_name, class_name.replace("Chart", "").lower() or "unknown")
+
+
 def _excel_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
     from openpyxl import load_workbook
     from openpyxl.utils import get_column_letter
@@ -498,25 +520,7 @@ def _excel_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             return ""
 
         def excel_chart_type_name(chart: Any) -> str:
-            class_name = type(chart).__name__
-            if class_name in {"BarChart", "BarChart3D"}:
-                return "bar" if _as_text(getattr(chart, "type", "col")).lower() == "bar" else "column"
-            type_map = {
-                "LineChart": "line",
-                "LineChart3D": "line",
-                "PieChart": "pie",
-                "PieChart3D": "pie",
-                "DoughnutChart": "doughnut",
-                "ScatterChart": "scatter",
-                "AreaChart": "area",
-                "AreaChart3D": "area",
-                "RadarChart": "radar",
-                "BubbleChart": "bubble",
-                "StockChart": "stock",
-                "SurfaceChart": "surface",
-                "SurfaceChart3D": "surface",
-            }
-            return type_map.get(class_name, class_name.replace("Chart", "").lower() or "unknown")
+            return _excel_chart_type_name(chart)
 
         def excel_color_hex(raw: Any) -> str:
             if raw is None:
@@ -1833,6 +1837,8 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
     removed_total = 0
     replaced_total = 0
     charts_added = 0
+    chart_series_added = 0
+    chart_series_deleted = 0
     images_added = 0
     for op_index, raw_op in enumerate(raw_operations):
         if not isinstance(raw_op, dict):
@@ -3352,6 +3358,150 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             if err:
                 return err
             ws._charts.pop(chart_index)
+        elif op == "add_chart_series":
+            from openpyxl.chart import Reference, Series
+
+            ws, chart, chart_index, err = resolve_sheet_chart(raw_op, op_index)
+            if err:
+                return err
+            chart_type_name = _excel_chart_type_name(chart)
+            if chart_type_name not in {"column", "bar", "line", "area", "radar"}:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 该图表类型（{chart_type_name}）不支持追加数据系列",
+                    operation=op_index,
+                )
+            raw_values_range = raw_op.get("values_range")
+            if raw_values_range is None or not _as_text(raw_values_range).strip():
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 缺少 values_range（形如 C2:C5 或 数据!C2:C5）",
+                    operation=op_index,
+                )
+            range_text = _as_text(raw_values_range).strip()
+            source_ws = ws
+            if "!" in range_text:
+                sheet_text, range_text = range_text.rsplit("!", 1)
+                sheet_text = sheet_text.strip()
+                if sheet_text.startswith("'") and sheet_text.endswith("'"):
+                    sheet_text = sheet_text[1:-1].replace("''", "'")
+                if sheet_text not in wb.sheetnames:
+                    return _error(
+                        tool,
+                        "SHEET_NOT_FOUND",
+                        f"operations[{op_index}] 的 values_range 引用工作表不存在: {sheet_text}",
+                        operation=op_index,
+                    )
+                source_ws = wb[sheet_text]
+            range_text = range_text.replace("$", "").strip()
+            r1, c1, r2, c2, err = parse_range(range_text, op_index)
+            if err:
+                return err
+            if not (r1 == r2 or c1 == c2):
+                return _error(
+                    tool,
+                    "INVALID_RANGE",
+                    f"operations[{op_index}] 的 values_range 必须是单行或单列",
+                    operation=op_index,
+                )
+            point_count = max(r2 - r1 + 1, c2 - c1 + 1)
+            if point_count > 10000:
+                return _error(
+                    tool,
+                    "INVALID_RANGE",
+                    f"operations[{op_index}] 的 values_range 不能超过 10000 个数据点",
+                    operation=op_index,
+                )
+            existing_series = list(getattr(chart, "series", []) or [])
+            if len(existing_series) >= 50:
+                return _error(
+                    tool,
+                    "TOO_MANY_SERIES",
+                    f"operations[{op_index}] 数据系列不能超过 50 组",
+                    operation=op_index,
+                )
+            for existing in existing_series:
+                existing_val = getattr(existing, "val", None)
+                existing_num_ref = getattr(existing_val, "numRef", None) if existing_val is not None else None
+                existing_ref = _as_text(getattr(existing_num_ref, "f", "")) if existing_num_ref is not None else ""
+                if not existing_ref:
+                    continue
+                existing_range_text = existing_ref.rsplit("!", 1)[-1].replace("$", "").strip()
+                er1, ec1, er2, ec2, existing_err = parse_range(existing_range_text, op_index)
+                if existing_err:
+                    continue
+                existing_points = max(er2 - er1 + 1, ec2 - ec1 + 1)
+                if existing_points != point_count:
+                    return _error(
+                        tool,
+                        "INVALID_RANGE",
+                        f"operations[{op_index}] 的 values_range 数据点数（{point_count}）需与现有系列（{existing_points}）一致",
+                        operation=op_index,
+                    )
+                break
+            raw_name = raw_op.get("name")
+            series_name = _as_text(raw_name).strip() if raw_name is not None else ""
+            if len(series_name) > 100:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 name 不能超过 100 字",
+                    operation=op_index,
+                )
+            if not series_name:
+                series_name = f"系列{len(existing_series) + 1}"
+            values_reference = Reference(
+                source_ws, min_col=c1, min_row=r1, max_col=c2, max_row=r2
+            )
+            chart.series.append(Series(values_reference, title=series_name))
+            chart_series_added += 1
+        elif op == "delete_chart_series":
+            ws, chart, chart_index, err = resolve_sheet_chart(raw_op, op_index)
+            if err:
+                return err
+            raw_series = raw_op.get("series")
+            if isinstance(raw_series, bool):
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 series 必须是整数",
+                    operation=op_index,
+                )
+            try:
+                series_index = int(raw_series)
+            except (TypeError, ValueError):
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 缺少整数 series",
+                    operation=op_index,
+                )
+            if isinstance(raw_series, float) and raw_series != series_index:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 series 必须是整数",
+                    operation=op_index,
+                )
+            chart_series_list = list(getattr(chart, "series", []) or [])
+            if series_index < 0 or series_index >= len(chart_series_list):
+                return _error(
+                    tool,
+                    "INDEX_OUT_OF_RANGE",
+                    f"系列索引 {series_index} 超出范围（当前共 {len(chart_series_list)} 个系列）",
+                    operation=op_index,
+                )
+            if len(chart_series_list) <= 1:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 图表至少保留一个数据系列，不能删除",
+                    operation=op_index,
+                )
+            chart.series.pop(series_index)
+            chart_series_deleted += 1
         elif op == "set_chart_title":
             ws, chart, chart_index, err = resolve_sheet_chart(raw_op, op_index)
             if err:
@@ -5287,6 +5437,8 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         removed_rows=removed_total,
         replaced=replaced_total,
         charts_added=charts_added,
+        chart_series_added=chart_series_added,
+        chart_series_deleted=chart_series_deleted,
         images_added=images_added,
         sheet_count=len(wb.sheetnames),
         sheet_names=list(wb.sheetnames),
@@ -5528,6 +5680,34 @@ def _word_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             shading_fill = shading_element.get(qn("w:fill")) if shading_element is not None else None
             if shading_fill and shading_fill.lower() != "auto":
                 paragraph_info["shading"] = shading_fill.upper()
+            border_element = p_pr.find(qn("w:pBdr")) if p_pr is not None else None
+            if border_element is not None:
+                borders_out: dict[str, dict[str, Any]] = {}
+                for border_side in ("top", "left", "bottom", "right"):
+                    side_element = border_element.find(qn(f"w:{border_side}"))
+                    if side_element is None:
+                        continue
+                    border_val = side_element.get(qn("w:val"))
+                    if not border_val or border_val.lower() in {"nil", "none"}:
+                        continue
+                    side_info: dict[str, Any] = {"style": border_val}
+                    size_raw = side_element.get(qn("w:sz"))
+                    if size_raw:
+                        try:
+                            side_info["size"] = round(int(size_raw) / 8, 2)
+                        except (TypeError, ValueError):
+                            pass
+                    color_raw = side_element.get(qn("w:color"))
+                    side_info["color"] = (color_raw or "auto").upper()
+                    space_raw = side_element.get(qn("w:space"))
+                    if space_raw:
+                        try:
+                            side_info["space"] = int(space_raw)
+                        except (TypeError, ValueError):
+                            pass
+                    borders_out[border_side] = side_info
+                if borders_out:
+                    paragraph_info["borders"] = borders_out
         except Exception:  # noqa: BLE001
             pass
         paragraphs.append(paragraph_info)
@@ -5675,40 +5855,76 @@ def _word_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             except Exception:  # noqa: BLE001
                 even_page_header_text = ""
                 even_page_footer_text = ""
-        sections_out.append(
-            {
-                "section": section_index + 1,
-                "start_type": section_start_names.get(
-                    getattr(section.start_type, "name", ""), "next_page"
-                ),
-                "page_number_format": page_number_format,
-                "page_number_start": page_number_start,
-                "paper": paper_name,
-                "orientation": "landscape"
-                if section.orientation == WD_ORIENT.LANDSCAPE
-                else "portrait",
-                "page_width_cm": width_cm,
-                "page_height_cm": height_cm,
-                "margins": {
-                    "top": section_cm(section.top_margin),
-                    "bottom": section_cm(section.bottom_margin),
-                    "left": section_cm(section.left_margin),
-                    "right": section_cm(section.right_margin),
-                },
-                "header_distance_cm": section_cm(section.header_distance),
-                "footer_distance_cm": section_cm(section.footer_distance),
-                "header_text": _word_story_text(section.header),
-                "footer_text": _word_story_text(section.footer),
-                "different_first_page": different_first_page,
-                "first_page_header_text": first_page_header_text,
-                "first_page_footer_text": first_page_footer_text,
-                "even_page_header_text": even_page_header_text,
-                "even_page_footer_text": even_page_footer_text,
-                "header_linked_to_previous": header_linked,
-                "footer_linked_to_previous": footer_linked,
-                "text_columns": word_section_text_columns(section),
-            }
-        )
+        section_page_borders: dict[str, dict[str, Any]] = {}
+        section_page_border_offset = ""
+        try:
+            sect_pr_element = section._sectPr
+            pg_borders_element = sect_pr_element.find(qn("w:pgBorders"))
+            if pg_borders_element is not None:
+                raw_offset = pg_borders_element.get(qn("w:offsetFrom"))
+                if raw_offset:
+                    section_page_border_offset = raw_offset
+                for border_side in ("top", "left", "bottom", "right"):
+                    side_element = pg_borders_element.find(qn(f"w:{border_side}"))
+                    if side_element is None:
+                        continue
+                    border_val = side_element.get(qn("w:val"))
+                    if not border_val or border_val.lower() in {"nil", "none"}:
+                        continue
+                    side_info: dict[str, Any] = {"style": border_val}
+                    size_raw = side_element.get(qn("w:sz"))
+                    if size_raw:
+                        try:
+                            side_info["size"] = round(int(size_raw) / 8, 2)
+                        except (TypeError, ValueError):
+                            pass
+                    side_info["color"] = (side_element.get(qn("w:color")) or "auto").upper()
+                    space_raw = side_element.get(qn("w:space"))
+                    if space_raw:
+                        try:
+                            side_info["space"] = int(space_raw)
+                        except (TypeError, ValueError):
+                            pass
+                    section_page_borders[border_side] = side_info
+        except Exception:  # noqa: BLE001
+            section_page_borders = {}
+        section_info: dict[str, Any] = {
+            "section": section_index + 1,
+            "start_type": section_start_names.get(
+                getattr(section.start_type, "name", ""), "next_page"
+            ),
+            "page_number_format": page_number_format,
+            "page_number_start": page_number_start,
+            "paper": paper_name,
+            "orientation": "landscape"
+            if section.orientation == WD_ORIENT.LANDSCAPE
+            else "portrait",
+            "page_width_cm": width_cm,
+            "page_height_cm": height_cm,
+            "margins": {
+                "top": section_cm(section.top_margin),
+                "bottom": section_cm(section.bottom_margin),
+                "left": section_cm(section.left_margin),
+                "right": section_cm(section.right_margin),
+            },
+            "header_distance_cm": section_cm(section.header_distance),
+            "footer_distance_cm": section_cm(section.footer_distance),
+            "header_text": _word_story_text(section.header),
+            "footer_text": _word_story_text(section.footer),
+            "different_first_page": different_first_page,
+            "first_page_header_text": first_page_header_text,
+            "first_page_footer_text": first_page_footer_text,
+            "even_page_header_text": even_page_header_text,
+            "even_page_footer_text": even_page_footer_text,
+            "header_linked_to_previous": header_linked,
+            "footer_linked_to_previous": footer_linked,
+            "text_columns": word_section_text_columns(section),
+        }
+        if section_page_borders:
+            section_info["page_borders"] = section_page_borders
+            if section_page_border_offset:
+                section_info["page_border_offset_from"] = section_page_border_offset
+        sections_out.append(section_info)
 
     core = doc.core_properties
     properties_out = {
@@ -5724,6 +5940,15 @@ def _word_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
     }
 
     text_all = "\n".join(p["text"] for p in paragraphs)
+    page_background = ""
+    try:
+        background_element = doc.element.find(qn("w:background"))
+        if background_element is not None:
+            raw_background = background_element.get(qn("w:color"))
+            if raw_background and raw_background.lower() != "auto":
+                page_background = raw_background.upper()
+    except Exception:  # noqa: BLE001
+        page_background = ""
     comments_out = _word_comments_out(doc)
     hyperlinks_out = _word_hyperlinks_out(doc)
     return _ok(
@@ -5741,6 +5966,7 @@ def _word_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         hyperlink_count=len(hyperlinks_out),
         properties=properties_out,
         text=text_all,
+        page_background=page_background,
         char_count=chars,
         truncated=truncated,
         section_count=len(doc.sections),
@@ -5759,6 +5985,149 @@ async def _word_read(arguments: dict[str, Any]) -> dict[str, Any]:
 def _word_body_paragraphs(doc: Any) -> list[Any]:
     """与 word_read 对齐：只把非空段落计入操作索引。"""
     return [para for para in doc.paragraphs if para.text.strip()]
+
+
+def _parse_word_borders(
+    raw_borders: Any, tool: str, op_index: int
+) -> tuple[dict[str, dict[str, str] | None] | None, dict[str, Any] | None]:
+    """解析段落/页面边框参数：side -> 样式属性 或 None（清除），失败返回错误。"""
+    if not isinstance(raw_borders, dict) or not raw_borders:
+        return None, _error(
+            tool, "INVALID_INPUT", f"operations[{op_index}] 的 borders 必须是非空对象", operation=op_index
+        )
+    side_order = ["top", "left", "bottom", "right"]
+    unknown_sides = set(raw_borders) - set(side_order)
+    if unknown_sides:
+        return None, _error(
+            tool,
+            "INVALID_INPUT",
+            f"operations[{op_index}] 的 borders 含未知边: {sorted(unknown_sides)}",
+            operation=op_index,
+        )
+    border_styles = {"single", "double", "dashed", "dotted", "thick"}
+    parsed: dict[str, dict[str, str] | None] = {}
+    for side, raw_spec in raw_borders.items():
+        if isinstance(raw_spec, str):
+            style_text = raw_spec.strip().lower()
+            if style_text in {"none", "nil", "off"}:
+                parsed[side] = None
+                continue
+            if style_text in border_styles:
+                parsed[side] = {
+                    "val": style_text,
+                    "sz": "4",
+                    "space": "1",
+                    "color": "000000",
+                }
+                continue
+            return None, _error(
+                tool,
+                "INVALID_INPUT",
+                f"operations[{op_index}] 的 borders.{side} 样式仅支持 {', '.join(sorted(border_styles))} 或 none",
+                operation=op_index,
+            )
+        if not isinstance(raw_spec, dict):
+            return None, _error(
+                tool,
+                "INVALID_INPUT",
+                f"operations[{op_index}] 的 borders.{side} 必须是对象或 none",
+                operation=op_index,
+            )
+        unknown_keys = set(raw_spec) - {"style", "size", "color", "space"}
+        if unknown_keys:
+            return None, _error(
+                tool,
+                "INVALID_INPUT",
+                f"operations[{op_index}] 的 borders.{side} 含未知字段: {sorted(unknown_keys)}",
+                operation=op_index,
+            )
+        style_text = _as_text(raw_spec.get("style") or "single").strip().lower()
+        if style_text in {"none", "nil", "off"}:
+            parsed[side] = None
+            continue
+        if style_text not in border_styles:
+            return None, _error(
+                tool,
+                "INVALID_INPUT",
+                f"operations[{op_index}] 的 borders.{side}.style 仅支持 {', '.join(sorted(border_styles))} 或 none",
+                operation=op_index,
+            )
+        size_pt = 0.5
+        if raw_spec.get("size") is not None:
+            raw_size = raw_spec.get("size")
+            if isinstance(raw_size, bool):
+                return None, _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 borders.{side}.size 必须是数字（磅）",
+                    operation=op_index,
+                )
+            try:
+                size_pt = float(raw_size)
+            except (TypeError, ValueError, OverflowError):
+                return None, _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 borders.{side}.size 必须是数字（磅）",
+                    operation=op_index,
+                )
+            if size_pt != size_pt or size_pt < 0.25 or size_pt > 6:
+                return None, _error(
+                    tool,
+                    "INDEX_OUT_OF_RANGE",
+                    f"operations[{op_index}] 的 borders.{side}.size 需在 0.25-6 磅之间",
+                    operation=op_index,
+                )
+        color_hex = "000000"
+        if raw_spec.get("color") is not None:
+            color_hex = _as_text(raw_spec.get("color")).strip().lstrip("#").upper()
+            if not re.fullmatch(r"[0-9A-F]{6}", color_hex):
+                return None, _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 borders.{side}.color 必须是 6 位十六进制颜色",
+                    operation=op_index,
+                )
+        border_space = 1
+        if raw_spec.get("space") is not None:
+            raw_space = raw_spec.get("space")
+            if isinstance(raw_space, bool):
+                return None, _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 borders.{side}.space 必须是 0-31 的整数",
+                    operation=op_index,
+                )
+            try:
+                border_space = int(raw_space)
+            except (TypeError, ValueError, OverflowError):
+                return None, _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 borders.{side}.space 必须是 0-31 的整数",
+                    operation=op_index,
+                )
+            if isinstance(raw_space, float) and raw_space != border_space:
+                return None, _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 borders.{side}.space 必须是 0-31 的整数",
+                    operation=op_index,
+                )
+            if border_space < 0 or border_space > 31:
+                return None, _error(
+                    tool,
+                    "INDEX_OUT_OF_RANGE",
+                    f"operations[{op_index}] 的 borders.{side}.space 需在 0-31 之间",
+                    operation=op_index,
+                )
+        parsed[side] = {
+            "val": style_text,
+            "sz": str(max(2, min(48, int(round(size_pt * 8))))),
+            "space": str(border_space),
+            "color": color_hex,
+        }
+    return parsed, None
 
 
 def _word_resolve_style(doc: Any, raw: Any) -> tuple[str | None, str | None]:
@@ -5834,6 +6203,9 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
     comments_updated = 0
     hyperlinks_deleted = 0
     paragraph_shadings = 0
+    paragraph_borders = 0
+    page_borders = 0
+    page_backgrounds = 0
 
     def word_image_at(raw_index: Any, operation_index: int) -> tuple[Any | None, dict[str, Any] | None]:
         if raw_index is None:
@@ -8634,6 +9006,273 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 existing_shading.set(qn("w:color"), "auto")
                 existing_shading.set(qn("w:fill"), shading_hex)
             paragraph_shadings += 1
+        elif op == "set_paragraph_border":
+            from docx.oxml import OxmlElement
+            from docx.oxml.ns import qn
+
+            raw_index = raw_op.get("index")
+            if raw_index is None or isinstance(raw_index, bool):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 缺少整数 index", operation=op_index
+                )
+            try:
+                border_index = int(raw_index)
+            except (TypeError, ValueError):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 index 必须是整数", operation=op_index
+                )
+            if isinstance(raw_index, float) and raw_index != border_index:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 index 必须是整数", operation=op_index
+                )
+            parsed_paragraph_borders, border_error = _parse_word_borders(
+                raw_op.get("borders"), tool, op_index
+            )
+            if border_error:
+                return border_error
+            border_paragraphs = _word_body_paragraphs(doc)
+            if border_index < 0 or border_index >= len(border_paragraphs):
+                return _error(
+                    tool,
+                    "INDEX_OUT_OF_RANGE",
+                    f"operations[{op_index}] 的段落索引 {border_index} 超出范围（当前非空段落数 {len(border_paragraphs)}）",
+                    operation=op_index,
+                )
+            border_p_pr = border_paragraphs[border_index]._p.get_or_add_pPr()
+            existing_p_bdr = border_p_pr.find(qn("w:pBdr"))
+            existing_border_children: dict[str, Any] = {}
+            if existing_p_bdr is not None:
+                for child in list(existing_p_bdr):
+                    existing_border_children[child.tag] = child
+                for child in list(existing_p_bdr):
+                    existing_p_bdr.remove(child)
+            for side, spec in parsed_paragraph_borders.items():
+                side_tag = qn(f"w:{side}")
+                if spec is None:
+                    existing_border_children.pop(side_tag, None)
+                    continue
+                side_element = OxmlElement(f"w:{side}")
+                side_element.set(qn("w:val"), spec["val"])
+                side_element.set(qn("w:sz"), spec["sz"])
+                side_element.set(qn("w:space"), spec["space"])
+                side_element.set(qn("w:color"), spec["color"])
+                existing_border_children[side_tag] = side_element
+            if existing_p_bdr is None and existing_border_children:
+                existing_p_bdr = OxmlElement("w:pBdr")
+                successor_tags = [
+                    "w:shd",
+                    "w:tabs",
+                    "w:suppressAutoHyphens",
+                    "w:kinsoku",
+                    "w:wordWrap",
+                    "w:overflowPunct",
+                    "w:topLinePunct",
+                    "w:autoSpaceDE",
+                    "w:autoSpaceDN",
+                    "w:bidi",
+                    "w:adjustRightInd",
+                    "w:snapToGrid",
+                    "w:spacing",
+                    "w:ind",
+                    "w:contextualSpacing",
+                    "w:mirrorIndents",
+                    "w:suppressOverlap",
+                    "w:jc",
+                    "w:textDirection",
+                    "w:textAlignment",
+                    "w:textboxTightWrap",
+                    "w:outlineLvl",
+                    "w:divId",
+                    "w:cnfStyle",
+                    "w:rPr",
+                    "w:sectPr",
+                    "w:pPrChange",
+                ]
+                inserted = False
+                for child in list(border_p_pr):
+                    if any(child.tag == qn(tag) for tag in successor_tags):
+                        border_p_pr.insert(border_p_pr.index(child), existing_p_bdr)
+                        inserted = True
+                        break
+                if not inserted:
+                    border_p_pr.append(existing_p_bdr)
+            if existing_p_bdr is not None:
+                for border_name in ("top", "left", "bottom", "right", "between", "bar"):
+                    child = existing_border_children.pop(qn(f"w:{border_name}"), None)
+                    if child is not None:
+                        existing_p_bdr.append(child)
+                for leftover in existing_border_children.values():
+                    existing_p_bdr.append(leftover)
+                if len(existing_p_bdr) == 0:
+                    border_p_pr.remove(existing_p_bdr)
+            paragraph_borders += 1
+        elif op == "set_page_border":
+            from docx.oxml import OxmlElement
+            from docx.oxml.ns import qn
+
+            parsed_page_borders, page_border_error = _parse_word_borders(
+                raw_op.get("borders"), tool, op_index
+            )
+            if page_border_error:
+                return page_border_error
+            raw_section = raw_op.get("section")
+            if raw_section is None:
+                target_sections = list(doc.sections)
+            else:
+                if isinstance(raw_section, bool):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 section 必须是整数", operation=op_index
+                    )
+                try:
+                    section_number = int(raw_section)
+                except (TypeError, ValueError):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 section 必须是整数", operation=op_index
+                    )
+                if isinstance(raw_section, float) and raw_section != section_number:
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 section 必须是整数", operation=op_index
+                    )
+                if section_number < 1 or section_number > len(doc.sections):
+                    return _error(
+                        tool,
+                        "INDEX_OUT_OF_RANGE",
+                        f"operations[{op_index}] 的节索引 {section_number} 超出范围（共 {len(doc.sections)} 节）",
+                        operation=op_index,
+                    )
+                target_sections = [doc.sections[section_number - 1]]
+            offset_from: str | None = None
+            if raw_op.get("offset_from") is not None:
+                offset_text = _as_text(raw_op.get("offset_from")).strip().lower()
+                if offset_text not in {"page", "text"}:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 offset_from 仅支持 page/text",
+                        operation=op_index,
+                    )
+                offset_from = offset_text
+            for section in target_sections:
+                sect_pr = section._sectPr
+                existing_pg_borders = sect_pr.find(qn("w:pgBorders"))
+                existing_page_border_children: dict[str, Any] = {}
+                existing_offset = ""
+                if existing_pg_borders is not None:
+                    existing_offset = existing_pg_borders.get(qn("w:offsetFrom")) or ""
+                    for child in list(existing_pg_borders):
+                        existing_page_border_children[child.tag] = child
+                        existing_pg_borders.remove(child)
+                for side, spec in parsed_page_borders.items():
+                    side_tag = qn(f"w:{side}")
+                    if spec is None:
+                        existing_page_border_children.pop(side_tag, None)
+                        continue
+                    side_element = OxmlElement(f"w:{side}")
+                    side_element.set(qn("w:val"), spec["val"])
+                    side_element.set(qn("w:sz"), spec["sz"])
+                    side_element.set(qn("w:space"), spec["space"])
+                    side_element.set(qn("w:color"), spec["color"])
+                    existing_page_border_children[side_tag] = side_element
+                if existing_page_border_children:
+                    if existing_pg_borders is None:
+                        existing_pg_borders = OxmlElement("w:pgBorders")
+                        page_border_successors = [
+                            "w:lnNumType",
+                            "w:pgNumType",
+                            "w:cols",
+                            "w:formProt",
+                            "w:vAlign",
+                            "w:noEndnote",
+                            "w:titlePg",
+                            "w:textDirection",
+                            "w:bidi",
+                            "w:rtlGutter",
+                            "w:docGrid",
+                            "w:printerSettings",
+                            "w:sectPrChange",
+                        ]
+                        inserted = False
+                        for child in list(sect_pr):
+                            if any(child.tag == qn(tag) for tag in page_border_successors):
+                                sect_pr.insert(sect_pr.index(child), existing_pg_borders)
+                                inserted = True
+                                break
+                        if not inserted:
+                            sect_pr.append(existing_pg_borders)
+                    existing_pg_borders.set(
+                        qn("w:offsetFrom"), offset_from or existing_offset or "page"
+                    )
+                    for border_name in ("top", "left", "bottom", "right"):
+                        child = existing_page_border_children.pop(qn(f"w:{border_name}"), None)
+                        if child is not None:
+                            existing_pg_borders.append(child)
+                    for leftover in existing_page_border_children.values():
+                        existing_pg_borders.append(leftover)
+                elif existing_pg_borders is not None:
+                    sect_pr.remove(existing_pg_borders)
+            page_borders += 1
+        elif op == "set_page_background":
+            from docx.oxml import OxmlElement
+            from docx.oxml.ns import qn
+
+            if "color" not in raw_op:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 缺少 color", operation=op_index
+                )
+            raw_background_color = raw_op.get("color")
+            clear_background = False
+            background_hex = ""
+            if raw_background_color is None or _as_text(raw_background_color).strip().lower() in {
+                "",
+                "none",
+            }:
+                clear_background = True
+            else:
+                background_hex = (
+                    _as_text(raw_background_color).strip().lstrip("#").upper()
+                )
+                if not re.fullmatch(r"[0-9A-F]{6}", background_hex):
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 color 必须是 6 位十六进制颜色或 none",
+                        operation=op_index,
+                    )
+            document_element = doc.element
+            existing_background = document_element.find(qn("w:background"))
+            settings_element = doc.settings.element
+            display_background = settings_element.find(qn("w:displayBackgroundShape"))
+            if clear_background:
+                if existing_background is not None:
+                    document_element.remove(existing_background)
+                if display_background is not None:
+                    settings_element.remove(display_background)
+            else:
+                if existing_background is None:
+                    existing_background = OxmlElement("w:background")
+                    document_element.insert(0, existing_background)
+                existing_background.set(qn("w:color"), background_hex)
+                if display_background is None:
+                    display_background = OxmlElement("w:displayBackgroundShape")
+                    preceding_tags = [
+                        qn(tag)
+                        for tag in (
+                            "w:writeProtection",
+                            "w:view",
+                            "w:zoom",
+                            "w:removePersonalInformation",
+                            "w:removeDateAndTime",
+                            "w:doNotDisplayPageBoundaries",
+                        )
+                    ]
+                    insert_at = 0
+                    while (
+                        insert_at < len(settings_element)
+                        and settings_element[insert_at].tag in preceding_tags
+                    ):
+                        insert_at += 1
+                    settings_element.insert(insert_at, display_background)
+            page_backgrounds += 1
         elif op == "set_document_properties":
             property_map = {
                 "title": "title",
@@ -8699,6 +9338,9 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         comments_updated=comments_updated,
         hyperlinks_deleted=hyperlinks_deleted,
         paragraph_shadings=paragraph_shadings,
+        paragraph_borders=paragraph_borders,
+        page_borders=page_borders,
+        page_backgrounds=page_backgrounds,
         hyperlink_count=len(_word_hyperlinks_out(doc)),
         comment_count=len(list(doc.comments)),
         image_count=len(doc.inline_shapes),
@@ -10034,8 +10676,16 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 )
             style_keys = (
                 "fill",
+                "fill_transparency",
                 "line_color",
                 "line_width",
+                "line_transparency",
+                "shadow",
+                "line_spacing",
+                "space_before",
+                "space_after",
+                "bullet",
+                "bullet_color",
                 "font_color",
                 "font_size",
                 "bold",
@@ -10099,6 +10749,172 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     return _error(
                         tool, "INVALID_INPUT", f"operations[{op_index}] 的 line_width 需在 0.25-20 之间（磅）", operation=op_index
                     )
+            fill_transparency: float | None = None
+            if raw_op.get("fill_transparency") is not None:
+                raw_transparency = raw_op.get("fill_transparency")
+                if isinstance(raw_transparency, bool):
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 fill_transparency 必须是 0-100 的数字",
+                        operation=op_index,
+                    )
+                try:
+                    fill_transparency = float(raw_transparency)
+                except (TypeError, ValueError, OverflowError):
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 fill_transparency 必须是 0-100 的数字",
+                        operation=op_index,
+                    )
+                if fill_transparency != fill_transparency or fill_transparency < 0 or fill_transparency > 100:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 fill_transparency 需在 0-100 之间",
+                        operation=op_index,
+                    )
+                if fill_none:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 不能在 fill 为 none 时设置 fill_transparency",
+                        operation=op_index,
+                    )
+            line_transparency: float | None = None
+            if raw_op.get("line_transparency") is not None:
+                raw_transparency = raw_op.get("line_transparency")
+                if isinstance(raw_transparency, bool):
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 line_transparency 必须是 0-100 的数字",
+                        operation=op_index,
+                    )
+                try:
+                    line_transparency = float(raw_transparency)
+                except (TypeError, ValueError, OverflowError):
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 line_transparency 必须是 0-100 的数字",
+                        operation=op_index,
+                    )
+                if line_transparency != line_transparency or line_transparency < 0 or line_transparency > 100:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 line_transparency 需在 0-100 之间",
+                        operation=op_index,
+                    )
+                if line_none:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 不能在 line_color 为 none 时设置 line_transparency",
+                        operation=op_index,
+                    )
+            shadow: bool | None = None
+            if raw_op.get("shadow") is not None:
+                if not isinstance(raw_op.get("shadow"), bool):
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 shadow 必须是布尔值",
+                        operation=op_index,
+                    )
+                shadow = raw_op.get("shadow")
+            line_spacing: float | None = None
+            if raw_op.get("line_spacing") is not None:
+                raw_spacing = raw_op.get("line_spacing")
+                if isinstance(raw_spacing, bool):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 line_spacing 必须是 0.5-5 的数字", operation=op_index
+                    )
+                try:
+                    line_spacing = float(raw_spacing)
+                except (TypeError, ValueError, OverflowError):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 line_spacing 必须是 0.5-5 的数字", operation=op_index
+                    )
+                if line_spacing != line_spacing or line_spacing < 0.5 or line_spacing > 5:
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 line_spacing 需在 0.5-5 之间", operation=op_index
+                    )
+            space_before: float | None = None
+            space_after: float | None = None
+            for spacing_key in ("space_before", "space_after"):
+                if raw_op.get(spacing_key) is not None:
+                    raw_spacing = raw_op.get(spacing_key)
+                    if isinstance(raw_spacing, bool):
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 {spacing_key} 必须是 0-200 的数字（磅）",
+                            operation=op_index,
+                        )
+                    try:
+                        spacing_value = float(raw_spacing)
+                    except (TypeError, ValueError, OverflowError):
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 {spacing_key} 必须是 0-200 的数字（磅）",
+                            operation=op_index,
+                        )
+                    if spacing_value != spacing_value or spacing_value < 0 or spacing_value > 200:
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 {spacing_key} 需在 0-200 之间（磅）",
+                            operation=op_index,
+                        )
+                    if spacing_key == "space_before":
+                        space_before = spacing_value
+                    else:
+                        space_after = spacing_value
+            bullet_char: str | None = None
+            bullet_clear = False
+            if raw_op.get("bullet") is not None:
+                raw_bullet = raw_op.get("bullet")
+                if isinstance(raw_bullet, bool):
+                    if raw_bullet:
+                        bullet_char = "•"
+                    else:
+                        bullet_clear = True
+                elif isinstance(raw_bullet, str):
+                    bullet_text = raw_bullet.strip()
+                    if bullet_text.lower() in {"", "none", "off", "false"}:
+                        bullet_clear = True
+                    elif len(bullet_text) == 1:
+                        bullet_char = bullet_text
+                    else:
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 bullet 必须是布尔值或单个字符（none 清除）",
+                            operation=op_index,
+                        )
+                else:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 bullet 必须是布尔值或单个字符（none 清除）",
+                        operation=op_index,
+                    )
+            bullet_hex: str | None = None
+            if raw_op.get("bullet_color") is not None:
+                if bullet_char is None:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 bullet_color 需与 bullet 项目符号一起设置",
+                        operation=op_index,
+                    )
+                bullet_hex, err = style_hex("bullet_color")
+                if err:
+                    return err
             font_hex: str | None = None
             if raw_op.get("font_color") is not None:
                 font_hex, err = style_hex("font_color")
@@ -10172,12 +10988,140 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 shape.line.fill.background()
             elif line_hex is not None:
                 shape.line.color.rgb = RGBColor.from_string(line_hex)
+
+            from pptx.oxml.ns import qn
+            from pptx.oxml.xmlchemy import OxmlElement
+
+            sp_pr = shape._element.spPr
+
+            def apply_solid_alpha(container, transparency: float, label: str):
+                solid_fill = container.find(qn("a:solidFill")) if container is not None else None
+                srgb = solid_fill.find(qn("a:srgbClr")) if solid_fill is not None else None
+                if srgb is None:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的{label}当前不是纯色，无法设置透明度",
+                        operation=op_index,
+                    )
+                alpha = srgb.find(qn("a:alpha"))
+                if transparency <= 0:
+                    if alpha is not None:
+                        srgb.remove(alpha)
+                else:
+                    if alpha is None:
+                        alpha = OxmlElement("a:alpha")
+                        srgb.append(alpha)
+                    alpha.set("val", str(int(round((100 - transparency) * 1000))))
+                return None
+
+            if fill_transparency is not None:
+                err = apply_solid_alpha(sp_pr, fill_transparency, "填充")
+                if err:
+                    return err
+            if line_transparency is not None:
+                line_element = sp_pr.find(qn("a:ln"))
+                err = apply_solid_alpha(line_element, line_transparency, "线条")
+                if err:
+                    return err
+            if shadow is not None:
+                effect_lst = sp_pr.find(qn("a:effectLst"))
+                if not shadow:
+                    if effect_lst is not None:
+                        for shadow_tag in ("a:outerShdw", "a:prstShdw"):
+                            existing = effect_lst.find(qn(shadow_tag))
+                            while existing is not None:
+                                effect_lst.remove(existing)
+                                existing = effect_lst.find(qn(shadow_tag))
+                        if len(effect_lst) == 0:
+                            sp_pr.remove(effect_lst)
+                else:
+                    if effect_lst is None:
+                        effect_lst = OxmlElement("a:effectLst")
+                        anchor = None
+                        for later_tag in ("a:scene3d", "a:sp3d", "a:extLst"):
+                            anchor = sp_pr.find(qn(later_tag))
+                            if anchor is not None:
+                                break
+                        if anchor is not None:
+                            sp_pr.insert(list(sp_pr).index(anchor), effect_lst)
+                        else:
+                            sp_pr.append(effect_lst)
+                    for shadow_tag in ("a:outerShdw", "a:prstShdw"):
+                        existing = effect_lst.find(qn(shadow_tag))
+                        while existing is not None:
+                            effect_lst.remove(existing)
+                            existing = effect_lst.find(qn(shadow_tag))
+                    outer_shadow = OxmlElement("a:outerShdw")
+                    outer_shadow.set("blurRad", "38100")
+                    outer_shadow.set("dist", "25400")
+                    outer_shadow.set("dir", "2700000")
+                    outer_shadow.set("algn", "tl")
+                    outer_shadow.set("rotWithShape", "0")
+                    shadow_color = OxmlElement("a:srgbClr")
+                    shadow_color.set("val", "000000")
+                    shadow_alpha = OxmlElement("a:alpha")
+                    shadow_alpha.set("val", "35000")
+                    shadow_color.append(shadow_alpha)
+                    outer_shadow.append(shadow_color)
+                    effect_lst.append(outer_shadow)
             frame = shape.text_frame
             if v_anchor is not None:
                 frame.vertical_anchor = v_anchor
             for paragraph in frame.paragraphs:
                 if p_align is not None:
                     paragraph.alignment = p_align
+                if line_spacing is not None:
+                    paragraph.line_spacing = line_spacing
+                if space_before is not None:
+                    paragraph.space_before = Pt(space_before)
+                if space_after is not None:
+                    paragraph.space_after = Pt(space_after)
+                if bullet_clear or bullet_char is not None:
+                    paragraph_p_pr = paragraph._p.get_or_add_pPr()
+                    for bullet_tag in (
+                        "a:buNone",
+                        "a:buChar",
+                        "a:buAutoNum",
+                        "a:buClr",
+                        "a:buFont",
+                        "a:buSzTx",
+                        "a:buSzPct",
+                        "a:buSzPts",
+                    ):
+                        existing_bullet = paragraph_p_pr.find(qn(bullet_tag))
+                        while existing_bullet is not None:
+                            paragraph_p_pr.remove(existing_bullet)
+                            existing_bullet = paragraph_p_pr.find(qn(bullet_tag))
+
+                    def insert_paragraph_bullet(element) -> None:
+                        for later_child in paragraph_p_pr:
+                            if later_child.tag in {
+                                qn("a:tabLst"),
+                                qn("a:defRPr"),
+                                qn("a:extLst"),
+                            }:
+                                paragraph_p_pr.insert(
+                                    paragraph_p_pr.index(later_child), element
+                                )
+                                return
+                        paragraph_p_pr.append(element)
+
+                    if bullet_clear:
+                        insert_paragraph_bullet(OxmlElement("a:buNone"))
+                    else:
+                        if bullet_hex is not None:
+                            bullet_color_element = OxmlElement("a:buClr")
+                            bullet_srgb = OxmlElement("a:srgbClr")
+                            bullet_srgb.set("val", bullet_hex)
+                            bullet_color_element.append(bullet_srgb)
+                            insert_paragraph_bullet(bullet_color_element)
+                        bullet_font_element = OxmlElement("a:buFont")
+                        bullet_font_element.set("typeface", "Arial")
+                        insert_paragraph_bullet(bullet_font_element)
+                        bullet_char_element = OxmlElement("a:buChar")
+                        bullet_char_element.set("char", bullet_char)
+                        insert_paragraph_bullet(bullet_char_element)
                 for run in paragraph.runs:
                     if font_hex is not None:
                         run.font.color.rgb = RGBColor.from_string(font_hex)
@@ -12894,7 +13838,7 @@ def _excel_edit_tool() -> MCPTool:
             "set_conditional_format（cellIs/formula/textContains/duplicate/unique/colorScale/dataBar 条件格式）、"
             "set_hyperlink（cell 或 range 设超链接，url 为空清除）、set_visibility（rows/cols 隐藏或取消隐藏）、"
             "add_chart（原生柱状/条形/折线/饼图：range 自动推断首行表头首列分类，或用 data_range+categories_range 指定）、"
-            "delete_chart（按 0 起 index 删除本表图表）、set_chart_title（按 index 改/清标题）、set_chart_legend（按 index 显示或隐藏图例，可设 bottom/top/left/right/corner）、"
+            "delete_chart（按 0 起 index 删除本表图表）、add_chart_series（给柱状/条形/折线/面积/雷达图按 index 追加数据系列：name 系列名可选，缺省自动命名；values_range 为单行或单列数据范围，支持 D2:D5 或 数据!D2:D5（可带 $ 绝对引用），数据点数需与现有系列一致；饼图不支持追加）、delete_chart_series（按 index 与从 0 起 series 序号删除数据系列，至少保留一个系列）、set_chart_title（按 index 改/清标题）、set_chart_legend（按 index 显示或隐藏图例，可设 bottom/top/left/right/corner）、"
             "set_chart_position（按 index 移动/缩放图表：anchor 单元格、width/height 厘米 2-60）、set_chart_axis_titles（按 index 设或清 x_title/y_title）、set_chart_data_labels（按 index 开关 show，可设 show_value/show_series_name/show_category_name/show_percent/show_legend_key 与 position）、set_chart_series_color（按 index 与 series 0 起序号设置系列颜色，柱/条/饼设置填充色，折线设置线条色，color 为 6 位十六进制，none 或空字符串清除）、set_chart_point_color（按 index、series 与 point 0 起序号设置单个数据点颜色，仅柱/条/饼图，color 为 6 位十六进制，none 或空字符串清除）、set_chart_value_axis（按 index 设置数值轴刻度：min/max 最小最大值、major_unit 主要刻度单位、gridlines 是否显示主要网格线，数值传 auto/null 恢复自动）、set_chart_number_format（按 index 设置数值轴刻度格式 axis_format 与数据标签数字格式 data_labels_format，格式代码如 0.0%、#,##0.00，传空字符串或 general 恢复常规）、"
             "add_image（插入本地 PNG/JPG 图片：image_path、anchor 默认 E2、width/height 像素 16-2000，等比缩放）、"
             "delete_image（按 index 0 起的图片序号删除本表图片）、"
@@ -13025,7 +13969,7 @@ def _word_read_tool() -> MCPTool:
     return MCPTool(
         name=WORD_READ_TOOL,
         description=(
-            "读取 Word(.docx) 的段落（含样式与底纹 shading）、表格、批注（id/作者/批注内容/时间/锚定文字）、外部超链接列表 hyperlinks（index/text/url/所在非空段落 paragraph_index）、文档属性（标题/主题/作者/关键词/说明/分类/语言/版本/最后修改人）和正文，内联图片返回宽高与裁剪 crop（四边百分比），以及每节页面设置（纸张、方向、页宽页高、页边距、页眉页脚与链接状态、首页不同开关与首页页眉页脚文本、奇偶页不同开关与偶数页页眉页脚文本、页码格式与起始页码、分栏）；用于按公司模板改合同/报告。"
+            "读取 Word(.docx) 的段落（含样式、底纹 shading 与段落边框 borders）、表格、批注（id/作者/批注内容/时间/锚定文字）、外部超链接列表 hyperlinks（index/text/url/所在非空段落 paragraph_index）、文档属性（标题/主题/作者/关键词/说明/分类/语言/版本/最后修改人）和正文，顶部返回页面背景色 page_background（未设置时为空字符串），内联图片返回宽高与裁剪 crop（四边百分比），以及每节页面设置（纸张、方向、页宽页高、页边距、页眉页脚与链接状态、首页不同开关与首页页眉页脚文本、奇偶页不同开关与偶数页页眉页脚文本、页码格式与起始页码、分栏、页面边框 page_borders 与 page_border_offset_from）；用于按公司模板改合同/报告。"
             "只读，不需要审批；不处理 .doc 旧格式。"
         ),
         input_schema={
@@ -13051,6 +13995,9 @@ def _word_edit_tool() -> MCPTool:
             "add_hyperlink（添加外部链接：url 支持 http/https/mailto，text 可自定义链接文字，index 指定追加到非空段落末尾，缺省新建段落）/ delete_hyperlink（按 word_read 返回的超链接 index 移除链接并保留显示文字）/ "
             "set_paragraph_style（style 段落样式名如 Heading 1/Title/Quote/List Bullet，bold/italic/underline/font_size/font_color/font_name/align，以及段落格式 line_spacing/space_before/space_after/first_line_indent/left_indent/keep_with_next/page_break_before）/ "
             "set_paragraph_shading（给指定非空段落设底纹：index、fill 为 6 位十六进制颜色或 none 清除）/ "
+            "set_paragraph_border（给指定非空段落设边框：index、borders 对象按 top/left/bottom/right 指定，样式 single/double/dashed/dotted/thick 或 none，size 磅 0.25-6，color 十六进制，space 间距 0-31 磅）/ "
+            "set_page_border（设置页面边框：borders 同段落边框规则，可用 section 指定第几节（从 1 起，缺省全部节），offset_from 支持 page/text）/ "
+            "set_page_background（设置页面背景色：color 为 6 位十六进制颜色或 none 清除）/ "
             "add_image（插入本地 PNG/JPG：image_path、width/height 厘米 0.5-30、align、caption 图注、index 指定插在非空段落前，缺省追加末尾）/ "
             "set_image_size（按 index 调整内联图片宽高：width/height 厘米 0.5-30，至少一项；只给一项时等比缩放）/ "
             "set_image_crop（按 index 裁剪内联图片：crop 含 left/right/top/bottom 百分比 0 到小于 100，至少一项，未给出的边保留原值，左右与上下裁剪合计须分别小于 100%）/ "
@@ -13089,6 +14036,9 @@ def _word_edit_tool() -> MCPTool:
                         "{op:'set_paragraph_style',index:2,style:'List Bullet'},"
                         "{op:'set_paragraph_style',index:1,line_spacing:1.5,space_before:12,space_after:6,first_line_indent:21,keep_with_next:true},"
                         "{op:'set_paragraph_shading',index:1,fill:'FFF2CC'},"
+                        "{op:'set_paragraph_border',index:1,borders:{bottom:{style:'single',size:1.5,color:'1F4E79',space:2},left:'none'}},"
+                        "{op:'set_page_border',borders:{top:{style:'double',size:1.5,color:'1F4E79'},bottom:{style:'double',size:1.5,color:'1F4E79'}},offset_from:'page'},"
+                        "{op:'set_page_background',color:'F7F9FC'},"
                         "{op:'add_image',image_path:'chart.png',width:12,align:'center',caption:'图 1 销售趋势'},"
                         "{op:'set_image_size',index:0,width:8},"
                         "{op:'set_image_crop',index:0,crop:{left:10,right:5,top:2,bottom:3}},"
@@ -13144,7 +14094,7 @@ def _ppt_edit_tool() -> MCPTool:
         description=(
             "原地编辑已有 PowerPoint(.pptx)：先用 ppt_read 看清 slide/shape 索引，再用 operations 批次修改。"
             "支持 set_shape_text（文本框按换行分段，保留首段字体与原项目符号）、"
-            "set_shape_style（文本框/形状设填充色、边框色与粗细、字体色/字号/加粗/斜体、水平与垂直对齐，颜色填 none 清除）、"
+            "set_shape_style（文本框/形状设填充色、填充透明度 fill_transparency 0-100、边框色/粗细/透明度 line_transparency 0-100、阴影开关 shadow、字体色/字号/加粗/斜体、水平与垂直对齐、段落行距 line_spacing 0.5-5、段前/段后间距 space_before/space_after 0-200 磅、项目符号 bullet 布尔值或单个字符与符号颜色 bullet_color，颜色填 none 清除）、"
             "set_table_cell、set_table_cell_style（表格单元格填充色或 none、字体色/字号/加粗/斜体、水平与垂直对齐）、set_table_cell_margins（单元格内边距 margins：left/right/top/bottom 英寸 0-3）、merge_table_cells（合并连续单元格：row/col 起点、row_span/col_span 行数与列数）、set_table_row_height、set_table_column_width、"
             "add_table_row（在指定位置插入或末尾追加行，可设行高与各行初值）、delete_table_row、add_table_column（插入列，可设列宽与各行初值）、delete_table_column、set_notes、"
             "set_slide_background（设置指定页纯色背景 color，填 none 清除）、set_slide_transition（设置或清除切换动画：effect 支持 none/fade/push/wipe/cover，speed 支持 slow/med/fast，push/wipe/cover 可设 direction left/right/up/down）、"

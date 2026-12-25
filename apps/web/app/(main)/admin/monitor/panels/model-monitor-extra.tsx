@@ -1124,7 +1124,10 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
                           )}
                         >
                           <td className="max-w-[220px] px-2 py-1.5 align-top">
-                            <div className="truncate font-mono text-size-caption" title={r.model}>
+                            <div
+                              className="truncate font-mono text-size-caption"
+                              data-tooltip={r.model}
+                            >
                               {r.model}
                             </div>
                             <div className="mt-0.5 flex flex-wrap items-center gap-1 text-size-badge text-muted-foreground">
@@ -1144,7 +1147,7 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
                               {r.pointsMultiplier !== null ? (
                                 <span
                                   className="rounded bg-info/10 px-1 py-0.5 text-info-text"
-                                  title={
+                                  data-tooltip={
                                     r.pointsPromotion
                                       ? `${r.pointsPromotion.name} · ${r.pointsPromotion.discountLabel}`
                                       : undefined
@@ -1255,7 +1258,7 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
                             </div>
                             <div
                               className="mt-0.5 line-clamp-1 text-size-badge text-muted-foreground"
-                              title={r.suggestionText}
+                              data-tooltip={r.suggestionText}
                             >
                               {r.suggestionText}
                             </div>
@@ -1587,7 +1590,7 @@ function RealtimePulseStrip({ series }: { series: LiveConnectivityReport['realti
     <div
       role="img"
       aria-label={t('stripAria', { tokens: fmtTokenCount(totalTokens, t) })}
-      title={t('stripTitle')}
+      data-tooltip={t('stripTitle')}
       className="relative mt-2 h-2.5 overflow-hidden rounded-xs"
     >
       <div className="flex h-full items-end gap-[2px]">
@@ -1739,7 +1742,7 @@ export function ConnectivityAnalysisPanel({
                 ? 'bg-muted text-muted-foreground'
                 : 'bg-success/10 text-success-text',
           )}
-          title={t('windowGradeTitle', {
+          data-tooltip={t('windowGradeTitle', {
             window:
               connectivity.window === 'today'
                 ? t('windowToday')
@@ -1770,7 +1773,9 @@ export function ConnectivityAnalysisPanel({
               ? 'bg-warning/10 text-warning-text'
               : 'border-line-container bg-muted/30 text-muted-foreground',
           )}
-          title={s.lastCallAt ? t('lastCallTitle', { time: fmtTime(s.lastCallAt) }) : undefined}
+          data-tooltip={
+            s.lastCallAt ? t('lastCallTitle', { time: fmtTime(s.lastCallAt) }) : undefined
+          }
         >
           {silentNow ? t('silentBadge') : liveActive ? t('liveTraffic') : t('lowTraffic')}
           <span className="opacity-70">{t('lastCallAgo', { ago: fmtAgo(s.lastCallAt, t) })}</span>
@@ -2294,14 +2299,14 @@ export function ConnectivityAnalysisPanel({
                                     type="button"
                                     onClick={() => onSelectModel(r.model)}
                                     className="break-words text-left font-mono text-size-caption leading-tight text-foreground underline-offset-2 transition-colors hover:text-info-text hover:underline"
-                                    title={t('modelDetailTitle', { model: r.model })}
+                                    data-tooltip={t('modelDetailTitle', { model: r.model })}
                                   >
                                     {r.model}
                                   </button>
                                 ) : (
                                   <span
                                     className="break-words font-mono text-size-caption leading-tight text-foreground"
-                                    title={r.model}
+                                    data-tooltip={r.model}
                                   >
                                     {r.model}
                                   </span>
@@ -2326,7 +2331,7 @@ export function ConnectivityAnalysisPanel({
                                 </span>
                                 <span
                                   className="min-w-0 truncate"
-                                  title={[r.displayName, r.providerCode]
+                                  data-tooltip={[r.displayName, r.providerCode]
                                     .filter(Boolean)
                                     .join(' · ')}
                                 >
@@ -2393,7 +2398,7 @@ export function ConnectivityAnalysisPanel({
                               {r.lastError ? (
                                 <div
                                   className="mt-0.5 line-clamp-1 text-size-badge text-muted-foreground"
-                                  title={`${r.lastHttpStatus ? `HTTP ${r.lastHttpStatus} · ` : ''}${r.lastError}`}
+                                  data-tooltip={`${r.lastHttpStatus ? `HTTP ${r.lastHttpStatus} · ` : ''}${r.lastError}`}
                                 >
                                   {r.lastHttpStatus ? `HTTP ${r.lastHttpStatus} · ` : ''}
                                   {r.lastError}

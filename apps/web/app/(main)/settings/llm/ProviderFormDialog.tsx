@@ -347,11 +347,14 @@ export function ProviderFormDialog({
               </p>
               <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 text-label">
                 <dt className="text-muted-foreground">{t('baseUrl')}</dt>
-                <dd className="truncate font-mono" title={form.baseUrlOverride || tpl.baseUrl}>
+                <dd
+                  className="truncate font-mono"
+                  data-tooltip={form.baseUrlOverride || tpl.baseUrl}
+                >
                   {form.baseUrlOverride || tpl.baseUrl}
                 </dd>
                 <dt className="text-muted-foreground">{t('defaultModel')}</dt>
-                <dd className="truncate font-mono" title={tpl.defaultModelId}>
+                <dd className="truncate font-mono" data-tooltip={tpl.defaultModelId}>
                   {tpl.defaultModelId || '—'}
                 </dd>
                 <dt className="text-muted-foreground">{t('contextLength')}</dt>

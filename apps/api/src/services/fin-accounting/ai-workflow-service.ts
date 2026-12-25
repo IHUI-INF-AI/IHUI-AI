@@ -17,7 +17,7 @@
 import { and, eq, isNull, sql } from 'drizzle-orm'
 
 import { db } from '../../db/index.js'
-import { finBankStatement, finInvoice, finVoucher } from '@ihui/database'
+import { finBankStatement, finFilingReturn, finInvoice, finVoucher } from '@ihui/database'
 import { taxTypeLabel } from './filing-prep-guide.js'
 import { getClient, listLedgers } from './ledger-service.js'
 import { listFilingTasks, listTaxProfiles } from './tax-service.js'
@@ -69,6 +69,13 @@ export interface FinanceWorkflowInput {
   inPeriodInvoiceCount: number
   bankStatementCount: number
   voucherCount: number
+  returnStatusCounts?: {
+    draft: number
+    submitted: number
+    approved: number
+    rejected: number
+    filed: number
+  }
   today: string
 }
 
@@ -101,6 +108,8 @@ export interface FinanceWorkflowView {
     pendingTaskCount: number
     currentTaskCount: number
     currentDraftTaskCount: number
+    pendingReviewReturnCount: number
+    approvedReturnCount: number
     currentDueDate: string | null
     overdueTaskCount: number
     acceptedTaskCount: number
@@ -171,6 +180,8 @@ export function buildFinanceWorkflow(input: FinanceWorkflowInput): FinanceWorkfl
   const overdueTasks = pendingTasks.filter((t) => !!t.dueDate && t.dueDate < input.today)
   const draftedTasks = pendingTasks.filter((t) => t.status === 'computed' || t.status === 'drafted')
   const submittedTasks = tasks.filter((t) => t.status === 'submitted')
+  const pendingReviewReturnCount = nonNegativeInt(input.returnStatusCounts?.submitted)
+  const approvedReturnCount = nonNegativeInt(input.returnStatusCounts?.approved)
   const unpaidAccepted = acceptedTasks.filter(isPayableTask)
   const activeTaxTypes = activeProfiles.map((p) => taxTypeLabel(p.taxType))
 
@@ -281,20 +292,34 @@ export function buildFinanceWorkflow(input: FinanceWorkflowInput): FinanceWorkfl
           ? `有 ${overdueTasks.length} 项已过截止日，请优先核对并处理`
           : draftedTasks.length > 0
             ? `有 ${draftedTasks.length} 项草稿待复核提交，可点「AI 复核草稿申报表」逐表检查，提交前确认收入、成本和税额`
-            : submittedTasks.length > 0
-              ? `有 ${submittedTasks.length} 项已提交复核，等待复核通过后再正式报送`
-              : pendingTasks.length > 0
-                ? '申报表生成后，先人工复核再提交，AI 不会替你直接扣款'
-                : '暂无待提交任务',
+            : pendingReviewReturnCount > 0
+              ? `有 ${pendingReviewReturnCount} 张申报表已提交复核，可点「AI 复核审批」确认通过；通过后再到税务申报页正式报送`
+              : approvedReturnCount > 0
+                ? `有 ${approvedReturnCount} 张申报表已复核通过，下一步到税务申报页正式报送并保存回执`
+                : submittedTasks.length > 0
+                  ? `有 ${submittedTasks.length} 项已提交复核，等待复核结果`
+                  : pendingTasks.length > 0
+                    ? '申报表生成后，先人工复核再提交，AI 不会替你直接扣款'
+                    : '暂无待提交任务',
       status:
         overdueTasks.length > 0
           ? 'warning'
-          : draftedTasks.length > 0
+          : draftedTasks.length > 0 ||
+              pendingReviewReturnCount > 0 ||
+              approvedReturnCount > 0 ||
+              submittedTasks.length > 0
             ? 'active'
             : pendingTasks.length > 0
               ? 'todo'
               : 'done',
-      actionLabel: '查看申报任务',
+      actionLabel:
+        draftedTasks.length > 0
+          ? '查看申报表'
+          : pendingReviewReturnCount > 0
+            ? '去复核审批'
+            : approvedReturnCount > 0
+              ? '去正式报送'
+              : '查看申报任务',
       targetTab: 'tax',
     },
     {
@@ -341,6 +366,12 @@ export function buildFinanceWorkflow(input: FinanceWorkflowInput): FinanceWorkfl
   if (draftedTasks.length > 0) {
     insights.push(`有 ${draftedTasks.length} 项申报表草稿已生成，可先点「AI 复核草稿申报表」检查金额与表体一致，提交前请重点确认收入、成本费用和税额。`)
   }
+  if (pendingReviewReturnCount > 0) {
+    insights.push(`有 ${pendingReviewReturnCount} 张申报表已提交复核，可点「AI 复核审批」逐表确认通过，通过后再正式报送。`)
+  }
+  if (approvedReturnCount > 0) {
+    insights.push(`有 ${approvedReturnCount} 张申报表已复核通过，可到税务申报页正式报送并保存回执。`)
+  }
   if (overdueTasks.length > 0) {
     insights.push(`有 ${overdueTasks.length} 项申报任务已过截止日，请优先处理，避免逾期风险。`)
   }
@@ -365,6 +396,8 @@ export function buildFinanceWorkflow(input: FinanceWorkflowInput): FinanceWorkfl
       pendingTaskCount: pendingTasks.length,
       currentTaskCount: pendingTasks.length,
       currentDraftTaskCount: draftedTasks.length,
+      pendingReviewReturnCount,
+      approvedReturnCount,
       currentDueDate: filingWindow.dueDate,
       overdueTaskCount: overdueTasks.length,
       acceptedTaskCount: acceptedTasks.length,
@@ -458,6 +491,18 @@ export async function getFinanceAiWorkflow(
         ])
       : [0, 0, 0, 0]
 
+  const returnCountRows = await db
+    .select({ status: finFilingReturn.status, n: sql<number>`count(*)::int` })
+    .from(finFilingReturn)
+    .where(eq(finFilingReturn.clientId, clientId))
+    .groupBy(finFilingReturn.status)
+  const returnStatusCounts = { draft: 0, submitted: 0, approved: 0, rejected: 0, filed: 0 }
+  for (const row of returnCountRows) {
+    if (row.status in returnStatusCounts) {
+      returnStatusCounts[row.status as keyof typeof returnStatusCounts] = row.n
+    }
+  }
+
   return buildFinanceWorkflow({
     client: {
       id: client.id,
@@ -491,6 +536,7 @@ export async function getFinanceAiWorkflow(
     inPeriodInvoiceCount,
     bankStatementCount,
     voucherCount,
+    returnStatusCounts,
     today: options?.today ?? ymd(new Date()),
   })
 }

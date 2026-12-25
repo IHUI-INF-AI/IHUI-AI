@@ -1446,8 +1446,7 @@ function drawPins(){
     var y=Math.min(Math.max(12,area?top+ah/2:p.y),Math.max(12,vh-12));
     var b=document.createElement("button");b.type="button";b.textContent=String(i+1);
     b.style.left=x+"px";b.style.top=y+"px";
-    b.title=t.label||(t.comments&&t.comments[0]&&t.comments[0].text)||"Comment "+(i+1);
-    b.setAttribute("aria-label","Comment "+(i+1));
+    b.setAttribute("aria-label",t.label||(t.comments&&t.comments[0]&&t.comments[0].text)||"Comment "+(i+1));
     var drag={moved:false};
     b.addEventListener("click",function(){if(drag.moved){drag.moved=false;return}focusThread(t.id,t.anchor.path)});
     b.addEventListener("pointerdown",function(e){

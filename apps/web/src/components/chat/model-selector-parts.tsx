@@ -291,7 +291,7 @@ export function ModelOptionRow({
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <span
             className="min-w-0 flex-1 truncate text-title font-medium"
-            title={publicModelLabel(opt.label)}
+            data-tooltip={publicModelLabel(opt.label)}
           >
             {publicModelLabel(opt.label)}
           </span>
@@ -519,7 +519,7 @@ export function ModelTierTags({ opt }: { opt: ModelOption }) {
       {mediaUnitPrice ? (
         <span
           className="flex shrink-0 items-baseline gap-1.5"
-          title={promoTitle ?? mediaUnitPriceLabel ?? undefined}
+          data-tooltip={promoTitle ?? mediaUnitPriceLabel ?? undefined}
           aria-label={mediaUnitPriceLabel ?? undefined}
         >
           {hasMediaPromo && mediaBasePrice ? (
@@ -537,7 +537,10 @@ export function ModelTierTags({ opt }: { opt: ModelOption }) {
           </span>
         </span>
       ) : value !== undefined ? (
-        <span className="flex shrink-0 items-baseline gap-1.5" title={promoTitle ?? undefined}>
+        <span
+          className="flex shrink-0 items-baseline gap-1.5"
+          data-tooltip={promoTitle ?? undefined}
+        >
           {hasMultiplierPromo && opt.basePointsMultiplier !== undefined ? (
             <span className="text-strong font-normal tabular-nums text-muted-foreground line-through">
               {formatMultiplier(opt.basePointsMultiplier)}x
