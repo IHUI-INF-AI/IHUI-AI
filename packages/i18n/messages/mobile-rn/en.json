@@ -671,11 +671,6 @@
     "empty": "No orders"
   },
   "agent": {
-    "mainAll": "All",
-    "mainWriting": "Writing",
-    "mainCoding": "Coding",
-    "mainOffice": "Office",
-    "mainLearning": "Learning",
     "config": "Config",
     "runtimeTitle": "Runtime",
     "runtimeClear": "Clear",
@@ -694,7 +689,12 @@
     "fieldCategory": "Category",
     "fieldDescription": "Description",
     "fieldPrice": "Price",
-    "createTitle": "Create agent"
+    "createTitle": "Create agent",
+    "mainAll": "All",
+    "mainWriting": "Writing",
+    "mainCoding": "Coding",
+    "mainOffice": "Office",
+    "mainLearning": "Learning"
   },
   "chatRoom": {
     "incompleteUserInfo": "Please complete your profile first",
@@ -1104,6 +1104,8 @@
     "loadFailed": "Failed to load",
     "admissionAhead": "{n} ahead of you",
     "hookFailureTitle": "Hook execution failed: {name}",
+    "questionNoSession": "Cannot locate the session, so this question cannot be answered",
+    "questionFailed": "Submission failed, please retry",
     "modeAsk": "Ask",
     "modeAskDesc": "AI only answers questions, no tools are executed",
     "modeBuild": "Build",
@@ -1119,8 +1121,6 @@
     "questionSubmit": "Submit",
     "questionWithdraw": "Withdraw",
     "questionAnswer": "Answer",
-    "questionNoSession": "Cannot locate the session, so this question cannot be answered",
-    "questionFailed": "Submission failed, please retry",
     "streamInspectorTitle": "Stream frame inspector",
     "streamInspectorSubtitle": "Raw SSE frames kept in memory only; may contain conversation content while capturing.",
     "streamInspectorOpen": "Stream diagnostics",
@@ -1505,7 +1505,6 @@
   },
   "common": {
     "askAi": "Ask AI",
-    "free": "Free",
     "backToTop": "Jump to top",
     "ok": "OK",
     "gotIt": "Got it",
@@ -1551,6 +1550,7 @@
     "user": "User",
     "retryShort": "Retry",
     "known": "OK",
+    "free": "Free",
     "cannotOpenLink": "Cannot open this link. Check whether the matching app is installed.",
     "cannotOpenSettings": "Unable to open Settings. Please turn the permission on manually.",
     "mcp": {
@@ -2805,8 +2805,7 @@
     "title": "Activity timeline",
     "totalEvents": "Total events",
     "totalTokens": "Total tokens",
-    "totalCost": "Total cost"
-,
+    "totalCost": "Total cost",
     "recent": "Recently viewed"
   },
   "modelsEval": {
@@ -3968,6 +3967,12 @@
     "callFail": "Cannot dial. Check device."
   },
   "vip": {
+    "enterprise": {
+      "title": "Enterprise · Team & Seat Plans",
+      "desc": "Free enterprise diagnosis (30-min online) | Private knowledge base + dedicated delivery",
+      "points": "Annual and seat pricing depend on team size; private deployment supported",
+      "action": "Explore enterprise plans"
+    },
     "benefitList": {
       "unlimitedChat": "Unlimited chat",
       "exclusiveModel": "Exclusive models",
@@ -4015,12 +4020,6 @@
     "viewNow": "View now",
     "balancePaid": "Balance payment completed, order {orderNo}",
     "balancePay": "Balance",
-    "enterprise": {
-      "title": "Enterprise · Team & Seat Plans",
-      "desc": "Free enterprise diagnosis (30-min online) | Private knowledge base + dedicated delivery",
-      "points": "Annual and seat pricing depend on team size; private deployment supported",
-      "action": "Explore enterprise plans"
-    },
     "viewEnterprise": "View enterprise",
     "privilege": {
       "title": "Member Benefits",
@@ -6046,7 +6045,6 @@
       "execPolicyApproved": "Allowed by execution policy",
       "autoSkipApproval": "Auto-approved (no approval needed)",
       "autoReviewAllow": "Auto-review allowed",
-      "networkApproved": "Network access approved",
       "skillGrantSkipApproval": "Skill grant allows this tool (no approval needed)",
       "hookAllowSkipApproval": "Hook allowed this tool (no approval needed)",
       "hookAskRequireApproval": "Hook requires your confirmation",
@@ -6056,7 +6054,8 @@
       "approvalPolicyDeny": "Policy denies execution",
       "policySkipsApproval": "Policy skips approval",
       "guardianReviewSuggested": "Review suggests a safer alternative",
-      "guardianReviewAlternativeApplied": "Safer alternative applied"
+      "guardianReviewAlternativeApplied": "Safer alternative applied",
+      "networkApproved": "Network access approved"
     },
     "perm": {
       "allow": "Allowed",
@@ -8497,6 +8496,42 @@
     "netHistory": "Net value history",
     "noNetHistory": "No net value records"
   },
+  "outboundScreen": {
+    "title": "AI outbound calls",
+    "create": "New campaign",
+    "name": "Campaign name",
+    "script": "Call script",
+    "phones": "Phone list (comma or newline separated)",
+    "createAction": "Create campaign",
+    "creating": "Creating…",
+    "total": "Total calls",
+    "answered": "Answered",
+    "failed": "Failed",
+    "start": "Start",
+    "stop": "Stop",
+    "stats": "Stats",
+    "pending": "Pending",
+    "answerRate": "Answer rate",
+    "empty": "No campaigns yet"
+  },
+  "tboxScreen": {
+    "title": "TBox devices",
+    "register": "Register device",
+    "deviceNo": "Device No.",
+    "deviceName": "Device name",
+    "deviceType": "Device type (default tbox)",
+    "registerAction": "Register",
+    "registering": "Registering…",
+    "signal": "Signal",
+    "battery": "Battery",
+    "commands": "Command log",
+    "noCommands": "No commands yet",
+    "empty": "No devices yet",
+    "cmdReboot": "Reboot",
+    "cmdLock": "Lock",
+    "cmdUnlock": "Unlock",
+    "cmdUpgrade": "Upgrade"
+  },
   "dramaScreen": {
     "scriptId": "Script ID",
     "scriptTitle": "Title (optional)",
@@ -8613,42 +8648,6 @@
     "paid": "Paid",
     "refunded": "Refunded",
     "empty": "No earnings yet"
-  },
-  "outboundScreen": {
-    "title": "AI outbound calls",
-    "create": "New campaign",
-    "name": "Campaign name",
-    "script": "Call script",
-    "phones": "Phone list (comma or newline separated)",
-    "createAction": "Create campaign",
-    "creating": "Creating…",
-    "total": "Total calls",
-    "answered": "Answered",
-    "failed": "Failed",
-    "start": "Start",
-    "stop": "Stop",
-    "stats": "Stats",
-    "pending": "Pending",
-    "answerRate": "Answer rate",
-    "empty": "No campaigns yet"
-  },
-  "tboxScreen": {
-    "title": "TBox devices",
-    "register": "Register device",
-    "deviceNo": "Device No.",
-    "deviceName": "Device name",
-    "deviceType": "Device type (default tbox)",
-    "registerAction": "Register",
-    "registering": "Registering…",
-    "signal": "Signal",
-    "battery": "Battery",
-    "commands": "Command log",
-    "noCommands": "No commands yet",
-    "empty": "No devices yet",
-    "cmdReboot": "Reboot",
-    "cmdLock": "Lock",
-    "cmdUnlock": "Unlock",
-    "cmdUpgrade": "Upgrade"
   },
   "forgotPassword": {
     "description": "Enter your registered phone, get a code, then set a new password.",
@@ -9074,6 +9073,9 @@
     "copyLink": "Copy issue link",
     "copiedLink": "Link copied"
   },
+  "aiDraft": {
+    "toneLabel": "Tone"
+  },
   "newsChannels": {
     "aria": "News channels",
     "labelSelected": "Featured",
@@ -9094,9 +9096,6 @@
     "captionTutorial": "Hands-on tutorials, open-source projects and tool usage.",
     "labelOpinion": "Opinion",
     "captionOpinion": "Industry observations, interviews and debate."
-  },
-  "aiDraft": {
-    "toneLabel": "Tone"
   },
   "aiNews": {
     "newsStories": {

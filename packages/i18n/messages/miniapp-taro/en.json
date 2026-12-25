@@ -3122,7 +3122,6 @@
   },
   "webViewPortal": {
     "pluginMarket": "Plugin Market",
-    "dramaStudio": "Drama Scripts",
     "title": "Web Feature Portal",
     "hint": "Open web features in the built-in browser",
     "sections": {
@@ -3142,18 +3141,19 @@
       "openPlatform": "Open Platform",
       "company": "OPC Company"
     },
+    "docs": {
+      "faq": "FAQ"
+    },
+    "knowledgePlanet": "Knowledge Planet",
+    "dramaStudio": "Drama Scripts",
+    "fundData": "Funds",
     "publish": {
       "workspace": "Works Library"
     },
     "stock": "Stock",
-    "fundData": "Funds",
-    "docs": {
-      "faq": "FAQ"
-    },
     "workflows": {
       "schedule": "Scheduled Tasks"
-    },
-    "knowledgePlanet": "Knowledge Planet"
+    }
   },
   "accountPool": {
     "title": "My Account Pool",
@@ -3824,6 +3824,9 @@
     "empty": "No messages yet. Say hi!",
     "placeholder": "Say something...",
     "send": "Send"
+  },
+  "livePlaybackList": {
+    "title": "Playback list"
   },
   "livePlayback": {
     "duration": "Duration",
@@ -5800,9 +5803,6 @@
     "navigationNotWired": "Navigation is not available",
     "pageUnsupported": "This page is not supported yet"
   },
-  "livePlaybackList": {
-    "title": "Playback list"
-  },
   "devices": {
     "title": "Devices",
     "pairTitle": "Pairing code",
@@ -5943,7 +5943,6 @@
     "stateStreaming": "Generating"
   },
   "businessCardManage": {
-    "title": "My Business Card",
     "myCards": "My Cards",
     "favorites": "Favorite Cards",
     "emptyMine": "No cards yet. Create one first.",
@@ -5959,6 +5958,7 @@
     "unfavoriteFail": "Failed to remove favorite",
     "shareLinkCopied": "Share link copied",
     "shareFail": "Share failed",
+    "title": "My Business Card",
     "screenTitle": "Business Cards",
     "aiAskCreate": "I don't have a business card yet — help me create one and share it",
     "aiAskFavorite": "I haven't saved any business cards yet — show me how favorites work and where to find cards worth saving"
