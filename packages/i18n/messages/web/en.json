@@ -30777,6 +30777,18 @@
     "eduAiNavAria": "AI teaching tools navigation",
     "eduServicesNavAria": "Education services navigation",
     "pendingCountAria": "{count} pending confirmations"
+,
+    "agentPlanNav": "Agent Plan"
+,
+    "openclawWorkspace": "OpenClaw Workspace"
+,
+    "vipDetails": "VIP Details"
+,
+    "vipEnterprise": "Enterprise"
+,
+    "vipLicense": "License Terms"
+,
+    "vipRefund": "Refund Policy"
   },
   "news": {
     "allCategories": "All Categories",

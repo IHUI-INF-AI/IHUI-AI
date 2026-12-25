@@ -30792,6 +30792,18 @@
     "eduAiNavAria": "AI 教学工具导航",
     "eduServicesNavAria": "教育服务导航",
     "pendingCountAria": "{count} 条待确认"
+,
+    "agentPlanNav": "智能体计划"
+,
+    "openclawWorkspace": "OpenClaw 工作台"
+,
+    "vipDetails": "VIP 详情"
+,
+    "vipEnterprise": "企业版"
+,
+    "vipLicense": "授权说明"
+,
+    "vipRefund": "退款说明"
   },
   "news": {
     "allCategories": "全部分类",
