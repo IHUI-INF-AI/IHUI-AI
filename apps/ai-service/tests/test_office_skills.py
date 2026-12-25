@@ -1524,6 +1524,167 @@ async def test_excel_edit_hyperlink_and_visibility(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_excel_edit_add_native_chart(office_dir: Path):
+    path = office_dir / "charts.xlsx"
+    created = await office._excel_write(
+        {
+            "path": str(path),
+            "rows": [
+                ["月份", "销售额", "成本"],
+                ["1月", 120, 80],
+                ["2月", 150, 90],
+                ["3月", 180, 100],
+            ],
+        }
+    )
+    assert created["ok"] is True, created
+
+    result = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "add_chart",
+                    "sheet": "Sheet1",
+                    "range": "A1:C4",
+                    "chart_type": "column",
+                    "title": "月度经营",
+                    "x_title": "月份",
+                    "y_title": "金额",
+                    "anchor": "F2",
+                },
+                {
+                    "op": "add_chart",
+                    "sheet": "Sheet1",
+                    "data_range": "B1:C4",
+                    "categories_range": "A2:A4",
+                    "chart_type": "line",
+                    "anchor": "F20",
+                    "legend": False,
+                    "width": 18,
+                    "height": 10,
+                },
+                {
+                    "op": "add_chart",
+                    "sheet": "Sheet1",
+                    "data_range": "A1:A4",
+                    "chart_type": "pie",
+                    "title": "占比",
+                    "anchor": "N2",
+                },
+                {
+                    "op": "add_chart",
+                    "sheet": "Sheet1",
+                    "data_range": "B2:B4",
+                    "chart_type": "bar",
+                    "titles_from_data": False,
+                    "anchor": "F40",
+                },
+            ],
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["applied"] == 4
+    assert result["charts_added"] == 4
+
+    from openpyxl import load_workbook
+    from openpyxl.chart import BarChart, LineChart, PieChart
+
+    wb = load_workbook(path)
+    ws = wb["Sheet1"]
+    charts = ws._charts
+    assert len(charts) == 4
+    assert isinstance(charts[0], BarChart) and charts[0].type == "col"
+    assert charts[0].title is not None
+    assert len(charts[0].series) == 2
+    assert "B1" in charts[0].series[0].tx.strRef.f
+    assert "C1" in charts[0].series[1].tx.strRef.f
+    assert "$A$2:$A$4" in charts[0].series[0].cat.numRef.f
+    assert isinstance(charts[1], LineChart)
+    assert charts[1].legend is None
+    assert charts[1].anchor is not None
+    assert isinstance(charts[2], PieChart)
+    assert charts[2].title is not None
+    assert isinstance(charts[3], BarChart) and charts[3].type == "bar"
+    assert len(charts[3].series) == 1
+    wb.close()
+
+    before = path.read_bytes()
+    failed = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "add_chart", "sheet": "Sheet1", "range": "A1:C4", "chart_type": "column"},
+                {"op": "add_chart", "sheet": "Sheet1", "range": "A1:A4", "chart_type": "column"},
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INVALID_RANGE"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        ({"op": "add_chart", "sheet": "Sheet1", "range": "A1:C4", "chart_type": "radar"}, "INVALID_INPUT"),
+        ({"op": "add_chart", "sheet": "Sheet1", "chart_type": "column"}, "INVALID_INPUT"),
+        ({"op": "add_chart", "sheet": "Sheet1", "range": "A1:A4", "chart_type": "column"}, "INVALID_RANGE"),
+        ({"op": "add_chart", "sheet": "Sheet1", "range": "A1:C1", "chart_type": "column"}, "INVALID_RANGE"),
+        (
+            {"op": "add_chart", "sheet": "Sheet1", "data_range": "B1:C1", "chart_type": "column"},
+            "INVALID_RANGE",
+        ),
+        (
+            {
+                "op": "add_chart",
+                "sheet": "Sheet1",
+                "data_range": "B1:C4",
+                "categories_range": "A2:A3",
+                "chart_type": "line",
+            },
+            "INVALID_RANGE",
+        ),
+        (
+            {
+                "op": "add_chart",
+                "sheet": "Sheet1",
+                "data_range": "B1:C4",
+                "categories_range": "A2:B4",
+                "chart_type": "line",
+            },
+            "INVALID_RANGE",
+        ),
+        (
+            {"op": "add_chart", "sheet": "Sheet1", "range": "A1:C4", "chart_type": "column", "titles_from_data": "yes"},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "add_chart", "sheet": "Sheet1", "range": "A1:C4", "chart_type": "column", "anchor": "F"},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "add_chart", "sheet": "Sheet1", "range": "A1:C4", "chart_type": "column", "width": 1},
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {"op": "add_chart", "sheet": "Sheet1", "range": "A1:C4", "chart_type": "column", "legend": "no"},
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "add_chart",
+                "sheet": "Sheet1",
+                "source_sheet": "不存在",
+                "range": "A1:C4",
+                "chart_type": "column",
+            },
+            "SHEET_NOT_FOUND",
+        ),
+    ]
+    for op, code in bad_cases:
+        bad = await office._excel_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+
+
+@pytest.mark.asyncio
 async def test_word_read_indexes_and_edit_paragraphs_tables(office_dir: Path):
     path = office_dir / "editable.docx"
     assert (
