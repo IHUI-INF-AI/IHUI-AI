@@ -67,8 +67,13 @@ import {
 } from '../../services/ai-paid-channel-policy.js'
 import { isUuidString } from '../../utils/uuid.js'
 import { bizDayKey, BIZ_TIMEZONE as BIZ_TZ } from '../../utils/biz-day.js'
+import { notInternalUserSql } from '../../services/external-business-scope.js'
 // DB-35:phone/email 列存密文;角色用户列表的 phone 筛选降级为 lookup 精确匹配,列表读出后解密
 import { contactLookupForSearch, decryptPublicContact } from '../../utils/user-contact.js'
+
+const EXTERNAL_USER = notInternalUserSql(users.id)
+const EXTERNAL_ORDER_USER = notInternalUserSql(orders.userId)
+const EXTERNAL_VISIT_USER = notInternalUserSql(visitLogs.userId)
 
 /**
  * F-22: 金额聚合(bigint/numeric)安全转 number。
@@ -634,17 +639,24 @@ const statsRoutes: FastifyPluginAsync = async (server) => {
       const sevenDaysAgo = sql`now() - interval '7 days'`
 
       const [pvRow, uvRow, ordersRow, revenueRow] = await Promise.all([
-        db.select({ c: sql<number>`count(*)::int` }).from(visitLogs),
+        db
+          .select({ c: sql<number>`count(*)::int` })
+          .from(visitLogs)
+          .where(EXTERNAL_VISIT_USER),
         db
           .select({ c: sql<number>`count(distinct coalesce(session_id, ip))::int` })
-          .from(visitLogs),
-        db.select({ c: sql<number>`count(*)::int` }).from(orders),
+          .from(visitLogs)
+          .where(EXTERNAL_VISIT_USER),
+        db
+          .select({ c: sql<number>`count(*)::int` })
+          .from(orders)
+          .where(EXTERNAL_ORDER_USER),
         db
           .select({
             total: sql<number>`coalesce(sum(amount), 0)::bigint`,
           })
           .from(orders)
-          .where(eq(orders.status, 'paid')),
+          .where(and(eq(orders.status, 'paid'), EXTERNAL_ORDER_USER)),
       ])
 
       const pv = pvRow[0]?.c ?? 0
@@ -661,7 +673,7 @@ const statsRoutes: FastifyPluginAsync = async (server) => {
           value: sql<number>`count(*)::int`,
         })
         .from(visitLogs)
-        .where(gte(visitLogs.createdAt, sevenDaysAgo))
+        .where(and(gte(visitLogs.createdAt, sevenDaysAgo), EXTERNAL_VISIT_USER))
         .groupBy(sql`to_char(${visitLogs.createdAt}, 'YYYY-MM-DD')`)
         .orderBy(sql`to_char(${visitLogs.createdAt}, 'YYYY-MM-DD')`)
 
@@ -672,6 +684,7 @@ const statsRoutes: FastifyPluginAsync = async (server) => {
           value: sql<number>`count(*)::int`,
         })
         .from(orders)
+        .where(EXTERNAL_ORDER_USER)
         .groupBy(orders.status)
 
       return reply.send(
@@ -705,27 +718,42 @@ const statsRoutes: FastifyPluginAsync = async (server) => {
           db
             .select({ total: sql<number>`coalesce(sum(amount), 0)::bigint` })
             .from(orders)
-            .where(eq(orders.status, 'paid')),
+            .where(and(eq(orders.status, 'paid'), EXTERNAL_ORDER_USER)),
           db
             .select({ total: sql<number>`coalesce(sum(amount), 0)::bigint` })
             .from(orders)
-            .where(and(eq(orders.status, 'paid'), gte(orders.createdAt, monthStart))),
+            .where(
+              and(
+                eq(orders.status, 'paid'),
+                gte(orders.createdAt, monthStart),
+                EXTERNAL_ORDER_USER,
+              ),
+            ),
           db
             .select({ total: sql<number>`coalesce(sum(amount), 0)::bigint` })
             .from(orders)
-            .where(and(eq(orders.status, 'paid'), gte(orders.createdAt, todayStart))),
-          db.select({ c: sql<number>`count(*)::int` }).from(orders),
+            .where(
+              and(
+                eq(orders.status, 'paid'),
+                gte(orders.createdAt, todayStart),
+                EXTERNAL_ORDER_USER,
+              ),
+            ),
           db
             .select({ c: sql<number>`count(*)::int` })
             .from(orders)
-            .where(eq(orders.status, 'paid')),
+            .where(EXTERNAL_ORDER_USER),
+          db
+            .select({ c: sql<number>`count(*)::int` })
+            .from(orders)
+            .where(and(eq(orders.status, 'paid'), EXTERNAL_ORDER_USER)),
           db
             .select({
               amount: sql<number>`coalesce(sum(refund_amount), 0)::numeric(12,2)::float8`,
               count: sql<number>`count(*)::int`,
             })
             .from(eduRefunds)
-            .where(eq(eduRefunds.status, 'completed')),
+            .where(and(eq(eduRefunds.status, 'completed'), notInternalUserSql(eduRefunds.userId))),
         ])
 
       const totalRevenueCents = toSafeMoneyInt(totalRow[0]?.total)
@@ -750,7 +778,7 @@ const statsRoutes: FastifyPluginAsync = async (server) => {
           value: sql<number>`coalesce(sum(${orders.amount}), 0)::bigint`,
         })
         .from(orders)
-        .where(and(eq(orders.status, 'paid'), gte(orders.createdAt, since30d)))
+        .where(and(eq(orders.status, 'paid'), gte(orders.createdAt, since30d), EXTERNAL_ORDER_USER))
         .groupBy(sql`to_char(${orders.createdAt}, 'YYYY-MM-DD')`)
         .orderBy(sql`to_char(${orders.createdAt}, 'YYYY-MM-DD')`)
 
@@ -791,40 +819,44 @@ const statsRoutes: FastifyPluginAsync = async (server) => {
       const [totalRow, todayRow, weekRow, monthRow, dauRow, mauRow, byRoleRows, growthRows] =
         await Promise.all([
           // totalUsers: users 表总数
-          db.select({ c: sql<number>`count(*)::int` }).from(users),
+          db
+            .select({ c: sql<number>`count(*)::int` })
+            .from(users)
+            .where(EXTERNAL_USER),
           // todayNew: 今日新增(users.createdAt >= todayStart)
           db
             .select({ c: sql<number>`count(*)::int` })
             .from(users)
-            .where(gte(users.createdAt, todayStart)),
+            .where(and(gte(users.createdAt, todayStart), EXTERNAL_USER)),
           // weekNew: 本周新增(users.createdAt >= weekStart)
           db
             .select({ c: sql<number>`count(*)::int` })
             .from(users)
-            .where(gte(users.createdAt, weekStart)),
+            .where(and(gte(users.createdAt, weekStart), EXTERNAL_USER)),
           // monthNew: 本月新增(users.createdAt >= monthStart)
           db
             .select({ c: sql<number>`count(*)::int` })
             .from(users)
-            .where(gte(users.createdAt, monthStart)),
+            .where(and(gte(users.createdAt, monthStart), EXTERNAL_USER)),
           // dau: 日活(visitLogs.userId 去重,排除 null,今日)
           db
             .select({
               c: sql<number>`count(distinct user_id) filter (where user_id is not null)::int`,
             })
             .from(visitLogs)
-            .where(gte(visitLogs.createdAt, todayStart)),
+            .where(and(gte(visitLogs.createdAt, todayStart), EXTERNAL_VISIT_USER)),
           // mau: 月活(visitLogs.userId 去重,排除 null,本月)
           db
             .select({
               c: sql<number>`count(distinct user_id) filter (where user_id is not null)::int`,
             })
             .from(visitLogs)
-            .where(gte(visitLogs.createdAt, monthStart)),
+            .where(and(gte(visitLogs.createdAt, monthStart), EXTERNAL_VISIT_USER)),
           // byRole: 按 users.roleId 分组计数(legacy 数值角色)
           db
             .select({ roleId: users.roleId, count: sql<number>`count(*)::int` })
             .from(users)
+            .where(EXTERNAL_USER)
             .groupBy(users.roleId),
           // growth: 按天分组,最近 30 天新增(users.createdAt 分组)
           db
@@ -833,7 +865,7 @@ const statsRoutes: FastifyPluginAsync = async (server) => {
               count: sql<number>`count(*)::int`,
             })
             .from(users)
-            .where(gte(users.createdAt, since30d))
+            .where(and(gte(users.createdAt, since30d), EXTERNAL_USER))
             .groupBy(sql`to_char(created_at, 'YYYY-MM-DD')`)
             .orderBy(sql`to_char(created_at, 'YYYY-MM-DD')`),
         ])
@@ -862,6 +894,8 @@ const statsRoutes: FastifyPluginAsync = async (server) => {
                 gte(users.createdAt, retention7dCohortStart),
                 lt(users.createdAt, retention7dCohortEnd),
                 gte(visitLogs.createdAt, todayStart),
+                EXTERNAL_USER,
+                EXTERNAL_VISIT_USER,
               ),
             ),
           db
@@ -871,6 +905,7 @@ const statsRoutes: FastifyPluginAsync = async (server) => {
               and(
                 gte(users.createdAt, retention7dCohortStart),
                 lt(users.createdAt, retention7dCohortEnd),
+                EXTERNAL_USER,
               ),
             ),
           db
@@ -882,6 +917,8 @@ const statsRoutes: FastifyPluginAsync = async (server) => {
                 gte(users.createdAt, retention30dCohortStart),
                 lt(users.createdAt, retention30dCohortEnd),
                 gte(visitLogs.createdAt, todayStart),
+                EXTERNAL_USER,
+                EXTERNAL_VISIT_USER,
               ),
             ),
           db
@@ -891,6 +928,7 @@ const statsRoutes: FastifyPluginAsync = async (server) => {
               and(
                 gte(users.createdAt, retention30dCohortStart),
                 lt(users.createdAt, retention30dCohortEnd),
+                EXTERNAL_USER,
               ),
             ),
         ])
@@ -1224,13 +1262,13 @@ const statsRoutes: FastifyPluginAsync = async (server) => {
         SELECT ${bucketExpr} AS bucket,
                count(*)::int AS pv,
                count(DISTINCT ${visitorCol})::int AS uv
-        FROM visit_logs WHERE ${dateCol} >= ${start}
+        FROM visit_logs WHERE ${dateCol} >= ${start} AND ${notInternalUserSql(sql`visit_logs.user_id`)}
         GROUP BY 1 ORDER BY 1
       `)) as Array<{ bucket: string; pv: number; uv: number }>
       const newUvRows = (await db.execute(sql`
         SELECT ${bucketExpr} AS bucket, count(*)::int AS uv FROM (
           SELECT ${visitorCol} AS vid, min(${dateCol}) AS fd
-          FROM visit_logs WHERE ${dateCol} >= ${start}
+          FROM visit_logs WHERE ${dateCol} >= ${start} AND ${notInternalUserSql(sql`visit_logs.user_id`)}
           GROUP BY 1
         ) t GROUP BY 1 ORDER BY 1
       `)) as Array<{ bucket: string; uv: number }>
@@ -1239,20 +1277,20 @@ const statsRoutes: FastifyPluginAsync = async (server) => {
         SELECT count(*)::int AS pv,
                count(DISTINCT ${visitorCol})::int AS uv,
                count(DISTINCT nullif(city, ''))::int AS cities
-        FROM visit_logs WHERE ${dateCol} >= ${start}
+        FROM visit_logs WHERE ${dateCol} >= ${start} AND ${notInternalUserSql(sql`visit_logs.user_id`)}
       `)) as Array<{ pv: number; uv: number; cities: number }>
       const sourceRows = (await db.execute(sql`
         SELECT coalesce(nullif(substring(referer from '//([^/]+)'), ''), '直接访问') AS source,
                count(*)::int AS pv,
                count(DISTINCT ${visitorCol})::int AS uv
-        FROM visit_logs WHERE ${dateCol} >= ${start}
+        FROM visit_logs WHERE ${dateCol} >= ${start} AND ${notInternalUserSql(sql`visit_logs.user_id`)}
         GROUP BY 1 ORDER BY pv DESC LIMIT 8
       `)) as Array<{ source: string; pv: number; uv: number }>
       const pageRows = (await db.execute(sql`
         SELECT coalesce(nullif(url, ''), '/') AS path,
                count(*)::int AS pv,
                count(DISTINCT ${visitorCol})::int AS uv
-        FROM visit_logs WHERE ${dateCol} >= ${start}
+        FROM visit_logs WHERE ${dateCol} >= ${start} AND ${notInternalUserSql(sql`visit_logs.user_id`)}
         GROUP BY 1 ORDER BY pv DESC LIMIT 8
       `)) as Array<{ path: string; pv: number; uv: number }>
       const total = totalRows[0] ?? { pv: 0, uv: 0, cities: 0 }

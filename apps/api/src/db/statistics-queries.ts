@@ -25,6 +25,7 @@ import {
 } from '@ihui/database'
 // 个人口径统计要按用户聚合学习记录(与上面的平台级统计同文件,不另开一个查询模块造第二把尺子)
 import { lessonRecords } from '@ihui/database'
+import { notInternalUserSql } from '../services/external-business-scope.js'
 
 // =============================================================================
 // 聚合统计查询
@@ -37,7 +38,7 @@ import { lessonRecords } from '@ihui/database'
  *  - 已发布课程 = `lessons.isPublished = true` 且 `lessons.status = 1`(上架)：
  *    课程数/浏览量等课程指标同口径,未发布/下架课程不计入。
  */
-const businessUserWhere = eq(users.isSystemAdmin, false)
+const businessUserWhere = notInternalUserSql(users.id)
 const publishedLessonWhere = and(eq(lessons.isPublished, true), eq(lessons.status, 1))
 
 interface LearnStatistics {

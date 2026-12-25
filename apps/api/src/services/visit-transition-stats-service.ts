@@ -23,6 +23,7 @@ import { finiteNumberOrZero } from '@ihui/shared/utils/number-guard'
 import { sql } from 'drizzle-orm'
 import { dbRead } from '../db/index.js'
 import { visitLogs } from '@ihui/database'
+import { notInternalUserSql } from './external-business-scope.js'
 
 /** 流转窗口:与大屏其它腿同一档(24h)。 */
 export const VISIT_TRANSITION_WINDOW_HOURS = 24
@@ -73,11 +74,10 @@ function orderedPages(hours: number) {
     })
     .from(visitLogs)
     .where(
-      sql`${visitLogs.createdAt} >= now() - make_interval(hours => ${hours}) and ${visitLogs.sessionId} is not null and ${visitLogs.url} is not null`,
+      sql`${visitLogs.createdAt} >= now() - make_interval(hours => ${hours}) and ${visitLogs.sessionId} is not null and ${visitLogs.url} is not null and ${notInternalUserSql(visitLogs.userId)}`,
     )
     .as('ordered_pages')
 }
-
 
 /** SQL 侧回来的一行页对(主机名/路径原样)。 */
 interface TransitionPairRow {

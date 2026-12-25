@@ -10,6 +10,7 @@ import { analyticsEvents } from '@ihui/database'
 import { eq, and, gte, lte, desc, sql, isNotNull, type SQL } from 'drizzle-orm'
 import { success, error, emptyToUndefined } from '../utils/response.js'
 import { createAnalyticsEvent } from '../db/analytics-queries.js'
+import { notInternalUserSql } from '../services/external-business-scope.js'
 
 // =============================================================================
 // 行为埋点事件模块(2026-08-10 立)
@@ -290,10 +291,10 @@ export const adminAnalyticsRoutes: FastifyPluginAsync = async (server) => {
         return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
       }
       const { startTime, endTime } = parsed.data
-      const conds: SQL[] = []
+      const conds: SQL[] = [notInternalUserSql(analyticsEvents.userId)]
       if (startTime) conds.push(gte(analyticsEvents.createdAt, new Date(`${startTime}T00:00:00`)))
       if (endTime) conds.push(lte(analyticsEvents.createdAt, new Date(`${endTime}T23:59:59`)))
-      const where = conds.length > 0 ? and(...conds) : undefined
+      const where = and(...conds)
 
       const [row] = await db
         .select({
@@ -310,7 +311,12 @@ export const adminAnalyticsRoutes: FastifyPluginAsync = async (server) => {
       const [todayRow] = await db
         .select({ todayEvents: sql<number>`count(*)::int` })
         .from(analyticsEvents)
-        .where(gte(analyticsEvents.createdAt, todayStart))
+        .where(
+          and(
+            gte(analyticsEvents.createdAt, todayStart),
+            notInternalUserSql(analyticsEvents.userId),
+          ),
+        )
 
       // 最近事件类型分布
       const byEvent = await db
@@ -351,10 +357,10 @@ export const adminAnalyticsRoutes: FastifyPluginAsync = async (server) => {
         return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
       }
       const { startTime, endTime } = parsed.data
-      const conds: SQL[] = []
+      const conds: SQL[] = [notInternalUserSql(analyticsEvents.userId)]
       if (startTime) conds.push(gte(analyticsEvents.createdAt, new Date(`${startTime}T00:00:00`)))
       if (endTime) conds.push(lte(analyticsEvents.createdAt, new Date(`${endTime}T23:59:59`)))
-      const where = conds.length > 0 ? and(...conds) : undefined
+      const where = and(...conds)
 
       const list = await db
         .select({
@@ -391,6 +397,7 @@ export const adminAnalyticsRoutes: FastifyPluginAsync = async (server) => {
       const conds: SQL[] = [
         eq(analyticsEvents.event, 'page_view'),
         isNotNull(sql`${analyticsEvents.properties}->>'path'`),
+        notInternalUserSql(analyticsEvents.userId),
       ]
       if (startTime) conds.push(gte(analyticsEvents.createdAt, new Date(`${startTime}T00:00:00`)))
       if (endTime) conds.push(lte(analyticsEvents.createdAt, new Date(`${endTime}T23:59:59`)))
@@ -428,10 +435,10 @@ export const adminAnalyticsRoutes: FastifyPluginAsync = async (server) => {
         return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
       }
       const { startTime, endTime } = parsed.data
-      const conds: SQL[] = []
+      const conds: SQL[] = [notInternalUserSql(analyticsEvents.userId)]
       if (startTime) conds.push(gte(analyticsEvents.createdAt, new Date(`${startTime}T00:00:00`)))
       if (endTime) conds.push(lte(analyticsEvents.createdAt, new Date(`${endTime}T23:59:59`)))
-      const where = conds.length > 0 ? and(...conds) : undefined
+      const where = and(...conds)
 
       const list = await db
         .select({

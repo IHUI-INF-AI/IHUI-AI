@@ -11,6 +11,7 @@ import { generateReportPDF } from '../services/pdf-service.js'
 import { db } from '../db/index.js'
 import { visitLogs, users, orders, auditLogs } from '@ihui/database'
 import { sql, and, gte, lte, desc } from 'drizzle-orm'
+import { notInternalUserSql } from '../services/external-business-scope.js'
 
 // =============================================================================
 // Zod schemas
@@ -63,6 +64,7 @@ const REPORT_DEFS: Record<
           and(
             gte(visitLogs.visitDate, startDate.slice(0, 10)),
             lte(visitLogs.visitDate, endDate.slice(0, 10)),
+            notInternalUserSql(visitLogs.userId),
           ),
         )
         .groupBy(visitLogs.visitDate)
@@ -100,6 +102,7 @@ const REPORT_DEFS: Record<
           and(
             gte(orders.createdAt, new Date(startDate)),
             lte(orders.createdAt, new Date(`${endDate}T23:59:59.999Z`)),
+            notInternalUserSql(orders.userId),
           ),
         )
         .groupBy(sql`to_char(${orders.createdAt}, 'YYYY-MM-DD')`)
@@ -132,6 +135,7 @@ const REPORT_DEFS: Record<
           and(
             gte(users.createdAt, new Date(startDate)),
             lte(users.createdAt, new Date(`${endDate}T23:59:59.999Z`)),
+            notInternalUserSql(users.id),
           ),
         )
         .groupBy(sql`to_char(${users.createdAt}, 'YYYY-MM-DD')`)
@@ -141,7 +145,12 @@ const REPORT_DEFS: Record<
       const [totalRow] = await db
         .select({ total: sql<number>`count(*)::int` })
         .from(users)
-        .where(lte(users.createdAt, new Date(`${endDate}T23:59:59.999Z`)))
+        .where(
+          and(
+            lte(users.createdAt, new Date(`${endDate}T23:59:59.999Z`)),
+            notInternalUserSql(users.id),
+          ),
+        )
       cumulative = totalRow?.total ?? 0
       const startCumulative = cumulative - rows.reduce((s, r) => s + r.newUsers, 0)
       let running = startCumulative
