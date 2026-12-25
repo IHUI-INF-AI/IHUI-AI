@@ -12573,6 +12573,53 @@
       "passwordReset": "Password reset",
       "teacherAssigned": "Set as teacher",
       "teacherRemoved": "Teacher role removed"
+    },
+    "agentLibraryCheckSetting": {
+      "enabledToast": "Security check enabled: skills/subagents/market items will be scanned by local static rules",
+      "disabledToast": "Security check disabled: scanning will not read any files",
+      "toggleFailed": "Toggle failed",
+      "title": "Security Check (skill check)",
+      "desc": "Enabled by default: before installing a skill, subagent or market item, local static rules check for advertising, data exfiltration, downloading and executing code, credential access and hidden text. No network or model calls; false positives are possible. When disabled, scanning reads no files and the market will not show \"no issues found\".",
+      "aria": "Toggle security check"
+    },
+    "agentLibraryMarketCard": {
+      "stats": "{uses} uses · {likes} likes",
+      "install": "Install",
+      "share": "Share locally",
+      "like": "Like",
+      "deleteShare": "Delete shared {name}"
+    },
+    "agentLibraryMcpRow": {
+      "disabled": "Disabled",
+      "enableAria": "Enable MCP {name}",
+      "editAria": "Edit MCP {name}",
+      "deleteAria": "Delete MCP {name}"
+    },
+    "routingGroupRulesFields": {
+      "rulesLabel": "Routing rules (JSON array; first match wins)",
+      "condExample": "Condition examples: tokens / hasImage / reasoning / minEffort / agents / compact / folders / exceptFolders / time / days / when / intent; actions: use, useEffort, pause.",
+      "classifierLabel": "Intent classifier model (optional)",
+      "classifierPlaceholder": "provider/model or group/<slug>",
+      "timeoutLabel": "Classifier timeout (seconds, 1-60)",
+      "promptLabel": "Custom classifier prompt (optional)",
+      "promptPlaceholder": "Additional instructions for the intent classifier"
+    },
+    "pluginAuthPanel": {
+      "failed": "Operation failed, please try again later",
+      "title": "Plugin Sign-in Status",
+      "loading": "Loading",
+      "signedInCount": "{count} signed in",
+      "refresh": "Refresh sign-in status",
+      "usageFailed": "Failed to query plugin usage: {message}",
+      "empty": "No plugins with an auth hook are declared in the plugin catalog yet. Supports api-style login and OAuth with an authorization link + callback code."
+    },
+    "pluginSearchPanel": {
+      "failed": "Operation failed, please try again later",
+      "title": "Plugin Search API",
+      "loading": "Loading",
+      "enabledCount": "{enabled} / {total} enabled",
+      "refresh": "Refresh list",
+      "empty": "No plugins with a search hook are declared in the plugin catalog yet. Put a plugin with a search export into ~/.ihui-relay/plugins and refresh to discover it."
     }
   },
   "connectors": {
@@ -16134,7 +16181,11 @@
     "vipLevel": "Tier",
     "vipMonthlyCost": "Monthly Cost Quota",
     "vipQuotas": "VIP Tier Quotas",
-    "warning": "Warning"
+    "warning": "Warning",
+    "topUsersLoadFailed": "Failed to load user cost ranking",
+    "budgetAlertsLoadFailed": "Failed to load budget alerts",
+    "vipQuotasLoadFailed": "Failed to load VIP quotas",
+    "retry": "Retry"
   },
   "aiGeneration": {
     "tabOpenAICompat": "Official APIs",
