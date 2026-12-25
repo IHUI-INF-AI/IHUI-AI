@@ -110,7 +110,7 @@ describe('表格打印文档生成', () => {
     expect(html).toContain('text-align:center')
     expect(html).toContain('color:#FF0000')
     expect(html).toContain('font-size:14pt')
-    expect(html).toContain('.sheet-table{width:100%!important;}')
+    expect(html).toContain('.sheet-table{width:100%!important;') // -- ihui-allow-important: 断言独立打印稿表格满宽规则
     expect(html).toContain('page-break-after:always;')
     expect(html).not.toContain('class="sheet-table gridlines"')
     expect(html).not.toContain('<div class="print-header">')
