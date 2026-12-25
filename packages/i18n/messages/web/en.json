@@ -4041,7 +4041,15 @@
           "registeredAt": "Registered: {date}",
           "signupCourses": "Enrolled Courses",
           "statusActive": "Active",
-          "statusDisabled": "Disabled"
+          "statusDisabled": "Disabled",
+          "exportSuccess": "Exported",
+          "exportFailed": "Export failed: {message}",
+          "retry": "Retry",
+          "exporting": "Exporting...",
+          "exportReport": "Export Report",
+          "exportPdf": "Export PDF",
+          "exportExcel": "Export Excel",
+          "exportJson": "Export JSON"
         },
         "edit": "Edit",
         "editTitle": "Edit Student",
@@ -12391,6 +12399,55 @@
       "deleteSuccess": "Deleted",
       "titleRequired": "Please enter the article title",
       "deleteConfirm": "Delete this article?"
+    },
+    "usageDetailSheet": {
+      "title": "Call Log",
+      "subtitle": "Call usage and details over the last 7 days",
+      "loadFailed": "Failed to load: {message}",
+      "unknownError": "Unknown error",
+      "calls": "{count} calls",
+      "tokens": "Tokens {count}",
+      "failRate": "Failure rate {rate}",
+      "empty": "No call details yet"
+    },
+    "genUiPreview": {
+      "sourceFallback": "Code fallback",
+      "sourceConfig": "Config store (production)",
+      "sourceDraft": "Config store (draft)",
+      "back": "Back to Admin",
+      "specLabel": "spec: ",
+      "unspecified": "(not specified)",
+      "sourcePrefix": "Source: ",
+      "loadingShort": "Loading…",
+      "errors": "{count} read/validation errors",
+      "missingPrefix": "Missing",
+      "missingSuffix": "parameter",
+      "loadingSpec": "Loading spec…"
+    },
+    "remoteAccessPanel": {
+      "updated": "Remote terminal permission updated",
+      "title": "Remote Terminal Permission",
+      "desc": "This is a real shell on the production server: off by default. Once granted, the account can use the Remote Terminal page, and every session is audited.",
+      "loading": "Loading granted list",
+      "empty": "No users on this page",
+      "adminAlways": "Always available for admins",
+      "enabled": "Enabled",
+      "disabled": "Disabled"
+    },
+    "crewSessionLog": {
+      "sessionStart": "Session started ({sessionId})",
+      "planning": "Planning: generating task plan...",
+      "planGenerated": "Plan generated with {count} tasks",
+      "taskStart": "[Task {index}] {role} started",
+      "taskComplete": "[Task {index}] {role} completed",
+      "taskError": "[Task {index}] {role} failed: {content}",
+      "toolCallEmpty": "[Task {index}] 🔧 Calling tool",
+      "toolCall": "[Task {index}] 🔧 Calling tool {name}({args})",
+      "toolResultEmpty": "[Task {index}] ✅ Tool result",
+      "toolResult": "[Task {index}] {status} {name} ({duration}ms): {output}",
+      "failed": "Failed",
+      "complete": "✅ Session completed",
+      "error": "❌ Execution failed: {content}"
     }
   },
   "connectors": {
@@ -22940,7 +22997,12 @@
       "refreshRemoved": "Removed",
       "refreshChanged": "Changed",
       "refreshUnchanged": "Unchanged",
-      "refreshNoChange": "No new changes"
+      "refreshNoChange": "No new changes",
+      "statusLoadFailed": "Failed to load status",
+      "failureSamplesLoadFailed": "Failed to load failure samples",
+      "lessonsLoadFailed": "Failed to load lessons",
+      "historyLoadFailed": "Failed to load history",
+      "retry": "Retry"
     },
     "orch": {
       "dashboard": "Dashboard",

@@ -5,6 +5,8 @@
 import type { ParsedSseEvent, StreamLogEntry } from './types'
 import type { CrewStreamEvent } from '@ihui/api-client'
 
+type TFn = (key: string, values?: Record<string, string | number>) => string
+
 /** 状态徽章样式 */
 export function statusBadgeClass(status: string): string {
   switch (status) {
@@ -24,39 +26,39 @@ export function statusBadgeClass(status: string): string {
 }
 
 /** 把 StreamEvent 转为日志文本 */
-function eventToLogText(evt: CrewStreamEvent): string {
+function eventToLogText(evt: CrewStreamEvent, t: TFn): string {
   switch (evt.type) {
     case 'start':
-      return `会话启动 (${evt.sessionId ?? ''})`
+      return t('sessionStart', { sessionId: evt.sessionId ?? '' })
     case 'planning':
-      return '规划阶段:正在生成任务计划...'
+      return t('planning')
     case 'plan':
-      return `计划已生成,共 ${evt.tasks?.length ?? 0} 个任务`
+      return t('planGenerated', { count: evt.tasks?.length ?? 0 })
     case 'task_start':
-      return `[任务 ${evt.taskIndex}] ${evt.role} 开始执行`
+      return t('taskStart', { index: evt.taskIndex, role: evt.role })
     case 'task_complete':
-      return `[任务 ${evt.taskIndex}] ${evt.role} 完成`
+      return t('taskComplete', { index: evt.taskIndex, role: evt.role })
     case 'task_error':
-      return `[任务 ${evt.taskIndex}] ${evt.role} 出错: ${evt.content ?? ''}`
+      return t('taskError', { index: evt.taskIndex, role: evt.role, content: evt.content ?? '' })
     case 'tool_call': {
       const tc = evt.toolCall
-      if (!tc) return `[任务 ${evt.taskIndex}] 🔧 调用工具`
+      if (!tc) return t('toolCallEmpty', { index: evt.taskIndex })
       const argsStr = Object.keys(tc.args).length > 0 ? JSON.stringify(tc.args) : '{}'
-      return `[任务 ${evt.taskIndex}] 🔧 调用工具 ${tc.name}(${argsStr})`
+      return t('toolCall', { index: evt.taskIndex, name: tc.name, args: argsStr })
     }
     case 'tool_result': {
       const tr = evt.toolResult
-      if (!tr) return `[任务 ${evt.taskIndex}] ✅ 工具结果`
+      if (!tr) return t('toolResultEmpty', { index: evt.taskIndex })
       const status = tr.success ? '✅' : '❌'
       const outStr = tr.success
         ? (typeof tr.output === 'string' ? tr.output : JSON.stringify(tr.output)).slice(0, 200)
-        : (tr.error ?? '失败')
-      return `[任务 ${evt.taskIndex}] ${status} ${tr.name} (${tr.durationMs}ms): ${outStr}`
+        : (tr.error ?? t('failed'))
+      return t('toolResult', { index: evt.taskIndex, status, name: tr.name, duration: tr.durationMs, output: outStr })
     }
     case 'complete':
-      return '✅ 会话执行完成'
+      return t('complete')
     case 'error':
-      return `❌ 执行失败: ${evt.content ?? ''}`
+      return t('error', { content: evt.content ?? '' })
     default:
       return evt.content ?? JSON.stringify(evt)
   }
@@ -92,10 +94,10 @@ export function parseSseChunk(buffer: string): { events: ParsedSseEvent[]; rest:
 }
 
 /** 把 ParsedSseEvent 转成 StreamLogEntry */
-export function sseToLogEntry(parsed: ParsedSseEvent): StreamLogEntry | null {
+export function sseToLogEntry(parsed: ParsedSseEvent, t: TFn): StreamLogEntry | null {
   try {
     const evt = JSON.parse(parsed.data) as CrewStreamEvent
-    return { type: evt.type, text: eventToLogText(evt), ts: Date.now() }
+    return { type: evt.type, text: eventToLogText(evt, t), ts: Date.now() }
   } catch {
     return null
   }

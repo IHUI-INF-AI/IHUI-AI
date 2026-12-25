@@ -4071,7 +4071,15 @@
           "registeredAt": "：{date}",
           "signupCourses": "コース",
           "statusActive": "アクティブ",
-          "statusDisabled": "無効"
+          "statusDisabled": "無効",
+          "exportSuccess": "エクスポートしました",
+          "exportFailed": "エクスポートに失敗しました: {message}",
+          "retry": "再試行",
+          "exporting": "エクスポート中...",
+          "exportReport": "レポートをエクスポート",
+          "exportPdf": "PDF をエクスポート",
+          "exportExcel": "Excel をエクスポート",
+          "exportJson": "JSON をエクスポート"
         },
         "edit": "編集",
         "editTitle": "受講者を編集",
@@ -12421,6 +12429,55 @@
       "deleteSuccess": "削除しました",
       "titleRequired": "記事タイトルを入力してください",
       "deleteConfirm": "この記事を削除しますか?"
+    },
+    "usageDetailSheet": {
+      "title": "呼び出しログ",
+      "subtitle": "直近 7 日間の呼び出し用量と明細",
+      "loadFailed": "読み込みに失敗しました: {message}",
+      "unknownError": "不明なエラー",
+      "calls": "呼び出し {count} 回",
+      "tokens": "Tokens {count}",
+      "failRate": "失敗率 {rate}",
+      "empty": "呼び出し明細はまだありません"
+    },
+    "genUiPreview": {
+      "sourceFallback": "コード fallback",
+      "sourceConfig": "設定ストア（本番）",
+      "sourceDraft": "設定ストア（下書き）",
+      "back": "管理画面に戻る",
+      "specLabel": "spec：",
+      "unspecified": "（未指定）",
+      "sourcePrefix": "ソース：",
+      "loadingShort": "読み込み中…",
+      "errors": "読み込み/検証エラー {count} 件",
+      "missingPrefix": "不足",
+      "missingSuffix": "パラメータ",
+      "loadingSpec": "spec を読み込み中…"
+    },
+    "remoteAccessPanel": {
+      "updated": "リモートターミナル権限を更新しました",
+      "title": "リモートターミナル権限",
+      "desc": "本番サーバー上の実際の shell です。既定ではすべて無効で、有効にするとそのアカウントは「リモートターミナル」ページを利用でき、各セッションは監査されます。",
+      "loading": "許可リストを読み込み中",
+      "empty": "このページにユーザーはいません",
+      "adminAlways": "管理者は常に利用可能",
+      "enabled": "有効",
+      "disabled": "無効"
+    },
+    "crewSessionLog": {
+      "sessionStart": "セッション開始 ({sessionId})",
+      "planning": "計画段階:タスク計画を生成中...",
+      "planGenerated": "計画を生成しました（全 {count} タスク）",
+      "taskStart": "[タスク {index}] {role} が実行を開始",
+      "taskComplete": "[タスク {index}] {role} が完了",
+      "taskError": "[タスク {index}] {role} でエラー: {content}",
+      "toolCallEmpty": "[タスク {index}] 🔧 ツールを呼び出し",
+      "toolCall": "[タスク {index}] 🔧 ツールを呼び出し {name}({args})",
+      "toolResultEmpty": "[タスク {index}] ✅ ツール結果",
+      "toolResult": "[タスク {index}] {status} {name} ({duration}ms): {output}",
+      "failed": "失敗",
+      "complete": "✅ セッション完了",
+      "error": "❌ 実行失敗: {content}"
     }
   },
   "connectors": {
@@ -22974,7 +23031,12 @@
       "refreshRemoved": "削除",
       "refreshChanged": "変更",
       "refreshUnchanged": "不変",
-      "refreshNoChange": "新しい変更はありません"
+      "refreshNoChange": "新しい変更はありません",
+      "statusLoadFailed": "状態の読み込みに失敗しました",
+      "failureSamplesLoadFailed": "失敗サンプルの読み込みに失敗しました",
+      "lessonsLoadFailed": "教訓の読み込みに失敗しました",
+      "historyLoadFailed": "履歴の読み込みに失敗しました",
+      "retry": "再試行"
     },
     "orch": {
       "dashboard": "ダッシュボード",

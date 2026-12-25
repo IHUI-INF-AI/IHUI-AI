@@ -386,10 +386,10 @@ export default function MetaLearnerPage() {
           <LoadingRow label={tc('loading')} />
         ) : statusQuery.isError ? (
           <ErrorState
-            message="状态加载失败"
+            message={t('statusLoadFailed')}
             hint={toUserFriendlyMessage(statusQuery.error)}
             onRetry={() => void statusQuery.refetch()}
-            retryLabel="重试"
+            retryLabel={t('retry')}
             dense
           />
         ) : status ? (
@@ -457,10 +457,10 @@ export default function MetaLearnerPage() {
           <LoadingRow label={tc('loading')} />
         ) : failuresQuery.isError ? (
           <ErrorState
-            message="失败样本加载失败"
+            message={t('failureSamplesLoadFailed')}
             hint={toUserFriendlyMessage(failuresQuery.error)}
             onRetry={() => void failuresQuery.refetch()}
-            retryLabel="重试"
+            retryLabel={t('retry')}
             dense
           />
         ) : (
@@ -555,10 +555,10 @@ export default function MetaLearnerPage() {
         ) : lessonsQuery.isError ? (
           <div className="space-y-2">
             <ErrorState
-              message="经验教训加载失败"
+              message={t('lessonsLoadFailed')}
               hint={toUserFriendlyMessage(lessonsQuery.error)}
               onRetry={() => void lessonsQuery.refetch()}
-              retryLabel="重试"
+              retryLabel={t('retry')}
               dense
             />
             <AiDiagnosisCard
@@ -635,10 +635,10 @@ export default function MetaLearnerPage() {
         ) : historyQuery.isError ? (
           <div className="space-y-2">
             <ErrorState
-              message="历史记录加载失败"
+              message={t('historyLoadFailed')}
               hint={toUserFriendlyMessage(historyQuery.error)}
               onRetry={() => void historyQuery.refetch()}
-              retryLabel="重试"
+              retryLabel={t('retry')}
               dense
             />
             <AiDiagnosisCard

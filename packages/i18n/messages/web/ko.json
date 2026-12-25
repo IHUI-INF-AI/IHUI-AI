@@ -4071,7 +4071,15 @@
           "registeredAt": "가입: {date}",
           "signupCourses": "수강 강좌",
           "statusActive": "정상",
-          "statusDisabled": "비활성화"
+          "statusDisabled": "비활성화",
+          "exportSuccess": "내보내기 완료",
+          "exportFailed": "내보내기 실패: {message}",
+          "retry": "다시 시도",
+          "exporting": "내보내는 중...",
+          "exportReport": "보고서 내보내기",
+          "exportPdf": "PDF 내보내기",
+          "exportExcel": "Excel 내보내기",
+          "exportJson": "JSON 내보내기"
         },
         "edit": "편집",
         "editTitle": "수강생 편집",
@@ -12421,6 +12429,55 @@
       "deleteSuccess": "삭제 완료",
       "titleRequired": "게시글 제목을 입력하세요",
       "deleteConfirm": "이 게시글을 삭제할까요?"
+    },
+    "usageDetailSheet": {
+      "title": "호출 로그",
+      "subtitle": "최근 7일 호출 사용량 및 상세",
+      "loadFailed": "불러오지 못했습니다: {message}",
+      "unknownError": "알 수 없는 오류",
+      "calls": "호출 {count}회",
+      "tokens": "Tokens {count}",
+      "failRate": "실패율 {rate}",
+      "empty": "아직 호출 상세가 없습니다"
+    },
+    "genUiPreview": {
+      "sourceFallback": "코드 fallback",
+      "sourceConfig": "설정 저장소(운영)",
+      "sourceDraft": "설정 저장소(초안)",
+      "back": "관리자로 돌아가기",
+      "specLabel": "spec: ",
+      "unspecified": "(지정되지 않음)",
+      "sourcePrefix": "출처: ",
+      "loadingShort": "불러오는 중…",
+      "errors": "읽기/검증 오류 {count}건",
+      "missingPrefix": "누락",
+      "missingSuffix": "파라미터",
+      "loadingSpec": "spec을 불러오는 중…"
+    },
+    "remoteAccessPanel": {
+      "updated": "원격 터미널 권한이 업데이트되었습니다",
+      "title": "원격 터미널 권한",
+      "desc": "운영 서버의 실제 shell입니다. 기본적으로 모두 꺼져 있으며, 허용된 계정은 원격 터미널 페이지를 사용할 수 있고 모든 세션은 감사 기록됩니다.",
+      "loading": "허용 목록을 불러오는 중",
+      "empty": "이 페이지에는 사용자가 없습니다",
+      "adminAlways": "관리자는 항상 사용 가능",
+      "enabled": "허용됨",
+      "disabled": "미허용"
+    },
+    "crewSessionLog": {
+      "sessionStart": "세션 시작 ({sessionId})",
+      "planning": "계획 단계: 작업 계획 생성 중...",
+      "planGenerated": "계획 생성됨, 총 {count}개 작업",
+      "taskStart": "[작업 {index}] {role} 실행 시작",
+      "taskComplete": "[작업 {index}] {role} 완료",
+      "taskError": "[작업 {index}] {role} 오류: {content}",
+      "toolCallEmpty": "[작업 {index}] 🔧 도구 호출",
+      "toolCall": "[작업 {index}] 🔧 도구 호출 {name}({args})",
+      "toolResultEmpty": "[작업 {index}] ✅ 도구 결과",
+      "toolResult": "[작업 {index}] {status} {name} ({duration}ms): {output}",
+      "failed": "실패",
+      "complete": "✅ 세션 완료",
+      "error": "❌ 실행 실패: {content}"
     }
   },
   "connectors": {
@@ -22974,7 +23031,12 @@
       "refreshRemoved": "제거됨",
       "refreshChanged": "변경됨",
       "refreshUnchanged": "변경 없음",
-      "refreshNoChange": "변경된 항목 없음"
+      "refreshNoChange": "변경된 항목 없음",
+      "statusLoadFailed": "상태를 불러오지 못했습니다",
+      "failureSamplesLoadFailed": "실패 샘플을 불러오지 못했습니다",
+      "lessonsLoadFailed": "교훈을 불러오지 못했습니다",
+      "historyLoadFailed": "기록을 불러오지 못했습니다",
+      "retry": "다시 시도"
     },
     "orch": {
       "dashboard": "대시보드",

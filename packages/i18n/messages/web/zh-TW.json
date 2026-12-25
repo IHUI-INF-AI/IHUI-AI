@@ -4342,7 +4342,15 @@
           "registeredAt": "注冊：{date}",
           "signupCourses": "報名課程",
           "statusActive": "正常",
-          "statusDisabled": "禁用"
+          "statusDisabled": "禁用",
+          "exportSuccess": "匯出成功",
+          "exportFailed": "匯出失敗: {message}",
+          "retry": "重試",
+          "exporting": "匯出中...",
+          "exportReport": "匯出報告",
+          "exportPdf": "匯出 PDF",
+          "exportExcel": "匯出 Excel",
+          "exportJson": "匯出 JSON"
         },
         "edit": "編輯",
         "editTitle": "編輯學員",
@@ -12391,6 +12399,55 @@
       "deleteSuccess": "刪除成功",
       "titleRequired": "請輸入文章標題",
       "deleteConfirm": "確認刪除該文章?"
+    },
+    "usageDetailSheet": {
+      "title": "呼叫日誌",
+      "subtitle": "近 7 天呼叫用量與明細",
+      "loadFailed": "載入失敗: {message}",
+      "unknownError": "未知錯誤",
+      "calls": "呼叫 {count} 次",
+      "tokens": "Tokens {count}",
+      "failRate": "失敗率 {rate}",
+      "empty": "暫無呼叫明細"
+    },
+    "genUiPreview": {
+      "sourceFallback": "程式碼 fallback",
+      "sourceConfig": "設定庫（正式）",
+      "sourceDraft": "設定庫（草稿）",
+      "back": "返回管理台",
+      "specLabel": "spec：",
+      "unspecified": "（未指定）",
+      "sourcePrefix": "來源：",
+      "loadingShort": "讀取中…",
+      "errors": "讀取/驗證錯誤 {count} 條",
+      "missingPrefix": "缺少",
+      "missingSuffix": "參數",
+      "loadingSpec": "正在讀取 spec…"
+    },
+    "remoteAccessPanel": {
+      "updated": "遠端終端權限已更新",
+      "title": "遠端終端權限",
+      "desc": "這是正式伺服器上的一條真 shell:預設全關,開通後該帳號可用「遠端終端」頁,每次工作階段都留審計",
+      "loading": "正在讀取開通清單",
+      "empty": "本頁暫無使用者",
+      "adminAlways": "管理員恆可用",
+      "enabled": "已開通",
+      "disabled": "未開通"
+    },
+    "crewSessionLog": {
+      "sessionStart": "工作階段啟動 ({sessionId})",
+      "planning": "規劃階段:正在產生任務計畫...",
+      "planGenerated": "計畫已產生,共 {count} 個任務",
+      "taskStart": "[任務 {index}] {role} 開始執行",
+      "taskComplete": "[任務 {index}] {role} 完成",
+      "taskError": "[任務 {index}] {role} 出錯: {content}",
+      "toolCallEmpty": "[任務 {index}] 🔧 呼叫工具",
+      "toolCall": "[任務 {index}] 🔧 呼叫工具 {name}({args})",
+      "toolResultEmpty": "[任務 {index}] ✅ 工具結果",
+      "toolResult": "[任務 {index}] {status} {name} ({duration}ms): {output}",
+      "failed": "失敗",
+      "complete": "✅ 工作階段執行完成",
+      "error": "❌ 執行失敗: {content}"
     }
   },
   "connectors": {
@@ -22955,7 +23012,12 @@
       "refreshRemoved": "移除",
       "refreshChanged": "修改",
       "refreshUnchanged": "未變",
-      "refreshNoChange": "無新變更"
+      "refreshNoChange": "無新變更",
+      "statusLoadFailed": "狀態載入失敗",
+      "failureSamplesLoadFailed": "失敗樣本載入失敗",
+      "lessonsLoadFailed": "經驗教訓載入失敗",
+      "historyLoadFailed": "歷史記錄載入失敗",
+      "retry": "重試"
     },
     "orch": {
       "dashboard": "儀表盤",
