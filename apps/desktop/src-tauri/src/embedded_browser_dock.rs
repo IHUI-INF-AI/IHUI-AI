@@ -3432,8 +3432,9 @@ fn rewrite_css_media_parens(
 }
 
 /// 原生侧版本门控 CSS 清洗：只改写 `@media` 与 `@import` 前导中的受限媒体特性，
-/// 其余规则逐字保留；跨域样式表由 CDP Fetch 响应拦截走同一函数，保证页面脚本
-/// 无法通过不可读 CSSOM 绕开。
+/// 其余规则逐字保留；仅用于 CSSOM 不可读的跨域/不透明源样式表。同源样式表跳过
+/// 原生响应改写，交由页面注入脚本在 CSSOM 层清洗并保留原查询串，避免可读 CSSOM
+/// 暴露人工恒假表达式。
 fn rewrite_css_gated_media_rules(text: &str, gate: ContainerApiVersionGate) -> String {
     if !gate.any() {
         return text.to_string();
@@ -4901,6 +4902,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
           configurable: true,
           enumerable: desc.enumerable,
           get: __ihuiMarkNative(function () {
+            try { if (!mediaOriginals.has(this)) sanitizeMediaList(this); } catch (e) {}
             return mediaOriginals.has(this) ? mediaOriginals.get(this) : rawMediaGet.call(this);
           }, 'get mediaText'),
           set: __ihuiMarkNative(function (value) {
@@ -4929,9 +4931,81 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     if (window.MediaList && MediaList.prototype && typeof MediaList.prototype.deleteMedium === 'function') {
       const origDeleteMedium = MediaList.prototype.deleteMedium;
       MediaList.prototype.deleteMedium = __ihuiMarkNative(function (medium) {
-        mediaOriginals.delete(this);
-        return origDeleteMedium.call(this, rewriteMediaText(String(medium)));
+        const raw = String(medium);
+        let kept = null;
+        if (mediaOriginals.has(this)) {
+          const parts = splitMediaListText(mediaOriginals.get(this));
+          let removed = false;
+          const next = [];
+          for (let i = 0; i < parts.length; i++) {
+            if (!removed && (parts[i] === raw.trim() || rewriteMediaText(parts[i]) === rewriteMediaText(raw.trim()))) { removed = true; continue; }
+            next.push(parts[i]);
+          }
+          kept = next.length ? next.join(', ') : '';
+        }
+        const out = origDeleteMedium.call(this, rewriteMediaText(raw));
+        if (kept !== null) {
+          if (kept) mediaOriginals.set(this, kept);
+          else mediaOriginals.delete(this);
+        }
+        return out;
       }, 'deleteMedium');
+    }
+    const splitMediaListText = function (text) {
+      const src = String(text == null ? '' : text);
+      const parts = [];
+      let start = 0;
+      let depth = 0;
+      let i = 0;
+      while (i < src.length) {
+        const ch = src[i];
+        if (ch === '/' && src[i + 1] === '*') {
+          const end = src.indexOf('*/', i + 2);
+          if (end < 0) break;
+          i = end + 2;
+          continue;
+        }
+        if (ch === '"' || ch === "'") {
+          const quote = ch;
+          i++;
+          while (i < src.length) {
+            if (src[i] === '\\') { i += 2; continue; }
+            if (src[i] === quote) { i++; break; }
+            i++;
+          }
+          continue;
+        }
+        if (ch === '\\') { i += 2; continue; }
+        if (ch === '(') depth++;
+        else if (ch === ')' && depth > 0) depth--;
+        else if (ch === ',' && depth === 0) {
+          parts.push(src.slice(start, i).trim());
+          start = i + 1;
+        }
+        i++;
+      }
+      parts.push(src.slice(start).trim());
+      return parts.filter(function (v) { return !!v; });
+    };
+    if (window.MediaList && MediaList.prototype && typeof MediaList.prototype.item === 'function') {
+      const origItem = MediaList.prototype.item;
+      MediaList.prototype.item = __ihuiMarkNative(function item(index) {
+        try { if (!mediaOriginals.has(this)) sanitizeMediaList(this); } catch (e) {}
+        try {
+          if (mediaOriginals.has(this)) {
+            const parts = splitMediaListText(mediaOriginals.get(this));
+            const i = Number(index);
+            if (i >= 0 && i < parts.length) return parts[i];
+          }
+        } catch (e) {}
+        return origItem.apply(this, arguments);
+      }, 'item');
+    }
+    if (window.MediaList && MediaList.prototype && typeof MediaList.prototype.toString === 'function') {
+      MediaList.prototype.toString = __ihuiMarkNative(function toString() {
+        try { if (!mediaOriginals.has(this)) sanitizeMediaList(this); } catch (e) {}
+        return mediaOriginals.has(this) ? mediaOriginals.get(this) : rawMediaGet.call(this);
+      }, 'toString');
     }
   } catch (e) {}
   try {
@@ -4944,27 +5018,74 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         enumerable: desc.enumerable,
         get: __ihuiMarkNative(function () {
           try {
-            if (this && this.media && mediaOriginals.has(this.media)) return mediaOriginals.get(this.media);
+            if (this && this.media) {
+              if (!mediaOriginals.has(this.media)) sanitizeMediaList(this.media);
+              if (mediaOriginals.has(this.media)) return mediaOriginals.get(this.media);
+            }
           } catch (e) {}
           return origGet.call(this);
         }, 'get conditionText')
       };
-      if (desc.set) outDesc.set = desc.set;
+      if (desc.set) {
+        const origSet = desc.set;
+        outDesc.set = __ihuiMarkNative(function (value) {
+          try {
+            if (this && this.media) {
+              this.media.mediaText = String(value);
+              return;
+            }
+          } catch (e) {}
+          return origSet.call(this, value);
+        }, 'set conditionText');
+      }
       Object.defineProperty(CP, 'conditionText', outDesc);
     }
   } catch (e) {}
   const sanitizeMediaList = function (media) {
-    if (!media) return;
+    if (!media || !rawMediaGet || !rawMediaSet) return;
     try {
-      const cur = rawMediaGet ? rawMediaGet.call(media) : String(media.mediaText || '');
+      if (mediaOriginals.has(media)) return;
+      const cur = rawMediaGet.call(media);
       const next = rewriteMediaText(cur);
       if (next !== cur) {
         mediaOriginals.set(media, cur);
-        if (rawMediaSet) rawMediaSet.call(media, next);
-        else media.mediaText = next;
+        rawMediaSet.call(media, next);
       }
     } catch (e) {}
   };
+  try {
+    const CRP = window.CSSRule && CSSRule.prototype;
+    const cssTextDesc = CRP && Object.getOwnPropertyDescriptor(CRP, 'cssText');
+    if (cssTextDesc && typeof cssTextDesc.get === 'function' && cssTextDesc.configurable !== false && !__ihuiSeen('__ihuiVersionedCssRuleTextPatched').has(CRP)) {
+      __ihuiSeen('__ihuiVersionedCssRuleTextPatched').add(CRP);
+      const origCssTextGet = cssTextDesc.get;
+      const outCssTextDesc = {
+        configurable: true,
+        enumerable: cssTextDesc.enumerable,
+        get: __ihuiMarkNative(function () {
+          let media = null;
+          try {
+            media = this && this.media;
+            if (media && !mediaOriginals.has(media)) sanitizeMediaList(media);
+          } catch (e) {}
+          let text = origCssTextGet.call(this);
+          try {
+            if (media && mediaOriginals.has(media) && typeof text === 'string') {
+              const original = mediaOriginals.get(media);
+              const rewritten = rawMediaGet.call(media);
+              if (rewritten && original !== rewritten) {
+                const at = text.indexOf(rewritten);
+                if (at >= 0) text = text.slice(0, at) + original + text.slice(at + rewritten.length);
+              }
+            }
+          } catch (e) {}
+          return text;
+        }, 'get cssText')
+      };
+      if (cssTextDesc.set) outCssTextDesc.set = cssTextDesc.set;
+      Object.defineProperty(CRP, 'cssText', outCssTextDesc);
+    }
+  } catch (e) {}
   const seenRules = new WeakSet();
   const sanitizeSheet = function (sheet, depth) {
     if (!sheet || (depth || 0) > 32) return;
@@ -13403,6 +13524,96 @@ async fn continue_paused_css_response(wv: &tauri::webview::Webview, request_id: 
     }
 }
 
+fn dock_origin_key(raw: &str) -> Option<(String, String, u16)> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    let candidate = trimmed.strip_prefix("blob:").unwrap_or(trimmed);
+    let parsed = Url::parse(candidate).ok()?;
+    if !matches!(parsed.scheme(), "http" | "https") {
+        return None;
+    }
+    let host = parsed
+        .host_str()?
+        .trim_matches(|c| c == '[' || c == ']')
+        .to_ascii_lowercase();
+    let port = parsed.port_or_known_default()?;
+    Some((parsed.scheme().to_ascii_lowercase(), host, port))
+}
+
+fn dock_same_origin_urls(a: &str, b: &str) -> bool {
+    matches!((dock_origin_key(a), dock_origin_key(b)), (Some(x), Some(y)) if x == y)
+}
+
+/// 在 `Page.getFrameTree` 结果里定位目标帧并返回它的安全来源（scheme://host[:port]）。
+/// 优先读取 Chromium 的 `securityOrigin` 字段：`about:srcdoc` 普通子帧继承父源，
+/// 沙箱或不可读源帧返回 `"null"`，据此标记为不透明源，绝不能当成同源跳过响应改写。
+fn dock_find_frame_origin(node: &Value, want: Option<&str>) -> (bool, Option<String>) {
+    let Some(frame) = node.get("frame") else {
+        return (false, None);
+    };
+    let id = frame.get("id").and_then(Value::as_str);
+    let raw_url = frame.get("url").and_then(Value::as_str).unwrap_or("");
+    let own = match frame.get("securityOrigin").and_then(Value::as_str) {
+        Some(value) if !value.trim().is_empty() => {
+            let value = value.trim();
+            if value.eq_ignore_ascii_case("null") || value.eq_ignore_ascii_case("opaque") {
+                None
+            } else {
+                Some(value.to_string())
+            }
+        }
+        _ => {
+            if raw_url.starts_with("http://")
+                || raw_url.starts_with("https://")
+                || raw_url.starts_with("blob:")
+            {
+                Some(raw_url.to_string())
+            } else {
+                None
+            }
+        }
+    };
+    if want.is_none() || want == id {
+        return (true, own);
+    }
+    if let Some(children) = node.get("childFrames").and_then(Value::as_array) {
+        for child in children {
+            let (found, origin) = dock_find_frame_origin(child, want);
+            if found {
+                return (true, origin);
+            }
+        }
+    }
+    (false, None)
+}
+
+#[cfg(target_os = "windows")]
+async fn dock_stylesheet_request_same_origin(
+    wv: &tauri::webview::Webview,
+    frame_id: Option<&str>,
+    request_url: &str,
+) -> bool {
+    let Some(request_origin) = dock_origin_key(request_url) else {
+        return false;
+    };
+    let Ok(tree) = call_dock_cdp_method(wv, "Page.getFrameTree", "{}".to_string()).await else {
+        return false;
+    };
+    let Some(root) = tree.get("frameTree") else {
+        return false;
+    };
+    let (found, frame_origin) = dock_find_frame_origin(root, frame_id);
+    if !found {
+        return false;
+    }
+    frame_origin
+        .as_deref()
+        .and_then(dock_origin_key)
+        .is_some_and(|origin| origin == request_origin)
+}
+
 #[cfg(target_os = "windows")]
 async fn handle_css_rewrite_request_paused(app: &AppHandle, tab_id: u64, raw_json: &str) {
     let Ok(event) = serde_json::from_str::<Value>(raw_json) else {
@@ -13422,6 +13633,23 @@ async fn handle_css_rewrite_request_paused(app: &AppHandle, tab_id: u64, raw_jso
     };
     let blocked = dock_request_blocked_local_fonts_for(tab_id);
     let gate = dock_request_api_gate_for(tab_id);
+    if blocked.is_empty() && !gate.any() {
+        continue_paused_css_response(&wv, request_id).await;
+        return;
+    }
+    let request_url = event
+        .get("request")
+        .and_then(|r| r.get("url"))
+        .and_then(Value::as_str)
+        .unwrap_or("");
+    let frame_id = event.get("frameId").and_then(Value::as_str);
+    let gate = if gate.any()
+        && dock_stylesheet_request_same_origin(&wv, frame_id, request_url).await
+    {
+        ContainerApiVersionGate::default()
+    } else {
+        gate
+    };
     if blocked.is_empty() && !gate.any() {
         continue_paused_css_response(&wv, request_id).await;
         return;
@@ -24069,6 +24297,46 @@ mod tests {
             .expect("gated media rewritten");
         assert!(String::from_utf8_lossy(&rewritten).contains("(not (min-width: 0px))"));
         assert!(rewrite_css_style_response(raw, &[], ContainerApiVersionGate::default(), Some("text/css")).is_none());
+    }
+
+    #[test]
+    fn stylesheet_same_origin_origin_resolution() {
+        assert!(dock_same_origin_urls(
+            "https://aizhs.top/a.css",
+            "https://aizhs.top:443/page"
+        ));
+        assert!(dock_same_origin_urls(
+            "blob:https://aizhs.top/123",
+            "https://aizhs.top/page"
+        ));
+        assert!(!dock_same_origin_urls(
+            "https://aizhs.top:8443/a.css",
+            "https://aizhs.top/page"
+        ));
+        assert!(!dock_same_origin_urls(
+            "http://aizhs.top/a.css",
+            "https://aizhs.top/page"
+        ));
+        assert!(!dock_same_origin_urls("data:text/css,.a{}", "https://aizhs.top/page"));
+        let tree = json!({
+            "frame": {"id": "root", "url": "https://aizhs.top/top", "securityOrigin": "https://aizhs.top"},
+            "childFrames": [
+                {"frame": {"id": "same", "url": "https://aizhs.top/f", "securityOrigin": "https://aizhs.top"}},
+                {"frame": {"id": "cross", "url": "https://other.test/f", "securityOrigin": "https://other.test"}},
+                {"frame": {"id": "opaque", "url": "about:srcdoc", "securityOrigin": "null"}}
+            ]
+        });
+        let (_, root_origin) = dock_find_frame_origin(&tree, Some("root"));
+        assert_eq!(root_origin.as_deref(), Some("https://aizhs.top"));
+        let (_, same_origin) = dock_find_frame_origin(&tree, Some("same"));
+        assert_eq!(same_origin.as_deref(), Some("https://aizhs.top"));
+        let (_, cross_origin) = dock_find_frame_origin(&tree, Some("cross"));
+        assert_eq!(cross_origin.as_deref(), Some("https://other.test"));
+        let (found, opaque_origin) = dock_find_frame_origin(&tree, Some("opaque"));
+        assert!(found);
+        assert!(opaque_origin.is_none());
+        let (missing, missing_origin) = dock_find_frame_origin(&tree, Some("missing"));
+        assert!(!missing && missing_origin.is_none());
     }
 
     #[test]
