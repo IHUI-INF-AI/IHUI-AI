@@ -1193,6 +1193,13 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **测试**:AI 服务隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_stream_ws.py` → **19 passed, 1 warning**(新增 2 例:断线后生成继续、同线程重连补齐完整回复;重连赶上生成中、后续段直接续送到新连接;既有 17 例全部通过);自定义指令与桌面动作回归 2 文件 **92 passed, 1 warning**;`py_compile` 通过。
 - **边界(如实说明)**:只覆盖单进程内存暂存,多 worker 部署或服务端重启不共享/不保留;重连需在默认 60 秒 TTL 内并带回同一 `threadId`;超过 240 条事件会丢最旧缓冲;未做真实浏览器断网/代理黑洞 E2E(由 TestClient 断开连接复现);无界面变更、无新截图。
 
+### 9.13 官方 Skydive 对齐第六十二批:双活动显示器同会话持续看屏实拍验收
+
+- **背景**:第五十六批已补齐同屏有界并发与多屏并行看图,但此后本机只有一块活动显示器,一直没能在单次语音会话里让两块真实显示器同时在线重跑持续看屏轮询。2026-12-25 22:13 现读本机恢复两块活动显示器(\\.\DISPLAY1 1280×720、\\.\DISPLAY2 1529×640 主屏),本批利用该真实环境完成验收,不改业务代码。
+- **验收方式**:使用唯一 identifier `com.ihui.desktop.e2e.b62` 的隔离调试变体(不触碰正式桌面端)、隔离真实语音服务(当前 HEAD 的 `voice_stream.py`/`voice_desktop_actions.py`)和真实视觉模型;通过真实语音 WS 发文字口令“开始看屏”开启 `ScreenWatcher`,由真实 Tauri 桌面桥对 `displayIndex=0` 与 `displayIndex=1` 各自实时截屏(`maxWidth=1280`,回执 `liveDisplayCount=2`,两块屏均为 `live-tauri-screenshot`),再按前端多屏轮询顺序在同一拍上送两帧 `screen_frame`,等真实视觉摘要进入下一轮后问“刚才后台收到的第1帧和第2帧分别显示了什么?”(不含“看/屏幕”触发词,不重新截屏)。
+- **实测结果**:`ok:true`;display0 1280×720(543651 字节)、display1 1280×536(242087 字节),两块屏均为当下实时截屏;`screenshot_screen` 执行 2 次、成功回执在提问前后均为 2(`noRescreenshotDuringAsk:true`);模型回复用“第一帧…第二帧…”分别准确描述两块屏当时真实内容,无拒答、无错误事件。证据:`D:/DevCaches/Temp/ihui-b62-e2e/watch-multi-screen-result-b62.json` 与同目录 `screen-1-d0.png`、`screen-2-d1.png`(真实桌面截屏,含当时屏幕内容,仅在本地留证)。
+- **说明与边界**:重跑过程中出现一次桌面桥 8 秒截屏等待超时(E2E 驱动并发 active_window 导致),把 E2E 驱动等待上限提高到 20 秒后重跑通过;正式桌面端代码未改。本批仅补验证与文档,无界面变更、无新单测、无新截图交付;持续看屏仍是显式开启的变化帧采样加按屏有界并发摘要,不是逐帧持续视频流;无语音连接不后台看屏;端侧动作超过 12 秒未收尾或排空期间再次被打断仍需急停与本机确认恢复。
+
 ## 9. 验证
 
 ```powershell
