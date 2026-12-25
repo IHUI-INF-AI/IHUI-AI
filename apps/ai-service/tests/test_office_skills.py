@@ -953,6 +953,93 @@ async def test_ppt_read_and_edit_roundtrip(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_ppt_edit_add_slide_positions_and_validation(office_dir: Path):
+    path = office_dir / "add-slide.pptx"
+    created = await office._ppt_create(
+        {
+            "path": str(path),
+            "title": "季度复盘",
+            "slides": [{"title": "第一页", "bullets": ["一"]}],
+        }
+    )
+    assert created["ok"] is True, created
+    assert created["slides"] == 2
+
+    inserted = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "add_slide",
+                    "title": "新增页",
+                    "bullets": ["要点甲", "要点乙"],
+                    "notes": "新增备注",
+                    "to": 1,
+                }
+            ],
+        }
+    )
+    assert inserted["ok"] is True, inserted
+    assert inserted["applied"] == 1
+    assert inserted["slide_count"] == 3
+
+    read = await office._ppt_read({"path": str(path)})
+    assert read["slide_count"] == 3
+    assert read["slides"][1]["notes"] == "新增备注"
+    middle_text = [s["text"] for s in read["slides"][1]["shapes"] if s["kind"] == "text"]
+    assert any(text == "新增页" for text in middle_text)
+    body = next(text for text in middle_text if "要点甲" in text)
+    assert body.splitlines() == ["• 要点甲", "• 要点乙"]
+    assert any("第一页" in s.get("text", "") for s in read["slides"][2]["shapes"])
+
+    appended = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [{"op": "add_slide", "title": "末尾页", "bullets": '["单点"]'}],
+        }
+    )
+    assert appended["ok"] is True, appended
+    assert appended["slide_count"] == 4
+    after = await office._ppt_read({"path": str(path)})
+    last_text = [s["text"] for s in after["slides"][3]["shapes"] if s["kind"] == "text"]
+    assert any(text == "末尾页" for text in last_text)
+    assert any("单点" in text for text in last_text)
+
+    front = await office._ppt_edit(
+        {"path": str(path), "operations": [{"op": "add_slide", "title": "封面补充", "to": 0}]}
+    )
+    assert front["ok"] is True, front
+    assert front["slide_count"] == 5
+    front_read = await office._ppt_read({"path": str(path)})
+    assert any("封面补充" in s.get("text", "") for s in front_read["slides"][0]["shapes"])
+    assert any("季度复盘" in s.get("text", "") for s in front_read["slides"][1]["shapes"])
+
+    before = path.read_bytes()
+    failed = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "add_slide", "title": "不应落盘"},
+                {"op": "delete_slide", "slide": 99},
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INDEX_OUT_OF_RANGE"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        ({"op": "add_slide"}, "INVALID_INPUT"),
+        ({"op": "add_slide", "title": "x", "to": 99}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "add_slide", "title": "x", "to": "abc"}, "INVALID_INPUT"),
+        ({"op": "add_slide", "title": "x", "to": True}, "INVALID_INPUT"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._ppt_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+
+
+@pytest.mark.asyncio
 async def test_path_outside_workspace_and_bad_extension_denied(office_dir: Path):
     outside = Path("C:/Windows/win.ini")
     denied = await office._excel_read({"path": str(outside)})
