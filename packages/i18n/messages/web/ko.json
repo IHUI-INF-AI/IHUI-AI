@@ -1626,10 +1626,10 @@
         "chatInputPlaceholder": "메시지 입력",
         "chatWsError": "WebSocket 연결 실패",
         "colActions": "작업",
-        "colAgentName": "에이전트 이름",
+        "colAgentName": "Agent 이름",
         "colDesc": "설명",
         "colExamineUser": "심사자",
-        "colStartPhone": "연락처",
+        "colStartPhone": "연락처 전화",
         "colStartTime": "시작 시간",
         "colStatus": "상태",
         "createLabel": "신규",
@@ -1660,7 +1660,10 @@
         "save": "저장",
         "searchAgentPlaceholder": "에이전트 이름 검색",
         "total": "총 {total}건",
-        "updateSuccess": "업데이트 성공"
+        "updateSuccess": "업데이트 성공",
+        "colStartName": "담당자",
+        "colFollow": "팔로우",
+        "colPrologue": "오프닝"
       },
       "fieldAvatar": "아바타",
       "fieldCategory": "카테고리",
@@ -1916,7 +1919,10 @@
       "search": "검색",
       "subtitle": "플랫폼 이상 행동 이벤트 조회, IP 및 최소 점수 필터 지원",
       "title": "이상 이벤트 목록",
-      "total": "총 {total}건의 이상 이벤트"
+      "total": "총 {total}건의 이상 이벤트",
+      "recBlock": "차단",
+      "recMonitor": "모니터링",
+      "recAllow": "허용"
     },
     "asks": {
       "audit": "검토",
@@ -4595,7 +4601,10 @@
       "exportFeedback": "피드백",
       "exportFeedbackPath": "피드백 이미지",
       "exportCreator": "작성자",
-      "exportCreatedAt": "생성일시"
+      "exportCreatedAt": "생성일시",
+      "altImage": "피드백 이미지",
+      "altAttachment": "피드백 첨부 파일",
+      "ariaDelete": "피드백 삭제"
     },
     "help": {
       "colActions": "작업",
@@ -4994,36 +5003,11 @@
       "statsUnavailable": "회원 통계를 일시적으로 사용할 수 없습니다. 값은 '—'로 표시되며 잠시 후 새로고침해 주세요."
     },
     "membersLevels": {
-      "cancel": "취소",
-      "colActions": "작업",
-      "create": "추가",
-      "delete": "삭제",
-      "deleteDesc": "이 레코드를 삭제하시겠습니까? 이 작업은 취소할 수 없습니다.",
-      "deleteTitle": "삭제 확인",
-      "descCreateLevel": "새 VIP 레벨 추가",
-      "descCreateUser": "새 사용자 VIP 추가",
-      "descEditLevel": "VIP 레벨 수정",
-      "descEditUser": "사용자 VIP 진행 수정",
-      "edit": "편집",
-      "empty": "데이터 없음",
-      "export": "내보내기",
-      "exportNameLevel": "VIP 레벨",
-      "exportNameUser": "사용자 VIP",
-      "loading": "로딩 중…",
-      "next": "다음",
-      "prev": "이전",
-      "reset": "재설정",
-      "save": "저장",
-      "search": "검색",
-      "searchPlaceholder": "{label} 검색",
-      "tabLevel": "VIP 레벨",
-      "tabUser": "사용자 VIP",
-      "title": "VIP 관리",
-      "titleCreateLevel": "VIP 레벨 추가",
-      "titleCreateUser": "사용자 VIP 추가",
-      "titleEditLevel": "VIP 레벨 편집",
-      "titleEditUser": "사용자 VIP 편집",
-      "total": "{total}개 · {page}/{totalPages}"
+      "updateSuccess": "수정했습니다",
+      "createSuccess": "생성했습니다",
+      "deleteSuccess": "삭제했습니다",
+      "requiredField": "{label}은(는) 필수입니다",
+      "exportFailed": "내보내기 실패"
     },
     "menu": {
       "cancel": "취소",
@@ -5055,7 +5039,10 @@
       "subtitle": "관리자 사이드바 메뉴 CRUD 및 계층 관리",
       "title": "메뉴 관리",
       "topMenu": "최상위 메뉴",
-      "visible": "표시"
+      "visible": "표시",
+      "ariaEdit": "메뉴 편집",
+      "ariaAddChild": "하위 메뉴 추가",
+      "ariaDelete": "메뉴 삭제"
     },
     "menuPermission": {
       "approve": "승인",
@@ -5662,7 +5649,10 @@
       "unpublish": "게시 중단",
       "unpublishSuccess": "게시 중단",
       "unpublished": "미발행",
-      "updateSuccess": "업데이트성공"
+      "updateSuccess": "업데이트성공",
+      "categoryTreeTitle": "상품 분류 트리",
+      "categoryTreeSubtitle": "부모-자식 계층으로 상품, 가격, 판매 상태를 확인합니다. 추가, 수정, 삭제는 상품 관리에서 합니다.",
+      "categoryTreeLoadFailed": "분류 트리를 불러오지 못했습니다"
     },
     "roles": {
       "actions": "작업",
@@ -12695,6 +12685,11 @@
       "subtitle": "회원 회사의 분류 유형을 관리",
       "back": "회사 목록으로 돌아가기",
       "create": "새 유형"
+    },
+    "themeLayout": {
+      "title": "테마 관리",
+      "current": "현재 테마: {name}",
+      "unset": "설정되지 않음"
     }
   },
   "connectors": {
@@ -17895,7 +17890,9 @@
           "music": "음악",
           "palette": "그림",
           "video": "영상"
-        }
+        },
+        "sitesLoadFailed": "AI 뉴스 사이트를 불러오지 못했습니다",
+        "retry": "다시 시도"
       }
     },
     "title": "AI 월드",

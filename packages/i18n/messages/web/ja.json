@@ -1626,12 +1626,12 @@
         "chatInputPlaceholder": "メッセージを入力",
         "chatWsError": "WebSocket",
         "colActions": "操作",
-        "colAgentName": "エージェント",
+        "colAgentName": "Agent 名",
         "colDesc": "説明",
-        "colExamineUser": "審査人",
-        "colStartPhone": "連絡先電話",
-        "colStartTime": "開始時間",
-        "colStatus": "ステータス",
+        "colExamineUser": "審査者",
+        "colStartPhone": "連絡先電話番号",
+        "colStartTime": "開始日時",
+        "colStatus": "状態",
         "createLabel": "追加",
         "createSuccess": "追加成功",
         "deleteConfirm": "削除してもよろしいですか？",
@@ -1660,7 +1660,10 @@
         "save": "保存",
         "searchAgentPlaceholder": "エージェント名で検索",
         "total": "合計 {total} 件",
-        "updateSuccess": "更新しました"
+        "updateSuccess": "更新しました",
+        "colStartName": "担当者",
+        "colFollow": "フォロー",
+        "colPrologue": "最初のメッセージ"
       },
       "fieldAvatar": "アバター",
       "fieldCategory": "カテゴリ",
@@ -1916,7 +1919,10 @@
       "search": "検索",
       "subtitle": "プラットフォーム異常行動イベント照会、IP・最低スコアフィルタ対応",
       "title": "異常イベント一覧",
-      "total": "全 {total} 件の異常イベント"
+      "total": "全 {total} 件の異常イベント",
+      "recBlock": "ブロック",
+      "recMonitor": "監視",
+      "recAllow": "許可"
     },
     "asks": {
       "audit": "審査",
@@ -4595,7 +4601,10 @@
       "exportFeedback": "フィードバック",
       "exportFeedbackPath": "フィードバック画像",
       "exportCreator": "作成者",
-      "exportCreatedAt": "作成日時"
+      "exportCreatedAt": "作成日時",
+      "altImage": "フィードバック画像",
+      "altAttachment": "フィードバック添付ファイル",
+      "ariaDelete": "フィードバックを削除"
     },
     "help": {
       "colActions": "操作",
@@ -4994,36 +5003,11 @@
       "statsUnavailable": "会員統計は一時的に利用できません。数値は「—」で表示しています。後で再読み込みしてください。"
     },
     "membersLevels": {
-      "cancel": "キャンセル",
-      "colActions": "操作",
-      "create": "追加",
-      "delete": "削除",
-      "deleteDesc": "このレコードを削除しますか？この操作は取り消せません。",
-      "deleteTitle": "削除を確認",
-      "descCreateLevel": "新しい VIP レベルを追加",
-      "descCreateUser": "新しいユーザー VIP を追加",
-      "descEditLevel": "VIP レベルを変更",
-      "descEditUser": "ユーザー VIP 進捗を変更",
-      "edit": "編集",
-      "empty": "データなし",
-      "export": "エクスポート",
-      "exportNameLevel": "VIPレベル",
-      "exportNameUser": "ユーザーVIP",
-      "loading": "読み込み中…",
-      "next": "次のページ",
-      "prev": "前のページ",
-      "reset": "リセット",
-      "save": "保存",
-      "search": "検索",
-      "searchPlaceholder": "{label}で検索",
-      "tabLevel": "VIPレベル",
-      "tabUser": "ユーザーVIP",
-      "title": "VIPアドレス",
-      "titleCreateLevel": "VIPアドレスレベル",
-      "titleCreateUser": "ユーザーVIPアドレス",
-      "titleEditLevel": "VIPアドレスレベル",
-      "titleEditUser": "ユーザーVIPアドレス",
-      "total": "{total} · {page}/{totalPages}"
+      "updateSuccess": "更新しました",
+      "createSuccess": "作成しました",
+      "deleteSuccess": "削除しました",
+      "requiredField": "{label}は必須です",
+      "exportFailed": "エクスポートに失敗しました"
     },
     "menu": {
       "cancel": "キャンセル",
@@ -5055,7 +5039,10 @@
       "subtitle": "サイドバーメニューのCRUDと",
       "title": "メニュー",
       "topMenu": "トップメニュー",
-      "visible": "表示"
+      "visible": "表示",
+      "ariaEdit": "メニューを編集",
+      "ariaAddChild": "サブメニューを追加",
+      "ariaDelete": "メニューを削除"
     },
     "menuPermission": {
       "approve": "承認",
@@ -5662,7 +5649,10 @@
       "unpublish": "非公開",
       "unpublishSuccess": "非公開",
       "unpublished": "未公開",
-      "updateSuccess": "更新しました"
+      "updateSuccess": "更新しました",
+      "categoryTreeTitle": "商品カテゴリツリー",
+      "categoryTreeSubtitle": "親子階層で商品、価格、掲載状態を表示します。追加・編集・削除は商品管理で行います。",
+      "categoryTreeLoadFailed": "カテゴリツリーの読み込みに失敗しました"
     },
     "roles": {
       "actions": "操作",
@@ -12695,6 +12685,11 @@
       "subtitle": "会員会社の分類タイプを管理",
       "back": "会社一覧に戻る",
       "create": "タイプを作成"
+    },
+    "themeLayout": {
+      "title": "テーマ管理",
+      "current": "現在のテーマ: {name}",
+      "unset": "未設定"
     }
   },
   "connectors": {
@@ -17895,7 +17890,9 @@
           "music": "音楽",
           "palette": "絵画",
           "video": "動画"
-        }
+        },
+        "sitesLoadFailed": "AI ニュースサイトの読み込みに失敗しました",
+        "retry": "再試行"
       }
     },
     "title": "AI 世界",

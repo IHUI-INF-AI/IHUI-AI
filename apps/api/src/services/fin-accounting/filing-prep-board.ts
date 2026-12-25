@@ -284,6 +284,14 @@ export function collectPendingPrepScriptKeys(
   return [...keys].sort()
 }
 
+/** 任务是否存在阻断(自动复核错误或官方页面脚本尚未校准) */
+export function isPrepItemBlocked(item: {
+  blockerCount: number
+  scriptBlockers: readonly string[]
+}): boolean {
+  return item.blockerCount > 0 || item.scriptBlockers.length > 0
+}
+
 export interface FilingPrepClientSummary {
   clientId: string
   clientName: string
@@ -575,7 +583,7 @@ export async function filingPrepBoard(params?: {
     }
     client.tasks += 1
     if (item.urgency === 'overdue') client.overdue += 1
-    if (item.blockerCount > 0) client.blocked += 1
+    if (isPrepItemBlocked(item)) client.blocked += 1
     clientMap.set(item.clientId, client)
   }
   const clients = [...clientMap.values()].sort(
@@ -589,7 +597,7 @@ export async function filingPrepBoard(params?: {
     clients: clients.length,
     tasks: items.length,
     overdue: items.filter((i) => i.urgency === 'overdue').length,
-    blocked: items.filter((i) => i.blockerCount > 0).length,
+    blocked: items.filter((i) => isPrepItemBlocked(i)).length,
     accepted: items.filter((i) => i.status === 'accepted').length,
     unpaid: items.filter(
       (i) =>

@@ -20,7 +20,7 @@ import { ExamineFilter } from './ExamineFilter'
 import { ExamineTable } from './ExamineTable'
 import { ExamineDialog } from './ExamineDialog'
 import { ExamineChatDialog } from './ExamineChatDialog'
-import { PAGE_SIZE, EMPTY_FORM, EXPORT_COLUMNS, api, formFromItem } from './helpers'
+import { PAGE_SIZE, EMPTY_FORM, STATUS_KEY, buildExportColumns, api, formFromItem } from './helpers'
 import type { Examine, ListData, ExamineForm } from './types'
 import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 
@@ -115,7 +115,10 @@ export default function AdminExaminePage() {
   function handleExport() {
     exportToExcel(
       t('exportName'),
-      EXPORT_COLUMNS,
+      buildExportColumns(
+        (k) => t(k),
+        (v) => (STATUS_KEY[v as number] ? t(STATUS_KEY[v as number]) : '-'),
+      ),
       (data?.list ?? []) as unknown as Record<string, unknown>[],
     )
   }
