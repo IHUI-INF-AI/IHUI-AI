@@ -9432,6 +9432,30 @@ def _ppt_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     pass
             else:
                 item["kind"] = "other"
+            try:
+                click_address = _as_text(shape.click_action.hyperlink.address or "")
+                if click_address:
+                    item["hyperlink"] = click_address
+            except Exception:  # noqa: BLE001
+                pass
+            if getattr(shape, "has_text_frame", False):
+                text_links: list[dict[str, str]] = []
+                seen_links: set[tuple[str, str]] = set()
+                try:
+                    for paragraph in shape.text_frame.paragraphs:
+                        for run in paragraph.runs:
+                            try:
+                                address = _as_text(run.hyperlink.address or "")
+                            except Exception:  # noqa: BLE001
+                                address = ""
+                            key = (_as_text(run.text), address)
+                            if address and key not in seen_links:
+                                seen_links.add(key)
+                                text_links.append({"text": key[0], "url": address})
+                except Exception:  # noqa: BLE001
+                    text_links = []
+                if text_links:
+                    item["text_hyperlinks"] = text_links[:30]
             shapes_out.append(item)
         notes = ""
         try:
@@ -12223,6 +12247,51 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             elif position == "backward" and shape_index > 0:
                 element.getparent().remove(element)
                 shapes[shape_index - 1]._element.addprevious(element)
+        elif op == "set_shape_hyperlink":
+            from urllib.parse import urlparse
+
+            slide, err = slide_at(raw_op.get("slide"), op_index)
+            if err:
+                return err
+            shape, err = shape_at(slide, raw_op.get("shape"), op_index)
+            if err:
+                return err
+            if "url" not in raw_op or raw_op.get("url") is None:
+                url = ""
+            else:
+                if not isinstance(raw_op.get("url"), str):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 url 必须是文本", operation=op_index
+                    )
+                url = raw_op["url"].strip()
+            if len(url) > 2000:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 url 不能超过 2000 字", operation=op_index
+                )
+            if url:
+                parsed = urlparse(url)
+                scheme = parsed.scheme.lower()
+                if scheme not in {"http", "https", "mailto"}:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 url 仅支持 http/https/mailto 链接",
+                        operation=op_index,
+                    )
+                if scheme in {"http", "https"} and not parsed.netloc:
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 url 缺少域名", operation=op_index
+                    )
+                if scheme == "mailto" and "@" not in parsed.path:
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 mailto 链接缺少邮箱地址", operation=op_index
+                    )
+            try:
+                shape.click_action.hyperlink.address = url
+            except Exception as exc:  # noqa: BLE001
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 该形状不支持设置超链接: {exc}", operation=op_index
+                )
         else:
             return _error(tool, "INVALID_INPUT", f"不支持的 PPT 编辑操作: {op or '(空)'}", operation=op_index)
         applied += 1
@@ -12774,7 +12843,7 @@ def _ppt_read_tool() -> MCPTool:
     return MCPTool(
         name=PPT_READ_TOOL,
         description=(
-            "读取已有 PowerPoint(.pptx)。返回每页 slide 索引、各 shape 的索引/名称/类型/位置宽高（left/top/width/height，英寸）/旋转角度 rotation/文字或表格内容，图片形状返回裁剪 crop（四边百分比）与 image_width_px/image_height_px/image_format，"
+            "读取已有 PowerPoint(.pptx)。返回每页 slide 索引、各 shape 的索引/名称/类型/位置宽高（left/top/width/height，英寸）/旋转角度 rotation/文字或表格内容，形状点击超链接返回 hyperlink、文字内超链接返回 text_hyperlinks（text 与 url 列表）、图片形状返回裁剪 crop（四边百分比）与 image_width_px/image_height_px/image_format，"
             "以及备注 notes 与隐藏标记 hidden，图表系列返回 name/values/color/point_colors（point_colors 为显式单点配色列表，未设置时为空），数值轴刻度和网格线返回 value_axis（min/max/major_unit/gridlines），数字格式返回 axis_number_format 与 data_labels_number_format；并返回幻灯片尺寸 slide_width_in/slide_height_in（英寸）与预设 slide_size_preset（16:9/4:3/custom）。改已有 PPT 前先用它看清 slide 与 shape，再调 ppt_edit。只读，不需要审批。"
         ),
         input_schema={
@@ -12804,6 +12873,7 @@ def _ppt_edit_tool() -> MCPTool:
             "set_shape_position（调整已有形状的位置与宽高，按需给 left/top/width/height 英寸）、"
             "set_shape_rotation（旋转已有形状，rotation 为角度 -360-360，按 360 度归一）、"
             "set_shape_order（调整形状叠放顺序，position 支持 front/back/forward/backward）、"
+            "set_shape_hyperlink（给已有形状/文本框设点击超链接 url 支持 http/https/mailto，传空字符串清除）、"
             "add_table（headers/rows 新增原生表格，可设位置/宽高，表头深色加粗）、"
             "add_chart（原生柱状/条形/折线/饼图：chart_type 支持 column/bar/line/pie，categories 1-50 项，series 1-10 组且饼图限单系列，可设 title/legend/left/top/width/height）、"
             "set_chart_data（按 shape 修改图表数据）、set_chart_title（按 shape 改或清标题）、set_chart_legend（显示或隐藏图例，显示时可设 bottom/corner/left/right/top）、"
@@ -12843,6 +12913,7 @@ def _ppt_edit_tool() -> MCPTool:
                         "{op:'set_shape_position',slide:1,shape:5,left:2,top:4.5,width:4,height:1.4},"
                         "{op:'set_shape_rotation',slide:1,shape:5,rotation:15},"
                         "{op:'set_shape_order',slide:1,shape:5,position:'front'},"
+                        "{op:'set_shape_hyperlink',slide:1,shape:5,url:'https://example.com'},"
                         "{op:'add_table',slide:1,headers:['项目','金额'],rows:[['课程',100],['资料',50]],left:0.6,top:4,width:8,height:1.4},"
                         "{op:'add_image',slide:1,image_path:'chart.png',left:9,top:4,width:3,alt:'销售趋势图'},"
                         "{op:'set_picture_crop',slide:1,shape:5,crop:{left:10,right:5,top:2,bottom:3}},"
