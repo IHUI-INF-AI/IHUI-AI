@@ -9,6 +9,7 @@ import {
   buildPrepScriptReadiness,
   collectPendingPrepScriptKeys,
   derivePrepNextAction,
+  isPrepItemBlocked,
   summarizePrepReturns,
   type PrepReturnBrief,
 } from '../src/services/fin-accounting/filing-prep-board.js'
@@ -335,6 +336,11 @@ describe('申报任务金额锁定:已提交/已受理不可再改计税依据�
     expect(filingTaskAmountPatchLocked('submitted', current, { taxAmount: 100 })).toBe(false)
     expect(filingTaskAmountPatchLocked('accepted', current, { taxableBase: '1000' })).toBe(false)
     expect(filingTaskAmountPatchLocked('accepted', current, {})).toBe(false)
+  })
+it('待校准脚本缺口也计入阻断,与阻断数汇总口径一致', () => {
+    expect(isPrepItemBlocked({ blockerCount: 0, scriptBlockers: ['缺签发脚本'] })).toBe(true)
+    expect(isPrepItemBlocked({ blockerCount: 2, scriptBlockers: [] })).toBe(true)
+    expect(isPrepItemBlocked({ blockerCount: 0, scriptBlockers: [] })).toBe(false)
   })
 })
 
