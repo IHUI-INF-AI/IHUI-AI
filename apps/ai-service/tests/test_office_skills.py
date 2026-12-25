@@ -1427,6 +1427,103 @@ async def test_excel_edit_find_replace_validation_and_conditional_format(office_
 
 
 @pytest.mark.asyncio
+async def test_excel_edit_hyperlink_and_visibility(office_dir: Path):
+    path = office_dir / "links-visibility.xlsx"
+    created = await office._excel_write(
+        {
+            "path": str(path),
+            "rows": [
+                ["名称", "链接", "备注"],
+                ["A2", "B2", "C2"],
+                ["A3", "B3", "C3"],
+                ["A4", "B4", "C4"],
+            ],
+        }
+    )
+    assert created["ok"] is True, created
+
+    result = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_hyperlink",
+                    "sheet": "Sheet1",
+                    "cell": "A2",
+                    "url": "https://example.com/report",
+                    "text": "查看报告",
+                },
+                {
+                    "op": "set_hyperlink",
+                    "sheet": "Sheet1",
+                    "range": "B2:B3",
+                    "url": "mailto:test@example.com",
+                    "style": False,
+                },
+                {"op": "set_visibility", "sheet": "Sheet1", "rows": "3:4", "cols": "B:C", "hidden": True},
+                {"op": "set_visibility", "sheet": "Sheet1", "rows": [3], "cols": "B", "hidden": False},
+                {"op": "set_hyperlink", "sheet": "Sheet1", "cell": "A2", "url": ""},
+            ],
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["applied"] == 5
+    assert result["cells_changed"] == 4
+
+    from openpyxl import load_workbook
+
+    wb = load_workbook(path)
+    ws = wb["Sheet1"]
+    unlinked = ws["A2"]
+    assert unlinked.hyperlink is None
+    assert unlinked.value == "查看报告"
+    assert unlinked.font.color.rgb.endswith("0563C1")
+    assert unlinked.font.underline == "single"
+    assert ws["B2"].hyperlink.target == "mailto:test@example.com"
+    assert ws["B2"].value == "B2"
+    assert not (ws["B2"].font.color and str(ws["B2"].font.color.rgb).endswith("0563C1"))
+    assert ws["B3"].hyperlink.target == "mailto:test@example.com"
+    assert ws.row_dimensions[3].hidden in (False, None)
+    assert ws.row_dimensions[4].hidden is True
+    assert ws.column_dimensions["B"].hidden in (False, None)
+    assert ws.column_dimensions["C"].hidden is True
+    wb.close()
+
+    before = path.read_bytes()
+    failed = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_visibility", "sheet": "Sheet1", "rows": [2], "hidden": True},
+                {"op": "set_hyperlink", "sheet": "Sheet1", "cell": "A2", "url": "javascript:alert(1)"},
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INVALID_INPUT"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        ({"op": "set_hyperlink", "sheet": "Sheet1", "url": "https://example.com"}, "INVALID_INPUT"),
+        ({"op": "set_hyperlink", "sheet": "Sheet1", "cell": "A2", "url": "data:text/html,x"}, "INVALID_INPUT"),
+        ({"op": "set_hyperlink", "sheet": "Sheet1", "cell": "A2", "url": "https://example.com", "style": "no"}, "INVALID_INPUT"),
+        ({"op": "set_hyperlink", "sheet": "Sheet1", "cell": "A2", "url": "x" * 2001}, "INVALID_INPUT"),
+        ({"op": "set_visibility", "sheet": "Sheet1"}, "INVALID_INPUT"),
+        ({"op": "set_visibility", "sheet": "Sheet1", "rows": [2], "hidden": "yes"}, "INVALID_INPUT"),
+        ({"op": "set_visibility", "sheet": "Sheet1", "rows": "0"}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_visibility", "sheet": "Sheet1", "rows": "3:2"}, "INVALID_INPUT"),
+        ({"op": "set_visibility", "sheet": "Sheet1", "rows": "abc"}, "INVALID_INPUT"),
+        ({"op": "set_visibility", "sheet": "Sheet1", "cols": "?"}, "INVALID_INPUT"),
+        ({"op": "set_visibility", "sheet": "Sheet1", "cols": "XFE"}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_visibility", "sheet": "Sheet1", "rows": "1:5001"}, "INVALID_INPUT"),
+        ({"op": "set_visibility", "sheet": "Sheet1", "rows": [], "cols": []}, "INVALID_INPUT"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._excel_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+
+
+@pytest.mark.asyncio
 async def test_word_read_indexes_and_edit_paragraphs_tables(office_dir: Path):
     path = office_dir / "editable.docx"
     assert (
