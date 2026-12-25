@@ -11,6 +11,11 @@ import {
   artifactAppName,
   injectArtifactPwaHead,
 } from '../src/services/relay-magpie-artifacts-pwa.js'
+import {
+  ARTIFACT_SHELL_JS,
+  artifactShellCsp,
+  artifactShellHtml,
+} from '../src/services/relay-magpie-artifacts-shell.js'
 
 let root = ''
 let prevDir: string | undefined
@@ -144,6 +149,93 @@ describe('artifact PWA app assets', () => {
     expect(pinned.body).toContain(`rel="icon"`)
     expect(pinned.body).not.toContain(`rel="manifest"`)
     expect(pinned.body).not.toContain('serviceWorker')
+    await app.close()
+  })
+
+  it('offers install as app inside the viewer shell only for the newest version', async () => {
+    const id = 'b'.repeat(26)
+    const html = artifactShellHtml(
+      {
+        id,
+        version: 2,
+        pinned: false,
+        api: `/a/${id}`,
+        base: '/a/',
+        home: `/a/${id}/`,
+        token: 'tk',
+        title: '安装演示',
+        app: `/a/${id}/_api`,
+      },
+      'nonce',
+    )
+    expect(html).toContain(`<link rel="manifest" href="/a/${id}/_api/app.webmanifest">`)
+    expect(html).toContain(`/a/${id}/_api/app-icon-192.png`)
+    expect(html).toContain('id="installDlg"')
+    expect(html).toContain('id="installOk"')
+    expect(html).toContain('id="installCancel"')
+    const pinnedHtml = artifactShellHtml(
+      {
+        id,
+        version: 2,
+        pinned: true,
+        api: `/a/${id}@2`,
+        base: '/a/',
+        home: `/a/${id}/`,
+        token: 'tk',
+        title: '安装演示',
+        app: `/a/${id}/_api`,
+      },
+      'nonce',
+    )
+    expect(pinnedHtml).not.toContain('rel="manifest"')
+
+    expect(ARTIFACT_SHELL_JS).toContain('beforeinstallprompt')
+    expect(ARTIFACT_SHELL_JS).toContain('appinstalled')
+    expect(ARTIFACT_SHELL_JS).toContain('#install')
+    expect(ARTIFACT_SHELL_JS).toContain('serviceWorker')
+    expect(ARTIFACT_SHELL_JS).toContain('app-sw.js')
+    expect(ARTIFACT_SHELL_JS).toContain('Add to Dock')
+    const csp = artifactShellCsp('nonce')
+    expect(csp).toContain("manifest-src 'self'")
+    expect(csp).toContain("worker-src 'self'")
+
+    const p = await publishArtifact({
+      html: '<!doctype html><html><head><title>Shell App</title></head><body>app</body></html>',
+      capabilities: {},
+    })
+    const app = Fastify()
+    await app.register(magpieArtifactsPageRoutes)
+    const shell = await app.inject({
+      method: 'GET',
+      url: `/a/${p.meta.id}/`,
+      headers: { 'sec-fetch-dest': 'document' },
+    })
+    expect(shell.statusCode).toBe(200)
+    expect(shell.headers['content-security-policy']).toContain("manifest-src 'self'")
+    expect(shell.headers['content-security-policy']).toContain("worker-src 'self'")
+    expect(shell.body).toContain(
+      `<link rel="manifest" href="/a/${p.meta.id}/_api/app.webmanifest">`,
+    )
+    expect(shell.body).toContain('id="installDlg"')
+    const configOf = (body: string) =>
+      JSON.parse(/window\.__MAGPIE_SHELL__=(\{.*?\});<\/script>/.exec(body)?.[1] || '{}') as {
+        app?: string
+        pinned?: boolean
+      }
+    const shellConfig = configOf(shell.body)
+    expect(shellConfig.app).toBe(`/a/${p.meta.id}/_api`)
+    expect(shellConfig.pinned).toBe(false)
+
+    const pinnedShell = await app.inject({
+      method: 'GET',
+      url: `/a/${p.meta.id}@1/`,
+      headers: { 'sec-fetch-dest': 'document' },
+    })
+    expect(pinnedShell.statusCode).toBe(200)
+    expect(pinnedShell.body).not.toContain('rel="manifest"')
+    const pinnedConfig = configOf(pinnedShell.body)
+    expect(pinnedConfig.app).toBeUndefined()
+    expect(pinnedConfig.pinned).toBe(true)
     await app.close()
   })
 })

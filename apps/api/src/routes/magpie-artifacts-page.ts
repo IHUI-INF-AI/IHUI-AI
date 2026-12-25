@@ -283,6 +283,7 @@ async function serveArtifact(request: FastifyRequest, reply: FastifyReply) {
             home: `/a/${ref.id}/`,
             token,
             title: file.meta.title || ref.id,
+            ...(pinned ? {} : { app: `/a/${ref.id}/_api` }),
             comments: hasComments,
             ...(composerOnly ? { composerOnly: true } : {}),
             ...(customAnchors ? { customAnchors: true } : {}),
