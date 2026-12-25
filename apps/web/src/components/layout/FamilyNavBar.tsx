@@ -59,14 +59,18 @@ const FAMILIES: Family[] = [
       { href: '/plugins', labelKey: 'pluginMarket' },
     ],
   },
-  // 2026-12-19 页面治理:知识条只留三枚主干(知识库管理 / RAG 知识库 / 知识图谱);
-  // 知识卡片、知识星球不在标签条并列,仍由侧栏知识库子清单与全部功能目录可达。
+  // 2026-12-26 页面治理：知识族补齐剩余 3 个同族公开页（SAG2 词法多跳检索 / 知识卡片 /
+  // 代码仓库百科）。知识卡片与代码仓库百科为「实验性」档位，简洁模式下由下方 hiddenTiers 过滤，
+  // 完整模式可见；SAG2 无档位限制，两种档位均显示。
   {
     ariaLabelKey: 'knowledgeNavAria',
     items: [
       { href: '/knowledge-base', labelKey: 'knowledgeBaseManage' },
       { href: '/knowledge-rag', labelKey: 'ragKnowledge' },
       { href: '/knowledge-graph', labelKey: 'knowledgeGraph' },
+      { href: '/sag2', labelKey: 'sag2Lexical' },
+      { href: '/knowledge-cards', labelKey: 'knowledgeCards' },
+      { href: '/repo-wiki', labelKey: 'repoWiki' },
     ],
   },
   {
@@ -85,6 +89,10 @@ const FAMILIES: Family[] = [
       { href: '/mcp-projects', labelKey: 'mcpProjects' },
     ],
   },
+  // 2026-12-26 页面治理：自动化族补齐剩余 10 个同族公开页（任务调度 / 智能体计划 / 活动时间线 /
+  // 智能体工作台 / 智能体互联 / 深度研究 / 研发流水线 / OpenClaw 工作台 / 浏览器控制 / 运行时）。
+  // 智能体工作台为「实验性」档位，简洁模式下隐藏；其余无档位限制。
+  // agentPlanNav、openclawWorkspace 为本轮新增 nav 词条（五语言齐备）。
   {
     ariaLabelKey: 'automationNavAria',
     items: [
@@ -92,6 +100,16 @@ const FAMILIES: Family[] = [
       { href: '/automations', labelKey: 'automationsNav' },
       { href: '/orchestration', labelKey: 'orchestrationNav' },
       { href: '/hooks', labelKey: 'hooksNav' },
+      { href: '/schedule', labelKey: 'schedule' },
+      { href: '/agent-plan', labelKey: 'agentPlanNav' },
+      { href: '/agent-timeline', labelKey: 'agentTimeline' },
+      { href: '/agent-workbench', labelKey: 'agentWorkbench' },
+      { href: '/a2a', labelKey: 'eduAiA2a' },
+      { href: '/deep-research', labelKey: 'deepResearch' },
+      { href: '/forge', labelKey: 'forge' },
+      { href: '/openclaw', labelKey: 'openclawWorkspace' },
+      { href: '/computer-use', labelKey: 'computerUse' },
+      { href: '/agent-runtime', labelKey: 'agentRuntime' },
     ],
   },
   // 2026-12-19 页面治理:智能体条由 10 枚收至 4 枚主干(智能体 / 子智能体 /
@@ -198,11 +216,22 @@ const FAMILIES: Family[] = [
   // 「会员与订阅导航」：从任一会员/定价页都能直达概览、权益、订阅、优惠券与定价。
   // 2026-12-24 体检 9.26：/models/pricing 归模型中心 CategoryShell 单主（模型域纵向侧栏已含它），
   // 不再挂进会员族；否则该页会同时出现模型中心侧栏与会员横条两套二级导航，且横条其余模型页不出现。
+  // 2026-12-26 页面治理：会员/支付族补齐剩余 8 个同族公开页（VIP 详情 / 企业版 / 授权说明 /
+  // 退款说明 / 我的订阅 / 订单 / 退款 / 收益）。vipDetails、vipEnterprise、vipLicense、vipRefund
+  // 为本轮新增 nav 词条（五语言齐备）；其余复用既有 nav.* 词条。
   {
     ariaLabelKey: 'membershipNavAria',
     items: [
       { href: '/vip', labelKey: 'membershipCenter' },
+      { href: '/vip/details', labelKey: 'vipDetails' },
+      { href: '/vip/enterprise', labelKey: 'vipEnterprise' },
+      { href: '/vip/license', labelKey: 'vipLicense' },
+      { href: '/vip/refund', labelKey: 'vipRefund' },
       { href: '/pricing', labelKey: 'membershipPricing' },
+      { href: '/subscriptions', labelKey: 'subscriptionManage' },
+      { href: '/orders', labelKey: 'orders' },
+      { href: '/refund', labelKey: 'memberRefunds' },
+      { href: '/earnings', labelKey: 'earnings' },
       { href: '/member/coupons', labelKey: 'couponsNav' },
       { href: '/vip/referral', labelKey: 'referralCenter' },
       { href: '/member/history', labelKey: 'browseHistory' },
