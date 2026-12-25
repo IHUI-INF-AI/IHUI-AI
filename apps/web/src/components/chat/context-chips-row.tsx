@@ -18,7 +18,6 @@
 // mention-chip-* / unified-paste-reference-preview / input-queue / input-queue-item-N /
 // input-queue-remove-N,引用卡与工具卡内部自带的 testid 亦原样不动。
 
-import { Button } from '@ihui/ui-react'
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { ChevronDown, ChevronUp, ListTodo, MessageCircle, Monitor, Undo2, X } from 'lucide-react'
@@ -32,6 +31,7 @@ import { SelectedToolsPanel, type SelectedToolItem } from './selected-tools-pane
 import { MentionChips } from './mention-popover'
 import { UnifiedPasteReferencePreview } from './unified-suggestion-panel'
 import type { PastedReferencePreview } from './unified-suggestion-sources'
+import { Button } from '@ihui/ui-react'
 
 interface ContextChipsRowProps {
   /** 附件引用(文件 / 链接 / 粘贴文本 / 图片 / 视频 + agent 参考块) */
@@ -139,21 +139,23 @@ export function ContextChipsRow({
         >
           <Monitor className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
           <div className="min-w-0 flex-1">
-            <p className="text-label font-medium text-foreground">{t('workspaceContextCurrentPage')}</p>
+            <p className="text-label font-medium text-foreground">
+              {t('workspaceContextCurrentPage')}
+            </p>
             <p className="truncate text-label text-muted-foreground">
               {workspaceContext.title} · {workspaceContext.path}
             </p>
           </div>
           {onClearWorkspaceContext ? (
-            <button
+            <Button variant="bare"
               type="button"
               onClick={onClearWorkspaceContext}
               data-testid="workspace-context-clear"
               aria-label={t('workspaceContextRemoveAria')}
-              className="shrink-0 rounded-md p-0.5 text-muted-foreground transition-colors hover:text-foreground"
+              className="h-auto gap-0 justify-start shrink-0 rounded-md p-0.5 text-muted-foreground transition-colors hover:text-foreground"
             >
               <X className="h-3.5 w-3.5" aria-hidden />
-            </button>
+            </Button>
           ) : null}
         </div>
       )}
@@ -170,15 +172,15 @@ export function ContextChipsRow({
             </p>
             <p className="truncate text-label text-muted-foreground">{quoted.content}</p>
           </div>
-          <button
+          <Button variant="bare"
             type="button"
             onClick={onClearQuoted}
             data-testid="quoted-reply-clear"
             aria-label={t('cancel')}
-            className="shrink-0 rounded-md p-0.5 text-muted-foreground transition-colors hover:text-foreground"
+            className="h-auto gap-0 justify-start shrink-0 rounded-md p-0.5 text-muted-foreground transition-colors hover:text-foreground"
           >
             <X className="h-3.5 w-3.5" aria-hidden />
-          </button>
+          </Button>
         </div>
       )}
       {/* 多维提及 chips(V3 第 61 票收口):`@` / `#` 共用这一面,摘 chip 同步删正文 */}
@@ -195,13 +197,14 @@ export function ContextChipsRow({
           data-testid="input-queue"
           className="flex flex-col overflow-hidden rounded-xl border border-line-container bg-background"
         >
-          <Button variant="bare"
+          <Button
+            variant="bare"
             type="button"
             data-testid="input-queue-title"
             aria-expanded={queueExpanded}
             aria-label={tq(queueExpanded ? 'collapseQueue' : 'expandQueue')}
             onClick={() => setQueueExpanded((prev) => !prev)}
-            className="h-auto justify-start flex w-full items-center gap-2 px-3 py-2 text-left text-size-caption text-muted-foreground transition-colors hover:bg-muted/40"
+            className="flex w-full items-center gap-2 px-3 py-2 text-left text-size-caption text-muted-foreground transition-colors hover:bg-muted/40"
           >
             <ListTodo className="h-3.5 w-3.5 shrink-0" aria-hidden />
             <span className="min-w-0 flex-1 truncate">
@@ -217,7 +220,7 @@ export function ContextChipsRow({
             />
           </Button>
           {queueExpanded ? (
-            <div className="flex flex-col gap-1 border-t border-line-divider px-2 pb-2 pt-1.5">
+            <div className="flex flex-col gap-1 px-2 pb-2 pt-1.5">
               {queueItems.map((pm, i) => (
                 <div
                   key={i}
@@ -226,19 +229,21 @@ export function ContextChipsRow({
                 >
                   <span className="min-w-0 flex-1 truncate text-foreground">{pm.text}</span>
                   {onQueueGuide ? (
-                    <Button variant="bare"
+                    <Button
+                      variant="bare"
                       type="button"
                       data-testid={`input-queue-guide-${i}`}
                       aria-label={tq('guideAria')}
                       onClick={() => onQueueGuide(i)}
-                      className="h-auto gap-0 justify-start shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-label font-medium text-primary hover:bg-primary/15"
+                      className="shrink-0 rounded-md bg-primary/10 px-2 py-0.5 text-label font-medium text-primary hover:bg-primary/15"
                     >
                       {tq('guide')}
                     </Button>
                   ) : null}
                   {onQueueReorder && queueItems.length > 1 ? (
                     <>
-                      <Button variant="icon-muted" size="icon-3xs"
+                      <Button
+                        variant="bare"
                         type="button"
                         data-testid={`input-queue-moveup-${i}`}
                         aria-label={tp('moveUp')}
@@ -247,11 +252,12 @@ export function ContextChipsRow({
                           if (i <= 0) return
                           onQueueReorder(i, i - 1)
                         }}
-                        className="px-0 py-0 gap-0 inline-flex shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40"
+                        className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40"
                       >
                         <ChevronUp className="h-3.5 w-3.5" aria-hidden />
                       </Button>
-                      <Button variant="icon-muted" size="icon-3xs"
+                      <Button
+                        variant="bare"
                         type="button"
                         data-testid={`input-queue-movedown-${i}`}
                         aria-label={tp('moveDown')}
@@ -260,19 +266,20 @@ export function ContextChipsRow({
                           if (i >= queueItems.length - 1) return
                           onQueueReorder(i, i + 1)
                         }}
-                        className="px-0 py-0 gap-0 inline-flex shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40"
+                        className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40"
                       >
                         <ChevronDown className="h-3.5 w-3.5" aria-hidden />
                       </Button>
                     </>
                   ) : null}
                   <Tooltip content={tq('undo')}>
-                    <Button variant="icon-muted" size="icon-3xs"
+                    <Button
+                      variant="bare"
                       type="button"
                       data-testid={`input-queue-remove-${i}`}
                       aria-label={tq('undo')}
                       onClick={() => onQueueRemove(i)}
-                      className="px-0 py-0 gap-0 inline-flex shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+                      className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
                     >
                       <Undo2 className="h-3.5 w-3.5" aria-hidden />
                     </Button>

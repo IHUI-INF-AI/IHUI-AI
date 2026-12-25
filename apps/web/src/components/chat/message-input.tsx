@@ -14,7 +14,7 @@ import {
   SHARED_QUICK_ACTION_BORDER_CLASS,
 } from '@ihui/design-tokens'
 import { AI_MARKING_QUICK_PROMPT } from '@ihui/shared/constants/edu-marking-quick-prompt'
-import { Button, InputShellProvider } from '@ihui/ui-react'
+import { InputShellProvider, Button } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 
@@ -606,20 +606,21 @@ function MessageInputImpl(props: MessageInputProps) {
             className="mb-1.5 flex flex-wrap items-center gap-2"
             data-testid="chat-quick-prompts"
           >
-            <Button variant="bare"
+            <Button
+              variant="bare"
               type="button"
               data-testid="ai-marking-quick-prompt"
               disabled={quickMarkingDisabled}
               onClick={handleMarkingQuickAction}
-              title={tMarking('chatQuickPromptHint')}
+              data-tooltip={tMarking('chatQuickPromptHint')}
               aria-label={`${tMarking('chatQuickPrompt')} · ${tMarking('chatQuickPromptHint')}`}
               className={cn(
-                'h-auto justify-start inline-flex h-auto items-center gap-1.5 rounded-md bg-background px-3 py-1.5 text-label font-medium text-foreground/80 transition-all',
+                'inline-flex h-auto items-center gap-1.5 rounded-md bg-background px-3 py-1.5 text-label font-medium text-foreground/80 transition-all',
                 SHARED_QUICK_ACTION_BORDER_CLASS,
                 quickMarkingDisabled
-                  ? 'h-auto justify-start cursor-not-allowed opacity-50'
-                  : 'h-auto justify-start hover:bg-accent hover:text-foreground',
-                'h-auto justify-start focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
+                  ? 'cursor-not-allowed opacity-50'
+                  : 'hover:bg-accent hover:text-foreground',
+                'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
               )}
             >
               {quickMarkingBusy ? (
@@ -762,7 +763,7 @@ function MessageInputImpl(props: MessageInputProps) {
                 <AgentProgressTrigger variant="status" />
                 {/* 引用当前页面：把用户正在看的业务页面标题、路径、筛选与可见文字一并交给 AI，
                     避免每个问题都要手工复述「我在哪一页、看到了什么」。 */}
-                <button
+                <Button variant="bare"
                   type="button"
                   data-testid="workspace-context-attach"
                   disabled={isStreaming}
@@ -771,7 +772,7 @@ function MessageInputImpl(props: MessageInputProps) {
                       ? tChat('workspaceContextUpdate')
                       : tChat('workspaceContextQuote')
                   }
-                  title={
+                  data-tooltip={
                     workspaceContext
                       ? tChat('workspaceContextUpdate')
                       : tChat('workspaceContextQuote')
@@ -784,11 +785,11 @@ function MessageInputImpl(props: MessageInputProps) {
                   className={cn(
                     ICON_BUTTON_ACTION_BASE_CLASS,
                     isStreaming && ICON_BUTTON_ACTION_DISABLED_CLASS,
-                    workspaceContext && 'bg-muted text-primary',
+                    workspaceContext && 'h-auto px-0 py-0 gap-0 justify-start bg-muted text-primary',
                   )}
                 >
                   <Monitor className="h-4 w-4" aria-hidden />
-                </button>
+                </Button>
                 {/* "添加"下拉菜单(2026-07-25 终极整合,2026-07-30 提取到 AddMenuPopover 子组件)
                   行为零变更:关闭时重置 menu 态 / disabled 状态 / 所有回调透传 */}
                 <MemoAddMenuPopover
@@ -1072,13 +1073,13 @@ function MessageInputImpl(props: MessageInputProps) {
                     跟进排队/插话走 Enter 提交或输入框上方队列条;空闲态仍只渲染发送钮。 */}
                   {isStreaming ? (
                     <Tooltip content={stopLabel ?? t('stop')}>
-                      <button
+                      <Button variant="bare"
                         type="button"
                         onClick={onStop}
                         className={cn(
                           ICON_BUTTON_ACTION_BASE_CLASS,
                           // relative:让「任务进行中」激光光带贴住本按钮四边;流式结束本键消失,光带随之卸载
-                          'relative bg-cta text-cta-foreground hover:bg-cta/90',
+                          'h-auto px-0 py-0 gap-0 justify-start relative bg-cta text-cta-foreground hover:bg-cta/90',
                         )}
                         aria-label={stopLabel ?? t('stop')}
                         data-stream-slot={MASTER_COMPOSER_STREAM_SLOTS[0]}
@@ -1086,12 +1087,12 @@ function MessageInputImpl(props: MessageInputProps) {
                       >
                         <Square className="h-4 w-4" fill="currentColor" />
                         <LaserHaloRing active />
-                      </button>
+                      </Button>
                     </Tooltip>
                   ) : (
                     <Tooltip content={sendLabel ?? t('send')}>
                       <span className="inline-flex">
-                        <button
+                        <Button variant="bare"
                           type="button"
                           // 包一层避免把 MouseEvent 传成 submit 的 overrideValue(TS2322)
                           onClick={() => void submitAndDismissLinkPreview()}
@@ -1099,14 +1100,14 @@ function MessageInputImpl(props: MessageInputProps) {
                           className={cn(
                             ICON_BUTTON_ACTION_BASE_CLASS,
                             canSend
-                              ? 'bg-cta text-cta-foreground hover:bg-cta/90'
+                              ? 'h-auto px-0 py-0 gap-0 justify-start bg-cta text-cta-foreground hover:bg-cta/90'
                               : ICON_BUTTON_ACTION_DISABLED_CLASS,
                           )}
                           aria-label={sendLabel ?? t('send')}
                           data-testid="send-button"
                         >
                           <ArrowUp className="h-4 w-4" />
-                        </button>
+                        </Button>
                       </span>
                     </Tooltip>
                   )}

@@ -4,7 +4,6 @@
 
 'use client'
 
-import { Button } from '@ihui/ui-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Check, ChevronDown, Gauge } from 'lucide-react'
@@ -21,6 +20,7 @@ import {
   normalizeModelTier,
   type MasterModelTier,
 } from './master-persona-options'
+import { Button } from '@ihui/ui-react'
 
 /** 总管对话 · 模型档位选择器（Web 原生版，2026-12-20 收口）。 */
 export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
@@ -65,7 +65,8 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
 
   return (
     <div className="relative" ref={rootRef}>
-      <Button variant="bare" size="sm"
+      <Button
+        variant="bare"
         type="button"
         data-testid="master-tier-picker-trigger"
         aria-label={t('triggerAria', { label: modelTierLabel(tier) })}
@@ -74,7 +75,7 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
         disabled={blocked}
         onClick={() => setOpen((current) => !current)}
         className={cn(
-          'py-0 justify-start inline-flex items-center gap-1 rounded-md border border-line-divider bg-muted/40 px-2.5 text-caption text-muted-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus disabled:opacity-50',
+          'inline-flex h-8 items-center gap-1 rounded-md border border-line-divider bg-muted/40 px-2.5 text-caption text-muted-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus disabled:opacity-50',
         )}
       >
         <Gauge className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
@@ -98,15 +99,15 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
             {MODEL_TIER_OPTIONS.map((option) => {
               const active = tier === option.value
               return (
-                <button
+                <Button variant="bare"
                   key={option.value}
                   type="button"
                   role="option"
                   aria-selected={active}
                   onClick={() => void choose(option.value)}
                   className={cn(
-                    'w-full rounded-md px-2.5 py-2 text-left transition-colors',
-                    active ? 'bg-muted' : 'hover:bg-muted/60',
+                    'h-auto gap-0 justify-start w-full rounded-md px-2.5 py-2 text-left transition-colors',
+                    active ? 'h-auto gap-0 justify-start bg-muted' : 'h-auto gap-0 justify-start hover:bg-muted/60',
                   )}
                 >
                   <span className="flex items-center gap-2">
@@ -118,7 +119,7 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
                   <span className="mt-0.5 block text-label leading-snug text-muted-foreground">
                     {option.hint}
                   </span>
-                </button>
+                </Button>
               )
             })}
           </div>
