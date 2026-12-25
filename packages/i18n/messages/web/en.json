@@ -13529,6 +13529,36 @@
       "totalSummary": "{total} total",
       "prevPage": "Previous",
       "nextPage": "Next"
+    },
+    "vipEnterpriseLeads": {
+      "title": "Enterprise inquiry leads",
+      "total": "{total} total",
+      "loading": "Loading",
+      "loadFailed": "Failed to load enterprise leads",
+      "empty": "No leads yet. Once the enterprise inquiry page is live, customer submissions will appear here.",
+      "statusPending": "Pending follow-up",
+      "statusContacted": "Contacted",
+      "statusSigned": "Signed",
+      "statusDropped": "Dropped",
+      "statusUnknown": "Status {status}",
+      "seatsEstimate": " · est. {seats} seats",
+      "sourceSuffix": " · Source {source}",
+      "markStatus": "Mark {status}",
+      "prevPage": "Previous",
+      "nextPage": "Next"
+    },
+    "vipFunnel": {
+      "title": "Member conversion funnel",
+      "daysCount": "{days} days",
+      "loading": "Loading",
+      "loadFailed": "Failed to load member conversion funnel",
+      "eventsCount": "{count} events",
+      "stageExposure": "Exposure",
+      "stageDetail": "Detail",
+      "stageOrder": "Order",
+      "stagePaid": "Paid",
+      "stageActivated": "Activated",
+      "summaryNote": "Collected {amount} in {days} days. Exposure and detail are reported by the web client, while order/payment/activation are written by the backend in the real flow, so the last three stages are not distorted by missed frontend events."
     }
   },
   "connectors": {

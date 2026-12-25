@@ -13529,6 +13529,36 @@
       "totalSummary": "共 {total} 條",
       "prevPage": "上一頁",
       "nextPage": "下一頁"
+    },
+    "vipEnterpriseLeads": {
+      "title": "企業版詢價線索",
+      "total": "共 {total} 條",
+      "loading": "讀取中",
+      "loadFailed": "企業版線索載入失敗",
+      "empty": "還沒有線索。企業版詢價頁上線後，客戶留資會排在這裡。",
+      "statusPending": "待跟進",
+      "statusContacted": "已聯繫",
+      "statusSigned": "已簽約",
+      "statusDropped": "已放棄",
+      "statusUnknown": "狀態 {status}",
+      "seatsEstimate": " · 預計 {seats} 人",
+      "sourceSuffix": " · 來源 {source}",
+      "markStatus": "標記{status}",
+      "prevPage": "上一頁",
+      "nextPage": "下一頁"
+    },
+    "vipFunnel": {
+      "title": "會員轉化漏斗",
+      "daysCount": "{days} 天",
+      "loading": "讀取中",
+      "loadFailed": "會員轉化漏斗載入失敗",
+      "eventsCount": "{count} 次",
+      "stageExposure": "曝光",
+      "stageDetail": "詳情",
+      "stageOrder": "下單",
+      "stagePaid": "支付",
+      "stageActivated": "啟用",
+      "summaryNote": "{days} 天內共收 {amount}。曝光與詳情由 Web 端上報，下單/支付/啟用由後端在真實鏈路裡寫，所以後三層不會因前端漏點而失真。"
     }
   },
   "connectors": {

@@ -13559,6 +13559,36 @@
       "totalSummary": "총 {total}건",
       "prevPage": "이전",
       "nextPage": "다음"
+    },
+    "vipEnterpriseLeads": {
+      "title": "엔터프라이즈 문의 리드",
+      "total": "총 {total}건",
+      "loading": "불러오는 중",
+      "loadFailed": "엔터프라이즈 리드 불러오기 실패",
+      "empty": "아직 리드가 없습니다. 엔터프라이즈 문의 페이지가 게시되면 고객 정보가 여기에 표시됩니다.",
+      "statusPending": "후속 조치 대기",
+      "statusContacted": "연락 완료",
+      "statusSigned": "계약 완료",
+      "statusDropped": "포기",
+      "statusUnknown": "상태 {status}",
+      "seatsEstimate": " · 예상 {seats}명",
+      "sourceSuffix": " · 출처 {source}",
+      "markStatus": "{status}으로 표시",
+      "prevPage": "이전",
+      "nextPage": "다음"
+    },
+    "vipFunnel": {
+      "title": "회원 전환 퍼널",
+      "daysCount": "{days}일",
+      "loading": "불러오는 중",
+      "loadFailed": "회원 전환 퍼널 불러오기 실패",
+      "eventsCount": "{count}회",
+      "stageExposure": "노출",
+      "stageDetail": "상세",
+      "stageOrder": "주문",
+      "stagePaid": "결제",
+      "stageActivated": "활성화",
+      "summaryNote": "{days}일간 총 {amount} 수집. 노출과 상세는 Web에서 보고하고 주문/결제/활성화는 백엔드가 실제 경로에서 기록하므로 뒤 세 단계는 프론트 누락으로 왜곡되지 않습니다."
     }
   },
   "connectors": {
