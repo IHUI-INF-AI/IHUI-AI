@@ -55,18 +55,126 @@ function getByPath(obj, dotted) {
   return dotted.split('.').reduce((a, b) => (a && typeof a === 'object' ? a[b] : undefined), obj)
 }
 
-const ICU_TYPE_KEYWORDS = new Set(['plural', 'select', 'selectordinal', 'number', 'date', 'time'])
+function isArgNameStart(ch) {
+  return typeof ch === 'string' && /[A-Za-z_]/.test(ch)
+}
+function isArgNameChar(ch) {
+  return typeof ch === 'string' && /[A-Za-z0-9_]/.test(ch)
+}
+function readArgName(text, i, end) {
+  if (!isArgNameStart(text[i])) return null
+  let j = i + 1
+  while (j < end && isArgNameChar(text[j])) j++
+  return { name: text.slice(i, j), end: j }
+}
+function skipWs(text, i, end) {
+  while (i < end && /\s/.test(text[i])) i++
+  return i
+}
+function findMatchingBrace(text, open, end) {
+  let depth = 0
+  for (let i = open; i < end; i++) {
+    if (text[i] === '{') depth++
+    else if (text[i] === '}') {
+      depth--
+      if (depth === 0) return i
+    }
+  }
+  return -1
+}
+/** 解析 plural/select/selectordinal 的分支体:选择器本身不是参数,分支体里的嵌套参数才计入 */
+function scanSelectStyle(text, i, end, out) {
+  while (i < end) {
+    i = skipWs(text, i, end)
+    if (i >= end) return i
+    if (text[i] === '}') return i
+    if (text.startsWith('offset:', i)) {
+      while (i < end && !/\s/.test(text[i]) && text[i] !== '{' && text[i] !== '}') i++
+      continue
+    }
+    const selStart = i
+    while (i < end && text[i] !== '{' && text[i] !== '}' && !/\s/.test(text[i])) i++
+    if (i === selStart) {
+      i++
+      continue
+    }
+    i = skipWs(text, i, end)
+    if (i < end && text[i] === '{') {
+      const close = findMatchingBrace(text, i, end)
+      if (close === -1) {
+        scanMessage(text, i + 1, end, out)
+        return end
+      }
+      scanMessage(text, i + 1, close, out)
+      i = close + 1
+    } else if (i < end && text[i] === '}') {
+      return i
+    }
+  }
+  return i
+}
+/** 尝试把从 `{` 开始的一段当作 ICU 参数解析;不是参数返回 -1,是则返回参数结束后的下标 */
+function scanArgument(text, i, end, out) {
+  const nameAt = skipWs(text, i + 1, end)
+  const nameRes = readArgName(text, nameAt, end)
+  if (!nameRes) return -1
+  let j = skipWs(text, nameRes.end, end)
+  if (j < end && text[j] === '}') {
+    out.add(nameRes.name)
+    return j + 1
+  }
+  if (j >= end || text[j] !== ',') return -1
+  out.add(nameRes.name)
+  j = skipWs(text, j + 1, end)
+  const typeRes = readArgName(text, j, end)
+  if (typeRes && ['plural', 'select', 'selectordinal'].includes(typeRes.name)) {
+    let k = skipWs(text, typeRes.end, end)
+    if (k < end && text[k] === ',') {
+      k = scanSelectStyle(text, k + 1, end, out)
+      if (k < end && text[k] === '}') return k + 1
+      return k
+    }
+  }
+  const close = findMatchingBrace(text, i, end)
+  return close === -1 ? -1 : close + 1
+}
+function scanMessage(text, start, end, out) {
+  for (let i = start; i < end;) {
+    if (text[i] !== '{') {
+      i++
+      continue
+    }
+    if (text[i + 1] === '{') {
+      const close = text.indexOf('}}', i + 2)
+      if (close !== -1 && close + 2 <= end) {
+        const inner = text.slice(i + 2, close).trim()
+        if (isArgNameStart(inner[0]) && [...inner].every(isArgNameChar)) {
+          out.add(inner)
+          i = close + 2
+          continue
+        }
+      }
+      i++
+      continue
+    }
+    const next = scanArgument(text, i, end, out)
+    if (next > i) {
+      i = next
+      continue
+    }
+    i++
+  }
+}
 
 /**
  * 一条 ICU 文案需要的参数名。
  * `{name}`、`{name, plural, ...}` 都算参数;`{count, plural, one{# 条} other{# 条}}`
- * 只取 count;分支里的 `#` 与类型关键字不是参数。
+ * 只取 count;分支选择器与分支体里的普通文字不是参数,但分支体内嵌套的 `{name}` 仍是参数。
  */
 export function placeholdersOf(value) {
+  if (typeof value !== 'string') return []
   const out = new Set()
-  for (const m of value.matchAll(/\{\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*(?=[,}])/g)) {
-    if (!ICU_TYPE_KEYWORDS.has(m[1])) out.add(m[1])
-  }
+  scanMessage(value, 0, value.length, out)
   return [...out]
 }
 
