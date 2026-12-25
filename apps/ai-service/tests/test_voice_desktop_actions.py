@@ -1011,10 +1011,65 @@ def test_voice_turn_interrupt_between_desktop_steps_skips_stop(monkeypatch) -> N
     assert cache.get() == ""
 
 
-def test_voice_turn_interrupt_during_desktop_action_still_stops(monkeypatch) -> None:
+def test_voice_turn_interrupt_during_short_action_drains_without_stop(monkeypatch) -> None:
     from app.services import desktop_fast_plan as fast_plan, mcp_server
 
     action_started = asyncio.Event()
+    release_action = asyncio.Event()
+    action_calls: list[str] = []
+    stopped: list[str] = []
+    real_act = mcp_server._tool_desktop_act
+
+    async def fake_screen(_user_id: str) -> str:
+        return "前台窗口：「无标题 - 记事本」（应用：记事本）\n可见控件（序号对应 click_index）：1:按钮「确定」"
+
+    async def two_step_plan(goal: str, observation: str = ""):
+        yield {"type": "start", "model": "test"}
+        yield {"type": "step", "step": {"action": "active_window", "delayMs": 0}}
+        yield {"type": "step", "step": {"action": "active_window", "delayMs": 0}}
+
+    async def fake_act(arguments: dict):
+        if "goal" in arguments:
+            return await real_act(arguments)
+        action_calls.append(str(arguments.get("action") or ""))
+        action_started.set()
+        await release_action.wait()
+        return {"ok": True, "result": {"data": {"ok": True}}}
+
+    async def fake_stop(user_id: str) -> bool:
+        stopped.append(user_id)
+        return True
+
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_screen)
+    monkeypatch.setattr(fast_plan, "stream_desktop_plan", two_step_plan)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_act)
+    monkeypatch.setattr(voice_desktop_actions, "stop_desktop_session_after_interrupt", fake_stop)
+    cache = voice_desktop_actions.ScreenContextCache(ttl_s=30.0)
+
+    async def scenario() -> None:
+        async def consume() -> None:
+            async for _piece in voice_stream._voice_turn_stream("th_inflight", "点确定", _USER, 0, cache):
+                pass
+
+        task = asyncio.create_task(consume())
+        await asyncio.wait_for(action_started.wait(), timeout=1.0)
+        task.cancel()
+        await asyncio.sleep(0.02)
+        release_action.set()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+    asyncio.run(scenario())
+    assert action_calls == ["active_window"]
+    assert stopped == []
+    assert cache.get() == ""
+
+
+def test_voice_turn_interrupt_when_inflight_action_hangs_times_out_and_stops(monkeypatch) -> None:
+    from app.services import desktop_fast_plan as fast_plan, mcp_server
+
+    action_started = asyncio.Event()
+    action_calls: list[str] = []
     stopped: list[str] = []
     real_act = mcp_server._tool_desktop_act
 
@@ -1029,6 +1084,7 @@ def test_voice_turn_interrupt_during_desktop_action_still_stops(monkeypatch) -> 
     async def fake_act(arguments: dict):
         if "goal" in arguments:
             return await real_act(arguments)
+        action_calls.append(str(arguments.get("action") or ""))
         action_started.set()
         await asyncio.Event().wait()
         return {"ok": True}
@@ -1037,6 +1093,7 @@ def test_voice_turn_interrupt_during_desktop_action_still_stops(monkeypatch) -> 
         stopped.append(user_id)
         return True
 
+    monkeypatch.setattr(voice_desktop_actions, "_TAKEOVER_DRAIN_TIMEOUT_S", 0.05)
     monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_screen)
     monkeypatch.setattr(fast_plan, "stream_desktop_plan", one_step_plan)
     monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_act)
@@ -1045,7 +1102,7 @@ def test_voice_turn_interrupt_during_desktop_action_still_stops(monkeypatch) -> 
 
     async def scenario() -> None:
         async def consume() -> None:
-            async for _piece in voice_stream._voice_turn_stream("th_inflight", "点确定", _USER, 0, cache):
+            async for _piece in voice_stream._voice_turn_stream("th_inflight_timeout", "点确定", _USER, 0, cache):
                 pass
 
         task = asyncio.create_task(consume())
@@ -1055,6 +1112,7 @@ def test_voice_turn_interrupt_during_desktop_action_still_stops(monkeypatch) -> 
             await task
 
     asyncio.run(scenario())
+    assert action_calls == ["active_window"]
     assert stopped == [_USER]
     assert cache.get() == ""
 

@@ -1039,6 +1039,13 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **测试**:`tests/test_voice_desktop_actions.py` 新增 6 项:`_has_executed_desktop_steps` 仅认成功步骤、带失败占位条目的 `USER_TAKEOVER` 仍走恢复确认并重试一次、规划阶段打断不补急停、两步之间打断不补急停、端侧动作在途打断仍补急停、规划阶段打断后下一条新方向直接在同一会话执行且无 `session_resume`;隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_desktop_actions.py` → **69 passed, 1 warning**,四文件 `py_compile` 通过。
 - **边界(如实说明)**:未新增工具名、桌面动作、Tauri 命令/权限或第二套动作通道;有动作正在端侧执行时仍无法无感改道,必须急停并由本机确认恢复;本批为服务端语音/快判链路回归,不改 HUD 或桌面界面。
 
+### 8.91 官方 Skydive 对齐第四十批:端侧动作在途改口先等当前一步收尾再直接接管(平台独占:ai-service + Windows 桌面端语音链路)
+
+- **真实缺陷**:第三十九批只做到“未动手或两步之间改口直接接管”;一旦旧回合已把一步动作发给端侧且正在等待回执,新话打断仍立刻急停并要本机确认恢复。根因是 `run_desktop_goal()` 直接 `await` 整个目标调用,任务取消会连在途动作的等待一起丢掉,既不知道当前动作何时结束,也没有让旧计划在下一步前收住的开关。
+- **实现**:`mcp_server._DesktopGoalActivity` 新增 `stop_requested`;`_tool_desktop_run_goal()` 在转发每一步前、等待延迟/下一步事件后、每步成功后都检查该标记,一旦用户改口就停在当前已发出的那一步并返回 `INTERRUPTED`,不再派发旧计划的后续步骤。`voice_desktop_actions.run_desktop_goal()` 把目标调用放进独立任务并用 `asyncio.shield` 等待;被打断时新增 `_drain_in_flight_desktop_goal()`:未动手立即取消旧规划;若当前有动作在途,允许它在 `_TAKEOVER_DRAIN_TIMEOUT_S`(12 秒)内自然收尾,收尾后不补 `session_stop`,新口令直接接管同一桌面会话;若超过 12 秒仍未结束(或排空期间再次被打断),立即取消旧任务并返回 `stop_needed=True`,语音层照旧补发 `session_stop` 并走本机确认恢复。恢复确认后的重试仍受既有活动标记与兜底急停保护。
+- **测试**:`tests/test_voice_desktop_actions.py` 将原“在途打断必急停”用例升级为两项:①在途短动作 20ms 内收尾时旧计划第二步不再派发、不补急停、缓存清空;②在途动作卡死超过排空上限时仍调用 `stop_desktop_session_after_interrupt`。连同既有 68 项隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_desktop_actions.py` → **70 passed, 1 warning**,四文件 `py_compile` 通过。
+- **边界(如实说明)**:只在当前动作能于 12 秒内自然收尾时实现动作在途改口的无确认接管;动作超过 12 秒或再次被打断时保守回退到既有急停 + 本机确认恢复;不新增工具名、桌面动作、Tauri 命令/权限或第二套动作通道;本批为服务端语音/快判链路改动,无界面变更。
+
 ## 9. 验证
 
 ```powershell

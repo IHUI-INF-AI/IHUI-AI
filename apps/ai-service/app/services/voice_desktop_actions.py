@@ -103,6 +103,8 @@ _CONTROL_STATUS_TIMEOUT_S = 1.2
 _CONTROL_STOP_TIMEOUT_S = 3.0
 _CONTROL_RESUME_TIMEOUT_S = 35.0
 _CANCEL_STOP_TIMEOUT_S = 2.0
+# 用户改口时当前在途动作最多等这么久收尾;超时仍未结束就回退急停 + 本机确认恢复
+_TAKEOVER_DRAIN_TIMEOUT_S = 12.0
 _STOP_CONTROL_PHRASES = frozenset(
     {
         "停",
@@ -1489,6 +1491,51 @@ async def _retry_desktop_goal_after_resume(
     return desktop_failure_reply(retry)
 
 
+async def _drain_in_flight_desktop_goal(
+    work: asyncio.Task[dict[str, Any]], activity: Any
+) -> bool:
+    """用户改口时处理旧目标:未动手立即取消规划;有动作在途则等当前动作收尾后接管。
+
+    返回 True 表示未能确认当前动作收尾(超时或二次打断),调用方需补发既有急停并走本机确认恢复;
+    返回 False 表示旧目标已停稳且端侧无动作在途,新口令可直接接管同一会话。
+    """
+    activity.stop_requested = True
+    if work.done():
+        try:
+            work.result()
+        except (asyncio.CancelledError, Exception):
+            pass
+        return bool(activity.cancelled_in_flight)
+    if activity.in_flight <= 0:
+        work.cancel()
+        try:
+            await work
+        except (asyncio.CancelledError, Exception):
+            pass
+        return bool(activity.cancelled_in_flight)
+    try:
+        await asyncio.wait_for(
+            asyncio.shield(work), timeout=_TAKEOVER_DRAIN_TIMEOUT_S
+        )
+        return False
+    except TimeoutError:
+        work.cancel()
+        try:
+            await work
+        except (asyncio.CancelledError, Exception):
+            pass
+        return True
+    except asyncio.CancelledError:
+        work.cancel()
+        try:
+            await work
+        except (asyncio.CancelledError, Exception):
+            pass
+        return True
+    except Exception:
+        return False
+
+
 async def run_desktop_goal(goal: str, *, user_id: str, observation: str = "") -> str | None:
     """把语音指令交给既有 desktop_act(goal) 快判并执行。
 
@@ -1506,11 +1553,14 @@ async def run_desktop_goal(goal: str, *, user_id: str, observation: str = "") ->
     try:
         try:
             with security_principal_scope(user_id):
-                result = await mcp_server._tool_desktop_act(payload)
+                work = asyncio.create_task(mcp_server._tool_desktop_act(payload))
+                try:
+                    result = await asyncio.shield(work)
+                except asyncio.CancelledError:
+                    stop_needed = await _drain_in_flight_desktop_goal(work, activity)
+                    raise DesktopGoalInterrupted(stop_needed=stop_needed) from None
         except asyncio.CancelledError:
-            raise DesktopGoalInterrupted(
-                stop_needed=bool(activity.cancelled_in_flight)
-            ) from None
+            raise
         except Exception as exc:  # noqa: BLE001 - 规划异常必须如实播报,不能假装做过
             logger.warning("[voice-desktop] 桌面快判调用异常: %s", exc)
             return _FAILURE_REPLIES["PLAN_FAILED"]

@@ -9092,13 +9092,15 @@ async def _tool_desktop_run_steps(raw_steps: Any) -> dict[str, Any]:
 class _DesktopGoalActivity:
     """当前桌面目标的活动标记:只用于打断时判断是否有动作正在端侧执行。"""
 
-    __slots__ = ("in_flight", "started", "completed", "cancelled_in_flight")
+    __slots__ = ("in_flight", "started", "completed", "cancelled_in_flight", "stop_requested")
 
     def __init__(self) -> None:
         self.in_flight = 0
         self.started = 0
         self.completed = 0
         self.cancelled_in_flight = False
+        # 用户改口后置真:当前在途动作允许收尾,后续旧步骤一律不再派发
+        self.stop_requested = False
 
 
 _DESKTOP_GOAL_ACTIVITY = contextvars.ContextVar(
@@ -9173,6 +9175,8 @@ async def _tool_desktop_run_goal(arguments: dict[str, Any]) -> dict[str, Any]:
                 continue
             if kind != "step":
                 continue
+            if activity is not None and activity.stop_requested:
+                return failed("用户改口，已停在当前步骤", "INTERRUPTED")
             raw_step = event.get("step")
             plan, error = _validate_desktop_plan([raw_step])
             if error:
@@ -9181,6 +9185,8 @@ async def _tool_desktop_run_goal(arguments: dict[str, Any]) -> dict[str, Any]:
             if pending_delay > 0:
                 await asyncio.sleep(pending_delay)
                 pending_delay = 0.0
+            if activity is not None and activity.stop_requested:
+                return failed("用户改口，已停在当前步骤", "INTERRUPTED")
             item = plan[0]
             action = item["action"]
             total_planned += 1
@@ -9204,6 +9210,8 @@ async def _tool_desktop_run_goal(arguments: dict[str, Any]) -> dict[str, Any]:
                 if "result" in result:
                     entry["result"] = result.get("result")
                 executed.append(entry)
+                if activity is not None and activity.stop_requested:
+                    return failed("用户改口，已停在当前步骤", "INTERRUPTED")
                 pending_delay = item["delayMs"] / 1000.0
                 continue
             entry["error"] = result.get("error") or f"第 {total_planned} 步执行失败"
