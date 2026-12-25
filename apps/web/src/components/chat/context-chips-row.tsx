@@ -69,6 +69,8 @@ interface ContextChipsRowProps {
   onQueueRemove: (index: number) => void
   /** 运行中待发队列重排。缺省时不渲染上移/下移（单测与旧调用保持只有取消）。 */
   onQueueReorder?: (fromIndex: number, toIndex: number) => void
+  /** 单条待发项「引导」(Qoder 口径):只把这一条交给当前运行中的任务。 */
+  onQueueGuide?: (index: number) => void
 }
 
 export function ContextChipsRow({
@@ -91,9 +93,11 @@ export function ContextChipsRow({
   queueItems,
   onQueueRemove,
   onQueueReorder,
+  onQueueGuide,
 }: ContextChipsRowProps) {
   const t = useTranslations('chat')
   const tp = useTranslations('playground')
+  const tq = useTranslations('ai.pane.queueOps')
 
   const hasContent =
     references.length > 0 ||
@@ -177,16 +181,36 @@ export function ContextChipsRow({
         onDismiss={onDismissPastePreviews}
         onSend={onSendPastePreview}
       />
-      {/* W27 输入队列(虚线琥珀样式保留) */}
+      {/* W27 输入队列:运行中发送一律先入队,每条可单独「引导」 */}
       {queueItems.length > 0 && (
-        <div data-testid="input-queue" className="space-y-1">
+        <div
+          data-testid="input-queue"
+          className="flex flex-col gap-1 rounded-md bg-muted/30 p-2"
+        >
+          <div
+            data-testid="input-queue-title"
+            className="px-0.5 text-size-caption text-muted-foreground"
+          >
+            {tq('queueTitle', { count: queueItems.length })}
+          </div>
           {queueItems.map((pm, i) => (
             <div
               key={i}
               data-testid={`input-queue-item-${i}`}
-              className="flex items-center gap-2 rounded-lg bg-amber-500/5 px-3 py-2 text-body"
+              className="flex items-center gap-2 rounded-md px-0.5 py-0.5 text-body"
             >
-              <span className="flex-1 truncate text-amber-700 dark:text-amber-300">{pm.text}</span>
+              <span className="min-w-0 flex-1 truncate text-foreground">{pm.text}</span>
+              {onQueueGuide ? (
+                <button
+                  type="button"
+                  data-testid={`input-queue-guide-${i}`}
+                  aria-label={tq('guideAria')}
+                  onClick={() => onQueueGuide(i)}
+                  className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-label font-medium text-primary hover:bg-primary/15"
+                >
+                  {tq('guide')}
+                </button>
+              ) : null}
               {onQueueReorder && queueItems.length > 1 ? (
                 <>
                   <button

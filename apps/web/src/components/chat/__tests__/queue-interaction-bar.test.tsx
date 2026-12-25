@@ -69,17 +69,28 @@ describe('D38 QueueInteractionBar / 渲染结构与四动作', () => {
     expect(container.querySelector('[data-queue-ops]')).toBeNull()
   })
 
-  it('每项渲染重排把手 + 正文 + 撤回 + 编辑;不再渲染打断执行/模式切换等底部控件', () => {
+  it('每项渲染重排把手 + 正文 + 引导 + 撤回 + 编辑,顶部有队列标题;不再渲染底部打断/模式控件', () => {
     const { container } = render(<QueueInteractionBar {...baseProps()} />)
     expect(container.querySelectorAll('[data-queue-op="reorderHandle"]')).toHaveLength(2)
+    expect(container.querySelectorAll('[data-queue-op="guide"]')).toHaveLength(2)
     expect(container.querySelectorAll('[data-queue-op="undo"]')).toHaveLength(2)
     expect(container.querySelectorAll('[data-queue-op="edit"]')).toHaveLength(2)
+    expect(container.querySelector('[data-queue-header]')).not.toBeNull()
     expect(container.querySelector('[data-queue-op="interruptAndRun"]')).toBeNull()
     expect(container.querySelector('[data-queue-op="mode"]')).toBeNull()
     expect(container.querySelector('[data-queue-ops-mode]')).toBeNull()
     // 正文有值(不得留空壳)
     const text = container.querySelector('[data-queued-item="q1"] [data-queued-text="第一条"]')
     expect(text).not.toBeNull()
+  })
+
+  it('引导点击回调带被点的那一条 item id(不是全局模式)', () => {
+    const onGuide = vi.fn()
+    const { container } = render(<QueueInteractionBar {...baseProps({ onGuide })} />)
+    ;(
+      container.querySelector('[data-queue-op="guide"][data-item-id="q2"]') as HTMLButtonElement
+    ).click()
+    expect(onGuide).toHaveBeenCalledWith('q2')
   })
 
   it('撤回点击回调带目标项 id', () => {
@@ -91,17 +102,22 @@ describe('D38 QueueInteractionBar / 渲染结构与四动作', () => {
     expect(onUndo).toHaveBeenCalledWith('q2')
   })
 
-  it('即使传入打断/模式回调,队列条也不渲染入口、不触发回调', () => {
+  it('即使传入旧打断/模式回调,队列条也不渲染入口、不触发回调;引导独立可用', () => {
     const onInterruptAndRun = vi.fn()
     const onModeChange = vi.fn()
+    const onGuide = vi.fn()
     const { container } = render(
       <QueueInteractionBar
-        {...baseProps({ streaming: true, onInterruptAndRun, onModeChange })}
+        {...baseProps({ streaming: true, onInterruptAndRun, onModeChange, onGuide })}
       />,
     )
     expect(container.querySelector('[data-queue-op="interruptAndRun"]')).toBeNull()
     expect(container.querySelector('[data-queue-op="mode"]')).toBeNull()
     expect(container.querySelector('[data-queue-ops-mode]')).toBeNull()
+    ;(
+      container.querySelector('[data-queue-op="guide"][data-item-id="q1"]') as HTMLButtonElement
+    ).click()
+    expect(onGuide).toHaveBeenCalledWith('q1')
     expect(onInterruptAndRun).not.toHaveBeenCalled()
     expect(onModeChange).not.toHaveBeenCalled()
   })
@@ -358,6 +374,9 @@ describe.skipIf(!queueOpsAvailable)(
         expect(keys, `${locale} reorderAria`).toContain('reorderAria')
         expect(keys, `${locale} undo`).toContain('undo')
         expect(keys, `${locale} edit`).toContain('edit')
+        expect(keys, `${locale} guide`).toContain('guide')
+        expect(keys, `${locale} guideAria`).toContain('guideAria')
+        expect(keys, `${locale} queueTitle`).toContain('queueTitle')
         expect(keys, `${locale} interruptAndRun`).toContain('interruptAndRun')
         expect(keys, `${locale} mode.steer`).toContain('mode.steer')
         expect(keys, `${locale} mode.queue`).toContain('mode.queue')
@@ -377,6 +396,9 @@ describe.skipIf(!queueOpsAvailable)(
       expect(node.reorderAria).toBe('拖动调整排队顺序；聚焦后可使用上下方向键')
       expect(node.undo).toBe('撤回')
       expect(node.edit).toBe('编辑')
+      expect(node.guide).toBe('引导')
+      expect(node.guideAria).toBe('将这条消息作为中途补充交给当前任务')
+      expect(node.queueTitle).toBe('消息队列 {count}')
       expect(node.interruptAndRun).toBe('打断并执行')
       expect(node.mode).toEqual({
         label: '队列模式',

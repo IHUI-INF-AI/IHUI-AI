@@ -28,9 +28,10 @@ const { mockSteer, mockToast, mockT, mockClearDraft, chatStoreState } = vi.hoist
     conversationId: 'conv-9' as string | null,
     streamingAssistantId: 'msg-9' as string | null,
     runtimeInterjection: undefined as boolean | null | undefined,
-    followUpQueueMode: 'queue' as 'queue' | 'steer',
     appendSteerNotice: vi.fn(),
     enqueueSideQuestion: vi.fn(),
+    recordQueueSendOutcome: vi.fn(),
+    removeQueued: vi.fn(),
   }
   return { mockSteer, mockToast, mockT, mockClearDraft, chatStoreState }
 })
@@ -105,7 +106,6 @@ describe('useMessageSend — 差距③ steer 乐观写入', () => {
     chatStoreState.conversationId = 'conv-9'
     chatStoreState.streamingAssistantId = 'msg-9'
     chatStoreState.runtimeInterjection = undefined
-    chatStoreState.followUpQueueMode = 'queue'
   })
 
   it('入队成功:以 ACK 回显 queuedAt 写 queued 条目 + 清空输入 + 清草稿', async () => {
@@ -189,29 +189,7 @@ describe('useMessageSend — 差距③ steer 乐观写入', () => {
     expect(mockToast.warning).toHaveBeenCalledWith('queue.blocked.noRunningTurn')
   })
 
-  it('插话优先 + 能力在位:Enter 走 steer 请求,不进待发队列', async () => {
-    chatStoreState.followUpQueueMode = 'steer'
-    chatStoreState.runtimeInterjection = true
-    mockSteer.mockResolvedValue({
-      success: true,
-      data: { ok: true, queued: 1, queuedAt: '2026-11-07T02:00:00.000Z' },
-    })
-    const { result, getValue } = renderSendHook({ isStreaming: true, initial: '插进去' })
-    await act(async () => {
-      await result.current.submit()
-    })
-    expect(mockSteer).toHaveBeenCalledTimes(1)
-    expect(result.current.pendingMessages).toHaveLength(0)
-    expect(getValue()).toBe('')
-    expect(chatStoreState.appendSteerNotice).toHaveBeenCalledWith('msg-9', {
-      text: '插进去',
-      phase: 'queued',
-      queuedAt: '2026-11-07T02:00:00.000Z',
-    })
-  })
-
-  it('排队优先:流式中 Enter 仍进待发队列,不打 steer 请求', async () => {
-    chatStoreState.followUpQueueMode = 'queue'
+  it('队列优先:流式中 Enter 即使能力在位也一律先入待发队列,不直调 steer 请求', async () => {
     chatStoreState.runtimeInterjection = true
     const { result, getValue } = renderSendHook({ isStreaming: true, initial: '按顺序' })
     await act(async () => {
@@ -220,6 +198,111 @@ describe('useMessageSend — 差距③ steer 乐观写入', () => {
     expect(mockSteer).not.toHaveBeenCalled()
     expect(result.current.pendingMessages.map((item) => item.text)).toEqual(['按顺序'])
     expect(getValue()).toBe('')
+  })
+})
+
+describe('useMessageSend — Qoder 口径:队列项独立「引导」', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    chatStoreState.conversationId = 'conv-9'
+    chatStoreState.streamingAssistantId = 'msg-9'
+    chatStoreState.runtimeInterjection = true
+  })
+
+  const queueTwo = async () => {
+    let currentValue = '甲'
+    const setValue = vi.fn((v: React.SetStateAction<string>) => {
+      currentValue = typeof v === 'function' ? v(currentValue) : v
+    })
+    const inputCoreRef = {
+      current: { resize: () => {}, focus: () => {}, setSelectionRange: () => {} },
+    }
+    const view = renderHook(
+      ({ text }: { text: string }) =>
+        useMessageSend({
+          value: text,
+          setValue,
+          isStreaming: true,
+          isHighRisk: false,
+          references: [],
+          resetReferences: () => {},
+          detachReferences: () => {},
+          addFileReference: () => {},
+          addTextReference: () => {},
+          onSend: vi.fn().mockResolvedValue(true),
+          inputCoreRef,
+          draftKey: 'chat:draft',
+        }),
+      { initialProps: { text: '甲' } },
+    )
+    await act(async () => {
+      await view.result.current.submit()
+    })
+    view.rerender({ text: '乙' })
+    await act(async () => {
+      await view.result.current.submit()
+    })
+    return view
+  }
+
+  it('点第二条引导:只把被点的那条交给当前任务并仅移除它,队首仍在', async () => {
+    mockSteer.mockResolvedValue({
+      success: true,
+      data: { ok: true, queued: 1, queuedAt: '2026-11-07T02:00:00.000Z' },
+    })
+    const { result } = await queueTwo()
+    expect(result.current.pendingMessages.map((i) => i.text)).toEqual(['甲', '乙'])
+    await act(async () => {
+      await result.current.guidePendingMessage(1)
+    })
+    expect(mockSteer).toHaveBeenCalledTimes(1)
+    expect(mockSteer.mock.calls[0]![0]).toMatchObject({ conversationId: 'conv-9', messageId: 'msg-9', text: '乙' })
+    expect(result.current.pendingMessages.map((i) => i.text)).toEqual(['甲'])
+    expect(chatStoreState.appendSteerNotice).toHaveBeenCalledWith('msg-9', {
+      text: '乙',
+      phase: 'queued',
+      queuedAt: '2026-11-07T02:00:00.000Z',
+    })
+  })
+
+  it('能力显式不支持:引导被拒,队列原样保留并出示拒因', async () => {
+    chatStoreState.runtimeInterjection = false
+    const { result } = await queueTwo()
+    await act(async () => {
+      await result.current.guidePendingMessage(0)
+    })
+    expect(mockSteer).not.toHaveBeenCalled()
+    expect(result.current.pendingMessages.map((i) => i.text)).toEqual(['甲', '乙'])
+    expect(mockToast.warning).toHaveBeenCalledWith('queue.blocked.runtimeNoInterject')
+  })
+
+  it('等待高危审批:引导被拒,队列原样保留并出示审批拒因', async () => {
+    const { result } = renderHook(() =>
+      useMessageSend({
+        value: '待审内容',
+        setValue: vi.fn(),
+        isStreaming: true,
+        isHighRisk: false,
+        references: [],
+        resetReferences: () => {},
+        detachReferences: () => {},
+        addFileReference: () => {},
+        addTextReference: () => {},
+        onSend: vi.fn().mockResolvedValue(true),
+        inputCoreRef: { current: { resize: () => {}, focus: () => {}, setSelectionRange: () => {} } },
+        draftKey: 'chat:draft',
+        awaitingApproval: true,
+      }),
+    )
+    await act(async () => {
+      await result.current.submit()
+    })
+    await act(async () => {
+      await result.current.guidePendingMessage(0)
+    })
+    expect(mockSteer).not.toHaveBeenCalled()
+    expect(result.current.pendingMessages.map((i) => i.text)).toEqual(['待审内容'])
+    expect(mockToast.warning).toHaveBeenCalledWith('queue.denied.cause.awaitingApproval')
   })
 })
 

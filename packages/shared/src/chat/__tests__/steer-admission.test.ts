@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest'
 import {
   RUNNING_STEER_REJECT_REASONS,
   admitRunningSteer,
+  planQueuedSteer,
   refillDraftAfterWithdraw,
   runningSteerRejectCopyKey,
   steerCapabilityOf,
@@ -87,6 +88,52 @@ describe('admitRunningSteer', () => {
     for (const key of keys) {
       expect(key.startsWith('queue.')).toBe(true)
     }
+  })
+})
+
+describe('planQueuedSteer', () => {
+  const items = [
+    { id: 'q1', text: '先写结论' },
+    { id: 'q2', text: '再补数据' },
+  ]
+
+  it('目标项存在且允许引导：从队列移除该条，其余项保持原序', () => {
+    const plan = planQueuedSteer(items, 'q1', openTurn)
+    expect(plan).toEqual({
+      action: 'steer',
+      item: items[0],
+      remaining: [items[1]],
+    })
+  })
+
+  it('引导非队首项也只移除目标条，不插队', () => {
+    const plan = planQueuedSteer(items, 'q2', openTurn)
+    expect(plan.action).toBe('steer')
+    if (plan.action === 'steer') expect(plan.remaining.map((item) => item.id)).toEqual(['q1'])
+  })
+
+  it('目标项已不存在：missing，不发生任何变更', () => {
+    expect(planQueuedSteer(items, 'gone', openTurn)).toEqual({ action: 'missing' })
+  })
+
+  it('能力不支持：队列原样保留并带既有拒因文案键', () => {
+    const plan = planQueuedSteer(items, 'q1', { ...openTurn, capability: 'unsupported' })
+    expect(plan).toMatchObject({
+      action: 'keep',
+      item: items[0],
+      remaining: items,
+      reason: 'runtimeNoInterject',
+      copyKey: 'queue.blocked.runtimeNoInterject',
+    })
+  })
+
+  it('等待审批：队列原样保留并带审批拒因', () => {
+    const plan = planQueuedSteer(items, 'q2', { ...openTurn, awaitingApproval: true })
+    expect(plan).toMatchObject({
+      action: 'keep',
+      reason: 'awaitingApproval',
+      copyKey: 'queue.denied.cause.awaitingApproval',
+    })
   })
 })
 

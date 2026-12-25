@@ -127,7 +127,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
     approvalSending,
     handleApprovalDecision,
     sideQueue,
-    terminateStream,
+    handleSideQueueGuide,
     handleReuse,
     handleRegenerate,
     handleLongPress,
@@ -389,11 +389,10 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
   )
 
   const queueSlot = (
-    /* D38:队列交互条(空队列返回 null,零占位);打断只停流,出队交给流结束 effect */
+    /* D38:队列交互条(空队列返回 null,零占位);运行中发送一律入队,单条引导由 onGuide 上抛 */
     <QueueInteractionBar
       items={sideQueue.items}
       streaming={thinking}
-      mode={sideQueue.mode}
       // G-171a:待决审批事实喂入许可门(真实来源 = approvalQueue 非空)
       awaitingApproval={approvalQueue.length > 0}
       onReorder={sideQueue.reorder}
@@ -402,10 +401,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
         if (removed) setInputValue(removed)
       }}
       onEdit={sideQueue.edit}
-      onInterruptAndRun={(plan) => {
-        if (plan.stopFirst) terminateStream()
-      }}
-      onModeChange={sideQueue.setMode}
+      onGuide={(itemId) => void handleSideQueueGuide(itemId)}
     />
   )
 
