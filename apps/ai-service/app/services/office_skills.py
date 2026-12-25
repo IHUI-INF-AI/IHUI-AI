@@ -4684,6 +4684,9 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             "add_table_column",
             "set_table_cell_style",
             "set_table_cell_borders",
+            "set_table_column_width",
+            "set_table_row_height",
+            "set_table_alignment",
         }:
             try:
                 table_index = int(raw_op.get("table"))
@@ -5231,6 +5234,154 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                         break
                 if not inserted:
                     tc_pr.append(new_tc_borders)
+            elif op == "set_table_column_width":
+                from docx.oxml import OxmlElement
+                from docx.oxml.ns import qn
+                from docx.shared import Cm
+
+                raw_col_value = raw_op.get("col")
+                if isinstance(raw_col_value, bool):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 col 必须是整数", operation=op_index
+                    )
+                try:
+                    col_index = int(raw_col_value)
+                except (TypeError, ValueError):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 缺少整数 col", operation=op_index
+                    )
+                if col_index < 0 or col_index >= len(table.columns):
+                    return _error(
+                        tool,
+                        "INDEX_OUT_OF_RANGE",
+                        f"列索引 {col_index} 超出范围（当前共 {len(table.columns)} 列）",
+                        operation=op_index,
+                    )
+                raw_width = raw_op.get("width")
+                if raw_width is None or isinstance(raw_width, bool):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 width 必须是数字（厘米）", operation=op_index
+                    )
+                try:
+                    width_cm = float(raw_width)
+                except (TypeError, ValueError, OverflowError):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 width 必须是数字（厘米）", operation=op_index
+                    )
+                if width_cm != width_cm or width_cm < 0.5 or width_cm > 30:
+                    return _error(
+                        tool,
+                        "INDEX_OUT_OF_RANGE",
+                        f"operations[{op_index}] 的 width 需在 0.5-30 之间（厘米）",
+                        operation=op_index,
+                    )
+                twips = str(int(Cm(width_cm).twips))
+                table.columns[col_index].width = Cm(width_cm)
+                for row in table.rows:
+                    row_cells = row._tr.tc_lst
+                    if len(row_cells) != len(table.columns):
+                        continue
+                    tc = row_cells[col_index]
+                    tc_pr = tc.get_or_add_tcPr()
+                    if tc_pr.find(qn("w:gridSpan")) is not None or tc_pr.find(qn("w:vMerge")) is not None:
+                        continue
+                    tc_w = tc_pr.find(qn("w:tcW"))
+                    if tc_w is None:
+                        tc_w = OxmlElement("w:tcW")
+                        tc_pr.insert(0, tc_w)
+                    tc_w.set(qn("w:w"), twips)
+                    tc_w.set(qn("w:type"), "dxa")
+            elif op == "set_table_row_height":
+                from docx.enum.table import WD_ROW_HEIGHT_RULE
+                from docx.shared import Cm
+
+                raw_row_value = raw_op.get("row")
+                if isinstance(raw_row_value, bool):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 row 必须是整数", operation=op_index
+                    )
+                try:
+                    row_index = int(raw_row_value)
+                except (TypeError, ValueError):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 缺少整数 row", operation=op_index
+                    )
+                if row_index < 0 or row_index >= len(table.rows):
+                    return _error(
+                        tool,
+                        "INDEX_OUT_OF_RANGE",
+                        f"行索引 {row_index} 超出范围（当前共 {len(table.rows)} 行）",
+                        operation=op_index,
+                    )
+                raw_height = raw_op.get("height")
+                if raw_height is None or isinstance(raw_height, bool):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 height 必须是数字（厘米）", operation=op_index
+                    )
+                try:
+                    height_cm = float(raw_height)
+                except (TypeError, ValueError, OverflowError):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 height 必须是数字（厘米）", operation=op_index
+                    )
+                if height_cm != height_cm or height_cm < 0.3 or height_cm > 30:
+                    return _error(
+                        tool,
+                        "INDEX_OUT_OF_RANGE",
+                        f"operations[{op_index}] 的 height 需在 0.3-30 之间（厘米）",
+                        operation=op_index,
+                    )
+                rule_key = _as_text(raw_op.get("rule") or "at_least").strip().lower()
+                rule_map = {
+                    "at_least": WD_ROW_HEIGHT_RULE.AT_LEAST,
+                    "exact": WD_ROW_HEIGHT_RULE.EXACTLY,
+                    "auto": WD_ROW_HEIGHT_RULE.AUTO,
+                }
+                if rule_key not in rule_map:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 rule 仅支持 at_least/exact/auto",
+                        operation=op_index,
+                    )
+                table.rows[row_index].height = Cm(height_cm)
+                table.rows[row_index].height_rule = rule_map[rule_key]
+            elif op == "set_table_alignment":
+                from docx.enum.table import WD_TABLE_ALIGNMENT
+
+                align_raw = raw_op.get("align")
+                autofit_raw = raw_op.get("autofit")
+                if align_raw is None and autofit_raw is None:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 至少提供 align 或 autofit",
+                        operation=op_index,
+                    )
+                align_map = {
+                    "left": WD_TABLE_ALIGNMENT.LEFT,
+                    "center": WD_TABLE_ALIGNMENT.CENTER,
+                    "right": WD_TABLE_ALIGNMENT.RIGHT,
+                }
+                if align_raw is not None:
+                    align_key = _as_text(align_raw).strip().lower()
+                    if align_key not in align_map:
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 align 仅支持 left/center/right",
+                            operation=op_index,
+                        )
+                    table.alignment = align_map[align_key]
+                if autofit_raw is not None:
+                    if not isinstance(autofit_raw, bool):
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 autofit 必须是布尔值",
+                            operation=op_index,
+                        )
+                    table.autofit = autofit_raw
         elif op == "add_image":
             from docx.enum.text import WD_ALIGN_PARAGRAPH as WD_ALIGN
             from docx.oxml.ns import qn
@@ -7827,6 +7978,194 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 slide_id_list.remove(new_id_element)
                 remaining_ids = list(slide_id_list)
                 remaining_ids[target_pos].addprevious(new_id_element)
+        elif op == "add_chart":
+            from pptx.chart.data import CategoryChartData
+            from pptx.enum.chart import XL_CHART_TYPE
+            from pptx.util import Inches
+
+            slide, err = slide_at(raw_op.get("slide"), op_index)
+            if err:
+                return err
+            chart_type = _as_text(raw_op.get("chart_type")).strip().lower()
+            chart_type_map = {
+                "column": XL_CHART_TYPE.COLUMN_CLUSTERED,
+                "bar": XL_CHART_TYPE.BAR_CLUSTERED,
+                "line": XL_CHART_TYPE.LINE_MARKERS,
+                "pie": XL_CHART_TYPE.PIE,
+            }
+            if chart_type not in chart_type_map:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 chart_type 仅支持 column/bar/line/pie",
+                    operation=op_index,
+                )
+            raw_categories = raw_op.get("categories")
+            if not isinstance(raw_categories, (list, tuple)) or not raw_categories:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 categories 必须是非空数组",
+                    operation=op_index,
+                )
+            if len(raw_categories) > 50:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的分类最多 50 项",
+                    operation=op_index,
+                )
+            categories: list[str] = []
+            for item in raw_categories:
+                if isinstance(item, (dict, list, tuple, set)) or item is None:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的分类只能是标量",
+                        operation=op_index,
+                    )
+                categories.append(_as_text(item))
+            raw_series = raw_op.get("series")
+            if not isinstance(raw_series, (list, tuple)) or not raw_series:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 series 必须是非空数组",
+                    operation=op_index,
+                )
+            if len(raw_series) > 10:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的数据系列最多 10 组",
+                    operation=op_index,
+                )
+            if chart_type == "pie" and len(raw_series) != 1:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 饼图只能提供 1 组数据系列",
+                    operation=op_index,
+                )
+            chart_series: list[tuple[str, list[float]]] = []
+            for series_index, raw_series_item in enumerate(raw_series):
+                if not isinstance(raw_series_item, dict):
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 series[{series_index}] 必须是对象",
+                        operation=op_index,
+                    )
+                unknown_series_keys = set(raw_series_item) - {"name", "values"}
+                if unknown_series_keys:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 series[{series_index}] 含未知字段: {sorted(unknown_series_keys)}",
+                        operation=op_index,
+                    )
+                raw_name = raw_series_item.get("name")
+                if raw_name is None:
+                    series_name = f"系列 {series_index + 1}"
+                else:
+                    series_name = _as_text(raw_name).strip()
+                    if not series_name or len(series_name) > 100:
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 series[{series_index}].name 不能为空且不超过 100 字",
+                            operation=op_index,
+                        )
+                raw_values = raw_series_item.get("values")
+                if not isinstance(raw_values, (list, tuple)) or len(raw_values) != len(categories):
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 series[{series_index}].values 必须是 {len(categories)} 个数值的数组",
+                        operation=op_index,
+                    )
+                values: list[float] = []
+                for raw_value in raw_values:
+                    if isinstance(raw_value, bool) or not isinstance(raw_value, (int, float)):
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 series[{series_index}].values 只能包含数字",
+                            operation=op_index,
+                        )
+                    numeric = float(raw_value)
+                    if numeric != numeric or numeric in (float("inf"), float("-inf")) or abs(numeric) > 1e12:
+                        return _error(
+                            tool,
+                            "INDEX_OUT_OF_RANGE",
+                            f"operations[{op_index}] 的 series[{series_index}].values 数值超出有效范围",
+                            operation=op_index,
+                        )
+                    values.append(raw_value)
+                chart_series.append((series_name, values))
+            title = _as_text(raw_op.get("title") or "").strip()
+            if len(title) > 200:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的图表标题不能超过 200 字",
+                    operation=op_index,
+                )
+            legend = raw_op.get("legend", True)
+            if not isinstance(legend, bool):
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 legend 必须是布尔值",
+                    operation=op_index,
+                )
+            slide_w_in = prs.slide_width / 914400
+            slide_h_in = prs.slide_height / 914400
+            left_in, err = pptx_inches(raw_op.get("left"), "left", 0.6, op_index)
+            if err:
+                return err
+            top_in, err = pptx_inches(raw_op.get("top"), "top", 1.5, op_index)
+            if err:
+                return err
+            width_in, err = pptx_inches(raw_op.get("width"), "width", slide_w_in - 1.2, op_index)
+            if err:
+                return err
+            default_height = max(1.0, min(4.5, slide_h_in - (top_in or 0) - 0.4))
+            height_in, err = pptx_inches(raw_op.get("height"), "height", default_height, op_index)
+            if err:
+                return err
+            if left_in is None or top_in is None or width_in is None or height_in is None:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的图表位置尺寸无效", operation=op_index
+                )
+            if left_in < 0 or top_in < 0 or width_in <= 0 or height_in <= 0:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的图表位置不能为负且宽高必须大于 0",
+                    operation=op_index,
+                )
+            if left_in + width_in > slide_w_in + 0.02 or top_in + height_in > slide_h_in + 0.02:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的图表超出页面范围", operation=op_index
+                )
+            chart_data = CategoryChartData()
+            chart_data.categories = categories
+            for series_name, values in chart_series:
+                chart_data.add_series(series_name, values)
+            graphic_frame = slide.shapes.add_chart(
+                chart_type_map[chart_type],
+                Inches(left_in),
+                Inches(top_in),
+                Inches(width_in),
+                Inches(height_in),
+                chart_data,
+            )
+            chart = graphic_frame.chart
+            chart.has_title = bool(title)
+            if title:
+                chart.chart_title.text_frame.text = title
+            chart.has_legend = legend
         elif op == "add_table":
             from pptx.dml.color import RGBColor
             from pptx.util import Inches, Pt
