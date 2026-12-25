@@ -9175,6 +9175,33 @@ def _word_table_grid_entries(table: Any) -> list[list[tuple[Any, int, int, str |
     return entries_by_row
 
 
+def _word_set_tc_width(tc_element: Any, width_twips: int) -> None:
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+
+    if width_twips <= 0:
+        return
+    cell_pr = tc_element.get_or_add_tcPr()
+    tc_w = cell_pr.find(qn("w:tcW"))
+    if tc_w is None:
+        tc_w = OxmlElement("w:tcW")
+        cell_pr.insert(0, tc_w)
+    tc_w.set(qn("w:w"), str(int(width_twips)))
+    tc_w.set(qn("w:type"), "dxa")
+
+
+def _word_strip_tc_merge_attrs(tc_element: Any) -> None:
+    from docx.oxml.ns import qn
+
+    cell_pr = tc_element.tcPr
+    if cell_pr is None:
+        return
+    for tag_name in ("w:gridSpan", "w:vMerge", "w:hMerge"):
+        merge_elm = cell_pr.find(qn(tag_name))
+        if merge_elm is not None:
+            cell_pr.remove(merge_elm)
+
+
 def _parse_word_borders(
     raw_borders: Any,
     tool: str,
@@ -10134,41 +10161,90 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 tr = table.rows[row_index]._tr
                 tr.getparent().remove(tr)
             elif op == "delete_table_column":
+                from docx.oxml import OxmlElement
                 from docx.oxml.ns import qn
 
-                try:
-                    col_index = int(raw_op.get("col"))
-                except (TypeError, ValueError):
+                raw_col_value = raw_op.get("col")
+                if isinstance(raw_col_value, bool) or not isinstance(raw_col_value, int):
                     return _error(
-                        tool, "INVALID_INPUT", f"operations[{op_index}] 缺少整数 col", operation=op_index
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 col 必须是整数", operation=op_index
                     )
-                if col_index < 0 or col_index >= len(table.columns):
+                col_index = raw_col_value
+                grid_cols = table._tbl.tblGrid.findall(qn("w:gridCol"))
+                total_cols = len(grid_cols)
+                if col_index < 0 or col_index >= total_cols:
                     return _error(
                         tool, "INDEX_OUT_OF_RANGE", f"列索引 {col_index} 超出范围", operation=op_index
                     )
-                if len(table.columns) <= 1:
+                if total_cols <= 1:
                     return _error(tool, "INVALID_INPUT", "表格至少保留一列，不能删除最后一列", operation=op_index)
-                row_cells = [row._tr.tc_lst for row in table.rows]
-                for cells in row_cells:
-                    for tc in cells:
-                        tc_pr = tc.tcPr
-                        if tc_pr is not None and tc_pr.find(qn("w:gridSpan")) is not None:
-                            return _error(
-                                tool, "INVALID_INPUT", "表格含合并单元格，暂不支持删除列", operation=op_index
-                            )
-                    if len(cells) <= col_index:
-                        return _error(
-                            tool, "INVALID_INPUT", f"第 {col_index} 列在部分行中不存在，无法删除", operation=op_index
-                        )
-                grid = table._tbl.tblGrid
-                grid_cols = grid.findall(qn("w:gridCol"))
-                if len(grid_cols) <= col_index:
-                    return _error(
-                        tool, "INVALID_INPUT", "表格列定义与单元格不一致，无法删除列", operation=op_index
+                try:
+                    grid_entries = _word_table_grid_entries(table)
+                except ValueError as exc:
+                    return _error(tool, "INVALID_INPUT", f"operations[{op_index}] {exc}", operation=op_index)
+                grid_widths = [grid_col.get(qn("w:w")) for grid_col in grid_cols]
+                filtered_widths = [width for index, width in enumerate(grid_widths) if index != col_index]
+                remaining_grid_col = grid_cols[col_index]
+                remaining_grid_col.getparent().remove(remaining_grid_col)
+                for row_index, row_entries in enumerate(grid_entries):
+                    target_entry = next(
+                        (
+                            entry
+                            for entry in row_entries
+                            if entry[1] <= col_index < entry[1] + entry[2]
+                        ),
+                        None,
                     )
-                grid.remove(grid_cols[col_index])
-                for row, cells in zip(table.rows, row_cells):
-                    row._tr.remove(cells[col_index])
+                    if target_entry is None:
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 第 {row_index + 1} 行找不到待删除列对应的单元格",
+                            operation=op_index,
+                        )
+                    target_tc, target_start, target_span, _ = target_entry
+                    if target_span > 1:
+                        new_span = target_span - 1
+                        cell_pr = target_tc.get_or_add_tcPr()
+                        if new_span > 1:
+                            grid_span_elm = cell_pr.find(qn("w:gridSpan"))
+                            if grid_span_elm is None:
+                                grid_span_elm = OxmlElement("w:gridSpan")
+                                tc_w = cell_pr.find(qn("w:tcW"))
+                                if tc_w is not None:
+                                    tc_w.addnext(grid_span_elm)
+                                else:
+                                    cell_pr.insert(0, grid_span_elm)
+                            grid_span_elm.set(qn("w:val"), str(new_span))
+                        else:
+                            grid_span_elm = cell_pr.find(qn("w:gridSpan"))
+                            if grid_span_elm is not None:
+                                cell_pr.remove(grid_span_elm)
+                    else:
+                        parent_row_element = target_tc.getparent()
+                        if parent_row_element is not None:
+                            parent_row_element.remove(target_tc)
+                    rebuilt_entries: list[tuple[Any, int, int, str | None]] = []
+                    for entry_tc, entry_start, entry_span, entry_v_mode in row_entries:
+                        if entry_tc is target_tc:
+                            if target_span <= 1:
+                                continue
+                            new_start = entry_start if entry_start <= col_index else entry_start - 1
+                            new_span_value = entry_span - 1
+                            rebuilt_entries.append((entry_tc, new_start, new_span_value, entry_v_mode))
+                        elif entry_start > col_index:
+                            rebuilt_entries.append((entry_tc, entry_start - 1, entry_span, entry_v_mode))
+                        else:
+                            rebuilt_entries.append((entry_tc, entry_start, entry_span, entry_v_mode))
+                    for entry_tc, new_start, new_span, _ in rebuilt_entries:
+                        width_sum = 0
+                        for width_index in range(new_start, new_start + new_span):
+                            if 0 <= width_index < len(filtered_widths):
+                                try:
+                                    width_sum += int(filtered_widths[width_index] or "0")
+                                except (TypeError, ValueError):
+                                    pass
+                        _word_set_tc_width(entry_tc, width_sum)
             elif op == "merge_table_cells":
                 from docx.oxml import OxmlElement
                 from docx.oxml.ns import qn
@@ -10638,19 +10714,18 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     return _error(
                         tool, "INVALID_INPUT", "表格列定义与单元格不一致，无法新增列", operation=op_index
                     )
-                for row in table.rows:
-                    row_cells = row._tr.tc_lst
-                    if len(row_cells) != old_cols:
-                        return _error(
-                            tool, "INVALID_INPUT", "表格含合并单元格，暂不支持新增列", operation=op_index
-                        )
-                    for cell_tc in row_cells:
-                        tc_pr = cell_tc.tcPr
-                        if tc_pr is not None and (
-                            tc_pr.find(qn("w:gridSpan")) is not None or tc_pr.find(qn("w:vMerge")) is not None
-                        ):
+                try:
+                    grid_entries = _word_table_grid_entries(table)
+                except ValueError as exc:
+                    return _error(tool, "INVALID_INPUT", f"operations[{op_index}] {exc}", operation=op_index)
+                for row_index, row_entries in enumerate(grid_entries):
+                    for _, entry_start, entry_span, _ in row_entries:
+                        if entry_start < col_index < entry_start + entry_span:
                             return _error(
-                                tool, "INVALID_INPUT", "表格含合并单元格，暂不支持新增列", operation=op_index
+                                tool,
+                                "INVALID_INPUT",
+                                f"operations[{op_index}] 插入位置 {col_index} 位于第 {row_index + 1} 行合并单元格内部，请先拆分该合并单元格",
+                                operation=op_index,
                             )
                 reference_col = col_index if col_index < old_cols else old_cols - 1
                 new_grid_col = deepcopy(grid_cols[reference_col])
@@ -10660,23 +10735,62 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     grid_cols[col_index].addprevious(new_grid_col)
                 else:
                     grid.append(new_grid_col)
-                for row_index, row in enumerate(table.rows):
-                    row_cells = row._tr.tc_lst
-                    new_tc = deepcopy(row_cells[reference_col])
-                    if width_cm is not None:
-                        tc_pr = new_tc.get_or_add_tcPr()
-                        tc_w = tc_pr.find(qn("w:tcW"))
-                        if tc_w is None:
-                            tc_w = OxmlElement("w:tcW")
-                            tc_pr.insert(0, tc_w)
-                        tc_w.set(qn("w:w"), str(int(Cm(width_cm).twips)))
-                        tc_w.set(qn("w:type"), "dxa")
+                new_grid_widths = [grid_col.get(qn("w:w")) for grid_col in grid.findall(qn("w:gridCol"))]
+                new_column_width = 0
+                try:
+                    new_column_width = int(new_grid_widths[col_index] or "0")
+                except (TypeError, ValueError, IndexError):
+                    new_column_width = int(Cm(width_cm or 1.0).twips)
+                from docx.table import _Cell
+
+                for row_index, row_entries in enumerate(grid_entries):
+                    row_element = table.rows[row_index]._tr
+                    start_entry = None
+                    end_entry = None
                     if col_index < old_cols:
-                        row_cells[col_index].addprevious(new_tc)
+                        start_entry = next(
+                            (entry for entry in row_entries if entry[1] == col_index),
+                            None,
+                        )
+                    if start_entry is None:
+                        end_entry = next(
+                            (
+                                entry
+                                for entry in reversed(row_entries)
+                                if entry[1] + entry[2] == col_index
+                            ),
+                            None,
+                        )
+                    if start_entry is not None:
+                        reference_tc = start_entry[0]
+                        insert_before = True
+                    elif end_entry is not None:
+                        reference_tc = end_entry[0]
+                        insert_before = False
                     else:
-                        row._tr.append(new_tc)
+                        reference_tc = row_entries[-1][0] if row_entries else None
+                        insert_before = False
+                    if reference_tc is None:
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 第 {row_index + 1} 行找不到新增列的参照单元格",
+                            operation=op_index,
+                        )
+                    new_tc = deepcopy(reference_tc)
+                    _word_strip_tc_merge_attrs(new_tc)
+                    for child in list(new_tc):
+                        if child.tag in {qn("w:p"), qn("w:tbl")}:
+                            new_tc.remove(child)
+                    new_tc.append(OxmlElement("w:p"))
+                    if new_column_width > 0:
+                        _word_set_tc_width(new_tc, new_column_width)
+                    if insert_before:
+                        reference_tc.addprevious(new_tc)
+                    else:
+                        reference_tc.addnext(new_tc)
                     value = values_list[row_index] if values_list is not None and row_index < len(values_list) else ""
-                    _set_word_cell_text(table.cell(row_index, col_index), value)
+                    _set_word_cell_text(_Cell(new_tc, table), value)
             elif op == "set_table_cell_style":
                 from docx.enum.table import WD_CELL_VERTICAL_ALIGNMENT
                 from docx.enum.text import WD_ALIGN_PARAGRAPH as WD_ALIGN
@@ -16330,15 +16444,51 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             grid_cols = tbl_grid.findall(qn("a:gridCol"))
             if len(grid_cols) != len(table.columns) or any(len(tr.findall(qn("a:tc"))) != len(table.columns) for tr in tr_elements):
                 return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 表格结构不一致，无法调整行列", operation=op_index)
-            for tr in tr_elements:
-                for tc in tr.findall(qn("a:tc")):
-                    if any(tc.get(attr) is not None for attr in ("gridSpan", "rowSpan", "hMerge", "vMerge")):
-                        return _error(
-                            tool,
-                            "INVALID_INPUT",
-                            f"operations[{op_index}] 表格含合并单元格，暂不支持调整行列结构",
-                            operation=op_index,
-                        )
+            def ppt_row_merge_groups(tr_element: Any) -> list[tuple[int, int, Any]]:
+                row_tcs = tr_element.findall(qn("a:tc"))
+                groups: list[tuple[int, int, Any]] = []
+                cursor = 0
+                while cursor < len(row_tcs):
+                    cell_tc = row_tcs[cursor]
+                    if cell_tc.get("hMerge") == "1":
+                        cursor += 1
+                        continue
+                    try:
+                        width = int(cell_tc.get("gridSpan") or "1")
+                    except (TypeError, ValueError):
+                        width = 1
+                    if width < 1:
+                        width = 1
+                    groups.append((cursor, width, cell_tc))
+                    cursor += width
+                return groups
+
+            def ppt_vertical_merge_regions() -> list[tuple[int, int, int, int]]:
+                merge_regions: list[tuple[int, int, int, int]] = []
+                for row_index, tr_element in enumerate(tr_elements):
+                    row_tcs = tr_element.findall(qn("a:tc"))
+                    for col_index, cell_tc in enumerate(row_tcs):
+                        if cell_tc.get("hMerge") == "1":
+                            continue
+                        try:
+                            row_span = int(cell_tc.get("rowSpan") or "1")
+                            grid_span = int(cell_tc.get("gridSpan") or "1")
+                        except (TypeError, ValueError):
+                            continue
+                        if row_span > 1:
+                            merge_regions.append((row_index, col_index, grid_span, row_span))
+                return merge_regions
+
+            def ppt_copy_cell_text(source_tc: Any, target_tc: Any) -> None:
+                source_tx = source_tc.find(qn("a:txBody"))
+                if source_tx is None:
+                    return
+                target_tx = target_tc.find(qn("a:txBody"))
+                copied_tx = deepcopy(source_tx)
+                if target_tx is not None:
+                    target_tc.replace(target_tx, copied_tx)
+                else:
+                    target_tc.append(copied_tx)
             if op in {"add_table_row", "delete_table_row"}:
                 raw_row = raw_op.get("row")
                 if raw_row is None and op == "delete_table_row":
@@ -16394,6 +16544,17 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                                 tool, "INDEX_OUT_OF_RANGE", f"operations[{op_index}] 的 height 需在 0.1-10 英寸之间", operation=op_index
                             )
                     template_tr = deepcopy(tr_elements[row_index if row_index < old_rows else old_rows - 1])
+                    for region_row, _, _, region_span in ppt_vertical_merge_regions():
+                        if region_row < row_index < region_row + region_span:
+                            return _error(
+                                tool,
+                                "INVALID_INPUT",
+                                f"operations[{op_index}] 插入位置位于纵向合并单元格内部，请先拆分该合并单元格",
+                                operation=op_index,
+                            )
+                    for template_tc in template_tr.findall(qn("a:tc")):
+                        for attr_name in ("rowSpan", "gridSpan", "hMerge", "vMerge"):
+                            template_tc.attrib.pop(attr_name, None)
                     if row_index < old_rows:
                         tr_elements[row_index].addprevious(template_tr)
                     else:
@@ -16413,6 +16574,40 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                         )
                     if len(table.rows) <= 1:
                         return _error(tool, "INVALID_INPUT", "表格至少保留一行，不能删除最后一行", operation=op_index)
+                    vertical_regions = ppt_vertical_merge_regions()
+                    for region_row, region_col, region_width, region_span in vertical_regions:
+                        if not (region_row <= row_index < region_row + region_span):
+                            continue
+                        new_row_span = region_span - 1
+                        if row_index == region_row:
+                            origin_row_tcs = tr_elements[region_row].findall(qn("a:tc"))
+                            promoted_row_tcs = tr_elements[region_row + 1].findall(qn("a:tc"))
+                            ppt_copy_cell_text(
+                                origin_row_tcs[region_col], promoted_row_tcs[region_col]
+                            )
+                            for offset in range(region_width):
+                                promoted_tc = promoted_row_tcs[region_col + offset]
+                                promoted_tc.attrib.pop("vMerge", None)
+                                if offset == 0:
+                                    promoted_tc.attrib.pop("hMerge", None)
+                                    if region_width > 1:
+                                        promoted_tc.set("gridSpan", str(region_width))
+                                    else:
+                                        promoted_tc.attrib.pop("gridSpan", None)
+                                else:
+                                    promoted_tc.set("hMerge", "1")
+                                if new_row_span > 1:
+                                    promoted_tc.set("rowSpan", str(new_row_span))
+                                else:
+                                    promoted_tc.attrib.pop("rowSpan", None)
+                        else:
+                            origin_row_tcs = tr_elements[region_row].findall(qn("a:tc"))
+                            for offset in range(region_width):
+                                origin_tc = origin_row_tcs[region_col + offset]
+                                if new_row_span > 1:
+                                    origin_tc.set("rowSpan", str(new_row_span))
+                                else:
+                                    origin_tc.attrib.pop("rowSpan", None)
                     tbl_element.remove(tr_elements[row_index])
             else:
                 raw_col = raw_op.get("col")
@@ -16468,6 +16663,15 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                             return _error(
                                 tool, "INDEX_OUT_OF_RANGE", f"operations[{op_index}] 的 width 需在 0.1-30 英寸之间", operation=op_index
                             )
+                    for check_tr in tr_elements:
+                        for group_start, group_width, _ in ppt_row_merge_groups(check_tr):
+                            if group_start < col_index < group_start + group_width:
+                                return _error(
+                                    tool,
+                                    "INVALID_INPUT",
+                                    f"operations[{op_index}] 插入位置位于横向合并单元格内部，请先拆分该合并单元格",
+                                    operation=op_index,
+                                )
                     reference_col = col_index if col_index < old_cols else old_cols - 1
                     new_grid_col = deepcopy(grid_cols[reference_col])
                     if width_in is not None:
@@ -16476,14 +16680,17 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                         grid_cols[col_index].addprevious(new_grid_col)
                     else:
                         tbl_grid.append(new_grid_col)
-                    for row_index in range(len(table.rows)):
-                        current_tr = tbl_element.findall(qn("a:tr"))[row_index]
+                    for current_tr in tr_elements:
                         tc_list = current_tr.findall(qn("a:tc"))
-                        new_tc = deepcopy(tc_list[reference_col])
+                        ref_tc = tc_list[col_index] if col_index < old_cols else tc_list[-1]
+                        new_tc = deepcopy(ref_tc)
+                        for attr_name in ("rowSpan", "gridSpan", "hMerge", "vMerge"):
+                            new_tc.attrib.pop(attr_name, None)
                         if col_index < old_cols:
-                            tc_list[col_index].addprevious(new_tc)
+                            ref_tc.addprevious(new_tc)
                         else:
                             current_tr.append(new_tc)
+                    for row_index in range(len(tr_elements)):
                         value = values_list[row_index] if row_index < len(values_list) else ""
                         _set_ppt_text_frame_text(table.cell(row_index, col_index).text_frame, value)
                 else:
@@ -16496,10 +16703,41 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                         )
                     if len(table.columns) <= 1:
                         return _error(tool, "INVALID_INPUT", "表格至少保留一列，不能删除最后一列", operation=op_index)
-                    tbl_grid.remove(grid_cols[col_index])
                     for current_tr in tr_elements:
                         tc_list = current_tr.findall(qn("a:tc"))
-                        current_tr.remove(tc_list[col_index])
+                        containing_group = next(
+                            (
+                                group
+                                for group in ppt_row_merge_groups(current_tr)
+                                if group[0] <= col_index < group[0] + group[1]
+                            ),
+                            None,
+                        )
+                        if containing_group is None:
+                            return _error(
+                                tool,
+                                "INVALID_INPUT",
+                                f"operations[{op_index}] 无法定位待删除列对应的单元格",
+                                operation=op_index,
+                            )
+                        group_start, group_width, origin_tc = containing_group
+                        target_tc = tc_list[col_index]
+                        if group_width > 1:
+                            if col_index == group_start:
+                                promoted_tc = tc_list[col_index + 1]
+                                ppt_copy_cell_text(target_tc, promoted_tc)
+                                promoted_tc.attrib.pop("hMerge", None)
+                                if group_width - 1 > 1:
+                                    promoted_tc.set("gridSpan", str(group_width - 1))
+                                else:
+                                    promoted_tc.attrib.pop("gridSpan", None)
+                            else:
+                                if group_width - 1 > 1:
+                                    origin_tc.set("gridSpan", str(group_width - 1))
+                                else:
+                                    origin_tc.attrib.pop("gridSpan", None)
+                        current_tr.remove(target_tc)
+                    tbl_grid.remove(grid_cols[col_index])
         elif op == "set_notes":
             slide, err = slide_at(raw_op.get("slide"), op_index)
             if err:
@@ -19140,7 +19378,7 @@ def _word_edit_tool() -> MCPTool:
             "set_image_size（按 index 调整内联图片宽高：width/height 厘米 0.5-30，至少一项；只给一项时等比缩放）/ "
             "set_image_crop（按 index 裁剪内联图片：crop 含 left/right/top/bottom 百分比 0 到小于 100，至少一项，未给出的边保留原值，左右与上下裁剪合计须分别小于 100%）/ "
             "delete_image（按 index 0 起序号删除内联图片）/ "
-            "replace_table_cell / append_table_row / insert_table_row / delete_table_row / add_table_column（按位置插入列，可设列宽与各行初始值）/ delete_table_column / "
+            "replace_table_cell / append_table_row / insert_table_row / delete_table_row / add_table_column（按位置插入列，可设列宽与各行初始值；支持表格其他位置已有合并单元格，插入点不能位于合并单元格内部）/ delete_table_column（按列序号删除列，支持含合并单元格的表格，自动缩减横向合并跨度或移除对应列并保持纵向合并关系）/ "
             "set_table_cell_style（表格单元格字体、加粗/斜体、字号、颜色、底纹填充、水平/垂直对齐，fill 填 none 清除底纹）/ "
             "set_table_cell_borders（设置单元格四边边框：borders 对象按 top/left/bottom/right 指定，样式 single/double/dashed/dotted/thick 或 none，size 磅 0.25-6，color 十六进制）/ set_table_borders（设置整张表格边框：borders 对象可按 top/left/bottom/right/inside_horizontal/inside_vertical 指定，样式与单元格一致，size 磅 0.25-6，space 0-31，color 十六进制，未列出的边保持原样；word_read 返回 table_borders 列表）/ "
             "插入分页符（insert_page_break：可用 index 指定插在对应非空段落之前，缺省追加末尾）/ "
@@ -19249,7 +19487,7 @@ def _ppt_edit_tool() -> MCPTool:
             "支持 set_shape_text（文本框按换行分段，保留首段字体与原项目符号）、set_shape_rich_text（设置文本框富文本：paragraphs 段落数组，每段含 runs 运行数组及可选 align/level；每个 run 可设 text 与 bold/italic/underline/color/font_size/font_name，实现同一段落内局部强调）、"
             "set_shape_style（文本框/形状设填充色、填充透明度 fill_transparency 0-100、边框色/粗细/透明度 line_transparency 0-100、边框虚线样式 line_dash 支持 solid/dash/dot/square_dot/round_dot/dash_dot/dash_dot_dot/long_dash/long_dash_dot、阴影开关 shadow、字体色/字号/加粗/斜体、水平与垂直对齐、段落行距 line_spacing 0.5-5、段前/段后间距 space_before/space_after 0-200 磅、项目符号 bullet 布尔值或单个字符与符号颜色 bullet_color，颜色填 none 清除）、"
             "set_table_cell、set_table_cell_style（表格单元格填充色或 none、字体色/字号/加粗/斜体、水平与垂直对齐）、set_table_cell_borders（设置表格单元格四边边框 borders，按 top/left/bottom/right 指定样式 single/double/dashed/dotted/thick/dash_dot 或 none，size 磅 0.25-20，color 六位十六进制）、set_table_cell_margins（单元格内边距 margins：left/right/top/bottom 英寸 0-3）、merge_table_cells（合并连续单元格：row/col 起点、row_span/col_span 行数与列数）、split_table_cells（拆分已合并单元格：row/col 指向合并区域内任意单元格，清除合并跨度标记，首格保留原内容、其余拆分格清空，其他单元格不受影响）、set_table_row_height、set_table_column_width、"
-            "add_table_row（在指定位置插入或末尾追加行，可设行高与各行初值）、delete_table_row、add_table_column（插入列，可设列宽与各行初值）、delete_table_column、set_notes、"
+            "add_table_row（在指定位置插入或末尾追加行，可设行高与各行初值；支持已有合并单元格，插入点不能位于纵向合并内部）、delete_table_row（支持含合并单元格的表格，删除时同步收缩纵向合并跨度或提升新的合并起始单元格）、add_table_column（插入列，可设列宽与各行初值；支持已有合并单元格，插入点不能位于横向合并内部）、delete_table_column（支持含合并单元格的表格，删除时同步收缩横向合并跨度或提升新的合并起始单元格）、set_notes、"
             "set_slide_background（设置指定页纯色背景 color，填 none 清除）、set_slide_transition（设置或清除切换动画：effect 支持 none/fade/push/wipe/cover，speed 支持 slow/med/fast，push/wipe/cover 可设 direction left/right/up/down）、"
             "add_textbox（在指定页新增文本框，可设位置/宽高/字号/加粗/颜色/对齐）、"
             "add_shape（新增矩形/圆角矩形/椭圆/三角/菱形/箭头/箭头条/星形/五边形/六边形等矢量形状，可设位置/宽高/填充/边框/文字与字体）、"

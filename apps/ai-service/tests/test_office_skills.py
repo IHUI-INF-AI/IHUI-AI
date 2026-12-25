@@ -2796,10 +2796,10 @@ async def test_word_edit_paragraph_style_and_table_structure(office_dir: Path):
     doc = Document(str(path))
     doc.tables[0].cell(0, 0).merge(doc.tables[0].cell(0, 1))
     doc.save(str(merged))
-    merged_denied = await office._word_edit(
+    merged_deleted = await office._word_edit(
         {"path": str(merged), "operations": [{"op": "delete_table_column", "table": 0, "col": 0}]}
     )
-    assert merged_denied["ok"] is False and merged_denied["errorCode"] == "INVALID_INPUT"
+    assert merged_deleted["ok"] is True, merged_deleted
 
 
 @pytest.mark.asyncio
@@ -2949,12 +2949,13 @@ async def test_word_edit_table_column_and_cell_style(office_dir: Path):
     doc = Document(str(path))
     doc.tables[0].cell(0, 0).merge(doc.tables[0].cell(0, 1))
     doc.save(str(merged))
-    merged_before = merged.read_bytes()
-    merged_denied = await office._word_edit(
+    merged_added = await office._word_edit(
         {"path": str(merged), "operations": [{"op": "add_table_column", "table": 0, "col": 2}]}
     )
-    assert merged_denied["ok"] is False and merged_denied["errorCode"] == "INVALID_INPUT"
-    assert merged.read_bytes() == merged_before
+    assert merged_added["ok"] is True, merged_added
+    merged_doc = Document(str(merged))
+    assert len(merged_doc.tables[0].columns) == 5
+    del merged_doc
 
 
 @pytest.mark.asyncio
@@ -5279,15 +5280,17 @@ async def test_ppt_edit_table_structure(office_dir: Path):
     merged_table = merged_table_shape.table
     merged_table.cell(0, 0).merge(merged_table.cell(0, 1))
     prs.save(str(merged))
-    merged_before = merged.read_bytes()
-    merged_denied = await office._ppt_edit(
+    merged_added = await office._ppt_edit(
         {
             "path": str(merged),
             "operations": [{"op": "add_table_row", "slide": 1, "shape": table_shape, "values": ["x"]}],
         }
     )
-    assert merged_denied["ok"] is False and merged_denied["errorCode"] == "INVALID_INPUT"
-    assert merged.read_bytes() == merged_before
+    assert merged_added["ok"] is True, merged_added
+    merged_prs = Presentation(str(merged))
+    merged_table_after = next(shape.table for shape in merged_prs.slides[1].shapes if shape.has_table)
+    assert len(merged_table_after.rows) == 5
+    del merged_prs
 
     single = office_dir / "single-table.pptx"
     assert (
@@ -13610,6 +13613,123 @@ async def test_ppt_set_shape_line_dash(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_word_table_columns_with_merges(office_dir: Path):
+    from docx import Document
+    from docx.oxml.ns import qn
+
+    path = office_dir / "word-table-columns-merged.docx"
+    created = await office._word_create(
+        {
+            "path": str(path),
+            "title": "合并表格增删列",
+            "blocks": [
+                {
+                    "type": "table",
+                    "headers": ["A", "B", "C", "D"],
+                    "rows": [["1", "2", "3", "4"], ["5", "6", "7", "8"]],
+                }
+            ],
+        }
+    )
+    assert created["ok"] is True, created
+    merged = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "merge_table_cells", "table": 0, "row": 0, "col": 1, "col_span": 2},
+                {"op": "merge_table_cells", "table": 0, "row": 1, "col": 3, "row_span": 2},
+            ],
+        }
+    )
+    assert merged["ok"] is True, merged
+    assert merged["table_cells_merged"] == 2
+
+    before_inside = path.read_bytes()
+    inside_insert = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "add_table_column", "table": 0, "col": 2, "values": ["x", "y", "z"]}
+            ],
+        }
+    )
+    assert inside_insert["ok"] is False, inside_insert
+    assert inside_insert["errorCode"] == "INVALID_INPUT"
+    assert path.read_bytes() == before_inside
+
+    deleted = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [{"op": "delete_table_column", "table": 0, "col": 2}],
+        }
+    )
+    assert deleted["ok"] is True, deleted
+    raw_doc = Document(str(path))
+    table = raw_doc.tables[0]
+    assert len(table._tbl.tblGrid.findall(qn("w:gridCol"))) == 3
+    assert [len(row._tr.tc_lst) for row in table.rows] == [3, 3, 3]
+    header_merged_tc = table.rows[0]._tr.tc_lst[1]
+    header_tc_pr = header_merged_tc.tcPr
+    assert header_tc_pr is not None and header_tc_pr.find(qn("w:gridSpan")) is None
+    assert "B" in table.cell(0, 1).text and "C" in table.cell(0, 1).text
+    vertical_top = table.rows[1]._tr.tc_lst[2].tcPr
+    vertical_bottom = table.rows[2]._tr.tc_lst[2].tcPr
+    assert vertical_top is not None and vertical_top.find(qn("w:vMerge")) is not None
+    assert vertical_top.find(qn("w:vMerge")).get(qn("w:val")) == "restart"
+    assert vertical_bottom is not None and vertical_bottom.find(qn("w:vMerge")) is not None
+    assert vertical_bottom.find(qn("w:vMerge")).get(qn("w:val")) is None
+    del raw_doc
+
+    added = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "add_table_column",
+                    "table": 0,
+                    "col": 1,
+                    "values": ["新1", "新2", "新3"],
+                    "width": 2.0,
+                }
+            ],
+        }
+    )
+    assert added["ok"] is True, added
+    raw_doc = Document(str(path))
+    table = raw_doc.tables[0]
+    assert len(table._tbl.tblGrid.findall(qn("w:gridCol"))) == 4
+    assert [len(row._tr.tc_lst) for row in table.rows] == [4, 4, 4]
+    assert table.cell(0, 1).text == "新1"
+    assert table.cell(1, 1).text == "新2"
+    assert table.cell(2, 1).text == "新3"
+    assert table.cell(0, 2).text and "B" in table.cell(0, 2).text and "C" in table.cell(0, 2).text
+    assert table.cell(0, 3).text == "D"
+    vertical_top = table.rows[1]._tr.tc_lst[3].tcPr
+    vertical_bottom = table.rows[2]._tr.tc_lst[3].tcPr
+    assert vertical_top is not None and vertical_top.find(qn("w:vMerge")) is not None
+    assert vertical_top.find(qn("w:vMerge")).get(qn("w:val")) == "restart"
+    assert vertical_bottom is not None and vertical_bottom.find(qn("w:vMerge")) is not None
+    assert vertical_bottom.find(qn("w:vMerge")).get(qn("w:val")) is None
+    del raw_doc
+
+    before_bad = path.read_bytes()
+    bad_cases = [
+        ({"op": "delete_table_column", "table": 0}, "INVALID_INPUT"),
+        ({"op": "delete_table_column", "table": 0, "col": True}, "INVALID_INPUT"),
+        ({"op": "delete_table_column", "table": 0, "col": "1"}, "INVALID_INPUT"),
+        ({"op": "delete_table_column", "table": 0, "col": 4}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "delete_table_column", "table": 0, "col": -1}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "add_table_column", "table": 0, "col": True}, "INVALID_INPUT"),
+        ({"op": "add_table_column", "table": 0, "col": 5}, "INDEX_OUT_OF_RANGE"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._word_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before_bad
+
+
+@pytest.mark.asyncio
 async def test_word_split_table_cells(office_dir: Path):
     from docx import Document
     from docx.oxml.ns import qn
@@ -15252,6 +15372,215 @@ async def test_ppt_split_table_cells(office_dir: Path):
         assert bad["ok"] is False, (op, bad)
         assert bad["errorCode"] == code, (op, bad)
     assert path.read_bytes() == before_bad
+
+
+@pytest.mark.asyncio
+async def test_ppt_table_structure_with_merged_cells(office_dir: Path):
+    from pptx import Presentation
+
+    async def create_merged_table(path: Path):
+        created = await office._ppt_create({"path": str(path), "title": "表格结构", "slides": [{"title": "内容"}]})
+        assert created["ok"] is True, created
+        added = await office._ppt_edit(
+            {
+                "path": str(path),
+                "operations": [
+                    {
+                        "op": "add_table",
+                        "slide": 1,
+                        "headers": ["H1", "H2", "H3"],
+                        "rows": [["A", "B", "C"], ["D", "E", "F"]],
+                        "left": 0.6,
+                        "top": 2.0,
+                        "width": 8.0,
+                        "height": 1.5,
+                    }
+                ],
+            }
+        )
+        assert added["ok"] is True, added
+        read = await office._ppt_read({"path": str(path)})
+        table_shape = next(
+            item["shape"] for item in read["slides"][1]["shapes"] if item.get("kind") == "table"
+        )
+        merged = await office._ppt_edit(
+            {
+                "path": str(path),
+                "operations": [
+                    {
+                        "op": "merge_table_cells",
+                        "slide": 1,
+                        "shape": table_shape,
+                        "row": 1,
+                        "col": 0,
+                        "row_span": 2,
+                        "col_span": 2,
+                    }
+                ],
+            }
+        )
+        assert merged["ok"] is True, merged
+        return table_shape
+
+    # 行增删与合并区域保护
+    row_path = office_dir / "ppt-table-merged-rows.pptx"
+    row_shape = await create_merged_table(row_path)
+    before = row_path.read_bytes()
+    inside_row = await office._ppt_edit(
+        {
+            "path": str(row_path),
+            "operations": [
+                {"op": "add_table_row", "slide": 1, "shape": row_shape, "row": 2, "values": ["x", "y", "z"]}
+            ],
+        }
+    )
+    assert inside_row["ok"] is False, inside_row
+    assert inside_row["errorCode"] == "INVALID_INPUT"
+    assert row_path.read_bytes() == before
+    inside_col = await office._ppt_edit(
+        {
+            "path": str(row_path),
+            "operations": [
+                {"op": "add_table_column", "slide": 1, "shape": row_shape, "col": 1, "values": ["x", "y", "z"]}
+            ],
+        }
+    )
+    assert inside_col["ok"] is False, inside_col
+    assert inside_col["errorCode"] == "INVALID_INPUT"
+    assert row_path.read_bytes() == before
+
+    added_row = await office._ppt_edit(
+        {
+            "path": str(row_path),
+            "operations": [
+                {
+                    "op": "add_table_row",
+                    "slide": 1,
+                    "shape": row_shape,
+                    "row": 3,
+                    "values": ["X", "Y", "Z"],
+                    "height": 0.6,
+                }
+            ],
+        }
+    )
+    assert added_row["ok"] is True, added_row
+    read_rows = await office._ppt_read({"path": str(row_path)})
+    table_item = next(
+        item for item in read_rows["slides"][1]["shapes"] if item.get("kind") == "table"
+    )
+    assert table_item["rows"] == 4 and table_item["cols"] == 3
+    assert table_item["values"][3] == ["X", "Y", "Z"]
+    prs = Presentation(str(row_path))
+    table = next(shape.table for shape in prs.slides[1].shapes if shape.has_table)
+    assert table.cell(1, 0).is_merge_origin is True
+    assert table.cell(1, 0).span_height == 2 and table.cell(1, 0).span_width == 2
+    del prs
+
+    deleted_row = await office._ppt_edit(
+        {
+            "path": str(row_path),
+            "operations": [
+                {"op": "delete_table_row", "slide": 1, "shape": row_shape, "row": 2}
+            ],
+        }
+    )
+    assert deleted_row["ok"] is True, deleted_row
+    prs = Presentation(str(row_path))
+    table = next(shape.table for shape in prs.slides[1].shapes if shape.has_table)
+    assert len(table.rows) == 3 and len(table.columns) == 3
+    assert table.cell(1, 0).is_merge_origin is True
+    assert table.cell(1, 0).span_height == 1 and table.cell(1, 0).span_width == 2
+    assert table.cell(1, 1).is_spanned is True
+    assert table.cell(2, 0).text == "X"
+    assert table.cell(1, 0).text and "A" in table.cell(1, 0).text
+    del prs
+
+    # 删除横向合并覆盖列并保留纵向合并
+    col_path = office_dir / "ppt-table-merged-cols.pptx"
+    col_shape = await create_merged_table(col_path)
+    deleted_covered_col = await office._ppt_edit(
+        {
+            "path": str(col_path),
+            "operations": [
+                {"op": "delete_table_column", "slide": 1, "shape": col_shape, "col": 1}
+            ],
+        }
+    )
+    assert deleted_covered_col["ok"] is True, deleted_covered_col
+    prs = Presentation(str(col_path))
+    table = next(shape.table for shape in prs.slides[1].shapes if shape.has_table)
+    assert len(table.columns) == 2
+    assert table.cell(1, 0).is_merge_origin is True
+    assert table.cell(1, 0).span_height == 2 and table.cell(1, 0).span_width == 1
+    assert table.cell(1, 0).text and "A" in table.cell(1, 0).text and "E" in table.cell(1, 0).text
+    assert table.cell(0, 1).text == "H3"
+    assert table.cell(2, 1).text == "F"
+    del prs
+
+    inserted_boundary_col = await office._ppt_edit(
+        {
+            "path": str(col_path),
+            "operations": [
+                {
+                    "op": "add_table_column",
+                    "slide": 1,
+                    "shape": col_shape,
+                    "col": 0,
+                    "values": ["N1", "N2", "N3"],
+                    "width": 1.5,
+                }
+            ],
+        }
+    )
+    assert inserted_boundary_col["ok"] is True, inserted_boundary_col
+    prs = Presentation(str(col_path))
+    table = next(shape.table for shape in prs.slides[1].shapes if shape.has_table)
+    assert len(table.columns) == 3
+    assert [table.cell(r, 0).text for r in range(3)] == ["N1", "N2", "N3"]
+    assert table.cell(1, 1).is_merge_origin is True
+    assert table.cell(1, 1).span_height == 2 and table.cell(1, 1).span_width == 1
+    assert table.cell(0, 2).text == "H3"
+    del prs
+
+    # 删除合并起始列与合并起始行：提升新的合并起始单元格并保留文字
+    origin_path = office_dir / "ppt-table-merged-origins.pptx"
+    origin_shape = await create_merged_table(origin_path)
+    deleted_origin_col = await office._ppt_edit(
+        {
+            "path": str(origin_path),
+            "operations": [
+                {"op": "delete_table_column", "slide": 1, "shape": origin_shape, "col": 0}
+            ],
+        }
+    )
+    assert deleted_origin_col["ok"] is True, deleted_origin_col
+    prs = Presentation(str(origin_path))
+    table = next(shape.table for shape in prs.slides[1].shapes if shape.has_table)
+    assert len(table.columns) == 2
+    assert table.cell(1, 0).is_merge_origin is True
+    assert table.cell(1, 0).span_height == 2 and table.cell(1, 0).span_width == 1
+    assert table.cell(1, 0).text and "A" in table.cell(1, 0).text and "E" in table.cell(1, 0).text
+    assert table.cell(0, 1).text == "H3"
+    del prs
+    deleted_origin_row = await office._ppt_edit(
+        {
+            "path": str(origin_path),
+            "operations": [
+                {"op": "delete_table_row", "slide": 1, "shape": origin_shape, "row": 1}
+            ],
+        }
+    )
+    assert deleted_origin_row["ok"] is True, deleted_origin_row
+    prs = Presentation(str(origin_path))
+    table = next(shape.table for shape in prs.slides[1].shapes if shape.has_table)
+    assert len(table.rows) == 2 and len(table.columns) == 2
+    assert table.cell(1, 0).is_merge_origin is False
+    assert table.cell(1, 0).is_spanned is False
+    assert table.cell(1, 0).text and "A" in table.cell(1, 0).text and "E" in table.cell(1, 0).text
+    assert table.cell(0, 1).text == "H3"
+    assert table.cell(1, 1).text == "F"
+    del prs
 
 
 @pytest.mark.asyncio
