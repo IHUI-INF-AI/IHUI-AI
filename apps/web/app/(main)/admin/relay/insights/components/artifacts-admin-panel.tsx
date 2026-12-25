@@ -11,6 +11,7 @@
  * 提供筛选 chips、文件夹 pills、置顶优先排序、行操作对话框与可重开的新手引导。
  */
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Archive,
@@ -56,12 +57,7 @@ import {
 } from './artifacts-admin-actions'
 
 const GUIDE_STORAGE_KEY = 'ihui.magpie.artifacts.guide.open'
-const CHIPS: Array<{ id: ArtifactFilterChip; label: string }> = [
-  { id: 'all', label: '全部' },
-  { id: 'pinned', label: '置顶' },
-  { id: 'shared', label: '已分享' },
-  { id: 'archived', label: '已归档' },
-]
+const CHIP_IDS: ArtifactFilterChip[] = ['all', 'pinned', 'shared', 'archived']
 
 type ClearWhat = 'db' | 'assets'
 
@@ -97,6 +93,10 @@ function dialogBackdropClose(event: React.MouseEvent<HTMLDivElement>, onClose: (
 }
 
 export function ArtifactsAdminPanel() {
+  const t = useTranslations('admin.artifactsAdminPanel') as unknown as (
+    key: string,
+    values?: Record<string, string | number>,
+  ) => string
   const qc = useQueryClient()
   const { confirm, ConfirmDialogRenderer } = useConfirm()
   const [chip, setChip] = React.useState<ArtifactFilterChip>('all')
@@ -155,7 +155,7 @@ export function ArtifactsAdminPanel() {
         body: JSON.stringify(body),
       }),
     onSuccess: () => invalidate(),
-    onError: (err) => toast.error(err instanceof Error ? err.message : '操作失败'),
+    onError: (err) => toast.error(err instanceof Error ? err.message : t('actionFailed')),
   })
 
   const duplicateMut = useMutation({
@@ -165,10 +165,10 @@ export function ArtifactsAdminPanel() {
         body: JSON.stringify({ id }),
       }),
     onSuccess: (out) => {
-      toast.success(`已复制为「${out.title}」`)
+      toast.success(t('duplicatedToast', { title: out.title }))
       invalidate()
     },
-    onError: (err) => toast.error(err instanceof Error ? err.message : '复制失败'),
+    onError: (err) => toast.error(err instanceof Error ? err.message : t('duplicateFailed')),
   })
 
   const clearMut = useMutation({
@@ -178,10 +178,10 @@ export function ArtifactsAdminPanel() {
         body: JSON.stringify(vars),
       }),
     onSuccess: (out, vars) => {
-      toast.success(`已清空${vars.what === 'db' ? '数据库文档' : '上传资产'} ${out.cleared} 项`)
+      toast.success(t('clearedToast', { what: vars.what === 'db' ? t('whatDb') : t('whatAssets'), count: out.cleared }))
       invalidate()
     },
-    onError: (err) => toast.error(err instanceof Error ? err.message : '清空失败'),
+    onError: (err) => toast.error(err instanceof Error ? err.message : t('clearFailed')),
   })
 
   const busy = metaMut.isPending || duplicateMut.isPending || clearMut.isPending
@@ -224,7 +224,7 @@ export function ArtifactsAdminPanel() {
       { id: renameTarget.id, title, icon: artifactIconLabel(iconValue) },
       {
         onSuccess: () => {
-          toast.success('标题已更新')
+          toast.success(t('titleUpdated'))
           setRenameId(null)
         },
       },
@@ -239,7 +239,7 @@ export function ArtifactsAdminPanel() {
       { id: folderTarget.id, folder: next },
       {
         onSuccess: () => {
-          toast.success(next ? `已移到文件夹「${next}」` : '已移回根目录')
+          toast.success(next ? t('movedToFolder', { folder: next }) : t('movedToRoot'))
           setFolderId(null)
         },
       },
@@ -250,7 +250,7 @@ export function ArtifactsAdminPanel() {
     const pinned = !item.pinned
     metaMut.mutate(
       { id: item.id, pinned },
-      { onSuccess: () => toast.success(pinned ? '已置顶' : '已取消置顶') },
+      { onSuccess: () => toast.success(pinned ? t('pinnedToast') : t('unpinnedToast')) },
     )
   }
 
@@ -258,15 +258,15 @@ export function ArtifactsAdminPanel() {
     const archived = !item.archived
     metaMut.mutate(
       { id: item.id, archived },
-      { onSuccess: () => toast.success(archived ? '已归档' : '已取消归档') },
+      { onSuccess: () => toast.success(archived ? t('archivedToast') : t('unarchivedToast')) },
     )
   }
 
   const askClear = async (item: AdminArtifact, what: ClearWhat) => {
-    const label = what === 'db' ? '数据库文档' : '上传资产'
+    const label = what === 'db' ? t('whatDb') : t('whatAssets')
     const ok = await confirm({
-      title: `清空${label}`,
-      description: `将清空制品「${item.title || item.id}」的全部${label}，此操作无法恢复。确定继续吗？`,
+      title: t('clearTitle', { label }),
+      description: t('clearDesc', { title: item.title || item.id, label }),
     })
     if (!ok) return
     clearMut.mutate({ id: item.id, what })
@@ -279,13 +279,13 @@ export function ArtifactsAdminPanel() {
           <div>
             <h2 className="flex items-center gap-2 text-title font-medium">
               <PackageOpen className="h-5 w-5" aria-hidden />
-              Artifacts 制品管理
+              {t('title')}
             </h2>
             <p className="page-subtitle">
-              管理本机 Magpie 制品：置顶、归档、文件夹、复制、模板新建、分享导入与存储清理；数据与
+              {t('subtitleBefore')}
               CLI
               <code className="mx-1 rounded bg-muted px-1">artifacts</code>
-              共用同一套后端实现。
+              {t('subtitleAfter')}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -296,7 +296,7 @@ export function ArtifactsAdminPanel() {
               data-testid="artifacts-share-site-open"
             >
               <Globe className="h-4 w-4" aria-hidden />
-              分享站点
+              {t('shareSite')}
             </Button>
             <Button
               size="sm"
@@ -305,7 +305,7 @@ export function ArtifactsAdminPanel() {
               data-testid="artifacts-new-open"
             >
               <Plus className="h-4 w-4" aria-hidden />
-              新建
+              {t('newArtifact')}
             </Button>
             <Button
               size="sm"
@@ -314,7 +314,7 @@ export function ArtifactsAdminPanel() {
               data-testid="artifacts-import-open"
             >
               <Upload className="h-4 w-4" aria-hidden />
-              导入分享
+              {t('importShare')}
             </Button>
             <Button
               size="sm"
@@ -325,7 +325,7 @@ export function ArtifactsAdminPanel() {
               data-testid="artifacts-guide-toggle"
             >
               <BookOpen className="h-4 w-4" aria-hidden />
-              使用指南
+              {t('guide')}
               {guideOpen ? (
                 <ChevronDown className="h-3.5 w-3.5" aria-hidden />
               ) : (
@@ -342,7 +342,7 @@ export function ArtifactsAdminPanel() {
                 className={q.isFetching ? 'h-4 w-4 animate-spin' : 'h-4 w-4'}
                 aria-hidden
               />
-              刷新
+              {t('refresh')}
             </Button>
           </div>
         </div>
@@ -354,33 +354,32 @@ export function ArtifactsAdminPanel() {
             className="space-y-2 rounded-lg border border-line-container bg-muted/30 p-3"
           >
             <div className="flex items-start justify-between gap-2">
-              <h3 className="text-body font-medium">新手引导：四步用好 Artifacts</h3>
+              <h3 className="text-body font-medium">{t('guideTitle')}</h3>
               <Button
                 size="icon-3xs"
                 variant="ghost"
                 onClick={toggleGuide}
-                aria-label="收起使用指南"
+                aria-label={t('guideCollapse')}
               >
                 <X className="h-3.5 w-3.5" aria-hidden />
               </Button>
             </div>
             <ol className="list-decimal space-y-1 pl-5 text-label text-muted-foreground">
               <li>
-                让 Agent 通过 Artifacts MCP 的 publish_artifact 发布 HTML
-                页面；再次发布会自动生成新版本。
+                {t('guideStep1')}
               </li>
               <li>
-                常用的制品点「置顶」，同项目制品用「移动到文件夹」归类，不常用的点「归档」保留版本但不打扰列表。
+                {t('guideStep2')}
               </li>
               <li>
-                通过外壳生成分享链接后，可用「已分享」筛选快速找到；本页也可以复制出带独立地址的副本。
+                {t('guideStep3')}
               </li>
               <li>
-                点「存储与数据」查看数据库文档、上传资产和版本占用，必要时分别清空；清空不可恢复。
+                {t('guideStep4')}
               </li>
             </ol>
             <p className="text-label text-muted-foreground">
-              展开状态会记在当前浏览器，之后可随时点右上角「使用指南」重新打开。
+              {t('guideFooter')}
             </p>
           </section>
         )}
@@ -388,15 +387,15 @@ export function ArtifactsAdminPanel() {
         {q.isLoading ? (
           <div className="flex items-center justify-center py-8 text-label text-muted-foreground">
             <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
-            读取制品列表中…
+            {t('loadingList')}
           </div>
         ) : q.error ? (
           <div className="space-y-2 rounded-md bg-destructive/5 p-3">
             <p className="text-body text-destructive">
-              {q.error instanceof Error ? q.error.message : '读取制品列表失败'}
+              {q.error instanceof Error ? q.error.message : t('loadListFailed')}
             </p>
             <Button size="xs" variant="outline" onClick={() => void q.refetch()}>
-              重试
+              {t('retry')}
             </Button>
           </div>
         ) : (
@@ -405,7 +404,7 @@ export function ArtifactsAdminPanel() {
               className="flex flex-wrap items-center gap-1.5"
               data-testid="artifacts-filter-chips"
             >
-              {CHIPS.map((c) => (
+              {CHIP_IDS.map((c) => (
                 <Button
                   key={c.id}
                   size="xs"
@@ -414,7 +413,7 @@ export function ArtifactsAdminPanel() {
                   onClick={() => setChip(c.id)}
                   data-testid={`artifacts-filter-${c.id}`}
                 >
-                  {c.label}
+                  {t('chip_' + c)}
                 </Button>
               ))}
               {folders.map((name) => (
@@ -434,20 +433,20 @@ export function ArtifactsAdminPanel() {
 
             {folder && (
               <p className="text-label text-muted-foreground">
-                当前文件夹：{folder}（再次点击文件夹按钮可取消筛选）
+                {t('currentFolder', { folder })}
               </p>
             )}
             {Array.isArray(q.data?.broken) && q.data.broken.length > 0 && (
               <p className="rounded-md bg-muted/40 p-2 text-label text-muted-foreground">
-                另有 {q.data.broken.length} 个损坏目录无法读取，未列入下方列表。
+                {t('brokenDirs', { count: q.data.broken.length })}
               </p>
             )}
 
             {visible.length === 0 ? (
               <p className="py-6 text-center text-body text-muted-foreground">
                 {all.length === 0
-                  ? '还没有制品。让 Agent 通过 Artifacts MCP 发布第一个页面后，会出现在这里。'
-                  : '当前筛选下没有制品，切换筛选或点击已选中的文件夹按钮取消筛选。'}
+                  ? t('emptyAll')
+                  : t('emptyFiltered')}
               </p>
             ) : (
               <div
@@ -468,18 +467,14 @@ export function ArtifactsAdminPanel() {
                         <div className="min-w-0 flex-1 space-y-1">
                           <div className="flex flex-wrap items-center gap-1.5">
                             {item.pinned && (
-                              <span className="rounded bg-secondary px-1.5 py-0.5 text-label text-secondary-foreground">
-                                置顶
-                              </span>
+                              <span className="rounded bg-secondary px-1.5 py-0.5 text-label text-secondary-foreground">{t('badgePinned')}</span>
                             )}
                             {item.archived && (
-                              <span className="rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground">
-                                已归档
-                              </span>
+                              <span className="rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground">{t('badgeArchived')}</span>
                             )}
                             {item.shared && (
                               <span className="rounded bg-secondary px-1.5 py-0.5 text-label text-secondary-foreground">
-                                已分享{item.sharedVersion ? ` v${item.sharedVersion}` : ''}
+                                {t('badgeShared')}{item.sharedVersion ? ` v${item.sharedVersion}` : ''}
                               </span>
                             )}
                             {item.folder && (
@@ -493,7 +488,7 @@ export function ArtifactsAdminPanel() {
                             {iconLabel && (
                               <span
                                 className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-label leading-none text-muted-foreground"
-                                title="制品图标"
+                                title={t('iconTitle')}
                                 data-testid={`artifact-icon-${item.id}`}
                               >
                                 {iconLabel}
@@ -514,14 +509,11 @@ export function ArtifactsAdminPanel() {
                             </p>
                           )}
                           <p className="text-label text-muted-foreground">
-                            v{item.latestVersion}（共 {item.versionCount} 版） · 数据库{' '}
-                            {item.dbDocs} 项 · 资产 {item.assetFiles} 个 · 占用{' '}
-                            {formatArtifactBytes(item.totalBytes)} · 更新{' '}
-                            {formatArtifactTime(item.updated)}
+                            {t('metaLine', { latest: item.latestVersion, versions: item.versionCount, dbDocs: item.dbDocs, assets: item.assetFiles, bytes: formatArtifactBytes(item.totalBytes), updated: formatArtifactTime(item.updated) })}
                           </p>
                           {item.shared && (
                             <p className="truncate text-label text-muted-foreground">
-                              分享链接：{item.shared}
+                              {t('shareLink', { url: item.shared })}
                             </p>
                           )}
                         </div>
@@ -529,7 +521,7 @@ export function ArtifactsAdminPanel() {
                           <Button
                             size="icon-xs"
                             variant="ghost"
-                            aria-label={item.pinned ? '取消置顶' : '置顶'}
+                            aria-label={item.pinned ? t('unpin') : t('pin')}
                             onClick={() => togglePinned(item)}
                             disabled={busy}
                           >
@@ -544,7 +536,7 @@ export function ArtifactsAdminPanel() {
                           <Button
                             size="icon-xs"
                             variant="ghost"
-                            aria-label={item.archived ? '取消归档' : '归档'}
+                            aria-label={item.archived ? t('unarchive') : t('archive')}
                             onClick={() => toggleArchived(item)}
                             disabled={busy}
                           >
@@ -557,7 +549,7 @@ export function ArtifactsAdminPanel() {
                           <Button
                             size="icon-xs"
                             variant="ghost"
-                            aria-label="重命名"
+                            aria-label={t('rename')}
                             onClick={() => openRename(item)}
                             disabled={busy}
                           >
@@ -566,7 +558,7 @@ export function ArtifactsAdminPanel() {
                           <Button
                             size="icon-xs"
                             variant="ghost"
-                            aria-label="移动到文件夹"
+                            aria-label={t('moveToFolder')}
                             onClick={() => openFolder(item)}
                             disabled={busy}
                           >
@@ -575,7 +567,7 @@ export function ArtifactsAdminPanel() {
                           <Button
                             size="icon-xs"
                             variant="ghost"
-                            aria-label="存储与数据"
+                            aria-label={t('storage')}
                             onClick={() => setStorageId(item.id)}
                             disabled={busy}
                           >
@@ -584,7 +576,7 @@ export function ArtifactsAdminPanel() {
                           <Button
                             size="icon-xs"
                             variant="ghost"
-                            aria-label="复制制品"
+                            aria-label={t('duplicate')}
                             onClick={() => duplicateMut.mutate(item.id)}
                             disabled={busy}
                           >
@@ -610,7 +602,7 @@ export function ArtifactsAdminPanel() {
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
           role="dialog"
           aria-modal="true"
-          aria-label="重命名制品"
+          aria-label={t('renameTitle')}
           onMouseDown={(e) => dialogBackdropClose(e, closeDialogs)}
           data-testid="artifacts-rename-dialog"
         >
@@ -620,20 +612,20 @@ export function ArtifactsAdminPanel() {
           >
             <div className="flex items-start justify-between gap-2">
               <div>
-                <h4 className="text-body font-medium">重命名制品</h4>
+                <h4 className="text-body font-medium">{t('renameTitle')}</h4>
                 <p className="text-label text-muted-foreground">{renameTarget.id}</p>
               </div>
               <Button
                 size="icon-3xs"
                 variant="ghost"
                 onClick={closeDialogs}
-                aria-label="关闭重命名对话框"
+                aria-label={t('renameClose')}
               >
                 <X className="h-3.5 w-3.5" aria-hidden />
               </Button>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="artifact-rename-input">标题</Label>
+              <Label htmlFor="artifact-rename-input">{t('fieldTitle')}</Label>
               <Input
                 id="artifact-rename-input"
                 value={renameValue}
@@ -643,21 +635,21 @@ export function ArtifactsAdminPanel() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="artifact-icon-input">图标</Label>
+              <Label htmlFor="artifact-icon-input">{t('fieldIcon')}</Label>
               <Input
                 id="artifact-icon-input"
                 value={iconValue}
                 maxLength={32}
-                placeholder="表情符号或简短标识，留空清除"
+                placeholder={t('iconPlaceholder')}
                 onChange={(e) => setIconValue(e.target.value)}
               />
             </div>
             <div className="flex flex-wrap justify-end gap-2">
               <Button size="sm" variant="outline" onClick={closeDialogs}>
-                取消
+                {t('cancel')}
               </Button>
               <Button size="sm" type="submit" disabled={!renameValue.trim() || busy}>
-                保存
+                {t('save')}
               </Button>
             </div>
           </form>
@@ -669,7 +661,7 @@ export function ArtifactsAdminPanel() {
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
           role="dialog"
           aria-modal="true"
-          aria-label="移动到文件夹"
+          aria-label={t('moveToFolder')}
           onMouseDown={(e) => dialogBackdropClose(e, closeDialogs)}
           data-testid="artifacts-folder-dialog"
         >
@@ -679,7 +671,7 @@ export function ArtifactsAdminPanel() {
           >
             <div className="flex items-start justify-between gap-2">
               <div>
-                <h4 className="text-body font-medium">移动到文件夹</h4>
+                <h4 className="text-body font-medium">{t('moveToFolder')}</h4>
                 <p className="text-label text-muted-foreground">
                   {folderTarget.title || folderTarget.id}
                 </p>
@@ -688,22 +680,22 @@ export function ArtifactsAdminPanel() {
                 size="icon-3xs"
                 variant="ghost"
                 onClick={closeDialogs}
-                aria-label="关闭文件夹对话框"
+                aria-label={t('folderClose')}
               >
                 <X className="h-3.5 w-3.5" aria-hidden />
               </Button>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="artifact-folder-input">目标文件夹</Label>
+              <Label htmlFor="artifact-folder-input">{t('targetFolder')}</Label>
               <Input
                 id="artifact-folder-input"
                 value={folderValue}
                 maxLength={120}
-                placeholder="留空表示根目录"
+                placeholder={t('folderPlaceholder')}
                 autoFocus
                 onChange={(e) => setFolderValue(e.target.value)}
               />
-              <p className="text-label text-muted-foreground">留空保存会移回根目录。</p>
+              <p className="text-label text-muted-foreground">{t('folderHint')}</p>
             </div>
             {folders.length > 0 && (
               <div className="flex flex-wrap gap-1.5">
@@ -721,10 +713,10 @@ export function ArtifactsAdminPanel() {
             )}
             <div className="flex flex-wrap justify-end gap-2">
               <Button size="sm" variant="outline" onClick={closeDialogs}>
-                取消
+                {t('cancel')}
               </Button>
               <Button size="sm" type="submit" disabled={busy}>
-                移动
+                {t('move')}
               </Button>
             </div>
           </form>
@@ -736,14 +728,14 @@ export function ArtifactsAdminPanel() {
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
           role="dialog"
           aria-modal="true"
-          aria-label="存储与数据"
+          aria-label={t('storage')}
           onMouseDown={(e) => dialogBackdropClose(e, closeDialogs)}
           data-testid="artifacts-storage-dialog"
         >
           <div className="w-full max-w-lg space-y-3 rounded-xl bg-background p-4 shadow-xl">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <h4 className="text-body font-medium">存储与数据</h4>
+                <h4 className="text-body font-medium">{t('storage')}</h4>
                 <p className="text-label text-muted-foreground">
                   {storageTarget.title || storageTarget.id}
                 </p>
@@ -752,40 +744,39 @@ export function ArtifactsAdminPanel() {
                 size="icon-3xs"
                 variant="ghost"
                 onClick={closeDialogs}
-                aria-label="关闭存储与数据对话框"
+                aria-label={t('storageClose')}
               >
                 <X className="h-3.5 w-3.5" aria-hidden />
               </Button>
             </div>
             <dl className="grid grid-cols-2 gap-2 text-label">
               <div className="rounded-lg bg-muted/40 p-2.5">
-                <dt className="text-muted-foreground">数据库文档</dt>
+                <dt className="text-muted-foreground">{t('whatDb')}</dt>
                 <dd className="mt-0.5 text-body font-medium">
-                  {storageTarget.dbDocs} 项 · {formatArtifactBytes(storageTarget.dbBytes)}
+                  {t('dbDocsValue', { count: storageTarget.dbDocs, bytes: formatArtifactBytes(storageTarget.dbBytes) })}
                 </dd>
               </div>
               <div className="rounded-lg bg-muted/40 p-2.5">
-                <dt className="text-muted-foreground">上传资产</dt>
+                <dt className="text-muted-foreground">{t('whatAssets')}</dt>
                 <dd className="mt-0.5 text-body font-medium">
-                  {storageTarget.assetFiles} 个 · {formatArtifactBytes(storageTarget.assetBytes)}
+                  {t('assetsValue', { count: storageTarget.assetFiles, bytes: formatArtifactBytes(storageTarget.assetBytes) })}
                 </dd>
               </div>
               <div className="rounded-lg bg-muted/40 p-2.5">
-                <dt className="text-muted-foreground">版本页面</dt>
+                <dt className="text-muted-foreground">{t('versions')}</dt>
                 <dd className="mt-0.5 text-body font-medium">
-                  {storageTarget.versionCount} 版 ·{' '}
-                  {formatArtifactBytes(storageTarget.versionsBytes)}
+                  {t('versionsValue', { count: storageTarget.versionCount, bytes: formatArtifactBytes(storageTarget.versionsBytes) })}
                 </dd>
               </div>
               <div className="rounded-lg bg-muted/40 p-2.5">
-                <dt className="text-muted-foreground">总占用</dt>
+                <dt className="text-muted-foreground">{t('totalUsage')}</dt>
                 <dd className="mt-0.5 text-body font-medium">
                   {formatArtifactBytes(storageTarget.totalBytes)}
                 </dd>
               </div>
             </dl>
             <p className="text-label text-muted-foreground">
-              清空只影响该制品的数据文档或上传资产，不会删除页面版本与元信息；操作不可恢复。
+              {t('clearFootnote')}
             </p>
             <div className="flex flex-wrap justify-end gap-2">
               <Button
@@ -794,7 +785,7 @@ export function ArtifactsAdminPanel() {
                 onClick={() => void askClear(storageTarget, 'db')}
                 disabled={busy || storageTarget.dbDocs === 0}
               >
-                清空数据库文档
+                {t('clearDb')}
               </Button>
               <Button
                 size="sm"
@@ -802,10 +793,10 @@ export function ArtifactsAdminPanel() {
                 onClick={() => void askClear(storageTarget, 'assets')}
                 disabled={busy || storageTarget.assetFiles === 0}
               >
-                清空上传资产
+                {t('clearAssets')}
               </Button>
               <Button size="sm" onClick={closeDialogs}>
-                完成
+                {t('done')}
               </Button>
             </div>
           </div>
