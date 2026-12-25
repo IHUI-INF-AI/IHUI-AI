@@ -28,6 +28,7 @@ import { toSafeAmount } from '../db/commission-queries.js'
 import { roundCents } from './relay-billing-service.js'
 import { relayCommissionRecords, systemConfigs, users, developerApiKeys } from '@ihui/database'
 import type { NewRelayCommissionRecord, RelayCommissionRecord } from '@ihui/database'
+import { notInternalUserSql } from './external-business-scope.js'
 
 // =============================================================================
 // 常量
@@ -557,7 +558,10 @@ export async function listAllCommissions(
   const page = Math.max(1, filter.page ?? 1)
   const pageSize = Math.min(100, Math.max(1, filter.pageSize ?? 20))
 
-  const conds: SQL[] = []
+  const conds: SQL[] = [
+    notInternalUserSql(relayCommissionRecords.sourceUserId),
+    notInternalUserSql(relayCommissionRecords.beneficiaryUserId),
+  ]
   if (filter.sourceUserId) conds.push(eq(relayCommissionRecords.sourceUserId, filter.sourceUserId))
   if (filter.beneficiaryUserId) {
     conds.push(eq(relayCommissionRecords.beneficiaryUserId, filter.beneficiaryUserId))
@@ -623,6 +627,12 @@ export async function getCommissionStats(): Promise<CommissionStats> {
       sumCents: sql<number>`coalesce(sum(${relayCommissionRecords.commissionCents}), 0)::bigint`,
     })
     .from(relayCommissionRecords)
+    .where(
+      and(
+        notInternalUserSql(relayCommissionRecords.sourceUserId),
+        notInternalUserSql(relayCommissionRecords.beneficiaryUserId),
+      ),
+    )
     .groupBy(relayCommissionRecords.status)
 
   let frozenCents = 0
@@ -650,6 +660,12 @@ export async function getCommissionStats(): Promise<CommissionStats> {
       last30dCents: sql<number>`coalesce(sum(${relayCommissionRecords.commissionCents}) filter (where ${relayCommissionRecords.createdAt} >= ${last30d}), 0)::bigint`,
     })
     .from(relayCommissionRecords)
+    .where(
+      and(
+        notInternalUserSql(relayCommissionRecords.sourceUserId),
+        notInternalUserSql(relayCommissionRecords.beneficiaryUserId),
+      ),
+    )
 
   const timeRow = timeRows[0] ?? { todayCents: 0, last7dCents: 0, last30dCents: 0 }
 

@@ -10,6 +10,7 @@ import { success, error } from '../utils/response.js'
 import { authenticate } from '../plugins/auth.js'
 import { requireStepUpForTwoFactorUser } from '../services/two-factor-step-up-store.js'
 import { requireAdmin } from '../plugins/require-permission.js'
+import { notInternalUserSql } from '../services/external-business-scope.js'
 // F-452:此文件的 agent-withdrawal apply/approve/reject 原先绕开统一提现服务,自管
 // withdrawalFlows——apply 不冻结余额、不生成 partnerTradeNo(回调 eq(partnerTradeNo) 永远
 // 匹配不到,单据无法闭环),approve 仅 currentStatus+1 无前置状态断言(可把已完成单再推进),
@@ -447,6 +448,7 @@ export const financeExtendedRoutes: FastifyPluginAsync = async (server) => {
           rejectedCount: sql<number>`count(*) FILTER (WHERE ${withdrawalFlows.status} NOT IN (0, 1, 2))::int`,
         })
         .from(withdrawalFlows)
+        .where(notInternalUserSql(withdrawalFlows.userId))
       // 佣金联合统计
       const commissionStats = await db
         .select({
@@ -454,7 +456,13 @@ export const financeExtendedRoutes: FastifyPluginAsync = async (server) => {
           commissionCount: sql<number>`count(*)::int`,
         })
         .from(commissionFlows)
-        .where(eq(commissionFlows.status, 1))
+        .where(
+          and(
+            eq(commissionFlows.status, 1),
+            notInternalUserSql(commissionFlows.invitedUserId),
+            notInternalUserSql(commissionFlows.beneficiaryId),
+          ),
+        )
       // 订单总额统计
       const orderStats = await db
         .select({
@@ -462,7 +470,7 @@ export const financeExtendedRoutes: FastifyPluginAsync = async (server) => {
           orderCount: sql<number>`count(*)::int`,
         })
         .from(orders)
-        .where(eq(orders.status, 'paid'))
+        .where(and(eq(orders.status, 'paid'), notInternalUserSql(orders.userId)))
       return reply.send(
         success({
           list,
