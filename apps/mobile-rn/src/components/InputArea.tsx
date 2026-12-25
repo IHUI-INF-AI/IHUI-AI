@@ -450,10 +450,17 @@ export function InputArea({
   const showAddBtn = onImageAdd !== undefined
   const voiceUiActive = voiceRecording || voiceTranscribing
 
+  // 2026-12-25 真机实测:Android 多行输入框在流式态按一次键盘发送键,onSubmitEditing 会连发两次,
+  // 同一条草稿会被入队两条。同文 500ms 内只放行一次,拦住重复回调;草稿变化(值不同)正常放行。
+  const lastSubmitRef = useRef<{ text: string; at: number } | null>(null)
   const handleSubmit = useCallback((): void => {
     if (!canSend) return
     const trimmed = value.trim()
     if (!trimmed && !extraCanSend) return
+    const now = Date.now()
+    const last = lastSubmitRef.current
+    if (last !== null && last.text === trimmed && now - last.at < 500) return
+    lastSubmitRef.current = { text: trimmed, at: now }
     onSubmit(trimmed)
   }, [canSend, extraCanSend, onSubmit, value])
 
