@@ -59,6 +59,7 @@ import { I18N_MESSAGE_FACES, faceMessageRelPath, isKnownFace } from './lib/i18n-
 import { properNounSetFromRaw } from './lib/i18n-script-families.mjs'
 import { gitRaw } from './lib/face-reader.mjs'
 import { decodeJsonStringOrRaw as decodeJson } from './lib/script-utils.mjs'
+import { isI18nCommitTier, announceI18nCommitTierDeferred } from './lib/i18n-commit-tier.mjs'
 
 // locale 配置表：mode 决定检测策略，localRe 为该语言的本地字符范围
 // 未列出的非中文 locale 走默认 charRange 模式，localRe 为 null (任何汉字即纯残留)
@@ -417,6 +418,11 @@ function main() {
     console.error('  --readme: 扫描根目录 README.<locale>.md')
     console.error(`  --target: web (默认) | ${I18N_MESSAGE_FACES.filter((f) => f !== 'web').join(' | ')}`)
     process.exit(2)
+  }
+
+  if (isI18nCommitTier() && isStaged) {
+    announceI18nCommitTierDeferred('scan-i18n-zh-residue')
+    process.exit(0)
   }
 
   // --readme 优先扫描 README.<locale>.md;否则按 target 选择 JSON 路径

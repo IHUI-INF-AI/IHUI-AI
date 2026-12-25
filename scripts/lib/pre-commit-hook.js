@@ -1924,10 +1924,21 @@ console.log(
     ? '⚡ 快档:仅跑快门(重型门由 post-commit 后台补跑);全量请设 IHUI_GATE_FAST=0'
     : '🐢 全量档:本次会跑全部守门(预计 9~15 分钟)',
 )
-const gates = runCapturing(
-  '🛡️ 运行守门脚本批量检查...',
-  'node scripts/guardian-runner.mjs --staged --timing',
-)
+// i18n 提交档分层（单一真相源 scripts/lib/i18n-commit-tier.mjs）：
+// 提交链只阻塞结构门（键存在/引用/占位符/ICU 等），目标语种补齐类检查延后到每日看板，
+// 避免并发会话新增 zh-CN key 时卡住所有提交；全量/每日档不设该变量，仍按原严格档执行。
+const prevI18nCommitTier = process.env.IHUI_I18N_COMMIT_TIER
+process.env.IHUI_I18N_COMMIT_TIER = '1'
+let gates
+try {
+  gates = runCapturing(
+    '🛡️ 运行守门脚本批量检查...',
+    'node scripts/guardian-runner.mjs --staged --timing',
+  )
+} finally {
+  if (prevI18nCommitTier === undefined) delete process.env.IHUI_I18N_COMMIT_TIER
+  else process.env.IHUI_I18N_COMMIT_TIER = prevI18nCommitTier
+}
 // ─── 索引完整性批后复核(2026-11-08 立)──────────────────────────────────────
 // 入口基线 vs 批后现场:正常 hook 只增加/改写索引条目(派生申报 add、lint-staged 回写),
 // 不会删条目、不会换 git dir。若条目减少或归零,说明批期间有并跑进程在同一索引上做了
@@ -2402,14 +2413,17 @@ if (!TOOL_ONLY && process.env.HUSKY_SKIP_CROSS_END_SAME_BATCH !== '1') {
     )
   ) {
     console.error('❌ 跨端同批交付守门失败,提交已阻止')
-    console.error('   修复方法: 同批补齐 RN 原生实现(packages/app/src/features/** 或 apps/mobile-rn/**), 共享逻辑/Hook 落 @ihui/shared')
-    console.error('   紧急跳过: HUSKY_SKIP_CROSS_END_SAME_BATCH=1 git commit ...(提交信息写「跨端:仅Web(原因)」)')
+    console.error(
+      '   修复方法: 同批补齐 RN 原生实现(packages/app/src/features/** 或 apps/mobile-rn/**), 共享逻辑/Hook 落 @ihui/shared',
+    )
+    console.error(
+      '   紧急跳过: HUSKY_SKIP_CROSS_END_SAME_BATCH=1 git commit ...(提交信息写「跨端:仅Web(原因)」)',
+    )
     process.exit(1)
   }
 } else {
   console.log(`⏭  跨端同批交付守门(${skipCause('HUSKY_SKIP_CROSS_END_SAME_BATCH')}, 跳过)`)
 }
-
 
 // 💰 金额数字动效单一来源 / 金色高亮语义守门(2026-12-24 李总定规,blocking)
 // 全项目金额数字动效只允许共享 spec + 每端一个原生实现；金色扫光仅涉钱场景(tone="money")才启用。
@@ -2422,12 +2436,18 @@ if (!TOOL_ONLY && process.env.HUSKY_SKIP_MONEY_NUMBER_SINGLE_SOURCE !== '1') {
     )
   ) {
     console.error('❌ 金额数字动效单一来源守门失败,提交已阻止')
-    console.error('   改法:统一改用 @ihui/rn-app 的 MoneyNumberText(tone="money" 才扫金)，禁止另写滚数字/扫金实现')
-    console.error('   紧急跳过: HUSKY_SKIP_MONEY_NUMBER_SINGLE_SOURCE=1 git commit ...(提交信息写定向说明)')
+    console.error(
+      '   改法:统一改用 @ihui/rn-app 的 MoneyNumberText(tone="money" 才扫金)，禁止另写滚数字/扫金实现',
+    )
+    console.error(
+      '   紧急跳过: HUSKY_SKIP_MONEY_NUMBER_SINGLE_SOURCE=1 git commit ...(提交信息写定向说明)',
+    )
     process.exit(1)
   }
 } else {
-  console.log(`⏭  金额数字动效单一来源守门(${skipCause('HUSKY_SKIP_MONEY_NUMBER_SINGLE_SOURCE')}, 跳过)`)
+  console.log(
+    `⏭  金额数字动效单一来源守门(${skipCause('HUSKY_SKIP_MONEY_NUMBER_SINGLE_SOURCE')}, 跳过)`,
+  )
 }
 
 // 🛡️ button 文字换行守门(2026-07-28 立,warn-only 起步,1 周后评估升级 strict)
