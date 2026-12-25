@@ -6,11 +6,15 @@
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
 import { api } from './helpers'
 import type { AdminUser } from './types'
 
+type TFn = (key: string, values?: Record<string, string | number>) => string
+
 export function useUserMutations() {
+  const t = useTranslations('admin.userMutations') as unknown as TFn
   const qc = useQueryClient()
   const invalidateUsers = () => qc.invalidateQueries({ queryKey: ['admin', 'users'] })
 
@@ -24,7 +28,7 @@ export function useUserMutations() {
         body: JSON.stringify(p.body),
       }),
     onSuccess: () => {
-      toast.success('操作成功')
+      toast.success(t('opSuccess'))
       invalidateUsers()
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
@@ -34,7 +38,7 @@ export function useUserMutations() {
     mutationFn: (body: { nickname: string; phone?: string; email?: string; password: string }) =>
       api<{ user: AdminUser }>('/api/admin/users', { method: 'POST', body: JSON.stringify(body) }),
     onSuccess: () => {
-      toast.success('用户创建成功')
+      toast.success(t('userCreated'))
       invalidateUsers()
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
@@ -43,7 +47,7 @@ export function useUserMutations() {
   const deleteMut = useMutation({
     mutationFn: (id: string) => api(`/api/admin/users/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
-      toast.success('用户已删除')
+      toast.success(t('userDeleted'))
       invalidateUsers()
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
@@ -55,7 +59,7 @@ export function useUserMutations() {
         method: 'PUT',
         body: JSON.stringify(p),
       }),
-    onSuccess: () => toast.success('密码已重置'),
+    onSuccess: () => toast.success(t('passwordReset')),
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
@@ -70,7 +74,7 @@ export function useUserMutations() {
         body: JSON.stringify({ userId: p.userId, roleId: p.roleId }),
       }),
     onSuccess: () => {
-      toast.success('已设为教师')
+      toast.success(t('teacherAssigned'))
       invalidateUserRoles()
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
@@ -80,7 +84,7 @@ export function useUserMutations() {
   const removeTeacherMut = useMutation({
     mutationFn: (assocId: string) => api(`/api/admin/user-roles/${assocId}`, { method: 'DELETE' }),
     onSuccess: () => {
-      toast.success('已取消教师角色')
+      toast.success(t('teacherRemoved'))
       invalidateUserRoles()
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),

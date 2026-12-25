@@ -5446,7 +5446,13 @@
       "loading": "読み込み中...",
       "noData": "データなし",
       "title": "メッセージセンター",
-      "view": "表示"
+      "view": "表示",
+      "loadFailed": "私信履歴の読み込みに失敗しました",
+      "detailTitle": "私信の詳細",
+      "detailDesc": "私信の全文を表示",
+      "readStatus": "既読状態：",
+      "read": "既読",
+      "unread": "未読"
     },
     "projects": {
       "create": "プロジェクト",
@@ -6017,7 +6023,12 @@
       "statusOff": "無効",
       "statusOn": "有効",
       "title": "センシティブワード",
-      "total": "合計 {total} 件"
+      "total": "合計 {total} 件",
+      "categoryDefault": "デフォルト",
+      "categoryPolitics": "政治",
+      "categoryExplicit": "低俗",
+      "categoryAds": "広告",
+      "categoryHarassment": "嫌がらせ"
     },
     "shop": {
       "funds": {
@@ -12516,6 +12527,82 @@
       "stCancelled": "キャンセル済み",
       "stRejected": "却下済み",
       "stRefunded": "返金済み"
+    },
+    "themeCreate": {
+      "requiredName": "テーマ名を入力してください",
+      "saveFailed": "保存に失敗しました",
+      "title": "テーマを作成",
+      "previewTitle": "リアルタイムプレビュー",
+      "cancel": "キャンセル",
+      "save": "保存"
+    },
+    "ordersPage": {
+      "back": "紹介センターに戻る",
+      "title": "紹介注文",
+      "subtitle": "コミッション注文の明細と状態を確認",
+      "loadFailed": "紹介注文の読み込みに失敗しました",
+      "retry": "再試行",
+      "searchPlaceholder": "注文番号 / ユーザーを検索"
+    },
+    "aiModelHealth": {
+      "title": "設定ガバナンス",
+      "summary": "{configs} 設定 · {models} モデル · {providers} provider",
+      "actionable": "{count} 件の要対応",
+      "passed": "構造チェック通過",
+      "configId": "設定 ID: {ids}",
+      "empty": "重複設定、別名の競合、孤立モデル、公開停止、ゼロ価格などの構造的な問題は見つかりませんでした。"
+    },
+    "imPlatformList": {
+      "enabled": "有効",
+      "configured": "設定済み",
+      "none": "未設定",
+      "empty": "プラットフォームメタデータはまだありません",
+      "ariaList": "IM プラットフォーム一覧",
+      "connected": "接続済み",
+      "disconnected": "未接続"
+    },
+    "eduSignupReport": {
+      "totalSignups": "申込総数",
+      "completed": "完了",
+      "active": "受講中",
+      "refunded": "返金者数",
+      "title": "申込統計",
+      "subtitle": "コースの申込・完了・受講中・返金者数を集計",
+      "back": "戻る",
+      "loading": "読み込み中...",
+      "noEndpoint": "レポート API が未設定です"
+    },
+    "wechatDeleteAccount": {
+      "deleteFailed": "削除に失敗しました",
+      "title": "WeChat アカウントを削除",
+      "desc": "このアカウントの会話、メッセージ、分析履歴、操作監査も削除され、復元できません。",
+      "confirm": "「{label}」を削除しますか?",
+      "cancel": "キャンセル",
+      "delete": "削除"
+    },
+    "wechatMomentMedia": {
+      "readFailed": "ローカルメディアの読み込みに失敗しました",
+      "title": "ローカルメディア",
+      "empty": "この投稿にはローカルメディアファイルがありません。",
+      "viewImage": "画像 {name} を表示",
+      "unknownSize": "不明なサイズ",
+      "loading": "読み込み中",
+      "loadVideo": "動画を読み込む"
+    },
+    "apStoreAccounts": {
+      "desc": "ここにはアプリ公開プラットフォーム（アプリストア、ミニプログラム、ブラウザストアなど）の管理画面のアカウント識別子とログイン入口のみを保存し、パスワードは保存しません。デスクトップ版はワークスペース内蔵ブラウザタブで管理画面を開き、ログイン状態はローカルのブラウザ設定に保存されます。開くと 10 分ごとに同一オリジンへキープアライブ要求を送り、ログイン Cookie を更新します。プラットフォーム側のセッション切れ、リスク制御、再スキャン要求時は手動で再ログインが必要です。",
+      "addAccount": "アカウントを追加",
+      "refresh": "更新",
+      "emptySuffix": "アカウントはまだプールに書き込まれていません（内蔵 {count} プラットフォームを一括追加可能）",
+      "seed": "内蔵 {count} プラットフォームを追加"
+    },
+    "userMutations": {
+      "opSuccess": "操作が成功しました",
+      "userCreated": "ユーザーを作成しました",
+      "userDeleted": "ユーザーを削除しました",
+      "passwordReset": "パスワードをリセットしました",
+      "teacherAssigned": "教師に設定しました",
+      "teacherRemoved": "教師ロールを解除しました"
     }
   },
   "connectors": {

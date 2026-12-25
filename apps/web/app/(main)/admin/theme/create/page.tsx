@@ -7,6 +7,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
 import { Save, X } from 'lucide-react'
 
@@ -17,7 +18,10 @@ import { AdminPageContainer } from '@/components/common/AdminPageContainer'
 import { AdminPageTitle } from '@/components/common'
 import { EMPTY_THEME_FORM, ThemeEditorForm, type ThemeFormData } from '../theme-form'
 
+type TFn = (key: string, values?: Record<string, string | number>) => string
+
 export default function CreateThemePage() {
+  const t = useTranslations('admin.themeCreate') as unknown as TFn
   const router = useRouter()
   const [form, setForm] = React.useState<ThemeFormData>(EMPTY_THEME_FORM)
   const [err, setErr] = React.useState<string | null>(null)
@@ -30,7 +34,7 @@ export default function CreateThemePage() {
     e.preventDefault()
     setErr(null)
     if (!form.name.trim()) {
-      setErr('请输入主题名称')
+      setErr(t('requiredName'))
       return
     }
     setSaving(true)
@@ -40,19 +44,19 @@ export default function CreateThemePage() {
     })
     setSaving(false)
     if (r.success) router.push('/admin/theme')
-    else setErr(r.error ?? '保存失败')
+    else setErr(r.error ?? t('saveFailed'))
   }
 
   return (
     <AdminPageContainer>
-      <AdminPageTitle>创建主题</AdminPageTitle>
+      <AdminPageTitle>{t('title')}</AdminPageTitle>
       <ThemeEditorForm
         form={form}
         setField={set}
         error={err}
         onSubmit={submit}
         errorCode="page.theme.create.error"
-        previewTitle="实时预览"
+        previewTitle={t('previewTitle')}
         variant="create"
         actions={
           <>
@@ -64,11 +68,11 @@ export default function CreateThemePage() {
               disabled={saving}
             >
               <X className="h-4 w-4" />
-              取消
+              {t('cancel')}
             </Button>
             <Button type="submit" size="sm" disabled={saving}>
               <Save className="h-4 w-4" />
-              保存
+              {t('save')}
             </Button>
           </>
         }

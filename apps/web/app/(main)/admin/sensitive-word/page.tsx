@@ -23,17 +23,18 @@ const LEVEL_KEY: Record<number, 'level1' | 'level2' | 'level3'> = {
   2: 'level2',
   3: 'level3',
 }
-// 分类 ID(后端枚举)→ 中文显示,对齐 helpers.ts 中性标识符
-const CATEGORY_LABEL: Record<string, string> = {
-  default: '默认',
-  politics: '时政',
-  explicit: '低俗',
-  ads: '广告',
-  harassment: '骚扰',
+// 分类 ID(后端枚举)→ 文案键,对齐 helpers.ts 中性标识符
+const CATEGORY_KEYS: Record<string, string> = {
+  default: 'categoryDefault',
+  politics: 'categoryPolitics',
+  explicit: 'categoryExplicit',
+  ads: 'categoryAds',
+  harassment: 'categoryHarassment',
 }
 
 export default function AdminSensitiveWordPage() {
   const t = useTranslations('admin.sensitiveWord')
+  const tf = t as unknown as (key: string) => string
   const crud = useCrudResource<SensitiveWord>({
     basePath: '/api/admin/sensitive-words',
     queryKey: ['admin', 'sensitive-word'],
@@ -55,7 +56,7 @@ export default function AdminSensitiveWordPage() {
       key: 'category',
       label: t('formCategory'),
       type: 'select',
-      options: Object.entries(CATEGORY_LABEL).map(([value, label]) => ({ value, label })),
+      options: Object.entries(CATEGORY_KEYS).map(([value, labelKey]) => ({ value, label: tf(labelKey) })),
     },
     {
       key: 'level',
@@ -88,7 +89,7 @@ export default function AdminSensitiveWordPage() {
       key: 'category',
       title: t('colCategory'),
       render: (w) => (
-        <span className="text-muted-foreground">{CATEGORY_LABEL[w.category] ?? w.category}</span>
+        <span className="text-muted-foreground">{CATEGORY_KEYS[w.category] ? tf(CATEGORY_KEYS[w.category]) : w.category}</span>
       ),
     },
     {
@@ -118,11 +119,11 @@ export default function AdminSensitiveWordPage() {
       align: 'right',
       render: (w) => (
         <div className="flex items-center justify-end gap-1">
-          <Button aria-label="编辑" variant="ghost" size="icon-sm" onClick={() => crud.openEdit(w)}>
+          <Button aria-label={tf('edit')} variant="ghost" size="icon-sm" onClick={() => crud.openEdit(w)}>
             <Pencil className="h-4 w-4" />
           </Button>
           <RowDeleteButton
-            aria-label="删除"
+            aria-label={tf('delete')}
             variant="ghost"
             size="icon-sm"
             onClick={() => void crud.remove(w.id)}
