@@ -68,6 +68,19 @@ const seen = new Set<string>()
  * onError:点名"哪个键缺了 / 哪个键参数不齐",按消息去重(避免每帧刷屏)。
  * 只在开发期把细节打到控制台;生产期也打,但只一行,便于按日志追。
  */
+let runtimeMessages: AbstractIntlMessages | null = null
+
+/** 客户端 Provider 同步当前词库，供非组件层（API 错误兜底等）按当前语言取词。 */
+export function setRuntimeMessages(messages: AbstractIntlMessages): void {
+  runtimeMessages = messages
+}
+
+/** 按当前客户端词库取词；词库尚未就位时返回键名，避免把中文硬编码带回源码。 */
+export function translateRuntime(namespace: string, key: string): string {
+  if (!runtimeMessages) return key
+  return leafMessage(runtimeMessages, namespace + '.' + key) ?? key
+}
+
 export function reportI18nError(error: { code?: string; message?: string }): void {
   const code = String(error.code ?? '')
   if (code !== 'MISSING_MESSAGE' && code !== 'INSUFFICIENT_PARAMS') return

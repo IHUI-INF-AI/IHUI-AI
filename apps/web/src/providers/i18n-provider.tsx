@@ -37,7 +37,7 @@ import deferredShellNamespaces from '@/i18n/shell-deferred-ns.json'
 import { useLanguageStore } from '@/stores/language'
 import { writeLocaleCookie } from '@/lib/locale-cookie'
 import { isTauri, setWindowTitle } from '@/lib/tauri-bridge'
-import { makeMessageFallback, missingNamespaceOf, reportI18nError } from '@/i18n/fallback'
+import { makeMessageFallback, missingNamespaceOf, reportI18nError, setRuntimeMessages } from '@/i18n/fallback'
 
 // 缺键 / 缺参的运行期兜底(2026-11-23):next-intl 这两种情况都会把整条键路径
 // (`nav.hrGroup` / `appearanceSettings.autoContrastHint`)原样画到界面上。静态门在提交链上拦,
@@ -154,6 +154,7 @@ export function I18nProvider({
   // 首帧优先用服务端下发的词库；静态导出无服务端词库时先空，挂载后立即按需加载。
   // 首页的裁剪集在首帧足够渲染全局壳与营销区，其余命名空间由下方空闲补全。
   const [messages, setMessages] = useState<AbstractIntlMessages>(initialMessages ?? EMPTY_MESSAGES)
+  if (typeof window !== 'undefined') setRuntimeMessages(messages)
   // 已就位的消息对应的语言；无首帧词库时置空，让下方 effect 立即加载。
   const [loadedLocale, setLoadedLocale] = useState<string>(
     initialMessages ? (initialLocale ?? 'zh-CN') : '',

@@ -3459,6 +3459,16 @@ def _word_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             rows = [[cell.text.strip() for cell in row.cells] for row in table.rows]
             tables_out.append(rows)
 
+    images_out: list[dict[str, Any]] = []
+    for shape_index, shape in enumerate(doc.inline_shapes):
+        try:
+            width_cm = round(shape.width / 360000, 2)
+            height_cm = round(shape.height / 360000, 2)
+        except Exception:  # noqa: BLE001
+            width_cm = None
+            height_cm = None
+        images_out.append({"index": shape_index, "width_cm": width_cm, "height_cm": height_cm})
+
     text_all = "\n".join(p["text"] for p in paragraphs)
     return _ok(
         tool,
@@ -3467,6 +3477,8 @@ def _word_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         paragraphs=paragraphs,
         tables=tables_out,
         table_count=len(doc.tables),
+        images=images_out,
+        image_count=len(images_out),
         text=text_all,
         char_count=chars,
         truncated=truncated,
@@ -3548,6 +3560,7 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
     applied = 0
     replaced_total = 0
     page_setups_total = 0
+    images_added = 0
     for op_index, raw_op in enumerate(raw_operations):
         if not isinstance(raw_op, dict):
             return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 不是对象")
@@ -3655,7 +3668,22 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             from docx.oxml.ns import qn
             from docx.shared import Pt, RGBColor
 
-            style_keys = ("bold", "italic", "underline", "font_size", "font_color", "font_name", "align")
+            style_keys = (
+                "bold",
+                "italic",
+                "underline",
+                "font_size",
+                "font_color",
+                "font_name",
+                "align",
+                "line_spacing",
+                "space_before",
+                "space_after",
+                "first_line_indent",
+                "left_indent",
+                "keep_with_next",
+                "page_break_before",
+            )
             if not any(raw_op.get(key) is not None for key in style_keys):
                 return _error(
                     tool, "INVALID_INPUT", f"operations[{op_index}] 至少提供一个样式字段", operation=op_index
@@ -3734,6 +3762,64 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                         f"operations[{op_index}] 的 align 仅支持 left/center/right/justify",
                         operation=op_index,
                     )
+
+            def parse_pt_style(key: str, min_value: float, max_value: float) -> tuple[float | None, dict[str, Any] | None]:
+                if raw_op.get(key) is None:
+                    return None, None
+                raw_value = raw_op.get(key)
+                if isinstance(raw_value, bool):
+                    return None, _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 {key} 必须是数字", operation=op_index
+                    )
+                try:
+                    value = float(raw_value)
+                except (TypeError, ValueError, OverflowError):
+                    return None, _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 {key} 必须是数字", operation=op_index
+                    )
+                if value != value or value in (float("inf"), float("-inf")):
+                    return None, _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 {key} 必须是数字", operation=op_index
+                    )
+                if value < min_value or value > max_value:
+                    return None, _error(
+                        tool,
+                        "INDEX_OUT_OF_RANGE",
+                        f"operations[{op_index}] 的 {key} 需在 {min_value:g}-{max_value:g} 之间",
+                        operation=op_index,
+                    )
+                return value, None
+
+            line_spacing, err = parse_pt_style("line_spacing", 0.5, 5)
+            if err:
+                return err
+            space_before, err = parse_pt_style("space_before", 0, 200)
+            if err:
+                return err
+            space_after, err = parse_pt_style("space_after", 0, 200)
+            if err:
+                return err
+            first_line_indent, err = parse_pt_style("first_line_indent", 0, 200)
+            if err:
+                return err
+            left_indent, err = parse_pt_style("left_indent", 0, 200)
+            if err:
+                return err
+            keep_with_next: bool | None = None
+            page_break_before: bool | None = None
+            for bool_key in ("keep_with_next", "page_break_before"):
+                if raw_op.get(bool_key) is not None:
+                    if not isinstance(raw_op.get(bool_key), bool):
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 {bool_key} 必须是布尔值",
+                            operation=op_index,
+                        )
+                    if bool_key == "keep_with_next":
+                        keep_with_next = raw_op.get(bool_key)
+                    else:
+                        page_break_before = raw_op.get(bool_key)
             target = paragraphs[index]
             runs = list(target.runs)
             if not runs:
@@ -3754,6 +3840,21 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     run.font.color.rgb = RGBColor.from_string(font_color)
             if raw_align:
                 target.alignment = align_map[raw_align]
+            paragraph_format = target.paragraph_format
+            if line_spacing is not None:
+                paragraph_format.line_spacing = line_spacing
+            if space_before is not None:
+                paragraph_format.space_before = Pt(space_before)
+            if space_after is not None:
+                paragraph_format.space_after = Pt(space_after)
+            if first_line_indent is not None:
+                paragraph_format.first_line_indent = Pt(first_line_indent)
+            if left_indent is not None:
+                paragraph_format.left_indent = Pt(left_indent)
+            if keep_with_next is not None:
+                paragraph_format.keep_with_next = keep_with_next
+            if page_break_before is not None:
+                paragraph_format.page_break_before = page_break_before
         elif op == "delete_paragraph":
             paragraphs = _word_body_paragraphs(doc)
             try:
@@ -3888,6 +3989,149 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 grid.remove(grid_cols[col_index])
                 for row, cells in zip(table.rows, row_cells):
                     row._tr.remove(cells[col_index])
+        elif op == "add_image":
+            from docx.enum.text import WD_ALIGN_PARAGRAPH as WD_ALIGN
+            from docx.oxml.ns import qn
+            from docx.shared import Cm, Pt, RGBColor
+            from PIL import Image
+
+            raw_image = _as_text(raw_op.get("image_path") or raw_op.get("path")).strip()
+            if not raw_image:
+                return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 缺少 image_path", operation=op_index)
+            image_abs, err = _resolve_read_path(
+                {"path": raw_image, "__tool_name": tool},
+                "path",
+                frozenset({".png", ".jpg", ".jpeg"}),
+                tool,
+            )
+            if err:
+                return err
+            try:
+                with Image.open(str(image_abs)) as img:
+                    pixel_w, pixel_h = img.size
+            except Exception as exc:  # noqa: BLE001
+                return _error(tool, "READ_FAILED", f"图片无法读取: {exc}", operation=op_index)
+            if pixel_w <= 0 or pixel_h <= 0:
+                return _error(tool, "READ_FAILED", "图片尺寸无效", operation=op_index)
+
+            def parse_cm_size(key: str) -> tuple[float | None, dict[str, Any] | None]:
+                if key not in raw_op or raw_op.get(key) is None:
+                    return None, None
+                raw_value = raw_op.get(key)
+                if isinstance(raw_value, bool):
+                    return None, _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 {key} 必须是数字", operation=op_index
+                    )
+                try:
+                    number = float(raw_value)
+                except (TypeError, ValueError, OverflowError):
+                    return None, _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 {key} 必须是数字", operation=op_index
+                    )
+                if number != number or number in (float("inf"), float("-inf")):
+                    return None, _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 {key} 必须是数字", operation=op_index
+                    )
+                if number < 0.5 or number > 30:
+                    return None, _error(
+                        tool,
+                        "INDEX_OUT_OF_RANGE",
+                        f"operations[{op_index}] 的 {key} 需在 0.5-30 之间（厘米）",
+                        operation=op_index,
+                    )
+                return number, None
+
+            width_cm, err = parse_cm_size("width")
+            if err:
+                return err
+            height_cm, err = parse_cm_size("height")
+            if err:
+                return err
+            align_map = {"left": WD_ALIGN.LEFT, "center": WD_ALIGN.CENTER, "right": WD_ALIGN.RIGHT}
+            align_key = _as_text(raw_op.get("align") or "center").strip().lower()
+            if align_key not in align_map:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 align 仅支持 left/center/right",
+                    operation=op_index,
+                )
+            caption = ""
+            if raw_op.get("caption") is not None:
+                caption = _as_text(raw_op.get("caption")).strip()
+                if len(caption) > 200:
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 caption 不能超过 200 字", operation=op_index
+                    )
+            paragraphs = _word_body_paragraphs(doc)
+            insert_index: int | None = None
+            if raw_op.get("index") is not None:
+                raw_index = raw_op.get("index")
+                if isinstance(raw_index, bool):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 index 必须是整数", operation=op_index
+                    )
+                try:
+                    insert_index = int(raw_index)
+                except (TypeError, ValueError):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 index 必须是整数", operation=op_index
+                    )
+                if insert_index < 0 or insert_index > len(paragraphs):
+                    return _error(
+                        tool,
+                        "INDEX_OUT_OF_RANGE",
+                        f"段落索引 {insert_index} 超出范围（当前非空段落数 {len(paragraphs)}）",
+                        operation=op_index,
+                    )
+            use_width = width_cm
+            use_height = height_cm
+            if width_cm is None and height_cm is None:
+                section = doc.sections[-1]
+                usable_emu: int | None = None
+                try:
+                    usable_emu = int(section.page_width) - int(section.left_margin) - int(section.right_margin)
+                except Exception:  # noqa: BLE001
+                    usable_emu = None
+                usable_cm = (
+                    max(2.0, min(30.0, usable_emu / 360000)) if usable_emu and usable_emu > 0 else 15.0
+                )
+                natural_w_cm = max(0.05, pixel_w / 96.0 * 2.54)
+                natural_h_cm = max(0.05, pixel_h / 96.0 * 2.54)
+                scale = min(1.0, usable_cm / natural_w_cm)
+                use_width = max(0.05, round(natural_w_cm * scale, 2))
+                use_height = max(0.05, round(natural_h_cm * scale, 2))
+
+            if insert_index is not None and insert_index < len(paragraphs):
+                image_para = paragraphs[insert_index].insert_paragraph_before()
+            else:
+                image_para = doc.add_paragraph()
+            image_para.alignment = align_map[align_key]
+            run = image_para.add_run()
+            picture_kwargs: dict[str, Any] = {}
+            if use_width is not None:
+                picture_kwargs["width"] = Cm(use_width)
+            if use_height is not None:
+                picture_kwargs["height"] = Cm(use_height)
+            try:
+                run.add_picture(str(image_abs), **picture_kwargs)
+            except Exception as exc:  # noqa: BLE001
+                return _error(tool, "READ_FAILED", f"图片插入失败: {exc}", operation=op_index)
+            if caption:
+                caption_para = doc.add_paragraph()
+                image_para._p.addnext(caption_para._p)
+                try:
+                    caption_para.style = doc.styles["Caption"]
+                except KeyError:
+                    pass
+                caption_para.alignment = WD_ALIGN.CENTER
+                caption_run = caption_para.add_run(caption)
+                caption_run.font.name = "微软雅黑"
+                _rpr_fonts(caption_run._element).set(qn("w:eastAsia"), "微软雅黑")
+                caption_run.font.size = Pt(9)
+                caption_run.font.italic = True
+                caption_run.font.color.rgb = RGBColor(0x66, 0x66, 0x66)
+            images_added += 1
         elif op == "set_page_setup":
             from docx.enum.section import WD_ORIENT
             from docx.enum.text import WD_ALIGN_PARAGRAPH as WD_ALIGN
@@ -4159,6 +4403,8 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         applied=applied,
         replaced_texts=replaced_total,
         page_setups=page_setups_total,
+        images_added=images_added,
+        image_count=len(doc.inline_shapes),
         paragraph_count=len(paragraphs),
         table_count=len(doc.tables),
         bytes=path.stat().st_size,
@@ -6167,7 +6413,8 @@ def _word_edit_tool() -> MCPTool:
             "原地编辑已有 Word(.docx)：先 word_read 看清非空段落 index 与表格索引，再用 operations 批次修改。"
             "支持 replace_paragraph / insert_paragraph / delete_paragraph / append_paragraph / "
             "replace_text（按原文批量替换，scope 可选 all/body/tables）/ add_table（末尾追加带表头表格）/ "
-            "set_paragraph_style（bold/italic/underline/font_size/font_color/font_name/align）/ "
+            "set_paragraph_style（bold/italic/underline/font_size/font_color/font_name/align，以及段落格式 line_spacing/space_before/space_after/first_line_indent/left_indent/keep_with_next/page_break_before）/ "
+            "add_image（插入本地 PNG/JPG：image_path、width/height 厘米 0.5-30、align、caption 图注、index 指定插在非空段落前，缺省追加末尾）/ "
             "replace_table_cell / append_table_row / insert_table_row / delete_table_row / delete_table_column / "
             "set_page_setup（纸张 A4/A3/A5/B5/Letter、横向/纵向、页边距、页眉页脚文本、{page}/{pages} 页码域）；"
             "段落 index 只数非空段落，操作按顺序逐个生效。"
@@ -6188,6 +6435,8 @@ def _word_edit_tool() -> MCPTool:
                         "{op:'replace_text',find:'旧公司名',replace:'新公司名',scope:'all'},"
                         "{op:'add_table',headers:['项目','金额'],rows:[['课程费','1000']]},"
                         "{op:'set_paragraph_style',index:1,bold:true,font_size:14,font_color:'1F4E79',align:'center'},"
+                        "{op:'set_paragraph_style',index:1,line_spacing:1.5,space_before:12,space_after:6,first_line_indent:21,keep_with_next:true},"
+                        "{op:'add_image',image_path:'chart.png',width:12,align:'center',caption:'图 1 销售趋势'},"
                         "{op:'replace_table_cell',table:0,row:1,col:1,text:'新值'},"
                         "{op:'append_table_row',table:0,values:['新行','100']},"
                         "{op:'insert_table_row',table:0,row:1,values:['插入行','90']},"
