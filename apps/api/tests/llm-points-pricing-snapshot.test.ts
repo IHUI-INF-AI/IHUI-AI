@@ -90,6 +90,7 @@ describe('settleLlmPointsUsage 定价快照', () => {
   })
 
   it('无快照时按当前模型倍率结算(WorkBuddy 倍率口径)', async () => {
+    mocks.getLlmPointsRates.mockResolvedValueOnce(null)
     mocks.getPointsMultiplier.mockResolvedValueOnce(3)
     const result = await settleLlmPointsUsage({
       userId: 'u-1',
@@ -106,6 +107,7 @@ describe('settleLlmPointsUsage 定价快照', () => {
   })
 
   it('0 倍率模型按 0 智汇值免费结算', async () => {
+    mocks.getLlmPointsRates.mockResolvedValueOnce(null)
     mocks.getPointsMultiplier.mockResolvedValueOnce(0)
     const result = await settleLlmPointsUsage({
       userId: 'u-1',
@@ -118,6 +120,36 @@ describe('settleLlmPointsUsage 定价快照', () => {
 
     expect(result.quote.points).toBe(0)
     expect(result.quote.pricingSource).toBe('points_multiplier')
+  })
+
+  it('无快照时优先按输入/输出分项费率结算并透传渠道', async () => {
+    mocks.getLlmPointsRates.mockResolvedValueOnce({
+      inputPointsPer1k: 1.44,
+      outputPointsPer1k: 2.88,
+      pricingModelId: 'deepseek-v4-pro',
+      inputCostPer1k: 0.48,
+      outputCostPer1k: 0.96,
+      costBasis: 'config',
+      displayMultiplier: 2.88,
+    })
+    const result = await settleLlmPointsUsage({
+      userId: 'u-1',
+      modelId: 'deepseek-v4-pro',
+      providerCode: 'swiftapi',
+      promptTokens: 1000,
+      completionTokens: 1000,
+      source: 'llm_chat',
+      referenceId: 'conv:split',
+    })
+
+    expect(mocks.getLlmPointsRates).toHaveBeenCalledWith('deepseek-v4-pro', {
+      providerCode: 'swiftapi',
+    })
+    // 1.44 + 2.88 = 4.32 智汇值，扣费向上取整为 5；分项费率本身精确保留 6 位小数
+    expect(result.quote.points).toBe(5)
+    expect(result.quote.inputPointsPer1k).toBeCloseTo(1.44, 6)
+    expect(result.quote.outputPointsPer1k).toBeCloseTo(2.88, 6)
+    expect(result.quote.pricingSource).toBe('ai_pricing')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

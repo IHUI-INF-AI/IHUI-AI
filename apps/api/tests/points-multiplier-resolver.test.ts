@@ -60,13 +60,15 @@ describe('points multiplier override', () => {
     expect(lookupPointsMultiplierOverride(map, 'claude-opus-5-5 [opencode]')).toBe(10)
   })
 
-  it('同模型多行取组内最高倍率，不被低价行拉回 1x', () => {
+  it('同模型跨渠道取值冲突时不再取最高，各渠道只用自己行的倍率', () => {
     const map = buildPointsMultiplierOverrideMap([
       { modelId: 'gpt-5.6', providerCode: 'ihui', pointsMultiplier: '10.00' },
       { modelId: 'gpt-5.6', providerCode: 'openrouter', pointsMultiplier: '30.00' },
       { modelId: 'free-model', providerCode: 'x', pointsMultiplier: '' },
     ])
-    expect(lookupPointsMultiplierOverride(map, 'gpt-5.6')).toBe(30)
+    expect(lookupPointsMultiplierOverride(map, 'gpt-5.6')).toBeUndefined()
+    expect(lookupPointsMultiplierForProvider(map, 'ihui', 'gpt-5.6')).toBe(10)
+    expect(lookupPointsMultiplierForProvider(map, 'openrouter', 'gpt-5.6')).toBe(30)
     expect(lookupPointsMultiplierOverride(map, 'free-model')).toBeUndefined()
   })
 
@@ -76,7 +78,7 @@ describe('points multiplier override', () => {
     )
   })
 
-  it('同一逻辑模型跨平台/号池/端口统一倍率:取组内最高倍率,不被 1x 号池行覆盖', () => {
+  it('同一逻辑模型跨平台/号池/端口各自保留本渠道倍率，不再被最高价抬走', () => {
     const map = buildPointsMultiplierOverrideMap([
       {
         modelId: 'sn-kimi-k3-1-pro',
@@ -103,16 +105,16 @@ describe('points multiplier override', () => {
         pointsMultiplier: '0.15',
       },
     ])
-    expect(lookupPointsMultiplierOverride(map, 'sn-kimi-k3-1-pro')).toBe(1)
-    expect(lookupPointsMultiplierOverride(map, 'kimi-k3.1-pro')).toBe(1)
-    expect(
-      lookupPointsMultiplierOverride(map, 'person-kimi-k3-1-pro-261111', 'Kimi K3.1 Pro'),
-    ).toBe(1)
-    expect(lookupPointsMultiplierOverride(map, '0', '快速')).toBe(1)
-    expect(lookupPointsMultiplierOverride(map, 'fast-model', '快速')).toBe(1)
+    expect(lookupPointsMultiplierForProvider(map, 'raccoon', 'sn-kimi-k3-1-pro')).toBe(1)
+    expect(lookupPointsMultiplierForProvider(map, 'workbuddy', 'kimi-k3.1-pro')).toBe(0.97)
+    // 该全局键只有 WorkBuddy 一家登记（其他渠道用带前缀别名），不会串到别家
+    expect(lookupPointsMultiplierOverride(map, 'kimi-k3.1-pro')).toBe(0.97)
+    expect(lookupPointsMultiplierForProvider(map, 'doubao', '0')).toBe(1)
+    expect(lookupPointsMultiplierForProvider(map, 'workbuddy', 'fast-model')).toBe(0.15)
+    expect(lookupPointsMultiplierForProvider(map, 'cursor', 'fast-model')).toBe(0.15)
   })
 
-  it('WorkBuddy 同组多行时同样取最高倍率，不再用较低档拉平整组', () => {
+  it('WorkBuddy 同组多行取更低售价防止误解锁高价，且不跨渠道取 Cursor 行', () => {
     const map = buildPointsMultiplierOverrideMap([
       {
         modelId: 'default',
@@ -133,9 +135,11 @@ describe('points multiplier override', () => {
         pointsMultiplier: '1.00',
       },
     ])
-    expect(lookupPointsMultiplierOverride(map, 'default')).toBe(2.2)
-    expect(lookupPointsMultiplierOverride(map, 'auto')).toBe(2.2)
-    expect(lookupPointsMultiplierOverride(map, 'cursor-default', 'Auto')).toBe(2.2)
+    expect(lookupPointsMultiplierForProvider(map, 'workbuddy', 'default')).toBe(2.2)
+    expect(lookupPointsMultiplierForProvider(map, 'workbuddy', 'auto')).toBe(1)
+    expect(lookupPointsMultiplierForProvider(map, 'cursor', 'default')).toBe(1)
+    expect(lookupPointsMultiplierForProvider(map, 'cursor', 'cursor-default', 'Auto')).toBe(1)
+    expect(lookupPointsMultiplierForProvider(map, 'cursor', 'auto')).toBe(1)
   })
 
   it('WorkBuddy 按上游 credits 独立取自己的行，不被平台同款高倍率抬走', () => {
@@ -169,12 +173,12 @@ describe('points multiplier override', () => {
         isRelayPublic: true,
       },
     ])
-    // 通用覆盖仍保持全渠道统一，供平台/其他渠道使用
-    expect(lookupPointsMultiplierOverride(map, 'glm-5.4')).toBe(9.51)
+    // 各渠道按自己的行取价，冲突全局键不串价
+    expect(lookupPointsMultiplierOverride(map, 'glm-5.4')).toBeUndefined()
     expect(lookupPointsMultiplierForProvider(map, 'openrouter', 'glm-5.4')).toBe(9.51)
-    // WorkBuddy 只取自己 provider 行的官方 credits，并支持前缀/大小写
+    // 所有非空渠道都做渠道隔离；WorkBuddy 只看自己的行，并支持前缀/大小写
     expect(isProviderScopedPointsMultiplierProvider('WorkBuddy')).toBe(true)
-    expect(isProviderScopedPointsMultiplierProvider('openrouter')).toBe(false)
+    expect(isProviderScopedPointsMultiplierProvider('openrouter')).toBe(true)
     expect(lookupProviderPointsMultiplierOverride(map, 'workbuddy', 'glm-5.4')).toBe(0.69)
     expect(lookupPointsMultiplierForProvider(map, 'workbuddy', 'glm-5.4')).toBe(0.69)
     expect(lookupPointsMultiplierForProvider(map, 'WORKBUDDY', 'GLM-5.4')).toBe(0.69)
@@ -210,11 +214,19 @@ describe('points multiplier override', () => {
         isRelayPublic: false,
       },
     ])
-    expect(lookupPointsMultiplierOverride(map, 'person-kimi-k3-1-pro-highspeed-261111')).toBe(1.91)
-    expect(lookupPointsMultiplierOverride(map, 'person-mimo-v2-6-flash')).toBe(0.61)
+    // 跨渠道人个号池别名不再被公开档高价抬走，各自只用自己的倍率
+    expect(
+      lookupPointsMultiplierForProvider(map, 'doubao', 'person-kimi-k3-1-pro-highspeed-261111'),
+    ).toBe(1)
+    expect(
+      lookupPointsMultiplierForProvider(map, 'doubao', 'person-mimo-v2-6-flash'),
+    ).toBe(1)
+    expect(lookupPointsMultiplierForProvider(map, 'trae', 'kimi-k3.1-pro-highspeed')).toBe(1.91)
+    expect(lookupPointsMultiplierForProvider(map, 'mimo', 'mimo-v2.6-flash')).toBe(0.61)
+    expect(lookupPointsMultiplierOverride(map, 'person-kimi-k3-1-pro-highspeed-261111')).toBe(1)
   })
 
-  it('DeepSeek V4.1 Flash 含 1017 快照后缀的渠道别名全组统一取最高 4.76，不误并 :batch', () => {
+  it('DeepSeek V4.1 Flash 含 1017 快照后缀按渠道各自取价，:batch 不混入', () => {
     const map = buildPointsMultiplierOverrideMap([
       {
         modelId: 'deepseek-v4.1-flash',
@@ -259,20 +271,18 @@ describe('points multiplier override', () => {
         isRelayPublic: true,
       },
     ])
-    for (const id of [
-      'deepseek-v4.1-flash',
-      'deepseek-v4.1-flash-1017',
-      'deepseek-v41-flash-1017',
-      'sn-deepseek-v4-1-flash-1017',
-      'person-deepseek-v4-1-flash-261017',
-      'raccoon/sn-deepseek-v4-1-flash-1017',
-    ]) {
-      expect(lookupPointsMultiplierOverride(map, id)).toBe(4.76)
-    }
-    expect(lookupPointsMultiplierOverride(map, 'deepseek-v4.1-flash:batch')).toBe(1)
+    expect(lookupPointsMultiplierForProvider(map, 'workbuddy', 'deepseek-v4.1-flash')).toBe(2.6)
+    expect(lookupPointsMultiplierForProvider(map, 'workbuddy', 'deepseek-v4.1-flash-1017')).toBe(2.6)
+    expect(lookupPointsMultiplierForProvider(map, 'openrouter', 'deepseek-v4.1-flash-1017')).toBe(2.6)
+    expect(lookupPointsMultiplierForProvider(map, 'cursor', 'deepseek-v41-flash-1017')).toBe(4.76)
+    expect(lookupPointsMultiplierForProvider(map, 'raccoon', 'sn-deepseek-v4-1-flash-1017')).toBe(0.25)
+    expect(lookupPointsMultiplierForProvider(map, 'raccoon', 'raccoon/sn-deepseek-v4-1-flash-1017')).toBe(0.25)
+    expect(lookupPointsMultiplierForProvider(map, 'doubao', 'person-deepseek-v4-1-flash-261017')).toBe(1)
+    expect(lookupPointsMultiplierForProvider(map, 'openrouter', 'deepseek-v4.1-flash:batch')).toBe(1)
+    expect(lookupPointsMultiplierOverride(map, 'deepseek-v4.1-flash')).toBe(2.6)
   })
 
-  it('后台改一个渠道倍率时能找出同逻辑模型全组行，:batch 不混入', () => {
+  it('后台改一个渠道倍率时只联动同渠道同逻辑模型，跨渠道与 :batch 不混入', () => {
     const rows = [
       {
         id: 1,
@@ -286,7 +296,7 @@ describe('points multiplier override', () => {
         id: 2,
         modelId: 'deepseek-v41-flash-1017',
         displayName: 'DeepSeek V4.1 Flash 1017',
-        providerCode: 'cursor',
+        providerCode: 'workbuddy',
         pointsMultiplier: '4.76',
         isRelayPublic: true,
       },
@@ -294,7 +304,7 @@ describe('points multiplier override', () => {
         id: 3,
         modelId: 'chinese/x-other',
         displayName: 'Other',
-        providerCode: 'openrouter',
+        providerCode: 'workbuddy',
         pointsMultiplier: '4.76',
         isRelayPublic: true,
       },
@@ -302,8 +312,16 @@ describe('points multiplier override', () => {
         id: 4,
         modelId: 'deepseek-v4.1-flash:batch',
         displayName: 'DeepSeek: DeepSeek V4.1 Flash (batch)',
-        providerCode: 'openrouter',
+        providerCode: 'workbuddy',
         pointsMultiplier: '1.00',
+        isRelayPublic: true,
+      },
+      {
+        id: 5,
+        modelId: 'deepseek-v41-flash-1017',
+        displayName: 'DeepSeek V4.1 Flash 1017',
+        providerCode: 'cursor',
+        pointsMultiplier: '4.76',
         isRelayPublic: true,
       },
     ]
@@ -368,9 +386,9 @@ describe('points multiplier override', () => {
         isRelayPublic: false,
       },
     ])
-    expect(lookupPointsMultiplierOverride(map, '@cf/openai/whisper-large-v3-turbo')).toBe(0.05)
-    expect(lookupPointsMultiplierOverride(map, 'groq/whisper-large-v3-turbo')).toBe(0.05)
-    expect(lookupPointsMultiplierOverride(map, 'pollinations/openai-fast')).toBe(0.1)
+    expect(lookupPointsMultiplierForProvider(map, 'cloudflare_workers_ai', '@cf/openai/whisper-large-v3-turbo')).toBe(0.05)
+    expect(lookupPointsMultiplierForProvider(map, 'groq', 'groq/whisper-large-v3-turbo')).toBe(1)
+    expect(lookupPointsMultiplierForProvider(map, 'pollinations', 'pollinations/openai-fast')).toBe(0.1)
   })
 })
 

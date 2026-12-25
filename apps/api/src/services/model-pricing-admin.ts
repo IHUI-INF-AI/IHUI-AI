@@ -1751,14 +1751,15 @@ export async function backfillCallCosts(args?: {
     }
   }
 
-  // ⓪ 个人号池：Qoder 订阅覆盖 0 成本；WorkBuddy/Trae 按 0.25 分/积分（5 元/2000 积分）。
-  // 必须早于通用成本列补数，避免把参照成本列当成真实采购成本。
+  // ⓪ 个人号池：Qoder 订阅覆盖 0 成本；WorkBuddy 0.25 分/积分、Trae 2.5 分/积分。
+  // 优先 credits × 平台积分采购价，其次配置分项成本列；不再拿已是售价的 points_multiplier 当积分倍率。
   const personalPoolRes = await db.execute(sql`
     with personal_rates as (
       select distinct on (c.provider_code, lower(m.model_id))
         c.provider_code as provider,
         lower(m.model_id) as mid,
-        m.points_multiplier as multiplier
+        m.cost_input_price_per_1k as cost_in,
+        m.cost_output_price_per_1k as cost_out
       from ai_model_config_models m
       join ai_model_config c on c.id = m.config_id
       where c.provider_code in ('workbuddy', 'trae', 'qoder')
@@ -1770,15 +1771,30 @@ export async function backfillCallCosts(args?: {
         l.cost_cents,
         case
           when pr.provider = 'qoder' then 0::numeric
-          when coalesce(nullif(l.metadata->>'creditsApplied', '')::numeric, 0) > 0
-            then round((l.metadata->>'creditsApplied')::numeric * 0.25, 6)
-          when pr.multiplier is not null
-            then round(
-              (coalesce(l.prompt_tokens, 0) + coalesce(l.completion_tokens, 0)) / 1000.0
-                * pr.multiplier * 0.25,
-              6
-            )
-          else null
+          when pr.provider = 'trae' then
+            case
+              when coalesce(nullif(l.metadata->>'creditsApplied', '')::numeric, 0) > 0
+                then round((l.metadata->>'creditsApplied')::numeric * 2.5, 6)
+              when coalesce(pr.cost_in, 0) > 0 or coalesce(pr.cost_out, 0) > 0
+                then round(
+                  coalesce(l.prompt_tokens, 0) / 1000.0 * coalesce(pr.cost_in, 0)
+                    + coalesce(l.completion_tokens, 0) / 1000.0 * coalesce(pr.cost_out, 0),
+                  6
+                )
+              else null
+            end
+          else
+            case
+              when coalesce(nullif(l.metadata->>'creditsApplied', '')::numeric, 0) > 0
+                then round((l.metadata->>'creditsApplied')::numeric * 0.25, 6)
+              when coalesce(pr.cost_in, 0) > 0 or coalesce(pr.cost_out, 0) > 0
+                then round(
+                  coalesce(l.prompt_tokens, 0) / 1000.0 * coalesce(pr.cost_in, 0)
+                    + coalesce(l.completion_tokens, 0) / 1000.0 * coalesce(pr.cost_out, 0),
+                  6
+                )
+              else null
+            end
         end as provider_cost,
         case when pr.provider = 'qoder' then 'subscription' else 'personal_pool' end as basis
       from llm_call_logs l
@@ -2459,6 +2475,12 @@ export async function syncConfigPricesFromPricing(): Promise<ConfigPriceSyncResu
         select 1 from ai_pricing dp
         where dp.model_id = lower(m.model_id) and dp.billing_mode = 'dynamic_cost'
       )
+      -- 2026-12-25：独立折扣/个人号池渠道由各自真实成本维护，不接受官方价回填覆盖
+      and not exists (
+        select 1 from ai_model_config c
+        where c.id = m.config_id
+          and c.provider_code in ('workbuddy','trae','qoder','swiftapi','swiftapi_claude','swiftapi_foreign','swiftapi_gpt','swiftapi_image')
+      )
   `)
   const scanned = asNum(rowsOf<{ n: number }>(scanRes)[0]?.n)
 
@@ -2504,6 +2526,12 @@ export async function syncConfigPricesFromPricing(): Promise<ConfigPriceSyncResu
     where lower(m.model_id) = s.mid
       and coalesce(m.input_price_per_1k, 0) <= 0
       and coalesce(m.output_price_per_1k, 0) <= 0
+      -- 2026-12-25：独立折扣/个人号池渠道不被官方 ai_pricing 零售价回填
+      and not exists (
+        select 1 from ai_model_config c
+        where c.id = m.config_id
+          and c.provider_code in ('workbuddy','trae','qoder','swiftapi','swiftapi_claude','swiftapi_foreign','swiftapi_gpt','swiftapi_image')
+      )
       -- 同扫描面:全收费后 0x 档也要回填正价,不再豁免。
     returning m.id
   `)

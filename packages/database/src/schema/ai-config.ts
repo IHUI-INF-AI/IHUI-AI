@@ -188,6 +188,8 @@ export const aiModelConfigModels = pgTable(
     pointsMultiplier: numeric('points_multiplier', { precision: 5, scale: 2 })
       .default('1.00')
       .notNull(),
+    // 2026-09-08 迁移 20260908010000 已加列：同步元数据/定价来源/积分成本率
+    metadata: jsonb('metadata').default({}),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },
