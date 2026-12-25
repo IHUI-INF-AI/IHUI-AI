@@ -49,6 +49,7 @@ import {
   type MasterReportSuggesting,
   type ReportFilter,
 } from '@ihui/shared/master'
+import { formatUnreadBadgeText } from '@ihui/shared/ui/unread-badge-spec'
 import { FONT_WEIGHTS, ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 import { CloseButton, Button, OptionChip, Tappable } from '@ihui/ui-native'
 import type { AppThemeTokens } from '../../theme/tokens'
@@ -421,7 +422,7 @@ export function MasterReportsSheet({
             <Text style={styles.sheetTitle}>{titleLabel ?? t('master.reports.title')}</Text>
             {unread > 0 ? (
               <View style={styles.moreRowBadge}>
-                <Text style={styles.moreRowBadgeText}>{unread > 99 ? '99+' : String(unread)}</Text>
+                <Text style={styles.moreRowBadgeText}>{formatUnreadBadgeText(unread)}</Text>
               </View>
             ) : null}
           </View>

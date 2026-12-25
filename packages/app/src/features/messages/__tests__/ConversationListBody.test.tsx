@@ -28,7 +28,7 @@ const directItems: MessageDirectItem[] = [
     nickname: '小红',
     lastMessage: '好的',
     lastMessageTime: '09:00',
-    unreadCount: 120,
+    unreadCount: 1200,
   },
 ]
 
@@ -64,10 +64,10 @@ describe('私信列表(共用正文)', () => {
     expect(screen.getByText('3')).toBeTruthy()
   })
 
-  it('未读过百折成 99+,原数不再出现', () => {
+  it('未读超 999 折成 999+,原数不再出现', () => {
     render(<MessageDirectScreen {...common} items={directItems} onPressItem={vi.fn()} />)
-    expect(screen.getByText('99+')).toBeTruthy()
-    expect(screen.queryByText('120')).toBeNull()
+    expect(screen.getByText('999+')).toBeTruthy()
+    expect(screen.queryByText('1200')).toBeNull()
   })
 
   it('点行把整条数据交回调用方', () => {

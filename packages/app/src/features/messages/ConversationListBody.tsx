@@ -7,10 +7,10 @@ import { View, Text, FlatList, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '@ihui/types'
 
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 
-import { badgeTextStyle, cardSurface, Refreshable, Avatar } from '@ihui/ui-native'
+import { cardSurface, Refreshable, Avatar, UnreadCountBadge } from '@ihui/ui-native'
 import { ErrorToast } from '../../components/ErrorToast'
 
 /** 会话摘要的公共三字段:两个列表项类型(私信 / 群聊)语义相同、名字不同。 */
@@ -103,13 +103,7 @@ export function ConversationListBody<T extends ConversationSummaryFields>({
                       <Text style={styles.cardName} numberOfLines={1}>
                         {nameOf(item)}
                       </Text>
-                      {item.unreadCount > 0 ? (
-                        <View style={styles.badge}>
-                          <Text style={styles.badgeText}>
-                            {item.unreadCount > 99 ? '99+' : String(item.unreadCount)}
-                          </Text>
-                        </View>
-                      ) : null}
+                      <UnreadCountBadge count={item.unreadCount} />
                     </View>
                     <Text style={styles.cardMessage} numberOfLines={2}>
                       {item.lastMessage}
@@ -158,19 +152,6 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       marginRight: rnSpacing.sm,
-    },
-    badge: {
-      minWidth: 18,
-      paddingHorizontal: rnSpacing.xs,
-      paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadiusFor.chip, // 数字计数徽章按 §4 模板取 chip 档 md(项目不允许胶囊)
-      backgroundColor: tk.danger.DEFAULT,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    badgeText: {
-      ...badgeTextStyle,
-      color: tk.surface.light,
     },
     cardMessage: {
       marginTop: rnSpacing.sm,
