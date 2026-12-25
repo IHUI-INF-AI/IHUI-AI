@@ -3185,6 +3185,7 @@
     "apiKeyLabel": "API Key",
     "apiKeyPlaceholder": "Paste or type your API Key",
     "apiKeyHelp": "API Key is a credential issued by the provider to call AI models. Get it after registering on the provider's website.",
+"stepPasteKey": "Step 2: Paste your model key",
     "getApiKey": "Get API Key",
     "pasteFailed": "Paste failed, please type manually",
     "freeBadge": "Free",

@@ -3071,6 +3071,7 @@
     "apiKeyLabel": "API Key",
     "apiKeyPlaceholder": "API Keyを貼り付けまたは入力してください",
     "apiKeyHelp": "API Keyはプロバイダーが発行するキーで、AIモデルを呼び出すために使用します。プロバイダーのウェブサイトで登録後に取得できます。",
+"stepPasteKey": "ステップ 2：モデルのキーを貼り付け",
     "getApiKey": "API Keyを取得",
     "pasteFailed": "貼り付け失敗、手動で入力してください",
     "freeBadge": "無料",
