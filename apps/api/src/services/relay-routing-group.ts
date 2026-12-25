@@ -26,6 +26,7 @@ import {
 } from '@ihui/database'
 import { db, dbRead } from '../db/index.js'
 import { logger } from '../utils/logger.js'
+import { externalLlmCallCondition } from './external-business-scope.js'
 import { RELAY_PROVIDERS } from './relay-account-format.js'
 import { detectDecisionModel, storedModelKindOf } from './relay-decision-models.js'
 import {
@@ -548,8 +549,8 @@ export function nextRoutingGroupRotateSeed(slug: string): number {
 // ── 动态策略（cheap / fast / usage / smart / pace）：按真实数据给成员打分排序 ──
 // 数据口径（60s 缓存，读副本）：
 // - cheap：ai_model_config_models 的 inputPricePer1k + outputPricePer1k（缺价排最后）
-// - fast：llm_call_logs 近 24h 平均 latencyMs（无样本排最后）
-// - usage：llm_call_logs 近 24h 调用次数最少者优先（无样本 = 0 次）
+// - fast：llm_call_logs 近 24h 平均 latencyMs（无样本排最后；排除内部/测试调用）
+// - usage：llm_call_logs 近 24h 调用次数最少者优先（无样本 = 0 次；排除内部/测试调用）
 // - smart（对标 Magpie「有额度的订阅里用最快重置的」）：成员可服务账号池的
 //   extraMetadata.quotaSnapshot（余额探针落库，见 admin/relay-account-pool.ts）里
 //   有额度账号的最早 resetsAt 优先；无快照排最后
@@ -653,7 +654,13 @@ async function loadModelMetrics(models: string[]): Promise<Map<string, ModelMetr
         avgLatency: sql<string>`avg(${llmCallLogs.latencyMs})`,
       })
       .from(llmCallLogs)
-      .where(and(gte(llmCallLogs.createdAt, since), inArray(llmCallLogs.model, missing)))
+      .where(
+        and(
+          gte(llmCallLogs.createdAt, since),
+          inArray(llmCallLogs.model, missing),
+          externalLlmCallCondition(llmCallLogs.metadata, llmCallLogs.userId),
+        ),
+      )
       .groupBy(llmCallLogs.model)
     for (const row of statRows) {
       const cur = fresh.get(row.model)
