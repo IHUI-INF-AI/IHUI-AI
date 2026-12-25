@@ -2783,6 +2783,131 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 return err
             text = _as_text(raw_op.get("text"))
             slide.notes_slide.notes_text_frame.text = text
+        elif op == "add_textbox":
+            from pptx.dml.color import RGBColor
+            from pptx.enum.text import PP_ALIGN
+            from pptx.util import Inches, Pt
+
+            slide, err = slide_at(raw_op.get("slide"), op_index)
+            if err:
+                return err
+            text = _as_text(raw_op.get("text"))
+            if not text.strip():
+                return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 缺少 text", operation=op_index)
+
+            slide_w_in = prs.slide_width / 914400
+            slide_h_in = prs.slide_height / 914400
+
+            def parse_inches(raw: Any, field: str) -> tuple[float | None, dict[str, Any] | None]:
+                if isinstance(raw, bool):
+                    return None, _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 {field} 必须是数字", operation=op_index
+                    )
+                try:
+                    value = float(raw)
+                except (TypeError, ValueError):
+                    return None, _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 {field} 必须是数字", operation=op_index
+                    )
+                if value != value or value in (float("inf"), float("-inf")):
+                    return None, _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 {field} 必须是有效数字", operation=op_index
+                    )
+                return value, None
+
+            left_in = 0.8
+            top_in = 1.5
+            if raw_op.get("left") is not None:
+                left_in, err = parse_inches(raw_op.get("left"), "left")
+                if err:
+                    return err
+            if raw_op.get("top") is not None:
+                top_in, err = parse_inches(raw_op.get("top"), "top")
+                if err:
+                    return err
+            if left_in < 0 or top_in < 0 or left_in >= slide_w_in or top_in >= slide_h_in:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的文本框位置超出页面范围", operation=op_index
+                )
+            width_in = slide_w_in - left_in - 0.8
+            height_in = slide_h_in - top_in - 0.8
+            if raw_op.get("width") is not None:
+                width_in, err = parse_inches(raw_op.get("width"), "width")
+                if err:
+                    return err
+            if raw_op.get("height") is not None:
+                height_in, err = parse_inches(raw_op.get("height"), "height")
+                if err:
+                    return err
+            if width_in <= 0 or height_in <= 0:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的文本框宽高必须大于 0", operation=op_index
+                )
+            if left_in + width_in > slide_w_in + 0.02 or top_in + height_in > slide_h_in + 0.02:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的文本框超出页面范围", operation=op_index
+                )
+
+            font_size = 18.0
+            if raw_op.get("font_size") is not None:
+                if isinstance(raw_op.get("font_size"), bool):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 font_size 必须是数字", operation=op_index
+                    )
+                try:
+                    font_size = float(raw_op.get("font_size"))
+                except (TypeError, ValueError):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 font_size 必须是数字", operation=op_index
+                    )
+                if font_size != font_size or font_size < 8 or font_size > 96:
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 font_size 需在 8-96 之间", operation=op_index
+                    )
+
+            bold = False
+            if raw_op.get("bold") is not None:
+                if not isinstance(raw_op.get("bold"), bool):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 bold 必须是布尔值", operation=op_index
+                    )
+                bold = raw_op.get("bold")
+
+            color_hex = "1F2937"
+            if raw_op.get("font_color") is not None:
+                color_hex = _as_text(raw_op.get("font_color")).strip().lstrip("#").upper()
+                if not re.fullmatch(r"[0-9A-F]{6}", color_hex):
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 font_color 必须是 6 位十六进制颜色",
+                        operation=op_index,
+                    )
+            color = RGBColor.from_string(color_hex)
+
+            raw_align = _as_text(raw_op.get("align") or "left").strip().lower()
+            align_map = {"left": PP_ALIGN.LEFT, "center": PP_ALIGN.CENTER, "right": PP_ALIGN.RIGHT}
+            if raw_align not in align_map:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 align 仅支持 left/center/right", operation=op_index
+                )
+
+            box = slide.shapes.add_textbox(Inches(left_in), Inches(top_in), Inches(width_in), Inches(height_in))
+            frame = box.text_frame
+            frame.clear()
+            frame.word_wrap = True
+            lines = text.splitlines() or [text]
+            for line_index, line in enumerate(lines):
+                paragraph = frame.paragraphs[0] if line_index == 0 else frame.add_paragraph()
+                paragraph.alignment = align_map[raw_align]
+                paragraph.space_after = Pt(6)
+                paragraph.line_spacing = 1.15
+                run = paragraph.add_run()
+                run.text = line
+                run.font.name = "微软雅黑"
+                run.font.size = Pt(font_size)
+                run.font.bold = bold
+                run.font.color.rgb = color
         elif op == "add_slide":
             from pptx.dml.color import RGBColor
             from pptx.util import Inches, Pt
@@ -3377,6 +3502,7 @@ def _ppt_edit_tool() -> MCPTool:
         description=(
             "原地编辑已有 PowerPoint(.pptx)：先用 ppt_read 看清 slide/shape 索引，再用 operations 批次修改。"
             "支持 set_shape_text（文本框按换行分段，保留首段字体与原项目符号）、set_table_cell、set_notes、"
+            "add_textbox（在指定页新增文本框，可设位置/宽高/字号/加粗/颜色/对齐）、"
             "add_slide（title/bullets/notes/to 新增文字页）、delete_slide、move_slide。"
             "会直接改原文件（先写临时件再原子替换），属于高危写操作。"
         ),
@@ -3391,6 +3517,7 @@ def _ppt_edit_tool() -> MCPTool:
                         "[{op:'set_shape_text',slide:1,shape:4,text:'新标题'},"
                         "{op:'set_table_cell',slide:1,shape:6,row:1,col:2,text:'新值'},"
                         "{op:'set_notes',slide:1,text:'讲稿备注'},"
+                        "{op:'add_textbox',slide:1,text:'补充说明',left:1,top:5,width:6,height:1.2,font_size:16,bold:true},"
                         "{op:'add_slide',title:'下一步计划',bullets:['动作一','动作二'],notes:'补充说明',to:2},"
                         "{op:'move_slide',slide:2,to:1},"
                         "{op:'delete_slide',slide:3}]"
