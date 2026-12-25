@@ -10057,6 +10057,99 @@ async def test_word_comments_add_read_delete(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_word_paragraph_shading(office_dir: Path):
+    from docx import Document
+    from docx.oxml.ns import qn
+
+    path = office_dir / "paragraph-shading.docx"
+    created = await office._word_create(
+        {
+            "path": str(path),
+            "title": "段落底纹",
+            "blocks": [{"type": "paragraph", "text": "第一段正文"}, {"type": "paragraph", "text": "第二段正文"}],
+        }
+    )
+    assert created["ok"] is True, created
+    initial = await office._word_read({"path": str(path)})
+    assert "shading" not in initial["paragraphs"][1]
+
+    shaded = await office._word_edit(
+        {"path": str(path), "operations": [{"op": "set_paragraph_shading", "index": 1, "fill": "FFF2CC"}]}
+    )
+    assert shaded["ok"] is True, shaded
+    assert shaded["paragraph_shadings"] == 1
+    after = await office._word_read({"path": str(path)})
+    assert after["paragraphs"][1]["shading"] == "FFF2CC"
+    assert "shading" not in after["paragraphs"][2]
+    raw_doc = Document(str(path))
+    p_pr = raw_doc.paragraphs[1]._p.pPr
+    shading_el = p_pr.find(qn("w:shd"))
+    assert shading_el is not None
+    assert shading_el.get(qn("w:val")) == "clear"
+    assert shading_el.get(qn("w:fill")) == "FFF2CC"
+    del raw_doc
+
+    changed = await office._word_edit(
+        {"path": str(path), "operations": [{"op": "set_paragraph_shading", "index": 1, "fill": "#d9e2f3"}]}
+    )
+    assert changed["ok"] is True, changed
+    after_change = await office._word_read({"path": str(path)})
+    assert after_change["paragraphs"][1]["shading"] == "D9E2F3"
+    raw_doc = Document(str(path))
+    assert len(raw_doc.paragraphs[1]._p.pPr.findall(qn("w:shd"))) == 1
+    del raw_doc
+
+    second = await office._word_edit(
+        {"path": str(path), "operations": [{"op": "set_paragraph_shading", "index": 2, "fill": "DEEAF6"}]}
+    )
+    assert second["ok"] is True, second
+    after_second = await office._word_read({"path": str(path)})
+    assert after_second["paragraphs"][1]["shading"] == "D9E2F3"
+    assert after_second["paragraphs"][2]["shading"] == "DEEAF6"
+
+    cleared = await office._word_edit(
+        {"path": str(path), "operations": [{"op": "set_paragraph_shading", "index": 1, "fill": "none"}]}
+    )
+    assert cleared["ok"] is True, cleared
+    after_clear = await office._word_read({"path": str(path)})
+    assert "shading" not in after_clear["paragraphs"][1]
+    assert after_clear["paragraphs"][2]["shading"] == "DEEAF6"
+    raw_doc = Document(str(path))
+    assert raw_doc.paragraphs[1]._p.pPr.find(qn("w:shd")) is None
+    del raw_doc
+
+    before = path.read_bytes()
+    bad_cases = [
+        ({"op": "set_paragraph_shading", "fill": "FFF2CC"}, "INVALID_INPUT"),
+        ({"op": "set_paragraph_shading", "index": True, "fill": "FFF2CC"}, "INVALID_INPUT"),
+        ({"op": "set_paragraph_shading", "index": 0.5, "fill": "FFF2CC"}, "INVALID_INPUT"),
+        ({"op": "set_paragraph_shading", "index": 99, "fill": "FFF2CC"}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_paragraph_shading", "index": 1}, "INVALID_INPUT"),
+        ({"op": "set_paragraph_shading", "index": 1, "fill": "red"}, "INVALID_INPUT"),
+        ({"op": "set_paragraph_shading", "index": 1, "fill": "12345"}, "INVALID_INPUT"),
+        ({"op": "set_paragraph_shading", "index": 1, "fill": "GGGGGG"}, "INVALID_INPUT"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._word_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    mixed = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_paragraph_shading", "index": 1, "fill": "E2EFDA"},
+                {"op": "set_paragraph_shading", "index": 99, "fill": "E2EFDA"},
+            ],
+        }
+    )
+    assert mixed["ok"] is False
+    assert mixed["errorCode"] == "INDEX_OUT_OF_RANGE"
+    assert path.read_bytes() == before
+    unchanged = await office._word_read({"path": str(path)})
+    assert "shading" not in unchanged["paragraphs"][1]
+
+
+@pytest.mark.asyncio
 async def test_word_hyperlink_read_delete(office_dir: Path):
     from docx import Document
     from docx.oxml.ns import qn
