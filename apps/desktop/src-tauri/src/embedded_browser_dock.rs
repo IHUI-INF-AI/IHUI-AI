@@ -12052,7 +12052,7 @@ async fn handle_css_font_request_paused(app: &AppHandle, tab_id: u64, raw_json: 
         }
     }
     use base64::Engine;
-    let encoded = base64::engine::general_purpose::STANDARD.encode(rewritten.as_bytes());
+    let encoded = base64::engine::general_purpose::STANDARD.encode(&rewritten);
     let fulfill = json!({
         "requestId": request_id,
         "responseCode": status,
