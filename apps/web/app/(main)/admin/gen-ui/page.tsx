@@ -158,9 +158,9 @@ export default function GenUiConsolePage() {
   const reconcileAudit = async () => {
     if (!selected) return
     const confirmed = await confirm({
-      title: '补记审计事件',
-      description: '补记会把“当前生产内容”写进审计并标记为人工补记，不会修复更早的缺失。确认继续？',
-      confirmText: '确认补记',
+      title: tf('reconcileTitle'),
+      description: tf('reconcileDesc'),
+      confirmText: tf('reconcileConfirm'),
     })
     if (!confirmed) return
     setAuditReconciling(true)
@@ -168,7 +168,7 @@ export default function GenUiConsolePage() {
     try {
       const event = await reconcileSpecEvent(selected)
       await queryClient.invalidateQueries({ queryKey: ['gen-ui', 'spec-events', selected] })
-      setMessage(`已补记审计事件 #${event.version}（人工确认当前生产内容）`)
+      setMessage(tf('reconcileDone', { v: event.version }))
     } catch (error) {
       setError(toUserFriendlyMessage(error))
     } finally {
@@ -177,27 +177,27 @@ export default function GenUiConsolePage() {
   }
 
   const verifyAuditExport = async (file: File) => {
-    setAuditVerify({ status: 'checking', message: '校验中…' })
+    setAuditVerify({ status: 'checking', message: tf('verifyingAudit') })
     try {
       const text = await file.text()
       let pkg: unknown
       try {
         pkg = JSON.parse(text)
       } catch {
-        setAuditVerify({ status: 'invalid', message: 'JSON 解析失败，不是合法导出包' })
+        setAuditVerify({ status: 'invalid', message: tf('invalidJsonPackage') })
         return
       }
       const result = await verifySpecEventExportPackage(pkg)
       setAuditVerify({
         status: result.valid ? 'valid' : 'invalid',
         message: result.valid
-          ? `导出包校验通过（sha256 ${result.computedHash?.slice(0, 12) ?? ''}…）`
-          : `导出包校验失败：${result.reason}`,
+          ? tf('verifyPassed', { hash: result.computedHash?.slice(0, 12) ?? '' })
+          : tf('verifyFailed', { reason: result.reason }),
       })
     } catch (error) {
       setAuditVerify({
         status: 'invalid',
-        message: `校验请求失败：${toUserFriendlyMessage(error)}`,
+        message: tf('verifyRequestFailed', { msg: toUserFriendlyMessage(error) }),
       })
     }
   }
@@ -251,13 +251,13 @@ export default function GenUiConsolePage() {
 
   const saveDraft = useMutation({
     mutationFn: async () => {
-      if (!selected) throw new Error('请先在左侧选择一个页面')
+      if (!selected) throw new Error(tf('selectPageFirst'))
       if (!parsed.ok) throw new Error(parsed.error)
       return savePageSpec(selected, parsed.value, webSpecStore, 'draft')
     },
     onSuccess: () => {
       setError(null)
-      setMessage('草稿已保存。点"预览草稿"确认效果，再点"发布"生效。')
+      setMessage(tf('draftSaved'))
       refresh()
     },
     onError: (mutationError: Error) => {
@@ -268,12 +268,12 @@ export default function GenUiConsolePage() {
 
   const publish = useMutation({
     mutationFn: async () => {
-      if (!selected) throw new Error('请先在左侧选择一个页面')
+      if (!selected) throw new Error(tf('selectPageFirst'))
       if (drift.report?.blocking && !(drift.report.overridable && driftOverride)) {
-        throw new Error(`表结构检查未通过：${drift.report.errors.join('；')}`)
+        throw new Error(tf('schemaCheckFailed', { errors: drift.report.errors.join('；') }))
       }
       const result = await publishPageSpec(selected, webSpecStore, {
-        meta: { source: 'manual', actor, note: '管理台手动发布' },
+        meta: { source: 'manual', actor, note: tf('manualPublishNote') },
       })
       let auditError: string | undefined
       try {
@@ -294,13 +294,13 @@ export default function GenUiConsolePage() {
     onSuccess: (result) => {
       setError(null)
       const failures = [
-        result.metaError ? `来源记录失败：${result.metaError}` : '',
-        result.auditError ? `审计事件失败：${result.auditError}` : '',
+        result.metaError ? tf('metaRecordFailed', { msg: result.metaError }) : '',
+        result.auditError ? tf('auditEventFailed', { msg: result.auditError }) : '',
       ].filter(Boolean)
       setMessage(
         failures.length > 0
-          ? `已发布到生产 key，但${failures.join('；')}`
-          : '已发布到生产 key，线上页面立即生效（草稿保留，可继续改）。',
+          ? tf('publishedPartial', { failures: failures.join('；') })
+          : tf('publishedOk'),
       )
       refresh()
     },
@@ -312,12 +312,12 @@ export default function GenUiConsolePage() {
 
   const discard = useMutation({
     mutationFn: async () => {
-      if (!selected) throw new Error('请先在左侧选择一个页面')
+      if (!selected) throw new Error(tf('selectPageFirst'))
       return discardPageSpecDraft(selected, webSpecStore)
     },
     onSuccess: (removed: boolean) => {
       setError(null)
-      setMessage(removed ? '草稿已丢弃，编辑器保持当前内容。' : '没有可丢弃的草稿。')
+      setMessage(removed ? tf('draftDiscarded') : tf('noDraftToDiscard'))
       refresh()
     },
     onError: (mutationError: Error) => {
@@ -328,13 +328,13 @@ export default function GenUiConsolePage() {
 
   const rollback = useMutation({
     mutationFn: async (entry: PageSpecHistoryEntry) => {
-      if (!selected) throw new Error('请先在左侧选择一个页面')
+      if (!selected) throw new Error(tf('selectPageFirst'))
       const result = await rollbackPageSpec(selected, entry.spec, webSpecStore, {
         meta: {
           source: 'rollback',
           actor,
           baseVersion: entry.version,
-          note: `回滚到 v${entry.version}`,
+          note: tf('rollbackNote', { v: entry.version }),
         },
       })
       let auditError: string | undefined
@@ -358,26 +358,26 @@ export default function GenUiConsolePage() {
       setPendingRollback(null)
       setText(pretty(JSON.stringify(entry.spec)))
       const failures = [
-        result.metaError ? `来源记录失败：${result.metaError}` : '',
-        result.auditError ? `审计事件失败：${result.auditError}` : '',
+        result.metaError ? tf('metaRecordFailed', { msg: result.metaError }) : '',
+        result.auditError ? tf('auditEventFailed', { msg: result.auditError }) : '',
       ].filter(Boolean)
       setMessage(
         failures.length > 0
-          ? `已回滚到 v${entry.version}；当前生产版本已先写入版本历史，但${failures.join('；')}`
-          : `已回滚到 v${entry.version}；当前生产版本已先写入版本历史。`,
+          ? tf('rollbackPartial', { v: entry.version, failures: failures.join('；') })
+          : tf('rollbackOk', { v: entry.version }),
       )
       refresh()
     },
     onError: (mutationError: Error) => {
       setMessage(null)
-      setError(`回滚失败：${toUserFriendlyMessage(mutationError)}`)
+      setError(tf('rollbackFailed', { msg: toUserFriendlyMessage(mutationError) }))
     },
   })
 
   function handleDraftCreated(specId: string) {
     setSelected(specId)
     setImportOpen(false)
-    setMessage(`已生成草稿 ${specId}。点"预览草稿"看真实渲染，确认后点"发布"。`)
+    setMessage(tf('draftGenerated', { id: specId }))
     refresh()
   }
 
@@ -398,14 +398,14 @@ export default function GenUiConsolePage() {
       <ConfirmDialogRenderer />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <AdminPageTitle>生成式 UI 管理台（POC）</AdminPageTitle>
+          <AdminPageTitle>{tf('pageTitle')}</AdminPageTitle>
           <p className="text-body text-muted-foreground">
-            spec 存在 system_configs：
+            {tf('introBefore')}
             <code className="font-[weight:inherit] font-mono text-label">
               admin_page_spec.&lt;id&gt;
             </code>
-            （生产）与 <code className="font-[weight:inherit] font-mono text-label">_draft</code>
-            （草稿）。保存前强制校验，非法 spec 不会落库。
+            {tf('introProd')}<code className="font-[weight:inherit] font-mono text-label">_draft</code>
+            {tf('introDraft')}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -417,7 +417,7 @@ export default function GenUiConsolePage() {
             }
           >
             <BookOpen className="mr-1 h-4 w-4" />
-            账本总览
+            {tf('ledgerOverview')}
           </Button>
           <Button
             variant="outline"
@@ -425,18 +425,18 @@ export default function GenUiConsolePage() {
             onClick={() => window.open('/admin/gen-ui/drift', '_blank', 'noopener,noreferrer')}
           >
             <Table2 className="mr-1 h-4 w-4" />
-            表结构巡检
+            {tf('driftPatrol')}
           </Button>
           <Button
             variant="outline"
             onClick={() => window.open('/admin/gen-ui/ai', '_blank', 'noopener,noreferrer')}
           >
             <MagicIcon className="mr-1 h-4 w-4" />
-            AI 生成
+            {tf('aiGenerate')}
           </Button>
           <Button variant="outline" onClick={() => setImportOpen((open) => !open)}>
             <Table2 className="mr-1 h-4 w-4" />
-            从表结构导入
+            {tf('importFromSchema')}
           </Button>
           <Button variant="outline" onClick={refresh} disabled={listQuery.isFetching}>
             {listQuery.isFetching ? (
@@ -444,7 +444,7 @@ export default function GenUiConsolePage() {
             ) : (
               <RefreshCw className="mr-1 h-4 w-4" />
             )}
-            刷新
+            {tf('refreshBtn')}
           </Button>
         </div>
       </div>
@@ -454,17 +454,18 @@ export default function GenUiConsolePage() {
       <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
         <div className="rounded-lg border border-line-container">
           <div className="font-[weight:inherit] bg-muted/40 px-3 py-2 text-label text-muted-foreground">
-            已入库页面（{ids.length}）
+            {tf('storedPages', { n: ids.length })}
           </div>
           {listQuery.isLoading ? (
             <div className="font-[weight:inherit] px-3 py-6 text-center text-label text-muted-foreground">
               <Loader2 className="mr-1 inline h-4 w-4 animate-spin" />
-              读取中
+              {tf('loading')}
             </div>
           ) : ids.length === 0 ? (
             <div className="font-[weight:inherit] px-3 py-6 text-label text-muted-foreground">
-              还没有任何页面 spec。可先用脚本或接口写入{' '}
-              <code className="font-mono">admin_page_spec.*</code>。
+              {tf('emptyListBefore')}{' '}
+              <code className="font-mono">admin_page_spec.*</code>
+              {tf('emptyListAfter')}
             </div>
           ) : (
             <ul className="space-y-2">
@@ -485,7 +486,7 @@ export default function GenUiConsolePage() {
                       </span>
                       {hasDraft && (
                         <span className="rounded-md px-1.5 py-0.5 text-size-badge text-primary">
-                          草稿
+                          {tf('draftBadge')}
                         </span>
                       )}
                     </TapTarget>
@@ -499,7 +500,7 @@ export default function GenUiConsolePage() {
         <div className="space-y-3">
           {!selected ? (
             <div className="font-[weight:inherit] rounded-lg px-4 py-12 text-center text-body text-muted-foreground">
-              左侧选一个页面开始编辑
+              {tf('selectPageHint')}
             </div>
           ) : (
             <>
@@ -509,12 +510,12 @@ export default function GenUiConsolePage() {
                 </span>
                 {draftRow && (
                   <span className="rounded-md px-2 py-0.5 text-size-badge text-primary">
-                    有草稿
+                    {tf('hasDraft')}
                   </span>
                 )}
                 {!publishedRow && (
                   <span className="rounded-md border border-line-container px-2 py-0.5 text-size-badge text-muted-foreground">
-                    尚未发布
+                    {tf('notPublished')}
                   </span>
                 )}
               </div>
@@ -533,7 +534,7 @@ export default function GenUiConsolePage() {
                   ) : (
                     <CheckCircle2 className="mr-1 h-4 w-4" />
                   )}
-                  保存草稿
+                  {tf('saveDraft')}
                 </Button>
                 <Button
                   variant="outline"
@@ -544,15 +545,15 @@ export default function GenUiConsolePage() {
                   disabled={!aiEditHref}
                 >
                   <MagicIcon className="mr-1 h-4 w-4" />
-                  AI 修改
+                  {tf('aiEdit')}
                 </Button>
                 <Button variant="outline" onClick={openPreview} disabled={busy}>
                   <Eye className="mr-1 h-4 w-4" />
-                  预览草稿
+                  {tf('previewDraft')}
                 </Button>
                 <Button variant="outline" onClick={openPage} disabled={busy || !publishedRow}>
                   <ExternalLink className="mr-1 h-4 w-4" />
-                  打开页面
+                  {tf('openPage')}
                 </Button>
                 <Button
                   variant="outline"
@@ -570,7 +571,7 @@ export default function GenUiConsolePage() {
                   ) : (
                     <Upload className="mr-1 h-4 w-4" />
                   )}
-                  发布
+                  {tf('publishBtn')}
                 </Button>
                 <RowDeleteButton
                   variant="ghost"
@@ -580,13 +581,13 @@ export default function GenUiConsolePage() {
                   tone="default"
                   iconClassName="mr-1 h-4 w-4"
                 >
-                  丢弃草稿
+                  {tf('discardDraft')}
                 </RowDeleteButton>
               </div>
 
               <p className="text-size-caption text-muted-foreground">
-                固定地址：<code className="font-mono">{specPagePath(selected)}</code>
-                {publishedRow ? '（已发布）' : '（尚未发布，打开会显示空态）'}
+                {tf('fixedPath')}<code className="font-mono">{specPagePath(selected)}</code>
+                {publishedRow ? tf('publishedSuffix') : tf('unpublishedSuffix')}
               </p>
 
               {message && (
@@ -610,13 +611,15 @@ export default function GenUiConsolePage() {
                   )}
                 >
                   <div className="flex flex-wrap items-center gap-3">
-                    <span className="font-medium">{validation.ok ? '校验通过' : '校验未通过'}</span>
-                    <span>错误 {validation.errors.length}</span>
-                    <span>警告 {validation.warnings.length}</span>
+                    <span className="font-medium">{validation.ok ? tf('validOk') : tf('validFailed')}</span>
+                    <span>{tf('errorsCount', { n: validation.errors.length })}</span>
+                    <span>{tf('warningsCount', { n: validation.warnings.length })}</span>
                     <span>
-                      {validation.spec?.columns.length ?? 0} 列 /{' '}
-                      {validation.spec?.filters.length ?? 0} 筛选 /{' '}
-                      {validation.spec?.form.fields.length ?? 0} 表单字段
+                      {tf('specSummary', {
+                        cols: validation.spec?.columns.length ?? 0,
+                        filters: validation.spec?.filters.length ?? 0,
+                        fields: validation.spec?.form.fields.length ?? 0,
+                      })}
                     </span>
                   </div>
                   {validation.errors.length > 0 && (
@@ -646,7 +649,7 @@ export default function GenUiConsolePage() {
                   className="font-[weight:inherit] flex items-center rounded-lg px-3 py-2 text-label text-muted-foreground"
                 >
                   <Loader2 className="mr-2 h-3 w-3 animate-spin" />
-                  正在核对来源表结构…
+                  {tf('checkingSchema')}
                 </div>
               ) : drift.report ? (
                 <div
@@ -665,25 +668,28 @@ export default function GenUiConsolePage() {
                   <div className="flex flex-wrap items-center gap-3">
                     <span className="font-medium">
                       {!drift.report.applicable
-                        ? '表结构漂移：不适用'
+                        ? tf('driftNotApplicable')
                         : drift.report.status === 'error'
-                          ? '表结构漂移：会阻断发布'
+                          ? tf('driftBlocking')
                           : drift.report.status === 'unavailable'
-                            ? '表结构漂移：未读到来源表'
+                            ? tf('driftUnavailable')
                             : drift.report.status === 'warning'
-                              ? '表结构有变化，请确认'
-                              : '表结构与 spec 一致'}
+                              ? tf('driftChanged')
+                              : tf('driftMatch')}
                     </span>
                     {drift.report.table && <span className="font-mono">{drift.report.table}</span>}
                     {drift.report.applicable && (
                       <span>
-                        spec {drift.report.specColumns} 列 / 源表 {drift.report.tableColumns} 列
+                        {tf('driftColumns', {
+                          spec: drift.report.specColumns,
+                          table: drift.report.tableColumns,
+                        })}
                       </span>
                     )}
                   </div>
                   {!drift.report.applicable && (
                     <p className="mt-1 text-muted-foreground">
-                      只有 gen.&lt;table&gt;.list 这类通用 spec 才做来源表核对。
+                      {tf('driftGenericOnly')}
                     </p>
                   )}
                   {drift.report.errors.length > 0 && (
@@ -709,7 +715,7 @@ export default function GenUiConsolePage() {
                         onChange={(event) => setDriftOverride(event.target.checked)}
                       />
                       <span>
-                        结构检查本身不可用（不是列/主键冲突）。我已人工确认来源表结构，仍允许这一次发布。
+                        {tf('driftOverrideLabel')}
                       </span>
                     </label>
                   )}
