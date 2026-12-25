@@ -14255,6 +14255,114 @@ async def test_excel_pivot_multiple_value_fields(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_excel_combo_chart_secondary_axis_edit(office_dir: Path):
+    path = office_dir / "excel-combo-axis-edit.xlsx"
+    written = await office._excel_write(
+        {
+            "path": str(path),
+            "rows": [
+                ["月份", "收入", "利润"],
+                ["1月", 100, 20],
+                ["2月", 120, 30],
+                ["3月", 110, 25],
+            ],
+        }
+    )
+    assert written["ok"] is True, written
+    created = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "add_combo_chart",
+                    "sheet": "Sheet1",
+                    "range": "A1:C4",
+                    "chart_type": "column",
+                    "secondary_chart_type": "line",
+                    "secondary_series": [1],
+                    "secondary_y_title": "利润",
+                    "anchor": "F2",
+                }
+            ],
+        }
+    )
+    assert created["ok"] is True, created
+    initial = await office._excel_read({"path": str(path)})
+    initial_chart = initial["sheets"][0]["charts"][0]
+    assert initial_chart["chart_type"] == "column"
+    assert initial_chart["secondary_axis"]["series"] == [1]
+    assert initial_chart["secondary_axis"]["title"] == "利润"
+    assert [series["secondary_axis"] for series in initial_chart["series"]] == [False, True]
+
+    moved = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_chart_secondary_axis", "sheet": "Sheet1", "index": 0, "series": [0]}
+            ],
+        }
+    )
+    assert moved["ok"] is True, moved
+    assert moved["chart_secondary_axis_updated"] == 1
+    after_move = await office._excel_read({"path": str(path)})
+    moved_chart = after_move["sheets"][0]["charts"][0]
+    assert moved_chart["chart_type"] == "column"
+    assert moved_chart["secondary_axis"]["enabled"] is True
+    assert moved_chart["secondary_axis"]["series"] == [1]
+    assert moved_chart["secondary_axis"]["title"] == "利润"
+    assert [series["secondary_axis"] for series in moved_chart["series"]] == [False, True]
+    assert "$C$2:$C$4" in moved_chart["series"][0]["values_ref"]
+    assert "$B$2:$B$4" in moved_chart["series"][1]["values_ref"]
+    import zipfile
+
+    with zipfile.ZipFile(path) as archive:
+        chart_xml = archive.read("xl/charts/chart1.xml").decode("utf-8")
+        assert "barChart" in chart_xml and "lineChart" in chart_xml
+
+    before_bad = path.read_bytes()
+    bad_cases = [
+        (
+            {"op": "set_chart_secondary_axis", "sheet": "Sheet1", "index": 0, "series": [0, 1]},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_chart_secondary_axis", "sheet": "Sheet1", "index": 0, "series": [2]},
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {"op": "set_chart_secondary_axis", "sheet": "Sheet1", "index": 0, "series": [0, 0]},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_chart_secondary_axis", "sheet": "Sheet1", "index": 0, "series": "0"},
+            "INVALID_INPUT",
+        ),
+    ]
+    for op, code in bad_cases:
+        bad = await office._excel_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before_bad
+
+    cleared = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_chart_secondary_axis", "sheet": "Sheet1", "index": 0, "series": []}
+            ],
+        }
+    )
+    assert cleared["ok"] is True, cleared
+    after_clear = await office._excel_read({"path": str(path)})
+    cleared_chart = after_clear["sheets"][0]["charts"][0]
+    assert cleared_chart["chart_type"] == "column"
+    assert cleared_chart["secondary_axis"]["enabled"] is False
+    assert cleared_chart["secondary_axis"]["series"] == []
+    assert len(cleared_chart["series"]) == 2
+    assert all(series["secondary_axis"] is False for series in cleared_chart["series"])
+
+
+@pytest.mark.asyncio
 async def test_excel_set_table_totals(office_dir: Path):
     from openpyxl import load_workbook
     from openpyxl.worksheet.table import Table
@@ -14530,6 +14638,121 @@ async def test_excel_create_table_adjacent_and_overlap(office_dir: Path):
     assert overlap["ok"] is False, overlap
     assert overlap["errorCode"] == "TABLE_EXISTS"
     assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
+async def test_excel_chart_grouping_and_stacked_variants(office_dir: Path):
+    path = office_dir / "excel-chart-grouping.xlsx"
+    written = await office._excel_write(
+        {
+            "path": str(path),
+            "rows": [
+                ["月份", "收入", "成本"],
+                ["1月", 100, 60],
+                ["2月", 120, 70],
+                ["3月", 110, 65],
+            ],
+        }
+    )
+    assert written["ok"] is True, written
+    added = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "add_chart",
+                    "sheet": "Sheet1",
+                    "range": "A1:C4",
+                    "chart_type": "column_stacked",
+                    "anchor": "F2",
+                },
+                {
+                    "op": "add_chart",
+                    "sheet": "Sheet1",
+                    "range": "A1:C4",
+                    "chart_type": "area_percent",
+                    "anchor": "F20",
+                },
+                {
+                    "op": "add_chart",
+                    "sheet": "Sheet1",
+                    "range": "A1:C4",
+                    "chart_type": "line_stacked",
+                    "anchor": "F38",
+                },
+                {
+                    "op": "add_chart",
+                    "sheet": "Sheet1",
+                    "range": "A1:B4",
+                    "chart_type": "pie",
+                    "anchor": "F56",
+                },
+            ],
+        }
+    )
+    assert added["ok"] is True, added
+    initial = await office._excel_read({"path": str(path)})
+    charts = initial["sheets"][0]["charts"]
+    assert charts[0]["chart_type"] == "column" and charts[0]["grouping"] == "stacked"
+    assert charts[1]["chart_type"] == "area" and charts[1]["grouping"] == "percent_stacked"
+    assert charts[2]["chart_type"] == "line" and charts[2]["grouping"] == "stacked"
+
+    updated = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_chart_grouping", "sheet": "Sheet1", "index": 0, "grouping": "percent_stacked"},
+                {"op": "set_chart_grouping", "sheet": "Sheet1", "index": 1, "grouping": "standard"},
+                {"op": "set_chart_grouping", "sheet": "Sheet1", "index": 2, "grouping": "grouped"},
+            ],
+        }
+    )
+    assert updated["ok"] is True, updated
+    assert updated["chart_grouping_updated"] == 3
+    read_after = await office._excel_read({"path": str(path)})
+    updated_charts = read_after["sheets"][0]["charts"]
+    assert updated_charts[0]["grouping"] == "percent_stacked"
+    assert updated_charts[1]["grouping"] == "standard"
+    assert updated_charts[2]["chart_type"] == "line" and updated_charts[2]["grouping"] == "standard"
+
+    before_bad = path.read_bytes()
+    bad_cases = [
+        (
+            {"op": "set_chart_grouping", "sheet": "Sheet1", "index": 0, "grouping": "bad"},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_chart_grouping", "sheet": "Sheet1", "index": 0},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_chart_grouping", "sheet": "Sheet1", "index": 3, "grouping": "stacked"},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_chart_grouping", "sheet": "Sheet1", "index": 9, "grouping": "stacked"},
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {"op": "set_chart_grouping", "sheet": "Sheet1", "index": 0, "grouping": "stacked", "extra": 1},
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "add_chart",
+                "sheet": "Sheet1",
+                "range": "A1:C4",
+                "chart_type": "column_3d",
+                "anchor": "M2",
+            },
+            "INVALID_INPUT",
+        ),
+    ]
+    for op, code in bad_cases:
+        bad = await office._excel_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before_bad
 
 
 @pytest.mark.asyncio

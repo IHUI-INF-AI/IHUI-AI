@@ -1134,6 +1134,15 @@ def _excel_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                             {
                                 "index": chart_index,
                                 "chart_type": excel_chart_type_name(chart),
+                                "grouping": {
+                                    "clustered": "clustered",
+                                    "standard": "standard",
+                                    "stacked": "stacked",
+                                    "percentStacked": "percent_stacked",
+                                }.get(
+                                    _as_text(getattr(chart, "grouping", "") or ""),
+                                    _as_text(getattr(chart, "grouping", "") or ""),
+                                ),
                                 "title": excel_chart_title_text(chart),
                                 "x_title": x_title,
                                 "y_title": y_title,
@@ -2240,6 +2249,7 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
     chart_series_added = 0
     chart_series_deleted = 0
     chart_secondary_axis_updated = 0
+    chart_grouping_updated = 0
     pivot_tables_created = 0
     chart_trendlines_updated = 0
     chart_error_bars_updated = 0
@@ -3582,11 +3592,25 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             else:
                 source_ws = ws
             chart_type = _as_text(raw_op.get("chart_type")).strip().lower()
-            if chart_type not in {"column", "bar", "line", "pie", "area", "radar", "doughnut"}:
+            stacked_chart_variants = {
+                "column_stacked": ("column", "stacked"),
+                "column_percent": ("column", "percentStacked"),
+                "bar_stacked": ("bar", "stacked"),
+                "bar_percent": ("bar", "percentStacked"),
+                "line_stacked": ("line", "stacked"),
+                "line_percent": ("line", "percentStacked"),
+                "area_stacked": ("area", "stacked"),
+                "area_percent": ("area", "percentStacked"),
+            }
+            base_chart_type = chart_type
+            stacked_grouping = None
+            if chart_type in stacked_chart_variants:
+                base_chart_type, stacked_grouping = stacked_chart_variants[chart_type]
+            if base_chart_type not in {"column", "bar", "line", "pie", "area", "radar", "doughnut"}:
                 return _error(
                     tool,
                     "INVALID_INPUT",
-                    f"operations[{op_index}] 的 chart_type 仅支持 column/bar/line/pie/area/radar/doughnut",
+                    f"operations[{op_index}] 的 chart_type 仅支持 column/bar/line/pie/area/radar/doughnut 及 column_stacked/column_percent/bar_stacked/bar_percent/line_stacked/line_percent/area_stacked/area_percent",
                     operation=op_index,
                 )
             chart_data, err = resolve_chart_data_columns(raw_op, op_index)
@@ -3656,38 +3680,42 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 return _error(
                     tool, "INVALID_INPUT", f"operations[{op_index}] 的 legend 必须是布尔值", operation=op_index
                 )
-            if chart_type == "column":
+            if base_chart_type == "column":
                 chart = BarChart()
                 chart.type = "col"
                 chart.style = 10
-                chart.grouping = "clustered"
-            elif chart_type == "bar":
+                chart.grouping = stacked_grouping or "clustered"
+            elif base_chart_type == "bar":
                 chart = BarChart()
                 chart.type = "bar"
                 chart.style = 10
-                chart.grouping = "clustered"
-            elif chart_type == "line":
+                chart.grouping = stacked_grouping or "clustered"
+            elif base_chart_type == "line":
                 chart = LineChart()
                 chart.style = 12
-            elif chart_type == "area":
+                if stacked_grouping:
+                    chart.grouping = stacked_grouping
+            elif base_chart_type == "area":
                 chart = AreaChart()
                 chart.style = 13
-                chart.grouping = "standard"
-            elif chart_type == "radar":
+                chart.grouping = stacked_grouping or "standard"
+            elif base_chart_type == "radar":
                 chart = RadarChart()
                 chart.style = 26
                 chart.type = "marker"
-            elif chart_type == "doughnut":
+            elif base_chart_type == "doughnut":
                 chart = DoughnutChart()
                 chart.style = 10
             else:
                 chart = PieChart()
+            if stacked_grouping in {"stacked", "percentStacked"} and hasattr(chart, "overlap"):
+                chart.overlap = 100
             chart.add_data(data_ref, titles_from_data=add_titles)
             if categories_ref is not None:
                 chart.set_categories(categories_ref)
             if title:
                 chart.title = title
-            if chart_type not in {"pie", "doughnut"}:
+            if base_chart_type not in {"pie", "doughnut"}:
                 if x_title:
                     chart.x_axis.title = x_title
                 if y_title:
@@ -5220,6 +5248,53 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             pivot_definition.cache = cache_definition
             target_ws.add_pivot(pivot_definition)
             pivot_tables_created += 1
+        elif op == "set_chart_grouping":
+            ws, chart, chart_index, err = resolve_sheet_chart(raw_op, op_index)
+            if err:
+                return err
+            allowed_keys = {"op", "sheet", "index", "grouping"}
+            unknown_keys = set(raw_op) - allowed_keys
+            if unknown_keys:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 含未知字段: {sorted(unknown_keys)}",
+                    operation=op_index,
+                )
+            chart_type_name = _excel_chart_type_name(chart)
+            if chart_type_name not in {"column", "bar", "line", "area"}:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 {chart_type_name} 图表不支持设置分组方式",
+                    operation=op_index,
+                )
+            raw_grouping = _as_text(raw_op.get("grouping")).strip().lower().replace("-", "_")
+            if raw_grouping in {"clustered", "grouped", "standard"}:
+                resolved_grouping = "clustered" if chart_type_name in {"column", "bar"} else "standard"
+            elif raw_grouping == "stacked":
+                resolved_grouping = "stacked"
+            elif raw_grouping in {"percent_stacked", "percent", "percentstacked"}:
+                resolved_grouping = "percentStacked"
+            else:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 grouping 仅支持 clustered/grouped/standard/stacked/percent_stacked",
+                    operation=op_index,
+                )
+            target_charts = [chart] + [
+                subchart
+                for subchart in (getattr(chart, "_charts", None) or [])
+                if subchart is not chart and type(subchart) is type(chart)
+            ]
+            for target_chart in target_charts:
+                target_chart.grouping = resolved_grouping
+                if hasattr(target_chart, "overlap"):
+                    target_chart.overlap = (
+                        100 if resolved_grouping in {"stacked", "percentStacked"} else None
+                    )
+            chart_grouping_updated += 1
         elif op == "set_chart_value_axis":
             from openpyxl.chart.axis import ChartLines
 
@@ -5728,13 +5803,8 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             subcharts = list(getattr(chart, "_charts", None) or [chart])
             if chart not in subcharts:
                 subcharts = [chart] + subcharts
-            if any(type(subchart) is not type(chart) for subchart in subcharts):
-                return _error(
-                    tool,
-                    "INVALID_INPUT",
-                    f"operations[{op_index}] 不同图表类型的组合图暂不支持设置次坐标轴",
-                    operation=op_index,
-                )
+            other_subcharts = [subchart for subchart in subcharts if subchart is not chart]
+            is_combo_chart = any(type(subchart) is not type(chart) for subchart in other_subcharts)
             raw_series_list = raw_op.get("series")
             selected_indices: list[int] = []
             if raw_series_list is not None:
@@ -5762,12 +5832,17 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                         )
                     selected_indices.append(raw_series_index)
                 selected_indices.sort()
-            # 统一先合并已有次坐标轴系列，支持重复设置或清除
-            merged_series: list[Any] = []
-            for subchart in subcharts:
-                merged_series.extend(list(getattr(subchart, "ser", []) or []))
-            chart.ser = merged_series
-            chart._charts = [chart]
+            # 统一按“主图系列在前、其余子图系列随后”的顺序合并已有系列，支持重复设置或清除
+            if is_combo_chart:
+                merged_series: list[Any] = list(getattr(chart, "ser", []) or [])
+                for subchart in other_subcharts:
+                    merged_series.extend(list(getattr(subchart, "ser", []) or []))
+            else:
+                merged_series = []
+                for subchart in subcharts:
+                    merged_series.extend(list(getattr(subchart, "ser", []) or []))
+                chart.ser = merged_series
+                chart._charts = [chart]
             total_series = len(merged_series)
             if selected_indices:
                 if total_series < 2:
@@ -5792,35 +5867,90 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                         f"operations[{op_index}] 次坐标轴至少需要保留一个主坐标轴系列",
                         operation=op_index,
                     )
-                secondary_chart = _chart_deepcopy(chart)
-                secondary_chart._charts = [secondary_chart]
-                secondary_chart.ser = [merged_series[idx] for idx in selected_indices]
-                chart.ser = [
-                    series for idx, series in enumerate(merged_series) if idx not in selected_indices
-                ]
-                primary_x_axis = chart.x_axis
-                primary_y_axis = chart.y_axis
-                secondary_chart.x_axis = _chart_deepcopy(primary_x_axis)
-                secondary_chart.y_axis = _chart_deepcopy(primary_y_axis)
-                existing_axis_ids = {
-                    int(axis.axId)
-                    for axis in (primary_x_axis, primary_y_axis)
-                    if getattr(axis, "axId", None) is not None
-                }
-                next_axis_id = max(existing_axis_ids or {100000}) + 1
-                while next_axis_id in existing_axis_ids:
-                    next_axis_id += 1
-                secondary_x_id = next_axis_id
-                secondary_y_id = next_axis_id + 1
-                secondary_chart.x_axis.axId = secondary_x_id
-                secondary_chart.y_axis.axId = secondary_y_id
-                secondary_chart.x_axis.crossAx = secondary_y_id
-                secondary_chart.y_axis.crossAx = secondary_x_id
-                secondary_chart.x_axis.delete = True
-                secondary_chart.y_axis.axPos = "r"
-                secondary_chart.y_axis.majorGridlines = None
-                secondary_chart.y_axis.title = None
-                chart._charts = [chart, secondary_chart]
+                secondary_template = None
+                if is_combo_chart:
+                    secondary_template = next(
+                        (subchart for subchart in other_subcharts if type(subchart) is not type(chart)),
+                        None,
+                    )
+                if is_combo_chart and secondary_template is not None:
+                    secondary_chart = _chart_deepcopy(secondary_template)
+                    secondary_chart._charts = [secondary_chart]
+                    secondary_chart.ser = [merged_series[idx] for idx in selected_indices]
+                    chart.ser = [
+                        series
+                        for idx, series in enumerate(merged_series)
+                        if idx not in selected_indices
+                    ]
+                    primary_x_axis = chart.x_axis
+                    primary_y_axis = chart.y_axis
+                    existing_axis_ids = {
+                        int(axis.axId)
+                        for candidate_chart in (chart, secondary_template)
+                        for axis in (
+                            getattr(candidate_chart, "x_axis", None),
+                            getattr(candidate_chart, "y_axis", None),
+                        )
+                        if axis is not None and getattr(axis, "axId", None) is not None
+                    }
+                    next_axis_id = max(existing_axis_ids or {100000}) + 1
+                    while next_axis_id in existing_axis_ids:
+                        next_axis_id += 1
+                    secondary_x_id = next_axis_id
+                    secondary_y_id = next_axis_id + 1
+                    preserved_secondary_title = getattr(
+                        getattr(secondary_template, "y_axis", None), "title", None
+                    )
+                    secondary_chart.x_axis = _chart_deepcopy(primary_x_axis)
+                    secondary_chart.y_axis = _chart_deepcopy(primary_y_axis)
+                    secondary_chart.x_axis.axId = secondary_x_id
+                    secondary_chart.y_axis.axId = secondary_y_id
+                    secondary_chart.x_axis.crossAx = secondary_y_id
+                    secondary_chart.y_axis.crossAx = secondary_x_id
+                    secondary_chart.x_axis.delete = True
+                    secondary_chart.y_axis.axPos = "r"
+                    secondary_chart.y_axis.majorGridlines = None
+                    secondary_chart.y_axis.title = (
+                        _chart_deepcopy(preserved_secondary_title)
+                        if preserved_secondary_title is not None
+                        else None
+                    )
+                    chart._charts = [chart, secondary_chart]
+                else:
+                    secondary_chart = _chart_deepcopy(chart)
+                    secondary_chart._charts = [secondary_chart]
+                    secondary_chart.ser = [merged_series[idx] for idx in selected_indices]
+                    chart.ser = [
+                        series
+                        for idx, series in enumerate(merged_series)
+                        if idx not in selected_indices
+                    ]
+                    primary_x_axis = chart.x_axis
+                    primary_y_axis = chart.y_axis
+                    secondary_chart.x_axis = _chart_deepcopy(primary_x_axis)
+                    secondary_chart.y_axis = _chart_deepcopy(primary_y_axis)
+                    existing_axis_ids = {
+                        int(axis.axId)
+                        for axis in (primary_x_axis, primary_y_axis)
+                        if getattr(axis, "axId", None) is not None
+                    }
+                    next_axis_id = max(existing_axis_ids or {100000}) + 1
+                    while next_axis_id in existing_axis_ids:
+                        next_axis_id += 1
+                    secondary_x_id = next_axis_id
+                    secondary_y_id = next_axis_id + 1
+                    secondary_chart.x_axis.axId = secondary_x_id
+                    secondary_chart.y_axis.axId = secondary_y_id
+                    secondary_chart.x_axis.crossAx = secondary_y_id
+                    secondary_chart.y_axis.crossAx = secondary_x_id
+                    secondary_chart.x_axis.delete = True
+                    secondary_chart.y_axis.axPos = "r"
+                    secondary_chart.y_axis.majorGridlines = None
+                    secondary_chart.y_axis.title = None
+                    chart._charts = [chart, secondary_chart]
+            else:
+                chart.ser = merged_series
+                chart._charts = [chart]
             chart_secondary_axis_updated += 1
         elif op == "set_chart_number_format":
             ws, chart, chart_index, err = resolve_sheet_chart(raw_op, op_index)
@@ -7446,6 +7576,7 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         chart_series_added=chart_series_added,
         chart_series_deleted=chart_series_deleted,
         chart_secondary_axis_updated=chart_secondary_axis_updated,
+        chart_grouping_updated=chart_grouping_updated,
         pivot_tables_created=pivot_tables_created,
         chart_trendlines_updated=chart_trendlines_updated,
         chart_error_bars_updated=chart_error_bars_updated,
@@ -19454,9 +19585,9 @@ def _excel_edit_tool() -> MCPTool:
             "set_data_validation（list 下拉、whole/decimal/textLength/date/time/custom 校验）、"
             "set_conditional_format（cellIs/formula/textContains/duplicate/unique/colorScale/dataBar 条件格式）、"
             "set_hyperlink（cell 或 range 设超链接，url 为空清除）、set_visibility（rows/cols 隐藏或取消隐藏）、"
-            "add_chart（原生柱状/条形/折线/饼图/面积图/雷达图/圆环图：chart_type 支持 column/bar/line/pie/area/radar/doughnut，range 自动推断首行表头首列分类，或用 data_range+categories_range 指定）、add_combo_chart（组合图：chart_type 主图类型支持 column/bar/line/area 默认 column，secondary_chart_type 次图类型支持 line/column/bar 默认 line 且不能与主图相同（面积图仅支持作为主图）；range/data_range/categories_range/titles_from_data 解析同 add_chart，至少 2 个数据系列；secondary_series 为放到次坐标轴的 0 起系列序号数组，缺省将最后一个系列放次坐标轴，至少保留一个主系列；可设 title/x_title/y_title/secondary_y_title、legend、anchor、width/height 厘米 2-60）、"
+            "add_chart（原生柱状/条形/折线/饼图/面积图/雷达图/圆环图及堆积变体：chart_type 支持 column/bar/line/pie/area/radar/doughnut，以及 column_stacked/column_percent/bar_stacked/bar_percent/line_stacked/line_percent/area_stacked/area_percent，range 自动推断首行表头首列分类，或用 data_range+categories_range 指定）、add_combo_chart（组合图：chart_type 主图类型支持 column/bar/line/area 默认 column，secondary_chart_type 次图类型支持 line/column/bar 默认 line 且不能与主图相同（面积图仅支持作为主图）；range/data_range/categories_range/titles_from_data 解析同 add_chart，至少 2 个数据系列；secondary_series 为放到次坐标轴的 0 起系列序号数组，缺省将最后一个系列放次坐标轴，至少保留一个主系列；可设 title/x_title/y_title/secondary_y_title、legend、anchor、width/height 厘米 2-60）、"
             "delete_chart（按 0 起 index 删除本表图表）、add_chart_series（给柱状/条形/折线/面积/雷达图按 index 追加数据系列：name 系列名可选，缺省自动命名；values_range 为单行或单列数据范围，支持 D2:D5 或 数据!D2:D5（可带 $ 绝对引用），数据点数需与现有系列一致；饼图不支持追加）、delete_chart_series（按 index 与从 0 起 series 序号删除数据系列，至少保留一个系列）、set_chart_title（按 index 改/清标题）、set_chart_legend（按 index 显示或隐藏图例，可设 bottom/top/left/right/corner）、"
-            "set_chart_position（按 index 移动/缩放图表：anchor 单元格、width/height 厘米 2-60）、set_chart_axis_titles（按 index 设或清 x_title/y_title）、set_chart_data_labels（按 index 开关 show，可设 show_value/show_series_name/show_category_name/show_percent/show_legend_key 与 position）、set_chart_series_color（按 index 与 series 0 起序号设置系列颜色，柱/条/饼设置填充色，折线设置线条色，color 为 6 位十六进制，none 或空字符串清除）、set_chart_trendline（按 index 与 series 0 起序号设置或清除趋势线：enabled 默认 true 传 false 清除；trendline_type 支持 linear/polynomial/moving_average/exponential/logarithmic/power 默认 linear；多项式可设 order 2-6 默认 2，移动平均可设 period 2-255 默认 2；可设 forward/backward 0-1000、intercept、display_equation、display_r_squared、color 6 位十六进制或 none；仅柱状/条形/折线/面积图支持，excel_read 的 series 在已设置时返回 trendline 对象）、set_chart_point_color（按 index、series 与 point 0 起序号设置单个数据点颜色，仅柱/条/饼图，color 为 6 位十六进制，none 或空字符串清除）、set_chart_value_axis（按 index 设置数值轴刻度：min/max 最小最大值、major_unit 主要刻度单位、gridlines 是否显示主要网格线，数值传 auto/null 恢复自动）、set_chart_error_bars（按 index 与 series 0 起序号设置或清除误差线：enabled 默认 true 传 false 清除；error_type 支持 fixed/percentage/standard_deviation/standard_error 默认 standard_error；fixed/percentage 需提供 value（百分比 0-100，固定值 0-1000000000），standard_deviation 可设倍数 value 默认 1（0-100，不含 0），standard_error 不接受 value；direction 支持 both/plus/minus 默认 both；no_end_cap 布尔值控制是否无端帽；color 6 位十六进制或 none；仅柱状/条形/折线/面积图支持，excel_read 的 series 在已设置时返回 error_bars 对象）、set_chart_secondary_axis（按 index 为柱状/条形/折线/面积图设置次坐标轴：series 为放到次坐标轴的数据系列序号数组（从 0 起，按 excel_read 的 series 顺序），至少保留一个主坐标轴系列；传空数组清除次坐标轴；每次调整都会先合并再重新分配）、set_chart_number_format（按 index 设置数值轴刻度格式 axis_format 与数据标签数字格式 data_labels_format，格式代码如 0.0%、#,##0.00，传空字符串或 general 恢复常规）、"
+            "set_chart_position（按 index 移动/缩放图表：anchor 单元格、width/height 厘米 2-60）、set_chart_grouping（按 index 切换柱状/条形/折线/面积图的分组方式：grouping 支持 clustered/grouped/standard、stacked、percent_stacked，同类型次图同步调整；excel_read 的 grouping 返回当前分组）、set_chart_axis_titles（按 index 设或清 x_title/y_title）、set_chart_data_labels（按 index 开关 show，可设 show_value/show_series_name/show_category_name/show_percent/show_legend_key 与 position）、set_chart_series_color（按 index 与 series 0 起序号设置系列颜色，柱/条/饼设置填充色，折线设置线条色，color 为 6 位十六进制，none 或空字符串清除）、set_chart_trendline（按 index 与 series 0 起序号设置或清除趋势线：enabled 默认 true 传 false 清除；trendline_type 支持 linear/polynomial/moving_average/exponential/logarithmic/power 默认 linear；多项式可设 order 2-6 默认 2，移动平均可设 period 2-255 默认 2；可设 forward/backward 0-1000、intercept、display_equation、display_r_squared、color 6 位十六进制或 none；仅柱状/条形/折线/面积图支持，excel_read 的 series 在已设置时返回 trendline 对象）、set_chart_point_color（按 index、series 与 point 0 起序号设置单个数据点颜色，仅柱/条/饼图，color 为 6 位十六进制，none 或空字符串清除）、set_chart_value_axis（按 index 设置数值轴刻度：min/max 最小最大值、major_unit 主要刻度单位、gridlines 是否显示主要网格线，数值传 auto/null 恢复自动）、set_chart_error_bars（按 index 与 series 0 起序号设置或清除误差线：enabled 默认 true 传 false 清除；error_type 支持 fixed/percentage/standard_deviation/standard_error 默认 standard_error；fixed/percentage 需提供 value（百分比 0-100，固定值 0-1000000000），standard_deviation 可设倍数 value 默认 1（0-100，不含 0），standard_error 不接受 value；direction 支持 both/plus/minus 默认 both；no_end_cap 布尔值控制是否无端帽；color 6 位十六进制或 none；仅柱状/条形/折线/面积图支持，excel_read 的 series 在已设置时返回 error_bars 对象）、set_chart_secondary_axis（按 index 为柱状/条形/折线/面积图及组合图设置次坐标轴：series 为放到次坐标轴的数据系列序号数组（从 0 起，按 excel_read 的 series 顺序），至少保留一个主坐标轴系列；传空数组清除次坐标轴并把全部系列合并回主图类型；组合图调整时保留次图原有图表类型与次轴标题）、set_chart_number_format（按 index 设置数值轴刻度格式 axis_format 与数据标签数字格式 data_labels_format，格式代码如 0.0%、#,##0.00，传空字符串或 general 恢复常规）、"
             "add_image（插入本地 PNG/JPG 图片：image_path、anchor 默认 E2、width/height 像素 16-2000，等比缩放）、"
             "delete_image（按 index 0 起的图片序号删除本表图片）、"
             "set_print_setup（纸张/横向纵向/缩放或适应页宽/打印区域/打印标题行列/页边距/居中/打印网格线/页眉页脚含 {page}、{pages}）、"
@@ -19501,6 +19632,7 @@ def _excel_edit_tool() -> MCPTool:
                         "{op:'set_hyperlink',sheet:'Sheet1',cell:'A2',url:'https://example.com',text:'查看详情'},"
                         "{op:'set_visibility',sheet:'Sheet1',rows:'2:4',cols:['C'],hidden:true},"
                         "{op:'add_chart',sheet:'Sheet1',range:'A1:C5',chart_type:'column',title:'月度经营',anchor:'F2'},"
+                        "{op:'set_chart_grouping',sheet:'Sheet1',index:0,grouping:'percent_stacked'},"
                         "{op:'add_combo_chart',sheet:'Sheet1',range:'A1:C5',chart_type:'column',secondary_chart_type:'line',secondary_series:[1],title:'收入与利润',secondary_y_title:'利润率',anchor:'F40'},"
                         "{op:'add_chart',sheet:'Sheet1',data_range:'B1:C5',categories_range:'A2:A5',chart_type:'line',anchor:'F20'},"
                         "{op:'add_chart',sheet:'Sheet1',range:'A1:C5',chart_type:'area',title:'趋势面积',anchor:'F40'},"

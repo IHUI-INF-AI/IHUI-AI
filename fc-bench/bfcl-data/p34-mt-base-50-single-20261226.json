@@ -1,0 +1,177 @@
+{
+  "bench": "bfcl-multi-turn-base-agentloop-full",
+  "model": "trae/deepseek-v4.1-flash-1214",
+  "provider": "openai",
+  "scope": "生产 AgentLoopV2 跑 BFCL Multi Turn Base 全量；工具执行用官方 func_source_code 类，判分用官方 multi_turn_checker；整题通过 = 官方 checker 每回合均 valid",
+  "startedAt": "2026-12-26T01:04:42+0800",
+  "elapsedMs": 70281,
+  "items": 1,
+  "totalTurns": 1,
+  "passedTurns": 1,
+  "turnAccuracy": 1.0,
+  "fullItemPass": 1,
+  "itemAccuracy": 1.0,
+  "infraTurns": 0,
+  "effectiveTurns": 1,
+  "effectivePassedTurns": 1,
+  "effectiveTurnAccuracy": 1.0,
+  "effectiveItems": 1,
+  "effectiveFullItemPass": 1,
+  "effectiveItemAccuracy": 1.0,
+  "actualModelCounts": {},
+  "fallbackRounds": 0,
+  "results": [
+    {
+      "id": "multi_turn_base_50",
+      "classes": [
+        "VehicleControlAPI"
+      ],
+      "turns": 1,
+      "passed": 1,
+      "full": true,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "lockDoors",
+              "args": {
+                "unlock": true,
+                "door": [
+                  "front left",
+                  "front right",
+                  "rear left",
+                  "rear right"
+                ]
+              },
+              "result": {
+                "ok": false,
+                "error": "KeyError: 'front left'"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "setHeadlights",
+              "args": {
+                "mode": "on"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"headlightStatus\": \"on\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "lockDoors",
+              "args": {
+                "unlock": true,
+                "door": [
+                  "front_left",
+                  "front_right",
+                  "rear_left",
+                  "rear_right"
+                ]
+              },
+              "result": {
+                "ok": false,
+                "error": "KeyError: 'front_left'"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "displayCarStatus",
+              "args": {
+                "option": "doors"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"doorStatus\": {\"driver\": \"locked\", \"passenger\": \"locked\", \"rear_left\": \"locked\", \"rear_right\": \"locked\"}}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "lockDoors",
+              "args": {
+                "unlock": false,
+                "door": [
+                  "driver",
+                  "passenger",
+                  "rear_left",
+                  "rear_right"
+                ]
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"lockStatus\": \"locked\", \"remainingUnlockedDoors\": 0}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "lockDoors",
+              "args": {
+                "unlock": true,
+                "door": [
+                  "driver",
+                  "passenger",
+                  "rear_left",
+                  "rear_right"
+                ]
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"lockStatus\": \"unlocked\", \"remainingUnlockedDoors\": 4}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "lockDoors(unlock=True, door=['front left', 'front right', 'rear left', 'rear right'])",
+            "setHeadlights(mode='on')",
+            "lockDoors(unlock=True, door=['front_left', 'front_right', 'rear_left', 'rear_right'])",
+            "displayCarStatus(option='doors')",
+            "lockDoors(unlock=False, door=['driver', 'passenger', 'rear_left', 'rear_right'])",
+            "lockDoors(unlock=True, door=['driver', 'passenger', 'rear_left', 'rear_right'])"
+          ],
+          "modelCallStrings": [
+            "lockDoors(unlock=True, door=['front left', 'front right', 'rear left', 'rear right'])",
+            "setHeadlights(mode='on')",
+            "lockDoors(unlock=True, door=['front_left', 'front_right', 'rear_left', 'rear_right'])",
+            "displayCarStatus(option='doors')",
+            "lockDoors(unlock=False, door=['driver', 'passenger', 'rear_left', 'rear_right'])",
+            "lockDoors(unlock=True, door=['driver', 'passenger', 'rear_left', 'rear_right'])"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "lockDoors(unlock=True, door=['driver', 'passenger', 'rear_left', 'rear_right'])",
+            "setHeadlights(mode='on')"
+          ],
+          "finalText": "All set — your car is ready to go:\n\n- **Doors:** unlocked. All four (driver, passenger, rear left, rear right) are now unlocked.\n- **Headlights:** switched on.\n\nStay safe out there in the dark — drive carefully.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    }
+  ]
+}
