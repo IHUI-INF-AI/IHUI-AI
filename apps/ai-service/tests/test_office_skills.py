@@ -14744,6 +14744,234 @@ async def test_word_replace_text_preserves_run_formatting(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_ppt_set_table_cell_borders(office_dir: Path):
+    from pptx import Presentation
+    from pptx.oxml.ns import qn
+
+    path = office_dir / "ppt-table-cell-borders.pptx"
+    created = await office._ppt_create({"path": str(path), "title": "单元格边框", "slides": [{"title": "内容"}]})
+    assert created["ok"] is True, created
+    added = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "add_table",
+                    "slide": 1,
+                    "headers": ["项目", "金额"],
+                    "rows": [["课程", 100], ["资料", 50]],
+                    "left": 0.6,
+                    "top": 2.0,
+                    "width": 8.0,
+                    "height": 1.5,
+                },
+                {
+                    "op": "add_textbox",
+                    "slide": 1,
+                    "text": "说明",
+                    "left": 0.6,
+                    "top": 4.5,
+                    "width": 3.0,
+                    "height": 0.8,
+                },
+            ],
+        }
+    )
+    assert added["ok"] is True, added
+    read_initial = await office._ppt_read({"path": str(path)})
+    shapes = read_initial["slides"][1]["shapes"]
+    table_shape = next(item["shape"] for item in shapes if item.get("kind") == "table")
+    textbox_shape = next(item["shape"] for item in shapes if item.get("kind") == "text")
+    table_item = next(item for item in shapes if item.get("kind") == "table")
+    assert "cell_borders" not in table_item
+
+    styled = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_table_cell_style",
+                    "slide": 1,
+                    "shape": table_shape,
+                    "row": 0,
+                    "col": 0,
+                    "fill": "FEF3C7",
+                },
+                {
+                    "op": "set_table_cell_borders",
+                    "slide": 1,
+                    "shape": table_shape,
+                    "row": 0,
+                    "col": 0,
+                    "borders": {
+                        "top": {"style": "single", "size": 1.5, "color": "1F4E79"},
+                        "left": "thick",
+                        "bottom": "none",
+                        "right": {"style": "double", "size": 0.75, "color": "#c00000"},
+                    },
+                },
+                {
+                    "op": "set_table_cell_borders",
+                    "slide": 1,
+                    "shape": table_shape,
+                    "row": 1,
+                    "col": 1,
+                    "borders": {"top": "dotted", "left": "dash_dot"},
+                },
+            ],
+        }
+    )
+    assert styled["ok"] is True, styled
+    read_borders = await office._ppt_read({"path": str(path)})
+    table_item = next(
+        item for item in read_borders["slides"][1]["shapes"] if item.get("kind") == "table"
+    )
+    assert table_item["cell_borders"]["0,0"] == {
+        "top": {"style": "single", "size": 1.5, "color": "1F4E79"},
+        "left": {"style": "thick", "size": 2.25, "color": "000000"},
+        "bottom": {"style": "none"},
+        "right": {"style": "double", "size": 0.75, "color": "C00000"},
+    }
+    assert table_item["cell_borders"]["1,1"] == {
+        "top": {"style": "dotted", "size": 0.5, "color": "000000"},
+        "left": {"style": "dash_dot", "size": 0.5, "color": "000000"},
+    }
+    assert "0,1" not in table_item["cell_borders"]
+
+    prs = Presentation(str(path))
+    table = next(shape.table for shape in prs.slides[1].shapes if shape.has_table)
+    tc_pr = table.cell(0, 0)._tc.tcPr
+    assert [child.tag.split("}")[-1] for child in list(tc_pr)][:4] == [
+        "lnL",
+        "lnR",
+        "lnT",
+        "lnB",
+    ]
+    assert tc_pr.find(qn("a:solidFill")) is not None
+    right_edge = tc_pr.find(qn("a:lnR"))
+    assert right_edge is not None
+    assert right_edge.get("cmpd") == "dbl"
+    right_dash = right_edge.find(qn("a:prstDash"))
+    assert right_dash is not None and right_dash.get("val") == "solid"
+    bottom_edge = tc_pr.find(qn("a:lnB"))
+    assert bottom_edge is not None and bottom_edge.find(qn("a:noFill")) is not None
+    top_edge = tc_pr.find(qn("a:lnT"))
+    assert top_edge is not None and top_edge.get("w") == "19050"
+    del prs
+
+    updated = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_table_cell_borders",
+                    "slide": 1,
+                    "shape": table_shape,
+                    "row": 0,
+                    "col": 0,
+                    "borders": {
+                        "top": {"style": "double", "size": 2, "color": "123456"},
+                        "right": "none",
+                    },
+                }
+            ],
+        }
+    )
+    assert updated["ok"] is True, updated
+    read_updated = await office._ppt_read({"path": str(path)})
+    updated_item = next(
+        item for item in read_updated["slides"][1]["shapes"] if item.get("kind") == "table"
+    )
+    updated_cell = updated_item["cell_borders"]["0,0"]
+    assert updated_cell["top"] == {"style": "double", "size": 2.0, "color": "123456"}
+    assert updated_cell["right"] == {"style": "none"}
+    assert updated_cell["left"] == {"style": "thick", "size": 2.25, "color": "000000"}
+    assert updated_cell["bottom"] == {"style": "none"}
+    prs = Presentation(str(path))
+    table = next(shape.table for shape in prs.slides[1].shapes if shape.has_table)
+    cell_fill = table.cell(0, 0).fill
+    assert str(cell_fill.fore_color.rgb) == "FEF3C7"
+    del prs
+
+    before_bad = path.read_bytes()
+    bad_cases = [
+        (
+            {"op": "set_table_cell_borders", "slide": 1, "shape": table_shape, "col": 0, "borders": {"top": "single"}},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_table_cell_borders", "slide": 1, "shape": table_shape, "row": 0, "col": "0", "borders": {"top": "single"}},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_table_cell_borders", "slide": 1, "shape": table_shape, "row": True, "col": 0, "borders": {"top": "single"}},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_table_cell_borders", "slide": 1, "shape": table_shape, "row": 9, "col": 0, "borders": {"top": "single"}},
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {"op": "set_table_cell_borders", "slide": 1, "shape": textbox_shape, "row": 0, "col": 0, "borders": {"top": "single"}},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_table_cell_borders", "slide": 1, "shape": table_shape, "row": 0, "col": 0},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_table_cell_borders", "slide": 1, "shape": table_shape, "row": 0, "col": 0, "borders": {}},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_table_cell_borders", "slide": 1, "shape": table_shape, "row": 0, "col": 0, "borders": []},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_table_cell_borders", "slide": 1, "shape": table_shape, "row": 0, "col": 0, "borders": {"inside_horizontal": "single"}},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_table_cell_borders", "slide": 1, "shape": table_shape, "row": 0, "col": 0, "borders": {"top": "wavy"}},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_table_cell_borders", "slide": 1, "shape": table_shape, "row": 0, "col": 0, "borders": {"top": {"style": "single", "extra": 1}}},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_table_cell_borders", "slide": 1, "shape": table_shape, "row": 0, "col": 0, "borders": {"top": {"style": "single", "size": True}}},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_table_cell_borders", "slide": 1, "shape": table_shape, "row": 0, "col": 0, "borders": {"top": {"style": "single", "size": "1"}}},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_table_cell_borders", "slide": 1, "shape": table_shape, "row": 0, "col": 0, "borders": {"top": {"style": "single", "size": 0.1}}},
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {"op": "set_table_cell_borders", "slide": 1, "shape": table_shape, "row": 0, "col": 0, "borders": {"top": {"style": "single", "size": 20.1}}},
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {"op": "set_table_cell_borders", "slide": 1, "shape": table_shape, "row": 0, "col": 0, "borders": {"top": {"style": "single", "color": "red"}}},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_table_cell_borders", "slide": 1, "shape": table_shape, "row": 0, "col": 0, "borders": {"top": "single"}, "extra": 1},
+            "INVALID_INPUT",
+        ),
+    ]
+    for op, code in bad_cases:
+        bad = await office._ppt_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before_bad
+
+
+@pytest.mark.asyncio
 async def test_ppt_set_shape_rich_text(office_dir: Path):
     from pptx import Presentation
     from pptx.dml.color import RGBColor
