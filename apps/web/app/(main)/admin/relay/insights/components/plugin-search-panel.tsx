@@ -4,6 +4,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import { Puzzle } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
@@ -16,11 +17,14 @@ import {
   type PluginSearchResult,
 } from './plugin-search-row'
 
+type TFn = (key: string, values?: Record<string, string | number>) => string
+
 const LIST_KEY = ['admin', 'relay', 'plugin-search-apis'] as const
 const BASE = '/api/admin/relay/plugin-search-apis'
 const EMPTY_DRAFT: PluginSearchDraft = { key: '', url: '', query: '' }
 
 export function PluginSearchPanel() {
+  const t = useTranslations('admin.pluginSearchPanel') as unknown as TFn
   const [drafts, setDrafts] = React.useState<Record<string, PluginSearchDraft>>({})
   const [results, setResults] = React.useState<Record<string, PluginSearchResult[]>>({})
   const [busyKey, setBusyKey] = React.useState('')
@@ -55,7 +59,7 @@ export function PluginSearchPanel() {
       if (!r.success) throw apiFailureToError(r)
       return r.data
     } catch (e) {
-      setErr(toFriendlyOr(e, '操作失败，请稍后重试'))
+      setErr(toFriendlyOr(e, t('failed')))
       return null
     } finally {
       setBusyKey('')
@@ -94,11 +98,14 @@ export function PluginSearchPanel() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-body font-medium">
             <Puzzle className="h-4 w-4 text-muted-foreground" aria-hidden />
-            插件搜索 API
+            {t('title')}
             <span className="rounded bg-muted px-2 py-0.5 text-label text-muted-foreground">
               {q.isLoading
-                ? '加载中'
-                : `${list.filter((x) => x.enabled).length} / ${list.length} 已启用`}
+                ? t('loading')
+                : t('enabledCount', {
+                    enabled: list.filter((x) => x.enabled).length,
+                    total: list.length,
+                  })}
             </span>
           </div>
           <Button
@@ -107,7 +114,7 @@ export function PluginSearchPanel() {
             onClick={() => void q.refetch()}
             disabled={q.isFetching}
           >
-            刷新列表
+            {t('refresh')}
           </Button>
         </div>
 
@@ -117,8 +124,7 @@ export function PluginSearchPanel() {
         {err ? <p className="text-label text-destructive">{err}</p> : null}
         {!q.isLoading && list.length === 0 ? (
           <p className="text-label text-muted-foreground">
-            插件目录里还没有声明 search hook 的插件。把带 search 导出的插件放进
-            ~/.ihui-relay/plugins 后刷新即可发现。
+            {t('empty')}
           </p>
         ) : null}
 

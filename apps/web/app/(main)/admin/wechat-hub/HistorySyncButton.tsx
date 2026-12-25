@@ -14,20 +14,29 @@ import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { History, Loader2 } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
+import { useTranslations } from 'next-intl'
 import { wechatHubApi } from './wechat-hub-api'
 
+type TFn = (key: string, values?: Record<string, string | number>) => string
+
 export default function HistorySyncButton({ accountId }: { accountId: string }) {
+  const t = useTranslations('admin.wechatHistorySync') as unknown as TFn
   const queryClient = useQueryClient()
   const [notice, setNotice] = React.useState<string | null>(null)
   const syncMutation = useMutation({
     mutationFn: () => wechatHubApi.syncHistory(accountId, { limit: 500 }),
     onSuccess: async (result) => {
       if (result.status !== 'accepted') {
-        setNotice(result.reason ?? '当前后端不支持自动回填')
+        setNotice(result.reason ?? t('unsupported'))
       } else {
         setNotice(
-          `拉取 ${result.fetched} 条，导入 ${result.imported} 条，跳过 ${result.skipped} 条，覆盖 ${result.conversations} 个会话${
-            result.errors.length > 0 ? `，${result.errors.length} 行有误` : ''
+          `${t('summary', {
+            fetched: result.fetched,
+            imported: result.imported,
+            skipped: result.skipped,
+            conversations: result.conversations,
+          })}${
+            result.errors.length > 0 ? t('errors', { count: result.errors.length }) : ''
           }${result.source?.db ? `（${result.source.db}.${result.source.table ?? 'MSG'}）` : ''}`,
         )
       }
@@ -38,7 +47,7 @@ export default function HistorySyncButton({ accountId }: { accountId: string }) 
       setTimeout(() => setNotice(null), 10_000)
     },
     onError: (error) => {
-      setNotice(toFriendlyOr(error, '自动回填失败'))
+      setNotice(toFriendlyOr(error, t('failed')))
       setTimeout(() => setNotice(null), 10_000)
     },
   })
@@ -56,7 +65,7 @@ export default function HistorySyncButton({ accountId }: { accountId: string }) 
         ) : (
           <History className="mr-1 h-3.5 w-3.5" />
         )}
-        自动回填
+        {t('button')}
       </Button>
       {notice ? (
         <span className="font-[weight:inherit] text-label text-muted-foreground">{notice}</span>

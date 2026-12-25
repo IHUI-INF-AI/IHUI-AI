@@ -12573,6 +12573,89 @@
       "passwordReset": "密码已重置",
       "teacherAssigned": "已设为教师",
       "teacherRemoved": "已取消教师角色"
+    },
+    "agentLibraryCheckSetting": {
+      "enabledToast": "安全检测已开启：技能/子代理/市场条目会按本地静态规则扫描",
+      "disabledToast": "安全检测已关闭：扫描不读取任何文件",
+      "toggleFailed": "切换失败",
+      "title": "安全检测（skill check）",
+      "desc": "默认开启：安装技能、子代理或市场条目前，用本地静态规则检查广告推广、外传数据、下载并执行代码、读取凭据与隐藏文本；不联网、不调用模型，可能误报。关闭后扫描不读取文件，市场不会显示“未发现问题”。",
+      "aria": "开关安全检测"
+    },
+    "agentLibraryMarketCard": {
+      "stats": "用 {uses} · 赞 {likes}",
+      "install": "安装",
+      "share": "分享到本地",
+      "like": "点赞",
+      "deleteShare": "删除分享 {name}"
+    },
+    "agentLibraryMcpRow": {
+      "disabled": "已停用",
+      "enableAria": "启用 MCP {name}",
+      "editAria": "编辑 MCP {name}",
+      "deleteAria": "删除 MCP {name}"
+    },
+    "routingGroupRulesFields": {
+      "rulesLabel": "路由规则（JSON 数组，第一条命中生效）",
+      "condExample": "条件示例：tokens / hasImage / reasoning / minEffort / agents / compact / folders / exceptFolders / time / days / when / intent；命中动作 use、useEffort、pause。",
+      "classifierLabel": "意图判断模型（可空）",
+      "classifierPlaceholder": "provider/model 或 group/<slug>",
+      "timeoutLabel": "判断超时（秒，1-60）",
+      "promptLabel": "自定义判断提示词（可空）",
+      "promptPlaceholder": "补充给意图判断模型的说明"
+    },
+    "pluginAuthPanel": {
+      "failed": "操作失败，请稍后重试",
+      "title": "插件登录态",
+      "loading": "加载中",
+      "signedInCount": "{count} 个已登录",
+      "refresh": "刷新登录状态",
+      "usageFailed": "插件用量查询失败：{message}",
+      "empty": "插件目录里还没有声明 auth hook 的插件。支持 api 方式登录，以及返回授权链接 + 回调 code 的 OAuth 方式。"
+    },
+    "pluginSearchPanel": {
+      "failed": "操作失败，请稍后重试",
+      "title": "插件搜索 API",
+      "loading": "加载中",
+      "enabledCount": "{enabled} / {total} 已启用",
+      "refresh": "刷新列表",
+      "empty": "插件目录里还没有声明 search hook 的插件。把带 search 导出的插件放进 ~/.ihui-relay/plugins 后刷新即可发现。"
+    },
+    "wechatHistoryImport": {
+      "importedSummary": "导入 {imported} 条，跳过 {skipped} 条，覆盖 {conversations} 个会话",
+      "importedErrors": "；{count} 行有误，首条第 {index} 行：{reason}",
+      "importFailed": "导入失败",
+      "tooLarge": "文件超过 20MB，请拆成多个文件导入",
+      "parseFailed": "文件解析失败",
+      "button": "导入历史"
+    },
+    "wechatQrLogin": {
+      "title": "微信扫码登录",
+      "desc": "用微信扫描下方二维码并在手机上确认，确认后本页会自动切换为在线。",
+      "alt": "微信登录二维码",
+      "notReady": "二维码尚未生成，请稍后重试。",
+      "status": "状态：{status}",
+      "close": "关闭"
+    },
+    "wechatConversationExport": {
+      "htmlSingle": "HTML 单文件",
+      "exported": "已导出 {count} 条",
+      "exportFailed": "导出失败",
+      "formatAria": "导出格式",
+      "exportBtn": "导出"
+    },
+    "wechatHistorySync": {
+      "unsupported": "当前后端不支持自动回填",
+      "summary": "拉取 {fetched} 条，导入 {imported} 条，跳过 {skipped} 条，覆盖 {conversations} 个会话",
+      "errors": "，{count} 行有误",
+      "failed": "自动回填失败",
+      "button": "自动回填"
+    },
+    "companyTypeFilter": {
+      "title": "公司类型管理",
+      "subtitle": "管理会员公司的分类类型",
+      "back": "返回公司列表",
+      "create": "新建类型"
     }
   },
   "connectors": {
@@ -16134,7 +16217,11 @@
     "vipLevel": "档位",
     "vipMonthlyCost": "月成本配额",
     "vipQuotas": "VIP 档位配额",
-    "warning": "警告"
+    "warning": "警告",
+    "topUsersLoadFailed": "用户成本排行加载失败",
+    "budgetAlertsLoadFailed": "预算告警加载失败",
+    "vipQuotasLoadFailed": "VIP 配额加载失败",
+    "retry": "重试"
   },
   "aiGeneration": {
     "tabOpenAICompat": "官方直连",

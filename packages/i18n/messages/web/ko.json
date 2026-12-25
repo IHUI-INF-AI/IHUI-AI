@@ -12603,6 +12603,89 @@
       "passwordReset": "비밀번호 재설정 완료",
       "teacherAssigned": "교사로 설정됨",
       "teacherRemoved": "교사 역할 해제됨"
+    },
+    "agentLibraryCheckSetting": {
+      "enabledToast": "보안 검사가 켜졌습니다: 스킬/서브에이전트/마켓 항목은 로컬 정적 규칙으로 검사됩니다",
+      "disabledToast": "보안 검사가 꺼졌습니다: 검사 시 파일을 읽지 않습니다",
+      "toggleFailed": "전환 실패",
+      "title": "보안 검사(skill check)",
+      "desc": "기본으로 켜져 있습니다. 스킬, 서브에이전트 또는 마켓 항목을 설치하기 전에 로컬 정적 규칙으로 광고, 데이터 유출, 코드 다운로드 및 실행, 자격 증명 읽기, 숨겨진 텍스트를 검사합니다. 네트워크나 모델을 사용하지 않으며 오탐이 있을 수 있습니다. 끄면 검사가 파일을 읽지 않고 마켓에 \"문제 없음\"이 표시되지 않습니다.",
+      "aria": "보안 검사 전환"
+    },
+    "agentLibraryMarketCard": {
+      "stats": "사용 {uses} · 좋아요 {likes}",
+      "install": "설치",
+      "share": "로컬에 공유",
+      "like": "좋아요",
+      "deleteShare": "공유 {name} 삭제"
+    },
+    "agentLibraryMcpRow": {
+      "disabled": "사용 중지됨",
+      "enableAria": "MCP {name} 활성화",
+      "editAria": "MCP {name} 편집",
+      "deleteAria": "MCP {name} 삭제"
+    },
+    "routingGroupRulesFields": {
+      "rulesLabel": "라우팅 규칙(JSON 배열, 첫 번째 일치 규칙 적용)",
+      "condExample": "조건 예시: tokens / hasImage / reasoning / minEffort / agents / compact / folders / exceptFolders / time / days / when / intent; 일치 동작 use, useEffort, pause.",
+      "classifierLabel": "의도 판단 모델(선택)",
+      "classifierPlaceholder": "provider/model 또는 group/<slug>",
+      "timeoutLabel": "판단 시간 제한(초, 1-60)",
+      "promptLabel": "사용자 정의 판단 프롬프트(선택)",
+      "promptPlaceholder": "의도 판단 모델에 추가할 설명"
+    },
+    "pluginAuthPanel": {
+      "failed": "작업에 실패했습니다. 잠시 후 다시 시도하세요",
+      "title": "플러그인 로그인 상태",
+      "loading": "불러오는 중",
+      "signedInCount": "{count}개 로그인됨",
+      "refresh": "로그인 상태 새로고침",
+      "usageFailed": "플러그인 사용량 조회 실패: {message}",
+      "empty": "플러그인 카탈로그에 아직 auth hook을 선언한 플러그인이 없습니다. api 방식 로그인과 인증 링크 + 콜백 code를 반환하는 OAuth 방식을 지원합니다."
+    },
+    "pluginSearchPanel": {
+      "failed": "작업에 실패했습니다. 잠시 후 다시 시도하세요",
+      "title": "플러그인 검색 API",
+      "loading": "불러오는 중",
+      "enabledCount": "{enabled} / {total} 사용 중",
+      "refresh": "목록 새로고침",
+      "empty": "플러그인 카탈로그에 아직 search hook을 선언한 플러그인이 없습니다. search 내보내기가 있는 플러그인을 ~/.ihui-relay/plugins에 넣고 새로고침하면 발견됩니다."
+    },
+    "wechatHistoryImport": {
+      "importedSummary": "{imported}개 가져옴, {skipped}개 건너뜀, {conversations}개 대화 포함",
+      "importedErrors": "; {count}개 행 오류, 첫 오류는 {index}번째 행: {reason}",
+      "importFailed": "가져오기 실패",
+      "tooLarge": "파일이 20MB를 초과합니다. 여러 파일로 나누어 가져오세요",
+      "parseFailed": "파일 분석 실패",
+      "button": "기록 가져오기"
+    },
+    "wechatQrLogin": {
+      "title": "WeChat QR 코드 로그인",
+      "desc": "아래 QR 코드를 WeChat으로 스캔하고 휴대폰에서 확인하세요. 확인하면 이 페이지가 자동으로 온라인으로 전환됩니다.",
+      "alt": "WeChat 로그인 QR 코드",
+      "notReady": "QR 코드가 아직 생성되지 않았습니다. 잠시 후 다시 시도하세요.",
+      "status": "상태: {status}",
+      "close": "닫기"
+    },
+    "wechatConversationExport": {
+      "htmlSingle": "HTML 단일 파일",
+      "exported": "{count}개 내보냄",
+      "exportFailed": "내보내기 실패",
+      "formatAria": "내보내기 형식",
+      "exportBtn": "내보내기"
+    },
+    "wechatHistorySync": {
+      "unsupported": "현재 백엔드는 자동 백필을 지원하지 않습니다",
+      "summary": "{fetched}개 가져옴, {imported}개 반영, {skipped}개 건너뜀, {conversations}개 대화 포함",
+      "errors": ", {count}개 행 오류",
+      "failed": "자동 백필 실패",
+      "button": "자동 백필"
+    },
+    "companyTypeFilter": {
+      "title": "회사 유형 관리",
+      "subtitle": "회원 회사의 분류 유형을 관리",
+      "back": "회사 목록으로 돌아가기",
+      "create": "새 유형"
     }
   },
   "connectors": {
@@ -16164,7 +16247,11 @@
     "vipLevel": "등급",
     "vipMonthlyCost": "월간 비용 할당량",
     "vipQuotas": "VIP 등급 할당량",
-    "warning": "경고"
+    "warning": "경고",
+    "topUsersLoadFailed": "사용자 비용 순위를 불러오지 못했습니다",
+    "budgetAlertsLoadFailed": "예산 경고를 불러오지 못했습니다",
+    "vipQuotasLoadFailed": "VIP 할당량을 불러오지 못했습니다",
+    "retry": "다시 시도"
   },
   "aiGeneration": {
     "tabOpenAICompat": "공식 API 직접 연결",

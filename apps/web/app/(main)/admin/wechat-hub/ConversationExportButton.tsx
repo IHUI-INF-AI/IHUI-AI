@@ -11,12 +11,15 @@ import { Download, Loader2 } from 'lucide-react'
 import { Button, NativeSelect } from '@ihui/ui-react'
 import type { WechatExportFormat } from '@ihui/types'
 import { downloadBlob } from '@/lib/download'
+import { useTranslations } from 'next-intl'
 import { wechatHubApi } from './wechat-hub-api'
 
-const FORMATS: Array<{ value: WechatExportFormat; label: string }> = [
+type TFn = (key: string, values?: Record<string, string | number>) => string
+
+const FORMATS: Array<{ value: WechatExportFormat; labelKey?: string; label?: string }> = [
   { value: 'jsonl', label: 'JSONL' },
   { value: 'csv', label: 'CSV' },
-  { value: 'html', label: 'HTML 单文件' },
+  { value: 'html', labelKey: 'htmlSingle' },
   { value: 'markdown', label: 'Markdown' },
   { value: 'xlsx', label: 'Excel' },
   { value: 'chatlab', label: 'ChatLab JSON' },
@@ -49,6 +52,7 @@ export default function ConversationExportButton({
   accountId: string
   conversationId: string | null
 }) {
+  const t = useTranslations('admin.wechatConversationExport') as unknown as TFn
   const [notice, setNotice] = React.useState<string | null>(null)
   const [format, setFormat] = React.useState<WechatExportFormat>('jsonl')
   const exportMutation = useMutation({
@@ -60,11 +64,11 @@ export default function ConversationExportButton({
       }),
     onSuccess: (result) => {
       downloadExport(result.filename, result.content, result.mimeType, result.encoding)
-      setNotice(`已导出 ${result.count} 条`)
+      setNotice(t('exported', { count: result.count }))
       setTimeout(() => setNotice(null), 4_000)
     },
     onError: (error) => {
-      setNotice(toFriendlyOr(error, '导出失败'))
+      setNotice(toFriendlyOr(error, t('exportFailed')))
       setTimeout(() => setNotice(null), 4_000)
     },
   })
@@ -74,12 +78,12 @@ export default function ConversationExportButton({
       <NativeSelect
         value={format}
         onChange={(event) => setFormat(event.target.value as WechatExportFormat)}
-        aria-label="导出格式"
+        aria-label={t('formatAria')}
         className="font-[weight:inherit] h-8 rounded-md border border-line-container bg-transparent px-2 text-label outline-none focus:border-line-focus"
       >
         {FORMATS.map((item) => (
           <option key={item.value} value={item.value}>
-            {item.label}
+            {item.labelKey ? t(item.labelKey) : item.label}
           </option>
         ))}
       </NativeSelect>
@@ -94,7 +98,7 @@ export default function ConversationExportButton({
         ) : (
           <Download className="mr-1 h-3.5 w-3.5" />
         )}
-        导出
+        {t('exportBtn')}
       </Button>
       {notice ? (
         <span className="font-[weight:inherit] text-label text-muted-foreground">{notice}</span>
