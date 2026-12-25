@@ -6,6 +6,7 @@ import { and, gte, lte, sql } from 'drizzle-orm'
 import { db } from './index.js'
 import { funnelEvents } from '@ihui/database'
 import { FUNNEL_STAGES, resolveFunnelStage, type FunnelStage } from '@ihui/shared'
+import { notInternalUserSql } from '../services/external-business-scope.js'
 
 /** 写一条漏斗事件。stage 认不出时返回 null 且不入库——归错层会让漏斗数据说谎，宁可丢也不要错。 */
 interface RecordFunnelEventInput {
@@ -72,7 +73,13 @@ export async function getFunnelSummary(params: { from: Date; to: Date }): Promis
       amountCents: sql<number>`coalesce(sum(${funnelEvents.amountCents})::int, 0)`,
     })
     .from(funnelEvents)
-    .where(and(gte(funnelEvents.createdAt, params.from), lte(funnelEvents.createdAt, params.to)))
+    .where(
+      and(
+        gte(funnelEvents.createdAt, params.from),
+        lte(funnelEvents.createdAt, params.to),
+        notInternalUserSql(funnelEvents.userId),
+      ),
+    )
     .groupBy(funnelEvents.stage)
 
   const byStage = new Map<string, { events: number; amountCents: number }>()
@@ -138,6 +145,7 @@ export async function getFunnelDaily(params: {
         sql`${funnelEvents.stage} = ${params.stage}`,
         gte(funnelEvents.createdAt, params.from),
         lte(funnelEvents.createdAt, params.to),
+        notInternalUserSql(funnelEvents.userId),
       ),
     )
     .groupBy(sql`to_char(${funnelEvents.createdAt} at time zone 'Asia/Shanghai', 'YYYY-MM-DD')`)
