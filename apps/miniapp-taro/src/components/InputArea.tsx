@@ -2,37 +2,61 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useI18n } from '@/i18n';
+import { useI18n } from '@/i18n'
 
-import { View, Text, Textarea, ScrollView, Image, Video } from '@tarojs/components';
+import { View, Text, Textarea, ScrollView, Image, Video } from '@tarojs/components'
 
-import Taro from '@tarojs/taro';
+import Taro from '@tarojs/taro'
 
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect } from 'react'
 
-import { useUiField } from '@/lib/ui-field-registry';
+import { useUiField } from '@/lib/ui-field-registry'
 
-import type { CSSProperties, ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react'
 
-import voiceRecorder from '@/utils/voice-recorder';
+import voiceRecorder from '@/utils/voice-recorder'
 
-import { cn, rnRadiusFor, taroGeometry, taroType } from '@ihui/design-tokens';
+import { cn, rnRadiusFor, taroGeometry, taroType } from '@ihui/design-tokens'
 
 // 放大钮内缩 / 语音钮间距 —— 唯一源在 @ihui/shared/ui/input-area-spec(与 RN 端同档);
 // 本文件只做 rpx 换算。两侧的同族裸 6 必须同枚提交进 spec,漏一侧就是台账 +1(上一轮的 23→24)。
-import { INPUT_AREA_FANGDA_TOP_PX, INPUT_AREA_VOICE_BTN_GAP_PX, INPUT_AREA_DOC_NAME_STRIP_PX, INPUT_AREA_EXPAND_BTN_BOX_PX, INPUT_AREA_AI_HOME_OVERLAY_TOP_PX, INPUT_AREA_AI_HOME_OVERLAY_BOTTOM_WITH_PANEL_PX, INPUT_AREA_AI_HOME_SEND_ICON_MARGIN_PX, INPUT_AREA_AI_HOME_INPUT_MAX_HEIGHT_PX, INPUT_AREA_INPUT_MAX_HEIGHT_PX, INPUT_AREA_INPUT_MIN_HEIGHT_PX, INPUT_AREA_AI_HOME_INLINE_GAP_PX, INPUT_AREA_AI_HOME_EMOJI_PANEL_H_PX, INPUT_AREA_AI_HOME_EMOJI_CELL_PX, INPUT_AREA_AI_HOME_VOICE_BTN_W_PX, INPUT_AREA_ATTACHMENT_BADGE_FONT_PX, INPUT_AREA_ATTACHMENT_BADGE_LINE_PX, INPUT_AREA_VIDEO_THUMB_W_PX, INPUT_AREA_VIDEO_THUMB_H_PX, INPUT_AREA_GLYPH_MD_PX, INPUT_AREA_CONTROL_GLYPH_PX, INPUT_AREA_AI_HOME_EXPAND_GLYPH_PX, INPUT_AREA_THUMB_GLYPH_PX, INPUT_AREA_ATTACHMENT_CLOSE_GLYPH_PX } from '@ihui/shared/ui/input-area-spec';
+import {
+  INPUT_AREA_FANGDA_TOP_PX,
+  INPUT_AREA_VOICE_BTN_GAP_PX,
+  INPUT_AREA_DOC_NAME_STRIP_PX,
+  INPUT_AREA_EXPAND_BTN_BOX_PX,
+  INPUT_AREA_AI_HOME_OVERLAY_TOP_PX,
+  INPUT_AREA_AI_HOME_OVERLAY_BOTTOM_WITH_PANEL_PX,
+  INPUT_AREA_AI_HOME_SEND_ICON_MARGIN_PX,
+  INPUT_AREA_AI_HOME_INPUT_MAX_HEIGHT_PX,
+  INPUT_AREA_INPUT_MAX_HEIGHT_PX,
+  INPUT_AREA_INPUT_MIN_HEIGHT_PX,
+  INPUT_AREA_AI_HOME_INLINE_GAP_PX,
+  INPUT_AREA_AI_HOME_EMOJI_PANEL_H_PX,
+  INPUT_AREA_AI_HOME_EMOJI_CELL_PX,
+  INPUT_AREA_AI_HOME_VOICE_BTN_W_PX,
+  INPUT_AREA_ATTACHMENT_BADGE_FONT_PX,
+  INPUT_AREA_ATTACHMENT_BADGE_LINE_PX,
+  INPUT_AREA_VIDEO_THUMB_W_PX,
+  INPUT_AREA_VIDEO_THUMB_H_PX,
+  INPUT_AREA_GLYPH_MD_PX,
+  INPUT_AREA_CONTROL_GLYPH_PX,
+  INPUT_AREA_AI_HOME_EXPAND_GLYPH_PX,
+  INPUT_AREA_THUMB_GLYPH_PX,
+  INPUT_AREA_ATTACHMENT_CLOSE_GLYPH_PX,
+} from '@ihui/shared/ui/input-area-spec'
 
 // O81 票⑤(2026-09-26):本组件原先把 9 个 UI 图标位指向 aizhs.top 的 CDN 位图。
 // 位图不能随主题反色、不跟字号缩放、描边粗细与 RN 端不一致,且违反 AGENTS §4
 // 「UI 图标一律用矢量图标库」,故按"矢量优先"逐个换成与 RN 端**同一个 lucide 字形**
 // (`<LineIcon name="…">`,CSS mask 渲染 ⇒ 随 token 换色)。字形名对照见交付报告。
-import LineIcon from '@/components/LineIcon';
+import LineIcon from '@/components/LineIcon'
 
-import { rpx, toUnit } from '@/utils/rpx';
+import { rpx, toUnit } from '@/utils/rpx'
 
 // 聚焦态描边:ai-home 的描边画在外层 .search-box-bor 容器上 ⇒ hook 文档的 WRAP 形态②
 // (handlers 留 Textarea,focusStyle 铺容器);取色只有 use-field-focus 那一处。
-import { useFieldFocus } from '@/hooks/use-field-focus';
+import { useFieldFocus } from '@/hooks/use-field-focus'
 
 /**
  * 几何档 → 本平台数值的唯一换算点(形状同 `components/IntelligentAssistant.tsx`):
@@ -107,12 +131,8 @@ interface InputAreaProps {
   voiceTranscribing?: boolean
   /** 录音时长(秒,showVoiceMic=true 时生效)(RN voiceDuration) */
   voiceDuration?: number
-  /** D43 语音笔记入口节点(渲染在「+」与发送钮之间;不传不渲染)(RN voiceNoteNode) */
-  voiceNoteNode?: ReactNode
   /** 透明底模式(停靠区容器让位,去 surface.card 底色与顶描边)(RN transparentBackground) */
   transparentBackground?: boolean
-  /** 打断并发送(流式态且草稿非空时显示发送钮)(RN onInterruptAndSend) */
-  onInterruptAndSend?: () => void
   /** 录音态提示后缀(缺省「松开结束」)(RN voiceRecordingLabel) */
   voiceRecordingLabel?: string
   /** 实时语音对话模式激活态(短按切换模式的视觉回执)(RN micActive) */
