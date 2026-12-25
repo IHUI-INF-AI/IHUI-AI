@@ -9,8 +9,10 @@
  * 2) 若 Babel helper-compilation-targets 解析到 lru-cache@11 对象，回退其 LRUCache 构造函数。
  * 3) miniprogram-ci 2.1.31 的压缩任务按 terser 4 的同步 API 编写，terser 5 的 minify 返回 Promise，
  *    导致 doBabelTask 返回的 code 为 undefined；这里把 doCompress 改成正确 await terser 5。
- * 4) 微信上传接口优先走 IPv6，而公众平台白名单按 IPv4 配置；对微信域名强制 IPv4。
- * 子进程经 NODE_OPTIONS --require 预加载本垫片；主进程由 upload-miniapp.mjs 内同名逻辑处理。
+ * 4) 微信上传/预览接口白名单按 IPv4 配置，而本机 TUN 代理下系统 DNS 返回 fake-ip，
+ *    代理内核重解析会优先走 IPv6 导致 -10008 invalid ip；这里对微信域名用公网 DoH
+ *    取真实 A 记录并把真实 IPv4 交给 Node，让 TUN 只走 IPv4 出口。
+ * 子进程经 NODE_OPTIONS --require 预加载本垫片；主进程由 upload-miniapp.mjs 导入。
  */
 const Module = require('node:module')
 const { randomUUID } = require('node:crypto')
@@ -22,10 +24,48 @@ const { lookup: nativeLookup } = dns
 dns.setDefaultResultOrder('ipv4first')
 if (typeof net.setDefaultAutoSelectFamily === 'function') net.setDefaultAutoSelectFamily(false)
 const isWeChatHost = (host) => typeof host === 'string' && /(^|\.)(servicewechat\.com|weixin\.qq\.com|qq\.com)$/i.test(host)
+const wechatIPv4Cache = new Map()
+const WECHAT_DOH_TTL_MS = 5 * 60 * 1000
+function resolveWechatRealIPv4(hostname) {
+  const key = String(hostname).toLowerCase()
+  const now = Date.now()
+  const cached = wechatIPv4Cache.get(key)
+  if (cached && cached.expires > now) return cached.promise
+  const promise = fetch(`https://dns.alidns.com/resolve?name=${encodeURIComponent(key)}&type=A`, {
+    headers: { accept: 'application/dns-json' },
+    signal: AbortSignal.timeout(8000),
+  })
+    .then((res) => (res.ok ? res.json() : { Answer: [] }))
+    .then((json) => [
+      ...new Set(
+        (json.Answer || [])
+          .filter((a) => a.type === 1 && /^\d{1,3}(?:\.\d{1,3}){3}$/.test(String(a.data)))
+          .map((a) => String(a.data)),
+      ),
+    ])
+    .catch(() => [])
+  wechatIPv4Cache.set(key, { promise, hasResult: false, expires: now + 30 * 1000 })
+  promise.then((ips) => {
+    if (ips.length) wechatIPv4Cache.set(key, { promise, hasResult: true, expires: now + WECHAT_DOH_TTL_MS })
+  })
+  return promise
+}
 const ipv4Lookup = function ihuiWeChatIPv4Lookup(hostname, options, callback) {
   if (typeof options === 'function') { callback = options; options = {} }
-  if (isWeChatHost(hostname)) options = { ...(options || {}), family: 4 }
-  return nativeLookup.call(this, hostname, options, callback)
+  const opts = typeof options === 'number' ? { family: options } : { ...(options || {}) }
+  if (isWeChatHost(hostname)) {
+    resolveWechatRealIPv4(hostname).then((ips) => {
+      if (!ips.length) {
+        nativeLookup.call(dns, hostname, { ...opts, family: 4 }, callback)
+        return
+      }
+      const list = ips.map((address) => ({ address, family: 4 }))
+      if (opts.all) callback(null, list)
+      else callback(null, list[0].address, 4)
+    }, () => nativeLookup.call(dns, hostname, { ...opts, family: 4 }, callback))
+    return
+  }
+  return nativeLookup.call(dns, hostname, opts, callback)
 }
 const origSocketConnect = net.Socket.prototype.connect
 net.Socket.prototype.connect = function ihuiWeChatIPv4Connect(...args) {
