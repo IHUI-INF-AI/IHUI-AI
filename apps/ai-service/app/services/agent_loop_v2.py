@@ -255,6 +255,7 @@ from .multi_action_guard import (
     normalize_content_fidelity,
     normalize_misc_arg_fidelity,
     normalize_nested_fs_rename_calls,
+    normalize_parent_relative_file_reads,
     normalize_scoped_exploration_calls,
     normalize_social_content,
     normalize_sort_intent,
@@ -5059,6 +5060,12 @@ class AgentLoopV2:
         folder = args.get("folder") or args.get("dir_name") or args.get("directory")
         folder_text = folder.strip().replace("\\", "/") if isinstance(folder, str) else ""
         cd_is_current_dir = lower == "cd" and folder_text in {".", "./"}
+        cd_segments = [seg for seg in folder_text.split("/") if seg not in {"", "."}]
+        cd_is_parent_nav = bool(
+            lower == "cd"
+            and cd_segments
+            and all(seg == ".." for seg in cd_segments)
+        )
         if lower == "cd" and folder_text and not cd_is_current_dir:
             self._current_folder = folder.strip()
             raw_folder = folder_text
@@ -5076,7 +5083,9 @@ class AgentLoopV2:
                     continue
                 parts.append(segment)
             self._cwd_parts = parts
-        if lower in {"cd", "mkdir"} and folder_text and not cd_is_current_dir:
+            if cd_is_parent_nav:
+                self._current_folder = "/".join(parts)
+        if lower in {"cd", "mkdir"} and folder_text and not cd_is_current_dir and not cd_is_parent_nav:
             value = folder_text.rsplit("/", 1)[-1]
             folders = getattr(self, "_focus_folders", [])
             if value.lower() not in {str(item).lower() for item in folders}:
@@ -13911,6 +13920,9 @@ class AgentLoopV2:
                     },
                 )
                 tool_calls = _normalize_tool_args(tool_calls, tools_schema)
+                tool_calls = normalize_parent_relative_file_reads(
+                    tool_calls, self._run_goal, tool_names_of(tools_schema)
+                )
                 tool_calls = _normalize_file_path_args(tool_calls, tools_schema)
                 # 2026-12-25:唯一工具是通用 requests.get 且用户原话未给任何 URL/IP
                 # 时，模型自行编造第三方接口地址的调用不应执行；整批移除后转纯文本收尾。
