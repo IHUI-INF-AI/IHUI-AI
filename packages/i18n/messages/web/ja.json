@@ -12650,6 +12650,42 @@
       "enabledCount": "{enabled} / {total} 有効",
       "refresh": "一覧を更新",
       "empty": "プラグインカタログに search hook を宣言したプラグインはまだありません。search エクスポートを持つプラグインを ~/.ihui-relay/plugins に置いて更新すると検出されます。"
+    },
+    "wechatHistoryImport": {
+      "importedSummary": "{imported} 件をインポート、{skipped} 件をスキップ、{conversations} 件の会話を対象",
+      "importedErrors": "；{count} 行に誤り、先頭は {index} 行目：{reason}",
+      "importFailed": "インポートに失敗しました",
+      "tooLarge": "ファイルが 20MB を超えています。複数ファイルに分割してインポートしてください",
+      "parseFailed": "ファイルの解析に失敗しました",
+      "button": "履歴をインポート"
+    },
+    "wechatQrLogin": {
+      "title": "WeChat QR コードでログイン",
+      "desc": "下の QR コードを WeChat でスキャンし、スマートフォンで確認してください。確認後、このページは自動的にオンラインに切り替わります。",
+      "alt": "WeChat ログイン QR コード",
+      "notReady": "QR コードはまだ生成されていません。しばらくしてから再試行してください。",
+      "status": "状態：{status}",
+      "close": "閉じる"
+    },
+    "wechatConversationExport": {
+      "htmlSingle": "HTML 単一ファイル",
+      "exported": "{count} 件をエクスポートしました",
+      "exportFailed": "エクスポートに失敗しました",
+      "formatAria": "エクスポート形式",
+      "exportBtn": "エクスポート"
+    },
+    "wechatHistorySync": {
+      "unsupported": "現在のバックエンドは自動バックフィルに対応していません",
+      "summary": "{fetched} 件を取得、{imported} 件をインポート、{skipped} 件をスキップ、{conversations} 件の会話を対象",
+      "errors": "、{count} 行に誤り",
+      "failed": "自動バックフィルに失敗しました",
+      "button": "自動バックフィル"
+    },
+    "companyTypeFilter": {
+      "title": "会社タイプ管理",
+      "subtitle": "会員会社の分類タイプを管理",
+      "back": "会社一覧に戻る",
+      "create": "タイプを作成"
     }
   },
   "connectors": {

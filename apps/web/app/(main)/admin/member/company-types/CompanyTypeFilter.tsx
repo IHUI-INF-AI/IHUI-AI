@@ -4,29 +4,33 @@
 
 'use client'
 
+import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { Plus, ChevronLeft } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
+
+type TFn = (key: string, values?: Record<string, string | number>) => string
 
 interface Props {
   onCreate: () => void
 }
 
 export function CompanyTypeFilter({ onCreate }: Props) {
+  const t = useTranslations('admin.companyTypeFilter') as unknown as TFn
   return (
     <>
-      <AdminPageHeading title="公司类型管理" subtitle="管理会员公司的分类类型" />
+      <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
       <div className="flex flex-wrap items-center gap-2">
         <Button asChild variant="ghost" size="sm">
           <Link href="/admin/member/companies">
             <ChevronLeft className="h-4 w-4" />
-            返回公司列表
+            {t('back')}
           </Link>
         </Button>
         <Button onClick={onCreate} size="sm" className="ml-auto">
           <Plus className="h-4 w-4" />
-          新建类型
+          {t('create')}
         </Button>
       </div>
     </>

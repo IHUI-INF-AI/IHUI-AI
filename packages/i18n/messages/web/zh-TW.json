@@ -12620,6 +12620,42 @@
       "enabledCount": "{enabled} / {total} 已啟用",
       "refresh": "重新整理列表",
       "empty": "外掛目錄裡還沒有宣告 search hook 的外掛。把帶 search 匯出的外掛放進 ~/.ihui-relay/plugins 後重新整理即可發現。"
+    },
+    "wechatHistoryImport": {
+      "importedSummary": "匯入 {imported} 筆，略過 {skipped} 筆，涵蓋 {conversations} 個對話",
+      "importedErrors": "；{count} 行有誤，首筆為第 {index} 行：{reason}",
+      "importFailed": "匯入失敗",
+      "tooLarge": "檔案超過 20MB，請拆成多個檔案匯入",
+      "parseFailed": "檔案解析失敗",
+      "button": "匯入歷史"
+    },
+    "wechatQrLogin": {
+      "title": "微信掃碼登入",
+      "desc": "用微信掃描下方二維碼並在手機上確認，確認後本頁會自動切換為在線。",
+      "alt": "微信登入二維碼",
+      "notReady": "二維碼尚未產生，請稍後重試。",
+      "status": "狀態：{status}",
+      "close": "關閉"
+    },
+    "wechatConversationExport": {
+      "htmlSingle": "HTML 單一檔案",
+      "exported": "已匯出 {count} 筆",
+      "exportFailed": "匯出失敗",
+      "formatAria": "匯出格式",
+      "exportBtn": "匯出"
+    },
+    "wechatHistorySync": {
+      "unsupported": "目前後端不支援自動回填",
+      "summary": "拉取 {fetched} 筆，匯入 {imported} 筆，略過 {skipped} 筆，涵蓋 {conversations} 個對話",
+      "errors": "，{count} 行有誤",
+      "failed": "自動回填失敗",
+      "button": "自動回填"
+    },
+    "companyTypeFilter": {
+      "title": "公司類型管理",
+      "subtitle": "管理會員公司的分類類型",
+      "back": "返回公司列表",
+      "create": "新建類型"
     }
   },
   "connectors": {

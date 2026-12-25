@@ -15,12 +15,16 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Loader2, Upload } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import type { WechatImportMessageRow } from '@ihui/types'
+import { useTranslations } from 'next-intl'
 import { wechatHubApi } from './wechat-hub-api'
 import { parseHistoryRows } from './history-import-format'
 
 const MAX_FILE_BYTES = 20 * 1024 * 1024
 
+type TFn = (key: string, values?: Record<string, string | number>) => string
+
 export default function HistoryImportButton({ accountId }: { accountId: string }) {
+  const t = useTranslations('admin.wechatHistoryImport') as unknown as TFn
   const inputRef = React.useRef<HTMLInputElement>(null)
   const queryClient = useQueryClient()
   const [notice, setNotice] = React.useState<string | null>(null)
@@ -30,9 +34,17 @@ export default function HistoryImportButton({ accountId }: { accountId: string }
     onSuccess: async (result) => {
       const firstError = result.errors[0]
       setNotice(
-        `导入 ${result.imported} 条，跳过 ${result.skipped} 条，覆盖 ${result.conversations} 个会话${
+        `${t('importedSummary', {
+          imported: result.imported,
+          skipped: result.skipped,
+          conversations: result.conversations,
+        })}${
           firstError
-            ? `；${result.errors.length} 行有误，首条第 ${firstError.index + 1} 行：${firstError.reason}`
+            ? t('importedErrors', {
+                count: result.errors.length,
+                index: firstError.index + 1,
+                reason: firstError.reason,
+              })
             : ''
         }`,
       )
@@ -43,20 +55,20 @@ export default function HistoryImportButton({ accountId }: { accountId: string }
       setTimeout(() => setNotice(null), 8_000)
     },
     onError: (error) => {
-      setNotice(toFriendlyOr(error, '导入失败'))
+      setNotice(toFriendlyOr(error, t('importFailed')))
       setTimeout(() => setNotice(null), 8_000)
     },
   })
 
   async function onFile(file: File): Promise<void> {
     if (file.size > MAX_FILE_BYTES) {
-      setNotice('文件超过 20MB，请拆成多个文件导入')
+      setNotice(t('tooLarge'))
       return
     }
     try {
       importMutation.mutate(parseHistoryRows(await file.text()))
     } catch (error) {
-      setNotice(toFriendlyOr(error, '文件解析失败'))
+      setNotice(toFriendlyOr(error, t('parseFailed')))
     }
   }
 
@@ -84,7 +96,7 @@ export default function HistoryImportButton({ accountId }: { accountId: string }
         ) : (
           <Upload className="mr-1 h-3.5 w-3.5" />
         )}
-        导入历史
+        {t('button')}
       </Button>
       {notice ? (
         <span className="font-[weight:inherit] text-label text-muted-foreground">{notice}</span>
