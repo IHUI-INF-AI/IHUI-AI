@@ -771,6 +771,44 @@ def _excel_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 "color": color,
             }
 
+        def excel_error_bars_info(series: Any) -> dict[str, Any] | None:
+            error_bars = getattr(series, "errBars", None)
+            if error_bars is None:
+                return None
+            value_type_map = {
+                "fixedVal": "fixed",
+                "percentage": "percentage",
+                "stdDev": "standard_deviation",
+                "stdErr": "standard_error",
+                "cust": "custom",
+            }
+            raw_value_type = _as_text(getattr(error_bars, "errValType", "") or "")
+            raw_val = getattr(error_bars, "val", None)
+            if raw_val is not None and not isinstance(raw_val, bool):
+                try:
+                    numeric_val = float(raw_val)
+                    raw_val = int(numeric_val) if numeric_val.is_integer() else round(numeric_val, 4)
+                except (TypeError, ValueError, OverflowError):
+                    raw_val = None
+            raw_direction = _as_text(getattr(error_bars, "errBarType", "both") or "both").lower()
+            raw_axis = _as_text(getattr(error_bars, "errDir", "") or "").lower()
+            color = ""
+            try:
+                sp_pr = getattr(error_bars, "spPr", None)
+                line_props = getattr(sp_pr, "line", None) if sp_pr is not None else None
+                solid_fill = getattr(line_props, "solidFill", None) if line_props is not None else None
+                color = excel_color_hex(solid_fill)
+            except Exception:  # noqa: BLE001
+                color = ""
+            return {
+                "type": value_type_map.get(raw_value_type, raw_value_type.lower()),
+                "value": raw_val,
+                "direction": raw_direction if raw_direction in {"both", "plus", "minus"} else "both",
+                "axis": raw_axis if raw_axis in {"x", "y"} else "",
+                "no_end_cap": bool(getattr(error_bars, "noEndCap", False)),
+                "color": color,
+            }
+
         def excel_chart_series_info(chart: Any) -> list[dict[str, Any]]:
             chart_type_name = excel_chart_type_name(chart)
             is_line_chart = chart_type_name == "line"
@@ -864,6 +902,9 @@ def _excel_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 trendline_info = excel_trendline_info(series)
                 if trendline_info is not None:
                     item["trendline"] = trendline_info
+                error_bars_info = excel_error_bars_info(series)
+                if error_bars_info is not None:
+                    item["error_bars"] = error_bars_info
                 series_out.append(item)
             return series_out
 
@@ -2110,6 +2151,7 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
     chart_secondary_axis_updated = 0
     pivot_tables_created = 0
     chart_trendlines_updated = 0
+    chart_error_bars_updated = 0
     images_added = 0
     for op_index, raw_op in enumerate(raw_operations):
         if not isinstance(raw_op, dict):
@@ -4965,6 +5007,185 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 axis.majorUnit = new_unit
             if "gridlines" in raw_op:
                 axis.majorGridlines = ChartLines() if raw_op.get("gridlines") else None
+        elif op == "set_chart_error_bars":
+            from openpyxl.chart.error_bar import ErrorBars
+            from openpyxl.chart.shapes import GraphicalProperties
+            from openpyxl.drawing.line import LineProperties
+
+            ws, chart, chart_index, err = resolve_sheet_chart(raw_op, op_index)
+            if err:
+                return err
+            chart_type_name = _excel_chart_type_name(chart)
+            if chart_type_name not in {"column", "bar", "line", "area"}:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 {chart_type_name} 图表不支持设置误差线（仅柱状/条形/折线/面积图）",
+                    operation=op_index,
+                )
+            allowed_keys = {
+                "op",
+                "sheet",
+                "index",
+                "series",
+                "enabled",
+                "error_type",
+                "value",
+                "direction",
+                "no_end_cap",
+                "color",
+            }
+            unknown_keys = set(raw_op) - allowed_keys
+            if unknown_keys:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 含未知字段: {sorted(unknown_keys)}",
+                    operation=op_index,
+                )
+            raw_series_index = raw_op.get("series")
+            if isinstance(raw_series_index, bool) or not isinstance(raw_series_index, int):
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 series 必须是整数",
+                    operation=op_index,
+                )
+            subcharts = list(getattr(chart, "_charts", None) or [chart])
+            if chart not in subcharts:
+                subcharts = [chart] + subcharts
+            all_series = [
+                series_item
+                for subchart in subcharts
+                for series_item in list(getattr(subchart, "ser", []) or [])
+            ]
+            if raw_series_index < 0 or raw_series_index >= len(all_series):
+                return _error(
+                    tool,
+                    "INDEX_OUT_OF_RANGE",
+                    f"operations[{op_index}] 系列索引 {raw_series_index} 超出范围（当前共 {len(all_series)} 个系列）",
+                    operation=op_index,
+                )
+            target_series = all_series[raw_series_index]
+            enabled = raw_op.get("enabled", True)
+            if not isinstance(enabled, bool):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 enabled 必须是布尔值", operation=op_index
+                )
+            if not enabled:
+                target_series.errBars = None
+                chart_error_bars_updated += 1
+            else:
+                error_type_map = {
+                    "fixed": "fixedVal",
+                    "fixed_value": "fixedVal",
+                    "percentage": "percentage",
+                    "percent": "percentage",
+                    "standard_deviation": "stdDev",
+                    "std_dev": "stdDev",
+                    "stdev": "stdDev",
+                    "standard_error": "stdErr",
+                    "std_err": "stdErr",
+                    "stderr": "stdErr",
+                }
+                raw_error_type = _as_text(raw_op.get("error_type") or "standard_error").strip().lower()
+                if raw_error_type not in error_type_map:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 error_type 仅支持 fixed/percentage/standard_deviation/standard_error",
+                        operation=op_index,
+                    )
+                error_value_type = error_type_map[raw_error_type]
+                raw_value = raw_op.get("value")
+                error_value: float | None = None
+                if error_value_type in {"fixedVal", "percentage", "stdDev"}:
+                    if raw_value is None:
+                        if error_value_type in {"fixedVal", "percentage"}:
+                            return _error(
+                                tool,
+                                "INVALID_INPUT",
+                                f"operations[{op_index}] 的 {raw_error_type} 误差线需要提供 value",
+                                operation=op_index,
+                            )
+                        error_value = 1.0
+                    else:
+                        if isinstance(raw_value, bool) or not isinstance(raw_value, (int, float)):
+                            return _error(
+                                tool,
+                                "INVALID_INPUT",
+                                f"operations[{op_index}] 的 value 必须是数字",
+                                operation=op_index,
+                            )
+                        error_value = float(raw_value)
+                        if not math.isfinite(error_value):
+                            return _error(
+                                tool, "INVALID_INPUT", f"operations[{op_index}] 的 value 必须是有效数字", operation=op_index
+                            )
+                        if error_value_type == "fixedVal" and (error_value < 0 or error_value > 1e9):
+                            return _error(
+                                tool,
+                                "INVALID_INPUT",
+                                f"operations[{op_index}] 固定值误差线的 value 需在 0-1000000000 之间",
+                                operation=op_index,
+                            )
+                        if error_value_type == "percentage" and (error_value < 0 or error_value > 100):
+                            return _error(
+                                tool,
+                                "INVALID_INPUT",
+                                f"operations[{op_index}] 百分比误差线的 value 需在 0-100 之间",
+                                operation=op_index,
+                            )
+                        if error_value_type == "stdDev" and (error_value <= 0 or error_value > 100):
+                            return _error(
+                                tool,
+                                "INVALID_INPUT",
+                                f"operations[{op_index}] 标准差倍数 value 需大于 0 且不超过 100",
+                                operation=op_index,
+                            )
+                elif raw_value is not None:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 标准误差不支持设置 value",
+                        operation=op_index,
+                    )
+                raw_direction = _as_text(raw_op.get("direction") or "both").strip().lower()
+                if raw_direction not in {"both", "plus", "minus"}:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 direction 仅支持 both/plus/minus",
+                        operation=op_index,
+                    )
+                no_end_cap = raw_op.get("no_end_cap")
+                if no_end_cap is not None and not isinstance(no_end_cap, bool):
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 no_end_cap 必须是布尔值",
+                        operation=op_index,
+                    )
+                error_bar_color: str | None = None
+                if raw_op.get("color") is not None:
+                    raw_color = _as_text(raw_op.get("color")).strip()
+                    if raw_color.lower() not in {"", "none"}:
+                        color_value, err = parse_hex_color(raw_color, "color", op_index)
+                        if err:
+                            return err
+                        error_bar_color = color_value
+                error_bars = ErrorBars(
+                    errDir="x" if chart_type_name == "bar" else "y",
+                    errBarType=raw_direction,
+                    errValType=error_value_type,
+                    noEndCap=no_end_cap,
+                    val=error_value,
+                )
+                if error_bar_color is not None:
+                    error_bars.spPr = GraphicalProperties()
+                    error_bars.spPr.line = LineProperties(solidFill=error_bar_color)
+                target_series.errBars = error_bars
+                chart_error_bars_updated += 1
         elif op == "set_chart_trendline":
             from openpyxl.chart.shapes import GraphicalProperties
             from openpyxl.chart.trendline import Trendline
@@ -6729,6 +6950,7 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         chart_secondary_axis_updated=chart_secondary_axis_updated,
         pivot_tables_created=pivot_tables_created,
         chart_trendlines_updated=chart_trendlines_updated,
+        chart_error_bars_updated=chart_error_bars_updated,
         images_added=images_added,
         sheet_count=len(wb.sheetnames),
         sheet_names=list(wb.sheetnames),
@@ -17796,7 +18018,7 @@ def _excel_edit_tool() -> MCPTool:
             "set_hyperlink（cell 或 range 设超链接，url 为空清除）、set_visibility（rows/cols 隐藏或取消隐藏）、"
             "add_chart（原生柱状/条形/折线/饼图/面积图/雷达图/圆环图：chart_type 支持 column/bar/line/pie/area/radar/doughnut，range 自动推断首行表头首列分类，或用 data_range+categories_range 指定）、"
             "delete_chart（按 0 起 index 删除本表图表）、add_chart_series（给柱状/条形/折线/面积/雷达图按 index 追加数据系列：name 系列名可选，缺省自动命名；values_range 为单行或单列数据范围，支持 D2:D5 或 数据!D2:D5（可带 $ 绝对引用），数据点数需与现有系列一致；饼图不支持追加）、delete_chart_series（按 index 与从 0 起 series 序号删除数据系列，至少保留一个系列）、set_chart_title（按 index 改/清标题）、set_chart_legend（按 index 显示或隐藏图例，可设 bottom/top/left/right/corner）、"
-            "set_chart_position（按 index 移动/缩放图表：anchor 单元格、width/height 厘米 2-60）、set_chart_axis_titles（按 index 设或清 x_title/y_title）、set_chart_data_labels（按 index 开关 show，可设 show_value/show_series_name/show_category_name/show_percent/show_legend_key 与 position）、set_chart_series_color（按 index 与 series 0 起序号设置系列颜色，柱/条/饼设置填充色，折线设置线条色，color 为 6 位十六进制，none 或空字符串清除）、set_chart_trendline（按 index 与 series 0 起序号设置或清除趋势线：enabled 默认 true 传 false 清除；trendline_type 支持 linear/polynomial/moving_average/exponential/logarithmic/power 默认 linear；多项式可设 order 2-6 默认 2，移动平均可设 period 2-255 默认 2；可设 forward/backward 0-1000、intercept、display_equation、display_r_squared、color 6 位十六进制或 none；仅柱状/条形/折线/面积图支持，excel_read 的 series 在已设置时返回 trendline 对象）、set_chart_point_color（按 index、series 与 point 0 起序号设置单个数据点颜色，仅柱/条/饼图，color 为 6 位十六进制，none 或空字符串清除）、set_chart_value_axis（按 index 设置数值轴刻度：min/max 最小最大值、major_unit 主要刻度单位、gridlines 是否显示主要网格线，数值传 auto/null 恢复自动）、set_chart_secondary_axis（按 index 为柱状/条形/折线/面积图设置次坐标轴：series 为放到次坐标轴的数据系列序号数组（从 0 起，按 excel_read 的 series 顺序），至少保留一个主坐标轴系列；传空数组清除次坐标轴；每次调整都会先合并再重新分配）、set_chart_number_format（按 index 设置数值轴刻度格式 axis_format 与数据标签数字格式 data_labels_format，格式代码如 0.0%、#,##0.00，传空字符串或 general 恢复常规）、"
+            "set_chart_position（按 index 移动/缩放图表：anchor 单元格、width/height 厘米 2-60）、set_chart_axis_titles（按 index 设或清 x_title/y_title）、set_chart_data_labels（按 index 开关 show，可设 show_value/show_series_name/show_category_name/show_percent/show_legend_key 与 position）、set_chart_series_color（按 index 与 series 0 起序号设置系列颜色，柱/条/饼设置填充色，折线设置线条色，color 为 6 位十六进制，none 或空字符串清除）、set_chart_trendline（按 index 与 series 0 起序号设置或清除趋势线：enabled 默认 true 传 false 清除；trendline_type 支持 linear/polynomial/moving_average/exponential/logarithmic/power 默认 linear；多项式可设 order 2-6 默认 2，移动平均可设 period 2-255 默认 2；可设 forward/backward 0-1000、intercept、display_equation、display_r_squared、color 6 位十六进制或 none；仅柱状/条形/折线/面积图支持，excel_read 的 series 在已设置时返回 trendline 对象）、set_chart_point_color（按 index、series 与 point 0 起序号设置单个数据点颜色，仅柱/条/饼图，color 为 6 位十六进制，none 或空字符串清除）、set_chart_value_axis（按 index 设置数值轴刻度：min/max 最小最大值、major_unit 主要刻度单位、gridlines 是否显示主要网格线，数值传 auto/null 恢复自动）、set_chart_error_bars（按 index 与 series 0 起序号设置或清除误差线：enabled 默认 true 传 false 清除；error_type 支持 fixed/percentage/standard_deviation/standard_error 默认 standard_error；fixed/percentage 需提供 value（百分比 0-100，固定值 0-1000000000），standard_deviation 可设倍数 value 默认 1（0-100，不含 0），standard_error 不接受 value；direction 支持 both/plus/minus 默认 both；no_end_cap 布尔值控制是否无端帽；color 6 位十六进制或 none；仅柱状/条形/折线/面积图支持，excel_read 的 series 在已设置时返回 error_bars 对象）、set_chart_secondary_axis（按 index 为柱状/条形/折线/面积图设置次坐标轴：series 为放到次坐标轴的数据系列序号数组（从 0 起，按 excel_read 的 series 顺序），至少保留一个主坐标轴系列；传空数组清除次坐标轴；每次调整都会先合并再重新分配）、set_chart_number_format（按 index 设置数值轴刻度格式 axis_format 与数据标签数字格式 data_labels_format，格式代码如 0.0%、#,##0.00，传空字符串或 general 恢复常规）、"
             "add_image（插入本地 PNG/JPG 图片：image_path、anchor 默认 E2、width/height 像素 16-2000，等比缩放）、"
             "delete_image（按 index 0 起的图片序号删除本表图片）、"
             "set_print_setup（纸张/横向纵向/缩放或适应页宽/打印区域/打印标题行列/页边距/居中/打印网格线/页眉页脚含 {page}、{pages}）、"
@@ -17845,6 +18067,7 @@ def _excel_edit_tool() -> MCPTool:
                         "{op:'add_chart',sheet:'Sheet1',range:'A1:C5',chart_type:'radar',title:'能力雷达',anchor:'F58'},"
                         "{op:'set_chart_secondary_axis',sheet:'Sheet1',index:0,series:[1]},"
                         "{op:'set_chart_trendline',sheet:'Sheet1',index:0,series:0,trendline_type:'linear',display_equation:true,display_r_squared:true,color:'C00000'},"
+                        "{op:'set_chart_error_bars',sheet:'Sheet1',index:0,series:0,error_type:'percentage',value:5,direction:'both',color:'C00000'},"
                         "{op:'create_pivot_table',sheet:'Sheet1',source_range:'A1:C5',row_fields:['部门'],column_fields:['月份'],value_fields:[{column:'金额',aggregate:'sum'}],destination:'F24',name:'部门月度汇总'},"
                         "{op:'add_image',sheet:'Sheet1',image_path:'logo.png',anchor:'E2',width:240},"
                         "{op:'delete_image',sheet:'Sheet1',index:0},"
