@@ -1542,7 +1542,7 @@ export interface OfficeCollabOpData {
 
 export const OFFICE_COLLAB_SCOPES = ['xlsx', 'docx', 'pptx'] as const
 export type OfficeCollabScope = (typeof OFFICE_COLLAB_SCOPES)[number]
-export const OFFICE_COLLAB_STATE_MAX_BYTES = 4_000_000
+export const OFFICE_COLLAB_STATE_MAX_BYTES = 12_000_000
 
 /**
  * 办公文档状态补丁(2026-12-25 扩展):覆盖表格样式/结构/图表、Word 正文与编辑态、PPT 整套编辑态。
