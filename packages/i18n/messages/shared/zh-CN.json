@@ -3879,6 +3879,9 @@
         "unknownStatus": "未知"
       },
       "queueOps": {
+        "guide": "引导",
+        "guideAria": "将这条消息作为中途补充交给当前任务",
+        "queueTitle": "消息队列 {count}",
         "sendNow": "插到队首",
         "sendNowAria": "插到队首，这条消息将最先发送",
         "ariaLabel": "排队消息操作条",

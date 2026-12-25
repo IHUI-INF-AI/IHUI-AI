@@ -27,6 +27,7 @@ import { INPUT_NOTICES_NAMESPACE } from '@ihui/shared/chat/input-notices'
 import { reorderQueue } from '@ihui/shared/chat/queue-interactions'
 import {
   admitRunningSteer,
+  planQueuedSteer,
   runningSteerRejectCopyKey,
   steerCapabilityOf,
 } from '@ihui/shared/chat/steer-admission'
@@ -43,6 +44,26 @@ interface MessageSendInputCoreHandle {
   focus: () => void
   setSelectionRange: (start: number, end: number) => void
   resize: () => void
+}
+
+/** 附件引用 → 随消息内联的 markdown 文本（doSend 与队列引导共用同一份拼装）。 */
+function buildAttachmentMarkdown(refs: ReferenceItem[]): string {
+  return refs
+    .map((r) => {
+      if (r.type === 'image') {
+        const url = r.serverUrl ?? r.thumbnail
+        return url ? `![${r.label}](${url})` : `> 📎 ${r.label}`
+      }
+      if (r.type === 'video') {
+        const url = r.serverUrl ?? r.thumbnail
+        return url ? `<video src="${url}" controls></video>` : `> 📎 ${r.label}`
+      }
+      if (r.type === 'text' && r.preview) {
+        return `\`\`\`\n${r.preview}\n\`\`\``
+      }
+      return `> 📎 ${r.label}`
+    })
+    .join('\n')
 }
 
 /** 输入参数 */
@@ -107,6 +128,8 @@ interface UseMessageSendResult {
   sendPendingMessage: () => Promise<void>
   /** 运行中待发队列重排（mutateQueue reorder）。越界 / 同位为 no-op。 */
   reorderPendingMessage: (fromIndex: number, toIndex: number) => void
+  /** 单条待发项「引导」(Qoder 口径):只把这一条交给当前运行中的任务,成功才移出队列。 */
+  guidePendingMessage: (index: number) => Promise<void>
   /** Steer 中途引导(2026-09-19 立):流式期间闪电按钮触发,不打断当前工具执行,
    *  将输入框文本经网关 /chat/steer 注入 ai-service 队列,下一轮 LLM 调用前生效 */
   steer: () => Promise<void>
@@ -447,22 +470,7 @@ export function useMessageSend(params: UseMessageSendParams): UseMessageSendResu
       // 文本引用(超长粘贴 chip)用 fenced code block 内联全文(矩阵 A #19 合同,
       // 2026-09-15 修复:恢复被 48228f5937a 弄丢的 0eabb157844 原始分支——
       // serverUrl 优先于 blob: objectURL,文本引用展开 fenced 全文而非截断 label)
-      const attachmentMarkdown = refs
-        .map((r) => {
-          if (r.type === 'image') {
-            const url = r.serverUrl ?? r.thumbnail
-            return url ? `![${r.label}](${url})` : `> 📎 ${r.label}`
-          }
-          if (r.type === 'video') {
-            const url = r.serverUrl ?? r.thumbnail
-            return url ? `<video src="${url}" controls></video>` : `> 📎 ${r.label}`
-          }
-          if (r.type === 'text' && r.preview) {
-            return `\`\`\`\n${r.preview}\n\`\`\``
-          }
-          return `> 📎 ${r.label}`
-        })
-        .join('\n')
+      const attachmentMarkdown = buildAttachmentMarkdown(refs)
       const finalContent = attachmentMarkdown ? `${text}\n\n${attachmentMarkdown}` : text
       // 2026-11-27 立:主对话附件不再只把文件名写进正文。文档类附件把上传得到的
       // fileId 一并上行,由 API 侧按 fileId 取回原始字节、提正文后注入本轮 LLM 上下文;
@@ -723,11 +731,7 @@ export function useMessageSend(params: UseMessageSendParams): UseMessageSendResu
         }
       }
       if (isStreaming) {
-        // 「插话优先」：Enter 走与闪电按钮同一套准入。排队优先仍是 W27 FIFO。
-        if (useChatStore.getState().followUpQueueMode === 'steer') {
-          await dispatchRunningSteer(text)
-          return
-        }
+        // 对齐豆包/Trae/Qoder:运行中发送一律先进队列;要中途补充就点该条的「引导」。
         // W27 输入队列(2026-09-14):流式期间入队 FIFO(可连续排队多条),
         // 显示在输入框上方,每次流式结束后自动出队发送
         setPendingMessages((prev) => [...prev, { text, refs: references.map((r) => ({ ...r })) }])
@@ -790,6 +794,63 @@ export function useMessageSend(params: UseMessageSendParams): UseMessageSendResu
     })
   }, [])
 
+  /**
+   * 单条待发项「引导」唯一出口(Qoder 口径,与 RN/小程序共用 planQueuedSteer):
+   * 只把被点的这一条作为中途补充交给当前任务;准入被拒保持队列并出示原因,成功才移出该条。
+   */
+  const guidePendingMessage = React.useCallback(
+    async (index: number): Promise<void> => {
+      const target = pendingMessages[index]
+      if (!target) return
+      const store = useChatStore.getState()
+      const messageId = store.streamingAssistantId
+      const conversationId = store.conversationId
+      const plan = planQueuedSteer(
+        pendingMessages.map((item, i) => ({ id: String(i), text: item.text })),
+        String(index),
+        {
+          capability: steerCapabilityOf(store.runtimeInterjection),
+          awaitingApproval,
+          isControlCommand: false,
+          queueChanged: false,
+          hasRunningTurn: Boolean(isStreaming && messageId && conversationId),
+        },
+      )
+      if (plan.action === 'missing') return
+      if (plan.action === 'keep') {
+        toast.warning(tn(plan.copyKey))
+        return
+      }
+      if (!messageId || !conversationId) return
+      const attachmentMarkdown = buildAttachmentMarkdown(target.refs)
+      const text = attachmentMarkdown ? `${target.text}\n\n${attachmentMarkdown}` : target.text
+      try {
+        const result = await steerChatStream({ conversationId, messageId, text })
+        if (!result.success) {
+          toast.warning(t('steerFailed'))
+          return
+        }
+        track({ name: 'chat_steer', category: 'chat', label: 'web' })
+        useChatStore.getState().appendSteerNotice(messageId, {
+          text: target.text,
+          phase: 'queued',
+          queuedAt: result.data?.queuedAt ?? new Date().toISOString(),
+        })
+        // 成功后只移除被点的这一条(按对象身份定位,期间重排/追加不误删别的项)
+        setPendingMessages((prev) => {
+          const at = prev.indexOf(target)
+          if (at < 0) return prev
+          const next = [...prev]
+          next.splice(at, 1)
+          return next
+        })
+      } catch {
+        toast.warning(t('steerFailed'))
+      }
+    },
+    [pendingMessages, awaitingApproval, isStreaming, t, tn, track],
+  )
+
   /** Steer(中途引导):闪电按钮。准入与「插话优先」Enter 共用 dispatchRunningSteer。 */
   const steer = React.useCallback(async () => {
     const text = value.trim()
@@ -827,6 +888,7 @@ export function useMessageSend(params: UseMessageSendParams): UseMessageSendResu
     removePendingMessage,
     sendPendingMessage,
     reorderPendingMessage,
+    guidePendingMessage,
     steer,
     interruptAndSend,
   }

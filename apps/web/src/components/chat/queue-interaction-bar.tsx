@@ -77,6 +77,11 @@ interface QueueInteractionBarProps {
   onUndo?: (itemId: string) => void
   /** 编辑回调(已 trim);被拒/空文本不回调 */
   onEdit?: (itemId: string, text: string) => void
+  /**
+   * 单条「引导」回调(Qoder 口径):只把这一条作为中途补充交给当前运行中的任务。
+   * 是否准入、成功后移出队列、被拒后的提示统一由调用方经共享 planQueuedSteer 决定。
+   */
+  onGuide?: (itemId: string) => void
   /** 兼容保留：队列条不再渲染打断并执行入口，组件不消费 */
   onInterruptAndRun?: (plan: {
     readonly stopFirst: boolean
@@ -115,6 +120,7 @@ export function QueueInteractionBar({
   onReorder,
   onUndo,
   onEdit,
+  onGuide,
   blockCtx,
   onEditDriftChange,
   className,
@@ -126,8 +132,8 @@ export function QueueInteractionBar({
   const tn = useTranslations(INPUT_NOTICES_NAMESPACE)
   // G-171 词包缺键防护:三个新拒因(denied.cause.queueChanged / .controlCommand /
   // .awaitingApproval)的文案本体已落 shared 五语包(web 经 mergeMessages(shared ⊕ web)
-  // 解析);web 包内的同族副本被他席在飞改动阻塞(packages/i18n/messages/web/*.json
-  // 本席不得编辑)。取词异常(键缺失/加载竞态)按「宁缺一句不回显键名」纪律吞掉渲染
+  // 解析);web 包内的同族副本被其他会话的进行中改动阻塞(packages/i18n/messages/web
+  // 目录下的 JSON 本席不编辑)。取词异常(键缺失/加载竞态)按「宁缺一句不回显键名」纪律吞掉渲染
   // null(同 extDeniedNoticeKey 先例),界面上绝不出现 `ai.pane.…` 字面量。
   const tnSafe = React.useCallback(
     (key: string): string | null => {
@@ -279,6 +285,12 @@ export function QueueInteractionBar({
       data-testid={testId}
       data-queue-ops=""
     >
+      <div
+        className="px-0.5 text-size-caption text-muted-foreground"
+        data-queue-header=""
+      >
+        {t('queueTitle', { count: items.length })}
+      </div>
       {items.map((item, index) => {
         const editing = editingId === item.id
         return (
@@ -353,6 +365,16 @@ export function QueueInteractionBar({
                 <span className="min-w-0 flex-1 truncate text-label" data-queued-text={item.text}>
                   {item.text}
                 </span>
+                <button
+                  type="button"
+                  className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-label font-medium text-primary hover:bg-primary/15"
+                  aria-label={t('guideAria')}
+                  data-queue-op="guide"
+                  data-item-id={item.id}
+                  onClick={() => onGuide?.(item.id)}
+                >
+                  {t('guide')}
+                </button>
                 {index > 0 ? (
                   <Tooltip content={blockedTitleOf('undo')}>
                     <button

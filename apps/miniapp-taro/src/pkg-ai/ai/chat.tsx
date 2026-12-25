@@ -28,6 +28,7 @@ import {
   fetchConversationLatestBudgetStop,
   fetchConversationContextLedgers,
   fetchConversationCompactionBoundaries,
+  steerChatStream,
 } from '@/api'
 import {
   formatSSEError,
@@ -91,7 +92,7 @@ import { applyStreamError, isErrorTurn, resendTargetText } from '@ihui/shared/ch
 // 本屏只做两件事 —— 用投影决定「这条族消息当前显示哪一版」、把版本菜单挂在该条之后;
 // 判族/位置读数一律不在此复算(§3 共享层优先 + §4 跨端禁两份对账)。
 import { projectActiveMessages } from '@ihui/shared/chat/message-version-family'
-import { effectiveMode } from '@ihui/shared/chat/queue-interactions'
+import { planQueuedSteer, steerCapabilityOf } from '@ihui/shared/chat/steer-admission'
 import { useSideQueue } from './side-queue-host'
 // 255fa96933 摘除端内手写轻对话页时的能力安置腿(§7:删除不得静默丢弃):
 // 正文媒资抽取 / 分享问答快照还原,判据都在同目录子模块,主文件只接线。
@@ -589,6 +590,9 @@ export default function ChatPage() {
   const [agents, setAgents] = useState<AgentItem[]>([])
   const [agentsLoading, setAgentsLoading] = useState(false)
   const abortRef = useRef<AbortController | null>(null)
+  /** 本轮流式助手消息的本地 id(经 metadata.messageId 交给服务端定位可 Steer 的流)。 */
+  const streamingAssistantIdRef = useRef<string | null>(null)
+  const localAssistantSeqRef = useRef(0)
   // G-248 R2:本轮帧级 traceId(undefined = 本轮没见过,这一态不得折成空串)
   const roundTraceIdRef = useRef<string | undefined>(undefined)
   // 票 68:档位「最新值」的两个出口。`currentModelRef` 给 sendMessage 在把 payload 交出去之前
@@ -1016,8 +1020,6 @@ export default function ChatPage() {
   })
 
   useDidShow(() => {
-    // 从「聊天参数」设置页返回时重新读回跟进方式偏好(设置页改完立即生效)
-    sideQueue.reloadMode()
     if (routeAgentId) loadAgent()
     Taro.showShareMenu({ withShareTicket: true })
     // [能力安置@255fa96933] 分享问答快照还原(承接被摘端内页的 ?souce=share 链):
@@ -1290,17 +1292,10 @@ export default function ChatPage() {
       if (!text && !siblingVersion) return
       // W27:流式中发送 ⇒ 入队而不是丢弃(出队由下方流结束 effect 统一负责)
       if (thinking) {
+        // 队列优先(对齐豆包工作/Trae/Qoder):运行中发送一律先入队;要中途补充走队列项上的「引导」
         if (!siblingVersion && text) {
-          const steerFallback = sideQueueRef.current.mode === 'steer'
           sideQueueRef.current.enqueue(text)
           setInputValue('')
-          // 小程序端运行中插话尚未接线:选了插话优先时如实告知已自动转为排队,不静默降级
-          if (steerFallback) {
-            onToast(t('ai.pane.inputNotices.queue.blocked.runtimeNoInterject'), {
-              kind: 'info',
-              duration: 2500,
-            })
-          }
         }
         return
       }
@@ -1312,10 +1307,12 @@ export default function ChatPage() {
         role: 'assistant',
         content: '',
         timestamp: Date.now(),
+        id: siblingVersion
+          ? // 本地占位 id:本轮结束后下一次历史水合会用服务端行(带真 id 同坐标)替换
+            `ver_${Date.now()}`
+          : `ast_${Date.now()}_${++localAssistantSeqRef.current}`,
         ...(siblingVersion
           ? {
-              // 本地占位 id:本轮结束后下一次历史水合会用服务端行(带真 id 同坐标)替换
-              id: `ver_${Date.now()}`,
               parentMessageId: siblingVersion.rootId,
               siblingIndex: siblingVersion.siblingIndex,
             }
@@ -1343,6 +1340,7 @@ export default function ChatPage() {
         )
       }
       setThinking(true)
+      streamingAssistantIdRef.current = assistantMsg.id ?? null
       // W5:新一轮对话开始,清空上一轮的执行过程列表
       setStreamActivities([])
       streamActivitiesRef.current = []
@@ -1421,6 +1419,8 @@ export default function ChatPage() {
             // 票59 小程序腿:sibling 新回复的族坐标经请求体 metadata 透传(键与 web 同形)
             parentMessageId: siblingVersion?.rootId,
             siblingIndex: siblingVersion?.siblingIndex,
+            // 单条队列「引导」经 metadata.messageId 定位本轮流(与 Web/RN 同键)
+            messageId: assistantMsg.id,
             // 跨端统一 88% 阈值自动压缩:从模型 ID 推断 contextLimit,后端压缩后通过 SSE 回调提示用户
             contextLimit: roundModel ? getModelContextCapacity(roundModel) : 0,
             // 差距①:带上准入回执配对的两把上行键(inputId + metadata.conversationId,
@@ -1974,6 +1974,7 @@ export default function ChatPage() {
         }
       } finally {
         abortRef.current = null
+        streamingAssistantIdRef.current = null
         setThinking(false)
         scrollToBottom()
       }
@@ -2009,9 +2010,8 @@ export default function ChatPage() {
   })
 
   /**
-   * D38:流结束 ⇒ 出队队首补答(队列不会自己发消息)。
-   * effectiveMode 只在这里判一次:Runtime 不支持插话时 steer 偏好降级为 queue,
-   * 出队语义不变(W27:恒取队首,选择逻辑不在队列模块里)。
+   * D38:流结束 ⇒ 出队队首补答(队列不会自己发消息;恒取队首,W27)。
+   * 运行中发送一律入队;单条中途补充只经队列项上的「引导」按钮触发。
    */
   const prevThinkingRef = useRef(false)
   useEffect(() => {
@@ -2019,8 +2019,6 @@ export default function ChatPage() {
     prevThinkingRef.current = thinking
     if (!wasThinking || thinking) return
     const host = sideQueueRef.current
-    const resolution = effectiveMode(host.mode, false)
-    if (resolution.mode !== 'queue') return
     const head = host.takeHead()
     if (head) void sendMessageRef.current(head.text)
   }, [thinking])
@@ -2045,6 +2043,45 @@ export default function ChatPage() {
   const stopGeneration = useCallback(() => {
     terminateStream()
   }, [terminateStream])
+
+  /**
+   * 侧问队列单条「引导」唯一出口(对齐 Qoder;判据与 Web/RN 共用 planQueuedSteer):
+   * 只把被点的那一条作为中途补充交给当前流;被拒保留队列并提示原因,成功后移出该条。
+   */
+  const handleSideQueueGuide = useCallback(
+    async (itemId: string): Promise<void> => {
+      const host = sideQueueRef.current
+      const messageId = streamingAssistantIdRef.current
+      const plan = planQueuedSteer(host.items, itemId, {
+        capability: steerCapabilityOf(undefined),
+        awaitingApproval: approvalQueue.length > 0,
+        isControlCommand: false,
+        queueChanged: false,
+        hasRunningTurn: Boolean(sessionId && messageId && thinking),
+      })
+      if (plan.action === 'missing') return
+      if (plan.action === 'keep') {
+        onToast(t(`ai.pane.inputNotices.${plan.copyKey}`), { kind: 'info', duration: 2500 })
+        return
+      }
+      if (!sessionId || !messageId) return
+      try {
+        const result = await steerChatStream({
+          conversationId: sessionId,
+          messageId,
+          text: plan.item.text,
+        })
+        if (!result.success) {
+          onToast(t('chat.steerFailed'), { kind: 'error' })
+          return
+        }
+        host.remove(itemId)
+      } catch {
+        onToast(t('chat.steerFailed'), { kind: 'error' })
+      }
+    },
+    [sessionId, thinking, approvalQueue.length, t],
+  )
 
   /**
    * 提交 AI 提问的答复(2026-11-13 修)。
@@ -2714,6 +2751,7 @@ export default function ChatPage() {
     setStreamActivityExpanded,
     setTishiShow,
     sideQueue,
+    handleSideQueueGuide,
     skillsPopupVisible,
     stopGeneration,
     streamActivities,

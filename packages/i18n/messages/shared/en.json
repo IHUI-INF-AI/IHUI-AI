@@ -3879,6 +3879,9 @@
         "unknownStatus": "unknown"
       },
       "queueOps": {
+        "guide": "Guide",
+        "guideAria": "Hand this message to the running task as a mid-turn steer",
+        "queueTitle": "Message queue {count}",
         "sendNow": "Send next",
         "sendNowAria": "Move to front of queue; this message will be sent next",
         "ariaLabel": "Queued message actions",

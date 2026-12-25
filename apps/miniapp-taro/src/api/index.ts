@@ -33,6 +33,9 @@ import { applyRemoteAppearance, getAiStyleDirective, warmAiStyleConfig } from '.
 // 直接 import i18n 的 getCurrentLocale 会让既有 17 条 `vi.mock('@/i18n')` 测试整体炸掉。
 import type { MemoryUpdatesEvent, HookFailureEvent } from '@ihui/api-client';
 
+// 单条队列「引导」复用统一 api-client 的 steer 端点(与 Web/RN 同一实现与传输层)。
+export { steerChatStream } from '@ihui/api-client';
+
 // #12 小程序 AI 增强,D138(承 V4 #96)收口:传输层收敛到 src/lib/sse.ts 薄壳 +
 // @ihui/api-client 的 runResumableSSEStream(重连/退避/读超时/续传游标的唯一实现);
 // 仅本端保留读超时常量传参。
@@ -377,6 +380,8 @@ interface MiniappStreamOptions extends ChatOptions {
    *  不声明/不发 ⇒ 回复落库不带族,版本切换整链空转。 */
   parentMessageId?: string
   siblingIndex?: number
+  /** 本轮流式助手消息 id(对齐 Web streamChat metadata.messageId);服务端凭它定位可注入的 Steer 流。 */
+  messageId?: string
   /** 差距①第 ① 腿(2026-11-13):本轮发送的稳定输入 ID(由共享 `createInputId()` 生成)。
    *  服务端凭它回显准入回执并判 duplicate;同一轮重发须沿用同值。
    *  缺省 ⇒ 服务端结构上不发 admission 帧(与改造前逐字等价)。 */
@@ -835,6 +840,7 @@ export const chatStream = async (
       md.parentMessageId = options.parentMessageId
       md.siblingIndex = options.siblingIndex
     }
+    if (options.messageId !== undefined) md.messageId = options.messageId
     // 差距①第 ⓪ 腿:回执要能判 queued/rejected 就必须带会话 id(见 buildBody 里的注释)
     if (options.inputId !== undefined && sessionId) md.conversationId = sessionId
     return Object.keys(md).length > 0 ? md : undefined
