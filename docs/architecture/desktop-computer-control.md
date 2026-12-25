@@ -1222,6 +1222,13 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **测试**:AI 服务隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_desktop_actions.py tests/test_voice_stream_ws.py tests/test_voice_custom_instructions.py` → **113 passed, 1 warning**(新增 1 例覆盖默认 12 秒、常量回落、环境变量生效、1–60 秒夹紧与非法值回落)。`py_compile` 通过。
 - **边界(如实说明)**:本批只把等待上限做成部署可调并封板单进程契约,默认仍保守取 12 秒;超过上限未收尾或排空期间再次被打断仍需急停与本机确认恢复;无界面变更、无新截图。
 
+### 9.17 官方 Skydive 对齐第六十六批:真实凭据管理器窗口下的隐私屏蔽 E2E
+
+- **背景**:第六十五批之前真实密码管理器窗口的隐私屏蔽只有纯函数/单测与代码审查,没有在真实桌面端进程和真实凭据管理器窗口下验证。本批补真实验收,不改业务代码。
+- **验收方式**:复制今天 00:32 构建、包含 `PRIVACY_SHIELDED` 与中文隐私提示的真实桌面端可执行文件到临时目录,使用独立 `WEBVIEW2_USER_DATA_FOLDER` 与本地 `/api/agent-control` 协议转发桥启动(不启动任何浏览器内核);随后打开 Windows 原生凭据管理器(`control.exe keymgr.dll`),用 Win32 探测确认前台窗口标题为 `控制面板\用户账户\凭据管理器`(进程 `explorer`),再通过桌面端既有电脑控制通道依次下发 `active_window(includeControls:true)`、`screenshot_screen`、`mouse_move`。不读取、不保存凭据内容,也不截取凭据管理器画面。
+- **实测结果**:`ok:true`。① `active_window` 成功返回窗口信息,但 `controlsError = 隐私界面已拦截操作` 且没有返回控件列表;② `screenshot_screen` 返回 `success:false`、`errorCode=PRIVACY_SHIELDED`、`error=隐私界面已拦截截屏`(4ms,未产出截图);③ `mouse_move` 返回 `success:false`、`errorCode=PRIVACY_SHIELDED`、`error=隐私保护，已拦下这次操作:隐私界面已拦截操作`(2ms)。证据:`D:/DevCaches/Temp/ihui-b65-privacy/privacy-e2e-result.json` 与同目录 `mock-api.log`。
+- **清理与边界**:测试后用窗口级 `WM_CLOSE` 关闭凭据管理器窗口(未杀 `explorer` 进程),确认无残留凭据窗口、WebView2 进程 0、临时 profile 与 79MB 可执行副本已删除。本次真实窗口命中内置标题关键词保护路径;第三方密码管理器进程名路径与密码输入框焦点路径仍由既有 Rust 纯判定/单测覆盖,未逐一安装真实第三方密码管理器验收;不截图属于隐私底线本身,证据为真实窗口探测与桌面协议回执,无界面变更、无新截图。
+
 ## 9. 验证
 
 ```powershell

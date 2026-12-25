@@ -74,6 +74,33 @@ describe('Magpie Artifacts page mcp capability', () => {
         servers: [{ server: 'host:my_server-1', tools: ['echo', 'read_file'] }],
       }),
     ).toEqual({ servers: [{ server: 'host:my_server-1', tools: ['echo', 'read_file'] }] })
+    expect(
+      normalizeArtifactMcpManifest({
+        servers: [{ server: 'demo', tools: [], resources: true }],
+      }),
+    ).toEqual({ servers: [{ server: 'demo', tools: [], resources: true }] })
+    expect(
+      normalizeArtifactMcpManifest({
+        servers: [{ server: 'demo', prompts: true }],
+      }),
+    ).toEqual({ servers: [{ server: 'demo', tools: [], prompts: true }] })
+    expect(
+      normalizeArtifactMcpManifest({
+        servers: [{ server: 'demo', tools: ['echo'], resources: true, prompts: true }],
+      }),
+    ).toEqual({
+      servers: [{ server: 'demo', tools: ['echo'], resources: true, prompts: true }],
+    })
+    expect(() =>
+      normalizeArtifactMcpManifest({
+        servers: [{ server: 'demo', tools: ['echo'], resources: 'yes' }],
+      }),
+    ).toThrow(/resources must be a boolean/)
+    expect(() =>
+      normalizeArtifactMcpManifest({
+        servers: [{ server: 'demo', tools: ['echo'], prompts: 1 }],
+      }),
+    ).toThrow(/prompts must be a boolean/)
 
     await expect(
       publishArtifact({ html: '<p>x</p>', capabilities: { mcp: { servers: [] } } }),
@@ -119,9 +146,36 @@ describe('Magpie Artifacts page mcp capability', () => {
     expect(list.json().off).toMatch(/MCP router is off/)
     expect(list.json().fileArgs).toBeUndefined()
 
-    const notInManifest = await post({ t: shell, op: 'describe', server: 'demo', tool: 'other' })
+    const allowed = {
+      kind: 'connector',
+      artifact: '',
+      tools: ['echo'],
+      resources: false,
+      prompts: false,
+    }
+    const notInManifest = await post({
+      t: shell,
+      op: 'describe',
+      server: 'demo',
+      tool: 'other',
+      allowed: { ...allowed, tools: ['echo', 'other'] },
+    })
     expect(notInManifest.statusCode).toBe(403)
     expect(notInManifest.json().error).toMatchObject({ code: 'not_in_manifest', server: 'demo' })
+
+    const missingAllowed = await post({
+      t: shell,
+      op: 'call',
+      server: 'demo',
+      tool: 'echo',
+      input: { text: 'hi' },
+    })
+    expect(missingAllowed.statusCode).toBe(403)
+    expect(missingAllowed.json().error).toMatchObject({
+      code: 'approval_required',
+      server: 'demo',
+      retryable: true,
+    })
 
     const offCall = await post({
       t: shell,
@@ -129,6 +183,7 @@ describe('Magpie Artifacts page mcp capability', () => {
       server: 'demo',
       tool: 'echo',
       input: { text: 'hi' },
+      allowed,
     })
     expect(offCall.statusCode).toBe(404)
     expect(offCall.json().error).toMatchObject({ code: 'server_not_connected', server: 'demo' })
