@@ -66,11 +66,11 @@ export function NewsModelDeskView({
       <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 p-8 text-center text-slate-100 shadow-elevation-md">
         <div
           aria-hidden
-          className="pointer-events-none absolute -left-20 -top-20 h-56 w-56 rounded-full bg-cyan-500/20 blur-3xl"
+          className="pointer-events-none absolute -left-20 -top-20 h-56 w-56 rounded-2xl bg-cyan-500/20 blur-3xl"
         />
         <div
           aria-hidden
-          className="pointer-events-none absolute -bottom-24 -right-16 h-64 w-64 rounded-full bg-indigo-500/25 blur-3xl"
+          className="pointer-events-none absolute -bottom-24 -right-16 h-64 w-64 rounded-2xl bg-indigo-500/25 blur-3xl"
         />
         <div className="relative mx-auto flex max-w-md flex-col items-center">
           <span

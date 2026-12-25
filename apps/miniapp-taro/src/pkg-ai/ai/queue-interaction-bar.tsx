@@ -132,10 +132,7 @@ export default function QueueInteractionBar({
       data-testid="queue-interaction-bar"
       className="mx-[20rpx] mt-[8rpx] rounded-md bg-muted px-[16rpx] py-[8rpx]"
     >
-      <Text
-        data-testid="queue-title"
-        className="mb-[4rpx] block text-badge text-muted-foreground"
-      >
+      <Text data-testid="queue-title" className="mb-[4rpx] block text-badge text-muted-foreground">
         {t(qk('queueTitle'), { count: items.length })}
       </Text>
       {items.map((item, index) => {
@@ -219,7 +216,7 @@ export default function QueueInteractionBar({
                   data-testid={`queue-op-guide-${item.id}`}
                   ariaRole="button"
                   ariaLabel={t(qk('guideAria'))}
-                  className="ml-[12rpx] flex min-h-[72rpx] items-center rounded-full bg-primary/10 px-[16rpx]"
+                  className="ml-[12rpx] flex min-h-[72rpx] items-center rounded-md bg-primary/10 px-[16rpx]"
                   hoverClass="opacity-60"
                   onClick={() => onGuide?.(item.id)}
                 >
@@ -263,8 +260,7 @@ export default function QueueInteractionBar({
           {`${t(nk(deniedNoticeText))} · ${t(nk(deniedCauseNotice(deniedHint.reason)))}`}
         </Text>
       ) : null}
-
-      </View>
+    </View>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

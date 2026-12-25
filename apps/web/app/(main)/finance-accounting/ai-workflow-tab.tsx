@@ -26,14 +26,7 @@ import { Card, Empty, field } from './tabs'
 
 type WorkflowStatus = 'done' | 'active' | 'todo' | 'warning'
 type WorkflowTabKey =
-  | 'clients'
-  | 'ledger'
-  | 'vouchers'
-  | 'docs'
-  | 'reports'
-  | 'taxprofile'
-  | 'tax'
-  | 'gap'
+  'clients' | 'ledger' | 'vouchers' | 'docs' | 'reports' | 'taxprofile' | 'tax' | 'gap'
 
 interface WorkflowStep {
   key: string
@@ -213,25 +206,34 @@ export function AiWorkflowTab({
 
   const analyzeMutation = useMutation({
     mutationFn: (image: string) =>
-      api<AnalyzeResponse>(`${FIN_RESOURCE}/ledgers/${workflow?.selectedLedgerId ?? ledgerId}/invoices/analyze`, {
-        method: 'POST',
-        body: JSON.stringify({ image }),
-        timeoutMs: 100_000,
-      }),
+      api<AnalyzeResponse>(
+        `${FIN_RESOURCE}/ledgers/${workflow?.selectedLedgerId ?? ledgerId}/invoices/analyze`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ image }),
+          timeoutMs: 100_000,
+        },
+      ),
     onSuccess: (res) => {
       setDraft(res.draft)
       setCaptureMessage(null)
-      toast.success(res.draft.looksLikeInvoice ? '识别完成，请核对后保存' : '已提取文字，请确认是否为发票')
+      toast.success(
+        res.draft.looksLikeInvoice ? '识别完成，请核对后保存' : '已提取文字，请确认是否为发票',
+      )
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const saveMutation = useMutation({
     mutationFn: (next: InvoiceDraft) =>
-      api<{ invoice: { id: string; invoiceNo: string }; voucherId: string | null; voucherError: string | null }>(
-        `${FIN_RESOURCE}/ledgers/${workflow?.selectedLedgerId ?? ledgerId}/invoices/capture`,
-        { method: 'POST', body: JSON.stringify(draftToPayload(next)) },
-      ),
+      api<{
+        invoice: { id: string; invoiceNo: string }
+        voucherId: string | null
+        voucherError: string | null
+      }>(`${FIN_RESOURCE}/ledgers/${workflow?.selectedLedgerId ?? ledgerId}/invoices/capture`, {
+        method: 'POST',
+        body: JSON.stringify(draftToPayload(next)),
+      }),
     onSuccess: (res) => {
       setCaptureMessage(
         res.voucherId
@@ -369,7 +371,7 @@ export function AiWorkflowTab({
                   className={`rounded-lg border p-3 ${STATUS_STYLE[step.status]}`}
                 >
                   <div className="flex items-start gap-2">
-                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-background text-size-caption text-muted-foreground">
+                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-background text-size-caption text-muted-foreground">
                       {index + 1}
                     </span>
                     <StepIcon status={step.status} />
@@ -385,12 +387,20 @@ export function AiWorkflowTab({
                       </p>
                     </div>
                     {step.key === 'invoice' ? (
-                      <Button size="sm" variant="outline" onClick={() => fileInputRef.current?.click()}>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => fileInputRef.current?.click()}
+                      >
                         <Camera className="h-3.5 w-3.5" />
                         {step.actionLabel}
                       </Button>
                     ) : step.targetTab && onNavigate ? (
-                      <Button size="sm" variant="outline" onClick={() => onNavigate(step.targetTab!)}>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => onNavigate(step.targetTab!)}
+                      >
                         {step.actionLabel}
                       </Button>
                     ) : null}
@@ -441,11 +451,7 @@ export function AiWorkflowTab({
         ) : (
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
-              <Button
-                size="sm"
-                disabled={scanning}
-                onClick={() => fileInputRef.current?.click()}
-              >
+              <Button size="sm" disabled={scanning} onClick={() => fileInputRef.current?.click()}>
                 <Camera className="h-3.5 w-3.5" />
                 {scanning ? '正在识别…' : '一键拍照 / 上传票据'}
               </Button>
