@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import Fastify from 'fastify'
 import magpieArtifactsPageRoutes from '../src/routes/magpie-artifacts-page.js'
 import { deleteArtifact, publishArtifact } from '../src/services/relay-magpie-artifacts.js'
+import { artifactDraftDir } from '../src/services/relay-magpie-artifacts-drafts.js'
 import {
   listCommentThreads,
   startCommentThread,
@@ -197,12 +198,14 @@ describe('Magpie Artifacts send to agent', () => {
       })
       expect(created.status).toBe(200)
       expect(created.json.run).toBe('working')
+      const firstThreadId = String(created.json.threadId)
       const thread0 = (created.json.thread as { comments: Array<{ sent?: boolean }> }).comments[0]!
       expect(thread0.sent).toBe(true)
 
       await waitFor(async () => calls.length === 1)
       expect(calls[0]!.agent).toBe('codex')
-      expect(calls[0]!.cwd).toBe(root)
+      expect(calls[0]!.cwd).toBe(artifactDraftDir(id, firstThreadId))
+      expect(calls[0]!.prompt).toContain('Do not publish the page')
       const codexArgs = calls[0]!.args
       expect(codexArgs.slice(0, 1)).toEqual(['exec'])
       expect(codexArgs).toContain('--skip-git-repo-check')
@@ -472,7 +475,7 @@ describe('Magpie Artifacts send to agent', () => {
     )
     const claudeDone = await runAndWait(pubClaude.meta.id, claudeThread.id, 'claude')
     const claudeCall = calls.find((c) => c.agent === 'claude')!
-    expect(claudeCall.cwd).toBe(root)
+    expect(claudeCall.cwd).toBe(artifactDraftDir(pubClaude.meta.id, claudeThread.id))
     expect(claudeCall.args).toContain('--resume')
     expect(claudeCall.args).toContain('claude-sess')
     expect(claudeDone.comments.at(-1)?.text).toBe('claude resumed ok')
