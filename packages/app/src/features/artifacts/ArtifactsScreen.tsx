@@ -15,7 +15,6 @@ import { useMemo } from 'react'
 import { Download, Eye, MessageSquare, PackageOpen, RefreshCw } from 'lucide-react-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   rnSpacingFor,
   FONT_WEIGHTS,
