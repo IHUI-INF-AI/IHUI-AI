@@ -13,90 +13,12 @@
  * 本函数一次线性扫描建族、单次排序,产出与逐条调用 versionFamilyPosition 完全一致的
  * 位置信息(Map 只包含有族坐标且族内成员 ≥2 的消息)。
  */
-import {
-  hasVersionFamilyCoords,
-  versionFamilyRootId,
-  type VersionFamilyMessage,
-} from '@/lib/message-version-family'
 
-export interface MessageVersionInfo {
-  rootId: string
-  index: number
-  total: number
-  entries: { id: string; ordinal: number; summary: string }[]
-}
-
-type VersionInfoEntry = MessageVersionInfo['entries'][number]
-
-function sameVersionEntries(
-  a: ReadonlyArray<VersionInfoEntry>,
-  b: ReadonlyArray<VersionInfoEntry>,
-): boolean {
-  if (a.length !== b.length) return false
-  for (let i = 0; i < a.length; i++) {
-    const x = a[i]!
-    const y = b[i]!
-    if (x.id !== y.id || x.ordinal !== y.ordinal || x.summary !== y.summary) return false
-  }
-  return true
-}
-
-export function buildVersionInfoByMessageId<M extends VersionFamilyMessage & { content?: unknown }>(
-  messages: readonly M[],
-  previous?: ReadonlyMap<string, MessageVersionInfo>,
-): Map<string, MessageVersionInfo> {
-  const infoByMessageId = new Map<string, MessageVersionInfo>()
-  const familyOf = new Map<string, { member: M; index: number }[]>()
-
-  for (let i = 0; i < messages.length; i++) {
-    const m = messages[i]!
-    if (!hasVersionFamilyCoords(m)) continue
-    const rootId = versionFamilyRootId(m)
-    const bucket = familyOf.get(rootId)
-    if (bucket) bucket.push({ member: m, index: i })
-    else familyOf.set(rootId, [{ member: m, index: i }])
-  }
-
-  for (const [rootId, bucket] of familyOf) {
-    if (bucket.length < 2) continue
-    // 与 versionFamilyMembers 同一排序口径:按 siblingIndex 升序,平局取输入序
-    bucket.sort((a, b) => {
-      const delta = (a.member.siblingIndex ?? 0) - (b.member.siblingIndex ?? 0)
-      return delta !== 0 ? delta : a.index - b.index
-    })
-    const nextEntries = bucket.map((item, i) => ({
-      id: item.member.id,
-      ordinal: i + 1,
-      summary:
-        typeof item.member.content === 'string' ? item.member.content.slice(0, 60) : '',
-    }))
-    // 性能(2026-12-17 对标 Chrome):流式每帧 messages 引用都变,但未改动的版本族
-    // 若每次都生成新 entries/新 info 对象,React.memo(MessageItem) 会因 versionInfo
-    // 引用变化而击穿,整列带多版本的消息每帧重渲染。内容完全等价时复用上一版引用。
-    const prevEntries = previous?.get(bucket[0]!.member.id)?.entries
-    const entries =
-      prevEntries && sameVersionEntries(prevEntries, nextEntries) ? prevEntries : nextEntries
-    for (let i = 0; i < bucket.length; i++) {
-      const member = bucket[i]!.member
-      const prev = previous?.get(member.id)
-      infoByMessageId.set(
-        member.id,
-        prev &&
-          prev.rootId === rootId &&
-          prev.index === i &&
-          prev.total === bucket.length &&
-          prev.entries === entries
-          ? prev
-          : {
-              rootId,
-              index: i,
-              total: bucket.length,
-              entries,
-            },
-      )
-    }
-  }
-
-  return infoByMessageId
-}
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+/**
+ * 版本族位置索引已上收 @ihui/shared（2026-12-25）：Web/RN/小程序共用同一份线性扫描实现，
+ * 本文件只做 re-export，严禁再立第二份；新代码请直接从 @ihui/shared 子路径引用。
+ */
+export {
+  buildVersionInfoByMessageId,
+  type MessageVersionInfo,
+} from '@ihui/shared/chat/message-version-family-index'

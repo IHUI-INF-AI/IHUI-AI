@@ -4082,3 +4082,26 @@
 - **验证读数**：`relay-magpie-artifacts-endpoints.test.ts` 9/9 通过；Prettier 通过；改动文件内 TypeScript 诊断 0 条。
 - **复用说明**：复用既有端点计划扫描、端点调用、日志读写与分享能力白名单链路，未新增第二套调度器或新的存储目录。
 - **边界说明**：本批只落地本地文件语义与单元测试，未在生产调度周期上做长时观察验收。
+
+### 第 532 批（2026-12-25）：ui.comment.set({avoid}) → popupAt 与外壳悬浮提示避让
+
+- **缺口与目标**：上游 `ui.comment.set({avoid})` 会把评论弹层要避开的页面元素矩形上报给外壳（`popupAt`），由外壳在放置评论/提示时避开该区域。我们此前 `ui.comment.set` 只更新评论字段，没有 `avoid`/`popupAt` 协议，外壳也没有避让逻辑。目标是补齐运行时矩形换算与外壳避让。
+- **实现**：
+  - `relay-magpie-artifacts-runtime.ts`：`makeUIControl` 的 `set` 中新增 `comment` 类型的 `avoid` 处理：`avoid === null` 时置 `popupAt = null`；传入 `Element` 时取 `getBoundingClientRect()`，将 `x/y/width/height` 取整并夹到不小于 0 存入 `msg.popupAt`；其他控件类型不会带 `popupAt`。
+  - `relay-magpie-artifacts-shell.ts`：新增 `uiAvoidRect`；`handleUIAction` 的 comment 分支优先处理 `d.popupAt`（对象时用 `frame.getBoundingClientRect()` 把页面坐标平移为窗口坐标 `{left,top,right,bottom}`，否则清空）；新增 `applyUIAvoid(left, top, hw, hh, vw, vh)` 做 8px 间距的冲突检测，优先放在避让区下方、上方、右侧、左侧；`showPinHover` 在视口边界夹取后调用 `applyUIAvoid` 调整位置；`frame` 每次 `load` 重置 `uiAvoidRect`。
+  - `tests/relay-magpie-artifacts-uicontrol.test.ts`：运行时测试夹具补 `getBoundingClientRect()` 与 `Element`；新增断言覆盖合法矩形取整（10.4/20.6/100.2/30.5 → 10/21/100/31）、负值/负宽归零（含最小高度 8）、`avoid:null` → `popupAt:null`、非 comment 控件不产生 `popupAt`，以及外壳脚本包含 `uiAvoidRect`/`applyUIAvoid` 接线。
+- **验证读数**：`relay-magpie-artifacts-uicontrol.test.ts` 3/3 通过；`relay-magpie-artifacts-runtime.test.ts` 12/12 通过；`relay-magpie-artifacts-share-live.test.ts` 14/14 通过；Prettier 通过。
+- **复用说明**：复用既有 `makeUIControl` 的 `set` 消息链路、`handleUIAction` 评论动作分支、`showPinHover` 悬浮提示定位与 `frame` 加载生命周期，未新增第二套评论浮层定位器。
+- **边界说明**：外壳评论面板本身是右侧停靠栏而非浮在页面上的弹层，`popupAt` 在本仓实际作用于页脚悬浮 pin 提示条的避让；尚未做真实浏览器页面内 `avoid` 交互截图验收，也未部署生产。
+
+### 第 533 批（2026-12-25）：分享页 `user.search(q,{familiar})` 与服务端 `/api/shares/<id>/rt/search`
+
+- **缺口与目标**：上游分享页运行时 `user.search(query,{familiar})` 会调用 `POST {api}/search` 按姓名搜索可见用户，并严格限制可见范围：只含店主、调用者本人；仅当调用者是店主或已获授权者时才列出 ACL 内已获授权的人；绝不返回只申请未批准的人，也不返回仅按邮箱邀请的地址；同时受 `caps.user` 的 `profile` 作用域、共享页开关与 100 码点查询上限约束。我们此前 `user.search` 是恒返回空数组的占位桩，分享配置也没有 `caps.user`，服务端没有该路由。目标是补齐协议与权限边界。
+- **实现**：
+  - `relay-magpie-artifacts-runtime.ts`：新增 `userPalette`/`userColorOf`/`userAvatar` 与 `sharedSearchUser`；`user.search(query, opts)` 先校验 `C.caps.user` 含 `profile` 作用域、`Array.from(query).length <= 100`、`C.shared` 为真，再向 `C.api + "/search"` 发送 `{t,query,familiar}`，解析 `users` 并映射为冻结的 profile（含 id/name/avatarUrl/color/email/isMe/guest/roles）；请求失败或响应非 2xx 返回空数组。
+  - `relay-magpie-artifacts-share-live.ts`：`sharedPageRuntimeConfig` 的 `caps` 始终带 `user: { scopes: ['profile'] }`（其余能力仍按制品声明与角色裁剪）；新增导出 `searchShareUsers(share, visitorId, query)` 与 `handleShareSearchPost`：先校验访客运行令牌、分享存在与访问权（`assertLiveShareAccess`），再返回 `{users:[{id,name,guest}]}`。结果先放店主（id `owner`，名 `Owner`），再放调用者（id 沿用 `shareRuntimeViewerId`，名取访问申请名或 ACL 标签），仅当调用者为店主或 `shareAclRole` 非空时追加 ACL 中合法访客项（id 仍用 `v-<visitor>`），跳过邮箱形式 subject/label，跳过仅申请未批准者；查询按 id/姓名做小写包含匹配，空查询返回全部可见项；超 100 码点返回空。
+  - `apps/api/src/routes/magpie-artifacts-share.ts`：注册 `POST /api/shares/:shareId/rt/search`（8KB 请求体上限）。
+  - 测试：`tests/relay-magpie-artifacts-runtime.test.ts` 新增 `user.search` 用例（发往 `/search`、familiar 透传、非字符串按空串、101 码点不发请求、非共享/缺 profile 作用域/服务 503 返回空数组）；`tests/relay-magpie-artifacts-share-live.test.ts` 新增端到端用例（邀请制分享下店主看到 owner+已授权访客、被授权访客按 `BOB` 只查到本人并拿到可见名单、未批准申请人与邮箱邀请地址不出现、配置含 `caps.user`、超长查询返回空、坏令牌 403），并更新“未声明 db 的分享 caps 为空”的旧断言为仅含 `user.profile`。
+- **验证读数**：`relay-magpie-artifacts-runtime.test.ts` 12/12 通过；`relay-magpie-artifacts-uicontrol.test.ts` 3/3 通过；`relay-magpie-artifacts-share-live.test.ts` 14/14 通过；`relay-magpie-artifacts-share.test.ts` 11/11 通过；`relay-magpie-artifacts-share-shell.test.ts` 1/1 通过；Prettier 通过。
+- **复用说明**：复用既有分享运行令牌校验、`assertLiveShareAccess`/`shareAclRole`/`shareRuntimeViewerId`、分享访问申请与 ACL 数据结构、运行时 `fetch` 与冻结 profile 形态，未新增第二套分享用户存储或第二套权限判断。
+- **边界说明**：自托管没有上游的全局用户目录，`familiar` 仅按协议接收不改变结果集；店主显示名固定 `Owner`、店主 agent 未作为独立用户；直接邀请的访客若无姓名则返回空姓名；被授权访客的 `guest` 按是否已验证邮箱判定；截至本批只完成本地单元/接口测试，尚未部署生产做真实浏览器验收。

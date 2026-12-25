@@ -997,6 +997,15 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **为什么是单屏**:本机 2026-12-25 11:25 重启后当前仅 1 块活动显示器(GameViewer 虚拟副屏未激活),因此当次真实语音连接复测只覆盖 1 块真实屏;双显示器真实取帧由第三十一批真实 Tauri E2E 覆盖(display0 960×540、display1 960×402、`BOTH_DISPLAYS_CAPTURE true`),多屏拼图与逐屏/部分失败逻辑由 `test_voice_desktop_actions.py` **60 passed** 覆盖。未把单屏实测写成双物理屏语音全链路已验收。
 - **验证证据**:`voice-single-fallback-result.json`、`screen-6-d0.png`、`probe_screen_view` 输出;隔离 `pytest --noconftest -o addopts="" -q tests/test_voice_desktop_actions.py` → **60 passed**;`py_compile` 通过。
 
+### 8.86 官方 Skydive 对齐第三十五批:真实音频输入双屏语音看屏 + 多屏缩图(平台独占:Windows 桌面端 + ai-service)
+
+第三十四批已跑通单活动显示器上的真实语音 WS 看屏;随后本机恢复两块活动显示器,按原生分辨率(2560×1440 与 3440×1440)取图时,视觉模型单图摘要约 23 秒,双屏拼图及逐屏调用在 35 秒视觉超时内失败,回落成“看清了 1 块、第1块屏没看清”。本批原地补真实音频输入双屏验收与多屏缩图:
+
+- **多屏缩图**:`run_desktop_screen_view` 调用既有 `desktop_observe(allDisplays)` 时新增 `maxWidth: 1280`(沿用 `desktop_observe` 已有参数,不新增工具/动作),两块屏截成 1280×720 与 1280×536 后再交拼图与视觉摘要;缩图后单图真实摘要 1.36–7.78 秒、双屏编号拼图 8.59 秒(缩图前单图 22.97 秒,双屏整轮 86.7 秒且主屏超时没看清)。
+- **拼图提示词加固**:`_SCREEN_MOSAIC_VISION_TASK` 明确要求严格按图上实际数字编号逐块描述、一块屏只说一条、最后一个编号即结束,不要把同一块屏上的多个窗口或标签页拆成额外的“第3块屏”。
+- **真实音频输入双屏 E2E**:离线 `edge-tts` 合成中文口令“同时看看我的两块屏幕”→ 16k 单声道 PCM 2.54 秒(128 个 20ms 音频帧,非文字帧、非真实麦克风采集)→ 真实 `/api/voice/stream` → 真实 SenseVoice 转写“同时看看我的2块屏幕。”( `sttMs` 138.3ms、`preStt=true` )→ 真实 Tauri 桌面桥两块活动显示器真实截屏(display0 `\\.\DISPLAY1` 2560×1440 缩为 1280×720、display1 `\\.\DISPLAY2` 3440×1440 缩为 1280×536,协议 `displays=2` )→ 真实视觉模型拼图摘要 → 口语回复“现在看到 2 块屏，拼成一张图一起看的：第1块屏……；第2块屏……”。E2E `ok:true`,无致命错误、无 TTS 错误,`engineMs` 19829.2ms、`totalMs` 20735.2ms;优化前同一真实双屏语音链路 `engineMs` 86.7 秒且回复“看清了 1 块、第1块屏没看清”。
+- **验证与证据**:隔离 `pytest --noconftest -o addopts="" -q tests/test_voice_desktop_actions.py` → **60 passed**;`py_compile` 通过;证据 `voice-real-audio-result.json`、`voice_real_audio6.log`、`screen-3-d0.png`、`screen-4-d1.png`。**边界**:仍是显式口令触发的按需双屏看屏,不是持续多屏视频流;本轮输入是真实 PCM 音频流,但语音由离线合成产生,不是真实麦克风设备采集;真实麦克风到主窗自动发送仍未做。
+
 ## 9. 验证
 
 ```powershell

@@ -1463,7 +1463,7 @@ def test_run_desktop_screen_view_summarizes_each_screen_in_order(monkeypatch) ->
     )
     assert observe_calls == [
         (
-            {"allDisplays": True, "includeWindow": False, "timeout": 4000},
+            {"allDisplays": True, "includeWindow": False, "maxWidth": 1280, "timeout": 4000},
             _USER2,
         )
     ]

@@ -61,9 +61,11 @@ _SCREEN_VIEW_VISION_TASK = (
 )
 _SCREEN_MOSAIC_VISION_TASK = (
     "这是一张把多块 Windows 显示器画面按顺序拼在一起的图:从左到右、从上到下依次是"
-    "第 1 块、第 2 块……每块左上角有数字编号。请用不超过 140 个字的中文口语,按编号"
-    "逐块说清每块屏幕最主要打开的应用或内容,格式像“第1块屏……;第2块屏……”。"
-    "只描述看得见的内容,不要分点,不要用 Markdown。"
+    "第 1 块、第 2 块……每块左上角有数字编号。请用不超过 140 个字的中文口语,严格按图上"
+    "实际存在的数字编号逐块说清每块屏幕最主要打开的应用或内容,一块屏只说一条,格式像"
+    "“第1块屏……;第2块屏……”。说到图上最后一个编号就结束,绝不要编造不存在的屏幕编号,"
+    "不要把同一块屏上的多个窗口或标签页拆成额外的第3块屏、第4块屏。只描述看得见的内容,"
+    "不要分点,不要用 Markdown。"
 )
 _SCREEN_MOSAIC_MAX_WIDTH = 1600
 _SCREEN_MOSAIC_MAX_HEIGHT = 1000
@@ -1063,7 +1065,12 @@ async def run_desktop_screen_view(user_id: str) -> str | None:
         with security_principal_scope(user_id):
             result = await asyncio.wait_for(
                 observe(
-                    {"allDisplays": True, "includeWindow": False, "timeout": 4000}
+                    {
+                        "allDisplays": True,
+                        "includeWindow": False,
+                        "maxWidth": 1280,
+                        "timeout": 4000,
+                    }
                 ),
                 timeout=SCREEN_VIEW_OBSERVE_TIMEOUT_S,
             )

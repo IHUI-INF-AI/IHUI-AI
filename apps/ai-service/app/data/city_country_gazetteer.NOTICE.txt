@@ -1,0 +1,11 @@
+city_country_gazetteer.json.gz is a compact offline lookup table derived from
+GeoNames cities15000 data (distributed via the free geonamescache 3.0.2 package).
+
+Source: https://www.geonames.org/
+License: Creative Commons Attribution 4.0 (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+
+Only city names, English country names, and US state abbreviations are kept,
+limited to the 12,000 most populous cities, for locale-neutral location argument
+completion when a tool schema explicitly requires a 'City, State'/'City, Country'
+format.

@@ -17,7 +17,12 @@
 
 from __future__ import annotations
 
+import gzip
+import json
 import re
+import unicodedata
+from functools import lru_cache
+from pathlib import Path
 from typing import Any
 
 __all__ = [
@@ -34,6 +39,8 @@ __all__ = [
     "normalize_search_keywords",
     "restore_stated_feet_values",
     "is_ungrounded_raw_http_call",
+    "normalize_parallel_call_pairs",
+    "normalize_city_country_completions",
 ]
 
 # 计量单位枚举的同义词（与上面的操作枚举分开：仅在单位默认值判定里做「用户是否明说」识别，
@@ -121,6 +128,9 @@ def _token(text: Any) -> str:
 _RAW_HTTP_TOOL_NAMES = frozenset({"requests.get"})
 _HTTP_SCHEME_RE = re.compile(r"https?://", re.I)
 _IPV4_RE = re.compile(r"(?<![\d.])\d{1,3}(?:\.\d{1,3}){3}(?![\d.])")
+_SINGLE_ENTITY_DESC_RE = re.compile(r"\b(?:a specific|a single|one specific|single)\b", re.I)
+_UP_TO_DESC_RE = re.compile(r"\bup\s*to\b", re.I)
+_UP_TO_BOUND_RE = re.compile(r"\bup\s*to\s+(\d+)\b", re.I)
 
 
 def is_ungrounded_raw_http_call(
@@ -152,6 +162,274 @@ def is_ungrounded_raw_http_call(
         return False
     text = user_text if isinstance(user_text, str) else ""
     return not bool(_HTTP_SCHEME_RE.search(text) or _IPV4_RE.search(text))
+
+
+def normalize_parallel_call_pairs(
+    calls: list[tuple[str, dict[str, Any]]],
+    function_specs: dict[str, dict[str, Any]] | None,
+    user_text: str | None,
+) -> list[tuple[str, dict[str, Any]]]:
+    """并行调用三类窄护栏（只改调用形状/字面量，不猜业务答案）：
+
+    1. 工具描述明确是单实体（``a specific``/``a single``/``one specific``/``single``），
+       模型把多个同长数组塞进同一调用（且 schema 声明为数组）时，按元素拆成多次调用；
+    2. 同一工具被并行调用多次、字段名/描述标明是名称，而字符串值并非用户原话、
+       去掉首个修饰词后是用户原话完整短语时，裁掉模型多加的前缀；
+    3. 工具描述写明 ``up to``，用户原话也写了 ``up to/upto N``，模型给整数参数填了
+       用户原话没出现过的数字时，恢复为用户声明的边界 N。
+    其余情况一律原样返回；返回新的 ``(name, args)`` 列表，不修改入参对象。
+    """
+    specs = function_specs if isinstance(function_specs, dict) else {}
+    text = user_text if isinstance(user_text, str) else ""
+    pairs = list(calls or ())
+
+    # 1) 单实体工具收到模型合并的多目标数组 → 按索引拆成多次调用（保留 schema 的数组形状）
+    expanded: list[tuple[str, dict[str, Any]]] = []
+    for name, args in pairs:
+        spec = specs.get(name) or {}
+        description = str((spec or {}).get("description") or "")
+        properties = ((spec or {}).get("parameters") or {}).get("properties") or {}
+        if (
+            isinstance(args, dict)
+            and _SINGLE_ENTITY_DESC_RE.search(description)
+        ):
+            list_args = [
+                (key, value)
+                for key, value in args.items()
+                if isinstance(value, list)
+                and len(value) > 1
+                and str((properties.get(key) or {}).get("type") or "").lower()
+                in {"array", "list"}
+            ]
+            lengths = {len(value) for _, value in list_args}
+            if (
+                len(list_args) >= 2
+                and len(lengths) == 1
+                and all(
+                    all(
+                        isinstance(item, (str, int, float, bool))
+                        for item in value
+                    )
+                    for _, value in list_args
+                )
+            ):
+                count = next(iter(lengths))
+                for index in range(count):
+                    new_args = dict(args)
+                    for key, value in list_args:
+                        new_args[key] = [value[index]]
+                    expanded.append((name, new_args))
+                continue
+        expanded.append((name, args))
+
+    # 2) 并行重复调用同一工具时，名称字段裁掉模型多加且用户原话未出现的前缀
+    counts: dict[str, int] = {}
+    for name, _ in expanded:
+        counts[name] = counts.get(name, 0) + 1
+    if text:
+        text_lower = text.lower()
+        for index, (name, args) in enumerate(expanded):
+            if not isinstance(args, dict) or counts.get(name, 0) < 2:
+                continue
+            spec = specs.get(name) or {}
+            properties = ((spec or {}).get("parameters") or {}).get("properties") or {}
+            new_args = dict(args)
+            changed = False
+            for key, value in args.items():
+                if not isinstance(value, str):
+                    continue
+                description = str(
+                    (properties.get(key) or {}).get("description") or ""
+                ).lower()
+                if "name" not in key.lower() and "name" not in description:
+                    continue
+                value_clean = value.strip()
+                if not value_clean or value_clean.lower() in text_lower:
+                    continue
+                words = value_clean.split()
+                if len(words) < 2:
+                    continue
+                suffix = " ".join(words[1:])
+                if len(suffix) < 3:
+                    continue
+                if re.search(
+                    rf"(?<![a-z0-9]){re.escape(suffix.lower())}(?![a-z0-9])",
+                    text_lower,
+                ):
+                    new_args[key] = suffix
+                    changed = True
+            if changed:
+                expanded[index] = (name, new_args)
+
+    # 3) 描述声明 “up to”，用户也给了 “up to/upto N” 时，绑定未在用户原话出现的整数
+    bound_match = _UP_TO_BOUND_RE.search(text)
+    if bound_match:
+        bound = int(bound_match.group(1))
+        for index, (name, args) in enumerate(expanded):
+            if not isinstance(args, dict):
+                continue
+            spec = specs.get(name) or {}
+            if not _UP_TO_DESC_RE.search(str((spec or {}).get("description") or "")):
+                continue
+            properties = ((spec or {}).get("parameters") or {}).get("properties") or {}
+            new_args = dict(args)
+            changed = False
+            for key, value in args.items():
+                field = properties.get(key) or {}
+                if str((field or {}).get("type") or "").lower() != "integer":
+                    continue
+                if isinstance(value, bool) or not isinstance(value, int):
+                    continue
+                if re.search(rf"(?<![\d.]){value}(?![\d.])", text):
+                    continue
+                new_args[key] = bound
+                changed = True
+            if changed:
+                expanded[index] = (name, new_args)
+
+    return expanded
+
+
+_CITY_FORMAT_DESC_RE = re.compile(r"['\"]City,\s*(?:State|Country)", re.I)
+_BARE_CITY_DESC_RE = re.compile(r"['\"]City['\"]", re.I)
+_CJK_RE = re.compile(r"[\u3400-\u9fff]")
+_US_STATE_DESC_RE = re.compile(r"City,\s*State", re.I)
+_COUNTRY_DESC_RE = re.compile(r"City,\s*Country", re.I)
+
+
+@lru_cache(maxsize=1)
+def _city_gazetteer() -> dict[str, tuple[str, str, str]]:
+    """懒加载离线城市国家词典（GeoNames cities15000 派生，只读、零网络）。
+
+    词典键为小写去重音城市名/中文名，值为 (规范英文城市名, 英文国家名, 美国州缩写)。
+    文件缺失或损坏时返回空表，调用方原样返回参数，不影响主链路。
+    """
+    path = (
+        Path(__file__).resolve().parent.parent
+        / "data"
+        / "city_country_gazetteer.json.gz"
+    )
+    try:
+        with gzip.open(path, "rt", encoding="utf-8") as fh:
+            raw = json.load(fh)
+    except Exception:
+        return {}
+    if not isinstance(raw, dict):
+        return {}
+    return {
+        str(key): (str(value[0]), str(value[1]), str(value[2]))
+        for key, value in raw.items()
+        if isinstance(value, list) and len(value) >= 3
+    }
+
+
+def _geo_key(text: str) -> str:
+    normalized = unicodedata.normalize("NFKD", text)
+    stripped = "".join(ch for ch in normalized if not unicodedata.combining(ch))
+    return re.sub(r"\s+", " ", stripped).strip().lower()
+
+
+def _needs_city_format(prop_desc: str) -> bool:
+    """字段描述明确要求带引号的 'City, State'/'City, Country' 格式，且未允许单写 City。"""
+    if not _CITY_FORMAT_DESC_RE.search(prop_desc):
+        return False
+    return not _BARE_CITY_DESC_RE.search(prop_desc)
+
+
+def _normalize_place_format_value(
+    value: str, prop_desc: str, user_text: str
+) -> str:
+    raw = value.strip()
+    if not raw:
+        return value
+    allow_state = bool(_US_STATE_DESC_RE.search(prop_desc))
+    allow_country = bool(_COUNTRY_DESC_RE.search(prop_desc))
+    parts = [part.strip() for part in raw.split(",", 1)]
+    city_text = parts[0]
+    second = parts[1] if len(parts) > 1 else ""
+    city_is_ascii = all(ord(ch) < 128 for ch in city_text)
+    city_has_cjk = bool(_CJK_RE.search(city_text))
+    if second:
+        second_is_ascii = all(ord(ch) < 128 for ch in second)
+        second_has_cjk = bool(_CJK_RE.search(second))
+        # 已有英文两段式（Paris, France / Boston, MA / Divinópolis, MG）保持原样
+        if city_is_ascii and second_is_ascii:
+            return value
+        # 拉丁字母城市（含重音）配英文州/国家缩写时保持原样
+        if second_is_ascii and not city_has_cjk:
+            return value
+        # 两段都不是中文时无法确认是本地化写法，保持原样
+        if not city_has_cjk and not second_has_cjk:
+            return value
+    entry = _city_gazetteer().get(_geo_key(city_text))
+    if not entry:
+        return value
+    canonical, country, state = entry
+    if _geo_key(city_text) not in _geo_key(user_text):
+        return value
+    display_city = canonical if city_has_cjk else city_text
+    if allow_state and state:
+        return f"{display_city}, {state}"
+    if allow_country:
+        return f"{display_city}, {country}"
+    if allow_state:
+        return f"{display_city}, {state or country}"
+    return value
+
+
+def normalize_city_country_completions(
+    calls: list[tuple[str, dict[str, Any]]],
+    function_specs: dict[str, dict[str, Any]] | None,
+    user_text: str | None = None,
+) -> list[tuple[str, dict[str, Any]]]:
+    """按字段描述要求补全 ``City, State`` / ``City, Country`` 地点格式。
+
+    真实差距：工具 schema 明确要求 ``in the format of 'City, Country'`` 等格式，
+    模型却只填城市名（``Ha Noi`` / ``Shanghai``）或输出中文两段式（``广州, 中国``）。
+    仅在以下条件同时满足时改写：
+    - 字段描述明确带引号要求 ``'City, State'`` 或 ``'City, Country'``，且没有允许单写 ``'City'``；
+    - 城市名在用户原话中出现过，并能在离线 GeoNames 精简词典里唯一命中；
+    - 已是英文两段式或拉丁重音城市配英文州缩写时保持原样，避免误改已有正确值。
+    返回新的 ``(name, args)`` 列表；无改动时返回原对象，不修改入参。
+    """
+    specs = function_specs if isinstance(function_specs, dict) else {}
+    text = user_text if isinstance(user_text, str) else ""
+    changed = False
+    out: list[tuple[str, dict[str, Any]]] = []
+    for name, args in calls or ():
+        if not isinstance(args, dict):
+            out.append((name, args))
+            continue
+        spec = specs.get(name) or {}
+        properties = ((spec or {}).get("parameters") or {}).get("properties") or {}
+        new_args: dict[str, Any] | None = None
+        for key, value in args.items():
+            prop_desc = str(((properties.get(key) or {}).get("description")) or "")
+            if not _needs_city_format(prop_desc):
+                continue
+            if isinstance(value, str):
+                new_value: Any = _normalize_place_format_value(
+                    value, prop_desc, text
+                )
+            elif isinstance(value, list):
+                new_value = [
+                    _normalize_place_format_value(item, prop_desc, text)
+                    if isinstance(item, str)
+                    else item
+                    for item in value
+                ]
+            else:
+                continue
+            if new_value != value:
+                if new_args is None:
+                    new_args = dict(args)
+                new_args[key] = new_value
+        if new_args is not None:
+            changed = True
+            out.append((name, new_args))
+        else:
+            out.append((name, args))
+    return out if changed else calls
 
 
 def coerce_enum_value(value: Any, allowed: list[str] | tuple[str, ...] | None) -> str | None:
