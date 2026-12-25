@@ -12,6 +12,7 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 import {
   Activity,
   AlertTriangle,
@@ -71,15 +72,16 @@ const fmtYuan = (cents: number) => {
   return `¥${formatPrice(cents)}`
 }
 const fmtPct = (v: number) => `${(v * 100).toFixed(1)}%`
-const fmtComparePct = (v: number | null) => {
-  if (v === null || !Number.isFinite(v)) return '上期无可比基数'
+type TFn = (key: string, values?: Record<string, string | number>) => string
+const fmtComparePct = (t: TFn, v: number | null) => {
+  if (v === null || !Number.isFinite(v)) return t('noBase')
   const pct = v * 100
   const abs = Math.abs(pct)
   const digits = abs >= 99.9 && abs < 100 ? 2 : 1
-  return `较上期 ${pct >= 0 ? '+' : ''}${pct.toFixed(digits)}%`
+  return t('vsPrevPct', { value: `${pct >= 0 ? '+' : ''}${pct.toFixed(digits)}%` })
 }
-const fmtCompareYuan = (cents: number) =>
-  `较上期 ${cents >= 0 ? '+' : '-'}${fmtYuan(Math.abs(cents))}`
+const fmtCompareYuan = (t: TFn, cents: number) =>
+  t('vsPrevYuan', { value: `${cents >= 0 ? '+' : '-'}${fmtYuan(Math.abs(cents))}` })
 
 type LiveWindow = '1h' | 'today' | '24h' | '7d' | '30d'
 
@@ -176,20 +178,20 @@ interface LiveProfitReport {
   trend: LiveProfitTrendPoint[]
 }
 
-const WINDOWS: Array<{ key: LiveWindow; label: string }> = [
-  { key: '1h', label: '近1小时' },
-  { key: 'today', label: '今日' },
-  { key: '24h', label: '24小时' },
-  { key: '7d', label: '7天' },
-  { key: '30d', label: '30天' },
+const WINDOWS: Array<{ key: LiveWindow; labelKey: string }> = [
+  { key: '1h', labelKey: 'window1hShort' },
+  { key: 'today', labelKey: 'windowTodayShort' },
+  { key: '24h', labelKey: 'window24hShort' },
+  { key: '7d', labelKey: 'window7dShort' },
+  { key: '30d', labelKey: 'window30dShort' },
 ]
 
-const WINDOW_LABEL: Record<LiveWindow, string> = {
-  '1h': '近 1 小时',
-  today: '今日',
-  '24h': '近 24 小时',
-  '7d': '近 7 天',
-  '30d': '近 30 天',
+const WINDOW_LABEL_KEY: Record<LiveWindow, string> = {
+  '1h': 'window1hLong',
+  today: 'windowTodayLong',
+  '24h': 'window24hLong',
+  '7d': 'window7dLong',
+  '30d': 'window30dLong',
 }
 
 function localDateStamp(date = new Date()): string {
@@ -229,11 +231,12 @@ function fmtDateTime(iso: string | undefined): string {
   }).format(new Date(iso))
 }
 
-const SOURCE_LABEL: Record<LiveProfitModelRow['source'], string> = {
-  relay: '网关计费',
-  gateway: '平台网关',
-  media: '媒体生成',
+const SOURCE_KEY: Record<LiveProfitModelRow['source'], string> = {
+  relay: 'srcRelay',
+  gateway: 'srcGateway',
+  media: 'srcMedia',
 }
+const sourceLabel = (t: TFn, source: LiveProfitModelRow['source']) => t(SOURCE_KEY[source])
 
 function isLossRow(r: LiveProfitModelRow): boolean {
   return r.source !== 'gateway' && r.profitCents !== null && r.profitCents < 0
@@ -402,10 +405,10 @@ function SecondaryMetric(props: {
   )
 }
 
-function fmtAxisYuan(cents: number): string {
+function fmtAxisYuan(cents: number, t: TFn): string {
   const yuan = cents / 100
   const abs = Math.abs(yuan)
-  if (abs >= 10000) return `¥${(yuan / 10000).toFixed(1)}万`
+  if (abs >= 10000) return `¥${(yuan / 10000).toFixed(1)}${t('unitWan')}`
   if (abs >= 100) return `¥${Math.round(yuan).toLocaleString('zh-CN')}`
   const digits = abs < 10 ? 2 : 1
   return `¥${yuan.toFixed(digits).replace(/\.?0+$/, '')}`
@@ -462,6 +465,7 @@ function PnlTrendChart({
 }) {
   const width = 960
   const height = 240
+  const t = useTranslations('admin.modelPnlView') as unknown as TFn
   const padTop = 16
   const padBottom = 34
   const padLeft = 54
@@ -505,10 +509,10 @@ function PnlTrendChart({
   const lastPoint = lastIdx >= 0 ? trend[lastIdx] : undefined
   const areaId = React.useId().replace(/:/g, '')
   const legend: Array<{ label: string; swatch?: string; dashed?: boolean }> = [
-    { label: '实收', swatch: 'bg-info-text' },
-    { label: '已留痕成本', swatch: 'bg-warning-text' },
-    { label: '对外毛利', swatch: profitCents >= 0 ? 'bg-success-text' : 'bg-danger-text' },
-    { label: '平台网关成本', dashed: true },
+    { label: t('legendRevenue'), swatch: 'bg-info-text' },
+    { label: t('legendCost'), swatch: 'bg-warning-text' },
+    { label: t('legendProfit'), swatch: profitCents >= 0 ? 'bg-success-text' : 'bg-danger-text' },
+    { label: t('legendGatewayCost'), dashed: true },
   ]
   return (
     <div>
@@ -531,7 +535,7 @@ function PnlTrendChart({
         viewBox={`0 0 ${width} ${height}`}
         className="h-56 w-full overflow-visible"
         role="img"
-        aria-label="模型实收、成本、毛利与平台网关成本趋势"
+        aria-label={t('trendAria')}
       >
         <defs>
           <linearGradient id={`${areaId}-sweep`} x1="0" y1="0" x2="1" y2="0">
@@ -572,7 +576,7 @@ function PnlTrendChart({
               fontSize={10}
               className="fill-current text-muted-foreground tabular-nums"
             >
-              {fmtAxisYuan(v)}
+              {fmtAxisYuan(v, t)}
             </text>
           </g>
         ))}
@@ -692,7 +696,7 @@ function PnlTrendChart({
             className={cn('fill-current', profitTone)}
           >
             <title>
-              {`${p.bucket} · 实收 ${fmtYuan(p.revenueCents)} · 成本 ${fmtYuan(p.costCents)} · 毛利 ${fmtYuan(p.profitCents)}`}
+              {t('pointTitle', { bucket: p.bucket, revenue: fmtYuan(p.revenueCents), cost: fmtYuan(p.costCents), profit: fmtYuan(p.profitCents) })}
             </title>
           </circle>
         ))}
@@ -762,6 +766,7 @@ function BusinessFunnel({
   profit: LiveProfitReport
   connectivity: LiveConnectivityReport
 }) {
+  const t = useTranslations('admin.modelPnlView') as unknown as TFn
   const s = profit.summary
   const conn = connectivity.summary
   const total = Math.max(conn.calls, s.calls + conn.errors)
@@ -778,33 +783,33 @@ function BusinessFunnel({
   }> = [
     {
       key: 'total',
-      label: '外部业务调用',
+      label: t('stepTotal'),
       value: total,
-      sub: `成功 ${conn.successCalls} · 失败 ${conn.errors}${conn.errorRate === null ? '' : ` · 错误率 ${fmtPct(conn.errorRate)}`}`,
+      sub: t('stepTotalSub', { success: conn.successCalls, errors: conn.errors, rate: conn.errorRate === null ? '' : t('errRateSuffix', { rate: fmtPct(conn.errorRate) }) }),
       tone: 'info',
       width: 100,
     },
     {
       key: 'booked',
-      label: '进入经营账本',
+      label: t('stepBooked'),
       value: s.calls,
-      sub: `网关成功 ${relayCalls}${s.gatewayCalls > 0 ? ` · 平台网关 ${s.gatewayCalls}` : ''}${s.mediaCalls > 0 ? ` · 媒体 ${s.mediaCalls}` : ''}`,
+      sub: t('stepBookedSub', { relay: relayCalls, gateway: s.gatewayCalls > 0 ? t('gatewayCallsSuffix', { calls: s.gatewayCalls }) : '', media: s.mediaCalls > 0 ? t('mediaCallsSuffix', { calls: s.mediaCalls }) : '' }),
       tone: 'info',
       width: total > 0 ? Math.max(3, (s.calls / total) * 100) : 0,
     },
     {
       key: 'revenue',
-      label: '产生实收',
+      label: t('stepRevenue'),
       value: s.revenueCalls,
-      sub: `占经营账本 ${relayCalls > 0 ? fmtPct(s.revenueCalls / relayCalls) : '—'} · 实收 ${fmtYuan(s.revenueCents)}`,
+      sub: t('stepRevenueSub', { ratio: relayCalls > 0 ? fmtPct(s.revenueCalls / relayCalls) : '—', revenue: fmtYuan(s.revenueCents) }),
       tone: 'success',
       width: s.calls > 0 ? Math.max(2, (s.revenueCalls / s.calls) * 100) : 0,
     },
     {
       key: 'costed',
-      label: '有成本留痕',
+      label: t('stepCosted'),
       value: s.costedCalls,
-      sub: `全量留痕率 ${fmtPct(costCoverage)} · ${costedUnknown} 次待补`,
+      sub: t('stepCostedSub', { coverage: fmtPct(costCoverage), pending: costedUnknown }),
       tone: costCoverage >= 0.9 ? 'success' : costCoverage >= 0.5 ? 'warning' : 'danger',
       width: s.calls > 0 ? Math.max(2, (s.costedCalls / s.calls) * 100) : 0,
     },
@@ -823,7 +828,7 @@ function BusinessFunnel({
   }
   return (
     <section
-      aria-label="经营转化漏斗"
+      aria-label={t('funnelAria')}
       className="group relative overflow-hidden rounded-lg border border-line-container bg-shell-panel px-3 py-2 transition-colors duration-300 hover:border-info/30"
     >
       <MonitorBeam delay="-2.3s" />
@@ -831,19 +836,17 @@ function BusinessFunnel({
         <MonitorTechIcon tone="info" size="xs">
           <TrendingUp />
         </MonitorTechIcon>
-        <h2 className="text-size-caption font-medium text-foreground">经营转化漏斗</h2>
+        <h2 className="text-size-caption font-medium text-foreground">{t('funnelTitle')}</h2>
         <span className="text-size-badge text-muted-foreground">
-          从 {total} 次外部业务调用解释到实收与成本留痕；内部自用 {profit.internalCompute.calls}{' '}
-          次（{fmtYuan(profit.internalCompute.costCents)}
-          ）单独成账，不混入漏斗；实收与成本留痕是并行口径，不互相包含
+          {t('funnelDesc', { total, internalCalls: profit.internalCompute.calls, internalCost: fmtYuan(profit.internalCompute.costCents) })}
         </span>
         {s.refundedCalls > 0 ? (
           <span className="ml-auto inline-flex items-center rounded-full border border-warning/30 bg-warning/10 px-1.5 py-px text-size-badge text-warning-text">
-            已剔除已退款 {s.refundedCalls} 笔 · 原实收 {fmtYuan(s.refundedRevenueCents)}
+            {t('funnelRefundedBadge', { calls: s.refundedCalls, revenue: fmtYuan(s.refundedRevenueCents) })}
           </span>
         ) : (
           <span className="ml-auto text-size-badge text-muted-foreground">
-            退款口径：已退款异步任务不计入实收、成本与毛利
+            {t('funnelRefundNote')}
           </span>
         )}
       </div>
@@ -862,7 +865,7 @@ function BusinessFunnel({
               >
                 {step.value}
               </span>
-              <span className="text-size-badge text-muted-foreground">次</span>
+              <span className="text-size-badge text-muted-foreground">{t('unitCalls')}</span>
             </div>
             <div className="mt-0.5 truncate text-size-badge text-muted-foreground" title={step.sub}>
               {step.sub}
@@ -894,6 +897,7 @@ type CostSortKey =
 const PIN_STORAGE_KEY = 'ihui-model-pnl-pinned-v1'
 
 export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode }) {
+  const t = useTranslations('admin.modelPnlView') as unknown as TFn
   const [win, setWin] = React.useState<LiveWindow>('today')
   const [rowQuery, setRowQuery] = React.useState('')
   const [rowScope, setRowScope] = React.useState<
@@ -939,11 +943,11 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
   }, [])
   React.useEffect(() => {
     const prev = document.title
-    document.title = '模型成本利润实时监控 — IHUI AI'
+    document.title = t('docTitle')
     return () => {
       document.title = prev
     }
-  }, [])
+  }, [t])
   const query = useQuery({
     queryKey: ['admin-model-pnl', win],
     queryFn: async ({ signal }) => {
@@ -977,7 +981,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
   }
   for (const row of costRows) costSourceCounts[row.source] += 1
   const visibleCostRows = costRows.filter((r) => {
-    if (!matchesModelQuery(rowQuery, [r.model, SOURCE_LABEL[r.source]])) return false
+    if (!matchesModelQuery(rowQuery, [r.model, sourceLabel(t, r.source)])) return false
     if (rowScope === 'attention') return needsCostAttention(r)
     if (rowScope === 'all') return true
     return r.source === rowScope
@@ -1037,24 +1041,24 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
   const exportCsv = () => {
     const escapeCell = (value: string | number) => `"${String(value).replace(/"/g, '""')}"`
     const header = [
-      '来源',
-      '模型',
-      '调用次数',
-      '成本留痕次数',
-      '缺成本次数',
-      '实收(元)',
-      '已留痕成本(元)',
-      '毛利(元)',
-      '毛利率',
-      '全量成本留痕率',
-      '有收入成本覆盖率',
-      '是否置顶',
+      t('csvSource'),
+      t('csvModel'),
+      t('csvCalls'),
+      t('csvCostedCalls'),
+      t('csvMissingCost'),
+      t('csvRevenue'),
+      t('csvCost'),
+      t('csvProfit'),
+      t('csvMargin'),
+      t('csvCostCoverage'),
+      t('csvRevenueCoverage'),
+      t('csvPinned'),
     ]
     const lines = sortedCostRows.map((r) => {
       const unknown = isCostUnknownRow(r) ? rowCostGap(r) : 0
       const margin = r.source === 'gateway' || r.margin === null ? '' : fmtPct(r.margin)
       return [
-        SOURCE_LABEL[r.source],
+        sourceLabel(t, r.source),
         r.model,
         r.calls,
         r.costedCalls,
@@ -1065,7 +1069,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
         margin,
         fmtPct(r.costCoverage),
         fmtPct(r.revenueCostCoverage),
-        pinned.includes(`${r.source}:${r.model}`) ? '是' : '否',
+        pinned.includes(`${r.source}:${r.model}`) ? t('csvYes') : t('csvNo'),
       ]
         .map(escapeCell)
         .join(',')
@@ -1076,8 +1080,8 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
     const url = URL.createObjectURL(blob)
     const anchor = document.createElement('a')
     anchor.href = url
-    const windowTag = WINDOW_LABEL[win].replace(/\s+/g, '')
-    anchor.download = `模型成本利润_${windowTag}_${localDateStamp()}.csv`
+    const windowTag = t(WINDOW_LABEL_KEY[win]).replace(/\s+/g, '')
+    anchor.download = t('csvFilename', { window: windowTag, date: localDateStamp() })
     document.body.appendChild(anchor)
     anchor.click()
     anchor.remove()
@@ -1163,10 +1167,10 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
           </MonitorTechIcon>
           <div className="min-w-0">
             <h1 className="truncate text-size-strong font-bold leading-tight text-foreground">
-              模型成本利润实时监控
+              {t('headerTitle')}
             </h1>
             <p className="hidden truncate text-size-badge text-muted-foreground min-[480px]:block">
-              基于生产调用记录实时汇总 · 全量成本留痕 / 实收 / 毛利 · 5 秒刷新可暂停
+              {t('headerSubtitle')}
             </p>
           </div>
         </div>
@@ -1180,7 +1184,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
               selected={win === w.key}
               onClick={() => changeWindow(w.key)}
             >
-              {w.label}
+              {t(w.labelKey)}
             </SelectableChip>
           ))}
           <span
@@ -1194,7 +1198,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
             )}
             data-tooltip={
               data
-                ? `统计区间：${fmtDateTime(data.since)} 至 ${fmtDateTime(data.until)}（北京时间）`
+                ? t('statRange', { since: fmtDateTime(data.since), until: fmtDateTime(data.until) })
                 : undefined
             }
           >
@@ -1209,7 +1213,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
             <span key={data?.generatedAt ?? 'loading'} className="quant-live-log-in">
               {fmtClock(data?.generatedAt)}
             </span>
-            {paused ? <span>已暂停</span> : isStale ? <span>数据滞后 {staleSeconds}s</span> : null}
+            {paused ? <span>{t('pausedBadge')}</span> : isStale ? <span>{t('staleBadge', { seconds: staleSeconds })}</span> : null}
           </span>
           <Button
             variant="bare"
@@ -1223,7 +1227,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
             )}
           >
             {paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
-            {paused ? '继续' : '暂停'}
+            {paused ? t('resume') : t('pause')}
           </Button>
           <Button
             variant="bare"
@@ -1233,7 +1237,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
             className="gap-1 px-1.5 text-size-caption text-muted-foreground"
           >
             <RefreshCw className={cn('h-3.5 w-3.5', query.isFetching && 'animate-spin')} />
-            刷新
+            {t('refresh')}
           </Button>
           {headerExtra}
         </div>
@@ -1244,8 +1248,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
           <div className="flex flex-wrap items-center gap-2 rounded-md border border-warning/30 bg-warning/10 px-3 py-1.5 text-size-caption text-warning-text">
             <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
             <span>
-              已超过 {staleSeconds} 秒未拿到新数据，当前展示的是 {fmtClock(data?.generatedAt)}{' '}
-              的最近一次结果，请勿当作实时值。
+              {t('staleNotice', { seconds: staleSeconds, time: fmtClock(data?.generatedAt) })}
             </span>
             <Button
               variant="bare"
@@ -1253,61 +1256,61 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
               onClick={() => void query.refetch()}
               className="ml-auto h-auto rounded-md border border-warning/40 px-2 py-0.5 text-size-badge text-warning-text hover:bg-warning/20"
             >
-              立即重试
+              {t('retryNow')}
             </Button>
           </div>
         ) : null}
         {query.isError ? (
           <div className="flex items-center gap-2 rounded-md bg-destructive/[0.08] px-3 py-1.5 text-size-caption text-danger-text">
             <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-            <span>实时利润数据加载失败：{toFriendlyOr(query.error, '请稍后重试')}</span>
+            <span>{t('loadFailed', { message: toFriendlyOr(query.error, t('fallbackError')) })}</span>
             <Button
               variant="bare"
               type="button"
               onClick={() => void query.refetch()}
               className="ml-auto h-auto rounded-md bg-destructive/10 px-2 py-0.5 text-size-badge text-danger-text"
             >
-              重试
+              {t('retry')}
             </Button>
           </div>
         ) : null}
 
         {query.isLoading && !data ? (
           <div className="flex items-center gap-2 rounded-lg border border-line-container bg-shell-panel p-4 text-label text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" /> 正在计算实时成本与利润…
+            <Loader2 className="h-4 w-4 animate-spin" /> {t('calculating')}
           </div>
         ) : data && s ? (
           <>
             <div className="overflow-hidden rounded-lg border border-line-container bg-line-container/70">
               <div className="grid gap-px [grid-template-columns:repeat(auto-fit,minmax(160px,1fr))]">
                 <KpiCard
-                  label="对外实收"
+                  label={t('kpiRevenue')}
                   value={fmtYuan(s.revenueCents)}
-                  hint={`${s.revenueCalls} 次计费调用 / 共 ${s.calls} 次成功调用${s.refundedCalls > 0 ? ` · 已剔除退款 ${s.refundedCalls} 笔` : ''}${cmp ? ` · ${fmtComparePct(cmp.revenueDeltaPct)}` : ''}`}
+                  hint={t('kpiRevenueHint', { revenueCalls: s.revenueCalls, calls: s.calls, refund: s.refundedCalls > 0 ? t('refundedSuffix', { calls: s.refundedCalls }) : '', cmp: cmp ? ` · ${fmtComparePct(t, cmp.revenueDeltaPct)}` : '' })}
                   icon={<Wallet className="h-3.5 w-3.5" />}
                   tone="default"
                 />
                 <KpiCard
-                  label="已留痕成本"
+                  label={t('kpiCost')}
                   value={fmtYuan(s.costCents)}
-                  hint={`有收入 ${s.revenueCostedCalls}/${s.revenueCalls} 次已留痕${cmp ? ` · ${fmtCompareYuan(cmp.costDeltaCents)}` : ''}`}
+                  hint={t('kpiCostHint', { costed: s.revenueCostedCalls, total: s.revenueCalls, cmp: cmp ? ` · ${fmtCompareYuan(t, cmp.costDeltaCents)}` : '' })}
                   icon={<Coins className="h-3.5 w-3.5" />}
                   tone="warn"
                 />
                 <KpiCard
-                  label="对外毛利"
+                  label={t('kpiProfit')}
                   value={fmtYuan(s.profitCents)}
-                  hint={`毛利率 ${fmtPct(s.margin)} · 计费样本 ${s.revenueCalls} 次${cmp ? ` · ${fmtCompareYuan(cmp.profitDeltaCents)}` : ''} · 负毛利 ${s.negativeModels} 个`}
+                  hint={t('kpiProfitHint', { margin: fmtPct(s.margin), samples: s.revenueCalls, cmp: cmp ? ` · ${fmtCompareYuan(t, cmp.profitDeltaCents)}` : '', negative: s.negativeModels })}
                   icon={<TrendingUp className="h-3.5 w-3.5" />}
                   tone={negative ? 'bad' : 'ok'}
                 />
                 <KpiCard
-                  label="全量成本留痕率"
+                  label={t('kpiCoverage')}
                   value={s.calls <= 0 ? '—' : fmtPct(s.costCoverage)}
                   hint={
                     s.calls <= 0
-                      ? `窗口内暂无成功调用 · 有收入覆盖 ${s.revenueCents <= 0 ? '—' : fmtPct(s.revenueCostCoverage)}`
-                      : `${s.costedCalls}/${s.calls} 次成功调用有成本 · 有收入覆盖 ${s.revenueCents <= 0 ? '—' : fmtPct(s.revenueCostCoverage)}`
+                      ? t('kpiCoverageNoCalls', { coverage: s.revenueCents <= 0 ? '—' : fmtPct(s.revenueCostCoverage) })
+                      : t('kpiCoverageHint', { costed: s.costedCalls, calls: s.calls, coverage: s.revenueCents <= 0 ? '—' : fmtPct(s.revenueCostCoverage) })
                   }
                   icon={<ShieldCheck className="h-3.5 w-3.5" />}
                   tone={fullCoverageTone}
@@ -1315,32 +1318,32 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
               </div>
               <div className="mt-px grid gap-px [grid-template-columns:repeat(auto-fit,minmax(210px,1fr))]">
                 <SecondaryMetric
-                  label="平台网关上游成本"
+                  label={t('secGateway')}
                   value={fmtYuan(s.gatewayCostCents)}
-                  hint={`${s.gatewayCalls} 次外部调用 · 已留痕 ${s.gatewayCostedCalls} 次${s.gatewayUnknownCostCalls > 0 ? ` · ${s.gatewayUnknownCostCalls} 次待补` : ''}`}
+                  hint={t('secGatewayHint', { calls: s.gatewayCalls, costed: s.gatewayCostedCalls, pending: s.gatewayUnknownCostCalls > 0 ? t('pendingCostSuffix', { calls: s.gatewayUnknownCostCalls }) : '' })}
                   icon={<Server className="h-3.5 w-3.5" />}
                   tone={s.gatewayUnknownCostCalls > 0 ? 'warn' : 'default'}
                 />
                 <SecondaryMetric
-                  label="媒体生成毛利"
+                  label={t('secMedia')}
                   value={fmtYuan(s.mediaProfitCents)}
-                  hint={`实收 ${fmtYuan(s.mediaRevenueCents)} / 成本 ${fmtYuan(s.mediaCostCents)} · ${s.mediaCalls} 次`}
+                  hint={t('secMediaHint', { revenue: fmtYuan(s.mediaRevenueCents), cost: fmtYuan(s.mediaCostCents), calls: s.mediaCalls })}
                   icon={<ImageIcon className="h-3.5 w-3.5" />}
                   tone={s.mediaProfitCents > 0 ? 'ok' : s.mediaProfitCents < 0 ? 'bad' : 'default'}
                 />
                 <SecondaryMetric
-                  label="消费端 AI 积分毛利"
+                  label={t('secConsumer')}
                   value={fmtYuan(s.consumerProfitCents)}
-                  hint={`消耗 ${fmtYuan(s.consumerRevenueCents)} / 成本 ${fmtYuan(s.consumerCostCents)} · ${s.consumerCalls} 次${s.consumerUnknownCostCalls > 0 ? ` · ${s.consumerUnknownCostCalls} 笔成本未知` : ''}`}
+                  hint={t('secConsumerHint', { revenue: fmtYuan(s.consumerRevenueCents), cost: fmtYuan(s.consumerCostCents), calls: s.consumerCalls, unknown: s.consumerUnknownCostCalls > 0 ? t('consumerUnknownSuffix', { calls: s.consumerUnknownCostCalls }) : '' })}
                   icon={<MessageSquare className="h-3.5 w-3.5" />}
                   tone={
                     s.consumerProfitCents > 0 ? 'ok' : s.consumerProfitCents < 0 ? 'bad' : 'default'
                   }
                 />
                 <SecondaryMetric
-                  label="内部自用算力成本"
+                  label={t('secInternal')}
                   value={fmtYuan(data.internalCompute.costCents)}
-                  hint={`管理员/开发测试单独成账 · 大模型 ${fmtYuan(data.internalCompute.llmCostCents)} · 网关 ${fmtYuan(data.internalCompute.gatewayCostCents)} · 媒体 ${fmtYuan(data.internalCompute.mediaCostCents)} · 共 ${data.internalCompute.calls} 次调用${data.internalCompute.unknownCostCalls > 0 ? ` · ${data.internalCompute.unknownCostCalls} 次未留痕` : ''}`}
+                  hint={t('secInternalHint', { llm: fmtYuan(data.internalCompute.llmCostCents), gateway: fmtYuan(data.internalCompute.gatewayCostCents), media: fmtYuan(data.internalCompute.mediaCostCents), calls: data.internalCompute.calls, unknown: data.internalCompute.unknownCostCalls > 0 ? t('internalUnknownSuffix', { calls: data.internalCompute.unknownCostCalls }) : '' })}
                   icon={<Activity className="h-3.5 w-3.5" />}
                   tone={data.internalCompute.costCents > 0 ? 'warn' : 'default'}
                 />
@@ -1360,15 +1363,13 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
               >
                 <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                 <span>
-                  全量成本留痕率 {fmtPct(s.costCoverage)}：{s.calls} 次成功调用中{' '}
-                  {s.unknownCostCalls} 次没有成本留痕；当前 {fmtPct(s.margin)}{' '}
-                  毛利率只覆盖有收入且有成本留痕的调用，不代表全部成功调用盈利。
+                  {t('warningCoverage', { coverage: fmtPct(s.costCoverage), calls: s.calls, unknown: s.unknownCostCalls, margin: fmtPct(s.margin) })}
                 </span>
                 <Link
                   href="/admin/relay/models"
                   className="ml-auto inline-flex items-center gap-1 rounded-md border border-current/30 px-2 py-0.5 text-size-badge hover:bg-current/10"
                 >
-                  去核对成本价 <ArrowUpRight className="h-3 w-3" />
+                  {t('goCheckCost')} <ArrowUpRight className="h-3 w-3" />
                 </Link>
               </div>
             ) : null}
@@ -1377,15 +1378,13 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
               <div className="flex flex-wrap items-center gap-2 rounded-md border border-warning/30 bg-warning/10 px-3 py-1.5 text-size-caption text-warning-text">
                 <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                 <span>
-                  有收入调用成本覆盖率 {fmtPct(s.revenueCostCoverage)}（{s.revenueCostedCalls}/
-                  {s.revenueCalls} 次）：有 {fmtYuan(s.gapRevenueCents)}{' '}
-                  实收对应的调用缺成本价，未计入毛利（不会把未知成本当零成本虚增利润）。
+                  {t('warningRevenue', { coverage: fmtPct(s.revenueCostCoverage), costed: s.revenueCostedCalls, calls: s.revenueCalls, gap: fmtYuan(s.gapRevenueCents) })}
                 </span>
                 <Link
                   href="/admin/relay/models"
                   className="ml-auto inline-flex items-center gap-1 rounded-md border border-warning/40 px-2 py-0.5 text-size-badge hover:bg-warning/20"
                 >
-                  去补成本价 <ArrowUpRight className="h-3 w-3" />
+                  {t('goFillCost')} <ArrowUpRight className="h-3 w-3" />
                 </Link>
               </div>
             ) : null}
@@ -1409,21 +1408,21 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                   <TrendingUp />
                 </MonitorTechIcon>
                 <span className="text-label font-medium text-foreground">
-                  实收 / 成本 / 毛利趋势
+                  {t('trendTitle')}
                 </span>
                 <span className="hidden text-size-badge text-muted-foreground sm:inline">
                   {trendMode === 'realtime'
-                    ? '近 30 分钟逐分钟'
+                    ? t('trendSubRealtime')
                     : data.window === '1h'
-                      ? '近 1 小时逐分钟'
+                      ? t('trendSub1h')
                       : data.window === '7d' || data.window === '30d'
-                        ? '按天'
-                        : '按小时'}{' '}
-                  · 实时计算
+                        ? t('trendSubDay')
+                        : t('trendSubHour')}{' '}
+                  · {t('realtimeCalc')}
                 </span>
                 <span className="ml-auto flex shrink-0 items-center gap-2 text-size-badge tabular-nums text-muted-foreground">
                   <PnlTrendSparkline trend={activeTrend} profitCents={s.profitCents} />
-                  区间毛利 {fmtYuan(s.profitCents)}
+                  {t('rangeProfit', { value: fmtYuan(s.profitCents) })}
                 </span>
               </button>
               {trendOpen ? (
@@ -1439,7 +1438,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                           : 'border-line-container text-muted-foreground hover:bg-muted',
                       )}
                     >
-                      窗口趋势
+                      {t('tabWindow')}
                     </button>
                     <button
                       type="button"
@@ -1451,18 +1450,17 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                           : 'border-line-container text-muted-foreground hover:bg-muted',
                       )}
                     >
-                      近 30 分钟实时
+                      {t('tabRealtime')}
                     </button>
                     <span className="text-muted-foreground">
                       {trendMode === 'realtime'
-                        ? `逐分钟实收 / 成本 / 毛利 · 近 30 分钟 ${realtimeCalls30m} 次成功调用`
-                        : '按窗口桶聚合 · 鼠标悬停查看各曲线数值'}
+                        ? t('realtimeDesc', { calls: realtimeCalls30m })
+                        : t('windowDesc')}
                     </span>
                   </div>
                   {trendMode === 'realtime' && realtimeCalls30m === 0 ? (
                     <div className="mb-1.5 rounded-md border border-line-container bg-muted/20 px-2.5 py-1.5 text-size-badge text-muted-foreground">
-                      近 30
-                      分钟暂无成功计费调用，曲线保持基线待命；切到“窗口趋势”查看所选区间的经营走势。
+                      {t('realtimeEmpty')}
                     </div>
                   ) : null}
                   <PnlTrendChart trend={activeTrend} profitCents={s.profitCents} />
@@ -1490,89 +1488,89 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                 <MonitorTechIcon tone="info" size="sm">
                   <Coins />
                 </MonitorTechIcon>
-                <h2 className="text-label font-medium text-foreground">模型成本与利润明细</h2>
+                <h2 className="text-label font-medium text-foreground">{t('detailTitle')}</h2>
                 <span className="text-size-badge text-muted-foreground">
-                  对外调用与平台网关成本分账 · 共 {data.rowsTotal ?? data.rows.length} 个模型
+                  {t('detailSub', { total: data.rowsTotal ?? data.rows.length })}
                   {data.rows.length < (data.rowsTotal ?? data.rows.length)
-                    ? ` · 当前仅返回前 ${data.rows.length} 个，聚合仍按全量计算`
+                    ? t('detailTruncated', { shown: data.rows.length })
                     : ''}
                 </span>
                 <div className="ml-auto flex flex-wrap items-center gap-1">
                   <select
-                    aria-label="模型明细排序"
+                    aria-label={t('sortAria')}
                     value={sortKey}
                     onChange={(e) => setSortKey(e.target.value as CostSortKey)}
                     className="h-6 rounded-md border border-line-container bg-shell-panel px-1.5 text-size-badge text-muted-foreground outline-none hover:text-foreground"
                   >
-                    <option value="default">默认排序（异常/实收优先）</option>
-                    <option value="revenue">按实收排序</option>
-                    <option value="cost">按成本排序</option>
-                    <option value="profit">按毛利排序</option>
-                    <option value="calls">按调用次数排序</option>
-                    <option value="margin">按毛利率排序</option>
-                    <option value="coverage">按成本留痕率排序</option>
-                    <option value="name">按模型名排序</option>
+                    <option value="default">{t('sortDefault')}</option>
+                    <option value="revenue">{t('sortRevenue')}</option>
+                    <option value="cost">{t('sortCost')}</option>
+                    <option value="profit">{t('sortProfit')}</option>
+                    <option value="calls">{t('sortCalls')}</option>
+                    <option value="margin">{t('sortMargin')}</option>
+                    <option value="coverage">{t('sortCoverage')}</option>
+                    <option value="name">{t('sortName')}</option>
                   </select>
                   <button
                     type="button"
                     disabled={sortKey === 'default'}
                     onClick={() => setSortDir((v) => (v === 'desc' ? 'asc' : 'desc'))}
                     className="h-6 rounded-md border border-line-container px-1.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
-                    title={sortKey === 'default' ? '选择排序字段后可切换升降序' : '切换升序 / 降序'}
+                    title={sortKey === 'default' ? t('sortDirTitleDisabled') : t('sortDirTitleActive')}
                   >
-                    {sortDir === 'desc' ? '降序' : '升序'}
+                    {sortDir === 'desc' ? t('sortDesc') : t('sortAsc')}
                   </button>
                   <button
                     type="button"
                     onClick={exportCsv}
                     className="inline-flex h-6 items-center gap-1 rounded-md border border-line-container px-1.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                    title="导出当前筛选与排序后的全部模型明细（UTF-8 CSV）"
+                    title={t('exportTitle')}
                   >
-                    <Download className="h-3 w-3" /> 导出当前筛选
+                    <Download className="h-3 w-3" /> {t('exportButton')}
                   </button>
                 </div>
               </div>
               {data.rows.length === 0 ? (
                 <div className="px-3 py-8 text-center text-label text-muted-foreground">
-                  当前窗口暂无成功调用
+                  {t('emptyWindow')}
                 </div>
               ) : (
                 <>
                   <TableFilterBar
                     query={rowQuery}
                     onQueryChange={setRowQuery}
-                    placeholder="搜索模型或来源…"
+                    placeholder={t('searchPlaceholder')}
                     shown={visibleCostRows.length}
                     total={data.rows.length}
                   >
                     <TableFilterChip
                       active={rowScope === 'all'}
-                      label="全部"
+                      label={t('filterAll')}
                       count={data.rows.length}
                       onClick={() => setRowScope('all')}
                     />
                     <TableFilterChip
                       active={rowScope === 'attention'}
-                      label="需关注"
+                      label={t('filterAttention')}
                       count={costAttentionCount}
                       onClick={() => setRowScope('attention')}
                     />
                     <TableFilterChip
                       active={rowScope === 'relay'}
-                      label="网关计费"
+                      label={t('filterRelay')}
                       count={costSourceCounts.relay}
                       onClick={() => setRowScope('relay')}
                     />
                     <TableFilterChip
                       active={rowScope === 'gateway'}
-                      label="平台网关"
+                      label={t('filterGateway')}
                       count={costSourceCounts.gateway}
                       onClick={() => setRowScope('gateway')}
                     />
                     {costSourceCounts.media > 0 ? (
                       <TableFilterChip
                         active={rowScope === 'media'}
-                        label="媒体生成"
+                        label={t('filterMedia')}
                         count={costSourceCounts.media}
                         onClick={() => setRowScope('media')}
                       />
@@ -1580,7 +1578,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                   </TableFilterBar>
                   {visibleCostRows.length === 0 ? (
                     <div className="px-3 py-8 text-center text-label text-muted-foreground">
-                      没有符合当前筛选条件的模型
+                      {t('filterEmpty')}
                     </div>
                   ) : (
                     <>
@@ -1588,14 +1586,14 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                         <AdminTable className="w-full min-w-[720px] text-left text-label">
                           <thead className="sticky top-0 z-10 bg-muted text-size-badge text-muted-foreground">
                             <tr>
-                              <th className="px-2 py-1.5 font-normal">来源</th>
-                              <th className="px-2 py-1.5 font-normal">模型</th>
-                              <th className="px-2 py-1.5 text-right font-normal">调用</th>
-                              <th className="px-2 py-1.5 text-right font-normal">实收</th>
-                              <th className="px-2 py-1.5 text-right font-normal">成本</th>
-                              <th className="px-2 py-1.5 text-right font-normal">毛利</th>
-                              <th className="px-2 py-1.5 text-right font-normal">毛利率</th>
-                              <th className="px-2 py-1.5 text-right font-normal">成本留痕率</th>
+                              <th className="px-2 py-1.5 font-normal">{t('colSource')}</th>
+                              <th className="px-2 py-1.5 font-normal">{t('colModel')}</th>
+                              <th className="px-2 py-1.5 text-right font-normal">{t('colCalls')}</th>
+                              <th className="px-2 py-1.5 text-right font-normal">{t('colRevenue')}</th>
+                              <th className="px-2 py-1.5 text-right font-normal">{t('colCost')}</th>
+                              <th className="px-2 py-1.5 text-right font-normal">{t('colProfit')}</th>
+                              <th className="px-2 py-1.5 text-right font-normal">{t('colMargin')}</th>
+                              <th className="px-2 py-1.5 text-right font-normal">{t('colCoverage')}</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -1630,7 +1628,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                                             : 'bg-muted text-muted-foreground',
                                       )}
                                     >
-                                      {SOURCE_LABEL[r.source]}
+                                      {sourceLabel(t, r.source)}
                                     </span>
                                   </td>
                                   <td className="max-w-[320px] px-2 py-1.5 font-mono text-size-caption">
@@ -1639,10 +1637,10 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                                         type="button"
                                         onClick={() => togglePin(rowKey)}
                                         aria-label={
-                                          isPinned ? `取消置顶 ${r.model}` : `置顶 ${r.model}`
+                                          isPinned ? t('pinRemoveAria', { model: r.model }) : t('pinAddAria', { model: r.model })
                                         }
                                         aria-pressed={isPinned}
-                                        title={isPinned ? '取消置顶' : '置顶该模型（保存在本机）'}
+                                        title={isPinned ? t('pinRemoveTitle') : t('pinAddTitle')}
                                         className={cn(
                                           'shrink-0 rounded p-0.5 transition-colors hover:bg-muted',
                                           isPinned
@@ -1660,7 +1658,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                                           setSelectedModel({ model: r.model, source: r.source })
                                         }
                                         className="min-w-0 truncate text-left font-mono text-size-caption text-foreground underline-offset-2 transition-colors hover:text-info-text hover:underline"
-                                        title={`${r.model} · 点击查看成本、倍率与连通性经营详情`}
+                                        title={t('modelTitle', { model: r.model })}
                                       >
                                         {r.model}
                                       </button>
@@ -1678,16 +1676,16 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                                     title={
                                       costGap > 0
                                         ? isGateway
-                                          ? `${costGap} 次调用缺上游成本留痕，未计入平台成本合计；下方金额为已留痕部分`
-                                          : `${costGap} 次调用缺成本留痕；当前金额为已留痕部分，缺成本部分未计毛利`
+                                          ? t('gapGatewayTooltip', { gap: costGap })
+                                          : t('gapTooltip', { gap: costGap })
                                         : undefined
                                     }
                                   >
                                     {costGap >= r.calls && r.calls > 0
-                                      ? '待补'
+                                      ? t('pending')
                                       : fmtYuan(r.costCents)}
                                     {costGap > 0 && costGap < r.calls ? (
-                                      <span className="ml-0.5 text-size-badge">+{costGap}待补</span>
+                                      <span className="ml-0.5 text-size-badge">{t('pendingBadge', { gap: costGap })}</span>
                                     ) : null}
                                   </td>
                                   <td
@@ -1699,9 +1697,9 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                                     )}
                                   >
                                     {isGateway
-                                      ? '成本中心'
+                                      ? t('costCenter')
                                       : revenueGap && r.costedRevenueCents <= 0
-                                        ? '未计'
+                                        ? t('notCounted')
                                         : `${fmtYuan(r.profitCents ?? 0)}${partialOnly || revenueGap ? '*' : ''}`}
                                   </td>
                                   <td
@@ -1719,7 +1717,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                                   </td>
                                   <td
                                     className="px-2 py-1.5 text-right tabular-nums"
-                                    title={`全量成本留痕率 ${fmtPct(r.costCoverage)} · 有收入调用成本覆盖率 ${fmtPct(r.revenueCostCoverage)}`}
+                                    title={t('coverageTooltip', { coverage: fmtPct(r.costCoverage), revenueCoverage: fmtPct(r.revenueCostCoverage) })}
                                   >
                                     <span
                                       className={cn(
@@ -1738,12 +1736,11 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                       </div>
                       {costUnknownFootnote ? (
                         <div className="border-t border-line-container/70 px-3 py-1.5 text-size-badge leading-relaxed text-muted-foreground">
-                          *
-                          部分调用缺成本留痕时，毛利与毛利率仅按已留痕部分计算；成本列标出待补次数，全量口径见“成本留痕率”。点击模型名可查看经营详情。
+                          {t('footnoteUnknown')}
                         </div>
                       ) : (
                         <div className="border-t border-line-container/70 px-3 py-1.5 text-size-badge text-muted-foreground">
-                          点击任意模型名查看成本、倍率与连通性经营详情；置顶模型会排在最前并保存在本机。
+                          {t('footnoteNormal')}
                         </div>
                       )}
                       {sortedCostRows.length > 6 ? (
@@ -1753,7 +1750,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                             onClick={() => setCostRowsExpanded((v) => !v)}
                             className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                           >
-                            {costRowsExpanded ? '收起明细' : `展开全部 ${sortedCostRows.length} 条`}
+                            {costRowsExpanded ? t('collapseDetail') : t('expandAll', { count: sortedCostRows.length })}
                             <ChevronDown
                               className={cn(
                                 'h-3 w-3 transition-transform',
@@ -1772,36 +1769,12 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
             <details className="group rounded-lg border border-line-container bg-shell-panel px-3 py-2">
               <summary className="flex cursor-pointer list-none items-center gap-1.5 text-size-badge text-muted-foreground transition-colors hover:text-foreground [&::-webkit-details-marker]:hidden">
                 <ChevronDown className="h-3 w-3 transition-transform group-open:rotate-180" />
-                指标口径说明
+                {t('metricsSummary')}
               </summary>
               <div className="mt-2 space-y-1.5 border-t border-line-container/70 pt-2 text-size-badge leading-relaxed text-muted-foreground">
-                <p>
-                  成本利润：网关计费统计模型经网关的成功调用，实收为对客扣费，成本为上游采购成本；
-                  平台网关统计平台网关上游成本，单列为成本中心，不参与毛利；
-                  媒体生成统计图像、视频等媒体生成记录，实收按实际扣除的智汇值计、成本按落账采购成本计；
-                  消费端 AI 单列展示用户 AI 消耗的智汇值与对应成本，重复成本自动去重，
-                  不混入对外毛利合计。另：消费端 AI
-                  成本记录来自同一批网关调用，内部算力只按上游成本计一次，不重复累加。管理员、开发与测试账号产生的内部算力成本单独成账（大模型、平台网关、媒体分项可核），不混入对外收入、成本、毛利与经营转化漏斗。成本未知的调用只计收入、不计毛利；同时展示“全量成本留痕率”
-                  （有成本留痕的成功调用 ÷
-                  全部成功调用）与“有收入成本覆盖率”，零收入自用调用不拉低后者。
-                  已退款异步任务（refunded）不计入实收、已留痕成本与毛利，并在经营转化漏斗里单独列示原金额。
-                  时间窗口支持近 1 小时、今日、近 24 小时、近 7 天、近 30 天；近 1
-                  小时趋势按分钟聚合，24 小时按小时，7/30 天按天。
-                </p>
-                <p>
-                  模型倍率：按「配置倍率 × 分时倍率」计算当前有效倍率；挂牌毛利率按「1 −
-                  成本单价合计 ÷（挂牌单价合计 ×
-                  当前有效倍率）」估算；积分活动只影响消费端积分倍率，不改变网关接口倍率。
-                </p>
-                <p>
-                  连通性：只统计外部真实业务调用（已排除管理员、开发测试账号及内部自用调用，内部算力单独成账）；错误率超过
-                  20% 且样本不少于 3 次的模型标为异常；实时吞吐以最近 1 分钟为主指标、近 5
-                  分钟为参考；生成速度按成功调用的输出 Token ÷（总耗时 −
-                  首字耗时）估算；探测状态来自模型配置最近一次连通性测试，超过 24 小时标记过期。
-                  错误分类、延迟分位、质量评级沿用模型遥测同一套口径；页面顶部显示“窗口评级”，请结合“近
-                  1 小时实时样本 / 最近调用 /
-                  当前静默”判断此刻状态。连通性明细不再截断，展示窗口内全部活跃模型。
-                </p>
+                <p>{t('docP1')}</p>
+                <p>{t('docP2')}</p>
+                <p>{t('docP3')}</p>
               </div>
             </details>
           </>
@@ -1814,7 +1787,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
         profitRow={selectedProfitRow}
         multiplierRow={selectedMultiplierRow}
         connectivityRow={selectedConnectivityRow}
-        windowLabel={WINDOW_LABEL[win]}
+        windowLabel={t(WINDOW_LABEL_KEY[win])}
         onClose={() => setSelectedModel(null)}
       />
     </div>
