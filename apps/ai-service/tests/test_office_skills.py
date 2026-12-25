@@ -3795,6 +3795,181 @@ async def test_ppt_edit_add_shape_and_position(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_ppt_edit_table_structure(office_dir: Path):
+    from pptx import Presentation
+    from pptx.util import Inches
+
+    path = office_dir / "table-structure.pptx"
+    created = await office._ppt_create({"path": str(path), "title": "表格结构", "slides": [{"title": "内容"}]})
+    assert created["ok"] is True, created
+    added = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "add_table",
+                    "slide": 1,
+                    "headers": ["项目", "金额"],
+                    "rows": [["课程", 100], ["资料", 50]],
+                    "left": 0.6,
+                    "top": 2.0,
+                    "width": 8.0,
+                    "height": 1.5,
+                }
+            ],
+        }
+    )
+    assert added["ok"] is True, added
+    read = await office._ppt_read({"path": str(path)})
+    table_item = next(item for item in read["slides"][1]["shapes"] if item.get("kind") == "table")
+    table_shape = table_item["shape"]
+
+    result = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "add_table_row",
+                    "slide": 1,
+                    "shape": table_shape,
+                    "row": 1,
+                    "values": ["服务费", 30],
+                    "height": 0.5,
+                },
+                {"op": "add_table_row", "slide": 1, "shape": table_shape, "values": ["尾项", 5]},
+                {
+                    "op": "add_table_column",
+                    "slide": 1,
+                    "shape": table_shape,
+                    "col": 1,
+                    "values": ["说明", "服务说明", "课程说明", "资料说明", "尾项说明"],
+                    "width": 2.0,
+                },
+                {"op": "delete_table_row", "slide": 1, "shape": table_shape, "row": 3},
+                {
+                    "op": "add_table_column",
+                    "slide": 1,
+                    "shape": table_shape,
+                    "col": 3,
+                    "values": ["序号", "1", "2", "3"],
+                    "width": 1.2,
+                },
+                {"op": "delete_table_column", "slide": 1, "shape": table_shape, "col": 0},
+            ],
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["applied"] == 6
+    assert result["slide_count"] == 2
+
+    read_after = await office._ppt_read({"path": str(path)})
+    table_after = next(item for item in read_after["slides"][1]["shapes"] if item.get("kind") == "table")
+    assert table_after["rows"] == 4 and table_after["cols"] == 3
+    assert table_after["values"] == [
+        ["说明", "金额", "序号"],
+        ["服务说明", "30", "1"],
+        ["课程说明", "100", "2"],
+        ["尾项说明", "5", "3"],
+    ]
+    prs = Presentation(str(path))
+    table = next(shape for shape in prs.slides[1].shapes if shape.has_table).table
+    assert len(table.rows) == 4 and len(table.columns) == 3
+    assert table.rows[1].height == Inches(0.5)
+    assert table.columns[0].width == Inches(2.0)
+    assert table.columns[2].width == Inches(1.2)
+
+    before = path.read_bytes()
+    failed = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "add_table_row", "slide": 1, "shape": table_shape, "values": ["临时"]},
+                {"op": "delete_table_row", "slide": 1, "shape": table_shape, "row": 99},
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INDEX_OUT_OF_RANGE"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        ({"op": "add_table_row", "slide": 1, "shape": 0, "values": ["x"]}, "INVALID_INPUT"),
+        ({"op": "add_table_row", "slide": 99, "shape": table_shape, "values": ["x"]}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "add_table_row", "slide": 1, "shape": table_shape, "row": -1}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "add_table_row", "slide": 1, "shape": table_shape, "row": 99}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "add_table_row", "slide": 1, "shape": table_shape, "row": True}, "INVALID_INPUT"),
+        ({"op": "add_table_row", "slide": 1, "shape": table_shape, "row": "x"}, "INVALID_INPUT"),
+        ({"op": "add_table_row", "slide": 1, "shape": table_shape, "values": "bad"}, "INVALID_INPUT"),
+        ({"op": "add_table_row", "slide": 1, "shape": table_shape, "values": ["1", "2", "3", "4"]}, "INVALID_INPUT"),
+        ({"op": "add_table_row", "slide": 1, "shape": table_shape, "values": ["x"], "height": 0.01}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "add_table_row", "slide": 1, "shape": table_shape, "values": ["x"], "height": "x"}, "INVALID_INPUT"),
+        ({"op": "add_table_row", "slide": 1, "shape": table_shape, "values": ["x"], "height": True}, "INVALID_INPUT"),
+        ({"op": "delete_table_row", "slide": 1, "shape": table_shape}, "INVALID_INPUT"),
+        ({"op": "delete_table_row", "slide": 1, "shape": table_shape, "row": True}, "INVALID_INPUT"),
+        ({"op": "delete_table_row", "slide": 1, "shape": table_shape, "row": 99}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "add_table_column", "slide": 1, "shape": table_shape, "col": -1}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "add_table_column", "slide": 1, "shape": table_shape, "col": 99}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "add_table_column", "slide": 1, "shape": table_shape, "col": True}, "INVALID_INPUT"),
+        ({"op": "add_table_column", "slide": 1, "shape": table_shape, "col": "x"}, "INVALID_INPUT"),
+        ({"op": "add_table_column", "slide": 1, "shape": table_shape, "col": 0, "values": "bad"}, "INVALID_INPUT"),
+        ({"op": "add_table_column", "slide": 1, "shape": table_shape, "col": 0, "values": ["1", "2", "3", "4", "5"]}, "INVALID_INPUT"),
+        ({"op": "add_table_column", "slide": 1, "shape": table_shape, "col": 0, "width": 0.01}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "add_table_column", "slide": 1, "shape": table_shape, "col": 0, "width": "x"}, "INVALID_INPUT"),
+        ({"op": "add_table_column", "slide": 1, "shape": table_shape, "col": 0, "width": True}, "INVALID_INPUT"),
+        ({"op": "delete_table_column", "slide": 1, "shape": table_shape}, "INVALID_INPUT"),
+        ({"op": "delete_table_column", "slide": 1, "shape": table_shape, "col": True}, "INVALID_INPUT"),
+        ({"op": "delete_table_column", "slide": 1, "shape": table_shape, "col": 99}, "INDEX_OUT_OF_RANGE"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._ppt_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+    merged = office_dir / "merged-table.pptx"
+    prs = Presentation(str(path))
+    merged_table_shape = next(shape for shape in prs.slides[1].shapes if shape.has_table)
+    merged_table = merged_table_shape.table
+    merged_table.cell(0, 0).merge(merged_table.cell(0, 1))
+    prs.save(str(merged))
+    merged_before = merged.read_bytes()
+    merged_denied = await office._ppt_edit(
+        {
+            "path": str(merged),
+            "operations": [{"op": "add_table_row", "slide": 1, "shape": table_shape, "values": ["x"]}],
+        }
+    )
+    assert merged_denied["ok"] is False and merged_denied["errorCode"] == "INVALID_INPUT"
+    assert merged.read_bytes() == merged_before
+
+    single = office_dir / "single-table.pptx"
+    assert (
+        await office._ppt_create({"path": str(single), "title": "单格", "slides": [{"title": "内容"}]})
+    )["ok"] is True
+    assert (
+        await office._ppt_edit(
+            {
+                "path": str(single),
+                "operations": [
+                    {"op": "add_table", "slide": 1, "rows": [["只有"]], "left": 1, "top": 2, "width": 4, "height": 0.6}
+                ],
+            }
+        )
+    )["ok"] is True
+    single_read = await office._ppt_read({"path": str(single)})
+    single_shape = next(
+        item["shape"] for item in single_read["slides"][1]["shapes"] if item.get("kind") == "table"
+    )
+    single_before = single.read_bytes()
+    for op in (
+        {"op": "delete_table_row", "slide": 1, "shape": single_shape, "row": 0},
+        {"op": "delete_table_column", "slide": 1, "shape": single_shape, "col": 0},
+    ):
+        denied = await office._ppt_edit({"path": str(single), "operations": [op]})
+        assert denied["ok"] is False and denied["errorCode"] == "INVALID_INPUT", denied
+    assert single.read_bytes() == single_before
+
+
+@pytest.mark.asyncio
 async def test_ppt_edit_add_table_and_image(office_dir: Path):
     from PIL import Image
 
