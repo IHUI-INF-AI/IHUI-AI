@@ -31629,7 +31629,16 @@
     "expense": "Expenses",
     "axisYuan": "CNY",
     "cumulativeUsers": "Total users",
-    "newUsers": "New users"
+    "newUsers": "New users",
+    "legendTotal": "Total Users",
+    "legendNew": "New Users",
+    "loadFailed": "Failed to load statistics: {message}",
+    "growthTitle": "User Growth Trend",
+    "growthDesc": "Total and new users over the last 7 days",
+    "moduleTitle": "Module Data",
+    "moduleDesc": "Comparison of core metrics",
+    "sourceTitle": "User Source Distribution",
+    "sourceDesc": "Share by acquisition channel"
   },
   "stats": {
     "avg": "Average",

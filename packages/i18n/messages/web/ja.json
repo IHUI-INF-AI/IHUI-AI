@@ -31453,7 +31453,16 @@
     "expense": "支出",
     "axisYuan": "元",
     "cumulativeUsers": "累計ユーザー",
-    "newUsers": "新規ユーザー"
+    "newUsers": "新規ユーザー",
+    "legendTotal": "累計ユーザー",
+    "legendNew": "新規ユーザー",
+    "loadFailed": "統計の読み込みに失敗しました:{message}",
+    "growthTitle": "ユーザー成長推移",
+    "growthDesc": "直近 7 日間の累計・新規ユーザー",
+    "moduleTitle": "各業務モジュールのデータ",
+    "moduleDesc": "主要指標の比較",
+    "sourceTitle": "ユーザー流入元の分布",
+    "sourceDesc": "流入チャネル別の割合"
   },
   "stats": {
     "avg": "平均",

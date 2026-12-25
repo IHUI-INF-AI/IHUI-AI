@@ -31453,7 +31453,16 @@
     "expense": "지출",
     "axisYuan": "위안",
     "cumulativeUsers": "누적 사용자",
-    "newUsers": "신규 사용자"
+    "newUsers": "신규 사용자",
+    "legendTotal": "누적 사용자",
+    "legendNew": "신규 사용자",
+    "loadFailed": "통계를 불러오지 못했습니다: {message}",
+    "growthTitle": "사용자 증가 추세",
+    "growthDesc": "최근 7일 누적 및 신규 사용자",
+    "moduleTitle": "각 업무 모듈 데이터",
+    "moduleDesc": "핵심 지표 비교",
+    "sourceTitle": "사용자 유입 경로 분포",
+    "sourceDesc": "방문 채널 비중"
   },
   "stats": {
     "avg": "평균",
