@@ -13161,7 +13161,7 @@
       "clearDesc": "アーティファクト「{title}」の{label}をすべて消去します。元に戻せません。続けますか？"
     },
     "modelDetailDrawer": {
-      "sourceRelay": "中継課金",
+      "sourceRelay": "ゲートウェイ課金",
       "sourceGateway": "プラットフォームゲートウェイ",
       "sourceMedia": "メディア生成",
       "statusHealthy": "正常",

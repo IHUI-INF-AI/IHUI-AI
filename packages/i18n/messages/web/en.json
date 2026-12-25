@@ -13131,7 +13131,7 @@
       "clearDesc": "This will clear all {label} of artifact \"{title}\". This cannot be undone. Continue?"
     },
     "modelDetailDrawer": {
-      "sourceRelay": "Relay billing",
+      "sourceRelay": "Gateway billing",
       "sourceGateway": "Platform gateway",
       "sourceMedia": "Media generation",
       "statusHealthy": "Healthy",

@@ -230,7 +230,7 @@ function fmtDateTime(iso: string | undefined): string {
 }
 
 const SOURCE_LABEL: Record<LiveProfitModelRow['source'], string> = {
-  relay: '中转计费',
+  relay: '网关计费',
   gateway: '平台网关',
   media: '媒体生成',
 }
@@ -788,7 +788,7 @@ function BusinessFunnel({
       key: 'booked',
       label: '进入经营账本',
       value: s.calls,
-      sub: `中转成功 ${relayCalls}${s.gatewayCalls > 0 ? ` · 平台网关 ${s.gatewayCalls}` : ''}${s.mediaCalls > 0 ? ` · 媒体 ${s.mediaCalls}` : ''}`,
+      sub: `网关成功 ${relayCalls}${s.gatewayCalls > 0 ? ` · 平台网关 ${s.gatewayCalls}` : ''}${s.mediaCalls > 0 ? ` · 媒体 ${s.mediaCalls}` : ''}`,
       tone: 'info',
       width: total > 0 ? Math.max(3, (s.calls / total) * 100) : 0,
     },
@@ -1559,7 +1559,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                     />
                     <TableFilterChip
                       active={rowScope === 'relay'}
-                      label="中转计费"
+                      label="网关计费"
                       count={costSourceCounts.relay}
                       onClick={() => setRowScope('relay')}
                     />
@@ -1776,7 +1776,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
               </summary>
               <div className="mt-2 space-y-1.5 border-t border-line-container/70 pt-2 text-size-badge leading-relaxed text-muted-foreground">
                 <p>
-                  成本利润：中转计费统计模型中转成功调用，实收为对客扣费，成本为上游采购成本；
+                  成本利润：网关计费统计模型经网关的成功调用，实收为对客扣费，成本为上游采购成本；
                   平台网关统计平台网关上游成本，单列为成本中心，不参与毛利；
                   媒体生成统计图像、视频等媒体生成记录，实收按实际扣除的智汇值计、成本按落账采购成本计；
                   消费端 AI 单列展示用户 AI 消耗的智汇值与对应成本，重复成本自动去重，
@@ -1791,7 +1791,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                 <p>
                   模型倍率：按「配置倍率 × 分时倍率」计算当前有效倍率；挂牌毛利率按「1 −
                   成本单价合计 ÷（挂牌单价合计 ×
-                  当前有效倍率）」估算；积分活动只影响消费端积分倍率，不改变中转接口倍率。
+                  当前有效倍率）」估算；积分活动只影响消费端积分倍率，不改变网关接口倍率。
                 </p>
                 <p>
                   连通性：只统计外部真实业务调用（已排除管理员、开发测试账号及内部自用调用，内部算力单独成账）；错误率超过
