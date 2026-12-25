@@ -13235,8 +13235,13 @@ def _ppt_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                         XL_CHART_TYPE.LINE_STACKED: "line_stacked",
                         XL_CHART_TYPE.LINE_STACKED_100: "line_stacked_100",
                         XL_CHART_TYPE.DOUGHNUT: "doughnut",
+                        XL_CHART_TYPE.DOUGHNUT_EXPLODED: "doughnut",
                         XL_CHART_TYPE.AREA: "area",
                         XL_CHART_TYPE.AREA_STACKED: "area_stacked",
+                        XL_CHART_TYPE.AREA_STACKED_100: "area_stacked_100",
+                        XL_CHART_TYPE.RADAR: "radar",
+                        XL_CHART_TYPE.RADAR_MARKERS: "radar",
+                        XL_CHART_TYPE.RADAR_FILLED: "radar_filled",
                         XL_CHART_TYPE.XY_SCATTER: "scatter",
                     }
                     item["chart_type"] = chart_type_names.get(chart.chart_type) or _as_text(
@@ -15418,7 +15423,10 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 return err
             chart = shape.chart
             categories, chart_series, chart_err = pptx_chart_data_input(
-                raw_op, op_index, pie_only_single=(chart.chart_type == XL_CHART_TYPE.PIE)
+                raw_op,
+                op_index,
+                pie_only_single=chart.chart_type
+                in {XL_CHART_TYPE.PIE, XL_CHART_TYPE.DOUGHNUT, XL_CHART_TYPE.DOUGHNUT_EXPLODED},
             )
             if chart_err:
                 return chart_err
@@ -15973,16 +15981,27 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 "bar": XL_CHART_TYPE.BAR_CLUSTERED,
                 "line": XL_CHART_TYPE.LINE_MARKERS,
                 "pie": XL_CHART_TYPE.PIE,
+                "area": XL_CHART_TYPE.AREA,
+                "radar": XL_CHART_TYPE.RADAR_MARKERS,
+                "doughnut": XL_CHART_TYPE.DOUGHNUT,
+                "column_stacked": XL_CHART_TYPE.COLUMN_STACKED,
+                "column_percent": XL_CHART_TYPE.COLUMN_STACKED_100,
+                "bar_stacked": XL_CHART_TYPE.BAR_STACKED,
+                "bar_percent": XL_CHART_TYPE.BAR_STACKED_100,
+                "line_stacked": XL_CHART_TYPE.LINE_MARKERS_STACKED,
+                "line_percent": XL_CHART_TYPE.LINE_MARKERS_STACKED_100,
+                "area_stacked": XL_CHART_TYPE.AREA_STACKED,
+                "area_percent": XL_CHART_TYPE.AREA_STACKED_100,
             }
             if chart_type not in chart_type_map:
                 return _error(
                     tool,
                     "INVALID_INPUT",
-                    f"operations[{op_index}] 的 chart_type 仅支持 column/bar/line/pie",
+                    f"operations[{op_index}] 的 chart_type 仅支持 column/bar/line/pie/area/radar/doughnut 及 stacked/percent 变体",
                     operation=op_index,
                 )
             categories, chart_series, chart_err = pptx_chart_data_input(
-                raw_op, op_index, pie_only_single=(chart_type == "pie")
+                raw_op, op_index, pie_only_single=(chart_type in {"pie", "doughnut"})
             )
             if chart_err:
                 return chart_err
@@ -17256,7 +17275,7 @@ def _ppt_edit_tool() -> MCPTool:
             "distribute_shapes（等距分布同一页至少 3 个形状：shapes 为形状序号数组，缺省全选当前页；direction 支持 horizontal 水平或 vertical 垂直，固定首尾形状位置并让中间形状间距相等）、"
             "set_shape_hyperlink（给已有形状/文本框设点击超链接 url 支持 http/https/mailto，传空字符串清除）、"
             "add_table（headers/rows 新增原生表格，可设位置/宽高，表头深色加粗）、"
-            "add_chart（原生柱状/条形/折线/饼图：chart_type 支持 column/bar/line/pie，categories 1-50 项，series 1-10 组且饼图限单系列，可设 title/legend/left/top/width/height）、"
+            "add_chart（原生柱状/条形/折线/饼图/面积图/雷达图/圆环图及堆积变体：chart_type 支持 column/bar/line/pie/area/radar/doughnut，以及 column_stacked/column_percent/bar_stacked/bar_percent/line_stacked/line_percent/area_stacked/area_percent，categories 1-50 项，series 1-10 组且饼图/圆环图限单系列，可设 title/legend/left/top/width/height）、"
             "set_chart_data（按 shape 修改图表数据）、set_chart_title（按 shape 改或清标题）、set_chart_legend（显示或隐藏图例，显示时可设 bottom/corner/left/right/top）、"
             "set_chart_axis_titles（按 shape 设或清 x_title/y_title，空值清除）、set_chart_data_labels（按 shape 开关数据标签 show，可设 show_value/show_series_name/show_category_name/show_percent/show_legend_key 与 position）、set_chart_series_color（按 shape 与 series 0 起序号设置系列颜色，柱/条/饼设置填充色、折线设置线条色，color 为 6 位十六进制，none 或空字符串清除）、set_chart_point_color（按 shape、series 与 point 0 起序号设置单个数据点颜色，仅柱/条/饼图，color 为 6 位十六进制，none 或空字符串清除）、set_chart_value_axis（按 shape 设置数值轴刻度：min/max 最小最大值、major_unit 主要刻度单位、gridlines 是否显示主要网格线，数值传 auto/null 恢复自动）、set_chart_number_format（按 shape 设置数值轴刻度格式 axis_format 与数据标签数字格式 data_labels_format，格式代码如 0.0%、#,##0.00，传空字符串或 general 恢复常规）、"
             "add_image（本地 PNG/JPG 图片，可设位置/宽高/等比适配/alt 替代文字）、set_picture_crop（按 slide/shape 设置图片裁剪，crop 含 left/right/top/bottom 百分比 0 到小于 100，至少一项，未给出的边保留原值，左右与上下裁剪合计须分别小于 100%）、replace_picture_image（替换已有图片内容：按 slide/shape 和本地 PNG/JPG image_path，保留原位置宽高、裁剪、替代文字与叠放顺序）、"
