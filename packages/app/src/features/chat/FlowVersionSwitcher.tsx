@@ -65,12 +65,7 @@ export function FlowVersionSwitcher({
             onPress={() => setOpen(false)}
             testID={`${testID}-backdrop`}
           />
-          <View
-            style={[
-              styles.sheet,
-              { backgroundColor: tk.surface.card, borderColor: tk.line.divider },
-            ]}
-          >
+          <View style={styles.sheet}>
             <Text style={[styles.sheetTitle, { color: tk.text.primary }]}>
               {t('ai.messageVersion.history')}
             </Text>
@@ -141,6 +136,8 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.card,
       padding: rnSpacing.md,
       maxHeight: '70%',
+      backgroundColor: tk.surface.card,
+      borderColor: tk.line.divider,
     },
     sheetTitle: {
       fontSize: rnType.bodySm.size,

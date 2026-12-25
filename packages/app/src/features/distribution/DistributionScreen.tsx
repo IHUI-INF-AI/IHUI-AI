@@ -25,6 +25,7 @@ import {
   rnType,
   FONT_WEIGHTS,
   rnRadiusFor,
+  rnCssLight,
 } from '@ihui/design-tokens'
 import { formatPrice } from '@ihui/shared/utils'
 import { moneyNumberFormatMoney, moneyNumberFormatMoneyCount } from '@ihui/shared/ui'
@@ -353,7 +354,12 @@ export function DistributionScreen({
           <View style={styles.ratesCard}>
             <Text style={styles.ratesTitle}>{t('earnCommission.rateTitle')}</Text>
             {rates.length === 0 ? (
-              <EmptyState bare title={t('earnCommission.rateEmpty')} colorScheme={colorScheme} barePadding="sm" />
+              <EmptyState
+                bare
+                title={t('earnCommission.rateEmpty')}
+                colorScheme={colorScheme}
+                barePadding="sm"
+              />
             ) : (
               rates.map((row) => (
                 <View key={row.level} style={styles.rateRow}>
@@ -563,7 +569,7 @@ function createStyles(tk: AppThemeTokens) {
       height: 180,
       padding: rnSpacing.xs,
       borderRadius: rnRadiusFor.panel,
-      backgroundColor: tk.surface.card,
+      backgroundColor: rnCssLight.surfaceLight,
     },
     qrPlaceholder: {
       fontSize: rnType.caption.size,

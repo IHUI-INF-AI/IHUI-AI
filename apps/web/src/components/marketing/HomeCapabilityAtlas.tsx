@@ -242,7 +242,7 @@ export function HomeCapabilityAtlas() {
               return (
                 <div
                   key={domain.id}
-                  className="group relative flex min-w-0 flex-col gap-1 overflow-hidden rounded-xl bg-card p-2 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md min-[1100px]:p-2.5"
+                  className="group relative flex min-w-0 flex-col gap-1 overflow-hidden rounded-xl bg-card p-2 shadow-sm min-[1100px]:p-2.5"
                 >
                   <div className="flex items-center gap-1.5">
                     <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-foreground text-background transition-transform duration-200 group-hover:scale-105">
@@ -333,7 +333,7 @@ export function HomeCapabilityAtlas() {
         <button
           type="button"
           onClick={askAi}
-          className="inline-flex items-center gap-1 rounded-lg bg-primary px-2.5 py-0.5 font-semibold text-primary-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md"
+          className="inline-flex items-center gap-1 rounded-lg bg-primary px-2.5 py-0.5 font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
         >
           <Sparkles className="h-3 w-3" aria-hidden="true" />
           {t('askAi')}

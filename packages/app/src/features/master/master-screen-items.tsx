@@ -96,7 +96,11 @@ export function MasterMessageRow({
           <View
             style={[
               msgStyles.toolRow,
-              { backgroundColor: tk.surface.muted, borderColor: tk.line.container },
+              {
+                backgroundColor: tk.surface.muted,
+                borderColor: tk.line.container,
+                borderWidth: STROKE_WIDTH.base,
+              },
             ]}
           >
             <Wrench size={ICON_SIZES.sm} color={tk.text.secondary} />
@@ -414,7 +418,6 @@ const msgStyles = StyleSheet.create({
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing.xs,
     borderRadius: rnRadiusFor.chip,
-    borderWidth: STROKE_WIDTH.base,
   },
   toolText: {
     flexShrink: 1,

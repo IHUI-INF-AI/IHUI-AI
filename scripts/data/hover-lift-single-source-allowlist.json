@@ -42,6 +42,18 @@
       "liftCalls": 2,
       "reason": "AI 悬浮球(FAB)hover 的 translate-y/scale 本就读取全站唯一源 --lift-offset/--lift-scale(globals.css),投影取 elevation-xl 档;悬浮 chrome 身份非容器卡,与按钮/浮层族同型入账",
       "until": "2027-11-13"
+    },
+    {
+      "file": "apps/web/app/(main)/news/NewsPortalRail.tsx",
+      "liftCalls": 1,
+      "reason": "快速入口外链箭头图标 0.5px 位移是 group-hover 图标反馈(与 NewsHero 同型),不是容器浮起",
+      "until": "2027-12-24"
+    },
+    {
+      "file": "apps/web/app/(main)/news/desks/NewsModelSections.tsx",
+      "liftCalls": 1,
+      "reason": "模型榜外链箭头图标 0.5px 位移是 group-hover 图标反馈(与 NewsHero 同型),不是容器浮起",
+      "until": "2027-12-24"
     }
   ]
 }
