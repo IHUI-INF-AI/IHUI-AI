@@ -13529,6 +13529,36 @@
       "totalSummary": "共 {total} 条",
       "prevPage": "上一页",
       "nextPage": "下一页"
+    },
+    "vipEnterpriseLeads": {
+      "title": "企业版询价线索",
+      "total": "共 {total} 条",
+      "loading": "读取中",
+      "loadFailed": "企业版线索加载失败",
+      "empty": "还没有线索。企业版询价页上线后，客户留资会排在这里。",
+      "statusPending": "待跟进",
+      "statusContacted": "已联系",
+      "statusSigned": "已签约",
+      "statusDropped": "已放弃",
+      "statusUnknown": "状态 {status}",
+      "seatsEstimate": " · 预计 {seats} 人",
+      "sourceSuffix": " · 来源 {source}",
+      "markStatus": "标记{status}",
+      "prevPage": "上一页",
+      "nextPage": "下一页"
+    },
+    "vipFunnel": {
+      "title": "会员转化漏斗",
+      "daysCount": "{days} 天",
+      "loading": "读取中",
+      "loadFailed": "会员转化漏斗加载失败",
+      "eventsCount": "{count} 次",
+      "stageExposure": "曝光",
+      "stageDetail": "详情",
+      "stageOrder": "下单",
+      "stagePaid": "支付",
+      "stageActivated": "激活",
+      "summaryNote": "{days} 天内共收 {amount}。曝光与详情由 Web 端上报，下单/支付/激活由后端在真实链路里写，所以后三层不会因前端漏点而失真。"
     }
   },
   "connectors": {

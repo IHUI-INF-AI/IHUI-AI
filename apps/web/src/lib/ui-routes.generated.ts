@@ -11,8 +11,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/web/scripts/generate-ui-routes.mjs
-// sourceCommit: a9e42918b4be93c0bc6d83e91764ed552702db16
-// inputsSha256: 96b85da0e7757b5e6c9d14868713cd674ab1ea6859aa68fb15ad503cd79fe09c
+// sourceCommit: 718d0f3d7ee8d5b6927c93f7eebce72454c1faee
+// inputsSha256: 0fad379cb7775b69a3b789dee13e68dbf480eb20105a2b4e22d4182f71d5c8c7
 // input: apps/web/app/(auth)/apple/callback/page.tsx 89fcde351942f1e6cd19e976c3fec39222e80a77396a1d413d16f450d9f95cd8
 // input: apps/web/app/(auth)/callback/page.tsx 5c520fe4b95ed2f55bc6ec9b171f5cdd1deab6834238931021082337e3fc26dd
 // input: apps/web/app/(auth)/forgot-password/page.tsx ebf3e4b50c09d9871131b9fbdc5cddb79c0f9c73bc5775c5ce56dd08a0fa2443
@@ -113,17 +113,17 @@
 // input: apps/web/app/(main)/admin/feedbacks/page.tsx f4fc8342447c274e0c79fd295180f7afc705990159d92a901d271327bf2b297f
 // input: apps/web/app/(main)/admin/fiat-account/page.tsx bcc748754da6e9072575f626b65db39f2f66477613609fc86ec4b89c4e3a5041
 // input: apps/web/app/(main)/admin/gen-apps/reports/page.tsx b91c144a62f84c36d7dd5bd314c7b0a8c9dfbeaf087a6368782d87b5413815d8
-// input: apps/web/app/(main)/admin/gen-ui/ai/page.tsx 43772092a1dbb3bff0edba616a43170114a167f59391f69b2cb21990beb61e8d
+// input: apps/web/app/(main)/admin/gen-ui/ai/page.tsx 1c9bb9f0c501b7025d629d6c6c03b4f706159ad045b9be359a9d4cdb03c0a498
 // input: apps/web/app/(main)/admin/gen-ui/audit-ledger/page.tsx 4be490d4b105a3a0c5856ef3cbd41f65652e536c81b3f1a39edcfe74da5d9cb5
 // input: apps/web/app/(main)/admin/gen-ui/drift/page.tsx 587d9b0b6a26fc680094b81c6ee3c976db19d6eda481c6b740e47a596cac624b
-// input: apps/web/app/(main)/admin/gen-ui/page.tsx 3d2f74e59524ed50266f210936cdb72526b0b597e11c586cd3d4694878598dc0
+// input: apps/web/app/(main)/admin/gen-ui/page.tsx ba2ce268a4605e78f2ab170aaf4dae8ee375b9853ef4cba42ce233944b248ec7
 // input: apps/web/app/(main)/admin/gen-ui/preview/page.tsx 0afc5488ce86dee322ab60f3a69ba100846a56f49a9122128c1a68d1330c4773
 // input: apps/web/app/(main)/admin/gen/[specId]/page.tsx 7e5bc747fa1beb1bdb478bc271b180bfda171826d13fa6ebb7c9004452bc68f8
 // input: apps/web/app/(main)/admin/hr-approval/page.tsx 766ffdb4dc1e8a05d427cb5d2bf5ef556d02dc3e6dcb73a01ec42b43107e85e8
 // input: apps/web/app/(main)/admin/hr-attendance/page.tsx b242f6e7bc3f6e8804fe4a0a1e16be03cf9ad6c260aa254ae40476b535f1012a
 // input: apps/web/app/(main)/admin/hr-data/page.tsx 9689f21ad9dc4e7f39bdeaf38efc0ddbe35519ab30ee3d0b7984241f1376dc33
 // input: apps/web/app/(main)/admin/hr-lifecycle/page.tsx 8f898d4116d2f2dc887f8e8127f9562e003faee8e06918d77d6d80ace7aafb89
-// input: apps/web/app/(main)/admin/i18n-dashboard/compare/page.tsx cff6451e8947531044a0726d764fdfa4c96930ebba142bce45363992ed7cdb9c
+// input: apps/web/app/(main)/admin/i18n-dashboard/compare/page.tsx d1fac3d2afc4ce8e7215fb44736af17df9ec262e893cdbae8563127c80d7af14
 // input: apps/web/app/(main)/admin/i18n-dashboard/missing/page.tsx c382167ff0e87336d5bdfea76cb138380cb6419e250bfd3636e6a61d15d8c84c
 // input: apps/web/app/(main)/admin/i18n-dashboard/page.tsx d2373ae9eba1d14062db78f6b8865ab3efc5546e0b84b8e1e6d806de03800af0
 // input: apps/web/app/(main)/admin/im-channels/page.tsx c2a3f089bf5b31c3a501572eb7a5615bd0c9276171c8926e73f69e8198990348
@@ -172,7 +172,7 @@
 // input: apps/web/app/(main)/admin/refund/[id]/page.tsx 0cb265cf2917bdf5ffcf0ef2ce1a49b6bef705a49958a57159cb48356ded129d
 // input: apps/web/app/(main)/admin/refund/page.tsx caefa9d40fef345e1599d7c40f272b91faea2abca132ee91030548ed985e2a00
 // input: apps/web/app/(main)/admin/relay-param-ops/page.tsx 1dcc6afb7063f1f3a525981a082003a3a2d3659cead216d19d6f3ed6cb0fcfab
-// input: apps/web/app/(main)/admin/relay/account-pool/page.tsx a4ac5543c7b8014920f0d895757eccaebcfab6e40e295845cb1a6238c85ab81e
+// input: apps/web/app/(main)/admin/relay/account-pool/page.tsx fac2a8e5a481924b5bd9bd343a637d530ebdb793bc2e7af943c28491b2cd9561
 // input: apps/web/app/(main)/admin/relay/alert-rules/page.tsx a76b57b8da9e3283e71a1ea2aead99dc46add4bd2f79ecd4c05209c207b32811
 // input: apps/web/app/(main)/admin/relay/auth-sessions/page.tsx c3c4298afc05ffb127dc6b4c07d88436ce2d075fceca567440a0d154c727f2d0
 // input: apps/web/app/(main)/admin/relay/capacity/page.tsx a40cbd49e43fe9d702bfb486785630ece8f2321b4d26a2f24379d54e235737d4
@@ -752,7 +752,7 @@
 // input: apps/web/app/sso/wecom/page.tsx 35efcf616fc264c76204fb3d155f464682cd239b37965652b930391e0e7144b6
 // input: apps/web/app/status/page.tsx ed2f6209b5b45ee1f9aeb5e016d87225e59b3442c29e00b96724542c0e67b2aa
 // skipped: excludedTopSegments(sso|h5|api)=9 pages; duplicatePaths(保留先扫描到的)=0
-// generatedAt: 2026-12-25T05:26:37.718Z
+// generatedAt: 2026-12-25T05:47:25.370Z
 // IHUI-GEN-PIN-END
 
 export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
