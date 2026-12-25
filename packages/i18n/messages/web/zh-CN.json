@@ -10540,7 +10540,9 @@
       "envLabel": "环境变量（每行 KEY=VALUE）",
       "headersLabel": "请求头（每行 KEY=VALUE）",
       "saveChanges": "保存修改",
-      "addMcp": "添加 MCP"
+      "addMcp": "添加 MCP",
+      "kvFormatInvalid": "键值格式应为 KEY=VALUE：{line}",
+      "argsInvalid": "args 必须是字符串数组或每行一个参数"
     },
     "agentLibraryRemoteMarket": {
       "kindInstructions": "指令",
@@ -12709,7 +12711,9 @@
       "importFailed": "导入失败",
       "tooLarge": "文件超过 20MB，请拆成多个文件导入",
       "parseFailed": "文件解析失败",
-      "button": "导入历史"
+      "button": "导入历史",
+      "emptyFile": "文件为空",
+      "invalidJsonLine": "第 {line} 行不是合法 JSON"
     },
     "wechatQrLogin": {
       "title": "微信扫码登录",
@@ -13939,6 +13943,51 @@
       "statsCountCalls": "{calls} 次",
       "windowNoCalls": "窗口内暂无调用",
       "last5mVal": "{calls} 次 · {tokens} Token"
+    },
+    "wechatMomentFormat": {
+      "titlePageLimit": "已到页数上限，后续可能还有数据",
+      "pageLimitDesc": "本次抓到 {fetched} 条动态；{tail}",
+      "pageLimitTailFull": "达到页数上限，后续可能还有数据，可提高页数继续遍历。",
+      "pageLimitTailShort": "达到页数上限，后续可能还有数据。",
+      "occludedTitle": "微信窗口被遮挡",
+      "occludedByName": "被「{window}」遮挡，后台滚轮无效；把微信窗口露出后再遍历。",
+      "occludedGeneric": "微信窗口被其它窗口遮挡，后台滚轮无效；把微信窗口露出后再遍历。",
+      "scrollStalledTitle": "滚轮没有改变页面",
+      "scrollStalledDesc": "可能已到底部，或当前微信版本不响应后台滚轮。",
+      "bottomTitle": "已到朋友圈底部，没有更多",
+      "bottomDesc": "本次抓到 {fetched} 条动态。",
+      "noContentTitle": "未识别到正文",
+      "noContentDesc": "页面抓到了，但没识别到正文，可能是图片动态。",
+      "errorTitle": "遍历出错",
+      "errorDesc": "驱动、截图或脚本执行失败，可把微信窗口露出后重试。",
+      "unsupportedTitle": "当前后端不支持",
+      "unsupportedDesc": "当前后端不支持朋友圈遍历。",
+      "fetchedTitle": "抓到 {fetched} 条",
+      "fetchedDesc": "本次遍历未报告终止原因。",
+      "noDataTitle": "没有抓到动态",
+      "noDataDesc": "未识别到新的动态，可调整页数或窗口位置后重试。",
+      "unknownTitle": "未识别的终止原因",
+      "unknownDesc": "后端返回了前端尚未认识的状态，可刷新后重试。",
+      "fieldsPrefix": "字段可得性：",
+      "fieldMedia": "图片",
+      "fieldLikes": "点赞",
+      "fieldComments": "评论",
+      "fieldAuthor": "作者身份",
+      "fieldYes": "可得",
+      "fieldNo": "不可得",
+      "fieldsSep": "、",
+      "fieldsReasonTail": "；{reason}",
+      "mediaSaved": "媒体落盘 {count} 个",
+      "localCacheOnly": "只读本地缓存",
+      "cacheHits": "缓存命中 {count}",
+      "cacheMisses": "缓存未命中 {count}",
+      "downloadFailed": "URL 下载失败 {count}",
+      "imageCount": "{count} 张图片",
+      "likesCount": "{count} 人点赞",
+      "commentsCount": "{count} 条评论",
+      "anonymous": "匿名",
+      "replyLine": "{from} 回复 {target}：{content}",
+      "commentLine": "{from}：{content}"
     }
   },
   "connectors": {
