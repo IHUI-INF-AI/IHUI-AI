@@ -608,6 +608,17 @@ export function __resetAiServiceStreamColdStartForTests(): void {
  * 归属必须服务端查。不存在/非本人一律 false(调用方回 404),不得进入
  * replaceMessages / createMessage / patchConversationMetadata / SSE 重放接管等写路径。
  */
+import { getSseStateStore } from '../utils/sse-state-store.js'
+
+/** Steer 寻址键:`conversationId:messageId`(与平台流/号池流登记口径一致)。 */
+function chatSteerReplayKey(metadata: Record<string, unknown> | undefined): string | undefined {
+  const conversationId = metadata?.conversationId
+  const messageId = metadata?.messageId
+  if (typeof conversationId !== 'string' || !conversationId) return undefined
+  if (typeof messageId !== 'string' || !messageId) return undefined
+  return `${conversationId}:${messageId}`
+}
+
 async function isConversationOwnedBy(
   conversationId: string | undefined,
   userId: string | undefined,
@@ -2541,6 +2552,8 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
           messages: finalMessages,
           directAiMarking,
           conversationId: directConversationId,
+          steerReplayKey: chatSteerReplayKey(metadata as Record<string, unknown> | undefined),
+          steerMessageId: typeof metadata?.messageId === 'string' ? metadata.messageId : undefined,
           onComplete: async (result) => {
             if (directConversationId && request.userId && metadata?.messageId) {
               try {
@@ -2713,6 +2726,8 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
           maxTokens,
           reasoningEffort,
           conversationId: metadata?.conversationId,
+          steerReplayKey: chatSteerReplayKey(metadata as Record<string, unknown> | undefined),
+          steerMessageId: typeof metadata?.messageId === 'string' ? metadata.messageId : undefined,
           // 号池上游不会回调网关:助手消息必须由这里落库+广播,否则刷新/换端后本轮消失。
           onComplete: async (result) => {
             const conversationId = metadata?.conversationId
@@ -3272,6 +3287,8 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
           maxTokens,
           reasoningEffort,
           conversationId,
+          steerReplayKey: chatSteerReplayKey(metadata as Record<string, unknown> | undefined),
+          steerMessageId: typeof metadata?.messageId === 'string' ? metadata.messageId : undefined,
           onComplete: async (result) => {
             if (conversationId && userId && metadata?.messageId) {
               const poolUsageDetail = await attachUsageCostSnapshot(
@@ -3657,8 +3674,40 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
     if (!(await isConversationOwnedBy(conversationId, request.userId))) {
       return reply.status(404).send(error(404, '会话不存在'))
     }
-    const session = findSession(`${conversationId}:${messageId}`)
-    if (!session || session.finished || !session.upstreamSessionId) {
+    const replayKey = `${conversationId}:${messageId}`
+    const session = findSession(replayKey)
+    let upstreamSessionId: string | null =
+      session && !session.finished && session.upstreamSessionId ? session.upstreamSessionId : null
+    // 2026-12-25 蓝绿双实例/号池流:本机没有活动会话时回退查共享会话元数据。
+    // 平台流(流在另一实例)→ 拿 upstreamSessionId 直接转发 ai-service;
+    // 号池流(kind='pool',无 ai-service 会话)→ 入共享引导队列,由流所在实例轮次边界注入。
+    if (!upstreamSessionId) {
+      const store = getSseStateStore()
+      const meta = await store.fetchSessionMeta(replayKey)
+      if (meta?.kind === 'pool') {
+        const queuedAt = new Date().toISOString()
+        const queued = await store.enqueuePoolSteer(replayKey, { queuedAt, text, kind: 'guide' })
+        if (!queued.ok) {
+          if (queued.reason === 'full') {
+            return reply.status(429).send(error(429, '引导队列已满,请等待当前步骤完成'))
+          }
+          request.log.info(
+            { conversationId, messageId },
+            '[ChatSteer] pool stream not found or finished',
+          )
+          return reply.status(404).send(error(404, '流不存在或已结束'))
+        }
+        request.log.info(
+          { conversationId, messageId, queued: queued.queued },
+          '[ChatSteer] pool steer enqueued',
+        )
+        return reply
+          .status(200)
+          .send({ ok: true, queued: queued.queued, kind: 'guide', queuedAt })
+      }
+      upstreamSessionId = meta?.upstreamSessionId ?? null
+    }
+    if (!upstreamSessionId) {
       // 流不存在/已结束/未启用 steer(缺 metadata 的降级流):透传 ai-service 同义 404,
       // 前端 toast「引导失败(队列已满或流已结束)」统一处理
       request.log.info({ conversationId, messageId }, '[ChatSteer] stream not found or finished')
@@ -3667,7 +3716,7 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
     try {
       const resp = await aiServiceFetch(
         request,
-        `/api/llm/complete/stream/${session.upstreamSessionId}/steer`,
+        `/api/llm/complete/stream/${upstreamSessionId}/steer`,
         {
           method: 'POST',
           headers: {
