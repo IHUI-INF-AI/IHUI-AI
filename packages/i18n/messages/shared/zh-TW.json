@@ -1021,7 +1021,7 @@
       }
     },
     "icuProbe": {
-      "flowState": "{state, select, running {{count, plural, =0 {對話流執行中，暫無待處理工具} other {對話流執行中，已排程 {count} 個工具}}} paused {對話流已暫停} failed {執行失敗：<b>{reason}</b>} other {對話流狀態未知}}"
+      "flowState": "{state, select, running {{count, plural, =0 {對話流執行中，暫無待處理工具} other {對話流執行中，已排程 {count} 個工具}}} paused {對話流已暫停} failed {執行失敗：<b>{reason}</b>}}"
     },
     "send": "發送",
     "goal": {
@@ -1036,9 +1036,9 @@
     },
     "terminal": {
       "waitingInput": "等待你的輸入",
-      "promptLabel": "命令提示：{prompt}",
+      "promptLabel": "命令提示：{{prompt}}",
       "submit": "傳送",
-      "timeoutNoInput": "{seconds} 秒內未收到輸入",
+      "timeoutNoInput": "{{seconds}} 秒內未收到輸入",
       "mobileUnsupported": "此命令需要鍵盤輸入，手機端暫不能代答，請在桌面端處理或停止本次執行"
     },
     "compactionNotice": "上下文已自動壓縮:{before} → {after}(移除 {removed} 條歷史)",
@@ -3563,7 +3563,8 @@
         "empty": "暫無退訂記錄",
         "restoreAction": "恢復"
       }
-    },
+    }
+,
     "adminDataMonitor": {
       "hotPagesTop5": "熱門頁面 Top 5"
     }
@@ -3885,6 +3886,8 @@
         "guide": "引導",
         "guideAria": "將這則訊息作為中途補充交給目前任務",
         "queueTitle": "訊息佇列 {count}",
+        "expandQueue": "展開訊息佇列",
+        "collapseQueue": "收合訊息佇列",
         "sendNow": "插到隊首",
         "sendNowAria": "插到隊首，這條訊息將最先發送",
         "ariaLabel": "排隊訊息操作列",

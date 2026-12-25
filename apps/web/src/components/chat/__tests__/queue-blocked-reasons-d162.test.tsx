@@ -70,6 +70,7 @@ const baseProps = (overrides?: Partial<Parameters<typeof QueueInteractionBar>[0]
   perms: fullPerms(),
   mode: 'queue' as FollowUpMode,
   runtimeSupportsInterjection: true,
+  initiallyExpanded: true,
   ...overrides,
 })
 
@@ -149,7 +150,7 @@ describe('D162 QueueInteractionBar / 按钮不可用态展示具体拒因(非笼
     expect(onUndo).toHaveBeenCalledWith('q1')
   })
 
-  it('未注入 blockCtx 时行为与 D38/D162① 一致:零 title、拒绝提示走 perms 笼统键', () => {
+  it('未注入 blockCtx 时行为与 D38/D162① 一致:零 title;并发变更时拒绝提示走 perms 笼统键', () => {
     const { container } = render(
       <QueueInteractionBar
         {...baseProps({
@@ -157,6 +158,7 @@ describe('D162 QueueInteractionBar / 按钮不可用态展示具体拒因(非笼
             runtimeSupportsInterjection: true,
             streaming: true,
             hasQueuedMessages: true,
+            queueChanged: true,
           }),
         })}
       />,

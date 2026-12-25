@@ -90,16 +90,14 @@ const ctxOf = (over: Partial<QueueInteractionContext>): QueueInteractionContext 
   ...over,
 })
 
-/** 队列条仍渲染的三个可拒绝动作条件(流式锁定重排 / 空队列撤回 / 队列并发变更) */
+/** 队列条仍渲染的两个可拒绝动作条件(空队列撤回 / 队列并发变更) */
 const ARMS = {
-  streaming: ctxOf({ streaming: true }),
   emptyQueue: ctxOf({ hasQueuedMessages: false }),
   queueChanged: ctxOf({ queueChanged: true }),
 } satisfies Record<string, QueueInteractionContext>
 
 /** 各臂下携带目标 cause 的拒绝提示位置(哪个动作被同一拒因拦下) */
 const ARM_TARGET: Record<keyof typeof ARMS, string> = {
-  streaming: 'reorder',
   emptyQueue: 'undo',
   queueChanged: 'reorder',
 }
@@ -113,6 +111,7 @@ describe('G-937950 bar 渲染 / cause 串独立渲染 + data 属性', () => {
         perms={base}
         mode={'queue' as FollowUpMode}
         runtimeSupportsInterjection={ARMS[arm].runtimeSupportsInterjection}
+        initiallyExpanded
       />,
     )
     const hint = container.querySelector(`[data-queue-denied="${ARM_TARGET[arm]}"]`)
@@ -126,20 +125,33 @@ describe('G-937950 bar 渲染 / cause 串独立渲染 + data 属性', () => {
     }
   }
 
-  it('三个可渲染拒绝条件:causeKey 各自正确(denied.cause.<reason>)', () => {
+  it('两个可渲染拒绝条件:causeKey 各自正确(denied.cause.<reason>)', () => {
     for (const arm of Object.keys(ARMS) as (keyof typeof ARMS)[]) {
       const { causeKey } = renderArm(arm)
       expect(causeKey, `arm=${arm}`).toBe(`denied.cause.${arm}`)
     }
   })
 
-  it('三臂 data-queue-denied-cause 文案互不相同', () => {
+  it('两臂 data-queue-denied-cause 文案互不相同', () => {
     const texts = (Object.keys(ARMS) as (keyof typeof ARMS)[]).map(
       (arm) => renderArm(arm).causeText,
     )
     for (const [i, text] of texts.entries())
       expect(text?.length ?? 0, `臂 ${Object.keys(ARMS)[i]} cause 文案不得为空`).toBeGreaterThan(0)
-    expect(new Set(texts).size, `三臂文案应互不相同,实际:${JSON.stringify(texts)}`).toBe(3)
+    expect(new Set(texts).size, `两臂文案应互不相同,实际:${JSON.stringify(texts)}`).toBe(2)
+  })
+
+  it('流式中不再渲染重排拒绝提示(队列等待中允许改序)', () => {
+    const { container } = render(
+      <QueueInteractionBar
+        items={items}
+        perms={queueInteractionPerms(ctxOf({ streaming: true }))}
+        mode={'queue' as FollowUpMode}
+        runtimeSupportsInterjection
+        initiallyExpanded
+      />,
+    )
+    expect(container.querySelector('[data-queue-denied="reorder"]')).toBeNull()
   })
 
   it('插话类拒因不再在队列条渲染任何入口(打断并执行/模式切换已收口)', () => {
@@ -154,6 +166,7 @@ describe('G-937950 bar 渲染 / cause 串独立渲染 + data 属性', () => {
           perms={queueInteractionPerms(ctx)}
           mode={'steer' as FollowUpMode}
           runtimeSupportsInterjection={ctx.runtimeSupportsInterjection}
+          initiallyExpanded
         />,
       )
       expect(container.querySelector('[data-queue-op="interruptAndRun"]')).toBeNull()
@@ -164,7 +177,7 @@ describe('G-937950 bar 渲染 / cause 串独立渲染 + data 属性', () => {
   })
 
   it('cause 串是独立元素(不与 deniedKey 合成一句"当前不可用")', () => {
-    const { hint, cause, causeText, causeKey } = renderArm('streaming')
+    const { hint, cause, causeText, causeKey } = renderArm('queueChanged')
     expect(cause).not.toBe(hint) // cause 是 hint 的子元素,不是同一节点
     // 拒绝动作键与 cause 键各自独立存在
     expect(hint?.getAttribute('data-denied-key')).toBe('denied.reorder')

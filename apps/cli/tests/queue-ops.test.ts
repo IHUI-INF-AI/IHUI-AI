@@ -25,14 +25,14 @@ import {
 } from '../src/commands/queue-ops.js';
 
 describe('D38 cli 许可门(共享层 queueInteractionPerms + interactionAllowed)', () => {
-  it('流式中锁定重排,队列非空可撤回', () => {
+  it('流式中不锁重排(队列等待中允许改序),队列非空可撤回', () => {
     const perms = cliQueuePerms({ hasQueuedMessages: true, streaming: true });
-    expect(perms.canReorder).toBe(false);
+    expect(perms.canReorder).toBe(true);
     expect(perms.canUndo).toBe(true);
     expect(perms.reasonKey).toBe('reason.turnRunning');
     const v = cliQueueInteractionAllowed('reorder', { hasQueuedMessages: true, streaming: true });
-    expect(v.allowed).toBe(false);
-    expect(v.deniedKey).toBe('denied.reorder');
+    expect(v.allowed).toBe(true);
+    expect(v.deniedKey).toBeNull();
   });
 
   it('空队列时 undo/edit 被拒;interruptAndRun 只受 Runtime 插话能力门(cli 恒支持 ⇒ allowed)', () => {

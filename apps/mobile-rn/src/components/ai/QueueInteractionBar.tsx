@@ -3,8 +3,8 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useEffect, useState } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
-import { ChevronDown, ChevronUp } from 'lucide-react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { ChevronDown, ChevronUp, ListTodo, Pencil, Undo2 } from 'lucide-react-native'
 import {
   queueOpsKey as qk,
   interactionAllowed,
@@ -18,7 +18,7 @@ import {
   type QueueDeniedAction,
   type QueueDenyReason,
 } from '@ihui/shared/chat/input-notices'
-import { ICON_SIZES, rnType, rnSpacing } from '@ihui/design-tokens'
+import { ICON_SIZES, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { useQueueEdit } from '@ihui/shared/hooks/use-queue-edit'
 import { TextField } from '@ihui/rn-app'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
@@ -29,25 +29,22 @@ import { Button, BUTTON_DISABLED_OPACITY, cardSurface } from '@ihui/ui-native'
  * D38 队列语义完整交互 —— RN 队列项交互条(G-42;web 参照 apps/web 的
  * queue-interaction-bar.tsx,2026-10-14 立最小等价版)。
  *
+ * 交互形态对齐豆包工作 / Codex / Qoder:
+ *   · 默认折叠为输入框上方一行 `消息队列 N`,点击展开/收起;
+ *   · 展开后每行:单行正文 + 引导胶囊 + 撤回/编辑图标按钮(轻量、不再常驻三枚文字按钮);
+ *   · 重排在流式中同样可用(队列只在运行中出现,锁定重排等于把重排做成摆设);
+ *   · 编辑沿用共享 TextField 行内编辑,撤回把正文退回输入框。
+ *
  * **数据面纪律(同 web)**:本条**不取数**。队列项由调用方(ChatScreen 侧问队列
  * 本地态)注入;动作一律经 props 回调上抛,由调用方写自己的队列状态 —— 本组件
  * 与 web 同为"只发意图,不做队列状态写操作"(W27 纪律)。
  *
  * **许可门复用 D69/D38**:全部交互先过 `@ihui/shared/chat/queue-interactions` 的
  * `interactionAllowed(kind, perms)`(perms 来自 `queueInteractionPerms`),端内
- * 不另立第二套判定。「打断并执行」被许可门拦下时**显式渲染降级句**
- * (queueOps.degraded.runtimeNoInterject,与 D69 denied.interject 同一句判据原文),
- * 不得静默禁用。
+ * 不另立第二套判定;被拒动作显式渲染 D69 拒绝句,不静默吞。
  *
- * **插话能力(消费端,零耦合)**:`runtimeSupportsInterjection` 由宿主从「流/会话能力声明」
- * 读入后注入(读数见 `../utils/interjection-capability`)。契约只有一条 ——
- * **字段缺失即回落 false**:能力声明的生产者(ai-service 侧)未落地时,本端行为与
- * 此前硬编码 false **逐字节一致**(零回归);声明一旦到达即自动生效,本组件不用再改。
- * 显式传 false 与"不传"同效,不额外分支。
- *
- * 平台特有:RN 无 hover ⇒ 全部用按压态(Tappable 的 pressedStyle 档;函数形态 style 会被
- * cssInterop 吃掉,见 packages/ui-native/src/tappable.tsx);web 的拖拽重排
- * 在触屏上退化为 ↑/↓ 按钮重排(同一 reorderQueue 语义,流式中同样被锁)。
+ * 平台特有:RN 无 hover ⇒ 行内动作直接用图标按钮(Tappable 按压态);web 的拖拽重排
+ * 在触屏上退化为 ↑/↓ 按钮重排(同一 reorderQueue 语义,流式中同样可用)。
  */
 
 /** 队列项展示视图(调用方从本地队列态映射;id/text 与 web QueuedItemView 同形) */
@@ -59,7 +56,7 @@ interface RnQueuedItemView {
 interface QueueInteractionBarProps {
   /** 待渲染的队列项(顺序即当前队列顺序;空 ⇒ 本条不渲染任何内容) */
   items: readonly RnQueuedItemView[]
-  /** 是否流式生成中(重排锁定 + interruptPlan.stopFirst 依据) */
+  /** 是否流式生成中(重排/撤回/编辑在流式中均可用；许可只由 D69 判定) */
   streaming: boolean
   /**
    * D38 插话能力协商结果:宿主从「流/会话能力声明」读入后注入(可选)。
@@ -89,9 +86,9 @@ interface QueueInteractionBarProps {
   onInterruptAndRun?: () => void
   /** 兼容保留：队列条不再渲染模式切换，组件不消费 */
   onModeChange?: (mode: FollowUpMode) => void
+  /** 初始是否展开(默认折叠,对齐豆包工作输入框上方的"消息队列 N"一行) */
+  initiallyExpanded?: boolean
 }
-
-/** 词包键拼接(queueOps 命名空间在 shared 五语言词包,mobile-rn 深合并后可直取) */
 
 export function QueueInteractionBar({
   items,
@@ -104,8 +101,10 @@ export function QueueInteractionBar({
   onUndo,
   onEdit,
   onGuide,
+  initiallyExpanded = false,
 }: QueueInteractionBarProps) {
   const { t } = useI18n()
+  const [expanded, setExpanded] = useState(initiallyExpanded)
   // D38 收口:被拒动作的场景提示(inputNotices.queue.denied.*,shared 五语言词包)。
   // 与 web 同判据:deniedNotice 组合矩阵判不过的组合不渲染(宁缺不臆造)。
   const [deniedHint, setDeniedHint] = useState<{
@@ -130,6 +129,11 @@ export function QueueInteractionBar({
   const { editingId, editDraft, setEditDraft, startEdit, confirmEdit, cancelEdit } =
     useQueueEdit(onEdit)
 
+  // 队列清空后回到默认折叠态,下一批排队重新从一行摘要开始
+  useEffect(() => {
+    if (items.length === 0) setExpanded(initiallyExpanded)
+  }, [items.length, initiallyExpanded])
+
   // 许可面变化(流式结束/队列清空)即过期的拒因提示随之失效,不残留旧话
   useEffect(() => {
     setDeniedHint(null)
@@ -140,142 +144,166 @@ export function QueueInteractionBar({
   /** 拒因提示取词(inputNotices.queue.denied.* 与 denied.cause.*,组合矩阵判不过返回 null 不渲染) */
   const deniedNoticeText = deniedHint ? deniedNotice(deniedHint.action, deniedHint.reason) : null
 
+  const toggleExpanded = () => {
+    if (expanded) cancelEdit()
+    setExpanded((prev) => !prev)
+  }
+
   return (
     <View
       style={styles.container}
       accessibilityLabel={t(qk('ariaLabel'))}
       testID="queue-interaction-bar"
     >
-      <Text style={styles.headerTitle} testID="queue-title">
-        {t(qk('queueTitle'), { count: items.length })}
-      </Text>
-      {items.map((item, index) => {
-        const editing = editingId === item.id
-        return (
-          <View key={item.id} style={styles.row}>
-            <Button
-              variant="icon-muted"
-              size="icon-3xs"
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t(qk(expanded ? 'collapseQueue' : 'expandQueue'))}
+        accessibilityState={{ expanded }}
+        testID="queue-toggle"
+        style={styles.header}
+        onPress={toggleExpanded}
+      >
+        <ListTodo size={ICON_SIZES.sm} color={tokens.text.secondary} />
+        <Text style={styles.headerTitle} testID="queue-title" numberOfLines={1}>
+          {t(qk('queueTitle'), { count: items.length })}
+        </Text>
+        <View style={expanded ? styles.chevronUp : undefined}>
+          <ChevronDown size={ICON_SIZES.sm} color={tokens.text.secondary} />
+        </View>
+      </Pressable>
 
-              accessibilityLabel={t(qk('reorderAria'))}
-              accessibilityState={{ disabled: !reorderVerdict.allowed || index === 0 }}
-              testID={`queue-op-reorder-up-${index}`}
-              // 到顶/不允许时与共享 Button 禁用态同档透明度；按下态交给 Button 默认 0.6，
-              // 不再用同一份 0.4 样式兼任不可用与按压两条语义。
-              style={[
-                styles.opBtn,
-                (index === 0 || !reorderVerdict.allowed) && styles.opBtnUnavailable,
-              ]}
-              onPress={() => {
-                if (!reorderVerdict.allowed) {
-                  // D38 收口:重排被拒显式说因(流式中锁定;组合矩阵里 reorder 只认
-                  // streaming/emptyQueue,渲染位仅在队列非空时存在 ⇒ 实际只会命中 streaming)
-                  setDeniedHint({ action: 'reorder', reason: 'streaming' })
-                  return
-                }
-                if (index === 0) return
-                onReorder?.(index, index - 1)
-              }}
-            >
-              <ChevronUp size={ICON_SIZES.sm} color={tokens.text.secondary} />
-            </Button>
-            <Button
-              variant="icon-muted"
-              size="icon-3xs"
-
-              accessibilityLabel={t(qk('reorderAria'))}
-              accessibilityState={{
-                disabled: !reorderVerdict.allowed || index === items.length - 1,
-              }}
-              testID={`queue-op-reorder-down-${index}`}
-              style={[
-                styles.opBtn,
-                (index === items.length - 1 || !reorderVerdict.allowed) && styles.opBtnUnavailable,
-              ]}
-              onPress={() => {
-                if (!reorderVerdict.allowed) {
-                  setDeniedHint({ action: 'reorder', reason: 'streaming' })
-                  return
-                }
-                if (index === items.length - 1) return
-                onReorder?.(index, index + 1)
-              }}
-            >
-              <ChevronDown size={ICON_SIZES.sm} color={tokens.text.secondary} />
-            </Button>
-            {editing ? (
-              <>
-                {/* G-978007:TextInput → 共享 TextField(聚焦墨档描边,亮纯黑/暗纯白);
-                    聚焦只换色不改描边宽度(描边变粗会压缩内容区令文字挪位;同型位移 2026-10-20 在登录框真机实测)。
-                    端内不再手写第二份聚焦状态(票面点名反模式),唯一实现在 packages/app。 */}
-                <TextField
-                  colorScheme={currentRnTheme()}
-                  style={styles.editInput}
-                  value={editDraft}
-                  onChangeText={setEditDraft}
-                  onSubmitEditing={confirmEdit}
-                  testID={`queue-op-edit-input-${item.id}`}
-                  multiline
-                />
-                <Button
-                  variant="tertiary"
-                  size="mini"
-                  testID={`queue-op-edit-confirm-${item.id}`}
-                  accessibilityLabel={t(qk('editConfirm'))}
-                  onPress={confirmEdit}
-                >
-                  {t(qk('editConfirm'))}
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="mini"
-                  testID={`queue-op-edit-cancel-${item.id}`}
-                  accessibilityLabel={t(qk('editCancel'))}
-                  onPress={cancelEdit}
-                >
-                  {t(qk('editCancel'))}
-                </Button>
-              </>
-            ) : (
-              <>
-                <Text style={styles.itemText} numberOfLines={1}>
-                  {item.text}
-                </Text>
-                <Button
-                  variant="tertiary"
-                  size="mini"
-                  accessibilityLabel={t(qk('guideAria'))}
-                  testID={`queue-op-guide-${item.id}`}
-                  onPress={() => onGuide?.(item.id)}
-                >
-                  {t(qk('guide'))}
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="mini"
-                  accessibilityState={{ disabled: !undoVerdict.allowed }}
-                  testID={`queue-op-undo-${item.id}`}
-                  onPress={() =>
-                    undoVerdict.allowed
-                      ? onUndo?.(item.id)
-                      : setDeniedHint({ action: 'undo', reason: 'emptyQueue' })
-                  }
-                >
-                  {t(qk('undo'))}
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="mini"
-                  testID={`queue-op-edit-${item.id}`}
-                  onPress={() => startEdit(item.id, item.text)}
-                >
-                  {t(qk('edit'))}
-                </Button>
-              </>
-            )}
-          </View>
-        )
-      })}
+      {expanded ? (
+        <View style={styles.list}>
+          {items.map((item, index) => {
+            const editing = editingId === item.id
+            return (
+              <View key={item.id} style={styles.row} testID={`queue-item-${item.id}`}>
+                {!editing && items.length > 1 ? (
+                  <>
+                    <Button
+                      variant="icon-muted"
+                      size="icon-3xs"
+                      accessibilityLabel={t(qk('reorderAria'))}
+                      accessibilityState={{ disabled: !reorderVerdict.allowed || index === 0 }}
+                      testID={`queue-op-reorder-up-${index}`}
+                      style={[
+                        styles.opBtn,
+                        (index === 0 || !reorderVerdict.allowed) && styles.opBtnUnavailable,
+                      ]}
+                      onPress={() => {
+                        if (!reorderVerdict.allowed) {
+                          setDeniedHint({ action: 'reorder', reason: 'queueChanged' })
+                          return
+                        }
+                        if (index === 0) return
+                        onReorder?.(index, index - 1)
+                      }}
+                    >
+                      <ChevronUp size={ICON_SIZES.sm} color={tokens.text.secondary} />
+                    </Button>
+                    <Button
+                      variant="icon-muted"
+                      size="icon-3xs"
+                      accessibilityLabel={t(qk('reorderAria'))}
+                      accessibilityState={{
+                        disabled: !reorderVerdict.allowed || index === items.length - 1,
+                      }}
+                      testID={`queue-op-reorder-down-${index}`}
+                      style={[
+                        styles.opBtn,
+                        (index === items.length - 1 || !reorderVerdict.allowed) &&
+                          styles.opBtnUnavailable,
+                      ]}
+                      onPress={() => {
+                        if (!reorderVerdict.allowed) {
+                          setDeniedHint({ action: 'reorder', reason: 'queueChanged' })
+                          return
+                        }
+                        if (index === items.length - 1) return
+                        onReorder?.(index, index + 1)
+                      }}
+                    >
+                      <ChevronDown size={ICON_SIZES.sm} color={tokens.text.secondary} />
+                    </Button>
+                  </>
+                ) : null}
+                {editing ? (
+                  <>
+                    {/* G-978007:TextInput → 共享 TextField(聚焦墨档描边,亮纯黑/暗纯白);
+                        端内不再手写第二份聚焦状态,唯一实现在 packages/app。 */}
+                    <TextField
+                      colorScheme={currentRnTheme()}
+                      style={styles.editInput}
+                      value={editDraft}
+                      onChangeText={setEditDraft}
+                      onSubmitEditing={confirmEdit}
+                      testID={`queue-op-edit-input-${item.id}`}
+                      multiline
+                    />
+                    <Button
+                      variant="tertiary"
+                      size="mini"
+                      testID={`queue-op-edit-confirm-${item.id}`}
+                      accessibilityLabel={t(qk('editConfirm'))}
+                      onPress={confirmEdit}
+                    >
+                      {t(qk('editConfirm'))}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="mini"
+                      testID={`queue-op-edit-cancel-${item.id}`}
+                      accessibilityLabel={t(qk('editCancel'))}
+                      onPress={cancelEdit}
+                    >
+                      {t(qk('editCancel'))}
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <Text style={styles.itemText} numberOfLines={1}>
+                      {item.text}
+                    </Text>
+                    <Button
+                      variant="tertiary"
+                      size="mini"
+                      style={styles.guideBtn}
+                      accessibilityLabel={t(qk('guideAria'))}
+                      testID={`queue-op-guide-${item.id}`}
+                      onPress={() => onGuide?.(item.id)}
+                    >
+                      {t(qk('guide'))}
+                    </Button>
+                    <Button
+                      variant="icon-muted"
+                      size="icon-3xs"
+                      accessibilityLabel={t(qk('undo'))}
+                      accessibilityState={{ disabled: !undoVerdict.allowed }}
+                      testID={`queue-op-undo-${item.id}`}
+                      onPress={() =>
+                        undoVerdict.allowed
+                          ? onUndo?.(item.id)
+                          : setDeniedHint({ action: 'undo', reason: 'emptyQueue' })
+                      }
+                    >
+                      <Undo2 size={ICON_SIZES.sm} color={tokens.text.secondary} />
+                    </Button>
+                    <Button
+                      variant="icon-muted"
+                      size="icon-3xs"
+                      accessibilityLabel={t(qk('edit'))}
+                      testID={`queue-op-edit-${item.id}`}
+                      onPress={() => startEdit(item.id, item.text)}
+                    >
+                      <Pencil size={ICON_SIZES.sm} color={tokens.text.secondary} />
+                    </Button>
+                  </>
+                )}
+              </View>
+            )
+          })}
+        </View>
+      ) : null}
 
       {/* D38 收口:被拒动作的场景提示(拒绝结论 + 具体原因,两段词包成对,不静默吞) */}
       {deniedHint && deniedNoticeText ? (
@@ -285,26 +313,47 @@ export function QueueInteractionBar({
           )}`}
         </Text>
       ) : null}
-
-      </View>
+    </View>
   )
 }
 
 const styles = StyleSheet.create({
   container: {
     ...cardSurface(tokens),
-    padding: rnSpacing.sm,
-    gap: rnSpacing['xs-loose'],
+    marginHorizontal: rnSpacingFor.pagePadX,
+    marginBottom: rnSpacing.xs,
+    borderWidth: 1,
+    borderColor: tokens.line.container,
+    overflow: 'hidden',
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rnSpacing.xs,
+    minHeight: 40,
+    paddingHorizontal: rnSpacing.sm,
   },
   headerTitle: {
+    flex: 1,
     fontSize: rnType.caption.size,
     lineHeight: rnType.caption.lineHeight,
     color: tokens.text.secondary,
+  },
+  chevronUp: {
+    transform: [{ rotate: '180deg' }],
+  },
+  list: {
+    gap: rnSpacing['2xs'],
+    borderTopWidth: 1,
+    borderTopColor: tokens.line.divider,
+    paddingHorizontal: rnSpacing.sm,
+    paddingVertical: rnSpacing.xs,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: rnSpacing.xs,
+    minHeight: 34,
   },
   itemText: {
     flex: 1,
@@ -312,6 +361,11 @@ const styles = StyleSheet.create({
     fontSize: rnType.label.size,
     lineHeight: rnType.label.lineHeight,
     color: tokens.text.primary,
+  },
+  guideBtn: {
+    minHeight: 26,
+    borderRadius: 999,
+    paddingHorizontal: rnSpacing['2xs'] + 4,
   },
   opBtn: {
     padding: rnSpacing['2xs'],
@@ -327,8 +381,11 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
   },
   degradedNote: {
+    paddingHorizontal: rnSpacing.sm,
+    paddingBottom: rnSpacing.xs,
     fontSize: rnType.caption.size,
     lineHeight: rnType.caption.lineHeight,
     color: tokens.warning.amberText,
   },
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -146,7 +146,12 @@ describe('D38 交互条:渲染面(词包全走 t(),被拒显式说因)', () => {
 
   it('渲染产物零汉字(禁硬编码中文)且只保留队列项与撤回/编辑,不再渲染底部打断/模式控件', () => {
     const html = renderToStaticMarkup(
-      createElement(QueueInteractionBar, { items, streaming: false, mode: 'queue' }),
+      createElement(QueueInteractionBar, {
+        items,
+        streaming: false,
+        mode: 'queue',
+        initiallyExpanded: true,
+      }),
     )
     expect(CJK_RE.test(html)).toBe(false)
     expect(html).toContain('«ai.pane.queueOps.queueTitle»')
@@ -160,6 +165,15 @@ describe('D38 交互条:渲染面(词包全走 t(),被拒显式说因)', () => {
     expect(html).not.toContain('data-testid="queue-op-mode-')
     // 队列项正文是用户文本(不是词包),必须原样上屏
     expect(html).toContain('AAA')
+  })
+
+  it('默认折叠:只渲染一行摘要,展开后才出现队列项与动作', () => {
+    const folded = renderToStaticMarkup(
+      createElement(QueueInteractionBar, { items, streaming: false, mode: 'queue' }),
+    )
+    expect(folded).toContain('«ai.pane.queueOps.queueTitle»')
+    expect(folded).not.toContain('AAA')
+    expect(folded).not.toContain('data-testid="queue-op-guide-a"')
   })
 
   it('mode 偏好传 steer / queue 均不渲染模式切换与降级句(模式不在队列条暴露)', () => {
