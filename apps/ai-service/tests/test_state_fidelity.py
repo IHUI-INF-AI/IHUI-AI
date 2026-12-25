@@ -80,6 +80,39 @@ def test_cd_folder_is_not_reduced():
     assert normalized[0].args["folder"] == "archive"
 
 
+def test_mkdir_current_directory_name_only_reduces_to_basename():
+    calls = [_Call("mkdir", {"dir_name": "/workspace/Projects"})]
+    schema = _schema(
+        "mkdir",
+        {
+            "dir_name": {
+                "type": "string",
+                "description": (
+                    "The name of the new directory at current directory. "
+                    "You can only create directory at current directory."
+                ),
+            }
+        },
+    )
+    normalized = normalize_file_path_args(calls, schema)
+    assert normalized[0].args["dir_name"] == "Projects"
+
+
+def test_mkdir_path_capable_dir_name_is_kept():
+    calls = [_Call("mkdir", {"dir_name": "archive/2026"})]
+    schema = _schema(
+        "mkdir",
+        {
+            "dir_name": {
+                "type": "string",
+                "description": "Directory path relative to workspace root.",
+            }
+        },
+    )
+    normalized = normalize_file_path_args(calls, schema)
+    assert normalized[0].args["dir_name"] == "archive/2026"
+
+
 def test_extra_calls_are_not_removed_after_official_replay():
     calls = [
         _Call("displayCarStatus", {"option": "climate"}),

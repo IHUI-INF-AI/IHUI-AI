@@ -32,6 +32,7 @@ _FILE_BASENAME_TOOLS = {
     "grep",
     "wc",
     "echo",
+    "mkdir",
     "write_file",
     "create_file",
     "append_file",
@@ -163,8 +164,21 @@ def normalize_file_path_args(
         for key, value in list(args.items()):
             if not isinstance(value, str) or "/" not in value:
                 continue
-            if "file" not in key.lower() and "source" not in key.lower():
+            key_lower = key.lower()
+            if (
+                "file" not in key_lower
+                and "source" not in key_lower
+                and key_lower != "dir_name"
+            ):
                 continue
+            if key_lower == "dir_name":
+                # mkdir 的 dir_name 若声明只在当前目录创建，传 /a/b 会被官方
+                # 文件系统以 Invalid character 拒绝；只对声明裸目录名的工具收敛。
+                description = str(
+                    (properties.get(key) or {}).get("description") or ""
+                ).lower()
+                if "current directory" not in description:
+                    continue
             basename = value.replace("\\", "/").rstrip("/").rsplit("/", 1)[-1]
             if basename:
                 args[key] = basename
