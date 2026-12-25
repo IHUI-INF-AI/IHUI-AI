@@ -7438,6 +7438,126 @@ async def test_excel_chart_management_and_read(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_excel_chart_series_color(office_dir: Path):
+    from openpyxl import load_workbook
+
+    path = office_dir / "excel-chart-series-color.xlsx"
+    written = await office._excel_write(
+        {
+            "path": str(path),
+            "rows": [["月份", "收入", "成本"], ["一月", 120, 70], ["二月", 150, 80]],
+        }
+    )
+    assert written["ok"] is True, written
+    added = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "add_chart",
+                    "sheet": "Sheet1",
+                    "chart_type": "column",
+                    "range": "A1:C3",
+                    "anchor": "E2",
+                },
+                {
+                    "op": "add_chart",
+                    "sheet": "Sheet1",
+                    "chart_type": "line",
+                    "range": "A1:C3",
+                    "anchor": "E20",
+                },
+            ],
+        }
+    )
+    assert added["ok"] is True, added
+    initial = await office._excel_read({"path": str(path)})
+    initial_charts = initial["sheets"][0]["charts"]
+    assert [series["color"] for series in initial_charts[0]["series"]] == ["", ""]
+    assert [series["color"] for series in initial_charts[1]["series"]] == ["", ""]
+
+    colored = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_chart_series_color", "sheet": "Sheet1", "index": 0, "series": 0, "color": "ff0000"},
+                {"op": "set_chart_series_color", "sheet": "Sheet1", "index": 0, "series": 1, "color": "#00aa00"},
+                {"op": "set_chart_series_color", "sheet": "Sheet1", "index": 1, "series": 0, "color": "0000ff"},
+                {"op": "set_chart_series_color", "sheet": "Sheet1", "index": 1, "series": 1, "color": "123456"},
+            ],
+        }
+    )
+    assert colored["ok"] is True, colored
+    assert colored["applied"] == 4
+    read_colored = await office._excel_read({"path": str(path)})
+    colored_charts = read_colored["sheets"][0]["charts"]
+    assert [series["color"] for series in colored_charts[0]["series"]] == ["FF0000", "00AA00"]
+    assert [series["color"] for series in colored_charts[1]["series"]] == ["0000FF", "123456"]
+
+    cleared = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_chart_series_color",
+                    "sheet": "Sheet1",
+                    "index": 0,
+                    "series": 0,
+                    "color": "none",
+                },
+                {
+                    "op": "set_chart_series_color",
+                    "sheet": "Sheet1",
+                    "index": 1,
+                    "series": 1,
+                    "color": "",
+                },
+            ],
+        }
+    )
+    assert cleared["ok"] is True, cleared
+    read_cleared = await office._excel_read({"path": str(path)})
+    cleared_charts = read_cleared["sheets"][0]["charts"]
+    assert [series["color"] for series in cleared_charts[0]["series"]] == ["", "00AA00"]
+    assert [series["color"] for series in cleared_charts[1]["series"]] == ["0000FF", ""]
+    wb = load_workbook(str(path))
+    charts = wb["Sheet1"]._charts
+    assert charts[0].series[0].graphicalProperties.solidFill is None
+    assert charts[1].series[1].graphicalProperties.line.solidFill is None
+    wb.close()
+
+    before = path.read_bytes()
+    failed = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_chart_series_color", "sheet": "Sheet1", "index": 0, "series": 0, "color": "111111"},
+                {"op": "set_chart_series_color", "sheet": "Sheet1", "index": 0, "series": 99, "color": "222222"},
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INDEX_OUT_OF_RANGE"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        ({"op": "set_chart_series_color", "sheet": "Sheet1", "index": 0, "color": "FF0000"}, "INVALID_INPUT"),
+        ({"op": "set_chart_series_color", "sheet": "Sheet1", "index": 0, "series": True, "color": "FF0000"}, "INVALID_INPUT"),
+        ({"op": "set_chart_series_color", "sheet": "Sheet1", "index": 0, "series": "x", "color": "FF0000"}, "INVALID_INPUT"),
+        ({"op": "set_chart_series_color", "sheet": "Sheet1", "index": 0, "series": -1, "color": "FF0000"}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_chart_series_color", "sheet": "Sheet1", "index": 0, "series": 2, "color": "FF0000"}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_chart_series_color", "sheet": "Sheet1", "index": 0, "series": 0}, "INVALID_INPUT"),
+        ({"op": "set_chart_series_color", "sheet": "Sheet1", "index": 0, "series": 0, "color": "red"}, "INVALID_INPUT"),
+        ({"op": "set_chart_series_color", "sheet": "Sheet1", "index": 99, "series": 0, "color": "FF0000"}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_chart_series_color", "sheet": "Missing", "index": 0, "series": 0, "color": "FF0000"}, "SHEET_NOT_FOUND"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._excel_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
 async def test_excel_chart_position_axes_and_data_labels(office_dir: Path):
     from openpyxl import load_workbook
 
