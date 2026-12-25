@@ -8120,6 +8120,288 @@ async def test_excel_chart_series_color(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_excel_chart_point_color(office_dir: Path):
+    from openpyxl import load_workbook
+
+    path = office_dir / "excel-chart-point-color.xlsx"
+    written = await office._excel_write(
+        {
+            "path": str(path),
+            "rows": [
+                ["月份", "收入", "成本"],
+                ["一月", 120, 70],
+                ["二月", 150, 80],
+                ["三月", 90, 60],
+            ],
+        }
+    )
+    assert written["ok"] is True, written
+    added = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "add_chart",
+                    "sheet": "Sheet1",
+                    "chart_type": "column",
+                    "range": "A1:C4",
+                    "anchor": "E2",
+                },
+                {
+                    "op": "add_chart",
+                    "sheet": "Sheet1",
+                    "chart_type": "pie",
+                    "range": "A1:B4",
+                    "anchor": "E20",
+                },
+                {
+                    "op": "add_chart",
+                    "sheet": "Sheet1",
+                    "chart_type": "line",
+                    "range": "A1:C4",
+                    "anchor": "E38",
+                },
+            ],
+        }
+    )
+    assert added["ok"] is True, added
+
+    initial = await office._excel_read({"path": str(path)})
+    charts = initial["sheets"][0]["charts"]
+    column = next(item for item in charts if item["chart_type"] == "column")
+    pie = next(item for item in charts if item["chart_type"] == "pie")
+    line = next(item for item in charts if item["chart_type"] == "line")
+    assert [s["point_colors"] for s in column["series"]] == [[], []]
+    assert pie["series"][0]["point_colors"] == []
+    assert line["series"][0]["point_colors"] == []
+
+    colored = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_chart_point_color",
+                    "sheet": "Sheet1",
+                    "index": column["index"],
+                    "series": 0,
+                    "point": 0,
+                    "color": "#ff0000",
+                },
+                {
+                    "op": "set_chart_point_color",
+                    "sheet": "Sheet1",
+                    "index": column["index"],
+                    "series": 0,
+                    "point": 2,
+                    "color": "0000ff",
+                },
+                {
+                    "op": "set_chart_point_color",
+                    "sheet": "Sheet1",
+                    "index": pie["index"],
+                    "series": 0,
+                    "point": 1,
+                    "color": "00ff00",
+                },
+            ],
+        }
+    )
+    assert colored["ok"] is True, colored
+    assert colored["applied"] == 3
+
+    read_colored = await office._excel_read({"path": str(path)})
+    colored_charts = read_colored["sheets"][0]["charts"]
+    column_colored = next(item for item in colored_charts if item["chart_type"] == "column")
+    pie_colored = next(item for item in colored_charts if item["chart_type"] == "pie")
+    assert column_colored["series"][0]["point_colors"] == ["FF0000", "", "0000FF"]
+    assert column_colored["series"][1]["point_colors"] == []
+    assert pie_colored["series"][0]["point_colors"] == ["", "00FF00", ""]
+
+    wb = load_workbook(str(path))
+    chart_objs = wb["Sheet1"]._charts
+    column_series = chart_objs[column["index"]].series[0]
+    column_points = {dp.idx: dp for dp in column_series.dPt}
+    assert column_points[0].spPr.solidFill.srgbClr == "FF0000"
+    assert column_points[2].spPr.solidFill.srgbClr == "0000FF"
+    pie_series = chart_objs[pie["index"]].series[0]
+    pie_points = {dp.idx: dp for dp in pie_series.dPt}
+    assert pie_points[1].spPr.solidFill.srgbClr == "00FF00"
+    wb.close()
+
+    cleared = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_chart_point_color",
+                    "sheet": "Sheet1",
+                    "index": column["index"],
+                    "series": 0,
+                    "point": 0,
+                    "color": "none",
+                },
+                {
+                    "op": "set_chart_point_color",
+                    "sheet": "Sheet1",
+                    "index": column["index"],
+                    "series": 0,
+                    "point": 2,
+                    "color": "",
+                },
+                {
+                    "op": "set_chart_point_color",
+                    "sheet": "Sheet1",
+                    "index": pie["index"],
+                    "series": 0,
+                    "point": 1,
+                    "color": "none",
+                },
+            ],
+        }
+    )
+    assert cleared["ok"] is True, cleared
+    read_cleared = await office._excel_read({"path": str(path)})
+    cleared_charts = read_cleared["sheets"][0]["charts"]
+    column_cleared = next(item for item in cleared_charts if item["chart_type"] == "column")
+    pie_cleared = next(item for item in cleared_charts if item["chart_type"] == "pie")
+    assert column_cleared["series"][0]["point_colors"] == []
+    assert pie_cleared["series"][0]["point_colors"] == []
+
+    before = path.read_bytes()
+    failed = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_chart_point_color",
+                    "sheet": "Sheet1",
+                    "index": column["index"],
+                    "series": 0,
+                    "point": 0,
+                    "color": "ABCDEF",
+                },
+                {
+                    "op": "set_chart_point_color",
+                    "sheet": "Sheet1",
+                    "index": column["index"],
+                    "series": 0,
+                    "point": 9,
+                    "color": "FFFFFF",
+                },
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INDEX_OUT_OF_RANGE"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        (
+            {
+                "op": "set_chart_point_color",
+                "sheet": "Sheet1",
+                "index": line["index"],
+                "series": 0,
+                "point": 0,
+                "color": "FF0000",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_point_color",
+                "sheet": "Sheet1",
+                "index": column["index"],
+                "series": 0,
+                "point": 0,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_point_color",
+                "sheet": "Sheet1",
+                "index": column["index"],
+                "series": True,
+                "point": 0,
+                "color": "FF0000",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_point_color",
+                "sheet": "Sheet1",
+                "index": column["index"],
+                "series": 0,
+                "point": "0",
+                "color": "FF0000",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_point_color",
+                "sheet": "Sheet1",
+                "index": column["index"],
+                "series": 0,
+                "point": -1,
+                "color": "FF0000",
+            },
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {
+                "op": "set_chart_point_color",
+                "sheet": "Sheet1",
+                "index": column["index"],
+                "series": 2,
+                "point": 0,
+                "color": "FF0000",
+            },
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {
+                "op": "set_chart_point_color",
+                "sheet": "Sheet1",
+                "index": column["index"],
+                "series": 0,
+                "point": 0,
+                "color": "GG0000",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_point_color",
+                "sheet": "Sheet1",
+                "index": 99,
+                "series": 0,
+                "point": 0,
+                "color": "FF0000",
+            },
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {
+                "op": "set_chart_point_color",
+                "sheet": "Missing",
+                "index": 0,
+                "series": 0,
+                "point": 0,
+                "color": "FF0000",
+            },
+            "SHEET_NOT_FOUND",
+        ),
+    ]
+    for op, code in bad_cases:
+        bad = await office._excel_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
 async def test_excel_chart_position_axes_and_data_labels(office_dir: Path):
     from openpyxl import load_workbook
 
