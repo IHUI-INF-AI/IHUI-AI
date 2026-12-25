@@ -31644,7 +31644,16 @@
     "expense": "支出",
     "axisYuan": "元",
     "cumulativeUsers": "累計用戶",
-    "newUsers": "新增用戶"
+    "newUsers": "新增用戶",
+    "legendTotal": "累計使用者",
+    "legendNew": "新增使用者",
+    "loadFailed": "統計載入失敗:{message}",
+    "growthTitle": "使用者成長趨勢",
+    "growthDesc": "近 7 天累計與新增使用者",
+    "moduleTitle": "各業務模組資料",
+    "moduleDesc": "核心指標橫向對比",
+    "sourceTitle": "使用者來源分布",
+    "sourceDesc": "訪問渠道佔比"
   },
   "stats": {
     "avg": "平均",

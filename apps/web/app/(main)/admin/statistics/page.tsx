@@ -78,13 +78,13 @@ export default function StatisticsPage() {
 
   const growthOption: EChartsOption = {
     tooltip: { trigger: 'axis' },
-    legend: { data: ['累计用户', '新增用户'], top: 0 },
+    legend: { data: [t('legendTotal'), t('legendNew')], top: 0 },
     grid: { left: 50, right: 20, top: 40, bottom: 30 },
     xAxis: { type: 'category', data: (d?.userGrowth ?? []).map((g) => g.date) },
     yAxis: { type: 'value' },
     series: [
       {
-        name: '累计用户',
+        name: t('legendTotal'),
         type: 'line',
         smooth: true,
         data: (d?.userGrowth ?? []).map((g) => g.total),
@@ -92,7 +92,7 @@ export default function StatisticsPage() {
         areaStyle: { opacity: 0.1 },
       },
       {
-        name: '新增用户',
+        name: t('legendNew'),
         type: 'line',
         smooth: true,
         data: (d?.userGrowth ?? []).map((g) => g.newCount),
@@ -155,7 +155,7 @@ export default function StatisticsPage() {
         </div>
         {error ? (
           <div className="rounded-md bg-destructive/5 p-3 text-body text-destructive">
-            统计加载失败:{toUserFriendlyMessage(error)}
+            {t('loadFailed', { message: toUserFriendlyMessage(error) })}
           </div>
         ) : !d ? (
           <div className="empty-state-center">
@@ -186,8 +186,8 @@ export default function StatisticsPage() {
 
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-base">用户增长趋势</CardTitle>
-          <p className="text-label text-muted-foreground">近 7 天累计与新增用户</p>
+          <CardTitle className="text-base">{t('growthTitle')}</CardTitle>
+          <p className="text-label text-muted-foreground">{t('growthDesc')}</p>
         </CardHeader>
         <CardContent>
           <EChart option={growthOption} loading={!d} />
@@ -197,8 +197,8 @@ export default function StatisticsPage() {
       <div className="grid grid-cols-1 gap-4 min-[1024px]:grid-cols-2">
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-base">各业务模块数据</CardTitle>
-            <p className="text-label text-muted-foreground">核心指标横向对比</p>
+            <CardTitle className="text-base">{t('moduleTitle')}</CardTitle>
+            <p className="text-label text-muted-foreground">{t('moduleDesc')}</p>
           </CardHeader>
           <CardContent>
             <EChart option={moduleOption} loading={!d} height={280} />
@@ -207,8 +207,8 @@ export default function StatisticsPage() {
 
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-base">用户来源分布</CardTitle>
-            <p className="text-label text-muted-foreground">访问渠道占比</p>
+            <CardTitle className="text-base">{t('sourceTitle')}</CardTitle>
+            <p className="text-label text-muted-foreground">{t('sourceDesc')}</p>
           </CardHeader>
           <CardContent>
             <EChart option={sourceOption} loading={!d} height={280} />
