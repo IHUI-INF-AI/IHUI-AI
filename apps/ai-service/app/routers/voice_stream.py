@@ -794,9 +794,9 @@ async def voice_stream_ws(ws: WebSocket) -> None:
     async def _sync_screen_watch_state(enabled: bool, focus_window: str) -> None:
         """把持续看屏状态同步给桌面 HUD;连接已断/发送失败不影响看屏本身。"""
         # 看屏中突然读不到当前前台窗口(含桌面端 PRIVACY_SHIELDED 隐私屏蔽/读取失败):
-        # 不能继续把隐私窗口之前的旧截图摘要当当前屏幕,立刻清空画面与摘要,在途看图结果也作废。
-        if enabled and not focus_window:
-            live_screen.clear()
+        # 不能继续把隐私窗口之前的旧截图摘要当当前屏幕,立刻清空画面与摘要、作废在途看图,
+        # 并在可读前拒绝晚到的旧帧;前台上报恢复可读后才重新放行新帧。
+        live_screen.set_foreground_available(bool(focus_window) if enabled else True)
         try:
             await conn.text(
                 {
