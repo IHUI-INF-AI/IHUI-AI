@@ -165,7 +165,7 @@ type TFn = (key: string, values?: Record<string, string | number>) => string
                 <span className="min-w-0 flex-1 truncate font-mono text-body">{u.key}</span>
                 <span className="shrink-0 text-label text-muted-foreground">{u.namespace}</span>
                 <span className="shrink-0 text-label text-muted-foreground">
-                  {fmtTime(u.updatedAt)}
+                  {fmtTime(u.updatedAt, t)}
                 </span>
               </div>
             ))}

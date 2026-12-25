@@ -122,12 +122,12 @@ export function AiModelsTelemetry({
     : ''
   const errorBreakdown = totals?.errorBreakdown
     ? [
-        ['鉴权', totals.errorBreakdown.auth],
-        ['限流', totals.errorBreakdown.rateLimit],
+        [t('telemetry.errorAuth'), totals.errorBreakdown.auth],
+        [t('telemetry.errorRateLimit'), totals.errorBreakdown.rateLimit],
         ['5xx', totals.errorBreakdown.server],
-        ['超时', totals.errorBreakdown.timeout],
-        ['客户端', totals.errorBreakdown.client],
-        ['其他', totals.errorBreakdown.other],
+        [t('telemetry.errorTimeout'), totals.errorBreakdown.timeout],
+        [t('telemetry.errorClient'), totals.errorBreakdown.client],
+        [t('telemetry.errorOther'), totals.errorBreakdown.other],
       ]
         .filter(([, n]) => Number(n) > 0)
         .map(([name, n]) => `${name} ${n}`)
