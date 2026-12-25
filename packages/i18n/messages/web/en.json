@@ -1449,7 +1449,12 @@
       "subtitle": "Manage agent extension rules and parameters",
       "title": "Agent Rules Management",
       "total": "{total} records",
-      "updateSuccess": "Updated successfully"
+      "updateSuccess": "Updated successfully",
+      "colName": "Name",
+      "colCode": "Code",
+      "colType": "Type",
+      "colPriority": "Priority",
+      "colStatus": "Status"
     },
     "agentTask": {
       "approve": "Approve",
@@ -1928,7 +1933,13 @@
       "titlePlaceholder": "Enter question title",
       "total": "{total} items",
       "unresolved": "Unresolved",
-      "updateSuccess": "Updated successfully"
+      "updateSuccess": "Updated successfully",
+      "sortDefault": "Default",
+      "sortNewest": "Newest first",
+      "sortOldest": "Oldest first",
+      "sortMostAnswers": "Most answers first",
+      "sortFewestAnswers": "Fewest answers first",
+      "defaultSort": "Default sort"
     },
     "behavior": {
       "weekday": {
@@ -4035,7 +4046,15 @@
           "registeredAt": "Registered: {date}",
           "signupCourses": "Enrolled Courses",
           "statusActive": "Active",
-          "statusDisabled": "Disabled"
+          "statusDisabled": "Disabled",
+          "exportSuccess": "Exported",
+          "exportFailed": "Export failed: {message}",
+          "retry": "Retry",
+          "exporting": "Exporting...",
+          "exportReport": "Export Report",
+          "exportPdf": "Export PDF",
+          "exportExcel": "Export Excel",
+          "exportJson": "Export JSON"
         },
         "edit": "Edit",
         "editTitle": "Edit Student",
@@ -4533,7 +4552,15 @@
       "pending": "Pending",
       "reviewing": "Reviewing",
       "resolved": "Resolved",
-      "closed": "Closed"
+      "closed": "Closed",
+      "exportTitle": "Title",
+      "exportContext": "Content",
+      "exportFilePath": "Image",
+      "exportStatus": "Status",
+      "exportFeedback": "Feedback",
+      "exportFeedbackPath": "Feedback Image",
+      "exportCreator": "Creator",
+      "exportCreatedAt": "Created At"
     },
     "help": {
       "colActions": "Actions",
@@ -4633,7 +4660,17 @@
       "title": "IP Reputation Lookup",
       "unblock": "Unblock IP",
       "unblockConfirm": "Confirm unblock this IP?",
-      "unblockSuccess": "Unblocked successfully"
+      "unblockSuccess": "Unblocked successfully",
+      "riskExtreme": "Critical Risk",
+      "riskHigh": "High Risk",
+      "riskMedium": "Medium Risk",
+      "riskLow": "Low Risk",
+      "duration1h": "1 hour",
+      "duration6h": "6 hours",
+      "duration24h": "24 hours",
+      "duration7d": "7 days",
+      "duration30d": "30 days",
+      "loadFailed": "Failed to query IP reputation"
     },
     "learn": {
       "backToLearn": "Back to Course Management",
@@ -5379,7 +5416,13 @@
       "loading": "Loading...",
       "noData": "No Data",
       "title": "Title",
-      "view": "View"
+      "view": "View",
+      "loadFailed": "Failed to load private messages",
+      "detailTitle": "Message Details",
+      "detailDesc": "View the full message content",
+      "readStatus": "Read status: ",
+      "read": "Read",
+      "unread": "Unread"
     },
     "projects": {
       "create": "New Project",
@@ -5950,7 +5993,12 @@
       "statusOff": "Disabled",
       "statusOn": "Enabled",
       "title": "Sensitive words",
-      "total": "Total {total}"
+      "total": "Total {total}",
+      "categoryDefault": "Default",
+      "categoryPolitics": "Politics",
+      "categoryExplicit": "Vulgar",
+      "categoryAds": "Ads",
+      "categoryHarassment": "Harassment"
     },
     "shop": {
       "funds": {
@@ -11630,7 +11678,15 @@
       "confirmDeleteSelected": "Delete {count} selected records?",
       "delete": "Delete",
       "export": "Export",
-      "summary": "{total} total · {page}/{totalPages}"
+      "summary": "{total} total · {page}/{totalPages}",
+      "colPostCode": "Job Code",
+      "colPostName": "Job Title",
+      "colSort": "Sort",
+      "colStatus": "Status",
+      "colRemark": "Remark",
+      "colCreatedAt": "Created At",
+      "statusNormal": "Active",
+      "statusDisabled": "Disabled"
     },
     "i18nDashboard": {
       "loadFailed": "Failed to load i18n data: {reason}",
@@ -12309,6 +12365,214 @@
       "previewText": "The quick brown fox jumps over the lazy dog.",
       "system": "System",
       "deleteAria": "Delete"
+    },
+    "departmentDialog": {
+      "editTitle": "Edit User Department",
+      "createTitle": "Add User Department",
+      "editDesc": "Modify user department",
+      "createDesc": "Add a new user department",
+      "cancel": "Cancel",
+      "save": "Save",
+      "deleteTitle": "Confirm Delete",
+      "deleteDesc": "Delete this record? This action cannot be undone.",
+      "delete": "Delete"
+    },
+    "deptTree": {
+      "collapse": "Collapse",
+      "expand": "Expand",
+      "title": "Departments",
+      "searchPlaceholder": "Search departments",
+      "searchAria": "Search departments",
+      "allUsers": "All Users",
+      "loadFailed": "Failed to load departments",
+      "retry": "Retry",
+      "noMatch": "No matching departments",
+      "empty": "No departments yet"
+    },
+    "themePage": {
+      "loadFailed": "Failed to load",
+      "deleteConfirm": "Delete theme \"{name}\"?",
+      "title": "Theme List",
+      "subtitle": "Manage site themes and appearance",
+      "create": "Create Theme",
+      "empty": "No themes yet. Click \"Create Theme\" at the top right to start.",
+      "editAria": "Edit theme",
+      "deleteAria": "Delete"
+    },
+    "userMarginPage": {
+      "title": "User Quota",
+      "exportName": "User Quota",
+      "export": "Export",
+      "create": "Add",
+      "exportFailed": "Export failed",
+      "updateSuccess": "Updated",
+      "createSuccess": "Created",
+      "required": "{label} is required",
+      "pagerSummary": "{total} items · {page}/{totalPages}",
+      "prevPage": "Previous",
+      "nextPage": "Next"
+    },
+    "userMarginDialog": {
+      "editTitle": "Edit User Quota",
+      "createTitle": "Add User Quota",
+      "editDesc": "Modify user quota",
+      "createDesc": "Add a new user quota",
+      "cancel": "Cancel",
+      "save": "Save",
+      "deleteTitle": "Confirm Delete",
+      "deleteDesc": "Delete this record? This action cannot be undone.",
+      "delete": "Delete"
+    },
+    "articlesPage": {
+      "title": "Article Management",
+      "subtitle": "Manage article content, publish status and categories",
+      "updateSuccess": "Updated",
+      "createSuccess": "Created",
+      "deleteSuccess": "Deleted",
+      "titleRequired": "Please enter the article title",
+      "deleteConfirm": "Delete this article?"
+    },
+    "usageDetailSheet": {
+      "title": "Call Log",
+      "subtitle": "Call usage and details over the last 7 days",
+      "loadFailed": "Failed to load: {message}",
+      "unknownError": "Unknown error",
+      "calls": "{count} calls",
+      "tokens": "Tokens {count}",
+      "failRate": "Failure rate {rate}",
+      "empty": "No call details yet"
+    },
+    "genUiPreview": {
+      "sourceFallback": "Code fallback",
+      "sourceConfig": "Config store (production)",
+      "sourceDraft": "Config store (draft)",
+      "back": "Back to Admin",
+      "specLabel": "spec: ",
+      "unspecified": "(not specified)",
+      "sourcePrefix": "Source: ",
+      "loadingShort": "Loading…",
+      "errors": "{count} read/validation errors",
+      "missingPrefix": "Missing",
+      "missingSuffix": "parameter",
+      "loadingSpec": "Loading spec…"
+    },
+    "remoteAccessPanel": {
+      "updated": "Remote terminal permission updated",
+      "title": "Remote Terminal Permission",
+      "desc": "This is a real shell on the production server: off by default. Once granted, the account can use the Remote Terminal page, and every session is audited.",
+      "loading": "Loading granted list",
+      "empty": "No users on this page",
+      "adminAlways": "Always available for admins",
+      "enabled": "Enabled",
+      "disabled": "Disabled"
+    },
+    "crewSessionLog": {
+      "sessionStart": "Session started ({sessionId})",
+      "planning": "Planning: generating task plan...",
+      "planGenerated": "Plan generated with {count} tasks",
+      "taskStart": "[Task {index}] {role} started",
+      "taskComplete": "[Task {index}] {role} completed",
+      "taskError": "[Task {index}] {role} failed: {content}",
+      "toolCallEmpty": "[Task {index}] 🔧 Calling tool",
+      "toolCall": "[Task {index}] 🔧 Calling tool {name}({args})",
+      "toolResultEmpty": "[Task {index}] ✅ Tool result",
+      "toolResult": "[Task {index}] {status} {name} ({duration}ms): {output}",
+      "failed": "Failed",
+      "complete": "✅ Session completed",
+      "error": "❌ Execution failed: {content}"
+    },
+    "ordersTable": {
+      "orderNo": "Order No.",
+      "user": "User",
+      "product": "Product",
+      "amount": "Amount",
+      "commission": "Commission",
+      "status": "Status",
+      "time": "Time",
+      "empty": "No distribution orders yet",
+      "stPending": "Pending settlement",
+      "stPaid": "Paid",
+      "stSettled": "Settled",
+      "stApproved": "Approved",
+      "stCancelled": "Cancelled",
+      "stRejected": "Rejected",
+      "stRefunded": "Refunded"
+    },
+    "themeCreate": {
+      "requiredName": "Please enter a theme name",
+      "saveFailed": "Failed to save",
+      "title": "Create Theme",
+      "previewTitle": "Live Preview",
+      "cancel": "Cancel",
+      "save": "Save"
+    },
+    "ordersPage": {
+      "back": "Back to Distribution Center",
+      "title": "Distribution Orders",
+      "subtitle": "View commission order details and status",
+      "loadFailed": "Failed to load distribution orders",
+      "retry": "Retry",
+      "searchPlaceholder": "Search order no. / user"
+    },
+    "aiModelHealth": {
+      "title": "Config Governance",
+      "summary": "{configs} configs · {models} models · {providers} providers",
+      "actionable": "{count} pending",
+      "passed": "Structural checks passed",
+      "configId": "Config ID: {ids}",
+      "empty": "No structural issues such as duplicate configs, alias conflicts, orphan models, disabled public models or zero pricing were found."
+    },
+    "imPlatformList": {
+      "enabled": "Enabled",
+      "configured": "Configured",
+      "none": "Not configured",
+      "empty": "No platform metadata yet",
+      "ariaList": "IM platform list",
+      "connected": "Connected",
+      "disconnected": "Disconnected"
+    },
+    "eduSignupReport": {
+      "totalSignups": "Total Signups",
+      "completed": "Completed",
+      "active": "Active Learners",
+      "refunded": "Refunded",
+      "title": "Signup Statistics",
+      "subtitle": "Summary of course signups, completions, active learners and refunds",
+      "back": "Back",
+      "loading": "Loading...",
+      "noEndpoint": "Report endpoint not configured"
+    },
+    "wechatDeleteAccount": {
+      "deleteFailed": "Delete failed",
+      "title": "Delete WeChat Account",
+      "desc": "This will also delete the account's conversations, messages, analysis records and action audit, and cannot be recovered.",
+      "confirm": "Delete \"{label}\"?",
+      "cancel": "Cancel",
+      "delete": "Delete"
+    },
+    "wechatMomentMedia": {
+      "readFailed": "Failed to read local media",
+      "title": "Local Media",
+      "empty": "This moment has no local media files.",
+      "viewImage": "View image {name}",
+      "unknownSize": "Unknown size",
+      "loading": "Loading",
+      "loadVideo": "Load video"
+    },
+    "apStoreAccounts": {
+      "desc": "Only account identifiers and login entry points for app publishing platforms (app stores, mini programs, browser stores, etc.) are stored here — never passwords. The desktop app opens the console in a built-in browser tab and keeps the login state in the local browser profile; once open, it sends a same-origin keep-alive request every 10 minutes to renew the login cookie. If the platform session expires, triggers risk control or asks for a new QR scan, you still need to log in manually again.",
+      "addAccount": "Add Account",
+      "refresh": "Refresh",
+      "emptySuffix": "accounts have not been written to the pool yet ({count} built-in platforms can be added in one click)",
+      "seed": "Add {count} built-in platforms"
+    },
+    "userMutations": {
+      "opSuccess": "Operation succeeded",
+      "userCreated": "User created",
+      "userDeleted": "User deleted",
+      "passwordReset": "Password reset",
+      "teacherAssigned": "Set as teacher",
+      "teacherRemoved": "Teacher role removed"
     }
   },
   "connectors": {
@@ -22858,7 +23122,12 @@
       "refreshRemoved": "Removed",
       "refreshChanged": "Changed",
       "refreshUnchanged": "Unchanged",
-      "refreshNoChange": "No new changes"
+      "refreshNoChange": "No new changes",
+      "statusLoadFailed": "Failed to load status",
+      "failureSamplesLoadFailed": "Failed to load failure samples",
+      "lessonsLoadFailed": "Failed to load lessons",
+      "historyLoadFailed": "Failed to load history",
+      "retry": "Retry"
     },
     "orch": {
       "dashboard": "Dashboard",
@@ -31596,7 +31865,16 @@
     "expense": "Expenses",
     "axisYuan": "CNY",
     "cumulativeUsers": "Total users",
-    "newUsers": "New users"
+    "newUsers": "New users",
+    "legendTotal": "Total Users",
+    "legendNew": "New Users",
+    "loadFailed": "Failed to load statistics: {message}",
+    "growthTitle": "User Growth Trend",
+    "growthDesc": "Total and new users over the last 7 days",
+    "moduleTitle": "Module Data",
+    "moduleDesc": "Comparison of core metrics",
+    "sourceTitle": "User Source Distribution",
+    "sourceDesc": "Share by acquisition channel"
   },
   "stats": {
     "avg": "Average",

@@ -62,6 +62,7 @@ export default function IpReputationPage() {
   const qc = useQueryClient()
   const [ip, setIp] = React.useState('')
   const [queryIp, setQueryIp] = React.useState('')
+  const tf = t as unknown as (key: string) => string
   const [duration, setDuration] = React.useState<number>(DURATION_OPTIONS[0]?.value ?? 3600)
   const [reason, setReason] = React.useState('')
 
@@ -148,7 +149,7 @@ export default function IpReputationPage() {
           <CardContent>
             <ErrorState
               dense
-              message="IP 信誉查询失败"
+              message={tf('loadFailed')}
               hint={toUserFriendlyMessage(error)}
               onRetry={() => void refetch()}
             />
@@ -183,7 +184,7 @@ export default function IpReputationPage() {
                 {data.score}
               </span>
               <span className={cn('text-body font-medium', scoreClass(data.score))}>
-                {scoreLabel(data.score)}
+                {tf(scoreLabel(data.score))}
               </span>
             </div>
             <div className="space-y-2">
@@ -226,7 +227,7 @@ export default function IpReputationPage() {
                   <SelectContent>
                     {DURATION_OPTIONS.map((o) => (
                       <SelectItem key={o.value} value={String(o.value)}>
-                        {o.label}
+                        {tf(o.labelKey)}
                       </SelectItem>
                     ))}
                   </SelectContent>

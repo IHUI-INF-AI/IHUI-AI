@@ -375,6 +375,28 @@ const TRANSITIONS: Record<FilingStatus, FilingStatus[]> = {
   failed: ['pending'],
 }
 
+/** 已提交/已受理的申报任务是否试图改动计税依据或应纳税额(只锁这两个金额,已缴税额仍可登记) */
+export function filingTaskAmountPatchLocked(
+  currentStatus: string,
+  current: { taxableBase: string | null; taxAmount: string | null },
+  patch: { taxableBase?: string | number | null; taxAmount?: string | number | null },
+): boolean {
+  if (currentStatus !== 'submitted' && currentStatus !== 'accepted') return false
+  const nextBase =
+    patch.taxableBase === undefined
+      ? current.taxableBase
+      : patch.taxableBase === null
+        ? null
+        : centsString(patch.taxableBase)
+  const nextTax =
+    patch.taxAmount === undefined
+      ? current.taxAmount
+      : patch.taxAmount === null
+        ? null
+        : centsString(patch.taxAmount)
+  return nextBase !== current.taxableBase || nextTax !== current.taxAmount
+}
+
 export async function updateFilingTask(
   id: string,
   patch: {
@@ -392,6 +414,13 @@ export async function updateFilingTask(
 ) {
   const [task] = await db.select().from(finFilingTask).where(eq(finFilingTask.id, id))
   if (!task) throw new AppError('申报任务不存在', 404, 'FIN_FILING_TASK_NOT_FOUND')
+  if (filingTaskAmountPatchLocked(task.status, task, patch)) {
+    throw new AppError(
+      '申报任务已提交或已受理，计税依据与应纳税额已锁定，不能修改',
+      409,
+      'FIN_FILING_AMOUNTS_LOCKED',
+    )
+  }
   const values: Record<string, unknown> = { updatedAt: new Date() }
   if (patch.status !== undefined) {
     if (!STATUSES.includes(patch.status))

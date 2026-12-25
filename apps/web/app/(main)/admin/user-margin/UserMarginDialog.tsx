@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { Loader2 } from 'lucide-react'
 import { DatePicker } from '@/components/form/DatePicker'
 import {
@@ -21,6 +22,8 @@ import {
 import { FIELDS, DATE_FIELDS } from './helpers'
 import type { Item, FormState } from './types'
 import { FormDialogFooter } from '@/components/common/form-dialog-footer'
+
+type TFn = (key: string, values?: Record<string, string | number>) => string
 
 interface Props {
   open: boolean
@@ -41,6 +44,7 @@ export function UserMarginDialog({
   onSubmit,
   onClose,
 }: Props) {
+  const t = useTranslations('admin.userMarginDialog') as unknown as TFn
   return (
     <Dialog
       open={open}
@@ -51,8 +55,8 @@ export function UserMarginDialog({
       <DialogContent>
         <form onSubmit={onSubmit} className="space-y-4">
           <DialogHeader>
-            <DialogTitle>{editing ? '编辑用户额度' : '新增用户额度'}</DialogTitle>
-            <DialogDescription>{editing ? '修改用户额度' : '添加新的用户额度'}</DialogDescription>
+            <DialogTitle>{editing ? t('editTitle') : t('createTitle')}</DialogTitle>
+            <DialogDescription>{editing ? t('editDesc') : t('createDesc')}</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             {FIELDS.map((f) => (
@@ -79,8 +83,8 @@ export function UserMarginDialog({
           <FormDialogFooter
             pending={savePending}
             onCancel={onClose}
-            cancelLabel="取消"
-            submitLabel="保存"
+            cancelLabel={t('cancel')}
+            submitLabel={t('save')}
             pendingIconClassName="mr-1.5 h-4 w-4 animate-spin"
           />
         </form>
@@ -97,6 +101,7 @@ interface DeleteProps {
 }
 
 export function UserMarginDeleteDialog({ delId, setDelId, delPending, onConfirm }: DeleteProps) {
+  const t = useTranslations('admin.userMarginDialog') as unknown as TFn
   return (
     <Dialog
       open={delId !== null}
@@ -106,8 +111,8 @@ export function UserMarginDeleteDialog({ delId, setDelId, delPending, onConfirm 
     >
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>确认删除</DialogTitle>
-          <DialogDescription>确定要删除该记录吗？此操作不可撤销。</DialogDescription>
+          <DialogTitle>{t('deleteTitle')}</DialogTitle>
+          <DialogDescription>{t('deleteDesc')}</DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button
@@ -116,10 +121,10 @@ export function UserMarginDeleteDialog({ delId, setDelId, delPending, onConfirm 
             onClick={() => setDelId(null)}
             disabled={delPending}
           >
-            取消
+            {t('cancel')}
           </Button>
           <Button type="button" variant="destructive" disabled={delPending} onClick={onConfirm}>
-            {delPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}删除
+            {delPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}{t('delete')}
           </Button>
         </DialogFooter>
       </DialogContent>

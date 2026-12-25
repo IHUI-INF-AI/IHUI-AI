@@ -94,7 +94,10 @@ export default function CrewSessionDetailPage() {
         const { events, rest } = parseSseChunk(buffer)
         buffer = rest
         for (const evt of events) {
-          const entry = sseToLogEntry(evt)
+          const entry = sseToLogEntry(
+            evt,
+            tr as unknown as (key: string, values?: Record<string, string | number>) => string,
+          )
           if (entry) {
             setLogs((prev) => [...prev, entry])
             if (entry.type === 'complete' || entry.type === 'error') {

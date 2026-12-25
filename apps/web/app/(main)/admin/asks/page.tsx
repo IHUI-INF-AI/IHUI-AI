@@ -40,19 +40,21 @@ const askColumns: ColumnDef<AskItem>[] = [
   { id: 'actions', enableSorting: false },
 ]
 
-// 默认排序选项 → SortingState 映射(label 与 AsksTable 硬编码中文模式一致)
-const SORT_OPTIONS: { value: string; label: string; state: SortingState }[] = [
-  { value: '', label: '默认', state: [] },
-  { value: 'createdAt-desc', label: '最新优先', state: [{ id: 'createdAt', desc: true }] },
-  { value: 'createdAt-asc', label: '最早优先', state: [{ id: 'createdAt', desc: false }] },
-  { value: 'answerCount-desc', label: '回答多优先', state: [{ id: 'answerCount', desc: true }] },
-  { value: 'answerCount-asc', label: '回答少优先', state: [{ id: 'answerCount', desc: false }] },
+// 默认排序选项 → SortingState 映射
+type SortKey = 'sortDefault' | 'sortNewest' | 'sortOldest' | 'sortMostAnswers' | 'sortFewestAnswers'
+const SORT_OPTIONS: { value: string; labelKey: SortKey; state: SortingState }[] = [
+  { value: '', labelKey: 'sortDefault', state: [] },
+  { value: 'createdAt-desc', labelKey: 'sortNewest', state: [{ id: 'createdAt', desc: true }] },
+  { value: 'createdAt-asc', labelKey: 'sortOldest', state: [{ id: 'createdAt', desc: false }] },
+  { value: 'answerCount-desc', labelKey: 'sortMostAnswers', state: [{ id: 'answerCount', desc: true }] },
+  { value: 'answerCount-asc', labelKey: 'sortFewestAnswers', state: [{ id: 'answerCount', desc: false }] },
 ]
 
 export default function AdminAsksPage() {
   const t = useTranslations('admin.asks')
   const qc = useQueryClient()
 
+  const tf = t as unknown as (key: string) => string
   const [search, setSearch] = React.useState('')
   const [page, setPage] = React.useState(1)
   const [pageSize, setPageSize] = React.useState(PAGE_SIZE)
@@ -174,16 +176,16 @@ export default function AdminAsksPage() {
       />
       <div className="flex items-center gap-2 text-body">
         <ArrowUpDown className="h-4 w-4 text-muted-foreground" />
-        <span className="text-muted-foreground">默认排序</span>
+        <span className="text-muted-foreground">{tf('defaultSort')}</span>
         <NativeSelect
           value={sortValue}
           onChange={(e) => onSortChange(e.target.value)}
           className={selectClass}
-          aria-label="默认排序"
+          aria-label={tf('defaultSort')}
         >
           {SORT_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value}>
-              {opt.label}
+              {tf(opt.labelKey)}
             </option>
           ))}
         </NativeSelect>

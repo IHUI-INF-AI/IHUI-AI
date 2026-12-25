@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import { Building2, ChevronDown, ChevronRight, Loader2, Users } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -13,6 +14,8 @@ import { SearchInput } from '@ihui/ui-react/search-input'
 import { fetchDeptList } from './helpers'
 import { ErrorState } from '@/components/common/ErrorState'
 import type { DeptItem } from './types'
+
+type TFn = (key: string, values?: Record<string, string | number>) => string
 
 interface DeptNode extends DeptItem {
   children: DeptNode[]
@@ -68,6 +71,7 @@ function TreeNode({
   onSelect: (id: string | null) => void
   forceExpand: boolean
 }) {
+  const t = useTranslations('admin.deptTree') as unknown as TFn
   const [expanded, setExpanded] = React.useState(true)
   const isOpen = forceExpand || expanded
   const hasChildren = node.children.length > 0
@@ -90,7 +94,7 @@ function TreeNode({
               setExpanded((v) => !v)
             }}
             className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent-foreground/10"
-            aria-label={isOpen ? '折叠' : '展开'}
+            aria-label={isOpen ? t('collapse') : t('expand')}
           >
             {isOpen ? (
               <ChevronDown className="h-3.5 w-3.5" />
@@ -129,6 +133,7 @@ function TreeNode({
 }
 
 export function DeptTree({ selectedId, onSelect }: Props) {
+  const t = useTranslations('admin.deptTree') as unknown as TFn
   const [keyword, setKeyword] = React.useState('')
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['admin', 'dept', 'list'],
@@ -146,14 +151,14 @@ export function DeptTree({ selectedId, onSelect }: Props) {
   return (
     <div className="flex h-full flex-col rounded-md bg-card">
       <div className="flex h-9 shrink-0 items-center px-3 text-label font-medium text-muted-foreground">
-        部门
+        {t('title')}
       </div>
       <div className="shrink-0 p-2">
         <SearchInput
           value={keyword}
           onChange={(e) => setKeyword(e.target.value)}
-          placeholder="搜索部门"
-          aria-label="搜索部门"
+          placeholder={t('searchPlaceholder')}
+          aria-label={t('searchAria')}
           size="sm"
           className="pl-7 text-label"
         />
@@ -168,7 +173,7 @@ export function DeptTree({ selectedId, onSelect }: Props) {
           )}
         >
           <Users className="h-3.5 w-3.5 text-muted-foreground" />
-          <span>全部用户</span>
+          <span>{t('allUsers')}</span>
         </TapTarget>
         {isLoading ? (
           <div className="flex items-center justify-center py-6 text-muted-foreground">
@@ -177,13 +182,13 @@ export function DeptTree({ selectedId, onSelect }: Props) {
         ) : error ? (
           <ErrorState
             dense
-            message="部门加载失败"
+            message={t('loadFailed')}
             onRetry={() => void refetch()}
-            retryLabel="重试"
+            retryLabel={t('retry')}
           />
         ) : tree.length === 0 ? (
           <div className="px-2 py-6 text-center text-label text-muted-foreground">
-            {keyword.trim() ? '无匹配部门' : '暂无部门'}
+            {keyword.trim() ? t('noMatch') : t('empty')}
           </div>
         ) : (
           tree.map((node) => (

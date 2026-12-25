@@ -1750,7 +1750,12 @@
       "subtitle": "管理智能體擴展規則與規則參數",
       "title": "Agent 規則管理",
       "total": "共 {total} 條",
-      "updateSuccess": "更新成功"
+      "updateSuccess": "更新成功",
+      "colName": "名稱",
+      "colCode": "編碼",
+      "colType": "類型",
+      "colPriority": "優先級",
+      "colStatus": "狀態"
     },
     "agentTask": {
       "approve": "審批",
@@ -2229,7 +2234,13 @@
       "titlePlaceholder": "請輸入問題標題",
       "total": "共 {total} 條",
       "unresolved": "未解決",
-      "updateSuccess": "更新成功"
+      "updateSuccess": "更新成功",
+      "sortDefault": "預設",
+      "sortNewest": "最新優先",
+      "sortOldest": "最早優先",
+      "sortMostAnswers": "回答多優先",
+      "sortFewestAnswers": "回答少優先",
+      "defaultSort": "預設排序"
     },
     "behavior": {
       "weekday": {
@@ -4336,7 +4347,15 @@
           "registeredAt": "注冊：{date}",
           "signupCourses": "報名課程",
           "statusActive": "正常",
-          "statusDisabled": "禁用"
+          "statusDisabled": "禁用",
+          "exportSuccess": "匯出成功",
+          "exportFailed": "匯出失敗: {message}",
+          "retry": "重試",
+          "exporting": "匯出中...",
+          "exportReport": "匯出報告",
+          "exportPdf": "匯出 PDF",
+          "exportExcel": "匯出 Excel",
+          "exportJson": "匯出 JSON"
         },
         "edit": "編輯",
         "editTitle": "編輯學員",
@@ -4834,7 +4853,15 @@
       "pending": "待處理",
       "reviewing": "處理中",
       "resolved": "已解決",
-      "closed": "已關閉"
+      "closed": "已關閉",
+      "exportTitle": "標題",
+      "exportContext": "內容",
+      "exportFilePath": "圖片",
+      "exportStatus": "狀態",
+      "exportFeedback": "回饋",
+      "exportFeedbackPath": "回饋圖片",
+      "exportCreator": "建立人",
+      "exportCreatedAt": "建立時間"
     },
     "help": {
       "colActions": "操作",
@@ -4934,7 +4961,17 @@
       "title": "IP 信譽查詢",
       "unblock": "解封 IP",
       "unblockConfirm": "確認解封該 IP?",
-      "unblockSuccess": "解封成功"
+      "unblockSuccess": "解封成功",
+      "riskExtreme": "極高風險",
+      "riskHigh": "高風險",
+      "riskMedium": "中風險",
+      "riskLow": "低風險",
+      "duration1h": "1 小時",
+      "duration6h": "6 小時",
+      "duration24h": "24 小時",
+      "duration7d": "7 天",
+      "duration30d": "30 天",
+      "loadFailed": "IP 信譽查詢失敗"
     },
     "learn": {
       "backToLearn": "返回課程管理",
@@ -5680,7 +5717,13 @@
       "loading": "加載中...",
       "noData": "暫無數據",
       "title": "私信管理",
-      "view": "查看"
+      "view": "查看",
+      "loadFailed": "私訊記錄載入失敗",
+      "detailTitle": "私訊詳情",
+      "detailDesc": "查看私訊完整內容",
+      "readStatus": "已讀狀態：",
+      "read": "已讀",
+      "unread": "未讀"
     },
     "projects": {
       "create": "新建項目",
@@ -6251,7 +6294,12 @@
       "statusOff": "停用",
       "statusOn": "啟用",
       "title": "敏感詞",
-      "total": "共 {total} 條"
+      "total": "共 {total} 條",
+      "categoryDefault": "預設",
+      "categoryPolitics": "時政",
+      "categoryExplicit": "低俗",
+      "categoryAds": "廣告",
+      "categoryHarassment": "騷擾"
     },
     "shop": {
       "funds": {
@@ -11630,7 +11678,15 @@
       "confirmDeleteSelected": "確認刪除選取的 {count} 筆記錄？",
       "delete": "刪除",
       "export": "匯出",
-      "summary": "共 {total} 筆 · {page}/{totalPages}"
+      "summary": "共 {total} 筆 · {page}/{totalPages}",
+      "colPostCode": "崗位編碼",
+      "colPostName": "崗位名稱",
+      "colSort": "排序",
+      "colStatus": "狀態",
+      "colRemark": "備註",
+      "colCreatedAt": "建立時間",
+      "statusNormal": "正常",
+      "statusDisabled": "停用"
     },
     "i18nDashboard": {
       "loadFailed": "i18n 資料載入失敗:{reason}",
@@ -12309,6 +12365,214 @@
       "previewText": "永和九年,歲在癸丑,暮春之初。The quick brown fox.",
       "system": "系統",
       "deleteAria": "刪除"
+    },
+    "departmentDialog": {
+      "editTitle": "編輯使用者部門",
+      "createTitle": "新增使用者部門",
+      "editDesc": "修改使用者部門",
+      "createDesc": "新增使用者部門",
+      "cancel": "取消",
+      "save": "儲存",
+      "deleteTitle": "確認刪除",
+      "deleteDesc": "確定要刪除該筆記錄嗎？此操作不可復原。",
+      "delete": "刪除"
+    },
+    "deptTree": {
+      "collapse": "摺疊",
+      "expand": "展開",
+      "title": "部門",
+      "searchPlaceholder": "搜尋部門",
+      "searchAria": "搜尋部門",
+      "allUsers": "全部使用者",
+      "loadFailed": "部門載入失敗",
+      "retry": "重試",
+      "noMatch": "無符合部門",
+      "empty": "暫無部門"
+    },
+    "themePage": {
+      "loadFailed": "載入失敗",
+      "deleteConfirm": "確定刪除主題\"{name}\"嗎?",
+      "title": "主題列表",
+      "subtitle": "管理站點主題與外觀設定",
+      "create": "建立主題",
+      "empty": "暫無主題,點擊右上角\"建立主題\"開始",
+      "editAria": "編輯主題",
+      "deleteAria": "刪除"
+    },
+    "userMarginPage": {
+      "title": "使用者額度",
+      "exportName": "使用者額度",
+      "export": "匯出",
+      "create": "新增",
+      "exportFailed": "匯出失敗",
+      "updateSuccess": "更新成功",
+      "createSuccess": "建立成功",
+      "required": "{label}為必填項",
+      "pagerSummary": "共 {total} 筆 · {page}/{totalPages}",
+      "prevPage": "上一頁",
+      "nextPage": "下一頁"
+    },
+    "userMarginDialog": {
+      "editTitle": "編輯使用者額度",
+      "createTitle": "新增使用者額度",
+      "editDesc": "修改使用者額度",
+      "createDesc": "新增使用者額度",
+      "cancel": "取消",
+      "save": "儲存",
+      "deleteTitle": "確認刪除",
+      "deleteDesc": "確定要刪除該筆記錄嗎？此操作不可復原。",
+      "delete": "刪除"
+    },
+    "articlesPage": {
+      "title": "文章管理",
+      "subtitle": "管理文章內容、發布狀態與分類",
+      "updateSuccess": "更新成功",
+      "createSuccess": "建立成功",
+      "deleteSuccess": "刪除成功",
+      "titleRequired": "請輸入文章標題",
+      "deleteConfirm": "確認刪除該文章?"
+    },
+    "usageDetailSheet": {
+      "title": "呼叫日誌",
+      "subtitle": "近 7 天呼叫用量與明細",
+      "loadFailed": "載入失敗: {message}",
+      "unknownError": "未知錯誤",
+      "calls": "呼叫 {count} 次",
+      "tokens": "Tokens {count}",
+      "failRate": "失敗率 {rate}",
+      "empty": "暫無呼叫明細"
+    },
+    "genUiPreview": {
+      "sourceFallback": "程式碼 fallback",
+      "sourceConfig": "設定庫（正式）",
+      "sourceDraft": "設定庫（草稿）",
+      "back": "返回管理台",
+      "specLabel": "spec：",
+      "unspecified": "（未指定）",
+      "sourcePrefix": "來源：",
+      "loadingShort": "讀取中…",
+      "errors": "讀取/驗證錯誤 {count} 條",
+      "missingPrefix": "缺少",
+      "missingSuffix": "參數",
+      "loadingSpec": "正在讀取 spec…"
+    },
+    "remoteAccessPanel": {
+      "updated": "遠端終端權限已更新",
+      "title": "遠端終端權限",
+      "desc": "這是正式伺服器上的一條真 shell:預設全關,開通後該帳號可用「遠端終端」頁,每次工作階段都留審計",
+      "loading": "正在讀取開通清單",
+      "empty": "本頁暫無使用者",
+      "adminAlways": "管理員恆可用",
+      "enabled": "已開通",
+      "disabled": "未開通"
+    },
+    "crewSessionLog": {
+      "sessionStart": "工作階段啟動 ({sessionId})",
+      "planning": "規劃階段:正在產生任務計畫...",
+      "planGenerated": "計畫已產生,共 {count} 個任務",
+      "taskStart": "[任務 {index}] {role} 開始執行",
+      "taskComplete": "[任務 {index}] {role} 完成",
+      "taskError": "[任務 {index}] {role} 出錯: {content}",
+      "toolCallEmpty": "[任務 {index}] 🔧 呼叫工具",
+      "toolCall": "[任務 {index}] 🔧 呼叫工具 {name}({args})",
+      "toolResultEmpty": "[任務 {index}] ✅ 工具結果",
+      "toolResult": "[任務 {index}] {status} {name} ({duration}ms): {output}",
+      "failed": "失敗",
+      "complete": "✅ 工作階段執行完成",
+      "error": "❌ 執行失敗: {content}"
+    },
+    "ordersTable": {
+      "orderNo": "訂單號",
+      "user": "使用者",
+      "product": "商品",
+      "amount": "金額",
+      "commission": "佣金",
+      "status": "狀態",
+      "time": "時間",
+      "empty": "暫無分銷訂單",
+      "stPending": "待結算",
+      "stPaid": "已支付",
+      "stSettled": "已結算",
+      "stApproved": "已通過",
+      "stCancelled": "已取消",
+      "stRejected": "已拒絕",
+      "stRefunded": "已退款"
+    },
+    "themeCreate": {
+      "requiredName": "請輸入主題名稱",
+      "saveFailed": "儲存失敗",
+      "title": "建立主題",
+      "previewTitle": "即時預覽",
+      "cancel": "取消",
+      "save": "儲存"
+    },
+    "ordersPage": {
+      "back": "返回分銷中心",
+      "title": "分銷訂單",
+      "subtitle": "查看佣金訂單明細與狀態",
+      "loadFailed": "分銷訂單載入失敗",
+      "retry": "重試",
+      "searchPlaceholder": "搜尋訂單號 / 使用者"
+    },
+    "aiModelHealth": {
+      "title": "設定治理",
+      "summary": "{configs} 設定 · {models} 模型 · {providers} provider",
+      "actionable": "{count} 項待處理",
+      "passed": "結構性檢查通過",
+      "configId": "設定 ID: {ids}",
+      "empty": "沒有發現重複設定、別名衝突、孤兒模型、公開停用或零價等結構性問題。"
+    },
+    "imPlatformList": {
+      "enabled": "已啟用",
+      "configured": "已設定",
+      "none": "未設定",
+      "empty": "暫無平台中繼資料",
+      "ariaList": "IM 平台列表",
+      "connected": "已連線",
+      "disconnected": "未連線"
+    },
+    "eduSignupReport": {
+      "totalSignups": "報名總數",
+      "completed": "已完成",
+      "active": "在學人數",
+      "refunded": "退款人數",
+      "title": "報名統計",
+      "subtitle": "彙總課程報名、完成、在學與退款人數",
+      "back": "返回",
+      "loading": "載入中...",
+      "noEndpoint": "報表介面未設定"
+    },
+    "wechatDeleteAccount": {
+      "deleteFailed": "刪除失敗",
+      "title": "刪除微信帳號",
+      "desc": "將同時刪除該帳號的工作階段、訊息、分析記錄與動作審計，且不可復原。",
+      "confirm": "確認刪除「{label}」？",
+      "cancel": "取消",
+      "delete": "刪除"
+    },
+    "wechatMomentMedia": {
+      "readFailed": "讀取本機媒體失敗",
+      "title": "本機媒體",
+      "empty": "該動態沒有本機媒體檔案。",
+      "viewImage": "查看圖片 {name}",
+      "unknownSize": "未知大小",
+      "loading": "載入中",
+      "loadVideo": "載入影片"
+    },
+    "apStoreAccounts": {
+      "desc": "這裡只存程式發布平台後台(應用商店、小程式、瀏覽器商店等)的帳號識別與登入入口,不存密碼。桌面端用工作區內建瀏覽器分頁開啟後台,登入態儲存在本機瀏覽器設定中;開啟後每 10 分鐘自動發起一次同源保活請求並續期登入 Cookie。平台端工作階段過期、風控或要求重新掃碼時仍需人工重新登入一次。",
+      "addAccount": "新增帳號",
+      "refresh": "重新整理",
+      "emptySuffix": "帳號還沒寫入號池(內建 {count} 個平台可一鍵補齊)",
+      "seed": "寫入內建 {count} 個平台"
+    },
+    "userMutations": {
+      "opSuccess": "操作成功",
+      "userCreated": "使用者建立成功",
+      "userDeleted": "使用者已刪除",
+      "passwordReset": "密碼已重設",
+      "teacherAssigned": "已設為教師",
+      "teacherRemoved": "已取消教師角色"
     }
   },
   "connectors": {
@@ -22873,7 +23137,12 @@
       "refreshRemoved": "移除",
       "refreshChanged": "修改",
       "refreshUnchanged": "未變",
-      "refreshNoChange": "無新變更"
+      "refreshNoChange": "無新變更",
+      "statusLoadFailed": "狀態載入失敗",
+      "failureSamplesLoadFailed": "失敗樣本載入失敗",
+      "lessonsLoadFailed": "經驗教訓載入失敗",
+      "historyLoadFailed": "歷史記錄載入失敗",
+      "retry": "重試"
     },
     "orch": {
       "dashboard": "儀表盤",
@@ -31611,7 +31880,16 @@
     "expense": "支出",
     "axisYuan": "元",
     "cumulativeUsers": "累計用戶",
-    "newUsers": "新增用戶"
+    "newUsers": "新增用戶",
+    "legendTotal": "累計使用者",
+    "legendNew": "新增使用者",
+    "loadFailed": "統計載入失敗:{message}",
+    "growthTitle": "使用者成長趨勢",
+    "growthDesc": "近 7 天累計與新增使用者",
+    "moduleTitle": "各業務模組資料",
+    "moduleDesc": "核心指標橫向對比",
+    "sourceTitle": "使用者來源分布",
+    "sourceDesc": "訪問渠道佔比"
   },
   "stats": {
     "avg": "平均",

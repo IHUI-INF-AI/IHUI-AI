@@ -10,7 +10,7 @@ import * as React from 'react'
 import { useDebouncedSearch } from '@/hooks/use-debounce'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
-import { useLocale } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 
 import { fetchApiOrThrow as safeFetch } from '@/lib/api'
 import { Card, CardContent } from '@ihui/ui-react'
@@ -22,7 +22,10 @@ import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { ErrorState } from '@/components/common/ErrorState'
 
+type TFn = (key: string, values?: Record<string, string | number>) => string
+
 export default function AdminDistributionOrdersPage() {
+  const t = useTranslations('admin.ordersPage') as unknown as TFn
   const locale = useLocale()
   const [page, setPage] = React.useState(1)
   const [search, setSearch] = React.useState('')
@@ -45,17 +48,17 @@ export default function AdminDistributionOrdersPage() {
         href="/admin/distribution"
         className="inline-flex items-center gap-1.5 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
-        返回分销中心
+        {t('back')}
       </Link>
 
-      <AdminPageHeading title="分销订单" subtitle="查看佣金订单明细与状态" />
+      <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
 
       {listQ.isError && (
         <ErrorState
-          message="分销订单加载失败"
+          message={t('loadFailed')}
           hint={toFriendlyOr(listQ.error, '')}
           onRetry={() => void listQ.refetch()}
-          retryLabel="重试"
+          retryLabel={t('retry')}
         />
       )}
 
@@ -64,7 +67,7 @@ export default function AdminDistributionOrdersPage() {
           <SearchInput
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="搜索订单号 / 用户"
+            placeholder={t('searchPlaceholder')}
             wrapperClassName="max-w-xs flex-1"
           />
         </CardContent>

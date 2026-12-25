@@ -5,11 +5,14 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { ShieldCheck, TriangleAlert, Info } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import type { AiModelGovernance, GovernanceIssue } from './types'
 import { Tooltip } from '@/components/feedback'
+
+type TFn = (key: string, values?: Record<string, string | number>) => string
 
 const SEVERITY_STYLE: Record<GovernanceIssue['severity'], { chip: string; icon: React.ReactNode }> =
   {
@@ -28,6 +31,7 @@ const SEVERITY_STYLE: Record<GovernanceIssue['severity'], { chip: string; icon: 
   }
 
 export function AiModelHealth({ governance }: { governance: AiModelGovernance }) {
+  const t = useTranslations('admin.aiModelHealth') as unknown as TFn
   const { summary, issues } = governance
   const actionable = issues.filter((issue) => issue.severity !== 'info')
 
@@ -37,9 +41,9 @@ export function AiModelHealth({ governance }: { governance: AiModelGovernance })
         <div className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle className="flex items-center gap-2 text-title">
             <ShieldCheck className="h-4 w-4 text-muted-foreground" />
-            配置治理
+            {t('title')}
             <span className="text-label font-normal text-muted-foreground">
-              {summary.configs} 配置 · {summary.models} 模型 · {summary.providers} provider
+              {t('summary', { configs: summary.configs, models: summary.models, providers: summary.providers })}
             </span>
           </CardTitle>
           <span
@@ -53,12 +57,12 @@ export function AiModelHealth({ governance }: { governance: AiModelGovernance })
             {actionable.length > 0 ? (
               <>
                 <TriangleAlert className="h-3 w-3" />
-                {actionable.length} 项待处理
+                {t('actionable', { count: actionable.length })}
               </>
             ) : (
               <>
                 <ShieldCheck className="h-3 w-3" />
-                结构性检查通过
+                {t('passed')}
               </>
             )}
           </span>
@@ -70,7 +74,7 @@ export function AiModelHealth({ governance }: { governance: AiModelGovernance })
             <Tooltip
               content={
                 issue.configIds.length > 0
-                  ? `配置 ID: ${issue.configIds.slice(0, 8).join(', ')}`
+                  ? t('configId', { ids: issue.configIds.slice(0, 8).join(', ') })
                   : undefined
               }
             >
@@ -91,7 +95,7 @@ export function AiModelHealth({ governance }: { governance: AiModelGovernance })
           ))}
           {issues.length === 0 && (
             <span className="text-label text-muted-foreground">
-              没有发现重复配置、别名冲突、孤儿模型、公开停用或零价等结构性问题。
+              {t('empty')}
             </span>
           )}
         </div>
