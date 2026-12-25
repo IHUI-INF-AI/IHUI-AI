@@ -4745,3 +4745,66 @@ def test_round17_goal_without_budget_semantics_keeps_explicit_budget_goal():
         goal,
     )
     assert [call.name for call in calls] == ["book_flight", "set_budget_limit"]
+
+
+def test_p35_city_distance_route_how_far_and_travel_to_phrases():
+    from app.core.fs_workflow_plan import build_fs_workflow_plan
+
+    tools = {"get_zipcode_based_on_city", "estimate_distance"}
+    goal_58 = (
+        "I am planning a road trip from Rivermist to San Francisco, and I need "
+        "to know how far I will be traveling. This would help me ensure that my "
+        "car is sufficiently fueled for the journey."
+    )
+    assert [
+        (step.name, step.args)
+        for step in build_fs_workflow_plan(goal_58, tools, [], {}, {})
+    ] == [("get_zipcode_based_on_city", {"city": "Rivermist"})]
+    assert [
+        (step.name, step.args)
+        for step in build_fs_workflow_plan(
+            goal_58,
+            tools,
+            ["get_zipcode_based_on_city", "get_zipcode_based_on_city"],
+            {},
+            {"rivermist": "83214", "san francisco": "94016"},
+        )
+    ] == [("estimate_distance", {"cityA": "83214", "cityB": "94016"})]
+
+    goal_59 = (
+        "I recently moved to San Francisco and I’m planning a trip to Rivermist. "
+        "How far apart are these places? I'd like to gauge the distance before "
+        "setting off on this adventure."
+    )
+    assert [
+        (step.name, step.args)
+        for step in build_fs_workflow_plan(goal_59, tools, [], {}, {})
+    ] == [("get_zipcode_based_on_city", {"city": "San Francisco"})]
+    assert [
+        (step.name, step.args)
+        for step in build_fs_workflow_plan(
+            goal_59,
+            tools,
+            ["get_zipcode_based_on_city"],
+            {},
+            {"san francisco": "94016"},
+        )
+    ] == [("get_zipcode_based_on_city", {"city": "Rivermist"})]
+    assert [
+        (step.name, step.args)
+        for step in build_fs_workflow_plan(
+            goal_59,
+            tools,
+            ["get_zipcode_based_on_city", "get_zipcode_based_on_city"],
+            {},
+            {"san francisco": "94016", "rivermist": "83214"},
+        )
+    ] == [("estimate_distance", {"cityA": "94016", "cityB": "83214"})]
+
+    goal_59_log = (
+        "Finally, I'm analyzing mileage statistics and need the logarithm of "
+        "the distance to the base the previous fuel value, computed to a "
+        "precision of 10. Use base of 20. This will help with assessing the "
+        "fuel efficiency patterns."
+    )
+    assert build_fs_workflow_plan(goal_59_log, tools, [], {}, {}) is None

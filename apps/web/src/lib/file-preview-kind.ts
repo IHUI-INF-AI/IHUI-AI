@@ -17,7 +17,10 @@
  */
 
 import {
+  AI_ANALYZE_EXTS,
+  MARKDOWN_CONVERT_EXTS,
   REVISE_EXTS as SHARED_REVISE_EXTS,
+  TEXT_REVISION_EXTS,
   fileExtOf,
   UPLOADABLE_EXTS,
   UPLOAD_IMAGE_MIME_BY_EXT,
@@ -76,7 +79,13 @@ const OFFICE_EXTS: ReadonlySet<string> = new Set([
   'epub',
 ])
 /** AI 正文分析 / 转 Markdown / AI 修订三个文档能力面:实现只在 shared `document-capabilities`,这里同源转出 */
-export { AI_ANALYZE_EXTS, MARKDOWN_CONVERT_EXTS, TEXT_REVISION_EXTS } from '@ihui/shared/utils'
+export { AI_ANALYZE_EXTS, MARKDOWN_CONVERT_EXTS, TEXT_REVISION_EXTS }
+/** 会议纪要可处理的来源：可提取正文的文档，或可转写为文字的音频文件。 */
+export function isMeetingMinutesSource(name: string): boolean {
+  const ext = previewExtOf(name)
+  return AI_ANALYZE_EXTS.has(ext) || previewKindOf(ext) === 'audio'
+}
+
 export function canReviseDocumentName(name: string): boolean {
   const ext = previewExtOf(name)
   return ext.length > 0 && SHARED_REVISE_EXTS.has(ext)

@@ -68,6 +68,18 @@ export default defineConfig(async (merge) => {
       'process.env.TARO_APP_API_BASE_URL': JSON.stringify(
         process.env.TARO_APP_API_BASE_URL || 'https://www.aizhs.top/api',
       ),
+      // 2026-12-25: 真机 1.38.6 首页全接口失败根因 —— 未编进该键时 app.tsx 的
+      // assertApiBaseConfigured() 会抛错并中断整条初始化链(setTransport 等尚未执行),
+      // 结果首页所有请求报「操作失败」。与 TARO_APP_API_BASE_URL 同法给生产默认值。
+      'process.env.TARO_APP_AI_SERVICE_BASE': JSON.stringify(
+        process.env.TARO_APP_AI_SERVICE_BASE || 'https://aizhs.top/ai-service',
+      ),
+      // 2026-12-25: 未编进该键时 app.tsx 会裸读 process.env.TARO_APP_IHUI_CLIENT_SIGN_SECRET，
+      // 真机若没有 process 全局对象会在初始化链抛 ReferenceError。小程序 UA 已被服务端签名
+      // 豁免，未配置密钥时也必须替换为空串（不注册签名，与未注入时行为一致）。
+      'process.env.TARO_APP_IHUI_CLIENT_SIGN_SECRET': JSON.stringify(
+        process.env.TARO_APP_IHUI_CLIENT_SIGN_SECRET || '',
+      ),
     },
     // 2026-09-11 主包体积治理:关闭 Terser 的 ascii_only。
     // Taro webpack5-runner 在 MiniBaseConfig.js 里硬编码了 `output.ascii_only: true`
@@ -408,6 +420,23 @@ export default defineConfig(async (merge) => {
     },
     mini: {
       es5: true,
+      // 2026-12-26: RN 首页壳静态 import 的图资产位于 apps/mobile-rn(小程序 sourceRoot 之外),
+      // 默认 asset generator 产出 `../mobile-rn/assets/images/...`，运行时拼成
+      // `/../mobile-rn/...` 在真机上不合法且文件也没随包产出。统一改写为包内根路径
+      // `mobile-rn/assets/images/...`，由 scripts/sync-mobile-rn-image-assets.mjs 在构建后
+      // 生成压缩副本到 dist/mobile-rn/assets/images（单一源仍是 mobile-rn/assets/images）。
+      imageUrlLoaderOption: {
+        name: (filename: string) => {
+          const normalized = String(filename).replace(/\\/g, '/')
+          const marker = 'mobile-rn/assets/images/'
+          const idx = normalized.lastIndexOf(marker)
+          if (idx >= 0) return normalized.slice(idx)
+          const sourceRootPrefix = path.resolve(__dirname, '..', 'src').replace(/\\/g, '/') + '/'
+          return normalized.startsWith(sourceRootPrefix)
+            ? normalized.slice(sourceRootPrefix.length)
+            : normalized
+        },
+      },
       // ⚠️ 这一项刻意保持 false:设为 true 会把 mini-css-extract 的 "Conflicting order"
       // 整族吞掉,而它是跨 chunk group 的 CSS 相对次序不可满足 —— 掩住它等于让构建报绿而
       // 产物顺序仍是未定义(票 G-948)。真因已修:各入口对 `@/components` 桶文件(带出

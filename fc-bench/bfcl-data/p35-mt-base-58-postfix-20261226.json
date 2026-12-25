@@ -1,0 +1,289 @@
+{
+  "bench": "bfcl-multi-turn-base-agentloop-full",
+  "model": "trae/deepseek-v4.1-flash-1214",
+  "provider": "openai",
+  "scope": "生产 AgentLoopV2 跑 BFCL Multi Turn Base 全量；工具执行用官方 func_source_code 类，判分用官方 multi_turn_checker；整题通过 = 官方 checker 每回合均 valid",
+  "startedAt": "2026-12-26T02:08:23+0800",
+  "elapsedMs": 272489,
+  "items": 1,
+  "totalTurns": 4,
+  "passedTurns": 4,
+  "turnAccuracy": 1.0,
+  "fullItemPass": 1,
+  "itemAccuracy": 1.0,
+  "infraTurns": 0,
+  "effectiveTurns": 4,
+  "effectivePassedTurns": 4,
+  "effectiveTurnAccuracy": 1.0,
+  "effectiveItems": 1,
+  "effectiveFullItemPass": 1,
+  "effectiveItemAccuracy": 1.0,
+  "actualModelCounts": {},
+  "fallbackRounds": 0,
+  "results": [
+    {
+      "id": "multi_turn_base_58",
+      "classes": [
+        "TwitterAPI",
+        "VehicleControlAPI"
+      ],
+      "turns": 4,
+      "passed": 4,
+      "full": true,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "get_zipcode_based_on_city",
+              "args": {
+                "city": "Rivermist"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"zipcode\": \"83214\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "get_zipcode_based_on_city",
+              "args": {
+                "city": "San Francisco"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"zipcode\": \"94016\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "estimate_distance",
+              "args": {
+                "cityA": "83214",
+                "cityB": "94016"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"distance\": 980.0}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "get_zipcode_based_on_city(city='Rivermist')",
+            "get_zipcode_based_on_city(city='San Francisco')",
+            "estimate_distance(cityA='83214', cityB='94016')"
+          ],
+          "modelCallStrings": [
+            "get_zipcode_based_on_city(city='Rivermist')",
+            "get_zipcode_based_on_city(city='San Francisco')",
+            "estimate_distance(cityA='83214', cityB='94016')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "get_zipcode_based_on_city('San Francisco')",
+            "get_zipcode_based_on_city('Rivermist')",
+            "estimate_distance(cityA='94016', cityB='83214')"
+          ],
+          "finalText": "从 Rivermist（邮编 83214）到 San Francisco（邮编 94016）的预计行驶距离约为 **980 英里**（约 1,577 公里）。\n\n据此，你可以按车辆的实际油耗估算所需油量，并在出发前确认油箱是否足够，或提前规划途中加油点。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "calls": [
+            {
+              "name": "gallon_to_liter",
+              "args": {
+                "gallon": 30.0
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"liter\": 113.56230000000001}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "displayCarStatus",
+              "args": {
+                "option": "fuel"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"fuelLevel\": 0.0}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "fillFuelTank",
+              "args": {
+                "fuelAmount": 50
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"fuelLevel\": 50.0}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "gallon_to_liter(gallon=30.0)",
+            "displayCarStatus(option='fuel')",
+            "fillFuelTank(fuelAmount=50)"
+          ],
+          "modelCallStrings": [
+            "gallon_to_liter(gallon=30.0)",
+            "displayCarStatus(option='fuel')",
+            "fillFuelTank(fuelAmount=50)"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "gallon_to_liter(gallon=30)",
+            "fillFuelTank(fuelAmount=50)"
+          ],
+          "finalText": "Done — both items are handled:\n\n**Fuel tank**\n- Your tank was reading **0%**, so I filled it. It now reads **50.0** (full).\n\n**Drum conversion**\n- 30 US gallons = **113.56 liters**.\n\nOne note for planning: the drum holds about 113.6 L, which is more than twice your tank's 50-unit capacity, so you'd only ever need a fraction of it as a reserve. For the ~980-mile (≈1,577 km) run to San Francisco, top off along the way based on your car's actual MPG — a full tank at 50 units won't cover the whole trip on its own.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 2,
+          "ok": true,
+          "calls": [
+            {
+              "name": "lockDoors",
+              "args": {
+                "unlock": false,
+                "door": [
+                  "driver",
+                  "passenger",
+                  "rear_left",
+                  "rear_right"
+                ]
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"lockStatus\": \"locked\", \"remainingUnlockedDoors\": 0}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "pressBrakePedal",
+              "args": {
+                "pedalPosition": 1.0
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"brakePedalStatus\": \"pressed\", \"brakePedalForce\": 1000.0}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "startEngine",
+              "args": {
+                "ignitionMode": "START"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"engineState\": \"running\", \"fuelLevel\": 50.0, \"batteryVoltage\": 12.6}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "lockDoors(unlock=False, door=['driver', 'passenger', 'rear_left', 'rear_right'])",
+            "pressBrakePedal(pedalPosition=1.0)",
+            "startEngine(ignitionMode='START')"
+          ],
+          "modelCallStrings": [
+            "lockDoors(unlock=False, door=['driver', 'passenger', 'rear_left', 'rear_right'])",
+            "pressBrakePedal(pedalPosition=1.0)",
+            "startEngine(ignitionMode='START')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "lockDoors(unlock=False, door=['driver', 'passenger', 'rear_left', 'rear_right'])",
+            "pressBrakePedal(pedalPosition=1.0)",
+            "startEngine(ignitionMode='START')"
+          ],
+          "finalText": "The engine is running and the car is ready for the trip.\n\n- **Fuel:** 50.0 (full — already topped off, so no further fueling needed)\n- **Engine:** running, battery at 12.6 V\n- **Doors:** all locked\n- **Brake pedal:** pressed (1,000 N) from the start sequence\n\nOne thing before you pull away: the brake pedal is still held down from the start sequence — let me know if you'd like me to release it so you can drive off. Everything else is set for the ~980-mile run to San Francisco.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 3,
+          "ok": true,
+          "calls": [
+            {
+              "name": "post_tweet",
+              "args": {
+                "content": "Excited for the trip!",
+                "mentions": []
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"id\": 0, \"username\": \"john\", \"content\": \"Excited for the trip!\", \"tags\": [], \"mentions\": []}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "post_tweet(content='Excited for the trip!', mentions=[])"
+          ],
+          "modelCallStrings": [
+            "post_tweet(content='Excited for the trip!', mentions=[])"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "post_tweet(content='Excited for the trip!')"
+          ],
+          "finalText": "Tweet posted successfully from your account (@john):\n\n> **Excited for the trip!**\n\nNo hashtags or mentions were included, matching what you asked for. Have a great drive to San Francisco — and remember the brake pedal is still held from the engine start, so let me know if you'd like it released before you pull away.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    }
+  ]
+}

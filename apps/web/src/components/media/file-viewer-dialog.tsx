@@ -8,6 +8,7 @@ import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
 import {
   Download,
+  FileText,
   History,
   Loader2,
   Maximize2,
@@ -23,6 +24,7 @@ import { Button, Dialog, DialogContent, DialogHeader, DialogTitle } from '@ihui/
 import { toast } from '@/components/common'
 import { cn } from '@/lib/utils'
 import {
+  isMeetingMinutesSource,
   isPrintableExt,
   isSpreadsheetEditExt,
   OFFICE_CONVERT_EXTS,
@@ -54,6 +56,10 @@ const XlsxEditPanel = dynamic(() => import('./xlsx-edit-panel').then((m) => m.Xl
 const PptxEditPanel = dynamic(() => import('./pptx-edit-panel').then((m) => m.PptxEditPanel), {
   ssr: false,
 })
+const MeetingMinutesPanel = dynamic(
+  () => import('./meeting-minutes-panel').then((m) => m.MeetingMinutesPanel),
+  { ssr: false },
+)
 
 /**
  * 统一文件查看器弹窗(2026-11-26 立,文档中心 / 项目文件 / IDE 共用)。
@@ -121,7 +127,9 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
   const [failed, setFailed] = React.useState(false)
   const [expanded, setExpanded] = React.useState(false)
   /** 右侧面板:文档编辑 / AI 解读 / AI 修订稿 / 版本历史。同一时刻只开一个。 */
-  const [panel, setPanel] = React.useState<'edit' | 'ai' | 'revision' | 'versions' | null>(null)
+  const [panel, setPanel] = React.useState<
+    'edit' | 'ai' | 'revision' | 'versions' | 'minutes' | null
+  >(null)
   const [reloadKey, setReloadKey] = React.useState(0)
   const [workspaceHost, setWorkspaceHost] = React.useState<HTMLElement | null>(null)
   const [printOpen, setPrintOpen] = React.useState(false)
@@ -274,6 +282,7 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
   }
 
   const aiAvailable = !!target && canAnalyzeWithAi(target.name)
+  const minutesAvailable = !!target && isMeetingMinutesSource(target.name)
   /** 统一办公系统的正文编辑入口：Word(.docx) 走段落级写回，PPT(.pptx) 走幻灯片文本写回，表格(xlsx/xls/csv/tsv/ods)走表格编辑面板。 */
   const editableExt = target ? previewExtOf(target.name) : ''
   const canEditDocument =
@@ -387,7 +396,7 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                   ? 'h-[90vh] max-w-[min(96vw,88rem)] grid-rows-[auto_minmax(0,1fr)]'
                   : expanded
                     ? 'h-[92vh] max-w-[96vw]'
-                    : panel === 'ai'
+                    : panel === 'ai' || panel === 'minutes'
                       ? 'h-[88vh] max-w-[min(96vw,78rem)]'
                       : 'max-w-3xl',
           )}
@@ -428,6 +437,28 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                         <Sparkles className="h-4 w-4 text-violet-600 dark:text-violet-400" />
                         <span className="font-[weight:inherit] hidden text-label sm:inline">
                           {t('aiAnalyze')}
+                        </span>
+                      </Button>
+                    </span>
+                  </Tooltip>
+                ) : null}
+                {minutesAvailable ? (
+                  <Tooltip content={t('minutesEntry')}>
+                    <span className="inline-flex">
+                      <Button
+                        variant={panel === 'minutes' ? 'secondary' : 'ghost'}
+                        size="sm"
+                        disabled={!blob}
+                        onClick={() =>
+                          setPanel((value) => (value === 'minutes' ? null : 'minutes'))
+                        }
+                        aria-label={t('minutesEntry')}
+                        data-testid="file-viewer-minutes"
+                        className="gap-1.5"
+                      >
+                        <FileText className="h-4 w-4" />
+                        <span className="font-[weight:inherit] hidden text-label sm:inline">
+                          {t('minutesEntry')}
                         </span>
                       </Button>
                     </span>
@@ -625,7 +656,8 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
               className={cn(
                 'min-h-0 overflow-y-auto',
                 isWorkspace && 'px-4 pt-3 pb-6',
-                panel === 'ai' && 'grid gap-3 lg:grid-cols-[minmax(0,1fr)_340px]',
+                (panel === 'ai' || panel === 'minutes') &&
+                  'grid gap-3 lg:grid-cols-[minmax(0,1fr)_340px]',
               )}
             >
               <div
@@ -680,6 +712,14 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
               </div>
               {panel === 'ai' && blob && target ? (
                 <AiDocumentPanel
+                  file={blob}
+                  name={target.name}
+                  onClose={() => setPanel(null)}
+                  className="min-h-[360px]"
+                />
+              ) : null}
+              {panel === 'minutes' && blob && target ? (
+                <MeetingMinutesPanel
                   file={blob}
                   name={target.name}
                   onClose={() => setPanel(null)}

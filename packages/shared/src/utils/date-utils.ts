@@ -287,7 +287,9 @@ export function formatRelativeTime(
   const diffSec = Math.round((then - Date.now()) / 1000)
   // Hermes(React Native)不带 Intl.RelativeTimeFormat,直接 new 会抛
   // "undefined cannot be used as a constructor" 导致整屏渲染崩溃(Red Screen)。
-  if (typeof Intl.RelativeTimeFormat !== 'function') {
+  // 微信小程序 JSCore 甚至没有 Intl 全局对象(真机实测 Intl is not defined),
+  // 连读 RelativeTimeFormat 属性都会抛 ReferenceError,必须先判 Intl 本身。
+  if (typeof Intl === 'undefined' || typeof Intl.RelativeTimeFormat !== 'function') {
     return relativeTimeFallback(diffSec, locale)
   }
   let rtf = RTF_CACHE.get(locale)

@@ -1,0 +1,235 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import Fastify, { type FastifyInstance } from 'fastify'
+import multipart from '@fastify/multipart'
+
+const { aiServiceFetchMock, extractDocumentTextMock } = vi.hoisted(() => ({
+  aiServiceFetchMock: vi.fn(),
+  extractDocumentTextMock: vi.fn(),
+}))
+
+vi.mock('../../plugins/require-permission.js', () => ({
+  requireAuth: async (request: { userId?: string }) => {
+    request.userId = 'test-user'
+  },
+}))
+
+vi.mock('../../utils/ai-service-fetch.js', () => ({
+  aiServiceFetch: aiServiceFetchMock,
+  aiServiceFetchStream: vi.fn(),
+  AiServiceTimeoutError: class AiServiceTimeoutError extends Error {},
+}))
+
+vi.mock('../../services/document-text-extract.js', async (importOriginal) => {
+  const actual = (await importOriginal()) as Record<string, unknown>
+  return { ...actual, extractDocumentText: extractDocumentTextMock }
+})
+
+import { officeAiRoutes } from '../office-ai.js'
+
+function llmResponse(content: string): {
+  ok: boolean
+  status: number
+  json: () => Promise<{ content: string; model: string }>
+} {
+  return {
+    ok: true,
+    status: 200,
+    json: async () => ({ content, model: 'test-model' }),
+  }
+}
+
+function buildMultipart(parts: Array<{ name: string; filename?: string; content: string }>): {
+  body: string
+  boundary: string
+} {
+  const boundary = '----VitestMinutesBoundary'
+  const lines: string[] = []
+  for (const part of parts) {
+    lines.push(`--${boundary}`)
+    if (part.filename) {
+      lines.push(`Content-Disposition: form-data; name="${part.name}"; filename="${part.filename}"`)
+      lines.push('Content-Type: text/plain')
+    } else {
+      lines.push(`Content-Disposition: form-data; name="${part.name}"`)
+    }
+    lines.push('')
+    lines.push(part.content)
+  }
+  lines.push(`--${boundary}--`)
+  return { body: lines.join('\r\n'), boundary }
+}
+
+const MINUTES_JSON = JSON.stringify({
+  title: '产品周会',
+  overview: '团队确认了发布节奏，并明确了上线前的测试与文档任务。',
+  topics: [
+    { heading: '发布节奏', points: ['本周五完成灰度', '下周一全量'] },
+    { heading: '风险', points: [] },
+  ],
+  decisions: ['按既定节奏发布'],
+  actionItems: [
+    { task: '补齐回归用例', owner: '张三', dueDate: '周四' },
+    { task: '整理发布公告', owner: '', dueDate: '' },
+  ],
+  risks: ['灰度期间监控尚未接入'],
+})
+
+describe('POST /api/office/minutes 会议纪要', () => {
+  let app: FastifyInstance
+
+  beforeAll(async () => {
+    app = Fastify({ logger: false })
+    await app.register(multipart, { limits: { fileSize: 20 * 1024 * 1024 } })
+    await app.register(officeAiRoutes, { prefix: '/api/office' })
+    await app.ready()
+  })
+
+  beforeEach(() => {
+    aiServiceFetchMock.mockReset()
+    extractDocumentTextMock.mockReset()
+    extractDocumentTextMock.mockResolvedValue('今天确认周五灰度发布，张三周四前补齐回归用例。')
+  })
+
+  afterAll(async () => {
+    await app.close()
+  })
+
+  function generate(payload: unknown) {
+    return app.inject({
+      method: 'POST',
+      url: '/api/office/minutes',
+      payload: payload as never,
+    })
+  }
+
+  async function generateFromDocument(title: string, filename = '周会记录.txt') {
+    const { body, boundary } = buildMultipart([
+      { name: 'title', content: title },
+      { name: 'file', filename, content: 'ignored-by-mock' },
+    ])
+    return app.inject({
+      method: 'POST',
+      url: '/api/office/minutes',
+      headers: { 'content-type': `multipart/form-data; boundary=${boundary}` },
+      payload: body,
+    })
+  }
+
+  it('把转写文本整理为结构化纪要，并补齐缺失的负责人与截止时间', async () => {
+    aiServiceFetchMock.mockResolvedValueOnce(llmResponse(`\`\`\`json\n${MINUTES_JSON}\n\`\`\``))
+    const res = await generate({
+      transcript: '今天我们开个周会，周五先灰度发布，张三周四前补齐回归用例，发布公告还没定人。',
+      title: '产品周会',
+    })
+
+    expect(res.statusCode).toBe(200)
+    const payload = res.json()
+    expect(payload.code).toBe(0)
+    expect(payload.data.minutes.title).toBe('产品周会')
+    expect(payload.data.minutes.topics).toHaveLength(2)
+    expect(payload.data.minutes.topics[1]).toEqual({ heading: '风险', points: [] })
+    expect(payload.data.minutes.actionItems).toEqual([
+      { task: '补齐回归用例', owner: '张三', dueDate: '周四' },
+      { task: '整理发布公告', owner: '未指派', dueDate: '未确定' },
+    ])
+    expect(payload.data.model).toBe('test-model')
+    expect(payload.data.extractedChars).toBeGreaterThan(0)
+    expect(payload.data.truncated).toBe(false)
+
+    const [, path, init] = aiServiceFetchMock.mock.calls[0]!
+    expect(path).toBe('/api/llm/complete')
+    const body = JSON.parse(String(init.body)) as {
+      messages: Array<{ role: string; content: string }>
+      temperature: number
+      metadata: { source: string }
+    }
+    expect(body.metadata.source).toBe('office-minutes')
+    expect(body.messages[1]?.content).toContain('会议标题（优先采用）：产品周会')
+    expect(body.messages[1]?.content).toContain('<meeting_content>')
+    expect(body.messages[1]?.content).toContain('周五先灰度发布')
+  })
+
+  it('支持上传会议文档，由服务端提取正文后生成纪要', async () => {
+    aiServiceFetchMock.mockResolvedValueOnce(llmResponse(MINUTES_JSON))
+    const res = await generateFromDocument('周会记录')
+
+    expect(res.statusCode).toBe(200)
+    expect(res.json().data.minutes.title).toBe('产品周会')
+    expect(extractDocumentTextMock).toHaveBeenCalledTimes(1)
+    const sent = JSON.parse(String(aiServiceFetchMock.mock.calls[0]![2].body)) as {
+      messages: Array<{ content: string }>
+    }
+    expect(sent.messages[1]?.content).toContain('会议标题（优先采用）：周会记录')
+    expect(sent.messages[1]?.content).toContain('张三周四前补齐回归用例')
+  })
+
+  it('模型返回非纪要内容或空内容时判失败，不把脏内容交给前端', async () => {
+    aiServiceFetchMock.mockResolvedValueOnce(llmResponse('好的，我来帮你整理会议纪要：'))
+    const bad = await generate({ transcript: '讨论发布计划' })
+    expect(bad.statusCode).toBe(502)
+    expect(bad.json().message).toContain('会议纪要')
+
+    aiServiceFetchMock.mockResolvedValueOnce(llmResponse('{}'))
+    const empty = await generate({ transcript: '讨论发布计划' })
+    expect(empty.statusCode).toBe(502)
+  })
+
+  it('缺少转写文本与超长输入直接拒绝且不调用模型', async () => {
+    const empty = await generate({ transcript: '   ' })
+    expect(empty.statusCode).toBe(400)
+
+    const tooLong = await generate({ transcript: '会议'.repeat(100_001) })
+    expect(tooLong.statusCode).toBe(413)
+    expect(aiServiceFetchMock).not.toHaveBeenCalled()
+
+    const noFile = await app.inject({
+      method: 'POST',
+      url: '/api/office/minutes',
+      payload: {},
+    })
+    expect(noFile.statusCode).toBe(400)
+  })
+
+  it('导出真实 Word 文档并清洗非法文件名', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/office/minutes/docx',
+      payload: {
+        minutes: {
+          title: '产品/周会:*?',
+          overview: '确认发布节奏',
+          topics: [{ heading: '发布', points: ['周五灰度'] }],
+          decisions: ['按期发布'],
+          actionItems: [{ task: '补齐用例', owner: '', dueDate: '周四' }],
+          risks: ['监控未接入'],
+        },
+      },
+    })
+
+    expect(res.statusCode).toBe(200)
+    expect(res.headers['content-type']).toContain(
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    )
+    expect(String(res.headers['content-disposition'])).toContain('meeting-minutes.docx')
+    expect(String(res.headers['content-disposition'])).toContain(
+      encodeURIComponent('产品 周会.docx'),
+    )
+    expect(res.rawPayload.subarray(0, 2).toString()).toBe('PK')
+    const xml = res.rawPayload.toString('utf8')
+    expect(xml).toContain('产品 周会')
+    expect(xml).toContain('会议概览')
+    expect(xml).toContain('补齐用例')
+    expect(xml).toContain('未指派')
+
+    const missing = await app.inject({
+      method: 'POST',
+      url: '/api/office/minutes/docx',
+      payload: {},
+    })
+    expect(missing.statusCode).toBe(400)
+  })
+})

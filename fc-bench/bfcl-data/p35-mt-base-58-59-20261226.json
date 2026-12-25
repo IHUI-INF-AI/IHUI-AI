@@ -1,0 +1,251 @@
+{
+  "bench": "bfcl-multi-turn-base-agentloop-full",
+  "model": "trae/deepseek-v4.1-flash-1214",
+  "provider": "openai",
+  "scope": "生产 AgentLoopV2 跑 BFCL Multi Turn Base 全量；工具执行用官方 func_source_code 类，判分用官方 multi_turn_checker；整题通过 = 官方 checker 每回合均 valid",
+  "startedAt": "2026-12-26T01:57:37+0800",
+  "elapsedMs": 161514,
+  "items": 2,
+  "totalTurns": 9,
+  "passedTurns": 0,
+  "turnAccuracy": 0.0,
+  "fullItemPass": 0,
+  "itemAccuracy": 0.0,
+  "infraTurns": 0,
+  "effectiveTurns": 2,
+  "effectivePassedTurns": 0,
+  "effectiveTurnAccuracy": 0.0,
+  "effectiveItems": 2,
+  "effectiveFullItemPass": 0,
+  "effectiveItemAccuracy": 0.0,
+  "actualModelCounts": {},
+  "fallbackRounds": 0,
+  "results": [
+    {
+      "id": "multi_turn_base_58",
+      "classes": [
+        "TwitterAPI",
+        "VehicleControlAPI"
+      ],
+      "turns": 4,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:execution_response_mismatch",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [
+            {
+              "name": "estimate_distance",
+              "args": {
+                "cityA": "Rivermist",
+                "cityB": "San Francisco"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"error\": \"distance not found in database.\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "get_zipcode_based_on_city",
+              "args": {
+                "city": "Rivermist"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"zipcode\": \"83214\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "displayCarStatus",
+              "args": {
+                "option": "fuel"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"fuelLevel\": 0.0}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "estimate_distance",
+              "args": {
+                "cityA": "83214",
+                "cityB": "San Francisco"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"error\": \"distance not found in database.\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "displayCarStatus",
+              "args": {
+                "option": "mileage"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"error\": \"Invalid option\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "displayCarStatus",
+              "args": {
+                "option": "range"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"error\": \"Invalid option\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "estimate_distance(cityA='Rivermist', cityB='San Francisco')",
+            "get_zipcode_based_on_city(city='Rivermist')",
+            "displayCarStatus(option='fuel')",
+            "estimate_distance(cityA='83214', cityB='San Francisco')",
+            "displayCarStatus(option='mileage')",
+            "displayCarStatus(option='range')"
+          ],
+          "modelCallStrings": [
+            "estimate_distance(cityA='Rivermist', cityB='San Francisco')",
+            "get_zipcode_based_on_city(city='Rivermist')",
+            "displayCarStatus(option='fuel')",
+            "estimate_distance(cityA='83214', cityB='San Francisco')",
+            "displayCarStatus(option='mileage')",
+            "displayCarStatus(option='range')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "get_zipcode_based_on_city('San Francisco')",
+            "get_zipcode_based_on_city('Rivermist')",
+            "estimate_distance(cityA='94016', cityB='83214')"
+          ],
+          "finalText": "Here's where things stand after running the lookups:\n\n**Distance — not available**\n- `estimate_distance(\"Rivermist\", \"San Francisco\")` → `distance not found in database`\n- Rivermist does resolve to ZIP **83214** (`get_zipcode_based_on_city`), but `estimate_distance(\"83214\", \"San Francisco\")` also returned `distance not found in database`\n\nSo the mapping database has no route record for that origin to San Francisco, and the distance/range fields on `displayCarStatus` aren't accepted options (`mileage` and `range` both returned `Invalid option`). I can't give you a mileage figure from the data available.\n\n**Fuel — this is the actionable part**\n- `displayCarStatus(\"fuel\")` → **fuelLevel: 0.0**\n\nYour tank is empty right now, so the trip is not feasible as-is regardless of the exact mileage. Be",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response execution results so far does not contain all the ground truth response execution results for turn 0.",
+            "error_type": "multi_turn:execution_response_mismatch",
+            "details": {
+              "missing_items": [
+                "{\"zipcode\": \"94016\"}",
+                "{\"distance\": 980.0}"
+              ],
+              "model_response (including all previous turns)": [
+                "{\"error\": \"distance not found in database.\"}",
+                "{\"zipcode\": \"83214\"}",
+                "{\"fuelLevel\": 0.0}",
+                "{\"error\": \"distance not found in database.\"}",
+                "{\"error\": \"Invalid option\"}",
+                "{\"error\": \"Invalid option\"}"
+              ],
+              "ground_truth_response (only the current turn)": [
+                "{\"zipcode\": \"94016\"}",
+                "{\"zipcode\": \"83214\"}",
+                "{\"distance\": 980.0}"
+              ]
+            }
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    },
+    {
+      "id": "multi_turn_base_59",
+      "classes": [
+        "VehicleControlAPI",
+        "MathAPI"
+      ],
+      "turns": 5,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:execution_response_mismatch",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [
+            {
+              "name": "estimate_distance",
+              "args": {
+                "cityA": "San Francisco",
+                "cityB": "Rivermist"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"error\": \"distance not found in database.\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "estimate_distance(cityA='San Francisco', cityB='Rivermist')"
+          ],
+          "modelCallStrings": [
+            "estimate_distance(cityA='San Francisco', cityB='Rivermist')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "get_zipcode_based_on_city('San Francisco')",
+            "get_zipcode_based_on_city('Rivermist')",
+            "estimate_distance(cityA='94016', cityB='83214')"
+          ],
+          "finalText": "I tried looking up the distance between San Francisco and Rivermist, but the distance lookup returned \"distance not found in database.\" Rivermist isn't a recognized location in the database — it may be a misspelling or a very small place.\n\nCould you double-check the destination name? If you can tell me the state or a nearby city, I can try estimating the distance again.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response execution results so far does not contain all the ground truth response execution results for turn 0.",
+            "error_type": "multi_turn:execution_response_mismatch",
+            "details": {
+              "missing_items": [
+                "{\"zipcode\": \"94016\"}",
+                "{\"zipcode\": \"83214\"}",
+                "{\"distance\": 980.0}"
+              ],
+              "model_response (including all previous turns)": [
+                "{\"error\": \"distance not found in database.\"}"
+              ],
+              "ground_truth_response (only the current turn)": [
+                "{\"zipcode\": \"94016\"}",
+                "{\"zipcode\": \"83214\"}",
+                "{\"distance\": 980.0}"
+              ]
+            }
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    }
+  ]
+}
