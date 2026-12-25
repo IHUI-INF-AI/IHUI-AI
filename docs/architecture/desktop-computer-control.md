@@ -1031,6 +1031,14 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **测试**:`tests/test_voice_desktop_actions.py` 扩展 `test_desktop_screen_view_command_only_matches_multi_screen_view_requests`(保留“同时看两块屏/看看所有屏幕/看两块屏幕”等祈使句正例,新增四条回看问句反例);新增 `test_ws_screen_frame_recall_question_uses_live_summary_without_rescreenshot`,经真实 FastAPI WS、`screen_frame` 两屏帧与 `LiveScreenFrameContext` 后发“刚才你看到两块屏幕上分别显示了什么?用口语简单说。”,断言 `run_desktop_screen_view` 一次未调用,下一轮上下文含两条按屏视觉摘要。隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_desktop_actions.py` → **63 passed, 1 warning**,`py_compile` 通过。
 - **边界**:本批是语言分流与上下文回归,不改变持续看屏的 2.5 秒变化帧采样机制与最多前 4 块屏上限;若用户明确说“现在重新看两块屏幕/刷新看看多屏”仍走既有一次性多屏查看,回看问句才复用连续看屏按屏摘要。
 
+### 8.90 官方 Skydive 对齐第三十九批:动作流内未动手/两步之间改口直接接管同一会话 + 修复失败占位误判(平台独占:ai-service + Windows 桌面端语音链路)
+
+- **真实缺陷一(失败占位被当成已执行)**:`_tool_desktop_run_goal()` 任一步失败时会把失败条目一并放进 `steps`;旧 `_has_executed_desktop_steps()` 只看 `steps` 非空,于是真实流程里首步就返回 `USER_TAKEOVER` 时也被判成“已有动作落地”,不会走既有的恢复确认与自动重试,和单测里裸 `USER_TAKEOVER` 的假设不一致。现改为只认成功落地证据(`completedSteps > 0`、`partial is True` 或 `steps` 中 `ok is True` 的条目),失败占位不再算已执行,有成功步骤时仍绝不自动重试,避免重复点击/输入。
+- **真实缺陷二(没动手也被硬停)**:旧 `_voice_turn_stream()` 只要在 `run_desktop_goal()` 期间被新话/打字打断就无条件调用 `stop_desktop_session_after_interrupt()`,即使旧回合还停在快判规划阶段或已完成上一步、下一步尚未发出;端侧被置为 `stopped` 后,新口令又要 `session_resume` 本机确认,造成“没动手也得确认恢复”。
+- **改道实现**:`mcp_server.py` 新增 `_DesktopGoalActivity` 与 `ContextVar`(`_DESKTOP_GOAL_ACTIVITY`),在 `_tool_desktop_run_goal()` 每次转发动作前后记录 `in_flight`/`started`/`completed`,若在等待端侧动作回执时被取消则标记 `cancelled_in_flight`;`voice_desktop_actions.run_desktop_goal()` 用 `DesktopGoalInterrupted(stop_needed=bool(cancelled_in_flight))` 把结论带给 `voice_stream.py`,`_voice_turn_stream()` 只在 `desktop_stop_needed=True`(含普通 `CancelledError` 的默认值)时补发既有 `session_stop`。因此打断发生在快判规划阶段或两步之间(无动作在途)时不发急停,新口令直接接管同一桌面会话,无需再弹本机确认恢复;动作正在端侧执行时仍保守补急停并保留既有本机确认恢复/重试链路,恢复确认后的再次执行同样受该活动标记保护。
+- **测试**:`tests/test_voice_desktop_actions.py` 新增 6 项:`_has_executed_desktop_steps` 仅认成功步骤、带失败占位条目的 `USER_TAKEOVER` 仍走恢复确认并重试一次、规划阶段打断不补急停、两步之间打断不补急停、端侧动作在途打断仍补急停、规划阶段打断后下一条新方向直接在同一会话执行且无 `session_resume`;隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_desktop_actions.py` → **69 passed, 1 warning**,四文件 `py_compile` 通过。
+- **边界(如实说明)**:未新增工具名、桌面动作、Tauri 命令/权限或第二套动作通道;有动作正在端侧执行时仍无法无感改道,必须急停并由本机确认恢复;本批为服务端语音/快判链路回归,不改 HUD 或桌面界面。
+
 ## 9. 验证
 
 ```powershell

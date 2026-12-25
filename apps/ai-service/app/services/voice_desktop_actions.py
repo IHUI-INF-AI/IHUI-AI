@@ -1403,7 +1403,7 @@ def desktop_failure_reply(result: dict[str, Any]) -> str:
 
 
 def _has_executed_desktop_steps(result: dict[str, Any]) -> bool:
-    """确认失败前是否已有动作落地;有步骤就不自动重试,避免重复点击/输入。"""
+    """确认失败前是否已有动作成功落地;失败占位条目不算已执行,避免重复点击/输入。"""
     holders: list[Any] = [result]
     inner = result.get("result")
     if isinstance(inner, dict):
@@ -1414,10 +1414,27 @@ def _has_executed_desktop_steps(result: dict[str, Any]) -> bool:
     if isinstance(data, dict):
         holders.append(data)
     for holder in holders:
-        steps = holder.get("steps") if isinstance(holder, dict) else None
-        if isinstance(steps, list) and steps:
+        if not isinstance(holder, dict):
+            continue
+        completed = holder.get("completedSteps")
+        if isinstance(completed, int) and not isinstance(completed, bool) and completed > 0:
+            return True
+        if holder.get("partial") is True:
+            return True
+        steps = holder.get("steps")
+        if isinstance(steps, list) and any(
+            isinstance(step, dict) and step.get("ok") is True for step in steps
+        ):
             return True
     return False
+
+
+class DesktopGoalInterrupted(asyncio.CancelledError):
+    """语音回合在桌面目标执行中被新话打断;未动手或两步之间可直接被新口令接管。"""
+
+    def __init__(self, *, stop_needed: bool = True) -> None:
+        super().__init__()
+        self.desktop_stop_needed = bool(stop_needed)
 
 
 async def _retry_desktop_goal_after_resume(
@@ -1484,26 +1501,38 @@ async def run_desktop_goal(goal: str, *, user_id: str, observation: str = "") ->
     payload: dict[str, Any] = {"goal": goal}
     if observation:
         payload["observation"] = observation
+    activity = mcp_server._DesktopGoalActivity()
+    token = mcp_server._DESKTOP_GOAL_ACTIVITY.set(activity)
     try:
-        with security_principal_scope(user_id):
-            result = await mcp_server._tool_desktop_act(payload)
-    except asyncio.CancelledError:
-        raise
-    except Exception as exc:  # noqa: BLE001 - 规划异常必须如实播报,不能假装做过
-        logger.warning("[voice-desktop] 桌面快判调用异常: %s", exc)
-        return _FAILURE_REPLIES["PLAN_FAILED"]
-    if not isinstance(result, dict):
-        return _FAILURE_REPLIES["PLAN_FAILED"]
-    if result.get("ok"):
-        return speak_desktop_result(result)
-    code = str(result.get("errorCode") or "").strip()
-    if code == "USER_TAKEOVER" and not _has_executed_desktop_steps(result):
-        resumed = await _retry_desktop_goal_after_resume(payload, user_id)
-        if resumed is not None:
-            return resumed
-    if code == "NOT_DESKTOP_GOAL":
-        return None
-    return desktop_failure_reply(result)
+        try:
+            with security_principal_scope(user_id):
+                result = await mcp_server._tool_desktop_act(payload)
+        except asyncio.CancelledError:
+            raise DesktopGoalInterrupted(
+                stop_needed=bool(activity.cancelled_in_flight)
+            ) from None
+        except Exception as exc:  # noqa: BLE001 - 规划异常必须如实播报,不能假装做过
+            logger.warning("[voice-desktop] 桌面快判调用异常: %s", exc)
+            return _FAILURE_REPLIES["PLAN_FAILED"]
+        if not isinstance(result, dict):
+            return _FAILURE_REPLIES["PLAN_FAILED"]
+        if result.get("ok"):
+            return speak_desktop_result(result)
+        code = str(result.get("errorCode") or "").strip()
+        if code == "USER_TAKEOVER" and not _has_executed_desktop_steps(result):
+            try:
+                resumed = await _retry_desktop_goal_after_resume(payload, user_id)
+            except asyncio.CancelledError:
+                raise DesktopGoalInterrupted(
+                    stop_needed=bool(activity.cancelled_in_flight)
+                ) from None
+            if resumed is not None:
+                return resumed
+        if code == "NOT_DESKTOP_GOAL":
+            return None
+        return desktop_failure_reply(result)
+    finally:
+        mcp_server._DESKTOP_GOAL_ACTIVITY.reset(token)
 
 
 def _session_payload(result: dict[str, Any]) -> dict[str, Any]:

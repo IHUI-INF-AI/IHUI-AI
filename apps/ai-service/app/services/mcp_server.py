@@ -9089,6 +9089,23 @@ async def _tool_desktop_run_steps(raw_steps: Any) -> dict[str, Any]:
     }
 
 
+class _DesktopGoalActivity:
+    """当前桌面目标的活动标记:只用于打断时判断是否有动作正在端侧执行。"""
+
+    __slots__ = ("in_flight", "started", "completed", "cancelled_in_flight")
+
+    def __init__(self) -> None:
+        self.in_flight = 0
+        self.started = 0
+        self.completed = 0
+        self.cancelled_in_flight = False
+
+
+_DESKTOP_GOAL_ACTIVITY = contextvars.ContextVar(
+    "ihui_desktop_goal_activity", default=None
+)
+
+
 async def _tool_desktop_run_goal(arguments: dict[str, Any]) -> dict[str, Any]:
     """独立快判模型流式产出动作,凑齐一行就过安全门执行一步(Freefall 式)。
 
@@ -9098,6 +9115,7 @@ async def _tool_desktop_run_goal(arguments: dict[str, Any]) -> dict[str, Any]:
     import app.services.desktop_fast_plan as fast_plan
 
     args = dict(arguments or {})
+    activity = _DESKTOP_GOAL_ACTIVITY.get()
     goal = str(args.get("goal") or "").strip()
     observation = str(args.get("observation") or "").strip()
     if not goal or len(goal) > fast_plan.MAX_GOAL_CHARS:
@@ -9166,10 +9184,23 @@ async def _tool_desktop_run_goal(arguments: dict[str, Any]) -> dict[str, Any]:
             item = plan[0]
             action = item["action"]
             total_planned += 1
-            result = await _tool_desktop_act({"action": action, **item["args"]})
+            if activity is not None:
+                activity.started += 1
+                activity.in_flight += 1
+            try:
+                result = await _tool_desktop_act({"action": action, **item["args"]})
+            except asyncio.CancelledError:
+                if activity is not None:
+                    activity.cancelled_in_flight = True
+                raise
+            finally:
+                if activity is not None:
+                    activity.in_flight = max(0, activity.in_flight - 1)
             ok = bool(result.get("ok"))
             entry: dict[str, Any] = {"index": total_planned, "action": action, "ok": ok}
             if ok:
+                if activity is not None:
+                    activity.completed += 1
                 if "result" in result:
                     entry["result"] = result.get("result")
                 executed.append(entry)
