@@ -5077,7 +5077,7 @@ main[data-workspace-has-frame] {
   right: 6px;
   top: 3px;
   height: 1px;
-  border-radius: 9999px;
+  border-radius: var(--radius-xs);
   pointer-events: none;
   background: linear-gradient(
     90deg,

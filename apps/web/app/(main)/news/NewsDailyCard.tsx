@@ -36,7 +36,7 @@ export function NewsDailyCard({ intelligence, onOpenDaily }: Props) {
     <article className="relative overflow-hidden rounded-lg bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 p-4 text-slate-100 shadow-elevation-sm">
       <div
         aria-hidden
-        className="pointer-events-none absolute -right-12 -top-16 h-44 w-44 rounded-full bg-indigo-500/20 blur-2xl"
+        className="pointer-events-none absolute -right-12 -top-16 h-44 w-44 rounded-2xl bg-indigo-500/20 blur-2xl"
       />
       <div className="relative flex items-center justify-between gap-2 text-caption text-slate-400">
         <span className="inline-flex items-center gap-1.5 font-medium text-slate-200">
