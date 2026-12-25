@@ -189,6 +189,7 @@ export function derivePrepNextAction(
   tax?: PrepTaxContext,
   scripts?: PrepScriptReadiness,
   manualEntryRequired = false,
+  zeroFilingNeedsReturn = false,
 ): PrepNextAction {
   if (taskStatus === 'accepted' && tax) {
     const taxCents = safeCents(tax.taxAmount)
@@ -211,7 +212,7 @@ export function derivePrepNextAction(
     return 'completed'
   }
   if (returns.length === 0) {
-    if (taskStatus === 'drafted') return 'wait'
+    if (taskStatus === 'drafted' && !zeroFilingNeedsReturn) return 'wait'
     return manualEntryRequired ? 'enter_manual_amount' : 'generate_return'
   }
   if (returns.some((r) => !r.autoCheckOk)) return 'fix_blockers'
@@ -387,6 +388,7 @@ export async function filingPrepBoard(params?: {
       taxAmount: finFilingTask.taxAmount,
       paidAmount: finFilingTask.paidAmount,
       ledgerId: finFilingTask.ledgerId,
+      draftRef: finFilingTask.draftRef,
       receiptPayload: finFilingTask.receiptPayload,
     })
     .from(finFilingTask)
@@ -498,6 +500,8 @@ export async function filingPrepBoard(params?: {
     const manualEntryRequired =
       !supportsDeterministicFilingDerivation(r.taxType) &&
       (r.taxableBase === null || r.taxAmount === null)
+    const zeroFilingNeedsReturn =
+      r.status === 'drafted' && r.draftRef === 'zero-filing' && returns.length === 0
     const nextAction = derivePrepNextAction(
       r.status,
       returns.map((ret) => ({
@@ -517,6 +521,7 @@ export async function filingPrepBoard(params?: {
         : undefined,
       scriptInfo.view,
       manualEntryRequired,
+      zeroFilingNeedsReturn,
     )
     return {
       taskId: r.taskId,
