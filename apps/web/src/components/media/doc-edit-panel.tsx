@@ -3950,7 +3950,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                               src={currentSrc}
                               alt={image.name}
                               data-testid={`doc-edit-image-preview-${key}`}
-                              className="h-12 w-20 shrink-0 rounded border border-border bg-muted object-contain"
+                              className="h-12 w-20 shrink-0 rounded bg-muted object-contain"
                             />
                             <span className="truncate font-medium text-foreground">
                               {image.name}

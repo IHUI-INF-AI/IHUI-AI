@@ -101,7 +101,7 @@ export function DockQrDialog({ url, title, t, onCopy, onSaveImage, onClose }: Do
             </div>
           ) : null}
           <div className="mt-3 flex justify-center">
-            <div className="rounded-xl border border-line-container bg-white p-2">
+            <div className="rounded-xl bg-white p-2">
               <QRCodeCanvas
                 ref={canvasRef}
                 value={url}

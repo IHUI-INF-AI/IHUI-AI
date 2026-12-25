@@ -48,7 +48,11 @@ export function MasterAttachmentBar({ items, onRetry, onRemove }: MasterAttachme
             key={item.id}
             style={[
               styles.chip,
-              { backgroundColor: tokens.surface.muted, borderColor: tokens.line.container },
+              {
+                backgroundColor: tokens.surface.muted,
+                borderColor: tokens.line.container,
+                borderWidth: STROKE_WIDTH.base,
+              },
             ]}
           >
             {isImage ? (
@@ -65,7 +69,10 @@ export function MasterAttachmentBar({ items, onRetry, onRemove }: MasterAttachme
                   numberOfLines={1}
                   style={[
                     styles.state,
-                    { color: item.uploadState === 'error' ? tokens.danger.DEFAULT : tokens.text.tertiary },
+                    {
+                      color:
+                        item.uploadState === 'error' ? tokens.danger.DEFAULT : tokens.text.tertiary,
+                    },
                   ]}
                 >
                   {stateText}
@@ -117,7 +124,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing.xs,
     borderRadius: rnRadiusFor.chip,
-    borderWidth: STROKE_WIDTH.base,
   },
   textCol: {
     flexShrink: 1,

@@ -82,7 +82,6 @@ const styles = StyleSheet.create({
     height: rnControlHeight.touch + rnSpacing.md,
     borderRadius: RADIUS,
     // 描边走 RN 圆角边框(随 borderRadius 一起转圆),不再用 SVG 直角矩形裁切
-    borderWidth: STROKE_WIDTH.base,
     overflow: 'hidden',
     // 基座自带 px-4(16dp):不清零的话内容区被两侧各挤掉 16dp,
     // 绝对定位的 Svg 背景(width:100%)也跟着只铺到 90% 宽 —— 真机右侧一道硬边。
@@ -90,9 +89,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 0,
   },
   buttonGold: {
+    borderWidth: STROKE_WIDTH.base,
     borderColor: rnCssLight.white35,
   },
   buttonObsidian: {
+    borderWidth: STROKE_WIDTH.base,
     borderColor: withAlpha(GOLD, 0.68),
   },
   buttonCompact: {
@@ -143,7 +144,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: rnRadiusFor.card,
-    borderWidth: STROKE_WIDTH.base,
     overflow: 'hidden',
   },
   iconTileCompact: {
@@ -152,10 +152,12 @@ const styles = StyleSheet.create({
   },
   iconTileGold: {
     backgroundColor: INK,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: withAlpha(GOLD, 0.36),
   },
   iconTileObsidian: {
     backgroundColor: GOLD,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: rnCssLight.white35,
   },
   title: {

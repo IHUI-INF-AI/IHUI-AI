@@ -34,7 +34,11 @@ function CodeBlock({
     <View
       style={[
         styles.codeWrap,
-        { backgroundColor: tk.surface.muted, borderColor: tk.line.container },
+        {
+          backgroundColor: tk.surface.muted,
+          borderColor: tk.line.container,
+          borderWidth: STROKE_WIDTH.base,
+        },
       ]}
     >
       <View style={styles.codeHead}>
@@ -115,10 +119,7 @@ export function MasterRichContent({
             <AppImage
               key={`i-${index}`}
               source={{ uri: imageUrl }}
-              style={[
-                styles.image,
-                { backgroundColor: tk.surface.muted, borderColor: tk.line.container },
-              ]}
+              style={[styles.image, { backgroundColor: tk.surface.muted }]}
               resizeMode="cover"
             />
           )
@@ -148,7 +149,6 @@ const styles = StyleSheet.create({
   },
   codeWrap: {
     borderRadius: rnRadiusFor.card,
-    borderWidth: STROKE_WIDTH.base,
     padding: rnSpacing.sm,
     maxWidth: '100%',
   },
@@ -171,6 +171,5 @@ const styles = StyleSheet.create({
     width: 220,
     height: 140,
     borderRadius: rnRadiusFor.card,
-    borderWidth: STROKE_WIDTH.base,
   },
 })

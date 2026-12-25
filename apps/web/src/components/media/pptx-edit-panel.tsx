@@ -4341,7 +4341,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                   src={currentSrc}
                                   alt={image.name}
                                   data-testid={`pptx-edit-image-preview-${activeNumber}-${image.sourceIndex}`}
-                                  className="h-12 w-20 shrink-0 rounded border border-border bg-muted object-contain"
+                                  className="h-12 w-20 shrink-0 rounded bg-muted object-contain"
                                 />
                                 <span className="truncate font-medium text-foreground">
                                   {image.name}
