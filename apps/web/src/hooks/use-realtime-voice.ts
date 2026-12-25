@@ -169,6 +169,8 @@ export function useRealtimeVoice(
   const playHeadRef = React.useRef(0)
   const sourcesRef = React.useRef<Set<AudioBufferSourceNode>>(new Set())
   const stoppedRef = React.useRef(false)
+  /** 正在等待桌面设置/建连的 start 进行中标记:挡住连点造成的双连接、双麦克风采集与监听泄漏 */
+  const startingRef = React.useRef(false)
   const volumeRef = React.useRef(0)
   /** 镜像"正在播",给采集回调读(采集回调拿不到最新的 React state 闭包) */
   const speakingRef = React.useRef(false)
@@ -417,8 +419,10 @@ export function useRealtimeVoice(
   )
 
   const start = React.useCallback(async () => {
-    if (clientRef.current) return
-    setErrorText('')
+    if (clientRef.current || startingRef.current) return
+    startingRef.current = true
+    try {
+      setErrorText('')
     setTranscript('')
     setReply('')
     setScreenWatch({ enabled: false, focusWindow: '' })
@@ -605,6 +609,9 @@ export function useRealtimeVoice(
       )
       // 连接还在,允许走 feedAudioBlob 自测
       setState('listening')
+    }
+  } finally {
+      startingRef.current = false
     }
   }, [applyMuted, cleanupVoiceSession, enqueueSamples, ensureCaptureCtx, ensurePlayCtx, handleEvent, playNext, sendText])
 
