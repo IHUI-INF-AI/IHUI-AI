@@ -36,14 +36,20 @@ export interface TreeSelectLabels {
   searchPlaceholder: string
   treeAriaLabel: string
   emptyText: string
+  /** 树节点展开按钮的无障碍动作文案;省略时用简体中文默认值 */
+  expand?: string
+  /** 树节点收起按钮的无障碍动作文案;省略时用简体中文默认值 */
+  collapse?: string
 }
 
 /** i18n 默认值(不传 labels 时回退到简体中文) */
-const DEFAULT_TREE_SELECT_LABELS: TreeSelectLabels = {
+const DEFAULT_TREE_SELECT_LABELS: Required<TreeSelectLabels> = {
   placeholder: '请选择',
   searchPlaceholder: '搜索...',
   treeAriaLabel: '树形选择',
   emptyText: '暂无数据',
+  expand: '展开',
+  collapse: '收起',
 }
 
 interface TreeNodeBuilt extends TreeNode {
@@ -102,7 +108,7 @@ function filterVisible(nodes: TreeNodeBuilt[], q: string): Set<string> {
 
 const TreeSelect = React.forwardRef<HTMLButtonElement, TreeSelectProps>(
   ({ value, onChange, data, placeholder, disabled, className, labels: labelsProp }, ref) => {
-    const labels = React.useMemo<TreeSelectLabels>(
+    const labels = React.useMemo<Required<TreeSelectLabels>>(
       () => ({ ...DEFAULT_TREE_SELECT_LABELS, ...labelsProp }),
       [labelsProp],
     )
@@ -216,6 +222,7 @@ const TreeSelect = React.forwardRef<HTMLButtonElement, TreeSelectProps>(
               {hasChildren ? (
                 <TapTarget
                   tabIndex={-1}
+                  aria-label={`${isExpanded ? labels.collapse : labels.expand} ${node.label}`}
                   className="flex h-4 w-4 shrink-0 items-center justify-center rounded-md hover:bg-accent-foreground/10"
                   onClick={(e) => {
                     e.stopPropagation()
@@ -223,9 +230,9 @@ const TreeSelect = React.forwardRef<HTMLButtonElement, TreeSelectProps>(
                   }}
                 >
                   {isExpanded ? (
-                    <ChevronDown className="h-3.5 w-3.5 opacity-60" />
+                    <ChevronDown className="h-3.5 w-3.5 opacity-60" aria-hidden="true" />
                   ) : (
-                    <ChevronRight className="h-3.5 w-3.5 opacity-60" />
+                    <ChevronRight className="h-3.5 w-3.5 opacity-60" aria-hidden="true" />
                   )}
                 </TapTarget>
               ) : (

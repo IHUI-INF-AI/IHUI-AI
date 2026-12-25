@@ -117,9 +117,9 @@ export default function MyResourcesPage() {
                   key={resource.id}
                   className="overflow-hidden transition-colors hover:bg-accent"
                 >
-                  <Link href={`/resources/${resource.id}`}>
+                  <Link href={`/resources/${resource.id}`} aria-label={resource.title}>
                     <div className="flex h-28 items-center justify-center bg-gradient-to-br from-primary/10 to-primary/5">
-                      <FileText className="h-10 w-10 text-primary/40" />
+                      <FileText className="h-10 w-10 text-primary/40" aria-hidden="true" />
                     </div>
                   </Link>
                   <CardContent className="min-[640px]:p-3 space-y-3 p-3">

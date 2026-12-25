@@ -419,6 +419,7 @@ export function SharedAiWorldPage() {
               variant="ghost"
               size="sm"
               className="ml-auto"
+              aria-label={t('common.refresh')}
               onClick={() => {
                 setRefreshing(true)
                 void loadPage(0)

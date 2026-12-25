@@ -26943,7 +26943,9 @@
       "openWithSplit": "分割で開く",
       "openWithUnified": "統合で開く",
       "openInEditor": "エディタで開く",
-      "viewPullRequest": "プルリクエストを表示"
+      "viewPullRequest": "プルリクエストを表示",
+      "toggleFileList": "ファイル一覧の表示を切り替える",
+      "toggleFullscreen": "全画面表示を切り替える"
     },
     "diffStats": {
       "commit": "変更をコミット",
@@ -38869,7 +38871,11 @@
     "saveFailed": "コースの保存に失敗しました。しばらくしてから再度お試しください。",
     "deleteFailed": "コースの削除に失敗しました。しばらくしてから再度お試しください。",
     "saveTermFailed": "学期の保存に失敗しました。しばらくしてから再度お試しください。",
-    "saveClassFailed": "クラスの保存に失敗しました。しばらくしてから再度お試しください。"
+    "saveClassFailed": "クラスの保存に失敗しました。しばらくしてから再度お試しください。",
+    "prevWeek": "前の週",
+    "nextWeek": "次の週",
+    "prevMonth": "前の月",
+    "nextMonth": "次の月"
   },
   "eduHomework": {
     "aiGradingPrompt": "担当教師の視点でこの生徒の宿題を評価し、完成度・正確さ・表現の質を判断してください。",

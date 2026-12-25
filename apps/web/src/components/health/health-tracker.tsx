@@ -283,11 +283,11 @@ export function HealthTracker({
                         <Button
                           size="icon-3xs"
                           variant="icon-muted"
-                          title={t('deleteRecord')}
+                          aria-label={t('deleteRecord')}
                           disabled={deletingId === r.id}
                           onClick={() => void removeRecord(r.id)}
                         >
-                          <Trash2 />
+                          <Trash2 aria-hidden="true" />
                         </Button>
                       </li>
                     )
