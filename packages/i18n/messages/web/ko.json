@@ -5446,7 +5446,13 @@
       "loading": "로딩 중...",
       "noData": "데이터 없음",
       "title": "메시지 센터",
-      "view": "보기"
+      "view": "보기",
+      "loadFailed": "비공개 메시지 기록을 불러오지 못했습니다",
+      "detailTitle": "비공개 메시지 상세",
+      "detailDesc": "비공개 메시지 전체 내용 보기",
+      "readStatus": "읽음 상태: ",
+      "read": "읽음",
+      "unread": "안 읽음"
     },
     "projects": {
       "create": "생성",
@@ -6017,7 +6023,12 @@
       "statusOff": "중지",
       "statusOn": "사용",
       "title": "민감 단어",
-      "total": "총 {total}건"
+      "total": "총 {total}건",
+      "categoryDefault": "기본",
+      "categoryPolitics": "정치",
+      "categoryExplicit": "저속",
+      "categoryAds": "광고",
+      "categoryHarassment": "괴롭힘"
     },
     "shop": {
       "funds": {
@@ -12516,6 +12527,82 @@
       "stCancelled": "취소됨",
       "stRejected": "거부됨",
       "stRefunded": "환불됨"
+    },
+    "themeCreate": {
+      "requiredName": "테마 이름을 입력하세요",
+      "saveFailed": "저장 실패",
+      "title": "테마 만들기",
+      "previewTitle": "실시간 미리보기",
+      "cancel": "취소",
+      "save": "저장"
+    },
+    "ordersPage": {
+      "back": "추천 센터로 돌아가기",
+      "title": "추천 주문",
+      "subtitle": "커미션 주문 상세 및 상태 보기",
+      "loadFailed": "추천 주문을 불러오지 못했습니다",
+      "retry": "다시 시도",
+      "searchPlaceholder": "주문번호 / 사용자 검색"
+    },
+    "aiModelHealth": {
+      "title": "설정 거버넌스",
+      "summary": "{configs} 설정 · {models} 모델 · {providers} provider",
+      "actionable": "{count}건 처리 필요",
+      "passed": "구조 검사 통과",
+      "configId": "설정 ID: {ids}",
+      "empty": "중복 설정, 별칭 충돌, 고아 모델, 공개 중지, 0원 가격 등 구조적 문제가 없습니다."
+    },
+    "imPlatformList": {
+      "enabled": "사용",
+      "configured": "설정됨",
+      "none": "미설정",
+      "empty": "아직 플랫폼 메타데이터가 없습니다",
+      "ariaList": "IM 플랫폼 목록",
+      "connected": "연결됨",
+      "disconnected": "연결 안 됨"
+    },
+    "eduSignupReport": {
+      "totalSignups": "신청 총수",
+      "completed": "완료",
+      "active": "학습 중",
+      "refunded": "환불 인원",
+      "title": "신청 통계",
+      "subtitle": "강좌 신청, 완료, 학습 중, 환불 인원 집계",
+      "back": "뒤로",
+      "loading": "불러오는 중...",
+      "noEndpoint": "리포트 API가 설정되지 않았습니다"
+    },
+    "wechatDeleteAccount": {
+      "deleteFailed": "삭제 실패",
+      "title": "WeChat 계정 삭제",
+      "desc": "이 계정의 대화, 메시지, 분석 기록 및 작업 감사도 함께 삭제되며 복구할 수 없습니다.",
+      "confirm": "\"{label}\"을(를) 삭제할까요?",
+      "cancel": "취소",
+      "delete": "삭제"
+    },
+    "wechatMomentMedia": {
+      "readFailed": "로컬 미디어를 읽지 못했습니다",
+      "title": "로컬 미디어",
+      "empty": "이 게시물에는 로컬 미디어 파일이 없습니다.",
+      "viewImage": "이미지 {name} 보기",
+      "unknownSize": "크기 알 수 없음",
+      "loading": "불러오는 중",
+      "loadVideo": "동영상 불러오기"
+    },
+    "apStoreAccounts": {
+      "desc": "여기에는 앱 배포 플랫폼(앱 스토어, 미니프로그램, 브라우저 스토어 등) 관리 콘솔의 계정 식별자와 로그인 입구만 저장하며 비밀번호는 저장하지 않습니다. 데스크톱은 작업공간 내장 브라우저 탭으로 콘솔을 열고 로그인 상태는 로컬 브라우저 설정에 보관됩니다. 열면 10분마다 동일 출처로 연결 유지 요청을 보내 로그인 Cookie를 갱신합니다. 플랫폼 세션 만료, 위험 제어 또는 재스캔 요구 시에는 수동으로 다시 로그인해야 합니다.",
+      "addAccount": "계정 추가",
+      "refresh": "새로고침",
+      "emptySuffix": "계정이 아직 풀에 기록되지 않았습니다(내장 {count}개 플랫폼 일괄 추가 가능)",
+      "seed": "내장 {count}개 플랫폼 추가"
+    },
+    "userMutations": {
+      "opSuccess": "작업 완료",
+      "userCreated": "사용자 생성 완료",
+      "userDeleted": "사용자 삭제 완료",
+      "passwordReset": "비밀번호 재설정 완료",
+      "teacherAssigned": "교사로 설정됨",
+      "teacherRemoved": "교사 역할 해제됨"
     }
   },
   "connectors": {
