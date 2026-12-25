@@ -209,6 +209,32 @@ describe('AI callback worker metadata merge (D24)', () => {
 
     expect(getUpdateMetadata()).toEqual({ pendingQuestion: { question: 'q1' } })
   })
+
+  it('客户端 UUID messageId 在新建助手行时沿用同一 id（重新生成/版本族按它查根）', async () => {
+    const clientMessageId = '11111111-1111-4111-8111-111111111111'
+    mockedUpdate.mockRejectedValueOnce(new Error('消息不存在'))
+    startWorker()
+    await getProcessor()(makeJob({ messageId: clientMessageId }))
+
+    expect(mockedCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: clientMessageId,
+        conversationId: 'conv-1',
+        role: 'assistant',
+        content: 'AI 回复',
+      }),
+    )
+  })
+
+  it('非 UUID 的 messageId 新建时不写 id，由数据库生成（旧客户端零变化）', async () => {
+    mockedUpdate.mockRejectedValueOnce(new Error('消息不存在'))
+    startWorker()
+    await getProcessor()(makeJob({ messageId: 'msg-legacy' }))
+
+    const created = mockedCreate.mock.calls[0]?.[0] as Record<string, unknown> | undefined
+    expect(created).toBeTruthy()
+    expect(created).not.toHaveProperty('id')
+  })
 })
 
 /**
