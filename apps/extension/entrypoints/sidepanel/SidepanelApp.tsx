@@ -33,7 +33,7 @@ import { useNotificationStateSync } from '../../lib/use-notification-state-sync'
 import { NotificationProvider, useNotificationStore } from '../../lib/notification-store'
 import { isComponentType } from '../../lib/is-component-type'
 import { useI18n } from '../../src/i18n'
-import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@ihui/ui-react'
+import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider, UnreadCountBadge } from '@ihui/ui-react'
 import LoginPage from './pages/LoginPage'
 import ChatPage from './pages/ChatPage'
 import ProfilePage from './pages/ProfilePage'
@@ -354,11 +354,10 @@ function SidepanelInner() {
                 aria-label={t('nav.notifications')}
               >
                 <Bell size={16} className="shrink-0" aria-hidden />
-                {(serverUnread ?? unreadCount) > 0 ? (
-                  <span className="absolute -top-0.5 -right-1 min-w-3.5 h-3.5 px-1 rounded-md bg-destructive text-primary-foreground text-size-badge leading-3.5 text-center font-semibold">
-                    {serverUnread ?? unreadCount}
-                  </span>
-                ) : null}
+                <UnreadCountBadge
+                  count={serverUnread ?? unreadCount}
+                  className="absolute -top-0.5 -right-1"
+                />
               </button>
             </TooltipTrigger>
             <TooltipContent>{t('nav.notifications')}</TooltipContent>

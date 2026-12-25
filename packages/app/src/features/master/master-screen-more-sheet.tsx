@@ -31,7 +31,12 @@ import {
 import type { AppThemeTokens } from '../../theme/tokens'
 import type { createMasterStyles } from './master-styles'
 
-import { DIALOG_HEIGHT_RATIOS, Tappable, useDialogMaxHeightStyle } from '@ihui/ui-native'
+import {
+  DIALOG_HEIGHT_RATIOS,
+  Tappable,
+  UnreadCountBadge,
+  useDialogMaxHeightStyle,
+} from '@ihui/ui-native'
 import { ICON_SIZES } from '@ihui/design-tokens'
 import { formatUnreadBadgeText } from '@ihui/shared/ui/unread-badge-spec'
 import { useMasterT } from './master-i18n'
@@ -391,11 +396,15 @@ export function MasterMoreSheet({
                   {item.icon}
                   <Text style={styles.moreRowText}>{item.label}</Text>
                   {item.badge && item.badge > 0 ? (
-                    <View style={styles.moreRowBadge}>
-                      <Text style={styles.moreRowBadgeText}>
-                        {formatUnreadBadgeText(item.badge)}
-                      </Text>
-                    </View>
+                    item.badgeSuffix === 'unread' ? (
+                      <UnreadCountBadge count={item.badge} />
+                    ) : (
+                      <View style={styles.moreRowBadge}>
+                        <Text style={styles.moreRowBadgeText}>
+                          {formatUnreadBadgeText(item.badge)}
+                        </Text>
+                      </View>
+                    )
                   ) : null}
                   <ChevronRight size={ICON_SIZES.md} color={tk.text.secondary} />
                 </Tappable>
