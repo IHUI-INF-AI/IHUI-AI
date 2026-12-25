@@ -10,7 +10,6 @@
  */
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
-import { translateRuntime } from '@/i18n/fallback'
 import {
   fetchImAdapters,
   fetchImMessages,
