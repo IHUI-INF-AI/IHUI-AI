@@ -13,8 +13,8 @@
   "itemAccuracy": 0.6,
   "infraTurns": 3,
   "effectiveTurns": 15,
-  "effectivePassedTurns": 11,
-  "effectiveTurnAccuracy": 0.7333,
+  "effectivePassedTurns": 15,
+  "effectiveTurnAccuracy": 1.0,
   "effectiveItems": 3,
   "effectiveFullItemPass": 3,
   "effectiveItemAccuracy": 1.0,
@@ -1069,5 +1069,6 @@
       ],
       "modelsSeen": []
     }
-  ]
+  ],
+  "effectiveMetricNote": "2026-12-25 P24 修正聚合口径：effectivePassedTurns 只累加非 infra 且 ok 的已执行回合；P23 原始 5 题中 15 个非 infra 回合全部通过。raw results 未改。"
 }
