@@ -12264,6 +12264,20 @@ async fn ensure_dock_css_font_intercept_on_webview(
     }
 }
 
+/// 字体隔离期间禁用该标签 HTTP 缓存（CDP `Network.setCacheDisabled`）：
+/// 否则先以允许宿主字体的档位访问后，样式表已进入 HTTP 缓存；切换到需要隐藏宿主
+/// 字体的档位再刷新时，缓存直接供给样式表，根本不产生网络请求，响应拦截里的
+/// local() 字体清洗完全没有机会执行。仅在确有屏蔽字体时关闭缓存，避免拖累普通标签。
+fn dock_font_isolation_cache_cdp_calls(disabled: bool) -> Vec<(&'static str, String)> {
+    vec![
+        ("Network.enable", "{}".to_string()),
+        (
+            "Network.setCacheDisabled",
+            json!({ "cacheDisabled": disabled }).to_string(),
+        ),
+    ]
+}
+
 /// 已有 WebView 的容器字体档位切换后确保开启响应拦截（非 Windows 为空实现）。
 #[cfg(not(target_os = "windows"))]
 async fn ensure_dock_css_font_intercept_on_webview(
@@ -16670,12 +16684,15 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect, container: &str) -> Res
                 env_spec.as_ref().or(container_spec.as_ref()),
                 initial_ua.as_deref().or(default_ua.as_deref()),
             );
-            let env_calls = env_spec
+            let mut env_calls = env_spec
                 .as_ref()
                 .map(|spec| {
                     container_cdp_env_calls(spec, initial_ua.as_deref(), default_ua.as_deref())
                 })
                 .unwrap_or_default();
+            if !dock_request_blocked_local_fonts_for(id).is_empty() {
+                env_calls.extend(dock_font_isolation_cache_cdp_calls(true));
+            }
             if !env_calls.is_empty() {
                 deferred_container_calls = Some(env_calls);
             }
@@ -19805,7 +19822,10 @@ pub fn embedded_browser_dock_container_update(
                     Some(&spec_bg),
                     target.as_deref().or(default_ua.as_deref()),
                 );
-                let mut calls: Vec<(&'static str, String)> = Vec::new();
+                let has_font_block =
+                    !dock_request_blocked_local_fonts_for(tab_id).is_empty();
+                let mut calls: Vec<(&'static str, String)> =
+                    dock_font_isolation_cache_cdp_calls(has_font_block);
                 match spec_bg.timezone.as_deref().filter(|s| !s.is_empty()) {
                     Some(tz) => calls.push((
                         "Emulation.setTimezoneOverride",
@@ -21900,6 +21920,19 @@ mod tests {
         // 合法 UTF-8 且未命中隐藏字体时不改写响应。
         let untouched = "@font-face{font-family:\"Z\";src:local(\"Segoe UI\");}";
         assert!(rewrite_css_local_fonts_response(untouched.as_bytes(), &blocked, None).is_none());
+    }
+
+    #[test]
+    fn font_isolation_cache_cdp_calls_toggle_cache_disabled() {
+        let on = dock_font_isolation_cache_cdp_calls(true);
+        assert_eq!(on.len(), 2);
+        assert_eq!(on[0].0, "Network.enable");
+        assert_eq!(on[1].0, "Network.setCacheDisabled");
+        let params: Value = serde_json::from_str(&on[1].1).expect("valid json");
+        assert_eq!(params.get("cacheDisabled").and_then(Value::as_bool), Some(true));
+        let off = dock_font_isolation_cache_cdp_calls(false);
+        let params_off: Value = serde_json::from_str(&off[1].1).expect("valid json");
+        assert_eq!(params_off.get("cacheDisabled").and_then(Value::as_bool), Some(false));
     }
 
     #[test]
