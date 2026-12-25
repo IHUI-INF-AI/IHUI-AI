@@ -11,6 +11,7 @@ import { Archive, ArrowUp, Bell, CheckCheck, Loader2, RefreshCw, RotateCcw } fro
 import { getUnreadCount, markAllNotificationsRead } from '@ihui/api-client'
 import type { NotificationPartition } from '@ihui/types'
 import { Button, SearchInput } from '@ihui/ui-react'
+import { formatUnreadBadgeText } from '@ihui/shared/ui/unread-badge-spec'
 import { cn } from '@/lib/utils'
 import { AuthGatePrompt, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -199,7 +200,9 @@ export default function NotificationsPage() {
           </h1>
           {allow && (
             <p className="whitespace-nowrap text-body tabular-nums text-muted-foreground">
-              {unread > 0 ? t('unreadCount', { count: unread }) : t('allRead')}
+              {unread > 0
+                ? t('unreadCount', { count: formatUnreadBadgeText(unread) })
+                : t('allRead')}
             </p>
           )}
         </div>
