@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { rnRadius } from '@ihui/design-tokens'
 import {
   CyberBoltIcon,
   CyberCoreIcon,
@@ -159,7 +160,14 @@ function LiveCandleChart({
           <stop offset="100%" stopColor="#0ea5e9" stopOpacity="0" />
         </linearGradient>
       </defs>
-      <rect x="0" y="0" width={width} height={height} fill="url(#quant-live-chart-bg)" rx="6" />
+      <rect
+        x="0"
+        y="0"
+        width={width}
+        height={height}
+        fill="url(#quant-live-chart-bg)"
+        rx={rnRadius.md}
+      />
       {gridTicks.map((tick) => (
         <g key={tick}>
           <line
@@ -210,7 +218,7 @@ function LiveCandleChart({
               width={bodyWidth}
               height={bodyHeight}
               fill={color}
-              rx="0.8"
+              rx={rnRadius.xs}
             />
           </g>
         )
@@ -232,7 +240,7 @@ function LiveCandleChart({
             y={y(livePriceCents) - 8}
             width={right - 4}
             height="16"
-            rx="3"
+            rx={rnRadius.xs}
             fill={tickTone(livePriceCents, last.closeCents)}
           />
           <text
@@ -270,7 +278,7 @@ function QuantBars({ tone }: { tone: string }) {
       {heights.map((height, index) => (
         <span
           key={index}
-          className={`quant-live-bar inline-block w-[2px] rounded-sm ${tone}`}
+          className={`quant-live-bar inline-block w-[2px] rounded-xs ${tone}`}
           style={{ height: `${height}%`, animationDelay: `${index * 0.11}s` }}
         />
       ))}
@@ -661,9 +669,9 @@ export function LiveTradingFloor({
                 </div>
               </div>
             </div>
-            <div className="mt-1 h-1.5 overflow-hidden rounded-sm bg-white/[0.07]">
+            <div className="mt-1 h-1.5 overflow-hidden rounded-xs bg-white/[0.07]">
               <div
-                className="quant-live-floating-line h-full rounded-sm transition-[width] duration-700"
+                className="quant-live-floating-line h-full rounded-xs transition-[width] duration-700"
                 style={{ width: `${Math.max(3, cycleProgress)}%` }}
               />
             </div>
@@ -827,9 +835,9 @@ export function LiveTradingFloor({
                   <span className="quant-live-live-dot h-1 w-1 shrink-0 rounded-full bg-emerald-300" />
                   <span className="truncate">{agent.detail}</span>
                 </div>
-                <div className="mt-1.5 h-0.5 overflow-hidden rounded-sm bg-white/[0.06]">
+                <div className="mt-1.5 h-0.5 overflow-hidden rounded-xs bg-white/[0.06]">
                   <div
-                    className="quant-live-agent-scan h-full rounded-sm bg-gradient-to-r from-cyan-400/20 via-cyan-300 to-emerald-300"
+                    className="quant-live-agent-scan h-full rounded-xs bg-gradient-to-r from-cyan-400/20 via-cyan-300 to-emerald-300"
                     style={{ animationDelay: `${index * 0.35}s` }}
                   />
                 </div>

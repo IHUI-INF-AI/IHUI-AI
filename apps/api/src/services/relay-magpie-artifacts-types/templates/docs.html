@@ -16,11 +16,11 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:15px/1.
 header{grid-column:1/-1;display:flex;align-items:center;gap:8px;padding:0 16px;border-bottom:1px solid var(--line);background:var(--bg)}
 header strong{font-size:14px;margin-right:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stat{font-size:12px;color:var(--mute);margin-right:8px}
-button{font:inherit;font-size:12.5px;padding:5px 10px;border-radius:7px;border:1px solid var(--line);background:var(--surf);color:var(--fg);cursor:pointer}
+button{font:inherit;font-size:12.5px;padding:5px 10px;border-radius:var(--radius-lg,8px);border:1px solid var(--line);background:var(--surf);color:var(--fg);cursor:pointer}
 button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 aside{border-right:1px solid var(--line);padding:16px 12px;overflow:auto}
 aside h4{margin:0 0 8px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
-.toc a{display:block;padding:4px 8px;border-radius:6px;color:var(--mute);text-decoration:none;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.toc a{display:block;padding:4px 8px;border-radius:var(--radius-md,6px);color:var(--mute);text-decoration:none;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .toc a:hover{background:var(--surf);color:var(--fg)}
 .toc a.h3{padding-left:20px;font-size:12px}
 .workspace{display:grid;grid-template-columns:1fr 1fr;min-height:0;overflow:hidden}
@@ -34,8 +34,8 @@ textarea{flex:1;width:100%;border:0;resize:none;padding:20px;background:transpar
 .doc{max-width:740px;margin:0 auto}
 .doc h1{font-family:'Space Grotesk','Inter',sans-serif;font-size:2rem;line-height:1.2;margin:0 0 12px}
 .doc h2{margin-top:28px;padding-top:16px;border-top:1px solid var(--line)}
-.doc blockquote{margin:16px 0;padding:10px 16px;border-left:3px solid var(--accent);background:var(--surf);border-radius:0 8px 8px 0}
-.doc pre{background:var(--surf);padding:12px 14px;border-radius:8px;overflow:auto;font-size:13px}
+.doc blockquote{margin:16px 0;padding:10px 16px;border-left:3px solid var(--accent);background:var(--surf);border-radius:0 var(--radius-lg,8px) var(--radius-lg,8px) 0}
+.doc pre{background:var(--surf);padding:12px 14px;border-radius:var(--radius-lg,8px);overflow:auto;font-size:13px}
 .doc table{border-collapse:collapse;width:100%;margin:16px 0}
 .doc th,.doc td{border:1px solid var(--line);padding:8px 10px;text-align:left}
 @media(max-width:860px){.app{grid-template-columns:1fr}aside{display:none}.workspace{grid-template-columns:1fr}}

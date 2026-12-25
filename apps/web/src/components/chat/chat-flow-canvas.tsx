@@ -1089,7 +1089,7 @@ export function ChatFlowCanvas({
                           segment.match ? (
                             <mark
                               key={`outline-hit-${segmentIndex}`}
-                              className="rounded-sm bg-secondary px-0.5 text-foreground"
+                              className="rounded-md bg-secondary px-0.5 text-foreground"
                             >
                               {segment.text}
                             </mark>
@@ -1104,7 +1104,7 @@ export function ChatFlowCanvas({
                     </Button>
                     {current && (
                       <span
-                        className="ml-1 shrink-0 rounded-sm bg-secondary px-1 text-size-badge text-foreground"
+                        className="ml-1 shrink-0 rounded-md bg-secondary px-1 text-size-badge text-foreground"
                         data-testid={`flow-directory-current-${node.id}`}
                       >
                         {t('flow.searchCurrent')}
@@ -1150,7 +1150,7 @@ export function ChatFlowCanvas({
           <div className="pointer-events-auto flex items-center gap-1 rounded-lg border border-line-container bg-card px-2 py-1 shadow-elevation-md">
             <button
               type="button"
-              className="cursor-pointer rounded-sm px-0.5 text-size-caption tabular-nums text-foreground hover:bg-secondary focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-line-focus"
+              className="cursor-pointer rounded-md px-0.5 text-size-caption tabular-nums text-foreground hover:bg-secondary focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-line-focus"
               data-testid="flow-search-position"
               aria-label={t('flow.searchRecenter')}
               title={t('flow.searchRecenter')}
