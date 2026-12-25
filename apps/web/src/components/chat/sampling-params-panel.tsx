@@ -194,13 +194,12 @@ export function SamplingParamsPanel({
           {/* 高级参数:仅管理员/开发者可见,默认折叠,避免普通用户被专业参数吓到 */}
           {isAdmin ? (
             <div>
-              <Button
-                variant="bare"
+              <Button variant="bare"
                 type="button"
                 aria-expanded={advancedOpen}
                 data-testid="sampling-advanced-toggle"
                 onClick={() => setAdvancedOpen((v) => !v)}
-                className="flex w-full items-center justify-between gap-2 rounded-md py-1 text-left focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
+                className="h-auto px-0 flex w-full items-center justify-between gap-2 rounded-md py-1 text-left focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
               >
                 <span className="flex items-center gap-1.5 text-label font-medium">
                   {t('advancedSection')}

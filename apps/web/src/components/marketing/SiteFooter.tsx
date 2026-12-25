@@ -29,7 +29,7 @@ import { Tooltip } from '@/components/feedback'
 import { TOOLTIP_HOVER_MOTION_CLASS, TOOLTIP_SURFACE_CHROME_CLASS } from '@ihui/ui-react/tooltip'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import { toMediaImageUrl } from '@/lib/media-proxy'
-import { QrImage, TapTarget, Button } from '@ihui/ui-react'
+import { Button, QrImage, TapTarget } from '@ihui/ui-react'
 import {
   BUSINESS_LICENSE_PUBLIC,
   BusinessLicenseLink,
@@ -455,13 +455,12 @@ export function SiteFooter({ className }: { className?: string }) {
           <div className="site-footer-ecosystem space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h4 className={SECTION_TITLE}>{t('ecosystem')}</h4>
-              <Button
-                variant="bare"
+              <Button variant="bare"
                 type="button"
                 aria-expanded={showIcons}
                 aria-controls="site-footer-ecosystem-panel"
                 onClick={() => setShowIcons((v) => !v)}
-                className="inline-flex items-center gap-1 rounded-md bg-muted px-2.5 py-1 text-size-caption font-medium text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground"
+                className="h-auto justify-start inline-flex items-center gap-1 rounded-md bg-muted px-2.5 py-1 text-size-caption font-medium text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground"
               >
                 {showIcons
                   ? t('collapseIcons')

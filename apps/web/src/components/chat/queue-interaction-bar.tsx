@@ -33,7 +33,14 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { ArrowUpToLine, ChevronDown, GripVertical, ListTodo, Pencil, Undo2 } from 'lucide-react'
+import {
+  ArrowUpToLine,
+  ChevronDown,
+  GripVertical,
+  ListTodo,
+  Pencil,
+  Undo2,
+} from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import {
@@ -51,7 +58,7 @@ import {
   interactionAllowed,
   type FollowUpMode,
 } from '@ihui/shared/chat/queue-interactions'
-import { Input, Button } from '@ihui/ui-react'
+import { Button, Input } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 
 /** 队列项展示视图(调用方从 sideQueueByConversation 桶映射;不携带元数据以外职责) */
@@ -296,10 +303,9 @@ export function QueueInteractionBar({
       data-testid={testId}
       data-queue-ops=""
     >
-      <Button
-        variant="bare"
+      <Button variant="bare"
         type="button"
-        className="flex w-full items-center gap-2 px-3 py-2 text-left text-size-caption text-muted-foreground transition-colors hover:bg-muted/40"
+        className="h-auto justify-start flex w-full items-center gap-2 px-3 py-2 text-left text-size-caption text-muted-foreground transition-colors hover:bg-muted/40"
         aria-expanded={expanded}
         aria-label={t(expanded ? 'collapseQueue' : 'expandQueue')}
         data-queue-header=""
@@ -307,14 +313,16 @@ export function QueueInteractionBar({
         onClick={() => setExpanded((prev) => !prev)}
       >
         <ListTodo className="h-3.5 w-3.5 shrink-0" aria-hidden />
-        <span className="min-w-0 flex-1 truncate">{t('queueTitle', { count: items.length })}</span>
+        <span className="min-w-0 flex-1 truncate">
+          {t('queueTitle', { count: items.length })}
+        </span>
         <ChevronDown
           className={cn('h-3.5 w-3.5 shrink-0 transition-transform', expanded && 'rotate-180')}
           aria-hidden
         />
       </Button>
       {expanded ? (
-        <div className="flex flex-col gap-1 px-2 pb-2 pt-1.5">
+        <div className="flex flex-col gap-1 border-t border-line-divider px-2 pb-2 pt-1.5">
           {items.map((item, index) => {
             const editing = editingId === item.id
             return (
@@ -392,10 +400,9 @@ export function QueueInteractionBar({
                     >
                       {item.text}
                     </span>
-                    <Button
-                      variant="bare"
+                    <Button variant="bare"
                       type="button"
-                      className="shrink-0 rounded-md bg-primary/10 px-2 py-0.5 text-label font-medium text-primary hover:bg-primary/15"
+                      className="h-auto gap-0 justify-start shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-label font-medium text-primary hover:bg-primary/15"
                       aria-label={t('guideAria')}
                       data-queue-op="guide"
                       data-item-id={item.id}
@@ -405,65 +412,56 @@ export function QueueInteractionBar({
                     </Button>
                     {index > 0 ? (
                       <Tooltip content={blockedTitleOf('undo') ?? t('sendNowAria')}>
-                        <span className="inline-flex">
-                          <Button
-                            variant="bare"
-                            type="button"
-                            className={cn(
-                              'inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground',
-                              !actionAllowed('undo') && 'opacity-40',
-                            )}
-                            aria-label={t('sendNowAria')}
-                            aria-disabled={!actionAllowed('undo')}
-                            data-blocked-reason={blockedReasonOf('undo')}
-                            data-queue-op="sendNow"
-                            data-item-id={item.id}
-                            onClick={() => tryMoveToFront(index)}
-                          >
-                            <ArrowUpToLine className="h-3.5 w-3.5" aria-hidden />
-                          </Button>
-                        </span>
+                        <Button variant="icon-muted" size="icon-3xs"
+                          type="button"
+                          className={cn(
+                            'px-0 py-0 gap-0 inline-flex shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground',
+                            !actionAllowed('px-0 py-0 gap-0 undo') && 'px-0 py-0 gap-0 opacity-40',
+                          )}
+                          aria-label={t('sendNowAria')}
+                          aria-disabled={!actionAllowed('undo')}
+                          data-blocked-reason={blockedReasonOf('undo')}
+                          data-queue-op="sendNow"
+                          data-item-id={item.id}
+                          onClick={() => tryMoveToFront(index)}
+                        >
+                          <ArrowUpToLine className="h-3.5 w-3.5" aria-hidden />
+                        </Button>
                       </Tooltip>
                     ) : null}
                     <Tooltip content={blockedTitleOf('undo') ?? t('undo')}>
-                      <span className="inline-flex">
-                        <Button
-                          variant="bare"
-                          type="button"
-                          className={cn(
-                            'inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground',
-                            !actionAllowed('undo') && 'opacity-40',
-                          )}
-                          aria-label={t('undo')}
-                          aria-disabled={!actionAllowed('undo')}
-                          data-blocked-reason={blockedReasonOf('undo')}
-                          data-queue-op="undo"
-                          data-item-id={item.id}
-                          onClick={() => actionAllowed('undo') && onUndo?.(item.id)}
-                        >
-                          <Undo2 className="h-3.5 w-3.5" aria-hidden />
-                        </Button>
-                      </span>
+                      <Button variant="icon-muted" size="icon-3xs"
+                        type="button"
+                        className={cn(
+                          'px-0 py-0 gap-0 inline-flex shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground',
+                          !actionAllowed('px-0 py-0 gap-0 undo') && 'px-0 py-0 gap-0 opacity-40',
+                        )}
+                        aria-label={t('undo')}
+                        aria-disabled={!actionAllowed('undo')}
+                        data-blocked-reason={blockedReasonOf('undo')}
+                        data-queue-op="undo"
+                        data-item-id={item.id}
+                        onClick={() => actionAllowed('undo') && onUndo?.(item.id)}
+                      >
+                        <Undo2 className="h-3.5 w-3.5" aria-hidden />
+                      </Button>
                     </Tooltip>
                     <Tooltip content={blockedTitleOf('edit') ?? t('edit')}>
-                      <span className="inline-flex">
-                        <Button
-                          variant="bare"
-                          type="button"
-                          className={cn(
-                            'inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground',
-                            !actionAllowed('edit') && 'opacity-40',
-                          )}
-                          aria-label={t('edit')}
-                          aria-disabled={!actionAllowed('edit')}
-                          data-blocked-reason={blockedReasonOf('edit')}
-                          data-queue-op="edit"
-                          data-item-id={item.id}
-                          onClick={() => startEdit(item.id, item.text)}
-                        >
-                          <Pencil className="h-3.5 w-3.5" aria-hidden />
-                        </Button>
-                      </span>
+                      <Button variant="icon-muted" size="icon-3xs"
+                        type="button"
+                        className={cn(
+                          'px-0 py-0 gap-0 inline-flex shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground',
+                          !actionAllowed('px-0 py-0 gap-0 edit') && 'px-0 py-0 gap-0 opacity-40',
+                        )}
+                        aria-label={t('edit')}
+                        aria-disabled={!actionAllowed('edit')}
+                        data-blocked-reason={blockedReasonOf('edit')}
+                        data-queue-op="edit"
+                        data-item-id={item.id}
+                        onClick={() => startEdit(item.id, item.text)}
+                      >
+                        <Pencil className="h-3.5 w-3.5" aria-hidden />
+                      </Button>
                     </Tooltip>
                   </>
                 )}

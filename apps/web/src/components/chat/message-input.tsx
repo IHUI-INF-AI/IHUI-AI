@@ -14,7 +14,7 @@ import {
   SHARED_QUICK_ACTION_BORDER_CLASS,
 } from '@ihui/design-tokens'
 import { AI_MARKING_QUICK_PROMPT } from '@ihui/shared/constants/edu-marking-quick-prompt'
-import { InputShellProvider, Button } from '@ihui/ui-react'
+import { Button, InputShellProvider } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 
@@ -606,21 +606,20 @@ function MessageInputImpl(props: MessageInputProps) {
             className="mb-1.5 flex flex-wrap items-center gap-2"
             data-testid="chat-quick-prompts"
           >
-            <Button
-              variant="bare"
+            <Button variant="bare"
               type="button"
               data-testid="ai-marking-quick-prompt"
               disabled={quickMarkingDisabled}
               onClick={handleMarkingQuickAction}
-              data-tooltip={tMarking('chatQuickPromptHint')}
+              title={tMarking('chatQuickPromptHint')}
               aria-label={`${tMarking('chatQuickPrompt')} · ${tMarking('chatQuickPromptHint')}`}
               className={cn(
-                'inline-flex h-auto items-center gap-1.5 rounded-md bg-background px-3 py-1.5 text-label font-medium text-foreground/80 transition-all',
+                'h-auto justify-start inline-flex h-auto items-center gap-1.5 rounded-md bg-background px-3 py-1.5 text-label font-medium text-foreground/80 transition-all',
                 SHARED_QUICK_ACTION_BORDER_CLASS,
                 quickMarkingDisabled
-                  ? 'cursor-not-allowed opacity-50'
-                  : 'hover:bg-accent hover:text-foreground',
-                'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
+                  ? 'h-auto justify-start cursor-not-allowed opacity-50'
+                  : 'h-auto justify-start hover:bg-accent hover:text-foreground',
+                'h-auto justify-start focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
               )}
             >
               {quickMarkingBusy ? (
@@ -772,7 +771,7 @@ function MessageInputImpl(props: MessageInputProps) {
                       ? tChat('workspaceContextUpdate')
                       : tChat('workspaceContextQuote')
                   }
-                  data-tooltip={
+                  title={
                     workspaceContext
                       ? tChat('workspaceContextUpdate')
                       : tChat('workspaceContextQuote')
