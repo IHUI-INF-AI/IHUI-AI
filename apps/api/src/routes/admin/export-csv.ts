@@ -21,7 +21,7 @@
 import { padNumber } from '@ihui/shared/utils/pad'
 import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
 import { z } from 'zod'
-import { eq, and, gte, lt, lte, desc, like, sql, type SQL } from 'drizzle-orm'
+import { eq, and, gte, lt, lte, desc, like, or, ilike, sql, type SQL } from 'drizzle-orm'
 import { dbRead } from '../../db/index.js'
 import { orders, llmCallLogs, users, developerApiKeys } from '@ihui/database'
 import { error, emptyToUndefined } from '../../utils/response.js'
@@ -232,6 +232,7 @@ const ordersExportQuerySchema = z.object({
 const relayLogsExportQuerySchema = z.object({
   userId: z.transform(emptyToUndefined).pipe(z.uuid().optional()),
   model: z.transform(emptyToUndefined).pipe(z.string().max(100).optional()),
+  search: z.transform(emptyToUndefined).pipe(z.string().max(200).optional()),
   status: z.transform(emptyToUndefined).pipe(z.enum(['success', 'error', 'partial']).optional()),
   apiKeyId: z.transform(emptyToUndefined).pipe(z.uuid().optional()),
   provider: z.transform(emptyToUndefined).pipe(z.string().max(100).optional()),
@@ -360,6 +361,7 @@ const exportCsvRoutes: FastifyPluginAsync = async (server) => {
     const {
       userId,
       model,
+      search,
       status,
       apiKeyId,
       provider,
@@ -394,7 +396,16 @@ const exportCsvRoutes: FastifyPluginAsync = async (server) => {
     const dayRange = bizDayBounds(startDate, endDate)
     if (dayRange.start) conds.push(gte(llmCallLogs.createdAt, dayRange.start))
     if (dayRange.endExclusive) conds.push(lt(llmCallLogs.createdAt, dayRange.endExclusive))
-    const where = conds.length > 0 ? and(...conds) : undefined
+    // 与列表接口保持同一搜索口径:model / errorMessage 模糊匹配
+    const searchCond = search
+      ? or(ilike(llmCallLogs.model, `%${search}%`), ilike(llmCallLogs.errorMessage, `%${search}%`))
+      : undefined
+    const where =
+      searchCond && conds.length > 0
+        ? and(...conds, searchCond)
+        : conds.length > 0
+          ? and(...conds)
+          : searchCond
 
     try {
       const [countRow] = await dbRead
