@@ -29,6 +29,7 @@ import { authenticate } from '../plugins/auth.js'
 import { success, error } from '../utils/response.js'
 import { config } from '../config/index.js'
 import { buildInviteRegisterPath } from '@ihui/shared'
+import { notInternalUserSql } from '../services/external-business-scope.js'
 
 export const distributionRoutes: FastifyPluginAsync = async (server) => {
   server.addHook('preHandler', async (request, reply) => {
@@ -553,7 +554,7 @@ export const distributionRoutes: FastifyPluginAsync = async (server) => {
         totalCommission: sql<number>`coalesce(sum(${commissionFlows.amount}), 0)`,
       })
       .from(commissionFlows)
-      .where(eq(commissionFlows.status, 1))
+      .where(and(eq(commissionFlows.status, 1), notInternalUserSql(commissionFlows.beneficiaryId)))
       .groupBy(commissionFlows.beneficiaryId)
       .orderBy(sql`sum(${commissionFlows.amount}) desc`)
       .limit(limit)

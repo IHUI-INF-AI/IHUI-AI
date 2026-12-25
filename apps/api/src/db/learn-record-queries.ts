@@ -4,6 +4,7 @@
 
 import { eq, and, desc, sql } from 'drizzle-orm'
 import { db } from './index.js'
+import { notInternalUserSql } from '../services/external-business-scope.js'
 import {
   lessonRecords,
   lessonRecordLogs,
@@ -279,7 +280,7 @@ export async function getRanking(lessonId: string, limit = 50): Promise<RankingR
     })
     .from(lessonRecords)
     .innerJoin(users, eq(lessonRecords.userId, users.id))
-    .where(eq(lessonRecords.lessonId, lessonId))
+    .where(and(eq(lessonRecords.lessonId, lessonId), notInternalUserSql(lessonRecords.userId)))
     .groupBy(lessonRecords.userId, users.nickname, users.avatar)
     .orderBy(
       desc(sql`avg(${lessonRecords.progress})`),
