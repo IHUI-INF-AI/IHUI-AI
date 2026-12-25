@@ -40,7 +40,7 @@ export function NoteScreen() {
       if (refresh) setRefreshing(true)
       else setLoading(true)
       setError('')
-      // 对齐 web 口径:笔记存于 edu_notes 表(web /edu/notes、/student/notes 同源),
+      // 对齐 web 口径:笔记存于 edu_notes 表(web /edu/notes、/learn/me/notes 同源),
       // 不再读 notes 表的 /api/notes(两端数据域不同,原先互不可见)。
       const res = await fetchApi<{ list: NoteItem[] }>('/api/edu/notes')
       if (res.success) {
@@ -136,8 +136,11 @@ export function NoteScreen() {
       onSave={handleSave}
       onDelete={handleDelete}
       onCloseModal={() => setModalVisible(false)}
-     onRetry={() => { void load(); }}
-     colorScheme={resolvedTheme}/>
+      onRetry={() => {
+        void load()
+      }}
+      colorScheme={resolvedTheme}
+    />
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

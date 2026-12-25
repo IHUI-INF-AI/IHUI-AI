@@ -1305,13 +1305,6 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
         icon: CreditCard,
         dynamicLabel: '模型定价',
       },
-      // 2026-12-25 体检整改(9.83):/models/contact 为独立的模型商务与支持联系页，补录公开入口。
-      {
-        href: '/models/contact',
-        labelKey: 'allFeatures',
-        icon: Mail,
-        dynamicLabel: '模型服务联系',
-      },
       { href: '/contact', labelKey: 'allFeatures', icon: Mail, dynamicLabel: '联系我们' },
       // 2026-12-24 体检整改(9.65):关于、常见问题、服务状态与营业执照此前只挂在页脚或商务弹层，补录为可搜索公开页。
       { href: '/about', labelKey: 'allFeatures', icon: BookOpen, dynamicLabel: '关于智汇 AI' },
