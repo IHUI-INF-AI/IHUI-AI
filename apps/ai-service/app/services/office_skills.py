@@ -14273,6 +14273,53 @@ def _pptx_chart_data_labels(chart: Any) -> dict[str, Any]:
     return result
 
 
+def _ppt_cell_borders_info(cell: Any) -> dict[str, dict[str, Any]]:
+    from pptx.oxml.ns import qn
+
+    tc_pr = getattr(cell._tc, "tcPr", None)
+    if tc_pr is None:
+        return {}
+    side_map = {"lnL": "left", "lnR": "right", "lnT": "top", "lnB": "bottom"}
+    borders: dict[str, dict[str, Any]] = {}
+    for tag_name, side in side_map.items():
+        edge = tc_pr.find(qn(f"a:{tag_name}"))
+        if edge is None:
+            continue
+        if edge.find(qn("a:noFill")) is not None:
+            borders[side] = {"style": "none"}
+            continue
+        raw_width = edge.get("w")
+        size_pt = 0.0
+        if raw_width:
+            try:
+                size_pt = round(int(raw_width) / 12700, 2)
+            except (TypeError, ValueError):
+                size_pt = 0.0
+        srgb = edge.find(".//" + qn("a:srgbClr"))
+        color = ""
+        if srgb is not None and srgb.get("val"):
+            color = srgb.get("val").strip().upper()
+        dash_element = edge.find(qn("a:prstDash"))
+        dash_value = _as_text(dash_element.get("val") if dash_element is not None else "solid")
+        compound = _as_text(edge.get("cmpd") or "sng").lower()
+        if compound == "dbl":
+            style = "double"
+        elif dash_value in {"dash", "sysDash", "lgDash"}:
+            style = "dashed"
+        elif dash_value in {"dot", "sysDot"}:
+            style = "dotted"
+        elif "dash" in dash_value.lower() and "dot" in dash_value.lower():
+            style = "dash_dot"
+        else:
+            style = "thick" if size_pt >= 2.0 else "single"
+        info: dict[str, Any] = {"style": style}
+        if size_pt:
+            info["size"] = size_pt
+        info["color"] = color
+        borders[side] = info
+    return borders
+
+
 def _ppt_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
     from pptx import Presentation
     from pptx.enum.shapes import MSO_SHAPE_TYPE
@@ -14383,6 +14430,14 @@ def _ppt_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 item["values"] = [
                     [table.cell(r, c).text for c in range(cols)] for r in range(rows)
                 ]
+                cell_borders_map: dict[str, dict[str, dict[str, Any]]] = {}
+                for r in range(rows):
+                    for c in range(cols):
+                        cell_borders = _ppt_cell_borders_info(table.cell(r, c))
+                        if cell_borders:
+                            cell_borders_map[f"{r},{c}"] = cell_borders
+                if cell_borders_map:
+                    item["cell_borders"] = cell_borders_map
             elif getattr(shape, "has_text_frame", False):
                 item["kind"] = "text"
                 text = _as_text(shape.text_frame.text)
@@ -15610,6 +15665,183 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                         run.font.bold = bold
                     if italic is not None:
                         run.font.italic = italic
+        elif op == "set_table_cell_borders":
+            from pptx.oxml import parse_xml
+            from pptx.oxml.ns import nsdecls, qn
+
+            slide, err = slide_at(raw_op.get("slide"), op_index)
+            if err:
+                return err
+            shape, err = shape_at(slide, raw_op.get("shape"), op_index)
+            if err:
+                return err
+            if not getattr(shape, "has_table", False):
+                return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 目标不是表格", operation=op_index)
+            table = shape.table
+            raw_row = raw_op.get("row")
+            raw_col = raw_op.get("col")
+            if (
+                isinstance(raw_row, bool)
+                or isinstance(raw_col, bool)
+                or not isinstance(raw_row, int)
+                or not isinstance(raw_col, int)
+            ):
+                return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 的 row/col 必须是整数", operation=op_index)
+            row = raw_row
+            col = raw_col
+            if row < 0 or row >= len(table.rows) or col < 0 or col >= len(table.columns):
+                return _error(
+                    tool,
+                    "INDEX_OUT_OF_RANGE",
+                    f"单元格 ({row}, {col}) 超出表格 {len(table.rows)}×{len(table.columns)} 范围",
+                    operation=op_index,
+                )
+            allowed_keys = {"op", "slide", "shape", "row", "col", "borders"}
+            unknown_keys = set(raw_op) - allowed_keys
+            if unknown_keys:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 含未知字段: {sorted(unknown_keys)}",
+                    operation=op_index,
+                )
+            raw_borders = raw_op.get("borders")
+            if not isinstance(raw_borders, dict) or not raw_borders:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 borders 必须是非空对象",
+                    operation=op_index,
+                )
+            side_order = ["top", "left", "bottom", "right"]
+            unknown_sides = set(raw_borders) - set(side_order)
+            if unknown_sides:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 borders 含未知边: {sorted(unknown_sides)}",
+                    operation=op_index,
+                )
+            border_styles = {"single", "double", "dashed", "dotted", "thick", "dash_dot"}
+            parsed_borders: dict[str, dict[str, Any]] = {}
+            for side, raw_spec in raw_borders.items():
+                if isinstance(raw_spec, str):
+                    style_text = raw_spec.strip().lower()
+                    if style_text in {"none", "nil", "off"}:
+                        parsed_borders[side] = {"val": "none"}
+                        continue
+                    if style_text in border_styles:
+                        parsed_borders[side] = {
+                            "val": style_text,
+                            "size": 2.25 if style_text == "thick" else 0.5,
+                            "color": "000000",
+                        }
+                        continue
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 borders.{side} 样式仅支持 {', '.join(sorted(border_styles))} 或 none",
+                        operation=op_index,
+                    )
+                if not isinstance(raw_spec, dict):
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 borders.{side} 必须是对象或 none",
+                        operation=op_index,
+                    )
+                unknown_spec_keys = set(raw_spec) - {"style", "size", "color"}
+                if unknown_spec_keys:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 borders.{side} 含未知字段: {sorted(unknown_spec_keys)}",
+                        operation=op_index,
+                    )
+                style_text = _as_text(raw_spec.get("style") or "single").strip().lower()
+                if style_text in {"none", "nil", "off"}:
+                    parsed_borders[side] = {"val": "none"}
+                    continue
+                if style_text not in border_styles:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 borders.{side}.style 仅支持 {', '.join(sorted(border_styles))} 或 none",
+                        operation=op_index,
+                    )
+                size_pt = 2.25 if style_text == "thick" else 0.5
+                if raw_spec.get("size") is not None:
+                    raw_size = raw_spec.get("size")
+                    if isinstance(raw_size, bool) or not isinstance(raw_size, (int, float)):
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 borders.{side}.size 必须是数字（磅）",
+                            operation=op_index,
+                        )
+                    size_pt = float(raw_size)
+                    if not math.isfinite(size_pt) or size_pt < 0.25 or size_pt > 20:
+                        return _error(
+                            tool,
+                            "INDEX_OUT_OF_RANGE",
+                            f"operations[{op_index}] 的 borders.{side}.size 需在 0.25-20 磅之间",
+                            operation=op_index,
+                        )
+                color_hex = "000000"
+                if raw_spec.get("color") is not None:
+                    color_hex = _as_text(raw_spec.get("color")).strip().lstrip("#").upper()
+                    if not re.fullmatch(r"[0-9A-F]{6}", color_hex):
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 borders.{side}.color 必须是 6 位十六进制颜色",
+                            operation=op_index,
+                        )
+                parsed_borders[side] = {
+                    "val": style_text,
+                    "size": size_pt,
+                    "color": color_hex,
+                }
+            edge_tags = {"top": "lnT", "left": "lnL", "bottom": "lnB", "right": "lnR"}
+            edge_order = ["lnL", "lnR", "lnT", "lnB"]
+            tc_pr = table.cell(row, col)._tc.get_or_add_tcPr()
+            existing_edges: dict[str, Any] = {}
+            for tag_name in edge_order:
+                existing_edge = tc_pr.find(qn(f"a:{tag_name}"))
+                if existing_edge is not None:
+                    existing_edges[tag_name] = existing_edge
+                    tc_pr.remove(existing_edge)
+            dash_map = {
+                "single": "solid",
+                "double": "solid",
+                "dashed": "dash",
+                "dotted": "dot",
+                "thick": "solid",
+                "dash_dot": "dashDot",
+            }
+            for side, spec in parsed_borders.items():
+                tag_name = edge_tags[side]
+                if spec["val"] == "none":
+                    edge_xml = (
+                        f'<a:{tag_name} {nsdecls("a")} w="0" cap="flat" cmpd="sng" algn="ctr">'
+                        f'<a:noFill/></a:{tag_name}>'
+                    )
+                else:
+                    width_emu = max(1, int(round(spec["size"] * 12700)))
+                    compound = "dbl" if spec["val"] == "double" else "sng"
+                    dash_value = dash_map[spec["val"]]
+                    edge_xml = (
+                        f'<a:{tag_name} {nsdecls("a")} w="{width_emu}" cap="flat" '
+                        f'cmpd="{compound}" algn="ctr">'
+                        f'<a:solidFill><a:srgbClr val="{spec["color"]}"/></a:solidFill>'
+                        f'<a:prstDash val="{dash_value}"/></a:{tag_name}>'
+                    )
+                existing_edges[tag_name] = parse_xml(edge_xml)
+            ordered_edges = [
+                existing_edges[tag_name] for tag_name in edge_order if tag_name in existing_edges
+            ]
+            for insert_index, edge_element in enumerate(ordered_edges):
+                tc_pr.insert(insert_index, edge_element)
         elif op == "set_table_cell_margins":
             from pptx.util import Inches
 
@@ -18589,7 +18821,7 @@ def _ppt_read_tool() -> MCPTool:
         name=PPT_READ_TOOL,
         description=(
             "读取已有 PowerPoint(.pptx)。返回每页 slide 索引、各 shape 的索引/名称/类型/位置宽高（left/top/width/height，英寸）/旋转角度 rotation/文字或表格内容，形状点击超链接返回 hyperlink、文字内超链接返回 text_hyperlinks（text 与 url 列表）、图片形状返回裁剪 crop（四边百分比）与 image_width_px/image_height_px/image_format，"
-            "以及备注 notes 与隐藏标记 hidden，图表系列返回 name/values/color/point_colors（point_colors 为显式单点配色列表，未设置时为空），数值轴刻度和网格线返回 value_axis（min/max/major_unit/gridlines），数字格式返回 axis_number_format 与 data_labels_number_format；并返回幻灯片尺寸 slide_width_in/slide_height_in（英寸）与预设 slide_size_preset（16:9/4:3/custom）。改已有 PPT 前先用它看清 slide 与 shape，再调 ppt_edit。只读，不需要审批。"
+            "以及备注 notes 与隐藏标记 hidden，表格单元格显式边框返回 cell_borders（按“行,列”映射四边样式/磅值/颜色），图表系列返回 name/values/color/point_colors（point_colors 为显式单点配色列表，未设置时为空），数值轴刻度和网格线返回 value_axis（min/max/major_unit/gridlines），数字格式返回 axis_number_format 与 data_labels_number_format；并返回幻灯片尺寸 slide_width_in/slide_height_in（英寸）与预设 slide_size_preset（16:9/4:3/custom）。改已有 PPT 前先用它看清 slide 与 shape，再调 ppt_edit。只读，不需要审批。"
         ),
         input_schema={
             "type": "object",
@@ -18610,7 +18842,7 @@ def _ppt_edit_tool() -> MCPTool:
             "原地编辑已有 PowerPoint(.pptx)：先用 ppt_read 看清 slide/shape 索引，再用 operations 批次修改。"
             "支持 set_shape_text（文本框按换行分段，保留首段字体与原项目符号）、set_shape_rich_text（设置文本框富文本：paragraphs 段落数组，每段含 runs 运行数组及可选 align/level；每个 run 可设 text 与 bold/italic/underline/color/font_size/font_name，实现同一段落内局部强调）、"
             "set_shape_style（文本框/形状设填充色、填充透明度 fill_transparency 0-100、边框色/粗细/透明度 line_transparency 0-100、边框虚线样式 line_dash 支持 solid/dash/dot/square_dot/round_dot/dash_dot/dash_dot_dot/long_dash/long_dash_dot、阴影开关 shadow、字体色/字号/加粗/斜体、水平与垂直对齐、段落行距 line_spacing 0.5-5、段前/段后间距 space_before/space_after 0-200 磅、项目符号 bullet 布尔值或单个字符与符号颜色 bullet_color，颜色填 none 清除）、"
-            "set_table_cell、set_table_cell_style（表格单元格填充色或 none、字体色/字号/加粗/斜体、水平与垂直对齐）、set_table_cell_margins（单元格内边距 margins：left/right/top/bottom 英寸 0-3）、merge_table_cells（合并连续单元格：row/col 起点、row_span/col_span 行数与列数）、set_table_row_height、set_table_column_width、"
+            "set_table_cell、set_table_cell_style（表格单元格填充色或 none、字体色/字号/加粗/斜体、水平与垂直对齐）、set_table_cell_borders（设置表格单元格四边边框 borders，按 top/left/bottom/right 指定样式 single/double/dashed/dotted/thick/dash_dot 或 none，size 磅 0.25-20，color 六位十六进制）、set_table_cell_margins（单元格内边距 margins：left/right/top/bottom 英寸 0-3）、merge_table_cells（合并连续单元格：row/col 起点、row_span/col_span 行数与列数）、set_table_row_height、set_table_column_width、"
             "add_table_row（在指定位置插入或末尾追加行，可设行高与各行初值）、delete_table_row、add_table_column（插入列，可设列宽与各行初值）、delete_table_column、set_notes、"
             "set_slide_background（设置指定页纯色背景 color，填 none 清除）、set_slide_transition（设置或清除切换动画：effect 支持 none/fade/push/wipe/cover，speed 支持 slow/med/fast，push/wipe/cover 可设 direction left/right/up/down）、"
             "add_textbox（在指定页新增文本框，可设位置/宽高/字号/加粗/颜色/对齐）、"
@@ -18643,6 +18875,7 @@ def _ppt_edit_tool() -> MCPTool:
                         "{op:'set_shape_style',slide:1,shape:4,fill:'1F4E79',line_color:'FFFFFF',line_width:1.5,font_color:'FFFFFF',font_size:24,bold:true,align:'center',vertical_align:'middle'},"
                         "{op:'set_table_cell',slide:1,shape:6,row:1,col:2,text:'新值'},"
                         "{op:'set_table_cell_style',slide:1,shape:6,row:0,col:1,fill:'1F2937',font_color:'FFFFFF',bold:true,font_size:14,align:'center',vertical_align:'middle'},"
+                        "{op:'set_table_cell_borders',slide:1,shape:6,row:0,col:1,borders:{top:{style:'single',size:1.5,color:'1F4E79'},bottom:'none',left:'dotted'}},"
                         "{op:'set_table_cell_margins',slide:1,shape:6,row:0,col:1,margins:{left:0.12,right:0.12,top:0.06,bottom:0.06}},"
                         "{op:'merge_table_cells',slide:1,shape:6,row:0,col:0,row_span:1,col_span:2},"
                         "{op:'set_table_row_height',slide:1,shape:6,row:1,height:0.5},"
