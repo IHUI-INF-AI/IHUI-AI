@@ -98,6 +98,8 @@ _SCREEN_FRAME_VISION_TASK = (
     "说清当前屏幕最主要发生了什么变化或当前正在显示什么;只描述看得见的内容,"
     "不要猜屏幕外的信息,不要分点,不要用 Markdown。"
 )
+# 最新帧视觉分析失败/空摘要时,静态屏不会再来变化帧;按这两个间隔自动重试两次后停止
+LIVE_SCREEN_RETRY_DELAYS_S: tuple[float, ...] = (3.0, 10.0)
 _READ_WINDOW_TIMEOUT_S = 2.6
 _CONTROL_STATUS_TIMEOUT_S = 1.2
 _CONTROL_STOP_TIMEOUT_S = 3.0
@@ -974,7 +976,10 @@ class LiveScreenFrameContext:
         self._latest_images: dict[int, str] = {}
         self._summaries: dict[int, str] = {}
         self._generations: dict[int, int] = {}
+        self._failures: dict[int, int] = {}
+        self._retry_at: dict[int, float] = {}
         self._pending: set[int] = set()
+        self._wake = asyncio.Event()
         self._last_display: int | None = None
         self._display_limit = LIVE_SCREEN_MAX_DISPLAYS
         self._task: asyncio.Task[Any] | None = None
@@ -1011,10 +1016,17 @@ class LiveScreenFrameContext:
     def _apply_display_limit(self, limit: int) -> None:
         """按桌面壳回执的当前显示器总数裁掉已拔掉/已移出布局的旧屏摘要与待分析帧。"""
         if limit < self._display_limit:
-            for bucket in (self._latest_images, self._summaries, self._generations):
+            for bucket in (
+                self._latest_images,
+                self._summaries,
+                self._generations,
+                self._failures,
+                self._retry_at,
+            ):
                 for stale in [index for index in bucket if index >= limit]:
                     bucket.pop(stale, None)
             self._pending = {index for index in self._pending if index < limit}
+            self._wake.set()
         self._display_limit = limit
 
     async def submit(
@@ -1031,21 +1043,41 @@ class LiveScreenFrameContext:
             return True
         self._latest_images[index] = str(image)
         self._generations[index] = self._generations.get(index, 0) + 1
+        # 新帧是全新的画面证据:重置该屏失败计数与待重试时间,按首轮重新分析。
+        self._failures.pop(index, None)
+        self._retry_at.pop(index, None)
         self._pending.add(index)
+        self._wake.set()
         self._accepted += 1
         if self._task is None or self._task.done():
             self._task = asyncio.create_task(self._analyze())
         return True
 
-    def _next_pending_display(self) -> int | None:
-        if not self._pending:
+    def _next_pending_display(self, now: float) -> int | None:
+        ready = set(self._pending)
+        ready.update(
+            index for index, ready_at in self._retry_at.items() if ready_at <= now
+        )
+        if not ready:
             return None
-        ordered = sorted(self._pending)
+        ordered = sorted(ready)
         if self._last_display is not None:
             for index in ordered:
                 if index > self._last_display:
                     return index
         return ordered[0]
+
+    async def _wait_for_retry_or_new_frame(self) -> None:
+        if not self._retry_at:
+            return
+        wait_s = min(self._retry_at.values()) - time.monotonic()
+        if wait_s > 0:
+            self._wake.clear()
+            try:
+                await asyncio.wait_for(self._wake.wait(), timeout=wait_s)
+            except asyncio.TimeoutError:
+                pass
+        # 新帧提交会唤醒等待;到期或提前唤醒后回到主循环重新取可分析屏。
 
     async def _analyze(self) -> None:
         from . import mcp_server
@@ -1055,10 +1087,14 @@ class LiveScreenFrameContext:
         if not callable(vision_tool):
             return
         while not self._closed:
-            index = self._next_pending_display()
+            index = self._next_pending_display(time.monotonic())
             if index is None:
-                return
+                await self._wait_for_retry_or_new_frame()
+                if not self._pending and not self._retry_at:
+                    return
+                continue
             self._pending.discard(index)
+            self._retry_at.pop(index, None)
             if index >= self._display_limit:
                 continue
             current = self._latest_images.get(index, "")
@@ -1084,16 +1120,25 @@ class LiveScreenFrameContext:
                 # 看图期间这块屏又来了更新一帧:旧帧结果直接丢弃,下一轮 _pending 会分析最新帧。
                 continue
             self._last_display = index
+            summary = ""
             if isinstance(vision, dict) and vision.get("ok"):
                 summary = _clip(
                     vision.get("analysis"), _SCREEN_FRAME_SUMMARY_MAX_CHARS
                 ).rstrip("。！？!?；;，, ")
-                if summary:
-                    self._summaries[index] = summary
-                    self._analyzed += 1
-            else:
-                # 最新一帧没看清:清掉这块屏上一帧的旧摘要,避免下一轮把旧画面当当前画面。
-                self._summaries.pop(index, None)
+            if summary:
+                self._summaries[index] = summary
+                self._analyzed += 1
+                self._failures.pop(index, None)
+                self._retry_at.pop(index, None)
+                continue
+            # 最新一帧没看清/返回空摘要:清掉这块屏的旧摘要,避免下一轮把旧画面当当前画面。
+            self._summaries.pop(index, None)
+            attempts = self._failures.get(index, 0) + 1
+            self._failures[index] = attempts
+            if attempts <= len(LIVE_SCREEN_RETRY_DELAYS_S):
+                # 静态屏不会再来变化帧:保留这张最新图,按退避间隔自动重试,避免一次抖动永久失明。
+                delay = max(0.0, float(LIVE_SCREEN_RETRY_DELAYS_S[attempts - 1]))
+                self._retry_at[index] = time.monotonic() + delay
 
     def summary(self) -> str:
         if not self._summaries:
@@ -1123,6 +1168,8 @@ class LiveScreenFrameContext:
         self._latest_images.clear()
         self._summaries.clear()
         self._generations.clear()
+        self._failures.clear()
+        self._retry_at.clear()
         self._pending.clear()
         self._last_display = None
         self._display_limit = LIVE_SCREEN_MAX_DISPLAYS
