@@ -2652,6 +2652,135 @@ async def test_word_edit_table_column_and_cell_style(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_word_edit_table_cell_borders(office_dir: Path):
+    from docx import Document
+    from docx.oxml.ns import qn
+
+    path = office_dir / "table-borders.docx"
+    created = await office._word_create(
+        {
+            "path": str(path),
+            "blocks": [
+                {"type": "paragraph", "text": "边框测试"},
+                {"type": "table", "headers": ["项目", "金额"], "rows": [["课程", "100"], ["资料", "50"]]},
+            ],
+        }
+    )
+    assert created["ok"] is True, created
+
+    result = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_table_cell_style", "table": 0, "row": 0, "col": 0, "fill": "EEF4FA"},
+                {
+                    "op": "set_table_cell_borders",
+                    "table": 0,
+                    "row": 0,
+                    "col": 0,
+                    "borders": {
+                        "top": {"style": "single", "size": 1.5, "color": "1F4E79"},
+                        "bottom": "none",
+                        "right": {"style": "double", "size": 0.75, "color": "C00000"},
+                    },
+                },
+            ],
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["applied"] == 2
+
+    doc = Document(str(path))
+    cell = doc.tables[0].cell(0, 0)
+    tc_pr = cell._tc.tcPr
+    child_names = [child.tag.split("}")[-1] for child in tc_pr]
+    assert child_names.index("tcBorders") < child_names.index("shd")
+    borders = tc_pr.find(qn("w:tcBorders"))
+    assert [child.tag.split("}")[-1] for child in borders] == ["top", "bottom", "right"]
+    top = borders.find(qn("w:top"))
+    assert top.get(qn("w:val")) == "single"
+    assert top.get(qn("w:sz")) == "12"
+    assert top.get(qn("w:color")) == "1F4E79"
+    bottom = borders.find(qn("w:bottom"))
+    assert bottom.get(qn("w:val")) == "nil"
+    assert bottom.get(qn("w:sz")) is None
+    right = borders.find(qn("w:right"))
+    assert right.get(qn("w:val")) == "double"
+    assert right.get(qn("w:sz")) == "6"
+    assert right.get(qn("w:color")) == "C00000"
+    assert borders.find(qn("w:left")) is None
+
+    updated = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_table_cell_borders",
+                    "table": 0,
+                    "row": 0,
+                    "col": 0,
+                    "borders": {"top": "none", "left": "dashed"},
+                }
+            ],
+        }
+    )
+    assert updated["ok"] is True, updated
+    doc = Document(str(path))
+    borders = doc.tables[0].cell(0, 0)._tc.tcPr.find(qn("w:tcBorders"))
+    assert [child.tag.split("}")[-1] for child in borders] == ["top", "left", "bottom", "right"]
+    assert borders.find(qn("w:top")).get(qn("w:val")) == "nil"
+    left = borders.find(qn("w:left"))
+    assert left.get(qn("w:val")) == "dashed"
+    assert left.get(qn("w:sz")) == "4"
+    assert left.get(qn("w:color")) == "000000"
+    assert borders.find(qn("w:bottom")).get(qn("w:val")) == "nil"
+    assert borders.find(qn("w:right")).get(qn("w:val")) == "double"
+
+    before = path.read_bytes()
+    failed = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_table_cell_borders",
+                    "table": 0,
+                    "row": 1,
+                    "col": 1,
+                    "borders": {"top": {"style": "thick", "size": 2, "color": "333333"}},
+                },
+                {"op": "set_table_cell_borders", "table": 0, "row": 99, "col": 0, "borders": {"top": "none"}},
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INDEX_OUT_OF_RANGE"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        ({"op": "set_table_cell_borders", "table": 0, "row": True, "col": 0, "borders": {"top": "none"}}, "INVALID_INPUT"),
+        ({"op": "set_table_cell_borders", "table": 0, "row": 99, "col": 0, "borders": {"top": "none"}}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_table_cell_borders", "table": 0, "row": 0, "col": 99, "borders": {"top": "none"}}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_table_cell_borders", "table": 0, "row": 0, "col": 0}, "INVALID_INPUT"),
+        ({"op": "set_table_cell_borders", "table": 0, "row": 0, "col": 0, "borders": {}}, "INVALID_INPUT"),
+        ({"op": "set_table_cell_borders", "table": 0, "row": 0, "col": 0, "borders": []}, "INVALID_INPUT"),
+        ({"op": "set_table_cell_borders", "table": 0, "row": 0, "col": 0, "borders": {"middle": "single"}}, "INVALID_INPUT"),
+        ({"op": "set_table_cell_borders", "table": 0, "row": 0, "col": 0, "borders": {"top": "wavy"}}, "INVALID_INPUT"),
+        ({"op": "set_table_cell_borders", "table": 0, "row": 0, "col": 0, "borders": {"top": 123}}, "INVALID_INPUT"),
+        ({"op": "set_table_cell_borders", "table": 0, "row": 0, "col": 0, "borders": {"top": {"width": 1}}}, "INVALID_INPUT"),
+        ({"op": "set_table_cell_borders", "table": 0, "row": 0, "col": 0, "borders": {"top": {"style": "wave"}}}, "INVALID_INPUT"),
+        ({"op": "set_table_cell_borders", "table": 0, "row": 0, "col": 0, "borders": {"top": {"size": 0.1}}}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_table_cell_borders", "table": 0, "row": 0, "col": 0, "borders": {"top": {"size": 7}}}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_table_cell_borders", "table": 0, "row": 0, "col": 0, "borders": {"top": {"size": "x"}}}, "INVALID_INPUT"),
+        ({"op": "set_table_cell_borders", "table": 0, "row": 0, "col": 0, "borders": {"top": {"size": True}}}, "INVALID_INPUT"),
+        ({"op": "set_table_cell_borders", "table": 0, "row": 0, "col": 0, "borders": {"top": {"color": "red"}}}, "INVALID_INPUT"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._word_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
 async def test_word_edit_paragraph_format(office_dir: Path):
     from docx import Document
     from docx.shared import Pt
