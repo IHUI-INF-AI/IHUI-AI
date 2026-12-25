@@ -9,7 +9,7 @@ import { useTranslations } from 'next-intl'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Loader2, RefreshCw, Route } from 'lucide-react'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Button, Card, CardContent, Textarea } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { apiFailureToError, toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
 
@@ -99,7 +99,8 @@ const GROUPS_KEY = ['admin', 'relay', 'routing-groups-view'] as const
 
 export function RelayInsightsPanel() {
   const t = useTranslations('admin.relayInsights')
-  const fmtValue = (v: unknown) => (typeof v === 'boolean' ? (v ? t('on') : t('off')) : String(v ?? '—'))
+  const fmtValue = (v: unknown) =>
+    typeof v === 'boolean' ? (v ? t('on') : t('off')) : String(v ?? '—')
   const [sample, setSample] = React.useState('')
   const [plan, setPlan] = React.useState<PlanPreview | null>(null)
   const [planBusy, setPlanBusy] = React.useState('')
@@ -164,9 +165,7 @@ export function RelayInsightsPanel() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-body font-medium">{t('title')}</h2>
-          <p className="text-label text-muted-foreground">
-            {t('desc')}
-          </p>
+          <p className="text-label text-muted-foreground">{t('desc')}</p>
         </div>
         <Button size="sm" variant="outline" onClick={refreshAll} disabled={refreshing}>
           <RefreshCw className={refreshing ? 'h-4 w-4 animate-spin' : 'h-4 w-4'} aria-hidden />
@@ -201,10 +200,19 @@ export function RelayInsightsPanel() {
                     <div key={a.providerCode} className="rounded-md bg-muted/40 p-2">
                       <div className="font-medium">{a.providerCode}</div>
                       <div className="text-muted-foreground">
-                        {t('accountSummary', { total: a.accounts.total, enabled: a.accounts.enabled, schedulable: a.accounts.schedulable })}
+                        {t('accountSummary', {
+                          total: a.accounts.total,
+                          enabled: a.accounts.enabled,
+                          schedulable: a.accounts.schedulable,
+                        })}
                       </div>
                       <div className="text-muted-foreground">
-                        {t('creditSummary', { known: a.credit.known, unknown: a.credit.unknown, total: a.credit.remainingTotal ?? '—', min: a.credit.minRemaining ?? '—' })}
+                        {t('creditSummary', {
+                          known: a.credit.known,
+                          unknown: a.credit.unknown,
+                          total: a.credit.remainingTotal ?? '—',
+                          min: a.credit.minRemaining ?? '—',
+                        })}
                       </div>
                       <div
                         className={
@@ -221,7 +229,12 @@ export function RelayInsightsPanel() {
               </div>
               <div className="rounded-md bg-muted/40 p-2">
                 <span className="font-medium">{t('keyPoolLabel')}</span>
-                {t('keyPoolSummary', { known: quota?.keyPool.balance.known ?? 0, unlimited: quota?.keyPool.balance.unlimited ?? 0, total: quota?.keyPool.balance.totalCents ?? '—', providers: quota?.keyPool.providers.length ?? 0 })}
+                {t('keyPoolSummary', {
+                  known: quota?.keyPool.balance.known ?? 0,
+                  unlimited: quota?.keyPool.balance.unlimited ?? 0,
+                  total: quota?.keyPool.balance.totalCents ?? '—',
+                  providers: quota?.keyPool.providers.length ?? 0,
+                })}
               </div>
             </div>
           )}
@@ -231,7 +244,7 @@ export function RelayInsightsPanel() {
       <Card>
         <CardContent className="min-[640px]:p-3 space-y-2 p-3">
           <div className="text-body font-medium">{t('routeTitle')}</div>
-          <textarea
+          <Textarea
             value={sample}
             onChange={(e) => setSample(e.target.value)}
             rows={2}
@@ -270,7 +283,11 @@ export function RelayInsightsPanel() {
                     </Button>
                   </div>
                   <div className="text-muted-foreground">
-                    {t('groupMeta', { slug: g.slug, strategy: g.strategy, count: g.members?.length ?? 0 })}
+                    {t('groupMeta', {
+                      slug: g.slug,
+                      strategy: g.strategy,
+                      count: g.members?.length ?? 0,
+                    })}
                   </div>
                   {g.remark ? <div className="text-muted-foreground">{g.remark}</div> : null}
                 </div>
@@ -283,7 +300,11 @@ export function RelayInsightsPanel() {
               <div className="font-medium">
                 {plan.slug} · {plan.strategy}
                 {plan.intent
-                  ? t('intent', { tier: plan.intent.tier, score: plan.intent.score, source: plan.intent.source ?? t('rules') }) + (plan.intent.model ? ` / ${plan.intent.model}` : '')
+                  ? t('intent', {
+                      tier: plan.intent.tier,
+                      score: plan.intent.score,
+                      source: plan.intent.source ?? t('rules'),
+                    }) + (plan.intent.model ? ` / ${plan.intent.model}` : '')
                   : ''}
               </div>
               {plan.intent?.signals?.length ? (
@@ -292,12 +313,18 @@ export function RelayInsightsPanel() {
                 </div>
               ) : null}
               <div>
-                {t('attemptOrder', { list: plan.ordered.length
-                  ? plan.ordered.map((m, i) => `${i + 1}. ${m.model}`).join(' → ')
-                  : t('noSchedulable') })}
+                {t('attemptOrder', {
+                  list: plan.ordered.length
+                    ? plan.ordered.map((m, i) => `${i + 1}. ${m.model}`).join(' → ')
+                    : t('noSchedulable'),
+                })}
               </div>
               <div className="text-muted-foreground">
-                {t('memberScores', { list: plan.members.map((m) => `${m.model}=${m.score ?? '—'}`).join(t('scoreSep')) || '—' })}
+                {t('memberScores', {
+                  list:
+                    plan.members.map((m) => `${m.model}=${m.score ?? '—'}`).join(t('scoreSep')) ||
+                    '—',
+                })}
               </div>
             </div>
           ) : null}
@@ -317,7 +344,9 @@ export function RelayInsightsPanel() {
                 </span>
                 <span className="text-label text-muted-foreground">
                   {t('deviated', { count: pool.deviatedKnobs })}
-                  {pool.invalidEnvKnobs > 0 ? t('invalidFallback', { count: pool.invalidEnvKnobs }) : ''}
+                  {pool.invalidEnvKnobs > 0
+                    ? t('invalidFallback', { count: pool.invalidEnvKnobs })
+                    : ''}
                 </span>
               </>
             ) : null}
@@ -328,7 +357,10 @@ export function RelayInsightsPanel() {
             <>
               {!pool.registryComplete ? (
                 <p className="text-label text-amber-600 dark:text-amber-400">
-                  {t('registryIncomplete', { missing: pool.missingKnobs.join(t('listSep')) || t('none'), orphans: pool.orphanKnobs.join(t('listSep')) || t('none') })}
+                  {t('registryIncomplete', {
+                    missing: pool.missingKnobs.join(t('listSep')) || t('none'),
+                    orphans: pool.orphanKnobs.join(t('listSep')) || t('none'),
+                  })}
                 </p>
               ) : null}
               <div className="grid gap-2 text-label md:grid-cols-2 xl:grid-cols-3">
@@ -347,7 +379,10 @@ export function RelayInsightsPanel() {
                       ) : null}
                     </div>
                     <div>
-                      {t('effectiveDefault', { effective: fmtValue(k.effective), def: fmtValue(k.defaultValue) })}
+                      {t('effectiveDefault', {
+                        effective: fmtValue(k.effective),
+                        def: fmtValue(k.defaultValue),
+                      })}
                     </div>
                     <div className="text-muted-foreground">{k.description}</div>
                   </div>

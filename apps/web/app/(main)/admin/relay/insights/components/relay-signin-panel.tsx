@@ -9,7 +9,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Loader2, LogIn } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
-import { Button } from '@ihui/ui-react'
+import { Button, NativeSelect } from '@ihui/ui-react'
 import {
   RELAY_WEB_LOGIN,
   RELAY_WEB_LOGIN_PROVIDERS,
@@ -133,7 +133,10 @@ export function RelaySignInPanel() {
               )
               setSession(out.session)
               toast.success(
-                t('writtenPoolUpdated', { imported: out.session.result?.imported ?? imported.imported, updated: out.session.result?.updated ?? 0 }),
+                t('writtenPoolUpdated', {
+                  imported: out.session.result?.imported ?? imported.imported,
+                  updated: out.session.result?.updated ?? 0,
+                }),
               )
             } catch {
               setSession((prev) => (prev ? { ...prev, status: 'succeeded' } : prev))
@@ -177,16 +180,14 @@ export function RelaySignInPanel() {
             {t('platformOnly')}
           </span>
         </h3>
-        <p className="text-label text-muted-foreground">
-          {t('desc')}
-        </p>
+        <p className="text-label text-muted-foreground">{t('desc')}</p>
       </div>
       <div className="flex flex-wrap items-end gap-2">
         <div className="space-y-1">
           <label htmlFor="magpie-signin-provider" className="text-label">
             {t('providerLabel')}
           </label>
-          <select
+          <NativeSelect
             id="magpie-signin-provider"
             className="h-9 rounded-md border border-line-container bg-background px-2 text-body"
             value={provider}
@@ -202,7 +203,7 @@ export function RelaySignInPanel() {
                 {signInBrowserCapabilityOf(p) ? t('capAvailable') : t('capUnsupported')}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </div>
         <Button
           size="sm"
@@ -236,16 +237,23 @@ export function RelaySignInPanel() {
             {session.agent} · {t(SIGNIN_STATUS_KEY[session.status])}
           </p>
           <p className="text-muted-foreground">
-            {t('sessionMeta', { id: session.id, time: new Date(session.expiresAt).toLocaleTimeString() })}
+            {t('sessionMeta', {
+              id: session.id,
+              time: new Date(session.expiresAt).toLocaleTimeString(),
+            })}
           </p>
           {session.status === 'pending' ? (
-            <p className="text-muted-foreground">
-              {t('pendingHint')}
-            </p>
+            <p className="text-muted-foreground">{t('pendingHint')}</p>
           ) : null}
           {session.result ? (
             <p>
-              {t('resultSummary', { total: session.result.total, imported: session.result.imported, updated: session.result.updated, skipped: session.result.skipped, failed: session.result.failed })}
+              {t('resultSummary', {
+                total: session.result.total,
+                imported: session.result.imported,
+                updated: session.result.updated,
+                skipped: session.result.skipped,
+                failed: session.result.failed,
+              })}
             </p>
           ) : null}
           {session.error ? <p className="text-destructive">{session.error}</p> : null}

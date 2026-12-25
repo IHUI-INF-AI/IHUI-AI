@@ -170,8 +170,8 @@ export interface ModelListProps {
   models?: ModelListItem[]
   /** 当前类型(与小程序端同名同义):数字按 type 过滤,字符串按 category 过滤 */
   currentType?: string | number
-  /** 外观变体(与小程序端同名同义):'list' 普通 / 'popup' 弹出分类(card 底色) */
-  variant?: 'list' | 'popup'
+  /** 外观变体(与小程序端同名同义):'list' 普通 / 'popup' 弹出分类(card 底色) / 'picker' 选择器行样式 */
+  variant?: 'list' | 'popup' | 'picker'
   selectionMode?: ModelListSelectionMode
   selectedIds?: string[]
   /** 单选便利入参(与小程序端同名同义):未给 selectedIds 时作为唯一选中项 */
@@ -199,10 +199,6 @@ export interface ModelListProps {
    * 列表必须先有确定高度才会渲染并上报内容尺寸,调用方据此把 height 收回到内容高。
    */
   onContentSizeChange?: (width: number, height: number) => void
-  /** 列表顶部固定内容(自动/管理模型入口等,随列表滚动) */
-  header?: React.ReactElement | null
-  /** 选择器形态：按 Web ModelSelector 行样式渲染（品牌图标、当前徽章、详情折叠、无复选框） */
-  pickerStyle?: boolean
 }
 
 function resolveTitle(group: ModelListGroup, t: (k: string) => string): string {
@@ -348,11 +344,7 @@ function PickerRow({
 }): React.ReactElement {
   const { t } = useI18n()
   const [detailsOpen, setDetailsOpen] = useState(false)
-  const mediaPriceText = formatMediaUnitPrice(
-    item.perUnitPrice,
-    item.billingMode,
-    item.videoUnit,
-  )
+  const mediaPriceText = formatMediaUnitPrice(item.perUnitPrice, item.billingMode, item.videoUnit)
   const mediaBasePriceText = formatMediaUnitPrice(
     item.basePerUnitPrice,
     item.billingMode,
@@ -381,7 +373,8 @@ function PickerRow({
   const verified = item.capsVerified as (ModelCapabilities & { stream?: boolean }) | undefined
   if (verified?.stream === true) caps.push(t('chat.capStream'))
   if (verified?.tools === true) caps.push(t('chat.capTools'))
-  const contextLength = normalizeContextLength(item.contextLength) ?? getModelContextCapacity(item.id)
+  const contextLength =
+    normalizeContextLength(item.contextLength) ?? getModelContextCapacity(item.id)
   if (contextLength && contextLength > 0) {
     caps.push(`${t('chat.capContext')} ${formatContextWindow(contextLength)}`)
   }
@@ -429,133 +422,135 @@ function PickerRow({
       ) : null}
       <View style={[styles.pickerRowWrap, selected ? styles.pickerRowSelected : null]}>
         <View style={styles.pickerRow}>
-        <Tappable
-          style={styles.pickerMain}
-          onPress={onPress}
-          accessibilityRole="button"
-          accessibilityState={{ selected }}
-          accessibilityLabel={item.name}
-        >
-          {item.vendor ? (
-            <BrandIcon
-              vendor={item.vendor}
-              size={ICON_SIZES['2xl']}
-              color={tokens.text.secondary}
-            />
-          ) : typeof item.icon === 'string' ? (
-            <Text style={styles.iconEmoji}>{item.icon}</Text>
-          ) : (
-            <item.icon size={ICON_SIZES['2xl']} color={tokens.text.secondary} />
-          )}
-          <View style={styles.pickerNameWrap}>
-            <Text style={styles.pickerName} numberOfLines={2}>
-              {item.name}
-            </Text>
-            {selected ? (
-              <View style={styles.currentBadge}>
-                <Text style={styles.currentBadgeText}>{t('chat.modelSelected')}</Text>
+          <Tappable
+            style={styles.pickerMain}
+            onPress={onPress}
+            accessibilityRole="button"
+            accessibilityState={{ selected }}
+            accessibilityLabel={item.name}
+          >
+            {item.vendor ? (
+              <BrandIcon
+                vendor={item.vendor}
+                size={ICON_SIZES['2xl']}
+                color={tokens.text.secondary}
+              />
+            ) : typeof item.icon === 'string' ? (
+              <Text style={styles.iconEmoji}>{item.icon}</Text>
+            ) : (
+              <item.icon size={ICON_SIZES['2xl']} color={tokens.text.secondary} />
+            )}
+            <View style={styles.pickerNameWrap}>
+              <Text style={styles.pickerName} numberOfLines={2}>
+                {item.name}
+              </Text>
+              {selected ? (
+                <View style={styles.currentBadge}>
+                  <Text style={styles.currentBadgeText}>{t('chat.modelSelected')}</Text>
+                </View>
+              ) : null}
+            </View>
+            {item.isOfficial && !item.subsidy ? (
+              <View style={[styles.tagBadge, selected ? styles.tagBadgeSelected : null]}>
+                <Text style={styles.tagBadgeText}>{t('chat.modelTagOfficial')}</Text>
               </View>
             ) : null}
-          </View>
-          {item.isOfficial && !item.subsidy ? (
-            <View style={[styles.tagBadge, selected ? styles.tagBadgeSelected : null]}>
-              <Text style={styles.tagBadgeText}>{t('chat.modelTagOfficial')}</Text>
-            </View>
-          ) : null}
-          {item.subsidy ? (
-            <View style={styles.subsidyBadge}>
-              <Text style={styles.subsidyBadgeText}>{t('chat.modelTagSubsidy')}</Text>
-            </View>
-          ) : null}
-          {item.locked ? (
-            <Lock
-              size={ICON_SIZES.md}
-              color={tokens.text.secondary}
-              accessibilityLabel={t('chat.modelLockedHint')}
-            />
-          ) : null}
-          {mediaPriceText ? (
-            <View style={styles.pickerPriceGroup}>
-              {hasMediaPromo && mediaBasePriceText ? (
-                <Text style={styles.pickerPriceBase}>{mediaBasePriceText}</Text>
-              ) : null}
-              <Text
-                style={[
-                  styles.pickerPrice,
-                  hasMediaPromo ? styles.pickerPricePromo : null,
-                ]}
-              >
-                {mediaPriceText}
-              </Text>
-            </View>
-          ) : priceText !== null ? (
-            <View style={styles.pickerPriceGroup}>
-              {basePriceText !== null ? (
-                <Text style={styles.pickerPriceBase}>{basePriceText}</Text>
-              ) : null}
-              <Text
-                style={[
-                  styles.pickerPrice,
-                  item.pointsMultiplier === 0
-                    ? styles.pickerPriceFree
-                    : basePriceText !== null
-                      ? styles.pickerPricePromo
-                      : null,
-                ]}
-              >
-                {priceText}
-              </Text>
-            </View>
-          ) : null}
-        </Tappable>
-        <Button
-          variant={detailsOpen ? 'secondary' : 'icon-muted'}
-          size="icon-sm"
-          style={styles.detailBtn}
-          onPress={() => setDetailsOpen((v) => !v)}
-          accessibilityRole="button"
-          accessibilityLabel={detailsOpen ? t('chat.modelDetailHide') : t('chat.modelDetailShow')}
-          accessibilityState={{ expanded: detailsOpen }}
-        >
-          {detailsOpen ? (
-            <ChevronUp size={ICON_SIZES.md} color={tokens.text.secondary} />
-          ) : (
-            <ChevronDown size={ICON_SIZES.md} color={tokens.text.secondary} />
-          )}
-        </Button>
-      </View>
-      {detailsOpen ? (
-        <View style={styles.detailPanel}>
-          {caps.length === 0 && !priceMeta ? (
-            <EmptyState bare title={t('chat.modelDetailEmpty')} colorScheme={currentRnTheme()} barePadding="sm" />
-          ) : (
-            <View style={styles.detailCapsRow}>
-              {caps.map((cap) => (
-                <View key={cap} style={styles.detailCapBadge}>
-                  <Text style={styles.detailCapText}>{cap}</Text>
-                </View>
-              ))}
-              {priceMeta ? (
-                <View style={styles.detailPriceBadge}>
-                  <Text style={styles.detailPriceText}>{priceMeta}</Text>
-                </View>
-              ) : null}
-            </View>
-          )}
-          <View style={styles.detailMetaRow}>
-            {scopeLabel ? <Text style={styles.detailMuted}>{scopeLabel}</Text> : null}
-            {typeof item.routeCount === 'number' && item.routeCount > 1 ? (
-              <Text style={styles.detailMuted}>
-                {t('chat.modelRouteCount', { count: item.routeCount })}
-              </Text>
+            {item.subsidy ? (
+              <View style={styles.subsidyBadge}>
+                <Text style={styles.subsidyBadgeText}>{t('chat.modelTagSubsidy')}</Text>
+              </View>
             ) : null}
-            <Text style={styles.detailMuted} numberOfLines={1}>
-              ID: {item.id}
-            </Text>
-          </View>
-          {item.healthError ? <FieldError colorScheme={currentRnTheme()} message={item.healthError} /> : null}
+            {item.locked ? (
+              <Lock
+                size={ICON_SIZES.md}
+                color={tokens.text.secondary}
+                accessibilityLabel={t('chat.modelLockedHint')}
+              />
+            ) : null}
+            {mediaPriceText ? (
+              <View style={styles.pickerPriceGroup}>
+                {hasMediaPromo && mediaBasePriceText ? (
+                  <Text style={styles.pickerPriceBase}>{mediaBasePriceText}</Text>
+                ) : null}
+                <Text style={[styles.pickerPrice, hasMediaPromo ? styles.pickerPricePromo : null]}>
+                  {mediaPriceText}
+                </Text>
+              </View>
+            ) : priceText !== null ? (
+              <View style={styles.pickerPriceGroup}>
+                {basePriceText !== null ? (
+                  <Text style={styles.pickerPriceBase}>{basePriceText}</Text>
+                ) : null}
+                <Text
+                  style={[
+                    styles.pickerPrice,
+                    item.pointsMultiplier === 0
+                      ? styles.pickerPriceFree
+                      : basePriceText !== null
+                        ? styles.pickerPricePromo
+                        : null,
+                  ]}
+                >
+                  {priceText}
+                </Text>
+              </View>
+            ) : null}
+          </Tappable>
+          <Button
+            variant={detailsOpen ? 'secondary' : 'icon-muted'}
+            size="icon-sm"
+            style={styles.detailBtn}
+            onPress={() => setDetailsOpen((v) => !v)}
+            accessibilityRole="button"
+            accessibilityLabel={detailsOpen ? t('chat.modelDetailHide') : t('chat.modelDetailShow')}
+            accessibilityState={{ expanded: detailsOpen }}
+          >
+            {detailsOpen ? (
+              <ChevronUp size={ICON_SIZES.md} color={tokens.text.secondary} />
+            ) : (
+              <ChevronDown size={ICON_SIZES.md} color={tokens.text.secondary} />
+            )}
+          </Button>
         </View>
-      ) : null}
+        {detailsOpen ? (
+          <View style={styles.detailPanel}>
+            {caps.length === 0 && !priceMeta ? (
+              <EmptyState
+                bare
+                title={t('chat.modelDetailEmpty')}
+                colorScheme={currentRnTheme()}
+                barePadding="sm"
+              />
+            ) : (
+              <View style={styles.detailCapsRow}>
+                {caps.map((cap) => (
+                  <View key={cap} style={styles.detailCapBadge}>
+                    <Text style={styles.detailCapText}>{cap}</Text>
+                  </View>
+                ))}
+                {priceMeta ? (
+                  <View style={styles.detailPriceBadge}>
+                    <Text style={styles.detailPriceText}>{priceMeta}</Text>
+                  </View>
+                ) : null}
+              </View>
+            )}
+            <View style={styles.detailMetaRow}>
+              {scopeLabel ? <Text style={styles.detailMuted}>{scopeLabel}</Text> : null}
+              {typeof item.routeCount === 'number' && item.routeCount > 1 ? (
+                <Text style={styles.detailMuted}>
+                  {t('chat.modelRouteCount', { count: item.routeCount })}
+                </Text>
+              ) : null}
+              <Text style={styles.detailMuted} numberOfLines={1}>
+                ID: {item.id}
+              </Text>
+            </View>
+            {item.healthError ? (
+              <FieldError colorScheme={currentRnTheme()} message={item.healthError} />
+            ) : null}
+          </View>
+        ) : null}
       </View>
     </>
   )
@@ -609,8 +604,6 @@ export default function ModelList({
   animateEntrance = true,
   style,
   onContentSizeChange,
-  header,
-  pickerStyle = false,
 }: ModelListProps): React.ReactElement {
   const { t } = useI18n()
   /** 选择态:selectedIds(复数)优先,退化到单值 selectedId */
@@ -670,7 +663,7 @@ export default function ModelList({
     index,
     section,
   }) =>
-    pickerStyle ? (
+    variant === 'picker' ? (
       <PickerRow
         item={item}
         selected={selectedSet.has(item.id)}
@@ -744,7 +737,7 @@ export default function ModelList({
       // 命中 AGENTS §4「禁止分割线」禁止清单(允许出路只有完整描边收口/语义强调左边框/编辑器
       // chrome,列表项间线不在其中)。分隔改由行自带 paddingVertical 的间距 + 选中态背景对比
       // (rowSelected surface.card vs listBody surface.bg)承担 —— §4 允许的两条,不新增数值档。
-      ListHeaderComponent={header ?? renderAgentHeader}
+      ListHeaderComponent={renderAgentHeader}
       stickySectionHeadersEnabled
       ListEmptyComponent={
         <EmptyState

@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button, NativeSelect, Textarea } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { apiFailureToError } from '@ihui/shared/utils'
 
@@ -170,7 +170,11 @@ export function PluginInstalledRow({
             onClick={() => void onToggle(item.name, !item.enabled)}
             disabled={busy === `toggle:${item.name}`}
           >
-            {busy === `toggle:${item.name}` ? t('saving') : item.enabled ? t('disable') : t('enable')}
+            {busy === `toggle:${item.name}`
+              ? t('saving')
+              : item.enabled
+                ? t('disable')
+                : t('enable')}
           </Button>
           <Button
             size="sm"
@@ -209,9 +213,7 @@ export function PluginInstalledRow({
         <div className="space-y-1.5">
           {presets.length > 0 ? (
             <div className="space-y-1">
-              <div className="text-caption text-muted-foreground">
-                {t('presetHelp')}
-              </div>
+              <div className="text-caption text-muted-foreground">{t('presetHelp')}</div>
               <NativeSelect
                 value={presetId}
                 disabled={presetBusy}
@@ -233,7 +235,7 @@ export function PluginInstalledRow({
           ) : presetsLoading ? (
             <p className="text-caption text-muted-foreground">{t('loadingPresets')}</p>
           ) : null}
-          <textarea
+          <Textarea
             rows={4}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
@@ -250,9 +252,7 @@ export function PluginInstalledRow({
             >
               {busy === `options:${item.name}` ? t('saving') : t('saveConfig')}
             </Button>
-            <span className="text-caption text-muted-foreground">
-              {t('saveHint')}
-            </span>
+            <span className="text-caption text-muted-foreground">{t('saveHint')}</span>
           </div>
         </div>
       ) : null}

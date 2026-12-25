@@ -6,7 +6,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
-import { Store } from 'lucide-react'
+import { Star, Store } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { fetchApi } from '@/lib/api'
@@ -226,7 +226,10 @@ export function PluginMarketPanel() {
                     {item.source === 'github' ? 'GitHub' : 'npm'}
                   </span>
                   {item.stars !== undefined ? (
-                    <span className="text-muted-foreground">★ {item.stars}</span>
+                    <span className="inline-flex items-center gap-0.5 text-muted-foreground">
+                      <Star className="h-3 w-3 fill-current" aria-hidden="true" />
+                      {item.stars}
+                    </span>
                   ) : null}
                   {item.version ? (
                     <span className="text-muted-foreground">v{item.version}</span>

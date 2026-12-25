@@ -6,7 +6,7 @@
 
 /** 路由组基础字段（2026-12-21）：slug / 展示名 / 选路策略 / 会话保持。 */
 import { useTranslations } from 'next-intl'
-import { Input, Label } from '@ihui/ui-react'
+import { Input, Label, NativeSelect } from '@ihui/ui-react'
 import {
   ROUTING_STAYS_OPTIONS,
   ROUTING_STRATEGY_OPTIONS,
@@ -63,7 +63,7 @@ export function RoutingGroupBasicFields({
       </div>
       <div className="space-y-1">
         <Label htmlFor="rg-strategy">{t('strategyLabel')}</Label>
-        <select
+        <NativeSelect
           id="rg-strategy"
           value={strategy}
           onChange={(e) => onStrategyChange(e.target.value as RoutingStrategy)}
@@ -74,11 +74,11 @@ export function RoutingGroupBasicFields({
               {t(o.labelKey)}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </div>
       <div className="space-y-1">
         <Label htmlFor="rg-stays">{t('staysLabel')}</Label>
-        <select
+        <NativeSelect
           id="rg-stays"
           value={stays}
           onChange={(e) => onStaysChange(e.target.value as RoutingStays)}
@@ -89,7 +89,7 @@ export function RoutingGroupBasicFields({
               {t(o.labelKey)}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </div>
     </div>
   )

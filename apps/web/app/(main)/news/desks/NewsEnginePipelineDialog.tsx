@@ -2,14 +2,28 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-
 'use client'
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { Activity, CheckCircle2, Cpu, Save, ShieldCheck, Sparkles, TriangleAlert } from 'lucide-react'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@ihui/ui-react'
+import {
+  Activity,
+  CheckCircle2,
+  Cpu,
+  Save,
+  ShieldCheck,
+  Sparkles,
+  TriangleAlert,
+} from 'lucide-react'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  NativeSelect,
+} from '@ihui/ui-react'
 import {
   type NewsPipelineConfig,
   type NewsPipelineStep,
@@ -124,11 +138,14 @@ export function NewsEnginePipelineDialog({
     setBusy('save')
     setMessage('')
     try {
-      const res = await fetchApi<{ config: NewsPipelineConfig }>('/api/admin/news/pipeline/config', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(config),
-      })
+      const res = await fetchApi<{ config: NewsPipelineConfig }>(
+        '/api/admin/news/pipeline/config',
+        {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(config),
+        },
+      )
       if (!res.success) throw new Error(res.error || t('errSave'))
       setConfig(res.data.config)
       setRefreshKey((value) => value + 1)
@@ -146,18 +163,27 @@ export function NewsEnginePipelineDialog({
     setBusy('run')
     setMessage('')
     try {
-      const res = await fetchApi<{ processedCount: number; selectedCount: number; prefilterPassed: number; candidates: number }>(
-        '/api/admin/news/pipeline/run',
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ limit: config?.batchSize ?? 8 }),
-        },
-      )
+      const res = await fetchApi<{
+        processedCount: number
+        selectedCount: number
+        prefilterPassed: number
+        candidates: number
+      }>('/api/admin/news/pipeline/run', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ limit: config?.batchSize ?? 8 }),
+      })
       if (!res.success) throw new Error(res.error || t('errRun'))
       const d = res.data
       setTone('ok')
-      setMessage(t('runDone', { processed: d.processedCount, candidates: d.candidates, prefilter: d.prefilterPassed, selected: d.selectedCount }))
+      setMessage(
+        t('runDone', {
+          processed: d.processedCount,
+          candidates: d.candidates,
+          prefilter: d.prefilterPassed,
+          selected: d.selectedCount,
+        }),
+      )
       await loadAll()
       onDone?.()
     } catch (err) {
@@ -171,7 +197,9 @@ export function NewsEnginePipelineDialog({
   async function handleBench() {
     setBusy('bench')
     try {
-      const res = await fetchApi<{ report: NewsSelectBenchResult }>('/api/admin/news/pipeline/select-bench')
+      const res = await fetchApi<{ report: NewsSelectBenchResult }>(
+        '/api/admin/news/pipeline/select-bench',
+      )
       if (!res.success) throw new Error(res.error || t('errBench'))
       setBench(res.data.report)
       setTone('ok')
@@ -229,9 +257,7 @@ export function NewsEnginePipelineDialog({
             <Cpu className="h-4 w-4 text-primary" aria-hidden />
             {t('title')}
           </DialogTitle>
-          <DialogDescription>
-            {t('desc')}
-          </DialogDescription>
+          <DialogDescription>{t('desc')}</DialogDescription>
         </DialogHeader>
 
         {message ? (
@@ -239,16 +265,26 @@ export function NewsEnginePipelineDialog({
             role="status"
             className={cn(
               'flex items-start gap-2 rounded-xl px-3 py-2 text-caption',
-              tone === 'ok' ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'bg-amber-500/12 text-amber-800 dark:text-amber-300',
+              tone === 'ok'
+                ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                : 'bg-amber-500/12 text-amber-800 dark:text-amber-300',
             )}
           >
-            {tone === 'ok' ? <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden /> : <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />}
+            {tone === 'ok' ? (
+              <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+            ) : (
+              <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+            )}
             <span>{message}</span>
           </div>
         ) : null}
 
         {loading && !config ? (
-          <div className="h-48 animate-pulse rounded-2xl bg-muted" role="status" aria-label={t('loadingAria')} />
+          <div
+            className="h-48 animate-pulse rounded-2xl bg-muted"
+            role="status"
+            aria-label={t('loadingAria')}
+          />
         ) : config ? (
           <>
             <section className="space-y-3 rounded-2xl bg-muted/40 p-4">
@@ -259,11 +295,19 @@ export function NewsEnginePipelineDialog({
                 </div>
                 <div className="flex items-center gap-3 text-caption">
                   <label className="inline-flex items-center gap-1.5">
-                    <input type="checkbox" checked={config.enabled} onChange={(e) => patchConfig({ enabled: e.target.checked })} />
+                    <input
+                      type="checkbox"
+                      checked={config.enabled}
+                      onChange={(e) => patchConfig({ enabled: e.target.checked })}
+                    />
                     {t('enablePipeline')}
                   </label>
                   <label className="inline-flex items-center gap-1.5">
-                    <input type="checkbox" checked={config.useModel} onChange={(e) => patchConfig({ useModel: e.target.checked })} />
+                    <input
+                      type="checkbox"
+                      checked={config.useModel}
+                      onChange={(e) => patchConfig({ useModel: e.target.checked })}
+                    />
                     {t('enableModel')}
                   </label>
                 </div>
@@ -271,7 +315,9 @@ export function NewsEnginePipelineDialog({
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {STEPS.map((step) => (
                   <label key={step} className="space-y-1 text-caption">
-                    <span className="text-muted-foreground">{t('stepModel', { step: t(STEP_LABEL_KEYS[step]) })}</span>
+                    <span className="text-muted-foreground">
+                      {t('stepModel', { step: t(STEP_LABEL_KEYS[step]) })}
+                    </span>
                     <input
                       value={config.models[step]}
                       onChange={(e) => patchModel(step, e.target.value)}
@@ -289,7 +335,11 @@ export function NewsEnginePipelineDialog({
                     min={1}
                     max={30}
                     value={config.batchSize}
-                    onChange={(e) => patchConfig({ batchSize: Math.max(1, Math.min(30, Number(e.target.value) || 1)) })}
+                    onChange={(e) =>
+                      patchConfig({
+                        batchSize: Math.max(1, Math.min(30, Number(e.target.value) || 1)),
+                      })
+                    }
                     className="h-8 w-20 rounded-lg bg-background px-2.5 outline-none focus:ring-2 focus:ring-line-focus"
                   />
                 </label>
@@ -300,7 +350,11 @@ export function NewsEnginePipelineDialog({
                     min={0}
                     max={200}
                     value={config.budgetLimit}
-                    onChange={(e) => patchConfig({ budgetLimit: Math.max(0, Math.min(200, Number(e.target.value) || 0)) })}
+                    onChange={(e) =>
+                      patchConfig({
+                        budgetLimit: Math.max(0, Math.min(200, Number(e.target.value) || 0)),
+                      })
+                    }
                     className="h-8 w-20 rounded-lg bg-background px-2.5 outline-none focus:ring-2 focus:ring-line-focus"
                   />
                 </label>
@@ -338,11 +392,28 @@ export function NewsEnginePipelineDialog({
 
             {bench ? (
               <section className="grid grid-cols-2 gap-2 rounded-2xl bg-emerald-500/8 p-3 text-caption sm:grid-cols-5">
-                <div><p className="text-muted-foreground">{t('annotated')}</p><p className="text-title-sm font-semibold">{bench.total}</p></div>
-                <div><p className="text-muted-foreground">{t('accuracy')}</p><p className="text-title-sm font-semibold">{Math.round(bench.accuracy * 100)}%</p></div>
-                <div><p className="text-muted-foreground">{t('precision')}</p><p className="text-title-sm font-semibold">{Math.round(bench.precision * 100)}%</p></div>
-                <div><p className="text-muted-foreground">{t('recall')}</p><p className="text-title-sm font-semibold">{Math.round(bench.recall * 100)}%</p></div>
-                <div><p className="text-muted-foreground">F1</p><p className="text-title-sm font-semibold">{Math.round(bench.f1 * 100)}%</p></div>
+                <div>
+                  <p className="text-muted-foreground">{t('annotated')}</p>
+                  <p className="text-title-sm font-semibold">{bench.total}</p>
+                </div>
+                <div>
+                  <p className="text-muted-foreground">{t('accuracy')}</p>
+                  <p className="text-title-sm font-semibold">{Math.round(bench.accuracy * 100)}%</p>
+                </div>
+                <div>
+                  <p className="text-muted-foreground">{t('precision')}</p>
+                  <p className="text-title-sm font-semibold">
+                    {Math.round(bench.precision * 100)}%
+                  </p>
+                </div>
+                <div>
+                  <p className="text-muted-foreground">{t('recall')}</p>
+                  <p className="text-title-sm font-semibold">{Math.round(bench.recall * 100)}%</p>
+                </div>
+                <div>
+                  <p className="text-muted-foreground">F1</p>
+                  <p className="text-title-sm font-semibold">{Math.round(bench.f1 * 100)}%</p>
+                </div>
               </section>
             ) : null}
 
@@ -355,50 +426,107 @@ export function NewsEnginePipelineDialog({
                 {articles.map((article) => (
                   <article key={article.id} className="space-y-2 rounded-2xl bg-card p-3 shadow-sm">
                     <div className="flex flex-wrap items-center gap-1.5 text-caption">
-                      <span className={cn('rounded-md px-1.5 py-0.5 font-medium', article.selected ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300' : 'bg-muted text-muted-foreground')}>
+                      <span
+                        className={cn(
+                          'rounded-md px-1.5 py-0.5 font-medium',
+                          article.selected
+                            ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
+                            : 'bg-muted text-muted-foreground',
+                        )}
+                      >
                         {article.selected ? t('selected') : t('notSelected')}
                       </span>
-                      <span className="rounded-md bg-muted px-1.5 py-0.5 tabular-nums">{t('scoreValue', { score: article.score })}</span>
-                      <span className="rounded-md bg-muted px-1.5 py-0.5">{article.sourceName} · {article.sourceTier}</span>
+                      <span className="rounded-md bg-muted px-1.5 py-0.5 tabular-nums">
+                        {t('scoreValue', { score: article.score })}
+                      </span>
+                      <span className="rounded-md bg-muted px-1.5 py-0.5">
+                        {article.sourceName} · {article.sourceTier}
+                      </span>
                       {article.processed ? (
-                        <span className={cn('rounded-md px-1.5 py-0.5', article.prefilterPassed && article.factCheckPassed ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'bg-amber-500/12 text-amber-800 dark:text-amber-300')}>
+                        <span
+                          className={cn(
+                            'rounded-md px-1.5 py-0.5',
+                            article.prefilterPassed && article.factCheckPassed
+                              ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                              : 'bg-amber-500/12 text-amber-800 dark:text-amber-300',
+                          )}
+                        >
                           {t('statusJoin', {
-                            prefilter: article.prefilterPassed ? t('prefilterPass') : t('prefilterBlock'),
+                            prefilter: article.prefilterPassed
+                              ? t('prefilterPass')
+                              : t('prefilterBlock'),
                             fact: article.factCheckPassed ? t('factPass') : t('factFail'),
                           })}
                         </span>
                       ) : (
-                        <span className="rounded-md bg-muted px-1.5 py-0.5 text-muted-foreground">{t('pending')}</span>
+                        <span className="rounded-md bg-muted px-1.5 py-0.5 text-muted-foreground">
+                          {t('pending')}
+                        </span>
                       )}
-                      <span className="ml-auto text-muted-foreground">{formatTime(article.publishedAt, locale)}</span>
+                      <span className="ml-auto text-muted-foreground">
+                        {formatTime(article.publishedAt, locale)}
+                      </span>
                     </div>
                     <p className="text-body-sm font-medium leading-snug">{article.title}</p>
-                    {article.writing?.summary ? <p className="text-caption text-muted-foreground">{article.writing.summary}</p> : null}
-                    {article.writing?.reason || article.reason ? <p className="text-caption text-primary">{article.writing?.reason || article.reason}</p> : null}
-                    {article.factCheckIssues.length > 0 ? <p className="text-caption text-amber-700 dark:text-amber-300">{article.factCheckIssues.join(t('issueSeparator'))}</p> : null}
+                    {article.writing?.summary ? (
+                      <p className="text-caption text-muted-foreground">
+                        {article.writing.summary}
+                      </p>
+                    ) : null}
+                    {article.writing?.reason || article.reason ? (
+                      <p className="text-caption text-primary">
+                        {article.writing?.reason || article.reason}
+                      </p>
+                    ) : null}
+                    {article.factCheckIssues.length > 0 ? (
+                      <p className="text-caption text-amber-700 dark:text-amber-300">
+                        {article.factCheckIssues.join(t('issueSeparator'))}
+                      </p>
+                    ) : null}
                     <div className="flex flex-wrap items-center gap-1.5 text-caption">
-                      <select
+                      <NativeSelect
                         aria-label={t('ariaScore', { title: article.title })}
                         value={scores[article.id] ?? article.humanScore ?? ''}
-                        onChange={(e) => setScores((prev) => ({ ...prev, [article.id]: Number(e.target.value) }))}
+                        onChange={(e) =>
+                          setScores((prev) => ({ ...prev, [article.id]: Number(e.target.value) }))
+                        }
                         className="h-7 rounded-lg bg-muted px-1.5 outline-none focus:ring-2 focus:ring-line-focus"
                       >
                         <option value="">{t('humanScore')}</option>
-                        {[90, 80, 70, 60, 40].map((v) => <option key={v} value={v}>{t('scoreOption', { value: v })}</option>)}
-                      </select>
-                      <select
+                        {[90, 80, 70, 60, 40].map((v) => (
+                          <option key={v} value={v}>
+                            {t('scoreOption', { value: v })}
+                          </option>
+                        ))}
+                      </NativeSelect>
+                      <NativeSelect
                         aria-label={t('ariaOverride', { title: article.title })}
-                        value={overrides[article.id] === undefined ? (article.overrideSelected === null ? '' : String(article.overrideSelected)) : overrides[article.id] === null ? '' : String(overrides[article.id])}
-                        onChange={(e) => setOverrides((prev) => ({ ...prev, [article.id]: e.target.value === '' ? null : e.target.value === 'true' }))}
+                        value={
+                          overrides[article.id] === undefined
+                            ? article.overrideSelected === null
+                              ? ''
+                              : String(article.overrideSelected)
+                            : overrides[article.id] === null
+                              ? ''
+                              : String(overrides[article.id])
+                        }
+                        onChange={(e) =>
+                          setOverrides((prev) => ({
+                            ...prev,
+                            [article.id]: e.target.value === '' ? null : e.target.value === 'true',
+                          }))
+                        }
                         className="h-7 rounded-lg bg-muted px-1.5 outline-none focus:ring-2 focus:ring-line-focus"
                       >
                         <option value="">{t('noOverride')}</option>
                         <option value="true">{t('forceSelect')}</option>
                         <option value="false">{t('forceReject')}</option>
-                      </select>
+                      </NativeSelect>
                       <input
                         value={notes[article.id] ?? ''}
-                        onChange={(e) => setNotes((prev) => ({ ...prev, [article.id]: e.target.value }))}
+                        onChange={(e) =>
+                          setNotes((prev) => ({ ...prev, [article.id]: e.target.value }))
+                        }
                         placeholder={t('notePlaceholder')}
                         className="h-7 min-w-0 flex-1 rounded-lg bg-muted px-2 outline-none focus:ring-2 focus:ring-line-focus"
                       />
@@ -422,16 +550,44 @@ export function NewsEnginePipelineDialog({
                 {t('runsTitle')}
               </h3>
               {runs.length === 0 ? (
-                <p className="rounded-xl bg-muted/40 px-3 py-4 text-caption text-muted-foreground">{t('runsEmpty')}</p>
+                <p className="rounded-xl bg-muted/40 px-3 py-4 text-caption text-muted-foreground">
+                  {t('runsEmpty')}
+                </p>
               ) : (
                 <div className="space-y-1.5">
                   {runs.map((run) => (
-                    <div key={run.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-muted/30 px-3 py-2 text-caption">
+                    <div
+                      key={run.id}
+                      className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-muted/30 px-3 py-2 text-caption"
+                    >
                       <span className="font-medium">{formatTime(run.startedAt, locale)}</span>
-                      <span className="rounded-md bg-muted px-1.5 py-0.5">{run.mode === 'model' ? t('modeModel') : run.mode === 'mixed' ? t('modeMixed') : t('modeRule')}</span>
-                      <span>{t('runSummary', { candidates: run.candidates, prefilter: run.prefilterPassed, processed: run.processedCount, selected: run.selectedCount })}</span>
-                      <span className="text-muted-foreground">{t('modelCalls', { calls: run.modelCalls, limit: run.budgetLimit, duration: run.durationMs ?? 0 })}</span>
-                      {run.errors.length > 0 ? <span className="text-amber-700 dark:text-amber-300">{t('errors', { count: run.errors.length })}</span> : null}
+                      <span className="rounded-md bg-muted px-1.5 py-0.5">
+                        {run.mode === 'model'
+                          ? t('modeModel')
+                          : run.mode === 'mixed'
+                            ? t('modeMixed')
+                            : t('modeRule')}
+                      </span>
+                      <span>
+                        {t('runSummary', {
+                          candidates: run.candidates,
+                          prefilter: run.prefilterPassed,
+                          processed: run.processedCount,
+                          selected: run.selectedCount,
+                        })}
+                      </span>
+                      <span className="text-muted-foreground">
+                        {t('modelCalls', {
+                          calls: run.modelCalls,
+                          limit: run.budgetLimit,
+                          duration: run.durationMs ?? 0,
+                        })}
+                      </span>
+                      {run.errors.length > 0 ? (
+                        <span className="text-amber-700 dark:text-amber-300">
+                          {t('errors', { count: run.errors.length })}
+                        </span>
+                      ) : null}
                     </div>
                   ))}
                 </div>

@@ -27,7 +27,14 @@ import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-na
 import { OptionChip, Tappable } from '@ihui/ui-native'
 import ModelList, { type ModelListItem, type ModelListGroup } from './ModelList'
 import { useI18n } from '../i18n'
-import { FONT_WEIGHTS, ICON_SIZES, rnHue, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  ICON_SIZES,
+  rnHue,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+} from '@ihui/design-tokens'
 
 // 调用方需要用它自己组装条目(category / modelTier 是 ModelListItem 的字段),此处转出
 export type { ModelListItem }
@@ -237,8 +244,7 @@ export default function ModelPickerList({
     const wanted = new Set(selectedIds)
     const matched = items
       .filter(
-        (item) =>
-          wanted.has(item.id) || Boolean(item.matchIds?.some((alias) => wanted.has(alias))),
+        (item) => wanted.has(item.id) || Boolean(item.matchIds?.some((alias) => wanted.has(alias))),
       )
       .map((item) => item.id)
     return matched.length > 0 ? matched : selectedIds
@@ -297,22 +303,19 @@ export default function ModelPickerList({
       </>
     ) : null
 
-  // 与 Web 同顺序:活动提示条位于弹层最顶部(来源档切换与推理/上下文滑轨之前)
-  const listHeader = topRows || null
-
   return (
     <View style={[styles.root, surfaceTone === 'card' ? styles.rootCard : null, style]}>
       {promoBanner}
       {topContent}
+      {topRows}
       <ModelList
         style={styles.list}
-        header={listHeader}
+        variant="picker"
         groups={groups}
         selectionMode="single"
         selectedIds={effectiveSelectedIds}
         onSelectChange={handleSelectChange}
         onContentSizeChange={onContentSizeChange}
-        pickerStyle
       />
     </View>
   )

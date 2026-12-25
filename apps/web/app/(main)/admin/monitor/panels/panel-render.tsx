@@ -30,6 +30,7 @@ import {
   withAlpha,
 } from '@ihui/design-tokens'
 import type { NativeDashboard, NativePanel, PanelTarget } from './dashboard-config.generated'
+import { localizeMonitorLabel } from './monitor-label'
 import { DataTable, type Column } from '@/components/data/DataTable'
 
 // ---------- 数据形状(与 /api/admin/monitor-panels/query 响应对齐) ----------
@@ -142,17 +143,18 @@ function fmtValue(v: number | null | undefined, unit: string | undefined, boolTe
 function legendOf(target: PanelTarget, labels: Record<string, string>): string {
   // 静态 legend(P50/P95/API QPS 等,无模板)优先级最高 —— 原样保留,
   // 否则会被下方标签拼接覆盖成 method=GET 之类,同盘 P50/P95/P99 撞名
-  if (target.legend && !target.legend.includes('{{')) return target.legend
-  const named = target.legend.replace(/\{\{([^}]+)\}\}/g, (_, k: string) => labels[k.trim()] ?? '?')
-  if (target.legend && !named.includes('{{') && named !== target.legend) return named
-  if (target.legend && named === target.legend) {
+  const legend = localizeMonitorLabel(target.legend)
+  if (legend && !legend.includes('{{')) return legend
+  const named = legend.replace(/\{\{([^}]+)\}\}/g, (_, k: string) => labels[k.trim()] ?? '?')
+  if (legend && !named.includes('{{') && named !== legend) return named
+  if (legend && named === legend) {
     // 模板变量未命中(标签缺失),回退拼接
     const parts = Object.entries(labels)
       .filter(([k]) => k !== 'job' && k !== 'instance' && k !== '__name__')
       .map(([k, v]) => `${k}=${v}`)
     if (parts.length) return parts.join(', ')
   }
-  if (!target.legend) {
+  if (!legend) {
     const v = labels.__name__ ?? Object.values(labels)[0] ?? ''
     return v
   }
@@ -255,7 +257,7 @@ function PanelCard({
       <div className="mb-2 flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <span className="h-3 w-[3px] shrink-0 rounded-xs bg-info/70" />
-          <h3 className="truncate text-size-body-sm font-medium text-foreground">{panel.title}</h3>
+          <h3 className="truncate text-size-body-sm font-medium text-foreground">{localizeMonitorLabel(panel.title)}</h3>
         </div>
         {errs.length > 0 && (
           <Tooltip content={errs.join('; ')}>
