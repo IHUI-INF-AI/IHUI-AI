@@ -3,9 +3,9 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useTt } from '@/i18n'
-import { formatUnreadBadgeText } from '@ihui/shared/ui/unread-badge-spec'
 import EmptyState from '@/components/EmptyState'
 import { View, Text, Image } from '@tarojs/components'
+import { UnreadCountBadge } from './UnreadCountBadge'
 
 export interface PrivateMessageItem {
   id: string
@@ -70,13 +70,7 @@ export default function PrivateMessageList({ list, onClick }: PrivateMessageList
               <Text className="text-label text-muted-foreground truncate flex-1">
                 {item.lastMessage}
               </Text>
-              {item.unread > 0 && (
-                <View className="ml-sm min-w-[36rpx] h-[36rpx] px-xs rounded-md bg-destructive flex items-center justify-center">
-                  <Text className="text-badge text-destructive-foreground">
-                    {formatUnreadBadgeText(item.unread)}
-                  </Text>
-                </View>
-              )}
+              {item.unread > 0 && <UnreadCountBadge count={item.unread} className="ml-sm" />}
             </View>
           </View>
         </View>
