@@ -4026,6 +4026,306 @@ async def test_ppt_edit_shape_style(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_ppt_set_shape_style_advanced_effects(office_dir: Path):
+    from pptx import Presentation
+    from pptx.oxml.ns import qn
+
+    path = office_dir / "shape-advanced-style.pptx"
+    created = await office._ppt_create(
+        {"path": str(path), "title": "高级样式", "slides": [{"title": "第一页", "bullets": ["要点"]}]}
+    )
+    assert created["ok"] is True, created
+    base_count = len((await office._ppt_read({"path": str(path)}))["slides"][0]["shapes"])
+
+    added = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "add_textbox",
+                    "slide": 0,
+                    "text": "透明卡片\n第二行",
+                    "left": 1,
+                    "top": 2,
+                    "width": 5,
+                    "height": 1.5,
+                },
+                {
+                    "op": "add_textbox",
+                    "slide": 0,
+                    "text": "无填充样式",
+                    "left": 1,
+                    "top": 4,
+                    "width": 4,
+                    "height": 1,
+                },
+            ],
+        }
+    )
+    assert added["ok"] is True, added
+
+    styled = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_shape_style",
+                    "slide": 0,
+                    "shape": base_count,
+                    "fill": "1F4E79",
+                    "line_color": "FFFFFF",
+                    "line_width": 1.5,
+                    "fill_transparency": 30,
+                    "line_transparency": 20,
+                    "shadow": True,
+                    "line_spacing": 1.5,
+                    "space_before": 6,
+                    "space_after": 4,
+                }
+            ],
+        }
+    )
+    assert styled["ok"] is True, styled
+
+    prs = Presentation(str(path))
+    shape = list(prs.slides[0].shapes)[base_count]
+    sp_pr = shape._element.spPr
+    fill_color = sp_pr.find(qn("a:solidFill")).find(qn("a:srgbClr"))
+    assert fill_color.get("val") == "1F4E79"
+    assert fill_color.find(qn("a:alpha")) is not None
+    assert fill_color.find(qn("a:alpha")).get("val") == "70000"
+    line_color = sp_pr.find(qn("a:ln")).find(qn("a:solidFill")).find(qn("a:srgbClr"))
+    assert line_color.get("val") == "FFFFFF"
+    assert line_color.find(qn("a:alpha")).get("val") == "80000"
+    effect_lst = sp_pr.find(qn("a:effectLst"))
+    assert effect_lst is not None
+    shadows = effect_lst.findall(qn("a:outerShdw"))
+    assert len(shadows) == 1
+    shadow = shadows[0]
+    assert shadow.get("blurRad") == "38100"
+    assert shadow.get("dist") == "25400"
+    assert shadow.get("dir") == "2700000"
+    shadow_color = shadow.find(qn("a:srgbClr"))
+    assert shadow_color.get("val") == "000000"
+    assert shadow_color.find(qn("a:alpha")).get("val") == "35000"
+    for paragraph in shape.text_frame.paragraphs:
+        assert paragraph.line_spacing == pytest.approx(1.5, abs=0.01)
+        assert paragraph.space_before.pt == pytest.approx(6, abs=0.05)
+        assert paragraph.space_after.pt == pytest.approx(4, abs=0.05)
+
+    adjusted = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_shape_style",
+                    "slide": 0,
+                    "shape": base_count,
+                    "fill_transparency": 0,
+                    "line_transparency": 100,
+                    "shadow": True,
+                }
+            ],
+        }
+    )
+    assert adjusted["ok"] is True, adjusted
+    prs = Presentation(str(path))
+    shape = list(prs.slides[0].shapes)[base_count]
+    sp_pr = shape._element.spPr
+    fill_color = sp_pr.find(qn("a:solidFill")).find(qn("a:srgbClr"))
+    assert fill_color.find(qn("a:alpha")) is None
+    line_color = sp_pr.find(qn("a:ln")).find(qn("a:solidFill")).find(qn("a:srgbClr"))
+    assert line_color.find(qn("a:alpha")).get("val") == "0"
+    assert len(sp_pr.find(qn("a:effectLst")).findall(qn("a:outerShdw"))) == 1
+
+    cleared_shadow = await office._ppt_edit(
+        {"path": str(path), "operations": [{"op": "set_shape_style", "slide": 0, "shape": base_count, "shadow": False}]}
+    )
+    assert cleared_shadow["ok"] is True, cleared_shadow
+    prs = Presentation(str(path))
+    shape = list(prs.slides[0].shapes)[base_count]
+    effect_lst = shape._element.spPr.find(qn("a:effectLst"))
+    assert effect_lst is None or not effect_lst.findall(qn("a:outerShdw"))
+
+    before = path.read_bytes()
+    failed = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_shape_style", "slide": 0, "shape": base_count, "shadow": True},
+                {"op": "set_shape_style", "slide": 0, "shape": base_count, "fill_transparency": 120},
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INVALID_INPUT"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        {"op": "set_shape_style", "slide": 0, "shape": base_count, "fill_transparency": -1},
+        {"op": "set_shape_style", "slide": 0, "shape": base_count, "fill_transparency": 101},
+        {"op": "set_shape_style", "slide": 0, "shape": base_count, "fill_transparency": "abc"},
+        {"op": "set_shape_style", "slide": 0, "shape": base_count, "fill_transparency": True},
+        {"op": "set_shape_style", "slide": 0, "shape": base_count, "line_transparency": -1},
+        {"op": "set_shape_style", "slide": 0, "shape": base_count, "line_transparency": 101},
+        {"op": "set_shape_style", "slide": 0, "shape": base_count, "line_transparency": "abc"},
+        {"op": "set_shape_style", "slide": 0, "shape": base_count, "line_transparency": False},
+        {"op": "set_shape_style", "slide": 0, "shape": base_count, "shadow": "yes"},
+        {"op": "set_shape_style", "slide": 0, "shape": base_count, "shadow": 1},
+        {"op": "set_shape_style", "slide": 0, "shape": base_count, "line_spacing": 0.2},
+        {"op": "set_shape_style", "slide": 0, "shape": base_count, "line_spacing": 6},
+        {"op": "set_shape_style", "slide": 0, "shape": base_count, "line_spacing": "abc"},
+        {"op": "set_shape_style", "slide": 0, "shape": base_count, "line_spacing": True},
+        {"op": "set_shape_style", "slide": 0, "shape": base_count, "space_before": -1},
+        {"op": "set_shape_style", "slide": 0, "shape": base_count, "space_before": 201},
+        {"op": "set_shape_style", "slide": 0, "shape": base_count, "space_before": "abc"},
+        {"op": "set_shape_style", "slide": 0, "shape": base_count, "space_before": True},
+        {"op": "set_shape_style", "slide": 0, "shape": base_count, "space_after": -1},
+        {"op": "set_shape_style", "slide": 0, "shape": base_count, "space_after": 201},
+        {"op": "set_shape_style", "slide": 0, "shape": base_count, "fill": "none", "fill_transparency": 20},
+        {"op": "set_shape_style", "slide": 0, "shape": base_count, "line_color": "none", "line_transparency": 20},
+        {"op": "set_shape_style", "slide": 0, "shape": base_count + 1, "fill_transparency": 50},
+    ]
+    for op in bad_cases:
+        bad = await office._ppt_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == "INVALID_INPUT", (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
+async def test_ppt_set_shape_style_bullets(office_dir: Path):
+    from pptx import Presentation
+    from pptx.oxml.ns import qn
+
+    path = office_dir / "shape-bullets.pptx"
+    created = await office._ppt_create(
+        {"path": str(path), "title": "项目符号", "slides": [{"title": "第一页", "bullets": ["要点"]}]}
+    )
+    assert created["ok"] is True, created
+    base_count = len((await office._ppt_read({"path": str(path)}))["slides"][0]["shapes"])
+    added = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "add_textbox",
+                    "slide": 0,
+                    "text": "项目一\n项目二",
+                    "left": 1,
+                    "top": 2,
+                    "width": 5,
+                    "height": 1.5,
+                }
+            ],
+        }
+    )
+    assert added["ok"] is True, added
+
+    bulleted = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_shape_style",
+                    "slide": 0,
+                    "shape": base_count,
+                    "bullet": True,
+                    "bullet_color": "C00000",
+                    "line_spacing": 1.2,
+                }
+            ],
+        }
+    )
+    assert bulleted["ok"] is True, bulleted
+    prs = Presentation(str(path))
+    shape = list(prs.slides[0].shapes)[base_count]
+    for paragraph in shape.text_frame.paragraphs:
+        p_pr = paragraph._p.pPr
+        assert p_pr is not None
+        bullet_char = p_pr.find(qn("a:buChar"))
+        assert bullet_char is not None
+        assert bullet_char.get("char") == "•"
+        bullet_color = p_pr.find(qn("a:buClr"))
+        assert bullet_color is not None
+        assert bullet_color.find(qn("a:srgbClr")).get("val") == "C00000"
+        assert p_pr.find(qn("a:buFont")) is not None
+        assert p_pr.find(qn("a:buNone")) is None
+        assert paragraph.line_spacing == pytest.approx(1.2, abs=0.01)
+
+    changed_bullet = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_shape_style",
+                    "slide": 0,
+                    "shape": base_count,
+                    "bullet": "→",
+                    "bullet_color": "1F4E79",
+                }
+            ],
+        }
+    )
+    assert changed_bullet["ok"] is True, changed_bullet
+    prs = Presentation(str(path))
+    shape = list(prs.slides[0].shapes)[base_count]
+    for paragraph in shape.text_frame.paragraphs:
+        p_pr = paragraph._p.pPr
+        assert len(p_pr.findall(qn("a:buChar"))) == 1
+        assert p_pr.find(qn("a:buChar")).get("char") == "→"
+        assert len(p_pr.findall(qn("a:buClr"))) == 1
+        assert p_pr.find(qn("a:buClr")).find(qn("a:srgbClr")).get("val") == "1F4E79"
+
+    cleared_bullet = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_shape_style", "slide": 0, "shape": base_count, "bullet": False}
+            ],
+        }
+    )
+    assert cleared_bullet["ok"] is True, cleared_bullet
+    prs = Presentation(str(path))
+    shape = list(prs.slides[0].shapes)[base_count]
+    for paragraph in shape.text_frame.paragraphs:
+        p_pr = paragraph._p.pPr
+        assert p_pr.find(qn("a:buNone")) is not None
+        assert p_pr.find(qn("a:buChar")) is None
+        assert p_pr.find(qn("a:buClr")) is None
+        assert p_pr.find(qn("a:buFont")) is None
+
+    before = path.read_bytes()
+    bad_cases = [
+        {"op": "set_shape_style", "slide": 0, "shape": base_count, "bullet": "abc"},
+        {"op": "set_shape_style", "slide": 0, "shape": base_count, "bullet": 1},
+        {"op": "set_shape_style", "slide": 0, "shape": base_count, "bullet": "→", "bullet_color": "red"},
+        {"op": "set_shape_style", "slide": 0, "shape": base_count, "bullet": "→", "bullet_color": "#12345"},
+        {"op": "set_shape_style", "slide": 0, "shape": base_count, "bullet_color": "C00000"},
+        {"op": "set_shape_style", "slide": 0, "shape": base_count, "bullet": False, "bullet_color": "C00000"},
+        {"op": "set_shape_style", "slide": 0, "shape": base_count, "bullet": "none", "bullet_color": "C00000"},
+    ]
+    for op in bad_cases:
+        bad = await office._ppt_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == "INVALID_INPUT", (op, bad)
+    assert path.read_bytes() == before
+
+    cleared_none = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_shape_style", "slide": 0, "shape": base_count, "bullet": "none"}
+            ],
+        }
+    )
+    assert cleared_none["ok"] is True, cleared_none
+    prs = Presentation(str(path))
+    shape = list(prs.slides[0].shapes)[base_count]
+    for paragraph in shape.text_frame.paragraphs:
+        assert paragraph._p.pPr.find(qn("a:buNone")) is not None
+
+
+@pytest.mark.asyncio
 async def test_ppt_edit_slide_background(office_dir: Path):
     from pptx import Presentation
     from pptx.dml.color import RGBColor
@@ -10147,6 +10447,377 @@ async def test_word_paragraph_shading(office_dir: Path):
     assert path.read_bytes() == before
     unchanged = await office._word_read({"path": str(path)})
     assert "shading" not in unchanged["paragraphs"][1]
+
+
+@pytest.mark.asyncio
+async def test_word_paragraph_borders(office_dir: Path):
+    from docx import Document
+    from docx.oxml.ns import qn
+
+    path = office_dir / "paragraph-borders.docx"
+    created = await office._word_create(
+        {
+            "path": str(path),
+            "title": "段落边框",
+            "blocks": [{"type": "paragraph", "text": "第一段正文"}, {"type": "paragraph", "text": "第二段正文"}],
+        }
+    )
+    assert created["ok"] is True, created
+    initial = await office._word_read({"path": str(path)})
+    assert "borders" not in initial["paragraphs"][1]
+
+    styled = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_paragraph_border",
+                    "index": 1,
+                    "borders": {
+                        "top": "dashed",
+                        "bottom": {"style": "single", "size": 1.5, "color": "#1F4E79", "space": 2},
+                        "left": "none",
+                    },
+                },
+                {"op": "set_paragraph_shading", "index": 1, "fill": "FFF2CC"},
+            ],
+        }
+    )
+    assert styled["ok"] is True, styled
+    assert styled["paragraph_borders"] == 1
+    after = await office._word_read({"path": str(path)})
+    assert after["paragraphs"][1]["borders"] == {
+        "top": {"style": "dashed", "size": 0.5, "color": "000000", "space": 1},
+        "bottom": {"style": "single", "size": 1.5, "color": "1F4E79", "space": 2},
+    }
+    assert after["paragraphs"][1]["shading"] == "FFF2CC"
+    assert "borders" not in after["paragraphs"][2]
+    raw_doc = Document(str(path))
+    p_pr = raw_doc.paragraphs[1]._p.pPr
+    children = [child.tag for child in list(p_pr)]
+    assert children.index(qn("w:pBdr")) < children.index(qn("w:shd"))
+    p_bdr = p_pr.find(qn("w:pBdr"))
+    assert p_bdr.find(qn("w:left")) is None
+    top_border = p_bdr.find(qn("w:top"))
+    assert top_border.get(qn("w:val")) == "dashed"
+    assert top_border.get(qn("w:sz")) == "4"
+    assert top_border.get(qn("w:space")) == "1"
+    bottom_border = p_bdr.find(qn("w:bottom"))
+    assert bottom_border.get(qn("w:val")) == "single"
+    assert bottom_border.get(qn("w:sz")) == "12"
+    assert bottom_border.get(qn("w:space")) == "2"
+    assert bottom_border.get(qn("w:color")) == "1F4E79"
+    del raw_doc
+
+    changed = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_paragraph_border",
+                    "index": 1,
+                    "borders": {
+                        "bottom": {"style": "double", "size": 2, "color": "C00000", "space": 0},
+                        "top": "none",
+                        "right": {"style": "thick", "size": 1.5, "color": "00B050"},
+                    },
+                }
+            ],
+        }
+    )
+    assert changed["ok"] is True, changed
+    after_change = await office._word_read({"path": str(path)})
+    assert after_change["paragraphs"][1]["borders"] == {
+        "bottom": {"style": "double", "size": 2.0, "color": "C00000", "space": 0},
+        "right": {"style": "thick", "size": 1.5, "color": "00B050", "space": 1},
+    }
+    raw_doc = Document(str(path))
+    p_bdr = raw_doc.paragraphs[1]._p.pPr.find(qn("w:pBdr"))
+    assert p_bdr.find(qn("w:top")) is None
+    assert p_bdr.find(qn("w:bottom")).get(qn("w:sz")) == "16"
+    assert p_bdr.find(qn("w:bottom")).get(qn("w:space")) == "0"
+    assert p_bdr.find(qn("w:right")).get(qn("w:val")) == "thick"
+    del raw_doc
+
+    cleared = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_paragraph_border",
+                    "index": 1,
+                    "borders": {"bottom": "none", "right": {"style": "none"}},
+                }
+            ],
+        }
+    )
+    assert cleared["ok"] is True, cleared
+    after_clear = await office._word_read({"path": str(path)})
+    assert "borders" not in after_clear["paragraphs"][1]
+    assert after_clear["paragraphs"][1]["shading"] == "FFF2CC"
+    raw_doc = Document(str(path))
+    assert raw_doc.paragraphs[1]._p.pPr.find(qn("w:pBdr")) is None
+    del raw_doc
+
+    noop_clear = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [{"op": "set_paragraph_border", "index": 2, "borders": {"left": "none"}}],
+        }
+    )
+    assert noop_clear["ok"] is True, noop_clear
+    assert "borders" not in (await office._word_read({"path": str(path)}))["paragraphs"][2]
+
+    before = path.read_bytes()
+    bad_cases = [
+        ({"op": "set_paragraph_border", "borders": {"top": "single"}}, "INVALID_INPUT"),
+        ({"op": "set_paragraph_border", "index": True, "borders": {"top": "single"}}, "INVALID_INPUT"),
+        ({"op": "set_paragraph_border", "index": 0.5, "borders": {"top": "single"}}, "INVALID_INPUT"),
+        ({"op": "set_paragraph_border", "index": 1}, "INVALID_INPUT"),
+        ({"op": "set_paragraph_border", "index": 1, "borders": {}}, "INVALID_INPUT"),
+        ({"op": "set_paragraph_border", "index": 1, "borders": ["top"]}, "INVALID_INPUT"),
+        ({"op": "set_paragraph_border", "index": 1, "borders": {"inside": "single"}}, "INVALID_INPUT"),
+        ({"op": "set_paragraph_border", "index": 1, "borders": {"top": "wavy"}}, "INVALID_INPUT"),
+        ({"op": "set_paragraph_border", "index": 1, "borders": {"top": 1}}, "INVALID_INPUT"),
+        (
+            {"op": "set_paragraph_border", "index": 1, "borders": {"top": {"style": "single", "width": 1}}},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_paragraph_border", "index": 1, "borders": {"top": {"style": "single", "size": 0.1}}},
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {"op": "set_paragraph_border", "index": 1, "borders": {"top": {"style": "single", "size": 7}}},
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {"op": "set_paragraph_border", "index": 1, "borders": {"top": {"style": "single", "size": "abc"}}},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_paragraph_border", "index": 1, "borders": {"top": {"style": "single", "size": True}}},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_paragraph_border", "index": 1, "borders": {"top": {"style": "single", "color": "GGGGGG"}}},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_paragraph_border", "index": 1, "borders": {"top": {"style": "single", "space": -1}}},
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {"op": "set_paragraph_border", "index": 1, "borders": {"top": {"style": "single", "space": 32}}},
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {"op": "set_paragraph_border", "index": 1, "borders": {"top": {"style": "single", "space": 1.5}}},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_paragraph_border", "index": 1, "borders": {"top": {"style": "single", "space": "abc"}}},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_paragraph_border", "index": 1, "borders": {"top": {"style": "single", "space": False}}},
+            "INVALID_INPUT",
+        ),
+        ({"op": "set_paragraph_border", "index": 99, "borders": {"top": "single"}}, "INDEX_OUT_OF_RANGE"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._word_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    mixed = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_paragraph_border", "index": 1, "borders": {"top": "single"}},
+                {"op": "set_paragraph_border", "index": 99, "borders": {"top": "single"}},
+            ],
+        }
+    )
+    assert mixed["ok"] is False
+    assert mixed["errorCode"] == "INDEX_OUT_OF_RANGE"
+    assert path.read_bytes() == before
+    assert "borders" not in (await office._word_read({"path": str(path)}))["paragraphs"][1]
+
+
+@pytest.mark.asyncio
+async def test_word_page_border_and_background(office_dir: Path):
+    from docx import Document
+    from docx.oxml.ns import qn
+
+    path = office_dir / "page-border-background.docx"
+    created = await office._word_create(
+        {
+            "path": str(path),
+            "title": "页面样式",
+            "blocks": [{"type": "paragraph", "text": "第一段正文"}, {"type": "paragraph", "text": "第二段正文"}],
+        }
+    )
+    assert created["ok"] is True, created
+    initial = await office._word_read({"path": str(path)})
+    assert initial["page_background"] == ""
+    assert "page_borders" not in initial["sections"][0]
+
+    applied = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "insert_section_break", "start_type": "next_page"},
+                {
+                    "op": "set_page_border",
+                    "section": 1,
+                    "offset_from": "page",
+                    "borders": {
+                        "top": {"style": "double", "size": 1.5, "color": "#1F4E79"},
+                        "bottom": {"style": "single", "size": 1, "color": "000000", "space": 4},
+                    },
+                },
+                {"op": "set_page_border", "section": 2, "borders": {"left": "dashed", "right": "none"}},
+                {"op": "set_page_background", "color": "#eaf1fb"},
+            ],
+        }
+    )
+    assert applied["ok"] is True, applied
+    assert applied["page_borders"] == 2
+    assert applied["page_backgrounds"] == 1
+
+    after = await office._word_read({"path": str(path)})
+    assert after["section_count"] == 2
+    assert after["page_background"] == "EAF1FB"
+    assert after["sections"][0]["page_borders"] == {
+        "top": {"style": "double", "size": 1.5, "color": "1F4E79", "space": 1},
+        "bottom": {"style": "single", "size": 1.0, "color": "000000", "space": 4},
+    }
+    assert after["sections"][0]["page_border_offset_from"] == "page"
+    assert after["sections"][1]["page_borders"] == {
+        "left": {"style": "dashed", "size": 0.5, "color": "000000", "space": 1},
+    }
+    raw_doc = Document(str(path))
+    first_borders = raw_doc.sections[0]._sectPr.find(qn("w:pgBorders"))
+    assert first_borders.get(qn("w:offsetFrom")) == "page"
+    assert first_borders.find(qn("w:top")).get(qn("w:val")) == "double"
+    assert first_borders.find(qn("w:top")).get(qn("w:sz")) == "12"
+    assert first_borders.find(qn("w:bottom")).get(qn("w:space")) == "4"
+    second_borders = raw_doc.sections[1]._sectPr.find(qn("w:pgBorders"))
+    assert second_borders.find(qn("w:left")).get(qn("w:val")) == "dashed"
+    assert second_borders.find(qn("w:right")) is None
+    background_el = raw_doc.element.find(qn("w:background"))
+    assert background_el is not None
+    assert background_el.get(qn("w:color")) == "EAF1FB"
+    assert raw_doc.settings.element.find(qn("w:displayBackgroundShape")) is not None
+    del raw_doc
+
+    updated = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_page_border",
+                    "section": 1,
+                    "offset_from": "text",
+                    "borders": {
+                        "top": "none",
+                        "left": {"style": "single", "size": 1, "color": "C00000"},
+                    },
+                },
+                {"op": "set_page_background", "color": "FFF2CC"},
+            ],
+        }
+    )
+    assert updated["ok"] is True, updated
+    after_update = await office._word_read({"path": str(path)})
+    assert after_update["page_background"] == "FFF2CC"
+    assert after_update["sections"][0]["page_borders"] == {
+        "bottom": {"style": "single", "size": 1.0, "color": "000000", "space": 4},
+        "left": {"style": "single", "size": 1.0, "color": "C00000", "space": 1},
+    }
+    assert after_update["sections"][0]["page_border_offset_from"] == "text"
+    assert after_update["sections"][1]["page_borders"] == {
+        "left": {"style": "dashed", "size": 0.5, "color": "000000", "space": 1},
+    }
+
+    all_sections = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [{"op": "set_page_border", "borders": {"bottom": "single"}}],
+        }
+    )
+    assert all_sections["ok"] is True, all_sections
+    after_all = await office._word_read({"path": str(path)})
+    for section_info in after_all["sections"]:
+        assert section_info["page_borders"]["bottom"] == {
+            "style": "single",
+            "size": 0.5,
+            "color": "000000",
+            "space": 1,
+        }
+
+    cleared_bg = await office._word_edit(
+        {"path": str(path), "operations": [{"op": "set_page_background", "color": "none"}]}
+    )
+    assert cleared_bg["ok"] is True, cleared_bg
+    after_clear_bg = await office._word_read({"path": str(path)})
+    assert after_clear_bg["page_background"] == ""
+    assert after_clear_bg["section_count"] == 2
+    raw_doc = Document(str(path))
+    assert raw_doc.element.find(qn("w:background")) is None
+    assert raw_doc.settings.element.find(qn("w:displayBackgroundShape")) is None
+    del raw_doc
+
+    cleared_border = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_page_border",
+                    "section": 1,
+                    "borders": {"bottom": "none", "left": {"style": "none"}},
+                }
+            ],
+        }
+    )
+    assert cleared_border["ok"] is True, cleared_border
+    after_clear_border = await office._word_read({"path": str(path)})
+    assert "page_borders" not in after_clear_border["sections"][0]
+    assert "page_borders" in after_clear_border["sections"][1]
+
+    before = path.read_bytes()
+    bad_cases = [
+        ({"op": "set_page_border", "borders": {}}, "INVALID_INPUT"),
+        ({"op": "set_page_border", "borders": {"top": "single"}, "section": True}, "INVALID_INPUT"),
+        ({"op": "set_page_border", "borders": {"top": "single"}, "section": 0.5}, "INVALID_INPUT"),
+        ({"op": "set_page_border", "borders": {"top": "single"}, "section": "one"}, "INVALID_INPUT"),
+        ({"op": "set_page_border", "borders": {"top": "single"}, "section": 0}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_page_border", "borders": {"top": "single"}, "section": 3}, "INDEX_OUT_OF_RANGE"),
+        (
+            {"op": "set_page_border", "borders": {"top": "single"}, "offset_from": "diagonal"},
+            "INVALID_INPUT",
+        ),
+        ({"op": "set_page_background"}, "INVALID_INPUT"),
+        ({"op": "set_page_background", "color": "red"}, "INVALID_INPUT"),
+        ({"op": "set_page_background", "color": "12345"}, "INVALID_INPUT"),
+        ({"op": "set_page_background", "color": True}, "INVALID_INPUT"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._word_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    mixed = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_page_background", "color": "000000"},
+                {"op": "set_page_border", "section": 3, "borders": {"top": "single"}},
+            ],
+        }
+    )
+    assert mixed["ok"] is False
+    assert mixed["errorCode"] == "INDEX_OUT_OF_RANGE"
+    assert path.read_bytes() == before
 
 
 @pytest.mark.asyncio
