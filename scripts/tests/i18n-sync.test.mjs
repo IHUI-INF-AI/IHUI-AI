@@ -359,6 +359,35 @@ test('i18n-add-keys --zh-only：只写 zh-CN 的载荷可通过校验且不动�
   }
 })
 
+test('i18n-report --fail-on-pending：存在待译返回失败，补齐后返回通过', () => {
+  const root = mkScratch('ihui-i18n-report-gate-')
+  try {
+    const reportScript = path.join(REPO_ROOT, 'scripts', 'i18n-report.mjs')
+    writeMsg(root, 'web', 'zh-CN', { hello: '你好' })
+    for (const lang of ['en', 'ja', 'ko', 'zh-TW']) writeMsg(root, 'web', lang, {})
+    const bad = spawnSync(
+      process.execPath,
+      [reportScript, `--root=${root}`, '--target=web', '--fail-on-pending', '--json'],
+      { cwd: REPO_ROOT, encoding: 'utf8' },
+    )
+    assert.equal(bad.status, 1, bad.stderr + bad.stdout)
+    assert.ok(JSON.parse(bad.stdout).totals.pendingTotal > 0)
+    writeMsg(root, 'web', 'en', { hello: 'Hello' })
+    writeMsg(root, 'web', 'ja', { hello: 'こんにちは' })
+    writeMsg(root, 'web', 'ko', { hello: '안녕하세요' })
+    writeMsg(root, 'web', 'zh-TW', { hello: '你好' })
+    const ok = spawnSync(
+      process.execPath,
+      [reportScript, `--root=${root}`, '--target=web', '--fail-on-pending', '--json'],
+      { cwd: REPO_ROOT, encoding: 'utf8' },
+    )
+    assert.equal(ok.status, 0, ok.stderr + ok.stdout)
+    assert.equal(JSON.parse(ok.stdout).totals.pendingTotal, 0)
+  } finally {
+    rmScratch(root)
+  }
+})
+
 test('ICU 语法校验：可注入解析器、基线差分只拦新增并统计已修复', async () => {
   const root = mkScratch('ihui-i18n-icu-')
   try {
