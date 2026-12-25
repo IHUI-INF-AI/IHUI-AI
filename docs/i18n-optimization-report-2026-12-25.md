@@ -126,7 +126,8 @@
 
 - `node --test scripts/tests/i18n-sync.test.mjs`：15/15 通过（含数组/结构化源文、账号池适配器及默认模型/提示词/自动重试断言、`--apply --prune` 真实写入器调用链夹具、空数组防误删、命名空间局部 prune/账本隔离、局部应用时真实 i18n-apply 整端 parity 退出码 1 容忍测试）。
 - `node --test scripts/tests/i18n-commit-tier.test.mjs scripts/tests/check-cli-i18n-parity.test.mjs`：18/18 通过。
-- 最终回归批（`i18n-sync`、`i18n-commit-tier`、`check-cli-i18n-parity`、`check-i18n-keys`、`check-i18n-keys-direct-import`、`i18n-diff`、`check-i18n-parity`、`i18n-apply`、`i18n-write-lock`、`check-i18n-broken-en`、`scan-i18n-zh-residue`）：**232/232 通过**（因门体改动尚未入库，按仓库规则以 `IHUI_GATE_BODY_SOURCE=worktree` 显式按工作树门体验收；提交后默认档即可）。
+- 最终回归批（`i18n-sync`、`i18n-commit-tier`、`check-cli-i18n-parity`、`check-i18n-keys`、`check-i18n-keys-direct-import`、`i18n-diff`、`check-i18n-parity`、`i18n-apply`、`i18n-write-lock`、`check-i18n-broken-en`、`scan-i18n-zh-residue`）：**234/234 通过**（2026-12-25 默认档复跑；`i18n-apply` 49 条含默认保留键序与显式 `--reorder` 对齐用例）。
+- `i18n-apply` 默认保留目标语言现有 key 顺序（原地更新译文、缺失键追加到末尾，最小 diff），避免 `shared` 等历史键序漂移语言包在补译时触发数千行整文件重排与并发冲突；确需按 `zh-CN` 基准统一键序时显式加 `--reorder`。
 - 命名空间隔离与真实写入器衔接修复：`i18n-sync --namespace=<前缀> --apply/--prune` 只更新/清理该前缀的账本与孤儿键，不会把节点外其它命名空间的 stale 源文误标为已同步，也不会误删外部孤儿键；若真实 `i18n-apply` 写盘后因命名空间外整端 parity 缺口返回退出码 1，只要本命名空间待译项已实际落盘，同步器会按局部同步成功处理并在结果中标注 `applyParityOutsideNamespace`，避免「已写入却报失败、账本不更新」。
 - `check-i18n-broken-en` 原有 3 条误报已修复：将项目合法品牌/桥接名 `WeChatClawBot`、`WeChatFerry` 加入白名单，并在中文残留检测前剥离产品内置中文斜杠命令（如 `/汇报`）；真实中文残留仍判红，门体对 web/extension/shared 均输出「通过 (0 处破碎英文)」。
 - `node scripts/i18n-sync.mjs --target=web --namespace=kanban --json`：`status=clean`，5 个键、待处理 0。
