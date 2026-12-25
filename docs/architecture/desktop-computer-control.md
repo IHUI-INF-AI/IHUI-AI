@@ -1016,6 +1016,36 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **边界**:本批只完成代码与隔离单测,未新增真实双显示器上的持续看屏多屏轮询 E2E;持续看屏仍是显式开启后的 2.5 秒变化帧采样,不是持续视频流,轮询上限为前 4 块屏;真实物理麦克风设备采集到主窗自动发送仍未做。
 - **复用说明**:复用桌面壳既有 `watch-frame:<显示器序号>` 窄桥与 `displays` 回执、`captureDesktopWatchFrame`、VoiceStream 既有 `screen_frame` 文本帧、`LiveScreenFrameContext` 与既有 `vision_analyze`;未新增 Tauri 命令/权限、桌面动作、工具名或第二套看屏链路。平台独占:Windows 桌面端 + ai-service + Web。
 
+### 8.88 官方 Skydive 对齐第三十七批:修复桌面桥 active_window 嵌套载荷 + 按屏视觉摘要端到端验收(平台独占:Windows 桌面端 + ai-service)
+
+- **真实缺陷**:第三十六批复测真实 Tauri 桌面桥时发现,原生 `active_window` 回执的 `data` 形状是 `{"window":{"title","appName",...},"controls":[...],"controlsCount":N}`,而 `summarize_active_window()` 只读顶层 `title/appName`,导致 `read_screen_context()` 返回空、真实语音“开始看屏”固定回“现在读不到你的屏幕”。根因是旧单测与直接调用方都传扁平载荷,没覆盖真实桥的嵌套形态。
+- **修复**:`apps/ai-service/app/services/voice_desktop_actions.py` 新增唯一收敛 helper `_unwrap_active_window()`,在 `summarize_active_window()` 入口同时兼容真实桥嵌套载荷与旧扁平对象;内层 `window` 字段与顶层 `controls/controlsCount/controlsError/windows` 合并成一层,隐私屏蔽(`controlsError` 含“隐私/拦截/密码”)仍在摊平后优先生效,不泄露标题与控件。未新增桌面动作、工具名、Tauri 命令/权限或第二套看屏链路。
+- **单测与回归**:`apps/ai-service/tests/test_voice_desktop_actions.py` 新增 `test_summarize_active_window_unwraps_desktop_bridge_nested_window`(含控件摘要与嵌套隐私屏蔽断言);隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_desktop_actions.py` → **62 passed, 1 warning**,`py_compile` 通过。
+- **真实端到端验收**:隔离最新 `voice_only_app:app` 经真实 `/api/voice/stream` WS 发送“开始看屏”成功开启 `ScreenWatcher`(回复“好,我盯着屏幕了;不想让我看就说‘别看了’。”);真实 Tauri 桌面桥 `active_window` 预热 128ms 返回“内置浏览器AI功能待开发点 - 豆包”/“智汇AI”;随后经真实 `screen_frame` 文本帧上送 `displayIndex 0/1` 两张真实 Tauri 截屏(display0 当下实时截屏 1280×720、365694 bytes;display1 为同一真实 Tauri 双屏会话 2026-12-25T06:39:29Z 拍下的真实截屏 1280×536、329133 bytes),服务端 `LiveScreenFrameContext` 独立跑真实视觉摘要合并为 `第1块屏：...；第2块屏：...`;故意避开“看/屏”等一次性多屏查看触发词的问句“刚才后台收到的第1帧和第2帧分别显示了什么?用口语简单说。”得到真实回复:第1帧为豆包工作区项目文档与终端验证截图,第2帧为 QQ 邮箱已发送工单与邓氏编码聊天;`ok:true`、`engineMs=23266.3ms`,全程 `screenshot_screen` 成功次数保持 1→1(仅验收前获取 display0 的那一次),证明回复确实来自按屏摘要而不是重新截屏。
+- **验证边界(如实说明)**:验收期间本机活动显示器由 2 块变为 1 块(GameViewer 虚拟副屏中途退出),因此最后这次会话的 display0 是当下真实 Tauri 实时截屏,display1 复用同一次真实双屏会话稍早拍下的真实截屏,未伪称“单次会话里两块屏同时在线复跑”;两张均是真实 Tauri 截屏,未用示意图、模拟图或合成图。第三十一/三十五批已覆盖真实双显示器同时取帧与双屏语音看屏;本批补齐的是 `active_window` 真实桥载荷修复与 `screen_frame` 按屏视觉摘要进入下一轮的真实链路证据。持续看屏仍非逐帧视频流,上限仍为前 4 块屏,真实物理麦克风设备采集到主窗自动发送仍未做。
+
+### 8.89 官方 Skydive 对齐第三十八批:多屏回看问句不再误触发重新截屏(平台独占:ai-service + Windows 桌面端语音链路)
+
+- **真实缺陷**:第三十七批真实验收时为了不让提问被 `desktop_screen_view_command` 误判为一次性多屏查看,只能避开“看/屏”等词;根因是该函数把裸单字“看”当作查看动词,且不区分“现在再看一下”和“刚才看到的两块屏”,导致“刚才你看到两块屏幕上分别显示了什么”在持续看屏开启时仍会调用 `run_desktop_screen_view()` 重新截屏,既多等一次视觉摘要又丢掉此前按屏缓存。
+- **修复**:`apps/ai-service/app/services/voice_desktop_actions.py` 的 `desktop_screen_view_command()` 去掉裸“看”子串兜底,改为明确的查看动词列表加“请/帮我/同时/现在/再/先 + 看 + 屏幕/两块/多屏”祈使句正则;同时新增回看标记(`刚才/刚刚/之前/前面/上面收到/已收到/收到/后台收到/历史`),命中且没有“重新/刷新/现在”明确刷新词时直接返回 `None`,让句子回落到既有 `needs_screen_context()` + `live_screen.summary()` 链路,直接带 `连续看屏最新画面：第1块屏：...；第2块屏：...` 给文本语音模型,不重新截屏。未新增工具名、桌面动作、Tauri 命令/权限或新帧类型。
+- **测试**:`tests/test_voice_desktop_actions.py` 扩展 `test_desktop_screen_view_command_only_matches_multi_screen_view_requests`(保留“同时看两块屏/看看所有屏幕/看两块屏幕”等祈使句正例,新增四条回看问句反例);新增 `test_ws_screen_frame_recall_question_uses_live_summary_without_rescreenshot`,经真实 FastAPI WS、`screen_frame` 两屏帧与 `LiveScreenFrameContext` 后发“刚才你看到两块屏幕上分别显示了什么?用口语简单说。”,断言 `run_desktop_screen_view` 一次未调用,下一轮上下文含两条按屏视觉摘要。隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_desktop_actions.py` → **63 passed, 1 warning**,`py_compile` 通过。
+- **边界**:本批是语言分流与上下文回归,不改变持续看屏的 2.5 秒变化帧采样机制与最多前 4 块屏上限;若用户明确说“现在重新看两块屏幕/刷新看看多屏”仍走既有一次性多屏查看,回看问句才复用连续看屏按屏摘要。
+
+### 8.90 官方 Skydive 对齐第三十九批:动作流内未动手/两步之间改口直接接管同一会话 + 修复失败占位误判(平台独占:ai-service + Windows 桌面端语音链路)
+
+- **真实缺陷一(失败占位被当成已执行)**:`_tool_desktop_run_goal()` 任一步失败时会把失败条目一并放进 `steps`;旧 `_has_executed_desktop_steps()` 只看 `steps` 非空,于是真实流程里首步就返回 `USER_TAKEOVER` 时也被判成“已有动作落地”,不会走既有的恢复确认与自动重试,和单测里裸 `USER_TAKEOVER` 的假设不一致。现改为只认成功落地证据(`completedSteps > 0`、`partial is True` 或 `steps` 中 `ok is True` 的条目),失败占位不再算已执行,有成功步骤时仍绝不自动重试,避免重复点击/输入。
+- **真实缺陷二(没动手也被硬停)**:旧 `_voice_turn_stream()` 只要在 `run_desktop_goal()` 期间被新话/打字打断就无条件调用 `stop_desktop_session_after_interrupt()`,即使旧回合还停在快判规划阶段或已完成上一步、下一步尚未发出;端侧被置为 `stopped` 后,新口令又要 `session_resume` 本机确认,造成“没动手也得确认恢复”。
+- **改道实现**:`mcp_server.py` 新增 `_DesktopGoalActivity` 与 `ContextVar`(`_DESKTOP_GOAL_ACTIVITY`),在 `_tool_desktop_run_goal()` 每次转发动作前后记录 `in_flight`/`started`/`completed`,若在等待端侧动作回执时被取消则标记 `cancelled_in_flight`;`voice_desktop_actions.run_desktop_goal()` 用 `DesktopGoalInterrupted(stop_needed=bool(cancelled_in_flight))` 把结论带给 `voice_stream.py`,`_voice_turn_stream()` 只在 `desktop_stop_needed=True`(含普通 `CancelledError` 的默认值)时补发既有 `session_stop`。因此打断发生在快判规划阶段或两步之间(无动作在途)时不发急停,新口令直接接管同一桌面会话,无需再弹本机确认恢复;动作正在端侧执行时仍保守补急停并保留既有本机确认恢复/重试链路,恢复确认后的再次执行同样受该活动标记保护。
+- **测试**:`tests/test_voice_desktop_actions.py` 新增 6 项:`_has_executed_desktop_steps` 仅认成功步骤、带失败占位条目的 `USER_TAKEOVER` 仍走恢复确认并重试一次、规划阶段打断不补急停、两步之间打断不补急停、端侧动作在途打断仍补急停、规划阶段打断后下一条新方向直接在同一会话执行且无 `session_resume`;隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_desktop_actions.py` → **69 passed, 1 warning**,四文件 `py_compile` 通过。
+- **边界(如实说明)**:未新增工具名、桌面动作、Tauri 命令/权限或第二套动作通道;有动作正在端侧执行时仍无法无感改道,必须急停并由本机确认恢复;本批为服务端语音/快判链路回归,不改 HUD 或桌面界面。
+
+### 8.91 官方 Skydive 对齐第四十批:端侧动作在途改口先等当前一步收尾再直接接管(平台独占:ai-service + Windows 桌面端语音链路)
+
+- **真实缺陷**:第三十九批只做到“未动手或两步之间改口直接接管”;一旦旧回合已把一步动作发给端侧且正在等待回执,新话打断仍立刻急停并要本机确认恢复。根因是 `run_desktop_goal()` 直接 `await` 整个目标调用,任务取消会连在途动作的等待一起丢掉,既不知道当前动作何时结束,也没有让旧计划在下一步前收住的开关。
+- **实现**:`mcp_server._DesktopGoalActivity` 新增 `stop_requested`;`_tool_desktop_run_goal()` 在转发每一步前、等待延迟/下一步事件后、每步成功后都检查该标记,一旦用户改口就停在当前已发出的那一步并返回 `INTERRUPTED`,不再派发旧计划的后续步骤。`voice_desktop_actions.run_desktop_goal()` 把目标调用放进独立任务并用 `asyncio.shield` 等待;被打断时新增 `_drain_in_flight_desktop_goal()`:未动手立即取消旧规划;若当前有动作在途,允许它在 `_TAKEOVER_DRAIN_TIMEOUT_S`(12 秒)内自然收尾,收尾后不补 `session_stop`,新口令直接接管同一桌面会话;若超过 12 秒仍未结束(或排空期间再次被打断),立即取消旧任务并返回 `stop_needed=True`,语音层照旧补发 `session_stop` 并走本机确认恢复。恢复确认后的重试仍受既有活动标记与兜底急停保护。
+- **测试**:`tests/test_voice_desktop_actions.py` 将原“在途打断必急停”用例升级为两项:①在途短动作 20ms 内收尾时旧计划第二步不再派发、不补急停、缓存清空;②在途动作卡死超过排空上限时仍调用 `stop_desktop_session_after_interrupt`。连同既有 68 项隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_desktop_actions.py` → **70 passed, 1 warning**,四文件 `py_compile` 通过。
+- **边界(如实说明)**:只在当前动作能于 12 秒内自然收尾时实现动作在途改口的无确认接管;动作超过 12 秒或再次被打断时保守回退到既有急停 + 本机确认恢复;不新增工具名、桌面动作、Tauri 命令/权限或第二套动作通道;本批为服务端语音/快判链路改动,无界面变更。
+
 ## 9. 验证
 
 ```powershell

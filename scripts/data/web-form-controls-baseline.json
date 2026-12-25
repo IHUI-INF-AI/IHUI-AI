@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-web-form-controls-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-17T22:01:33.550Z",
-  "fileCount": 2915,
+  "generatedAt": "2026-12-25T07:40:48.427Z",
+  "fileCount": 3001,
   "rules": [
     {
       "id": "F1",
@@ -16,16 +16,11 @@
     }
   ],
   "totals": {
-    "F1": 2,
-    "F2": 1
+    "F1": 0,
+    "F2": 0
   },
   "files": {
-    "F1": {
-      "apps/web/app/(main)/sag2/PageClient.test.tsx": 1,
-      "apps/web/app/(main)/sag2/page.test.tsx": 1
-    },
-    "F2": {
-      "apps/web/app/(main)/plugins/PluginMarketplace.tsx": 1
-    }
+    "F1": {},
+    "F2": {}
   }
 }

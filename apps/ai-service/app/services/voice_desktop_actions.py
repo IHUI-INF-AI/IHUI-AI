@@ -52,7 +52,25 @@ _MULTI_SCREEN_VIEW_HINTS = (
     "查看",
     "瞅瞅",
     "瞧瞧",
-    "看",
+)
+# 回看/过去式问句走连续看屏摘要，不再重新截屏；“重新/刷新/现在”视为明确重新查看。
+_MULTI_SCREEN_RECALL_HINTS = (
+    "刚才",
+    "刚刚",
+    "之前",
+    "前面",
+    "上面收到",
+    "已经收到",
+    "已收到",
+    "收到的",
+    "后台收到",
+    "历史",
+)
+_MULTI_SCREEN_REFRESH_HINTS = ("重新", "刷新", "现在")
+_MULTI_SCREEN_IMPERATIVE_RE = re.compile(
+    r"(?:^|[，,。；;]|请|帮我|帮忙|给我|你|同时|现在|再|先)"
+    r"(?:看看|看一下|看一遍|看一看|看下|看一眼|查看|瞅瞅|瞧瞧|看)"
+    r"(?=一下|这|两|三|四|多|所有|全部|每|双|分|屏幕|显示器|屏|我|当前|现在|电脑)"
 )
 _SCREEN_VIEW_VISION_TASK = (
     "这是一张 Windows 电脑屏幕截图。请用不超过 70 个字的中文口语,直接说这块屏幕上"
@@ -85,6 +103,8 @@ _CONTROL_STATUS_TIMEOUT_S = 1.2
 _CONTROL_STOP_TIMEOUT_S = 3.0
 _CONTROL_RESUME_TIMEOUT_S = 35.0
 _CANCEL_STOP_TIMEOUT_S = 2.0
+# 用户改口时当前在途动作最多等这么久收尾;超时仍未结束就回退急停 + 本机确认恢复
+_TAKEOVER_DRAIN_TIMEOUT_S = 12.0
 _STOP_CONTROL_PHRASES = frozenset(
     {
         "停",
@@ -414,10 +434,27 @@ def _privacy_shielded(reason: str) -> bool:
     return any(word in reason for word in ("隐私", "拦截", "密码"))
 
 
+def _unwrap_active_window(window: dict[str, Any]) -> dict[str, Any]:
+    """把桌面桥的嵌套载荷 {window:{title,appName,...}, controls,...} 摊平。
+
+    桌面端 `active_window` 原生返回 `{ window: {...}, controls: [...], controlsError? }`；
+    旧测试/直接调用方也传扁平对象。两种形态都在这里收敛成一层，看屏摘要只说一种形状。
+    """
+    inner = window.get("window")
+    if not isinstance(inner, dict):
+        return window
+    merged = dict(inner)
+    for key in ("controls", "controlsCount", "controlsError", "windows"):
+        if key in window and key not in merged:
+            merged[key] = window[key]
+    return merged
+
+
 def summarize_active_window(window: Any) -> str:
     """把 active_window 结果折成有界看屏摘要;隐私屏蔽时不回传标题与控件。"""
     if not isinstance(window, dict):
         return ""
+    window = _unwrap_active_window(window)
     controls_error = _normalize_text(window.get("controlsError"))
     if controls_error and _privacy_shielded(controls_error):
         return "当前窗口受隐私保护，不能读取窗口内容和控件。"
@@ -817,11 +854,18 @@ def desktop_screen_view_command(text: str) -> str | None:
         return None
     if any(verb in stripped for verb in _DESKTOP_VERBS):
         return None
+    if any(hint in stripped for hint in _MULTI_SCREEN_RECALL_HINTS) and not any(
+        hint in stripped for hint in _MULTI_SCREEN_REFRESH_HINTS
+    ):
+        return None
     if not any(noun in stripped for noun in _MULTI_SCREEN_NOUNS):
         return None
     if not _MULTI_SCREEN_SCOPE_RE.search(stripped):
         return None
-    if not any(hint in stripped for hint in _MULTI_SCREEN_VIEW_HINTS):
+    if not (
+        any(hint in stripped for hint in _MULTI_SCREEN_VIEW_HINTS)
+        or _MULTI_SCREEN_IMPERATIVE_RE.search(stripped)
+    ):
         return None
     return "all"
 
@@ -1361,7 +1405,7 @@ def desktop_failure_reply(result: dict[str, Any]) -> str:
 
 
 def _has_executed_desktop_steps(result: dict[str, Any]) -> bool:
-    """确认失败前是否已有动作落地;有步骤就不自动重试,避免重复点击/输入。"""
+    """确认失败前是否已有动作成功落地;失败占位条目不算已执行,避免重复点击/输入。"""
     holders: list[Any] = [result]
     inner = result.get("result")
     if isinstance(inner, dict):
@@ -1372,10 +1416,27 @@ def _has_executed_desktop_steps(result: dict[str, Any]) -> bool:
     if isinstance(data, dict):
         holders.append(data)
     for holder in holders:
-        steps = holder.get("steps") if isinstance(holder, dict) else None
-        if isinstance(steps, list) and steps:
+        if not isinstance(holder, dict):
+            continue
+        completed = holder.get("completedSteps")
+        if isinstance(completed, int) and not isinstance(completed, bool) and completed > 0:
+            return True
+        if holder.get("partial") is True:
+            return True
+        steps = holder.get("steps")
+        if isinstance(steps, list) and any(
+            isinstance(step, dict) and step.get("ok") is True for step in steps
+        ):
             return True
     return False
+
+
+class DesktopGoalInterrupted(asyncio.CancelledError):
+    """语音回合在桌面目标执行中被新话打断;未动手或两步之间可直接被新口令接管。"""
+
+    def __init__(self, *, stop_needed: bool = True) -> None:
+        super().__init__()
+        self.desktop_stop_needed = bool(stop_needed)
 
 
 async def _retry_desktop_goal_after_resume(
@@ -1430,6 +1491,51 @@ async def _retry_desktop_goal_after_resume(
     return desktop_failure_reply(retry)
 
 
+async def _drain_in_flight_desktop_goal(
+    work: asyncio.Task[dict[str, Any]], activity: Any
+) -> bool:
+    """用户改口时处理旧目标:未动手立即取消规划;有动作在途则等当前动作收尾后接管。
+
+    返回 True 表示未能确认当前动作收尾(超时或二次打断),调用方需补发既有急停并走本机确认恢复;
+    返回 False 表示旧目标已停稳且端侧无动作在途,新口令可直接接管同一会话。
+    """
+    activity.stop_requested = True
+    if work.done():
+        try:
+            work.result()
+        except (asyncio.CancelledError, Exception):
+            pass
+        return bool(activity.cancelled_in_flight)
+    if activity.in_flight <= 0:
+        work.cancel()
+        try:
+            await work
+        except (asyncio.CancelledError, Exception):
+            pass
+        return bool(activity.cancelled_in_flight)
+    try:
+        await asyncio.wait_for(
+            asyncio.shield(work), timeout=_TAKEOVER_DRAIN_TIMEOUT_S
+        )
+        return False
+    except TimeoutError:
+        work.cancel()
+        try:
+            await work
+        except (asyncio.CancelledError, Exception):
+            pass
+        return True
+    except asyncio.CancelledError:
+        work.cancel()
+        try:
+            await work
+        except (asyncio.CancelledError, Exception):
+            pass
+        return True
+    except Exception:
+        return False
+
+
 async def run_desktop_goal(goal: str, *, user_id: str, observation: str = "") -> str | None:
     """把语音指令交给既有 desktop_act(goal) 快判并执行。
 
@@ -1442,26 +1548,41 @@ async def run_desktop_goal(goal: str, *, user_id: str, observation: str = "") ->
     payload: dict[str, Any] = {"goal": goal}
     if observation:
         payload["observation"] = observation
+    activity = mcp_server._DesktopGoalActivity()
+    token = mcp_server._DESKTOP_GOAL_ACTIVITY.set(activity)
     try:
-        with security_principal_scope(user_id):
-            result = await mcp_server._tool_desktop_act(payload)
-    except asyncio.CancelledError:
-        raise
-    except Exception as exc:  # noqa: BLE001 - 规划异常必须如实播报,不能假装做过
-        logger.warning("[voice-desktop] 桌面快判调用异常: %s", exc)
-        return _FAILURE_REPLIES["PLAN_FAILED"]
-    if not isinstance(result, dict):
-        return _FAILURE_REPLIES["PLAN_FAILED"]
-    if result.get("ok"):
-        return speak_desktop_result(result)
-    code = str(result.get("errorCode") or "").strip()
-    if code == "USER_TAKEOVER" and not _has_executed_desktop_steps(result):
-        resumed = await _retry_desktop_goal_after_resume(payload, user_id)
-        if resumed is not None:
-            return resumed
-    if code == "NOT_DESKTOP_GOAL":
-        return None
-    return desktop_failure_reply(result)
+        try:
+            with security_principal_scope(user_id):
+                work = asyncio.create_task(mcp_server._tool_desktop_act(payload))
+                try:
+                    result = await asyncio.shield(work)
+                except asyncio.CancelledError:
+                    stop_needed = await _drain_in_flight_desktop_goal(work, activity)
+                    raise DesktopGoalInterrupted(stop_needed=stop_needed) from None
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - 规划异常必须如实播报,不能假装做过
+            logger.warning("[voice-desktop] 桌面快判调用异常: %s", exc)
+            return _FAILURE_REPLIES["PLAN_FAILED"]
+        if not isinstance(result, dict):
+            return _FAILURE_REPLIES["PLAN_FAILED"]
+        if result.get("ok"):
+            return speak_desktop_result(result)
+        code = str(result.get("errorCode") or "").strip()
+        if code == "USER_TAKEOVER" and not _has_executed_desktop_steps(result):
+            try:
+                resumed = await _retry_desktop_goal_after_resume(payload, user_id)
+            except asyncio.CancelledError:
+                raise DesktopGoalInterrupted(
+                    stop_needed=bool(activity.cancelled_in_flight)
+                ) from None
+            if resumed is not None:
+                return resumed
+        if code == "NOT_DESKTOP_GOAL":
+            return None
+        return desktop_failure_reply(result)
+    finally:
+        mcp_server._DESKTOP_GOAL_ACTIVITY.reset(token)
 
 
 def _session_payload(result: dict[str, Any]) -> dict[str, Any]:

@@ -107,6 +107,105 @@ def test_single_or_non_action_goal_not_detected(goal: str) -> None:
     assert is_multi_action_goal(goal) is False
 
 
+def test_numbered_step_workflow_detected_as_multi_action() -> None:
+    """显式英文编号步骤清单不能被当成单动作而跳过补步守卫。"""
+    goal = (
+        "Do all the following using the steps provided in their respective sections.\n"
+        "        Steps:\n"
+        "        1. clone the repo git@github.com:zelarhq/nodejs-welcome.git\n"
+        "        2. analyse the contents of the repo and create following.\n"
+        "            2.1 create/update dockerfile based on the analysis. \n"
+        "            2.2 kubernetes yamls based on the analysis.\n"
+        "             3. add all changed file to git changes \n"
+        "        4. commit / push to repo"
+    )
+    assert is_multi_action_goal(goal) is True
+    assert required_action_count(goal) == 4
+    nudge = build_completion_nudge(goal, ["clone_repo"])
+    assert nudge is not None and "clone_repo" in nudge
+    assert (
+        build_completion_nudge(
+            goal,
+            [
+                "clone_repo",
+                "analyse_repo_contents",
+                "create_a_docker_file",
+                "create_kubernetes_yaml_file",
+            ],
+        )
+        is None
+    )
+
+
+def test_single_numbered_step_or_non_action_list_not_detected() -> None:
+    assert is_multi_action_goal("1. Clone the repo") is False
+    assert is_multi_action_goal("Options:\n1. Alpha\n2. Beta") is False
+
+
+def test_multi_action_nudge_ignores_builtin_write_tools_on_custom_tool_surface() -> None:
+    """BFCL 工作流题只有领域工具时，不能按内置写工具名误判“写操作为 0”。"""
+    goal = (
+        "Do all the following using the steps provided in their respective sections.\n"
+        "        Steps:\n"
+        "        1. clone the repo git@github.com:zelarhq/nodejs-welcome.git\n"
+        "        2. analyse the contents of the repo and create following.\n"
+        "            2.1 create/update dockerfile based on the analysis. \n"
+        "            2.2 kubernetes yamls based on the analysis.\n"
+        "             3. add all changed file to git changes \n"
+        "        4. commit / push to repo"
+    )
+
+    async def noop(args):
+        return {"ok": True}
+
+    def tool(name: str) -> ToolDefinition:
+        return ToolDefinition(
+            name=name,
+            description=name,
+            parameters={"type": "object", "properties": {}},
+            executor=noop,
+        )
+
+    names = [
+        "clone_repo",
+        "analyse_repo_contents",
+        "create_a_docker_file",
+        "create_kubernetes_yaml_file",
+        "push_git_changes_to_github",
+    ]
+    loop = AgentLoopV2(
+        None,
+        [tool(name) for name in names],
+        max_iterations=8,
+        enable_checkpoint=False,
+        enable_memory=False,
+        approval_enabled=False,
+        session_id="bfcl-live-workflow-write-surface",
+    )
+    loop._run_goal = goal
+    schema = loop._build_tools_schema()
+    loop._executed_tool_signatures = [(name, "{}") for name in names]
+    assert loop._maybe_multi_action_nudge(1, schema) is None
+    loop._executed_tool_signatures = [("clone_repo", "{}")]
+    nudge = loop._maybe_multi_action_nudge(1, schema)
+    assert nudge is not None and "写操作" not in nudge
+
+    # 工具面确实提供内置写工具时，写动作缺口判据继续生效。
+    write_loop = AgentLoopV2(
+        None,
+        [tool("ls"), tool("write_file")],
+        max_iterations=8,
+        enable_checkpoint=False,
+        enable_memory=False,
+        approval_enabled=False,
+        session_id="write-surface-preserved",
+    )
+    write_loop._run_goal = "Read a.txt and write summary.txt"
+    write_loop._executed_tool_signatures = [("ls", "{}")]
+    write_nudge = write_loop._maybe_multi_action_nudge(1, write_loop._build_tools_schema())
+    assert write_nudge is not None and "写操作" in write_nudge
+
+
 def test_english_file_write_intent_recognized() -> None:
     """BFCL 英文文件动作必须被写意图守卫识别，否则只探查不落盘也会收尾。"""
     assert is_write_intent_goal("Move log.txt to the archive folder") is True

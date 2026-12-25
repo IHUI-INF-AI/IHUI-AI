@@ -81,6 +81,29 @@ describe('Magpie Artifacts shell tools: version diff and DB browser', () => {
     expect(html).toContain('id="moreBtn"')
     expect(html).toContain('id="moreMenu"')
     expect(html).toContain('id="storage"')
+    expect(html).toContain('id="actionDlg"')
+    expect(html).toContain('id="actionTitle"')
+    expect(html).toContain('id="actionMsg"')
+    expect(html).toContain('id="actionInput"')
+    expect(html).toContain('id="actionCancel"')
+    expect(html).toContain('id="actionOk"')
+    expect(ARTIFACT_SHELL_JS).toContain('function askAction')
+    expect(ARTIFACT_SHELL_JS).toContain('function askConfirm')
+    expect(ARTIFACT_SHELL_JS).toContain('function submitAction')
+    expect(ARTIFACT_SHELL_JS).toContain('emptyMessage:"Title cannot be empty"')
+    expect(ARTIFACT_SHELL_JS).toContain('actionDlg')
+    expect(ARTIFACT_SHELL_JS).not.toContain('window.prompt(')
+    for (const nativeConfirm of [
+      'window.confirm("Stop sharing this artifact?")',
+      'window.confirm("Revoke this invite link?")',
+      'window.confirm("Remove access for this person?")',
+      'window.confirm("Clear "+what+"? This cannot be undone.")',
+      'window.confirm("Delete this artifact? This cannot be undone.")',
+      'window.confirm("Delete this comment?")',
+      'window.confirm("Delete this comment thread?")',
+    ]) {
+      expect(ARTIFACT_SHELL_JS).not.toContain(nativeConfirm)
+    }
     expect(ARTIFACT_SHELL_JS).toContain('renameArtifact')
     expect(ARTIFACT_SHELL_JS).toContain('duplicateArtifact')
     expect(ARTIFACT_SHELL_JS).toContain('openStorageDialog')
@@ -677,5 +700,197 @@ describe('Magpie Artifacts shell tools: version diff and DB browser', () => {
     } finally {
       await app.close()
     }
+  })
+
+  it('drives the non-blocking action dialog without native browser prompts', async () => {
+    type FakeHandler = (event: {
+      key?: string
+      target?: unknown
+      preventDefault: () => void
+      stopPropagation: () => void
+    }) => void
+    type FakeEl = {
+      hidden: boolean
+      disabled: boolean
+      textContent: string
+      className: string
+      value: string
+      placeholder: string
+      focused: boolean
+      selected: boolean
+      addEventListener: (type: string, fn: FakeHandler) => void
+      fire: (type: string, event?: Partial<Parameters<FakeHandler>[0]>) => void
+      focus: () => void
+      select: () => void
+    }
+    const fakeEl = (): FakeEl => {
+      const handlers: Record<string, FakeHandler[]> = {}
+      const el: FakeEl = {
+        hidden: false,
+        disabled: false,
+        textContent: '',
+        className: '',
+        value: '',
+        placeholder: '',
+        focused: false,
+        selected: false,
+        addEventListener(type, fn) {
+          ;(handlers[type] ??= []).push(fn)
+        },
+        fire(type, event) {
+          for (const fn of handlers[type] ?? []) {
+            fn({ preventDefault() {}, stopPropagation() {}, ...event })
+          }
+        },
+        focus() {
+          el.focused = true
+        },
+        select() {
+          el.selected = true
+        },
+      }
+      return el
+    }
+    const nodes = {
+      actionDlg: fakeEl(),
+      actionTitle: fakeEl(),
+      actionMsg: fakeEl(),
+      actionInput: fakeEl(),
+      actionCancel: fakeEl(),
+      actionOk: fakeEl(),
+    }
+    nodes.actionDlg.hidden = true
+    nodes.actionInput.hidden = true
+    const docHandlers: Record<string, FakeHandler[]> = {}
+    const fakeDocument = {
+      getElementById(id: string) {
+        return (nodes as Record<string, FakeEl>)[id] ?? null
+      },
+      addEventListener(type: string, fn: FakeHandler) {
+        ;(docHandlers[type] ??= []).push(fn)
+      },
+    }
+    const start = ARTIFACT_SHELL_JS.indexOf('var actionDlg=document.getElementById("actionDlg")')
+    const end = ARTIFACT_SHELL_JS.indexOf('\nfunction renameArtifact(){')
+    expect(start).toBeGreaterThan(-1)
+    expect(end).toBeGreaterThan(start)
+    const actionSrc = ARTIFACT_SHELL_JS.slice(start, end)
+    interface DialogOpts {
+      title: string
+      message?: string
+      ok?: string
+      danger?: boolean
+      input?: { value?: string; placeholder?: string }
+      emptyMessage?: string
+      onOk?: (value: string) => unknown
+    }
+    interface DialogApi {
+      askAction: (opts: DialogOpts) => Promise<boolean>
+      askConfirm: (
+        title: string,
+        message: string,
+        ok: string,
+        onOk: () => unknown,
+        danger?: boolean,
+      ) => Promise<boolean>
+    }
+    const timers: Array<() => void> = []
+    const makeDialog = new Function(
+      'document',
+      'setTimeout',
+      `${actionSrc}\nreturn {askAction:askAction,askConfirm:askConfirm}`,
+    ) as (document: unknown, timer: (fn: () => void) => void) => DialogApi
+    const dialog = makeDialog(fakeDocument, (fn) => timers.push(fn))
+    const fireDocKey = (key: string) => {
+      for (const fn of docHandlers.keydown ?? []) {
+        fn({ key, preventDefault() {}, stopPropagation() {} })
+      }
+    }
+    const flush = async () => {
+      await Promise.resolve()
+      await Promise.resolve()
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    }
+
+    let submitted = ''
+    const rename = dialog.askAction({
+      title: 'Rename artifact',
+      input: { value: 'Old title', placeholder: 'Title' },
+      ok: 'Save',
+      emptyMessage: 'Title cannot be empty',
+      onOk: (value) => {
+        submitted = value
+        return Promise.reject(new Error('Network down'))
+      },
+    })
+    expect(nodes.actionDlg.hidden).toBe(false)
+    expect(nodes.actionTitle.textContent).toBe('Rename artifact')
+    expect(nodes.actionInput.hidden).toBe(false)
+    expect(nodes.actionInput.value).toBe('Old title')
+    expect(timers).toHaveLength(1)
+    timers[0]!()
+    expect(nodes.actionInput.focused).toBe(true)
+    expect(nodes.actionInput.selected).toBe(true)
+
+    nodes.actionInput.value = '   '
+    nodes.actionOk.fire('click')
+    expect(submitted).toBe('')
+    expect(nodes.actionMsg.textContent).toBe('Title cannot be empty')
+    expect(nodes.actionMsg.hidden).toBe(false)
+    expect(nodes.actionDlg.hidden).toBe(false)
+
+    nodes.actionInput.value = 'New title'
+    nodes.actionInput.fire('keydown', { key: 'Enter' })
+    expect(nodes.actionOk.disabled).toBe(true)
+    expect(nodes.actionCancel.disabled).toBe(true)
+    await flush()
+    expect(submitted).toBe('New title')
+    expect(nodes.actionMsg.textContent).toBe('Network down')
+    expect(nodes.actionDlg.hidden).toBe(false)
+    expect(nodes.actionOk.disabled).toBe(false)
+    expect(nodes.actionCancel.disabled).toBe(false)
+
+    nodes.actionCancel.fire('click')
+    await expect(rename).resolves.toBe(false)
+    expect(nodes.actionDlg.hidden).toBe(true)
+
+    let release: () => void = () => {}
+    const pending = dialog.askConfirm(
+      'Delete this artifact?',
+      'This cannot be undone.',
+      'Delete',
+      () => new Promise<void>((resolve) => (release = resolve)),
+      true,
+    )
+    expect(nodes.actionInput.hidden).toBe(true)
+    expect(nodes.actionOk.textContent).toBe('Delete')
+    expect(nodes.actionOk.className).toBe('danger')
+    nodes.actionOk.fire('click')
+    expect(nodes.actionOk.disabled).toBe(true)
+    expect(nodes.actionCancel.disabled).toBe(true)
+    await Promise.resolve()
+    await Promise.resolve()
+    fireDocKey('Escape')
+    expect(nodes.actionDlg.hidden).toBe(false)
+    release()
+    await flush()
+    expect(nodes.actionDlg.hidden).toBe(true)
+    await expect(pending).resolves.toBe(true)
+
+    const idle = dialog.askConfirm(
+      'Stop sharing this artifact?',
+      'Link off',
+      'Stop',
+      () => true,
+      true,
+    )
+    fireDocKey('Escape')
+    await expect(idle).resolves.toBe(false)
+    expect(nodes.actionDlg.hidden).toBe(true)
+
+    const backdrop = dialog.askAction({ title: 'Delete this comment?' })
+    nodes.actionDlg.fire('click', { target: nodes.actionDlg })
+    await expect(backdrop).resolves.toBe(false)
+    expect(nodes.actionDlg.hidden).toBe(true)
   })
 })

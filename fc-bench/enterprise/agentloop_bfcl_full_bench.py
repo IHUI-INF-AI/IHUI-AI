@@ -487,6 +487,26 @@ def _pick_cases(args: argparse.Namespace) -> tuple[list[dict[str, Any]], dict[st
     return (picked[: args.limit] if args.limit and args.limit > 0 else picked), answers
 
 
+def _effective_turn_totals(results: list[dict[str, Any]]) -> tuple[int, int]:
+    """按已执行且非 infra 的回合统计有效回合数与通过数。
+
+    不能把“零 infra 整题”的 passed 当作所有有效回合的分子。部分题在
+    某回合超时后后续回合未执行(也计入 infra)，这些题里已执行且通过的
+    回合仍是有效回合；只按整题过滤分子会把它们漏掉，出现 11/15 这种
+    与逐回合结果矛盾的读数。
+    """
+    effective_turns = 0
+    effective_passed = 0
+    for result in results:
+        for round_item in result.get("rounds") or []:
+            if not isinstance(round_item, dict) or round_item.get("infra"):
+                continue
+            effective_turns += 1
+            if round_item.get("ok"):
+                effective_passed += 1
+    return effective_turns, effective_passed
+
+
 async def amain(args: argparse.Namespace) -> int:
     if args.disable_guidance:
         _disable_guidance()
@@ -660,9 +680,8 @@ async def amain(args: argparse.Namespace) -> int:
     passed_turns = sum(result["passed"] for result in results)
     full_pass = sum(1 for result in results if result["full"])
     infra_turns = sum(int(result.get("infraTurns") or 0) for result in results)
-    effective_turns = total_turns - infra_turns
+    effective_turns, effective_passed = _effective_turn_totals(results)
     effective_results = [result for result in results if result.get("effective")]
-    effective_passed = sum(result["passed"] for result in effective_results)
     effective_full = sum(1 for result in effective_results if result["full"])
     # 2026-12-14:名义模型与实际响应模型分开记账,供报告区分目标模型分与回落分。
     all_models = [
