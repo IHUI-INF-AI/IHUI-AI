@@ -19,9 +19,16 @@ export function ConversationStreamHost(props: ConversationStreamHostProps) {
   const chatStore = usePaneChatStore()
   const messages = chatStore((s) => s.messages)
   const isStreaming = chatStore((s) => s.isStreaming)
+  const activeVersionByRoot = chatStore((s) => s.activeVersionByRoot)
   const handleFlowRetry = useCallback(
     (messageId: string) => {
       void regenerateMessage(messageId, chatStore)
+    },
+    [chatStore],
+  )
+  const handleSelectFlowVersion = useCallback(
+    (rootId: string, messageId: string) => {
+      chatStore.getState().setActiveMessageVersion(rootId, messageId)
     },
     [chatStore],
   )
@@ -31,6 +38,8 @@ export function ConversationStreamHost(props: ConversationStreamHostProps) {
       messages={messages}
       isStreaming={isStreaming}
       flowRetry={props.flowRetry ?? handleFlowRetry}
+      flowActiveVersionByRoot={activeVersionByRoot}
+      flowSelectVersion={handleSelectFlowVersion}
     />
   )
 }
