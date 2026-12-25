@@ -13,14 +13,14 @@ export async function fetchAnomalies(query: AnomalyQuery): Promise<AnomalyListDa
   return unwrapApiResult(res)
 }
 
-export function recommendationLabel(r: string): string {
+export function recommendationLabel(r: string, t: (key: string) => string): string {
   switch (r) {
     case 'block':
-      return '阻断'
+      return t('recBlock')
     case 'monitor':
-      return '监控'
+      return t('recMonitor')
     case 'allow':
-      return '放行'
+      return t('recAllow')
     default:
       return r
   }
