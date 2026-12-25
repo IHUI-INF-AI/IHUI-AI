@@ -3785,6 +3785,46 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                         outline_level=level,
                         hidden=collapsed if is_group else False,
                     )
+        elif op == "copy_sheet":
+            ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
+            if err:
+                return err
+            if raw_op.get("new_name") is not None:
+                new_name = _as_text(raw_op.get("new_name")).strip()
+            else:
+                new_name = f"{ws.title} 副本"[:31]
+            if not new_name or len(new_name) > 31 or re.search(r"[\[\]:*?/\\]", new_name):
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的新工作表名需为 1-31 字且不含 []:*?/\\",
+                    operation=op_index,
+                )
+            if new_name in wb.sheetnames:
+                return _error(tool, "SHEET_EXISTS", f"工作表已存在: {new_name}", operation=op_index)
+            copied = wb.copy_worksheet(ws)
+            copied.title = new_name
+        elif op == "move_sheet":
+            ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
+            if err:
+                return err
+            raw_to = raw_op.get("to")
+            if isinstance(raw_to, bool):
+                return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 的 to 必须是整数", operation=op_index)
+            try:
+                to_index = int(raw_to)
+            except (TypeError, ValueError):
+                return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 的 to 必须是整数", operation=op_index)
+            sheet_count = len(wb.sheetnames)
+            if to_index < 0 or to_index >= sheet_count:
+                return _error(
+                    tool,
+                    "INDEX_OUT_OF_RANGE",
+                    f"工作表目标位置 {to_index} 超出范围（0-{sheet_count - 1}）",
+                    operation=op_index,
+                )
+            current_index = wb.sheetnames.index(ws.title)
+            wb.move_sheet(ws, offset=to_index - current_index)
         elif op == "rename_sheet":
             ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
             if err:
@@ -4418,6 +4458,27 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             else:
                 break_para = doc.add_paragraph()
             break_para.add_run().add_break(WD_BREAK.PAGE)
+        elif op == "delete_table":
+            raw_table = raw_op.get("table")
+            if isinstance(raw_table, bool):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 table 必须是整数", operation=op_index
+                )
+            try:
+                table_index = int(raw_table)
+            except (TypeError, ValueError):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 缺少整数 table", operation=op_index
+                )
+            if table_index < 0 or table_index >= len(doc.tables):
+                return _error(
+                    tool,
+                    "INDEX_OUT_OF_RANGE",
+                    f"表格索引 {table_index} 超出范围（当前表格数 {len(doc.tables)}）",
+                    operation=op_index,
+                )
+            table_element = doc.tables[table_index]._element
+            table_element.getparent().remove(table_element)
         elif op in {
             "replace_table_cell",
             "append_table_row",
@@ -6167,7 +6228,14 @@ def _ppt_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 notes = _as_text(slide.notes_slide.notes_text_frame.text)
         except Exception:  # noqa: BLE001
             notes = ""
-        slides_out.append({"slide": slide_index, "shapes": shapes_out, "notes": notes})
+        slides_out.append(
+            {
+                "slide": slide_index,
+                "shapes": shapes_out,
+                "notes": notes,
+                "hidden": slide._element.get("show") == "0",
+            }
+        )
     return _ok(
         tool,
         file=str(path),
@@ -7764,6 +7832,19 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             alt_text = _as_text(raw_op.get("alt")).strip()
             if alt_text:
                 picture._element.nvPicPr.cNvPr.set("descr", alt_text[:500])
+        elif op == "set_slide_hidden":
+            slide, err = slide_at(raw_op.get("slide"), op_index)
+            if err:
+                return err
+            hidden = raw_op.get("hidden", True)
+            if not isinstance(hidden, bool):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 hidden 必须是布尔值", operation=op_index
+                )
+            if hidden:
+                slide._element.set("show", "0")
+            else:
+                slide._element.attrib.pop("show", None)
         elif op == "set_shape_rotation":
             slide, err = slide_at(raw_op.get("slide"), op_index)
             if err:
@@ -8165,6 +8246,7 @@ def _excel_edit_tool() -> MCPTool:
             "set_sheet_visibility（工作表显示状态 state：visible/hidden/very_hidden，或 visible 布尔值；至少保留一张可见表）、"
             "set_named_range（定义或更新命名区域：name 与 range，可指定 sheet 默认当前表）、delete_named_range（按 name 删除）、"
             "group_rows/group_cols（按范围或列表分组：rows/cols 如 '2:5' 或 ['B','D']，可设 level 1-7、collapsed 折叠隐藏）、ungroup_rows/ungroup_cols（取消分组）、"
+            "copy_sheet（复制工作表：sheet 源表、new_name 新表名，缺省加“副本”）、move_sheet（调整工作表顺序：sheet 与 to 最终位置 0 起）、"
             "insert_rows / delete_rows、insert_cols / delete_cols、rename_sheet、add_sheet、delete_sheet。"
             "字符串以 = 开头写成公式；插入/删除行列不会自动改写已有公式引用，涉及公式请随后 set_cell 更新。"
             "会直接改原文件（先写临时件再原子替换），属于高危写操作；不支持 .csv/.xls。"
@@ -8210,6 +8292,8 @@ def _excel_edit_tool() -> MCPTool:
                         "{op:'group_cols',sheet:'Sheet1',cols:['B','D'],collapsed:true},"
                         "{op:'ungroup_rows',sheet:'Sheet1',rows:'2:5'},"
                         "{op:'delete_named_range',name:'销售数据'},"
+                        "{op:'copy_sheet',sheet:'Sheet1',new_name:'明细副本'},"
+                        "{op:'move_sheet',sheet:'明细副本',to:0},"
                         "{op:'set_cell_style',sheet:'Sheet1',cell:'B2',locked:false},"
                         "{op:'insert_rows',sheet:'Sheet1',row:3,amount:1},"
                         "{op:'delete_cols',sheet:'Sheet1',col:'D'},"
@@ -8297,7 +8381,7 @@ def _word_edit_tool() -> MCPTool:
         description=(
             "原地编辑已有 Word(.docx)：先 word_read 看清非空段落 index 与表格索引，再用 operations 批次修改。"
             "支持 replace_paragraph / insert_paragraph / delete_paragraph / append_paragraph / "
-            "replace_text（按原文批量替换，scope 可选 all/body/tables）/ add_table（末尾追加带表头表格）/ "
+            "replace_text（按原文批量替换，scope 可选 all/body/tables）/ add_table（末尾追加带表头表格）/ delete_table（按 table 索引删除整张表格）/ "
             "set_paragraph_style（style 段落样式名如 Heading 1/Title/Quote/List Bullet，bold/italic/underline/font_size/font_color/font_name/align，以及段落格式 line_spacing/space_before/space_after/first_line_indent/left_indent/keep_with_next/page_break_before）/ "
             "add_image（插入本地 PNG/JPG：image_path、width/height 厘米 0.5-30、align、caption 图注、index 指定插在非空段落前，缺省追加末尾）/ "
             "replace_table_cell / append_table_row / insert_table_row / delete_table_row / add_table_column（按位置插入列，可设列宽与各行初始值）/ delete_table_column / "
@@ -8323,6 +8407,7 @@ def _word_edit_tool() -> MCPTool:
                         "{op:'append_paragraph',text:'追加段'},"
                         "{op:'replace_text',find:'旧公司名',replace:'新公司名',scope:'all'},"
                         "{op:'add_table',headers:['项目','金额'],rows:[['课程费','1000']]},"
+                        "{op:'delete_table',table:1},"
                         "{op:'set_paragraph_style',index:1,style:'Heading 1',font_size:14,font_color:'1F4E79',align:'center'},"
                         "{op:'set_paragraph_style',index:2,style:'List Bullet'},"
                         "{op:'set_paragraph_style',index:1,line_spacing:1.5,space_before:12,space_after:6,first_line_indent:21,keep_with_next:true},"
@@ -8353,7 +8438,7 @@ def _ppt_read_tool() -> MCPTool:
         name=PPT_READ_TOOL,
         description=(
             "读取已有 PowerPoint(.pptx)。返回每页 slide 索引、各 shape 的索引/名称/类型/文字或表格内容，"
-            "以及备注 notes。改已有 PPT 前先用它看清 slide 与 shape，再调 ppt_edit。只读，不需要审批。"
+            "以及备注 notes 与隐藏标记 hidden。改已有 PPT 前先用它看清 slide 与 shape，再调 ppt_edit。只读，不需要审批。"
         ),
         input_schema={
             "type": "object",
@@ -8384,7 +8469,8 @@ def _ppt_edit_tool() -> MCPTool:
             "set_shape_order（调整形状叠放顺序，position 支持 front/back/forward/backward）、"
             "add_table（headers/rows 新增原生表格，可设位置/宽高，表头深色加粗）、"
             "add_image（本地 PNG/JPG 图片，可设位置/宽高/等比适配/alt 替代文字）、"
-            "add_slide（title/bullets/notes/to 新增文字页）、duplicate_slide（复制指定页的形状/图片/背景/备注，默认插在原页之后，可用 to 指定最终位置）、delete_slide、move_slide、delete_shape（删除指定形状）。"
+            "add_slide（title/bullets/notes/to 新增文字页）、duplicate_slide（复制指定页的形状/图片/背景/备注，默认插在原页之后，可用 to 指定最终位置）、delete_slide、move_slide、delete_shape（删除指定形状）、"
+            "set_slide_hidden（隐藏或取消隐藏幻灯片，hidden 默认 true）。"
             "会直接改原文件（先写临时件再原子替换），属于高危写操作。"
         ),
         input_schema={
@@ -8417,6 +8503,7 @@ def _ppt_edit_tool() -> MCPTool:
                         "{op:'add_slide',title:'下一步计划',bullets:['动作一','动作二'],notes:'补充说明',to:2},"
                         "{op:'duplicate_slide',slide:1,to:3},"
                         "{op:'move_slide',slide:2,to:1},"
+                        "{op:'set_slide_hidden',slide:2,hidden:true},"
                         "{op:'delete_shape',slide:1,shape:3},"
                         "{op:'delete_slide',slide:3}]"
                     ),
