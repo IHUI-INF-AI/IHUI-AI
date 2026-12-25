@@ -32,6 +32,7 @@
  * 用法:
  *   node scripts/i18n-add-keys.mjs --keys <payload.json> [--target=web] [--apply]
  *   node scripts/i18n-add-keys.mjs --keys <payload.json> --dry-run
+ *   node scripts/i18n-add-keys.mjs --target=web --key=nav.newItem --zh="新建项目" [--apply]  # 单键快捷写法，隐含 --zh-only
  *
  * 退出码(三态,AGENTS §0.3):
  *   0 = 全部键已在目标位置存在(幂等,不需写) 或 已成功写入
@@ -55,14 +56,26 @@ const getArg = (name) => {
   const a = argv[i]
   return a.includes('=') ? a.slice(a.indexOf('=') + 1) : argv[i + 1]
 }
-const KNOWN = new Set(['--keys', '--target', '--apply', '--dry-run', '--zh-only'])
-const VALUE_ARGS = new Set(['--keys', '--target'])
+const getAllArgs = (name) => {
+  const out = []
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i]
+    if (a === name) {
+      if (argv[i + 1] !== undefined) out.push(argv[++i])
+    } else if (a.startsWith(`${name}=`)) {
+      out.push(a.slice(a.indexOf('=') + 1))
+    }
+  }
+  return out
+}
+const KNOWN = new Set(['--keys', '--key', '--zh', '--target', '--apply', '--dry-run', '--zh-only'])
+const VALUE_ARGS = new Set(['--keys', '--key', '--zh', '--target'])
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i]
   const head = a.split('=')[0]
   if (!KNOWN.has(head)) {
     console.error(
-      `❌ 未识别的参数: ${JSON.stringify(a)}(可用: --keys <file> --target=web --apply --dry-run --zh-only)`,
+      `❌ 未识别的参数: ${JSON.stringify(a)}(可用: --keys <file> --key=<键> --zh=<中文> --target=web --apply --dry-run --zh-only)`,
     )
     process.exit(2)
   }
@@ -71,15 +84,45 @@ for (let i = 0; i < argv.length; i++) {
 }
 
 const keysPath = getArg('--keys')
-if (!keysPath) {
-  console.error('❌ 缺少 --keys <payload.json>')
-  process.exit(2)
-}
+const inlineKeys = getAllArgs('--key')
+const inlineZhs = getAllArgs('--zh')
 let payload
-try {
-  payload = JSON.parse(fs.readFileSync(keysPath, 'utf8'))
-} catch (e) {
-  console.error(`❌ 载荷读不到或不是合法 JSON: ${keysPath} — ${e.message}`)
+if (keysPath && inlineKeys.length) {
+  console.error('❌ --keys 与 --key 不能同时使用（批量走文件，单键用 --key/--zh）')
+  process.exit(2)
+} else if (keysPath) {
+  try {
+    payload = JSON.parse(fs.readFileSync(keysPath, 'utf8'))
+  } catch (e) {
+    console.error(`❌ 载荷读不到或不是合法 JSON: ${keysPath} — ${e.message}`)
+    process.exit(2)
+  }
+} else if (inlineKeys.length || inlineZhs.length) {
+  if (!inlineKeys.length || inlineKeys.length !== inlineZhs.length) {
+    console.error('❌ 单键写法需成对提供 --key=<键> 与 --zh=<中文>（可重复多组）')
+    process.exit(2)
+  }
+  const keys = {}
+  for (let i = 0; i < inlineKeys.length; i++) {
+    const key = inlineKeys[i].trim()
+    const zh = inlineZhs[i]
+    if (!key || key.split('.').some((seg) => !seg.trim())) {
+      console.error(`❌ --key 不是合法点分键: ${JSON.stringify(inlineKeys[i])}`)
+      process.exit(2)
+    }
+    if (!zh || !zh.trim()) {
+      console.error(`❌ 键 ${key} 的 --zh 不能为空`)
+      process.exit(2)
+    }
+    if (Object.prototype.hasOwnProperty.call(keys, key)) {
+      console.error(`❌ --key 重复: ${key}`)
+      process.exit(2)
+    }
+    keys[key] = { 'zh-CN': zh }
+  }
+  payload = { keys }
+} else {
+  console.error('❌ 缺少 --keys <payload.json> 或 --key=<键> --zh=<中文>')
   process.exit(2)
 }
 
@@ -99,7 +142,7 @@ if (!entries.length) {
   console.log('[i18n-add-keys] 载荷为空,无需写入')
   process.exit(0)
 }
-const zhOnly = argv.includes('--zh-only')
+const zhOnly = argv.includes('--zh-only') || inlineKeys.length > 0
 for (const [key, rec] of entries) {
   if (!rec || typeof rec !== 'object' || Array.isArray(rec)) {
     console.error(`❌ 键 ${key} 的译文记录不是对象`)
@@ -113,7 +156,9 @@ for (const [key, rec] of entries) {
     for (const l of LOCALES) {
       if (l === 'zh-CN') continue
       if (rec[l] !== undefined && (typeof rec[l] !== 'string' || !rec[l])) {
-        console.error(`❌ 键 ${key} 的 ${l} 若提供必须是非空字符串（不填则留给 i18n-sync 异步补齐）`)
+        console.error(
+          `❌ 键 ${key} 的 ${l} 若提供必须是非空字符串（不填则留给 i18n-sync 异步补齐）`,
+        )
         process.exit(2)
       }
     }
