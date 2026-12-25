@@ -17,6 +17,7 @@ import {
 import { copyTextToClipboard } from '@/lib/clipboard'
 import { cn } from '@/lib/utils'
 import { formatNewsDateTime as formatDateTime } from './helpers'
+import { Button } from '@ihui/ui-react'
 
 const REPORT_KIND_KEYS: Record<NewsReportKind, string> = {
   daily: 'kindDaily',
@@ -93,7 +94,8 @@ export function NewsDailyBoard() {
       <div className="flex flex-wrap items-center justify-between gap-2 px-1">
         <div className="flex items-center gap-1">
           {(['daily', 'weekly', 'monthly'] as const).map((item) => (
-            <button
+            <Button
+              variant="bare"
               key={item}
               type="button"
               onClick={() => setKind(item)}
@@ -105,18 +107,19 @@ export function NewsDailyBoard() {
               )}
             >
               {ts(REPORT_KIND_KEYS[item])}
-            </button>
+            </Button>
           ))}
         </div>
         {report && (
-          <button
+          <Button
+            variant="bare"
             type="button"
             onClick={() => void handleCopy()}
             className="inline-flex items-center gap-1.5 rounded-lg bg-card px-3 py-1.5 text-caption font-medium text-foreground shadow-elevation-sm transition-colors hover:bg-accent"
           >
             {copied ? <Check className="h-3.5 w-3.5" /> : <ClipboardCopy className="h-3.5 w-3.5" />}
             {copied ? t('reportCopied') : t('reportCopy')}
-          </button>
+          </Button>
         )}
       </div>
 

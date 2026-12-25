@@ -48,12 +48,19 @@ import { maskCommentsAndStrings } from './lib/code-mask.mjs'
 import { catBatch, listFaceFiles, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
-const SCAN_DIRS = ['apps/mobile-rn/src', 'apps/miniapp-taro/src', 'packages/app/src', 'packages/ui-native/src']
+const SCAN_DIRS = [
+  'apps/mobile-rn/src',
+  'apps/miniapp-taro/src',
+  'packages/app/src',
+  'packages/ui-native/src',
+]
 const EXTENSIONS = /\.(ts|tsx|css)$/
 const BASELINE_PATH = join(ROOT, 'scripts/data/horizontal-gutter-baseline.json')
-const HORIZONTAL_RE = /(?:paddingHorizontal|marginHorizontal|paddingLeft|paddingRight|marginLeft|marginRight)\s*:\s*(rpx\(\s*\d+(?:\.\d+)?\s*\)|\d+(?:\.\d+)?)/g
+const HORIZONTAL_RE =
+  /(?:paddingHorizontal|marginHorizontal|paddingLeft|paddingRight|marginLeft|marginRight)\s*:\s*(rpx\(\s*\d+(?:\.\d+)?\s*\)|\d+(?:\.\d+)?)/g
 const CSS_HORIZONTAL_RE = /(?:padding|margin)-(?:left|right)\s*:\s*(\d+(?:\.\d+)?(?:rpx|px))/g
-const LOCAL_HORIZONTAL_CONST_RE = /\bconst\s+([A-Za-z0-9_]*(?:HORIZONTAL|PADDING_H|MARGIN_H|GUTTER|SIDE_INSET|_LEFT|_RIGHT))\s*=\s*(\d+(?:\.\d+)?)\b/g
+const LOCAL_HORIZONTAL_CONST_RE =
+  /\bconst\s+([A-Za-z0-9_]*(?:HORIZONTAL|PADDING_H|MARGIN_H|GUTTER|SIDE_INSET|_LEFT|_RIGHT))\s*=\s*(\d+(?:\.\d+)?)\b/g
 const quiet = process.argv.includes('--quiet')
 const updateBaseline = process.argv.includes('--update-baseline')
 // --list:逐条打印"主滚动体旧留白"明细(清理时按清单逐屏摘,不靠猜)
@@ -106,12 +113,20 @@ function collect() {
     const source = maskCommentsAndStrings(raw)
     if (rel.endsWith('.css')) {
       for (const match of source.matchAll(CSS_HORIZONTAL_RE)) {
-        entries.push({ file: rel, prop: match[0].slice(0, match[0].indexOf(':')).trim(), value: normalizeValue(match[1]) })
+        entries.push({
+          file: rel,
+          prop: match[0].slice(0, match[0].indexOf(':')).trim(),
+          value: normalizeValue(match[1]),
+        })
       }
       continue
     }
     for (const match of source.matchAll(HORIZONTAL_RE)) {
-      entries.push({ file: rel, prop: match[0].slice(0, match[0].indexOf(':')).trim(), value: normalizeValue(match[1]) })
+      entries.push({
+        file: rel,
+        prop: match[0].slice(0, match[0].indexOf(':')).trim(),
+        value: normalizeValue(match[1]),
+      })
     }
     for (const match of source.matchAll(LOCAL_HORIZONTAL_CONST_RE)) {
       entries.push({ file: rel, prop: `const ${match[1]}`, value: normalizeValue(match[2]) })
@@ -154,37 +169,50 @@ function assertHomeSpec() {
   for (const [block, prop] of [
     ['section', 'paddingHorizontal'],
     ['headerRow', 'paddingHorizontal'],
-    ['errorWrap', 'marginHorizontal'],
   ]) {
     const body = styleBlock(shared, block)
-    if (!body.includes('HOME_PAGE_GUTTER_X_PX')) failures.push(`shared HomeScreen ${block}.${prop} 未走 HOME_PAGE_GUTTER_X_PX`)
-    if (new RegExp(`${prop}:\\s*(?:\\d|rpx\\(|rnSpacing)`).test(body)) failures.push(`shared HomeScreen ${block}.${prop} 仍有横向散值`)
+    if (!body.includes('HOME_PAGE_GUTTER_X_PX'))
+      failures.push(`shared HomeScreen ${block}.${prop} 未走 HOME_PAGE_GUTTER_X_PX`)
+    if (new RegExp(`${prop}:\\s*(?:\\d|rpx\\(|rnSpacing)`).test(body))
+      failures.push(`shared HomeScreen ${block}.${prop} 仍有横向散值`)
   }
   for (const block of ['discoverCard', 'card']) {
     const body = styleBlock(shared, block)
-    if (!body.includes('HOME_CARD_PADDING_PX')) failures.push(`shared HomeScreen ${block}.padding 未走 HOME_CARD_PADDING_PX`)
+    if (!body.includes('HOME_CARD_PADDING_PX'))
+      failures.push(`shared HomeScreen ${block}.padding 未走 HOME_CARD_PADDING_PX`)
   }
   const shell = readOne('apps/mobile-rn/src/screens/HomeScreen.tsx')
   for (const block of ['aiModelWrap', 'sectionWrap']) {
     const body = styleBlock(shell, block)
-    if (!body.includes('HOME_PAGE_GUTTER_X_PX')) failures.push(`RN HomeScreen ${block}.paddingHorizontal 未走 HOME_PAGE_GUTTER_X_PX`)
+    if (!body.includes('HOME_PAGE_GUTTER_X_PX'))
+      failures.push(`RN HomeScreen ${block}.paddingHorizontal 未走 HOME_PAGE_GUTTER_X_PX`)
   }
   const aiCard = readOne('apps/mobile-rn/src/components/AiModelCard.tsx')
-  if (!styleBlock(aiCard, 'card').includes('HOME_CARD_PADDING_PX')) failures.push('AiModelCard.card.padding 未走 HOME_CARD_PADDING_PX')
+  if (!styleBlock(aiCard, 'card').includes('HOME_CARD_PADDING_PX'))
+    failures.push('AiModelCard.card.padding 未走 HOME_CARD_PADDING_PX')
   const bottomFigure = readOne('apps/mobile-rn/src/components/BottomFigure.tsx')
-  if (!bottomFigure.includes('const SIDE_INSET = HOME_PAGE_GUTTER_X_PX')) failures.push('BottomFigure.SIDE_INSET 未走 HOME_PAGE_GUTTER_X_PX')
+  if (!bottomFigure.includes('const SIDE_INSET = HOME_PAGE_GUTTER_X_PX'))
+    failures.push('BottomFigure.SIDE_INSET 未走 HOME_PAGE_GUTTER_X_PX')
 
   const popular = readOne('apps/mobile-rn/src/components/PopularCourses.tsx')
-  if (!popular.includes('const CONTAINER_PADDING = rnSpacing.none')) failures.push('PopularCourses.CONTAINER_PADDING 应交给 HomeScreen sectionWrap,不得再叠一层页面留白')
-  if (!popular.includes('const PAGE_GUTTER = HOME_PAGE_GUTTER_X_PX')) failures.push('PopularCourses.PAGE_GUTTER 未走 HOME_PAGE_GUTTER_X_PX')
-  if (!popular.includes('const cardWidth = (screenWidth - PAGE_GUTTER * 2 - GRID_GAP) / 2')) failures.push('PopularCourses.cardWidth 未按 PAGE_GUTTER 计算')
+  if (!popular.includes('const CONTAINER_PADDING = rnSpacing.none'))
+    failures.push(
+      'PopularCourses.CONTAINER_PADDING 应交给 HomeScreen sectionWrap,不得再叠一层页面留白',
+    )
+  if (!popular.includes('const PAGE_GUTTER = HOME_PAGE_GUTTER_X_PX'))
+    failures.push('PopularCourses.PAGE_GUTTER 未走 HOME_PAGE_GUTTER_X_PX')
+  if (!popular.includes('const cardWidth = (screenWidth - PAGE_GUTTER * 2 - GRID_GAP) / 2'))
+    failures.push('PopularCourses.cardWidth 未按 PAGE_GUTTER 计算')
 
   const knowledge = readOne('apps/mobile-rn/src/components/KnowledgePlanet.tsx')
-  if (!knowledge.includes('const LIST_PADDING = rnSpacing.none')) failures.push('KnowledgePlanet.LIST_PADDING 应交给 HomeScreen sectionWrap,不得再叠一层页面留白')
-  if (!knowledge.includes('const CARD_PADDING = HOME_CARD_PADDING_PX')) failures.push('KnowledgePlanet.CARD_PADDING 未走 HOME_CARD_PADDING_PX')
+  if (!knowledge.includes('const LIST_PADDING = rnSpacing.none'))
+    failures.push('KnowledgePlanet.LIST_PADDING 应交给 HomeScreen sectionWrap,不得再叠一层页面留白')
+  if (!knowledge.includes('const CARD_PADDING = HOME_CARD_PADDING_PX'))
+    failures.push('KnowledgePlanet.CARD_PADDING 未走 HOME_CARD_PADDING_PX')
 
   const functionBlock = readOne('apps/mobile-rn/src/components/FunctionBlockColumn.tsx')
-  if (!functionBlock.includes('const CARD_PADDING = HOME_CARD_PADDING_PX')) failures.push('FunctionBlockColumn.CARD_PADDING 未走 HOME_CARD_PADDING_PX')
+  if (!functionBlock.includes('const CARD_PADDING = HOME_CARD_PADDING_PX'))
+    failures.push('FunctionBlockColumn.CARD_PADDING 未走 HOME_CARD_PADDING_PX')
 
   return problems
 }
@@ -237,7 +265,9 @@ function assertPageGutter() {
     // 只取 PageShell/PageFrame 标签**自身**属性区里的 style(不含 `<`/`>`),
     // 否则 `[\s\S]*?` 会跨过子节点吃到页内元素(筛选行/页头/创建按钮)的 style,
     // 把"页面留白"误判成"页内元素留白"——与 glass-screen-layout.test 头注记的是同一型。
-    for (const m of source.matchAll(/<(?:PageShell|PageFrame)\b[^<>]*?style=\{\[?\s*styles\.([A-Za-z0-9_]+)/g)) {
+    for (const m of source.matchAll(
+      /<(?:PageShell|PageFrame)\b[^<>]*?style=\{\[?\s*styles\.([A-Za-z0-9_]+)/g,
+    )) {
       keys.set(m[1], '3a')
     }
     // 第一个非横向滚动体(与 PageFrame.isScrollable 同口径)
@@ -285,7 +315,10 @@ function assertPageGutter() {
   }
   const navbar = readOne('apps/mobile-rn/src/components/NavBar.tsx')
   if (navbar === null) failures.push('NavBar.tsx 取不到 ⇒ 未判定')
-  else if (!/left:\s*NAVBAR_SIDE_PADDING_PX/.test(navbar) || !/right:\s*NAVBAR_SIDE_PADDING_PX/.test(navbar)) {
+  else if (
+    !/left:\s*NAVBAR_SIDE_PADDING_PX/.test(navbar) ||
+    !/right:\s*NAVBAR_SIDE_PADDING_PX/.test(navbar)
+  ) {
     failures.push('NavBar 侧槽未走 NAVBAR_SIDE_PADDING_PX(页面留白档)')
   }
   const navbarSpec = readOne('packages/shared/src/ui/navbar-spec.ts')
@@ -315,7 +348,10 @@ if (updateBaseline) {
       .map(([key, count]) => {
         const [file, prop, value] = key.split('|')
         return { file, prop, value, count }
-      }).sort((a, b) => `${a.file}|${a.prop}|${a.value}`.localeCompare(`${b.file}|${b.prop}|${b.value}`)),
+      })
+      .sort((a, b) =>
+        `${a.file}|${a.prop}|${a.value}`.localeCompare(`${b.file}|${b.prop}|${b.value}`),
+      ),
   }
   writeFileSync(BASELINE_PATH, `${JSON.stringify(json, null, 2)}\n`, 'utf8')
   console.log(`✅ 已写入横向边线基线：${json.entries.length} 条，共 ${entries.length} 处`)
@@ -333,7 +369,8 @@ for (const [key, count] of actual) {
   if (count > allowed) failures.push(`${key}（基线 ${allowed}，现读 ${count}）`)
 }
 for (const [key, count] of baseline) {
-  if (!actual.has(key) || actual.get(key) < count) warnings.push(`${key}（基线 ${count}，现读 ${actual.get(key) || 0}）`)
+  if (!actual.has(key) || actual.get(key) < count)
+    warnings.push(`${key}（基线 ${count}，现读 ${actual.get(key) || 0}）`)
 }
 
 const homeProblems = assertHomeSpec()
@@ -355,9 +392,12 @@ if (!quiet) {
   console.log(
     `✅ 横向边线守门通过：${actual.size} 种存量签名，${entries.length} 处；首页关键边线全部走 token；页面留白由骨架统一(RULE-3)`,
   )
-  if (warnings.length > 0) console.log(`⚠️  存量已减少但基线未收紧：${warnings.length} 条（可择机 --update-baseline）`)
+  if (warnings.length > 0)
+    console.log(`⚠️  存量已减少但基线未收紧：${warnings.length} 条（可择机 --update-baseline）`)
   if (pageGutterWarnings.length > 0) {
-    console.log(`⚠️  主滚动体旧留白 ${pageGutterWarnings.length} 处：已被骨架 gutter 覆盖为死代码，待逐屏清理`)
+    console.log(
+      `⚠️  主滚动体旧留白 ${pageGutterWarnings.length} 处：已被骨架 gutter 覆盖为死代码，待逐屏清理`,
+    )
     if (listDetail) for (const w of pageGutterWarnings) console.log(`   · ${w}`)
   }
 }

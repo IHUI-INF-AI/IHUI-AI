@@ -3,8 +3,8 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Download, Heart, Share2, Trash2 } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { Download, Heart, Trash2 } from 'lucide-react'
+import { Button, ShareGlyph } from '@ihui/ui-react'
 import type { LibraryMarketItem } from './agent-library-types'
 import type { LibraryScanReport } from './agent-library-scan-types'
 import { ScanTags } from './agent-library-scan-ui'
@@ -57,7 +57,7 @@ export function AgentLibraryMarketCard({
         </Button>
         {tab === 'market' ? (
           <Button size="sm" variant="ghost" onClick={() => onShare(item)} disabled={busy}>
-            <Share2 className="h-3.5 w-3.5" aria-hidden />
+            <ShareGlyph className="h-3.5 w-3.5" />
             {t('share')}
           </Button>
         ) : (

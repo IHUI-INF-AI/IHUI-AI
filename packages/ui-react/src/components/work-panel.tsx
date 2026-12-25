@@ -721,7 +721,7 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
             {/* footer:管理入口常驻;清空仅历史 tab 且非空 */}
             {(onManageLibrary ||
               (dropdownTab === 'history' && rawDropdownItems.length > 0 && onClearHistory)) && (
-              <div className="mt-1 flex items-center justify-between gap-1 border-t border-line-divider pt-1">
+              <div className="mt-1 flex items-center justify-between gap-1 pt-1">
                 {dropdownTab === 'history' && rawDropdownItems.length > 0 && onClearHistory ? (
                   <Button
                     variant="bare"
@@ -946,7 +946,7 @@ ToolbarButton.displayName = 'ToolbarButton'
 
 /** 工具条分组竖线(7 线型体系唯一合法分隔线词汇:divider) */
 function ToolbarSeparator() {
-  return <span aria-hidden className="mx-0.5 h-4 w-px shrink-0 bg-line-divider" />
+  return <span aria-hidden className="mx-0.5 h-4 shrink-0" />
 }
 
 /** P4-5:拖拽插入指示线(2px 宽、与 tab 同高的 vertical bar)

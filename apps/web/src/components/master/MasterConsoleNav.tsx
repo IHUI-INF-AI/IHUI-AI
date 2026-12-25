@@ -114,7 +114,7 @@ export function MasterConsoleNav<K extends string>({
                 <span
                   data-testid="master-console-tab-separator"
                   aria-hidden
-                  className="mx-1 h-4 w-px shrink-0 bg-line-divider"
+                  className="mx-1 h-4 shrink-0"
                 />
               ) : null}
               <Button

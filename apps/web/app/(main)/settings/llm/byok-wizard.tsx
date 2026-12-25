@@ -153,7 +153,8 @@ export function ByokWizard() {
         router.push('/earnings')
       }, 300)
     },
-    onError: (e: Error) => toast.error(t('activateFailed'), { description: toUserFriendlyMessage(e) }),
+    onError: (e: Error) =>
+      toast.error(t('activateFailed'), { description: toUserFriendlyMessage(e) }),
   })
 
   const canNext =
@@ -182,14 +183,15 @@ export function ByokWizard() {
   return (
     <>
       {/* 浮动触发按钮 */}
-      <button
+      <Button
+        variant="bare"
         type="button"
         onClick={() => setOpen(true)}
         className="fixed bottom-6 right-6 z-sticky flex items-center gap-2 ui-control rounded-xl bg-cta px-4 py-3 text-body font-medium text-cta-foreground shadow-elevation-lg transition-colors hover:bg-cta/90"
       >
         <MagicIcon className="h-4 w-4" />
         {t('trigger')}
-      </button>
+      </Button>
 
       <Dialog open={open} onOpenChange={(o) => (o ? setOpen(true) : closeDialog())}>
         <DialogContent className="max-w-lg gap-0 p-0 min-[640px]:rounded-lg">
@@ -231,7 +233,8 @@ export function ByokWizard() {
                 <p className="text-label text-muted-foreground">{t('step1Desc')}</p>
                 <div className="grid grid-cols-2 gap-2">
                   {PROVIDERS.map((p) => (
-                    <button
+                    <Button
+                      variant="bare"
                       key={p.code}
                       type="button"
                       onClick={() => setSelected(p)}
@@ -251,7 +254,7 @@ export function ByokWizard() {
                       >
                         {p.free ? t('freeBadge') : t('paidBadge')}
                       </span>
-                    </button>
+                    </Button>
                   ))}
                 </div>
               </div>
@@ -283,8 +286,10 @@ export function ByokWizard() {
                         placeholder={t('apiKeyPlaceholder')}
                         className="pr-20"
                         endAdornment={
-                          <button
+                          <Button
+                            variant="bare"
                             type="button"
+                            aria-label={t('stepPasteKey')}
                             onClick={async () => {
                               try {
                                 const text = await navigator.clipboard.readText()
@@ -296,7 +301,7 @@ export function ByokWizard() {
                             className="rounded-md p-1 text-muted-foreground hover:bg-accent"
                           >
                             <ClipboardPaste className="h-3.5 w-3.5" />
-                          </button>
+                          </Button>
                         }
                       />
                     </div>

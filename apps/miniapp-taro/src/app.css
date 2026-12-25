@@ -991,7 +991,7 @@ iframe#webpack-dev-server-client-overlay {
   --color-line-focus: #000000;
   --color-line-selected: #456f88;
   --color-line-danger: #dc2626;
-/* ===== Tailwind v3 alpha 通道三元组(自动同步自 tokens.css,勿手动编辑;
+  /* ===== Tailwind v3 alpha 通道三元组(自动同步自 tokens.css,勿手动编辑;
      给 bg/text/border-*-/<透明度> 用,见 packages/design-tokens/src/tailwind-alpha-plugin.ts)===== */
   --color-foreground-rgb: 10, 10, 10;
   --color-primary-rgb: 0, 0, 0;
@@ -1863,17 +1863,6 @@ image {
 /* 灰瓦线:卡片顶沿的一条青灰发丝线,小程序侧唯一"园林"暗示(不占布局) */
 .skin-ink .ink-card-cap {
   position: relative;
-}
-
-.skin-ink .ink-card-cap::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 12rpx;
-  right: 12rpx;
-  height: 2rpx;
-  background: linear-gradient(90deg, transparent, var(--ink-tile), transparent);
-  opacity: 0.5;
 }
 
 /* 印章红点:主按钮/标签的方形印章角(只用伪元素,不改尺寸) */

@@ -151,15 +151,16 @@ export function StructureChat({
           <CardTitle className="text-base">{t('chatTitle')}</CardTitle>
         </div>
         {brief ? (
-          <button
+          <Button
+            variant="bare"
             type="button"
             onClick={() => onSelect(null)}
             className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-0.5 text-label text-primary hover:bg-primary/15"
-            title={t('clearSelection')}
+            data-tooltip={t('clearSelection')}
           >
             {brief.zhName}
             <X className="h-3 w-3" aria-hidden />
-          </button>
+          </Button>
         ) : null}
       </CardHeader>
 
@@ -180,14 +181,15 @@ export function StructureChat({
               <div className="flex flex-wrap gap-1.5 pt-1">
                 {quickBriefs.map((b) =>
                   b ? (
-                    <button
+                    <Button
+                      variant="bare"
                       key={b.id}
                       type="button"
                       onClick={() => onSelect({ kind: 'anatomy', id: b.id })}
                       className="font-[weight:inherit] rounded-md bg-background px-2 py-1 text-label text-foreground hover:bg-muted"
                     >
                       {b.zhName}
-                    </button>
+                    </Button>
                   ) : null,
                 )}
               </div>
@@ -201,7 +203,7 @@ export function StructureChat({
                 {brief.enName ? (
                   <span className="text-muted-foreground">{brief.enName}</span>
                 ) : null}
-                <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[11px] text-primary">
+                <span className="rounded bg-primary/10 px-1.5 py-0.5 text-size-caption text-primary">
                   {brief.systemZh}
                 </span>
               </div>
@@ -251,15 +253,16 @@ export function StructureChat({
               {brief.questions.length ? (
                 <div className="flex flex-wrap gap-1.5 pt-1">
                   {brief.questions.map((q) => (
-                    <button
+                    <Button
+                      variant="bare"
                       key={q}
                       type="button"
                       disabled={sending}
                       onClick={() => void send(q)}
-                      className="rounded-md bg-background px-2 py-1 text-left text-[11px] text-foreground hover:bg-muted disabled:opacity-50"
+                      className="rounded-md bg-background px-2 py-1 text-left text-size-caption text-foreground hover:bg-muted disabled:opacity-50"
                     >
                       {q}
-                    </button>
+                    </Button>
                   ))}
                 </div>
               ) : null}
@@ -313,8 +316,12 @@ export function StructureChat({
           />
           <div className="flex items-center justify-between gap-2">
             <div className="space-y-0.5">
-              <span className="block text-[11px] text-muted-foreground">{t('autoSaveHint')}</span>
-              <span className="block text-[11px] text-muted-foreground">{t('chatDisclaimer')}</span>
+              <span className="block text-size-caption text-muted-foreground">
+                {t('autoSaveHint')}
+              </span>
+              <span className="block text-size-caption text-muted-foreground">
+                {t('chatDisclaimer')}
+              </span>
             </div>
             <Button size="sm" disabled={sending || !input.trim()} onClick={() => void send()}>
               {sending ? (

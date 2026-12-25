@@ -17,7 +17,7 @@ import { BookOpen, FileText, Loader2 } from 'lucide-react'
 
 import { getKnowledgeBaseCategories, listKnowledgeBases } from '@ihui/api-client'
 import { cn } from '@/lib/utils'
-import { Card, CardHeader, CardTitle, CardDescription, CardFooter } from '@ihui/ui-react'
+import { Card, CardHeader, CardTitle, CardDescription, CardFooter, Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { createDateFormatter, formatWithDateFormatter } from '@/lib/date-format'
 
@@ -102,7 +102,8 @@ export default function KnowledgeBasePageClient() {
       <div className="flex flex-col gap-6 min-[1024px]:flex-row">
         <aside className="w-full shrink-0 min-[1024px]:w-52">
           <div className="space-y-1 rounded-lg border p-2">
-            <button
+            <Button
+              variant="bare"
               type="button"
               onClick={() => {
                 setCategoryId('all')
@@ -117,9 +118,10 @@ export default function KnowledgeBasePageClient() {
             >
               <span>{t('allCategories')}</span>
               <span className="text-label opacity-70">{total}</span>
-            </button>
+            </Button>
             {categories.map((c) => (
-              <button
+              <Button
+                variant="bare"
                 key={c.id}
                 type="button"
                 onClick={() => {
@@ -137,7 +139,7 @@ export default function KnowledgeBasePageClient() {
                 {typeof c.count === 'number' && (
                   <span className="text-label opacity-70">{c.count}</span>
                 )}
-              </button>
+              </Button>
             ))}
           </div>
         </aside>

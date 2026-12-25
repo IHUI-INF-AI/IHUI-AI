@@ -249,7 +249,7 @@ export function HealthReportCard({ reports }: HealthReportCardProps) {
                       className="font-[weight:inherit] text-label leading-5 text-foreground"
                     >
                       {item.text}
-                      <span className="ml-1.5 text-[11px] text-muted-foreground">
+                      <span className="ml-1.5 text-size-caption text-muted-foreground">
                         {formatTime(item.measuredAt)}
                       </span>
                     </li>

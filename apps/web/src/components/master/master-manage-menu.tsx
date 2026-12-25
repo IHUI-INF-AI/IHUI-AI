@@ -114,7 +114,7 @@ export function MasterManageMenu({
           return (
             <Fragment key={item.key}>
               {danger && index > 0 ? (
-                <div role="separator" className="my-1 h-px bg-master-soft-3" />
+                <div role="separator" className="my-1 bg-master-soft-3" />
               ) : null}
               <TapTarget
                 type="button"

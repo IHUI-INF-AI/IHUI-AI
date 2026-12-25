@@ -62,7 +62,7 @@ export function RemoteMiniWindow({ canvasRef, onInput, onClose }: RemoteMiniWind
         type="button"
         onClick={onClose}
         aria-label="还原画面"
-        className="h-auto absolute right-1 top-1 inline-flex h-6 items-center gap-1 rounded-md bg-black/60 px-1.5 text-[10px] text-white/80 hover:bg-black/80 hover:text-white"
+        className="h-auto absolute right-1 top-1 inline-flex h-6 items-center gap-1 rounded-md bg-black/60 px-1.5 text-size-badge text-white/80 hover:bg-black/80 hover:text-white"
       >
         <Maximize2 className="h-3 w-3" />
         还原

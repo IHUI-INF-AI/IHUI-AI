@@ -38,9 +38,7 @@ export function MasterReportGroups({
     return (
       <div className="px-3 py-5 text-center">
         <p className="text-label leading-5 text-master-ink-muted">
-          {v.trimmedSearch
-            ? t('emptySearch', { query: v.trimmedSearch })
-            : t('emptyFilter')}
+          {v.trimmedSearch ? t('emptySearch', { query: v.trimmedSearch }) : t('emptyFilter')}
         </p>
         {v.trimmedSearch ? (
           <Button
@@ -109,7 +107,8 @@ export function MasterReportGroups({
               <p className="mt-1 pl-5 text-size-caption tabular-nums text-master-ink-subtle">
                 {t('groupStats', {
                   today: group.todayTotal,
-                  failed: group.todayFailed > 0 ? t('groupFailed', { count: group.todayFailed }) : '',
+                  failed:
+                    group.todayFailed > 0 ? t('groupFailed', { count: group.todayFailed }) : '',
                   total: group.total,
                 })}
               </p>
@@ -124,7 +123,7 @@ export function MasterReportGroups({
               </div>
             </TapTarget>
             {expanded && recent.length > 0 ? (
-              <ul className="mx-2 border-t border-line-divider px-1 pt-0.5">
+              <ul className="mx-2 px-1 pt-0.5">
                 {recent.map((item) => (
                   <ReportItemRow
                     key={item.id}
@@ -147,7 +146,7 @@ export function MasterReportGroups({
               </ul>
             ) : null}
             {expanded && recent.length < group.items.length ? (
-              <div className="mx-2 border-t border-line-divider px-1 py-1">
+              <div className="mx-2 px-1 py-1">
                 <Button
                   variant="bare"
                   type="button"

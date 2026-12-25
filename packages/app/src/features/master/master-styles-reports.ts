@@ -174,15 +174,11 @@ export function createMasterReportStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     reportItems: {
-      borderTopWidth: STROKE_WIDTH.hairline,
-      borderTopColor: tk.line.container,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
       gap: rnSpacing.sm,
     },
     reportGroupMore: {
-      borderTopWidth: STROKE_WIDTH.hairline,
-      borderTopColor: tk.line.container,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
       alignItems: 'flex-start',
@@ -225,8 +221,6 @@ export function createMasterReportStyles(tk: AppThemeTokens) {
       gap: rnSpacing['2xs'],
       marginTop: rnSpacing.xs,
       paddingLeft: rnSpacing.xs,
-      borderLeftWidth: STROKE_WIDTH.hairline,
-      borderLeftColor: tk.line.container,
     },
     reportFooter: {
       flexDirection: 'row',
@@ -236,8 +230,6 @@ export function createMasterReportStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingTop: rnSpacing.sm,
       paddingBottom: rnSpacing.md,
-      borderTopWidth: STROKE_WIDTH.hairline,
-      borderTopColor: tk.line.container,
     },
     reportFooterHint: {
       flex: 1,
@@ -250,7 +242,7 @@ export function createMasterReportStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing.xs,
     },
-        reportActionText: {
+    reportActionText: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.primary,

@@ -264,7 +264,7 @@ export default function ModelRecordPage() {
             <NativeSelect
               value={kind}
               onChange={onKindChange}
-              className="h-9 rounded-md border border-input bg-background px-3 text-body outline-none"
+              className="h-9 rounded-md border border-line-container bg-background px-3 text-body outline-none"
               aria-label={t('modelRecordAlgorithmType')}
             >
               <option value="">{t('modelRecordKindAll')}</option>
@@ -274,7 +274,7 @@ export default function ModelRecordPage() {
             <NativeSelect
               value={batch}
               onChange={onBatchChange}
-              className="h-9 max-w-[200px] rounded-md border border-input bg-background px-3 text-body outline-none"
+              className="h-9 max-w-[200px] rounded-md border border-line-container bg-background px-3 text-body outline-none"
               aria-label={t('modelRecordBatch')}
             >
               <option value="">{t('modelRecordFilterAllBatch')}</option>
@@ -337,7 +337,8 @@ export default function ModelRecordPage() {
                         <TableCell className="whitespace-nowrap text-label">
                           <span className="inline-flex items-center gap-1 font-mono">
                             {item.recordNo}
-                            <button
+                            <Button
+                              variant="bare"
                               type="button"
                               onClick={() => void copyRecordNo(item.recordNo)}
                               aria-label={copied ? t('modelRecordCopied') : t('modelRecordCopy')}
@@ -353,7 +354,7 @@ export default function ModelRecordPage() {
                                 <Copy className="h-3.5 w-3.5" />
                               )}
                               {copied && t('modelRecordCopied')}
-                            </button>
+                            </Button>
                             {item.sourceUrl && (
                               <a
                                 href={item.sourceUrl}

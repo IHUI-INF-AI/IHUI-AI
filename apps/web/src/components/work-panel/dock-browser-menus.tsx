@@ -782,7 +782,7 @@ export function DockContainersMenu({
             <Layers aria-hidden="true" className="h-3.5 w-3.5" />
             {t('dockContainersTitle')}
           </div>
-          <div className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
+          <div className="mt-0.5 text-size-caption leading-relaxed text-muted-foreground">
             {t('dockContainerIsolationHint')}
           </div>
         </div>
@@ -867,14 +867,14 @@ export function DockContainersMenu({
                       {c.proxy ? (
                         <span
                           className="shrink-0 text-muted-foreground"
-                          title={`${c.proxy.protocol}://${c.proxy.host}:${c.proxy.port}`}
+                          data-tooltip={`${c.proxy.protocol}://${c.proxy.host}:${c.proxy.port}`}
                           aria-label={`${t('dockContainerProxy')}: ${c.proxy.protocol}://${c.proxy.host}:${c.proxy.port}`}
                         >
                           <Globe aria-hidden="true" className="h-3 w-3" />
                         </span>
                       ) : null}
                       {c.default || c.id === 'default' ? (
-                        <span className="shrink-0 rounded-xs bg-muted px-1 py-0.5 text-[10px] text-muted-foreground">
+                        <span className="shrink-0 rounded-xs bg-muted px-1 py-0.5 text-size-badge text-muted-foreground">
                           {t('dockContainerDefault')}
                         </span>
                       ) : null}
@@ -885,7 +885,7 @@ export function DockContainersMenu({
                       variant="icon-muted"
                       disabled={busy}
                       aria-label={`${t('dockContainerOpenTab')}: ${c.name}`}
-                      title={t('dockContainerOpenTab')}
+                      data-tooltip={t('dockContainerOpenTab')}
                       onClick={() => {
                         onClose()
                         onOpenTabIn(c.id)
@@ -899,7 +899,7 @@ export function DockContainersMenu({
                       variant="icon-muted"
                       disabled={busy}
                       aria-label={`${t('dockContainerRename')}: ${c.name}`}
-                      title={t('dockContainerRename')}
+                      data-tooltip={t('dockContainerRename')}
                       onClick={() => startRename(c)}
                     >
                       <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
@@ -924,7 +924,7 @@ export function DockContainersMenu({
                           ? t('dockContainerDeleteConfirm')
                           : `${t('dockContainerDelete')}: ${c.name}`
                       }
-                      title={t('dockContainerDelete')}
+                      data-tooltip={t('dockContainerDelete')}
                       onClick={() => void handleDelete(c)}
                     >
                       {confirmDelete ? (
@@ -941,7 +941,7 @@ export function DockContainersMenu({
                   data-testid={`dock-container-env-${c.id}`}
                   className="space-y-1.5 rounded-md bg-muted/40 p-2"
                 >
-                  <div className="text-[11px] leading-relaxed text-muted-foreground">
+                  <div className="text-size-caption leading-relaxed text-muted-foreground">
                     {t('dockContainerEnvHint')}
                   </div>
                   <Input
@@ -970,8 +970,8 @@ export function DockContainersMenu({
                       className="h-7 min-w-0 flex-1 text-label"
                     />
                   </div>
-                  <div className="space-y-1.5 border-t border-line-divider pt-1.5">
-                    <div className="text-[11px] font-medium text-foreground">
+                  <div className="space-y-1.5 pt-1.5">
+                    <div className="text-size-caption font-medium text-foreground">
                       {t('dockContainerHardwareFingerprint')}
                     </div>
                     <div className="flex items-center gap-1.5">
@@ -999,7 +999,7 @@ export function DockContainersMenu({
                       />
                     </div>
                     <label className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="text-size-caption text-muted-foreground">
                         {t('dockContainerStorageQuota')}
                       </span>
                       <NativeSelect
@@ -1035,7 +1035,7 @@ export function DockContainersMenu({
                       />
                     </div>
                     <label className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="text-size-caption text-muted-foreground">
                         {t('dockContainerWebgpuProfile')}
                       </span>
                       <NativeSelect
@@ -1055,8 +1055,8 @@ export function DockContainersMenu({
                       </NativeSelect>
                     </label>
                   </div>
-                  <div className="space-y-1.5 border-t border-line-divider pt-1.5">
-                    <div className="text-[11px] font-medium text-foreground">
+                  <div className="space-y-1.5 pt-1.5">
+                    <div className="text-size-caption font-medium text-foreground">
                       {t('dockContainerSystemNetworkFingerprint')}
                     </div>
                     <NativeSelect
@@ -1071,7 +1071,7 @@ export function DockContainersMenu({
                       <option value="Linux x86_64">{t('dockContainerPlatformLinux')}</option>
                     </NativeSelect>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="text-size-caption text-muted-foreground">
                         {t('dockContainerDisableWebRtc')}
                       </span>
                       <Switch
@@ -1082,7 +1082,7 @@ export function DockContainersMenu({
                       />
                     </div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="text-size-caption text-muted-foreground">
                         {t('dockContainerDisableGpu')}
                       </span>
                       <Switch
@@ -1093,7 +1093,7 @@ export function DockContainersMenu({
                       />
                     </div>
                     <label className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="text-size-caption text-muted-foreground">
                         {t('dockContainerNetworkType')}
                       </span>
                       <NativeSelect
@@ -1110,7 +1110,7 @@ export function DockContainersMenu({
                       </NativeSelect>
                     </label>
                     <label className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="text-size-caption text-muted-foreground">
                         {t('dockContainerLanIp')}
                       </span>
                       <Input
@@ -1123,7 +1123,7 @@ export function DockContainersMenu({
                       />
                     </label>
                     <label className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="text-size-caption text-muted-foreground">
                         {t('dockContainerWebrtcPublicIp')}
                       </span>
                       <Input
@@ -1136,7 +1136,7 @@ export function DockContainersMenu({
                       />
                     </label>
                     <label className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="text-size-caption text-muted-foreground">
                         {t('dockContainerFontProfile')}
                       </span>
                       <NativeSelect
@@ -1152,13 +1152,13 @@ export function DockContainersMenu({
                       </NativeSelect>
                     </label>
                   </div>
-                  <div className="space-y-1.5 border-t border-line-divider pt-1.5">
-                    <div className="text-[11px] font-medium text-foreground">
+                  <div className="space-y-1.5 pt-1.5">
+                    <div className="text-size-caption font-medium text-foreground">
                       {t('dockContainerDeviceFingerprint')}
                     </div>
                     <div className="grid grid-cols-[104px_minmax(0,1fr)] gap-1.5">
                       <label className="block space-y-0.5">
-                        <span className="block text-[10px] text-muted-foreground">
+                        <span className="block text-size-badge text-muted-foreground">
                           {t('dockContainerMaxTouchPoints')}
                         </span>
                         <Input
@@ -1174,7 +1174,7 @@ export function DockContainersMenu({
                         />
                       </label>
                       <label className="block min-w-0 space-y-0.5">
-                        <span className="block text-[10px] text-muted-foreground">
+                        <span className="block text-size-badge text-muted-foreground">
                           {t('dockContainerPluginsMode')}
                         </span>
                         <NativeSelect
@@ -1191,7 +1191,7 @@ export function DockContainersMenu({
                     </div>
                     <div className="grid grid-cols-3 gap-1.5">
                       <label className="block min-w-0 space-y-0.5">
-                        <span className="block text-[10px] text-muted-foreground">
+                        <span className="block text-size-badge text-muted-foreground">
                           {t('dockContainerCameraCount')}
                         </span>
                         <Input
@@ -1207,7 +1207,7 @@ export function DockContainersMenu({
                         />
                       </label>
                       <label className="block min-w-0 space-y-0.5">
-                        <span className="block text-[10px] text-muted-foreground">
+                        <span className="block text-size-badge text-muted-foreground">
                           {t('dockContainerMicrophoneCount')}
                         </span>
                         <Input
@@ -1223,7 +1223,7 @@ export function DockContainersMenu({
                         />
                       </label>
                       <label className="block min-w-0 space-y-0.5">
-                        <span className="block text-[10px] text-muted-foreground">
+                        <span className="block text-size-badge text-muted-foreground">
                           {t('dockContainerSpeakerCount')}
                         </span>
                         <Input
@@ -1240,7 +1240,7 @@ export function DockContainersMenu({
                       </label>
                     </div>
                     <label className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="text-size-caption text-muted-foreground">
                         {t('dockContainerCameraPermission')}
                       </span>
                       <NativeSelect
@@ -1256,7 +1256,7 @@ export function DockContainersMenu({
                       </NativeSelect>
                     </label>
                     <label className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="text-size-caption text-muted-foreground">
                         {t('dockContainerMicrophonePermission')}
                       </span>
                       <NativeSelect
@@ -1272,7 +1272,7 @@ export function DockContainersMenu({
                       </NativeSelect>
                     </label>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="text-size-caption text-muted-foreground">
                         {t('dockContainerDoNotTrack')}
                       </span>
                       <NativeSelect
@@ -1287,7 +1287,7 @@ export function DockContainersMenu({
                       </NativeSelect>
                     </div>
                     <label className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="text-size-caption text-muted-foreground">
                         {t('dockContainerSpeechVoices')}
                       </span>
                       <NativeSelect
@@ -1303,7 +1303,7 @@ export function DockContainersMenu({
                       </NativeSelect>
                     </label>
                     <label className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="text-size-caption text-muted-foreground">
                         {t('dockContainerKeyboardLayout')}
                       </span>
                       <NativeSelect
@@ -1320,13 +1320,13 @@ export function DockContainersMenu({
                       </NativeSelect>
                     </label>
                   </div>
-                  <div className="space-y-1.5 border-t border-line-divider pt-1.5">
-                    <div className="text-[11px] font-medium text-foreground">
+                  <div className="space-y-1.5 pt-1.5">
+                    <div className="text-size-caption font-medium text-foreground">
                       {t('dockContainerDisplayPrefs')}
                     </div>
                     <div className="grid grid-cols-1 gap-1.5">
                       <label className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] text-muted-foreground">
+                        <span className="text-size-caption text-muted-foreground">
                           {t('dockContainerColorScheme')}
                         </span>
                         <NativeSelect
@@ -1341,7 +1341,7 @@ export function DockContainersMenu({
                         </NativeSelect>
                       </label>
                       <label className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] text-muted-foreground">
+                        <span className="text-size-caption text-muted-foreground">
                           {t('dockContainerReducedMotion')}
                         </span>
                         <NativeSelect
@@ -1358,7 +1358,7 @@ export function DockContainersMenu({
                         </NativeSelect>
                       </label>
                       <label className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] text-muted-foreground">
+                        <span className="text-size-caption text-muted-foreground">
                           {t('dockContainerContrast')}
                         </span>
                         <NativeSelect
@@ -1376,7 +1376,7 @@ export function DockContainersMenu({
                         </NativeSelect>
                       </label>
                       <label className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] text-muted-foreground">
+                        <span className="text-size-caption text-muted-foreground">
                           {t('dockContainerReducedTransparency')}
                         </span>
                         <NativeSelect
@@ -1395,7 +1395,7 @@ export function DockContainersMenu({
                         </NativeSelect>
                       </label>
                       <label className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] text-muted-foreground">
+                        <span className="text-size-caption text-muted-foreground">
                           {t('dockContainerForcedColors')}
                         </span>
                         <NativeSelect
@@ -1410,7 +1410,7 @@ export function DockContainersMenu({
                         </NativeSelect>
                       </label>
                       <label className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] text-muted-foreground">
+                        <span className="text-size-caption text-muted-foreground">
                           {t('dockContainerInvertedColors')}
                         </span>
                         <NativeSelect
@@ -1427,7 +1427,7 @@ export function DockContainersMenu({
                         </NativeSelect>
                       </label>
                       <label className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] text-muted-foreground">
+                        <span className="text-size-caption text-muted-foreground">
                           {t('dockContainerColorGamut')}
                         </span>
                         <NativeSelect
@@ -1443,7 +1443,7 @@ export function DockContainersMenu({
                         </NativeSelect>
                       </label>
                       <label className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] text-muted-foreground">
+                        <span className="text-size-caption text-muted-foreground">
                           {t('dockContainerDynamicRange')}
                         </span>
                         <NativeSelect
@@ -1458,7 +1458,7 @@ export function DockContainersMenu({
                         </NativeSelect>
                       </label>
                       <label className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] text-muted-foreground">
+                        <span className="text-size-caption text-muted-foreground">
                           {t('dockContainerPrefersReducedData')}
                         </span>
                         <NativeSelect
@@ -1478,13 +1478,13 @@ export function DockContainersMenu({
                       </label>
                     </div>
                   </div>
-                  <div className="space-y-1.5 border-t border-line-divider pt-1.5">
-                    <div className="text-[11px] font-medium text-foreground">
+                  <div className="space-y-1.5 pt-1.5">
+                    <div className="text-size-caption font-medium text-foreground">
                       {t('dockContainerLocationStatusFingerprint')}
                     </div>
                     <div className="grid grid-cols-2 gap-1.5">
                       <label className="block min-w-0 space-y-0.5">
-                        <span className="block text-[10px] text-muted-foreground">
+                        <span className="block text-size-badge text-muted-foreground">
                           {t('dockContainerGeoLatitude')}
                         </span>
                         <Input
@@ -1500,7 +1500,7 @@ export function DockContainersMenu({
                         />
                       </label>
                       <label className="block min-w-0 space-y-0.5">
-                        <span className="block text-[10px] text-muted-foreground">
+                        <span className="block text-size-badge text-muted-foreground">
                           {t('dockContainerGeoLongitude')}
                         </span>
                         <Input
@@ -1517,7 +1517,7 @@ export function DockContainersMenu({
                       </label>
                     </div>
                     <label className="block space-y-0.5">
-                      <span className="block text-[10px] text-muted-foreground">
+                      <span className="block text-size-badge text-muted-foreground">
                         {t('dockContainerGeoAccuracy')}
                       </span>
                       <Input
@@ -1534,7 +1534,7 @@ export function DockContainersMenu({
                     </label>
                     <div className="grid grid-cols-2 gap-1.5">
                       <label className="block min-w-0 space-y-0.5">
-                        <span className="block text-[10px] text-muted-foreground">
+                        <span className="block text-size-badge text-muted-foreground">
                           {t('dockContainerBatteryLevel')}
                         </span>
                         <Input
@@ -1550,7 +1550,7 @@ export function DockContainersMenu({
                         />
                       </label>
                       <label className="block min-w-0 space-y-0.5">
-                        <span className="block text-[10px] text-muted-foreground">
+                        <span className="block text-size-badge text-muted-foreground">
                           {t('dockContainerBatteryCharging')}
                         </span>
                         <NativeSelect
@@ -1566,7 +1566,7 @@ export function DockContainersMenu({
                       </label>
                     </div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="text-size-caption text-muted-foreground">
                         {t('dockContainerDisableSensors')}
                       </span>
                       <Switch
@@ -1577,7 +1577,7 @@ export function DockContainersMenu({
                       />
                     </div>
                     <label className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="text-size-caption text-muted-foreground">
                         {t('dockContainerNotificationPermission')}
                       </span>
                       <NativeSelect
@@ -1593,7 +1593,7 @@ export function DockContainersMenu({
                       </NativeSelect>
                     </label>
                     <label className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="text-size-caption text-muted-foreground">
                         {t('dockContainerClipboardPermission')}
                       </span>
                       <NativeSelect
@@ -1609,8 +1609,8 @@ export function DockContainersMenu({
                       </NativeSelect>
                     </label>
                   </div>
-                  <div className="space-y-1.5 border-t border-line-divider pt-1.5">
-                    <div className="text-[11px] font-medium text-foreground">
+                  <div className="space-y-1.5 pt-1.5">
+                    <div className="text-size-caption font-medium text-foreground">
                       {t('dockContainerScreenMediaFingerprint')}
                     </div>
                     <div className="flex items-center gap-1.5">
@@ -1649,7 +1649,7 @@ export function DockContainersMenu({
                       />
                     </div>
                     <label className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="text-size-caption text-muted-foreground">
                         {t('dockContainerScreenColorDepth')}
                       </span>
                       <NativeSelect
@@ -1666,7 +1666,7 @@ export function DockContainersMenu({
                       </NativeSelect>
                     </label>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="text-size-caption text-muted-foreground">
                         {t('dockContainerCanvasNoise')}
                       </span>
                       <Switch
@@ -1677,7 +1677,7 @@ export function DockContainersMenu({
                       />
                     </div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="text-size-caption text-muted-foreground">
                         {t('dockContainerTextMetricsNoise')}
                       </span>
                       <Switch
@@ -1688,7 +1688,7 @@ export function DockContainersMenu({
                       />
                     </div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="text-size-caption text-muted-foreground">
                         {t('dockContainerAudioNoise')}
                       </span>
                       <Switch
@@ -1699,7 +1699,7 @@ export function DockContainersMenu({
                       />
                     </div>
                     <label className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="text-size-caption text-muted-foreground">
                         {t('dockContainerAudioSampleRate')}
                       </span>
                       <NativeSelect
@@ -1714,7 +1714,7 @@ export function DockContainersMenu({
                       </NativeSelect>
                     </label>
                     <label className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="text-size-caption text-muted-foreground">
                         {t('dockContainerMediaCodecProfile')}
                       </span>
                       <NativeSelect
@@ -1730,7 +1730,7 @@ export function DockContainersMenu({
                       </NativeSelect>
                     </label>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="text-size-caption text-muted-foreground">
                         {t('dockContainerWebglNoise')}
                       </span>
                       <Switch
@@ -1741,7 +1741,7 @@ export function DockContainersMenu({
                       />
                     </div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="text-size-caption text-muted-foreground">
                         {t('dockContainerClientRectsNoise')}
                       </span>
                       <Switch
@@ -1752,9 +1752,9 @@ export function DockContainersMenu({
                       />
                     </div>
                   </div>
-                  <div className="space-y-1.5 border-t border-line-divider pt-1.5">
+                  <div className="space-y-1.5 pt-1.5">
                     <div className="flex items-center justify-between gap-1.5">
-                      <span className="text-[11px] font-medium text-foreground">
+                      <span className="text-size-caption font-medium text-foreground">
                         {t('dockContainerProxy')}
                       </span>
                       <div className="flex items-center gap-1">
@@ -1785,7 +1785,7 @@ export function DockContainersMenu({
                         ) : null}
                       </div>
                     </div>
-                    <div className="text-[11px] leading-relaxed text-muted-foreground">
+                    <div className="text-size-caption leading-relaxed text-muted-foreground">
                       {t('dockContainerProxyHint')}
                     </div>
                     <div className="flex items-center gap-1.5">
@@ -1847,7 +1847,7 @@ export function DockContainersMenu({
                       <div
                         role="alert"
                         data-testid="dock-proxy-check-error"
-                        className="rounded-md bg-background px-2 py-1 text-[11px] leading-relaxed text-destructive"
+                        className="rounded-md bg-background px-2 py-1 text-size-caption leading-relaxed text-destructive"
                       >
                         {t('dockContainerProxyCheckFailed', { error: proxyCheckError })}
                       </div>
@@ -1855,7 +1855,7 @@ export function DockContainersMenu({
                     {proxyCheckResult ? (
                       <div
                         data-testid="dock-proxy-check-result"
-                        className="rounded-md bg-background px-2 py-1 text-[11px] leading-relaxed text-foreground"
+                        className="rounded-md bg-background px-2 py-1 text-size-caption leading-relaxed text-foreground"
                       >
                         {proxyCheckResult.location
                           ? t('dockContainerProxyCheckResult', {
@@ -1907,7 +1907,7 @@ export function DockContainersMenu({
         })}
       </div>
 
-      <div className="mt-2 border-t border-line-divider pt-2">
+      <div className="mt-2 pt-2">
         <div className="flex items-center gap-1.5">
           <Input
             value={newName}
@@ -2057,7 +2057,7 @@ export function DockTabSearchMenu({
                   <div className="truncate text-label text-foreground">
                     {tab.title || tab.url || `#${tab.id}`}
                   </div>
-                  <div className="truncate text-[10px] text-muted-foreground">
+                  <div className="truncate text-size-badge text-muted-foreground">
                     {cname} · {tab.url}
                   </div>
                 </button>
@@ -2066,7 +2066,7 @@ export function DockTabSearchMenu({
                   size="icon-2xs"
                   variant="icon-muted"
                   aria-label={`${t('dockDuplicateTab')}: ${tab.title || tab.url}`}
-                  title={t('dockDuplicateTab')}
+                  data-tooltip={t('dockDuplicateTab')}
                   onClick={() => {
                     onClose()
                     onDuplicateTab(tab.id)

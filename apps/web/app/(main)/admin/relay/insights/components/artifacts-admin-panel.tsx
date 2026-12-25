@@ -446,10 +446,7 @@ export function ArtifactsAdminPanel() {
                 {all.length === 0 ? t('emptyAll') : t('emptyFiltered')}
               </p>
             ) : (
-              <div
-                className="divide-y divide-line-container rounded-lg border border-line-container"
-                data-testid="artifacts-list"
-              >
+              <div className="rounded-lg border border-line-container" data-testid="artifacts-list">
                 {visible.map((item) => {
                   const pendingMeta = metaMut.isPending && metaMut.variables?.id === item.id
                   const pendingDup = duplicateMut.isPending && duplicateMut.variables === item.id
@@ -490,7 +487,7 @@ export function ArtifactsAdminPanel() {
                             {iconLabel && (
                               <span
                                 className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-label leading-none text-muted-foreground"
-                                title={t('iconTitle')}
+                                data-tooltip={t('iconTitle')}
                                 data-testid={`artifact-icon-${item.id}`}
                               >
                                 {iconLabel}

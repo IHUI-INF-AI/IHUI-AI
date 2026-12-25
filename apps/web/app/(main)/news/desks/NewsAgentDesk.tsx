@@ -190,7 +190,7 @@ export function NewsAgentDesk() {
             </a>
           ))}
         </div>
-        <ul className="mt-4 space-y-1 border-t border-line-divider pt-3 text-caption leading-relaxed text-muted-foreground">
+        <ul className="mt-4 space-y-1 pt-3 text-caption leading-relaxed text-muted-foreground">
           <li>· {t('boundary1')}</li>
           <li>· {t('boundary2')}</li>
           <li>· {t('boundary3')}</li>

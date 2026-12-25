@@ -328,7 +328,7 @@ function KpiCard(props: {
       <span
         aria-hidden="true"
         className={cn(
-          'quant-live-accent-pulse pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent to-transparent opacity-60 transition-opacity duration-500 group-hover:opacity-100',
+          'quant-live-accent-pulse pointer-events-none absolute inset-x-0 top-0  bg-gradient-to-r from-transparent to-transparent opacity-60 transition-opacity duration-500 group-hover:opacity-100',
           KPI_ACCENT_CLS[props.tone ?? 'default'],
         )}
       />
@@ -381,7 +381,7 @@ function SecondaryMetric(props: {
       <span
         aria-hidden="true"
         className={cn(
-          'quant-live-accent-pulse pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent to-transparent opacity-50 transition-opacity duration-500 group-hover:opacity-100',
+          'quant-live-accent-pulse pointer-events-none absolute inset-x-0 top-0  bg-gradient-to-r from-transparent to-transparent opacity-50 transition-opacity duration-500 group-hover:opacity-100',
           KPI_ACCENT_CLS[props.tone ?? 'default'],
         )}
       />
@@ -522,9 +522,7 @@ function PnlTrendChart({
           <span key={l.label} className="inline-flex items-center gap-1.5">
             <span
               className={cn(
-                l.dashed
-                  ? 'w-4 border-t border-dashed border-line-divider'
-                  : cn('h-0.5 w-4 rounded-xs', l.swatch),
+                l.dashed ? 'w-4  border-dashed ' : cn('h-0.5 w-4 rounded-xs', l.swatch),
               )}
             />
             {l.label}
@@ -574,8 +572,7 @@ function PnlTrendChart({
               x={padLeft - 8}
               y={yOf(v) + 3}
               textAnchor="end"
-              fontSize={10}
-              className="fill-current text-muted-foreground tabular-nums"
+              className="fill-current text-muted-foreground tabular-nums text-size-badge"
             >
               {fmtAxisYuan(v, t)}
             </text>
@@ -726,7 +723,7 @@ function PnlTrendChart({
             />
           </g>
         ) : null}
-        <g className="fill-current text-muted-foreground" fontSize={10}>
+        <g className="fill-current text-muted-foreground text-size-badge">
           {trend.map((p, i) =>
             tickIdx.has(i) ? (
               <text
@@ -1172,7 +1169,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
   return (
     <div className="flex min-h-full shrink-0 flex-col">
       {/* 豁免类别：吸顶页头底缘方向性边缘影，非层级投影 */}
-      <header className="group/header relative sticky top-0 z-20 flex shrink-0 flex-wrap items-center gap-2 overflow-hidden border-b border-line-divider bg-shell-panel px-3 py-1.5 shadow-[0_8px_20px_-18px_rgba(0,0,0,0.55)]">
+      <header className="group/header relative sticky top-0 z-20 flex shrink-0 flex-wrap items-center gap-2 overflow-hidden bg-shell-panel px-3 py-1.5 shadow-[0_8px_20px_-18px_rgba(0,0,0,0.55)]">
         <span
           aria-hidden="true"
           className="quant-live-header-aura pointer-events-none absolute inset-0"
@@ -1487,7 +1484,8 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
             <InsightsPanel insights={data.insights} onSelect={handleInsightSelect} />
 
             <div className="overflow-hidden rounded-lg border border-line-container bg-shell-panel">
-              <button
+              <Button
+                variant="bare"
                 type="button"
                 onClick={() => setTrendOpen((v) => !v)}
                 aria-expanded={trendOpen}
@@ -1517,11 +1515,12 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                   <PnlTrendSparkline trend={activeTrend} profitCents={s.profitCents} />
                   {t('rangeProfit', { value: fmtYuan(s.profitCents) })}
                 </span>
-              </button>
+              </Button>
               {trendOpen ? (
-                <div className="border-t border-line-divider px-3 pb-2 pt-2">
+                <div className="px-3 pb-2 pt-2">
                   <div className="mb-1.5 flex flex-wrap items-center gap-1.5 text-size-badge">
-                    <button
+                    <Button
+                      variant="bare"
                       type="button"
                       onClick={() => setTrendMode('window')}
                       className={cn(
@@ -1532,8 +1531,9 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                       )}
                     >
                       {t('tabWindow')}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                      variant="bare"
                       type="button"
                       onClick={() => setTrendMode('realtime')}
                       className={cn(
@@ -1544,7 +1544,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                       )}
                     >
                       {t('tabRealtime')}
-                    </button>
+                    </Button>
                     <span className="text-muted-foreground">
                       {trendMode === 'realtime'
                         ? t('realtimeDesc', { calls: realtimeCalls30m })
@@ -1577,7 +1577,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
               className="group relative scroll-mt-16 overflow-hidden rounded-lg border border-line-container bg-shell-panel transition-colors duration-300 hover:border-line-container-strong"
             >
               <MonitorBeam delay="-5.6s" />
-              <div className="flex flex-wrap items-center gap-2 border-b border-line-divider px-3 py-1.5">
+              <div className="flex flex-wrap items-center gap-2 px-3 py-1.5">
                 <MonitorTechIcon tone="info" size="sm">
                   <Coins />
                 </MonitorTechIcon>
@@ -1604,7 +1604,8 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                     <option value="coverage">{t('sortCoverage')}</option>
                     <option value="name">{t('sortName')}</option>
                   </NativeSelect>
-                  <button
+                  <Button
+                    variant="bare"
                     type="button"
                     disabled={sortKey === 'default'}
                     onClick={() => setSortDir((v) => (v === 'desc' ? 'asc' : 'desc'))}
@@ -1614,15 +1615,16 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                     }
                   >
                     {sortDir === 'desc' ? t('sortDesc') : t('sortAsc')}
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    variant="bare"
                     type="button"
                     onClick={exportCsv}
                     className="inline-flex h-6 items-center gap-1 rounded-md border border-line-container px-1.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                     data-tooltip={t('exportTitle')}
                   >
                     <Download className="h-3 w-3" /> {t('exportButton')}
-                  </button>
+                  </Button>
                 </div>
               </div>
               {data.rows.length === 0 ? (
@@ -1718,7 +1720,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                                 <tr
                                   key={rowKey}
                                   className={cn(
-                                    'border-t border-line-divider hover:bg-muted/30',
+                                    '  hover:bg-muted/30',
                                     isPinned && 'bg-warning/[0.04]',
                                   )}
                                 >
@@ -1738,7 +1740,8 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                                   </td>
                                   <td className="max-w-[320px] px-2 py-1.5 font-mono text-size-caption">
                                     <div className="flex min-w-0 items-center gap-1">
-                                      <button
+                                      <Button
+                                        variant="bare"
                                         type="button"
                                         onClick={() => togglePin(rowKey)}
                                         aria-label={
@@ -1760,7 +1763,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                                         <Pin
                                           className={cn('h-3 w-3', isPinned && 'fill-current')}
                                         />
-                                      </button>
+                                      </Button>
                                       <button
                                         type="button"
                                         onClick={() =>
@@ -1849,17 +1852,18 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                         </AdminTable>
                       </div>
                       {costUnknownFootnote ? (
-                        <div className="border-t border-line-divider px-3 py-1.5 text-size-badge leading-relaxed text-muted-foreground">
+                        <div className="px-3 py-1.5 text-size-badge leading-relaxed text-muted-foreground">
                           {t('footnoteUnknown')}
                         </div>
                       ) : (
-                        <div className="border-t border-line-divider px-3 py-1.5 text-size-badge text-muted-foreground">
+                        <div className="px-3 py-1.5 text-size-badge text-muted-foreground">
                           {t('footnoteNormal')}
                         </div>
                       )}
                       {sortedCostRows.length > 6 ? (
-                        <div className="flex justify-center border-t border-line-divider py-1.5">
-                          <button
+                        <div className="flex justify-center py-1.5">
+                          <Button
+                            variant="bare"
                             type="button"
                             onClick={() => setCostRowsExpanded((v) => !v)}
                             className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
@@ -1873,7 +1877,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                                 costRowsExpanded && 'rotate-180',
                               )}
                             />
-                          </button>
+                          </Button>
                         </div>
                       ) : null}
                     </>
@@ -1887,7 +1891,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                 <ChevronDown className="h-3 w-3 transition-transform group-open:rotate-180" />
                 {t('metricsSummary')}
               </summary>
-              <div className="mt-2 space-y-1.5 border-t border-line-divider pt-2 text-size-badge leading-relaxed text-muted-foreground">
+              <div className="mt-2 space-y-1.5 pt-2 text-size-badge leading-relaxed text-muted-foreground">
                 <p>{t('docP1')}</p>
                 <p>{t('docP2')}</p>
                 <p>{t('docP3')}</p>

@@ -11,6 +11,7 @@ import { NewsModelCopyButton } from './NewsModelCopyButton'
 const CORNER_COLOR = '1px solid rgba(103,232,249,0.38)'
 const TILE_STYLE = {
   background: 'rgba(255,255,255,0.045)',
+  // 豁免类别：卡片内描边效果光,不是层级投影
   boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.08)',
 } as const
 
@@ -78,7 +79,7 @@ export function NewsModelHero({
       />
       <span
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan-300/70 to-transparent"
+        className="pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-r from-transparent via-cyan-300/70 to-transparent"
       />
       <span
         aria-hidden
@@ -109,12 +110,14 @@ export function NewsModelHero({
               style={{
                 background:
                   'linear-gradient(145deg, rgba(34,211,238,0.22), rgba(99,102,241,0.2) 55%, rgba(15,23,42,0.6))',
+                // 豁免类别：模型徽标光晕效果光,不是层级投影
                 boxShadow:
                   'inset 0 0 0 1px rgba(103,232,249,0.28), 0 0 28px -8px rgba(34,211,238,0.65)',
               }}
               aria-hidden
             >
               <span>{vendorInitials(entry.vendor)}</span>
+              {/* 豁免类别：状态点发光效果光 */}
               <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-xs bg-cyan-300 shadow-[0_0_8px_2px_rgba(34,211,238,0.7)]" />
             </div>
 
@@ -140,7 +143,7 @@ export function NewsModelHero({
                 ) : null}
               </div>
 
-              <h1 className="mt-2.5 break-words text-2xl font-semibold leading-tight tracking-tight text-white sm:text-3xl tablet-lg:text-[34px]">
+              <h1 className="mt-2.5 break-words text-2xl font-semibold leading-tight tracking-tight text-white sm:text-3xl tablet-lg:text-size-hero-sm">
                 {entry.modelName}
               </h1>
               <div className="mt-1.5 flex min-w-0 items-center gap-2">
@@ -163,6 +166,7 @@ export function NewsModelHero({
           </p>
 
           <div className="mt-5 flex flex-wrap items-center gap-2.5">
+            {/* 豁免类别：主按钮边缘发光效果光 */}
             {prefillHref ? (
               <Link
                 href={prefillHref}
@@ -172,6 +176,7 @@ export function NewsModelHero({
                 {t('importCta')}
               </Link>
             ) : null}
+            {/* 豁免类别：次按钮内描边效果光 */}
             <Link
               href="/news/leaderboard"
               className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-white/[0.06] px-4 py-2.5 text-body-sm font-medium text-slate-200 transition-colors hover:bg-white/[0.12] hover:text-white"
@@ -210,7 +215,7 @@ export function NewsModelHero({
               </span>
             </MetricTile>
             <MetricTile label={t('priceLabel')}>
-              <span className="text-[17px]">
+              <span className="text-size-title-lg">
                 {entry.inputPrice ?? '-'}
                 <span className="mx-1 text-slate-500">/</span>
                 {entry.outputPrice ?? '-'}

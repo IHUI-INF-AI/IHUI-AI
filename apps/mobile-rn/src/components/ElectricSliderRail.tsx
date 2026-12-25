@@ -18,7 +18,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg'
-import { rnRadiusFor } from '@ihui/design-tokens'
+import { STROKE_WIDTH, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 import { Button } from '@ihui/ui-native'
 import { ELECTRIC_RAIL_PALETTE } from '@ihui/shared/ui/electric-rail-spec'
 
@@ -30,6 +30,7 @@ const NODE_SIZE = 8
 const NODE_INSET = NODE_SIZE / 2
 const HIT_AREA_WIDTH = 36
 const HIT_AREA_INSET = HIT_AREA_WIDTH / 2
+const GLOSS_TOP = 3
 
 /** 与 Web 完全同形的三段电弧路径(viewBox 360×24,preserveAspectRatio=none 横向拉伸) */
 const ARC_BASE =
@@ -378,41 +379,42 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: KNOB_INSET,
     right: KNOB_INSET,
-    top: 0,
-    bottom: 0,
+    top: rnSpacing.none,
+    bottom: rnSpacing.none,
     justifyContent: 'center',
   },
   railShadow: {
     height: RAIL_HEIGHT,
     borderRadius: rnRadiusFor.chip,
     shadowColor: ELECTRIC_RAIL_PALETTE.railShadow,
+    // 豁免类别：电气导轨品牌立体效果光,不是层级投影
     shadowOpacity: 0.34,
     shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
+    shadowOffset: { width: rnSpacing.none, height: rnSpacing['2xs'] },
     elevation: 3,
   },
   railClip: {
     flex: 1,
     borderRadius: rnRadiusFor.chip,
     overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: ELECTRIC_RAIL_PALETTE.railBorder,
+    borderWidth: STROKE_WIDTH.base,
+    borderColor: ELECTRIC_RAIL_PALETTE.railBorder, // stroke-exempt: 电气轨道彩色装饰描边
     backgroundColor: ELECTRIC_RAIL_PALETTE.railSurface,
   },
   gloss: {
     position: 'absolute',
-    left: 6,
-    right: 6,
-    top: 3,
-    height: 1,
+    left: rnSpacing['xs-loose'],
+    right: rnSpacing['xs-loose'],
+    top: GLOSS_TOP,
+    height: STROKE_WIDTH.base,
     borderRadius: rnRadiusFor.tiny,
     backgroundColor: ELECTRIC_RAIL_PALETTE.gloss,
   },
   sweep: {
     position: 'absolute',
-    top: 0,
-    bottom: 0,
-    left: 0,
+    top: rnSpacing.none,
+    bottom: rnSpacing.none,
+    left: rnSpacing.none,
   },
   sweepSlow: {
     opacity: 0.68,
@@ -421,8 +423,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: KNOB_INSET,
     right: KNOB_INSET,
-    top: 0,
-    bottom: 0,
+    top: rnSpacing.none,
+    bottom: rnSpacing.none,
   },
   node: {
     position: 'absolute',
@@ -432,42 +434,44 @@ const styles = StyleSheet.create({
     marginLeft: -NODE_INSET,
     borderRadius: NODE_INSET,
     backgroundColor: ELECTRIC_RAIL_PALETTE.nodeFill,
-    borderWidth: 1,
-    borderColor: ELECTRIC_RAIL_PALETTE.nodeBorder,
+    borderWidth: STROKE_WIDTH.base,
+    borderColor: ELECTRIC_RAIL_PALETTE.nodeBorder, // stroke-exempt: 电气滑轨节点装饰描边
     shadowColor: ELECTRIC_RAIL_PALETTE.nodeShadow,
+    // 豁免类别：电气滑轨节点效果光,不是层级投影
     shadowOpacity: 0.9,
     shadowRadius: 3,
-    shadowOffset: { width: 0, height: 0 },
+    shadowOffset: { width: rnSpacing.none, height: rnSpacing.none },
     elevation: 2,
   },
   knob: {
     position: 'absolute',
     top: ELECTRIC_TRACK_HEIGHT / 2 - KNOB_SIZE / 2,
-    left: 0,
+    left: rnSpacing.none,
     width: KNOB_SIZE,
     height: KNOB_SIZE,
     borderRadius: rnRadiusFor.card,
     backgroundColor: ELECTRIC_RAIL_PALETTE.knobFill,
-    borderWidth: 1,
-    borderColor: ELECTRIC_RAIL_PALETTE.knobBorder,
+    borderWidth: STROKE_WIDTH.base,
+    borderColor: ELECTRIC_RAIL_PALETTE.knobBorder, // stroke-exempt: 电气滑轨旋钮装饰描边
     shadowColor: ELECTRIC_RAIL_PALETTE.knobShadow,
+    // 豁免类别：电气滑轨旋钮效果光,不是层级投影
     shadowOpacity: 0.5,
     shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
+    shadowOffset: { width: rnSpacing.none, height: rnSpacing['2xs'] },
     elevation: 6,
   },
   knobShine: {
     position: 'absolute',
-    left: 2,
-    right: 2,
-    top: 2,
-    height: 10,
+    left: rnSpacing['2xs'],
+    right: rnSpacing['2xs'],
+    top: rnSpacing['2xs'],
+    height: rnSpacing['sm-loose'],
     borderRadius: rnRadiusFor.card - 1,
     backgroundColor: ELECTRIC_RAIL_PALETTE.knobShine,
   },
   hitArea: {
     position: 'absolute',
-    top: 0,
+    top: rnSpacing.none,
     width: HIT_AREA_WIDTH,
     height: ELECTRIC_TRACK_HEIGHT,
     marginLeft: -HIT_AREA_INSET,

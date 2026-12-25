@@ -29,6 +29,7 @@ import { ErrorState } from '@/components/common/ErrorState'
 import { formatNewsClock as formatTimeOfDay, newsDayKey as dayKeyOf } from './helpers'
 import { StoryInlineCoverage } from './StoryInlineCoverage'
 import { createDateFormatter } from '@/lib/date-format'
+import { Button } from '@ihui/ui-react'
 
 interface Props {
   items: NewsListArticle[]
@@ -106,7 +107,7 @@ function SourceMark({ name }: { name: string }) {
     <span
       aria-hidden
       className={cn(
-        'inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[11px] font-semibold leading-none',
+        'inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-size-caption font-semibold leading-none',
         SOURCE_TONES[hash % SOURCE_TONES.length],
       )}
     >
@@ -208,7 +209,7 @@ export function NewsList({
                 <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-caption tabular-nums font-medium text-muted-foreground">
                   {ui('dayCount', { count: group.items.length })}
                 </span>
-                <span aria-hidden className="h-px flex-1 bg-line-divider" />
+                <span aria-hidden className="h-px flex-1" />
               </div>
               <div className="space-y-3">
                 {group.items.map((item, idx) => {
@@ -358,7 +359,8 @@ export function NewsList({
                               </Link>
                             )}
                             {canExpand && item.storyPublicId && (
-                              <button
+                              <Button
+                                variant="bare"
                                 type="button"
                                 aria-expanded={expanded}
                                 aria-label={expanded ? collapseLabel : expandLabel}
@@ -371,7 +373,7 @@ export function NewsList({
                                     expanded && 'rotate-180',
                                   )}
                                 />
-                              </button>
+                              </Button>
                             )}
                             {item.sourceUrl && (
                               <a

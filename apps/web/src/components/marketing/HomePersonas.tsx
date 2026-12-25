@@ -67,7 +67,7 @@ export function HomePersonas() {
                 </div>
               </div>
 
-              <div className="my-3 h-px shrink-0 bg-line-divider" />
+              <div className="my-3 shrink-0" />
 
               <div className="mt-auto grid grid-cols-1 gap-1.5 min-[420px]:grid-cols-2">
                 {persona.links.map((link) => (

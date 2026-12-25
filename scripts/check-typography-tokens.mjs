@@ -41,7 +41,14 @@
 import { resolve } from 'node:path'
 import { hasFlag } from './lib/cli-args.mjs'
 import { pathToFileURL } from 'node:url'
-import { catBatch, listFaceFiles, readWorktreeFile, selectFace, Undetermined, faceTextMap } from './lib/face-reader.mjs'
+import {
+  catBatch,
+  listFaceFiles,
+  readWorktreeFile,
+  selectFace,
+  Undetermined,
+  faceTextMap,
+} from './lib/face-reader.mjs'
 import { maskComments } from './lib/code-mask.mjs'
 import { compareWithAnchor, countByFile } from './lib/ratchet-by-file.mjs'
 import { faceSpecOf as specOf } from './lib/face-rel-paths.mjs'
@@ -198,7 +205,8 @@ function scanText(rel, text, sink = violations) {
 
     if (scanFamily && !inlineFontFace) {
       const inlineFamily = RAW_INLINE_CSS_FONT_FAMILY.exec(line)
-      const inlineFamilyText = inlineFamily?.[1]?.trim() ?? ''
+      // JS 字符串里的内联 CSS 可能带收尾引号：`'font-family: inherit'`，判前去掉引号空白
+      const inlineFamilyText = (inlineFamily?.[1]?.trim() ?? '').replace(/['",\s]+$/, '')
       if (
         inlineFamily &&
         !/\bvar\(/.test(inlineFamilyText) &&
@@ -520,7 +528,6 @@ if (process.argv.includes('--self-test')) {
   console.log(`SELF_TEST=PASS (${cases.length + cssCases.length + ratchetCases.length} cases)`)
   process.exit(0)
 }
-
 
 /** 判一个文件(sink 由调用方给,被审面与锚点面共用这一份,禁止两处各写一遍)。 */
 function judgeFile(rel, text, sink) {

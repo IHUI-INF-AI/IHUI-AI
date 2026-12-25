@@ -217,9 +217,7 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.sm,
-      padding: rnSpacing.md,
-      borderTopWidth: STROKE_WIDTH.base,
-      borderTopColor: tk.line.container,
+      paddingVertical: rnSpacing.md,
     },
     composerInput: {
       flex: 1,

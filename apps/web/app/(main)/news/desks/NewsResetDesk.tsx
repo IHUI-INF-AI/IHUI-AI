@@ -18,6 +18,7 @@ import { NewsResetEventCard } from '../NewsResetEventCard'
 import { NewsResetActivityList } from '../NewsResetActivityList'
 import { NewsResetCrossTimeline } from '../NewsResetCrossTimeline'
 import { NewsResetRules } from '../NewsResetRules'
+import { Button } from '@ihui/ui-react'
 
 export function NewsResetDesk({ locale }: { locale?: string }) {
   const t = useTranslations('aiNews')
@@ -108,13 +109,14 @@ export function NewsResetDesk({ locale }: { locale?: string }) {
               </p>
             </div>
             {selectedDay ? (
-              <button
+              <Button
+                variant="bare"
                 type="button"
                 onClick={() => setSelectedDay(null)}
                 className="rounded-md bg-muted px-2 py-1 text-caption text-muted-foreground transition-colors hover:text-foreground"
               >
                 {t('resetMonitor.clearDateFilter')}
-              </button>
+              </Button>
             ) : null}
           </div>
 

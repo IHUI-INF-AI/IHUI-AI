@@ -135,7 +135,8 @@ export function CanvasInspector({
             const active = (node.accent ?? 'neutral') === option.value
             return (
               <Tooltip key={option.value} content={t(option.labelKey)}>
-                <button
+                <Button
+                  variant="bare"
                   type="button"
                   aria-label={t('accentOption', { label: t(option.labelKey) })}
                   aria-pressed={active}
@@ -147,7 +148,7 @@ export function CanvasInspector({
                   }`}
                 >
                   <span className={`h-2.5 w-2.5 rounded-full ${option.dot}`} />
-                </button>
+                </Button>
               </Tooltip>
             )
           })}

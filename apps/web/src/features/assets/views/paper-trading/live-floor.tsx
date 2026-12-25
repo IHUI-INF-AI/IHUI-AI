@@ -536,7 +536,7 @@ export function LiveTradingFloor({
               {schedulerOnline ? '托管进程在线' : autoOn ? '调度进程重连中' : '托管已停止'}
             </span>
             <span className="tabular-nums text-slate-100">{clockOf(nowMs)}</span>
-            <span className="quant-live-heartbeat items-center gap-1.5 rounded bg-white/[0.04] px-1.5 py-0.5 text-[10px] text-slate-400">
+            <span className="quant-live-heartbeat items-center gap-1.5 rounded bg-white/[0.04] px-1.5 py-0.5 text-size-badge text-slate-400">
               <span className="quant-live-live-dot h-1 w-1 rounded-full bg-cyan-300" />
               {heartbeatText}
               {scheduler
@@ -545,7 +545,7 @@ export function LiveTradingFloor({
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-slate-500">
-            <span className="rounded bg-cyan-400/[0.08] px-1.5 py-0.5 text-[10px] text-cyan-300">
+            <span className="rounded bg-cyan-400/[0.08] px-1.5 py-0.5 text-size-badge text-cyan-300">
               模拟 USDT · 1 USDT ≈ ¥{fxRate > 0 ? fxRate.toFixed(4) : '—'}
             </span>
             <span>{sourceLabel}</span>
@@ -679,13 +679,13 @@ export function LiveTradingFloor({
               {stages.map((stage, index) => (
                 <div key={stage} className="flex flex-col items-center gap-1 text-center">
                   <span
-                    className={`flex h-5 w-5 items-center justify-center rounded-md text-[10px] ${
+                    className={`flex h-5 w-5 items-center justify-center rounded-md text-size-badge ${
                       autoOn ? 'bg-cyan-400/15 text-cyan-300' : 'bg-white/[0.07] text-slate-500'
                     }`}
                   >
                     {index + 1}
                   </span>
-                  <span className="text-[10px] leading-tight text-slate-400">{stage}</span>
+                  <span className="text-size-badge leading-tight text-slate-400">{stage}</span>
                 </div>
               ))}
             </div>
@@ -785,11 +785,11 @@ export function LiveTradingFloor({
               {logs.map((log) => (
                 <div
                   key={log.id}
-                  className="quant-live-log-in flex items-start gap-2 rounded-md bg-white/[0.025] px-2 py-1.5 text-[11px] leading-relaxed"
+                  className="quant-live-log-in flex items-start gap-2 rounded-md bg-white/[0.025] px-2 py-1.5 text-size-caption leading-relaxed"
                 >
                   <span className="shrink-0 tabular-nums text-slate-500">{clockOf(log.at)}</span>
                   <span
-                    className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] ${LOG_TONE_CLASS[log.tone]}`}
+                    className={`shrink-0 rounded px-1.5 py-0.5 text-size-badge ${LOG_TONE_CLASS[log.tone]}`}
                   >
                     {log.tag}
                   </span>
@@ -806,7 +806,7 @@ export function LiveTradingFloor({
             return (
               <div
                 key={agent.role}
-                title={agent.detail}
+                data-tooltip={agent.detail}
                 className="quant-live-agent relative overflow-hidden rounded-lg bg-white/[0.035] p-2.5"
               >
                 <div className="flex items-center justify-between gap-2">
@@ -822,7 +822,7 @@ export function LiveTradingFloor({
                         <span className="truncate text-label font-medium text-slate-200">
                           {agent.role}
                         </span>
-                        <span className="shrink-0 rounded bg-cyan-400/10 px-1 text-[9px] tabular-nums text-cyan-300">
+                        <span className="shrink-0 rounded bg-cyan-400/10 px-1 text-size-badge tabular-nums text-cyan-300">
                           {agent.code}
                         </span>
                       </div>
@@ -831,7 +831,7 @@ export function LiveTradingFloor({
                   </div>
                   <QuantBars tone={agent.bar} />
                 </div>
-                <div className="mt-1.5 flex items-center gap-1.5 text-[10px] text-slate-400">
+                <div className="mt-1.5 flex items-center gap-1.5 text-size-badge text-slate-400">
                   <span className="quant-live-live-dot h-1 w-1 shrink-0 rounded-full bg-emerald-300" />
                   <span className="truncate">{agent.detail}</span>
                 </div>

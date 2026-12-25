@@ -11,7 +11,7 @@ import { useTranslations } from 'next-intl'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ShieldCheck, ShieldAlert, ChevronDown, ChevronUp } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle, Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import { api } from './helpers'
@@ -146,7 +146,8 @@ export function AiPaidPolicyCard() {
               {isEnabled ? t('authorized', { count: selectedCount }) : t('notAuthorized')}
             </span>
           </CardTitle>
-          <button
+          <Button
+            variant="bare"
             type="button"
             onClick={() => (expanded ? setExpanded(false) : openEditor())}
             className="inline-flex items-center gap-1 rounded-md border border-line-container px-2.5 py-1 text-label text-foreground hover:bg-muted"
@@ -157,7 +158,7 @@ export function AiPaidPolicyCard() {
             ) : (
               <ChevronDown className="h-3.5 w-3.5" />
             )}
-          </button>
+          </Button>
         </div>
       </CardHeader>
       <CardContent className="px-4 pb-3 pt-1">
@@ -184,13 +185,14 @@ export function AiPaidPolicyCard() {
                       {t('enable2fa')}
                     </Link>
                   )}
-                  <button
+                  <Button
+                    variant="bare"
                     type="button"
                     onClick={() => void refetch()}
                     className="rounded-md border border-line-container px-2.5 py-1 text-foreground hover:bg-muted"
                   >
                     {t('reload')}
-                  </button>
+                  </Button>
                 </div>
               </div>
             ) : (
@@ -245,7 +247,7 @@ export function AiPaidPolicyCard() {
                               <label
                                 key={`${ch.id}-${m.modelId}`}
                                 className="flex cursor-pointer items-center gap-1.5 text-label text-foreground"
-                                title={ch.name}
+                                data-tooltip={ch.name}
                               >
                                 <input
                                   type="checkbox"
@@ -264,21 +266,23 @@ export function AiPaidPolicyCard() {
                 </div>
 
                 <div className="flex flex-wrap items-center justify-end gap-2">
-                  <button
+                  <Button
+                    variant="bare"
                     type="button"
                     onClick={() => setExpanded(false)}
                     className="rounded-md border border-line-container px-3 py-1 text-label text-foreground hover:bg-background"
                   >
                     {t('cancel')}
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    variant="bare"
                     type="button"
                     disabled={saveMut.isPending}
                     onClick={() => saveMut.mutate()}
                     className="rounded-md bg-cta px-3 py-1 text-label text-cta-foreground disabled:opacity-50"
                   >
                     {saveMut.isPending ? t('saving') : t('save')}
-                  </button>
+                  </Button>
                 </div>
               </>
             )}

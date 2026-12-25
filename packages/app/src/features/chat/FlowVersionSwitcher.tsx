@@ -160,7 +160,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     item: {
       justifyContent: 'flex-start',
-      borderColor: tk.line.divider,
     },
     itemRow: {
       flexDirection: 'row',

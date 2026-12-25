@@ -12,6 +12,7 @@ import { ChevronLeft, ChevronRight, ImageIcon, LogIn } from 'lucide-react'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { toMediaImageUrl } from '@/lib/media-proxy'
 import { cn } from '@/lib/utils'
+import { Button } from '@ihui/ui-react'
 
 /** 社区列表分页条：上一页 / 页码 / 下一页（首页、尾页自动禁用）。 */
 export function CommunityPager({
@@ -31,8 +32,12 @@ export function CommunityPager({
   const prevDisabled = page <= 1
   const nextDisabled = page >= totalPages
   return (
-    <nav className={cn('flex items-center justify-between gap-3 pt-1', className)} aria-label="pagination">
-      <button
+    <nav
+      className={cn('flex items-center justify-between gap-3 pt-1', className)}
+      aria-label="pagination"
+    >
+      <Button
+        variant="bare"
         type="button"
         disabled={prevDisabled}
         onClick={() => onPageChange(page - 1)}
@@ -40,9 +45,10 @@ export function CommunityPager({
       >
         <ChevronLeft className="h-4 w-4" aria-hidden="true" />
         {labels.prev}
-      </button>
+      </Button>
       <span className="text-label text-muted-foreground">{labels.info}</span>
-      <button
+      <Button
+        variant="bare"
         type="button"
         disabled={nextDisabled}
         onClick={() => onPageChange(page + 1)}
@@ -50,7 +56,7 @@ export function CommunityPager({
       >
         {labels.next}
         <ChevronRight className="h-4 w-4" aria-hidden="true" />
-      </button>
+      </Button>
     </nav>
   )
 }
@@ -129,7 +135,8 @@ export function LoginRequiredCard({
     >
       <p className="text-body font-medium text-foreground">{title}</p>
       {hint ? <p className="text-label text-muted-foreground">{hint}</p> : null}
-      <button
+      <Button
+        variant="bare"
         type="button"
         onClick={() => {
           openLoginDialogOnce(pathname || '/community')
@@ -138,7 +145,7 @@ export function LoginRequiredCard({
       >
         <LogIn className="h-4 w-4" aria-hidden="true" />
         {actionLabel}
-      </button>
+      </Button>
     </div>
   )
 }

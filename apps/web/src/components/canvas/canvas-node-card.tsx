@@ -109,7 +109,8 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
   if (!node) return null
   const aiActive = Boolean(data.aiActive)
   const aiGenerating = String(node.data?.status ?? '') === 'generating'
-  const aiBadge = typeof data.aiBadge === 'string' && data.aiBadge.trim() ? data.aiBadge.trim() : null
+  const aiBadge =
+    typeof data.aiBadge === 'string' && data.aiBadge.trim() ? data.aiBadge.trim() : null
   const aiBadgeBusy = aiGenerating || (aiBadge ? aiBadge.includes('中') : true)
   const aiBadgeText = aiBadge ?? (aiGenerating ? t('aiGenerating') : t('aiOperating'))
   const aiBadgeAria = aiBadgeBusy
@@ -172,7 +173,7 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
               : 'border-line-container shadow-elevation-sm hover:border-line-container-strong',
         )}
       >
-        <div className="canvas-node-drag-handle flex h-9 shrink-0 cursor-grab items-center gap-2 border-b border-line-divider bg-card px-3 transition-colors group-hover:bg-muted/30 active:cursor-grabbing">
+        <div className="canvas-node-drag-handle flex h-9 shrink-0 cursor-grab items-center gap-2 bg-card px-3 transition-colors group-hover:bg-muted/30 active:cursor-grabbing">
           <span
             className={cn(
               'inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md',

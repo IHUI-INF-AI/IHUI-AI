@@ -3208,7 +3208,7 @@ export function AISidePanel() {
                     原先只在自动收起后显示 3.2s 就退场——真机上用户拖完手一松的那一瞬
                     很可能错过,提示等于没给；常驻后任何时刻看这一条都读得懂,也不占额外高度。 */}
                 {floatCollapsed || autoCollapseNotice ? (
-                  <span className="pointer-events-none absolute right-9 top-1/2 -translate-y-1/2 whitespace-nowrap text-[11px] leading-none text-muted-foreground">
+                  <span className="pointer-events-none absolute right-9 top-1/2 -translate-y-1/2 whitespace-nowrap text-size-caption leading-none text-muted-foreground">
                     {tc('autoCollapsedHint')}
                   </span>
                 ) : null}
@@ -3682,9 +3682,7 @@ export function AISidePanel() {
               data-testid="ai-panel-header"
               // 键盘可达(2026-12-10):浮窗标题栏可聚焦,Alt+方向键挪窗(见 handleFloatKeyDown)
               tabIndex={floatMode && !isMobileSmall ? 0 : undefined}
-              aria-label={
-                floatMode && !isMobileSmall ? tc('floatTitleAria') : undefined
-              }
+              aria-label={floatMode && !isMobileSmall ? tc('floatTitleAria') : undefined}
               onKeyDown={floatMode && !isMobileSmall ? handleFloatKeyDown : undefined}
               // 停靠态:原生拖拽区(按下即启动窗口移动循环,无 JS 往返延迟);
               // 浮窗态不加——该态标题栏的职责是移动面板自身(handleFloatDragStart)

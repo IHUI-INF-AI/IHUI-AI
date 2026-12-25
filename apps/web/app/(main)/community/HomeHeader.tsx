@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl'
 import { ImageIcon, Mic, Plus, Search } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
 import { SearchInput } from '@ihui/ui-react/search-input'
+import { Button } from '@ihui/ui-react'
 
 export function HomeHeader({
   keyword,
@@ -47,35 +48,38 @@ export function HomeHeader({
           wrapperClassName="min-w-0 flex-1"
           trailingSlot={
             <span className="flex items-center gap-0.5">
-              <button
+              <Button
+                variant="bare"
                 type="button"
                 onClick={() => toast.info(t('voiceHint'))}
-                title={t('voiceHint')}
+                data-tooltip={t('voiceHint')}
                 aria-label={t('voiceHint')}
                 className="flex h-9 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
               >
                 <Mic className="h-4 w-4" />
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="bare"
                 type="button"
                 onClick={() => toast.info(t('imageHint'))}
-                title={t('imageHint')}
+                data-tooltip={t('imageHint')}
                 aria-label={t('imageHint')}
                 className="flex h-9 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
               >
                 <ImageIcon className="h-4 w-4" />
-              </button>
+              </Button>
             </span>
           }
         />
-        <button
+        <Button
+          variant="bare"
           type="button"
           onClick={onSearchSubmit}
           aria-label={t('searchPlaceholder')}
           className="ui-control flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-foreground text-background transition-opacity hover:opacity-90"
         >
           <Search className="h-4 w-4" />
-        </button>
+        </Button>
       </div>
     </header>
   )

@@ -14,6 +14,7 @@ import {
   newsResetDayKey,
   type NewsResetEvent,
 } from '@ihui/shared/news'
+import { Button } from '@ihui/ui-react'
 
 const WEEKDAY_DATES = Array.from({ length: 7 }, (_, i) => Date.UTC(2024, 0, 1 + i))
 
@@ -69,25 +70,27 @@ export function NewsResetCalendar({ events, selectedDay, onSelectDay, locale: lo
           <p className="text-caption text-muted-foreground">{t('resetMonitor.calendarHint')}</p>
         </div>
         <div className="flex items-center gap-1">
-          <button
+          <Button
+            variant="bare"
             type="button"
             aria-label={t('resetMonitor.prevMonth')}
             onClick={() => shiftMonth(-1)}
             className="flex h-8 w-8 items-center justify-center rounded-md bg-muted text-muted-foreground transition-colors hover:text-foreground"
           >
             <ChevronLeft className="h-4 w-4" aria-hidden />
-          </button>
+          </Button>
           <span className="min-w-[6.5rem] text-center text-body-sm font-medium tabular-nums text-foreground">
             {monthLabel(cursor.year, cursor.month)}
           </span>
-          <button
+          <Button
+            variant="bare"
             type="button"
             aria-label={t('resetMonitor.nextMonth')}
             onClick={() => shiftMonth(1)}
             className="flex h-8 w-8 items-center justify-center rounded-md bg-muted text-muted-foreground transition-colors hover:text-foreground"
           >
             <ChevronRight className="h-4 w-4" aria-hidden />
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -109,7 +112,8 @@ export function NewsResetCalendar({ events, selectedDay, onSelectDay, locale: lo
               const selected = selectedDay === cell.date
               const clickable = items.length > 0
               return (
-                <button
+                <Button
+                  variant="bare"
                   key={cell.date}
                   type="button"
                   disabled={!clickable}
@@ -142,13 +146,13 @@ export function NewsResetCalendar({ events, selectedDay, onSelectDay, locale: lo
                         <span
                           className={cn(
                             'h-1.5 w-1.5 rounded-full border',
-                            selected ? 'border-background' : 'border-orange-500',
+                            selected ? 'border-line-inverse' : 'border-line-container',
                           )}
                         />
                       ) : null}
                     </span>
                   ) : null}
-                </button>
+                </Button>
               )
             })}
           </div>

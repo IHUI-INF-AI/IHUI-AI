@@ -7,7 +7,7 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useTranslations } from 'next-intl'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Loader2, Share2 } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { LIBRARY_QUERY_KEY, libraryRequest, type LibraryMarketItem } from './agent-library-types'
@@ -15,7 +15,7 @@ import type { LibraryScanList, LibraryScanReport } from './agent-library-scan-ty
 import { AgentLibraryMarketCard } from './agent-library-market-card'
 import { AgentLibraryScanSheet } from './agent-library-scan-sheet'
 import { ScanLegend } from './agent-library-scan-ui'
-import { NativeSelect } from '@ihui/ui-react'
+import { NativeSelect, ShareGlyph, Button } from '@ihui/ui-react'
 
 const KINDS: Array<{
   value: string
@@ -152,23 +152,24 @@ export function AgentLibraryMarket() {
     <section className="space-y-3" data-testid="agent-library-market">
       <div>
         <h3 className="flex items-center gap-1.5 text-body font-medium">
-          <Share2 className="h-4 w-4" aria-hidden />
+          <ShareGlyph className="h-4 w-4" />
           {t('title')}
         </h3>
         <p className="text-label text-muted-foreground">{t('desc')}</p>
         <ScanLegend off={scanQ.data?.off} hasWarnings={hasWarnings} />
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <div className="inline-flex rounded-lg bg-muted p-0.5">
+        <div className="inline-flex overflow-hidden rounded-lg bg-muted p-0.5">
           {(['market', 'shared'] as const).map((v) => (
-            <button
+            <Button
+              variant="bare"
               key={v}
               type="button"
               onClick={() => setTab(v)}
               className={`rounded-md px-3 py-1 text-label ${tab === v ? 'bg-background font-medium shadow-elevation-sm' : 'text-muted-foreground'}`}
             >
               {v === 'market' ? t('tabMarket') : t('tabShared')}
-            </button>
+            </Button>
           ))}
         </div>
         <NativeSelect

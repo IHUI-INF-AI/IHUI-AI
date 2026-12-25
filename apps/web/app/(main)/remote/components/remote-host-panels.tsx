@@ -25,13 +25,14 @@ export function RemoteHostStandbyPanel(props: RemoteHostStandbyPanelProps) {
       <div className="font-[weight:inherit] flex flex-wrap items-center gap-3 rounded-xl px-3 py-2 text-body">
         <span className="font-medium">{tr('hostStandby')}</span>
         {hostState === 'off' && (
-          <button
+          <Button
+            variant="bare"
             type="button"
             onClick={() => void hostOnline()}
             className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line-container-strong px-3 hover:bg-black/5 dark:hover:bg-white/5"
           >
             {tr('goOnline')}
-          </button>
+          </Button>
         )}
         {hostState === 'connecting' && (
           <span className="inline-flex items-center gap-1.5 text-black/60 dark:text-white/60">

@@ -9,7 +9,9 @@ import { Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import type { InlineDiffInfo } from '@/components/ai/types'
 import { MarkdownStream } from '@/components/ai/markdown-stream'
+import type { MessageVersionInfo } from '@ihui/types'
 import { cn } from '@/lib/utils'
+import { MessageVersionMenu } from './message-list/message-version-menu'
 import {
   classifyFlowError,
   flowHighlightSegments,
@@ -67,6 +69,9 @@ interface FlowNodeCardProps {
   onApplyDiff?: (messageId: string, toolCallId: string, diffInfo: InlineDiffInfo) => Promise<void>
   onRejectDiff?: (messageId: string, toolCallId: string) => void
   onRetry?: (messageId: string) => void
+  /** 版本族位置(缺省 = 不渲染版本切换器) */
+  versionInfo?: MessageVersionInfo
+  onSelectMessageVersion?: (rootId: string, messageId: string) => void
 }
 
 export const FlowNodeCard = React.memo(function FlowNodeCard({
@@ -82,6 +87,8 @@ export const FlowNodeCard = React.memo(function FlowNodeCard({
   onApplyDiff,
   onRejectDiff,
   onRetry,
+  versionInfo,
+  onSelectMessageVersion,
 }: FlowNodeCardProps) {
   const t = useTranslations('chat')
   const ta = useTranslations('a11y')
@@ -189,6 +196,13 @@ export const FlowNodeCard = React.memo(function FlowNodeCard({
               >
                 {collapsed ? ta('expand') : ta('collapse')}
               </Button>
+            )}
+            {versionInfo && onSelectMessageVersion && node.messageId && (
+              <MessageVersionMenu
+                versions={versionInfo.entries}
+                activeId={node.messageId}
+                onSelect={(id) => onSelectMessageVersion(versionInfo.rootId, id)}
+              />
             )}
             {node.kind === 'output' && onRetry && node.messageId && (
               <Button

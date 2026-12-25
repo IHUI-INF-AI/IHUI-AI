@@ -190,7 +190,7 @@ export function HealthTracker({
                           {m.status !== 'unknown' ? (
                             <span
                               className={cn(
-                                'rounded px-1.5 py-0.5 text-[10px]',
+                                'rounded px-1.5 py-0.5 text-size-badge',
                                 m.status === 'normal' && 'bg-success/15 text-success',
                                 m.status === 'high' && 'bg-destructive/10 text-destructive',
                                 m.status === 'low' && 'bg-warning/15 text-warning',
@@ -204,7 +204,7 @@ export function HealthTracker({
                           {def.text ? (latest.valueText ?? '—') : `${latest.value}${def.unit}`}
                         </div>
                         {m.avg7d !== null ? (
-                          <div className="text-[11px] text-muted-foreground">
+                          <div className="text-size-caption text-muted-foreground">
                             {t('avg7d')} {m.avg7d}
                             {def.unit}
                           </div>
@@ -257,7 +257,7 @@ export function HealthTracker({
                   {t('noRecords')}
                 </p>
               ) : (
-                <ul className="divide-y divide-line-divider">
+                <ul className="">
                   {records.slice(0, 10).map((r) => {
                     const def = HEALTH_METRIC_BY_KEY[r.metric]
                     return (
@@ -277,13 +277,13 @@ export function HealthTracker({
                         <span className="shrink-0 text-muted-foreground">
                           {formatTime(r.measuredAt)}
                         </span>
-                        <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                        <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
                           {t(SOURCE_KEY[r.source] ?? 'sourceManual')}
                         </span>
                         <Button
                           size="icon-3xs"
                           variant="icon-muted"
-                          title={t('deleteRecord')}
+                          aria-label={t('deleteRecord')}
                           disabled={deletingId === r.id}
                           onClick={() => void removeRecord(r.id)}
                         >
@@ -317,7 +317,7 @@ export function HealthTracker({
               {sources.length ? (
                 <div className="flex flex-wrap gap-1.5">
                   {sources.map((s) => (
-                    <span key={s} className="rounded bg-muted px-1.5 py-0.5 text-[10px]">
+                    <span key={s} className="rounded bg-muted px-1.5 py-0.5 text-size-badge">
                       {t(SOURCE_KEY[s] ?? 'sourceManual')}
                     </span>
                   ))}

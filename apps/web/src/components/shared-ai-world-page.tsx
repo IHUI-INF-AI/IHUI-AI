@@ -134,7 +134,8 @@ function Chip({
   children: React.ReactNode
 }) {
   return (
-    <button
+    <Button
+      variant="bare"
       type="button"
       onClick={onClick}
       aria-pressed={active}
@@ -145,7 +146,7 @@ function Chip({
       }`}
     >
       {children}
-    </button>
+    </Button>
   )
 }
 
@@ -367,12 +368,13 @@ export function SharedAiWorldPage() {
         </Button>
       </Card>
 
-      <div className="flex flex-wrap items-center gap-1 rounded-xl bg-muted/50 p-1">
+      <div className="flex flex-wrap items-center gap-1 overflow-hidden rounded-xl bg-muted/50 p-1">
         {TABS.map((key) => {
           const Icon = TAB_ICON[key]
           const active = tab === key
           return (
-            <button
+            <Button
+              variant="bare"
               key={key}
               type="button"
               onClick={() => handleSwitchTab(key)}
@@ -385,7 +387,7 @@ export function SharedAiWorldPage() {
             >
               <Icon className="h-4 w-4" aria-hidden="true" />
               {t(`aiWorld.${key}`)}
-            </button>
+            </Button>
           )
         })}
       </div>

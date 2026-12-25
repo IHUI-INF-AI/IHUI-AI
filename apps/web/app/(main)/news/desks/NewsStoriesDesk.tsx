@@ -21,6 +21,7 @@ import { SearchInput } from '@ihui/ui-react/search-input'
 import { NewsDeskTop } from './NewsDeskTop'
 import { StoryArchiveCard } from '../StoryArchiveCard'
 import { formatNewsCompactDateTime as formatTime, resolveNewsTopicLabel } from '../helpers'
+import { Button } from '@ihui/ui-react'
 
 const STATUS_OPTIONS: Array<{ key: StatusFilter; labelKey: string }> = [
   { key: 'all', labelKey: 'statusAll' },
@@ -112,7 +113,8 @@ export function NewsStoriesDesk() {
             {SORT_OPTIONS.map((item) => {
               const active = sort === item.key
               return (
-                <button
+                <Button
+                  variant="bare"
                   key={item.key}
                   type="button"
                   aria-pressed={active}
@@ -129,7 +131,7 @@ export function NewsStoriesDesk() {
                     : item.labelKey === 'sortReports'
                       ? t('newsStories.sortReports')
                       : t('newsStories.sortSources')}
-                </button>
+                </Button>
               )
             })}
           </div>
@@ -143,7 +145,8 @@ export function NewsStoriesDesk() {
           {STATUS_OPTIONS.map((item) => {
             const active = status === item.key
             return (
-              <button
+              <Button
+                variant="bare"
                 key={item.key}
                 type="button"
                 aria-pressed={active}
@@ -170,17 +173,18 @@ export function NewsStoriesDesk() {
                 >
                   {statusCounts[item.key]}
                 </span>
-              </button>
+              </Button>
             )
           })}
           {hasActiveFilter && (
-            <button
+            <Button
+              variant="bare"
               type="button"
               onClick={resetFilters}
               className="ml-1 rounded-md px-2 py-1 text-caption font-medium text-primary transition-colors hover:bg-primary/10"
             >
               {t('newsStories.clearFilters')}
-            </button>
+            </Button>
           )}
         </div>
 
@@ -196,7 +200,8 @@ export function NewsStoriesDesk() {
             {topicChips.map((item) => {
               const active = topic === item.slug
               return (
-                <button
+                <Button
+                  variant="bare"
                   key={item.slug}
                   type="button"
                   aria-pressed={active}
@@ -219,7 +224,7 @@ export function NewsStoriesDesk() {
                       {item.count}
                     </span>
                   )}
-                </button>
+                </Button>
               )
             })}
           </div>
@@ -275,15 +280,17 @@ export function NewsStoriesDesk() {
             {t('newsStories.pageInfo', { page: shownPage, pages: pageCount, total: data.total })}
           </span>
           <div className="flex items-center gap-1.5">
-            <button
+            <Button
+              variant="bare"
               type="button"
               disabled={shownPage <= 1 || archive.isFetching}
               onClick={() => setPage(1)}
               className="rounded-md bg-muted px-2.5 py-1.5 font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
             >
               {t('newsStories.first')}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="bare"
               type="button"
               disabled={shownPage <= 1 || archive.isFetching}
               onClick={() => setPage(Math.max(1, shownPage - 1))}
@@ -291,8 +298,9 @@ export function NewsStoriesDesk() {
             >
               <ChevronLeft className="h-3.5 w-3.5" aria-hidden />
               {t('newsStories.prev')}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="bare"
               type="button"
               disabled={shownPage >= pageCount || archive.isFetching}
               onClick={() => setPage(Math.min(pageCount, shownPage + 1))}
@@ -300,15 +308,16 @@ export function NewsStoriesDesk() {
             >
               {t('newsStories.next')}
               <ChevronRight className="h-3.5 w-3.5" aria-hidden />
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="bare"
               type="button"
               disabled={shownPage >= pageCount || archive.isFetching}
               onClick={() => setPage(pageCount)}
               className="rounded-md bg-muted px-2.5 py-1.5 font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
             >
               {t('newsStories.last')}
-            </button>
+            </Button>
           </div>
         </div>
       )}

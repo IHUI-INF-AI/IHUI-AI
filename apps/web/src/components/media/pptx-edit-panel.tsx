@@ -3172,7 +3172,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
         data-testid="pptx-edit-image-input"
         onChange={(event) => void handleImageInputChange(event)}
       />
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line-divider px-4 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
         <div className="min-w-0 text-label text-muted-foreground">
           <span className="font-medium text-foreground">{t('headerTitle')}</span>
           <span className="mx-1.5">·</span>
@@ -3300,7 +3300,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                   const modified = slideIsModified(slide)
                   const isActive = slide.key === active?.key
                   return (
-                    <button
+                    <Button
+                      variant="bare"
                       key={slide.key}
                       type="button"
                       data-testid={`pptx-edit-slide-${position + 1}`}
@@ -3326,7 +3327,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                           aria-hidden
                         />
                       ) : null}
-                    </button>
+                    </Button>
                   )
                 })}
               </div>
@@ -4676,7 +4677,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                   </option>
                                 ))}
                               </NativeSelect>
-                              <span className="mx-0.5 h-4 w-px bg-line-divider" aria-hidden />
+                              <span className="mx-0.5 h-4" aria-hidden />
                               <Button
                                 variant="ghost"
                                 size="sm"
@@ -4726,7 +4727,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                               >
                                 <Strikethrough className="h-3.5 w-3.5" />
                               </Button>
-                              <span className="mx-0.5 h-4 w-px bg-line-divider" aria-hidden />
+                              <span className="mx-0.5 h-4" aria-hidden />
                               {ALIGN_OPTIONS.map((item) => (
                                 <Button
                                   key={item.value}
@@ -4742,7 +4743,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                   {alignIconOf(item.value)}
                                 </Button>
                               ))}
-                              <span className="mx-0.5 h-4 w-px bg-line-divider" aria-hidden />
+                              <span className="mx-0.5 h-4" aria-hidden />
                               <label className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-line-container bg-background px-1.5 text-size-badge text-muted-foreground hover:bg-muted">
                                 <input
                                   type="color"
@@ -4791,7 +4792,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                   <X className="h-3.5 w-3.5" />
                                 </Button>
                               ) : null}
-                              <span className="mx-0.5 h-4 w-px bg-line-divider" aria-hidden />
+                              <span className="mx-0.5 h-4" aria-hidden />
                               <NativeSelect
                                 value={style.lineSpacing}
                                 onChange={(event) =>
@@ -5081,7 +5082,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                 <Trash2 className="h-3 w-3" />
                                 {t('tableDeleteCol')}
                               </Button>
-                              <span className="mx-0.5 h-4 w-px bg-line-divider" aria-hidden />
+                              <span className="mx-0.5 h-4" aria-hidden />
                               <Button
                                 variant="outline"
                                 size="xs"
@@ -5176,7 +5177,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                 >
                                   <Strikethrough className="h-3.5 w-3.5" />
                                 </Button>
-                                <span className="mx-0.5 h-4 w-px bg-line-divider" aria-hidden />
+                                <span className="mx-0.5 h-4" aria-hidden />
                                 {ALIGN_OPTIONS.map((item) => (
                                   <Button
                                     key={item.value}
@@ -5196,7 +5197,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                     {alignIconOf(item.value)}
                                   </Button>
                                 ))}
-                                <span className="mx-0.5 h-4 w-px bg-line-divider" aria-hidden />
+                                <span className="mx-0.5 h-4" aria-hidden />
                                 <NativeSelect
                                   value={
                                     FONT_SIZE_OPTIONS.includes(selectedCellStyle.fontSizePt)
@@ -5335,7 +5336,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                   />
                                   {t('textColorShort')}
                                 </label>
-                                <span className="mx-0.5 h-4 w-px bg-line-divider" aria-hidden />
+                                <span className="mx-0.5 h-4" aria-hidden />
                                 <label className="inline-flex items-center gap-1">
                                   <span>{t('shapeBorder')}</span>
                                   <NativeSelect
@@ -5398,7 +5399,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                   />
                                   {t('borderColorLabel')}
                                 </label>
-                                <span className="mx-0.5 h-4 w-px bg-line-divider" aria-hidden />
+                                <span className="mx-0.5 h-4" aria-hidden />
                                 <label className="inline-flex h-7 cursor-text items-center gap-1 rounded-md border border-line-container bg-background px-1.5 hover:bg-muted">
                                   <span>{t('colWidth')}</span>
                                   <Input

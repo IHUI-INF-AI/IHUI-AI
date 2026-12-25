@@ -112,7 +112,7 @@ export default function HospitalPage() {
         onReload={() => void load()}
       />
 
-      <p className="flex items-start gap-1.5 rounded-lg bg-muted/40 px-3 py-2 text-[11px] leading-4 text-muted-foreground">
+      <p className="flex items-start gap-1.5 rounded-lg bg-muted/40 px-3 py-2 text-size-caption leading-4 text-muted-foreground">
         <Stethoscope className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
         {t('disclaimer')}
       </p>

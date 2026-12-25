@@ -155,7 +155,7 @@ export default function AccountsPanel({
                           <Badge
                             variant="success"
                             className="shrink-0"
-                            title={masterBound ? t('masterBound') : t('masterPending')}
+                            data-tooltip={masterBound ? t('masterBound') : t('masterPending')}
                           >
                             {t('masterBadge')}
                           </Badge>

@@ -4,7 +4,7 @@
 // button-exempt-file: 本文件属「远程控制台沉浸黑底视觉域」的组成部分——按钮统一为
 //   border-line-inverse dark:border-line-container 半透明白描边、hover:bg-white/10 半透明悬停、text-white/85 半透明前景、
 //   `'…' + (cond ? 'a' : 'b')` 运行时拼接(选中态 bg-cta 反转/未选中态白描边);
-//   text-[10px] 是该域专用的紧凑字号,不在 Button 的 size 表内。
+//   text-size-badge 是该域专用的紧凑字号,不在 Button 的 size 表内。
 //   与 apps/web/app/(main)/remote/page.tsx、src/components/remote/RemoteConsole.tsx 及
 //   同目录 remote-floating-panel / remote-header-bar / remote-session-panel 同一视觉域、同一出路:
 //   该域若要统一,须先定义「沉浸域按钮档」= 半透明白描边 + 半透明前景 + 运行时拼接三件套。
@@ -45,7 +45,7 @@ export function RemoteGamePanel({
           type="button"
           onClick={onClose}
           aria-label={t('gamePanelCloseAria')}
-          className="rounded-md px-1 text-[10px] text-white/60 hover:bg-white/10 hover:text-white"
+          className="rounded-md px-1 text-size-badge text-white/60 hover:bg-white/10 hover:text-white"
         >
           {t('gamePanelClose')}
         </button>
@@ -62,14 +62,14 @@ export function RemoteGamePanel({
         }
       >
         <span>{t('gamepadMapping')}</span>
-        <span className="text-[10px]">{padOn ? t('gamepadStatusOn') : t('gamepadStatusOff')}</span>
+        <span className="text-size-badge">
+          {padOn ? t('gamepadStatusOn') : t('gamepadStatusOff')}
+        </span>
       </button>
-      <div className="mt-1 min-h-4 text-[10px] text-white/60">
+      <div className="mt-1 min-h-4 text-size-badge text-white/60">
         {padInfo || t('gamepadWakeHint')}
       </div>
-      <div className="mt-1 text-[10px] leading-5 text-white/55">
-        {t('gamepadLegend')}
-      </div>
+      <div className="mt-1 text-size-badge leading-5 text-white/55">{t('gamepadLegend')}</div>
       <button
         type="button"
         onClick={onToggleGameKeys}
@@ -82,7 +82,9 @@ export function RemoteGamePanel({
         }
       >
         <span>{t('gameKeysLabel')}</span>
-        <span className="text-[10px]">{gameKeys ? t('gameKeysWasd') : t('gamepadStatusOff')}</span>
+        <span className="text-size-badge">
+          {gameKeys ? t('gameKeysWasd') : t('gamepadStatusOff')}
+        </span>
       </button>
     </div>
   )

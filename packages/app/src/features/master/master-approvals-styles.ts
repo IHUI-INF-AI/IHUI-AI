@@ -5,8 +5,7 @@
 /**
  * 「待你确认」共享屏的样式表（2026-12-10 O76 第二十六刀），从屏内原样抽出。
  */
-import {
-  StyleSheet } from 'react-native'
+import { StyleSheet } from 'react-native'
 import {
   STROKE_WIDTH,
   FONT_WEIGHTS,
@@ -74,8 +73,6 @@ export function createApprovalStyles(tk: AppThemeTokens) {
     confirmBox: {
       marginTop: rnSpacing.xs,
       paddingTop: rnSpacing.sm,
-      borderTopWidth: STROKE_WIDTH.base,
-      borderTopColor: tk.line.container,
       gap: rnSpacing.xs,
     },
     confirmHint: {
@@ -83,7 +80,7 @@ export function createApprovalStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     },
-mismatch: {
+    mismatch: {
       fontSize: rnType.badge.size,
       lineHeight: rnType.badge.lineHeight,
       color: tk.warning.amberText,

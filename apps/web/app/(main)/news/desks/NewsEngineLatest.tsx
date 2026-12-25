@@ -11,7 +11,7 @@ import type { NewsEngineItem, NewsEngineSource } from '@ihui/shared/news'
 
 import { EngineTierBadge, useEngineTime } from './NewsEngineBadges'
 import { cn } from '@/lib/utils'
-import { NativeSelect } from '@ihui/ui-react'
+import { NativeSelect, Button } from '@ihui/ui-react'
 
 const PAGE_SIZE = 12
 
@@ -76,7 +76,8 @@ export function NewsEngineLatest({
                 ],
               ] as const
             ).map(([value, label]) => (
-              <button
+              <Button
+                variant="bare"
                 key={value}
                 type="button"
                 aria-pressed={filter === value}
@@ -89,7 +90,7 @@ export function NewsEngineLatest({
                 )}
               >
                 {label}
-              </button>
+              </Button>
             ))}
           </div>
           <NativeSelect
@@ -174,7 +175,8 @@ export function NewsEngineLatest({
             ))}
           </div>
           {filtered.length > visibleCount ? (
-            <button
+            <Button
+              variant="bare"
               type="button"
               onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
               className="inline-flex h-8 items-center rounded-md bg-muted px-3 text-caption font-medium text-foreground transition-colors hover:bg-accent"
@@ -183,7 +185,7 @@ export function NewsEngineLatest({
                 shown: Math.min(PAGE_SIZE, filtered.length - visibleCount),
                 remaining: filtered.length - visibleCount,
               })}
-            </button>
+            </Button>
           ) : null}
         </>
       )}

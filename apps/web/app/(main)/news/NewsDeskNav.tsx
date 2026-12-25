@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils'
 import { NewsReadingBackupDialog } from './NewsReadingBackupDialog'
 import { NewsSearchCommand } from './NewsSearchCommand'
 import { NewsAlertCenter } from './NewsAlertCenter'
+import { Button } from '@ihui/ui-react'
 
 const ITEMS: ReadonlyArray<{
   href: string
@@ -79,19 +80,20 @@ export function NewsDeskActions({ onRefresh, isRefreshing = false }: ActionsProp
         </div>
       </details>
       {onRefresh ? (
-        <button
+        <Button
+          variant="bare"
           type="button"
           onClick={onRefresh}
           disabled={isRefreshing}
           aria-label={tf('refresh')}
-          title={tf('refresh')}
+          data-tooltip={tf('refresh')}
           className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-50"
         >
           <RefreshCw
             className={'h-3.5 w-3.5' + (isRefreshing ? ' animate-spin' : '')}
             aria-hidden
           />
-        </button>
+        </Button>
       ) : null}
       <NewsSearchCommand />
       <NewsAlertCenter />

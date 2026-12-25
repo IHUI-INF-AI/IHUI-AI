@@ -24,6 +24,7 @@ import {
   DialogHeader,
   DialogTitle,
   NativeSelect,
+  Button,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { useConfirm } from '@/hooks/use-confirm'
@@ -304,7 +305,8 @@ export function NewsSourceOpsDialog({
                   </span>
                   <span>{t('statLowYield', { count: diag.lowYield })}</span>
                 </div>
-                <button
+                <Button
+                  variant="bare"
                   type="button"
                   onClick={handleIngest}
                   disabled={busy !== ''}
@@ -315,7 +317,7 @@ export function NewsSourceOpsDialog({
                     aria-hidden
                   />
                   {busy === 'ingest' ? t('ingesting') : t('ingestNow')}
-                </button>
+                </Button>
               </div>
               {diag.alerts.length > 0 ? (
                 <ul className="max-h-28 space-y-1 overflow-y-auto text-caption">
@@ -340,7 +342,7 @@ export function NewsSourceOpsDialog({
                   {t('noAlerts')}
                 </p>
               )}
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-size-caption text-muted-foreground">
                 {diag.runs[0]
                   ? t('recentRun', {
                       summary: t('runSummary', {
@@ -401,7 +403,8 @@ export function NewsSourceOpsDialog({
                 className="h-8 w-20 rounded-md bg-background px-2 outline-none focus:ring-2 focus:ring-line-focus"
               />
             </label>
-            <button
+            <Button
+              variant="bare"
               type="button"
               onClick={handleBackfill}
               disabled={!backfillId || busy !== ''}
@@ -409,15 +412,16 @@ export function NewsSourceOpsDialog({
             >
               <FlaskConical className="h-3.5 w-3.5" aria-hidden />
               {busy === 'backfill' ? t('backfilling') : t('backfillStart')}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="bare"
               type="button"
               onClick={() => setAdding((v) => !v)}
               className="inline-flex h-8 items-center gap-1 rounded-md bg-background px-3 text-caption font-medium"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden />
               {t('addSource')}
-            </button>
+            </Button>
           </section>
 
           {adding ? (
@@ -440,14 +444,15 @@ export function NewsSourceOpsDialog({
                   className="h-8 w-80 rounded-md bg-background px-2 outline-none focus:ring-2 focus:ring-line-focus"
                 />
               </label>
-              <button
+              <Button
+                variant="bare"
                 type="button"
                 onClick={handleAdd}
                 disabled={!newName.trim() || !newUrl.trim() || busy !== ''}
                 className="inline-flex h-8 items-center gap-1.5 rounded-md bg-cta px-3 text-caption font-medium text-cta-foreground disabled:opacity-50"
               >
                 {busy === 'add' ? t('saving') : t('saveSource')}
-              </button>
+              </Button>
             </section>
           ) : null}
 
@@ -515,39 +520,42 @@ export function NewsSourceOpsDialog({
                   <span className="text-muted-foreground">
                     {t('total', { count: source.articlesTotal })}
                   </span>
-                  <span className="rounded-md bg-background px-1.5 py-0.5 text-[11px]">
+                  <span className="rounded-md bg-background px-1.5 py-0.5 text-size-caption">
                     {t('adaptive', { minutes: source.adaptiveIntervalMinutes })}
                   </span>
-                  <span className="text-[11px] text-muted-foreground">
+                  <span className="text-size-caption text-muted-foreground">
                     {t('lastFetch', { time: formatTime(source.lastFetchAt, locale, t('never')) })}
                   </span>
-                  <button
+                  <Button
+                    variant="bare"
                     type="button"
                     onClick={() => handleProbe(source)}
                     disabled={busy !== ''}
-                    className="inline-flex h-7 items-center gap-1 rounded-md bg-background px-2 text-[11px] font-medium disabled:opacity-50"
+                    className="inline-flex h-7 items-center gap-1 rounded-md bg-background px-2 text-size-caption font-medium disabled:opacity-50"
                   >
                     <FlaskConical className="h-3 w-3" aria-hidden />
                     {busy === `probe:${source.id}` ? t('probing') : t('probe')}
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    variant="bare"
                     type="button"
                     onClick={() => handleToggle(source)}
                     disabled={busy !== ''}
-                    className="inline-flex h-7 items-center gap-1 rounded-md bg-background px-2 text-[11px] font-medium disabled:opacity-50"
+                    className="inline-flex h-7 items-center gap-1 rounded-md bg-background px-2 text-size-caption font-medium disabled:opacity-50"
                   >
                     <Power className="h-3 w-3" aria-hidden />
                     {source.enabled ? t('disable') : t('enable')}
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    variant="bare"
                     type="button"
                     onClick={() => handleDelete(source)}
                     disabled={busy !== ''}
-                    className="inline-flex h-7 items-center gap-1 rounded-md bg-background px-2 text-[11px] font-medium text-red-600 disabled:opacity-50 dark:text-red-400"
+                    className="inline-flex h-7 items-center gap-1 rounded-md bg-background px-2 text-size-caption font-medium text-red-600 disabled:opacity-50 dark:text-red-400"
                   >
                     <Trash2 className="h-3 w-3" aria-hidden />
                     {t('remove')}
-                  </button>
+                  </Button>
                 </div>
               ))
             )}

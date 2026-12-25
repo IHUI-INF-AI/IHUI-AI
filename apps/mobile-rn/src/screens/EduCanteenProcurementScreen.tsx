@@ -25,14 +25,7 @@ import {
   SegmentedTabs,
   CategoryMenu,
 } from '@ihui/rn-app'
-import {
-  STROKE_WIDTH,
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnType,
-  rnRadiusFor,
-  rnSpacingFor,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { cardSurface, DocumentImage, ProgressBar } from '@ihui/ui-native'
 import { ActionButton } from '../components/ActionButton'
 import { useTheme } from '../context/ThemeContext'
@@ -273,8 +266,18 @@ function AiTab({
           拍小票，AI 三轮核对后落台账
         </Text>
         <View style={styles.actionRow}>
-          <ActionButton variant="secondary" label="拍照" onPress={() => void pick('camera')} accessibilityLabel="拍照" />
-          <ActionButton variant="secondary" label="从相册选" onPress={() => void pick('album')} accessibilityLabel="从相册选" />
+          <ActionButton
+            variant="secondary"
+            label="拍照"
+            onPress={() => void pick('camera')}
+            accessibilityLabel="拍照"
+          />
+          <ActionButton
+            variant="secondary"
+            label="从相册选"
+            onPress={() => void pick('album')}
+            accessibilityLabel="从相册选"
+          />
         </View>
         {image ? (
           <DocumentImage source={{ uri: image.uri }} style={styles.receipt} resizeMode="contain" />
@@ -317,13 +320,7 @@ function AiTab({
             {money(result.procurement.totalAmount)}
           </Text>
           {result.items.map((item) => (
-            <View
-              key={item.id}
-              style={[
-                styles.itemRow,
-                { borderBottomWidth: STROKE_WIDTH.base, borderColor: tk.line.container },
-              ]}
-            >
+            <View key={item.id} style={[styles.itemRow, {}]}>
               <Text style={[styles.itemName, { color: tk.text.primary }]}>{item.itemName}</Text>
               <Text style={[styles.meta, { color: tk.text.secondary }]}>
                 {item.quantity ?? '—'} {item.unit ?? ''} · {money(item.amount)}
@@ -442,10 +439,20 @@ function LedgerTab({
             </Text>
             <View style={styles.actionRow}>
               {row.status !== 'confirmed' && row.status !== 'voided' ? (
-                <ActionButton variant="secondary" label="确认记账" onPress={() => void act(row, 'confirm')} accessibilityLabel="确认记账" />
+                <ActionButton
+                  variant="secondary"
+                  label="确认记账"
+                  onPress={() => void act(row, 'confirm')}
+                  accessibilityLabel="确认记账"
+                />
               ) : null}
               {row.status === 'ai_conflict' || row.status === 'ai_extracted' ? (
-                <ActionButton variant="secondary" label="重核对" onPress={() => void act(row, 'ai-verify')} accessibilityLabel="重核对" />
+                <ActionButton
+                  variant="secondary"
+                  label="重核对"
+                  onPress={() => void act(row, 'ai-verify')}
+                  accessibilityLabel="重核对"
+                />
               ) : null}
               {row.status !== 'voided' ? (
                 <ActionButton
@@ -756,14 +763,13 @@ function StatsTab({
   )
 }
 
-
 const styles = StyleSheet.create({
   body: {
     gap: rnSpacingFor.cardGap,
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
   },
-    card: {
+  card: {
     // 2026-12-14 收编:卡面统一取 cardSurface(2026-12-17 起静息卡片去描边),
     // 原来 9 处调用各自重复写同一串内联色值;这里只留间距与内边距。
     gap: rnSpacing.sm,

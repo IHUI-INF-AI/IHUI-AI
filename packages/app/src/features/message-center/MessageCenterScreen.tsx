@@ -531,7 +531,6 @@ function createStyles(tk: AppThemeTokens) {
       overflow: 'hidden',
     },
     convDivider: {
-      height: 1,
       backgroundColor: tk.line.divider,
     },
     convItem: {
@@ -613,8 +612,6 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
-      borderTopWidth: STROKE_WIDTH.base,
-      borderTopColor: tk.line.divider,
       backgroundColor: tk.surface.bg,
     },
     chatInput: { flex: 1 },

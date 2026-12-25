@@ -5,7 +5,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { NativeSelect } from '@ihui/ui-react'
+import { NativeSelect, Button } from '@ihui/ui-react'
 import { findNewsTopic, NEWS_TOPIC_GROUPS } from '@ihui/shared/news'
 import { cn } from '@/lib/utils'
 
@@ -74,7 +74,8 @@ export function NewsFeedToolbar({
       {view === 'feed' && (
         <div className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-2">
           {onOnlyUnreadChange && (
-            <button
+            <Button
+              variant="bare"
               type="button"
               aria-pressed={onlyUnread}
               onClick={() => onOnlyUnreadChange(!onlyUnread)}
@@ -87,14 +88,15 @@ export function NewsFeedToolbar({
             >
               {t('onlyUnread')}
               {unreadCount > 0 ? ` ${unreadCount}` : ''}
-            </button>
+            </Button>
           )}
           <div
             role="group"
             aria-label={t('sortLabel')}
             className="flex items-center gap-1 text-caption"
           >
-            <button
+            <Button
+              variant="bare"
               type="button"
               aria-pressed={sort === 'latest'}
               onClick={() => onSortChange('latest')}
@@ -106,8 +108,9 @@ export function NewsFeedToolbar({
               )}
             >
               {t('sortLatest')}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="bare"
               type="button"
               aria-pressed={sort === 'score'}
               onClick={() => onSortChange('score')}
@@ -119,7 +122,7 @@ export function NewsFeedToolbar({
               )}
             >
               {t('sortScore')}
-            </button>
+            </Button>
           </div>
 
           <label className="inline-flex items-center gap-1.5 text-caption text-muted-foreground">
@@ -143,13 +146,14 @@ export function NewsFeedToolbar({
             </NativeSelect>
           </label>
           {activeTopic && (
-            <button
+            <Button
+              variant="bare"
               type="button"
               onClick={() => onTopicChange(null)}
               className="rounded-md px-1.5 py-1 text-caption text-muted-foreground transition-colors hover:text-foreground"
             >
               {t('clearTopic')}
-            </button>
+            </Button>
           )}
         </div>
       )}

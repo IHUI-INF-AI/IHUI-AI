@@ -193,7 +193,7 @@ export default function DeepResearchPage() {
 
       {/* 最终报告 */}
       {state?.markdown ? (
-        <div className="mb-6 rounded-xl border border-line-container bg-background">
+        <div className="mb-6 overflow-hidden rounded-xl border border-line-container bg-background">
           <div className="flex items-center justify-between bg-muted/40 px-4 py-3">
             <h2 className="section-title-sm">{t('reportTitle')}</h2>
             <span className="inline-flex items-center gap-1 text-label text-muted-foreground">

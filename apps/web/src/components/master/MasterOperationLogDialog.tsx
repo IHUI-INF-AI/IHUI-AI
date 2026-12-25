@@ -141,7 +141,8 @@ export function MasterOperationLogDialog({
           </span>
           <div className="flex items-center gap-1">
             {guest ? null : (
-              <button
+              <Button
+                variant="bare"
                 type="button"
                 onClick={() => setRefreshTick((tick) => tick + 1)}
                 disabled={loading}
@@ -152,9 +153,10 @@ export function MasterOperationLogDialog({
                 )}
               >
                 <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} aria-hidden />
-              </button>
+              </Button>
             )}
-            <button
+            <Button
+              variant="bare"
               type="button"
               onClick={onClose}
               aria-label={t('auditCloseAria')}
@@ -164,12 +166,10 @@ export function MasterOperationLogDialog({
               )}
             >
               <X className="h-4 w-4" aria-hidden />
-            </button>
+            </Button>
           </div>
         </div>
-        <p className="mb-2 px-1 text-size-caption text-master-ink-subtle">
-          {t('auditDesc')}
-        </p>
+        <p className="mb-2 px-1 text-size-caption text-master-ink-subtle">{t('auditDesc')}</p>
 
         {guest ? (
           <div className="rounded-lg bg-master-soft px-3 py-5 text-center text-size-label text-master-ink-muted">
@@ -193,7 +193,8 @@ export function MasterOperationLogDialog({
                 tone="error"
                 testId="master-operation-log-error"
                 action={
-                  <button
+                  <Button
+                    variant="bare"
                     type="button"
                     onClick={() => setRefreshTick((tick) => tick + 1)}
                     className={cn(
@@ -202,7 +203,7 @@ export function MasterOperationLogDialog({
                     )}
                   >
                     {t('auditRetry')}
-                  </button>
+                  </Button>
                 }
               >
                 {error}

@@ -287,7 +287,8 @@ export default function PaperTradingView() {
               </Tooltip>
               <Tooltip content={autoTitle}>
                 <span className="inline-flex">
-                  <button
+                  <Button
+                    variant="bare"
                     type="button"
                     disabled={busy === 'auto'}
                     onClick={() => void toggleAuto()}
@@ -304,7 +305,7 @@ export default function PaperTradingView() {
                       <Play className="h-3.5 w-3.5" />
                     )}
                     {acc.autoEnabled ? '停止托管' : '开启托管'}
-                  </button>
+                  </Button>
                 </span>
               </Tooltip>
               <details className="relative">
@@ -317,7 +318,8 @@ export default function PaperTradingView() {
                   </summary>
                 </Tooltip>
                 <div className="absolute right-0 z-50 mt-1 w-36 rounded-lg border border-line-inverse bg-[#0b1727] p-1 shadow-elevation-xl">
-                  <button
+                  <Button
+                    variant="bare"
                     type="button"
                     disabled={busy === 'reset'}
                     onClick={(event) => {
@@ -329,7 +331,7 @@ export default function PaperTradingView() {
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
                     重置模拟盘
-                  </button>
+                  </Button>
                 </div>
               </details>
             </div>

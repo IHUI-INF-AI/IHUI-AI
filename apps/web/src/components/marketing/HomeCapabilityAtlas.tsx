@@ -103,11 +103,11 @@ export function HomeCapabilityAtlas() {
       {/* 标题区：编辑风小眉题 + 大号黑体主标题，紧凑给 96 项能力留出一屏空间 */}
       <div className="flex flex-col items-center gap-0.5 text-center">
         <div className="flex items-center gap-2">
-          <span aria-hidden="true" className="h-px w-5 bg-line-container min-[768px]:w-8" />
+          <span aria-hidden="true" className="h-px w-5 min-[768px]:w-8" />
           <p className="font-edix text-size-badge uppercase leading-3 tracking-[0.28em] text-muted-foreground">
             {t('titleEn')}
           </p>
-          <span aria-hidden="true" className="h-px w-5 bg-line-container min-[768px]:w-8" />
+          <span aria-hidden="true" className="h-px w-5 min-[768px]:w-8" />
         </div>
         <h2 className="text-display-xl font-extrabold tracking-tight text-foreground">
           {t('title')}
@@ -174,7 +174,7 @@ export function HomeCapabilityAtlas() {
           <div className="relative mx-auto w-full max-w-4xl overflow-hidden rounded-2xl bg-card shadow-elevation-sm">
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-foreground"
+              className="pointer-events-none absolute inset-x-0 top-0 bg-foreground"
             />
             <div className="relative p-3 min-[768px]:p-4">
               {domains.map(({ domain, items }) => {
@@ -330,14 +330,15 @@ export function HomeCapabilityAtlas() {
         <span className="text-muted-foreground/40" aria-hidden="true">
           ·
         </span>
-        <button
+        <Button
+          variant="bare"
           type="button"
           onClick={askAi}
           className="inline-flex items-center gap-1 rounded-lg bg-cta px-2.5 py-0.5 font-semibold text-cta-foreground shadow-elevation-sm transition-colors hover:bg-cta/90"
         >
           <Sparkles className="h-3 w-3" aria-hidden="true" />
           {t('askAi')}
-        </button>
+        </Button>
       </div>
     </section>
   )

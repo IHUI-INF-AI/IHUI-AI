@@ -322,8 +322,6 @@ function makeStyles(tk: AppTokens) {
       gap: rnSpacing.xs,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
-      borderBottomWidth: STROKE_WIDTH.base,
-      borderBottomColor: tk.line.divider,
     },
     nodeIconBox: {
       width: rnSpacing.lg + rnSpacing.xs,

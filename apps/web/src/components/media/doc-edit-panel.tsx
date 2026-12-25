@@ -2041,7 +2041,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
 
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-shell-panel">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line-divider px-4 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
         <div className="min-w-0 text-label text-muted-foreground">
           <span className="font-medium text-foreground">{t('headerTitle')}</span>
           <span className="mx-1.5">·</span>
@@ -2351,7 +2351,8 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                   />
                 </label>
                 {pageLayout.backgroundColor ? (
-                  <button
+                  <Button
+                    variant="bare"
                     type="button"
                     onClick={() =>
                       setPageLayout((prev) => ({
@@ -2363,7 +2364,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                     className="rounded-md border border-line-container px-2 py-1 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground"
                   >
                     {t('colorDefault')}
-                  </button>
+                  </Button>
                 ) : null}
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-3 text-size-badge text-muted-foreground">
@@ -3071,7 +3072,8 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                 {(['left', 'center', 'right'] as const).map((align) => {
                                   const active = activeStyle?.align === align
                                   return (
-                                    <button
+                                    <Button
+                                      variant="bare"
                                       key={align}
                                       type="button"
                                       onClick={() =>
@@ -3095,11 +3097,12 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                         : align === 'center'
                                           ? t('alignCenter')
                                           : t('alignRight')}
-                                    </button>
+                                    </Button>
                                   )
                                 })}
                               </span>
-                              <button
+                              <Button
+                                variant="bare"
                                 type="button"
                                 onClick={() =>
                                   toggleTableCellBold(
@@ -3117,7 +3120,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                 }
                               >
                                 {t('bold')}
-                              </button>
+                              </Button>
                               {(
                                 [
                                   ['italic', 'italic', 'doc-edit-table-cell-italic'],
@@ -3125,7 +3128,8 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                   ['strike', 'strike', 'doc-edit-table-cell-strike'],
                                 ] as const
                               ).map(([key, labelKey, testId]) => (
-                                <button
+                                <Button
+                                  variant="bare"
                                   key={key}
                                   type="button"
                                   onClick={() =>
@@ -3145,7 +3149,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                   }
                                 >
                                   {t(labelKey)}
-                                </button>
+                                </Button>
                               ))}
                               <label className="flex items-center gap-1 text-muted-foreground">
                                 {t('fontSize')}
@@ -3189,7 +3193,8 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                   className="h-5 w-6 cursor-pointer rounded-md border border-line-container bg-background p-0"
                                 />
                                 {activeStyle?.color ? (
-                                  <button
+                                  <Button
+                                    variant="bare"
                                     type="button"
                                     onClick={() =>
                                       setTableCellColor(
@@ -3205,7 +3210,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                     className="rounded-md px-1 text-muted-foreground hover:bg-muted hover:text-foreground"
                                   >
                                     ×
-                                  </button>
+                                  </Button>
                                 ) : null}
                               </label>
                               <label className="flex items-center gap-1 text-muted-foreground">
@@ -3309,7 +3314,8 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                     className="border border-line-container bg-muted/30 p-1 align-middle"
                                   >
                                     <div className="flex items-center justify-center gap-1 whitespace-nowrap">
-                                      <button
+                                      <Button
+                                        variant="bare"
                                         type="button"
                                         onClick={() => insertTableColumn(table, colIndex, 'left')}
                                         disabled={colCount >= 100 || merges.length > 0}
@@ -3321,8 +3327,9 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                         className="rounded-md px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
                                       >
                                         {t('insertLeft')}
-                                      </button>
-                                      <button
+                                      </Button>
+                                      <Button
+                                        variant="bare"
                                         type="button"
                                         onClick={() => insertTableColumn(table, colIndex, 'right')}
                                         disabled={colCount >= 100 || merges.length > 0}
@@ -3336,8 +3343,9 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                         className="rounded-md px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
                                       >
                                         {t('insertRight')}
-                                      </button>
-                                      <button
+                                      </Button>
+                                      <Button
+                                        variant="bare"
                                         type="button"
                                         onClick={() => removeTableColumnAt(table, colIndex)}
                                         disabled={colCount <= 1 || merges.length > 0}
@@ -3347,7 +3355,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                         className="rounded-md px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-destructive disabled:cursor-not-allowed disabled:opacity-40"
                                       >
                                         {t('deleteCol')}
-                                      </button>
+                                      </Button>
                                     </div>
                                   </th>
                                 ))}
@@ -3475,7 +3483,8 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                   })}
                                   <td className="border border-line-container bg-muted/20 p-1 align-middle">
                                     <div className="flex items-center gap-1 whitespace-nowrap">
-                                      <button
+                                      <Button
+                                        variant="bare"
                                         type="button"
                                         onClick={() => insertTableRow(table, rowIndex, 'above')}
                                         disabled={rowCount >= 200 || merges.length > 0}
@@ -3489,8 +3498,9 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                         className="rounded-md px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
                                       >
                                         {t('insertAbove')}
-                                      </button>
-                                      <button
+                                      </Button>
+                                      <Button
+                                        variant="bare"
                                         type="button"
                                         onClick={() => insertTableRow(table, rowIndex, 'below')}
                                         disabled={rowCount >= 200 || merges.length > 0}
@@ -3504,8 +3514,9 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                         className="rounded-md px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
                                       >
                                         {t('insertBelow')}
-                                      </button>
-                                      <button
+                                      </Button>
+                                      <Button
+                                        variant="bare"
                                         type="button"
                                         onClick={() => removeTableRowAt(table, rowIndex)}
                                         disabled={rowCount <= 1 || merges.length > 0}
@@ -3515,7 +3526,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                         className="rounded-md px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-destructive disabled:cursor-not-allowed disabled:opacity-40"
                                       >
                                         {t('deleteRow')}
-                                      </button>
+                                      </Button>
                                     </div>
                                   </td>
                                 </tr>
@@ -3567,7 +3578,8 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                 className="ml-1 h-6 w-[calc(100%-4rem)] rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground"
                               />
                             </span>
-                            <button
+                            <Button
+                              variant="bare"
                               type="button"
                               onClick={() =>
                                 setDeletedCommentIds((prev) =>
@@ -3578,7 +3590,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                               className="shrink-0 rounded-md border border-line-container px-2 py-0.5 text-muted-foreground hover:bg-muted hover:text-destructive"
                             >
                               {t('deleteComment')}
-                            </button>
+                            </Button>
                           </li>
                         ))}
                     </ul>
@@ -3637,7 +3649,8 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                               data-testid={`doc-edit-footnote-edit-${footnote.id}`}
                               className="h-6 min-w-0 flex-1 rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground"
                             />
-                            <button
+                            <Button
+                              variant="bare"
                               type="button"
                               onClick={() =>
                                 setDeletedFootnoteIds((prev) =>
@@ -3648,7 +3661,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                               className="shrink-0 rounded-md border border-line-container px-2 py-0.5 text-muted-foreground hover:bg-muted hover:text-destructive"
                             >
                               {t('deleteComment')}
-                            </button>
+                            </Button>
                           </li>
                         ))}
                     </ul>
@@ -3774,7 +3787,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                   })}
                 </ul>
               )}
-              <div className="mt-3 flex flex-wrap items-end gap-2 border-t border-line-divider pt-2 text-size-badge">
+              <div className="mt-3 flex flex-wrap items-end gap-2 pt-2 text-size-badge">
                 <label className="flex flex-col gap-1 text-muted-foreground">
                   {t('controlType')}
                   <NativeSelect
@@ -3865,7 +3878,8 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                             ? ` · ${control.value}`
                             : ''}
                       </span>
-                      <button
+                      <Button
+                        variant="bare"
                         type="button"
                         onClick={() =>
                           setPendingControls((prev) => prev.filter((_, i) => i !== index))
@@ -3874,7 +3888,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                         className="shrink-0 rounded-md border border-line-container px-2 py-0.5 text-muted-foreground hover:bg-muted hover:text-destructive"
                       >
                         {t('removeControl')}
-                      </button>
+                      </Button>
                     </li>
                   ))}
                 </ul>

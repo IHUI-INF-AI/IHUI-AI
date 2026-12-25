@@ -14,7 +14,7 @@ import {
   SHARED_QUICK_ACTION_BORDER_CLASS,
 } from '@ihui/design-tokens'
 import { AI_MARKING_QUICK_PROMPT } from '@ihui/shared/constants/edu-marking-quick-prompt'
-import { InputShellProvider } from '@ihui/ui-react'
+import { InputShellProvider, Button } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 
@@ -606,12 +606,13 @@ function MessageInputImpl(props: MessageInputProps) {
             className="mb-1.5 flex flex-wrap items-center gap-2"
             data-testid="chat-quick-prompts"
           >
-            <button
+            <Button
+              variant="bare"
               type="button"
               data-testid="ai-marking-quick-prompt"
               disabled={quickMarkingDisabled}
               onClick={handleMarkingQuickAction}
-              title={tMarking('chatQuickPromptHint')}
+              data-tooltip={tMarking('chatQuickPromptHint')}
               aria-label={`${tMarking('chatQuickPrompt')} · ${tMarking('chatQuickPromptHint')}`}
               className={cn(
                 'inline-flex h-auto items-center gap-1.5 rounded-md bg-background px-3 py-1.5 text-label font-medium text-foreground/80 transition-all',
@@ -628,7 +629,7 @@ function MessageInputImpl(props: MessageInputProps) {
                 <PenLine className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
               )}
               <span>{tMarking('chatQuickPrompt')}</span>
-            </button>
+            </Button>
           </div>
         ) : null}
         <div ref={inputAreaRef} className="relative">
@@ -771,7 +772,7 @@ function MessageInputImpl(props: MessageInputProps) {
                       ? tChat('workspaceContextUpdate')
                       : tChat('workspaceContextQuote')
                   }
-                  title={
+                  data-tooltip={
                     workspaceContext
                       ? tChat('workspaceContextUpdate')
                       : tChat('workspaceContextQuote')

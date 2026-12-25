@@ -60,7 +60,10 @@ export function CompanyPageCatalog({ deptId, query }: CompanyPageCatalogProps) {
                 <FileText className="h-4 w-4 text-primary" aria-hidden />
                 <h2 className="text-heading font-bold text-foreground">{group.dept.name}</h2>
                 <span className="text-label tabular-nums text-muted-foreground">
-                  {t('pageCount', { shown: group.items.length, total: companyDeptRouteCount(group.dept.id) })}
+                  {t('pageCount', {
+                    shown: group.items.length,
+                    total: companyDeptRouteCount(group.dept.id),
+                  })}
                 </span>
               </div>
               <Link
@@ -76,7 +79,7 @@ export function CompanyPageCatalog({ deptId, query }: CompanyPageCatalogProps) {
               {visible.map((entry) => (
                 <div
                   key={entry.path}
-                  className="flex items-center justify-between gap-3 border-b border-line-divider px-3 py-2.5 last:border-b-0"
+                  className="flex items-center justify-between gap-3 border-line-divider px-3 py-2.5 last:border-b-0"
                 >
                   <div className="min-w-0">
                     {entry.param ? (
@@ -89,12 +92,12 @@ export function CompanyPageCatalog({ deptId, query }: CompanyPageCatalogProps) {
                         {entry.name}
                       </Link>
                     )}
-                    <p className="mt-0.5 truncate font-mono text-[11px] text-muted-foreground">
+                    <p className="mt-0.5 truncate font-mono text-size-caption text-muted-foreground">
                       {entry.path}
                     </p>
                   </div>
                   {entry.param ? (
-                    <span className="shrink-0 rounded bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
+                    <span className="shrink-0 rounded bg-muted px-2 py-0.5 text-size-caption text-muted-foreground">
                       {t('dynamicPage')}
                     </span>
                   ) : (

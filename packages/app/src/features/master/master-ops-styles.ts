@@ -86,10 +86,7 @@ export function createMasterOpsStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
       paddingVertical: rnSpacing.xs,
     },
-    rowDivider: {
-      borderTopWidth: STROKE_WIDTH.hairline,
-      borderTopColor: tk.line.divider,
-    },
+    rowDivider: {},
     rowMain: { flex: 1, gap: rnSpacing['2xs'] },
     rowTitle: {
       fontSize: rnType.bodySm.size,
@@ -168,4 +165,3 @@ export function createMasterOpsStyles(tk: AppThemeTokens) {
     linkMain: { flex: 1, gap: rnSpacing['2xs'] },
   })
 }
-
