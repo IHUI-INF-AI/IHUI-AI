@@ -170,7 +170,7 @@ describe('applySplitTokenPromotion', () => {
         },
         0.6,
       ),
-    ).toEqual({ inputPointsPer1k: 0.19, outputPointsPer1k: 0.58 })
+    ).toEqual({ inputPointsPer1k: 0.1944, outputPointsPer1k: 0.5832 })
   })
 
   it('无采购成本时只按零售价基线打折,不把零售价当成本二次放大', () => {
@@ -185,7 +185,7 @@ describe('applySplitTokenPromotion', () => {
         },
         0.6,
       ),
-    ).toEqual({ inputPointsPer1k: 0.19, outputPointsPer1k: 0.58 })
+    ).toEqual({ inputPointsPer1k: 0.1944, outputPointsPer1k: 0.5832 })
   })
 })
 
