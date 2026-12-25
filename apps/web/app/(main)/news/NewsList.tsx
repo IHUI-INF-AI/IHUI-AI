@@ -227,7 +227,7 @@ export function NewsList({
                       </span>
                       <span
                         aria-hidden
-                        className="absolute left-[62px] top-[23px] hidden h-2 w-2 rounded-sm bg-primary md:block"
+                        className="absolute left-[62px] top-[23px] hidden h-2 w-2 rounded-xs bg-primary md:block"
                       />
                       <article
                         className={cn(
@@ -284,7 +284,10 @@ export function NewsList({
                                 {item.categoryName}
                               </span>
                             )}
-                            <span className="ml-auto tabular-nums md:hidden" suppressHydrationWarning>
+                            <span
+                              className="ml-auto tabular-nums md:hidden"
+                              suppressHydrationWarning
+                            >
                               {time}
                             </span>
                           </div>
@@ -359,9 +362,7 @@ export function NewsList({
                                 type="button"
                                 aria-expanded={expanded}
                                 aria-label={expanded ? collapseLabel : expandLabel}
-                                onClick={() =>
-                                  setOpenStoryId(expanded ? null : item.id)
-                                }
+                                onClick={() => setOpenStoryId(expanded ? null : item.id)}
                                 className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-muted text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground"
                               >
                                 <ChevronDown

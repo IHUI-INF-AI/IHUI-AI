@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { rnRadius } from '@ihui/design-tokens'
 
 interface CyberIconProps {
   className?: string
@@ -197,7 +198,7 @@ export function CyberCoreIcon({ className }: CyberIconProps) {
     <svg {...BASE} className={className} aria-hidden="true">
       <NeonDefs id={id} color="#34d399" />
       <g filter={`url(#${id}-glow)`}>
-        <rect x="6.2" y="6.2" width="11.6" height="11.6" rx="2.2" stroke="#34d399" />
+        <rect x="6.2" y="6.2" width="11.6" height="11.6" rx={rnRadius.xs} stroke="#34d399" />
         <path
           d="M9.4 6.2V3.4M14.6 6.2V3.4M9.4 20.6v-2.8M14.6 20.6v-2.8M6.2 9.4H3.4M6.2 14.6H3.4M20.6 9.4h-2.8M20.6 14.6h-2.8"
           stroke="#34d399"

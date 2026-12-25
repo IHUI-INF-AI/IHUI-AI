@@ -12,10 +12,10 @@
 html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px/1.4 'Inter',-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column}
 header{display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid var(--line);background:var(--surf)}
 header strong{margin-right:auto;font-family:'Space Grotesk','Inter',sans-serif}
-button{font:inherit;padding:5px 10px;border-radius:7px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+button{font:inherit;padding:5px 10px;border-radius:var(--radius-lg,8px);border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
 .fxbar{display:flex;align-items:center;gap:8px;padding:6px 14px;border-bottom:1px solid var(--line)}
 .fxbar span{min-width:44px;font-weight:600;color:var(--accent)}
-.fxbar input{flex:1;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--fg);font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
+.fxbar input{flex:1;padding:5px 8px;border:1px solid var(--line);border-radius:var(--radius-md,6px);background:transparent;color:var(--fg);font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
 .wrap{flex:1;overflow:auto}
 table{border-collapse:collapse;width:100%;table-layout:fixed}
 th,td{border:1px solid var(--line);padding:0;height:30px}

@@ -14,10 +14,10 @@ body{margin:0;padding:24px;background:var(--bg);color:var(--fg);font:14px/1.5 'I
 .wrap{max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
 header{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 header h1{margin:0;margin-right:auto;font-family:'Space Grotesk','Inter',sans-serif;font-size:22px}
-button{font:inherit;font-size:12.5px;padding:6px 11px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}
+button{font:inherit;font-size:12.5px;padding:6px 11px;border-radius:var(--radius-lg,8px);border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}
 button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius-xl,12px);padding:18px}
 .kpi-l{font-size:12px;color:var(--mute)}
 .kpi-v{font-size:28px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}
 .charts{display:grid;grid-template-columns:2fr 1fr;gap:14px}

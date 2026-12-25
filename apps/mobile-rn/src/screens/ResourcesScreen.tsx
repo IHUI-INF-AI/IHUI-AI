@@ -21,7 +21,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
-import { rnSpacingFor } from '@ihui/design-tokens'
+import { rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { useFocusEffect, useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -247,7 +247,12 @@ export function ResourcesScreen() {
                   <AppImage
                     source={{ uri: resolveContentCoverUrl(cover) ?? cover }}
                     resizeMode="cover"
-                    style={{ width: '100%', height: 140, borderRadius: 8, marginBottom: 8 }}
+                    style={{
+                      width: '100%',
+                      height: 140,
+                      borderRadius: rnRadiusFor.card,
+                      marginBottom: 8,
+                    }}
                   />
                 ) : null}
                 <Text className="text-sm font-semibold text-foreground">{item.title}</Text>
@@ -315,7 +320,12 @@ export function ResourcesScreen() {
             <AppImage
               source={{ uri: resolveContentCoverUrl(cover) ?? cover }}
               resizeMode="cover"
-              style={{ width: '100%', height: 180, borderRadius: 8, marginBottom: 12 }}
+              style={{
+                width: '100%',
+                height: 180,
+                borderRadius: rnRadiusFor.card,
+                marginBottom: 12,
+              }}
             />
           ) : null}
           <Text className="text-base font-semibold text-foreground">{resource.title}</Text>
@@ -385,7 +395,12 @@ export function ResourcesScreen() {
                     <AppImage
                       source={{ uri: relatedCover }}
                       resizeMode="cover"
-                      style={{ width: 40, height: 40, borderRadius: 6, marginRight: 8 }}
+                      style={{
+                        width: 40,
+                        height: 40,
+                        borderRadius: rnRadiusFor.chip,
+                        marginRight: 8,
+                      }}
                     />
                   ) : null}
                   <Text className="mr-3 flex-1 text-xs text-foreground" numberOfLines={1}>

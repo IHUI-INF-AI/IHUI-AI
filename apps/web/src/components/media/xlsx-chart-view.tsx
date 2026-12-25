@@ -5,6 +5,7 @@
 'use client'
 
 import type { XlsxChartPreviewData, XlsxChartType } from '@/lib/xlsx-chart'
+import { rnRadius } from '@ihui/design-tokens'
 
 const COLORS = ['#2563EB', '#DC2626', '#16A34A', '#D97706', '#7C3AED', '#0891B2']
 
@@ -58,7 +59,7 @@ export function XlsxChartPreview({
         </text>
         {series.map((item, index) => (
           <g key={index} transform={`translate(${52 + index * 68}, 34)`}>
-            <rect width="9" height="9" rx="1.5" fill={COLORS[index % COLORS.length]} />
+            <rect width="9" height="9" rx={rnRadius.xs} fill={COLORS[index % COLORS.length]} />
             <text x="13" y="8.5" fontSize="8" fill="#374151">
               {item.name.slice(0, 9)}
             </text>
