@@ -5778,6 +5778,303 @@ async def test_ppt_edit_slide_transition(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_word_edit_table_dimensions_and_alignment(office_dir: Path):
+    from docx import Document
+    from docx.enum.table import WD_ROW_HEIGHT_RULE, WD_TABLE_ALIGNMENT
+    from docx.shared import Cm
+
+    path = office_dir / "table-dimensions.docx"
+    created = await office._word_create(
+        {
+            "path": str(path),
+            "blocks": [
+                {"type": "paragraph", "text": "表格尺寸测试"},
+                {"type": "table", "headers": ["项目", "金额", "备注"], "rows": [["课程", "100", "首期"], ["资料", "50", "尾款"]]},
+            ],
+        }
+    )
+    assert created["ok"] is True, created
+    table_index = 0
+
+    result = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_table_column_width", "table": table_index, "col": 1, "width": 4.5},
+                {"op": "set_table_row_height", "table": table_index, "row": 0, "height": 1.2, "rule": "exact"},
+                {"op": "set_table_row_height", "table": table_index, "row": 1, "height": 0.8},
+                {"op": "set_table_alignment", "table": table_index, "align": "center", "autofit": False},
+            ],
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["applied"] == 4
+    document = Document(str(path))
+    table = document.tables[table_index]
+    assert abs(table.columns[1].width.cm - 4.5) < 0.02
+    for row in table.rows:
+        assert abs(row.cells[1].width.cm - 4.5) < 0.02
+    assert abs(table.rows[0].height.cm - 1.2) < 0.02
+    assert table.rows[0].height_rule == WD_ROW_HEIGHT_RULE.EXACTLY
+    assert abs(table.rows[1].height.cm - 0.8) < 0.02
+    assert table.rows[1].height_rule == WD_ROW_HEIGHT_RULE.AT_LEAST
+    assert table.alignment == WD_TABLE_ALIGNMENT.CENTER
+    assert table.autofit is False
+
+    updated = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_table_alignment", "table": table_index, "align": "right"},
+                {"op": "set_table_column_width", "table": table_index, "col": 2, "width": 6},
+                {"op": "set_table_row_height", "table": table_index, "row": 2, "height": 2.0, "rule": "exact"},
+            ],
+        }
+    )
+    assert updated["ok"] is True, updated
+    document = Document(str(path))
+    table = document.tables[table_index]
+    assert table.alignment == WD_TABLE_ALIGNMENT.RIGHT
+    assert table.autofit is False
+    assert abs(table.columns[2].width.cm - 6.0) < 0.02
+    assert abs(table.rows[2].height.cm - 2.0) < 0.02
+    assert table.rows[2].height_rule == WD_ROW_HEIGHT_RULE.EXACTLY
+
+    cleared = await office._word_edit(
+        {"path": str(path), "operations": [{"op": "set_table_alignment", "table": table_index, "autofit": True}]}
+    )
+    assert cleared["ok"] is True, cleared
+    document = Document(str(path))
+    assert document.tables[table_index].autofit is True
+
+    before = path.read_bytes()
+    failed = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_table_column_width", "table": table_index, "col": 0, "width": 3.0},
+                {"op": "set_table_column_width", "table": table_index, "col": 99, "width": 3.0},
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INDEX_OUT_OF_RANGE"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        ({"op": "set_table_column_width", "table": table_index}, "INVALID_INPUT"),
+        ({"op": "set_table_column_width", "table": table_index, "col": "x", "width": 3}, "INVALID_INPUT"),
+        ({"op": "set_table_column_width", "table": table_index, "col": True, "width": 3}, "INVALID_INPUT"),
+        ({"op": "set_table_column_width", "table": table_index, "col": -1, "width": 3}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_table_column_width", "table": table_index, "col": 0, "width": 0.2}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_table_column_width", "table": table_index, "col": 0, "width": 31}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_table_column_width", "table": table_index, "col": 0, "width": "x"}, "INVALID_INPUT"),
+        ({"op": "set_table_column_width", "table": table_index, "col": 0, "width": True}, "INVALID_INPUT"),
+        ({"op": "set_table_row_height", "table": table_index, "row": "x", "height": 1}, "INVALID_INPUT"),
+        ({"op": "set_table_row_height", "table": table_index, "row": True, "height": 1}, "INVALID_INPUT"),
+        ({"op": "set_table_row_height", "table": table_index, "row": 99, "height": 1}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_table_row_height", "table": table_index, "row": 0, "height": 0.1}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_table_row_height", "table": table_index, "row": 0, "height": 31}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_table_row_height", "table": table_index, "row": 0, "height": "x"}, "INVALID_INPUT"),
+        ({"op": "set_table_row_height", "table": table_index, "row": 0, "height": True}, "INVALID_INPUT"),
+        ({"op": "set_table_row_height", "table": table_index, "row": 0, "height": 1, "rule": "loose"}, "INVALID_INPUT"),
+        ({"op": "set_table_alignment", "table": table_index}, "INVALID_INPUT"),
+        ({"op": "set_table_alignment", "table": table_index, "align": "justify"}, "INVALID_INPUT"),
+        ({"op": "set_table_alignment", "table": table_index, "autofit": "yes"}, "INVALID_INPUT"),
+        ({"op": "set_table_alignment", "table": 99, "align": "left"}, "INDEX_OUT_OF_RANGE"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._word_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
+async def test_ppt_edit_add_chart(office_dir: Path):
+    from pptx import Presentation
+    from pptx.enum.chart import XL_CHART_TYPE
+
+    path = office_dir / "add-chart.pptx"
+    created = await office._ppt_create({"path": str(path), "title": "图表测试", "slides": [{"title": "数据页"}]})
+    assert created["ok"] is True, created
+
+    result = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "add_chart",
+                    "slide": 1,
+                    "chart_type": "column",
+                    "categories": ["一月", "二月", "三月"],
+                    "series": [
+                        {"name": "收入", "values": [120, 150, 90]},
+                        {"name": "成本", "values": [70, 80, 55]},
+                    ],
+                    "title": "季度对比",
+                    "legend": True,
+                    "left": 0.6,
+                    "top": 1.5,
+                    "width": 8.8,
+                    "height": 4.2,
+                },
+                {
+                    "op": "add_chart",
+                    "slide": 1,
+                    "chart_type": "pie",
+                    "categories": ["A", "B", "C"],
+                    "series": [{"name": "占比", "values": [50, 30, 20]}],
+                    "legend": False,
+                    "left": 0.5,
+                    "top": 1.2,
+                    "width": 4,
+                    "height": 3.5,
+                },
+            ],
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["applied"] == 2
+    prs = Presentation(str(path))
+    chart_shapes = [shape for shape in prs.slides[1].shapes if shape.has_chart]
+    assert len(chart_shapes) == 2
+    first_chart = chart_shapes[0].chart
+    assert first_chart.chart_type == XL_CHART_TYPE.COLUMN_CLUSTERED
+    plot = first_chart.plots[0]
+    assert [series.name for series in plot.series] == ["收入", "成本"]
+    assert [list(series.values) for series in plot.series] == [[120.0, 150.0, 90.0], [70.0, 80.0, 55.0]]
+    assert list(plot.categories) == ["一月", "二月", "三月"]
+    assert first_chart.has_title is True
+    assert first_chart.chart_title.text_frame.text == "季度对比"
+    assert first_chart.has_legend is True
+    assert abs(chart_shapes[0].left.inches - 0.6) < 0.02
+    assert abs(chart_shapes[0].top.inches - 1.5) < 0.02
+    assert abs(chart_shapes[0].width.inches - 8.8) < 0.02
+    assert abs(chart_shapes[0].height.inches - 4.2) < 0.02
+
+    second_chart = chart_shapes[1].chart
+    assert second_chart.chart_type == XL_CHART_TYPE.PIE
+    assert [series.name for series in second_chart.plots[0].series] == ["占比"]
+    assert list(second_chart.plots[0].series[0].values) == [50.0, 30.0, 20.0]
+    assert second_chart.has_title is False
+    assert second_chart.has_legend is False
+
+    added = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "add_chart",
+                    "slide": 1,
+                    "chart_type": "bar",
+                    "categories": ["甲", "乙"],
+                    "series": [{"values": [1, 2]}],
+                },
+                {
+                    "op": "add_chart",
+                    "slide": 1,
+                    "chart_type": "line",
+                    "categories": ["Q1", "Q2", "Q3", "Q4"],
+                    "series": [{"name": "销量", "values": [10, 20, 15, 30]}],
+                },
+            ],
+        }
+    )
+    assert added["ok"] is True, added
+    prs = Presentation(str(path))
+    chart_shapes = [shape for shape in prs.slides[1].shapes if shape.has_chart]
+    assert len(chart_shapes) == 4
+    assert chart_shapes[2].chart.chart_type == XL_CHART_TYPE.BAR_CLUSTERED
+    assert chart_shapes[2].chart.plots[0].series[0].name == "系列 1"
+    assert chart_shapes[3].chart.chart_type == XL_CHART_TYPE.LINE_MARKERS
+    slide_width = prs.slide_width / 914400
+    slide_height = prs.slide_height / 914400
+    default_shape = chart_shapes[2]
+    assert abs(default_shape.left.inches - 0.6) < 0.02
+    assert abs(default_shape.top.inches - 1.5) < 0.02
+    assert abs(default_shape.width.inches - (slide_width - 1.2)) < 0.02
+    assert abs(default_shape.height.inches - 4.5) < 0.02
+    assert default_shape.left.inches >= 0 and default_shape.top.inches >= 0
+    assert default_shape.left.inches + default_shape.width.inches <= slide_width + 0.02
+    assert default_shape.top.inches + default_shape.height.inches <= slide_height + 0.02
+
+    before = path.read_bytes()
+    failed = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "add_chart",
+                    "slide": 1,
+                    "chart_type": "column",
+                    "categories": ["一", "二"],
+                    "series": [{"name": "A", "values": [1, 2]}],
+                },
+                {
+                    "op": "add_chart",
+                    "slide": 1,
+                    "chart_type": "column",
+                    "categories": ["一", "二"],
+                    "series": [{"name": "A", "values": [1]}],
+                },
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INVALID_INPUT"
+    assert path.read_bytes() == before
+
+    two_series = [
+        {"name": "A", "values": [1, 2]},
+        {"name": "B", "values": [2, 3]},
+    ]
+    base_chart = {
+        "op": "add_chart",
+        "slide": 1,
+        "chart_type": "column",
+        "categories": ["一", "二"],
+        "series": [{"name": "A", "values": [1, 2]}],
+    }
+    bad_cases = [
+        ({**base_chart, "chart_type": None}, "INVALID_INPUT"),
+        ({**base_chart, "chart_type": "radar"}, "INVALID_INPUT"),
+        ({**base_chart, "categories": []}, "INVALID_INPUT"),
+        ({**base_chart, "categories": "一二"}, "INVALID_INPUT"),
+        ({**base_chart, "categories": ["一", None]}, "INVALID_INPUT"),
+        ({**base_chart, "categories": ["一", ["二"]]}, "INVALID_INPUT"),
+        ({**base_chart, "categories": [str(i) for i in range(51)], "series": [{"name": "A", "values": [1] * 51}]}, "INVALID_INPUT"),
+        ({**base_chart, "series": []}, "INVALID_INPUT"),
+        ({**base_chart, "series": "x"}, "INVALID_INPUT"),
+        ({**base_chart, "series": [{"name": "A", "values": [1, 2]}] * 11}, "INVALID_INPUT"),
+        ({**base_chart, "series": ["x"]}, "INVALID_INPUT"),
+        ({**base_chart, "series": [{"name": "A", "values": [1, 2], "extra": 1}]}, "INVALID_INPUT"),
+        ({**base_chart, "series": [{"name": "x" * 101, "values": [1, 2]}]}, "INVALID_INPUT"),
+        ({**base_chart, "series": [{"name": "", "values": [1, 2]}]}, "INVALID_INPUT"),
+        ({**base_chart, "series": [{"name": "A", "values": [1]}]}, "INVALID_INPUT"),
+        ({**base_chart, "series": [{"name": "A", "values": [True, 2]}]}, "INVALID_INPUT"),
+        ({**base_chart, "series": [{"name": "A", "values": ["1", 2]}]}, "INVALID_INPUT"),
+        ({**base_chart, "series": [{"name": "A", "values": [float("nan"), 2]}]}, "INDEX_OUT_OF_RANGE"),
+        ({**base_chart, "series": [{"name": "A", "values": [float("inf"), 2]}]}, "INDEX_OUT_OF_RANGE"),
+        ({**base_chart, "series": [{"name": "A", "values": [1e13, 2]}]}, "INDEX_OUT_OF_RANGE"),
+        ({**base_chart, "title": "标" * 201}, "INVALID_INPUT"),
+        ({**base_chart, "legend": "yes"}, "INVALID_INPUT"),
+        ({**base_chart, "chart_type": "pie", "series": two_series}, "INVALID_INPUT"),
+        ({**base_chart, "left": -1}, "INVALID_INPUT"),
+        ({**base_chart, "width": 0}, "INVALID_INPUT"),
+        ({**base_chart, "left": 12.5, "width": 2}, "INVALID_INPUT"),
+        ({**base_chart, "top": 6.5, "height": 2}, "INVALID_INPUT"),
+        ({**base_chart, "left": True}, "INVALID_INPUT"),
+        ({**base_chart, "slide": 99}, "INDEX_OUT_OF_RANGE"),
+        ({**base_chart, "slide": "x"}, "INVALID_INPUT"),
+        ({k: v for k, v in base_chart.items() if k != "chart_type"}, "INVALID_INPUT"),
+    ]
+    for case_index, (op, code) in enumerate(bad_cases):
+        bad = await office._ppt_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, f"case {case_index} unexpectedly passed: {bad.get('errorCode')}"
+        assert bad["errorCode"] == code, f"case {case_index} got {bad.get('errorCode')} expected {code}"
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
 async def test_path_outside_workspace_and_bad_extension_denied(office_dir: Path):
     outside = Path("C:/Windows/win.ini")
     denied = await office._excel_read({"path": str(outside)})

@@ -34,6 +34,7 @@ import {
   captureDesktopWatchFrame,
   closeDesktopHudVoice,
   getDesktopSkydiveSettings,
+  MAX_DESKTOP_WATCH_DISPLAYS,
   nextDesktopWatchDisplayIndex,
   onDesktopHudToggleMute,
   onDesktopHudVoiceQuickMatch,
@@ -630,9 +631,10 @@ export function useRealtimeVoice(
     [ensureCaptureCtx],
   )
 
-  // 连续看屏帧流:服务端确认进入“开始看屏”后,每 2.5 秒向桌面壳取一帧变化画面并走
-  // 既有 VoiceStream 文本帧上送;桌面壳自己做了变化帧门控与隐私屏蔽,画面没变时不传大图。
-  // 多屏时按桌面壳回执的 displays 数量轮询 0..N-1(最多前 4 块),让副屏变化也进入摘要。
+  // 连续看屏帧流:服务端确认进入“开始看屏”后,每 2.5 秒向桌面壳取当前所有屏幕的变化
+  // 画面并走既有 VoiceStream 文本帧上送;桌面壳自己做了变化帧门控与隐私屏蔽,画面没变时
+  // 不传大图。多屏时同一拍遍历最多前 4 块屏(按桌面壳回执的 displays 数量),每块屏每拍
+  // 都会刷新,不再等到下一拍才轮到副屏;单屏或旧壳仍只取一次并跟随前台屏幕。
   const voiceSessionActive = state !== 'idle'
   React.useEffect(() => {
     const client = clientRef.current
@@ -644,37 +646,67 @@ export function useRealtimeVoice(
       if (cancelled || stoppedRef.current || watchFrameBusyRef.current) return
       if (clientRef.current !== client || client.getStatus() !== 'open') return
       watchFrameBusyRef.current = true
-      const requestedDisplay = watchNextDisplayRef.current
+      const capturedDisplays = new Set<number>()
+      let requestedDisplay = watchNextDisplayRef.current
       watchNextDisplayRef.current = undefined
       try {
-        const frame = await captureDesktopWatchFrame(requestedDisplay)
-        if (frame) {
-          const count = frame.displayCount ?? watchDisplayCountRef.current
-          if (frame.displayCount !== undefined) {
-            watchDisplayCountRef.current = count
+        for (let attempt = 0; attempt < MAX_DESKTOP_WATCH_DISPLAYS + 1; attempt += 1) {
+          if (cancelled || stoppedRef.current) break
+          if (clientRef.current !== client || client.getStatus() !== 'open') break
+          const frame = await captureDesktopWatchFrame(requestedDisplay)
+          if (!frame) {
+            // 取帧失败(如 WGC 临时失败):已请求的屏计入本轮避免原地打转;总数未知就收拍。
+            if (requestedDisplay === undefined) break
+            capturedDisplays.add(requestedDisplay)
+          } else {
+            const count = frame.displayCount ?? watchDisplayCountRef.current
+            if (frame.displayCount !== undefined) {
+              watchDisplayCountRef.current = count
+            }
+            const bounded =
+              typeof count === 'number' && Number.isInteger(count) && count > 1
+                ? Math.min(count, MAX_DESKTOP_WATCH_DISPLAYS)
+                : undefined
+            const seenDisplay = frame.displayIndex ?? requestedDisplay
+            if (seenDisplay !== undefined && (bounded === undefined || seenDisplay < bounded)) {
+              capturedDisplays.add(seenDisplay)
+            }
+            if (
+              !cancelled &&
+              frame.changed &&
+              frame.image &&
+              clientRef.current === client &&
+              client.getStatus() === 'open'
+            ) {
+              client.sendScreenFrame({
+                image: frame.image,
+                displayIndex: frame.displayIndex,
+                changedRatio: frame.changedRatio,
+              })
+            }
+            if (bounded === undefined) {
+              watchNextDisplayRef.current = undefined
+              break
+            }
+            if (capturedDisplays.size >= bounded) {
+              watchNextDisplayRef.current = nextDesktopWatchDisplayIndex(seenDisplay, count)
+              break
+            }
+            const nextDisplay = nextDesktopWatchDisplayIndex(seenDisplay, count)
+            if (nextDisplay === undefined || capturedDisplays.has(nextDisplay)) break
+            requestedDisplay = nextDisplay
+            continue
           }
-          const seenDisplay = frame.displayIndex ?? requestedDisplay
-          watchNextDisplayRef.current =
-            seenDisplay !== undefined ? nextDesktopWatchDisplayIndex(seenDisplay, count) : undefined
-        } else if (requestedDisplay !== undefined) {
-          // 这一块屏没取到帧(如 WGC 临时失败)也要推进序号,避免下拍一直卡在同一块副屏。
-          watchNextDisplayRef.current = nextDesktopWatchDisplayIndex(
-            requestedDisplay,
-            watchDisplayCountRef.current,
-          )
-        }
-        if (
-          !cancelled &&
-          frame?.changed &&
-          frame.image &&
-          clientRef.current === client &&
-          client.getStatus() === 'open'
-        ) {
-          client.sendScreenFrame({
-            image: frame.image,
-            displayIndex: frame.displayIndex,
-            changedRatio: frame.changedRatio,
-          })
+          const count = watchDisplayCountRef.current
+          if (typeof count !== 'number' || !Number.isInteger(count) || count <= 1) break
+          const bounded = Math.min(count, MAX_DESKTOP_WATCH_DISPLAYS)
+          if (capturedDisplays.size >= bounded) {
+            watchNextDisplayRef.current = nextDesktopWatchDisplayIndex(requestedDisplay, count)
+            break
+          }
+          const nextDisplay = nextDesktopWatchDisplayIndex(requestedDisplay, count)
+          if (nextDisplay === undefined || capturedDisplays.has(nextDisplay)) break
+          requestedDisplay = nextDisplay
         }
       } finally {
         watchFrameBusyRef.current = false
