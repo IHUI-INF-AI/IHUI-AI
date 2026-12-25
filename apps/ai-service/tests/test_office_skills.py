@@ -2095,6 +2095,110 @@ async def test_excel_edit_page_breaks(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_excel_edit_sheet_visibility(office_dir: Path):
+    from openpyxl import load_workbook
+
+    path = office_dir / "sheet-visibility.xlsx"
+    created = await office._excel_write(
+        {
+            "path": str(path),
+            "sheets": [
+                {"name": "明细", "rows": [["项目", "金额"], ["课程", 100]]},
+                {"name": "汇总", "rows": [["合计", 100]]},
+                {"name": "隐藏页", "rows": [["备注", "内部"]]},
+            ],
+        }
+    )
+    assert created["ok"] is True, created
+
+    hidden = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_sheet_visibility", "sheet": "隐藏页", "state": "hidden"},
+                {"op": "set_sheet_visibility", "sheet": "汇总", "visible": False},
+            ],
+        }
+    )
+    assert hidden["ok"] is True, hidden
+    assert hidden["applied"] == 2
+    wb = load_workbook(path)
+    assert wb["明细"].sheet_state == "visible"
+    assert wb["汇总"].sheet_state == "hidden"
+    assert wb["隐藏页"].sheet_state == "hidden"
+    assert wb.active.title == "明细"
+    wb.close()
+
+    denied = await office._excel_edit(
+        {"path": str(path), "operations": [{"op": "set_sheet_visibility", "sheet": "明细", "state": "hidden"}]}
+    )
+    assert denied["ok"] is False and denied["errorCode"] == "INVALID_INPUT"
+    wb = load_workbook(path)
+    assert wb["明细"].sheet_state == "visible"
+    wb.close()
+
+    switched = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_sheet_visibility", "sheet": "汇总", "state": "visible"},
+                {"op": "set_sheet_visibility", "sheet": "明细", "state": "hidden"},
+                {"op": "set_sheet_visibility", "sheet": "隐藏页", "state": "very_hidden"},
+            ],
+        }
+    )
+    assert switched["ok"] is True, switched
+    wb = load_workbook(path)
+    assert wb["明细"].sheet_state == "hidden"
+    assert wb["汇总"].sheet_state == "visible"
+    assert wb["隐藏页"].sheet_state == "veryHidden"
+    assert wb.active.title == "汇总"
+    wb.close()
+
+    restored = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_sheet_visibility", "sheet": "明细", "state": "visible"},
+                {"op": "set_sheet_visibility", "sheet": "隐藏页", "visible": True},
+            ],
+        }
+    )
+    assert restored["ok"] is True, restored
+    wb = load_workbook(path)
+    assert wb["明细"].sheet_state == "visible"
+    assert wb["隐藏页"].sheet_state == "visible"
+    wb.close()
+
+    before = path.read_bytes()
+    failed = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_sheet_visibility", "sheet": "明细", "state": "hidden"},
+                {"op": "set_sheet_visibility", "sheet": "不存在", "state": "hidden"},
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "SHEET_NOT_FOUND"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        ({"op": "set_sheet_visibility", "sheet": "明细", "state": "gone"}, "INVALID_INPUT"),
+        ({"op": "set_sheet_visibility", "sheet": "明细"}, "INVALID_INPUT"),
+        ({"op": "set_sheet_visibility", "sheet": "明细", "visible": "yes"}, "INVALID_INPUT"),
+        ({"op": "set_sheet_visibility", "sheet": "明细", "visible": 1}, "INVALID_INPUT"),
+        ({"op": "set_sheet_visibility", "sheet": "不存在", "state": "hidden"}, "SHEET_NOT_FOUND"),
+        ({"op": "set_sheet_visibility", "sheet": 99, "state": "hidden"}, "SHEET_NOT_FOUND"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._excel_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
 async def test_excel_edit_workbook_protection_and_properties(office_dir: Path):
     from openpyxl import load_workbook
 
@@ -2772,6 +2876,72 @@ async def test_word_edit_table_cell_borders(office_dir: Path):
         ({"op": "set_table_cell_borders", "table": 0, "row": 0, "col": 0, "borders": {"top": {"size": "x"}}}, "INVALID_INPUT"),
         ({"op": "set_table_cell_borders", "table": 0, "row": 0, "col": 0, "borders": {"top": {"size": True}}}, "INVALID_INPUT"),
         ({"op": "set_table_cell_borders", "table": 0, "row": 0, "col": 0, "borders": {"top": {"color": "red"}}}, "INVALID_INPUT"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._word_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
+async def test_word_edit_paragraph_named_style(office_dir: Path):
+    from docx import Document
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+    from docx.shared import Pt
+
+    path = office_dir / "named-style.docx"
+    created = await office._word_create(
+        {
+            "path": str(path),
+            "blocks": [
+                {"type": "paragraph", "text": "标题文字"},
+                {"type": "paragraph", "text": "列表项"},
+                {"type": "paragraph", "text": "引文段落"},
+            ],
+        }
+    )
+    assert created["ok"] is True, created
+
+    styled = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_paragraph_style", "index": 0, "style": "Title", "align": "center", "bold": True},
+                {"op": "set_paragraph_style", "index": 1, "style": "List Bullet", "font_size": 12},
+                {"op": "set_paragraph_style", "index": 2, "style": "Quote"},
+            ],
+        }
+    )
+    assert styled["ok"] is True, styled
+    assert styled["applied"] == 3
+
+    doc = Document(str(path))
+    assert doc.paragraphs[0].style.name == "Title"
+    assert doc.paragraphs[0].alignment == WD_ALIGN_PARAGRAPH.CENTER
+    assert doc.paragraphs[0].runs[0].font.bold is True
+    assert doc.paragraphs[1].style.name == "List Bullet"
+    assert doc.paragraphs[1].runs[0].font.size == Pt(12)
+    assert doc.paragraphs[2].style.name == "Quote"
+
+    before = path.read_bytes()
+    failed = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_paragraph_style", "index": 0, "style": "Heading 1"},
+                {"op": "set_paragraph_style", "index": 1, "style": "不存在的样式"},
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INVALID_INPUT"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        ({"op": "set_paragraph_style", "index": 0, "style": "不存在的样式"}, "INVALID_INPUT"),
+        ({"op": "set_paragraph_style", "index": 0, "style": ""}, "INVALID_INPUT"),
+        ({"op": "set_paragraph_style", "index": 0, "style": 123}, "INVALID_INPUT"),
+        ({"op": "set_paragraph_style", "index": 99, "style": "Title"}, "INDEX_OUT_OF_RANGE"),
     ]
     for op, code in bad_cases:
         bad = await office._word_edit({"path": str(path), "operations": [op]})
@@ -4019,6 +4189,122 @@ async def test_ppt_edit_add_shape_and_position(office_dir: Path):
         ({"op": "set_shape_position", "slide": 1, "shape": text_shape_index, "width": 0.01}, "INDEX_OUT_OF_RANGE"),
         ({"op": "set_shape_position", "slide": 1, "shape": text_shape_index, "left": 150}, "INDEX_OUT_OF_RANGE"),
         ({"op": "set_shape_position", "slide": 1, "shape": text_shape_index, "height": "x"}, "INVALID_INPUT"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._ppt_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
+async def test_ppt_edit_table_cell_margins(office_dir: Path):
+    from pptx import Presentation
+    from pptx.util import Inches
+
+    path = office_dir / "table-margins.pptx"
+    created = await office._ppt_create({"path": str(path), "title": "单元格内边距", "slides": [{"title": "内容"}]})
+    assert created["ok"] is True, created
+    added = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "add_table",
+                    "slide": 1,
+                    "headers": ["项目", "金额"],
+                    "rows": [["课程", 100]],
+                    "left": 0.6,
+                    "top": 2.0,
+                    "width": 8.0,
+                    "height": 1.2,
+                }
+            ],
+        }
+    )
+    assert added["ok"] is True, added
+    read = await office._ppt_read({"path": str(path)})
+    table_shape = next(item["shape"] for item in read["slides"][1]["shapes"] if item.get("kind") == "table")
+
+    result = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_table_cell_margins",
+                    "slide": 1,
+                    "shape": table_shape,
+                    "row": 0,
+                    "col": 0,
+                    "margins": {"left": 0.12, "right": 0.12, "top": 0.06, "bottom": 0.06},
+                },
+                {
+                    "op": "set_table_cell_margins",
+                    "slide": 1,
+                    "shape": table_shape,
+                    "row": 1,
+                    "col": 1,
+                    "margins": {"top": 0},
+                },
+            ],
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["applied"] == 2
+
+    prs = Presentation(str(path))
+    table = next(shape for shape in prs.slides[1].shapes if shape.has_table).table
+    header_cell = table.cell(0, 0)
+    assert header_cell.margin_left == Inches(0.12)
+    assert header_cell.margin_right == Inches(0.12)
+    assert header_cell.margin_top == Inches(0.06)
+    assert header_cell.margin_bottom == Inches(0.06)
+    body_cell = table.cell(1, 1)
+    assert body_cell.margin_top == 0
+    assert body_cell.text == "100"
+
+    before = path.read_bytes()
+    failed = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_table_cell_margins",
+                    "slide": 1,
+                    "shape": table_shape,
+                    "row": 1,
+                    "col": 0,
+                    "margins": {"left": 0.2},
+                },
+                {
+                    "op": "set_table_cell_margins",
+                    "slide": 1,
+                    "shape": table_shape,
+                    "row": 0,
+                    "col": 99,
+                    "margins": {"left": 0.2},
+                },
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INDEX_OUT_OF_RANGE"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        ({"op": "set_table_cell_margins", "slide": 1, "shape": 0, "row": 0, "col": 0, "margins": {"left": 1}}, "INVALID_INPUT"),
+        ({"op": "set_table_cell_margins", "slide": 99, "shape": table_shape, "row": 0, "col": 0, "margins": {"left": 1}}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_table_cell_margins", "slide": 1, "shape": table_shape, "row": True, "col": 0, "margins": {"left": 1}}, "INVALID_INPUT"),
+        ({"op": "set_table_cell_margins", "slide": 1, "shape": table_shape, "col": 0, "margins": {"left": 1}}, "INVALID_INPUT"),
+        ({"op": "set_table_cell_margins", "slide": 1, "shape": table_shape, "row": 99, "col": 0, "margins": {"left": 1}}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_table_cell_margins", "slide": 1, "shape": table_shape, "row": 0, "col": 99, "margins": {"left": 1}}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_table_cell_margins", "slide": 1, "shape": table_shape, "row": 0, "col": 0}, "INVALID_INPUT"),
+        ({"op": "set_table_cell_margins", "slide": 1, "shape": table_shape, "row": 0, "col": 0, "margins": {}}, "INVALID_INPUT"),
+        ({"op": "set_table_cell_margins", "slide": 1, "shape": table_shape, "row": 0, "col": 0, "margins": []}, "INVALID_INPUT"),
+        ({"op": "set_table_cell_margins", "slide": 1, "shape": table_shape, "row": 0, "col": 0, "margins": {"middle": 1}}, "INVALID_INPUT"),
+        ({"op": "set_table_cell_margins", "slide": 1, "shape": table_shape, "row": 0, "col": 0, "margins": {"left": True}}, "INVALID_INPUT"),
+        ({"op": "set_table_cell_margins", "slide": 1, "shape": table_shape, "row": 0, "col": 0, "margins": {"left": "x"}}, "INVALID_INPUT"),
+        ({"op": "set_table_cell_margins", "slide": 1, "shape": table_shape, "row": 0, "col": 0, "margins": {"left": -0.1}}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_table_cell_margins", "slide": 1, "shape": table_shape, "row": 0, "col": 0, "margins": {"left": 3.1}}, "INDEX_OUT_OF_RANGE"),
     ]
     for op, code in bad_cases:
         bad = await office._ppt_edit({"path": str(path), "operations": [op]})
