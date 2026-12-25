@@ -12,7 +12,7 @@
  * 设计:
  *  - 模块级缓存,每 locale 只读一次盘;读不到/解析不了 ⇒ 空词典、由回退链兜底,
  *    绝不让文案缺失升级成进程崩溃(旧写法是源码常量,永远可用 —— 不得引入新失败模式)。
- *  - 取词链:请求 locale → zh-CN → 键名原样返回。「缺键回退 zh-CN」是硬判据。
+ *  - 取词链:请求 locale → zh-CN → 可读兜底文案(不再把键名发给用户);缺键同时记一条去重日志。
  *  - 插值:`{name}` 占位,与 budgetAlert 键族同一风格;params 未提供的占位原样保留。
  */
 import { readFileSync } from 'node:fs'
@@ -46,6 +46,23 @@ export function normalizeOutboundLocale(raw: string | null | undefined): string 
 }
 
 const messagesCache = new Map<string, MessagesTree>()
+
+/** 与 packages/i18n 的 runtimeFallbackText 同口径:文案缺失时给用户可读占位,不发裸 key */
+const TEXT_UNAVAILABLE_BY_LOCALE: Record<string, string> = {
+  'zh-CN': '文案暂不可用',
+  'zh-TW': '文案暫不可用',
+  en: 'Text unavailable',
+  ja: 'テキストを表示できません',
+  ko: '텍스트를 표시할 수 없습니다',
+}
+const reportedMissingKeys = new Set<string>()
+
+function reportMissingKey(key: string, locale: string): void {
+  const id = `${locale}\u0000${key}`
+  if (reportedMissingKeys.has(id) || reportedMissingKeys.size >= 200) return
+  reportedMissingKeys.add(id)
+  console.warn(`[i18n] 缺键 api/${locale}: ${key} —— 已用可读兜底文案`)
+}
 
 function loadLocaleMessages(locale: string): MessagesTree {
   const cached = messagesCache.get(locale)
@@ -86,7 +103,15 @@ export function t(
   const local = lookup(loadLocaleMessages(locale), key)
   const fallback =
     locale === DEFAULT_LOCALE ? local : lookup(loadLocaleMessages(DEFAULT_LOCALE), key)
-  const template = typeof local === 'string' ? local : typeof fallback === 'string' ? fallback : key
+  const template =
+    typeof local === 'string' ? local : typeof fallback === 'string' ? fallback : undefined
+  if (template === undefined) {
+    reportMissingKey(key, locale)
+    // 兜底文案本地化优先于英文用户看到中文:已知 locale 取内置文案,未知 locale 回落简体中文
+    return (
+      TEXT_UNAVAILABLE_BY_LOCALE[locale] ?? TEXT_UNAVAILABLE_BY_LOCALE['zh-CN'] ?? '文案暂不可用'
+    )
+  }
   if (params === undefined) return template
   return template.replace(/\{(\w+)\}/g, (placeholder, name: string) =>
     Object.prototype.hasOwnProperty.call(params, name) ? String(params[name]) : placeholder,

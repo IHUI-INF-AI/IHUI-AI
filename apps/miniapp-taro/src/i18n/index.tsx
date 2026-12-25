@@ -13,7 +13,7 @@ import {
 } from 'react'
 import Taro from '@tarojs/taro'
 import { MasterTProvider } from '@ihui/rn-app/features/master/master-i18n'
-import { translate, resolveList } from '@ihui/i18n/loader'
+import { translate, resolveList, getValueByPath, createMissingKeyReporter } from '@ihui/i18n/loader'
 import type { Locale, Messages } from '@ihui/i18n/types'
 import { SUPPORTED_LOCALES } from '@ihui/types'
 import { LOCALE_KEY, I18N_PACK_KEY_PREFIX } from '@/constants/storage'
@@ -346,6 +346,7 @@ export function getMessages(locale: Locale): Messages {
 }
 
 const LOCALES: readonly Locale[] = SUPPORTED_LOCALES
+const reportMissingKey = createMissingKeyReporter('miniapp-taro')
 
 // 模块级当前 locale(供非组件代码使用,如 utils/platform 中的 Taro.showToast 提示文案)
 // I18nProvider 挂载时从 storage 同步,setLocale 时同步更新
@@ -385,7 +386,13 @@ export function requestLocaleChange(locale: Locale): boolean {
  * - locale 切换由 I18nProvider 同步到 currentLocale
  */
 export function t(key: string, params?: Record<string, string | number>): string {
-  return translate(getMessages(currentLocale), key, { fallback: zhCNMessages, params })
+  return translate(getMessages(currentLocale), key, {
+    fallback: zhCNMessages,
+    params,
+    locale: currentLocale,
+    readableFallback: true,
+    onMissingKey: reportMissingKey,
+  })
 }
 
 /** 带回退的翻译函数类型(供模块级数据工厂函数注入,避免在数据常量里调用 hook) */
@@ -447,8 +454,14 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 
   const t = useCallback(
     (key: string, params?: Record<string, string | number>) =>
-      translate(messages, key, { fallback: zhCNMessages, params }),
-    [messages],
+      translate(messages, key, {
+        fallback: zhCNMessages,
+        params,
+        locale,
+        readableFallback: true,
+        onMissingKey: reportMissingKey,
+      }),
+    [messages, locale],
   )
 
   const tList = useCallback((key: string) => resolveList(messages, key, zhCNMessages), [messages])
@@ -456,8 +469,14 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   // locale 变化/初始化时同步原生 tabBar 文案
   useEffect(() => {
     for (const item of TAB_BAR_ITEMS) {
+      const hasText =
+        typeof getValueByPath(messages, item.key) === 'string' ||
+        typeof getValueByPath(zhCNMessages, item.key) === 'string'
+      if (!hasText) {
+        reportMissingKey(item.key, locale)
+        continue // 词典缺失时保留静态默认文案
+      }
       const text = t(item.key)
-      if (text === item.key) continue // 词典缺失时保留静态默认文案
       Taro.setTabBarItem({ index: item.index, text }).catch(() => {})
     }
   }, [locale, t])
@@ -492,15 +511,18 @@ export function useI18n() {
  * 用 useCallback 包装避免每次渲染重建,消除 react-hooks/exhaustive-deps 警告
  */
 export function useTt() {
-  const { t } = useI18n()
+  const { locale } = useI18n()
   return useCallback(
     (k: string, fb: string, params?: Record<string, string | number>) => {
-      const v = params ? t(k, params) : t(k)
+      // 保留 fb 语义:缺键用调用方给的更具体回退文案,不抢先显示通用占位;
+      // 但缺键同样记一条去重日志,与 t() 的运行期兜底同一入口。
+      const v = translate(getMessages(locale), k, { fallback: zhCNMessages, params })
       if (v !== k) return v
+      reportMissingKey(k, locale)
       if (!params) return fb
       return fb.replace(/\{(\w+)\}/g, (_, key) => String(params[key] ?? ''))
     },
-    [t],
+    [locale],
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

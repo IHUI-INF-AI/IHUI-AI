@@ -11,7 +11,7 @@
  * `t('cli.errorFileNotFound')` 回显成键名(界面/终端直接显示 `cli.errorFileNotFound`)。
  * 这里把两侧命名空间同时锁住,防止再犯。
  */
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { t, setLocale, type Locale } from '../src/i18n/index.js'
 
 const LOCALES: Locale[] = ['zh-CN', 'en', 'ja', 'ko', 'zh-TW']
@@ -32,5 +32,21 @@ describe('CLI i18n 加载器:端命名空间与共享命名空间同时可达', 
       expect(t('taskStatus.unitLines', { n: 12 })).toContain('12')
     })
   }
+
+  it('缺键返回当前语种可读兜底文案而不是裸键名,并按键去重日志', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      const key = 'cli.__missing_runtime_fallback__'
+      setLocale('en')
+      expect(t(key)).toBe('Text unavailable')
+      expect(t(key, { a: 1 })).toBe('Text unavailable')
+      expect(warn).toHaveBeenCalledTimes(1)
+      expect(warn.mock.calls[0]?.[0]).toContain('cli/en')
+      expect(warn.mock.calls[0]?.[0]).toContain(key)
+    } finally {
+      warn.mockRestore()
+      setLocale('zh-CN')
+    }
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

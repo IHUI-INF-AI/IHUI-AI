@@ -18,7 +18,7 @@ import {
   normalizeCategory,
   normalizeTier,
 } from '@ihui/shared/constants/model-catalog'
-import { translate } from '@ihui/i18n/loader'
+import { translate, createMissingKeyReporter } from '@ihui/i18n/loader'
 import type { Locale, Messages } from '@ihui/i18n/types'
 import extZhCN from '@ihui/i18n/messages/extension/zh-CN.json'
 import extZhTW from '@ihui/i18n/messages/extension/zh-TW.json'
@@ -27,6 +27,8 @@ import extJa from '@ihui/i18n/messages/extension/ja.json'
 import extKo from '@ihui/i18n/messages/extension/ko.json'
 import type { LlmModel } from '@ihui/api-client'
 import type { ModelTier, ModelUsageCategory } from '@ihui/types'
+
+const reportMissingKey = createMissingKeyReporter('extension/model-catalog')
 
 /** 分组后的模型集合 */
 interface ModelCategoryGroup<M> {
@@ -108,11 +110,19 @@ export function splitModelCatalog<M extends LlmModel>(models: M[]): ModelCatalog
 export function categoryLabel(category: ModelUsageCategory, locale: Locale): string {
   return translate(EXT_MESSAGES[locale], CATEGORY_KEYS[category], {
     fallback: EXT_MESSAGES['zh-CN'],
+    locale,
+    readableFallback: true,
+    onMissingKey: reportMissingKey,
   })
 }
 
 /** "历史模型"折叠区标题 */
 export function historyLabel(locale: Locale): string {
-  return translate(EXT_MESSAGES[locale], HISTORY_KEY, { fallback: EXT_MESSAGES['zh-CN'] })
+  return translate(EXT_MESSAGES[locale], HISTORY_KEY, {
+    fallback: EXT_MESSAGES['zh-CN'],
+    locale,
+    readableFallback: true,
+    onMissingKey: reportMissingKey,
+  })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

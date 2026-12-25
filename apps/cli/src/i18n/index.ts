@@ -9,7 +9,12 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isSea, getAsset } from 'node:sea'
 
-import { formatIcu, hasIcuSyntax } from '@ihui/i18n'
+import {
+  formatIcu,
+  hasIcuSyntax,
+  createMissingKeyReporter,
+  runtimeFallbackText,
+} from '@ihui/i18n'
 import type { Locale } from '@ihui/types'
 
 import { readIntlLocale, readSystemLocaleEnv } from '../utils/system-locale.js'
@@ -85,6 +90,7 @@ const baseMessages: Record<Locale, Messages> = {
 }
 
 let activeLocale: Locale = getLocale()
+const reportMissingKey = createMissingKeyReporter('cli')
 function normalizeLocale(raw: string): Locale {
   // 同时接住 POSIX(`zh_TW.UTF-8`)与 BCP-47(`zh-TW`)两族形态:
   // 剥掉编码/变体后缀,下划线换连字符。此前本函数只可能收到 Intl 的 BCP-47,
@@ -152,7 +158,8 @@ export function t(key: string, params?: Record<string, string | number>): string
   )
   const text = getNestedValue(active, key)
   if (text === undefined) {
-    return key
+    reportMissingKey(key, activeLocale)
+    return runtimeFallbackText(active, undefined, activeLocale)
   }
   // ICU 形态一律交给共享端中立解释器(packages/i18n/src/icu.ts),与 web(next-intl)同语义;
   // 缺 params 也要渲染,否则 plural/select 键会在终端里显示成语法残迹。
