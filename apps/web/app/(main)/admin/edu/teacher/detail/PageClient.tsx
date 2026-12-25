@@ -76,7 +76,7 @@ export default function EduTeacherDetailPage() {
           message={t('loadFailed')}
           hint={toFriendlyOr(error, '')}
           onRetry={() => void refetch()}
-          retryLabel="重试"
+          retryLabel={t('retry')}
         />
       </div>
     )

@@ -57,7 +57,7 @@ export default function DemandAuditDetailPage() {
   const [remark, setRemark] = React.useState('')
   const auditMut = useMutation({
     mutationFn: (action: 'pass' | 'reject') => {
-      if (!row?.id) throw new Error('记录 ID 缺失')
+      if (!row?.id) throw new Error(t('missingRecordId'))
       // 后端:PUT /api/admin/examine/:id/pass(无 body)/ PUT /api/admin/examine/:id/reject(body={reason})
       const url =
         action === 'pass'

@@ -115,7 +115,7 @@ export function CertTemplateTable({
       loading={isLoading}
       errorState={
         error ? (
-          <ErrorState dense message="证书模板加载失败" hint={error} onRetry={onRetry} />
+          <ErrorState dense message={t('templateLoadFailed')} hint={error} onRetry={onRetry} />
         ) : undefined
       }
       emptyState={

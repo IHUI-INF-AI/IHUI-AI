@@ -5,6 +5,7 @@
 'use client'
 
 import { Network } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { PermissionItemTable } from '@/components/admin/permission-item-table'
 import { ALL_KEYS, LABELS, PERM } from './helpers'
 import type { Department } from './types'
@@ -17,6 +18,7 @@ interface Props {
 }
 
 export function DepartmentTable({ list, isLoading, onEdit, onDelete }: Props) {
+  const t = useTranslations('common')
   return (
     <PermissionItemTable
       list={list}
@@ -31,7 +33,7 @@ export function DepartmentTable({ list, isLoading, onEdit, onDelete }: Props) {
       emptyState={
         <span className="inline-flex items-center gap-2">
           <Network className="h-4 w-4 opacity-60" />
-          暂无数据
+          {t('noData')}
         </span>
       }
     />
