@@ -10540,7 +10540,9 @@
       "envLabel": "Environment variables (KEY=VALUE per line)",
       "headersLabel": "Headers (KEY=VALUE per line)",
       "saveChanges": "Save changes",
-      "addMcp": "Add MCP"
+      "addMcp": "Add MCP",
+      "kvFormatInvalid": "Expected KEY=VALUE format: {line}",
+      "argsInvalid": "args must be a string array or one argument per line"
     },
     "agentLibraryRemoteMarket": {
       "kindInstructions": "Instructions",
@@ -12709,7 +12711,9 @@
       "importFailed": "Import failed",
       "tooLarge": "The file exceeds 20MB; split it into multiple files and import them separately",
       "parseFailed": "Failed to parse file",
-      "button": "Import history"
+      "button": "Import history",
+      "emptyFile": "File is empty",
+      "invalidJsonLine": "Line {line} is not valid JSON"
     },
     "wechatQrLogin": {
       "title": "Sign in with WeChat QR code",
@@ -13939,6 +13943,51 @@
       "statsCountCalls": "{calls} calls",
       "windowNoCalls": "No calls in window",
       "last5mVal": "{calls} calls · {tokens} Token"
+    },
+    "wechatMomentFormat": {
+      "titlePageLimit": "Reached the page limit; more data may be available",
+      "pageLimitDesc": "Collected {fetched} moments this time; {tail}",
+      "pageLimitTailFull": "Reached the page limit. More data may be available; increase the page count to continue.",
+      "pageLimitTailShort": "Reached the page limit; more data may be available.",
+      "occludedTitle": "WeChat window is covered",
+      "occludedByName": "Covered by \"{window}\". Background scrolling does not work; bring the WeChat window to the front and try again.",
+      "occludedGeneric": "The WeChat window is covered by another window. Background scrolling does not work; bring the WeChat window to the front and try again.",
+      "scrollStalledTitle": "Scrolling did not change the page",
+      "scrollStalledDesc": "The page may already be at the bottom, or this WeChat version does not respond to background scrolling.",
+      "bottomTitle": "Reached the end of Moments; no more data",
+      "bottomDesc": "Collected {fetched} moments this time.",
+      "noContentTitle": "No content recognized",
+      "noContentDesc": "The page was captured, but no text was recognized. It may be an image-only moment.",
+      "errorTitle": "Traversal failed",
+      "errorDesc": "Driver, screenshot, or script execution failed. Bring the WeChat window to the front and retry.",
+      "unsupportedTitle": "Unsupported by the current backend",
+      "unsupportedDesc": "The current backend does not support Moments traversal.",
+      "fetchedTitle": "Collected {fetched} items",
+      "fetchedDesc": "This traversal did not report a stop reason.",
+      "noDataTitle": "No moments collected",
+      "noDataDesc": "No new moments were recognized. Adjust the page count or window position and retry.",
+      "unknownTitle": "Unrecognized stop reason",
+      "unknownDesc": "The backend returned a state the frontend does not recognize yet. Refresh and retry.",
+      "fieldsPrefix": "Field availability: ",
+      "fieldMedia": "Images",
+      "fieldLikes": "Likes",
+      "fieldComments": "Comments",
+      "fieldAuthor": "Author identity",
+      "fieldYes": "Available",
+      "fieldNo": "Unavailable",
+      "fieldsSep": ", ",
+      "fieldsReasonTail": "; {reason}",
+      "mediaSaved": "Media saved: {count}",
+      "localCacheOnly": "Local cache only",
+      "cacheHits": "Cache hits: {count}",
+      "cacheMisses": "Cache misses: {count}",
+      "downloadFailed": "URL download failures: {count}",
+      "imageCount": "{count} images",
+      "likesCount": "{count} likes",
+      "commentsCount": "{count} comments",
+      "anonymous": "Anonymous",
+      "replyLine": "{from} replied to {target}: {content}",
+      "commentLine": "{from}: {content}"
     }
   },
   "connectors": {

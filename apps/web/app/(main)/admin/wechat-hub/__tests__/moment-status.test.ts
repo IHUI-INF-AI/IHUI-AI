@@ -12,11 +12,31 @@ import type {
   WechatMomentView,
 } from '@ihui/types'
 import {
-  describeMomentFetchStatus,
-  formatMomentExtra,
-  formatMomentFields,
-  formatMomentMediaStats,
+  describeMomentFetchStatus as rawDescribeMomentFetchStatus,
+  formatMomentExtra as rawFormatMomentExtra,
+  formatMomentFields as rawFormatMomentFields,
+  formatMomentMediaStats as rawFormatMomentMediaStats,
 } from '../moment-status'
+import fs from 'node:fs'
+import path from 'node:path'
+
+const __msgs = JSON.parse(
+  fs.readFileSync(
+    path.resolve(process.cwd(), '../../packages/i18n/messages/web/zh-CN.json'),
+    'utf8',
+  ),
+).admin.wechatMomentFormat as Record<string, string>
+const __t = (key: string, values: Record<string, string | number> = {}): string =>
+  (__msgs[key] ?? key).replace(/\{(\w+)\}/g, (_, k: string) => String(values[k] ?? ''))
+
+const describeMomentFetchStatus = (input: Parameters<typeof rawDescribeMomentFetchStatus>[0]) =>
+  rawDescribeMomentFetchStatus(input, __t)
+const formatMomentExtra = (moment: Parameters<typeof rawFormatMomentExtra>[0]) =>
+  rawFormatMomentExtra(moment, __t)
+const formatMomentFields = (fields: Parameters<typeof rawFormatMomentFields>[0]) =>
+  rawFormatMomentFields(fields, __t)
+const formatMomentMediaStats = (input: Parameters<typeof rawFormatMomentMediaStats>[0]) =>
+  rawFormatMomentMediaStats(input, __t)
 
 /** 运行时封闭集（联合类型在编译期，遍历须有一份值列表）。 */
 const ALL_REASONS: WechatMomentStopReason[] = [
