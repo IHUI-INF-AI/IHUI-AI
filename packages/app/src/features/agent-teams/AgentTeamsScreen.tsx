@@ -34,6 +34,7 @@ import { ErrorToast } from '../../components/ErrorToast'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { Button, cardSurface, Input, OptionChip, Tappable } from '@ihui/ui-native'
+import { formatUnreadBadgeText } from '@ihui/shared/ui/unread-badge-spec'
 type AgentTeamsDirection = 'out' | 'in' | 'system'
 
 export interface AgentTeamsTeamRow {
@@ -297,7 +298,7 @@ export function AgentTeamsScreen({
                 >
                   {readingAll
                     ? t('agentTeamBoard.markingAll')
-                    : `${t('agentTeamBoard.markAllRead')} (${unreadOwnCount})`}
+                    : `${t('agentTeamBoard.markAllRead')} (${formatUnreadBadgeText(unreadOwnCount)})`}
                 </Button>
               ) : null}
               <Button variant="outline" size="sm" onPress={onRefreshInbox} style={styles.ghostBtn}>
