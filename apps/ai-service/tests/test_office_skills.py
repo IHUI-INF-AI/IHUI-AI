@@ -11866,6 +11866,964 @@ async def test_path_outside_workspace_and_bad_extension_denied(office_dir: Path)
 
 
 @pytest.mark.asyncio
+async def test_word_comment_reply_resolve_thread(office_dir: Path):
+    import zipfile
+
+    from docx import Document
+
+    path = office_dir / "comment-thread.docx"
+    created = await office._word_create(
+        {
+            "path": str(path),
+            "title": "批注线程",
+            "blocks": [
+                {"type": "paragraph", "text": "第一段正文"},
+                {"type": "paragraph", "text": "第二段需要确认预算"},
+            ],
+        }
+    )
+    assert created["ok"] is True, created
+    added = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "add_comment", "index": 2, "text": "请核对预算", "author": "张经理", "initials": "张"}
+            ],
+        }
+    )
+    assert added["ok"] is True, added
+    replied = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "reply_comment", "comment": 0, "text": "已按最新口径核对", "author": "李财务", "initials": "李"},
+                {"op": "reply_comment", "comment": 0, "text": "附上凭证编号 A-102"},
+            ],
+        }
+    )
+    assert replied["ok"] is True, replied
+    assert replied["comments_replied"] == 2
+    assert replied["comments_resolved"] == 0
+    assert replied["comment_count"] == 3
+    with zipfile.ZipFile(path) as archive:
+        assert "word/commentsExtended.xml" in archive.namelist()
+        ext_xml = archive.read("word/commentsExtended.xml").decode("utf-8")
+        assert "paraIdParent" in ext_xml
+    read = await office._word_read({"path": str(path)})
+    comments = read["comments"]
+    assert len(comments) == 3
+    root_comment = comments[0]
+    assert root_comment["id"] == 0
+    assert root_comment["parent_id"] is None
+    assert root_comment["thread_id"] == 0
+    assert root_comment["resolved"] is False
+    assert root_comment["anchor_text"] == "第二段需要确认预算"
+    replies = comments[1:]
+    assert [item["text"] for item in replies] == ["已按最新口径核对", "附上凭证编号 A-102"]
+    assert [item["author"] for item in replies] == ["李财务", "AI助手"]
+    assert all(item["parent_id"] == 0 for item in replies)
+    assert all(item["thread_id"] == 0 for item in replies)
+    assert all(item["resolved"] is False for item in replies)
+    assert all(item["anchor_text"] == "" for item in replies)
+
+    resolved = await office._word_edit(
+        {"path": str(path), "operations": [{"op": "resolve_comment", "comment": 0}]}
+    )
+    assert resolved["ok"] is True, resolved
+    assert resolved["comments_resolved"] == 1
+    read_resolved = await office._word_read({"path": str(path)})
+    assert all(item["resolved"] is True for item in read_resolved["comments"])
+    reopened = await office._word_edit(
+        {"path": str(path), "operations": [{"op": "resolve_comment", "comment": 1, "resolved": False}]}
+    )
+    assert reopened["ok"] is True, reopened
+    read_reopened = await office._word_read({"path": str(path)})
+    assert all(item["resolved"] is False for item in read_reopened["comments"])
+
+    deleted_reply = await office._word_edit(
+        {"path": str(path), "operations": [{"op": "delete_comment", "comment": 1}]}
+    )
+    assert deleted_reply["ok"] is True, deleted_reply
+    assert deleted_reply["comments_deleted"] == 1
+    assert deleted_reply["comment_count"] == 2
+    deleted_root = await office._word_edit(
+        {"path": str(path), "operations": [{"op": "delete_comment", "comment": 0}]}
+    )
+    assert deleted_root["ok"] is True, deleted_root
+    assert deleted_root["comments_deleted"] == 2
+    assert deleted_root["comment_count"] == 0
+    final_read = await office._word_read({"path": str(path)})
+    assert final_read["comments"] == []
+    raw_doc = Document(str(path))
+    assert "w:commentRangeStart" not in raw_doc.element.body.xml
+    del raw_doc
+
+    before = path.read_bytes()
+    bad_cases = [
+        ({"op": "reply_comment", "comment": 0, "text": "不存在"}, "COMMENT_NOT_FOUND"),
+        ({"op": "reply_comment", "comment": "x", "text": "类型错"}, "INVALID_INPUT"),
+        ({"op": "reply_comment", "comment": True, "text": "类型错"}, "INVALID_INPUT"),
+        ({"op": "reply_comment", "comment": 0, "text": ""}, "INVALID_INPUT"),
+        ({"op": "reply_comment", "comment": 0, "text": "长" * 2001}, "INVALID_INPUT"),
+        ({"op": "reply_comment", "comment": 0, "text": "回复", "author": "长" * 51}, "INVALID_INPUT"),
+        ({"op": "reply_comment", "comment": 0, "text": "回复", "initials": "长" * 11}, "INVALID_INPUT"),
+        ({"op": "resolve_comment", "comment": 0}, "COMMENT_NOT_FOUND"),
+        ({"op": "resolve_comment", "comment": "x"}, "INVALID_INPUT"),
+        ({"op": "resolve_comment", "comment": False}, "INVALID_INPUT"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._word_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
+async def test_word_watermark_set_modify_clear(office_dir: Path):
+    import zipfile
+
+    path = office_dir / "watermark.docx"
+    created = await office._word_create(
+        {
+            "path": str(path),
+            "title": "水印测试",
+            "blocks": [
+                {"type": "paragraph", "text": "第一段"},
+                {"type": "paragraph", "text": "第二段"},
+            ],
+        }
+    )
+    assert created["ok"] is True, created
+    initial = await office._word_read({"path": str(path)})
+    assert initial["watermarks"] == []
+
+    set_result = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_watermark", "text": "内部机密", "color": "#d9d9d9", "opacity": 35, "rotation": -30, "font_size": 60}
+            ],
+        }
+    )
+    assert set_result["ok"] is True, set_result
+    assert set_result["watermarks_set"] == 1
+    assert set_result["watermark_count"] == 1
+    read_one = await office._word_read({"path": str(path)})
+    assert read_one["watermarks"] == [
+        {"text": "内部机密", "color": "D9D9D9", "opacity": 35, "rotation": -30, "font_size": 60}
+    ]
+    with zipfile.ZipFile(path) as archive:
+        header_names = [name for name in archive.namelist() if name.startswith("word/header")]
+        assert header_names
+        header_xml = archive.read(header_names[0]).decode("utf-8")
+        assert "v:textpath" in header_xml
+        assert 'string="内部机密"' in header_xml
+        assert "rotation:330" in header_xml
+        assert 'opacity="0.35"' in header_xml
+
+    replaced = await office._word_edit(
+        {"path": str(path), "operations": [{"op": "set_watermark", "text": "草稿"}]}
+    )
+    assert replaced["ok"] is True, replaced
+    assert replaced["watermark_count"] == 1
+    read_replaced = await office._word_read({"path": str(path)})
+    assert read_replaced["watermarks"] == [
+        {"text": "草稿", "color": "C0C0C0", "opacity": 50, "rotation": -45, "font_size": 72}
+    ]
+
+    cleared = await office._word_edit(
+        {"path": str(path), "operations": [{"op": "set_watermark", "text": ""}]}
+    )
+    assert cleared["ok"] is True, cleared
+    assert cleared["watermarks_set"] == 1
+    assert cleared["watermark_count"] == 0
+    read_clear = await office._word_read({"path": str(path)})
+    assert read_clear["watermarks"] == []
+
+    before = path.read_bytes()
+    bad_cases = [
+        ({"op": "set_watermark", "text": "长" * 81}, "INVALID_INPUT"),
+        ({"op": "set_watermark", "text": "机密", "color": "red"}, "INVALID_INPUT"),
+        ({"op": "set_watermark", "text": "机密", "color": "#12345"}, "INVALID_INPUT"),
+        ({"op": "set_watermark", "text": "机密", "opacity": -1}, "INVALID_INPUT"),
+        ({"op": "set_watermark", "text": "机密", "opacity": 101}, "INVALID_INPUT"),
+        ({"op": "set_watermark", "text": "机密", "opacity": "50"}, "INVALID_INPUT"),
+        ({"op": "set_watermark", "text": "机密", "opacity": True}, "INVALID_INPUT"),
+        ({"op": "set_watermark", "text": "机密", "rotation": -181}, "INVALID_INPUT"),
+        ({"op": "set_watermark", "text": "机密", "rotation": 181}, "INVALID_INPUT"),
+        ({"op": "set_watermark", "text": "机密", "rotation": False}, "INVALID_INPUT"),
+        ({"op": "set_watermark", "text": "机密", "font_size": 5}, "INVALID_INPUT"),
+        ({"op": "set_watermark", "text": "机密", "font_size": 301}, "INVALID_INPUT"),
+        ({"op": "set_watermark", "text": "机密", "font_size": "72"}, "INVALID_INPUT"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._word_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
+async def test_word_track_changes_replace_accept_reject(office_dir: Path):
+    import zipfile
+
+    path = office_dir / "tracked.docx"
+    created = await office._word_create(
+        {
+            "path": str(path),
+            "title": "合同",
+            "blocks": [{"type": "paragraph", "text": "合同金额为一百元，付款周期三十天。"}],
+        }
+    )
+    assert created["ok"] is True, created
+    initial = await office._word_read({"path": str(path)})
+    assert initial["revision_count"] == 0
+    assert initial["revisions"] == []
+    assert initial["track_changes"] is False
+
+    tracked = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "track_replace",
+                    "find": "一百元",
+                    "replace": "二百元",
+                    "author": "审阅人",
+                }
+            ],
+        }
+    )
+    assert tracked["ok"] is True, tracked
+    assert tracked["tracked_replacements"] == 1
+    assert tracked["revision_count"] == 2
+    read_one = await office._word_read({"path": str(path)})
+    revisions = read_one["revisions"]
+    assert len(revisions) == 2
+    assert revisions[0]["type"] == "delete"
+    assert revisions[0]["text"] == "一百元"
+    assert revisions[0]["author"] == "审阅人"
+    assert revisions[0]["paragraph"] == 1
+    assert revisions[0]["date"].endswith("Z")
+    assert revisions[1]["type"] == "insert"
+    assert revisions[1]["text"] == "二百元"
+    assert revisions[1]["author"] == "审阅人"
+    assert revisions[1]["paragraph"] == 1
+    assert revisions[0]["id"] != revisions[1]["id"]
+
+    accepted = await office._word_edit(
+        {"path": str(path), "operations": [{"op": "accept_changes"}]}
+    )
+    assert accepted["ok"] is True, accepted
+    assert accepted["revisions_accepted"] == 2
+    assert accepted["revision_count"] == 0
+    read_accepted = await office._word_read({"path": str(path)})
+    assert read_accepted["revisions"] == []
+    assert "合同金额为二百元，付款周期三十天。" in read_accepted["text"]
+    assert "一百元" not in read_accepted["text"]
+
+    redo = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "track_replace", "find": "二百元", "replace": "三百元", "author": "复核人"}
+            ],
+        }
+    )
+    assert redo["ok"] is True, redo
+    rejected = await office._word_edit(
+        {"path": str(path), "operations": [{"op": "reject_changes"}]}
+    )
+    assert rejected["ok"] is True, rejected
+    assert rejected["revisions_rejected"] == 2
+    assert rejected["revision_count"] == 0
+    read_rejected = await office._word_read({"path": str(path)})
+    assert read_rejected["revisions"] == []
+    assert "合同金额为二百元，付款周期三十天。" in read_rejected["text"]
+    assert "三百元" not in read_rejected["text"]
+
+    enabled = await office._word_edit(
+        {"path": str(path), "operations": [{"op": "set_track_changes", "enabled": True}]}
+    )
+    assert enabled["ok"] is True, enabled
+    assert enabled["track_changes"] is True
+    assert enabled["track_changes_updated"] == 1
+    assert (await office._word_read({"path": str(path)}))["track_changes"] is True
+    with zipfile.ZipFile(path) as archive:
+        settings_xml = archive.read("word/settings.xml").decode("utf-8")
+        assert "trackChanges" in settings_xml
+    disabled = await office._word_edit(
+        {"path": str(path), "operations": [{"op": "set_track_changes", "enabled": False}]}
+    )
+    assert disabled["ok"] is True, disabled
+    assert disabled["track_changes"] is False
+    assert (await office._word_read({"path": str(path)}))["track_changes"] is False
+
+    before = path.read_bytes()
+    bad_cases = [
+        ({"op": "set_track_changes"}, "INVALID_INPUT"),
+        ({"op": "set_track_changes", "enabled": "yes"}, "INVALID_INPUT"),
+        ({"op": "set_track_changes", "enabled": 1}, "INVALID_INPUT"),
+        ({"op": "track_replace", "find": "", "replace": "x"}, "INVALID_INPUT"),
+        ({"op": "track_replace", "find": "不存在", "replace": "x"}, "INVALID_INPUT"),
+        ({"op": "track_replace", "find": "合同", "replace": "x", "scope": "headers"}, "INVALID_INPUT"),
+        ({"op": "track_replace", "find": "合同", "replace": "x", "author": "长" * 51}, "INVALID_INPUT"),
+        ({"op": "compare_document"}, "INVALID_INPUT"),
+        ({"op": "compare_document", "compare_path": str(office_dir / "missing.docx")}, "FILE_NOT_FOUND"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._word_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
+async def test_word_compare_document_marks_revisions(office_dir: Path):
+    baseline = office_dir / "compare-baseline.docx"
+    revised = office_dir / "compare-revised.docx"
+    created_base = await office._word_create(
+        {
+            "path": str(baseline),
+            "title": "",
+            "blocks": [
+                {"type": "paragraph", "text": "第一段"},
+                {"type": "paragraph", "text": "第二段旧内容"},
+                {"type": "paragraph", "text": "第三段"},
+            ],
+        }
+    )
+    assert created_base["ok"] is True, created_base
+    created_revised = await office._word_create(
+        {
+            "path": str(revised),
+            "title": "",
+            "blocks": [
+                {"type": "paragraph", "text": "第一段"},
+                {"type": "paragraph", "text": "第二段新内容"},
+                {"type": "paragraph", "text": "第四段"},
+            ],
+        }
+    )
+    assert created_revised["ok"] is True, created_revised
+    compared = await office._word_edit(
+        {
+            "path": str(revised),
+            "operations": [
+                {"op": "compare_document", "compare_path": str(baseline), "author": "比对员"}
+            ],
+        }
+    )
+    assert compared["ok"] is True, compared
+    assert compared["compare_inserted"] == 2
+    assert compared["compare_deleted"] == 2
+    assert compared["compare_unchanged"] == 1
+    assert compared["revision_count"] == 4
+    read_compared = await office._word_read({"path": str(revised)})
+    revisions = read_compared["revisions"]
+    deletes = [item for item in revisions if item["type"] == "delete"]
+    inserts = [item for item in revisions if item["type"] == "insert"]
+    assert [item["text"] for item in deletes] == ["第二段旧内容", "第三段"]
+    assert [item["text"] for item in inserts] == ["第二段新内容", "第四段"]
+    assert all(item["author"] == "比对员" for item in revisions)
+
+    accepted = await office._word_edit(
+        {"path": str(revised), "operations": [{"op": "accept_changes"}]}
+    )
+    assert accepted["ok"] is True, accepted
+    assert accepted["revision_count"] == 0
+    read_accepted = await office._word_read({"path": str(revised)})
+    accepted_texts = [item["text"] for item in read_accepted["paragraphs"]]
+    assert accepted_texts == ["第一段", "第二段新内容", "第四段"]
+
+    # 再比较一次，验证拒绝全部修订后回到原稿内容
+    compared_again = await office._word_edit(
+        {
+            "path": str(revised),
+            "operations": [
+                {"op": "compare_document", "compare_path": str(baseline), "author": "比对员"}
+            ],
+        }
+    )
+    assert compared_again["ok"] is True, compared_again
+    assert compared_again["compare_inserted"] == 2
+    assert compared_again["compare_deleted"] == 2
+    rejected = await office._word_edit(
+        {"path": str(revised), "operations": [{"op": "reject_changes"}]}
+    )
+    assert rejected["ok"] is True, rejected
+    assert rejected["revision_count"] == 0
+    read_rejected = await office._word_read({"path": str(revised)})
+    rejected_texts = [item["text"] for item in read_rejected["paragraphs"]]
+    assert rejected_texts == ["第一段", "第二段旧内容", "第三段"]
+
+
+@pytest.mark.asyncio
+async def test_word_footnotes_endnotes_add_read_update_delete(office_dir: Path):
+    import zipfile
+
+    from docx import Document
+
+    path = office_dir / "notes.docx"
+    created = await office._word_create(
+        {
+            "path": str(path),
+            "title": "注释测试",
+            "blocks": [
+                {"type": "paragraph", "text": "正文第一段"},
+                {"type": "paragraph", "text": "正文第二段"},
+            ],
+        }
+    )
+    assert created["ok"] is True, created
+    initial = await office._word_read({"path": str(path)})
+    assert initial["footnotes"] == []
+    assert initial["endnotes"] == []
+    assert initial["footnote_count"] == 0
+    assert initial["endnote_count"] == 0
+
+    added = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "add_footnote", "index": 2, "text": "脚注内容"},
+                {"op": "add_endnote", "index": 1, "text": "尾注说明"},
+            ],
+        }
+    )
+    assert added["ok"] is True, added
+    assert added["footnotes_added"] == 1
+    assert added["endnotes_added"] == 1
+    assert added["footnote_count"] == 1
+    assert added["endnote_count"] == 1
+    read = await office._word_read({"path": str(path)})
+    assert read["footnotes"] == [
+        {"id": 1, "type": "footnote", "text": "脚注内容", "paragraph": 2, "anchor_text": "正文第二段"}
+    ]
+    assert read["endnotes"] == [
+        {"id": 1, "type": "endnote", "text": "尾注说明", "paragraph": 1, "anchor_text": "正文第一段"}
+    ]
+    with zipfile.ZipFile(path) as archive:
+        names = archive.namelist()
+        assert "word/footnotes.xml" in names
+        assert "word/endnotes.xml" in names
+        document_xml = archive.read("word/document.xml").decode("utf-8")
+        assert "w:footnoteReference" in document_xml
+        assert "w:endnoteReference" in document_xml
+        styles_xml = archive.read("word/styles.xml").decode("utf-8")
+        assert "FootnoteText" in styles_xml
+        assert "FootnoteReference" in styles_xml
+        assert "EndnoteText" in styles_xml
+        assert "EndnoteReference" in styles_xml
+        settings_xml = archive.read("word/settings.xml").decode("utf-8")
+        assert "footnotePr" in settings_xml
+        assert "endnotePr" in settings_xml
+    # 重新用 python-docx 打开应保持完整
+    reopened = Document(str(path))
+    assert len(reopened.paragraphs) >= 3
+    del reopened
+
+    updated = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "update_footnote", "id": 1, "text": "更新后的脚注"},
+                {"op": "update_endnote", "id": 1, "text": "更新后的尾注"},
+            ],
+        }
+    )
+    assert updated["ok"] is True, updated
+    assert updated["footnotes_updated"] == 1
+    assert updated["endnotes_updated"] == 1
+    read_updated = await office._word_read({"path": str(path)})
+    assert read_updated["footnotes"][0]["text"] == "更新后的脚注"
+    assert read_updated["endnotes"][0]["text"] == "更新后的尾注"
+
+    deleted = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "delete_footnote", "id": 1},
+                {"op": "delete_endnote", "id": 1},
+            ],
+        }
+    )
+    assert deleted["ok"] is True, deleted
+    assert deleted["footnotes_deleted"] == 1
+    assert deleted["endnotes_deleted"] == 1
+    assert deleted["footnote_count"] == 0
+    assert deleted["endnote_count"] == 0
+    read_deleted = await office._word_read({"path": str(path)})
+    assert read_deleted["footnotes"] == []
+    assert read_deleted["endnotes"] == []
+    raw_doc = Document(str(path))
+    assert "w:footnoteReference" not in raw_doc.element.body.xml
+    assert "w:endnoteReference" not in raw_doc.element.body.xml
+    del raw_doc
+
+    before = path.read_bytes()
+    bad_cases = [
+        ({"op": "add_footnote"}, "INVALID_INPUT"),
+        ({"op": "add_footnote", "index": 0}, "INVALID_INPUT"),
+        ({"op": "add_footnote", "index": 9, "text": "越界"}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "add_footnote", "index": 1, "text": ""}, "INVALID_INPUT"),
+        ({"op": "add_footnote", "index": 1, "text": "长" * 2001}, "INVALID_INPUT"),
+        ({"op": "add_footnote", "index": True, "text": "类型"}, "INVALID_INPUT"),
+        ({"op": "add_footnote", "index": 1.5, "text": "类型"}, "INVALID_INPUT"),
+        ({"op": "add_endnote", "index": 9, "text": "越界"}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "update_footnote", "id": 99, "text": "不存在"}, "NOTE_NOT_FOUND"),
+        ({"op": "update_footnote", "id": "x", "text": "类型"}, "INVALID_INPUT"),
+        ({"op": "update_footnote", "id": True, "text": "类型"}, "INVALID_INPUT"),
+        ({"op": "update_footnote", "id": 1, "text": "  "}, "INVALID_INPUT"),
+        ({"op": "delete_footnote", "id": 99}, "NOTE_NOT_FOUND"),
+        ({"op": "delete_footnote"}, "INVALID_INPUT"),
+        ({"op": "delete_endnote", "id": 1.5}, "INVALID_INPUT"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._word_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
+async def test_excel_chart_secondary_axis(office_dir: Path):
+    import zipfile
+
+    path = office_dir / "secondary-axis.xlsx"
+    created = await office._excel_write(
+        {
+            "path": str(path),
+            "rows": [
+                ["月份", "销售额", "成本"],
+                ["1月", 120, 80],
+                ["2月", 150, 90],
+                ["3月", 180, 100],
+            ],
+        }
+    )
+    assert created["ok"] is True, created
+    added = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "add_chart",
+                    "sheet": "Sheet1",
+                    "range": "A1:C4",
+                    "chart_type": "column",
+                    "title": "双轴对比",
+                    "anchor": "F2",
+                },
+                {
+                    "op": "add_chart",
+                    "sheet": "Sheet1",
+                    "data_range": "B1:B4",
+                    "chart_type": "pie",
+                    "anchor": "F20",
+                },
+                {
+                    "op": "add_chart",
+                    "sheet": "Sheet1",
+                    "data_range": "B1:B4",
+                    "chart_type": "line",
+                    "anchor": "F36",
+                },
+            ],
+        }
+    )
+    assert added["ok"] is True, added
+    initial = await office._excel_read({"path": str(path), "sheet": "Sheet1"})
+    initial_chart = initial["sheets"][0]["charts"][0]
+    assert len(initial_chart["series"]) == 2
+    assert all(item["secondary_axis"] is False for item in initial_chart["series"])
+    assert initial_chart["secondary_axis"]["enabled"] is False
+    assert initial_chart["secondary_axis"]["series"] == []
+
+    moved = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_chart_secondary_axis", "sheet": "Sheet1", "index": 0, "series": [1]}
+            ],
+        }
+    )
+    assert moved["ok"] is True, moved
+    assert moved["chart_secondary_axis_updated"] == 1
+    read_moved = await office._excel_read({"path": str(path), "sheet": "Sheet1"})
+    moved_chart = read_moved["sheets"][0]["charts"][0]
+    assert len(moved_chart["series"]) == 2
+    assert [item["secondary_axis"] for item in moved_chart["series"]] == [False, True]
+    assert "B1" in moved_chart["series"][0]["name_ref"]
+    assert "C1" in moved_chart["series"][1]["name_ref"]
+    assert moved_chart["secondary_axis"]["enabled"] is True
+    assert moved_chart["secondary_axis"]["series"] == [1]
+    assert moved_chart["secondary_axis"]["title"] == ""
+    with zipfile.ZipFile(path) as archive:
+        chart_name = next(
+            name for name in archive.namelist() if name.startswith("xl/charts/chart") and name.endswith(".xml")
+        )
+        # 找到第一个图表的 XML（F2 锚点对应第一张图表）
+        chart_xml = archive.read("xl/charts/chart1.xml").decode("utf-8")
+        assert chart_xml.count("<valAx") >= 2
+        assert chart_xml.count("<catAx") >= 2
+        assert 'axPos val="r"' in chart_xml
+        assert '<delete val="1"/>' in chart_xml
+
+    # 更换次坐标轴系列：把销售额换到次坐标轴，成本回到主坐标轴
+    switched = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_chart_secondary_axis", "sheet": "Sheet1", "index": 0, "series": [0]}
+            ],
+        }
+    )
+    assert switched["ok"] is True, switched
+    read_switched = await office._excel_read({"path": str(path), "sheet": "Sheet1"})
+    switched_chart = read_switched["sheets"][0]["charts"][0]
+    assert len(switched_chart["series"]) == 2
+    by_ref = {item["name_ref"]: item for item in switched_chart["series"]}
+    sales_series = next(item for item in switched_chart["series"] if "B1" in item["name_ref"])
+    cost_series = next(item for item in switched_chart["series"] if "C1" in item["name_ref"])
+    assert sales_series["secondary_axis"] is True
+    assert cost_series["secondary_axis"] is False
+    assert switched_chart["secondary_axis"]["series"] == [1]
+
+    cleared = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_chart_secondary_axis", "sheet": "Sheet1", "index": 0, "series": []}
+            ],
+        }
+    )
+    assert cleared["ok"] is True, cleared
+    read_cleared = await office._excel_read({"path": str(path), "sheet": "Sheet1"})
+    cleared_chart = read_cleared["sheets"][0]["charts"][0]
+    assert len(cleared_chart["series"]) == 2
+    assert all(item["secondary_axis"] is False for item in cleared_chart["series"])
+    assert cleared_chart["secondary_axis"]["enabled"] is False
+    with zipfile.ZipFile(path) as archive:
+        chart_xml = archive.read("xl/charts/chart1.xml").decode("utf-8")
+        assert chart_xml.count("<valAx") == 1
+        assert chart_xml.count("<catAx") == 1
+
+    before = path.read_bytes()
+    bad_cases = [
+        ({"op": "set_chart_secondary_axis", "sheet": "Sheet1", "index": 1, "series": [0]}, "INVALID_INPUT"),
+        ({"op": "set_chart_secondary_axis", "sheet": "Sheet1", "index": 0, "series": [0, 1]}, "INVALID_INPUT"),
+        ({"op": "set_chart_secondary_axis", "sheet": "Sheet1", "index": 0, "series": [0, 0]}, "INVALID_INPUT"),
+        ({"op": "set_chart_secondary_axis", "sheet": "Sheet1", "index": 0, "series": [2]}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_chart_secondary_axis", "sheet": "Sheet1", "index": 0, "series": [-1]}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_chart_secondary_axis", "sheet": "Sheet1", "index": 0, "series": "1"}, "INVALID_INPUT"),
+        ({"op": "set_chart_secondary_axis", "sheet": "Sheet1", "index": 0, "series": [True]}, "INVALID_INPUT"),
+        ({"op": "set_chart_secondary_axis", "sheet": "Sheet1", "index": 0, "series": [1.5]}, "INVALID_INPUT"),
+        ({"op": "set_chart_secondary_axis", "sheet": "Sheet1", "index": 2, "series": [0]}, "INVALID_INPUT"),
+        ({"op": "set_chart_secondary_axis", "sheet": "Sheet1", "index": 9, "series": [0]}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_chart_secondary_axis", "sheet": "Sheet1", "index": 0, "series": [1], "extra": 1}, "INVALID_INPUT"),
+        ({"op": "set_chart_secondary_axis", "sheet": "不存在", "index": 0, "series": [1]}, "SHEET_NOT_FOUND"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._excel_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
+async def test_excel_pivot_table_create_and_read(office_dir: Path):
+    import zipfile
+
+    path = office_dir / "pivot.xlsx"
+    created = await office._excel_write(
+        {
+            "path": str(path),
+            "rows": [
+                ["部门", "月份", "金额"],
+                ["销售", "1月", 100],
+                ["销售", "2月", 150],
+                ["技术", "1月", 200],
+                ["技术", "2月", 120],
+            ],
+        }
+    )
+    assert created["ok"] is True, created
+    created_pivot = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "create_pivot_table",
+                    "sheet": "Sheet1",
+                    "source_range": "A1:C5",
+                    "row_fields": ["部门"],
+                    "column_fields": ["月份"],
+                    "value_fields": [{"column": "金额", "aggregate": "sum"}],
+                    "destination": "F2",
+                }
+            ],
+        }
+    )
+    assert created_pivot["ok"] is True, created_pivot
+    assert created_pivot["pivot_tables_created"] == 1
+    with zipfile.ZipFile(path) as archive:
+        names = archive.namelist()
+        assert "xl/pivotTables/pivotTable1.xml" in names
+        assert "xl/pivotCache/pivotCacheDefinition1.xml" in names
+        assert "xl/pivotCache/pivotCacheRecords1.xml" in names
+        pivot_xml = archive.read("xl/pivotTables/pivotTable1.xml").decode("utf-8")
+        assert "name=\"数据透视表1\"" in pivot_xml
+        assert 'ref="F2:I5"' in pivot_xml
+        assert 'axis="axisRow"' in pivot_xml
+        assert 'axis="axisCol"' in pivot_xml
+        assert "求和项:金额" in pivot_xml
+
+    read_one = await office._excel_read({"path": str(path), "sheet": "Sheet1"})
+    sheet_one = read_one["sheets"][0]
+    assert len(sheet_one["pivot_tables"]) == 1
+    pivot_info = sheet_one["pivot_tables"][0]
+    assert pivot_info["name"] == "数据透视表1"
+    assert pivot_info["location"] == "F2:I5"
+    assert pivot_info["source_sheet"] == "Sheet1"
+    assert pivot_info["source_range"] == "A1:C5"
+    assert pivot_info["row_fields"] == ["部门"]
+    assert pivot_info["column_fields"] == ["月份"]
+    assert pivot_info["value_fields"] == [
+        {"field": "金额", "column": "求和项:金额", "aggregate": "sum"}
+    ]
+    values = sheet_one["values"]
+    assert values[0][5:9] == ["部门\\月份", "1月", "2月", "总计"]
+    assert values[1][5:9] == ["销售", 100, 150, 250]
+    assert values[2][5:9] == ["技术", 200, 120, 320]
+    assert values[3][5:9] == ["总计", 300, 270, 570]
+
+    second_pivot = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "create_pivot_table",
+                    "sheet": "Sheet1",
+                    "source_range": "A1:C5",
+                    "row_fields": ["部门"],
+                    "value_fields": [{"column": "金额", "aggregate": "average", "name": "平均金额"}],
+                    "destination": "F10",
+                    "name": "部门平均",
+                }
+            ],
+        }
+    )
+    assert second_pivot["ok"] is True, second_pivot
+    assert second_pivot["pivot_tables_created"] == 1
+    read_two = await office._excel_read({"path": str(path), "sheet": "Sheet1"})
+    sheet_two = read_two["sheets"][0]
+    assert [item["name"] for item in sheet_two["pivot_tables"]] == ["数据透视表1", "部门平均"]
+    assert sheet_two["pivot_tables"][1]["row_fields"] == ["部门"]
+    assert sheet_two["pivot_tables"][1]["column_fields"] == []
+    assert sheet_two["pivot_tables"][1]["value_fields"] == [
+        {"field": "金额", "column": "平均金额", "aggregate": "average"}
+    ]
+    second_values = sheet_two["values"]
+    assert second_values[8][5:7] == ["部门", "平均金额"]
+    assert second_values[9][5:7] == ["销售", 125]
+    assert second_values[10][5:7] == ["技术", 160]
+    assert second_values[11][5:7] == ["总计", 142.5]
+
+    # 其它编辑操作后透视表仍然保留
+    edited = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_cell", "sheet": "Sheet1", "cell": "C6", "value": "备注"}
+            ],
+        }
+    )
+    assert edited["ok"] is True, edited
+    after_edit = await office._excel_read({"path": str(path), "sheet": "Sheet1"})
+    assert [item["name"] for item in after_edit["sheets"][0]["pivot_tables"]] == [
+        "数据透视表1",
+        "部门平均",
+    ]
+
+    before = path.read_bytes()
+    bad_cases = [
+        (
+            {
+                "op": "create_pivot_table",
+                "sheet": "Sheet1",
+                "row_fields": ["部门", "月份"],
+                "value_fields": [{"column": "金额"}],
+                "destination": "L2",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "create_pivot_table",
+                "sheet": "Sheet1",
+                "row_fields": ["不存在"],
+                "value_fields": [{"column": "金额"}],
+                "destination": "L2",
+            },
+            "COLUMN_NOT_FOUND",
+        ),
+        (
+            {
+                "op": "create_pivot_table",
+                "sheet": "Sheet1",
+                "row_fields": ["部门"],
+                "column_fields": ["月份", "金额"],
+                "value_fields": [{"column": "金额"}],
+                "destination": "L2",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "create_pivot_table",
+                "sheet": "Sheet1",
+                "row_fields": ["部门"],
+                "column_fields": ["部门"],
+                "value_fields": [{"column": "金额"}],
+                "destination": "L2",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "create_pivot_table",
+                "sheet": "Sheet1",
+                "row_fields": ["部门"],
+                "value_fields": [],
+                "destination": "L2",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "create_pivot_table",
+                "sheet": "Sheet1",
+                "row_fields": ["部门"],
+                "value_fields": [{"column": "金额"}, {"column": "金额"}],
+                "destination": "L2",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "create_pivot_table",
+                "sheet": "Sheet1",
+                "row_fields": ["部门"],
+                "value_fields": [{"column": "金额", "aggregate": "median"}],
+                "destination": "L2",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "create_pivot_table",
+                "sheet": "Sheet1",
+                "row_fields": ["部门"],
+                "value_fields": [{"column": "金额", "extra": 1}],
+                "destination": "L2",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "create_pivot_table",
+                "sheet": "Sheet1",
+                "row_fields": ["部门"],
+                "value_fields": [{"column": "部门"}],
+                "destination": "L2",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "create_pivot_table",
+                "sheet": "Sheet1",
+                "row_fields": ["部门"],
+                "value_fields": [{"column": "金额"}],
+                "destination": "A2",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "create_pivot_table",
+                "sheet": "Sheet1",
+                "row_fields": ["部门"],
+                "value_fields": [{"column": "金额"}],
+                "destination": "12A",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "create_pivot_table",
+                "sheet": "Sheet1",
+                "row_fields": ["部门"],
+                "value_fields": [{"column": "金额"}],
+                "destination": "L2",
+                "name": "部门平均",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "create_pivot_table",
+                "sheet": "Sheet1",
+                "source_range": "A1",
+                "row_fields": ["部门"],
+                "value_fields": [{"column": "金额"}],
+                "destination": "L2",
+            },
+            "INVALID_RANGE",
+        ),
+        (
+            {
+                "op": "create_pivot_table",
+                "sheet": "Sheet1",
+                "source_range": "A1:C1",
+                "row_fields": ["部门"],
+                "value_fields": [{"column": "金额"}],
+                "destination": "L2",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "create_pivot_table",
+                "sheet": "Sheet1",
+                "row_fields": ["部门"],
+                "value_fields": [{"column": "金额"}],
+                "target_sheet": "不存在",
+                "destination": "L2",
+            },
+            "SHEET_NOT_FOUND",
+        ),
+        (
+            {
+                "op": "create_pivot_table",
+                "sheet": "Sheet1",
+                "row_fields": ["部门"],
+                "value_fields": [{"column": "金额"}],
+                "destination": "L2",
+                "extra": 1,
+            },
+            "INVALID_INPUT",
+        ),
+    ]
+    for op, code in bad_cases:
+        bad = await office._excel_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
 async def test_sensitive_file_is_denied(office_dir: Path):
     secret = office_dir / ".env"
     secret.write_text("TOKEN=secret", encoding="utf-8")
