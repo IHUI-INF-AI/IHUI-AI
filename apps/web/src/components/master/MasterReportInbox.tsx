@@ -120,7 +120,7 @@ export function MasterReportInbox({
           role="dialog"
           aria-label={t('title')}
           tabIndex={-1}
-          className="absolute left-0 top-full z-50 mt-1 max-h-[28rem] w-[22rem] max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-lg border border-line-container bg-master-surface p-2 shadow-elevation-lg outline-none"
+          className="absolute left-0 top-full z-50 mt-1 max-h-[28rem] w-[352px] max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-lg border border-line-container bg-master-surface p-2 shadow-elevation-lg outline-none"
         >
           <div className="flex items-center justify-between gap-2 px-1 pb-1.5">
             <span className="inline-flex items-center gap-1.5 text-label font-medium text-master-ink">
@@ -172,9 +172,7 @@ export function MasterReportInbox({
 
           {guest ? (
             <div className="px-3 py-5 text-center">
-              <p className="text-label leading-5 text-master-ink-muted">
-                {t('guestHint')}
-              </p>
+              <p className="text-label leading-5 text-master-ink-muted">{t('guestHint')}</p>
               <Button
                 variant="bare"
                 type="button"
@@ -208,7 +206,10 @@ export function MasterReportInbox({
               <div className="mx-1 mb-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md bg-master-soft px-2.5 py-1.5 text-size-caption tabular-nums text-master-ink-subtle">
                 <span className="font-medium text-master-ink">
                   {v.hasMoreReports
-                    ? t('todayWithRecent', { shown: v.items.length, total: v.fullDigest.todayTotal })
+                    ? t('todayWithRecent', {
+                        shown: v.items.length,
+                        total: v.fullDigest.todayTotal,
+                      })
                     : t('todayRounds', { total: v.fullDigest.todayTotal })}
                 </span>
                 <span>{t('todayOk', { ok: v.fullDigest.todayOk })}</span>
@@ -218,7 +219,10 @@ export function MasterReportInbox({
                 <span className="text-master-ink-faint">{t('totalRuns', { total: v.total })}</span>
                 {v.execution ? (
                   <span className="text-master-ink-faint">
-                    {t('execRemaining', { remaining: v.execution.remaining, limit: v.execution.dailyLimit })}
+                    {t('execRemaining', {
+                      remaining: v.execution.remaining,
+                      limit: v.execution.dailyLimit,
+                    })}
                   </span>
                 ) : null}
               </div>
