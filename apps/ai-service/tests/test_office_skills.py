@@ -9644,6 +9644,128 @@ async def test_ppt_picture_crop_read_and_edit(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_word_page_number_format_and_start(office_dir: Path):
+    from docx import Document
+    from docx.oxml.ns import qn
+
+    path = office_dir / "page-number-format.docx"
+    created = await office._word_create(
+        {"path": str(path), "title": "页码格式", "blocks": [{"type": "paragraph", "text": "正文内容"}]}
+    )
+    assert created["ok"] is True, created
+    initial = await office._word_read({"path": str(path)})
+    assert initial["sections"][0]["page_number_format"] == "decimal"
+    assert initial["sections"][0]["page_number_start"] is None
+
+    updated = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_page_setup",
+                    "footer_text": "第 {page} 页",
+                    "page_number_format": "lower_roman",
+                    "page_number_start": 3,
+                },
+                {"op": "set_section_columns", "columns": 2, "spacing_cm": 1.2, "separator": True},
+            ],
+        }
+    )
+    assert updated["ok"] is True, updated
+    assert updated["page_setups"] == 1
+    after = await office._word_read({"path": str(path)})
+    assert after["sections"][0]["page_number_format"] == "lower_roman"
+    assert after["sections"][0]["page_number_start"] == 3
+    assert after["sections"][0]["footer_text"] == "第 {page} 页"
+    doc = Document(str(path))
+    sect_pr = doc.sections[0]._sectPr
+    pg_num = sect_pr.find(qn("w:pgNumType"))
+    assert pg_num is not None
+    assert pg_num.get(qn("w:fmt")) == "lowerRoman"
+    assert pg_num.get(qn("w:start")) == "3"
+    child_tags = [child.tag.split("}")[-1] for child in sect_pr]
+    assert child_tags.index("pgNumType") < child_tags.index("cols")
+    del doc
+
+    partial_start = await office._word_edit(
+        {"path": str(path), "operations": [{"op": "set_page_setup", "page_number_start": "auto"}]}
+    )
+    assert partial_start["ok"] is True, partial_start
+    after_start = await office._word_read({"path": str(path)})
+    assert after_start["sections"][0]["page_number_format"] == "lower_roman"
+    assert after_start["sections"][0]["page_number_start"] is None
+    doc = Document(str(path))
+    pg_num = doc.sections[0]._sectPr.find(qn("w:pgNumType"))
+    assert pg_num is not None and pg_num.get(qn("w:start")) is None and pg_num.get(qn("w:fmt")) == "lowerRoman"
+    del doc
+
+    partial_format = await office._word_edit(
+        {"path": str(path), "operations": [{"op": "set_page_setup", "page_number_format": "upper_letter"}]}
+    )
+    assert partial_format["ok"] is True, partial_format
+    after_format = await office._word_read({"path": str(path)})
+    assert after_format["sections"][0]["page_number_format"] == "upper_letter"
+    assert after_format["sections"][0]["page_number_start"] is None
+
+    reset = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [{"op": "set_page_setup", "page_number_format": "auto", "page_number_start": None}],
+        }
+    )
+    assert reset["ok"] is True, reset
+    after_reset = await office._word_read({"path": str(path)})
+    assert after_reset["sections"][0]["page_number_format"] == "decimal"
+    assert after_reset["sections"][0]["page_number_start"] is None
+    doc = Document(str(path))
+    assert doc.sections[0]._sectPr.find(qn("w:pgNumType")) is None
+    del doc
+
+    two_path = office_dir / "page-number-two-sections.docx"
+    two_doc = Document()
+    two_doc.add_paragraph("第一节")
+    two_doc.add_section()
+    two_doc.add_paragraph("第二节")
+    two_doc.save(str(two_path))
+    del two_doc
+    scoped = await office._word_edit(
+        {
+            "path": str(two_path),
+            "operations": [
+                {
+                    "op": "set_page_setup",
+                    "section": 2,
+                    "page_number_format": "lower_letter",
+                    "page_number_start": 5,
+                }
+            ],
+        }
+    )
+    assert scoped["ok"] is True, scoped
+    read_two = await office._word_read({"path": str(two_path)})
+    assert read_two["sections"][0]["page_number_format"] == "decimal"
+    assert read_two["sections"][0]["page_number_start"] is None
+    assert read_two["sections"][1]["page_number_format"] == "lower_letter"
+    assert read_two["sections"][1]["page_number_start"] == 5
+
+    before = path.read_bytes()
+    bad_cases = [
+        ({"op": "set_page_setup", "page_number_format": "roman"}, "INVALID_INPUT"),
+        ({"op": "set_page_setup", "page_number_format": 1}, "INVALID_INPUT"),
+        ({"op": "set_page_setup", "page_number_start": 0}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_page_setup", "page_number_start": 10000}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_page_setup", "page_number_start": True}, "INVALID_INPUT"),
+        ({"op": "set_page_setup", "page_number_start": 1.5}, "INVALID_INPUT"),
+        ({"op": "set_page_setup", "page_number_start": "abc"}, "INVALID_INPUT"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._word_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
 async def test_word_section_columns_read_and_edit(office_dir: Path):
     path = office_dir / "section-columns.docx"
     created = await office._word_create(
