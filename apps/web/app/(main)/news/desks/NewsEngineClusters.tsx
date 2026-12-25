@@ -26,7 +26,7 @@ function ClusterCard({
   const time = useEngineTime()
   const [expanded, setExpanded] = React.useState(false)
   return (
-    <article className="rounded-2xl bg-card p-4 shadow-sm">
+    <article className="rounded-2xl bg-card p-4 shadow-elevation-sm">
       <div className="flex items-start gap-3">
         <span
           className={cn(
@@ -211,7 +211,7 @@ export function NewsEngineClusters({
       </div>
 
       {clusters.length === 0 ? (
-        <div className="rounded-2xl bg-card px-5 py-10 text-center text-caption text-muted-foreground shadow-sm">
+        <div className="rounded-2xl bg-card px-5 py-10 text-center text-caption text-muted-foreground shadow-elevation-sm">
           {t('newsEngine.clusterEmpty')}
         </div>
       ) : (

@@ -4811,7 +4811,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                         {autoFilterActive && filterPopoverCol === col ? (
                           <div
                             data-testid="xlsx-edit-filter-popover"
-                            className="absolute left-0 top-full z-50 mt-0.5 w-44 rounded-md border border-border bg-card p-2 text-left text-label font-normal normal-case text-foreground shadow-lg"
+                            className="absolute left-0 top-full z-50 mt-0.5 w-44 rounded-md border border-border bg-card p-2 text-left text-label font-normal normal-case text-foreground shadow-elevation-lg"
                           >
                             <div className="max-h-44 space-y-0.5 overflow-auto pr-1">
                               {uniqueFilterValues(col).map((value) => (

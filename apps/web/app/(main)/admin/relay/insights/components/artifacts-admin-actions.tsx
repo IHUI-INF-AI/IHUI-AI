@@ -153,7 +153,7 @@ export function ArtifactsShareSiteDialog({ onClose }: DialogProps) {
       data-testid="artifacts-share-site-dialog"
     >
       <form
-        className="w-full max-w-md space-y-3 rounded-xl bg-background p-4 shadow-xl"
+        className="w-full max-w-md space-y-3 rounded-xl bg-background p-4 shadow-elevation-xl"
         onSubmit={submit}
       >
         <DialogHeader
@@ -275,7 +275,7 @@ export function ArtifactsNewDialog({ onClose }: DialogProps) {
       data-testid="artifacts-new-dialog"
     >
       <form
-        className="w-full max-w-lg space-y-3 rounded-xl bg-background p-4 shadow-xl"
+        className="w-full max-w-lg space-y-3 rounded-xl bg-background p-4 shadow-elevation-xl"
         onSubmit={submit}
       >
         <DialogHeader
@@ -401,7 +401,7 @@ export function ArtifactsImportDialog({ onClose }: DialogProps) {
       data-testid="artifacts-import-dialog"
     >
       <form
-        className="w-full max-w-md space-y-3 rounded-xl bg-background p-4 shadow-xl"
+        className="w-full max-w-md space-y-3 rounded-xl bg-background p-4 shadow-elevation-xl"
         onSubmit={submit}
       >
         <DialogHeader

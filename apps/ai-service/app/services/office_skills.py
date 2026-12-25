@@ -27,6 +27,7 @@ import asyncio
 import csv
 import json
 import logging
+import math
 import os
 import re
 import tempfile
@@ -318,6 +319,29 @@ def _apply_number_format(ws: Any, spec: str, fmt: str) -> None:
         return
 
 
+def _parse_chart_axis_number(
+    raw: Any, field: str, op_index: int, tool: str
+) -> tuple[float | None, dict[str, Any] | None]:
+    if raw is None or (isinstance(raw, str) and raw.strip().lower() in {"", "auto", "none"}):
+        return None, None
+    if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+        return None, _error(
+            tool,
+            "INVALID_INPUT",
+            f"operations[{op_index}] 的 {field} 必须是数字；传 null、空字符串或 auto 恢复自动",
+            operation=op_index,
+        )
+    number = float(raw)
+    if not math.isfinite(number) or abs(number) > 1e12:
+        return None, _error(
+            tool,
+            "INVALID_INPUT",
+            f"operations[{op_index}] 的 {field} 必须是有限数字且绝对值不超过 1e12",
+            operation=op_index,
+        )
+    return number, None
+
+
 def _excel_series_point_count(series: Any) -> int:
     for attr in ("val", "cat"):
         container = getattr(series, attr, None)
@@ -557,6 +581,24 @@ def _excel_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 series_out.append(item)
             return series_out
 
+        def excel_axis_number(value: Any) -> float | None:
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                return None
+            number = float(value)
+            return number if math.isfinite(number) else None
+
+        def excel_chart_value_axis_info(chart: Any) -> dict[str, Any]:
+            axis = getattr(chart, "y_axis", None)
+            if axis is None:
+                return {"min": None, "max": None, "major_unit": None, "gridlines": False}
+            scaling = getattr(axis, "scaling", None)
+            return {
+                "min": excel_axis_number(getattr(scaling, "min", None)) if scaling is not None else None,
+                "max": excel_axis_number(getattr(scaling, "max", None)) if scaling is not None else None,
+                "major_unit": excel_axis_number(getattr(axis, "majorUnit", None)),
+                "gridlines": getattr(axis, "majorGridlines", None) is not None,
+            }
+
         def excel_chart_axis_titles(chart: Any) -> tuple[str, str]:
             x_axis = getattr(chart, "x_axis", None)
             y_axis = getattr(chart, "y_axis", None)
@@ -732,6 +774,7 @@ def _excel_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                                 if legend is not None
                                 else "",
                                 "data_labels": excel_chart_data_labels(chart),
+                                "value_axis": excel_chart_value_axis_info(chart),
                                 "anchor": anchor_cell,
                                 "width_cm": round(float(width), 2)
                                 if isinstance(width, (int, float))
@@ -3661,6 +3704,100 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 point_props.solidFill = color_value
             data_points.sort(key=lambda item: getattr(item, "idx", 0) or 0)
             series.dPt = data_points
+        elif op == "set_chart_value_axis":
+            from openpyxl.chart.axis import ChartLines
+
+            ws, chart, chart_index, err = resolve_sheet_chart(raw_op, op_index)
+            if err:
+                return err
+            if type(chart).__name__ in {"PieChart", "PieChart3D", "DoughnutChart"}:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 饼图没有数值轴刻度",
+                    operation=op_index,
+                )
+            axis = getattr(chart, "y_axis", None)
+            scaling = getattr(axis, "scaling", None) if axis is not None else None
+            if axis is None or scaling is None:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 该图表没有可设置的数值轴",
+                    operation=op_index,
+                )
+            allowed_keys = {"op", "sheet", "index", "min", "max", "major_unit", "gridlines"}
+            unknown_keys = set(raw_op) - allowed_keys
+            if unknown_keys:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 含未知字段: {sorted(unknown_keys)}",
+                    operation=op_index,
+                )
+            if not any(key in raw_op for key in ("min", "max", "major_unit", "gridlines")):
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 至少提供 min、max、major_unit、gridlines 之一",
+                    operation=op_index,
+                )
+            new_min = scaling.min
+            new_max = scaling.max
+            new_unit = getattr(axis, "majorUnit", None)
+            if "min" in raw_op:
+                new_min, err = _parse_chart_axis_number(raw_op.get("min"), "min", op_index, tool)
+                if err:
+                    return err
+            if "max" in raw_op:
+                new_max, err = _parse_chart_axis_number(raw_op.get("max"), "max", op_index, tool)
+                if err:
+                    return err
+            if "major_unit" in raw_op:
+                new_unit, err = _parse_chart_axis_number(
+                    raw_op.get("major_unit"), "major_unit", op_index, tool
+                )
+                if err:
+                    return err
+                if new_unit is not None and new_unit <= 0:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 major_unit 必须大于 0",
+                        operation=op_index,
+                    )
+            if "gridlines" in raw_op and not isinstance(raw_op.get("gridlines"), bool):
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 gridlines 必须是布尔值",
+                    operation=op_index,
+                )
+            current_min = (
+                float(new_min)
+                if isinstance(new_min, (int, float)) and not isinstance(new_min, bool)
+                else None
+            )
+            current_max = (
+                float(new_max)
+                if isinstance(new_max, (int, float)) and not isinstance(new_max, bool)
+                else None
+            )
+            if current_min is not None and current_max is not None and current_min >= current_max:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的数值轴 min 必须小于 max",
+                    operation=op_index,
+                )
+            if "min" in raw_op:
+                scaling.min = new_min
+            if "max" in raw_op:
+                scaling.max = new_max
+            if "major_unit" in raw_op:
+                axis.majorUnit = new_unit
+            if "gridlines" in raw_op:
+                axis.majorGridlines = ChartLines() if raw_op.get("gridlines") else None
         elif op == "add_image":
             from openpyxl.drawing.image import Image as XLImage
             from PIL import Image
@@ -7946,6 +8083,26 @@ def _pptx_clear_point_color(series: Any, point_index: int) -> None:
             point_element.remove(sp_pr)
 
 
+def _pptx_value_axis_number(value: Any) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    number = float(value)
+    return number if math.isfinite(number) else None
+
+
+def _pptx_value_axis_info(chart: Any) -> dict[str, Any]:
+    try:
+        axis = chart.value_axis
+    except Exception:  # noqa: BLE001 - 饼图没有数值轴
+        return {"min": None, "max": None, "major_unit": None, "gridlines": False}
+    return {
+        "min": _pptx_value_axis_number(getattr(axis, "minimum_scale", None)),
+        "max": _pptx_value_axis_number(getattr(axis, "maximum_scale", None)),
+        "major_unit": _pptx_value_axis_number(getattr(axis, "major_unit", None)),
+        "gridlines": bool(getattr(axis, "has_major_gridlines", False)),
+    }
+
+
 def _pptx_axis_title(chart: Any, attr: str) -> str:
     try:
         axis = getattr(chart, attr)
@@ -8049,6 +8206,7 @@ def _ppt_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     item["x_title"] = _pptx_axis_title(chart, "category_axis")
                     item["y_title"] = _pptx_axis_title(chart, "value_axis")
                     item["data_labels"] = _pptx_chart_data_labels(chart)
+                    item["value_axis"] = _pptx_value_axis_info(chart)
                     item["legend"] = bool(chart.has_legend)
                     categories: list[str] = []
                     series_out: list[dict[str, Any]] = []
@@ -10096,6 +10254,95 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 point = series.points[raw_point_index]
                 point.format.fill.solid()
                 point.format.fill.fore_color.rgb = rgb
+        elif op == "set_chart_value_axis":
+            slide, err = slide_at(raw_op.get("slide"), op_index)
+            if err:
+                return err
+            shape, err = pptx_chart_shape_at(slide, raw_op.get("shape"), op_index)
+            if err:
+                return err
+            chart = shape.chart
+            try:
+                axis = chart.value_axis
+            except Exception:  # noqa: BLE001 - 饼图没有数值轴
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 饼图没有数值轴刻度",
+                    operation=op_index,
+                )
+            allowed_keys = {"op", "slide", "shape", "min", "max", "major_unit", "gridlines"}
+            unknown_keys = set(raw_op) - allowed_keys
+            if unknown_keys:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 含未知字段: {sorted(unknown_keys)}",
+                    operation=op_index,
+                )
+            if not any(key in raw_op for key in ("min", "max", "major_unit", "gridlines")):
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 至少提供 min、max、major_unit、gridlines 之一",
+                    operation=op_index,
+                )
+            new_min = getattr(axis, "minimum_scale", None)
+            new_max = getattr(axis, "maximum_scale", None)
+            new_unit = getattr(axis, "major_unit", None)
+            if "min" in raw_op:
+                new_min, err = _parse_chart_axis_number(raw_op.get("min"), "min", op_index, tool)
+                if err:
+                    return err
+            if "max" in raw_op:
+                new_max, err = _parse_chart_axis_number(raw_op.get("max"), "max", op_index, tool)
+                if err:
+                    return err
+            if "major_unit" in raw_op:
+                new_unit, err = _parse_chart_axis_number(
+                    raw_op.get("major_unit"), "major_unit", op_index, tool
+                )
+                if err:
+                    return err
+                if new_unit is not None and new_unit <= 0:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 major_unit 必须大于 0",
+                        operation=op_index,
+                    )
+            if "gridlines" in raw_op and not isinstance(raw_op.get("gridlines"), bool):
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 gridlines 必须是布尔值",
+                    operation=op_index,
+                )
+            current_min = (
+                float(new_min)
+                if isinstance(new_min, (int, float)) and not isinstance(new_min, bool)
+                else None
+            )
+            current_max = (
+                float(new_max)
+                if isinstance(new_max, (int, float)) and not isinstance(new_max, bool)
+                else None
+            )
+            if current_min is not None and current_max is not None and current_min >= current_max:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的数值轴 min 必须小于 max",
+                    operation=op_index,
+                )
+            if "min" in raw_op:
+                axis.minimum_scale = new_min
+            if "max" in raw_op:
+                axis.maximum_scale = new_max
+            if "major_unit" in raw_op:
+                axis.major_unit = new_unit
+            if "gridlines" in raw_op:
+                axis.has_major_gridlines = bool(raw_op.get("gridlines"))
         elif op == "add_chart":
             from pptx.chart.data import CategoryChartData
             from pptx.enum.chart import XL_CHART_TYPE
@@ -10692,7 +10939,7 @@ def _excel_read_tool() -> MCPTool:
     return MCPTool(
         name=EXCEL_READ_TOOL,
         description=(
-            "读取本地 Excel(.xlsx/.xlsm)或 CSV。返回每张工作表的 headers、values、公式清单和截断标记，xlsx 还会返回每表 charts 元数据（含系列 color 与单点配色 point_colors）。"
+            "读取本地 Excel(.xlsx/.xlsm)或 CSV。返回每张工作表的 headers、values、公式清单和截断标记，xlsx 还会返回每表 charts 元数据（含数值轴刻度 value_axis、系列 color 与单点配色 point_colors）。"
             "默认第一条为表头；读大表先传 max_rows/max_cols。只读，不需要审批。"
         ),
         input_schema={
@@ -10907,7 +11154,7 @@ def _excel_edit_tool() -> MCPTool:
             "set_hyperlink（cell 或 range 设超链接，url 为空清除）、set_visibility（rows/cols 隐藏或取消隐藏）、"
             "add_chart（原生柱状/条形/折线/饼图：range 自动推断首行表头首列分类，或用 data_range+categories_range 指定）、"
             "delete_chart（按 0 起 index 删除本表图表）、set_chart_title（按 index 改/清标题）、set_chart_legend（按 index 显示或隐藏图例，可设 bottom/top/left/right/corner）、"
-            "set_chart_position（按 index 移动/缩放图表：anchor 单元格、width/height 厘米 2-60）、set_chart_axis_titles（按 index 设或清 x_title/y_title）、set_chart_data_labels（按 index 开关 show，可设 show_value/show_series_name/show_category_name/show_percent/show_legend_key 与 position）、set_chart_series_color（按 index 与 series 0 起序号设置系列颜色，柱/条/饼设置填充色，折线设置线条色，color 为 6 位十六进制，none 或空字符串清除）、set_chart_point_color（按 index、series 与 point 0 起序号设置单个数据点颜色，仅柱/条/饼图，color 为 6 位十六进制，none 或空字符串清除）、"
+            "set_chart_position（按 index 移动/缩放图表：anchor 单元格、width/height 厘米 2-60）、set_chart_axis_titles（按 index 设或清 x_title/y_title）、set_chart_data_labels（按 index 开关 show，可设 show_value/show_series_name/show_category_name/show_percent/show_legend_key 与 position）、set_chart_series_color（按 index 与 series 0 起序号设置系列颜色，柱/条/饼设置填充色，折线设置线条色，color 为 6 位十六进制，none 或空字符串清除）、set_chart_point_color（按 index、series 与 point 0 起序号设置单个数据点颜色，仅柱/条/饼图，color 为 6 位十六进制，none 或空字符串清除）、set_chart_value_axis（按 index 设置数值轴刻度：min/max 最小最大值、major_unit 主要刻度单位、gridlines 是否显示主要网格线，数值传 auto/null 恢复自动）、"
             "add_image（插入本地 PNG/JPG 图片：image_path、anchor 默认 E2、width/height 像素 16-2000，等比缩放）、"
             "delete_image（按 index 0 起的图片序号删除本表图片）、"
             "set_print_setup（纸张/横向纵向/缩放或适应页宽/打印区域/打印标题行列/页边距/居中/打印网格线/页眉页脚含 {page}、{pages}）、"
@@ -11119,7 +11366,7 @@ def _ppt_read_tool() -> MCPTool:
         name=PPT_READ_TOOL,
         description=(
             "读取已有 PowerPoint(.pptx)。返回每页 slide 索引、各 shape 的索引/名称/类型/位置宽高（left/top/width/height，英寸）/旋转角度 rotation/文字或表格内容，"
-            "以及备注 notes 与隐藏标记 hidden，图表系列返回 name/values/color/point_colors（point_colors 为显式单点配色列表，未设置时为空）；并返回幻灯片尺寸 slide_width_in/slide_height_in（英寸）与预设 slide_size_preset（16:9/4:3/custom）。改已有 PPT 前先用它看清 slide 与 shape，再调 ppt_edit。只读，不需要审批。"
+            "以及备注 notes 与隐藏标记 hidden，图表系列返回 name/values/color/point_colors（point_colors 为显式单点配色列表，未设置时为空），数值轴刻度和网格线返回 value_axis（min/max/major_unit/gridlines）；并返回幻灯片尺寸 slide_width_in/slide_height_in（英寸）与预设 slide_size_preset（16:9/4:3/custom）。改已有 PPT 前先用它看清 slide 与 shape，再调 ppt_edit。只读，不需要审批。"
         ),
         input_schema={
             "type": "object",
@@ -11151,7 +11398,7 @@ def _ppt_edit_tool() -> MCPTool:
             "add_table（headers/rows 新增原生表格，可设位置/宽高，表头深色加粗）、"
             "add_chart（原生柱状/条形/折线/饼图：chart_type 支持 column/bar/line/pie，categories 1-50 项，series 1-10 组且饼图限单系列，可设 title/legend/left/top/width/height）、"
             "set_chart_data（按 shape 修改图表数据）、set_chart_title（按 shape 改或清标题）、set_chart_legend（显示或隐藏图例，显示时可设 bottom/corner/left/right/top）、"
-            "set_chart_axis_titles（按 shape 设或清 x_title/y_title，空值清除）、set_chart_data_labels（按 shape 开关数据标签 show，可设 show_value/show_series_name/show_category_name/show_percent/show_legend_key 与 position）、set_chart_series_color（按 shape 与 series 0 起序号设置系列颜色，柱/条/饼设置填充色、折线设置线条色，color 为 6 位十六进制，none 或空字符串清除）、set_chart_point_color（按 shape、series 与 point 0 起序号设置单个数据点颜色，仅柱/条/饼图，color 为 6 位十六进制，none 或空字符串清除）、"
+            "set_chart_axis_titles（按 shape 设或清 x_title/y_title，空值清除）、set_chart_data_labels（按 shape 开关数据标签 show，可设 show_value/show_series_name/show_category_name/show_percent/show_legend_key 与 position）、set_chart_series_color（按 shape 与 series 0 起序号设置系列颜色，柱/条/饼设置填充色、折线设置线条色，color 为 6 位十六进制，none 或空字符串清除）、set_chart_point_color（按 shape、series 与 point 0 起序号设置单个数据点颜色，仅柱/条/饼图，color 为 6 位十六进制，none 或空字符串清除）、set_chart_value_axis（按 shape 设置数值轴刻度：min/max 最小最大值、major_unit 主要刻度单位、gridlines 是否显示主要网格线，数值传 auto/null 恢复自动）、"
             "add_image（本地 PNG/JPG 图片，可设位置/宽高/等比适配/alt 替代文字）、"
             "add_slide（title/bullets/notes/to 新增文字页）、duplicate_slide（复制指定页的形状/图片/背景/备注，默认插在原页之后，可用 to 指定最终位置）、delete_slide、move_slide、delete_shape（删除指定形状）、"
             "set_slide_size（调整整份幻灯片尺寸：preset 支持 16:9 或 4:3，或用 width/height 指定英寸 1-60，至少一项）、"

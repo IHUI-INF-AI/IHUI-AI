@@ -285,11 +285,6 @@ const styles = StyleSheet.create({
     marginBottom: IA_MARGIN_PX,
     borderRadius: rnRadiusFor.panel,
     backgroundColor: tokens.surface.card,
-    shadowColor: tokens.vip.goldEnd,
-    shadowOffset: { width: 0, height: 4 },
-    shadowRadius: 12,
-    shadowOpacity: 0.16,
-    elevation: 3,
   },
   welcomeCard: {
     ...cardSurface(tokens),

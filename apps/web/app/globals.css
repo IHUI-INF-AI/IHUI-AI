@@ -4225,7 +4225,7 @@ html.high-contrast .ink-scenery {
 }
 .quant-live-floating-line {
   /* 豁免类别:quant-live 标题栏底边流动光带辉光,效果光不是层级投影 */
-  box-shadow: 0 0 10px rgba(34, 211, 238, 0.55);
+  box-shadow: 0 0 10px color-mix(in srgb, #22d3ee 55%, transparent);
   background: linear-gradient(
     90deg,
     rgba(52, 211, 153, 0.05),
@@ -4340,7 +4340,8 @@ html.high-contrast .ink-scenery {
   border-radius: var(--radius-xs);
   background: currentColor;
   transform-origin: center;
-  box-shadow: 0 0 4px rgba(34, 211, 238, 0.45);
+  /* 豁免类别：quant-live 信号条辉光，效果光非层级投影 */
+  box-shadow: 0 0 4px color-mix(in srgb, #22d3ee 45%, transparent);
   animation: quant-live-signal 1.15s ease-in-out infinite;
 }
 .quant-live-signal-bar:nth-child(2) {
@@ -4900,6 +4901,7 @@ main[data-workspace-has-frame] {
   margin-top: -1px;
   border-radius: 999px;
   background: color-mix(in srgb, currentColor 82%, #fff);
+  /* 豁免类别：quant-live 图标火花辉光，效果光非层级投影 */
   box-shadow:
     0 0 4px color-mix(in srgb, currentColor 85%, transparent),
     0 0 9px color-mix(in srgb, currentColor 52%, transparent);
@@ -4915,6 +4917,7 @@ main[data-workspace-has-frame] {
   height: 2.5px;
   margin-left: -1.25px;
   margin-top: -0.5px;
+  /* 豁免类别：quant-live 第二层图标火花辉光，效果光非层级投影 */
   box-shadow:
     0 0 3px color-mix(in srgb, currentColor 75%, transparent),
     0 0 6px color-mix(in srgb, currentColor 40%, transparent);
@@ -5065,6 +5068,7 @@ main[data-workspace-has-frame] {
       #071b46 100%
     );
   border: 1px solid rgba(147, 197, 253, 0.34);
+  /* 豁免类别：电气导轨内高光与底部压暗内阴影，效果光非层级投影 */
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.42),
     inset 0 -2px 6px rgba(2, 6, 23, 0.52),
@@ -5136,17 +5140,19 @@ main[data-workspace-has-frame] {
 }
 .ihui-electric-node {
   background: rgba(240, 249, 255, 0.9);
+  /* 豁免类别：电气节点发光与硬边描边，效果光非层级投影 */
   box-shadow:
-    0 0 6px rgba(186, 230, 253, 0.9),
-    0 0 0 1px rgba(8, 47, 73, 0.38);
+    0 0 6px color-mix(in srgb, #bae6fd 90%, transparent),
+    0 0 0 1px color-mix(in srgb, #082f49 38%, transparent);
 }
 .ihui-electric-knob {
   background: linear-gradient(180deg, #ffffff 0%, #eff6ff 58%, #dbeafe 100%);
   border: 1px solid rgba(255, 255, 255, 0.92);
+  /* 豁免类别：电气旋钮蓝色辉光与描边，效果光非层级投影 */
   box-shadow:
-    0 2px 10px rgba(2, 132, 199, 0.5),
-    0 0 0 1px rgba(37, 99, 235, 0.26),
-    0 0 14px rgba(56, 189, 248, 0.38);
+    0 2px 10px color-mix(in srgb, #0284c7 50%, transparent),
+    0 0 0 1px color-mix(in srgb, #2563eb 26%, transparent),
+    0 0 14px color-mix(in srgb, #38bdf8 38%, transparent);
 }
 @keyframes ihui-electric-sweep {
   from {
