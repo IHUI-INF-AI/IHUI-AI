@@ -35,6 +35,42 @@ import {
   type QueueSendOutcome,
 } from '@ihui/shared/chat/input-notices'
 
+type LabelKeyOf<T> = Extract<keyof T, string>
+
+/** 静态字面量映射：模板键改数据表，渲染处不再拼接翻译键（i18n 守门要求） */
+const COMPACTION_CAUSE_LABEL = {
+  'cause.runningTurn': 'compaction.block.cause.runningTurn',
+  'cause.insufficientCredits': 'compaction.block.cause.insufficientCredits',
+  'cause.noTurnBoundary': 'compaction.block.cause.noTurnBoundary',
+} as const
+
+const COMPACTION_CONSEQUENCE_LABEL = {
+  'consequence.runningTurn': 'compaction.block.consequence.runningTurn',
+  'consequence.insufficientCredits': 'compaction.block.consequence.insufficientCredits',
+  'consequence.noTurnBoundary': 'compaction.block.consequence.noTurnBoundary',
+} as const
+
+const QUEUE_REASON_LABEL = {
+  'reason.turnRunning': 'queue.reason.turnRunning',
+  'reason.queueAhead': 'queue.reason.queueAhead',
+  'reason.runtimeNoInterject': 'queue.reason.runtimeNoInterject',
+} as const
+
+const QUEUE_BLOCKED_LABEL = {
+  'blocked.runtimeNoInterject': 'queue.blocked.runtimeNoInterject',
+  'blocked.noRunningTurn': 'queue.blocked.noRunningTurn',
+  'blocked.waitingRequestFirst': 'queue.blocked.waitingRequestFirst',
+  'blocked.controlCommandNoInterject': 'queue.blocked.controlCommandNoInterject',
+  'blocked.queueChanged': 'queue.blocked.queueChanged',
+  'blocked.sourceMismatch': 'queue.blocked.sourceMismatch',
+} as const
+
+const QUEUE_OUTCOME_LABEL = {
+  'outcome.deferred': 'queue.outcome.deferred',
+  'outcome.failed': 'queue.outcome.failed',
+  'outcome.sent': 'queue.outcome.sent',
+} as const
+
 interface InputNoticeBannerProps {
   /** 压缩不可用原始上下文;缺省 ⇒ 不渲染压缩提示面 */
   compactionCtx?: CompactionBlockContext
@@ -92,10 +128,10 @@ export function InputNoticeBanner({
       {blockView ? (
         <div className="flex flex-col gap-0.5" data-input-notice-compaction={blockView.reason}>
           <span className="font-medium text-amber-600 dark:text-amber-500" data-compaction-cause>
-            {t(`compaction.block.${blockView.causeKey}`)}
+            {t(COMPACTION_CAUSE_LABEL[blockView.causeKey as LabelKeyOf<typeof COMPACTION_CAUSE_LABEL>])}
           </span>
           <span className="text-muted-foreground" data-compaction-consequence>
-            {t(`compaction.block.${blockView.consequenceKey}`)}
+            {t(COMPACTION_CONSEQUENCE_LABEL[blockView.consequenceKey as LabelKeyOf<typeof COMPACTION_CONSEQUENCE_LABEL>])}
           </span>
         </div>
       ) : null}
@@ -106,16 +142,16 @@ export function InputNoticeBanner({
             {t('queue.reasonTitle')}
           </span>
           <span className="text-muted-foreground" data-queue-reason={reasonView.reason}>
-            {t(`queue.${reasonView.reasonKey}`)}
+            {t(QUEUE_REASON_LABEL[reasonView.reasonKey as LabelKeyOf<typeof QUEUE_REASON_LABEL>])}
           </span>
           {/* 重排锁定时给拒绝提示,可重排时挂读屏操作提示(不误导) */}
           {perms.canReorder ? (
             <span
               className="text-size-caption text-muted-foreground/70"
-              aria-label={t(`queue.${queueReorderAria()}`)}
+              aria-label={t('queue.reorderAria')}
               data-queue-reorder-aria={queueReorderAria()}
             >
-              {t(`queue.${queueReorderAria()}`)}
+              {t('queue.reorderAria')}
             </span>
           ) : (
             <span className="text-size-caption text-muted-foreground/70" data-queue-reorder-locked>
@@ -140,7 +176,7 @@ export function InputNoticeBanner({
             className="font-medium text-amber-600 dark:text-amber-500"
             data-queue-action-block-reason={actionBlock.reason}
           >
-            {t(`queue.${actionBlock.reasonKey}`)}
+            {t(QUEUE_BLOCKED_LABEL[actionBlock.reasonKey as LabelKeyOf<typeof QUEUE_BLOCKED_LABEL>])}
           </span>
         </div>
       ) : null}
@@ -149,7 +185,7 @@ export function InputNoticeBanner({
       {outcomeView ? (
         <div className="flex flex-col gap-0.5" data-queue-send-outcome={outcomeView.outcome}>
           <span className="text-muted-foreground" data-queue-send-outcome-label>
-            {t(`queue.${outcomeView.labelKey}`)}
+            {t(QUEUE_OUTCOME_LABEL[outcomeView.labelKey as LabelKeyOf<typeof QUEUE_OUTCOME_LABEL>])}
           </span>
         </div>
       ) : null}
