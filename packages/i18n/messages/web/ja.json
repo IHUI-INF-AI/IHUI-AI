@@ -12847,6 +12847,14 @@
       "fieldField2": "拡張フィールド2",
       "fieldField3": "拡張フィールド3",
       "fieldCreatedTime": "作成日時"
+    },
+    "departmentFields": {
+      "fieldDeptCode": "部門コード",
+      "fieldParentCode": "親コード",
+      "fieldCorporateId": "企業ID",
+      "fieldWeight": "重み",
+      "fieldCreator": "作成者",
+      "fieldCreatedAt": "作成日時"
     }
   },
   "connectors": {
