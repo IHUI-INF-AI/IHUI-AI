@@ -1744,6 +1744,7 @@ describe('2026-12-26 防复活删除台账守卫（回潮根治）', () => {
     }
     const revived: string[] = []
     const malformed: string[] = []
+    const ledgerPaths = new Set<string>()
     let count = 0
     for (const [i, line] of raw.split(/\r?\n/).entries()) {
       if (!line.trim() || line.trimStart().startsWith('//')) continue
@@ -1771,6 +1772,7 @@ describe('2026-12-26 防复活删除台账守卫（回潮根治）', () => {
         malformed.push(`第 ${i + 1} 行 until 不是 ISO 日期`)
       }
       if (!p) continue
+      ledgerPaths.add(p)
       count++
       if (tracked.has(p)) revived.push(p)
     }
@@ -1779,6 +1781,37 @@ describe('2026-12-26 防复活删除台账守卫（回潮根治）', () => {
     expect(
       revived,
       '这些已删除路径又回到了 git 跟踪（旧页/死模块回潮）；确需重用的请先从台账移除并说明理由',
+    ).toEqual([])
+    // 反方向：HEAD 删除历史里有、台账却没有 = 台账过期（12-22~12-25 清理批次全未入账就是这样漏的）。
+    let historyDeleted: string[] = []
+    try {
+      historyDeleted = execFileSync(
+        'git',
+        [
+          '-C',
+          root,
+          'log',
+          '-m',
+          '--diff-filter=D',
+          '--name-only',
+          '--no-renames',
+          '--since=2026-11-01',
+          '--format=',
+          '-z',
+          'HEAD',
+        ],
+        { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
+      )
+        .split('\0')
+        .map((s) => s.trim())
+        .filter(Boolean)
+    } catch (e) {
+      throw new Error('读不到 git 删除历史，无法判定台账是否过期：' + String(e))
+    }
+    const missing = [...new Set(historyDeleted)].filter((p) => !tracked.has(p) && !ledgerPaths.has(p))
+    expect(
+      missing.slice(0, 20),
+      `台账过期：HEAD 删除历史中 ${missing.length} 个已删路径未入账（重建口径见 check-staged-resurrection.mjs 头注）`,
     ).toEqual([])
   })
 })
