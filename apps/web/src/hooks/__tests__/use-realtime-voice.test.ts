@@ -78,6 +78,7 @@ vi.mock('@/stores/auth', () => ({
 class FakeSocket {
   static instances: FakeSocket[] = []
   static failConnectOnce = false
+  static failConnectRemaining = 0
   readyState = 0
   binaryType = ''
   sent: Array<string | ArrayBuffer | Uint8Array> = []
@@ -89,8 +90,9 @@ class FakeSocket {
   constructor(public url: string) {
     FakeSocket.instances.push(this)
     queueMicrotask(() => {
-      if (FakeSocket.failConnectOnce) {
+      if (FakeSocket.failConnectOnce || FakeSocket.failConnectRemaining > 0) {
         FakeSocket.failConnectOnce = false
+        if (FakeSocket.failConnectRemaining > 0) FakeSocket.failConnectRemaining -= 1
         this.readyState = 3
         this.onerror?.({})
         this.onclose?.({})
@@ -167,6 +169,7 @@ describe('useRealtimeVoice', () => {
   beforeEach(() => {
     FakeSocket.instances = []
     FakeSocket.failConnectOnce = false
+    FakeSocket.failConnectRemaining = 0
     quickHandlerRef.current = null
     voiceTextHandlerRef.current = null
     vi.stubGlobal('WebSocket', FakeSocket as unknown as typeof WebSocket)
@@ -535,9 +538,11 @@ describe('useRealtimeVoice', () => {
     expect(frames[1]!.displayCount).toBe(3)
   })
 
-  it('语音流异常断开时自动收尾看屏状态，并可重新开启会话', async () => {
+  it('语音流异常断开后自动重连，保留对话文本并恢复此前开启的持续看屏', async () => {
     vi.mocked(closeDesktopHudVoice).mockClear()
-    const { result } = renderHook(() => useRealtimeVoice())
+    const { result } = renderHook(() =>
+      useRealtimeVoice({ reconnectDelaysMs: [5, 10, 15] }),
+    )
     await act(async () => {
       await result.current.start()
     })
@@ -550,6 +555,7 @@ describe('useRealtimeVoice', () => {
         frameMs: 100,
         frameBytes: 3200,
       })
+      sock.emit({ type: 'final', text: '上一轮回复' })
       sock.emit({ type: 'screen_watch', enabled: true, focusWindow: '记事本' })
     })
     await waitFor(() =>
@@ -561,15 +567,68 @@ describe('useRealtimeVoice', () => {
       ),
     )
     act(() => sock.drop())
-    expect(result.current.state).toBe('error')
-    expect(result.current.errorText).toBe('语音连接已断开，请重新开始语音')
-    await waitFor(() => expect(closeDesktopHudVoice).toHaveBeenCalled())
+    expect(result.current.state).toBe('connecting')
+    expect(result.current.errorText).toContain('正在重连语音')
+    await waitFor(() => expect(FakeSocket.instances.length).toBe(2))
+    const reconnected = FakeSocket.instances[1]!
+    await waitFor(() => expect(result.current.state).toBe('listening'))
+    const frames = reconnected.sent
+      .filter((s): s is string => typeof s === 'string')
+      .map((s) => JSON.parse(s) as Record<string, unknown>)
+    expect(frames[0]?.type).toBe('start')
+    expect(frames[1]?.type).toBe('watch_start')
+    expect(result.current.reply).toBe('上一轮回复')
+    expect(result.current.errorText).not.toContain('正在重连语音')
+    act(() =>
+      reconnected.emit({ type: 'screen_watch', enabled: true, focusWindow: '记事本' }),
+    )
+    await waitFor(() =>
+      expect(syncDesktopHudVoice).toHaveBeenLastCalledWith(
+        'listening',
+        expect.any(Number),
+        expect.any(String),
+        { enabled: true, focusWindow: '记事本' },
+      ),
+    )
+  })
+
+  it('自动重连三次都失败后进入错误态，用户可手动重新开始', async () => {
+    const { result } = renderHook(() =>
+      useRealtimeVoice({ reconnectDelaysMs: [5, 5, 5] }),
+    )
     await act(async () => {
       await result.current.start()
     })
-    await waitFor(() => expect(FakeSocket.instances.length).toBe(2))
-    expect(result.current.state).toBe('listening')
+    FakeSocket.failConnectRemaining = 3
+    act(() => FakeSocket.instances[0]!.drop())
+    await waitFor(() => expect(result.current.state).toBe('error'), { timeout: 1500 })
+    expect(result.current.errorText).toBe('语音连接已断开，请重新开始语音')
+    expect(FakeSocket.instances.length).toBe(4)
+    await act(async () => {
+      await result.current.start()
+    })
+    await waitFor(() => expect(FakeSocket.instances.length).toBe(5))
+    await waitFor(() => expect(result.current.state).toBe('listening'))
     expect(result.current.errorText).not.toBe('语音连接已断开，请重新开始语音')
+  })
+
+  it('重连等待期间用户 stop 会取消重连，不再偷偷建连', async () => {
+    const { result } = renderHook(() =>
+      useRealtimeVoice({ reconnectDelaysMs: [80, 80, 80] }),
+    )
+    await act(async () => {
+      await result.current.start()
+    })
+    act(() => FakeSocket.instances[0]!.drop())
+    expect(result.current.state).toBe('connecting')
+    act(() => {
+      result.current.stop()
+    })
+    expect(result.current.state).toBe('idle')
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 140))
+    })
+    expect(FakeSocket.instances.length).toBe(1)
   })
 
   it('stop 会发 close 并回到待命', async () => {

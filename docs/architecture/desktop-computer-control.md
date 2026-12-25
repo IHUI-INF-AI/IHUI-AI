@@ -1137,6 +1137,13 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **测试**:Web 新增“快速连点两次 start 只建立一条连接并注册一组 HUD 监听”:首次设置读取挂起时连续调用两次 `start()`,放行后断言 `FakeSocket` 仅 1 个实例、快捷口令与文字框监听各只注册一次、状态进入 `listening`;隔离 Web 切片两文件 → **26 passed**。AI 服务新增 `test_screen_watcher_loop_exception_clears_cache_and_reports_empty_focus`:首拍成功后让 `poll_once` 抛一次异常,断言状态回调出现 `(True, "")`、恢复后回到真实前台窗口、停止后以 `(False, "")` 收尾;隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_desktop_actions.py` → **83 passed, 1 warning**,2 个相关 Python 文件 `py_compile` 通过。
 - **边界(如实说明)**:重复启动由单测模拟设置读取挂起覆盖,未做真实 Tauri 内连续点击 E2E;看屏异常拍由单测让轮询抛错覆盖,未做真实桌面桥故障注入 E2E;无界面布局变更、无新截图。
 
+### 9.05 官方 Skydive 对齐第五十四批:语音断线有界自动重连 + 保留看屏意图(平台独占:Windows 桌面端语音前端 + 共享 api-client + ai-service)
+
+- **真实缺陷**:上一批遇到网络掉线/对端异常断开时只清理并报错,用户必须手动重新点开始;即使原本正在持续看屏,也要重新说“开始看屏”。这与 Skydive 的网络容错连续体验仍有真实差距。
+- **实现**:① `useRealtimeVoice` 增加有界自动重连:异常断开后保留用户看屏意图与当前对话文本,按 `500/1500/3000ms` 退避最多重连三次,期间状态为 `connecting` 并提示“网络波动，正在重连语音（n/3）…”;成功即恢复聆听并清掉重连提示,三次均失败才走既有统一收尾并提示“语音连接已断开，请重新开始语音”。用户主动 `stop()` 或手动重新 `start()` 会取消待执行重连,不偷偷建连。② `VoiceStreamClient` 新增幂等 `startScreenWatch()` 发送 `watch_start`;服务端收到后复用 `run_desktop_watch("start")` 恢复持续看屏,失败回报 `screen_watch(enabled:false)`,不产生额外聊天回复;复用既有 `ScreenWatcher` 与状态同步,未新增界面布局或第二套清理逻辑。
+- **测试**:Web 隔离切片两文件 → **28 passed**(新增断线自动重连并恢复看屏/保留对话文本、三次重连失败后可手动重开、等待重连期间 stop 取消不再建连);共享 api-client 隔离 → **9 passed**(新增 `watch_start` 仅在 open 连接发送);AI 服务隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_desktop_actions.py` → **85 passed, 1 warning**(新增 `watch_start` 恢复看屏且不触发聊天、屏幕不可读时回报禁用),2 个相关 Python 文件 `py_compile` 通过。
+- **边界(如实说明)**:重连由 FakeSocket 与短退避单测覆盖,未做真实浏览器断网/代理黑洞 E2E;重连会建立服务端新会话(对话上下文由新会话重建,不恢复未完成音频缓冲);无界面布局变更、无新截图。
+
 ## 9. 验证
 
 ```powershell

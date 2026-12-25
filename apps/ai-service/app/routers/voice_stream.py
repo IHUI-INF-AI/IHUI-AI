@@ -1301,6 +1301,18 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                 turn = asyncio.ensure_future(_run_turn(b"", None, typed_text=typed))
                 continue
 
+            if kind == "watch_start":
+                # 断线重连后客户端恢复此前已开启的持续看屏;幂等,不产生额外对话回复。
+                if not screen_watcher.enabled:
+                    await voice_desktop_actions.run_desktop_watch(
+                        "start", watcher=screen_watcher
+                    )
+                if not screen_watcher.enabled:
+                    await conn.text(
+                        {"type": "screen_watch", "enabled": False, "focusWindow": ""}
+                    )
+                continue
+
             if kind == "screen_frame":
                 # 连续看屏帧:只在会话已显式开启持续看屏时接收,后台做视觉摘要供下一轮上下文
                 if not screen_watcher.enabled:

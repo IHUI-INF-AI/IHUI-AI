@@ -297,6 +297,13 @@ export class VoiceStreamClient {
     return true
   }
 
+  /** 重连后恢复用户断线前已开启的持续看屏:服务端幂等,仅连接 open 时发送 */
+  startScreenWatch(): boolean {
+    if (!this.socket || this.socket.readyState !== 1) return false
+    this.sendJson({ type: 'watch_start' })
+    return true
+  }
+
   /** 发一帧持续看屏变化画面(PNG/JPEG data URL);桌面帧门控后低频调用,空/超限/非图片返回 false */
   sendScreenFrame(input: {
     image: string
