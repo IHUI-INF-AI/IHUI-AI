@@ -84,6 +84,8 @@ const FRAME_SAMPLES = 1600 // 100ms @16k
 const FRAME_BYTES = FRAME_SAMPLES * 2
 /** 语音异常断开自动重连退避(毫秒):最多三次,仍失败才交由用户手动重开 */
 export const VOICE_RECONNECT_DELAYS_MS = [500, 1500, 3000] as const
+/** 重连期间最多缓存 10 秒语音帧(100ms/帧),超出丢最旧,防止断网期间内存无限增长 */
+export const VOICE_RECONNECT_AUDIO_MAX_FRAMES = 100
 
 /**
  * 本地打断阈值(与服务端 `voice_barge_in.py` 的 VOICED_RMS_THRESHOLD 同值)。
@@ -183,6 +185,9 @@ export function useRealtimeVoice(
   const wantScreenWatchRef = React.useRef(false)
   /** 服务端回执的语音对话线程标识;断线重连带回以续接服务端多轮上下文,全新会话/最终收尾时清空 */
   const voiceThreadIdRef = React.useRef('')
+  /** 重连期间保持采集不断开:未发出的语音帧暂存到有界队列,建连成功后按序补发 */
+  const reconnectingRef = React.useRef(false)
+  const audioOutboxRef = React.useRef<Uint8Array[]>([])
   const startRef = React.useRef<(opts?: { reconnect?: boolean }) => Promise<void>>(async () => {})
   const reconnectDelaysMs = React.useMemo(() => {
     const custom = options.reconnectDelaysMs
@@ -241,9 +246,16 @@ export function useRealtimeVoice(
   }, [])
 
   const sendFrame = React.useCallback((samples: Int16Array) => {
+    const pcm = new Uint8Array(samples.buffer, samples.byteOffset, samples.byteLength)
     const client = clientRef.current
-    if (!client) return
-    client.sendAudio(new Uint8Array(samples.buffer, samples.byteOffset, samples.byteLength))
+    if (client && client.getStatus() === 'open') {
+      client.sendAudio(pcm)
+      return
+    }
+    if (!reconnectingRef.current) return
+    const queue = audioOutboxRef.current
+    queue.push(pcm.slice())
+    if (queue.length > VOICE_RECONNECT_AUDIO_MAX_FRAMES) queue.shift()
   }, [])
 
   /** 把累积样本凑满 100ms 才发一帧(不足留着,不硬拆) */
@@ -297,13 +309,20 @@ export function useRealtimeVoice(
 
   /** 统一收尾语音会话:本地 stop、服务端 closed 或底层异常断开都走这一份清理,保证可再次 start。 */
   const cleanupVoiceSession = React.useCallback((keepReconnectIntent = false) => {
+    const keepCapture =
+      keepReconnectIntent &&
+      !stoppedRef.current &&
+      streamRef.current !== null &&
+      procRef.current !== null
     if (!keepReconnectIntent) {
       clearReconnectTimer()
       reconnectAttemptRef.current = 0
       wantScreenWatchRef.current = false
       voiceThreadIdRef.current = ''
+      audioOutboxRef.current = []
     }
-    stoppedRef.current = true
+    reconnectingRef.current = keepCapture
+    if (!keepCapture) stoppedRef.current = true
     voiceQuickUnlistenRef.current?.()
     voiceQuickUnlistenRef.current = null
     voiceMuteUnlistenRef.current?.()
@@ -313,17 +332,19 @@ export function useRealtimeVoice(
     applyMuted(false)
     clientRef.current?.close()
     clientRef.current = null
-    procRef.current?.disconnect()
-    procRef.current = null
-    streamRef.current?.getTracks().forEach((t) => t.stop())
-    streamRef.current = null
-    if (volumeTimerRef.current !== null) {
-      window.clearInterval(volumeTimerRef.current)
-      volumeTimerRef.current = null
+    if (!keepCapture) {
+      procRef.current?.disconnect()
+      procRef.current = null
+      streamRef.current?.getTracks().forEach((t) => t.stop())
+      streamRef.current = null
+      if (volumeTimerRef.current !== null) {
+        window.clearInterval(volumeTimerRef.current)
+        volumeTimerRef.current = null
+      }
+      pendingRef.current = []
+      pendingSamplesRef.current = 0
     }
     stopAllAudio()
-    pendingRef.current = []
-    pendingSamplesRef.current = 0
     volumeRef.current = 0
     speakingRef.current = false
     loudFramesRef.current = 0
@@ -486,6 +507,8 @@ export function useRealtimeVoice(
           reconnectAttemptRef.current = 0
           wantScreenWatchRef.current = false
           voiceThreadIdRef.current = ''
+          reconnectingRef.current = false
+          audioOutboxRef.current = []
           setErrorText('')
           setTranscript('')
           setReply('')
@@ -591,6 +614,12 @@ export function useRealtimeVoice(
         ...(customInstructions ? { customInstructions } : {}),
         ...(modelSpeed === 'fastest' ? { modelSpeed } : {}),
       })
+      if (isReconnect) {
+        const queued = audioOutboxRef.current
+        audioOutboxRef.current = []
+        reconnectingRef.current = false
+        for (const frame of queued) client.sendAudio(frame)
+      }
       if (isReconnect && wantScreenWatchRef.current) {
         // 断线前用户已明确开启持续看屏:新会话建好后用幂等控制帧恢复看屏,无需用户再说一遍。
         client.startScreenWatch()
@@ -608,6 +637,11 @@ export function useRealtimeVoice(
       return
     }
     reconnectAttemptRef.current = 0
+    if (streamRef.current && procRef.current) {
+      // 重连期间采集未中断:不重复申请麦克风,继续用同一条采集管线。
+      setState('listening')
+      return
+    }
     // 开麦(失败则退回"仅自测"模式,不强行要求权限)
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
