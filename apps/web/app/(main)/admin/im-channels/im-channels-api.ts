@@ -10,6 +10,7 @@
  */
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
+import { translateRuntime } from '@/i18n/fallback'
 import {
   fetchImAdapters,
   fetchImMessages,
@@ -29,6 +30,8 @@ import type {
   ImPlatformMeta,
 } from '@ihui/types'
 
+const rt = (key: string): string => translateRuntime('admin.imChannelsApiErrors', key)
+
 async function call<T>(fn: () => Promise<T>, fallbackMsg: string): Promise<T> {
   try {
     return await fn()
@@ -40,24 +43,24 @@ async function call<T>(fn: () => Promise<T>, fallbackMsg: string): Promise<T> {
 
 export const imChannelsApi = {
   /** 获取 16 平台元数据 */
-  fetchPlatforms: (): Promise<ImPlatformMeta[]> => call(fetchImPlatforms, '获取 IM 平台元数据失败'),
+  fetchPlatforms: (): Promise<ImPlatformMeta[]> => call(fetchImPlatforms, rt('fetchPlatformsFailed')),
 
   /** 获取已配置的适配器列表 */
-  fetchAdapters: (): Promise<ImAdapterConfig[]> => call(fetchImAdapters, '获取 IM 适配器列表失败'),
+  fetchAdapters: (): Promise<ImAdapterConfig[]> => call(fetchImAdapters, rt('fetchAdaptersFailed')),
 
   /** upsert 适配器配置 */
   upsertAdapter: (input: ImAdapterUpsertInput): Promise<ImAdapterConfig> =>
-    call(() => upsertImAdapter(input), '保存 IM 适配器配置失败'),
+    call(() => upsertImAdapter(input), rt('upsertAdapterFailed')),
 
   /** 获取 16 平台连接状态 */
-  fetchStatus: (): Promise<ImGatewayStatus[]> => call(fetchImStatus, '获取 IM 网关状态失败'),
+  fetchStatus: (): Promise<ImGatewayStatus[]> => call(fetchImStatus, rt('fetchStatusFailed')),
 
   /** 查询消息历史(分页) */
   fetchMessages: (params?: FetchImMessagesParams): Promise<ImMessageHistoryPage> =>
-    call(() => fetchImMessages(params), '获取 IM 消息历史失败'),
+    call(() => fetchImMessages(params), rt('fetchMessagesFailed')),
 
   /** 发送出站测试消息 */
   sendMessage: (input: SendImMessageInput): Promise<SendImMessageResult> =>
-    call(() => sendImMessage(input), '发送 IM 测试消息失败'),
+    call(() => sendImMessage(input), rt('sendMessageFailed')),
 } as const
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

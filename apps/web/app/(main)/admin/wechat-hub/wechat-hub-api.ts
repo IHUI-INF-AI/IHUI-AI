@@ -10,6 +10,7 @@
  */
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
+import { translateRuntime } from '@/i18n/fallback'
 import {
   ApiError,
   analyzeWechat,
@@ -142,6 +143,8 @@ import type {
   WechatVoiceTranscribeResult,
 } from '@ihui/types'
 
+const rt = (key: string): string => translateRuntime('admin.wechatHubApiErrors', key)
+
 async function call<T>(fn: () => Promise<T>, fallback: string): Promise<T> {
   try {
     return await fn()
@@ -178,7 +181,7 @@ async function fetchWechatFriendsOverview(
     `/wechat-hub/accounts/${accountId}/friends/requests${force ? '?force=1' : ''}`,
     { method: 'GET' },
   )
-  if (!res.success) throw new ApiError(res.error || '获取新朋友申请失败', res.status, res.errorCode)
+  if (!res.success) throw new ApiError(res.error || rt('fetchFriendRequestsFailed'), res.status, res.errorCode)
   return res.data
 }
 
@@ -192,7 +195,7 @@ async function acceptWechatFriend(
     `/wechat-hub/accounts/${accountId}/friends/accept`,
     { method: 'POST', body: JSON.stringify({ requestId, confirmed }) },
   )
-  if (!res.success) throw new ApiError(res.error || '通过好友申请失败', res.status, res.errorCode)
+  if (!res.success) throw new ApiError(res.error || rt('acceptFriendRequestFailed'), res.status, res.errorCode)
   return res.data
 }
 
@@ -207,7 +210,7 @@ async function fetchWechatFriendsPolicy(accountId: string): Promise<WechatFriend
     `/wechat-hub/accounts/${accountId}/friends/policy`,
     { method: 'GET' },
   )
-  if (!res.success) throw new ApiError(res.error || '获取新朋友策略失败', res.status, res.errorCode)
+  if (!res.success) throw new ApiError(res.error || rt('fetchFriendPolicyFailed'), res.status, res.errorCode)
   return res.data
 }
 
@@ -220,25 +223,25 @@ async function updateWechatFriendsPolicy(
     `/wechat-hub/accounts/${accountId}/friends/policy`,
     { method: 'PUT', body: JSON.stringify(patch) },
   )
-  if (!res.success) throw new ApiError(res.error || '保存新朋友策略失败', res.status, res.errorCode)
+  if (!res.success) throw new ApiError(res.error || rt('saveFriendPolicyFailed'), res.status, res.errorCode)
   return res.data
 }
 
 export const wechatHubApi = {
   capabilities: (): Promise<WechatBackendCapability[]> =>
-    call(fetchWechatCapabilities, '获取微信后端能力失败'),
-  accounts: (): Promise<WechatAccountView[]> => call(fetchWechatAccounts, '获取微信账号失败'),
+    call(fetchWechatCapabilities, rt('fetchCapabilitiesFailed')),
+  accounts: (): Promise<WechatAccountView[]> => call(fetchWechatAccounts, rt('fetchAccountsFailed')),
   createAccount: (input: WechatAccountCreateInput): Promise<WechatAccountView> =>
-    call(() => createWechatAccount(input), '创建微信账号失败'),
+    call(() => createWechatAccount(input), rt('createAccountFailed')),
   deleteAccount: (id: string): Promise<void> =>
-    call(() => deleteWechatAccount(id), '删除微信账号失败'),
-  connect: (id: string): Promise<void> => call(() => connectWechatAccount(id), '连接微信账号失败'),
+    call(() => deleteWechatAccount(id), rt('deleteAccountFailed')),
+  connect: (id: string): Promise<void> => call(() => connectWechatAccount(id), rt('connectAccountFailed')),
   disconnect: (id: string): Promise<void> =>
-    call(() => disconnectWechatAccount(id), '断开微信账号失败'),
+    call(() => disconnectWechatAccount(id), rt('disconnectAccountFailed')),
   status: (id: string): Promise<WechatAccountStatusView> =>
-    call(() => fetchWechatStatus(id), '获取微信状态失败'),
+    call(() => fetchWechatStatus(id), rt('fetchStatusFailed')),
   qrcode: (id: string): Promise<WechatQrCodeView | null> =>
-    call(() => fetchWechatQrCode(id), '获取微信二维码失败'),
+    call(() => fetchWechatQrCode(id), rt('fetchQrCodeFailed')),
   updateSettings: (
     id: string,
     patch: {
@@ -253,17 +256,17 @@ export const wechatHubApi = {
       disabledCommands?: string[]
       masterEnabled?: boolean
     },
-  ): Promise<WechatAccountView> => call(() => updateWechatSettings(id, patch), '保存设置失败'),
+  ): Promise<WechatAccountView> => call(() => updateWechatSettings(id, patch), rt('saveSettingsFailed')),
   testOutboundWebhook: (id: string, url?: string): Promise<void> =>
-    call(() => testWechatOutboundWebhook(id, url), '测试出站 Webhook 失败'),
+    call(() => testWechatOutboundWebhook(id, url), rt('testWebhookFailed')),
   conversations: (id: string, limit = 50): Promise<WechatConversationView[]> =>
-    call(() => fetchWechatConversations(id, limit), '获取微信会话失败'),
+    call(() => fetchWechatConversations(id, limit), rt('fetchConversationsFailed')),
   messages: (id: string, conversationId: string | null, limit = 50): Promise<WechatMessageView[]> =>
-    call(() => fetchWechatMessages(id, conversationId, limit), '获取微信消息失败'),
+    call(() => fetchWechatMessages(id, conversationId, limit), rt('fetchMessagesFailed')),
   actions: (id: string, limit = 100): Promise<WechatActionLogView[]> =>
-    call(() => fetchWechatActions(id, limit), '获取动作审计失败'),
+    call(() => fetchWechatActions(id, limit), rt('fetchActionsFailed')),
   send: (input: WechatSendInput): Promise<WechatSendResult> =>
-    call(() => sendWechatMessage(input), '发送微信消息失败'),
+    call(() => sendWechatMessage(input), rt('sendMessageFailed')),
   analyze: (input: {
     accountId: string
     conversationId?: string
@@ -271,61 +274,61 @@ export const wechatHubApi = {
     limit?: number
     model?: string
     force?: boolean
-  }): Promise<WechatAnalysisRunView> => call(() => analyzeWechat(input), '微信 AI 分析失败'),
-  mcpTools: (): Promise<WechatMcpTool[]> => call(fetchWechatMcpTools, '获取 MCP 工具失败'),
+  }): Promise<WechatAnalysisRunView> => call(() => analyzeWechat(input), rt('analyzeFailed')),
+  mcpTools: (): Promise<WechatMcpTool[]> => call(fetchWechatMcpTools, rt('fetchMcpToolsFailed')),
   callTool: (name: string, args: Record<string, unknown>): Promise<unknown> =>
-    call(() => callWechatMcpTool(name, args), '调用 MCP 工具失败'),
+    call(() => callWechatMcpTool(name, args), rt('callMcpToolFailed')),
   contacts: (id: string, query = ''): Promise<WechatContactView[]> =>
-    call(() => fetchWechatContacts(id, query), '获取联系人失败'),
+    call(() => fetchWechatContacts(id, query), rt('fetchContactsFailed')),
   updateContact: (
     id: string,
     contactId: string,
     patch: WechatContactUpdateInput,
   ): Promise<WechatContactView> =>
-    call(() => updateWechatContact(id, contactId, patch), '保存联系人失败'),
+    call(() => updateWechatContact(id, contactId, patch), rt('saveContactFailed')),
   groupMembers: (id: string, conversationId: string): Promise<WechatGroupMemberView[]> =>
-    call(() => fetchWechatGroupMembers(id, conversationId), '获取群成员失败'),
+    call(() => fetchWechatGroupMembers(id, conversationId), rt('fetchGroupMembersFailed')),
   syncGroupMembers: (id: string, conversationId: string): Promise<WechatGroupMembersSyncResult> =>
-    call(() => syncWechatGroupMembers(id, conversationId), '同步群成员失败'),
+    call(() => syncWechatGroupMembers(id, conversationId), rt('syncGroupMembersFailed')),
   autoReplyRules: (id: string): Promise<WechatAutoReplyRuleView[]> =>
-    call(() => fetchWechatAutoReplyRules(id), '获取自动回复规则失败'),
+    call(() => fetchWechatAutoReplyRules(id), rt('fetchAutoReplyRulesFailed')),
   createAutoReplyRule: (
     id: string,
     input: WechatAutoReplyRuleInput,
   ): Promise<WechatAutoReplyRuleView> =>
-    call(() => createWechatAutoReplyRule(id, input), '创建自动回复规则失败'),
+    call(() => createWechatAutoReplyRule(id, input), rt('createAutoReplyRuleFailed')),
   updateAutoReplyRule: (
     id: string,
     ruleId: string,
     input: WechatAutoReplyRuleInput,
   ): Promise<WechatAutoReplyRuleView> =>
-    call(() => updateWechatAutoReplyRule(id, ruleId, input), '更新自动回复规则失败'),
+    call(() => updateWechatAutoReplyRule(id, ruleId, input), rt('updateAutoReplyRuleFailed')),
   deleteAutoReplyRule: (id: string, ruleId: string): Promise<void> =>
-    call(() => deleteWechatAutoReplyRule(id, ruleId), '删除自动回复规则失败'),
+    call(() => deleteWechatAutoReplyRule(id, ruleId), rt('deleteAutoReplyRuleFailed')),
   previewAutoReplyRule: (
     id: string,
     ruleId: string,
     input: WechatAutoReplyPreviewInput,
   ): Promise<WechatAutoReplyPreviewResult> =>
-    call(() => previewWechatAutoReplyRule(id, ruleId, input), '生成 AI 回复预览失败'),
+    call(() => previewWechatAutoReplyRule(id, ruleId, input), rt('previewAutoReplyFailed')),
   exportMessages: (id: string, input: WechatExportInput = {}): Promise<WechatExportResult> =>
-    call(() => exportWechatMessages(id, input), '导出微信消息失败'),
+    call(() => exportWechatMessages(id, input), rt('exportMessagesFailed')),
   importMessages: (
     id: string,
     input: WechatImportMessagesInput,
   ): Promise<WechatImportMessagesResult> =>
-    call(() => importWechatMessagesApi(id, input), '导入微信消息失败'),
+    call(() => importWechatMessagesApi(id, input), rt('importMessagesFailed')),
   syncHistory: (id: string, input: WechatHistorySyncInput = {}): Promise<WechatHistorySyncResult> =>
-    call(() => syncWechatHistory(id, input), '同步微信历史消息失败'),
+    call(() => syncWechatHistory(id, input), rt('syncHistoryFailed')),
   digestSchedule: (id: string): Promise<WechatDigestScheduleView | null> =>
-    call(() => fetchWechatDigestSchedule(id), '获取日报计划失败'),
+    call(() => fetchWechatDigestSchedule(id), rt('fetchDigestScheduleFailed')),
   saveDigestSchedule: (
     id: string,
     input: WechatDigestScheduleInput,
   ): Promise<WechatDigestScheduleView> =>
-    call(() => saveWechatDigestSchedule(id, input), '保存日报计划失败'),
+    call(() => saveWechatDigestSchedule(id, input), rt('saveDigestScheduleFailed')),
   runDigest: (id: string): Promise<WechatDigestScheduleView> =>
-    call(() => runWechatDigest(id), '执行日报失败'),
+    call(() => runWechatDigest(id), rt('runDigestFailed')),
   syncContacts: (
     id: string,
   ): Promise<{
@@ -333,98 +336,98 @@ export const wechatHubApi = {
     inserted: number
     updated: number
     result: WechatActionResult
-  }> => call(() => syncWechatContacts(id), '同步联系人失败'),
+  }> => call(() => syncWechatContacts(id), rt('syncContactsFailed')),
   deleteRemoteContact: (id: string, contactId: string): Promise<WechatActionResult> =>
-    call(() => deleteWechatRemoteContact(id, contactId), '删除远端联系人失败'),
+    call(() => deleteWechatRemoteContact(id, contactId), rt('deleteRemoteContactFailed')),
   runGroupAction: (id: string, input: WechatGroupActionInput): Promise<WechatActionResult> =>
-    callKept(() => runWechatGroupAction(id, input), '微信群动作失败'),
+    callKept(() => runWechatGroupAction(id, input), rt('groupActionFailed')),
   groupPlan: (id: string, input: WechatGroupActionInput): Promise<WechatGroupActionPlan> =>
-    callKept(() => previewWechatGroupAction(id, input), '生成群动作预览失败'),
+    callKept(() => previewWechatGroupAction(id, input), rt('previewGroupActionFailed')),
   groupPolicy: (id: string): Promise<WechatGroupWritePolicy> =>
-    callKept(() => fetchWechatGroupWritePolicy(id), '获取群写策略失败'),
+    callKept(() => fetchWechatGroupWritePolicy(id), rt('fetchGroupWritePolicyFailed')),
   updateGroupPolicy: (
     id: string,
     patch: Partial<
       Pick<WechatGroupWritePolicy, 'enabled' | 'maxTargetsPerAction' | 'maxActionsPerHour'>
     >,
   ): Promise<WechatGroupWritePolicy> =>
-    callKept(() => updateWechatGroupWritePolicy(id, patch), '保存群写策略失败'),
+    callKept(() => updateWechatGroupWritePolicy(id, patch), rt('saveGroupWritePolicyFailed')),
   friendsOverview: (id: string, force = false): Promise<WechatFriendsOverview> =>
-    callKept(() => fetchWechatFriendsOverview(id, force), '获取新朋友申请失败'),
+    callKept(() => fetchWechatFriendsOverview(id, force), rt('fetchFriendRequestsFailed')),
   acceptFriend: (
     id: string,
     requestId: string,
     confirmed: boolean,
   ): Promise<WechatFriendAcceptView> =>
-    callKept(() => acceptWechatFriend(id, requestId, confirmed), '通过好友申请失败'),
+    callKept(() => acceptWechatFriend(id, requestId, confirmed), rt('acceptFriendRequestFailed')),
   friendsAuditCsv: (id: string): Promise<Blob> =>
-    callKept(() => exportWechatFriendsAuditCsv(id), '导出好友审计失败'),
+    callKept(() => exportWechatFriendsAuditCsv(id), rt('exportFriendsAuditFailed')),
   friendsPolicy: (id: string): Promise<WechatFriendsPolicy> =>
-    callKept(() => fetchWechatFriendsPolicy(id), '获取新朋友策略失败'),
+    callKept(() => fetchWechatFriendsPolicy(id), rt('fetchFriendPolicyFailed')),
   updateFriendsPolicy: (
     id: string,
     patch: Partial<Pick<WechatFriendsPolicy, 'enabled' | 'maxAcceptsPerHour'>>,
   ): Promise<WechatFriendsPolicy> =>
-    callKept(() => updateWechatFriendsPolicy(id, patch), '保存新朋友策略失败'),
+    callKept(() => updateWechatFriendsPolicy(id, patch), rt('saveFriendPolicyFailed')),
   switchChat: (id: string, title: string): Promise<WechatActionResult> =>
-    call(() => switchWechatChat(id, title), '切换微信会话失败'),
+    call(() => switchWechatChat(id, title), rt('switchChatFailed')),
   publishMoment: (id: string, input: WechatMomentInput): Promise<WechatActionResult> =>
-    call(() => publishWechatMoment(id, input), '发布朋友圈失败'),
+    call(() => publishWechatMoment(id, input), rt('publishMomentFailed')),
   fetchMoments: (
     id: string,
     input: WechatMomentFetchInput = {},
   ): Promise<WechatMomentFetchResult> =>
-    call(() => fetchWechatMoments(id, input), '遍历朋友圈失败'),
+    call(() => fetchWechatMoments(id, input), rt('fetchMomentsFailed')),
   fetchMomentArchive: (
     id: string,
     input: WechatMomentArchiveInput = {},
   ): Promise<WechatMomentArchiveView> =>
-    call(() => fetchWechatMomentArchive(id, input), '获取朋友圈归档失败'),
+    call(() => fetchWechatMomentArchive(id, input), rt('fetchMomentArchiveFailed')),
   fetchMomentMediaList: (id: string, momentId: string): Promise<WechatMomentMediaFileView[]> =>
-    call(() => fetchWechatMomentMediaList(id, momentId), '获取朋友圈本地媒体列表失败'),
+    call(() => fetchWechatMomentMediaList(id, momentId), rt('fetchMomentMediaListFailed')),
   fetchMomentMediaBlob: (id: string, momentId: string, name: string): Promise<Blob> =>
-    call(() => fetchWechatMomentMediaBlob(id, momentId, name), '读取朋友圈本地媒体失败'),
+    call(() => fetchWechatMomentMediaBlob(id, momentId, name), rt('fetchMomentMediaFailed')),
   knowledge: (id: string): Promise<WechatKnowledgeDocView[]> =>
-    call(() => fetchWechatKnowledge(id), '获取知识库失败'),
+    call(() => fetchWechatKnowledge(id), rt('fetchKnowledgeFailed')),
   ingestKnowledge: (id: string, input: { title: string; text: string }) =>
-    call(() => ingestWechatKnowledge(id, input), '知识库入库失败'),
+    call(() => ingestWechatKnowledge(id, input), rt('ingestKnowledgeFailed')),
   searchKnowledge: (id: string, query: string, topK = 5): Promise<WechatKnowledgeHit[]> =>
-    call(() => searchWechatKnowledge(id, query, topK), '知识库检索失败'),
+    call(() => searchWechatKnowledge(id, query, topK), rt('searchKnowledgeFailed')),
   deleteKnowledge: (id: string, docId: number): Promise<{ deleted: boolean }> =>
-    call(() => deleteWechatKnowledge(id, docId), '删除知识库文档失败'),
+    call(() => deleteWechatKnowledge(id, docId), rt('deleteKnowledgeFailed')),
   broadcast: (
     id: string,
     input: Omit<WechatBroadcastInput, 'accountId'>,
-  ): Promise<WechatBroadcastResult> => call(() => broadcastWechat(id, input), '群发失败'),
+  ): Promise<WechatBroadcastResult> => call(() => broadcastWechat(id, input), rt('broadcastFailed')),
   commands: (id: string): Promise<WechatCommandView[]> =>
-    call(() => fetchWechatCommands(id), '获取指令列表失败'),
+    call(() => fetchWechatCommands(id), rt('fetchCommandsFailed')),
   report: (id: string, input: WechatReportInput): Promise<WechatReportResult> =>
-    call(() => runWechatReport(id, input), '生成报告失败'),
+    call(() => runWechatReport(id, input), rt('runReportFailed')),
   ask: (id: string, input: WechatAskInput): Promise<WechatAskResult> =>
-    call(() => askWechat(id, input), '问聊天记录失败'),
+    call(() => askWechat(id, input), rt('askHistoryFailed')),
   askSql: (id: string, input: { question: string }): Promise<WechatAskSqlResult> =>
-    call(() => askWechatSql(id, input), '生成查询失败'),
+    call(() => askWechatSql(id, input), rt('askSqlFailed')),
   groupAudit: (id: string): Promise<WechatGroupWriteAuditView> =>
-    callKept(() => fetchWechatGroupWriteAudit(id), '获取群写审计失败'),
+    callKept(() => fetchWechatGroupWriteAudit(id), rt('fetchGroupWriteAuditFailed')),
   bridgeStatus: (id: string): Promise<WechatBridgeStatusView> =>
-    callKept(() => fetchWechatBridgeStatus(id), '桥体检失败'),
+    callKept(() => fetchWechatBridgeStatus(id), rt('bridgeHealthFailed')),
   jobs: (id: string): Promise<WechatJobView[]> =>
-    call(() => fetchWechatJobs(id), '获取定时任务失败'),
+    call(() => fetchWechatJobs(id), rt('fetchJobsFailed')),
   saveJob: (id: string, input: WechatJobInput): Promise<WechatJobView> =>
-    call(() => saveWechatJob(id, input), '保存定时任务失败'),
+    call(() => saveWechatJob(id, input), rt('saveJobFailed')),
   toggleJob: (id: string, jobId: string, enabled: boolean): Promise<WechatJobView> =>
-    call(() => toggleWechatJob(id, jobId, enabled), '切换定时任务失败'),
+    call(() => toggleWechatJob(id, jobId, enabled), rt('toggleJobFailed')),
   deleteJob: (id: string, jobId: string): Promise<{ deleted: boolean }> =>
-    call(() => deleteWechatJob(id, jobId), '删除定时任务失败'),
-  runJobsNow: (): Promise<WechatJobRunResult[]> => call(runWechatJobsNow, '执行定时任务失败'),
+    call(() => deleteWechatJob(id, jobId), rt('deleteJobFailed')),
+  runJobsNow: (): Promise<WechatJobRunResult[]> => call(runWechatJobsNow, rt('runJobsNowFailed')),
   transcribeVoice: (
     id: string,
     input: { messageId?: string; limit?: number } = {},
   ): Promise<WechatVoiceTranscribeResult | WechatVoiceTranscribeBatchResult> =>
-    call(() => transcribeWechatVoice(id, input), '语音转写失败'),
+    call(() => transcribeWechatVoice(id, input), rt('transcribeVoiceFailed')),
   masterReporting: (): Promise<WechatMasterReportingPrefs> =>
-    call(fetchWechatMasterReporting, '获取总管汇报设置失败'),
+    call(fetchWechatMasterReporting, rt('fetchMasterReportingFailed')),
   updateMasterReporting: (patch: WechatMasterReportingPatch): Promise<WechatMasterReportingPrefs> =>
-    call(() => updateWechatMasterReporting(patch), '保存总管汇报设置失败'),
+    call(() => updateWechatMasterReporting(patch), rt('saveMasterReportingFailed')),
 } as const
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
