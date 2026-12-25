@@ -23,9 +23,16 @@ import {
   checkCommentText,
   getCommentThread,
   replyCommentThread,
+  setCommentThreadDraft,
   setCommentThreadRun,
   type ShellThread,
 } from './relay-magpie-artifacts-comments.js'
+import {
+  artifactDraftDir,
+  artifactDraftHasChanges,
+  removeArtifactDraft,
+  stageArtifactDraft,
+} from './relay-magpie-artifacts-drafts.js'
 
 export const SEND_AGENTS = ['claude', 'codex', 'opencode', 'pi', 'dsh', 'agy'] as const
 export type SendAgentId = (typeof SEND_AGENTS)[number]
@@ -351,7 +358,7 @@ export function resolveSendAgent(
 
 // ---- 提示词 -----------------------------------------------------------------
 
-export function sendPrompt(meta: ArtifactMeta, thread: ShellThread): string {
+export function sendPrompt(meta: ArtifactMeta, thread: ShellThread, draftDir?: string): string {
   const lines: string[] = []
   let where = `A comment on the page "${meta.title}" (artifact ${meta.id}, version ${thread.version})`
   if (thread.label && thread.anchor) {
@@ -375,9 +382,15 @@ export function sendPrompt(meta: ArtifactMeta, thread: ShellThread): string {
   }
   const latest = thread.comments[thread.comments.length - 1]
   lines.push('\n' + (latest?.text ?? '') + '\n')
-  lines.push(
-    `Change the page as the comment asks, and publish it again as the same artifact (id ${meta.id}): read its current version first. If the comment only asks a question, answer it and publish nothing. End with one or two plain sentences saying what you did; they are posted in reply to the comment.`,
-  )
+  if (draftDir) {
+    lines.push(
+      `The page and its files are in this folder: ${draftDir}\nEdit index.html and any supporting files there so the page does what the comment asks. Do not publish the page: another person will look at your changes first. If the comment only asks a question, change nothing and answer it. End with one or two plain sentences saying what you did; they are posted in reply to the comment.`,
+    )
+  } else {
+    lines.push(
+      `Change the page as the comment asks, and publish it again as the same artifact (id ${meta.id}): read its current version first. If the comment only asks a question, answer it and publish nothing. End with one or two plain sentences saying what you did; they are posted in reply to the comment.`,
+    )
+  }
   return lines.join('\n')
 }
 
@@ -518,14 +531,20 @@ async function runOne(
   }
   await setCommentThreadRun(id, tid, { agent, state: 'working', at: new Date().toISOString() }, env)
   const before = meta.versions[meta.versions.length - 1]?.n ?? 0
+  let baseVersion = before
   let answer = ''
   let failure: Error | null = null
   try {
-    answer = await runAgent(meta, thread, agent, env, signal)
+    await setCommentThreadDraft(id, tid, undefined, env)
+    baseVersion = await stageArtifactDraft(id, tid, env)
+    const draftDir = artifactDraftDir(id, tid, env)
+    answer = await runAgent(meta, thread, agent, env, signal, draftDir)
   } catch (e) {
     failure = e instanceof Error ? e : new Error(String(e))
   }
   if (signal.aborted) {
+    await removeArtifactDraft(id, tid, env).catch(() => {})
+    await setCommentThreadDraft(id, tid, undefined, env).catch(() => {})
     await setCommentThreadRun(id, tid, undefined, env).catch(() => {})
     return
   }
@@ -542,6 +561,8 @@ async function runOne(
     ...(after > before ? { version: after } : {}),
   }
   if (failure) {
+    await removeArtifactDraft(id, tid, env).catch(() => {})
+    await setCommentThreadDraft(id, tid, undefined, env).catch(() => {})
     await setCommentThreadRun(
       id,
       tid,
@@ -549,6 +570,37 @@ async function runOne(
       env,
     ).catch(() => {})
     return
+  }
+  if (after === before) {
+    let draftChanges = false
+    try {
+      draftChanges = await artifactDraftHasChanges(id, tid, baseVersion, env)
+    } catch (e) {
+      await removeArtifactDraft(id, tid, env).catch(() => {})
+      await setCommentThreadDraft(id, tid, undefined, env).catch(() => {})
+      await setCommentThreadRun(
+        id,
+        tid,
+        {
+          ...runBase,
+          state: 'failed',
+          error: oneLineError(e instanceof Error ? e : new Error(String(e))),
+        },
+        env,
+      ).catch(() => {})
+      return
+    }
+    if (!draftChanges) await removeArtifactDraft(id, tid, env).catch(() => {})
+    await setCommentThreadDraft(
+      id,
+      tid,
+      { changes: draftChanges, baseVersion, agent, at: runBase.at },
+      env,
+    ).catch(() => {})
+  } else {
+    // 代理绕过草稿流程直接发布了版本：按既有直发语义收口，不留下过期草稿。
+    await removeArtifactDraft(id, tid, env).catch(() => {})
+    await setCommentThreadDraft(id, tid, undefined, env).catch(() => {})
   }
   let trimmed = answer.trim()
   if (trimmed) {
@@ -758,14 +810,15 @@ async function runAgent(
   agent: SendAgentId,
   env: NodeJS.ProcessEnv,
   signal: AbortSignal,
+  draftDir?: string,
 ): Promise<string> {
   const bin = lookFn(agent)
   if (!bin) throw new Error(`${SEND_AGENT_NAMES[agent]} isn't installed`)
   const session = publisherSessionFor(meta, agent, env)
   const sid = session.id
-  const dir = runDir(meta, env, session.cwd)
+  const dir = draftDir || runDir(meta, env, session.cwd)
   await ensureDir(dir)
-  const prompt = sendPrompt(meta, thread)
+  const prompt = sendPrompt(meta, thread, draftDir)
   const call = (args: string[], stdin = prompt) =>
     runFn({ agent, bin, args, cwd: dir, prompt: stdin, signal })
 

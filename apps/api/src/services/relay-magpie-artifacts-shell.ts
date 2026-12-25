@@ -807,6 +807,48 @@ function openDiffDrawer(fromVer,toVer){
   }
   fromSel.addEventListener("change",loadDiff);toSel.addEventListener("change",loadDiff);loadDiff();
 }
+function openChanges(id){
+  var body=openDrawer("Changes");if(!body)return;
+  var list=el("div","diff-list","…");list.tabIndex=0;
+  var acts=el("div","diff-pick");
+  var drop=el("button","","Discard");drop.type="button";
+  var use=el("button","primary","Use it");use.type="button";
+  acts.appendChild(drop);acts.appendChild(use);
+  body.appendChild(list);body.appendChild(acts);
+  var sum="";
+  function show(){
+    use.disabled=true;drop.disabled=false;list.textContent="…";
+    return api("changes",{thread:id}).then(function(j){
+      if(drawer.hidden||drawerTitle.textContent!=="Changes")return;
+      var files=Array.isArray(j&&j.files)?j.files:[];
+      var much=files.some(function(f){return f.much});
+      list.textContent="";
+      if(!files.length)list.appendChild(el("div","dskip","No changes to this page"));
+      files.forEach(function(f){
+        list.appendChild(el("div","dfile",f.name));
+        if(f.much)list.appendChild(el("div","dskip","Too much changed to show here."));
+        else appendDiffRows(list,f.rows);
+      });
+      sum=(j&&j.sum)||"";use.disabled=much;
+    },function(e){
+      if(drawer.hidden||drawerTitle.textContent!=="Changes")return;
+      list.textContent=e.code==="changed"?"The page has changed since, and this no longer fits it.":(e.message||String(e));
+      drop.disabled=false;use.disabled=true;
+    });
+  }
+  function act(op){
+    drop.disabled=true;use.disabled=true;
+    api(op,{thread:id,sum:sum}).then(function(){
+      closeDrawer();return load();
+    },function(e){
+      setStatus(e.code==="changed"?"The page has changed. Look again.":(e.message||String(e)));
+      show();
+    });
+  }
+  drop.addEventListener("click",function(){act("discard")});
+  use.addEventListener("click",function(){act("use")});
+  list.focus();show();
+}
 function openSourceDrawer(){
   var body=openDrawer("Source");if(!body)return;
   var bar=el("div","diff-pick"),sel=el("select","diff-sel"),copy=el("button","","Copy file"),pre=el("div","diff-list","…");
@@ -1524,7 +1566,18 @@ function renderThreads(){
       box.appendChild(cdel);
       card.appendChild(box);
     });
-    if(t.run){
+    if(t.draft){
+      var draftRow=el("div","trow");
+      var draftAgent=(t.draft.agent||(t.run&&t.run.agent)||"");
+      draftRow.appendChild(el("span","tmeta",agentName(draftAgent)+(t.draft.changes?" is done":" changed nothing")));
+      if(t.draft.changes){
+        var seeChanges=el("button","","See the change");seeChanges.type="button";
+        seeChanges.addEventListener("click",function(){openChanges(t.id)});
+        draftRow.appendChild(seeChanges);
+      }
+      card.appendChild(draftRow);
+    }
+    if(t.run&&!t.draft){
       var run=el("div","tmeta","Agent "+agentName(t.run.agent)+" · "+t.run.state+(t.run.version&&t.run.state==="done"?" · v"+t.run.version:"")+(t.run.error?" · "+t.run.error:""));
       card.appendChild(run);
     }
