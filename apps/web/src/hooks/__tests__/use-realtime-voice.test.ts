@@ -24,6 +24,7 @@ import {
 } from '@/hooks/use-realtime-voice'
 import {
   captureDesktopWatchFrame,
+  closeDesktopHudVoice,
   getDesktopSkydiveSettings,
   syncDesktopHudVoice,
 } from '@/lib/desktop-hud-voice'
@@ -103,6 +104,12 @@ class FakeSocket {
   /** 测试里模拟服务端下发文本帧 */
   emit(payload: Record<string, unknown>) {
     this.onmessage?.({ data: JSON.stringify(payload) })
+  }
+
+  /** 模拟对端异常断开或网络掉线:不走本地 close(),直接触发底层 socket onclose。 */
+  drop() {
+    this.readyState = 3
+    this.onclose?.({})
   }
 }
 
@@ -466,6 +473,41 @@ describe('useRealtimeVoice', () => {
     expect(frames[0]!.displayCount).toBe(3)
     expect(frames[1]!.displayIndex).toBe(2)
     expect(frames[1]!.displayCount).toBe(3)
+  })
+
+  it('语音流异常断开时自动收尾看屏状态，并可重新开启会话', async () => {
+    vi.mocked(closeDesktopHudVoice).mockClear()
+    const { result } = renderHook(() => useRealtimeVoice())
+    await act(async () => {
+      await result.current.start()
+    })
+    const sock = FakeSocket.instances[0]!
+    act(() => {
+      sock.emit({
+        type: 'ready',
+        sessionId: 'vsl_drop',
+        sampleRate: 16000,
+        frameMs: 100,
+        frameBytes: 3200,
+      })
+      sock.emit({ type: 'screen_watch', enabled: true, focusWindow: '记事本' })
+    })
+    await waitFor(() =>
+      expect(syncDesktopHudVoice).toHaveBeenLastCalledWith(
+        'listening',
+        expect.any(Number),
+        expect.any(String),
+        { enabled: true, focusWindow: '记事本' },
+      ),
+    )
+    act(() => sock.drop())
+    expect(result.current.state).toBe('idle')
+    await waitFor(() => expect(closeDesktopHudVoice).toHaveBeenCalled())
+    await act(async () => {
+      await result.current.start()
+    })
+    await waitFor(() => expect(FakeSocket.instances.length).toBe(2))
+    expect(result.current.state).toBe('listening')
   })
 
   it('stop 会发 close 并回到待命', async () => {
