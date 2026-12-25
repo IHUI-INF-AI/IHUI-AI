@@ -1040,6 +1040,112 @@ async def test_ppt_edit_add_slide_positions_and_validation(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_ppt_edit_add_textbox_styles_and_validation(office_dir: Path):
+    from pptx import Presentation
+    from pptx.dml.color import RGBColor
+    from pptx.enum.text import PP_ALIGN
+    from pptx.util import Inches, Pt
+
+    path = office_dir / "add-textbox.pptx"
+    created = await office._ppt_create(
+        {"path": str(path), "title": "季度复盘", "slides": [{"title": "第一页", "bullets": ["一"]}]}
+    )
+    assert created["ok"] is True, created
+
+    result = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "add_textbox",
+                    "slide": 1,
+                    "text": "补充说明\n第二行",
+                    "left": 1,
+                    "top": 2,
+                    "width": 5,
+                    "height": 1.5,
+                    "font_size": 16,
+                    "bold": True,
+                    "font_color": "FF0000",
+                    "align": "center",
+                }
+            ],
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["applied"] == 1
+    assert result["slide_count"] == 2
+
+    prs = Presentation(str(path))
+    slide = prs.slides[1]
+    box = list(slide.shapes)[-1]
+    assert box.has_text_frame
+    assert box.text_frame.text == "补充说明\n第二行"
+    assert box.left == Inches(1)
+    assert box.top == Inches(2)
+    assert box.width == Inches(5)
+    assert box.height == Inches(1.5)
+    paragraphs = box.text_frame.paragraphs
+    assert len(paragraphs) == 2
+    for paragraph in paragraphs:
+        assert paragraph.alignment == PP_ALIGN.CENTER
+        run = paragraph.runs[0]
+        assert run.font.name == "微软雅黑"
+        assert run.font.size == Pt(16)
+        assert run.font.bold is True
+        assert run.font.color.rgb == RGBColor(0xFF, 0x00, 0x00)
+
+    read = await office._ppt_read({"path": str(path)})
+    assert any(s.get("text") == "补充说明\n第二行" for s in read["slides"][1]["shapes"])
+
+    default_box = await office._ppt_edit(
+        {"path": str(path), "operations": [{"op": "add_textbox", "slide": 0, "text": "默认样式"}]}
+    )
+    assert default_box["ok"] is True, default_box
+    prs = Presentation(str(path))
+    shape = list(prs.slides[0].shapes)[-1]
+    assert shape.has_text_frame and shape.text_frame.text == "默认样式"
+    assert 0 <= shape.left and 0 <= shape.top
+    assert shape.left + shape.width <= prs.slide_width + 20000
+    assert shape.top + shape.height <= prs.slide_height + 20000
+    run = shape.text_frame.paragraphs[0].runs[0]
+    assert run.font.bold is False
+    assert run.font.size == Pt(18)
+
+    before = path.read_bytes()
+    failed = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "add_textbox", "slide": 0, "text": "不应落盘"},
+                {"op": "delete_slide", "slide": 99},
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INDEX_OUT_OF_RANGE"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        ({"op": "add_textbox", "slide": 0}, "INVALID_INPUT"),
+        ({"op": "add_textbox", "slide": 99, "text": "x"}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "add_textbox", "slide": 0, "text": "x", "width": 0}, "INVALID_INPUT"),
+        ({"op": "add_textbox", "slide": 0, "text": "x", "height": -1}, "INVALID_INPUT"),
+        ({"op": "add_textbox", "slide": 0, "text": "x", "left": 13.2}, "INVALID_INPUT"),
+        ({"op": "add_textbox", "slide": 0, "text": "x", "left": 10, "width": 5}, "INVALID_INPUT"),
+        ({"op": "add_textbox", "slide": 0, "text": "x", "font_size": 5}, "INVALID_INPUT"),
+        ({"op": "add_textbox", "slide": 0, "text": "x", "font_size": True}, "INVALID_INPUT"),
+        ({"op": "add_textbox", "slide": 0, "text": "x", "font_color": "red"}, "INVALID_INPUT"),
+        ({"op": "add_textbox", "slide": 0, "text": "x", "align": "justify"}, "INVALID_INPUT"),
+        ({"op": "add_textbox", "slide": 0, "text": "x", "bold": "yes"}, "INVALID_INPUT"),
+        ({"op": "add_textbox", "slide": 0, "text": "x", "left": True}, "INVALID_INPUT"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._ppt_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+
+
+@pytest.mark.asyncio
 async def test_path_outside_workspace_and_bad_extension_denied(office_dir: Path):
     outside = Path("C:/Windows/win.ini")
     denied = await office._excel_read({"path": str(outside)})
