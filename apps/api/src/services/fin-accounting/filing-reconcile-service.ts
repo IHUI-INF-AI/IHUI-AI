@@ -28,7 +28,7 @@
 
 import { eq } from 'drizzle-orm'
 
-import { finFilingReturn } from '@ihui/database'
+import { finFilingReturn, finFilingTask } from '@ihui/database'
 
 import { db } from '../../db/index.js'
 import { AppError } from '../../errors/AppError.js'
@@ -184,6 +184,10 @@ export async function recordPrefillComparison(params: {
   }
 
   const prevPayload = row.payload ?? {}
+  const [task] = await db
+    .select({ taxableBase: finFilingTask.taxableBase, taxAmount: finFilingTask.taxAmount })
+    .from(finFilingTask)
+    .where(eq(finFilingTask.id, row.taskId))
   const nextPayload: Record<string, unknown> = { ...prevPayload, reconcile: result }
   nextPayload['autoCheck'] = autoCheckReturn({
     formCode: row.formCode,
@@ -192,6 +196,7 @@ export async function recordPrefillComparison(params: {
     taxableBase: row.taxableBase,
     taxAmount: row.taxAmount,
     payload: nextPayload,
+    task: task ?? null,
   })
   // 只有 payload 真变化才落库并推进 updatedAt；序列化一致时不发空写。
   if (JSON.stringify(prevPayload) !== JSON.stringify(nextPayload)) {
