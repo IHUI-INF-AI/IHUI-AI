@@ -9753,6 +9753,129 @@ async def test_word_even_page_header_footer(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_word_comments_add_read_delete(office_dir: Path):
+    from docx import Document
+    from docx.oxml.ns import qn
+
+    path = office_dir / "comments.docx"
+    created = await office._word_create(
+        {
+            "path": str(path),
+            "title": "批注测试",
+            "blocks": [
+                {"type": "paragraph", "text": "第一段正文"},
+                {"type": "paragraph", "text": "第二段需要审阅"},
+            ],
+        }
+    )
+    assert created["ok"] is True, created
+    initial = await office._word_read({"path": str(path)})
+    assert initial["comment_count"] == 0
+    assert initial["comments"] == []
+
+    added = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "add_comment",
+                    "index": 2,
+                    "text": "请核对第二段金额\n第二行补充",
+                    "author": "审阅人",
+                    "initials": "审",
+                }
+            ],
+        }
+    )
+    assert added["ok"] is True, added
+    assert added["comments_added"] == 1
+    assert added["comment_count"] == 1
+    after = await office._word_read({"path": str(path)})
+    assert after["comment_count"] == 1
+    first_comment = after["comments"][0]
+    assert first_comment["id"] == 0
+    assert first_comment["author"] == "审阅人"
+    assert first_comment["initials"] == "审"
+    assert first_comment["text"] == "请核对第二段金额\n第二行补充"
+    assert first_comment["anchor_text"] == "第二段需要审阅"
+    assert first_comment["date"]
+    raw_doc = Document(str(path))
+    body_xml = raw_doc.element.body.xml
+    assert 'w:commentRangeStart w:id="0"' in body_xml
+    assert 'w:commentRangeEnd w:id="0"' in body_xml
+    assert 'w:commentReference w:id="0"' in body_xml
+    del raw_doc
+
+    added_second = await office._word_edit(
+        {"path": str(path), "operations": [{"op": "add_comment", "index": 1, "text": "第一段批注"}]}
+    )
+    assert added_second["ok"] is True, added_second
+    assert added_second["comments_added"] == 1
+    assert added_second["comment_count"] == 2
+    read_two = await office._word_read({"path": str(path)})
+    second_comment = read_two["comments"][1]
+    assert second_comment["id"] == 1
+    assert second_comment["author"] == "AI助手"
+    assert second_comment["initials"] == "AI"
+    assert second_comment["anchor_text"] == "第一段正文"
+
+    deleted = await office._word_edit(
+        {"path": str(path), "operations": [{"op": "delete_comment", "comment": 0}]}
+    )
+    assert deleted["ok"] is True, deleted
+    assert deleted["comments_deleted"] == 1
+    assert deleted["comment_count"] == 1
+    after_delete = await office._word_read({"path": str(path)})
+    assert [c["id"] for c in after_delete["comments"]] == [1]
+    raw_doc = Document(str(path))
+    body_xml = raw_doc.element.body.xml
+    assert 'w:commentRangeStart w:id="0"' not in body_xml
+    assert 'w:commentReference w:id="0"' not in body_xml
+    assert 'w:commentRangeStart w:id="1"' in body_xml
+    del raw_doc
+
+    before = path.read_bytes()
+    bad_cases = [
+        ({"op": "add_comment", "index": 0}, "INVALID_INPUT"),
+        ({"op": "add_comment", "index": 9, "text": "越界"}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "add_comment", "index": 0, "text": "长" * 2001}, "INVALID_INPUT"),
+        ({"op": "add_comment", "index": 0, "text": "批注", "author": "长" * 51}, "INVALID_INPUT"),
+        ({"op": "add_comment", "index": 0, "text": "批注", "initials": "长" * 11}, "INVALID_INPUT"),
+        ({"op": "add_comment", "index": True, "text": "批注"}, "INVALID_INPUT"),
+        ({"op": "add_comment", "index": 1.5, "text": "批注"}, "INVALID_INPUT"),
+        ({"op": "delete_comment"}, "INVALID_INPUT"),
+        ({"op": "delete_comment", "comment": "abc"}, "INVALID_INPUT"),
+        ({"op": "delete_comment", "comment": 99}, "COMMENT_NOT_FOUND"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._word_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    # 批量中后一项失败时整批回滚，不落盘
+    mixed = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "add_comment", "index": 0, "text": "不应写入"},
+                {"op": "delete_comment", "comment": 99},
+            ],
+        }
+    )
+    assert mixed["ok"] is False
+    assert mixed["errorCode"] == "COMMENT_NOT_FOUND"
+    assert path.read_bytes() == before
+
+    deleted_rest = await office._word_edit(
+        {"path": str(path), "operations": [{"op": "delete_comment", "comment": 1}]}
+    )
+    assert deleted_rest["ok"] is True, deleted_rest
+    assert deleted_rest["comment_count"] == 0
+    final = await office._word_read({"path": str(path)})
+    assert final["comment_count"] == 0
+    assert final["comments"] == []
+
+
+@pytest.mark.asyncio
 async def test_word_first_page_header_footer(office_dir: Path):
     from docx import Document
 

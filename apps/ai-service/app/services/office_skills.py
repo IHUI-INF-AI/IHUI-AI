@@ -5399,6 +5399,52 @@ def _word_story_text(container: Any) -> str:
     return "\n".join(lines).strip()
 
 
+def _word_comments_out(doc: Any) -> list[dict[str, Any]]:
+    """读取 Word 批注及每条批注在正文中的锚定文字。"""
+    from docx.oxml.ns import qn
+
+    anchors: dict[int, list[str]] = {}
+    active: set[int] = set()
+    try:
+        for el in doc.element.body.iter():
+            if el.tag == qn("w:commentRangeStart"):
+                try:
+                    cid = int(el.get(qn("w:id")))
+                except (TypeError, ValueError):
+                    continue
+                active.add(cid)
+                anchors.setdefault(cid, [])
+            elif el.tag == qn("w:commentRangeEnd"):
+                try:
+                    active.discard(int(el.get(qn("w:id"))))
+                except (TypeError, ValueError):
+                    pass
+            elif el.tag == qn("w:t") and active:
+                piece = el.text or ""
+                for cid in active:
+                    anchors.setdefault(cid, []).append(piece)
+    except Exception:  # noqa: BLE001
+        anchors = {}
+    output: list[dict[str, Any]] = []
+    try:
+        comments = list(doc.comments)
+    except Exception:  # noqa: BLE001
+        return output
+    for comment in comments:
+        timestamp = getattr(comment, "timestamp", None)
+        output.append(
+            {
+                "id": comment.comment_id,
+                "author": _as_text(comment.author or ""),
+                "initials": _as_text(comment.initials or ""),
+                "text": _as_text(comment.text or ""),
+                "date": timestamp.isoformat() if timestamp else "",
+                "anchor_text": "".join(anchors.get(comment.comment_id, []))[:200],
+            }
+        )
+    return output
+
+
 def _word_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
     from docx import Document
     from docx.enum.section import WD_ORIENT
@@ -5614,6 +5660,7 @@ def _word_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
     }
 
     text_all = "\n".join(p["text"] for p in paragraphs)
+    comments_out = _word_comments_out(doc)
     return _ok(
         tool,
         file=str(path),
@@ -5623,6 +5670,8 @@ def _word_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         table_count=len(doc.tables),
         images=images_out,
         image_count=len(images_out),
+        comments=comments_out,
+        comment_count=len(comments_out),
         properties=properties_out,
         text=text_all,
         char_count=chars,
@@ -5713,6 +5762,8 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
     images_deleted = 0
     images_resized = 0
     images_cropped = 0
+    comments_added = 0
+    comments_deleted = 0
 
     def word_image_at(raw_index: Any, operation_index: int) -> tuple[Any | None, dict[str, Any] | None]:
         if raw_index is None:
@@ -8194,6 +8245,123 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             else:
                 doc.add_section(start_type_map[start_type_key])
             section_breaks_total += 1
+        elif op == "add_comment":
+            raw_index = raw_op.get("index")
+            if raw_index is None or isinstance(raw_index, bool):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 缺少整数 index", operation=op_index
+                )
+            try:
+                comment_index = int(raw_index)
+            except (TypeError, ValueError):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 index 必须是整数", operation=op_index
+                )
+            if isinstance(raw_index, float) and raw_index != comment_index:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 index 必须是整数", operation=op_index
+                )
+            paragraphs_now = _word_body_paragraphs(doc)
+            if comment_index < 0 or comment_index >= len(paragraphs_now):
+                return _error(
+                    tool,
+                    "INDEX_OUT_OF_RANGE",
+                    f"operations[{op_index}] 的段落索引 {comment_index} 超出范围（当前非空段落数 {len(paragraphs_now)}）",
+                    operation=op_index,
+                )
+            comment_text = _as_text(raw_op.get("text"))
+            if not comment_text.strip():
+                return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 缺少批注内容 text", operation=op_index)
+            if len(comment_text) > 2000:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的批注内容不能超过 2000 字", operation=op_index
+                )
+            comment_author = _as_text(raw_op.get("author") or "").strip() or "AI助手"
+            if len(comment_author) > 50:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 author 不能超过 50 字", operation=op_index
+                )
+            if "initials" in raw_op and raw_op.get("initials") is not None:
+                comment_initials = _as_text(raw_op.get("initials")).strip()
+            else:
+                comment_initials = "AI"
+            if len(comment_initials) > 10:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 initials 不能超过 10 字", operation=op_index
+                )
+            target_paragraph = paragraphs_now[comment_index]
+            new_comment = doc.comments.add_comment(
+                comment_text, author=comment_author, initials=comment_initials
+            )
+            comment_id = new_comment.comment_id
+            target_runs = target_paragraph.runs
+            if target_runs:
+                target_runs[0].mark_comment_range(target_runs[-1], comment_id)
+            else:
+                from docx.oxml import OxmlElement
+                from docx.oxml.ns import qn
+
+                p_el = target_paragraph._p
+                start_el = OxmlElement("w:commentRangeStart")
+                start_el.set(qn("w:id"), str(comment_id))
+                p_el.insert(0, start_el)
+                end_el = OxmlElement("w:commentRangeEnd")
+                end_el.set(qn("w:id"), str(comment_id))
+                ref_run = OxmlElement("w:r")
+                ref_el = OxmlElement("w:commentReference")
+                ref_el.set(qn("w:id"), str(comment_id))
+                ref_run.append(ref_el)
+                p_el.append(end_el)
+                p_el.append(ref_run)
+            comments_added += 1
+        elif op == "delete_comment":
+            raw_comment_id = raw_op.get("comment")
+            if raw_comment_id is None:
+                raw_comment_id = raw_op.get("id")
+            if raw_comment_id is None or isinstance(raw_comment_id, bool):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 缺少整数 comment", operation=op_index
+                )
+            try:
+                comment_id = int(raw_comment_id)
+            except (TypeError, ValueError):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 comment 必须是整数", operation=op_index
+                )
+            if isinstance(raw_comment_id, float) and raw_comment_id != comment_id:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 comment 必须是整数", operation=op_index
+                )
+            from docx.oxml.ns import qn
+
+            comments_elm = doc.comments._comments_elm
+            comment_elm = comments_elm.get_comment_by_id(comment_id)
+            if comment_elm is None:
+                return _error(
+                    tool,
+                    "COMMENT_NOT_FOUND",
+                    f"operations[{op_index}] 未找到批注 {comment_id}",
+                    operation=op_index,
+                )
+            comments_elm.remove(comment_elm)
+            target_id = str(comment_id)
+            for el in list(doc.element.body.iter()):
+                if el.tag in {qn("w:commentRangeStart"), qn("w:commentRangeEnd")}:
+                    if el.get(qn("w:id")) == target_id and el.getparent() is not None:
+                        el.getparent().remove(el)
+                elif el.tag == qn("w:commentReference") and el.get(qn("w:id")) == target_id:
+                    run_el = el.getparent()
+                    if run_el is not None and run_el.tag == qn("w:r") and run_el.getparent() is not None:
+                        has_content = any(
+                            child.tag in {qn("w:t"), qn("w:drawing"), qn("w:br"), qn("w:tab")}
+                            for child in run_el
+                        )
+                        if not has_content:
+                            run_el.getparent().remove(run_el)
+                            continue
+                    if el.getparent() is not None:
+                        el.getparent().remove(el)
+            comments_deleted += 1
         elif op == "set_document_properties":
             property_map = {
                 "title": "title",
@@ -8254,6 +8422,9 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         images_deleted=images_deleted,
         images_resized=images_resized,
         images_cropped=images_cropped,
+        comments_added=comments_added,
+        comments_deleted=comments_deleted,
+        comment_count=len(list(doc.comments)),
         image_count=len(doc.inline_shapes),
         paragraph_count=len(paragraphs),
         table_count=len(doc.tables),
@@ -12457,7 +12628,7 @@ def _word_read_tool() -> MCPTool:
     return MCPTool(
         name=WORD_READ_TOOL,
         description=(
-            "读取 Word(.docx) 的段落、样式、表格、文档属性（标题/主题/作者/关键词/说明/分类/语言/版本/最后修改人）和正文，内联图片返回宽高与裁剪 crop（四边百分比），以及每节页面设置（纸张、方向、页宽页高、页边距、页眉页脚与链接状态、首页不同开关与首页页眉页脚文本、奇偶页不同开关与偶数页页眉页脚文本、页码格式与起始页码、分栏）；用于按公司模板改合同/报告。"
+            "读取 Word(.docx) 的段落、样式、表格、批注（id/作者/批注内容/时间/锚定文字）、文档属性（标题/主题/作者/关键词/说明/分类/语言/版本/最后修改人）和正文，内联图片返回宽高与裁剪 crop（四边百分比），以及每节页面设置（纸张、方向、页宽页高、页边距、页眉页脚与链接状态、首页不同开关与首页页眉页脚文本、奇偶页不同开关与偶数页页眉页脚文本、页码格式与起始页码、分栏）；用于按公司模板改合同/报告。"
             "只读，不需要审批；不处理 .doc 旧格式。"
         ),
         input_schema={
@@ -12490,6 +12661,7 @@ def _word_edit_tool() -> MCPTool:
             "set_table_cell_style（表格单元格字体、加粗/斜体、字号、颜色、底纹填充、水平/垂直对齐，fill 填 none 清除底纹）/ "
             "set_table_cell_borders（设置单元格四边边框：borders 对象按 top/left/bottom/right 指定，样式 single/double/dashed/dotted/thick 或 none，size 磅 0.25-6，color 十六进制）/ "
             "insert_page_break（插入分页符，可用 index 指定插在对应非空段落之前，缺省追加末尾）/ "
+            "add_comment（给指定非空段落加批注：index、text 批注内容、author 作者默认 AI助手、initials 缩写默认 AI，按整段文字锚定）/ delete_comment（按批注 id 删除批注及其锚点）/ "
             "set_document_properties（文档属性：title/subject/author/keywords/description/category/language/version/last_modified_by，空值可清除）/ "
             "set_page_setup（纸张 A4/A3/A5/B5/Letter、横向/纵向、页边距、页眉页脚文本、首页不同 different_first_page 与首页页眉页脚文本 first_page_header_text/first_page_footer_text、奇偶页不同 odd_and_even_pages 与偶数页页眉页脚文本 even_page_header_text/even_page_footer_text、{page}/{pages} 页码域、页码格式 page_number_format 支持 decimal/lower_roman/upper_roman/lower_letter/upper_letter/auto、起始页码 page_number_start 1-9999 或 auto）/ "
             "set_section_columns（分栏：columns 1-6、spacing_cm 栏间距 0-10、separator 分隔线，可用 section 指定节）/ "
@@ -12530,6 +12702,8 @@ def _word_edit_tool() -> MCPTool:
                         "{op:'add_table_column',table:0,col:1,values:['备注','首单'],width:4.5},"
                         "{op:'delete_table_column',table:0,col:1},"
                         "{op:'insert_page_break',index:2},"
+                        "{op:'add_comment',index:1,text:'请核对金额',author:'审阅人'},"
+                        "{op:'delete_comment',comment:0},"
                         "{op:'set_document_properties',title:'2026 年度报告',author:'智汇AI',keywords:'年度,报告'},"
                         "{op:'set_page_setup',paper:'A4',orientation:'landscape',margins:{top:2.2,bottom:2.2,left:2.4,right:2.4},header_text:'公司内部资料',footer_text:'第 {page} 页 / 共 {pages} 页',page_number:true,page_number_format:'decimal',page_number_start:1},"
                         "{op:'set_section_columns',columns:2,spacing_cm:1.27,separator:true},"
