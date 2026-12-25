@@ -12817,6 +12817,14 @@
       "fieldField2": "擴充欄位2",
       "fieldField3": "擴充欄位3",
       "fieldCreatedTime": "建立時間"
+    },
+    "departmentFields": {
+      "fieldDeptCode": "部門編碼",
+      "fieldParentCode": "父級編碼",
+      "fieldCorporateId": "企業ID",
+      "fieldWeight": "權重",
+      "fieldCreator": "建立人",
+      "fieldCreatedAt": "建立時間"
     }
   },
   "connectors": {

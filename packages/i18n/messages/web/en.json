@@ -12817,6 +12817,14 @@
       "fieldField2": "Extra Field 2",
       "fieldField3": "Extra Field 3",
       "fieldCreatedTime": "Created At"
+    },
+    "departmentFields": {
+      "fieldDeptCode": "Department Code",
+      "fieldParentCode": "Parent Code",
+      "fieldCorporateId": "Company ID",
+      "fieldWeight": "Weight",
+      "fieldCreator": "Created By",
+      "fieldCreatedAt": "Created At"
     }
   },
   "connectors": {
