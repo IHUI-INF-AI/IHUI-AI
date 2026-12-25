@@ -42,7 +42,7 @@ const flush = async () => {
   await new Promise((resolve) => setImmediate(resolve))
 }
 
-function harness(options: { tools?: string[] } = {}) {
+function harness(options: { tools?: string[]; resources?: boolean; prompts?: boolean } = {}) {
   const nodes = {
     mg: fakeEl(true),
     mgTitle: fakeEl(),
@@ -72,7 +72,11 @@ function harness(options: { tools?: string[] } = {}) {
       store.delete(key)
     },
   }
-  const manifest = { tools: [...(options.tools ?? ['echo', 'read'])] }
+  const manifest: { tools: string[]; resources?: boolean; prompts?: boolean } = {
+    tools: [...(options.tools ?? ['echo', 'read'])],
+  }
+  if (options.resources) manifest.resources = true
+  if (options.prompts) manifest.prompts = true
   let connected = true
   const calls: Array<Record<string, unknown>> = []
   const posted: Array<Record<string, unknown>> = []
@@ -116,7 +120,7 @@ function harness(options: { tools?: string[] } = {}) {
                 },
               ]
             : [],
-          manifest: [{ server: 'demo', tools: manifest.tools }],
+          manifest: [{ server: 'demo', ...manifest }],
         }),
       )
     }
@@ -137,6 +141,18 @@ function harness(options: { tools?: string[] } = {}) {
         }),
       )
     }
+    if (op === 'list_resources' || op === 'read_resource') {
+      const allowed = body.allowed as { resources?: boolean } | undefined
+      if (!allowed || allowed.resources !== true) return Promise.resolve(approval('demo'))
+      return Promise.resolve(
+        resp(200, { result: { resources: [{ uri: 'file:///a.txt', name: 'a.txt' }] } }),
+      )
+    }
+    if (op === 'list_prompts' || op === 'get_prompt') {
+      const allowed = body.allowed as { prompts?: boolean } | undefined
+      if (!allowed || allowed.prompts !== true) return Promise.resolve(approval('demo'))
+      return Promise.resolve(resp(200, { result: { prompts: [{ name: 'summarize' }] } }))
+    }
     return Promise.resolve(approval('demo'))
   }
   const timers: Array<{ fn: () => void; ms: number }> = []
@@ -153,7 +169,16 @@ function harness(options: { tools?: string[] } = {}) {
     api: '/a/art1',
     token: 'tk',
     title: 'Demo',
-    mcp: { servers: [{ server: 'demo', tools: [...manifest.tools] }] },
+    mcp: {
+      servers: [
+        {
+          server: 'demo',
+          tools: [...manifest.tools],
+          ...(options.resources ? { resources: true } : {}),
+          ...(options.prompts ? { prompts: true } : {}),
+        },
+      ],
+    },
   }
   const start = ARTIFACT_SHELL_JS.indexOf('function mgEl(id){return document.getElementById(id)}')
   const end = ARTIFACT_SHELL_JS.indexOf('\nfunction setStatus(t){statusEl.textContent=t||""}')
@@ -179,6 +204,7 @@ return {
   mcpGrantState: mcpGrantState,
   mcpRecGet: mRecGet,
   mcpEntry: mcpEntry,
+  mcpWordList: mcpWordList,
   cancelMcp: cancelMcp
 }`,
   )(
@@ -201,6 +227,7 @@ return {
     mcpGrantState: (server: string) => string
     mcpRecGet: (server: string) => Record<string, unknown> | null
     mcpEntry: (server: string) => Record<string, unknown> | null
+    mcpWordList: (record: Record<string, unknown>) => string[]
     cancelMcp: (req: number) => void
   }
   return {
@@ -411,6 +438,46 @@ describe('Magpie Artifacts viewer MCP scoped consent', () => {
     })
   })
 
+  it('handles resources and prompts declarations with scoped prompts and full-server grants', async () => {
+    const h = harness({ tools: [], resources: true, prompts: true })
+    h.api.handleMcpMsg({ req: 1, op: 'list_resources', server: 'demo', ask: true })
+    await flush()
+    expect(h.nodes.mg.hidden).toBe(false)
+    expect(h.nodes.mgMeta.textContent).toContain('It can read all resources of demo.')
+    expect(h.nodes.mgMeta.textContent).toContain('It can get all prompts of demo.')
+    expect(h.nodes.mgMeta.textContent).not.toContain('It can run')
+    expect(h.nodes.mgOnce.hidden).toBe(false)
+    expect(h.nodes.mgAlways.hidden).toBe(true)
+    h.nodes.mgOnce.fire('click')
+    await flush()
+    expect(h.last().req).toBe(1)
+    expect(h.last().error).toBeUndefined()
+    expect(h.store.size).toBe(0)
+    expect(h.calls.find((x) => x.op === 'list_resources')).toMatchObject({
+      allowed: { tools: [], resources: true, prompts: true },
+    })
+
+    h.api.handleMcpMsg({ req: 2, op: 'list_prompts', server: 'demo', ask: true })
+    await flush()
+    expect(h.nodes.mg.hidden).toBe(false)
+    h.nodes.mgAllow.fire('click')
+    await flush()
+    expect(h.last().req).toBe(2)
+    expect(h.last().error).toBeUndefined()
+    expect(JSON.parse(h.store.get(key)!)).toMatchObject({
+      g: 'granted',
+      tools: [],
+      resources: true,
+      prompts: true,
+    })
+    expect(h.api.mcpGrantState('demo')).toBe('granted')
+    expect(h.api.mcpWordList({ tools: ['echo'], resources: true, prompts: true })).toEqual([
+      'echo',
+      'resources',
+      'prompts',
+    ])
+  })
+
   it('wires the scoped MCP consent markup and dialog buttons into the viewer shell', () => {
     const html = artifactShellHtml(
       {
@@ -435,6 +502,10 @@ describe('Magpie Artifacts viewer MCP scoped consent', () => {
     expect(ARTIFACT_SHELL_JS).toContain('approval_required')
     expect(ARTIFACT_SHELL_JS).toContain('mcpPart')
     expect(ARTIFACT_SHELL_JS).toContain('setMTool')
+    expect(ARTIFACT_SHELL_JS).toContain('It can read all resources of ')
+    expect(ARTIFACT_SHELL_JS).toContain('It can get all prompts of ')
+    expect(ARTIFACT_SHELL_JS).toContain('mcpWordList')
+    expect(ARTIFACT_SHELL_JS).toContain('Allow all')
     expect(() => new Function(ARTIFACT_SHELL_JS)).not.toThrow()
   })
 })

@@ -714,6 +714,45 @@ fn container_mobile_hide_desktop_apis(
     (win, nav)
 }
 
+/// 新版 Chromium 宿主接口的版本门控状态（第 116 批）。
+/// WebView2 宿主内核可能比容器 UA 新：Device Posture API 自 Chrome 132 起暴露，
+/// Viewport Segments API（window.viewport / Viewport）自 Chrome 138 起暴露；
+/// 容器声明更旧版本的 UA 时必须同时隐藏 JS 接口、matchMedia 与原生 CSS 媒体查询。
+/// 未填写自定义 UA 时沿用宿主默认 UA，此时宿主版本与 UA 一致，不需要隐藏。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct ContainerApiVersionGate {
+    hide_device_posture: bool,
+    hide_viewport_segments: bool,
+}
+
+impl ContainerApiVersionGate {
+    fn any(self) -> bool {
+        self.hide_device_posture || self.hide_viewport_segments
+    }
+}
+
+fn container_api_version_gate(spec: &DockContainer) -> ContainerApiVersionGate {
+    let ua = spec
+        .user_agent
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
+    let Some(ua) = ua else {
+        return ContainerApiVersionGate::default();
+    };
+    let lower = ua.to_ascii_lowercase();
+    let chrome_major = container_ua_major_after(&lower, "chrome/")
+        .or_else(|| container_ua_major_after(&lower, "chromium/"))
+        .or_else(|| container_ua_major_after(&lower, "edg/"))
+        .or_else(|| container_ua_major_after(&lower, "opr/"))
+        .or_else(|| container_ua_major_after(&lower, "crios/"));
+    let below = |min: u32| chrome_major.map_or(true, |v| v < min);
+    ContainerApiVersionGate {
+        hide_device_posture: below(132),
+        hide_viewport_segments: below(138),
+    }
+}
+
 /// 容器是否应按宿主平台的滚动条形态使用自动隐藏/叠加滚动条：macOS 默认
 /// 叠加滚动条（不占布局宽度，实测 width=0），iOS/Android 移动端同样不占布局；
 /// Windows/Linux 桌面 Chrome 为经典滚动条（占 15px 布局宽度）。
@@ -1230,6 +1269,38 @@ fn dock_request_blocked_local_fonts_for(tab_id: u64) -> Vec<String> {
         .unwrap_or_default()
 }
 
+/// 每个标签当前生效的新版接口版本门控（第 116 批）：样式表响应拦截层据此改写
+/// 容器 UA 尚不支持的 CSS 媒体查询，和页面注入脚本共用 container_api_version_gate。
+fn dock_request_api_gates() -> &'static Mutex<HashMap<u64, ContainerApiVersionGate>> {
+    static MAP: OnceLock<Mutex<HashMap<u64, ContainerApiVersionGate>>> = OnceLock::new();
+    MAP.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn set_dock_request_api_gate(tab_id: u64, gate: ContainerApiVersionGate) {
+    let mut map = dock_request_api_gates()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    if gate.any() {
+        map.insert(tab_id, gate);
+    } else {
+        map.remove(&tab_id);
+    }
+}
+
+fn dock_request_api_gate_for(tab_id: u64) -> ContainerApiVersionGate {
+    dock_request_api_gates()
+        .lock()
+        .ok()
+        .and_then(|m| m.get(&tab_id).copied())
+        .unwrap_or_default()
+}
+
+/// 当前标签是否需要样式表响应改写（字体 local() 屏蔽或版本门控 CSS 媒体查询）。
+fn dock_tab_needs_css_rewrite(tab_id: u64) -> bool {
+    !dock_request_blocked_local_fonts_for(tab_id).is_empty()
+        || dock_request_api_gate_for(tab_id).any()
+}
+
 fn dock_request_container_ids() -> &'static Mutex<HashMap<u64, String>> {
     static MAP: OnceLock<Mutex<HashMap<u64, String>>> = OnceLock::new();
     MAP.get_or_init(|| Mutex::new(HashMap::new()))
@@ -1495,6 +1566,10 @@ fn sync_dock_request_identity(
             .2
         });
     set_dock_request_blocked_local_fonts(tab_id, blocked_local_fonts);
+    set_dock_request_api_gate(
+        tab_id,
+        spec.map(container_api_version_gate).unwrap_or_default(),
+    );
     let platform = spec.and_then(|c| c.platform.as_deref());
     set_dock_request_ua_identity(
         tab_id,
@@ -3157,6 +3232,317 @@ fn rewrite_css_local_fonts(text: &str, blocked_local: &[String]) -> String {
     out
 }
 
+/// CSS 标识符结束位置（跳过反斜杠转义与十六进制转义后的空白终止符）。
+fn css_ident_end(text: &str, start: usize) -> usize {
+    let bytes = text.as_bytes();
+    let len = bytes.len();
+    let mut i = start;
+    while i < len {
+        let b = bytes[i];
+        if b.is_ascii_alphanumeric() || b == b'-' || b == b'_' {
+            i += 1;
+            continue;
+        }
+        if b == b'\\' {
+            i += 1;
+            if i >= len {
+                break;
+            }
+            let mut n = 0usize;
+            while i < len && n < 6 && bytes[i].is_ascii_hexdigit() {
+                i += 1;
+                n += 1;
+            }
+            if n > 0 {
+                if i < len && matches!(bytes[i], b' ' | b'\t' | b'\n' | b'\r' | 0x0c) {
+                    if bytes[i] == b'\r' && i + 1 < len && bytes[i + 1] == b'\n' {
+                        i += 1;
+                    }
+                    i += 1;
+                }
+            } else {
+                let ch = text[i..].chars().next().unwrap_or('\0');
+                i += ch.len_utf8();
+            }
+            continue;
+        }
+        let ch = text[i..].chars().next().unwrap_or('\0');
+        if (ch as u32) >= 0x80 && (ch.is_alphanumeric() || ch == '-' || ch == '_') {
+            i += ch.len_utf8();
+            continue;
+        }
+        break;
+    }
+    i
+}
+
+/// 判断媒体查询括号内的表达式是否命中容器当前版本不支持的媒体特性。
+/// 支持注释、CSS 转义及范围语法（= / < / >），布尔上下文（无冒号）同样识别。
+fn css_media_feature_gated(inner: &str, gate: ContainerApiVersionGate) -> bool {
+    if !gate.any() {
+        return false;
+    }
+    let bytes = inner.as_bytes();
+    let start = css_skip_trivia(bytes, 0);
+    if start >= bytes.len() {
+        return false;
+    }
+    let end = css_ident_end(inner, start);
+    if end <= start {
+        return false;
+    }
+    let name = decode_css_font_name(&inner[start..end])
+        .trim()
+        .to_lowercase();
+    let hit = (gate.hide_device_posture && name == "device-posture")
+        || (gate.hide_viewport_segments
+            && (name == "horizontal-viewport-segments" || name == "vertical-viewport-segments"));
+    if !hit {
+        return false;
+    }
+    let k = css_skip_trivia(bytes, end);
+    if k >= bytes.len() {
+        return true;
+    }
+    matches!(bytes[k], b':' | b'=' | b'<' | b'>')
+}
+
+/// 扫描媒体查询文本，把被门控的特性括号替换为恒假表达式 `(not (min-width: 0px))`；
+/// 保留 `not`、逗号分隔与 `and`/`or` 组合语义，字符串与注释原样保留。
+fn rewrite_css_media_parens(
+    text: &str,
+    gate: ContainerApiVersionGate,
+    depth: u32,
+) -> (String, bool) {
+    let bytes = text.as_bytes();
+    let len = bytes.len();
+    let mut out = String::with_capacity(len);
+    let mut changed = false;
+    let mut i = 0usize;
+    while i < len {
+        let b = bytes[i];
+        if b == b'/' && i + 1 < len && bytes[i + 1] == b'*' {
+            let start = i;
+            let mut j = i + 2;
+            while j + 1 < len && !(bytes[j] == b'*' && bytes[j + 1] == b'/') {
+                j += 1;
+            }
+            let end = if j + 1 < len { j + 2 } else { len };
+            out.push_str(&text[start..end]);
+            i = end;
+            continue;
+        }
+        if b == b'"' || b == b'\'' {
+            let quote = b;
+            let start = i;
+            i += 1;
+            while i < len {
+                if bytes[i] == b'\\' {
+                    i += 1;
+                    if i < len {
+                        let ch = text[i..].chars().next().unwrap_or(' ');
+                        i += ch.len_utf8();
+                    }
+                    continue;
+                }
+                if bytes[i] == quote {
+                    i += 1;
+                    break;
+                }
+                let ch = text[i..].chars().next().unwrap_or(' ');
+                i += ch.len_utf8();
+            }
+            out.push_str(&text[start..i]);
+            continue;
+        }
+        if b == b'(' {
+            let mut j = i + 1;
+            let mut nest = 1usize;
+            while j < len && nest > 0 {
+                let c = bytes[j];
+                if c == b'/' && j + 1 < len && bytes[j + 1] == b'*' {
+                    let mut k = j + 2;
+                    while k + 1 < len && !(bytes[k] == b'*' && bytes[k + 1] == b'/') {
+                        k += 1;
+                    }
+                    j = if k + 1 < len { k + 2 } else { len };
+                    continue;
+                }
+                if c == b'"' || c == b'\'' {
+                    let quote = c;
+                    j += 1;
+                    while j < len {
+                        if bytes[j] == b'\\' {
+                            j += 1;
+                            if j < len {
+                                let ch = text[j..].chars().next().unwrap_or(' ');
+                                j += ch.len_utf8();
+                            }
+                            continue;
+                        }
+                        if bytes[j] == quote {
+                            j += 1;
+                            break;
+                        }
+                        let ch = text[j..].chars().next().unwrap_or(' ');
+                        j += ch.len_utf8();
+                    }
+                    continue;
+                }
+                if c == b'\\' {
+                    j += 1;
+                    if j < len {
+                        let ch = text[j..].chars().next().unwrap_or(' ');
+                        j += ch.len_utf8();
+                    }
+                    continue;
+                }
+                if c == b'(' {
+                    nest += 1;
+                } else if c == b')' {
+                    nest -= 1;
+                }
+                j += 1;
+            }
+            if nest != 0 {
+                out.push_str(&text[i..]);
+                break;
+            }
+            let inner = &text[i + 1..j - 1];
+            if css_media_feature_gated(inner, gate) {
+                out.push_str("(not (min-width: 0px))");
+                changed = true;
+            } else if depth < 32 {
+                let (next, child_changed) = rewrite_css_media_parens(inner, gate, depth + 1);
+                out.push('(');
+                out.push_str(&next);
+                out.push(')');
+                changed |= child_changed;
+            } else {
+                out.push_str(&text[i..j]);
+            }
+            i = j;
+            continue;
+        }
+        let ch = text[i..].chars().next().unwrap_or('\0');
+        out.push(ch);
+        i += ch.len_utf8();
+    }
+    (out, changed)
+}
+
+/// 原生侧版本门控 CSS 清洗：只改写 `@media` 与 `@import` 前导中的受限媒体特性，
+/// 其余规则逐字保留；跨域样式表由 CDP Fetch 响应拦截走同一函数，保证页面脚本
+/// 无法通过不可读 CSSOM 绕开。
+fn rewrite_css_gated_media_rules(text: &str, gate: ContainerApiVersionGate) -> String {
+    if !gate.any() {
+        return text.to_string();
+    }
+    let bytes = text.as_bytes();
+    let len = bytes.len();
+    let mut out = String::with_capacity(len);
+    let mut i = 0usize;
+    while i < len {
+        let b = bytes[i];
+        if b == b'/' && i + 1 < len && bytes[i + 1] == b'*' {
+            let start = i;
+            let mut j = i + 2;
+            while j + 1 < len && !(bytes[j] == b'*' && bytes[j + 1] == b'/') {
+                j += 1;
+            }
+            let end = if j + 1 < len { j + 2 } else { len };
+            out.push_str(&text[start..end]);
+            i = end;
+            continue;
+        }
+        if b == b'"' || b == b'\'' {
+            let quote = b;
+            let start = i;
+            i += 1;
+            while i < len {
+                if bytes[i] == b'\\' {
+                    i += 1;
+                    if i < len {
+                        let ch = text[i..].chars().next().unwrap_or(' ');
+                        i += ch.len_utf8();
+                    }
+                    continue;
+                }
+                if bytes[i] == quote {
+                    i += 1;
+                    break;
+                }
+                let ch = text[i..].chars().next().unwrap_or(' ');
+                i += ch.len_utf8();
+            }
+            out.push_str(&text[start..i]);
+            continue;
+        }
+        if b == b'@' {
+            let name_end = css_ident_end(text, i + 1);
+            if name_end > i + 1 {
+                let name = decode_css_font_name(&text[i + 1..name_end]).to_lowercase();
+                if name == "media" || name == "import" {
+                    out.push_str(&text[i..name_end]);
+                    let mut k = name_end;
+                    let mut depth = 0usize;
+                    while k < len {
+                        let c = bytes[k];
+                        if c == b'/' && k + 1 < len && bytes[k + 1] == b'*' {
+                            let mut e = k + 2;
+                            while e + 1 < len && !(bytes[e] == b'*' && bytes[e + 1] == b'/') {
+                                e += 1;
+                            }
+                            k = if e + 1 < len { e + 2 } else { len };
+                            continue;
+                        }
+                        if c == b'"' || c == b'\'' {
+                            let quote = c;
+                            k += 1;
+                            while k < len {
+                                if bytes[k] == b'\\' {
+                                    k += 1;
+                                    if k < len {
+                                        let ch = text[k..].chars().next().unwrap_or(' ');
+                                        k += ch.len_utf8();
+                                    }
+                                    continue;
+                                }
+                                if bytes[k] == quote {
+                                    k += 1;
+                                    break;
+                                }
+                                let ch = text[k..].chars().next().unwrap_or(' ');
+                                k += ch.len_utf8();
+                            }
+                            continue;
+                        }
+                        if c == b'(' {
+                            depth += 1;
+                        } else if c == b')' {
+                            if depth > 0 {
+                                depth -= 1;
+                            }
+                        } else if depth == 0 && (c == b';' || c == b'{') {
+                            break;
+                        }
+                        k += 1;
+                    }
+                    let prelude = &text[name_end..k];
+                    let (rewritten, _) = rewrite_css_media_parens(prelude, gate, 0);
+                    out.push_str(&rewritten);
+                    i = k;
+                    continue;
+                }
+            }
+        }
+        let ch = text[i..].chars().next().unwrap_or('\0');
+        out.push(ch);
+        i += ch.len_utf8();
+    }
+    out
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum CssFontSanitizeEncoding {
     Utf8,
@@ -3287,18 +3673,26 @@ fn encode_css_font_sanitize_text(
     }
 }
 
-/// 原生 CSS `local()` 清洗的字节入口：按样式表实际编码解码、清洗后按原编码回写；
-/// 无需改动时返回 None，调用方直接放行原响应。
-fn rewrite_css_local_fonts_response(
+/// 原生样式表清洗字节入口（第 97 批字体 local 屏蔽 + 第 116 批版本门控媒体特性）：
+/// 按样式表实际编码解码、清洗后按原编码回写；无需改动时返回 None，调用方直接放行原响应。
+fn rewrite_css_style_response(
     raw: &[u8],
     blocked_local: &[String],
+    gate: ContainerApiVersionGate,
     content_type: Option<&str>,
 ) -> Option<Vec<u8>> {
-    if blocked_local.is_empty() {
+    if blocked_local.is_empty() && !gate.any() {
         return None;
     }
     let (text, encoding) = decode_css_font_sanitize_text(raw, content_type)?;
-    let rewritten = rewrite_css_local_fonts(&text, blocked_local);
+    let mut rewritten = if blocked_local.is_empty() {
+        text.clone()
+    } else {
+        rewrite_css_local_fonts(&text, blocked_local)
+    };
+    if gate.any() {
+        rewritten = rewrite_css_gated_media_rules(&rewritten, gate);
+    }
     if rewritten == text {
         return None;
     }
@@ -3324,6 +3718,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         || spec.screen_height.is_some()
         || spec.device_pixel_ratio.is_some()
         || screen_color_depth.is_some();
+    let api_gate = container_api_version_gate(spec);
     let canvas_noise = spec.canvas_noise == Some(true);
     let text_metrics_noise = spec.text_metrics_noise == Some(true);
     let audio_noise = spec.audio_noise == Some(true);
@@ -3533,6 +3928,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         && locale.is_none()
         && timezone.is_none()
         && !container_spec_is_mobile(spec)
+        && !api_gate.any()
     {
         return None;
     }
@@ -3765,6 +4161,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         || color_gamut.is_some()
         || dynamic_range.is_some()
         || prefers_reduced_data.is_some()
+        || api_gate.any()
     {
         let sw = spec
             .screen_width
@@ -3835,6 +4232,14 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   const COLOR_SCHEME = __COLOR_SCHEME__, REDUCED_MOTION = __REDUCED_MOTION__, CONTRAST = __CONTRAST__;
   const REDUCED_TRANSPARENCY = __REDUCED_TRANSPARENCY__, FORCED_COLORS = __FORCED_COLORS__, INVERTED_COLORS = __INVERTED_COLORS__;
   const COLOR_GAMUT = __COLOR_GAMUT__, DYNAMIC_RANGE = __DYNAMIC_RANGE__, PREFERS_REDUCED_DATA = __PREFERS_REDUCED_DATA__;
+  const HIDE_DP = __HIDE_DP__, HIDE_VP = __HIDE_VP__;
+  const blockedMediaFeature = function (inner) {
+    let s = String(inner || '').replace(/\/\*[\s\S]*?\*\//g, ' ').trim().toLowerCase();
+    if (!s) return false;
+    if (HIDE_DP && /^device-posture(?:\s*[:=<>]|$)/.test(s)) return true;
+    if (HIDE_VP && /^(?:horizontal|vertical)-viewport-segments(?:\s*[:=<>]|$)/.test(s)) return true;
+    return false;
+  };
   const def = function (obj, key, val) {
     if (!obj || val === null) return;
     try { Object.defineProperty(obj, key, { get: function () { return val; }, configurable: true }); } catch (e) {}
@@ -4133,6 +4538,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       const evalFeature = function (feature, value) {
         const f = feature.trim().toLowerCase();
         const v = String(value || '').trim();
+        if ((HIDE_DP && f === 'device-posture') || (HIDE_VP && (f === 'horizontal-viewport-segments' || f === 'vertical-viewport-segments'))) return false;
         if (f === 'device-width' || f === 'min-device-width' || f === 'max-device-width') {
           if (SW === null) return null;
           const ew = screenDims()[0];
@@ -4268,6 +4674,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
           if (p === 'print' || p === 'speech') { clauses.push(false); continue; }
           if (p.charAt(0) === '(' && p.charAt(p.length - 1) === ')') {
             const inner = p.slice(1, -1);
+            if (blockedMediaFeature(inner)) { clauses.push(false); continue; }
             const idx = inner.indexOf(':');
             if (idx < 0) return null;
             const r = evalFeature(inner.slice(0, idx), inner.slice(idx + 1));
@@ -4338,8 +4745,584 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         .replace("__INVERTED_COLORS__", &inverted_colors_json)
         .replace("__COLOR_GAMUT__", &color_gamut_json)
         .replace("__DYNAMIC_RANGE__", &dynamic_range_json)
-        .replace("__PREFERS_REDUCED_DATA__", &prefers_reduced_data_json);
+        .replace("__PREFERS_REDUCED_DATA__", &prefers_reduced_data_json)
+        .replace("__HIDE_DP__", if api_gate.hide_device_posture { "true" } else { "false" })
+        .replace("__HIDE_VP__", if api_gate.hide_viewport_segments { "true" } else { "false" });
         js.push_str(&screen);
+    }
+    if api_gate.any() {
+        let versioned_surface = r#"(function () {
+  if (__ihuiGuard['__ihuiVersionedSurfacePatched']) return;
+  __ihuiGuard['__ihuiVersionedSurfacePatched'] = true;
+  const HIDE_DP = __HIDE_DP__;
+  const HIDE_VP = __HIDE_VP__;
+  const drop = function (obj, key) {
+    if (!obj) return;
+    try { delete obj[key]; } catch (e) {}
+    try {
+      if (Object.prototype.hasOwnProperty.call(obj, key)) {
+        Object.defineProperty(obj, key, { value: undefined, configurable: true, writable: true, enumerable: false });
+      }
+    } catch (e) {}
+  };
+  const winKeys = [];
+  const navKeys = [];
+  if (HIDE_DP) { winKeys.push('DevicePosture'); navKeys.push('devicePosture'); }
+  if (HIDE_VP) { winKeys.push('viewport', 'Viewport'); }
+  for (let i = 0; i < winKeys.length; i++) {
+    drop(window, winKeys[i]);
+    try { if (window.Window && Window.prototype) drop(Window.prototype, winKeys[i]); } catch (e) {}
+  }
+  for (let i = 0; i < navKeys.length; i++) {
+    drop(window.navigator, navKeys[i]);
+    try { if (window.Navigator && Navigator.prototype) drop(Navigator.prototype, navKeys[i]); } catch (e) {}
+  }
+  if (!HIDE_DP && !HIDE_VP) return;
+  const FALSE_MEDIA_EXPR = '(not (min-width: 0px))';
+  const stripComments = function (s) {
+    return String(s || '').replace(/\/\*[\s\S]*?\*\//g, ' ');
+  };
+  const isBlockedFeatureExpr = function (inner) {
+    const s = stripComments(inner).trim();
+    if (!s) return false;
+    let decoded = '';
+    let i = 0;
+    while (i < s.length && !/[:=<>()\s]/.test(s[i])) {
+      const ch = s[i];
+      if (ch !== '\\') { decoded += ch; i++; continue; }
+      let j = i + 1;
+      if (j >= s.length) break;
+      let hex = '';
+      while (j < s.length && hex.length < 6 && /[0-9a-fA-F]/.test(s[j])) { hex += s[j]; j++; }
+      if (hex) {
+        let cp = parseInt(hex, 16);
+        if (!cp || cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff)) cp = 0xfffd;
+        decoded += String.fromCodePoint(cp);
+        if (j < s.length && /[ \t\r\n\f]/.test(s[j])) {
+          if (s[j] === '\r' && s[j + 1] === '\n') j++;
+          j++;
+        }
+        i = j;
+      } else {
+        decoded += s[j];
+        i = j + 1;
+      }
+    }
+    const rest = s.slice(i).trim();
+    if (rest && !/^[:=<>]/.test(rest)) return false;
+    const f = decoded.toLowerCase();
+    if (HIDE_DP && f === 'device-posture') return true;
+    if (HIDE_VP && (f === 'horizontal-viewport-segments' || f === 'vertical-viewport-segments')) return true;
+    return false;
+  };
+  const rewriteMediaText = function (text) {
+    const src = String(text == null ? '' : text);
+    if (!src || (!/posture|viewport-segments/i.test(src) && !/\\/.test(src))) return src;
+    let changed = false;
+    const walk = function (part) {
+      let out = '';
+      let i = 0;
+      while (i < part.length) {
+        const ch = part[i];
+        if (ch === '/' && part[i + 1] === '*') {
+          const end = part.indexOf('*/', i + 2);
+          if (end < 0) { out += part.slice(i); break; }
+          out += part.slice(i, end + 2);
+          i = end + 2;
+          continue;
+        }
+        if (ch === '"' || ch === "'") {
+          let j = i + 1;
+          while (j < part.length) {
+            if (part[j] === '\\') { j += 2; continue; }
+            if (part[j] === ch) { j++; break; }
+            j++;
+          }
+          out += part.slice(i, j);
+          i = j;
+          continue;
+        }
+        if (ch === '(') {
+          let depth = 1;
+          let j = i + 1;
+          while (j < part.length && depth > 0) {
+            const c = part[j];
+            if (c === '\\') { j += 2; continue; }
+            if (c === '"' || c === "'") {
+              let k = j + 1;
+              while (k < part.length) {
+                if (part[k] === '\\') { k += 2; continue; }
+                if (part[k] === c) { k++; break; }
+                k++;
+              }
+              j = k;
+              continue;
+            }
+            if (c === '/' && part[j + 1] === '*') {
+              const e = part.indexOf('*/', j + 2);
+              if (e < 0) { j = part.length; break; }
+              j = e + 2;
+              continue;
+            }
+            if (c === '(') depth++;
+            else if (c === ')') depth--;
+            j++;
+          }
+          if (depth !== 0) { out += part.slice(i); break; }
+          const inner = part.slice(i + 1, j - 1);
+          if (isBlockedFeatureExpr(inner)) {
+            out += FALSE_MEDIA_EXPR;
+            changed = true;
+          } else {
+            out += '(' + walk(inner) + ')';
+          }
+          i = j;
+          continue;
+        }
+        out += ch;
+        i++;
+      }
+      return out;
+    };
+    const result = walk(src);
+    return changed ? result : src;
+  };
+  const mediaOriginals = new WeakMap();
+  const mediaAttrOriginals = new WeakMap();
+  let rawMediaGet = null;
+  let rawMediaSet = null;
+  try {
+    if (window.MediaList && MediaList.prototype) {
+      const desc = Object.getOwnPropertyDescriptor(MediaList.prototype, 'mediaText');
+      if (desc && typeof desc.get === 'function' && typeof desc.set === 'function' && desc.configurable !== false) {
+        rawMediaGet = desc.get;
+        rawMediaSet = desc.set;
+        Object.defineProperty(MediaList.prototype, 'mediaText', {
+          configurable: true,
+          enumerable: desc.enumerable,
+          get: __ihuiMarkNative(function () {
+            return mediaOriginals.has(this) ? mediaOriginals.get(this) : rawMediaGet.call(this);
+          }, 'get mediaText'),
+          set: __ihuiMarkNative(function (value) {
+            const orig = String(value);
+            mediaOriginals.set(this, orig);
+            rawMediaSet.call(this, rewriteMediaText(orig));
+          }, 'set mediaText')
+        });
+      }
+    }
+  } catch (e) {}
+  try {
+    if (window.MediaList && MediaList.prototype && rawMediaGet && typeof MediaList.prototype.appendMedium === 'function') {
+      const origAppendMedium = MediaList.prototype.appendMedium;
+      MediaList.prototype.appendMedium = __ihuiMarkNative(function (medium) {
+        const orig = String(medium);
+        const next = rewriteMediaText(orig);
+        const out = origAppendMedium.call(this, next);
+        if (next !== orig) {
+          const base = mediaOriginals.has(this) ? mediaOriginals.get(this) : rawMediaGet.call(this);
+          mediaOriginals.set(this, base ? base + ', ' + orig : orig);
+        }
+        return out;
+      }, 'appendMedium');
+    }
+    if (window.MediaList && MediaList.prototype && typeof MediaList.prototype.deleteMedium === 'function') {
+      const origDeleteMedium = MediaList.prototype.deleteMedium;
+      MediaList.prototype.deleteMedium = __ihuiMarkNative(function (medium) {
+        mediaOriginals.delete(this);
+        return origDeleteMedium.call(this, rewriteMediaText(String(medium)));
+      }, 'deleteMedium');
+    }
+  } catch (e) {}
+  try {
+    const CP = window.CSSConditionRule && CSSConditionRule.prototype;
+    const desc = CP && Object.getOwnPropertyDescriptor(CP, 'conditionText');
+    if (desc && typeof desc.get === 'function' && desc.configurable !== false) {
+      const origGet = desc.get;
+      const outDesc = {
+        configurable: true,
+        enumerable: desc.enumerable,
+        get: __ihuiMarkNative(function () {
+          try {
+            if (this && this.media && mediaOriginals.has(this.media)) return mediaOriginals.get(this.media);
+          } catch (e) {}
+          return origGet.call(this);
+        }, 'get conditionText')
+      };
+      if (desc.set) outDesc.set = desc.set;
+      Object.defineProperty(CP, 'conditionText', outDesc);
+    }
+  } catch (e) {}
+  const sanitizeMediaList = function (media) {
+    if (!media) return;
+    try {
+      const cur = rawMediaGet ? rawMediaGet.call(media) : String(media.mediaText || '');
+      const next = rewriteMediaText(cur);
+      if (next !== cur) {
+        mediaOriginals.set(media, cur);
+        if (rawMediaSet) rawMediaSet.call(media, next);
+        else media.mediaText = next;
+      }
+    } catch (e) {}
+  };
+  const seenRules = new WeakSet();
+  const sanitizeSheet = function (sheet, depth) {
+    if (!sheet || (depth || 0) > 32) return;
+    try { sanitizeRuleList(sheet.cssRules, (depth || 0) + 1); } catch (e) {}
+  };
+  const sanitizeRuleList = function (rules, depth) {
+    if (!rules || depth > 32) return;
+    let count = 0;
+    try { count = rules.length; } catch (e) { return; }
+    for (let i = 0; i < count; i++) {
+      let rule = null;
+      try { rule = rules[i]; } catch (e) { continue; }
+      if (!rule || typeof rule !== 'object' || seenRules.has(rule)) continue;
+      seenRules.add(rule);
+      try { if (rule.media) sanitizeMediaList(rule.media); } catch (e) {}
+      try { if (rule.styleSheet) sanitizeSheet(rule.styleSheet, depth + 1); } catch (e) {}
+      try { if (rule.cssRules) sanitizeRuleList(rule.cssRules, depth + 1); } catch (e) {}
+    }
+  };
+  const shadowRoots = [];
+  let origSetAttr = null;
+  let origGetAttr = null;
+  try {
+    if (window.Element && Element.prototype) {
+      origSetAttr = Element.prototype.setAttribute;
+      origGetAttr = Element.prototype.getAttribute;
+    }
+  } catch (e) {}
+  const sanitizeElementSurface = function (el) {
+    if (!el || el.nodeType !== 1) return;
+    const tag = el.tagName;
+    if (tag === 'STYLE' || tag === 'LINK') {
+      try {
+        if (el.hasAttribute && el.hasAttribute('media')) {
+          const cur = origGetAttr ? origGetAttr.call(el, 'media') : el.getAttribute('media');
+          const next = rewriteMediaText(cur);
+          if (next !== cur) {
+            if (!mediaAttrOriginals.has(el)) mediaAttrOriginals.set(el, cur);
+            if (origSetAttr) origSetAttr.call(el, 'media', next);
+          }
+        }
+      } catch (e) {}
+      try { if (el.sheet) sanitizeSheet(el.sheet, 0); } catch (e) {}
+    }
+    try {
+      const list = el.querySelectorAll ? el.querySelectorAll('style,link') : [];
+      for (let i = 0; i < list.length; i++) {
+        const item = list[i];
+        if (item === el) continue;
+        if (item.tagName === 'STYLE' || item.tagName === 'LINK') {
+          try {
+            if (item.hasAttribute && item.hasAttribute('media')) {
+              const cur = origGetAttr ? origGetAttr.call(item, 'media') : item.getAttribute('media');
+              const next = rewriteMediaText(cur);
+              if (next !== cur) {
+                if (!mediaAttrOriginals.has(item)) mediaAttrOriginals.set(item, cur);
+                if (origSetAttr) origSetAttr.call(item, 'media', next);
+              }
+            }
+          } catch (e) {}
+          try { if (item.sheet) sanitizeSheet(item.sheet, 0); } catch (e) {}
+        }
+      }
+    } catch (e) {}
+  };
+  const sanitizeNode = function (node) {
+    if (!node) return;
+    try {
+      if (node.nodeType === 1) sanitizeElementSurface(node);
+      else if (node.nodeType === 11) {
+        for (let i = 0; i < node.childNodes.length; i++) sanitizeNode(node.childNodes[i]);
+      }
+    } catch (e) {}
+  };
+  const sanitizeDocumentSurface = function () {
+    try {
+      const sheets = document.styleSheets || [];
+      for (let i = 0; i < sheets.length; i++) sanitizeSheet(sheets[i], 0);
+    } catch (e) {}
+    try {
+      const list = document.querySelectorAll ? document.querySelectorAll('style,link') : [];
+      for (let i = 0; i < list.length; i++) sanitizeElementSurface(list[i]);
+    } catch (e) {}
+    for (let i = 0; i < shadowRoots.length; i++) {
+      const root = shadowRoots[i];
+      try {
+        const sheets = root.styleSheets || [];
+        for (let j = 0; j < sheets.length; j++) sanitizeSheet(sheets[j], 0);
+        const list = root.querySelectorAll ? root.querySelectorAll('style,link') : [];
+        for (let j = 0; j < list.length; j++) sanitizeElementSurface(list[j]);
+      } catch (e) {}
+    }
+  };
+  try {
+    const CSSP = window.CSSStyleSheet && CSSStyleSheet.prototype;
+    if (CSSP && !__ihuiSeen('__ihuiVersionedCssSheetPatched').has(CSSP)) {
+      __ihuiSeen('__ihuiVersionedCssSheetPatched').add(CSSP);
+      const origInsert = CSSP.insertRule;
+      if (typeof origInsert === 'function') {
+        CSSP.insertRule = __ihuiMarkNative(function insertRule(rule, index) {
+          const out = arguments.length >= 2 ? origInsert.call(this, String(rule), index) : origInsert.call(this, String(rule));
+          sanitizeSheet(this, 0);
+          return out;
+        }, 'insertRule');
+      }
+      const origReplaceSync = CSSP.replaceSync;
+      if (typeof origReplaceSync === 'function') {
+        CSSP.replaceSync = __ihuiMarkNative(function replaceSync(text) {
+          const out = origReplaceSync.call(this, String(text));
+          sanitizeSheet(this, 0);
+          return out;
+        }, 'replaceSync');
+      }
+      const origReplace = CSSP.replace;
+      if (typeof origReplace === 'function') {
+        CSSP.replace = __ihuiMarkNative(function replace(text) {
+          const sheet = this;
+          const out = origReplace.call(this, String(text));
+          try { sanitizeSheet(sheet, 0); } catch (e) {}
+          if (out && typeof out.then === 'function') {
+            return out.then(function (res) { try { sanitizeSheet(sheet, 0); } catch (e) {} return res; });
+          }
+          return out;
+        }, 'replace');
+      }
+    }
+    const CGP = window.CSSGroupingRule && CSSGroupingRule.prototype;
+    if (CGP && typeof CGP.insertRule === 'function' && !__ihuiSeen('__ihuiVersionedCssGroupPatched').has(CGP)) {
+      __ihuiSeen('__ihuiVersionedCssGroupPatched').add(CGP);
+      const origGroupInsert = CGP.insertRule;
+      CGP.insertRule = __ihuiMarkNative(function insertRule(rule, index) {
+        const out = arguments.length >= 2 ? origGroupInsert.call(this, String(rule), index) : origGroupInsert.call(this, String(rule));
+        try { sanitizeRuleList(this.cssRules, 0); } catch (e) {}
+        return out;
+      }, 'insertRule');
+    }
+  } catch (e) {}
+  try {
+    const NP = window.Node && Node.prototype;
+    if (NP) {
+      const wrapInsert = function (name) {
+        const orig = NP[name];
+        if (typeof orig !== 'function' || __ihuiSeen('__ihuiVersionedNodeInsert').has(orig)) return;
+        __ihuiSeen('__ihuiVersionedNodeInsert').add(orig);
+        NP[name] = __ihuiMarkNative(function (node) {
+          const kids = node && node.nodeType === 11 ? Array.prototype.slice.call(node.childNodes) : [node];
+          const out = orig.apply(this, arguments);
+          for (let i = 0; i < kids.length; i++) sanitizeNode(kids[i]);
+          try { if (this && this.nodeType === 1 && this.tagName === 'STYLE') sanitizeElementSurface(this); } catch (e) {}
+          return out;
+        }, name);
+      };
+      wrapInsert('appendChild');
+      wrapInsert('insertBefore');
+      wrapInsert('replaceChild');
+      if (typeof window.Element === 'function' && Element.prototype) {
+        const EP = Element.prototype;
+        ['append', 'prepend', 'before', 'after', 'replaceWith'].forEach(function (name) {
+          const orig = EP[name];
+          if (typeof orig !== 'function') return;
+          EP[name] = __ihuiMarkNative(function () {
+            const out = orig.apply(this, arguments);
+            for (let i = 0; i < arguments.length; i++) sanitizeNode(arguments[i]);
+            try { if (this && this.nodeType === 1 && this.tagName === 'STYLE') sanitizeElementSurface(this); } catch (e) {}
+            return out;
+          }, name);
+        });
+        const patchHtmlSetter = function (proto, prop) {
+          if (!proto) return;
+          try {
+            const desc = Object.getOwnPropertyDescriptor(proto, prop);
+            if (!desc || typeof desc.set !== 'function' || desc.configurable === false) return;
+            const origSet = desc.set;
+            Object.defineProperty(proto, prop, {
+              configurable: true,
+              enumerable: desc.enumerable,
+              get: desc.get,
+              set: __ihuiMarkNative(function (value) {
+                const out = origSet.call(this, value);
+                try { sanitizeNode(this); } catch (e) {}
+                return out;
+              }, 'set ' + prop)
+            });
+          } catch (e) {}
+        };
+        patchHtmlSetter(EP, 'innerHTML');
+        if (window.ShadowRoot && ShadowRoot.prototype) patchHtmlSetter(ShadowRoot.prototype, 'innerHTML');
+        if (typeof EP.insertAdjacentHTML === 'function') {
+          const origIAH = EP.insertAdjacentHTML;
+          EP.insertAdjacentHTML = __ihuiMarkNative(function insertAdjacentHTML() {
+            const out = origIAH.apply(this, arguments);
+            try { sanitizeNode(this); } catch (e) {}
+            return out;
+          }, 'insertAdjacentHTML');
+        }
+        if (origSetAttr && typeof EP.setAttribute === 'function') {
+          EP.setAttribute = __ihuiMarkNative(function setAttribute(name, value) {
+            try {
+              if (this && this.nodeType === 1 && String(name).toLowerCase() === 'media' &&
+                  (this.tagName === 'STYLE' || this.tagName === 'LINK')) {
+                const orig = String(value);
+                const next = rewriteMediaText(orig);
+                if (next !== orig) mediaAttrOriginals.set(this, orig);
+                return origSetAttr.call(this, name, next);
+              }
+            } catch (e) {}
+            return origSetAttr.apply(this, arguments);
+          }, 'setAttribute');
+        }
+        if (origGetAttr && typeof EP.getAttribute === 'function') {
+          EP.getAttribute = __ihuiMarkNative(function getAttribute(name) {
+            try {
+              if (this && this.nodeType === 1 && String(name).toLowerCase() === 'media' &&
+                  mediaAttrOriginals.has(this)) return mediaAttrOriginals.get(this);
+            } catch (e) {}
+            return origGetAttr.apply(this, arguments);
+          }, 'getAttribute');
+        }
+        const patchMediaProp = function (proto) {
+          if (!proto) return;
+          try {
+            const desc = Object.getOwnPropertyDescriptor(proto, 'media');
+            if (!desc || typeof desc.get !== 'function' || typeof desc.set !== 'function' || desc.configurable === false) return;
+            Object.defineProperty(proto, 'media', {
+              configurable: true,
+              enumerable: desc.enumerable,
+              get: __ihuiMarkNative(function () {
+                return mediaAttrOriginals.has(this) ? mediaAttrOriginals.get(this) : desc.get.call(this);
+              }, 'get media'),
+              set: __ihuiMarkNative(function (value) {
+                const orig = String(value);
+                if (rewriteMediaText(orig) !== orig) mediaAttrOriginals.set(this, orig);
+                return desc.set.call(this, rewriteMediaText(orig));
+              }, 'set media')
+            });
+          } catch (e) {}
+        };
+        patchMediaProp(window.HTMLLinkElement && HTMLLinkElement.prototype);
+        patchMediaProp(window.HTMLStyleElement && HTMLStyleElement.prototype);
+      }
+      const tcDesc = Object.getOwnPropertyDescriptor(NP, 'textContent');
+      if (tcDesc && typeof tcDesc.set === 'function' && tcDesc.configurable !== false) {
+        const origTcSet = tcDesc.set;
+        Object.defineProperty(NP, 'textContent', {
+          configurable: true,
+          enumerable: tcDesc.enumerable,
+          get: tcDesc.get,
+          set: __ihuiMarkNative(function (value) {
+            const out = origTcSet.call(this, value);
+            try {
+              if (this && this.nodeType === 1 && this.tagName === 'STYLE') sanitizeElementSurface(this);
+              else if (this && this.nodeType === 1 && this.tagName === 'LINK' && mediaAttrOriginals.has(this)) {
+                mediaAttrOriginals.delete(this);
+              }
+            } catch (e) {}
+            return out;
+          }, 'set textContent')
+        });
+      }
+    }
+  } catch (e) {}
+  try {
+    const attachProto = window.Element && Element.prototype;
+    const origAttachShadow = attachProto && attachProto.attachShadow;
+    if (typeof origAttachShadow === 'function' && !__ihuiSeen('__ihuiVersionedShadowSurfacePatched').has(attachProto)) {
+      __ihuiSeen('__ihuiVersionedShadowSurfacePatched').add(attachProto);
+      attachProto.attachShadow = __ihuiMarkNative(function attachShadow() {
+        const root = origAttachShadow.apply(this, arguments);
+        try {
+          if (root) {
+            shadowRoots.push(root);
+            if (typeof MutationObserver === 'function') {
+              const mo = new MutationObserver(function () { sanitizeDocumentSurface(); });
+              mo.observe(root, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['media'] });
+            }
+          }
+        } catch (e) {}
+        return root;
+      }, 'attachShadow');
+    }
+  } catch (e) {}
+  try {
+    if (typeof MutationObserver === 'function') {
+      const mo = new MutationObserver(function () { sanitizeDocumentSurface(); });
+      mo.observe(document, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['media'] });
+    }
+  } catch (e) {}
+  try {
+    document.addEventListener('DOMContentLoaded', function () { sanitizeDocumentSurface(); }, true);
+    window.addEventListener('load', function () { sanitizeDocumentSurface(); }, true);
+    document.addEventListener('readystatechange', function () { sanitizeDocumentSurface(); }, true);
+  } catch (e) {}
+  try {
+    const wrapBefore = function (proto, prop) {
+      if (!proto) return;
+      try {
+        const desc = Object.getOwnPropertyDescriptor(proto, prop);
+        if (!desc || desc.configurable === false) return;
+        if (typeof desc.value === 'function') {
+          const orig = desc.value;
+          const wrapper = __ihuiMarkNative(function () {
+            sanitizeDocumentSurface();
+            return orig.apply(this, arguments);
+          }, String(prop));
+          Object.defineProperty(proto, prop, { configurable: true, enumerable: desc.enumerable, writable: desc.writable, value: wrapper });
+        } else if (typeof desc.get === 'function') {
+          const origGet = desc.get;
+          const outDesc = {
+            configurable: true,
+            enumerable: desc.enumerable,
+            get: __ihuiMarkNative(function () {
+              sanitizeDocumentSurface();
+              return origGet.call(this);
+            }, 'get ' + String(prop))
+          };
+          if (desc.set) outDesc.set = desc.set;
+          Object.defineProperty(proto, prop, outDesc);
+        }
+      } catch (e) {}
+    };
+    if (typeof window.getComputedStyle === 'function') {
+      const origGCS = window.getComputedStyle;
+      const wrappedGCS = __ihuiMarkNative(function getComputedStyle() {
+        sanitizeDocumentSurface();
+        return origGCS.apply(this, arguments);
+      }, 'getComputedStyle');
+      try { Object.defineProperty(window, 'getComputedStyle', { configurable: true, enumerable: true, writable: true, value: wrappedGCS }); }
+      catch (e) { try { window.getComputedStyle = wrappedGCS; } catch (e2) {} }
+    }
+    wrapBefore(window.Element && Element.prototype, 'getBoundingClientRect');
+    wrapBefore(window.Element && Element.prototype, 'getClientRects');
+    ['offsetWidth', 'offsetHeight', 'clientWidth', 'clientHeight', 'scrollWidth', 'scrollHeight'].forEach(function (key) {
+      wrapBefore(window.HTMLElement && HTMLElement.prototype, key);
+    });
+  } catch (e) {}
+  try {
+    const desc = window.Document && Document.prototype && Object.getOwnPropertyDescriptor(Document.prototype, 'adoptedStyleSheets');
+    if (desc && typeof desc.get === 'function' && typeof desc.set === 'function' && desc.configurable !== false) {
+      const origGet = desc.get;
+      const origSet = desc.set;
+      Object.defineProperty(Document.prototype, 'adoptedStyleSheets', {
+        configurable: true,
+        enumerable: desc.enumerable,
+        get: __ihuiMarkNative(function () { return origGet.call(this); }, 'get adoptedStyleSheets'),
+        set: __ihuiMarkNative(function (value) {
+          try {
+            if (value) for (let i = 0; i < value.length; i++) sanitizeSheet(value[i], 0);
+          } catch (e) {}
+          return origSet.call(this, value);
+        }, 'set adoptedStyleSheets')
+      });
+    }
+  } catch (e) {}
+  sanitizeDocumentSurface();
+})();"#
+            .replace("__HIDE_DP__", if api_gate.hide_device_posture { "true" } else { "false" })
+            .replace("__HIDE_VP__", if api_gate.hide_viewport_segments { "true" } else { "false" });
+        js.push_str(&versioned_surface);
     }
     if container_spec_is_mobile(spec) {
         let (hide_win, hide_nav) = container_mobile_hide_desktop_apis(spec);
@@ -12391,7 +13374,7 @@ pub fn apply_browser_profile_settings(app: &AppHandle) {
 /// requestId 再次投递 `Fetch.requestPaused`；第二个处理者再调 continue/fulfill 会报
 /// 参数错误并把已放行请求误判成失败）。集合按最近 4096 条滚动，防止长会话无界增长。
 #[cfg(target_os = "windows")]
-fn dock_css_font_claim_request(tab_id: u64, request_id: &str) -> bool {
+fn dock_css_rewrite_claim_request(tab_id: u64, request_id: &str) -> bool {
     static SEEN: OnceLock<Mutex<std::collections::HashSet<String>>> = OnceLock::new();
     let seen = SEEN.get_or_init(|| Mutex::new(std::collections::HashSet::new()));
     let mut guard = seen.lock().unwrap_or_else(|e| e.into_inner());
@@ -12421,14 +13404,14 @@ async fn continue_paused_css_response(wv: &tauri::webview::Webview, request_id: 
 }
 
 #[cfg(target_os = "windows")]
-async fn handle_css_font_request_paused(app: &AppHandle, tab_id: u64, raw_json: &str) {
+async fn handle_css_rewrite_request_paused(app: &AppHandle, tab_id: u64, raw_json: &str) {
     let Ok(event) = serde_json::from_str::<Value>(raw_json) else {
         return;
     };
     let Some(request_id) = event.get("requestId").and_then(Value::as_str) else {
         return;
     };
-    if !dock_css_font_claim_request(tab_id, request_id) {
+    if !dock_css_rewrite_claim_request(tab_id, request_id) {
         log::debug!(
             "[embedded-browser-dock] 忽略重复的样式表暂停事件 tab={tab_id} requestId={request_id}"
         );
@@ -12438,7 +13421,8 @@ async fn handle_css_font_request_paused(app: &AppHandle, tab_id: u64, raw_json: 
         return;
     };
     let blocked = dock_request_blocked_local_fonts_for(tab_id);
-    if blocked.is_empty() {
+    let gate = dock_request_api_gate_for(tab_id);
+    if blocked.is_empty() && !gate.any() {
         continue_paused_css_response(&wv, request_id).await;
         return;
     }
@@ -12492,7 +13476,8 @@ async fn handle_css_font_request_paused(app: &AppHandle, tab_id: u64, raw_json: 
                 }
             })
         });
-    let Some(rewritten) = rewrite_css_local_fonts_response(&raw_bytes, &blocked, content_type.as_deref())
+    let Some(rewritten) =
+        rewrite_css_style_response(&raw_bytes, &blocked, gate, content_type.as_deref())
     else {
         continue_paused_css_response(&wv, request_id).await;
         return;
@@ -12524,7 +13509,7 @@ async fn handle_css_font_request_paused(app: &AppHandle, tab_id: u64, raw_json: 
     match call_dock_cdp_method(&wv, "Fetch.fulfillRequest", fulfill).await {
         Ok(_) => {
             log::info!(
-                "[embedded-browser-dock] 已重写跨域样式表 local() 字体源 tab={tab_id} url={}",
+                "[embedded-browser-dock] 已重写样式表（字体/版本门控媒体查询） tab={tab_id} url={}",
                 event
                     .get("request")
                     .and_then(|r| r.get("url"))
@@ -12541,13 +13526,13 @@ async fn handle_css_font_request_paused(app: &AppHandle, tab_id: u64, raw_json: 
 
 /// 已经成功开启样式表响应拦截的标签（每个 WebView 只注册一次 Fetch 域事件）。
 #[cfg(target_os = "windows")]
-fn dock_css_font_intercept_tabs() -> &'static Mutex<std::collections::HashSet<u64>> {
+fn dock_css_rewrite_intercept_tabs() -> &'static Mutex<std::collections::HashSet<u64>> {
     static SET: OnceLock<Mutex<std::collections::HashSet<u64>>> = OnceLock::new();
     SET.get_or_init(|| Mutex::new(std::collections::HashSet::new()))
 }
 
 #[cfg(target_os = "windows")]
-fn enable_dock_css_font_intercept_core(
+fn enable_dock_css_rewrite_intercept_core(
     app: &AppHandle,
     core: &webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2,
     tab_id: u64,
@@ -12557,7 +13542,7 @@ fn enable_dock_css_font_intercept_core(
     use webview2_com::DevToolsProtocolEventReceivedEventHandler;
     use windows_core::HSTRING;
     {
-        let inserted = dock_css_font_intercept_tabs()
+        let inserted = dock_css_rewrite_intercept_tabs()
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .insert(tab_id);
@@ -12578,7 +13563,7 @@ fn enable_dock_css_font_intercept_core(
             if let Ok(json) = unsafe { raw.to_string() } {
                 let app_task = app_evt.clone();
                 tauri::async_runtime::spawn(async move {
-                    handle_css_font_request_paused(&app_task, tab_id, &json).await;
+                    handle_css_rewrite_request_paused(&app_task, tab_id, &json).await;
                 });
             }
         }
@@ -12589,7 +13574,7 @@ fn enable_dock_css_font_intercept_core(
     } {
         Ok(r) => r,
         Err(e) => {
-            dock_css_font_intercept_tabs()
+            dock_css_rewrite_intercept_tabs()
                 .lock()
                 .unwrap_or_else(|er| er.into_inner())
                 .remove(&tab_id);
@@ -12601,7 +13586,7 @@ fn enable_dock_css_font_intercept_core(
     };
     let mut token = 0i64;
     if let Err(e) = unsafe { receiver.add_DevToolsProtocolEventReceived(&handler, &mut token) } {
-        dock_css_font_intercept_tabs()
+        dock_css_rewrite_intercept_tabs()
             .lock()
             .unwrap_or_else(|er| er.into_inner())
             .remove(&tab_id);
@@ -12628,7 +13613,7 @@ fn enable_dock_css_font_intercept_core(
             Err(e) => Err(format!("Fetch.enable 失败: {e}")),
         };
         if outcome.is_err() {
-            dock_css_font_intercept_tabs()
+            dock_css_rewrite_intercept_tabs()
                 .lock()
                 .unwrap_or_else(|er| er.into_inner())
                 .remove(&tab_id);
@@ -12650,7 +13635,7 @@ fn enable_dock_css_font_intercept_core(
             Ok(())
         }
         Err(e) => {
-            dock_css_font_intercept_tabs()
+            dock_css_rewrite_intercept_tabs()
                 .lock()
                 .unwrap_or_else(|er| er.into_inner())
                 .remove(&tab_id);
@@ -12660,10 +13645,10 @@ fn enable_dock_css_font_intercept_core(
     }
 }
 
-/// 新标签创建早期调用：仅对配置了字体隔离档位且本机确有需隐藏字体的容器开启响应拦截，
-/// 普通标签不注册 Fetch 域，避免所有样式表多一次暂停/放行往返。
+/// 新标签创建早期调用：对需要清理字体 local() 源或版本门控 CSS 媒体查询的容器开启响应拦截，
+/// 其余标签不注册 Fetch 域，避免所有样式表多一次暂停/放行往返。
 #[cfg(target_os = "windows")]
-fn install_dock_css_font_intercept(
+fn install_dock_css_rewrite_intercept(
     app: &AppHandle,
     core: &webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2,
     tab_id: u64,
@@ -12672,7 +13657,7 @@ fn install_dock_css_font_intercept(
     if !has_blocked {
         return;
     }
-    if let Err(e) = enable_dock_css_font_intercept_core(app, core, tab_id, None) {
+    if let Err(e) = enable_dock_css_rewrite_intercept_core(app, core, tab_id, None) {
         log::warn!("[embedded-browser-dock] 样式表响应拦截未开启 tab={tab_id}: {e}");
     }
 }
@@ -12680,11 +13665,11 @@ fn install_dock_css_font_intercept(
 /// 已有标签更新容器字体档位后、reload 之前调用：等待 Fetch.enable 回执再放行刷新，
 /// 保证从“无字体档位”切换到“有字体档位”时跨域样式表也立即进入改写范围。
 #[cfg(target_os = "windows")]
-async fn ensure_dock_css_font_intercept_on_webview(
+async fn ensure_dock_css_rewrite_intercept_on_webview(
     app: &AppHandle,
     tab_id: u64,
 ) -> Result<(), String> {
-    if dock_css_font_intercept_tabs()
+    if dock_css_rewrite_intercept_tabs()
         .lock()
         .ok()
         .map(|s| s.contains(&tab_id))
@@ -12692,7 +13677,7 @@ async fn ensure_dock_css_font_intercept_on_webview(
     {
         return Ok(());
     }
-    if dock_request_blocked_local_fonts_for(tab_id).is_empty() {
+    if !dock_tab_needs_css_rewrite(tab_id) {
         return Ok(());
     }
     let Some(wv) = app.get_webview(&tab_label(tab_id)) else {
@@ -12704,7 +13689,7 @@ async fn ensure_dock_css_font_intercept_on_webview(
     let delivered = wv.with_webview(move |pw| {
         let outcome = (|| -> windows::core::Result<()> {
             let core = unsafe { pw.controller().CoreWebView2()? };
-            enable_dock_css_font_intercept_core(&app_clone, &core, tab_id, Some(tx))
+            enable_dock_css_rewrite_intercept_core(&app_clone, &core, tab_id, Some(tx))
         })();
         if let Err(e) = outcome {
             let _ = tx_fail.send(Err(format!("准备样式表响应拦截失败: {e}")));
@@ -12725,7 +13710,7 @@ async fn ensure_dock_css_font_intercept_on_webview(
     }
 }
 
-/// 字体隔离期间同时关闭该标签 HTTP 缓存并让页面请求绕过 ServiceWorker：
+/// 样式表响应改写启用期间同时关闭该标签 HTTP 缓存并让页面请求绕过 ServiceWorker：
 /// ① CDP `Network.setCacheDisabled`：否则先以允许宿主字体的档位访问后，样式表已进入
 /// HTTP 缓存；切换到需要隐藏宿主字体的档位再刷新时，缓存直接供给样式表，根本不产生
 /// 网络请求，响应拦截里的 local() 字体清洗完全没有机会执行。
@@ -12733,7 +13718,7 @@ async fn ensure_dock_css_font_intercept_on_webview(
 /// 样式表并直接 respondWith 返回，请求不再稳定进入网络层，响应拦截与后续清理链路都
 /// 可能被绕开（例如流式响应/不透明响应等边界）；显式旁路 ServiceWorker 让页面子资源
 /// 重新走网络并经 Fetch 响应拦截清洗。仅在确有屏蔽字体时启用，避免拖累普通标签。
-fn dock_font_isolation_cache_cdp_calls(disabled: bool) -> Vec<(&'static str, String)> {
+fn dock_css_rewrite_cache_cdp_calls(disabled: bool) -> Vec<(&'static str, String)> {
     vec![
         ("Network.enable", "{}".to_string()),
         (
@@ -12749,7 +13734,7 @@ fn dock_font_isolation_cache_cdp_calls(disabled: bool) -> Vec<(&'static str, Str
 
 /// 已有 WebView 的容器字体档位切换后确保开启响应拦截（非 Windows 为空实现）。
 #[cfg(not(target_os = "windows"))]
-async fn ensure_dock_css_font_intercept_on_webview(
+async fn ensure_dock_css_rewrite_intercept_on_webview(
     _app: &AppHandle,
     _tab_id: u64,
 ) -> Result<(), String> {
@@ -16589,7 +17574,7 @@ fn install_dock_accelerator(
     wv: &Webview,
     tab_id: u64,
     container: &str,
-    has_font_block: bool,
+    has_css_rewrite: bool,
 ) {
     use webview2_com::{AcceleratorKeyPressedEventHandler, NewWindowRequestedEventHandler};
     use webview2_com::Microsoft::Web::WebView2::Win32::{
@@ -16682,7 +17667,7 @@ fn install_dock_accelerator(
             }
         }
         install_dock_adblock(&core, &environment, tab_id);
-        install_dock_css_font_intercept(&app, &core, tab_id, has_font_block);
+        install_dock_css_rewrite_intercept(&app, &core, tab_id, has_css_rewrite);
         install_dock_downloads(&app, &core, tab_id);
         install_dock_permissions(&app, &core);
         install_dock_proxy_auth(&app, &core, &container_id);
@@ -16745,7 +17730,7 @@ fn install_dock_accelerator(
     _wv: &Webview,
     _tab_id: u64,
     _container: &str,
-    _has_font_block: bool,
+    _has_css_rewrite: bool,
 ) {}
 
 fn create_tab(
@@ -17167,6 +18152,12 @@ fn create_tab(
             .is_empty()
         })
         .unwrap_or(false);
+    let has_css_rewrite = has_font_block
+        || container_spec
+            .as_ref()
+            .map(container_api_version_gate)
+            .unwrap_or_default()
+            .any();
     let mut deferred_container_calls: Option<Vec<(&'static str, String)>> = None;
     match host.add_child(
         builder,
@@ -17181,7 +18172,7 @@ fn create_tab(
             // 控制器创建会以 E_INVALIDARG(参数错误) 失败；放在主窗最小化前仍是独立
             // 隐藏顶层窗，能正常建 WebView2，之后再由 place_host 挂成子窗。
             place_host(app, &host, rect, false);
-            install_dock_accelerator(app, &wv, id, &container, has_font_block);
+            install_dock_accelerator(app, &wv, id, &container, has_css_rewrite);
             crate::embedded_browser_agent_tools::install_frame_hooks(&wv);
             if let (Ok(pos), Ok(size)) = (wv.position(), wv.size()) {
                 log::info!(
@@ -17241,8 +18232,8 @@ fn create_tab(
                     container_cdp_env_calls(spec, initial_ua.as_deref(), default_ua.as_deref())
                 })
                 .unwrap_or_default();
-            if !dock_request_blocked_local_fonts_for(id).is_empty() {
-                env_calls.extend(dock_font_isolation_cache_cdp_calls(true));
+            if dock_tab_needs_css_rewrite(id) {
+                env_calls.extend(dock_css_rewrite_cache_cdp_calls(true));
             }
             if !env_calls.is_empty() {
                 deferred_container_calls = Some(env_calls);
@@ -20585,10 +21576,9 @@ pub fn embedded_browser_dock_container_update(
                     Some(&spec_bg),
                     target.as_deref().or(default_ua.as_deref()),
                 );
-                let has_font_block =
-                    !dock_request_blocked_local_fonts_for(tab_id).is_empty();
+                let has_css_rewrite = dock_tab_needs_css_rewrite(tab_id);
                 let mut calls: Vec<(&'static str, String)> =
-                    dock_font_isolation_cache_cdp_calls(has_font_block);
+                    dock_css_rewrite_cache_cdp_calls(has_css_rewrite);
                 match spec_bg.timezone.as_deref().filter(|s| !s.is_empty()) {
                     Some(tz) => calls.push((
                         "Emulation.setTimezoneOverride",
@@ -20642,7 +21632,7 @@ pub fn embedded_browser_dock_container_update(
                 if let Some(key) = site_key.as_deref() {
                     mark_site_mode_applied(tab_id, key, mobile, spec_bg.user_agent.as_deref());
                 }
-                if let Err(e) = ensure_dock_css_font_intercept_on_webview(&app_bg, tab_id).await {
+                if let Err(e) = ensure_dock_css_rewrite_intercept_on_webview(&app_bg, tab_id).await {
                     log::warn!("[embedded-browser-dock] 更新字体档位后开启样式表拦截失败 tab={tab_id}: {e}");
                 }
                 let _ = wv.reload();
@@ -22989,7 +23979,7 @@ mod tests {
         let mut gbk = b"@charset \"GBK\";\n/*".to_vec();
         gbk.extend_from_slice(&[0xD6, 0xD0, 0xCE, 0xC4]);
         gbk.extend_from_slice(b"*/\n@font-face{font-family:\"LeakGBK\";src:local(\"Microsoft YaHei\");}");
-        let out_gbk = rewrite_css_local_fonts_response(&gbk, &blocked, None).expect("gbk rewritten");
+        let out_gbk = rewrite_css_style_response(&gbk, &blocked, ContainerApiVersionGate::default(), None).expect("gbk rewritten");
         assert!(String::from_utf8_lossy(&out_gbk).contains("local(\"__ihui_missing_font__\")"));
         assert!(out_gbk
             .windows(4)
@@ -23002,7 +23992,7 @@ mod tests {
             utf16.extend_from_slice(&unit.to_le_bytes());
         }
         let out_utf16 =
-            rewrite_css_local_fonts_response(&utf16, &blocked, None).expect("utf16 rewritten");
+            rewrite_css_style_response(&utf16, &blocked, ContainerApiVersionGate::default(), None).expect("utf16 rewritten");
         assert!(out_utf16.starts_with(&[0xFF, 0xFE]));
         let units: Vec<u16> = out_utf16[2..]
             .chunks_exact(2)
@@ -23017,9 +24007,10 @@ mod tests {
         for unit in utf16_css.encode_utf16() {
             utf16_no_bom.extend_from_slice(&unit.to_le_bytes());
         }
-        assert!(rewrite_css_local_fonts_response(
+        assert!(rewrite_css_style_response(
             &utf16_no_bom,
             &blocked,
+            ContainerApiVersionGate::default(),
             Some("text/css; charset=utf-16le")
         )
         .is_some());
@@ -23030,9 +24021,10 @@ mod tests {
         latin1.extend_from_slice(
             b"*/@font-face{font-family:\"LeakLatin1\";src:local(\"Microsoft YaHei\");}",
         );
-        let out_latin1 = rewrite_css_local_fonts_response(
+        let out_latin1 = rewrite_css_style_response(
             &latin1,
             &blocked,
+            ContainerApiVersionGate::default(),
             Some("text/css; charset=iso-8859-1"),
         )
         .expect("latin1 rewritten");
@@ -23041,12 +24033,47 @@ mod tests {
 
         // 合法 UTF-8 且未命中隐藏字体时不改写响应。
         let untouched = "@font-face{font-family:\"Z\";src:local(\"Segoe UI\");}";
-        assert!(rewrite_css_local_fonts_response(untouched.as_bytes(), &blocked, None).is_none());
+        assert!(rewrite_css_style_response(
+            untouched.as_bytes(),
+            &blocked,
+            ContainerApiVersionGate::default(),
+            None
+        )
+        .is_none());
+    }
+
+    #[test]
+    fn rewrite_css_gated_media_rules_hides_new_features() {
+        let both = ContainerApiVersionGate {
+            hide_device_posture: true,
+            hide_viewport_segments: true,
+        };
+        let css = "@media (device-posture: continuous){.a{color:red}} @media (not (device-posture: folded)){.b{color:blue}} @media (horizontal-viewport-segments: 1){.c{color:green}} @media (prefers-reduced-transparency: reduce){.d{color:#000}} @import url(\"x.css\") (vertical-viewport-segments: 1);";
+        let out = rewrite_css_gated_media_rules(css, both);
+        assert!(out.contains("@media (not (min-width: 0px)){.a{color:red}}"));
+        assert!(out.contains("@media (not (not (min-width: 0px))){.b{color:blue}}"));
+        assert!(out.contains("@media (not (min-width: 0px)){.c{color:green}}"));
+        assert!(out.contains("@media (prefers-reduced-transparency: reduce){.d{color:#000}}"));
+        assert!(out.contains("@import url(\"x.css\") (not (min-width: 0px));"));
+        assert_eq!(rewrite_css_gated_media_rules(css, ContainerApiVersionGate::default()), css);
+        let vp_only = ContainerApiVersionGate {
+            hide_device_posture: false,
+            hide_viewport_segments: true,
+        };
+        let out132 = rewrite_css_gated_media_rules(css, vp_only);
+        assert!(out132.contains("@media (device-posture: continuous){.a{color:red}}"));
+        assert!(!out132.contains("@media (horizontal-viewport-segments: 1)"));
+        assert!(out132.contains("(not (min-width: 0px)){.c{color:green}}"));
+        let raw = b"@media (device-posture: continuous){.x{color:red}}";
+        let rewritten = rewrite_css_style_response(raw, &[], both, Some("text/css"))
+            .expect("gated media rewritten");
+        assert!(String::from_utf8_lossy(&rewritten).contains("(not (min-width: 0px))"));
+        assert!(rewrite_css_style_response(raw, &[], ContainerApiVersionGate::default(), Some("text/css")).is_none());
     }
 
     #[test]
     fn font_isolation_cache_cdp_calls_toggle_cache_disabled() {
-        let on = dock_font_isolation_cache_cdp_calls(true);
+        let on = dock_css_rewrite_cache_cdp_calls(true);
         assert_eq!(on.len(), 3);
         assert_eq!(on[0].0, "Network.enable");
         assert_eq!(on[1].0, "Network.setCacheDisabled");
@@ -23055,7 +24082,7 @@ mod tests {
         assert_eq!(on[2].0, "Network.setBypassServiceWorker");
         let bypass: Value = serde_json::from_str(&on[2].1).expect("valid json");
         assert_eq!(bypass.get("bypass").and_then(Value::as_bool), Some(true));
-        let off = dock_font_isolation_cache_cdp_calls(false);
+        let off = dock_css_rewrite_cache_cdp_calls(false);
         let params_off: Value = serde_json::from_str(&off[1].1).expect("valid json");
         assert_eq!(params_off.get("cacheDisabled").and_then(Value::as_bool), Some(false));
         let bypass_off: Value = serde_json::from_str(&off[2].1).expect("valid json");

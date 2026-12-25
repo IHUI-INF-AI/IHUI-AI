@@ -21,6 +21,8 @@ import {
 } from './relay-mcp-hub.js'
 import {
   artifactMcpAllows,
+  artifactMcpAllowsPrompts,
+  artifactMcpAllowsResources,
   type ArtifactMcpManifest,
 } from './relay-magpie-artifacts-mcp-manifest.js'
 import { ArtifactFilesError, runArtifactFilesOp } from './relay-magpie-artifacts-files.js'
@@ -239,11 +241,23 @@ export async function describeArtifactPageMcp(
 async function requireManifestServer(
   manifest: ArtifactMcpManifest,
   server: string,
+  kind?: 'resources' | 'prompts',
 ): Promise<{ snap: CatalogSnapshot; libName: string }> {
   if (!manifest.servers.some((entry) => entry.server === server)) {
     throw new ArtifactPageMcpError(
       'not_in_manifest',
       `${server} isn't in the page's manifest`,
+      403,
+      server,
+    )
+  }
+  if (
+    (kind === 'resources' && !artifactMcpAllowsResources(manifest, server)) ||
+    (kind === 'prompts' && !artifactMcpAllowsPrompts(manifest, server))
+  ) {
+    throw new ArtifactPageMcpError(
+      'not_in_manifest',
+      `the page's manifest doesn't say it uses ${server}'s ${kind}: declare ${kind}: true beside its tools`,
       403,
       server,
     )
@@ -296,7 +310,7 @@ export async function listArtifactPageResources(
   manifest: ArtifactMcpManifest,
   server: string,
 ): Promise<Record<string, unknown>> {
-  const { libName } = await requireManifestServer(manifest, server)
+  const { libName } = await requireManifestServer(manifest, server, 'resources')
   return hubResourceCall(artifactId, server, 'list_resources', () => listHubResources(libName, ''))
 }
 
@@ -309,7 +323,7 @@ export async function readArtifactPageResource(
   if (typeof uri !== 'string' || !uri) {
     throw new ArtifactPageMcpError('bad_request', 'server and uri are strings', 400, server)
   }
-  const { libName } = await requireManifestServer(manifest, server)
+  const { libName } = await requireManifestServer(manifest, server, 'resources')
   return hubResourceCall(artifactId, server, 'read_resource', () =>
     readHubResource(libName, uri, ''),
   )
@@ -320,7 +334,7 @@ export async function listArtifactPagePrompts(
   manifest: ArtifactMcpManifest,
   server: string,
 ): Promise<Record<string, unknown>> {
-  const { libName } = await requireManifestServer(manifest, server)
+  const { libName } = await requireManifestServer(manifest, server, 'prompts')
   return hubResourceCall(artifactId, server, 'list_prompts', () => listHubPrompts(libName, ''))
 }
 
@@ -344,7 +358,7 @@ export async function getArtifactPagePrompt(
   if (Buffer.byteLength(JSON.stringify(args), 'utf8') > ARTIFACT_PAGE_MCP_INPUT_MAX) {
     throw new ArtifactPageMcpError('bad_request', 'prompt arguments are at most 1 MiB', 400, server)
   }
-  const { libName } = await requireManifestServer(manifest, server)
+  const { libName } = await requireManifestServer(manifest, server, 'prompts')
   return hubResourceCall(artifactId, server, 'get_prompt', () =>
     getHubPrompt(libName, prompt, args, ''),
   )

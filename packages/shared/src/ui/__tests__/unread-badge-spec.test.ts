@@ -87,7 +87,9 @@ describe('unread-badge-spec 未读数字角标唯一口径', () => {
     )
     expect(badge).toContain('UNREAD_BADGE_STYLE')
     expect(badge).toContain('backgroundColor: s.red')
-    expect(badge).toContain('boxShadow: `0 0 0 ${s.ringWidth}px var(--color-background, ${s.ring})`')
+    expect(badge).toContain(
+      'boxShadow: `0 0 0 ${s.ringWidth}px var(--color-background, ${s.ring})`',
+    )
     // 组件里不得回潮 Tailwind 视觉字面值(否则规格改了组件不跟)
     for (const literal of [
       "'bg-red-500",
@@ -134,7 +136,10 @@ describe('unread-badge-spec 未读数字角标唯一口径', () => {
     expect(webNav).toContain('<UnreadCountBadge count={badgeCount}')
     expect(webNav).not.toContain('99+')
     const extBell = readFileSync(
-      resolve(__dirname, '../../../../../apps/extension/entrypoints/components/NotificationBell.tsx'),
+      resolve(
+        __dirname,
+        '../../../../../apps/extension/entrypoints/components/NotificationBell.tsx',
+      ),
       'utf8',
     )
     expect(extBell).toContain('<UnreadCountBadge count={count}')
@@ -142,7 +147,8 @@ describe('unread-badge-spec 未读数字角标唯一口径', () => {
   })
 
   it('通知中心/扩展侧栏/小程序/RN 页签与总管未读角标继续收口到唯一组件', () => {
-    const readRepo = (rel: string) => readFileSync(resolve(__dirname, '../../../../..', rel), 'utf8')
+    const readRepo = (rel: string) =>
+      readFileSync(resolve(__dirname, '../../../../..', rel), 'utf8')
 
     const center = readRepo('apps/web/src/components/feature-center/NotificationCenter.tsx')
     expect(center).toContain('<UnreadCountBadge count={unreadCount}')
@@ -168,7 +174,9 @@ describe('unread-badge-spec 未读数字角标唯一口径', () => {
 
     const tabs = readRepo('packages/app/src/components/common/SegmentedTabs.tsx')
     expect(tabs).toContain('<UnreadCountBadge count={item.unreadCount}')
-    const centerScreen = readRepo('packages/app/src/features/message-center/MessageCenterScreen.tsx')
+    const centerScreen = readRepo(
+      'packages/app/src/features/message-center/MessageCenterScreen.tsx',
+    )
     expect(centerScreen).toContain('unreadCount: tab.unread')
 
     const reports = readRepo('packages/app/src/features/master/master-screen-reports-sheet.tsx')
@@ -189,5 +197,27 @@ describe('unread-badge-spec 未读数字角标唯一口径', () => {
       expect(src).toContain('formatUnreadBadgeText')
       expect(src).not.toContain("'99+'")
     }
+  })
+
+  it('管理端会话/客服列表与总管值班汇报的未读数字角标继续收口到唯一组件', () => {
+    const readRepo = (rel: string) =>
+      readFileSync(resolve(__dirname, '../../../../..', rel), 'utf8')
+
+    const wechat = readRepo('apps/web/app/(main)/admin/wechat-hub/ConversationsPanel.tsx')
+    expect(wechat).toContain('UnreadCountBadge')
+    expect(wechat).toContain('<UnreadCountBadge count={item.unreadCount}')
+    expect(wechat).not.toContain("'99+'")
+    expect(wechat).not.toContain('bg-cta')
+
+    const customerService = readRepo('apps/web/app/(main)/admin/customer-service/page.tsx')
+    expect(customerService).toContain('UnreadCountBadge')
+    expect(customerService).toContain('<UnreadCountBadge count={s.unread}')
+    expect(customerService).not.toContain('bg-red-500 px-1.5 text-label text-white')
+
+    const masterInbox = readRepo('apps/web/src/components/master/MasterReportInbox.tsx')
+    expect(masterInbox).toContain('<UnreadCountBadge count={v.unread}')
+    expect(masterInbox).not.toContain(
+      'rounded-md bg-master-red px-1 pt-px text-size-badge leading-none tabular-nums text-white',
+    )
   })
 })

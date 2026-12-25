@@ -294,7 +294,6 @@ export function buildFinanceWorkflow(input: FinanceWorkflowInput): FinanceWorkfl
           : draftedTasks.length > 0 ||
               pendingReviewReturnCount > 0 ||
               approvedReturnCount > 0 ||
-              filedReturnCount > 0 ||
               submittedTasks.length > 0
             ? 'active'
             : pendingTasks.length > 0

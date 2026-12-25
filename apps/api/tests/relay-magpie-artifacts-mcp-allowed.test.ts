@@ -33,7 +33,11 @@ describe('Magpie Artifacts page MCP allowed scope', () => {
   it('checks the viewer allowed scope on tools, resources and prompts', async () => {
     const pub = await publishArtifact({
       html: '<!doctype html><html><body>allowed scope</body></html>',
-      capabilities: { mcp: { servers: [{ server: 'demo', tools: ['echo'] }] } },
+      capabilities: {
+        mcp: {
+          servers: [{ server: 'demo', tools: ['echo'], resources: true, prompts: true }],
+        },
+      },
     })
     const id = pub.meta.id
     const shell = await artifactShellToken(id)
@@ -159,14 +163,40 @@ describe('Magpie Artifacts page MCP allowed scope', () => {
       expect(allowedPrompt.statusCode).toBe(404)
       expect(allowedPrompt.json().error.code).toBe('server_not_connected')
 
-      const legacyNoAllowed = await post({
+      const missingCall = await post({
         op: 'call',
         server: 'demo',
         tool: 'echo',
         input: {},
       })
-      expect(legacyNoAllowed.statusCode).toBe(404)
-      expect(legacyNoAllowed.json().error.code).toBe('server_not_connected')
+      expect(missingCall.statusCode).toBe(403)
+      expect(missingCall.json().error).toMatchObject({
+        code: 'approval_required',
+        server: 'demo',
+        retryable: true,
+      })
+
+      const missingDescribe = await post({ op: 'describe', server: 'demo', tool: 'echo' })
+      expect(missingDescribe.statusCode).toBe(403)
+      expect(missingDescribe.json().error.code).toBe('approval_required')
+
+      const missingResources = await post({ op: 'list_resources', server: 'demo' })
+      expect(missingResources.statusCode).toBe(403)
+      expect(missingResources.json().error.code).toBe('approval_required')
+
+      const missingPrompts = await post({ op: 'list_prompts', server: 'demo' })
+      expect(missingPrompts.statusCode).toBe(403)
+      expect(missingPrompts.json().error.code).toBe('approval_required')
+
+      const nullAllowed = await post({
+        op: 'call',
+        server: 'demo',
+        tool: 'echo',
+        input: {},
+        allowed: null,
+      })
+      expect(nullAllowed.statusCode).toBe(403)
+      expect(nullAllowed.json().error.code).toBe('approval_required')
     } finally {
       await app.close()
       await deleteArtifact(id)

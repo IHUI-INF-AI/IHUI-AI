@@ -356,6 +356,7 @@ var mg=mgEl("mg"),mgTitle=mgEl("mgTitle"),mgMeta=mgEl("mgMeta"),mgAllow=mgEl("mg
 var mcpAborts={},mcpConsentBase="magpie.artifact."+S.id+".mcp:",mMan={};
 function mcpEntry(server){if(!S.mcp||!S.mcp.servers)return null;for(var i=0;i<S.mcp.servers.length;i++)if(S.mcp.servers[i].server===server)return S.mcp.servers[i];return null}
 function mScope(m){return {kind:m.kind==="artifact"?"artifact":"connector",artifact:String(m.artifact||""),tools:Array.isArray(m.tools)?m.tools.slice():[],resources:!!m.resources,prompts:!!m.prompts}}
+function mcpWordList(r){var of=Array.isArray(r.tools)?r.tools.slice():[];if(r.resources)of.push("resources");if(r.prompts)of.push("prompts");return of}
 function mRecGet(server){
   try{
     var v=localStorage.getItem(mcpConsentBase+server);
@@ -405,13 +406,20 @@ function finishMg(result){
 function mgKey(e){if(e.key==="Escape"&&mgWait){e.preventDefault();e.stopPropagation();finishMg("closed")}}
 function askMcp(entry,opts){
   opts=opts||{};
-  var tool=opts.tool||"",once=opts.once===true;
+  var tool=opts.tool||"",prim=opts.prim||"",once=opts.once===true;
   if(mgWait)return Promise.resolve("dismissed");
   return new Promise(function(res){
     mgWait={res:res,entry:entry,tool:tool,opts:opts};
     mgTitle.textContent="Let "+(S.title||"this page")+" use "+entry.server+"?";
     var names=entry.tools.slice(0,6),more=entry.tools.length>names.length?" and "+(entry.tools.length-names.length)+" more":"";
-    mgMeta.textContent=(tool?"It can run "+tool+" as you. ":"")+names.join(", ")+more;
+    var lines=[];
+    if(prim==="resources")lines.push("It can read all resources of "+entry.server+".");
+    if(prim==="prompts")lines.push("It can get all prompts of "+entry.server+".");
+    if(tool)lines.push("It can run "+tool+" as you.");
+    if(names.length)lines.push(names.join(", ")+more);
+    if(entry.resources&&prim!=="resources")lines.push("It can read all resources of "+entry.server+".");
+    if(entry.prompts&&prim!=="prompts")lines.push("It can get all prompts of "+entry.server+".");
+    mgMeta.textContent=lines.join(" ");
     mgOnce.hidden=!once;mgAlways.hidden=!(once&&tool);
     if(once&&tool)mgAlways.textContent="Always allow "+tool;
     mg.hidden=false;
@@ -504,11 +512,11 @@ function mcpOp(d){
     return mcpList().then(function(j){
       var m=mMan[server];if(!m)throw refused(server+" isn't in the page's manifest");
       var s=mScope(m);
-      if(prim?!s[prim]:s.tools.indexOf(d.tool)<0)throw refused(prim?"the page's manifest doesn't say it uses "+server+"'s "+prim:"the page's manifest doesn't include "+server+"'s "+d.tool);
+      if(prim?!s[prim]:s.tools.indexOf(d.tool)<0)throw refused(prim?"the page's manifest doesn't say it uses "+server+"'s "+prim+": declare "+prim+": true beside its tools":"the page's manifest doesn't include "+server+"'s "+d.tool);
       if(!j.connected[server])throw mcpErr("server_not_connected",j.off||"no MCP server named "+server+" is in magpie's Library on this computer",{server:server});
       var r=mRecGet(server);if(r&&r.g==="denied")throw no();
       if(r&&!r.old&&mSame(r,m)&&(prim?r[prim]:r.tools.indexOf(d.tool)>=0))return {allowed:s};
-      return askMcp(m,{once:true,tool:prim?"":d.tool}).then(function(a){
+      return askMcp(m,{once:true,tool:prim?"":d.tool,prim:prim}).then(function(a){
         if(a==="granted"||a==="once"||a==="tool")return {allowed:s};
         if(a==="denied")throw refused("the viewer didn't allow "+server+" for this page");
         throw mcpErr("upstream_error","the viewer didn't answer",{server:server,retryable:true,retryAfterMs:3000});
@@ -2272,7 +2280,7 @@ function permItems(){
   if(S.mcp)(S.mcp.servers||[]).forEach(function(s){
     it.push({kind:"mcp",server:s.server,label:"MCP server: "+s.server});
     var mm=mcpEntry(s.server),rr=mRecGet(s.server);
-    if(mm&&rr&&!rr.old&&rr.g!=="denied"&&!mCovers(rr,mm))it.push({kind:"mcpPart",server:s.server,label:"Always allow "+(rr.tools.length?rr.tools.join(", "):s.server)});
+    if(mm&&rr&&!rr.old&&rr.g!=="denied"&&!mCovers(rr,mm)){var of=mcpWordList(rr);it.push({kind:"mcpPart",server:s.server,label:"Always allow "+(of.length?of.join(", "):s.server)})}
   });
   if(S.desktop)it.push({kind:"desktop",label:"Desktop access"});
   return it;
@@ -2307,8 +2315,9 @@ function permShow(){
     }
     if(it.kind==="mcpPart"){
       var prow=el("div","permRow");prow.appendChild(el("span","pl",it.label));prow.appendChild(el("span","ps","Allowed"));
+      var pall=el("button","","Allow all");pall.type="button";pall.onclick=function(){mcpSetGrantByServer(it.server,"granted");permShow()};
       var pclr=el("button","","Clear");pclr.type="button";pclr.onclick=function(){mRecSet(it.server,null);permPush();permShow()};
-      prow.appendChild(pclr);permList.appendChild(prow);return;
+      prow.appendChild(pall);prow.appendChild(pclr);permList.appendChild(prow);return;
     }
     var row=el("div","permRow"),st=permStateOfItem(it);
     row.appendChild(el("span","pl",it.label));
