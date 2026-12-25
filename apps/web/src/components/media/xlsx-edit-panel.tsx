@@ -1605,10 +1605,12 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
         const rows = item.rows.map((row) => [...row])
         const raws = item.raws.map((row) => [...row])
         for (const cell of cells) {
-          if (!rows[cell.row] || !raws[cell.row]) continue
+          const row = rows[cell.row]
+          const rawRow = raws[cell.row]
+          if (!row || !rawRow) continue
           const ref = cellRefAt(item, cell.row, cell.col)
-          raws[cell.row][cell.col] = cell.raw
-          rows[cell.row][cell.col] = displayValueFromRaw(cell.raw, item.styles[ref])
+          rawRow[cell.col] = cell.raw
+          row[cell.col] = displayValueFromRaw(cell.raw, item.styles[ref])
         }
         return { ...item, rows, raws }
       }),
