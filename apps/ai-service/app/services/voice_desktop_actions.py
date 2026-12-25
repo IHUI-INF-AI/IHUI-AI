@@ -984,6 +984,7 @@ class LiveScreenFrameContext:
         self._display_limit = LIVE_SCREEN_MAX_DISPLAYS
         self._task: asyncio.Task[Any] | None = None
         self._closed = False
+        self._foreground_blocked = False
         self._accepted = 0
         self._analyzed = 0
 
@@ -1034,6 +1035,9 @@ class LiveScreenFrameContext:
     ) -> bool:
         if self._closed or not self.valid_image(image):
             return False
+        if self._foreground_blocked:
+            # 隐私屏蔽/前台读不到窗口期间晚到的旧帧:静默丢弃,恢复可读前绝不重新生成摘要。
+            return True
         limit = self.normalize_display_count(display_count)
         if limit is not None:
             self._apply_display_limit(limit)
@@ -1152,6 +1156,14 @@ class LiveScreenFrameContext:
         self._last_display = None
         self._wake.set()
 
+    def set_foreground_available(self, available: bool) -> None:
+        """前台窗口可读性门控:不可读(隐私屏蔽/读取失败)时清空并拒绝晚到帧,恢复后放行。"""
+        if available:
+            self._foreground_blocked = False
+            return
+        self._foreground_blocked = True
+        self.clear()
+
     def summary(self) -> str:
         if not self._summaries:
             return ""
@@ -1185,6 +1197,7 @@ class LiveScreenFrameContext:
         self._pending.clear()
         self._last_display = None
         self._display_limit = LIVE_SCREEN_MAX_DISPLAYS
+        self._foreground_blocked = False
 
 
 def _compose_screen_view_reply(

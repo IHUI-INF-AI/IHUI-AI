@@ -1102,6 +1102,13 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **测试**:`apps/web/src/hooks/__tests__/use-realtime-voice.test.ts` 的 `FakeSocket` 新增一次性首连失败开关,新增用例模拟首次 `onerror`(未 `onopen`)→ 断言状态为 `error`、错误文案为“语音连接失败”、两路 HUD 监听已解绑、关闭 HUD 已调用、失败 socket 已关闭;随后再次 `start()` 能新建连接并正常进入 `listening`、重新注册 HUD 监听。隔离 Web 切片两文件 `vitest run` → **25 passed**(`use-realtime-voice.test.ts` 19 项、`desktop-hud-voice.test.ts` 6 项)。
 - **边界(如实说明)**:本批只补齐首次建连失败的统一收尾,不新增自动重连(重连仍是用户重新开启的新会话);首次连接失败未做真实浏览器断网 E2E,由 `FakeSocket` 模拟底层 `onerror`;无界面变更、无新截图。
 
+### 9.00 官方 Skydive 对齐第四十九批:隐私屏蔽期间晚到旧帧不得重新写回画面摘要(平台独占:ai-service)
+
+- **真实缺陷**:第四十七批只在 `ScreenWatcher` 上报空焦点的那一刻调用一次 `LiveScreenFrameContext.clear()`;清空之后、前台仍处于隐私屏蔽/读不到窗口期间,如果还有一帧在切换前截到但晚到的 `screen_frame` 到达(网络排队或取帧与轮询错拍),`submit()` 仍会接收并送视觉模型分析,把隐私窗口之前的旧画面摘要重新写回来,下一轮语音又会把旧屏幕内容当当前画面。
+- **实现**:`LiveScreenFrameContext` 新增前台可读性门控 `_foreground_blocked` 与 `set_foreground_available(available)`:不可读时置位并清空现有画面/摘要/重试状态,可读时解除门控;`submit()` 在图片格式校验通过后若处于门控期则静默返回成功但不计数、不生成新帧序号、不送视觉分析,避免对客户端报错刷屏;`voice_stream._sync_screen_watch_state()` 统一调用 `set_foreground_available(bool(focus_window) if enabled else True)`,持续看屏停止时解除门控;`close()` 同步复位。复用既有 `ScreenWatcher` 空焦点回调与 `LiveScreenFrameContext` 链路,未新增帧类型、协议字段、Tauri 命令或第二套隐私判断。
+- **测试**:新增 `test_live_screen_frame_context_foreground_unavailable_blocks_late_frames`:先正常生成摘要→置为不可读后旧摘要立刻清空且晚到帧被静默拒绝(统计不增、视觉模型未收到该帧)→恢复可读后新帧重新生成摘要。扩展现有 WS 用例 `test_ws_screen_frame_summary_cleared_when_foreground_unreadable_after_privacy`:隐私屏蔽期间发送晚到帧 `BBBB` 后下一轮语音上下文仍无“连续看屏最新画面”或旧摘要且视觉调用序列不含 `BBBB`;前台恢复可读后再送 `CCCC` 才进入下一轮上下文(视觉调用序列恰为 `AAAA`、`CCCC`)。隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_desktop_actions.py` → **81 passed, 1 warning**,3 个相关 Python 文件 `py_compile` 通过。
+- **边界(如实说明)**:仍只在服务端能感知前台窗口为空(隐私屏蔽/读取失败)时触发门控;不改变桌面端 `screenshot_screen` 自身隐私规则,未做真实密码管理器窗口桌面端 E2E(单测用 `read_screen_context` 返回空模拟);仍是 2.5 秒变化帧采样而非逐帧视频流;无界面变更、无新截图。
+
 ## 9. 验证
 
 ```powershell

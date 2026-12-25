@@ -7757,6 +7757,60 @@ def _pptx_series_color(series: Any, is_line: bool) -> str:
         return ""
 
 
+def _pptx_is_point_color_chart_type(chart_type: Any) -> bool:
+    from pptx.enum.chart import XL_CHART_TYPE
+
+    point_types = set()
+    for name in (
+        "COLUMN_CLUSTERED",
+        "COLUMN_STACKED",
+        "COLUMN_STACKED_100",
+        "BAR_CLUSTERED",
+        "BAR_STACKED",
+        "BAR_STACKED_100",
+        "PIE",
+        "PIE_EXPLODED",
+        "DOUGHNUT",
+        "DOUGHNUT_EXPLODED",
+    ):
+        value = getattr(XL_CHART_TYPE, name, None)
+        if value is not None:
+            point_types.add(value)
+    return chart_type in point_types
+
+
+def _pptx_point_color(series: Any, point_index: int) -> str:
+    from pptx.enum.dml import MSO_FILL
+
+    try:
+        point_format = series.points[point_index].format
+        if point_format.fill.type != MSO_FILL.SOLID:
+            return ""
+        rgb = point_format.fill.fore_color.rgb
+        return str(rgb).upper() if rgb is not None else ""
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def _pptx_point_colors(series: Any, chart_type: Any, count: int) -> list[str]:
+    if not _pptx_is_point_color_chart_type(chart_type):
+        return []
+    colors = [_pptx_point_color(series, index) for index in range(count)]
+    return colors if any(colors) else []
+
+
+def _pptx_clear_point_color(series: Any, point_index: int) -> None:
+    from pptx.oxml.ns import qn
+
+    for point_element in series._element.findall(qn("c:dPt")):
+        idx_element = point_element.find(qn("c:idx"))
+        if idx_element is None or idx_element.get("val") != str(point_index):
+            continue
+        sp_pr = point_element.find(qn("c:spPr"))
+        if sp_pr is not None:
+            point_element.remove(sp_pr)
+
+
 def _pptx_axis_title(chart: Any, attr: str) -> str:
     try:
         axis = getattr(chart, attr)
@@ -7882,6 +7936,9 @@ def _ppt_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                                     "values": values_out,
                                     "color": _pptx_series_color(
                                         series, _pptx_is_line_chart_type(chart.chart_type)
+                                    ),
+                                    "point_colors": _pptx_point_colors(
+                                        series, chart.chart_type, len(values_out)
                                     ),
                                 }
                             )
@@ -9822,6 +9879,88 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 else:
                     series.format.fill.solid()
                     series.format.fill.fore_color.rgb = rgb
+        elif op == "set_chart_point_color":
+            from pptx.dml.color import RGBColor
+
+            slide, err = slide_at(raw_op.get("slide"), op_index)
+            if err:
+                return err
+            shape, err = pptx_chart_shape_at(slide, raw_op.get("shape"), op_index)
+            if err:
+                return err
+            chart = shape.chart
+            if not len(chart.plots):
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 图表没有可设置的数据系列",
+                    operation=op_index,
+                )
+            if not _pptx_is_point_color_chart_type(chart.chart_type):
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 仅柱状/条形/饼图支持设置数据点颜色（折线图请使用 set_chart_series_color）",
+                    operation=op_index,
+                )
+            raw_series_index = raw_op.get("series")
+            if isinstance(raw_series_index, bool) or not isinstance(raw_series_index, int):
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 缺少整数 series",
+                    operation=op_index,
+                )
+            series_list = list(chart.plots[0].series)
+            if raw_series_index < 0 or raw_series_index >= len(series_list):
+                return _error(
+                    tool,
+                    "INDEX_OUT_OF_RANGE",
+                    f"系列索引 {raw_series_index} 超出范围（当前共 {len(series_list)} 个系列）",
+                    operation=op_index,
+                )
+            series = series_list[raw_series_index]
+            raw_point_index = raw_op.get("point")
+            if isinstance(raw_point_index, bool) or not isinstance(raw_point_index, int):
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 缺少整数 point",
+                    operation=op_index,
+                )
+            point_count = len(series.points)
+            if raw_point_index < 0 or raw_point_index >= point_count:
+                return _error(
+                    tool,
+                    "INDEX_OUT_OF_RANGE",
+                    f"数据点索引 {raw_point_index} 超出范围（当前共 {point_count} 个数据点）",
+                    operation=op_index,
+                )
+            if "color" not in raw_op or raw_op.get("color") is None:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 缺少 color（清除可传 none 或空字符串）",
+                    operation=op_index,
+                )
+            raw_color = _as_text(raw_op.get("color")).strip()
+            if raw_color.lower() in {"", "none"}:
+                _pptx_clear_point_color(series, raw_point_index)
+            else:
+                color_text = raw_color.lstrip("#").upper()
+                if not re.fullmatch(r"[0-9A-F]{6}", color_text):
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 color 必须是 6 位十六进制颜色",
+                        operation=op_index,
+                    )
+                rgb = RGBColor(
+                    int(color_text[0:2], 16), int(color_text[2:4], 16), int(color_text[4:6], 16)
+                )
+                point = series.points[raw_point_index]
+                point.format.fill.solid()
+                point.format.fill.fore_color.rgb = rgb
         elif op == "add_chart":
             from pptx.chart.data import CategoryChartData
             from pptx.enum.chart import XL_CHART_TYPE
@@ -10845,7 +10984,7 @@ def _ppt_read_tool() -> MCPTool:
         name=PPT_READ_TOOL,
         description=(
             "读取已有 PowerPoint(.pptx)。返回每页 slide 索引、各 shape 的索引/名称/类型/位置宽高（left/top/width/height，英寸）/旋转角度 rotation/文字或表格内容，"
-            "以及备注 notes 与隐藏标记 hidden，图表系列返回 name/values/color；并返回幻灯片尺寸 slide_width_in/slide_height_in（英寸）与预设 slide_size_preset（16:9/4:3/custom）。改已有 PPT 前先用它看清 slide 与 shape，再调 ppt_edit。只读，不需要审批。"
+            "以及备注 notes 与隐藏标记 hidden，图表系列返回 name/values/color/point_colors（point_colors 为显式单点配色列表，未设置时为空）；并返回幻灯片尺寸 slide_width_in/slide_height_in（英寸）与预设 slide_size_preset（16:9/4:3/custom）。改已有 PPT 前先用它看清 slide 与 shape，再调 ppt_edit。只读，不需要审批。"
         ),
         input_schema={
             "type": "object",
@@ -10877,7 +11016,7 @@ def _ppt_edit_tool() -> MCPTool:
             "add_table（headers/rows 新增原生表格，可设位置/宽高，表头深色加粗）、"
             "add_chart（原生柱状/条形/折线/饼图：chart_type 支持 column/bar/line/pie，categories 1-50 项，series 1-10 组且饼图限单系列，可设 title/legend/left/top/width/height）、"
             "set_chart_data（按 shape 修改图表数据）、set_chart_title（按 shape 改或清标题）、set_chart_legend（显示或隐藏图例，显示时可设 bottom/corner/left/right/top）、"
-            "set_chart_axis_titles（按 shape 设或清 x_title/y_title，空值清除）、set_chart_data_labels（按 shape 开关数据标签 show，可设 show_value/show_series_name/show_category_name/show_percent/show_legend_key 与 position）、set_chart_series_color（按 shape 与 series 0 起序号设置系列颜色，柱/条/饼设置填充色、折线设置线条色，color 为 6 位十六进制，none 或空字符串清除）、"
+            "set_chart_axis_titles（按 shape 设或清 x_title/y_title，空值清除）、set_chart_data_labels（按 shape 开关数据标签 show，可设 show_value/show_series_name/show_category_name/show_percent/show_legend_key 与 position）、set_chart_series_color（按 shape 与 series 0 起序号设置系列颜色，柱/条/饼设置填充色、折线设置线条色，color 为 6 位十六进制，none 或空字符串清除）、set_chart_point_color（按 shape、series 与 point 0 起序号设置单个数据点颜色，仅柱/条/饼图，color 为 6 位十六进制，none 或空字符串清除）、"
             "add_image（本地 PNG/JPG 图片，可设位置/宽高/等比适配/alt 替代文字）、"
             "add_slide（title/bullets/notes/to 新增文字页）、duplicate_slide（复制指定页的形状/图片/背景/备注，默认插在原页之后，可用 to 指定最终位置）、delete_slide、move_slide、delete_shape（删除指定形状）、"
             "set_slide_size（调整整份幻灯片尺寸：preset 支持 16:9 或 4:3，或用 width/height 指定英寸 1-60，至少一项）、"
