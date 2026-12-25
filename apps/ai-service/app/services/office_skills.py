@@ -3555,6 +3555,54 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     width=dimension_values.get("width", 144),
                     height=dimension_values.get("height", 79),
                 )
+        elif op == "set_sheet_visibility":
+            ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
+            if err:
+                return err
+            state_raw = raw_op.get("state")
+            if state_raw is None and raw_op.get("visible") is not None:
+                visible_flag = raw_op.get("visible")
+                if not isinstance(visible_flag, bool):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 visible 必须是布尔值", operation=op_index
+                    )
+                target_state = "visible" if visible_flag else "hidden"
+            elif state_raw is not None:
+                state_key = _as_text(state_raw).strip().lower()
+                state_map = {
+                    "visible": "visible",
+                    "hidden": "hidden",
+                    "very_hidden": "veryHidden",
+                    "veryhidden": "veryHidden",
+                }
+                if state_key not in state_map:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 state 仅支持 visible/hidden/very_hidden",
+                        operation=op_index,
+                    )
+                target_state = state_map[state_key]
+            else:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 缺少 state 或 visible", operation=op_index
+                )
+            if target_state != "visible":
+                other_visible = [
+                    sheet
+                    for sheet in wb.worksheets
+                    if sheet.title != ws.title and sheet.sheet_state == "visible"
+                ]
+                if not other_visible:
+                    return _error(
+                        tool, "INVALID_INPUT", "工作簿至少保留一张可见工作表，不能隐藏最后一张可见表", operation=op_index
+                    )
+                active_title = wb.active.title if wb.active is not None else ""
+                ws.sheet_state = target_state
+                if active_title == ws.title:
+                    wb.active = wb.sheetnames.index(other_visible[0].title)
+            else:
+                ws.sheet_state = "visible"
         elif op == "rename_sheet":
             ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
             if err:
@@ -3943,6 +3991,7 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             from docx.shared import Pt, RGBColor
 
             style_keys = (
+                "style",
                 "bold",
                 "italic",
                 "underline",
@@ -3961,6 +4010,15 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             if not any(raw_op.get(key) is not None for key in style_keys):
                 return _error(
                     tool, "INVALID_INPUT", f"operations[{op_index}] 至少提供一个样式字段", operation=op_index
+                )
+            style_name, style_err = _word_resolve_style(doc, raw_op.get("style"))
+            if style_err:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] {style_err}", operation=op_index
+                )
+            if "style" in raw_op and raw_op.get("style") is not None and not style_name:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 style 不能为空", operation=op_index
                 )
             try:
                 index = int(raw_op.get("index"))
@@ -4095,6 +4153,8 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     else:
                         page_break_before = raw_op.get(bool_key)
             target = paragraphs[index]
+            if style_name:
+                target.style = doc.styles[style_name]
             runs = list(target.runs)
             if not runs:
                 runs = [target.add_run("")]
@@ -6344,6 +6404,82 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                         run.font.bold = bold
                     if italic is not None:
                         run.font.italic = italic
+        elif op == "set_table_cell_margins":
+            from pptx.util import Inches
+
+            slide, err = slide_at(raw_op.get("slide"), op_index)
+            if err:
+                return err
+            shape, err = shape_at(slide, raw_op.get("shape"), op_index)
+            if err:
+                return err
+            if not getattr(shape, "has_table", False):
+                return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 目标不是表格", operation=op_index)
+            table = shape.table
+            raw_row = raw_op.get("row")
+            raw_col = raw_op.get("col")
+            if isinstance(raw_row, bool) or isinstance(raw_col, bool):
+                return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 的 row/col 必须是整数", operation=op_index)
+            try:
+                row = int(raw_row)
+                col = int(raw_col)
+            except (TypeError, ValueError):
+                return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 缺少整数 row/col", operation=op_index)
+            if row < 0 or row >= len(table.rows) or col < 0 or col >= len(table.columns):
+                return _error(
+                    tool,
+                    "INDEX_OUT_OF_RANGE",
+                    f"单元格 ({row}, {col}) 超出表格 {len(table.rows)}×{len(table.columns)} 范围",
+                    operation=op_index,
+                )
+            raw_margins = raw_op.get("margins")
+            if not isinstance(raw_margins, dict) or not raw_margins:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 margins 必须是非空对象", operation=op_index
+                )
+            unknown_sides = set(raw_margins) - {"left", "right", "top", "bottom"}
+            if unknown_sides:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 margins 含未知字段: {sorted(unknown_sides)}",
+                    operation=op_index,
+                )
+            parsed_margins: dict[str, float] = {}
+            for side, raw_value in raw_margins.items():
+                if isinstance(raw_value, bool):
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 margins.{side} 必须是数字（英寸）",
+                        operation=op_index,
+                    )
+                try:
+                    value = float(raw_value)
+                except (TypeError, ValueError, OverflowError):
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 margins.{side} 必须是数字（英寸）",
+                        operation=op_index,
+                    )
+                if value != value or value < 0 or value > 3:
+                    return _error(
+                        tool,
+                        "INDEX_OUT_OF_RANGE",
+                        f"operations[{op_index}] 的 margins.{side} 需在 0-3 英寸之间",
+                        operation=op_index,
+                    )
+                parsed_margins[side] = value
+            cell = table.cell(row, col)
+            if "left" in parsed_margins:
+                cell.margin_left = Inches(parsed_margins["left"])
+            if "right" in parsed_margins:
+                cell.margin_right = Inches(parsed_margins["right"])
+            if "top" in parsed_margins:
+                cell.margin_top = Inches(parsed_margins["top"])
+            if "bottom" in parsed_margins:
+                cell.margin_bottom = Inches(parsed_margins["bottom"])
         elif op in {"set_table_row_height", "set_table_column_width"}:
             from pptx.util import Inches
 
@@ -7718,6 +7854,7 @@ def _excel_edit_tool() -> MCPTool:
             "set_sheet_protection（protected 默认 true，可设 password 与允许动作 format_cells/format_columns/format_rows/insert_columns/insert_rows/insert_hyperlinks/delete_columns/delete_rows/sort/auto_filter/select_locked_cells/select_unlocked_cells，未列出的动作默认禁止；protected=false 取消保护）、"
             "set_workbook_protection（工作簿结构/窗口保护：protected 默认 true，可设 password、lock_structure、lock_windows；protected=false 取消）、"
             "set_workbook_properties（文档属性：title/subject/creator/keywords/description/category/language/version/last_modified_by，空值可清除）、"
+            "set_sheet_visibility（工作表显示状态 state：visible/hidden/very_hidden，或 visible 布尔值；至少保留一张可见表）、"
             "insert_rows / delete_rows、insert_cols / delete_cols、rename_sheet、add_sheet、delete_sheet。"
             "字符串以 = 开头写成公式；插入/删除行列不会自动改写已有公式引用，涉及公式请随后 set_cell 更新。"
             "会直接改原文件（先写临时件再原子替换），属于高危写操作；不支持 .csv/.xls。"
@@ -7757,6 +7894,7 @@ def _excel_edit_tool() -> MCPTool:
                         "{op:'set_sheet_protection',sheet:'Sheet1',protected:true,password:'1234',format_cells:true,auto_filter:true},"
                         "{op:'set_workbook_protection',protected:true,password:'1234',lock_structure:true},"
                         "{op:'set_workbook_properties',title:'2026 经营报表',creator:'智汇AI',keywords:'经营,月报'},"
+                        "{op:'set_sheet_visibility',sheet:'Sheet1',state:'visible'},"
                         "{op:'set_cell_style',sheet:'Sheet1',cell:'B2',locked:false},"
                         "{op:'insert_rows',sheet:'Sheet1',row:3,amount:1},"
                         "{op:'delete_cols',sheet:'Sheet1',col:'D'},"
@@ -7845,7 +7983,7 @@ def _word_edit_tool() -> MCPTool:
             "原地编辑已有 Word(.docx)：先 word_read 看清非空段落 index 与表格索引，再用 operations 批次修改。"
             "支持 replace_paragraph / insert_paragraph / delete_paragraph / append_paragraph / "
             "replace_text（按原文批量替换，scope 可选 all/body/tables）/ add_table（末尾追加带表头表格）/ "
-            "set_paragraph_style（bold/italic/underline/font_size/font_color/font_name/align，以及段落格式 line_spacing/space_before/space_after/first_line_indent/left_indent/keep_with_next/page_break_before）/ "
+            "set_paragraph_style（style 段落样式名如 Heading 1/Title/Quote/List Bullet，bold/italic/underline/font_size/font_color/font_name/align，以及段落格式 line_spacing/space_before/space_after/first_line_indent/left_indent/keep_with_next/page_break_before）/ "
             "add_image（插入本地 PNG/JPG：image_path、width/height 厘米 0.5-30、align、caption 图注、index 指定插在非空段落前，缺省追加末尾）/ "
             "replace_table_cell / append_table_row / insert_table_row / delete_table_row / add_table_column（按位置插入列，可设列宽与各行初始值）/ delete_table_column / "
             "set_table_cell_style（表格单元格字体、加粗/斜体、字号、颜色、底纹填充、水平/垂直对齐，fill 填 none 清除底纹）/ "
@@ -7868,7 +8006,8 @@ def _word_edit_tool() -> MCPTool:
                         "{op:'append_paragraph',text:'追加段'},"
                         "{op:'replace_text',find:'旧公司名',replace:'新公司名',scope:'all'},"
                         "{op:'add_table',headers:['项目','金额'],rows:[['课程费','1000']]},"
-                        "{op:'set_paragraph_style',index:1,bold:true,font_size:14,font_color:'1F4E79',align:'center'},"
+                        "{op:'set_paragraph_style',index:1,style:'Heading 1',font_size:14,font_color:'1F4E79',align:'center'},"
+                        "{op:'set_paragraph_style',index:2,style:'List Bullet'},"
                         "{op:'set_paragraph_style',index:1,line_spacing:1.5,space_before:12,space_after:6,first_line_indent:21,keep_with_next:true},"
                         "{op:'add_image',image_path:'chart.png',width:12,align:'center',caption:'图 1 销售趋势'},"
                         "{op:'replace_table_cell',table:0,row:1,col:1,text:'新值'},"
@@ -7916,7 +8055,7 @@ def _ppt_edit_tool() -> MCPTool:
             "原地编辑已有 PowerPoint(.pptx)：先用 ppt_read 看清 slide/shape 索引，再用 operations 批次修改。"
             "支持 set_shape_text（文本框按换行分段，保留首段字体与原项目符号）、"
             "set_shape_style（文本框/形状设填充色、边框色与粗细、字体色/字号/加粗/斜体、水平与垂直对齐，颜色填 none 清除）、"
-            "set_table_cell、set_table_cell_style（表格单元格填充色或 none、字体色/字号/加粗/斜体、水平与垂直对齐）、set_table_row_height、set_table_column_width、"
+            "set_table_cell、set_table_cell_style（表格单元格填充色或 none、字体色/字号/加粗/斜体、水平与垂直对齐）、set_table_cell_margins（单元格内边距 margins：left/right/top/bottom 英寸 0-3）、set_table_row_height、set_table_column_width、"
             "add_table_row（在指定位置插入或末尾追加行，可设行高与各行初值）、delete_table_row、add_table_column（插入列，可设列宽与各行初值）、delete_table_column、set_notes、"
             "set_slide_background（设置指定页纯色背景 color，填 none 清除）、"
             "add_textbox（在指定页新增文本框，可设位置/宽高/字号/加粗/颜色/对齐）、"
@@ -7939,6 +8078,7 @@ def _ppt_edit_tool() -> MCPTool:
                         "{op:'set_shape_style',slide:1,shape:4,fill:'1F4E79',line_color:'FFFFFF',line_width:1.5,font_color:'FFFFFF',font_size:24,bold:true,align:'center',vertical_align:'middle'},"
                         "{op:'set_table_cell',slide:1,shape:6,row:1,col:2,text:'新值'},"
                         "{op:'set_table_cell_style',slide:1,shape:6,row:0,col:1,fill:'1F2937',font_color:'FFFFFF',bold:true,font_size:14,align:'center',vertical_align:'middle'},"
+                        "{op:'set_table_cell_margins',slide:1,shape:6,row:0,col:1,margins:{left:0.12,right:0.12,top:0.06,bottom:0.06}},"
                         "{op:'set_table_row_height',slide:1,shape:6,row:1,height:0.5},"
                         "{op:'set_table_column_width',slide:1,shape:6,col:1,width:2.2},"
                         "{op:'add_table_row',slide:1,shape:6,row:2,values:['服务费','30'],height:0.5},"
