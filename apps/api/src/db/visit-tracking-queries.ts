@@ -1,10 +1,10 @@
-import { and, gte, lte, isNotNull, desc, sql, asc } from 'drizzle-orm';
-import { bizDayKey } from '../utils/biz-day.js';
-import { db } from './index.js';
-import { visitLogs, type VisitLog } from '@ihui/database';
-import { normalizeVisitPath } from '@ihui/shared/utils/visit-url';
-import { stripUrlCredentialSegments } from '@ihui/shared/utils/sanitize-url';
-
+import { and, gte, lte, isNotNull, desc, sql, asc } from 'drizzle-orm'
+import { bizDayKey } from '../utils/biz-day.js'
+import { db } from './index.js'
+import { visitLogs, type VisitLog } from '@ihui/database'
+import { normalizeVisitPath } from '@ihui/shared/utils/visit-url'
+import { stripUrlCredentialSegments } from '@ihui/shared/utils/sanitize-url'
+import { notInternalUserSql } from '../services/external-business-scope.js'
 
 // =============================================================================
 // 访问记录写入
@@ -165,9 +165,20 @@ function dateRangeFilter(start?: string, end?: string, scope?: VisitScopeQuery) 
   const conds = []
   if (start) conds.push(gte(visitLogs.visitDate, start.slice(0, 10)))
   if (end) conds.push(lte(visitLogs.visitDate, end.slice(0, 10)))
-  const scopeCond = visitScopeFilter(scope ?? 'public')
+  const effectiveScope = scope ?? 'public'
+  const scopeCond = visitScopeFilter(effectiveScope)
   if (scopeCond) conds.push(scopeCond)
+  // 对外公开面/登录面排除管理员与测试账号；后台使用量桶单独保留内部访问取证
+  if (effectiveScope === 'public' || effectiveScope === 'auth') {
+    conds.push(notInternalUserSql(visitLogs.userId))
+  }
   return conds.length > 0 ? and(...conds) : undefined
+}
+
+/** 页面热度聚合：公开/登录面排除内部账号，后台管理面保留内部使用量单独观测。 */
+function externalVisitOrAdminPathFilter() {
+  const path = sql<string>`coalesce(${visitLogs.url}, '')`
+  return sql`not (${path} like '/admin%' and not (${notInternalUserSql(visitLogs.userId)}))`
 }
 
 export interface VisitSummary {
@@ -632,7 +643,8 @@ let pageUsageInflight: Promise<PageUsageLiveSnapshot> | null = null
 /** 现算一份;任一 SQL 抛错就整块上抛,由调用方折成 null(渲染"—"),绝不兜成 0。 */
 async function computePageUsageLiveSnapshot(): Promise<PageUsageLiveSnapshot> {
   const start = sql`now() - make_interval(hours => ${PAGE_USAGE_WINDOW_HOURS})`
-  const inWindow = sql`${visitLogs.createdAt} >= ${start}`
+  const externalOrAdmin = externalVisitOrAdminPathFilter()
+  const inWindow = sql`${visitLogs.createdAt} >= ${start} and ${externalOrAdmin}`
   const pvExpr = sql<number>`count(*)::int`
   const uvExpr = sql<number>`count(distinct coalesce(${visitLogs.sessionId}, ${visitLogs.ip}))::int`
   const scopeExpr = visitScopeCaseSql()
@@ -672,7 +684,7 @@ async function computePageUsageLiveSnapshot(): Promise<PageUsageLiveSnapshot> {
         })
         .from(visitLogs)
         .where(
-          sql`${visitLogs.visitDate} >= to_char(now() - make_interval(days => ${PLATFORM_HISTORY_DAYS}) at time zone 'Asia/Shanghai', 'YYYY-MM-DD')`,
+          sql`${visitLogs.visitDate} >= to_char(now() - make_interval(days => ${PLATFORM_HISTORY_DAYS}) at time zone 'Asia/Shanghai', 'YYYY-MM-DD') and ${externalOrAdmin}`,
         )
         .groupBy(sql`1`)
         .orderBy(sql`count(*) desc`),
@@ -683,7 +695,9 @@ async function computePageUsageLiveSnapshot(): Promise<PageUsageLiveSnapshot> {
           pv: sql<number>`count(*)::int`,
         })
         .from(visitLogs)
-        .where(sql`${visitLogs.createdAt} >= now() - make_interval(mins => 5)`),
+        .where(
+          sql`${visitLogs.createdAt} >= now() - make_interval(mins => 5) and ${externalOrAdmin}`,
+        ),
       // 分时访问(2026-10-27):同一 24h 窗口按小时分桶 —— "什么时段用得多"。
       // 窗口内每个 HH24 桶各出现一次,空桶不补行(前端按桶渲染,缺行即该小时 0)。
       db

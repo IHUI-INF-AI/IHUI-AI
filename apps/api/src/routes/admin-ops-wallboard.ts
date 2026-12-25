@@ -36,7 +36,10 @@ import { shiftDate, todayString } from '../utils/checkin-helpers.js'
 import { success, error } from '../utils/response.js'
 import { requireAdmin } from '../plugins/require-permission.js'
 import { sumRelayCostCentsSql } from '../services/relay-cost.js'
-import { externalLlmCallCondition } from '../services/external-business-scope.js'
+import {
+  externalLlmCallCondition,
+  notInternalUserSql,
+} from '../services/external-business-scope.js'
 import type { EdgeLegKey, EdgeLegSample, EdgeStats } from '../services/edge-access.js'
 import { edgeSeries, latestEdgeSnapshot } from '../services/edge-access.js'
 import { getTrafficLiveSnapshot } from '../services/traffic-stats-service.js'
@@ -805,14 +808,21 @@ async function buildBusiness(): Promise<BusinessSnapshot | null> {
           level2: sql<number>`count(*) filter (where ${users.level} = 2)::bigint`,
           level3: sql<number>`count(*) filter (where ${users.level} = 3)::bigint`,
         })
-        .from(users),
+        .from(users)
+        .where(notInternalUserSql(users.id)),
       dbRead
         .select({
           paid: sql<number>`count(*)::bigint`,
           amountCents: sql<number>`coalesce(sum(${orders.amount}), 0)::bigint`,
         })
         .from(orders)
-        .where(and(gte(orders.createdAt, todayStart), sql`${orders.status} = 'paid'`)),
+        .where(
+          and(
+            gte(orders.createdAt, todayStart),
+            sql`${orders.status} = 'paid'`,
+            notInternalUserSql(orders.userId),
+          ),
+        ),
       dbRead
         .select({ paid: sql<number>`count(*)::bigint` })
         .from(orders)
@@ -821,6 +831,7 @@ async function buildBusiness(): Promise<BusinessSnapshot | null> {
             gte(orders.createdAt, yestStart),
             lte(orders.createdAt, todayStart),
             sql`${orders.status} = 'paid'`,
+            notInternalUserSql(orders.userId),
           ),
         ),
       dbRead
@@ -878,7 +889,9 @@ async function buildBusiness(): Promise<BusinessSnapshot | null> {
           maxStreak: sql<number>`coalesce(max(${signInRecords.consecutiveDays}), 0)::bigint`,
         })
         .from(signInRecords)
-        .where(eq(signInRecords.signInDate, signInToday))
+        .where(
+          and(eq(signInRecords.signInDate, signInToday), notInternalUserSql(signInRecords.userId)),
+        )
         .catch(() => null),
       // 近 7 日每日签到人数(含今天)
       dbRead
@@ -887,7 +900,12 @@ async function buildBusiness(): Promise<BusinessSnapshot | null> {
           users: sql<number>`count(distinct ${signInRecords.userId})::bigint`,
         })
         .from(signInRecords)
-        .where(gte(signInRecords.signInDate, signInWeekAgo))
+        .where(
+          and(
+            gte(signInRecords.signInDate, signInWeekAgo),
+            notInternalUserSql(signInRecords.userId),
+          ),
+        )
         .groupBy(signInRecords.signInDate)
         .orderBy(signInRecords.signInDate)
         .catch(() => null),
@@ -900,7 +918,7 @@ async function buildBusiness(): Promise<BusinessSnapshot | null> {
           count: sql<number>`count(*)::bigint`,
         })
         .from(users)
-        .where(gte(users.createdAt, bizDayStartUtc(13)))
+        .where(and(gte(users.createdAt, bizDayStartUtc(13)), notInternalUserSql(users.id)))
         .groupBy(sql`1`)
         .orderBy(sql`1`)
         .catch(() => null),
@@ -911,7 +929,12 @@ async function buildBusiness(): Promise<BusinessSnapshot | null> {
           users: sql<number>`count(distinct ${signInRecords.userId})::bigint`,
         })
         .from(signInRecords)
-        .where(gte(signInRecords.signInDate, signInWeekAgo))
+        .where(
+          and(
+            gte(signInRecords.signInDate, signInWeekAgo),
+            notInternalUserSql(signInRecords.userId),
+          ),
+        )
         .catch(() => null),
     ])
     const u = userRows[0]
@@ -960,12 +983,7 @@ async function buildBusiness(): Promise<BusinessSnapshot | null> {
       usersTrader: aggNum(u?.trader),
       usersInvited: aggNum(u?.invited),
       usersInvited7d: aggNum(u?.invited7d),
-      usersByLevel: [
-        aggNum(u?.level0),
-        aggNum(u?.level1),
-        aggNum(u?.level2),
-        aggNum(u?.level3),
-      ],
+      usersByLevel: [aggNum(u?.level0), aggNum(u?.level1), aggNum(u?.level2), aggNum(u?.level3)],
       activeUsers7d: aggNumOrNull(activeUsers7dRows?.[0]?.users),
       ordersTodayPaid: aggNum(o?.paid),
       ordersTodayAmountCents: aggNum(o?.amountCents),

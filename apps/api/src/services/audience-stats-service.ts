@@ -18,6 +18,7 @@
 import { sql } from 'drizzle-orm'
 import { dbRead } from '../db/index.js'
 import { visitLogs } from '@ihui/database'
+import { notInternalUserSql } from './external-business-scope.js'
 
 /** 窗口天数(有界常量,SQL 只吃它,不吃外部字符串)。 */
 const AUDIENCE_WINDOW_DAYS = 7
@@ -81,6 +82,7 @@ export async function computeAudience(
       active: sql<boolean>`bool_or(${visitLogs.createdAt} >= ${start})`.as('active'),
     })
     .from(visitLogs)
+    .where(notInternalUserSql(visitLogs.userId))
     .groupBy(identity)
     .as('per_sid')
 
@@ -123,7 +125,9 @@ export async function computeBrowserUsage(
       uv: sql<number>`count(distinct ${identity})::int`,
     })
     .from(visitLogs)
-    .where(sql`${visitLogs.createdAt} >= ${windowStart(hours)} and ${notNativeApp}`)
+    .where(
+      sql`${visitLogs.createdAt} >= ${windowStart(hours)} and ${notNativeApp} and ${notInternalUserSql(visitLogs.userId)}`,
+    )
     .groupBy(UA_FAMILY_CASE)
     .orderBy(sql`count(*) desc`)
     .limit(limit)
