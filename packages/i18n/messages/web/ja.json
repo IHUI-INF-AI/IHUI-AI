@@ -6446,7 +6446,8 @@
         },
         "title": "引き出し管理",
         "total": "合計 {total}件 · {page}/{totalPages} ページ"
-      }
+      },
+      "imageReadFailed": "画像の読み込みに失敗しました。もう一度お試しください。"
     },
     "signinRule": {
       "add": "追加",
@@ -12817,6 +12818,15 @@
       "invitePlaceholder": "招待トークンを別途指定する場合に入力",
       "importing": "インポート中…",
       "importBtn": "インポート"
+    },
+    "meta": {
+      "aiSkillsTitle": "AI Skill 統計 | 管理画面 | IHUI AI",
+      "aiSkillsDesc": "AI Skill の利用統計、成功率、トレンド分析。",
+      "modelPricingTitle": "モデル料金ダッシュボード | IHUI AI",
+      "modelPricingDesc": "IHUI AI モデル料金ダッシュボード：単一料金ソースの全量スナップショット。主要ベンダーのモデル別定価、ベンダー別フォールバック、実行時上書き注入、カバレッジ統計を網羅。USD per 1M tokens。",
+      "siteMapTitle": "全サイトページ索引 · 管理画面",
+      "siteMapDesc": "IHUI 全サイトページの読み取り専用インデックス：パス深度と業務バケットから既存ページを検索でき、リンクはすべて元のページを指します。",
+      "monitorTitle": "監視パネル — IHUI AI"
     }
   },
   "connectors": {
@@ -39026,7 +39036,8 @@
     "batchVerified": "確認済み",
     "batchRejected": "却下済み",
     "batchUnknown": "不明",
-    "emptyValue": "ヌル"
+    "emptyValue": "ヌル",
+    "loadFailed": "読み込みに失敗しました"
   },
   "superAgent": {
     "verdictAct": "対応",

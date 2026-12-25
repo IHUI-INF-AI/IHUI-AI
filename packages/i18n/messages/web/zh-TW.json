@@ -6717,7 +6717,8 @@
         },
         "title": "提現管理",
         "total": "共 {total} 條 · 第 {page}/{totalPages} 頁"
-      }
+      },
+      "imageReadFailed": "讀取圖片失敗，請重試"
     },
     "signinRule": {
       "add": "添加",
@@ -12787,6 +12788,15 @@
       "invitePlaceholder": "單獨提供邀請權杖時填寫",
       "importing": "匯入中…",
       "importBtn": "匯入"
+    },
+    "meta": {
+      "aiSkillsTitle": "AI Skill 統計 | 管理後台 | 智匯 AI",
+      "aiSkillsDesc": "AI Skill 使用統計、成功率、趨勢分析。",
+      "modelPricingTitle": "模型定價看板 | IHUI AI",
+      "modelPricingDesc": "IHUI AI 模型定價看板:單一價目源全量快照,涵蓋主流廠商模型級牌價/廠商級兜底/執行時覆寫注入與覆蓋率統計,USD per 1M tokens。",
+      "siteMapTitle": "全站頁面索引 · 管理後台",
+      "siteMapDesc": "IHUI 全站頁面唯讀索引：依路徑深度與業務桶查找既有頁面，連結全部指回原頁面。",
+      "monitorTitle": "監控面板 — IHUI AI"
     }
   },
   "connectors": {
@@ -39217,7 +39227,8 @@
     "batchVerified": "已核對",
     "batchRejected": "已駁回",
     "batchUnknown": "未知狀態",
-    "emptyValue": "空"
+    "emptyValue": "空",
+    "loadFailed": "載入失敗"
   },
   "superAgent": {
     "verdictAct": "需處理",

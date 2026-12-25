@@ -4,12 +4,16 @@
 
 import { withPageSuspense } from '@/components/common/PageSuspense'
 import type { Metadata } from 'next'
+import { getTranslations } from 'next-intl/server'
 import PageClient from './PageClient'
 
-export const metadata: Metadata = {
-  title: 'AI Skill 统计 | 管理后台 | 智汇 AI',
-  description: 'AI Skill 使用统计、成功率、趋势分析。',
-  alternates: { canonical: '/admin/ai-skills' },
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('admin.meta')
+  return {
+    title: t('aiSkillsTitle'),
+    description: t('aiSkillsDesc'),
+    alternates: { canonical: '/admin/ai-skills' },
+  }
 }
 
 const Page = withPageSuspense(PageClient)

@@ -6416,7 +6416,8 @@
         },
         "title": "Withdrawal Management",
         "total": "Total {total} · Page {page}/{totalPages}"
-      }
+      },
+      "imageReadFailed": "Failed to read the image. Please try again."
     },
     "signinRule": {
       "add": "Add",
@@ -12787,6 +12788,15 @@
       "invitePlaceholder": "Fill in when providing the invite token separately",
       "importing": "Importing…",
       "importBtn": "Import"
+    },
+    "meta": {
+      "aiSkillsTitle": "AI Skill Analytics | Admin | IHUI AI",
+      "aiSkillsDesc": "AI Skill usage statistics, success rate, and trend analysis.",
+      "modelPricingTitle": "Model Pricing Dashboard | IHUI AI",
+      "modelPricingDesc": "IHUI AI model pricing dashboard: a full snapshot of the single price source, covering model-level list prices, provider-level fallbacks, runtime overrides, and coverage statistics. USD per 1M tokens.",
+      "siteMapTitle": "Site Page Index · Admin",
+      "siteMapDesc": "Read-only index of all IHUI pages: find existing pages by path depth and business bucket; every link points back to the original page.",
+      "monitorTitle": "Monitoring Dashboard — IHUI AI"
     }
   },
   "connectors": {
@@ -39202,7 +39212,8 @@
     "batchVerified": "Verified",
     "batchRejected": "Rejected",
     "batchUnknown": "Unknown",
-    "emptyValue": "null"
+    "emptyValue": "null",
+    "loadFailed": "Failed to load"
   },
   "superAgent": {
     "verdictAct": "Act",
