@@ -45,6 +45,7 @@ import {
   DialogHeader,
   DialogTitle,
   Input,
+  UnreadCountBadge,
 } from '@ihui/ui-react'
 import {
   DropdownMenu,
@@ -63,7 +64,6 @@ import { useConversationListActions } from '@/hooks/use-conversation-list-action
 import { batchOperateConversations, type BatchConversationAction } from '@ihui/api-client'
 import {
   buildBatchAttentionSummary,
-  formatUnreadCount,
   isWaitingForConversation,
   resolveConversationAttention,
   type ConversationAttentionState,
@@ -129,10 +129,10 @@ export function ConversationAttentionBadges({
             data-testid="attention-badge-unread"
             role="status"
             aria-label={t('attentionUnread', { count: unreadCount })}
-            className="inline-flex h-4 min-w-4 items-center justify-center rounded bg-primary/10 px-1 text-size-badge font-semibold leading-none tabular-nums text-primary"
+            className="inline-flex shrink-0 items-center gap-0.5 text-primary"
           >
-            <Bell className="mr-0.5 h-3 w-3" />
-            {formatUnreadCount(unreadCount)}
+            <Bell className="h-3 w-3" aria-hidden />
+            <UnreadCountBadge count={unreadCount} />
           </span>
         </Tooltip>
       )}
