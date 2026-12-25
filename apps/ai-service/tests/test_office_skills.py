@@ -2,15 +2,16 @@
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-"""Office 十三个高层工具契约测试(2026-12-01 立)。
+"""Office 十六个高层工具契约测试(2026-12-01 立,2026-12-25 增原地编辑)。
 
 覆盖:
 - 注册幂等与 _TOOLS/_TOOL_HANDLERS 双射
-- 十二个入口都登记进运行时盲区豁免;只读/写分类与计划模式边界
+- 十六个入口都登记进运行时盲区豁免;只读/写分类与计划模式边界
 - xlsx 写入/读取/公式/金额格式/覆盖保护/更新追加
 - excel_aggregate 分组、筛选、多聚合与未知列报错
-- docx 标题/段落/表格可被 python-docx 回读
-- pptx 页数/图片/备注可被 python-pptx 回读
+- docx 标题/段落/表格可被 python-docx 回读,word_edit 原地段落/表格编辑
+- pptx 页数/图片/备注可被 python-pptx 回读,ppt_read/ppt_edit 原地编辑
+- 原地编辑高危判定与审批门
 - chart_create 输出 PNG 可被 Pillow 打开
 - pdf_read 真实抽取文本
 - 路径越界、敏感文件、错误扩展名被拒
@@ -53,12 +54,30 @@ def office_dir() -> Path:
         shutil.rmtree(base, ignore_errors=True)
 
 
-def test_setup_registers_thirteen_tools_and_is_idempotent():
-    assert office.setup_office_skill_tools() == 13
+def test_setup_registers_sixteen_tools_and_is_idempotent():
+    assert office.setup_office_skill_tools() == 16
     assert office.setup_office_skill_tools() == 0
     names = {t.name for t in mcp_server._TOOLS}
+    handler_names = set(mcp_server._TOOL_HANDLERS)
     assert set(office.OFFICE_ALL_TOOLS) <= names
-    assert len(mcp_server._TOOLS) == len(mcp_server._TOOL_HANDLERS)
+    # 处理器表另含两枚刻意的内部调度入口(不进 _TOOLS),因此只要求定义面 ⊆ 处理器面。
+    assert names <= handler_names
+
+
+def test_edit_tools_are_high_risk_and_ppt_read_is_readonly():
+    from app.routers.llm import _TOOL_DANGER_LEVELS
+    from app.services.tool_approval_descriptor import is_mutating_tool
+
+    assert "word_edit" in loop._DEFAULT_HIGH_RISK_TOOLS
+    assert "ppt_edit" in loop._DEFAULT_HIGH_RISK_TOOLS
+    assert _TOOL_DANGER_LEVELS["word_edit"] == "high"
+    assert _TOOL_DANGER_LEVELS["ppt_edit"] == "high"
+    assert "ppt_read" not in loop._DEFAULT_HIGH_RISK_TOOLS
+    assert _TOOL_DANGER_LEVELS.get("ppt_read") in (None, "low")
+    assert "ppt_read" in READONLY_TOOLS
+    assert is_mutating_tool("ppt_read") is False
+    assert is_mutating_tool("word_edit") is True
+    assert is_mutating_tool("ppt_edit") is True
 
 
 def test_runtime_blind_spot_and_plan_mode_cover_office():
@@ -532,6 +551,177 @@ async def test_pdf_batch_read_extracts_invoice_hints(office_dir: Path):
     assert summary["amount_total"] == 3000.0
     assert summary["tax_total"] == 180.0
     assert summary["total_total"] == 3180.0
+
+
+@pytest.mark.asyncio
+async def test_word_read_indexes_and_edit_paragraphs_tables(office_dir: Path):
+    path = office_dir / "editable.docx"
+    assert (
+        await office._word_create(
+            {
+                "path": str(path),
+                "blocks": [
+                    {"type": "paragraph", "text": "第一段"},
+                    {"type": "heading", "level": 1, "text": "服务内容"},
+                    {"type": "paragraph", "text": "第三段"},
+                    {"type": "table", "headers": ["项目", "金额"], "rows": [["课程费", "￥10,000.00"]]},
+                ],
+            }
+        )
+    )["ok"] is True
+    read = await office._word_read({"path": str(path)})
+    assert [p["index"] for p in read["paragraphs"]] == list(range(len(read["paragraphs"])))
+
+    result = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "replace_paragraph", "index": 1, "text": "服务范围", "style": "Heading 2"},
+                {"op": "insert_paragraph", "index": 1, "text": "新增说明段"},
+                {"op": "append_paragraph", "text": "末尾追加段"},
+                {"op": "replace_table_cell", "table": 0, "row": 1, "col": 1, "text": "￥12,000.00"},
+                {"op": "append_table_row", "table": 0, "values": ["材料费", "￥500.00"]},
+            ],
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["applied"] == 5
+
+    edited = await office._word_read({"path": str(path), "include_tables": True})
+    texts = [p["text"] for p in edited["paragraphs"]]
+    assert texts == ["第一段", "新增说明段", "服务范围", "第三段", "末尾追加段"]
+    styles = {p["text"]: p["style"] for p in edited["paragraphs"]}
+    assert styles["服务范围"] == "Heading 2"
+    assert edited["tables"][0][1][1] == "￥12,000.00"
+    assert edited["tables"][0][2] == ["材料费", "￥500.00"]
+
+    from docx import Document
+
+    doc = Document(str(path))
+    assert doc.tables[0].cell(1, 1).text == "￥12,000.00"
+
+
+@pytest.mark.asyncio
+async def test_word_edit_is_atomic_on_invalid_operation(office_dir: Path):
+    path = office_dir / "atomic.docx"
+    assert (
+        await office._word_create(
+            {"path": str(path), "title": "合同", "blocks": [{"type": "paragraph", "text": "原正文"}]}
+        )
+    )["ok"] is True
+    before = path.read_bytes()
+    failed = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "replace_paragraph", "index": 1, "text": "不应落盘"},
+                {"op": "delete_paragraph", "index": 99},
+            ],
+        }
+    )
+    assert failed["ok"] is False
+    assert failed["errorCode"] == "INDEX_OUT_OF_RANGE"
+    assert path.read_bytes() == before
+
+    empty = await office._word_edit({"path": str(path), "operations": []})
+    assert empty["ok"] is False and empty["errorCode"] == "INVALID_INPUT"
+    bad_op = await office._word_edit({"path": str(path), "operations": [{"op": "replace_paragraph", "index": 0, "text": "x", "style": "NoSuchStyle"}]})
+    assert bad_op["ok"] is False and bad_op["errorCode"] == "INVALID_INPUT"
+    unknown = await office._word_edit({"path": str(path), "operations": [{"op": "reflow"}]})
+    assert unknown["ok"] is False and unknown["errorCode"] == "INVALID_INPUT"
+
+    wrong_ext = office_dir / "note.txt"
+    wrong_ext.write_text("x", encoding="utf-8")
+    denied = await office._word_edit({"path": str(wrong_ext), "operations": [{"op": "append_paragraph", "text": "x"}]})
+    assert denied["ok"] is False and denied["errorCode"] == "BAD_FILE_TYPE"
+    missing = await office._word_edit({"path": str(office_dir / "missing.docx"), "operations": [{"op": "append_paragraph", "text": "x"}]})
+    assert missing["ok"] is False and missing["errorCode"] == "FILE_NOT_FOUND"
+
+
+@pytest.mark.asyncio
+async def test_ppt_read_and_edit_roundtrip(office_dir: Path):
+    path = office_dir / "editable.pptx"
+    created = await office._ppt_create(
+        {
+            "path": str(path),
+            "title": "季度复盘",
+            "slides": [
+                {
+                    "title": "报名趋势",
+                    "bullets": ["1月 12 人", "2月 15 人"],
+                    "table": {"headers": ["指标", "目标"], "rows": [["报名", 60]]},
+                    "notes": "原始讲稿",
+                },
+                {"title": "下季动作", "bullets": ["扩渠道"]},
+            ],
+        }
+    )
+    assert created["ok"] is True, created
+    read = await office._ppt_read({"path": str(path)})
+    assert read["ok"] is True, read
+    assert read["slide_count"] == 3
+    assert read["truncated"] is False
+    slide1 = read["slides"][1]
+    text_shapes = [s for s in slide1["shapes"] if s["kind"] == "text"]
+    table_shapes = [s for s in slide1["shapes"] if s["kind"] == "table"]
+    assert any("报名趋势" in s["text"] for s in text_shapes)
+    assert any("1月 12 人" in s["text"] for s in text_shapes)
+    assert table_shapes and table_shapes[0]["values"] == [["指标", "目标"], ["报名", "60"]]
+    assert slide1["notes"] == "原始讲稿"
+    title_shape = next(s for s in text_shapes if "报名趋势" in s["text"])
+    body_shape = next(s for s in text_shapes if "1月 12 人" in s["text"])
+    table_shape = table_shapes[0]
+
+    edited = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_shape_text", "slide": 1, "shape": title_shape["shape"], "text": "报名趋势（更新）"},
+                {"op": "set_shape_text", "slide": 1, "shape": body_shape["shape"], "text": "1月 20 人\n2月 25 人"},
+                {"op": "set_table_cell", "slide": 1, "shape": table_shape["shape"], "row": 1, "col": 1, "text": "80"},
+                {"op": "set_notes", "slide": 1, "text": "更新后的讲稿"},
+                {"op": "move_slide", "slide": 1, "to": 0},
+            ],
+        }
+    )
+    assert edited["ok"] is True, edited
+    assert edited["applied"] == 5
+    assert edited["slide_count"] == 3
+
+    after = await office._ppt_read({"path": str(path)})
+    assert [s["notes"] for s in after["slides"]] == ["更新后的讲稿", "", ""]
+    first_slide = after["slides"][0]
+    first_text = [s for s in first_slide["shapes"] if s["kind"] == "text"]
+    assert any(s["text"] == "报名趋势（更新）" for s in first_text)
+    body = next(s for s in first_text if "1月 20 人" in s["text"])
+    assert body["text"].splitlines() == ["• 1月 20 人", "• 2月 25 人"]
+    table = next(s for s in first_slide["shapes"] if s["kind"] == "table")
+    assert table["values"][1][1] == "80"
+
+    deleted = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "delete_slide", "slide": 2},
+                {"op": "delete_slide", "slide": 1},
+            ],
+        }
+    )
+    assert deleted["ok"] is True, deleted
+    assert deleted["slide_count"] == 1
+    last = await office._ppt_edit({"path": str(path), "operations": [{"op": "delete_slide", "slide": 0}]})
+    assert last["ok"] is False and last["errorCode"] == "INVALID_INPUT"
+
+    bad_index = await office._ppt_edit(
+        {"path": str(path), "operations": [{"op": "set_shape_text", "slide": 5, "shape": 0, "text": "x"}]}
+    )
+    assert bad_index["ok"] is False and bad_index["errorCode"] == "INDEX_OUT_OF_RANGE"
+    bad_shape = await office._ppt_edit(
+        {"path": str(path), "operations": [{"op": "set_shape_text", "slide": 0, "shape": 99, "text": "x"}]}
+    )
+    assert bad_shape["ok"] is False and bad_shape["errorCode"] == "INDEX_OUT_OF_RANGE"
+    bad_op = await office._ppt_edit({"path": str(path), "operations": [{"op": "explode"}]})
+    assert bad_op["ok"] is False and bad_op["errorCode"] == "INVALID_INPUT"
 
 
 @pytest.mark.asyncio

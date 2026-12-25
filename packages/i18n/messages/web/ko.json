@@ -4162,7 +4162,8 @@
         "title": "수강생 관리",
         "totalItems": "총 {total}건",
         "totalStudents": "수강생 총수",
-        "updateSuccess": "업데이트 성공"
+        "updateSuccess": "업데이트 성공",
+        "viewDetail": "상세 보기"
       },
       "teacher": {
         "backToEdu": "교육으로 돌아가기",
@@ -4236,7 +4237,8 @@
         "subtitle": "강사 정보, 과정 및 학생 수 관리",
         "title": "강사 관리",
         "totalItems": "총 {total}건",
-        "updateSuccess": "업데이트 성공"
+        "updateSuccess": "업데이트 성공",
+        "viewDetail": "상세 보기"
       },
       "title": "교육 관리"
     },
@@ -5021,7 +5023,36 @@
       "createSuccess": "생성했습니다",
       "deleteSuccess": "삭제했습니다",
       "requiredField": "{label}은(는) 필수입니다",
-      "exportFailed": "내보내기 실패"
+      "exportFailed": "내보내기 실패",
+      "cancel": "취소",
+      "colActions": "작업",
+      "create": "추가",
+      "delete": "삭제",
+      "deleteDesc": "이 레코드를 삭제하시겠습니까? 이 작업은 취소할 수 없습니다.",
+      "deleteTitle": "삭제 확인",
+      "descCreateLevel": "새 VIP 레벨 추가",
+      "descCreateUser": "새 사용자 VIP 추가",
+      "descEditLevel": "VIP 레벨 수정",
+      "descEditUser": "사용자 VIP 진행 수정",
+      "edit": "편집",
+      "empty": "데이터 없음",
+      "export": "내보내기",
+      "exportNameLevel": "VIP 레벨",
+      "exportNameUser": "사용자 VIP",
+      "next": "다음",
+      "prev": "이전",
+      "reset": "재설정",
+      "save": "저장",
+      "search": "검색",
+      "searchPlaceholder": "{label} 검색",
+      "tabLevel": "VIP 레벨",
+      "tabUser": "사용자 VIP",
+      "title": "VIP 관리",
+      "titleCreateLevel": "VIP 레벨 추가",
+      "titleCreateUser": "사용자 VIP 추가",
+      "titleEditLevel": "VIP 레벨 편집",
+      "titleEditUser": "사용자 VIP 편집",
+      "total": "{total}개 · {page}/{totalPages}"
     },
     "menu": {
       "cancel": "취소",
@@ -5072,7 +5103,9 @@
       "reject": "거절",
       "searchPlaceholder": "메뉴 이름 검색",
       "title": "메뉴 및 권한",
-      "total": "총 {total}건"
+      "total": "총 {total}건",
+      "approved": "승인됨",
+      "rejected": "거부됨"
     },
     "messageTemplates": {
       "colActions": "작업",
@@ -5535,7 +5568,8 @@
       "title": "환불 심사 관리",
       "total": "총 {total}건",
       "userId": "User Id",
-      "view": "보기상세"
+      "view": "보기상세",
+      "statsUnavailable": "환불 통계를 일시적으로 사용할 수 없습니다. 값은 \"—\"로 표시됩니다. 잠시 후 새로고침하세요."
     },
     "relayParamOps": {
       "actions": "작업",
@@ -5885,7 +5919,9 @@
         "unavailableHint": "Prometheus 서비스 연결 실패. 컨테이너 메트릭을 가져올 수 없습니다.",
         "unavailableTitle": "리소스 모니터링 사용 불가",
         "unitCores": "코어",
-        "usageBarLabel": "{label} 사용률"
+        "usageBarLabel": "{label} 사용률",
+        "queryFailed": "조회 실패",
+        "networkError": "네트워크 오류: {message}"
       },
       "quota": {
         "aiTokens": "AI 토큰",
@@ -6410,7 +6446,8 @@
         },
         "title": "출금 관리",
         "total": "총 {total}건 · {page}/{totalPages} 페이지"
-      }
+      },
+      "imageReadFailed": "이미지를 읽지 못했습니다. 다시 시도하세요."
     },
     "signinRule": {
       "add": "추가",
@@ -6832,7 +6869,9 @@
       "refresh": "새로고침",
       "title": "국가보안 위협 모니터링",
       "watchedIpsDesc": "차단 임계값 미만의 고위험 IP, 지속 관찰",
-      "watchedIpsTitle": "감시 중 IP"
+      "watchedIpsTitle": "감시 중 IP",
+      "loadFailed": "위협 대시보드를 불러오지 못했습니다",
+      "retry": "다시 시도"
     },
     "tool": {
       "gen": {
@@ -6841,7 +6880,9 @@
         "generate": "생성",
         "moduleName": "모듈 이름",
         "success": "생성 성공",
-        "title": "코드 생성기"
+        "title": "코드 생성기",
+        "loadTemplateMetaFailed": "템플릿 메타 정보를 불러오지 못했습니다",
+        "selectFieldRequired": "필드를 하나 이상 설정하세요"
       }
     },
     "users": {
@@ -6895,7 +6936,9 @@
       "phoneInvalid": "휴대폰 번호 형식이 올바르지 않습니다",
       "passwordMin": "비밀번호는 6자 이상이어야 합니다",
       "avatarUpdated": "아바타가 업데이트되었습니다",
-      "defaultSortLabel": "기본 정렬"
+      "defaultSortLabel": "기본 정렬",
+      "uploadFailed": "업로드 실패",
+      "dragToSort": "드래그하여 정렬"
     },
     "videoLogs": {
       "colDuration": "시청 시간",
@@ -6904,7 +6947,8 @@
       "colVideo": "동영상",
       "loading": "로딩 중...",
       "noData": "데이터 없음",
-      "title": "동영상로그"
+      "title": "동영상로그",
+      "loadFailed": "시청 기록을 불러오지 못했습니다"
     },
     "wallet": {
       "colBalance": "사용 가능 잔액",
@@ -9688,7 +9732,8 @@
       "modelPlaceholder": "예: doubao-pro-32k; 비우면 전역 WECHAT_HUB_AGENT_MODEL 사용",
       "modelHint": "이 계정의 AI 자동 응답(agent 규칙)에만 적용됩니다. 그룹 채팅에서 할당량이 걱정되면 작은 모델로 따로 바꿀 수 있습니다.",
       "cancel": "취소",
-      "save": "저장"
+      "save": "저장",
+      "keywordsPlaceholder": "허위 주문\n캐시백 유도"
     },
     "wechatJobs": {
       "day0": "매일",
@@ -12773,6 +12818,43 @@
       "invitePlaceholder": "초대 토큰을 따로 제공할 때 입력",
       "importing": "가져오는 중…",
       "importBtn": "가져오기"
+    },
+    "meta": {
+      "aiSkillsTitle": "AI Skill 통계 | 관리자 | IHUI AI",
+      "aiSkillsDesc": "AI Skill 사용 통계, 성공률, 추세 분석.",
+      "modelPricingTitle": "모델 가격 대시보드 | IHUI AI",
+      "modelPricingDesc": "IHUI AI 모델 가격 대시보드: 단일 가격 소스의 전체 스냅샷으로 주요 공급사 모델별 정가, 공급사별 대체 가격, 런타임 덮어쓰기 주입, 적용률 통계를 포함합니다. USD per 1M tokens.",
+      "siteMapTitle": "전체 사이트 페이지 색인 · 관리자",
+      "siteMapDesc": "IHUI 전체 사이트 페이지 읽기 전용 색인: 경로 깊이와 업무 버킷으로 기존 페이지를 찾을 수 있으며 모든 링크는 원래 페이지로 연결됩니다.",
+      "monitorTitle": "모니터링 패널 — IHUI AI"
+    },
+    "wechatGroupActionErrors": {
+      "groupWritesDisabled": "그룹 쓰기 작업이 꺼져 있습니다. 먼저 그룹 관리 패널에서 켜세요.",
+      "confirmRequired": "확인 토큰이 없습니다. 먼저 영향 범위를 다시 미리 보세요.",
+      "confirmExpired": "미리보기가 만료되었습니다. 다시 미리 본 뒤 실행하세요.",
+      "targetsExceeded": "이번 작업 대상 수가 1회 상한을 초과했습니다. 대상 멤버를 줄이고 다시 시도하세요.",
+      "rateLimited": "작업이 너무 많습니다. 시간당 한도에 도달했습니다. 잠시 후 다시 시도하세요.",
+      "conversationRequired": "대상 그룹이 없습니다. 먼저 작업할 그룹을 선택하세요.",
+      "accountNotFound": "계정이 없거나 오프라인입니다. 계정 목록을 새로고침한 뒤 다시 시도하세요.",
+      "unknown": "그룹 작업 실패"
+    },
+    "userMarginFields": {
+      "fieldUserUuid": "사용자 UUID",
+      "fieldTokenQuantity": "Token 총량",
+      "fieldTokenFree": "무료 Token",
+      "fieldAument": "증감",
+      "fieldField1": "확장 필드 1",
+      "fieldField2": "확장 필드 2",
+      "fieldField3": "확장 필드 3",
+      "fieldCreatedTime": "생성 시간"
+    },
+    "departmentFields": {
+      "fieldDeptCode": "부서 코드",
+      "fieldParentCode": "상위 코드",
+      "fieldCorporateId": "기업 ID",
+      "fieldWeight": "가중치",
+      "fieldCreator": "작성자",
+      "fieldCreatedAt": "생성 시간"
     }
   },
   "connectors": {
@@ -38982,7 +39064,8 @@
     "batchVerified": "확인 완료",
     "batchRejected": "반려됨",
     "batchUnknown": "알 수 없음",
-    "emptyValue": "null"
+    "emptyValue": "null",
+    "loadFailed": "불러오지 못했습니다"
   },
   "superAgent": {
     "verdictAct": "조치",
@@ -39783,7 +39866,9 @@
     "ctIndefinite": "무기한",
     "ctInternship": "인턴십",
     "ctParttime": "파트타임",
-    "ctLabor": "용역"
+    "ctLabor": "용역",
+    "tabComp": "근무·보너스·보상",
+    "resignCertificateFileName": "퇴직 증명서-{no}.txt"
   },
   "hrApproval": {
     "title": "휴가 다단계 승인",

@@ -63,7 +63,7 @@ export default function VideoLogsPage() {
           error ? (
             <ErrorState
               dense
-              message="观看记录加载失败"
+              message={t('loadFailed')}
               hint={toUserFriendlyMessage(error)}
               onRetry={() => void refetch()}
             />

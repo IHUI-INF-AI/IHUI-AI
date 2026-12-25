@@ -4162,7 +4162,8 @@
         "title": "受講生管理",
         "totalItems": "{total}",
         "totalStudents": "受講生総数",
-        "updateSuccess": "更新しました"
+        "updateSuccess": "更新しました",
+        "viewDetail": "詳細を見る"
       },
       "teacher": {
         "backToEdu": "教育管理に戻る",
@@ -4236,7 +4237,8 @@
         "subtitle": "講師情報・担当コース・受講者数を管理",
         "title": "講師管理",
         "totalItems": "{total}",
-        "updateSuccess": "更新しました"
+        "updateSuccess": "更新しました",
+        "viewDetail": "詳細を見る"
       },
       "title": "教育管理"
     },
@@ -5021,7 +5023,36 @@
       "createSuccess": "作成しました",
       "deleteSuccess": "削除しました",
       "requiredField": "{label}は必須です",
-      "exportFailed": "エクスポートに失敗しました"
+      "exportFailed": "エクスポートに失敗しました",
+      "cancel": "キャンセル",
+      "colActions": "操作",
+      "create": "追加",
+      "delete": "削除",
+      "deleteDesc": "このレコードを削除しますか？この操作は取り消せません。",
+      "deleteTitle": "削除を確認",
+      "descCreateLevel": "新しい VIP レベルを追加",
+      "descCreateUser": "新しいユーザー VIP を追加",
+      "descEditLevel": "VIP レベルを変更",
+      "descEditUser": "ユーザー VIP 進捗を変更",
+      "edit": "編集",
+      "empty": "データなし",
+      "export": "エクスポート",
+      "exportNameLevel": "VIPレベル",
+      "exportNameUser": "ユーザーVIP",
+      "next": "次のページ",
+      "prev": "前のページ",
+      "reset": "リセット",
+      "save": "保存",
+      "search": "検索",
+      "searchPlaceholder": "{label}で検索",
+      "tabLevel": "VIPレベル",
+      "tabUser": "ユーザーVIP",
+      "title": "VIPアドレス",
+      "titleCreateLevel": "VIPアドレスレベル",
+      "titleCreateUser": "ユーザーVIPアドレス",
+      "titleEditLevel": "VIPアドレスレベル",
+      "titleEditUser": "ユーザーVIPアドレス",
+      "total": "{total} · {page}/{totalPages}"
     },
     "menu": {
       "cancel": "キャンセル",
@@ -5072,7 +5103,9 @@
       "reject": "却下",
       "searchPlaceholder": "メニュー名を検索",
       "title": "メニューと権限",
-      "total": "合計 {total} 件"
+      "total": "合計 {total} 件",
+      "approved": "承認済み",
+      "rejected": "却下済み"
     },
     "messageTemplates": {
       "colActions": "操作",
@@ -5535,7 +5568,8 @@
       "title": "返金審査管理",
       "total": "合計 {total} 件",
       "userId": "User Id",
-      "view": "テーブル"
+      "view": "テーブル",
+      "statsUnavailable": "返金統計は一時的に利用できません。値は「—」で表示しています。後で更新してください。"
     },
     "relayParamOps": {
       "actions": "操作",
@@ -5885,7 +5919,9 @@
         "unavailableHint": "Prometheus サービスへの接続に失敗しました。",
         "unavailableTitle": "リソース監視は利用できません",
         "unitCores": "コア",
-        "usageBarLabel": "{label} 使用率"
+        "usageBarLabel": "{label} 使用率",
+        "queryFailed": "クエリに失敗しました",
+        "networkError": "ネットワークエラー：{message}"
       },
       "quota": {
         "aiTokens": "AI トークン",
@@ -6410,7 +6446,8 @@
         },
         "title": "引き出し管理",
         "total": "合計 {total}件 · {page}/{totalPages} ページ"
-      }
+      },
+      "imageReadFailed": "画像の読み込みに失敗しました。もう一度お試しください。"
     },
     "signinRule": {
       "add": "追加",
@@ -6832,7 +6869,9 @@
       "refresh": "更新",
       "title": "国安級脅威モニタリング",
       "watchedIpsDesc": "ブロック閾値未満の高リスク IP、継続監視",
-      "watchedIpsTitle": "監視中 IP"
+      "watchedIpsTitle": "監視中 IP",
+      "loadFailed": "脅威ダッシュボードの読み込みに失敗しました",
+      "retry": "再試行"
     },
     "tool": {
       "gen": {
@@ -6841,7 +6880,9 @@
         "generate": "生成",
         "moduleName": "モジュール名",
         "success": "生成に成功しました",
-        "title": "コードジェネレーター"
+        "title": "コードジェネレーター",
+        "loadTemplateMetaFailed": "テンプレートメタ情報の読み込みに失敗しました",
+        "selectFieldRequired": "少なくとも 1 つのフィールドを設定してください"
       }
     },
     "users": {
@@ -6895,7 +6936,9 @@
       "phoneInvalid": "携帯番号の形式が正しくありません",
       "passwordMin": "パスワードは 6 文字以上にしてください",
       "avatarUpdated": "アバターを更新しました",
-      "defaultSortLabel": "既定の並び替え"
+      "defaultSortLabel": "既定の並び替え",
+      "uploadFailed": "アップロードに失敗しました",
+      "dragToSort": "ドラッグして並べ替え"
     },
     "videoLogs": {
       "colDuration": "視聴時間",
@@ -6904,7 +6947,8 @@
       "colVideo": "動画",
       "loading": "読み込み中...",
       "noData": "データなし",
-      "title": "ログ"
+      "title": "ログ",
+      "loadFailed": "視聴記録の読み込みに失敗しました"
     },
     "wallet": {
       "colBalance": "利用可能残高",
@@ -9688,7 +9732,8 @@
       "modelPlaceholder": "例：doubao-pro-32k。空欄ならグローバル WECHAT_HUB_AGENT_MODEL を使用",
       "modelHint": "このアカウントの AI 自動返信（agent ルール）にのみ影響します。グループチャットの消費を抑えたい場合は小さいモデルに変更できます。",
       "cancel": "キャンセル",
-      "save": "保存"
+      "save": "保存",
+      "keywordsPlaceholder": "不正注文\nキャッシュバック誘導"
     },
     "wechatJobs": {
       "day0": "毎日",
@@ -12773,6 +12818,43 @@
       "invitePlaceholder": "招待トークンを別途指定する場合に入力",
       "importing": "インポート中…",
       "importBtn": "インポート"
+    },
+    "meta": {
+      "aiSkillsTitle": "AI Skill 統計 | 管理画面 | IHUI AI",
+      "aiSkillsDesc": "AI Skill の利用統計、成功率、トレンド分析。",
+      "modelPricingTitle": "モデル料金ダッシュボード | IHUI AI",
+      "modelPricingDesc": "IHUI AI モデル料金ダッシュボード：単一料金ソースの全量スナップショット。主要ベンダーのモデル別定価、ベンダー別フォールバック、実行時上書き注入、カバレッジ統計を網羅。USD per 1M tokens。",
+      "siteMapTitle": "全サイトページ索引 · 管理画面",
+      "siteMapDesc": "IHUI 全サイトページの読み取り専用インデックス：パス深度と業務バケットから既存ページを検索でき、リンクはすべて元のページを指します。",
+      "monitorTitle": "監視パネル — IHUI AI"
+    },
+    "wechatGroupActionErrors": {
+      "groupWritesDisabled": "グループ書き込み操作が無効です。先にグループ管理パネルで有効にしてください。",
+      "confirmRequired": "確認トークンがありません。先に影響範囲を再プレビューしてください。",
+      "confirmExpired": "プレビューの有効期限が切れました。再プレビューしてから実行してください。",
+      "targetsExceeded": "対象人数が 1 回の上限を超えています。対象メンバーを減らして再試行してください。",
+      "rateLimited": "操作が多すぎます。1 時間あたりの上限に達しました。後でもう一度お試しください。",
+      "conversationRequired": "対象グループがありません。操作するグループを選択してください。",
+      "accountNotFound": "アカウントが存在しないかオフラインです。アカウント一覧を更新して再試行してください。",
+      "unknown": "グループ操作に失敗しました"
+    },
+    "userMarginFields": {
+      "fieldUserUuid": "ユーザーUUID",
+      "fieldTokenQuantity": "Token 合計",
+      "fieldTokenFree": "無料 Token",
+      "fieldAument": "増分",
+      "fieldField1": "拡張フィールド1",
+      "fieldField2": "拡張フィールド2",
+      "fieldField3": "拡張フィールド3",
+      "fieldCreatedTime": "作成日時"
+    },
+    "departmentFields": {
+      "fieldDeptCode": "部門コード",
+      "fieldParentCode": "親コード",
+      "fieldCorporateId": "企業ID",
+      "fieldWeight": "重み",
+      "fieldCreator": "作成者",
+      "fieldCreatedAt": "作成日時"
     }
   },
   "connectors": {
@@ -38982,7 +39064,8 @@
     "batchVerified": "確認済み",
     "batchRejected": "却下済み",
     "batchUnknown": "不明",
-    "emptyValue": "ヌル"
+    "emptyValue": "ヌル",
+    "loadFailed": "読み込みに失敗しました"
   },
   "superAgent": {
     "verdictAct": "対応",
@@ -39783,7 +39866,9 @@
     "ctIndefinite": "無期契約",
     "ctInternship": "インターン",
     "ctParttime": "パート",
-    "ctLabor": "業務委託"
+    "ctLabor": "業務委託",
+    "tabComp": "シフト・賞与・補償",
+    "resignCertificateFileName": "退職証明書-{no}.txt"
   },
   "hrApproval": {
     "title": "休暇多段承認",

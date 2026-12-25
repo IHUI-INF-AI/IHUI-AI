@@ -109,7 +109,7 @@ export function TodosTab({ t }: { t: ReturnType<typeof useTranslations> }) {
         setTodos(list.list ?? [])
       } catch (e) {
         if (cancelled) return
-        setLoadError(toFriendlyOr(e, '加载失败'))
+        setLoadError(toFriendlyOr(e, t('loadFailed')))
       } finally {
         if (!cancelled) setLoading(false)
       }

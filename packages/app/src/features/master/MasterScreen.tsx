@@ -261,7 +261,6 @@ export function MasterScreen(props: SharedMasterScreenProps) {
             voiceHandsFree={voiceHandsFree}
             voiceHandsFreeLabel={voiceHandsFreeLabel}
             onStop={onStop}
-            interruptAndSend={onInterruptAndSend ? ui.interruptAndSend : undefined}
           />
         )}
 

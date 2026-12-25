@@ -8139,7 +8139,9 @@
       "deleteFailed": "この会話を削除できませんでした。しばらくして再試行してください。",
       "masterUnavailable": "マスターに一時的につながりません。しばらくして再試行してください。",
       "bubbleUnavailable": "今回は接続できませんでした。",
-      "bubbleNetwork": "ネットワークエラーです。"
+      "bubbleNetwork": "ネットワークエラーです。",
+      "toolRunning": "ツールの実行が完了し、結果を整理しています…",
+      "organizing": "結果を整理しています…"
     },
     "approvals": {
       "expired": "期限切れ",
@@ -8303,6 +8305,21 @@
       "modeRecursive": "再帰",
       "modeFallback": "タスク",
       "unnamedAgent": "無名エージェント"
+    },
+    "messageContent": {
+      "copyCode": "コードをコピー",
+      "audio": "[音声]",
+      "audioDuration": "{seconds} 秒",
+      "video": "[動画]"
+    },
+    "messageRow": {
+      "toolCalls": "ツール呼び出し ×{count}",
+      "agentFallback": "エージェント",
+      "agentNameFallback": "このエージェント",
+      "chatA11y": "{name} と話す",
+      "findChat": "{name} に話しかける",
+      "copied": "コピーしました",
+      "copyReply": "返信をコピー"
     }
   },
   "aiCareerQuestions": {

@@ -14,23 +14,23 @@ export const PAGE_SIZE = 10
 export { apiOrThrow as api }
 
 export const FIELDS: { key: string; label: string; required?: boolean }[] = [
-  { key: 'userUuid', label: '用户UUID' },
-  { key: 'tokenQuantity', label: 'Token总量' },
-  { key: 'tokenFree', label: '免费Token' },
-  { key: 'aument', label: '增量' },
-  { key: 'field1', label: '扩展字段1' },
-  { key: 'field2', label: '扩展字段2' },
-  { key: 'field3', label: '扩展字段3' },
+  { key: 'userUuid', label: 'fieldUserUuid' },
+  { key: 'tokenQuantity', label: 'fieldTokenQuantity' },
+  { key: 'tokenFree', label: 'fieldTokenFree' },
+  { key: 'aument', label: 'fieldAument' },
+  { key: 'field1', label: 'fieldField1' },
+  { key: 'field2', label: 'fieldField2' },
+  { key: 'field3', label: 'fieldField3' },
 ]
 export const SEARCH_FIELDS: { key: string; label: string }[] = [
-  { key: 'userUuid', label: '用户UUID' },
-  { key: 'field1', label: '扩展字段1' },
+  { key: 'userUuid', label: 'fieldUserUuid' },
+  { key: 'field1', label: 'fieldField1' },
 ]
 export const SEARCH_DATE_FIELDS: { key: string; label: string }[] = [
-  { key: 'createdTime', label: '创建时间' },
+  { key: 'createdTime', label: 'fieldCreatedTime' },
 ]
 export const DATE_FIELDS: { key: string; label: string; required?: boolean }[] = [
-  { key: 'createdTime', label: '创建时间' },
+  { key: 'createdTime', label: 'fieldCreatedTime' },
 ]
 export const ALL_KEYS = [...FIELDS.map((f) => f.key), ...DATE_FIELDS.map((d) => d.key)]
 export const ALL_SEARCH = [...SEARCH_FIELDS, ...SEARCH_DATE_FIELDS]
@@ -38,10 +38,12 @@ export const LABELS: Record<string, string> = Object.fromEntries(
   [...FIELDS, ...DATE_FIELDS].map((f) => [f.key, f.label]),
 )
 export const EMPTY: FormState = Object.fromEntries(ALL_KEYS.map((k) => [k, '']))
-export const EXPORT_COLS: ExportColumn[] = [
-  { key: 'id', title: 'ID' },
-  ...ALL_KEYS.map((k) => ({ key: k, title: LABELS[k] ?? '' })),
-]
+export function buildExportCols(t: (key: string) => string): ExportColumn[] {
+  return [
+    { key: 'id', title: 'ID' },
+    ...ALL_KEYS.map((k) => ({ key: k, title: t(LABELS[k] ?? '') })),
+  ]
+}
 
 export function itemToForm(item: Item): FormState {
   return formFromRecord(EMPTY, ALL_KEYS, item)

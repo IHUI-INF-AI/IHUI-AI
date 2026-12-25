@@ -4,10 +4,14 @@
 import { ChildrenLayout } from '@/components/common/children-layout'
 
 import type { Metadata } from 'next'
+import { getTranslations } from 'next-intl/server'
 
-export const metadata: Metadata = {
-  title: '全站页面索引 · 管理后台',
-  description: 'IHUI 全站页面只读索引：按路径深度与业务桶查找已有页面，链接全部指回原页面。',
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('admin.meta')
+  return {
+    title: t('siteMapTitle'),
+    description: t('siteMapDesc'),
+  }
 }
 
 export default ChildrenLayout

@@ -25,9 +25,9 @@ export interface CoursePlanetMenuEntry {
 }
 
 const TYPE_TABS = [
-  { key: 'all', label: '全部' },
-  { key: 'free', label: '免费' },
-  { key: 'paid', label: '付费' },
+  { key: 'all', labelKey: 'coursePlanet.tabAll' },
+  { key: 'free', labelKey: 'coursePlanet.tabFree' },
+  { key: 'paid', labelKey: 'coursePlanet.tabPaid' },
 ] as const
 
 export function CoursePlanetScreen({
@@ -58,7 +58,7 @@ export function CoursePlanetScreen({
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
   const featuredRef = useRef<ScrollView>(null)
-  const [featuredIndex, setFeaturedIndex] = useState(0)
+  const [, setFeaturedIndex] = useState(0)
   const featuredCount = flatList?.featured.length ?? 0
 
   useEffect(() => {
@@ -108,10 +108,7 @@ export function CoursePlanetScreen({
         <View style={styles.flatRowBottom}>
           {flatPriceText(course) !== null ? (
             <Text
-              style={[
-                styles.flatRowPrice,
-                course.price === 0 ? styles.flatRowPriceFree : null,
-              ]}
+              style={[styles.flatRowPrice, course.price === 0 ? styles.flatRowPriceFree : null]}
             >
               {flatPriceText(course)}
             </Text>
@@ -157,7 +154,9 @@ export function CoursePlanetScreen({
           {course.title}
         </Text>
         <Text style={styles.coursePrice}>
-          {course.isFree || course.price <= 0 ? '免费' : `¥${course.price.toFixed(2)}`}
+          {course.isFree || course.price <= 0
+            ? t('coursePlanet.free')
+            : `¥${course.price.toFixed(2)}`}
         </Text>
       </View>
     </Tappable>
@@ -166,7 +165,7 @@ export function CoursePlanetScreen({
   return (
     <PageShell
       style={styles.container}
-      title={title ?? '课程星球'}
+      title={title ?? t('coursePlanet.title')}
       onBack={onBack}
       backLabel={t('common.back')}
       colorScheme={colorScheme}
@@ -175,7 +174,7 @@ export function CoursePlanetScreen({
         <ErrorState
           message={error}
           onRetry={onRetry}
-          retryLabel={retryLabel ?? '重试'}
+          retryLabel={retryLabel ?? t('coursePlanet.retry')}
           colorScheme={colorScheme}
         />
       ) : flatList ? (
@@ -255,9 +254,7 @@ export function CoursePlanetScreen({
                   </View>
                 ) : null}
                 {flatList.courses.length > 0 ? (
-                  <View style={styles.flatList}>
-                    {flatList.courses.map(renderFlatRow)}
-                  </View>
+                  <View style={styles.flatList}>{flatList.courses.map(renderFlatRow)}</View>
                 ) : (
                   <EmptyState title={flatList.emptyTitle} colorScheme={colorScheme} />
                 )}
@@ -278,7 +275,7 @@ export function CoursePlanetScreen({
         >
           {bannerImages?.length ? (
             <View style={styles.bannerWrap}>
-              <BannerCarousel images={bannerImages} />
+              <BannerCarousel t={t} images={bannerImages} />
             </View>
           ) : null}
           {/* 收费类型切换走全仓唯一分段页签 */}
@@ -288,7 +285,7 @@ export function CoursePlanetScreen({
             value={selectedType}
             onChange={(id) => onTypeChange(id as (typeof TYPE_TABS)[number]['key'])}
             style={styles.typeSwitch}
-            items={TYPE_TABS.map((tab) => ({ id: tab.key, label: tab.label }))}
+            items={TYPE_TABS.map((tab) => ({ id: tab.key, label: t(tab.labelKey) }))}
           />
 
           {menuItems?.length ? (
@@ -319,7 +316,7 @@ export function CoursePlanetScreen({
             <>
               {data.hot.length > 0 && (selectedType === 'all' || selectedType === 'paid') && (
                 <View style={styles.section}>
-                  <Text style={styles.sectionTitle}>热门课程</Text>
+                  <Text style={styles.sectionTitle}>{t('coursePlanet.hot')}</Text>
                   <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                     <View style={styles.horizontalList}>{data.hot.map(renderCourse)}</View>
                   </ScrollView>
@@ -327,7 +324,7 @@ export function CoursePlanetScreen({
               )}
               {data.beginner.length > 0 && selectedType === 'all' && (
                 <View style={styles.section}>
-                  <Text style={styles.sectionTitle}>新手推荐</Text>
+                  <Text style={styles.sectionTitle}>{t('coursePlanet.beginner')}</Text>
                   <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                     <View style={styles.horizontalList}>{data.beginner.map(renderCourse)}</View>
                   </ScrollView>
@@ -335,7 +332,7 @@ export function CoursePlanetScreen({
               )}
               {data.selected.length > 0 && (
                 <View style={styles.section}>
-                  <Text style={styles.sectionTitle}>精选课程</Text>
+                  <Text style={styles.sectionTitle}>{t('coursePlanet.selected')}</Text>
                   <View style={styles.verticalList}>
                     {data.selected.map((c) => (
                       <View key={c.id}>{renderCourse(c)}</View>
@@ -346,7 +343,7 @@ export function CoursePlanetScreen({
               {data.hot.length === 0 &&
                 data.beginner.length === 0 &&
                 data.selected.length === 0 && (
-                  <EmptyState title="暂无课程" colorScheme={colorScheme} />
+                  <EmptyState title={t('coursePlanet.empty')} colorScheme={colorScheme} />
                 )}
             </>
           )}

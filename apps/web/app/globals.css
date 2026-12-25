@@ -260,6 +260,14 @@ html[data-i18n-pending] {
  *   ② 字体守门 scripts/check-typography-face-coverage.mjs 可据此对账「每个被请求的字重都有面」;
  *   ③ 日后若补入真 Semibold 面,必须把本行收窄回 700 并同步档位表,否则 600 会被这里继续抢走。 */
 
+@font-face {
+  font-family: 'HarmonyOS Sans SC UI';
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+  src: url('/fonts/HarmonyOS_SansSC_Light.subset.woff2') format('woff2');
+}
+
 /* 2026-12-13 首屏字体分片：按 unicode-range 拆成「核心 651 字 + 剩余 2,301 字」。
    首页/工作区首屏只下载核心片(约 78KB/面)；核心片未覆盖的汉字才按需补下剩余片。
    两片同源同字面、范围互斥，不换脸、不重复。 */

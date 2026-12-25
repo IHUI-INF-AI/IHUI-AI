@@ -104,7 +104,7 @@ export function ResignTab() {
       ),
     onSuccess: (data) => {
       toast.success(t('certReady'))
-      if (data?.text) downloadText(`离职证明-${data.certificateNo ?? 'cert'}.txt`, data.text)
+      if (data?.text) downloadText(t('resignCertificateFileName', { no: data.certificateNo ?? 'cert' }), data.text)
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })

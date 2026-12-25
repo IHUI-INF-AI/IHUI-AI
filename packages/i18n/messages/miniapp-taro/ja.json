@@ -1077,7 +1077,11 @@
     "featured": "おすすめ厳選",
     "teacher": "講師",
     "studentsUnit": "人が学習",
-    "loadingMore": "読み込み中…"
+    "loadingMore": "読み込み中…",
+    "tabAll": "すべて",
+    "tabFree": "無料",
+    "tabPaid": "有料",
+    "retry": "再試行"
   },
   "following": {
     "cancel": "フォロー解除",
@@ -5316,7 +5320,8 @@
     "progress": "進捗",
     "statusCompleted": "完了",
     "statusInProgress": "進行中",
-    "statusPaused": "一時停止中"
+    "statusPaused": "一時停止中",
+    "aiPrompt": "「智汇AI」アプリの「学習記録」ページで「AI に聞く」をタップしました。ページには「学習記録はありません」と表示され、累計時間、コース数、完了コース、レッスン数、完了レッスン、連続学習日数はいずれも 0 です。このページは現在のアカウントで受講登録したコースから生成された学習記録だけを表示し、ここに記録を新規作成する入口はありません。簡潔な日本語で、なぜ空なのか、今どこへ行けばよいか（コース登録：すべての機能 → 学習 → コース）を二点で説明してください。リロードボタン、学習への質問、このページに存在しない操作を創作せず、逆質問やサポートへの連絡、再インストール、アプリの切り替えを求めないでください。"
   },
   "team": {
     "subtitle": "チーム人数と業績を一覧表示",
@@ -5561,7 +5566,8 @@
     "status": {
       "overdue": "期限超過",
       "paused": "一時停止"
-    }
+    },
+    "aiPrompt": "私は「智汇AI」アプリのユーザーで、「学習プラン」ページの「AI に聞く」をタップしました。既知の事実：1. このページには「学習プランはありません」と表示されています。2. 智汇AI の学習プランページは受講登録済みのコースから生成される学習進捗を表示しますが、現在のアカウントには受講登録済みのコース記録がありません。3. このページ自体には個人の学習プランを直接作成する入口はありません。「すべての機能 → 学習 → コース」からコースに登録でき、登録後ここに学習記録が生成されます。上記の事実だけに基づいて直接回答し、存在しないボタン・カテゴリ・機能を創作せず、サポートへの連絡、再インストール、アプリの切り替え、再ログインを求めないでください。簡潔な日本語で、なぜ空なのか、今どこから入るのかを二点で説明してください。"
   },
   "tokenValue": {
     "balanceLabel": "トークン残高",
@@ -6152,7 +6158,17 @@
       "filterHits": " · フィルター一致 {count}",
       "emptyFilteredMessage": "条件に合うイベントがありません。条件を変えてお試しください。",
       "emptyNoneMessage": "イベントアーカイブはまだ空です。後でもう一度確認してください。",
-      "pageInfoShort": "{page} / {pages} ページ · 全 {total} 件"
+      "pageInfoShort": "{page} / {pages} ページ · 全 {total} 件",
+      "detailTitle": "イベント情報室",
+      "detailLoading": "イベント詳細を読み込んでいます…",
+      "detailSourceCount": "情報源 {count}",
+      "detailReportCount": "報道 {count}",
+      "detailLatest": "最新 {time}",
+      "detailCoreDevelopments": "主な進展",
+      "detailOfficialSources": "一次情報源",
+      "detailTimeline": "イベント年表",
+      "detailTimelineEmpty": "報道タイムラインはまだありません",
+      "detailReadOriginal": "原文を読む"
     },
     "modelCenter": {
       "title": "モデルランキング",
@@ -7548,5 +7564,9 @@
     "deletePost": "投稿を削除",
     "deleteComment": "削除",
     "confirmDeletePost": "削除すると元に戻せません。この投稿を削除しますか？"
+  },
+  "banner": {
+    "carouselLabel": "カルーセル",
+    "carouselItemLabel": "カルーセル {index}"
   }
 }

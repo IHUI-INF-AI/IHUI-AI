@@ -11,19 +11,19 @@ export const RESOURCE = '/api/admin/members/departments'
 export const PERM = 'usercenter:user_dept'
 
 export const FIELDS: { key: string; label: string; required?: boolean }[] = [
-  { key: 'deptCode', label: '部门编码', required: true },
-  { key: 'parentCode', label: '父级编码', required: true },
-  { key: 'corporateId', label: '企业ID', required: true },
-  { key: 'weight', label: '权重' },
-  { key: 'creator', label: '创建人', required: true },
+  { key: 'deptCode', label: 'fieldDeptCode', required: true },
+  { key: 'parentCode', label: 'fieldParentCode', required: true },
+  { key: 'corporateId', label: 'fieldCorporateId', required: true },
+  { key: 'weight', label: 'fieldWeight' },
+  { key: 'creator', label: 'fieldCreator', required: true },
 ]
 
 export const SEARCH_FIELDS: { key: string; label: string }[] = [
-  { key: 'deptCode', label: '部门编码' },
+  { key: 'deptCode', label: 'fieldDeptCode' },
 ]
 
 export const DATE_FIELDS: { key: string; label: string; required?: boolean }[] = [
-  { key: 'createdAt', label: '创建时间' },
+  { key: 'createdAt', label: 'fieldCreatedAt' },
 ]
 
 export const ALL_KEYS = [...FIELDS.map((f) => f.key), ...DATE_FIELDS.map((d) => d.key)]
@@ -34,10 +34,12 @@ export const LABELS: Record<string, string> = Object.fromEntries(
 
 export const EMPTY: FormState = Object.fromEntries(ALL_KEYS.map((k) => [k, '']))
 
-export const EXPORT_COLS: ExportColumn[] = [
-  { key: 'id', title: 'ID' },
-  ...ALL_KEYS.map((k) => ({ key: k, title: LABELS[k] ?? '' })),
-]
+export function buildExportCols(t: (key: string) => string): ExportColumn[] {
+  return [
+    { key: 'id', title: 'ID' },
+    ...ALL_KEYS.map((k) => ({ key: k, title: t(LABELS[k] ?? '') })),
+  ]
+}
 
 export function itemToForm(item: Department): FormState {
   return formFromRecord(EMPTY, ALL_KEYS, item)

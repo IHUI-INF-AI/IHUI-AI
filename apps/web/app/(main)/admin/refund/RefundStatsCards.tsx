@@ -61,7 +61,7 @@ export function RefundStatsCards({ currencyFmt }: RefundStatsCardsProps) {
       {isError && (
         <p className="flex items-center gap-1.5 text-label text-amber-600 dark:text-amber-500">
           <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden />
-          退款统计暂不可用，数值以「—」占位，请稍后刷新
+          {t('statsUnavailable')}
         </p>
       )}
       <div className="grid grid-cols-2 gap-3 min-[768px]:grid-cols-3 min-[1024px]:grid-cols-6">

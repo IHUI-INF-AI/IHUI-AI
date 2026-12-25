@@ -8139,7 +8139,9 @@
       "deleteFailed": "이 대화를 삭제하지 못했습니다. 잠시 후 다시 시도하세요.",
       "masterUnavailable": "총괄에 일시적으로 연결되지 않습니다. 잠시 후 다시 시도하세요.",
       "bubbleUnavailable": "이번에는 연결되지 않았습니다.",
-      "bubbleNetwork": "네트워크 오류입니다."
+      "bubbleNetwork": "네트워크 오류입니다.",
+      "toolRunning": "도구 실행이 끝났고 결과를 정리하고 있어요…",
+      "organizing": "결과를 정리하고 있어요…"
     },
     "approvals": {
       "expired": "만료됨",
@@ -8303,6 +8305,21 @@
       "modeRecursive": "재귀",
       "modeFallback": "작업",
       "unnamedAgent": "이름 없는 에이전트"
+    },
+    "messageContent": {
+      "copyCode": "코드 복사",
+      "audio": "[음성]",
+      "audioDuration": "{seconds}초",
+      "video": "[동영상]"
+    },
+    "messageRow": {
+      "toolCalls": "도구 호출 ×{count}",
+      "agentFallback": "에이전트",
+      "agentNameFallback": "이 에이전트",
+      "chatA11y": "{name}와 대화하기",
+      "findChat": "{name}에게 말 걸기",
+      "copied": "복사됨",
+      "copyReply": "답장 복사"
     }
   },
   "aiCareerQuestions": {

@@ -1077,7 +1077,11 @@
     "featured": "추천 코스",
     "teacher": "강사",
     "studentsUnit": "명 학습",
-    "loadingMore": "불러오는 중…"
+    "loadingMore": "불러오는 중…",
+    "tabAll": "전체",
+    "tabFree": "무료",
+    "tabPaid": "유료",
+    "retry": "다시 시도"
   },
   "following": {
     "cancel": "팔로우 취소",
@@ -5316,7 +5320,8 @@
     "progress": "진도",
     "statusCompleted": "완료",
     "statusInProgress": "진행 중",
-    "statusPaused": "일시 정지됨"
+    "statusPaused": "일시 정지됨",
+    "aiPrompt": "「智汇AI」 앱의 「학습 기록」 페이지에서 「AI에게 묻기」를 눌렀습니다. 페이지에는 「학습 기록 없음」이 표시되고, 누적 시간·강의 수·완료 강의·레슨 수·완료 레슨·연속 학습 일수가 모두 0입니다. 이 페이지는 현재 계정에서 수강 신청한 강의로 생성된 학습 기록만 보여 주며, 여기에는 기록을 새로 만드는 입구가 없습니다. 짧은 한국어로 왜 비어 있는지와 지금 어디로 가야 하는지(강의 수강 신청: 전체 기능 → 학습 → 강의)를 두 가지로 설명하세요. 새로고침 버튼·학습 질문·이 페이지에 없는 동작을 지어내지 말고, 되묻거나 고객센터 문의·재설치·앱 전환을 요구하지 마세요."
   },
   "team": {
     "subtitle": "팀 인원과 실적 한눈에 보기",
@@ -5561,7 +5566,8 @@
     "status": {
       "overdue": "기한 초과",
       "paused": "일시 중지"
-    }
+    },
+    "aiPrompt": "저는 「智汇AI」 앱 사용자이며 방금 「학습 계획」 페이지에서 「AI에게 묻기」를 눌렀습니다. 알려진 사실: 1. 이 페이지에는 「학습 계획 없음」이 표시됩니다. 2. 智汇AI의 학습 계획 페이지는 수강 신청한 강의에서 생성된 학습 진행 상황을 보여 주며, 현재 계정에는 수강 신청한 강의 기록이 없습니다. 3. 이 페이지 자체에는 개인 학습 계획을 바로 만드는 입구가 없습니다. 「전체 기능 → 학습 → 강의」에서 강의를 수강 신청할 수 있고, 신청 후 여기에 학습 기록이 생성됩니다. 위 사실만 근거로 바로 답하고, 없는 버튼·분류·기능을 지어내지 말며, 고객센터 문의·재설치·앱 전환·재로그인을 요구하지 마세요. 짧은 한국어로 왜 비어 있는지와 지금 어디로 들어가는지 두 가지로 설명하세요."
   },
   "tokenValue": {
     "balanceLabel": "토큰 잔액",
@@ -6152,7 +6158,17 @@
       "filterHits": " · 필터 일치 {count}",
       "emptyFilteredMessage": "필터 조건에 맞는 이벤트가 없습니다. 조건을 바꿔 보세요.",
       "emptyNoneMessage": "이벤트 아카이브가 아직 비어 있습니다. 나중에 다시 확인해 주세요.",
-      "pageInfoShort": "{page} / {pages} 페이지 · 총 {total}건"
+      "pageInfoShort": "{page} / {pages} 페이지 · 총 {total}건",
+      "detailTitle": "이벤트 정보실",
+      "detailLoading": "이벤트 상세 정보를 불러오는 중…",
+      "detailSourceCount": "출처 {count}",
+      "detailReportCount": "보도 {count}",
+      "detailLatest": "최신 {time}",
+      "detailCoreDevelopments": "핵심 전개",
+      "detailOfficialSources": "1차 정보원",
+      "detailTimeline": "이벤트 타임라인",
+      "detailTimelineEmpty": "아직 보도 타임라인이 없습니다",
+      "detailReadOriginal": "원문 읽기"
     },
     "modelCenter": {
       "title": "모델 랭킹",
@@ -7548,5 +7564,9 @@
     "deletePost": "게시물 삭제",
     "deleteComment": "삭제",
     "confirmDeletePost": "삭제 후 복구할 수 없습니다. 이 게시물을 삭제할까요?"
+  },
+  "banner": {
+    "carouselLabel": "캐러셀",
+    "carouselItemLabel": "캐러셀 {index}"
   }
 }
