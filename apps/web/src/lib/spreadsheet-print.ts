@@ -291,7 +291,7 @@ export function buildSpreadsheetPrintHtml(
   const monoCss =
     options.colorMode === 'mono' ? `body{filter:grayscale(1);-webkit-filter:grayscale(1);}` : ''
   const fitCss = options.fitToWidth
-    ? `.sheet-table{width:100%!important;}`
+    ? `.sheet-table{width:100%!important;/* -- ihui-allow-important: 独立打印稿需压过列内联宽度，撑满纸张 */}`
     : `.sheet-table{width:auto;}`
   return (
     `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"/>` +
