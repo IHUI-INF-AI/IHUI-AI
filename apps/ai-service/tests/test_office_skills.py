@@ -2188,6 +2188,196 @@ async def test_word_edit_paragraph_style_and_table_structure(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_word_edit_paragraph_format(office_dir: Path):
+    from docx import Document
+    from docx.shared import Pt
+
+    path = office_dir / "paragraph-format.docx"
+    created = await office._word_create(
+        {"path": str(path), "blocks": [{"type": "paragraph", "text": "第一段"}, {"type": "paragraph", "text": "第二段"}]}
+    )
+    assert created["ok"] is True, created
+
+    result = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_paragraph_style",
+                    "index": 0,
+                    "line_spacing": 1.5,
+                    "space_before": 12,
+                    "space_after": 6,
+                    "first_line_indent": 21,
+                    "left_indent": 6,
+                    "keep_with_next": True,
+                    "page_break_before": True,
+                },
+                {"op": "set_paragraph_style", "index": 1, "space_after": 0, "first_line_indent": 0},
+            ],
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["applied"] == 2
+
+    doc = Document(str(path))
+    fmt = doc.paragraphs[0].paragraph_format
+    assert fmt.line_spacing == pytest.approx(1.5)
+    assert fmt.space_before == Pt(12)
+    assert fmt.space_after == Pt(6)
+    assert fmt.first_line_indent == Pt(21)
+    assert fmt.left_indent == Pt(6)
+    assert fmt.keep_with_next is True
+    assert fmt.page_break_before is True
+    cleared = doc.paragraphs[1].paragraph_format
+    assert cleared.space_after == Pt(0)
+    assert cleared.first_line_indent == Pt(0)
+
+    before = path.read_bytes()
+    bad_cases = [
+        ({"op": "set_paragraph_style", "index": 0, "line_spacing": 0.2}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_paragraph_style", "index": 0, "line_spacing": 6}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_paragraph_style", "index": 0, "line_spacing": "abc"}, "INVALID_INPUT"),
+        ({"op": "set_paragraph_style", "index": 0, "line_spacing": True}, "INVALID_INPUT"),
+        ({"op": "set_paragraph_style", "index": 0, "space_before": -1}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_paragraph_style", "index": 0, "space_after": 201}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_paragraph_style", "index": 0, "first_line_indent": "x"}, "INVALID_INPUT"),
+        ({"op": "set_paragraph_style", "index": 0, "left_indent": True}, "INVALID_INPUT"),
+        ({"op": "set_paragraph_style", "index": 0, "keep_with_next": "yes"}, "INVALID_INPUT"),
+        ({"op": "set_paragraph_style", "index": 0, "page_break_before": 1}, "INVALID_INPUT"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._word_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
+async def test_word_edit_add_image(office_dir: Path):
+    from docx import Document
+    from docx.dml.color import RGBColor
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+    from docx.shared import Pt
+    from PIL import Image
+
+    image_path = office_dir / "word-pic.png"
+    Image.new("RGB", (320, 180), (31, 78, 121)).save(image_path)
+    big_path = office_dir / "word-big.png"
+    Image.new("RGB", (2000, 1000), (46, 125, 50)).save(big_path)
+    text_file = office_dir / "word-note.txt"
+    text_file.write_text("not image", encoding="utf-8")
+
+    path = office_dir / "word-images.docx"
+    created = await office._word_create(
+        {"path": str(path), "blocks": [{"type": "paragraph", "text": "第一段"}, {"type": "paragraph", "text": "第二段"}]}
+    )
+    assert created["ok"] is True, created
+
+    result = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "add_image",
+                    "image_path": str(image_path),
+                    "width": 6,
+                    "align": "center",
+                    "caption": "图 1 示意",
+                },
+                {"op": "add_image", "image_path": str(image_path), "height": 3, "align": "right"},
+                {"op": "add_image", "image_path": str(image_path), "index": 1, "width": 5, "align": "left"},
+            ],
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["applied"] == 3
+    assert result["images_added"] == 3
+    assert result["image_count"] == 3
+
+    doc = Document(str(path))
+    assert len(doc.inline_shapes) == 3
+    expected_sizes = [(5.0, 2.8125), (6.0, 3.375), (16 / 3, 3.0)]
+    for shape, (expected_w, expected_h) in zip(doc.inline_shapes, expected_sizes):
+        assert shape.width / 360000 == pytest.approx(expected_w, abs=0.02)
+        assert shape.height / 360000 == pytest.approx(expected_h, abs=0.02)
+    assert len(doc.paragraphs) == 6
+    assert "w:drawing" in doc.paragraphs[1]._p.xml
+    assert doc.paragraphs[1].alignment == WD_ALIGN_PARAGRAPH.LEFT
+    assert doc.paragraphs[2].text == "第二段"
+    assert "w:drawing" in doc.paragraphs[3]._p.xml
+    assert doc.paragraphs[3].alignment == WD_ALIGN_PARAGRAPH.CENTER
+    caption = doc.paragraphs[4]
+    assert caption.text == "图 1 示意"
+    assert caption.alignment == WD_ALIGN_PARAGRAPH.CENTER
+    if any(style.name == "Caption" for style in doc.styles):
+        assert caption.style.name == "Caption"
+    caption_run = caption.runs[0]
+    assert caption_run.font.italic is True
+    assert caption_run.font.size == Pt(9)
+    assert caption_run.font.color.rgb == RGBColor(0x66, 0x66, 0x66)
+    assert "w:drawing" in doc.paragraphs[5]._p.xml
+    assert doc.paragraphs[5].alignment == WD_ALIGN_PARAGRAPH.RIGHT
+
+    read = await office._word_read({"path": str(path)})
+    assert read["image_count"] == 3
+    assert [item["width_cm"] for item in read["images"]] == [
+        pytest.approx(5.0, abs=0.02),
+        pytest.approx(6.0, abs=0.02),
+        pytest.approx(16 / 3, abs=0.02),
+    ]
+
+    default_sized = await office._word_edit(
+        {"path": str(path), "operations": [{"op": "add_image", "image_path": str(big_path)}]}
+    )
+    assert default_sized["ok"] is True, default_sized
+    assert default_sized["images_added"] == 1
+    read = await office._word_read({"path": str(path)})
+    assert read["image_count"] == 4
+    last_image = read["images"][-1]
+    section = doc.sections[0]
+    usable_cm = (section.page_width - section.left_margin - section.right_margin) / 360000
+    assert last_image["width_cm"] <= usable_cm + 0.02
+    assert last_image["width_cm"] >= min(15.0, usable_cm - 0.02)
+    assert last_image["height_cm"] / last_image["width_cm"] == pytest.approx(0.5, abs=0.02)
+
+    before = path.read_bytes()
+    failed = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "add_image", "image_path": str(image_path), "width": 4},
+                {"op": "add_image", "image_path": str(image_path), "width": 0.1},
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INDEX_OUT_OF_RANGE"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        ({"op": "add_image"}, "INVALID_INPUT"),
+        ({"op": "add_image", "image_path": str(office_dir / "missing.png")}, "FILE_NOT_FOUND"),
+        ({"op": "add_image", "image_path": str(text_file)}, "BAD_FILE_TYPE"),
+        ({"op": "add_image", "image_path": str(image_path), "width": 0.2}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "add_image", "image_path": str(image_path), "width": 31}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "add_image", "image_path": str(image_path), "width": "abc"}, "INVALID_INPUT"),
+        ({"op": "add_image", "image_path": str(image_path), "width": True}, "INVALID_INPUT"),
+        ({"op": "add_image", "image_path": str(image_path), "height": 0.1}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "add_image", "image_path": str(image_path), "align": "justify"}, "INVALID_INPUT"),
+        ({"op": "add_image", "image_path": str(image_path), "caption": "图" * 201}, "INVALID_INPUT"),
+        ({"op": "add_image", "image_path": str(image_path), "index": -1}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "add_image", "image_path": str(image_path), "index": 99}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "add_image", "image_path": str(image_path), "index": "x"}, "INVALID_INPUT"),
+        ({"op": "add_image", "image_path": str(image_path), "index": True}, "INVALID_INPUT"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._word_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
 async def test_word_edit_replace_text_and_add_table(office_dir: Path):
     path = office_dir / "replace-add-table.docx"
     created = await office._word_create(
