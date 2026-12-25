@@ -1039,6 +1039,184 @@ async def test_excel_edit_clear_range_contents_and_all(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_excel_edit_fill_range_and_series(office_dir: Path):
+    path = office_dir / "fill.xlsx"
+    created = await office._excel_write(
+        {
+            "path": str(path),
+            "rows": [
+                ["项目", "金额", "税后", None, None, None, None],
+                ["A", 100, "=B2*0.9", None, None, None, None],
+                ["B", 200, None, None, None, None, None],
+                ["C", 300, None, None, None, None, None],
+            ],
+        }
+    )
+    assert created["ok"] is True, created
+
+    result = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_cell", "sheet": "Sheet1", "cell": "D1", "value": "=B2*2"},
+                {"op": "set_cell", "sheet": "Sheet1", "cell": "D2", "value": "固定"},
+                {"op": "set_cell", "sheet": "Sheet1", "cell": "E5", "value": 100},
+                {"op": "set_cell_style", "sheet": "Sheet1", "cell": "C2", "number_format": "0.00"},
+                {"op": "fill_range", "sheet": "Sheet1", "range": "C2:C4", "source": "C2"},
+                {"op": "fill_range", "sheet": "Sheet1", "range": "D2:D4", "source": "D2"},
+                {"op": "fill_range", "sheet": "Sheet1", "range": "D1:F1", "source": "D1"},
+                {"op": "fill_series", "sheet": "Sheet1", "range": "A5:A8", "start": 10, "step": 5},
+                {"op": "fill_series", "sheet": "Sheet1", "range": "G2:I2", "start": 2, "step": 0.5},
+                {"op": "fill_series", "sheet": "Sheet1", "range": "E5:E7"},
+            ],
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["applied"] == 10
+
+    from openpyxl import load_workbook
+
+    wb = load_workbook(path)
+    ws = wb["Sheet1"]
+    assert ws["C2"].value == "=B2*0.9"
+    assert ws["C3"].value == "=B3*0.9"
+    assert ws["C4"].value == "=B4*0.9"
+    assert ws["C2"].number_format == "0.00"
+    assert ws["C3"].number_format == "0.00"
+    assert ws["C4"].number_format == "0.00"
+    assert [ws[f"D{r}"].value for r in (2, 3, 4)] == ["固定", "固定", "固定"]
+    assert ws["D1"].value == "=B2*2"
+    assert ws["E1"].value == "=C2*2"
+    assert ws["F1"].value == "=D2*2"
+    assert [ws[f"A{r}"].value for r in range(5, 9)] == [10, 15, 20, 25]
+    assert [ws[c].value for c in ("G2", "H2", "I2")] == [2, 2.5, 3]
+    assert [ws[f"E{r}"].value for r in (5, 6, 7)] == [100, 101, 102]
+    assert ws["B2"].value == 100
+    wb.close()
+
+    before = path.read_bytes()
+    failed = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "fill_range", "sheet": "Sheet1", "range": "C2:C4", "source": "C2"},
+                {"op": "fill_series", "sheet": "Sheet1", "range": "G5:G7", "start": "abc"},
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INVALID_INPUT"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        ({"op": "fill_range", "sheet": "Sheet1", "range": "A1:B2", "source": "A1"}, "INVALID_RANGE"),
+        ({"op": "fill_range", "sheet": "Sheet1", "range": "A1:A1", "source": "A1"}, "INVALID_RANGE"),
+        ({"op": "fill_range", "sheet": "Sheet1", "range": "H1:H3", "source": "H1"}, "INVALID_INPUT"),
+        ({"op": "fill_range", "sheet": "Sheet1", "range": "H1:H3", "source": "bad"}, "INVALID_INPUT"),
+        ({"op": "fill_series", "sheet": "Sheet1", "range": "G5:G7"}, "INVALID_INPUT"),
+        ({"op": "fill_series", "sheet": "Sheet1", "range": "G5:G7", "start": "abc"}, "INVALID_INPUT"),
+        ({"op": "fill_series", "sheet": "Sheet1", "range": "G5:G7", "start": True}, "INVALID_INPUT"),
+        ({"op": "fill_series", "sheet": "Sheet1", "range": "G5:G7", "start": 1, "step": 0}, "INVALID_INPUT"),
+        ({"op": "fill_series", "sheet": "Sheet1", "range": "G5:H6", "start": 1}, "INVALID_RANGE"),
+        ({"op": "fill_series", "sheet": "Sheet1", "range": "G5:G5", "start": 1}, "INVALID_RANGE"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._excel_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+
+
+@pytest.mark.asyncio
+async def test_excel_edit_sort_and_remove_duplicates(office_dir: Path):
+    path = office_dir / "sort-dedupe.xlsx"
+    created = await office._excel_write(
+        {
+            "path": str(path),
+            "rows": [
+                ["姓名", "部门", "金额"],
+                ["张三", "销售", 300],
+                ["李四", "技术", 100],
+                ["王五", "销售", 200],
+                ["张三", "销售", 300],
+                ["赵六", "技术", None],
+            ],
+        }
+    )
+    assert created["ok"] is True, created
+
+    result = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_cell_style", "sheet": "Sheet1", "cell": "A2", "fill": "FFF2CC"},
+                {
+                    "op": "sort_range",
+                    "sheet": "Sheet1",
+                    "range": "A1:C6",
+                    "keys": [{"col": "B", "order": "asc"}, {"col": "C", "order": "desc"}],
+                },
+                {"op": "remove_duplicates", "sheet": "Sheet1", "range": "A1:C6", "keys": ["姓名"]},
+                {"op": "set_range", "sheet": "Sheet1", "range": "E1:F3", "values": [["b", 2], ["a", 1], ["c", 3]]},
+                {
+                    "op": "sort_range",
+                    "sheet": "Sheet1",
+                    "range": "E1:F3",
+                    "keys": [{"col": "E"}],
+                    "header": False,
+                },
+            ],
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["applied"] == 5
+    assert result["removed_rows"] == 1
+
+    from openpyxl import load_workbook
+
+    wb = load_workbook(path)
+    ws = wb["Sheet1"]
+    assert [ws.cell(row=1, column=c).value for c in range(1, 4)] == ["姓名", "部门", "金额"]
+    assert [ws.cell(row=2, column=c).value for c in range(1, 4)] == ["李四", "技术", 100]
+    assert [ws.cell(row=3, column=c).value for c in range(1, 4)] == ["赵六", "技术", None]
+    assert [ws.cell(row=4, column=c).value for c in range(1, 4)] == ["张三", "销售", 300]
+    assert [ws.cell(row=5, column=c).value for c in range(1, 4)] == ["王五", "销售", 200]
+    assert [ws.cell(row=6, column=c).value for c in range(1, 4)] == [None, None, None]
+    assert ws["A4"].fill.fill_type == "solid"
+    assert ws["A4"].fill.fgColor.rgb.endswith("FFF2CC")
+    assert [ws[f"{c}{r}"].value for r in (1, 2, 3) for c in ("E", "F")] == ["a", 1, "b", 2, "c", 3]
+    wb.close()
+
+    before = path.read_bytes()
+    failed = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "sort_range", "sheet": "Sheet1", "range": "A1:C6", "keys": [{"col": "C"}]},
+                {"op": "remove_duplicates", "sheet": "Sheet1", "range": "A1:C6", "keys": []},
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INVALID_INPUT"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        ({"op": "sort_range", "sheet": "Sheet1", "range": "A1:C6"}, "INVALID_INPUT"),
+        ({"op": "sort_range", "sheet": "Sheet1", "range": "A1:C6", "keys": []}, "INVALID_INPUT"),
+        ({"op": "sort_range", "sheet": "Sheet1", "range": "A1:C6", "keys": ["C"]}, "INVALID_INPUT"),
+        ({"op": "sort_range", "sheet": "Sheet1", "range": "A1:C6", "keys": [{"col": "D"}]}, "INVALID_RANGE"),
+        ({"op": "sort_range", "sheet": "Sheet1", "range": "A1:C6", "keys": [{"col": "C", "order": "up"}]}, "INVALID_INPUT"),
+        ({"op": "sort_range", "sheet": "Sheet1", "range": "A1:C1", "keys": [{"col": "C"}]}, "INVALID_RANGE"),
+        ({"op": "sort_range", "sheet": "Sheet1", "range": "A1:C6", "keys": [{"col": "C"}], "header": "yes"}, "INVALID_INPUT"),
+        ({"op": "remove_duplicates", "sheet": "Sheet1", "range": "A1:C6", "keys": []}, "INVALID_INPUT"),
+        ({"op": "remove_duplicates", "sheet": "Sheet1", "range": "A1:C6", "keys": ["D"]}, "INVALID_RANGE"),
+        ({"op": "remove_duplicates", "sheet": "Sheet1", "range": "A1:C6", "keys": ["?"]}, "INVALID_INPUT"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._excel_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+
+
+@pytest.mark.asyncio
 async def test_word_read_indexes_and_edit_paragraphs_tables(office_dir: Path):
     path = office_dir / "editable.docx"
     assert (

@@ -60,8 +60,10 @@ export default function I18nComparePage() {
 
   const entries = data?.entries ?? []
 
-  const leftLabel = LOCALES.find((l) => l.value === left)?.label ?? left
-  const rightLabel = LOCALES.find((l) => l.value === right)?.label ?? right
+  const leftLocale = LOCALES.find((l) => l.value === left)
+  const rightLocale = LOCALES.find((l) => l.value === right)
+  const leftLabel = leftLocale ? t(leftLocale.labelKey) : left
+  const rightLabel = rightLocale ? t(rightLocale.labelKey) : right
 
   const columns: Column<CompareEntry>[] = [
     {

@@ -278,6 +278,25 @@ export async function patchReturn(params: {
   if (row.status !== 'draft' && row.status !== 'rejected') {
     throw new AppError('只有草稿或已驳回的表可以改', 409, 'FILING_RETURN_NOT_EDITABLE')
   }
+  const [taskRow] = await db
+    .select({
+      status: finFilingTask.status,
+      taxableBase: finFilingTask.taxableBase,
+      taxAmount: finFilingTask.taxAmount,
+    })
+    .from(finFilingTask)
+    .where(eq(finFilingTask.id, row.taskId))
+  const patchesAmounts = params.taxableBase !== undefined || params.taxAmount !== undefined
+  if (patchesAmounts) {
+    if (!taskRow) throw new AppError('申报任务不存在', 404, 'FIN_FILING_TASK_NOT_FOUND')
+    if (taskRow.status === 'submitted' || taskRow.status === 'accepted') {
+      throw new AppError(
+        '申报任务已提交或已受理，计税依据与应纳税额已锁定，不能改表改金额',
+        409,
+        'FIN_FILING_AMOUNTS_LOCKED',
+      )
+    }
+  }
   // 金额三处必须同向:字段(taxableBase/taxAmount) 与表体(payload.lines/totals) 不能各说各话。
   // 只改金额不传 payload 时按新金额重建表体;传了 payload 则把两行金额按字段值回写。
   const effBase = params.taxableBase !== undefined ? params.taxableBase : row.taxableBase
@@ -308,7 +327,11 @@ export async function patchReturn(params: {
     return merged
   })()
 
-  const taskAmounts = await loadTaskAmounts(row.taskId)
+  const taskAmounts = patchesAmounts
+    ? { taxableBase: effBase, taxAmount: effTax }
+    : taskRow
+      ? { taxableBase: taskRow.taxableBase, taxAmount: taskRow.taxAmount }
+      : null
   const checkedPayload = {
     ...nextPayload,
     autoCheck: autoCheckReturn({
@@ -322,17 +345,27 @@ export async function patchReturn(params: {
     }),
   }
 
-  const [updated] = await db
-    .update(finFilingReturn)
-    .set({
-      payload: checkedPayload as unknown as Record<string, unknown>,
-      taxableBase: effBase,
-      taxAmount: effTax,
-      ...(params.formName !== undefined ? { formName: params.formName } : {}),
-      updatedAt: new Date(),
-    })
-    .where(eq(finFilingReturn.id, params.id))
-    .returning()
+  const updated = await db.transaction(async (tx) => {
+    if (patchesAmounts) {
+      await tx
+        .update(finFilingTask)
+        .set({ taxableBase: effBase, taxAmount: effTax, updatedAt: new Date() })
+        .where(eq(finFilingTask.id, row.taskId))
+    }
+    const [saved] = await tx
+      .update(finFilingReturn)
+      .set({
+        payload: checkedPayload as unknown as Record<string, unknown>,
+        taxableBase: effBase,
+        taxAmount: effTax,
+        ...(params.formName !== undefined ? { formName: params.formName } : {}),
+        updatedAt: new Date(),
+      })
+      .where(eq(finFilingReturn.id, params.id))
+      .returning()
+    return saved
+  })
+  if (!updated) throw new AppError('申报表不存在', 404, 'FILING_RETURN_NOT_FOUND')
   return updated as FinFilingReturn
 }
 
