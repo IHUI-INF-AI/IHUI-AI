@@ -892,6 +892,91 @@ async def test_excel_edit_range_style_border_and_number_format(office_dir: Path)
 
 
 @pytest.mark.asyncio
+async def test_excel_edit_freeze_filter_and_sheet_view(office_dir: Path):
+    path = office_dir / "view-options.xlsx"
+    created = await office._excel_write(
+        {"path": str(path), "rows": [["项目", "金额"], ["课程费", 1000], ["材料费", 500]]}
+    )
+    assert created["ok"] is True, created
+
+    result = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_freeze_panes", "sheet": "Sheet1", "cell": "B2"},
+                {"op": "set_auto_filter", "sheet": "Sheet1", "range": "A1:B3"},
+                {"op": "set_sheet_view", "sheet": "Sheet1", "gridlines": False, "zoom": 120},
+            ],
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["applied"] == 3
+
+    from openpyxl import load_workbook
+
+    wb = load_workbook(path)
+    ws = wb["Sheet1"]
+    assert ws.freeze_panes == "B2"
+    assert ws.auto_filter.ref == "A1:B3"
+    assert ws.sheet_view.showGridLines is False
+    assert ws.sheet_view.zoomScale == 120
+    wb.close()
+
+    cleared = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_freeze_panes", "sheet": "Sheet1", "cell": None},
+                {"op": "set_auto_filter", "sheet": "Sheet1", "range": None},
+                {"op": "set_sheet_view", "sheet": "Sheet1", "gridlines": True, "zoom": 100},
+            ],
+        }
+    )
+    assert cleared["ok"] is True, cleared
+    wb = load_workbook(path)
+    ws = wb["Sheet1"]
+    assert ws.freeze_panes is None
+    assert ws.auto_filter.ref is None
+    assert ws.sheet_view.showGridLines is True
+    assert ws.sheet_view.zoomScale == 100
+    wb.close()
+
+    unfreezed = await office._excel_edit(
+        {"path": str(path), "operations": [{"op": "set_freeze_panes", "sheet": "Sheet1", "cell": "A2"}]}
+    )
+    assert unfreezed["ok"] is True, unfreezed
+    wb = load_workbook(path)
+    assert wb["Sheet1"].freeze_panes == "A2"
+    wb.close()
+    reset = await office._excel_edit(
+        {"path": str(path), "operations": [{"op": "set_freeze_panes", "sheet": "Sheet1", "cell": "A1"}]}
+    )
+    assert reset["ok"] is True, reset
+    wb = load_workbook(path)
+    assert wb["Sheet1"].freeze_panes is None
+    wb.close()
+
+    bad_cases = [
+        ({"op": "set_freeze_panes", "sheet": "Sheet1", "cell": "A0"}, "INVALID_INPUT"),
+        ({"op": "set_freeze_panes", "sheet": "Sheet1", "cell": "A1:B2"}, "INVALID_INPUT"),
+        ({"op": "set_auto_filter", "sheet": "Sheet1", "range": "A1"}, "INVALID_RANGE"),
+        ({"op": "set_auto_filter", "sheet": "Sheet1", "range": "A1:B1"}, "INVALID_RANGE"),
+        ({"op": "set_auto_filter", "sheet": "Sheet1", "range": "B2:A3"}, "INVALID_RANGE"),
+        ({"op": "set_sheet_view", "sheet": "Sheet1"}, "INVALID_INPUT"),
+        ({"op": "set_sheet_view", "sheet": "Sheet1", "gridlines": "no"}, "INVALID_INPUT"),
+        ({"op": "set_sheet_view", "sheet": "Sheet1", "zoom": 5}, "INVALID_INPUT"),
+        ({"op": "set_sheet_view", "sheet": "Sheet1", "zoom": 401}, "INVALID_INPUT"),
+        ({"op": "set_sheet_view", "sheet": "Sheet1", "zoom": True}, "INVALID_INPUT"),
+        ({"op": "set_sheet_view", "sheet": "Sheet1", "zoom": "abc"}, "INVALID_INPUT"),
+        ({"op": "set_sheet_view", "sheet": "不存在", "gridlines": False}, "SHEET_NOT_FOUND"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._excel_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+
+
+@pytest.mark.asyncio
 async def test_word_read_indexes_and_edit_paragraphs_tables(office_dir: Path):
     path = office_dir / "editable.docx"
     assert (
