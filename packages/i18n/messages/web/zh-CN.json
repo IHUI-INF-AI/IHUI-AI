@@ -2240,7 +2240,12 @@
       "sortOldest": "最早优先",
       "sortMostAnswers": "回答多优先",
       "sortFewestAnswers": "回答少优先",
-      "defaultSort": "默认排序"
+      "defaultSort": "默认排序",
+      "tableContent": "内容",
+      "tableTags": "标签",
+      "tableViews": "浏览 {count}",
+      "tableLikes": "点赞 {count}",
+      "tableAnswers": "回答 {count}"
     },
     "behavior": {
       "weekday": {
@@ -11716,7 +11721,11 @@
       "retry": "重试",
       "noMissing": "该语言无缺失 Key",
       "missingShort": "缺失",
-      "loadFailedShort": "加载失败"
+      "loadFailedShort": "加载失败",
+      "justNow": "刚刚",
+      "minutesAgo": "{count} 分钟前",
+      "hoursAgo": "{count} 小时前",
+      "daysAgo": "{count} 天前"
     },
     "usersDialogs": {
       "createTitle": "创建用户",
@@ -12895,7 +12904,8 @@
     "total": "共 {total} 条 · {page}/{totalPages}",
     "updateSuccess": "更新成功",
     "validateRequired": "VIP ID 和 进度 为必填项",
-    "yes": "是"
+    "yes": "是",
+    "colIsValid": "是否有效"
   },
   "adminTool": {
     "usernamePlaceholder": "用户名",
@@ -40024,7 +40034,12 @@
     "allPublic": "全部公开性",
     "publicYes": "有公开模型",
     "publicNo": "无公开模型",
-    "reset": "重置"
+    "reset": "重置",
+    "errorAuth": "鉴权",
+    "errorRateLimit": "限流",
+    "errorTimeout": "超时",
+    "errorClient": "客户端",
+    "errorOther": "其他"
   },
   "agentTaskCenter": {
     "pageTitle": "AI 任务",

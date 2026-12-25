@@ -1969,7 +1969,12 @@
       "sortOldest": "古い順",
       "sortMostAnswers": "回答が多い順",
       "sortFewestAnswers": "回答が少ない順",
-      "defaultSort": "デフォルト並び替え"
+      "defaultSort": "デフォルト並び替え",
+      "tableContent": "内容",
+      "tableTags": "タグ",
+      "tableViews": "閲覧 {count}",
+      "tableLikes": "いいね {count}",
+      "tableAnswers": "回答 {count}"
     },
     "behavior": {
       "weekday": {
@@ -11746,7 +11751,11 @@
       "retry": "再試行",
       "noMissing": "この言語に不足している Key はありません",
       "missingShort": "不足",
-      "loadFailedShort": "読み込みに失敗しました"
+      "loadFailedShort": "読み込みに失敗しました",
+      "justNow": "たった今",
+      "minutesAgo": "{count} 分前",
+      "hoursAgo": "{count} 時間前",
+      "daysAgo": "{count} 日前"
     },
     "usersDialogs": {
       "createTitle": "ユーザーを作成",
@@ -12925,7 +12934,8 @@
     "total": "{total} · {page}/{totalPages}",
     "updateSuccess": "更新しました",
     "validateRequired": "VIPアドレス IDとはです",
-    "yes": "はい"
+    "yes": "はい",
+    "colIsValid": "有効"
   },
   "adminTool": {
     "usernamePlaceholder": "ユーザー名",
@@ -40013,7 +40023,12 @@
     "allPublic": "すべての公開状態",
     "publicYes": "公開モデルあり",
     "publicNo": "公開モデルなし",
-    "reset": "リセット"
+    "reset": "リセット",
+    "errorAuth": "認証",
+    "errorRateLimit": "レート制限",
+    "errorTimeout": "タイムアウト",
+    "errorClient": "クライアント",
+    "errorOther": "その他"
   },
   "agentTaskCenter": {
     "pageTitle": "AI タスク",

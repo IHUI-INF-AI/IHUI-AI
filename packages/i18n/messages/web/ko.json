@@ -1969,7 +1969,12 @@
       "sortOldest": "오래된순",
       "sortMostAnswers": "답변 많은 순",
       "sortFewestAnswers": "답변 적은 순",
-      "defaultSort": "기본 정렬"
+      "defaultSort": "기본 정렬",
+      "tableContent": "내용",
+      "tableTags": "태그",
+      "tableViews": "조회 {count}",
+      "tableLikes": "좋아요 {count}",
+      "tableAnswers": "답변 {count}"
     },
     "behavior": {
       "weekday": {
@@ -11746,7 +11751,11 @@
       "retry": "다시 시도",
       "noMissing": "이 언어에는 누락된 Key가 없습니다",
       "missingShort": "누락",
-      "loadFailedShort": "불러오기 실패"
+      "loadFailedShort": "불러오기 실패",
+      "justNow": "방금",
+      "minutesAgo": "{count}분 전",
+      "hoursAgo": "{count}시간 전",
+      "daysAgo": "{count}일 전"
     },
     "usersDialogs": {
       "createTitle": "사용자 생성",
@@ -12887,7 +12896,7 @@
     "colActions": "작업",
     "colCreatedTime": "생성 시간",
     "colCreator": "생성자",
-    "colProgress": "진행도",
+    "colProgress": "진행률",
     "colUserUuid": "사용자 UUID",
     "colValid": "유효",
     "colVipId": "ＶＩＰ ＩＤ",
@@ -12925,7 +12934,8 @@
     "total": "총 {total}건 · {page}/{totalPages}",
     "updateSuccess": "업데이트 성공",
     "validateRequired": "VIP ID와 진행도는 필수 항목입니다",
-    "yes": "예"
+    "yes": "예",
+    "colIsValid": "유효 여부"
   },
   "adminTool": {
     "usernamePlaceholder": "사용자 이름",
@@ -40013,7 +40023,12 @@
     "allPublic": "전체 공개 상태",
     "publicYes": "공개 모델 있음",
     "publicNo": "공개 모델 없음",
-    "reset": "초기화"
+    "reset": "초기화",
+    "errorAuth": "인증",
+    "errorRateLimit": "속도 제한",
+    "errorTimeout": "시간 초과",
+    "errorClient": "클라이언트",
+    "errorOther": "기타"
   },
   "agentTaskCenter": {
     "pageTitle": "AI 작업",
