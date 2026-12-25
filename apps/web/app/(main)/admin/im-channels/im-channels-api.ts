@@ -30,8 +30,6 @@ import type {
   ImPlatformMeta,
 } from '@ihui/types'
 
-const rt = (key: string): string => translateRuntime('admin.imChannelsApiErrors', key)
-
 async function call<T>(fn: () => Promise<T>, fallbackMsg: string): Promise<T> {
   try {
     return await fn()
