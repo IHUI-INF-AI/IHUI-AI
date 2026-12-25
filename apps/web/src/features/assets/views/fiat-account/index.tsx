@@ -17,7 +17,7 @@ import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import { QRCodeSVG } from 'qrcode.react'
 import { Loader2, RefreshCw, Wallet } from 'lucide-react'
-import { Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
+import { Button, Card, CardContent, Input, Label, NativeSelect } from '@ihui/ui-react'
 import { availableZhihuiCents } from '@ihui/api-client'
 import { Tooltip } from '@/components/feedback/Tooltip'
 import { MoneyNumberText } from '@/components/common/MoneyNumberText'
@@ -654,7 +654,7 @@ export default function FiatAccountView() {
               {availableOrders.length === 0 ? (
                 <p className="text-label text-muted-foreground">暂无可原路退回的已支付充值订单。</p>
               ) : (
-                <select
+                <NativeSelect
                   className="w-full rounded-md border border-line-container bg-background px-3 py-2 text-body"
                   value={rechargeOrderNo}
                   onChange={(e) => setRechargeOrderNo(e.target.value)}
@@ -667,7 +667,7 @@ export default function FiatAccountView() {
                         : ''}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
               )}
               {selectedOrder ? (
                 <p className="text-label text-muted-foreground">
@@ -684,7 +684,7 @@ export default function FiatAccountView() {
                   还没有绑定收款银行卡，请先到「银行卡管理」添加。
                 </p>
               ) : (
-                <select
+                <NativeSelect
                   className="w-full rounded-md border border-line-container bg-background px-3 py-2 text-body"
                   value={bankCardId}
                   onChange={(e) => setBankCardId(e.target.value)}
@@ -694,7 +694,7 @@ export default function FiatAccountView() {
                       {c.bankName} {c.number}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
               )}
               <p className="text-label text-muted-foreground">
                 可提现收益 {fmt(acc.profitCents)}。

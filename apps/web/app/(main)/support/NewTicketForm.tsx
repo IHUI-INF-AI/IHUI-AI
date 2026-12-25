@@ -21,6 +21,7 @@ import {
   SelectContent,
   SelectItem,
   SelectValue,
+  Textarea,
 } from '@ihui/ui-react'
 import { api, PRIORITIES, textareaClass } from './helpers'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -142,7 +143,7 @@ export function NewTicketForm({ onDone }: { onDone: () => void }) {
 
           <div className="space-y-2">
             <Label htmlFor="t-desc">{t('descLabel')}</Label>
-            <textarea
+            <Textarea
               id="t-desc"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
@@ -153,11 +154,7 @@ export function NewTicketForm({ onDone }: { onDone: () => void }) {
             />
           </div>
 
-          {err && (
-            <div className="form-error">
-              {err}
-            </div>
-          )}
+          {err && <div className="form-error">{err}</div>}
 
           <div className="flex justify-end gap-2">
             <Button

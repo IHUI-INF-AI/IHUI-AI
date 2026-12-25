@@ -40,6 +40,7 @@ import {
 } from '@/hooks/use-message-references'
 import { WebMasterComposerHeader } from './web-master-composer-header'
 import { describeRejections } from './web-master-composer-utils'
+import { Textarea } from '@ihui/ui-react'
 
 const RealtimeVoiceDialog = dynamic(
   () => import('@/components/chat/realtime-voice-dialog').then((m) => m.RealtimeVoiceDialog),
@@ -131,7 +132,9 @@ export function WebMasterComposer({
       if (files.length === 0) return
       const rejections = refs.addFileReferences(files)
       if (rejections.length > 0) {
-        toast.error(tm('someAttachmentsFailed'), { description: describeRejections(rejections, tm) })
+        toast.error(tm('someAttachmentsFailed'), {
+          description: describeRejections(rejections, tm),
+        })
       }
     },
     [refs],
@@ -303,7 +306,7 @@ export function WebMasterComposer({
             aria-hidden="true"
           />
           <div className="relative">
-            <textarea
+            <Textarea
               ref={textareaRef}
               value={value}
               onChange={(event) => setValue(event.target.value)}
@@ -314,7 +317,7 @@ export function WebMasterComposer({
               placeholder={placeholder}
               rows={MASTER_COMPOSER_SPEC.input.defaultLines}
               aria-label={placeholder}
-              className="block w-full resize-none border-0 bg-transparent pr-3 text-body leading-snug outline-none placeholder:text-muted-foreground"
+              className="block w-full resize-none border-0 bg-transparent pr-3 text-body leading-snug shadow-none outline-none placeholder:text-muted-foreground"
             />
             {value.length > 0 ? (
               <button
@@ -392,7 +395,9 @@ export function WebMasterComposer({
         {t('aiDisclaimer')}
       </p>
 
-      {voiceOpen ? <RealtimeVoiceDialog open anchorRef={voiceBtnRef} onClose={() => setVoiceOpen(false)} /> : null}
+      {voiceOpen ? (
+        <RealtimeVoiceDialog open anchorRef={voiceBtnRef} onClose={() => setVoiceOpen(false)} />
+      ) : null}
     </div>
   )
 }

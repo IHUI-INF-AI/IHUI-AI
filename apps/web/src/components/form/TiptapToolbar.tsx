@@ -40,7 +40,7 @@ import {
   Eraser,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { Button } from '@ihui/ui-react'
+import { Button, NativeSelect } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { RICH_TEXT_TOOLBAR_CLASS } from '@/components/editor/rich-text-theme'
 
@@ -343,7 +343,7 @@ export function TiptapToolbar({
                 ? item.options
                 : [...item.options, current]
               return (
-                <select
+                <NativeSelect
                   key={item.name}
                   aria-label={item.label}
                   title={item.label}
@@ -357,7 +357,7 @@ export function TiptapToolbar({
                       {`${item.label} ${value}`}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
               )
             })}
             <label className="inline-flex h-8 items-center gap-1 rounded-md border border-border bg-background px-1.5 text-xs text-foreground">
@@ -414,7 +414,7 @@ export function TiptapToolbar({
                 ? item.options
                 : [...item.options, current].sort((a, b) => Number(a) - Number(b))
               return (
-                <select
+                <NativeSelect
                   key={item.name}
                   aria-label={item.label}
                   title={item.label}
@@ -428,7 +428,7 @@ export function TiptapToolbar({
                       {`${item.label} ${value} ${item.unit}`}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
               )
             })}
             <ToolbarBtn

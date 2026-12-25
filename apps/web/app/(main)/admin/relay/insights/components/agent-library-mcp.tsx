@@ -10,7 +10,7 @@ import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Loader2, Plus, Save } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
-import { Button, Input, Label } from '@ihui/ui-react'
+import { Button, Input, Label, NativeSelect, Textarea } from '@ihui/ui-react'
 import { AgentLibraryMcpRow } from './agent-library-mcp-row'
 import {
   LIBRARY_QUERY_KEY,
@@ -125,9 +125,7 @@ export function AgentLibraryMcp({
     <section className="space-y-3" data-testid="agent-library-mcp">
       <div>
         <h3 className="text-body font-medium">{t('title')}</h3>
-        <p className="text-label text-muted-foreground">
-          {t('desc')}
-        </p>
+        <p className="text-label text-muted-foreground">{t('desc')}</p>
       </div>
       {status.mcpServers.length === 0 ? (
         <p className="text-label text-muted-foreground">{t('empty')}</p>
@@ -168,7 +166,7 @@ export function AgentLibraryMcp({
           </div>
           <div className="space-y-1">
             <Label htmlFor="lib-mcp-transport">{t('transportLabel')}</Label>
-            <select
+            <NativeSelect
               id="lib-mcp-transport"
               value={transport}
               onChange={(e) => setTransport(e.target.value as Transport)}
@@ -176,7 +174,7 @@ export function AgentLibraryMcp({
             >
               <option value="stdio">{t('stdioOption')}</option>
               <option value="http">{t('httpOption')}</option>
-            </select>
+            </NativeSelect>
           </div>
         </div>
         {transport === 'stdio' ? (
@@ -193,7 +191,7 @@ export function AgentLibraryMcp({
             <div className="grid gap-2 min-[640px]:grid-cols-2">
               <div className="space-y-1">
                 <Label htmlFor="lib-mcp-args">{t('argsLabel')}</Label>
-                <textarea
+                <Textarea
                   id="lib-mcp-args"
                   value={argsText}
                   onChange={(e) => setArgsText(e.target.value)}
@@ -203,7 +201,7 @@ export function AgentLibraryMcp({
               </div>
               <div className="space-y-1">
                 <Label htmlFor="lib-mcp-env">{t('envLabel')}</Label>
-                <textarea
+                <Textarea
                   id="lib-mcp-env"
                   value={envText}
                   onChange={(e) => setEnvText(e.target.value)}
@@ -226,7 +224,7 @@ export function AgentLibraryMcp({
             </div>
             <div className="space-y-1">
               <Label htmlFor="lib-mcp-headers">{t('headersLabel')}</Label>
-              <textarea
+              <Textarea
                 id="lib-mcp-headers"
                 value={headersText}
                 onChange={(e) => setHeadersText(e.target.value)}

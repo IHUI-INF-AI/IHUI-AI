@@ -6,7 +6,7 @@
 
 /** 加密备份远端配置字段（2026-12-21）：远端类型选择 + 口令 + 按类型动态渲染连接字段。 */
 import { useTranslations } from 'next-intl'
-import { Input, Label } from '@ihui/ui-react'
+import { Input, Label, NativeSelect } from '@ihui/ui-react'
 import {
   BACKUP_PROVIDER_FIELDS,
   BACKUP_PROVIDER_LABEL_KEYS,
@@ -35,7 +35,7 @@ export function BackupConfigFields({
       <div className="grid gap-2 md:grid-cols-2">
         <div className="space-y-1">
           <Label htmlFor="backup-provider">{t('providerLabel')}</Label>
-          <select
+          <NativeSelect
             id="backup-provider"
             value={provider}
             onChange={(e) => onProviderChange(e.target.value as BackupProviderKey)}
@@ -46,7 +46,7 @@ export function BackupConfigFields({
                 {t(BACKUP_PROVIDER_LABEL_KEYS[p])}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </div>
         <div className="space-y-1">
           <Label htmlFor="backup-passphrase">{t('passphraseLabel')}</Label>
