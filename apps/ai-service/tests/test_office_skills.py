@@ -9644,6 +9644,163 @@ async def test_ppt_picture_crop_read_and_edit(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_word_inline_image_size_crop_delete(office_dir: Path):
+    from PIL import Image
+    from docx import Document
+    from docx.shared import Cm
+
+    image_a = office_dir / "word-image-a.png"
+    image_b = office_dir / "word-image-b.png"
+    Image.new("RGB", (320, 180), (31, 78, 121)).save(image_a)
+    Image.new("RGB", (200, 300), (192, 80, 77)).save(image_b)
+    path = office_dir / "word-image-edit.docx"
+    doc = Document()
+    doc.add_paragraph("图片一")
+    doc.add_picture(str(image_a), width=Cm(6))
+    doc.add_paragraph("图片二")
+    doc.add_picture(str(image_b), height=Cm(5))
+    doc.save(str(path))
+    del doc
+
+    initial = await office._word_read({"path": str(path)})
+    assert initial["ok"] is True, initial
+    assert initial["image_count"] == 2
+    assert len(initial["images"]) == 2
+    assert initial["images"][0]["width_cm"] == pytest.approx(6.0, abs=0.02)
+    assert initial["images"][0]["height_cm"] == pytest.approx(3.38, abs=0.02)
+    assert initial["images"][0]["crop"] == {"left": 0.0, "right": 0.0, "top": 0.0, "bottom": 0.0}
+    assert initial["images"][1]["width_cm"] == pytest.approx(3.33, abs=0.02)
+    assert initial["images"][1]["height_cm"] == pytest.approx(5.0, abs=0.02)
+
+    edited = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_image_size", "index": 0, "width": 8},
+                {"op": "set_image_size", "index": 1, "height": 6},
+                {
+                    "op": "set_image_crop",
+                    "index": 0,
+                    "crop": {"left": 10, "right": 5, "top": 2, "bottom": 3},
+                },
+            ],
+        }
+    )
+    assert edited["ok"] is True, edited
+    assert edited["images_resized"] == 2
+    assert edited["images_cropped"] == 1
+    after = await office._word_read({"path": str(path)})
+    assert after["images"][0]["width_cm"] == pytest.approx(8.0, abs=0.02)
+    assert after["images"][0]["height_cm"] == pytest.approx(4.5, abs=0.02)
+    assert after["images"][0]["crop"] == {"left": 10.0, "right": 5.0, "top": 2.0, "bottom": 3.0}
+    assert after["images"][1]["width_cm"] == pytest.approx(4.0, abs=0.02)
+    assert after["images"][1]["height_cm"] == pytest.approx(6.0, abs=0.02)
+    assert after["images"][1]["crop"] == {"left": 0.0, "right": 0.0, "top": 0.0, "bottom": 0.0}
+    reloaded = Document(str(path))
+    src_rect = reloaded.inline_shapes[0]._inline.xpath(".//a:srcRect")[0]
+    assert src_rect.attrib == {"l": "10000", "r": "5000", "t": "2000", "b": "3000"}
+    blip_fill_children = [
+        child.tag.split("}")[-1] for child in reloaded.inline_shapes[0]._inline.xpath(".//a:blip")[0].getparent()
+    ]
+    assert blip_fill_children.index("blip") < blip_fill_children.index("srcRect")
+    del reloaded
+
+    partial = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [{"op": "set_image_crop", "index": 0, "crop": {"right": 15}}],
+        }
+    )
+    assert partial["ok"] is True, partial
+    after_partial = await office._word_read({"path": str(path)})
+    assert after_partial["images"][0]["crop"] == {"left": 10.0, "right": 15.0, "top": 2.0, "bottom": 3.0}
+
+    both_size = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [{"op": "set_image_size", "index": 1, "width": 3, "height": 2}],
+        }
+    )
+    assert both_size["ok"] is True, both_size
+    after_both = await office._word_read({"path": str(path)})
+    assert after_both["images"][1]["width_cm"] == pytest.approx(3.0, abs=0.02)
+    assert after_both["images"][1]["height_cm"] == pytest.approx(2.0, abs=0.02)
+
+    reset = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_image_crop",
+                    "index": 0,
+                    "crop": {"left": 0, "right": 0, "top": 0, "bottom": 0},
+                }
+            ],
+        }
+    )
+    assert reset["ok"] is True, reset
+    after_reset = await office._word_read({"path": str(path)})
+    assert after_reset["images"][0]["crop"] == {"left": 0.0, "right": 0.0, "top": 0.0, "bottom": 0.0}
+    reloaded = Document(str(path))
+    assert reloaded.inline_shapes[0]._inline.xpath(".//a:srcRect") == []
+    del reloaded
+
+    before = path.read_bytes()
+    bad_cases = [
+        ({"op": "delete_image"}, "INVALID_INPUT"),
+        ({"op": "delete_image", "index": -1}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "delete_image", "index": 2}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "delete_image", "index": True}, "INVALID_INPUT"),
+        ({"op": "delete_image", "index": 0, "name": "x"}, "INVALID_INPUT"),
+        ({"op": "set_image_size", "index": 0}, "INVALID_INPUT"),
+        ({"op": "set_image_size", "index": 0, "width": 0.4}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_image_size", "index": 0, "height": 31}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_image_size", "index": 0, "width": True}, "INVALID_INPUT"),
+        ({"op": "set_image_size", "index": 0, "width": "abc"}, "INVALID_INPUT"),
+        ({"op": "set_image_size", "index": 2, "width": 5}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_image_size", "index": 0, "width": 5, "align": "center"}, "INVALID_INPUT"),
+        ({"op": "set_image_crop", "index": 0}, "INVALID_INPUT"),
+        ({"op": "set_image_crop", "index": 0, "crop": "left"}, "INVALID_INPUT"),
+        ({"op": "set_image_crop", "index": 0, "crop": {}}, "INVALID_INPUT"),
+        ({"op": "set_image_crop", "index": 0, "crop": {"center": 10}}, "INVALID_INPUT"),
+        ({"op": "set_image_crop", "index": 0, "crop": {"left": True}}, "INVALID_INPUT"),
+        ({"op": "set_image_crop", "index": 0, "crop": {"left": "abc"}}, "INVALID_INPUT"),
+        ({"op": "set_image_crop", "index": 0, "crop": {"left": -1}}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_image_crop", "index": 0, "crop": {"right": 100}}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_image_crop", "index": 0, "crop": {"left": 95, "right": 10}}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_image_crop", "index": 0, "crop": {"top": 60, "bottom": 40}}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_image_crop", "index": 2, "crop": {"left": 10}}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_image_crop", "index": 0, "crop": {"left": 10}, "left": 20}, "INVALID_INPUT"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._word_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+    deleted_second = await office._word_edit(
+        {"path": str(path), "operations": [{"op": "delete_image", "index": 1}]}
+    )
+    assert deleted_second["ok"] is True, deleted_second
+    assert deleted_second["images_deleted"] == 1
+    after_delete = await office._word_read({"path": str(path)})
+    assert after_delete["image_count"] == 1
+    assert after_delete["images"][0]["width_cm"] == pytest.approx(8.0, abs=0.02)
+    assert after_delete["images"][0]["height_cm"] == pytest.approx(4.5, abs=0.02)
+
+    deleted_last = await office._word_edit(
+        {"path": str(path), "operations": [{"op": "delete_image", "index": 0}]}
+    )
+    assert deleted_last["ok"] is True, deleted_last
+    assert deleted_last["image_count"] == 0
+    missing = await office._word_edit(
+        {"path": str(path), "operations": [{"op": "delete_image", "index": 0}]}
+    )
+    assert missing["ok"] is False
+    assert missing["errorCode"] == "INDEX_OUT_OF_RANGE"
+
+
+@pytest.mark.asyncio
 async def test_word_page_number_format_and_start(office_dir: Path):
     from docx import Document
     from docx.oxml.ns import qn
