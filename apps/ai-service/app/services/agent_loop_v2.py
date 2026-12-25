@@ -249,6 +249,7 @@ from .multi_action_guard import (
     flight_cost_from_output,
     has_file_write_command,
     high_priority_ticket_level,
+    initial_working_directory_name,
     is_multi_action_goal,
     is_write_intent_goal,
     normalize_content_fidelity,
@@ -5056,9 +5057,11 @@ class AgentLoopV2:
         if lower not in {"cd", "mkdir", "mv", "cp", "cat", "grep", "sort", "wc", "diff", "tail", "head"}:
             return
         folder = args.get("folder") or args.get("dir_name") or args.get("directory")
-        if lower == "cd" and isinstance(folder, str) and folder.strip():
+        folder_text = folder.strip().replace("\\", "/") if isinstance(folder, str) else ""
+        cd_is_current_dir = lower == "cd" and folder_text in {".", "./"}
+        if lower == "cd" and folder_text and not cd_is_current_dir:
             self._current_folder = folder.strip()
-            raw_folder = folder.strip().replace("\\", "/")
+            raw_folder = folder_text
             parts = list(getattr(self, "_cwd_parts", []))
             if raw_folder.startswith("/"):
                 parts = []
@@ -5073,8 +5076,8 @@ class AgentLoopV2:
                     continue
                 parts.append(segment)
             self._cwd_parts = parts
-        if lower in {"cd", "mkdir"} and isinstance(folder, str) and folder.strip():
-            value = folder.strip().rsplit("/", 1)[-1]
+        if lower in {"cd", "mkdir"} and folder_text and not cd_is_current_dir:
+            value = folder_text.rsplit("/", 1)[-1]
             folders = getattr(self, "_focus_folders", [])
             if value.lower() not in {str(item).lower() for item in folders}:
                 folders.append(value)
@@ -10814,6 +10817,7 @@ class AgentLoopV2:
         self._run_goal = select_run_goal(
             messages, skip_user_texts=self._framework_user_prompts
         )
+        self._initial_folder_name = initial_working_directory_name(messages)
         self._suppress_tools_for_turn = self._should_suppress_tools_for_state(messages)
         # 关键终态动作预算下限(2026-12-12):用户明确要求“文件删掉、目录也删掉”
         # 且工具面有 rmdir 时,模型常在探查/空回里烧完全部轮次,最后一步没机会
@@ -13874,6 +13878,9 @@ class AgentLoopV2:
                     ),
                     exchange_rates=getattr(self, "_exchange_rates", {}),
                     current_folder=str(getattr(self, "_current_folder", "") or ""),
+                    initial_folder=str(
+                        getattr(self, "_initial_folder_name", "") or ""
+                    ),
                     fallback_insurance_booking_id=str(
                         getattr(self, "_last_insurance_booking_id", "") or ""
                     ),
