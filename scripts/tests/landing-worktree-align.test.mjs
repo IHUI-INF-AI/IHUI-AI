@@ -217,6 +217,51 @@ test('X5 形状锁:桶的消费不得回到「裸属性取值无守卫」形态(
   assert.match(raw, /const moved = pick\('moved'\)/, '四个桶必须同一条归一化通道')
 })
 
+test('X7 删除路径磁盘旧副本:逐字节等于父提交才清理(防回潮);被改过/他人暂存则保留点名', () => {
+  const { dir, g } = mkRepo()
+  try {
+    writeFileSync(join(dir, 'dead-a.txt'), 'dead a\n')
+    writeFileSync(join(dir, 'dead-b.txt'), 'dead b\n')
+    writeFileSync(join(dir, 'dead-c.txt'), 'dead c\n')
+    g(['add', '-A'])
+    g(['commit', '-qm', 'add dead files'])
+    const parent = g(['rev-parse', 'HEAD']).trim()
+    // 模拟对象空间删除终态:新提交树里三枚都没了,索引与磁盘仍停在父提交旧态
+    const { commit } = landBypass(dir, [
+      { path: 'dead-a.txt', deleted: true },
+      { path: 'dead-b.txt', deleted: true },
+      { path: 'dead-c.txt', deleted: true },
+    ])
+    assert.notEqual(commit, parent)
+    // dead-b:工作树有人改过(不同于父提交,不能代删)
+    writeFileSync(join(dir, 'dead-b.txt'), 'dead b edited\n')
+    // dead-c:索引里躺着他人暂存的第三个 blob(不能代删)
+    writeFileSync(join(dir, 'dead-c.txt'), 'dead c staged\n')
+    g(['add', 'dead-c.txt'])
+
+    const r = alignLandingPaths({
+      root: dir,
+      paths: ['dead-a.txt', 'dead-b.txt', 'dead-c.txt'],
+      parentRef: parent,
+    })
+    assert.deepEqual(r.failed, [], `不应失败:${JSON.stringify(r.failed)}`)
+    assert.deepEqual(r.undetermined, [], `不应未判定:${JSON.stringify(r.undetermined)}`)
+    assert.deepEqual(r.removedFromDisk, ['dead-a.txt'], '只有与父提交逐字节相同的纯残留才可删')
+    assert.equal(existsSync(join(dir, 'dead-a.txt')), false, '纯残留旧副本必须从磁盘清掉')
+    assert.equal(existsSync(join(dir, 'dead-b.txt')), true, '有人改过的副本不得代删')
+    assert.equal(existsSync(join(dir, 'dead-c.txt')), true, '索引里他人暂存第三份 blob 的副本不得代删')
+    const skippedPaths = r.skipped.map((s) => s.path)
+    assert.ok(skippedPaths.includes('dead-b.txt'), '被改过的副本必须点名让路')
+    assert.ok(skippedPaths.includes('dead-c.txt'), '他人暂存 blob 的副本必须点名让路')
+    assert.match(
+      r.skipped.find((s) => s.path === 'dead-b.txt')?.reason ?? '',
+      /父提交不一致/,
+    )
+  } finally {
+    rmScratch(dir)
+  }
+})
+
 test('X6 夹具落点:临时 git 仓只落批准 scratch 根(§15b/§15c)', () => {
   const dir = mkScratch('wt-align-sanity-')
   try {
