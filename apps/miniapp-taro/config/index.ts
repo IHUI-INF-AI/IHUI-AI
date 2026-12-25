@@ -81,6 +81,9 @@ export default defineConfig(async (merge) => {
       enable: true,
       config: {
         output: { ascii_only: false },
+        // 2026-12-25 主包余量治理:单遍压缩后主包仍超 2 MB 微信硬上限,多跑两遍把已内联的
+        // 辅助函数/临时变量继续折叠(实测主包 JS 减约 39 KB),语义不变。
+        compress: { passes: 3 },
       },
     },
     copy: {
