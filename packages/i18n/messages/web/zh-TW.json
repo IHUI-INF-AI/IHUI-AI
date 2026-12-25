@@ -12309,6 +12309,39 @@
       "previewText": "永和九年,歲在癸丑,暮春之初。The quick brown fox.",
       "system": "系統",
       "deleteAria": "刪除"
+    },
+    "departmentDialog": {
+      "editTitle": "編輯使用者部門",
+      "createTitle": "新增使用者部門",
+      "editDesc": "修改使用者部門",
+      "createDesc": "新增使用者部門",
+      "cancel": "取消",
+      "save": "儲存",
+      "deleteTitle": "確認刪除",
+      "deleteDesc": "確定要刪除該筆記錄嗎？此操作不可復原。",
+      "delete": "刪除"
+    },
+    "deptTree": {
+      "collapse": "摺疊",
+      "expand": "展開",
+      "title": "部門",
+      "searchPlaceholder": "搜尋部門",
+      "searchAria": "搜尋部門",
+      "allUsers": "全部使用者",
+      "loadFailed": "部門載入失敗",
+      "retry": "重試",
+      "noMatch": "無符合部門",
+      "empty": "暫無部門"
+    },
+    "themePage": {
+      "loadFailed": "載入失敗",
+      "deleteConfirm": "確定刪除主題\"{name}\"嗎?",
+      "title": "主題列表",
+      "subtitle": "管理站點主題與外觀設定",
+      "create": "建立主題",
+      "empty": "暫無主題,點擊右上角\"建立主題\"開始",
+      "editAria": "編輯主題",
+      "deleteAria": "刪除"
     }
   },
   "connectors": {

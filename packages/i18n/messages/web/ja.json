@@ -12339,6 +12339,39 @@
       "previewText": "いろはにほへと ちりぬるを The quick brown fox.",
       "system": "システム",
       "deleteAria": "削除"
+    },
+    "departmentDialog": {
+      "editTitle": "ユーザー部門を編集",
+      "createTitle": "ユーザー部門を追加",
+      "editDesc": "ユーザー部門を変更",
+      "createDesc": "新しいユーザー部門を追加",
+      "cancel": "キャンセル",
+      "save": "保存",
+      "deleteTitle": "削除の確認",
+      "deleteDesc": "このレコードを削除してよろしいですか?この操作は取り消せません。",
+      "delete": "削除"
+    },
+    "deptTree": {
+      "collapse": "折りたたむ",
+      "expand": "展開",
+      "title": "部門",
+      "searchPlaceholder": "部門を検索",
+      "searchAria": "部門を検索",
+      "allUsers": "すべてのユーザー",
+      "loadFailed": "部門の読み込みに失敗しました",
+      "retry": "再試行",
+      "noMatch": "一致する部門なし",
+      "empty": "部門はまだありません"
+    },
+    "themePage": {
+      "loadFailed": "読み込み失敗",
+      "deleteConfirm": "テーマ\"{name}\"を削除しますか?",
+      "title": "テーマ一覧",
+      "subtitle": "サイトのテーマと外観設定を管理",
+      "create": "テーマを作成",
+      "empty": "テーマはまだありません。右上の「テーマを作成」から始めてください",
+      "editAria": "テーマを編集",
+      "deleteAria": "削除"
     }
   },
   "connectors": {

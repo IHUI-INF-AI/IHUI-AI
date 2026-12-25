@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { confirmDialog } from '@/components/feedback'
 import Link from 'next/link'
@@ -15,6 +16,8 @@ import { fetchApi } from '@/lib/api'
 import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { AiAlert } from '@/components/ai/ai-assist'
+
+type TFn = (key: string, values?: Record<string, string | number>) => string
 
 interface Theme {
   id: string
@@ -32,6 +35,7 @@ interface Theme {
 }
 
 export default function ThemeListPage() {
+  const tr = useTranslations('admin.themePage') as unknown as TFn
   const [themes, setThemes] = React.useState<Theme[]>([])
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
@@ -41,7 +45,7 @@ export default function ThemeListPage() {
     setError(null)
     const r = await fetchApi<Theme[]>('/api/admin/themes')
     if (r.success && r.data) setThemes(r.data)
-    else if (!r.success) setError(r.error ?? '加载失败')
+    else if (!r.success) setError(r.error ?? tr('loadFailed'))
     setLoading(false)
   }, [])
 
@@ -58,7 +62,7 @@ export default function ThemeListPage() {
   }
 
   async function handleDelete(t: Theme) {
-    if (!(await confirmDialog({ title: `确定删除主题"${t.name}"吗?` }))) return
+    if (!(await confirmDialog({ title: tr('deleteConfirm', { name: t.name }) }))) return
     const r = await fetchApi(`/api/admin/themes/${t.id}`, { method: 'DELETE' })
     if (r.success) load()
   }
@@ -66,11 +70,11 @@ export default function ThemeListPage() {
   return (
     <AdminPageContainer>
       <div className="flex items-center justify-between">
-        <AdminPageHeading title="主题列表" subtitle="管理站点主题与外观配置" />
+        <AdminPageHeading title={tr('title')} subtitle={tr('subtitle')} />
         <Button size="sm" asChild>
           <Link href="/admin/theme/create">
             <Plus className="h-4 w-4" />
-            创建主题
+            {tr('create')}
           </Link>
         </Button>
       </div>
@@ -87,7 +91,7 @@ export default function ThemeListPage() {
       {!loading && !error && themes.length === 0 && (
         <Card>
           <CardContent className="py-8 text-center text-body text-muted-foreground">
-            暂无主题,点击右上角&quot;创建主题&quot;开始
+            {tr('empty')}
           </CardContent>
         </Card>
       )}
@@ -130,13 +134,13 @@ export default function ThemeListPage() {
                   style={{ backgroundColor: t.borderColor }}
                 />
                 <div className="ml-auto flex gap-1">
-                  <Button aria-label="编辑主题" variant="ghost" size="icon" asChild>
+                  <Button aria-label={tr('editAria')} variant="ghost" size="icon" asChild>
                     <Link href={`/admin/theme/edit/${t.id}`}>
                       <Edit className="h-4 w-4" />
                     </Link>
                   </Button>
                   <RowDeleteButton
-                    aria-label="删除"
+                    aria-label={tr('deleteAria')}
                     variant="ghost"
                     size="icon"
                     onClick={() => handleDelete(t)}

@@ -12309,6 +12309,39 @@
       "previewText": "The quick brown fox jumps over the lazy dog.",
       "system": "System",
       "deleteAria": "Delete"
+    },
+    "departmentDialog": {
+      "editTitle": "Edit User Department",
+      "createTitle": "Add User Department",
+      "editDesc": "Modify user department",
+      "createDesc": "Add a new user department",
+      "cancel": "Cancel",
+      "save": "Save",
+      "deleteTitle": "Confirm Delete",
+      "deleteDesc": "Delete this record? This action cannot be undone.",
+      "delete": "Delete"
+    },
+    "deptTree": {
+      "collapse": "Collapse",
+      "expand": "Expand",
+      "title": "Departments",
+      "searchPlaceholder": "Search departments",
+      "searchAria": "Search departments",
+      "allUsers": "All Users",
+      "loadFailed": "Failed to load departments",
+      "retry": "Retry",
+      "noMatch": "No matching departments",
+      "empty": "No departments yet"
+    },
+    "themePage": {
+      "loadFailed": "Failed to load",
+      "deleteConfirm": "Delete theme \"{name}\"?",
+      "title": "Theme List",
+      "subtitle": "Manage site themes and appearance",
+      "create": "Create Theme",
+      "empty": "No themes yet. Click \"Create Theme\" at the top right to start.",
+      "editAria": "Edit theme",
+      "deleteAria": "Delete"
     }
   },
   "connectors": {
