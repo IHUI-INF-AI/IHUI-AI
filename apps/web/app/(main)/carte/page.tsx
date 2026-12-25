@@ -11,7 +11,7 @@ import { Card, CardContent } from '@ihui/ui-react'
 import { PageShell } from '@/components/common'
 
 /** 与原版一致的 CDN 图片资源(社群宣传卡) */
-const AVATAR_IMAGE =
+const FOUNDER_IMAGE =
   'https://mp-aab956eb-2e97-4b81-823e-69195b354e49.cdn.bspapp.com/recruitment/xuancai@2x.png'
 const QR_IMAGE =
   'https://mp-aab956eb-2e97-4b81-823e-69195b354e49.cdn.bspapp.com/recruitment/ewm@2x.png'
@@ -27,8 +27,8 @@ export default function CartePage() {
           <div className="bg-gradient-to-b from-[#f4f4fb] to-[#9395e4] p-3 text-center">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={AVATAR_IMAGE}
-              alt=""
+              src={FOUNDER_IMAGE}
+              alt="AI智汇社私董会创始人李总"
               className="mx-auto mb-3 h-20 w-20 rounded-md object-cover"
             />
             <h2 className="text-base font-medium text-black">AI智汇社 | 私董会创始人 | 李总</h2>

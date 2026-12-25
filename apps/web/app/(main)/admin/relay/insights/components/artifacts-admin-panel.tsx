@@ -608,7 +608,7 @@ export function ArtifactsAdminPanel() {
 
       {renameTarget && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          className="fixed inset-0 z-modal flex items-center justify-center bg-black/40 p-4"
           role="dialog"
           aria-modal="true"
           aria-label={t('renameTitle')}
@@ -654,7 +654,7 @@ export function ArtifactsAdminPanel() {
               />
             </div>
             <div className="flex flex-wrap justify-end gap-2">
-              <Button size="sm" variant="outline" onClick={closeDialogs}>
+              <Button size="sm" variant="tertiary" onClick={closeDialogs}>
                 {t('cancel')}
               </Button>
               <Button size="sm" type="submit" disabled={!renameValue.trim() || busy}>
@@ -667,7 +667,7 @@ export function ArtifactsAdminPanel() {
 
       {folderTarget && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          className="fixed inset-0 z-modal flex items-center justify-center bg-black/40 p-4"
           role="dialog"
           aria-modal="true"
           aria-label={t('moveToFolder')}
@@ -721,7 +721,7 @@ export function ArtifactsAdminPanel() {
               </div>
             )}
             <div className="flex flex-wrap justify-end gap-2">
-              <Button size="sm" variant="outline" onClick={closeDialogs}>
+              <Button size="sm" variant="tertiary" onClick={closeDialogs}>
                 {t('cancel')}
               </Button>
               <Button size="sm" type="submit" disabled={busy}>
@@ -734,7 +734,7 @@ export function ArtifactsAdminPanel() {
 
       {storageTarget && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          className="fixed inset-0 z-modal flex items-center justify-center bg-black/40 p-4"
           role="dialog"
           aria-modal="true"
           aria-label={t('storage')}

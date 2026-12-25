@@ -145,9 +145,7 @@ export function RoutingGroupEditorDialog({
       return r.data
     },
     onSuccess: () => {
-      toast.success(
-        mode === 'edit' ? t('updated') : mode === 'copy' ? t('copied') : t('created'),
-      )
+      toast.success(mode === 'edit' ? t('updated') : mode === 'copy' ? t('copied') : t('created'))
       void qc.invalidateQueries({ queryKey: ROUTING_GROUPS_ADMIN_KEY })
       void qc.invalidateQueries({ queryKey: ROUTING_GROUPS_VIEW_KEY })
       onClose()
@@ -223,7 +221,7 @@ export function RoutingGroupEditorDialog({
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="tertiary" onClick={onClose}>
             {t('cancel')}
           </Button>
           <Button disabled={saveMut.isPending} onClick={() => saveMut.mutate()}>

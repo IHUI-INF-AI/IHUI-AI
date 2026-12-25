@@ -145,7 +145,7 @@ export function ArtifactsShareSiteDialog({ onClose }: DialogProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+      className="fixed inset-0 z-modal flex items-center justify-center bg-black/40 p-4"
       role="dialog"
       aria-modal="true"
       aria-label={tr('shareTitle')}
@@ -179,11 +179,10 @@ export function ArtifactsShareSiteDialog({ onClose }: DialogProps) {
         ) : (
           <>
             <p className="rounded-lg bg-muted/40 p-2.5 text-label text-muted-foreground">
-              {tr('currentSiteLabel')}<span className="text-foreground">{q.data?.site || tr('unset')}</span>
+              {tr('currentSiteLabel')}
+              <span className="text-foreground">{q.data?.site || tr('unset')}</span>
               {q.data?.envOverride && (
-                <span className="mt-1 block text-destructive">
-                  {tr('envOverride')}
-                </span>
+                <span className="mt-1 block text-destructive">{tr('envOverride')}</span>
               )}
             </p>
             <div className="space-y-1.5">
@@ -195,9 +194,7 @@ export function ArtifactsShareSiteDialog({ onClose }: DialogProps) {
                 autoFocus
                 onChange={(e) => setValue(e.target.value)}
               />
-              <p className="text-label text-muted-foreground">
-                {tr('baseHint')}
-              </p>
+              <p className="text-label text-muted-foreground">{tr('baseHint')}</p>
             </div>
             <div className="flex flex-wrap justify-end gap-2">
               <Button
@@ -210,7 +207,7 @@ export function ArtifactsShareSiteDialog({ onClose }: DialogProps) {
               >
                 {tr('clearSaved')}
               </Button>
-              <Button size="sm" variant="outline" type="button" onClick={onClose}>
+              <Button size="sm" variant="tertiary" type="button" onClick={onClose}>
                 {tr('cancel')}
               </Button>
               <Button
@@ -270,7 +267,7 @@ export function ArtifactsNewDialog({ onClose }: DialogProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+      className="fixed inset-0 z-modal flex items-center justify-center bg-black/40 p-4"
       role="dialog"
       aria-modal="true"
       aria-label={tr('newTitle')}
@@ -345,7 +342,7 @@ export function ArtifactsNewDialog({ onClose }: DialogProps) {
               />
             </div>
             <div className="flex flex-wrap justify-end gap-2">
-              <Button size="sm" variant="outline" type="button" onClick={onClose}>
+              <Button size="sm" variant="tertiary" type="button" onClick={onClose}>
                 {tr('cancel')}
               </Button>
               <Button
@@ -396,7 +393,7 @@ export function ArtifactsImportDialog({ onClose }: DialogProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+      className="fixed inset-0 z-modal flex items-center justify-center bg-black/40 p-4"
       role="dialog"
       aria-modal="true"
       aria-label={tr('importTitle')}
@@ -423,7 +420,9 @@ export function ArtifactsImportDialog({ onClose }: DialogProps) {
             onChange={(e) => setUrl(e.target.value)}
           />
           <p className="text-label text-muted-foreground">
-            {tr('inviteBefore')}<code className="rounded bg-muted px-1">#invite=</code>{tr('inviteAfter')}
+            {tr('inviteBefore')}
+            <code className="rounded bg-muted px-1">#invite=</code>
+            {tr('inviteAfter')}
           </p>
         </div>
         <div className="space-y-1.5">
@@ -436,7 +435,7 @@ export function ArtifactsImportDialog({ onClose }: DialogProps) {
           />
         </div>
         <div className="flex flex-wrap justify-end gap-2">
-          <Button size="sm" variant="outline" type="button" onClick={onClose}>
+          <Button size="sm" variant="tertiary" type="button" onClick={onClose}>
             {tr('cancel')}
           </Button>
           <Button
