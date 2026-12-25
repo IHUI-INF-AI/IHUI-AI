@@ -1890,6 +1890,118 @@ async def test_excel_edit_comments(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_excel_edit_images(office_dir: Path):
+    import zipfile
+
+    from PIL import Image
+
+    image_path = office_dir / "excel-pic.png"
+    Image.new("RGB", (200, 100), (31, 78, 121)).save(image_path)
+    text_file = office_dir / "excel-note.txt"
+    text_file.write_text("not image", encoding="utf-8")
+
+    path = office_dir / "images.xlsx"
+    created = await office._excel_write({"path": str(path), "rows": [["名称", "金额"], ["课程", 100]]})
+    assert created["ok"] is True, created
+
+    result = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "add_image", "sheet": "Sheet1", "image_path": str(image_path), "anchor": "F3", "width": 300},
+                {"op": "add_image", "sheet": "Sheet1", "image_path": str(image_path)},
+            ],
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["applied"] == 2
+    assert result["images_added"] == 2
+
+    from openpyxl import load_workbook
+
+    wb = load_workbook(path)
+    ws = wb["Sheet1"]
+    assert len(ws._images) == 2
+    first, second = ws._images
+    assert first.anchor._from.col == 5 and first.anchor._from.row == 2
+    assert second.anchor._from.col == 4 and second.anchor._from.row == 1
+    wb.close()
+    with zipfile.ZipFile(path) as archive:
+        drawing = archive.read("xl/drawings/drawing1.xml").decode("utf-8")
+        media = [name for name in archive.namelist() if name.startswith("xl/media/")]
+    assert len(media) == 2
+    assert 'cx="2857500" cy="1428750"' in drawing
+    assert 'cx="1905000" cy="952500"' in drawing
+
+    deleted = await office._excel_edit(
+        {"path": str(path), "operations": [{"op": "delete_image", "sheet": "Sheet1", "index": 0}]}
+    )
+    assert deleted["ok"] is True, deleted
+    assert deleted["applied"] == 1
+    assert deleted["images_added"] == 0
+    wb = load_workbook(path)
+    ws = wb["Sheet1"]
+    assert len(ws._images) == 1
+    assert ws._images[0].anchor._from.col == 4 and ws._images[0].anchor._from.row == 1
+    wb.close()
+
+    multi = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "add_sheet", "name": "图片页"},
+                {"op": "add_image", "sheet": "图片页", "image_path": str(image_path), "anchor": "B2", "height": 100},
+                {"op": "delete_image", "sheet": "图片页", "index": 0},
+            ],
+        }
+    )
+    assert multi["ok"] is True, multi
+    assert multi["images_added"] == 1
+    wb = load_workbook(path)
+    assert len(wb["图片页"]._images) == 0
+    assert len(wb["Sheet1"]._images) == 1
+    wb.close()
+
+    before = path.read_bytes()
+    failed = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "add_image", "sheet": "Sheet1", "image_path": str(image_path), "anchor": "H2", "width": 120},
+                {"op": "add_image", "sheet": "Sheet1", "image_path": str(image_path), "anchor": "BAD"},
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INVALID_INPUT"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        ({"op": "add_image", "sheet": "Sheet1"}, "INVALID_INPUT"),
+        ({"op": "add_image", "sheet": "Sheet1", "image_path": str(office_dir / "missing.png")}, "FILE_NOT_FOUND"),
+        ({"op": "add_image", "sheet": "Sheet1", "image_path": str(text_file)}, "BAD_FILE_TYPE"),
+        ({"op": "add_image", "sheet": "Sheet1", "image_path": str(image_path), "width": 10}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "add_image", "sheet": "Sheet1", "image_path": str(image_path), "width": 2001}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "add_image", "sheet": "Sheet1", "image_path": str(image_path), "height": 0}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "add_image", "sheet": "Sheet1", "image_path": str(image_path), "height": 2000}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "add_image", "sheet": "Sheet1", "image_path": str(image_path), "width": "abc"}, "INVALID_INPUT"),
+        ({"op": "add_image", "sheet": "Sheet1", "image_path": str(image_path), "width": 150.5}, "INVALID_INPUT"),
+        ({"op": "add_image", "sheet": "Sheet1", "image_path": str(image_path), "width": True}, "INVALID_INPUT"),
+        ({"op": "add_image", "sheet": "Sheet1", "image_path": str(image_path), "anchor": "BAD"}, "INVALID_INPUT"),
+        ({"op": "add_image", "sheet": "不存在", "image_path": str(image_path)}, "SHEET_NOT_FOUND"),
+        ({"op": "delete_image", "sheet": "Sheet1"}, "INVALID_INPUT"),
+        ({"op": "delete_image", "sheet": "Sheet1", "index": "x"}, "INVALID_INPUT"),
+        ({"op": "delete_image", "sheet": "Sheet1", "index": True}, "INVALID_INPUT"),
+        ({"op": "delete_image", "sheet": "Sheet1", "index": -1}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "delete_image", "sheet": "Sheet1", "index": 9}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "delete_image", "sheet": "不存在", "index": 0}, "SHEET_NOT_FOUND"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._excel_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+
+
+@pytest.mark.asyncio
 async def test_word_read_indexes_and_edit_paragraphs_tables(office_dir: Path):
     path = office_dir / "editable.docx"
     assert (
@@ -2073,6 +2185,196 @@ async def test_word_edit_paragraph_style_and_table_structure(office_dir: Path):
         {"path": str(merged), "operations": [{"op": "delete_table_column", "table": 0, "col": 0}]}
     )
     assert merged_denied["ok"] is False and merged_denied["errorCode"] == "INVALID_INPUT"
+
+
+@pytest.mark.asyncio
+async def test_word_edit_paragraph_format(office_dir: Path):
+    from docx import Document
+    from docx.shared import Pt
+
+    path = office_dir / "paragraph-format.docx"
+    created = await office._word_create(
+        {"path": str(path), "blocks": [{"type": "paragraph", "text": "第一段"}, {"type": "paragraph", "text": "第二段"}]}
+    )
+    assert created["ok"] is True, created
+
+    result = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_paragraph_style",
+                    "index": 0,
+                    "line_spacing": 1.5,
+                    "space_before": 12,
+                    "space_after": 6,
+                    "first_line_indent": 21,
+                    "left_indent": 6,
+                    "keep_with_next": True,
+                    "page_break_before": True,
+                },
+                {"op": "set_paragraph_style", "index": 1, "space_after": 0, "first_line_indent": 0},
+            ],
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["applied"] == 2
+
+    doc = Document(str(path))
+    fmt = doc.paragraphs[0].paragraph_format
+    assert fmt.line_spacing == pytest.approx(1.5)
+    assert fmt.space_before == Pt(12)
+    assert fmt.space_after == Pt(6)
+    assert fmt.first_line_indent == Pt(21)
+    assert fmt.left_indent == Pt(6)
+    assert fmt.keep_with_next is True
+    assert fmt.page_break_before is True
+    cleared = doc.paragraphs[1].paragraph_format
+    assert cleared.space_after == Pt(0)
+    assert cleared.first_line_indent == Pt(0)
+
+    before = path.read_bytes()
+    bad_cases = [
+        ({"op": "set_paragraph_style", "index": 0, "line_spacing": 0.2}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_paragraph_style", "index": 0, "line_spacing": 6}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_paragraph_style", "index": 0, "line_spacing": "abc"}, "INVALID_INPUT"),
+        ({"op": "set_paragraph_style", "index": 0, "line_spacing": True}, "INVALID_INPUT"),
+        ({"op": "set_paragraph_style", "index": 0, "space_before": -1}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_paragraph_style", "index": 0, "space_after": 201}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_paragraph_style", "index": 0, "first_line_indent": "x"}, "INVALID_INPUT"),
+        ({"op": "set_paragraph_style", "index": 0, "left_indent": True}, "INVALID_INPUT"),
+        ({"op": "set_paragraph_style", "index": 0, "keep_with_next": "yes"}, "INVALID_INPUT"),
+        ({"op": "set_paragraph_style", "index": 0, "page_break_before": 1}, "INVALID_INPUT"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._word_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
+async def test_word_edit_add_image(office_dir: Path):
+    from docx import Document
+    from docx.dml.color import RGBColor
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+    from docx.shared import Pt
+    from PIL import Image
+
+    image_path = office_dir / "word-pic.png"
+    Image.new("RGB", (320, 180), (31, 78, 121)).save(image_path)
+    big_path = office_dir / "word-big.png"
+    Image.new("RGB", (2000, 1000), (46, 125, 50)).save(big_path)
+    text_file = office_dir / "word-note.txt"
+    text_file.write_text("not image", encoding="utf-8")
+
+    path = office_dir / "word-images.docx"
+    created = await office._word_create(
+        {"path": str(path), "blocks": [{"type": "paragraph", "text": "第一段"}, {"type": "paragraph", "text": "第二段"}]}
+    )
+    assert created["ok"] is True, created
+
+    result = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "add_image",
+                    "image_path": str(image_path),
+                    "width": 6,
+                    "align": "center",
+                    "caption": "图 1 示意",
+                },
+                {"op": "add_image", "image_path": str(image_path), "height": 3, "align": "right"},
+                {"op": "add_image", "image_path": str(image_path), "index": 1, "width": 5, "align": "left"},
+            ],
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["applied"] == 3
+    assert result["images_added"] == 3
+    assert result["image_count"] == 3
+
+    doc = Document(str(path))
+    assert len(doc.inline_shapes) == 3
+    expected_sizes = [(5.0, 2.8125), (6.0, 3.375), (16 / 3, 3.0)]
+    for shape, (expected_w, expected_h) in zip(doc.inline_shapes, expected_sizes):
+        assert shape.width / 360000 == pytest.approx(expected_w, abs=0.02)
+        assert shape.height / 360000 == pytest.approx(expected_h, abs=0.02)
+    assert len(doc.paragraphs) == 6
+    assert "w:drawing" in doc.paragraphs[1]._p.xml
+    assert doc.paragraphs[1].alignment == WD_ALIGN_PARAGRAPH.LEFT
+    assert doc.paragraphs[2].text == "第二段"
+    assert "w:drawing" in doc.paragraphs[3]._p.xml
+    assert doc.paragraphs[3].alignment == WD_ALIGN_PARAGRAPH.CENTER
+    caption = doc.paragraphs[4]
+    assert caption.text == "图 1 示意"
+    assert caption.alignment == WD_ALIGN_PARAGRAPH.CENTER
+    if any(style.name == "Caption" for style in doc.styles):
+        assert caption.style.name == "Caption"
+    caption_run = caption.runs[0]
+    assert caption_run.font.italic is True
+    assert caption_run.font.size == Pt(9)
+    assert caption_run.font.color.rgb == RGBColor(0x66, 0x66, 0x66)
+    assert "w:drawing" in doc.paragraphs[5]._p.xml
+    assert doc.paragraphs[5].alignment == WD_ALIGN_PARAGRAPH.RIGHT
+
+    read = await office._word_read({"path": str(path)})
+    assert read["image_count"] == 3
+    assert [item["width_cm"] for item in read["images"]] == [
+        pytest.approx(5.0, abs=0.02),
+        pytest.approx(6.0, abs=0.02),
+        pytest.approx(16 / 3, abs=0.02),
+    ]
+
+    default_sized = await office._word_edit(
+        {"path": str(path), "operations": [{"op": "add_image", "image_path": str(big_path)}]}
+    )
+    assert default_sized["ok"] is True, default_sized
+    assert default_sized["images_added"] == 1
+    read = await office._word_read({"path": str(path)})
+    assert read["image_count"] == 4
+    last_image = read["images"][-1]
+    section = doc.sections[0]
+    usable_cm = (section.page_width - section.left_margin - section.right_margin) / 360000
+    assert last_image["width_cm"] <= usable_cm + 0.02
+    assert last_image["width_cm"] >= min(15.0, usable_cm - 0.02)
+    assert last_image["height_cm"] / last_image["width_cm"] == pytest.approx(0.5, abs=0.02)
+
+    before = path.read_bytes()
+    failed = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "add_image", "image_path": str(image_path), "width": 4},
+                {"op": "add_image", "image_path": str(image_path), "width": 0.1},
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INDEX_OUT_OF_RANGE"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        ({"op": "add_image"}, "INVALID_INPUT"),
+        ({"op": "add_image", "image_path": str(office_dir / "missing.png")}, "FILE_NOT_FOUND"),
+        ({"op": "add_image", "image_path": str(text_file)}, "BAD_FILE_TYPE"),
+        ({"op": "add_image", "image_path": str(image_path), "width": 0.2}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "add_image", "image_path": str(image_path), "width": 31}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "add_image", "image_path": str(image_path), "width": "abc"}, "INVALID_INPUT"),
+        ({"op": "add_image", "image_path": str(image_path), "width": True}, "INVALID_INPUT"),
+        ({"op": "add_image", "image_path": str(image_path), "height": 0.1}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "add_image", "image_path": str(image_path), "align": "justify"}, "INVALID_INPUT"),
+        ({"op": "add_image", "image_path": str(image_path), "caption": "图" * 201}, "INVALID_INPUT"),
+        ({"op": "add_image", "image_path": str(image_path), "index": -1}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "add_image", "image_path": str(image_path), "index": 99}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "add_image", "image_path": str(image_path), "index": "x"}, "INVALID_INPUT"),
+        ({"op": "add_image", "image_path": str(image_path), "index": True}, "INVALID_INPUT"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._word_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
 
 
 @pytest.mark.asyncio
@@ -2660,6 +2962,150 @@ async def test_ppt_edit_delete_shape_and_validation(office_dir: Path):
         ({"op": "delete_shape", "slide": 1}, "INVALID_INPUT"),
         ({"op": "delete_shape", "shape": 0}, "INVALID_INPUT"),
         ({"op": "delete_shape", "slide": 99, "shape": 0}, "INDEX_OUT_OF_RANGE"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._ppt_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+
+
+@pytest.mark.asyncio
+async def test_ppt_edit_shape_style(office_dir: Path):
+    from pptx import Presentation
+    from pptx.dml.color import RGBColor
+    from pptx.enum.dml import MSO_FILL
+    from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
+
+    path = office_dir / "shape-style.pptx"
+    created = await office._ppt_create(
+        {"path": str(path), "title": "样式演示", "slides": [{"title": "第一页", "bullets": ["要点一"]}]}
+    )
+    assert created["ok"] is True, created
+    read = await office._ppt_read({"path": str(path)})
+    base_count = len(read["slides"][0]["shapes"])
+    assert base_count >= 2
+
+    result = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "add_textbox", "slide": 0, "text": "重点结论\n第二行", "left": 1, "top": 4, "width": 6, "height": 1.5},
+                {
+                    "op": "set_shape_style",
+                    "slide": 0,
+                    "shape": base_count,
+                    "fill": "#1F4E79",
+                    "line_color": "#FFFFFF",
+                    "line_width": 1.5,
+                    "font_color": "#FFFFFF",
+                    "font_size": 24,
+                    "bold": True,
+                    "italic": True,
+                    "align": "center",
+                    "vertical_align": "middle",
+                },
+                {"op": "add_textbox", "slide": 0, "text": "清除样式示例", "left": 1, "top": 2, "width": 4, "height": 1},
+                {
+                    "op": "set_shape_style",
+                    "slide": 0,
+                    "shape": base_count + 1,
+                    "fill": "FDE9E7",
+                    "line_color": "C0392B",
+                    "line_width": 2,
+                },
+                {
+                    "op": "set_shape_style",
+                    "slide": 0,
+                    "shape": base_count + 1,
+                    "fill": "none",
+                    "line_color": "NONE",
+                },
+            ],
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["applied"] == 5
+
+    prs = Presentation(str(path))
+    styled = list(prs.slides[0].shapes)[base_count]
+    assert styled.fill.type == MSO_FILL.SOLID
+    assert styled.fill.fore_color.rgb == RGBColor(0x1F, 0x4E, 0x79)
+    assert styled.line.color.rgb == RGBColor(0xFF, 0xFF, 0xFF)
+    assert styled.line.width.pt == pytest.approx(1.5, abs=0.05)
+    assert styled.text_frame.vertical_anchor == MSO_ANCHOR.MIDDLE
+    paragraphs = styled.text_frame.paragraphs
+    assert len(paragraphs) == 2
+    for paragraph in paragraphs:
+        assert paragraph.alignment == PP_ALIGN.CENTER
+        run = paragraph.runs[0]
+        assert run.font.color.rgb == RGBColor(0xFF, 0xFF, 0xFF)
+        assert run.font.size.pt == pytest.approx(24, abs=0.1)
+        assert run.font.bold is True
+        assert run.font.italic is True
+
+    cleared = list(prs.slides[0].shapes)[base_count + 1]
+    assert cleared.fill.type == MSO_FILL.BACKGROUND
+    assert cleared.line.fill.type == MSO_FILL.BACKGROUND
+
+    before = path.read_bytes()
+    failed = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_shape_style",
+                    "slide": 0,
+                    "shape": base_count,
+                    "font_color": "000000",
+                },
+                {
+                    "op": "set_shape_style",
+                    "slide": 0,
+                    "shape": base_count,
+                    "font_color": "红色",
+                },
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INVALID_INPUT"
+    assert path.read_bytes() == before
+
+    non_text_target = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "add_table", "slide": 0, "headers": ["项目"], "rows": [["课程"]]},
+                {
+                    "op": "set_shape_style",
+                    "slide": 0,
+                    "shape": base_count + 2,
+                    "fill": "1F4E79",
+                },
+            ],
+        }
+    )
+    assert non_text_target["ok"] is False and non_text_target["errorCode"] == "INVALID_INPUT"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        ({"op": "set_shape_style", "slide": 0, "shape": base_count}, "INVALID_INPUT"),
+        ({"op": "set_shape_style", "slide": 0, "shape": base_count, "fill": "red"}, "INVALID_INPUT"),
+        ({"op": "set_shape_style", "slide": 0, "shape": base_count, "line_color": "#12345"}, "INVALID_INPUT"),
+        ({"op": "set_shape_style", "slide": 0, "shape": base_count, "line_width": 0}, "INVALID_INPUT"),
+        ({"op": "set_shape_style", "slide": 0, "shape": base_count, "line_width": 25}, "INVALID_INPUT"),
+        ({"op": "set_shape_style", "slide": 0, "shape": base_count, "line_width": "abc"}, "INVALID_INPUT"),
+        ({"op": "set_shape_style", "slide": 0, "shape": base_count, "line_width": True}, "INVALID_INPUT"),
+        ({"op": "set_shape_style", "slide": 0, "shape": base_count, "font_color": "GGGGGG"}, "INVALID_INPUT"),
+        ({"op": "set_shape_style", "slide": 0, "shape": base_count, "font_size": 7}, "INVALID_INPUT"),
+        ({"op": "set_shape_style", "slide": 0, "shape": base_count, "font_size": 97}, "INVALID_INPUT"),
+        ({"op": "set_shape_style", "slide": 0, "shape": base_count, "font_size": "abc"}, "INVALID_INPUT"),
+        ({"op": "set_shape_style", "slide": 0, "shape": base_count, "font_size": True}, "INVALID_INPUT"),
+        ({"op": "set_shape_style", "slide": 0, "shape": base_count, "bold": "yes"}, "INVALID_INPUT"),
+        ({"op": "set_shape_style", "slide": 0, "shape": base_count, "italic": 1}, "INVALID_INPUT"),
+        ({"op": "set_shape_style", "slide": 0, "shape": base_count, "align": "justify"}, "INVALID_INPUT"),
+        ({"op": "set_shape_style", "slide": 0, "shape": base_count, "vertical_align": "center"}, "INVALID_INPUT"),
+        ({"op": "set_shape_style", "slide": 0, "shape": 99, "fill": "1F4E79"}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_shape_style", "slide": 99, "shape": 0, "fill": "1F4E79"}, "INDEX_OUT_OF_RANGE"),
     ]
     for op, code in bad_cases:
         bad = await office._ppt_edit({"path": str(path), "operations": [op]})

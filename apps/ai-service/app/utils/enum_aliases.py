@@ -46,6 +46,7 @@ __all__ = [
     "restore_declared_endpoint_defaults",
     "normalize_untyped_map_parameters",
     "is_ungrounded_math_sum_call",
+    "fill_missing_react_context",
 ]
 
 # 计量单位枚举的同义词（与上面的操作枚举分开：仅在单位默认值判定里做「用户是否明说」识别，
@@ -778,6 +779,50 @@ def is_ungrounded_math_sum_call(
     if not _MATH_SOLVE_RE.search(text):
         return False
     return not bool(_MATH_SUM_REQUEST_RE.search(text))
+
+
+def fill_missing_react_context(
+    parameters: dict[str, Any] | None,
+    args: dict[str, Any] | None,
+    user_text: str | None,
+) -> dict[str, Any]:
+    """React 状态管理初始化调用漏填必需 ``context`` 时，补标准上下文对象。
+
+    真实病例：模型把 ``manageReactState`` 初始化参数写成文本伪调用，``store``
+    与 ``hooks`` 齐全、却漏了 schema 必需且类型为 ``any`` 的 ``context``；
+    该字段描述明确是 React context object，行业约定即 ``React.createContext()``。
+    只在以下条件全部满足时补值，其余一律原样返回：
+
+    - ``store`` 与 ``hooks`` 都是上下文中已提供的非空字段；
+    - ``context`` 在 required、当前缺失或为空、schema 类型为 any/string；
+    - ``context`` 描述同时含 React 与 context，且用户原话提到 React。
+    """
+    if not isinstance(args, dict) or not isinstance(parameters, dict):
+        return args if isinstance(args, dict) else {}
+    if args.get("context"):
+        return args
+    properties = parameters.get("properties")
+    required = parameters.get("required")
+    if not isinstance(properties, dict) or not isinstance(required, list):
+        return args
+    if "context" not in required or not {"store", "hooks"}.issubset(properties):
+        return args
+    if not args.get("store") or not args.get("hooks"):
+        return args
+    spec = properties.get("context")
+    if not isinstance(spec, dict):
+        return args
+    if str(spec.get("type") or "").lower() not in {"any", "string"}:
+        return args
+    description = str(spec.get("description") or "").lower()
+    if "react" not in description or "context" not in description:
+        return args
+    text = user_text if isinstance(user_text, str) else ""
+    if "react" not in text.lower():
+        return args
+    out = dict(args)
+    out["context"] = "React.createContext()"
+    return out
 
 
 def restore_measure_unit_defaults(
