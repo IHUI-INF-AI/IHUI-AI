@@ -105,8 +105,10 @@ describe('formatUnreadCount 徽章文案', () => {
     expect(formatUnreadCount(5)).toBe('5')
   })
 
-  it('超 99 封顶 99+', () => {
-    expect(formatUnreadCount(120)).toBe('99+')
+  it('1–999 原样，超过 999 封顶 999+', () => {
+    expect(formatUnreadCount(120)).toBe('120')
+    expect(formatUnreadCount(999)).toBe('999')
+    expect(formatUnreadCount(1000)).toBe('999+')
   })
 })
 

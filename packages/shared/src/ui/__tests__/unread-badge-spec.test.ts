@@ -108,4 +108,36 @@ describe('unread-badge-spec 未读数字角标唯一口径', () => {
     expect(sidebar).toContain('withRing')
     expect(sidebar).not.toContain('ring-2 ring-background')
   })
+
+  it('RN/扩展/侧栏导航的未读角标统一走唯一组件与 999+ 口径', () => {
+    const rnBadge = readFileSync(
+      resolve(__dirname, '../../../../ui-native/src/unread-badge.tsx'),
+      'utf8',
+    )
+    expect(rnBadge).toContain('UNREAD_BADGE_STYLE')
+    expect(rnBadge).toContain('formatUnreadBadgeText')
+    const rnScreens = [
+      '../../../../app/src/features/home/HomeScreen.tsx',
+      '../../../../app/src/features/message-center/MessageCenterScreen.tsx',
+      '../../../../app/src/features/messages/ConversationListBody.tsx',
+      '../../../../app/src/features/chat-room/ChatRoomScreen.tsx',
+    ]
+    for (const rel of rnScreens) {
+      const src = readFileSync(resolve(__dirname, rel), 'utf8')
+      expect(src).toContain('UnreadCountBadge')
+      expect(src).not.toContain("'99+'")
+    }
+    const webNav = readFileSync(
+      resolve(__dirname, '../../../../../apps/web/src/components/sidebar/ExpandableNavItem.tsx'),
+      'utf8',
+    )
+    expect(webNav).toContain('<UnreadCountBadge count={badgeCount}')
+    expect(webNav).not.toContain('99+')
+    const extBell = readFileSync(
+      resolve(__dirname, '../../../../../apps/extension/entrypoints/components/NotificationBell.tsx'),
+      'utf8',
+    )
+    expect(extBell).toContain('<UnreadCountBadge count={count}')
+    expect(extBell).not.toContain('99+')
+  })
 })
