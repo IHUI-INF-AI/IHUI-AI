@@ -1900,7 +1900,7 @@
         "colAgentName": "Agent名稱",
         "colDesc": "描述",
         "colExamineUser": "審核人",
-        "colStartPhone": "聯系電話",
+        "colStartPhone": "聯絡電話",
         "colStartTime": "開始時間",
         "colStatus": "狀態",
         "createLabel": "新增",
@@ -1931,7 +1931,10 @@
         "save": "保存",
         "searchAgentPlaceholder": "搜索Agent名稱",
         "total": "共 {total} 條",
-        "updateSuccess": "更新成功"
+        "updateSuccess": "更新成功",
+        "colStartName": "聯絡人",
+        "colFollow": "關注",
+        "colPrologue": "開場白"
       },
       "fieldAvatar": "頭像",
       "fieldCategory": "分類",
@@ -2187,7 +2190,10 @@
       "search": "查詢",
       "subtitle": "查詢平臺異常行為事件,支持 IP 與最低分數過濾",
       "title": "異常事件列表",
-      "total": "共 {total} 條異常事件"
+      "total": "共 {total} 條異常事件",
+      "recBlock": "阻斷",
+      "recMonitor": "監控",
+      "recAllow": "放行"
     },
     "asks": {
       "audit": "審核",
@@ -4866,7 +4872,10 @@
       "exportFeedback": "回饋",
       "exportFeedbackPath": "回饋圖片",
       "exportCreator": "建立人",
-      "exportCreatedAt": "建立時間"
+      "exportCreatedAt": "建立時間",
+      "altImage": "回饋圖片",
+      "altAttachment": "回饋附件",
+      "ariaDelete": "刪除回饋"
     },
     "help": {
       "colActions": "操作",
@@ -5265,36 +5274,11 @@
       "statsUnavailable": "會員統計暫不可用，數值以「—」佔位，請稍後重新整理"
     },
     "membersLevels": {
-      "cancel": "取消",
-      "colActions": "操作",
-      "create": "新增",
-      "delete": "刪除",
-      "deleteDesc": "確定要刪除該記錄嗎？此操作不可撤銷。",
-      "deleteTitle": "確認刪除",
-      "descCreateLevel": "添加新的VIP等級",
-      "descCreateUser": "添加新的用戶VIP",
-      "descEditLevel": "修改VIP等級",
-      "descEditUser": "修改用戶VIP進度",
-      "edit": "編輯",
-      "empty": "暫無數據",
-      "export": "導出",
-      "exportNameLevel": "VIP等級",
-      "exportNameUser": "用戶VIP",
-      "loading": "加載中…",
-      "next": "下一頁",
-      "prev": "上一頁",
-      "reset": "重置",
-      "save": "保存",
-      "search": "搜索",
-      "searchPlaceholder": "搜索{label}",
-      "tabLevel": "VIP等級",
-      "tabUser": "用戶VIP",
-      "title": "VIP管理",
-      "titleCreateLevel": "新增VIP等級",
-      "titleCreateUser": "新增用戶VIP",
-      "titleEditLevel": "編輯VIP等級",
-      "titleEditUser": "編輯用戶VIP",
-      "total": "共 {total} 條 · {page}/{totalPages}"
+      "updateSuccess": "更新成功",
+      "createSuccess": "建立成功",
+      "deleteSuccess": "刪除成功",
+      "requiredField": "{label}為必填項",
+      "exportFailed": "匯出失敗"
     },
     "menu": {
       "cancel": "取消",
@@ -5326,7 +5310,10 @@
       "subtitle": "管理後臺側邊欄菜單的增刪改查與層級關系",
       "title": "菜單管理",
       "topMenu": "頂級菜單",
-      "visible": "顯示"
+      "visible": "顯示",
+      "ariaEdit": "編輯選單",
+      "ariaAddChild": "新增子選單",
+      "ariaDelete": "刪除選單"
     },
     "menuPermission": {
       "approve": "通過",
@@ -5933,7 +5920,10 @@
       "unpublish": "下架",
       "unpublishSuccess": "已下架",
       "unpublished": "未發布",
-      "updateSuccess": "更新成功"
+      "updateSuccess": "更新成功",
+      "categoryTreeTitle": "商品分類樹",
+      "categoryTreeSubtitle": "依父子層級檢視產品、價格與上架狀態；新增修改刪除仍在產品管理。",
+      "categoryTreeLoadFailed": "分類樹載入失敗"
     },
     "roles": {
       "actions": "操作",
@@ -12665,6 +12655,11 @@
       "subtitle": "管理會員公司的分類類型",
       "back": "返回公司列表",
       "create": "新建類型"
+    },
+    "themeLayout": {
+      "title": "主題管理",
+      "current": "目前主題: {name}",
+      "unset": "未設定"
     }
   },
   "connectors": {
@@ -17865,7 +17860,9 @@
           "music": "音樂",
           "palette": "繪畫",
           "video": "影片"
-        }
+        },
+        "sitesLoadFailed": "AI 資訊站點載入失敗",
+        "retry": "重試"
       }
     },
     "title": "AI 世界",

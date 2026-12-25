@@ -107,11 +107,11 @@ export function MenuTable({
       align: 'right',
       render: (m) => (
         <div className="flex justify-end gap-1">
-          <Button aria-label="编辑菜单" size="sm" variant="ghost" onClick={() => onEdit(m)}>
+          <Button aria-label={t('ariaEdit')} size="sm" variant="ghost" onClick={() => onEdit(m)}>
             <Edit className="h-4 w-4" />
           </Button>
           <Button
-            aria-label="新增子菜单"
+            aria-label={t('ariaAddChild')}
             size="sm"
             variant="ghost"
             onClick={() => onAddChild(m.id)}
@@ -119,7 +119,7 @@ export function MenuTable({
             <Plus className="h-4 w-4" />
           </Button>
           <RowDeleteButton
-            aria-label="删除菜单"
+            aria-label={t('ariaDelete')}
             disabled={delPending}
             onClick={() => {
               void confirm({ title: t('confirmDelete'), variant: 'destructive' }).then((ok) => {

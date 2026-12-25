@@ -96,7 +96,7 @@ export default function AnomaliesPage() {
       title: t('colRecommendation'),
       render: (ev) => (
         <Badge className={recommendationClass(ev.recommendation)}>
-          {recommendationLabel(ev.recommendation)}
+          {recommendationLabel(ev.recommendation, t)}
         </Badge>
       ),
     },

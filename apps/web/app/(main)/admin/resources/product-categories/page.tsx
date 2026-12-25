@@ -112,8 +112,8 @@ export default function AdminProductCategoriesPage() {
     <AdminPageContainer>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <AdminPageHeading
-          title="商品分类树"
-          subtitle="按父子层级查看产品、价格与上架状态；增删改仍在产品管理。"
+          title={t('categoryTreeTitle')}
+          subtitle={t('categoryTreeSubtitle')}
         />
         <Button asChild variant="ghost" size="sm">
           <Link href="/admin/resources">
@@ -136,7 +136,7 @@ export default function AdminProductCategoriesPage() {
         ) : error ? (
           <ErrorState
             dense
-            message="分类树加载失败"
+            message={t('categoryTreeLoadFailed')}
             hint={toUserFriendlyMessage(error)}
             onRetry={() => void refetch()}
           />

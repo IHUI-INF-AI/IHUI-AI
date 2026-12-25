@@ -9,8 +9,6 @@ import type { ExamineForm, Examine } from './types'
 export const PAGE_SIZE = 10
 export const WS_URL = process.env.NEXT_PUBLIC_WS_CHAT_URL || '/ws/chat'
 
-const STATUS_MAP: Record<number, string> = { 0: '待提交', 1: '审核中', 2: '已通过' }
-
 export const STATUS_STYLE: Record<number, string> = {
   0: TONE.amber,
   1: TONE.amber,
@@ -38,18 +36,20 @@ export const EMPTY_FORM: ExamineForm = {
   status: true,
 }
 
-export const EXPORT_COLUMNS = [
-  { key: 'id', title: 'ID' },
-  { key: 'agentName', title: 'Agent名称' },
-  { key: 'status', title: '状态', formatter: (v: unknown) => STATUS_MAP[v as number] ?? '-' },
-  { key: 'startTime', title: '开始时间' },
-  { key: 'startPhone', title: '联系电话' },
-  { key: 'startName', title: '联系人' },
-  { key: 'examineUser', title: '审核人' },
-  { key: 'desc', title: '描述' },
-  { key: 'follow', title: '关注' },
-  { key: 'prologue', title: '开场白' },
-]
+export function buildExportColumns(t: (key: string) => string, statusText: (v: unknown) => string) {
+  return [
+    { key: 'id', title: 'ID' },
+    { key: 'agentName', title: t('colAgentName') },
+    { key: 'status', title: t('colStatus'), formatter: (v: unknown) => statusText(v) },
+    { key: 'startTime', title: t('colStartTime') },
+    { key: 'startPhone', title: t('colStartPhone') },
+    { key: 'startName', title: t('colStartName') },
+    { key: 'examineUser', title: t('colExamineUser') },
+    { key: 'desc', title: t('colDesc') },
+    { key: 'follow', title: t('colFollow') },
+    { key: 'prologue', title: t('colPrologue') },
+  ]
+}
 
 export { api }
 

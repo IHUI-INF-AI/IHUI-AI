@@ -115,10 +115,10 @@ export default function AdminAiWorldSitesPage() {
 
       {isError && (
         <ErrorState
-          message="AI 资讯站点加载失败"
+          message={t('sitesLoadFailed')}
           hint={toFriendlyOr(error, '')}
           onRetry={() => void refetch()}
-          retryLabel="重试"
+          retryLabel={t('retry')}
         />
       )}
 
