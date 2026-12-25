@@ -23,8 +23,8 @@ import {
   api,
   fetchRules,
   fetchRuleParams,
-  RULES_EXPORT_COLS,
-  PARAMS_EXPORT_COLS,
+  buildRulesExportCols,
+  buildParamsExportCols,
 } from './helpers'
 import type { AgentRule, RuleParam, RuleForm } from './types'
 import { ListPager, PageShell } from '@/components/common'
@@ -147,7 +147,7 @@ export default function AgentRulesPage() {
     const ok = await exportFromApi(
       `/api/agent-ext/rules/list?page=1&pageSize=${PAGE_SIZE * 10}`,
       'agent-rules',
-      [...RULES_EXPORT_COLS],
+      buildRulesExportCols((k) => t(k)),
     )
     if (!ok) toast.error(t('exportFailed'))
   }
@@ -155,7 +155,7 @@ export default function AgentRulesPage() {
     const ok = await exportFromApi(
       `/api/agent-ext/rule-params/list?page=1&pageSize=${PAGE_SIZE * 10}`,
       'agent-rule-params',
-      [...PARAMS_EXPORT_COLS],
+      buildParamsExportCols((k) => t(k)),
     )
     if (!ok) toast.error(t('exportFailed'))
   }

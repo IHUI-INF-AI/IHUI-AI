@@ -15,14 +15,16 @@ export const textareaCls =
 
 export const EMPTY: PostForm = { postCode: '', postName: '', postSort: 0, status: 0, remark: '' }
 
-export const EXPORT_COLUMNS: ExportColumn[] = [
-  { key: 'id', title: 'ID' },
-  { key: 'postCode', title: '岗位编码' },
-  { key: 'postName', title: '岗位名称' },
-  { key: 'postSort', title: '排序' },
-  { key: 'status', title: '状态', formatter: (v) => (Number(v) === 0 ? '正常' : '停用') },
-  { key: 'remark', title: '备注' },
-  { key: 'createdAt', title: '创建时间' },
-]
+export function buildPostExportColumns(t: (key: string) => string): ExportColumn[] {
+  return [
+    { key: 'id', title: 'ID' },
+    { key: 'postCode', title: t('colPostCode') },
+    { key: 'postName', title: t('colPostName') },
+    { key: 'postSort', title: t('colSort') },
+    { key: 'status', title: t('colStatus'), formatter: (v) => (Number(v) === 0 ? t('statusNormal') : t('statusDisabled')) },
+    { key: 'remark', title: t('colRemark') },
+    { key: 'createdAt', title: t('colCreatedAt') },
+  ]
+}
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

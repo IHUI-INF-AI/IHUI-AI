@@ -6,6 +6,7 @@
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { useMutation } from '@tanstack/react-query'
 import {
   Button,
@@ -21,6 +22,8 @@ import type { WechatAccountView } from '@ihui/types'
 import { wechatHubApi } from './wechat-hub-api'
 import { ErrorState } from '@/components/common/ErrorState'
 
+type TFn = (key: string, values?: Record<string, string | number>) => string
+
 export default function DeleteAccountDialog({
   account,
   onClose,
@@ -30,6 +33,7 @@ export default function DeleteAccountDialog({
   onClose: () => void
   onDeleted: () => void
 }) {
+  const t = useTranslations('admin.wechatDeleteAccount') as unknown as TFn
   const [error, setError] = React.useState<string | null>(null)
   const mutation = useMutation({
     mutationFn: (id: string) => wechatHubApi.deleteAccount(id),
@@ -37,29 +41,27 @@ export default function DeleteAccountDialog({
       onDeleted()
       onClose()
     },
-    onError: (e) => setError(toFriendlyOr(e, '删除失败')),
+    onError: (e) => setError(toFriendlyOr(e, t('deleteFailed'))),
   })
   return (
     <Dialog open={Boolean(account)} onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>删除微信账号</DialogTitle>
-          <DialogDescription>
-            将同时删除该账号的会话、消息、分析记录与动作审计，且不可恢复。
-          </DialogDescription>
+          <DialogTitle>{t('title')}</DialogTitle>
+          <DialogDescription>{t('desc')}</DialogDescription>
         </DialogHeader>
-        {error ? <ErrorState message="删除失败" hint={error} dense /> : null}
-        <p className="font-[weight:inherit] text-body">确认删除「{account?.label}」？</p>
+        {error ? <ErrorState message={t('deleteFailed')} hint={error} dense /> : null}
+        <p className="font-[weight:inherit] text-body">{t('confirm', { label: account?.label ?? '' })}</p>
         <DialogFooter>
           <Button variant="tertiary" onClick={onClose}>
-            取消
+            {t('cancel')}
           </Button>
           <Button
             variant="destructive"
             disabled={mutation.isPending}
             onClick={() => account && mutation.mutate(account.id)}
           >
-            删除
+            {t('delete')}
           </Button>
         </DialogFooter>
       </DialogContent>

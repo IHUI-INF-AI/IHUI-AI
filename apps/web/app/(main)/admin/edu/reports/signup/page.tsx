@@ -5,6 +5,7 @@
 'use client'
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { eduApi } from '@/lib/edu'
@@ -22,6 +23,8 @@ import {
   Users,
 } from '@ihui/ui-react'
 
+type TFn = (key: string, values?: Record<string, string | number>) => string
+
 interface SignupSummary {
   totalSignups: number
   completed: number
@@ -30,6 +33,7 @@ interface SignupSummary {
 }
 
 export default function EduReportsSignupPage() {
+  const t = useTranslations('admin.eduSignupReport') as unknown as TFn
   const { data, isLoading, error } = useQuery({
     queryKey: ['edu', 'reports', 'signup'],
     queryFn: () => eduApi<SignupSummary>('/api/admin/learn/reports/signup'),
@@ -39,25 +43,25 @@ export default function EduReportsSignupPage() {
   const noEndpoint = isNotFound(error)
   const cards = [
     {
-      label: '报名总数',
+      label: t('totalSignups'),
       value: data?.totalSignups ?? 0,
       icon: Users,
       color: 'bg-primary/10 text-primary',
     },
     {
-      label: '已完成',
+      label: t('completed'),
       value: data?.completed ?? 0,
       icon: CheckCircle,
       color: 'bg-emerald-500/10 text-emerald-600',
     },
     {
-      label: '在学人数',
+      label: t('active'),
       value: data?.active ?? 0,
       icon: DollarSign,
       color: 'bg-sky-500/10 text-sky-600',
     },
     {
-      label: '退款人数',
+      label: t('refunded'),
       value: data?.refunded ?? 0,
       icon: BarChart3,
       color: 'bg-rose-500/10 text-rose-600',
@@ -66,25 +70,25 @@ export default function EduReportsSignupPage() {
 
   return (
     <AdminPageContainer>
-      <AdminPageHeading title="报名统计" subtitle="汇总课程报名、完成、在学与退款人数" />
+      <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
 
       <div className="flex flex-wrap items-center gap-2">
         <Button asChild variant="ghost" size="sm">
           <Link href="/admin/edu">
             <ChevronLeft className="h-4 w-4" />
-            返回
+            {t('back')}
           </Link>
         </Button>
       </div>
 
       {isLoading ? (
         <div className="flex items-center justify-center rounded-lg py-10 text-muted-foreground">
-          加载中...
+          {t('loading')}
         </div>
       ) : noEndpoint ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-10 text-muted-foreground">
           <BarChart3 className="h-8 w-8 opacity-40" />
-          报表接口未配置
+          {t('noEndpoint')}
         </div>
       ) : error ? (
         <div className="rounded-lg bg-destructive/5 p-4 text-destructive">

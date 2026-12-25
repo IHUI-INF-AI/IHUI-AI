@@ -8,7 +8,7 @@ import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useLocale } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@ihui/ui-react'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -25,6 +25,8 @@ import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
 import { createDateFormatter } from '@/lib/date-format'
 
+type TFn = (key: string, values?: Record<string, string | number>) => string
+
 /**
  * 调用日志侧滑(2026-12-12 从 3000 行页面抽出)
  *
@@ -38,6 +40,7 @@ export function UsageDetailSheet({
   account: AccountRow | null
   onOpenChange: (open: boolean) => void
 }) {
+  const t = useTranslations('admin.usageDetailSheet') as unknown as TFn
   const locale = useLocale()
   const fmt = React.useMemo(() => createDateFormatter(locale, 'shortDateTime'), [locale])
 
@@ -91,24 +94,24 @@ export function UsageDetailSheet({
     <Sheet open={account !== null} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="w-full gap-4 sm:max-w-xl">
         <SheetHeader>
-          <SheetTitle>调用日志{account?.name ? `:${account.name}` : ''}</SheetTitle>
-          <SheetDescription>近 7 天调用用量与明细</SheetDescription>
+          <SheetTitle>{t('title')}{account?.name ? `:${account.name}` : ''}</SheetTitle>
+          <SheetDescription>{t('subtitle')}</SheetDescription>
         </SheetHeader>
         <div className="flex-1 space-y-3 overflow-auto pb-2">
           {usageQuery.isLoading ? (
             <Skeleton className="h-12 w-full" />
           ) : usageQuery.isError ? (
             <p className="text-body text-red-500">
-              加载失败:{toFriendlyOr(usageQuery.error, '未知错误')}
+              {t('loadFailed', { message: toFriendlyOr(usageQuery.error, t('unknownError')) })}
             </p>
           ) : (
             <>
               <div className="flex flex-wrap items-center gap-2 text-label">
                 <span className="rounded-md bg-muted px-2 py-1 tabular-nums text-muted-foreground">
-                  调用 {fmtNum(usageQuery.data?.summary?.calls24h)} 次
+                  {t('calls', { count: fmtNum(usageQuery.data?.summary?.calls24h) })}
                 </span>
                 <span className="rounded-md bg-muted px-2 py-1 tabular-nums text-muted-foreground">
-                  Tokens {fmtNum(usageQuery.data?.summary?.tokens24h)}
+                  {t('tokens', { count: fmtNum(usageQuery.data?.summary?.tokens24h) })}
                 </span>
                 <span
                   className={`whitespace-nowrap rounded-md px-2 py-1 tabular-nums ${
@@ -117,7 +120,7 @@ export function UsageDetailSheet({
                       : 'bg-muted text-muted-foreground'
                   }`}
                 >
-                  失败率 {failRate === null ? '-' : `${failRate.toFixed(1)}%`}
+                  {t('failRate', { rate: failRate === null ? '-' : `${failRate.toFixed(1)}%` })}
                 </span>
               </div>
               <DataTable
@@ -125,7 +128,7 @@ export function UsageDetailSheet({
                 columns={detailColumns}
                 data={detailRows}
                 rowKey={(_, i) => i}
-                emptyState="暂无调用明细"
+                emptyState={t('empty')}
               />
             </>
           )}

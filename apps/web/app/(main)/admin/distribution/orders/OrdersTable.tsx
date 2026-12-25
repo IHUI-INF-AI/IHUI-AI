@@ -5,10 +5,13 @@
 'use client'
 
 import { cn } from '@/lib/utils'
+import { useTranslations } from 'next-intl'
 import { DataTable, type Column } from '@/components/data'
-import { PAGE_SIZE, STATUS_CLS, STATUS_LABEL, fmtYuan } from './types'
+import { PAGE_SIZE, STATUS_CLS, STATUS_KEYS, fmtYuan } from './types'
 import type { Order } from './types'
 import { Tooltip } from '@/components/feedback'
+
+type TFn = (key: string, values?: Record<string, string | number>) => string
 
 interface Props {
   items: Order[]
@@ -20,15 +23,16 @@ interface Props {
 }
 
 export function OrdersTable({ items, isLoading, total, page, fmtDate, onPageChange }: Props) {
+  const t = useTranslations('admin.ordersTable') as unknown as TFn
   const columns: Column<Order>[] = [
     {
       key: 'orderNo',
-      title: '订单号',
+      title: t('orderNo'),
       render: (it) => <span className="font-medium">{it.orderNo ?? it.orderId ?? it.id}</span>,
     },
     {
       key: 'user',
-      title: '用户',
+      title: t('user'),
       render: (it) => {
         const name = it.userNickname ?? it.userId ?? '-'
         return (
@@ -40,7 +44,7 @@ export function OrdersTable({ items, isLoading, total, page, fmtDate, onPageChan
     },
     {
       key: 'product',
-      title: '商品',
+      title: t('product'),
       render: (it) => (
         <Tooltip content={it.productName ?? ''}>
           <span className="block max-w-[160px] truncate text-muted-foreground">
@@ -51,13 +55,13 @@ export function OrdersTable({ items, isLoading, total, page, fmtDate, onPageChan
     },
     {
       key: 'orderAmount',
-      title: '金额',
+      title: t('amount'),
       align: 'right',
       render: (it) => fmtYuan(it.orderAmount ?? it.amount ?? 0),
     },
     {
       key: 'commissionAmount',
-      title: '佣金',
+      title: t('commission'),
       align: 'right',
       render: (it) => (
         <span
@@ -74,7 +78,7 @@ export function OrdersTable({ items, isLoading, total, page, fmtDate, onPageChan
     },
     {
       key: 'status',
-      title: '状态',
+      title: t('status'),
       render: (it) => (
         <span
           className={cn(
@@ -82,13 +86,13 @@ export function OrdersTable({ items, isLoading, total, page, fmtDate, onPageChan
             STATUS_CLS[it.status] ?? 'bg-muted text-muted-foreground',
           )}
         >
-          {STATUS_LABEL[it.status] ?? it.status}
+          {STATUS_KEYS[it.status] ? t(STATUS_KEYS[it.status]) : it.status}
         </span>
       ),
     },
     {
       key: 'createdAt',
-      title: '时间',
+      title: t('time'),
       render: (it) => <span className="text-muted-foreground">{fmtDate(it.createdAt)}</span>,
     },
   ]
@@ -99,7 +103,7 @@ export function OrdersTable({ items, isLoading, total, page, fmtDate, onPageChan
       data={items}
       rowKey={(it) => it.id}
       loading={isLoading}
-      emptyState={<div className="py-3">暂无分销订单</div>}
+      emptyState={<div className="py-3">{t('empty')}</div>}
       pagination={{ page, pageSize: PAGE_SIZE, total }}
       onPageChange={onPageChange}
     />

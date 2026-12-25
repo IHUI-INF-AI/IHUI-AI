@@ -7,6 +7,7 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { makeCloseFormHandler, makeOpenFormHandler, openEditFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { useDebouncedSearch } from '@/hooks/use-debounce'
 import { confirmDialog } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -25,7 +26,10 @@ import {
   type ArticleStatus,
 } from './types'
 
+type TFn = (key: string, values?: Record<string, string | number>) => string
+
 export default function AdminArticlesPage() {
+  const t = useTranslations('admin.articlesPage') as unknown as TFn
   const qc = useQueryClient()
   const [search, setSearch] = React.useState('')
   const [status, setStatus] = React.useState<'all' | ArticleStatus>('all')
@@ -61,7 +65,7 @@ export default function AdminArticlesPage() {
           })
     },
     onSuccess: () => {
-      toast.success(editing ? '更新成功' : '创建成功')
+      toast.success(editing ? t('updateSuccess') : t('createSuccess'))
       qc.invalidateQueries({ queryKey: ['admin', 'articles'] })
       closeDialog()
     },
@@ -71,7 +75,7 @@ export default function AdminArticlesPage() {
   const deleteMut = useMutation({
     mutationFn: (id: string) => api(`/api/admin/articles/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
-      toast.success('删除成功')
+      toast.success(t('deleteSuccess'))
       qc.invalidateQueries({ queryKey: ['admin', 'articles'] })
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
@@ -111,20 +115,20 @@ export default function AdminArticlesPage() {
     e.preventDefault()
     setErr(null)
     if (!form.title.trim()) {
-      setErr('请输入文章标题')
+      setErr(t('titleRequired'))
       return
     }
     saveMut.mutate()
   }
   function handleDelete(a: Article) {
-    void confirmDialog({ title: '确认删除该文章?' }).then((ok) => {
+    void confirmDialog({ title: t('deleteConfirm') }).then((ok) => {
       if (ok) deleteMut.mutate(a.id)
     })
   }
 
   return (
     <AdminPageContainer>
-      <AdminPageHeading title="文章管理" subtitle="管理文章内容、发布状态与分类" />
+      <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
 
       <ArticleTable
         search={search}

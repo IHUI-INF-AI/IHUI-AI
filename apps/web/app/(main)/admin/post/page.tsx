@@ -22,7 +22,7 @@ import { PostFilter } from './PostFilter'
 import { PostTable } from './PostTable'
 import { PostDialog } from './PostDialog'
 import { apiOrThrow } from '@/lib/api'
-import { RESOURCE, PAGE_SIZE, EMPTY, EXPORT_COLUMNS } from './helpers'
+import { RESOURCE, PAGE_SIZE, EMPTY, buildPostExportColumns } from './helpers'
 import type { Post, ListResp, PostForm, PostSearch } from './types'
 import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 
@@ -128,7 +128,7 @@ export default function PostPage() {
     exportFromApi(
       `${RESOURCE}?pageSize=9999&${new URLSearchParams(applied as unknown as Record<string, string>)}`,
       'posts',
-      EXPORT_COLUMNS,
+      buildPostExportColumns((k) => t(k)),
     ).then((ok) => (ok ? toast.success(t('exportSuccess')) : toast.error(t('exportFail'))))
 
   return (

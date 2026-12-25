@@ -94,9 +94,9 @@ export default function EduStudentDetailPage() {
       a.click()
       document.body.removeChild(a)
       setTimeout(() => URL.revokeObjectURL(url), 1000)
-      toast.success('导出成功')
+      toast.success(t('exportSuccess'))
     } catch (e) {
-      toast.error(`导出失败: ${toUserFriendlyMessage(e)}`)
+      toast.error(t('exportFailed', { message: toUserFriendlyMessage(e) }))
     } finally {
       setExporting(null)
     }
@@ -136,7 +136,7 @@ export default function EduStudentDetailPage() {
           message={t('loadFailed')}
           hint={toFriendlyOr(error, '')}
           onRetry={() => void refetch()}
-          retryLabel="重试"
+          retryLabel={t('retry')}
         />
       </div>
     )
@@ -194,21 +194,21 @@ export default function EduStudentDetailPage() {
               ) : (
                 <Download className="mr-2 h-4 w-4" />
               )}
-              {exporting !== null ? '导出中...' : '导出报告'}
+              {exporting !== null ? t('exporting') : t('exportReport')}
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem {...{ onClick: () => handleExport('pdf') }}>
               <FileText className="mr-2 h-4 w-4" />
-              导出 PDF
+              {t('exportPdf')}
             </DropdownMenuItem>
             <DropdownMenuItem {...{ onClick: () => handleExport('excel') }}>
               <FileSpreadsheet className="mr-2 h-4 w-4" />
-              导出 Excel
+              {t('exportExcel')}
             </DropdownMenuItem>
             <DropdownMenuItem {...{ onClick: () => handleExport('json') }}>
               <FileJson className="mr-2 h-4 w-4" />
-              导出 JSON
+              {t('exportJson')}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

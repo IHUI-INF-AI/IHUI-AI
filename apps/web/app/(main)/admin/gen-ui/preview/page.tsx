@@ -17,14 +17,18 @@ import { usePageSpec } from '@/gen-ui/spec/use-page-spec'
 import { GenericCrudPage } from '@/gen-ui/renderer/GenericCrudPage'
 import { ChevronLeft } from 'lucide-react'
 import { PageShell } from '@/components/common'
+import { useTranslations } from 'next-intl'
 
-const SOURCE_LABEL: Record<string, string> = {
-  fallback: '代码 fallback',
-  config: '配置库（生产）',
-  draft: '配置库（草稿）',
+type TFn = (key: string, values?: Record<string, string | number>) => string
+
+const SOURCE_KEYS: Record<string, string> = {
+  fallback: 'sourceFallback',
+  config: 'sourceConfig',
+  draft: 'sourceDraft',
 }
 
 export default function GenUiPreviewPage() {
+  const t = useTranslations('admin.genUiPreview') as unknown as TFn
   const [specId, setSpecId] = React.useState('')
 
   React.useEffect(() => {
@@ -39,25 +43,30 @@ export default function GenUiPreviewPage() {
       <div className="font-[weight:inherit] flex flex-wrap items-center gap-x-4 gap-y-1 text-label text-muted-foreground">
         <Link className="underline" href="/admin/gen-ui">
           <ChevronLeft aria-hidden="true" className="inline size-3.5 align-[-2px]" />
-          <span>返回管理台</span>
+          <span>{t('back')}</span>
         </Link>
         <span>
-          spec：<code className="font-mono">{specId || '（未指定）'}</code>
+          {t('specLabel')}<code className="font-mono">{specId || t('unspecified')}</code>
         </span>
-        {specId && <span>来源：{SOURCE_LABEL[state.source] ?? state.source}</span>}
-        {state.loading && <span>读取中…</span>}
+        {specId && (
+          <span>
+            {t('sourcePrefix')}
+            {SOURCE_KEYS[state.source] ? t(SOURCE_KEYS[state.source]) : state.source}
+          </span>
+        )}
+        {state.loading && <span>{t('loadingShort')}</span>}
         {state.errors.length > 0 && (
-          <span className="text-destructive">读取/校验错误 {state.errors.length} 条</span>
+          <span className="text-destructive">{t('errors', { count: state.errors.length })}</span>
         )}
       </div>
 
       {!specId ? (
         <div className="font-[weight:inherit] rounded-lg bg-muted/20 px-4 py-12 text-center text-body text-muted-foreground">
-          缺少 <code className="font-mono">?spec=</code> 参数
+          {t('missingPrefix')} <code className="font-mono">?spec=</code> {t('missingSuffix')}
         </div>
       ) : state.loading ? (
         <div className="font-[weight:inherit] rounded-lg bg-muted/20 px-4 py-12 text-center text-body text-muted-foreground">
-          正在读取 spec…
+          {t('loadingSpec')}
         </div>
       ) : (
         <GenericCrudPage spec={state.spec} />
