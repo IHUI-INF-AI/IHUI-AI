@@ -6,6 +6,7 @@ import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 
 import { getBlogPost, listBlogPosts } from '@/lib/blog'
+import { SITE_ORIGIN } from '@ihui/shared/share'
 import { generateArticleSchema } from '@/lib/seo/schema-article'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
 import { BlogPostDetail } from './BlogPostDetail'
@@ -51,7 +52,7 @@ export default async function BlogPostPage({ params }: PageProps) {
   const articleJsonLd = generateArticleSchema({
     headline: post.title,
     description: post.description || post.title,
-    url: `https://www.aizhs.top/news/blog/${post.slug}`,
+    url: `${SITE_ORIGIN}/news/blog/${post.slug}`,
     datePublished: post.date,
     authorName: '智汇 AI 编辑部',
     keywords: post.tags.length > 0 ? post.tags : [post.category],

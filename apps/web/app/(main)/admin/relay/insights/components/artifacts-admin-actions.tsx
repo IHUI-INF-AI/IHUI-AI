@@ -153,7 +153,7 @@ export function ArtifactsShareSiteDialog({ onClose }: DialogProps) {
       data-testid="artifacts-share-site-dialog"
     >
       <form
-        className="w-full max-w-md space-y-3 rounded-xl bg-background p-4 shadow-xl"
+        className="w-full max-w-md space-y-3 rounded-xl bg-background p-4 shadow-elevation-lg"
         onSubmit={submit}
       >
         <DialogHeader
@@ -179,11 +179,10 @@ export function ArtifactsShareSiteDialog({ onClose }: DialogProps) {
         ) : (
           <>
             <p className="rounded-lg bg-muted/40 p-2.5 text-label text-muted-foreground">
-              {tr('currentSiteLabel')}<span className="text-foreground">{q.data?.site || tr('unset')}</span>
+              {tr('currentSiteLabel')}
+              <span className="text-foreground">{q.data?.site || tr('unset')}</span>
               {q.data?.envOverride && (
-                <span className="mt-1 block text-destructive">
-                  {tr('envOverride')}
-                </span>
+                <span className="mt-1 block text-destructive">{tr('envOverride')}</span>
               )}
             </p>
             <div className="space-y-1.5">
@@ -195,9 +194,7 @@ export function ArtifactsShareSiteDialog({ onClose }: DialogProps) {
                 autoFocus
                 onChange={(e) => setValue(e.target.value)}
               />
-              <p className="text-label text-muted-foreground">
-                {tr('baseHint')}
-              </p>
+              <p className="text-label text-muted-foreground">{tr('baseHint')}</p>
             </div>
             <div className="flex flex-wrap justify-end gap-2">
               <Button
@@ -278,7 +275,7 @@ export function ArtifactsNewDialog({ onClose }: DialogProps) {
       data-testid="artifacts-new-dialog"
     >
       <form
-        className="w-full max-w-lg space-y-3 rounded-xl bg-background p-4 shadow-xl"
+        className="w-full max-w-lg space-y-3 rounded-xl bg-background p-4 shadow-elevation-lg"
         onSubmit={submit}
       >
         <DialogHeader
@@ -404,7 +401,7 @@ export function ArtifactsImportDialog({ onClose }: DialogProps) {
       data-testid="artifacts-import-dialog"
     >
       <form
-        className="w-full max-w-md space-y-3 rounded-xl bg-background p-4 shadow-xl"
+        className="w-full max-w-md space-y-3 rounded-xl bg-background p-4 shadow-elevation-lg"
         onSubmit={submit}
       >
         <DialogHeader
@@ -423,7 +420,9 @@ export function ArtifactsImportDialog({ onClose }: DialogProps) {
             onChange={(e) => setUrl(e.target.value)}
           />
           <p className="text-label text-muted-foreground">
-            {tr('inviteBefore')}<code className="rounded bg-muted px-1">#invite=</code>{tr('inviteAfter')}
+            {tr('inviteBefore')}
+            <code className="rounded bg-muted px-1">#invite=</code>
+            {tr('inviteAfter')}
           </p>
         </div>
         <div className="space-y-1.5">

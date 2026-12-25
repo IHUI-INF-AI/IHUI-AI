@@ -17,7 +17,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { getTokens } from '@ihui/rn-app'
-import { STROKE_WIDTH, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { formatMoney, toFriendlyOr } from '@ihui/shared/utils'
 import { fmtYuan } from '../utils/format-yuan'
 import { Button, Input, cardSurfaceRaised } from '@ihui/ui-native'
@@ -203,7 +203,7 @@ function LegacyAdminActionDetail({
     }
   }, [id, onBack, onChanged])
 
-  const rowDivider = { borderTopWidth: STROKE_WIDTH.base, borderColor: tk.line.divider }
+  const rowDivider = {}
 
   const status = row ? String(row.status ?? '') : ''
   const opinion = row ? String(row.remark || row.follow || row.reason || '') : ''

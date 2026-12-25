@@ -328,7 +328,10 @@ export function DocxReviewDialog({ open, onClose, file, name }: DocxReviewDialog
                 {t('chooseRevised')}
               </Button>
               {revisedFile ? (
-                <span className="min-w-0 truncate text-muted-foreground" title={revisedFile.name}>
+                <span
+                  className="min-w-0 truncate text-muted-foreground"
+                  data-tooltip={revisedFile.name}
+                >
                   {t('revisedFileLabel', { name: revisedFile.name })}
                 </span>
               ) : null}
@@ -381,7 +384,7 @@ export function DocxReviewDialog({ open, onClose, file, name }: DocxReviewDialog
                   </p>
                 ) : (
                   <ul
-                    className="max-h-44 space-y-1.5 overflow-y-auto rounded-md border-t border-line-divider p-2"
+                    className="max-h-44 space-y-1.5 overflow-y-auto rounded-md p-2"
                     data-testid="docx-review-compare-list"
                   >
                     {compareResult.changes.map((change) => (

@@ -23,6 +23,7 @@ import {
   DialogHeader,
   DialogTitle,
   NativeSelect,
+  Button,
 } from '@ihui/ui-react'
 import {
   type NewsPipelineConfig,
@@ -358,7 +359,8 @@ export function NewsEnginePipelineDialog({
                     className="h-8 w-20 rounded-md bg-background px-2.5 outline-none focus:ring-2 focus:ring-line-focus"
                   />
                 </label>
-                <button
+                <Button
+                  variant="bare"
                   type="button"
                   onClick={handleSave}
                   disabled={busy !== ''}
@@ -366,8 +368,9 @@ export function NewsEnginePipelineDialog({
                 >
                   <Save className="h-3.5 w-3.5" aria-hidden />
                   {busy === 'save' ? t('saving') : t('saveConfig')}
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="bare"
                   type="button"
                   onClick={handleRun}
                   disabled={busy !== ''}
@@ -375,8 +378,9 @@ export function NewsEnginePipelineDialog({
                 >
                   <Sparkles className="h-3.5 w-3.5" aria-hidden />
                   {busy === 'run' ? t('running') : t('runOne')}
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="bare"
                   type="button"
                   onClick={handleBench}
                   disabled={busy !== ''}
@@ -384,7 +388,7 @@ export function NewsEnginePipelineDialog({
                 >
                   <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
                   {busy === 'bench' ? t('benchmarking') : t('selectBench')}
-                </button>
+                </Button>
               </div>
             </section>
 
@@ -533,14 +537,15 @@ export function NewsEnginePipelineDialog({
                         placeholder={t('notePlaceholder')}
                         className="h-7 min-w-0 flex-1 rounded-md bg-muted px-2 outline-none focus:ring-2 focus:ring-line-focus"
                       />
-                      <button
+                      <Button
+                        variant="bare"
                         type="button"
                         onClick={() => handleFeedback(article)}
                         disabled={busy !== ''}
                         className="h-7 rounded-md bg-foreground px-2.5 font-medium text-background disabled:opacity-60"
                       >
                         {t('saveFeedback')}
-                      </button>
+                      </Button>
                     </div>
                   </article>
                 ))}

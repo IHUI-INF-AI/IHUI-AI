@@ -13,6 +13,7 @@ import { ErrorState } from '@/components/common/ErrorState'
 import { cn } from '@/lib/utils'
 import { NewsHotCard } from './NewsHotCard'
 import { formatNewsCompactDateTime as formatTime } from './helpers'
+import { Button } from '@ihui/ui-react'
 
 interface Props {
   topics: readonly NewsHotTopic[]
@@ -109,7 +110,8 @@ export function NewsHotBoard({ topics, meta, isLoading, error, onRetry }: Props)
         {FILTERS.map((item) => {
           const active = filter === item.key
           return (
-            <button
+            <Button
+              variant="bare"
               key={item.key}
               type="button"
               aria-pressed={active}
@@ -136,7 +138,7 @@ export function NewsHotBoard({ topics, meta, isLoading, error, onRetry }: Props)
               >
                 {counts[item.key]}
               </span>
-            </button>
+            </Button>
           )
         })}
       </div>

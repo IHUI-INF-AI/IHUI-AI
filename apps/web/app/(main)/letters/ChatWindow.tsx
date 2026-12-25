@@ -129,14 +129,15 @@ export function ChatWindow({ memberId, memberName, onBack }: ChatWindowProps) {
       {/* 会话标题栏 */}
       <div className="flex items-center gap-2.5 bg-muted/40 px-4 py-3">
         {onBack ? (
-          <button
+          <Button
+            variant="bare"
             type="button"
             onClick={onBack}
             aria-label={tc('back')}
             className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground md:hidden"
           >
             <ArrowLeft className="h-4 w-4" />
-          </button>
+          </Button>
         ) : null}
         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-body font-medium text-muted-foreground">
           {(memberName || '?').slice(0, 1)}

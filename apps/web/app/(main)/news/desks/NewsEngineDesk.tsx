@@ -19,6 +19,7 @@ import { NewsEnginePipelineDialog } from './NewsEnginePipelineDialog'
 import { NewsEngineSources } from './NewsEngineSources'
 import { NewsSourceOpsDialog } from './NewsSourceOpsDialog'
 import { NewsEngineStats } from './NewsEngineStats'
+import { Button } from '@ihui/ui-react'
 
 /** 自有信源雷达：公开信源直连采集、透明评分、事件聚簇与独立来源热度。 */
 export function NewsEngineDesk() {
@@ -43,7 +44,8 @@ export function NewsEngineDesk() {
         onRefresh={refresh}
         isRefreshing={isLoading}
       >
-        <button
+        <Button
+          variant="bare"
           type="button"
           onClick={() => setPipelineOpen(true)}
           aria-label={t('newsEngine.pipelineAria')}
@@ -51,8 +53,9 @@ export function NewsEngineDesk() {
         >
           <Cpu className="h-3.5 w-3.5" aria-hidden />
           {t('newsEngine.pipeline')}
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="bare"
           type="button"
           onClick={() => setClusterOpen(true)}
           aria-label={t('newsEngine.clusterGovAria')}
@@ -60,8 +63,9 @@ export function NewsEngineDesk() {
         >
           <GitMerge className="h-3.5 w-3.5" aria-hidden />
           {t('newsEngine.clusterGov')}
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="bare"
           type="button"
           onClick={() => setIssueOpen(true)}
           aria-label={t('newsEngine.issueAria')}
@@ -69,8 +73,9 @@ export function NewsEngineDesk() {
         >
           <CalendarRange className="h-3.5 w-3.5" aria-hidden />
           {t('newsEngine.issue')}
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="bare"
           type="button"
           onClick={() => setOpsOpen(true)}
           aria-label={t('newsEngine.opsAria')}
@@ -78,7 +83,7 @@ export function NewsEngineDesk() {
         >
           <Database className="h-3.5 w-3.5" aria-hidden />
           {t('newsEngine.ops')}
-        </button>
+        </Button>
       </NewsDeskTop>
 
       {isLoading && !data ? (
@@ -91,15 +96,16 @@ export function NewsEngineDesk() {
           </div>
         </div>
       ) : error && !data ? (
-        <div className="flex flex-col items-center gap-3 rounded-2xl bg-card px-5 py-12 text-center shadow-sm">
+        <div className="flex flex-col items-center gap-3 rounded-2xl bg-card px-5 py-12 text-center shadow-elevation-sm">
           <p className="text-body-sm text-muted-foreground">{error}</p>
-          <button
+          <Button
+            variant="bare"
             type="button"
             onClick={refresh}
             className="rounded-md bg-foreground px-3 py-1.5 text-caption font-medium text-background"
           >
             {t('newsEngine.reload')}
-          </button>
+          </Button>
         </div>
       ) : data ? (
         <>

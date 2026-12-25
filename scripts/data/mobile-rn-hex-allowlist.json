@@ -198,6 +198,15 @@
       "expires": "2027-03-27",
       "reason": "轮播数字角标恒纯白:压在 black50 遮罩上,亮暗两档都必须白;取 surface.onBrand/brand.foreground 暗档会翻黑糊进遮罩",
       "evidence": "Carousel.tsx:167 白色角标文字 color"
+    },
+    {
+      "component": "qr-surface",
+      "value": "#ffffff",
+      "file": "packages/app/src/features/_shared/qr-surface.ts",
+      "owner": "rn-ui",
+      "expires": "2027-12-31",
+      "reason": "二维码恒白底单一真相源：暗色主题下二维码透明底会透出深色页面底并丢失扫码对比度，必须固定纯白且不随主题翻转",
+      "evidence": "qr-surface.ts:5 QR_SURFACE_COLOR"
     }
   ]
 }

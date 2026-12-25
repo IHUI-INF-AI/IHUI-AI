@@ -186,7 +186,7 @@ export function ForgeScreen() {
 
   const card = cardSurface(tk)
   // 分割线(最近运行/阶段行)宽度与颜色同源,不再落 RN 默认黑
-  const rowDivider = { borderTopWidth: STROKE_WIDTH.base, borderColor: tk.line.divider }
+  const rowDivider = {}
   const caption = { color: tk.text.tertiary, fontSize: rnType.caption.size }
   const body = { color: tk.text.primary, fontSize: rnType.bodySm.size }
 
@@ -256,18 +256,13 @@ export function ForgeScreen() {
             value={objective}
             onChangeText={setObjective}
             placeholder="这次要锻造什么目标？"
-           
+
             multiline
             textAlignVertical="top"
-           
-           style={styles.objectiveInput} />
-          <Input
-            value={title}
-            onChangeText={setTitle}
-            placeholder="运行标题（可选）"
-           
-           
+
+            style={styles.objectiveInput}
           />
+          <Input value={title} onChangeText={setTitle} placeholder="运行标题（可选）" />
           <View style={styles.chips}>
             {(
               [
@@ -368,7 +363,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing['2xs'],
   },
-objectiveInput: { minHeight: 72, textAlignVertical: 'top' },
+  objectiveInput: { minHeight: 72, textAlignVertical: 'top' },
   detailHead: {
     alignItems: 'center',
     flexDirection: 'row',

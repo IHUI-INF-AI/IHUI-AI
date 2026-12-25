@@ -192,16 +192,19 @@ function MasterProjectDialogBody({ onClose, guest }: { onClose: () => void; gues
       <div ref={panelRef} className={PANEL} onClick={(event) => event.stopPropagation()}>
         <div className="mb-2 flex items-center justify-between">
           <span className="text-sm font-medium text-master-ink">{t('projectTitle')}</span>
-          <button type="button" onClick={onClose} aria-label={t('projectCloseAria')} className={CLOSE}>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t('projectCloseAria')}
+            className={CLOSE}
+          >
             <X className="h-4 w-4" aria-hidden />
           </button>
         </div>
 
         {guest ? (
           <div className={SOFT_BLOCK}>
-            <p className="text-master-ink-muted">
-              {t('projectGuestHint')}
-            </p>
+            <p className="text-master-ink-muted">{t('projectGuestHint')}</p>
             <Button
               size="xs"
               type="button"
@@ -225,17 +228,20 @@ function MasterProjectDialogBody({ onClose, guest }: { onClose: () => void; gues
           </div>
         ) : items.length === 0 ? (
           <div className={SOFT_BLOCK}>
-            <p className="text-master-ink-muted">
-              {t('projectEmpty')}
-            </p>
+            <p className="text-master-ink-muted">{t('projectEmpty')}</p>
           </div>
         ) : (
           <>
-            <div role="group" aria-label={t('projectSwitchGroupAria')} className="flex flex-wrap gap-1.5">
+            <div
+              role="group"
+              aria-label={t('projectSwitchGroupAria')}
+              className="flex flex-wrap gap-1.5"
+            >
               {items.map((item) => {
                 const active = item.path === selectedPath
                 return (
-                  <button
+                  <Button
+                    variant="bare"
                     key={item.path}
                     type="button"
                     aria-pressed={active}
@@ -253,7 +259,7 @@ function MasterProjectDialogBody({ onClose, guest }: { onClose: () => void; gues
                     {item.git?.branch ? (
                       <span className="text-size-badge opacity-75">{item.git.branch}</span>
                     ) : null}
-                  </button>
+                  </Button>
                 )
               })}
             </div>
@@ -335,7 +341,10 @@ function MasterProjectDialogBody({ onClose, guest }: { onClose: () => void; gues
                     ) : null}
                     {brief.plan ? (
                       <span className="rounded-md bg-master-soft px-1.5 py-0.5">
-                        {t('projectPlanSummary', { open: brief.plan.openCount ?? 0, closed: brief.plan.closedCount ?? 0 })}
+                        {t('projectPlanSummary', {
+                          open: brief.plan.openCount ?? 0,
+                          closed: brief.plan.closedCount ?? 0,
+                        })}
                       </span>
                     ) : null}
                   </div>
@@ -369,7 +378,9 @@ function MasterProjectDialogBody({ onClose, guest }: { onClose: () => void; gues
 
                   {brief.sources && brief.sources.length > 0 ? (
                     <p className="mt-2 break-words text-size-caption text-master-ink-faint">
-                      {t('projectSources', { sources: brief.sources.map(sourceName).join(t('projectSourceSep')) })}
+                      {t('projectSources', {
+                        sources: brief.sources.map(sourceName).join(t('projectSourceSep')),
+                      })}
                     </p>
                   ) : null}
                 </div>

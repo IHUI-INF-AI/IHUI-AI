@@ -15,6 +15,7 @@ import {
   newsAgentPlaygroundPath,
   type NewsAgentPlaygroundEndpoint,
 } from '@ihui/shared/news'
+import { Button } from '@ihui/ui-react'
 
 interface RunResult {
   status: number
@@ -129,7 +130,8 @@ export function NewsAgentPlayground() {
         {NEWS_AGENT_PLAYGROUND_ENDPOINTS.map((item) => {
           const active = endpoint === item.id
           return (
-            <button
+            <Button
+              variant="bare"
               key={item.id}
               type="button"
               aria-pressed={active}
@@ -145,7 +147,7 @@ export function NewsAgentPlayground() {
               )}
             >
               {endpointLabel(item.labelKey)}
-            </button>
+            </Button>
           )
         })}
       </div>
@@ -167,7 +169,8 @@ export function NewsAgentPlayground() {
             GET {newsAgentPlaygroundPath(endpoint, query)}
           </code>
         )}
-        <button
+        <Button
+          variant="bare"
           type="button"
           onClick={() => void run()}
           disabled={loading}
@@ -175,7 +178,7 @@ export function NewsAgentPlayground() {
         >
           <Play className="h-3.5 w-3.5" aria-hidden />
           {loading ? t('playground.running') : t('playground.run')}
-        </button>
+        </Button>
       </div>
       <p className="text-badge leading-relaxed text-muted-foreground">{t('playground.note')}</p>
 
@@ -190,7 +193,7 @@ export function NewsAgentPlayground() {
 
       {runResult ? (
         <div className="overflow-hidden rounded-xl bg-muted/45">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-line-divider px-3 py-2 text-caption text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2 text-caption text-muted-foreground">
             <span className="font-semibold text-foreground">
               {t('playground.status', { status: runResult.status, ms: runResult.ms })}
             </span>
@@ -198,7 +201,8 @@ export function NewsAgentPlayground() {
               {t('playground.size', { kb: Math.max(1, Math.round(runResult.bytes / 102.4) / 10) })}
             </span>
             <code className="truncate font-mono text-badge">{runResult.url}</code>
-            <button
+            <Button
+              variant="bare"
               type="button"
               onClick={() => void copyResult()}
               className="ml-auto inline-flex items-center gap-1 rounded-md bg-card px-2 py-1 text-badge font-medium text-muted-foreground transition-colors hover:text-foreground"
@@ -209,7 +213,7 @@ export function NewsAgentPlayground() {
                 <Copy className="h-3 w-3" aria-hidden />
               )}
               {copied ? t('copied') : t('copy')}
-            </button>
+            </Button>
           </div>
           <pre
             data-testid="news-agent-playground-output"

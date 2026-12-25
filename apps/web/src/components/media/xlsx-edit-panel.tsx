@@ -41,6 +41,7 @@ import {
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Button, NativeSelect, Input } from '@ihui/ui-react'
+import { TYPE_STEPS } from '@ihui/design-tokens'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { toast } from '@/components/common'
 import { downloadBlob } from '@/lib/download'
@@ -327,7 +328,7 @@ const CLEAR_FORMAT_PATCH: XlsxStylePatch = {
   italic: false,
   underline: false,
   strike: false,
-  fontSize: 11,
+  fontSize: TYPE_STEPS.caption.size,
   fontFamily: null,
   color: null,
   fill: null,
@@ -3287,7 +3288,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
 
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-shell-panel">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line-divider px-4 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
         <div className="min-w-0 text-label text-muted-foreground">
           <span className="font-medium text-foreground">{t('titleEdit')}</span>
           <span className="mx-1.5">·</span>
@@ -3352,12 +3353,12 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
           {t('preparing')}
         </div>
       ) : loadError ? (
-        <div className="m-4 rounded-md bg-destructive/5 px-3 py-3 text-body text-destructive">
+        <div className="m-4 overflow-hidden rounded-md bg-destructive/5 px-3 py-3 text-body text-destructive">
           {loadError}
         </div>
       ) : (
         <>
-          <div className="flex flex-wrap items-center gap-1 border-b border-line-divider bg-muted/30 px-3 py-1.5">
+          <div className="flex flex-wrap items-center gap-1 bg-muted/30 px-3 py-1.5">
             {workbookState.sheets.map((sheet, sheetIndex) => (
               <div key={sheet.id} className="inline-flex items-center">
                 {renamingId === sheet.id ? (
@@ -3380,7 +3381,8 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                     className="h-6 w-24 rounded-md border border-line-selected bg-background px-1.5 text-size-badge text-foreground outline-none"
                   />
                 ) : (
-                  <button
+                  <Button
+                    variant="bare"
                     type="button"
                     data-testid="xlsx-edit-sheet-tab"
                     aria-label={
@@ -3405,10 +3407,11 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                       />
                     ) : null}
                     {sheet.name}
-                  </button>
+                  </Button>
                 )}
                 {sheetsSupported ? (
-                  <button
+                  <Button
+                    variant="bare"
                     type="button"
                     data-testid="xlsx-edit-sheet-hide"
                     aria-label={
@@ -3428,10 +3431,11 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                     className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
                   >
                     {sheet.hidden ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
-                  </button>
+                  </Button>
                 ) : null}
                 {sheetsSupported ? (
-                  <button
+                  <Button
+                    variant="bare"
                     type="button"
                     data-testid="xlsx-edit-sheet-move-left"
                     aria-label={t('moveSheetLeftAria', { name: sheet.name })}
@@ -3443,10 +3447,11 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                     className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-30"
                   >
                     <ChevronLeft className="h-3 w-3" />
-                  </button>
+                  </Button>
                 ) : null}
                 {sheetsSupported ? (
-                  <button
+                  <Button
+                    variant="bare"
                     type="button"
                     data-testid="xlsx-edit-sheet-move-right"
                     aria-label={t('moveSheetRightAria', { name: sheet.name })}
@@ -3458,10 +3463,11 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                     className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-30"
                   >
                     <ChevronRight className="h-3 w-3" />
-                  </button>
+                  </Button>
                 ) : null}
                 {sheetsSupported ? (
-                  <button
+                  <Button
+                    variant="bare"
                     type="button"
                     data-testid="xlsx-edit-sheet-duplicate"
                     aria-label={t('duplicateSheetAria', { name: sheet.name })}
@@ -3472,10 +3478,11 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                     className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
                   >
                     <Copy className="h-3 w-3" />
-                  </button>
+                  </Button>
                 ) : null}
                 {sheetsSupported && workbookState.sheets.length > 1 ? (
-                  <button
+                  <Button
+                    variant="bare"
                     type="button"
                     aria-label={t('deleteSheetAria', { name: sheet.name })}
                     onClick={(event) => {
@@ -3485,12 +3492,13 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                     className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-destructive"
                   >
                     <X className="h-3 w-3" />
-                  </button>
+                  </Button>
                 ) : null}
               </div>
             ))}
             {sheetsSupported ? (
-              <button
+              <Button
+                variant="bare"
                 type="button"
                 aria-label={t('addSheetAria')}
                 onClick={addSheet}
@@ -3498,7 +3506,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
               >
                 <Plus className="h-3 w-3" />
                 {t('sheetLabel')}
-              </button>
+              </Button>
             ) : null}
             {sheetsSupported ? (
               <NativeSelect
@@ -3529,7 +3537,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
             ) : null}
           </div>
 
-          <div className="flex flex-wrap items-center gap-1 border-b border-line-divider bg-background px-3 py-1.5">
+          <div className="flex flex-wrap items-center gap-1 bg-background px-3 py-1.5">
             <ToolButton
               title={t('undoTitle')}
               aria-label={t('undo')}
@@ -3548,7 +3556,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
             >
               <Redo2 className="h-3.5 w-3.5" />
             </ToolButton>
-            <span className="mx-0.5 h-5 w-px bg-line-divider" />
+            <span className="mx-0.5 h-5" />
             <ToolButton
               title={t('findTitle')}
               aria-label={t('find')}
@@ -3592,7 +3600,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
             >
               {t('sortDesc')}
             </ToolButton>
-            <span className="mx-0.5 h-5 w-px bg-line-divider" />
+            <span className="mx-0.5 h-5" />
             <ToolButton
               title={t('bold')}
               aria-label={t('bold')}
@@ -3886,7 +3894,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
             >
               {t('fillRight')}
             </ToolButton>
-            <span className="mx-0.5 h-5 w-px bg-line-divider" />
+            <span className="mx-0.5 h-5" />
             <ToolButton
               title={t('mergeTitle')}
               onClick={mergeSelection}
@@ -3904,7 +3912,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
             >
               {t('unmerge')}
             </ToolButton>
-            <span className="mx-0.5 h-5 w-px bg-line-divider" />
+            <span className="mx-0.5 h-5" />
             <ToolButton title={t('addRowTitle')} onClick={addRow} disabled={!activeSheet}>
               <Plus className="h-3.5 w-3.5" />
               {t('addRow')}
@@ -3958,7 +3966,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
             ) : null}
           </div>
 
-          <div className="flex items-center gap-2 border-b border-line-divider bg-background px-3 py-1.5 text-label">
+          <div className="flex items-center gap-2 bg-background px-3 py-1.5 text-label">
             <span className="min-w-16 max-w-40 shrink-0 truncate rounded bg-muted px-1 py-0.5 text-center tabular-nums">
               {selectedRangeRef || '—'}
             </span>
@@ -3985,7 +3993,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
               }}
               className="h-7 min-w-0 flex-1 rounded-md border border-line-container bg-background px-2 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected disabled:opacity-60"
             />
-            <span className="mx-0.5 h-5 w-px shrink-0 bg-line-divider" />
+            <span className="mx-0.5 h-5 shrink-0" />
             <label
               className={cn(
                 'inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-line-container px-1.5 text-size-badge text-muted-foreground',
@@ -4118,7 +4126,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                 })}
               </span>
             ) : null}
-            <span className="mx-0.5 h-5 w-px bg-line-divider" />
+            <span className="mx-0.5 h-5" />
             <ToolButton
               title={activeRowHidden ? t('unhideRowTitle') : t('hideRowTitle')}
               onClick={() => toggleHiddenSelection('row')}
@@ -4194,7 +4202,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
 
           {featurePanel === 'cond' ? (
             <div
-              className="flex flex-wrap items-center gap-1.5 border-b border-line-divider bg-muted/20 px-3 py-1.5 text-label"
+              className="flex flex-wrap items-center gap-1.5 bg-muted/20 px-3 py-1.5 text-label"
               data-testid="xlsx-edit-cond-panel"
             >
               <NativeSelect
@@ -4271,7 +4279,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
 
           {featurePanel === 'validate' ? (
             <div
-              className="flex flex-wrap items-center gap-1.5 border-b border-line-divider bg-muted/20 px-3 py-1.5 text-label"
+              className="flex flex-wrap items-center gap-1.5 bg-muted/20 px-3 py-1.5 text-label"
               data-testid="xlsx-edit-validation-panel"
             >
               <NativeSelect
@@ -4352,10 +4360,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
           ) : null}
 
           {featurePanel === 'chart' ? (
-            <div
-              className="border-b border-line-divider bg-muted/20 px-3 py-2 text-label"
-              data-testid="xlsx-edit-chart-panel"
-            >
+            <div className="bg-muted/20 px-3 py-2 text-label" data-testid="xlsx-edit-chart-panel">
               <div className="flex flex-wrap items-center gap-1.5">
                 <BarChart3 className="h-3.5 w-3.5 text-muted-foreground" />
                 <NativeSelect
@@ -4494,10 +4499,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
           ) : null}
 
           {featurePanel === 'pivot' ? (
-            <div
-              className="border-b border-line-divider bg-muted/20 px-3 py-2 text-label"
-              data-testid="xlsx-edit-pivot-panel"
-            >
+            <div className="bg-muted/20 px-3 py-2 text-label" data-testid="xlsx-edit-pivot-panel">
               <div className="flex flex-wrap items-center gap-1.5">
                 <Table2 className="h-3.5 w-3.5 text-muted-foreground" />
                 <Input
@@ -4605,9 +4607,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                               {label}
                             </th>
                           ))}
-                          <th className="border-b border-line-divider px-2 py-1 text-right font-medium">
-                            {t('pivotTotal')}
-                          </th>
+                          <th className="px-2 py-1 text-right font-medium">{t('pivotTotal')}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -4624,19 +4624,17 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                                 {formatPivotPreviewValue(value)}
                               </td>
                             ))}
-                            <td className="border-b border-line-divider px-2 py-1 text-right font-medium tabular-nums text-foreground">
+                            <td className="px-2 py-1 text-right font-medium tabular-nums text-foreground">
                               {formatPivotPreviewValue(pivotResult.rowTotals[r] ?? null)}
                             </td>
                           </tr>
                         ))}
                         <tr className="bg-muted/30 font-medium text-foreground">
-                          <th className="border-r border-line-divider px-2 py-1 text-left">
-                            {t('pivotTotal')}
-                          </th>
+                          <th className="px-2 py-1 text-left">{t('pivotTotal')}</th>
                           {pivotResult.columnTotals.map((value, c) => (
                             <td
                               key={`pivot-col-total-${c}`}
-                              className="border-r border-line-divider px-2 py-1 text-right tabular-nums"
+                              className="px-2 py-1 text-right tabular-nums"
                             >
                               {formatPivotPreviewValue(value)}
                             </td>
@@ -4662,7 +4660,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
 
           {linkOpen ? (
             <div
-              className="flex flex-wrap items-center gap-1.5 border-b border-line-divider bg-muted/20 px-3 py-1.5 text-label"
+              className="flex flex-wrap items-center gap-1.5 bg-muted/20 px-3 py-1.5 text-label"
               data-testid="xlsx-edit-link-panel"
             >
               <Link2 className="h-3.5 w-3.5 text-muted-foreground" />
@@ -4715,19 +4713,20 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
               {linkError ? (
                 <span className="text-size-badge text-destructive">{t('linkInvalid')}</span>
               ) : null}
-              <button
+              <Button
+                variant="bare"
                 type="button"
                 aria-label={t('closeFind')}
                 onClick={() => setLinkOpen(false)}
                 className="ml-auto rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
               >
                 <X className="h-3.5 w-3.5" />
-              </button>
+              </Button>
             </div>
           ) : null}
 
           {findOpen ? (
-            <div className="flex flex-wrap items-center gap-1.5 border-b border-line-divider bg-muted/20 px-3 py-1.5 text-label">
+            <div className="flex flex-wrap items-center gap-1.5 bg-muted/20 px-3 py-1.5 text-label">
               <SearchInput
                 value={findText}
                 onChange={(event) => setFindText(event.target.value)}
@@ -4753,14 +4752,15 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
               <ToolButton title={t('replaceAllTitle')} onClick={replaceAll}>
                 {t('replaceAll')}
               </ToolButton>
-              <button
+              <Button
+                variant="bare"
                 type="button"
                 aria-label={t('closeFind')}
                 onClick={() => setFindOpen(false)}
                 className="ml-auto rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
               >
                 <X className="h-3.5 w-3.5" />
-              </button>
+              </Button>
             </div>
           ) : null}
 
@@ -4789,7 +4789,8 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                         <div className="flex items-center justify-between gap-1">
                           <span>{xlsxColumnRef((activeSheet?.startCol ?? 0) + col)}</span>
                           {autoFilterActive ? (
-                            <button
+                            <Button
+                              variant="bare"
                               type="button"
                               aria-label={t('filterColAria', { index: col + 1 })}
                               data-tooltip={t('filterColTitle')}
@@ -4805,7 +4806,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                               )}
                             >
                               <Filter className="h-3 w-3" />
-                            </button>
+                            </Button>
                           ) : null}
                         </div>
                         {autoFilterActive && filterPopoverCol === col ? (
@@ -4837,21 +4838,23 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                                 </label>
                               ))}
                             </div>
-                            <div className="mt-1.5 flex items-center justify-between gap-1 border-t border-line-divider pt-1.5">
-                              <button
+                            <div className="mt-1.5 flex items-center justify-between gap-1 pt-1.5">
+                              <Button
+                                variant="bare"
                                 type="button"
                                 onClick={() => clearColumnFilter(col)}
                                 className="rounded-md px-1.5 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground"
                               >
                                 {t('clearCol')}
-                              </button>
-                              <button
+                              </Button>
+                              <Button
+                                variant="bare"
                                 type="button"
                                 onClick={() => applyColumnFilter(col)}
                                 className="rounded-md bg-cta px-2 py-0.5 text-size-badge text-cta-foreground hover:opacity-90"
                               >
                                 {t('confirm')}
-                              </button>
+                              </Button>
                             </div>
                           </div>
                         ) : null}
@@ -5074,7 +5077,8 @@ function ToolButton({
   children,
 }: ToolButtonProps) {
   return (
-    <button
+    <Button
+      variant="bare"
       type="button"
       aria-label={ariaLabel ?? title}
       data-testid={testId}
@@ -5090,7 +5094,7 @@ function ToolButton({
       )}
     >
       {children}
-    </button>
+    </Button>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

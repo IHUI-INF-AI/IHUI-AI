@@ -452,7 +452,7 @@ export default function GenUiConsolePage() {
       {importOpen && <TableImportPanel open={importOpen} onDraftCreated={handleDraftCreated} />}
 
       <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
-        <div className="rounded-lg border border-line-container">
+        <div className="overflow-hidden rounded-lg border border-line-container">
           <div className="font-[weight:inherit] bg-muted/40 px-3 py-2 text-label text-muted-foreground">
             已入库页面（{ids.length}）
           </div>

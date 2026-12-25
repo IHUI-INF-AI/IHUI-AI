@@ -2,346 +2,448 @@
   © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
   Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 -->
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>IHUI 桌面操控设置</title>
-  <style>
-    :root {
-      --bg: #0b0e14;
-      --panel: rgba(21, 26, 36, 0.92);
-      --panel-soft: rgba(255, 255, 255, 0.04);
-      --line: rgba(255, 255, 255, 0.09);
-      --text: #f2f6fc;
-      --muted: #8b96a8;
-      --accent: #6da8ff;
-      --accent-soft: rgba(109, 168, 255, 0.16);
-      --ok: #3ee0a1;
-      --err: #ff8e8e;
-    }
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    html, body {
-      min-height: 100%;
-      background: var(--bg);
-      color: var(--text);
-      font-family: "Segoe UI Variable Display", "Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif;
-      -webkit-font-smoothing: antialiased;
-    }
-    body {
-      background:
-        radial-gradient(520px 220px at 50% -80px, rgba(109, 168, 255, 0.14), transparent 70%),
-        var(--bg);
-      padding: 12px 16px 8px;
-      overflow-y: auto;
-    }
-    .shell {
-      width: 100%;
-      max-width: 528px;
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    header {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 0 2px 2px;
-    }
-    h1 { font-size: 19px; font-weight: 680; letter-spacing: -0.01em; }
-    .sub { margin-top: 4px; font-size: 11.5px; line-height: 1.5; color: var(--muted); }
-    .local-tag {
-      flex: 0 0 auto;
-      padding: 4px 9px;
-      border-radius: 999px;
-      border: 1px solid var(--line);
-      background: var(--panel-soft);
-      color: var(--muted);
-      font-size: 10.5px;
-      white-space: nowrap;
-    }
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      padding: 9px 13px 10px;
-      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.22);
-    }
-    .card-title {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 8px;
-    }
-    .card-title h2 { font-size: 12.5px; font-weight: 650; color: #e4ecf8; }
-    .card-title .hint { font-size: 10.5px; color: var(--muted); }
-    .seg {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 7px;
-    }
-    .seg button {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 2px;
-      padding: 8px 6px;
-      border-radius: 10px;
-      border: 1px solid var(--line);
-      background: var(--panel-soft);
-      color: #dce6f4;
-      font: inherit;
-      cursor: pointer;
-      transition: border-color 140ms ease, background 140ms ease, color 140ms ease;
-    }
-    .seg button strong { font-size: 12.5px; font-weight: 650; }
-    .seg button span { font-size: 10px; color: var(--muted); }
-    .seg button:hover { background: rgba(255, 255, 255, 0.07); }
-    .seg button.active {
-      border-color: rgba(109, 168, 255, 0.62);
-      background: var(--accent-soft);
-      color: #ffffff;
-      box-shadow: 0 0 0 2px rgba(109, 168, 255, 0.1);
-    }
-    .seg button.active span { color: #b7cdf0; }
-    .seg button:focus-visible, textarea:focus-visible, .save-btn:focus-visible, .shortcut-capture:focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 1px;
-    }
-    .textarea-wrap { position: relative; }
-    textarea {
-      width: 100%;
-      height: 84px;
-      resize: none;
-      min-height: 72px;
-      max-height: 200px;
-      padding: 10px 11px 20px;
-      border-radius: 10px;
-      border: 1px solid var(--line);
-      background: rgba(0, 0, 0, 0.28);
-      color: var(--text);
-      font: inherit;
-      font-size: 12.5px;
-      line-height: 1.6;
-      outline: none;
-    }
-    textarea::placeholder { color: #667285; }
-    textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
-    .counter {
-      position: absolute;
-      right: 10px;
-      bottom: 7px;
-      font-size: 10px;
-      color: var(--muted);
-      pointer-events: none;
-    }
-    .note { margin-top: 6px; font-size: 10.5px; line-height: 1.5; color: var(--muted); }
-    .shortcuts {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 7px;
-    }
-    .shortcut {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 7px 9px;
-      border-radius: 9px;
-      background: var(--panel-soft);
-      border: 1px solid rgba(255, 255, 255, 0.05);
-      font-size: 11.5px;
-      color: #d6e0ee;
-    }
-    .shortcut-capture {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      flex: 0 0 auto;
-      padding: 0;
-      border: none;
-      background: transparent;
-      color: inherit;
-      font: inherit;
-      cursor: pointer;
-      border-radius: 6px;
-    }
-    .shortcut-capture:hover kbd { border-color: rgba(109, 168, 255, 0.55); }
-    .shortcut-capture .capture-tip { font-size: 10px; color: var(--muted); }
-    .shortcut-capture .capture-tip:empty { display: none; }
-    .shortcut-capture.capturing kbd {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-      color: #ffffff;
-    }
-    .shortcut-capture.capturing .capture-tip { color: var(--accent); }
-    kbd {
-      flex: 0 0 auto;
-      padding: 2px 6px;
-      border-radius: 5px;
-      border: 1px solid var(--line);
-      background: rgba(255, 255, 255, 0.07);
-      color: #eef4fc;
-      font-family: "Cascadia Mono", Consolas, monospace;
-      font-size: 10px;
-    }
-    footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 2px 2px 0;
-    }
-    .status { min-height: 17px; font-size: 11.5px; color: var(--ok); line-height: 1.45; }
-    .status.error { color: var(--err); }
-    .status.muted { color: var(--muted); }
-    .save-btn {
-      flex: 0 0 auto;
-      height: 34px;
-      padding: 0 20px;
-      border-radius: 10px;
-      border: none;
-      background: #f2f6fc;
-      color: #0b0e14;
-      font: inherit;
-      font-size: 12.5px;
-      font-weight: 680;
-      cursor: pointer;
-      transition: transform 120ms ease, opacity 120ms ease, filter 120ms ease;
-    }
-    .save-btn:hover { filter: brightness(0.96); }
-    .save-btn:active { transform: scale(0.97); }
-    .save-btn:disabled { opacity: 0.55; cursor: default; }
-  </style>
-</head>
-<body>
-  <div class="shell">
-    <header>
-      <div>
-        <h1>桌面操控设置</h1>
-        <div class="sub">调整 AI 操作电脑的节奏、协作条位置与快捷键，以及每次语音和文字对话都生效的偏好。</div>
-      </div>
-      <span class="local-tag">仅保存在本机</span>
-    </header>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>IHUI 桌面操控设置</title>
+    <style>
+      :root {
+        --bg: #0b0e14;
+        --panel: rgba(21, 26, 36, 0.92);
+        --panel-soft: rgba(255, 255, 255, 0.04);
+        --line: rgba(255, 255, 255, 0.09);
+        --text: #f2f6fc;
+        --muted: #8b96a8;
+        --accent: #6da8ff;
+        --accent-soft: rgba(109, 168, 255, 0.16);
+        --ok: #3ee0a1;
+        --err: #ff8e8e;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        min-height: 100%;
+        background: var(--bg);
+        color: var(--text);
+        font-family:
+          'Segoe UI Variable Display', 'Segoe UI', 'Microsoft YaHei UI', 'PingFang SC', sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      body {
+        background:
+          radial-gradient(520px 220px at 50% -80px, rgba(109, 168, 255, 0.14), transparent 70%),
+          var(--bg);
+        padding: 12px 16px 8px;
+        overflow-y: auto;
+      }
+      .shell {
+        width: 100%;
+        max-width: 528px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 0 2px 2px;
+      }
+      h1 {
+        font-size: 19px;
+        font-weight: 680;
+        letter-spacing: -0.01em;
+      }
+      .sub {
+        margin-top: 4px;
+        font-size: 11.5px;
+        line-height: 1.5;
+        color: var(--muted);
+      }
+      .local-tag {
+        flex: 0 0 auto;
+        padding: 4px 9px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        background: var(--panel-soft);
+        color: var(--muted);
+        font-size: 10.5px;
+        white-space: nowrap;
+      }
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 9px 13px 10px;
+        box-shadow: 0 10px 26px rgba(0, 0, 0, 0.22);
+      }
+      .card-title {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 8px;
+      }
+      .card-title h2 {
+        font-size: 12.5px;
+        font-weight: 650;
+        color: #e4ecf8;
+      }
+      .card-title .hint {
+        font-size: 10.5px;
+        color: var(--muted);
+      }
+      .seg {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 7px;
+      }
+      .seg button {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        padding: 8px 6px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: var(--panel-soft);
+        color: #dce6f4;
+        font: inherit;
+        cursor: pointer;
+        transition:
+          border-color 140ms ease,
+          background 140ms ease,
+          color 140ms ease;
+      }
+      .seg button strong {
+        font-size: 12.5px;
+        font-weight: 650;
+      }
+      .seg button span {
+        font-size: 10px;
+        color: var(--muted);
+      }
+      .seg button:hover {
+        background: rgba(255, 255, 255, 0.07);
+      }
+      .seg button.active {
+        border-color: rgba(109, 168, 255, 0.62);
+        background: var(--accent-soft);
+        color: #ffffff;
+        box-shadow: 0 0 0 2px rgba(109, 168, 255, 0.1);
+      }
+      .seg button.active span {
+        color: #b7cdf0;
+      }
+      .seg button:focus-visible,
+      textarea:focus-visible,
+      .save-btn:focus-visible,
+      .shortcut-capture:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+      }
+      .textarea-wrap {
+        position: relative;
+      }
+      textarea {
+        width: 100%;
+        height: 84px;
+        resize: none;
+        min-height: 72px;
+        max-height: 200px;
+        padding: 10px 11px 20px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: rgba(0, 0, 0, 0.28);
+        color: var(--text);
+        font: inherit;
+        font-size: 12.5px;
+        line-height: 1.6;
+        outline: none;
+      }
+      textarea::placeholder {
+        color: #667285;
+      }
+      textarea:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 2px var(--accent-soft);
+      }
+      .counter {
+        position: absolute;
+        right: 10px;
+        bottom: 7px;
+        font-size: 10px;
+        color: var(--muted);
+        pointer-events: none;
+      }
+      .note {
+        margin-top: 6px;
+        font-size: 10.5px;
+        line-height: 1.5;
+        color: var(--muted);
+      }
+      .shortcuts {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 7px;
+      }
+      .shortcut {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 7px 9px;
+        border-radius: 9px;
+        background: var(--panel-soft);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        font-size: 11.5px;
+        color: #d6e0ee;
+      }
+      .shortcut-capture {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        flex: 0 0 auto;
+        padding: 0;
+        border: none;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+        border-radius: 6px;
+      }
+      .shortcut-capture:hover kbd {
+        border-color: rgba(109, 168, 255, 0.55);
+      }
+      .shortcut-capture .capture-tip {
+        font-size: 10px;
+        color: var(--muted);
+      }
+      .shortcut-capture .capture-tip:empty {
+        display: none;
+      }
+      .shortcut-capture.capturing kbd {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+        color: #ffffff;
+      }
+      .shortcut-capture.capturing .capture-tip {
+        color: var(--accent);
+      }
+      kbd {
+        flex: 0 0 auto;
+        padding: 2px 6px;
+        border-radius: 5px;
+        border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.07);
+        color: #eef4fc;
+        font-family: 'Cascadia Mono', Consolas, monospace;
+        font-size: 10px;
+      }
+      footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 2px 2px 0;
+      }
+      .status {
+        min-height: 17px;
+        font-size: 11.5px;
+        color: var(--ok);
+        line-height: 1.45;
+      }
+      .status.error {
+        color: var(--err);
+      }
+      .status.muted {
+        color: var(--muted);
+      }
+      .save-btn {
+        flex: 0 0 auto;
+        height: 34px;
+        padding: 0 20px;
+        border-radius: 10px;
+        border: none;
+        background: #f2f6fc;
+        color: #0b0e14;
+        font: inherit;
+        font-size: 12.5px;
+        font-weight: 680;
+        cursor: pointer;
+        transition:
+          transform 120ms ease,
+          opacity 120ms ease,
+          filter 120ms ease;
+      }
+      .save-btn:hover {
+        filter: brightness(0.96);
+      }
+      .save-btn:active {
+        transform: scale(0.97);
+      }
+      .save-btn:disabled {
+        opacity: 0.55;
+        cursor: default;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <header>
+        <div>
+          <h1>桌面操控设置</h1>
+          <div class="sub">
+            调整 AI 操作电脑的节奏、协作条位置与快捷键，以及每次语音和文字对话都生效的偏好。
+          </div>
+        </div>
+        <span class="local-tag">仅保存在本机</span>
+      </header>
 
-    <section class="card" aria-labelledby="title-speed">
-      <div class="card-title">
-        <h2 id="title-speed">操作速度</h2>
-        <span class="hint">影响点击与输入节奏</span>
-      </div>
-      <div class="seg" role="radiogroup" aria-labelledby="title-speed">
-        <button type="button" data-speed="deliberate" role="radio" aria-checked="false">
-          <strong>稳重</strong><span>每步多确认，节奏慢</span>
-        </button>
-        <button type="button" data-speed="balanced" role="radio" aria-checked="false">
-          <strong>均衡</strong><span>默认节奏，稳妥不拖</span>
-        </button>
-        <button type="button" data-speed="fast" role="radio" aria-checked="false">
-          <strong>快速</strong><span>移动更快，减少停顿</span>
-        </button>
-      </div>
-    </section>
-
-    <section class="card" aria-labelledby="title-pointer">
-      <div class="card-title">
-        <h2 id="title-pointer">鼠标速度</h2>
-        <span class="hint">单独控制拖拽与滑动路径快慢</span>
-      </div>
-      <div class="seg" role="radiogroup" aria-labelledby="title-pointer">
-        <button type="button" data-pointer="slow" role="radio" aria-checked="false">
-          <strong>慢速</strong><span>拖拽更稳，便于看清</span>
-        </button>
-        <button type="button" data-pointer="standard" role="radio" aria-checked="false">
-          <strong>标准</strong><span>默认鼠标速度</span>
-        </button>
-        <button type="button" data-pointer="fast" role="radio" aria-checked="false">
-          <strong>快速</strong><span>拖拽更干脆</span>
-        </button>
-      </div>
-    </section>
-
-    <section class="card" aria-labelledby="title-model-speed">
-      <div class="card-title">
-        <h2 id="title-model-speed">模型速度</h2>
-        <span class="hint">影响实时语音回答速度</span>
-      </div>
-      <div class="seg" role="radiogroup" aria-labelledby="title-model-speed">
-        <button type="button" data-model-speed="default" role="radio" aria-checked="false">
-          <strong>默认</strong><span>默认模型，质量优先</span>
-        </button>
-        <button type="button" data-model-speed="fastest" role="radio" aria-checked="false">
-          <strong>最快</strong><span>切到快档模型，回答更快</span>
-        </button>
-      </div>
-      <p class="note">只作用于实时语音回答（含语音回落引擎），不改网页文字对话里已有的总管模型档位；最快档走现有免费快档模型，不提供订阅付费档。</p>
-    </section>
-
-    <section class="card" aria-labelledby="title-corner">
-      <div class="card-title">
-        <h2 id="title-corner">协作条位置</h2>
-        <span class="hint">记上你习惯贴的那一角</span>
-      </div>
-      <div class="seg" role="radiogroup" aria-labelledby="title-corner">
-        <button type="button" data-corner="center" role="radio" aria-checked="false">
-          <strong>顶部居中</strong><span>默认位置</span>
-        </button>
-        <button type="button" data-corner="left" role="radio" aria-checked="false">
-          <strong>左上角</strong><span>贴左边缘</span>
-        </button>
-        <button type="button" data-corner="right" role="radio" aria-checked="false">
-          <strong>右上角</strong><span>贴右边缘</span>
-        </button>
-      </div>
-    </section>
-
-    <section class="card" aria-labelledby="title-display">
-      <div class="card-title">
-        <h2 id="title-display">看屏范围</h2>
-        <span class="hint">默认跟随前台窗口，文字或语音都能一次看多块屏</span>
-      </div>
-      <p class="note">不指定屏幕时，AI 会跟随前台窗口所在屏幕截屏；找不到前台窗口或窗口在屏幕外时，自动回落主屏。需要同时看多块屏时，直接说“同时看两块屏”或“把所有屏幕都看一遍”，文字和语音里都行，最多一次看 4 块屏；文字里每块屏截图会按顺序一起交给 AI，语音里会分别看清每块屏并口语概括内容。语音里说“开始看屏”后会留意前台窗口变化，窗口切换或控件有变化时，下一轮会带上最近变化，可以直接问“刚才屏幕变了什么”；说“别看了”或“停”就停止。平时仍只看前台窗口所在的那一块。</p>
-    </section>
-
-    <section class="card" aria-labelledby="title-instructions">
-      <div class="card-title">
-        <h2 id="title-instructions">自定义长期指令</h2>
-        <span class="hint">所有语音对话和网页文字对话自动带上</span>
-      </div>
-      <div class="textarea-wrap">
-        <textarea id="custom-instructions" maxlength="1200" placeholder="例如：跟我说中文，回答尽量简短；每次操作前先告诉我准备点哪里。" aria-labelledby="title-instructions"></textarea>
-        <span class="counter" id="counter">0 / 1200</span>
-      </div>
-      <p class="note">当作偏好补充交给模型：你当轮明确说不同要求时以当轮为准，也不会覆盖安全规则与操作确认。留空保存即清除。</p>
-    </section>
-
-    <section class="card" aria-labelledby="title-shortcuts">
-      <div class="card-title">
-        <h2 id="title-shortcuts">快捷键</h2>
-        <span class="hint">点击组合键可重新录制，保存后立即生效</span>
-      </div>
-      <div class="shortcuts">
-        <div class="shortcut">
-          <span>显示 / 收起协作条</span>
-          <button type="button" class="shortcut-capture" id="shortcut-capture" aria-label="修改显示或收起协作条的全局快捷键">
-            <kbd id="shortcut-value">Ctrl+Alt+H</kbd>
-            <span class="capture-tip" id="shortcut-tip"></span>
+      <section class="card" aria-labelledby="title-speed">
+        <div class="card-title">
+          <h2 id="title-speed">操作速度</h2>
+          <span class="hint">影响点击与输入节奏</span>
+        </div>
+        <div class="seg" role="radiogroup" aria-labelledby="title-speed">
+          <button type="button" data-speed="deliberate" role="radio" aria-checked="false">
+            <strong>稳重</strong><span>每步多确认，节奏慢</span>
+          </button>
+          <button type="button" data-speed="balanced" role="radio" aria-checked="false">
+            <strong>均衡</strong><span>默认节奏，稳妥不拖</span>
+          </button>
+          <button type="button" data-speed="fast" role="radio" aria-checked="false">
+            <strong>快速</strong><span>移动更快，减少停顿</span>
           </button>
         </div>
-        <div class="shortcut"><span>1 秒内连按两次立即急停</span><kbd>Esc Esc</kbd></div>
-        <div class="shortcut"><span title="Windows 等价 Mac 的 Cmd+D">切换语音 / 打字</span><kbd>Ctrl+Alt+D</kbd></div>
-      </div>
-      <p class="note">「切换语音 / 打字」固定为 Ctrl+Alt+D（Windows 等价 Mac 的 Cmd+D）：协作条待命时按一下就能直接打字开场，回车把任务发给主助手；语音会话进行时随时可用，切到打字会静音麦克风并打开文字框，再按一次切回语音。若该组合键已被系统或其它应用占用，注册失败只记日志，不影响语音本身。</p>
-    </section>
+      </section>
 
-    <footer>
-      <span class="status muted" id="status" role="status" aria-live="polite"></span>
-      <button type="button" class="save-btn" id="save">保存设置</button>
-    </footer>
-  </div>
-  <script src="desktop-settings.js"></script>
-</body>
+      <section class="card" aria-labelledby="title-pointer">
+        <div class="card-title">
+          <h2 id="title-pointer">鼠标速度</h2>
+          <span class="hint">单独控制拖拽与滑动路径快慢</span>
+        </div>
+        <div class="seg" role="radiogroup" aria-labelledby="title-pointer">
+          <button type="button" data-pointer="slow" role="radio" aria-checked="false">
+            <strong>慢速</strong><span>拖拽更稳，便于看清</span>
+          </button>
+          <button type="button" data-pointer="standard" role="radio" aria-checked="false">
+            <strong>标准</strong><span>默认鼠标速度</span>
+          </button>
+          <button type="button" data-pointer="fast" role="radio" aria-checked="false">
+            <strong>快速</strong><span>拖拽更干脆</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="title-model-speed">
+        <div class="card-title">
+          <h2 id="title-model-speed">模型速度</h2>
+          <span class="hint">影响实时语音回答速度</span>
+        </div>
+        <div class="seg" role="radiogroup" aria-labelledby="title-model-speed">
+          <button type="button" data-model-speed="default" role="radio" aria-checked="false">
+            <strong>默认</strong><span>默认模型，质量优先</span>
+          </button>
+          <button type="button" data-model-speed="fastest" role="radio" aria-checked="false">
+            <strong>最快</strong><span>切到快档模型，回答更快</span>
+          </button>
+        </div>
+        <p class="note">
+          只作用于实时语音回答（含语音回落引擎），不改网页文字对话里已有的总管模型档位；最快档走现有免费快档模型，不提供订阅付费档。
+        </p>
+      </section>
+
+      <section class="card" aria-labelledby="title-corner">
+        <div class="card-title">
+          <h2 id="title-corner">协作条位置</h2>
+          <span class="hint">记上你习惯贴的那一角</span>
+        </div>
+        <div class="seg" role="radiogroup" aria-labelledby="title-corner">
+          <button type="button" data-corner="center" role="radio" aria-checked="false">
+            <strong>顶部居中</strong><span>默认位置</span>
+          </button>
+          <button type="button" data-corner="left" role="radio" aria-checked="false">
+            <strong>左上角</strong><span>贴左边缘</span>
+          </button>
+          <button type="button" data-corner="right" role="radio" aria-checked="false">
+            <strong>右上角</strong><span>贴右边缘</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="title-display">
+        <div class="card-title">
+          <h2 id="title-display">看屏范围</h2>
+          <span class="hint">默认跟随前台窗口，文字或语音都能一次看多块屏</span>
+        </div>
+        <p class="note">
+          不指定屏幕时，AI
+          会跟随前台窗口所在屏幕截屏；找不到前台窗口或窗口在屏幕外时，自动回落主屏。需要同时看多块屏时，直接说“同时看两块屏”或“把所有屏幕都看一遍”，文字和语音里都行，最多一次看
+          4 块屏；文字里每块屏截图会按顺序一起交给
+          AI，语音里会分别看清每块屏并口语概括内容。语音里说“开始看屏”后会留意前台窗口变化，窗口切换或控件有变化时，下一轮会带上最近变化，可以直接问“刚才屏幕变了什么”；说“别看了”或“停”就停止。平时仍只看前台窗口所在的那一块。
+        </p>
+      </section>
+
+      <section class="card" aria-labelledby="title-instructions">
+        <div class="card-title">
+          <h2 id="title-instructions">自定义长期指令</h2>
+          <span class="hint">所有语音对话和网页文字对话自动带上</span>
+        </div>
+        <div class="textarea-wrap">
+          <textarea
+            id="custom-instructions"
+            maxlength="1200"
+            placeholder="例如：跟我说中文，回答尽量简短；每次操作前先告诉我准备点哪里。"
+            aria-labelledby="title-instructions"
+          ></textarea>
+          <span class="counter" id="counter">0 / 1200</span>
+        </div>
+        <p class="note">
+          当作偏好补充交给模型：你当轮明确说不同要求时以当轮为准，也不会覆盖安全规则与操作确认。留空保存即清除。
+        </p>
+      </section>
+
+      <section class="card" aria-labelledby="title-shortcuts">
+        <div class="card-title">
+          <h2 id="title-shortcuts">快捷键</h2>
+          <span class="hint">点击组合键可重新录制，保存后立即生效</span>
+        </div>
+        <div class="shortcuts">
+          <div class="shortcut">
+            <span>显示 / 收起协作条</span>
+            <button
+              type="button"
+              class="shortcut-capture"
+              id="shortcut-capture"
+              aria-label="修改显示或收起协作条的全局快捷键"
+            >
+              <kbd id="shortcut-value">Ctrl+Alt+H</kbd>
+              <span class="capture-tip" id="shortcut-tip"></span>
+            </button>
+          </div>
+          <div class="shortcut"><span>1 秒内连按两次立即急停</span><kbd>Esc Esc</kbd></div>
+          <div class="shortcut"><span>切换语音 / 打字</span><kbd>Ctrl+Alt+D</kbd></div>
+        </div>
+        <p class="note">
+          「切换语音 / 打字」固定为 Ctrl+Alt+D（Windows 等价 Mac 的
+          Cmd+D）：协作条待命时按一下就能直接打字开场，回车把任务发给主助手；语音会话进行时随时可用，切到打字会静音麦克风并打开文字框，再按一次切回语音。若该组合键已被系统或其它应用占用，注册失败只记日志，不影响语音本身。
+        </p>
+      </section>
+
+      <footer>
+        <span class="status muted" id="status" role="status" aria-live="polite"></span>
+        <button type="button" class="save-btn" id="save">保存设置</button>
+      </footer>
+    </div>
+    <script src="desktop-settings.js"></script>
+  </body>
 </html>

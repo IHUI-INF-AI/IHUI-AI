@@ -212,7 +212,7 @@ export default function CourseHomeworkPage() {
                   </div>
                 </CardContent>
                 {selected && !submitted ? (
-                  <div className="space-y-2 border-t border-line-container px-3 pb-3 pt-3">
+                  <div className="space-y-2 px-3 pb-3 pt-3">
                     <Label htmlFor={`homework-answer-${item.id}`}>{tHomework('answerLabel')}</Label>
                     <Input
                       id={`homework-answer-${item.id}`}

@@ -59,7 +59,8 @@ export function ReaderOutlineDialog({
         ) : (
           <nav aria-label="文章大纲" className="space-y-1">
             {items.map((item, index) => (
-              <button
+              <Button
+                variant="bare"
                 key={`${item.id}-${index}`}
                 type="button"
                 onClick={() => {
@@ -73,7 +74,7 @@ export function ReaderOutlineDialog({
                   {index + 1}
                 </span>
                 <span className="min-w-0 truncate">{item.label}</span>
-              </button>
+              </Button>
             ))}
           </nav>
         )}
@@ -109,7 +110,8 @@ function PreferenceRow<T extends string>({
         {options.map((option) => {
           const selected = option.value === value
           return (
-            <button
+            <Button
+              variant="bare"
               key={option.value}
               type="button"
               aria-pressed={selected}
@@ -122,7 +124,7 @@ function PreferenceRow<T extends string>({
               )}
             >
               {option.label}
-            </button>
+            </Button>
           )
         })}
       </div>

@@ -8,6 +8,7 @@ import { Bookmark } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
+import { Button } from '@ihui/ui-react'
 
 interface Props {
   articleId: string
@@ -32,7 +33,8 @@ export function NewsFavoriteButton({
 
   return (
     <Tooltip content={actionLabel}>
-      <button
+      <Button
+        variant="bare"
         type="button"
         aria-pressed={favorited}
         aria-label={actionLabel}
@@ -51,7 +53,7 @@ export function NewsFavoriteButton({
       >
         <Bookmark className={cn('h-4 w-4', favorited && 'fill-current')} aria-hidden />
         {showLabel && <span>{label}</span>}
-      </button>
+      </Button>
     </Tooltip>
   )
 }

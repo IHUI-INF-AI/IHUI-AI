@@ -9,7 +9,7 @@ import { useTranslations } from 'next-intl'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AudioLines, Loader2, MessageSquare, RefreshCw, Users } from 'lucide-react'
-import { Button, Card, CardContent, TapTarget } from '@ihui/ui-react'
+import { Button, Card, CardContent } from '@ihui/ui-react'
 
 import type { WechatMessageView } from '@ihui/types'
 import { cn } from '@/lib/utils'
@@ -21,7 +21,10 @@ import { wechatHubApi } from './wechat-hub-api'
 import { formatWechatMonthDayTime } from './format-time'
 import { ErrorState } from '@/components/common/ErrorState'
 
-const MESSAGE_KIND_KEYS: Record<string, 'kindText' | 'kindImage' | 'kindFile' | 'kindVoice' | 'kindVideo'> = {
+const MESSAGE_KIND_KEYS: Record<
+  string,
+  'kindText' | 'kindImage' | 'kindFile' | 'kindVoice' | 'kindVideo'
+> = {
   text: 'kindText',
   image: 'kindImage',
   file: 'kindFile',
@@ -198,7 +201,9 @@ export default function ConversationsPanel({
               <div className="min-w-0">
                 <p className="section-title-sm">{t('listTitle')}</p>
                 <p className="mt-0.5 text-label text-muted-foreground">
-                  {conversationsQuery.isLoading ? t('loading') : t('conversationCount', { count: conversations.length })}
+                  {conversationsQuery.isLoading
+                    ? t('loading')
+                    : t('conversationCount', { count: conversations.length })}
                 </p>
               </div>
               <Button
@@ -215,7 +220,9 @@ export default function ConversationsPanel({
             </div>
 
             <div className="min-h-0 flex-1 space-y-0.5 overflow-y-auto pr-1">
-              <TapTarget
+              <Button
+                variant="bare"
+                size="xs"
                 type="button"
                 onClick={() => setConversationId(null)}
                 className={cn(
@@ -239,7 +246,7 @@ export default function ConversationsPanel({
                     {t('recent200')}
                   </span>
                 </span>
-              </TapTarget>
+              </Button>
 
               {conversationsQuery.isLoading ? (
                 <div className="flex items-center gap-2 px-2.5 py-4 text-body text-muted-foreground">
@@ -256,7 +263,9 @@ export default function ConversationsPanel({
                 conversations.map((item) => {
                   const active = conversationId === item.id
                   return (
-                    <TapTarget
+                    <Button
+                      variant="bare"
+                      size="xs"
                       key={item.id}
                       type="button"
                       onClick={() => setConversationId(item.id)}
@@ -291,7 +300,7 @@ export default function ConversationsPanel({
                           {item.unreadCount > 99 ? '99+' : item.unreadCount}
                         </span>
                       ) : null}
-                    </TapTarget>
+                    </Button>
                   )
                 })
               )}
@@ -299,9 +308,11 @@ export default function ConversationsPanel({
           </aside>
 
           <section className="min-w-0">
-            <div className="flex items-center gap-2 border-b border-line-divider p-3 min-[1000px]:hidden">
+            <div className="flex items-center gap-2 p-3 min-[1000px]:hidden">
               <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto rounded-lg bg-muted/50 p-1">
-                <TapTarget
+                <Button
+                  variant="bare"
+                  size="xs"
                   type="button"
                   onClick={() => setConversationId(null)}
                   className={cn(
@@ -313,11 +324,13 @@ export default function ConversationsPanel({
                 >
                   <MessageSquare className="h-3.5 w-3.5" aria-hidden />
                   {t('allMessages')}
-                </TapTarget>
+                </Button>
                 {conversations.map((item) => {
                   const active = conversationId === item.id
                   return (
-                    <TapTarget
+                    <Button
+                      variant="bare"
+                      size="xs"
                       key={item.id}
                       type="button"
                       onClick={() => setConversationId(item.id)}
@@ -341,7 +354,7 @@ export default function ConversationsPanel({
                           {item.unreadCount > 99 ? '99+' : item.unreadCount}
                         </span>
                       ) : null}
-                    </TapTarget>
+                    </Button>
                   )
                 })}
               </div>

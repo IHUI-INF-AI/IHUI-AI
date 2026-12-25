@@ -437,7 +437,8 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
           editable={!preparing && !busy}
           autoCapitalize="none"
           autoCorrect={false}
-          placeholder={t('spec.workspacePlaceholder')} className="mt-1"
+          placeholder={t('spec.workspacePlaceholder')}
+          className="mt-1"
         />
         {preparing ? (
           <View className="mt-2 flex-row items-center">
@@ -488,7 +489,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
         </Button>
 
         {result ? (
-          <View className="mt-4 border-t border-line-divider pt-3">
+          <View className="mt-4 pt-3">
             <View className="flex-row items-center justify-between">
               <Text className="text-sm font-semibold text-foreground">{t('spec.resultTitle')}</Text>
               <Button variant="outline" size="sm" onPress={() => void copySpec()}>
@@ -524,7 +525,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
           </View>
         ) : null}
 
-        <View className="mt-4 border-t border-line-divider pt-3">
+        <View className="mt-4 pt-3">
           <Text className="text-xs font-medium text-muted-foreground">{t('spec.toolsTitle')}</Text>
           <View className="mt-2 flex-row flex-wrap">
             {TOOLS.map((item) => {
@@ -568,14 +569,20 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
                 </View>
               ) : null}
               {!historyBusy && history.length === 0 && !historyError ? (
-                <EmptyState bare title={t('spec.historyEmpty')} colorScheme={resolvedTheme} bareSize="caption" barePadding="sm" />
+                <EmptyState
+                  bare
+                  title={t('spec.historyEmpty')}
+                  colorScheme={resolvedTheme}
+                  bareSize="caption"
+                  barePadding="sm"
+                />
               ) : null}
               {history.map((entry) => (
                 <Tappable
                   key={entry.timestamp}
                   onPress={() => void onLoadVersion(entry.timestamp)}
                   disabled={versionBusy !== ''}
-                  className="mt-2 border-b border-line-divider pb-2"
+                  className="mt-2 pb-2"
                 >
                   <View className="flex-row items-center justify-between">
                     <Text className="text-xs font-medium text-foreground">{entry.timestamp}</Text>
@@ -667,13 +674,16 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
                 <Text className="mt-2 text-xs text-danger-text">{tasksError}</Text>
               ) : null}
               {tasks && tasks.tasks.length === 0 ? (
-                <EmptyState bare title={t('spec.tasksEmpty')} colorScheme={resolvedTheme} bareSize="caption" barePadding="sm" />
+                <EmptyState
+                  bare
+                  title={t('spec.tasksEmpty')}
+                  colorScheme={resolvedTheme}
+                  bareSize="caption"
+                  barePadding="sm"
+                />
               ) : null}
               {tasks?.tasks.map((task, index) => (
-                <View
-                  key={`${task.title}-${index}`}
-                  className="mt-2 border-b border-line-divider pb-2"
-                >
+                <View key={`${task.title}-${index}`} className="mt-2 pb-2">
                   <Text className="text-xs font-medium text-foreground">
                     {task.priority} · {task.estimated_complexity}
                   </Text>
@@ -745,7 +755,8 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
                 multiline
                 numberOfLines={5}
                 textAlignVertical="top"
-                placeholder={t('spec.requirementPlaceholder')} className="mt-1 min-h-28"
+                placeholder={t('spec.requirementPlaceholder')}
+                className="mt-1 min-h-28"
               />
               <Button
                 className="mt-2"

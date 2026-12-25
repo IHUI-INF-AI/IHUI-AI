@@ -7,6 +7,7 @@ import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
 import { Search } from 'lucide-react'
+import { Button } from '@ihui/ui-react'
 
 const NewsSearchCommandModal = dynamic(
   () => import('./NewsSearchCommandModal').then((m) => m.NewsSearchCommandModal),
@@ -29,15 +30,16 @@ export function NewsSearchCommand() {
 
   return (
     <>
-      <button
+      <Button
+        variant="bare"
         type="button"
         onClick={() => setOpen(true)}
         aria-label={t('newsDeskTools.searchAria')}
-        title={`${t('newsDeskTools.search')} (Ctrl K)`}
+        data-tooltip={`${t('newsDeskTools.search')} (Ctrl K)`}
         className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
       >
         <Search className="h-3.5 w-3.5" aria-hidden />
-      </button>
+      </Button>
       {open ? <NewsSearchCommandModal open={open} onOpenChange={setOpen} /> : null}
     </>
   )

@@ -89,7 +89,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       gap: rnSpacing['2xs'],
       paddingVertical: rnSpacing.xs,
-      paddingHorizontal: 1, // spacing-role-exempt: 7 天循环格极窄（数字/奖励仅 1-3 字），1dp 内呼吸防贴边，无更小档位可用
+      paddingHorizontal: 0,
       borderRadius: rnRadiusFor.panel,
       borderWidth: STROKE_WIDTH.base,
       borderColor: tk.line.container,

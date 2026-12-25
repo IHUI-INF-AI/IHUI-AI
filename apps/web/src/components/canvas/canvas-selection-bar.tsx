@@ -80,7 +80,7 @@ export function CanvasSelectionBar({ offsetLeft = 0 }: { offsetLeft?: number }) 
           <Icon className="h-3.5 w-3.5" />
         </Button>
       ))}
-      <span className="mx-0.5 h-5 w-px bg-line-divider" aria-hidden />
+      <span className="mx-0.5 h-5" aria-hidden />
       <Button
         type="button"
         size="icon-sm"
@@ -101,7 +101,7 @@ export function CanvasSelectionBar({ offsetLeft = 0 }: { offsetLeft?: number }) 
       >
         <AlignVerticalDistributeCenter className="h-3.5 w-3.5" />
       </Button>
-      <span className="mx-0.5 h-5 w-px bg-line-divider" aria-hidden />
+      <span className="mx-0.5 h-5" aria-hidden />
       <Button
         type="button"
         size="icon-sm"
@@ -132,7 +132,7 @@ export function CanvasSelectionBar({ offsetLeft = 0 }: { offsetLeft?: number }) 
       >
         <Grid2X2 className="h-3.5 w-3.5" />
       </Button>
-      <span className="mx-0.5 h-5 w-px bg-line-divider" aria-hidden />
+      <span className="mx-0.5 h-5" aria-hidden />
       <Button
         type="button"
         size="icon-sm"

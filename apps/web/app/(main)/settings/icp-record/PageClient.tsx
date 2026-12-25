@@ -39,7 +39,7 @@ export default function IcpRecordPageClient() {
       </header>
 
       <Card>
-        <CardContent className="divide-y divide-line-divider p-4 min-[640px]:p-4">
+        <CardContent className="p-4 min-[640px]:p-4">
           {ICP_ROWS.map((row) => {
             const value = 'valueKey' in row ? t(row.valueKey as never) : row.value
             return (
@@ -47,9 +47,7 @@ export default function IcpRecordPageClient() {
                 key={row.labelKey}
                 className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0"
               >
-                <span className="text-body text-muted-foreground">
-                  {t(row.labelKey as never)}
-                </span>
+                <span className="text-body text-muted-foreground">{t(row.labelKey as never)}</span>
                 {'href' in row && row.href ? (
                   <a
                     href={row.href}

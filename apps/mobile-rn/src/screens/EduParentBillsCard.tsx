@@ -11,7 +11,7 @@
  */
 import { StyleSheet, Text, View } from 'react-native'
 import { EmptyState, getTokens, type AppThemeMode, type AppThemeTokens } from '@ihui/rn-app'
-import { FONT_WEIGHTS, STROKE_WIDTH, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
 import { createParentStyles, type ParentT } from './EduParentUi'
 import type { ParentBillGroup } from '../lib/edu-parent-bills'
 import { Tappable } from '@ihui/ui-native'
@@ -105,7 +105,6 @@ function createOwnStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     termBlock: {
       borderTopColor: tk.line.container,
-      borderTopWidth: STROKE_WIDTH.base,
       gap: rnSpacing.xs,
       paddingTop: rnSpacing.xs,
     },

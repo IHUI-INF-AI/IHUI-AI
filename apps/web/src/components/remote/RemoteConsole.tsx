@@ -602,19 +602,19 @@ export function RemoteConsole() {
                             : ''}
                         </span>
                         {h.note && (
-                          <span className="mt-0.5 block w-full truncate text-[11px] text-muted-foreground">
+                          <span className="mt-0.5 block w-full truncate text-size-caption text-muted-foreground">
                             {h.note}
                           </span>
                         )}
                         {h.lastConnectedAt ? (
-                          <span className="mt-0.5 block w-full truncate text-[11px] text-muted-foreground/70">
+                          <span className="mt-0.5 block w-full truncate text-size-caption text-muted-foreground/70">
                             {describeAgo(h.lastConnectedAt, (key, values) => t(key, values))}
                           </span>
                         ) : null}
                         {h.lastTuneup ? (
                           <span
                             className={cn(
-                              'mt-0.5 block w-full truncate text-[11px]',
+                              'mt-0.5 block w-full truncate text-size-caption',
                               h.lastTuneup.warn > 0 ? 'text-amber-600' : 'text-muted-foreground/70',
                             )}
                           >
@@ -631,14 +631,14 @@ export function RemoteConsole() {
                       <button
                         type="button"
                         onClick={() => void probeHost(h)}
-                        className="rounded-md px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-background hover:text-foreground"
+                        className="rounded-md px-1.5 py-0.5 text-size-caption text-muted-foreground hover:bg-background hover:text-foreground"
                       >
                         {t('probe')}
                       </button>
                       <button
                         type="button"
                         onClick={() => void runTuneup(h)}
-                        className="rounded-md px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-background hover:text-foreground"
+                        className="rounded-md px-1.5 py-0.5 text-size-caption text-muted-foreground hover:bg-background hover:text-foreground"
                       >
                         {t('tuneup')}
                       </button>
@@ -648,7 +648,7 @@ export function RemoteConsole() {
                           setLocalError(null)
                           setDraft({ ...h })
                         }}
-                        className="rounded-md px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-background hover:text-foreground"
+                        className="rounded-md px-1.5 py-0.5 text-size-caption text-muted-foreground hover:bg-background hover:text-foreground"
                       >
                         {t('edit')}
                       </button>
@@ -683,7 +683,7 @@ export function RemoteConsole() {
               })}
             </div>
 
-            <div className="border-t border-line-divider px-3 py-2 text-[11px] leading-4 text-muted-foreground">
+            <div className="px-3 py-2 text-size-caption leading-4 text-muted-foreground">
               <Shield className="mr-1 inline h-3 w-3" />
               {t('browserSecretsNote')}
             </div>
@@ -692,7 +692,7 @@ export function RemoteConsole() {
           <section className="flex min-w-0 flex-1 flex-col rounded-xl bg-card">
             {sessionId ? (
               <>
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line-divider px-3 py-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5">
                   <div className="flex min-w-0 items-center gap-2">
                     <StatusDot tone="online" />
                     <span className="truncate text-body font-medium text-foreground">
@@ -738,7 +738,7 @@ export function RemoteConsole() {
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-1 border-b border-line-divider bg-muted/20 px-2 py-1">
+                <div className="flex flex-wrap items-center gap-1 bg-muted/20 px-2 py-1">
                   <div className="contents">
                     {quickCommands.map((q) => (
                       <Tooltip key={q.id} content={q.command}>
@@ -746,7 +746,7 @@ export function RemoteConsole() {
                           type="button"
                           onClick={() => runQuick(q)}
                           className={cn(
-                            'flex items-center gap-1 rounded-md px-2 py-1 text-[11px] transition-colors',
+                            'flex items-center gap-1 rounded-md px-2 py-1 text-size-caption transition-colors',
                             q.danger
                               ? 'text-destructive hover:bg-destructive/10'
                               : 'text-muted-foreground hover:bg-accent hover:text-foreground',
@@ -761,7 +761,7 @@ export function RemoteConsole() {
                     <button
                       type="button"
                       onClick={() => setCmdPanelOpen((v) => !v)}
-                      className="flex items-center gap-1 rounded-md px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                      className="flex items-center gap-1 rounded-md px-2 py-1 text-size-caption text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                       aria-label={t('manageCommandsAria')}
                     >
                       <Plus className="h-3.5 w-3.5" />
@@ -781,7 +781,7 @@ export function RemoteConsole() {
                 </div>
 
                 {(localError ?? error) && (
-                  <div className="font-[weight:inherit] border-b border-line-divider bg-destructive/10 px-3 py-1.5 text-label text-destructive">
+                  <div className="font-[weight:inherit] bg-destructive/10 px-3 py-1.5 text-label text-destructive">
                     {humanizeError(localError ?? error, translateError)}
                   </div>
                 )}

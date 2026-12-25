@@ -8,6 +8,7 @@
  */
 import * as React from 'react'
 import type { ChatMessage, ToolCall } from '@/stores/chat'
+import type { MessageVersionInfo } from '@ihui/types'
 import type { InlineDiffInfo } from '@/components/ai/types'
 import {
   buildFlowNodes as buildSharedFlowNodes,
@@ -48,7 +49,12 @@ export {
   toolStatusLabel,
 } from '@ihui/shared/chat'
 
-export type { FlowDirectoryOrder, FlowNodeKind, FlowNodeKindFilter, FlowTransform } from '@ihui/shared/chat'
+export type {
+  FlowDirectoryOrder,
+  FlowNodeKind,
+  FlowNodeKindFilter,
+  FlowTransform,
+} from '@ihui/shared/chat'
 
 export type FlowNode = SharedFlowNode<ToolCall>
 export type FlowBuildCache = SharedFlowBuildCache<ToolCall>
@@ -85,6 +91,10 @@ export interface ChatFlowCanvasProps {
   onQuote?: (text: string) => void
   /** 错误消息重试 / 最新回答重新生成(由宿主接重新生成链路;不传则隐藏对应按钮) */
   onRetry?: (messageId: string) => void
+  /** 版本位置索引(键为消息 id,仅多版本族存在) */
+  versionInfoByMessageId?: ReadonlyMap<string, MessageVersionInfo>
+  /** 切换当前回答版本(只改读投影,不写库、不发请求) */
+  onSelectMessageVersion?: (rootId: string, messageId: string) => void
 }
 
 export function buildFlowNodes(

@@ -18,6 +18,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  Button,
 } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { apiOrThrow } from '@/lib/api'
@@ -419,13 +420,14 @@ export function PaidConsentDialog() {
                     {t('enableTwoFactor')}
                   </Link>
                 )}
-                <button
+                <Button
+                  variant="bare"
                   type="button"
                   onClick={() => void refetch()}
                   className="rounded-md border border-line-container px-2.5 py-1 text-foreground hover:bg-muted"
                 >
                   {t('reload')}
-                </button>
+                </Button>
               </div>
             </div>
           ) : (
@@ -538,15 +540,17 @@ export function PaidConsentDialog() {
         </div>
 
         <DialogFooter className="gap-2">
-          <button
+          <Button
+            variant="bare"
             type="button"
             disabled={saveMut.isPending}
             onClick={close}
             className="rounded-md border border-line-container px-3 py-1.5 text-label text-foreground hover:bg-muted disabled:opacity-50"
           >
             {t('notNow')}
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="bare"
             type="button"
             disabled={
               isLoading ||
@@ -567,7 +571,7 @@ export function PaidConsentDialog() {
               : willRetry
                 ? t('consentAndContinue')
                 : t('consentSelected')}
-          </button>
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

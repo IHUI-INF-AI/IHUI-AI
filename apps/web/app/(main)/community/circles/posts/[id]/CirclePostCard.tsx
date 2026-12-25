@@ -56,7 +56,7 @@ export function CirclePostCard({
             ))}
           </div>
         ) : null}
-        <div className="flex flex-wrap items-center gap-3 border-t border-line-divider pt-3">
+        <div className="flex flex-wrap items-center gap-3 pt-3">
           <Button
             variant={liked ? 'default' : 'outline'}
             size="sm"

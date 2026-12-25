@@ -18,7 +18,10 @@ import { SearchInput } from '@ihui/ui-react/search-input'
 import { AdminPageContainer } from '@/components/common'
 import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
-const BUCKETS: { id: SiteMapBucket; labelKey: 'bucketAll' | 'bucketAdmin' | 'bucketCompany' | 'bucketUser' }[] = [
+const BUCKETS: {
+  id: SiteMapBucket
+  labelKey: 'bucketAll' | 'bucketAdmin' | 'bucketCompany' | 'bucketUser'
+}[] = [
   { id: 'all', labelKey: 'bucketAll' },
   { id: 'admin', labelKey: 'bucketAdmin' },
   { id: 'company', labelKey: 'bucketCompany' },
@@ -78,7 +81,14 @@ export default function AdminSiteMapPage() {
     () =>
       [1, 2, 3, 4].map((depth) => ({
         depth,
-        label: depth === 1 ? t('depth1') : depth === 2 ? t('depth2') : depth === 3 ? t('depth3') : t('depth4'),
+        label:
+          depth === 1
+            ? t('depth1')
+            : depth === 2
+              ? t('depth2')
+              : depth === 3
+                ? t('depth3')
+                : t('depth4'),
         items: filtered.filter((route) => {
           const d = siteMapDepth(route.path)
           return depth === 4 ? d >= 4 : d === depth
@@ -159,7 +169,7 @@ export default function AdminSiteMapPage() {
                   {group.items.map((route) => (
                     <div
                       key={`${route.path}-${route.group}`}
-                      className="border-line-container flex items-center justify-between gap-3 border-b px-3 py-2.5 last:border-b-0"
+                      className="border-line-container flex items-center justify-between gap-3 px-3 py-2.5 last:border-b-0"
                     >
                       <div className="min-w-0">
                         {siteMapPageName(route.path) ? (
@@ -169,13 +179,13 @@ export default function AdminSiteMapPage() {
                         ) : null}
                         <p className="truncate font-mono text-label">{route.path}</p>
                         {route.param ? (
-                          <p className="text-muted-foreground mt-0.5 text-[11px]">
+                          <p className="text-muted-foreground mt-0.5 text-size-caption">
                             {t('dynamicHint')}
                           </p>
                         ) : null}
                       </div>
                       {route.param ? (
-                        <span className="text-muted-foreground shrink-0 rounded bg-muted px-2 py-0.5 text-[11px]">
+                        <span className="text-muted-foreground shrink-0 rounded bg-muted px-2 py-0.5 text-size-caption">
                           {t('dynamicBadge')}
                         </span>
                       ) : (
@@ -196,9 +206,7 @@ export default function AdminSiteMapPage() {
       ) : (
         <div className="bg-card rounded-xl p-8 text-center">
           <p className="text-body font-medium">{t('emptyTitle')}</p>
-          <p className="text-muted-foreground mt-1 text-label">
-            {t('emptyHint')}
-          </p>
+          <p className="text-muted-foreground mt-1 text-label">{t('emptyHint')}</p>
         </div>
       )}
     </AdminPageContainer>

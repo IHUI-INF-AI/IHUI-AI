@@ -18,10 +18,7 @@ import { Avatar, StatCard } from '@/components/data'
 import { AuthGatePrompt } from '@/components/common'
 import { MoneyNumberText } from '@/components/common/MoneyNumberText'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import {
-  formatYuanMoneyNumber,
-  formatYuanMoneyNumberCount,
-} from '@/lib/display-currency'
+import { formatYuanMoneyNumber, formatYuanMoneyNumberCount } from '@/lib/display-currency'
 import { formatDateTimeYmdHm } from '@/lib/format'
 import { SITE_ORIGIN } from '@/lib/site-origin'
 import { copyTextToClipboard } from '@/lib/clipboard'
@@ -204,7 +201,7 @@ export default function CommissionPlanPage() {
               ) : invitedRows.length === 0 ? (
                 <p className="text-label text-muted-foreground">{ti('empty')}</p>
               ) : (
-                <ul className="divide-y divide-line-container">
+                <ul className="">
                   {invitedRows.map((u) => (
                     <li key={u.id} className="flex items-center gap-2 py-2.5">
                       <Avatar

@@ -11,6 +11,7 @@ import { ArrowUpRight } from '@/components/icons/lucide-safe'
 import type { NewsTrendCatalogTopic } from '@ihui/shared/news'
 import { cn } from '@/lib/utils'
 import { createDateFormatter } from '@/lib/date-format'
+import { Button } from '@ihui/ui-react'
 
 type Translate = (key: string, values?: Record<string, string | number>) => string
 
@@ -185,7 +186,8 @@ export function NewsTopicCard({
           <ArrowUpRight className="h-3 w-3" aria-hidden />
         </span>
       </Link>
-      <button
+      <Button
+        variant="bare"
         type="button"
         onClick={onChronicle}
         aria-label={t('newsTopics.chronicleAria', { label })}
@@ -193,7 +195,7 @@ export function NewsTopicCard({
       >
         <CalendarClock className="h-3 w-3" aria-hidden />
         {t('newsTopics.chronicle')}
-      </button>
+      </Button>
     </div>
   )
 }

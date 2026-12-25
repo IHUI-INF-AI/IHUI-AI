@@ -44,7 +44,6 @@ import { Button, Refreshable, Tappable } from '@ihui/ui-native'
  * 平台特定(导航 / API 调用)由 wrapper 通过 props 注入。
  */
 
-
 export function NotificationListScreen({
   t,
   items,
@@ -412,8 +411,6 @@ function createStyles(tk: AppThemeTokens) {
     // 时间轴竖轨:结构性线条(不是分隔线),取中性描边档。
     tlRail: {
       width: 20,
-      borderLeftWidth: STROKE_WIDTH.base,
-      borderLeftColor: tk.line.container,
       alignItems: 'flex-start',
       paddingTop: rnSpacing.md,
     },

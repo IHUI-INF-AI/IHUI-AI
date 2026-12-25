@@ -34,7 +34,7 @@ function ToggleRow({
         <label htmlFor={id} className="text-xs font-medium text-foreground">
           {label}
         </label>
-        <div className="mt-0.5 text-[10px] text-muted-foreground">{hint}</div>
+        <div className="mt-0.5 text-size-badge text-muted-foreground">{hint}</div>
       </div>
       <Switch id={id} checked={checked} onCheckedChange={onCheckedChange} />
     </div>
@@ -151,7 +151,7 @@ export function DockSettingsModal({
         data-testid="dock-settings-modal"
         className="flex max-h-[76vh] w-[min(640px,95%)] flex-col overflow-hidden rounded-xl border border-line-container bg-shell-panel shadow-elevation-lg"
       >
-        <div className="flex items-center justify-between gap-2 border-b border-line-container px-4 py-3">
+        <div className="flex items-center justify-between gap-2 px-4 py-3">
           <div className="flex items-center gap-2 text-label font-medium text-foreground">
             <Settings aria-hidden="true" className="h-4 w-4" />
             {t('browserSettingsTitle')}
@@ -182,7 +182,7 @@ export function DockSettingsModal({
                 className="h-full px-3 py-0 text-label"
               />
             </InputShell>
-            <div className="mt-1 text-[10px] text-muted-foreground">
+            <div className="mt-1 text-size-badge text-muted-foreground">
               {t('settingsHomePageHint')}
             </div>
           </div>
@@ -240,7 +240,7 @@ export function DockSettingsModal({
               <option value="light">{t('settingsColorSchemeLight')}</option>
               <option value="dark">{t('settingsColorSchemeDark')}</option>
             </NativeSelect>
-            <div className="mt-1 text-[10px] text-muted-foreground">
+            <div className="mt-1 text-size-badge text-muted-foreground">
               {t('settingsColorSchemeHint')}
             </div>
           </div>
@@ -332,7 +332,7 @@ export function DockSettingsModal({
 
           {syncSlot}
 
-          <div className="border-t border-line-divider pt-3">
+          <div className="pt-3">
             <div className="text-xs font-medium text-foreground">{t('settingsDataTitle')}</div>
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
               <Button
@@ -399,17 +399,19 @@ export function DockSettingsModal({
                 <DockSavedDataPanel t={t} refreshToken={savedDataVersion} />
               </div>
             ) : null}
-            <div className="mt-1 text-[10px] text-muted-foreground">{t('settingsRepairHint')}</div>
-            <div className="mt-0.5 text-[10px] text-muted-foreground">
+            <div className="mt-1 text-size-badge text-muted-foreground">
+              {t('settingsRepairHint')}
+            </div>
+            <div className="mt-0.5 text-size-badge text-muted-foreground">
               {t('settingsClearSiteDataHint')}
             </div>
-            <div className="mt-0.5 text-[10px] text-muted-foreground">
+            <div className="mt-0.5 text-size-badge text-muted-foreground">
               {t('settingsClearAutofillHint')}
             </div>
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-1.5 border-t border-line-container px-4 py-3">
+        <div className="flex items-center justify-end gap-1.5 px-4 py-3">
           <Button type="button" size="sm" variant="tertiary" onClick={onClose}>
             {t('browserSettingsClose')}
           </Button>

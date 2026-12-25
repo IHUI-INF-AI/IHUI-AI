@@ -23,6 +23,7 @@ import { NewsDeskTop } from './NewsDeskTop'
 import { NewsRichDigest } from '../NewsRichDigest'
 import { cn } from '@/lib/utils'
 import { createDateFormatter } from '@/lib/date-format'
+import { Button } from '@ihui/ui-react'
 
 const KINDS: NewsReportKind[] = ['daily', 'weekly', 'monthly']
 
@@ -102,7 +103,8 @@ export function NewsDailyDesk({
       : !period && entry.period === archive[0]?.period
     return (
       <li key={entry.reportKey || entry.period}>
-        <button
+        <Button
+          variant="bare"
           type="button"
           onClick={() => selectReport(kind, entry.period)}
           aria-current={active ? 'true' : undefined}
@@ -124,7 +126,7 @@ export function NewsDailyDesk({
               {formatDate(entry.generatedAt, locale).slice(0, 16)}
             </span>
           )}
-        </button>
+        </Button>
       </li>
     )
   }
@@ -170,7 +172,8 @@ export function NewsDailyDesk({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-0.5 rounded-xl bg-muted/60 p-0.5">
               {KINDS.map((item) => (
-                <button
+                <Button
+                  variant="bare"
                   key={item}
                   type="button"
                   aria-pressed={kind === item}
@@ -183,12 +186,13 @@ export function NewsDailyDesk({
                   )}
                 >
                   {kindLabel(item)}
-                </button>
+                </Button>
               ))}
             </div>
             <div className="flex items-center gap-2">
               {report && (
-                <button
+                <Button
+                  variant="bare"
                   type="button"
                   onClick={() => void handleCopy()}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-card px-3 py-1.5 text-caption font-medium text-foreground shadow-elevation-sm transition-colors hover:bg-accent"
@@ -199,10 +203,11 @@ export function NewsDailyDesk({
                     <ClipboardCopy className="h-3.5 w-3.5" aria-hidden />
                   )}
                   {copied ? t('newsDaily.copied') : t('newsDaily.copyAll')}
-                </button>
+                </Button>
               )}
               {report && (
-                <button
+                <Button
+                  variant="bare"
                   type="button"
                   onClick={() => void handleCopyLink()}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-card px-3 py-1.5 text-caption font-medium text-foreground shadow-elevation-sm transition-colors hover:bg-accent"
@@ -213,16 +218,17 @@ export function NewsDailyDesk({
                     <Link2 className="h-3.5 w-3.5" aria-hidden />
                   )}
                   {linkCopied ? t('newsDaily.copiedLink') : t('newsDaily.copyLink')}
-                </button>
+                </Button>
               )}
               {period && (
-                <button
+                <Button
+                  variant="bare"
                   type="button"
                   onClick={() => selectReport(kind, undefined)}
                   className="rounded-md px-2.5 py-1.5 text-caption font-medium text-muted-foreground hover:bg-accent hover:text-foreground"
                 >
                   {t('newsDaily.backLatest')}
-                </button>
+                </Button>
               )}
             </div>
           </div>
@@ -492,7 +498,8 @@ export function NewsDailyDesk({
                   aria-label={t('newsDaily.archiveTitlePlain')}
                 >
                   {olderEntry ? (
-                    <button
+                    <Button
+                      variant="bare"
                       type="button"
                       onClick={() => selectReport(kind, olderEntry.period)}
                       className="rounded-md bg-card p-3 text-left shadow-elevation-sm transition-colors hover:bg-accent"
@@ -505,12 +512,13 @@ export function NewsDailyDesk({
                           {olderEntry.title}
                         </span>
                       )}
-                    </button>
+                    </Button>
                   ) : (
                     <span />
                   )}
                   {newerEntry ? (
-                    <button
+                    <Button
+                      variant="bare"
                       type="button"
                       onClick={() => selectReport(kind, newerEntry.period)}
                       className="rounded-md bg-card p-3 text-right shadow-elevation-sm transition-colors hover:bg-accent"
@@ -523,7 +531,7 @@ export function NewsDailyDesk({
                           {newerEntry.title}
                         </span>
                       )}
-                    </button>
+                    </Button>
                   ) : (
                     <span />
                   )}
@@ -549,7 +557,8 @@ export function NewsDailyDesk({
                 const open = openMonths[group.key] ?? index === 0
                 return (
                   <div key={group.key}>
-                    <button
+                    <Button
+                      variant="bare"
                       type="button"
                       onClick={() => setOpenMonths((prev) => ({ ...prev, [group.key]: !open }))}
                       aria-expanded={open}
@@ -562,7 +571,7 @@ export function NewsDailyDesk({
                           className={cn('h-3.5 w-3.5 transition-transform', !open && '-rotate-90')}
                         />
                       </span>
-                    </button>
+                    </Button>
                     {open && (
                       <ul className="space-y-0.5">
                         {group.entries.map((entry) => renderArchiveEntry(entry))}
@@ -577,7 +586,7 @@ export function NewsDailyDesk({
               {archive.map((entry) => renderArchiveEntry(entry))}
             </ul>
           )}
-          <div className="border-t border-line-divider px-1 pt-2">
+          <div className="px-1 pt-2">
             <Link
               href="/news/ai-news"
               className="text-caption text-muted-foreground hover:text-primary"

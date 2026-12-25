@@ -185,8 +185,6 @@ export const createTaskStyles = (tk: AppThemeTokens) =>
     steps: {
       marginTop: rnSpacing.xs,
       paddingTop: rnSpacing.xs,
-      borderTopWidth: STROKE_WIDTH.base,
-      borderTopColor: tk.line.container,
       gap: rnSpacing['2xs'],
     },
     stepsHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['2xs'] },

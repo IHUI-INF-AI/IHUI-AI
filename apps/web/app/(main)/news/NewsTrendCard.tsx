@@ -11,6 +11,7 @@ import { useNewsTrends } from '@ihui/shared/hooks/use-news-trends'
 import { NEWS_TREND_RANGES, type NewsTrendRange } from '@ihui/shared/news'
 import { Tooltip } from '@/components/feedback/Tooltip'
 import { cn } from '@/lib/utils'
+import { Button } from '@ihui/ui-react'
 
 interface Props {
   /** 点击升温主题后直接筛选下方资讯流（与工具栏主题筛选同一状态） */
@@ -74,7 +75,10 @@ export function NewsTrendCard({ onSelectTopic, compact = false }: Props) {
   const labelStep = days === 7 ? 1 : days === 14 ? 2 : 5
 
   return (
-    <section aria-label={t('title', { days })} className="rounded-2xl bg-card p-4 shadow-elevation-sm">
+    <section
+      aria-label={t('title', { days })}
+      className="rounded-2xl bg-card p-4 shadow-elevation-sm"
+    >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
         <h3 className="inline-flex items-center gap-1.5 section-title-sm text-foreground">
           <Activity className="h-4 w-4 text-amber-500" aria-hidden />
@@ -139,7 +143,12 @@ export function NewsTrendCard({ onSelectTopic, compact = false }: Props) {
                     <span className="text-badge tabular-nums text-muted-foreground">
                       {showCount && day.total > 0 ? day.total : '\u00a0'}
                     </span>
-                    <div className={cn('flex w-full items-end justify-center', compact ? 'h-12' : 'h-16')}>
+                    <div
+                      className={cn(
+                        'flex w-full items-end justify-center',
+                        compact ? 'h-12' : 'h-16',
+                      )}
+                    >
                       <div
                         className={cn(
                           'w-full max-w-7 rounded-t-md transition-all',
@@ -164,7 +173,10 @@ export function NewsTrendCard({ onSelectTopic, compact = false }: Props) {
           <p className="mt-2 text-badge text-muted-foreground">
             {t('footer', { days })}
             {data.hottestDay
-              ? t('peakSuffix', { date: data.hottestDay.date.slice(5), total: data.hottestDay.total })
+              ? t('peakSuffix', {
+                  date: data.hottestDay.date.slice(5),
+                  total: data.hottestDay.total,
+                })
               : ''}
           </p>
         </div>
@@ -176,7 +188,8 @@ export function NewsTrendCard({ onSelectTopic, compact = false }: Props) {
           {data.topTopics.length > 0 ? (
             <div className="flex flex-wrap gap-1.5">
               {data.topTopics.slice(0, compact ? 4 : 6).map((topic) => (
-                <button
+                <Button
+                  variant="bare"
                   key={topic.slug}
                   type="button"
                   disabled={!onSelectTopic}
@@ -194,7 +207,7 @@ export function NewsTrendCard({ onSelectTopic, compact = false }: Props) {
                   ) : hasBaseline && topic.delta < 0 ? (
                     <span className="tabular-nums text-muted-foreground">{topic.delta}</span>
                   ) : null}
-                </button>
+                </Button>
               ))}
             </div>
           ) : (

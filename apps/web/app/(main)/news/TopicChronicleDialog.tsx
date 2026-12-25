@@ -165,9 +165,7 @@ export function TopicChronicleDialog({
             <CalendarClock className="h-4 w-4 text-primary" aria-hidden />
             {t('title', { label: label || slug })}
           </DialogTitle>
-          <DialogDescription>
-            {t('desc', { days })}
-          </DialogDescription>
+          <DialogDescription>{t('desc', { days })}</DialogDescription>
         </DialogHeader>
 
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -207,7 +205,8 @@ export function TopicChronicleDialog({
             className="flex flex-wrap items-center gap-1 rounded-lg bg-muted p-1"
           >
             {NEWS_TOPIC_CHRONICLE_RANGES.map((range) => (
-              <button
+              <Button
+                variant="bare"
                 key={range}
                 type="button"
                 aria-pressed={days === range}
@@ -220,7 +219,7 @@ export function TopicChronicleDialog({
                 )}
               >
                 {t('lastDays', { count: range })}
-              </button>
+              </Button>
             ))}
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
@@ -230,7 +229,8 @@ export function TopicChronicleDialog({
               className="flex flex-wrap items-center gap-1 rounded-lg bg-muted p-1"
             >
               {SORT_OPTIONS.map((option) => (
-                <button
+                <Button
+                  variant="bare"
                   key={option.value}
                   type="button"
                   aria-pressed={sort === option.value}
@@ -243,7 +243,7 @@ export function TopicChronicleDialog({
                   )}
                 >
                   {t(option.labelKey)}
-                </button>
+                </Button>
               ))}
             </div>
             <Button
@@ -309,10 +309,10 @@ export function TopicChronicleDialog({
         ) : events.length === 0 ? (
           <div className="flex flex-col items-center gap-2 rounded-xl bg-muted/50 px-4 py-10 text-center">
             <CalendarClock className="h-6 w-6 text-muted-foreground" aria-hidden />
-            <p className="text-body-sm font-medium text-foreground">{t('emptyTitle', { count: days })}</p>
-            <p className="text-caption text-muted-foreground">
-              {t('emptyHint')}
+            <p className="text-body-sm font-medium text-foreground">
+              {t('emptyTitle', { count: days })}
             </p>
+            <p className="text-caption text-muted-foreground">{t('emptyHint')}</p>
             <Link
               href={`/news?topic=${encodeURIComponent(slug)}`}
               className="text-caption font-medium text-primary hover:underline"
@@ -328,9 +328,7 @@ export function TopicChronicleDialog({
           </ol>
         )}
 
-        <p className="text-badge leading-relaxed text-muted-foreground">
-          {t('ruleNote')}
-        </p>
+        <p className="text-badge leading-relaxed text-muted-foreground">{t('ruleNote')}</p>
       </DialogContent>
     </Dialog>
   )

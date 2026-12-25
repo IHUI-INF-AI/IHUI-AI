@@ -3,14 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo, useState, type ReactNode } from 'react'
-import {
-  Info,
-  Play,
-  Square,
-  Trash2,
-  Workflow,
-  Zap,
-} from 'lucide-react-native'
+import { Info, Play, Square, Trash2, Workflow, Zap } from 'lucide-react-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
   STROKE_WIDTH,
@@ -720,8 +713,6 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     instRow: {
       gap: rnSpacing.xs,
       paddingVertical: rnSpacing['sm-loose'],
-      borderTopWidth: STROKE_WIDTH.hairline,
-      borderTopColor: tk.line.container,
     },
     instHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     instActions: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['sm-loose'] },
@@ -772,8 +763,6 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       flexDirection: 'row',
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing.sm,
-      borderTopWidth: STROKE_WIDTH.hairline,
-      borderTopColor: tk.line.container,
     },
     stepIndex: {
       fontSize: rnType.caption.size,

@@ -1042,7 +1042,7 @@ function scanCssBoxLines(text, { allow = () => true } = {}) {
       .replace(/\s+/g, ' ')
       .trim()
     if (
-      /(?:progress|timeline|step|rail|resize|handle|tab|indicator|nav|voice|scrollbar|spinner|loader|active|selected|dot|avatar)/i.test(
+      /(?:progress|timeline|step|rail|resize|handle|tab|indicator|nav|voice|scrollbar|spinner|loader|active|selected|dot|avatar|signal|spark|scan)/i.test(
         selector,
       )
     ) {
@@ -1412,7 +1412,7 @@ function scanThinFullBarLine(line, lineNumber) {
   const thinBar = /<(?:div|span|i|b)[^>]*className=(["'])([^"']*)\1[^>]*\/>/.exec(line)
   if (!thinBar) return null
   const cls = thinBar[2]
-  const thin = /\bh-(?:1|2|3|4|\[(?:0?\.5|[1-4](?:\.\d+)?)px\])\b/.test(cls)
+  const thin = /\bh-(?:1|2|3|4|\[(?:0?\.5|[1-4](?:\.\d+)?)px\])(?![\w.-])/.test(cls)
   const full = /\bw-full\b/.test(cls)
   const painted = /\bbg-(?!gradient|none)[^\s"'`]+/.test(cls)
   const semantic =

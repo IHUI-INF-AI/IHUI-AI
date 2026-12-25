@@ -466,9 +466,7 @@ export function NotificationFeed({
   if (partition === 'archived') {
     return (
       <>
-        <div className="divide-y divide-line-divider overflow-hidden rounded-lg bg-card">
-          {rows.map(renderRow)}
-        </div>
+        <div className="overflow-hidden rounded-lg bg-card">{rows.map(renderRow)}</div>
         {footer}
         {detailDialog}
       </>
@@ -482,17 +480,13 @@ export function NotificationFeed({
         {unreadRows.length > 0 && (
           <div className="space-y-1">
             <p className="px-1 text-label font-semibold text-muted-foreground">{t('important')}</p>
-            <div className="divide-y divide-line-divider overflow-hidden rounded-lg bg-card">
-              {unreadRows.map(renderRow)}
-            </div>
+            <div className="overflow-hidden rounded-lg bg-card">{unreadRows.map(renderRow)}</div>
           </div>
         )}
         {readRows.length > 0 && (
           <div className="space-y-1">
             <p className="px-1 text-label font-semibold text-muted-foreground">{t('readTitle')}</p>
-            <div className="divide-y divide-line-divider overflow-hidden rounded-lg bg-card">
-              {readRows.map(renderRow)}
-            </div>
+            <div className="overflow-hidden rounded-lg bg-card">{readRows.map(renderRow)}</div>
           </div>
         )}
       </div>

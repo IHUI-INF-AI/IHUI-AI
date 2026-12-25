@@ -62,7 +62,8 @@ export function TicketList({ onSwitchToNew }: { onSwitchToNew: () => void }) {
       ) : (
         <div className="space-y-2">
           {list.map((t) => (
-            <button
+            <Button
+              variant="bare"
               key={t.id}
               onClick={() => openDetail(t)}
               className="flex w-full items-center gap-3 rounded-md border border-line-container bg-card p-3 text-left transition-colors hover:bg-accent/50"
@@ -84,7 +85,7 @@ export function TicketList({ onSwitchToNew }: { onSwitchToNew: () => void }) {
               >
                 {STATUS_LABEL[t.status]}
               </span>
-            </button>
+            </Button>
           ))}
         </div>
       )}

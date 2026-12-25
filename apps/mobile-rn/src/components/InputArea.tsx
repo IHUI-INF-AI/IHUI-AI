@@ -552,7 +552,7 @@ export function InputArea({
       variant="default"
       size="sm"
       testID="stop-button"
-      style={[styles.sendInShell, styles.stopInShell]}
+      style={styles.sendInShell}
       onPress={onStop}
       accessibilityRole="button"
       accessibilityLabel={stopLabel ?? t('iaa.stop')}
@@ -1351,10 +1351,6 @@ const styles = StyleSheet.create({
     width: MASTER_COMPOSER_SPEC.toolbar.control,
     height: MASTER_COMPOSER_SPEC.toolbar.control,
     paddingHorizontal: 0,
-  },
-  /** 停止钮:流式态唯一主操作(见 MASTER_COMPOSER_STREAM_SLOTS),走品牌 CTA(不再用天蓝等额外状态色)。 */
-  stopInShell: {
-    backgroundColor: tokens.brand.cta,
   },
 
   inputColumn: {

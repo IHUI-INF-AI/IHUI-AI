@@ -348,7 +348,7 @@ export function CliImportPanel() {
           />
         ) : (
           history.slice(0, 20).map((item) => (
-            <View key={item.id} className="mt-2 border-b border-line-divider pb-2">
+            <View key={item.id} className="mt-2 pb-2">
               <View className="flex-row items-center justify-between">
                 <Text className="mr-2 flex-1 text-xs text-foreground" numberOfLines={1}>
                   {item.sourcePath || item.source}

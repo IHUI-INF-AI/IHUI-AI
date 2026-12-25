@@ -43,6 +43,7 @@ import {
   type PaperSchedulerRuntime,
   type PaperUsdCnyRate,
 } from './types'
+import { Button } from '@ihui/ui-react'
 
 interface QuantBigScreenProps {
   account: PaperAccount
@@ -250,14 +251,15 @@ export function QuantBigScreen({
   const body = (
     <>
       {expanded ? (
-        <button
+        <Button
+          variant="bare"
           type="button"
           onClick={onToggleExpanded}
           className="fixed right-4 top-4 z-[1000] flex items-center gap-1.5 rounded-md bg-white/10 px-3 py-1.5 text-label text-slate-100 hover:bg-white/15"
         >
           <Minimize2 className="h-3.5 w-3.5" />
           退出全屏
-        </button>
+        </Button>
       ) : null}
       <div className="quant-bigscreen-content mx-auto w-full min-w-0 max-w-[1500px] space-y-3">
         <LiveTradingFloor

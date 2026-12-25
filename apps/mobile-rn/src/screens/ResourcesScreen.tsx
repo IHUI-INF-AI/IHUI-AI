@@ -395,7 +395,7 @@ export function ResourcesScreen() {
                 <Tappable
                   key={related.id}
                   onPress={() => void openDetail(related)}
-                  className="mt-2 flex-row items-center justify-between border-b border-line-divider pb-2"
+                  className="mt-2 flex-row items-center justify-between pb-2"
                 >
                   {relatedCover ? (
                     <AppImage

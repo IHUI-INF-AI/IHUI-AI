@@ -20,12 +20,11 @@ import {
   Play,
   Search,
   Settings,
-  Share2,
   Square,
   Volume2,
   X,
 } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { Button, ShareGlyph } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import {
   buildNewsArticleMarkdown,
@@ -33,6 +32,7 @@ import {
   type NewsArticleDetail,
   type NewsReadingPreferences,
 } from '@ihui/shared/news'
+import { SITE_ORIGIN } from '@ihui/shared/share'
 import { cn } from '@/lib/utils'
 import { ReaderOutlineDialog, ReaderSettingsDialog } from './NewsReaderDialogs'
 import { NewsPosterDialog } from './NewsPosterDialog'
@@ -103,7 +103,7 @@ export function NewsReaderBar({
     (withExportTime: boolean) => {
       const url =
         typeof window !== 'undefined'
-          ? `${window.location.origin}/news/${encodeURIComponent(article.id)}`
+          ? `${SITE_ORIGIN}/news/${encodeURIComponent(article.id)}`
           : undefined
       return buildNewsArticleMarkdown(article, {
         url,
@@ -249,7 +249,7 @@ export function NewsReaderBar({
             className={toolbarButtonClass()}
             onClick={() => setPosterOpen(true)}
           >
-            <Share2 className="h-3.5 w-3.5" aria-hidden />
+            <ShareGlyph className="h-3.5 w-3.5" />
             海报
           </Button>
           <Button

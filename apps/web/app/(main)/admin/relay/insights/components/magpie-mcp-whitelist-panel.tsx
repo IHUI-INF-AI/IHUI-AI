@@ -184,7 +184,8 @@ export function MagpieMcpWhitelistPanel() {
                     <div className="flex flex-wrap items-center gap-1.5 text-label">
                       <span className="text-muted-foreground">{t('configured')}</span>
                       {servers.map((s) => (
-                        <button
+                        <Button
+                          variant="bare"
                           key={s.name}
                           type="button"
                           className="rounded-md bg-background px-2 py-0.5 text-label text-muted-foreground hover:text-foreground"
@@ -196,7 +197,7 @@ export function MagpieMcpWhitelistPanel() {
                           }
                         >
                           + {s.title || s.name}
-                        </button>
+                        </Button>
                       ))}
                     </div>
                   )}
