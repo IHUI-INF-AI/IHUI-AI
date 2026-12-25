@@ -39,26 +39,33 @@ describe('UnreadCountBadge 未读数字角标', () => {
     expect(render(React.createElement(UnreadCountBadge, { count: 0 })).textContent).toBe('')
   })
 
-  it('头像/菜单/任务栏同源红底白字几何:bg-red-500 + text-badge + tabular-nums + rounded-md', () => {
+  it('头像/菜单/任务栏同源红底白字几何:数值直接取自 UNREAD_BADGE_STYLE', () => {
     const host = render(
       React.createElement(UnreadCountBadge, {
         count: 5,
-        className: 'absolute -right-1 -top-1 ring-2 ring-background',
+        withRing: true,
+        className: 'absolute -right-1 -top-1',
         'data-testid': 'unread-test',
       }),
     )
-    const badge = host.querySelector('span')
+    const badge = host.querySelector('span') as HTMLSpanElement | null
     expect(badge?.getAttribute('data-testid')).toBe('unread-test')
     expect(badge?.getAttribute('aria-hidden')).toBe('true')
-    const cls = badge?.className ?? ''
-    expect(cls).toContain('bg-red-500')
-    expect(cls).toContain('text-white')
-    expect(cls).toContain('text-badge')
-    expect(cls).toContain('font-semibold')
-    expect(cls).toContain('tabular-nums')
-    expect(cls).toContain('rounded-md')
-    expect(cls).toContain('h-4')
-    expect(cls).toContain('min-w-4')
-    expect(cls).toContain('absolute')
+    expect(badge?.className ?? '').toContain('tabular-nums')
+    expect(badge?.className ?? '').toContain('absolute')
+    // 视觉值来自 @ihui/shared/ui/unread-badge-spec 的 UNREAD_BADGE_STYLE,不是组件里手写的 class
+    expect(badge?.style.height).toBe('16px')
+    expect(badge?.style.minWidth).toBe('16px')
+    expect(badge?.style.paddingLeft).toBe('4px')
+    expect(badge?.style.paddingRight).toBe('4px')
+    expect(badge?.style.borderRadius).toBe('6px')
+    expect(badge?.style.backgroundColor).toBe('#ef4444')
+    expect(badge?.style.color).toBe('#ffffff')
+    expect(badge?.style.fontSize).toBe('10px')
+    expect(badge?.style.lineHeight).toBe('1')
+    expect(badge?.style.fontWeight).toBe('600')
+    // 头像处 ring-2 走共享规格的 ringWidth/ring,页面里跟着 --color-background 自适应暗色
+    expect(badge?.getAttribute('style')).toContain('box-shadow')
+    expect(badge?.getAttribute('style')).toContain('var(--color-background, #f5f5f5)')
   })
 })

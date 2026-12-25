@@ -13610,6 +13610,199 @@ async def test_ppt_set_shape_line_dash(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_word_set_table_borders(office_dir: Path):
+    from docx import Document
+    from docx.oxml.ns import qn
+
+    path = office_dir / "word-table-borders.docx"
+    created = await office._word_create(
+        {
+            "path": str(path),
+            "title": "表格边框",
+            "blocks": [
+                {"type": "paragraph", "text": "下表设置整张表格边框："},
+                {
+                    "type": "table",
+                    "headers": ["项目", "金额", "备注"],
+                    "rows": [["课程", "100", "线上"], ["资料", "50", "电子版"]],
+                },
+            ],
+        }
+    )
+    assert created["ok"] is True, created
+    initial_read = await office._word_read({"path": str(path), "include_tables": True})
+    assert initial_read["table_borders"] == [{}]
+
+    configured = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_table_borders",
+                    "table": 0,
+                    "borders": {
+                        "top": {"style": "single", "size": 1.5, "color": "1F4E79"},
+                        "left": {"style": "thick", "size": 2.25, "color": "#c00000"},
+                        "bottom": "none",
+                        "inside_horizontal": {"style": "dotted", "size": 0.75, "color": "00AA00"},
+                        "inside_vertical": "none",
+                    },
+                }
+            ],
+        }
+    )
+    assert configured["ok"] is True, configured
+    assert configured["applied"] == 1
+    read_after = await office._word_read({"path": str(path), "include_tables": True})
+    borders = read_after["table_borders"][0]
+    assert borders["top"] == {"style": "single", "size": 1.5, "color": "1F4E79", "space": 1}
+    assert borders["left"] == {"style": "thick", "size": 2.25, "color": "C00000", "space": 1}
+    assert borders["bottom"] == {"style": "none"}
+    assert borders["inside_horizontal"] == {
+        "style": "dotted",
+        "size": 0.75,
+        "color": "00AA00",
+        "space": 1,
+    }
+    assert borders["inside_vertical"] == {"style": "none"}
+    assert "right" not in borders
+
+    raw_doc = Document(str(path))
+    tbl_pr = raw_doc.tables[0]._tbl.tblPr
+    tbl_borders = tbl_pr.find(qn("w:tblBorders"))
+    assert tbl_borders is not None
+    assert [child.tag.split("}")[-1] for child in list(tbl_borders)] == [
+        "top",
+        "left",
+        "bottom",
+        "insideH",
+        "insideV",
+    ]
+    tbl_pr_children = [child.tag.split("}")[-1] for child in list(tbl_pr)]
+    assert tbl_pr_children.index("tblBorders") < tbl_pr_children.index("tblLook")
+    del raw_doc
+
+    updated = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_table_borders",
+                    "table": 0,
+                    "borders": {
+                        "top": {"style": "double", "size": 3, "color": "123456", "space": 0}
+                    },
+                }
+            ],
+        }
+    )
+    assert updated["ok"] is True, updated
+    read_updated = await office._word_read({"path": str(path)})
+    updated_borders = read_updated["table_borders"][0]
+    assert updated_borders["top"] == {"style": "double", "size": 3, "color": "123456", "space": 0}
+    assert updated_borders["bottom"] == {"style": "none"}
+    assert updated_borders["inside_horizontal"]["style"] == "dotted"
+    assert updated_borders["inside_vertical"] == {"style": "none"}
+    assert updated_borders["left"]["style"] == "thick"
+
+    cleared_top = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [{"op": "set_table_borders", "table": 0, "borders": {"top": "none"}}],
+        }
+    )
+    assert cleared_top["ok"] is True, cleared_top
+    read_cleared = await office._word_read({"path": str(path)})
+    assert read_cleared["table_borders"][0]["top"] == {"style": "none"}
+    assert read_cleared["table_borders"][0]["left"]["style"] == "thick"
+
+    before_bad = path.read_bytes()
+    bad_cases = [
+        ({"op": "set_table_borders", "borders": {"top": "single"}}, "INVALID_INPUT"),
+        ({"op": "set_table_borders", "table": 5, "borders": {"top": "single"}}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_table_borders", "table": 0, "borders": {}}, "INVALID_INPUT"),
+        ({"op": "set_table_borders", "table": 0, "borders": []}, "INVALID_INPUT"),
+        (
+            {"op": "set_table_borders", "table": 0, "borders": {"diagonal": "single"}},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_table_borders", "table": 0, "borders": {"top": "wavy"}},
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_table_borders",
+                "table": 0,
+                "borders": {"top": {"style": "single", "extra": 1}},
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_table_borders",
+                "table": 0,
+                "borders": {"top": {"style": "single", "size": True}},
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_table_borders",
+                "table": 0,
+                "borders": {"top": {"style": "single", "size": 0.1}},
+            },
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {
+                "op": "set_table_borders",
+                "table": 0,
+                "borders": {"top": {"style": "single", "size": 7}},
+            },
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {
+                "op": "set_table_borders",
+                "table": 0,
+                "borders": {"top": {"style": "single", "color": "red"}},
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_table_borders",
+                "table": 0,
+                "borders": {"top": {"style": "single", "space": -1}},
+            },
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {
+                "op": "set_table_borders",
+                "table": 0,
+                "borders": {"top": {"style": "single", "space": 32}},
+            },
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {
+                "op": "set_table_borders",
+                "table": 0,
+                "borders": {"top": {"style": "single", "space": 1.5}},
+            },
+            "INVALID_INPUT",
+        ),
+    ]
+    for op, code in bad_cases:
+        bad = await office._word_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before_bad
+
+
+@pytest.mark.asyncio
 async def test_excel_chart_error_bars(office_dir: Path):
     path = office_dir / "excel-chart-error-bars.xlsx"
     written = await office._excel_write(
