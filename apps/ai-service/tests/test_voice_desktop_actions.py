@@ -2312,6 +2312,113 @@ def test_live_screen_frame_context_clears_old_summary_when_latest_frame_fails(
     assert stats == (2, 1)
 
 
+def test_live_screen_frame_context_clears_old_summary_when_latest_frame_returns_empty(
+    monkeypatch,
+) -> None:
+    from app.services import mcp_server
+
+    monkeypatch.setattr(voice_desktop_actions, "LIVE_SCREEN_RETRY_DELAYS_S", (30.0, 30.0))
+
+    async def fake_vision(arguments: dict) -> dict:
+        tag = str(arguments.get("image_url", ""))[-4:]
+        if tag == "AAA0":
+            return {"ok": True, "analysis": "旧画面"}
+        return {"ok": True, "analysis": "   "}
+
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+
+    async def run() -> tuple[str, str, tuple[int, int]]:
+        ctx = voice_desktop_actions.LiveScreenFrameContext(_USER)
+        await ctx.submit("data:image/png;base64,AAA0", 0)
+        await asyncio.sleep(0.05)
+        before = ctx.summary()
+        await ctx.submit("data:image/png;base64,BBB0", 0)
+        await asyncio.sleep(0.05)
+        after = ctx.summary()
+        stats = ctx.stats
+        await ctx.close()
+        return before, after, stats
+
+    before, after, stats = asyncio.run(run())
+    assert before == "旧画面"
+    assert after == ""
+    assert stats == (2, 1)
+
+
+def test_live_screen_frame_context_retries_failed_latest_frame_until_recovered(
+    monkeypatch,
+) -> None:
+    from app.services import mcp_server
+
+    monkeypatch.setattr(voice_desktop_actions, "LIVE_SCREEN_RETRY_DELAYS_S", (0.05, 0.05))
+    calls: list[str] = []
+
+    async def fake_vision(arguments: dict) -> dict:
+        calls.append(str(arguments.get("image_url", ""))[-4:])
+        if len(calls) < 3:
+            return {"ok": False, "errorCode": "VISION_FAILED"}
+        return {"ok": True, "analysis": "恢复后的静态屏幕"}
+
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+
+    async def run() -> tuple[str, str, tuple[int, int]]:
+        ctx = voice_desktop_actions.LiveScreenFrameContext(_USER)
+        await ctx.submit("data:image/png;base64,AAA0", 0)
+        for _ in range(40):
+            if ctx.summary():
+                break
+            await asyncio.sleep(0.05)
+        summary = ctx.summary()
+        stats = ctx.stats
+        await ctx.close()
+        return summary, "".join(calls), stats
+
+    summary, analyzed_tags, stats = asyncio.run(run())
+    assert summary == "恢复后的静态屏幕"
+    assert analyzed_tags == "AAA0AAA0AAA0"
+    assert stats == (1, 1)
+
+
+def test_live_screen_frame_context_stops_retrying_after_budget_and_new_frame_resets(
+    monkeypatch,
+) -> None:
+    from app.services import mcp_server
+
+    monkeypatch.setattr(voice_desktop_actions, "LIVE_SCREEN_RETRY_DELAYS_S", (0.05, 0.05))
+    calls: list[str] = []
+
+    async def fake_vision(arguments: dict) -> dict:
+        tag = str(arguments.get("image_url", ""))[-4:]
+        calls.append(tag)
+        if tag == "AAA0":
+            return {"ok": False, "errorCode": "VISION_FAILED"}
+        return {"ok": True, "analysis": "新画面"}
+
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+
+    async def run() -> tuple[list[str], str, str, tuple[int, int]]:
+        ctx = voice_desktop_actions.LiveScreenFrameContext(_USER)
+        await ctx.submit("data:image/png;base64,AAA0", 0)
+        await asyncio.sleep(0.25)
+        before_new_frame = list(calls)
+        await ctx.submit("data:image/png;base64,BBB0", 0)
+        for _ in range(40):
+            if ctx.summary():
+                break
+            await asyncio.sleep(0.05)
+        summary = ctx.summary()
+        stats = ctx.stats
+        await ctx.close()
+        return before_new_frame, "".join(calls), summary, stats
+
+    before_new_frame, tags, summary, stats = asyncio.run(run())
+    # 两次自动重试(共 1 次首判 + 2 次重试)后停止,不会无限刷视觉模型;新帧提交后重新获得首判加两次重试预算。
+    assert before_new_frame == ["AAA0", "AAA0", "AAA0"]
+    assert tags == "AAA0AAA0AAA0BBB0"
+    assert summary == "新画面"
+    assert stats == (2, 1)
+
+
 def test_live_screen_frame_context_cleans_up_after_close() -> None:
     async def run() -> tuple[bool, str]:
         ctx = voice_desktop_actions.LiveScreenFrameContext(_USER)
