@@ -164,7 +164,9 @@ describe('AI 财税工作流', () => {
     expect(view.metrics.pendingTaskCount).toBe(2)
     expect(view.metrics.currentDraftTaskCount).toBe(1)
     expect(view.metrics.currentDueDate).toBe('2027-01-15')
-    expect(view.steps.find((s) => s.key === 'return')?.description).toContain('本期已有 1 项申报表草稿')
+    expect(view.steps.find((s) => s.key === 'return')?.description).toContain(
+      '本期已有 1 项申报表草稿',
+    )
     expect(view.steps.find((s) => s.key === 'submit')?.description).toContain('AI 复核草稿申报表')
   })
 
@@ -193,6 +195,31 @@ describe('AI 财税工作流', () => {
     expect(submitStep?.description).toContain('AI 复核审批')
     expect(submitStep?.actionLabel).toBe('去复核审批')
     expect(view.insights.join('\n')).toContain('AI 复核审批')
+  })
+
+  it('已提交复核但未完成税局预填比对时先引导补比对，不能直接复核通过', () => {
+    const view = buildFinanceWorkflow({
+      client: CLIENT,
+      profiles: PROFILES,
+      tasks: [{ ...TASKS[0]!, status: 'submitted' }],
+      ledgers: [{ id: 'l1', name: '默认账套', currentPeriod: '2026-12' }],
+      selectedLedger: { id: 'l1', name: '默认账套', currentPeriod: '2026-12' },
+      invoiceCount: 2,
+      inPeriodInvoiceCount: 2,
+      bankStatementCount: 5,
+      voucherCount: 2,
+      returnStatusCounts: { draft: 0, submitted: 1, approved: 0, rejected: 0, filed: 0 },
+      pendingPrefillCount: 1,
+      today: '2026-12-25',
+    })
+
+    expect(view.metrics.pendingReviewReturnCount).toBe(1)
+    expect(view.metrics.pendingPrefillCount).toBe(1)
+    const submitStep = view.steps.find((s) => s.key === 'submit')
+    expect(submitStep?.status).toBe('active')
+    expect(submitStep?.description).toContain('还没完成税局预填数比对')
+    expect(submitStep?.description).toContain('再点「AI 复核审批」')
+    expect(view.insights.join('\n')).toContain('税局预填数比对')
   })
 
   it('申报表复核通过后工作流提示正式报送并保留当前步骤', () => {
@@ -303,12 +330,32 @@ describe('票据 OCR 文本解析', () => {
 
   it('银行流水自动制单按用途分流，且所有科目都是科目表末级科目', () => {
     const cases = [
-      [{ direction: 'out', summary: '社保医保缴费', counterparty: '税务局' }, '5502', '1002', 'high'],
-      [{ direction: 'out', summary: '代扣个人所得税', counterparty: '国库' }, '222112', '1002', 'high'],
-      [{ direction: 'out', summary: '采购货款', counterparty: '长春办公用品有限公司' }, '2202', '1002', 'medium'],
+      [
+        { direction: 'out', summary: '社保医保缴费', counterparty: '税务局' },
+        '5502',
+        '1002',
+        'high',
+      ],
+      [
+        { direction: 'out', summary: '代扣个人所得税', counterparty: '国库' },
+        '222112',
+        '1002',
+        'high',
+      ],
+      [
+        { direction: 'out', summary: '采购货款', counterparty: '长春办公用品有限公司' },
+        '2202',
+        '1002',
+        'medium',
+      ],
       [{ direction: 'out', summary: '不明转账', counterparty: '个人账户' }, '1221', '1002', 'low'],
       [{ direction: 'in', summary: '季度结息', counterparty: '银行' }, '1002', '5503', 'high'],
-      [{ direction: 'in', summary: '项目服务费回款', counterparty: '某客户' }, '1002', '1122', 'medium'],
+      [
+        { direction: 'in', summary: '项目服务费回款', counterparty: '某客户' },
+        '1002',
+        '1122',
+        'medium',
+      ],
       [{ direction: 'in', summary: '股东投资款', counterparty: '李春川' }, '1002', '3001', 'high'],
       [{ direction: 'in', summary: '一笔来款', counterparty: '未知' }, '1002', '2241', 'low'],
     ] as const
@@ -342,7 +389,10 @@ describe('票据 OCR 文本解析', () => {
 
   it('本机 OCR 子进程强制 UTF-8，避免 Windows 服务环境中文乱码丢字段', () => {
     const root = path.resolve(import.meta.dirname, '../../..')
-    const worker = readFileSync(path.join(root, 'apps/ai-service/scripts/ocr_receipt_worker.py'), 'utf8')
+    const worker = readFileSync(
+      path.join(root, 'apps/ai-service/scripts/ocr_receipt_worker.py'),
+      'utf8',
+    )
     const adapter = readFileSync(path.join(root, 'apps/api/src/services/receipt-ocr.ts'), 'utf8')
     expect(worker).toContain('sys.stdout.reconfigure(encoding="utf-8")')
     expect(adapter).toContain("PYTHONUTF8: '1'")
