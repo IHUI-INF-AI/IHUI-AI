@@ -414,10 +414,27 @@ def _privacy_shielded(reason: str) -> bool:
     return any(word in reason for word in ("隐私", "拦截", "密码"))
 
 
+def _unwrap_active_window(window: dict[str, Any]) -> dict[str, Any]:
+    """把桌面桥的嵌套载荷 {window:{title,appName,...}, controls,...} 摊平。
+
+    桌面端 `active_window` 原生返回 `{ window: {...}, controls: [...], controlsError? }`；
+    旧测试/直接调用方也传扁平对象。两种形态都在这里收敛成一层，看屏摘要只说一种形状。
+    """
+    inner = window.get("window")
+    if not isinstance(inner, dict):
+        return window
+    merged = dict(inner)
+    for key in ("controls", "controlsCount", "controlsError", "windows"):
+        if key in window and key not in merged:
+            merged[key] = window[key]
+    return merged
+
+
 def summarize_active_window(window: Any) -> str:
     """把 active_window 结果折成有界看屏摘要;隐私屏蔽时不回传标题与控件。"""
     if not isinstance(window, dict):
         return ""
+    window = _unwrap_active_window(window)
     controls_error = _normalize_text(window.get("controlsError"))
     if controls_error and _privacy_shielded(controls_error):
         return "当前窗口受隐私保护，不能读取窗口内容和控件。"
