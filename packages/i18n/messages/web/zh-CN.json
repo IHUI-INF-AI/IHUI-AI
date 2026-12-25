@@ -4342,7 +4342,15 @@
           "registeredAt": "注册：{date}",
           "signupCourses": "报名课程",
           "statusActive": "正常",
-          "statusDisabled": "禁用"
+          "statusDisabled": "禁用",
+          "exportSuccess": "导出成功",
+          "exportFailed": "导出失败: {message}",
+          "retry": "重试",
+          "exporting": "导出中...",
+          "exportReport": "导出报告",
+          "exportPdf": "导出 PDF",
+          "exportExcel": "导出 Excel",
+          "exportJson": "导出 JSON"
         },
         "edit": "编辑",
         "editTitle": "编辑学员",
@@ -12391,6 +12399,55 @@
       "deleteSuccess": "删除成功",
       "titleRequired": "请输入文章标题",
       "deleteConfirm": "确认删除该文章?"
+    },
+    "usageDetailSheet": {
+      "title": "调用日志",
+      "subtitle": "近 7 天调用用量与明细",
+      "loadFailed": "加载失败: {message}",
+      "unknownError": "未知错误",
+      "calls": "调用 {count} 次",
+      "tokens": "Tokens {count}",
+      "failRate": "失败率 {rate}",
+      "empty": "暂无调用明细"
+    },
+    "genUiPreview": {
+      "sourceFallback": "代码 fallback",
+      "sourceConfig": "配置库（生产）",
+      "sourceDraft": "配置库（草稿）",
+      "back": "返回管理台",
+      "specLabel": "spec：",
+      "unspecified": "（未指定）",
+      "sourcePrefix": "来源：",
+      "loadingShort": "读取中…",
+      "errors": "读取/校验错误 {count} 条",
+      "missingPrefix": "缺少",
+      "missingSuffix": "参数",
+      "loadingSpec": "正在读取 spec…"
+    },
+    "remoteAccessPanel": {
+      "updated": "远程终端权限已更新",
+      "title": "远程终端权限",
+      "desc": "这是生产服务器上的一条真 shell:默认全关,开通后该账号可用「远程终端」页,每次会话都留审计",
+      "loading": "正在读取开通清单",
+      "empty": "本页暂无用户",
+      "adminAlways": "管理员恒可用",
+      "enabled": "已开通",
+      "disabled": "未开通"
+    },
+    "crewSessionLog": {
+      "sessionStart": "会话启动 ({sessionId})",
+      "planning": "规划阶段:正在生成任务计划...",
+      "planGenerated": "计划已生成,共 {count} 个任务",
+      "taskStart": "[任务 {index}] {role} 开始执行",
+      "taskComplete": "[任务 {index}] {role} 完成",
+      "taskError": "[任务 {index}] {role} 出错: {content}",
+      "toolCallEmpty": "[任务 {index}] 🔧 调用工具",
+      "toolCall": "[任务 {index}] 🔧 调用工具 {name}({args})",
+      "toolResultEmpty": "[任务 {index}] ✅ 工具结果",
+      "toolResult": "[任务 {index}] {status} {name} ({duration}ms): {output}",
+      "failed": "失败",
+      "complete": "✅ 会话执行完成",
+      "error": "❌ 执行失败: {content}"
     }
   },
   "connectors": {
@@ -22965,7 +23022,12 @@
       "refreshRemoved": "移除",
       "refreshChanged": "修改",
       "refreshUnchanged": "未变",
-      "refreshNoChange": "无新变更"
+      "refreshNoChange": "无新变更",
+      "statusLoadFailed": "状态加载失败",
+      "failureSamplesLoadFailed": "失败样本加载失败",
+      "lessonsLoadFailed": "经验教训加载失败",
+      "historyLoadFailed": "历史记录加载失败",
+      "retry": "重试"
     },
     "orch": {
       "dashboard": "仪表盘",

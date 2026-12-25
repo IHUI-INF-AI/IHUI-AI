@@ -17,6 +17,7 @@
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Loader2, ShieldCheck } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
@@ -28,11 +29,14 @@ import { cn } from '@/lib/utils'
 
 import type { AdminUser } from './types'
 
+type TFn = (key: string, values?: Record<string, string | number>) => string
+
 interface Props {
   users: AdminUser[]
 }
 
 export function RemoteAccessPanel({ users }: Props) {
+  const t = useTranslations('admin.remoteAccessPanel') as unknown as TFn
   const qc = useQueryClient()
   const { data, isLoading } = useQuery({
     queryKey: ['remote', 'access', 'list'],
@@ -43,7 +47,7 @@ export function RemoteAccessPanel({ users }: Props) {
     mutationFn: (p: { userId: string; enabled: boolean }) =>
       apiOrThrow('/api/remote/access/grant', { method: 'POST', body: JSON.stringify(p) }),
     onSuccess: () => {
-      toast.success('远程终端权限已更新')
+      toast.success(t('updated'))
       qc.invalidateQueries({ queryKey: ['remote', 'access', 'list'] })
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
@@ -57,19 +61,17 @@ export function RemoteAccessPanel({ users }: Props) {
     <section className="mt-4 rounded-lg bg-card">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-t-lg bg-muted/40 px-4 py-3">
         <ShieldCheck className="h-4 w-4 text-primary" />
-        <h2 className="text-title font-semibold">远程终端权限</h2>
-        <span className="text-label text-muted-foreground">
-          这是生产服务器上的一条真 shell:默认全关,开通后该账号可用「远程终端」页,每次会话都留审计
-        </span>
+        <h2 className="text-title font-semibold">{t('title')}</h2>
+        <span className="text-label text-muted-foreground">{t('desc')}</span>
       </div>
       <div className="max-h-60 overflow-auto px-4 py-2">
         {isLoading ? (
           <div className="py-8 text-center text-label text-muted-foreground">
             <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-            正在读取开通清单
+            {t('loading')}
           </div>
         ) : rows.length === 0 ? (
-          <div className="py-8 text-center text-label text-muted-foreground">本页暂无用户</div>
+          <div className="py-8 text-center text-label text-muted-foreground">{t('empty')}</div>
         ) : (
           rows.map((u) => {
             const isAdmin = (u.roleId ?? 0) >= 1
@@ -85,7 +87,7 @@ export function RemoteAccessPanel({ users }: Props) {
                   </div>
                 </div>
                 {isAdmin ? (
-                  <span className="shrink-0 text-label text-emerald-600">管理员恒可用</span>
+                  <span className="shrink-0 text-label text-emerald-600">{t('adminAlways')}</span>
                 ) : (
                   <Button
                     size="sm"
@@ -94,7 +96,7 @@ export function RemoteAccessPanel({ users }: Props) {
                     onClick={() => mut.mutate({ userId: u.id, enabled: !on })}
                     className={cn('shrink-0', on ? 'text-emerald-600' : 'text-muted-foreground')}
                   >
-                    {on ? '已开通' : '未开通'}
+                    {on ? t('enabled') : t('disabled')}
                   </Button>
                 )}
               </div>
