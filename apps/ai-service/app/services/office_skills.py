@@ -1248,6 +1248,7 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
     cells_changed = 0
     removed_total = 0
     replaced_total = 0
+    charts_added = 0
     for op_index, raw_op in enumerate(raw_operations):
         if not isinstance(raw_op, dict):
             return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 不是对象")
@@ -2169,6 +2170,203 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 ws.row_dimensions[row_idx].hidden = hidden
             for col_idx in col_list or []:
                 ws.column_dimensions[get_column_letter(col_idx)].hidden = hidden
+        elif op == "add_chart":
+            from openpyxl.chart import BarChart, LineChart, PieChart, Reference
+
+            ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
+            if err:
+                return err
+            if raw_op.get("source_sheet") is not None and _as_text(raw_op.get("source_sheet")).strip():
+                source_ws, err = resolve_sheet(raw_op.get("source_sheet"), op_index)
+                if err:
+                    return err
+            else:
+                source_ws = ws
+            chart_type = _as_text(raw_op.get("chart_type")).strip().lower()
+            if chart_type not in {"column", "bar", "line", "pie"}:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 chart_type 仅支持 column/bar/line/pie",
+                    operation=op_index,
+                )
+            titles_from_data = raw_op.get("titles_from_data", True)
+            if not isinstance(titles_from_data, bool):
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 titles_from_data 必须是布尔值",
+                    operation=op_index,
+                )
+            raw_data_range = raw_op.get("data_range")
+            raw_range = raw_op.get("range")
+            raw_cat_range = raw_op.get("categories_range")
+            if raw_data_range is not None and _as_text(raw_data_range).strip():
+                dr1, dc1, dr2, dc2, err = parse_range(raw_data_range, op_index)
+                if err:
+                    return err
+                if dr1 is None or dc1 is None or dr2 is None or dc2 is None:
+                    return _error(
+                        tool, "INVALID_RANGE", f"operations[{op_index}] 的 data_range 无效", operation=op_index
+                    )
+                data_points = dr2 - dr1 + 1
+                if titles_from_data and data_points < 2:
+                    return _error(
+                        tool,
+                        "INVALID_RANGE",
+                        f"operations[{op_index}] 启用 titles_from_data 时 data_range 至少需要表头加一行数据",
+                        operation=op_index,
+                    )
+                if (dr2 - dr1 + 1) * (dc2 - dc1 + 1) > max_range_cells:
+                    return _error(
+                        tool,
+                        "INVALID_RANGE",
+                        f"operations[{op_index}] 的 data_range 超过 {max_range_cells} 个单元格",
+                        operation=op_index,
+                    )
+                data_ref = Reference(
+                    source_ws, min_col=dc1, min_row=dr1, max_col=dc2, max_row=dr2
+                )
+                categories_ref = None
+                if raw_cat_range is not None and _as_text(raw_cat_range).strip():
+                    cr1, cc1, cr2, cc2, err = parse_range(raw_cat_range, op_index)
+                    if err:
+                        return err
+                    if cr1 is None or cc1 is None or cr2 is None or cc2 is None:
+                        return _error(
+                            tool,
+                            "INVALID_RANGE",
+                            f"operations[{op_index}] 的 categories_range 无效",
+                            operation=op_index,
+                        )
+                    expected_points = (dr2 - dr1) if titles_from_data else (dr2 - dr1 + 1)
+                    single_col = cc1 == cc2 and (cr2 - cr1 + 1) == expected_points
+                    single_row = cr1 == cr2 and (cc2 - cc1 + 1) == expected_points
+                    if not (single_col or single_row):
+                        return _error(
+                            tool,
+                            "INVALID_RANGE",
+                            f"operations[{op_index}] 的 categories_range 需为单行或单列且数量与数据点一致",
+                            operation=op_index,
+                        )
+                    categories_ref = Reference(
+                        source_ws, min_col=cc1, min_row=cr1, max_col=cc2, max_row=cr2
+                    )
+                add_titles = titles_from_data
+            elif raw_range is not None and _as_text(raw_range).strip():
+                r1, c1, r2, c2, err = parse_range(raw_range, op_index)
+                if err:
+                    return err
+                if r1 is None or c1 is None or r2 is None or c2 is None:
+                    return _error(
+                        tool, "INVALID_RANGE", f"operations[{op_index}] 的 range 无效", operation=op_index
+                    )
+                if r2 - r1 < 1 or c2 - c1 < 1:
+                    return _error(
+                        tool,
+                        "INVALID_RANGE",
+                        f"operations[{op_index}] 使用 range 推断时至少需要两行两列（首行表头、首列分类）",
+                        operation=op_index,
+                    )
+                if (r2 - r1 + 1) * (c2 - c1 + 1) > max_range_cells:
+                    return _error(
+                        tool,
+                        "INVALID_RANGE",
+                        f"operations[{op_index}] 的 range 超过 {max_range_cells} 个单元格",
+                        operation=op_index,
+                    )
+                data_ref = Reference(
+                    source_ws, min_col=c1 + 1, min_row=r1, max_col=c2, max_row=r2
+                )
+                categories_ref = Reference(source_ws, min_col=c1, min_row=r1 + 1, max_row=r2)
+                add_titles = True
+            else:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 需要 range 或 data_range",
+                    operation=op_index,
+                )
+            title = _as_text(raw_op.get("title")).strip()
+            x_title = _as_text(raw_op.get("x_title")).strip()
+            y_title = _as_text(raw_op.get("y_title")).strip()
+            if len(title) > 200 or len(x_title) > 200 or len(y_title) > 200:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的图表标题不能超过 200 字", operation=op_index
+                )
+            raw_anchor = raw_op.get("anchor", "H2")
+            anchor_text = _as_text(raw_anchor).strip() or "H2"
+            anchor_row, anchor_col, err = parse_cell(anchor_text, op_index)
+            if err:
+                return err
+            if anchor_row is None or anchor_col is None:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 anchor 必须是单元格地址", operation=op_index
+                )
+            def parse_chart_size(key: str, default: float) -> tuple[float | None, dict[str, Any] | None]:
+                if key not in raw_op or raw_op.get(key) is None:
+                    return default, None
+                if isinstance(raw_op.get(key), bool):
+                    return None, _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 {key} 必须是数字", operation=op_index
+                    )
+                try:
+                    size = float(raw_op.get(key))
+                except (TypeError, ValueError):
+                    return None, _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 {key} 必须是数字", operation=op_index
+                    )
+                if size != size or size < 2 or size > 60:
+                    return None, _error(
+                        tool,
+                        "INDEX_OUT_OF_RANGE",
+                        f"operations[{op_index}] 的 {key} 需在 2-60 之间（厘米）",
+                        operation=op_index,
+                    )
+                return size, None
+
+            width_cm, err = parse_chart_size("width", 15.0)
+            if err:
+                return err
+            height_cm, err = parse_chart_size("height", 9.0)
+            if err:
+                return err
+            legend = raw_op.get("legend", True)
+            if not isinstance(legend, bool):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 legend 必须是布尔值", operation=op_index
+                )
+            if chart_type == "column":
+                chart = BarChart()
+                chart.type = "col"
+                chart.style = 10
+                chart.grouping = "clustered"
+            elif chart_type == "bar":
+                chart = BarChart()
+                chart.type = "bar"
+                chart.style = 10
+                chart.grouping = "clustered"
+            elif chart_type == "line":
+                chart = LineChart()
+                chart.style = 12
+            else:
+                chart = PieChart()
+            chart.add_data(data_ref, titles_from_data=add_titles)
+            if categories_ref is not None:
+                chart.set_categories(categories_ref)
+            if title:
+                chart.title = title
+            if chart_type != "pie":
+                if x_title:
+                    chart.x_axis.title = x_title
+                if y_title:
+                    chart.y_axis.title = y_title
+            if not legend:
+                chart.legend = None
+            chart.width = width_cm
+            chart.height = height_cm
+            ws.add_chart(chart, f"{get_column_letter(anchor_col)}{anchor_row}")
+            charts_added += 1
         elif op == "find_replace":
             raw_find = raw_op.get("find")
             if not isinstance(raw_find, str) or not raw_find:
@@ -2641,6 +2839,7 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         cells_changed=cells_changed,
         removed_rows=removed_total,
         replaced=replaced_total,
+        charts_added=charts_added,
         sheet_count=len(wb.sheetnames),
         sheet_names=list(wb.sheetnames),
         bytes=path.stat().st_size,
@@ -4696,6 +4895,7 @@ def _excel_edit_tool() -> MCPTool:
             "set_data_validation（list 下拉、whole/decimal/textLength/date/time/custom 校验）、"
             "set_conditional_format（cellIs/formula/textContains/duplicate/unique/colorScale/dataBar 条件格式）、"
             "set_hyperlink（cell 或 range 设超链接，url 为空清除）、set_visibility（rows/cols 隐藏或取消隐藏）、"
+            "add_chart（原生柱状/条形/折线/饼图：range 自动推断首行表头首列分类，或用 data_range+categories_range 指定）、"
             "merge_cells/unmerge_cells、set_column_width/set_row_height、"
             "set_freeze_panes（冻结窗格，cell 为空/none 取消）、set_auto_filter（自动筛选，range 为空取消）、"
             "set_sheet_view（gridlines 网格线显示、zoom 缩放 10-400）、"
@@ -4723,6 +4923,8 @@ def _excel_edit_tool() -> MCPTool:
                         "{op:'set_conditional_format',sheet:'Sheet1',range:'C2:C10',rule:'cellIs',operator:'greaterThan',value1:1000,fill:'FDE9E7',font_color:'C0392B'},"
                         "{op:'set_hyperlink',sheet:'Sheet1',cell:'A2',url:'https://example.com',text:'查看详情'},"
                         "{op:'set_visibility',sheet:'Sheet1',rows:'2:4',cols:['C'],hidden:true},"
+                        "{op:'add_chart',sheet:'Sheet1',range:'A1:C5',chart_type:'column',title:'月度经营',anchor:'F2'},"
+                        "{op:'add_chart',sheet:'Sheet1',data_range:'B1:C5',categories_range:'A2:A5',chart_type:'line',anchor:'F20'},"
                         "{op:'set_cell_style',sheet:'Sheet1',range:'A1:B1',bold:true,fill:'1F4E79',font_color:'FFFFFF',horizontal:'center',border:'thin'},"
                         "{op:'set_freeze_panes',sheet:'Sheet1',cell:'A2'},"
                         "{op:'set_auto_filter',sheet:'Sheet1',range:'A1:B3'},"
