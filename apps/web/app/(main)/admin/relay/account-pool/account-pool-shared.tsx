@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { useTranslations } from 'next-intl'
 import { formatNumber } from '@/lib/format'
 import { Tooltip } from '@/components/feedback'
 import {
@@ -84,13 +85,13 @@ export function isSupportedProxyUrl(raw: string): boolean {
 }
 
 /** 代理池列表脱敏展示:只留协议+主机,账密不渲染、不进 title */
-export function maskProxyDisplay(raw?: string | null): string {
+export function maskProxyDisplay(raw?: string | null, hiddenLabel = '-'): string {
   if (!raw) return '-'
   try {
     const u = new URL(raw)
     return `${u.protocol}//${u.username || u.password ? '***@' : ''}${u.host}`
   } catch {
-    return '已隐藏'
+    return hiddenLabel
   }
 }
 
@@ -123,11 +124,20 @@ export const LOCAL_LOGIN_LABEL: Partial<Record<ProviderCode, string>> = {
   minimax: 'MiniMax Code',
   zcode: 'ZCode',
   loomy: 'Loomy',
-  doubao: '豆包',
-  lingma: '灵码',
   grokbot: 'GrokBot',
-  raccoon: '小浣熊',
   cursor: 'Cursor',
+}
+
+const LOCAL_LOGIN_LABEL_KEYS: Partial<Record<ProviderCode, string>> = {
+  doubao: 'providerDoubao',
+  lingma: 'providerLingma',
+  raccoon: 'providerRaccoon',
+}
+
+/** 平台展示名:中文品牌走词库,其余回落到拉丁品牌名/平台代码 */
+export function localLoginLabel(provider: ProviderCode, tf: (key: string) => string): string {
+  const key = LOCAL_LOGIN_LABEL_KEYS[provider]
+  return key ? tf(key) : (LOCAL_LOGIN_LABEL[provider] ?? provider)
 }
 
 /**
@@ -135,10 +145,10 @@ export const LOCAL_LOGIN_LABEL: Partial<Record<ProviderCode, string>> = {
  * 与 API 的 LOCAL_LOGIN_UNSUPPORTED_REASONS 同口径 —— 支持平台可点,不支持平台 disabled
  * 并在 tooltip 点名原因,不做假入口(判据见各平台提取器头注)。
  */
-export const LOCAL_LOGIN_UNSUPPORTED: Partial<Record<ProviderCode, string>> = {
-  lingma: '字段级登录态形状尚未实证(本机未安装),没有可验证的写回配方',
-  grokbot: '本机凭证是 sandSealedFile 密封串,没有明文 token 可重建',
-  cursor: '无本机登录写回配方,请用 scripts/lib/cursor-auth-extract.mjs 提取 state.vscdb 后导入',
+export const LOCAL_LOGIN_UNSUPPORTED_KEY: Partial<Record<ProviderCode, string>> = {
+  lingma: 'unsupportedLingma',
+  grokbot: 'unsupportedGrokbot',
+  cursor: 'unsupportedCursor',
 }
 
 /**
@@ -349,23 +359,22 @@ export interface RenewalCapabilityData {
  * - 适配器不在册 ⇒ 单列"未判定",绝不并入"无自动续期"那一档。
  */
 export function RenewalNote({ cap }: { cap: RenewalCapabilityItem | undefined }) {
+  const t = useTranslations('admin.accountPoolShared')
   if (!cap) return null
   if (!cap.adapterRegistered) {
     return (
-      <Tooltip content="上游适配器未在册,续期能力位读不到">
+      <Tooltip content={t('renewalUnverifiedHint')}>
         <span className="whitespace-nowrap rounded-md bg-red-500/10 px-1.5 py-0.5 text-size-badge text-red-600 dark:text-red-400">
-          续期未判定
+          {t('renewalUnverified')}
         </span>
       </Tooltip>
     )
   }
   if (cap.autoRenewalSupported) return null
   return (
-    <Tooltip
-      content={`该平台没有 refreshToken 续期通道,共 ${cap.accounts} 个号;掉线后调度器无法自动续,只能重新采集凭证`}
-    >
+    <Tooltip content={t('renewalNoneHint', { count: cap.accounts })}>
       <span className="whitespace-nowrap rounded-md bg-amber-500/10 px-1.5 py-0.5 text-size-badge text-amber-600 dark:text-amber-400">
-        无自动续期
+        {t('renewalNone')}
       </span>
     </Tooltip>
   )
@@ -377,21 +386,21 @@ export const HEALTH_CLASS: Record<string, string> = {
   degraded: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
   down: 'bg-red-500/10 text-red-600 dark:text-red-400',
 }
-export const HEALTH_LABEL: Record<string, string> = {
-  unknown: '未知',
-  healthy: '健康',
-  degraded: '降级',
-  down: '异常',
+export const HEALTH_LABEL_KEY: Record<string, string> = {
+  unknown: 'healthUnknown',
+  healthy: 'healthHealthy',
+  degraded: 'healthDegraded',
+  down: 'healthDown',
 }
 
 // 体检徽章(admin 面写死中文映射即可,门 70 排除 admin;i18n  parity 不涉)
-export const VERDICT_LABEL: Record<string, string> = {
-  usable: '可用',
-  'expiring-soon': '临期',
-  'expired-renewable': '可救回',
-  'expired-dead': '待重登',
-  'envelope-only': '仅同机',
-  indeterminate: '未知',
+export const VERDICT_LABEL_KEY: Record<string, string> = {
+  usable: 'verdictUsable',
+  'expiring-soon': 'verdictExpiringSoon',
+  'expired-renewable': 'verdictExpiredRenewable',
+  'expired-dead': 'verdictExpiredDead',
+  'envelope-only': 'verdictEnvelopeOnly',
+  indeterminate: 'verdictIndeterminate',
 }
 export const VERDICT_CLASS: Record<string, string> = {
   usable: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
@@ -401,26 +410,26 @@ export const VERDICT_CLASS: Record<string, string> = {
   'envelope-only': 'bg-muted text-muted-foreground',
   indeterminate: 'bg-muted text-muted-foreground',
 }
-export const VERDICT_HINT: Record<string, string> = {
-  'envelope-only': '信封凭据仅同机可解,号池无法代刷',
-  'expired-dead': '无 refreshToken,调度救不回,需重新登录/导出',
-  'expired-renewable': '过期但有票,临期/保活档会自动续',
+export const VERDICT_HINT_KEY: Record<string, string> = {
+  'envelope-only': 'verdictHintEnvelopeOnly',
+  'expired-dead': 'verdictHintExpiredDead',
+  'expired-renewable': 'verdictHintExpiredRenewable',
   usable: '',
-  'expiring-soon': '1 天内到期,保活档会兜住;本机用则开一次客户端',
-  indeterminate: '读不到到期,以健康检查为准',
+  'expiring-soon': 'verdictHintExpiringSoon',
+  indeterminate: 'verdictHintIndeterminate',
 }
 
-export const IMPORT_STATUS_LABEL: Record<string, string> = {
-  imported: '新增',
-  updated: '更新',
-  skipped: '跳过',
-  failed: '失败',
+export const IMPORT_STATUS_LABEL_KEY: Record<string, string> = {
+  imported: 'statusImported',
+  updated: 'statusUpdated',
+  skipped: 'statusSkipped',
+  failed: 'statusFailed',
 }
 
-export const PROXY_STATUS_LABEL: Record<ProxyStatus, string> = {
-  active: '可用',
-  dead: '失效',
-  exhausted: '耗尽',
+export const PROXY_STATUS_LABEL_KEY: Record<ProxyStatus, string> = {
+  active: 'statusActive',
+  dead: 'statusDead',
+  exhausted: 'statusExhausted',
 }
 export const PROXY_STATUS_CLASS: Record<ProxyStatus, string> = {
   active: 'border-transparent bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
@@ -444,7 +453,7 @@ export function pickTotal<T>(data: T[] | ListEnvelope<T> | null | undefined): nu
 
 export const EXAMPLE_JSON = `[
   {
-    "name": "账号A",
+    "name": "account-a",
     "token": "eyJ...",
     "refreshToken": "eyJ...",
     "deviceId": "...",
@@ -479,21 +488,29 @@ export interface QuotaResult {
 }
 
 // 余额一行话:优先"剩余/总额";平台只给已用时按 total 换算,两者都给不到就不编数字。
-export function formatQuotaLine(q: NonNullable<QuotaResult['quota']>): string {
-  const unit = q.unit ?? '额度'
+export function formatQuotaLine(
+  q: NonNullable<QuotaResult['quota']>,
+  tf: (key: string, values?: Record<string, string | number>) => string,
+): string {
+  const unit = q.unit ?? tf('quotaUnit')
   const sub = q.subscriptionName ? `(${q.subscriptionName}) ` : ''
   const remaining =
     q.remaining ?? (q.used !== undefined && q.total !== undefined ? q.total - q.used : undefined)
   const pct =
     q.ratio !== undefined && q.ratio >= 0 && q.ratio <= 1
-      ? ` · 已用 ${(q.ratio * 100).toFixed(1)}%`
+      ? tf('quotaUsedPct', { pct: (q.ratio * 100).toFixed(1) })
       : ''
   if (remaining !== undefined && q.total !== undefined) {
-    return `${sub}余额 ${fmtNum(remaining)} / ${fmtNum(q.total)} ${unit}${pct}`
+    return `${sub}${tf('quotaBalanceTotal', {
+      remaining: fmtNum(remaining),
+      total: fmtNum(q.total),
+      unit,
+      pct,
+    })}`
   }
-  if (remaining !== undefined) return `${sub}余额 ${fmtNum(remaining)} ${unit}`
-  if (q.used !== undefined) return `${sub}已用 ${fmtNum(q.used)} ${unit}`
-  return '余额接口已应答,但字段未识别(未判定)'
+  if (remaining !== undefined) return `${sub}${tf('quotaBalanceSingle', { remaining: fmtNum(remaining), unit })}`
+  if (q.used !== undefined) return `${sub}${tf('quotaUsedSingle', { used: fmtNum(q.used), unit })}`
+  return tf('quotaUnrecognized')
 }
 
 /** POST /admin/relay/accounts/:id/models 的 data 形状(模型条目不编造,id 给不到就缺省) */
@@ -514,9 +531,13 @@ export function failRatePct(v: number | null | undefined): number | null {
   return v <= 1 ? v * 100 : v
 }
 
-export function fmtDetailValue(v: unknown, f: Intl.DateTimeFormat): string {
+export function fmtDetailValue(
+  v: unknown,
+  f: Intl.DateTimeFormat,
+  labels?: { yes: string; no: string },
+): string {
   if (v === null || v === undefined) return '-'
-  if (typeof v === 'boolean') return v ? '是' : '否'
+  if (typeof v === 'boolean') return labels ? (v ? labels.yes : labels.no) : String(v)
   if (typeof v === 'number') return v.toLocaleString()
   if (typeof v === 'string') {
     if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(v)) {
