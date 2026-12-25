@@ -22,7 +22,7 @@ import {
 } from 'lucide-react'
 
 import { Tooltip } from '@/components/feedback'
-import { Card, TapTarget, Button } from '@ihui/ui-react'
+import { Card, TapTarget, Button, NativeSelect } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { BrandIcon } from '@/components/ai/brand-icon'
 import { usePlugins } from '@/hooks/use-plugins'
@@ -451,11 +451,11 @@ export function PluginMarketplace() {
 
         <label className="relative inline-flex items-center">
           <span className="sr-only">{t('filterCategory')}</span>
-          <select
+          <NativeSelect
             aria-label={t('filterCategory')}
             value={category}
             onChange={(e) => updatePrefs({ category: e.target.value as CategoryFilter })}
-            className="h-8 appearance-none rounded-md bg-muted/60 py-1 pl-2.5 pr-7 text-label font-medium text-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-line-focus"
+            className="h-8 appearance-none rounded-md border-0 bg-muted/60 py-1 pl-2.5 pr-7 text-label font-medium text-foreground shadow-none outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-line-focus"
           >
             <option value="all">{t('categoryAll')}</option>
             {categoryOptions.map((opt) => (
@@ -463,7 +463,7 @@ export function PluginMarketplace() {
                 {opt.label} ({opt.count})
               </option>
             ))}
-          </select>
+          </NativeSelect>
           <ChevronDown
             className="pointer-events-none absolute right-2 h-3.5 w-3.5 text-muted-foreground"
             aria-hidden="true"

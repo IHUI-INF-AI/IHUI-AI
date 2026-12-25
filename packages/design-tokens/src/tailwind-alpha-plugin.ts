@@ -117,7 +117,7 @@ type AlphaUsage = Record<string, Record<string, string[]>>
  * 真正写 `bg-muted/40` 的代码在 apps/web 与 apps/extension,而它们是 Tailwind v4、原生支持 alpha、
  * 根本不经过本插件。这一型现在由生成器的剥注释判据从源头堵住(`--self-test` 的 A1/A1b 成对锁住)。
  */
-const ALPHA_USAGE = {
+export const ALPHA_USAGE = {
   destructive: { bg: ['5', '10'] },
   danger: { bg: ['10'] },
   info: { bg: ['10'] },
