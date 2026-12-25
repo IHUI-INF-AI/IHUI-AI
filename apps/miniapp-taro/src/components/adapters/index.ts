@@ -8,14 +8,11 @@
  * 复用 packages/app 共享组件的 props 契约 + 主题/数据/状态机,
  * 替换 web 元素为 @tarojs/components 的 View/Text/ScrollView/Image + onTap 事件。
  *
- * 3 个共享组件适配器(全部已在 page 接线,守门 64 强制新增必须接线):
+ * 2 个共享组件适配器(全部已在 page 接线,守门 64 强制新增必须接线):
  *
- * - SectionHeader: "标题 + 更多" 区块头部
  * - ColorfulLoader: 72 点彩色旋转加载器
- * - Selecter: 5 种类型通用选择器(scale/video/voice/ratio/default)
+ * - Selecter: 5 种类型通用选择器(scale/video/voice/ratio/default,凭据组件直接取用)
  */
-
-export { SectionHeader } from './SectionHeader.taro'
 
 export { ColorfulLoader } from './ColorfulLoader.taro'
 

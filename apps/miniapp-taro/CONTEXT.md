@@ -26,10 +26,10 @@
   (图标 28 张在 `src/assets/tabbar/`)。`src/custom-tab-bar/{index.tsx,index.config.ts}` **仍在仓库里但不生效**
   —— 见 §4。
 - 页面根容器一律 `<ThemeRoot>`(`src/components/ThemeRoot.tsx`,内部调 `useThemeRoot()`;实测 src 下
-  156 个文件引用它)。端内适配层:`src/components/adapters/*.taro.tsx` **3 个**
-  (ColorfulLoader / SectionHeader / Selecter)、`src/stores/storage-adapter.ts` 的
+  156 个文件引用它)。端内适配层:`src/components/adapters/*.taro.tsx` **2 个**
+  (ColorfulLoader / Selecter)、`src/stores/storage-adapter.ts` 的
   `createTaroStorageTransport()`(把 Taro 同步 storage 喂给共享层 store 工厂)、`src/lib/{theme,sse,
-  ui-action-registry,ui-control-tools,ui-field-registry}.ts`。
+ui-action-registry,ui-control-tools,ui-field-registry}.ts`。
 - 派生产物(都有脚本、都不该手改):`src/i18n/generated/remote-locales.gen.ts`(`pnpm gen:i18n`)、
   `src/constants/ui-routes.generated.ts`(端内 `scripts/generate-ui-routes.mjs` 按 `app.config.ts` 生成
   `TARO_UI_ROUTES` + `TARO_APP_WINDOW_TITLE`)、`src/components/LineIcon/icons.ts`(端内
@@ -44,6 +44,7 @@ packages/i18n`,实测 import 文件数:shared 85、design-tokens 45、types 39�
 调后端一律经 `@ihui/api-client`(AGENTS §3),不得裸 `Taro.request` 打自家路由(守门 73)。
 
 AGENTS §4 在本端的具体化(每条都有尺子):
+
 - 色值与原生 chrome 是**派生态,不得手改**:`src/app.css` 的受管块(含 Tailwind v4 的 `@theme`
   色档注册区)由 `scripts/sync-miniapp-tokens.mjs` 从 `packages/design-tokens/src/styles/tokens.css`
   派生,由守门 36 `scripts/check-miniapp-tokens-sync.mjs` 复核(同时核 `:root` / `.dark` / `@theme`
@@ -76,4 +77,5 @@ AGENTS §4 在本端的具体化(每条都有尺子):
   不是这个目录 —— 按目录名去改会改到不生效的那一份。
 - 未取证:28 张 tabbar png 是否全部由 `gen-tabbar-icons.mjs` 覆盖;17 个分包的主包体积余量
   (2MB 硬上限)未量;`src/i18n/generated/remote-locales.gen.ts` 与五语言源包是否逐键同批未跑对账。
+
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

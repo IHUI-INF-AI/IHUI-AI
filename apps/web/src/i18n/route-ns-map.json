@@ -2058,6 +2058,7 @@
   ],
   "/admin/distribution/orders": [
     "a11y",
+    "admin",
     "adminWorkspace",
     "agent",
     "agentStatus",
@@ -4325,6 +4326,7 @@
   ],
   "/admin/edu/reports/signup": [
     "a11y",
+    "admin",
     "adminWorkspace",
     "agentStatus",
     "agentTaskCenter",
@@ -5077,6 +5079,7 @@
   ],
   "/admin/gen-ui/preview": [
     "a11y",
+    "admin",
     "adminWorkspace",
     "agentStatus",
     "agentTaskCenter",
@@ -11165,6 +11168,7 @@
   ],
   "/admin/user-margin": [
     "a11y",
+    "admin",
     "adminWorkspace",
     "agentStatus",
     "agentTaskCenter",

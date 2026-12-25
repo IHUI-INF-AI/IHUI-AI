@@ -15,6 +15,7 @@ import { ICON_SIZES, STROKE_WIDTH, rnRadiusFor, rnSpacing, rnType } from '@ihui/
 import { parseMessageContent, type ContentSegment } from '@ihui/shared/chat/message-parse'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { AppImage, Button } from '@ihui/ui-native'
+import { useMasterT } from './master-i18n'
 
 function CodeBlock({
   language,
@@ -27,6 +28,7 @@ function CodeBlock({
   tk: AppThemeTokens
   onCopy?: (text: string) => void
 }) {
+  const t = useMasterT()
   const [copied, setCopied] = useState(false)
   return (
     <View
@@ -48,7 +50,7 @@ function CodeBlock({
             }}
             hitSlop={8}
             accessibilityRole="button"
-            accessibilityLabel="复制代码"
+            accessibilityLabel={t('master.messageContent.copyCode')}
           >
             {copied ? (
               <Check size={ICON_SIZES.sm} color={tk.text.secondary} />
@@ -80,6 +82,7 @@ export function MasterRichContent({
   onCopy?: (text: string) => void
   resolveImageUrl?: (url: string) => string
 }) {
+  const t = useMasterT()
   const segments = useMemo<ContentSegment[]>(() => parseMessageContent(content), [content])
   const onlyText = segments.length === 0 || segments.every((seg) => seg.type === 'text')
   if (onlyText) {
@@ -123,13 +126,15 @@ export function MasterRichContent({
         if (seg.type === 'audio') {
           return (
             <Text key={`a-${index}`} style={[textStyle, { color: tk.text.secondary }]}>
-              {`[语音] ${seg.durationSec ? `${seg.durationSec} 秒` : ''}`}
+              {seg.durationSec
+                ? `${t('master.messageContent.audio')} ${t('master.messageContent.audioDuration', { seconds: seg.durationSec })}`
+                : t('master.messageContent.audio')}
             </Text>
           )
         }
         return (
           <Text key={`v-${index}`} style={[textStyle, { color: tk.text.secondary }]}>
-            [视频]
+            {t('master.messageContent.video')}
           </Text>
         )
       })}

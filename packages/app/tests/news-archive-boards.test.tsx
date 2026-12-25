@@ -19,7 +19,8 @@ vi.mock('lucide-react-native', async () => {
 const dict = zhCN as Record<string, unknown>
 const t = (key: string, params?: Record<string, string | number>): string => {
   let cur: unknown = dict
-  for (const part of key.split('.')) cur = cur && typeof cur === 'object' ? (cur as Record<string, unknown>)[part] : undefined
+  for (const part of key.split('.'))
+    cur = cur && typeof cur === 'object' ? (cur as Record<string, unknown>)[part] : undefined
   const raw = typeof cur === 'string' ? cur : key
   if (!params) return raw
   return raw.replace(/\{(\w+)\}/g, (_, name: string) => String(params[name] ?? `{${name}}`))
@@ -80,7 +81,13 @@ const storyDetail = {
   coverage: [],
   related: [],
   developments: [
-    { factId: 'fact-1', title: '核心进展一', firstReportAt: null, reportCount: 2, representative: null },
+    {
+      factId: 'fact-1',
+      title: '核心进展一',
+      firstReportAt: null,
+      reportCount: 2,
+      representative: null,
+    },
   ],
   officialReports: [
     {
@@ -203,9 +210,11 @@ vi.mock('@ihui/ui-native', () => ({
   OptionChip: (p: { label: string; onPress?: () => void }) =>
     createElement('button', { onClick: p.onPress }, p.label),
   Refreshable: () => null,
-  AppModal: (p: { visible?: boolean; children?: ReactNode }) => p.visible ? createElement('div', { 'data-modal': 'true' }, p.children) : null,
+  AppModal: (p: { visible?: boolean; children?: ReactNode }) =>
+    p.visible ? createElement('div', { 'data-modal': 'true' }, p.children) : null,
   cardSurface: () => ({}),
   badgeBox: {},
+  badgeTextStyle: {},
   buttonForeground: () => '#111111',
   PressScale: (p: { children?: ReactNode; onPress?: () => void }) =>
     createElement('button', { onClick: p.onPress }, p.children),
@@ -213,7 +222,10 @@ vi.mock('@ihui/ui-native', () => ({
 }))
 
 vi.mock('react-native', () => ({
-  Platform: { OS: 'ios', select: (choices: Record<string, string>) => choices.default ?? choices.ios ?? '' },
+  Platform: {
+    OS: 'ios',
+    select: (choices: Record<string, string>) => choices.default ?? choices.ios ?? '',
+  },
   useWindowDimensions: () => ({ width: 390, height: 844, scale: 2, fontScale: 1 }),
   View: (p: { children?: ReactNode }) => createElement('div', null, p.children),
   Text: (p: { children?: ReactNode }) => createElement('span', null, p.children),
@@ -229,14 +241,21 @@ vi.mock('react-native', () => ({
   Animated: {
     Value: class {
       setValue() {}
-      interpolate() { return 0 }
+      interpolate() {
+        return 0
+      }
     },
     View: (p: { children?: ReactNode }) => createElement('div', null, p.children),
     timing: () => ({ start: () => ({ stop() {} }) }),
     loop: () => ({ start() {}, stop() {} }),
     sequence: () => ({ start() {} }),
   },
-  Easing: { inOut: (f: unknown) => f, ease: (v: number) => v, out: (f: unknown) => f, quad: (v: number) => v },
+  Easing: {
+    inOut: (f: unknown) => f,
+    ease: (v: number) => v,
+    out: (f: unknown) => f,
+    quad: (v: number) => v,
+  },
 }))
 
 describe('RN 事件库与主题总览', () => {

@@ -1077,7 +1077,11 @@
     "featured": "精选推荐",
     "teacher": "讲师",
     "studentsUnit": "人学习",
-    "loadingMore": "加载中…"
+    "loadingMore": "加载中…",
+    "tabAll": "全部",
+    "tabFree": "免费",
+    "tabPaid": "付费",
+    "retry": "重试"
   },
   "following": {
     "cancel": "取消关注",
@@ -5319,7 +5323,8 @@
     "progress": "进度",
     "statusCompleted": "已完成",
     "statusInProgress": "进行中",
-    "statusPaused": "已暂停"
+    "statusPaused": "已暂停",
+    "aiPrompt": "我在「智汇AI」App 的「学习记录」页点了「问 AI」：页面显示「暂无学习记录」，累计时长、课程总数、已完成课程、课时总数、已完成课时、连续学习天数均为 0。该页只展示当前账号已报名课程产生的学习记录，本页没有新建记录入口。请直接用简短中文分两点说明：为什么为空、现在该去哪里（报名课程：全部功能 → 学习 → 课程）；不要编造刷新按钮、学习提问或本页不存在的操作，不要反问，也不要让我联系客服、重装或换 App。"
   },
   "team": {
     "subtitle": "团队人数与业绩一览",
@@ -5564,7 +5569,8 @@
     "status": {
       "overdue": "已逾期",
       "paused": "已暂停"
-    }
+    },
+    "aiPrompt": "我是「智汇AI」App 的用户，刚从「学习计划」页点了「问 AI」。已知事实：1. 该页显示「暂无学习计划」；2. 智汇AI 的学习计划页展示的是已报名课程产生的学习进度，目前账号没有已报名课程记录；3. 该页本身没有直接新建个人学习计划的入口，可以到「全部功能 → 学习 → 课程」报名课程，报名后这里会生成学习记录。请只依据以上事实直接回答，不要编造不存在的按钮、分类或功能，也不要让我联系客服、重装、换 App 或重新登录。用简短中文分两点说清：为什么为空、现在具体从哪里进入。"
   },
   "tokenValue": {
     "balanceLabel": "可用智汇值",
@@ -6152,7 +6158,17 @@
       "filterHits": " · 当前筛选命中 {count}",
       "emptyFilteredMessage": "没有符合筛选条件的事件，换个条件试试。",
       "emptyNoneMessage": "事件库暂时为空，稍后再来看看。",
-      "pageInfoShort": "第 {page} / {pages} 页 · 共 {total} 条"
+      "pageInfoShort": "第 {page} / {pages} 页 · 共 {total} 条",
+      "detailTitle": "事件情报室",
+      "detailLoading": "正在加载事件详情…",
+      "detailSourceCount": "来源 {count}",
+      "detailReportCount": "报道 {count}",
+      "detailLatest": "最新 {time}",
+      "detailCoreDevelopments": "核心进展",
+      "detailOfficialSources": "一手信源",
+      "detailTimeline": "事件时间线",
+      "detailTimelineEmpty": "暂无报道时间线",
+      "detailReadOriginal": "阅读原文"
     },
     "modelCenter": {
       "title": "模型榜",
@@ -7548,5 +7564,9 @@
     "deletePost": "删除帖子",
     "deleteComment": "删除",
     "confirmDeletePost": "删除后不可恢复，确定删除这篇帖子吗？"
+  },
+  "banner": {
+    "carouselLabel": "轮播图",
+    "carouselItemLabel": "轮播图 {index}"
   }
 }

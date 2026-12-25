@@ -1,12 +1,13 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 
+import { rnLightTokens } from '@ihui/design-tokens'
+
 /** 给 AI 技能返回的 HTML 加 CSP 与基础排版样式:禁脚本/禁外网,只允许内联样式与内嵌图片 */
 function wrapSandboxHtml(input: string): string {
   const csp =
-    "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:;\">"
-  const baseStyle =
-    "<style>html,body{margin:0;padding:16px;background:#fff;color:#111;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;line-height:1.65;word-break:break-word}img{max-width:100%;height:auto}pre{white-space:pre-wrap;overflow-wrap:anywhere}table{border-collapse:collapse;max-width:100%}td,th{border:1px solid #ddd;padding:6px 8px}</style>"
+    '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src data:; font-src data:;">'
+  const baseStyle = `<style>html,body{margin:0;padding:16px;background:${rnLightTokens.surface.card};color:${rnLightTokens.text.primary};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;line-height:1.65;word-break:break-word}img{max-width:100%;height:auto}pre{white-space:pre-wrap;overflow-wrap:anywhere}table{border-collapse:collapse;max-width:100%}td,th{border:1px solid ${rnLightTokens.gray[200]};padding:6px 8px}</style>`
   const headInjection = csp + baseStyle
   if (/<head[^>]*>/i.test(input)) {
     return input.replace(/<head[^>]*>/i, (m) => m + headInjection)

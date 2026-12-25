@@ -7,24 +7,35 @@ import { useMemo } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { AppModal, Button } from '@ihui/ui-native'
 import { useNewsStoryDetail } from '@ihui/shared/hooks/use-news-story-detail'
-import {
-  NEWS_STORY_STATUS_LABELS,
-  normalizeNewsStoryStatus,
-  type NewsStoryDetail,
-} from '@ihui/shared/news'
+import { normalizeNewsStoryStatus, type NewsStoryDetail } from '@ihui/shared/news'
 import { getTokens } from '../../theme/tokens'
 import { createNewsStoriesStyles } from './news-stories-styles'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
+import type { TFunction } from '../../types'
 
 interface Props {
+  t: TFunction
   storyId: string | null
   colorScheme?: 'light' | 'dark'
   onClose: () => void
   onOpenArticle?: (id: string) => void
 }
 
+function storyStatusText(status: ReturnType<typeof normalizeNewsStoryStatus>, t: TFunction) {
+  if (status === 'active') return t('aiNews.newsStories.statusActive')
+  if (status === 'watching') return t('aiNews.newsStories.statusWatching')
+  if (status === 'settled') return t('aiNews.newsStories.statusSettled')
+  return t('aiNews.newsStories.statusUnknown')
+}
+
 /** RN 原生「事件情报室」弹层：复用共享事件详情 Hook，展示核心进展、一手信源与报道时间线。 */
-export function NewsStoryDetailModal({ storyId, colorScheme = 'light', onClose, onOpenArticle }: Props) {
+export function NewsStoryDetailModal({
+  t,
+  storyId,
+  colorScheme = 'light',
+  onClose,
+  onOpenArticle,
+}: Props) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createNewsStoriesStyles(tk), [tk])
   const { data, isLoading, error, refresh } = useNewsStoryDetail(storyId)
@@ -34,17 +45,28 @@ export function NewsStoryDetailModal({ storyId, colorScheme = 'light', onClose, 
       <View style={styles.overlay}>
         <View style={styles.sheet}>
           <View style={styles.actionRow}>
-            <Text style={styles.sectionTitle}>事件情报室</Text>
+            <Text style={styles.sectionTitle}>{t('aiNews.newsStories.detailTitle')}</Text>
             <Button variant="tertiary" size="mini" onPress={onClose}>
-              <Text style={styles.actionText}>关闭</Text>
+              <Text style={styles.actionText}>{t('common.close')}</Text>
             </Button>
           </View>
           {isLoading && !data ? (
-            <EmptyState dense title="正在加载事件详情…" colorScheme={colorScheme} />
+            <EmptyState
+              dense
+              title={t('aiNews.newsStories.detailLoading')}
+              colorScheme={colorScheme}
+            />
           ) : error && !data ? (
-            <ErrorState dense message={error} onRetry={refresh} retryLabel="重试" colorScheme={colorScheme} />
+            <ErrorState
+              dense
+              message={error}
+              onRetry={refresh}
+              retryLabel={t('common.retry')}
+              colorScheme={colorScheme}
+            />
           ) : data ? (
             <StoryDetailBody
+              t={t}
               story={data}
               styles={styles}
               colorScheme={colorScheme}
@@ -59,12 +81,14 @@ export function NewsStoryDetailModal({ storyId, colorScheme = 'light', onClose, 
 }
 
 function StoryDetailBody({
+  t,
   story,
   styles,
   colorScheme,
   onOpenArticle,
   onClose,
 }: {
+  t: TFunction
   story: NewsStoryDetail
   styles: ReturnType<typeof createNewsStoriesStyles>
   colorScheme: 'light' | 'dark'
@@ -83,7 +107,11 @@ function StoryDetailBody({
         <View
           style={[
             styles.statusBadge,
-            status === 'active' ? styles.statusActive : status === 'watching' ? styles.statusWatching : null,
+            status === 'active'
+              ? styles.statusActive
+              : status === 'watching'
+                ? styles.statusWatching
+                : null,
           ]}
         >
           <Text
@@ -96,18 +124,26 @@ function StoryDetailBody({
                   : null,
             ]}
           >
-            {NEWS_STORY_STATUS_LABELS[status]}
+            {storyStatusText(status, t)}
           </Text>
         </View>
-        <Text style={styles.metaLine}>来源 {story.sourceCount}</Text>
-        <Text style={styles.metaLine}>报道 {story.reportCount}</Text>
-        {story.latestAt ? <Text style={styles.metaLine}>最新 {formatTime(story.latestAt)}</Text> : null}
+        <Text style={styles.metaLine}>
+          {t('aiNews.newsStories.detailSourceCount', { count: story.sourceCount })}
+        </Text>
+        <Text style={styles.metaLine}>
+          {t('aiNews.newsStories.detailReportCount', { count: story.reportCount })}
+        </Text>
+        {story.latestAt ? (
+          <Text style={styles.metaLine}>
+            {t('aiNews.newsStories.detailLatest', { time: formatTime(story.latestAt) })}
+          </Text>
+        ) : null}
       </View>
       {narrative ? <Text style={styles.digest}>{narrative}</Text> : null}
 
       {developments.length > 0 ? (
         <>
-          <Text style={styles.sectionTitle}>核心进展</Text>
+          <Text style={styles.sectionTitle}>{t('aiNews.newsStories.detailCoreDevelopments')}</Text>
           {developments.slice(0, 6).map((item) => (
             <View key={item.factId} style={styles.reportCard}>
               <Text style={styles.reportTitle}>{item.title}</Text>
@@ -115,7 +151,7 @@ function StoryDetailBody({
                 <Text style={styles.summary}>{item.representative.summary}</Text>
               ) : null}
               <Text style={styles.reportMeta}>
-                {item.reportCount} 篇报道
+                {t('aiNews.newsStories.reportCount', { count: item.reportCount })}
                 {item.representative?.sourceName ? ` · ${item.representative.sourceName}` : ''}
               </Text>
             </View>
@@ -125,7 +161,7 @@ function StoryDetailBody({
 
       {officialReports.length > 0 ? (
         <>
-          <Text style={styles.sectionTitle}>一手信源</Text>
+          <Text style={styles.sectionTitle}>{t('aiNews.newsStories.detailOfficialSources')}</Text>
           {officialReports.slice(0, 5).map((item) => (
             <View key={item.id} style={styles.reportCard}>
               <Text style={styles.reportTitle}>{item.title}</Text>
@@ -138,9 +174,13 @@ function StoryDetailBody({
         </>
       ) : null}
 
-      <Text style={styles.sectionTitle}>事件时间线</Text>
+      <Text style={styles.sectionTitle}>{t('aiNews.newsStories.detailTimeline')}</Text>
       {reports.length === 0 ? (
-        <EmptyState dense title="暂无报道时间线" colorScheme={colorScheme} />
+        <EmptyState
+          dense
+          title={t('aiNews.newsStories.detailTimelineEmpty')}
+          colorScheme={colorScheme}
+        />
       ) : (
         reports.map((item) => (
           <View key={item.id} style={styles.reportCard}>
@@ -164,7 +204,9 @@ function StoryDetailBody({
                     onOpenArticle(item.articleId as string)
                   }}
                 >
-                  <Text style={styles.actionText}>阅读原文</Text>
+                  <Text style={styles.actionText}>
+                    {t('aiNews.newsStories.detailReadOriginal')}
+                  </Text>
                 </Button>
               </View>
             ) : null}

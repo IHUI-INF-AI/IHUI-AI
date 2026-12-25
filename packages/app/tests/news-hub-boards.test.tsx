@@ -12,7 +12,8 @@ import zhCN from '../../i18n/messages/mobile-rn/zh-CN.json'
 const dict = zhCN as Record<string, unknown>
 const t = (key: string, params?: Record<string, string | number>): string => {
   let cur: unknown = dict
-  for (const part of key.split('.')) cur = cur && typeof cur === 'object' ? (cur as Record<string, unknown>)[part] : undefined
+  for (const part of key.split('.'))
+    cur = cur && typeof cur === 'object' ? (cur as Record<string, unknown>)[part] : undefined
   const raw = typeof cur === 'string' ? cur : key
   if (!params) return raw
   return raw.replace(/\{(\w+)\}/g, (_, name: string) => String(params[name] ?? `{${name}}`))
@@ -52,31 +53,134 @@ const authority = {
   subtitle: '聚合九家官方榜单',
   methodology: '按覆盖度与百分位等权',
   sources: [
-    { id: 'aa', name: 'Artificial Analysis', metric: '综合', url: 'https://example.com/aa', asOf: '2026-12-20', boardSize: 10, note: '' },
+    {
+      id: 'aa',
+      name: 'Artificial Analysis',
+      metric: '综合',
+      url: 'https://example.com/aa',
+      asOf: '2026-12-20',
+      boardSize: 10,
+      note: '',
+    },
   ],
   cross: [
-    { rank: 1, key: 'gpt-5', model: 'GPT-5', vendor: 'OpenAI', cn: false, openWeights: false, coverage: 3, aa: { rank: 1, score: 90 }, lm: { rank: 2 }, or: { rank: 1 } },
+    {
+      rank: 1,
+      key: 'gpt-5',
+      model: 'GPT-5',
+      vendor: 'OpenAI',
+      cn: false,
+      openWeights: false,
+      coverage: 3,
+      aa: { rank: 1, score: 90 },
+      lm: { rank: 2 },
+      or: { rank: 1 },
+    },
   ],
   overallAll: [
-    { rank: 1, key: 'gpt-5', model: 'GPT-5', vendor: 'OpenAI', cn: false, openWeights: false, coverage: 9, tier: 'main', averagePercentile: 98.5, sources: { aa: { rank: 1, total: 10, percentile: 100 }, lmarena: { rank: 2, total: 20, percentile: 95 } } },
+    {
+      rank: 1,
+      key: 'gpt-5',
+      model: 'GPT-5',
+      vendor: 'OpenAI',
+      cn: false,
+      openWeights: false,
+      coverage: 9,
+      tier: 'main',
+      averagePercentile: 98.5,
+      sources: {
+        aa: { rank: 1, total: 10, percentile: 100 },
+        lmarena: { rank: 2, total: 20, percentile: 95 },
+      },
+    },
   ],
   aa: [
-    { rank: 1, model: 'GPT-5', vendor: 'OpenAI', score: 90, openWeights: false, cn: false, reasoning: true, contextWindow: 400000, inputPrice: 2.5, outputPrice: 10 },
+    {
+      rank: 1,
+      model: 'GPT-5',
+      vendor: 'OpenAI',
+      score: 90,
+      openWeights: false,
+      cn: false,
+      reasoning: true,
+      contextWindow: 400000,
+      inputPrice: 2.5,
+      outputPrice: 10,
+    },
   ],
-  lmarena: { overall: [{ rank: 1, model: 'GPT-5', vendor: 'OpenAI', score: 1450, ci: 5, votes: 10000, license: '闭源', open: false }], chinese: [], overallVotes: 10000, chineseVotes: 0, overallCount: 10, chineseCount: 0 },
-  openrouter: [{ rank: 1, model: 'GPT-5', vendor: 'OpenAI', tokens: 1000000000, share: 0.25, slug: 'gpt-5', build: null, free: false }],
+  lmarena: {
+    overall: [
+      {
+        rank: 1,
+        model: 'GPT-5',
+        vendor: 'OpenAI',
+        score: 1450,
+        ci: 5,
+        votes: 10000,
+        license: '闭源',
+        open: false,
+      },
+    ],
+    chinese: [],
+    overallVotes: 10000,
+    chineseVotes: 0,
+    overallCount: 10,
+    chineseCount: 0,
+  },
+  openrouter: [
+    {
+      rank: 1,
+      model: 'GPT-5',
+      vendor: 'OpenAI',
+      tokens: 1000000000,
+      share: 0.25,
+      slug: 'gpt-5',
+      build: null,
+      free: false,
+    },
+  ],
   boards: [
-    { id: 'helm', sourceId: 'helm', name: 'HELM 平台榜', shortName: 'HELM', metric: '综合均分', description: '测试', url: 'https://example.com/helm', asOf: '2026-12-20', boardSize: 20, live: true, note: '', columns: [], rows: [{ rank: 1, model: 'GPT-5', vendor: 'OpenAI', score: 88, values: { score: 88 } }] },
+    {
+      id: 'helm',
+      sourceId: 'helm',
+      name: 'HELM 平台榜',
+      shortName: 'HELM',
+      metric: '综合均分',
+      description: '测试',
+      url: 'https://example.com/helm',
+      asOf: '2026-12-20',
+      boardSize: 20,
+      live: true,
+      note: '',
+      columns: [],
+      rows: [{ rank: 1, model: 'GPT-5', vendor: 'OpenAI', score: 88, values: { score: 88 } }],
+    },
   ],
-  refresh: { mode: 'auto', schedule: '0 6 * * *', timezone: 'Asia/Shanghai', lastSuccessAt: '2026-12-21T06:00:00Z', stale: false },
+  refresh: {
+    mode: 'auto',
+    schedule: '0 6 * * *',
+    timezone: 'Asia/Shanghai',
+    lastSuccessAt: '2026-12-21T06:00:00Z',
+    stale: false,
+  },
 }
 
 vi.mock('@ihui/shared/hooks/use-news-leaderboard', () => ({
-  useNewsLeaderboard: () => ({ data: [boardEntry], isLoading: false, error: null, refresh: vi.fn() }),
+  useNewsLeaderboard: () => ({
+    data: [boardEntry],
+    isLoading: false,
+    error: null,
+    refresh: vi.fn(),
+  }),
 }))
 
 vi.mock('@ihui/shared/hooks/use-news-authoritative-leaderboard', () => ({
-  useNewsAuthoritativeLeaderboard: () => ({ data: authority, isLoading: false, error: null, refresh: vi.fn() }),
+  useNewsAuthoritativeLeaderboard: () => ({
+    data: authority,
+    isLoading: false,
+    error: null,
+    refresh: vi.fn(),
+  }),
 }))
 
 vi.mock('@ihui/shared/hooks/use-news-feeds', () => ({
@@ -98,13 +202,17 @@ vi.mock('@ihui/ui-native', () => ({
     createElement('button', { onClick: p.onPress }, p.children),
   useReduceMotionEnabled: () => true,
   badgeBox: {},
+  badgeTextStyle: {},
   cardSurface: () => ({}),
   buttonForeground: () => '#111111',
   openExternal: vi.fn(),
 }))
 
 vi.mock('react-native', () => ({
-  Platform: { OS: 'ios', select: (choices: Record<string, string>) => choices.default ?? choices.ios ?? '' },
+  Platform: {
+    OS: 'ios',
+    select: (choices: Record<string, string>) => choices.default ?? choices.ios ?? '',
+  },
   View: (p: { children?: ReactNode }) => createElement('div', null, p.children),
   Text: (p: { children?: ReactNode }) => createElement('span', null, p.children),
   TextInput: (p: { value?: string; placeholder?: string }) =>
@@ -114,14 +222,21 @@ vi.mock('react-native', () => ({
   Animated: {
     Value: class {
       setValue() {}
-      interpolate() { return 0 }
+      interpolate() {
+        return 0
+      }
     },
     View: (p: { children?: ReactNode }) => createElement('div', null, p.children),
     timing: () => ({ start: () => ({ stop() {} }) }),
     loop: () => ({ start() {}, stop() {} }),
     sequence: () => ({ start() {} }),
   },
-  Easing: { inOut: (f: unknown) => f, ease: (v: number) => v, out: (f: unknown) => f, quad: (v: number) => v },
+  Easing: {
+    inOut: (f: unknown) => f,
+    ease: (v: number) => v,
+    out: (f: unknown) => f,
+    quad: (v: number) => v,
+  },
 }))
 
 describe('RN Agent 接入中心与 AI 模型榜', () => {

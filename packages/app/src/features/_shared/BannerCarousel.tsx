@@ -14,7 +14,6 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-
   ScrollView,
   StyleSheet,
   View,
@@ -32,8 +31,10 @@ import {
   carouselIndicatorWrapStyle,
 } from '@ihui/shared/ui/carousel-spec'
 import { rnCssLight, rnRadiusFor } from '@ihui/design-tokens'
+import type { TFunction } from '../../types'
 
 export interface BannerCarouselProps {
+  t: TFunction
   images: readonly ImageSourcePropType[]
   height?: number
 }
@@ -44,6 +45,7 @@ const toUnit = (px: number) => px
 const AUTOPLAY_INTERVAL = 3000
 
 export function BannerCarousel({
+  t,
   images,
   height = carouselDefaultHeightPx(),
 }: BannerCarouselProps) {
@@ -74,7 +76,11 @@ export function BannerCarousel({
   if (images.length === 0) return null
 
   return (
-    <View style={[styles.container, { height }]} onLayout={onLayout} accessibilityLabel="轮播图">
+    <View
+      style={[styles.container, { height }]}
+      onLayout={onLayout}
+      accessibilityLabel={t('banner.carouselLabel')}
+    >
       <ScrollView
         ref={scrollRef}
         horizontal
@@ -89,7 +95,7 @@ export function BannerCarousel({
             key={index}
             source={img}
             resizeMode="cover"
-            accessibilityLabel={`轮播图 ${index + 1}`}
+            accessibilityLabel={t('banner.carouselItemLabel', { index: index + 1 })}
             style={{ width: slideWidth, height }}
           />
         ))}
