@@ -79,7 +79,7 @@ export function LinkTab({
           onPanelOpenChange(false)
         }}
         className={
-          'mt-auto flex h-12 w-full shrink-0 items-center justify-center gap-2 rounded-xl px-3 text-[0.8125rem] font-semibold transition-[background-color,transform] duration-150 active:scale-[0.98] ' +
+          'mt-auto flex h-12 w-full shrink-0 items-center justify-center gap-2 rounded-md px-3 text-[0.8125rem] font-semibold transition-[background-color,transform] duration-150 active:scale-[0.98] ' +
           (confirmOff
             ? 'bg-red-500 text-white hover:bg-red-500/90'
             : 'bg-red-500/15 text-red-300 hover:bg-red-500/25')

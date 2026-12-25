@@ -80,8 +80,12 @@ import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 
 import { useScanLoginImports } from './use-scan-login-imports'
 
-import { COMMON_PLATFORM_KEYS, HIDDEN_PLATFORM_KEYS, SISTER_CHANNEL, platformDisplayName } from './scan-login-platforms'
-
+import {
+  COMMON_PLATFORM_KEYS,
+  HIDDEN_PLATFORM_KEYS,
+  SISTER_CHANNEL,
+  platformDisplayName,
+} from './scan-login-platforms'
 
 interface ScanLoginDialogProps {
   open: boolean
@@ -117,7 +121,14 @@ const TIMEOUT_MS = 5 * 60 * 1000
 const TIMEOUT_SECONDS = 300
 
 type Phase =
-  'idle' | 'starting' | 'polling' | 'form' | 'manual-import' | 'chrome-import' | 'success' | 'failed'
+  | 'idle'
+  | 'starting'
+  | 'polling'
+  | 'form'
+  | 'manual-import'
+  | 'chrome-import'
+  | 'success'
+  | 'failed'
 
 /** 连续多少次"根本没拿到应答"(网络层失败)才判失败。有状态码的应答一律当场点名,不拖到超时。 */
 const MAX_NETWORK_RETRIES = 3
@@ -780,7 +791,7 @@ export function ScanLoginDialog({
   })
 
   const formLoginPanel = (
-    <div className="space-y-3 rounded-lg border border-line-container bg-muted/20 p-3">
+    <div className="space-y-3 rounded-xl border border-line-container bg-muted/20 p-3">
       <div className="grid grid-cols-2 gap-2">
         <Button
           type="button"
@@ -961,83 +972,81 @@ export function ScanLoginDialog({
                 formLoginPanel
               ) : (
                 <>
-              <Button
-                variant="outline"
-                type="button"
-                onClick={toggleReuseSession}
-                disabled={isBusy}
-                className="flex w-full items-center justify-between rounded-md border border-line-container px-3 py-2 text-label text-muted-foreground transition-colors hover:bg-accent/40"
-              >
-                <span>{t('accounts.scanLoginReuseLabel')}</span>
-                <span className={reuseSession ? 'font-medium text-foreground' : ''}>
-                  {reuseSession ? t('accounts.scanLoginReuseOn') : t('accounts.scanLoginReuseOff')}
-                </span>
-              </Button>
-              <Button
-                onClick={() => void handleStart()}
-                disabled={!platform || isBusy}
-                className="w-full"
-              >
-                {isBusy && <Loader2 className="h-4 w-4 animate-spin" />}
-                <QrCode className="h-4 w-4" />
-                {isBusy ? t('accounts.preparingQr') : t('accounts.startScanLogin')}
-              </Button>
-              <p className="text-center text-label text-muted-foreground">
-                {t('accounts.scanWithPhoneHint')}
-              </p>
-              <div className="flex items-center justify-center gap-2">
-                <span className="text-size-badge uppercase tracking-wide text-muted-foreground">
-                  {t('accounts.orDivider')}
-                </span>
-              </div>
-              <Button
-                variant="outline"
-                className="w-full"
-                disabled={!platform || isBusy}
-                onClick={() => {
-                  // 2026-09-16:用系统默认浏览器打开(用户日常 profile,已有登录态),
-                  // Chrome 136+ 禁止默认 profile 开 CDP 端口,故走"手动粘贴 Cookie"闭环。
-                  const plat = platforms.find((p) => p.platform === platform)
-                  if (!plat?.login_url) return
-                  void openExternalUrl(plat.login_url)
-                  setCookiesInput('')
-                  setImportError('')
-                  setPhase('manual-import')
-                }}
-              >
-                <ExternalLink className="h-4 w-4" />
-                {t('accounts.openExternalBrowser')}
-              </Button>
-              <p className="text-center text-label text-muted-foreground">
-                {t('accounts.externalBrowserHint')}
-              </p>
-              {/* 2026-09-30 新增:Chrome 导入模式 —— 后端拉起带调试端口的独立 Chrome 窗口,
+                  <Button
+                    variant="outline"
+                    type="button"
+                    onClick={toggleReuseSession}
+                    disabled={isBusy}
+                    className="flex w-full items-center justify-between rounded-md border border-line-container px-3 py-2 text-label text-muted-foreground transition-colors hover:bg-accent/40"
+                  >
+                    <span>{t('accounts.scanLoginReuseLabel')}</span>
+                    <span className={reuseSession ? 'font-medium text-foreground' : ''}>
+                      {reuseSession
+                        ? t('accounts.scanLoginReuseOn')
+                        : t('accounts.scanLoginReuseOff')}
+                    </span>
+                  </Button>
+                  <Button
+                    onClick={() => void handleStart()}
+                    disabled={!platform || isBusy}
+                    className="w-full"
+                  >
+                    {isBusy && <Loader2 className="h-4 w-4 animate-spin" />}
+                    <QrCode className="h-4 w-4" />
+                    {isBusy ? t('accounts.preparingQr') : t('accounts.startScanLogin')}
+                  </Button>
+                  <p className="text-center text-label text-muted-foreground">
+                    {t('accounts.scanWithPhoneHint')}
+                  </p>
+                  <div className="flex items-center justify-center gap-2">
+                    <span className="text-size-badge uppercase tracking-wide text-muted-foreground">
+                      {t('accounts.orDivider')}
+                    </span>
+                  </div>
+                  <Button
+                    variant="outline"
+                    className="w-full"
+                    disabled={!platform || isBusy}
+                    onClick={() => {
+                      // 2026-09-16:用系统默认浏览器打开(用户日常 profile,已有登录态),
+                      // Chrome 136+ 禁止默认 profile 开 CDP 端口,故走"手动粘贴 Cookie"闭环。
+                      const plat = platforms.find((p) => p.platform === platform)
+                      if (!plat?.login_url) return
+                      void openExternalUrl(plat.login_url)
+                      setCookiesInput('')
+                      setImportError('')
+                      setPhase('manual-import')
+                    }}
+                  >
+                    <ExternalLink className="h-4 w-4" />
+                    {t('accounts.openExternalBrowser')}
+                  </Button>
+                  <p className="text-center text-label text-muted-foreground">
+                    {t('accounts.externalBrowserHint')}
+                  </p>
+                  {/* 2026-09-30 新增:Chrome 导入模式 —— 后端拉起带调试端口的独立 Chrome 窗口,
                   用户在里面登录后自动经 CDP 收 cookie 入库,免去手动粘贴。 */}
-              <Button
-                variant="outline"
-                className="w-full"
-                disabled={!platform || isBusy || chromeLaunching}
-                onClick={() => void handleChromeImport()}
-              >
-                {chromeLaunching ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <ImportIcon className="h-4 w-4" />
-                )}
-                {chromeLaunching
-                  ? t('accounts.chromeImportLaunching')
-                  : t('accounts.chromeImportBtn')}
-              </Button>
+                  <Button
+                    variant="outline"
+                    className="w-full"
+                    disabled={!platform || isBusy || chromeLaunching}
+                    onClick={() => void handleChromeImport()}
+                  >
+                    {chromeLaunching ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <ImportIcon className="h-4 w-4" />
+                    )}
+                    {chromeLaunching
+                      ? t('accounts.chromeImportLaunching')
+                      : t('accounts.chromeImportBtn')}
+                  </Button>
                 </>
               )}
             </>
           )}
 
-          {phase === 'form' && (
-            <div className="space-y-3">
-              {formLoginPanel}
-            </div>
-          )}
+          {phase === 'form' && <div className="space-y-3">{formLoginPanel}</div>}
 
           {phase === 'starting' && (
             <div className="flex flex-col items-center gap-3 py-4">

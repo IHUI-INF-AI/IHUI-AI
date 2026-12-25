@@ -7,11 +7,7 @@
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Pencil, Play, Send, Trash2 } from 'lucide-react'
-import {
-  maskNewsAlertWebhookUrl,
-  newsTopicLabel,
-  type NewsAlertRule,
-} from '@ihui/shared/news'
+import { maskNewsAlertWebhookUrl, newsTopicLabel, type NewsAlertRule } from '@ihui/shared/news'
 import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatAlertTime } from './NewsAlertCenterModel'
@@ -55,11 +51,10 @@ export function NewsAlertRuleCard({
   if (rule.onlySelected) summaryParts.push(t('onlySelected'))
   if (rule.minScore > 0) summaryParts.push(t('scoreAtLeast', { score: rule.minScore }))
   const channelsText =
-    rule.channels.map((channel) => channelLabels[channel] ?? channel).join(' + ') ||
-    t('noChannel')
+    rule.channels.map((channel) => channelLabels[channel] ?? channel).join(' + ') || t('noChannel')
 
   return (
-    <div className="space-y-2.5 rounded-xl bg-muted/60 p-3.5">
+    <div className="space-y-2.5 rounded-lg bg-muted/60 p-3.5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">

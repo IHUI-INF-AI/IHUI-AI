@@ -85,7 +85,7 @@ export function NewsDeskActions({ onRefresh, isRefreshing = false }: ActionsProp
           disabled={isRefreshing}
           aria-label={tf('refresh')}
           title={tf('refresh')}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-50"
+          className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-50"
         >
           <RefreshCw
             className={'h-3.5 w-3.5' + (isRefreshing ? ' animate-spin' : '')}

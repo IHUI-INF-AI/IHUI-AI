@@ -41,7 +41,7 @@ export function StackTile({
       disabled={disabled}
       onClick={onClick}
       className={
-        'flex flex-col items-center justify-center gap-1.5 rounded-xl px-1 text-[0.6875rem] font-medium leading-none transition-[background-color,color,transform] duration-150 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-35 ' +
+        'flex flex-col items-center justify-center gap-1.5 rounded-md px-1 text-[0.6875rem] font-medium leading-none transition-[background-color,color,transform] duration-150 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-35 ' +
         (tall ? 'h-14 ' : 'h-12 ') +
         (active
           ? 'bg-white text-black shadow-sm'
@@ -79,7 +79,7 @@ export function RowTile({
       disabled={disabled}
       onClick={onClick}
       className={
-        'flex min-h-[2.9rem] items-center gap-2 rounded-xl px-2.5 py-2 text-left transition-[background-color,color,transform] duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-35 ' +
+        'flex min-h-[2.9rem] items-center gap-2 rounded-md px-2.5 py-2 text-left transition-[background-color,color,transform] duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-35 ' +
         (active
           ? 'bg-white text-black'
           : 'bg-white/[0.06] text-white/85 hover:bg-white/[0.12] active:bg-white/20')
@@ -125,7 +125,7 @@ export function KeyTile({
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className="flex h-11 items-center justify-center rounded-xl bg-white/[0.06] px-2 text-xs font-semibold tracking-wide text-white/85 transition-colors hover:bg-white/[0.12] active:scale-[0.97] active:bg-white/20 disabled:pointer-events-none disabled:opacity-35"
+      className="flex h-11 items-center justify-center rounded-md bg-white/[0.06] px-2 text-xs font-semibold tracking-wide text-white/85 transition-colors hover:bg-white/[0.12] active:scale-[0.97] active:bg-white/20 disabled:pointer-events-none disabled:opacity-35"
     >
       {label}
     </button>

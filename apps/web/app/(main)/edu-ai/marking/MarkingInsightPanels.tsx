@@ -199,7 +199,7 @@ export function MarkingHistoryPanel() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center gap-2 rounded-lg py-8 text-muted-foreground">
+      <div className="flex items-center justify-center gap-2 rounded-xl py-8 text-muted-foreground">
         <Loader2 className="h-5 w-5 animate-spin" />
         {t('loading')}
       </div>
@@ -287,8 +287,7 @@ export function MarkingHistoryPanel() {
                     {detail.items.length > 0 ? (
                       <div className="space-y-2">
                         {detail.items.map((item, index) => {
-                          const wrong =
-                            item.verdict.includes('错') || item.verdict.includes('部分')
+                          const wrong = item.verdict.includes('错') || item.verdict.includes('部分')
                           return (
                             <div key={`${index}-${item.question}`} className="rounded-md p-2">
                               <div className="flex flex-wrap items-center gap-2">
@@ -313,7 +312,9 @@ export function MarkingHistoryPanel() {
                                 </span>
                               </div>
                               {item.question ? (
-                                <p className="mt-1 whitespace-pre-wrap text-body">{item.question}</p>
+                                <p className="mt-1 whitespace-pre-wrap text-body">
+                                  {item.question}
+                                </p>
                               ) : null}
                               {item.studentAnswer ? (
                                 <p className="text-label text-muted-foreground">
@@ -332,9 +333,7 @@ export function MarkingHistoryPanel() {
                                   {item.errorType}
                                 </p>
                               ) : null}
-                              {item.comment ? (
-                                <p className="text-label">{item.comment}</p>
-                              ) : null}
+                              {item.comment ? <p className="text-label">{item.comment}</p> : null}
                             </div>
                           )
                         })}
@@ -366,7 +365,7 @@ export function MarkingAnalysisPanel() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center gap-2 rounded-lg py-8 text-muted-foreground">
+      <div className="flex items-center justify-center gap-2 rounded-xl py-8 text-muted-foreground">
         <Loader2 className="h-5 w-5 animate-spin" />
         {t('loading')}
       </div>
@@ -462,10 +461,7 @@ export function MarkingAnalysisPanel() {
           <CardContent className="min-[640px]:p-3 space-y-2 p-3">
             <h3 className="text-body font-medium">{t('analysisWrongItems')}</h3>
             {data.wrongItems.slice(0, 10).map((w, i) => (
-              <div
-                key={`${w.recordId}-${i}`}
-                className="space-y-1 rounded-md p-2"
-              >
+              <div key={`${w.recordId}-${i}`} className="space-y-1 rounded-md p-2">
                 <div className="flex items-center gap-2 text-label text-muted-foreground">
                   <span>{w.subject}</span>
                   <span>{formatDateTime(w.createdAt)}</span>
@@ -508,7 +504,7 @@ export function MarkingReportPanel() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center gap-2 rounded-lg py-8 text-muted-foreground">
+      <div className="flex items-center justify-center gap-2 rounded-xl py-8 text-muted-foreground">
         <Loader2 className="h-5 w-5 animate-spin" />
         {t('loading')}
       </div>
@@ -529,9 +525,7 @@ export function MarkingReportPanel() {
     <div className="space-y-3">
       <Card className="border-line-selected bg-primary/5">
         <CardContent className="min-[640px]:p-3 space-y-1 p-3">
-          <p className="text-label text-muted-foreground">
-            {t('reportPeriod', { days })}
-          </p>
+          <p className="text-label text-muted-foreground">{t('reportPeriod', { days })}</p>
           <p className="text-xl font-bold">
             {t('reportSummary', {
               count: data.totalCount,

@@ -377,7 +377,7 @@ export function SharedAiWorldPage() {
               type="button"
               onClick={() => handleSwitchTab(key)}
               aria-current={active ? 'page' : undefined}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-body transition ${
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-body transition ${
                 active
                   ? 'bg-card font-medium text-foreground shadow-sm'
                   : 'text-muted-foreground hover:bg-card/60 hover:text-foreground'

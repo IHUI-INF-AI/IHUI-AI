@@ -174,7 +174,7 @@ export function AgentLibraryMarket() {
         <NativeSelect
           value={kind}
           onChange={(e) => setKind(e.target.value)}
-          className="h-8 rounded-lg border border-line-container bg-background px-2 text-label"
+          className="h-8 rounded-md border border-line-container bg-background px-2 text-label"
           aria-label={t('filterAria')}
         >
           {KINDS.map((k) => (
@@ -186,7 +186,7 @@ export function AgentLibraryMarket() {
         <NativeSelect
           value={sort}
           onChange={(e) => setSort(e.target.value)}
-          className="h-8 rounded-lg border border-line-container bg-background px-2 text-label"
+          className="h-8 rounded-md border border-line-container bg-background px-2 text-label"
           aria-label={t('sortAria')}
         >
           {SORTS.map((s) => (

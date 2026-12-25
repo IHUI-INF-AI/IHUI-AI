@@ -41,7 +41,7 @@ function RailButton({
       disabled={disabled}
       onClick={onClick}
       className={
-        'flex h-11 w-full flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[0.625rem] font-medium leading-none transition-[background-color,color,transform] duration-150 active:scale-95 disabled:pointer-events-none disabled:opacity-35 ' +
+        'flex h-11 w-full flex-col items-center justify-center gap-0.5 rounded-md px-1 text-[0.625rem] font-medium leading-none transition-[background-color,color,transform] duration-150 active:scale-95 disabled:pointer-events-none disabled:opacity-35 ' +
         (active ? 'bg-white text-black' : 'text-white/70 hover:bg-white/10 hover:text-white')
       }
     >
@@ -165,7 +165,7 @@ export function MobileDockRail({
         type="button"
         aria-label={t('collapseDock')}
         onClick={onCollapse}
-        className="flex h-8 w-full shrink-0 items-center justify-center rounded-lg text-white/45 transition-colors hover:bg-white/10 hover:text-white active:scale-95"
+        className="flex h-8 w-full shrink-0 items-center justify-center rounded-md text-white/45 transition-colors hover:bg-white/10 hover:text-white active:scale-95"
       >
         <ChevronRight className="h-4 w-4" />
       </button>

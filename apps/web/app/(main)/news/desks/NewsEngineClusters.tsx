@@ -200,9 +200,7 @@ export function NewsEngineClusters({
           <h2 className="section-title-sm tracking-tight text-foreground">
             {t('newsEngine.clusterSectionTitle')}
           </h2>
-          <p className="text-caption text-muted-foreground">
-            {t('newsEngine.clusterSectionDesc')}
-          </p>
+          <p className="text-caption text-muted-foreground">{t('newsEngine.clusterSectionDesc')}</p>
         </div>
         <span className="text-caption tabular-nums text-muted-foreground">
           {t('newsEngine.clusterSectionCount', {
@@ -232,7 +230,7 @@ export function NewsEngineClusters({
             <button
               type="button"
               onClick={() => setShowAll((prev) => !prev)}
-              className="inline-flex h-8 items-center gap-1 rounded-lg bg-muted px-3 text-caption font-medium text-foreground transition-colors hover:bg-accent"
+              className="inline-flex h-8 items-center gap-1 rounded-md bg-muted px-3 text-caption font-medium text-foreground transition-colors hover:bg-accent"
             >
               {showAll
                 ? t('newsEngine.clusterCollapseBoard')

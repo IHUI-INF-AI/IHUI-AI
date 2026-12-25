@@ -2,7 +2,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-
 'use client'
 
 import * as React from 'react'
@@ -75,7 +74,9 @@ export function DockSavedDataPanel({
     setLoadError(null)
     const res = await list()
     if (!res.ok) {
-      setLoadError(res.error ? `${t('savedDataLoadFailed')}: ${res.error}` : t('savedDataLoadFailed'))
+      setLoadError(
+        res.error ? `${t('savedDataLoadFailed')}: ${res.error}` : t('savedDataLoadFailed'),
+      )
       setPasswords([])
       setAutofill([])
     } else {
@@ -147,7 +148,7 @@ export function DockSavedDataPanel({
   if (loading) {
     return (
       <div
-        className="mt-2 rounded-lg border border-line-container bg-background/60 p-3 text-[10px] text-muted-foreground"
+        className="mt-2 rounded-xl border border-line-container bg-background/60 p-3 text-[10px] text-muted-foreground"
         data-testid="dock-saved-data-panel"
       >
         {t('savedDataLoading')}
@@ -158,7 +159,7 @@ export function DockSavedDataPanel({
   if (loadError) {
     return (
       <div
-        className="mt-2 rounded-lg border border-line-container bg-background/60 p-3"
+        className="mt-2 rounded-xl border border-line-container bg-background/60 p-3"
         role="alert"
         data-testid="dock-saved-data-panel"
       >
@@ -178,7 +179,7 @@ export function DockSavedDataPanel({
 
   return (
     <div
-      className="mt-2 space-y-3 rounded-lg border border-line-container bg-background/60 p-3"
+      className="mt-2 space-y-3 rounded-xl border border-line-container bg-background/60 p-3"
       data-testid="dock-saved-data-panel"
     >
       {feedback ? (
@@ -230,7 +231,9 @@ export function DockSavedDataPanel({
                       size="icon-2xs"
                       variant="icon-muted"
                       aria-label={
-                        plain !== undefined ? t('savedDataHidePassword') : t('savedDataShowPassword')
+                        plain !== undefined
+                          ? t('savedDataHidePassword')
+                          : t('savedDataShowPassword')
                       }
                       disabled={busy === `reveal:${item.id}`}
                       onClick={() => void handleReveal(item)}
@@ -265,9 +268,7 @@ export function DockSavedDataPanel({
           <span className="text-[10px] font-normal text-muted-foreground">{autofill.length}</span>
         </div>
         {autofill.length === 0 ? (
-          <div className="mt-1.5 text-[10px] text-muted-foreground">
-            {t('savedDataNoAutofill')}
-          </div>
+          <div className="mt-1.5 text-[10px] text-muted-foreground">{t('savedDataNoAutofill')}</div>
         ) : (
           <div className="mt-1.5 space-y-1.5">
             {autofill.map((item) => {
