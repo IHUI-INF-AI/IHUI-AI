@@ -37,11 +37,15 @@ function createTempEnv() {
   // 否则所有 CLI 夹具在模块解析阶段就 exit 1(测的就不是业务判据了)。
   for (const f of [
     'lib/face-reader.mjs',
+    'lib/once-settler.mjs',
+    'lib/script-utils.mjs',
+    'lib/selftest-registrant.mjs',
     'lib/gate-body-provenance.mjs',
     'lib/gitdir.mjs',
     'lib/scratch-dir.mjs',
     'lib/flag-value.mjs',
     'lib/mirror-verify.mjs',
+    'lib/i18n-commit-tier.mjs',
     'seal-c-root-stray.mjs',
   ]) {
     copyFileSync(join(__dirname, '..', f), join(dir, 'scripts', f))

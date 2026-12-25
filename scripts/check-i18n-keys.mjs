@@ -60,6 +60,7 @@ import { traceKeyFlow, deriveStatePairs, translationVarsOf, translationConsumesR
 // 票 B(2026-11-07):顶层键「只差大小写」冲突。JSON.parse 后 checkIn / checkin 是两个合法键,
 // 重复键门与 parity 门都不会响,但写错一个字母就会在 UI 上回显裸键名 —— 按字节级原文判。
 import { describeCaseConflict, findCaseConflictsInText } from './lib/i18n-top-level-keys.mjs'
+import { isI18nCommitTier, announceI18nCommitTierDeferred } from './lib/i18n-commit-tier.mjs'
 
 const ROOT = process.cwd()
 // 2026-09:解析端内 lib/*.ts 的 messagesZhCN TS 对象字面量。
@@ -296,6 +297,12 @@ reportEndpointDrift(readEndpointDirs(MESSAGES_ROOT), {
 // 两处 `isMobileRn || isMiniappTaro` 的手写端名单 —— 加一端忘改 if 链,正是 api 静默落回 web
 // 的同一型成因,所以一个布尔都不留。
 const isParityOnlyFlag = process.argv.includes('--parity-only')
+// 提交档分层：目标语种 parity 延后到每日看板，但结构检查（键存在/引用/占位符等）继续阻塞。
+const isI18nCommitTierStaged = isI18nCommitTier() && process.argv.includes('--staged')
+if (isI18nCommitTierStaged && isParityOnlyFlag) {
+  announceI18nCommitTierDeferred('check-i18n-keys --parity-only')
+  process.exit(0)
+}
 // parity-only 模式:仅做 5 语言 key parity 校验,跳过源码使用检测与翻译完整性检测
 // 唯一真相是表里的 parityOnly 列(不得在别处再抄一份端名单 —— 那正是 G-304 的成因:
 // 表加了一端而 if 链没加,那一端就静默落回默认档)
@@ -948,7 +955,10 @@ if (isParityOnly && isStaged && !messagesChanged && !isParityOnlyFlag) {
 const parityIssues = []
 
 // 严格 parity 模式(--parity-only 显式标记):即使 staged + 无 messagesChanged 也跑 parity
-if (!isStaged || messagesChanged || isParityOnlyFlag) {
+if (
+  !isI18nCommitTierStaged &&
+  (!isStaged || messagesChanged || isParityOnlyFlag)
+) {
   for (const lang of langNames) {
     if (lang === BASE_LANG) continue
     const langLeaves = new Set(collectLeafKeys(messages[lang]))
@@ -1982,7 +1992,9 @@ if (isStrictFlag && flowUndetermined.length > 0) {
   process.exit(2)
 }
 console.log(
-  `${C.green}[i18n 键检查] ${targetLabel}通过,${parityScope}, ${langNames.length} 语言 parity OK${C.reset}`,
+  `${C.green}[i18n 键检查] ${targetLabel}通过,${parityScope}, ${langNames.length} 语言 ${
+    isI18nCommitTierStaged ? 'parity 已延后(提交档)' : 'parity OK'
+  }${C.reset}`,
 )
 if (FACE === 'index')
   console.log(
