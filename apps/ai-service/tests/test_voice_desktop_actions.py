@@ -2654,3 +2654,111 @@ def test_ws_screen_frame_recall_question_uses_live_summary_without_rescreenshot(
         assert "第1块屏：记事本里刚打完一行待办" in context
         assert "第2块屏：浏览器打开了项目文档" in context
         assert turn and any(e.get("type") == "final" for e in turn)
+
+
+def test_live_screen_frame_context_clear_discards_inflight_and_allows_new_frame(
+    monkeypatch,
+) -> None:
+    from app.services import mcp_server
+
+    first_entered = asyncio.Event()
+    release_first = asyncio.Event()
+
+    async def fake_vision(arguments: dict) -> dict:
+        tag = str(arguments.get("image_url", ""))[-4:]
+        if tag == "AAA0":
+            first_entered.set()
+            await release_first.wait()
+            return {"ok": True, "analysis": "隐私窗口之前的旧画面"}
+        return {"ok": True, "analysis": "新画面"}
+
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+
+    async def run() -> tuple[str, str, tuple[int, int]]:
+        ctx = voice_desktop_actions.LiveScreenFrameContext(_USER)
+        await ctx.submit("data:image/png;base64,AAA0", 0)
+        await asyncio.wait_for(first_entered.wait(), timeout=1.0)
+        # 看图期间前台进入隐私屏蔽/读不到窗口:清空画面和摘要,在途旧帧结果回来也不能写回。
+        ctx.clear()
+        release_first.set()
+        await asyncio.sleep(0.05)
+        after_clear = ctx.summary()
+        await ctx.submit("data:image/png;base64,BBB0", 0)
+        await asyncio.sleep(0.05)
+        after_new = ctx.summary()
+        stats = ctx.stats
+        await ctx.close()
+        return after_clear, after_new, stats
+
+    after_clear, after_new, stats = asyncio.run(run())
+    assert after_clear == ""
+    assert after_new == "新画面"
+    assert stats == (2, 1)
+
+
+def test_ws_screen_frame_summary_cleared_when_foreground_unreadable_after_privacy(
+    monkeypatch,
+) -> None:
+    from app.services import mcp_server
+
+    app = FastAPI()
+    app.include_router(voice_stream.router, prefix="/api")
+    monkeypatch.setattr(voice_stream, "verify_access_token", lambda _t: {"userId": _USER, "roleId": 1})
+    monkeypatch.setattr(voice_desktop_actions, "SCREEN_WATCH_INTERVAL_S", 0.05)
+    _capture_watchers(monkeypatch)
+    screen_state = {"allowed": True}
+    direct_calls: list[dict] = []
+
+    async def fake_screen(_user_id: str) -> str:
+        if not screen_state["allowed"]:
+            return ""
+        return "前台窗口：「记事本」（应用：记事本）"
+
+    async def fake_vision(_arguments: dict) -> dict:
+        return {"ok": True, "analysis": "记事本里刚打完一行待办"}
+
+    async def fake_direct(_thread_id: str, text: str, _user_id: str, _role_id: int, screen_context: str = ""):
+        direct_calls.append({"text": text, "screen_context": screen_context})
+        yield "好的。"
+
+    async def _fake_stt(_wav: bytes, _language):
+        return "你好"
+
+    async def _fake_tts(_text: str, _voice: str) -> bytes:
+        return b"ID3-fake-mp3"
+
+    async def _fake_thread(_u: str, _r: int) -> str:
+        return "th_voice_privacy_clear"
+
+    monkeypatch.setattr(voice_stream, "_stt", _fake_stt)
+    monkeypatch.setattr(voice_stream, "_tts", _fake_tts)
+    monkeypatch.setattr(voice_stream, "_new_thread", _fake_thread)
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_screen)
+    monkeypatch.setattr(voice_stream, "_direct_stream", fake_direct)
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+
+    client = TestClient(app)
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        assert ws.receive_json()["type"] == "ready"
+        ws.send_json({"type": "start"})
+        assert ws.receive_json()["type"] == "started"
+        _send_text_collect(ws, "开始看屏")
+        ws.send_json(
+            {
+                "type": "screen_frame",
+                "image": "data:image/png;base64,AAAA",
+                "displayIndex": 0,
+                "changedRatio": 0.25,
+            }
+        )
+        time.sleep(0.25)
+        _send_text_collect(ws, "现在屏幕上是什么")
+        assert "记事本里刚打完一行待办" in direct_calls[-1]["screen_context"]
+        # 前台切到隐私屏蔽应用/读不到当前窗口:ScreenWatcher 报空焦点,立即清旧画面摘要。
+        screen_state["allowed"] = False
+        time.sleep(0.3)
+        _send_text_collect(ws, "现在屏幕上是什么")
+        latest_context = direct_calls[-1]["screen_context"]
+        assert "连续看屏最新画面" not in latest_context
+        assert "记事本里刚打完一行待办" not in latest_context
+        assert "隐私窗口之前的旧画面" not in latest_context

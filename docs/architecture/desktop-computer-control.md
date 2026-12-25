@@ -1088,6 +1088,13 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **测试**:`tests/test_voice_desktop_actions.py` 新增三项:①最新帧 `ok:true` 但 `analysis` 为空白时清掉旧摘要且不记成功分析;②静态屏首判失败后无需新帧、自动重试两次成功恢复摘要;③连续失败在首判 + 两次重试后停止,提交新帧后重置预算并成功。隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_desktop_actions.py` → **78 passed, 1 warning**,两个相关 Python 文件 `py_compile` 通过。
 - **边界(如实说明)**:本批只保证服务端拿到的最新画面在视觉瞬时失败/空返回后能清旧并有限重试恢复,仍是 2.5 秒变化帧采样,不是逐帧视频流;桌面端仍只在显式开启持续看屏且语音会话活跃时上送变化帧;重试等待为服务端内存任务,连接关闭即取消;单测视觉模型为模拟返回,未做真实视觉模型实时 E2E;无界面变更、未新增工具或 Tauri 命令。
 
+### 8.98 官方 Skydive 对齐第四十七批:隐私屏蔽/前台读取失效时立刻清掉连续看屏旧画面摘要(平台独占:ai-service)
+
+- **真实缺陷**:连续看屏期间,如果前台切到桌面端隐私屏蔽应用(密码管理器/隐私标题/密码输入框等)或前台窗口读取失败,`ScreenWatcher` 会清空它自己的前台窗口缓存并把 `screen_watch` 空焦点同步给 HUD;但 `LiveScreenFrameContext` 里之前截到的画面、最新图和视觉摘要仍保留,下一轮语音或“刚才屏幕上是什么”回看仍会把隐私窗口之前的旧屏幕内容当作当前画面播报;如果此时服务端正在看图,晚到的旧帧结果还会在屏蔽期间写回旧摘要。
+- **实现**:`LiveScreenFrameContext` 新增 `clear()`:递增每屏帧序号让在途视觉结果失效,清空 `_latest_images/_summaries/_failures/_retry_at/_pending`,重置轮转起点并唤醒等待中的分析任务;`voice_stream._sync_screen_watch_state()` 在持续看屏仍开启(`enabled=True`)但当前前台窗口为空时调用 `live_screen.clear()`。判断直接复用既有 `ScreenWatcher` 的 `screen_watch` 状态回调(隐私屏蔽会令 `active_window` 返回 `PRIVACY_SHIELDED`,读取失败/隐私栏都会走同一空焦点分支),未新增桌面端协议字段、Tauri 命令、截屏通道或第二套隐私判断。
+- **测试**:`tests/test_voice_desktop_actions.py` 新增两项:①`LiveScreenFrameContext.clear()` 清空旧摘要并让看图期间在途的旧帧结果无法写回,之后新帧正常生成摘要;②真实语音 WS 用例中先上送屏幕帧生成摘要并确认进入下一轮上下文,再把 `read_screen_context` 切为空模拟进入隐私屏蔽/前台读不到,等 `ScreenWatcher` 报空焦点后下一轮上下文不再含“连续看屏最新画面”或旧摘要。隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_desktop_actions.py` → **80 passed, 1 warning**,3 个相关 Python 文件 `py_compile` 通过。
+- **边界(如实说明)**:在服务端能感知“当前前台窗口读不到/被隐私屏蔽”的边界清旧摘要;不改变桌面端 `screenshot_screen` 自身的隐私屏蔽规则,也不做真实密码管理器窗口的桌面端 E2E(单测用 `read_screen_context` 返回空模拟隐私屏蔽后的空焦点);仍是 2.5 秒变化帧采样而非逐帧视频流;无界面变更、未新增工具或 Tauri 命令。
+
 ## 9. 验证
 
 ```powershell
