@@ -39,6 +39,8 @@ import MomentArchivePanel from './MomentArchivePanel'
 import MomentLocalMedia from './MomentLocalMedia'
 import { AiAlert } from '@/components/ai/ai-assist'
 
+type TFn = (key: string, values?: Record<string, string | number>) => string
+
 export default function MomentCard({
   accountId,
   readOnly = false,
@@ -47,6 +49,7 @@ export default function MomentCard({
   readOnly?: boolean
 }) {
   const t = useTranslations('admin.wechatMomentCard')
+  const tf = useTranslations('admin.wechatMomentFormat') as unknown as TFn
   const momentTime = (value: number | null): string => {
     if (!value) return t('timeUnknown')
     const ms = value < 1_000_000_000_000 ? value * 1000 : value
@@ -109,9 +112,9 @@ export default function MomentCard({
         limitReached: fetchResult.limitReached,
         occludedBy: fetchResult.occludedBy,
         fetched: fetchResult.fetched,
-      })
+      }, tf)
     : null
-  const mediaStats = fetchResult ? formatMomentMediaStats(fetchResult) : null
+  const mediaStats = fetchResult ? formatMomentMediaStats(fetchResult, tf) : null
 
   return (
     <Card>
@@ -211,7 +214,7 @@ export default function MomentCard({
           ) : null}
           {fetchResult && fetchResult.fields ? (
             <p className="font-[weight:inherit] text-label text-muted-foreground">
-              {formatMomentFields(fetchResult.fields)}
+              {formatMomentFields(fetchResult.fields, tf)}
             </p>
           ) : null}
           {mediaStats ? (
@@ -220,8 +223,8 @@ export default function MomentCard({
           {fetchResult && fetchResult.moments.length > 0 ? (
             <div className="max-h-64 space-y-2 overflow-auto pr-1">
               {fetchResult.moments.map((moment) => {
-                const extra = formatMomentExtra(moment)
-                const commentView = formatMomentComments(moment.commentsData)
+                const extra = formatMomentExtra(moment, tf)
+                const commentView = formatMomentComments(moment.commentsData, tf)
                 const body = formatMomentBody(moment.content)
                 const expanded = Boolean(expandedMomentIds[moment.id])
                 const bodyText = body.collapsed && !expanded ? body.text : moment.content

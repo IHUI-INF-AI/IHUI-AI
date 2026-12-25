@@ -24,6 +24,8 @@ import {
 
 type Transport = 'stdio' | 'http'
 
+type TFn = (key: string, values?: Record<string, string | number>) => string
+
 export function AgentLibraryMcp({
   status,
   onSaved,
@@ -31,7 +33,7 @@ export function AgentLibraryMcp({
   status: LibraryStatus
   onSaved: () => void
 }) {
-  const t = useTranslations('admin.agentLibraryMcp')
+  const t = useTranslations('admin.agentLibraryMcp') as unknown as TFn
   const qc = useQueryClient()
   const [editing, setEditing] = React.useState<LibraryMcpServer | null>(null)
   const [name, setName] = React.useState('')
@@ -73,11 +75,11 @@ export function AgentLibraryMcp({
         enabled: editing?.enabled ?? true,
         agents: editing?.agents ?? [],
         ...(transport === 'http'
-          ? { url: url.trim(), headers: parseKeyValueLines(headersText) }
+          ? { url: url.trim(), headers: parseKeyValueLines(headersText, t) }
           : {
               command: command.trim(),
-              args: parseArgsLines(argsText),
-              env: parseKeyValueLines(envText),
+              args: parseArgsLines(argsText, t),
+              env: parseKeyValueLines(envText, t),
             }),
       }
       return libraryRequest('/api/admin/relay/library/mcp', {

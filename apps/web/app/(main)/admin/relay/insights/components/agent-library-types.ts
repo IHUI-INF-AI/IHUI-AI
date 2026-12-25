@@ -126,6 +126,8 @@ export interface LibrarySkillCheckItem {
   error?: string
 }
 
+type TFn = (key: string, values?: Record<string, string | number>) => string
+
 export interface LibraryApplyResult {
   dryRun: boolean
   changed: number
@@ -138,16 +140,16 @@ export async function libraryRequest<T>(path: string, init?: RequestInit): Promi
   return r.data
 }
 
-export function parseKeyValueLines(text: string): Record<string, string> {
+export function parseKeyValueLines(text: string, t: TFn): Record<string, string> {
   const out: Record<string, string> = {}
   for (const line of text.split(/\r?\n/)) {
     const trimmed = line.trim()
     if (!trimmed) continue
     const eq = trimmed.indexOf('=')
-    if (eq <= 0) throw new Error(`键值格式应为 KEY=VALUE：${trimmed}`)
+    if (eq <= 0) throw new Error(t('kvFormatInvalid', { line: trimmed }))
     const key = trimmed.slice(0, eq).trim()
     const value = trimmed.slice(eq + 1).trim()
-    if (!key) throw new Error(`键值格式应为 KEY=VALUE：${trimmed}`)
+    if (!key) throw new Error(t('kvFormatInvalid', { line: trimmed }))
     out[key] = value
   }
   return out
@@ -159,13 +161,13 @@ export function formatKeyValueLines(map?: Record<string, string>): string {
     .join('\n')
 }
 
-export function parseArgsLines(text: string): string[] {
+export function parseArgsLines(text: string, t: TFn): string[] {
   const trimmed = text.trim()
   if (!trimmed) return []
   if (trimmed.startsWith('[')) {
     const parsed = JSON.parse(trimmed) as unknown
     if (!Array.isArray(parsed) || parsed.some((v) => typeof v !== 'string')) {
-      throw new Error('args 必须是字符串数组或每行一个参数')
+      throw new Error(t('argsInvalid'))
     }
     return parsed as string[]
   }

@@ -10570,7 +10570,9 @@
       "envLabel": "환경 변수(한 줄에 KEY=VALUE)",
       "headersLabel": "요청 헤더(한 줄에 KEY=VALUE)",
       "saveChanges": "변경 저장",
-      "addMcp": "MCP 추가"
+      "addMcp": "MCP 추가",
+      "kvFormatInvalid": "키-값 형식은 KEY=VALUE여야 합니다: {line}",
+      "argsInvalid": "args는 문자열 배열이거나 한 줄에 하나의 인자여야 합니다"
     },
     "agentLibraryRemoteMarket": {
       "kindInstructions": "명령",
@@ -12739,7 +12741,9 @@
       "importFailed": "가져오기 실패",
       "tooLarge": "파일이 20MB를 초과합니다. 여러 파일로 나누어 가져오세요",
       "parseFailed": "파일 분석 실패",
-      "button": "기록 가져오기"
+      "button": "기록 가져오기",
+      "emptyFile": "파일이 비어 있습니다",
+      "invalidJsonLine": "{line}번째 줄이 올바른 JSON이 아닙니다"
     },
     "wechatQrLogin": {
       "title": "WeChat QR 코드 로그인",
@@ -13969,6 +13973,51 @@
       "statsCountCalls": "{calls}건",
       "windowNoCalls": "기간 내 호출 없음",
       "last5mVal": "{calls}건 · {tokens} Token"
+    },
+    "wechatMomentFormat": {
+      "titlePageLimit": "페이지 상한에 도달했습니다. 더 많은 데이터가 있을 수 있습니다",
+      "pageLimitDesc": "이번에 모멘트 {fetched}개를 가져왔습니다. {tail}",
+      "pageLimitTailFull": "페이지 상한에 도달했습니다. 더 많은 데이터가 있을 수 있으며, 페이지 수를 늘려 계속할 수 있습니다.",
+      "pageLimitTailShort": "페이지 상한에 도달했습니다. 더 많은 데이터가 있을 수 있습니다.",
+      "occludedTitle": "WeChat 창이 가려져 있습니다",
+      "occludedByName": "\"{window}\"에 가려져 있습니다. 백그라운드 휠 스크롤이 작동하지 않습니다. WeChat 창을 드러낸 후 다시 시도하세요.",
+      "occludedGeneric": "WeChat 창이 다른 창에 가려져 있습니다. 백그라운드 휠 스크롤이 작동하지 않습니다. WeChat 창을 드러낸 후 다시 시도하세요.",
+      "scrollStalledTitle": "휠로 페이지가 바뀌지 않았습니다",
+      "scrollStalledDesc": "이미 페이지 끝에 도달했거나 현재 WeChat 버전이 백그라운드 휠 스크롤에 반응하지 않을 수 있습니다.",
+      "bottomTitle": "모멘트 끝에 도달했습니다. 더 이상 없습니다",
+      "bottomDesc": "이번에 모멘트 {fetched}개를 가져왔습니다.",
+      "noContentTitle": "본문을 인식하지 못했습니다",
+      "noContentDesc": "페이지는 가져왔지만 본문을 인식하지 못했습니다. 이미지 모멘트일 수 있습니다.",
+      "errorTitle": "순회 중 오류가 발생했습니다",
+      "errorDesc": "드라이버, 스크린샷 또는 스크립트 실행에 실패했습니다. WeChat 창을 드러낸 후 다시 시도하세요.",
+      "unsupportedTitle": "현재 백엔드에서 지원하지 않습니다",
+      "unsupportedDesc": "현재 백엔드는 모멘트 순회를 지원하지 않습니다.",
+      "fetchedTitle": "{fetched}개 가져옴",
+      "fetchedDesc": "이번 순회는 종료 사유를 보고하지 않았습니다.",
+      "noDataTitle": "모멘트를 가져오지 못했습니다",
+      "noDataDesc": "새로운 모멘트를 인식하지 못했습니다. 페이지 수나 창 위치를 조정한 후 다시 시도하세요.",
+      "unknownTitle": "인식되지 않은 종료 사유",
+      "unknownDesc": "백엔드가 프런트엔드에서 아직 인식하지 못한 상태를 반환했습니다. 새로고침 후 다시 시도하세요.",
+      "fieldsPrefix": "필드 가용성: ",
+      "fieldMedia": "이미지",
+      "fieldLikes": "좋아요",
+      "fieldComments": "댓글",
+      "fieldAuthor": "작성자 정보",
+      "fieldYes": "가능",
+      "fieldNo": "불가",
+      "fieldsSep": ", ",
+      "fieldsReasonTail": "; {reason}",
+      "mediaSaved": "미디어 저장 {count}개",
+      "localCacheOnly": "로컬 캐시만",
+      "cacheHits": "캐시 적중 {count}",
+      "cacheMisses": "캐시 미스 {count}",
+      "downloadFailed": "URL 다운로드 실패 {count}",
+      "imageCount": "이미지 {count}장",
+      "likesCount": "좋아요 {count}명",
+      "commentsCount": "댓글 {count}개",
+      "anonymous": "익명",
+      "replyLine": "{from}이(가) {target}에게 답장: {content}",
+      "commentLine": "{from}: {content}"
     }
   },
   "connectors": {
