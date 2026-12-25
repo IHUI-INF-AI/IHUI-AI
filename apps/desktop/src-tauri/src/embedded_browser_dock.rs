@@ -632,6 +632,88 @@ fn container_spec_is_mobile(spec: &DockContainer) -> bool {
         || plat.contains("android")
 }
 
+/// 从已转小写的容器 UA 中取指定标记后的首个数字段作为主版本号。
+fn container_ua_major_after(ua_lower: &str, marker: &str) -> Option<u32> {
+    let idx = ua_lower.find(marker)?;
+    let rest = &ua_lower[idx + marker.len()..];
+    let digits: String = rest.chars().take_while(|c| c.is_ascii_digit()).collect();
+    digits.parse().ok()
+}
+
+/// 移动端容器需要隐藏的宿主 WebView2 桌面专属 API。
+/// 返回 (window 全局键, navigator 键) 两张清单，供注入脚本从 window/原型上删除。
+/// 真实移动端 Chrome 的支持门槛：
+/// - File System Access 选择器：Android Chrome 132+（此前无接口）；
+/// - WebUSB：Android Chrome 117+；Web Serial：Android Chrome 148+（完整支持）；
+/// - WebHID：Android Chrome 158+ 且 Android 17+；
+/// - Document Picture-in-Picture、Launch Handler、Local Font Access：Android 至今不支持。
+/// 非 Android 移动端（iPhone/iPad）一律按不支持处理。
+fn container_mobile_hide_desktop_apis(
+    spec: &DockContainer,
+) -> (Vec<&'static str>, Vec<&'static str>) {
+    if !container_spec_is_mobile(spec) {
+        return (Vec::new(), Vec::new());
+    }
+    let ua = spec.user_agent.as_deref().unwrap_or("").to_ascii_lowercase();
+    let is_android = ua.contains("android");
+    let android_major = container_ua_major_after(&ua, "android ");
+    let chrome_major = container_ua_major_after(&ua, "chrome/")
+        .or_else(|| container_ua_major_after(&ua, "chromium/"))
+        .or_else(|| container_ua_major_after(&ua, "edga/"));
+    let below = |value: Option<u32>, min: u32| value.map_or(true, |v| v < min);
+
+    let mut win: Vec<&'static str> = vec![
+        "documentPictureInPicture",
+        "DocumentPictureInPicture",
+        "launchQueue",
+        "LaunchQueue",
+        "LaunchParams",
+        "queryLocalFonts",
+        "FontData",
+        "getScreenDetails",
+        "ScreenDetails",
+        "ScreenDetailed",
+    ];
+    let mut nav: Vec<&'static str> = Vec::new();
+
+    if !is_android || below(chrome_major, 132) {
+        win.extend([
+            "showOpenFilePicker",
+            "showSaveFilePicker",
+            "showDirectoryPicker",
+        ]);
+    }
+    if !is_android || below(chrome_major, 117) {
+        win.extend([
+            "USB",
+            "USBConnectionEvent",
+            "USBDevice",
+            "USBConfiguration",
+            "USBInterface",
+            "USBAlternateInterface",
+            "USBEndpoint",
+            "USBInTransferResult",
+            "USBOutTransferResult",
+            "USBControlTransferParameters",
+        ]);
+        nav.push("usb");
+    }
+    if !is_android || below(chrome_major, 148) {
+        win.extend(["Serial", "SerialPort"]);
+        nav.push("serial");
+    }
+    if !is_android || below(chrome_major, 158) || below(android_major, 17) {
+        win.extend([
+            "HID",
+            "HIDDevice",
+            "HIDConnectionEvent",
+            "HIDInputReportEvent",
+        ]);
+        nav.push("hid");
+    }
+    (win, nav)
+}
+
 /// 容器是否应按宿主平台的滚动条形态使用自动隐藏/叠加滚动条：macOS 默认
 /// 叠加滚动条（不占布局宽度，实测 width=0），iOS/Android 移动端同样不占布局；
 /// Windows/Linux 桌面 Chrome 为经典滚动条（占 15px 布局宽度）。
@@ -3378,6 +3460,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         && clipboard_permission.is_none()
         && locale.is_none()
         && timezone.is_none()
+        && !container_spec_is_mobile(spec)
     {
         return None;
     }
@@ -3755,14 +3838,6 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   // 但桌面 Chrome 才暴露该 API，Android/iOS Chrome 没有 getScreenDetails、
   // ScreenDetails/ScreenDetailed 与 screen.isExtended；移动端容器必须删除宿主 WebView2 暴露的接口。
   if (HAS_SCREEN) {
-    if (MOBILE) {
-      try { delete window.getScreenDetails; } catch (e) {}
-      try { if (window.Window && Window.prototype) delete Window.prototype.getScreenDetails; } catch (e) {}
-      try { delete window.ScreenDetails; } catch (e) {}
-      try { delete window.ScreenDetailed; } catch (e) {}
-      try { if (window.Screen && Screen.prototype) delete Screen.prototype.isExtended; } catch (e) {}
-      try { if (window.screen) delete screen.isExtended; } catch (e) {}
-    }
     if (!MOBILE) {
     try {
       if (window.Screen && Screen.prototype) def(Screen.prototype, 'isExtended', false);
@@ -4148,6 +4223,40 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         .replace("__DYNAMIC_RANGE__", &dynamic_range_json)
         .replace("__PREFERS_REDUCED_DATA__", &prefers_reduced_data_json);
         js.push_str(&screen);
+    }
+    if container_spec_is_mobile(spec) {
+        let (hide_win, hide_nav) = container_mobile_hide_desktop_apis(spec);
+        let hide_win_json = serde_json::to_string(&hide_win).unwrap_or_else(|_| "[]".to_string());
+        let hide_nav_json = serde_json::to_string(&hide_nav).unwrap_or_else(|_| "[]".to_string());
+        let mobile_apis = r#"(function () {
+  if (__ihuiGuard['__ihuiMobileDesktopApiHidden']) return;
+  __ihuiGuard['__ihuiMobileDesktopApiHidden'] = true;
+  const WIN = __WIN__;
+  const NAV = __NAV__;
+  const drop = function (obj, key) {
+    if (!obj) return;
+    try { delete obj[key]; } catch (e) {}
+    try {
+      if (Object.prototype.hasOwnProperty.call(obj, key)) {
+        Object.defineProperty(obj, key, { value: undefined, configurable: true, writable: true });
+      }
+    } catch (e) {}
+  };
+  for (let i = 0; i < WIN.length; i++) {
+    drop(window, WIN[i]);
+    try { if (window.Window && Window.prototype) drop(Window.prototype, WIN[i]); } catch (e) {}
+  }
+  for (let i = 0; i < NAV.length; i++) {
+    drop(window.navigator, NAV[i]);
+    try { if (window.Navigator && Navigator.prototype) drop(Navigator.prototype, NAV[i]); } catch (e) {}
+  }
+  try { if (window.Screen && Screen.prototype) drop(Screen.prototype, 'isExtended'); } catch (e) {}
+  try { if (window.screen) drop(window.screen, 'isExtended'); } catch (e) {}
+})();
+"#
+            .replace("__WIN__", &hide_win_json)
+            .replace("__NAV__", &hide_nav_json);
+        js.push_str(&mobile_apis);
     }
     if canvas_noise {
         let canvas = r#"(function () {
@@ -6368,10 +6477,12 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     };
   });
   const query = function () { return Promise.resolve(list.slice()); };
-  try {
-    Object.defineProperty(window, 'queryLocalFonts', { configurable: true, writable: true, value: query });
-  } catch (e) {
-    try { window.queryLocalFonts = query; } catch (e2) {}
+  if (!__IS_MOBILE__) {
+    try {
+      Object.defineProperty(window, 'queryLocalFonts', { configurable: true, writable: true, value: query });
+    } catch (e) {
+      try { window.queryLocalFonts = query; } catch (e2) {}
+    }
   }
   const FALLBACK = __FALLBACK__;
   const GENERIC = new Set(['sans-serif', 'serif', 'monospace', 'cursive', 'fantasy', 'system-ui', 'ui-sans-serif', 'ui-serif', 'ui-monospace', '-apple-system', 'blinkmacsystemfont', 'inherit', 'initial', 'unset']);
@@ -6504,7 +6615,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
             .replace("__FALLBACK__", &fallback_json)
             .replace("__ISOLATION_FAMILIES__", &isolation_families_json)
             .replace("__ISOLATION_CSS__", &isolation_css_json)
-            .replace("__BLOCKED_LOCAL__", &blocked_local_json);
+            .replace("__BLOCKED_LOCAL__", &blocked_local_json)
+            .replace("__IS_MOBILE__", if container_spec_is_mobile(spec) { "true" } else { "false" });
         js.push_str(&font_js);
     }
     if let Some(voices) = speech_voices {
@@ -21139,6 +21251,120 @@ mod tests {
         let height_js = container_fingerprint_script(&height_only).unwrap();
         assert!(height_js.contains("const SW = null, SH = 900,"));
         assert!(height_js.contains("const AW = null, AH = 860;"));
+    }
+
+    #[test]
+    fn container_mobile_hides_desktop_only_apis_by_ua_version() {
+        let mut android131 = default_container();
+        android131.user_agent = Some(
+            "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+                .to_string(),
+        );
+        android131.platform = Some("Linux armv8l".to_string());
+        let (win, nav) = container_mobile_hide_desktop_apis(&android131);
+        for key in [
+            "documentPictureInPicture",
+            "DocumentPictureInPicture",
+            "launchQueue",
+            "LaunchQueue",
+            "LaunchParams",
+            "queryLocalFonts",
+            "FontData",
+            "getScreenDetails",
+            "ScreenDetails",
+            "ScreenDetailed",
+            "showOpenFilePicker",
+            "showSaveFilePicker",
+            "showDirectoryPicker",
+            "Serial",
+            "SerialPort",
+            "HID",
+            "HIDDevice",
+            "HIDConnectionEvent",
+            "HIDInputReportEvent",
+        ] {
+            assert!(win.contains(&key), "Android 131 应隐藏桌面接口 {key}");
+        }
+        // Chrome Android 117+ 已支持 WebUSB，131 容器必须保留。
+        assert!(!win.contains(&"USB"));
+        assert!(nav.contains(&"serial"));
+        assert!(nav.contains(&"hid"));
+        assert!(!nav.contains(&"usb"));
+
+        // 仅配置移动端 UA（没有任何其它指纹项）也必须注入隐藏脚本。
+        let js = container_fingerprint_script(&android131)
+            .expect("移动端容器仅凭 UA 就应生成隐藏桌面 API 的注入脚本");
+        assert!(js.contains("__ihuiMobileDesktopApiHidden"));
+        assert!(js.contains("showOpenFilePicker"));
+        assert!(js.contains("documentPictureInPicture"));
+
+        // 字体档位脚本在移动端不得重新注入 queryLocalFonts。
+        let mut android_font = android131.clone();
+        android_font.font_profile = Some("minimal".to_string());
+        let font_js = container_fingerprint_script(&android_font).unwrap();
+        assert!(font_js.contains("if (!true) {"));
+        assert!(!font_js.contains("if (!__IS_MOBILE__)"));
+
+        // Chrome Android 160 + Android 17：文件选择器/Web Serial/WebHID/WebUSB 均已支持，保留。
+        let mut android160 = default_container();
+        android160.user_agent = Some(
+            "Mozilla/5.0 (Linux; Android 17; Pixel 10) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/160.0.0.0 Mobile Safari/537.36"
+                .to_string(),
+        );
+        android160.platform = Some("Linux armv8l".to_string());
+        let (win160, nav160) = container_mobile_hide_desktop_apis(&android160);
+        assert!(!win160.iter().any(|k| k.starts_with("USB")));
+        assert!(!win160.contains(&"showOpenFilePicker"));
+        assert!(!win160.contains(&"Serial"));
+        assert!(!win160.contains(&"HID"));
+        assert!(!nav160.contains(&"usb"));
+        assert!(!nav160.contains(&"serial"));
+        assert!(!nav160.contains(&"hid"));
+        assert!(win160.contains(&"documentPictureInPicture"));
+        assert!(win160.contains(&"queryLocalFonts"));
+        assert!(win160.contains(&"getScreenDetails"));
+
+        // Chrome 158 但系统仍是 Android 14：WebHID 需要 Android 17，仍隐藏；其余保留。
+        let mut android14_158 = default_container();
+        android14_158.user_agent = Some(
+            "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36"
+                .to_string(),
+        );
+        android14_158.platform = Some("Linux armv8l".to_string());
+        let (win158, nav158) = container_mobile_hide_desktop_apis(&android14_158);
+        assert!(nav158.contains(&"hid"));
+        assert!(!nav158.contains(&"serial"));
+        assert!(!nav158.contains(&"usb"));
+        assert!(!win158.contains(&"showOpenFilePicker"));
+        assert!(win158.contains(&"HID"));
+
+        // iPhone 容器：所有桌面 USB/Serial/HID/文件选择器接口都不应出现。
+        let mut iphone = default_container();
+        iphone.user_agent = Some(
+            "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
+                .to_string(),
+        );
+        iphone.platform = Some("iPhone".to_string());
+        let (win_ios, nav_ios) = container_mobile_hide_desktop_apis(&iphone);
+        assert!(win_ios.contains(&"showOpenFilePicker"));
+        assert!(win_ios.contains(&"USB"));
+        assert!(win_ios.contains(&"Serial"));
+        assert!(win_ios.contains(&"HID"));
+        assert!(nav_ios.contains(&"usb"));
+        assert!(nav_ios.contains(&"serial"));
+        assert!(nav_ios.contains(&"hid"));
+
+        // 桌面 Mac 容器保持全部宿主桌面接口，不注入移动端隐藏脚本。
+        let mut mac = default_container();
+        mac.platform = Some("MacIntel".to_string());
+        mac.screen_width = Some(1440);
+        mac.screen_height = Some(900);
+        mac.font_profile = Some("macos".to_string());
+        let (mac_win, mac_nav) = container_mobile_hide_desktop_apis(&mac);
+        assert!(mac_win.is_empty() && mac_nav.is_empty());
+        let mac_js = container_fingerprint_script(&mac).unwrap();
+        assert!(!mac_js.contains("__ihuiMobileDesktopApiHidden"));
+        assert!(mac_js.contains("if (!false) {"));
     }
 
     #[test]
