@@ -1099,20 +1099,32 @@ fn service_worker_prelude_hashes() -> &'static Mutex<HashMap<String, u64>> {
     MAP.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
+static SERVICE_WORKER_EVAL_SEQ: AtomicU64 = AtomicU64::new(7401);
+
 #[cfg(target_os = "windows")]
 fn service_worker_eval_waiters(
-) -> &'static Mutex<HashMap<String, std::sync::mpsc::Sender<String>>> {
-    static MAP: OnceLock<Mutex<HashMap<String, std::sync::mpsc::Sender<String>>>> = OnceLock::new();
+) -> &'static Mutex<HashMap<String, (u64, std::sync::mpsc::Sender<String>)>> {
+    static MAP: OnceLock<
+        Mutex<HashMap<String, (u64, std::sync::mpsc::Sender<String>)>>,
+    > = OnceLock::new();
     MAP.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
-/// 校验暂停期 `Runtime.evaluate` 的回执：只有拿到对应 id 且没有协议错误/JS 异常才算
+fn service_worker_eval_request_id() -> u64 {
+    SERVICE_WORKER_EVAL_SEQ.fetch_add(1, Ordering::Relaxed)
+}
+
+/// 校验暂停期 `Runtime.evaluate` 的回执：只有拿到本次递增 id 且没有协议错误/JS 异常才算
 /// 容器 prelude 已真正写入 ServiceWorker 全局，避免把异步投递成功的空壳当注入成功。
+/// 重试必须换新 id：同一会话重复投递同一 id 会被 Chromium 以 `Duplicate id in protocol
+/// request` 拒绝，旧待回执请求还会把会话卡住导致 ServiceWorker 一直停在等调试器状态。
 fn service_worker_eval_ok(reply: &str) -> bool {
     let Ok(v) = serde_json::from_str::<Value>(reply) else {
         return false;
     };
-    v.get("id").and_then(Value::as_u64) == Some(7401)
+    v.get("id")
+        .and_then(Value::as_u64)
+        .is_some_and(|id| id >= 7401)
         && v.get("error").is_none()
         && v.get("result")
             .and_then(|r| r.get("exceptionDetails"))
@@ -12264,16 +12276,24 @@ async fn ensure_dock_css_font_intercept_on_webview(
     }
 }
 
-/// 字体隔离期间禁用该标签 HTTP 缓存（CDP `Network.setCacheDisabled`）：
-/// 否则先以允许宿主字体的档位访问后，样式表已进入 HTTP 缓存；切换到需要隐藏宿主
-/// 字体的档位再刷新时，缓存直接供给样式表，根本不产生网络请求，响应拦截里的
-/// local() 字体清洗完全没有机会执行。仅在确有屏蔽字体时关闭缓存，避免拖累普通标签。
+/// 字体隔离期间同时关闭该标签 HTTP 缓存并让页面请求绕过 ServiceWorker：
+/// ① CDP `Network.setCacheDisabled`：否则先以允许宿主字体的档位访问后，样式表已进入
+/// HTTP 缓存；切换到需要隐藏宿主字体的档位再刷新时，缓存直接供给样式表，根本不产生
+/// 网络请求，响应拦截里的 local() 字体清洗完全没有机会执行。
+/// ② CDP `Network.setBypassServiceWorker`：站点 ServiceWorker 若用 CacheStorage 缓存
+/// 样式表并直接 respondWith 返回，请求不再稳定进入网络层，响应拦截与后续清理链路都
+/// 可能被绕开（例如流式响应/不透明响应等边界）；显式旁路 ServiceWorker 让页面子资源
+/// 重新走网络并经 Fetch 响应拦截清洗。仅在确有屏蔽字体时启用，避免拖累普通标签。
 fn dock_font_isolation_cache_cdp_calls(disabled: bool) -> Vec<(&'static str, String)> {
     vec![
         ("Network.enable", "{}".to_string()),
         (
             "Network.setCacheDisabled",
             json!({ "cacheDisabled": disabled }).to_string(),
+        ),
+        (
+            "Network.setBypassServiceWorker",
+            json!({ "bypass": disabled }).to_string(),
         ),
     ]
 }
@@ -17199,6 +17219,70 @@ async fn call_dock_cdp_method(
     serde_json::from_str(&raw).map_err(|e| format!("{method} 返回无法解析: {e}"))
 }
 
+/// 调用指定扁平 CDP 会话（如 ServiceWorker 目标）的方法并解析 JSON 返回值。
+/// WebView2 159 上旧的 `Target.sendMessageToTarget` 非扁平投递会返回
+/// `0x80070057 参数错误`，导致被 `waitForDebuggerOnStart` 暂停的 ServiceWorker 无法注入
+/// 也无法放行；统一改用 `CallDevToolsProtocolMethodForSession`（ICoreWebView2_11）直接
+/// 向扁平 sessionId 发命令，回执由命令完成回调同步返回，不再依赖事件中转。
+#[cfg(target_os = "windows")]
+async fn call_dock_cdp_session_method(
+    wv: &tauri::webview::Webview,
+    session_id: &str,
+    method: &'static str,
+    params: String,
+) -> Result<Value, String> {
+    use webview2_com::CallDevToolsProtocolMethodCompletedHandler;
+    use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2_11;
+    use windows_core::{Interface, HSTRING};
+    let (tx, rx) = std::sync::mpsc::channel::<Result<String, String>>();
+    let tx_ok = tx.clone();
+    let tx_fail = tx.clone();
+    let session_owned = session_id.to_string();
+    let delivered = wv.with_webview(move |pw| {
+        let outcome = (|| -> windows::core::Result<()> {
+            let core = unsafe { pw.controller().CoreWebView2()? };
+            let core11: ICoreWebView2_11 = core.cast()?;
+            let tx_handler = tx_ok.clone();
+            let handler = CallDevToolsProtocolMethodCompletedHandler::create(Box::new(
+                move |hr, raw: String| {
+                    let out = match hr {
+                        Ok(()) => Ok(raw),
+                        Err(e) => Err(format!("{method} 失败: {e}")),
+                    };
+                    let _ = tx_handler.send(out);
+                    Ok(())
+                },
+            ));
+            unsafe {
+                core11.CallDevToolsProtocolMethodForSession(
+                    &HSTRING::from(session_owned.as_str()),
+                    &HSTRING::from(method),
+                    &HSTRING::from(params.as_str()),
+                    &handler,
+                )?;
+            }
+            Ok(())
+        })();
+        if let Err(e) = outcome {
+            let _ = tx_fail.send(Err(format!("{method} 调用失败: {e}")));
+        }
+    });
+    if let Err(e) = delivered {
+        return Err(format!("{method} 调用失败: {e}"));
+    }
+    let waited = tauri::async_runtime::spawn_blocking(move || {
+        rx.recv_timeout(Duration::from_secs(12))
+    })
+    .await
+    .map_err(|e| format!("等待 {method} 返回失败: {e}"))?;
+    let raw = match waited {
+        Ok(Ok(raw)) => raw,
+        Ok(Err(e)) => return Err(e),
+        Err(_) => return Err(format!("{method} 超时")),
+    };
+    serde_json::from_str(&raw).map_err(|e| format!("{method} 返回无法解析: {e}"))
+}
+
 /// 为停靠标签注册 `Target.setAutoAttach`（waitForDebuggerOnStart=true）：新 ServiceWorker 在脚本
 /// 执行前被暂停并上报 `Target.attachedToTarget`，宿主先投递容器 prelude 再放行，覆盖 top-level /
 /// install 阶段就开始读取设备指纹的站点；非目标或非同源目标一律立即放行，绝不把业务 Worker 卡死。
@@ -17260,7 +17344,7 @@ async fn ensure_service_worker_autoattach(app: AppHandle, tab_id: u64) {
             std::mem::forget(receiver);
             std::mem::forget(handler);
             // 同时订阅暂停期会话回执：Target.sendMessageToTarget 只是异步投递，
-            // 必须从 Target.receivedMessageFromTarget 拿到 id=7401 的 Runtime.evaluate 回执，
+            // 必须从 Target.receivedMessageFromTarget 拿到本次递增 id 的 Runtime.evaluate 回执，
             // 才能确认 prelude 已真正进入 ServiceWorker，而不是在上下文未就绪时静默丢失。
             let eval_handler = DevToolsProtocolEventReceivedEventHandler::create(Box::new(
                 move |_sender, args| {
@@ -17281,18 +17365,26 @@ async fn ensure_service_worker_autoattach(app: AppHandle, tab_id: u64) {
                                 else {
                                     return Ok(());
                                 };
-                                let is_eval_reply = serde_json::from_str::<Value>(message)
+                                let Some(reply_id) = serde_json::from_str::<Value>(message)
                                     .ok()
                                     .and_then(|m| m.get("id").and_then(Value::as_u64))
-                                    == Some(7401);
-                                if is_eval_reply {
-                                    let waiter = service_worker_eval_waiters()
-                                        .lock()
-                                        .ok()
-                                        .and_then(|mut m| m.remove(session_id));
-                                    if let Some(tx_reply) = waiter {
-                                        let _ = tx_reply.send(message.to_string());
-                                    }
+                                else {
+                                    return Ok(());
+                                };
+                                let waiter = service_worker_eval_waiters()
+                                    .lock()
+                                    .ok()
+                                    .and_then(|mut m| {
+                                        if m.get(session_id).map(|(id, _)| *id)
+                                            == Some(reply_id)
+                                        {
+                                            m.remove(session_id)
+                                        } else {
+                                            None
+                                        }
+                                    });
+                                if let Some((_id, tx_reply)) = waiter {
+                                    let _ = tx_reply.send(message.to_string());
                                 }
                             }
                         }
@@ -17322,7 +17414,7 @@ async fn ensure_service_worker_autoattach(app: AppHandle, tab_id: u64) {
                     Ok(())
                 },
             ));
-            let params = r#"{"autoAttach":true,"waitForDebuggerOnStart":true,"flatten":false}"#;
+            let params = r#"{"autoAttach":true,"waitForDebuggerOnStart":true,"flatten":true}"#;
             unsafe {
                 core.CallDevToolsProtocolMethod(
                     &HSTRING::from("Target.setAutoAttach"),
@@ -17435,6 +17527,22 @@ async fn handle_service_worker_attached(app: &AppHandle, tab_id: u64, raw: Strin
     let Some(wv) = app.get_webview(&tab_label(tab_id)) else {
         return;
     };
+    if waiting {
+        if let Err(e) = call_dock_cdp_session_method(
+            &wv,
+            session_id,
+            "Runtime.runIfWaitingForDebugger",
+            "{}".to_string(),
+        )
+        .await
+        {
+            log::warn!("[embedded-browser-dock] 标签 {tab_id} ServiceWorker 放行失败: {e}");
+        }
+        let _ = tauri::async_runtime::spawn_blocking(|| {
+            std::thread::sleep(Duration::from_millis(150))
+        })
+        .await;
+    }
     if waiting && target_type == "service_worker" {
         if let Some(spec) = tab_container_spec(app, tab_id) {
             let prelude = container_worker_preludes()
@@ -17453,51 +17561,45 @@ async fn handle_service_worker_attached(app: &AppHandle, tab_id: u64, raw: Strin
                 .as_ref()
                 .is_some_and(|origin| allowed_origins.contains(origin));
             if same_origin && !prelude.is_empty() {
+                if let Err(e) = call_dock_cdp_session_method(
+                    &wv,
+                    session_id,
+                    "Runtime.enable",
+                    "{}".to_string(),
+                )
+                .await
+                {
+                    log::warn!("[embedded-browser-dock] 标签 {tab_id} ServiceWorker Runtime.enable 失败: {e}");
+                }
                 let deadline = std::time::Instant::now() + Duration::from_secs(3);
                 let mut injected = false;
                 let mut last_err = String::new();
                 loop {
-                    let (tx_reply, rx_reply) = std::sync::mpsc::channel::<String>();
-                    service_worker_eval_waiters()
-                        .lock()
-                        .unwrap_or_else(|e| e.into_inner())
-                        .insert(session_id.to_string(), tx_reply);
-                    let message = json!({
-                        "id": 7401,
-                        "method": "Runtime.evaluate",
-                        "params": { "expression": prelude.as_str(), "returnByValue": false, "awaitPromise": false }
+                    let eval_params = json!({
+                        "expression": prelude.as_str(),
+                        "returnByValue": false,
+                        "awaitPromise": false
                     })
                     .to_string();
-                    let send_params =
-                        json!({ "sessionId": session_id, "message": message }).to_string();
-                    match call_dock_cdp_method(&wv, "Target.sendMessageToTarget", send_params)
-                        .await
+                    match call_dock_cdp_session_method(
+                        &wv,
+                        session_id,
+                        "Runtime.evaluate",
+                        eval_params,
+                    )
+                    .await
                     {
-                        Ok(_) => {
-                            let received = tauri::async_runtime::spawn_blocking(move || {
-                                rx_reply.recv_timeout(Duration::from_millis(1500))
-                            })
-                            .await
-                            .ok()
-                            .and_then(|r| r.ok());
-                            if let Some(reply) = received {
-                                if service_worker_eval_ok(&reply) {
-                                    injected = true;
-                                } else {
-                                    last_err = reply.chars().take(300).collect();
-                                }
+                        Ok(reply) => {
+                            if reply.get("exceptionDetails").is_none() {
+                                injected = true;
                             } else {
-                                last_err = "等待 Runtime.evaluate 回执超时".to_string();
+                                last_err = reply.to_string().chars().take(300).collect();
                             }
                         }
                         Err(e) => {
                             last_err = e;
                         }
                     }
-                    service_worker_eval_waiters()
-                        .lock()
-                        .unwrap_or_else(|e| e.into_inner())
-                        .remove(session_id);
                     if injected || std::time::Instant::now() >= deadline {
                         break;
                     }
@@ -17522,18 +17624,6 @@ async fn handle_service_worker_attached(app: &AppHandle, tab_id: u64, raw: Strin
                     );
                 }
             }
-        }
-    }
-    if waiting {
-        let resume = json!({
-            "id": 7402,
-            "method": "Runtime.runIfWaitingForDebugger",
-            "params": {}
-        })
-        .to_string();
-        let params = json!({ "sessionId": session_id, "message": resume }).to_string();
-        if let Err(e) = call_dock_cdp_method(&wv, "Target.sendMessageToTarget", params).await {
-            log::debug!("[embedded-browser-dock] 标签 {tab_id} ServiceWorker 放行失败: {e}");
         }
     }
 }
@@ -17606,7 +17696,7 @@ async fn patch_container_service_workers(
                 continue;
             }
         }
-        let attach_params = json!({ "targetId": target_id, "flatten": false }).to_string();
+        let attach_params = json!({ "targetId": target_id, "flatten": true }).to_string();
         let attach = match call_dock_cdp_method(
             wv,
             "Target.attachToTarget",
@@ -17623,20 +17713,25 @@ async fn patch_container_service_workers(
         let Some(session_id) = attach.get("sessionId").and_then(Value::as_str) else {
             continue;
         };
-        let message = json!({
-            "id": 7400,
-            "method": "Runtime.evaluate",
-            "params": { "expression": prelude, "returnByValue": false, "awaitPromise": false }
+        let eval_params = json!({
+            "expression": prelude,
+            "returnByValue": false,
+            "awaitPromise": false
         })
         .to_string();
-        let send_params = json!({ "sessionId": session_id, "message": message }).to_string();
-        match call_dock_cdp_method(wv, "Target.sendMessageToTarget", send_params).await {
-            Ok(_) => {
+        match call_dock_cdp_session_method(wv, session_id, "Runtime.evaluate", eval_params).await {
+            Ok(reply) if reply.get("exceptionDetails").is_none() => {
                 service_worker_prelude_hashes()
                     .lock()
                     .unwrap_or_else(|e| e.into_inner())
                     .insert(target_id.to_string(), hash);
                 patched += 1;
+            }
+            Ok(reply) => {
+                log::debug!(
+                    "[embedded-browser-dock] ServiceWorker 注入异常 {target_id}: {}",
+                    reply.to_string().chars().take(200).collect::<String>()
+                );
             }
             Err(e) => {
                 log::debug!("[embedded-browser-dock] ServiceWorker 注入失败 {target_id}: {e}");
@@ -21925,14 +22020,19 @@ mod tests {
     #[test]
     fn font_isolation_cache_cdp_calls_toggle_cache_disabled() {
         let on = dock_font_isolation_cache_cdp_calls(true);
-        assert_eq!(on.len(), 2);
+        assert_eq!(on.len(), 3);
         assert_eq!(on[0].0, "Network.enable");
         assert_eq!(on[1].0, "Network.setCacheDisabled");
         let params: Value = serde_json::from_str(&on[1].1).expect("valid json");
         assert_eq!(params.get("cacheDisabled").and_then(Value::as_bool), Some(true));
+        assert_eq!(on[2].0, "Network.setBypassServiceWorker");
+        let bypass: Value = serde_json::from_str(&on[2].1).expect("valid json");
+        assert_eq!(bypass.get("bypass").and_then(Value::as_bool), Some(true));
         let off = dock_font_isolation_cache_cdp_calls(false);
         let params_off: Value = serde_json::from_str(&off[1].1).expect("valid json");
         assert_eq!(params_off.get("cacheDisabled").and_then(Value::as_bool), Some(false));
+        let bypass_off: Value = serde_json::from_str(&off[2].1).expect("valid json");
+        assert_eq!(bypass_off.get("bypass").and_then(Value::as_bool), Some(false));
     }
 
     #[test]
