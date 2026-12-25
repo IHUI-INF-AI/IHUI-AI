@@ -7,7 +7,8 @@
  * - {op:"read_resource", server, uri} 与 {op:"get_prompt", server, prompt, input?} 返回读取结果；
  * - {op:"describe", server, tool} 返回工具 schema 与注解；
  * - {op:"call", server, tool, input, watch?} 返回 {result, annotations?}；
- * - 可选 {allowed}：查看器外壳带上其按清单范围批准的授权，服务端复核工具/资源/提示是否在授权内，不足返回 approval_required；
+ * - 除 list 外必须带 {allowed}：查看器外壳带上其按清单范围批准的授权，服务端复核工具/资源/提示是否在授权内；
+ *   缺少 allowed、形状非法或范围不足一律拒绝（不足返回 approval_required）；
  * - 错误体 {error:{code,message,server?,...}}，状态码按错误类型映射。
  */
 import type { FastifyReply, FastifyRequest } from 'fastify'
@@ -81,7 +82,15 @@ function errorReply(reply: FastifyReply, e: unknown) {
 }
 
 function checkAllowed(raw: unknown, op: string, server: string, tool?: string): void {
-  if (raw === undefined) return
+  if (raw === undefined || raw === null) {
+    throw new ArtifactPageMcpError(
+      'approval_required',
+      "the viewer hasn't allowed " + server + ' for this page',
+      403,
+      server,
+      { retryable: true },
+    )
+  }
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     throw new ArtifactPageMcpError('bad_request', 'allowed must be a scope object', 400, server)
   }

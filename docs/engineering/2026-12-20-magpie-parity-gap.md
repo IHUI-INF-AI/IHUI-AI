@@ -4243,3 +4243,17 @@
 - **验证读数**：隔离 Vitest 两个新增测试文件共 6/6 通过（consent 5、allowed 1；从 `origin/main` 导出临时副本并 `vi.mock`，验证后删除临时文件）；修改文件 Prettier 通过；外壳脚本 `new Function` 语法解析通过。
 - **复用说明**：复用既有 `_api/mcp` 路由与清单校验、`replyMcpMsg` / `mcpPost` / `cancelMcp` 通信、`permSnap` / `permPush` 授权推送和权限面板行渲染、`ensureFilesConsent` 文件授权、服务端 `ArtifactPageMcpError` 错误映射，未新增第二套 MCP 路由、第二套授权存储或第二套弹层。
 - **边界说明**：本批未做真实浏览器截图验收，也未部署生产；当前发布清单仍只声明服务器与工具，范围对象中的 `resources` / `prompts` 字段已预留并透传，但尚无发布入口声明资源/提示集合；`allowed` 复核放在外壳令牌之后且仅对携带该字段的请求生效，未携带的既有内部调用保持原行为；部分授权行只提供 Clear 收回，升级为整服授权需在主服务器行点 Allow。
+
+### 第 546 批（2026-12-26）：MCP 清单资源/提示声明、服务端强制 allowed 范围与部分授权一键升级
+
+- **缺口与目标**：关闭第 545 批列出的全部代码边界：① 发布清单只能声明服务器与工具，不能声明 `resources` / `prompts`；② 服务端只对携带 `allowed` 的请求复核，未携带的调用可绕过；③ 部分授权行只能 Clear 收回，不能一键升级整服授权；④ 外壳权限弹层不说明资源/提示范围。目标是让清单声明、前端授权、弹层文案、权限面板与服务端复核形成闭环。
+- **实现**：
+  - `relay-magpie-artifacts-mcp-manifest.ts`：`ArtifactMcpServer` 新增可选 `resources?: boolean` / `prompts?: boolean`；归一化严格校验布尔类型，声明任一为 `true` 时允许 `tools: []` 或省略 `tools`，否则仍要求 1..128 个工具；输出仅保留为 `true` 的标志；新增唯一判据 `artifactMcpAllowsResources` / `artifactMcpAllowsPrompts`。
+  - `relay-magpie-artifacts-page-mcp.ts`：`requireManifestServer` 增加 `resources` / `prompts` 类别校验，`listArtifactPageResources` / `readArtifactPageResource` 只放行清单声明 `resources: true` 的服务器，`listArtifactPagePrompts` / `getArtifactPagePrompt` 只放行声明 `prompts: true` 的服务器，未声明返回 403 `not_in_manifest` 并提示在工具旁声明对应布尔项。
+  - `relay-magpie-artifacts-page-mcp-api.ts`：`checkAllowed` 不再放行缺失/`null` 的 `allowed`，一律返回 403 `approval_required`（带 `server`、`retryable`）；非对象仍返回 400 `bad_request`；工具/资源/提示范围不足继续返回 403 `approval_required`，服务端复核成为强制门槛。
+  - `relay-magpie-artifacts-shell.ts`：`askMcp` 支持资源/提示定向询问并在弹层说明「It can read all resources of {server}.」「It can get all prompts of {server}.」；资源/提示触发的追问携带 `prim`；清单缺失资源/提示时拒绝文案提示声明 `resources: true` / `prompts: true`；新增 `mcpWordList` 生成含 `resources` / `prompts` 的授权词清单；权限面板部分授权行提供 `Allow all` 一键升级整服授权并保留 `Clear` 收回。
+  - `relay-magpie-artifacts-mcp.ts`：运行时指南更新清单声明格式（`resources` / `prompts` 可声明、`tools` 可为空）、单工具/整服弹层语义以及除 list 外每次调用都必须携带 `allowed` 且服务端会以 `approval_required` 拒绝缺失或不足范围。
+  - 测试：更新 `relay-magpie-artifacts-page-mcp.test.ts`（清单归一化新增资源/提示、缺 `allowed` 返回 `approval_required`）、`relay-magpie-artifacts-mcp-allowed.test.ts`（缺 `allowed`/`null` 的 call、describe、resources、prompts 均拒绝）、`relay-magpie-artifacts-page-mcp-resources.test.ts`（清单未声明 resources/prompts 时四类操作均 403 `not_in_manifest` 且不转发 hub）、`relay-magpie-artifacts-mcp-consent.test.ts`（资源/提示弹层文案、Allow once 不落盘、整服 Allow 持久化、`mcpWordList`、`Allow all` 静态接线）。
+- **验证读数**：隔离 Vitest 两轮共 11/11 通过（consent 6 + allowed 1；page-mcp 归一化与路由 2 + resources 路由与清单门 2；从 HEAD 导出临时副本并以 `vi.mock` 挂接改后服务，验证后删除全部 `_tmp_b546_*`）；修改源文件与测试 Prettier 通过；外壳脚本 `new Function` 语法解析通过。
+- **复用说明**：复用既有 MCP 清单归一化/读取入口、`requireManifestServer` 与 `ArtifactPageMcpError` 错误映射、`_api/mcp` 路由、`mcpOp` / `askMcp` / `mcpPost` 授权链、`permPush` / `permShow` 权限面板行与 `mcpSetGrantByServer`，未新增第二套清单校验、第二套路由或第二套授权存储。
+- **边界说明**：本批未做真实浏览器截图验收，也未部署生产。
