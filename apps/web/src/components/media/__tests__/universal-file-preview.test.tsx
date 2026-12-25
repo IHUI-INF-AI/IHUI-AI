@@ -74,6 +74,13 @@ describe('UniversalFilePreview 扩展名判据', () => {
     expect(screen.getByTestId('file-preview-stub').getAttribute('data-type')).toBe('image')
   })
 
+  it('blob 地址 + 视频文件名 → 图片视口且把扩展名传到底(否则 blob 无后缀会被当图片破图)', () => {
+    render(<UniversalFilePreview src="blob:http://localhost/abc" name="测试-视频.mp4" />)
+    const stub = screen.getByTestId('file-preview-stub')
+    expect(stub.getAttribute('data-type')).toBe('image')
+    expect(stub.getAttribute('data-ext')).toBe('mp4')
+  })
+
   it('显式 ext 优先于文件名,且大小写/前导点归一', () => {
     render(<UniversalFilePreview src="blob:http://localhost/abc" name="误名.bin" ext=".PDF" />)
     expect(screen.getByTestId('file-preview-stub').getAttribute('data-type')).toBe('pdf')
