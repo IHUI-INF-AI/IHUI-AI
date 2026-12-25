@@ -1146,22 +1146,25 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
       },
     ],
   },
+  // 2026-12-26 页面治理：原「自动化与智能体」一组 23 条过杂，按主题拆成 5 组
+  // （自动化 3 / 智能体与规格 8 / 计划与运行时 4 / 上下文与记忆 6 / AI 总管 2）；
+  // 条目、展示名与图标原样保留，只调整分组，便于在「全部功能」里按用途快速定位。
   {
     label: 'allExtraAutomation',
-    labelText: '自动化与智能体',
+    labelText: '自动化',
     items: [
       { href: '/workflows', labelKey: 'allFeatures', icon: Workflow, dynamicLabel: '工作流' },
       { href: '/automations', labelKey: 'allFeatures', icon: Workflow, dynamicLabel: '自动化' },
       { href: '/hooks', labelKey: 'allFeatures', icon: Webhook, dynamicLabel: '事件触发器' },
-      { href: '/agent-plan', labelKey: 'allFeatures', icon: Bot, dynamicLabel: '智能体计划' },
-      {
-        href: '/agent-timeline',
-        labelKey: 'allFeatures',
-        icon: Activity,
-        dynamicLabel: '活动时间线',
-      },
-      { href: '/team-memory', labelKey: 'allFeatures', icon: Brain, dynamicLabel: '团队记忆' },
+    ],
+  },
+  {
+    label: 'allExtraAgents',
+    labelText: '智能体与规格',
+    items: [
       { href: '/super-agent', labelKey: 'allFeatures', icon: Bot, dynamicLabel: '超级智能体' },
+      { href: '/agents/create', labelKey: 'allFeatures', icon: Bot, dynamicLabel: '创建智能体' },
+      { href: '/agents/my', labelKey: 'allFeatures', icon: Bot, dynamicLabel: '我的智能体' },
       // 2026-12-24 体检整改(9.55):子智能体派单与协作拓扑仅能从 /subagents 页内进入，全部功能搜不到。
       {
         href: '/subagents/dispatch',
@@ -1175,11 +1178,7 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
         icon: Network,
         dynamicLabel: '协作拓扑',
       },
-      // 2026-12-24 体检整改(9.58):OpenClaw 工作台、智能体创建/我的智能体、规格生成/模板
-      // 都藏在各自上级页或落地页按钮里，全部功能与站内搜索搜不到，补齐公开入口。
-      { href: '/openclaw', labelKey: 'allFeatures', icon: Rocket, dynamicLabel: 'OpenClaw 工作台' },
-      { href: '/agents/create', labelKey: 'allFeatures', icon: Bot, dynamicLabel: '创建智能体' },
-      { href: '/agents/my', labelKey: 'allFeatures', icon: Bot, dynamicLabel: '我的智能体' },
+      // 2026-12-24 体检整改(9.58):OpenClaw 工作台、规格生成/模板藏在各自上级页或落地页按钮里。
       {
         href: '/spec/generate',
         labelKey: 'allFeatures',
@@ -1192,8 +1191,36 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
         icon: FileText,
         dynamicLabel: '规格模板',
       },
-      // 2026-12-24 体检整改(9.59):上下文工具与新建记忆藏在 /context、/memory 页内，
-      // 全部功能与站内搜索没有入口，补录为公开入口。
+      { href: '/openclaw', labelKey: 'allFeatures', icon: Rocket, dynamicLabel: 'OpenClaw 工作台' },
+    ],
+  },
+  {
+    label: 'allExtraPlanRuntime',
+    labelText: '计划与运行时',
+    items: [
+      { href: '/agent-plan', labelKey: 'allFeatures', icon: Bot, dynamicLabel: '智能体计划' },
+      // 2026-12-24 体检整改(9.61):新建计划只能从执行计划页内按钮进入。
+      { href: '/plan/new', labelKey: 'allFeatures', icon: ClipboardList, dynamicLabel: '新建计划' },
+      {
+        href: '/agent-timeline',
+        labelKey: 'allFeatures',
+        icon: Activity,
+        dynamicLabel: '活动时间线',
+      },
+      // 2026-12-24 体检整改(9.62):运行时可视化中心只能在页内进入，补齐入口。
+      {
+        href: '/agent-runtime',
+        labelKey: 'allFeatures',
+        icon: Cpu,
+        dynamicLabel: '运行时可视化中心',
+      },
+    ],
+  },
+  {
+    label: 'allExtraContextMemory',
+    labelText: '上下文与记忆',
+    items: [
+      // 2026-12-24 体检整改(9.59):上下文工具与新建记忆藏在 /context、/memory 页内。
       {
         href: '/context/compression',
         labelKey: 'allFeatures',
@@ -1213,22 +1240,20 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
         dynamicLabel: 'Token 可视化',
       },
       { href: '/memory/new', labelKey: 'allFeatures', icon: NotebookPen, dynamicLabel: '新建记忆' },
-      // 2026-12-24 体检整改(9.61):新建计划只能从执行计划页内按钮进入，补录到自动化与智能体。
-      { href: '/plan/new', labelKey: 'allFeatures', icon: ClipboardList, dynamicLabel: '新建计划' },
-      // 2026-12-24 体检整改(9.62):运行时可视化中心与知识库管理只能在页内进入，补齐入口。
-      {
-        href: '/agent-runtime',
-        labelKey: 'allFeatures',
-        icon: Cpu,
-        dynamicLabel: '运行时可视化中心',
-      },
+      { href: '/team-memory', labelKey: 'allFeatures', icon: Brain, dynamicLabel: '团队记忆' },
       {
         href: '/knowledge-rag/manage',
         labelKey: 'allFeatures',
         icon: Database,
         dynamicLabel: '知识库管理',
       },
-      // 2026-12-24 体检整改(9.64):AI 总管与待确认审批屏此前只能从顶部快捷区进入，补录到自动化与智能体。
+    ],
+  },
+  {
+    label: 'allExtraMaster',
+    labelText: 'AI 总管',
+    items: [
+      // 2026-12-24 体检整改(9.64):AI 总管与待确认审批屏此前只能从顶部快捷区进入。
       { href: '/master', labelKey: 'allFeatures', icon: Bot, dynamicLabel: 'AI 总管' },
       {
         href: '/master/approvals',
@@ -1270,13 +1295,13 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
       { href: '/live/host', labelKey: 'allFeatures', icon: PlayCircle, dynamicLabel: '主播中心' },
     ],
   },
+  // 2026-12-26 页面治理：原「更多入口」一组 34 条过杂，按用途拆成 5 组（AI 对话与工作台 5 /
+  // 发现与定价 5 / 帮助与法务 11 / 商务与合作 8 / 社区发布 4）；原第 1 条 /member 归位到会员与分销。
+  // 条目、展示名与图标原样保留，只调整分组，便于在「全部功能」里按用途快速定位。
   {
-    label: 'allExtraMore',
-    labelText: '更多入口',
+    label: 'allExtraChatWorkspace',
+    labelText: 'AI 对话与工作台',
     items: [
-      // 2026-12-24 体检整改(9.48):9.43 补的会员模块总览页未登记进全部功能目录，补齐入口。
-      // 人事部(/hr)已由侧栏总览入口直接承载，不在补录组重复登记。
-      { href: '/member', labelKey: 'allFeatures', icon: Landmark, dynamicLabel: '会员中心' },
       { href: '/chat', labelKey: 'allFeatures', icon: MessageSquare, dynamicLabel: 'AI 对话' },
       {
         href: '/chat/workbench',
@@ -1284,7 +1309,7 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
         icon: MessageSquare,
         dynamicLabel: '全屏对话工作台',
       },
-      // 2026-12-24 体检整改(9.55):会话收藏页仅能从对话历史页内进入，全部功能与搜索搜不到。
+      // 2026-12-24 体检整改(9.55):会话收藏页仅能从对话历史页内进入。
       { href: '/chat/favorites', labelKey: 'allFeatures', icon: Star, dynamicLabel: '会话收藏' },
       { href: '/dashboard', labelKey: 'allFeatures', icon: Gauge, dynamicLabel: '工作台' },
       {
@@ -1293,20 +1318,31 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
         icon: MonitorSmartphone,
         dynamicLabel: '远程控制',
       },
+    ],
+  },
+  {
+    label: 'allExtraDiscovery',
+    labelText: '发现与定价',
+    items: [
       { href: '/ranking', labelKey: 'allFeatures', icon: TrendingUp, dynamicLabel: '排行榜' },
       { href: '/use-cases', labelKey: 'allFeatures', icon: BookOpen, dynamicLabel: '场景' },
       { href: '/free-ai', labelKey: 'allFeatures', icon: Gift, dynamicLabel: '免费 AI' },
       { href: '/compare', labelKey: 'allFeatures', icon: BarChart3, dynamicLabel: '对比' },
-      // 2026-12-24 体检整改(9.57):模型定价与联系我们此前只能从模型域侧栏或页脚进入，
-      // 全部功能与站内搜索搜不到，补录为公开入口。
+      // 2026-12-24 体检整改(9.57):模型定价此前只能从模型域侧栏进入。
       {
         href: '/models/pricing',
         labelKey: 'allFeatures',
         icon: CreditCard,
         dynamicLabel: '模型定价',
       },
+    ],
+  },
+  {
+    label: 'allExtraHelpLegal',
+    labelText: '帮助与法务',
+    items: [
       { href: '/contact', labelKey: 'allFeatures', icon: Mail, dynamicLabel: '联系我们' },
-      // 2026-12-24 体检整改(9.65):关于、常见问题、服务状态与营业执照此前只挂在页脚或商务弹层，补录为可搜索公开页。
+      // 2026-12-24 体检整改(9.65):关于、常见问题、服务状态与营业执照此前只挂在页脚或商务弹层。
       { href: '/about', labelKey: 'allFeatures', icon: BookOpen, dynamicLabel: '关于智汇 AI' },
       { href: '/faq', labelKey: 'allFeatures', icon: HelpCircle, dynamicLabel: '常见问题' },
       { href: '/status', labelKey: 'allFeatures', icon: Globe, dynamicLabel: '服务状态' },
@@ -1316,7 +1352,7 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
         icon: ShieldCheck,
         dynamicLabel: '营业执照公示',
       },
-      // 2026-12-24 体检整改(9.67):四份法务文档仅挂在页脚，站内搜索无法命中，补录为公开信息入口。
+      // 2026-12-24 体检整改(9.67):四份法务文档仅挂在页脚，站内搜索无法命中。
       { href: '/legal/terms', labelKey: 'allFeatures', icon: FileText, dynamicLabel: '服务条款' },
       {
         href: '/legal/usage-policy',
@@ -1336,7 +1372,17 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
         icon: BookOpen,
         dynamicLabel: '服务特定条款',
       },
-      // 2026-12-24 体检整改(9.68):全公司能力库与企业咨询表单页此前只能从公司页/专业服务页进入，补录到更多入口。
+      // 2026-12-24 体检整改(9.59):客服中心此前只能从页内入口进入。
+      { href: '/support', labelKey: 'allFeatures', icon: PhoneCall, dynamicLabel: '客服中心' },
+      // 2026-12-24 体检整改(9.62):使用说明手册此前只能从页内进入。
+      { href: '/docs', labelKey: 'allFeatures', icon: BookOpen, dynamicLabel: '使用说明手册' },
+    ],
+  },
+  {
+    label: 'allExtraBusiness',
+    labelText: '商务与合作',
+    items: [
+      // 2026-12-24 体检整改(9.68):全公司能力库与企业咨询表单页此前只能从公司页/专业服务页进入。
       {
         href: '/company/capabilities',
         labelKey: 'allFeatures',
@@ -1349,9 +1395,7 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
         icon: PhoneCall,
         dynamicLabel: '企业咨询',
       },
-      // 2026-12-24 体检整改(9.59):客服中心与电子名片族页只能从页内入口进入，
-      // 全部功能与站内搜索搜不到，补齐三个公开子页。
-      { href: '/support', labelKey: 'allFeatures', icon: PhoneCall, dynamicLabel: '客服中心' },
+      // 2026-12-24 体检整改(9.59):电子名片族页此前只能从页内入口进入。
       {
         href: '/business-card',
         labelKey: 'allFeatures',
@@ -1364,7 +1408,7 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
         icon: Star,
         dynamicLabel: '收藏的名片',
       },
-      // 2026-12-24 体检整改(9.61):创建名片与企业服务只能从名片页/开发者页内进入，补齐入口。
+      // 2026-12-24 体检整改(9.61):创建名片与企业服务只能从名片页/开发者页内进入。
       {
         href: '/business-card/edit',
         labelKey: 'allFeatures',
@@ -1377,9 +1421,16 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
         icon: Building2,
         dynamicLabel: '企业认证与服务',
       },
-      // 2026-12-24 体检整改(9.62):渠道状态、使用说明手册与社区发布子页只能从页内进入，补齐入口。
+      // 2026-12-24 体检整改(9.62):渠道状态、招募计划此前只能从页内进入。
       { href: '/channel-status', labelKey: 'allFeatures', icon: Globe, dynamicLabel: '渠道状态' },
-      { href: '/docs', labelKey: 'allFeatures', icon: BookOpen, dynamicLabel: '使用说明手册' },
+      { href: '/recruitment', labelKey: 'allFeatures', icon: UserPlus, dynamicLabel: '招募计划' },
+    ],
+  },
+  {
+    label: 'allExtraCommunity',
+    labelText: '社区发布',
+    items: [
+      // 2026-12-24 体检整改(9.62):社区发布子页此前只能从列表页内按钮进入。
       {
         href: '/community/circles/create',
         labelKey: 'allFeatures',
@@ -1392,7 +1443,7 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
         icon: Megaphone,
         dynamicLabel: '发布需求',
       },
-      // 2026-12-24 体检整改(9.64):圈子发帖、发布问题与招募计划为独立功能页，此前仅能从列表页内按钮进入。
+      // 2026-12-24 体检整改(9.64):圈子发帖、发布问题为独立功能页，此前仅能从列表页内按钮进入。
       {
         href: '/community/circles/post',
         labelKey: 'allFeatures',
@@ -1405,7 +1456,6 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
         icon: HelpCircle,
         dynamicLabel: '发布问题',
       },
-      { href: '/recruitment', labelKey: 'allFeatures', icon: UserPlus, dynamicLabel: '招募计划' },
     ],
   },
   {
@@ -1606,6 +1656,8 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
     label: 'allExtraMembershipDistribution',
     labelText: '会员与分销',
     items: [
+      // 2026-12-26 页面治理：会员模块总览页原在「更多入口」，按同族归位到会员与分销（条目原样保留）。
+      { href: '/member', labelKey: 'allFeatures', icon: Landmark, dynamicLabel: '会员中心' },
       // 2026-12-24 体检整改(9.53):VIP 权益与分销子页仅在各自页内族条可见，
       // 全部功能与站内搜索搜不到；补录既有公开子页，不新增词条与路由。
       {

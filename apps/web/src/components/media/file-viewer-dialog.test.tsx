@@ -251,6 +251,21 @@ describe('FileViewerDialog', () => {
     })
     expect(screen.getByTestId('universal-preview')).toBeTruthy()
   })
+  it('音频文件提供会议纪要入口，不走文档 AI 解读', async () => {
+    vi.mocked(fetchRaw).mockResolvedValue(new Blob(['audio'], { type: 'audio/mp4' }))
+
+    render(
+      <FileViewerDialog
+        target={{ name: '周会录音.m4a', src: '/api/files/audio-1' }}
+        onClose={() => {}}
+      />,
+    )
+
+    await screen.findByTestId('universal-preview')
+    expect(screen.getByTestId('file-viewer-minutes')).toBeTruthy()
+    expect(screen.queryByLabelText('aiAnalyze')).toBeNull()
+  })
+
   it('关闭时回调 onClose', async () => {
     const onClose = vi.fn()
     vi.mocked(fetchRaw).mockResolvedValue(new Blob(['x']))

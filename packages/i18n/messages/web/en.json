@@ -24434,7 +24434,37 @@
       "editDocument": "Edit document",
       "annotations": "Document annotations",
       "annotationsShort": "Annotations",
-      "annotationLoadFailed": "Failed to load annotations: {error}"
+      "annotationLoadFailed": "Failed to load annotations: {error}",
+      "minutesEntry": "Meeting notes",
+      "minutesTitle": "AI meeting notes",
+      "minutesHint": "Supports meeting recordings (m4a/mp3/wav/aac/flac, ≤25 MB) or transcripts and meeting documents (≤20 MB). AI organizes key topics, decisions, and action items, and you can export the result to Word.",
+      "minutesTopicPlaceholder": "Meeting topic (optional; defaults to the file name)",
+      "minutesStart": "Generate meeting notes",
+      "minutesStartAudio": "Transcribe and generate notes",
+      "minutesTranscribing": "Transcribing the recording…",
+      "minutesGenerating": "Drafting meeting notes…",
+      "minutesFailed": "Failed to generate meeting notes. Please retry.",
+      "minutesSttFailed": "Audio transcription failed. Check the file or try again later.",
+      "minutesEmpty": "No usable speech was recognized in the recording. Try another recording or use a transcript.",
+      "minutesAudioTooLarge": "The recording exceeds 25 MB. Compress or split it and try again.",
+      "minutesUnsupported": "This file type is not supported for meeting notes yet (supports recordings and readable documents).",
+      "minutesTranscript": "View transcript",
+      "minutesOverview": "Overview",
+      "minutesTopics": "Key topics",
+      "minutesDecisions": "Decisions",
+      "minutesActionItems": "Action items",
+      "minutesRisks": "Risks and open questions",
+      "minutesOwner": "Owner: {value}",
+      "minutesDue": "Due: {value}",
+      "minutesExportWord": "Export to Word",
+      "minutesExporting": "Exporting…",
+      "minutesExported": "Word document exported",
+      "minutesExportFailed": "Failed to export Word. Please retry.",
+      "minutesCopy": "Copy Markdown",
+      "minutesCopied": "Copied",
+      "minutesRegenerate": "Regenerate",
+      "minutesSource": "Based on {chars} characters",
+      "minutesTruncated": "Long content — beginning and end were used"
     },
     "navAgent": "Agent Development",
     "navApi": "API Reference",
@@ -30781,6 +30811,18 @@
     "eduAiNavAria": "AI teaching tools navigation",
     "eduServicesNavAria": "Education services navigation",
     "pendingCountAria": "{count} pending confirmations"
+,
+    "agentPlanNav": "Agent Plan"
+,
+    "openclawWorkspace": "OpenClaw Workspace"
+,
+    "vipDetails": "VIP Details"
+,
+    "vipEnterprise": "Enterprise"
+,
+    "vipLicense": "License Terms"
+,
+    "vipRefund": "Refund Policy"
   },
   "news": {
     "allCategories": "All Categories",

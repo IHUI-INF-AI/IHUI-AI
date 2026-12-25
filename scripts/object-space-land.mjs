@@ -4403,6 +4403,11 @@ async function main() {
   console.log(
     `✅ 主索引 + 工作树已对齐 ${landingAlign.aligned.length}/${paths.concat(removePaths).length} 路径(索引 ${landingAlign.aligned.length} / checkout ${landingAlign.checkedOut.length})`,
   )
+  if ((landingAlign.removedFromDisk?.length ?? 0) > 0) {
+    console.log(
+      `🧹 已清理 ${landingAlign.removedFromDisk.length} 个已删路径的磁盘旧副本(与父提交逐字节相同的纯残留,防下次整工作区收口回潮)`,
+    )
+  }
   for (const f of landingAlign.failed) console.error(`❌ 落地回写失败:${f.path} —— ${f.reason}`)
   for (const s of landingAlign.skipped) console.log(`⚠️ 落地回写未动(归属他人):${s.path} —— ${s.reason}`)
   for (const u of landingAlign.undetermined) console.log(`⚠️ 落地回写未判定:${u.path} —— ${u.reason}`)
