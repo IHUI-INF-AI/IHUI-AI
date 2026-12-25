@@ -2242,6 +2242,76 @@ def test_live_screen_frame_context_analyzes_latest_changed_frame(monkeypatch) ->
     assert stats == (1, 1)
 
 
+def test_live_screen_frame_context_discards_stale_frame_result_when_newer_arrives(
+    monkeypatch,
+) -> None:
+    from app.services import mcp_server
+
+    first_entered = asyncio.Event()
+    release_first = asyncio.Event()
+    analyzed_tags: list[str] = []
+
+    async def fake_vision(arguments: dict) -> dict:
+        tag = str(arguments.get("image_url", ""))[-4:]
+        analyzed_tags.append(tag)
+        if tag == "AAA0":
+            first_entered.set()
+            await release_first.wait()
+            return {"ok": True, "analysis": "旧画面"}
+        return {"ok": True, "analysis": "新画面"}
+
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+
+    async def run() -> tuple[str, tuple[int, int]]:
+        ctx = voice_desktop_actions.LiveScreenFrameContext(_USER)
+        await ctx.submit("data:image/png;base64,AAA0", 0)
+        await asyncio.wait_for(first_entered.wait(), timeout=1.0)
+        # 第一帧还在看图时,同一块屏又来了更新的一帧；旧帧结果回来时不能覆盖新帧摘要。
+        await ctx.submit("data:image/png;base64,BBB0", 0)
+        release_first.set()
+        await asyncio.sleep(0.05)
+        summary = ctx.summary()
+        stats = ctx.stats
+        await ctx.close()
+        return summary, stats
+
+    summary, stats = asyncio.run(run())
+    assert analyzed_tags == ["AAA0", "BBB0"]
+    assert summary == "新画面"
+    assert stats == (2, 1)
+
+
+def test_live_screen_frame_context_clears_old_summary_when_latest_frame_fails(
+    monkeypatch,
+) -> None:
+    from app.services import mcp_server
+
+    async def fake_vision(arguments: dict) -> dict:
+        tag = str(arguments.get("image_url", ""))[-4:]
+        if tag == "AAA0":
+            return {"ok": True, "analysis": "旧画面"}
+        return {"ok": False, "errorCode": "VISION_FAILED"}
+
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+
+    async def run() -> tuple[str, str, tuple[int, int]]:
+        ctx = voice_desktop_actions.LiveScreenFrameContext(_USER)
+        await ctx.submit("data:image/png;base64,AAA0", 0)
+        await asyncio.sleep(0.05)
+        before = ctx.summary()
+        await ctx.submit("data:image/png;base64,BBB0", 0)
+        await asyncio.sleep(0.05)
+        after = ctx.summary()
+        stats = ctx.stats
+        await ctx.close()
+        return before, after, stats
+
+    before, after, stats = asyncio.run(run())
+    assert before == "旧画面"
+    assert after == ""
+    assert stats == (2, 1)
+
+
 def test_live_screen_frame_context_cleans_up_after_close() -> None:
     async def run() -> tuple[bool, str]:
         ctx = voice_desktop_actions.LiveScreenFrameContext(_USER)

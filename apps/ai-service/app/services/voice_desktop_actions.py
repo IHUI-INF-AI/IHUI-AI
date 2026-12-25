@@ -973,6 +973,7 @@ class LiveScreenFrameContext:
         self._user_id = user_id
         self._latest_images: dict[int, str] = {}
         self._summaries: dict[int, str] = {}
+        self._generations: dict[int, int] = {}
         self._pending: set[int] = set()
         self._last_display: int | None = None
         self._display_limit = LIVE_SCREEN_MAX_DISPLAYS
@@ -1010,7 +1011,7 @@ class LiveScreenFrameContext:
     def _apply_display_limit(self, limit: int) -> None:
         """按桌面壳回执的当前显示器总数裁掉已拔掉/已移出布局的旧屏摘要与待分析帧。"""
         if limit < self._display_limit:
-            for bucket in (self._latest_images, self._summaries):
+            for bucket in (self._latest_images, self._summaries, self._generations):
                 for stale in [index for index in bucket if index >= limit]:
                     bucket.pop(stale, None)
             self._pending = {index for index in self._pending if index < limit}
@@ -1029,6 +1030,7 @@ class LiveScreenFrameContext:
             # 旧布局的屏帧晚到:静默丢弃,别把已经裁掉的旧屏摘要又写回来。
             return True
         self._latest_images[index] = str(image)
+        self._generations[index] = self._generations.get(index, 0) + 1
         self._pending.add(index)
         self._accepted += 1
         if self._task is None or self._task.done():
@@ -1062,6 +1064,7 @@ class LiveScreenFrameContext:
             current = self._latest_images.get(index, "")
             if not current:
                 continue
+            generation = self._generations.get(index, 0)
             try:
                 with security_principal_scope(self._user_id):
                     vision = await asyncio.wait_for(
@@ -1077,6 +1080,9 @@ class LiveScreenFrameContext:
                 vision = None
             if index >= self._display_limit:
                 continue
+            if self._generations.get(index, 0) != generation:
+                # 看图期间这块屏又来了更新一帧:旧帧结果直接丢弃,下一轮 _pending 会分析最新帧。
+                continue
             self._last_display = index
             if isinstance(vision, dict) and vision.get("ok"):
                 summary = _clip(
@@ -1085,6 +1091,9 @@ class LiveScreenFrameContext:
                 if summary:
                     self._summaries[index] = summary
                     self._analyzed += 1
+            else:
+                # 最新一帧没看清:清掉这块屏上一帧的旧摘要,避免下一轮把旧画面当当前画面。
+                self._summaries.pop(index, None)
 
     def summary(self) -> str:
         if not self._summaries:
@@ -1113,6 +1122,7 @@ class LiveScreenFrameContext:
         self._task = None
         self._latest_images.clear()
         self._summaries.clear()
+        self._generations.clear()
         self._pending.clear()
         self._last_display = None
         self._display_limit = LIVE_SCREEN_MAX_DISPLAYS
