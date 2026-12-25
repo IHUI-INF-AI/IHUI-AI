@@ -782,6 +782,116 @@ async def test_excel_edit_style_merge_and_dimensions(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_excel_edit_range_style_border_and_number_format(office_dir: Path):
+    path = office_dir / "range-style.xlsx"
+    created = await office._excel_write(
+        {
+            "path": str(path),
+            "rows": [
+                ["项目", "金额", "占比"],
+                ["课程费", 1000, 0.5],
+                ["材料费", 500, 0.25],
+            ],
+        }
+    )
+    assert created["ok"] is True, created
+
+    result = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_cell_style",
+                    "sheet": "Sheet1",
+                    "range": "A1:C1",
+                    "bold": True,
+                    "font_color": "FFFFFF",
+                    "fill": "1F4E79",
+                    "horizontal": "center",
+                    "vertical": "center",
+                    "wrap_text": True,
+                    "border": "thin",
+                    "border_color": "FFFFFF",
+                },
+                {"op": "set_cell_style", "sheet": "Sheet1", "cell": "C1", "border": "none"},
+                {
+                    "op": "set_cell_style",
+                    "sheet": "Sheet1",
+                    "range": "B2:B3",
+                    "number_format": "#,##0.00",
+                    "border": "thin",
+                    "border_color": "BFBFBF",
+                },
+                {"op": "set_cell_style", "sheet": "Sheet1", "range": "C2:C3", "number_format": "0.00%"},
+                {"op": "set_cell_style", "sheet": "Sheet1", "cell": "A2", "bold": True, "fill": "FFF2CC"},
+            ],
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["applied"] == 5
+
+    from openpyxl import load_workbook
+
+    wb = load_workbook(path)
+    ws = wb["Sheet1"]
+    for coord in ("A1", "B1", "C1"):
+        cell = ws[coord]
+        assert cell.font.bold is True
+        assert cell.font.color.rgb.endswith("FFFFFF")
+        assert cell.fill.fill_type == "solid"
+        assert cell.fill.fgColor.rgb.endswith("1F4E79")
+        assert cell.alignment.horizontal == "center"
+        assert cell.alignment.vertical == "center"
+        assert cell.alignment.wrap_text is True
+    assert ws["A1"].border.left.style == "thin"
+    assert ws["A1"].border.left.color.rgb.endswith("FFFFFF")
+    assert ws["C1"].border.left is None or ws["C1"].border.left.style is None
+    assert ws["C1"].border.top is None or ws["C1"].border.top.style is None
+    assert ws["B2"].number_format == "#,##0.00"
+    assert ws["B3"].number_format == "#,##0.00"
+    assert ws["B2"].border.left.style == "thin"
+    assert ws["B2"].border.left.color.rgb.endswith("BFBFBF")
+    assert ws["C2"].number_format == "0.00%"
+    assert ws["C3"].number_format == "0.00%"
+    assert ws["A2"].font.bold is True
+    assert ws["A2"].fill.fgColor.rgb.endswith("FFF2CC")
+    assert ws["A2"].value == "课程费"
+    wb.close()
+
+    before = path.read_bytes()
+    failed = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_cell_style", "sheet": "Sheet1", "range": "A1:B1", "bold": True},
+                {"op": "set_cell_style", "sheet": "Sheet1", "cell": "A1", "border": "double"},
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INVALID_INPUT"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        ({"op": "set_cell_style", "cell": "A1", "range": "A1:B1", "bold": True}, "INVALID_INPUT"),
+        ({"op": "set_cell_style"}, "INVALID_INPUT"),
+        ({"op": "set_cell_style", "cell": "A1"}, "INVALID_INPUT"),
+        ({"op": "set_cell_style", "range": "A1", "bold": True}, "INVALID_RANGE"),
+        ({"op": "set_cell_style", "range": "A1:XFD100", "bold": True}, "TOO_MANY_CELLS"),
+        ({"op": "set_cell_style", "cell": "A1", "border": "double"}, "INVALID_INPUT"),
+        ({"op": "set_cell_style", "cell": "A1", "border_color": "FF0000"}, "INVALID_INPUT"),
+        ({"op": "set_cell_style", "cell": "A1", "border": "thin", "border_color": "red"}, "INVALID_INPUT"),
+        ({"op": "set_cell_style", "cell": "A1", "number_format": ""}, "INVALID_INPUT"),
+        ({"op": "set_cell_style", "cell": "A1", "number_format": "x" * 121}, "INVALID_INPUT"),
+        ({"op": "set_cell_style", "cell": "A1", "font_color": "red"}, "INVALID_INPUT"),
+        ({"op": "set_cell_style", "cell": "A1", "horizontal": "magic"}, "INVALID_INPUT"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._excel_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+
+
+@pytest.mark.asyncio
 async def test_word_read_indexes_and_edit_paragraphs_tables(office_dir: Path):
     path = office_dir / "editable.docx"
     assert (

@@ -1106,7 +1106,7 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
     from copy import copy
 
     from openpyxl import load_workbook
-    from openpyxl.styles import Alignment, Color, Font, PatternFill
+    from openpyxl.styles import Alignment, Border, Color, Font, PatternFill, Side
     from openpyxl.utils import column_index_from_string, get_column_letter
 
     tool = EXCEL_EDIT_TOOL
@@ -1377,9 +1377,39 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
             if err:
                 return err
-            row, col, err = parse_cell(raw_op.get("cell"), op_index)
-            if err:
-                return err
+            has_range = raw_op.get("range") is not None
+            has_cell = raw_op.get("cell") is not None
+            if has_range and has_cell:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 cell 与 range 只能二选一", operation=op_index
+                )
+            if has_range:
+                r1, c1, r2, c2, err = parse_range(raw_op.get("range"), op_index)
+                if err:
+                    return err
+                height, width = r2 - r1 + 1, c2 - c1 + 1
+                if height * width > max_range_cells:
+                    return _error(
+                        tool,
+                        "TOO_MANY_CELLS",
+                        f"operations[{op_index}] 的 range 超过 {max_range_cells} 个单元格",
+                        operation=op_index,
+                    )
+                target_cells = [
+                    ws.cell(row=r, column=c)
+                    for r in range(r1, r2 + 1)
+                    for c in range(c1, c2 + 1)
+                ]
+            else:
+                row, col, err = parse_cell(raw_op.get("cell"), op_index)
+                if err:
+                    return err
+                target_cells = [ws.cell(row=row, column=col)]
+            style_fields = ("bold", "italic", "font_color", "fill", "horizontal", "vertical", "wrap_text", "border", "number_format")
+            if not any(key in raw_op for key in style_fields):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 至少提供一个样式字段", operation=op_index
+                )
             font_color: str | None = None
             if "font_color" in raw_op:
                 font_color, err = parse_hex_color(raw_op.get("font_color"), "font_color", op_index)
@@ -1412,32 +1442,70 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     return _error(
                         tool, "INVALID_INPUT", f"operations[{op_index}] 的 vertical 不支持: {vertical}", operation=op_index
                     )
-            cell = ws.cell(row=row, column=col)
-            if any(key in raw_op for key in ("bold", "italic", "font_color")) or not raw_op.keys() & {
-                "fill",
-                "horizontal",
-                "vertical",
-                "wrap_text",
-            }:
-                font = copy(cell.font)
-                if "bold" in raw_op:
-                    font.bold = raw_op["bold"]
-                if "italic" in raw_op:
-                    font.italic = raw_op["italic"]
-                if font_color:
-                    font.color = Color(rgb=f"FF{font_color}")
-                cell.font = font
-            if fill_color:
-                cell.fill = PatternFill(fill_type="solid", fgColor=f"FF{fill_color}")
-            if any(key in raw_op for key in ("horizontal", "vertical", "wrap_text")):
-                alignment = copy(cell.alignment)
-                if horizontal:
-                    alignment.horizontal = horizontal
-                if vertical:
-                    alignment.vertical = vertical
-                if "wrap_text" in raw_op:
-                    alignment.wrap_text = raw_op["wrap_text"]
-                cell.alignment = alignment
+            border_style: str | None = None
+            if "border" in raw_op:
+                border_style = _as_text(raw_op.get("border")).strip().lower()
+                if border_style not in {"thin", "medium", "thick", "none"}:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 border 仅支持 thin/medium/thick/none",
+                        operation=op_index,
+                    )
+            border_color: str | None = None
+            if "border_color" in raw_op:
+                border_color, err = parse_hex_color(raw_op.get("border_color"), "border_color", op_index)
+                if err:
+                    return err
+                if border_style in (None, "none"):
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 border_color 需与 border 一起使用",
+                        operation=op_index,
+                    )
+            number_format: str | None = None
+            if "number_format" in raw_op:
+                number_format = _as_text(raw_op.get("number_format")).strip()
+                if not number_format or len(number_format) > 120:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 number_format 需为 1-120 字",
+                        operation=op_index,
+                    )
+            border = None
+            if border_style == "none":
+                border = Border()
+            elif border_style:
+                side_color = Color(rgb=f"FF{border_color}") if border_color else None
+                side = Side(style=border_style, color=side_color)
+                border = Border(left=side, right=side, top=side, bottom=side)
+            for cell in target_cells:
+                if any(key in raw_op for key in ("bold", "italic", "font_color")):
+                    font = copy(cell.font)
+                    if "bold" in raw_op:
+                        font.bold = raw_op["bold"]
+                    if "italic" in raw_op:
+                        font.italic = raw_op["italic"]
+                    if font_color:
+                        font.color = Color(rgb=f"FF{font_color}")
+                    cell.font = font
+                if fill_color:
+                    cell.fill = PatternFill(fill_type="solid", fgColor=f"FF{fill_color}")
+                if any(key in raw_op for key in ("horizontal", "vertical", "wrap_text")):
+                    alignment = copy(cell.alignment)
+                    if horizontal:
+                        alignment.horizontal = horizontal
+                    if vertical:
+                        alignment.vertical = vertical
+                    if "wrap_text" in raw_op:
+                        alignment.wrap_text = raw_op["wrap_text"]
+                    cell.alignment = alignment
+                if border is not None:
+                    cell.border = copy(border)
+                if number_format:
+                    cell.number_format = number_format
         elif op in {"merge_cells", "unmerge_cells"}:
             ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
             if err:
@@ -3526,7 +3594,7 @@ def _excel_edit_tool() -> MCPTool:
         name=EXCEL_EDIT_TOOL,
         description=(
             "原地编辑已有 Excel(.xlsx/.xlsm)：先用 excel_read 读清工作表名与单元格，再用 operations 批次修改。"
-            "支持 set_cell（可带 number_format）、set_cell_style（bold/italic/font_color/fill/horizontal/vertical/wrap_text）、"
+            "支持 set_cell（可带 number_format）、set_cell_style（cell 或 range，可设 bold/italic/font_color/fill/horizontal/vertical/wrap_text/border/border_color/number_format）、"
             "set_range（A1:C3 二维 values）、merge_cells/unmerge_cells、set_column_width/set_row_height、"
             "insert_rows / delete_rows、insert_cols / delete_cols、rename_sheet、add_sheet、delete_sheet。"
             "字符串以 = 开头写成公式；插入/删除行列不会自动改写已有公式引用，涉及公式请随后 set_cell 更新。"
@@ -3542,6 +3610,7 @@ def _excel_edit_tool() -> MCPTool:
                         "编辑操作数组，最多 200 项。示例："
                         "[{op:'set_cell',sheet:'Sheet1',cell:'C2',value:'=B2*100',number_format:'#,##0.00'},"
                         "{op:'set_range',sheet:'Sheet1',range:'A2:B3',values:[['1月',10],['2月',20]]},"
+                        "{op:'set_cell_style',sheet:'Sheet1',range:'A1:B1',bold:true,fill:'1F4E79',font_color:'FFFFFF',horizontal:'center',border:'thin'},"
                         "{op:'insert_rows',sheet:'Sheet1',row:3,amount:1},"
                         "{op:'delete_cols',sheet:'Sheet1',col:'D'},"
                         "{op:'add_sheet',name:'汇总'},{op:'rename_sheet',sheet:'Sheet1',new_name:'明细'},"
