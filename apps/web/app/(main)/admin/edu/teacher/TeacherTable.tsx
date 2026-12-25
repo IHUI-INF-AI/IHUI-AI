@@ -88,12 +88,12 @@ export function TeacherTable({ rows, isLoading, error, onEdit, onDelete, deleteP
       render: (tc) => (
         <>
           <div className="flex items-center justify-end gap-1">
-            <Tooltip content="查看详情">
+            <Tooltip content={t('viewDetail')}>
               <span className="inline-flex">
                 <Button asChild variant="ghost" size="sm">
                   <Link
                     href={`/admin/edu/teacher/detail?id=${encodeURIComponent(tc.id)}`}
-                    aria-label="查看详情"
+                    aria-label={t('viewDetail')}
                   >
                     <Eye className="h-4 w-4" />
                   </Link>

@@ -142,7 +142,7 @@ export default function AdminResourceProductsPage() {
         <Button asChild variant="outline" size="sm">
           <Link href="/admin/resources/product-categories">
             <Network className="h-4 w-4" />
-            商品分类树
+            {t('categoryTreeTitle')}
           </Link>
         </Button>
       </div>

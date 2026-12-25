@@ -4433,7 +4433,8 @@
         "title": "学员管理",
         "totalItems": "共 {total} 条",
         "totalStudents": "学员总数",
-        "updateSuccess": "更新成功"
+        "updateSuccess": "更新成功",
+        "viewDetail": "查看详情"
       },
       "teacher": {
         "backToEdu": "返回教育后台",
@@ -4507,7 +4508,8 @@
         "subtitle": "管理讲师信息、课程与学生数",
         "title": "讲师管理",
         "totalItems": "共 {total} 条",
-        "updateSuccess": "更新成功"
+        "updateSuccess": "更新成功",
+        "viewDetail": "查看详情"
       },
       "title": "教育管理"
     },
@@ -5343,7 +5345,9 @@
       "reject": "驳回",
       "searchPlaceholder": "搜索",
       "title": "菜单权限",
-      "total": "共 {total} 条"
+      "total": "共 {total} 条",
+      "approved": "已通过",
+      "rejected": "已拒绝"
     },
     "messageTemplates": {
       "colActions": "操作",
@@ -5806,7 +5810,8 @@
       "title": "退款审核管理",
       "total": "共 {total} 条",
       "userId": "用户ID",
-      "view": "查看详情"
+      "view": "查看详情",
+      "statsUnavailable": "退款统计暂不可用，数值以「—」占位，请稍后刷新"
     },
     "relayParamOps": {
       "actions": "操作",
@@ -6156,7 +6161,9 @@
         "unavailableHint": "Prometheus 服务连接失败，容器指标无法获取。",
         "unavailableTitle": "资源监控暂不可用",
         "unitCores": "核",
-        "usageBarLabel": "{label} 使用率"
+        "usageBarLabel": "{label} 使用率",
+        "queryFailed": "查询失败",
+        "networkError": "网络异常:{message}"
       },
       "quota": {
         "aiTokens": "AI Token",
@@ -7103,7 +7110,9 @@
       "refresh": "刷新",
       "title": "国安级威胁监控",
       "watchedIpsDesc": "高风险但未达封禁阈值的 IP,持续观察",
-      "watchedIpsTitle": "监控中 IP"
+      "watchedIpsTitle": "监控中 IP",
+      "loadFailed": "威胁看板加载失败",
+      "retry": "重试"
     },
     "tool": {
       "gen": {
@@ -7112,7 +7121,9 @@
         "generate": "生成",
         "moduleName": "模块名称",
         "success": "生成成功",
-        "title": "代码生成器"
+        "title": "代码生成器",
+        "loadTemplateMetaFailed": "加载模板元信息失败",
+        "selectFieldRequired": "请至少配置一个字段"
       }
     },
     "users": {
@@ -7166,7 +7177,9 @@
       "phoneInvalid": "手机号格式不正确",
       "passwordMin": "密码至少 6 位",
       "avatarUpdated": "头像已更新",
-      "defaultSortLabel": "默认排序"
+      "defaultSortLabel": "默认排序",
+      "uploadFailed": "上传失败",
+      "dragToSort": "拖动以排序"
     },
     "videoLogs": {
       "colDuration": "观看时长",
@@ -7175,7 +7188,8 @@
       "colVideo": "视频",
       "loading": "加载中...",
       "noData": "暂无数据",
-      "title": "视频日志"
+      "title": "视频日志",
+      "loadFailed": "观看记录加载失败"
     },
     "wallet": {
       "colBalance": "余额",
@@ -9658,7 +9672,8 @@
       "modelPlaceholder": "如 doubao-pro-32k；留空用全局 WECHAT_HUB_AGENT_MODEL",
       "modelHint": "只影响本账号的 AI 自动回复（agent 规则）；群聊怕烧额度可以单独换成小模型。",
       "cancel": "取消",
-      "save": "保存"
+      "save": "保存",
+      "keywordsPlaceholder": "刷单\n返利"
     },
     "wechatJobs": {
       "day0": "每天",
@@ -39794,7 +39809,9 @@
     "ctIndefinite": "无固定期限",
     "ctInternship": "实习",
     "ctParttime": "兼职",
-    "ctLabor": "劳务"
+    "ctLabor": "劳务",
+    "tabComp": "排班/奖金/补偿",
+    "resignCertificateFileName": "离职证明-{no}.txt"
   },
   "hrApproval": {
     "title": "请假多级审批",

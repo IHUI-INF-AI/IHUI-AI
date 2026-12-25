@@ -4162,7 +4162,8 @@
         "title": "수강생 관리",
         "totalItems": "총 {total}건",
         "totalStudents": "수강생 총수",
-        "updateSuccess": "업데이트 성공"
+        "updateSuccess": "업데이트 성공",
+        "viewDetail": "상세 보기"
       },
       "teacher": {
         "backToEdu": "교육으로 돌아가기",
@@ -4236,7 +4237,8 @@
         "subtitle": "강사 정보, 과정 및 학생 수 관리",
         "title": "강사 관리",
         "totalItems": "총 {total}건",
-        "updateSuccess": "업데이트 성공"
+        "updateSuccess": "업데이트 성공",
+        "viewDetail": "상세 보기"
       },
       "title": "교육 관리"
     },
@@ -5072,7 +5074,9 @@
       "reject": "거절",
       "searchPlaceholder": "메뉴 이름 검색",
       "title": "메뉴 및 권한",
-      "total": "총 {total}건"
+      "total": "총 {total}건",
+      "approved": "승인됨",
+      "rejected": "거부됨"
     },
     "messageTemplates": {
       "colActions": "작업",
@@ -5535,7 +5539,8 @@
       "title": "환불 심사 관리",
       "total": "총 {total}건",
       "userId": "User Id",
-      "view": "보기상세"
+      "view": "보기상세",
+      "statsUnavailable": "환불 통계를 일시적으로 사용할 수 없습니다. 값은 \"—\"로 표시됩니다. 잠시 후 새로고침하세요."
     },
     "relayParamOps": {
       "actions": "작업",
@@ -5885,7 +5890,9 @@
         "unavailableHint": "Prometheus 서비스 연결 실패. 컨테이너 메트릭을 가져올 수 없습니다.",
         "unavailableTitle": "리소스 모니터링 사용 불가",
         "unitCores": "코어",
-        "usageBarLabel": "{label} 사용률"
+        "usageBarLabel": "{label} 사용률",
+        "queryFailed": "조회 실패",
+        "networkError": "네트워크 오류: {message}"
       },
       "quota": {
         "aiTokens": "AI 토큰",
@@ -6832,7 +6839,9 @@
       "refresh": "새로고침",
       "title": "국가보안 위협 모니터링",
       "watchedIpsDesc": "차단 임계값 미만의 고위험 IP, 지속 관찰",
-      "watchedIpsTitle": "감시 중 IP"
+      "watchedIpsTitle": "감시 중 IP",
+      "loadFailed": "위협 대시보드를 불러오지 못했습니다",
+      "retry": "다시 시도"
     },
     "tool": {
       "gen": {
@@ -6841,7 +6850,9 @@
         "generate": "생성",
         "moduleName": "모듈 이름",
         "success": "생성 성공",
-        "title": "코드 생성기"
+        "title": "코드 생성기",
+        "loadTemplateMetaFailed": "템플릿 메타 정보를 불러오지 못했습니다",
+        "selectFieldRequired": "필드를 하나 이상 설정하세요"
       }
     },
     "users": {
@@ -6895,7 +6906,9 @@
       "phoneInvalid": "휴대폰 번호 형식이 올바르지 않습니다",
       "passwordMin": "비밀번호는 6자 이상이어야 합니다",
       "avatarUpdated": "아바타가 업데이트되었습니다",
-      "defaultSortLabel": "기본 정렬"
+      "defaultSortLabel": "기본 정렬",
+      "uploadFailed": "업로드 실패",
+      "dragToSort": "드래그하여 정렬"
     },
     "videoLogs": {
       "colDuration": "시청 시간",
@@ -6904,7 +6917,8 @@
       "colVideo": "동영상",
       "loading": "로딩 중...",
       "noData": "데이터 없음",
-      "title": "동영상로그"
+      "title": "동영상로그",
+      "loadFailed": "시청 기록을 불러오지 못했습니다"
     },
     "wallet": {
       "colBalance": "사용 가능 잔액",
@@ -9688,7 +9702,8 @@
       "modelPlaceholder": "예: doubao-pro-32k; 비우면 전역 WECHAT_HUB_AGENT_MODEL 사용",
       "modelHint": "이 계정의 AI 자동 응답(agent 규칙)에만 적용됩니다. 그룹 채팅에서 할당량이 걱정되면 작은 모델로 따로 바꿀 수 있습니다.",
       "cancel": "취소",
-      "save": "저장"
+      "save": "저장",
+      "keywordsPlaceholder": "허위 주문\n캐시백 유도"
     },
     "wechatJobs": {
       "day0": "매일",
@@ -39783,7 +39798,9 @@
     "ctIndefinite": "무기한",
     "ctInternship": "인턴십",
     "ctParttime": "파트타임",
-    "ctLabor": "용역"
+    "ctLabor": "용역",
+    "tabComp": "근무·보너스·보상",
+    "resignCertificateFileName": "퇴직 증명서-{no}.txt"
   },
   "hrApproval": {
     "title": "휴가 다단계 승인",

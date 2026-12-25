@@ -118,7 +118,7 @@ export function GrafanaFrame({
           timeoutMs: 60_000,
         })
         if (!res.success || !res.data) {
-          setError(res.error || '查询失败')
+          setError(res.error || t('queryFailed'))
           break
         }
         res.data.results.forEach((r, bi) => {
@@ -128,7 +128,7 @@ export function GrafanaFrame({
       }
       setResults(next)
     } catch (e) {
-      setError(`网络异常:${String(toUserFriendlyMessage(e)).slice(0, 120)}`)
+      setError(t('networkError', { message: String(toUserFriendlyMessage(e)).slice(0, 120) }))
     } finally {
       inFlight.current = false
       setLoading(false)
