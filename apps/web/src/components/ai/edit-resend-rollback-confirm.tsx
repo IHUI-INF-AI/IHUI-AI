@@ -108,7 +108,7 @@ export function EditResendRollbackConfirm({
               data-edit-resend-failure={phase}
               className="mt-2 rounded-md bg-destructive/5 px-3 py-2 text-label text-destructive"
             >
-              {t(editResendFailureKey(phase))}
+              {isEditResendFailurePhase(phase) ? t(editResendFailureKey(phase)) : null}
             </p>
           )}
           {!failure && phase === 'executing' && (
