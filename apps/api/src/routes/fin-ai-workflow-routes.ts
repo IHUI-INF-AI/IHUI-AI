@@ -15,6 +15,7 @@
  *   · /clients/:id/returns/submit-current        自动按客户归属校验；
  *   · /clients/:id/returns/prefill-pending       自动按客户归属校验；
  *   · /clients/:id/returns/official-pending      自动按客户归属校验；
+ *   · /clients/:id/filing-closure-pending        自动按客户归属校验；
  *   · /clients/:id/returns/approve-current       自动按客户归属校验。
  * 归属校验分支已由 fin-ownership.ts 的 '/clients/' 与 '/ledgers/' 通用规则覆盖。
  */
@@ -25,6 +26,7 @@ import { z } from 'zod'
 import { MEDIA_BASE64_BODY_LIMIT } from '../config/body-limits.js'
 import { finGuard } from './fin-ownership.js'
 import { invoiceBody, badRequest, guard, userIdOf } from './fin-accounting-shared.js'
+import { listFilingClosurePending } from '../services/fin-accounting/ai-closure-service.js'
 import { getFinanceAiWorkflow } from '../services/fin-accounting/ai-workflow-service.js'
 import {
   approveSubmittedReturns,
@@ -132,6 +134,11 @@ export const finAiWorkflowRoutes: FastifyPluginAsync = async (server) => {
   server.get('/clients/:id/returns/official-pending', async (request, reply) => {
     const { id } = request.params as { id: string }
     await guard(reply, () => listApprovedForOfficial(id))
+  })
+
+  server.get('/clients/:id/filing-closure-pending', async (request, reply) => {
+    const { id } = request.params as { id: string }
+    await guard(reply, () => listFilingClosurePending(id))
   })
 
   server.post('/clients/:id/returns/approve-current', async (request, reply) => {

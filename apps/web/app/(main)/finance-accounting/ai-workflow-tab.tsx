@@ -19,6 +19,7 @@ import {
   Rocket,
   Save,
   Sparkles,
+  Wallet,
 } from 'lucide-react'
 
 import { Button, Input, NativeSelect } from '@ihui/ui-react'
@@ -279,11 +280,98 @@ interface OfficialBatchResult {
   stoppedAt: { returnId: string; code: string; message: string } | null
 }
 
+interface ClosureTaskItem {
+  taskId: string
+  taxType: string
+  taxTypeName: string
+  period: string
+  taxAmount: string | null
+  paidAmount: string | null
+  status: string
+  ready: boolean
+  code?: string
+  message?: string
+}
+
+interface ClosurePendingResult {
+  payment: {
+    total: number
+    readyCount: number
+    readyAmount: string
+    items: ClosureTaskItem[]
+  }
+  certificate: {
+    total: number
+    readyCount: number
+    archivedCount: number
+    items: ClosureTaskItem[]
+  }
+}
+
+interface PaymentBatchResult {
+  ok: boolean
+  total: number
+  runnable: number
+  attempted: number
+  succeeded: number
+  failed: number
+  remaining: number
+  totalAmount: string
+  expectedTotalTaxAmount: string
+  results: Array<{
+    taskId: string
+    ok: boolean
+    taxType?: string
+    period?: string
+    paidAmount?: string
+    officialRef?: string | null
+    paymentVoucherWarning?: string | null
+    certificateWarning?: string | null
+    code?: string
+    message?: string
+  }>
+  skipped: Array<{
+    taskId: string
+    taxType: string
+    period: string
+    code: string
+    message: string
+  }>
+  stoppedAt: { taskId: string; code: string; message: string } | null
+}
+
+interface CertificateBatchResult {
+  ok: boolean
+  total: number
+  runnable: number
+  attempted: number
+  succeeded: number
+  failed: number
+  results: Array<{
+    taskId: string
+    ok: boolean
+    taxType?: string
+    period?: string
+    officialRef?: string | null
+    summary?: string | null
+    attachmentWarning?: string | null
+    code?: string
+    message?: string
+  }>
+  skipped: Array<{
+    taskId: string
+    taxType: string
+    period: string
+    code: string
+    message: string
+  }>
+}
+
 const STATUS_STYLE: Record<WorkflowStatus, string> = {
-  done: 'border-line-container bg-success/5',
-  active: 'border-line-container bg-primary/5',
+  done: 'border-success/30 bg-success/5',
+  active: 'border-primary/40 bg-primary/5',
   todo: 'border-line-container bg-muted/20',
-  warning: 'border-line-container bg-warning/5',
+  warning: 'border-warning/40 bg-warning/5',
 }
 
 const STATUS_LABEL: Record<WorkflowStatus, string> = {
@@ -390,6 +478,12 @@ export function AiWorkflowTab({
   const [confirmOfficial, setConfirmOfficial] = React.useState(false)
   const [officialChecked, setOfficialChecked] = React.useState(false)
   const [officialResult, setOfficialResult] = React.useState<OfficialBatchResult | null>(null)
+  const [confirmPayment, setConfirmPayment] = React.useState(false)
+  const [paymentChecked, setPaymentChecked] = React.useState(false)
+  const [paymentResult, setPaymentResult] = React.useState<PaymentBatchResult | null>(null)
+  const [certificateResult, setCertificateResult] = React.useState<CertificateBatchResult | null>(
+    null,
+  )
   const [prefillOpenId, setPrefillOpenId] = React.useState<string | null>(null)
   const [prefillAmount, setPrefillAmount] = React.useState('')
   const [prefillManual, setPrefillManual] = React.useState(false)
@@ -421,6 +515,8 @@ export function AiWorkflowTab({
   const activeLedgerId = workflow?.selectedLedgerId ?? ledgerId
   const pendingPrefillCount = workflow?.metrics.pendingPrefillCount ?? 0
   const approvedReturnCount = workflow?.metrics.approvedReturnCount ?? 0
+  const filedReturnCount = workflow?.metrics.filedReturnCount ?? 0
+  const acceptedTaskCount = workflow?.metrics.acceptedTaskCount ?? 0
 
   const prefillQ = useQuery({
     queryKey: ['fin', 'returnPrefillPending', clientId],
@@ -434,6 +530,13 @@ export function AiWorkflowTab({
     queryFn: () =>
       api<OfficialPendingResult>(`${FIN_RESOURCE}/clients/${clientId}/returns/official-pending`),
     enabled: Boolean(clientId) && approvedReturnCount > 0,
+  })
+
+  const closureQ = useQuery({
+    queryKey: ['fin', 'filingClosurePending', clientId],
+    queryFn: () =>
+      api<ClosurePendingResult>(`${FIN_RESOURCE}/clients/${clientId}/filing-closure-pending`),
+    enabled: Boolean(clientId) && (acceptedTaskCount > 0 || filedReturnCount > 0),
   })
 
   React.useEffect(() => {
@@ -673,6 +776,7 @@ export function AiWorkflowTab({
       }
       void qc.invalidateQueries({ queryKey: ['fin', 'ai-workflow', clientId] })
       void qc.invalidateQueries({ queryKey: ['fin', 'returnOfficialPending', clientId] })
+      void qc.invalidateQueries({ queryKey: ['fin', 'filingClosurePending', clientId] })
       void qc.invalidateQueries({ queryKey: ['fin', 'filingTasks'] })
       void qc.invalidateQueries({ queryKey: ['fin', 'filingReturns'] })
       void qc.invalidateQueries({ queryKey: ['fin', 'filingReturnsSummary'] })
@@ -680,6 +784,78 @@ export function AiWorkflowTab({
     onError: (e: Error) => {
       toast.error(toUserFriendlyMessage(e))
       void qc.invalidateQueries({ queryKey: ['fin', 'returnOfficialPending', clientId] })
+      void qc.invalidateQueries({ queryKey: ['fin', 'ai-workflow', clientId] })
+    },
+  })
+
+  const paymentMutation = useMutation({
+    mutationFn: () => {
+      if (!clientId) throw new Error('请先选择客户')
+      if (!paymentChecked) throw new Error('请先勾选确认已核对缴款任务和合计金额')
+      const plan = closureQ.data?.payment
+      if (!plan || plan.readyCount === 0) throw new Error('当前没有满足自动缴款条件的任务')
+      return api<PaymentBatchResult>(`${FIN_RESOURCE}/filing-tasks/payment-official/batch-run`, {
+        method: 'POST',
+        body: JSON.stringify({
+          clientId,
+          confirm: true,
+          expectedTotalTaxAmount: plan.readyAmount,
+        }),
+        timeoutMs: 300_000,
+      })
+    },
+    onSuccess: (res) => {
+      setConfirmPayment(false)
+      setPaymentChecked(false)
+      setPaymentResult(res)
+      if (res.succeeded > 0 && !res.stoppedAt) {
+        toast.success(`已完成缴款 ${res.succeeded} 项，合计 ¥${res.expectedTotalTaxAmount}`)
+      } else if (res.stoppedAt || res.failed > 0) {
+        toast.error('自动缴款已停止，请查看下方原因，不要盲目重复缴款')
+      } else {
+        toast.error('当前没有满足自动缴款条件的任务，请查看原因')
+      }
+      void qc.invalidateQueries({ queryKey: ['fin', 'ai-workflow', clientId] })
+      void qc.invalidateQueries({ queryKey: ['fin', 'filingClosurePending', clientId] })
+      void qc.invalidateQueries({ queryKey: ['fin', 'filingTasks'] })
+      void qc.invalidateQueries({ queryKey: ['fin', 'filingReturns'] })
+      void qc.invalidateQueries({ queryKey: ['fin', 'filingReturnsSummary'] })
+    },
+    onError: (e: Error) => {
+      toast.error(toUserFriendlyMessage(e))
+      void qc.invalidateQueries({ queryKey: ['fin', 'filingClosurePending', clientId] })
+      void qc.invalidateQueries({ queryKey: ['fin', 'ai-workflow', clientId] })
+    },
+  })
+
+  const certificateMutation = useMutation({
+    mutationFn: () => {
+      if (!clientId) throw new Error('请先选择客户')
+      return api<CertificateBatchResult>(
+        `${FIN_RESOURCE}/filing-tasks/certificate-official/batch-run`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ clientId }),
+          timeoutMs: 300_000,
+        },
+      )
+    },
+    onSuccess: (res) => {
+      setCertificateResult(res)
+      if (res.succeeded > 0) {
+        toast.success(`已取回并归档 ${res.succeeded} 份完税凭证`)
+      } else {
+        toast.error('没有成功取回完税凭证，请查看下方原因')
+      }
+      void qc.invalidateQueries({ queryKey: ['fin', 'ai-workflow', clientId] })
+      void qc.invalidateQueries({ queryKey: ['fin', 'filingClosurePending', clientId] })
+      void qc.invalidateQueries({ queryKey: ['fin', 'filingTasks'] })
+      void qc.invalidateQueries({ queryKey: ['fin', 'filingReturns'] })
+      void qc.invalidateQueries({ queryKey: ['fin', 'filingReturnsSummary'] })
+    },
+    onError: (e: Error) => {
+      toast.error(toUserFriendlyMessage(e))
+      void qc.invalidateQueries({ queryKey: ['fin', 'filingClosurePending', clientId] })
       void qc.invalidateQueries({ queryKey: ['fin', 'ai-workflow', clientId] })
     },
   })
@@ -806,7 +982,7 @@ export function AiWorkflowTab({
           </div>
         ) : workflow ? (
           <div className="mt-3 space-y-3">
-            <div className="rounded-lg bg-muted/20 p-3">
+            <div className="rounded-lg border border-line-container bg-muted/20 p-3">
               <div className="flex items-start gap-2">
                 <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                 <div className="min-w-0">
@@ -837,7 +1013,7 @@ export function AiWorkflowTab({
                 ['银行流水', workflow.metrics.bankStatementCount],
                 ['凭证数量', workflow.metrics.voucherCount],
               ].map(([label, value]) => (
-                <div key={String(label)} className="rounded-md bg-muted/20 p-2">
+                <div key={String(label)} className="rounded-md border border-line-container p-2">
                   <div className="text-size-caption text-muted-foreground">{label}</div>
                   <div className="mt-1 text-lg font-semibold tabular-nums">{value}</div>
                 </div>
@@ -845,7 +1021,7 @@ export function AiWorkflowTab({
             </div>
 
             {returnResult && (
-              <div className="rounded-lg bg-primary/5 p-3 text-size-caption">
+              <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-size-caption">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-medium">
                     AI 申报表生成结果（最近截止 {returnResult.dueDate ?? '待确认'}）
@@ -908,7 +1084,7 @@ export function AiWorkflowTab({
             )}
 
             {returnReviewResult && (
-              <div className="rounded-lg bg-primary/5 p-3 text-size-caption">
+              <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-size-caption">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-medium">
                     AI 申报表复核结果（最近截止 {returnReviewResult.dueDate ?? '待确认'}）
@@ -979,7 +1155,7 @@ export function AiWorkflowTab({
             )}
 
             {returnSubmitResult && (
-              <div className="rounded-lg bg-primary/5 p-3 text-size-caption">
+              <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-size-caption">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-medium">
                     AI 提交复核结果（最近截止 {returnSubmitResult.dueDate ?? '待确认'}）
@@ -1031,7 +1207,7 @@ export function AiWorkflowTab({
             )}
 
             {returnApproveResult && (
-              <div className="rounded-lg bg-primary/5 p-3 text-size-caption">
+              <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-size-caption">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-medium">AI 复核审批结果</span>
                   <button
@@ -1081,7 +1257,7 @@ export function AiWorkflowTab({
             )}
 
             {bankVoucherResult && (
-              <div className="rounded-lg bg-primary/5 p-3 text-size-caption">
+              <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-size-caption">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-medium">
                     AI 自动记账结果（期间 {bankVoucherResult.period}）
@@ -1136,7 +1312,7 @@ export function AiWorkflowTab({
                   className={`rounded-lg border p-3 ${STATUS_STYLE[step.status]}`}
                 >
                   <div className="flex items-start gap-2">
-                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-background text-size-caption text-muted-foreground">
+                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-background text-size-caption text-muted-foreground">
                       {index + 1}
                     </span>
                     <StepIcon status={step.status} />
@@ -1279,7 +1455,7 @@ export function AiWorkflowTab({
             </div>
 
             {confirmReturnSubmit && (
-              <div className="rounded-lg bg-warning/5 p-3 text-size-caption">
+              <div className="rounded-lg border border-warning/40 bg-warning/5 p-3 text-size-caption">
                 <p className="font-medium">确认提交复核？</p>
                 <p className="mt-1 leading-relaxed text-muted-foreground">
                   将把本期 {workflow.metrics.currentDraftTaskCount ?? 0}{' '}
@@ -1296,7 +1472,7 @@ export function AiWorkflowTab({
                   </Button>
                   <Button
                     size="sm"
-                    variant="tertiary"
+                    variant="outline"
                     disabled={returnSubmitMutation.isPending}
                     onClick={() => setConfirmReturnSubmit(false)}
                   >
@@ -1307,7 +1483,7 @@ export function AiWorkflowTab({
             )}
 
             {(workflow.metrics.pendingReviewReturnCount ?? 0) > 0 && (
-              <div className="rounded-lg bg-primary/5 p-3 text-size-caption">
+              <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-size-caption">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-medium">税局预填数比对</span>
                   <span className={pendingPrefillCount > 0 ? 'text-warning' : 'text-success'}>
@@ -1325,7 +1501,10 @@ export function AiWorkflowTab({
                 ) : prefillQ.data && prefillQ.data.items.length > 0 ? (
                   <div className="mt-2 space-y-2">
                     {prefillQ.data.items.map((item) => (
-                      <div key={item.returnId} className="rounded-md bg-background p-2">
+                      <div
+                        key={item.returnId}
+                        className="rounded-md border border-line-container bg-background p-2"
+                      >
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="font-medium">{item.formName}</span>
                           <span className="text-muted-foreground">
@@ -1359,7 +1538,7 @@ export function AiWorkflowTab({
                           )}
                         </div>
                         {prefillOpenId === item.returnId && (
-                          <div className="mt-2 space-y-2 rounded bg-muted/20 p-2">
+                          <div className="mt-2 space-y-2 rounded border border-line-container p-2">
                             <label className="flex items-center gap-2">
                               <input
                                 type="checkbox"
@@ -1394,7 +1573,7 @@ export function AiWorkflowTab({
                               </Button>
                               <Button
                                 size="sm"
-                                variant="tertiary"
+                                variant="outline"
                                 disabled={prefillMutation.isPending}
                                 onClick={() => setPrefillOpenId(null)}
                               >
@@ -1482,7 +1661,7 @@ export function AiWorkflowTab({
                   </div>
                 )}
                 {confirmOfficial && (
-                  <div className="mt-3 rounded-lg bg-warning/5 p-3 text-size-caption">
+                  <div className="mt-3 rounded-lg border border-warning/40 bg-warning/5 p-3 text-size-caption">
                     <p className="font-medium">确认向电子税务局正式报送？</p>
                     <ul className="mt-1.5 space-y-1 pl-5 leading-relaxed text-muted-foreground">
                       {(officialQ.data?.items ?? [])
@@ -1517,7 +1696,7 @@ export function AiWorkflowTab({
                       </Button>
                       <Button
                         size="sm"
-                        variant="tertiary"
+                        variant="outline"
                         disabled={officialMutation.isPending}
                         onClick={() => {
                           setConfirmOfficial(false)
@@ -1575,8 +1754,281 @@ export function AiWorkflowTab({
               </div>
             )}
 
+            {closureQ.data &&
+              (closureQ.data.payment.total > 0 ||
+                closureQ.data.certificate.total > 0 ||
+                closureQ.data.certificate.archivedCount > 0) && (
+                <div className="rounded-lg border border-line-container p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 text-sm font-medium">
+                      <Wallet className="h-4 w-4 text-primary" />
+                      缴款并归档完税凭证（用户确认后执行）
+                    </div>
+                    <span className="text-size-caption text-muted-foreground">
+                      可缴 {closureQ.data.payment.readyCount} 项 · 合计 ¥
+                      {closureQ.data.payment.readyAmount} · 可归档完税凭证{' '}
+                      {closureQ.data.certificate.readyCount} 项
+                    </span>
+                  </div>
+                  <p className="mt-1 text-size-caption leading-relaxed text-muted-foreground">
+                    系统不会自动发起缴款；只有核对任务和合计金额并勾选确认后才会缴款。缴款失败会立即停止后续任务，避免重复扣款；完税凭证只做查询、下载和归档。
+                  </p>
+
+                  <div className="mt-3 rounded-md border border-line-container bg-background p-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-size-caption">
+                      <span className="font-medium">1. 自动缴款</span>
+                      <span className="text-muted-foreground">
+                        满足条件 {closureQ.data.payment.readyCount} 项，合计应纳税额 ¥
+                        {closureQ.data.payment.readyAmount}
+                      </span>
+                    </div>
+                    {closureQ.data.payment.items.length === 0 ? (
+                      <p className="mt-2 text-size-caption text-muted-foreground">
+                        当前没有待缴款任务。
+                      </p>
+                    ) : (
+                      <div className="mt-2 space-y-2">
+                        {closureQ.data.payment.items.map((item) => (
+                          <div
+                            key={item.taskId}
+                            className="flex flex-wrap items-center justify-between gap-2 rounded border border-line-container px-2.5 py-2 text-size-caption"
+                          >
+                            <div>
+                              <div className="font-medium">
+                                {item.taxTypeName} · {item.period}
+                              </div>
+                              <div className="mt-0.5 text-muted-foreground">
+                                应纳税额 ¥{item.taxAmount ?? '0.00'}
+                                {item.paidAmount && Number(item.paidAmount) > 0
+                                  ? ` · 已登记已缴 ¥${item.paidAmount}`
+                                  : ''}
+                              </div>
+                            </div>
+                            <span className={item.ready ? 'text-success' : 'text-warning'}>
+                              {item.ready
+                                ? `满足条件，可缴款 ¥${item.taxAmount ?? '0.00'}`
+                                : `暂不能缴款：${item.message ?? '条件未满足'}`}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {closureQ.data.payment.readyCount === 0 &&
+                      closureQ.data.payment.items.length > 0 && (
+                        <p className="mt-2 text-size-caption text-warning">
+                          当前没有满足自动缴款条件的任务；请先按上方原因处理（常见为缴款脚本未校准、已部分缴款或上次缴款结果待核对）。
+                        </p>
+                      )}
+                    {closureQ.data.payment.readyCount > 0 && !confirmPayment && (
+                      <div className="mt-3">
+                        <Button
+                          size="sm"
+                          disabled={closureQ.isFetching || paymentMutation.isPending}
+                          onClick={() => {
+                            setConfirmPayment(true)
+                            setPaymentChecked(false)
+                          }}
+                        >
+                          <Wallet className="h-3.5 w-3.5" />
+                          核对并确认缴款
+                        </Button>
+                      </div>
+                    )}
+                    {confirmPayment && (
+                      <div className="mt-3 rounded-lg border border-warning/40 bg-warning/5 p-3 text-size-caption">
+                        <p className="font-medium">确认执行自动缴款？</p>
+                        <ul className="mt-1.5 space-y-1 pl-5 leading-relaxed text-muted-foreground">
+                          {closureQ.data.payment.items
+                            .filter((item) => item.ready)
+                            .map((item) => (
+                              <li key={item.taskId} className="list-disc">
+                                {item.taxTypeName}（所属期 {item.period}，应纳税额 ¥
+                                {item.taxAmount ?? '0.00'}）
+                              </li>
+                            ))}
+                        </ul>
+                        <p className="mt-2 font-medium text-warning">
+                          本批合计缴款金额：¥{closureQ.data.payment.readyAmount}
+                        </p>
+                        <p className="mt-1 leading-relaxed text-muted-foreground">
+                          确认后会打开电子税务局按脚本执行缴款；一旦进入缴款阶段失败，会标记为结果不确定并停止后续任务，禁止自动重试，请先到电子税务局核对缴款记录和税票。
+                        </p>
+                        <label className="mt-2 flex items-start gap-2 leading-relaxed">
+                          <input
+                            type="checkbox"
+                            className="mt-0.5"
+                            checked={paymentChecked}
+                            onChange={(e) => setPaymentChecked(e.target.checked)}
+                          />
+                          我已核对上述缴款任务、所属期和应纳税额，确认合计缴纳 ¥
+                          {closureQ.data.payment.readyAmount}
+                        </label>
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          <Button
+                            size="sm"
+                            disabled={!paymentChecked || paymentMutation.isPending}
+                            onClick={() => paymentMutation.mutate()}
+                          >
+                            <Wallet className="h-3.5 w-3.5" />
+                            {paymentMutation.isPending ? '正在缴款…' : '确认缴款'}
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={paymentMutation.isPending}
+                            onClick={() => {
+                              setConfirmPayment(false)
+                              setPaymentChecked(false)
+                            }}
+                          >
+                            取消
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="mt-3 rounded-md border border-line-container bg-background p-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-size-caption">
+                      <span className="font-medium">2. 完税凭证归档</span>
+                      <span className="text-muted-foreground">
+                        可自动取回 {closureQ.data.certificate.readyCount} 项 · 已归档{' '}
+                        {closureQ.data.certificate.archivedCount} 项
+                      </span>
+                    </div>
+                    {closureQ.data.certificate.items.length === 0 ? (
+                      <p className="mt-2 text-size-caption text-muted-foreground">
+                        {closureQ.data.certificate.archivedCount > 0
+                          ? '已缴款任务的完税凭证均已归档。'
+                          : '暂无已缴款任务需要取回完税凭证；完成缴款后会自动出现。'}
+                      </p>
+                    ) : (
+                      <div className="mt-2 space-y-2">
+                        {closureQ.data.certificate.items.map((item) => (
+                          <div
+                            key={item.taskId}
+                            className="flex flex-wrap items-center justify-between gap-2 rounded border border-line-container px-2.5 py-2 text-size-caption"
+                          >
+                            <div>
+                              <div className="font-medium">
+                                {item.taxTypeName} · {item.period}
+                              </div>
+                              <div className="mt-0.5 text-muted-foreground">
+                                应纳税额 ¥{item.taxAmount ?? '0.00'} · 已缴 ¥
+                                {item.paidAmount ?? '0.00'}
+                              </div>
+                            </div>
+                            <span className={item.ready ? 'text-success' : 'text-warning'}>
+                              {item.ready
+                                ? '满足条件，可自动取回并归档'
+                                : `暂不能取回：${item.message ?? '条件未满足'}`}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {closureQ.data.certificate.readyCount > 0 && (
+                      <div className="mt-3">
+                        <Button
+                          size="sm"
+                          disabled={closureQ.isFetching || certificateMutation.isPending}
+                          onClick={() => certificateMutation.mutate()}
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          {certificateMutation.isPending
+                            ? '正在取回并归档…'
+                            : 'AI 取回并归档完税凭证'}
+                        </Button>
+                        <p className="mt-1.5 text-size-caption text-muted-foreground">
+                          只查询、下载官方完税证明并归档，不会触发缴款或申报提交。
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+            {paymentResult && (
+              <div className="rounded-lg border border-line-container bg-muted/20 p-3 text-size-caption">
+                <div className="font-medium">自动缴款结果</div>
+                <p className="mt-1 leading-relaxed text-muted-foreground">
+                  成功 {paymentResult.succeeded} 项 · 失败 {paymentResult.failed} 项 · 未执行{' '}
+                  {paymentResult.skipped.length} 项 · 剩余 {paymentResult.remaining} 项 · 本批合计 ¥
+                  {paymentResult.expectedTotalTaxAmount}
+                </p>
+                {paymentResult.results.length > 0 && (
+                  <ul className="mt-2 space-y-1 pl-5 leading-relaxed">
+                    {paymentResult.results.map((item) => (
+                      <li
+                        key={item.taskId}
+                        className={
+                          item.ok ? 'list-disc text-success' : 'list-disc text-destructive'
+                        }
+                      >
+                        {item.ok
+                          ? `缴款成功，实缴 ¥${item.paidAmount ?? '0.00'}${item.officialRef ? `，回执号 ${item.officialRef}` : ''}${item.paymentVoucherWarning ? `（${item.paymentVoucherWarning}）` : ''}`
+                          : `缴款失败：${item.message ?? item.code ?? '请到电子税务局核对状态'}`}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {paymentResult.skipped.length > 0 && (
+                  <ul className="mt-2 space-y-1 pl-5 leading-relaxed text-warning">
+                    {paymentResult.skipped.map((item) => (
+                      <li key={item.taskId} className="list-disc">
+                        未缴款：{item.taxType} {item.period}，{item.message}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {paymentResult.stoppedAt && (
+                  <p className="mt-2 leading-relaxed text-destructive">
+                    已停止后续缴款：{paymentResult.stoppedAt.message}
+                  </p>
+                )}
+                <p className="mt-2 leading-relaxed text-muted-foreground">
+                  缴款成功后请继续检查下方完税凭证；若提示结果不确定，请先到电子税务局人工核对，不要重复缴款。
+                </p>
+              </div>
+            )}
+
+            {certificateResult && (
+              <div className="rounded-lg border border-line-container bg-muted/20 p-3 text-size-caption">
+                <div className="font-medium">完税凭证归档结果</div>
+                <p className="mt-1 leading-relaxed text-muted-foreground">
+                  成功 {certificateResult.succeeded} 项 · 失败 {certificateResult.failed} 项 ·
+                  未执行 {certificateResult.skipped.length} 项
+                </p>
+                {certificateResult.results.length > 0 && (
+                  <ul className="mt-2 space-y-1 pl-5 leading-relaxed">
+                    {certificateResult.results.map((item) => (
+                      <li
+                        key={item.taskId}
+                        className={
+                          item.ok ? 'list-disc text-success' : 'list-disc text-destructive'
+                        }
+                      >
+                        {item.ok
+                          ? `完税凭证已取回归档${item.officialRef ? `，凭证号 ${item.officialRef}` : ''}${item.attachmentWarning ? `（${item.attachmentWarning}）` : ''}`
+                          : `取回失败：${item.message ?? item.code ?? '请稍后重试'}`}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {certificateResult.skipped.length > 0 && (
+                  <ul className="mt-2 space-y-1 pl-5 leading-relaxed text-warning">
+                    {certificateResult.skipped.map((item) => (
+                      <li key={item.taskId} className="list-disc">
+                        未取回：{item.taxType} {item.period}，{item.message}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+
             {confirmReturnApprove && (
-              <div className="rounded-lg bg-warning/5 p-3 text-size-caption">
+              <div className="rounded-lg border border-warning/40 bg-warning/5 p-3 text-size-caption">
                 <p className="font-medium">确认复核通过？</p>
                 <p className="mt-1 leading-relaxed text-muted-foreground">
                   将把本期已提交复核的 {workflow.metrics.pendingReviewReturnCount ?? 0}{' '}
@@ -1593,7 +2045,7 @@ export function AiWorkflowTab({
                   </Button>
                   <Button
                     size="sm"
-                    variant="tertiary"
+                    variant="outline"
                     disabled={returnApproveMutation.isPending}
                     onClick={() => setConfirmReturnApprove(false)}
                   >
@@ -1603,7 +2055,7 @@ export function AiWorkflowTab({
               </div>
             )}
 
-            <div className="rounded-lg bg-muted/20 p-3">
+            <div className="rounded-lg border border-line-container p-3">
               <div className="flex items-center gap-1.5 text-sm font-medium">
                 <Lightbulb className="h-4 w-4 text-warning" />
                 AI 提醒
@@ -1666,13 +2118,13 @@ export function AiWorkflowTab({
             </div>
 
             {captureMessage && (
-              <div className="rounded-md bg-success/5 p-2 text-sm text-success">
+              <div className="rounded-md border border-success/30 bg-success/5 p-2 text-sm text-success">
                 {captureMessage}
               </div>
             )}
 
             {preview && (
-              <div className="flex justify-center rounded-md bg-muted/20 p-2">
+              <div className="flex justify-center rounded-md border border-line-container bg-muted/20 p-2">
                 <Image
                   src={preview}
                   alt="票据预览"
@@ -1691,7 +2143,7 @@ export function AiWorkflowTab({
             )}
 
             {draft && (
-              <div className="space-y-3 rounded-lg bg-muted/20 p-3">
+              <div className="space-y-3 rounded-lg border border-line-container p-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-sm font-medium">识别结果，请核对后保存</span>
                   <span className="rounded bg-muted px-1.5 py-0.5 text-size-caption text-muted-foreground">
@@ -1705,7 +2157,7 @@ export function AiWorkflowTab({
                 </div>
 
                 {draft.warnings.length > 0 && (
-                  <div className="rounded-md bg-warning/5 p-2">
+                  <div className="rounded-md border border-warning/30 bg-warning/5 p-2">
                     <div className="flex items-center gap-1 text-size-caption font-medium text-warning">
                       <AlertTriangle className="h-3.5 w-3.5" />
                       需要核对
