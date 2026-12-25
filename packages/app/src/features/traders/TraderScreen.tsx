@@ -11,7 +11,13 @@
  */
 import { useMemo } from 'react'
 import { ScrollView, Text, View } from 'react-native'
-import { AppModal, Button, Tappable } from '@ihui/ui-native'
+import {
+  AppModal,
+  Button,
+  DIALOG_HEIGHT_RATIOS,
+  Tappable,
+  useDialogMaxHeightStyle,
+} from '@ihui/ui-native'
 
 import { getTokens } from '../../theme/tokens'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
@@ -47,6 +53,7 @@ export function TraderScreen({
 }: TraderScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
+  const sheetMaxStyle = useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.tall)
 
   return (
     <PageShell
@@ -175,7 +182,7 @@ export function TraderScreen({
             accessibilityRole="button"
             accessibilityLabel={t('common.close')}
           />
-          <View style={styles.sheet}>
+          <View style={[styles.sheet, sheetMaxStyle]}>
             <Text style={styles.cardTitle}>{t('trader.detailTitle')}</Text>
             {detailLoading ? <Text style={styles.hint}>{t('common.loading')}</Text> : null}
             {detailError ? <ErrorToast message={detailError} /> : null}
@@ -199,7 +206,12 @@ export function TraderScreen({
                     ))}
                   </View>
                 ) : (
-                  <EmptyState bare title={t('trader.empty')} colorScheme={colorScheme} barePadding="sm" />
+                  <EmptyState
+                    bare
+                    title={t('trader.empty')}
+                    colorScheme={colorScheme}
+                    barePadding="sm"
+                  />
                 )}
                 {detail.intro ? (
                   <>

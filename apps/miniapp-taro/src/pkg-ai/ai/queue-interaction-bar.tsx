@@ -71,6 +71,11 @@ interface QueueInteractionBarProps {
   onUndo?: (itemId: string) => void
   /** 编辑回调(已 trim);被拒/空文本不回调 */
   onEdit?: (itemId: string, text: string) => void
+  /**
+   * 单条「引导」回调(Qoder 口径):只把这一条作为中途补充交给当前运行中的任务。
+   * 是否准入、成功后移出队列、被拒后的提示统一由调用方经共享 planQueuedSteer 决定。
+   */
+  onGuide?: (itemId: string) => void
   /** 兼容保留：队列条不再渲染打断并执行入口，组件不消费 */
   onInterruptAndRun?: (plan: {
     readonly stopFirst: boolean
@@ -87,6 +92,7 @@ export default function QueueInteractionBar({
   onReorder,
   onUndo,
   onEdit,
+  onGuide,
 }: QueueInteractionBarProps) {
   const { t } = useI18n()
   // 被拒动作的场景提示(D69 组合矩阵判不过的组合不渲染 —— 宁缺不臆造)
@@ -126,6 +132,12 @@ export default function QueueInteractionBar({
       data-testid="queue-interaction-bar"
       className="mx-[20rpx] mt-[8rpx] rounded-md bg-muted px-[16rpx] py-[8rpx]"
     >
+      <Text
+        data-testid="queue-title"
+        className="mb-[4rpx] block text-badge text-muted-foreground"
+      >
+        {t(qk('queueTitle'), { count: items.length })}
+      </Text>
       {items.map((item, index) => {
         const editing = editingId === item.id
         return (
@@ -203,6 +215,16 @@ export default function QueueInteractionBar({
                 >
                   {item.text}
                 </Text>
+                <View
+                  data-testid={`queue-op-guide-${item.id}`}
+                  ariaRole="button"
+                  ariaLabel={t(qk('guideAria'))}
+                  className="ml-[12rpx] flex min-h-[72rpx] items-center rounded-full bg-primary/10 px-[16rpx]"
+                  hoverClass="opacity-60"
+                  onClick={() => onGuide?.(item.id)}
+                >
+                  <Text className="text-caption text-primary">{t(qk('guide'))}</Text>
+                </View>
                 <View
                   data-testid={`queue-op-undo-${item.id}`}
                   className="ml-[12rpx] flex min-h-[72rpx] items-center px-[8rpx]"

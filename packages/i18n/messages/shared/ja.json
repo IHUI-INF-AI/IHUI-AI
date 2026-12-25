@@ -3765,6 +3765,9 @@
         "unknownStatus": "不明"
       },
       "queueOps": {
+        "guide": "ガイド",
+        "guideAria": "このメッセージを実行中のタスクへ途中補足として渡します",
+        "queueTitle": "メッセージキュー {count}",
         "sendNow": "次に送る",
         "sendNowAria": "キューの先頭に移動し、このメッセージが次に送信されます",
         "ariaLabel": "キューメッセージ操作バー",

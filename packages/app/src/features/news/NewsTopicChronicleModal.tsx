@@ -4,7 +4,7 @@
 
 import { useMemo } from 'react'
 import { ScrollView, Text, View } from 'react-native'
-import { AppModal, Button } from '@ihui/ui-native'
+import { AppModal, Button, DIALOG_HEIGHT_RATIOS, useDialogMaxHeightStyle } from '@ihui/ui-native'
 import { useNewsTopicChronicle } from '@ihui/shared/hooks/use-news-topic-chronicle'
 import type { NewsTopicChronicleDays } from '@ihui/shared/news'
 import type { TFunction } from '../../types'
@@ -48,12 +48,13 @@ export function NewsTopicChronicleModal({
 }: Props) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createNewsTopicsStyles(tk), [tk])
+  const sheetMaxStyle = useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.nearFull)
   const { data, isLoading, error, refresh } = useNewsTopicChronicle(topic?.slug, days, topic?.label)
 
   return (
     <AppModal visible={Boolean(topic)} variant="slide" onRequestClose={onClose}>
       <View style={styles.overlay}>
-        <View style={styles.sheet}>
+        <View style={[styles.sheet, sheetMaxStyle]}>
           <View style={styles.actionRow}>
             <Text style={styles.sectionTitle}>
               {t('aiNews.newsTopics.rnChronicleTitle', {
@@ -66,9 +67,19 @@ export function NewsTopicChronicleModal({
             </Button>
           </View>
           {isLoading && data.events.length === 0 ? (
-            <EmptyState dense title={t('aiNews.newsTopics.rnChronicleLoading')} colorScheme={colorScheme} />
+            <EmptyState
+              dense
+              title={t('aiNews.newsTopics.rnChronicleLoading')}
+              colorScheme={colorScheme}
+            />
           ) : error && data.events.length === 0 ? (
-            <ErrorState dense message={error} onRetry={refresh} retryLabel={t('common.retry')} colorScheme={colorScheme} />
+            <ErrorState
+              dense
+              message={error}
+              onRetry={refresh}
+              retryLabel={t('common.retry')}
+              colorScheme={colorScheme}
+            />
           ) : (
             <ScrollView contentContainerStyle={styles.sheetContent}>
               <Text style={styles.metaLine}>
@@ -81,7 +92,11 @@ export function NewsTopicChronicleModal({
                 })}
               </Text>
               {data.events.length === 0 ? (
-                <EmptyState dense title={t('aiNews.newsTopics.rnChronicleEmpty')} colorScheme={colorScheme} />
+                <EmptyState
+                  dense
+                  title={t('aiNews.newsTopics.rnChronicleEmpty')}
+                  colorScheme={colorScheme}
+                />
               ) : (
                 data.events.map((event) => (
                   <View key={event.key} style={styles.eventCard}>
@@ -118,7 +133,9 @@ export function NewsTopicChronicleModal({
                             onOpenArticle(event.articleId)
                           }}
                         >
-                          <Text style={styles.actionText}>{t('aiNews.newsTopics.rnReadDetail')}</Text>
+                          <Text style={styles.actionText}>
+                            {t('aiNews.newsTopics.rnReadDetail')}
+                          </Text>
                         </Button>
                       </View>
                     ) : null}

@@ -80,6 +80,11 @@ interface QueueInteractionBarProps {
   onUndo?: (itemId: string) => void
   /** 编辑回调(已 trim);空文本不回调 */
   onEdit?: (itemId: string, text: string) => void
+  /**
+   * 单条「引导」回调(Qoder 口径):只把这一条作为中途补充交给当前运行中的任务。
+   * 是否准入、成功后移出队列、被拒后的提示统一由调用方经共享 planQueuedSteer 决定。
+   */
+  onGuide?: (itemId: string) => void
   /** 兼容保留：队列条不再渲染打断并执行入口，组件不消费 */
   onInterruptAndRun?: () => void
   /** 兼容保留：队列条不再渲染模式切换，组件不消费 */
@@ -98,6 +103,7 @@ export function QueueInteractionBar({
   onReorder,
   onUndo,
   onEdit,
+  onGuide,
 }: QueueInteractionBarProps) {
   const { t } = useI18n()
   // D38 收口:被拒动作的场景提示(inputNotices.queue.denied.*,shared 五语言词包)。
@@ -140,6 +146,9 @@ export function QueueInteractionBar({
       accessibilityLabel={t(qk('ariaLabel'))}
       testID="queue-interaction-bar"
     >
+      <Text style={styles.headerTitle} testID="queue-title">
+        {t(qk('queueTitle'), { count: items.length })}
+      </Text>
       {items.map((item, index) => {
         const editing = editingId === item.id
         return (
@@ -233,6 +242,15 @@ export function QueueInteractionBar({
                   {item.text}
                 </Text>
                 <Button
+                  variant="tertiary"
+                  size="mini"
+                  accessibilityLabel={t(qk('guideAria'))}
+                  testID={`queue-op-guide-${item.id}`}
+                  onPress={() => onGuide?.(item.id)}
+                >
+                  {t(qk('guide'))}
+                </Button>
+                <Button
                   variant="ghost"
                   size="mini"
                   accessibilityState={{ disabled: !undoVerdict.allowed }}
@@ -277,6 +295,11 @@ const styles = StyleSheet.create({
     ...cardSurface(tokens),
     padding: rnSpacing.sm,
     gap: rnSpacing['xs-loose'],
+  },
+  headerTitle: {
+    fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
+    color: tokens.text.secondary,
   },
   row: {
     flexDirection: 'row',

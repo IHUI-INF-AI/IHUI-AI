@@ -125,7 +125,9 @@ describe('对话输入框底栏按钮跨端一致性锁(Web 基准)', () => {
     expect(webInput).toContain('onClick={onStop}')
     expect(webInput.slice(webStop, webStop + 400)).toContain('<LaserHaloRing active />')
     expect(webInput).toContain('<QueueInteractionBar')
-    expect(webInput).toContain('onModeChange=')
+    expect(webInput).toContain('onGuide={handleSideQueueGuide}')
+    expect(webInput).not.toContain('mode={followUpQueueMode}')
+    expect(webInput).not.toContain('onModeChange={(mode: FollowUpMode)')
     // RN:同一单槽契约,流式只渲染 stopButtonNode;草稿发送改走键盘 submitBehavior
     expect(rnInput).not.toContain('testID="steer-button"')
     expect(rnInput).not.toContain('testID="interrupt-and-send-button"')
@@ -153,10 +155,11 @@ describe('对话输入框底栏按钮跨端一致性锁(Web 基准)', () => {
     expect(chatBarCall).not.toContain('onSteer')
     expect(chatBarCall).toContain('onStop={stop}')
     expect(chatScreen).toContain('<QueueInteractionBar')
-    expect(chatScreen).toContain('onModeChange=')
-    expect(chatScreen).toContain('onInterruptAndRun=')
-    expect(chatScreen).toContain("followUpMode === 'steer'")
-    expect(chatScreen).toContain('dispatchRunningSteer')
+    expect(chatScreen).toContain('onGuide={handleQueueGuide}')
+    expect(chatScreen).not.toContain('onModeChange=')
+    expect(chatScreen).not.toContain('onInterruptAndRun=')
+    expect(chatScreen).not.toContain("followUpMode === 'steer'")
+    expect(chatScreen).toContain('planQueuedSteer(')
     expect(chatScreen).toContain('steerChatStream(')
     expect(chatScreen).toMatch(/messageId:\s*streamingAssistantId/)
     expect(chatScreen).toMatch(/messageId:\s*aiMsg\.id/)
@@ -231,58 +234,99 @@ describe('对话画布工具栏跨端一致性锁(Web 基准)', () => {
     expect(rn).not.toContain('borderTopColor: tk.line.divider }]}>')
   })
 })
-describe('运行中发送消息(跟进方式)设置项跨端一致性锁(Web 基准)', () => {
+describe('队列优先 + 单条引导 跨端一致性锁(豆包工作 / Trae / Qoder 口径)', () => {
   const WEB_SETTINGS = 'apps/web/app/(main)/chat/settings/page.tsx'
   const RN_SETTINGS = 'apps/mobile-rn/src/screens/ChatSettingsScreen.tsx'
   const RN_CHAT = 'apps/mobile-rn/src/screens/ChatScreen.tsx'
-  const SHARED_QUEUE = 'packages/shared/src/chat/queue-interactions.ts'
+  const WEB_BAR = 'apps/web/src/components/chat/queue-interaction-bar.tsx'
+  const WEB_INPUT = 'apps/web/src/components/chat/input-area.tsx'
+  const WEB_CHIPS = 'apps/web/src/components/chat/context-chips-row.tsx'
+  const WEB_SEND = 'apps/web/src/hooks/use-message-send.ts'
+  const WEB_CTRL = 'apps/web/src/components/chat/use-message-input-controller.tsx'
+  const SHARED_STEER = 'packages/shared/src/chat/steer-admission.ts'
   const MINIAPP_HOST = 'apps/miniapp-taro/src/pkg-ai/ai/side-queue-host.ts'
   const MINIAPP_CHAT = 'apps/miniapp-taro/src/pkg-ai/ai/chat.tsx'
+  const MINIAPP_BAR = 'apps/miniapp-taro/src/pkg-ai/ai/queue-interaction-bar.tsx'
+  const MINIAPP_SHELL = 'apps/miniapp-taro/src/pkg-ai/ai/chat-shell-extras.tsx'
 
-  it('共享层单一真相源:存储键、展示顺序、坏值回落都只定义一次', () => {
-    const shared = stripComments(read(SHARED_QUEUE))
-    expect(shared).toContain("FOLLOW_UP_MODE_STORAGE_KEY = 'ihui.chat.followUpMode'")
-    expect(shared).toMatch(/FOLLOW_UP_MODE_UI_ORDER[^\n]*\[\s*'queue'\s*,\s*'steer'\s*\]/)
-    expect(shared).toMatch(/export function parseFollowUpMode\(/)
-  })
-
-  it('Web 设置页:本地偏好即时生效,不混进服务端参数表单', () => {
+  it('共享层单一真相源:planQueuedSteer 同时被三端消费,设置页不得回潮全局插话模式', () => {
+    const shared = stripComments(read(SHARED_STEER))
+    expect(shared).toContain('export function planQueuedSteer')
+    expect(shared).toContain('export function steerCapabilityOf')
     const web = stripComments(read(WEB_SETTINGS))
-    expect(web).toContain('FOLLOW_UP_MODE_UI_ORDER')
-    expect(web).toContain('setFollowUpQueueMode')
-    expect(web).toContain('chat-settings-follow-up-')
-    expect(web).toContain('followUpMode.title')
+    const rn = stripComments(read(RN_SETTINGS))
+    expect(web).not.toContain('FOLLOW_UP_MODE_')
+    expect(web).not.toContain('followUpQueueMode')
+    expect(web).not.toContain('chat-settings-follow-up-')
+    expect(rn).not.toContain('FOLLOW_UP_MODE_')
+    expect(rn).not.toContain('AsyncStorage')
+    expect(rn).not.toContain('chat-settings-follow-up-')
+    const host = stripComments(read(MINIAPP_HOST))
+    expect(host).not.toContain('FOLLOW_UP_MODE')
+    expect(host).not.toContain('reloadMode')
+    expect(host).not.toContain('setMode')
   })
 
-  it('RN 设置屏与聊天页:共用共享键持久化,重新聚焦即读回,禁端内私定存储键', () => {
-    const settings = stripComments(read(RN_SETTINGS))
+  it('三端队列条都有标题与每条独立引导,不再有底部打断/模式控件', () => {
+    const webBar = stripComments(read(WEB_BAR))
+    const rnBar = stripComments(read('apps/mobile-rn/src/components/ai/QueueInteractionBar.tsx'))
+    const miniBar = stripComments(read(MINIAPP_BAR))
+    for (const src of [webBar, rnBar, miniBar]) {
+      expect(src).toContain('queueTitle')
+      expect(src).toContain('guide')
+      expect(src).toContain('onGuide')
+      expect(src).not.toContain('interruptAndRun')
+      expect(src).not.toContain('onModeChange?.(')
+      expect(src).not.toContain('onInterruptAndRun?.(')
+    }
+    expect(rnBar).not.toContain('effectiveMode')
+    expect(miniBar).not.toContain('effectiveMode')
+  })
+
+  it('Web 运行中发送恒先入队,引导只走共享 planQueuedSteer', () => {
+    const send = stripComments(read(WEB_SEND))
+    const ctrl = stripComments(read(WEB_CTRL))
+    expect(send).not.toContain("followUpQueueMode === 'steer'")
+    expect(send).toContain('guidePendingMessage')
+    expect(send).toContain('planQueuedSteer(')
+    expect(send).toContain('steerChatStream(')
+    expect(ctrl).not.toContain('followUpQueueMode')
+    expect(ctrl).toContain('handleQueueGuidePending')
+    expect(ctrl).toContain('handleSideQueueGuide')
+    expect(ctrl).toContain('planQueuedSteer(')
+    const chips = stripComments(read(WEB_CHIPS))
+    expect(chips).toContain('onQueueGuide')
+    expect(chips).toContain('queueTitle')
+    void WEB_INPUT
+  })
+
+  it('RN 运行中发送恒先入队,单条引导走共享 planQueuedSteer', () => {
     const chat = stripComments(read(RN_CHAT))
-    expect(settings).toContain('FOLLOW_UP_MODE_STORAGE_KEY')
-    expect(settings).toContain('FOLLOW_UP_MODE_UI_ORDER')
-    expect(settings).toContain('parseFollowUpMode')
-    expect(settings).toMatch(/AsyncStorage\.getItem\(FOLLOW_UP_MODE_STORAGE_KEY\)/)
-    expect(settings).toMatch(/AsyncStorage\.setItem\(FOLLOW_UP_MODE_STORAGE_KEY/)
-    expect(settings).toContain('chat-settings-follow-up-')
-    expect(chat).not.toMatch(/const FOLLOW_UP_MODE_STORAGE_KEY\s*=/)
-    expect(chat).toMatch(/AsyncStorage\.getItem\(FOLLOW_UP_MODE_STORAGE_KEY\)/)
-    expect(chat).toContain('parseFollowUpMode')
-    expect(chat).toMatch(/if \(!isFocused\) return[\s\S]{0,400}FOLLOW_UP_MODE_STORAGE_KEY/)
-    // 排队项 id 在入队前求值,禁止在 setState updater 内读可变 ref
-    const enqueue = chat.slice(chat.indexOf('const enqueueRunningFollowUp'), chat.indexOf('const dispatchRunningSteer'))
-    expect(enqueue).toMatch(/const id = [\s\S]{0,120}setSideQueue\(/)
-    // done 帧插话能力声明必须进入准入判定,禁止写死未声明
+    const enqueue = chat.slice(
+      chat.indexOf('const enqueueRunningFollowUp'),
+      chat.indexOf('const guideQueuedItem'),
+    )
+    expect(enqueue).toMatch(/const id = [\s\S]{0,160}setSideQueue\(/)
+    expect(chat).toContain('const guideQueuedItem')
+    expect(chat).toContain('planQueuedSteer(sideQueue, itemId')
     expect(chat).toContain('steerCapabilityOf(runtimeInterjection)')
     expect(chat).toMatch(/event\.capabilities\?\.interjection/)
+    expect(chat).not.toContain('FOLLOW_UP_MODE')
+    expect(chat).not.toContain('followUpMode')
+    expect(chat).toContain('enqueueRunningFollowUp(text)')
   })
 
-  it('小程序宿主与聊天页:同一存储键读写,从设置页返回重新读回', () => {
-    const host = stripComments(read(MINIAPP_HOST))
+  it('小程序运行中发送恒先入队,单条引导走共享 planQueuedSteer', () => {
     const chat = stripComments(read(MINIAPP_CHAT))
-    expect(host).toContain('FOLLOW_UP_MODE_STORAGE_KEY')
-    expect(host).toMatch(/Taro\.getStorageSync\(FOLLOW_UP_MODE_STORAGE_KEY\)/)
-    expect(host).toMatch(/Taro\.setStorageSync\(FOLLOW_UP_MODE_STORAGE_KEY/)
-    expect(host).toContain('isFollowUpMode')
-    expect(chat).toMatch(/useDidShow\(\(\) => \{[\s\S]{0,180}reloadMode\(\)/)
+    expect(chat).not.toContain('reloadMode')
+    expect(chat).not.toContain("mode === 'steer'")
+    expect(chat).not.toContain('effectiveMode')
+    expect(chat).toContain('handleSideQueueGuide')
+    expect(chat).toContain('planQueuedSteer(host.items, itemId')
+    expect(chat).toContain('steerChatStream(')
+    expect(chat).toContain('messageId: assistantMsg.id')
+    const shell = stripComments(read(MINIAPP_SHELL))
+    expect(shell).toContain('onGuide={(itemId) => void handleSideQueueGuide(itemId)}')
   })
 })
 

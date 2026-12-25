@@ -22,7 +22,7 @@ export const RUNNING_STEER_REJECT_REASONS = [
   'noRunningTurn',
 ] as const
 
-type RunningSteerRejectReason = (typeof RUNNING_STEER_REJECT_REASONS)[number]
+export type RunningSteerRejectReason = (typeof RUNNING_STEER_REJECT_REASONS)[number]
 
 /** 能力声明三态。只有严格 boolean 才算声明；其余一律未声明。 */
 type SteerCapability = 'supported' | 'unsupported' | 'undeclared'
@@ -109,5 +109,47 @@ export function refillDraftAfterWithdraw(current: string, withdrawn: string): st
   if (withdrawn.length === 0) return current
   if (current.length === 0) return withdrawn
   return `${current}\n${withdrawn}`
+}
+
+export interface QueuedSteerItem {
+  readonly id: string
+  readonly text: string
+}
+
+/**
+ * 队列项「引导」计划（Qoder 单条 Steer 口径）：
+ * - missing：目标项已不在队列（撤回/已发送/漂移），不做事；其余键保留。
+ * - steer：允许介入当前运行中的 Turn，调用方发 /chat/steer 并把该条移出队列。
+ * - keep：不能介入，队列原样保留，调用方用 copyKey 出示原因。
+ */
+export type QueuedSteerPlan<T extends QueuedSteerItem> =
+  | { readonly action: 'missing' }
+  | { readonly action: 'steer'; readonly item: T; readonly remaining: readonly T[] }
+  | {
+      readonly action: 'keep'
+      readonly item: T
+      readonly remaining: readonly T[]
+      readonly reason: RunningSteerRejectReason
+      readonly copyKey: string
+    }
+
+export function planQueuedSteer<T extends QueuedSteerItem>(
+  items: readonly T[],
+  itemId: string,
+  facts: RunningSteerFacts,
+): QueuedSteerPlan<T> {
+  const item = items.find((entry) => entry.id === itemId)
+  if (!item) return { action: 'missing' }
+  const admission = admitRunningSteer(facts)
+  if (admission.disposition !== 'steer') {
+    return {
+      action: 'keep',
+      item,
+      remaining: items,
+      reason: admission.reason,
+      copyKey: runningSteerRejectCopyKey(admission.reason),
+    }
+  }
+  return { action: 'steer', item, remaining: items.filter((entry) => entry.id !== itemId) }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
