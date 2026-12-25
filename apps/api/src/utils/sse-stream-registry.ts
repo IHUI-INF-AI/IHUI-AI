@@ -88,7 +88,18 @@ let sessionOwnerSeq = 0
 
 /** 实际写出:有连接直写;断线/已结束丢弃(事件已在 replay buffer,可经重放找回)。 */
 function write(session: StreamSession, str: string): void {
-  if (session.raw) session.raw.write(str)
+  const raw = session.raw
+  if (!raw) return
+  const key = session.replayKey
+  // G-714 修正(2026-12-25):write 回调在数据真正刷出 socket 写队列后触发一次实测复核。
+  // 只在下一帧到来时上报未确认字节,会把「早已刷干净的小写队列」误留成 30s 未确认;
+  // 上游一旦静默 >30s(模型路由回退/长续轮),下一帧到达就会误触发 unacked-grace 放弃。
+  // 回调只作用于当前代会话,不把旧连接的迟到 flush 写到新代缓冲上。
+  raw.write(str, () => {
+    if (!key || session.finished || session.raw !== raw) return
+    if (sessions.get(key) !== session) return
+    reportReplayPendingBytes(key, pendingBytesOf(session))
+  })
 }
 
 /**
